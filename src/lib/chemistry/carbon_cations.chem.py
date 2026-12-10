@@ -125,7 +125,7 @@ def each_carbon_steadies_by_tens_of_kilojoules():
 # digits are the uncertainty. The tert-butyl value itself there is calculated, not measured.
 _KEEFFE = "Keeffe and More O'Ferrall, ARKIVOC, Table 3, arkat-usa.org/get-file/25357"
 _ABOVE_TERT_BUTYL = {"isopropyl": "14.5(1)", "ethyl": "34.8(1)", "benzyl": "4.5(1)"}
-_CALCULATED_TERT_BUTYL = measured("235(1) kcal/mol", _KEEFFE)
+_CALCULATED_TERT_BUTYL = measured("235(1)", _KEEFFE)
 
 
 @theorem
