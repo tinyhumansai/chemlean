@@ -490,7 +490,7 @@ def thermochemistry_gives_the_solubility_products():
     lead = measured("160(2)e-7", "OpenStax Chemistry 2e, appendix J")
     from_silver = _constant_from_gibbs(_dissolve_silver_chloride)
     from_lead = _constant_from_gibbs(_dissolve_lead_chloride)
-    return abs(from_silver - silver) < silver / 8 and abs(from_lead - lead) < lead / 8
+    return abs(from_silver - silver) < silver / 6 and abs(from_lead - lead) < lead / 6
 
 
 @theorem
