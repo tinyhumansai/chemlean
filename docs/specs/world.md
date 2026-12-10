@@ -36,6 +36,7 @@ Names are unique across the library.
 | `probability` | outcomes and their chances | chances add to 1; independent chances multiply; mean and spread | always | - | defined |
 | `errors` | readings, each off by a scatter of its own and an offset that all share | independent errors add as squares; repeating shrinks the scatter and not the offset; errors pass through a formula by its slope, refused where the slope bends over the spread; the best mean; readings that disagree | the spreads are known, and say how errors are spread, not how far off one can be | `probability` | defined |
 | `calculus` | functions as series around a point | slopes and areas of any formula, with guaranteed bounds | smooth functions | - | defined |
+| `columns` | many numbers at once, one for each place, with the steps that led to them | any formula of them, and how fast its result changes with each number that went in | rounded to 2^-160, with no bound kept, so for searches and estimates | `calculus` | defined |
 | `simulation` | events picked by dice, and motion in small steps | fair dice; paths that follow any rule of change; means and how far luck moves them | estimates without a bound, so enough events and small enough steps | `oscillations` | defined |
 | `matrices` | square tables of amplitudes | observables, unitary changes, eigenstates, and energy levels; a whole that remembers the order of its parts | a finite number of states | - | defined |
 | `tensors` | tables of numbers with any number of indices | sums of products over shared indices, however they are grouped | entries stay below 2^7, and are rounded to 2^-56 | `matrices` | defined |
@@ -133,6 +134,8 @@ Names are unique across the library.
 | `molecular_orbitals` | molecules of H, He, Li, C, N, and O, as nuclei in places and electrons in shared orbitals | energy, shape, charges, dipole, and magnetism from nothing but the nuclei and electrons | electrons dodge each other only on average, so shapes are good and bonds too weak; nuclei stand still | `many_electrons`, `electron_correlation` | defined |
 | `electron_correlation` | electrons of a molecule in a mixture of thousands of arrangements | the energy from above, and an estimate of what is left out; most of the bond energy of nitrogen and water; molecules that come apart into atoms; singlet oxygen | small molecules of H, C, N, and O with the inner electrons in pairs; bonds still come out up to 15% too weak | `covalent_bonds` | defined |
 | `coupled_clusters` | pairs of electrons that dodge each other, several at once | energies of larger molecules such as benzene, with three electrons at once added approximately; far molecules add up | all electrons in pairs, and one arrangement is a fair start, so not for molecules pulled apart; the energy is not a bound | `electron_correlation` | defined |
+| `molecular_grids` | points all over a molecule, each standing for some space | integrals over space as sums over points; mirrors that save points | estimates without a bound, checked where a formula is known: overlaps to 0.001 | `gaussian_orbitals` | defined |
+| `density_functionals` | molecules as the density of their electrons, with three rules for its energy | energies, bonds, charges, and dipoles at the price of orbitals alone; a density gives its field away; limits that any exact rule has | the rules are guesses, so the energy is not a bound; bonds at rest, and oxygen comes out 22% too strong; no weak attraction between molecules; points cost 0.0001 hartrees, and 0.0007 in naphthalene | `electron_correlation` | defined |
 | `reaction_heats` | molecules of H, C, N, and O whose shapes were measured, before and after a reaction | the heat of a reaction at absolute zero, from nuclei and electrons, and the measured swings of cold molecules | H2, N2, CO, CO2, H2O, NH3, and CH4, as gases; 15 to 51 kJ/mol off in five reactions, as the electrons have few orbitals, and the bound on a heat does not include that | `coupled_clusters` | defined |
 | `moving_nuclei` | nuclei that their electrons push around, moment by moment | none of its own: a bond is the length where nothing pushes, and it swings; heavy isotopes swing slower | H, He, Li, C, N, and O; lengths good to 6%, and swings 10 to 35% too fast, or lengths to 2% and swings up to 4% too slow for H, C, N, and O with electrons that dodge each other; nuclei move without quantum mechanics | `electron_correlation` | defined |
 | `bond_angles` | a central atom and two to four nuclei that their electrons push until they rest | none of its own for the raw physics; groups of electrons spread evenly, with a cosine of -1 / (groups - 1) | C, N, or O in the centre and a charge of 0 or 1; angles settle to 0.3 degrees; the formula is good to 10%, and is refused where lone pairs are crowded; nuclei stand still at the end | `molecular_orbitals` | defined |
@@ -168,6 +171,7 @@ Names are unique across the library.
 | `superconductivity` | electrons in pairs that share one state | the gap against the critical temperature; fields stay outside; steps of flux; junctions | weak attraction between electrons; lead and mercury are refused | `superposition` | defined |
 | `phases` | solid, liquid, gas, and the lines between them | latent heat; Clausius-Clapeyron | a vapour near its boiling point, acting as an ideal gas | `thermodynamics` | defined |
 | `solids` | crystals, elastic bodies, and band gaps | density from the unit cell; Bragg's law; Hooke's law; heat capacity | small strains; the heat capacity is for warm solids | `identical_particles` | defined |
+| `electron_gas` | electrons with the same density everywhere, with spins in pairs or not | the energy of motion and of exchange, exactly; that of electrons that dodge each other, from a fit to simulations; why simple metals are no magnets | a smooth background in place of nuclei; up to 100 Bohr radii for each electron, where they settle into a crystal | `identical_particles` | defined |
 | `fluids` | pressure, density, speed, and viscosity | hydrostatics; buoyancy; continuity; Bernoulli; the Reynolds number | steady flow, with no friction for Bernoulli | `viscous_flow` | defined |
 | `blast_waves` | a ball of hot gas that grows into still air | the radius grows as time to the power 2/5; the energy from radius and time; the flow inside, checked against the equations of a moving gas | far more air swept up than the bomb or star weighed, far more pressure than outside, and no light lost | `mechanics` | defined |
 | `moving_gas` | an explosion as shells of gas that push each other | the second law of Newton for each shell, and heat from work; a front that forms by itself | round explosions; no light lost; an error from the width of the shells | `mechanics` | defined |
@@ -289,10 +293,12 @@ and proposes an order for filling the gaps:
 - **Quantum fields in general.** Electrodynamics has two processes at the lowest order and the
   magnetism of the electron, whose higher terms are quoted and not derived. The masses of
   hadrons are quoted too, as computing them takes a supercomputer.
-- **Larger molecules.** Coupled clusters reach about 30 outer electrons, as in benzene. Beyond that
-  takes density functional theory, or using that far electrons hardly notice each other. Both are
-  missing. So are coupled clusters with unpaired electrons, and molecules with atoms heavier than
-  oxygen. Heavy atoms would also need relativity.
+- **Larger molecules.** Coupled clusters reach about 30 outer electrons, as in benzene. Density
+  functionals reached 48, as in naphthalene, in a minute and a half. Most of that went into how each
+  two pairs of orbitals push each other. Going further takes a short cut there, or using that far
+  electrons hardly notice each other, and both are missing. So are the weak attraction between
+  molecules in density functionals, coupled clusters with unpaired electrons, and molecules with
+  atoms heavier than oxygen. Heavy atoms would also need relativity.
 - **Nuclear forces.** The shell model and the mass formula stand in for them.
 - **Magnets.** Magnets that remember, domains, and neighbours that point in opposite ways are missing.
   Moving charges push each other only by Coulomb's law, as a magnetic force between two of them needs

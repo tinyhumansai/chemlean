@@ -277,9 +277,8 @@ def hydrogen_cyanide_is_straight():
     """Bending it costs energy, and bending it more costs more. Lengths are from Herzberg (1966).
 
     Tried once, in December 2026, with all nuclei free: it settles at 179.96 degrees. Methane
-    settles with all six angles within 0.3 degrees of the formula. Carbon dioxide needs a `start`
-    nearer its shape, as its electrons do not settle on the way from the usual one. From lengths of
-    2.3 and 2.1 and an angle of 130 degrees it reaches 179.9.
+    settles with all six angles within 0.3 degrees of the formula. Carbon dioxide
+    reaches 179.1, or 179.9 from a `start` nearer its shape: lengths of 2.3 and 2.1 at 130 degrees.
     """
     lengths = [_orbitals.steps(x * _orbitals.angstrom) for x in _CYANIDE_LENGTHS]
 
