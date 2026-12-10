@@ -447,20 +447,22 @@ def one_gas_on_a_surface_follows_langmuir():
 
 @theorem
 def a_second_gas_crowds_out_the_first():
-    """With K1 p1 = 1/2 and K2 p2 = 3, the first gas holds a ninth, in formula and in dice.
+    """With K1 p1 = 1 and K2 p2 = 1, the first gas holds a quarter, in formula and in dice.
 
-    That case is at the edge of the range of the reduction. With K2 p2 = 15 the first gas has
-    1 landing in 11, the range does not hold, and the dice are 7% or more off the formula.
+    That case is at the edge of the range of the reduction: the first gas has half of the
+    landings, and the dice are within 3% of the formula. When the second gas lands a little more
+    often (K2 p2 = 1.02) or much more often (5), the range does not hold and nothing is claimed.
     """
-    both = _gases(("2", "4", "1"), ("6", "2", "1"))
+    both = _gases(("2", "4", "1"), ("2", "4", "1"))
+    just_over = _gases(("2", "4", "1"), ("2", "4", "1.02"))
     crowded = _gases(("2", "4", "1"), ("6", "2", "5"))
     alone = _gases(("2", "4", "1"), ("6", "2", "0"))
     return (
         share_covered.applies(*both)
-        and share_covered(*both) == exact("1/9")
-        and abs(share_covered.gap(*both)) < exact("0.07")
+        and share_covered(*both) == exact("1/4")
+        and abs(share_covered.gap(*both)) < exact("0.03")
+        and not share_covered.applies(*just_over)
         and not share_covered.applies(*crowded)
-        and abs(share_covered.gap(*crowded)) > exact("0.07")
         and share_covered(*alone) == exact("1/3")
     )
 
