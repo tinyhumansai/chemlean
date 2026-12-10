@@ -67,8 +67,7 @@ class Grid:
     @property
     def fastest(self):
         """The most that any cell can have, along x and y together."""
-        along, up = (max(abs(a) for row in part for a in row) for part in (self.along, self.up))
-        return exact(str(along + up)) * self.unit
+        return exact(str(_largest(self.along) + _largest(self.up))) * self.unit
 
 
 def fluid(
@@ -103,9 +102,7 @@ def fluid(
         for i in range(columns)
     ]
     # Cosines and sines are off by a little, so one side may miss the other by that much.
-    tiny = _Decimal("1e-20") * (
-        1 + max(abs(a) for part in (along, up) for row in part for a in row)
-    )
+    tiny = _Decimal("1e-20") * (1 + _largest(along, up))
     for start, end, wall in (
         (along[0], along[-1], walls[0]),
         ([row[0] for row in up], [row[-1] for row in up], walls[1]),
@@ -240,24 +237,22 @@ def _changes(here):
                 )
         du.append(gain_u)
         dv.append(gain_v)
+    largest = _largest(du, dv)  # Rounding is a share of these, even if pressure cancels them.
     pressure = _pressure(_piles(du, dv), here.walls)
     for i in range(columns):
         p, before = pressure[i], pressure[i - 1]
         if not (closed_x and i == 0):
             du[i] = [a - (b - c) for a, b, c in zip(du[i], p, before, strict=True)]
         dv[i] = [a if closed_y and j == 0 else a - (p[j] - p[j - 1]) for j, a in enumerate(dv[i])]
-    found = Grid(du, dv, _GAIN)
-    _check_piles(found)
-    return found
-
-
-def _check_piles(grid):
-    """Do not trust the pressure: add up again what enters and leaves each cell."""
-    largest = max(abs(a) for part in (grid.along, grid.up) for row in part for a in row)
-    if any(
-        abs(a) > largest * _Decimal("1e-18") for row in _piles(grid.along, grid.up) for a in row
-    ):
+    # Do not trust the pressure: add up again what enters and leaves each cell.
+    if _largest(_piles(du, dv)) > largest * _Decimal("1e-18"):
         raise ChemError("the pressure does not keep the fluid from piling up")
+    return Grid(du, dv, _GAIN)
+
+
+def _largest(*parts):
+    """The largest size of any number in some tables."""
+    return max(abs(a) for part in parts for row in part for a in row)
 
 
 def longest_tick(here):
