@@ -173,7 +173,7 @@ def _exchange_step_by_step(exchange, time):
 
 
 def _not_over(exchange, time):
-    """A rate above zero in 1/s, a time above zero in s, and at most 2 exchanges for each molecule."""
+    """A rate above zero in 1/s, a time above zero in s, and at most 2 exchanges a molecule."""
     try:
         return (
             exchange > 0 * quantity("1 s^-1")
