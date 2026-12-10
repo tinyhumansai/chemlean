@@ -23,6 +23,12 @@ def atomic_number(atom):
     return next(iter(atom.atoms)).number
 
 
+elements = {
+    next(iter(x.atoms)).number: x for x in list(vars().values()) if isinstance(x, Structure)
+}
+"""Each element by its number of protons, such as `elements[6]` for carbon."""
+
+
 def nucleus(protons, mass_number):
     """Look up an isotope by its protons and its total number of protons and neutrons."""
     key = (protons, mass_number)
@@ -75,8 +81,16 @@ def every_isotope_counts_its_nucleons():
 
 
 @theorem
-def chlorine_weighs_35_45_because_it_is_a_mixture():
-    return all(isotopes_give_the_atomic_weight(atom, mass(atom)) for atom in (H, C, N, O, Cl))
+def isotopes_explain_the_weight_of_every_natural_element():
+    """Chlorine weighs 35.45 because it is a mixture. All 84 elements are checked.
+
+    Lithium is the exception: its isotopes are often separated for industry, so samples differ.
+    """
+    natural = [
+        x for x in elements.values() if any("abundance" in i.properties for i in isotopes_of(x))
+    ]
+    misfits = [x for x in natural if not isotopes_give_the_atomic_weight(x, mass(x))]
+    return len(natural) == 84 and misfits == [Li]
 
 
 @theorem
