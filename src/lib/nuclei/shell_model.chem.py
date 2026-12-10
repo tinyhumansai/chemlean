@@ -9,6 +9,8 @@ A level is written (n, l, j): the count of levels with that l, the orbital angul
 and the total angular momentum with spin.
 """
 
+from itertools import pairwise as _pairwise
+
 from chemlean import *
 
 _angular = "spdfghij"
@@ -63,9 +65,9 @@ def closed_shells(least_gap, most, link=_LINK, flatten=_FLATTEN):
     """The numbers of particles, up to `most`, that are followed by a gap of at least this size."""
     order = levels(link, flatten)
     filled, found = 0, []
-    for level, above in zip(order, order[1:], strict=False):
-        filled += capacity(level)
-        gap = level_energy(above, link, flatten) - level_energy(level, link, flatten)
+    for below, above in _pairwise(order):
+        filled += capacity(below)
+        gap = level_energy(above, link, flatten) - level_energy(below, link, flatten)
         if gap > least_gap and filled <= most:
             found.append(filled)
     return tuple(found)
@@ -76,6 +78,14 @@ def closed_shells(least_gap, most, link=_LINK, flatten=_FLATTEN):
 _FILLING = (
     "1s1 1p3 1p1 1d5 2s1 1d3 1f7 2p3 1f5 2p1 1g9 1g7 2d5 2d3 3s1 1h11 1h9 2f7 1i13 3p3 2f5 3p1"
 )
+
+# Protons and neutrons fill some levels in a different order. A hole goes where it costs least.
+_PLACED = {
+    ("proton", 81): "3s1",
+    ("neutron", 81): "2d3",
+    ("neutron", 83): "2f7",
+    ("neutron", 127): "2g9",
+}
 
 
 def level(name):
@@ -100,13 +110,9 @@ def _next_to_magic(isotope_):
 def odd_one_out(isotope_):
     """The level of the single extra, or missing, proton or neutron."""
     z, n = isotope_.protons, isotope_.neutrons
-    odd = z if z % 2 else n
-    # Above lead the next level is 2g9/2 for neutrons and 1h9/2 for protons.
-    if odd == 127:
-        return level("2g9")
-    if odd in (49, 81, 125, 133):
-        # A hole goes where it costs least, which is the last level filled.
-        return level({49: "1g9", 81: "2d3", 125: "3p1"}[odd])
+    kind, odd = ("proton", z) if z % 2 else ("neutron", n)
+    if (kind, odd) in _PLACED:
+        return level(_PLACED[kind, odd])
     filled = 0
     for name in _FILLING.split():
         filled += capacity(level(name))
