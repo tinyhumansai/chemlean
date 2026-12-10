@@ -221,7 +221,7 @@ library tries every law here both inside its range and outside it.
 | `raoult` | `solutions` | The solvent is more than nine tenths of the molecules, and at most all of them. |
 | `henry` | `solutions` | The dissolved gas is under 0.1 mol/L, which is under 0.2% of the molecules. |
 | `solubility_product` | `solutions` | Concentrations stand in for activities to a fifth, by the law of Debye and Hueckel. |
-| `common_ion_effect` | `solutions` | The ionic strength, with the added salt and its partner ion, is under 0.01 mol/L. |
+| `common_ion_effect` | `solutions` | Concentrations stand in for activities to a tenth, by the law of Debye and Hueckel. |
 | `debye_hueckel` | `solutions` | Charges multiply to at most 2, and that times the ionic strength is at most 0.006 mol/kg. |
 | `oxidation_number_of` | `oxidation` | The species is drawn (or is one atom), and no bond in it is a close call. |
 | `numbers_add_up_to_the_charge` | `oxidation` | There is one number for each atom of the species. |
