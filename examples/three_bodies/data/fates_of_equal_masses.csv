@@ -51,6 +51,7 @@ a,b,verdict,leaver,steps,bits,time,speed,reason,budget,seconds,guess_leaver,gues
 1/16,49/80,undecided,,2000,350,17.3447,,the steps ran out,2000,98,,20001,180.5227,1.6e-05
 1/16,11/16,undecided,,2000,350,26.1077,,the steps ran out,2000,92,2,6138,64.1028,1.9e-03
 1/16,57/80,undecided,,2000,350,38.0582,,the steps ran out,2000,99,1,11247,143.7645,3.4e-04
+1/16,63/80,undecided,,2000,350,57.8080,,the steps ran out,2000,76,2,4733,128.6834,5.7e-03
 1/16,67/80,undecided,,2000,350,61.5391,,the steps ran out,2000,95,,20001,602.8853,1.3e-04
 1/16,77/80,flies apart,,0,0,0.0000,,,2000,0,,,,
 7/80,7/80,undecided,,1415,350,4.1424,,restarted without end,2000,315,,20001,71.0064,4.7e-06
@@ -215,6 +216,7 @@ a,b,verdict,leaver,steps,bits,time,speed,reason,budget,seconds,guess_leaver,gues
 21/80,71/80,flies apart,,0,0,0.0000,,,2000,0,,,,
 21/80,15/16,flies apart,,0,0,0.0000,,,2000,0,,,,
 21/80,79/80,flies apart,,0,0,0.0000,,,2000,0,,,,
+23/80,7/80,undecided,,2000,350,6.5441,,the steps ran out,2000,71,2,13001,49.6474,2.0e-03
 23/80,3/16,undecided,,2000,350,8.1597,,the steps ran out,2000,94,,20001,70.9114,4.6e-06
 23/80,17/80,undecided,,2000,350,8.3349,,the steps ran out,2000,93,,20001,77.8796,6.2e-05
 23/80,21/80,undecided,,2000,350,9.6197,,the steps ran out,2000,107,,20001,91.3964,4.4e-05
@@ -241,6 +243,7 @@ a,b,verdict,leaver,steps,bits,time,speed,reason,budget,seconds,guess_leaver,gues
 5/16,11/80,undecided,,2000,350,7.5951,,the steps ran out,2000,93,,20001,64.3712,6.4e-05
 5/16,19/80,undecided,,2000,350,8.7963,,the steps ran out,2000,65,,20001,87.5180,3.6e-05
 5/16,21/80,undecided,,2000,350,9.5636,,the steps ran out,2000,108,,20001,93.3748,8.0e-07
+5/16,23/80,undecided,,2000,350,10.3230,,the steps ran out,2000,81,,20001,105.2415,4.1e-07
 5/16,27/80,undecided,,2000,350,12.1674,,the steps ran out,2000,97,,20001,117.1102,1.3e-06
 5/16,31/80,undecided,,2000,350,13.2454,,the steps ran out,2000,81,,20001,115.0585,5.7e-06
 5/16,33/80,undecided,,1679,350,10.4983,,restarted without end,2000,284,,20001,126.7372,4.8e-05
@@ -371,6 +374,7 @@ a,b,verdict,leaver,steps,bits,time,speed,reason,budget,seconds,guess_leaver,gues
 37/80,57/80,undecided,,2000,350,116.5635,,the steps ran out,2000,101,1,5956,316.4567,3.4e-02
 37/80,59/80,thrown out,2,560,350,29.1470,0.333,,2000,32,2,559,28.9461,3.0e-01
 37/80,67/80,flies apart,,0,0,0.0000,,,2000,0,,,,
+37/80,69/80,flies apart,,0,0,0.0000,,,2000,0,,,,
 37/80,71/80,flies apart,,0,0,0.0000,,,2000,0,,,,
 37/80,73/80,flies apart,,0,0,0.0000,,,2000,0,,,,
 37/80,15/16,flies apart,,0,0,0.0000,,,2000,0,,,,
@@ -488,6 +492,7 @@ a,b,verdict,leaver,steps,bits,time,speed,reason,budget,seconds,guess_leaver,gues
 49/80,31/80,undecided,,2000,350,34.5010,,the steps ran out,2000,97,2,5723,63.2318,1.5e-04
 49/80,33/80,undecided,,2000,350,44.7144,,the steps ran out,2000,78,,13346,231.6764,2.0e-07
 49/80,49/80,thrown out,2,1088,350,78.3887,0.011,,2000,73,2,1084,77.7162,6.1e-01
+49/80,51/80,thrown out,2,488,350,30.2498,0.51,,2000,26,2,483,29.3340,6.3e-01
 49/80,53/80,thrown out,2,432,350,23.5847,0.761,,2000,31,2,430,23.5464,6.2e-01
 49/80,11/16,flies apart,,0,0,0.0000,,,2000,0,,,,
 49/80,57/80,flies apart,,0,0,0.0000,,,2000,0,,,,
@@ -538,6 +543,7 @@ a,b,verdict,leaver,steps,bits,time,speed,reason,budget,seconds,guess_leaver,gues
 53/80,77/80,flies apart,,0,0,0.0000,,,2000,0,,,,
 11/16,3/80,undecided,,1585,350,10.9598,,restarted without end,2000,229,,20001,205.6904,2.9e-06
 11/16,1/16,undecided,,2000,350,13.0315,,the steps ran out,2000,85,,11064,96.6508,2.5e-07
+11/16,7/80,undecided,,2000,350,17.0567,,the steps ran out,2000,83,,20001,190.6997,1.3e-03
 11/16,9/80,undecided,,1799,350,18.5167,,restarted without end,2000,346,0,3567,34.8552,1.6e-05
 11/16,17/80,undecided,,1682,350,21.0812,,restarted without end,2000,329,1,12771,161.9316,2.3e-06
 11/16,5/16,undecided,,2000,350,52.7015,,the steps ran out,2000,65,2,12981,250.3632,3.4e-05
