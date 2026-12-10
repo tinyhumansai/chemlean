@@ -65,3 +65,9 @@ def test_strong_coupling_error_holds_the_true_solution() -> None:
 def test_strong_coupling_refuses_energies_beyond_the_searched_range() -> None:
     with pytest.raises(ChemError, match="too strong|too weak"):
         use("strong_force").strength(quantity("1e40 GeV"), start=quantity("0.118"), at=quantity("100 GeV"))
+
+
+@pytest.mark.parametrize(("start", "end", "area"), [(0, 1, "1/3"), (1, 4, "21"), (-2, 3, "35/3")])
+def test_integral_with_whole_number_limits_stays_exact(start: int, end: int, area: str) -> None:
+    found = use("calculus").integral(lambda x: x * x, start, end)
+    assert agrees(found, exact(area)) and found.error < exact("1e-30")
