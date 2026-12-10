@@ -559,14 +559,14 @@ def the_lab_currents_follow_the_impedance():
 
     The source's volts and the resistance beyond the dial are not given, so they are found from
     the first run alone. That fixes the other three runs, which change nothing but the dial.
-    Approximate: the worst prediction is off by 8%, at 20 ohm and 100 Hz, and one table
-    entry, 11.2 mA at 5400 Hz for 20 ohm, looks misprinted.
+    Approximate: the worst prediction is off by 8%. It is for 11.2 mA at 5400 Hz and 20 ohm,
+    which is above the next row's entry and looks misprinted; the rest are within about 5%.
     """
     return _worst_misfit(_coil) < exact("0.1")
 
 
 @theorem
 def a_coil_with_the_wrong_inductance_does_not_fit_the_lab_currents():
-    return _worst_misfit(_coil * exact("1.2")) > exact("0.1") and (
+    return _worst_misfit(_coil * exact("1.1")) > exact("0.1") and (
         _worst_misfit(_coil / 2) > exact("0.1")
     )
