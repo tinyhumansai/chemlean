@@ -94,6 +94,17 @@ def _fast_ones(barrier_b, barrier_c, energy_b, energy_c, temperature):
     )
 
 
+def _counts(barrier_b, barrier_c, energy_b, energy_c, temperature, time):
+    """Each of the four rate constants times the time, as plain numbers."""
+    rates = _fast_ones(barrier_b, barrier_c, energy_b, energy_c, temperature)
+    return tuple(_count(k * time) for k in rates)
+
+
+def _steps_for(counts):
+    """The steps of the raw run: four for each life of the fastest rate, and one more."""
+    return int(4 * max(counts)) + 1
+
+
 def _let_both_run(barrier_b, barrier_c, energy_b, energy_c, temperature, time, halves=1):
     """Follow a start A that turns to B and to C, each way able to go back, in steps of time.
 
@@ -103,10 +114,9 @@ def _let_both_run(barrier_b, barrier_c, energy_b, energy_c, temperature, time, h
     step is a quarter of the life of the fastest rate (`halves` makes them shorter). The answer is
     the amount of B over the amount of C after `time`.
     """
-    forward_b, forward_c, back_b, back_c = (
-        _count(k * time) for k in _fast_ones(barrier_b, barrier_c, energy_b, energy_c, temperature)
-    )
-    steps = halves * (int(4 * max(forward_b, forward_c, back_b, back_c)) + 1)
+    counts = _counts(barrier_b, barrier_c, energy_b, energy_c, temperature, time)
+    forward_b, forward_c, back_b, back_c = counts
+    steps = halves * _steps_for(counts)
     flows = [
         [(0, -(forward_b + forward_c)), (1, back_b), (2, back_c)],
         [(0, forward_b), (1, -back_b)],
@@ -127,25 +137,29 @@ def _smallest(rates):
 
 
 def _sensible(barrier_b, barrier_c, energy_b, energy_c, temperature, time):
-    """The temperature and time are above zero, and each way up is a climb."""
+    """The temperature and time are above zero, and each way up and each way back is a climb."""
     return (
         temperature > 0 * temperature
         and time > 0 * time
         and barrier_b > 0 * barrier_b
         and barrier_c > 0 * barrier_c
+        and barrier_b > energy_b
+        and barrier_c > energy_c
     )
 
 
 def kinetic_lasts(barrier_b, barrier_c, energy_b, energy_c, temperature):
-    """How long the ratio of kinetic control lasts: a twentieth of the life of the faster way back.
+    """How long the ratio of kinetic control lasts: a twenty-fifth of the life of the faster way back.
 
     After that the products start to return, and the ratio drifts towards the one of their energies.
     """
     _above_zero("the temperature", temperature)
     _above_zero("the barrier to B", barrier_b)
     _above_zero("the barrier to C", barrier_c)
+    _above_zero("the way back from B", barrier_b - energy_b)
+    _above_zero("the way back from C", barrier_c - energy_c)
     *_, back_b, back_c = _fast_ones(barrier_b, barrier_c, energy_b, energy_c, temperature)
-    return 1 / (20 * _bigger(back_b, back_c))
+    return 1 / (25 * _bigger(back_b, back_c))
 
 
 def settles_after(barrier_b, barrier_c, energy_b, energy_c, temperature):
@@ -156,22 +170,36 @@ def settles_after(barrier_b, barrier_c, energy_b, energy_c, temperature):
     _above_zero("the temperature", temperature)
     _above_zero("the barrier to B", barrier_b)
     _above_zero("the barrier to C", barrier_c)
+    _above_zero("the way back from B", barrier_b - energy_b)
+    _above_zero("the way back from C", barrier_c - energy_c)
     rates = _fast_ones(barrier_b, barrier_c, energy_b, energy_c, temperature)
     return 20 / _smallest(rates)
 
 
 def _before_they_turn_back(barrier_b, barrier_c, energy_b, energy_c, temperature, time):
-    """Time is above zero, and under a twentieth of the life of the faster of the two ways back."""
+    """Time is above zero, and under a twenty-fifth of the life of the faster of the two ways back.
+
+    The raw run must also be one that is followed in at most 20,000 steps, as nothing else was compared.
+    """
     if not _sensible(barrier_b, barrier_c, energy_b, energy_c, temperature, time):
         return False
-    return time <= kinetic_lasts(barrier_b, barrier_c, energy_b, energy_c, temperature)
+    if time > kinetic_lasts(barrier_b, barrier_c, energy_b, energy_c, temperature):
+        return False
+    counts = _counts(barrier_b, barrier_c, energy_b, energy_c, temperature, time)
+    return _steps_for(counts) <= _MOST_STEPS
 
 
 def _after_they_settle(barrier_b, barrier_c, energy_b, energy_c, temperature, time):
-    """Time is above zero, and over twenty lives of the slowest of the four rates."""
+    """Time is above zero, and over twenty lives of the slowest of the four rates.
+
+    The raw run must also be one that is followed in at most 20,000 steps, as nothing else was compared.
+    """
     if not _sensible(barrier_b, barrier_c, energy_b, energy_c, temperature, time):
         return False
-    return time >= settles_after(barrier_b, barrier_c, energy_b, energy_c, temperature)
+    if time < settles_after(barrier_b, barrier_c, energy_b, energy_c, temperature):
+        return False
+    counts = _counts(barrier_b, barrier_c, energy_b, energy_c, temperature, time)
+    return _steps_for(counts) <= _MOST_STEPS
 
 
 _KJ, _K = quantity("1 kJ/mol"), quantity("1 K")
