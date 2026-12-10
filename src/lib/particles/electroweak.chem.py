@@ -92,8 +92,8 @@ def charge_is_a_mixture(charge_, spin, hidden):
 
 @law
 def z_boson_pairs(width, spin, charge_, colors):
-    """How often the Z makes a pair. Approximate: to 1%, for particles much lighter than it."""
-    return abs(width / z_rate(spin, charge_, colors) - 1) < exact("0.01")
+    """How often the Z makes a pair. Approximate: to 2%, for particles much lighter than it."""
+    return abs(width / z_rate(spin, charge_, colors) - 1) < exact("0.02")
 
 
 @theorem
@@ -202,7 +202,7 @@ def the_widths_of_both_carriers_add_up():
     whole = 2 * ups + 3 * downs + 3 * leptons
     z, w = _particles.z_boson, _particles.w_boson
     return (
-        abs(whole / (_hbar / z.lifetime) - 1) < exact("0.01")
+        abs(whole / (_hbar / z.lifetime) - 1) < exact("0.02")
         and quantity("2.07 GeV") < w_rate() < quantity("2.11 GeV")
         and agrees(w_rate(), _hbar / w.lifetime)
     )

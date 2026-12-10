@@ -51,12 +51,11 @@ def warm_gap_sum(reach):
     """
 
     def part(x):
-        up = _calculus.exponential(x)
-        return (up - 1) / ((up + 1) * x)
+        return (1 - 2 / (1 + _calculus.exponential(x))) / x
 
     start = exact("1/100")
     first = start * Quantity.bounded(exact("0.4995"), (0,) * 7, exact("0.0005"))
-    steps = [start, exact("1/10"), exact(1), *(exact(x) for x in range(3, reach + 1, 3))]
+    steps = [start, exact("1/30"), exact("1/10"), exact("1/3"), exact(1), *(exact(x) for x in range(3, reach + 1, 3))]
     return first + sum(
         _calculus.integral(part, steps[k], steps[k + 1], 6) for k in range(len(steps) - 1)
     )
