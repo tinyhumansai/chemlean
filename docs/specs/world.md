@@ -72,22 +72,22 @@ Names are unique across the library.
 | --- | --- | --- | --- | --- | --- |
 | `matter` | moles, molar mass, and particles | definite proportions | the isotope mix is the usual one | `isotopes` | defined |
 | `conservation` | reactions | conservation of atoms, charge, and mass | chemical reactions; nuclear ones change atoms | `interactions` | defined |
-| `molecules` | atoms joined by bonds, with lone pairs | valence and the octet rule; shape from electron pairs; energy from bonds | main-group elements | `shells` | planned |
-| `acids` | acids, bases, and water; concentrations | pH; the ionization of water; buffers | dilute solutions | `equilibrium` | planned |
-| `kinetics` | reactions with a rate | rate laws; half-life; the Arrhenius equation | the mechanism does not change with temperature | `statistical_mechanics` | planned |
+| `molecules` | atoms joined by bonds, with lone pairs | valence and the octet rule; shape from electron pairs; energy from bonds | main-group elements | `shells` | defined |
+| `acids` | acids, bases, and water; concentrations | pH; the ionization of water; buffers | dilute solutions | `equilibrium` | defined |
+| `kinetics` | reactions with a rate | rate laws; half-life; the Arrhenius equation | the mechanism does not change with temperature | `statistical_mechanics` | defined |
 | `equilibrium` | reversible reactions and concentrations | the reaction quotient; mass action | dilute mixtures | `thermodynamics` | defined |
-| `electrochemistry` | electrodes, cells, and charge passed | Faraday's law of electrolysis; cell energy; the Nernst equation | no side reactions | `thermodynamics` | partial |
+| `electrochemistry` | electrodes, cells, and charge passed | Faraday's law of electrolysis; cell energy; the Nernst equation | no side reactions | `thermodynamics` | defined |
 
 ## Matter in bulk
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
-| `gases` | pressure, volume, amount, and temperature | the ideal gas law, Boyle, Charles, and Dalton; the van der Waals correction | low pressure and high temperature | `statistical_mechanics` | partial |
-| `thermodynamics` | heat, work, energy, and entropy | the first and second laws; Gibbs energy; Hess's law; the Carnot limit | there are many particles | `statistical_mechanics` | partial |
-| `statistical_mechanics` | energy levels and how likely each is | the Boltzmann distribution; entropy from counting; molecular speeds; blackbody radiation | thermal equilibrium | `identical_particles` | planned |
-| `phases` | solid, liquid, gas, and the lines between them | latent heat; Clausius-Clapeyron | a vapour near its boiling point, acting as an ideal gas | `thermodynamics` | planned |
-| `solids` | crystals, elastic bodies, and band gaps | density from the unit cell; Bragg's law; Hooke's law; heat capacity | small strains; the heat capacity is for warm solids | `identical_particles` | planned |
-| `fluids` | pressure, density, speed, and viscosity | hydrostatics; buoyancy; continuity; Bernoulli; the Reynolds number | steady flow, with no friction for Bernoulli | `mechanics` | planned |
+| `gases` | pressure, volume, amount, and temperature | the ideal gas law, Boyle, Charles, and Dalton; the van der Waals correction | low pressure and high temperature | `statistical_mechanics` | defined |
+| `thermodynamics` | heat, work, energy, and entropy | the first and second laws; Gibbs energy; Hess's law; the Carnot limit | there are many particles | `statistical_mechanics` | defined |
+| `statistical_mechanics` | energy levels and how likely each is | the Boltzmann distribution; entropy from counting; molecular speeds; blackbody radiation | thermal equilibrium | `identical_particles` | defined |
+| `phases` | solid, liquid, gas, and the lines between them | latent heat; Clausius-Clapeyron | a vapour near its boiling point, acting as an ideal gas | `thermodynamics` | defined |
+| `solids` | crystals, elastic bodies, and band gaps | density from the unit cell; Bragg's law; Hooke's law; heat capacity | small strains; the heat capacity is for warm solids | `identical_particles` | defined |
+| `fluids` | pressure, density, speed, and viscosity | hydrostatics; buoyancy; continuity; Bernoulli; the Reynolds number | steady flow, with no friction for Bernoulli | `mechanics` | defined |
 
 ## Fields
 

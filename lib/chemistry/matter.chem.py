@@ -3,6 +3,7 @@
 from chemlean import *
 
 constants = use("constants")
+_isotopes = use("isotopes")
 
 
 def molar_mass(x):
@@ -37,3 +38,10 @@ def a_mole_of_water():
 @theorem
 def water_holds_oxygen():
     return definite_proportions(O, _water, quantity("15.999 g"), quantity("18.015 g"))
+
+
+@theorem
+def isotopes_give_the_mass_of_water():
+    """Average the isotopes of each element, as `isotopes` does."""
+    average = 2 * _isotopes.average_weight(H) + _isotopes.average_weight(O)
+    return abs(average * quantity("1 g/mol") - molar_mass(_water)) < quantity("0.001 g/mol")

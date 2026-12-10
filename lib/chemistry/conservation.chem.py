@@ -2,6 +2,9 @@
 
 from chemlean import *
 
+_interactions = use("interactions")
+_particles = use("particles")
+
 
 @law
 def atoms_are_conserved(r):
@@ -43,3 +46,22 @@ def atoms_cannot_appear():
 @theorem
 def charge_cannot_appear():
     return not charge_is_conserved(ion(Fe, +2) >> ion(Fe, +3))
+
+
+def _pieces(contents):
+    """Every proton and electron in a mixture. Neutrons have no charge and are left out."""
+    protons = sum(n * k * a.number for s, n in contents.amounts.items() for a, k in s.atoms.items())
+    electrons = protons - sum(n * s.charge for s, n in contents.amounts.items())
+    return [_particles.proton] * int(protons) + [_particles.electron] * int(electrons)
+
+
+@theorem
+def protons_and_electrons_only_change_places():
+    """A chemical reaction also obeys the laws of `interactions`, piece by piece."""
+    before, after = _pieces(_burn.reactants), _pieces(_burn.products)
+    return (
+        len(before) == 84
+        and _interactions.charge_is_conserved(before, after)
+        and _interactions.baryon_number_is_conserved(before, after)
+        and _interactions.lepton_number_is_conserved(before, after)
+    )

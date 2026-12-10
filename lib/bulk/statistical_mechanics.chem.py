@@ -1,0 +1,158 @@
+"""How the behaviour of many particles follows from counting, in thermal equilibrium."""
+
+from chemlean import *
+
+_constants = use("constants")
+_h, _c, _k = _constants.planck, _constants.speed_of_light, _constants.boltzmann
+_identical = use("identical_particles")
+_isotopes = use("isotopes")
+
+
+def boltzmann_ratio(energy_gap, temperature):
+    """How much less likely a state is than one that lies lower by this energy."""
+    return exp(-energy_gap / (_k * temperature))
+
+
+def populations(levels, temperature):
+    """The chance of each level. `levels` maps a name to its energy and its number of states."""
+    weights = {
+        name: states * boltzmann_ratio(energy, temperature)
+        for name, (energy, states) in levels.items()
+    }
+    total = sum(weights.values())
+    return {name: weight / total for name, weight in weights.items()}
+
+
+def mean_energy(levels, temperature):
+    """The average energy of a system with these levels."""
+    chances = populations(levels, temperature)
+    return sum(chances[name] * energy for name, (energy, _) in levels.items())
+
+
+@law
+def boltzmann_distribution(chance_high, chance_low, energy_gap, temperature):
+    """In equilibrium, a state is less likely the more energy it has."""
+    return agrees(chance_high, chance_low * boltzmann_ratio(energy_gap, temperature))
+
+
+def entropy_of_count(ways):
+    """The entropy of a state that can come about in equally likely ways (Boltzmann)."""
+    return _k * log(ways)
+
+
+def entropy(chances):
+    """The entropy of states with these chances. Every chance must be above zero (Gibbs)."""
+    return -_k * sum(chance * log(chance) for chance in chances)
+
+
+def mean_square_speed(mass_, temperature):
+    """The average squared speed of a molecule: each direction holds kT/2 of energy."""
+    return 3 * _k * temperature / mass_
+
+
+def mean_speed(mass_, temperature):
+    """The average speed of a molecule."""
+    return sqrt(8 * _k * temperature / (pi * mass_))
+
+
+def likeliest_speed(mass_, temperature):
+    """The speed at which molecules are most common."""
+    return sqrt(2 * _k * temperature / mass_)
+
+
+def speed_density(speed, mass_, temperature):
+    """The chance per unit of speed that a molecule moves at this speed (Maxwell)."""
+    spread = mass_ / (2 * _k * temperature)
+    return 4 * pi * sqrt(spread / pi) ** 3 * speed**2 * exp(-spread * speed**2)
+
+
+def mode_energy(frequency, temperature):
+    """The average energy of one mode of light or sound, above its lowest state (Planck)."""
+    quantum = _h * frequency
+    return quantum * _identical.mean_occupation(quantum, 0 * quantum, temperature, fermions=False)
+
+
+def blackbody(wavelength, temperature):
+    """The power a black surface gives off, per area and per unit of wavelength (Planck)."""
+    return 2 * pi * _c / wavelength**4 * mode_energy(_c / wavelength, temperature)
+
+
+def peak_wavelength(temperature):
+    """Where a blackbody is brightest (Wien). The constant is from CODATA 2022."""
+    return quantity("2.897771955e-3 m K") / temperature
+
+
+@law
+def stefan_boltzmann(power, area, temperature):
+    """A black surface gives off power in proportion to the fourth power of temperature."""
+    return agrees(power, _constants.stefan_boltzmann * area * temperature**4)
+
+
+_room = quantity("300 K")
+_nitrogen = 2 * _isotopes.isotope(N, 14).mass
+_levels = {"low": (quantity("0 eV"), 1), "high": (quantity("0.05 eV"), 3)}
+
+
+@theorem
+def two_levels_follow_the_distribution():
+    """Each of the three high states is compared with the low one."""
+    chances = populations(_levels, _room)
+    return agrees(sum(chances.values()), 1) and boltzmann_distribution(
+        chances["high"] / 3, chances["low"], quantity("0.05 eV"), _room
+    )
+
+
+@theorem
+def thinly_spread_particles_all_follow_boltzmann():
+    """Fermions and bosons in `identical_particles` both tend to this when states are sparse."""
+    gap, level = quantity("1 eV"), quantity("0 eV")
+    share = boltzmann_ratio(gap, _room)
+    return all(
+        abs(_identical.mean_occupation(gap, level, _room, fermions=kind) / share - 1)
+        < exact("1e-16")
+        for kind in (True, False)
+    )
+
+
+@theorem
+def both_kinds_of_entropy_agree():
+    return agrees(entropy([exact("1/8")] * 8), entropy_of_count(8))
+
+
+@theorem
+def nitrogen_moves_at_about_480_metres_per_second():
+    return abs(mean_speed(_nitrogen, _room) - quantity("476 m/s")) < quantity("1 m/s")
+
+
+@theorem
+def the_likeliest_speed_is_the_peak():
+    peak = likeliest_speed(_nitrogen, _room)
+    top = speed_density(peak, _nitrogen, _room)
+    return all(
+        speed_density(peak * exact(factor), _nitrogen, _room) < top for factor in ("0.99", "1.01")
+    )
+
+
+@theorem
+def slow_modes_hold_kt_each():
+    """Where quanta are small, the old classical answer returns."""
+    energy = mode_energy(quantity("1 MHz"), _room)
+    return abs(energy / (_k * _room) - 1) < exact("1e-6")
+
+
+@theorem
+def the_blackbody_peak_is_where_wien_says():
+    hot = quantity("5772 K")
+    peak = peak_wavelength(hot)
+    top = blackbody(peak, hot)
+    return all(blackbody(peak * exact(factor), hot) < top for factor in ("0.999", "1.001"))
+
+
+@theorem
+def adding_up_all_wavelengths_gives_stefan_boltzmann():
+    """Add slices from 100 nm to 100 micrometres, each 3.5% wider than the last."""
+    hot, slices = quantity("5772 K"), 200
+    step = log(1000) / slices
+    widths = [quantity("100 nm") * exp((i + exact("1/2")) * step) for i in range(slices)]
+    total = sum(blackbody(wavelength, hot) * wavelength * step for wavelength in widths)
+    return abs(total / (_constants.stefan_boltzmann * hot**4) - 1) < exact("0.0001")

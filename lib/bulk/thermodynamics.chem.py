@@ -2,6 +2,9 @@
 
 from chemlean import *
 
+_R = use("constants").gas_constant
+_statistical = use("statistical_mechanics")
+
 
 @law
 def first_law(energy_change, heat_in, work_in):
@@ -43,6 +46,30 @@ def reaction_enthalpy(r, formation):
     return side(r.products) - side(r.reactants)
 
 
+def gibbs_at(standard, temperature, quotient):
+    """The Gibbs energy of a reaction away from standard conditions, per mole."""
+    return standard + _R * temperature * log(quotient)
+
+
+def equilibrium_constant(standard, temperature):
+    """The reaction quotient at which neither direction lowers Gibbs energy."""
+    return exp(-standard / (_R * temperature))
+
+
+def carnot_efficiency(hot, cold):
+    """The largest share of heat that any engine can turn into work."""
+    if not 0 * cold < cold < hot:
+        raise ChemError("an engine needs a hot side and a colder side, both above 0 K")
+    return 1 - cold / hot
+
+
+@law
+def carnot_limit(work_out, heat_in, hot, cold):
+    """No engine between two temperatures beats the Carnot efficiency."""
+    best = heat_in * carnot_efficiency(hot, cold)
+    return agrees(work_out, best) or work_out < best
+
+
 _methane, _oxygen = molecule(C + H * 4), molecule(O * 2)
 _carbon_dioxide, _water = molecule(C + O * 2), molecule(H * 2 + O)
 _burn = reaction(_methane + 2 * _oxygen >> _carbon_dioxide + 2 * _water)
@@ -76,3 +103,32 @@ def heat_flows_from_hot_to_cold():
 @theorem
 def energy_adds_up():
     return first_law(quantity("70 J"), quantity("100 J"), quantity("-30 J"))
+
+
+@theorem
+def the_carnot_limit_is_the_second_law():
+    """At the limit total entropy stays the same, and beyond it entropy would fall."""
+    heat, hot, cold = quantity("1000 J"), quantity("600 K"), quantity("300 K")
+
+    def obeys(work):
+        return second_law(-heat / hot, (heat - work) / cold)
+
+    best, more = quantity("500 J"), quantity("501 J")
+    return (
+        carnot_limit(best, heat, hot, cold)
+        and obeys(best)
+        and not carnot_limit(more, heat, hot, cold)
+        and not obeys(more)
+    )
+
+
+@theorem
+def heat_over_temperature_is_entropy_from_counting():
+    """Warm a system with two levels a little, as `statistical_mechanics` describes it."""
+    levels = {"low": (quantity("0 eV"), 1), "high": (quantity("0.05 eV"), 1)}
+    cool, warm = quantity("299.999 K"), quantity("300.001 K")
+    heat = _statistical.mean_energy(levels, warm) - _statistical.mean_energy(levels, cool)
+    gained = _statistical.entropy(
+        _statistical.populations(levels, warm).values()
+    ) - _statistical.entropy(_statistical.populations(levels, cool).values())
+    return abs(gained * quantity("300 K") / heat - 1) < exact("1e-9")
