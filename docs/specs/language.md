@@ -390,7 +390,7 @@ If a case is further off than `within`, the program stops with an error. Afterwa
 `chemlean --reductions FILE...` says how far off each formula was, and how much time it saves:
 
 ```text
-  reduction 'two_body_period': 4 cases tried, off by at most 6.2e-05, about 4,000 times faster
+  reduction 'two_body_period': 5 cases tried, off by at most 3.2e-05, about 5,000 times faster
 ```
 
 `within` is not added to the error of an answer. It was seen in the cases tried and is not a
