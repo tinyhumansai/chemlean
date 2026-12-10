@@ -310,8 +310,9 @@ def kelvin(ratio, tension, molar_volume, temperature, radius, other=None):
 
     The pressure p is the extra pressure of Laplace, tension times curvature. So it is higher over
     a drop and lower over a hollow meniscus. Approximate: the smallest radius must be at least 9 nm.
-    Water is measured to follow it down to a meniscus of 9 nm (Fisher, Gamble, and Middlehurst,
-    Nature 290, 575, 1981), and organic liquids to 4 nm.
+    Water was measured down to a meniscus of 9 nm, with only a small discrepancy from the equation
+    once the adsorbed film on the walls was allowed for (Fisher, Gamble, and Middlehurst, Nature
+    290, 575, 1981, abstract). No number from that paper is checked here.
     """
     curve = curvature(radius, other)
     return agrees(ratio, exp(molar_volume * tension * curve / (_R * temperature)))
