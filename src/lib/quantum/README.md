@@ -1,0 +1,26 @@
+# quantum
+
+Quantum mechanics: amplitudes, matter waves, the Schroedinger and Dirac equations, spin and angular momentum, identical particles, and photons. It builds on `foundations` (`calculus`, `constants`, `matrices`), `particles` (`particles`), `motion` (`relativity`), `atoms` (`hydrogen`), `bulk` (`statistical_mechanics`), and `fields` (`electromagnetism`).
+
+| Program | What it claims |
+| --- | --- |
+| [`angular_momentum`](angular_momentum.chem.py) | Angular momentum in steps: the turning algebra for spins of any size, and how two of them add. |
+| [`dirac`](dirac.chem.py) | The electron at any speed: the Clifford rule, the Dirac equation, antiparticles, and spin. |
+| [`identical_particles`](identical_particles.chem.py) | Fermions and bosons: exclusion, and how many particles fill each state. |
+| [`magnetic_moments`](magnetic_moments.chem.py) | Spins as magnets: level splitting in a field, resonance, and the turning of a spin. |
+| [`matter_waves`](matter_waves.chem.py) | Moving particles as waves: de Broglie wavelength and the uncertainty principle. |
+| [`perturbation`](perturbation.chem.py) | Systems that cannot be solved exactly: small changes, and guaranteed bounds on the lowest level. |
+| [`quantum_electrodynamics`](quantum_electrodynamics.chem.py) | Light and charges as photon exchange: the magnetism of the electron, Klein-Nishina scattering, and muon pairs. |
+| [`schrodinger`](schrodinger.chem.py) | The equation for slow quantum particles, checked point by point: stationary states, motion, and the flow of probability. |
+| [`spin`](spin.chem.py) | Spin one half: measuring along any axis, the half-angle rule, and the local limit (CHSH) against the quantum limit. |
+| [`superposition`](superposition.chem.py) | The central rule: amplitudes add unless something records the alternative, then chances add. |
+| [`wells`](wells.chem.py) | A particle in a box, a harmonic well, or at a barrier in one dimension: energy levels and tunnelling. |
+
+## How to check
+
+```sh
+uv run chemlean src/lib/quantum
+```
+
+Library programs print nothing and have no `@main`. They are used by other programs with
+`use("name")`, not run.
