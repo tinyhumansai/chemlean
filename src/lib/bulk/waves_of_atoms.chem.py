@@ -153,8 +153,8 @@ def _follow_a_standing_wave(mass_, stiffness, spacing, atoms, mode):
 
 
 def _whole_waves(mass_, stiffness, spacing, atoms, mode):
-    """The wave number is at least 1 and at most half the number of atoms (the first zone)."""
-    return mode >= 1 and 2 * mode <= atoms
+    """The ring has 3 atoms or more, and the wave number is from 1 to half the number of atoms."""
+    return atoms >= 3 and mode >= 1 and 2 * mode <= atoms
 
 
 @reduction(
@@ -698,4 +698,5 @@ def a_crystal_of_springs_holds_3r_when_warm_and_the_ranges_are_kept():
         and not crystal_heat_capacity.applies(mass_, stiffness, spacing, quantity("100 K"))
         and not standing_wave_frequency.applies(quantity("1 g"), stiffness, spacing, 8, 0)
         and not standing_wave_frequency.applies(quantity("1 g"), stiffness, spacing, 8, 5)
+        and not standing_wave_frequency.applies(quantity("1 g"), stiffness, spacing, 2, 1)
     )
