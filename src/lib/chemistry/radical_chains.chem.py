@@ -565,7 +565,8 @@ def _follow_the_chain(light, take, give, end_atom, end_alkyl, loss, alkane, halo
     while time_left > 0:
         x, r, s, y, _ = state
         quickest = max(k[1] * s, k[2] * y, k[5], 2 * k[3] * x, 2 * k[4] * r)
-        size = min(time_left, 1 / (8 * quickest))
+        # A power of a half, so that the time left stays a simple fraction.
+        size = min(time_left, exact(1) / 2 ** int(8 * quickest + 1).bit_length())
         state = _step(state, size, k)
         time_left -= size
     return state[4] * unit
