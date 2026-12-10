@@ -83,8 +83,8 @@ Hamiltonian simulations, including a Hubbard-model study and chemistry ground st
 imported orbital integrals from classical chemistry codes. Its universal simulator was
 limited by memory: "32GB of RAM allows roughly 30 qubits", and factoring 8193 took 31 qubits
 and 7 million gates ([Wecker and Svore 2014](https://arxiv.org/abs/1402.4467)). The project
-page says it shipped as a free download; the GitHub repository's last commit was
-2018-08-23, and Q# replaced it.
+page says "the complete platform is freely available on GitHub"; that repository's last
+commit was 2018-08-23, and Q# replaced it.
 
 **Right.** Two simulators at different levels (universal and stabilizer), chosen by the
 user, and Hamiltonian simulation in the same system as circuits.
@@ -94,7 +94,7 @@ user, and Hamiltonian simulation in the same system as circuits.
 - **Quil (2016).** An instruction language for a "quantum abstract machine" with classical
   memory, gates defined as parameterised matrices, measurement into classical bits and
   conditional jumps ([Smith, Curtis and Zeng 2016](https://arxiv.org/abs/1608.03355)).
-  Its `DEFCAL` idea was borrowed by OpenQASM 3's `defcal`
+  OpenQASM 3 borrowed its `defcal` keyword from the Quil-T extension
   ([Cross et al. 2022](https://doi.org/10.1145/3505636)).
 - **Qiskit, Cirq, Braket.** Python SDKs over floating-point matrices; Qiskit describes its
   transpiler as "an optimizing compiler for quantum programs" that rewrites circuits pass by
