@@ -241,15 +241,15 @@ def swinging_charge(start, inductance, capacitance, time):
 
 
 def _follow_alternating(voltage, resistance, inductance, capacitance, frequency):
-    """Switch on a source of peak `voltage` and follow the loop, at least 200 steps to a cycle.
+    """Switch on a source of peak `voltage` and follow the loop, at least 400 steps to a cycle.
 
     Kirchhoff's voltage law gives the push on the coil: the source less the resistor's drop and
     the capacitor's voltage. Faraday's law ties that push to the rate of change of current. Once
     the start has died away (fifteen times its slowest time constant), the peak is read from the
     mean square current over one more whole cycle.
     """
-    cut = 200
-    while 1 / frequency / cut > min(sqrt(inductance * capacitance), inductance / resistance) / 20:
+    cut = 400
+    while 1 / frequency / cut > min(sqrt(inductance * capacitance), inductance / resistance) / 40:
         cut *= 2
     step = 1 / frequency / cut
 
