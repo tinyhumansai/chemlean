@@ -244,13 +244,13 @@ def steady_point(a, b):
 
 
 def _unstable(a, b, low, high):
-    """B is over 10% above 1 plus A squared, so a small push grows within the run.
+    """B is at least 10% above 1 plus A squared, so a small push grows within the run.
 
     Above 1 plus A squared the steady point is unstable. Just above it the push grows too slowly:
     with A = 2 and B = 5.1 (2% above) the run of 60 time units ends with the highest X under
     twice the lowest.
     """
-    return b > exact("11/10") * (1 + a * a)
+    return b >= exact("11/10") * (1 + a * a)
 
 
 @law(when=_unstable)
@@ -407,7 +407,7 @@ def michaelis_and_menten_agree_with_every_step_when_substrate_is_plentiful():
 
 @theorem
 def half_the_top_speed_at_the_michaelis_constant_and_second_order_far_below_it():
-    """The rate is half the top speed when substrate equals Km, and far below it goes as (kcat/Km) [E] [S].
+    """The rate is half the top speed at Km, and far below Km it goes as (kcat/Km) [E] [S].
 
     The second is the rate law of `kinetics`, with kcat/Km as its constant. These are round
     numbers and not measurements: this checks the algebra against `kinetics`.
@@ -520,7 +520,7 @@ def carbonic_anhydrase_is_perfect_and_the_average_enzyme_is_not():
 
 @theorem
 def yeast_tim_is_not_shown_to_be_perfect_by_these_numbers():
-    """Measured: per mole of glyceraldehyde phosphate, yeast TIM has kcat/Km near 7 x 10^6, not perfect.
+    """Measured: per mole of glyceraldehyde phosphate, yeast TIM is near 7 x 10^6, not perfect.
 
     Its errors are large (Km is 1.1 +- 0.6 mM), so kcat/Km is somewhere between 3.6 x 10^6 and
     1.7 x 10^7 L/mol/s, and it is under 10^8 on any reading. TIM acts only on the free carbonyl
