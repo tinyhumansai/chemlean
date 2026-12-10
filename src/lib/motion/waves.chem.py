@@ -575,4 +575,12 @@ def the_water_formulas_refuse_what_makes_no_sense():
         and not sound_speed.applies(exact("7/5"), 0 * quantity("29 g/mol"), quantity("300 K"))
         and not sound_speed.applies(exact("7/5"), quantity("29 g/mol"), 0 * quantity("1 K"))
         and sound_speed.applies(exact("7/5"), quantity("29 g/mol"), quantity("300 K"))
+        and not string_frequency.applies(-quantity("70 N"), quantity("3 g/m"), quantity("1 m"), 1)
+        and not harmonic.applies(quantity("300 Hz"), quantity("100 Hz"), 0)
+        and not harmonic.applies(quantity("300 Hz"), quantity("100 Hz"), exact("1.5"))
+        and harmonic.applies(quantity("300 Hz"), quantity("100 Hz"), 3)
+        and not closed_pipe_harmonic.applies(quantity("300 Hz"), -quantity("100 Hz"), -3)
+        and not doppler.applies(
+            quantity("440 Hz"), quantity("440 Hz"), -quantity("343 m/s"), 0 * speed, 0 * speed
+        )
     )
