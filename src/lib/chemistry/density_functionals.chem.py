@@ -24,7 +24,8 @@ other, so the weak attraction between all molecules (London) is missing.
 
 What depends on the density at each point is added up over the points of `molecular_grids`. That
 is off by about 0.0001 hartrees, or 0.3 kJ/mol, and by 0.0007 in naphthalene. No bound on it is
-known. The bound that an energy carries covers the rest. Lengths are in Bohr radii and energies in hartrees.
+known. The bound that an energy carries covers the rest. Lengths are in Bohr radii and energies in
+hartrees.
 """
 
 from chemlean import *
@@ -440,7 +441,8 @@ def gives_the_bond(found, measured_, density):
 
     With the functional `sloped` and the richer orbitals, for small molecules of H, N, and O.
     Most are within a tenth, and oxygen is the worst. In 20 molecules its authors found 33 kJ/mol
-    of error on average, and 131 without slopes (with more orbitals than here).
+    of error on average, and 131 without slopes (with more orbitals than here). The zero-point
+    motion of the nuclei, which makes a measured bond 1 to 6% weaker, is not taken off.
     """
     return exact("0.75") < found / measured_ < exact("1.25")
 
