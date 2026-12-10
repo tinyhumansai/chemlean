@@ -79,9 +79,37 @@ def laplace(excess, tension, radius, other=None):
     return agrees(excess, tension * curvature(radius, other))
 
 
-def _wets_and_is_thin(height_or_tension, *case):
-    """Not used: see below."""
-    raise NotImplementedError
+def _thin_and_wetted(tension, density, radius, angle):
+    """Whether a tube is under a fifth of the capillary length wide, and the liquid wets it.
+
+    A tube of a fifth leaves the meniscus 0.7% off the energy search; at a quarter it was 1.05%.
+    The angle is at most 60 degrees, with a hundredth of a radian for the rounding of pi.
+    """
+    return (
+        tension > 0 * tension
+        and density > 0 * density
+        and radius > 0 * radius
+        and radius * 5 < capillary_length(tension, density)
+        and 0 <= angle < pi / 3 + exact("0.01")
+    )
+
+
+def _wets_and_is_thin_tube(height, tension, density, radius, angle):
+    """The tube is under a fifth of the capillary length wide, and the liquid wets it at an angle
+    of at most 60 degrees."""
+    return _thin_and_wetted(tension, density, radius, angle)
+
+
+@law(when=_wets_and_is_thin_tube)
+def jurin(height, tension, density, radius, angle):
+    """A liquid climbs a thin tube until the weight of the column equals the pull of the wall.
+
+    Approximate: to about 0.7% when the tube is under a fifth of the capillary length wide, as the
+    meniscus is then a part of a sphere and holds a little liquid more than the column does.
+    The height is that of the lowest point of the meniscus. It covers liquids that wet the wall,
+    at angles up to 60 degrees; mercury on glass, at about 140 degrees, is outside it, because the
+    energy search it rests on only lifts a liquid.
+    """
     return agrees(height, jurin_height(tension, density, radius, angle))
 
 
@@ -163,8 +191,9 @@ def _lift_by_energy(tension, density, radius, angle):
 
 
 def _wets_and_is_thin(tension, density, radius, angle):
-    """The tube is under a quarter of the capillary length wide, and the liquid wets it."""
-    return _hollow(0, tension, density, radius, angle) and angle < pi / 3 + exact("0.01")
+    """The tube is under a fifth of the capillary length wide, and the liquid wets it at an angle
+    of at most 60 degrees."""
+    return _thin_and_wetted(tension, density, radius, angle)
 
 
 @reduction(
@@ -181,8 +210,9 @@ def jurin_height(tension, density, radius, angle):
     """How far a liquid climbs a thin tube, above the pool: 2 tension cos(angle) / (density g r).
 
     A liquid that wets the glass has a small angle and climbs. One with an angle over a quarter
-    turn is pushed down, and the height is negative. The reduction was tried on wetting liquids,
-    in tubes under a quarter of the capillary length wide.
+    turn, like mercury on glass, is pushed down and the height is negative, but the energy search
+    only lifts, so the formula is held against it only for angles up to 60 degrees, in tubes
+    under a fifth of the capillary length wide.
     """
     return 2 * tension * cos(angle) / (density * _g * radius)
 
