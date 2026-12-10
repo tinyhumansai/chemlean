@@ -4,7 +4,7 @@ from typing import Any
 
 import pytest
 
-from chemlean import ChemError, agrees, exact, log, measured, quantity, thing, use
+from chemlean import ChemError, agrees, exact, log, measured, quantity, sqrt, thing, use
 
 
 def _setting() -> tuple[Any, Any]:
@@ -91,3 +91,33 @@ def test_strong_coupling_refuses_energies_beyond_the_searched_range() -> None:
 def test_integral_with_whole_number_limits_stays_exact(start: int, end: int, area: str) -> None:
     found = use("calculus").integral(lambda x: x * x, start, end)
     assert found == exact(area)
+
+
+def test_levels_of_any_links_need_a_table_of_whole_steps() -> None:
+    electrons = use("conjugation")
+    with pytest.raises(ChemError, match="only a table of whole numbers"):
+        electrons.levels_of([[exact(0), exact("1/2")], [exact("1/2"), exact(0)]])
+    with pytest.raises(ChemError, match="must be symmetric"):
+        electrons.levels_of([[0, 1], [2, 0]])
+    # Three levels at the same place, and one that no whole number hits.
+    assert (
+        electrons.levels_of([[0, 1, 1, 1], [1, 0, 1, 1], [1, 1, 0, 1], [1, 1, 1, 0]])[:3]
+        == [-1] * 3
+    )
+    low = electrons.levels_of(electrons.chain(3))[0]
+    assert low.least < -sqrt(2) < low.most
+
+
+@pytest.mark.parametrize("rows", [[], [[]], [[0, 1], [1]], [[0, 1]], [[0], [1]], 5, [5, 5]])
+def test_levels_need_as_many_rows_as_columns(rows: object) -> None:
+    with pytest.raises(ChemError, match="as many rows as columns"):
+        use("conjugation").levels_of(rows)
+
+
+def test_levels_far_apart_are_found_without_counting_at_every_whole_number() -> None:
+    far = 10**30
+    low, high = use("conjugation").levels_of(iter([[far, 1], [1, -far]]))
+    # The true ones are 5e-31 further out than `far`, so a bound may end right at it.
+    assert low.least < -far <= low.most
+    assert high.least <= far < high.most
+    assert use("conjugation").levels_of([[far, 0], [0, -far]]) == [-far, far]

@@ -28,6 +28,8 @@ program and fails if that comment is out of date.
 | [`falling_light.chem.py`](falling_light.chem.py) | Light that falls down a tower gains energy (Pound and Rebka, 1960). |
 | [`first_exoplanet.chem.py`](first_exoplanet.chem.py) | The first planet found around a star like the Sun: 51 Pegasi b (Mayor and Queloz, 1995). |
 | [`franck_hertz.chem.py`](franck_hertz.chem.py) | Atoms take energy in lumps, even from electrons (Franck and Hertz, 1914). |
+| [`galaxies_that_flee.chem.py`](galaxies_that_flee.chem.py) | Galaxies that flee: the further away, the faster (Hubble, 1929). |
+| [`glow_of_the_universe.chem.py`](glow_of_the_universe.chem.py) | The oldest light has the colours of a black body, as the COBE satellite found in 1990. |
 | [`hidden_magnet.chem.py`](hidden_magnet.chem.py) | Electrons notice a magnet that they never touch (Tonomura and others, 1986). |
 | [`hydrogen_spectrum.chem.py`](hydrogen_spectrum.chem.py) | The colours of glowing hydrogen, from the mass and charge of its electron. |
 | [`mass_and_energy.chem.py`](mass_and_energy.chem.py) | E = mc^2, from the argument of Einstein and from three experiments. |
@@ -41,6 +43,7 @@ program and fails if that comment is out of date.
 | [`quantum_eraser.chem.py`](quantum_eraser.chem.py) | Stripes that a marked path removes, and that sorting the photons by their partners brings back. |
 | [`radioactive_decay.chem.py`](radioactive_decay.chem.py) | Radioactive decay: every nucleus decides alone, and together they keep time. |
 | [`rutherford_scattering.chem.py`](rutherford_scattering.chem.py) | Alpha particles fired at gold: how Rutherford found the nucleus. |
+| [`star_around_our_black_hole.chem.py`](star_around_our_black_hole.chem.py) | A star that circles the black hole in the middle of our galaxy (2002 to 2020). |
 | [`stern_gerlach.chem.py`](stern_gerlach.chem.py) | The Stern-Gerlach experiment: silver atoms in an uneven magnet take one of two paths. |
 | [`teleportation.chem.py`](teleportation.chem.py) | The first teleportation: how light shakes, moved from one photon to another (Innsbruck, 1997). |
 | [`three_photons.chem.py`](three_photons.chem.py) | Three photons that no plan can explain: surely if they are perfect, and in shares if real (2000). |

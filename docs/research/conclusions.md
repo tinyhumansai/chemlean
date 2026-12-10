@@ -114,8 +114,8 @@ scale second, and leave speed to others.
 - **Proposing is cheap, and judging is scarce.** Several of the best known claims of discovery by software turned
   out to be wrong or not new. The ones that held had a compact language, an exact judge, and a list of what was
   known. Chemlean has the judge, and much of the language.
-- **The first step is a record** in which each candidate is accepted, rejected for a reason that can be checked
-  again, or undecided. It never says "new".
+- **The first step is a record** in which each candidate holds, is rejected for a reason that can be checked
+  again, or is undecided. It never says "new". It [is built](../specs/records.md).
 - **Then two searches:** [conjectures about molecules as graphs](competitors/directions.md#2-conjectures-about-molecules-as-graphs),
   which can end in a proof, and [invented forces](competitors/directions.md#1-invent-forces-and-rules) in a world,
   which have the best chance of something unknown.

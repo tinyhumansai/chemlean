@@ -32,6 +32,8 @@ def star_is_a_blackbody(power, radius, temperature):
 
 def brightness_at(power, distance):
     """The power per area that arrives at a distance."""
+    if not distance > quantity("0 m"):
+        raise ChemError(f"light arrives at a distance above zero, not at {distance}")
     return power / (4 * pi * distance**2)
 
 
