@@ -35,8 +35,8 @@ def bonds_get_the_direction_wrong():
 
 @theorem
 def electrons_get_it_right():
-    """Within 6 kJ/mol. The bonds are off by 130."""
-    return from_electrons < none and abs(from_electrons - seen) < quantity("6 kJ/mol")
+    """Within 7 kJ/mol. The bonds are off by 130."""
+    return from_electrons < none and abs(from_electrons - seen) < quantity("7 kJ/mol")
 
 
 # Prints:

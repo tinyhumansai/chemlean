@@ -223,9 +223,9 @@ def few_orbitals_miss_most_of_the_heat_of_ammonia():
 
 @theorem
 def many_orbitals_find_it():
-    """Less than 8 kJ/mol are missing then."""
+    """Then 7 kJ/mol are missing. What was measured leaves 3 of them open, so it is less than 10."""
     missing = heat(_make_ammonia) - measured_heat(_make_ammonia)
-    return abs(missing) < quantity("8 kJ/mol")
+    return abs(missing) < quantity("10 kJ/mol")
 
 
 @theorem
