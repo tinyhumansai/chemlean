@@ -596,11 +596,8 @@ class _Run:
                     loud |= abs(x)
                 pairs[2].arrow[d].append(found[1] - found[0])
             quiet = 0 if loud >= 4 else quiet + 1
-            if self.orders is None:
-                if quiet == 2 + self.later:  # One could be 0 because of a symmetry.
-                    break
-                if k in (10, 20) and _rate([pair.arrow for pair in pairs], k + 2) > -300:
-                    raise _Long
+            if self.orders is None and quiet == 2 + self.later:
+                break  # One order could be 0 because of a symmetry, but not two.
         else:
             if self.orders is None:
                 raise _Long
