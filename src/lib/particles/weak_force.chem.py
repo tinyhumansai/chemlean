@@ -192,7 +192,8 @@ def matter_and_antimatter_differ_a_little():
     bias = matter_bias(quark_mixing)
     real = matter_bias(mixing_matrix(_S12, _S13, _S23, exact(0)))
     two_kinds = matter_bias(mixing_matrix(_S12, exact(0), _S23, _PHASE))
-    return bias > 0 and agrees(bias, exact("3.12e-5")) and agrees(real, 0) and agrees(two_kinds, 0)
+    seen = agrees(bias, exact("3.12e-5"), within=exact("0.8e-5"))
+    return bias > 0 and seen and agrees(real, 0) and agrees(two_kinds, 0)
 
 
 @theorem

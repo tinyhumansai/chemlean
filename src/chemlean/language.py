@@ -15,6 +15,7 @@ from typing import Any, TypeVar, overload
 
 from chemlean.chemistry import Mixture, Reaction, Species, Structure, differences
 from chemlean.errors import ChemError, TheoremError
+from chemlean.evidence import Evidence, gather
 from chemlean.solver import solve
 from chemlean.units import Quantity, agrees, as_quantity
 
@@ -148,6 +149,7 @@ class Theorem:
 
     name: str
     statement: str
+    evidence: Evidence
 
 
 def theorem(claim: Callable[[], bool]) -> Theorem:
@@ -160,12 +162,13 @@ def theorem(claim: Callable[[], bool]) -> Theorem:
             return charge(H * 2 + O) == 0
     """
     name = claim.__name__
-    result = claim()
+    with gather(f"theorem '{name}'") as evidence:
+        result = claim()
     if not isinstance(result, bool):
         raise TheoremError(f"theorem '{name}' must return True or False, not {result!r}")
     if not result:
         raise TheoremError(f"theorem '{name}' is false")
-    return Theorem(name, (claim.__doc__ or "").strip())
+    return Theorem(name, (claim.__doc__ or "").strip(), evidence)
 
 
 @dataclass(frozen=True)

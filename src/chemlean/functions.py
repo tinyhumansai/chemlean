@@ -56,9 +56,9 @@ def _nearest(top: int, bottom: int) -> int:
     return (2 * top + bottom) // (2 * bottom)
 
 
-def _result(value: int, error: int, bits: int) -> Quantity:
-    """`value` ulps of 2^-bits, within `error` ulps."""
-    return Quantity.from_ball(balls.rounded(value, error, -bits))
+def _result(value: int, error: int, bits: int, of: Quantity) -> Quantity:
+    """`value` ulps of 2^-bits, within `error` ulps, worked out from the quantity `of`."""
+    return Quantity.from_ball(balls.rounded(value, error, -bits), measured=of.measured)
 
 
 def _smallness(top: int, bottom: int) -> int:
@@ -131,13 +131,13 @@ def _sine_or_cosine(x: object, name: str) -> Quantity:
     angle = _plain(x, name)
     top, bottom = _ratio(angle)
     if not top and angle.ball is None:
-        return Quantity(Fraction(name == "cos"))
+        return Quantity(Fraction(name == "cos"), measured=angle.measured)
     cosine, sine, lost, bits = _wave(top, bottom)
     # Neither function is ever steeper than 1, so an error in the angle does not grow.
     error = lost + _spread(angle, bits)
     if error >= 1 << bits:
-        return Quantity(Fraction(0), error=Fraction(1))
-    return _result(cosine if name == "cos" else sine, error, bits)
+        return Quantity(Fraction(0), error=Fraction(1), measured=angle.measured)
+    return _result(cosine if name == "cos" else sine, error, bits, angle)
 
 
 def cos(x: object) -> Quantity:
@@ -173,23 +173,23 @@ def exp(x: object) -> Quantity:
     if power.most > _LARGEST_POWER:
         raise ChemError(f"exp({power}) is too large to compute")
     if not top and power.ball is None:
-        return Quantity(Fraction(1))
+        return Quantity(Fraction(1), measured=power.measured)
     value, lost, bits = _exp(top, bottom)
     if power.ball is None:
-        return _result(value, lost, bits)
+        return _result(value, lost, bits, power)
     spread, small = _spread(power, _FINE), 1 << (_FINE - 10)
     if spread <= small:
         # e^(x + d) - e^x = e^x (e^d - 1), and e^d - 1 <= d + d^2 for any d up to 1. Here d is
         # at most 2^-10, so d + d^2 <= d (1 + 2^-10). The last ulp covers rounding down.
         reach = (value + lost) * spread * 1025 >> (_FINE + 10)
-        return _result(value, lost + reach + 1, bits)
+        return _result(value, lost + reach + 1, bits, power)
     # The curve only steepens, so the upper end of the bounds is the furthest away.
     most = power.most
     high, high_lost, high_bits = _exp(most.numerator, most.denominator)
     fine = max(bits, high_bits)
     value, lost = value << (fine - bits), lost << (fine - bits)
     high, high_lost = high << (fine - high_bits), high_lost << (fine - high_bits)
-    return _result(value, high - value + high_lost + 2 * lost, fine)
+    return _result(value, high - value + high_lost + 2 * lost, fine, power)
 
 
 def log(x: object) -> Quantity:
@@ -199,7 +199,7 @@ def log(x: object) -> Quantity:
     if number.least <= 0:
         raise ChemError(f"cannot take log of {number}: it must be above zero")
     if top == bottom and number.ball is None:
-        return Quantity(Fraction(0))
+        return Quantity(Fraction(0), measured=number.measured)
     bits = PRECISION + _GUARD + (_smallness(top - bottom, bottom) if top != bottom else 0)
     halvings = top.bit_length() - bottom.bit_length()
     # Now scale the fraction by 2^-halvings, to bring it between 2/3 and 4/3.
@@ -222,7 +222,9 @@ def log(x: object) -> Quantity:
         # radius over the middle. The last ulp covers rounding down.
         middle, radius, _ = number.ball
         reach = (radius << bits) // (middle - radius) + 1
-    return _result(2 * total + halvings * _log_2(bits), _LOST + 4 * abs(halvings) + reach, bits)
+    return _result(
+        2 * total + halvings * _log_2(bits), _LOST + 4 * abs(halvings) + reach, bits, number
+    )
 
 
 def sqrt(x: object) -> Quantity:
@@ -242,14 +244,14 @@ def sqrt(x: object) -> Quantity:
     if square.ball is None:
         exact = Fraction(isqrt(top), isqrt(bottom))
         if exact**2 == square.value:
-            return Quantity(exact, dimension)
+            return Quantity(exact, dimension, measured=square.measured)
     shift = PRECISION + _GUARD + max(0, bottom.bit_length() - top.bit_length())
     root = isqrt((top << 2 * shift) // bottom)
     # |sqrt(v + d) - sqrt(v)| = |d| / (sqrt(v + d) + sqrt(v)) <= |d| / sqrt(v). Rounding the
     # root down makes this larger, and the last two ulps cover rounding the root and this.
     reach = _spread(square, 2 * shift) // root
-    return Quantity.from_ball(balls.rounded(root, reach + 2, -shift), dimension)
+    return Quantity.from_ball(balls.rounded(root, reach + 2, -shift), dimension, square.measured)
 
 
-pi = _result(_pi(PRECISION + _GUARD), 2, PRECISION + _GUARD)
+pi = _result(_pi(PRECISION + _GUARD), 2, PRECISION + _GUARD, Quantity(Fraction(1)))
 """The circumference of a circle over its diameter."""
