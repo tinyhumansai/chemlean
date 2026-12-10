@@ -11,8 +11,12 @@ is compared with the nuclei that settle.
 The electrons come from `molecular_orbitals`, with few orbitals for each atom. So lengths are good
 to 6%, and the angles of water and ammonia come out 4.5 and 2.5 degrees too small. With more
 orbitals they are within about 1 degree. The nuclei are followed only to where they rest, without
-the swinging that quantum mechanics never lets stop. Lengths are in Bohr radii, energies in
-hartrees, and angles in degrees.
+the swinging that quantum mechanics never lets stop.
+
+They stop where the next step would be under 0.15 degrees. From three different starts, angles came
+out within 0.1 degrees of each other for water and ammonia, and 0.3 for CH3+ and H3O+.
+
+Lengths are in Bohr radii, energies in hartrees, and angles in degrees.
 """
 
 from functools import cache as _cache
@@ -60,7 +64,7 @@ _START = [
 ]
 # How far each number is moved to feel the push. Below that, nuclei count as settled.
 _NUDGES = (exact("0.001"), exact("0.05"), exact("0.05"))
-_STILL = (exact("0.01"), exact("0.5"), exact("0.5"))
+_STILL = (exact("0.003"), exact("0.15"), exact("0.15"))
 _LEAPS = (exact("0.3"), 15, 15)  # The furthest that one step may go.
 
 
@@ -93,18 +97,31 @@ def _learned(back, step, change):
     ]
 
 
-@_cache
-def settled(centre, neighbours, charge=0):
+def settled(centre, neighbours, charge=0, start=None):
     """Let the nuclei around a central one be pushed by the electrons until they rest.
 
     It gives the place of each neighbour. The push is found by moving each nucleus a little and
     solving the electrons again. All nuclei are free, so a symmetry in the result is found and not
     assumed. Two to four neighbours.
+
+    `start` says where they begin, as in `_START`: a length for the first, a length and an angle
+    for the second, and a turn around the first bond as well for the others.
     """
     if not 2 <= len(neighbours) <= len(_START):
         raise ChemError("an angle needs a central atom with two to four neighbours")
-    kinds = [k for row in _START[: len(neighbours)] for k in range(len(row))]
-    now = [exact(x) for row in _START[: len(neighbours)] for x in row]
+    if not isinstance(charge, int):
+        raise ChemError(f"a charge is a whole number, and not {charge!r}")
+    rows = tuple(tuple(row) for row in (start or _START)[: len(neighbours)])
+    if [len(row) for row in rows] != [len(row) for row in _START[: len(neighbours)]]:
+        raise ChemError("a start needs 1 number for the first neighbour, 2, and then 3 for each")
+    return _rested(centre, tuple(neighbours), charge, rows)
+
+
+@_cache
+def _rested(centre, neighbours, charge, start):
+    """The same, for a case that is complete, so that it can be remembered."""
+    kinds = [k for row in start for k in range(len(row))]
+    now = [exact(x) for row in start for x in row]
 
     def energy(numbers):
         places = zip(neighbours, placed(numbers), strict=True)
@@ -140,7 +157,7 @@ def settled(centre, neighbours, charge=0):
             slopes.append((nudged(i, 1) - level) / nudge - bends[i] * nudge / 2)
         change = [x - y for x, y in zip(slopes, before, strict=True)]
         back = _learned(back, step, change)
-    raise ChemError("these nuclei did not come to rest")
+    raise ChemError("these nuclei did not come to rest in 40 steps; give them another `start`")
 
 
 def between(one, other):
@@ -162,8 +179,8 @@ def _let_the_nuclei_rest(centre, neighbours, charge=0):
 
 
 def _pairs_spread_evenly(centre, neighbours, charge=0):
-    """The centre is C, N, or O with a charge of 0 or 1, and no lone pair is by a double bond."""
-    if centre not in (C, N, O) or charge not in (0, 1):
+    """C, N, or O has two or more bonds, a charge of 0 or 1, and no lone pair near a double bond."""
+    if centre not in (C, N, O) or charge not in (0, 1) or len(neighbours) < 2:
         return False
     if not set(_atoms_of(neighbours)) <= {H, C, N, O}:
         return False
@@ -185,15 +202,25 @@ def bond_angle(centre, neighbours, charge=0):
 
     Approximate: lone pairs take more room than bonds, which makes water 5 degrees narrower than
     this and ammonia 3. Beside a double bond, or with a charge of -1, they take more still.
+
+    It is held to 10%, the most that a reduction may be off, and water needs nearly all of that:
+    9.5%. Half of the gap is not the formula's. The nuclei it is held against come out 4.5 degrees
+    too narrow, for want of orbitals. From the measured angle of water it is 4.8% off.
     """
     drawn = _molecules.compound(centre, *neighbours, charge=charge)
     groups = len(drawn.bonds) + drawn.lone_pairs
     return exact(180) if groups == 2 else _calculus.arccosine(-exact(1) / (groups - 1)) / _degree
 
 
-# Measured angles, in degrees, from NIST CCCBDB, release 22: Hoy and Bunker (1979) for water, at
-# rest, and Herzberg (1966) for ammonia.
-_WATER, _AMMONIA = exact("104.4776"), exact("106.67")
+# Measured angles in degrees and lengths in angstroms, from NIST CCCBDB, release 22.
+_HOY = "Hoy and Bunker (1979), in NIST CCCBDB"
+_HERZBERG = "Herzberg (1966), in NIST CCCBDB"
+_WATER = measured("104.4776(19)", _HOY)  # At rest, without any swinging.
+# CCCBDB states no error for the numbers of Herzberg, and 0.000 for the length in water. One in the
+# last digit is an assumption for these, and not from the source.
+_AMMONIA = measured("106.67(1)", _HERZBERG)
+_WATER_LENGTH = measured("0.9578(1)", _HOY)
+_CYANIDE_LENGTHS = measured("1.064(1)", _HERZBERG), measured("1.156(1)", _HERZBERG)
 
 
 @theorem
@@ -217,7 +244,7 @@ def more_orbitals_bring_water_within_a_degree():
     Tried once, in December 2026: ammonia comes out 0.2 degrees too wide this way. When electrons
     dodge each other too, as in `electron_correlation`, water is 0.9 and ammonia 0.3 too narrow.
     """
-    length = _orbitals.steps(exact("0.9578") * _orbitals.angstrom)
+    length = _orbitals.steps(_WATER_LENGTH * _orbitals.angstrom)
 
     def energy(angle):
         places = placed([length, length, angle])
@@ -249,10 +276,12 @@ def without_lone_pairs_three_bonds_lie_flat():
 def hydrogen_cyanide_is_straight():
     """Bending it costs energy, and bending it more costs more. Lengths are from Herzberg (1966).
 
-    Tried once, in December 2026, with all nuclei free: it settles at 179.7 degrees, and carbon
-    dioxide at 179.3. Methane settles with all six angles within 0.7 degrees of the formula.
+    Tried once, in December 2026, with all nuclei free: it settles at 179.96 degrees. Methane
+    settles with all six angles within 0.3 degrees of the formula. Carbon dioxide needs a `start`
+    nearer its shape, as its electrons do not settle on the way from the usual one. From lengths of
+    2.3 and 2.1 and an angle of 130 degrees it reaches 179.9.
     """
-    lengths = [_orbitals.steps(exact(x) * _orbitals.angstrom) for x in ("1.064", "1.156")]
+    lengths = [_orbitals.steps(x * _orbitals.angstrom) for x in _CYANIDE_LENGTHS]
 
     def energy(angle):
         first, second = placed([*lengths, angle])

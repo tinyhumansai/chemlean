@@ -1,5 +1,6 @@
-/** The map of the world in `docs/specs/world.md`, read from its tables. */
+/** The map of the world in `docs/specs/`, read from its tables. */
 
+import checked from "../../../docs/specs/ranges.md?raw"
 import source from "../../../docs/specs/world.md?raw"
 
 export type Theory = {
@@ -29,9 +30,10 @@ function rows(section: string): string[][] {
 }
 
 const sections = source.split(/^## /m).slice(1)
+const all = [...sections, ...checked.split(/^## /m).slice(1)]
 const titled = (title: string) => {
-  const section = sections.find((s) => s.startsWith(`${title}\n`))
-  if (!section) throw new Error(`world.md has no section '${title}'`)
+  const section = all.find((s) => s.startsWith(`${title}\n`))
+  if (!section) throw new Error(`docs/specs has no section '${title}'`)
   return section
 }
 

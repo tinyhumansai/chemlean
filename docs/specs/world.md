@@ -21,8 +21,9 @@ row below is one program in the library, and has:
   but lacks some of it, and `planned` if it does not exist.
 
 Each approximate theory has a theorem that builds on its deeper theory, where the library
-has both. A test checks that the two programs are linked. Where a range can be computed, using a law outside it is an error; see
-[the ranges](#ranges-that-are-checked).
+has both. A test checks that the two programs are linked. Where a range can be computed, using a
+law outside it is an error. [Shortcuts and ranges](ranges.md) lists those ranges, and the formulas
+that were compared with raw physics.
 
 Each section is a folder in `src/lib/`. Bring a program in by name alone, as in `use("gases")`.
 Names are unique across the library.
@@ -33,6 +34,7 @@ Names are unique across the library.
 | --- | --- | --- | --- | --- | --- |
 | `constants` | the exact SI constants, the gas and Faraday constants, gravity, and measured constants such as the fine-structure constant | how the constants fix one another | always | - | defined |
 | `probability` | outcomes and their chances | chances add to 1; independent chances multiply; mean and spread | always | - | defined |
+| `errors` | readings, each off by a scatter of its own and an offset that all share | independent errors add as squares; repeating shrinks the scatter and not the offset; errors pass through a formula by its slope, refused where the slope bends over the spread; the best mean; readings that disagree | the spreads are known, and say how errors are spread, not how far off one can be | `probability` | defined |
 | `calculus` | functions as series around a point | slopes and areas of any formula, with guaranteed bounds | smooth functions | - | defined |
 | `simulation` | events picked by dice, and motion in small steps | fair dice; paths that follow any rule of change; means and how far luck moves them | estimates without a bound, so enough events and small enough steps | `oscillations` | defined |
 | `matrices` | square tables of amplitudes | observables, unitary changes, eigenstates, and energy levels | a finite number of states | - | defined |
@@ -47,7 +49,7 @@ Names are unique across the library.
 | `particles` | quarks, leptons, force carriers, the Higgs boson, antiparticles, and common hadrons; mass, charge, spin, and lifetime | a hadron's charge and baryon number come from its quarks | always | - | defined |
 | `interactions` | decays and collisions, as particles in and particles out | conservation of energy, momentum, charge, baryon number, and lepton number | always, as far as anyone has seen; each lepton family alone is not conserved by neutrinos | - | defined |
 | `hadrons` | all 305 well established particles made of quarks, with masses and widths | charge, spin, and baryon number from quarks; the mass rules of Gell-Mann | well established particles only | `strong_force` | defined |
-| `strong_force` | quarks and gluons in three colors | the algebra of color; the strength at each energy; counting colors; confinement as a string | two loops, so energies well above 1 GeV | - | defined |
+| `strong_force` | quarks and gluons in three colors | the algebra of color; the strength at each energy; counting colors; confinement as a string | two loops, so energies well above 1 GeV; the strength is solved between 0.01 and 1.5 and anything else is refused | - | defined |
 | `weak_force` | left-handed particles, and how quarks mix | lifetimes of the muon and tau; the rare decay of the pion; a broken mirror; matter against antimatter | energies far below the mass of the W | `electroweak` | defined |
 | `electroweak` | the W, Z, photon, and the Higgs field | masses from the Higgs field; widths of the W and Z; charges that cancel | tree level, with the largest corrections | - | defined |
 | `neutrino_oscillation` | three kinds of neutrino and three masses | change on the way, in empty space and in the Sun | they move at nearly the speed of light, as every neutrino seen so far did | `weak_force` | defined |
@@ -57,6 +59,7 @@ Names are unique across the library.
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
 | `superposition` | alternatives, each with a complex amplitude | amplitudes add when nothing records the alternative; the Born rule; chances add when something does | always | - | defined |
+| `decoherence` | alternatives, and how much the surroundings know about which one happened | partial interference, from the overlap of what was recorded; stripes against knowledge of the path; a trembling phase; coherence dies at least half as fast as excitement | always for the rule of overlaps; the trembling phase follows the bell curve | `superposition` | defined |
 | `mixed_states` | a system that is not fully known, as a matrix of chances and phases | what makes a matrix a state; what is left when a part is out of reach; entropy of a whole and its parts | a finite number of states, up to 16 | `superposition` | defined |
 | `measurement` | a measurement, as a matrix for each result | the chance of each result and the state it leaves; uncertainty for any two observables; watched spins turn more slowly | a finite number of states, up to 16; it says what happens and not why | `mixed_states` | defined |
 | `matter_waves` | a free particle with a momentum | de Broglie waves; amplitude along a path; the uncertainty principle | particles are not created or destroyed | `schrodinger` | defined |
@@ -115,8 +118,9 @@ Names are unique across the library.
 | `molecular_orbitals` | molecules of H, He, Li, C, N, and O, as nuclei in places and electrons in shared orbitals | energy, shape, charges, dipole, and magnetism from nothing but the nuclei and electrons | electrons dodge each other only on average, so shapes are good and bonds too weak; nuclei stand still | `many_electrons`, `electron_correlation` | defined |
 | `electron_correlation` | electrons of a molecule in a mixture of thousands of arrangements | the energy from above, and an estimate of what is left out; most of the bond energy of nitrogen and water; molecules that come apart into atoms; singlet oxygen | small molecules of H, C, N, and O with the inner electrons in pairs; bonds still come out up to 15% too weak | `covalent_bonds` | defined |
 | `coupled_clusters` | pairs of electrons that dodge each other, several at once | energies of larger molecules such as benzene, with three electrons at once added approximately; far molecules add up | all electrons in pairs, and one arrangement is a fair start, so not for molecules pulled apart; the energy is not a bound | `electron_correlation` | defined |
+| `reaction_heats` | molecules of H, C, N, and O whose shapes were measured, before and after a reaction | the heat of a reaction at absolute zero, from nuclei and electrons, and the measured swings of cold molecules | the seven molecules listed in it, as gases; 15 to 51 kJ/mol off in five reactions, as the electrons have few orbitals | `coupled_clusters` | defined |
 | `moving_nuclei` | nuclei that their electrons push around, moment by moment | none of its own: a bond is the length where nothing pushes, and it swings; heavy isotopes swing slower | H, He, Li, C, N, and O; lengths good to 6%, and swings 10 to 35% too fast, or lengths to 2% and swings up to 4% too slow for H, C, N, and O with electrons that dodge each other; nuclei move without quantum mechanics | `electron_correlation` | defined |
-| `bond_angles` | a central atom and two to four nuclei that their electrons push until they rest | none of its own for the raw physics; groups of electrons spread evenly, with a cosine of -1 / (groups - 1) | C, N, or O in the centre and a charge of 0 or 1; the formula is good to 10%, and is refused where lone pairs are crowded; nuclei stand still at the end | `molecular_orbitals` | defined |
+| `bond_angles` | a central atom and two to four nuclei that their electrons push until they rest | none of its own for the raw physics; groups of electrons spread evenly, with a cosine of -1 / (groups - 1) | C, N, or O in the centre and a charge of 0 or 1; angles settle to 0.3 degrees; the formula is good to 10%, and is refused where lone pairs are crowded; nuclei stand still at the end | `molecular_orbitals` | defined |
 | `covalent_bonds` | two protons with one or two electrons | a proof that they bind; the length, stiffness, and depth of the bond in hydrogen; why spins must be opposite | nuclei stand still, and electrons are slow | `schrodinger` | defined |
 | `conjugation` | electrons that step along a chain or around a ring of atoms | levels of chains and rings; the 4 k + 2 rule; bond orders | flat molecules with alternating bonds; the order of levels and not their energies | `molecular_orbitals` | defined |
 | `acids` | acids, bases, and water; concentrations | pH; the ionization of water; buffers | dilute solutions | `equilibrium` | defined |
@@ -141,6 +145,11 @@ Names are unique across the library.
 | `diffusion` | small grains in a liquid, kicked by its molecules | the spread from temperature and friction (Einstein); the diffusion equation; blind steps | times far longer than a grain remembers a push; grains on their own | `statistical_mechanics` | defined |
 | `flowing_fluid` | a flat sheet of fluid in square cells, in a world with a clock, with walls or without | none of its own: each cell follows Navier and Stokes; whirls that fade, flow between plates, and a box under a sliding lid come out | slower than sound, the same at every depth, so without real turbulence; no whirl smaller than a few cells | `viscous_flow` | defined |
 | `viscous_flow` | pressure and velocity at each point of a fluid with friction | the equations of Navier and Stokes, checked against known flows; pipes; creeping drag, and how air slips past tiny drops | the fluid is not squeezed; exact flows are few | `mechanics` | defined |
+| `heat_flow` | slabs, rods, and layers with a temperature; warm bodies; a fluid layer | Fourier; the heat equation; layers in a row; Newton cooling; linear expansion; Wiedemann-Franz (a check); Kirchhoff; Rayleigh onset 1708 | the slab is thick, the body is within a sixtieth of its surroundings' temperature, the change is under 30 K, the layer is wide and between rigid plates | `thermodynamics` | defined |
+| `surfaces` | the surface of a liquid, as energy per area; drops, bubbles, tubes, and jets | surface tension as energy per area; Young and Laplace; Jurin; the capillary length; Plateau and Rayleigh; Kelvin | drops over 1 nm; tubes under two ninths of the capillary length, with liquids that wet at up to 60 degrees; small ripples that are not near the neutral wavelength; vapour over radii of at least 9 nm | - | defined |
+| `magnetic_materials` | spins and electron orbits in matter, and the field they add | Curie's law; the Brillouin function; Curie-Weiss; Langevin diamagnetism; B = mu0 (H + M) | weak field and warm for Curie (the level sum is compared from g mu_B S B = 1e-5 k T; the Brillouin series covers below); from 3/2 of the Weiss temperature up for Curie-Weiss; no net angular momentum for Langevin | `statistical_mechanics` | defined |
+| `lined_up_spins` | spins of +1 or -1 on a chain or a square sheet, with a coupling J | the exact chain; counting a 4 by 4 sheet; Onsager's critical point; Yang's order; mean field and why it is off | a chain: always; a sheet: order colder than Tc, the energy checked to u of 1/3 and the order (dice) to u of 3/10; mean field: zJ above kT | `statistical_mechanics` | defined |
+| `conduction` | electrons that collide; field; temperature | Drude conductivity; Hall coefficient 1/(nq); Wiedemann-Franz pi^2/3 (k/e)^2; quantum Hall h/(n e^2) | field slow against collisions; weak field; Wiedemann-Franz at 273 K only, the one temperature of its table, with kT under a tenth of Fermi energy; whole filling and Landau gap over 10 kT | `identical_particles` | defined |
 
 ## Fields
 
@@ -149,6 +158,7 @@ Names are unique across the library.
 | `electrostatics` | charges at rest, fields, and potentials | Coulomb's law; superposition; Gauss's law for a sphere | charges at rest | `electromagnetism` | defined |
 | `magnetism` | currents and magnetic fields | the field of a wire; the Lorentz force; induction | steady or slowly changing currents | `electromagnetism` | defined |
 | `circuits` | voltage, current, resistance, and capacitance | Ohm's law; Kirchhoff's laws; power | a circuit much smaller than the wavelength of its signals | `electromagnetism` | defined |
+| `noise` | a resistor at a temperature, a current of separate charges, and a steady hum | thermal noise (Johnson and Nyquist); shot noise; the spread of a count; signal against noise; a hum cancels over whole periods | noise as strong at every frequency that matters, and charges that arrive on their own | `statistical_mechanics` | defined |
 | `electromagnetism` | electric and magnetic fields in space | Maxwell's equations for plane waves; the energy and pressure of light | many photons | `maxwell` | defined |
 | `maxwell` | fields from any potential, at any event | all four equations by differentiating; moving charges; flow of energy; gauge symmetry | fields far weaker than 1.3e18 V/m, and many photons | `quantum_electrodynamics` | defined |
 | `light` | waves and photons | wave speed; photon energy; matter waves; the photoelectric effect | in a vacuum | `electromagnetism` | defined |
@@ -156,6 +166,9 @@ Names are unique across the library.
 | `photon_scattering` | photons that bounce off electrons and atoms | the Compton shift; Klein and Nishina; Rayleigh; making pairs | free electrons, or particles far smaller than the wavelength | `quantum_electrodynamics` | defined |
 | `lasers` | atoms that give out and take in light | glow rates; light that makes more light; gain and width of a line | one strong transition | `light` | defined |
 | `optics` | rays, lenses, slits, and gratings | reflection; Snell's law; the thin lens; interference and diffraction | rays need openings much wider than the wavelength | `electromagnetism` | defined |
+| `currents` | steady currents of any shape, as short pieces of wire; wires and loops in a field | Biot-Savart for a piece; the push on a wire; torque and energy of a moment; the long wire, long coil, and loop on the axis against many pieces; Helmholtz coils; Earth as a loop | steady currents; a piece short against its distance; a long wire (20 lengths) and a long coil (20 radii, turns under half a radius apart); far from a loop (10 radii) | `maxwell` | defined |
+| `charges_in_fields` | charged bodies: mass, charge, place, velocity, in steady fields | turning at 2 pi m / (q B); E x B drift and the depth of its cycloid; velocity filter; magnetic mirror; Coulomb push of slow charges | charges slower than a tenth of light's speed (the run is Newtonian; the drift itself stays E / B up to c); the mirror needs a turning circle under a twentieth of the bottle and a pitch sine of 3/5 or more (0.9% short there, more at a smaller pitch) | `magnetism` | defined |
+| `coils` | coils with resistors, capacitors, alternating sources, and a second coil | inductance from flux; energy L I^2/2; rising current; swing of a coil and capacitor; impedance, resonance, power; ideal transformer | ideal lumped parts; long coil (10 widths, about 5% high there) for L = mu0 N^2 A/l; rise within 400 L/R; swing within 8 radians; Q between 1/2 and 2 for alternating current; amp-turns balancing to a tenth for the transformer | `electromagnetism` | defined |
 
 ## Motion
 
@@ -168,16 +181,28 @@ Names are unique across the library.
 | `oscillations` | springs and pendulums | simple harmonic motion; the period of a pendulum | small swings | `mechanics` | defined |
 | `orbits` | two bodies bound by gravity | Kepler's laws; escape speed; the turning of an ellipse | weak gravity | `curved_spacetime` | defined |
 | `relativity` | bodies at any speed, with energy and momentum | energy and momentum; mass and energy; the Doppler shift | gravity is negligible | `spacetime` | defined |
+| `turning_bodies` | rods, discs, balls, tops, turning frames, the Earth's turn | moment of inertia; torque; kept spin; parallel axes; rolling; top precession; centrifugal and Coriolis; Foucault; Clairaut; lunisolar precession | the top spins over 100 times faster than it precesses, with small sideways inertia; swing under 0.1 radians and its own (Airy) turn under 1%; the equator's outward pull under a two-hundredth of gravity; no slipping | `mechanics` | defined |
+| `waves` | a string, a gas, or water that carries a wave | wave speed on a string; overtones; beats; sound speed in gas and liquid; Doppler shift; Mach cone; water waves by depth | Doppler: source slower than sound; Mach cone: faster; shallow water: depth under a twentieth of the wavelength; deep: over half; both only for waves of 25 cm or more, as shorter ones belong to surface tension | `oscillations` | defined |
+| `chaos` | logistic map, doubling cycles, double pendulum, nearby paths | Feigenbaum scaling, exponent log 2 at r = 4, exponential growth of gaps | last gap below 0.005; r = 4 on a cycle; starts of 2^-30 of the limit or less; gaps below 0.01; a double pendulum step of at most 1/20 | `oscillations` | defined |
+
+## Astronomy
+
+| Program | Things and state | Laws | Holds when | Deeper theory | Status |
+| --- | --- | --- | --- | --- | --- |
+| `stars` | mass, radius, brightness, and temperature | Stefan-Boltzmann; Wien; energy from fusion; the white-dwarf limit | a star acts as a blackbody | `star_interiors`, `statistical_mechanics` | defined |
+| `star_interiors` | the inside of a star, shell by shell | each layer holds up what lies above it; pressure, density, and heat in the middle; the energy that binds a star; how much light holds up | round stars that do not turn, with one rule between pressure and density throughout | `gases` | defined |
+| `compact_stars` | dead stars, as cold fermions under their own weight | white dwarfs shrink as they gain mass, up to a limit; neutron stars with Einstein's gravity; the smallest star that can stand | no heat and no electric forces; neutrons that do not repel each other, so real neutron stars are heavier | `identical_particles`, `curved_spacetime` | defined |
+| `accretion` | gas that falls onto a black hole, through a disc | the limit of Eddington; the energy that falling frees; the heat and colour of a disc; how fast holes grow | a thin disc of hydrogen, with Newton's gravity for its heat | `rotating_black_holes`, `statistical_mechanics` | defined |
 
 ## The cosmos
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
-| `curved_spacetime` | the space around one round, still mass | the Schwarzschild radius; gravitational time dilation; bending of light; precession | outside the mass; the bending and precession formulas need weak gravity | `einstein_equations` | defined |
+| `curved_spacetime` | the space around one round, still mass | the Schwarzschild radius; gravitational time dilation; bending of light; precession | outside the mass; the bending and precession formulas need weak gravity; the turn from the exact path is refused if 1 - s (2 near + far) is not above 0, where s is the Schwarzschild radius and near and far are the inverse closest and furthest distances | `einstein_equations` | defined |
 | `einstein_equations` | any metric, with its curvature at an event | R = 0 in empty space; matter sets curvature; the metrics of Schwarzschild, Kerr, and Friedmann, exactly | gravity where quantum effects do not matter | - | defined |
 | `rotating_black_holes` | black holes with mass and turn | the last orbit; dragging of space; area never shrinks; temperature and entropy | the hole is far larger than a Planck length | `einstein_equations` | defined |
+| `black_hole_paths` | light and bodies close to a black hole, still or turning | a steering rule that matches the curvature exactly; the shadow, the last orbit, falling in, and the way light winds round | the path stays over the equator, and the thing is far lighter than the hole | `einstein_equations` | defined |
 | `gravitational_waves` | two masses that circle each other | power from a changing shape; the chirp; shrinking orbits | slow masses in weak gravity, so not the last moment of a merger | `einstein_equations` | defined |
-| `stars` | mass, radius, brightness, and temperature | Stefan-Boltzmann; Wien; energy from fusion; the white-dwarf limit | a star acts as a blackbody | `statistical_mechanics` | defined |
 | `expansion` | the universe on average, with its density and expansion rate | Hubble's law; the Friedmann equation; redshift | the same everywhere on the largest scales | `curved_spacetime` | defined |
 
 ## Experiments
@@ -188,10 +213,10 @@ test keeps it that way.
 
 | Experiment | Needs |
 | --- | --- |
-| double slit | `particles`, `superposition`, `matter_waves`, `probability` |
+| double slit | `decoherence`, `particles`, `superposition`, `matter_waves`, `probability` |
 | photoelectric effect | `light`, `particles` |
 | Stern-Gerlach | `spin`, `probability` |
-| Bell test | `spin`, `probability` |
+| Bell test | `spin`, `probability`, `errors` |
 | hydrogen spectrum | `hydrogen`, `light` |
 | tunnelling | `wells`, `particles` |
 | Rutherford scattering | `electrostatics`, `mechanics`, `isotopes` |
@@ -207,12 +232,13 @@ test keeps it that way.
 | oil drop | `viscous_flow`, `fluids`, `simulation`, `diffusion` |
 | weighing the Earth | `mechanics`, `oscillations`, `orbits`, `simulation` |
 | eclipse of 1919 | `curved_spacetime`, `einstein_equations`, `orbits`, `simulation` |
-| falling light | `curved_spacetime`, `light`, `relativity`, `simulation` |
+| falling light | `curved_spacetime`, `light`, `relativity`, `simulation`, `noise` |
 | Compton scattering | `photon_scattering`, `light`, `particles`, `simulation`, `interactions` |
 | electron diffraction | `matter_waves`, `solids`, `optics`, `superposition`, `simulation` |
 | Franck Hertz | `light`, `hydrogen`, `simulation` |
 | Brownian motion | `diffusion`, `simulation` |
 | burning mercury | `conservation`, `gases`, `matter`, `simulation`, `equilibrium` |
+| picture of a black hole | `black_hole_paths`, `rotating_black_holes`, `curved_spacetime`, `expansion`, `orbits`, `simulation` |
 
 ## What is still missing
 
@@ -230,103 +256,35 @@ and proposes an order for filling the gaps:
   missing. So are coupled clusters with unpaired electrons, and molecules with atoms heavier than
   oxygen. Heavy atoms would also need relativity.
 - **Nuclear forces.** The shell model and the mass formula stand in for them.
-- **Magnets.** Fields, the force on a moving charge, and the magnetism of a spin are here. Magnetic
-  materials, the field of a current of any shape, the torque on a compass, coils in circuits, and
-  alternating current are missing. Nothing in a world with a clock has a charge, so no simulation has
-  an electric or a magnetic force.
-- **Everyday mechanics.** Bodies that turn, torque, rubbing friction, strings, sound, and chaos are
-  missing.
-- **Heat that flows.** Conduction, rising warm fluid, and expansion when warm are missing.
+- **Magnets.** Magnets that remember, domains, and neighbours that point in opposite ways are missing.
+  Moving charges push each other only by Coulomb's law, as a magnetic force between two of them needs
+  a field that carries momentum, and no field is followed in time.
+- **Everyday mechanics.** Rubbing friction, and swings that are driven or damped, are missing.
+- **Heat that flows.** Heat carried away by a moving fluid is missing, and so is boiling. When a warmed
+  layer starts to churn is a published number here, and not worked out.
 - **Chemistry in water and on surfaces.** Solubility, vapour above mixtures, osmosis, hydrogen bonds,
   oxidation numbers, catalysts, rates from barriers, metal complexes, and the spectra of molecules
   are missing. So are the kinds of reactions of organic chemistry.
 - **Quantum information.** Lost coherence, teleportation, why states cannot be copied, algorithms,
   and the correction of errors are missing.
-- **Matter in bulk.** Electric conduction, bands from a crystal, waves of atoms, semiconductor
-  devices, plasma, glasses, polymers, and the Hall effects are missing, and so is the general theory
-  of phase transitions.
-- **Fluids with depth.** Fluid is followed as a flat sheet, so there is no turbulence, no surface
-  with waves, and nothing that floats pushes back on it.
+- **Matter in bulk.** Bands from a crystal, waves of atoms, semiconductor devices, plasma, glasses, and
+  polymers are missing. Order is worked out for spins on a line and a flat sheet only, and not in
+  three dimensions.
+- **Fluids with depth.** Fluid is followed as a flat sheet, so there is no turbulence, and nothing
+  that floats pushes back on it.
+- **Slow noise.** Flicker noise, which grows towards low frequencies (1/f), has no program, and a
+  world follows no random kicks. Nor can a `Quantity` know that two errors have the same cause;
+  `errors` takes that from the program.
+- **Quantum error correction.** `decoherence` says how interference is lost, and not how to save it.
 - **The early universe.** The making of light nuclei, the background radiation's pattern,
-  inflation, and the growth of galaxies are missing. Stars have no layers.
-- **Strong gravity in motion.** Merging black holes need a supercomputer.
-
-## Shortcuts that were compared
-
-A formula is worth having because it spares us the simulation. Each of these was compared with the
-raw physics that it replaces, in which things interact one by one, and differed by at most the
-share under "Within". The comparison runs again whenever the library is checked. A test keeps each
-line the same as the one in the code.
-
-| Reduction | Program | Raw physics it replaces | Within | Holds when |
-| --- | --- | --- | --- | --- |
-| `pressure_of_molecules` | `gases` | Let molecules fly, collide, and bounce off the walls, and add up what the walls are given. | 0.02 | The molecules fill less than 1/500 of the box. |
-| `front_radius` | `moving_gas` | Cut the air into shells of 1 m, heat the innermost, and let them push each other. | 0.03 | The pressure behind the front is over 10 times the pressure `outside`, ahead of it. |
-| `flow_between_plates` | `flowing_fluid` | Push still fluid between two plates, cell by cell, until its speed stops growing. | 0.01 | The flow stays smooth: a Reynolds number below 1000, from the mean speed and the gap. |
-| `chance_of_quanta` | `statistical_mechanics` | Give 500 particles the same energy, let them trade it at random, and count who has what. | 0.03 | Always. |
-| `halves_at_rest` | `kinetics` | Follow 1000 pairs of molecules that fall apart, while halves that meet join up again. | 0.02 | Always. |
-| `bond_length` | `moving_nuclei` | Solve the electrons for one length after another, until the nuclei are not pushed. | 0.06 | The bond joins C, N, or O to another of them or to H, and is single, double, or triple. |
-| `swing_time` | `moving_nuclei` | Pull two nuclei apart, let go, and move them as their electrons push, until they turn back. | 0.01 | The atoms are H, He, Li, C, N, or O, and the molecule is not O2, so its electrons pair up. |
-| `bond_angle` | `bond_angles` | Put the nuclei down unevenly, and let their electrons push them until they rest. | 0.1 | The centre is C, N, or O with a charge of 0 or 1, and no lone pair is by a double bond. |
-| `field_of_shell` | `electrostatics` | Cut a charged shell into 1600 equal pieces, and add up the push of every one. | 0.001 | The place is further from the centre than twice the radius of the shell. |
-| `two_body_period` | `orbits` | Let two bodies pull on each other, step by step, and time them from closest to furthest. | 0.0001 | The orbit closes (eccentricity below 1), and is over 1000 times larger than pull / c^2. |
-| `vibration_period` | `oscillations` | Join two bodies by a spring, stretch it by a tenth, let go, and time a quarter swing. | 1e-05 | Always. |
-| `pendulum_period` | `oscillations` | Let go of the bob and follow it along its arc, step by step, until it hangs straight down. | 1e-05 | The pendulum swings to each side, by less than half a turn. |
-| `mass_of_trapped_energy` | `relativity` | Push a box with a pulse of light bouncing in it, and see how hard it resists. | 1e-06 | The box picks up less than a millionth of light speed while light crosses it. |
-| `level_around_nucleus` | `schrodinger` | Find the energy at which a wave around a nucleus fades away instead of growing. | 0.002 | The numbers are whole, with protons from 1 up and n > l >= 0. |
-| `tunnelling_chance` | `wells` | Follow the wave of a particle through the barrier, one thin slice at a time. | 0.0001 | The energy is above zero and below the barrier, which is far below the rest energy. |
-
-The raw physics is a model too, and starts from the laws of a deeper program. Hard balls obey
-Newton, and the wave in a well obeys Schrodinger. Most laws on this map have no raw physics behind
-them yet, and are taken as given or checked against another formula. Nothing is simulated for
-particles, nuclei, or the cosmos. Molecules find their lengths and angles, but only molecules of two
-atoms swing. The next ones to add are those whose raw physics is already in the
-library.
-
-## Ranges that are checked
-
-"Holds when" above describes a whole program. These laws also compute their own range, and refuse
-any case outside it. A test keeps each line the same as the one in the code, and checks that the
-library tries every law here both inside its range and outside it.
-
-| Law | Program | Holds when |
-| --- | --- | --- |
-| `quarks_come_in_three_colors` | `strong_force` | The energy is between 5 and 40 GeV, well below the Z boson, so that only photons matter. |
-| `box_levels` | `wells` | The particle's energy is below a thousandth of its rest energy. |
-| `liquid_drop` | `binding` | The nucleus has at least 40 protons and neutrons. |
-| `one_particle_sets_the_spin` | `shell_model` | One of the two numbers is magic, and the other is one more or one less than magic. |
-| `decay_goes_downhill` | `decay` | This way to decay was measured, and so were the masses before and after. |
-| `geiger_nuttall` | `alpha_tunnelling` | The numbers of protons and neutrons are both even, and it nearly always emits alphas. |
-| `fermi_rule` | `beta_spectrum` | The nucleus has at most 10 protons, so that its pull on the electron is gentle. |
-| `weisskopf_estimate` | `gamma_decay` | The photon has over 10 keV; below that, electrons of the atom take the energy. |
-| `fine_structure_rule` | `fine_structure` | The nucleus has at most 10 protons. |
-| `harder_to_ionize_to_the_right` | `periodic_trends` | The two atoms are in the same row of the table. |
-| `smaller_to_the_right` | `periodic_trends` | The two atoms are in the same row of the table. |
-| `larger_and_looser_below` | `periodic_trends` | The two atoms have the same number of outer electrons, in different rows. |
-| `weak_acid` | `acids` | The acid makes at least a hundred times more H+ than water does. |
-| `buffer` | `acids` | Both forms are at least a hundred times more common than H+ and OH-. |
-| `dodging_is_found` | `coupled_clusters` | No two electrons leave their orbitals with an amount over 1/4, as in bonds at rest. |
-| `aromatic` | `conjugation` | The ring has an even number of atoms, so each electron can have a partner. |
-| `one_ratio_for_all` | `superconductivity` | The attraction is weak: the gap is below 2 k T_c, which leaves out lead and mercury. |
-| `clausius_clapeyron` | `phases` | The temperature is within 5% of the boiling point at one atmosphere. |
-| `hooke` | `solids` | The solid stretches by less than a thousandth. |
-| `dulong_petit` | `solids` | The solid is warmer than its Einstein temperature. |
-| `stokes_drag` | `viscous_flow` | The fluid must flow far more smoothly than in a tap: a Reynolds number below 0.1. |
-| `brownian_motion` | `diffusion` | The time is over a thousand times as long as a grain remembers its last push. |
-| `blast_wave` | `blast_waves` | The pressure behind the front is over 10 times the pressure `outside`, ahead of it. |
-| `currents_balance` | `circuits` | The circuit is at most a tenth as long as the waves its signals would make. |
-| `voltages_balance` | `circuits` | The circuit is at most a tenth as long as the waves its signals would make. |
-| `rayleigh` | `photon_scattering` | The particle is at most a tenth of a wavelength across. |
-| `thin_lens` | `optics` | The opening is over 100 wavelengths wide, so light can be drawn as rays. |
-| `momentum_is_conserved` | `mechanics` | Every speed is below a tenth of the speed of light. |
-| `energy_of_motion` | `mechanics` | The speed is below a tenth of the speed of light. |
-| `small_pendulum` | `oscillations` | The pendulum swings less than 0.1 radians, about 6 degrees, to each side. |
-| `kepler_third` | `orbits` | Gravity is weak: the orbit is over 1000 times larger than pull / c^2. |
-| `light_bends` | `curved_spacetime` | Light passes over 1000 times further out than pull / c^2. |
-| `orbits_turn` | `curved_spacetime` | The closest point of the orbit is over 1000 times further out than pull / c^2. |
-| `orbits_shrink` | `gravitational_waves` | The masses move slowly: one orbit takes over 10,000 times G M / c^3. |
-| `friedmann` | `expansion` | Distances were over a hundredth of what they are today. |
-| `hubble_law` | `expansion` | The galaxy moves away at less than a tenth of the speed of light. |
+  inflation, and the growth of galaxies are missing.
+- **Stars that burn.** Stars are built from one rule between pressure and density. How heat gets
+  out, how gas is stirred, and how a star ages are missing, and so are planets, galaxies, and how
+  distances are measured.
+- **Matter of neutron stars.** Their neutrons repel each other, which takes nuclear forces. Without
+  them the heaviest comes out at 0.71 suns, and real ones reach 2.
+- **Strong gravity in motion.** Merging black holes and the collapse of a star need a supercomputer.
+  So do the jets of black holes, which need magnetic fields in moving gas.
 
 ## What nobody knows
 

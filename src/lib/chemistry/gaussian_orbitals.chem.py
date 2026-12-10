@@ -543,7 +543,9 @@ def _pair(first, second):
     return _Pair(first, second)
 
 
-@_remembered(maxsize=1024)
+# Room for methane with many orbitals, which has about 3000 of these. Larger molecules push out
+# what they would need again, and gain less.
+@_remembered(maxsize=4096)
 def _pushes(bra, ket):
     """The push between each two functions of one pair of shells and each two of another.
 

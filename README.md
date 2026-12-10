@@ -145,8 +145,8 @@ checker says so and does not guess.
 
 [`src/lib/`](https://github.com/tinyhumansai/chemlean/blob/main/src/lib) describes the physical
 world in the language itself. There is a folder each for particles, quantum mechanics, nuclei,
-atoms, chemistry, matter in bulk, fields, motion, and the cosmos. `use` brings in one program by
-name:
+atoms, chemistry, matter in bulk, fields, motion, astronomy, and the cosmos. `use` brings in one
+program by name:
 
 ```python
 from chemlean import *
@@ -218,6 +218,27 @@ assert later.ball.place[0] < quantity("0.4 m")
 
 # Run time backwards, and everything is where it was.
 assert later.before(quantity("2 s")) == start
+```
+
+A magnet steers an electron round in a circle. After half a turn, which takes 18 billionths of a
+second, it comes straight back:
+
+```python
+from chemlean import *
+
+fields = use("charges_in_fields")
+electron, e = use("particles").electron, use("constants").elementary_charge
+still, off = quantity("0 m/s"), quantity("0 T")
+
+# It starts along x at a million metres per second. The magnetic field points along z.
+speed = [quantity("1e6 m/s"), still, still]
+fired = fields.charged_body(electron.mass, -e, [quantity("0 m")] * 3, speed)
+steered = fields.pushed_by(magnetic=(off, off, quantity("1 mT")))
+
+start = world(tick=quantity("100 ps")).add("electron", fired).let(fields.moves, steered)
+
+# Just as fast as before, and the other way.
+assert start.after(quantity("17.9 ns")).electron.velocity[0] < quantity("-0.999e6 m/s")
 ```
 
 Fluids flow the same way, cell by cell, by the equations of Navier and Stokes. In
@@ -341,6 +362,34 @@ counted = bond_angle(N, (H, H, H))  # 109.5 degrees
 assert abs(counted / simulated - 1) < exact("0.06")
 ```
 
+### Stars and black holes
+
+The same laws reach the sky. A white dwarf is what is left of a star like the Sun. Nothing holds it
+up but electrons that refuse to share a state, and built from them shell by shell, it comes out about
+as large as the Earth. Light sent past a black hole is caught if it comes too close, which gives the
+size of the shadow in the pictures of 2019 and 2022:
+
+```python
+from chemlean import *
+
+dead_stars = use("compact_stars")
+paths = use("black_hole_paths")
+solar_mass = use("stars").solar_mass
+solar_radius = use("orbits").sun.radius
+
+# This one weighs 0.573 suns, as much as 40 Eridani B, a white dwarf near us.
+dwarf = dead_stars.white_dwarf_of(exact("0.573") * solar_mass)
+assert abs(dwarf.radius / solar_radius - exact("0.0130")) < exact("0.0003")
+
+# How far to the side of the hole light is aimed. The unit is half the radius of the hole.
+assert paths.is_caught(exact("5.19"))
+assert not paths.is_caught(exact("5.20"))
+```
+
+[One experiment](https://github.com/tinyhumansai/chemlean/blob/main/examples/experiments/picture_of_a_black_hole.chem.py)
+draws the black hole itself. Real neutron stars are heavier than this library can explain, since it
+lacks the forces between neutrons, and it says so.
+
 ## Famous experiments
 
 [`examples/experiments/`](https://github.com/tinyhumansai/chemlean/blob/main/examples/experiments)
@@ -356,6 +405,7 @@ from chemlean import *
 
 matter_waves = use("matter_waves")
 superposition = use("superposition")
+decoherence = use("decoherence")
 electron = use("particles").electron
 
 # Electrons are also waves. This is the length of theirs, at the energy of the real experiment.
@@ -379,6 +429,10 @@ unseen = superposition.chance(ways)
 # If something does record it, the chances add, and the stripe is gone.
 seen = superposition.chance_if_recorded(ways)
 assert unseen < seen / 4
+
+# If half of the interference is left, the stripe is only faint.
+faint = decoherence.chance(ways, exact("1/2"))
+assert unseen < faint < seen
 ```
 
 The full program fires 3000 of them and draws where they land:
