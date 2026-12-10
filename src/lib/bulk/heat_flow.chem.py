@@ -85,7 +85,7 @@ def temperatures_between(layers, hot, cold):
 def steady_layers(flux, layers, faces):
     """In steady flow the same heat crosses every layer, and each one obeys Fourier's law."""
     return all(
-        faces[i] - faces[i + 1] == flux * resistance(d, k) for i, (d, k) in enumerate(layers)
+        agrees(faces[i] - faces[i + 1], flux * resistance(d, k)) for i, (d, k) in enumerate(layers)
     )
 
 
@@ -327,8 +327,8 @@ def layers_in_a_row_add_their_resistances():
     side_by_side = (hot - cold) * (copper + iron) / quantity("10 mm")
     return (
         steady_layers(flux, layers, faces)
-        and faces[-1] == cold
-        and layered_flux(layers[::-1], hot, cold) == flux
+        and agrees(faces[-1], cold)
+        and agrees(layered_flux(layers[::-1], hot, cold), flux)
         and faces[1] > quantity("380 K")
         and swapped[1] < quantity("320 K")
         and not steady_layers(side_by_side, layers, faces)
