@@ -121,9 +121,7 @@ def _let_a_rod_cool(amplitude, length, diffusivity_, time):
 
     def rule(state):
         ghosts = (-state[0], *state, -state[-1])
-        return tuple(
-            share * (ghosts[i] - 2 * ghosts[i + 1] + ghosts[i + 2]) for i in range(_CELLS)
-        )
+        return tuple(share * (ghosts[i] - 2 * ghosts[i + 1] + ghosts[i + 2]) for i in range(_CELLS))
 
     start = [amplitude * middle(sin(pi * (2 * i + 1) / (2 * _CELLS))) for i in range(_CELLS)]
     count = 2 + int(middle(2 * time * share).value)
@@ -184,10 +182,22 @@ def _close(start, surroundings, capacity, area, emissivity, time):
     of=_let_a_lump_glow,
     when=_close,
     tried=[
-        (quantity("310 K"), quantity("300 K"), quantity("100 J/K"), quantity("0.02 m^2"),
-         exact("0.9"), quantity("600 s")),
-        (quantity("296 K"), quantity("300 K"), quantity("500 J/K"), quantity("0.05 m^2"),
-         exact("0.5"), quantity("5000 s")),
+        (
+            quantity("310 K"),
+            quantity("300 K"),
+            quantity("100 J/K"),
+            quantity("0.02 m^2"),
+            exact("0.9"),
+            quantity("600 s"),
+        ),
+        (
+            quantity("296 K"),
+            quantity("300 K"),
+            quantity("500 J/K"),
+            quantity("0.05 m^2"),
+            exact("0.5"),
+            quantity("5000 s"),
+        ),
     ],
     within=exact("0.05"),
 )
@@ -261,7 +271,8 @@ def convection_onset(churning, gap, width, drop, expansion, viscosity, diffusivi
 _water_20 = {
     "expansion": quantity("0.209e-3 K^-1"),
     "viscosity": quantity("1001e-6 Pa s") / quantity("0.9982 kg/L"),
-    "diffusivity": quantity("0.5984 W m^-1 K^-1") / (quantity("0.9982 kg/L") * quantity("4.183 J g^-1 K^-1")),
+    "diffusivity": quantity("0.5984 W m^-1 K^-1")
+    / (quantity("0.9982 kg/L") * quantity("4.183 J g^-1 K^-1")),
 }
 
 
@@ -282,9 +293,17 @@ def a_slab_of_copper_passes_400_kilowatts_per_square_metre():
 @theorem
 def a_film_of_a_few_atoms_is_outside_fourier():
     return not fourier.applies(
-        quantity("1 W/m^2"), quantity("1 W/m/K"), quantity("2 nm"), quantity("301 K"), quantity("300 K")
+        quantity("1 W/m^2"),
+        quantity("1 W/m/K"),
+        quantity("2 nm"),
+        quantity("301 K"),
+        quantity("300 K"),
     ) and fourier.applies(
-        quantity("1 W/m^2"), quantity("1 W/m/K"), quantity("1 um"), quantity("301 K"), quantity("300 K")
+        quantity("1 W/m^2"),
+        quantity("1 W/m/K"),
+        quantity("1 um"),
+        quantity("301 K"),
+        quantity("300 K"),
     )
 
 
@@ -323,12 +342,17 @@ def metals_carry_heat_with_the_electrons_that_carry_charge():
 
 @theorem
 def two_layers_hold_back_heat_in_a_row_and_not_side_by_side():
-    layers = [(quantity("5 mm"), _conductivity["copper"]), (quantity("5 mm"), _conductivity["iron"])]
+    layers = [
+        (quantity("5 mm"), _conductivity["copper"]),
+        (quantity("5 mm"), _conductivity["iron"]),
+    ]
     hot, cold = quantity("400 K"), quantity("300 K")
     flux = layered_flux(layers, hot, cold)
     faces = temperatures_between(layers, hot, cold)
     backwards = temperatures_between(layers[::-1], hot, cold)
-    wrong_flux = (hot - cold) * (_conductivity["copper"] + _conductivity["iron"]) / quantity("10 mm")
+    wrong_flux = (
+        (hot - cold) * (_conductivity["copper"] + _conductivity["iron"]) / quantity("10 mm")
+    )
     return (
         steady_layers(flux, layers, faces)
         and faces[-1] == cold
@@ -352,7 +376,9 @@ def diffusivity_of_copper_and_water_agree_with_laser_flash_measurements():
     capacity = 3 * _R / _matter.molar_mass(Cu)
     copper = diffusivity(_conductivity["copper"], density, capacity)
     water = diffusivity(
-        quantity("0.6072 W m^-1 K^-1"), quantity("1 kg") / quantity("1.0029 L"), quantity("4.183 J g^-1 K^-1")
+        quantity("0.6072 W m^-1 K^-1"),
+        quantity("1 kg") / quantity("1.0029 L"),
+        quantity("4.183 J g^-1 K^-1"),
     )
     return (
         abs(copper / quantity("111 mm^2/s") - 1) < exact("0.05")
@@ -367,7 +393,9 @@ def a_rod_that_starts_as_a_hump_keeps_its_shape_as_it_fades():
     length = quantity("1 m")
 
     def holds(place, time):
-        return heat_equation(hump(quantity("5 K"), length, rate), rate, quantity(place), quantity(time))
+        return heat_equation(
+            hump(quantity("5 K"), length, rate), rate, quantity(place), quantity(time)
+        )
 
     wrong = hump(quantity("5 K"), length, 2 * rate)
     return all(holds(x, t) for x in ("0.2 m", "0.5 m") for t in ("10 s", "2000 s")) and not (
@@ -379,23 +407,45 @@ def a_rod_that_starts_as_a_hump_keeps_its_shape_as_it_fades():
 def a_rod_of_cells_fades_as_the_smooth_solution_does():
     """The reduction was tried on two rods when the file was checked. Here is one more, further."""
     case = (quantity("2 K"), quantity("0.5 m"), quantity("2e-5 m^2/s"), quantity("800 s"))
-    return rod_middle.gap(*case) < exact("0.01") and rod_middle(*case) < quantity("2 K") * exact("0.2")
+    return rod_middle.gap(*case) < exact("0.01") and rod_middle(*case) < quantity("2 K") * exact(
+        "0.2"
+    )
 
 
 @theorem
 def a_warm_lump_cools_as_newton_says_and_not_far_from_it_only():
     """Near its surroundings a glowing lump follows the exponential. Far above them it does not."""
-    near = (quantity("305 K"), quantity("300 K"), quantity("100 J/K"), quantity("0.02 m^2"), exact("0.9"), quantity("500 s"))
-    far = (quantity("500 K"), quantity("300 K"), quantity("100 J/K"), quantity("0.02 m^2"), exact("0.9"), quantity("500 s"))
-    tau = quantity("100 J/K") / (4 * exact("0.9") * _sigma * quantity("0.02 m^2") * quantity("300 K") ** 3)
+    near = (
+        quantity("305 K"),
+        quantity("300 K"),
+        quantity("100 J/K"),
+        quantity("0.02 m^2"),
+        exact("0.9"),
+        quantity("500 s"),
+    )
+    far = (
+        quantity("500 K"),
+        quantity("300 K"),
+        quantity("100 J/K"),
+        quantity("0.02 m^2"),
+        exact("0.9"),
+        quantity("500 s"),
+    )
+    tau = quantity("100 J/K") / (
+        4 * exact("0.9") * _sigma * quantity("0.02 m^2") * quantity("300 K") ** 3
+    )
     now = quantity("300 K") + glowing_lump(*near)
     return (
         glowing_lump.applies(*near)
         and not glowing_lump.applies(*far)
         and glowing_lump.gap(*far) > exact("0.5")
         and newton_cooling(now, quantity("305 K"), quantity("300 K"), tau, quantity("500 s"))
-        and not newton_cooling(now, quantity("305 K"), quantity("300 K"), tau / 2, quantity("500 s"))
-        and not newton_cooling.applies(quantity("400 K"), quantity("500 K"), quantity("300 K"), tau, quantity("1 s"))
+        and not newton_cooling(
+            now, quantity("305 K"), quantity("300 K"), tau / 2, quantity("500 s")
+        )
+        and not newton_cooling.applies(
+            quantity("400 K"), quantity("500 K"), quantity("300 K"), tau, quantity("1 s")
+        )
     )
 
 
@@ -424,10 +474,9 @@ def aluminium_cooled_to_80_k_is_beyond_a_steady_coefficient():
     """
     length, drop, a = quantity("1 m"), quantity("-213 K"), quantity("23.0e-6 K^-1")
     shrink = -quantity("391e-5") * length
-    return (
-        not linear_expansion.applies(shrink, length, a, drop)
-        and abs(shrink / (a * length * drop) - 1) > exact("0.2")
-    )
+    return not linear_expansion.applies(shrink, length, a, drop) and abs(
+        shrink / (a * length * drop) - 1
+    ) > exact("0.2")
 
 
 @theorem
@@ -461,13 +510,31 @@ def a_centimetre_of_water_churns_when_the_bottom_is_a_tenth_of_a_degree_warmer()
     gap, wide = quantity("1 cm"), quantity("20 cm")
 
     def case(drop, churning):
-        return (churning, gap, wide, quantity(drop), water["expansion"], water["viscosity"], water["diffusivity"])
+        return (
+            churning,
+            gap,
+            wide,
+            quantity(drop),
+            water["expansion"],
+            water["viscosity"],
+            water["diffusivity"],
+        )
 
     return (
         convection_onset(*case("0.11 K", False))
         and convection_onset(*case("0.13 K", True))
         and not convection_onset(*case("0.13 K", False))
-        and abs(rayleigh(gap, quantity("0.12 K"), water["expansion"], water["viscosity"], water["diffusivity"]) / _CRITICAL - 1)
+        and abs(
+            rayleigh(
+                gap,
+                quantity("0.12 K"),
+                water["expansion"],
+                water["viscosity"],
+                water["diffusivity"],
+            )
+            / _CRITICAL
+            - 1
+        )
         < exact("0.02")
     )
 
@@ -477,7 +544,9 @@ def the_onset_depends_on_depth_cubed_and_needs_a_wide_layer():
     water = _water_20
     one, two = quantity("1 cm"), quantity("2 cm")
     drop = quantity("0.1 K")
-    ra = lambda gap: rayleigh(gap, drop, water["expansion"], water["viscosity"], water["diffusivity"])
+    ra = lambda gap: rayleigh(
+        gap, drop, water["expansion"], water["viscosity"], water["diffusivity"]
+    )
     return (
         ra(two) == 8 * ra(one)
         and not convection_onset.applies(
