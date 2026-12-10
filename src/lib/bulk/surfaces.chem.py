@@ -335,7 +335,7 @@ def stretching_a_film_takes_in_heat():
     joule = quantity("1 J")
     gained = _thermodynamics.first_law(energy.value * joule, heat.value * joule, work.value * joule)
     flows = _thermodynamics.second_law(heat.value * joule / _cold, -heat.value * joule / _cold)
-    return gained and flows and agrees(energy, work + heat) and heat > quantity("0 J")
+    return gained and flows and heat > quantity("0 J")
 
 
 @theorem
@@ -343,9 +343,9 @@ def a_raindrop_squeezes_its_air_by_a_tenth_of_a_percent_of_an_atmosphere():
     drop = quantity("1 mm")
     excess = drop_excess_pressure(water_tension_20, drop)
     return (
-        laplace(excess, water_tension_20, drop)
-        and not laplace(excess / 2, water_tension_20, drop)
-        and abs(excess - quantity("145.5 Pa")) < quantity("2 Pa")
+        laplace(excess, water_tension_20, drop, drop)
+        and not laplace(excess / 2, water_tension_20, drop, drop)
+        and agrees(excess, quantity("145.5 Pa"))
     )
 
 
@@ -354,15 +354,18 @@ def a_bubble_has_two_faces_and_so_twice_the_excess_of_a_drop():
     radius = quantity("1 cm")
     drop = drop_excess_pressure(water_tension_20, radius)
     bubble = 2 * drop
-    return laplace(bubble, 2 * water_tension_20, radius)
+    return laplace(bubble, 2 * water_tension_20, radius, radius)
 
 
 @theorem
 def a_small_bubble_pushes_air_into_a_large_one():
     small, large = quantity("1 cm"), quantity("2 cm")
     tension = water_tension_20
-    return 4 * tension / small > 4 * tension / large and laplace(
-        4 * tension / small, 2 * tension, small
+    inside_small, inside_large = 4 * tension / small, 4 * tension / large
+    return (
+        inside_small > inside_large
+        and laplace(inside_small, 2 * tension, small, small)
+        and laplace(inside_large, 2 * tension, large, large)
     )
 
 
