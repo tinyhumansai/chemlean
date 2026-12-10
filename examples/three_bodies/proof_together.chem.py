@@ -166,7 +166,7 @@ def a_third_at_rest_in_the_middle_stays():
 
 _slow, _fast = exact("2.324"), exact("2.327")  # Speeds of the third that the swing lies between.
 _from, _to = exact("1.031"), exact("1.105")  # The third comes to rest between these times.
-_TUBES = 25
+_TUBES = 16
 _FINE = 2**60
 
 
@@ -225,7 +225,7 @@ def _tube(speed, width):
     step they grow as in `_grow` of `three_body_fates`: with r the least distance, and s the largest
     sum over the two others of 2 (m1 + m2) / r^3, they grow no faster than cosh and sinh of sqrt(s)
     t say. In a step an arrow changes by at most 1/16 of its length, and the two motions differ by
-    at most 1/256 of it, which is checked.
+    at most 1/128 of it, which is checked. So r is at least 119/128 of the distance before the step.
     """
     moments = _moments(speed)
     masses = (exact(1), exact(1), exact("1/10"))
@@ -234,7 +234,7 @@ def _tube(speed, width):
     climbs = falls = False
     for now, then in _pairwise(moments):
         time, r = then.clock - now.clock, [d.least for d in now.apart]
-        cubes = [(d * 239 / 256) ** 3 for d in r]
+        cubes = [(d * 119 / 128) ** 3 for d in r]
         p, q, s = (
             2 * (masses[i] + masses[j]) / cube
             for (i, j), cube in zip(((0, 1), (0, 2), (1, 2)), cubes, strict=True)
@@ -248,7 +248,7 @@ def _tube(speed, width):
             _rounded_up(slip * even + off * stiff * odd),
         )
         gaps = (off * (light[0] + light[1]), off * (light[0] + light[2]))
-        if angle * 25 > 1 or gaps[0] * 256 > r[0] or gaps[1] * 256 > min(r[1:]):
+        if angle * 25 > 1 or gaps[0] * 128 > r[0] or gaps[1] * 128 > min(r[1:]):
             return False
         # 2 |e3| + |e1| + |e2| is at most the root of 4 / (1/10) + 1 + 1 times U or V.
         if then.clock > _from:
@@ -284,9 +284,9 @@ def the_third_turns_back_in_time():
     """Thrown at any speed from 2.324 to 2.327, the third comes to rest between 1.031 and 1.105.
 
     The masses are 1, 1 and 1/10, and G is 1. The two start at 1/2 and -1/2 on a line and move
-    across it at 1/2, and the third is thrown from the middle. Motions at 25 speeds are followed, and
-    around each a tube that surely holds the motions with nearly the same speed. Together they cover
-    all the speeds. From 1.031 to 1.105 the third is above the two, it climbs at some time, and
+    across it at 1/2, and the third is thrown from the middle. Motions at 16 speeds are followed,
+    and around each a tube that surely holds the motions with nearly the same speed. Together they
+    cover all the speeds. From 1.031 to 1.105 the third is above the two, it climbs at some time, and
     falls at another.
     """
     width = (_fast - _slow) / (2 * _TUBES)
