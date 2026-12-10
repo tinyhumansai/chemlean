@@ -681,8 +681,35 @@ def four_times_the_light_gives_twice_the_product_and_half_as_long_a_chain():
     return (
         chain_product.applies(low, *_LONG)
         and chain_product.applies(high, *_LONG)
-        and abs(ratio - 2) < exact("0.12")
+        and abs(ratio - 2) < exact("0.02")
         and abs(ratio - 4) > 1
         and abs(chain_length(low, *_LONG[:4], *_LONG[5:7]) - 20) < exact("0.01")
         and abs(chain_length(high, *_LONG[:4], *_LONG[5:7]) - 10) < exact("0.01")
+    )
+
+
+@theorem
+def a_radical_trap_or_a_short_chain_is_outside_the_square_root_and_is_far_off_it():
+    """With oxygen or a wall ending radicals one by one, or a chain of 1.5, the formula is 15 to 80% off.
+
+    Radicals lost alone make their number go with the light, not its root, so the product
+    differs from the formula; and when each radical leads to only 1.5 molecules the steady
+    amounts of atoms and radicals differ. Zero or negative light, time, or amounts are outside
+    the range too, and it does not fail on them.
+    """
+    low = quantity("1e-6 mol/L/s")
+    trapped = (low, *_LONG[:4], quantity("5 s^-1"), *_LONG[5:])
+    short = (
+        low, quantity("3 L/mol/s"), quantity("3 L/mol/s"), *_LONG[2:4], _LONG[4],
+        *_LONG[5:7], quantity("30 s"),
+    )
+    zero_light = (0 * low, *_LONG)
+    backwards = (low, *_LONG[:7], -quantity("1 s"))
+    return (
+        not chain_product.applies(*trapped)
+        and chain_product.gap(*trapped) > exact("0.3")
+        and not chain_product.applies(*short)
+        and chain_product.gap(*short) > exact("0.1")
+        and not chain_product.applies(*zero_light)
+        and not chain_product.applies(*backwards)
     )
