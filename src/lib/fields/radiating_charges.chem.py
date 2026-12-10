@@ -117,3 +117,35 @@ def _add_up_the_flow(charge_, acceleration):
 def power_of_acceleration(charge_, acceleration):
     """The energy that leaves in all directions is Larmor's power, for a slow charge."""
     return larmor_power(charge_, acceleration)
+
+
+def _spiral_in(radius):
+    """Follow a classical hydrogen electron as it radiates, until it is a hundredth as far out.
+
+    At each step the electron circles at the radius where the Coulomb pull gives it the speed
+    that Newton demands. It has the energy of that orbit, and the acceleration of Larmor's
+    formula sends out power. It loses 1/200 of its energy in the time that takes, and settles in
+    the closer orbit that has the energy it still has. The times add up.
+    """
+    pull = _constants.coulomb * _e**2
+    energy = -pull / (2 * radius)
+    stop = radius / 100
+    time = quantity("0 s")
+    while radius > stop:
+        acceleration = pull / (_electron * radius**2)
+        power = larmor_power(_e, acceleration)
+        time += energy / power / 200
+        energy += energy / 200
+        radius = -pull / (2 * energy)
+    return time
+
+
+def _wide(radius):
+    """The orbit is over 100 classical electron radii wide, so the electron moves under a tenth of c."""
+    return radius > 100 * classical_electron_radius
+
+
+@reduction(of=_spiral_in, when=_wide, tried=[_hydrogen.bohr_radius, 3 * _hydrogen.bohr_radius], within=exact("0.02"))
+def fall_time(radius):
+    """The time for a classical electron to spiral into the nucleus is r^3 / (4 r_e^2 c)."""
+    return radius**3 / (4 * classical_electron_radius**2 * _c)
