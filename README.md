@@ -1,9 +1,11 @@
 # Chemlean
 
-A small language for stating chemistry and having a computer check it. It borrows
-its shape from [Lean](https://lean-lang.org): you define things, state theorems
-about them, and the checker rejects whatever does not hold. Programs are ordinary
-Python files whose names end in `.chem.py`.
+A simple programming language for chemistry that both people and AI agents can
+write. You define species and reactions, state theorems about them, and the checker
+rejects whatever does not hold. Programs are ordinary Python files whose names end in
+`.chem.py`.
+
+Documentation: <https://tinyhumansai.github.io/chemlean/>
 
 ```python
 from chemlean import *
@@ -51,12 +53,18 @@ Checking a program runs it as Python, so only check programs you trust.
 The [language reference](docs/specs/language.md) lists everything a program can
 say. [`examples/`](examples) has complete programs.
 
+## Use it with an agent
+
+- Problems are printed as `file:line: error: message`, and the exit code is 1.
+- Every false theorem is reported in one run, and messages say what is out of balance.
+- The whole language fits in one page, published as plain text at
+  [`llms.txt`](https://tinyhumansai.github.io/chemlean/llms.txt).
+
 ## What a checked theorem means
 
 A theorem is checked by computing it exactly, with no rounding. So it is a fact
-about the specific species, mixtures, and step counts it names. Chemlean has no
-proof kernel: unlike Lean, it cannot prove a statement about *every* reaction or
-*every* number of steps. Nor does it know whether a balanced reaction really
+about the specific species, mixtures, and step counts it names. Chemlean cannot
+prove a statement about *every* reaction or *every* number of steps. Nor does it know whether a balanced reaction really
 happens. See [`docs/adr/0002`](docs/adr/0002-embed-the-language-in-python.md) for
 why, and [`ROADMAP.md`](ROADMAP.md) for what is missing.
 
