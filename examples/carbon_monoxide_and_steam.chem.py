@@ -8,7 +8,7 @@ In `strange_mixtures`, bond energies say that this costs energy, so that nothing
 carbon dioxide holds its oxygen more tightly than average. Solving the electrons of each molecule
 needs no average, and finds that heat is given off. It takes about two minutes.
 
-A caution: the answer is off by 14 kJ/mol here, but `reaction_heats` is off by 50 for ammonia. So
+A caution: the answer is off by 15 kJ/mol here, but `reaction_heats` is off by 50 for ammonia. So
 if nobody had measured this heat of 40, the electrons would make its direction likely, and not
 certain. It also says nothing about speed: without a catalyst, the gases hardly react.
 """
@@ -40,6 +40,12 @@ def electrons_get_it_right():
 
 
 # Prints:
+#
+#     CO + H2O -> CO2 + H2
+#        90 kJ/mol  average bonds
+#       -20 kJ/mol  electrons that feel each other on average
+#       -55 kJ/mol  electrons that dodge each other
+#       -40 kJ/mol  measured
 #
 @main
 def compare():

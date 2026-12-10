@@ -9,9 +9,16 @@ even the coldest molecule swings a little.
 Heats are at absolute zero, for gases. At room temperature they differ by a few kJ/mol.
 
 Approximate, and for one main reason: the electrons have too few orbitals to choose from (Pople's
-6-31G**). Of three reactions compared, carbon monoxide with steam is 14 kJ/mol off, carbon monoxide
-with hydrogen 30, and ammonia from its elements 50. Trust the direction only of a heat that is
-larger than that. With far more orbitals the same method comes within 10 kJ/mol for all three, as
+6-31G**). Five reactions among the molecules listed here were compared, in kJ/mol:
+
+    CO + H2O -> CO2 + H2          15 off
+    2 CO + 2 H2 -> CH4 + CO2      22 off
+    CO + 3 H2 -> CH4 + H2O        36 off
+    N2 + 3 H2 -> 2 NH3            50 off
+    CO2 + 4 H2 -> CH4 + 2 H2O     51 off
+
+All five directions are right, but trust that only of a heat that is larger than these errors. With
+far more orbitals the same method comes within 10 kJ/mol for the first, third, and fourth, as
 another program (PySCF, aug-cc-pVTZ) showed. They need f functions, which are missing here.
 """
 
@@ -116,8 +123,9 @@ def _solved(species):
 def still(species, dodging=True):
     """The energy of a molecule whose nuclei stand still, in hartrees.
 
-    Without `dodging`, electrons feel each other only on average. That is fast, and far worse for
-    most reactions.
+    Without `dodging`, electrons feel each other only on average. That is much faster. With so few
+    orbitals it even lands closer in three of the five reactions above, but only because its errors
+    happen to cancel: with more orbitals it does not get better, and dodging does.
     """
     if not dodging:
         return _solved(species).energy
@@ -182,6 +190,17 @@ def ammonia_gives_heat_but_far_too_little():
 
 
 @theorem
+def being_closer_can_be_luck():
+    """For ammonia, electrons that do not dodge give a heat nearer to the measured one.
+
+    They leave out more physics, so this is no reason to trust them.
+    """
+    seen = measured_heat(_make_ammonia)
+    rough, better = (abs(heat(_make_ammonia, dodging=x) - seen) for x in (False, True))
+    return rough < better / 2
+
+
+@theorem
 def swings_hold_ammonia_back():
     """Ammonia has more bonds that swing. That takes back 81 kJ/mol, as much as is left."""
     lost = heat(_make_ammonia) - heat_for_still_nuclei(_make_ammonia)
@@ -190,7 +209,7 @@ def swings_hold_ammonia_back():
 
 @theorem
 def hydrogen_must_lean():
-    """Without p functions on hydrogen, H2 is 35 kJ/mol too high, and any reaction with it is off."""
+    """Without p functions on hydrogen, H2 is 35 kJ/mol higher, and reactions with it are off."""
     plain = _orbitals.Molecule(_SHAPES[hydrogen], rich=True)
     raised = (_clusters.Clusters(plain, inner=0).energy - still(hydrogen)) * _PER_MOLE
     return abs(raised - quantity("35 kJ/mol")) < quantity("1 kJ/mol")
