@@ -343,3 +343,50 @@ def the_product_that_forms_first_is_not_the_one_that_lasts():
         and kinetic_ratio.gap(*_EQUAL, late) > 3
         and ratio_from_gap(_EARLY[1] - _EARLY[0], _ROOM) > 1 > ratio_from_gap(-4 * _KJ, _ROOM)
     )
+
+
+@theorem
+def kinetic_control_lasts_half_a_second_here_and_settling_takes_two_thousand_times_longer():
+    """For barriers of 75 kJ/mol and products 4 and 8 kJ/mol down: 0.56 s, and 1,120 s.
+
+    Control by barriers lasts until a twentieth of the life of the faster way back, and the
+    ratio of energies is there after twenty lives of the slowest rate. The first window ends at the
+    time where the raw ratio is 2.4% off, and the formula is refused just past it.
+    """
+    lasts, settles = kinetic_lasts(*_EQUAL), settles_after(*_EQUAL)
+    return (
+        quantity("0.55 s") < lasts < quantity("0.56 s")
+        and quantity("1110 s") < settles < quantity("1130 s")
+        and settles > 1000 * lasts
+        and kinetic_ratio.applies(*_EQUAL, lasts * exact("0.99"))
+        and not kinetic_ratio.applies(*_EQUAL, lasts * exact("1.02"))
+        and thermodynamic_ratio.applies(*_EQUAL, settles * exact("1.01"))
+        and not thermodynamic_ratio.applies(*_EQUAL, settles * exact("0.98"))
+    )
+
+
+_SWAPS = (60 * _KJ, 60 * _KJ, 4 * _KJ, 52 * _KJ)
+
+
+@theorem
+def forms_that_swap_fast_give_the_same_products_from_any_start_and_slow_ones_do_not():
+    """Curtin and Hammett: the products follow the tops of the two barriers, not the share of each form.
+
+    F and G lie 4 kJ/mol apart and each reacts over 60 kJ/mol from its own level. The swap is over
+    52 kJ/mol, which is fast enough, and then starting with 1% or 99% of F gives the same ratio of
+    Q to P (0.2), by the raw steps. A swap over 80 kJ/mol is slower than either reaction, and then
+    the ratio is that of the start: it is refused, and the raw ratios are far apart.
+    """
+    cold, warm = exact("0.01"), exact("0.99")
+    slow = (*_SWAPS[:3], 80 * _KJ)
+    ends = [_let_two_forms_swap(*_SWAPS, share, _ROOM) for share in (cold, warm)]
+    apart = [_let_two_forms_swap(*slow, share, _ROOM) for share in (cold, warm)]
+    return (
+        curtin_hammett_ratio.applies(*_SWAPS, cold, _ROOM)
+        and not curtin_hammett_ratio.applies(*slow, cold, _ROOM)
+        and not curtin_hammett_ratio.applies(*_SWAPS, exact(2), _ROOM)
+        and not curtin_hammett_ratio.applies(*_SWAPS, cold, -300 * _K)
+        and abs(ends[0] / ends[1] - 1) < exact("0.05")
+        and curtin_hammett_ratio.gap(*slow, cold, _ROOM) > 1
+        and apart[0] / apart[1] > 20
+    )
