@@ -128,4 +128,4 @@ def an_atom_weighs_less_than_its_parts():
 
 @theorem
 def chlorine_does_not_weigh_a_whole_number():
-    return not isotopes_give_the_atomic_weight(Cl, 35)
+    return not isotopes_give_the_atomic_weight(Cl, exact(35))

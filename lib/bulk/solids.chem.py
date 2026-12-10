@@ -161,8 +161,8 @@ def quanta_give_3r_when_warm():
 
 @theorem
 def diamond_is_too_stiff_for_the_rule():
-    """Einstein fitted 1320 K for diamond. Near room temperature it holds about 6 J/(mol K)."""
-    stiff = quantity("1320 K")
+    """Einstein fitted 1310 K for diamond, which holds about 6.1 J/(mol K) in a warm room."""
+    stiff = quantity("1310 K")
     capacity = heat_capacity(_room, stiff)
     return not dulong_petit.applies(capacity, _room, stiff) and abs(
         capacity - quantity("6.1 J mol^-1 K^-1")
