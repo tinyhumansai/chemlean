@@ -1,7 +1,7 @@
 """How electrons fill an atom, for neutral atoms in their lowest state.
 
-A configuration is a dictionary from each subshell, written (n, l), to its electrons. The
-letters s, p, d, and f stand for l = 0, 1, 2, and 3.
+A configuration is a dictionary from each subshell, written (n, angular), to its electrons. The
+letters s, p, d, and f stand for angular = 0, 1, 2, and 3.
 """
 
 from chemlean import *
@@ -10,9 +10,10 @@ _hydrogen = use("hydrogen")
 _identical = use("identical_particles")
 _isotopes = use("isotopes")
 
-# Subshells fill in order of n + l, and then of n (Madelung's rule).
+# Subshells fill in order of n + angular, and then of n (Madelung's rule).
 _ORDER = sorted(
-    ((n, l) for n in range(1, 9) for l in range(min(n, 4))), key=lambda s: (s[0] + s[1], s[0])
+    ((n, angular) for n in range(1, 9) for angular in range(min(n, 4))),
+    key=lambda s: (s[0] + s[1], s[0]),
 )
 
 # Where nature departs from the rule: electrons moved, as (from, to, how many). These are all
@@ -41,17 +42,17 @@ _MOVED = {
 }
 
 
-def capacity(l):  # noqa: E741
+def capacity(angular):
     """How many electrons a subshell holds: one for each state, with two directions of spin."""
-    return 2 * (2 * l + 1)
+    return 2 * (2 * angular + 1)
 
 
 def filling_order(electrons):
     """The configuration that the filling rule predicts."""
     filled = {}
-    for n, l in _ORDER:
-        if here := min(electrons, capacity(l)):
-            filled[n, l] = here
+    for n, angular in _ORDER:
+        if here := min(electrons, capacity(angular)):
+            filled[n, angular] = here
             electrons -= here
     return filled
 
@@ -66,18 +67,18 @@ def configuration(atom):
     return {subshell: number for subshell, number in filled.items() if number}
 
 
-def unpaired(number, l):  # noqa: E741
+def unpaired(number, angular):
     """How many electrons of a subshell are alone in their orbital.
 
     Hund's rule: electrons spread over the orbitals of a subshell before they pair up.
     """
-    orbitals = 2 * l + 1
+    orbitals = 2 * angular + 1
     return number if number <= orbitals else 2 * orbitals - number
 
 
 def unpaired_electrons(atom):
     """How many unpaired electrons an atom has. Any at all make it magnetic."""
-    return sum(unpaired(number, l) for (_, l), number in configuration(atom).items())
+    return sum(unpaired(number, angular) for (_, angular), number in configuration(atom).items())
 
 
 def period(atom):
@@ -107,12 +108,12 @@ def is_noble(atom):
 @law
 def respects_exclusion(filled):
     """No subshell holds more electrons than it has states."""
-    return all(number <= capacity(l) for (_, l), number in filled.items())
+    return all(number <= capacity(angular) for (_, angular), number in filled.items())
 
 
 @law
 def filling_rule(atom):
-    """Subshells fill in order of n + l, and then of n.
+    """Subshells fill in order of n + angular, and then of n.
 
     Approximate: 19 elements depart from it, because nearby subshells have similar energies.
     """
@@ -123,8 +124,8 @@ def filling_rule(atom):
 def capacities_come_from_exclusion():
     """One electron for each state that `hydrogen` lists, as `identical_particles` demands."""
     in_level_4 = _hydrogen.states(4)
-    counted = [sum(1 for state in in_level_4 if state[1] == l) for l in range(4)]
-    return counted == [capacity(l) for l in range(4)] and all(
+    counted = [sum(1 for state in in_level_4 if state[1] == angular) for angular in range(4)]
+    return counted == [capacity(angular) for angular in range(4)] and all(
         _identical.exclusion([in_level_4.count(state)]) for state in in_level_4
     )
 

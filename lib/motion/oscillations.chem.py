@@ -43,7 +43,7 @@ def pendulum_period(length, gravity, swing):
     """
     if not 0 <= swing < pi:
         raise ChemError("a pendulum swings less than half a turn to each side")
-    high, low = exact(1), cos(swing / 2)
+    high, low = exact(1), cos(exact("1/2") * swing)
     for _ in range(8):
         high, low = (high + low) / 2, sqrt(high * low)
     middle, gap = (high + low) / 2, abs(high - low)

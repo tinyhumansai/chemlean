@@ -2,7 +2,8 @@
 
 from chemlean import *
 
-_c = use("constants").speed_of_light
+_constants = use("constants")
+_dalton_energy = _constants.dalton * _constants.speed_of_light**2
 _interactions = use("interactions")
 _isotopes = use("isotopes")
 _particles = use("particles")
@@ -50,7 +51,7 @@ def beta_decay(isotope_):
 def alpha_energy(isotope_):
     """The energy that alpha decay releases. Decay needs it to be above zero."""
     helium = _isotopes.isotope(He, 4)
-    return (isotope_.mass - alpha_decay(isotope_).mass - helium.mass) * _c**2
+    return (isotope_.daltons - alpha_decay(isotope_).daltons - helium.daltons) * _dalton_energy
 
 
 def beta_energy(isotope_):
@@ -58,7 +59,7 @@ def beta_energy(isotope_):
 
     The new atom gains a proton and keeps an electron, so the electron is already counted.
     """
-    return (isotope_.mass - beta_decay(isotope_).mass) * _c**2
+    return (isotope_.daltons - beta_decay(isotope_).daltons) * _dalton_energy
 
 
 _carbon = _isotopes.isotope(C, 14)

@@ -4,6 +4,9 @@ Masses are of neutral atoms, electrons included, and come from AME2020. Half-liv
 abundances come from NUBASE2020 (both at https://www-nds.iaea.org/amdc/). Abundances vary a
 little from place to place, so they are written as plain representative numbers. Only
 isotopes that this library uses are listed.
+
+To find a small difference between masses, subtract `daltons` rather than `mass`. The dalton
+has an uncertainty of its own, which would otherwise count once for each mass.
 """
 
 from chemlean import *
@@ -25,7 +28,8 @@ def _isotope(atom, mass_number, daltons, abundance=None, half_life=None):
     protons = atomic_number(atom)
     known = {"protons": protons, "neutrons": mass_number - protons, "mass_number": mass_number}
     # Carbon-12 defines the scale on which the others are measured, so it is exact.
-    known["mass"] = (measured(daltons, _AME) if "(" in daltons else exact(daltons)) * _dalton
+    known["daltons"] = measured(daltons, _AME) if "(" in daltons else exact(daltons)
+    known["mass"] = known["daltons"] * _dalton
     if abundance:
         known["abundance"] = exact(abundance)
     if half_life:
@@ -92,7 +96,7 @@ def average_weight(atom):
     total = sum(i.abundance for i in found)
     if abs(total - 1) > exact("0.001"):
         raise ChemError(f"the isotopes of {atom} listed here make up only {float(total):.1%} of it")
-    return sum(i.mass / _dalton * i.abundance for i in found) / total
+    return sum(i.daltons * i.abundance for i in found) / total
 
 
 @law

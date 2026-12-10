@@ -25,14 +25,14 @@ rydberg_energy = _electron * (_c * _alpha) ** 2 / 2
 bohr_radius = _hbar / (_electron * _c * _alpha)
 
 
-def state_exists(n, l, m):  # noqa: E741
+def state_exists(n, angular, m):
     """Whether these quantum numbers describe a state: n > l >= |m|."""
-    return 0 <= abs(m) <= l < n
+    return 0 <= abs(m) <= angular < n
 
 
 def states(n):
     """Every state of one energy level, with both directions of spin."""
-    return [(n, l, m, s) for l in range(n) for m in range(-l, l + 1) for s in ("up", "down")]
+    return [(n, k, m, s) for k in range(n) for m in range(-k, k + 1) for s in ("up", "down")]
 
 
 def energy(n, isotope_):

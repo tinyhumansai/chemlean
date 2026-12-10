@@ -9,6 +9,7 @@ from itertools import product as _product
 from chemlean import *
 
 _superposition = use("superposition")
+_half = exact("1/2")
 
 up = {"up": amplitude(1), "down": amplitude(0)}
 down = {"up": amplitude(0), "down": amplitude(1)}
@@ -16,12 +17,12 @@ down = {"up": amplitude(0), "down": amplitude(1)}
 
 def pointing(angle):
     """The state that is surely found up along the axis at this angle."""
-    return {"up": amplitude(cos(angle / 2)), "down": amplitude(sin(angle / 2))}
+    return {"up": amplitude(cos(_half * angle)), "down": amplitude(sin(_half * angle))}
 
 
 def opposite(angle):
     """The state that is surely found down along that axis."""
-    return {"up": amplitude(-sin(angle / 2)), "down": amplitude(cos(angle / 2))}
+    return {"up": amplitude(-sin(_half * angle)), "down": amplitude(cos(_half * angle))}
 
 
 def measure(state, angle):
@@ -35,7 +36,7 @@ def measure(state, angle):
 @law
 def half_angle(chance_up, angle):
     """A spin is found up, at an angle from its own axis, with chance cos^2(angle / 2)."""
-    return agrees(chance_up, cos(angle / 2) ** 2)
+    return agrees(chance_up, cos(_half * angle) ** 2)
 
 
 # Two spins that are always opposite, though neither has a direction of its own.
@@ -93,7 +94,7 @@ _best = ((0, pi / 2), (pi / 4, 3 * pi / 4))
 
 @theorem
 def a_spin_at_right_angles_is_a_coin_toss():
-    return agrees(measure(up, pi / 2)["up"], exact("1/2"))
+    return agrees(measure(up, pi / 2)["up"], _half)
 
 
 @theorem
