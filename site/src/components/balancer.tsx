@@ -12,7 +12,6 @@ import {
 } from "@/lib/balance"
 import { cn } from "@/lib/utils"
 
-const TERMS = [...REACTANTS, ...PRODUCTS]
 const MOST = 9
 
 // The usual colours for drawing atoms: carbon dark, hydrogen white, oxygen red.
@@ -122,22 +121,30 @@ export function Balancer() {
           Change the coefficients until it balances.
         </p>
 
-        <div className="mt-10 flex flex-wrap items-start gap-x-4 gap-y-6 sm:gap-x-7">
-          {TERMS.map(({ formula }, i) => (
-            <Fragment key={formula}>
-              {i > 0 && (
-                <span className="text-3xl sm:text-5xl" aria-hidden>
-                  {i === REACTANTS.length ? "→" : "+"}
-                </span>
-              )}
-              <Stepper
-                formula={formula}
-                value={coefficients[i]}
-                onChange={(value) =>
-                  setCoefficients(coefficients.with(i, value))
-                }
-              />
-            </Fragment>
+        {/* Two groups, so that a narrow screen breaks the line at the arrow. */}
+        <div className="mt-10 flex flex-wrap gap-x-4 gap-y-6 sm:gap-x-7">
+          {[REACTANTS, PRODUCTS].map((side, s) => (
+            <div key={s} className="flex items-start gap-x-4 sm:gap-x-7">
+              {side.map(({ formula }, t) => {
+                const i = s * REACTANTS.length + t
+                return (
+                  <Fragment key={formula}>
+                    {i > 0 && (
+                      <span className="text-3xl sm:text-5xl" aria-hidden>
+                        {t === 0 ? "→" : "+"}
+                      </span>
+                    )}
+                    <Stepper
+                      formula={formula}
+                      value={coefficients[i]}
+                      onChange={(value) =>
+                        setCoefficients(coefficients.with(i, value))
+                      }
+                    />
+                  </Fragment>
+                )
+              })}
+            </div>
           ))}
         </div>
 
