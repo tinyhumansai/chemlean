@@ -139,12 +139,12 @@ def spin_moment(spin, g, field, temperature):
 
 
 def _enumerate_coupled(density, moment_, temperature, curie_temperature):
-    """200 spins of 1/2, each pulling on all others, counted state by state.
+    """1600 spins of 1/2, each pulling on all others, counted state by state.
 
-    With total spin sum s (steps of 2), the energy is -k Tc s^2 / 400 and the number of states is
-    the binomial 200 over k. With no field, the susceptibility is mu0 n m^2 <s^2> / (k T 200).
+    With total spin sum s (steps of 2), the energy is -k Tc s^2 / 3200 and the number of states is
+    the binomial 1600 over k. With no field, the susceptibility is mu0 n m^2 <s^2> / (k T 1600).
     """
-    spins = 200
+    spins = 1600
     ratio = curie_temperature / temperature
     weight = total = 0
     for down in range(spins + 1):
