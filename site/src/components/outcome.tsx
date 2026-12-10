@@ -1,0 +1,76 @@
+import { CheckIcon } from "lucide-react"
+
+import type { Outcome as Checked } from "@/lib/checker"
+import { sentence } from "@/lib/claims"
+import { cn } from "@/lib/utils"
+
+const RESTS = {
+  measured: "a measurement",
+  agreement: "agreement within the errors",
+  reduction: "a formula compared with a simulation",
+}
+
+function count(n: number, thing: string) {
+  return `${n} ${thing}${n === 1 ? "" : "s"}`
+}
+
+/** What the checker said: violet while anything is wrong, clear once all of it holds. */
+export function Outcome({
+  outcome: { problems, claims, output },
+  className,
+}: {
+  outcome: Checked
+  className?: string
+}) {
+  const ok = problems.length === 0
+  const title = !ok
+    ? count(problems.length, "problem")
+    : claims.length === 0
+      ? "No problems"
+      : claims.length === 1
+        ? "The claim holds"
+        : `All ${claims.length} claims hold`
+  return (
+    <div
+      className={cn("solution overflow-auto p-4", className)}
+      data-clear={ok}
+      tabIndex={0}
+    >
+      <p className="text-lg font-bold">{title}</p>
+      {problems.map(({ line, message }, i) => (
+        <p key={i} className="mt-2 font-mono text-sm whitespace-pre-wrap">
+          <span className="font-bold">line {line}:</span> {message}
+        </p>
+      ))}
+      {output && (
+        <pre className="mt-3 overflow-x-auto font-mono text-sm leading-normal">
+          {output.trimEnd()}
+        </pre>
+      )}
+      {claims.length > 0 && (
+        <ul className="mt-4 space-y-1.5 text-[0.9375rem] leading-snug">
+          {claims.map(({ kind, name, rests }, i) => (
+            <li key={i} className="flex gap-2">
+              <CheckIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
+              <span className="min-w-0 [overflow-wrap:anywhere]">
+                {kind === "theorem" ? (
+                  sentence(name)
+                ) : (
+                  <>
+                    {kind !== "assert" && `${kind} `}
+                    <code className="font-mono text-[0.9em]">{name}</code>
+                  </>
+                )}
+                {rests.length > 0 && (
+                  <span className="opacity-70">
+                    , resting on {rests.map((r) => RESTS[r]).join(" and ")}
+                  </span>
+                )}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
