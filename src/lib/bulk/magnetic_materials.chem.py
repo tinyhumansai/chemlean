@@ -179,7 +179,7 @@ def curie_weiss_susceptibility(density, moment_, temperature, curie_temperature)
     """Spins that pull on each other at a mean strength give mu0 n m^2 / (k (T - Tc)) (Weiss).
 
     Approximate: 1600 counted spins are within 0.4% of it from 3/2 of the Curie point upward. The
-    counted sum is short by about 6/N of it at 3/2 (1.9% for 200 spins, 0.37% for 1600), so
+    counted sum is short by about 6/N of it at 3/2 (2.8% for 200 spins, 0.37% for 1600), so
     the formula is the limit of more spins, and the bounds do not cover the count.
     """
     return _mu0 * density * moment_**2 / (_k * (temperature - curie_temperature))
