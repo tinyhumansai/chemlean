@@ -18,6 +18,7 @@ _particles = use("particles")
 _matter_waves = use("matter_waves")
 _perturbation = use("perturbation")
 _electrostatics = use("electrostatics")
+_schrodinger, _calculus = use("schrodinger"), use("calculus")
 _neutron, _proton = _particles.neutron, _particles.proton
 
 _NIST = "NIST CODATA 2022, https://physics.nist.gov/cgi-bin/cuu/Value?"
@@ -592,3 +593,34 @@ def the_triplet_length_and_range_give_the_deuteron_binding_energy():
     implied = deuteron_binding(_triplet, _triplet_range, reduced)
     same_mass = deuteron_binding(_triplet, _triplet_range, _proton.mass)
     return agrees(implied, binding, within=quantity("0.3 MeV")) and not agrees(same_mass, binding)
+
+
+@theorem
+def the_shifted_wave_of_a_well_solves_the_schrodinger_equation():
+    """In and out of the well the wave solves `schrodinger`'s equation, and it joins at the edge.
+
+    In units where hbar and the mass are 1, k = 3 and k0 = 4 give K = 5 inside: the energy is
+    9/2 and the well is 8 deep. Outside, sin(k r + delta) is a share of sin(k r) + tan(delta)
+    cos(k r). With twice the shift, the slopes no longer meet.
+    """
+    edge = exact("1/5")
+    shift = square_well_tan_shift(exact(3), exact(4), edge)
+
+    def inside(r):
+        return _calculus.sine(5 * r)
+
+    def outside(r, tangent=shift):
+        return _calculus.sine(3 * r) + tangent * _calculus.cosine(3 * r)
+
+    def steepness(wave):
+        (r,) = _calculus.variables(edge)
+        return _calculus.derivative(wave(r), 0).value / wave(r).value
+
+    energy = exact("9/2")
+    return (
+        _schrodinger.stationary(inside, lambda r: exact(-8), energy, [(exact("1/7"),)])
+        and _schrodinger.stationary(outside, lambda r: 0, energy, [(exact("2/7"),), (exact(1),)])
+        and not _schrodinger.stationary(outside, lambda r: exact(-8), energy, [(exact(1),)])
+        and agrees(steepness(inside), steepness(outside))
+        and not agrees(steepness(inside), steepness(lambda r: outside(r, 2 * shift)))
+    )

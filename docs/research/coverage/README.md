@@ -169,14 +169,6 @@ writes it.
 
 | Program | What it would say |
 | --- | --- |
-| `bands` | levels of a crystal, metals and insulators, junctions and transistors |
-| `waves_of_atoms` | sound in crystals, heat capacity when cold (Debye), expansion |
-| `plasma` | shielding, plasma waves, ionization when hot, fluids that carry current, fusion in a machine |
-| `mixed_states` | what is known about part of a system, and how coherence is lost |
-| `quantum_gates` | gates, teleportation, why states cannot be copied |
-| `scattering` | waves that bounce off a force, and the golden rule from the Schrodinger equation |
-| `cold_atoms` | condensates, cooling by lasers, superfluids |
-| `radiating_charges` | light from charges that speed up, antennas, synchrotrons |
 
 ## What needs a decision first
 

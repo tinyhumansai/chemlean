@@ -65,6 +65,26 @@ line the same as the one in the code.
 | `growth_factor` | `galaxies` | Step the growth equation for Planck's share of matter. | 0.01 | The start is after the size passed a hundredth, and dark energy is under 2% of matter. |
 | `tidal_stretch` | `tides` | Pull the near and far side of a body with Newton's inverse square, and subtract. | 0.01 | The body is at least 20 times its own radius away from what pulls it. |
 | `hill_distance` | `tides` | Find where the net pull on the line through both bodies vanishes, halving a gap 60 times. | 0.012 | The second body weighs under a ten-thousandth of the first. |
+| `alternating_gap` | `bands` | The gap above the fourth level of a ring of four cells, from the table of hops. | 1e-06 | Both hops are positive and differ by more than 2%, so that the gap is wider than the search for the levels can tell (1 in 1e6 is lost for a difference of 0.1%). |
+| `band_states` | `bands` | Add up e^(-E/kT) over the waves that fit a periodic box 50 nm wide, with two spins. | 1e-08 | The thermal wavelength, h / sqrt(2 pi m k T), is less than a third of the box. |
+| `junction_step` | `bands` | Find the filling level on each side of a junction by bisection, and take the difference. | 1e-06 | Both sides hold more than 500 n_i dopants. |
+| `standing_wave_frequency` | `waves_of_atoms` | Put `atoms` equal masses on a ring, shift them as a standing wave, and follow them. | 0.0002 | The ring has 3 atoms or more, and the wave number is from 1 to half the number of atoms. |
+| `band_edge` | `waves_of_atoms` | Make a ring of eight alternating atoms swing as one pure wave, and follow it. | 0.0001 | The atoms differ, and the heavy one is at most 30 times the light one. |
+| `crystal_heat_capacity` | `waves_of_atoms` | Add up the quanta of every standing wave of a cubic crystal of 8 atoms a side. | 0.065 | The temperature is at least half the Debye temperature of the crystal. |
+| `lopsided_stretch` | `waves_of_atoms` | Two atoms joined by a bond that pushes back harder than it pulls, followed for a half swing. | 0.015 | The lopsided part of the pull at the release point is under a tenth of the spring's. |
+| `plasma_period` | `plasma` | Six sheets of electrons among ions that stay still are pulled back, let go, and followed. | 0.0001 | Always. |
+| `purity_after` | `mixed_states` | Follow the Lindblad master equation of a qubit in 80 steps, from an equal superposition. | 0.0001 | T2 is at most twice T1, so that dephasing has a rate that is not negative, and the time is at most 40 T2, so that each of the 80 steps is shorter than T2 / 2. |
+| `coherence_after_kicks` | `mixed_states` | Throw a die for each of 20,000 copies of an equal superposition, `steps` times. | 0.03 | Each kick turns the phase by at most a quarter of a radian, and steps x kick^2 is at most 1. |
+| `search_chance` | `quantum_gates` | Start with equal amplitudes, then flip the wanted item's sign and diffuse, `steps` times. | 1e-06 | Always. |
+| `coded_failure` | `quantum_gates` | Flip each qubit with chance p in all eight ways, mend, and add up the failures. | 1e-06 | Always. |
+| `error_rate` | `quantum_gates` | Send every bit and basis. Eve reads a share of the qubits in a random basis, and resends. | 1e-06 | The share of qubits that Eve reads is between 0 and 1. |
+| `hard_ball_tan_shift` | `scattering` | Start at the surface of a hard ball, where the wave is zero, and step the radial equation. | 1e-05 | The ball is not too small for the steps: k a is at least a third of the orbital number. |
+| `square_well_tan_shift` | `scattering` | Step the radial equation of an s-wave through a square well, and then out of it. | 1e-05 | The steps can follow the well: k a is below 3 and K a is below 6, with K^2 = k^2 + k0^2. |
+| `golden_rate` | `scattering` | Follow one state linked to many by Schroedinger's equation, until it has mostly gone. | 0.03 | The width 2 pi link^2 / spacing is over half a spacing and under a thirtieth of the band. |
+| `critical_temperature` | `cold_atoms` | Warm a trap until its excited levels hold all the atoms, and give that temperature. | 0.04 | There are at least ten thousand atoms, so that levels lie close enough for a smooth sum. |
+| `larmor_power` | `radiating_charges` | Fly 1 km out and add up the flow of energy through 128 patches of equal solid angle. | 0.005 | The charge moves at under a fortieth of the speed of light. |
+| `fall_time` | `radiating_charges` | Follow a classical hydrogen electron as it radiates, until it is a hundredth as far out. | 0.02 | The orbit is over 100 classical electron radii wide, so the electron moves under 0.1 c. |
+| `short_dipole_resistance` | `radiating_charges` | Add up a wire whose current falls in a straight line from the feed point to each tip. | 0.01 | The antenna is at most a tenth of a wavelength long. |
 
 The raw physics is a model too, and starts from the laws of a deeper program. Hard balls obey
 Newton, and the wave in a well obeys Schrodinger. Most laws on the [map](world.md) have no raw physics behind
@@ -162,3 +182,29 @@ library tries every law here both inside its range and outside it.
 | `tully_fisher` | `galaxies` | The flat speed is 50 km/s or more, or its bounds reach that far. |
 | `einstein_ring` | `galaxies` | The ring is under a hundredth of a radian across from its centre. |
 | `equilibrium_tide` | `tides` | The body is at least 20 times the radius of the sphere it pulls away. |
+| `tight_binding` | `bands` | The wave number is within pi / a of zero, where each state is listed once. |
+| `effective_mass` | `bands` | The wave number is less than a quarter of one over the spacing. |
+| `counting` | `bands` | The cell holds an odd number of electrons, or the two hops differ. |
+| `mass_action` | `bands` | Both carriers are fewer than a twentieth of the states of their band. |
+| `junction_voltage` | `bands` | Both sides hold more than 500 n_i dopants, and fewer than a twentieth of the states. |
+| `shockley` | `bands` | The forward voltage is below the built-in step, so a barrier is left. |
+| `dispersion` | `waves_of_atoms` | The wave is longer than two spacings: the wavenumber is at most pi over the spacing. |
+| `sound_speed` | `waves_of_atoms` | The wave is more than 60 spacings long: the wavenumber times the spacing is below 1/10. |
+| `gap_between_branches` | `waves_of_atoms` | The two masses differ. |
+| `cold_solid` | `waves_of_atoms` | The temperature is below a fortieth of the Debye temperature. |
+| `debye` | `waves_of_atoms` | The temperature is at least a quarter of the Debye temperature. |
+| `debye_shielding` | `plasma` | The shielding sphere holds at least ten electrons, and an electron in the potential has less energy than k T. |
+| `saha_equation` | `plasma` | The Debye sphere of the freed electrons holds at least ten of them. |
+| `frozen_in_field` | `plasma` | The field takes 100 times longer to seep through the matter than the matter to move. |
+| `lawson_criterion` | `plasma` | Bremsstrahlung is under a fifth of the helium heat, and the temperature is at most 100 keV, where the table of reactivities ends. |
+| `average_is_trace` | `mixed_states` | The matrix `rho` is a qubit state: Hermitian, trace 1, and no negative eigenvalue. |
+| `entropy_is_bounded` | `mixed_states` | The matrix `rho` is a qubit state: Hermitian, trace 1, and no negative eigenvalue. |
+| `no_cloning` | `quantum_gates` | The gate copies both basis states, 0 and 1, correctly. |
+| `three_copies_mend` | `quantum_gates` | At most one of the three qubits is flipped. |
+| `copies_help` | `quantum_gates` | A qubit flips with a chance below one half. |
+| `low_energy_area` | `scattering` | The wave is slow: k times the scattering length and k times the reach are both below 1/10. |
+| `born_shift` | `scattering` | The well is shallow: k0 a is below 1/2. |
+| `rutherford` | `scattering` | The screen is wide, q L above 20, and Born holds: C / (hbar v) is below 1/10. |
+| `trap_condensate_fraction` | `cold_atoms` | The temperature is at or below the critical one, and there are at least 10,000 atoms. |
+| `quantized_whirls` | `cold_atoms` | The phase of the condensate turns a whole number of times around the loop. |
+| `larmor` | `radiating_charges` | The charge moves at under a fortieth of the speed of light. |
