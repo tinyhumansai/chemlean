@@ -151,7 +151,7 @@ def fall_time(radius):
     return radius**3 / (4 * classical_electron_radius**2 * _c)
 
 
-def radiation_resistance(length, wavelength, shape, pieces=10, angles=20):
+def radiation_resistance(length, wavelength, shape, pieces=20, angles=40):
     """The resistance that a thin straight antenna shows for the power that it radiates.
 
     The antenna is cut into `pieces` short wires. `shape` gives the current in each, as a share

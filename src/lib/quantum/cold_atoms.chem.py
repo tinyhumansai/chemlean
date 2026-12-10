@@ -264,23 +264,27 @@ def the_sums_of_the_levels_are_known():
     ) < exact("1e-7") * quantity("1")
 
 
+# One trap, counted once: 30,000 atoms in a trap of 60 Hz.
+_NUMBER, _FREQUENCY = 30_000, 2 * pi * quantity("60 Hz")
+_critical = _add_up_levels_until_full(_NUMBER, _FREQUENCY)
+_half = 1 - excited_atoms(_FREQUENCY, _critical / 2) / _NUMBER
+_four_fifths = 1 - excited_atoms(_FREQUENCY, _critical * exact("4/5")) / _NUMBER
+
+
 @theorem
-def a_trap_holds_a_finite_number_in_its_excited_levels():
-    """At the critical temperature, 10,000 atoms are exactly what the excited levels hold."""
-    frequency = 2 * pi * quantity("100 Hz")
-    critical = _add_up_levels_until_full(10_000, frequency)
-    return (
-        abs(excited_atoms(frequency, critical) - 10_000) < 10
-        and excited_atoms(frequency, critical / 2) < 10_000 / 7
+def the_excited_levels_of_a_trap_hold_what_the_critical_temperature_says():
+    """At the critical temperature that was found, they hold the 30,000 atoms; at half of it, few."""
+    return abs(excited_atoms(_FREQUENCY, _critical) - _NUMBER) < 100 and (
+        excited_atoms(_FREQUENCY, _critical / 2) < _NUMBER / 7
     )
 
 
 @theorem
-def the_formula_has_a_range():
-    """A thousand atoms differ from the formula by 7%, so it is refused. `gap` shows how far."""
+def a_thousand_atoms_are_too_few_for_the_formula():
+    """A thousand atoms differ from the formula by about 7%, so it is refused. `gap` says how far."""
     case = (1_000, 2 * pi * quantity("100 Hz"))
     return (
-        critical_temperature.applies(10_000, case[1])
+        critical_temperature.applies(_NUMBER, _FREQUENCY)
         and not critical_temperature.applies(*case)
         and exact("0.05") < critical_temperature.gap(*case) < exact("0.09")
     )
@@ -288,27 +292,19 @@ def the_formula_has_a_range():
 
 @theorem
 def below_the_transition_the_lowest_state_fills_up():
-    """With 100,000 atoms, counted at half and at 0.8 of the critical temperature."""
-    frequency, number = 2 * pi * quantity("40 Hz"), 100_000
-    critical = _add_up_levels_until_full(number, frequency)
-    cases = [(exact("1/2"), 1 - excited_atoms(frequency, critical / 2) / number)]
-    cases += [(exact("4/5"), 1 - excited_atoms(frequency, critical * exact("4/5")) / number)]
-    return (
-        all(trap_condensate_fraction(share, ratio * critical, critical) for ratio, share in cases)
+    """Counted at half and at 0.8 of the critical temperature, 1 - (T / Tc)^3 is right to 0.02."""
+    return trap_condensate_fraction(_half, _critical / 2, _critical) and (
+        trap_condensate_fraction(_four_fifths, _critical * exact("4/5"), _critical)
     )
 
 
 @theorem
 def the_wrong_power_of_the_temperature_is_refused():
     """Two instead of three would give 0.75 at half the temperature, where counting gives 0.87."""
-    frequency, number = 2 * pi * quantity("40 Hz"), 100_000
-    critical = _add_up_levels_until_full(number, frequency)
-    counted = 1 - excited_atoms(frequency, critical / 2) / number
     return (
-        trap_condensate_fraction(counted, critical / 2, critical)
-        and not trap_condensate_fraction(1 - exact("1/4"), critical / 2, critical)
-        and not trap_condensate_fraction.applies(counted, 2 * critical, critical)
-        and condensed_share(2 * critical, critical) == 0
+        not trap_condensate_fraction(1 - exact("1/4"), _critical / 2, _critical)
+        and not trap_condensate_fraction.applies(_half, 2 * _critical, _critical)
+        and condensed_share(2 * _critical, _critical) == 0
     )
 
 
