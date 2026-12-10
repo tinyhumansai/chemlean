@@ -64,14 +64,14 @@ def test_a_program_that_cannot_be_read_does_not_stop_the_others(
 ) -> None:
     for name in ("a", "b"):
         (tmp_path / f"{name}.chem.py").write_text("assert 1 == 1\n")
-    read_text, read_bytes = Path.read_text, Path.read_bytes
+    read_text = Path.read_text
 
-    def locked(path: Path) -> None:
+    def read(path: Path, encoding: str | None = None) -> str:
         if path.name == "a.chem.py":
             raise PermissionError("locked")
+        return read_text(path, encoding)
 
-    monkeypatch.setattr(Path, "read_text", lambda p, **k: locked(p) or read_text(p, **k))
-    monkeypatch.setattr(Path, "read_bytes", lambda p: locked(p) or read_bytes(p))
+    monkeypatch.setattr(Path, "read_text", read)
     assert main([str(tmp_path)]) == 1
     shown = capsys.readouterr()
     assert "a.chem.py:1: error: cannot read this file: locked" in shown.err
