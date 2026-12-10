@@ -103,7 +103,7 @@ def transfers(acid, base):
     return tuple(different)
 
 
-def _acids(*given):
+def _only_acids(*given):
     """Refuse anything but an `Acid`, as a bare pKa does not say its solvent."""
     for acid in given:
         if not isinstance(acid, Acid):
@@ -112,13 +112,13 @@ def _acids(*given):
 
 def transfer_log(used, formed):
     """The log of the constant of acid + base -> their conjugates: a difference of two pKa."""
-    _acids(used, formed)
+    _only_acids(used, formed)
     return formed.pka - used.pka
 
 
 def _one_solvent(log_constant, used, formed):
     """Both acids were measured in one solvent, water or DMSO, where their pKa share a scale."""
-    _acids(used, formed)
+    _only_acids(used, formed)
     return used.solvent == formed.solvent and used.solvent in ("water", "DMSO")
 
 
@@ -144,7 +144,7 @@ def _clear(gap, least):
 
 def _apart(candidates, chosen):
     """All were measured in one solvent, and one has a pKa at least two units below every other."""
-    _acids(chosen, *candidates)
+    _only_acids(chosen, *candidates)
     if len({c.solvent for c in candidates}) != 1 or chosen not in candidates:
         return False
     return any(
