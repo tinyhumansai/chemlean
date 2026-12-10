@@ -37,42 +37,68 @@ nights = [
 ]
 first = nights[0][0]
 
-# A wave in 1024 steps, in whole numbers, so that thousands of periods can be tried quickly.
-FINE, SIZE = 1024, 2**20
-wave = [int(middle(cos(2 * pi * k / FINE)).value * SIZE) for k in range(FINE)]
+# One wave in 1024 steps, in whole numbers, so that thousands of periods can be tried quickly.
+FINE, SIZE = 1024, 2**12
+wave = [round(middle(cos(2 * pi * k / FINE)).value * SIZE) for k in range(FINE)]
+weights = [round(10_000 / error**2) for _, _, error in nights]
+speeds = [int(speed) for _, speed, _ in nights]
+signal = "Rosenthal et al., ApJS 255, 8 (2021)"
+
+
+def sums(speeds, turns):
+    """Every sum of products that least squares needs, for a wave with this many turns per day."""
+    steps = [int((when - first) * turns * FINE) % FINE for when, _, _ in nights]
+    columns = [wave[k] for k in steps], [wave[k - FINE // 4] for k in steps], [1] * 37, speeds
+    heavy = [[w * x for w, x in zip(weights, column, strict=True)] for column in columns]
+    return [[sum(a * b for a, b in zip(h, c, strict=True)) for c in columns] for h in heavy]
+
+
+def determinant(table):
+    """Of a table of whole numbers, by its first row."""
+    if len(table) == 1:
+        return table[0][0]
+    rest = [[row[:k] + row[k + 1 :] for row in table[1:]] for k in range(len(table))]
+    return sum((-1) ** k * x * determinant(r) for k, (x, r) in enumerate(zip(table[0], rest)))
+
+
+def misfit(speeds, turns):
+    """What the best wave of this period leaves unexplained: a sum of squares, in errors.
+
+    The best of all waves need not be known for that. It is a ratio of two determinants (Gram).
+    """
+    table = sums(speeds, turns)
+    return exact(determinant(table)) / determinant([row[:3] for row in table[:3]]) / 10_000
 
 
 def best_wave(speeds, turns):
-    """The wave with this many turns per day that comes closest to the speeds, night by night.
-
-    Gives its two parts, the steady speed, and the sum of squares that is left, each in its error.
-    """
-    rows = []
-    for (when, _, error), speed in zip(nights, speeds, strict=True):
-        step = int((when - first) * turns * FINE) % FINE
-        weight = int(1000 / error**2)
-        rows.append((wave[step], wave[step - FINE // 4], SIZE, int(speed), weight))
-    # Least squares: three equations for three unknowns, solved by taking one away at a time.
-    table = [
-        [exact(sum(r[4] * r[i] * r[j] for r in rows)) for j in (0, 1, 2, 3)] for i in (0, 1, 2)
-    ]
-    for i in range(3):
-        for k in range(3):
-            if k != i:
-                share = middle(table[k][i] / table[i][i])
-                table[k] = [a - share * b for a, b in zip(table[k], table[i], strict=True)]
-    parts = [middle(table[i][3] / table[i][i]) for i in range(3)]
-    left = sum(r[4] * (r[3] - sum(p * x for p, x in zip(parts, r, strict=False))) ** 2 for r in rows)
-    return middle(left / 1000), parts
+    """How high the best wave is, and the speed and shift that belong to it (Cramer's rule)."""
+    table = sums(speeds, turns)
+    whole = determinant([row[:3] for row in table[:3]])
+    right = [row[3] for row in table[:3]]
+    parts = []
+    for k in range(3):
+        swapped = [row[:k] + [x] + row[k + 1 : 3] for row, x in zip(table[:3], right, strict=True)]
+        parts.append(middle(exact(determinant(swapped)) / whole))
+    return parts[0] * SIZE, parts[1] * SIZE, parts[2]
 
 
-def search(speeds, count):
+def search(speeds, count=2000):
     """Try periods from 2 days to 50, evenly spread in turns per day, and keep the best."""
     slow, fast = exact("1/50"), exact("1/2")
-    tries = (slow + (fast - slow) * k / count for k in range(count + 1))
-    return min((best_wave(speeds, turns)[0], turns) for turns in tries)
+    return min(
+        (misfit(speeds, turns), turns)
+        for turns in (slow + (fast - slow) * k / count for k in range(count + 1))
+    )
 
 
-speeds = [speed for _, speed, _ in nights]
-left, turns = search(speeds, 2000)
-print(float(left), float(1/turns))
+found, turns = search(speeds)
+print(float(found), float(1/turns), [float(x) for x in best_wave(speeds,turns)])
+import time;t=time.time()
+dice=simulation.Dice(1)
+for _ in range(4):
+    pool=list(speeds); mixed=[pool.pop(dice.below(len(pool))) for _ in range(37)]
+    a,b=search(mixed);print(float(a),float(1/b))
+print(time.time()-t)
+mean=sum(w*v for w,v in zip(weights,speeds))/exact(sum(weights)); print("flat",float(sum((v-mean)**2*w for w,v in zip(weights,speeds))/10000))
+for d in range(-12,13):
+    x=turns+exact(d)/40000; print(round(float(1/x),5),round(float(misfit(speeds,x)),2),end="; ")
