@@ -35,10 +35,9 @@ The first paper set the architecture that everything since has kept
   a reactor, a jacketed filter, a liquid-liquid separator with a conductivity sensor, and a
   rotary evaporator. The backbone moves liquid between any two modules and is flushed with
   solvent between steps.
-- **Batch, not flow.** In the interview Cronin says he chose batch because flow is
-  continuous, "and there are infinities everywhere"; in batch the machine can "put stuff in
-  the reactor, turn it up from one state to another state, stop it, and just read it out"
-  ([Lex Fridman #269, 181:20 to 181:55](https://exa.ai/library/podcast/dklpnxbf21w/episode/pym1dv3997r)).
+- **Batch, not flow.** In the interview Cronin says others had digitised chemistry in flow,
+  where "flow is continuous, and there are infinities everywhere", and that he chose batch
+  ([Lex Fridman #269, about 181:00](https://exa.ai/library/podcast/dklpnxbf21w/episode/pym1dv3997r)).
 - **The graph.** The physical rig is described as a GraphML graph: nodes are modules,
   vessels and valves, edges are tubes. The Chempiler finds a path through the graph for
   each movement of liquid.
@@ -277,8 +276,8 @@ finite chemputation program on reconfigurable hardware, given dynamic error corr
 
 The useful parts:
 
-- **Four primitives.** Their Table 1 writes extraction as AM → AE → SM, crystallisation as
-  AE → SE → SM, distillation as AE → SM → SE → AM. This is a small, checkable instruction
+- **Four primitives.** Their table writes liquid-liquid extraction as AM → AE → SM,
+  crystallisation as AE → SE → SM, and distillation as AE → SM → SE → AM. This is a small, checkable instruction
   set below the level of `Add` and `Filter`.
 - **Mass balance as an axiom.** "The implementation of the CSTM is designed such that it
   preserves mass balance ... When matter is subtracted, the contents are removed to another
@@ -286,10 +285,10 @@ The useful parts:
   Chemlean already enforces for reactions.
 - **An error budget.** With a per-step error rate ε, the fraction of perfect copies after
   *a* steps is (1 − ε)^a, so the copies needed for detection grow exponentially with the
-  assembly index. At ε = 5%, fewer than 40% of molecules are flawless after 20 steps.
+  assembly index. At ε = 5% that is 0.95^20, about 36%, after 20 steps (this page's arithmetic).
 - **Evidence of scale.** 117 synthesis routes run on Chemputers were reclassified into the
   abstraction; the number of χDL steps grows roughly linearly with the number of reaction
-  steps (13 and 18 χDL steps for two single-step syntheses).
+  steps (the paper's worked examples have 13 and 18 χDL steps).
 
 The weak parts:
 

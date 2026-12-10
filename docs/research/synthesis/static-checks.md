@@ -210,8 +210,8 @@ how to get around it.
 - **What LLM agents do.** ChemCrow screens targets against OPCW schedules and the Australia
   Group list and stops on a match, and its public code omits synthesis planning and
   execution ([Bran et al. 2024](https://doi.org/10.1038/s42256-024-00832-8);
-  [arXiv appendix](https://arxiv.org/html/2304.05376v4)). Coscientist runs generated code in
-  an isolated container and includes a dual-use study in its supplement
+  [arXiv appendix](https://arxiv.org/html/2304.05376v4)). Coscientist includes a dual-use
+  study in its supplement
   ([Boiko et al. 2023](https://doi.org/10.1038/s41586-023-06792-0); the supplement was not
   opened).
 - **What institutions recommend.** The OPCW Scientific Advisory Board's working group on AI

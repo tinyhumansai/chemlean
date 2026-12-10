@@ -59,7 +59,7 @@ before a synthesis runs, and how Chemlean could print procedures for other syste
 | Aquarium and Krill | 2021 (paper) | Lab workflows run by people | Ruby DSL renders instructions on tablets | MIT | Low: last commit 2024-02-22, last release v2.9.0 2021 | [repo](https://github.com/aquariumbio/aquarium) |
 | Antha | 2014 (approx.) | Biology protocols with physical types | Go-based language compiled to liquid handlers | Was open source; now archived | No: archived | [archive](https://github.com/Synthace-archive/antha-releases) |
 | Emerald Cloud Lab SLL | 2016 (patent filing) | Experiments as functions | Mathematica-based; run in ECL's lab | Proprietary service | Yes | [docs](https://www.emeraldcloudlab.com/documentation/functions/) |
-| Opentrons Protocol API | 2017 (approx.) | Liquid handling on Opentrons robots | Python; simulator and robot | Apache-2.0 | Yes: release 2026-11-19 | [repo](https://github.com/Opentrons/opentrons) |
+| Opentrons Protocol API | 2017 (approx.) | Liquid handling on Opentrons robots | Python; simulator and robot | Apache-2.0 | Yes: PyPI 10.1.0, 2026-10-15; commits daily | [repo](https://github.com/Opentrons/opentrons) |
 | PyLabRobot | 2023 (paper) | Liquid handlers, pumps, readers from many vendors | Python, async, hardware-agnostic backends | MIT | Yes: commit 2026-12-09 | [repo](https://github.com/PyLabRobot/pylabrobot) |
 | LabOP (was PAML) | 2022 | Protocols and execution records | RDF; exports to Autoprotocol, Opentrons, paper | MIT | Low: last push 2024-10-07, release v1.0a2 2022 | [repo](https://github.com/Bioprotocols/labop) |
 | SiLA 2 | 2019 (approx.) | Device commands and properties | gRPC over HTTP/2; Feature Definition Language | Open standard | Yes: Python `sila2` 0.14.0, 2025-12-01 | [sila-standard.com](https://sila-standard.com/standards/) |
@@ -77,11 +77,11 @@ before a synthesis runs, and how Chemlean could print procedures for other syste
 | Synthia (Chematica) | 2012 (approx.) | Routes from hand-coded rules | Expert rules and search | Commercial | Yes, as a product | [Klucznik et al.](https://doi.org/10.1016/j.chempr.2018.02.002) |
 | CLAIRify | 2023 | Prose to XDL | LLM plus a rule-based verifier, iterated | MIT | Low: last push 2024-12 | [paper](https://doi.org/10.1007/s10514-023-10136-2) |
 | Coscientist | 2023 | Experiments via web search, code and robots | GPT-4 planner writing Opentrons and SLL code | Code public, licence unclear | Low: last push 2025-08 | [paper](https://doi.org/10.1038/s41586-023-06792-0) |
-| ChemCrow | 2023 | Chemistry tasks with 18 tools | LLM agent; safety tools | MIT (public subset) | No: last release 2024-03 | [paper](https://doi.org/10.1038/s42256-024-00832-8) |
+| ChemCrow | 2023 | Chemistry tasks with expert tools | LLM agent; safety tools | MIT (public subset) | No: last release 2024-03 | [paper](https://doi.org/10.1038/s42256-024-00832-8) |
 | ACRA | 2026 | Literature to χDL, checked and run | LLM agents with parser, judge and simulator | Paper | New | [paper](https://doi.org/10.1038/s42004-026-01993-w) |
 
-Years marked "approx." could not be pinned to a first release. Synthia's Chematica paper
-link is from memory of the literature and was not opened; treat it as unverified.
+Years marked "approx." could not be pinned to a first release. The Chematica paper by
+Klucznik et al. was checked against Crossref but not opened.
 "CRESS" from the brief could not be identified as a chemistry or lab automation language
 after a search, so it is left out.
 
@@ -228,8 +228,8 @@ plan; the ontology machinery is a heavy price for it.
 - **SynthReader** (2020) turns prose into XDL with 16,582 patterns and a naive Bayes
   classifier for reagent names; the paper warns its output "cannot be blindly trusted"
   ([Mehr et al.](https://doi.org/10.1126/science.abc2986)).
-- **paragraph2actions** (IBM RXN, 2020) is a transformer trained on 2.16 million
-  automatically labelled sentences and refined on 1,764 annotated ones. It gets the whole
+- **paragraph2actions** (IBM RXN, 2020) is a transformer trained on text from patents
+  (Pistachio data). It gets the whole
   action sequence exactly right for 60.8% of test sentences, and 90% right for 71.3%
   ([Vaucher et al.](https://doi.org/10.1038/s41467-020-17266-6)). Its output looks like
   `STIR for 10 minutes at 5 °C; FILTER keep filtrate; DRYSOLUTION over sodium sulfate.`
@@ -276,8 +276,8 @@ reactions, not a procedure, and nothing in it is checked against hardware.
   [`reaction-networks/`](../reaction-networks/README.md) and
   [`molecules/`](../molecules/README.md) pages are the place to go deeper.
 
-An OPCW working group heard that six such tools produced 34 routes to two scheduled
-precursors; of the routes tried in the lab, some worked and others failed "due to a lack of
+An OPCW working group heard a case study in which six such tools proposed routes to
+scheduled precursors; of the routes tried in the lab, some worked and others failed "due to a lack of
 reproducibility, low technical standards, or incorrect AI suggestions"
 ([SAB-40/WP.4](https://www.opcw.org/sites/default/files/documents/2025/12/sab-40-wp04%28e%29.pdf)).
 That is a fair summary of planner reliability in general. Predicting which reactions happen
@@ -288,8 +288,8 @@ check, not features to build.
 
 | System | What it writes | How it is checked | Result |
 | --- | --- | --- | --- |
-| CLAIRify (2023) | XDL from prose | Rule-based verifier: XML, allowed tags, required properties, declared hardware and reagents; errors fed back, up to 10 rounds | A plan for 97% of 108 procedures vs 85% for SynthReader; experts preferred it 75 times to 13 ([Yoshikawa et al.](https://doi.org/10.1007/s10514-023-10136-2)) |
-| Coscientist (2023) | Opentrons Python and ECL SLL | Code run in a container; errors fed back | Optimised Pd-catalysed couplings ([Boiko et al.](https://doi.org/10.1038/s41586-023-06792-0)) |
+| CLAIRify (2023) | XDL from prose | Rule-based verifier: XML, allowed tags, required properties, declared hardware and reagents; errors fed back to the LLM | A plan for 97% of 108 procedures vs 85% for SynthReader; experts preferred it 75 times to 13 ([Yoshikawa et al.](https://doi.org/10.1007/s10514-023-10136-2)) |
+| Coscientist (2023) | Opentrons Python and ECL SLL | Code run, errors fed back | Optimised Pd-catalysed couplings ([Boiko et al.](https://doi.org/10.1038/s41586-023-06792-0)) |
 | ChemCrow (2023-24) | Plans and RoboRXN procedures | Tools, including safety checks | Mixed; public code excludes planning and execution ([Bran et al.](https://doi.org/10.1038/s42256-024-00832-8)) |
 | ACRA (2026) | χDL from papers | Parser, LLM judge for missing steps, hardware simulation | 99.33% valid χDL, 94.67% passing all checks on 150 procedures; six syntheses run ([Pagel et al.](https://doi.org/10.1038/s42004-026-01993-w)) |
 | AutoLabs (2026) | Liquid-handler files | Self-correction and tools for stoichiometry | F1 above 0.89 on hard tasks ([Panapitiya et al.](https://doi.org/10.1038/s41598-026-45593-z)) |
@@ -329,7 +329,7 @@ Each item points to its evidence. Syntax is a proposal, not a feature; see
    (`conserved`); extending it to inputs, products and waste of a procedure is the natural
    next step.
 6. **Print to other systems; depend on none.** XDL (values are unit strings, which Chemlean
-   can write exactly), Opentrons and PyLabRobot (Python source), ORD (text protobuf), and
+   can write exactly), Opentrons and PyLabRobot (Python source), ORD (Protocol Buffers text format), and
    plain readable prose. Evidence: BioCoder's printed English was usable by a novice;
    Autoprotocol died with its lab. The XDL library is AGPL-3.0 and could not be a
    dependency anyway.
