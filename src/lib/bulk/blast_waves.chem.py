@@ -8,8 +8,7 @@ this out in 1941, and von Neumann and Sedov found the flow inside as an exact fo
 This program does not take that formula on trust. It puts the flow into the equations of a
 moving gas, checks what happens at the front, and adds up the energy inside.
 
-A place inside is named by its `depth`: 0 at the front, and falling without limit towards the
-middle. `index` is the ratio of the two heat capacities of the gas, and 7/5 suits air that is not
+A place inside is named by a number `x`: 0 in the middle and 1 at the front. `index` is the ratio of the two heat capacities of the gas, and 7/5 suits air that is not
 too hot.
 """
 
@@ -39,43 +38,51 @@ class Blast:
         self._density_powers = (3 / (2 * g + 1), -first / (2 - g), -2 / (2 - g))
         self._step = (g - 1) / (g + 1)
 
-    def pace(self, depth):
+    def pace(self, x):
         """The speed of the gas, compared with a point that keeps its share of the radius."""
-        return (1 + self._step * _exp(depth)) / self.index
+        return (1 + self._step * x) / self.index
 
-    def _log_spread(self, depth):
-        g = self.index
-        return _log((g + 1) / (7 - g) * (5 - (3 * g - 1) * self.pace(depth)))
+    def _logs(self, x):
+        """Logarithms of three parts of the formula, each of them smooth and 0 at the front."""
+        g, pace = self.index, self.pace(x)
+        return (
+            _log((g + 1) / 2 * pace),
+            _log((g + 1) / (7 - g) * (5 - (3 * g - 1) * pace)),
+            _log((1 - pace) / self._step),
+        )
 
-    def log_radius(self, depth):
+    def log_radius(self, x):
         """The logarithm of the distance from the middle, as a share of the radius."""
+        speed, spread, _ = self._logs(x)
         a, b, c = self._radius_powers
-        speed = _log((self.index + 1) / 2 * self.pace(depth))
-        return (a * speed + b * self._log_spread(depth) + c * depth) / 5
+        return (a * speed + b * spread + c * _log(x)) / 5
 
-    def density(self, depth):
+    def density(self, x):
         """The density, compared with the air ahead."""
+        _, spread, rest = self._logs(x)
         a, b, c = self._density_powers
-        rest = _log((1 - self.pace(depth)) / self._step)
-        return _exp(a * depth + b * self._log_spread(depth) + c * rest) / self._step
+        return _exp(a * _log(x) + b * spread + c * rest) / self._step
 
-    def heat(self, depth):
+    def _heat_times_x(self, x):
+        pace = self.pace(x)
+        return (self.index - 1) * (1 - pace) * pace**2 / (2 * self._step)
+
+    def heat(self, x):
         """Pressure over density, in units of the squared speed of a point that keeps its share."""
-        pace = self.pace(depth)
-        return (self.index - 1) * (1 - pace) * pace**2 / (2 * self._step * _exp(depth))
+        return self._heat_times_x(x) / x
 
-    def flow(self, depth, time):
-        """Density, speed, and pressure as series of place and time, at one depth and time.
+    def flow(self, x, time):
+        """Place, density, speed, and pressure, as series of place and time.
 
-        The radius of the front is time^(2/5) here. The formula gives the place for each depth,
-        so it is turned around: one step of Newton's method is exact to first order.
+        The radius of the front is time^(2/5) here. The formula gives the place for each x, so it
+        is turned around: one step of Newton's method is exact to first order.
         """
-        (u,) = _calculus.variables(depth, order=1)
+        (u,) = _calculus.variables(x, order=1)
         place = self.log_radius(u)
         front = exp(exact("2/5") * log(time))
         r, t = _calculus.variables(front * exp(place.value), time, order=1)
         off = _log(r) - exact("2/5") * _log(t) - place.value
-        there = depth + off / _calculus.derivative(place, 0).value
+        there = x + off / _calculus.derivative(place, 0).value
         keeps = exact("2/5") * r / t
         density = self.density(there)
         return r, density, keeps * self.pace(there), density * self.heat(there) * keeps**2
@@ -83,35 +90,27 @@ class Blast:
     def energy_number(self):
         """The energy of the blast, divided by density * radius^5 / time^2.
 
-        It adds up the energy of motion and of heat over every shell. The part beyond a depth of
-        -60 is not computed but bounded. With x = e^depth, density goes there as a power x^p,
-        radius^5 as x^q, and heat as 1 / x, each times factors that are smooth in x. As x is
-        below 1e-26 they are constant to far better than a tenth. So the shells shrink as x^s
-        with s = p + q - 1 > 0, and together they hold the last one divided by s.
+        It adds up the energy of motion and of heat over every shell. In the middle the gas is
+        endlessly hot and thin: the energy between two values of x goes as x^(power - 1) there,
+        times a smooth function.
         """
-
         g = self.index
         a, b, c = self._radius_powers
+        thin, spreading, thick = self._density_powers
 
-        def shell(depth):
-            """The energy between one depth and the next, per unit of depth."""
-            pace = self.pace(depth)
-            gain = self._step * _exp(depth) / g
-            # How fast radius^5 grows with the depth, as a share of itself.
+        def smooth(x):
+            pace = self.pace(x)
+            speed, spread, rest = self._logs(x)
+            # How fast radius^5 grows with x: its own slope, times x, divided by itself.
+            gain = self._step * x / g
             widening = a * gain / pace - b * (3 * g - 1) * gain / (5 - (3 * g - 1) * pace) + c
-            per_mass = pace**2 / 2 + self.heat(depth) / (g - 1)
-            volume = _exp(5 * self.log_radius(depth)) * widening / 5
-            return self.density(depth) * per_mass * volume
+            per_mass = x * pace**2 / 2 + self._heat_times_x(x) / (g - 1)
+            mass_ = _exp(a * speed + (b + spreading) * spread + thick * rest) / self._step
+            return mass_ * per_mass * widening / 5
 
-        deepest = exact(-60)
-        seen = _calculus.integral(shell, deepest, exact(0), pieces=80, order=10)
-        power = self._density_powers[0] + c - 1
-        most = shell(deepest) / power * exact("11/10")
-        return 16 * pi / 25 * (seen + most / 2 * (1 + _either_sign))
+        power = thin + c - 1
+        return 16 * pi / 25 * _calculus.integral_from_zero(smooth, power, exact(1))
 
-
-# Any number from -1 to 1.
-_either_sign = Quantity.bounded(exact(0), (0,) * 7, exact(1))
 
 air = Blast(air_index)
 _air_number = air.energy_number()
@@ -201,15 +200,15 @@ _indices = (exact("6/5"), air_index, exact("5/3"))
 def the_flow_obeys_the_equations_of_a_moving_gas():
     """At places from the front to deep inside, for three different gases."""
 
-    def obeys(blast, depth):
-        flow = blast.flow(exact(depth), exact("3/2"))
+    def obeys(blast, x):
+        flow = blast.flow(exact(x), exact("3/2"))
         return (
             gas_is_kept(flow)
             and pressure_moves_gas(flow)
             and no_heat_is_exchanged(flow, blast.index)
         )
 
-    return all(obeys(Blast(g), d) for g in _indices for d in ("-1/10", "-1", "-5", "-20"))
+    return all(obeys(Blast(g), x) for g in _indices for x in ("9/10", "1/3", "1e-2", "1e-9"))
 
 
 @theorem
@@ -217,7 +216,7 @@ def the_front_keeps_mass_momentum_and_energy():
     """With numbers that are exact, so nothing hides in an error bound."""
 
     def jump(g):
-        blast, front = Blast(g), exact(0)
+        blast, front = Blast(g), exact(1)
         pace, density = blast.pace(front), blast.density(front)
         return density == (g + 1) / (g - 1) and front_keeps_everything(
             g, density, pace, density * blast.heat(front)
@@ -229,7 +228,7 @@ def the_front_keeps_mass_momentum_and_energy():
 @theorem
 def a_slightly_different_flow_is_caught():
     """Faster gas would not obey the equations, so the checks above mean something."""
-    r, density, speed, pressure = air.flow(exact(-1), exact("3/2"))
+    r, density, speed, pressure = air.flow(exact("1/3"), exact("3/2"))
     faster = r, density, speed * exact("1.001"), pressure
     return not gas_is_kept(faster) and not pressure_moves_gas(faster)
 
