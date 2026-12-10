@@ -269,7 +269,7 @@ def test_a_coil_part_must_be_above_zero() -> None:
         coils.reactance(quantity("1 H"), quantity("1 uF"), quantity("0 Hz"))
     with pytest.raises(ChemError, match="length must be above zero"):
         coils.solenoid_inductance(100, quantity("1 cm^2"), quantity("-1 cm"))
-    with pytest.raises(ChemError, match="impedance is zero"):
+    with pytest.raises(ChemError, match="resistance must be above zero"):
         coils.power_factor(
             quantity("0 ohm"),
             quantity("10 mH"),

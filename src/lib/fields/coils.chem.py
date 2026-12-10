@@ -71,9 +71,8 @@ def impedance(resistance, inductance, capacitance, frequency):
 
 def power_factor(resistance, inductance, capacitance, frequency):
     """The share of volts times amps that is really spent: resistance over impedance."""
+    _above_zero(resistance=resistance)
     total = impedance(resistance, inductance, capacitance, frequency)
-    if not total > 0 * total:
-        raise ChemError("the impedance is zero, so there is no share to give: add some resistance")
     return resistance / total
 
 
