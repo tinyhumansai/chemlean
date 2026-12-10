@@ -49,9 +49,33 @@ def test_one_run_checks_each_program_once(
     assert main([str(tmp_path)]) == 0
     assert capsys.readouterr().out.count("checking") == 1
 
-    # A program that has changed since is checked again.
-    (tmp_path / "shared.chem.py").write_text("assert 1 == 2\n")
-    assert main([str(tmp_path / "shared.chem.py")]) == 1
+
+def test_each_run_looks_at_every_program_afresh(tmp_path: Path) -> None:
+    """Fixing a program must also fix the programs that use it, even if they did not change."""
+    (tmp_path / "dep.chem.py").write_text("assert 1 == 2\n")
+    (tmp_path / "top.chem.py").write_text(HEADER + "use('dep')\n")
+    assert main([str(tmp_path / "top.chem.py")]) == 1
+    (tmp_path / "dep.chem.py").write_text("assert 1 == 1\n")
+    assert main([str(tmp_path / "top.chem.py")]) == 0
+
+
+def test_a_program_that_cannot_be_read_does_not_stop_the_others(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    for name in ("a", "b"):
+        (tmp_path / f"{name}.chem.py").write_text("assert 1 == 1\n")
+    read_text, read_bytes = Path.read_text, Path.read_bytes
+
+    def locked(path: Path) -> None:
+        if path.name == "a.chem.py":
+            raise PermissionError("locked")
+
+    monkeypatch.setattr(Path, "read_text", lambda p, **k: locked(p) or read_text(p, **k))
+    monkeypatch.setattr(Path, "read_bytes", lambda p: locked(p) or read_bytes(p))
+    assert main([str(tmp_path)]) == 1
+    shown = capsys.readouterr()
+    assert "a.chem.py:1: error: cannot read this file: locked" in shown.err
+    assert "b.chem.py: ok" in shown.out
 
 
 def test_use_explains_failure(tmp_path: Path) -> None:

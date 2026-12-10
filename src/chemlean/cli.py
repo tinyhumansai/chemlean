@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from chemlean.checker import SUFFIX, Result
-from chemlean.library import check_once
+from chemlean.library import check_once, forget
 
 
 def main(arguments: Sequence[str] | None = None) -> int:
@@ -20,6 +20,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
         "--evidence", action="store_true", help="say what each assertion and theorem rests on"
     )
     options = parser.parse_args(arguments)
+    forget()
     failed = False
     for path in options.paths:
         files = sorted(path.rglob(f"*{SUFFIX}")) if path.is_dir() else [path]

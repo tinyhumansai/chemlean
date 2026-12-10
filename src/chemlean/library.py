@@ -12,7 +12,7 @@ _HERE = Path(__file__).parent
 LIBRARY = _HERE / "lib" if (_HERE / "lib").is_dir() else _HERE.parent / "lib"
 """The folder that holds the library of natural laws."""
 
-_checked: dict[Path, tuple[bytes, Result]] = {}
+_checked: dict[Path, Result] = {}
 _loading: list[Path] = []
 
 
@@ -23,25 +23,25 @@ def _name(path: Path) -> str:
 def check_once(path: Path) -> Result:
     """Check the program in a file, or return the result from when it was last checked.
 
-    The command and `use` share these results, so one run checks each program only once. A
-    program is checked again if its own text has changed since.
+    The command and `use` share these results, so one run checks each program only once.
     """
     path = path.resolve()
-    if not path.is_file():
-        return check_file(path)
-    source = path.read_bytes()
-    if path in _checked and _checked[path][0] == source:
-        return _checked[path][1]
+    if path in _checked:
+        return _checked[path]
     if path in _loading:
         cycle = " -> ".join(p.name for p in [*_loading[_loading.index(path) :], path])
         raise ChemError(f"programs cannot use each other in a circle: {cycle}")
     _loading.append(path)
     try:
-        result = check_file(path)
+        result = _checked[path] = check_file(path)
     finally:
         _loading.pop()
-    _checked[path] = source, result
     return result
+
+
+def forget() -> None:
+    """Drop every result, so that programs which have changed are checked again."""
+    _checked.clear()
 
 
 def use(name: str) -> SimpleNamespace:
