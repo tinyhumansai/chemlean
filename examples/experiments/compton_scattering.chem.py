@@ -201,12 +201,16 @@ def an_atom_is_too_heavy_to_show_it():
     return scattering.longer_by(pi / 2) > 20_000 * scattering.longer_by(pi / 2, carbon)
 
 
-for (before, after, angle), weight in zip(runs, weights, strict=True):
-    grown = f"{float(before)} to {float(after)}"
-    print(f"{int(angle):3} degrees: {grown:15} gives {float(weight.value):.2e} kg")
-print(f"electron:                    {float(electron.mass.value):.2e} kg")
-for name, shots, (_, after, angle) in zip(
-    ("X-rays", "gamma", "gamma", "gamma"), [x_rays, *[gamma_rays] * 3], runs, strict=True
-):
-    wave, _ = detector(shots, angle)
-    print(f"{name:6} shot here, at {int(angle):3}: {float(wave):.4f}, Compton saw {float(after)}")
+@main
+def weigh_the_electron_with_light():
+    for (before, after, angle), weight in zip(runs, weights, strict=True):
+        grown = f"{float(before)} to {float(after)}"
+        print(f"{int(angle):3} degrees: {grown:15} gives {float(weight.value):.2e} kg")
+    print(f"electron:                    {float(electron.mass.value):.2e} kg")
+    for name, shots, (_, after, angle) in zip(
+        ("X-rays", "gamma", "gamma", "gamma"), [x_rays, *[gamma_rays] * 3], runs, strict=True
+    ):
+        wave, _ = detector(shots, angle)
+        print(
+            f"{name:6} shot here, at {int(angle):3}: {float(wave):.4f}, Compton saw {float(after)}"
+        )

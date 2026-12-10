@@ -210,12 +210,15 @@ def the_formula_holds_for_specks_this_small():
     return all(holds(time, *rest) for time, _, _, *rest in rows)
 
 
-for (time, distance, *_), number in zip(rows, found, strict=True):
-    seconds, micrometres = float(time.value), float(distance.value * 10**6)
+@main
+def count_molecules():
+    for (time, distance, *_), number in zip(rows, found, strict=True):
+        seconds, micrometres = float(time.value), float(distance.value * 10**6)
+        count = float(number.value)
+        print(f"{seconds:4.0f} s: {micrometres:4.1f} um, so {count:.1e} molecules per mole")
+    print(f"mean: {float(mean_found.value):.1e}")
     print(
-        f"{seconds:4.0f} s: {micrometres:4.1f} um, so {float(number.value):.1e} molecules per mole"
+        f"after {len(places)} chances to be hit, a speck has {float(warmth):.2f} times their energy"
     )
-print(f"mean: {float(mean_found.value):.1e}")
-print(f"after {len(places)} chances to be hit, a speck has {float(warmth):.2f} times their energy")
-for world, number in zip(worlds, counted, strict=True):
-    print(f"a world with {float(world.value):.1e} molecules: {float(number.value):.1e} counted")
+    for world, number in zip(worlds, counted, strict=True):
+        print(f"a world with {float(world.value):.1e} molecules: {float(number.value):.1e} counted")

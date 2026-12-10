@@ -184,11 +184,13 @@ def radio_waves_have_settled_it_since():
     return agrees(radio, 1) and radio - newton / bend > 1000 * exact("0.00023")
 
 
-print(f"Newton:    {float(newton.value):.2f} arcseconds")
-print(f"Einstein:  {float(bend.value):.2f}")
-print(f"Sobral:    {sobral}")
-print(f"Principe:  {principe}")
-print(f"seven stars at Sobral: {float(read_off):.2f}")
-for name, found in worlds.items():
-    low, high = float(min(found)), float(max(found))
-    print(f"plates made in the world of {name + ':':9} {low:.2f} to {high:.2f}")
+@main
+def compare_the_plates():
+    print(f"Newton:    {float(newton.value):.2f} arcseconds")
+    print(f"Einstein:  {float(bend.value):.2f}")
+    print(f"Sobral:    {sobral}")
+    print(f"Principe:  {principe}")
+    print(f"seven stars at Sobral: {float(read_off):.2f}")
+    for name, found in worlds.items():
+        low, high = float(min(found)), float(max(found))
+        print(f"plates made in the world of {name + ':':9} {low:.2f} to {high:.2f}")

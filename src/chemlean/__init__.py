@@ -18,6 +18,7 @@ from chemlean.errors import ChemError, TheoremError
 from chemlean.functions import cos, exp, log, pi, sin, sqrt
 from chemlean.language import (
     Law,
+    Main,
     Theorem,
     Thing,
     amount,
@@ -30,6 +31,7 @@ from chemlean.language import (
     exact,
     ion,
     law,
+    main,
     mass,
     molecule,
     reaction,
@@ -47,6 +49,7 @@ __all__ = [
     "Amplitude",
     "ChemError",
     "Law",
+    "Main",
     "Mixture",
     "Quantity",
     "Reaction",
@@ -72,6 +75,7 @@ __all__ = [
     "ion",
     "law",
     "log",
+    "main",
     "mass",
     "measured",
     "molecule",

@@ -191,9 +191,13 @@ def the_pull_was_fifty_million_times_weaker_than_the_weight():
     return quantity("0.1 uN") < pull < quantity("0.2 uN") and weight > 4 * 10**7 * pull
 
 
-mass_of_earth = constants.standard_gravity * quantity("6371 km") ** 2 / strength
-print(f"strength of gravity: {float(strength.value):.3e} m^3 kg^-1 s^-2")
-print(f"mass of the Earth:   {float(mass_of_earth.value):.2e} kg")
-print(f"density:             {float(mean_density):.3f} times that of water")
-print(f"built here: the arm moves {float(seen_motion.value):.2f} divisions, and one swing takes")
-print(f"{float(seen_swing.to('min')):.2f} minutes, so gravity is {float(found_here.value):.3e}")
+@main
+def weigh_the_earth():
+    mass_of_earth = constants.standard_gravity * quantity("6371 km") ** 2 / strength
+    print(f"strength of gravity: {float(strength.value):.3e} m^3 kg^-1 s^-2")
+    print(f"mass of the Earth:   {float(mass_of_earth.value):.2e} kg")
+    print(f"density:             {float(mean_density):.3f} times that of water")
+    print(
+        f"built here: the arm moves {float(seen_motion.value):.2f} divisions, and one swing takes"
+    )
+    print(f"{float(seen_swing.to('min')):.2f} minutes, so gravity is {float(found_here.value):.3e}")

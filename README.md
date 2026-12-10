@@ -30,8 +30,12 @@ def oxygen_runs_out():
     return amount(oxygen, after) == 0 and amount(methane, after) == 2
 
 
-print(balance(methane + oxygen >> carbon_dioxide + water))  # CH4 + 2 O2 -> CO2 + 2 H2O
+@main
+def burn_methane():
+    print(balance(methane + oxygen >> carbon_dioxide + water))  # CH4 + 2 O2 -> CO2 + 2 H2O
 ```
+
+`@main` marks where a program starts. It runs last, and only if every claim holds.
 
 Common molecules, these four included, are ready to use without defining them.
 
@@ -91,7 +95,7 @@ say. [`examples/`](https://github.com/tinyhumansai/chemlean/blob/main/examples) 
 
 ## The laws of nature
 
-[`src/lib/`](https://github.com/tinyhumansai/chemlean/blob/main/src/lib) describes the physical world in the language itself, in 86 programs:
+[`src/lib/`](https://github.com/tinyhumansai/chemlean/blob/main/src/lib) describes the physical world in the language itself, one program for each part of it:
 particles, quantum mechanics, nuclei, atoms, chemistry, matter in bulk, fields, motion, and
 the cosmos. It goes down to the equations themselves:
 it differentiates a field and checks it against Maxwell's equations, or works out the curvature of
@@ -126,6 +130,18 @@ distance = exact("2.28")  # Bohr radii, as measured
 magnetic = orbitals.in_pairs(O, O, distance, unpaired=2)
 paired = orbitals.in_pairs(O, O, distance)
 assert magnetic.energy < paired.energy
+```
+
+Electrons also dodge each other, which holds molecules together. Let them, and the bond in nitrogen
+grows more than three times stronger:
+
+```python
+correlation = use("electron_correlation")
+nitrogen = orbitals.in_pairs(N, N, exact("2.07"))
+mixture = correlation.correlated(nitrogen, cutoff=exact("1e-4"))
+
+atoms = 2 * orbitals.alone(N, unpaired=3)
+assert atoms - mixture.energy > 3 * (atoms - nitrogen.energy)
 ```
 
 A plain `assert` is a unit test. Every false line is reported:

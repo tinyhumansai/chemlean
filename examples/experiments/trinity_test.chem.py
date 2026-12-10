@@ -201,15 +201,17 @@ def with_that_energy_the_front_follows_the_photographs():
     )
 
 
-print("neutrons in each generation:")
-for number in (*range(0, 16, 3), *range(20, len(sizes), 20), len(sizes) - 1):
-    share = float((energy_so_far[min(number, len(splits) - 1)] / whole).value)
-    print(f"  {number:3}: {float(sizes[number]):9.3g} neutrons, {share:8.2g} of the energy")
-print(f"{float(sum(splits)):.2g} nuclei split, {float(each.to('MeV')):.0f} MeV each")
-print("the ball of fire, in metres:   all 24.8 kt   17.3 kt   photograph")
-for number in range(0, len(late), 3):
-    row = (followed[number], refollowed[number], seen[number])
-    print(
-        f"  {float(times[number].to('ms')):6.2f} ms"
-        + "".join(f"{float(r.value):13.1f}" for r in row)
-    )
+@main
+def follow_the_chain_and_the_fireball():
+    print("neutrons in each generation:")
+    for number in (*range(0, 16, 3), *range(20, len(sizes), 20), len(sizes) - 1):
+        share = float((energy_so_far[min(number, len(splits) - 1)] / whole).value)
+        print(f"  {number:3}: {float(sizes[number]):9.3g} neutrons, {share:8.2g} of the energy")
+    print(f"{float(sum(splits)):.2g} nuclei split, {float(each.to('MeV')):.0f} MeV each")
+    print("the ball of fire, in metres:   all 24.8 kt   17.3 kt   photograph")
+    for number in range(0, len(late), 3):
+        row = (followed[number], refollowed[number], seen[number])
+        print(
+            f"  {float(times[number].to('ms')):6.2f} ms"
+            + "".join(f"{float(r.value):13.1f}" for r in row)
+        )

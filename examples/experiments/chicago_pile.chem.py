@@ -259,12 +259,16 @@ def without_late_neutrons_nobody_could_have_steered_it():
     )
 
 
-print(f"one block: {side.show('cm')} wide, with a lump {(2 * lump_radius).show('cm')} across")
-print(f"bounces to slow down: {float(bounces):.0f}, and {float(escaped):.0%} get past the traps")
-for what, number in sorted(counted.items()):
-    print(f"  {what:21} {number / len(fates):.1%}".replace("Fraction", ""))
-print(f"each neutron gives rise to {float(factor):.3f} (measured: 1.039)")
-print(f"a generation lasts {float(generation.value) * 1000:.2f} ms")
-print(f"with all strips out the factor is {float(strips_out):.5f}")
-for second in range(0, 241, 30):
-    print(f"{second:4} s  {float(history[second]):6.2f}  " + "#" * round(history[second] * 3))
+@main
+def run_the_pile():
+    print(f"one block: {side.show('cm')} wide, with a lump {(2 * lump_radius).show('cm')} across")
+    print(
+        f"bounces to slow down: {float(bounces):.0f}, and {float(escaped):.0%} get past the traps"
+    )
+    for what, number in sorted(counted.items()):
+        print(f"  {what:21} {float(exact(number) / len(fates)):.1%}")
+    print(f"each neutron gives rise to {float(factor):.3f} (measured: 1.039)")
+    print(f"a generation lasts {float(generation.value) * 1000:.2f} ms")
+    print(f"with all strips out the factor is {float(strips_out):.5f}")
+    for second in range(0, 241, 30):
+        print(f"{second:4} s  {float(history[second]):6.2f}  " + "#" * round(history[second] * 3))

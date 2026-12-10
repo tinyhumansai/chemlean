@@ -186,12 +186,16 @@ def fifty_rows_make_a_sharp_beam():
     )
 
 
-for volts, angle in [(54, 50), *surface_beams]:
-    moving, seen = (float(x.value * 10**12) for x in (length(volts), in_step(angle)))
-    print(f"{float(volts):4} V at {angle} degrees: {moving:.0f} pm moving, {seen:.0f} pm in step")
-print("2000 electrons at 54 V, by angle:")
-for angle in range(42, 60):
-    print(f"  {angle}  {'#' * (arrived[angle] // 12)}")
-for side, seen in ((1, "54 V, 50 degrees"), (-1, "65 V, 44 degrees")):
-    volts, angle = best(side)
-    print(f"strongest beam at {volts} V, {float(angle)} degrees. They saw it at {seen}")
+@main
+def turn_the_detector():
+    for volts, angle in [(54, 50), *surface_beams]:
+        moving, seen = (float(x.value * 10**12) for x in (length(volts), in_step(angle)))
+        print(
+            f"{float(volts):4} V at {angle} degrees: {moving:.0f} pm moving, {seen:.0f} pm in step"
+        )
+    print("2000 electrons at 54 V, by angle:")
+    for angle in range(42, 60):
+        print(f"  {angle}  {'#' * (arrived[angle] // 12)}")
+    for side, seen in ((1, "54 V, 50 degrees"), (-1, "65 V, 44 degrees")):
+        volts, angle = best(side)
+        print(f"strongest beam at {volts} V, {float(angle)} degrees. They saw it at {seen}")

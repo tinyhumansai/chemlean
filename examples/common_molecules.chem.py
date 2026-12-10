@@ -52,3 +52,9 @@ assert not balanced(methane + oxygen >> carbon_dioxide + water)
 # The same atoms, joined differently.
 assert butane != isobutane
 assert conserved(butane, isobutane)
+
+
+@main
+def describe_some_molecules():
+    for substance in (water, carbon_dioxide, glucose):
+        print(describe(substance))

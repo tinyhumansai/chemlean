@@ -54,5 +54,7 @@ def the_short_formula_is_good_enough_here():
     return curved.orbits_turn(curved.turn_from_geodesic(sun.pull, path), sun.pull, path)
 
 
-for name, turn in turns.items():
-    print(f"{name}: {float(turn.value):.2f} arcseconds per century")
+@main
+def follow_the_planets():
+    for name, turn in turns.items():
+        print(f"{name}: {float(turn.value):.2f} arcseconds per century")

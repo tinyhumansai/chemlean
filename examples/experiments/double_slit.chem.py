@@ -102,6 +102,8 @@ def draw(title, chances, electrons, seed):
     print("  " + "-" * len(spots))
 
 
-draw("Both slits open", both_open, 20, seed=1)
-draw("Both slits open", both_open, 3000, seed=1)
-draw("Both slits open, path recorded", path_recorded, 3000, seed=1)
+@main
+def fire_electrons_at_two_slits():
+    draw("Both slits open", both_open, 20, seed=1)
+    draw("Both slits open", both_open, 3000, seed=1)
+    draw("Both slits open, path recorded", path_recorded, 3000, seed=1)

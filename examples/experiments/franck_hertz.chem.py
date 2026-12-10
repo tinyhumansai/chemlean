@@ -122,6 +122,8 @@ def hydrogen_would_need_more_than_twice_as_much():
     return quantity("10.1 eV") < first < quantity("10.3 eV") and first > 2 * step
 
 
-print(f"one step: {step.show('eV')}")
-for volts, share in curve.items():
-    print(f"{float(volts):5.1f} V  {'#' * round(share * 50)}")
+@main
+def raise_the_voltage():
+    print(f"one step: {step.show('eV')}")
+    for volts, share in curve.items():
+        print(f"{float(volts):5.1f} V  {'#' * round(share * 50)}")

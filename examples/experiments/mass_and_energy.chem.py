@@ -287,10 +287,14 @@ def the_sun_gets_lighter_by_four_million_tonnes_a_second():
     return quantity("4.2e9 kg") < each_second < quantity("4.3e9 kg")
 
 
-print(f"1 J of light takes away {lost_mass.show('kg')}")
-for name, (energy, mass_) in caught.items():
-    print(f"{name}: the square root of E / m is {sqrt(energy / mass_).show('m/s')}")
-print(f"the speed of light is      {c.show('m/s')}")
-for name, (seen_flashes, lost) in played.items():
-    flashes_ = " and ".join(f"{float(energy):.1f}" for energy, _ in seen_flashes)
-    print(f"{name} catches a neutron: {flashes_} keV of light, and {float(lost):.1f} keV/c^2 gone")
+@main
+def weigh_light():
+    print(f"1 J of light takes away {lost_mass.show('kg')}")
+    for name, (energy, mass_) in caught.items():
+        print(f"{name}: the square root of E / m is {sqrt(energy / mass_).show('m/s')}")
+    print(f"the speed of light is      {c.show('m/s')}")
+    for name, (seen_flashes, lost) in played.items():
+        flashes_ = " and ".join(f"{float(energy):.1f}" for energy, _ in seen_flashes)
+        print(
+            f"{name} catches a neutron: {flashes_} keV of light, and {float(lost):.1f} keV/c^2 gone"
+        )

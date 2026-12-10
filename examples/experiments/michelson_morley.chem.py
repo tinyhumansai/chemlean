@@ -208,8 +208,10 @@ def relativity_predicts_nothing_at_any_speed():
     return all(same(wind) for wind in (earth_speed, c / 2, c * exact("0.99")))
 
 
-print(f"expected: {float(shift(earth_speed).value):.2f} of the distance between stripes")
-for day, moved in (seen | together).items():
-    print(f"{day + ':':18} {float(moved.value):.3f}")
-for world, moved in made.items():
-    print(f"{world}: " + ", ".join(f"{float(m.value):.3f}" for m in moved))
+@main
+def turn_the_instrument():
+    print(f"expected: {float(shift(earth_speed).value):.2f} of the distance between stripes")
+    for day, moved in (seen | together).items():
+        print(f"{day + ':':18} {float(moved.value):.3f}")
+    for world, moved in made.items():
+        print(f"{world}: " + ", ".join(f"{float(m.value):.3f}" for m in moved))

@@ -238,10 +238,12 @@ def his_error_was_the_viscosity_of_air():
     )
 
 
-print(f"numbers of charges: {drop.counts}")
-print(f"with the viscosity of 1913: {float(first.value):.3e} C")
-print(f"with a better one:          {float(better.value):.3e} C")
-print(f"today:                      {float(constants.elementary_charge.value):.3e} C")
-for run in ours:
-    print(f"a drop made here:           {float(run.charge(sticky).value):.3e} C")
-print(f"made with 2.1e-19 C:        {float(heavier.charge(sticky).value):.3e} C")
+@main
+def read_the_charge_off_the_drops():
+    print(f"numbers of charges: {drop.counts}")
+    print(f"with the viscosity of 1913: {float(first.value):.3e} C")
+    print(f"with a better one:          {float(better.value):.3e} C")
+    print(f"today:                      {float(constants.elementary_charge.value):.3e} C")
+    for run in ours:
+        print(f"a drop made here:           {float(run.charge(sticky).value):.3e} C")
+    print(f"made with 2.1e-19 C:        {float(heavier.charge(sticky).value):.3e} C")

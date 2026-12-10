@@ -9,6 +9,7 @@ from bisect import bisect_right
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from fractions import Fraction
+from inspect import signature
 from itertools import accumulate
 from random import Random
 from typing import Any, TypeVar, overload
@@ -171,6 +172,30 @@ def theorem(claim: Callable[[], bool]) -> Theorem:
     if not result:
         raise TheoremError(f"theorem '{name}' is false")
     return Theorem(name, (claim.__doc__ or "").strip(), evidence)
+
+
+@dataclass(frozen=True)
+class Main:
+    """Where a program starts when it is run, rather than used by another."""
+
+    name: str
+    statement: str
+    start: Callable[[], object]
+
+
+def main(start: Callable[[], object]) -> Main:
+    """Mark the function that a program starts from. A program has at most one.
+
+    `chemlean` calls it last, once everything else in the program has been checked and holds.
+    It is not called when another program builds on this one with `use`:
+
+        @main
+        def weigh_water():
+            print(describe(water))
+    """
+    if signature(start).parameters:
+        raise ChemError(f"'{start.__name__}' is where the program starts, so it takes no arguments")
+    return Main(start.__name__, (start.__doc__ or "").strip(), start)
 
 
 @dataclass(frozen=True)

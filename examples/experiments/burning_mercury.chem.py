@@ -211,10 +211,14 @@ def not_all_the_oxygen_was_used():
     return gas_most / air_before < exact("0.2095")
 
 
-print(f"to make the flakes: {burn}")
-print(f"to undo it:         {undo}")
-weighed, from_atoms = (mercury_back / flakes).value, mass(mercury) / mass(red_flakes)
-print(f"mercury in the flakes: {float(weighed):.1%} weighed, {float(from_atoms):.1%} from atoms")
-print("oxygen in the bell, as a share of the air, while the mercury is kept hot:")
-print("  " + ", ".join(f"{left / molecules:.1%}" for left in map(float, warm[::500])))
-print(f"above {float(turns_at(760 * share, 760)):.0f} degrees the flakes fall apart in air")
+@main
+def heat_the_mercury():
+    print(f"to make the flakes: {burn}")
+    print(f"to undo it:         {undo}")
+    weighed, from_atoms = (mercury_back / flakes).value, mass(mercury) / mass(red_flakes)
+    print(
+        f"mercury in the flakes: {float(weighed):.1%} weighed, {float(from_atoms):.1%} from atoms"
+    )
+    print("oxygen in the bell, as a share of the air, while the mercury is kept hot:")
+    print("  " + ", ".join(f"{left / molecules:.1%}" for left in map(float, warm[::500])))
+    print(f"above {float(turns_at(760 * share, 760)):.0f} degrees the flakes fall apart in air")

@@ -121,8 +121,12 @@ def moving_the_source_at_under_a_micrometre_a_second_undoes_it():
     )
 
 
-print(f"change over the tower: {float(gain.value):.3e}")
-print(f"measured, both ways:   {both_ways}")
-print(f"computed, both ways:   {float(2 * gain.value):.3e}")
-print(f"wavelength of the ray: {float((constants.planck * c / gamma_ray).value * 10**12):.1f} pm")
-print(f"counted here:          {float(counted):.3e} +- {float(chance.value):.0e}")
+@main
+def count_the_rays():
+    print(f"change over the tower: {float(gain.value):.3e}")
+    print(f"measured, both ways:   {both_ways}")
+    print(f"computed, both ways:   {float(2 * gain.value):.3e}")
+    print(
+        f"wavelength of the ray: {float((constants.planck * c / gamma_ray).value * 10**12):.1f} pm"
+    )
+    print(f"counted here:          {float(counted):.3e} +- {float(chance.value):.0e}")

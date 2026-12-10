@@ -14,7 +14,7 @@ from typing import Any
 from chemlean.errors import ChemError, TheoremError
 from chemlean.evidence import Evidence, gather
 from chemlean.exactness import FUNCTIONS, without_floats
-from chemlean.language import Law, Theorem
+from chemlean.language import Law, Main, Theorem
 from chemlean.reductions import Reduction
 
 SUFFIX = ".chem.py"
@@ -38,6 +38,8 @@ class Result:
     reductions: list[Reduction] = field(default_factory=list)
     assertions: list[Evidence] = field(default_factory=list)
     problems: list[Problem] = field(default_factory=list)
+    main: Main | None = None
+    """Where the program starts. Checking does not call it; `run` does."""
     names: dict[str, Any] = field(default_factory=dict)
 
     @cached_property
@@ -88,6 +90,8 @@ def check(source: str, filename: str = "<chem>") -> Result:
             text = ast.get_source_segment(source, node)
             message = f"{text} is a rounded complex number; write amplitude(0, ...) instead"
             result.problems.append(Problem(node.lineno, message))
+    start, misplaced = _find_main(tree)
+    result.problems += misplaced
     if result.problems:
         return result
     try:
@@ -104,13 +108,12 @@ def check(source: str, filename: str = "<chem>") -> Result:
             else:
                 code = compile(ast.Module([statement], type_ignores=[]), filename, "exec")
                 exec(code, namespace)
+                if statement is start and isinstance(found := namespace[start.name], Main):
+                    result.main = found
         except TheoremError as error:
             result.problems.append(Problem(statement.lineno, str(error)))
         except Exception as error:
-            text = (
-                str(error) if isinstance(error, ChemError) else f"{type(error).__name__}: {error}"
-            )
-            result.problems.append(Problem(_line_of(error, filename), text))
+            result.problems.append(_problem(error, filename))
             break
     result.theorems = [value for value in namespace.values() if isinstance(value, Theorem)]
     result.laws = [value for value in namespace.values() if isinstance(value, Law)]
@@ -121,6 +124,47 @@ def check(source: str, filename: str = "<chem>") -> Result:
         if isinstance(value, Reduction) and value.made_in == filename
     ]
     return result
+
+
+def run(result: Result) -> list[Problem]:
+    """Start a checked program from its `@main`, if it has one, and return what went wrong.
+
+    The result stays as it was, so other programs can still use this one if its `@main` fails.
+    """
+    if result.main is None or not result.ok:
+        return []
+    try:
+        result.main.start()
+    except Exception as error:
+        return [_problem(error, result.names["__file__"])]
+    return []
+
+
+def _find_main(tree: ast.Module) -> tuple[ast.FunctionDef | None, list[Problem]]:
+    """Find the function marked `@main`, and whatever would silently never run."""
+    marked = [
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.FunctionDef)
+        and any(ast.unparse(mark) in ("main", "chemlean.main") for mark in node.decorator_list)
+    ]
+    start = next((node for node in marked if node in tree.body), None)
+    problems = [
+        Problem(node.lineno, "a program has only one @main, and it is not inside anything else")
+        for node in marked
+        if node is not start
+    ]
+    if start is not None:
+        message = "move this assert out of @main, which is skipped when another program uses this"
+        asserts = (node for node in ast.walk(start) if isinstance(node, ast.Assert))
+        problems += [Problem(node.lineno, message) for node in asserts]
+    return start, problems
+
+
+def _problem(error: Exception, filename: str) -> Problem:
+    """Describe an error that stopped a program."""
+    text = str(error) if isinstance(error, ChemError) else f"{type(error).__name__}: {error}"
+    return Problem(_line_of(error, filename), text)
 
 
 def _check_assertion(
