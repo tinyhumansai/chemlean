@@ -264,7 +264,9 @@ def area_of_partial_waves(shifts, k):
 
 
 def forward_part_in_step(shifts, k):
-XX
+    """Im f(0), the part of the forward wave that is in step with the beam: the same sum over k."""
+    _need(k=k)
+    _waves(shifts)
     return sum((2 * m + 1) * _sin_squared(t) for m, t in enumerate(shifts)) / k
 
 
@@ -285,6 +287,7 @@ def area_by_angle(shifts, k, slices=60):
     and 1.2e-6 at 30 slices for each, so fewer slices are refused.
     """
     _need(k=k)
+    _waves(shifts)
     if not isinstance(slices, int) or slices < 2 or slices % 2:
         raise ChemError(f"Simpson's rule needs an even number of slices, 2 or more: it is {slices}")
     if slices < 15 * len(shifts):
@@ -368,6 +371,10 @@ def screened_charge_area(coupling, energy, reduced_mass, angle, screening):
     It is (2 m C / hbar^2)^2 / (q^2 + 1 / L^2)^2, where C = Z1 Z2 e^2 / (4 pi eps0) and
     q = 2 k sin(angle / 2) says how much the wave is bent.
     """
+    _in("J m", coupling=coupling)
+    _in("J", energy=energy)
+    _in("kg", reduced_mass=reduced_mass)
+    _in("m", screening=screening)
     _need(energy=energy, reduced_mass=reduced_mass, screening=screening)
     _a_direction(angle)
     k = sqrt(2 * reduced_mass * energy) / _hbar
@@ -377,6 +384,8 @@ def screened_charge_area(coupling, energy, reduced_mass, angle, screening):
 
 def rutherford_area(coupling, energy, angle):
     """Rutherford's area per solid angle: (C / (4 E))^2 / sin^4(angle / 2)."""
+    _in("J m", coupling=coupling)
+    _in("J", energy=energy)
     _need(energy=energy)
     _a_direction(angle)
     return (coupling / (4 * energy)) ** 2 / sin(angle / 2) ** 4
@@ -406,6 +415,8 @@ def deuteron_binding(triplet_length, triplet_range, reduced_mass):
     The expansion k cot(delta) = -1/a + r k^2 / 2 has a pole at k = i kappa, so that
     kappa = (1 - sqrt(1 - 2 r / a)) / r, and the energy is hbar^2 kappa^2 / (2 m).
     """
+    _in("m", triplet_length=triplet_length, triplet_range=triplet_range)
+    _in("kg", reduced_mass=reduced_mass)
     _need(triplet_length=triplet_length, triplet_range=triplet_range, reduced_mass=reduced_mass)
     if middle(2 * triplet_range) >= middle(triplet_length):
         raise ChemError(
@@ -422,6 +433,7 @@ def spin_averaged_area(triplet_length, singlet_length):
 
 def slow_neutron_wavenumber(energy):
     """The relative wavenumber of a neutron of this energy that hits a proton at rest."""
+    _in("J", energy=energy)
     _need(energy=energy)
     wavelength = _matter_waves.wavelength_at_energy(_neutron.mass, energy)
     return 2 * pi / wavelength * _proton.mass / (_proton.mass + _neutron.mass)
