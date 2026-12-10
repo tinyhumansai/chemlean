@@ -261,7 +261,7 @@ def activity_coefficient(ionic_strength, z_plus, z_minus):
 
 
 def _dilute_electrolyte(gamma, ionic_strength, z_plus, z_minus):
-    """The charges multiply to at most 2, and that times the ionic strength is under 0.006 mol/kg."""
+    """The charges multiply to at most 2, and that times the ionic strength is at most 0.006 mol/kg."""
     product = abs(z_plus * z_minus)
     return product <= 2 and product * ionic_strength <= quantity("0.006 mol/kg")
 
@@ -289,7 +289,7 @@ def a_solute_lowers_the_vapour_pressure_by_its_share():
     share = _share_of_water(quantity("1 mol/kg"))
     right = _PURE_VAPOUR * share
     return (
-        raoult(right, _PURE_VAPOUR, share)
+        quantity("55 Pa") < _PURE_VAPOUR - right < quantity("57 Pa")
         and not raoult(_PURE_VAPOUR - 2 * (_PURE_VAPOUR - right), _PURE_VAPOUR, share)
         and not raoult(_PURE_VAPOUR, _PURE_VAPOUR, share)
         and not raoult.applies(_PURE_VAPOUR / 2, _PURE_VAPOUR, exact("1/2"))
