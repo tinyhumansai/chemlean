@@ -305,3 +305,76 @@ def test_a_lone_ion_is_the_same_before_and_after() -> None:
     (found,) = capture(BROMIDE, ion(C(H * 3, charge=1)))
     assert found.reactants == BROMIDE + ion(C(H * 3, charge=1))
     assert BROMIDE in found.reactants.amounts
+
+
+@pytest.mark.parametrize("electrons", [2.0, 1.0, "2", True, 3])
+def test_an_arrow_moves_a_whole_number_of_electrons(electrons: object) -> None:
+    """2.0 was taken, and the products then had a charge that was a float."""
+    a, b = site(C), site(Br)
+    with pytest.raises(ChemError, match="one electron or a pair"):
+        arrow(a - b, b, electrons=electrons)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    "wrong",
+    [
+        {"charge": -1.0},
+        {"charge": "-1"},
+        {"unpaired": -1},
+        {"joined": True},
+        {"joined": -1},
+        {"hydrogens": "2"},
+    ],
+)
+def test_a_site_counts_in_whole_numbers(wrong: dict[str, object]) -> None:
+    """A wrong type was taken, and the site then matched nothing in silence."""
+    with pytest.raises(ChemError, match=f"the {next(iter(wrong))} of a site is a whole number"):
+        site(C, **wrong)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(("metal", "charge"), [(Sc, 3), (Ti, 4)])
+def test_a_metal_ion_with_no_electrons_left_cannot_give_a_pair(
+    metal: Structure, charge: int
+) -> None:
+    """Sc(3+) and a proton gave ScH(4+)."""
+    giver, proton = site(metal, charge=charge), site(H, charge=1)
+    give = mechanism((giver, proton), arrow(giver, giver - proton))
+    with pytest.raises(ChemError, match="has no pair of its own"):
+        give(ion(metal, charge), ion(H, 1))
+
+
+def test_a_metal_with_electrons_can_give_a_pair() -> None:
+    giver, proton = site(Fe), site(H, charge=1)
+    (found,) = mechanism((giver, proton), arrow(giver, giver - proton))(molecule(Fe), ion(H, 1))
+    assert found.products.charge == 1
+
+
+def test_arrows_that_cancel_are_refused() -> None:
+    a, b = site(C), site(Br)
+    with pytest.raises(ChemError, match="nothing changes"):
+        mechanism(a - b, arrow(a - b, b), arrow(b, a - b))
+
+
+def test_sites_that_no_arrow_reaches_are_refused() -> None:
+    """Formaldehyde was said to take part where only a bond of the other molecule broke."""
+    a, b, c, d = site(C), site(Mg), site(C), site(O)
+    with pytest.raises(ChemError, match="no arrow reaches C - O"):
+        mechanism((a - b, c - double - d), arrow(a - b, a))
+
+
+def test_a_mechanism_says_when_its_sites_are_missing_or_no_sites() -> None:
+    a, b = site(C), site(Br)
+    for wrong in (5, None):
+        with pytest.raises(ChemError, match="a mechanism is about sites"):
+            mechanism(wrong, arrow(a - b, b))  # type: ignore[arg-type]
+        with pytest.raises(ChemError, match="flips and keeps name sites"):
+            mechanism(a - b, arrow(a - b, b), flips=wrong)  # type: ignore[arg-type]
+    with pytest.raises(ChemError, match="a mechanism is about sites"):
+        mechanism((), arrow(a - b, b))
+
+
+def test_an_arrow_from_a_bond_that_is_not_there_is_refused_at_once() -> None:
+    """It was taken, and then found nothing in any molecule."""
+    a, b = site(C), site(Br)
+    with pytest.raises(ChemError, match="leave -2 electrons in the bond between C and Br"):
+        mechanism((a, b), arrow(a - b, b))
