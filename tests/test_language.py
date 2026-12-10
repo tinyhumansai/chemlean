@@ -27,10 +27,12 @@ from chemlean import (
     exact,
     ion,
     mass,
+    measured,
     molecule,
     reaction,
     simulate,
     theorem,
+    quantity,
 )
 from chemlean.elements import ELEMENTS
 

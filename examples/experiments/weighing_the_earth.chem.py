@@ -29,7 +29,7 @@ moving = small_ball + 398 * grain
 aim, extra_pull = exact("0.9779"), exact("0.9983") + exact("0.0139") + exact("0.0077")
 
 # How far the pointer moved, in divisions of a twentieth of an inch; the time of one swing, in
-# minutes and seconds; and the density of the Earth in the last column of his table, with water as 1.
+# minutes and seconds; and the density of the Earth in the last column of his table, where water is 1.
 # In the first rows the balls came from the middle. In those marked * they went from one side to the
 # other, which moves the arm twice as far.
 table = """

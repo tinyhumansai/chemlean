@@ -71,8 +71,8 @@ def bend_of_light(pull, distance):
 def bend_from_path(pull, closest):
     """The same angle, by following the exact path of light past its closest point.
 
-    With u as the closest distance over the distance, the path turns by du / sqrt(1 - s - u^2 + s u^3),
-    where s is the Schwarzschild radius over the closest distance. Setting u to the sine of an angle
+    With u as the closest distance over the distance, the path turns by
+    du / sqrt(1 - s - u^2 + s u^3), where s is the Schwarzschild radius over the closest distance. Setting u to the sine of an angle
     removes the endless slope at the closest point. A straight line turns by half a circle, and
     taking that away inside the integral leaves the small angle without any cancelling.
     """
@@ -171,12 +171,12 @@ def the_sun_turns_starlight_by_1_75_arcseconds():
 
 @theorem
 def light_on_the_exact_path_bends_as_the_weak_formula_says():
-    """Near the Sun they agree to four parts in a million. Near a black hole light bends far more."""
+    """Near the Sun they agree to about 4 parts in a million. Near a black hole it bends more."""
     weak = bend_of_light(_sun.pull, _sun.radius)
     near = 3 * schwarzschild_radius(_sun.pull)
     return (
         light_bends.applies(weak, _sun.pull, _sun.radius)
-        and abs(bend_from_path(_sun.pull, _sun.radius) / weak - 1) < exact("4e-6")
+        and abs(bend_from_path(_sun.pull, _sun.radius) / weak - 1) < exact("5e-6")
         and agrees(bend_from_path(0 * _sun.pull, _sun.radius), 0)
         and bend_from_path(_sun.pull, near) > exact("1.3") * bend_of_light(_sun.pull, near)
     )

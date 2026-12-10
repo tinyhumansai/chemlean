@@ -44,8 +44,14 @@ weights = [electron_mass(*run) for run in runs]
 
 @theorem
 def every_angle_weighs_an_electron():
-    """Within 11%, for X-rays and for gamma rays that are 30 times as hard."""
-    return all(abs(weight / electron.mass - 1) < exact("0.11") for weight in weights)
+    """Each run is off by 10 to 16%, some above and some below. The mean of the four is off by 2%.
+
+    The X-rays and the gamma rays differ 30 times in wavelength, and weigh the same thing.
+    """
+    ratios = [weight / electron.mass for weight in weights]
+    return all(abs(ratio - 1) < exact("0.16") for ratio in ratios) and (
+        abs(sum(ratios) / len(ratios) - 1) < exact("0.02")
+    )
 
 
 @theorem

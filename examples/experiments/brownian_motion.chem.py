@@ -1,12 +1,12 @@
 """Counting molecules by watching specks of dust (Einstein, 1905, and Perrin, 1909).
 
-Specks in water never stop trembling. Einstein said that molecules kick them, and that how far they
-get tells how many molecules there are. Perrin's student Chaudesaigues followed specks of resin under
+Specks in water never stop trembling. Einstein said that molecules kick them, and that how far
+they get tells how many molecules there are. Perrin's student Chaudesaigues followed specks of resin under
 a microscope and noted where each was every 30 seconds. After this, few still doubted atoms
 (Perrin, Brownian Movement and Molecular Reality, 1910, tables on pages 60 and 61).
 
-The number of molecules comes out about a sixth too high. The eight rows also differ from one another by
-about that much.
+The number of molecules comes out about a sixth too high. The eight rows also differ from one
+another by about that much.
 """
 
 from chemlean import *

@@ -74,10 +74,12 @@ def balance(value: Reaction) -> Reaction:
     return solve(_reaction(value))
 
 
-def exact(text: str | int) -> Fraction:
-    """Write an exact number, such as `exact("18.015")`."""
-    if not isinstance(text, str | int):
+def exact(text: str | int | Fraction) -> Fraction:
+    """Write an exact number, such as `exact("18.015")`. One that is exact already stays as it is."""
+    if isinstance(text, float):
         raise ChemError(f'write exact("{text}") with quotes, so that no digits are lost')
+    if isinstance(text, bool) or not isinstance(text, str | int | Fraction):
+        raise ChemError(f'{text!r} is not an exact number; write one such as exact("18.015")')
     try:
         return Fraction(text)
     except (ValueError, ZeroDivisionError) as error:

@@ -80,7 +80,7 @@ Functions that take a substance or mixture also take joined atoms, as in `mass(H
 | `conserved(x, y)` | whether two mixtures have the same atoms and charge |
 | `simulate(reactions, start, steps)` | the mixture after up to `steps` firings |
 | `describe(x)` | a printable summary |
-| `exact(text)` | an exact number |
+| `exact(text)` | an exact number; a whole number or fraction stays as it is |
 | `@theorem` | checks that a function returns `True` |
 | `assert x == y` | checks one line, without a name |
 | `quantity(text)` | an exact number with a unit, such as `quantity("8.314 J/mol/K")` |

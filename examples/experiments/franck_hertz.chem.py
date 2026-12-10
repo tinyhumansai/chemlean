@@ -5,6 +5,8 @@ At 4.9 volts they suddenly lose everything, and the vapour starts to glow in one
 Bohr had said a few months before that atoms have steps of energy, and here was one.
 """
 
+from itertools import pairwise
+
 from chemlean import *
 
 constants = use("constants")
@@ -52,10 +54,8 @@ def this_measures_the_planck_constant():
 def the_current_drops_at_every_multiple():
     """Electrons with twice the energy lose it twice. The first three drops are 4.9 V apart."""
     volts = [quantity("0.1 V") * k for k in range(1, 160)]
-    drops = [
-        b for a, b in zip(volts, volts[1:], strict=False) if gets_through(a) and not gets_through(b)
-    ]
-    gaps = [b - a for a, b in zip(drops, drops[1:], strict=False)]
+    drops = [b for a, b in pairwise(volts) if gets_through(a) and not gets_through(b)]
+    gaps = [b - a for a, b in pairwise(drops)]
     return len(drops) == 3 and all(low <= gap <= high for gap in (drops[0], *gaps))
 
 
@@ -69,5 +69,5 @@ def hydrogen_would_need_more_than_twice_as_much():
 
 print(f"one step: {step.show('eV')}")
 for tenths in range(10, 160, 5):
-    left = float((arrives_with(quantity("0.1 V") * tenths) / quantity("1 eV")))
+    left = float((arrives_with(quantity("0.1 V") * tenths) / quantity("1 eV")).value)
     print(f"{tenths / 10:5} V  {'#' * round(left * 8)}")

@@ -1,7 +1,7 @@
 """Air is not an element, and nothing is lost when things burn (Lavoisier, 1789).
 
-Lavoisier kept mercury near its boiling point for twelve days, under a bell of air. Red flakes formed,
-and a part of the air was gone. Then he heated the flakes harder, and got back mercury and a gas in
+Lavoisier kept mercury near its boiling point for twelve days, under a bell of air. Red flakes
+formed, and a part of the air was gone. Then he heated the flakes harder, and got back mercury and a gas in
 which a candle burns brightly. He called it oxygen, and so ended the theory that burning things give
 something off (Elements of Chemistry, translated by Robert Kerr, part I, chapter 3).
 
@@ -54,10 +54,20 @@ def the_flakes_give_back_their_mercury():
 
 @theorem
 def the_missing_weight_is_the_gas():
-    """What the flakes lost, as oxygen, fills 7.2 cubic inches. He collected 7 or 8."""
-    moles = (flakes - mercury_back) / (mass(oxygen) * quantity("1 g/mol"))
-    volume = gases.ideal_gas_volume(pressure, moles, temperature)
-    return gas_least < volume < gas_most
+    """What the flakes lost, as oxygen, fills 6.9 cubic inches. He collected 7 or 8.
+
+    That is just outside, but he gives weights to half a grain, so each may be off by a quarter.
+    The loss is then from 3 to 4 grains, or from 5.9 to 7.9 cubic inches.
+    """
+
+    def volume(grains):
+        moles = grains * grain / (mass(oxygen) * quantity("1 g/mol"))
+        return gases.ideal_gas_volume(pressure, moles, temperature)
+
+    middle = volume(exact("3.5"))
+    return abs(middle - exact("6.9") * cubic_inch) < cubic_inch / 10 and (
+        volume(3) < gas_least < volume(4) < gas_most
+    )
 
 
 @theorem
@@ -76,4 +86,6 @@ def not_all_the_oxygen_was_used():
 print(f"to make the flakes: {burn}")
 print(f"to undo it:         {undo}")
 share = float(mass(mercury) / mass(red_flakes))
-print(f"mercury in the flakes: {float(mercury_back / flakes):.1%} measured, {share:.1%} from atoms")
+print(
+    f"mercury in the flakes: {float((mercury_back / flakes).value):.1%} measured, {share:.1%} from atoms"
+)

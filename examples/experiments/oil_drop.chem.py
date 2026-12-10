@@ -8,6 +8,8 @@ It comes out 0.6% too small, as it did for Millikan, whose one poor number was h
 With a better value for that and nothing else changed, the error is almost gone.
 """
 
+from itertools import pairwise
+
 from chemlean import *
 
 constants = use("constants")
@@ -49,7 +51,7 @@ rise_times = [
 # Drag grows with speed. So the charge goes as the speed up plus the speed down, whatever the drop
 # weighs and whatever air is like.
 pulls = [distance / fall_time + distance / rise for rise in rise_times]
-jumps = [abs(a - b) for a, b in zip(pulls, pulls[1:], strict=False)]
+jumps = [abs(a - b) for a, b in pairwise(pulls)]
 smallest = min(jumps)
 counts = [round((pull / smallest).value) for pull in pulls]
 unit = sum(pulls) / sum(counts)
@@ -117,12 +119,16 @@ def millikan_found_1_592e_19_coulombs():
 
 @theorem
 def his_error_was_the_viscosity_of_air():
-    """It was 0.3% low, which makes the charge 0.5% low, as it counts to the power 3/2."""
-    true = constants.elementary_charge
+    """It was 0.33% low, which makes the charge 0.5% low, as it counts to the power 3/2.
+
+    The charge known today lies within the error that the better viscosity leaves. If that
+    viscosity is taken as it stands, what is left is 0.14%.
+    """
+    true, as_it_stands = constants.elementary_charge, electron_charge(quantity("1.83006e-5 Pa s"))
     return (
-        exact("0.005") < 1 - first / true < exact("0.008")
-        and abs(better / true - 1) < exact("0.004")
-        and agrees(better, true)
+        agrees(better, true)
+        and exact("0.006") < 1 - first / true < exact("0.007")
+        and abs(as_it_stands / true - 1) < exact("0.002")
     )
 
 

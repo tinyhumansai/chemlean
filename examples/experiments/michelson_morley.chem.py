@@ -41,12 +41,18 @@ def shift(wind):
 # The readings at 16 marks in one turn, and the first mark again. Each is the mean of six turns. The
 # stripes were about 50 divisions apart.
 readings = {
-    "8 July, noon": "44.7 44.0 43.5 39.7 35.2 34.7 34.3 32.5 28.2 26.2 23.8 23.2 20.3 18.7 17.5 16.8 13.7",
-    "9 July, noon": "57.4 57.3 58.2 59.2 58.7 60.2 60.8 62.0 61.5 63.3 65.8 67.3 69.7 70.7 73.0 70.2 72.2",
-    "11 July, noon": "27.3 23.5 22.0 19.3 19.2 19.3 18.7 18.8 16.2 14.3 13.3 12.8 13.3 12.3 10.2 7.3 6.5",
-    "8 July, evening": "61.2 63.3 63.3 68.2 67.7 69.3 70.3 69.8 69.0 71.3 71.3 70.5 71.2 71.2 70.5 72.5 75.7",
-    "9 July, evening": "26.0 26.0 28.2 29.2 31.5 32.0 31.3 31.7 33.0 35.8 36.5 37.3 38.8 41.0 42.7 43.7 44.0",
-    "12 July, evening": "66.8 66.5 66.0 64.3 62.2 61.0 61.3 59.7 58.2 55.7 53.7 54.7 55.0 58.2 58.5 57.0 56.0",
+    "8 July, noon": "44.7 44.0 43.5 39.7 35.2 34.7 34.3 32.5 28.2 "
+    "26.2 23.8 23.2 20.3 18.7 17.5 16.8 13.7",
+    "9 July, noon": "57.4 57.3 58.2 59.2 58.7 60.2 60.8 62.0 61.5 "
+    "63.3 65.8 67.3 69.7 70.7 73.0 70.2 72.2",
+    "11 July, noon": "27.3 23.5 22.0 19.3 19.2 19.3 18.7 18.8 16.2 "
+    "14.3 13.3 12.8 13.3 12.3 10.2 7.3 6.5",
+    "8 July, evening": "61.2 63.3 63.3 68.2 67.7 69.3 70.3 69.8 69.0 "
+    "71.3 71.3 70.5 71.2 71.2 70.5 72.5 75.7",
+    "9 July, evening": "26.0 26.0 28.2 29.2 31.5 32.0 31.3 31.7 33.0 "
+    "35.8 36.5 37.3 38.8 41.0 42.7 43.7 44.0",
+    "12 July, evening": "66.8 66.5 66.0 64.3 62.2 61.0 61.3 59.7 58.2 "
+    "55.7 53.7 54.7 55.0 58.2 58.5 57.0 56.0",
 }
 
 
@@ -114,6 +120,6 @@ def relativity_predicts_nothing_at_any_speed():
     return all(same(wind) for wind in (earth_speed, c / 2, c * exact("0.99")))
 
 
-print(f"expected: {float(shift(earth_speed)):.2f} of the distance between stripes")
+print(f"expected: {float(shift(earth_speed).value):.2f} of the distance between stripes")
 for day, moved in (seen | together).items():
-    print(f"{day + ':':18} {float(moved):.3f}")
+    print(f"{day + ':':18} {float(moved.value):.3f}")

@@ -35,7 +35,10 @@ kiloton = quantity("4.184 TJ")  # By convention, 1000 tonnes of TNT.
 # far more than the bomb and its tower weighed, and he trusts it from a radius of 20 m.
 early, *late = photographs
 energies = [blast_waves.blast_energy(air_density, radius, time) for time, radius in late]
-blast = sorted(energies, key=lambda energy: energy.value)[len(energies) // 2]
+# The best line of the known slope through their logarithms is the mean of those, as Taylor drew it.
+blast = exp(sum(log(energy / kiloton) for energy in energies) / len(energies)) * kiloton
+
+whole = exact("24.8") * kiloton  # Light and heat rays too, as found in 2021.
 
 
 def steepness(points):
@@ -70,7 +73,7 @@ def every_photograph_gives_nearly_the_same_energy():
 
 @theorem
 def taylor_found_17_kilotons():
-    """He gave 16,800 tons. The energy in the middle of all that are found here is 17.4 kilotons."""
+    """He gave 16,800 tons, by hand, with a slightly different number and a ton 1.6% larger."""
     return abs(blast - exact("16.8") * kiloton) < kiloton
 
 
@@ -79,15 +82,15 @@ def the_whole_energy_was_larger_because_the_ball_also_shone():
     """In 2021, what is left of the fuel in the glass on the ground gave 24.8 +- 2 kilotons.
 
     (Selby et al., Nuclear Technology 207, 321.) The formula leaves out the light and heat rays, so
-    it must fall short. It finds about 70%.
+    it must fall short. It finds about 70%, and less than all even at the edge of the error.
     """
-    whole = measured("24.8(20)", "Selby et al. 2021") * kiloton
-    return blast < whole and exact("0.5") < blast / whole < exact("0.95")
+    return blast < measured("24.8(20)", "Selby et al. 2021") * kiloton and (
+        exact("0.65") < blast / whole < exact("0.75")
+    )
 
 
-# From here on, the whole energy, and one common way for plutonium to split. The two parts throw
-# out electrons until they are stable, and these are the atoms at the end.
-whole = exact("24.8") * kiloton
+# One common way for plutonium to split. The two parts throw out electrons until they are stable, and
+# these are the atoms at the end.
 before = [isotope(Pu, 239), neutron]
 after = [isotope(Xe, 134), isotope(Ru, 102), *[neutron] * 4]
 per_split = binding.energy_released(before, after)
@@ -125,9 +128,7 @@ def eighty_one_doublings_lead_from_one_split_to_all_of_them():
     return reactions.neutrons_after(81, 2) < splits < reactions.neutrons_after(82, 2)
 
 
-for time, radius in late[::6]:
-    energy = blast_waves.blast_energy(air_density, radius, time)
-    print(
-        f"{float(time.value * 1000):5.2f} ms: {float(radius.value):5.1f} m, {float(energy / kiloton):.1f} kilotons"
-    )
-print(f"blast: {float(blast / kiloton):.1f} kilotons")
+for (time, radius), energy in list(zip(late, energies, strict=True))[::6]:
+    when, size = float(time.value * 1000), float(radius.value)
+    print(f"{when:5.2f} ms: {size:5.1f} m, {float((energy / kiloton).value):.1f} kilotons")
+print(f"blast: {float((blast / kiloton).value):.1f} kilotons")
