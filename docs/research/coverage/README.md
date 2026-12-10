@@ -9,8 +9,7 @@
 1. **No, it does not cover everything, and it is still uneven.** The library is strong on particles,
    quantum mechanics, nuclei, relativity, magnetism, and electrons in atoms and small molecules. It was
    weak on ordinary matter, and most of the programs that this audit proposed for that are built now.
-   What remains thinnest is soft matter, polymers, the analysis of mixtures, and
-   fluids with depth.
+   What remains thinnest is soft matter, polymers, the analysis of mixtures, and fluids with depth.
 2. **Magnetism was half covered, and is now mostly covered.** Fields, the force on a moving charge,
    induction, and the magnetism of a spin were there. Magnetic materials, currents of any shape, the
    torque on a compass, coils in circuits, and charges that a field steers were not, and have been
