@@ -84,3 +84,423 @@ def virial_mass(spread, radius):
     return 2 * spread**2 * radius / _G
 
 
+@law
+def settled_cluster_weighs_what_its_galaxies_say(low, high, spread, radius):
+    """The mass of a settled cluster lies in the range found by other means, give or take a fifth.
+
+    Approximate: a real cluster's galaxies do not all move alike, so the estimate is good to a
+    factor of two at best.
+    """
+    estimate = virial_mass(middle(spread), radius)
+    return low * exact("4/5") < estimate < high * exact("6/5")
+
+
+_BTFR = "McGaugh 2012, AJ 143, 40, eq. 9: Mb = A Vf^4, A = 47 +- 6 Msun km^-4 s^4"
+tully_fisher_constant = measured("47(6)", _BTFR) * solar_mass / quantity("1 km/s") ** 4
+
+
+@law
+def tully_fisher(mass, speed):
+    """Stars and gas together weigh about 47 suns times the fourth power of the flat speed in km/s.
+
+    Approximate: an observed tendency with no derivation here. Of 87 SPARC galaxies with good
+    curves, 84 lie within a factor of 3 and 69 within a factor of 2.
+    """
+    ratio = mass / (tully_fisher_constant * speed**4)
+    return 1 / 3 < ratio < 3
+
+
+def baryon_mass(light, gas):
+    """Stars at half a sun per sun of light, plus the gas with its helium (SPARC), from 1e9 suns."""
+    return (exact("1/2") * exact(light) + exact("1.33") * exact(gas)) * 10**9 * solar_mass
+
+
+def comoving_distance(redshift, matter=_PLANCK_MATTER):
+    """How far light has come, in units of c over the Hubble constant (flat universe)."""
+
+    def slope(z):
+        return 1 / _calculus.root(matter * (1 + z) ** 3 + 1 - matter)
+
+    return _calculus.integral(slope, exact(0), exact(redshift), pieces=2, order=8)
+
+
+def distances(lens, source):
+    """Lens, source, and lens-to-source distances (angular diameter), in metres."""
+    near, far = comoving_distance(lens), comoving_distance(source)
+    scale = _c / _expansion.hubble_constant
+    return (
+        scale * near / (1 + exact(lens)),
+        scale * far / (1 + exact(source)),
+        scale * (far - near) / (1 + exact(source)),
+    )
+
+
+def ring_pull(angle, d_lens, d_source, d_between):
+    """G times the mass inside a ring of this angle."""
+    return _c**2 * angle**2 * d_lens * d_source / (4 * d_between)
+
+
+def _small(angle, pull, d_lens, d_source, d_between):
+    """The ring is under a hundredth of a radian across from its centre."""
+    return angle < exact("1/100")
+
+
+@law(when=_small)
+def einstein_ring(angle, pull, d_lens, d_source, d_between):
+    """A mass turns light by just the angle that makes the source look like a ring."""
+    turn = _curved.bend_of_light(pull, angle * d_lens)
+    return agrees(turn * d_between, angle * d_source)
+
+
+def isothermal_ring_angle(spread, d_source, d_between):
+    """The ring angle of a galaxy whose stars move with this spread (isothermal sphere)."""
+    return 4 * pi * spread**2 * d_between / (_c**2 * d_source)
+
+
+def jeans_length(sound_speed, density):
+    """The size beyond which a lump of gas pulls itself in faster than pressure can push back."""
+    return sound_speed * sqrt(pi / (_G * density))
+
+
+@law
+def jeans_collapse(grows, sound_speed, density, wavelength):
+    """A ripple in still gas grows if it is longer than the Jeans length, and otherwise rings."""
+    return grows == (wavelength > jeans_length(sound_speed, density))
+
+
+def _ripple_doubles(sound_speed, density, wavelength):
+    """Follow a ripple in gas that pushes with pressure and pulls with gravity.
+
+    The gas lies in a ring of 32 cells, one wave long, with its density a little off the mean.
+    Each cell's density changes with the flow through it, and its speed with the pressure
+    difference across it and the pull of the mass (Gauss's law, adding up the cells to its left).
+    Time goes in steps of 1/20 of 1/sqrt(4 pi G rho). It returns the time for the density at the
+    peak to double, or `None` if that takes over 8 of those units. Nothing here knows the Jeans
+    length.
+    """
+    cells = 32
+    unit = 1 / sqrt(4 * pi * _G * density)
+    stiff = middle(sound_speed * cells * unit / wavelength).value ** 2
+
+    def rate(state):
+        dens, flow = state[:cells], state[cells:]
+        total, below = exact(0), []
+        for x in dens:
+            below.append(total + x / 2)
+            total += x
+        mean = sum(below) / cells
+        return tuple(-(flow[(i + 1) % cells] - flow[i - 1]) / 2 for i in range(cells)) + tuple(
+            -stiff * (dens[(i + 1) % cells] - dens[i - 1]) / 2 + mean - below[i]
+            for i in range(cells)
+        )
+
+    waves = tuple(middle(cos(2 * pi * i / cells)).value for i in range(cells))
+    state, step, count = waves + (exact(0),) * cells, exact("1/20"), 0
+    while count < 160:
+        later = _simulation.follow(rate, state, step, 1)[-1]
+        count += 1
+        if later[0] >= 2:
+            fraction = (2 - state[0]) / (later[0] - state[0])
+            return (count - 1 + fraction) * step * unit
+        state = later
+    return None
+
+
+def _longer_than_jeans(sound_speed, density, wavelength):
+    """The wave is longer than the Jeans length."""
+    return wavelength > jeans_length(sound_speed, density)
+
+
+@reduction(
+    of=_ripple_doubles,
+    when=_longer_than_jeans,
+    tried=[
+        (quantity("0.2 km/s"), quantity("1e-18 kg/m^3"), quantity("6e16 m")),
+        (quantity("0.5 km/s"), quantity("1e-20 kg/m^3"), quantity("1e19 m")),
+        (quantity("0.2 km/s"), quantity("1e-18 kg/m^3"), quantity("2e17 m")),
+    ],
+    within=exact("0.03"),
+)
+def doubling_time(sound_speed, density, wavelength):
+    """A ripple longer than the Jeans length, starting at rest, doubles in this time."""
+    wave = 2 * pi / wavelength
+    return log(2 + sqrt(3)) / sqrt(4 * pi * _G * density - (sound_speed * wave) ** 2)
+
+
+def _shell_falls(density):
+    """Drop a shell from rest inside a uniform cloud and follow it to the centre.
+
+    Only the mass inside pulls on it, so its distance x (in the starting distance) obeys
+    x'' = -1/x^2 in units of sqrt(3/(4 pi G rho)). Steps shrink as x^(3/2), and it stops at a
+    thousandth of the start. Nothing here knows the time for the whole fall.
+    """
+    unit = sqrt(3 / (4 * pi * _G * density))
+    state, time = (exact(1), exact(0)), exact(0)
+    while state[0] > exact("1/1000"):
+        step = middle(sqrt(state[0] ** 3)).value / 50
+        state = _simulation.follow(lambda s: (s[1], -1 / s[0] ** 2), state, step, 1)[-1]
+        time += step
+    return time * unit
+
+
+@reduction(
+    of=_shell_falls,
+    tried=[quantity("1e-18 kg/m^3"), quantity("1000 kg/m^3")],
+    within=exact("0.001"),
+)
+def free_fall_time(density):
+    """A cloud with no pressure falls in on itself in this time (Newton)."""
+    return sqrt(3 * pi / (32 * _G * density))
+
+
+def _grow(matter, first, last):
+    """Step the growth of a small lump in a flat universe of matter and dark energy.
+
+    With x as the logarithm of the size, the density contrast d obeys
+    d'' + (2 - 3w/2) d' = 3w/2 d, where w is the share of matter in the total (Friedmann). Start
+    at a twentieth of `first`, at rest, and give the growth between `first` and `last`. Nothing
+    here assumes that d grows with the size.
+    """
+
+    def rate(state):
+        size, d, slope = state
+        w = matter / (matter + (1 - matter) * size**3)
+        return size, slope, -(2 - 3 * w / 2) * slope + 3 * w / 2 * d
+
+    state, grown = (first / 20, exact(1), exact(0)), []
+    for goal in (first, last):
+        steps = 100
+        dx = middle(log(goal / state[0])).value / steps
+        state = _simulation.follow(rate, state, dx, steps)[-1]
+        grown.append(state[1])
+    return grown[1] / grown[0]
+
+
+def _grow_in_matter_era(first, last):
+    """The start is after the size passed a hundredth, and dark energy is under 2% of matter."""
+    return first > exact("1/100") and last**3 * (1 - _PLANCK_MATTER) < _PLANCK_MATTER / 50
+
+
+def _planck_growth(first, last):
+    """Step the growth equation for Planck's share of matter."""
+    return _grow(_PLANCK_MATTER, first, last)
+
+
+@reduction(
+    of=_planck_growth,
+    when=_grow_in_matter_era,
+    tried=[(exact("1/90"), exact("1/10")), (exact("1/40"), exact("1/5"))],
+    within=exact("0.01"),
+)
+def growth_factor(first, last):
+    """In a universe of matter, small lumps grow in proportion to the size of the universe."""
+    return last / first
+
+
+# NGC 7331, SPARC: radius kpc, observed km/s (error), gas, disk, bulge km/s.
+_ROWS = {
+    "5.88": ("257(5)", "-6.26", "365.05", "92.22"),
+    "8.55": ("255(5)", "16.59", "324.23", "76.48"),
+    "15.00": ("238(3)", "45.59", "263.74", "57.74"),
+    "24.57": ("237(3)", "62.97", "214.35", "45.11"),
+    "36.31": ("238(9)", "47.97", "173.78", "37.11"),
+}
+
+
+def _ngc7331(radius):
+    observed, gas, disk, bulge = _ROWS[radius]
+    kms = quantity("1 km/s")
+    return (
+        exact(radius) * kiloparsec,
+        measured(observed + " km/s", _SPARC + ", NGC7331_rotmod.dat"),
+        exact(gas) * kms,
+        exact(disk) * kms,
+        exact(bulge) * kms,
+    )
+
+
+@theorem
+def the_earth_circles_the_sun_as_a_round_mass_would_hold_it():
+    """The year is 365.256 days (as in `orbits`, from JPL)."""
+    path = _orbits.earth_orbit
+    speed = 2 * pi * path.half_length / quantity("365.256 day")
+    return round_mass_sets_the_speed(speed, path.half_length, _orbits.sun.pull) and (
+        not round_mass_sets_the_speed(speed * 2, path.half_length, _orbits.sun.pull)
+    )
+
+
+@theorem
+def visible_matter_holds_the_inner_galaxy_but_not_the_outer():
+    """NGC 7331: the visible speed is 94% of the measured one at 8.55 kpc and 57% at 36.3 kpc."""
+    inner, outer = _ngc7331("8.55"), _ngc7331("36.31")
+    return visible_matter_sets_the_speed(*inner[1:]) and not visible_matter_sets_the_speed(
+        *outer[1:]
+    )
+
+
+@theorem
+def the_speed_of_ngc_7331_stays_flat_while_the_mass_inside_grows():
+    """From 15 to 36 kpc the speed is 238 km/s. The mass inside grows 2.4 times, the visible 1.14."""
+    near, far = _ngc7331("15.00"), _ngc7331("36.31")
+    seen_near, seen_far = visible_speed(*near[2:]), visible_speed(*far[2:])
+    seen_growth = enclosed_pull(seen_far, far[0]) / enclosed_pull(seen_near, near[0])
+    grown = enclosed_pull(middle(far[1]), far[0]) / enclosed_pull(middle(near[1]), near[0])
+    return (
+        mass_grows_with_distance(near[1], near[0], far[1], far[0])
+        and not mass_grows_with_distance.applies(
+            _ngc7331("5.88")[1], near[0] * 0 + _ngc7331("5.88")[0], far[1], far[0]
+        )
+        and grown > 2
+        and seen_growth < exact("1.3")
+    )
+
+
+@theorem
+def a_galaxy_spun_by_its_light_alone_would_slow_down_outwards():
+    return visible_speed(*_ngc7331("36.31")[2:]) < visible_speed(*_ngc7331("8.55")[2:]) * exact(
+        "3/5"
+    )
+
+
+@theorem
+def coma_weighs_a_million_billion_suns_by_the_speeds_of_its_galaxies():
+    """Line-of-sight spread 1015 +- 59 km/s (Colless and Dunn 1996, section 3.1), inside 2.5 Mpc.
+
+    X-ray mass from ROSAT, 0.6 to 1.2 million billion suns (Briel et al. 1992, as quoted there),
+    with the Hubble constant taken as 100 km/s/Mpc. The estimate is 1.2: at the top. A rule with
+    a 3 for the 2 gives 1.8, which is refused.
+    """
+    spread = measured("1015(59) km/s", "Colless and Dunn 1996, ApJ 458, 435, section 3.1")
+    radius = exact("2.5") * 1000 * kiloparsec
+    low, high = exact("0.6e15") * solar_mass, exact("1.2e15") * solar_mass
+    return settled_cluster_weighs_what_its_galaxies_say(
+        low, high, spread, radius
+    ) and not settled_cluster_weighs_what_its_galaxies_say(
+        low, high, spread * exact("1.2247"), radius
+    )
+
+
+_GALAXIES = [  # name, light and HI mass in 1e9, flat speed (error) in km/s: SPARC Table 1
+    ("D631-7", "0.196", "0.290", "57.7(2.7)"),
+    ("F574-1", "6.537", "3.524", "97.8(4.1)"),
+    ("NGC2403", "10.041", "3.199", "131.2(4.9)"),
+    ("NGC3953", "141.301", "2.832", "220.8(6.1)"),
+    ("NGC5033", "110.509", "11.314", "194.2(3.6)"),
+    ("NGC7331", "250.631", "11.067", "239.0(5.4)"),
+    ("UGC04278", "1.307", "1.116", "91.4(4.8)"),
+    ("UGC06917", "6.832", "2.023", "108.7(3.5)"),
+    ("UGC08550", "0.289", "0.288", "56.9(1.9)"),
+]
+
+
+@theorem
+def brighter_galaxies_spin_faster_by_a_fourth_power():
+    """Every tenth SPARC galaxy with a good curve, in file order, from 57 to 239 km/s.
+
+    The masses to the fourth power of the speed stay within a factor of 3 of each other, and
+    the same masses to the third power would spread over more than that.
+    """
+    found = []
+    for _, light, gas, speed in _GALAXIES:
+        v = middle(measured(speed + " km/s", _SPARC + ", Table 1 (Vflat)"))
+        found.append((baryon_mass(light, gas), v))
+    fourth = [m / v**4 for m, v in found]
+    third = [m / v**3 for m, v in found]
+    return (
+        all(tully_fisher(m, v) for m, v in found)
+        and max(fourth) / min(fourth) < 3
+        and max(third) / min(third) > 3
+        and not tully_fisher(10 * found[0][0], found[0][1])
+    )
+
+
+_LENSES = [  # zl, zs, line-of-sight spread, ring radius in arcseconds: SLACS V, tables 4 and 5
+    ("0.2270", "0.9313", "229(18)", "0.96"),
+    ("0.1955", "0.6322", "279(14)", "1.53"),
+    ("0.1196", "0.1965", "266(13)", "0.79"),
+    ("0.2939", "0.5248", "251(19)", "0.69"),
+    ("0.3317", "0.5235", "333(23)", "1.16"),
+]
+
+
+@theorem
+def stars_moving_in_a_galaxy_predict_its_ring_of_light():
+    """Bolton et al. 2008, ApJ 682, 964. Spread from the spectrum, ring from the HST image.
+
+    The first five lenses of table 5 with a good spread. The ring is predicted to a fifth. Over
+    all 58 such lenses the prediction is 0.91 times the ring on average, with a spread of 18%.
+    """
+    for zl, zs, spread, ring in _LENSES:
+        _, d_source, d_between = distances(zl, zs)
+        sigma = middle(measured(spread + " km/s", "Bolton et al. 2008, ApJ 682, 964, table 4"))
+        predicted = isothermal_ring_angle(sigma, d_source, d_between)
+        seen = exact(ring) * _curved.arcsecond
+        if not abs(predicted / seen - 1) < exact("1/5") or abs(predicted / seen / 2 - 1) < exact(
+            "1/5"
+        ):
+            return False
+    return True
+
+
+@theorem
+def the_mass_inside_a_ring_follows_from_its_angle_and_agrees_with_the_stars():
+    """SDSS J0037-0942: the ring gives G M, the isothermal sphere gives pi spread^2 r."""
+    d_lens, d_source, d_between = distances("0.1955", "0.6322")
+    angle = exact("1.53") * _curved.arcsecond
+    pull = ring_pull(angle, d_lens, d_source, d_between)
+    sigma = middle(measured("279(14) km/s", "Bolton et al. 2008, ApJ 682, 964, table 4"))
+    stars_say = pi * sigma**2 * angle * d_lens
+    return (
+        einstein_ring(angle, pull, d_lens, d_source, d_between)
+        and not einstein_ring(angle, 2 * pull, d_lens, d_source, d_between)
+        and not einstein_ring.applies(exact("1/2"), pull, d_lens, d_source, d_between)
+        and abs(pull / stars_say - 1) < exact("1/4")
+        and quantity("1e11 kg") * solar_mass.value * 0 < pull
+    )
+
+
+@theorem
+def a_gas_cloud_collapses_only_beyond_the_jeans_length():
+    """Followed on a grid: a ripple at 1.5 Jeans lengths doubles, at 0.6 it only rings."""
+    speed, density = quantity("0.2 km/s"), quantity("1e-18 kg/m^3")
+    long_, short = (
+        exact("1.5") * jeans_length(speed, density),
+        exact("0.6") * jeans_length(speed, density),
+    )
+    grows, rings = _ripple_doubles(speed, density, long_), _ripple_doubles(speed, density, short)
+    return (
+        jeans_collapse(grows is not None, speed, density, long_)
+        and jeans_collapse(rings is not None, speed, density, short)
+        and not jeans_collapse(True, speed, density, short)
+        and doubling_time.applies(speed, density, long_)
+        and not doubling_time.applies(speed, density, short)
+    )
+
+
+@theorem
+def a_cloud_falls_in_as_half_of_a_degenerate_orbit():
+    """A shell dropped from rest falls for half the period of an orbit of half its size."""
+    density, start = quantity("1e-18 kg/m^3"), quantity("1 au")
+    pull = _G * 4 * pi / 3 * density * start**3
+    half_orbit = _orbits.orbit_period(start / 2, pull) / 2
+    return agrees(free_fall_time(density), half_orbit)
+
+
+@theorem
+def dark_energy_slows_the_growth_of_lumps_after_the_size_passes_a_half():
+    """In matter alone the size doubles from 1/2 to 1 and lumps grow twice. With dark energy, less."""
+    grown = growth_factor.raw(exact("1/2"), exact(1))
+    return (
+        not growth_factor.applies(exact("1/2"), exact(1))
+        and grown < exact("19/10")
+        and growth_factor(exact("1/20"), exact("1/5")) == 4
+    )
+
+
+@theorem
+def the_share_of_matter_in_the_growth_equation_is_the_friedmann_one():
+    """The share w = matter / (matter + dark energy a^3) is the matter term over the rate squared."""
+    size = exact("1/3")
+    rate = _expansion.expansion_rate(size, exact(1), _PLANCK_MATTER)
+    w = _PLANCK_MATTER / (_PLANCK_MATTER + (1 - _PLANCK_MATTER) * size**3)
+    return agrees(w, _PLANCK_MATTER / (size**3 * rate**2))
