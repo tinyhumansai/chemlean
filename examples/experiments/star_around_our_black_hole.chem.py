@@ -133,7 +133,27 @@ def its_orbit_turns_by_a_fifth_of_a_degree_each_time():
 
 
 # Prints:
-#     OUT
+#     mass in the middle: 4.26 million suns
+#     closest: 119 au, at 7738 km/s
+#     redder by 206 km/s, of which 106 from gravity
+#     the orbit turns by 12.2 arcminutes each time
+#
+#     the sky, 0.2 arcseconds across: # is the hole, digits are 2009 to 2018
+#
+#                     .9.0
+#                .....    ..1.2
+#             ...             ..3
+#            ..                 ..
+#           ..                   4.
+#          ..                     5
+#          .                      .
+#          .                      6
+#          .                      .
+#          .                     7
+#           .                   ..
+#            .                ..
+#              .   #        8.
+#                    .   .
 @main
 def follow_the_star():
     print(f"mass in the middle: {float(middle(suns / 1_000_000).value):.2f} million suns")

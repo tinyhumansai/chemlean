@@ -121,9 +121,9 @@ def the_distances_were_wrong_and_not_the_speeds():
 
 @theorem
 def the_universe_came_out_younger_than_the_earth():
-    """It would be 2.3 billion years old. The Earth is 4.54 billion (Dalrymple, 2001). Now it is 14.5.
+    """It would be 2.3 billion years old. The Earth is 4.54 billion (Dalrymple, 2001).
 
-    That is the age if it had always grown at the same pace. The real one is 13.8 (`expansion`).
+    With the slope of today it is 14.5. Both are the age if it had always grown at the same pace. The real one is 13.8 (`expansion`).
     """
     return then < quantity("2.5e9 yr") < quantity("4.54e9 yr") < now
 
@@ -144,7 +144,26 @@ def drawing(width=56, rows=12):
 
 
 # Prints:
-#     OUT
+#     the line goes up by 454 km/s per million parsecs, or 424 through us
+#     the steepest of 1000 by chance: 388
+#     everything in one place 2.3 billion years ago, and today we say 14.5
+#
+#     speed away from us in km/s, up to 2.2 million parsecs
+#      1100 |                                                  *
+#      1000 |                                          *
+#       900 |                         *                        ......
+#       800 |                                            ......*
+#       700 |                                      ......
+#       600 |                      *         ......
+#       500 |                      *    *....   *              *
+#       400 |                     ......*
+#       300 |*           *  .....*
+#       200 |*        ..*...*      *
+#       100 |   ......
+#         0 |...                   *
+#      -100 |     **
+#      -200 |      *
+#      -300 |
 @main
 def find_the_line():
     unit = "km/s per million parsecs"
