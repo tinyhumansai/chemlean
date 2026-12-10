@@ -146,8 +146,9 @@ def raman_stokes_shift(shift, constant, j):
 
 
 def _hot(constant, temperature):
-    """The thermal energy is at least ten times the gap hcB, so many levels are filled."""
-    return _k * temperature >= 10 * _h * _c * constant
+    """The thermal energy is 10 to 2000 times the gap hcB, so many levels are filled and the 61 hold the peak."""
+    gap = _h * _c * constant
+    return gap > 0 * gap and 10 * gap <= _k * temperature <= 2000 * gap
 
 
 def _weights(constant, temperature):
@@ -193,8 +194,10 @@ def strongest_line(constant, temperature):
     swing-and-turn band the strength of a line goes as its population, so this is the strongest
     line there; in pure rotation the frequency factor moves it up by about one.
 
-    Approximate: to 5%, at the edge of the range (kT = 10 hcB), where the gap is 4%; it is
-    under 1.5% from kT = 15 hcB up. The raw peak is found between whole numbers.
+    Approximate: to 5%, at the edge of the range (kT = 10 hcB), where the gap is 4.2%; it is
+    under 1.8% from kT = 15 hcB up. The raw peak is found between whole numbers. Above kT = 2000
+    hcB the peak is at J = 31 or more, and past kT = 5000 hcB the 61 levels cannot hold it (the
+    raw side ran off its table at 8000), so the range stops at 2000.
     """
     return sqrt(_k * temperature / (2 * _h * _c * constant)) - exact("1/2")
 
