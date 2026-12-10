@@ -383,8 +383,12 @@ def burn(families=3, ratio=None, until=None, careful="0.4"):
     `until` is 10 keV if not given, when nearly all burning is over. A step ends before any of the
     four most common nuclei changes by about the share `careful`.
 
-    Gives the amounts for each nucleon, by name, and the share of the mass that is helium-4.
+    Gives the amounts for each nucleon, by name, and the share of the mass that is helium-4. Each is
+    the middle value and has no bound. The doubt about the rates moves deuterium by 1.6%, helium-3
+    by 3%, and lithium by 8%, as the paper with the rates says, and the steps in time add 1%.
     """
+    if not exact("0.01") <= exact(careful) <= 1:
+        raise ChemError(f"`careful` is a share from 0.01 to 1, not {careful}")
     ratio = nucleons_per_photon if ratio is None else ratio
     if not ratio > 0:
         raise ChemError(f"the nucleons for each photon must be above zero: there are {ratio}")

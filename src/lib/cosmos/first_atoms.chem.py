@@ -113,8 +113,12 @@ def follow(start=1700, end=400, steps=240, faster=1):
     It starts in balance, which still holds at 1700. Each step is right on average at its two ends,
     so it stays steady where electrons come and go quickly. `faster` speeds up the catching.
 
-    Gives a list of redshifts, each with its share.
+    Gives a list of redshifts, each with its share. These are middle values and have no bound.
     """
+    if steps not in range(1, 10001):
+        raise ChemError(f"the way down takes 1 to 10000 steps, not {steps}")
+    if not faster > 0:
+        raise ChemError(f"how much faster electrons are caught must be above zero, not {faster}")
     if not 1800 >= start > end >= 200:
         raise ChemError(
             f"the redshifts must fall from at most 1800 to at least 200, not {start} to {end}"

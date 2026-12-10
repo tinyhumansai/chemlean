@@ -311,6 +311,24 @@ def test_light_nuclei_are_followed_only_where_they_burn() -> None:
             n.burn(ratio=exact(ratio))
 
 
+@pytest.mark.parametrize("careful", ["0", "-1", "2"])
+def test_light_nuclei_need_steps_of_a_size_that_means_something(careful: str) -> None:
+    with pytest.raises(ChemError, match=r"from 0\.01 to 1"):
+        use("light_nuclei").burn(careful=careful)
+
+
+def test_first_atoms_need_steps_and_a_rate_above_zero() -> None:
+    a = use("first_atoms")
+    for steps in (0, -5, exact("1/2")):
+        with pytest.raises(ChemError, match="steps"):
+            a.follow(steps=steps)
+    for faster in (0, -1):
+        with pytest.raises(ChemError, match="above zero"):
+            a.follow(faster=exact(faster))
+    with pytest.raises(ChemError, match="redshift"):
+        a.ways_down(exact(-5), exact("1/2"))
+
+
 def test_light_nuclei_do_not_depend_on_where_the_steps_fall() -> None:
     """A run that stops on its way, and one with finer steps, see the same nuclei."""
     n = use("light_nuclei")
