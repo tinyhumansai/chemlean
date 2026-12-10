@@ -22,6 +22,7 @@ program and fails if that comment is out of date.
 | [`redox.chem.py`](redox.chem.py) | Ions, half-reactions, and isomers. |
 | [`shortcuts.chem.py`](shortcuts.chem.py) | Why formulas are worth having: they give what nature does without following every step. |
 | [`strange_mixtures.chem.py`](strange_mixtures.chem.py) | Mixing things nobody told Chemlean about: what it predicts from bond energies, and where it is wrong. Change its last lines to try your own. |
+| [`world_in_time.chem.py`](world_in_time.chem.py) | Sand sinks through whirling water, followed through time and back to the start. |
 
 ## Experiments
 

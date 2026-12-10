@@ -81,7 +81,7 @@ export const routes: Route[] = [
   {
     path: "/community/",
     title: "Get involved",
-    about: "Talk to us on Discord, report a mistake, or add to the library.",
+    about: "Ask in the forum, report a mistake, or add to the library.",
     load: async (address) => {
       const { default: Community } = await import("@/pages/community")
       return <Community path={address} />

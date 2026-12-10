@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import repository from "virtual:repository"
 
 import { Workbench } from "@/components/workbench"
+import { copyText } from "@/lib/copy"
 import { sourceOf } from "@/lib/sources"
 import { decode, encode } from "@/lib/share"
 
@@ -89,9 +90,7 @@ export default function Play() {
 
   async function copyLink(source: string) {
     try {
-      await navigator.clipboard.writeText(
-        `${location.origin}${location.pathname}#${encode(source)}`
-      )
+      await copyText(`${location.origin}${location.pathname}#${encode(source)}`)
       setNotice("Link copied")
     } catch {
       setNotice("Could not copy. Copy the address of this page instead")

@@ -1,6 +1,8 @@
 import repository from "virtual:repository"
 
 export const GITHUB = "https://github.com/tinyhumansai/chemlean"
+export const FORUM = `${GITHUB}/discussions`
+export const PYPI = "https://pypi.org/project/chemlean/"
 export const DISCORD = "https://discord.tinyhumans.ai/"
 
 /** The address of a page or file of this site. */
@@ -43,6 +45,7 @@ export const SECTIONS: { title: string; items: NavItem[] }[] = [
   {
     title: "Community",
     items: [
+      { title: "Forum", href: FORUM },
       { title: "Discord", href: DISCORD },
       { title: "GitHub", href: GITHUB },
       page("Get involved", "/community/"),
