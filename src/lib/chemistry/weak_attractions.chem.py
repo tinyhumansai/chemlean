@@ -113,7 +113,7 @@ def _warm(p1, p2, temperature, r):
     when=_warm,
     tried=[
         (2 * _debye, 2 * _debye, quantity("300 K"), quantity("0.8 nm")),
-        (_debye, 3 * _debye, quantity("150 K"), quantity("0.6 nm")),
+        (_debye, 3 * _debye, quantity("150 K"), quantity("1 nm")),
     ],
     within=exact("0.05"),
 )
