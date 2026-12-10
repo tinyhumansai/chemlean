@@ -233,8 +233,8 @@ def swings(centre, neighbours, charge=0, orbitals="few", start=None):
         ammonia            1413, 2077 (twice), 3833, 4106 and 4109
         methane            1676 (3 times), 1904 (twice), 3527, 3787 (3 times)
 
-    So a bend can be a third too fast or a sixth too slow. Carbon dioxide needs a `start` nearer its
-    shape, such as ((exact("2.3"),), (exact("2.1"), 130)).
+    So a bend can be a third too fast or a sixth too slow. If the nuclei do not come to rest, give a
+    `start` nearer their shape, such as ((exact("2.3"),), (exact("2.1"), 130)) for carbon dioxide.
     """
     return [speed for speed, _ in motions(centre, neighbours, charge, orbitals, start)]
 

@@ -481,6 +481,6 @@ def test_better_orbitals_for_swings_give_lower_energies() -> None:
 
 
 def test_nuclei_that_lose_their_way_ask_for_another_start() -> None:
-    """The advice was about unpaired electrons, of which carbon dioxide has none."""
+    """The advice was only about places and unpaired electrons, which nobody chose here."""
     with pytest.raises(ChemError, match=r"on the way to rest.*give a `start` nearer its shape"):
-        use("bond_angles").settled(C, (O, O))
+        use("bond_angles").settled(O, (H, H), start=((7,), (9, 100)))
