@@ -20,6 +20,8 @@
 - exact quantum amplitudes, so that facts such as "never found here" are equalities
 - what moves a result: errors that shrink when repeated and errors that do not, interference that
   fades, and the noise of heat and of counting
+- qubits, gates, and circuits; mixtures, measurements, and entanglement; and the proofs that no plan
+  made in advance explains it
 - worlds that move through time, forwards and back, by rules that add up
 - flat sheets of fluid followed cell by cell, with walls or without, and bodies that they carry
 - every known nuclide and 305 particles made of quarks, from the published tables
