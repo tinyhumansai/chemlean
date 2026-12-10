@@ -127,9 +127,8 @@ def teleport(psi):
         for m1 in (0, 1):
             k = 4 * m0 + 2 * m1
             bob = state(a[k], a[k + 1])
-            fixed = (sign @ bob) if m0 and not m1 else bob
-            if m1:
-                fixed = sign @ (flip @ bob) if m0 else flip @ bob
+            fixed = flip @ bob if m1 else bob
+            fixed = sign @ fixed if m0 else fixed
             chance = (a[k].probability + a[k + 1].probability) / total
             results.append((m0, m1, chance, bob, fixed))
     return results
@@ -161,11 +160,13 @@ def no_cloning(gate):
 # Deutsch-Jozsa: one use of an oracle, on two input bits, tells constant from balanced.
 def deutsch_jozsa(table):
     """The chance that all inputs read 0, for an oracle f(x) = table[2 x0 + x1] on two bits."""
-    oracle = reversible(
-        3, lambda b: (b[0], b[1], b[2] ^ table[2 * b[0] + b[1]])
+    oracle = reversible(3, lambda b: (b[0], b[1], b[2] ^ table[2 * b[0] + b[1]]))
+    everything = _matrices.together(
+        hadamard_scaled, _matrices.together(hadamard_scaled, hadamard_scaled)
     )
-    everything = _matrices.together(hadamard_scaled, _matrices.together(hadamard_scaled, hadamard_scaled))
-    out = on(hadamard_scaled, 3, 0) @ on(hadamard_scaled, 3, 1) @ oracle @ everything @ basis(0, 0, 1)
+    out = (
+        on(hadamard_scaled, 3, 0) @ on(hadamard_scaled, 3, 1) @ oracle @ everything @ basis(0, 0, 1)
+    )
     both_zero = chances(out)
     return both_zero[0] + both_zero[1]
 
@@ -179,7 +180,9 @@ def diffusion(size):
 
 def _search_by_amplitudes(size, steps):
     """Start with equal amplitudes, then flip the wanted item's sign and diffuse, `steps` times."""
-    oracle = _gate([[(-1 if r == 0 else 1) * int(r == c) for c in range(size)] for r in range(size)])
+    oracle = _gate(
+        [[(-1 if r == 0 else 1) * int(r == c) for c in range(size)] for r in range(size)]
+    )
     found = state(*[1] * size)
     for _ in range(steps):
         found = diffusion(size) @ (oracle @ found)
@@ -193,7 +196,9 @@ def _chebyshev(order, x):
     return now if order else last
 
 
-@reduction(of=_search_by_amplitudes, tried=[(4, 1), (8, 2), (16, 3), (8, 4)], within=exact("1/1000000"))
+@reduction(
+    of=_search_by_amplitudes, tried=[(4, 1), (8, 2), (16, 3), (8, 4)], within=exact("1/1000000")
+)
 def search_chance(size, steps):
     """After `steps` rounds the wanted item is found with chance (1 - T(2 steps + 1)(1 - 2 / size)) / 2,
     where T is the Chebyshev polynomial. This is sin^2((2 steps + 1) theta) with sin^2 theta = 1 / size."""
@@ -255,7 +260,11 @@ def _fail_chance_by_patterns(p):
     return total
 
 
-@reduction(of=_fail_chance_by_patterns, tried=[exact("1/10"), exact("1/4"), exact("3/4")], within=exact("1/1000000"))
+@reduction(
+    of=_fail_chance_by_patterns,
+    tried=[exact("1/10"), exact("1/4"), exact("3/4")],
+    within=exact("1/1000000"),
+)
 def coded_failure(p):
     """Three copies fail when two or three qubits flip, with chance 3 p^2 (1 - p) + p^3."""
     return sum(_comb(3, w) * p**w * (1 - p) ** (3 - w) for w in (2, 3))
@@ -300,7 +309,12 @@ def _a_share(share):
     return 0 <= share <= 1
 
 
-@reduction(of=_error_on_the_sifted_key, when=_a_share, tried=[exact(0), exact("1/3"), exact(1)], within=exact("1/1000000"))
+@reduction(
+    of=_error_on_the_sifted_key,
+    when=_a_share,
+    tried=[exact(0), exact("1/3"), exact(1)],
+    within=exact("1/1000000"),
+)
 def error_rate(share):
     """Eve reads a share of the qubits, and Bob's sifted key then has a quarter of that share wrong."""
     return share / 4
@@ -308,6 +322,7 @@ def error_rate(share):
 
 def key_rate(error):
     """The least share of the sifted key left secret per bit, 1 - 2 H(error) (Shor and Preskill)."""
+
     def h(x):
         return -(x * log(x) + (1 - x) * log(1 - x)) / log(2)
 
@@ -326,10 +341,6 @@ def dense_coding(first, second):
     seen = chances(decoded)
     k = seen.index(max(seen))
     return (k >> 1, k & 1), seen[k]
-
-
-def _tele_quantum(psi):
-    return [fixed for *_, fixed in teleport(psi)]
 
 
 _states = [state(1, 0), state(3, 4 * _i), state(1, 2), state(1 + _i, 2), state(5, -12), state(0, 1)]
@@ -369,7 +380,8 @@ def a_pair_of_spins_gives_the_same_answers_on_both_sides():
     """Measuring both qubits of the pair always agrees, as the spin program's singlet is always opposite."""
     superposed = _superposition.normalized({"00": amplitude(1), "11": amplitude(1)})
     return all(
-        agrees(_superposition.chances(superposed)[k], c) for k, c in (("00", exact("1/2")), ("11", exact("1/2")))
+        agrees(_superposition.chances(superposed)[k], c)
+        for k, c in (("00", exact("1/2")), ("11", exact("1/2")))
     )
 
 
@@ -381,7 +393,11 @@ def teleportation_works_for_every_state_and_every_outcome():
                 _superposition.normalized({0: entries(fixed)[0], 1: entries(fixed)[1]}),
                 _superposition.normalized({0: entries(psi)[0], 1: entries(psi)[1]}),
             )
-            if chance != exact("1/4") or not proportional(fixed, psi) or not agrees(same.probability, 1):
+            if (
+                chance != exact("1/4")
+                or not proportional(fixed, psi)
+                or not agrees(same.probability, 1)
+            ):
                 return False
     return True
 
@@ -389,7 +405,9 @@ def teleportation_works_for_every_state_and_every_outcome():
 @theorem
 def without_the_fix_bob_holds_the_wrong_state():
     psi = state(3, 4 * _i)
-    flipped_ones = [proportional(bob, psi) for m0, m1, chance, bob, fixed in teleport(psi) if m0 or m1]
+    flipped_ones = [
+        proportional(bob, psi) for m0, m1, chance, bob, fixed in teleport(psi) if m0 or m1
+    ]
     return not any(flipped_ones) and len(flipped_ones) == 3
 
 
@@ -423,17 +441,29 @@ def deutsch_jozsa_tells_constant_from_balanced_in_one_use():
 
 @theorem
 def one_search_step_in_four_items_finds_it_surely():
-    return _search_by_amplitudes(4, 1) == 1 and search_chance(4, 1) == 1 and search_chance(4, 0) == exact("1/4")
+    return (
+        _search_by_amplitudes(4, 1) == 1
+        and search_chance(4, 1) == 1
+        and search_chance(4, 0) == exact("1/4")
+    )
 
 
 @theorem
 def too_many_steps_carry_the_search_past_the_item():
-    return search_chance(4, 2) == exact("1/4") and search_chance(8, 2) == exact("121/128") and search_chance(8, 4) < search_chance(8, 2)
+    return (
+        search_chance(4, 2) == exact("1/4")
+        and search_chance(8, 2) == exact("121/128")
+        and search_chance(8, 4) < search_chance(8, 2)
+    )
 
 
 @theorem
 def a_wrong_search_formula_is_caught():
-    return search_chance.gap(8, 2) == 0 and search_chance(16, 3) != exact("1/16") and search_chance(16, 3) > exact("0.9")
+    return (
+        search_chance.gap(8, 2) == 0
+        and search_chance(16, 3) != exact("1/16")
+        and search_chance(16, 3) > exact("0.9")
+    )
 
 
 @theorem
@@ -499,23 +529,24 @@ _teleport_fidelity = measured("0.80(5)", "Bouwmeester et al., quant-ph/9910043: 
 _dense_capacity = measured("1.630(6)", "Barreiro et al., arXiv 1009.5128: 1.630(6) bits")
 
 
-def _guess_and_resend(psi):
-    """The average fidelity if Alice measures along z and tells Bob what she saw."""
-    a = chances(psi)
-    return sum(a[k] * chances(basis(k))[0 if k == 0 else 1] * 0 + a[k] * (1 if True else 0) for k in (0, 1))
-
-
 @theorem
 def teleportation_beats_measuring_in_theory_and_falls_short_in_the_lab():
     poles = [state(1, 0), state(0, 1), state(1, 1), state(1, -1), state(1, _i), state(1, -_i)]
     # Measure along z and resend: fidelity is the chance of the state found, times its chance to be that.
     classical = sum(sum(c * c for c in chances(psi)) for psi in poles) / 6
-    quantum = sum(
-        min(_superposition.overlap(_superposition.normalized({0: entries(f)[0], 1: entries(f)[1]}),
-                                   _superposition.normalized({0: entries(psi)[0], 1: entries(psi)[1]})).probability
-            for *_, f in teleport(psi))
-        for psi in poles
-    ) / 6
+    quantum = (
+        sum(
+            min(
+                _superposition.overlap(
+                    _superposition.normalized({0: entries(f)[0], 1: entries(f)[1]}),
+                    _superposition.normalized({0: entries(psi)[0], 1: entries(psi)[1]}),
+                ).probability
+                for *_, f in teleport(psi)
+            )
+            for psi in poles
+        )
+        / 6
+    )
     return (
         classical == exact("2/3")
         and agrees(quantum, 1)
