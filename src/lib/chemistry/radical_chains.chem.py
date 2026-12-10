@@ -257,11 +257,12 @@ def _ceiling(heat, temperature):
 
 @theorem
 def iodine_cannot_carry_the_chain_and_chlorine_runs_far_below_its_ceiling():
-    """Iodine takes a hydrogen no faster than once in 1e11 seconds at 1 mol/L, as measured for Cl is 1e8 times that.
+    """An iodine atom is capped 1e19 times below what is measured for chlorine, on methane at 298 K.
 
     The barrier of an uphill step is at least its heat (+141 kJ/mol for iodine). At 298 K that
-    caps the rate constant near 1e-12 L/mol/s. Chlorine, with a heat of +7.9, is capped at 2e11,
-    and is measured at 6.5e7 L/mol/s: well under its ceiling, as a barrier above the heat needs.
+    caps the rate constant at 1.2e-12 L/mol/s: one hydrogen in 1e12 seconds at 1 mol/L. Chlorine,
+    with a heat of +7.9, is capped at 2.5e11, and is measured at 6.5e7 L/mol/s (to 2%, as the
+    fit is rounded): well under its ceiling, as a barrier above the heat needs.
     """
     kj = quantity("1 kJ/mol")
     iodine_cap = _ceiling(first_step_heat("I"), _ROOM)
@@ -289,3 +290,79 @@ def fluorine_gives_out_more_heat_in_one_turn_than_the_carbon_carbon_bond_of_etha
     carbon_carbon = measured("377.4(8) kJ/mol", _CRC + ", Table 3, CH3-CH3")
     turn = {s: -(first_step_heat(s) + second_step_heat(s)) for s in ("F", "Cl", "Br")}
     return turn["F"] > carbon_carbon > turn["Cl"] > turn["Br"]
+
+
+# ---- Which hydrogen is taken.
+
+
+def _kind(graph, i):
+    """How many carbons the carbon at `i` is joined to: 1 for primary, 2 secondary, 3 tertiary."""
+    return sum(graph.atoms[j].element.number == 6 for j in graph.neighbours[i])
+
+
+def hydrogens_by_kind(alkane):
+    """How many hydrogens are on primary, secondary, and tertiary carbons, as a dictionary."""
+    graph = alkane.graph
+    if graph is None:
+        raise ChemError(f"draw the bonds of {alkane}: a formula does not say which carbon each H is on")
+    counts = {}
+    for i, atom in enumerate(graph.atoms):
+        if atom.element.number == 1:
+            (carbon,) = graph.neighbours[i]
+            counts[_kind(graph, carbon)] = counts.get(_kind(graph, carbon), 0) + 1
+    return counts
+
+
+def kinds_the_mechanism_finds(alkane):
+    """The kind of carbon that each product of the hydrogen-taking step is a radical on."""
+    kinds = []
+    for found in atom_takes_hydrogen(_alone("Cl"), alkane):
+        radical = _radical_of(found)
+        (at,) = (i for i, a in enumerate(radical.graph.atoms) if a.unpaired)
+        kinds.append(_kind(radical.graph, at))
+    return kinds
+
+
+def product_shares(alkane, reactivity):
+    """The share of each kind of product: hydrogens of a kind times their reactivity, over the sum.
+
+    `reactivity` says how many times faster one hydrogen of each kind is taken than a primary
+    one. The mechanism finds which products there are; if it finds two of one kind (as
+    2-methylbutane has two primary radicals), this is refused, since the shares are by kind.
+    """
+    kinds = kinds_the_mechanism_finds(alkane)
+    if len(set(kinds)) != len(kinds):
+        raise ChemError(f"{alkane} gives several products of one kind; shares here are by kind")
+    counts = hydrogens_by_kind(alkane)
+    missing = [kind for kind in kinds if kind not in reactivity]
+    if missing:
+        raise ChemError(f"give a reactivity for the kinds {missing}")
+    weights = {kind: counts[kind] * reactivity[kind] for kind in kinds}
+    total = sum(weights.values())
+    return {kind: weight / total for kind, weight in weights.items()}
+
+
+def reactivities_from(alkane, shares):
+    """The reactivity of each kind of hydrogen, relative to a primary one, from measured shares."""
+    counts = hydrogens_by_kind(alkane)
+    each = {kind: share / counts[kind] for kind, share in shares.items()}
+    if 1 not in each:
+        raise ChemError("the shares must include the primary kind, which the others are set against")
+    return {kind: value / each[1] for kind, value in each.items()}
+
+
+def _same_temperature(share, alkane, kind, reactivity, temperature, calibrated_at):
+    """The temperature is above zero, and within 20 K of the one the reactivities were set at."""
+    zero = 0 * temperature
+    return temperature > zero and calibrated_at > zero and abs(temperature - calibrated_at) <= quantity("20 K")
+
+
+@law(when=_same_temperature)
+def share_follows_count_times_reactivity(share, alkane, kind, reactivity, temperature, calibrated_at):
+    """A product's share is the number of its hydrogens times their reactivity, over the total.
+
+    Approximate: to 3 percentage points of the share, for a chain in which the hydrogen step
+    decides the product and nothing else does, with reactivities set on another alkane at a
+    temperature within 20 K. For a minor product that can be a factor of two (see the theorems).
+    """
+    return abs(share - product_shares(alkane, reactivity)[kind]) < exact("0.03")
