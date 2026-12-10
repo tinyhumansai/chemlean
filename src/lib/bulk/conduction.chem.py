@@ -364,7 +364,13 @@ def a_conductivity_20_percent_too_high_is_false():
     """Copper with a 25 fs collision time is what the law says, and not 20% over."""
     time = quantity("25 fs")
     sigma = conductivity(_copper, time, _electron)
-    return not drude(sigma * exact("1.2"), _copper, time, _electron, quantity("0 Hz"))
+    return (
+        not drude(sigma * exact("1.2"), _copper, time, _electron, quantity("0 Hz"))
+        and not drude.applies(sigma, _copper, time, -_electron, quantity("0 Hz"))
+        and not drude.applies(sigma, _copper, time, _electron, quantity("-1 Hz"))
+        and not dice_drift_speed.applies(quantity("1 V/m"), quantity("0 fs"), _electron, -_e)
+        and not dice_drift_speed.applies(quantity("0 V/m"), time, _electron, -_e)
+    )
 
 
 @theorem
