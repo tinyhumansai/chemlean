@@ -71,5 +71,7 @@ def neither_side_can_send_a_message():
     )
 
 
-print(f"best plan made in advance: {max(planned(plan) for plan in plans)}")
-print(f"{4 * PAIRS} entangled pairs:    {float(quantum):.3f}")
+@main
+def measure_entangled_pairs():
+    print(f"best plan made in advance: {max(planned(plan) for plan in plans)}")
+    print(f"{4 * PAIRS} entangled pairs:    {float(quantum):.3f}")

@@ -107,5 +107,7 @@ def few_bounce_back_but_some_do():
     return 25_000 < 1 / back < 27_000 and 0 < bounced < 15
 
 
-print(f"aimed straight at gold, it stops {float((head_on * 10**15).value):.1f} fm away")
-print(f"{bounced} of 100000 alpha particles bounced back")
+@main
+def fire_alpha_particles_at_gold():
+    print(f"aimed straight at gold, it stops {float((head_on * 10**15).value):.1f} fm away")
+    print(f"{bounced} of 100000 alpha particles bounced back")

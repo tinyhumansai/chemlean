@@ -23,3 +23,8 @@ ether = molecule(methyl + O + methyl)
 
 assert conserved(ethanol, ether)
 assert ethanol != ether
+
+
+@main
+def oxidize_iron():
+    print(overall)
