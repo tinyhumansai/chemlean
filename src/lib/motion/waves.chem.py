@@ -544,7 +544,7 @@ def one_centimetre_ripples_are_beyond_the_gravity_formulas():
     return (
         abs(real - quantity("0.248 m/s")) < quantity("0.001 m/s")
         and abs(gravity_only - quantity("0.125 m/s")) < quantity("0.001 m/s")
-        and real > 1.9 * gravity_only
+        and real > exact("1.9") * gravity_only
         and not deep_water.applies(gravity_only, ripple, depth, _g)
         and not deep_water.applies(real, ripple, depth, _g)
         and deep_water.applies(real_wave, wave, depth, _g)
