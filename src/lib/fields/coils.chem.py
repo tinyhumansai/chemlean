@@ -398,6 +398,11 @@ def the_steps_of_the_raw_circuits_are_refused_where_they_fail():
     slow = (_volts, z, _henries, _farads, quantity("100 Hz"))
     return (
         not over
+        and not rising_current.applies(quantity("1 V"), _ohm, quantity("0.1 H"), quantity("-1 s"))
+        and not rising_current.applies(quantity("1 V"), -_ohm, quantity("0.1 H"), quantity("1 s"))
+        and not rising_current.applies(1, 1, quantity("0.1 H"), 1)
+        and not swinging_charge.applies(*swing, quantity("-1 ms"))
+        and not current_peak.applies(_volts, -_ohms, _henries, _farads, quantity("1 kHz"))
         and broken > quantity("0.5 A")
         and not swinging_charge.applies(*swing, late)
         and swinging_charge.gap(*swing, late) > exact("5e-5")
