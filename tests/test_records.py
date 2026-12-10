@@ -407,6 +407,20 @@ def test_a_program_with_a_wrong_record_does_not_start(
     assert main([str(path)]) == 0
 
 
+def test_a_wrong_record_is_found_wherever_it_is_opened(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Also inside `@main`, where no name of the program leads to it."""
+    path = tmp_path / "search.chem.py"
+    opened_inside = PROGRAM.replace('tried = record(sums, "sums.jsonl")\n', "").replace(
+        "def search():\n", 'def search():\n    tried = record(sums, "sums.jsonl")\n'
+    )
+    path.write_text(opened_inside)
+    kept(tmp_path, {"claim": "count <= total", "fate": "rejected", "case": "up to 2"})
+    assert main([str(path)]) == 1
+    assert "the record sums.jsonl is wrong: count <= total" in capsys.readouterr().err
+
+
 def test_a_claim_about_a_question_rests_on_its_numbers(tmp_path: Path) -> None:
     path = tmp_path / "search.chem.py"
     path.write_text(
