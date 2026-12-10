@@ -440,9 +440,7 @@ def oxidation_numbers_add_up_to_the_charge():
 @theorem
 def ozone_as_drawn_has_a_middle_atom_at_plus_one():
     """One Lewis form of ozone gives 0, +1, -1. In the hybrid the ends are -1/2 each."""
-    return sorted(oxidation_numbers(ozone)) == [-1, 0, 1] and oxidation_state(ozone, O) == 1 or (
-        sorted(oxidation_numbers(ozone)) == [-1, 0, 1]
-    )
+    return sorted(oxidation_numbers(ozone)) == [-1, 0, 1] and sum(oxidation_numbers(ozone)) == 0
 
 
 @theorem
