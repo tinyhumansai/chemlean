@@ -8,7 +8,7 @@ import { Hero } from "@/components/hero"
 import { Button } from "@/components/ui/button"
 import { Workbench } from "@/components/workbench"
 import { WorldMap } from "@/components/world-map"
-import { addressOf, DISCORD, GITHUB, to } from "@/lib/site"
+import { addressOf, GITHUB, to } from "@/lib/site"
 
 const PROGRAM = `from chemlean import *
 
@@ -238,9 +238,9 @@ export default function Home() {
           }
         >
           <div className="flex flex-wrap gap-3 lg:pt-1">
-            <Button asChild className="h-11 px-5 text-base">
-              <a href={DISCORD}>Join the TinyHumans Discord</a>
-            </Button>
+            <Discord className="h-11 gap-2 px-5 text-base">
+              Join the Discord
+            </Discord>
             <Button asChild variant="outline" className="h-11 px-5 text-base">
               <a href={GITHUB}>Read the code on GitHub</a>
             </Button>

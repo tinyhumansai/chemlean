@@ -1,6 +1,6 @@
 import { Docs } from "@/components/docs"
-import { Button } from "@/components/ui/button"
-import { DISCORD, GITHUB, to } from "@/lib/site"
+import { Discord } from "@/components/discord"
+import { GITHUB, to } from "@/lib/site"
 
 export default function Community({ path }: { path: string }) {
   const link = (title: string, href: string) => (
@@ -23,9 +23,9 @@ export default function Community({ path }: { path: string }) {
           down.
         </p>
         <p>
-          <Button asChild className="h-10 px-4 text-base">
-            <a href={DISCORD}>Join the Discord</a>
-          </Button>
+          <Discord className="h-10 gap-2 px-4 text-base">
+            Join the Discord
+          </Discord>
         </p>
         <h2 id="report-a-mistake">Report a mistake</h2>
         <p>

@@ -20,17 +20,19 @@ const quiet =
 
 function Bar({ path }: { path: string }) {
   const [open, setOpen] = useState(false)
-  const links = [...MAIN, { title: "GitHub", href: GITHUB }].map(({ title, href }) => (
-    <a
-      key={title}
-      href={href}
-      aria-current={path.startsWith(href) ? "page" : undefined}
-      onClick={() => setOpen(false)}
-      className={quiet}
-    >
-      {title}
-    </a>
-  ))
+  const links = [...MAIN, { title: "GitHub", href: GITHUB }].map(
+    ({ title, href }) => (
+      <a
+        key={title}
+        href={href}
+        aria-current={path.startsWith(href) ? "page" : undefined}
+        onClick={() => setOpen(false)}
+        className={quiet}
+      >
+        {title}
+      </a>
+    )
+  )
   return (
     <header className="sticky top-0 z-30 border-b bg-background">
       <div className="flex h-14 items-center gap-6 px-5 sm:px-8">
