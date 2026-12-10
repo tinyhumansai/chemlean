@@ -186,14 +186,13 @@ Ruff's first post measured "~150x faster than Flake8 on macOS (~25x faster if yo
 Flake8 to enable multiprocessing)" ([30 August
 2022](https://notes.crmarsh.com/python-tooling-could-be-much-much-faster)); the current claim
 is 10–100x. Notice how much of the headline is Flake8 being single-process, and that two of
-the three stated reasons are not Rust: a per-file cache ("if you edit a single file in
-CPython and re-run `ruff`, it's 60ms total") and a single pass that reads and parses each
-file exactly once instead of once per wrapped tool. Concurrency alone later took a cold
-check of `black` from 125.2 ms to 36.1 ms on 12 cores ([PR
-13049](https://github.com/astral-sh/ruff/pull/13049)). ty, built on Salsa, claims "between
-10x and 60x faster than mypy and Pyright" without caching and, after editing a load-bearing
-PyTorch file, "recomputes diagnostics in 4.7ms: 80x faster than Pyright (386ms)"
-([astral.sh/blog/ty](https://astral.sh/blog/ty)). Vendor claims throughout.
+the three stated reasons are not Rust: a per-file cache ("if you edit a single file in CPython
+and re-run `ruff`, it's 60ms total") and a single pass that reads and parses each file exactly
+once instead of once per wrapped tool. Concurrency alone later took a cold check of `black`
+from 125.2 ms to 36.1 ms on 12 cores ([PR 13049](https://github.com/astral-sh/ruff/pull/13049)).
+ty, built on Salsa, claims "between 10x and 60x faster than mypy and Pyright" without caching
+and, after editing a load-bearing PyTorch file, "recomputes diagnostics in 4.7ms: 80x faster
+than Pyright (386ms)" ([astral.sh/blog/ty](https://astral.sh/blog/ty)). Vendor claims.
 
 mypy is the closer relative and gives both of Chemlean's options. Caching: a binary
 fixed-format cache "makes incremental builds up to twice as fast", and `--sqlite-cache` is on
@@ -384,8 +383,7 @@ Each item is tied to the evidence above. Code sketches are **proposals**, not fe
 
 - **What does "fast enough" mean here?** No source gives a target for a checker whose
   programs are simulations; Ruff's "~300-500ms is real-time feedback" is about linting.
-  4.75 s for 58 programs may be fine; for 580 it will not be. The harness answers this
-  empirically; no source does.
+  4.75 s for 58 programs may be fine; for 580 it will not be. Only the harness answers it.
 - **Can early cutoff work at all here?** rustc and Salsa get their biggest wins by keying on
   a derived value rather than the source. Chemlean's derived value is a namespace of live
   Python objects, with no stable hash. Is there a hashable summary of a library program's
@@ -501,5 +499,4 @@ draft](https://docs.oasis-open.org/sarif/sarif/v2.2/sarif-v2.2.html) (9 October 
 [llms.txt](https://llmstxt.org/) (3 September 2024).
 
 Measurements in [`measurements.md`](measurements.md) and the microbenchmark figures quoted
-here are my own, taken in this worktree on 2026-12-10; the method is stated there so they
-can be rerun.
+here are my own, taken in this worktree on 2026-12-10; the method is stated there.
