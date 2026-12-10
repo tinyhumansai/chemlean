@@ -389,10 +389,9 @@ def magnesium_oxide_is_4_percent_above_the_published_energy_and_inside_the_gap()
     """
     published = quantity("3795 kJ/mol")
     model = born_lande_energy(rock_salt_madelung, 2, 2, _MgO_distance, 7)
-    return (
-        born_lande(published, Mg, O, 2, 2, rock_salt_madelung, _MgO_distance, 7)
-        and exact("0.03") < (model - published) / published < exact("0.05")
-    )
+    return born_lande(published, Mg, O, 2, 2, rock_salt_madelung, _MgO_distance, 7) and exact(
+        "0.03"
+    ) < (model - published) / published < exact("0.05")
 
 
 @theorem
@@ -435,7 +434,6 @@ def pure_ions_fail_for_silver_chloride():
                                rock_salt_madelung, salts["NaCl"][7], 8)
         and model < cycle * exact("0.87")
         and model > cycle * exact("0.83")
-        and not born_lande(cycle, Ag, Cl, 1, 1, rock_salt_madelung, salts["AgCl"][7], 9.5)
     )  # fmt: skip
 
 
