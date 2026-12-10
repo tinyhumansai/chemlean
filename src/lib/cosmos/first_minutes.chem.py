@@ -115,8 +115,8 @@ def _plasma(t):
 
 def _growth(t, pairs, neutrinos, families):
     """The rate of expansion in 1/s from the energy density, for the numbers of `_plasma`."""
-    density = pi**2 / 30 * (
-        (2 + exact("3.5") * pairs) * t**4 + exact("1.75") * families * neutrinos**4
+    density = (
+        pi**2 / 30 * ((2 + exact("3.5") * pairs) * t**4 + exact("1.75") * families * neutrinos**4)
     )
     return sqrt(8 * pi * density / 3) / (_PLANCK_MASS * _HBAR)
 
@@ -368,3 +368,177 @@ def neutrons_end_up_in_helium(helium, neutrons_per_proton, temperature, ratio):
     of baryons. The mass fraction is a little less than this baryon fraction, by the binding.
     """
     return agrees(helium, 2 * neutrons_per_proton / (1 + neutrons_per_proton), within=exact("0.01"))
+
+
+_threes = (3, quantity("3 MeV"))
+_shown = {}
+
+
+def _ratio(temperature, families=3):
+    share = neutron_share(temperature, families)
+    return share / (1 - share)
+
+
+@theorem
+def a_neutron_outweighs_a_proton_by_1_2933_megaelectronvolts():
+    """From the masses in `nuclides` and `decay`, against the Particle Data Group's value."""
+    return agrees(_Q * _MEV, mass_difference)
+
+
+@theorem
+def the_neutron_life_in_the_nuclide_table_is_the_one_in_the_particle_tables():
+    """NUBASE gives a half-life of 609.8 s. The mean life that follows is 879.8 s, against 878.4 s."""
+    found = _decay.mean_life(_neutron_atom.half_life)
+    return agrees(found, _beta.neutron_mean_life) and abs(_TAU - 878) < 1
+
+
+@theorem
+def a_deuteron_is_bound_by_2_23_megaelectronvolts():
+    """The Particle Data Group quotes 2.23 MeV, and `binding` gives the same for the masses."""
+    freed = _binding.energy_released([_neutron_atom, _hydrogen], [_deuterium])
+    return abs(_B * _MEV - quantity("2.23 MeV")) < quantity("0.006 MeV") and agrees(
+        freed, _B * _MEV
+    )
+
+
+@theorem
+def weak_reactions_hold_the_balance_at_3_megaelectronvolts_and_not_at_0_3():
+    """At 3 MeV the steps in time give the Boltzmann factor. At 0.3 MeV they are 15 times above it."""
+    t = quantity("3 MeV")
+    late = quantity("0.3 MeV")
+    lag = _ratio(late) / exp(-mass_difference / late)
+    return (
+        balance_of_neutrons_and_protons(_ratio(t), t, 3)
+        and not balance_of_neutrons_and_protons.applies(_ratio(late), late, 3)
+        and not balance_of_neutrons_and_protons(2 * _ratio(t), t, 3)
+        and 12 < middle(lag) < 18
+    )
+
+
+@theorem
+def the_weak_rate_falls_behind_near_0_7_megaelectronvolts_and_sooner_with_more_families():
+    """The review puts freeze-out at about 1 MeV, and says more neutrino families make it sooner."""
+    few, many = freeze_out_temperature(2), freeze_out_temperature(4)
+    mid = freeze_out_temperature(3)
+    return quantity("0.6 MeV") < mid < quantity("1 MeV") and few < mid < many
+
+
+@theorem
+def deuterium_waits_until_the_photons_are_few():
+    """It takes 82 keV, not the 100 keV of the review's rough count, which leaves out the tail."""
+    ratio, rough = baryons_per_photon, quantity("0.1 MeV")
+    opens = bottleneck_temperature(ratio)
+    crude = _B * _MEV / log(1 / ratio)
+    return (
+        quantity("0.080 MeV") < opens < quantity("0.085 MeV")
+        and agrees(photons_above_threshold(opens, ratio), 1)
+        and agrees(crude, rough)
+        and photons_above_threshold(rough, ratio) > 1
+        and photons_above_threshold(quantity("0.05 MeV"), ratio) < 1
+    )
+
+
+@theorem
+def photons_hold_deuterium_back_until_the_temperature_falls():
+    """Balanced deuterium is rare above 0.08 MeV, and would outnumber neutrons by 0.06 MeV."""
+    ratio = baryons_per_photon
+    cases = [quantity("0.2 MeV"), quantity("0.1 MeV")]
+    low = deuterium_per_neutron(quantity("0.06 MeV"), ratio, exact("6/7"))
+    return (
+        all(
+            photons_hold_deuterium_back(deuterium_per_neutron(t, ratio, exact("6/7")), t, ratio)
+            for t in cases
+        )
+        and not photons_hold_deuterium_back(1, quantity("0.1 MeV"), ratio)
+        and not photons_hold_deuterium_back.applies(1, quantity("200 MeV"), ratio)
+        and low > 1
+    )
+
+
+@theorem
+def a_seventh_neutron_for_every_proton_makes_a_quarter_helium():
+    """The review counts n/p of about 1/7 and gets 0.25, against the 0.245 that is seen."""
+    helium = 2 * exact("1/7") / (1 + exact("1/7"))
+    cool = quantity("0.05 MeV")
+    return (
+        neutrons_end_up_in_helium(observed_helium, exact("1/7"), cool, baryons_per_photon)
+        and helium == exact("1/4")
+        and not neutrons_end_up_in_helium(observed_helium, exact("1/3"), cool, baryons_per_photon)
+        and not neutrons_end_up_in_helium.applies(
+            observed_helium, exact("1/7"), quantity("0.2 MeV"), baryons_per_photon
+        )
+    )
+
+
+@theorem
+def the_steps_in_time_give_5_percent_more_helium_than_is_seen():
+    """0.258 against 0.245 +- 0.003. The two disagree by more than the bounds allow."""
+    found = helium_share(3, baryons_per_photon)
+    over = (found - observed_helium.value) / observed_helium.value
+    return not agrees(found, observed_helium) and exact("0.03") < over < exact("0.07")
+
+
+@theorem
+def each_neutrino_family_adds_about_0_013_helium():
+    """The review gives 0.013 for each. Here 3 families give 0.258, and 2 and 4 give 0.244 and 0.270."""
+    two, three, four = (helium_share(n, baryons_per_photon) for n in (2, 3, 4))
+    return two < three < four and abs((four - two) / 2 - exact("0.013")) < exact("0.001")
+
+
+@theorem
+def after_the_bottleneck_opens_neutrons_only_decay():
+    """From 0.1 MeV to the bottleneck the neutron share falls as `decay` says for the neutron."""
+    opens = bottleneck_temperature(baryons_per_photon)
+    early = quantity("0.1 MeV")
+    wait = age_at(opens, 3) - age_at(early, 3)
+    left = neutron_share(opens, 3) / neutron_share(early, 3)
+    expected = _decay.chance_to_survive(wait, _neutron_atom.half_life)
+    return abs(left / expected.value - 1) < exact("0.01") and wait > quantity("50 s")
+
+
+@theorem
+def helium_forms_after_about_three_minutes():
+    """The plasma has cooled to the bottleneck temperature after 186 s."""
+    return (
+        quantity("175 s")
+        < age_at(bottleneck_temperature(baryons_per_photon), 3)
+        < quantity("195 s")
+    )
+
+
+@theorem
+def this_epoch_is_far_outside_the_range_of_the_expansion_of_today():
+    """Distances were a billionth of today's, and the pairs and light are what set the rate."""
+    t = bottleneck_temperature(baryons_per_photon)
+    size = _expansion.background_temperature * _constants.boltzmann / t
+    rate = radiation_rate(quantity("3 MeV"), 3)
+    energy = pi**2 / 30 * exact("43/4") * quantity("3 MeV") ** 4
+    energy = energy / (_constants.reduced_planck * _c) ** 3
+    return (
+        size < exact("1e-8")
+        and not _expansion.friedmann.applies(rate, size)
+        and agrees(_expansion.critical_density(rate) * _c**2, energy)
+    )
+
+
+@theorem
+def the_two_formulas_fail_outside_their_ranges():
+    """Electron pairs half gone, at 0.3 MeV, change the rate by 38%, and the weak rate by 40%."""
+    t = quantity("0.3 MeV")
+    return (
+        not radiation_rate.applies(t, 3)
+        and radiation_rate.gap(t, 3) > exact("0.3")
+        and not weak_rate.applies(t)
+        and weak_rate.gap(t) > exact("0.3")
+    )
+
+
+@theorem
+def lithium_is_three_times_scarcer_than_the_other_abundances_say():
+    """An open problem. The stars give 1.6e-10 per hydrogen, against 4.7e-10 expected.
+
+    Nothing here explains it, and nothing here works lithium out: the number expected is the
+    review's, from a full network of nuclear reactions.
+    """
+    seen, expected = lithium_seen, lithium_expected
+    return not agrees(seen, expected) and exact("2.8") < expected.value / seen.value < exact("3.2")
