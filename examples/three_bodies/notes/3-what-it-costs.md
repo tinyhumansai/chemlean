@@ -1,22 +1,23 @@
 # What does the method cost?
 
-[`three_body_fates.chem.py`](../three_body_fates.chem.py) says that its error bound grows by less than half a
-bit a step, so that `n` steps need a number of bits that grows as `n`. This note checks that claim, says what it
-does not mean, and shows how to do the same with far less work.
+[`three_body_fates.chem.py`](../three_body_fates.chem.py), *the program* here, says that moving on by a step
+costs at most 0.31 bits, so that `n` steps need a number of bits that grows as `n`. This note proves that, says
+what it does not mean, and shows how to do the same with far less work. That is done in
+[`three_body_ellipsoid.chem.py`](../three_body_ellipsoid.chem.py), *the ellipsoid program*.
 
 ## Short answers
 
 1. **Moving on by a step costs at most 0.307 bits.** This is proved below, for all masses.
-2. **The program can lose much more, so its claim is false as written.** Near close approaches it lost up to 44
-   bits in a step (measured). The cause and a cure are below.
-3. **With the cure, `n` steps take at most `0.307 n` bits plus logarithms.** The time is of order `n^5` at most
+2. **The program now keeps to this.** It once lost up to 44 bits in a step near close approaches, and could start
+   over for ever. Both faults are mended, and measured again below.
+3. **So `n` steps take at most `0.307 n` bits plus logarithms.** The time is of order `n^5` at most
    with schoolbook products, and `n^(4 + o(1))` with fast ones.
 4. **The cost is not polynomial in the size of the start.** Below is a family of starts of about `2 k` digits that
    needs over `12 * 10^k` steps. This is proved.
 5. **Is there a computable limit on the steps, from the start alone?** We found no answer. It is the same
    question as whether this fate can be decided.
 6. **The best cure for the cost is an ellipsoid of errors in place of a ball.** It settles the 3-4-5 problem in
-   about 11 s in place of about 700 s, with 160 bits in place of 750 (measured).
+   8 to 14 s of computing with 160 bits. The program takes 806 s with 800 (measured).
 
 ## Words and units
 
@@ -69,7 +70,7 @@ so in this test `H` need not grow with time.
 
 ## Proof: what rounding adds
 
-This part holds if the short `sizes` are kept to 32 bits *of their own value*. They are not, today.
+This part holds as the short `sizes` are kept to 32 bits *of their own value*, which was not so at first.
 
 Let `E` be the sum of the errors of all Taylor coefficients of an arrow, for its worst direction. By Cauchy,
 coefficient `k` of an arrow is at most `(d / 4) 4^-k`. Then, in ulps:
@@ -105,30 +106,33 @@ makes:
 **Starting over** with `3/2` as many bits ends with at most `3/2` of the bits needed. If a run costs `B^4`, all
 the runs together cost at most `(3/2)^4 / (1 - (2/3)^4) = 6.3` times a run with just enough.
 
-## Where the program breaks this
+## Where the program broke this, and what was changed
 
 [Note 1](1-are-the-answers-right.md) and [note 2](2-every-escape-is-found.md) found the same fault on their own:
-closer than about `2^-15`, `fate` starts over for ever. Here is what it does to the cost. Two bodies of mass 1
-fall on each other from 1 m, with a third 50 m away. All numbers are measured.
+closer than about `2^-15`, `fate` started over for ever. Three things were the cause. All three rounded to a
+share of the *whole start*, and not of the number at hand.
 
-- **More bits do not help.** With 256, 384, 576, 864 and 1296 bits the run stops each time after 132 steps, at
-  `2^-15.1`. With a sideways speed of 1/1000 m/s, so that they miss, it does the same.
-- **Cause.** `_Series` keeps sizes to `2^-32` of the *unit*, rounded up, even if the true size is near 0. In the
-  recursion for the cube this adds a factor of up to `3 * 2^-32 / d^2` at each *order*. That nears 1 as `d`
-  nears `2^-15`. The orders grow with the bits, so the error grows as `2^(constant * bits)`.
-- **`_shorten` makes it worse.** It keeps only 32 bits below the error. Rounding is then *relative* to the
-  bound, and costs `log2(1 + rounding / W)` bits a step that more digits do not win back. A fall started with
-  864 bits was down to 192 when it stopped. It lost 44 bits in one step.
-- **The 3-4-5 problem feels it.** 25 of its 7246 steps lost more than 0.307 bits, and one lost 0.98.
-- **Cure, tested.** With `_COARSE = 128` and 384 bits, no step of these falls lost over 0.15 bits. The sideways
-  fall passes its closest point, at `2^-27.6`. With 64 it passes too, but the straight fall lost 16 bits in one
-  step. The lasting cure is to scale sizes by the size of each series, and to keep `32 + 6.5 log2(1/d) + log2 N`
-  bits in `_shorten`, plus the terms above for `H` and the masses. The proof then holds.
-- **The 96-bit numbers stop at about `2^-29`**, where `h^2` is near `2^-96`. For closer passes `_FINE` must grow
-  as `3 log2(1/d) + 20`.
+- **The short sizes** had 32 bits of the unit, even if the true size was near 0. In the recursion for the cube
+  this added a factor of up to `3 * 2^-32 / d^2` at each order. That nears 1 as `d` nears `2^-15`. The orders
+  grow with the bits, so more bits did not help. *Now* each series keeps 32 bits of its own largest number.
+- **`_shorten` kept only 32 bits** below the error, so rounding was *relative* to the bound. *Now* it keeps
+  `7 log2(1/d)` more, and some for `H`, the masses, and the number of orders.
+- **Sizes of steps had 96 bits**, which end at `d = 2^-29`. *Now* they have a quarter of the bits, if that is
+  more.
 
-So "`n` bits for `n` steps" holds for the *method*. In the program it was seen to hold while `d` stays above
-about `10^-3`.
+Two bodies of mass 1 fall on each other from 1 m, with a third 50 m away, for 400 steps. The distance is a share
+of those 50 m. Measured again, after the change:
+
+| sideways speed | bits | closest | bits lost a step: mean | largest | before the change |
+| --- | --- | --- | --- | --- | --- |
+| 0 | 256 | `2^-35.6` | 0.182 | 0.204 | stopped at `2^-15.1` |
+| 0 | 576 | `2^-35.6` | 0.179 | 0.204 | the same |
+| 1/1000 m/s | 256 | `2^-27.6` | 0.147 | 0.204 | the same |
+| 1/1000 m/s | 576 | `2^-27.6` | 0.145 | 0.204 | the same |
+
+No step lost over 0.307 bits, so "`n` bits for `n` steps" now holds in the program as it does for the method.
+The 3-4-5 problem was followed for 7300 steps with 800 bits. None of them lost over 0.194 bits. Before, 25 did
+lose over 0.307, and one lost 0.98.
 
 ## Steps from time and closeness
 
@@ -179,13 +183,14 @@ found no proof by others for three bodies and Newton's gravity. What is near:
 - [Miranda and Ramos (2025)](https://arxiv.org/abs/2512.19156) prove that flat billiards can compute anything,
   so some of their paths are undecidable. This is not proved for three bodies.
 
-## Measured: bits and seconds
+## Measured: bits and seconds of the program
 
-Bits lost a step, in `W`, after the first 20 steps. 0.307 is proved for moving on.
+Bits lost a step, in `W`, after the first 20 steps. 0.307 is proved for moving on. The first row is new. The
+others, and the table of seconds, are from before the change, which does not touch such distances.
 
 | start | steps | mean | largest |
 | --- | --- | --- | --- |
-| masses 3, 4, 5 at rest, 750 bits | 7246 | 0.100 | 0.98 (see above) |
+| masses 3, 4, 5 at rest, 800 bits | 7300 | 0.098 | 0.194 |
 | light visitor and a pair | 580 | 0.099 | 0.137 |
 | three equal masses | 1480 | 0.100 | 0.185 |
 | calm orbit, third mass 1/1000 | 1480 | 0.102 | 0.135 |
@@ -208,40 +213,35 @@ The machine was shared and busy, so seconds are good to about 30%.
 
 ## Faster, with the same rigour
 
-The prototype uses whole numbers for the motion and the ellipsoid, and floats, rounded up, for upper bounds. It
-is a test of speed, and not for the repository, which allows no floats there.
+[`three_body_ellipsoid.chem.py`](../three_body_ellipsoid.chem.py) has the same `fate`, with the same answers.
+Everything that counts is a whole number, and every bound is rounded up. The docstring beside each bound has its
+proof. This is the idea. Here `G = 1`.
 
 ### 1. An ellipsoid in place of a ball
 
-Keep a matrix `P`. The error `e`, of places and velocities, satisfies `e^T P^-1 e <= 1`. Use two arrows
-(Jacobi's, scaled by the roots of their reduced masses), so `e` has `4 D` parts. Then the size of `e` is the
-size that `U` and `V` measure. For each step:
+Keep a matrix `P`. The error `e`, of places and of `h` times the velocities, satisfies `e^T P^-1 e <= 1`. Use two
+arrows (Jacobi's, scaled by about the roots of their reduced masses), so `e` has `4 D` parts. Then the size of
+`e` is the size that `U` and `V` measure. For each step:
 
-1. Find the Taylor polynomials `p` of the motion, and `Y` of its linear part `Y'' = A(p) Y`. 64 bits and about
-   20 orders do for `Y`. `M` is the matrix that takes an error at the start of the step to the end.
-2. Bound what is left over, in the measure `sqrt(s) |place| + |velocity|`. A *defect* is how far a polynomial is
-   from solving its equation (see 2 below). The bound is
+1. Find the Taylor polynomials `p` of the motion, and `Y` of its linear part `Y'' = h^2 A(p) Y`. Fewer bits and
+   orders do for `Y`. At the end of the step `Y` is the matrix `M` that takes an error there from the start.
+2. Bound what is left over: `z = (true motion) - p - Y e`. It starts at the rounding of the start, and
+   `z'' = h^2 A z + (defects)`. A *defect* is how far a polynomial is from solving its equation. They are those
+   of `p`, those of `Y` times `|e|`, and `h^2 K u^2`, which is what the linear part leaves out. Here `u` bounds the
+   error during the step, and `K` is the sum of `3 (m_i + m_j)^(3/2) / (sqrt(m_i m_j) d^4)`.
+3. Set `P` to `(1 + t) M P M^T + (1 + 1/t) Z`, where `Z` holds `z`. Any `t > 0` will do, and `2^-13` is used.
 
-       w = e^x ( defect of p + (defect of Y) |e| + h K u^2 ),   K = sum of 3 (m_i + m_j)^(3/2) / (sqrt(m_i m_j) d^4).
-
-   `u` bounds the error during the step: `U` from `_grow` with the size of `P`, plus the defect of `p`. `K u^2`
-   is all that the linear part leaves out, as the second derivative of `a / |a|^3` is at most `6 / |a|^4`. (Here
-   `G = 1`, and `d` is the least distance in the step, less `d / 256`.)
-3. Set `P` to `(1 + t) M P M^T + (1 + 1/t) w^2 I`, with `1/s` on the places. Add the rounding to the diagonal.
-   Any `t > 0` will do. Use a power of 2 near 1 over the number of steps.
-
-**Why it is certain.** Let `u(t)` be the true motion less `p`, and `z = u - Y e`. Both equations in integral
-form give `z'' = A z + (defects) + (at most K u^2)`. So `sqrt(s) |z| + |z'|` is at most `w`, by the same
-argument as in `_grow`. The bound `u <= d / 256` holds at the start, and the estimate returns less, so it holds
-throughout. The true error is thus `M e + z`. For `e` in the ellipsoid of `P`, `M e` is in that of `M P M^T`,
-*exactly*. For any `t > 0` and any `v`, `(v.(a + b))^2 <= (1 + t) (v.a)^2 + (1 + 1/t) (v.b)^2`. So the sum lies
-in the ellipsoid of step 3. (Lohner's method must wrap a box in turned axes
-at each step. A linear map turns an ellipsoid into another one, so nothing is wrapped.)
+**Why it is certain.** Let `a` and `b` be the defects of places and velocities, summed over the step and added to
+the errors at its start. Then `U <= a + sum of V` and `V <= b + x^2 (sum of U)`, with `x^2 = h^2 s`. So `U <=
+cosh(x) (a + b)` and `V <= cosh(x) (x^2 a + b)`. This bounds `u`, from the size of `e`, and then `z`. For `e` in
+the ellipsoid of `P`, `M e` is in that of `M P M^T`, *exactly*. For any `t > 0` and any `v`, `(v.(a + b))^2 <= (1
++ t) (v.a)^2 + (1 + 1/t) (v.b)^2`. So the sum lies in the ellipsoid of step 3. (Lohner's method must wrap a box
+in turned axes at each step. A linear map turns an ellipsoid into another one, so nothing is wrapped.)
 
 **What it costs in bits.** Unroll step 3 with `t = 1/n`. The size of `P` is at most
-`e (n + 1) * sum of (stretch from step k to n)^2 w_k^2`. So the bits lost are the true stretch of the linear
-motion, plus about `log2 n`. This holds while `K u^2` and the defect of `Y` stay small, so leave 30 to 40 bits
-spare at the end. In the worst case they are still of order `n`, as chaos really stretches errors.
+`e (n + 1) * sum of (stretch from step k to n)^2 w_k^2`, with `w_k` the size of what step `k` adds. So the bits
+lost are the true stretch of the linear motion, plus about `log2 n`. In the worst case they are still of order
+`n`, as chaos really stretches errors.
 
 ### 2. Check the polynomial, not each coefficient
 
@@ -257,43 +257,55 @@ pair, with `S` and `W` the computed polynomials for `|a|^2` and `|a|^-3`:
 - The least and greatest of `S` come from 9 points and a bound on `S''`.
 
 This proof needs no Cauchy bound, and works for any step for which the numbers come out small. So the step may
-follow how fast the coefficients really fall. About 2.6 bits an order is good.
+follow how fast the coefficients really fall. The program aims at 2.3 bits an order.
+
+### 3. Give each pair a length of its own
+
+The prototype of all this, with floats, stopped at a pass at `2^-27.6`, with any number of bits. **The cause** was
+the range of `S`. It was worked out with every coefficient cut to `2^-60` of the *unit*. At a distance of
+`2^-25.4`, where it stopped, `S` is `2^-51`, so 9 bits were left. The bound then said that `S` might reach 0, and no
+step was ever short enough. With that one line mended it passes. This is the mistake of `_COARSE` again, and the
+64 bits of `Y` had it too.
+
+So the ellipsoid program measures each pair in a power of 2 near its own distance `d`. `S` and `W` are then
+near 1. A rounding in the pull is `2^-B / d^3` large, but the step has `h^2` of order `d^3`. So it moves the bodies
+by about `2^-B`, at any `d`, and the cost of closeness is gone from the rounding.
 
 ### What was gained
 
-Seconds to the same proven fate. The same body leaves in every case. (The 700 s run did not test for the fate.
-`fate` found it at step 7016, with 800 bits, in 826 s. That row is elapsed time, and the rest is CPU time.)
+CPU seconds to the same proven fate, on a shared and busy machine, so each is a range, or good to about a third. The same body leaves
+in each case. `speed` is one that it keeps for ever. It depends on when the test is made.
 
-| start | program | prototype | faster |
+| start | program | ellipsoid program | faster |
 | --- | --- | --- | --- |
-| masses 3, 4, 5 | 7266 steps, 750 bits, 700 s | 2100 steps, 160 bits, 11 s | **about 60 times** |
-| light visitor | 264 steps, 192 bits, 6.6 s | 52 steps, 120 bits, 0.30 s | 22 times |
+| masses 3, 4, 5 | 7016 steps, 800 bits, 806 s: at 61.31 s, speed over 1.095 | 1652 steps, 160 bits, 8 to 14 s: at 61.44 s, speed over 1.893 | **60 times or more** |
+| the same, 128 bits | | 1568 steps, 6 to 10 s: at 61.41 s, speed over 1.890 | |
+| light visitor | 264 steps, 192 bits, 3.1 to 5.4 s: at 4.26 s, speed over 1.260 | 44 steps, 160 bits, 0.3 to 0.4 s: at 4.52 s, speed over 1.320 | 10 to 14 times |
 
-- **Per step**, at 192 to 384 bits and equal order: 0.023 to 0.055 s for the program, 0.006 to 0.011 s with
-  defects, and 0.008 to 0.012 s with the ellipsoid too.
-- **The ellipsoid is what allows long steps.** With a ball, the 3-4-5 run used up 400 bits in 226 of them.
-- **Calm motion** now costs almost nothing in bits: 48 bits in 6000 steps, about 0.002 a step at the end.
-- **Of 54 starts** with a visitor and a pair, 31 were settled in 3000 steps, in at most 14 s each. Five of them
-  had been settled by the program, in at most 600 steps, and all five agree.
-- **Truly unstable motion** gains least. Three in a line lost 5 bits a unit of time, in place of 9.
+- **More bits cost little.** The 3-4-5 problem took 13 to 21 s with 200 bits, and 19 to 31 s with 240.
+- **Per step**, the best of 16, in a plane: 4.4, 6.7, 14 and 27 ms at 192, 256, 384 and 512 bits. The program took
+  10, 16, 35 and 61 ms, for steps that are four to six times as short.
+- **Bits lost**, with 200 to start with: 65 in 1500 steps of the 3-4-5 problem, 41 in 400 steps of three equal
+  masses, and 29 in 400 steps of the calm orbit, which is 200 s of it.
+- **Truly unstable motion** gains least. Three in a line lost 192 bits in 60 s, so about 3.2 bits a second.
+- **Of 54 starts** with a visitor and a pair, 34 were settled in 3000 steps, in at most 23 s each, and 33 of them
+  with 160 bits. The prototype settled 31. Five had been settled by the program, in at most 600 steps, and all
+  five agree on the body that leaves.
+- **Close bodies.** Two that start `2e-30` apart next to a third are settled with 216 bits. Masses of
+  `1e-20` and `1e12` next to 1 are followed too.
 
-**Checks.** In the same steps with 320 or 400 bits, the sharper motion stayed inside the ellipsoid at all 40
-places looked at, for five starts. `e^T P^-1 e` was at most 2e-5, so the bounds are roomy. With gravity changed
-by `1e-32` it was over `1e14`, so the check can fail. In the same steps as the program, the two sets of bounds
-overlapped for all of 300 steps and three starts.
+**Checks.** The theorems of the file push an error that is known, along an ellipsoid that reaches just that far.
+It stays within 1 part in 100 of the edge, and inside, for 60 steps of a fall. So the linear part has next to
+nothing to spare there. The bounds within a step are held against the laws of Newton with too few orders and too
+few bits, where they matter. Each bound was also broken on purpose. Among those that no theorem notices are small
+roundings, and single parts of the error of the tides (`_tides`), which the others cover.
 
-**What gave little.** Halving squares saves 11 to 20% of the program at up to 384 bits, with every digit the
-same. A quick unproved pass to choose the bits can save only the runs that fail: a factor of 6.3 in theory, and
-less as costs grow as `B^2` here. With the ellipsoid, 160 bits did for 29 of the 31 settled starts.
-
-**Limits of the prototype.** 64 bits for `Y` are too few near collisions. A fall past `5e-7` failed with 400
-bits, and passed with 160 bits for `Y`. In the 3-4-5 run, 100 bits for `Y` lost 84 bits in place of 110, but
-took longer. A pass at `2^-27.6` stopped it, in the choice of the step, and we did not find out why. Its floats
-underflow above 480 bits, so it refuses those.
+**Limits.** The choice of the step, of the orders, and of the bits for `Y` is by trial, and only costs time. That more bits always help is argued in
+the docstring of `fate`, and not proved in detail.
 
 ## What to do
 
-1. Mend `_COARSE` and `_shorten` first. As it is, `fate` can run for ever.
-2. Put the defects in place of the error of each coefficient, and test them alone. Then add the ellipsoid,
-   with bounds in whole numbers. Keep the ball to bound `u` in a step.
-3. Correct the docstring: 0.307 bits a step for moving on, about 0.1 measured, and steps up to `10^k` or more.
+1. Done: `_COARSE`, `_shorten`, and the 96 bits are mended, and the docstring says 0.31 bits a step.
+2. Done: the defects and the ellipsoid, in whole numbers.
+3. Prove the bounds of the ellipsoid program in Lean, one docstring at a time.
+4. Coefficients by fast power series would save a factor near `n` for very long runs. Nobody has tried it here.
