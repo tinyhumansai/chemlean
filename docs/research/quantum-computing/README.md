@@ -66,9 +66,9 @@ the `gh` CLI on 2026-12-10.
 | System | Year | Describes | Runs or compiles by | License | Maintained (evidence) | Link |
 | --- | --- | --- | --- | --- | --- | --- |
 | Knill's pseudocode | 1996 | quantum registers on a classical machine (QRAM) | on paper | report | historical | [OSTI](https://www.osti.gov/biblio/366453) |
-| QCL | 1998 | procedural programs, C-like | its own simulator | GPL (site) | historical; thesis 2009 | [site](https://www.itp.tuwien.ac.at/~oemer/qcl.html) |
+| QCL | 1998 | procedural programs, C-like | its own simulator | source on site (license not checked) | historical; last thesis revision 2009 | [site](https://www.itp.tuwien.ac.at/~oemer/qcl.html) |
 | QPL | 2004 | typed functional programs, superoperator semantics | on paper | paper | historical | [doi](https://doi.org/10.1017/S0960129504004256) |
-| Quipper | 2013 | circuit families, embedded in Haskell | generates circuits | BSD (site, unchecked) | no recent release found | [doi](https://doi.org/10.1145/2491956.2462177) |
+| Quipper | 2013 | circuit families, embedded in Haskell | generates circuits | not checked | no recent release found | [doi](https://doi.org/10.1145/2491956.2462177) |
 | LIQUi\|> | 2014 | circuits and Hamiltonians, F# | simulator to ~30 qubits | binary only | last commit 2018-08-23; superseded by Q# | [arXiv](https://arxiv.org/abs/1402.4467) |
 | Quil | 2016 | instructions for a quantum abstract machine | quilc compiler | Apache-2.0 | spec commit 2026-09-25 | [repo](https://github.com/quil-lang/quil) |
 | OpenQASM 3 | 2021 | circuits, real-time control, timing, pulses | many compilers | Apache-2.0 | spec v3.1.0 2024-05-15; commits 2026-12 | [repo](https://github.com/openqasm/openqasm) |
@@ -98,7 +98,7 @@ the `gh` CLI on 2026-12-10.
 | SimuQ | 2024 | Hamiltonians on sites, analog compilation | solver to pulses | BSD-3-Clause-Clear | 0.3.1 2024-07-22; no later commit | [repo](https://github.com/PicksPeng/SimuQ) |
 | Bloqade | 2023 | Rydberg atom programs | Braket, emulator | Apache-2.0 (analog) | bloqade v0.38.0, 2026-11-20 | [repo](https://github.com/QuEraComputing/bloqade-analog) |
 | Pulser | 2021 | neutral-atom pulse sequences | Pasqal devices, emulator | Apache-2.0 | v1.10.2, 2026-12-09 | [repo](https://github.com/pasqal-io/Pulser) |
-| OpenPulse | 2018 | microwave pulses, in OpenQASM `defcal` | vendor backends | Apache-2.0 | IBM dropped pulse support in 2025 | [spec](https://doi.org/10.1145/3505636) |
+| OpenPulse | 2020 | microwave pulses, in OpenQASM `defcal` | vendor backends | part of the OpenQASM spec | IBM dropped pulse support in 2025 | [spec](https://doi.org/10.1145/3505636) |
 | HamLib | 2024 | dataset of qubit Hamiltonians, 2 to 1000 qubits | data files | open data | paper 2024-12 | [doi](https://doi.org/10.22331/q-2024-12-11-1559) |
 | OpenFermion | 2017 | fermion and qubit operators | Python | Apache-2.0 | v1.8.1, 2026-07-17 | [repo](https://github.com/quantumlib/OpenFermion) |
 | PennyLane | 2018 | differentiable hybrid programs | Python, Catalyst | Apache-2.0 | v0.46.0b2, 2026-11-16 | [repo](https://github.com/PennyLaneAI/pennylane) |
