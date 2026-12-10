@@ -299,8 +299,10 @@ def _debye_integral(x):
 
     The sum is done with 16 steps a unit and again with 8. Simpson's error falls with the fourth
     power of the step, so the two differ by about 15 times the error of the finer one. The bound
-    is twice that difference over 15: an estimate, not a proof, that is 4e-10 of a unit at x = 1
-    and 8e-8 at x = 0.23 (their errors are 3e-8 and 2e-9). The sum is cut at 60, where the rest
+    is twice that difference over 15: an estimate, not a proof. At x = 1 it is 5e-8 (the finer sum
+    is off by 2.6e-8, found with 16 times the steps) and at x = 0.23 it is 3e-9 (off by 1.7e-9);
+    the old sum with 8 steps was off by 4e-7 and 3e-8, with bounds of 1e-47. The sum is cut at 60,
+    where the rest
     of the integral is under 2e-19, and that is not in the bound.
     """
     top = x if x < 60 else exact(60)
