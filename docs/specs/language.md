@@ -13,10 +13,9 @@ Every false theorem or assertion is reported. Any other error stops that program
 lines may depend on the one that failed. Float literals are rejected before the
 program runs: `18.015` is not exactly 18.015, so write `exact("18.015")`.
 
-Two operators differ from Python, which would round them to floats. Dividing whole numbers
-gives an exact fraction, so `1 / 10 + 2 / 10 == 3 / 10` is true, and so does a negative power,
-such as `10**-1`. Comparing a float made any other way, such as by `math.sqrt(2)`, is an error.
-Printing one is fine.
+Two operators differ from Python, which would round them to floats. Dividing whole numbers gives an exact
+fraction, so `1 / 10 + 2 / 10 == 3 / 10` is true, and so does a negative power, such as `10**-1`. Comparing a
+float made any other way, such as by `math.sqrt(2)`, is an error. Printing one is fine.
 
 ## Where a program starts
 
@@ -27,10 +26,7 @@ from chemlean import *
 
 burn = balance(methane + oxygen >> carbon_dioxide + water)
 
-
-@theorem
-def nothing_is_lost():
-    return mass(burn.reactants) == mass(burn.products)
+ @theorem def nothing_is_lost():     return mass(burn.reactants) == mass(burn.products)
 
 
 @main
@@ -42,8 +38,7 @@ def burn_methane():
 no problems, it calls the `@main` function, wherever in the file that is. So what a program shows
 never rests on a claim that turned out false.
 
-Write what the program prints in a comment just above `@main`, so a reader sees the result
-without running it:
+Write what the program prints in a comment just above `@main`, so a reader sees the result without running it:
 
 ```python
 # Prints:
@@ -66,8 +61,7 @@ the program really prints.
 
 ## Chemistry
 
-Chemistry is built from variables. Every element is one, named by its symbol, so a typo is an
-undefined name.
+Chemistry is built from variables. Every element is one, named by its symbol, so a typo is an undefined name.
 
 ```python
 methane = molecule(C + H * 4)
@@ -89,10 +83,9 @@ burn = reaction(methane + 2 * oxygen >> carbon_dioxide + 2 * water)
 | `2 * hydrogen + oxygen` | a mixture |
 | `2 * hydrogen + oxygen >> 2 * water` | a reaction |
 
-Adding atoms builds one molecule, and adding molecules makes a mixture. `molecule` and `ion`
-mark where one becomes the other: `H * 2 + O * 2` is hydrogen peroxide, while
-`molecule(H * 2) + molecule(O * 2)` is hydrogen and oxygen. Loose atoms cannot react, so write
-`molecule(Na)` for sodium metal.
+Adding atoms builds one molecule, and adding molecules makes a mixture. `molecule` and `ion` mark where one
+becomes the other: `H * 2 + O * 2` is hydrogen peroxide, while `molecule(H * 2) + molecule(O * 2)` is hydrogen
+and oxygen. Loose atoms cannot react, so write `molecule(Na)` for sodium metal.
 
 A formula is enough to balance and weigh. It does not tell isomers apart: two formulas are equal
 when they have the same atoms and charge, in any order. To say more, draw the bonds.
@@ -126,10 +119,9 @@ assert formula(ethanol) == formula(ether)
 Draw every hydrogen. An atom that cannot form its bonds is an error, so a forgotten one is
 found. Metals such as iron are not checked, because no simple rule covers them.
 
-Two drawings are equal when they show the same molecule, however each was written. Their atoms
-must be joined alike, with the same net charge, unpaired electrons, and hands. Where the double
-bonds and charges are drawn makes no difference, so both drawings of benzene are equal. Moving a
-hydrogen does.
+Two drawings are equal when they show the same molecule, however each was written. Their atoms must be joined
+alike, with the same net charge, unpaired electrons, and hands. Where the double bonds and charges are drawn
+makes no difference, so both drawings of benzene are equal. Moving a hydrogen does.
 
 Two comparisons are errors, because the answer is not known:
 
@@ -161,14 +153,12 @@ Common molecules are ready to use, such as `water`, `methane`, and `glucose`:
 `water == H - O - H` is true and `water == H * 2 + O` is an error. `glucose` is the most common
 form in water, beta-D-glucopyranose. A program can give any of these names its own meaning.
 
-Results print as ordinary formulas, such as `CH4 + 2 O2 -> CO2 + 2 H2O`. Programs cannot be
-written that way: apart from `read_smiles` and `read_inchi`, text is not accepted where
-chemistry is expected.
+Results print as ordinary formulas, such as `CH4 + 2 O2 -> CO2 + 2 H2O`. Programs cannot be written that way:
+apart from `read_smiles` and `read_inchi`, text is not accepted where chemistry is expected.
 
 ## Vocabulary
 
-Functions that take a substance or mixture also take a formula or drawing, as in
-`mass(H * 2 + O)`.
+Functions that take a substance or mixture also take a formula or drawing, as in `mass(H * 2 + O)`.
 
 | Name | Result |
 | --- | --- |

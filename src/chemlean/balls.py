@@ -36,6 +36,7 @@ class Keeping(ContextDecorator):
     """
 
     def __init__(self, bits: int) -> None:
+        """Say how many bits to keep. Nothing changes until the block begins."""
         self._kept, self._before = bits, list[int]()
 
     def __enter__(self) -> None:

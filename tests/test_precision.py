@@ -202,7 +202,8 @@ def test_bodies_can_be_followed_with_more_digits() -> None:
 def test_a_followed_body_holds_the_exact_result_of_its_steps(n: int) -> None:
     """On a line, the same steps of a spring can be worked out in fractions, with no rounding."""
     stiffness, length, step = Fraction(3), Fraction(1), Fraction(1, 70)
-    masses, places, speeds = [Fraction(1), Fraction(2)], [Fraction(0), Fraction(7, 3)], [0, 0]
+    masses, places = [Fraction(1), Fraction(2)], [Fraction(0), Fraction(7, 3)]
+    speeds = [Fraction(0), Fraction(0)]
 
     def pulls() -> list[Fraction]:
         force = stiffness * (places[1] - places[0] - length)
