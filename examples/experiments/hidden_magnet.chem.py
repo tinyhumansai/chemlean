@@ -1,0 +1,110 @@
+"""Electrons notice a magnet that they never touch (Tonomura and others, 1986).
+
+A magnetic field is hidden inside a ring. One part of an electron's wave goes through the hole, and
+the other goes around outside. Neither meets any field, so no force acts. Still the stripes that
+the two make together are shifted, as Aharonov and Bohm had said in 1959.
+
+To be sure that no field leaks out, Tonomura's group closed the ring into niobium and cooled it. A
+superconductor keeps fields in, and it only holds whole steps of flux, of h / 2e. So the stripes may
+shift by nothing or by half of their spacing, and by nothing in between. That is what they saw.
+The numbers are from Phys. Rev. Lett. 56, 792 and Phys. Rev. A 34, 815 (1986).
+"""
+
+from chemlean import *
+
+constants = use("constants")
+geometric_phase = use("geometric_phase")
+superconductivity = use("superconductivity")
+
+e, h = constants.elementary_charge, constants.planck
+step = superconductivity.flux_quantum
+
+# The magnet in the ring is 1 um wide and 20 nm thick, and its field was about 0.95 T when warm.
+warm_flux = quantity("0.95 T") * quantity("1 um") * quantity("20 nm")
+
+
+def shift(flux):
+    """How far the stripes move, as a share of their spacing, from the phase between both ways."""
+    return geometric_phase.hidden_phase(e, flux) / (2 * pi)
+
+
+def brightness(flux, place):
+    """How bright it is at a place, counted in stripes, if both ways are as strong."""
+    return (1 + phase(2 * pi * (place + shift(flux)))).probability / 4
+
+
+@theorem
+def the_way_does_not_matter_but_the_flux_does():
+    """Any loop through the hole has the same phase, and a loop that misses the ring has none.
+
+    The corners are in any unit of length, with the flux at 0. Seen from close by, the part of the
+    ring that the two ways enclose is a long thin magnet.
+    """
+    near = [(exact(x), exact(y)) for x, y in ((1, 1), (-1, 1), (-1, -1), (1, -1))]
+    wide = [(5 * x, 2 * y) for x, y in near]
+    missed = [(x + 4, y) for x, y in near]
+    return all(
+        geometric_phase.only_the_flux_inside_counts(way, warm_flux, rounds)
+        for way, rounds in ((near, 1), (wide, 1), (missed, 0))
+    )
+
+
+@theorem
+def a_cold_ring_moves_the_stripes_by_half_or_not_at_all():
+    """An odd number of steps makes bright stripes dark, and an even number changes nothing."""
+    middle_ = exact(0)
+    return all(agrees(brightness(n * step, middle_), int(n % 2 == 0)) for n in range(12))
+
+
+@theorem
+def half_a_shift_shows_that_charges_pair_up():
+    """If niobium held whole steps of h / e, as for single electrons, no shift could ever be seen.
+
+    So one picture showed two things: the hidden field acts, and superconductors use pairs.
+    """
+    alone = h / e
+    return all(agrees(brightness(n * alone, exact(0)), 1) for n in range(6)) and agrees(
+        alone, 2 * step
+    )
+
+
+@theorem
+def a_leak_cannot_explain_it():
+    """Just above the cold, less than h / 20e leaked out, and that moves stripes by a twentieth.
+
+    They could see shifts of 1/50, and saw 1/2.
+    """
+    leak = h / (20 * e)
+    return agrees(shift(leak), 1 / 20) and shift(step) > 9 * shift(leak)
+
+
+@theorem
+def cooling_alone_moves_the_stripes_too():
+    """The magnet gets 5% stronger from 300 K to 15 K, and the shift follows the flux.
+
+    It holds about 5 h / e, they say, so the phase should grow by about half of pi. From the size
+    and the field of the magnet it is 4.6 h / e. The width was good to a tenth, which covers that.
+    """
+    growth = shift(warm_flux) * exact("0.05") * 2 * pi
+    return (
+        abs(shift(warm_flux) - exact("4.6")) < exact("0.01")
+        and abs(shift(warm_flux) / 5 - 1) < 1 / 10
+        and abs(growth / (pi / 2) - 1) < 1 / 10
+    )
+
+
+# Prints:
+#
+@main
+def look_through_the_hole():
+    marks = " .:*#"
+    for steps in (0, 1, 2, 3):
+        outside, inside = (
+            "".join(
+                marks[round(float(brightness(flux, exact(k) / 12).value) * 4)] for k in range(48)
+            )
+            for flux in (0 * step, steps * step)
+        )
+        print(f"{steps} steps of flux")
+        for name, line in (("outside", outside), ("hole", inside), ("outside", outside)):
+            print(f"  {name:8}{line}")
