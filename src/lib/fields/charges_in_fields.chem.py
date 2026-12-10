@@ -308,7 +308,7 @@ def mirror_point(length, pitch_sin):
 
 
 def _smooth(reached, length, pitch_sin, gyro_radius):
-    """The circle is under a twentieth of the bottle, and the pitch sine is from 3/5 up to below 1."""
+    """The circle is under a twentieth of the bottle, and the pitch sine is 3/5 up to below 1."""
     return (
         length > 0 * length
         and gyro_radius > 0 * gyro_radius
