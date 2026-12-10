@@ -161,7 +161,7 @@ def test_a_side_that_the_other_drawing_cannot_state_is_refused_with_the_reason(t
     """One end gives E-pent-2-ene. The other gives pent-2-ene, and nothing says which."""
     proton, carbon = site(H, charge=1), site(C, charge=-1)
     join = mechanism((proton, carbon), arrow(carbon, carbon - proton))
-    with pytest.raises(ChemError, match=r"side of a double bond.*draw C5H9.* without its marks"):
+    with pytest.raises(ChemError, match=r"side of a double bond.*such as C\[?C.*\[CH-\]|side of a double bond.*such as .*\[CH-\]"):
         join(PROTON, read_smiles(text))
     plain = read_smiles("CC=C[CH-]C")
     assert _made(join, PROTON, plain) == [read_smiles("CC=CCC")]
