@@ -669,3 +669,17 @@ def a_symmetric_bond_does_not_expand_and_a_lopsided_one_does():
         and bent > quantity("1e-4 m")
         and not lopsided_stretch.applies(mass_, stiffness, quantity("50 N/m^2"), quantity("0.1 m"))
     )
+
+
+@theorem
+def a_crystal_of_springs_holds_3r_when_warm_and_the_ranges_are_kept():
+    """A crystal of 63.5 g/mol atoms on 14 N/m springs, 255 pm apart, has a Debye temperature of 343 K."""
+    mass_, stiffness = quantity("63.5 g/mol") / _avogadro, quantity("14 N/m")
+    spacing = quantity("255 pm")
+    warm = crystal_heat_capacity(mass_, stiffness, spacing, quantity("1000 K"))
+    return (
+        abs(warm / (3 * _R) - 1) < exact("0.01")
+        and not crystal_heat_capacity.applies(mass_, stiffness, spacing, quantity("100 K"))
+        and not standing_wave_frequency.applies(quantity("1 g"), stiffness, spacing, 8, 0)
+        and not standing_wave_frequency.applies(quantity("1 g"), stiffness, spacing, 8, 5)
+    )
