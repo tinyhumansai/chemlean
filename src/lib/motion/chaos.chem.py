@@ -29,11 +29,10 @@ def _fixed(x, scale=_S):
     A quantity, a float, or anything that is not a whole number or fraction is refused: the
     pendulum has no units, as its time is in units of the square root of length over gravity.
     """
-    if isinstance(x, bool) or not isinstance(x, int | Fraction):
+    if isinstance(x, bool) or not (hasattr(x, "numerator") and hasattr(x, "denominator")):
         raise ChemError(
             f"expected an exact number without units (a whole number or a fraction), not {x!r}"
         )
-    x = Fraction(x)
     return (x.numerator * scale) // x.denominator
 
 
