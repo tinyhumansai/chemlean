@@ -148,7 +148,7 @@ def plasma_period(density):
 
     The raw sum has 40 steps for each 1/50 of a gap of fall, in units of the swing itself, so
     its error does not depend on the density. Its bounds do not cover the steps: halving them
-    moves the period by 1.1e-5 at most, a tenth of `within`.
+    moves the period by 2.0e-5, a fifth of `within`.
     """
     return 2 * pi / plasma_frequency(density)
 
@@ -243,7 +243,7 @@ def half_ionized_temperature(density_at):
 
 
 def magnetic_pressure(field):
-    """The push of a magnetic field, which is also its energy per volume. Its sign does not matter."""
+    """The push of a magnetic field, which is also its energy per volume. The sign is no matter."""
     return field**2 / (2 * _mu)
 
 
@@ -329,12 +329,16 @@ def lawson_criterion(ignites, density, temperature, confinement, reactivity):
 
 
 # JET deuterium-tritium discharge with the most fusion power, pulse 42976 at 13.13 s (Table II).
+# The toroidal field is a setting of the magnet current that the paper quotes, and not a
+# measurement of the plasma, so it is a plain quantity.
 _JET_FIELD = quantity("3.6 T")
 # Table II gives no uncertainty for these two: one unit in the last digit.
 _JET_ELECTRONS = measured("4.1(1)e19 m^-3", _JET)
 _JET_ELECTRON_TEMPERATURE = measured("14(1) keV", _JET)
 _JET_FUEL = measured("3.3(3)e19 m^-3", _JET)
 _JET_ION_TEMPERATURE = measured("28(2) keV", _JET)
+# The text gives the energy confinement time without an error, so one unit in its last digit.
+_JET_CONFINEMENT = measured("0.94(1) s", _JET)
 _JET_TRIPLE_PRODUCT = measured("8.7(17)e20 keV s m^-3", _JET)  # The paper says +-20%.
 
 
@@ -535,7 +539,8 @@ def jet_made_less_than_a_third_of_what_ignition_needs():
     temperature, which the one-temperature sum does not allow for.
     """
     unit, reactivity = quantity("1 keV s m^-3"), quantity("8.7e-22 m^3/s")
-    density, temperature, time = quantity("3.3e19 m^-3"), quantity("28 keV"), quantity("0.94 s")
+    density, temperature = middle(_JET_FUEL), middle(_JET_ION_TEMPERATURE)
+    time = middle(_JET_CONFINEMENT)
 
     def table(text):  # one unit in the last digit, which the table does not give
         return middle(measured(text, _NRL))
