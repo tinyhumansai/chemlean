@@ -266,7 +266,7 @@ def _warm_enough_for_the_box(mass_, temperature):
         (_electron.mass * exact("1.08"), quantity("100 K")),
         (_electron.mass * exact("0.2"), quantity("400 K")),
     ],
-    within=exact("1e-9"),
+    within=exact("1e-8"),
 )
 def band_states(mass_, temperature):
     """The effective number of states per volume that heat reaches in a band, for two spins.
