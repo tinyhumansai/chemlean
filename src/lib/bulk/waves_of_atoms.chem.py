@@ -815,6 +815,8 @@ def a_crystal_of_springs_holds_3r_when_warm_and_the_ranges_are_kept():
         and not standing_wave_frequency.applies(quantity("1 g"), stiffness, spacing, 8, 0)
         and not standing_wave_frequency.applies(quantity("1 g"), stiffness, spacing, 8, 5)
         and not standing_wave_frequency.applies(quantity("1 g"), stiffness, spacing, 2, 1)
+        and not standing_wave_frequency.applies(quantity("1 g"), stiffness, spacing, 32, 1)
+        and standing_wave_frequency.applies(quantity("1 g"), stiffness, spacing, 16, 1)
     )
 
 
