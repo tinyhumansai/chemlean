@@ -69,7 +69,7 @@ These five held through all of the hunt. They may be false.
 5. **Drop what follows.** A linear program dropped each law that is a sum of known ones and of simpler survivors. That left 716.
 6. **Break again.** All 4,101,318 molecules with 16 atoms and all with 20 atoms and three links each, then three climbs for each law: programs that change one link at a time
    and keep what comes closer to breaking it. This broke 97. The 215 shortest of the rest went on to 17 atoms, to trees of 21, and to 30 more
-   climbs.
+   climbs. The five open claims were tried on trees of 22 and in 150 more.
 7. **Prove.** We tried the shortest, and stopped after six laws. About 200 others are left. Nobody tried to prove them, or looked them
    up, and some follow from the six.
 
@@ -90,7 +90,7 @@ minutes on a large machine.
 We nearly published the second one. A draft listed it as proved, because the same law is true for levels on the other side and for every
 small molecule. The proof did not cover it, and comparing with the full list showed that.
 
-Of 192 guesses that the small program makes, 99 still hold there. Only those named on this page went through the hunt. **The others
+Of 192 guesses that the small program makes, 100 still hold there. Only those named on this page went through the hunt. **The others
 should be read as not broken yet.**
 
 ## What was known

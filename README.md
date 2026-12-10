@@ -288,9 +288,8 @@ apart = 2 * orbitals.alone(N, unpaired=3)
 assert apart - dodging.energy > 3 * (apart - nitrogen.energy)
 ```
 
-In benzene the electrons can be arranged in 24 million billion ways, so listing them is hopeless.
-But most are several separate events at once, and `coupled_clusters` only needs to know each event. For
-nitrogen, where both ways can be done, they agree within 0.003 hartrees, a hundredth of the bond.
+In benzene the electrons can be arranged in 24 million billion ways, too many to list. So
+`coupled_clusters` counts single events. It agrees with the list for nitrogen within 0.003 hartrees, a hundredth of the bond.
 
 [One example](https://github.com/tinyhumansai/chemlean/blob/main/examples/benzene.chem.py) does this
 for benzene, and [another](https://github.com/tinyhumansai/chemlean/blob/main/examples/carbon_monoxide_and_steam.chem.py)
@@ -313,9 +312,7 @@ heavy = nuclei.waves((H, 2), (H, 2))  # heavy hydrogen, or deuterium
 assert abs(heavy / light - exact("0.7079")) < exact("0.001")
 ```
 
-That compares two bonds with each other. Each one alone comes out too stiff, because the electrons
-only feel each other's average here too. Let them dodge, and the bond in OH, which is half of a
-molecule of water, swings within 4% of what is measured.
+Each bond alone comes out too stiff, unless the electrons dodge. Then OH swings within 4%.
 
 Molecules find their shape as well. Put the nuclei of ammonia down at uneven places, and their
 electrons push them into a low pyramid. Chemists get nearly the same angle by counting: groups of
