@@ -266,6 +266,24 @@ def test_neighbouring_parts_may_be_taken_as_one_or_split_further() -> None:
         mixed.part(left, (3, 4), (0,))
 
 
+def test_parts_that_are_taken_as_one_still_know_where_each_of_them_ends() -> None:
+    """Taking two parts out together must not make it possible to swap them afterwards."""
+    m, mixed = use("matrices"), use("mixed_states")
+    two = m.diagonal(exact("1/3"), exact("2/3"))
+    three = m.diagonal(exact("1/2"), exact("3/8"), exact("1/8"))
+    whole = m.together(m.together(two, three), two)
+    for sizes, keep in (((6, 2), (0,)), ((2, 3, 2), (0, 1))):
+        pair = mixed.part(whole, sizes, keep)
+        assert m.same(mixed.part(pair, (2, 3), (0,)), two)
+        with pytest.raises(ChemError, match="put together from parts in another order"):
+            mixed.part(pair, (3, 2), (0,))
+    # The same for a pair that is not the first, and for one that moves to another place.
+    last = mixed.part(m.together(two, m.together(three, two)), (2, 6), (1, 0))
+    assert m.same(mixed.part(last, (3, 2, 2), (0,)), three)
+    with pytest.raises(ChemError, match="put together from parts in another order"):
+        mixed.part(last, (2, 3, 2), (0,))
+
+
 def test_parts_that_are_kept_in_another_order_are_remembered_in_that_order() -> None:
     m, mixed = use("matrices"), use("mixed_states")
     two, three, whole = two_and_three()
