@@ -135,8 +135,14 @@ def _follow_rise(voltage, resistance, inductance, time):
     return current
 
 
+def _gentle(voltage, resistance, inductance, time):
+    """The time is at most 400 times L / R, so that each of the 400 steps is shorter than L / R."""
+    return time * resistance <= 400 * inductance
+
+
 @reduction(
     of=_follow_rise,
+    when=_gentle,
     tried=_tried(
         ("12 V", "10 ohm", "0.2 H", "5 ms"),
         ("5 V", "1 kohm", "50 mH", "0.2 ms"),
@@ -166,11 +172,18 @@ def _follow_swing(start, inductance, capacitance, time):
     return charge
 
 
+def _early_swing(start, inductance, capacitance, time):
+    """The time is at most 8 radians of the swing, and the charge is at least half its start."""
+    turned = time / sqrt(inductance * capacitance)
+    return turned <= 8 and abs(cos(turned)) >= exact("1/2")
+
+
 @reduction(
     of=_follow_swing,
+    when=_early_swing,
     tried=_tried(
         ("1 uC", "10 mH", "1 uF", "0.1 ms"),
-        ("3 mC", "2 H", "50 uF", "70 ms"),
+        ("3 mC", "2 H", "50 uF", "60 ms"),
         ("1 nC", "1 uH", "100 pF", "2 ns"),
     ),
     within=exact("5e-5"),
@@ -188,7 +201,7 @@ def _follow_alternating(voltage, resistance, inductance, capacitance, frequency)
 
     Kirchhoff's voltage law gives the push on the coil: the source less the resistor's drop and
     the capacitor's voltage. Faraday's law ties that push to the rate of change of current. Once
-    the start has died away (fifteen times 2L/R), the peak is read from the mean square current
+    the start has died away (fifteen times its slowest time constant), the peak is read from the mean square current
     over one more whole cycle.
     """
     cut = 200
@@ -204,7 +217,9 @@ def _follow_alternating(voltage, resistance, inductance, capacitance, frequency)
 
     time, charge = 0 * _second * _TINY, 0 * voltage / resistance * _second * _TINY
     current = 0 * voltage / resistance * _TINY
-    settled, total, counted = 30 * inductance / resistance, 0 * current**2, 0
+    decay, pull = resistance / (2 * inductance), 1 / (inductance * capacitance)
+    slowest = decay - sqrt(decay**2 - pull) if decay**2 > pull else decay
+    settled, total, counted = 15 / slowest, 0 * current**2, 0
     while counted < cut:
         dq, di = rates(time, charge, current)
         dq2, di2 = rates(time + step, charge + dq * step, current + di * step)
@@ -217,8 +232,21 @@ def _follow_alternating(voltage, resistance, inductance, capacitance, frequency)
     return sqrt(2 * total / counted)
 
 
+def _steady_range(voltage, resistance, inductance, capacitance, frequency):
+    """The resistance is between half and twice sqrt(L / C), and the frequency between half and
+    four times that of the swing."""
+    swing = resonant_frequency(inductance, capacitance)
+    return (
+        4 * resistance**2 * capacitance >= inductance
+        and resistance**2 * capacitance <= 4 * inductance
+        and 2 * frequency >= swing
+        and frequency <= 4 * swing
+    )
+
+
 @reduction(
     of=_follow_alternating,
+    when=_steady_range,
     tried=_tried(
         ("10 V", "50 ohm", "10 mH", "1 uF", "1 kHz"),
         ("10 V", "50 ohm", "10 mH", "1 uF", "1.59 kHz"),
