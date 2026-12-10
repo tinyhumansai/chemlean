@@ -707,8 +707,8 @@ def a_rate_carries_to_another_temperature(
     themselves at 860 K (log k from -1.33 to -1.93), so no prediction from one of them can be
     surer than 2 each way. It was not derived from more than that. What one study predicts for the
     other four, at the middle of their ranges, is 0.7, 0.8, 1.9, and 3.7 times what they report:
-    three pass, with the third only just, and the fourth (Kraus, 978 K) fails. A factor of two cannot always tell a
-    barrier that is 10 percent off (1.4 to 1.9 times at these temperatures). Half the barrier is
+    three pass, with the third only just, and the fourth (Kraus, 978 K) fails. A factor of two
+    cannot always tell a barrier that is 10 percent off (1.4 to 1.9 times at these temperatures). Half the barrier is
     out by 4 to 20 times, and is refused. Bounds of the inputs are not carried. The range is the
     span of the studies (a fifth either side of the known temperature); further out, nothing here
     was compared with a measurement.
@@ -771,7 +771,8 @@ def the_turnover_does_not_hang_on_the_study_chosen():
 
 
 # Forbidden in one step is not never: another route. Benson, page 269, Cyclobutane -> 2 C2H4:
-# log A = 15.6, E = 62.5 kcal/mol, static, 717 K, Genaux, Kern, and Walters, J. Am. Chem. Soc. 75, 6196 (1953); log k = -3.45 there.
+# log A = 15.6, E = 62.5 kcal/mol, static, 717 K, Genaux, Kern, and Walters, J. Am. Chem. Soc. 75,
+# 6196 (1953); log k = -3.45 there.
 _cyclobutane = (
     measured("15.6(1)", f"{_BENSON}, page 269, Genaux, Kern, and Walters 1953"),
     measured("62.5(1) kcal/mol", f"{_BENSON}, page 269, Genaux, Kern, and Walters 1953"),
