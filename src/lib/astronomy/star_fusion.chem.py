@@ -79,9 +79,9 @@ def _add_up_all_speeds(pair, temperature):
 
 
 def _hard_to_meet(pair, temperature):
-    """The energy at which most pairs fuse is from 3 to 20 times kT."""
+    """The energy at which most pairs fuse is from 3 to 40 times kT."""
     ratio = _nuclear.burning_energy(pair.a, pair.b, temperature) / (_k * temperature)
-    return 3 < ratio < 20
+    return 3 < ratio < 40
 
 
 @reduction(
