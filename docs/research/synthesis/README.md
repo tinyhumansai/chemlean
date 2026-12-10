@@ -161,10 +161,8 @@ happened.
 ### Antha and Emerald Cloud Lab's SLL
 
 Antha embedded "physical entities ... in a type system alongside the more traditional
-computational types" ([Sadowski 2016 abstract](https://biosynsys2016.sciencesconf.org/113342/113342.pdf));
-its core type still held volume as `Vol float64` with a separate `Vunit string`
-([Go docs](https://pkg.go.dev/github.com/antha-lang/antha/antha/anthalib/wtype)). Its
-release repository is archived. Emerald Cloud Lab's Symbolic Lab Language, built on
+computational types" ([Sadowski 2016 abstract](https://biosynsys2016.sciencesconf.org/113342/113342.pdf)).
+Its release repository is archived, and its Go package was last published in 2019. Emerald Cloud Lab's Symbolic Lab Language, built on
 Mathematica, resolves every option of an experiment before it runs and offers a
 `ValidExperiment...Q` function for each experiment type
 ([ECL guide](https://www.emeraldcloudlab.com/guides/validatingexperiments)). **Lesson:** "type
