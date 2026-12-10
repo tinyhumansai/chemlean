@@ -101,7 +101,7 @@ def _levels_average(spin, g, field, temperature):
 
 
 def _field_on(spin, g, field, temperature):
-    """The magnetic energy g mu_B S B is at least 1e-5 of k T, where the sum over levels keeps its digits."""
+    """The magnetic energy g mu_B S B is at least 1e-5 of k T, so the level sum keeps its digits."""
     return (
         spin >= _half
         and 2 * spin == int(2 * spin)
