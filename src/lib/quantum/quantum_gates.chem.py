@@ -118,7 +118,7 @@ bell = controlled_not(2, 0, 1) @ on(hadamard_scaled, 2, 0) @ basis(0, 0)
 
 @law
 def entangled(pair):
-    """Two qubits are entangled if no state of each alone gives theirs: a00 a11 differs from a01 a10."""
+    """Two qubits are entangled if a00 a11 differs from a01 a10: no state of each alone gives them."""
     a = entries(pair)
     gap = a[0] * a[3] - a[1] * a[2]
     return not (agrees(gap.re, 0) and agrees(gap.im, 0))
@@ -181,7 +181,7 @@ def deutsch_jozsa(table):
 # Grover: amplitudes of N items, all real. The oracle flips the sign of the wanted one, and the
 # diffusion step turns each amplitude into twice the mean minus itself.
 def diffusion(size):
-    """Twice the projector on the equal state, minus 1: each entry is 2 / size, less 1 on the diagonal."""
+    """Twice the projector on the equal state, minus 1: 2 / size everywhere, less 1 on the diagonal."""
     return _gate([[exact(2) / size - int(r == c) for c in range(size)] for r in range(size)])
 
 
@@ -207,8 +207,10 @@ def _chebyshev(order, x):
     of=_search_by_amplitudes, tried=[(4, 1), (8, 2), (16, 3), (8, 4)], within=exact("1/1000000")
 )
 def search_chance(size, steps):
-    """After `steps` rounds the wanted item is found with chance (1 - T(2 steps + 1)(1 - 2 / size)) / 2,
-    where T is the Chebyshev polynomial. This is sin^2((2 steps + 1) theta) with sin^2 theta = 1 / size."""
+    """The wanted item is found with chance (1 - T(2 steps + 1)(1 - 2 / size)) / 2.
+
+    T is the Chebyshev polynomial. This is sin^2((2 steps + 1) theta) with sin^2 theta = 1 / size.
+    """
     return (1 - _chebyshev(2 * steps + 1, 1 - exact(2) / size)) / 2
 
 
@@ -226,7 +228,7 @@ def flipped(three, which):
 
 
 def syndrome(three):
-    """Whether qubit 0 differs from qubit 1, and qubit 1 from qubit 2. Reading this leaves the state alone."""
+    """Whether qubit 0 differs from qubit 1, and qubit 1 from qubit 2, which leaves the state alone."""
     seen = {
         (k >> 2 ^ k >> 1 & 1, k >> 1 & 1 ^ k & 1)
         for k, a in enumerate(entries(three))
@@ -258,7 +260,7 @@ def three_copies_mend(psi, which):
 
 
 def _fail_chance_by_patterns(p):
-    """Flip each qubit with chance p in all eight ways, run the real mending, add up the failures."""
+    """Flip each qubit with chance p in all eight ways, mend, and add up the failures."""
     psi, total = state(3, 4 * _i), exact(0)
     for k in range(8):
         which = [q for q in range(3) if k >> q & 1]
@@ -299,7 +301,7 @@ def _read(psi, basis_x):
 
 
 def _error_on_the_sifted_key(share):
-    """Send every bit and basis. Eve reads a share of the qubits in a random basis and resends them."""
+    """Send every bit and basis. Eve reads a share of the qubits in a random basis, and resends."""
     wrong = exact(0)
     for bit in (0, 1):
         for basis_x in (0, 1):
@@ -323,7 +325,7 @@ def _a_share(share):
     within=exact("1/1000000"),
 )
 def error_rate(share):
-    """Eve reads a share of the qubits, and Bob's sifted key then has a quarter of that share wrong."""
+    """When Eve reads a share of the qubits, a quarter of that share of Bob's sifted key is wrong."""
     return share / 4
 
 
@@ -338,7 +340,7 @@ def key_rate(error):
 
 # Dense coding: two bits ride on one qubit that Alice sends, because Bob already holds the other.
 def dense_coding(first, second):
-    """Alice flips and signs her half of the pair by her two bits, and Bob decodes. Gives Bob's bits."""
+    """Alice flips and signs her half of the pair by her two bits, and Bob decodes them."""
     sent = bell
     if second:
         sent = on(flip, 2, 0) @ sent
@@ -366,7 +368,6 @@ def gates_are_unitary_and_the_hadamard_is_root_two_short():
 
 @theorem
 def a_hadamard_makes_a_spin_that_points_sideways():
-    sideways = _spin.pointing(pi / 2)
     mine = chances(hadamard_scaled @ basis(0))
     both = _spin.measure(_spin.up, pi / 2)
     return agrees(mine[0], both["up"]) and agrees(mine[1], both["down"]) and mine[0] == exact("1/2")
@@ -384,7 +385,7 @@ def hadamard_and_controlled_not_make_an_entangled_pair():
 
 @theorem
 def a_pair_of_spins_gives_the_same_answers_on_both_sides():
-    """Measuring both qubits of the pair always agrees, as the spin program's singlet is always opposite."""
+    """Measuring both qubits of the pair finds 00 or 11, each half the time."""
     superposed = _superposition.normalized({"00": amplitude(1), "11": amplitude(1)})
     return all(
         agrees(_superposition.chances(superposed)[k], c)
@@ -395,7 +396,7 @@ def a_pair_of_spins_gives_the_same_answers_on_both_sides():
 @theorem
 def teleportation_works_for_every_state_and_every_outcome():
     for psi in _states:
-        for m0, m1, chance, bob, fixed in teleport(psi):
+        for _m0, _m1, chance, _bob, fixed in teleport(psi):
             same = _superposition.overlap(
                 _superposition.normalized({0: entries(fixed)[0], 1: entries(fixed)[1]}),
                 _superposition.normalized({0: entries(psi)[0], 1: entries(psi)[1]}),
@@ -508,7 +509,7 @@ def an_eavesdropper_who_reads_every_qubit_makes_a_quarter_wrong():
 
 @theorem
 def eavesdropping_is_seen_below_the_published_limit_only_if_it_is_rare():
-    """Shor and Preskill: a key can be made while the errors are under 11%, so Eve may read under 44%.
+    """Shor and Preskill: a key can be made while errors are under 11%, so Eve may read under 44%.
 
     Their rate 1 - 2 H(error) is 0 at 11% (arXiv quant-ph/0003004). Reading all qubits gives 25%."""
     return (
