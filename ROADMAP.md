@@ -27,5 +27,9 @@ lists the decisions each step needs. Its recommendations are proposals, not comm
 
 ## Out of scope for now
 
-- proving statements for all reactions or all step counts, which needs a proof kernel
+- proving statements for all reactions or all step counts, which needs a proof kernel.
+  One exception is worth noting: structural results about reaction networks — conservation
+  invariants and deficiency — hold for every initial state and every rate constant and come
+  from one finite exact computation, no kernel involved. See
+  [`docs/research/reaction-networks/`](docs/research/reaction-networks/README.md).
 - predicting which reactions happen
