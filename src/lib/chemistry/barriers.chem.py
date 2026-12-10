@@ -355,7 +355,7 @@ def hydroxyl_radicals_react_at_the_diffusion_limit_and_ten_times_that_is_refused
         diffusion_limit(_k_oh_oh, *both, 0, 0)
         and not diffusion_limit(10 * _k_oh_oh, *both, 0, 0)
         and not diffusion_limit(_k_oh_oh / 10, *both, 0, 0)
-        and quantity("1.4e10 L/mol/s") < limit < quantity("1.6e10 L/mol/s")
+        and agrees(limit, quantity("1.53e10 L/mol/s"))
     )
 
 
@@ -371,7 +371,7 @@ def a_hydrated_electron_finds_a_hydroxyl_as_fast_as_diffusion_allows():
     args = (_d_e, _d_oh, _r_e, _r_oh)
     return (
         diffusion_limit(_k_e_oh, *args, -1, 0)
-        and quantity("2.7e10 L/mol/s") < meeting_rate(*args) < quantity("2.9e10 L/mol/s")
+        and agrees(meeting_rate(*args), quantity("2.82e10 L/mol/s"))
         and not diffusion_limit(4 * _k_e_oh, *args, -1, 0)
         and not diffusion_limit(_k_e_oh / 4, *args, -1, 0)
         and not diffusion_limit.applies(_k_e_oh, *args, -1, 1)
