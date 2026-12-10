@@ -7,8 +7,8 @@ case, and not for a test of some.
 **What has to be trusted.** A proof of `N > 0` is a list of parts that add up to N, each a product
 of things known to be above or at zero. A search finds the list, and `_adds_up` multiplies it out
 and compares. So a fault in the search can lose a proof, but not make a false one. What is left to
-trust is the arithmetic of formulas here and in `polynomials.py`, `Unknown.change`, and the rule
-in `lasts`.
+trust is the arithmetic of formulas here and in `polynomials.py`, the rule for roots in `_shown`,
+`Unknown.change`, and the rule in `lasts`.
 """
 
 import itertools
@@ -241,12 +241,12 @@ class Unknown(OwnArithmetic):
                 raise ChemError(f"cannot take sqrt of {self}: what it is divided by is unclear")
             else:  # D^n is above zero, but D need not be: sqrt(N / D^n) is sqrt(N D^n) / D^n.
                 top = _multiply(top, _power(base, power))
+        top = _written_out(top)
         if set(top) <= {ONE}:
             number = top.get(ONE, Fraction(0))
             exact = Fraction(isqrt(number.numerator), isqrt(number.denominator))
             if exact**2 == number:
                 return Unknown(constant(exact), below, half, True)
-        top = _written_out(top)
         root = _roots.get(_key(top))
         if root is None:
             inside = tuple(power // 2 for power in _dimension(top))
@@ -474,6 +474,24 @@ def _shown(goal: Polynomial, strict: bool, hints: Sequence[Polynomial] = ()) -> 
     if set(goal) <= {ONE}:
         number = goal.get(ONE, Fraction(0))
         return number > 0 or (not number and not strict)
+    if _found(goal, strict, hints):
+        return True
+    for root in _names_in(goal):
+        # A goal a - b r, with r a root: if a >= 0 and a^2 > b^2 r^2, then a > |b| r >= b r.
+        rest = {m: number for m, number in goal.items() if root.number not in dict(m)}
+        if root.square is not None and rest and len(rest) < len(goal):
+            part = add(goal, rest, -1)
+            gap = add(_multiply(rest, rest), _multiply(part, part), -1)
+            if _found(rest, False, hints) and _found(_written_out(gap), strict, hints):
+                return True
+    return False
+
+
+def _found(goal: Polynomial, strict: bool, hints: Sequence[Polynomial]) -> bool:
+    """Whether the search found facts and squares that add up to the goal."""
+    if set(goal) <= {ONE}:
+        number = goal.get(ONE, Fraction(0))
+        return number > 0 or (not number and not strict)
     known = _known(goal, *hints)
     signs: dict[int, _Fact] = {}
     others = []
@@ -516,13 +534,13 @@ def _shown(goal: Polynomial, strict: bool, hints: Sequence[Polynomial] = ()) -> 
             columns.append(column)
 
     wanted: list[Monomial] = sorted(goal)
-    for _ in range(3):
+    for attempt in range(3):
         for left, right in itertools.combinations(wanted, 2):
             for one in _squares_between(left, right, goal, signs):
                 found = share(one[0])
                 if found:
                     offer((Fraction(1), found[0], (*found[1], one[1])))
-        for facts, squares in bases:
+        for facts, squares in bases if attempt else bases[: 1 + len(others) + len(hints)]:
             shape = _expanded((Fraction(1), facts, squares))
             for monomial, piece in itertools.product(wanted, shape):
                 rest = over(monomial, piece)
@@ -581,8 +599,9 @@ def _is_not_zero(a: Polynomial) -> bool:
     if _sign(a):
         return True
     for claim in _given:
-        same = claim.kind == "!=" and set(_written_out(claim.of.top)) == set(a)
-        if same and len({claim.of.top[m] / a[m] for m in a}) == 1:
+        top = _written_out(claim.of.top)
+        same = claim.kind == "!=" and set(top) == set(a)
+        if same and len({top[m] / a[m] for m in a}) == 1:
             return True
     if len(a) > 1:
         return False
