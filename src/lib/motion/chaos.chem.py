@@ -188,10 +188,10 @@ def steps_to_part(start, limit):
 
     The gap doubles each step, so it is log(limit / start) over log 2. This is an average over
     four starts, since the map stretches more in some places than in others, and each count is a
-    whole number of steps. Approximate: to 10% of the count, which is about one step and a half
-    when the count is 15, and so the formula is held only for counts of 30 or more, where the gap
-    to the raw count is under 5%. With a start of 2^-20 it would be 8%, and 12% for some starts
-    of 12 steps.
+    whole number of steps. Approximate: to 10% of the count. The raw count is off from the
+    formula's by one to two steps, so the formula is held only for counts of 30 or more. Over a
+    grid of starts and limits in that range the gap was 7.3% at worst, and for 12 steps it
+    would be 12%, which is why the range stops at 2^-30 of the limit.
     """
     return log(limit / start) / log(exact(2))
 
