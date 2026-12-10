@@ -328,7 +328,7 @@ def test_sugar_pressures_depart_from_van_t_hoff_in_five_known_steps() -> None:
     for grams, atm in rows:
         molal = exact(grams) * 10 / exact(str(sucrose)) * quantity("1 mol/kg")
         formula = s.osmotic_pressure(molal * water_per_kg, cold)
-        ratios.append(float(exact(atm) * quantity("1 atm") / formula))
+        ratios.append(float((exact(atm) * quantity("1 atm") / formula).value))
     assert [round(r, 2) for r in ratios] == [1.0, 1.03, 1.06, 1.09, 1.1]
     assert ratios == sorted(ratios)
 
