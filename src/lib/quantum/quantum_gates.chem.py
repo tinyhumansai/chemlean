@@ -384,7 +384,7 @@ def hadamard_and_controlled_not_make_an_entangled_pair():
 
 
 @theorem
-def a_pair_of_spins_gives_the_same_answers_on_both_sides():
+def a_measured_pair_finds_both_qubits_alike():
     """Measuring both qubits of the pair finds 00 or 11, each half the time."""
     superposed = _superposition.normalized({"00": amplitude(1), "11": amplitude(1)})
     return all(
@@ -466,7 +466,7 @@ def too_many_steps_carry_the_search_past_the_item():
 
 
 @theorem
-def a_wrong_search_formula_is_caught():
+def the_search_formula_matches_the_simulation_exactly():
     return (
         search_chance.gap(8, 2) == 0
         and search_chance(16, 3) != exact("1/16")
