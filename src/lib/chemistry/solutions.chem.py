@@ -75,7 +75,7 @@ def raoult(solution_pressure, pure_pressure, solvent_fraction):
     they pull on each other, so it fails for strongly interacting mixtures.
     """
     lowering = pure_pressure - solvent_fraction * pure_pressure
-    return abs(pure_pressure - solution_pressure - lowering) < lowering / 5
+    return abs(pure_pressure - solution_pressure - lowering) <= lowering / 5
 
 
 def _share_of_water(solute_per_kg):
@@ -228,9 +228,36 @@ def henry(concentration, pressure, constant):
     return abs(concentration - constant * pressure) < concentration / 20
 
 
+def _off_by(strength, weight):
+    """How far a product of concentrations is from the product of activities, as a share.
+
+    `strength` is an ionic strength in mol/L (water at 25 C, so that mol/L is mol/kg over the
+    density), and `weight` is the sum of (count times charge squared) over the ions that the
+    product holds. By the law of Debye and Hueckel as `activity_coefficient` has it, the product
+    of activities is that of concentrations times exp(-weight) times (Bjerrum length) kappa / 2,
+    so this is the exponential's inverse less one. The law is itself a limit, good to 2% only
+    where `debye_hueckel` says so, and the share is read from it as a measure and not as a fact.
+    """
+    molal = strength.to("mol/m^3") * quantity("1 mol/m^3") / _WATER_DENSITY
+    return 1 / activity_coefficient(molal, weight, 1) - 1
+
+
+def _strength_and_weight(r, concentrations):
+    """The ionic strength of the solution, and the weight of the ions that `r` makes or uses."""
+    seen = [(s, c) for s, c in concentrations.items()]
+    strength = sum((c * charge(s) ** 2 for s, c in seen), 0 * _STANDARD) / 2
+    ions = {**r.reactants.amounts, **r.products.amounts}
+    return strength, sum(n * charge(s) ** 2 for s, n in ions.items())
+
+
 def _dilute_ions(r, concentrations, ksp):
-    """The ionic strength is under 0.01 mol/L, where concentrations stand in for activities."""
-    return sum(c * charge(s) ** 2 for s, c in concentrations.items()) / 2 < quantity("0.01 mol/L")
+    """Concentrations stand in for activities to a fifth, by the law of Debye and Hueckel.
+
+    That needs the ionic strength, counted with the charges, to be small, and the more so for
+    the ions of the salt that has a charge above one: it is under 0.006 mol/L for silver chloride.
+    """
+    strength, weight = _strength_and_weight(r, concentrations)
+    return strength >= 0 * _STANDARD and _simulation.middle(_off_by(strength, weight)) < exact("1/5")
 
 
 @law(when=_dilute_ions)
@@ -238,41 +265,88 @@ def solubility_product(r, concentrations, ksp):
     """In a saturated solution, the ion product of a sparingly soluble salt is its constant.
 
     Pass the salt dissolving, with the solid at 1 mol/L, since a pure solid has no say.
-    Approximate: to a fifth, because it uses concentrations and not activities.
+    Approximate: to a fifth, because it uses concentrations and not activities. The range is
+    that of the law of Debye and Hueckel in `activity_coefficient`, which is not exact itself.
     """
     quotient = _equilibrium.reaction_quotient(r, concentrations)
     return abs(quotient / ksp - 1) < exact("1/5")
 
 
-def solubility(ksp, cations, anions, added=_NONE):
-    """How much of a salt dissolves, in mol/L, when some of its anion is already there.
+def _root(ksp, cations, anions, extra):
+    """The solubility, in mol/L as a number, for a constant `ksp` that is exact.
 
-    Each formula unit gives `cations` and `anions` ions. This halves an interval 40 times to
-    solve (cations s)^cations (anions s + added)^anions = ksp.
+    The product of the ions grows with the amount dissolved, so the amount is found between two
+    ends. The ends start at 1 and double or halve until they have a factor of two between them
+    and the product is below `ksp` at the lower and not below it at the upper. Then the interval
+    is halved 40 times, which settles the root to 1e-12 of itself, however small or large it is.
     """
-    _above_zero(ksp=ksp, cations=cations, anions=anions)
-    _not_below_zero(added=added)
-    extra, low, high = added.to("mol/L"), exact(0), exact(1)
+    high = exact(1)
+
+    def below(amount):
+        return (cations * amount) ** cations * (anions * amount + extra) ** anions < ksp
+
+    while below(high):
+        high *= 2
+    low = high / 2
+    while not below(low):
+        high, low = low, low / 2
     for _ in range(40):
         middle = (low + high) / 2
-        if (cations * middle) ** cations * (anions * middle + extra) ** anions < ksp:
+        if below(middle):
             low = middle
         else:
             high = middle
-    return (low + high) / 2 * _STANDARD
+    return (low + high) / 2
 
 
-def _dilute_salt(dissolved, ksp, cations, anions, added):
-    """The ionic strength, with the added salt and its partner ion, is under 0.01 mol/L."""
-    return (cations * dissolved + anions * dissolved + 2 * added) / 2 < quantity("0.01 mol/L")
+def solubility(ksp, cations, anions, added=_NONE):
+    """How much of a salt dissolves, in mol/L, when some of its anion is already there.
+
+    Each formula unit gives `cations` and `anions` ions. This solves (cations s)^cations
+    (anions s + added)^anions = ksp by halving an interval that it first finds around the root,
+    so the answer is good to 1e-12 of itself for any constant above zero, such as 1e-38 (1e-19
+    mol/L). If `ksp` has bounds, each of them is carried: the answer is found at the middle and
+    moved by the slope between the two ends of the bound, which holds if the slope is steady
+    across it.
+    """
+    _above_zero(ksp=ksp, cations=cations, anions=anions)
+    _not_below_zero(added=added)
+    extra = added.to("mol/L")
+    centre = _simulation.middle(ksp)
+    answer = _root(centre.value if hasattr(centre, "value") else centre, cations, anions, extra)
+    spread = getattr(ksp, "error", 0)
+    if spread:
+        slope = (
+            _root(ksp.most, cations, anions, extra) - _root(ksp.least, cations, anions, extra)
+        ) / (ksp.most - ksp.least)
+        return (answer + slope * (ksp - centre)) * _STANDARD
+    return answer * _STANDARD
+
+
+def _dilute_salt(dissolved, ksp, cations, anions, added, cation_charge, anion_charge):
+    """The ions of the salt and the added salt, which has a single charge on its other ion, are few.
+
+    That is a tenth, by the law of Debye and Hueckel: for silver chloride the ionic strength is
+    under 0.003 mol/L, less for charges above one.
+    """
+    strength = (
+        cations * dissolved * cation_charge**2
+        + anions * dissolved * anion_charge**2
+        + added * (anion_charge**2 + anion_charge)
+    ) / 2
+    weight = cations * cation_charge**2 + anions * anion_charge**2
+    return strength >= 0 * _STANDARD and _simulation.middle(_off_by(strength, weight)) < exact(
+        "1/10"
+    )
 
 
 @law(when=_dilute_salt)
-def common_ion_effect(dissolved, ksp, cations, anions, added):
+def common_ion_effect(dissolved, ksp, cations, anions, added, cation_charge, anion_charge):
     """A salt dissolves less in water that already holds one of its ions.
 
     The ion product still equals the constant, so the new ions must come out of the old ones.
-    Approximate: to a tenth.
+    Approximate: to a tenth, because concentrations stand in for activities. Give the charge of
+    each ion; `added` is of the anion, with a partner that has one charge.
     """
     expected = solubility(ksp, cations, anions, added)
     return abs(dissolved - expected) < expected / 10
