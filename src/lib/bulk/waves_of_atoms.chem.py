@@ -192,9 +192,17 @@ def _follow_a_band_edge(light, heavy, stiffness, edge):
     return _swing_of_a_ring(masses, stiffness, bond, shifts)
 
 
+def _two_kinds(light, heavy, stiffness, edge):
+    """The atoms differ, and the heavy one is at most 30 times the light one."""
+    return light < heavy <= 30 * light
+
+
 @reduction(
     of=_follow_a_band_edge,
+    when=_two_kinds,
     tried=[
+        (quantity("1 g"), quantity("30 g"), quantity("10 N/m"), 2),
+        (quantity("1 g"), quantity("1.01 g"), quantity("10 N/m"), 0),
         (quantity("1 g"), quantity("4 g"), quantity("10 N/m"), 0),
         (quantity("1 g"), quantity("4 g"), quantity("10 N/m"), 1),
         (quantity("1 g"), quantity("4 g"), quantity("10 N/m"), 2),
@@ -207,6 +215,10 @@ def band_edge(light, heavy, stiffness, edge):
 
     Edge 0 is the top of the acoustic branch, edge 1 the bottom of the optical branch, and
     edge 2 the top of the optical branch, where a swing is as in a molecule of two atoms.
+
+    With equal atoms the two edges meet and the formula has no gap to give. With a heavy atom
+    over 30 times the light one, the light atoms of the swing at edge 2 start a third of a bond
+    or more away, and the stepped ring no longer treats them as bonded to the same neighbours.
     """
     cell = quantity("2 m")
     if edge == 2:
@@ -363,9 +375,10 @@ def _not_too_cold(capacity, temperature, debye_temperature_):
 def debye(capacity, temperature, debye_temperature_):
     """Debye's curve gives the heat capacity of a simple solid, from one number.
 
-    Approximate: to 10% for copper and aluminium from 100 K up. Below a quarter of the Debye
-    temperature real solids hold more heat than the curve, by 11% to 28% in the cases here.
-    It is for the heat at constant volume; at constant pressure solids hold up to 5% more.
+    Approximate: to 10% for copper and aluminium from 100 K up. In the cases here the curve is
+    4% to 9% below the measured heat. Below a quarter of the Debye temperature real solids hold
+    more heat than the curve, by 11% to 28% in the cases here. It is for the heat at constant
+    volume; at constant pressure solids hold up to 5% more.
     """
     return abs(debye_heat_capacity(temperature, debye_temperature_) / capacity - 1) < exact("0.1")
 
