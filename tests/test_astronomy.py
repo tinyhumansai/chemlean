@@ -649,5 +649,5 @@ def test_a_star_that_is_looked_for_has_the_mass_that_was_asked(kind: str, suns: 
     """The search stopped after nine halvings, up to 1.8% off, and did not say so."""
     nuclear, stars = use("nuclear_matter"), use("neutron_stars")
     wanted = exact(suns) * solar_mass()
-    mass = middle(stars.star_of(getattr(nuclear, kind), wanted).mass)
-    assert abs(mass / middle(wanted) - 1) <= exact("0.0001")
+    mass: Quantity = stars.star_of(getattr(nuclear, kind), wanted).mass
+    assert abs(middle(mass / wanted) - 1) <= exact("0.0001")

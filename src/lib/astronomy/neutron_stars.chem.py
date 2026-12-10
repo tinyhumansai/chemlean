@@ -127,7 +127,8 @@ def star_of(made, mass_):
     """Find the star of this matter that has this mass, if its middle is as dense as a nucleus.
 
     Past the heaviest star, more density gives less mass, and such a star would collapse. So it is
-    looked for only below that. The search stops once the mass is right to 1 part in 10,000. What the bounds of `build` leave out, they leave out here too.
+    looked for only below that. The search stops once the mass is right to 1 part in 10,000. What
+    the bounds of `build` leave out, they leave out here too.
     """
     _check(made)
     wanted = _middle(mass_)
