@@ -264,3 +264,82 @@ def settled_current(voltage, resistance, inductance, capacitance, frequency):
     """A source that alternates drives a current, in a coil, resistor, and capacitor in series,
     with peak volts over the impedance."""
     return current_peak(voltage, resistance, inductance, capacitance, frequency)
+
+
+# Theorems
+
+_ampere, _metre = quantity("1 A"), quantity("1 m")
+_long_coil = (1000, quantity("1 cm^2"), quantity("50 cm"))
+
+
+@theorem
+def a_long_coils_flux_gives_its_inductance():
+    """The field is from `magnetism`, and the inductance follows from the flux it makes."""
+    turns, area, length = _long_coil
+    current = quantity("2 A")
+    flux = _magnetism.field_in_coil(current, turns / length) * area
+    inductance = turns * flux / current
+    return (
+        inductance_from_flux(inductance, turns, flux, current)
+        and long_coil(inductance, turns, area, length)
+        and quantity("0.25 mH") < inductance < quantity("0.26 mH")
+    )
+
+
+@theorem
+def a_wrong_inductance_is_refused():
+    turns, area, length = _long_coil
+    right = solenoid_inductance(turns, area, length)
+    flux = _magnetism.field_in_coil(_ampere, turns / length) * area
+    return not (
+        long_coil(2 * right, turns, area, length)
+        or long_coil(right / 2, turns, area, length)
+        or inductance_from_flux(right, turns, 2 * flux, _ampere)
+    )
+
+
+@theorem
+def the_energy_of_a_coil_is_the_energy_of_its_field():
+    """The field inside holds energy, from `electromagnetism`, and so does the current."""
+    turns, area, length = _long_coil
+    current = quantity("2 A")
+    field = _magnetism.field_in_coil(current, turns / length)
+    held = _electromagnetism.energy_density(quantity("0 V/m"), field) * area * length
+    inductance = solenoid_inductance(turns, area, length)
+    return coil_energy(held, inductance, current) and not coil_energy(2 * held, inductance, current)
+
+
+@theorem
+def a_coil_cannot_make_a_current_jump():
+    """At the start the coil holds back all of the source, so the current is zero but rising."""
+    volts, ohms, henries = quantity("12 V"), quantity("10 ohm"), quantity("0.2 H")
+    start = rising_current(volts, ohms, henries, quantity("0 s"))
+    slope = volts / henries
+    return start == quantity("0 A") and slope == quantity("60 A/s")
+
+
+@theorem
+def a_rising_current_obeys_kirchhoff_and_faraday():
+    """At every moment the source's volts are split between the resistor and the coil."""
+    volts, ohms, henries = quantity("12 V"), quantity("10 ohm"), quantity("0.2 H")
+    time = quantity("15 ms")
+    current = rising_current(volts, ohms, henries, time)
+    slope = volts / henries * exp(-time * ohms / henries)
+    emf = -henries * slope
+    size, rate = _metre, quantity("1 Hz")
+    around = [volts, -current * ohms, emf]
+    return (
+        _circuits.voltages_balance(size, rate, [volts, -current * ohms, -henries * slope])
+        and _electromagnetism.faraday_law(emf, henries * slope)
+        and not _circuits.voltages_balance(size, rate, [volts, -current * ohms, henries * slope])
+        and around[2] == emf
+    )
+
+
+@theorem
+def one_time_constant_gets_two_thirds_of_the_way():
+    volts, ohms, henries = quantity("12 V"), quantity("10 ohm"), quantity("0.2 H")
+    current = rising_current(volts, ohms, henries, henries / ohms)
+    return agrees(current, volts / ohms * (1 - 1 / exp(exact(1)))) and (
+        quantity("0.75 A") < current < quantity("0.76 A")
+    )
