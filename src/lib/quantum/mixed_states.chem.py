@@ -585,7 +585,9 @@ def decay_halves_the_excited_share_every_t1_ln_2():
 def purity_after_decay_follows_the_master_equation():
     """With T2 = T1 the lost coherence and the lost excitation both count."""
     case = quantity("1 ms"), quantity("1 ms"), quantity("1 ms")
-    return purity_after.gap(*case) < exact("1e-4") and purity_after(*case) < exact("0.5")
+    return purity_after.gap(*case) < exact("1e-4") and exact("0.76") < purity_after(*case) < exact(
+        "0.77"
+    )
 
 
 @theorem
