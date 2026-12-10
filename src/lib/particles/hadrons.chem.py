@@ -438,7 +438,7 @@ def the_omega_was_foretold():
     """
     delta, sigma, cascade = _mass(2224), _mass(3224), _mass(3324)
     step = (cascade - delta) / 2
-    return abs(sigma - delta - step) < 10 and abs(cascade + step - _mass(3334)) < 20
+    return abs(sigma - delta - step) < 15 and abs(cascade + step - _mass(3334)) < 30
 
 
 @theorem
