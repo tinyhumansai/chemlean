@@ -67,13 +67,15 @@ def visible_matter_sets_the_speed(observed, gas, disk, bulge):
 
 def _flat(speed_in, radius_in, speed_out, radius_out):
     """The speeds at the two radii differ by less than 4%."""
-    return abs(speed_out - speed_in) * 25 < speed_in
+    return abs(middle(speed_out) - middle(speed_in)) * 25 < middle(speed_in)
 
 
 @law(when=_flat)
 def mass_grows_with_distance(speed_in, radius_in, speed_out, radius_out):
     """Where the speed stays the same, the mass inside grows in proportion to the distance."""
-    ratio = enclosed_pull(speed_out, radius_out) / enclosed_pull(speed_in, radius_in)
+    ratio = enclosed_pull(middle(speed_out), radius_out) / enclosed_pull(
+        middle(speed_in), radius_in
+    )
     return abs(ratio / (radius_out / radius_in) - 1) < exact("1/10")
 
 

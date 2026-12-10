@@ -387,7 +387,7 @@ def _stays_near_the_triangle_point(pull_a, pull_b, turns):
         one, two, speck = next(path)
         for other in (one, two):
             gap = sqrt(sum((a - b) ** 2 for a, b in zip(speck.place, other.place, strict=True)))
-            off = _simulation.middle(abs(gap - size) / size)
+            off = _simulation.middle(abs(gap - size) / size).value
             if off > worst:
                 worst = off
         if worst > exact("1/2"):
