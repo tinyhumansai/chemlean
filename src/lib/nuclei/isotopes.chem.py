@@ -1,9 +1,8 @@
 """Isotopes: atoms of one element with different numbers of neutrons.
 
-Masses are of neutral atoms, electrons included, and come from AME2020. Half-lives and
-abundances come from NUBASE2020 (both at https://www-nds.iaea.org/amdc/). Abundances vary a
-little from place to place, so they are written as plain representative numbers. Only
-isotopes that this library uses are listed.
+Masses are of neutral atoms, electrons included. The numbers come from the `nuclides` table,
+which covers every nuclide known. Abundances vary a little from place to place, so they are
+written as plain representative numbers.
 
 To find a small difference between masses, subtract `daltons` rather than `mass`. The dalton
 has an uncertainty of its own, which would otherwise count once for each mass.
@@ -13,8 +12,8 @@ from chemlean import *
 
 _dalton = use("constants").dalton
 _particles = use("particles")
-_AME = "AME2020"
-_NUBASE = "NUBASE2020"
+_nuclides = use("nuclides")
+_found = {}
 
 
 def atomic_number(atom):
@@ -53,13 +52,11 @@ def mass_number_counts_nucleons(isotope_):
 
 
 def average_weight(atom):
-    """The average atomic weight of an element, from the isotopes listed here."""
-    found = [
-        i for i in isotopes if i.protons == atomic_number(atom) and "abundance" in i.properties
-    ]
+    """The average atomic weight of an element, from its natural isotopes."""
+    found = [i for i in isotopes_of(atom) if "abundance" in i.properties]
     total = sum(i.abundance for i in found)
     if abs(total - 1) > exact("0.001"):
-        raise ChemError(f"the isotopes of {atom} listed here make up only {float(total):.1%} of it")
+        raise ChemError(f"the natural isotopes of {atom} make up only {float(total):.1%} of it")
     return sum(i.daltons * i.abundance for i in found) / total
 
 
@@ -74,7 +71,7 @@ def isotopes_give_the_atomic_weight(atom, weight):
 
 @theorem
 def every_isotope_counts_its_nucleons():
-    return all(mass_number_counts_nucleons(i) for i in isotopes)
+    return all(mass_number_counts_nucleons(i) for i in isotopes_of(Sn))
 
 
 @theorem

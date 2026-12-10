@@ -3,7 +3,9 @@
 Masses of neutral atoms are from AME2020. Half-lives, spins, abundances, and ways to decay are
 from NUBASE2020 (both at https://www-nds.iaea.org/amdc/). Only measured values are here. Where
 those tables give an estimate or a limit, or a spin that is not firmly known, this one leaves a
-gap, and asking for the property is an error.
+gap, and asking for the property is an error. It also leaves out the spin of 0 listed for
+tellurium-145, which an odd number of nucleons cannot have, and the rarest decays of lithium-11
+and uranium-235.
 
 Use `isotopes` to look one up by its element, such as `isotope(C, 14)`.
 """
@@ -1511,7 +1513,7 @@ _ROWS = """
 52 Te 142 ? 147(8)e-3_s 0+ - B-=100
 52 Te 143 ? 120(8)e-3_s ? - B-=100
 52 Te 144 ? 93(60)e-3_s 0+ - B-=100
-52 Te 145 ? ? 0+ - -
+52 Te 145 ? ? ? - -
 53 I 108 ? 26.4(8)e-3_s ? - A~99.50;p=0.50
 53 I 109 108.938086022(7223) 92.8(8)e-6_s ? - p=99.986;A=0.014
 53 I 110 109.935085102(66494) 664(24)e-3_s ? - B+=83;A=17;B+p=11;B+A=1.1
