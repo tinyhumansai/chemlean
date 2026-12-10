@@ -97,31 +97,18 @@ def test_a_rule_that_does_not_reverse_has_no_past_before_the_start() -> None:
         warm.before(11 * MS)
 
 
-def test_a_rule_that_wrongly_says_it_reverses_is_caught() -> None:
-    """It pulls towards zero at a steady pace, so from zero nothing says where it came from."""
-
-    @rule(reverses=True)
-    def sticks(w: World) -> dict[str, dict[str, Any]]:
-        """Slides to a stop."""
-        speed = w.box.speed
-        return {"box": {"speed": quantity("-1 m/s^2") if speed > quantity("0 m/s") else 0 * G}}
-
-    G = quantity("1 m/s^2")
-    box = world().add("box", thing("box", speed=quantity("0.1 mm/s"))).let(sticks)
-    still = box.after(1 * MS)
-    assert still.before(1 * MS) == box
-    anew = (
-        world()
-        .add("box", thing("box", speed=quantity("0.1 mm/s")))
-        .let(
-            Rule("sticks", "Slides.", lambda w: sticks.rates(w) if w.time < 0 * MS else STOP, True)
-        )
-    )
-    with pytest.raises(ChemError, match=r"does not return 'box\.speed' to where it was"):
-        anew.before(1 * MS)
-
-
-STOP = {"box": {"speed": quantity("5 m/s^2")}}
+def test_a_tick_back_that_does_not_lead_forward_again_is_caught() -> None:
+    """Nobody has to trust `reverses`. In one tick this cup loses two thirds of its heat, which is
+    too coarse to follow either way. A thousandth of that tick is fine enough.
+    """
+    claims_too_much = Rule("cools", "Heat leaves.", cools.rates, reverses=True)
+    cup = world(quantity("1 s")).add("cup", thing("cup", heat=quantity("1 J")))
+    cup = cup.let(claims_too_much)
+    with pytest.raises(
+        ChemError, match=r"does not return 'cup\.heat' to where it was; try a finer"
+    ):
+        cup.before(quantity("1 s"))
+    assert cup.finer(1000).before(quantity("10 ms")).cup.heat > quantity("1 J")
 
 
 def test_a_thing_added_midway_is_not_in_the_past() -> None:
