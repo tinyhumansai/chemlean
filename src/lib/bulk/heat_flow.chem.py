@@ -272,8 +272,11 @@ def glowing_lump(start, surroundings, capacity, area, emissivity, time):
 
 
 def _modest(change, length, coefficient, temperature_change):
-    """The temperature changes by at most 30 K: a metal's coefficient then moves by under 5%."""
-    return abs(temperature_change) <= quantity("30 K")
+    """The temperature changes by at most 30 K: a metal's coefficient then moves by under 5%.
+
+    The length is above zero.
+    """
+    return abs(temperature_change) <= quantity("30 K") and length > 0 * length
 
 
 @law(when=_modest)
@@ -303,6 +306,9 @@ def kirchhoff(emissivity, emitted, absorptivity, absorbed):
 
 def rayleigh(gap, drop, expansion, viscosity, rate):
     """How strongly buoyancy drives a layer, against what holds it back (viscosity is kinematic)."""
+    _above_zero("gap", gap)
+    _above_zero("kinematic viscosity", viscosity)
+    _above_zero("thermal diffusivity", rate)
     return _constants.standard_gravity * expansion * drop * gap**3 / (viscosity * rate)
 
 
@@ -310,16 +316,27 @@ _CRITICAL = exact("1708")
 
 
 def _wide_and_warmed_below(churning, gap, width, drop, expansion, viscosity, rate):
-    """The layer is warmer below and at least ten times wider than deep, so sides hardly matter."""
-    return drop > 0 * drop and width >= 10 * gap
+    """The layer is warmer below and at least ten times wider than deep, so sides hardly matter.
+
+    The depth, the viscosity, and the diffusivity are above zero.
+    """
+    return (
+        drop > 0 * drop
+        and gap > 0 * gap
+        and viscosity > 0 * viscosity
+        and rate > 0 * rate
+        and width >= 10 * gap
+    )
 
 
 @law(when=_wide_and_warmed_below)
 def convection_onset(churning, gap, width, drop, expansion, viscosity, rate):
-    """Between two flat plates a fluid churns exactly when the Rayleigh number is above 1708.
+    """Between two rigid flat plates a fluid churns exactly when the Rayleigh number is above 1708.
 
-    This is a published number for plates that hold the fluid still at both faces (Koschmieder,
-    quoted by Wikipedia, "Rayleigh-Benard convection").
+    "Exactly" is for plates that hold the fluid still at both faces (rigid, no slip): that gives
+    the published number 1708 (Koschmieder, quoted by Wikipedia, "Rayleigh-Benard convection").
+    A free surface, as on an open pan, has no such plate on top and starts at 1101, and two free
+    faces at 657.5 (the same page), so this is not for them.
     """
     return churning == (rayleigh(gap, drop, expansion, viscosity, rate) > _CRITICAL)
 
@@ -403,7 +420,7 @@ def layers_in_a_row_add_their_resistances():
 
 
 @theorem
-def diffusivity_of_copper_and_water_agree_with_laser_flash_measurements():
+def copper_diffusivity_is_5_percent_above_a_flash_value_and_water_agrees():
     """Measured at 25 C by the laser flash method: copper 111 mm^2/s, water 0.143 mm^2/s.
 
     Both are from Wikipedia, "Thermal diffusivity" (Casalegno 2010; Blumm and Lindemann), with one
