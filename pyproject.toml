@@ -35,6 +35,9 @@ ignore = ["D105"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["D1"]
+# The elements oxygen and iodine are really called O and I.
+"src/chemlean/atoms.py" = ["E741"]
+"src/chemlean/__init__.py" = ["F403"]
 # Programs are written with `from chemlean import *`.
 "*.chem.py" = ["D1", "F403", "F405"]
 

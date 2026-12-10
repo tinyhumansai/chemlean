@@ -5,11 +5,14 @@ Specialized for chemistry, physics, and quantum mechanics.
 Programs are `*.chem.py` files that start with `from chemlean import *`.
 
 >>> from chemlean import *
->>> print(balance("CH4 + O2 -> CO2 + H2O"))
+>>> methane, oxygen = molecule(C + H * 4), molecule(O * 2)
+>>> print(balance(methane + oxygen >> molecule(C + O * 2) + molecule(H * 2 + O)))
 CH4 + 2 O2 -> CO2 + 2 H2O
 """
 
-from chemlean.chemistry import Mixture, Reaction, Species
+from chemlean import atoms
+from chemlean.atoms import *
+from chemlean.chemistry import Mixture, Reaction, Species, Structure, electron
 from chemlean.errors import ChemError, TheoremError
 from chemlean.functions import cos, exp, log, pi, sin, sqrt
 from chemlean.language import (
@@ -23,12 +26,12 @@ from chemlean.language import (
     count,
     describe,
     exact,
+    ion,
     law,
     mass,
-    mixture,
+    molecule,
     reaction,
     simulate,
-    species,
     theorem,
 )
 from chemlean.library import use
@@ -41,6 +44,7 @@ __all__ = [
     "Quantity",
     "Reaction",
     "Species",
+    "Structure",
     "Theorem",
     "TheoremError",
     "agrees",
@@ -52,20 +56,22 @@ __all__ = [
     "cos",
     "count",
     "describe",
+    "electron",
     "exact",
     "exp",
+    "ion",
     "law",
     "log",
     "mass",
     "measured",
-    "mixture",
+    "molecule",
     "pi",
     "quantity",
     "reaction",
     "simulate",
     "sin",
-    "species",
     "sqrt",
     "theorem",
     "use",
 ]
+__all__ += atoms.__all__
