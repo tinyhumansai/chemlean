@@ -35,6 +35,13 @@ _DIRECTIONS = {  # where the ligands are; the vectors need not have length one
 }
 
 
+def _above_zero(**values):
+    """Refuse a distance, a radius, or an energy that is zero or less, and say which."""
+    for name, value in values.items():
+        if not value > 0 * value:
+            raise ChemError(f"the {name} must be above zero: it is {value}")
+
+
 def _skip(n):
     return 1 if n <= 1 else n * _skip(n - 2)
 
@@ -99,6 +106,7 @@ def _add_up_the_charges(geometry, ligand_charge, distance, r2, r4):
     """
     if geometry not in _DIRECTIONS:
         raise ChemError(f"unknown arrangement {geometry!r}: use 'octahedral' or 'tetrahedral'")
+    _above_zero(distance=distance, mean_r2=r2, mean_r4=r4)
     scale = _k() * ligand_charge / distance
     radial = {2: r2 / distance**2, 4: r4 / distance**4}
     energy = {n: scale * len(_DIRECTIONS[geometry]) for n in _NAMES}
@@ -144,6 +152,9 @@ def field_splitting(geometry, ligand_charge, distance, r2, r4):
     A tetrahedron with the same ligands at the same distance gives -4/9 of that, with the e
     orbitals below. <r^2> drops out in both. A ligand has charge -z e at distance a.
     """
+    if geometry not in _DIRECTIONS:
+        raise ChemError(f"unknown arrangement {geometry!r}: use 'octahedral' or 'tetrahedral'")
+    _above_zero(distance=distance, mean_r4=r4)
     factor = exact("5/3") if geometry == "octahedral" else exact("-20/27")
     return factor * _k() * ligand_charge * r4 / distance**5
 
@@ -168,6 +179,8 @@ def d_count(atom, charge):
 
 
 def _unpaired(orbitals, electrons):
+    if not isinstance(electrons, int) or not 0 <= electrons <= 2 * orbitals:
+        raise ChemError(f"{orbitals} orbitals hold 0 to {2 * orbitals} electrons: not {electrons}")
     return electrons if electrons <= orbitals else 2 * orbitals - electrons
 
 
@@ -178,6 +191,11 @@ def ground_filling(geometry, d, gap, pairing):
     Fillings that the bounds of `gap` and `pairing` cannot tell apart are an error: nothing says
     which is real.
     """
+    if geometry not in _LEVELS:
+        raise ChemError(f"unknown arrangement {geometry!r}: use 'octahedral' or 'tetrahedral'")
+    if not isinstance(d, int) or not 0 <= d <= 10:
+        raise ChemError(f"d electrons are 0 to 10 in number: not {d}")
+    _above_zero(gap=gap, pairing=pairing)
     few, down, many, up = _LEVELS[geometry]
     found = []
     for lower in range(max(0, d - 2 * many), min(d, 2 * few) + 1):
@@ -266,6 +284,11 @@ _GIVES = {"CO": 2, "C5H5": 5, "CN": 1, "H2O": 2}
 
 def count_electrons(metal, ligands, charge=0, metal_bonds=0):
     """The electrons around a first-row metal: its own, the ligands', and one per metal bond."""
+    for name in ligands:
+        if name not in _GIVES:
+            raise ChemError(f"no electron count for the ligand {name}: use one of {', '.join(_GIVES)}")
+    if metal_bonds < 0:
+        raise ChemError(f"metal_bonds cannot be below zero: it is {metal_bonds}")
     own = _shells.configuration(metal)
     outer = own.get((3, 2), 0) + own.get((4, 0), 0)
     return outer + sum(map(_GIVES.get, ligands)) - charge + metal_bonds
