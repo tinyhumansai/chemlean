@@ -39,7 +39,7 @@ class Site:
         return Sites((self,), ()) - other
 
     def fits(self, graph: Graph, i: int, atom: Atom) -> bool:
-        """Whether atom `i` of a molecule, with the charge it has in `atom`, is what is asked for."""
+        """Whether atom `i` of a molecule, drawn as `atom`, is what this site asks for."""
         around = graph.neighbours[i]
         hydrogens = sum(graph.atoms[j].element.number == 1 for j in around)
         return (
@@ -546,22 +546,21 @@ def _check_moved(mechanism: Mechanism, before: Graph, where: Sequence[int], afte
     and those in each bond, in both drawings, and moves them arrow by arrow.
     """
     at = dict(zip(mechanism.sites, where, strict=True))
-    expected = _electrons(before)
+    expected, found = _electrons(before), _electrons(after)
+    # An atom keeps whole pairs besides its unpaired electrons, unless a metal was drawn without one.
+    odd = [
+        [(own[frozenset((i,))] - atom.unpaired) % 2 for i, atom in enumerate(graph.atoms)]
+        for graph, own in ((before, expected), (after, found))
+    ]
     for move in mechanism.arrows:
         for place, change in ((move.start, -move.electrons), (move.end, move.electrons)):
             expected[frozenset(at[s] for s in _ends(place))] += change
-    found = _electrons(after)
     joined = {frozenset((i, j)) for i, near in enumerate(after.neighbours) for j in near}
     if (
         any(expected[place] != found[place] for place in expected.keys() | found.keys())
         or joined != set(after.orders)
-        or any(a.element != b.element for a, b in zip(before.atoms, after.atoms, strict=True))
-        # Electrons pair up, so those alone are odd in number when all that an atom keeps are.
-        or any(
-            (found[frozenset((i,))] - expected_alone - atom.unpaired) % 2
-            for i, atom in enumerate(after.atoms)
-            for expected_alone in (_unsaid(before, i),)
-        )
+        or odd[0] != odd[1]
+        or [a.element for a in before.atoms] != [a.element for a in after.atoms]
     ):
         raise AssertionError("a mechanism made something that does not match its arrows")
 
@@ -570,14 +569,11 @@ def _electrons(graph: Graph) -> Counter[frozenset[int]]:
     """How many electrons are on each atom alone, and in each bond."""
     found = Counter({ends: 2 * pairs for ends, pairs in graph.orders.items()})
     for i, atom in enumerate(graph.atoms):
-        in_bonds = sum(graph.orders[frozenset((i, j))] for j in graph.neighbours[i])
-        found[frozenset((i,))] = atom.element.number - atom.charge - in_bonds
+        found[frozenset((i,))] = atom.element.number - atom.charge
+    for ends, pairs in graph.orders.items():
+        for i in ends:
+            found[frozenset((i,))] -= pairs
     return found
-
-
-def _unsaid(graph: Graph, i: int) -> int:
-    """1 for a metal drawn without the odd electron that it must have, and 0 otherwise."""
-    return (_electrons(graph)[frozenset((i,))] - graph.atoms[i].unpaired) % 2
 
 
 _AS_DRAWN = Way({}, {})

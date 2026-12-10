@@ -239,7 +239,8 @@ def _joined(options: Options, choices: Sequence[tuple[Whole, ...]], name: str) -
             for picked in product(*(options[n][1][choice[n]][1] for n in varied)):
                 if len(together) >= _MOST_WAYS:
                     raise ChemError(f"{name} can be drawn in over {_MOST_WAYS} ways")
-                atoms, orders = {}, {}
+                atoms: dict[int, Atom] = {}
+                orders: dict[Ends, int] = {}
                 for way in picked:
                     atoms.update(way.atoms)
                     orders.update(way.orders)
