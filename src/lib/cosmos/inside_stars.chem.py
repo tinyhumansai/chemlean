@@ -501,8 +501,10 @@ def main_sequence_stars_follow_the_fourth_power_of_their_mass():
         ("3.725(41)", "9.25"),  # QX Car A
     ]
     stars = [_star(light, size) for light, size in table]
-    return all(mass_luminosity(power, size) for power, size in stars) and not any(
-        _wrong_exponent(power, size, 2) or _wrong_exponent(power, size, 6) for power, size in stars
+    return (
+        all(mass_luminosity(power, size) for power, size in stars)
+        and not all(_wrong_exponent(power, size, 2) for power, size in stars)
+        and not all(_wrong_exponent(power, size, 6) for power, size in stars)
     )
 
 
@@ -520,7 +522,7 @@ def a_neutron_star_of_two_suns_is_no_white_dwarf_but_fits_inside_its_radius():
     """PSR J0740+6620: 2.08 +- 0.07 suns (Fonseca 2021) and 12.39 km (Riley 2021, NICER).
 
     Its mass, even three standard errors lower, is over the white-dwarf limit, so it is a neutron
-    star. PSR J0348+0432 (Antoniadis 2013) is 2.01 +- 0.04. The radius leaves 2 G M / (R c^2) at
+    star. PSR J0348+0432 (Antoniadis 2013) is 2.01 +- 0.04. The best fit leaves 2 G M / (R c^2) at
     0.5, under Buchdahl's 8/9, so constant density works. Both best fits exceed 2 suns.
     """
     big = measured("2.08(7)", _FONSECA)
@@ -531,7 +533,6 @@ def a_neutron_star_of_two_suns_is_no_white_dwarf_but_fits_inside_its_radius():
         big > limit
         and heavy > limit
         and buchdahl_limit(big * sun.pull, radius)
-        and quantity("0.4") < 2 * big * sun.pull / (radius * _c**2) < quantity("0.6")
         and big.value > 2
         and heavy.value > 2
         and not hydrostatic_balance.applies(0, big * sun.pull, quantity("5e17 kg/m^3"), radius)

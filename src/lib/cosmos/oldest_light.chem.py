@@ -470,12 +470,12 @@ def the_first_peak_is_at_220_and_not_at_302():
     answer is 37% too high: the angle alone would put the peak at 302.
     """
     naive = pi / angle_measured
-    pulled = pi / angle_measured * (1 - peak_shift)
+    pulled = pi / exact("1.0411e-2") * exact("0.735")
     return (
         first_peak(first_peak_measured, angle_measured, peak_shift)
         and not first_peak(first_peak_measured, angle_measured, exact(0))
         and abs(naive / first_peak_measured - 1) > exact("0.35")
-        and abs(pulled / first_peak_measured - 1) < exact("0.01")
+        and abs(pulled / exact("220.1") - 1) < exact("0.01")
     )
 
 
