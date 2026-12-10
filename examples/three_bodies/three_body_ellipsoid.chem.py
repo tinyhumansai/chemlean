@@ -1415,7 +1415,7 @@ def the_other_answers_are_the_same_too():
 
 @theorem
 def close_bodies_get_an_answer():
-    """Two that pass each other at 2^-27.6 of where they began, and two that start at 2^-20.
+    """Two that pass each other at 2^-27.6 of the size of the start, and two that start at 2^-20.
 
     The prototype of this program stopped at the first one, with any number of bits.
     """
@@ -1429,7 +1429,7 @@ def close_bodies_get_an_answer():
     close = _start((1, tiny, 0, 0, 700), (1, -tiny, 0, 0, -700), (1, 1, 0, 10, 0))
     answer = fate(close, _G, 200)
     return (
-        nearest < _m / 10**8
+        nearest < run.length / exact(2) ** 27
         and run.clock() > quantity("0.786 s")
         and answer.verdict == "thrown out"
         and answer.leaver == 2
