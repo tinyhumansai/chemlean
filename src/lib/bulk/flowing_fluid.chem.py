@@ -338,12 +338,15 @@ def mean_speed(here):
 
 
 def _push_between_plates(gap, drop, density, viscosity):
-    """Push still fluid between two plates, cell by cell, until its speed stops growing."""
-    size = gap / 12
-    here = fluid((1, 12), size, density, viscosity, walls=(False, True), push=(drop, 0 * drop))
+    """Push still fluid between two plates, cell by cell, until its speed stops growing.
+
+    Sixteen cells from plate to plate make it 0.8% too fast, and twice as many a quarter of that.
+    """
+    size = gap / 16
+    here = fluid((1, 16), size, density, viscosity, walls=(False, True), push=(drop, 0 * drop))
     # Friction needs about this long to cross the gap, and a tick that is fine enough for it.
     across = _simulation.middle(density * gap**2 / viscosity)
-    now = world(across / 500).add("water", here).let(flows)
+    now = world(across / 800).add("water", here).let(flows)
     before = 0 * _SPEED
     while True:
         now = now.after(across / 10)
@@ -376,8 +379,8 @@ _honey = (quantity("1400 kg/m^3"), quantity("10 Pa s"))
 def flow_between_plates(gap, drop, density, viscosity):
     """The mean speed between two still plates, when pressure drops evenly along them.
 
-    Twice the gap lets the fluid flow four times as fast. Its density makes no difference in the end,
-    and only sets how long it takes to get there.
+    Twice the gap lets the fluid flow four times as fast. Its density makes no difference in the
+    end, and only sets how long it takes to get there.
     """
     return drop * gap**2 / (12 * viscosity)
 
