@@ -372,7 +372,7 @@ class State:
                 ]
             fields = new
             total = sum(self.levels)
-            if before is not None and abs(total - before) < _ONE >> 26:
+            if before is not None and abs(total - before) < _ONE >> 13:
                 break
             before = total
 
