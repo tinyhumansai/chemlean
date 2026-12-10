@@ -175,7 +175,7 @@ def test_no_laws_about_a_molecule_without_atoms() -> None:
 )
 def test_links_must_be_pairs_of_numbered_atoms(count: int, links: object) -> None:
     for build in (use("conjugation").linked, use("flat_molecules").high_levels):
-        with pytest.raises(ChemError, match="pair of atoms|two different atoms"):
+        with pytest.raises(ChemError, match=r"pair of atoms|two different atoms"):
             build(count, links)
 
 
