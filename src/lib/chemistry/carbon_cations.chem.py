@@ -134,8 +134,8 @@ def hydride_affinities_agree_with_those_from_the_basicity_of_alkenes():
 
     Another route, from gas basicities, not from radicals. Mine come out 14 to 22 kJ/mol larger
     above tert-butyl, all one way, and my bounds are 30 to 40 wide, so "agree" means the ranges
-    meet; tert-butyl's own radical energy is the likely cause. The tolerance is that width. The tert-butyl
-    value of 235 kcal/mol in that paper is calculated, and fixes the absolute scale here.
+    meet; tert-butyl's own radical energy is the likely cause. The tolerance is that width.
+    The tert-butyl value of 235 kcal/mol in that paper is calculated, and fixes the absolute scale.
     """
     kcal = quantity("4.184 kJ/mol")
     base = hydride_affinity("tert-butyl")
