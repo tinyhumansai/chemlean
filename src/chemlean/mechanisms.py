@@ -6,9 +6,9 @@ them. New bonds and charges are never stated. They follow from counting the elec
 so a mechanism cannot lose an atom, an electron, or a charge.
 """
 
-from collections import Counter
-from collections.abc import Iterable, Iterator, Mapping, Sequence
-from dataclasses import dataclass, replace
+from collections import Counter, defaultdict
+from collections.abc import Hashable, Iterable, Iterator, Mapping, Sequence
+from dataclasses import dataclass, field, replace
 
 from chemlean.bonding import (
     Fragment,
@@ -19,6 +19,7 @@ from chemlean.bonding import (
     single,
 )
 from chemlean.chemistry import Mixture, Reaction, Species, Structure
+from chemlean.drawings import Part, Way, drawn_as, standard
 from chemlean.elements import Element
 from chemlean.errors import ChemError
 from chemlean.graphs import Atom, Ends, Graph, meaningless_mark
@@ -37,9 +38,9 @@ class Site:
     def __sub__(self, other: object) -> "Sites":
         return Sites((self,), ()) - other
 
-    def fits(self, graph: Graph, i: int) -> bool:
-        """Whether an atom of a molecule is what this site asks for."""
-        atom, around = graph.atoms[i], graph.neighbours[i]
+    def fits(self, graph: Graph, i: int, atom: Atom) -> bool:
+        """Whether atom `i` of a molecule, with the charge it has in `atom`, is what is asked for."""
+        around = graph.neighbours[i]
         hydrogens = sum(graph.atoms[j].element.number == 1 for j in around)
         return (
             any(_is_a(atom.element, element) for element in self.elements)
@@ -47,6 +48,10 @@ class Site:
             and self.joined in (None, len(around))
             and self.hydrogens in (None, hydrogens)
         )
+
+    def could_fit(self, graph: Graph, i: int) -> bool:
+        """Whether this could fit atom `i` in some drawing, by what all drawings share."""
+        return any(_is_a(graph.atoms[i].element, element) for element in self.elements)
 
     def __str__(self) -> str:
         return " or ".join(map(str, self.elements))
@@ -186,7 +191,7 @@ class Mechanism:
     """A kind of reaction. Call it with molecules to find every way it happens to them."""
 
     sites: tuple[Site, ...]
-    bonds: Mapping[frozenset[Site], int]
+    bonds: Mapping[frozenset[Site], int] = field(hash=False)
     arrows: tuple[Arrow, ...]
     flips: frozenset[Site]
     keeps: frozenset[Site]
@@ -196,27 +201,40 @@ class Mechanism:
         species = [_species(value) for value in molecules]
         if not species:
             raise ChemError("say which molecules react, such as substitution(hydroxide, bromide)")
-        whole, owner = _together([_graph(s) for s in species])
+        graphs = [_graph(s) for s in species]
+        whole, owner = _together(graphs)
+        parts = [
+            _moved_on(part, owner.index(which))
+            for which, (graph, s) in enumerate(zip(graphs, species, strict=True))
+            for part in standard(graph, str(s))
+        ]
         start = Mixture.of((s, 1) for s in species)
-        found: list[Reaction] = []
+        found: dict[Hashable, list[Reaction]] = defaultdict(list)
+        listed: list[Reaction] = []
         seen = set()
-        for where in self._ways(whole):
+        for where, ways in self._ways(whole, parts):
             if {owner[i] for i in where} != set(range(len(species))):
                 continue
             moved = frozenset(
                 (frozenset(where[self.sites.index(s)] for s in _ends(place)), electrons)
                 for place, electrons in self._changes().items()
             )
-            # Two ways that change the same bonds and atoms are one.
-            if moved in seen:
+            # Two ways that change the same bonds and atoms of one drawing are one.
+            if (key := (moved, frozenset(map(id, ways)))) in seen:
                 continue
-            seen.add(moved)
-            result = Reaction(start, Mixture.of((s, 1) for s in self._after(whole, where)))
+            seen.add(key)
+            drawn = drawn_as(whole, ways)
+            after = self._after(drawn, where)
+            _check_moved(self, drawn, where, after)
+            products = _split(after)
+            result = Reaction(start, Mixture.of((s, 1) for s in products))
             if result.imbalances:
                 raise AssertionError(f"a mechanism lost something: {result.imbalances}")
-            if all(result.products != known.products for known in found):
-                found.append(result)
-        return tuple(found)
+            alike = found[_looks(products)]
+            if all(result.products != known.products for known in alike):
+                alike.append(result)
+                listed.append(result)
+        return tuple(listed)
 
     def _changes(self) -> Mapping[Place, int]:
         """How many electrons each atom and bond gains or loses."""
@@ -226,12 +244,21 @@ class Mechanism:
                 total[_one_way(place, self.sites)] += change
         return total
 
-    def _ways(self, graph: Graph) -> Iterator[tuple[int, ...]]:
-        """Each choice of an atom for every site, with the same bonds between them."""
+    def _ways(
+        self, graph: Graph, parts: Sequence[Part]
+    ) -> Iterator[tuple[tuple[int, ...], tuple[Way, ...]]]:
+        """Each choice of an atom for every site, with the same bonds between them.
 
-        def fill(chosen: tuple[int, ...]) -> Iterator[tuple[int, ...]]:
+        A molecule may be drawn in several ways. Only the parts that a site touches matter, so
+        each part is drawn in all its ways when the first site lands on it, and then stays so.
+        """
+        part_of = {i: n for n, part in enumerate(parts) for i in part.members}
+
+        def fill(
+            chosen: tuple[int, ...], drawn: dict[int, Way]
+        ) -> Iterator[tuple[tuple[int, ...], tuple[Way, ...]]]:
             if len(chosen) == len(self.sites):
-                yield chosen
+                yield chosen, tuple(drawn.values())
                 return
             here = self.sites[len(chosen)]
             bonds = [self.bonds.get(frozenset((here, s)), 0) for s in self.sites[: len(chosen)]]
@@ -239,15 +266,19 @@ class Mechanism:
                 (graph.neighbours[i] for i, n in zip(chosen, bonds, strict=True) if n), None
             )
             for i in range(len(graph.atoms)) if near is None else near:
-                if i not in chosen and here.fits(graph, i):
-                    joined = [graph.orders.get(frozenset((i, j)), 0) for j in chosen]
-                    if joined == bonds:
-                        yield from fill((*chosen, i))
+                if i in chosen or not here.could_fit(graph, i):
+                    continue
+                n = part_of.get(i, -1)
+                choices = (drawn[n],) if n in drawn else parts[n].ways if n >= 0 else (_AS_DRAWN,)
+                for way in choices:
+                    joined = [_order(graph, way, frozenset((i, j))) for j in chosen]
+                    if joined == bonds and here.fits(graph, i, way.atoms.get(i, graph.atoms[i])):
+                        yield from fill((*chosen, i), {**drawn, n: way} if n >= 0 else drawn)
 
-        return fill(())
+        return fill((), {})
 
-    def _after(self, graph: Graph, where: tuple[int, ...]) -> list[Species]:
-        """The molecules that are left when the electrons have moved."""
+    def _after(self, graph: Graph, where: tuple[int, ...]) -> Graph:
+        """The drawing that is left when the electrons have moved, of all the molecules together."""
         at = dict(zip(self.sites, where, strict=True))
         charges = [atom.charge for atom in graph.atoms]
         unpaired = [atom.unpaired for atom in graph.atoms]
@@ -255,7 +286,7 @@ class Mechanism:
         for place, change in self._changes().items():
             if isinstance(place, Site):
                 i = at[place]
-                self._check_own(graph, i, change)
+                self._check_own(graph, i, change, self.sites.index(place))
                 charges[i] -= change
                 # An odd electron ends what was alone there, or is alone itself.
                 unpaired[i] = (unpaired[i] + change) if change % 2 else unpaired[i]
@@ -266,7 +297,7 @@ class Mechanism:
             for i in ends:
                 # Each atom counts as having half of what it shares.
                 charges[i] -= change // 2
-        return _split(
+        return _rejoined(
             [
                 Atom(atom.element, charge, alone)
                 for atom, charge, alone in zip(graph.atoms, charges, unpaired, strict=True)
@@ -277,13 +308,21 @@ class Mechanism:
             {at[s] for s in self.keeps},
         )
 
-    def _check_own(self, graph: Graph, i: int, change: int) -> None:
+    def _check_own(self, graph: Graph, i: int, change: int, n: int) -> None:
         """Raise `ChemError` if an atom gives away electrons that it does not have."""
         if change >= 0:
             return
         atom = graph.atoms[i]
+        around = ", ".join(str(graph.atoms[j].element) for j in graph.neighbours[i])
+        place = (
+            f"site {n + 1}, {self.sites[n]}, was placed on {atom.element} joined to "
+            f"{around or 'nothing'}; say more of that site, such as joined= or hydrogens=, if it "
+            "should not be there"
+        )
         if change % 2 and not atom.unpaired:
-            raise ChemError(f"{atom.element} has no unpaired electron to give in this mechanism")
+            raise ChemError(
+                f"{atom.element} has no unpaired electron to give in this mechanism: {place}"
+            )
         # Which electrons of a metal bond is not known, so all that it has count as its own.
         outer = outer_electrons(atom.element)
         if outer is None:
@@ -292,7 +331,9 @@ class Mechanism:
             outer - atom.charge - sum(graph.orders[frozenset((i, j))] for j in graph.neighbours[i])
         )
         if own - atom.unpaired < -change - change % 2:
-            raise ChemError(f"{atom.element} has no pair of its own to give in this mechanism")
+            raise ChemError(
+                f"{atom.element} has no pair of its own to give in this mechanism: {place}"
+            )
 
 
 def _one_way(place: Place, sites: Sequence[Site]) -> Place:
@@ -412,6 +453,12 @@ def _graph(species: Species) -> Graph:
         )
     # A single atom has no bonds to draw.
     (element,) = species.atoms
+    outer = outer_electrons(element)
+    if outer is not None and (outer - species.charge) % 2:
+        raise ChemError(
+            f"{species} has an odd number of electrons, so one is alone; "
+            f"write {element}(unpaired=1), with any charge"
+        )
     return Graph((Atom(element, species.charge),), ((),), {}, (0,), {})
 
 
@@ -435,14 +482,14 @@ def _together(graphs: Sequence[Graph]) -> tuple[Graph, list[int]]:
     return Graph(tuple(atoms), tuple(neighbours), orders, tuple(turns), sides), owner
 
 
-def _split(
+def _rejoined(
     atoms: Sequence[Atom],
     before: Graph,
     orders: Mapping[Ends, int],
     flips: set[int],
     keeps: set[int],
-) -> list[Species]:
-    """The separate molecules of a drawing whose bonds have changed, each of them checked."""
+) -> Graph:
+    """The drawing with these bonds in place of the ones it had."""
     neighbours: list[tuple[int, ...]] = []
     turns: list[int] = []
     for i, old in enumerate(before.neighbours):
@@ -461,23 +508,28 @@ def _split(
         if orders.get(ends) == 2
         and all(set(neighbours[i]) == set(before.neighbours[i]) for i in ends)
     }
-    left, found = set(range(len(atoms))), []
+    return Graph(tuple(atoms), tuple(neighbours), orders, tuple(turns), sides)
+
+
+def _split(whole: Graph) -> list[Species]:
+    """The separate molecules of a drawing, each of them checked."""
+    left, found = set(range(len(whole.atoms))), []
     while left:
         part, reached = {min(left)}, [min(left)]
         for i in reached:
-            fresh = set(neighbours[i]) - part
+            fresh = set(whole.neighbours[i]) - part
             part |= fresh
             reached += sorted(fresh)
         left -= part
         place = {i: n for n, i in enumerate(sorted(part))}
         graph = Graph(
-            tuple(atoms[i] for i in place),
-            tuple(tuple(place[j] for j in neighbours[i]) for i in place),
-            {frozenset(place[i] for i in e): n for e, n in orders.items() if e <= part},
-            tuple(turns[i] for i in place),
+            tuple(whole.atoms[i] for i in place),
+            tuple(tuple(place[j] for j in whole.neighbours[i]) for i in place),
+            {frozenset(place[i] for i in e): n for e, n in whole.orders.items() if e <= part},
+            tuple(whole.turns[i] for i in place),
             {
                 frozenset(place[i] for i in e): (place[x], place[y], same)
-                for e, (x, y, same) in sides.items()
+                for e, (x, y, same) in whole.sides.items()
                 if e <= part
             },
         )
@@ -485,6 +537,84 @@ def _split(
         formula = "".join(f"{e}{n if n > 1 else ''}" for e, n in graph.elements.items())
         found.append(Species.drawn(checked(graph, formula)))
     return found
+
+
+def _check_moved(mechanism: Mechanism, before: Graph, where: Sequence[int], after: Graph) -> None:
+    """Raise `AssertionError` unless what changed between two drawings is what the arrows say.
+
+    This does not use how `after` was made. It counts the electrons that each atom keeps to itself
+    and those in each bond, in both drawings, and moves them arrow by arrow.
+    """
+    at = dict(zip(mechanism.sites, where, strict=True))
+    expected = _electrons(before)
+    for move in mechanism.arrows:
+        for place, change in ((move.start, -move.electrons), (move.end, move.electrons)):
+            expected[frozenset(at[s] for s in _ends(place))] += change
+    found = _electrons(after)
+    joined = {frozenset((i, j)) for i, near in enumerate(after.neighbours) for j in near}
+    if (
+        any(expected[place] != found[place] for place in expected.keys() | found.keys())
+        or joined != set(after.orders)
+        or any(a.element != b.element for a, b in zip(before.atoms, after.atoms, strict=True))
+        # Electrons pair up, so those alone are odd in number when all that an atom keeps are.
+        or any(
+            (found[frozenset((i,))] - expected_alone - atom.unpaired) % 2
+            for i, atom in enumerate(after.atoms)
+            for expected_alone in (_unsaid(before, i),)
+        )
+    ):
+        raise AssertionError("a mechanism made something that does not match its arrows")
+
+
+def _electrons(graph: Graph) -> Counter[frozenset[int]]:
+    """How many electrons are on each atom alone, and in each bond."""
+    found = Counter({ends: 2 * pairs for ends, pairs in graph.orders.items()})
+    for i, atom in enumerate(graph.atoms):
+        in_bonds = sum(graph.orders[frozenset((i, j))] for j in graph.neighbours[i])
+        found[frozenset((i,))] = atom.element.number - atom.charge - in_bonds
+    return found
+
+
+def _unsaid(graph: Graph, i: int) -> int:
+    """1 for a metal drawn without the odd electron that it must have, and 0 otherwise."""
+    return (_electrons(graph)[frozenset((i,))] - graph.atoms[i].unpaired) % 2
+
+
+_AS_DRAWN = Way({}, {})
+
+
+def _order(graph: Graph, way: Way, ends: Ends) -> int:
+    """How many pairs a bond shares when the part at one end is drawn in this way."""
+    return way.orders.get(ends, graph.orders.get(ends, 0))
+
+
+def _moved_on(part: Part, shift: int) -> Part:
+    """The same part, for a molecule whose atoms come after `shift` others."""
+    return Part(
+        frozenset(i + shift for i in part.members),
+        tuple(
+            Way(
+                {i + shift: atom for i, atom in way.atoms.items()},
+                {frozenset(i + shift for i in ends): n for ends, n in way.orders.items()},
+            )
+            for way in part.ways
+        ),
+    )
+
+
+def _looks(products: Sequence[Species]) -> Hashable:
+    """Something that is the same for equal products, to compare only those that may be equal."""
+    found = []
+    for species in products:
+        graph = _graph(species)
+        looks: list[Hashable] = [(a.element.number, a.element.isotope) for a in graph.atoms]
+        for _ in range(4):
+            looks = [
+                hash((looks[i], tuple(sorted(hash(looks[j]) for j in near))))
+                for i, near in enumerate(graph.neighbours)
+            ]
+        found.append((graph.charge, graph.unpaired, tuple(sorted(map(hash, looks)))))
+    return tuple(sorted(found))
 
 
 def _without_empty_marks(graph: Graph) -> Graph:

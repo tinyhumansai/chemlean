@@ -67,12 +67,16 @@ def _made(kind: Mechanism, *molecules: Species) -> list[Species]:
         ("c1ccsc1", 1),
         ("CS(C)=O", 1),
         ("[O-]c1ccccc1", 5),
-        ("C=[N+]=[N-]", 2),
+        ("C=[N+]=[N-]", 3),
         ("CC(=O)C", 1),
     ],
 )
 def test_a_molecule_is_drawn_in_every_standard_way(text: str, ways: int) -> None:
-    """Counted by hand: phenolate has two with O-, and C- at two ortho places and one para."""
+    """Counted by hand.
+
+    Phenolate has two with O-, and C- at two ortho places and one para. Diazomethane has the minus
+    at N or at C, and a third with six electrons around C+.
+    """
     assert _ways(text) == ways
 
 
