@@ -1,4 +1,7 @@
 import ast
+import os
+import subprocess
+import sys
 from pathlib import Path
 from textwrap import dedent
 
@@ -270,6 +273,30 @@ def _printed_in_comment(path: Path) -> str:
     while comment and not comment[-1]:
         comment.pop()
     return "\n".join(comment[1:] if comment and not comment[0] else comment) + "\n"
+
+
+def test_the_printed_comment_is_read_as_utf8_whatever_the_locale() -> None:
+    """Without an encoding, a machine set to ASCII could not read the non-ASCII comments."""
+    ascii_locale = {**os.environ, "LC_ALL": "C", "PYTHONUTF8": "0", "PYTHONCOERCECLOCALE": "0"}
+    code = (
+        "import sys; sys.path.insert(0, sys.argv[1]); from pathlib import Path;"
+        "from test_checker import _printed_in_comment;"
+        "print(len(_printed_in_comment(Path(sys.argv[2]))))"
+    )
+    done = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            code,
+            str(Path(__file__).parent),
+            str(EXAMPLES / "shortcuts.chem.py"),
+        ],
+        env=ascii_locale,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+    assert done.returncode == 0, done.stderr
 
 
 @pytest.mark.parametrize("path", sorted(EXAMPLES.rglob("*.chem.py")), ids=lambda path: path.name)
