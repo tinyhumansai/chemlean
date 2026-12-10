@@ -38,7 +38,7 @@
   why spins line up
 - turning bodies, strings and sound, flowing heat, drops and bubbles, and chaos
 - every known nuclide and 305 particles made of quarks, from the published tables
-- over two dozen famous experiments as programs, starting with the double slit
+- over thirty famous experiments as programs, from the double slit to the first teleportation
 - molecules drawn with bonds, charges, isotopes, and handedness, and compared as graphs; SMILES
   read and written, and InChI read
 - heats of a few reactions worked out from electrons, 15 to 51 kJ/mol off with the orbitals so far

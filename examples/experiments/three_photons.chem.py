@@ -133,6 +133,12 @@ def half_of_the_noise_would_have_been_too_much():
 
 # Prints:
 #
+#     how often the three answers to xxx multiply to +1
+#       any plan, at most         0.45  ##################
+#       quantum, with their noise 0.85  ##################################
+#       measured                  0.87  ###################################
+#       quantum, without noise    1.00  ########################################
+#
 @main
 def ask_three_photons():
     print("how often the three answers to xxx multiply to +1")

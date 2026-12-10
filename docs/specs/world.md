@@ -256,6 +256,12 @@ test keeps it that way.
 | burning mercury | `conservation`, `gases`, `matter`, `simulation`, `equilibrium` |
 | first exoplanet | `exoplanets`, `orbits`, `simulation` |
 | picture of a black hole | `black_hole_paths`, `rotating_black_holes`, `curved_spacetime`, `expansion`, `orbits`, `simulation` |
+| turning nuclei | `magnetic_moments`, `physical_qubits` |
+| two photons at a mirror | `quantum_light` |
+| hidden magnet | `geometric_phase`, `superconductivity` |
+| quantum eraser | `decoherence`, `matrices` |
+| three photons | `entanglement`, `mixed_states`, `matrices`, `errors` |
+| teleportation | `quantum_light`, `matrices` |
 
 ## What is still missing
 

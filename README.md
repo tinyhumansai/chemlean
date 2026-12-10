@@ -425,7 +425,7 @@ finds it in the numbers of 1995, without being told where to look.
 
 [`examples/experiments/`](https://github.com/tinyhumansai/chemlean/blob/main/examples/experiments)
 repeats experiments that changed physics and chemistry, such as the eclipse that made Einstein
-famous and the first chain reaction. Each compares the library with a published measurement or a
+famous, the first chain reaction, and the first teleportation. Each compares the library with a published measurement or a
 step-by-step simulation, and says where they disagree.
 
 In the [double slit](https://github.com/tinyhumansai/chemlean/blob/main/examples/experiments/double_slit.chem.py),
