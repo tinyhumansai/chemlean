@@ -57,7 +57,7 @@ def _check(options: argparse.Namespace) -> int:
             failed = True
         for file in files:
             result = check_once(file)
-            # A program that is refused for its gaps is not started. Its @main can have more of them.
+            # A program that is refused for its gaps is not started. Its @main can have more.
             refused = result.unproved if options.no_sorry and not result.problems else []
             problems = result.problems or ([] if refused else run(result))
             if options.no_sorry and not problems:

@@ -9,7 +9,6 @@ error to keep this true. A comparison that the error leaves open raises `ChemErr
 """
 
 import re
-from contextlib import AbstractContextManager
 from fractions import Fraction
 
 from chemlean import balls
@@ -579,11 +578,12 @@ _FEWEST, _MOST = 48, 3000
 """How many digits can be asked for. The bounds in `functions.py` were argued up to the most."""
 
 
-def digits(n: int) -> AbstractContextManager[None]:
+def digits(n: int) -> balls.working_to:
     """Keep `n` significant digits of every inexact number worked out in a `with` block.
 
     Otherwise 48 are kept. Rounding is always part of a bound, so more digits do not make a result
-    more right. They make its bound tighter, if rounding is what widens it:
+    more right. They make its bound tighter, if rounding is what widens it. Without `with` it does
+    nothing:
 
         with digits(100):
             assert sqrt(2) ** 2 < 2 + 10**-80
