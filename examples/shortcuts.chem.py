@@ -60,7 +60,7 @@ def the_sun_loses_four_million_tonnes_a_second():
 # Prints:
 #
 #     how long two stars take to circle: 133890086.4 ± 0.049 s
-#       the raw way differs by 2e-05 of that
+#       the raw way differs by 5e-06 of that
 #     how hard 20 molecules push: 5113.514815 kg m^-1 s^-2
 #       the raw way differs by 0.002 of that
 #     what a joule of light weighs: 1.112650056e-17 kg

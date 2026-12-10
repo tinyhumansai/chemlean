@@ -74,10 +74,13 @@ of two matrices before it multiplies them, and ITensor gives
 A system of two and three states then cannot be taken for one of three and two. If only the total size is compared, both
 are six, and the answer looks fine.
 
-**Chemlean has this fault.** [`mixed_states`](../../../src/lib/quantum/mixed_states.chem.py) takes one part of a system out of
-the whole with `part(rho, sizes, keep)`, and compares only the total. We put a state with chances 1/3 and 2/3 together with
-one of 1/2, 3/8, and 1/8. Asked with sizes `(2, 3)`, `part` gives both back. Asked with `(3, 2)`, it gives 7/24, 3/8, 1/3 and 11/24,
-13/24. `is_state` accepts those, and they are wrong.
+**Chemlean had this fault.** [`mixed_states`](../../../src/lib/quantum/mixed_states.chem.py) takes one part of a system out of
+the whole with `part(rho, sizes, keep)`, and used to compare only the total. A state with chances 1/3 and 2/3, put together with
+one of 1/2, 3/8, and 1/8, gives both back for the sizes `(2, 3)`. Asked with `(3, 2)`, it gave 7/24, 3/8, 1/3 and 11/24,
+13/24, which `is_state` accepts and which are wrong. Now a matrix made by `together` in
+[`matrices`](../../../src/lib/foundations/matrices.chem.py) remembers where each part ends. `part` refuses other sizes, and
+matrices that disagree cannot be added or multiplied. A matrix written by hand has no such memory, so for it only the total is
+compared, where QuTiP would ask for the sizes.
 
 ## Identities for every model
 
