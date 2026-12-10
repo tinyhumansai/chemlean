@@ -121,11 +121,10 @@ def _fluid(spacing, simulated, up=1, down=1):
 def matches_simulation(spacing, simulated, up=1, down=1):
     """The formulas give the energy that electrons have when followed one by one.
 
-    Approximate: to 1% of the correlation, or 0.0005 hartrees if that is more. The fit was made
-    to these simulations, so this tests the fit, the motion, and the exchange, and not nature.
+    To the errors of the simulation, which are at most 0.002 hartrees. The fit was made to these
+    simulations, so this tests the fit, the motion, and the exchange, and not nature.
     """
-    off = abs(energy(spacing, up, down) - simulated)
-    return off < exact("0.0005") or off < abs(correlation(spacing, up, down)) / 100
+    return agrees(energy(spacing, up, down), simulated, within=exact("0.002"))
 
 
 # Ceperley and Alder, Phys. Rev. Lett. 45, 566 (1980), table I (read from the report LBL-10813):
@@ -164,7 +163,7 @@ def thin_gases_freeze_and_are_refused():
 
 @theorem
 def the_highest_energy_is_that_of_fermions():
-    """The average over a filled ball of waves is 3/5 of the highest, as in `identical_particles`."""
+    """The average over a filled ball of waves is 3/5 of the highest one."""
     spacing = exact(4)
     ball = 4 * pi * (spacing * _hydrogen.bohr_radius) ** 3 / 3
     highest = _identical.fermi_energy(1 / ball, _particles.electron.mass)
