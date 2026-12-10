@@ -19,8 +19,6 @@ _gases = use("gases")
 
 # One debye is 1e-21 / c coulomb metres.
 _debye = exact("1e-21") / 299792458 * quantity("1 C m")
-_angstrom = quantity("1e-10 m")
-_cm_inverse = _constants.planck * _constants.speed_of_light * quantity("100 m^-1")
 # CODATA 2022, physics.nist.gov/cgi-bin/cuu/Value?hr and ?bohrrada0.
 _hartree = measured("4.3597447222060(48)e-18 J", "CODATA 2022, Hartree energy")
 _bohr = measured("5.29177210544(82)e-11 m", "CODATA 2022, Bohr radius")
@@ -62,10 +60,10 @@ def _far_apart(q, d, u1, u2, r):
     of=_add_up_four_charges,
     when=_far_apart,
     tried=[
-        (quantity("1.6e-19 C"), quantity("0.1 nm"), (0, 0, 1), (0, 0, 1), quantity("2 nm")),
-        (quantity("1.6e-19 C"), quantity("0.1 nm"), (1, 0, 0), (1, 0, 0), quantity("2 nm")),
+        (quantity("1.6e-19 C"), quantity("0.1 nm"), (0, 0, 1), (0, 0, 1), quantity("2.5 nm")),
+        (quantity("1.6e-19 C"), quantity("0.1 nm"), (1, 0, 0), (1, 0, 0), quantity("2.5 nm")),
         (quantity("1.6e-19 C"), quantity("0.1 nm"), (exact("3/5"), 0, exact("4/5")),
-         (0, 1, 0), quantity("3 nm")),
+         (0, 1, 0), quantity("3.5 nm")),
     ],
     within=exact("0.005"),
 )
@@ -257,13 +255,13 @@ def lowest_point(sigma):
 # Measured. Argon pair, from a spectrum of the dimer: depth 99.2(10) per cm and distance 3.761(3) A,
 # Herman et al., quoted in arXiv:2304.14719, section 1. Its C6 of 64.2295 atomic units is a
 # calculation (same paper, section 3), not a measurement.
-_depth = measured("99.2(10)", "Herman et al., via arXiv:2304.14719") * _cm_inverse
-_distance = measured("3.761(3) m", "Herman et al., via arXiv:2304.14719") * _angstrom / quantity("1 m")
+_depth = _constants.planck * _constants.speed_of_light * measured("99.2(10) cm^-1", "Herman et al.")
+_distance = measured("0.3761(3) nm", "Herman et al., via arXiv:2304.14719")
 _c6_published = exact("64.2295") * _hartree * _bohr**6
 
 # Argon: ionization energy NIST WebBook, polarizability volume CCCBDB (1997Oln/Can).
 _argon_i = measured("15.759(1) eV", "NIST Chemistry WebBook, argon, IE evaluated")
-_argon_a = measured("1.664 m", "NIST CCCBDB experimental polarizabilities") * quantity("1e-30 m^3") / quantity("1 m")
+_argon_a = measured("1.664(1)e-30 m^3", "NIST CCCBDB experimental polarizabilities")
 
 # Argon's van der Waals constants, Wikipedia "Van der Waals constants (data page)".
 argon = thing(
