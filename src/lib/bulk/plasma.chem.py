@@ -18,6 +18,7 @@ _m_e, _m_p = _particles.electron.mass, _particles.proton.mass
 _hydrogen = use("hydrogen")
 _isotopes = use("isotopes")
 _expansion = use("expansion")
+_calculus = use("calculus")
 _electromagnetism = use("electromagnetism")
 _statistical = use("statistical_mechanics")
 
@@ -145,7 +146,9 @@ def saha_equation(share, density, temperature):
     """
     rest = 1 - share
     ratio = share * share * density / rest
-    return agrees(ratio, thermal_density(temperature) * exp(-ionization_energy / (_k * temperature)))
+    return agrees(
+        ratio, thermal_density(temperature) * exp(-ionization_energy / (_k * temperature))
+    )
 
 
 def _count_states_of_a_box(side, temperature):
@@ -261,7 +264,9 @@ def pressure_balance(inside_pressure, inside_field, outside_field):
 
     The field must not change along the column, and the plasma does not flow.
     """
-    return agrees(inside_pressure + magnetic_pressure(inside_field), magnetic_pressure(outside_field))
+    return agrees(
+        inside_pressure + magnetic_pressure(inside_field), magnetic_pressure(outside_field)
+    )
 
 
 def alpha_energy():
@@ -300,3 +305,255 @@ def lawson_criterion(ignites, density, temperature, confinement, reactivity):
     """
     needed = ignition_product(temperature, reactivity) * temperature
     return ignites == (density * temperature * confinement >= needed)
+
+
+# The middle of the JET deuterium-tritium discharge with the highest fusion power, pulse 42976,
+# at 13.13 s (table II). The paper gives some of these with a range and some without.
+_JET_FIELD = quantity("3.6 T")
+_JET_ELECTRONS = quantity("4.1e19 m^-3")
+_JET_FUEL = measured("3.3(3)e19 m^-3", _JET)
+_JET_ION_TEMPERATURE = measured("28(2) keV", _JET)
+_JET_ELECTRON_TEMPERATURE = quantity("14 keV")
+_JET_TRIPLE_PRODUCT = measured("8.7(17)e20 keV s m^-3", _JET)  # The paper says 8.7e20, +-20%.
+_keV, _per_k = quantity("1 keV"), 1 / _k
+
+
+@theorem
+def a_charge_is_shielded_within_a_seventh_of_a_millimetre_at_the_centre_of_jet():
+    """Electrons at 4.1e19 per cubic metre and 14 keV have a Debye length of 0.137 mm.
+
+    About 4.5e8 electrons share it, far above ten, so the law applies. The potential keeps the
+    form of Coulomb's, cut off by an exponential, as Poisson's equation with Boltzmann's electrons
+    needs: r times the potential obeys u'' = u / length^2. A bare Coulomb potential does not.
+    """
+    temperature = _JET_ELECTRON_TEMPERATURE * _per_k
+    reach = debye_length(_JET_ELECTRONS, temperature)
+    charge_, far = _e, 3 * reach
+
+    def cloud(r):
+        return _constants.coulomb * charge_ * _calculus.exponential(-r / reach)
+
+    def bare(r):
+        return _constants.coulomb * charge_ * (r / r)
+
+    obeys = agrees(_calculus.slope(cloud, far, 2), cloud(far) / reach**2)
+    bare_obeys = agrees(_calculus.slope(bare, far, 2), bare(far) / reach**2)
+    shielded = _constants.coulomb * charge_ / far * exp(-3)
+    return (
+        quantity("0.137 mm") < reach < quantity("0.138 mm")
+        and debye_number(_JET_ELECTRONS, temperature) > exact("4e8")
+        and debye_shielding(shielded, charge_, far, _JET_ELECTRONS, temperature)
+        and not debye_shielding(shielded * 20, charge_, far, _JET_ELECTRONS, temperature)
+        and obeys
+        and not bare_obeys
+    )
+
+
+@theorem
+def a_gas_of_a_million_million_electrons_in_a_speck_is_not_a_plasma():
+    """With 1e28 electrons per cubic metre at 1000 K the Debye sphere holds under one electron.
+
+    Shielding is not used there: it is an error, because screening by a cloud of electrons needs
+    a cloud. (Such dense electrons also obey quantum statistics, which this leaves out.)
+    """
+    density, temperature = quantity("1e28 m^-3"), quantity("1000 K")
+    return debye_number(density, temperature) < 1 and not debye_shielding.applies(
+        quantity("1 V"), _e, quantity("1 nm"), density, temperature
+    )
+
+
+@theorem
+def electrons_swing_56_kilorad_per_second_for_each_root_of_a_million_per_cubic_metre():
+    """The NRL formulary writes it omega = 5.64e4 sqrt(n) per second, for n in cm^-3.
+
+    Not independent of the formula. Pulling the electron slab back and following it gives the
+    same swing, within 0.01%, at the three densities that the program tried.
+    """
+    published = quantity("5.64e4 s^-1")
+    omega = plasma_frequency(quantity("1 cm^-3"))
+    swing = plasma_period(quantity("1e12 m^-3"))
+    return (
+        abs(omega - published) < published / 1000
+        and abs(plasma_period.raw(quantity("1e12 m^-3")) / swing - 1) < exact("1e-4")
+        and abs(plasma_period.gap(quantity("1e10 m^-3"))) < exact("1e-4")
+    )
+
+
+@theorem
+def waves_below_ten_megahertz_cannot_pass_a_layer_of_a_million_million_electrons():
+    """A layer at 1e12 per cubic metre has a plasma frequency of 8.98 MHz.
+
+    The high-frequency band that skywaves carry is 2 to 30 MHz (Wikipedia, Ionosphere), and the
+    peak of the F2 layer holds several million electrons per cubic centimetre (same page),
+    so between 1e12 and 1e13 per cubic metre. The edge then falls between 9 and 28 MHz, inside
+    the band. Both are typical values, and not a measurement of one layer. A cutoff that missed the
+    factor 2 pi would fall at 56 MHz, outside it.
+    """
+    low, high = quantity("1e12 m^-3"), quantity("1e13 m^-3")
+    edge = plasma_frequency(low) / (2 * pi)
+    top = plasma_frequency(high) / (2 * pi)
+    return (
+        quantity("8.9 MHz") < edge < quantity("9 MHz")
+        and quantity("2 MHz") < edge < top < quantity("30 MHz")
+        and radio_reflection(True, quantity("5 MHz"), low)
+        and radio_reflection(False, quantity("15 MHz"), low)
+        and not radio_reflection(True, quantity("15 MHz"), low)
+    )
+
+
+@theorem
+def the_sun_holds_one_atom_in_ten_thousand_ionized_at_its_surface():
+    """At 5777 K and about 1e23 particles per cubic metre (Wikipedia, Sun) Saha gives 1.2e-4.
+
+    The density is given to an order of magnitude, and the share goes as its root, so the claim
+    is to a factor of 2. Most free electrons of the real surface come from metals instead.
+    """
+    temperature, density = quantity("5777 K"), quantity("1e23 m^-3")
+    share = saha_share(density, temperature)
+    return (
+        exact("6e-5") < share < exact("2.4e-4")
+        and saha_equation(share, density, temperature)
+        and not saha_equation(share * 10, density, temperature)
+        and not saha_equation.applies(exact("1/10"), quantity("1e28 m^-3"), quantity("1e4 K"))
+    )
+
+
+@theorem
+def saha_adds_the_boltzmann_factor_of_statistical_mechanics():
+    """Ionization costs 13.6 eV, and the chance of that much energy is the Boltzmann factor."""
+    temperature = quantity("6000 K")
+    factor = thermal_density(temperature) * _statistical.boltzmann_ratio(
+        ionization_energy, temperature
+    )
+    return abs(ionization_energy - quantity("13.598 eV")) < quantity("0.001 eV") and agrees(
+        factor, thermal_density(temperature) * exp(-ionization_energy / (_k * temperature))
+    )
+
+
+@theorem
+def hydrogen_in_the_early_universe_is_half_ionized_at_3730_kelvin():
+    """Saha puts half the hydrogen ionized at 3734 K, which is a redshift of 1369.
+
+    That uses Planck's baryon density, 0.02237 plus or minus 0.00015 times 3 for the bound,
+    and helium share. The mid-point moves by under 0.3% over that range.
+    """
+    middle_, spread = _BARYONS.value, _BARYONS.error
+    low = half_ionized_temperature(lambda t: early_hydrogen_density(t, middle_ - spread))
+    mid = half_ionized_temperature(early_hydrogen_density)
+    high = half_ionized_temperature(lambda t: early_hydrogen_density(t, middle_ + spread))
+    return (
+        quantity("3700 K") < mid < quantity("3770 K")
+        and low < mid < high
+        and (high - low) / mid < exact("0.003")
+    )
+
+
+@theorem
+def saha_is_a_quarter_too_hot_for_when_the_universe_became_clear():
+    """Light last scattered at a redshift of 1089.92 +- 0.25 (Planck), or 2973 K, and not 3734 K.
+
+    Saha is off by 26%, and does not hold it back by widening a tolerance. It takes the gas to be
+    in equilibrium. The gas was not: it cooled faster than it could recombine, so it stayed
+    ionized longer (Peebles, 1968, not tested here). The last scattering also comes when some tenth
+    of the hydrogen is free and not half. The same law holds at the cooler 5777 K of the Sun.
+    """
+    redshift = measured("1089.92(25)", _PLANCK)
+    cooler = _expansion.background_temperature * (1 + redshift)
+    saha = half_ionized_temperature(early_hydrogen_density)
+    gap = saha / cooler - 1
+    return (
+        quantity("2960 K") < cooler < quantity("2990 K")
+        and exact("0.2") < gap < exact("0.3")
+        and not agrees(saha, cooler, within=quantity("100 K"))
+    )
+
+
+@theorem
+def a_box_has_as_many_states_as_wavelengths_cubed_in_it():
+    """Counting the states of an electron in a box agrees with the formula once the box is large.
+
+    A box 10 wavelengths wide is outside the range, where the walls remove a sixth of the states.
+    """
+    small = (quantity("10 nm"), quantity("5777 K"))
+    return not states_of_a_box.applies(*small) and states_of_a_box.gap(*small) < -exact("0.1")
+
+
+@theorem
+def a_field_of_3_6_tesla_pushes_like_51_atmospheres():
+    """It is also the energy per volume that fields hold, from `electromagnetism`."""
+    push = magnetic_pressure(_JET_FIELD)
+    return (
+        quantity("5.15 MPa") < push < quantity("5.17 MPa")
+        and 50 * quantity("1 atm") < push < 52 * quantity("1 atm")
+        and agrees(push, _electromagnetism.energy_density(quantity("0 V/m"), _JET_FIELD))
+    )
+
+
+@theorem
+def the_middle_of_jet_holds_a_few_percent_of_the_pressure_of_its_field():
+    """From the density and temperature of electrons and fuel ions, beta is about 4.6%.
+
+    The ions of impurities are left out, which would add a little. The pressure then needs a
+    column's field to be 1.2% stronger outside than the field inside it (pressure balance).
+    """
+    pressure = _JET_ELECTRONS * _JET_ELECTRON_TEMPERATURE + _JET_FUEL * _JET_ION_TEMPERATURE
+    beta = plasma_beta(pressure, _JET_FIELD)
+    outside = _JET_FIELD * sqrt(1 + beta)
+    return (
+        exact("0.02") < beta < exact("0.08")
+        and pressure_balance(pressure, _JET_FIELD, outside)
+        and not pressure_balance(pressure, _JET_FIELD, _JET_FIELD)
+    )
+
+
+@theorem
+def a_kink_in_galinstan_at_13_tesla_runs_at_145_metres_a_second():
+    """Alboussiere and others filled a cylinder with galinstan (6370 kg/m^3, 3.35e6 S/m).
+
+    Their paper gives 144.5 m/s from the formula, and a Lundquist number of 61.2 which gives
+    145.3 m/s. Their signals arrived at the time of flight along the 10 cm, by their account in
+    section 4, but they list no number to compare. So the speed is not a measurement, and the
+    two figures disagree by 0.5%, on the paper's own side.
+    """
+    field, density = quantity("13 T"), quantity("6370 kg m^-3")
+    speed = alfven_speed(field, density)
+    reynolds = magnetic_reynolds(quantity("3.35e6 S/m"), speed, quantity("10 cm"))
+    return (
+        abs(speed - quantity("145 m/s")) < quantity("1 m/s")
+        and abs(speed / quantity("144.5 m/s") - 1) < exact("0.01")
+        and abs(reynolds - exact("61.2")) < exact("0.2")
+        and agrees(speed**2, 2 * magnetic_pressure(field) / density)
+    )
+
+
+@theorem
+def a_field_is_dragged_by_matter_only_if_it_does_not_seep_away():
+    """The galinstan, at 61, is below the limit: the waves died away there. A corona is far above.
+
+    Squeezing matter to twice the density doubles the field, but not at Lundquist number 61.
+    """
+    before, after = (quantity("1 T"), quantity("1 g/cm^3")), (quantity("2 T"), quantity("2 g/cm^3"))
+    wrong = (quantity("1 T"), quantity("2 g/cm^3"))
+    return (
+        frozen_in_field(before, after, exact("1e8"))
+        and not frozen_in_field(before, wrong, exact("1e8"))
+        and not frozen_in_field.applies(before, after, exact("61"))
+    )
+
+
+@theorem
+def lawson_needs_3_times_10_to_the_21_at_the_tabulated_temperatures():
+    """The NRL values of 1.1e-16 and 4.2e-16 cm^3/s at 10 and 20 keV give 3.08e21 and 3.23e21.
+
+    Each is within 10% of the 3e21 keV s/m^3 that Wikipedia gives at 14 keV. The energy of the
+    helium nucleus, 3.54 MeV, comes from the masses of deuterium, tritium, helium and the neutron.
+    Forgetting that half the ions are tritium would make it 4 times more.
+    """
+    needs = [
+        ignition_product(quantity(t), quantity(r)) * quantity(t)
+        for t, r in (("10 keV", "1.1e-16 cm^3/s"), ("20 keV", "4.2e-16 cm^3/s"))
+    ]
+    unit = quantity("1 keV s m^-3")
+    return all(
+        abs(x / (3e21 * unit if False else exact("3e21") * unit) - 1) < exact("0.1") for x in needs
+    ) and quantity("3.53 MeV") < alpha_energy() < quantity("3.55 MeV")

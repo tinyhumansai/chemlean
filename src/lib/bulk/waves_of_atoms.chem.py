@@ -650,13 +650,13 @@ def a_symmetric_bond_does_not_expand_and_a_lopsided_one_does():
     cu = gruneisen_parameter(
         measured("17(1)e-6 K^-1", "Wikipedia, Thermal expansion"),
         measured("140(1) GPa", "Wikipedia, Elastic properties of the elements"),
-        _matter.molar_mass(Cu) / quantity("8960 kg m^-3"),
+        _matter.molar_mass(Cu) / quantity("8924 kg m^-3"),
         debye_heat_capacity(_room, _cu_debye),
     )
     al = gruneisen_parameter(
         measured("23.1(1)e-6 K^-1", "Wikipedia, Thermal expansion"),
         measured("76(1) GPa", "Wikipedia, Elastic properties of the elements"),
-        _matter.molar_mass(Al) / quantity("2699 kg m^-3"),
+        _matter.molar_mass(Al) / quantity("2693 kg m^-3"),
         debye_heat_capacity(_room, _al_debye),
     )
     mass_, stiffness = quantity("1 g"), quantity("10 N/m")

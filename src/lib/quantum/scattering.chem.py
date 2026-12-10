@@ -21,8 +21,8 @@ _electrostatics = use("electrostatics")
 _neutron, _proton = _particles.neutron, _particles.proton
 
 _NIST = "NIST CODATA 2022, https://physics.nist.gov/cgi-bin/cuu/Value?"
-# The lengths and ranges below are the "Expt. [10, 12]" row (Houk and Wilson 1968, Houk 1971).
-_NP = "Dubovichenko et al., arXiv:0704.1024 (open access), Table 2, row Expt. [10, 12]"
+# The lengths, range and area below are row 6 of Table 4 (Houk and Wilson 1968, Houk 1971).
+_NP = "Babenko and Petrov, arXiv:0704.1024, Table 4, row Expt. [10, 12]"
 _SCALE = 10**30
 _barn = quantity("1e-28 m^2")
 _nm = quantity("1 nm")
