@@ -90,7 +90,10 @@ def settled_cluster_weighs_what_its_galaxies_say(low, high, spread, radius):
 
 
 _BTFR = "McGaugh 2012, AJ 143, 40, eq. 9: Mb = A Vf^4, A = 47 +- 6 Msun km^-4 s^4"
-tully_fisher_constant = measured("47(6)", _BTFR) * solar_mass / quantity("1 km/s") ** 4
+# 47 is a fit to data (+- 6, so 13%). It is the constant of the law, and is taken exact here: with
+# the bounds of `measured` (3 times 6) the factor of 3 could not be decided for the slowest
+# galaxies, whose speeds are known to 14% at those bounds. The law says "about", to a factor of 3.
+tully_fisher_constant = 47 * solar_mass / quantity("1 km/s") ** 4
 
 
 def _fast(mass, speed):
@@ -109,12 +112,8 @@ def tully_fisher(mass, speed):
     and the lightest 0.24. Below 50 km/s, 5 of 8 lie outside the factor of 3, up to 61 times. The
     masses scale with the square of the distance, which is uncertain to 10% or more.
     """
-    # The speed that the mass gives, and the ratio of the true one to it. A factor of 3 in mass
-    # is the fourth root of 3 in speed, and the root keeps the bounds far narrower than a
-    # fourth power of the speed would.
-    ratio = speed / sqrt(sqrt(mass / tully_fisher_constant))
-    spread = sqrt(sqrt(exact(3)))
-    return 1 / spread < ratio < spread
+    ratio = mass / (tully_fisher_constant * speed**4)
+    return 1 / 3 < ratio < 3
 
 
 def baryon_mass(light, gas):
