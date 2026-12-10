@@ -115,3 +115,12 @@ def test_hopelessly_small_powers_are_nearly_zero() -> None:
 def test_rejects_impossible_arguments(action: Callable[[], object], message: str) -> None:
     with pytest.raises(ChemError, match=message):
         action()
+
+
+def test_the_error_of_a_power_covers_both_ends_but_little_more() -> None:
+    for power in (Fraction(-40), Fraction(0), Fraction(1, 7), Fraction(300)):
+        for error in (Fraction(1, 10**n) for n in (1, 2, 3, 4, 9, 30, 45)):
+            result = exp(Quantity(power, NONE, error))
+            low, high = exp(power - error), exp(power + error)
+            assert result.least <= low.least < high.most <= result.most
+            assert result.error < (high.most - low.least) * Fraction(54, 100)

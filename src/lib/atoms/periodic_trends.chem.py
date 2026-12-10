@@ -124,5 +124,16 @@ def columns_grow_downwards():
 
 
 @theorem
+def trends_compare_only_neighbours_of_the_right_kind():
+    """Sodium starts a new row after neon, and carbon has more outer electrons than lithium."""
+    return not (
+        harder_to_ionize_to_the_right.applies(Ne, Na)
+        or smaller_to_the_right.applies(Ne, Na)
+        or larger_and_looser_below.applies(Li, C)
+        or larger_and_looser_below.applies(Li, Li)
+    )
+
+
+@theorem
 def salt_is_ionic_and_methane_is_not():
     return bond_polarity(Na, Cl) > exact("1.7") and bond_polarity(C, H) < exact("0.5")

@@ -21,7 +21,10 @@ src/chemlean/
 ├── solver.py       # finds balancing coefficients
 ├── elements.py     # the periodic table
 ├── checker.py      # runs a program and collects its problems
+├── exactness.py    # keeps whole-number division exact, and floats out of comparisons
 ├── units.py        # quantities with units, and bounds on their error
+├── evidence.py     # what each claim rests on: measurements, agreement, or neither
+├── balls.py        # whole-number arithmetic on those bounds
 ├── amplitudes.py   # complex quantum amplitudes
 ├── functions.py    # roots, exponentials, logarithms, and waves
 ├── library.py      # `use`: one program building on another
@@ -78,8 +81,9 @@ Do not hack things up, here or in the library. No hot fixes and no shortcuts.
 ## Rules Specific To This Project
 
 - **Stay exact, or bound the error.** Use `int`, `Fraction`, and `Quantity`. An inexact
-  `Quantity` carries a guaranteed bound, and code that makes one must explain why the bound
-  holds. A float may only appear when printing.
+  `Quantity` carries a bound, and code that makes one must explain why the bound holds. For a
+  measurement it rests on an assumption, so never drop the `measured` mark. A float may only
+  appear when printing.
 - **Do not trust the solver.** `solve` checks its answer with `Reaction.imbalances`
   before returning it. Keep that check.
 - **Reject, do not guess.** Unreadable or unknown input raises `ChemError` with a
@@ -90,6 +94,9 @@ Do not hack things up, here or in the library. No hot fixes and no shortcuts.
 - **Map first.** A library program has a row in `docs/specs/world.md` before it is written.
   Update its status in the change that writes it. Experiments wait until every program they
   need is `defined`.
+- **A range is never optional.** Give a law its range with `@law(when=...)` if it can be
+  computed. List it in `docs/specs/world.md` in the words of its docstring, and show the library
+  a case on each side of it. Never add a way to switch a range off or turn it into a warning.
 - **No runtime dependencies.** Adding one is a design decision that needs an ADR.
 - A new word in the language goes in `language.py`, `__init__.py`, and
   `docs/specs/language.md` in the same change, with tests.

@@ -1,0 +1,388 @@
+"""Molecules from the equation of Schrodinger: orbitals shared by several nuclei.
+
+Nuclei are thousands of times heavier than electrons, so the electrons settle as if the nuclei
+stood still (Born and Oppenheimer). For each shape of a molecule that gives one energy, and the
+shape with the lowest energy is the one that the molecule takes.
+
+As in `many_electrons`, each electron gets an orbital of its own in the average field of the
+others, and by the rule of Ritz the true energy is below the result. Here every orbital is a
+mixture of the orbitals that the atoms bring, and of nothing else (Pople's STO-3G set). That is
+rough: energies are 1% too high, and bonds are too weak. But shapes, charges, and magnetism
+come out, and nothing about a molecule goes in except its nuclei and its number of electrons.
+
+Lengths are in Bohr radii and energies in hartrees.
+"""
+
+from operator import itemgetter as _itemgetter
+
+from chemlean import *
+
+_atoms = use("many_electrons")
+_constants = use("constants")
+_gaussians = use("gaussian_orbitals")
+_hydrogen = use("hydrogen")
+_isotopes = use("isotopes")
+_molecules = use("molecules")
+_variation = use("variation")
+_BITS, _ONE = _variation.BITS, _variation.ONE
+
+hartree = _atoms.hartree
+bohr = _hydrogen.bohr_radius
+angstrom = quantity("1e-10 m")
+
+# Three Gaussians stand in for each orbital of an atom: Hehre, Stewart, and Pople, J. Chem. Phys.
+# 51, 2657 (1969), from basissetexchange.org. First the exponents for 1s, then for 2s and 2p.
+_EXPONENTS = {
+    H: ("3.425250914 0.6239137298 0.168855404", ""),
+    He: ("6.362421394 1.158922999 0.3136497915", ""),
+    Li: ("16.11957475 2.936200663 0.794650487", "0.6362897469 0.1478600533 0.0480886784"),
+    C: ("71.61683735 13.04509632 3.53051216", "2.941249355 0.6834830964 0.2222899159"),
+    N: ("99.10616896 18.05231239 4.885660238", "3.780455879 0.8784966449 0.2857143744"),
+    O: ("130.7093214 23.80886605 6.443608313", "5.033151319 1.169596125 0.38038896"),
+}
+_INNER = [exact(x) for x in ["0.1543289673", "0.5353281423", "0.4446345422"]]
+_OUTER = [exact(x) for x in ["-0.09996722919", "0.3995128261", "0.7001154689"]]
+_TILTED = [exact(x) for x in ["0.155916275", "0.6076837186", "0.3919573931"]]
+
+
+def brought(atom, place):
+    """The orbitals that an atom brings: those of its filled and its outer shells."""
+    if atom not in _EXPONENTS:
+        raise ChemError(f"there are no orbitals here for {atom}")
+    inner, outer = ([exact(x) for x in text.split()] for text in _EXPONENTS[atom])
+    shells = [_gaussians.Shell(place, inner, _INNER)]
+    if outer:
+        shells.append(_gaussians.Shell(place, outer, _OUTER, _TILTED))
+    return shells
+
+
+class Molecule:
+    """The best state found for electrons around nuclei that stand still."""
+
+    def __init__(self, atoms, charge=0, unpaired=0, rounds=60):
+        """`atoms` lists pairs of an element and its place (x, y, z).
+
+        `unpaired` is how many more electrons have spin up than down.
+        """
+        self.atoms = list(atoms)
+        self.protons = [_isotopes.atomic_number(atom) for atom, _ in atoms]
+        electrons = sum(self.protons) - charge
+        if (electrons - unpaired) % 2 or not 0 <= unpaired <= electrons:
+            raise ChemError(f"{electrons} electrons cannot leave {unpaired} unpaired")
+        self.filled = ((electrons + unpaired) // 2, (electrons - unpaired) // 2)
+        shells = [brought(atom, place) for atom, place in self.atoms]
+        self.owner = [i for i, some in enumerate(shells) for shell in some for _ in shell.kinds]
+        nuclei = [(z, place) for z, (_, place) in zip(self.protons, self.atoms, strict=True)]
+        self.integrals = _gaussians.Integrals([x for some in shells for x in some], nuclei)
+        if max(self.filled) > self.integrals.count:
+            raise ChemError("there are more electrons than places for them")
+        self._search(rounds)
+        self._settle()
+
+    def _search(self, rounds):
+        """Let the orbitals settle in the field of all electrons. This is only a guess."""
+        table = self.integrals
+        fields, before = self._fields([self._start()] * 2), None
+        for _ in range(rounds):
+            found = [_variation.states(fields[0], table.overlaps)]
+            same = self.filled[0] == self.filled[1]
+            found.append(found[0] if same else _variation.states(fields[1], table.overlaps))
+            self.levels = [[level for level, _ in kept] for kept in found]
+            self.shapes = [
+                [shape for _, shape in kept[:n]] for kept, n in zip(found, self.filled, strict=True)
+            ]
+            new = self._fields([self._cloud(shapes) for shapes in self.shapes])
+            fields = [_atoms.mixed(x, y) for x, y in zip(new, fields, strict=True)]
+            total = sum(sum(some[:n]) for some, n in zip(self.levels, self.filled, strict=True))
+            if before is not None and abs(total - before) < _ONE >> 17:
+                break
+            before = total
+
+    def _start(self):
+        """The clouds of the separate atoms, for half of the electrons.
+
+        From bare nuclei the search can end in a state that is not the lowest.
+        """
+        cloud = [[0] * self.integrals.count for _ in range(self.integrals.count)]
+        left = dict(enumerate(self.protons))
+        kinds = [kind for shell in self.integrals.shells for kind in shell.kinds]
+        for i, (atom, kind) in enumerate(zip(self.owner, kinds, strict=True)):
+            if sum(kind) == 0:
+                cloud[i][i] = min(left[atom], 2) * _ONE // 2
+                left[atom] -= min(left[atom], 2)
+            else:
+                cloud[i][i] = left[atom] * _ONE // 6
+        return cloud
+
+    def _cloud(self, shapes):
+        columns = [[shape[i] for shape in shapes] for i in range(self.integrals.count)]
+        return [[sum(map(int.__mul__, x, y)) >> _BITS for y in columns] for x in columns]
+
+    def _fields(self, clouds):
+        """The energy of one electron among all others, between its functions, for each spin."""
+        table, size = self.integrals, range(self.integrals.count)
+        both = [x + y for p, q in zip(*clouds, strict=True) for x, y in zip(p, q, strict=True)]
+        flat = [0] * len(table.pushes)
+        for i in size:
+            for j in size:
+                flat[table.pair[i][j]] += both[i * len(size) + j]
+        push = [sum(map(int.__mul__, row, flat)) >> _BITS for row in table.pushes]
+        # One more place than needed, so that the getter always returns a list. It is not used.
+        spots = [_itemgetter(*row, 0) for row in table.pair]
+        fields = []
+        for cloud in clouds[: 1 if self.filled[0] == self.filled[1] else 2]:
+            field = [[0] * len(size) for _ in size]
+            for i in size:
+                rows = [table.pushes[table.pair[i][k]] for k in size]
+                for j in range(i + 1):
+                    # Electrons with equal spins keep apart, which lowers their energy.
+                    apart = sum(
+                        sum(map(int.__mul__, cloud[k], spots[j](rows[k]))) >> _BITS for k in size
+                    )
+                    value = table.energies[i][j] + push[table.pair[i][j]] - apart
+                    field[i][j] = field[j][i] = value
+            fields.append(field)
+        return fields if len(fields) == 2 else fields * 2
+
+    def _settle(self):
+        """The energy, the charges, and the dipole of the state found, with bounds."""
+        table, size = self.integrals, range(self.integrals.count)
+        off = table.off
+        kept = [_variation.independent(some, table.overlaps, off) for some in self.shapes]
+        cloud = [[(0, 0)] * len(size) for _ in size]
+        for shape in kept[0] + kept[1]:
+            for i, row in enumerate(cloud):
+                more = _variation.products([shape[i]], shape)
+                cloud[i] = [(x + y, e + f) for (x, e), (y, f) in zip(row, more, strict=True)]
+        flat = [x for row in cloud for x in row]
+
+        def mean(entries):
+            return _variation.between([[x for row in entries for x in row]], _WHOLE, flat, off)
+
+        full = self._paired(cloud)
+        energy = mean(table.energies)
+        energy = energy + _variation.between(table.pushes, full, full, off) / 2
+        for shapes in kept:
+            for a, one in enumerate(shapes):
+                for b, two in enumerate(shapes[: a + 1]):
+                    rows = [_variation.products([x], two) for x in one]
+                    both = self._paired(rows)
+                    push = _variation.between(table.pushes, both, both, off)
+                    energy = energy - (push / 2 if a == b else push)
+        self.energy = energy + table.repulsion()
+        self.charges = []
+        for atom, z in enumerate(self.protons):
+            mine = [
+                [x if self.owner[i] == atom else 0 for x in row]
+                for i, row in enumerate(table.overlaps)
+            ]
+            self.charges.append(z - mean(mine))
+        self.dipole = tuple(
+            sum(z * place[k] for z, (_, place) in zip(self.protons, self.atoms, strict=True))
+            - mean(table.places[k])
+            for k in range(3)
+        )
+
+    def _paired(self, rows):
+        """A table between functions as a list over pairs of them."""
+        flat = [(0, 0)] * len(self.integrals.pushes)
+        for i, row in enumerate(rows):
+            for j, (x, e) in enumerate(row):
+                y, f = flat[self.integrals.pair[i][j]]
+                flat[self.integrals.pair[i][j]] = x + y, e + f
+        return flat
+
+    def level(self, number, spin=0):
+        """The energy of an orbital, counted from 1. This is a guess, and not a bound."""
+        return _variation.as_fraction(self.levels[spin][number - 1])
+
+
+_WHOLE = [(_ONE, 0)]
+
+
+def steps(length):
+    """A length in Bohr radii, as a short fraction: places of nuclei are ours to choose."""
+    return exact(round((length / bohr).value * 10**6)) / 10**6
+
+
+def in_pairs(first, second, distance, **options):
+    """Two atoms at a distance in Bohr radii."""
+    return Molecule([(first, (0, 0, 0)), (second, (0, 0, distance))], **options)
+
+
+def water(degrees, length):
+    """A molecule of water with this angle, and bonds of this length in Bohr radii."""
+    half = exact(degrees) * pi / 360
+    side, up = (round((length * f(half)).value * 10**6) for f in (sin, cos))
+    side, up = exact(side) / 10**6, exact(up) / 10**6
+    return Molecule([(O, (0, 0, 0)), (H, (side, 0, up)), (H, (-side, 0, up))])
+
+
+def lowest_point(points):
+    """Where a curve through three points at equal steps, a parabola, is lowest."""
+    (a, below), (b, middle), (c, above) = points
+    if c - b != b - a:
+        raise ChemError("the three points need equal steps")
+    return b + (b - a) * (below - above) / (below - 2 * middle + above) / 2
+
+
+_alone = {}
+
+
+def alone(atom, unpaired):
+    """An atom by itself, with the same orbitals that it brings to a molecule."""
+    if atom not in _alone:
+        _alone[atom] = Molecule([(atom, (0, 0, 0))], unpaired=unpaired).energy
+    return _alone[atom]
+
+
+# Measured shapes at rest: NIST CCCBDB, release 22, after Hoy and Bunker (1979) for water, and
+# Huber and Herzberg (1979) for nitrogen and oxygen.
+_water = water("104.478", steps(exact("0.9578") * angstrom))
+_nitrogen = in_pairs(N, N, steps(exact("1.0977") * angstrom))
+_oxygen_length = steps(exact("1.2075") * angstrom)
+_oxygen = in_pairs(O, O, _oxygen_length, unpaired=2)
+
+
+@law
+def is_bound(molecule_, *parts):
+    """A molecule holds together if it has less energy than its parts (a list of energies).
+
+    Both are upper bounds here, so this is evidence and not proof. `covalent_bonds` proves it
+    for hydrogen, whose parts are known exactly.
+    """
+    return molecule_.energy < sum(parts, exact(0) * parts[0])
+
+
+@theorem
+def hydrogen_gives_the_textbook_numbers():
+    """Szabo and Ostlund, Modern Quantum Chemistry, chapter 3.
+
+    At 1.4 Bohr radii the overlap is 0.6593, and the energy is -1.1167 hartrees.
+    """
+    molecule_ = in_pairs(H, H, exact("1.4"))
+    overlap = _variation.as_fraction(molecule_.integrals.overlaps[0][1])
+    return abs(overlap - exact("0.6593")) < exact("1e-4") and (
+        abs(molecule_.energy + exact("1.1167")) < exact("1e-4")
+    )
+
+
+@theorem
+def water_is_bent():
+    """The energy is lowest at 100 degrees. Measured: 104.5, and straight costs far more.
+
+    `molecules` gets the same shape from counting pairs of electrons.
+    """
+    length = steps(exact("0.9578") * angstrom)
+    points = [(exact(a), water(a, length).energy) for a in (90, 100, 110)]
+    straight = water(180, length).energy
+    return (
+        exact(99) < lowest_point(points) < exact(102)
+        and straight - points[1][1] > exact("0.05")
+        and _molecules.shape(_molecules.compound(O, H, H)) == "bent"
+    )
+
+
+@theorem
+def oxygen_pulls_electrons_from_hydrogen():
+    """Water gets a negative end. Its dipole is 1.73 debye, where 1.857 is measured (CCCBDB)."""
+    oxygen, hydrogen, other = _water.charges
+    debye = quantity("3.33564e-30 C") * quantity("1 m")
+    size = _water.dipole[2] * _constants.elementary_charge * bohr / debye
+    return (
+        oxygen < exact("-0.3")
+        and hydrogen > exact("0.15")
+        and agrees(hydrogen, other)
+        and agrees(oxygen + hydrogen + other, 0)
+        and abs(size / exact("1.857") - 1) < exact("0.1")
+    )
+
+
+@theorem
+def oxygen_is_magnetic():
+    """Two of its electrons lie lowest with equal spins, alone in two orbitals of equal energy.
+
+    So liquid oxygen sticks to a magnet. Drawn as O=O, with all electrons in pairs, it should
+    not. Pairing them costs 2.3 eV here, and 0.98 eV when measured (7918 cm^-1, CCCBDB).
+    """
+    paired = in_pairs(O, O, _oxygen_length)
+    cost = (paired.energy - _oxygen.energy) * hartree
+    top = abs(_oxygen.level(9) - _oxygen.level(8))
+    return quantity("2 eV") < cost < quantity("2.5 eV") and top < exact("1e-6")
+
+
+@theorem
+def nitrogen_pairs_all_its_electrons():
+    """Its three bonds are filled, and the next orbital is far above: it hardly reacts."""
+    gap = (_nitrogen.level(8) - _nitrogen.level(7)) * hartree
+    return gap > quantity("15 eV") and is_bound(_nitrogen, *[alone(N, 3)] * 2)
+
+
+@theorem
+def helium_forms_no_molecule():
+    """Two atoms have more energy together than apart, at every distance tried."""
+    return not any(is_bound(in_pairs(He, He, exact(d)), *[alone(He, 0)] * 2) for d in (1, 2, 3, 4))
+
+
+@theorem
+def helium_holds_a_bare_proton():
+    """HeH+ was the first molecule in the universe. The proton alone has no electrons."""
+    return is_bound(in_pairs(He, H, exact("1.46"), charge=1), alone(He, 0))
+
+
+@theorem
+def methane_is_a_tetrahedron():
+    """Its hydrogens are alike, and a flat square costs more than 5 eV.
+
+    The bonds are 1.087 angstroms long, as measured (CCCBDB).
+    """
+    side = steps(exact("1.087") * angstrom / sqrt(3))
+    corners = [(1, 1, 1), (1, -1, -1), (-1, 1, -1), (-1, -1, 1)]
+    solid = Molecule([(C, (0, 0, 0))] + [(H, tuple(side * x for x in c)) for c in corners])
+    side = steps(exact("1.087") * angstrom)
+    corners = [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0)]
+    flat = Molecule([(C, (0, 0, 0))] + [(H, tuple(side * x for x in c)) for c in corners])
+    return (
+        all(agrees(charge, solid.charges[1]) for charge in solid.charges[2:])
+        and (flat.energy - solid.energy) * hartree > quantity("5 eV")
+        and _molecules.shape(_molecules.compound(C, H, H, H, H)) == "tetrahedral"
+    )
+
+
+@theorem
+def bonds_come_out_too_weak():
+    """What orbitals leave out matters most here: electrons in a bond dodge each other.
+
+    Breaking nitrogen takes 946 kJ per mole, but less than a fifth of that comes out.
+    """
+    found = (2 * alone(N, 3) - _nitrogen.energy) * hartree * _constants.avogadro
+    return found < _molecules.bond_energy(N, N, 3) / 5
+
+
+@theorem
+def more_freedom_only_lowers_the_energy():
+    """Three Gaussians give helium -2.808, and the many functions of `many_electrons` -2.862."""
+    return alone(He, 0) > _atoms.lowest(He).energy > exact("-2.8617")
+
+
+@theorem
+def turning_a_molecule_changes_nothing():
+    """Lithium hydride along an axis, and along a slanted line of the same length.
+
+    This tests every integral with p orbitals, as they mix when the molecule turns.
+    """
+    straight = in_pairs(Li, H, exact(3))
+    slanted = Molecule([(Li, (0, 0, 0)), (H, (1, 2, 2))])
+    return abs(straight.energy - slanted.energy) < exact("1e-7")
+
+
+@theorem
+def electrons_must_fit():
+    """Three electrons cannot all be in pairs, and two cannot leave one alone."""
+    for options in ({"charge": -1}, {"unpaired": 1}):
+        try:
+            in_pairs(H, H, exact("1.4"), **options)
+        except ChemError:
+            continue
+        return False
+    return True

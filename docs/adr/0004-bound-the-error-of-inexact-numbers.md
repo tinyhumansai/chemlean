@@ -1,6 +1,8 @@
 # 4. Bound the error of inexact numbers
 
-- **Status:** Accepted
+- **Status:** Accepted. [ADR 0007](0007-hold-inexact-numbers-as-balls.md) changes how
+  inexact values are stored. [ADR 0008](0008-say-what-a-result-rests-on.md) limits `agrees`, and
+  explains why three standard uncertainties is an assumption.
 - **Date:** 2026-12-10
 
 ## Context

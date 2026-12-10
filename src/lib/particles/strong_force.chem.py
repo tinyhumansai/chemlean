@@ -113,7 +113,7 @@ def strength(energy, start=strength_at_z, at=z_energy, flavors=5):
 
 
 def _many(ratio, energy, flavors):
-    """The energy is above 5 GeV and well below the Z boson, so that only photons matter."""
+    """The energy is between 5 and 40 GeV, well below the Z boson, so that only photons matter."""
     return 5 * _GEV < energy < 40 * _GEV
 
 
@@ -249,6 +249,12 @@ def collisions_count_the_colors():
         and quarks_come_in_three_colors(exact("3.96"), 29 * _GEV, five)
         and not quarks_come_in_three_colors(exact("1.3"), 29 * _GEV, five)
     )
+
+
+@theorem
+def at_the_z_boson_the_count_of_colors_is_outside_the_rule():
+    quarks = (_particles.up, _particles.down)
+    return not any(quarks_come_in_three_colors.applies(1, x * _GEV, quarks) for x in (2, 91))
 
 
 @theorem

@@ -6,10 +6,14 @@ programs you trust.
 
 import ast
 from dataclasses import dataclass, field
+from functools import cached_property
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 from chemlean.errors import ChemError, TheoremError
+from chemlean.evidence import Evidence, gather
+from chemlean.exactness import FUNCTIONS, without_floats
 from chemlean.language import Law, Theorem
 
 SUFFIX = ".chem.py"
@@ -30,9 +34,20 @@ class Result:
 
     theorems: list[Theorem] = field(default_factory=list)
     laws: list[Law] = field(default_factory=list)
-    assertions: int = 0
+    assertions: list[Evidence] = field(default_factory=list)
     problems: list[Problem] = field(default_factory=list)
     names: dict[str, Any] = field(default_factory=dict)
+
+    @cached_property
+    def public(self) -> SimpleNamespace:
+        """What the program defines for others to use: every name that has no leading `_`."""
+        shown = {name: value for name, value in self.names.items() if not name.startswith("_")}
+        return SimpleNamespace(**shown)
+
+    @property
+    def evidence(self) -> list[Evidence]:
+        """What each assertion and theorem that passed rests on."""
+        return [*self.assertions, *(theorem.evidence for theorem in self.theorems)]
 
     @property
     def ok(self) -> bool:
@@ -67,15 +82,23 @@ def check(source: str, filename: str = "<chem>") -> Result:
             text = ast.get_source_segment(source, node)
             message = f'{text} is a rounded float; write exact("{text}") instead'
             result.problems.append(Problem(node.lineno, message))
+        elif isinstance(node, ast.Constant) and isinstance(node.value, complex):
+            text = ast.get_source_segment(source, node)
+            message = f"{text} is a rounded complex number; write amplitude(0, ...) instead"
+            result.problems.append(Problem(node.lineno, message))
     if result.problems:
         return result
+    try:
+        tree.body = [without_floats(statement) for statement in tree.body]
+    except SyntaxError as error:
+        result.problems.append(Problem(error.lineno or 1, error.msg))
+        return result
 
-    namespace = result.names = {"__name__": "__main__", "__file__": filename}
+    namespace = result.names = {"__name__": "__main__", "__file__": filename, **FUNCTIONS}
     for statement in tree.body:
         try:
             if isinstance(statement, ast.Assert):
-                _check_assertion(statement, source, filename, namespace)
-                result.assertions += 1
+                result.assertions.append(_check_assertion(statement, source, filename, namespace))
             else:
                 code = compile(ast.Module([statement], type_ignores=[]), filename, "exec")
                 exec(code, namespace)
@@ -94,10 +117,11 @@ def check(source: str, filename: str = "<chem>") -> Result:
 
 def _check_assertion(
     statement: ast.Assert, source: str, filename: str, namespace: dict[str, Any]
-) -> None:
+) -> Evidence:
     """Hold an `assert` to the same standard as a theorem: it must be `True`, not just truthy."""
     claim = " ".join((ast.get_source_segment(source, statement.test) or "").split())
-    answer = eval(compile(ast.Expression(statement.test), filename, "eval"), namespace)
+    with gather(f"assert {claim}") as evidence:
+        answer = eval(compile(ast.Expression(statement.test), filename, "eval"), namespace)
     if not isinstance(answer, bool):
         raise TheoremError(f"'assert {claim}' must be True or False, not {answer!r}")
     if not answer:
@@ -106,6 +130,7 @@ def _check_assertion(
             message = eval(compile(ast.Expression(statement.msg), filename, "eval"), namespace)
             reason = f" ({message})"
         raise TheoremError(f"this is false: {claim}{reason}")
+    return evidence
 
 
 def _line_of(error: Exception, filename: str) -> int:

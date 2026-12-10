@@ -88,7 +88,8 @@ def the_universe_is_about_13_8_billion_years_old():
     separately, and three times over, so the bounds are far wider than Planck's.
     """
     planck = quantity("13.787e9 yr")
-    return agrees(age(), planck) and abs(age(1, *_middle) - planck) < quantity("0.02e9 yr")
+    close = abs(age(1, *_middle) - planck) < quantity("0.02e9 yr")
+    return agrees(age(), planck, within=quantity("3e9 yr")) and close
 
 
 @theorem
@@ -98,6 +99,12 @@ def the_age_adds_up_from_the_expansion():
     passed = age(size + step, *_middle) - age(size - step, *_middle)
     expected = 2 * step / (size * expansion_rate(size, *_middle))
     return abs(passed / expected - 1) < exact("1e-12") and friedmann(hubble_constant, exact(1))
+
+
+@theorem
+def the_early_universe_needs_its_light_counted():
+    """When atoms formed, distances were 1100 times smaller, and light still weighed a lot."""
+    return not friedmann.applies(hubble_constant, exact("1/1100"))
 
 
 @theorem

@@ -1,0 +1,569 @@
+"""Orbitals spread over several nuclei, and every integral a molecule needs.
+
+Functions like e^(-k r) have no simple integrals when they sit on different nuclei. But a
+Gaussian, e^(-k r^2), times a Gaussian elsewhere is one Gaussian in between. So orbitals are
+built from Gaussians, alone (s) or times x, y, or z (p), and all their integrals reduce to one
+function of one number, named after Boys:
+
+    F_m(T) = the integral over t from 0 to 1 of t^(2m) e^(-T t^2).
+
+The reduction (McMurchie and Davidson, J. Comput. Phys. 26, 218 (1978)) is algebra. Everything
+is computed in whole numbers of steps of 2^-128, and each table comes with one bound on the
+error of all its entries. Lengths are in Bohr radii and energies in hartrees.
+"""
+
+from math import isqrt as _isqrt
+from operator import itemgetter as _itemgetter
+
+from chemlean import *
+
+_variation = use("variation")
+_BITS, _ONE = _variation.BITS, _variation.ONE
+
+# Exponents are whole numbers of 10^-10, places of 10^-6, and weights of 2^-40.
+_FINE, _GRID, _WEIGHT = 10**10, 10**6, 1 << 40
+
+# --- The function of Boys ---------------------------------------------------------------------
+
+# Its values are within 2^31 steps, or 2^-97. There are three parts.
+#
+# At T = j / 16, up to 64, the series e^-T (1/(2m+1) + 2T/((2m+1)(2m+3)) + ...) gives m = 18.
+# All its terms are positive. Lower m follow from F_(m-1) = (2T F_m + e^-T) / (2m - 1). Going
+# down 18 steps can enlarge an error at most 128^18 = 2^126 times, so this part is done in
+# steps of 2^-320. Its start is certainly good to 2^-250, and so the rest is to 2^-120.
+#
+# In between, the slope of F_m is -F_(m+1), so a Taylor series with 15 terms needs nothing new.
+# With a distance of at most 1/32, what is left out is below (1/32)^15 / 15! < 2^-115.
+#
+# Beyond 64, the integral to infinity is sqrt(pi / T) / 2 and its slopes. The part from 1 on is
+# then too much, which is at most e^-T / T < 2^-98.
+_BOYS_OFF = 1 << 31
+_TOP, _TERMS, _DEEP = 4, 15, 320
+_known = {}
+
+
+def _row(j):
+    """F_m(j / 16) for m from 0 to 18."""
+    one = 1 << _DEEP
+    grown, term, i = one, one, 0
+    while term:
+        i += 1
+        term = term * j // (16 * i)
+        grown += term
+    fall = one * one // grown  # e^-T
+    highest = _TOP + _TERMS - 1
+    total = term = one // (2 * highest + 1)
+    i = 1
+    while term:
+        term = term * j // (8 * (2 * highest + 2 * i + 1))
+        total += term
+        i += 1
+    row = [total * fall >> _DEEP]
+    for m in range(highest, 0, -1):
+        row.append((row[-1] * j // 8 + fall) // (2 * m - 1))
+    return [x >> _DEEP - _BITS for x in reversed(row)]
+
+
+_pi = _variation.whole(pi)
+
+
+def _boys(t, top):
+    """F_0 to F_top at a number of steps `t`."""
+    if t >= 64 * _ONE:
+        values = [_isqrt((_pi << 2 * _BITS) // t) >> 1]
+        for m in range(1, top + 1):
+            values.append((2 * m - 1) * values[-1] * _ONE // (2 * t))
+        return values
+    j = (t >> _BITS - 4) + (t >> _BITS - 5 & 1)
+    row = _known.get(j)
+    if row is None:
+        row = _known[j] = _row(j)
+    away = (j << _BITS - 4) - t
+    powers, power = [_ONE], _ONE
+    for k in range(1, _TERMS):
+        power = (power * away >> _BITS) // k
+        powers.append(power)
+    return [sum(map(int.__mul__, row[m : m + _TERMS], powers)) >> _BITS for m in range(top + 1)]
+
+
+def boys(m, t):
+    """F_m(t), with its bound."""
+    if not 0 <= m <= _TOP or t < 0:
+        raise ChemError(f"boys needs m from 0 to {_TOP}, and t from 0 up")
+    # The slope is at most 1, so rounding t costs at most one step more.
+    return _variation.number((_boys(_variation.whole(t), m)[m], _BOYS_OFF + 1))
+
+
+# --- Shells of functions ----------------------------------------------------------------------
+
+
+class Shell:
+    """Functions on one nucleus that share their Gaussians: s, and perhaps p in 3 directions."""
+
+    def __init__(self, place, exponents, s, p=None):
+        """`s` and `p` give the weight of each Gaussian, when each has size 1.
+
+        The scale that gives them size 1 is rounded, and so are the weights. That only makes
+        them slightly different functions, which are then used exactly as they are.
+        """
+        self.place = tuple(round(x * _GRID) for x in place)
+        self.exponents = [round(k * _FINE) for k in exponents]
+        # (2 k / pi)^(3/4), and for p times 2 sqrt(k).
+        scales = [sqrt(sqrt((2 * k / pi) ** 3)) for k in exponents]
+        self.weights = [[_short(w * n) for w, n in zip(s, scales, strict=True)]] if s else [None]
+        if p:
+            tilted = [2 * n * sqrt(k) for n, k in zip(scales, exponents, strict=True)]
+            self.weights.append([_short(w * n) for w, n in zip(p, tilted, strict=True)])
+        self.kinds = ([(0, 0, 0)] if s else []) + ([(1, 0, 0), (0, 1, 0), (0, 0, 1)] if p else [])
+
+
+def _short(x):
+    return round((x.value if isinstance(x, Quantity) else x) * _WEIGHT)
+
+
+# The slopes (t, u, v) of a round charge, those with fewer in all first.
+_SLOPES = sorted(
+    ((t, u, v) for t in range(5) for u in range(5 - t) for v in range(5 - t - u)), key=sum
+)
+_INDEX = {slope: i for i, slope in enumerate(_SLOPES)}
+_COUNTS = [sum(1 for s in _SLOPES if sum(s) <= top) for top in range(5)]
+
+
+def _step(slope):
+    """How one more slope follows: along which axis, from which one, and from which other."""
+    axis = next(i for i in range(3) if slope[i])
+    below = tuple(x - (i == axis) for i, x in enumerate(slope))
+    lower = tuple(x - (i == axis) for i, x in enumerate(below))
+    return axis, _INDEX[below], below[axis], _INDEX.get(lower, 0)
+
+
+_STEPS = [None] + [_step(slope) for slope in _SLOPES[1:]]
+
+
+def _push(scaled, offset):
+    """How two round charges push each other at this offset, and every slope of it.
+
+    `scaled` holds the push itself, and how it changes with the distance squared, again and
+    again. Each slope is a sum of these: R(t+1) = t R'(t-1) + x R'(t).
+    """
+    top = len(scaled) - 1
+    values = [scaled[top]]
+    for n in range(top - 1, -1, -1):
+        new = [scaled[n]]
+        for axis, below, times, lower in _STEPS[1 : _COUNTS[top - n]]:
+            value = offset[axis] * values[below] >> _BITS
+            new.append(value + times * values[lower] if times else value)
+        values = new
+    return values
+
+
+class _Pair:
+    """The product of two shells, as round charges and their slopes."""
+
+    def __init__(self, first, second):
+        self.first, self.second = first, second
+        self.charges = []  # For each two Gaussians: p, and p times the place of the middle.
+        self.functions = [(a, b) for a in first.kinds for b in second.kinds]
+        self.order = max(map(sum, first.kinds)) + max(map(sum, second.kinds))
+        parts = [[] for _ in self.functions]
+        self.weight = 0
+        apart = [b - a for a, b in zip(first.place, second.place, strict=True)]
+        far = sum(x * x for x in apart)
+        for i, a in enumerate(first.exponents):
+            for j, b in enumerate(second.exponents):
+                p = a + b
+                number = len(self.charges)
+                middle = [a * x + b * y for x, y in zip(first.place, second.place, strict=True)]
+                self.charges.append((p, middle))
+                self._expand(parts, number, (i, a), (j, b), apart, far)
+        self.parts = parts
+        self._kept = {}
+
+    def _expand(self, parts, number, one, two, apart, far):
+        (i, a), (j, b) = one, two
+        p = a + b
+        fall, missing = _ONE, 0
+        if far:
+            fall, missing = _variation.span(exp(-exact(a * b * far) / (p * _FINE * _GRID**2)))
+        fall = fall * _FINE // p
+        half = _FINE * _ONE // (2 * p)
+        # From each nucleus to the middle.
+        ahead = [b * x * _ONE // (p * _GRID) for x in apart]
+        behind = [-a * x * _ONE // (p * _GRID) for x in apart]
+        largest = slack = 0
+        for f, (m, n) in enumerate(self.functions):
+            weight = self.first.weights[sum(m)][i] * self.second.weights[sum(n)][j]
+            start = weight * fall // _WEIGHT**2
+            found = {(0, 0, 0): start}
+            for axis in range(3):
+                line = _along(m[axis], n[axis], ahead[axis], behind[axis], half)
+                if len(line) == 1 and line[0] == _ONE:
+                    continue
+                found = {
+                    tuple(x + (k == axis) * t for k, x in enumerate(slope)): value * e >> _BITS
+                    for slope, value in found.items()
+                    for t, e in enumerate(line)
+                    if e
+                }
+            parts[f] += [(number, _INDEX[slope], value) for slope, value in found.items()]
+            largest = max(largest, sum(map(abs, found.values())))
+            slack = max(slack, abs(weight) // _WEIGHT**2 + 1)
+        # Up to four numbers are multiplied, each off by a step or two. The product is then off
+        # by at most the product of their sizes, each plus one, times 16 (and more for `fall`).
+        size = (max(map(abs, ahead + behind)) + half) // _ONE + 2
+        slack *= (16 + missing) * (fall // _ONE + 2) * size * size
+        self.weight += largest + (slack * _ONE) // _BOYS_OFF + 1
+
+    def gather(self, count, start):
+        """For each two functions, which slopes to add up when the other charge has `start`."""
+        key = count, start
+        if key not in self._kept:
+            base = _SLOPES[start]
+            kept = []
+            for part in self.parts:
+                places = [
+                    k * count + _INDEX[tuple(x + y for x, y in zip(base, _SLOPES[i], strict=True))]
+                    for k, i, _ in part
+                ]
+                # Moving the second charge is moving the first one back.
+                values = [-v if sum(_SLOPES[i]) % 2 else v for _, i, v in part]
+                # With two places or more, the getter always returns a list.
+                kept.append((_itemgetter(*places, 0), [*values, 0]))
+            self._kept[key] = kept
+        return self._kept[key]
+
+
+def _along(m, n, ahead, behind, half):
+    """The product of x^m and x^n about two places, as slopes of the round charge between."""
+    if m and n:
+        return [
+            (ahead * behind >> _BITS) + half,
+            (ahead + behind) * half >> _BITS,
+            half * half >> _BITS,
+        ]
+    if m or n:
+        return [ahead if m else behind, half]
+    return [_ONE]
+
+
+# --- Tables -----------------------------------------------------------------------------------
+
+_ROOT_PI = sqrt(pi)
+_PUSH = _variation.whole(2 * pi * pi * _ROOT_PI)
+_PULL = _variation.whole(2 * pi)
+
+
+class Integrals:
+    """Every integral for a set of shells and nuclei.
+
+    `overlaps`, `energies` (of one electron: its motion, and the pull of the nuclei), and
+    `pushes` are tables of whole numbers of steps. All their entries are within `off` steps.
+    `pushes` is a table between pairs of functions, and `pair` gives the place of each.
+    """
+
+    def __init__(self, shells, nuclei):
+        """`nuclei` lists pairs of a charge and a place."""
+        self.shells = shells
+        self.nuclei = [(z, tuple(round(x * _GRID) for x in place)) for z, place in nuclei]
+        self.starts, self.count = [], 0
+        for shell in shells:
+            self.starts.append(self.count)
+            self.count += len(shell.kinds)
+        size = range(self.count)
+        self.pair = [[max(i, j) * (max(i, j) + 1) // 2 + min(i, j) for j in size] for i in size]
+        self.off = 1
+        self.overlaps = [[0] * self.count for _ in size]
+        self.energies = [[0] * self.count for _ in size]
+        self.places = [[[0] * self.count for _ in size] for _ in range(3)]
+        self._pairs = []
+        for a, first in enumerate(shells):
+            for b in range(a + 1):
+                pair = _Pair(first, shells[b])
+                spots = [
+                    (self.starts[a] + i, self.starts[b] + j)
+                    for i in range(len(first.kinds))
+                    for j in range(len(shells[b].kinds))
+                ]
+                self._pairs.append((pair, spots))
+                self._single(pair, spots)
+        total = self.count * (self.count + 1) // 2
+        self.pushes = [[0] * total for _ in range(total)]
+        for i, (bra, spots) in enumerate(self._pairs):
+            for ket, others in self._pairs[: i + 1]:
+                self._double(bra, spots, ket, others)
+
+    def repulsion(self):
+        """The energy of the nuclei among themselves."""
+        total = exact(0)
+        for i, (z, place) in enumerate(self.nuclei):
+            for w, other in self.nuclei[:i]:
+                far = sum((x - y) ** 2 for x, y in zip(place, other, strict=True))
+                total = total + exact(z * w * _GRID) / sqrt(exact(far))
+        return total
+
+    def _single(self, pair, spots):
+        pulls = self._pulls(pair)
+        for f, (i, j) in enumerate(spots):
+            overlap, motion, *places = self._moments(pair, f)
+            (shared, e), (moving, g) = _variation.span(overlap), _variation.span(motion)
+            self.off = max(self.off, e, g + pulls[1])
+            self.overlaps[i][j] = self.overlaps[j][i] = shared
+            self.energies[i][j] = self.energies[j][i] = moving + pulls[0][f]
+            for axis, place in enumerate(places):
+                value, e = _variation.span(place)
+                self.off = max(self.off, e)
+                self.places[axis][i][j] = self.places[axis][j][i] = value
+
+    def _moments(self, pair, f):
+        """The overlap of two functions, their energy of motion, and their mean place.
+
+        Each is a fraction times e^(-k) (pi / p)^(3/2), for each two Gaussians.
+        """
+        first, second = pair.first, pair.second
+        m, n = pair.functions[f]
+        sums = [exact(0)] * 5
+        for number, (p, middle) in enumerate(pair.charges):
+            i, j = divmod(number, len(second.exponents))
+            a, b = exact(first.exponents[i]) / _FINE, exact(second.exponents[j]) / _FINE
+            lines = [
+                _line(
+                    exact(middle[k] - p * first.place[k]) / (p * _GRID),
+                    exact(middle[k] - p * second.place[k]) / (p * _GRID),
+                    1 / (2 * (a + b)),
+                )
+                for k in range(3)
+            ]
+            plain = [lines[k][m[k]][n[k]] for k in range(3)]
+            # Half the product of the two slopes, along each axis.
+            moving = [_slopes(lines[k], m[k], n[k], a, b) / 2 for k in range(3)]
+            moved = [
+                lines[k][m[k] + 1][n[k]] + exact(first.place[k]) / _GRID * plain[k]
+                for k in range(3)
+            ]
+            shares = [plain[0] * plain[1] * plain[2]]
+            shares.append(sum(_swapped(plain, k, moving[k]) for k in range(3)))
+            shares += [_swapped(plain, k, moved[k]) for k in range(3)]
+            if not any(shares):
+                continue
+            weight = first.weights[sum(m)][i] * second.weights[sum(n)][j]
+            size = exact(weight) / _WEIGHT**2 * self._fall(pair, number)
+            sums = [total + size * share for total, share in zip(sums, shares, strict=True)]
+        return sums
+
+    def _fall(self, pair, number):
+        """e^(-a b R^2 / p) (pi / p)^(3/2) for two Gaussians."""
+        if not hasattr(pair, "falls"):
+            apart = zip(pair.first.place, pair.second.place, strict=True)
+            far = exact(sum((x - y) ** 2 for x, y in apart)) / _GRID**2
+            pair.falls = []
+            for a in pair.first.exponents:
+                for b in pair.second.exponents:
+                    p = exact(a + b) / _FINE
+                    drop = exp(-exact(a * b) / _FINE**2 / p * far) if far else exact(1)
+                    pair.falls.append(drop * pi / p * _ROOT_PI / sqrt(p))
+        return pair.falls[number]
+
+    def _pulls(self, pair):
+        """The energy of each two functions near all nuclei, and the bound on its error."""
+        top, count = pair.order, _COUNTS[pair.order]
+        totals = [0] * len(pair.functions)
+        missing = 0
+        for z, place in self.nuclei:
+            values, worst = [], 0
+            for p, middle in pair.charges:
+                offset = [x - p * y for x, y in zip(middle, place, strict=True)]
+                far = sum(x * x for x in offset)
+                t = far * _ONE // (p * _FINE * _GRID**2)
+                steps = [x * _ONE // (p * _GRID) for x in offset]
+                scaled, factor = [], _PULL
+                for value in _boys(t, top):
+                    scaled.append(value * factor >> _BITS)
+                    factor = -factor * 2 * p // _FINE
+                values += _push(scaled, steps)
+                worst = max(worst, _bound(top, 2 * p, steps))
+            for f, part in enumerate(pair.parts):
+                total = sum(v * values[k * count + i] for k, i, v in part)
+                totals[f] -= z * total >> _BITS
+            missing += z * (pair.weight * 7 * worst * 4 * _BOYS_OFF >> _BITS) + 8
+        return totals, missing
+
+    def _double(self, bra, spots, ket, others):
+        """The push between every two functions and every two others."""
+        top = bra.order + ket.order
+        count, wide = _COUNTS[top], _COUNTS[bra.order]
+        columns = [[] for _ in others]
+        gathers = [ket.gather(count, start) for start in range(wide)]
+        furthest = [0, 0, 0]
+        for p, middle in bra.charges:
+            values = []
+            for q, other in ket.charges:
+                both, product = p + q, p * q
+                offset = [x * q - y * p for x, y in zip(middle, other, strict=True)]
+                far = sum(x * x for x in offset)
+                t = far * _ONE // (product * both * _FINE * _GRID**2) if far else 0
+                steps = [x * _ONE // (product * _GRID) for x in offset]
+                factor = _PUSH * _ONE // _isqrt(both * _ONE * _ONE // _FINE)
+                scaled = []
+                for value in _boys(t, top):
+                    scaled.append(value * factor >> _BITS)
+                    factor = -factor * 2 * product // (both * _FINE)
+                values += _push(scaled, steps)
+                furthest = [max(x, abs(y)) for x, y in zip(furthest, steps, strict=True)]
+            for gather in gathers:
+                for column, (getter, weights) in zip(columns, gather, strict=True):
+                    column.append(sum(map(int.__mul__, getter(values), weights)) >> _BITS)
+        for f, (i, j) in enumerate(spots):
+            part = bra.parts[f]
+            getter = _itemgetter(*[k * wide + slope for k, slope, _ in part], 0)
+            weights = [*(v for _, _, v in part), 0]
+            row = self.pushes[self.pair[i][j]]
+            for column, (m, n) in zip(columns, others, strict=True):
+                value = sum(map(int.__mul__, getter(column), weights)) >> _BITS
+                row[self.pair[m][n]] = value
+                self.pushes[self.pair[m][n]][self.pair[i][j]] = value
+        # 2 p q / (p + q) is at most twice the smaller one, and 2 pi^(5/2) is below 35.
+        sharpest = 2 * min(max(p for p, _ in bra.charges), max(q for q, _ in ket.charges))
+        both = min(p for p, _ in bra.charges) + min(q for q, _ in ket.charges)
+        error = bra.weight * ket.weight * _bound(top, sharpest, furthest) >> 2 * _BITS
+        error = (error + 1) * 4 * 35 * _BOYS_OFF * _GRID // _isqrt(both * _GRID**2 // _FINE)
+        self.off = max(self.off, error + 1024)
+
+
+def _bound(top, sharpest, offset):
+    """How much larger than the function of Boys its slopes can get, and so can its errors.
+
+    Each of the `top` steps multiplies by at most 2 k, the sharpness, and adds an offset times
+    one value to at most `top` times another. The rounding adds a step each time, which is far
+    less than the error of the function itself. Four times this bound covers both.
+    """
+    grows = (sharpest // _FINE + 1) * (max(map(abs, offset)) // _ONE + 1 + top)
+    return grows**top
+
+
+def _swapped(values, axis, other):
+    """The product of three numbers, with one of them replaced."""
+    result = other
+    for k, value in enumerate(values):
+        if k != axis:
+            result = result * value
+    return result
+
+
+def _line(ahead, behind, half):
+    """The mean of x^m x^n about two places, for m and n up to 2, over a Gaussian between."""
+    table = [[exact(1)] + [exact(0)] * 2 for _ in range(3)]
+    for m in range(3):
+        for n in range(3):
+            if m:
+                value = ahead * table[m - 1][n]
+                value += half * (m - 1) * table[m - 2][n] if m > 1 else 0
+                table[m][n] = value + (half * n * table[m - 1][n - 1] if n else 0)
+            elif n:
+                table[m][n] = behind * table[m][n - 1]
+                table[m][n] += half * (n - 1) * table[m][n - 2] if n > 1 else 0
+    return table
+
+
+def _slopes(table, m, n, a, b):
+    """The mean of the slope of x^m e^(-a x^2) times that of x^n e^(-b x^2)."""
+    total = 4 * a * b * table[m + 1][n + 1]
+    if m:
+        total -= 2 * b * m * table[m - 1][n + 1]
+    if n:
+        total -= 2 * a * n * table[m + 1][n - 1]
+    if m and n:
+        total += m * n * table[m - 1][n - 1]
+    return total
+
+
+@law
+def clouds_push_themselves_the_most(table):
+    """Two clouds of charge never push each other more than they push themselves (Schwarz).
+
+    For every two pairs of functions, the square of the push between them is at most the
+    product of what each does to itself.
+    """
+    push, size = table.pushes, range(len(table.pushes))
+    own = [push[i][i] + table.off for i in size]
+    return all(
+        own[i] >= 0 and max(abs(push[i][j]) - table.off, 0) ** 2 <= own[i] * own[j]
+        for i in size
+        for j in size
+    )
+
+
+def _read(table, steps):
+    """An entry of one of the tables, with its bound."""
+    return _variation.number((steps, table.off))
+
+
+@theorem
+def the_function_of_boys_obeys_its_own_rule():
+    """(2m + 1) F_m = 2T F_(m+1) + e^-T, inside, between the steps, and beyond the last one."""
+    return all(
+        agrees((2 * m + 1) * boys(m, t), 2 * t * boys(m + 1, t) + exp(-t))
+        for t in map(exact, ("0", "0.03", "1", "7.77", "63.98", "64", "300"))
+        for m in range(4)
+    )
+
+
+@theorem
+def its_bounds_are_tight():
+    """F_m(0) = 1 / (2m + 1), and the error is never more than 2^-96."""
+    return all(
+        agrees(boys(m, exact(0)), exact(1) / (2 * m + 1))
+        and boys(m, exact("12.3")).error < exact(1) / 2**96
+        for m in range(5)
+    )
+
+
+@theorem
+def one_gaussian_gives_what_paper_gives():
+    """For e^(-k r^2) of size 1: motion, pull, and push.
+
+    They are 3k/2, -2 sqrt(2k/pi) near a proton, and 2 sqrt(k/pi) for two such electrons.
+    """
+    k = exact("0.7")
+    table = Integrals([Shell((0, 0, 0), [k], [1])], [(1, (0, 0, 0))])
+    size = _read(table, table.overlaps[0][0])
+    return agrees(
+        _read(table, table.energies[0][0]) / size, 3 * k / 2 - 2 * sqrt(2 * k / pi)
+    ) and agrees(_read(table, table.pushes[0][0]) / size**2, 2 * sqrt(k / pi))
+
+
+@theorem
+def a_p_orbital_is_the_slope_of_an_s_orbital():
+    """Two s functions a little apart, subtracted, push like one p function, to a millionth."""
+    k, step = exact("0.9"), exact("0.001")
+    other = Shell((exact("0.5"), 1, 2), [exact("0.4")], [1])
+    ends = [Shell((0, 0, side * step), [k], [1]) for side in (1, -1)]
+    smooth = Integrals([Shell((0, 0, 0), [k], None, [1]), other], [])
+    rough = Integrals([*ends, other], [])
+    p = smooth.pushes[smooth.pair[2][3]][smooth.pair[3][3]]
+    up, down = (rough.pushes[rough.pair[i][2]][rough.pair[2][2]] for i in (0, 1))
+    # The slope of e^(-k z^2) is 2 k z e^(-k z^2), and the p function has size 2 sqrt(k) more.
+    slope = exact(up - down) / (2 * step) / sqrt(k)
+    return abs(slope / p - 1) < exact("1e-6")
+
+
+@theorem
+def far_charges_act_from_their_middle():
+    """Two clouds 20 Bohr radii apart push each other by 1/20, as if each were a point."""
+    k = exact(1)
+    table = Integrals([Shell((0, 0, z), [k], [1]) for z in (0, 20)], [])
+    sizes = [_read(table, table.overlaps[i][i]) for i in (0, 1)]
+    push = _read(table, table.pushes[table.pair[0][0]][table.pair[1][1]])
+    return abs(push / sizes[0] / sizes[1] - exact("1/20")) < exact("1e-15")
+
+
+@theorem
+def the_whole_table_is_consistent():
+    """Three nuclei out of line, with s and p functions on two of them."""
+    shells = [
+        Shell((0, 0, 0), [exact("1.1"), exact("0.3")], [1, 1], [1, 2]),
+        Shell((exact("1.5"), exact("0.2"), 0), [exact("0.8")], [1], [1]),
+        Shell((exact("-0.4"), 1, exact("0.9")), [exact("5.5")], [1]),
+    ]
+    table = Integrals(shells, [(8, (0, 0, 0)), (1, (1, 0, 0))])
+    bound = _read(table, 0).error
+    return clouds_push_themselves_the_most(table) and bound < exact("1e-20")

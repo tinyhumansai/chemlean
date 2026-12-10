@@ -12,6 +12,7 @@
   [map of the world](docs/specs/world.md)
 - equations checked by solving them: Schrodinger, Dirac, Maxwell, Navier-Stokes, and Einstein, with
   exact derivatives from the `calculus` program
+- atoms up to calcium and small molecules solved from their electrons, and a proof that H2 is bound
 - every known nuclide and 305 particles made of quarks, from the published tables
 - twelve experiments as programs, starting with the double slit
 - molecular shapes and bond energies around one central atom; states of matter; rates and
@@ -23,7 +24,8 @@
 - phases such as `(aq)` as part of a species, and hydrates
 - simulations over time that use reaction rates
 - more experiments, each named on the map first
-- what the map lists as still missing, starting with atoms of many electrons
+- what the map lists as still missing, starting with how electrons dodge each other in
+  molecules larger than H2
 
 Where these go next is argued from the literature in
 [`docs/research/conclusions.md`](docs/research/conclusions.md), which proposes an order and

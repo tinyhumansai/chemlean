@@ -9,15 +9,18 @@ error to keep this true. A comparison that the error leaves open raises `ChemErr
 """
 
 import re
-from dataclasses import dataclass
 from decimal import ROUND_CEILING, Context, Decimal
 from fractions import Fraction
 
+from chemlean import balls
+from chemlean.balls import Ball, Point
 from chemlean.errors import ChemError
+from chemlean.evidence import note
 
 _BASE = ("kg", "m", "s", "A", "K", "mol", "cd")
 Dimension = tuple[int, ...]
 _NONE: Dimension = (0,) * len(_BASE)
+_ZERO = Fraction(0)
 
 # Each unit as its size in base units, followed by the base units themselves.
 _DEFINITIONS = {
@@ -73,11 +76,11 @@ _FACTOR = re.compile(r"([A-Za-zµ]+)(?:\^(-?\d+))?", re.ASCII)
 _QUANTITY = re.compile(r"\s*([+-]?\d+(?:\.\d+)?(?:e[+-]?\d+)?)\s*(.*?)\s*", re.ASCII)
 _MEASURED = re.compile(r"\s*([+-]?\d+(?:\.(\d+))?)\((\d+)\)(?:e([+-]?\d+))?\s*(.*?)\s*", re.ASCII)
 
-PRECISION = 160
-"""How many significant bits an inexact value keeps. Exact values keep every digit."""
-
 _COVERAGE = 3
 """How many standard uncertainties the bound on a measured value spans."""
+
+_WIDEST = Fraction(1, 10)
+"""The errors of two numbers that agree, as a share of the larger one, unless told otherwise."""
 
 
 def _base_dimension(text: str) -> Dimension:
@@ -93,35 +96,97 @@ _UNITS = {
 }
 
 
-def _round(value: Fraction, bits: int) -> Fraction:
-    """The nearest number to `value` with about `bits` significant bits."""
-    if not value:
-        return value
-    shift = bits - abs(value.numerator).bit_length() + value.denominator.bit_length()
-    scale = Fraction(2) ** shift
-    return round(value * scale) / scale
+def _fraction(number: int, exponent: int) -> Fraction:
+    return Fraction(number << exponent) if exponent >= 0 else Fraction(number, 1 << -exponent)
 
 
-@dataclass(frozen=True, eq=False)
+def _product(a: Dimension, b: Dimension) -> Dimension:
+    """The dimension of a product. Most factors are plain numbers, so those come first."""
+    if b == _NONE:
+        return a
+    return b if a == _NONE else tuple(x + y for x, y in zip(a, b, strict=True))
+
+
 class Quantity:
     """A number of SI base units. `dimension` holds the power of each base unit.
 
-    The true value lies within `error` of `value`. An exact quantity has no error.
+    The true value lies within `error` of `value`. An exact quantity has no error, and is
+    held as a fraction. Any other is held as a ball, which is much faster to work with.
     """
 
-    value: Fraction
-    dimension: Dimension = _NONE
-    error: Fraction = Fraction(0)
+    __slots__ = ("_ball", "_dimension", "_exact", "_measured")
+    _ball: Ball | None
+    _dimension: Dimension
+    _exact: Fraction
+    _measured: bool
+
+    def __init__(
+        self,
+        value: Fraction,
+        dimension: Dimension = _NONE,
+        error: Fraction = _ZERO,
+        measured: bool = False,
+    ) -> None:
+        """Make a quantity from its value and the furthest the true value can be from it.
+
+        `measured` says that the error is only as good as a measurement, and passes to every
+        quantity worked out from this one.
+        """
+        self._dimension = dimension
+        self._measured = measured
+        self._exact, self._ball = value, None
+        if error is _ZERO:  # Most quantities are made exact, so they skip the checks below.
+            return
+        if error < 0:
+            raise ChemError(f"an error cannot be negative, but this one is {error}")
+        if error:
+            self._ball = balls.around(
+                value.numerator, value.denominator, error.numerator, error.denominator
+            )
 
     @classmethod
     def bounded(cls, value: Fraction, dimension: Dimension, error: Fraction) -> "Quantity":
         """Build a quantity, rounding it if it is inexact and counting that as error."""
-        if not error:
-            return cls(value, dimension)
-        kept = _round(value, PRECISION)
-        error += abs(value - kept)
-        # Rounding to 32 bits moves the error by less than one part in 2**31.
-        return cls(kept, dimension, _round(error * (1 + Fraction(1, 2**31)), 32))
+        return cls(value, dimension, error)
+
+    @classmethod
+    def from_ball(
+        cls, ball: Ball, dimension: Dimension = _NONE, measured: bool = False
+    ) -> "Quantity":
+        """Build an inexact quantity from a ball that holds its true value."""
+        result = cls.__new__(cls)
+        result._dimension, result._exact, result._ball = dimension, _ZERO, ball
+        result._measured = measured
+        return result
+
+    @property
+    def ball(self) -> Ball | None:
+        """The ball that holds an inexact quantity, or `None` if it is exact."""
+        return self._ball
+
+    @property
+    def measured(self) -> bool:
+        """Whether a measured number went into this quantity."""
+        return self._measured
+
+    @property
+    def dimension(self) -> Dimension:
+        """The power of each SI base unit."""
+        return self._dimension
+
+    @property
+    def value(self) -> Fraction:
+        """The middle of the bounds, in SI base units."""
+        if self._measured:
+            note(measured=True)  # A plain fraction cannot remember where it came from.
+        return self._exact if self._ball is None else _fraction(self._ball[0], self._ball[2])
+
+    @property
+    def error(self) -> Fraction:
+        """The furthest the true value can be from `value`, in SI base units."""
+        if self._measured:
+            note(measured=True)
+        return _ZERO if self._ball is None else _fraction(self._ball[1], self._ball[2])
 
     @property
     def least(self) -> Fraction:
@@ -132,6 +197,9 @@ class Quantity:
     def most(self) -> Fraction:
         """The highest the true value can be, in SI base units."""
         return self.value + self.error
+
+    def __repr__(self) -> str:
+        return f"Quantity({self.value!r}, {self._dimension!r}, {self.error!r})"
 
     def to(self, unit: str) -> Fraction:
         """The exact number of `unit` in this quantity, such as `energy.to("kJ/mol")`."""
@@ -153,7 +221,7 @@ class Quantity:
         value = as_quantity(other)
         if value is None:
             raise ChemError(f"cannot {action}: {other!r} is not an exact number or quantity")
-        if value.dimension != self.dimension:
+        if value._dimension != self._dimension:
             kinds = f"{_unit_name(self.dimension)} and {_unit_name(value.dimension)}"
             raise ChemError(f"cannot {action}: the units are {kinds}")
         return value
@@ -162,7 +230,18 @@ class Quantity:
         if _has_own_sum(other):
             return NotImplemented
         value = self._matching(other, "add")
-        return Quantity.bounded(self.value + value.value, self.dimension, self.error + value.error)
+        a, b = self._ball, value._ball
+        measured = self._measured or value._measured
+        if a is None:
+            if b is None:
+                total = self._exact + value._exact
+                return Quantity(total, self._dimension, measured=measured)
+            a, value = b, self
+        elif b is not None:
+            return Quantity.from_ball(balls.add(a, b), self._dimension, measured)
+        exact = value._exact
+        found = balls.add_fraction(a, exact.numerator, exact.denominator)
+        return Quantity.from_ball(found, self._dimension, measured)
 
     def __radd__(self, other: object) -> "Quantity":
         # `sum` starts from a plain 0, which adds nothing to any kind of quantity.
@@ -177,18 +256,33 @@ class Quantity:
         return -self + other
 
     def __neg__(self) -> "Quantity":
-        return Quantity(-self.value, self.dimension, self.error)
+        if self._ball is None:
+            return Quantity(-self._exact, self._dimension, measured=self._measured)
+        middle, radius, exponent = self._ball
+        return Quantity.from_ball((-middle, radius, exponent), self._dimension, self._measured)
 
     def __abs__(self) -> "Quantity":
-        return Quantity(abs(self.value), self.dimension, self.error)
+        negative = (self._exact.numerator if self._ball is None else self._ball[0]) < 0
+        return -self if negative else self
 
     def __mul__(self, other: object) -> "Quantity":
         value = as_quantity(other)
         if value is None:
             return NotImplemented
-        powers = zip(self.dimension, value.dimension, strict=True)
-        error = abs(self.value) * value.error + (abs(value.value) + value.error) * self.error
-        return Quantity.bounded(self.value * value.value, tuple(a + b for a, b in powers), error)
+        a, b = self._ball, value._ball
+        dimension = _product(self._dimension, value._dimension)
+        measured = self._measured or value._measured
+        if a is None:
+            if b is None:
+                return Quantity(self._exact * value._exact, dimension, measured=measured)
+            a, value = b, self
+        elif b is not None:
+            return Quantity.from_ball(balls.multiply(a, b), dimension, measured)
+        exact = value._exact
+        if not exact.numerator:
+            return Quantity(_ZERO, dimension, measured=measured)
+        found = balls.scale(a, exact.numerator, exact.denominator)
+        return Quantity.from_ball(found, dimension, measured)
 
     __rmul__ = __mul__
 
@@ -197,20 +291,20 @@ class Quantity:
             return NotImplemented
         if power < 0:
             return self._inverse() ** -power
-        size = abs(self.value)
-        error = (size + self.error) ** power - size**power
-        return Quantity.bounded(self.value**power, tuple(d * power for d in self.dimension), error)
+        dimension = tuple(d * power for d in self._dimension)
+        if self._ball is None or not power:
+            return Quantity(self._exact**power, dimension, measured=self._measured)
+        return Quantity.from_ball(balls.power(self._ball, power), dimension, self._measured)
 
     def _inverse(self) -> "Quantity":
-        size = abs(self.value)
-        if size <= self.error:
-            raise ChemError(
-                f"division by {self}, which could be zero"
-                if size or self.error
-                else "division by zero"
-            )
-        error = self.error / (size * (size - self.error))
-        return Quantity.bounded(1 / self.value, tuple(-d for d in self.dimension), error)
+        dimension = tuple(-d for d in self._dimension)
+        if self._ball is None:
+            if not self._exact:
+                raise ChemError("division by zero")
+            return Quantity(1 / self._exact, dimension, measured=self._measured)
+        if abs(self._ball[0]) <= self._ball[1]:
+            raise ChemError(f"division by {self}, which could be zero")
+        return Quantity.from_ball(balls.inverse(self._ball), dimension, self._measured)
 
     def __truediv__(self, other: object) -> "Quantity":
         value = as_quantity(other)
@@ -220,6 +314,22 @@ class Quantity:
         value = as_quantity(other)
         return NotImplemented if value is None else value * self._inverse()
 
+    def _end(self, side: int) -> Point:
+        """The lowest the true value can be if `side` is -1, or the highest if it is 1."""
+        if self._ball is None:
+            return self._exact.numerator, self._exact.denominator, 0
+        middle, radius, exponent = self._ball
+        return middle + side * radius, 1, exponent
+
+    def _gaps(self, other: "Quantity") -> tuple[int, int]:
+        """Signs that say how the highest of this compares to the lowest of `other`, and back.
+
+        Every comparison comes through here, so this is where a claim learns what it rests on.
+        """
+        if self._measured or other._measured:
+            note(measured=True)
+        return balls.order(self._end(1), other._end(-1)), balls.order(self._end(-1), other._end(1))
+
     def _undecided(self, other: "Quantity") -> ChemError:
         return ChemError(
             f"cannot tell {self} from {other}: their bounds overlap; "
@@ -228,30 +338,34 @@ class Quantity:
 
     def __eq__(self, other: object) -> bool:
         value = self._matching(other, "compare")
-        if self.most < value.least or self.least > value.most:
+        most, least = self._gaps(value)
+        if most < 0 or least > 0:
             return False
-        if self.error or value.error:
-            raise self._undecided(value)
-        return True
+        if self._ball is None and value._ball is None:
+            return True
+        raise self._undecided(value)
 
     def __hash__(self) -> int:
-        if self.error:
-            return hash((self.value, self.error, self.dimension))
-        return hash(self.value) if self.dimension == _NONE else hash((self.value, self.dimension))
+        if self._ball is not None:
+            return hash((self._ball, self._dimension))
+        number = self._exact
+        return hash(number) if self._dimension == _NONE else hash((number, self._dimension))
 
     def __lt__(self, other: object) -> bool:
         value = self._matching(other, "compare")
-        if self.most < value.least:
+        most, least = self._gaps(value)
+        if most < 0:
             return True
-        if self.least >= value.most:
+        if least >= 0:
             return False
         raise self._undecided(value)
 
     def __le__(self, other: object) -> bool:
         value = self._matching(other, "compare")
-        if self.most <= value.least:
+        most, least = self._gaps(value)
+        if most <= 0:
             return True
-        if self.least > value.most:
+        if least > 0:
             return False
         raise self._undecided(value)
 
@@ -278,6 +392,12 @@ def _number(value: Fraction, error: Fraction) -> str:
 
 def as_quantity(value: object) -> Quantity | None:
     """Read a whole number, fraction, or quantity as a quantity, or return `None`."""
+    # Looking at the type alone is much faster, and settles nearly every case.
+    kind = type(value)
+    if kind is Quantity:
+        return value  # type: ignore[return-value]
+    if kind is Fraction:
+        return Quantity(value)  # type: ignore[arg-type]
     if isinstance(value, Quantity):
         return value
     if isinstance(value, int | Fraction) and not isinstance(value, bool):
@@ -287,6 +407,8 @@ def as_quantity(value: object) -> Quantity | None:
 
 def _has_own_sum(value: object) -> bool:
     """Whether `value` is of a kind, such as an amplitude, that knows how to add a quantity."""
+    if type(value) is Quantity:
+        return False
     known = as_quantity(value) is not None or isinstance(value, float | complex)
     return not known and hasattr(value, "__radd__")
 
@@ -350,17 +472,46 @@ def measured(text: str, source: str) -> Quantity:
     scale = parse_unit(unit) * Fraction(10) ** int(exponent or 0)
     last_digit = Fraction(1, 10 ** len(decimals or ""))
     error = _COVERAGE * int(uncertainty) * last_digit
-    return Quantity.bounded(Fraction(number), _NONE, error) * scale
+    return Quantity(Fraction(number), _NONE, error, measured=True) * scale
 
 
-def agrees(a: object, b: object) -> bool:
+def agrees(a: object, b: object, *, within: object = None) -> bool:
     """Whether two quantities could be equal, given their errors.
 
-    This is weaker than equality: it says the difference is not established, so a large
-    error makes it easy to pass. Exact quantities agree only if they are equal.
+    This is weaker than equality: it says only that no difference was found. A large error
+    would make that easy to pass, so the two errors together may be at most a tenth of the
+    larger value, or else `agrees` raises `ChemError`. To allow more, or to set a limit when
+    comparing with zero, give the most that the errors may add up to as `within`.
     """
     left = as_quantity(a)
     if left is None:
         raise ChemError(f"cannot compare: {a!r} is not an exact number or quantity")
     right = left._matching(b, "compare")
-    return left.least <= right.most and right.least <= left.most
+    most, least = left._gaps(right)
+    if most < 0 or least > 0:
+        return False
+    if left._ball is None and right._ball is None:
+        return True
+    note(agreement=True)
+    errors = left.error + right.error
+    if within is not None:
+        limit = left._matching(within, "use `within`")
+        if errors > limit.least:
+            raise _too_wide(left, right, errors, f"`within` allows only {limit}")
+    elif _is_zero(left) or _is_zero(right):
+        pass  # Nothing here says how small is small.
+    elif errors > max(abs(left.value), abs(right.value)) * _WIDEST:
+        raise _too_wide(left, right, errors, "that is over a tenth of the larger one")
+    return True
+
+
+def _is_zero(x: Quantity) -> bool:
+    return x._ball is None and not x._exact
+
+
+def _too_wide(a: Quantity, b: Quantity, errors: Fraction, why: str) -> ChemError:
+    total = Quantity(errors, a.dimension)
+    return ChemError(
+        f"{a} and {b} are too uncertain to show that they agree: their errors add up to "
+        f"{total}, and {why}; if that is close enough, say so with agrees(a, b, within=...)"
+    )

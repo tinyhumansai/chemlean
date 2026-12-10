@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from chemlean import ChemError, exact, law, use
+from chemlean import ChemError, Fe, H, He, exact, law, use
 from chemlean.checker import check_file
 from chemlean.cli import main
 from chemlean.library import LIBRARY
@@ -36,6 +36,46 @@ def test_a_program_beside_the_caller_comes_first(tmp_path: Path) -> None:
         HEADER + "g = use('gases')\n\n@theorem\ndef local():\n    return g.answer == 42\n"
     )
     assert check_file(program).ok
+
+
+def test_one_run_checks_each_program_once(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (tmp_path / "shared.chem.py").write_text("print('checking')\nanswer = 42\n")
+    for name in ("a", "z"):
+        (tmp_path / f"{name}.chem.py").write_text(
+            HEADER + "shared = use('shared')\nassert shared.answer == 42\n"
+        )
+    assert main([str(tmp_path)]) == 0
+    assert capsys.readouterr().out.count("checking") == 1
+
+
+def test_each_run_looks_at_every_program_afresh(tmp_path: Path) -> None:
+    """Fixing a program must also fix the programs that use it, even if they did not change."""
+    (tmp_path / "dep.chem.py").write_text("assert 1 == 2\n")
+    (tmp_path / "top.chem.py").write_text(HEADER + "use('dep')\n")
+    assert main([str(tmp_path / "top.chem.py")]) == 1
+    (tmp_path / "dep.chem.py").write_text("assert 1 == 1\n")
+    assert main([str(tmp_path / "top.chem.py")]) == 0
+
+
+def test_a_program_that_cannot_be_read_does_not_stop_the_others(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    for name in ("a", "b"):
+        (tmp_path / f"{name}.chem.py").write_text("assert 1 == 1\n")
+    read_text = Path.read_text
+
+    def read(path: Path, encoding: str | None = None) -> str:
+        if path.name == "a.chem.py":
+            raise PermissionError("locked")
+        return read_text(path, encoding)
+
+    monkeypatch.setattr(Path, "read_text", read)
+    assert main([str(tmp_path)]) == 1
+    shown = capsys.readouterr()
+    assert "a.chem.py:1: error: cannot read this file: locked" in shown.err
+    assert "b.chem.py: ok" in shown.out
 
 
 def test_use_explains_failure(tmp_path: Path) -> None:
@@ -103,3 +143,58 @@ def test_whole_numbers_in_a_series_never_turn_into_floats() -> None:
     terms = sorted((1 / (3 - x) / 7).terms.values())
     assert terms == [exact("1/189"), exact("1/63"), exact("1/21")]
     assert not any(isinstance(term, float) for term in terms)
+
+
+@pytest.mark.parametrize(
+    ("charge", "unpaired", "message"),
+    [(-1, 0, "3 electrons cannot leave 0 unpaired"), (-3, 1, "more electrons than places")],
+)
+def test_a_molecule_refuses_electrons_that_do_not_fit(
+    charge: int, unpaired: int, message: str
+) -> None:
+    orbitals = use("molecular_orbitals")
+    with pytest.raises(ChemError, match=message):
+        orbitals.in_pairs(H, H, exact("1.4"), charge=charge, unpaired=unpaired)
+
+
+def test_a_molecule_refuses_atoms_without_orbitals() -> None:
+    with pytest.raises(ChemError, match="no orbitals here for Fe"):
+        use("molecular_orbitals").alone(Fe, 4)
+
+
+def test_an_atom_refuses_two_electrons_in_one_place() -> None:
+    atoms = use("many_electrons")
+    with pytest.raises(ChemError, match="cannot share an orbital and a spin"):
+        atoms.lowest(He, {(1, 0): 2}, places={(1, 0): ([0, 0], [])})
+
+
+def test_the_bound_on_molecular_integrals_is_honest() -> None:
+    """The same table, with the atoms renamed, differs by less than both bounds allow."""
+    gaussians = use("gaussian_orbitals")
+    places = [(0, 0, 0), (exact("1.4"), exact("0.3"), exact("1.1"))]
+    shells = [gaussians.Shell(p, [exact("0.9")], [1], [1]) for p in places]
+    one = gaussians.Integrals(shells, [(1, p) for p in places])
+    two = gaussians.Integrals(shells[::-1], [(1, p) for p in places[::-1]])
+    half = one.count // 2
+    turned = [(i + half) % one.count for i in range(one.count)]
+    for i, a in enumerate(turned):
+        for j, b in enumerate(turned):
+            assert abs(one.energies[i][j] - two.energies[a][b]) <= one.off + two.off
+            push = one.pushes[one.pair[i][j]][one.pair[0][j]]
+            other = two.pushes[two.pair[a][b]][two.pair[turned[0]][b]]
+            assert abs(push - other) <= one.off + two.off
+
+
+def test_the_function_of_boys_refuses_what_it_cannot_bound() -> None:
+    gaussians = use("gaussian_orbitals")
+    for m, t in ((5, 1), (0, -1)):
+        with pytest.raises(ChemError, match="boys needs m from 0 to 4"):
+            gaussians.boys(m, exact(t))
+
+
+def test_rings_need_three_atoms_and_an_even_number_for_the_rule() -> None:
+    rings = use("conjugation")
+    with pytest.raises(ChemError, match="at least 3 atoms"):
+        rings.ring(2)
+    with pytest.raises(ChemError, match="even number of atoms"):
+        rings.aromatic(5)
