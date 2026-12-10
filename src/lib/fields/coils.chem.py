@@ -76,9 +76,9 @@ def long_coil(inductance, turns, area, length):
     """A long coil has the inductance turns squared times mu0 times area over length.
 
     Approximate: it needs a field that is the same across the coil, so it fails for short coils,
-    which hold less, because the field thins out near their ends. At ten widths long it is
-    4.4% too high, at five widths 2.7% too high, and at two widths 18% (a sum of Maxwell's
-    mutual inductances of rings gives these factors, 0.956, 0.973 and 0.82).
+    which hold less, because the field thins out near their ends. A sum over thin rings (Maxwell's
+    mutual inductance, done outside this program) gives about 5% too high at ten widths long, and
+    20% at two widths; the coils of the last theorem are about that long.
     """
     return agrees(inductance, solenoid_inductance(turns, area, length))
 
