@@ -134,7 +134,10 @@ def _mean_error(small, near, far, steps):
     low = (1 - small * (2 * near + far)).least
     wiggle = (small * (near - far) / 2).most
     if not low > 0:
-        raise ChemError("light or matter this close to a black hole does not stay on this path")
+        raise ChemError(
+            "this path is too close to the mass: the bound on the sum needs the Schwarzschild "
+            "radius times (2 / closest + 1 / furthest) to be below 1"
+        )
     if wiggle <= 0:
         return exact(0)  # A circle, or no mass: every term is the same.
     q = low / (2 * wiggle)
@@ -150,8 +153,10 @@ def turn_from_geodesic(pull, path, steps=24):
     it leaves out is bounded in `_mean_error`, and is part of the bound of the answer, so
     estimates with different numbers of steps agree. The bound is loose: for an orbit of 5
     Schwarzschild radii with an eccentricity of 1/2, it is far above the true difference of
-    2e-20 between 24 and 96 steps. A path that gets within the Schwarzschild radius of the
-    mass is refused.
+    2e-20 between 24 and 96 steps. The bound needs s (2 near + far) to be below 1, where s is
+    the Schwarzschild radius and near and far are one over the closest and furthest distances.
+    A path that fails this is refused, and that is more than the paths inside the Schwarzschild
+    radius: a circle closer than 3 Schwarzschild radii is refused too.
     """
     small = schwarzschild_radius(pull)
     far = 1 / (path.half_length * (1 + path.eccentricity))

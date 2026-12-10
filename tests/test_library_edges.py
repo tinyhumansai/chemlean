@@ -31,9 +31,13 @@ def test_geodesic_turn_of_a_circle_has_no_quadrature_error() -> None:
     assert CURVED.turn_from_geodesic(GRAVITY, circle, 4).error < exact("1e-30")
 
 
-def test_geodesic_turn_refuses_a_path_that_reaches_the_horizon() -> None:
-    with pytest.raises(ChemError, match="this close to a black hole"):
-        CURVED.turn_from_geodesic(GRAVITY, _path("2", "1/2"))
+@pytest.mark.parametrize(("rounds", "eccentricity"), [("2", "1/2"), ("2.5", "0")])
+def test_geodesic_turn_refuses_a_path_its_bound_cannot_cover(
+    rounds: str, eccentricity: str
+) -> None:
+    """The first comes within 1 radius; the second stays outside 2 radii, but 2 near + far is 1.2."""
+    with pytest.raises(ChemError, match="too close to the mass"):
+        CURVED.turn_from_geodesic(GRAVITY, _path(rounds, eccentricity))
 
 
 def test_single_slit_brightness_straight_ahead_is_one() -> None:
