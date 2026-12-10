@@ -389,15 +389,22 @@ def the_pressure_work_equals_the_gravitational_energy_of_a_stepped_star():
 @theorem
 def the_binding_formula_stops_at_n_5():
     """Beyond n = 5 there is no star to be bound, and the range stays closed."""
-    return binding_energy(3) == exact("3/2") and not binding_energy.applies(5)
+    return (
+        binding_energy(3) == exact("3/2")
+        and not binding_energy.applies(5)
+        and not radius_for_central_pressure.applies(quantity("1e7 s^-2"), 200)
+    )
 
 
 @theorem
-def the_sun_would_be_a_third_of_the_floor_if_it_were_uniform():
-    """A uniform Sun has 3 G M^2 / (8 pi R^4), three times the floor; the Sun is far above."""
+def a_uniform_sun_has_three_times_the_floor_and_the_real_one_far_more():
+    """A uniform Sun has 3 G M^2 / (8 pi R^4), three times the floor. The standard solar model's
+    centre is 500 times above it."""
     uniform = 3 * _gravitational * solar_mass**2 / (8 * pi * sun.radius**4)
     return (
-        central_pressure_floor(uniform, solar_mass, sun.radius)
+        agrees(uniform / (_gravitational * solar_mass**2 / (8 * pi * sun.radius**4)), 3)
+        and _core_pressure > 100 * uniform
+        and central_pressure_floor(uniform, solar_mass, sun.radius)
         and central_pressure_floor(_core_pressure, solar_mass, sun.radius)
         and not central_pressure_floor(quantity("1e13 Pa"), solar_mass, sun.radius)
     )
@@ -410,7 +417,7 @@ def a_uniform_star_holds_its_weight_at_every_depth():
     density, radius = quantity("1410 kg/m^3"), sun.radius / 2
     inside = _gravitational * 4 * pi * density * radius**3 / 3
     gradient = -4 * pi / 3 * _gravitational * density**2 * radius
-    pull = 1_4 * sun.pull / 10
+    pull = exact("1.4") * sun.pull
     return (
         hydrostatic_balance(gradient, inside, density, radius)
         and not hydrostatic_balance(gradient / 2, inside, density, radius)
