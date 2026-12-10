@@ -217,3 +217,9 @@ def a_field_spreads_a_level_evenly_about_its_middle():
             gap, exact("4/3"), _moments.bohr_magneton, quantity("0.1 T")
         )
     )
+
+
+@theorem
+def heavy_atoms_need_the_full_equation():
+    """For gold, with 79 protons, the next term is no longer small."""
+    return not fine_structure_rule.applies(quantity("1 eV"), 1, _half, 79)

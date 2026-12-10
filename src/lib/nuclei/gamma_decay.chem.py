@@ -99,7 +99,7 @@ def recoil(energy, mass_):
 
 
 def _single(half_life, order, kind, energy, mass_number):
-    """The photon has at least 10 keV; below that, electrons of the atom take the energy."""
+    """The photon has over 10 keV; below that, electrons of the atom take the energy."""
     return energy > quantity("10 keV")
 
 
@@ -131,6 +131,12 @@ def barium_137_needs_the_fourth_order():
     return (order, kind) == (4, MAGNETIC) and weisskopf_estimate(
         case.half_life, order, kind, case.energy, 137
     )
+
+
+@theorem
+def the_thorium_clock_is_outside_the_rule():
+    """Its photon has only 8.4 eV, less than its own electrons need to leave."""
+    return not weisskopf_estimate.applies(quantity("1 h"), 1, MAGNETIC, quantity("8.4 eV"), 229)
 
 
 @theorem

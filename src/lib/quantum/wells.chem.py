@@ -83,6 +83,14 @@ def a_box_holds_whole_numbers_of_half_waves():
 
 
 @theorem
+def a_box_the_size_of_a_nucleus_is_too_small_for_an_electron():
+    """Its energy would be far above its rest energy, so the slow formula cannot be used."""
+    tight = quantity("1 fm")
+    lowest = box_energy(1, _electron.mass, tight)
+    return not box_levels.applies(lowest, 1, _electron.mass, tight)
+
+
+@theorem
 def an_electron_in_a_nanometre_box_has_at_least_0_376_electronvolts():
     lowest = box_energy(1, _electron.mass, _nanometre)
     return abs(lowest - quantity("0.376 eV")) < quantity("0.001 eV")

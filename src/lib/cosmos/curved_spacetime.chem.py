@@ -170,7 +170,11 @@ def the_weak_formula_matches_the_exact_path():
 @theorem
 def near_a_black_hole_the_weak_formulas_do_not_apply():
     close = 10 * schwarzschild_radius(_sun.pull)
-    return not light_bends.applies(exact(0), _sun.pull, close)
+    path = thing("a tight orbit", half_length=close, eccentricity=exact(0))
+    return not (
+        light_bends.applies(exact(0), _sun.pull, close)
+        or orbits_turn.applies(exact(0), _sun.pull, path)
+    )
 
 
 @theorem

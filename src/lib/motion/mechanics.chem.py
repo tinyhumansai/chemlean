@@ -98,6 +98,12 @@ def equal_balls_swap_speeds_when_they_bounce():
 
 
 @theorem
+def one_fast_body_is_enough_to_need_relativity():
+    ball, fast, still = quantity("1 kg"), quantity("3e7 m/s"), quantity("0 m/s")
+    return not momentum_is_conserved.applies([(ball, fast), (ball, still)], [(ball, still)])
+
+
+@theorem
 def earth_pulls_with_about_9_8_newtons_per_kilogram():
     pull = gravity(quantity("5.972e24 kg"), quantity("1 kg"), quantity("6371 km"))
     return abs(pull - quantity("9.82 N")) < quantity("0.01 N")
