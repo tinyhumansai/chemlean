@@ -138,7 +138,7 @@ reactions", which matter for some target CRNs.
 | [Adleman 1994](https://doi.org/10.1126/science.7973651) | Hamiltonian path on a 7-vertex graph | one instance; standard lab protocols | Scaling is exponential: a 70-node instance would need about 10^25 kg of DNA ([Rozen et al. 1996](https://www.cell.com/current-biology/fulltext/S0960-9822(02)00471-2)) |
 | [Qian and Winfree 2011](https://doi.org/10.1126/science.1200520) | seesaw logic; 4-bit square root | 130 strands; delay grows linearly with layers | spurious binding expected to limit scale-up |
 | [Qian, Winfree and Bruck 2011](http://www.nature.com/articles/nature10262) | 4-neuron Hopfield memory | 112 strands; 8 hours to answer | larger networks need lower concentrations, so are slower |
-| [Chen et al. 2013](https://doi.org/10.1038/nnano.2013.189) | catalytic and autocatalytic modules, consensus controller | rate laws confirmed for `A + B → C` | leak below 2% but "exponentially amplified" by autocatalysis |
+| [Chen et al. 2013](https://doi.org/10.1038/nnano.2013.189) | catalytic and autocatalytic modules built from plasmid-derived gates | rate laws confirmed for `A + B → C` | leak below 2% but "exponentially amplified" by autocatalysis |
 | [Srinivas et al. 2017](https://doi.org/10.1126/science.aal2052) | rock-paper-scissors oscillator | oscillates until fuel runs out | leak, 20% substoichiometric yield, rates within a factor of 20 |
 | [Cherry and Qian 2018](https://www.nature.com/articles/s41586-018-0289-6) | winner-take-all network on 10x10 digit patterns | 9 categories, up to 30 of 100 bits flipped | use-once circuits |
 
