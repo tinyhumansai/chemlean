@@ -489,7 +489,7 @@ def main_sequence_stars_follow_the_fourth_power_of_their_mass():
     """Seven stars of Torres et al., from 0.6 to 9 suns, within a factor of 3 of M^4.
 
     These come from eclipsing binaries, so masses and sizes are measured, and the power follows
-    from the size and temperature. A square or a sixth power fails.
+    from the size and temperature. The heaviest star alone rules out a cube and a fifth power.
     """
     table = [
         ("-1.135(46)", "0.5992"),  # YY Gem A
@@ -503,8 +503,8 @@ def main_sequence_stars_follow_the_fourth_power_of_their_mass():
     stars = [_star(light, size) for light, size in table]
     return (
         all(mass_luminosity(power, size) for power, size in stars)
-        and not all(_wrong_exponent(power, size, 2) for power, size in stars)
-        and not all(_wrong_exponent(power, size, 6) for power, size in stars)
+        and not _wrong_exponent(*stars[-1], 3)
+        and not _wrong_exponent(*stars[-1], 5)
     )
 
 
