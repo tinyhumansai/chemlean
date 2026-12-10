@@ -84,8 +84,8 @@ L = ufl.inner(f, v) * ufl.dx + ufl.inner(g, v) * ufl.ds
 
 Source: [DOLFINx Poisson demo](https://docs.fenicsproject.org/dolfinx/main/python/demos/demo_poisson.html).
 
-UFL checks the shapes and index structure of tensor expressions symbolically, before any
-numbers exist. The same form runs in FEniCSx and in Firedrake, which adds a further split:
+UFL represents differential operators, tensor algebra and index notation symbolically, so a
+form exists as an expression tree before any numbers do. The same form runs in FEniCSx and in Firedrake, which adds a further split:
 "PyOP2, to create a separation within the implementation layer between the local
 discretization of mathematical operators and their parallel execution over the mesh"
 ([Rathgeber et al. 2016](https://doi.org/10.1145/2998441)). Two independent implementations of
