@@ -2,7 +2,7 @@
 
 import pytest
 
-from chemlean import ChemError, exact, quantity, use
+from chemlean import ChemError, exact, measured, quantity, use
 
 K = quantity("1 K")
 

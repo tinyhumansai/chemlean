@@ -559,8 +559,8 @@ _silver_chloride, _lead_chloride = molecule(Ag + Cl), molecule(Pb + Cl * 2)
 _dissolve_silver = reaction(_silver_chloride >> _silver + _chloride)
 _dissolve_lead = reaction(_lead_chloride >> _lead + 2 * _chloride)
 # Solubility products at 25 C, OpenStax, Chemistry 2e, appendix J: AgCl 1.6e-10 and PbCl2 1.6e-5.
-# They are measured and the book gives no uncertainty, so each is taken as one unit in the last
-# digit, written as 160 so that the bound is the same share for both.
+# They are measured and the book gives them to two digits and no uncertainty, so about 1% is
+# assumed, written as 160(2): the bound is three times that. The true error may be larger.
 _SOURCE_KSP = "OpenStax Chemistry 2e, appendix J"
 _AG_KSP = measured("160(2)e-12", _SOURCE_KSP)
 _PB_KSP = measured("160(2)e-7", _SOURCE_KSP)
@@ -603,31 +603,73 @@ def thermochemistry_gives_the_solubility_products_to_within_their_bounds():
 
 @theorem
 def saturated_silver_chloride_obeys_its_product_and_lead_chloride_is_too_strong():
-    """Silver chloride holds 1.3e-5 mol/L of each ion. Saturated PbCl2 has strength near 0.05."""
-    root = solubility(_AG_KSP, 1, 1)
+    """Silver chloride holds 1.3e-5 mol/L of each ion. Saturated PbCl2 has strength near 0.05.
+
+    The solubility is the constant halved out by `solubility`, and the product test then uses the
+    same constant, so this checks the halving against itself and the range against the charges,
+    and not the constant against nature. That is done in the theorem on thermochemistry.
+    """
+    ksp = _simulation.middle(_AG_KSP)
+    root = _simulation.middle(solubility(_AG_KSP, 1, 1))
     full = {_silver_chloride: _STANDARD, _silver: root, _chloride: root}
     rich = {_silver_chloride: _STANDARD, _silver: 10 * root, _chloride: root}
-    lead = solubility(exact("16/100000"), 1, 2)
+    lead = _simulation.middle(solubility(_PB_KSP, 1, 2))
     heavy = {_lead_chloride: _STANDARD, _lead: lead, _chloride: 2 * lead}
     return (
-        solubility_product(_dissolve_silver, full, _AG_KSP)
-        and not solubility_product(_dissolve_silver, rich, _AG_KSP)
+        solubility_product(_dissolve_silver, full, ksp)
+        and not solubility_product(_dissolve_silver, rich, ksp)
         and abs(root - quantity("1.265e-5 mol/L")) < quantity("0.001e-5 mol/L")
-        and not solubility_product.applies(_dissolve_lead, heavy, exact("16/100000"))
+        and not solubility_product.applies(_dissolve_lead, heavy, _PB_KSP)
+    )
+
+
+@theorem
+def a_salt_in_the_water_sets_the_range_of_the_solubility_product():
+    """By `activity_coefficient`, a product of silver and chloride is 18% off at 0.005 mol/L.
+
+    A background of 0.005 mol/L of potassium bromide is inside the range, and the salt saturated
+    there, with its ion product 1.18 times the constant, is within the fifth that is claimed.
+    At 0.0099 mol/L the same measure is 26% off, so the law is not offered, and it would be false.
+    """
+    ksp = _simulation.middle(_AG_KSP)
+    potassium, bromide = ion(K, 1), ion(Br, -1)
+
+    def case(background, factor):
+        root = _simulation.middle(solubility(factor * ksp, 1, 1))
+        found = {_silver_chloride: _STANDARD, _silver: root, _chloride: root}
+        return {**found, potassium: background, bromide: background}
+
+    inside, outside = case(quantity("0.005 mol/L"), exact("1.18")), case(
+        quantity("0.0099 mol/L"), exact("1.26")
+    )
+    return (
+        solubility_product.applies(_dissolve_silver, inside, ksp)
+        and solubility_product(_dissolve_silver, inside, ksp)
+        and not solubility_product.applies(_dissolve_silver, outside, ksp)
+        and not solubility_product(_dissolve_silver, outside, ksp)
     )
 
 
 @theorem
 def salt_already_in_the_water_cuts_the_solubility():
-    """With 0.005 mol/L of chloride, silver chloride dissolves 400 times less."""
-    salt = quantity("0.005 mol/L")
-    closed_form = (sqrt(salt**2 + 4 * _AG_KSP * _STANDARD**2) - salt) / 2
-    pure = solubility(_AG_KSP, 1, 1)
+    """With 0.002 mol/L of chloride, silver chloride dissolves 150 times less.
+
+    The closed form of the quadratic is compared with the halving of `solubility`, which is a check
+    of one by the other and not of nature. At 0.003 mol/L the law is not offered: by
+    `activity_coefficient` the concentrations are 13.7% from the activities, over its tenth.
+    """
+    ksp, salt = _simulation.middle(_AG_KSP), quantity("0.002 mol/L")
+    closed_form = (sqrt(salt**2 + 4 * ksp * _STANDARD**2) - salt) / 2
+    pure = _simulation.middle(solubility(_AG_KSP, 1, 1))
+    found = _simulation.middle(solubility(_AG_KSP, 1, 1, salt))
     return (
-        common_ion_effect(closed_form, _AG_KSP, 1, 1, salt)
-        and not common_ion_effect(pure, _AG_KSP, 1, 1, salt)
-        and not common_ion_effect.applies(closed_form, _AG_KSP, 1, 1, quantity("0.1 mol/L"))
-        and pure / closed_form > 300
+        abs(found - closed_form) < quantity("1e-12 mol/L")
+        and common_ion_effect(closed_form, ksp, 1, 1, salt, 1, 1)
+        and not common_ion_effect(pure, ksp, 1, 1, salt, 1, 1)
+        and not common_ion_effect.applies(closed_form, ksp, 1, 1, quantity("0.003 mol/L"), 1, 1)
+        and not common_ion_effect.applies(closed_form, ksp, 1, 1, quantity("0.1 mol/L"), 1, 1)
+        and not common_ion_effect.applies(closed_form, ksp, 1, 1, salt, 2, 2)
+        and pure / closed_form > 100
     )
 
 

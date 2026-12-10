@@ -156,11 +156,11 @@ _BORN_LEAST, _BORN_MOST = 5, 12
 
 
 def _mostly_ionic(lattice, cation, anion, z_plus, z_minus, madelung, distance, exponent):
-    """Both elements are listed and differ in electronegativity by more than 1.7, mostly ionic.
+    """Both elements are listed and differ in electronegativity by more than 1.7, and the Born exponent is from 5 to 12.
 
     Pauling put 50% ionic character at a difference of 1.7
-    (https://en.wikipedia.org/wiki/Ionic_bonding). The Born exponent is from 5 to 12, as listed
-    for ions like helium to ions like xenon: with an exponent near 1 the allowed gap is
+    (https://en.wikipedia.org/wiki/Ionic_bonding). The Born exponents listed for ions like helium
+    to ions like xenon run from 5 to 12: with an exponent near 1 the allowed gap is
     larger than the energy and anything would pass.
     """
     if isinstance(exponent, Quantity) or not _BORN_LEAST <= exponent <= _BORN_MOST:
