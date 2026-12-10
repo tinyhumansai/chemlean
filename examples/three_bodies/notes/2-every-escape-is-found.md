@@ -107,8 +107,6 @@ exact value as the inputs and the rounding shrink. A strict inequality has a mar
 fits inside it in the end. Over [T, T1] the states form a compact set (closed and bounded), so one
 size works for all. QED
 
-So the strict signs matter. Where one of them is an equality, no number of digits would help.
-
 ## 4. (c) and (d) Steps and digits
 
 **Lemma 4 (steps).** Let the motion have no collision in [0, T1]. Then there are ε > 0 and η > 0 that
@@ -240,7 +238,7 @@ restarted up to 1458 bits in two minutes, and never said "undecided".
 7. Test "E is above zero" again with more digits at each restart, or settle the sign of E exactly.
    It is a sum of a fraction and three roots of fractions, so its sign can always be decided.
 
-Not needed: changes to the 8 steps, to `loner`, to the choice of A, or to `_shorten`.
+The 8 steps, `loner`, the choice of A, and `_shorten` can stay as they are.
 
 With no limit on the steps but none of the other changes, the code should still stop on a clean escape
 if, until the test holds, no distance falls near 2^-16 of the start, no mass is below 2^-64, and |h| is
