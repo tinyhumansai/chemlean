@@ -70,4 +70,4 @@ def test_strong_coupling_refuses_energies_beyond_the_searched_range() -> None:
 @pytest.mark.parametrize(("start", "end", "area"), [(0, 1, "1/3"), (1, 4, "21"), (-2, 3, "35/3")])
 def test_integral_with_whole_number_limits_stays_exact(start: int, end: int, area: str) -> None:
     found = use("calculus").integral(lambda x: x * x, start, end)
-    assert agrees(found, exact(area)) and found.error < exact("1e-30")
+    assert found == exact(area)
