@@ -32,7 +32,7 @@ honest account of error); [other systems](other-systems.md) (shorter accounts of
 - **Method error and numerical error are different things.** Numerical error (basis,
   convergence, rounding) can sometimes be bounded. Method error (DFT versus the exact answer)
   is known only statistically from benchmarks: about 0.1 kcal/mol for W4 theory, under 1
-  kcal/mol for CCSD(T)/CBS on well-behaved molecules, 1 to 6 kcal/mol for good functionals,
+  kcal/mol for CCSD(T)/CBS on well-behaved molecules, about 1 to 5 kcal/mol for good functionals (Wiggle150 MAE),
   15 kcal/mol for tight binding and 27 kcal/mol for a classical force field on strained
   conformers. Chemlean's bound type (ADR 4) fits the first kind and not the second.
 - **Learned potentials are now as accurate as the DFT they were trained on, and no more.**
