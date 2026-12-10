@@ -272,4 +272,8 @@ def test_each_example_shows_what_it_prints(path: Path, capsys: pytest.CaptureFix
     result = check_file(path)
     capsys.readouterr()
     assert run(result) == []
-    assert capsys.readouterr().out == _printed_in_comment(path)
+    printed = capsys.readouterr().out
+    # The comment cannot keep spaces at the end of a line, so neither side compares them.
+    assert [line.rstrip() for line in printed.splitlines()] == _printed_in_comment(
+        path
+    ).splitlines()
