@@ -187,7 +187,10 @@ def the_side_that_comes_towards_us_is_brighter():
 #                           +###            =++=
 #                            +***#*+++===+++++=
 #
-#     OUT
+#     width in millionths of an arcsecond   foretold         seen
+#     our own galaxy, from its stars       53.3 +- 0.9   51.8 +- 2.3
+#     M87, if the stars are right          37.9 +- 9.9   42.0 +- 3.0
+#     M87, if the gas is right             21.4 +- 7.6   42.0 +- 3.0
 #
 @main
 def look_at_the_hole():
