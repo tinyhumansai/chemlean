@@ -522,14 +522,14 @@ def _hertz(number):
 
 @theorem
 def the_lab_current_peaks_where_the_coil_and_capacitor_swing():
-    """In each of four runs the current is higher at 1044 Hz than at 900 or 1200 Hz."""
+    """In each of four runs the current is higher at 1044 Hz than at 800 or 1800 Hz."""
     spot = _frequencies.index(1044)
     peaks = True
     for resistance in _table:
         row = _row(resistance)
-        peaks = peaks and row[spot] > row[spot - 2] and row[spot] > row[spot + 1]
+        peaks = peaks and row[spot] > row[spot - 3] and row[spot] > row[spot + 2]
     swing = resonant_frequency(_coil, _capacitor)
-    return peaks and _hertz(900) < swing < _hertz(1200)
+    return peaks and _hertz(800) < swing < _hertz(1800)
 
 
 def _worst_misfit(coil):

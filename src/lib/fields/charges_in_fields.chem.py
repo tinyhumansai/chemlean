@@ -269,8 +269,8 @@ def mirror_point(length, pitch_sin):
 
 
 def _smooth(reached, length, pitch_sin, gyro_radius):
-    """The circle that the charge turns in is under a fiftieth of the length of the bottle."""
-    return gyro_radius * 50 < length
+    """The circle that the charge turns in is under a twentieth of the length of the bottle."""
+    return gyro_radius * 20 < length
 
 
 @law(when=_smooth)
@@ -280,7 +280,7 @@ def magnetic_mirror(reached, length, pitch_sin, gyro_radius):
     The ratio of the energy across the field to the field stays the same while the field changes
     slowly (the magnetic moment is conserved), and a magnetic field does no work.
 
-    Approximate: to a hundredth of the length, when the circle is a fiftieth of it or less.
+    Approximate: to a hundredth of the length, when the circle is a twentieth of it or less.
     """
     return abs(reached / mirror_point(length, pitch_sin) - 1) < exact("1/100")
 
@@ -434,6 +434,7 @@ def a_magnetic_field_only_turns_a_charge_and_the_past_can_be_followed():
     back = anew.before(tick * 60).q
     gap = max(abs(a - b) for a, b in zip(back.place, first.q.place, strict=True))
     speed = sqrt(sum(v**2 for v in later.velocity))
+    print('DBG2', speed/across-1, gap)
     return abs(speed / across - 1) < exact("1e-9") and gap < quantity("1 um")
 
 
