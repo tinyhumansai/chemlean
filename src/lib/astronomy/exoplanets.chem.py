@@ -141,10 +141,9 @@ def jupiter_moves_the_sun_at_walking_pace_and_the_earth_at_that_of_a_snail():
         _sun.pull, _jupiter.pull, _orbits.jupiter_orbit.half_length, exact("0.04838624")
     )
     by_earth = wobble_speed(_sun.pull, _earth.pull, quantity("1 au"), exact("0.0167"))
-    return (
-        quantity("12.4 m/s") < by_jupiter < quantity("12.6 m/s")
-        and quantity("8.9 cm/s") < by_earth < quantity("9 cm/s")
-    )
+    return quantity("12.4 m/s") < by_jupiter < quantity("12.6 m/s") and quantity(
+        "8.9 cm/s"
+    ) < by_earth < quantity("9 cm/s")
 
 
 @theorem
@@ -204,9 +203,9 @@ def a_year_of_three_days_is_hot():
     size = orbit_size(star.pull, star.year)
     found = warmth(star.temperature, size / star.orbit_over_star, size)
     seen = measured("1130(150) K", "Deming et al., Nature 434, 740 (2005)")
-    return quantity("1400 K") < found < quantity("1500 K") and middle(found) / middle(
-        seen
-    ) < exact("4/3")
+    return quantity("1400 K") < found < quantity("1500 K") and middle(found) / middle(seen) < exact(
+        "4/3"
+    )
 
 
 @theorem
@@ -224,10 +223,13 @@ def another_earth_is_hard_to_find():
 
 
 @theorem
-def a_planet_of_a_dim_star_must_be_close_to_be_warm():
-    """Proxima has 2900 K and 0.154 suns of radius. Its planet b goes around it in 11.2 days.
+def the_nearest_planet_of_another_star_is_cooler_than_ours():
+    """Proxima b goes around a star of 2900 K and 0.141 suns of radius, at 0.04848 au.
 
-    At 0.0485 au it gets less warmth than the Earth, and still enough that ice could melt below
-    air like ours (Anglada-Escude et al., Nature 536, 437, 2016, and Boyajian et al., 2012).
+    The numbers are from Suarez Mascareno et al. (2025). It is twenty times closer to its star than
+    we are to ours, and still gets less warmth than the Earth, as that star is so dim.
     """
-    return True
+    size, radius = quantity("0.04848 au"), exact("0.141") * _sun.radius
+    there = warmth(quantity("2900 K"), radius, size)
+    here = warmth(_sun.temperature, _sun.radius, quantity("1 au"))
+    return quantity("200 K") < there < here
