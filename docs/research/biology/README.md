@@ -252,11 +252,11 @@ on known gene essentiality, and two-thirds of twelve measured knockout growth ra
 The 2013 follow-up is more useful than the original, because it reports a null test: across
 86 viable single-gene disruption strains, 84% of simulated growth rates were statistically
 indistinguishable from experiment — but assuming every viable strain grows exactly like wild
-type would have scored 94% ([Sanghvi et al. 2013](https://www.nature.com/articles/nmeth.2724)). The
-model's value was the five strains where it failed qualitatively and the three where
-reconciling it required new `kcat` values, later measured and found to differ by one to four
-orders of magnitude from the values used to train it. That is a model earning its keep as a
-hypothesis generator and failing as a predictor, stated plainly by its own authors.
+type would have scored 94%
+([Sanghvi et al. 2013](https://www.nature.com/articles/nmeth.2724)). The model's value lay in
+the five strains where it failed qualitatively and the three where reconciling it required
+new `kcat` values, later measured and found to differ by one to four orders of magnitude from
+the values used to train it. A hypothesis generator, not a predictor — said by its authors.
 
 The *E. coli* line (wcEcoli, now vEcoli on Vivarium) is active: an operon-structure expansion
 in 2024 that corrected RNA-seq counts the model was parameterised from
@@ -265,18 +265,18 @@ surrogate that cut a genome-reduction search from an estimated 36 years of deskt
 about 2.5 years. Its authors note that a direct comparison with experiment "is not possible
 because the WCM only includes the functionality of a fraction of *E. coli*'s MG1655 genome",
 and that single-gene knockout accuracy has never been extended to multi-gene knockouts
-([Gherman et al. 2025](https://www.cell.com/cell-systems/fulltext/S2405-4712(25)00225-X)). vEcoli also publishes a
-page listing every known reason its results differ from wcEcoli's, down to NumPy float
-layout ([diffs](https://covertlab.github.io/vEcoli/diffs.html)) — a model of the kind of
-honesty Chemlean should imitate.
+([Gherman et al. 2025](https://www.cell.com/cell-systems/fulltext/S2405-4712(25)00225-X)).
+vEcoli also publishes every known reason its results differ from wcEcoli's, down to NumPy
+float layout ([diffs](https://covertlab.github.io/vEcoli/diffs.html)) — the kind of honesty
+Chemlean should imitate.
 
-Vivarium is the interesting formalism here rather than any one model. It is not a modelling
-language: it is a composition semantics. Processes expose update functions, stores hold state,
+Vivarium is the interesting formalism here rather than any one model: not a modelling
+language but a composition semantics. Processes expose update functions, stores hold state,
 and a bigraph topology wires ports to stores so heterogeneous simulators run at their own
 timescales ([Agmon et al. 2022](https://doi.org/10.1093/bioinformatics/btac049)). Its paper
-states its own limits better than a critic would: there is no mechanism for model
-uncertainty, and "good models can be combined with bad models, timescales can be mishandled".
-Composition without a contract is the failure mode.
+states its limits better than a critic would — there is no mechanism for model uncertainty,
+and "good models can be combined with bad models, timescales can be mishandled". Composition
+without a contract is the failure mode.
 
 ## Design languages: grammars, rules, and one real compiler
 
