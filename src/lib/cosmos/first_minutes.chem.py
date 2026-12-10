@@ -158,11 +158,11 @@ def _every_mode_rate(temperature, families):
 
 
 def _pairs_are_all_or_nothing(temperature, families):
-    """The temperature is above zero and under 10 MeV, there is at least one neutrino family, and
-    electron pairs are all still there or all gone: above 1.5 MeV or below 51 keV."""
+    """The temperature is from 100 eV up to 10 MeV, there is at least one neutrino family, and
+    electron pairs are all still there or all gone: above 1.533 MeV or below 51.1 keV."""
     return (
         _is_families(families)
-        and temperature > 0 * _MEV
+        and temperature >= 100 * _EV
         and temperature < 10 * _MEV
         and (temperature > 3 * _rest or temperature < _rest / 10)
     )
@@ -178,6 +178,7 @@ def _pairs_are_all_or_nothing(temperature, families):
         (quantity("2 MeV"), 4),
         (quantity("50 keV"), 3),
         (quantity("30 keV"), 2),
+        (quantity("100 eV"), 3),
     ],
     within=exact("0.01"),
 )
@@ -190,7 +191,9 @@ def radiation_rate(temperature, families):
 
     Approximate: the gap is at most 0.5% at the edges of the range (0.47% at 1.54 MeV with 10
     families), and 0.0002 less with 4 times as many momenta in the raw sum.
-    It stops at 10 MeV because muons (106 MeV) are in nature's count and not in the raw physics,
+    The range starts at 100 eV: at 10 eV the raw sum cannot run (an exponential of 1e5 is too
+    large to compute), so nothing was compared below 100 eV. At 100 eV the gap is 0, because
+    there are no pairs left to count. It stops at 10 MeV because muons (106 MeV) are in nature's count and not in the raw physics,
     so past it the comparison would no longer be one with nature.
     """
     hot = temperature > _rest

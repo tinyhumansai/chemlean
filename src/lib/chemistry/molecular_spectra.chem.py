@@ -69,6 +69,17 @@ shifts = {
     "cyclohexane": measured("1.43(1)", _FULMER),
 }
 
+# The two lines on either side of the gap in the fundamental band of H35Cl, v = 0 to 1, in waves per
+# centimetre: R(0) 2906.2521 and P(1) 2865.0967, observed values of Table III in Rank, Eastman,
+# Rao and Wiggins, J. Opt. Soc. Am. 52, 1 (1962), https://doi.org/10.1364/JOSA.52.000001 (a copy is
+# at diverdi.colostate.edu/C372/experiments/ro-vib%20spectra%20of%201HCl%20and%202HCl/references/).
+# The table gives no error. Calculated and observed differ by up to 0.006, so one standard
+# uncertainty of 0.005 is assumed. They are not a fit to the constants above (those are from
+# Huber and Herzberg).
+_RANK = "Rank, Eastman, Rao and Wiggins (1962), Table III, observed values"
+hcl_r_zero = measured("2906.2521(50) cm^-1", _RANK)
+hcl_p_one = measured("2865.0967(50) cm^-1", _RANK)
+
 # Atoms of the molecules that are compared by isotope, as (element, mass number).
 _HYDROGEN, _DEUTERIUM, _CHLORINE = (H, 1), (H, 2), (Cl, 35)
 
@@ -104,8 +115,14 @@ def length_from_constant(mu, constant):
 
 
 def level_constant(turn, turn_loss, v=0):
-    """B in the level v: a higher swing is longer, so B falls by ae at each step."""
-    return turn - turn_loss * (v + exact("1/2"))
+    """B in the level v: a higher swing is longer, so B falls by ae at each step.
+
+    The fall is a straight line, which holds for the first levels only: a v that would leave B
+    at zero or below is refused."""
+    _whole_turn(v)
+    found = turn - turn_loss * (v + exact("1/2"))
+    _above_zero(constant=found)
+    return found
 
 
 def rotor_level(constant, stretch, j):
@@ -119,7 +136,17 @@ def rotation_line(constant, stretch, j):
     return rotor_level(constant, stretch, j + 1) - rotor_level(constant, stretch, j)
 
 
-@law
+def _resolved(line, constant, stretch, j):
+    """J is a whole number from 0 to 20, where the bounds of the constants still tell the line.
+
+    At J = 27 the bounds of the measured constants for CO are wider than a millionth of the line, so
+    the law cannot say yes or no (it raised that its bounds overlap); at 26 it can, and 20 keeps a
+    margin. The raw formula keeps two terms and leaves the next one out.
+    """
+    return isinstance(j, int) and not isinstance(j, bool) and 0 <= j <= 20
+
+
+@law(when=_resolved)
 def rotation_lines_are_two_b_apart(line, constant, stretch, j):
     """The line from J to J + 1 lies at 2 B (J + 1) less 4 D (J + 1)^3, to a millionth.
 
@@ -133,6 +160,7 @@ def rotation_lines_are_two_b_apart(line, constant, stretch, j):
 
 def band_lines(origin, turn_up, turn_low, j):
     """R(J) and P(J + 1) in a swing-and-turn band: the swing from v = 0 to 1 with a turn from J."""
+    _whole_turn(j)
     up = turn_up + turn_low
     gap = turn_up - turn_low
     return origin + up * (j + 1) + gap * (j + 1) ** 2, origin - up * (j + 1) + gap * (j + 1) ** 2
@@ -177,6 +205,7 @@ def _weights(constant, temperature):
 
 def likeliest_level(constant, temperature):
     """The whole J with the most molecules, from the Boltzmann weight of each of 61 levels."""
+    _above_zero(constant=constant, temperature=temperature)
     chances = _weights(constant, temperature)
     return max(chances, key=lambda j: chances[j])
 
@@ -259,6 +288,8 @@ def shift_in_ppm(frequency, reference):
 @law
 def shift_follows_shielding(shift, shielded, bare):
     """A nucleus feels (1 - s) of the field, so the shift in millionths is (s0 - s) / (1 - s0)."""
+    if not bare < 1:
+        raise ChemError(f"the bare shielding must be under 1: it is {bare}")
     return agrees(shift, (bare - shielded) / (1 - bare) * 10**6)
 
 
@@ -340,14 +371,22 @@ def raman_stokes_shifts_are_b_times_four_j_plus_six():
 
 @theorem
 def hydrogen_chloride_lacks_a_line_in_the_middle_of_its_band():
-    """The band origin is we - 2 wexe. R(0) and P(1) lie 41 waves per centimetre apart."""
+    """The measured R(0) and P(1) of H35Cl lie 41.16 waves per centimetre apart: the missing line.
+
+    The lines are observed (Rank et al., above). The law's other side is the sum 2 (B' + B'') from
+    the constants of Huber and Herzberg, 41.14, and they agree within the bounds. The origin
+    is the band origin from the constants, we - 2 wexe, which lies between the two lines.
+    """
     origin = hcl_swing - 2 * hcl_anharmonic
-    r_zero, p_one = band_lines(origin, _hcl_B1, _hcl_B0, 0)
-    gap = r_zero - p_one
+    gap = hcl_r_zero - hcl_p_one
+    computed = band_lines(origin, _hcl_B1, _hcl_B0, 0)
     return (
-        band_has_no_middle_line(origin, r_zero, p_one, _hcl_B1, _hcl_B0)
-        and exact("40") * _per_cm < gap < exact("42") * _per_cm
-        and not band_has_no_middle_line(origin, r_zero, p_one + _per_cm, _hcl_B1, _hcl_B0)
+        band_has_no_middle_line(origin, hcl_r_zero, hcl_p_one, _hcl_B1, _hcl_B0)
+        and exact("41") * _per_cm < gap < exact("41.5") * _per_cm
+        and abs(computed[0] - computed[1] - gap) < quantity("0.05 cm^-1")
+        and not band_has_no_middle_line(
+            origin, hcl_r_zero, hcl_p_one + 2 * _per_cm, _hcl_B1, _hcl_B0
+        )
     )
 
 
@@ -398,6 +437,12 @@ def a_turn_that_is_not_a_whole_number_from_zero_and_a_mass_of_zero_are_refused()
     refused = 0
     for ask in (
         lambda: rotation_lines_are_two_b_apart(_B0, _B0, co_stretch, -1),
+        lambda: rotation_lines_are_two_b_apart(_B0, _B0, co_stretch, 30),
+        lambda: band_lines(_B0, _B0, _B0, -1),
+        lambda: level_constant(co_turn, co_turn_loss, 200),
+        lambda: likeliest_level(_B0, quantity("-1 K")),
+        lambda: likeliest_level(_B0, quantity("0 K")),
+        lambda: shift_follows_shielding(shifts["chloroform"], exact("1/100000"), exact(1)),
         lambda: raman_stokes_shift(_B0, _B0, exact("1/2")),
         lambda: reduced_mass(0 * atom_mass(_HYDROGEN), atom_mass(_CHLORINE)),
         lambda: well_depth(co_swing, 0 * co_anharmonic),
@@ -406,8 +451,11 @@ def a_turn_that_is_not_a_whole_number_from_zero_and_a_mass_of_zero_are_refused()
         try:
             ask()
         except ChemError as error:
-            refused += "J must be" in str(error) or "above zero" in str(error)
-    return refused == 5
+            refused += any(
+                words in str(error)
+                for words in ("J must be", "above zero", "does not cover", "under 1")
+            )
+    return refused == 11
 
 
 @theorem
