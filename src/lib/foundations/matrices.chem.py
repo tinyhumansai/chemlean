@@ -7,6 +7,7 @@ commute, the two quantities cannot both be sharp.
 Entries may be exact, with `turn` and `root`, and then everything here is exact too.
 """
 
+from functools import cache as _cache
 from math import isqrt as _isqrt
 
 from chemlean import *
@@ -41,14 +42,9 @@ def _root_of_prime(p):
     return total if p % 4 == 1 else total * turn(-1 / 4)
 
 
-def root(x):
-    """The exact square root of a whole number or fraction, such as 1/2. It is never negative.
-
-    `sqrt` takes any number and gives a bound on its error. This one has none, so that a claim
-    can say `==`. It is refused if `x` has large primes in it, as it would be too slow.
-    """
-    if x < 0:
-        raise ChemError(f"cannot take the root of {x}: it is below zero")
+@_cache
+def _found_root(x):
+    """The root of an exact number, kept for the next time, as a few are asked for often."""
     top, bottom = exact(x).numerator, exact(x).denominator
     primes, outside = _primes(top * bottom) if x else ([], 0)
     if primes is None:
@@ -62,6 +58,17 @@ def root(x):
     if found * found != x or found < 0:
         raise ChemError(f"the root of {x} came out wrong")  # Never trust how it was found.
     return found
+
+
+def root(x):
+    """The exact square root of a whole number or fraction, such as 1/2. It is never negative.
+
+    `sqrt` takes any number and gives a bound on its error. This one has none, so that a claim
+    can say `==`. It is refused if `x` has large primes in it, as it would be too slow.
+    """
+    if x < 0:
+        raise ChemError(f"cannot take the root of {x}: it is below zero")
+    return _found_root(exact(x))
 
 
 def best_root(x):
