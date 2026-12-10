@@ -288,13 +288,11 @@ apart = 2 * orbitals.alone(N, unpaired=3)
 assert apart - dodging.energy > 3 * (apart - nitrogen.energy)
 ```
 
-In benzene the electrons can be arranged in 24 million billion ways, too many to list. So
-`coupled_clusters` counts single events. It agrees with the list for nitrogen within 0.003 hartrees, a hundredth of the bond.
-
-[One example](https://github.com/tinyhumansai/chemlean/blob/main/examples/benzene.chem.py) does this
-for benzene, and [another](https://github.com/tinyhumansai/chemlean/blob/main/examples/carbon_monoxide_and_steam.chem.py)
-for the heat of a reaction whose direction average bond energies get wrong. Such heats were 15 to 51
-kJ/mol off in five reactions, so a small one only hints at the direction.
+In benzene they can be arranged in 24 million billion ways, too many to list. So `coupled_clusters`
+counts single events, and agrees with the list for nitrogen to a hundredth of the bond.
+[One example](https://github.com/tinyhumansai/chemlean/blob/main/examples/benzene.chem.py) does this for
+benzene, and [another](https://github.com/tinyhumansai/chemlean/blob/main/examples/carbon_monoxide_and_steam.chem.py)
+for a reaction. Such heats were 15 to 51 kJ/mol off in five reactions.
 
 Let go of two hydrogen nuclei, and their electrons pull them into a bond that swings. The program is
 told nothing about the bond, and still finds how much slower it swings in heavy hydrogen:
@@ -342,7 +340,6 @@ from chemlean import *
 flat = use("flat_molecules")
 
 links = [(a, (a + 1) % 10) for a in range(10)] + [(0, 5)]  # two rings that share a side
-
 # At most (11 + 1) / 3 levels lie higher than the empty level of a double bond.
 assert flat.one_high_level_takes_three_links(10, links)
 ```
