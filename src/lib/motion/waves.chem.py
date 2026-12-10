@@ -25,7 +25,6 @@ def _quarter_swing(accelerations, shape, size, step):
     over the points, first passes zero, which is a quarter of its period.
     """
     y = [size * s * _ROUND for s in shape]
-    speed = [0 * size / (size / size) * 0 for _ in shape] if False else None
     rate = accelerations(y)
     speed = [a * 0 * step for a in rate]
     along = lambda values: sum(v * s for v, s in zip(values, shape, strict=True))  # noqa: E731
@@ -257,7 +256,7 @@ def sound_in_dry_air_at_freezing_matches_a_measurement():
 def sound_in_helium_is_three_times_that_in_air():
     """NIST: helium at 273.15 K and 1 atm, 972.94 m/s. The atoms are light, so the speed is high."""
     table = measured("972.94(1) m/s", _NIST + " (helium, 273.15 K, 0.1013 MPa)")
-    helium = sound_speed(exact("5/3"), mass(He) * quantity("1 mol^-1"), _zero)
+    helium = sound_speed(exact("5/3"), mass(He), _zero)
     return abs(helium - table) < quantity("1.5 m/s")
 
 
