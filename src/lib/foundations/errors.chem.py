@@ -61,10 +61,49 @@ def spread_of_mean(own, shared, count):
     return together(shared, own / sqrt(count))
 
 
+_anywhere_near = Quantity.bounded(exact(0), (0,) * 7, exact(1))
+"""Any number from -1 to 1, as a bound and not as a measurement."""
+
+
+def _plain(x):
+    """The number in SI base units, whether `x` is a `Quantity` or a plain number."""
+    return x.value if isinstance(x, Quantity) else x
+
+
+def _largest(x):
+    """The most that the true value can be away from 0, for a number that has a bound."""
+    return max(abs(x.least), abs(x.most)) if isinstance(x, Quantity) else abs(x)
+
+
+def _slopes_hold(formula, values, spreads):
+    """Each slope changes by less than a tenth, wherever the readings lie within one spread.
+
+    The slope is taken at the values. How far it can change is bounded by the second derivatives
+    over the whole box from one spread below each value to one above. The series is read at a
+    bounded point there, so what comes out holds for every point of the box, and not for its
+    middle alone. A formula that is straight at the middle and bends beside it, such as
+    `x + x**3` at 0, is found out.
+    """
+    count = len(values)
+    found = formula(*_calculus.variables(*values, order=1))
+    boxed = _calculus.variables(
+        *(v + s * _anywhere_near for v, s in zip(values, spreads, strict=True)), order=2
+    )
+    curved = formula(*boxed)
+    for i in range(count):
+        slope = abs(_plain(_calculus.derivative(found, i).value))
+        change = sum(
+            _largest(_calculus.derivative(curved, i, j).value) * abs(_plain(spreads[j]))
+            for j in range(count)
+        )
+        if change and not 10 * change < slope:
+            return False
+    return True
+
+
 def _nearly_straight(formula, value, spread):
-    """The slope of the formula changes by less than a tenth within one spread of the value."""
-    bend = _calculus.slope(formula, value, 2) * spread
-    return 10 * abs(bend) < abs(_calculus.slope(formula, value))
+    """The slope changes by less than a tenth anywhere within one spread of the value."""
+    return _slopes_hold(formula, (value,), (spread,))
 
 
 def _put_readings_through(formula, value, spread):
@@ -86,7 +125,14 @@ def _put_readings_through(formula, value, spread):
     when=_nearly_straight,
 )
 def spread_after(formula, value, spread):
-    """A formula stretches a small error by its slope."""
+    """A formula stretches a small error by its slope.
+
+    This holds where the slope changes by less than a tenth within one spread of the value. That
+    is bounded over the whole stretch from one spread below to one above, with a series read at a
+    bounded point, and not judged from the value alone. Where it cannot be shown, the reduction
+    refuses the case and the raw readings must be put through the formula instead. Readings
+    further than one spread out, at the far tails of the scatter, are not covered.
+    """
     return abs(_calculus.slope(formula, value)) * spread
 
 
@@ -104,7 +150,23 @@ def spread_through(formula, values, spreads, alike=None):
 
     `alike` says how much two errors move together, from -1 to 1, by the places of the two
     readings, such as `{(0, 1): 1}`. Pairs that it leaves out are independent.
+
+    It holds where every slope of the formula changes by less than a tenth within one spread of
+    the readings, as `spread_after` does for one. That is checked over the whole box of readings,
+    not only at its middle. Otherwise it raises `ChemError`. There must be one spread for each
+    value.
     """
+    if len(spreads) != len(values):
+        raise ChemError(
+            f"`spread_through` needs one spread for each value: {len(values)} values but "
+            f"{len(spreads)} spreads"
+        )
+    if not _slopes_hold(formula, values, spreads):
+        raise ChemError(
+            "this formula bends too much for errors this large: its slope changes by more than "
+            "a tenth within one spread of a reading, so the slope alone would not tell how far "
+            "the result is off. Use smaller spreads, or put readings through the raw physics"
+        )
     alike = alike or {}
     for (i, j), link in alike.items():
         if not 0 <= i < j < len(values) or not -1 <= link <= 1:
@@ -123,6 +185,8 @@ def best_mean(readings):
 
     Each reading is a value and its spread. It counts by one over the square of the spread.
     """
+    if any(not spread > 0 for _, spread in readings):
+        raise ChemError("a spread must be above 0, or the reading would count for everything")
     weights = [1 / spread**2 for _, spread in readings]
     total = sum(weights)
     mean = sum(w * value for w, (value, _) in zip(weights, readings, strict=True)) / total
@@ -215,6 +279,17 @@ def slopes_do_not_tell_the_error_of_a_formula_that_bends():
     square, spread = (lambda x: x**2), exact(1)
     return not spread_after.applies(square, exact(0), spread) and (
         _put_readings_through(square, exact(0), spread) > 1
+    )
+
+
+@theorem
+def a_flat_slope_in_the_middle_does_not_make_a_formula_straight():
+    """x + x^3 has slope 1 at 0, and one spread away it is 4. Raw readings scatter by about 4.4."""
+    formula, spread = (lambda x: x + x**3), exact(1)
+    return (
+        not spread_after.applies(formula, exact(0), spread)
+        and _put_readings_through(formula, exact(0), spread) > 4
+        and spread_after.applies(formula, exact(0), exact("0.1"))
     )
 
 
