@@ -337,31 +337,43 @@ def _carbons_at(graph, i):
 
 
 def _room_for_the_base(bromide, base, shares):
-    """The O- of the base is on a CH2, and no carbon of the bromide is joined to four others."""
-    beside = [
-        j
-        for i, atom in enumerate(base.graph.atoms)
-        if atom.charge == -1
-        for j in base.graph.neighbours[i]
-    ]
-    carbons = [i for i, atom in enumerate(bromide.graph.atoms) if atom.element.symbol == "C"]
-    return all(
-        base.graph.atoms[j].element.symbol == "C" and _carbons_at(base.graph, j) == 1
-        for j in beside
-    ) and all(_carbons_at(bromide.graph, i) < 4 for i in carbons)
+    """An open-chain bromide with one Br, and a base O- on a CH2, with no carbon joined to four."""
+    graph, ions = bromide.graph, base.graph
+    symbols = [atom.element.symbol for atom in graph.atoms]
+    ends = [i for i, atom in enumerate(ions.atoms) if atom.charge == -1]
+    if (
+        not set(symbols) <= {"C", "H", "Br"}
+        or symbols.count("Br") != 1
+        or set(graph.orders.values()) != {1}
+        or len(graph.orders) >= len(graph.atoms)  # a ring, or a bond too many
+        or len(ends) != 1
+        or ions.atoms[ends[0]].element.symbol != "O"
+    ):
+        return False
+    (beside,) = [*ions.neighbours[ends[0]], None][:1]
+    return (
+        beside is not None
+        and ions.atoms[beside].element.symbol == "C"
+        and _carbons_at(ions, beside) == 1
+        and all(_carbons_at(graph, i) < 4 for i, symbol in enumerate(symbols) if symbol == "C")
+    )
 
 
 @law(when=_room_for_the_base)
 def zaitsev(bromide, base, shares):
     """The alkene with the most carbons around its double bond forms the most.
 
-    `shares` gives how much of each alkene was found. A tendency, as more carbons steady the double
-    bond. It fails where the base or the bromide is crowded: the base then takes a hydrogen that
-    sticks out. It says which alkene wins, and not by how much.
+    `shares` gives how much of each alkene was found; cis and trans are one alkene here, and their
+    shares add. A tendency, as more carbons steady the double bond. The range is that of Brown's
+    table: bromides of open chains with only single bonds, and a base like ethoxide. Left out are
+    rings, where a hydrogen must be opposite the leaving group (menthyl chloride gives the other
+    alkene), double bonds in the bromide, where one that is conjugated wins, and fluorides, which
+    lean the other way. It fails where the base or the bromide is crowded: the base then takes a
+    hydrogen that sticks out. It says which alkene wins, and not by how much.
     """
     possible = alkenes(bromide, base)
-    if any(alkene not in possible for alkene in shares):
-        raise ChemError("an alkene in `shares` cannot come from this bromide by an elimination")
+    if not shares or any(alkene not in possible for alkene in shares):
+        raise ChemError("`shares` must name alkenes that this bromide gives by an elimination")
     most = max(shares, key=shares.get)
     return all(carbons_around(most) >= carbons_around(alkene) for alkene in possible)
 
