@@ -25,12 +25,23 @@ def _dot(a, b):
     return sum(x * y for x, y in zip(a, b, strict=True))
 
 
+def _three(**vectors):
+    """Refuse anything that is not three numbers: x, y, and z."""
+    for name, v in vectors.items():
+        if len(v) != 3:
+            raise ChemError(f"the {name} needs three numbers, x, y, and z: it has {len(v)}")
+
+
 def piece_field(current, piece, offset):
     """The field of one short piece of wire (Biot and Savart).
 
     `piece` is its length and direction, and `offset` goes from the piece to the place.
-    The field circles the piece, and falls with the square of the distance.
+    The field circles the piece, and falls with the square of the distance. The place cannot be
+    on the piece.
     """
+    _three(piece=piece, offset=offset)
+    if not _size(offset) > 0 * _size(offset):
+        raise ChemError("the place is on the piece, where its field is endless: move the place")
     scale = _mu * current / (4 * pi * _size(offset) ** 3)
     return tuple(scale * x for x in _magnetism.cross(piece, offset))
 
@@ -56,6 +67,7 @@ def field_of_pieces(current, pieces, place):
 
     `pieces` lists pairs of the middle of a piece and its length and direction.
     """
+    _three(place=place)
     total = [quantity("0 T")] * 3
     for middle, piece in pieces:
         offset = tuple(a - b for a, b in zip(place, middle, strict=True))
@@ -64,7 +76,10 @@ def field_of_pieces(current, pieces, place):
 
 
 def straight_pieces(start, end, count):
-    """Cut a straight wire into `count` equal pieces."""
+    """Cut a straight wire into `count` equal pieces, `count` being a whole number above 0."""
+    _three(start=start, end=end)
+    if count != int(count) or count < 1:
+        raise ChemError(f"a wire is cut into a whole number of pieces, 1 or more: it is {count}")
     step = tuple((b - a) / count for a, b in zip(start, end, strict=True))
     return [
         (tuple(a + (2 * i + 1) * s / 2 for a, s in zip(start, step, strict=True)), step)
@@ -73,7 +88,14 @@ def straight_pieces(start, end, count):
 
 
 def ring_pieces(radius, count, height=None):
-    """Cut a circular loop around the z axis into `count` equal pieces, at a height on that axis."""
+    """Cut a circular loop around the z axis into `count` equal pieces, at a height on that axis.
+
+    The radius must be above zero and `count` a whole number above 0.
+    """
+    if not radius > 0 * radius:
+        raise ChemError(f"the radius of a loop must be above zero: it is {radius}")
+    if count != int(count) or count < 1:
+        raise ChemError(f"a loop is cut into a whole number of pieces, 1 or more: it is {count}")
     height = 0 * radius if height is None else height
     result = []
     for i in range(count):
@@ -118,8 +140,14 @@ def _add_up_a_loop(current, radius, height):
     return field_of_pieces(current, ring_pieces(radius, 48), (0 * radius, 0 * radius, height))[2]
 
 
+def _a_loop(current, radius, height):
+    """The radius is above zero and the current is not zero."""
+    return radius > 0 * radius and abs(current) > 0 * current
+
+
 @reduction(
     of=_add_up_a_loop,
+    when=_a_loop,
     tried=[
         (_AMPERE, quantity("10 cm"), quantity("0 m")),
         (_AMPERE, quantity("10 cm"), quantity("7 cm")),
@@ -146,7 +174,7 @@ def _add_up_a_long_wire(current, distance, length):
 
 def _long(current, distance, length):
     """The wire is at least twenty times as long as the place is far from it."""
-    return length >= 20 * distance
+    return distance > 0 * distance and abs(current) > 0 * current and length >= 20 * distance
 
 
 @reduction(
@@ -155,6 +183,7 @@ def _long(current, distance, length):
     tried=[
         (_AMPERE, quantity("5 cm"), quantity("1 m")),
         (quantity("20 A"), quantity("1 cm"), quantity("1 m")),
+        (_AMPERE, quantity("1 cm"), quantity("20.99 cm")),  # as short as the range allows
     ],
     within=exact("0.01"),
 )
@@ -200,6 +229,9 @@ def _long_coil(current, turns_per_length, radius, length):
         (_AMPERE, quantity("500 m^-1"), quantity("5 mm"), quantity("10 cm")),
         (quantity("2 A"), quantity("60 m^-1"), quantity("5 cm"), quantity("1 m")),
         (_AMPERE, quantity("400 m^-1"), quantity("5 mm"), quantity("10 cm")),
+        # a part of a turn left over, and the shortest coil and the sparsest turns allowed
+        (_AMPERE, quantity("204.99 m^-1"), quantity("1 cm"), quantity("20 cm")),
+        (_AMPERE, quantity("200 m^-1"), quantity("1 cm"), quantity("20 cm")),
     ],
     within=exact("0.01"),
 )
@@ -224,8 +256,19 @@ def _add_up_forces_on_a_loop(current, radius, field):
     return total
 
 
+def _loop_in_field(current, radius, field):
+    """The radius is above zero, and neither the current nor the field along x is zero."""
+    return (
+        len(field) == 3
+        and radius > 0 * radius
+        and abs(current) > 0 * current
+        and abs(field[0]) > 0 * field[0]
+    )
+
+
 @reduction(
     of=_add_up_forces_on_a_loop,
+    when=_loop_in_field,
     tried=[
         (_AMPERE, quantity("10 cm"), (quantity("0.1 T"), quantity("0 T"), quantity("0 T"))),
         (
@@ -244,7 +287,7 @@ def turning_of_loop_about_y(current, radius, field):
 
 def _far(current, radius, height):
     """The place is at least ten times the radius of the loop from it, on its axis."""
-    return abs(height) >= 10 * radius
+    return radius > 0 * radius and abs(current) > 0 * current and abs(height) >= 10 * radius
 
 
 @reduction(
@@ -356,7 +399,7 @@ def a_published_helmholtz_pair_gives_the_field_that_the_pieces_add_up_to():
     Coils on top of each other would give 5.9 mT/A, and coils two radii apart 2.1 mT/A.
     """
     radius = quantity("68 mm")
-    pair = helmholtz_field(320, _AMPERE, radius) / _AMPERE
+    pair = coil_pair_field(320, _AMPERE, radius, radius, 0 * radius) / _AMPERE
     one = coil_pair_field(320, _AMPERE, radius, 0 * radius, 0 * radius) / _AMPERE
     far = coil_pair_field(320, _AMPERE, radius, 2 * radius, 0 * radius) / _AMPERE
     return (
