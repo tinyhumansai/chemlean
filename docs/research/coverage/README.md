@@ -15,8 +15,8 @@
    induction, and the magnetism of a spin were there. Magnetic materials, currents of any shape, the
    torque on a compass, coils in circuits, and charges that a field steers were not, and have been
    built since. Magnets that remember are still missing. See [Magnetism](#magnetism).
-3. **Of 101 named laws of physics and chemistry on an outside list, 59 are covered, 10 in part, and
-   32 not at all.** See [Named laws](named-laws.md).
+3. **Of 101 named laws of physics and chemistry on an outside list, 60 are covered, 10 in part, and
+   31 not at all.** See [Named laws](named-laws.md).
 4. **"Every row is defined" must not be read as "everything is covered".** The map says so, but its
    list of what is missing left out most of the gaps found here. They are now on it.
 5. **Almost every gap is ordinary work.** The gaps in [the list below](#what-to-build-in-order)
@@ -67,8 +67,8 @@ entries. This audit asks what is missing. It did not check again that what is th
 | Fluids | Part | `fluids`, `viscous_flow`, `flowing_fluid`, `surfaces`, `blast_waves`, `moving_gas` | liquids that do not wet, the flow of rising warm fluid past its onset, lift, flow through sand, turbulence |
 | Solids | Part | `solids`, `bands`, `waves_of_atoms`, `electron_gas`, `conduction`, `superconductivity` | bands in three dimensions, the fractional Hall effect, transistors, bending and breaking |
 | Soft matter | Missing | - | polymers, liquid crystals, gels, glasses, foams |
-| Plasma | Part | `plasma` | a plasma followed charge by charge, fluids that carry current in motion, the balance of forces in a fusion machine |
-| Stars and galaxies | Part | `stars`, `star_interiors`, `compact_stars`, `accretion`, `galaxies`, `expansion` | how heat gets out of a star, how stars make elements, the matter inside a neutron star, the shape of the dark matter around a galaxy |
+| Plasma | Part | `plasma`, `starlight`, `star_fusion` | a plasma followed charge by charge, fluids that carry current in motion, the balance of forces in a fusion machine |
+| Stars and galaxies | Part | `stars`, `star_interiors`, `star_fusion`, `starlight`, `compact_stars`, `accretion`, `galaxies`, `distances`, `expansion` | how heat gets out of a star and how it ages, how stars make elements past helium, the matter inside a neutron star, the shape of the dark matter around a galaxy |
 | The early universe | Part | `first_minutes`, `oldest_light`, and the growth of lumps in `galaxies` | light nuclei other than helium, how atoms formed out of balance, the heights of the peaks in the oldest light, inflation |
 | Complex systems | Part | `chaos` | a pendulum that is driven, the Lorenz system, patterns that form by themselves, networks, oscillators that fall into step |
 
