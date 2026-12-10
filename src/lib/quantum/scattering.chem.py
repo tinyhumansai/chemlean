@@ -545,7 +545,7 @@ def the_triplet_length_and_range_give_the_deuteron_binding_energy():
     """kappa from a_t and r_t gives 2.22 MeV, as m_p + m_n - m_d does (CODATA 2022).
 
     The 3-sigma bounds on a_t and r_t make the implied energy uncertain by 11%, so the middles are
-    compared. Analyses fit the triplet range with the deuteron, so this checks the form, not new data.
+    compared. The triplet range was fitted with the deuteron in mind, so this checks the form.
     """
     proton = measured("938.27208943(29) MeV", _NIST + "mpc2mev")
     neutron = measured("939.56542194(48) MeV", _NIST + "mnc2mev")
@@ -554,7 +554,7 @@ def the_triplet_length_and_range_give_the_deuteron_binding_energy():
     reduced = _proton.mass * _neutron.mass / (_proton.mass + _neutron.mass)
     implied = deuteron_binding(_triplet, _triplet_range, reduced)
     same_mass = deuteron_binding(_triplet, _triplet_range, _proton.mass)
-    close = abs(middle(implied) - middle(binding)) < quantity("0.01 MeV")
+    close = abs(implied.value - binding.value) < quantity("0.01 MeV").value
     return close and not agrees(same_mass, binding)
 
 
