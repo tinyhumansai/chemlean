@@ -397,19 +397,23 @@ def sugar_water_follows_van_t_hoff_when_dilute_and_then_departs():
 def oxygen_in_water_follows_henry_and_dalton():
     """Air-saturated water at 20 C and one atmosphere holds 9.1 mg/L of oxygen.
 
-    Measured: USGS TWRI 9-A6, table 6.2-6 (Weiss 1970), 9.1 mg/L. Henry's constant is 1.38 mmol/L
-    at 101.3 kPa of oxygen (OpenStax, Chemistry 2e, example 11.1). Dry air is 20.946% oxygen
-    (NIST, Jones 1978) and the vapour above the water is 2.3393 kPa (NISTIR 5078, table 1).
+    Measured: USGS TWRI 9-A6, table 6.2-6 (Weiss 1970), 9.1 mg/L at 760 mm of mercury. Henry's
+    constant is 1.38 mmol/L at 101.3 kPa of oxygen at 20 C (OpenStax, Chemistry 2e, example 11.1).
+    Dry air is 20.946(6)% oxygen (Machta and Hughes, Science 168, 1582 (1970), also in Jones, NIST
+    1978) and the vapour above the water is 2.3393 kPa (NISTIR 5078, table 1). The book gives no
+    uncertainty for its constant or the table for its 9.1, so each is one unit in its last digit.
     """
     source = "OpenStax Chemistry 2e, example 11.1"
-    constant = measured("1.380(5)e-3 mol/L", source) / quantity("101.3 kPa")
-    pressure = exact("0.20946") * (quantity("101.325 kPa") - quantity("2.3393 kPa"))
+    constant = measured("1.38(1)e-3 mol/L", source) / quantity("101.3 kPa")
+    air = measured("20946(6)e-5", "Machta and Hughes 1970, oxygen in dry air")
+    pressure = air * (quantity("101.325 kPa") - quantity("2.3393 kPa"))
     dissolved = constant * pressure
     saturated = measured("91(1)e-1 mg/L", "USGS TWRI 9-A6, table 6.2-6")
+    found = saturated / _molar_mass(oxygen)
     return (
-        henry(dissolved, pressure, constant)
-        and agrees(dissolved * _molar_mass(oxygen), saturated)
-        and not henry(2 * dissolved, pressure, constant)
+        agrees(dissolved * _molar_mass(oxygen), saturated)
+        and henry(found, pressure, constant)
+        and not henry(2 * found, pressure, constant)
         and not henry.applies(quantity("0.5 mol/L"), quantity("1 atm"), constant)
     )
 
