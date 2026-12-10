@@ -112,10 +112,7 @@ def test_a_body_that_stays_put_is_not_moved_by_symmetry() -> None:
 
 def test_a_disc_is_four_times_hotter_for_256_times_the_power() -> None:
     size = quantity("100 km")
-    low, high = (
-        use("accretion").hottest(10 * solar_mass(), power * quantity("1e30 W"), size)
-        for power in (1, 256)
-    )
+    low, high = (use("accretion").hottest(power * quantity("1e30 W"), size) for power in (1, 256))
     assert close(high / low, 4, "1e-9")
     with pytest.raises(ChemError, match="no heat further in"):
         use("accretion").disc_heat(solar_mass(), quantity("1 kg/s"), size, size)

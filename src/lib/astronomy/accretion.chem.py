@@ -84,10 +84,14 @@ def _shone(mass_, fed, inner, ratio):
     return 3 * _gravity * mass_ * fed / (8 * pi * inner**3 * ratio**3) * left
 
 
-def hottest(mass_, power, inner):
-    """The highest heat of a disc that shines with this power. It is at 49/36 of its inner edge."""
-    fed = 2 * power * inner / (_gravity * mass_)
-    return sqrt(sqrt(_shone(mass_, fed, inner, exact("49/36")) / _sigma))
+def hottest(power, inner):
+    """The highest heat of a disc that shines with this power. It is at 49/36 of its inner edge.
+
+    The mass does not matter by itself. It sets how much gas has to fall in for this power.
+    """
+    ratio = exact("49/36")
+    shone = 3 * power / (4 * pi * inner**2 * ratio**3) * (1 - 1 / sqrt(ratio))
+    return sqrt(sqrt(shone / _sigma))
 
 
 def _last(mass_, turn=0):
@@ -142,11 +146,16 @@ def the_hottest_place_is_just_outside_the_inner_edge():
         return _shone(mass_, fed, inner, x)
 
     peak = exact("49/36")
+    # `hottest` goes by the power, and has to agree with the disc.
+    power = _gravity * mass_ * fed / (2 * inner)
+    again = disc_heat(mass_, fed, inner, inner * peak)
     rises = _calculus.slope(shone, exact("1.3"))
     falls = _calculus.slope(shone, exact("1.4"))
     flat = _calculus.slope(shone, peak)
     nothing = 0 * rises
-    return rises > nothing and falls < nothing and agrees(flat / rises, 0)
+    return (
+        rises > nothing > falls and agrees(flat / rises, 0) and agrees(hottest(power, inner), again)
+    )
 
 
 @theorem
@@ -159,9 +168,11 @@ def a_black_hole_in_the_next_galaxy_glows_as_hot_as_this_says():
     Takahara, ApJ 445, 780, 1995). With Newton's gravity for the disc, this is 8% off, and within a
     fifth with three times the errors of the mass and the power.
     """
-    mass_ = measured("6.98(56)", "Orosz et al., ApJ 794, 154 (2014)") * _solar
-    power = measured("0.27(1)", "Majumder et al., arXiv:2309.06845") * brightest(mass_)
-    heat = _boltzmann * hottest(mass_, power, _last(mass_, "0.3"))
+    suns = measured("6.98(56)", "Orosz et al., ApJ 794, 154 (2014)")
+    share = measured("0.27(1)", "Majumder et al., arXiv:2309.06845")
+    # At the same share of the limit, power grows with the mass and the area with its square.
+    for_one = hottest(brightest(_solar), _last(_solar, "0.3"))
+    heat = _boltzmann * for_one * sqrt(sqrt(share / suns))
     seen = quantity("1.09 keV")
     return abs(exact("1.7") * heat / seen - 1) < exact("0.2")
 
@@ -172,7 +183,7 @@ def small_holes_shine_in_x_rays_and_large_ones_in_ultraviolet():
 
     def colour(suns):
         mass_ = suns * _solar
-        return _statistical.peak_wavelength(hottest(mass_, brightest(mass_) / 10, _last(mass_)))
+        return _statistical.peak_wavelength(hottest(brightest(mass_) / 10, _last(mass_)))
 
     return colour(10) < quantity("1 nm") and (
         quantity("10 nm") < colour(10**8) < quantity("100 nm")

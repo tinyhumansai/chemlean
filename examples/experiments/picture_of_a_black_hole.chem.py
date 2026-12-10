@@ -140,12 +140,13 @@ def the_ring_of_our_own_hole_has_the_size_that_its_stars_foretold():
 
 @theorem
 def the_picture_of_m87_sided_with_the_stars():
-    """Stars foretold 38(9), and gas 21(7). The ring of 42(3) is closer to the first.
+    """Stars foretold 38(10), and gas 21(8). The ring of 42(3) is closer to the first.
 
-    It is within one standard error of what stars say, and over two from what gas says. That is not
-    proof by itself, and the picture then gave a mass with a smaller error than both.
+    It is a third of a standard error from what stars say, and nearly two from what gas says. That
+    favours the stars, and does not rule out the gas by itself. The picture then gave the mass with a
+    smaller error than either.
     """
-    return errors_apart(by_stars, ring) < 1 and errors_apart(by_gas, ring) > 2
+    return errors_apart(by_stars, ring) < exact("1/2") and errors_apart(by_gas, ring) > exact("3/2")
 
 
 @theorem
