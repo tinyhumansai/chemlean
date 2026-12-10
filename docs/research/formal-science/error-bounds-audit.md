@@ -55,8 +55,8 @@ port should prove. The 48 guard bits then keep that loss far below the 160 bits 
 I drew 3000 random arguments (ordinary fractions, near-integers, values from 10⁻³⁰⁰ to 10⁹,
 and values just below 1), then checked that the true value from mpmath at 1200 bits lies in
 the ball for `sin`, `cos`, `exp`, `log` and `sqrt`. Each argument was tried exact and again
-with a random radius, evaluated at both ends and the middle of the input ball. `pi` was checked too.
-No case escaped. The script is a scratch file, not committed; it ran with
+with a random radius, evaluated at both ends and the middle of the input ball.
+`pi` was checked too. No case escaped. The script is a scratch file, not committed; it ran with
 `uv run --with mpmath`. Random testing does not prove soundness, but it would have caught an
 off-by-one in argument reduction or a series that stopped early.
 
