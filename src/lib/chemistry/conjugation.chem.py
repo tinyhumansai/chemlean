@@ -137,6 +137,12 @@ def the_rule_of_huckel_holds_for_even_rings():
 
 
 @theorem
+def the_rule_does_not_cover_odd_rings():
+    """In a ring of 5, one electron is left without a partner, unless the ring has a charge."""
+    return not aromatic.applies(5) and aromatic.applies(6)
+
+
+@theorem
 def a_square_gains_nothing():
     """Cyclobutadiene is no better than two double bonds, and its top level is half full."""
     levels, tiny = ring_levels(4), exact("1e-12")
