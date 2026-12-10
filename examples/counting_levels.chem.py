@@ -27,7 +27,7 @@ def _numbers(count, links):
 
 
 # One of only three molecules with 16 atoms that break `links <= zero + 3 * bonds + 1`. All
-# 1,375,631 with fewer atoms obey it.
+# 1,375,630 with 2 to 15 atoms obey it.
 _links = """
     0-6 0-9 0-10 1-7 1-10 1-11 2-8 2-12 2-13 3-12 3-13 3-15 4-13 4-14 4-15 5-14 6-9 6-10 7-11 7-14
     8-12 8-15 9-11
@@ -45,8 +45,8 @@ def counted_levels():
     """How do the links and double bonds of a flat molecule limit where its levels lie?"""
     cases = {}
     for count, links in _flat.skeletons(6):
-        name = " ".join(f"{a}-{b}" for a, b in links) or "one atom"
-        cases[name] = _numbers(count, links)
+        if links:  # an atom on its own is no molecule, and it breaks one law that is open
+            cases[" ".join(f"{a}-{b}" for a, b in links)] = _numbers(count, links)
     cases["Heawood's graph"] = _numbers(*_flat.heawood)
     cases["the stubborn one"] = _numbers(*_stubborn)
     return cases
