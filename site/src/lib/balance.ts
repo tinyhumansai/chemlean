@@ -1,6 +1,6 @@
 /** The reaction in the demo, and the same balance check that the language makes. */
 
-type Element = "C" | "H" | "O"
+export type Element = "C" | "H" | "O"
 
 /** In the order the checker lists them for this reaction. */
 export const ELEMENTS: Element[] = ["C", "H", "O"]

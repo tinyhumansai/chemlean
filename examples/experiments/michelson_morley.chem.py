@@ -208,6 +208,20 @@ def relativity_predicts_nothing_at_any_speed():
     return all(same(wind) for wind in (earth_speed, c / 2, c * exact("0.99")))
 
 
+# Prints:
+#
+#     expected: 0.39 of the distance between stripes
+#     8 July, noon:      0.021
+#     9 July, noon:      0.031
+#     11 July, noon:     0.051
+#     8 July, evening:   0.028
+#     9 July, evening:   0.022
+#     12 July, evening:  0.049
+#     noon:              0.023
+#     evening:           0.013
+#     made with an ether: 0.388, 0.394, 0.382, 0.409, 0.372, 0.413
+#     made with relativity: 0.010, 0.003, 0.031, 0.011, 0.041, 0.026
+#
 @main
 def turn_the_instrument():
     print(f"expected: {float(shift(earth_speed).value):.2f} of the distance between stripes")

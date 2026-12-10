@@ -267,3 +267,30 @@ def test_floats_deep_in_a_collection_are_still_found() -> None:
     for held in ("[1, [2, (3, math.pi)]]", "{1: [math.pi]}", "{math.pi: 1}", "[None, math.pi]"):
         [(_, message)] = problems(f"import math\nassert {held} != 1")
         assert "is a rounded float, so it cannot be compared" in message
+
+
+def _printed_in_comment(path: Path) -> str:
+    """The output a program's comment says it prints, from the line `# Prints:` on."""
+    lines = path.read_text().splitlines()
+    start = lines.index("# Prints:") + 1
+    comment = []
+    for line in lines[start:]:
+        if not line.startswith("#"):
+            break
+        comment.append(line.removeprefix("#").removeprefix("     ").rstrip())
+    while comment and not comment[-1]:
+        comment.pop()
+    return "\n".join(comment[1:] if comment and not comment[0] else comment) + "\n"
+
+
+@pytest.mark.parametrize("path", sorted(EXAMPLES.rglob("*.chem.py")), ids=lambda path: path.name)
+def test_each_example_shows_what_it_prints(path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """The `# Prints:` comment above `@main` is the real output, so a reader need not run it."""
+    result = check_file(path)
+    capsys.readouterr()
+    assert run(result) == []
+    printed = capsys.readouterr().out
+    # The comment cannot keep spaces at the end of a line, so neither side compares them.
+    assert [line.rstrip() for line in printed.splitlines()] == _printed_in_comment(
+        path
+    ).splitlines()

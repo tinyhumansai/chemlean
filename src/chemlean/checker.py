@@ -90,6 +90,7 @@ def check(source: str, filename: str = "<chem>") -> Result:
             text = ast.get_source_segment(source, node)
             message = f"{text} is a rounded complex number; write amplitude(0, ...) instead"
             result.problems.append(Problem(node.lineno, message))
+    # Found before running anything, because a misplaced `@main` would otherwise just never start.
     start, misplaced = _find_main(tree)
     result.problems += misplaced
     if result.problems:
@@ -114,6 +115,7 @@ def check(source: str, filename: str = "<chem>") -> Result:
             result.problems.append(Problem(statement.lineno, str(error)))
         except Exception as error:
             result.problems.append(_problem(error, filename))
+            # Later statements may need what this one failed to define, so more errors mislead.
             break
     result.theorems = [value for value in namespace.values() if isinstance(value, Theorem)]
     result.laws = [value for value in namespace.values() if isinstance(value, Law)]

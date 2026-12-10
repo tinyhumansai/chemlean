@@ -71,6 +71,13 @@ def height_turns_into_speed():
     )
 
 
+# Prints:
+#
+#     let go at 0.05 rad: 2.0067 s per swing, 0.157 m/s at the bottom
+#     let go at 0.50 rad: 2.0382 s per swing, 1.550 m/s at the bottom
+#     let go at 1.00 rad: 2.1395 s per swing, 3.003 m/s at the bottom
+#     let go at 2.00 rad: 2.6663 s per swing, 5.270 m/s at the bottom
+#
 @main
 def let_the_pendulum_go():
     for start, (period, speed) in found.items():

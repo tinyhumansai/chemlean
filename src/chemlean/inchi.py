@@ -42,6 +42,7 @@ class _Layers:
     """How many hydrogens on an atom are deuterium."""
 
     def fail(self, why: str) -> ChemError:
+        """The error to raise for this InChI, saying why it cannot be read."""
         return _fail(self.text, why)
 
 
@@ -332,6 +333,10 @@ def _draw_with(
         return found
 
     def solve(known: dict[int, list[tuple[int, dict[Ends, int]]]]) -> bool:
+        """Settle the atoms in `known` one at a time, backtracking; whether all could be settled.
+
+        Raises `ChemError` once the search has taken too many steps.
+        """
         if not known:
             return sum(charges.values()) == charge and _charges_meet(neighbours, charges)
         steps[0] -= 1

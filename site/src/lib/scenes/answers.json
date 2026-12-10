@@ -1,0 +1,53 @@
+{
+  "glow": {
+    "program": "from chemlean import *\n\nhydrogen_atom = use(\"hydrogen\")\natom = use(\"isotopes\").isotope(H, 1)\n\nlight = hydrogen_atom.wavelength({}, {}, atom)\n\nassert quantity(\"620 nm\") < light < quantity(\"750 nm\"), \"this light is not red\"\n",
+    "says": {
+      "2 1": "glow.chem.py:8: error: this is false: quantity(\"620 nm\") < light < quantity(\"750 nm\") (this light is not red)",
+      "3 1": "glow.chem.py:8: error: this is false: quantity(\"620 nm\") < light < quantity(\"750 nm\") (this light is not red)",
+      "3 2": "glow.chem.py: ok (1 assertions, 0 theorems; resting 1 on measurements)",
+      "4 1": "glow.chem.py:8: error: this is false: quantity(\"620 nm\") < light < quantity(\"750 nm\") (this light is not red)",
+      "4 2": "glow.chem.py:8: error: this is false: quantity(\"620 nm\") < light < quantity(\"750 nm\") (this light is not red)",
+      "4 3": "glow.chem.py:8: error: this is false: quantity(\"620 nm\") < light < quantity(\"750 nm\") (this light is not red)",
+      "5 1": "glow.chem.py:8: error: this is false: quantity(\"620 nm\") < light < quantity(\"750 nm\") (this light is not red)",
+      "5 2": "glow.chem.py:8: error: this is false: quantity(\"620 nm\") < light < quantity(\"750 nm\") (this light is not red)",
+      "5 3": "glow.chem.py:8: error: this is false: quantity(\"620 nm\") < light < quantity(\"750 nm\") (this light is not red)",
+      "5 4": "glow.chem.py:8: error: this is false: quantity(\"620 nm\") < light < quantity(\"750 nm\") (this light is not red)",
+      "6 1": "glow.chem.py:8: error: this is false: quantity(\"620 nm\") < light < quantity(\"750 nm\") (this light is not red)",
+      "6 2": "glow.chem.py:8: error: this is false: quantity(\"620 nm\") < light < quantity(\"750 nm\") (this light is not red)",
+      "6 3": "glow.chem.py:8: error: this is false: quantity(\"620 nm\") < light < quantity(\"750 nm\") (this light is not red)",
+      "6 4": "glow.chem.py:8: error: this is false: quantity(\"620 nm\") < light < quantity(\"750 nm\") (this light is not red)",
+      "6 5": "glow.chem.py:8: error: this is false: quantity(\"620 nm\") < light < quantity(\"750 nm\") (this light is not red)"
+    },
+    "nanometres": {
+      "2 1": 121.6,
+      "3 1": 102.6,
+      "3 2": 656.5,
+      "4 1": 97.3,
+      "4 2": 486.3,
+      "4 3": 1875.6,
+      "5 1": 95.0,
+      "5 2": 434.2,
+      "5 3": 1282.2,
+      "5 4": 4052.3,
+      "6 1": 93.8,
+      "6 2": 410.3,
+      "6 3": 1094.1,
+      "6 4": 2625.9,
+      "6 5": 7459.9
+    }
+  },
+  "orbit": {
+    "program": "from chemlean import *\n\norbits = use(\"orbits\")\nearth = orbits.earth\n\n# Thrown sideways, 1000 km above the ground.\nstart = earth.radius + quantity(\"1000 km\")\nspeed = quantity(\"{} km/s\")\n\n# At this speed, the far side of the orbit just touches the ground.\nslowest = sqrt(2 * earth.pull * earth.radius / (start * (start + earth.radius)))\n\nassert speed > slowest, \"it hits the ground\"\nassert speed < orbits.escape_speed(earth.pull, start), \"it never comes back\"\n",
+    "says": {
+      "4": "orbit.chem.py:13: error: this is false: speed > slowest (it hits the ground)",
+      "5": "orbit.chem.py:13: error: this is false: speed > slowest (it hits the ground)",
+      "6": "orbit.chem.py:13: error: this is false: speed > slowest (it hits the ground)",
+      "7": "orbit.chem.py:13: error: this is false: speed > slowest (it hits the ground)",
+      "8": "orbit.chem.py: ok (2 assertions, 0 theorems)",
+      "9": "orbit.chem.py: ok (2 assertions, 0 theorems)",
+      "10": "orbit.chem.py: ok (2 assertions, 0 theorems)",
+      "11": "orbit.chem.py:14: error: this is false: speed < orbits.escape_speed(earth.pull, start) (it never comes back)",
+      "12": "orbit.chem.py:14: error: this is false: speed < orbits.escape_speed(earth.pull, start) (it never comes back)"
+    }
+  }
+}

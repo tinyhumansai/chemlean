@@ -73,7 +73,9 @@ def _rests_on(result: Result) -> str:
     measured = sum(evidence.measured for evidence in result.evidence)
     agreement = sum(evidence.agreement for evidence in result.evidence)
     reduced = sum(evidence.reduction for evidence in result.evidence)
+    steps = sum(evidence.steps for evidence in result.evidence)
     counts = [f"{measured} on measurements"] * bool(measured)
     counts += [f"{agreement} on agreement"] * bool(agreement)
     counts += [f"{reduced} on reductions"] * bool(reduced)
+    counts += [f"{steps} on steps in time"] * bool(steps)
     return f"; resting {', '.join(counts)}" if counts else ""

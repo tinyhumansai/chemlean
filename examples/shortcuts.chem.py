@@ -57,6 +57,17 @@ def the_sun_loses_four_million_tonnes_a_second():
     return abs(lost - quantity("4.26e9 kg")) < quantity("0.01e9 kg")
 
 
+# Prints:
+#
+#     how long two stars take to circle: 133890086.4 ± 0.049 s
+#       the raw way differs by 2e-05 of that
+#     how hard 20 molecules push: 5113.514815 kg m^-1 s^-2
+#       the raw way differs by 0.002 of that
+#     what a joule of light weighs: 1.112650056e-17 kg
+#       the raw way differs by 7e-18 of that
+#     how often an electron tunnels: 0.007577178059 ± 4.3e-11
+#       the raw way differs by 2e-06 of that
+#
 @main
 def answer_each_question_both_ways():
     for question, (shortcut, case) in questions.items():

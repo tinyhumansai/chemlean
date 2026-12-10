@@ -204,6 +204,18 @@ def an_atom_is_too_heavy_to_show_it():
     return scattering.longer_by(pi / 2) > 20_000 * scattering.longer_by(pi / 2, carbon)
 
 
+# Prints:
+#
+#      90 degrees: 0.708 to 0.73   gives 1.00e-30 kg
+#      45 degrees: 0.022 to 0.03   gives 8.09e-31 kg
+#      90 degrees: 0.022 to 0.043  gives 1.05e-30 kg
+#     135 degrees: 0.022 to 0.068  gives 8.20e-31 kg
+#     electron:                    9.11e-31 kg
+#     X-rays shot here, at  90: 0.7321, Compton saw 0.73
+#     gamma  shot here, at  45: 0.0292, Compton saw 0.03
+#     gamma  shot here, at  90: 0.0459, Compton saw 0.043
+#     gamma  shot here, at 135: 0.0634, Compton saw 0.068
+#
 @main
 def weigh_the_electron_with_light():
     for (before, after, angle), weight in zip(runs, weights, strict=True):

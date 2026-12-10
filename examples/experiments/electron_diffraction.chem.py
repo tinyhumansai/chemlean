@@ -186,6 +186,37 @@ def fifty_rows_make_a_sharp_beam():
     )
 
 
+# Prints:
+#
+#     54.0 V at 50 degrees: 167 pm moving, 165 pm in step
+#     32.0 V at 85 degrees: 217 pm moving, 215 pm in step
+#     33.0 V at 80 degrees: 213 pm moving, 213 pm in step
+#     35.0 V at 75 degrees: 207 pm moving, 208 pm in step
+#     36.0 V at 70 degrees: 204 pm moving, 203 pm in step
+#     38.5 V at 65 degrees: 198 pm moving, 196 pm in step
+#     42.5 V at 60 degrees: 188 pm moving, 187 pm in step
+#     2000 electrons at 54 V, by angle:
+#       42
+#       43
+#       44
+#       45  #
+#       46  #
+#       47
+#       48  ###
+#       49  #####################
+#       50  ##############################################
+#       51  #################################################
+#       52  ################################
+#       53  ########
+#       54
+#       55
+#       56  #
+#       57
+#       58
+#       59
+#     strongest beam at 54 V, 50.5 degrees. They saw it at 54 V, 50 degrees
+#     strongest beam at 70 V, 43.0 degrees. They saw it at 65 V, 44 degrees
+#
 @main
 def turn_the_detector():
     for volts, angle in [(54, 50), *surface_beams]:

@@ -184,6 +184,17 @@ def radio_waves_have_settled_it_since():
     return agrees(radio, 1) and radio - newton / bend > 1000 * exact("0.00023")
 
 
+# Prints:
+#
+#     Newton:    0.88 arcseconds
+#     Einstein:  1.75
+#     Sobral:    1.98 ± 0.55
+#     Principe:  1.61 ± 1.4
+#     seven stars at Sobral: 1.95
+#     plates made in the world of nothing:  -0.20 to 0.22
+#     plates made in the world of Newton:   0.67 to 1.05
+#     plates made in the world of Einstein: 1.52 to 1.94
+#
 @main
 def compare_the_plates():
     print(f"Newton:    {float(newton.value):.2f} arcseconds")

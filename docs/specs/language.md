@@ -42,6 +42,22 @@ def burn_methane():
 no problems, it calls the `@main` function, wherever in the file that is. So what a program shows
 never rests on a claim that turned out false.
 
+Write what the program prints in a comment just above `@main`, so a reader sees the result
+without running it:
+
+```python
+# Prints:
+#
+#     C3H8 + 5 O2 -> 3 CO2 + 4 H2O
+#
+@main
+def burn_propane():
+    print(balance(propane + oxygen >> carbon_dioxide + water))
+```
+
+Every program in `examples/` does this, and a test fails if the comment differs from what
+the program really prints.
+
 - `use` checks a program but does not start it, so a program can be run by itself and also be
   built on by others.
 - A program has at most one `@main`. It takes no arguments and is not inside anything else.
@@ -97,14 +113,14 @@ assert formula(ethanol) == formula(ether)
 | --- | --- |
 | `C(H * 3)` | a carbon with three hydrogens hanging from it |
 | `C(H * 3) - O - H` | a chain; each `-` is a single bond |
-| `C(H * 2) - double - O` | a double bond; `triple` works the same way |
+| `C(H * 2) - double - O` | a double bond; `triple` works the same way, and so does `single`, which `-` already means |
 | `C(H * 3, double - O)` | a double bond to what hangs from an atom |
 | `N(H * 4, charge=1)` | an atom that carries a charge; `ion(...)` adds them up |
 | `C(H * 3, unpaired=1)` | an atom with an unpaired electron |
 | `H(isotope=2)` | one isotope, which is not equal to the usual mix of them |
 | `ring(C(H * 2) - C(H * 2) - O)` | a chain whose ends are joined; other atoms join its first one |
 | `a = bond()` | a bond to hang from two atoms, for rings that share atoms |
-| `C(H, F, Cl, Br, turn=clockwise)` | a hand: seen from the first neighbour, the others turn this way |
+| `C(H, F, Cl, Br, turn=clockwise)` | a hand: seen from the first neighbour, the others turn this way; `anticlockwise` is the other hand |
 | `F - C(H) - double.cis - C(H) - F` | the atoms before and after are on the same side; `double.trans` is the opposite |
 
 Draw every hydrogen. An atom that cannot form its bonds is an error, so a forgotten one is
@@ -185,6 +201,8 @@ Functions that take a substance or mixture also take a formula or drawing, as in
 | `amplitude(re, im)` | a complex quantum amplitude, with `.probability` and `.conjugate` |
 | `phase(angle)` | the amplitude of size one at an angle in radians |
 | `sample(chances, n, seed)` | `n` random outcomes, the same every time for one seed |
+| `world(tick)` | an empty world with a clock, which ticks in 1 ms unless told otherwise |
+| `@rule`, `@rule(reverses=True)` | says how fast things in a world change |
 | `use(name)` | checks another program and returns what it defines |
 
 A reaction also has `.reactants`, `.products`, and `.reverse()`.
@@ -262,6 +280,7 @@ decay.chem.py: ok (2 laws, 12 theorems; resting 12 on measurements, 1 on agreeme
 - **On agreement:** `agrees` found two inexact numbers consistent, which does not show that they
   are equal.
 - **On reductions:** a formula stood in for raw physics that it was compared with in a few cases.
+- **On steps in time:** it looked at a [world](#worlds) that had moved, whose error has no bound.
 
 A claim can rest on several. `chemlean --evidence FILE...` says which rest on what. It cannot know
 where a number came from if the program writes it with `exact` or `quantity`, or takes the
@@ -344,6 +363,61 @@ If a case is further off than `within`, the program stops with an error. Afterwa
 `within` is not added to the error of an answer. It was seen in the cases tried and is not a
 guarantee for others, so a claim that uses a reduction says that it rests on one.
 
+## Worlds
+
+Some questions are about what happens, and not only about what holds. A world has things in it, a
+clock, and rules for how fast the things change:
+
+```python
+bodies = use("moving_bodies")
+still = quantity("0 m/s")
+ball = bodies.body(quantity("1 kg"), (quantity("20 m"),), (still,))
+
+start = world().add("ball", ball).let(bodies.moves, bodies.falls)
+later = start.after(quantity("2 s"))
+
+assert later.ball.place[0] < quantity("0.4 m")
+assert later.before(quantity("2 s")) == start
+```
+
+| Write | Meaning |
+| --- | --- |
+| `world()`, `world(quantity("1 fs"))` | an empty world at time zero, and how often its clock ticks |
+| `w.add("ball", ball)` | the world with a thing in it, made with `thing` or by a program |
+| `w.let(moves, falls)` | the world with more rules acting |
+| `w.after(time)`, `w.before(time)`, `w.at(time)` | the world later, earlier, or at a time on its clock |
+| `w.ball`, `w.things`, `w.time`, `w.tick` | what is in it, and when |
+| `w.finer(2)` | the same world with each tick cut in two |
+
+Nothing changes a world: each of these gives another one. A tick is the smallest unit of time, and
+is 1 ms unless stated. A time between two ticks is an error.
+
+A rule gives a rate for each property that it changes, and the rates of all rules add up. Its
+docstring is required:
+
+```python
+@rule(reverses=True)
+def falls(world):
+    """Near the ground, everything speeds up downwards alike."""
+    return {"ball": {"velocity": (quantity("-9.8 m/s^2"),)}}
+```
+
+A property that changes is an exact number, a quantity, a tuple of them, or a value that can be
+added and multiplied by a number.
+
+**Going back.** A world that has been somewhere goes back to exactly the state that was there, with
+any rules. Going back before its start means following the rules backwards, so each must say
+`reverses=True`. Friction and the spreading of heat cannot: they lead from many pasts to the same
+present. Each tick back is also followed forward again, and it is an error if that does not return.
+
+**Changing it midway.** `later.add(...)` and `later.let(...)` act from that moment on. Before it,
+the world is what it was.
+
+**How good it is.** A state is an estimate with no bound, and any bounds on what moves are dropped
+on the way. Half the tick leaves about a sixteenth of the error, if the rules change smoothly, so
+compare with `w.finer(2)`. Claims that look at a world that moved say that they rest on steps in
+time, unless they kept only a number from it outside the claim.
+
 ## Limits
 
 - Chemlean takes laws as given. Testing a case against a law does not show that nature
@@ -352,6 +426,7 @@ guarantee for others, so a claim that uses a reduction says that it rests on one
   time or space into steps, and its bounds then do not cover the size of the steps.
 - `simulate` fires the first reaction in the list whose reactants are all present.
   It has no rates, temperatures, or equilibria.
+- A world knows no events, such as a collision, other than what its rules do at each tick.
 - A drawing has no distances or angles. It cannot show a bond shared by three atoms, as in
   diborane, or handedness other than at an atom with four neighbours or three and a lone pair.
 - Two molecules that differ only in where their double bonds are count as one.

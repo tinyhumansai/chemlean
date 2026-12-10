@@ -262,6 +262,27 @@ def without_late_neutrons_nobody_could_have_steered_it():
     )
 
 
+# Prints:
+#
+#     one block: 20.955 cm wide, with a lump 8.75171354 ± 1.9e-10 cm across
+#     bounces to slow down: 116, and 90% get past the traps
+#       splits uranium-235    48.4%
+#       stays in carbon       10.9%
+#       stays in uranium-235  9.2%
+#       stays in uranium-238  31.5%
+#     each neutron gives rise to 1.055 (measured: 1.039)
+#     a generation lasts 1.73 ms
+#     with all strips out the factor is 1.00073
+#        0 s    1.00  ###
+#       30 s    1.80  #####
+#       60 s    2.59  ########
+#       90 s    3.67  ###########
+#      120 s    5.20  ################
+#      150 s    7.36  ######################
+#      180 s   10.40  ###############################
+#      210 s   14.72  ############################################
+#      240 s   20.81  ##############################################################
+#
 @main
 def run_the_pile():
     print(f"one block: {side.show('cm')} wide, with a lump {(2 * lump_radius).show('cm')} across")

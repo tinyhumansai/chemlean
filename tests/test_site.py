@@ -1,0 +1,90 @@
+"""The part of the website that is Python: how it checks a program in the browser."""
+
+import json
+import re
+from collections.abc import Callable
+from dataclasses import fields
+from pathlib import Path
+from runpy import run_path
+from typing import Any
+
+import pytest
+
+from chemlean.evidence import Evidence
+
+MARKS = [field.name for field in fields(Evidence) if field.name != "claim"]
+DRIVER = Path(__file__).parent.parent / "site/src/lib/driver.py"
+
+
+@pytest.fixture
+def check_program(monkeypatch: pytest.MonkeyPatch) -> Callable[[str], dict[str, Any]]:
+    monkeypatch.syspath_prepend("")  # So that the path which the driver adds is taken away again.
+    check = run_path(str(DRIVER))["check_program"]
+    return lambda source: json.loads(check("from chemlean import *\n" + source))
+
+
+def test_reports_what_holds_and_what_was_printed(
+    check_program: Callable[[str], dict[str, Any]],
+) -> None:
+    found = check_program(
+        "assert mass(water) == exact('18.015')\n"
+        "@theorem\ndef it_weighs_something():\n"
+        "    '''At least a little.'''\n"
+        "    return measured('1.0(1) g', 'a scale') > quantity('0 g')\n"
+        "@main\ndef show():\n    print(water)\n"
+    )
+    assert found["problems"] == []
+    assert found["output"] == "H2O\n"
+    assert found["claims"] == [
+        {"kind": "assert", "name": "mass(water) == exact('18.015')", "about": "", "rests": []},
+        {
+            "kind": "theorem",
+            "name": "it_weighs_something",
+            "about": "At least a little.",
+            "rests": ["measured"],
+        },
+    ]
+
+
+def test_reports_every_false_claim_with_its_line_and_does_not_start_main(
+    check_program: Callable[[str], dict[str, Any]],
+) -> None:
+    found = check_program(
+        "assert 1 == 2\nassert 2 == 3\n@main\ndef show():\n    print('started')\n"
+    )
+    assert found["problems"] == [
+        {"line": 2, "message": "this is false: 1 == 2"},
+        {"line": 3, "message": "this is false: 2 == 3"},
+    ]
+    assert found["output"] == ""
+
+
+def test_a_program_that_exits_is_a_problem_and_not_the_end(
+    check_program: Callable[[str], dict[str, Any]],
+) -> None:
+    assert check_program("raise SystemExit(3)\n")["problems"] == [
+        {"line": 1, "message": "SystemExit: 3"}
+    ]
+    assert check_program("assert 1 == 1\n")["problems"] == []
+
+
+@pytest.mark.parametrize("mark", MARKS)
+def test_says_everything_a_claim_rests_on(
+    mark: str, check_program: Callable[[str], dict[str, Any]]
+) -> None:
+    """A mark that the website left out would make a claim look firmer than it is."""
+    found = check_program(
+        "from chemlean.evidence import note\n"
+        f"@theorem\ndef it_holds():\n    note({mark}=True)\n    return True\n"
+    )
+    assert found["claims"][0]["rests"] == [mark]
+    words = (DRIVER.parent.parent / "components/outcome.tsx").read_text(encoding="utf-8")
+    assert re.search(rf'^  {mark}: "[a-z ]+",$', words, re.M), f"say in words what '{mark}' is"
+
+
+def test_the_front_page_repeats_what_the_checker_says() -> None:
+    scenes = Path(__file__).parent.parent / "site/scripts/scenes.py"
+    answers = scenes.parent.parent / "src/lib/scenes/answers.json"
+    assert answers.read_text(encoding="utf-8") == run_path(str(scenes))["text"](), (
+        "run `uv run python site/scripts/scenes.py`"
+    )
