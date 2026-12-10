@@ -74,6 +74,7 @@ Names are unique across the library.
 | `identical_particles` | fermions and bosons; how many fill each state | exclusion; the Fermi-Dirac and Bose-Einstein distributions | the particles do not interact | `superposition` | defined |
 | `many_particles` | how many particles are in each one-particle state | adding and removing fermions and bosons; determinants; electrons written as qubits; two atoms that share a pair | any number of places, but every filling is written out | `identical_particles` | defined |
 | `spin_chains` | spins in a ring, each linked to its neighbours | flips that travel as waves; the least energy of a ring in a field; the order that is lost where the field matches the link | rings of a few spins, or the formula for any number | `angular_momentum` | defined |
+| `path_integrals` | a particle that takes every way there is, with time cut into slices | the sum over every way as steps in time; Newton's path as the one where the phase stands still; the lowest energy of a well | one particle in one dimension, with a potential that does not depend on its speed | `wells` | defined |
 | `quantum_light` | photons counted in each beam, and an atom alone with light | pairs that leave a mirror together; how often photons come together; an atom that trades a photon back and forth | mirrors and boxes that lose nothing | `many_particles` | defined |
 
 ## Quantum information
@@ -283,6 +284,9 @@ line the same as the one in the code.
 | `lowest_energy` | `spin_chains` | Start with every spin along the field, and take away what has more energy, step by step. | 1e-06 | The ring has from 3 to 7 spins, and the field is above a tenth. |
 | `chance_flipped` | `physical_qubits` | Follow the spin in a field that shakes along one line, 40 steps for each of its rounds. | 0.02 | The wave turns the spin over 40 times more slowly than the spin itself, by 1/5 to 4/5. |
 | `circuit_gap` | `physical_qubits` | Let pairs of electrons hop on and off the island, and find the lowest two levels. | 0.005 | The energy of the junction is from 50 to 1000 times that of one charge on the island. |
+| `chance_to_arrive` | `path_integrals` | Cut the time into 400 slices, and integrate over every place at each moment between them. | 0.0001 | The time is above zero and at most 3, before half a round (pi) is over. |
+| `lowest_swing` | `path_integrals` | Add up every path with the weight exp(-energy * slice), until one slice is like the next. | 0.002 | The strength is from 1/2 to 2, so that slices of 1/10 are short next to a swing. |
+| `level_by_area` | `wells` | Guess an energy, follow the wave out from the middle, and count where it crosses zero. | 0.02 | The level is from 2 to 8, and the well grows as the 2nd, 4th, or 6th power. |
 | `tunnelling_chance` | `wells` | Follow the wave of a particle through the barrier, one thin slice at a time. | 0.0001 | The energy is above zero and below the barrier, which is far below the rest energy. |
 
 The raw physics is a model too, and starts from the laws of a deeper program. Hard balls obey

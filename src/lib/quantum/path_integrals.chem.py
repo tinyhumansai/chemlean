@@ -31,6 +31,8 @@ def every_way(steps, start, length):
     `steps` goes from each step, such as 1 or -1, to its amplitude. The number of ways grows
     quickly, so there may be at most 100,000.
     """
+    if length < 0 or length % 1:
+        raise ChemError(f"there is a whole number of slices, not {length}")
     if len(steps) ** length > 100_000:
         raise ChemError(f"{len(steps)} steps in {length} slices make too many ways to add up")
     total = {}
@@ -75,6 +77,8 @@ def phase_stands_still(places, potential, slice_):
     every way comes to look as if it took one. The case holds if no small change of any place in
     between changes the action, to first order.
     """
+    if len(places) < 3:
+        raise ChemError("a path needs a place between its two ends")
     inner = _calculus.variables(*places[1:-1], order=1)
     total = action([places[0], *inner, places[-1]], potential, slice_)
     return all(
@@ -123,7 +127,7 @@ def _add_every_path(time, slices=400):
     of=_add_every_path,
     when=_before_half_a_round,
     tried=[(exact("1/2"),), (exact(1),), (exact(2),), (exact(3),)],
-    within=exact("0.001"),
+    within=exact("1e-4"),
 )
 def chance_to_arrive(time):
     """How likely a particle on a spring arrives near a place, per length, from a sharp start.
@@ -150,7 +154,7 @@ def energy_from_paths(potential, reach, slice_):
     most, gap = 30, _short(exact("1/30") * reach)
     if gap**2 > slice_:
         raise ChemError("the places are too far apart for this slice: take a smaller reach")
-    # One slice moves the particle by about root(slice). A move with a weight below e^-30 is left out.
+    # A move with a weight below e^-30 is left out.
     far = next(k for k in range(1, 2 * most + 2) if k > 2 * most or (k * gap) ** 2 > 60 * slice_)
     size = gap / sqrt(2 * pi * slice_)
     weight = [_short(exp(-potential(k * gap) * slice_)) for k in range(-most, most + 1)]
@@ -189,7 +193,7 @@ def _let_paths_settle(strength):
     of=_let_paths_settle,
     when=_spring_is_gentle,
     tried=[(exact("1/2"),), (exact(1),), (exact(2),)],
-    within=exact("0.005"),
+    within=exact("0.002"),
 )
 def lowest_swing(strength):
     """The least energy of a particle on a spring: half of hbar times its turning rate."""

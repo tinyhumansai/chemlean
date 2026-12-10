@@ -15,6 +15,7 @@ Quantum mechanics: amplitudes, matter waves, the Schroedinger and Dirac equation
 | [`measurement`](measurement.chem.py) | What a measurement finds and leaves behind: sharp and unsharp ones, uncertainty for any two observables, and watched spins. |
 | [`mixed_states`](mixed_states.chem.py) | Systems that are not fully known: mixtures, parts of something larger, and entropy in bits. |
 | [`open_systems`](open_systems.chem.py) | Qubits touched by their surroundings: loss, blur, noise, how long energy and phase last, and the echo. |
+| [`path_integrals`](path_integrals.chem.py) | Every way counts: sums over paths, why Newton's path stands out, and energies without a wave. |
 | [`perturbation`](perturbation.chem.py) | Systems that cannot be solved exactly: small changes, and guaranteed bounds on the lowest level. |
 | [`quantum_electrodynamics`](quantum_electrodynamics.chem.py) | Light and charges as photon exchange: the magnetism of the electron, Klein-Nishina scattering, and muon pairs. |
 | [`quantum_light`](quantum_light.chem.py) | Photons counted one by one: pairs at a mirror, three kinds of light, and an atom alone with light. |

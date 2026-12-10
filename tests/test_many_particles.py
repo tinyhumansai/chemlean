@@ -1,5 +1,7 @@
 """What the programs on many particles, spins in a row, light, and real qubits refuse."""
 
+from typing import Any
+
 import pytest
 
 from chemlean import ChemError, exact, quantity, turn, use
@@ -170,3 +172,47 @@ def test_a_pulse_needs_a_wave_and_a_share() -> None:
         with pytest.raises(ChemError, match="above zero"):
             physical.pulse_time(share, rate)
     assert not physical.circuit_gap.applies(exact(0), exact(0))
+
+
+def test_the_sum_over_paths_refuses_what_it_cannot_settle() -> None:
+    paths = use("path_integrals")
+
+    def spring(x: Any) -> Any:
+        return x**2 / 2
+
+    for reach, slice_, message in (
+        (exact(1), exact("1/10"), "reach the edge"),
+        (exact(20), exact("1/10"), "too far apart"),
+        (exact(4), exact(0), "above zero"),
+        (exact(4), exact("-1/10"), "above zero"),
+    ):
+        with pytest.raises(ChemError, match=message):
+            paths.energy_from_paths(spring, reach, slice_)
+    # A well so wide and flat that nothing settles within 400 short slices.
+    with pytest.raises(ChemError, match="do not settle"):
+        paths.energy_from_paths(lambda x: x**2 / 2000, exact(8), exact("1/10"))
+
+
+def test_there_are_not_too_many_ways_to_add_up() -> None:
+    paths = use("path_integrals")
+    steps = {1: turn(0) / 2, -1: turn(0) / 2}
+    with pytest.raises(ChemError, match="too many ways"):
+        paths.every_way(steps, 0, 17)
+    with pytest.raises(ChemError, match="whole number of slices"):
+        paths.every_way(steps, 0, -1)
+    with pytest.raises(ChemError, match="between its two ends"):
+        paths.phase_stands_still([exact(0), exact(1)], lambda x: x, exact(1))
+
+
+def test_the_chance_to_arrive_stops_before_all_paths_meet() -> None:
+    chance = use("path_integrals").chance_to_arrive
+    for time in (exact(0), exact("31/10"), exact(4)):
+        with pytest.raises(ChemError, match="does not cover this case"):
+            chance(time)
+
+
+def test_short_waves_are_refused_for_low_levels_and_odd_wells() -> None:
+    wells = use("wells")
+    for case in ((0, 4), (1, 6), (2, 3), (9, 2)):
+        with pytest.raises(ChemError, match="does not cover this case"):
+            wells.level_by_area(*case)
