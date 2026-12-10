@@ -119,6 +119,13 @@ def _field_on(spin, g, field, temperature):
         (exact("5/2"), 2, quantity("1 T"), quantity("300 K")),
         (exact("7/2"), 2, quantity("5 T"), quantity("1.5 K")),
         (exact("7/2"), 2, quantity("0.1 T"), quantity("4 K")),
+        # the weakest field the range allows, with the spin that has the largest gap, and with
+        # the series of the Brillouin function in use (x = 0.15), and at the strongest
+        (exact("7/2"), 2, quantity("0.00101 T"), quantity("300 K")),
+        (_half, 2, quantity("0.00045 T"), quantity("300 K")),
+        (_half, 2, quantity("100 T"), quantity("300 K")),
+        (exact("5/2"), 2, quantity("30 T"), quantity("0.1 K")),
+        (exact(1), 2, quantity("-1 T"), quantity("3 K")),
     ],
     within=exact("0.001"),
 )
@@ -286,8 +293,14 @@ def a_strong_field_lines_every_spin_up():
     top = brillouin(exact("7/2"), exact(30))
     x = exact("0.7")
     tanh = (exp(x) - exp(-x)) / (exp(x) + exp(-x))
+    weak = exact("1e-9")  # the two cotangents cancel here, and the series is used
     return (
-        1 - top < exact("0.001")
+        agrees(brillouin(_half, weak), weak)
+        and agrees(brillouin(exact("7/2"), weak), weak * 3 / 7)
+        and not spin_moment.applies(0, 2, quantity("5 T"), quantity("3 K"))
+        and not spin_moment.applies(_half, 2, quantity("5 T"), quantity("-3 K"))
+        and not spin_moment.applies(_half, 2, quantity("1e-9 T"), quantity("300 K"))
+        and 1 - top < exact("0.001")
         and top < 1
         and agrees(brillouin(_half, x), tanh)
         and not spin_moment.applies(_half, 2, quantity("0 T"), quantity("3 K"))
