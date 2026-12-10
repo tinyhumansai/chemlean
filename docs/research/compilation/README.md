@@ -121,15 +121,15 @@ increment = (#arg1 -> #a8s6df921a8 #arg1 1)
 ```
 
 **Right:** the key. Hash-of-content, transitively closed over dependencies, means the cache
-is never invalidated rather than invalidated carefully. "Once anyone has parsed and
-typechecked a definition and added it to the codebase, no one has to do that ever again."
-And the test cache falls out for free: "There's no need to rerun a deterministic test if
+is never invalidated rather than invalidated carefully — "once anyone has parsed and
+typechecked a definition and added it to the codebase, no one has to do that ever again" —
+and the test cache falls out for free: "There's no need to rerun a deterministic test if
 none of its dependencies have changed."
 
-**Where it stopped:** the guarantee rests on the type system. The docs are explicit —
-"Unison's type system won't let you do I/O inside one of these watch expressions or anything
-else that would make the result change from one evaluation to the next." Chemlean has no
-such lever by construction. It can borrow the key and must not borrow the confidence.
+**Where it stopped:** the guarantee rests on the type system, which "won't let you do I/O
+inside one of these watch expressions or anything else that would make the result change
+from one evaluation to the next". Chemlean has no such lever by construction. It can borrow
+the key and must not borrow the confidence.
 
 ### rustc, Salsa and rust-analyzer — invalidation done carefully
 
