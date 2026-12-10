@@ -17,7 +17,8 @@ from functools import cache
 from math import isqrt
 
 from chemlean.errors import ChemError
-from chemlean.units import PRECISION, Quantity, as_quantity
+from chemlean.balls import PRECISION
+from chemlean.units import Quantity, as_quantity
 
 _GUARD = 48
 _LOST = 2**20
