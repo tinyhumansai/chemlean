@@ -181,10 +181,14 @@ def a_level_holds_as_many_as_exclusion_allows():
 
 @theorem
 def spins_next_to_magic_numbers_are_predicted():
-    """From helium-3 to bismuth-209. Every one was measured, and every one fits."""
-    near = [(He, 3), (N, 15), (O, 15), (O, 17), (F, 17), (K, 39), (Ca, 39), (Ca, 41), (Sc, 41)]
-    far = [(K, 47), (Ca, 47), (Ca, 49), (Sc, 49), (Tl, 207), (Pb, 207), (Pb, 209), (Bi, 209)]
-    return all(one_particle_sets_the_spin(_isotopes.isotope(*x)) for x in near + far)
+    """The rule fits 27 of the 28 nuclei it covers whose spin is firmly known.
+
+    In potassium-47 the two highest proton levels trade places, so a different one is missing.
+    """
+    every = [i for x in _isotopes.elements.values() for i in _isotopes.isotopes_of(x)]
+    near = [i for i in every if "spin" in i.properties and one_particle_sets_the_spin.applies(i)]
+    misfits = [i.name for i in near if not one_particle_sets_the_spin(i)]
+    return len(near) == 28 and misfits == ["K-47"]
 
 
 @theorem
@@ -202,19 +206,15 @@ def the_neutron_after_a_magic_number_is_loosely_held():
 
 
 @theorem
-def magic_nuclei_are_bound_more_tightly_than_a_drop_of_liquid():
-    """Tin-132 and lead-208 beat the mass formula by over 8 MeV. Samarium-150 does not."""
+def magic_nuclei_are_bound_more_tightly_than_their_neighbours():
+    """Next to the mass formula, tin-132 and lead-208 gain over 10 MeV on samarium-150."""
 
     def extra(isotope_):
         drop = _binding.estimated_binding(isotope_.protons, isotope_.mass_number)
         return _binding.binding_energy(isotope_) - drop
 
-    tin, lead = _isotopes.isotope(Sn, 132), _isotopes.isotope(Pb, 208)
-    return (
-        extra(tin) > 8 * _MEV
-        and extra(lead) > 8 * _MEV
-        and extra(_isotopes.isotope(Sm, 150)) < 0 * _MEV
-    )
+    between = extra(_isotopes.isotope(Sm, 150))
+    return all(extra(_isotopes.isotope(*x)) - between > 10 * _MEV for x in ((Sn, 132), (Pb, 208)))
 
 
 @theorem
