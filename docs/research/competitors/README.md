@@ -26,7 +26,7 @@ own options, and a catalogue of 348 programs in two parts: [those that search](c
 - **Our best bet is to invent forces and rules in a `world()`** and collect motions unlike any known.
   Plain simulation found over 1,800 new orbits of three bodies that way. The
   [directions](directions.md) rank this against six others.
-- **Build the record first.** Every candidate should keep its fate, with a reason that can be checked
+- **Build the record first**, which [is done](../../specs/records.md). Every candidate should keep its fate, with a reason that can be checked
   again, before anything is searched at scale.
 - **What we could find has a limit.** A simulation contains only the physics that was written into it.
   So we can find unknown consequences of known laws. New laws of nature need data from outside.
@@ -94,8 +94,8 @@ list of what was known.
 | A judge that knows where a formula stops holding | Mostly. 178 laws in the library; many state their range, and a law outside its range raises an error. |
 | Formulas held against what they replace | Some. 14 formulas are compared with a simulation. Their cases are picked by the author. |
 | Things that move, under rules that we may change | Yes, with `world()` and `@rule`. It is slow: about a second for a thousand steps of three bodies. |
-| A way to propose candidates | No. |
-| A record of candidates, with those that failed | No. |
+| A way to propose candidates | No. A program writes its own guesses, as [a small example](../../../examples/searching_graphs.chem.py) does. |
+| A record of candidates, with those that failed | Yes, with `@question` and `record`, [since this study](../../specs/records.md). |
 | A catalogue of what is known | No. The map of the world lists what the library covers, and not what science knows. |
 | Data from outside | Very little, and only as numbers in programs, each with its source. |
 
@@ -120,7 +120,7 @@ can trust is worth more if it is shared, and the cases above show what happens w
 In order. These are proposals, and [directions](directions.md) gives the details.
 
 1. **A record in which every candidate has a fate:** accepted, rejected for a reason that can be checked
-   again, or undecided.
+   again, or undecided. **Done**, with points 2 and 4: see [records](../../specs/records.md).
 2. **A rule of honesty.** Never print "new". A finding is *rediscovered*; or *not found in these
    sources on this date*; then *survived an attempt to break it*; then *confirmed by someone else*.
 3. **A stricter `@reduction`** for formulas that a search proposes: a range is required, fresh cases are

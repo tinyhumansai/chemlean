@@ -4,7 +4,7 @@ from fractions import Fraction
 
 import pytest
 
-from chemlean import ChemError, Quantity, exact, quantity, use
+from chemlean import ChemError, H, Quantity, exact, exp, quantity, use
 from chemlean.checker import check
 from chemlean.units import middle
 
@@ -287,6 +287,65 @@ def test_exoplanets_refuse_what_cannot_be() -> None:
         planets.chance_to_pass(sun.radius, sun.radius)
 
 
+def test_the_tunnelling_formula_holds_for_cases_that_were_not_tried() -> None:
+    fusion = use("star_fusion")
+    for pair, heat in ((fusion.protons, "5e6 K"), (fusion.heliums, "25e6 K")):
+        assert fusion.tunnelling_rate.gap(pair, quantity(heat)) < exact("0.005")
+
+
+def test_the_strength_of_a_reaction_keeps_its_published_error() -> None:
+    """It is 0.7% for two protons in the Sun, and a measured number carries three times that."""
+    fusion = use("star_fusion")
+    rate = fusion.fusion_rate(fusion.protons, quantity("15.7e6 K"))
+    assert exact("0.020") < rate.error / rate.value < exact("0.023")
+
+
+def test_fusion_refuses_what_cannot_be() -> None:
+    fusion = use("star_fusion")
+    dense, hot = quantity("150 g/cm^3"), quantity("15e6 K")
+    for gas in ((dense, hot, exact(2)), (dense, 0 * hot, exact(1)), (0 * dense, hot, exact(1))):
+        with pytest.raises(ChemError, match="a star needs a density, a temperature"):
+            fusion.power_of_protons(*gas)
+    with pytest.raises(ChemError, match="too dense or too cool"):
+        fusion.helped_by_electrons(fusion.nitrogen, 10**6 * dense, hot, exact("0.7"))
+
+
+def test_starlight_matches_tables() -> None:
+    """Sirius gives 24.74 suns, which is 3.483 magnitudes brighter, worked out by hand."""
+    light, sun = use("starlight"), use("orbits").sun
+    apart = light.magnitudes_apart(exact("24.74") * sun.brightness, sun.brightness)
+    assert abs(apart - exact("3.483")) < exact("0.001")
+    assert light.places.gap(quantity("50000 K")) < exact("1e-6")
+
+
+def test_starlight_refuses_what_cannot_be() -> None:
+    light = use("starlight")
+    with pytest.raises(ChemError, match="both must be above zero"):
+        light.magnitudes_apart(exact(0), exact(1))
+    with pytest.raises(ChemError, match="too crowded"):
+        light.ions_for_each_atom(quantity("13.6 eV"), quantity("5000 K"), quantity("1e28 m^-3"))
+
+
+def test_light_crosses_the_universe_the_same_in_finer_steps() -> None:
+    distances = use("distances")
+    for redshift in (exact("0.1"), exact(2)):
+        rough, fine = (distances.way_of_light(redshift, steps=n) for n in (32, 128))
+        assert close(rough, fine, "0.0001")
+
+
+def test_a_universe_of_matter_is_known_exactly() -> None:
+    """The way is 2 - 2 / sqrt(1 + z), which is 4/3 at a redshift of 8."""
+    assert close(use("distances").way_of_light(exact(8), exact(1), 128), exact(4) / 3, "0.0005")
+
+
+def test_distances_refuse_what_cannot_be() -> None:
+    distances = use("distances")
+    with pytest.raises(ChemError, match="too far away to tell"):
+        distances.distance_from_parallax(exact(0))
+    with pytest.raises(ChemError, match="light that is squeezed"):
+        distances.way_of_light(exact("-0.1"))
+
+
 @pytest.mark.parametrize("shape", ["7/10", "4/5", "9/10"])
 def test_formulas_for_stretched_orbits_hold_as_far_as_their_range_says(shape: str) -> None:
     """Steps of one size were far too long where such an orbit passes its closest point."""
@@ -346,3 +405,135 @@ def test_the_most_stretched_orbits_are_outside_the_range() -> None:
         orbits.two_body_period(size, exact("0.91"), orbits.sun.pull, orbits.earth.pull)
     with pytest.raises(ChemError, match="eccentricity is at most 0"):
         use("exoplanets").wobble_speed(orbits.sun.pull, orbits.earth.pull, size, exact("0.91"))
+
+
+def test_fusion_stops_where_the_strength_is_no_longer_known() -> None:
+    """The straight line for nitrogen falls below nothing at 500 keV, far beyond its range."""
+    fusion = use("star_fusion")
+    assert not fusion.tunnelling_rate.applies(fusion.nitrogen, quantity("1e9 K"))
+    for pair, hottest in ((fusion.protons, "27e6 K"), (fusion.nitrogen, "37e6 K")):
+        assert fusion.tunnelling_rate.applies(pair, quantity(hottest))
+        assert fusion.tunnelling_rate.gap(pair, quantity(hottest)) < exact("0.005")
+
+
+def test_stars_refuse_gas_that_cannot_be() -> None:
+    fusion, sun = use("star_fusion"), use("orbits").sun
+    here, mass = fusion.sun_middle, use("stars").solar_mass
+    with pytest.raises(ChemError, match="a share of hydrogen up to 1"):
+        fusion.helped_by_electrons(fusion.protons, here.density, here.temperature, exact(3))
+    with pytest.raises(ChemError, match="helpers cannot be fewer than none"):
+        fusion.power_of_carbon(here.density, here.temperature, here.hydrogen, exact(-1))
+    with pytest.raises(ChemError, match="a power above zero"):
+        fusion.neutrinos_at(-sun.brightness, quantity("1 au"))
+    with pytest.raises(ChemError, match="add up to more than all of the gas"):
+        fusion.whole_star(mass, sun.radius, exact("0.8"), exact("0.5"), here.helpers)
+    for every in (0, 200):
+        with pytest.raises(ChemError, match="from every layer to every 8th"):
+            fusion.whole_star(mass, sun.radius, exact("0.7"), exact("0.28"), here.helpers, every)
+
+
+def test_atoms_refuse_light_and_gas_that_cannot_be() -> None:
+    light, heat = use("starlight"), quantity("5000 K")
+    some = quantity("1e20 m^-3")
+    for energy, electrons in (("-5 eV", some), ("5 eV", -some), ("5 eV", 0 * some)):
+        with pytest.raises(ChemError, match="an energy and a number of electrons above zero"):
+            light.ions_for_each_atom(quantity(energy), heat, electrons)
+    with pytest.raises(ChemError, match="a pressure and a temperature above zero"):
+        light.hydrogen_ready_for_lines(heat, quantity("-1 Pa"))
+
+
+def test_light_crosses_only_a_universe_that_can_be() -> None:
+    distances = use("distances")
+    for matter in (exact(2), exact(-1)):
+        assert not distances.way_nearby.applies(exact("0.1"), matter)
+        with pytest.raises(ChemError, match="a share of matter from 0 to 1"):
+            distances.way_of_light(exact(1), matter)
+    with pytest.raises(ChemError, match="light itself weighed too much"):
+        distances.way_of_light(exact(1500))
+    with pytest.raises(ChemError, match="at least one step"):
+        distances.way_of_light(exact(1), steps=0)
+
+
+def test_the_sway_of_stars_has_the_error_that_gaia_gives() -> None:
+    """0.0599 and 0.0499 thousandths of an arcsecond. Once they were a thousand times too small."""
+    sways = use("distances").sways
+    for name, error in (("61 Cygni", "0.0599"), ("Proxima Centauri", "0.0499")):
+        assert close(sways[name].error, 3 * exact(error) / 1000, "0.01")
+
+
+def test_electrons_have_places_in_cool_stars_too() -> None:
+    """The sum over waves holds at any heat, until electrons come near the speed of light."""
+    light = use("starlight")
+    for heat in ("500 K", "2400 K", "1e6 K"):
+        assert light.places.gap(quantity(heat)) < exact("1e-6")
+    cool = light.ions_for_each_atom(quantity("4.34 eV"), quantity("2400 K"), quantity("1e18 m^-3"))
+    assert cool > 0
+    for heat in ("0 K", "-5 K", "1e8 K"):
+        assert not light.places.applies(quantity(heat))
+
+
+@pytest.mark.parametrize("matter", ["0", "0.05", "0.315", "1"])
+def test_the_way_of_light_is_as_sure_as_it_says_for_any_share_of_matter(matter: str) -> None:
+    """Steps of equal size were 3% off at a redshift of 20, if there is no matter."""
+    way, share = use("distances").way_of_light, exact(matter)
+    for redshift, sure in ((exact(2), "0.0001"), (exact(20), "0.0005")):
+        assert close(way(redshift, share), way(redshift, share, 512), sure)
+
+
+def test_light_and_stars_refuse_what_they_used_to_answer() -> None:
+    light, fusion, sun = use("starlight"), use("star_fusion"), use("orbits").sun
+    for distance in ("0 au", "-1 au"):
+        with pytest.raises(ChemError, match="a distance above zero"):
+            light.apparent_magnitude(sun.brightness, quantity(distance))
+    for states in (0, -1):
+        with pytest.raises(ChemError, match="at least some states"):
+            light.ions_for_each_atom(
+                quantity("5 eV"), quantity("5000 K"), quantity("1e20 m^-3"), states
+            )
+    with pytest.raises(ChemError, match="a temperature above zero"):
+        light.colour(quantity("0 K"))
+    with pytest.raises(ChemError, match="helium cannot be less than none"):
+        fusion.whole_star(
+            solar_mass(), sun.radius, exact("0.7"), exact("-0.1"), fusion.sun_middle.helpers
+        )
+    with pytest.raises(ChemError, match="m\\^2"):
+        fusion.neutrinos_at(quantity("1 kg"), quantity("1 au"))
+    for heat in ("1e9 K", "0 K"):
+        with pytest.raises(ChemError, match="Most pairs fuse at"):
+            fusion.steepness(fusion.nitrogen, quantity(heat))
+
+
+@pytest.mark.parametrize(("heat", "push"), [("9900 K", "20 Pa"), ("20000 K", "200 Pa")])
+def test_lifted_atoms_whole_atoms_and_ions_make_up_all_hydrogen(heat: str, push: str) -> None:
+    """The share of lifted atoms was once divided by the ions for each atom in the first level."""
+    light, hydrogen, proton = use("starlight"), use("hydrogen"), use("isotopes").isotope(H, 1)
+    warm = use("constants").boltzmann * quantity(heat)
+    first, second = (hydrogen.energy(n, proton) for n in (1, 2))
+    lifted = 4 * exp((first - second) / warm)
+    electrons = light.electrons_at(quantity(push), quantity(heat))
+    ions = light.places(quantity(heat)) / electrons / 2 * exp(first / warm)
+    found = light.hydrogen_ready_for_lines(quantity(heat), quantity(push))
+    assert close(found, lifted / (1 + lifted + ions), "1e-12")
+
+
+def test_hydrogen_is_refused_where_levels_that_were_left_out_matter() -> None:
+    light = use("starlight")
+    hot = quantity("100000 K")
+    crowded = light.places(hot) / 100 * use("constants").boltzmann * hot
+    with pytest.raises(ChemError, match="higher levels hold over a hundredth"):
+        light.hydrogen_ready_for_lines(hot, crowded)
+    with pytest.raises(ChemError, match="a temperature above zero"):
+        light.hydrogen_ready_for_lines(quantity("0 K"), quantity("20 Pa"))
+
+
+def test_without_helpers_carbon_gives_no_power_at_any_heat() -> None:
+    """In cool gas this once failed, as nitrogen cannot fuse there, and nothing was to fuse."""
+    fusion, gas = use("star_fusion"), (quantity("1 kg/m^3"), quantity("1e6 K"), exact("0.7"))
+    assert fusion.power_of_carbon(*gas, 0) == quantity("0 W/kg")
+    with pytest.raises(ChemError, match="a share of hydrogen up to 1"):
+        fusion.power_of_carbon(gas[0], gas[1], exact(2), 0)
+    mix = exact("0.7"), exact("0.28")
+    star = fusion.whole_star(solar_mass(), use("orbits").sun.radius, *mix, 0)
+    assert star > quantity("0 W")
+    with pytest.raises(ChemError, match="a mass and a radius above zero"):
+        fusion.whole_star(0 * solar_mass(), use("orbits").sun.radius, *mix, 0)

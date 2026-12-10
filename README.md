@@ -257,8 +257,7 @@ from chemlean import *
 
 orbitals = use("molecular_orbitals")
 
-# Two oxygen atoms, as far apart as measured. The unit is the size of a hydrogen atom.
-distance = exact("2.28")
+distance = exact("2.28")  # As measured. The unit is the size of a hydrogen atom.
 
 # Electrons are small magnets. In pairs they cancel, and two unpaired ones do not.
 magnetic = orbitals.in_pairs(O, O, distance, unpaired=2)
@@ -277,45 +276,27 @@ from chemlean import *
 orbitals = use("molecular_orbitals")
 correlation = use("electron_correlation")
 
-# First let each electron feel only the average of the others.
+# First each electron feels only the average of the others. Then they dodge each other.
 nitrogen = orbitals.in_pairs(N, N, exact("2.07"))
-
-# Then let them dodge. The cutoff leaves out arrangements that hardly matter.
 dodging = correlation.correlated(nitrogen, cutoff=exact("1e-4"))
-
 # The strength of a bond is the energy it takes to pull the atoms apart.
 apart = 2 * orbitals.alone(N, unpaired=3)
 assert apart - dodging.energy > 3 * (apart - nitrogen.energy)
 ```
 
 In benzene the electrons can be arranged in 24 million billion ways, so listing them is hopeless.
-But most are several separate events at once, and coupled clusters only need to know each event. For
-nitrogen, where both ways can be done, they agree:
-
-```python
-from chemlean import *
-
-orbitals = use("molecular_orbitals")
-correlation = use("electron_correlation")
-clusters = use("coupled_clusters")
-
-nitrogen = orbitals.in_pairs(N, N, exact("2.07"))
-
-# One way lists the arrangements of the electrons, and the other only single events.
-listed = correlation.correlated(nitrogen, cutoff=exact("1e-4")).energy
-from_events = clusters.estimate(clusters.Clusters(nitrogen))
-
-# In hartrees, the unit of energy in atoms. The bond in nitrogen is about a third of one.
-assert abs(from_events - listed) < exact("0.003")
-```
-
+But most are several separate events at once, and `coupled_clusters` only needs to know each event.
 [`examples/benzene.chem.py`](https://github.com/tinyhumansai/chemlean/blob/main/examples/benzene.chem.py)
-does this for benzene in about half a minute, and finds how much stronger it is than its bonds.
-
+finds how much stronger benzene is than its bonds.
 [`examples/carbon_monoxide_and_steam.chem.py`](https://github.com/tinyhumansai/chemlean/blob/main/examples/carbon_monoxide_and_steam.chem.py)
-works out the heat of a reaction the same way. Average bond energies get its direction wrong, and the
-electrons get it right. Such heats were 15 to 51 kJ/mol off in five reactions, so a small one only
-hints at the direction.
+works out the heat of a reaction the same way, and gets its direction right where average bond
+energies do not. But such heats were 15 to 51 kJ/mol off in five reactions, so do not trust small ones.
+
+Most computed chemistry uses only the density of the electrons (density functional theory). Nobody
+knows the exact rule for its energy, but good guesses cost little and get bonds nearly right.
+[`examples/bond_strengths.chem.py`](https://github.com/tinyhumansai/chemlean/blob/main/examples/bond_strengths.chem.py)
+compares three of them. Nitrogen comes out at 994 kJ/mol, where 958 is measured. Oxygen is a fifth too
+strong, and for bonds that are pulled apart the library refuses to use them.
 
 Let go of two hydrogen nuclei, and their electrons pull them into a bond that swings. The program is
 told nothing about the bond, and still finds how much slower it swings in heavy hydrogen:
@@ -367,7 +348,7 @@ counted = bond_angle(N, (H, H, H))  # 109.5 degrees
 assert abs(counted / simulated - 1) < exact("0.06")
 ```
 
-### Stars and black holes
+### Stars, planets, and black holes
 
 The same laws reach the sky. A white dwarf is what is left of a star like the Sun. Nothing holds it
 up but electrons that refuse to share a state, and built from them shell by shell, it comes out about
@@ -377,10 +358,8 @@ size of the shadow in the pictures of 2019 and 2022:
 ```python
 from chemlean import *
 
-dead_stars = use("compact_stars")
-paths = use("black_hole_paths")
-solar_mass = use("stars").solar_mass
-solar_radius = use("orbits").sun.radius
+dead_stars, paths, distances = use("compact_stars"), use("black_hole_paths"), use("distances")
+solar_mass, solar_radius = use("stars").solar_mass, use("orbits").sun.radius
 
 # This one weighs 0.573 suns, as much as 40 Eridani B, a white dwarf near us.
 dwarf = dead_stars.white_dwarf_of(exact("0.573") * solar_mass)
@@ -389,44 +368,26 @@ assert abs(dwarf.radius / solar_radius - exact("0.0130")) < exact("0.0003")
 # How far to the side of the hole light is aimed. The unit is half the radius of the hole.
 assert paths.is_caught(exact("5.19"))
 assert not paths.is_caught(exact("5.20"))
+
+# Light that was stretched to twice its length came from a galaxy that is this far away today.
+assert distances.distance_in_space(1) > 10**10 * distances.light_year
 ```
 
 [One experiment](https://github.com/tinyhumansai/chemlean/blob/main/examples/experiments/picture_of_a_black_hole.chem.py)
 draws the black hole itself. Real neutron stars are heavier than this library can explain, since it
 lacks the forces between neutrons, and it says so.
 
-### Planets that pull on each other
-
-Planets go around the Sun on ellipses, and turn each other's ellipses a little. For Mercury, Newton's
-laws give 532 arcseconds a century. Two centuries of sightings gave 574, and the rest is Einstein's:
-
-```python
-from chemlean import *
-
-solar_system = use("solar_system")
-planets = solar_system.planets
-century = quantity("36525 day")
-arcsecond = pi / 180 / 3600
-
-# How far the pulls of the seven other planets turn the orbit of Mercury.
-turned = sum(
-    solar_system.turned_by(planets["mercury"], other) * century / arcsecond
-    for name, other in planets.items()
-    if name != "mercury"
-)
-assert 532 < turned < 533
-```
-
-The star 51 Pegasi comes and goes by 59 metres a second, because of a planet that nobody sees.
-[One experiment](https://github.com/tinyhumansai/chemlean/blob/main/examples/experiments/first_exoplanet.chem.py)
-finds it in the numbers of 1995, without being told where to look.
+The [planets](https://github.com/tinyhumansai/chemlean/blob/main/src/lib/astronomy/solar_system.chem.py)
+turn each other's orbits a little, and leave 42 arcseconds a century of Mercury's to Einstein.
+[Other experiments](https://github.com/tinyhumansai/chemlean/blob/main/examples/experiments/README.md)
+find the first planet of another star, and read from the galaxies of 1929 that the universe grows.
 
 ## Famous experiments
 
 [`examples/experiments/`](https://github.com/tinyhumansai/chemlean/blob/main/examples/experiments)
 repeats experiments that changed physics and chemistry, such as the eclipse that made Einstein
-famous and the first chain reaction. Each compares the library with a published measurement or a
-step-by-step simulation, and says where they disagree.
+famous, the first chain reaction, and the first teleportation. Each compares the library with a
+published measurement or a step-by-step simulation, and says where they disagree.
 
 In the [double slit](https://github.com/tinyhumansai/chemlean/blob/main/examples/experiments/double_slit.chem.py),
 electrons are fired one at a time at a wall with two slits. This is the heart of it:
@@ -489,7 +450,8 @@ given, and tests cases against them without proving them. It also cannot know wh
 reaction really happens. An
 [early decision](https://github.com/tinyhumansai/chemlean/blob/main/docs/adr/0002-embed-the-language-in-python.md)
 explains why, and the [roadmap](https://github.com/tinyhumansai/chemlean/blob/main/ROADMAP.md) has
-what is missing.
+what is missing. A program can also
+[search for laws](https://github.com/tinyhumansai/chemlean/blob/main/docs/learn.md#search-and-keep-every-guess), and keep each guess.
 
 ## Use it with an agent
 
