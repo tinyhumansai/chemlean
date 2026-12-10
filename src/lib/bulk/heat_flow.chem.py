@@ -1,0 +1,514 @@
+"""Heat on the move: conduction, cooling, expansion, radiation, and the churning of a warmed layer.
+
+Heat flows down a temperature slope at a rate set by the conductivity of what it crosses (Fourier).
+Where it piles up, the temperature changes as the heat equation says. A warm body also swells,
+glows, and cools towards its surroundings. A fluid warmed from below starts to churn once the
+Rayleigh number passes a published value. Heat never moves by itself from cold to hot.
+"""
+
+from chemlean import *
+from chemlean.units import middle
+
+_constants = use("constants")
+_calculus = use("calculus")
+_matter = use("matter")
+_simulation = use("simulation")
+_solids = use("solids")
+_statistical = use("statistical_mechanics")
+_thermodynamics = use("thermodynamics")
+
+_sigma = _constants.stefan_boltzmann
+_K = quantity("1 K")
+_wm = "W m^-1 K^-1"
+
+# Pure metals near 300 K. Conductivity: Wikipedia, "Thermal conductivities of the elements"
+# (Lange's Handbook, 300 K). Resistivity: Wikipedia, "Electrical resistivities of the elements
+# (data page)", 300 K column. Each is (conductivity, resistivity). The tables give no uncertainty,
+# so each number carries one unit in its last digit.
+_TABLES = "Wikipedia, Thermal conductivities / Electrical resistivities of the elements, 300 K"
+_metals = {
+    "copper": (measured(f"401(1) {_wm}", _TABLES), measured("17.25(1) nohm m", _TABLES)),
+    "aluminium": (measured(f"237(1) {_wm}", _TABLES), measured("27.33(1) nohm m", _TABLES)),
+    "silver": (measured(f"429(1) {_wm}", _TABLES), measured("16.29(1) nohm m", _TABLES)),
+    "gold": (measured(f"318(1) {_wm}", _TABLES), measured("22.71(1) nohm m", _TABLES)),
+    "iron": (measured(f"80.4(1) {_wm}", _TABLES), measured("99.8(1) nohm m", _TABLES)),
+}
+# Liquid water at 20 C, from Wikipedia, "Water (data page)", table row 20 C: volume 1.0018 dm^3/kg,
+# heat capacity 4.183 kJ/(kg K), expansion 0.209e-3 /K, conductivity 598.4 mW/(m K), viscosity
+# 1001 uPa s. Again one unit in the last digit.
+_WATER = "Wikipedia, Water (data page), 20 C row"
+_volume = measured("1.0018(1)e-3 m^3/kg", _WATER)
+_heat = measured("4183(1) J kg^-1 K^-1", _WATER)
+_expansion = measured("0.209(1)e-3 K^-1", _WATER)
+_water_viscosity = measured("1001(1)e-6 Pa s", _WATER) * _volume
+_water_spread = measured(f"0.5984(1) {_wm}", _WATER) * _volume / _heat
+
+
+def _thick(flux, conductivity, thickness, hot, cold):
+    """The slab is at least a micrometre thick: in a thinner film heat can fly across unhindered.
+
+    The cut is that of silicon at room temperature: its heat-carrying lattice waves go about
+    300 nm before they scatter (Ju and Goodson, Appl. Phys. Lett. 74, 3005, 1999), and films
+    thinner than about 1 um show a size effect (Goodson, "Thermal conduction in silicon micro- and
+    nanostructures"). It is a floor and no guarantee: some waves go further, and a silicon
+    membrane departs from Fourier's law at 1 to 10 um (Johnson et al., Phys. Rev. Lett. 110,
+    025901, 2013). At low temperature the free paths are longer still.
+    """
+    return thickness >= quantity("1 um")
+
+
+@law(when=_thick)
+def fourier(flux, conductivity, thickness, hot, cold):
+    """Heat flows from hot to cold, per area, as conductivity times temperature drop per length."""
+    return agrees(flux, conductivity * (hot - cold) / thickness)
+
+
+def resistance(thickness, conductivity):
+    """How much a layer holds back heat: its thickness over its conductivity, for a unit of area."""
+    return thickness / conductivity
+
+
+def layered_flux(layers, hot, cold):
+    """The steady heat flow per area through layers in a row, each as (thickness, conductivity)."""
+    return (hot - cold) / sum(resistance(d, k) for d, k in layers)
+
+
+def temperatures_between(layers, hot, cold):
+    """The temperature at each face of the layers, from the hot side to the cold."""
+    flux, faces = layered_flux(layers, hot, cold), [hot]
+    for d, k in layers:
+        faces.append(faces[-1] - flux * resistance(d, k))
+    return faces
+
+
+@law
+def steady_layers(flux, layers, faces):
+    """In steady flow the same heat crosses every layer, and each one obeys Fourier's law."""
+    return all(
+        agrees(faces[i] - faces[i + 1], flux * resistance(d, k)) for i, (d, k) in enumerate(layers)
+    )
+
+
+def diffusivity(conductivity, density, heat_capacity):
+    """How fast a temperature spreads: conductivity over density times heat per mass and degree."""
+    return conductivity / (density * heat_capacity)
+
+
+@law
+def heat_equation(temperature, rate, place, time):
+    """Where a slope of temperature bends, the temperature changes: T_t = D T_xx.
+
+    `temperature` takes a place and a time, and `rate` is the diffusivity D. This is Fourier's
+    law together with the conservation of heat.
+    """
+    x, t = _calculus.variables(place, time, order=2)
+    found = temperature(x, t)
+    change = _calculus.derivative(found, 1).value
+    return agrees(change, rate * _calculus.derivative(found, 0, 0).value)
+
+
+def hump(amplitude, length, rate):
+    """A smooth hump on a rod with both ends held at 0, fading: a solution of the heat equation."""
+
+    def temperature(x, t):
+        fade = _calculus.exponential(-(pi**2) * rate * t / length**2)
+        return amplitude * _calculus.sine(pi * x / length) * fade
+
+    return temperature
+
+
+_CELLS = 21
+
+
+def _let_a_rod_cool(amplitude, length, rate, time):
+    """Cut a rod into 21 cells that pass heat to their neighbours, and follow them in small steps.
+
+    Both ends are held at 0. The rod starts as a hump, and the temperature of the middle cell is
+    read after the time. No cell knows anything but its two neighbours.
+    """
+    share = rate / (length / _CELLS) ** 2
+
+    def rule(state):
+        ghosts = (-state[0], *state, -state[-1])
+        return tuple(share * (ghosts[i] - 2 * ghosts[i + 1] + ghosts[i + 2]) for i in range(_CELLS))
+
+    start = [amplitude * middle(sin(pi * (2 * i + 1) / (2 * _CELLS))) for i in range(_CELLS)]
+    count = 2 + int(middle(2 * time * share).value)
+    return _simulation.follow(rule, start, time / count, count)[-1][_CELLS // 2]
+
+
+def _watched_briefly(amplitude, length, rate, time):
+    """The rod is watched for at most a quarter of L^2 / D, so that the hump has not faded far."""
+    return 4 * rate * time <= length**2
+
+
+@reduction(
+    of=_let_a_rod_cool,
+    when=_watched_briefly,
+    tried=[
+        (quantity("1 K"), quantity("1 m"), quantity("1e-4 m^2/s"), quantity("1000 s")),
+        (quantity("30 K"), quantity("0.2 m"), quantity("4e-5 m^2/s"), quantity("250 s")),
+    ],
+    within=exact("0.01"),
+)
+def rod_middle(amplitude, length, rate, time):
+    """A rod that starts as one smooth hump keeps its shape and fades by e^(-pi^2 D t / L^2).
+
+    Approximate: the 21 cells make the raw rod fade slower, as their rate is 4 sin^2(pi / 42) times
+    21^2 D / L^2 and not pi^2 D / L^2: the exponent is off by 0.19%. The error in the answer is
+    that share of the exponent, so it grows with the time, and the range keeps D t / L^2 under a
+    quarter, where it is under 0.5%. A rod cut into fewer cells would be further off: the raw
+    rod always has 21.
+    """
+    return amplitude * exp(-(pi**2) * rate * time / length**2)
+
+
+def _near(now, start, surroundings, *rest):
+    """The body is within a thirtieth of its surroundings' absolute temperature of them."""
+    return abs(start - surroundings) * 30 <= surroundings
+
+
+def _close(start, surroundings, *rest):
+    """The lump is within a thirtieth of its surroundings' absolute temperature of them."""
+    return abs(start - surroundings) * 30 <= surroundings
+
+
+@law(when=_near)
+def newton_cooling(now, start, surroundings, time_constant, elapsed):
+    """A body's temperature difference from its surroundings fades as e^(-t / tau) (Newton).
+
+    Approximate: it needs heat lost in proportion to the difference, which radiation is only for
+    small differences.
+    """
+    return agrees(now - surroundings, (start - surroundings) * exp(-elapsed / time_constant))
+
+
+def _let_a_lump_glow(start, surroundings, capacity, area, emissivity, time):
+    """A lump loses heat only by glowing, at e * sigma * A * (T^4 - T_s^4), and gains none back.
+
+    It is followed in 200 steps, and its temperature above the surroundings is read at the end.
+    """
+
+    def rule(state):
+        return (-emissivity * _sigma * area * (state[0] ** 4 - surroundings**4) / capacity,)
+
+    return _simulation.follow(rule, [start], time / 200, 200)[-1][0] - surroundings
+
+
+def _lump(start, time, capacity="100 J/K"):
+    return (start, quantity("300 K"), quantity(capacity), quantity("0.02 m^2"), exact("0.9"), time)
+
+
+@reduction(
+    of=_let_a_lump_glow,
+    when=_close,
+    tried=[
+        _lump(quantity("310 K"), quantity("600 s")),
+        _lump(quantity("296 K"), quantity("5000 s"), "500 J/K"),
+    ],
+    within=exact("0.05"),
+)
+def glowing_lump(start, surroundings, capacity, area, emissivity, time):
+    """A lump that glows towards its surroundings follows Newton's law, with 4 e sigma A T^3 / C.
+
+    Approximate: the rate is taken at the temperature of the surroundings, so a warmer lump cools
+    a little faster than this says.
+    """
+    rate = 4 * emissivity * _sigma * area * surroundings**3 / capacity
+    return (start - surroundings) * exp(-rate * time)
+
+
+def _modest(change, length, coefficient, temperature_change):
+    """The temperature changes by at most 30 K: a metal's coefficient then moves by under 5%."""
+    return abs(temperature_change) <= quantity("30 K")
+
+
+@law(when=_modest)
+def linear_expansion(change, length, coefficient, temperature_change):
+    """A rod grows in proportion to its length and to the temperature change: dL = a L dT.
+
+    Approximate: to 5%, as the coefficient itself changes with temperature. A change that is
+    only known to a few percent counts as holding when its bounds reach the prediction, and
+    a bound wider than a fifth of the prediction is refused.
+    """
+    predicted = coefficient * length * temperature_change
+    return agrees(change, predicted, within=abs(predicted) / 5) or (
+        abs(change - predicted) <= abs(predicted) / 20
+    )
+
+
+def _same_colour(emissivity, emitted, absorptivity, absorbed):
+    """Both are for the same wavelength of light (and the same direction and polarization)."""
+    return emitted == absorbed
+
+
+@law(when=_same_colour)
+def kirchhoff(emissivity, emitted, absorptivity, absorbed):
+    """A surface gives off as large a share of the black-body glow as it absorbs (Kirchhoff)."""
+    return emissivity == absorptivity
+
+
+def rayleigh(gap, drop, expansion, viscosity, rate):
+    """How strongly buoyancy drives a layer, against what holds it back (viscosity is kinematic)."""
+    return _constants.standard_gravity * expansion * drop * gap**3 / (viscosity * rate)
+
+
+_CRITICAL = exact("1708")
+
+
+def _wide_and_warmed_below(churning, gap, width, drop, expansion, viscosity, rate):
+    """The layer is warmer below and at least ten times wider than deep, so sides hardly matter."""
+    return drop > 0 * drop and width >= 10 * gap
+
+
+@law(when=_wide_and_warmed_below)
+def convection_onset(churning, gap, width, drop, expansion, viscosity, rate):
+    """Between two flat plates a fluid churns exactly when the Rayleigh number is above 1708.
+
+    This is a published number for plates that hold the fluid still at both faces (Koschmieder,
+    quoted by Wikipedia, "Rayleigh-Benard convection").
+    """
+    return churning == (rayleigh(gap, drop, expansion, viscosity, rate) > _CRITICAL)
+
+
+@theorem
+def a_centimetre_of_copper_passes_400_kilowatts_per_square_metre():
+    """Conductivity of copper is 401 W/(m K), from Lange's Handbook at 300 K (see above)."""
+    k, d, hot, cold = _metals["copper"][0], quantity("1 cm"), quantity("310 K"), quantity("300 K")
+    flux, one, wide = quantity("401000 W/m^2"), quantity("1 W/m^2"), quantity("1 W/m/K")
+    return (
+        fourier(flux, k, d, hot, cold)
+        and not fourier(2 * flux, k, d, hot, cold)
+        and not fourier(-flux, k, d, hot, cold)
+        and not fourier.applies(one, wide, quantity("2 nm"), hot, cold)
+        and fourier.applies(one, wide, quantity("1 um"), hot, cold)
+    )
+
+
+@theorem
+def heat_never_flows_from_cold_to_hot():
+    """Fourier's flow makes entropy, as the second law needs. The reverse flow would destroy it."""
+    k, d = _metals["aluminium"][0], quantity("5 mm")
+    hot, cold = quantity("350 K"), quantity("290 K")
+    flux = k * (hot - cold) / d
+    heat = flux * quantity("1 m^2 s")
+    return _thermodynamics.second_law(-heat / hot, heat / cold) and not (
+        _thermodynamics.second_law(heat / hot, -heat / cold)
+    )
+
+
+@theorem
+def metals_carry_heat_with_the_electrons_that_carry_charge():
+    """Wiedemann and Franz: k * rho / T is about (pi^2/3) (k_B / e)^2 for every metal, not exactly.
+
+    The measured conductivities and resistivities come from two tables (see above). At 300 K the
+    ratio to the law's constant is off by: copper 5.6% low, aluminium 11.6% low, silver 4.6% low,
+    gold 1.5% low, iron 9.5% high (each good to about 1%, from the tables' last digit). Each is
+    checked against its own range below. The law is not exact at this temperature, and this program
+    does not show why. A factor of 2 or 3 in the constant would be off by far more for every metal.
+    """
+    lorenz = pi**2 / 3 * (_constants.boltzmann / _constants.elementary_charge) ** 2
+    r = {name: k * rho / quantity("300 K") / lorenz for name, (k, rho) in _metals.items()}
+    one, ranges = (
+        exact("1"),
+        {
+            "copper": (exact("0.04"), exact("0.07")),
+            "aluminium": (exact("0.10"), exact("0.13")),
+            "silver": (exact("0.03"), exact("0.06")),
+        },
+    )
+    return (
+        all(lo < one - r[name] < hi for name, (lo, hi) in ranges.items())
+        and abs(r["gold"] - one) < exact("0.03")
+        and exact("0.08") < r["iron"] - one < exact("0.11")
+        and all(
+            abs(x * f - one) > exact("0.3")
+            for x in r.values()
+            for f in (exact("1/2"), exact("1/3"), 2, 3)
+        )
+    )
+
+
+@theorem
+def layers_in_a_row_add_their_resistances():
+    """Five millimetres of copper and of iron: the iron holds back most heat, in either order."""
+    copper, iron = _metals["copper"][0], _metals["iron"][0]
+    layers = [(quantity("5 mm"), copper), (quantity("5 mm"), iron)]
+    hot, cold = quantity("400 K"), quantity("300 K")
+    flux = layered_flux(layers, hot, cold)
+    faces = temperatures_between(layers, hot, cold)
+    swapped = temperatures_between(layers[::-1], hot, cold)
+    side_by_side = (hot - cold) * (copper + iron) / quantity("10 mm")
+    return (
+        steady_layers(flux, layers, faces)
+        and agrees(faces[-1], cold)
+        and agrees(layered_flux(layers[::-1], hot, cold), flux)
+        and faces[1] > quantity("380 K")
+        and swapped[1] < quantity("320 K")
+        and not steady_layers(side_by_side, layers, faces)
+    )
+
+
+@theorem
+def diffusivity_of_copper_and_water_agree_with_laser_flash_measurements():
+    """Measured at 25 C by the laser flash method: copper 111 mm^2/s, water 0.143 mm^2/s.
+
+    Both are from Wikipedia, "Thermal diffusivity" (Casalegno 2010; Blumm and Lindemann), with one
+    unit in the last digit as the uncertainty. They were not worked out from conductivity.
+    Copper: conductivity at 300 K (see above), its heat capacity 0.385 J/(g K) at 25 C (CRC, in
+    Wikipedia, "Heat capacities of the elements (data page)"), and its density from the crystal
+    (`solids`), whose edge is 3.61491 A at 25 C (Straumanis and Yu, Acta Cryst. A25, 676, 1969,
+    https://journals.iucr.org/paper?a06566=). This gives 116.6 mm^2/s, 5.0% above the flash value.
+    The bounds of the three tables add up to 4.6% and the samples differ, so the claim is made
+    to 10%, which is the gap and its bound. Water uses the 25 C row of "Water (data page)":
+    607.2 mW/(m K), volume 1.0029 dm^3/kg, and agrees within the bounds (1.8% high).
+    """
+    edge = measured("3.61491(1)e-10 m", "Straumanis and Yu 1969, a(25 C) = 3.61491 A")
+    density = _solids.crystal_density(Cu, _solids.face_centred, edge)
+    capacity = measured(
+        "0.385(1) J g^-1 K^-1", "Wikipedia, Heat capacities of the elements, Cu, CRC"
+    )
+    copper = diffusivity(_metals["copper"][0], density, capacity)
+    flash = measured(
+        "111(1) mm^2/s", "Wikipedia, Thermal diffusivity, copper at 25 C (laser flash)"
+    )
+    water = measured(f"0.6072(1) {_wm}", _WATER) * measured("1.0029(1)e-3 m^3/kg", _WATER) / _heat
+    water_flash = measured("0.143(1) mm^2/s", "Wikipedia, Thermal diffusivity, water at 25 C")
+    return (
+        abs(copper / flash - 1) < exact("0.10")
+        and agrees(water, water_flash)
+        and not agrees(2 * water, water_flash)
+        and not abs(2 * copper / flash - 1) < exact("0.3")
+    )
+
+
+@theorem
+def a_hump_on_a_rod_keeps_its_shape_as_it_fades():
+    rate, length, amplitude = quantity("1e-4 m^2/s"), quantity("1 m"), quantity("5 K")
+
+    def holds(place, time, d=rate):
+        return heat_equation(hump(amplitude, length, d), rate, quantity(place), quantity(time))
+
+    return all(holds(x, t) for x in ("0.2 m", "0.5 m") for t in ("10 s", "2000 s")) and not holds(
+        "0.5 m", "2000 s", 2 * rate
+    )
+
+
+@theorem
+def a_rod_of_cells_fades_as_the_smooth_solution_does():
+    """The reduction was tried on two rods when the file was checked. Here is one more."""
+    case = (quantity("2 K"), quantity("0.5 m"), quantity("2e-5 m^2/s"), quantity("800 s"))
+    edge = (quantity("2 K"), quantity("0.5 m"), quantity("2e-5 m^2/s"), quantity("3125 s"))
+    late = (quantity("2 K"), quantity("0.5 m"), quantity("2e-5 m^2/s"), quantity("12500 s"))
+    return (
+        rod_middle.gap(*case) < exact("0.01")
+        and rod_middle(*case) < quantity("1.1 K")
+        and rod_middle.applies(*edge)
+        and rod_middle.gap(*edge) < exact("0.005")
+        and not rod_middle.applies(*late)
+        and rod_middle.gap(*late) > exact("0.01")
+    )
+
+
+@theorem
+def a_warm_lump_cools_as_newton_says_but_not_when_far_above_its_surroundings():
+    near, far = (
+        _lump(quantity("305 K"), quantity("500 s")),
+        _lump(quantity("500 K"), quantity("500 s")),
+    )
+    tau = quantity("100 J/K") / (
+        4 * exact("0.9") * _sigma * quantity("0.02 m^2") * quantity("300 K") ** 3
+    )
+    now = quantity("300 K") + glowing_lump(*near)
+    args = (quantity("305 K"), quantity("300 K"))
+    return (
+        glowing_lump.applies(*near)
+        and not glowing_lump.applies(*far)
+        and glowing_lump.gap(*far) > exact("0.5")
+        and newton_cooling(now, *args, tau, quantity("500 s"))
+        and not newton_cooling(now, *args, tau / 2, quantity("500 s"))
+        and not newton_cooling.applies(
+            quantity("400 K"), quantity("500 K"), quantity("300 K"), tau, tau
+        )
+    )
+
+
+@theorem
+def metals_shrink_from_293_k_to_273_k_as_their_coefficients_say():
+    """Measured contraction of copper, aluminium and gold, and each one's coefficient at 293 K.
+
+    From table 2.1 of Corruccini and Gniewek, NBS Monograph 29 (1961):
+    https://nvlpubs.nist.gov/nistpubs/Legacy/MONO/nbsmonograph29.pdf (copper 33, aluminium 45,
+    gold 27.8, in 1e-5 of the length; coefficients 16.7, 23.0, 14.1 in 1e-6 per kelvin). The
+    coefficient there comes from the same data, so the two are not fully independent. The table
+    rounds, so each number carries one unit in its last digit.
+    """
+    drop, length = quantity("-20 K"), quantity("1 m")
+    source = "Corruccini and Gniewek 1961, NBS Monograph 29, table 2.1"
+    metals = [("33(1)e-5", "16.7(1)e-6 K^-1"), ("45(1)e-5", "23.0(1)e-6 K^-1")]
+    metals.append(("27.8(1)e-5", "14.1(1)e-6 K^-1"))
+    return all(
+        linear_expansion(-measured(c, source) * length, length, measured(a, source), drop)
+        and not linear_expansion(
+            -2 * measured(c, source) * length, length, measured(a, source), drop
+        )
+        for c, a in metals
+    )
+
+
+@theorem
+def aluminium_cooled_to_80_k_is_beyond_a_steady_coefficient():
+    """Measured: aluminium shrinks by 391e-5 of its length from 293 K to 80 K (NBS Monograph 29).
+
+    A coefficient of 23.0e-6 per kelvin would give 490e-5, which is 25% too much.
+    """
+    source = "Corruccini and Gniewek 1961, NBS Monograph 29, table 2.1"
+    length, drop, a = quantity("1 m"), quantity("-213 K"), measured("23.0(1)e-6 K^-1", source)
+    shrink = -measured("391(1)e-5", source) * length
+    return not linear_expansion.applies(shrink, length, a, drop) and abs(
+        shrink / (a * length * drop) - 1
+    ) > exact("0.15")
+
+
+@theorem
+def a_surface_that_absorbs_more_than_it_gives_off_would_warm_by_itself():
+    """In a black enclosure at one temperature such a body would warm above it: cold to hot.
+
+    That is why Kirchhoff's law must hold. The black glow is the Stefan-Boltzmann law of
+    `statistical_mechanics`.
+    """
+    area, temperature, colour = quantity("1 m^2"), quantity("300 K"), quantity("500 nm")
+    # Heat per second taken from the enclosure: (absorbed share - emitted share) * sigma * A * T^4.
+    glow = _sigma * area * temperature**4
+    greedy = (exact("0.9") - exact("0.5")) * glow * quantity("1 s")
+    return (
+        _statistical.stefan_boltzmann(glow, area, temperature)
+        and kirchhoff(exact("0.8"), colour, exact("0.8"), colour)
+        and not kirchhoff(exact("0.5"), colour, exact("0.9"), colour)
+        and not kirchhoff.applies(exact("0.8"), colour, exact("0.3"), quantity("10 um"))
+        and greedy > 0 * greedy
+        and not _thermodynamics.second_law(-greedy / temperature, greedy / (temperature + _K))
+    )
+
+
+@theorem
+def a_centimetre_of_water_churns_when_the_bottom_is_a_tenth_of_a_degree_warmer():
+    """Water at 20 C: Ra = 1708 at a drop of about 0.12 K. A prediction, not a measurement."""
+    gap, wide = quantity("1 cm"), quantity("20 cm")
+    water = (_expansion, _water_viscosity, _water_spread)
+
+    def case(drop, churning, depth=gap, width=wide):
+        return (churning, depth, width, quantity(drop), *water)
+
+    return (
+        convection_onset(*case("0.11 K", False))
+        and convection_onset(*case("0.13 K", True))
+        and not convection_onset(*case("0.13 K", False))
+        and agrees(rayleigh(gap, quantity("0.12 K"), *water), _CRITICAL)
+        and agrees(
+            rayleigh(2 * gap, quantity("0.1 K"), *water),
+            8 * rayleigh(gap, quantity("0.1 K"), *water),
+        )
+        and not convection_onset.applies(*case("0.13 K", True, width=gap))
+        and not convection_onset.applies(*case("-0.13 K", False))
+    )
