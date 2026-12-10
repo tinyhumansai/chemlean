@@ -294,9 +294,14 @@ def a_dead_star_spreads_the_same_way():
 
 
 @theorem
-def a_weak_blast_is_refused():
+def a_strong_blast_is_accepted_and_a_weak_one_refused():
     """After the front has slowed to about the speed of sound, the air ahead pushes back."""
     density, outside = quantity("1.2 kg m^-3"), quantity("1 atm")
-    radius, time = quantity("1 km"), quantity("2 s")
-    energy = blast_energy(density, radius, time)
-    return not blast_wave.applies(energy, density, radius, time, outside)
+
+    def accepted(radius, time):
+        energy = blast_energy(density, radius, time)
+        return blast_wave.applies(energy, density, radius, time, outside)
+
+    return accepted(quantity("100 m"), quantity("10 ms")) and not accepted(
+        quantity("1 km"), quantity("2 s")
+    )

@@ -170,6 +170,15 @@ def the_ball_of_fire_grows_as_photographed():
 
 
 @theorem
+def the_front_was_strong_enough_in_every_photograph():
+    """Even at 185 m it pushed with over 10 times the pressure of the air, as the formula needs."""
+    return all(
+        blast_waves.blast_wave.applies(energy_, air_density, radius, time, air_pressure)
+        for energy_, (time, radius) in zip(read_off, late, strict=True)
+    )
+
+
+@theorem
 def the_photographs_need_about_17_kilotons_in_the_air():
     """Taylor found 16.8 thousand tons, of 4.25 GJ each, by hand. That is 71.4 TJ."""
     return abs(blast / quantity("71.4 TJ") - 1) < exact("0.02") and blast < found_later
