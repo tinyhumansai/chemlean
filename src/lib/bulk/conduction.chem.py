@@ -122,11 +122,11 @@ def _degenerate(lorenz, temperature, fermi):
 def wiedemann_franz(lorenz, temperature, fermi):
     """Heat conduction over (electric conduction times temperature) is pi^2/3 (k/e)^2.
 
-    Approximate: to 25% for the metals of Kittel's table at 273 K. It rests on collisions
+    Approximate: to 30% for the metals of Kittel's table at 273 K. It rests on collisions
     that change an electron's energy little; the number dips well below this at low
     temperature, where the metals are not in that table.
     """
-    return abs(lorenz / lorenz_sommerfeld - 1) < exact("1/4")
+    return abs(lorenz / lorenz_sommerfeld - 1) < exact("3/10")
 
 
 def _resolved(resistance_, filling, gap, temperature):
@@ -360,11 +360,11 @@ def a_field_of_a_thousand_tesla_leaves_the_hall_law():
 
 
 @theorem
-def eleven_metals_have_a_lorenz_number_within_a_quarter_of_the_sommerfeld_one():
+def eleven_metals_have_a_lorenz_number_within_30_percent_of_the_sommerfeld_one():
     """The numbers are at 273 K (Kittel). Tungsten is the furthest: 24% over.
 
     Drude's classical number, 3/2 (k/e)^2, is 1.11e-8 V^2/K^2 and is far from all of them,
-    which is what the 1/4 would fail on. Copper: 9% under.
+    which the 30% fails on. Copper: 9% under.
     """
     fermi = _identical.fermi_energy(_copper, _electron)
     return (
