@@ -134,9 +134,9 @@ to within 2 starts at 2,000 steps: 147 against 145. The 2 are starts where `fate
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Undecided, of the 6,543 bound | 86.3% | 73.2% | 45.0% | 21.2% | 9.5% | 6.3% |
 
-From 64,000 steps on, the share falls roughly as steps to the power -0.57: ten times the steps leave
-about a quarter. Half of the bound starts need more than about 27,000 steps. That would take about
-2,850 bits, and much more time than the runs here.
+From 64,000 steps on, the share falls roughly as steps to the power -0.58: ten times the steps leave
+about a quarter. Half of the bound starts need more than about 26,000 steps. That would take about
+2,750 bits, and much more time than the runs here.
 
 Against time instead of steps, the share falls more steeply the longer one waits:
 
@@ -153,7 +153,10 @@ last column is heading. The reason is that a body is often thrown on a very long
 much later. They count the time of breaking up in another way, and their starts are others, so only the
 power can be compared.
 
-If that law holds here, no budget settles all the starts, but the undecided share goes to zero.
+So no fixed budget settles every start, and each further gain costs far more. The undecided share need not
+go to zero either. The "figure eight" of three equal bodies is in this plane, and most motions very close
+to it stay together (Simó, [2002](https://doi.org/10.1090/conm/292/04926)). Those can never be settled by
+`fate`. Their share was not measured.
 
 ## Limits
 

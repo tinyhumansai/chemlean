@@ -3,7 +3,7 @@
 Every mass is 1 and gravity has strength 1. The bodies start in a line, at (-1, 0), (1, 0), and
 (0, 0). The first two move with velocity (a, b), and the third with (-2a, -2b). The starts are the
 middles of the cells of a square grid, with a and b between 0 and 1, so each start stands for the
-same area and no start lies on an edge, where bodies are sure to collide. `a` and `b` are fractions.
+same area. No start has a = 0 or b = 0, where bodies are sure to collide. `a` and `b` are fractions.
 
 For each start there are two answers:
 
