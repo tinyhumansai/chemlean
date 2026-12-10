@@ -350,11 +350,16 @@ def jupiter_moves_the_sun_by_more_than_its_own_radius():
 
 
 @theorem
-def newton_leaves_43_arcseconds_of_mercury_unexplained():
-    """Radio ranging to the MESSENGER spacecraft found a turn of 575.31 arcseconds per century.
+def newton_leaves_42_arcseconds_of_mercury_unexplained():
+    """Two centuries of sightings gave 574.1(6) arcseconds per century, and planets give 532.
 
-    That is from Park et al., AJ 153, 121 (2017). The pulls of the other planets come to 532, half
-    of it from Venus. What is left is what the curved spacetime around the Sun gives.
+    The sightings are from Clemence (Rev. Mod. Phys. 19, 361, 1947): 5599.74(41) as seen from here,
+    of which 5025.645(500) come from the slow turning of the Earth's axis. No relativity went into
+    either number. Half of the 532 is from Venus. Curved spacetime gives 43 more, which is 1.7
+    standard errors from what is left. Some later authors think that those errors are too small.
+
+    Spacecraft know the total far better, as 575.3100(15) (Park et al., AJ 153, 121, 2017). But that
+    is a sum which has Einstein's 42.98 in it already, so it cannot show that something is missing.
     """
     mercury = planets["mercury"]
     by = {
@@ -362,14 +367,14 @@ def newton_leaves_43_arcseconds_of_mercury_unexplained():
         for name, other in planets.items()
         if name != "mercury"
     }
-    left = measured("575.3100(15)", "Park et al., AJ 153, 121 (2017)") - sum(by.values())
-    path = mercury.path
-    each = _curved.turn_per_orbit(_sun.pull, path)
-    einstein = each * _century / mercury.year / _arcsecond
+    clemence = "Clemence, Rev. Mod. Phys. 19, 361 (1947)"
+    turn = measured("5599.74(41)", clemence) - measured("5025.645(500)", clemence)
+    left = turn - sum(by.values())
+    einstein = _curved.turn_per_orbit(_sun.pull, mercury.path) * _century / mercury.year
     return (
         max(by, key=lambda name: by[name].value) == "venus"
-        and abs(left - 43) < exact("0.5")
-        and abs(left - einstein) < exact("0.5")
+        and left > 35
+        and agrees(left, einstein / _arcsecond, within=3)
     )
 
 
