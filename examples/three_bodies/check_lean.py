@@ -3,9 +3,10 @@
     uv run python examples/three_bodies/check_lean.py PROJECT [FILE ...]
 
 PROJECT is a folder with a built Lean project that has Mathlib. Nothing in it is changed. This takes
-about half a minute for each file. Name files, such as `Together.lean`, to check only those again. `lean/checked.json` then holds the fingerprint of each file and
-the theorems that Lean accepted in it. `proofs_in_lean.chem.py` reads that, and refuses a file that
-has changed since.
+about half a minute for each file. Name files, such as `Together.lean`, to check only those again.
+
+`lean/checked.json` then holds the fingerprint of each file and the theorems that Lean accepted in it.
+`proofs_in_lean.chem.py` reads that, and refuses a file that has changed since.
 """
 
 import json
