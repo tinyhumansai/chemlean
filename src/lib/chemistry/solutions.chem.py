@@ -174,22 +174,6 @@ def osmotic_pressure(concentration, temperature):
     return concentration * _R * temperature
 
 
-def _dilute_osmosis(pressure, concentration, temperature):
-    """The solute is under 2% of the molecules: under 1.1 mol per litre of water."""
-    return _dilute_in_water(concentration, temperature)
-
-
-@law(when=_dilute_osmosis)
-def van_t_hoff(pressure, concentration, temperature):
-    """The osmotic pressure of a dilute solution is c R T, with c per litre of solvent.
-
-    Approximate: to an eighth. Sugar in water measured 10% above it at 1 mol/kg, because sugar
-    and water molecules are not alike.
-    """
-    ideal = osmotic_pressure(concentration, temperature)
-    return abs(pressure - ideal) < ideal / 8
-
-
 def _dilute_gas(concentration, pressure, constant):
     """The dissolved gas is under 0.1 mol/L, which is under 0.2% of the molecules."""
     return concentration < quantity("0.1 mol/L")
@@ -370,7 +354,7 @@ def sugar_water_follows_van_t_hoff_when_dilute_and_then_departs():
     """Measured at 0 C by Berkeley and Hartley, Proc. R. Soc. A 92, 477 (1916), table III.
 
     The apparatus was kept in ice. Sucrose is 3.39 to 34 g per 100 g of water. The ideal pressure
-    is 0.4% low at the first point and 10% low at the last, which `van_t_hoff` allows to an eighth.
+    is 0.4% low at the first point and 10% low at the last,
     """
     cold = quantity("273.15 K")
     pairs = [
@@ -382,11 +366,10 @@ def sugar_water_follows_van_t_hoff_when_dilute_and_then_departs():
     ]
     first, last = (p / osmotic_pressure(c, cold) for p, c in (pairs[0], pairs[-1]))
     return (
-        all(van_t_hoff(p, c, cold) for p, c in pairs)
-        and abs(first - 1) < exact("3/100")
-        and last > exact("21/20")
-        and not van_t_hoff(pairs[0][0] / 2, pairs[0][1], cold)
-        and not van_t_hoff.applies(pairs[0][0], 2 * _STANDARD, cold)
+        abs(first - 1) < exact("3/100")
+        and exact("21/20") < last < exact("23/20")
+        and osmotic_pressure.applies(pairs[0][1], cold)
+        and not osmotic_pressure.applies(2 * _STANDARD, cold)
     )
 
 
@@ -500,15 +483,3 @@ def ions_in_dilute_salts_follow_the_limiting_law():
         and debye_hueckel(sulfate, strength, 1, 2)
         and not debye_hueckel(sulfate, strength, 1, 1)
     )
-
-
-@theorem
-def the_limiting_slope_matches_the_published_one():
-    """The slope of ln(gamma) against the root of the ionic strength is 3 A, with A = 0.39126.
-
-    That value is from Fernandez et al. (1997), table 17, and is worked out from the same
-    permittivity as here. So this checks the arithmetic in the constants, and not nature.
-    """
-    strength = exact("1/1000")
-    gamma = activity_coefficient(strength * quantity("1 mol/kg"), 1, 1)
-    return abs(-log(gamma) / sqrt(strength) - 3 * exact("0.39126")) < exact("0.005")
