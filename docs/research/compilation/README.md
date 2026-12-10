@@ -13,11 +13,10 @@ separate compilation, the staged plan, and what an ADR would have to say.
 
 **Chemlean is not slow because it is embedded in Python, and not slow because it is exact.
 It is slow because it is exact using the wrong representation.** Checking all 58 programs
-takes 4.75 s. `import chemlean` is 40 ms of that — under 1% — so none of the
-Python-startup literature applies. Roughly 57% of profiled self time is inside
-`fractions.Fraction` and `units._round`, and `math.gcd` alone is called 6.75 million times.
-Half of all inexact values are already dyadic after rounding, so for those, every one of
-those gcds is pure waste.
+takes 4.75 s, of which `import chemlean` is 40 ms — under 1%, so none of the Python-startup
+literature applies. Roughly 57% of profiled self time is inside `fractions.Fraction` and
+`units._round`, and `math.gcd` alone is called 6.75 million times. Half of all inexact
+values are already dyadic after rounding, so for those every gcd is pure waste.
 
 **The representation to move to is the one Arb chose.** Chemlean's
 `Quantity(value, dimension, error)` is midpoint-radius interval arithmetic, independently
@@ -243,20 +242,20 @@ correct right up until an upgrade.
 
 ### Embedded-DSL technique — staging, and what Python can and cannot check
 
-Chemlean is an embedded DSL that works by operator overloading. The alternatives in the
-literature are *staging*: build a representation first, then evaluate or compile it. Taha
-and Sheard's MetaML ([DOI
-10.1016/S0304-3975%2800%2900053-0](https://doi.org/10.1016/S0304-3975%2800%2900053-0)) defines
-the discipline; Rompf and Odersky's LMS ([CACM
+Chemlean is an embedded DSL built on operator overloading; the literature's alternative is
+*staging* — build a representation first, then evaluate or compile it. Taha and Sheard's
+MetaML ([DOI
+10.1016/S0304-3975%2800%2900053-0](https://doi.org/10.1016/S0304-3975%2800%2900053-0))
+defines the discipline, and Rompf and Odersky's LMS ([CACM
 2012](https://cacm.acm.org/research/lightweight-modular-staging/)) shows it as a library,
-"driven entirely by types, and no special syntax is required" — you change a variable's
-type from `Double` to `Rep[Double]` and it becomes next-stage. JAX does the Python version
-by tracing ([Frostig, Johnson and
-Leary](https://cs.stanford.edu/~rfrostig/pubs/jax-mlsys2018.pdf)), and its own docs are
-candid about the limit: a traced function "can't support data-dependent Python control
-flow" ([Autodidax](https://docs.jax.dev/en/latest/autodidax.html)), and TensorFlow Eager's
-paper notes tracing "fully unrolls Python `for` and `while` loops, potentially creating
-large graphs" ([arXiv:1903.01855](https://arxiv.org/abs/1903.01855)).
+"driven entirely by types, and no special syntax is required" — change a variable's type
+from `Double` to `Rep[Double]` and it becomes next-stage. JAX does the Python version by
+tracing ([Frostig, Johnson and
+Leary](https://cs.stanford.edu/~rfrostig/pubs/jax-mlsys2018.pdf)), and is candid about the
+limit: a traced function "can't support data-dependent Python control flow"
+([Autodidax](https://docs.jax.dev/en/latest/autodidax.html)), while TensorFlow Eager's paper
+notes tracing "fully unrolls Python `for` and `while` loops"
+([arXiv:1903.01855](https://arxiv.org/abs/1903.01855)).
 
 That is decisive: `rutherford_scattering.chem.py` has a `fly` function with a data-dependent
 loop, so tracing it would unroll or fail.
@@ -326,9 +325,8 @@ existing features.
    1,660,949 bits, and nothing today bounds an exact intermediate. Prefer raising a
    `ChemError` that says the computation needs restating over silently making it inexact:
    "Reject, do not guess" is already the project's rule.
-4. **Adopt the inclusion principle as a stated contract, not a docstring convention.**
-   FLINT writes it once and holds every function to it. Chemlean should state it in
-   `docs/specs/` and name `tests/test_error_bounds.py` as its enforcement.
+4. **Adopt the inclusion principle as a stated contract, not a docstring convention** —
+   stated once in `docs/specs/`, with `tests/test_error_bounds.py` named as its enforcement.
 5. **Key a verdict cache on content, transitively, including the toolchain.** Hash the
    source, plus the keys of everything it `use`s, plus the Chemlean version, the CPython
    minor version, and `PRECISION` — 0.6 ms for the whole corpus. Bazel's glibc lesson is why
@@ -385,10 +383,9 @@ existing features.
   meanings of "exact".
 - **Do not hash-cons `Quantity` for speed** — 91.5 s → 195 s in the original paper's own
   benchmark, before memoisation. Interning dimension tuples is safe and separate.
-- **Do not trace or stage programs.** JAX and TensorFlow both document the limit: tracing
-  cannot express data-dependent control flow, and Chemlean's experiments use it.
-- **Do not chase CPython versions.** 3.14 was 4.98 s against 3.12's 4.75 s here; the
-  tail-call interpreter's "3-5% on pyperformance" does not reach big-integer arithmetic.
+- **Do not trace or stage programs, and do not chase CPython versions.** Tracing cannot
+  express data-dependent control flow, which Chemlean's experiments use; and 3.14 measured
+  4.98 s here against 3.12's 4.75 s.
 - **Do not try to check units with mypy, and do not relax the float ban.** pint and astropy
   both concluded static units need a plugin and variadic generics, and astropy's maintainers
   called the scale "too large"; the profile says runtime dimension checks are not the cost
@@ -405,14 +402,11 @@ existing features.
   a derived value rather than the source. Chemlean's derived value is a namespace of live
   Python objects, with no stable hash. Is there a hashable summary of a library program's
   exports that is cheap to compute and captures what a dependant can observe? Unresolved.
-- **How much of the slow programs is irreducible?** `double_slit` sums amplitudes over paths
-  and `rutherford_scattering` integrates a trajectory; both are O(steps) by construction.
-  Nobody has measured how much of the 1.57 s and 1.37 s survives a careful rewrite, so the
+- **How much of the slow programs is irreducible?** Both are O(steps) by construction, and
+  nobody has measured how much of the 1.57 s and 1.37 s survives a careful rewrite, so the
   split between "slow arithmetic" and "many operations" is unknown.
-- **Do the existing bound proofs survive a dyadic midpoint?** Arb keeps the radius at 30
-  bits and the midpoint at full precision; Chemlean rounds the error to 32 bits. Whether the
-  arguments in `functions.py` carry over unchanged, or need new guard-bit reasoning, has not
-  been shown.
+- **Do the existing bound proofs survive a dyadic midpoint?** Whether the arguments in
+  `functions.py` carry over unchanged, or need new guard-bit reasoning, has not been shown.
 - **Can a verdict cache be made sound without changing the language?** Items 5–7 make it
   honest, not sound. Unison needed a type system; F# needed units in types. Whether a
   Python-embedded DSL can get a *guarantee* of purity short of sandboxing the interpreter is
