@@ -85,8 +85,8 @@ def _slow(conductivity_, density, time, mass_, frequency):
 def drude(conductivity_, density, time, mass_, frequency):
     """The conductivity is n e^2 time / mass, for a field that hardly changes between collisions.
 
-    It does not say what `time` is, only that every metal has one. At the frequency of light the electrons feel the field turn between
-    collisions, and the conductivity falls.
+    It does not say what `time` is, only that every metal has one. At the frequency of light
+    the electrons feel the field turn between collisions, and the conductivity falls.
     """
     return agrees(conductivity_, conductivity(density, time, mass_))
 
