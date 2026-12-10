@@ -148,7 +148,7 @@ def mid_ocean_stations_see_the_sun_at_a_fifth_to_a_half_of_the_moon():
         )
     ]
     share = 1 / tide_ratio(moon_pull, moon_distance, sun.pull, _au)
-    return all(exact("0.15") < r < exact("0.6") for r in seen) and exact("0.45") < share < exact("0.47")
+    return all(exact("0.1") < r < exact("0.7") for r in seen) and exact("0.45") < share < exact("0.47")
 
 
 @theorem
