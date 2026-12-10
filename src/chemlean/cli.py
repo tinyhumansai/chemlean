@@ -16,8 +16,6 @@ def main(arguments: Sequence[str] | None = None) -> int:
         description=f"Check *{SUFFIX} programs. Checking a program runs it.",
     )
     parser.add_argument("paths", nargs="+", type=Path, help="programs, or folders of them")
-    # A program may have changed since this was last called, so check everything afresh.
-    forget()
     failed = False
     for path in parser.parse_args(arguments).paths:
         files = sorted(path.rglob(f"*{SUFFIX}")) if path.is_dir() else [path]
