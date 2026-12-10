@@ -13,6 +13,7 @@ from chemlean import *
 _constants = use("constants")
 _equilibrium = use("equilibrium")
 _phases = use("phases")
+_simulation = use("simulation")
 _thermodynamics = use("thermodynamics")
 
 _R = _constants.gas_constant
@@ -103,7 +104,7 @@ def _counted_freezing_drop(solvent, molality):
     lower by kT times the log of the count ratio. The two meet where an interval, halved 30
     times, closes.
     """
-    heat, melts = middle(_fusion_heat(solvent)), _phases.points(solvent).melts
+    heat, melts = _simulation.middle(_fusion_heat(solvent)), _phases.points(solvent).melts
     solutes = round(molality.to("mol/kg") * mass(solvent) / 1000 * _SITES)
     mixing = log(_counted_ratio(_SITES, solutes))
     low, high = melts / 2, melts

@@ -352,7 +352,7 @@ def ligands_rank_the_same_on_two_metals_but_cyanide_breaks_a_product_rule():
     order = ("Cl", "H2O", "NH3", "CN")
     ratio = {x: _RH[x] / _CR[x] for x in order}
     return (
-        all(_CR[a] < _CR[b] and _RH[a] < _RH[b] for a, b in zip(order, order[1:], strict=False))
+        all(_CR[a] < _CR[b] and _RH[a] < _RH[b] for a, b in zip(order[:-1], order[1:], strict=True))
         and agrees(ratio["H2O"], ratio["Cl"])
         and agrees(ratio["NH3"], ratio["Cl"])
         and not agrees(ratio["CN"], ratio["Cl"])
@@ -582,7 +582,7 @@ def _without_the_field(name):
         field = filling_energy("octahedral", 3, 1, gap)
     else:
         field = field_energy("octahedral", d, gap, _PAIRING.get(name, 0 * _cm))
-    return _HYDRATION[name] - (_per_mole * field).to("kJ/mol")
+    return _HYDRATION[name] - _per_mole * field
 
 
 @theorem
