@@ -439,6 +439,9 @@ def a_long_wire_and_a_long_coil_hold_only_when_long():
         and not field_on_loop_axis.applies(_AMPERE, quantity("-10 cm"), quantity("5 cm"))
         and not field_on_loop_axis.applies(0 * _AMPERE, quantity("10 cm"), quantity("5 cm"))
         and not field_of_small_loop.applies(_AMPERE, quantity("-1 cm"), quantity("10 cm"))
+        and not turning_of_loop_about_y.applies(
+            _AMPERE, quantity("-1 cm"), (quantity("1 T"), quantity("0 T"), quantity("0 T"))
+        )
         and not field_in_long_coil.applies(*coil)
         and not field_in_long_coil.applies(*sparse)
         and abs(field_in_long_coil.gap(*sparse)) > exact("0.2")
