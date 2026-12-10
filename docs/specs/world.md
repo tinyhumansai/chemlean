@@ -59,7 +59,7 @@ Names are unique across the library.
 | `matter_waves` | a free particle with a momentum | de Broglie waves; amplitude along a path; the uncertainty principle | particles are not created or destroyed | `schrodinger` | defined |
 | `wells` | a particle in a box, a harmonic well, or at a barrier | energy levels; tunnelling | much slower than light | `schrodinger` | defined |
 | `schrodinger` | a wave function of any shape in any potential | the equation itself, checked point by point; flow of probability | much slower than light | `dirac` | defined |
-| `perturbation` | states under a small disturbance | shifts of energy, mixing of states, and bounds on the lowest level | the disturbance is small compared with the steps between levels | `schrodinger` | defined |
+| `perturbation` | states under a small disturbance | shifts of energy, linked levels that never cross, and bounds on the lowest level | the disturbance is small compared with the steps between levels | `schrodinger` | defined |
 | `dirac` | an electron at any speed, with four amplitudes | the Dirac equation; spin, antiparticles, and g = 2 | the number of particles does not change | `quantum_electrodynamics` | defined |
 | `quantum_electrodynamics` | electrons, positrons, and photons | the magnetism of the electron to twelve digits; Compton scattering and muon pairs from diagrams; the running strength of light | energies where the weak force does not matter | `electroweak` | defined |
 | `spin` | spin-1/2 states, alone or in entangled pairs | measuring along an axis; the limit on local hidden variables (CHSH), and the quantum limit | always | `angular_momentum` | defined |
@@ -203,7 +203,9 @@ test keeps it that way.
 
 ## What is still missing
 
-These are known to science and are not in the library yet, or only in part:
+These are known to science and are not in the library yet, or only in part. An
+[audit](../research/coverage/README.md) compares the library with outside lists, subject by subject,
+and proposes an order for filling the gaps:
 
 - **Rates from first principles.** Fermi's golden rule is used in several programs, and is not
   derived from the Schrodinger equation.
@@ -215,8 +217,20 @@ These are known to science and are not in the library yet, or only in part:
   missing. So are molecules with atoms heavier than oxygen. Heavy atoms would also need
   relativity.
 - **Nuclear forces.** The shell model and the mass formula stand in for them.
-- **Matter in bulk.** Magnets, semiconductor devices, plasma, glasses, polymers, and the quantum
-  Hall effects are missing, and so is the general theory of phase transitions.
+- **Magnets.** Fields, the force on a moving charge, and the magnetism of a spin are here. Magnetic
+  materials, the field of a current of any shape, the torque on a compass, coils in circuits, and
+  alternating current are missing. Nothing in a world with a clock has a charge, so no simulation has
+  an electric or a magnetic force.
+- **Everyday mechanics.** Bodies that turn, torque, rubbing friction, strings, sound, and chaos are
+  missing.
+- **Heat that flows.** Conduction, rising warm fluid, and expansion when warm are missing.
+- **Chemistry in water and on surfaces.** Solubility, vapour above mixtures, osmosis, hydrogen bonds,
+  oxidation numbers, catalysts, rates from barriers, metal complexes, and the spectra of molecules
+  are missing. So are the kinds of reactions of organic chemistry.
+- **Quantum information.** Mixed states, lost coherence, and quantum gates are missing.
+- **Matter in bulk.** Electric conduction, bands from a crystal, waves of atoms, semiconductor
+  devices, plasma, glasses, polymers, and the Hall effects are missing, and so is the general theory
+  of phase transitions.
 - **Fluids with depth.** Fluid is followed as a flat sheet, so there is no turbulence, no surface
   with waves, and nothing that floats pushes back on it.
 - **The early universe.** The making of light nuclei, the background radiation's pattern,

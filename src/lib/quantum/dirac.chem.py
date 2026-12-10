@@ -192,7 +192,11 @@ def spin_alone_is_not_kept_but_its_part_along_the_motion_is():
 
 @theorem
 def the_spin_is_one_half():
-    """The square of the spin is s (s + 1) = 3/4, with nothing assumed."""
+    """The square of the spin is s (s + 1) = 3/4.
+
+    `spin_parts` are written down above. What makes them the spin is the theorem before this
+    one: only together with the orbit do they give something that the energy keeps.
+    """
     x, y, z = spin_parts
     return _m.same(x @ x + y @ y + z @ z, _unit * exact("3/4"))
 
