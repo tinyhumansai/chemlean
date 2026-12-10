@@ -1,0 +1,281 @@
+"""Systems that their surroundings touch: how energy and phase leak out.
+
+Nothing real is alone. Whatever happens to a system together with surroundings that nobody looks at
+can be written as a list of matrices, like a measurement whose result is not read. Two times matter
+for a qubit: how long it keeps its energy (T1), and how long its phase (T2).
+
+States are matrices, as in `mixed_states`, and 0 is the state of lower energy.
+"""
+
+from itertools import product as _product
+
+from chemlean import *
+
+_m = use("matrices")
+_measurement = use("measurement")
+_mixed = use("mixed_states")
+_simulation = use("simulation")
+_half = exact("1/2")
+_one, _none = turn(0), turn(0) * 0
+
+
+def _must_be_share(share):
+    if not 0 <= share <= 1:
+        raise ChemError(f"a share is from 0 to 1, not {share}")
+
+
+def loss(share):
+    """The qubit gives its energy away with this chance, as an atom that may emit a photon."""
+    _must_be_share(share)
+    kept, lost = _m.best_root(1 - share), _m.best_root(share)
+    return [_m.diagonal(_one, kept), _m.Matrix([[_none, lost], [_none, _none]])]
+
+
+def blur(share):
+    """The phase between 0 and 1 is lost by this share, and the energy is kept."""
+    _must_be_share(share)
+    half = exact(share) / 2 if isinstance(share, int) else share / 2
+    return [_m.identity(2) * _m.best_root(1 - half), _m.pauli_z * _m.best_root(half)]
+
+
+def scramble(share):
+    """With this chance the qubit is replaced by one about which nothing is known."""
+    _must_be_share(share)
+    each = share / exact(4)
+    return [
+        _m.identity(2) * _m.best_root(1 - 3 * each),
+        *(s * _m.best_root(each) for s in _m.pauli),
+    ]
+
+
+def through(ways, rho):
+    """The state after something has happened to it in one of these ways, and nobody knows which."""
+    return _measurement.after_unread(ways, rho)
+
+
+def on_first(ways):
+    """The same happening to the first of two qubits."""
+    return [_m.together(way, _m.identity(2)) for way in ways]
+
+
+# Two qubits that always match, as a matrix.
+_pair = _mixed.pure(
+    (
+        _m.together(_m.column(_one, 0), _m.column(_one, 0))
+        + _m.together(_m.column(0, _one), _m.column(0, _one))
+    )
+    * _m.root(1 / 2)
+)
+
+
+def done_to_half_a_pair(change):
+    """What a change of one qubit makes of a pair that always matches, if done to the first.
+
+    This one state says everything about the change (Choi). `change` takes a matrix of 2 rows to
+    another, and treats sums alike.
+    """
+    total = _pair * 0
+    for i, j in _product((0, 1), repeat=2):
+        unit = _m.Matrix([[int((a, b) == (i, j)) * _one for b in (0, 1)] for a in (0, 1)])
+        total = total + _m.together(change(unit), unit) / 2
+    return total
+
+
+@law
+def can_happen(change):
+    """A change of a qubit must give a state also if done to one half of a pair.
+
+    Keeping every state of the qubit alone is not enough.
+    """
+    return _mixed.is_state(done_to_half_a_pair(change))
+
+
+def rate(rho, energy, ways):
+    """How fast a state changes: by its energy, and by each way to leak (Lindblad). hbar is 1.
+
+    A way to leak is a matrix whose square is a rate, such as the lowering matrix over root T1.
+    """
+    total = _m.commutator(energy, rho) * amplitude(0, -1)
+    for way in ways:
+        kept = way.dagger @ way
+        total = total + way @ rho @ way.dagger - (kept @ rho + rho @ kept) * _half
+    return total
+
+
+def relaxed(rho, time, t1, t2):
+    """The state of a qubit after a time, if it keeps its energy for T1 and its phase for T2."""
+    if not times_fit(t1, t2):
+        raise ChemError("no qubit keeps its phase for over twice as long as its energy")
+    energy, phase_ = exp(-time / t1), exp(-time / t2)
+    (_, up), (down, excited) = rho.rows
+    return _m.Matrix([[1 - excited * energy, up * phase_], [down * phase_, excited * energy]])
+
+
+@law
+def times_fit(t1, t2):
+    """The phase lasts at most twice as long as the energy: T2 <= 2 T1.
+
+    Losing the energy loses the phase as well. Whatever else disturbs the phase makes it shorter.
+    """
+    return agrees(t2, 2 * t1) or t2 < 2 * t1
+
+
+def phase_time(t1, pure_blur):
+    """T2, from T1 and from the time in which the phase alone would blur."""
+    return 1 / (1 / (2 * t1) + 1 / pure_blur)
+
+
+def _many_weak_links(links, time):
+    """Many links of about the same strength: each turns by at most 0.3, and together by 1."""
+    turns = [(link * time) ** 2 for link in links]
+    return 0 < sum(turns) <= 1 and max(turns) <= exact("0.1")
+
+
+def _let_spins_record_the_phase(links, time):
+    """Link a qubit to spins that are each up and down at once, and look at the qubit alone.
+
+    Every set of directions turns the phase of 1 against 0 by its own angle. Nobody looks at the
+    spins, so the qubit is left in a mixture of all these.
+    """
+    total, sets = 0, list(_product((1, -1), repeat=len(links)))
+    for directions in sets:
+        angle = sum(link * way for link, way in zip(links, directions, strict=True)) * time
+        total = total + cos(angle)
+    return total / len(sets)
+
+
+@reduction(
+    of=_let_spins_record_the_phase,
+    when=_many_weak_links,
+    tried=[
+        ((exact("1/10"),) * 10, exact(2)),
+        ((exact("1/10"),) * 10, exact("3.1")),
+        (tuple(exact(k) / 50 for k in range(1, 11)), exact(2)),
+    ],
+    within=exact("0.01"),
+)
+def phase_left(links, time):
+    """How much of its phase a qubit keeps among many still spins. It falls off as a bell curve.
+
+    Each link turns the phase one way or the other, at that angle per time.
+    """
+    return exp(-sum(link**2 for link in links) * time**2 / 2)
+
+
+_sideways = _mixed.from_arrow(exact(1), exact(0), exact(0))
+_excited = _mixed.from_arrow(exact(0), exact(0), exact(-1))
+_ground = _mixed.from_arrow(exact(0), exact(0), exact(1))
+_tilted = _mixed.from_arrow(exact("2/3"), exact("1/3"), exact("-2/3"))
+
+
+@theorem
+def every_leak_keeps_a_state_a_state():
+    """Nothing is lost in all, and half of an entangled pair may be touched as well."""
+    shares = (exact(0), exact("1/3"), exact("3/4"), exact(1))
+    return all(
+        _measurement.results_are_complete(make(share))
+        and can_happen(lambda rho, ways=make(share): sum_of(ways, rho))
+        for make in (loss, blur, scramble)
+        for share in shares
+    )
+
+
+def sum_of(ways, rho):
+    """K rho K-dagger added over all ways. Unlike `through`, it takes any matrix."""
+    first, *rest = (way @ rho @ way.dagger for way in ways)
+    for other in rest:
+        first = first + other
+    return first
+
+
+@theorem
+def a_mirror_for_one_qubit_cannot_be_built():
+    """Swapping rows and columns turns each state of a qubit into a state. But not half a pair."""
+
+    def swapped(rho):
+        return rho.transpose
+
+    return all(
+        _mixed.is_state(swapped(rho)) for rho in (_sideways, _excited, _tilted)
+    ) and not can_happen(swapped)
+
+
+@theorem
+def loss_empties_and_blur_does_not():
+    """A qubit that lost its energy for sure is in 0. Blur leaves the energy, and takes the phase."""
+    return (
+        _m.same(through(loss(exact(1)), _tilted), _ground)
+        and _mixed.arrow(through(blur(exact(1)), _tilted)) == (0, 0, -2 / 3)
+        and _mixed.arrow(through(blur(exact("1/4")), _tilted)) == (1 / 2, 1 / 4, -2 / 3)
+        and _mixed.arrow(through(scramble(exact("1/2")), _tilted)) == (1 / 3, 1 / 6, -1 / 3)
+    )
+
+
+@theorem
+def losses_add_up_like_a_decay():
+    """Losing a share s and then r keeps (1 - s)(1 - r), as for any decay."""
+    one, other = exact("1/4"), exact("5/9")
+    twice = through(loss(other), through(loss(one), _tilted))
+    return _m.same(twice, through(loss(1 - (1 - one) * (1 - other)), _tilted))
+
+
+@theorem
+def leaks_followed_step_by_step_give_both_times():
+    """The equation of Lindblad, in small steps, against the two exponentials."""
+    t1, pure_blur, time, steps = exact(2), exact(3), exact(1), 20
+    lower = _m.Matrix([[0, 1], [0, 0]]) * sqrt(1 / t1)
+    shake = _m.pauli_z * sqrt(1 / (2 * pure_blur))
+    still = _m.identity(2) * 0
+
+    def rule(arrow_):
+        # The matrix of a rate has trace 0, and its averages are the rates of the averages.
+        change = rate(_mixed.from_arrow(*arrow_), still, (lower, shake))
+        return tuple((s @ change).trace.re for s in _m.pauli)
+
+    start = tuple(x * exact(1) for x in (exact("2/3"), exact("1/3"), exact("-2/3")))
+    last = _simulation.follow(rule, start, time / steps, steps)[-1]
+    expected = _mixed.arrow(relaxed(_tilted, time, t1, phase_time(t1, pure_blur)))
+    return all(abs(a - b) < exact("1e-7") for a, b in zip(last, expected, strict=True))
+
+
+@theorem
+def a_phase_that_outlasts_the_energy_would_give_chances_below_zero():
+    """That is why T2 is at most 2 T1. The state is mostly 0, with a little of 1."""
+    start = [[exact("9/10"), exact("3/10")], [exact("3/10"), exact("1/10")]]
+    energy, phase_ = exp(exact(-2)), exp(exact("-1/2"))  # After 2 T1, with T2 = 4 T1.
+    (a, b), (c, d) = start
+    wrong = _m.Matrix([[a + d * (1 - energy), b * phase_], [c * phase_, d * energy]])
+    limit = relaxed(_m.Matrix(start), exact(2), exact(1), exact(2))
+    return (
+        not times_fit(exact(1), exact(4))
+        and not _mixed.is_state(wrong)
+        and times_fit(exact(1), exact(2))
+        and _mixed.is_state(limit)
+        and times_fit(exact(1), phase_time(exact(1), exact(5)))
+    )
+
+
+@theorem
+def an_echo_brings_the_phase_back():
+    """Flip the qubit halfway, and each still spin undoes what it did (Hahn)."""
+    links, time = (exact("1/10"), exact("1/3"), exact("1/4")), exact(5)
+
+    def angle(directions, echo):
+        first = sum(link * way for link, way in zip(links, directions, strict=True)) * time / 2
+        return first - first if echo else first + first
+
+    left = {
+        echo: sum(cos(angle(d, echo)) for d in _product((1, -1), repeat=3)) / 8
+        for echo in (True, False)
+    }
+    return left[True] == 1 and left[False] < exact("1/2")
+
+
+@theorem
+def knowing_less_and_less():
+    """Blur raises the entropy up to a whole bit. Loss in the end lowers it, as 0 is one state."""
+    half, full = (_mixed.purity(through(blur(x), _sideways)) for x in (_half, exact(1)))
+    return (
+        1 > half > full == _half
+        and _mixed.purity(through(loss(exact(1)), through(blur(exact(1)), _sideways))) == 1
+    )
