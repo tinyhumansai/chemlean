@@ -353,7 +353,7 @@ def _largest_error(grid):
 
 @theorem
 def sums_over_points_give_known_integrals():
-    """Overlaps of s, p, and d functions on two atoms: to 0.001, and to 0.00003 with finer points."""
+    """Overlaps of s, p, and d functions on two atoms: to 0.001, or 0.00003 with more points."""
     fine = _largest_error(Grid(_table, angles=194))
     return _largest_error(_grid) < exact("0.001") and fine < exact("0.00003")
 
