@@ -6,6 +6,8 @@ ways for something to happen can cancel out.
 
 from chemlean import *
 
+_root = use("matrices").root
+
 
 def chance(amplitudes):
     """The chance of an outcome that can happen in several ways, if nothing records which."""
@@ -31,7 +33,8 @@ def recorded_chances_add(probability, amplitudes):
 
 def chances(state):
     """What a measurement may find, and how likely each outcome is (Born rule)."""
-    return {outcome: amplitude_.probability for outcome, amplitude_ in state.items()}
+    # Times the turn that changes nothing, so that plain numbers may stand for amplitudes too.
+    return {outcome: (amplitude_ * turn(0)).probability for outcome, amplitude_ in state.items()}
 
 
 @law
@@ -47,21 +50,28 @@ def normalized(state):
 
 
 def overlap(first, second):
-    """The amplitude to find the state `first` when the system is in the state `second`."""
-    return sum(first[outcome].conjugate * second[outcome] for outcome in first)
+    """The amplitude to find the state `first` when the system is in the state `second`.
+
+    An outcome that a state does not name has the amplitude zero in it.
+    """
+    shared = [outcome for outcome in first if outcome in second]
+    if not shared:
+        return turn(0) * 0
+    return sum((first[x] * turn(0)).conjugate * second[x] for x in shared)
 
 
 # A half-silvered mirror passes or reflects light with equal chance, and turns the phase of
 # what it reflects by a quarter turn. In an interferometer, light meets two of them.
-_pass = amplitude(1 / sqrt(2))
-_reflect = amplitude(quantity("0"), 1 / sqrt(2))
+_pass = _root(1 / 2)
+_reflect = _root(1 / 2) * turn(1 / 4)
 _to_first_detector = [_pass * _pass, _reflect * _reflect]
 _to_second_detector = [_pass * _reflect, _reflect * _pass]
 
 
 @theorem
 def one_detector_of_an_interferometer_stays_dark():
-    return amplitudes_add(0, _to_first_detector) and amplitudes_add(1, _to_second_detector)
+    """The amplitudes are exact, so the chance is zero and not only close to it."""
+    return chance(_to_first_detector) == 0 and chance(_to_second_detector) == 1
 
 
 @theorem

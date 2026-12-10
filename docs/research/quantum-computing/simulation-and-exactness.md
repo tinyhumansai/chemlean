@@ -84,6 +84,9 @@ floating point, so its speed for Chemlean is an open question.
 
 ### A sketch (proposal, not a feature)
 
+*Done since, as `turn(share)`: see
+[ADR 0013](../../adr/0013-hold-quantum-amplitudes-exactly.md). What follows is the first idea.*
+
 ```python
 # Proposal, not a feature: exact amplitudes for the CHSH theorem in spin.chem.py.
 w = root_of_unity(1, 16)  # e^(i pi/8)
