@@ -20,21 +20,19 @@ day, speed_unit = quantity("1 day"), quantity("1 m/s")
 
 # Day (Julian date less 2,400,000), speed away from us in m/s (plus 33,000), and its standard error.
 # From https://exoplanetarchive.ipac.caltech.edu, file UID_0113357_RVC_003.
-nights = [
-    tuple(exact(x) for x in row.split())
-    for row in (
-        "49610.5268 -258 9, 49612.4657 -225 9, 49655.3067 -272 7, 49728.2289 -310 7, "
-        "49729.2266 -248 7, 49730.2367 -196 8, 49739.2682 -221 8, 49750.2491 -249 8, "
-        "49751.2471 -233 9, 49753.2480 -313 8, 49755.2534 -187 7, 49765.2616 -283 8, "
-        "49766.2602 -314 8, 49766.2690 -318 8, 49767.2594 -233 8, 49903.5400 -185 8, "
-        "49903.5488 -190 7, 49904.5722 -227 7, 49906.5974 -256 7, 49906.6036 -258 7, "
-        "49907.5560 -167 7, 49908.5876 -213 7, 49909.5704 -299 7, 49910.5872 -270 9, "
-        "49910.5984 -266 7, 49969.3782 -294 7, 49969.5823 -290 7, 49970.4281 -215 7, "
-        "49970.6222 -209 7, 49971.4353 -189 7, 49971.6131 -212 8, 49972.3454 -262 7, "
-        "49972.3521 -269 7, 49974.3930 -245 8, 49975.4237 -200 7, 49976.4366 -250 7, "
-        "49976.5922 -276 7"
-    ).split(", ")
-]
+measurements = (
+    "49610.5268 -258 9, 49612.4657 -225 9, 49655.3067 -272 7, 49728.2289 -310 7, "
+    "49729.2266 -248 7, 49730.2367 -196 8, 49739.2682 -221 8, 49750.2491 -249 8, "
+    "49751.2471 -233 9, 49753.2480 -313 8, 49755.2534 -187 7, 49765.2616 -283 8, "
+    "49766.2602 -314 8, 49766.2690 -318 8, 49767.2594 -233 8, 49903.5400 -185 8, "
+    "49903.5488 -190 7, 49904.5722 -227 7, 49906.5974 -256 7, 49906.6036 -258 7, "
+    "49907.5560 -167 7, 49908.5876 -213 7, 49909.5704 -299 7, 49910.5872 -270 9, "
+    "49910.5984 -266 7, 49969.3782 -294 7, 49969.5823 -290 7, 49970.4281 -215 7, "
+    "49970.6222 -209 7, 49971.4353 -189 7, 49971.6131 -212 8, 49972.3454 -262 7, "
+    "49972.3521 -269 7, 49974.3930 -245 8, 49975.4237 -200 7, 49976.4366 -250 7, "
+    "49976.5922 -276 7"
+)
+nights = [tuple(exact(x) for x in row.split()) for row in measurements.split(", ")]
 first = nights[0][0]
 
 # One wave in 1024 steps, in whole numbers, so that thousands of periods can be tried quickly.
@@ -78,7 +76,7 @@ def best_wave(speeds, turns):
     right = [row[3] for row in table[:3]]
     parts = []
     for k in range(3):
-        swapped = [row[:k] + [x] + row[k + 1 : 3] for row, x in zip(table[:3], right, strict=True)]
+        swapped = [[*row[:k], x, *row[k + 1 : 3]] for row, x in zip(table[:3], right, strict=True)]
         parts.append(middle(exact(determinant(swapped)) / whole))
     return parts[0] * SIZE, parts[1] * SIZE, parts[2]
 
@@ -142,7 +140,7 @@ def chance_does_not_make_such_a_wave():
 
 @theorem
 def it_is_the_wave_that_they_published():
-    """They gave 59(3) m/s (IAU Circular 6251). These are nearly the same nights, worked out anew."""
+    """They gave 59(3) m/s (IAU Circular 6251). These are the same nights, worked out anew."""
     return agrees(
         swing * speed_unit,
         measured("59(3) m/s", "IAU Circular 6251 (1995)"),
@@ -187,13 +185,12 @@ def the_wave_is_not_the_whole_story():
 #
 @main
 def find_the_planet():
-    print(f"best of 2001 periods: {float(period / day):.4f} days")
+    print(f"best of 2001 periods: {float((period / day).value):.4f} days")
     print(f"left over: {float(left):.0f}, and with the nights mixed up at least", end=" ")
     print(f"{float(min(by_chance)):.0f}")
-    print(f"the star swings by {float(swing):.0f} m/s, so something circles it that has")
-    print(
-        f"at least {float(jupiters.value):.2f} times the mass of Jupiter, {float(size / quantity('1 au')):.3f} au away"
-    )
+    print(f"the star swings by {float(swing):.0f} m/s, so something circles it that has at least")
+    far = float((size / quantity("1 au")).value)
+    print(f"{float(jupiters.value):.2f} times the mass of Jupiter, {far:.3f} au away")
     print()
     print("speed away from us, over one turn (* a night, . the wave)")
     width, rows = 60, range(75, -90, -15)
