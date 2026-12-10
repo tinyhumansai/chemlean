@@ -28,6 +28,9 @@ program and fails if that comment is out of date.
 | [`falling_light.chem.py`](falling_light.chem.py) | Light that falls down a tower gains energy (Pound and Rebka, 1960). |
 | [`first_exoplanet.chem.py`](first_exoplanet.chem.py) | The first planet found around a star like the Sun: 51 Pegasi b (Mayor and Queloz, 1995). |
 | [`franck_hertz.chem.py`](franck_hertz.chem.py) | Atoms take energy in lumps, even from electrons (Franck and Hertz, 1914). |
+| [`galaxies_that_flee.chem.py`](galaxies_that_flee.chem.py) | Galaxies that flee: the further away, the faster (Hubble, 1929). |
+| [`glow_of_the_universe.chem.py`](glow_of_the_universe.chem.py) | The oldest light has the colours of a black body, as the COBE satellite found in 1990. |
+| [`hidden_magnet.chem.py`](hidden_magnet.chem.py) | Electrons notice a magnet that they never touch (Tonomura and others, 1986). |
 | [`hydrogen_spectrum.chem.py`](hydrogen_spectrum.chem.py) | The colours of glowing hydrogen, from the mass and charge of its electron. |
 | [`mass_and_energy.chem.py`](mass_and_energy.chem.py) | E = mc^2, from the argument of Einstein and from three experiments. |
 | [`michelson_morley.chem.py`](michelson_morley.chem.py) | The search for the wind of the ether, and the most famous nothing in physics. |
@@ -37,11 +40,17 @@ program and fails if that comment is out of date.
 | [`pendulum.chem.py`](pendulum.chem.py) | A pendulum, moved step by step under gravity, against the formulas for its period. |
 | [`photoelectric_effect.chem.py`](photoelectric_effect.chem.py) | The photoelectric effect: light frees electrons from metal, one photon at a time. |
 | [`picture_of_a_black_hole.chem.py`](picture_of_a_black_hole.chem.py) | The first pictures of black holes: a ring of light around a shadow (2019 and 2022). |
+| [`quantum_eraser.chem.py`](quantum_eraser.chem.py) | Stripes that vanish when the path is marked, and come back when the mark is erased. |
 | [`radioactive_decay.chem.py`](radioactive_decay.chem.py) | Radioactive decay: every nucleus decides alone, and together they keep time. |
 | [`rutherford_scattering.chem.py`](rutherford_scattering.chem.py) | Alpha particles fired at gold: how Rutherford found the nucleus. |
+| [`star_around_our_black_hole.chem.py`](star_around_our_black_hole.chem.py) | A star that circles the black hole in the middle of our galaxy (2002 to 2020). |
 | [`stern_gerlach.chem.py`](stern_gerlach.chem.py) | The Stern-Gerlach experiment: silver atoms in an uneven magnet take one of two paths. |
+| [`teleportation.chem.py`](teleportation.chem.py) | The first teleportation: how light shakes, moved from one photon to another (Innsbruck, 1997). |
+| [`three_photons.chem.py`](three_photons.chem.py) | Three photons that no plan can explain, from single answers and not from averages (GHZ, 2000). |
 | [`trinity_test.chem.py`](trinity_test.chem.py) | The first atomic bomb, from one neutron to a ball of fire 260 metres wide. |
 | [`tunnelling.chem.py`](tunnelling.chem.py) | Electrons crossing a gap that they do not have the energy to cross. |
+| [`turning_nuclei.chem.py`](turning_nuclei.chem.py) | Nuclei turned over by a radio wave: the first magnetic resonance (Rabi and others, 1939). |
+| [`two_photons_at_a_mirror.chem.py`](two_photons_at_a_mirror.chem.py) | Two photons meet at a half-silvered mirror, and leave together (Hong, Ou, and Mandel, 1987). |
 | [`weighing_the_earth.chem.py`](weighing_the_earth.chem.py) | Weighing the Earth in a shed, with lead balls on a wire (Cavendish, 1798). |
 
 An experiment only uses programs that the world map in

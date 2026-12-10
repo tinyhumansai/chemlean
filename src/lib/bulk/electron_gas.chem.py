@@ -1,0 +1,283 @@
+"""A gas of electrons with the same density everywhere, held by a smooth positive background.
+
+It is the simplest matter in which electrons push each other, and a fair picture of the outer
+electrons in a simple metal. One number describes it: `spacing`, the radius of the ball that
+holds one electron on average, in Bohr radii. Energies are per electron, in hartrees. A part
+`up` of twice the electrons has spin up, and a part `down` has spin down: 1 and 1 if all are in
+pairs, and 2 and 0 if all spins are equal.
+
+Three things make up the energy. Electrons fill the lowest waves, so they move (Fermi). Those
+with equal spins keep apart, because they cannot share a place (exchange). Both are exact here.
+And all of them dodge each other from moment to moment (correlation), for which no formula is
+known. It was followed on a computer for a few densities (Ceperley and Alder, 1980), and a
+formula that has the right limits was laid through the results (Perdew and Wang, 1992).
+
+The formulas take numbers, series from `calculus`, and columns from `columns`. `density_functionals`
+uses them for molecules, as if each small piece of a cloud were a piece of this gas.
+"""
+
+from chemlean import *
+
+_calculus = use("calculus")
+_columns = use("columns")
+_constants = use("constants")
+_hydrogen = use("hydrogen")
+_identical = use("identical_particles")
+_particles = use("particles")
+_solids = use("solids")
+_cube_root, _log, _root = _columns.cube_root, _columns.logarithm, _columns.root
+
+hartree = 2 * _hydrogen.rydberg_energy
+rydberg = exact("1/2")
+
+# The wave number of the highest filled wave, times the spacing, if all spins are in pairs.
+_HIGHEST = exp(log(9 * pi / 4) / 3)
+_MOTION = 3 * _HIGHEST**2 / 10
+_EXCHANGE = -3 * _HIGHEST / (4 * pi)
+
+
+def _below_zero(x):
+    """Whether a number is certainly below zero, whatever its error."""
+    return x.value + x.error < 0 if isinstance(x, Quantity) else x < 0
+
+
+def _check(up, down):
+    """Refuse what are no parts of two spins. Columns and series are taken as they are."""
+    if up is None or down is None:
+        raise ChemError("give the parts of both spins or of none, such as 1, 1")
+    if all(isinstance(x, int | type(exact(1)) | Quantity) for x in (up, down)):
+        over = up + down - 2
+        if any(map(_below_zero, (up, down, over, -over))):
+            raise ChemError(
+                "the parts of both spins are from 0 to 2 and add up to 2, such as 1, 1 for pairs; "
+                f"these are {up} and {down}"
+            )
+
+
+def _to_the_four_thirds(part):
+    """Zero has no slope of its cube root, and needs none."""
+    nothing = isinstance(part, int | type(exact(1))) and part == 0
+    return part if nothing else part * _cube_root(part)
+
+
+def spread(up, down):
+    """How far the spins are from being in pairs, from 0 to 1, as exchange sees it."""
+    _check(up, down)
+    pairs = exp(4 * log(2) / 3) - 2
+    return (_to_the_four_thirds(up) + _to_the_four_thirds(down) - 2) / pairs
+
+
+def motion(spacing, up=1, down=1):
+    """The energy of motion. Each spin fills its own waves, up to a highest one (Fermi)."""
+    _check(up, down)
+    if up == down == 1:
+        return _MOTION / spacing**2
+    return _MOTION / spacing**2 * (_five_thirds(up) + _five_thirds(down)) / 2
+
+
+def _five_thirds(part):
+    return part if part == 0 else part * _cube_root(part) ** 2
+
+
+def exchange(spacing, up=None, down=None):
+    """What electrons of equal spin gain by keeping apart (Dirac, 1930)."""
+    paired = _EXCHANGE / spacing
+    if up is None and down is None:
+        return paired
+    _check(up, down)
+    return paired * (_to_the_four_thirds(up) + _to_the_four_thirds(down)) / 2
+
+
+# Perdew and Wang, Phys. Rev. B 45, 13244 (1992), fitted these to the results of Ceperley and
+# Alder: for spins in pairs, for equal spins, and for how stiff the pairs are (with a minus sign).
+# The first number of each row has the digits that the authors later used in their own program,
+# as in `lda_c_pw_modified_params` of Libxc.
+_FITTED = [
+    [exact(x) for x in row.split()]
+    for row in (
+        "0.0310907 0.21370 7.5957 3.5876 1.6382 0.49294",
+        "0.01554535 0.20548 14.1189 6.1977 3.3662 0.62517",
+        "0.0168869 0.11125 10.357 3.6231 0.88026 0.49671",
+    )
+]
+_STIFF = 4 / (9 * (exp(log(2) / 3) - 1))
+
+
+def _fitted(x, spacing, row):
+    """The formula of Perdew and Wang, with `x` the square root of the spacing."""
+    a, slow, *four = row
+    below = 2 * a * x * (four[0] + x * (four[1] + x * (four[2] + x * four[3])))
+    return -2 * a * (1 + slow * spacing) * _log(1 + 1 / below)
+
+
+def correlation(spacing, up=None, down=None):
+    """What electrons gain by dodging each other, from the fit."""
+    x = _root(spacing)
+    paired = _fitted(x, spacing, _FITTED[0])
+    if up is None and down is None:
+        return paired
+    _check(up, down)
+    equal, stiff = (_fitted(x, spacing, row) for row in _FITTED[1:])
+    far, fourth = spread(up, down), ((up - down) / 2) ** 4
+    return paired - stiff * far * (1 - fourth) / _STIFF + (equal - paired) * far * fourth
+
+
+def energy(spacing, up=1, down=1):
+    """All of it for one electron."""
+    if up == down == 1:
+        return motion(spacing) + exchange(spacing) + correlation(spacing)
+    return motion(spacing, up, down) + exchange(spacing, up, down) + correlation(spacing, up, down)
+
+
+def spacing_in(density):
+    """The spacing in Bohr radii at a density, such as electrons per cubic metre."""
+    if not isinstance(density, Quantity) or density.dimension != quantity("1 m^-3").dimension:
+        raise ChemError(f"a density is a number per volume, such as '2.5e28 m^-3', not {density}")
+    return exp(log(3 / (4 * pi * density * _hydrogen.bohr_radius**3)) / 3)
+
+
+def _fluid(spacing, simulated, up=1, down=1):
+    """The spacing is at most 100 Bohr radii. At about that, electrons settle into a crystal."""
+    return 0 < spacing <= 100
+
+
+@law(when=_fluid)
+def matches_simulation(spacing, simulated, up=1, down=1):
+    """The formulas give the energy that electrons have when followed one by one.
+
+    To within three times the error printed for each, from 0.0000075 to 0.0015 hartrees. The fit
+    was made to these simulations, so this tests the fit, the motion, and the exchange, and not
+    nature.
+    """
+    # `within` allows no deviation. It says how large such errors may be, as `agrees` refuses those
+    # over a tenth of the energy, and near a spacing of 2 the energy passes through zero.
+    return agrees(energy(spacing, up, down), simulated, within=exact("0.002"))
+
+
+# Ceperley and Alder, Phys. Rev. Lett. 45, 566 (1980), table I (read from the report LBL-10813):
+# the energy in rydbergs at each spacing, for spins in pairs and for equal spins.
+_source = "Ceperley and Alder, Phys. Rev. Lett. 45, 566 (1980)"
+_simulated = {
+    1: ("1.174(1)", None),
+    2: ("0.0041(4)", "0.2517(6)"),
+    5: ("-0.1512(1)", "-0.1214(2)"),
+    10: ("-0.10675(5)", "-0.1013(1)"),
+    20: ("-0.06329(3)", "-0.06251(3)"),
+    50: ("-0.02884(1)", "-0.02878(2)"),
+    100: ("-0.015321(5)", "-0.015340(5)"),
+}
+
+
+@theorem
+def simulated_electrons_have_this_energy():
+    """At seven densities with paired spins, and at six with equal ones."""
+    return all(
+        matches_simulation(exact(spacing), measured(found, _source) * rydberg, *parts)
+        for spacing, row in _simulated.items()
+        for found, parts in zip(row, ((1, 1), (2, 0)), strict=True)
+        if found
+    )
+
+
+@theorem
+def thin_gases_freeze_and_are_refused():
+    """Beyond a spacing of 100, electrons sit still in a crystal (Wigner)."""
+    case = measured("-0.008007(3)", _source) * rydberg
+    return not matches_simulation.applies(exact(200), case) and (
+        matches_simulation.applies(exact(1), case)
+    )
+
+
+@theorem
+def the_highest_energy_is_that_of_fermions():
+    """The average over a filled ball of waves is 3/5 of the highest one."""
+    spacing = exact(4)
+    ball = 4 * pi * (spacing * _hydrogen.bohr_radius) ** 3 / 3
+    highest = _identical.fermi_energy(1 / ball, _particles.electron.mass)
+    return agrees(motion(spacing) * hartree, 3 * highest / 5)
+
+
+@theorem
+def exchange_follows_from_filled_waves():
+    """An electron gains k/pi times F, with F from how far its wave is from all other filled ones.
+
+    At a part x of the highest wave number k, F = 1/2 + (1 - x^2) / (4 x) log((1 + x) / (1 - x)).
+    The logarithm is a series, so the average over the filled ball is 1/2 plus three times the
+    sum of 1 / ((2 j + 1) (2 j + 3) (2 j + 5)). Each term is the difference of two neighbours in
+    1 / (4 (2 j + 1) (2 j + 3)), so the rest of the sum is known exactly: the average is 3/4.
+    """
+    terms = 50
+    part = sum(exact(1) / ((2 * j + 1) * (2 * j + 3) * (2 * j + 5)) for j in range(terms))
+    rest = exact(1) / (4 * (2 * terms + 1) * (2 * terms + 3))
+    average = exact("1/2") + 3 * (part + rest)
+    # Each pair of electrons counts once, which is the factor of one half.
+    spacing = exact(3)
+    return average == exact("3/4") and (
+        agrees(exchange(spacing), -(_HIGHEST / spacing) / pi * average)
+    )
+
+
+@theorem
+def dense_gases_follow_the_exact_limit():
+    """When electrons are close, correlation is 0.031091 log(spacing) - 0.0466.
+
+    The first number is (1 - log 2) / pi^2 (Gell-Mann and Brueckner, 1957), and the second is
+    quoted with it by Perdew, Burke, and Ernzerhof (1996).
+    """
+    spacing = exact("1e-5")
+    limit = (1 - log(2)) / pi**2 * log(spacing) - exact("0.0466")
+    return abs(correlation(spacing) - limit) < exact("0.0002")
+
+
+@theorem
+def equal_spins_gain_half_as_much_by_dodging():
+    """They already keep apart. The fit has half the energy in the dense limit, and at 1 too."""
+    ratio = correlation(exact(1), 2, 0) / correlation(exact(1))
+    return exact("0.5") < ratio < exact("0.55")
+
+
+@theorem
+def dodging_keeps_metals_from_being_magnets():
+    """With exchange alone, all spins of a gas with a spacing over 5.5 would point the same way.
+
+    Electrons in pairs can dodge each other better, which keeps them in pairs up to about 75.
+    """
+
+    def without(spacing, *parts):
+        return motion(spacing, *parts) + exchange(spacing, *parts)
+
+    return (
+        without(exact(5), 2, 0) > without(exact(5), 1, 1)
+        and without(exact(6), 2, 0) < without(exact(6), 1, 1)
+        and energy(exact(6), 2, 0) > energy(exact(6))
+        and energy(exact(50), 2, 0) > energy(exact(50))
+    )
+
+
+@theorem
+def sodium_is_as_dense_as_the_gas_likes():
+    """The energy is lowest at a spacing of 4.2, and sodium has 3.9, with one electron per atom.
+
+    Nothing about sodium went in. Other metals are further off, because their inner electrons
+    need room: lithium has 3.2 and cesium 5.6.
+    """
+    below, above = (
+        _calculus.derivative(energy(_calculus.variables(exact(x), order=1)[0]), 0).value
+        for x in ("4.1", "4.3")
+    )
+    # At 5 K: Barrett, Acta Crystallogr. 9, 671 (1956).
+    edge = measured("4.225(1)e-10 m", "Barrett (1956)")
+    found = spacing_in(_solids.body_centred / edge**3)
+    return below < 0 < above and exact("0.9") < found / exact("4.2") < 1
+
+
+@theorem
+def columns_give_the_same_energies():
+    """The same formulas with many densities at once, and with spins that are partly in pairs."""
+    spacings, ups = [exact("0.3"), exact(2), exact(30)], [exact(1), exact("1.4"), exact("1.999")]
+    many = _columns.Column(spacings), _columns.Column(ups), 2 - _columns.Column(ups)
+    found = exchange(*many) + correlation(*many)
+    return all(
+        abs(exchange(x, up, 2 - up) + correlation(x, up, 2 - up) - y) < exact("1e-20")
+        for x, up, y in zip(spacings, ups, found.numbers(), strict=True)
+    )

@@ -1,6 +1,6 @@
 # chemistry
 
-Chemistry: matter and conservation, bonds and molecules (from simple rules down to the Schroedinger equation), then thermodynamic chemistry (equilibrium, acids, solutions, kinetics, barriers, catalysts, electrochemistry), weak attractions, salts, metal complexes, and spectra. It builds on `foundations` (`calculus`, `constants`, `matrices`, `simulation`, `tensors`, `variation`), `quantum` (`angular_momentum`, `identical_particles`, `magnetic_moments`, `schrodinger`), `atoms` (`hydrogen`, `many_electrons`, `periodic_trends`, `shells`), `bulk` (`diffusion`, `gases`, `phases`, `solids`, `statistical_mechanics`, `thermodynamics`), `fields` (`electrostatics`), `nuclei` (`isotopes`), `motion` (`interacting_bodies`, `oscillations`), and `particles` (`interactions`, `particles`). `bulk` in turn uses `conjugation` and `matter` from here.
+Chemistry: matter and conservation, bonds and molecules (from simple rules down to the Schroedinger equation), then thermodynamic chemistry (equilibrium, acids, solutions, kinetics, barriers, catalysts, electrochemistry), weak attractions, salts, metal complexes, and spectra. It builds on `foundations` (`calculus`, `columns`, `constants`, `matrices`, `simulation`, `tensors`, `variation`), `quantum` (`angular_momentum`, `identical_particles`, `magnetic_moments`, `schrodinger`), `atoms` (`hydrogen`, `many_electrons`, `periodic_trends`, `shells`), `bulk` (`diffusion`, `electron_gas`, `gases`, `phases`, `solids`, `statistical_mechanics`, `thermodynamics`), `fields` (`electrostatics`), `nuclei` (`isotopes`), `motion` (`interacting_bodies`, `oscillations`), and `particles` (`interactions`, `particles`). `bulk` in turn uses `conjugation` and `matter` from here.
 
 | Program | What it claims |
 | --- | --- |
@@ -12,6 +12,7 @@ Chemistry: matter and conservation, bonds and molecules (from simple rules down 
 | [`conservation`](conservation.chem.py) | What a reaction cannot change: atoms, charge, and mass. |
 | [`coupled_clusters`](coupled_clusters.chem.py) | Electrons that dodge each other in larger molecules, such as benzene, and where that method fails. |
 | [`covalent_bonds`](covalent_bonds.chem.py) | Why two hydrogen atoms bond, proved from the Schroedinger equation: bond length, vibration, and bond energy. |
+| [`density_functionals`](density_functionals.chem.py) | Molecules from the density of their electrons (Hohenberg, Kohn, and Sham), with three rules for how electrons dodge each other, and where these fail. |
 | [`electrochemistry`](electrochemistry.chem.py) | Chemistry driven by charge: electrolysis and the Nernst equation. |
 | [`electron_correlation`](electron_correlation.chem.py) | How electrons in molecules dodge each other, and how that adds to the bond (nitrogen, oxygen). |
 | [`equilibrium`](equilibrium.chem.py) | Where a reversible reaction settles: mass action, and equilibrium as the point where Gibbs energy stops falling. |
@@ -20,6 +21,7 @@ Chemistry: matter and conservation, bonds and molecules (from simple rules down 
 | [`kinetics`](kinetics.chem.py) | How fast reactions go: rate laws and the Arrhenius equation. |
 | [`matter`](matter.chem.py) | Moles, mass, and the number of particles; definite proportions. |
 | [`metal_complexes`](metal_complexes.chem.py) | How point-charge ligands split the d orbitals, and what that says about colour, spin, magnetism, 18-electron counts and hydration energies. |
+| [`molecular_grids`](molecular_grids.chem.py) | Points all over a molecule, so that sums can stand in for integrals that have no formula. |
 | [`molecular_orbitals`](molecular_orbitals.chem.py) | Molecules from the Schroedinger equation: orbitals shared by several nuclei (hydrogen, water, nitrogen, oxygen, methane). |
 | [`molecular_spectra`](molecular_spectra.chem.py) | CO, HCl, and DCl turn and swing at the measured microwave lines and constants, with the selection rules, branches, Raman shifts, isotope scaling, Morse break, and chemical shift that follow. |
 | [`molecules`](molecules.chem.py) | Atoms joined by bonds: the octet rule, shape, and heat of reaction from bond strengths. |
