@@ -55,8 +55,10 @@ def overlap(first, second):
 
     An outcome that a state does not name has the amplitude zero in it.
     """
-    shared = (outcome for outcome in first if outcome in second)
-    return sum(((first[x] * turn(0)).conjugate * second[x] for x in shared), turn(0) * 0)
+    shared = [outcome for outcome in first if outcome in second]
+    if not shared:
+        return turn(0) * 0
+    return sum((first[x] * turn(0)).conjugate * second[x] for x in shared)
 
 
 def as_column(state, outcomes):

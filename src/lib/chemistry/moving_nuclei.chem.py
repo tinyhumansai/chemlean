@@ -5,10 +5,15 @@ the energy says how hard the nuclei are pushed, and they move as Newton says. A 
 out: a length at which nothing pushes, and a swing around it.
 
 Electrons are far lighter than nuclei and settle at once (Born and Oppenheimer). They come from
-`molecular_orbitals`, so lengths are good to a few percent, and bonds are too stiff: they swing 10
-to 35% too fast. `covalent_bonds` does better for hydrogen. `electron_correlation` lets electrons
-dodge each other, and is not used here. The nuclei move without quantum mechanics, which would keep
-even the coldest molecule swinging a little.
+`molecular_orbitals`, where they dodge each other only on average, so lengths are good to a few
+percent and bonds are too stiff: they swing 10 to 35% too fast.
+
+`dodging_waves` does better. It uses more orbitals, and `electron_correlation` lets the electrons
+dodge each other from moment to moment. Bonds then come out up to 2% too long and swing up to 4%
+too slowly. It takes seconds for hydrogen bound to one other atom, and about a minute for N2 or CO.
+
+The nuclei move without quantum mechanics, which would keep even the coldest molecule swinging a
+little.
 
 Lengths are in Bohr radii, energies in hartrees, and masses in electron masses, unless an answer
 has a unit.
@@ -20,6 +25,7 @@ from chemlean import *
 
 _bodies = use("interacting_bodies")
 _constants = use("constants")
+_correlation = use("electron_correlation")
 _isotopes = use("isotopes")
 _orbitals = use("molecular_orbitals")
 _oscillations = use("oscillations")
@@ -217,6 +223,92 @@ def waves(one, other, charge=0):
     return 1 / (swing_time(one, other, charge) * _constants.speed_of_light)
 
 
+# How hard an arrangement must pull to be counted, and how far apart the lengths are. The search
+# picks slightly different arrangements at each length, which shakes the energies a little. Points
+# closer together than this would magnify that.
+_CUTOFF, _SPACING = exact("0.003"), exact("0.2")
+
+
+def _plain(energy):
+    return energy.value if isinstance(energy, Quantity) else energy
+
+
+@_cache
+def _rich_energies(first, second, unpaired, length):
+    """The energy with more orbitals: with electrons that do not dodge each other, and that do."""
+    molecule_ = _orbitals.in_pairs(first, second, length, unpaired=unpaired, rich=True)
+    mixture = _correlation.correlated(molecule_, _CUTOFF)
+    return _plain(molecule_.energy), _plain(_correlation.estimate(mixture))
+
+
+def _bottom(energies):
+    """Where the curve through five energies at equal steps is lowest, and how fast it rises there.
+
+    Places are counted in steps from the middle one, and the curve has powers up to the fourth.
+    Newton's method finds where it is level.
+    """
+    a, b, c, d, e = energies
+    slope = (a - 8 * b + 8 * d - e) / 12
+    bend = (16 * (b + d) - a - e - 30 * c) / 12
+    third, fourth = (e - a + 2 * (b - d)) / 2, a + e - 4 * (b + d) + 6 * c
+    place = exact(0)
+    for _ in range(8):
+        level = slope + place * (bend + place * (third / 2 + place * fourth / 6))
+        rise = bend + place * (third + place * fourth / 2)
+        place = _near(place - level / rise)
+    return place, bend + place * (third + place * fourth / 2)
+
+
+@_cache
+def dodging_spring(first, second, unpaired=0, dodge=True, spacing=_SPACING):
+    """The same as `spring`, with more orbitals and with electrons that dodge each other.
+
+    For H, C, N, and O. `unpaired` electrons stay alone, such as one in OH and two in NH. With
+    `dodge=False` the orbitals are the same, but electrons feel each other only on average. This is
+    an estimate without a bound, since no search finds every arrangement.
+
+    Five energies, at lengths about `spacing` apart, give a curve in 1 / length. A bond is harder to
+    squeeze than to stretch, and such a curve fits that far better than one in the length itself
+    (Simons, Parr, and Finlan, J. Chem. Phys. 59, 3229 (1973)).
+    """
+    # The quick way is good enough to say where to look.
+    near, _ = _valley(
+        lambda x: _two_atoms(first, second, _near(x), unpaired=unpaired), exact("0.2")
+    )
+
+    near = _plain(near)
+    start, step = _near(1 / near), _near(spacing / near**2)
+
+    def energy(k):
+        return _rich_energies(first, second, unpaired, _near(1 / (start + k * step)))[int(dodge)]
+
+    # But it can be off by more than a step. A curve is only good between its points, so the
+    # lowest of the five must be the middle one.
+    middle = 0
+    while energy(middle - 1) < energy(middle):
+        middle -= 1
+    while energy(middle + 1) < energy(middle):
+        middle += 1
+    place, rise = _bottom([energy(middle + k) for k in range(-2, 3)])
+    inverse = start + (middle + place) * step
+    # The slope of 1 / x is -1 / x^2, and where the curve is level only its square counts.
+    return 1 / inverse, rise / step**2 * inverse**4
+
+
+def dodging_waves(one, other, unpaired=0, dodge=True):
+    """The same as `waves`, with the stiffness from `dodging_spring`.
+
+    Theorems here try H2 and OH. The others take longer and were tried once, in December 2026. They
+    were below the measured swings by 0.9% for D2, 0.8% for CH, 1.9% for NH, 0.9% for N2, and 0.5%
+    for CO. Without dodging, N2 was 17% above and CO 12%. A search three times finer moved these by
+    up to 1.2%, and half the spacing by up to 3.5%, so a closer match than that is luck.
+    """
+    (first, _), (second, _) = one, other
+    _, stiffness = dodging_spring(first, second, unpaired, dodge)
+    time = _oscillations.vibration_period(*_nuclei(one, other), stiffness) * _moment
+    return 1 / (time * _constants.speed_of_light)
+
+
 # Measured lengths, and swings in waves per centimetre: Huber and Herzberg (1979), in the NIST
 # Chemistry WebBook, https://webbook.nist.gov.
 _MEASURED = {
@@ -226,6 +318,12 @@ _MEASURED = {
     ((C, 12), (O, 16)): ("112.8323", "2169.81358"),
 }
 _per_centimetre = quantity("100 m^-1")
+
+# The same for hydrogen with one other atom, and how many electrons stay alone.
+_WITH_HYDROGEN = {
+    ((H, 1), (H, 1), 0): ("74.144", "4401.21"),
+    ((O, 16), (H, 1), 1): ("96.966", "3737.761"),
+}
 
 
 @theorem
@@ -251,6 +349,37 @@ def heavy_hydrogen_swings_slower_by_the_measured_factor():
     """The error in the stiffness drops out. Measured: 3115.50 for D2 and 4401.21 for H2."""
     ratio = waves((H, 2), (H, 2)) / waves((H, 1), (H, 1))
     return abs(ratio - exact("3115.50") / exact("4401.21")) < exact("0.001")
+
+
+@theorem
+def dodging_slows_the_swing_to_within_5_percent():
+    """H2 and OH. With the same orbitals and no dodging, they swing 5 to 8% too fast.
+
+    So the dodging is what loosens a bond. It goes a little too far with these orbitals.
+    """
+
+    def off(atoms, speed, dodge):
+        return dodging_waves(*atoms, dodge=dodge) / (exact(speed) * _per_centimetre) - 1
+
+    return all(
+        -exact("0.05") < off(atoms, speed, True) < 0
+        and exact("0.05") < off(atoms, speed, False) < exact("0.08")
+        for atoms, (_, speed) in _WITH_HYDROGEN.items()
+    )
+
+
+@theorem
+def lengths_come_out_within_2_percent_when_electrons_dodge():
+    """Both are too long. Without dodging, with the same orbitals, both are too short."""
+
+    def off(first, second, unpaired, length, dodge):
+        found, _ = dodging_spring(first, second, unpaired, dodge)
+        return found * _orbitals.bohr / (exact(length) * _picometre) - 1
+
+    return all(
+        0 < off(a, b, alone, length, True) < exact("0.02") and off(a, b, alone, length, False) < 0
+        for ((a, _), (b, _), alone), (length, _) in _WITH_HYDROGEN.items()
+    )
 
 
 @theorem

@@ -10,6 +10,9 @@ from chemlean import *
 _m = use("matrices")
 _superposition = use("superposition")
 
+MOST_ROWS = 16
+"""How large a matrix is checked for being a state: that of 4 qubits. Twice that takes 8 s."""
+
 
 def pure(state):
     """The matrix of a state that is fully known, written as a column."""
@@ -21,9 +24,12 @@ def mixture(*parts):
     total = sum(chance for chance, _ in parts)
     if not agrees(total, 1):
         raise ChemError(f"the chances of the parts add up to {total}, not 1")
+    if any(chance < 0 for chance, _ in parts):
+        raise ChemError("a part of a mixture cannot have a chance below zero")
     first, *rest = (pure(state) * chance for chance, state in parts)
     for other in rest:
         first = first + other
+    must_be_state(first)
     return first
 
 
@@ -37,6 +43,11 @@ def sums_of_products(a):
 
     They follow from the traces of the powers of the matrix (Newton), so nothing has to be solved.
     """
+    if a.shape[0] > MOST_ROWS:
+        raise ChemError(
+            f"this matrix has {a.shape[0]} rows, and at most {MOST_ROWS} can be checked for "
+            "eigenvalues below zero; look at a smaller part of the system"
+        )
     powers, found, now = [], [exact(1)], _m.identity(a.shape[0])
     for k in range(1, a.shape[0] + 1):
         now = now @ a
@@ -66,6 +77,12 @@ def is_state(rho):
         and agrees(_number(rho.trace), 1)
         and none_negative(rho)
     )
+
+
+def must_be_state(rho):
+    """Refuse a matrix that is not the state of anything."""
+    if not is_state(rho):
+        raise ChemError("this matrix is not a state; see `is_state` in `mixed_states`")
 
 
 def average(a, rho):
@@ -136,6 +153,7 @@ def _surprise(chance):
 
 def spectrum(rho):
     """The chances of a mixture of states that no measurement confuses: its eigenvalues."""
+    must_be_state(rho)
     # Every eigenvalue, also of a corner of the matrix, is from 0 to 1, so none is at an end.
     low, high = exact("-1/997"), exact("1009/1000")
     return [_m.eigenvalue(rho, k, low, high) for k in range(rho.shape[0])]

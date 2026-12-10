@@ -16,7 +16,7 @@
   and a proof that H2 is bound
 - formulas held against simulations of what they replace: light in a box for E = m c^2, colliding
   molecules, orbits, pendulums, reacting molecules, electron levels, tunnelling, and the lengths and
-  swings of bonds
+  swings of bonds, to a few percent when electrons dodge each other
 - exact quantum amplitudes, so that facts such as "never found here" are equalities
 - qubits, gates, and circuits; mixtures, measurements, and entanglement; and the proofs that no plan
   made in advance explains it

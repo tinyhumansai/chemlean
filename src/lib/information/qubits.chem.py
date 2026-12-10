@@ -24,6 +24,15 @@ MOST = 4096
 """How many outcomes a state may have: those of 12 qubits. Each further qubit would double them."""
 
 
+MOST_IN_MATRIX = 8
+"""How many qubits a matrix may be about. It has 256 rows then, and takes about a second."""
+
+
+def _must_fit(size):
+    if size > MOST:
+        raise ChemError(f"this state has {size} outcomes, and at most {MOST} can be followed")
+
+
 def basis(*bits):
     """The state in which each qubit surely has this value."""
     if not bits or not set(bits) <= {0, 1}:
@@ -152,8 +161,7 @@ def apply(state, what):
             after = tuple(after)
             found[after] = found[after] + entry * size if after in found else entry * size
     found = {bits: x for bits, x in found.items() if not _m.is_zero(x)}
-    if len(found) > MOST:
-        raise ChemError(f"this state has {len(found)} outcomes, and at most {MOST} can be followed")
+    _must_fit(len(found))
     return found
 
 
@@ -192,6 +200,7 @@ def measure(state, *places):
 
 def beside(first, second):
     """Two groups of qubits taken as one. They share nothing yet."""
+    _must_fit(len(first) * len(second))
     return {a + b: x * y for a, x in first.items() for b, y in second.items()}
 
 
@@ -200,9 +209,19 @@ def outcomes(number):
     return list(_product((0, 1), repeat=number))
 
 
+def rows(number):
+    """Every outcome of that many qubits, to name the rows of a matrix about them."""
+    if number > MOST_IN_MATRIX:
+        raise ChemError(
+            f"a matrix can be about at most {MOST_IN_MATRIX} qubits, not {number}: each further "
+            "one makes it four times as large"
+        )
+    return outcomes(number)
+
+
 def as_matrix(number, *circuit):
     """A whole circuit on that many qubits as one matrix, from what it does to each outcome."""
-    names = outcomes(number)
+    names = rows(number)
     columns = [run(basis(*bits), *circuit) for bits in names]
     return _m.Matrix([column.get(name, _none) for column in columns] for name in names)
 

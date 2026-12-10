@@ -1,10 +1,12 @@
 name: Release
 
-# Publishes to PyPI when a version tag such as `v0.1.0` is pushed. PyPI trusts this
-# workflow file and the `pypi` environment by name, so renaming either breaks publishing.
+# Publishes to PyPI when a version tag such as `v0.1.0` is pushed, or when the workflow "Cut a
+# release" starts it on one. PyPI trusts this workflow file and the `pypi` environment by name, so
+# renaming either breaks publishing.
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: read

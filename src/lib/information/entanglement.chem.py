@@ -18,16 +18,20 @@ _half = exact("1/2")
 
 def density(state):
     """The matrix of a state of qubits."""
-    return _mixed.pure(_superposition.as_column(state, _q.outcomes(_q.count(state))))
+    return seen_from(state, *range(_q.count(state)))
 
 
 def seen_from(state, *places):
     """The state of these qubits for someone who cannot reach the others."""
+    if len(set(places)) != len(places) or not set(places) <= set(range(_q.count(state))):
+        raise ChemError(f"there is no part made of qubits {places}, of {_q.count(state)}")
+    if not _superposition.state_is_complete(state):
+        raise ChemError("the chances of this state do not add up to 1")
+    names = _q.rows(len(places))
     table = {}
     for bits, x in state.items():
         rest = tuple(b for k, b in enumerate(bits) if k not in places)
         table.setdefault(rest, {})[tuple(bits[p] for p in places)] = x
-    names = _q.outcomes(len(places))
     first, *others = (
         _mixed.pure(_superposition.as_column(branch, names)) for branch in table.values()
     )
@@ -71,13 +75,13 @@ def are_entangled(rho):
     Parts prepared on their own give another possible state when one of them is mirrored, and
     entangled ones do not (Peres). For two qubits that is the whole story (Horodecki).
     """
-    if not _mixed.is_state(rho):
-        raise ChemError("this matrix is not a state; see `is_state` in `mixed_states`")
+    _mixed.must_be_state(rho)
     return not _mixed.none_negative(mirrored(rho))
 
 
 def pair_tangle(rho):
     """The same as `tangle` for two qubits in a mixture of at most two states (Wootters)."""
+    _mixed.must_be_state(rho)
     both = _m.together(_m.pauli_y, _m.pauli_y)
     conjugate = rho.dagger.transpose
     once, twice, *rest = _mixed.sums_of_products(rho @ both @ conjugate @ both)

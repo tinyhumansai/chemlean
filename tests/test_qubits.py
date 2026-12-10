@@ -1,11 +1,12 @@
 """What the programs on qubits and mixed states refuse, and drawing from them."""
 
 import re
+from fractions import Fraction
 from typing import Any
 
 import pytest
 
-from chemlean import ChemError, amplitude, exact, phase, pi, sample, turn, use
+from chemlean import ChemError, agrees, amplitude, exact, phase, pi, sample, turn, use
 from chemlean.checker import check
 from chemlean.library import LIBRARY
 
@@ -143,3 +144,66 @@ def test_entropy_does_not_depend_on_where_the_search_for_levels_looks() -> None:
     middle = exact("1004973/1994000")
     found = mixed.entropy(m.diagonal(middle, 1 - middle))
     assert abs(found - 1) < exact("0.001")
+
+
+@pytest.mark.parametrize("places", [(-1,), (2,), (0, 0)])
+def test_a_part_is_named_by_qubits_that_are_there(places: tuple[int, ...]) -> None:
+    entanglement = use("entanglement")
+    for look in (entanglement.seen_from, entanglement.shared_bits, entanglement.stands_alone):
+        with pytest.raises(ChemError, match="no part made of qubits"):
+            look(entanglement.singlet, *places)
+
+
+def test_a_state_must_be_complete_before_its_parts_are_judged() -> None:
+    entanglement = use("entanglement")
+    twice = {(0, 0): turn(0) * 2}
+    with pytest.raises(ChemError, match="do not add up to 1"):
+        entanglement.tangle(twice, 0)
+    with pytest.raises(ChemError, match="do not add up to 1"):
+        entanglement.density(twice)
+
+
+def test_rejects_chances_that_are_none_and_states_that_are_none() -> None:
+    mixed, entanglement, m = use("mixed_states"), use("entanglement"), use("matrices")
+    up, down = m.column(turn(0), 0), m.column(0, turn(0))
+    with pytest.raises(ChemError, match="chance below zero"):
+        mixed.mixture((exact(2), up), (exact(-1), down))
+    with pytest.raises(ChemError, match="not a state"):
+        mixed.mixture((exact(1), up * 2))
+    with pytest.raises(ChemError, match="not a state"):
+        mixed.entropy(m.diagonal(HALF, 0))
+    with pytest.raises(ChemError, match="not a state"):
+        entanglement.pair_tangle(m.identity(4))
+
+
+def test_a_result_is_named_by_its_place_in_the_list() -> None:
+    """Python would read -1 as the last one."""
+    measurement, m = use("measurement"), use("matrices")
+    up, down = m.column(turn(0), 0), m.column(0, turn(0))
+    for result in (-1, 2):
+        with pytest.raises(ChemError, match="has no result"):
+            measurement.after(measurement.sharp(up, down), down @ down.dagger, result)
+    with pytest.raises(ChemError, match="at least once"):
+        measurement.chance_to_stay(HALF, 0)
+
+
+def test_refuses_matrices_and_states_that_are_too_large(q: Any) -> None:
+    entanglement = use("entanglement")
+    with pytest.raises(ChemError, match="at most 8 qubits"):
+        q.as_matrix(9, q.flip(0))
+    with pytest.raises(ChemError, match="at most 8 qubits"):
+        entanglement.density(entanglement.cat(9))
+    with pytest.raises(ChemError, match="at most 16 can be checked"):
+        use("mixed_states").entropy(entanglement.density(entanglement.cat(5)))
+    full = q.run(q.start(7), *[q.hadamard(k) for k in range(7)])
+    with pytest.raises(ChemError, match="at most 4096"):
+        q.beside(full, full)
+    # One qubit of a large state is still a small matrix.
+    assert entanglement.tangle(entanglement.cat(40), 39) == 1
+
+
+@pytest.mark.parametrize("number", [10**18 + 9, Fraction(10**18 + 9, 2)])
+def test_the_best_root_of_a_large_prime_has_a_bound(number: int | Fraction) -> None:
+    root = use("matrices").best_root(number)
+    assert root.error > 0
+    assert agrees(root**2, number)

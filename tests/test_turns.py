@@ -109,6 +109,31 @@ def test_equal_amplitudes_of_either_kind_hash_alike() -> None:
     assert hash(turn(Fraction(1, 257))) != hash(turn(0))
 
 
+def test_the_finest_steps_can_still_be_printed_and_named_in_messages() -> None:
+    """The imaginary part alone would need steps four times as fine, which are refused."""
+    finest = turn(Fraction(1, 257))
+    assert str(finest) == "(0.9997011578...) + i (0.02444575642...)"
+    assert str(ROOT_2 * I) == "(0) + i (1.414213562...)"
+    assert str(turn(Fraction(1, 3))) == "(-1/2) + i (0.8660254038...)"
+    with pytest.raises(ChemError, match="is complex"):
+        assert finest < 1
+
+
+def test_complex_numbers_have_no_order_even_if_their_gap_is_real() -> None:
+    pairs: list[tuple[Any, Any]]
+    pairs = [(I + 1, I + 2), (I, I), (I, 1), (1, I), (I, amplitude(1, 1))]
+    for act in (operator.lt, operator.le, operator.gt, operator.ge):
+        for a, b in pairs:
+            with pytest.raises(ChemError, match="is complex"):
+                act(a, b)
+
+
+def test_refuses_a_step_that_is_far_too_fine_at_once() -> None:
+    """Looking for the primes of such a number would take minutes."""
+    with pytest.raises(ChemError, match="too slow"):
+        turn(Fraction(1, 10**18 + 9))
+
+
 def test_equal_numbers_are_equal_and_hash_alike_however_they_are_written() -> None:
     also: Any = turn(Fraction(1, 24)) + ROOT_2 - turn(Fraction(1, 24))
     assert also == ROOT_2 and hash(also) == hash(ROOT_2)
