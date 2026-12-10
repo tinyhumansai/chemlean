@@ -282,6 +282,12 @@ test keeps it that way.
 | galaxies that flee | `distances`, `expansion`, `simulation` |
 | star around our black hole | `curved_spacetime`, `orbits`, `expansion`, `simulation` |
 | picture of a black hole | `black_hole_paths`, `rotating_black_holes`, `curved_spacetime`, `expansion`, `orbits`, `simulation` |
+| turning nuclei | `magnetic_moments`, `physical_qubits` |
+| two photons at a mirror | `quantum_light`, `constants` |
+| hidden magnet | `geometric_phase`, `superconductivity`, `constants` |
+| quantum eraser | `decoherence`, `matrices` |
+| three photons | `entanglement`, `mixed_states`, `matrices`, `errors` |
+| teleportation | `quantum_light`, `matrices`, `constants` |
 
 ## What is still missing
 
