@@ -35,8 +35,8 @@ The code tries A = R/8, R/4, R/2. Every condition is a strict inequality.
 **The ideal method** is `fate` with these differences. A run has b bits.
 
 1. There is no limit on the steps.
-2. The fixed sizes grow with b. `_FINE` is f(b) and `_COARSE` is c(b). Both go to infinity, with
-   c <= f and 2 f <= b.
+2. The fixed sizes grow with b. `_FINE` is f(b) and `_COARSE` is c(b), with c <= f and 2 f <= b. They
+   go to infinity, and faster than log b: b 2^-c goes to 0.
 3. Anything that stops a run because numbers are short or bodies are close starts over with 3b/2
    bits. Nothing gives "undecided".
 4. The energy and the test are worked out with a precision that also goes to infinity with b, and
@@ -49,8 +49,6 @@ The code tries A = R/8, R/4, R/2. Every condition is a strict inequality.
 **What is assumed.** *Soundness*, which is question 1: at each step the bounds hold the true motion,
 and if the test holds at one time then r < A and R' >= w from then on, until the pair collides. The
 proof of the second part is in the docstring of `least_speed`. The proof below needs both.
-
-The proof has five lemmas, (a) to (e).
 
 ## 2. (a) On the exact motion the test holds from some time on
 
@@ -131,7 +129,8 @@ C b 2^-b for b large, with C not depending on b.
 multiplied by the step to the power k.
 
 *What is cut off.* By Cauchy's bound, coefficient k is at most a constant times 4^-k. There are
-b/2 + 2 of them, so what is cut off is at most a constant times 4^-(b/2) = u.
+b/2 + 2 of them, so what is cut off is at most a constant times 4^-(b/2) = u. The code's bound on it is
+of this size too.
 
 *Rounding.* Each coefficient has an error bound, which is worked out from those before it. The risk is
 that these grow like λ^k, as k goes up to b/2. They do not:
@@ -156,7 +155,7 @@ there are as tight as we like.
 *Proof.* Let Z be the larger of `off` and `slip`. `_grow` multiplies Z by at most a constant B in a
 step, as `stiff` and the step are bounded on this set. Lemma 5 adds C b' 2^-b', where b' is the number
 of bits in use. `_shorten` makes b' smaller than b only while 2^-b' is at most 2 φ Z, and never below
-2f. So this term is at most C b 2^-b + 2 C b φ Z, and b φ goes to 0. So after N steps
+2f >= 2c, so Lemma 5 still applies. So this term is at most C b 2^-b + 2 C b φ Z, and b φ goes to 0. So after N steps
 Z <= C3 b (B + 1)^N 2^-b. N and B do not depend on b, so this goes to 0. So Z stays below ε, which is
 what Lemmas 4 and 5 needed: argue step by step, from the first. The check in `_grow`, that a gap is at
 most 1/256 of a distance, passes as well. QED
@@ -166,8 +165,6 @@ most 1/256 of a distance, passes as well. QED
 *Proof.* Each step adds at least 2^-b to `off`, as `_together` is at least 1. The nearest pair is never
 further apart than r_max, up to 1/256. So after a number of steps of the order of 2^b r_max, the check
 in `_grow` gives up the run, if nothing ended it sooner. QED
-
-Without Lemma 7 the method could get stuck in one run with too few digits, and never restart.
 
 ## 5. (e) Every 8 steps, and the loner; end of the proof
 
@@ -245,8 +242,9 @@ restarted up to 1458 bits in two minutes, and never said "undecided".
 
 Not needed: changes to the 8 steps, to `loner`, to the choice of A, or to `_shorten`.
 
-Without changes 2 to 6, what holds for the code is this: it stops on a clean escape if, until the test
-holds, no distance falls near 2^-16 of the start, no mass is below 2^-64, and |h| is not tiny as in 6.
+With no limit on the steps but none of the other changes, the code should still stop on a clean escape
+if, until the test holds, no distance falls near 2^-16 of the start, no mass is below 2^-64, and |h| is
+not tiny as in 6. That weaker statement was not proved in full.
 
 ## 7. What the theorem leaves out
 
@@ -268,7 +266,8 @@ leaves. It also answers "flies apart" for a hyperbolic-elliptic escape with E > 
 
 **E exactly 0.** These starts have measure zero. A hyperbolic-elliptic escape is found as above. If all
 three drift apart with speeds going to 0 (parabolic), the method never stops. It could: with
-I = sum of m x^2, I'' = 2T + 2E = 2T, and T = U is at least a constant over the root of I. If I were
+I = sum of m x^2, and T and -U the energies of motion and of gravity, I'' = 2T + 2E = 2T. As E = 0,
+T = U, which is at least a constant over the root of I. If I were
 bounded, I'' would stay above a positive constant, which is absurd. So I is convex and has no bound: it
 goes to infinity. So for E = 0 "flies apart" is right too, and the sign of E can be decided exactly.
 
@@ -280,7 +279,8 @@ So for clean starts with E <= 0, **the ideal method stops exactly on the hyperbo
 
 ## 8. The size and shape of the set where it stops
 
-Think of real starts with fixed masses. Let W be the starts whose motion has no collision up to some
+Think of all starts with fixed masses, with places and speeds that are real numbers, given to as many
+digits as the method asks for. Let W be the starts whose motion has no collision up to some
 time at which the exact test holds.
 
 - **W is open.** The motion up to that time depends continuously on the start, and the test is strict.
@@ -301,19 +301,20 @@ time at which the exact test holds.
 
 **The test is of a known kind.** Sufficient conditions for this escape, from R, R', and the energy, go
 back to Khil'mi (1951), Merman (1952 to 1954), Sitnikov (1953), Tevzadze (1962), Standish (1971), Yoshida
-(1972, 1974), Griffith and North (1974), and Marchal (1974; with Yoshida and Sun, 1984). Tests by some
-of them are stronger. The exact form used here was not compared with theirs, as only abstracts could be
-read. That a numerical run plus such a test can settle a fate is an old idea as well.
+(1972, 1974), Griffith and North (1974), and Marchal (1974; with Yoshida and Sun, 1984). The exact form
+used here was not compared with theirs, as only abstracts could be read. Running the numbers until such
+a test holds is an old idea as well: Yoshida did it for the Pythagorean problem.
 
 **That these escapes form an open set** is due to Chazy, and is in Arnold, Kozlov, and Neishtadt.
 
 **That every such escape passes the test in the end** was not found stated in the sources below. It is a
-short step from Chazy's limits, and may well be in Marchal's book, Chazy's papers, or Alekseev's survey
-(1981), which could not be opened. **That a program stops on all of them** was not found either. Two
+short step from limits that Chazy knew (Moeckel 2026 restates them), and may well be in Marchal's book,
+Chazy's papers, or Alekseev's survey (1981), which could not be opened. The nearest remark found is in
+Georgakarakos (2008): at large distances the known tests differ little. **That a program stops on all of them** was not found either. Two
 sources say something close:
 
 - Schiff (about 1995) believes, without proof, that the escaping starts of the isosceles problem are
-  *not* the halting set of any machine. His escapes include the parabolic ones, and that problem always
+  *not* a halting set, for his kind of machine. His escapes include the parabolic ones, and that problem always
   has collisions. If the sketch in section 7 is right, only the parabolic ones can make his belief true.
 - Santos (2026, a preprint) lists as open what kind of problem "escapes hyperbolically" is for a
   computer. For clean starts with one body thrown out, the theorem gives a method that stops on each.
@@ -326,16 +327,14 @@ sources say something close:
 - [Santos, *The Three-Body Problem in General Lagrangian Dynamics*](https://doi.org/10.2139/ssrn.7070964), sections 7 to 10; not peer reviewed
 - [Saari 1973, part II](https://www.ams.org/tran/1973-181-00/S0002-9947-1973-0321386-0/S0002-9947-1973-0321386-0.pdf), abstract and first page
 - [Vasiliev and Pavlov 2017](https://arxiv.org/abs/1704.08762), first sections: no polynomial time for the motion itself
-- [Xue, *On Painlevé Conjecture*](https://www.math.harvard.edu/media/CDM_Xue.pdf), introduction
 
 **Seen only as an abstract or a search excerpt**
 
 - Arnold, Kozlov, Neishtadt, *Mathematical Aspects of Classical and Celestial Mechanics*, section 2.4
 - [Standish 1971](https://doi.org/10.1007/bf01230319), [Griffith and North 1974](https://doi.org/10.1007/bf01227799), [Yoshida 1974](https://doi.org/10.1093/pasj/26.3.367), and [Marchal, Yoshida, Sun 1984](https://doi.org/10.1007/BF01235792)
-- [Yoshida's thesis report](http://hdl.handle.net/2433/220336), for the list of earlier tests
+- [Yoshida's thesis report](http://hdl.handle.net/2433/220336), for earlier tests, and [Georgakarakos 2008](https://arxiv.org/abs/1408.5431)
 - [Féjoz 2010](https://hal.science/tel-00702650v1), on bounded motion
 - [Moeckel 2026](https://arxiv.org/abs/2602.17506): these escapes are open in the isosceles problem with E > 0
-- [Parker 2003](https://doi.org/10.1086/375472): which stable motions could be undecidable
 
 **Not opened**: Chazy 1922, Birkhoff 1927, Khil'mi 1951, Saari 1971 (the page refused), Alekseev 1981,
 and Marchal's book *The Three-Body Problem*.
@@ -345,8 +344,8 @@ and Marchal's book *The Three-Body Problem*.
 1. It rests on soundness, which is question 1.
 2. Lemma 5 is the most delicate step. It follows the code's own error bounds line by line, and its
    constants are not worked out. Runs agree with it: with 192, 256, 384, and 576 bits the visitor in
-   the examples is settled at the same step, 264. At distance 2^-14 the error after one step is within
-   a nearly constant factor per bit of 2^-b.
+   the examples is settled at the same step, 264. With sizes of 80 bits, the error after one step at 768
+   bits is 2^-756 at distance 2^-15, and 2^-738 at 2^-36.
 3. The changes in section 6 were tried only by setting the two fixed sizes by hand, on a few starts.
 4. Nothing here bounds the number of steps from the start alone. T depends on the escape, and the proof
    gives no way to know it beforehand.
