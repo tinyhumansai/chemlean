@@ -205,7 +205,11 @@ def comoving_distance(redshift, curvature=0, slices=100):
     """The distance that a drawing on the sky fills, from here to this redshift.
 
     It adds `slices` steps of the expansion rate. With curvature, straight lines spread (open)
-    or draw together (closed), by sinh or sin. Light and neutrinos count.
+    or draw together (closed), by sinh or sin. Light and neutrinos count. A closed space is
+    refused once the sine passes half a turn, where the distance would turn negative: that is
+    the case for a curvature of -1 at redshift 1089.92. A share of dark energy below zero (a
+    curvature above 0.68) still gives a positive distance, because the expansion rate keeps
+    growing from today's value, and is not refused.
     """
     _need_redshift(redshift)
     _need_slices(slices)
@@ -216,6 +220,11 @@ def comoving_distance(redshift, curvature=0, slices=100):
     if curvature == 0:
         return reach * area
     root = sqrt(abs(curvature))
+    if curvature < 0 and not root * area < pi:
+        raise ChemError(
+            f"a space this closed wraps round before redshift {redshift}, and its distance "
+            f"would turn negative: lower the redshift or the curvature {curvature}"
+        )
     wave = sin(root * area) if curvature < 0 else (exp(root * area) - exp(-root * area)) / 2
     return reach * wave / root
 
@@ -273,6 +282,8 @@ def first_peak(multipole, angle, shift):
     """
     if not angle > 0:
         raise ChemError(f"the angle must be above zero: it is {angle}")
+    if not (shift >= 0 and shift < 1):
+        raise ChemError(f"the shift is a share from 0 to 1: it is {shift}")
     return agrees(multipole, pi / angle * (1 - shift))
 
 
