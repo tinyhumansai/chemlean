@@ -113,3 +113,58 @@ def test_charges_of_the_wrong_sign_do_not_give_a_negative_lattice_energy() -> No
         lambda: c.born_mayer_energy(c.rock_salt_madelung, 1, -1, distance, 1 * distance / 10),
     )
     _refused("charge", lambda: c.coulomb_energy(0, distance))
+
+
+def test_a_spectrum_that_makes_no_sense_is_refused_and_the_rotor_law_has_a_range() -> None:
+    """J = 30 raised that bounds overlap, a negative temperature gave a level, and v = 200 a B < 0."""
+    s = use("molecular_spectra")
+    b = s.level_constant(s.co_turn, s.co_turn_loss)
+    line = s.rotation_line(b, s.co_stretch, 20)
+    assert s.rotation_lines_are_two_b_apart(line, b, s.co_stretch, 20)
+    assert not s.rotation_lines_are_two_b_apart.applies(line, b, s.co_stretch, 30)
+    assert not s.rotation_lines_are_two_b_apart.applies(line, b, s.co_stretch, -1)
+    _refused("above zero", lambda: s.likeliest_level(b, quantity("-1 K")))
+    _refused("above zero", lambda: s.likeliest_level(b, quantity("0 K")))
+    _refused("above zero", lambda: s.level_constant(s.co_turn, s.co_turn_loss, 200))
+    _refused("J must be", lambda: s.band_lines(b, b, b, -1))
+    _refused(
+        "under 1",
+        lambda: s.shift_follows_shielding(s.shifts["chloroform"], exact("1/100000"), exact(1)),
+    )
+
+
+def test_a_born_exponent_near_one_is_outside_the_range_of_the_crystal_law() -> None:
+    """At 1.1 the allowed gap was about 100 times the energy, so anything passed."""
+    c = use("ionic_crystals")
+    case = (c.Na, c.Cl, 1, 1, c.rock_salt_madelung, quantity("282 pm"))
+    assert not c.born_lande.applies(quantity("787 kJ/mol"), *case, exact("1.1"))
+    assert c.born_lande.applies(quantity("787 kJ/mol"), *case, 8)
+    _refused("Born exponent", lambda: c.allowed_gap(exact("1.1")))
+
+
+def test_an_unknown_salt_is_refused_by_name() -> None:
+    c = use("ionic_crystals")
+    _refused("KBr", lambda: c.measured_lattice_energy("KBr"))
+    _refused("KBr", lambda: c.model_lattice_energy("KBr"))
+
+
+def test_a_ligand_charge_of_zero_or_a_mean_r2_over_the_root_of_r4_is_refused() -> None:
+    m = use("metal_complexes")
+    a, r2, r4 = quantity("0.2 nm"), quantity("5e-21 m^2"), quantity("4e-41 m^4")
+    _refused("ligand charge", lambda: m.field_splitting.formula("octahedral", 0, a, r2, r4))
+    _refused("ligand charge", lambda: m.field_splitting.formula("octahedral", -1, a, r2, r4))
+    _refused(
+        "squared", lambda: m.field_splitting.formula("octahedral", 1, a, quantity("1e-20 m^2"), r4)
+    )
+    assert not m.field_splitting.applies("octahedral", 0, a, r2, r4)
+    assert not m.field_splitting.applies("octahedral", 1, a, quantity("1e-20 m^2"), r4)
+
+
+def test_a_dipole_with_two_components_or_a_negative_distance_is_outside_the_weak_pulls() -> None:
+    w = use("weak_attractions")
+    e, d, r = quantity("1.6e-19 C"), quantity("0.1 nm"), quantity("2.5 nm")
+    _refused("3 components", lambda: w.point_dipoles(e, d, (0, 1), (0, 0, 1), r))
+    assert not w.dipole_dipole.applies(e, d, (0, 1), (0, 0, 1), r)
+    p, room = quantity("1e-29 C m"), quantity("300 K")
+    assert not w.keesom.applies(p, p, room, -r)
+    assert not w.keesom.applies(p, p, 0 * room, r)

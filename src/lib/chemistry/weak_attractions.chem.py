@@ -79,8 +79,8 @@ def _far_apart(q, d, u1, u2, r):
     The point formula is the first term of a sum, wrong by about (d / r)^2 of the size of a pair
     at its strongest. Where that first term nearly vanishes, as for two parallel dipoles at 54.7
     degrees from the line between them, the next term is all that is left and the formula fails:
-    there the gap was 1.0, and 3 degrees away 1.15%. A half keeps the gap under 0.4% (0.37% measured over 1800 directions at
-    20 lengths).
+    there the gap was 1.0, and 3 degrees away 1.15%. A half keeps the gap under 0.4%:
+    0.37% was the most over 1800 directions at 20 lengths.
     """
     for u in (u1, u2):
         if not isinstance(u, (tuple, list)) or len(u) != 3:
