@@ -68,3 +68,9 @@ alanine = molecule(N(H * 2) - C(H, C(H * 3), turn=clockwise) - C(double - O) - O
 mirror = molecule(N(H * 2) - C(H, C(H * 3), turn=anticlockwise) - C(double - O) - O - H)
 assert alanine != mirror
 assert same_bonds(alanine, mirror)
+
+
+@main
+def describe_some_molecules():
+    for substance in (water, carbon_dioxide, glucose):
+        print(describe(substance))

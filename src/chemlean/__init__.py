@@ -20,6 +20,7 @@ from chemlean.functions import cos, exp, log, pi, sin, sqrt
 from chemlean.inchi import read_inchi
 from chemlean.language import (
     Law,
+    Main,
     Theorem,
     Thing,
     amount,
@@ -33,6 +34,7 @@ from chemlean.language import (
     formula,
     ion,
     law,
+    main,
     mass,
     molecule,
     reaction,
@@ -52,6 +54,7 @@ __all__ = [
     "Amplitude",
     "ChemError",
     "Law",
+    "Main",
     "Mixture",
     "Quantity",
     "Reaction",
@@ -82,6 +85,7 @@ __all__ = [
     "ion",
     "law",
     "log",
+    "main",
     "mass",
     "measured",
     "molecule",

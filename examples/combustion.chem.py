@@ -31,7 +31,9 @@ def nothing_lost():
     return conserved(vessel, after)
 
 
-propane = molecule(C * 3 + H * 8)
+@main
+def burn_methane():
+    propane = molecule(C * 3 + H * 8)
 
-print(describe(water))
-print(balance(propane + oxygen >> carbon_dioxide + water))
+    print(describe(water))
+    print(balance(propane + oxygen >> carbon_dioxide + water))
