@@ -8,7 +8,8 @@ grows and cools.
 
 What comes out is the share of helium, and the traces of deuterium, helium-3, and lithium that were
 left when everything was too thin to burn. The only number taken from the sky is how many nucleons
-there are for each photon. The theorems hold the results against what telescopes see.
+there are for each photon. It comes from the spots of the oldest light, 380,000 years later, so the
+light nuclei that telescopes see are a test. Helium and deuterium pass it, and lithium does not.
 
 Steps in time have no bound on their error. Steps half as long move helium by a part in 10,000, and
 the traces by 1%.
@@ -19,6 +20,7 @@ from chemlean.units import middle
 
 _constants = use("constants")
 _k = _constants.boltzmann
+_expansion = use("expansion")
 _isotopes = use("isotopes")
 _minutes = use("first_minutes")
 _reactions = use("nuclear_reactions")
@@ -29,9 +31,14 @@ _neutron_life = use("beta_spectrum").neutron_mean_life
 # Where the rates come from. They are fits to measured cross sections, for a gas of a given heat.
 _SERPICO = "Serpico et al., JCAP 12 (2004) 010, arXiv:astro-ph/0408076, appendix C"
 _COOKE = "Cooke, Pettini, and Steidel, ApJ 855, 102 (2018)"
-_PITROU = "Pitrou et al., arXiv:1909.12046, table 2"
+_PLANCK = "Planck 2018 results VI (arXiv:1807.06209), eq. 24"
 
+# Deuterium for each hydrogen atom, in clouds of gas that stars have hardly touched.
 deuterium_seen = measured("2.527(30)e-5", _COOKE)
+# The weight of ordinary matter, next to what would make space flat at 100 km/s for each Mpc. It
+# comes from the spots in the oldest light. `first_minutes.baryons_per_photon` would not do here, as
+# it was chosen to explain the light nuclei.
+matter_seen = measured("0.02237(15)", _PLANCK)
 
 # Each nucleus with the number of states that its spin gives it, from the spins in `nuclides`.
 _neutron, _proton = _isotopes.nucleus(0, 1), _isotopes.isotope(H, 1)
@@ -357,20 +364,28 @@ def _stage(start, guess, speeds, step):
     return [middle(x + dx) for x, dx in zip(guess, _solved(rows), strict=True)]
 
 
-def _nothing_negative(amounts):
-    return all(x >= 0 for x in amounts)
+def _count_nucleons(matter):
+    """How many nucleons there are for each photon, from their weight today."""
+    flat = _expansion.critical_density(quantity("100 km/s") / _expansion.megaparsec)
+    # A quarter of the mass is helium, which weighs 0.7% less than the hydrogen it was made of.
+    each = 1 / (exact("0.75") / _proton.mass + 4 * exact("0.25") / _alpha.mass)
+    light = _minutes.photon_crowd(_k * _expansion.background_temperature)
+    return matter * flat / each / light
+
+
+nucleons_per_photon = _count_nucleons(matter_seen)
 
 
 def burn(families=3, ratio=None, until=None, careful="0.4"):
     """Follow the nuclei from 200 keV down to a temperature, and say how many of each are left.
 
-    `ratio` is how many nucleons there are for each photon today, as measured if not given, and
+    `ratio` is how many nucleons there are for each photon today, from Planck if not given, and
     `until` is 10 keV if not given, when nearly all burning is over. A step ends before any of the
     four most common nuclei changes by about the share `careful`.
 
     Gives the amounts for each nucleon, by name, and the share of the mass that is helium-4.
     """
-    ratio = _minutes.baryons_per_photon if ratio is None else ratio
+    ratio = nucleons_per_photon if ratio is None else ratio
     if not ratio > 0:
         raise ChemError(f"the nucleons for each photon must be above zero: there are {ratio}")
     until = _COLD * _MEV if until is None else until
@@ -413,3 +428,146 @@ def burn(families=3, ratio=None, until=None, careful="0.4"):
         helium_share=4 * amounts[5],
         steps=steps,
     )
+
+
+_usual = burn()
+
+
+def _for_each_proton(made):
+    """Deuterium, helium-3, and lithium next to hydrogen, once all that decays has decayed.
+
+    Tritium turns into helium-3, and beryllium-7 into lithium-7.
+    """
+    return (
+        made.deuterium / made.protons,
+        (made.tritium + made.helium_3) / made.protons,
+        (made.lithium + made.beryllium) / made.protons,
+    )
+
+
+@theorem
+def every_reaction_keeps_its_nucleons_and_charge():
+    def held(side):
+        return sum(x.mass_number for x in side), sum(x.protons for x in side)
+
+    return all(held(before) == held(after) for before, after, _ in _REACTIONS)
+
+
+@theorem
+def no_nucleon_is_lost_on_the_way():
+    """The eight amounts still add up to one nucleon for each that there was at the start."""
+    made = _usual
+    held = (
+        made.neutrons
+        + made.protons
+        + 2 * made.deuterium
+        + 3 * (made.tritium + made.helium_3)
+        + 4 * made.helium_4
+        + 7 * (made.lithium + made.beryllium)
+    )
+    return abs(held - 1) < exact("1e-12")
+
+
+@theorem
+def shorter_steps_hardly_change_anything():
+    """Steps half as long move helium by under 1 part in 1000, and the traces by under 2%."""
+    fine = burn(careful="0.2")
+    gaps = [
+        abs(one / other - 1)
+        for one, other in zip(_for_each_proton(_usual), _for_each_proton(fine), strict=True)
+    ]
+    return (
+        fine.steps > exact("1.5") * _usual.steps
+        and abs(_usual.helium_share / fine.helium_share - 1) < exact("0.001")
+        and all(gap < exact("0.02") for gap in gaps)
+    )
+
+
+@theorem
+def hot_deuterium_is_in_balance():
+    """At 100 keV it is as rare as `first_minutes` says from that balance alone, to 2%.
+
+    Photons split it as fast as it forms, and the two programs work that out on their own.
+    """
+    t = quantity("100 keV")
+    made = burn(until=t)
+    expected = _minutes.deuterium_per_neutron(t, nucleons_per_photon, made.protons)
+    return abs(made.deuterium / made.neutrons / middle(expected) - 1) < exact("0.02")
+
+
+@theorem
+def a_quarter_of_the_mass_became_helium():
+    """It is 0.2406, and 0.245(3) is seen in gas that stars have hardly touched.
+
+    Small effects are left out: charges that act on the decay, heavy protons that recoil, and
+    neutrinos that are still warmed a little. Others found that they add 1.84% (Pitrou and others,
+    arXiv:1909.12046, table 2), which gives 0.245.
+    """
+    seen, found = _minutes.observed_helium, _usual.helium_share
+    return agrees(found, seen) and abs(found * exact("1.0184") - middle(seen)) < exact("0.001")
+
+
+@theorem
+def the_deuterium_left_over_is_what_is_seen():
+    """It is 2.5 for every 100,000 hydrogen atoms, and 2.527(30) is seen.
+
+    The rates are known to a few percent, and so is this: newer ones give 2.45 (Pitrou and others).
+    """
+    return agrees(_for_each_proton(_usual)[0], deuterium_seen)
+
+
+@theorem
+def deuterium_weighs_ordinary_matter():
+    """The more nucleons there were, the more of it burned. A tenth more leaves 14% to 18% less.
+
+    So it tells how much ordinary matter there is, and agrees with the oldest light, which knows
+    nothing of nuclei. That is a sixth of what galaxies need, so the rest is something else.
+    """
+    more = burn(ratio=nucleons_per_photon * exact("1.1"))
+    left = _for_each_proton(more)[0] / _for_each_proton(_usual)[0]
+    return exact("0.82") < left < exact("0.86")
+
+
+@theorem
+def three_times_too_much_lithium_is_made():
+    """It should be 4.5 for every 10^10 hydrogen atoms, and old stars have 1.6(3). Nobody knows why.
+
+    Nearly all of it is made as beryllium-7, which catches an electron much later.
+    """
+    found = _for_each_proton(_usual)[2]
+    return (
+        found > _minutes.lithium_seen
+        and found > exact("2.5") * middle(_minutes.lithium_seen)
+        and _usual.beryllium > 10 * _usual.lithium
+    )
+
+
+@theorem
+def another_program_found_the_same_traces():
+    """The paper with the rates gives 2.63, 1.03, and 4.5, at a weight of 0.022 (its table 4).
+
+    That is deuterium and helium-3 for each 100,000 hydrogen atoms, and lithium for each 10^10. It
+    follows over a hundred reactions, and eleven of them give the same to 3%.
+    """
+    found = _for_each_proton(burn(ratio=_count_nucleons(exact("0.022"))))
+    given = exact("2.63e-5"), exact("1.03e-5"), exact("4.5e-10")
+    return all(abs(x / y - 1) < exact("0.03") for x, y in zip(found, given, strict=True))
+
+
+@theorem
+def a_fourth_kind_of_neutrino_would_show():
+    """Each kind makes space grow faster, so more neutrons are left. A fourth gives 0.253.
+
+    The review says 0.013 more helium for each kind, which is over four errors of what is seen.
+    """
+    more = burn(4).helium_share - _usual.helium_share
+    return abs(more - exact("0.013")) < exact("0.001")
+
+
+@theorem
+def temperatures_out_of_reach_are_refused():
+    try:
+        burn(until=quantity("5 keV"))
+    except ChemError:
+        return True
+    return False
