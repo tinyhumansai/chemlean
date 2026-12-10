@@ -51,7 +51,7 @@ from chemlean.records import Record, record
 from chemlean.reductions import Reduction, reduction
 from chemlean.smiles import read_smiles, write_smiles
 from chemlean.turns import Algebraic, turn
-from chemlean.units import Quantity, agrees, measured, quantity
+from chemlean.units import Quantity, agrees, digits, measured, quantity
 from chemlean.worlds import Rule, World, rule, world
 
 __all__ = [
@@ -87,6 +87,7 @@ __all__ = [
     "cos",
     "count",
     "describe",
+    "digits",
     "double",
     "electron",
     "exact",

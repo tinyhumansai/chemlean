@@ -11,6 +11,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
+from chemlean.balls import PRECISION, working_to
 from chemlean.errors import ChemError, TheoremError
 from chemlean.evidence import Evidence, gather
 from chemlean.exactness import FUNCTIONS, without_floats
@@ -106,7 +107,8 @@ def check(source: str, filename: str = "<chem>") -> Result:
         return result
 
     namespace = result.names = {"__name__": "__main__", "__file__": filename, **FUNCTIONS}
-    with opened() as records:
+    # What is found is kept for others, so it must not depend on how many digits the first one wanted.
+    with working_to(PRECISION), opened() as records:
         for statement in tree.body:
             try:
                 if isinstance(statement, ast.Assert):
