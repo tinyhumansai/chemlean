@@ -154,8 +154,9 @@ compared with raw physics, as [ADR 0010](../../adr/0010-hold-formulas-against-ra
 As [`AGENTS.md`](../../../AGENTS.md) says, each gets its row on the map first, in the change that
 writes it.
 
-Of the first list, only lost coherence, quantum information, the layers of a star, and tides are not on
-the map yet. These are the largest gaps that remain and need no decision first.
+Of the first list, only quantum information and tides are not on the map yet. Lost coherence is in
+`decoherence`, and the layers of a star are in `star_interiors` and `compact_stars`. These are the
+largest gaps that remain and need no decision first.
 
 ### 1. Ordinary matter
 
