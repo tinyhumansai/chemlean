@@ -211,12 +211,13 @@ def each_iodide_that_comes_in_flips_the_hand():
     If each exchange flips the hand, it fades twice as fast as atoms exchange. Measured: 1.93 times,
     and 1.5 to 2.6 within the bounds. If the iodide left first, the new one could come from either
     side, and both would be equally fast. That is ruled out. The exchange is the rougher number: its
-    error of 8% is 24% at three times its size.
+    error of 8% is 24% at three times its size, so the ratio alone cannot tell 2 from 1.5. Both
+    numbers come from a lecture page, and were not read in the paper of 1935.
     """
     return (
         _hand_after(_right) == _left
         and agrees(_fading, 2 * _exchanging, within=quantity("8e-4 L/mol/s"))
-        and _fading > exact("1.49") * _exchanging
+        and _fading > _exchanging
     )
 
 
@@ -263,7 +264,7 @@ def the_water_of_an_ester_comes_from_the_acid():
     """Methanol with heavy oxygen gives methyl benzoate with all of it, and water with none.
 
     Roberts and Urey measured it in 1938 (J. Am. Chem. Soc. 60, 2391). The result is taken from the
-    lecture "Derivatives of carboxylic acids" (Newton, Chy 253). So the oxygen of methanol joins the
+    lecture "Derivatives of carboxylic acids" (Newton, Chy 253); the paper itself was not opened. So the oxygen of methanol joins the
     acid. If the acid took the methyl group from methanol, the water would have the heavy oxygen.
     """
     heavy_ester = molecule(_PHENYL - C(double - O) - O(isotope=18) - _methyl)
@@ -283,9 +284,10 @@ def the_water_of_an_ester_comes_from_the_acid():
 def heavy_water_labels_both_oxygens_of_an_acid():
     """Benzoic acid in heavy water takes up the heavy oxygen in both of its places.
 
-    The same lecture reports half in each, found with a mass spectrometer. If water only took the
-    place of O-H, all of it would be there. The mechanism gives both places. It does not say how
-    much is in each.
+    Roberts and Urey found that the acid exchanges both of its oxygens with the water (Nature 142,
+    954, 1938; J. Am. Chem. Soc. 61, 2584, 1939); this was not read in the papers themselves. If
+    water only took the place of O-H, the C=O oxygen would stay light. The mechanism gives both
+    places. It does not say how much is in each, which a mass spectrometer cannot tell either.
     """
     steps = by_way_of_four(benzoic_acid, _heavy_water)
     return _makes(steps, molecule(_PHENYL - C(double - O) - O(H, isotope=18))) and _makes(
@@ -444,7 +446,23 @@ def a_crowded_base_makes_the_other_one():
         and carbons_around(max(case[2], key=case[2].get)) < 3
         and max(case[2], key=case[2].get) == min(case[2], key=carbons_around)
         for case in cases
-    ) and not zaitsev.applies(_crowded, _ethoxide, _found(_octenes, "97.0"))
+    ) and not zaitsev.applies(_crowded, _ethoxide, {})  # no share was measured for this pair
+
+
+@theorem
+def zaitsev_is_refused_for_rings_double_bonds_chlorides_fluorides_and_other_bases():
+    """Where the rule is known to fail or was not measured, the law does not speak.
+
+    Brown's table has only open-chain bromides. Rings need a hydrogen opposite the leaving group,
+    a conjugated alkene can win, and fluorides give the less crowded alkene. None is measured here.
+    """
+    ring_bromide = molecule(ring(C(H * 2) - C(H * 2) - C(H * 2) - C(H * 2) - C(H * 2) - C(H, Br)))
+    with_phenyl = molecule(_PHENYL - C(H, Br) - _methyl)
+    chloride = molecule(_methyl - C(H, Cl) - _ethyl)
+    fluoride = molecule(_methyl - C(H, F) - _ethyl)
+    return not any(
+        zaitsev.applies(x, _ethoxide, {}) for x in (ring_bromide, with_phenyl, chloride, fluoride)
+    ) and not zaitsev.applies(_butyl, _hydroxide, {})
 
 
 @theorem

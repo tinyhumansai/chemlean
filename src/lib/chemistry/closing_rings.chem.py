@@ -746,9 +746,7 @@ def one_flow_study_of_cyclohexene_predicts_two_others_and_misses_a_third_by_near
         and not any(
             carry(seen[name], start, known, wrong, t) for name, (_, _, t) in _studies.items()
         )
-        and not any(
-            carry.applies(known, start, known, _backward[1], t) for t in outside
-        )
+        and not any(carry.applies(known, start, known, _backward[1], t) for t in outside)
         and carry.applies(known, start, known, _backward[1], quantity("753 K"))
         and not carry.applies(known, start, known, _backward[1], 1025)
     )
@@ -765,12 +763,13 @@ def the_turnover_does_not_hang_on_the_study_chosen():
     """
     found = [turnover_from_rates(line) for line in _lines.values()]
     return all(quantity("830 K") < t < quantity("890 K") for t in found) and (
-        min(found) < _simulation.middle(turnover(addition_enthalpy(), addition_entropy(), _cooling))
+        min(found)
+        < _simulation.middle(turnover(addition_enthalpy(), addition_entropy(), _cooling))
         < max(found)
     )
 
 
-# Forbidden is not never. Benson, page 269, Cyclobutane -> 2 C2H4: log A = 15.6, E = 62.5 kcal/mol,
+# Forbidden in one step is not never: another route. Benson, page 269, Cyclobutane -> 2 C2H4: log A = 15.6, E = 62.5 kcal/mol,
 # static, 717 K, Genaux, Kern, and Walters, J. Am. Chem. Soc. 75, 6196 (1953); log k = -3.45 there.
 _cyclobutane = (
     measured("15.6(1)", f"{_BENSON}, page 269, Genaux, Kern, and Walters 1953"),
@@ -783,15 +782,18 @@ _splitting_cooling = measured("3.4(1) cal/mol/K", f"{_BENSON}, page 269, heat ca
 
 
 @theorem
-def two_ethylenes_do_join_but_over_a_barrier_sixteen_kilocalories_above_the_allowed_one():
-    """The ring of four splits at 717 K at the measured speed, so the joining costs 44 kcal/mol.
+def the_ring_of_four_splits_by_a_biradical_and_that_route_costs_sixteen_more_than_diels_alder():
+    """The ring of four splits at 717 K at the measured speed; the joining by that route costs 44.
 
     The barrier of the splitting less its internal energy change (the enthalpy at 717 K less RT,
-    for one molecule making two) is the barrier of the joining, 43.8 kcal/mol against 27.5 for
-    butadiene and ethylene (Rowley and Steiner). So thermal 2 + 2 goes, and 16 kcal/mol harder; the
-    book's sentence that it "does not occur thermally" (OpenStax 30.5) means too slow to meet.
-    Benson puts it down to a biradical, an estimate of 63.2 against 62.5 measured, so not a
-    ring of overlaps. One pair of numbers each, from two different pairs of molecules.
+    for one molecule making two) is the barrier of the joining by the same route, 43.8 kcal/mol,
+    against 27.5 for butadiene and ethylene (Rowley and Steiner), 16 kcal/mol less. This is not a
+    measure of a one-step 2 + 2: Benson puts the splitting down to a biradical (an estimate of
+    63.2 against 62.5 measured), so the route is two steps and does not make one ring of
+    overlaps, and this program does not claim a barrier for a forbidden one-step reaction. What it
+    shows is that where the one-step route is forbidden, the reaction that is seen goes another
+    way, at a higher cost than the allowed one. The two barriers are of different pairs of
+    molecules, one pair of numbers each.
     """
     t = quantity("717 K")
     seen = arrhenius_rate(_cyclobutane[0], _cyclobutane[1], t, _PER_SECOND)
@@ -803,8 +805,6 @@ def two_ethylenes_do_join_but_over_a_barrier_sixteen_kilocalories_above_the_allo
         and agrees(joining, quantity("43.8 kcal/mol"), within=quantity("1 kcal/mol"))
         and joining - allowed > quantity("14 kcal/mol")
         and joining - allowed < quantity("19 kcal/mol")
-        and not allowed_in_the_dark(two_plus_two)
-        and allowed_in_the_dark(diels_alder)
     )
 
 
