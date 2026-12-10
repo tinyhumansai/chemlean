@@ -140,8 +140,6 @@ This is a bug fix and ships with a regression test written first.
 
 ### Stage 1 — Say what a result actually means (days)
 
-*The third item is done: see [ADR 0009](../adr/0009-never-switch-a-range-off.md).*
-
 - **Weaken ADR 0004's three-sigma claim.** Treating three standard uncertainties as a
   guaranteed bound is an assumption, not a guarantee. Before CODATA stretched the
   uncertainties on *G* by a factor of 3.9, one measurement sat 7.7 of its own standard
@@ -152,6 +150,7 @@ This is a bug fix and ships with a regression test written first.
   The library calls `agrees` 131 times, and `agrees` gets *easier* to pass as error grows — so
   a widening bound silently weakens a check rather than failing it.
 - **Test the ranges against the map**, so "Holds when" and `when=` cannot drift.
+  *Done: see [ADR 0009](../adr/0009-never-switch-a-range-off.md).*
 - **Add quantity kinds**, so `Hz` and `Bq` — currently defined identically — are not
   interchangeable, following the C++ units proposal's distinction
   ([physics/units-and-dimensions.md](physics/units-and-dimensions.md)).
