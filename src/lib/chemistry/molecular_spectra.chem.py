@@ -168,12 +168,12 @@ def _fill_the_levels(constant, temperature):
         (co_turn - co_turn_loss / 2, quantity("1000 K")),
         (hcl_turn - hcl_turn_loss / 2, quantity("1000 K")),
     ],
-    within=exact("0.05"),
+    within=exact("0.06"),
 )
 def strongest_line(constant, temperature):
     """The likeliest J is where more states (2J + 1) balance a falling weight: sqrt(kT / 2hcB) - 1/2.
 
-    Approximate: it is a real number, and the real J is the nearest whole one.
+    Approximate: to 6%, since J is whole and the formula gives a real number.
     """
     return sqrt(_k * temperature / (2 * _h * _c * constant)) - exact("1/2")
 

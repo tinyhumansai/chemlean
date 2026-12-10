@@ -90,7 +90,7 @@ def keesom_c6(p1, p2, temperature):
 
 def _turn_in_every_direction(p1, p2, temperature, r):
     """Average the energy of two dipoles over all their directions, each weighted by its
-    Boltzmann factor. Directions: 8 slices of equal area for each polar angle, 8 turns about the axis."""
+    Boltzmann factor. Directions: 8 slices of equal area for each polar angle, and 8 turns."""
     n = 8
     coupling = _k * p1 * p2 / r**3
     turns = [cos(2 * pi * j / n) for j in range(n)]
@@ -359,8 +359,8 @@ def two_waters_in_contact_are_too_close_for_turning_dipoles():
 
 @theorem
 def a_dipole_bends_an_atom_and_pulls_it_with_no_heat_needed():
-    """The pull on a polarizable atom is an attraction that falls 64 times when the distance doubles. It
-    takes no temperature."""
+    """The pull on a polarizable atom is an attraction, and it falls 64 times when the distance
+    doubles. It takes no temperature."""
     p, a = 2 * _debye, quantity("1.6e-30 m^3")
     near, far = quantity("0.4 nm"), quantity("0.8 nm")
     pull = debye_induction(p, a, near)
