@@ -116,8 +116,10 @@ def _degenerate(lorenz, temperature, fermi):
 def wiedemann_franz(lorenz, temperature, fermi):
     """Heat conduction over (electric conduction times temperature) is pi^2/3 (k/e)^2.
 
-    Approximate: to 30% for the metals of Kittel's table at 273 K. It rests on collisions
-    that change an electron's energy little, so it was tried at no other temperature.
+    Approximate: to 30% for the metals of Kittel's table at 273 K, where the measured numbers
+    run from 9% under (copper) to 24% over (tungsten). It rests on collisions that change an
+    electron's energy little. The 30% is the spread of that table, not a derived limit, and it
+    was tried at no other temperature.
     """
     return abs(lorenz / lorenz_sommerfeld - 1) < exact("3/10")
 
@@ -137,8 +139,13 @@ def quantum_hall(resistance_, filling, gap, temperature):
     return agrees(resistance_, von_klitzing / filling)
 
 
-# Lattices. Edges: Wikipedia, "Lattice constant" (Al, Cu, Ag, Au); the infoboxes of Wikipedia's
-# articles on lithium, beryllium and zinc (all at 20 C).
+# Lattices. Edges: the infoboxes of Wikipedia's articles on each element, all at 20 C (from the
+# CRC Handbook). Wikipedia's "Lattice constant" table is not used: its values for metals are
+# computed and too small (copper 359.7 pm; it is 361.50 pm). The infoboxes print five digits, so
+# the uncertainty is one unit in the last.
+_WIKI = "Wikipedia, article on the element, infobox: lattice constant at 20 C"
+
+
 def _density_of_cube(atoms, edge, electrons_per_atom):
     return electrons_per_atom * atoms / edge**3
 
@@ -149,21 +156,39 @@ def _density_of_hexagon(a, c, electrons_per_atom):
 
 
 _valence = {
-    "Li": _density_of_cube(2, quantity("350.93 pm"), 1),
-    "Cu": _density_of_cube(4, quantity("3.597e-10 m"), 1),
-    "Ag": _density_of_cube(4, quantity("4.079e-10 m"), 1),
-    "Au": _density_of_cube(4, quantity("4.065e-10 m"), 1),
-    "Al": _density_of_cube(4, quantity("4.046e-10 m"), 3),
-    "Be": _density_of_hexagon(quantity("228.60 pm"), quantity("358.42 pm"), 2),
-    "Zn": _density_of_hexagon(quantity("266.46 pm"), quantity("494.55 pm"), 2),
+    "Li": _density_of_cube(2, measured("350.93(1) pm", _WIKI), 1),
+    "Cu": _density_of_cube(4, measured("361.50(1) pm", _WIKI), 1),
+    "Ag": _density_of_cube(4, measured("408.60(1) pm", _WIKI), 1),
+    "Au": _density_of_cube(4, measured("407.86(1) pm", _WIKI), 1),
+    "Al": _density_of_cube(4, measured("404.93(1) pm", _WIKI), 3),
+    "Be": _density_of_hexagon(measured("228.60(1) pm", _WIKI), measured("358.42(1) pm", _WIKI), 2),
+    "Zn": _density_of_hexagon(measured("266.46(1) pm", _WIKI), measured("494.55(1) pm", _WIKI), 2),
 }
+
+
+def _kiel(number):
+    """A Hall coefficient of Kiel's table, which gives it in cgs, in 1e-24, as m^3/C.
+
+    The number is multiplied by the factor 9e13 that the page names. The unit label on the number
+    is only a place holder. The table prints one to four digits, so the uncertainty is one unit in
+    the last digit printed.
+    """
+    return measured(number + "e-24 m^3/C", _KIEL) * exact("9e13")
+
+
+# Armen's table is in 1e-12 ohm cm/G, which is 1e-10 m^3/C per unit; it prints one digit.
 _hall = {
-    "Li": measured("-1.70(2)e-10 m^3/C", _KIEL),
-    "Cu": measured("-5.4(2)e-11 m^3/C", _KIEL),
-    "Ag": measured("-9.0(2)e-11 m^3/C", _KIEL),
-    "Au": measured("-7.2(2)e-11 m^3/C", _KIEL),
-    "Be": measured("2.43(2)e-10 m^3/C", _KIEL),
+    "Li": _kiel("-1.89(1)"),
+    "Cu": _kiel("-0.6(1)"),
+    "Ag": _kiel("-1.0(1)"),
+    "Au": _kiel("-0.8(1)"),
+    "Be": _kiel("2.7(1)"),
     "Zn": measured("1.0(1)e-10 m^3/C", _ARMEN + ": +1.0e-12 ohm cm/G"),
+}
+_armen_hall = {
+    "Cu": measured("-5(1)e-11 m^3/C", _ARMEN + ": -0.5e-12 ohm cm/G"),
+    "Ag": measured("-8(1)e-11 m^3/C", _ARMEN + ": -0.8e-12 ohm cm/G"),
+    "Au": measured("-7(1)e-11 m^3/C", _ARMEN + ": -0.7e-12 ohm cm/G"),
 }
 # Lorenz numbers at 273 K, in 1e-8 V^2 K^-2.
 _kittel = dict(
@@ -183,7 +208,7 @@ Zn 2.31""".splitlines()
 
 
 def _lorenz(metal):
-    return measured(f"{_kittel[metal].replace('.', '')}(2)e-10 V^2 K^-2", _KITTEL)
+    return measured(f"{_kittel[metal].replace('.', '')}(1)e-10 V^2 K^-2", _KITTEL)
 
 
 _electrons, _ticks, _dice_seed = 20, 12000, 7
@@ -239,7 +264,7 @@ def collisions_every_25_femtoseconds_make_the_resistivity_of_copper():
     time = resistivity_time(_copper, rho)
     fermi = _identical.fermi_energy(_copper, _electron)
     path = sqrt(2 * fermi / _electron) * time
-    spacing = quantity("3.597e-10 m") / sqrt(2)
+    spacing = measured("361.50(1) pm", _WIKI) / sqrt(2)
     return (
         quantity("20 fs") < time < quantity("30 fs")
         and path / spacing > 100
@@ -287,15 +312,24 @@ def the_hall_voltage_makes_the_force_on_a_carrier_balance():
 
 
 @theorem
-def valence_electrons_get_the_hall_coefficient_of_four_metals_to_40_percent():
-    """Lithium, copper, silver, and gold: the measured coefficient is within 40% of -1 / (n e).
+def valence_electrons_get_the_size_of_the_hall_coefficient_of_four_metals_roughly():
+    """Lithium, copper, silver, gold: the sign is right, the size is of the order of -1 / (n e).
 
-    Sources disagree by up to 12% on silver (Armen: -8e-11; Kiel: -9e-11). A factor of 2 in n
-    would fail this.
+    The measured coefficient over the one-electron-per-atom value, from Kiel's table, and Armen's:
+    lithium 1.26; copper 0.73 and 0.68; silver 0.85 and 0.75; gold 0.68 and 0.66. So lithium is 26%
+    over, and the three noble metals are 15% to 34% under. The tables print one digit for
+    copper, silver and gold, so their bounds are wide, and the test settles only that each ratio is
+    between a fifth and 1.4 and that lithium is over 1.1. A factor of 2 in n is not excluded for
+    copper. The gaps are real: the cause lies in the bands, which Drude's model does not have.
     """
     metals = ("Li", "Cu", "Ag", "Au")
-    return all(
-        abs(_hall[m] / hall_coefficient(_valence[m], -_e) - 1) < exact("0.4") for m in metals
+    ratio = {m: _hall[m] / hall_coefficient(_valence[m], -_e) for m in metals}
+    armen = {m: _armen_hall[m] / hall_coefficient(_valence[m], -_e) for m in _armen_hall}
+    return (
+        all(exact("0.2") < r < exact("1.4") for r in ratio.values())
+        and all(exact("0.2") < r < exact("1.4") for r in armen.values())
+        and ratio["Li"] > exact("1.1")
+        and all(_hall[m] < quantity("0 m^3/C") for m in metals)
     )
 
 
@@ -318,16 +352,34 @@ def beryllium_and_zinc_have_the_wrong_sign():
 
 
 @theorem
-def sources_do_not_agree_on_the_sign_for_aluminium():
-    """Kiel gives +1.02e-10 m^3/C and Armen gives -4.0e-11 m^3/C, so this is left unsettled.
+def aluminium_has_two_hall_coefficients_one_for_weak_and_one_for_strong_fields():
+    """Weak field: -4e-11 (Armen), about the -1 / (n e) of three electrons per atom. Strong: +1e-10.
 
-    Positive values were measured in special conditions: low temperature, particular crystals.
+    Kiel gives +1.136e-24 cgs, +1.02e-10 m^3/C, which is within 2% of +1 / (n e) for one positive
+    carrier per atom. A hole picture of that kind is the textbook reading (Kittel, quoted by the
+    University of Washington handout). Kiel says positive values were measured 'under somewhat
+    special conditions (low temperatures; single crystals with special orientations)'. The
+    real condition is the strength of the field: when electrons turn many times between collisions
+    (omega_c time well over 1, which needs cold, pure metal), the coefficient of aluminium goes
+    from negative to positive, and is then twice as large as the weak-field one in size (Uhryn et
+    al., arXiv:1712.05353, section 3; the Washington handout: aluminium differs strongly between
+    the weak and strong field limits). Room temperature tables give the weak-field value.
+    `hall` is a weak-field law and refuses the strong field.
     """
-    kiel = measured("1.02(2)e-10 m^3/C", _KIEL)
-    armen = measured("-4.0(2)e-11 m^3/C", _ARMEN + ": -0.4e-12 ohm cm/G")
+    kiel = _kiel("1.136(1)")
+    armen = measured("-4(1)e-11 m^3/C", _ARMEN + ": -0.4e-12 ohm cm/G")
     free = hall_coefficient(_valence["Al"], -_e)
+    one_hole = hall_coefficient(_valence["Al"] / 3, _e)
     zero = quantity("0 m^3/C")
-    return kiel > zero > armen and free < zero and abs(armen / free - 1) < exact("0.5")
+    return (
+        kiel > zero > armen
+        and free < zero
+        and abs(armen / free) < exact("2")
+        and abs(kiel / one_hole - 1) < exact("0.05")
+        and not hall.applies(
+            kiel, _valence["Al"], -_e, quantity("100 T"), quantity("25 fs"), _electron
+        )
+    )
 
 
 @theorem
