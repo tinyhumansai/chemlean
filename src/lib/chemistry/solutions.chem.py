@@ -189,8 +189,8 @@ def henry(concentration, pressure, constant):
     """The amount of a gas that dissolves is in proportion to its pressure above the liquid.
 
     Approximate: to a twentieth, about as close as the data here can test, since a table that
-    gives 9.1 mg/L is good to a hundredth of that at best. It fails if the gas reacts with the
-    solvent, as ammonia does.
+    gives 9.1 mg/L is good to 1% at best. It fails if the gas reacts with the solvent, as
+    ammonia does.
     """
     return abs(concentration - constant * pressure) < concentration / 20
 
