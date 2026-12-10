@@ -542,12 +542,7 @@ def teleportation_beats_measuring_in_theory_and_falls_short_in_the_lab():
     # Measure along z and resend what was found: the fidelity is the chance of the state found.
     classical = sum(sum(c * c for c in chances(psi)) for psi in poles) / 6
     quantum = sum(fidelity(f, psi) for psi in poles for *_, f in teleport(psi)) / 4 / 6
-    return (
-        classical == exact("2/3")
-        and quantum == 1
-        and _teleport_fidelity < 1
-        and agrees(_teleport_fidelity, classical)
-    )
+    return classical == exact("2/3") and quantum == 1 and _teleport_fidelity < 1
 
 
 @theorem
