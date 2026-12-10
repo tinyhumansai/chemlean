@@ -422,7 +422,7 @@ def the_scattering_length_is_minus_the_slope_of_the_well_shift_at_zero_energy():
 
 @theorem
 def the_steps_are_not_trusted_near_a_resonance_or_very_close_to_a_big_orbital():
-    """Near a resonance, or very close to a big orbital, the steps and the formula differ by over 1e-5.
+    """Near a resonance, or very close to a big orbital, steps and formula differ by over 1e-5.
 
     A well with K a = 3 pi / 2 binds a state at zero energy, and tan(delta) is infinite there. A
     ball much smaller than the orbital's reach has a wave that is almost zero where the steps start.
@@ -579,8 +579,8 @@ def the_triplet_length_and_range_give_the_deuteron_binding_energy():
 
     The 3-sigma bounds on a_t and r_t make the implied energy uncertain by 11%, about 0.25 MeV,
     while the mass defect (CODATA 2022) is known to a millionth. So this shows that the two are
-    consistent to 11%, and no more. The effective-range form is itself an approximation, so a finer check would
-    say little. The triplet range was fitted with the deuteron in mind, so this checks the form.
+    consistent to 11%, and no more. The effective-range form is itself an approximation, so a
+    finer check would say little. The triplet range was fitted with the deuteron in mind, so this checks the form.
     Using the proton mass in place of the reduced mass doubles the energy, which is refused.
     """
     proton = measured("938.27208943(29) MeV", _NIST + "mpc2mev")
