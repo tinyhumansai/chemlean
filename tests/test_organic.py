@@ -187,3 +187,29 @@ def test_iodide_and_chloride_leave_too() -> None:
         assert ion(halogen, -1) in found.products.amounts
     assert k.by_way_of_four(read_smiles("CC(=O)O"), water)
     assert k.by_way_of_four(molecule(C(H * 2) - double - C(H * 2)), water) == []
+
+
+def test_the_ratio_of_barriers_stops_when_products_turn_back() -> None:
+    p = use("competing_products")
+    way = [quantity(f"{n} kJ/mol") for n in (75, 75, -4, -8)]
+    room = quantity("298 K")
+    lasts = p.kinetic_lasts(*way, room)
+    assert p.kinetic_ratio.applies(*way, room, lasts * exact("0.9"))
+    assert not p.kinetic_ratio.applies(*way, room, lasts * exact("1.1"))
+    assert not p.thermodynamic_ratio.applies(*way, room, lasts)
+
+
+def test_a_time_too_short_to_count_is_refused() -> None:
+    """So little had formed that the raw run rounded it to nothing and divided by it."""
+    p = use("competing_products")
+    way = [quantity(f"{n} kJ/mol") for n in (30, 10, 15, 5)]
+    short = quantity("1e-30 s")
+    assert not p.kinetic_ratio.applies(*way, quantity("298 K"), short)
+    _refused("too short", lambda: p.kinetic_ratio.raw(*way, quantity("298 K"), short))
+
+
+def test_a_gap_needs_a_temperature_and_a_ratio_above_zero() -> None:
+    p = use("competing_products")
+    gap = quantity("2 kJ/mol")
+    _refused("temperature must be above zero", lambda: p.ratio_from_gap(gap, quantity("0 K")))
+    _refused("ratio of products", lambda: p.gap_from_ratio(exact(0), quantity("298 K")))
