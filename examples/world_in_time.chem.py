@@ -100,13 +100,26 @@ def the_whole_tank_goes_back_to_the_start():
     return start.after(quantity("1 s")).before(quantity("1 s")) == start
 
 
+# Prints:
+#
+#     each grain sinks at 1.44 mm/s through the water
+#     Places are in mm from the lower left corner.
+#       time   fastest water               left          middle           right
+#         0 s   4.50 mm/s          (2.00, 12.00)    (7.00, 9.00)   (13.00, 5.00)
+#      500 ms   3.89 mm/s          (2.22, 12.64)    (5.91, 7.98)   (13.15, 3.37)
+#         1 s   3.36 mm/s          (2.67, 12.85)    (4.41, 7.35)   (12.36, 2.15)
+#     1500 ms   2.90 mm/s          (3.11, 12.74)    (3.00, 6.53)   (11.22, 1.49)
+#         2 s   2.50 mm/s          (3.41, 12.39)    (2.25, 5.31)   (10.22, 1.07)
+#         0 s   4.50 mm/s          (2.00, 12.00)    (7.00, 9.00)   (13.00, 5.00)
+#
 @main
 def follow_the_grains():
     print(f"each grain sinks at {float(sinking.value * 1000):.2f} mm/s through the water")
+    print("Places are in mm from the lower left corner.")
     print("  time   fastest water   " + "".join(f"{name:>16}" for name in grains))
     for time in ("0 s", "500 ms", "1 s", "1500 ms", "2 s", "0 s"):
         now = start.at(quantity(time))
         places = (tuple(float(x.value * 1000) for x in now.things[name].place) for name in grains)
         shown = "".join(f"{f'({x:.2f}, {y:.2f})':>16}" for x, y in places)
         fastest = float(now.water.flow.fastest.value * 500)
-        print(f"{time:>7}   {fastest:.2f} mm/s       {shown} mm")
+        print(f"{time:>7}   {fastest:.2f} mm/s       {shown}")

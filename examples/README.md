@@ -20,6 +20,7 @@ program and fails if that comment is out of date.
 | [`heating_water.chem.py`](heating_water.chem.py) | Building on the library: how much methane does it take to heat a bath? |
 | [`redox.chem.py`](redox.chem.py) | Ions, half-reactions, and isomers. |
 | [`shortcuts.chem.py`](shortcuts.chem.py) | Why formulas are worth having: they give what nature does without following every step. |
+| [`world_in_time.chem.py`](world_in_time.chem.py) | Sand sinks through whirling water, followed through time and back to the start. |
 
 ## Experiments
 
