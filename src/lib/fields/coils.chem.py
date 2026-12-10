@@ -327,12 +327,10 @@ def a_rising_current_obeys_kirchhoff_and_faraday():
     slope = volts / henries * exp(-time * ohms / henries)
     emf = -henries * slope
     size, rate = _metre, quantity("1 Hz")
-    around = [volts, -current * ohms, emf]
     return (
         _circuits.voltages_balance(size, rate, [volts, -current * ohms, -henries * slope])
         and _electromagnetism.faraday_law(emf, henries * slope)
         and not _circuits.voltages_balance(size, rate, [volts, -current * ohms, henries * slope])
-        and around[2] == emf
     )
 
 

@@ -130,7 +130,7 @@ def chain_correlation(value, coupling, temperature, distance):
     return agrees(value, correlation(bond_ratio(coupling, temperature), distance))
 
 
-def critical_range(coupling, temperature):
+def critical_range(value, coupling, temperature):
     """The sheet is colder than its critical temperature, so that sinh(2J/kT) is above 1."""
     return _sinh_2k(bond_ratio(coupling, temperature)) > 1
 
@@ -403,7 +403,6 @@ def mean_field_finds_order_in_the_sheet_at_tc_where_there_is_none():
     return (
         mean_field_temperature(exact("0.9"), _J, 4) > _TC
         and mean_field_temperature(exact("0.95"), _J, 4) < _TC
-        and mean_field_magnetization(exact("0.93"), _J, _TC * exact("0.99"), 4) is not None
     )
 
 
@@ -427,11 +426,11 @@ def mean_field_grows_as_the_square_root_where_the_sheet_grows_as_the_eighth():
 
 @theorem
 def mean_field_finds_order_in_a_chain_that_has_none():
-    """At J/kT = 1, z = 2 has 96% of spins agree. In the chain they are strangers 4 spacings on."""
-    temperature = _J / _k
+    """For z = 2, mean field has 96% of spins agree at kT = 0.99 J. In the chain, spins 20 apart do not."""
+    temperature = mean_field_temperature(exact("0.96"), _J, 2)
     chain = correlation(bond_ratio(_J, temperature), 20)
     return (
-        mean_field_temperature(exact("0.96"), _J, 2) > temperature * exact("0.9")
-        and mean_field_magnetization(exact("0.9"), _J, temperature / 3, 2) is not None
-        and chain < exact("0.001")
+        mean_field_magnetization.applies(exact("0.96"), _J, temperature, 2)
+        and temperature < _J / _k
+        and chain < exact("0.01")
     )

@@ -306,7 +306,7 @@ def the_hall_voltage_makes_the_force_on_a_carrier_balance():
 
 
 @theorem
-def valence_electrons_get_the_hall_coefficient_of_four_metals_to_a_third():
+def valence_electrons_get_the_hall_coefficient_of_four_metals_to_40_percent():
     """Lithium, copper, silver, and gold: the measured coefficient is within 40% of -1 / (n e).
 
     Sources disagree by up to 12% on silver (Armen: -8e-11; Kiel: -9e-11). A factor of 2 in n
@@ -328,7 +328,7 @@ def beryllium_and_zinc_have_the_wrong_sign():
     """
     case = (quantity("1 T"), quantity("25 fs"), _electron)
     return all(
-        _hall[m] > 0
+        _hall[m] > quantity("0 m^3/C")
         and not hall(_hall[m], _valence[m], -_e, *case)
         and abs(_hall[m] / hall_coefficient(_valence[m], -_e)) > 2
         for m in ("Be", "Zn")
