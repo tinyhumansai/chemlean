@@ -45,14 +45,22 @@ _water_spread = measured(f"0.5984(1) {_wm}", _WATER) * _volume / _heat
 
 
 def _thick(flux, conductivity, thickness, hot, cold):
-    """The slab is at least a micrometre thick: in a thinner film heat can fly across unhindered."""
+    """The slab is at least a micrometre thick: in a thinner film heat can fly across unhindered.
+
+    The cut is that of silicon at room temperature: its heat-carrying lattice waves go about
+    300 nm before they scatter (Ju and Goodson, Appl. Phys. Lett. 74, 3005, 1999), and films
+    thinner than about 1 um show a size effect (Goodson, "Thermal conduction in silicon micro- and
+    nanostructures"). It is a floor and no guarantee: some waves go further, and a silicon
+    membrane departs from Fourier's law at 1 to 10 um (Johnson et al., Phys. Rev. Lett. 110,
+    025901, 2013). At low temperature the free paths are longer still.
+    """
     return thickness >= quantity("1 um")
 
 
 @law(when=_thick)
 def fourier(flux, conductivity, thickness, hot, cold):
     """Heat flows from hot to cold, per area, as conductivity times temperature drop per length."""
-    return flux == conductivity * (hot - cold) / thickness
+    return agrees(flux, conductivity * (hot - cold) / thickness)
 
 
 def resistance(thickness, conductivity):
