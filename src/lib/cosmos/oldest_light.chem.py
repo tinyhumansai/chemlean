@@ -436,7 +436,9 @@ def light_and_neutrinos_make_matter_equal_light_at_redshift_3400():
 def sound_travelled_144_megaparsecs_before_the_light_was_let_go():
     """Planck's 144.43 +- 0.26 Mpc; here it is 144.3, off by 0.1% from the middle value."""
     horizon = sound_horizon(exact("1089.92"))
-    return abs(horizon - sound_horizon_measured) < megaparsec * exact("0.6")
+    return abs(horizon - 144.43 * megaparsec) < megaparsec * exact("0.6") and agrees(
+        horizon, sound_horizon_measured
+    )
 
 
 @theorem
@@ -446,7 +448,8 @@ def sound_horizon_over_distance_is_the_angle_of_1_04_hundredths_of_a_radian():
     distance = comoving_distance(z)
     angle = sound_horizon(z) / distance
     return (
-        abs(angle / angle_measured - 1) < exact("0.002")
+        abs(angle / exact("1.0411e-2") - 1) < exact("0.002")
+        and agrees(angle, angle_measured)
         and acoustic_angle(angle_measured, sound_horizon_measured, distance)
         and not acoustic_angle(2 * angle_measured, sound_horizon_measured, distance)
         and not acoustic_angle.applies(exact("1/2"), sound_horizon_measured, distance)
