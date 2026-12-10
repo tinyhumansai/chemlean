@@ -105,13 +105,28 @@ class _Below:
         return dict(self.terms)
 
 
+_Pieces = Mapping[frozenset[tuple[_Below, int]], Polynomial]
+"""A sum of fractions: what is on top, for each thing that some of them are over."""
+
+
+def _times(a: _Pieces, b: _Pieces) -> _Pieces:
+    total: dict[frozenset[tuple[_Below, int]], Polynomial] = {}
+    for (one, p), (two, q) in itertools.product(a.items(), b.items()):
+        below = dict(one)
+        for key, power in two:
+            below[key] = below.get(key, 0) + power
+        under = frozenset(below.items())
+        total[under] = add(total.get(under, {}), _multiply(p, q))
+    return total
+
+
 class Unknown(OwnArithmetic):
     """A formula in unknown numbers: one polynomial over a product of others.
 
     What it is divided by was shown to be above zero, or not zero if its power is even.
     """
 
-    __slots__ = ("below", "dimension", "made_of", "never_negative", "top")
+    __slots__ = ("below", "dimension", "made_of", "never_negative", "pieces", "top")
 
     def __init__(
         self,
@@ -119,10 +134,14 @@ class Unknown(OwnArithmetic):
         below: Mapping[_Below, int],
         dimension: Dimension,
         never_negative: bool = False,
+        pieces: "_Pieces | None" = None,
     ) -> None:
         """Make a formula. `never_negative` is for what was built so, as squares are."""
         self.top, self.below, self.dimension = top, below, dimension
         self.never_negative = never_negative
+        # The same formula as the sum that it was written as, which shows a search what belongs
+        # together: 1 / a - 1 / b rather than (b - a) / (a b).
+        self.pieces: _Pieces = {frozenset(below.items()): top} if pieces is None else pieces
         self.made_of: tuple[Unknown, int] | None = None  # What it was made a power of.
 
     def as_quantity(self) -> Quantity | None:
@@ -160,12 +179,16 @@ class Unknown(OwnArithmetic):
                 top = _multiply(top, _power(key.base, power - one.below.get(key, 0)))
             tops.append(top)
         both = self.never_negative and value.never_negative
-        return Unknown(add(tops[0], tops[1]), below, value.dimension, both)
+        pieces = dict(self.pieces)
+        for under, top in value.pieces.items():
+            pieces[under] = add(pieces.get(under, {}), top)
+        return Unknown(add(tops[0], tops[1]), below, value.dimension, both, pieces)
 
     __radd__ = __add__
 
     def __neg__(self) -> "Unknown":
-        return Unknown(add({}, self.top, -1), self.below, self.dimension, not self.top)
+        pieces = {under: add({}, top, -1) for under, top in self.pieces.items()}
+        return Unknown(add({}, self.top, -1), self.below, self.dimension, not self.top, pieces)
 
     def __sub__(self, other: object) -> "Unknown":
         return self + -self._with(other, "subtract")
@@ -181,12 +204,9 @@ class Unknown(OwnArithmetic):
         for key, power in value.below.items():
             below[key] = below.get(key, 0) + power
         dimension = tuple(a + b for a, b in zip(self.dimension, value.dimension, strict=True))
-        return Unknown(
-            _multiply(self.top, value.top),
-            below,
-            dimension,
-            self.never_negative and value.never_negative,
-        )
+        both = self.never_negative and value.never_negative
+        pieces = _times(self.pieces, value.pieces)
+        return Unknown(_multiply(self.top, value.top), below, dimension, both, pieces)
 
     __rmul__ = __mul__
 
@@ -198,7 +218,10 @@ class Unknown(OwnArithmetic):
         below = {key: n * power for key, n in self.below.items()} if power else {}
         dimension = tuple(d * power for d in self.dimension)
         good = self.never_negative or power % 2 == 0
-        result = Unknown(_power(self.top, power), below, dimension, good)
+        pieces: _Pieces = {frozenset(): constant(1)}
+        for _ in range(power):
+            pieces = _times(pieces, self.pieces)
+        result = Unknown(_power(self.top, power), below, dimension, good, pieces)
         result.made_of = (self, power) if power > 1 else None
         return result
 
@@ -220,8 +243,11 @@ class Unknown(OwnArithmetic):
             top = _multiply(top, _power(key.base, power))
         dimension = tuple(-d for d in self.dimension)
         if self.made_of is not None:
-            one, times_itself = self.made_of
-            return one._inverse() ** times_itself
+            one, many = self.made_of
+            if _sign(one.top):
+                return one._inverse() ** many
+            if many % 2 == 0 and _is_not_zero(one.top):
+                return Unknown(top, {_Below(_key(one.top), False): many}, dimension, True)
         if not self.top:
             raise ChemError("division by zero")
         number, factors = _factors(self.top)
@@ -473,28 +499,37 @@ def _adds_up(goal: Polynomial, strict: bool, parts: Sequence[_Part], known: list
 
 
 def _in_parts(formula: Unknown) -> Polynomial:
-    """Something with the sign of the formula, with a name for one over each thing it is over.
+    """The formula with a name for one over each thing that it is over.
 
     N / D^2 becomes a + b / D + c / D^2, with `a`, `b`, and `c` as small as dividing N by D makes
     them. So fractions add up like anything else, where multiplying out would hide what they are.
     """
-    total = _written_out(formula.top)
-    for key, power in formula.below.items():
-        if not key.signed:
-            continue  # An even power of what is not zero is above zero, and can be left out.
-        name = _inverses.get(key.terms)
-        if name is None:
-            base = key.base
-            unit = tuple(-d for d in _dimension(base))
-            name = _Name(len(_names), f"1/({_text(base)})", unit, inverse=base)
-            _names.append(name)
-            _inverses[key.terms] = name
-        parts: Polynomial = {}
-        for left in range(power, 0, -1):
-            total, rest = divided(total, key.base)
-            parts = add(parts, _multiply(rest, {((name.number, left),): Fraction(1)}))
-        total = add(total, parts)
-    return _written_out(total)
+    whole: Polynomial = {}
+    for under, top in formula.pieces.items():
+        total = _written_out(top)
+        for key, power in sorted(under, key=lambda one: sorted(one[0].terms)):
+            base, many = key.base, power
+            if not key.signed:  # What is not zero has a square that is above zero.
+                base, many = _written_out(_multiply(base, base)), power // 2
+            one_over = _one_over(base)
+            parts: Polynomial = {}
+            for left in range(many, 0, -1):
+                total, rest = divided(total, base)
+                parts = add(parts, _multiply(rest, {((one_over, left),): Fraction(1)}))
+            total = add(total, parts)
+        whole = add(whole, _written_out(total))
+    return whole
+
+
+def _one_over(base: Polynomial) -> int:
+    """The name for one over something that is above zero."""
+    name = _inverses.get(_key(base))
+    if name is None:
+        unit = tuple(-d for d in _dimension(base))
+        name = _Name(len(_names), f"1/({_text(base)})", unit, inverse=base)
+        _names.append(name)
+        _inverses[_key(base)] = name
+    return name.number
 
 
 def _known(*about: Polynomial, split: bool = False) -> list[_Fact]:
