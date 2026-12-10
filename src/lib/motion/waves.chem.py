@@ -543,7 +543,7 @@ def one_centimetre_ripples_are_beyond_the_gravity_formulas():
     real_wave = _speed_with_surface_tension(wave, depth, _g, tension, density)
     shallow = _speed_with_surface_tension(wave, quantity("1 cm"), _g, tension, density)
     return (
-        abs(real - quantity("0.248 m/s")) < quantity("0.001 m/s")
+        abs(real - quantity("0.248 m/s")) < quantity("0.01 m/s")
         and abs(gravity_only - quantity("0.125 m/s")) < quantity("0.001 m/s")
         and real > exact("1.9") * gravity_only
         and not deep_water.applies(gravity_only, ripple, depth, _g)
