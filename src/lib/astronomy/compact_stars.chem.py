@@ -91,27 +91,28 @@ def neutron_star(speed, steps=64):
     push each other in no other way here. Real ones do, so this is not what real stars are like.
     """
 
+    if not speed > 0:
+        raise ChemError(f"the fastest neutron in the middle must move, and {speed} is no speed")
+
+    # Outwards, the logarithm of the energy of the fastest neutron falls as clocks run faster. Equal
+    # steps along it suit both the steep middle of a dense star and its surface.
     def outwards(state):
-        energy, square, packed = state
+        energy, square, packed = exp(state[0]), state[1], state[2]
         push, dense = _push_and_energy(sqrt(max(energy**2 - 1, exact(0))))
-        further = -2 * (1 - 2 * square * packed) / (energy * (packed + push))
+        further = -2 * (1 - 2 * square * packed) / (packed + push)
         return exact(1), further, (dense - 3 * packed) / (2 * square) * further
 
     speed = _simulation.middle(speed)
-    centre = _simulation.middle(sqrt(1 + speed**2))
-    first = (centre - 1) / steps
+    depth = _simulation.middle(log(1 + speed**2) / 2)
+    first = depth / steps
 
     def around(share):
-        return _push_and_energy(sqrt((centre - first * share) ** 2 - 1))
+        return _push_and_energy(sqrt(exp(2 * (depth - first * share)) - 1))
 
-    push, _ = around(exact("0.3"))
-    start = (
-        centre - first,
-        2 * first / (centre * (around(exact("0.3"))[1] / 3 + push)),
-        around(exact("0.6"))[1] / 3,
-    )
+    push, dense = around(exact("0.3"))
+    start = (depth - first, 2 * first / (dense / 3 + push), around(exact("0.6"))[1] / 3)
     start = tuple(_simulation.middle(x) for x in start)
-    *_, (_, square, packed) = _simulation.follow(outwards, start, (1 - start[0]) / steps, steps)
+    *_, (_, square, packed) = _simulation.follow(outwards, start, -start[0] / steps, steps)
     length = _c**2 / sqrt(4 * pi * _gravity * _push_scale(_neutron.mass))
     radius = sqrt(square)
     return thing(
