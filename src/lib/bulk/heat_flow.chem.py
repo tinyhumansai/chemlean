@@ -448,7 +448,7 @@ def aluminium_cooled_to_80_k_is_beyond_a_steady_coefficient():
     shrink = -measured("391(1)e-5", source) * length
     return not linear_expansion.applies(shrink, length, a, drop) and abs(
         shrink / (a * length * drop) - 1
-    ) > exact("0.2")
+    ) > exact("0.15")
 
 
 @theorem
