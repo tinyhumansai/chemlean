@@ -134,8 +134,19 @@ def _follow_well(k, k0, a):
     return _tan_from_waves(0, edge + (outside - 1) * far, edge + outside * far, out[-2], out[-1])
 
 
+def _resolved(k, k0, a):
+    """The steps can follow the well: k a is below 3 and K a is below 6, with K^2 = k^2 + k0^2.
+
+    Nor may the wave's slope at the edge be nearly zero, as it is at a resonance, where tan(delta)
+    blows up and the slope found from the steps is too uncertain: cos(K a) is above 1/20.
+    """
+    big = sqrt(k**2 + k0**2) * a
+    return k * a < 3 and big < 6 and abs(cos(big)) > exact("1/20")
+
+
 @reduction(
     of=_follow_well,
+    when=_resolved,
     tried=[
         (_one_per_nm, _one_per_nm, _nm),
         (_one_per_nm, quantity("1.5 nm^-1"), quantity("2 nm")),
