@@ -34,8 +34,8 @@ kiloton = quantity("4.184 TJ")  # By convention, 1000 tonnes of TNT.
 # far more than the bomb and its tower weighed, and he trusts it from a radius of 20 m.
 early, *late = photographs
 energies = [blast_waves.blast_energy(air_density, radius, time) for time, radius in late]
-# Taylor drew a line with the slope of the formula through the logarithms. The best such line gives the
-# mean of the logarithms of the energies.
+# Taylor drew a line with the slope of the formula through the logarithms. The best such line gives
+# the mean of the logarithms of the energies.
 blast = exp(sum(log(energy / kiloton) for energy in energies) / len(energies)) * kiloton
 
 whole = exact("24.8") * kiloton  # Light and heat rays too, as found in 2021.
@@ -79,7 +79,7 @@ def taylor_found_17_kilotons():
     0.856, where it is 0.851. The best line through the points is 1.5% higher than his.
     """
     his_line, his_energy = quantity("6.67e13 m^5 s^-2"), quantity("71.4 TJ")
-    same_line = blast_waves.energy_number * air_density * his_line
+    same_line = blast_waves.air.energy_number() * air_density * his_line
     return abs(same_line / his_energy - 1) < exact("0.01") and (
         abs(blast / his_energy - 1) < exact("0.02")
     )

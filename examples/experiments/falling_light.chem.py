@@ -23,14 +23,15 @@ ground, top = earth.radius, earth.radius + tower
 # Light keeps the number of waves it was sent with. It is the clocks beside it that differ.
 gain = curved.clock_rate(earth.pull, top) / curved.clock_rate(earth.pull, ground) - 1
 
-# Up and down were compared, which doubles the effect. The result was 0.9990 times 4.905e-15, with an
-# error of 0.0076 from counting and of up to 0.010 from everything else: 0.0126 together.
+# Up and down were compared, which doubles the effect. The result was 0.9990 times 4.905e-15, with
+# an error of 0.0076 from counting and up to 0.010 from everything else: 0.0126 together.
 both_ways = measured("0.9990(126)", "Pound and Snider 1965") * exact("4.905e-15")
 
 
 @theorem
 def the_measured_change_is_the_one_from_curved_spacetime():
-    return agrees(both_ways, 2 * gain) and abs(both_ways / (2 * gain) - 1) < exact("0.03")
+    """To 4% at the edge of the error, which is taken as three times the standard one."""
+    return agrees(both_ways, 2 * gain) and abs(both_ways / (2 * gain) - 1) < exact("0.04")
 
 
 @theorem
