@@ -100,9 +100,9 @@ def best(side):
 degrees = range(30, 80)
 pattern = {angle: strength(54, angle, 1) for angle in degrees}
 dice = simulation.Dice(1927)
-arrived = dict.fromkeys(degrees, 0)
+chances, arrived = simulation.piled(pattern), dict.fromkeys(degrees, 0)
 for _ in range(2000):
-    arrived[dice.one_of(pattern)] += 1
+    arrived[dice.pick(chances)] += 1
 
 
 @theorem

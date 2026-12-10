@@ -26,7 +26,7 @@ class Dice:
 
     def share(self):
         """A number from 0 to 1, each as likely as any other, and never quite 0 or 1."""
-        return (self._bits(32) + exact("1/2")) / _FINE
+        return (2 * self._bits(32) + 1) / (2 * _FINE)
 
     def below(self, count):
         """A whole number from 0 up to but not including `count`."""
@@ -38,11 +38,11 @@ class Dice:
 
     def one_of(self, chances):
         """One outcome out of a table of chances. They are compared with their own total."""
-        ends, total = [], exact(0)
-        for outcome, chance in chances.items():
-            total += middle(chance)
-            ends.append((total, outcome))
-        mark = self.share() * total
+        return self.pick(piled(chances))
+
+    def pick(self, ends):
+        """The same as `one_of`, for a table that `piled` has prepared for many throws."""
+        mark = self.share() * ends[-1][0]
         return next(outcome for end, outcome in ends if mark < end)
 
     def scatter(self):
@@ -60,6 +60,15 @@ class Dice:
         return middle(flat * cos(turn)).value, middle(flat * sin(turn)).value, up
 
 
+def piled(chances):
+    """Each outcome with the sum of all chances up to it, for `Dice.pick`."""
+    ends, total = [], exact(0)
+    for outcome, chance in chances.items():
+        total += middle(chance)
+        ends.append((total, outcome))
+    return ends
+
+
 def middle(x):
     """The middle of a number's bound, to 24 digits. This is where the error is left behind.
 
@@ -71,8 +80,12 @@ def middle(x):
     value = x if plain else x.value
     above, below = value.numerator.bit_length(), value.denominator.bit_length()
     if max(above, below) > 80:
-        scale = exact(2) ** (80 - above + below)
-        value = round(value * scale) / scale
+        # In whole numbers, which takes far less work than rounding a fraction times a fraction.
+        up = 80 - above + below
+        top, bottom = value.numerator << max(up, 0), value.denominator << max(-up, 0)
+        whole, rest = divmod(top, bottom)
+        whole += 2 * rest > bottom or (2 * rest == bottom and whole % 2)
+        value = exact(whole << max(-up, 0)) / (1 << max(up, 0))
     return value if plain else type(x)(value, x.dimension, measured=x.measured)
 
 

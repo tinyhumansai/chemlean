@@ -140,12 +140,15 @@ def wander():
 
 
 fates = [wander() for _ in range(6000)]
-counted = {what: sum(1 for fate, _ in fates if fate == what) for what, _ in fates}
+counted = {}
+for what, _ in fates:
+    counted[what] = counted.get(what, 0) + 1
 splitting = exact(counted["splits uranium-235"]) / len(fates)
 
 # The new neutrons: thrown one split at a time, and the late ones added.
 late = sum(part for _, part in fission.late_neutrons)
-born, _ = simulation.average(dice.one_of(fission.neutrons_at_once) for _ in range(20_000))
+thrown_out = simulation.piled(fission.neutrons_at_once)
+born, _ = simulation.average(dice.pick(thrown_out) for _ in range(20_000))
 born = born / (1 - late)
 factor = escaped * splitting * born
 

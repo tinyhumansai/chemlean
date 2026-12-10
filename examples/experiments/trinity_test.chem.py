@@ -34,6 +34,7 @@ whole = simulation.middle(found_later)
 # Part one: the chain, neutron by neutron.
 finds_a_nucleus = exact("2/3")
 at_once = fission.likely_neutrons(exact("2.876"))  # The mean is from Holden and Zucker, 1984.
+thrown_out = simulation.piled(at_once)
 ways = fission.ways_to_split[plutonium]
 freed = {way: simulation.middle(fission.energy_of(plutonium, way)) for way in ways}
 
@@ -44,7 +45,7 @@ def next_generation(neutrons, tally):
     for _ in range(neutrons):
         if dice.happens(finds_a_nucleus):
             tally.append(ways[dice.below(len(ways))])
-            born += dice.one_of(at_once)
+            born += dice.pick(thrown_out)
     return born
 
 

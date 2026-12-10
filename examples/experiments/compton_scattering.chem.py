@@ -45,6 +45,7 @@ def electron_mass(before, after, angle):
 
 
 weights = [electron_mass(*run) for run in runs]
+rest = simulation.middle(electron.mass * c**2)
 
 
 def hit(energy, level):
@@ -52,19 +53,22 @@ def hit(energy, level):
 
     `level` is the cosine of the angle. Whatever the light loses, the electron must have gained, and
     its momentum is what is missing from that of the light. One energy fits both. It is found here
-    by halving the range 60 times.
+    by halving the range 60 times, in whole numbers of steps, 2^64 of which are the energy it had.
     """
-    rest = simulation.middle(electron.mass * c**2)
-    low, high = 0 * energy, energy
+    weight = rest / energy
+    all_, still, turn = 2**64, round(weight.value * 2**64), round(level * 2**64)
+    low, high = 0, all_
 
     def too_much(kept):
-        pushed = energy**2 + kept**2 - 2 * energy * kept * level  # Its momentum, squared.
-        return (energy - kept + rest) ** 2 < pushed + rest**2
+        pushed = all_ * all_ + kept * kept - 2 * kept * turn  # Its momentum, squared.
+        whole = all_ - kept + still
+        return whole * whole < pushed + still * still
 
     for _ in range(60):
-        half = simulation.middle((low + high) / 2)
+        half = (low + high) // 2
         low, high = (low, half) if too_much(half) else (half, high)
-    return low
+    # Where the halving ends rests on the mass of the electron, which was measured.
+    return energy * Quantity(exact(low) / all_, measured=weight.measured)
 
 
 def likely(energy, kept, level):
@@ -107,7 +111,6 @@ def each_hit_keeps_energy_and_momentum():
     energy = simulation.middle(light.photon_energy(exact("0.022") * angstrom))
     level, side = exact("1/2"), sqrt(exact("3/4"))
     kept = hit(energy, level)
-    rest = simulation.middle(electron.mass * c**2)
     ahead, across = (energy - kept * level) / c, kept * side / c
     moving = sqrt(rest**2 + (ahead**2 + across**2) * c**2)
     return abs((energy + rest) / (kept + moving) - 1) < exact("1e-12") and (
