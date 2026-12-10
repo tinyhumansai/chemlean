@@ -24,9 +24,41 @@
    ]
   },
   "Together.lean": {
-   "fingerprint": "8529bfae691e2c4441cdadd83360116c1ffc6cc9e3d4429b87623ad2e5ba7fdc",
+   "fingerprint": "46971fc8ae40d0c782fa2a3aa19c430a2243f38f542f435a15f189082898a930",
    "theorems": [
-    "turning_energy_has_a_floor"
+    "Newton.mono",
+    "smooth_force_one_motion",
+    "smooth_force_has_motion",
+    "smooth_force_has_motion_for_ever",
+    "soft_is_lipschitz",
+    "softPull_lipschitz",
+    "softPull_bound",
+    "softPull_eq",
+    "soft_gravity",
+    "Newton.room",
+    "Newton.one_motion",
+    "a_start_has_one_motion",
+    "pull_turned",
+    "Newton.turned",
+    "the_mirror_stays",
+    "Mirrored.of_turn",
+    "Newton.mirrored",
+    "stays_the_same",
+    "pull_energy_rate",
+    "the_energy_stays",
+    "Mirrored.same_distance",
+    "the_spin_stays",
+    "turning_energy_has_a_floor",
+    "areaSq_nonneg",
+    "Accepted.spin_pos",
+    "the_energy_has_a_floor",
+    "Accepted.bounds",
+    "Newton.accepted",
+    "mirrored_bodies_stay_together",
+    "never_gets_close",
+    "mirrored_bodies_move_for_ever",
+    "stays_together_is_right",
+    "an_accepted_start"
    ]
   }
  }
