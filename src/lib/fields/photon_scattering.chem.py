@@ -1,0 +1,212 @@
+"""What happens when a photon meets matter: it bounces, it gives up energy, or it vanishes.
+
+Soft light shakes a whole electron and leaves with the same colour. Hard light knocks the
+electron away and leaves with less energy. Above twice the energy of an electron's mass it can
+turn into an electron and a positron.
+"""
+
+from chemlean import *
+
+_calculus = use("calculus")
+_constants = use("constants")
+_c, _planck = _constants.speed_of_light, _constants.planck
+_electrodynamics = use("quantum_electrodynamics")
+_interactions = use("interactions")
+_light = use("light")
+_particles = use("particles")
+_relativity = use("relativity")
+_electron = _particles.electron
+_rest = _electron.mass * _c**2
+
+compton_wavelength = _planck / (_electron.mass * _c)
+
+
+def longer_by(angle, mass_=_electron.mass):
+    """How much the wavelength of light grows when it bounces off a free particle at rest."""
+    return _planck / (mass_ * _c) * (1 - cos(angle))
+
+
+@law
+def compton(wavelength, after, angle):
+    """The change in wavelength depends on the angle alone, and not on the light (Compton)."""
+    return agrees(after - wavelength, longer_by(angle))
+
+
+def energy_after(energy, angle):
+    """The energy that light keeps after bouncing off an electron at rest."""
+    return energy / (1 + energy / _rest * (1 - cos(angle)))
+
+
+def scattering_area(energy):
+    """The area within which one electron scatters light (Klein and Nishina, over all angles).
+
+    For very soft light the terms nearly cancel, so `quantum_electrodynamics.thomson_area` is
+    the better choice below a hundredth of the electron's rest energy.
+    """
+    x = energy / _rest
+    if not x > exact("0.01"):
+        raise ChemError("use thomson_area for light this soft")
+    wide = 1 + 2 * x
+    first = (1 + x) / x**2 * (2 * (1 + x) / wide - log(wide) / x)
+    return (
+        exact("3/4")
+        * _electrodynamics.thomson_area
+        * (first + log(wide) / (2 * x) - (1 + 3 * x) / wide**2)
+    )
+
+
+def depth(area, per_volume):
+    """How far light goes on average before something with this area stops it."""
+    return 1 / (area * per_volume)
+
+
+def share_left(distance, depth_):
+    """The share of light that is still on its way after a distance (Beer and Lambert)."""
+    return exp(-distance / depth_)
+
+
+def pair_threshold(target_mass):
+    """The least energy at which light can turn into an electron and a positron.
+
+    Something must take up the push, so light alone in empty space never does this. The
+    lighter the target, the more energy is wasted on moving it.
+    """
+    return 2 * _rest * (1 + _electron.mass / target_mass)
+
+
+def _small(area, size, wavelength, index):
+    """The particle is at most a tenth of a wavelength across."""
+    return size * 10 <= wavelength
+
+
+def blue_sky_area(size, wavelength, index):
+    """The area within which a small clear sphere scatters light (Rayleigh)."""
+    bend = (index**2 - 1) / (index**2 + 2)
+    return 2 * pi**5 / 3 * size**6 / wavelength**4 * bend**2
+
+
+@law(when=_small)
+def rayleigh(area, size, wavelength, index):
+    """Small things scatter blue light far more than red: it goes as 1 / wavelength^4."""
+    return agrees(area, blue_sky_area(size, wavelength, index))
+
+
+def boosted(energy, gamma):
+    """The most energy that a fast electron can give to soft light that it meets head-on."""
+    return 4 * gamma**2 * energy
+
+
+_right_angle = pi / 2
+
+
+@theorem
+def light_gains_2_4_picometres_at_a_right_angle():
+    """In 1923 this settled that light comes in lumps that carry momentum."""
+    published = measured("2.42631023538(76)e-12 m", "CODATA 2022")
+    molybdenum = quantity("71.1 pm")  # The X-rays that Compton used.
+    return agrees(compton_wavelength, published) and compton(
+        molybdenum, molybdenum + published, _right_angle
+    )
+
+
+@theorem
+def the_change_follows_from_energy_and_momentum():
+    """Give the electron what the light loses, and check that its energy and momentum fit."""
+
+    def holds(energy, angle):
+        after = energy_after(energy, angle)
+        along = (energy - after * cos(angle)) / _c
+        aside = after * sin(angle) / _c
+        gained = energy - after + _rest
+        momentum = sqrt(along**2 + aside**2)
+        return _relativity.energy_momentum(gained, momentum, _electron.mass)
+
+    return all(
+        holds(quantity(energy), exact(angle))
+        for energy in ("10 keV", "662 keV", "5 MeV")
+        for angle in ("1/2", "2")
+    )
+
+
+@theorem
+def energy_and_wavelength_tell_the_same_story():
+    energy = quantity("100 keV")
+    before = _planck * _c / energy
+    after = before + longer_by(exact(2))
+    return agrees(_light.photon_energy(after), energy_after(energy, exact(2)))
+
+
+@theorem
+def light_bounced_straight_back_keeps_at_most_half_an_electron_mass():
+    """However hard the gamma ray, the peak seen in detectors stays below 255.5 keV."""
+    kept = [energy_after(quantity(e), pi) for e in ("662 keV", "10 MeV", "10 GeV")]
+    return kept[0] < kept[1] < kept[2] < _rest / 2 and kept[2] > _rest * exact("0.4999")
+
+
+@theorem
+def adding_up_every_angle_gives_the_area():
+    """Integrate the formula of Klein and Nishina, which `quantum_electrodynamics` derives."""
+
+    def holds(energy):
+        x = energy / _rest
+
+        def part(cosine):
+            kept = 1 / (1 + x * (1 - cosine))
+            return kept * kept * (kept + 1 / kept - (1 - cosine * cosine))
+
+        whole = _calculus.integral(part, exact(-1), exact(1), pieces=12, order=8)
+        return agrees(exact("3/8") * _electrodynamics.thomson_area * whole, scattering_area(energy))
+
+    return holds(quantity("100 keV")) and holds(quantity("662 keV"))
+
+
+@theorem
+def soft_light_sees_the_full_area_and_hard_light_much_less():
+    soft = scattering_area(quantity("6 keV")) / _electrodynamics.thomson_area
+    hard = scattering_area(quantity("10 MeV")) / _electrodynamics.thomson_area
+    return exact("0.97") < soft < exact("0.98") and exact("0.07") < hard < exact("0.08")
+
+
+@theorem
+def ten_centimetres_of_water_stop_about_half_of_medical_gamma_rays():
+    """For the 662 keV light of caesium-137. Water has 10 electrons for each 18 g/mol."""
+    electrons = quantity("1 g/cm^3") / quantity("18.015 g/mol") * 10 * _constants.avogadro
+    reach = depth(scattering_area(quantity("661.7 keV")), electrons)
+    left = share_left(quantity("10 cm"), reach)
+    return quantity("11 cm") < reach < quantity("12 cm") and exact("0.41") < left < exact("0.44")
+
+
+@theorem
+def light_makes_pairs_from_1022_kiloelectronvolts():
+    """Near a heavy nucleus. Near another electron it takes twice as much."""
+    heavy, light_ = (
+        pair_threshold(quantity("207 g/mol") / _constants.avogadro),
+        pair_threshold(_electron.mass),
+    )
+    charges = _interactions.charge_is_conserved(
+        [_particles.photon], [_electron, _particles.positron]
+    )
+    return (
+        charges
+        and agrees(light_, 4 * _rest)
+        and abs(heavy - quantity("1022.0 keV")) < (quantity("0.1 keV"))
+    )
+
+
+@theorem
+def the_sky_is_blue():
+    """Blue light of 450 nm is scattered 4.4 times as much as red light of 650 nm."""
+    size, index = quantity("0.4 nm"), exact("1.5")
+    blue, red = (blue_sky_area(size, quantity(w), index) for w in ("450 nm", "650 nm"))
+    return (
+        rayleigh(blue, size, quantity("450 nm"), index)
+        and abs(blue / red - exact("4.353")) < exact("0.001")
+        and not rayleigh.applies(blue, quantity("1 um"), quantity("450 nm"), index)
+    )
+
+
+@theorem
+def fast_electrons_turn_light_into_gamma_rays():
+    """A 1 GeV electron can lift green light of 2.33 eV to about 36 MeV."""
+    top = boosted(quantity("2.33 eV"), quantity("1 GeV") / _rest)
+    return quantity("35 MeV") < top < quantity("36 MeV")

@@ -56,7 +56,11 @@ def heavy_pair_shift(strength, heavier):
     return (strength / pi) ** 2 * (_electron.mass / heavier.mass) ** 2 / 45
 
 
-def strength_at(energy, quarks=measured("0.02766(7)", "Particle Data Group 2025")):
+# What pairs of quarks add to the strength at the mass of the Z boson, from experiments.
+_QUARK_PAIRS = measured("0.02760(10)", "Particle Data Group 2025, Electroweak Model")
+
+
+def strength_at(energy, quarks=_QUARK_PAIRS):
     """The strength of electricity at a high energy, up to the mass of the Z boson.
 
     Pairs from empty space hide part of every charge, and a hard collision gets inside that
@@ -234,9 +238,9 @@ def the_thomson_area_matches_its_published_value():
 
 @theorem
 def electricity_is_stronger_up_close():
-    """At the mass of the Z boson, 1 / alpha has fallen from 137.04 to about 128.95."""
+    """At the mass of the Z boson, 1 / alpha has fallen from 137.04 to about 128.96."""
     found = 1 / strength_at(_particles.z_boson.mass * _c**2)
-    return abs(found - exact("128.95")) < exact("0.05")
+    return abs(found - exact("128.96")) < exact("0.05")
 
 
 @theorem

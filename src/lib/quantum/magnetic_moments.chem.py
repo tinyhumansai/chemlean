@@ -29,7 +29,7 @@ neutron_g = measured("-3.82608552(90)", _CODATA)
 # Moments of light nuclei, in nuclear magnetons.
 deuteron_moment = measured("0.8574382335(22)", _CODATA)
 triton_moment = measured("2.9789624650(59)", _CODATA)
-helion_moment = measured("-2.1276253498(15)", _CODATA)
+helion_moment = measured("-2.1276253498(17)", _CODATA)
 
 
 def magneton(mass_):
@@ -210,9 +210,10 @@ def the_odd_nucleon_carries_the_moment():
 
 @theorem
 def stern_and_gerlach_could_see_the_split():
-    """A silver atom in a field that grows by 10 T/cm, over 3.5 cm, ends up 0.2 mm aside.
+    """A silver atom in a field that grows by 10 T/cm, over 3.5 cm, ends up 0.1 mm aside.
 
-    It moves at about 550 m/s. The atom has the moment of one electron.
+    It moves at about 550 m/s. The atom has the moment of one electron,
+    and half of the atoms go each way.
     """
     force = push(electron_g / 2 * bohr_magneton, quantity("1000 T/m"))
     silver = mass(Ag) * quantity("1 g/mol") / _constants.avogadro
