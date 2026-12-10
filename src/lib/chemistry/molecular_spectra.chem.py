@@ -34,7 +34,7 @@ co_swing = measured("2169.81358(1) cm^-1", _CO)
 co_anharmonic = measured("13.28831(1) cm^-1", _CO)
 co_turn = measured("1.93128087(1) cm^-1", _CO)
 co_turn_loss = measured("0.01750441(1) cm^-1", _CO)
-co_stretch = measured("6.12147e-6(1) cm^-1", _CO)
+co_stretch = measured("6.12147(1)e-6 cm^-1", _CO)
 co_length = measured("1.128323(1)e-10 m", _CO)
 hcl_swing = measured("2990.946(1) cm^-1", _HCL)
 hcl_anharmonic = measured("52.8186(1) cm^-1", _HCL)
@@ -250,7 +250,7 @@ def carbon_monoxide_turns_at_the_measured_microwave_lines():
     """J = 1-0 to 4-3, with the turn of the lowest level and the stretch of the bond."""
     return all(
         agrees(
-            rotation_line(_B0 * _c, co_stretch * _c, j).to("MHz") * quantity("1 MHz"),
+            rotation_line(_B0, co_stretch, j) * _c,
             line,
             within=quantity("1 MHz"),
         )

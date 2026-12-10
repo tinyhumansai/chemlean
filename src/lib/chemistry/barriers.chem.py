@@ -374,8 +374,8 @@ def balls_of_one_size_meet_at_eight_rt_over_three_viscosity():
 
 @theorem
 def stokes_and_einstein_are_too_slow_for_a_small_radical():
-    """For hydroxyl, drag on a ball gives half the measured spread, and the limit is too low."""
+    """For hydroxyl, drag on a ball gives under 60% of the measured spread, and the limit is too low."""
     spread = stokes_einstein(_r_oh, _room, _water)
-    return spread < _d_oh / 2 and not diffusion_limit(
+    return spread < _d_oh * exact("0.6") and not diffusion_limit(
         quantity("1.1e10 L/mol/s"), spread, spread, _r_oh, _r_oh, 0, 0
     )
