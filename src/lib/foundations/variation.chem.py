@@ -203,24 +203,39 @@ def between(table, one, two, off=2):
 
 
 def independent(states, s, off=1):
-    """The states as pairs, turned until none overlaps with another and each has size 1.
+    """States as pairs, close to these, of which none overlaps with another and each has size 1.
 
-    From each, what it shares with the ones before is taken away (Gram and Schmidt). The states
-    are whole numbers, and so exact, until something is taken away. Entries of `s` are off by
-    `off` at most.
+    Entries of `s` are off by `off` at most. Taking from each state what it shares with the ones
+    before (Gram and Schmidt) gives a guess C. Its overlaps are 1 + d, for a small table d that
+    is bounded here. Then C (1 + d)^(-1/2) is perfect. If no eigenvalue of d is beyond 1/2,
+    (1 + d)^(-1/2) differs from 1 by at most the largest of them, which is at most the size of
+    the table times its largest entry. So each number is off by at most that, times all the
+    numbers for the same function added up.
     """
-    done = []
-    table = [[(x, off) for x in row] for row in s]
+    kept = []
     for state in states:
-        kept = [(x, 0) for x in state]
-        for finished, spread in done:
-            v, e = added_up(kept, spread)
-            taken = products([(-v, e)], finished)
-            kept = [(x + y, e + f) for (x, e), (y, f) in zip(kept, taken, strict=True)]
-        squared = added_up(kept, [added_up(row, kept) for row in table])
-        kept = products([span(1 / sqrt(number(squared)))], kept)
-        done.append((kept, [added_up(row, kept) for row in table]))
-    return [kept for kept, _ in done]
+        for _ in range(2):  # The second time removes what rounding left.
+            spread = [sum(map(int.__mul__, row, state)) >> BITS for row in s]
+            for other in kept:
+                shared = sum(map(int.__mul__, other, spread)) >> BITS
+                state = [x - _times(shared, y) for x, y in zip(state, other, strict=True)]
+            spread = [sum(map(int.__mul__, row, state)) >> BITS for row in s]
+            size = _isqrt(max(sum(map(int.__mul__, state, spread)), 1))
+            state = [x * ONE // size for x in state]
+        kept.append(state)
+    worst = 0
+    table = [[(x, off) for x in row] for row in s]
+    for i, state in enumerate(kept):
+        exactly = [(x, 0) for x in state]
+        spread = [added_up(row, exactly) for row in table]
+        for j, other in enumerate(kept[: i + 1]):
+            value, error = added_up(spread, [(x, 0) for x in other])
+            worst = max(worst, abs(value - (ONE if i == j else 0)) + error)
+    worst *= len(kept)
+    if 2 * worst > ONE:
+        raise ChemError("these states are too much alike to tell apart")
+    errors = [(worst * sum(map(abs, across)) >> BITS) + 1 for across in zip(*kept, strict=True)]
+    return [list(zip(state, errors, strict=True)) for state in kept]
 
 
 @law
@@ -284,3 +299,28 @@ def pairs_of_whole_numbers_keep_their_promise():
     direct = sum(x * y for x, y in zip(xs, ys, strict=True))
     quick = number(added_up([span(x) for x in xs], [span(y) for y in ys]))
     return agrees(direct, quick) and abs(quick - direct) < exact("1e-35")
+
+
+@theorem
+def states_can_be_made_independent():
+    """Three that overlap come out with size 1 and nothing shared, within tight bounds."""
+    s = [[whole(exact("0.6") ** abs(i - j)) for j in range(5)] for i in range(5)]
+    guesses = [[ONE * (i + 1) ** k // 7**k for i in range(5)] for k in range(3)]
+    found = independent(guesses, s)
+    table = [[(x, 1) for x in row] for row in s]
+    spread = [[added_up(row, state) for row in table] for state in found]
+    return all(
+        agrees(number(added_up(one, other)), int(i == j), within=exact("1e-30"))
+        for i, one in enumerate(found)
+        for j, other in enumerate(spread)
+    )
+
+
+@theorem
+def states_that_are_alike_are_refused():
+    same = [[ONE, 0], [ONE, 0]]
+    try:
+        independent(same, [[ONE, 0], [0, ONE]])
+    except ChemError:
+        return True
+    return False
