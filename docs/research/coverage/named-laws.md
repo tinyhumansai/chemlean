@@ -5,7 +5,7 @@
 
 Wikipedia lists scientific laws
 [named after people](https://en.wikipedia.org/wiki/List_of_scientific_laws_named_after_people). Of
-these, 101 entries are about physics or chemistry: **55 are covered, 9 in part, and 37 not at all**.
+these, 101 entries are about physics or chemistry: **53 are covered, 10 in part, and 38 not at all**.
 
 The list is a yardstick that nobody here chose, and not a fair one. It leaves out laws without a
 name on them, and counts Bernoulli and Umov alike. Left out of the count are mathematics, computing,
@@ -39,7 +39,6 @@ The program named holds the law or a theorem that shows it.
 | Doppler effect | `waves` |
 | Einstein's relativity | `einstein_equations` |
 | Faraday's laws | `electromagnetism` |
-| Fermi's golden rule | `scattering` |
 | Fick's law | `diffusion` |
 | Fourier's law | `heat_flow` |
 | Gauss's law | `electromagnetism` |
@@ -51,7 +50,6 @@ The program named holds the law or a theorem that shows it.
 | Jurin's law | `surfaces` |
 | Kepler's laws | `orbits` |
 | Kirchhoff's laws | `circuits`, `heat_flow` |
-| Lagrangian points | `tides` |
 | Larmor formula | `radiating_charges` |
 | Lenz's law | `electromagnetism` |
 | MSW effect | `neutrino_oscillation` |
@@ -79,6 +77,7 @@ The program named holds the law or a theorem that shows it.
 | Law | What is there |
 | --- | --- |
 | Beer-Lambert law | by distance only, not by how much is dissolved |
+| Fermi's golden rule | used, not derived |
 | Gay-Lussac's law | pressure against temperature only, not combining volumes |
 | Gibbs-Helmholtz equation | heat and entropy taken as fixed |
 | Huygens-Fresnel principle | flat openings far away only |
@@ -106,9 +105,11 @@ The program named holds the law or a theorem that shows it.
 - Helmholtz's theorems
 - Henry's law
 - Hohenberg-Kohn theorem
+- Hollomon, Ludwik, Swift, Voce, Zener-Hollomon, and Basquin (bending and breaking of metals)
 - Hopkinson's law
 - Kasha's rule
 - Kopp's law
+- Lagrangian points
 - Lambert's cosine law
 - Lamm equation
 - Langmuir equation
@@ -119,11 +120,10 @@ The program named holds the law or a theorem that shows it.
 - Raman scattering
 - Raoult's law
 - Seebeck effect
-- Sérsic's law
 - Sokolov-Ternov effect
 - Sommerfeld-Kossel law
 - Stoletov's law
+- Sérsic's law
 - Umov effect
 - Vlasov equation
 - Weinberg-Witten theorem
-- Hollomon, Ludwik, Swift, Voce, Zener-Hollomon, and Basquin (bending and breaking of metals)

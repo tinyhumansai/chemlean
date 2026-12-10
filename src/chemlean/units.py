@@ -107,6 +107,23 @@ def _product(a: Dimension, b: Dimension) -> Dimension:
     return b if a == _NONE else tuple(x + y for x, y in zip(a, b, strict=True))
 
 
+class OwnArithmetic:
+    """A number of another kind, which knows by itself how to combine with a quantity.
+
+    So a quantity leaves such arithmetic and comparisons to it.
+    """
+
+    __slots__ = ()
+
+    def as_quantity(self) -> "Quantity | None":
+        """The same number as a quantity, with a bound on its error, or `None` if it is not one."""
+        raise NotImplementedError
+
+    def agrees(self, other: object) -> bool | None:
+        """Whether two exact numbers are equal, or `None` if only their bounds can be compared."""
+        raise NotImplementedError
+
+
 class Quantity:
     """A number of SI base units. `dimension` holds the power of each base unit.
 
@@ -198,6 +215,29 @@ class Quantity:
         """The highest the true value can be, in SI base units."""
         return self.value + self.error
 
+    # A quantity is also an amplitude whose imaginary part is zero. So what is worked out from
+    # amplitudes can be asked the same questions, whether or not it came out real.
+
+    @property
+    def re(self) -> "Quantity":
+        """The real part, which is all of it."""
+        return self
+
+    @property
+    def im(self) -> "Quantity":
+        """The imaginary part, which is zero."""
+        return self * 0
+
+    @property
+    def conjugate(self) -> "Quantity":
+        """The same number, as it has no phase to reverse."""
+        return self
+
+    @property
+    def probability(self) -> "Quantity":
+        """The square: the chance of the outcome that this amplitude is for (Born rule)."""
+        return self**2
+
     def __repr__(self) -> str:
         return f"Quantity({self.value!r}, {self._dimension!r}, {self.error!r})"
 
@@ -266,7 +306,7 @@ class Quantity:
         return -self if negative else self
 
     def __mul__(self, other: object) -> "Quantity":
-        value = as_quantity(other)
+        value = _operand(other)
         if value is None:
             return NotImplemented
         a, b = self._ball, value._ball
@@ -307,7 +347,7 @@ class Quantity:
         return Quantity.from_ball(balls.inverse(self._ball), dimension, self._measured)
 
     def __truediv__(self, other: object) -> "Quantity":
-        value = as_quantity(other)
+        value = _operand(other)
         return NotImplemented if value is None else self * value._inverse()
 
     def __rtruediv__(self, other: object) -> "Quantity":
@@ -337,6 +377,8 @@ class Quantity:
         )
 
     def __eq__(self, other: object) -> bool:
+        if isinstance(other, OwnArithmetic):
+            return NotImplemented
         value = self._matching(other, "compare")
         most, least = self._gaps(value)
         if most < 0 or least > 0:
@@ -352,6 +394,8 @@ class Quantity:
         return hash(number) if self._dimension == _NONE else hash((number, self._dimension))
 
     def __lt__(self, other: object) -> bool:
+        if isinstance(other, OwnArithmetic):
+            return NotImplemented
         value = self._matching(other, "compare")
         most, least = self._gaps(value)
         if most < 0:
@@ -361,6 +405,8 @@ class Quantity:
         raise self._undecided(value)
 
     def __le__(self, other: object) -> bool:
+        if isinstance(other, OwnArithmetic):
+            return NotImplemented
         value = self._matching(other, "compare")
         most, least = self._gaps(value)
         if most <= 0:
@@ -402,13 +448,22 @@ def as_quantity(value: object) -> Quantity | None:
         return value
     if isinstance(value, int | Fraction) and not isinstance(value, bool):
         return Quantity(Fraction(value))
-    return None
+    return value.as_quantity() if isinstance(value, OwnArithmetic) else None
+
+
+def _operand(value: object) -> Quantity | None:
+    """Read one side of a product, or return `None` if that side should do the work."""
+    if type(value) is Quantity:
+        return value
+    return None if isinstance(value, OwnArithmetic) else as_quantity(value)
 
 
 def _has_own_sum(value: object) -> bool:
     """Whether `value` is of a kind, such as an amplitude, that knows how to add a quantity."""
     if type(value) is Quantity:
         return False
+    if isinstance(value, OwnArithmetic):
+        return True
     known = as_quantity(value) is not None or isinstance(value, float | complex)
     return not known and hasattr(value, "__radd__")
 
@@ -506,6 +561,11 @@ def agrees(a: object, b: object, *, within: object = None) -> bool:
     larger value, or else `agrees` raises `ChemError`. To allow more, or to set a limit when
     comparing with zero, give the most that the errors may add up to as `within`.
     """
+    for one, other in ((a, b), (b, a)):
+        if isinstance(one, OwnArithmetic):
+            settled = one.agrees(other)
+            if settled is not None:
+                return settled
     left = as_quantity(a)
     if left is None:
         raise ChemError(f"cannot compare: {a!r} is not an exact number or quantity")

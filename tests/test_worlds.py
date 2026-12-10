@@ -6,7 +6,23 @@ from typing import Any
 
 import pytest
 
-from chemlean import ChemError, Rule, Thing, World, exact, measured, quantity, rule, thing, world
+from chemlean import (
+    Amplitude,
+    ChemError,
+    Rule,
+    Thing,
+    World,
+    agrees,
+    amplitude,
+    cos,
+    exact,
+    measured,
+    quantity,
+    rule,
+    thing,
+    turn,
+    world,
+)
 from chemlean.checker import check
 from chemlean.cli import main
 from chemlean.units import middle
@@ -293,3 +309,66 @@ def test_things_keep_what_no_rule_changes() -> None:
     later = swinging().after(MS).bob
     assert isinstance(later, Thing)
     assert (later.name, later.colour) == ("bob", "red")
+
+
+HZ = quantity("1000 Hz")
+I_UNIT = turn(Fraction(1, 4))
+
+
+@rule(reverses=True)
+def trades(w: World) -> dict[str, dict[str, Any]]:
+    """Schrodinger's equation for two linked states: each feeds the other, a quarter turn behind."""
+    state = w.spin.state
+    return {
+        "spin": {"state": {"up": state["down"] * -I_UNIT * HZ, "down": state["up"] * -I_UNIT * HZ}}
+    }
+
+
+@pytest.mark.parametrize("one", [1, amplitude(1), turn(0), turn(Fraction(1, 8))])
+def test_a_quantum_state_moves_and_goes_back(one: Any) -> None:
+    """The chance to stay is cos^2 of the angle, and going back undoes it."""
+    start = world(MS / 10).add("spin", thing("spin", state={"up": one, "down": 0})).let(trades)
+    state = start.after(3 * MS).spin.state
+    assert abs(state["up"].probability - cos(3) ** 2) < exact("1e-5")
+    assert abs(state["up"].probability + state["down"].probability - 1) < exact("1e-5")
+    past = start.before(3 * MS).spin.state
+    assert abs(past["up"].probability - cos(3) ** 2) < exact("1e-5")
+    assert start.before(MS).after(MS).spin.state["up"] is not None
+
+
+def test_a_moving_amplitude_drops_its_bound_like_any_number() -> None:
+    uncertain = amplitude(measured("1.000(1)", "a lab"))
+    start = world(MS / 10).add("spin", thing("spin", state={"up": uncertain, "down": 0}))
+    found = start.let(trades).after(MS).spin.state["up"]
+    assert isinstance(found, Amplitude)
+    assert found.re.ball is None and found.im.ball is None and found.re.measured
+
+
+@pytest.mark.parametrize(
+    ("rate", "message"),
+    [
+        ({"up": I_UNIT * HZ}, "needs a rate for each of: up, down"),
+        ((I_UNIT * HZ, 0 * HZ), "needs a rate for each of: up, down"),
+        ({"up": I_UNIT, "down": 0 * HZ}, "not the same per time"),
+        ({"up": "fast", "down": 0 * HZ}, "not a number or quantity"),
+    ],
+)
+def test_rejects_rates_that_do_not_fit_a_quantum_state(rate: Any, message: str) -> None:
+    odd = a_rule({"spin": {"state": rate}})
+    start = world().add("spin", thing("spin", state={"up": amplitude(1), "down": amplitude(0)}))
+    with pytest.raises(ChemError, match=message):
+        start.let(odd).after(MS)
+
+
+def test_amplitudes_may_stand_alone_or_in_a_row() -> None:
+    @rule(reverses=True)
+    def turns(w: World) -> dict[str, dict[str, Any]]:
+        """Each of a row of amplitudes goes round at its own pace."""
+        hand, row = w.clock.hand, w.clock.row
+        return {"clock": {"hand": hand * I_UNIT * HZ, "row": (row[0] * I_UNIT * HZ, row[1] * HZ)}}
+
+    clock = thing("clock", hand=amplitude(1), row=(turn(0), exact(0)))
+    later = world(MS / 10).add("clock", clock).let(turns).after(MS)
+    assert abs(later.clock.hand.re - cos(1)) < exact("1e-6")
+    assert later.clock.row[0] == later.clock.hand
+    assert agrees(later.clock.row[1], 0)

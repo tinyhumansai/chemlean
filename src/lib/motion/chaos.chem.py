@@ -24,7 +24,15 @@ _PI = 3141592653589793238462643383279
 
 
 def _fixed(x, scale=_S):
-    """An exact number as a whole number of units of 1 / scale, rounded down."""
+    """An exact number as a whole number of units of 1 / scale, rounded down.
+
+    A quantity, a float, or anything that is not a whole number or fraction is refused: the
+    pendulum has no units, as its time is in units of the square root of length over gravity.
+    """
+    if isinstance(x, bool) or not (hasattr(x, "numerator") and hasattr(x, "denominator")):
+        raise ChemError(
+            f"expected an exact number without units (a whole number or a fraction), not {x!r}"
+        )
     return (x.numerator * scale) // x.denominator
 
 
@@ -101,10 +109,22 @@ def cycle_exponent(r, x, length):
     Two nearby paths on the cycle part by a factor of `exp` of this each step. `x` is a point of
     the cycle, and `length` is the number of steps back to it.
     """
+    if not 0 < r <= 4:
+        raise ChemError(
+            f"the map keeps its points in 0 to 1 only for r above 0 and up to 4: r is {r}"
+        )
+    if not 0 <= x <= 1:
+        raise ChemError(f"a point of the map is from 0 to 1: it is {x}")
+    if length < 1 or length != int(length):
+        raise ChemError(f"a cycle has a whole number of steps, 1 or more: it is {length}")
     slope = exact(1)
     for _ in range(length):
         slope *= abs(r * (1 - 2 * x))
         x = r * x * (1 - x)
+    if slope == 0:
+        raise ChemError(
+            "the cycle goes through the top of the map, where the slope is 0, so the log is endless"
+        )
     return log(slope) / length
 
 
@@ -118,8 +138,10 @@ def full_map_exponent(r, k, length):
     """At r = 4 every cycle has the exponent log 2, which is the most the map can have.
 
     The point sin^2(k pi / (2^n - 1)) is on a cycle of n steps or fewer, because one step doubles
-    the angle and 2^n times the angle is the angle again, less whole turns. The slope along the way
-    is plus or minus 2 each step.
+    the angle and 2^n times the angle is the angle again, less whole turns. The slope at a point
+    is 4 cos(2 angle), which is not the same at each step. Only the product of the slopes round
+    the cycle is 2^n, as the product of the cosines of an angle doubled over and over is
+    sin(2^n angle) / (2^n sin(angle)). So the average of their logarithms is log 2.
     """
     point = sin(k * pi / (2**length - 1)) ** 2
     return agrees(cycle_exponent(r, point, length), log(exact(2)))
@@ -140,8 +162,13 @@ def _raw_steps_to_part(start, limit):
 
 
 def _a_small_start(start, limit):
-    """The start is below a thousandth of the limit, and the limit below a tenth."""
-    return start * 1000 < limit and limit * 10 < 1
+    """The start is from 2^-160 up, and below 2^-30 of the limit, and the limit is below a tenth.
+
+    Below 2^-160 the start is lost in the rounding of 1e-60. A start nearer the limit than 2^-30
+    gives under 30 steps, and the count of whole steps then differs from the formula's by more
+    than a tenth of itself.
+    """
+    return exact(1) / 2**160 <= start and start * 2**30 < limit and limit * 10 < 1
 
 
 @reduction(
@@ -149,8 +176,10 @@ def _a_small_start(start, limit):
     when=_a_small_start,
     tried=[
         (exact(1) / 2**40, exact(1) / 64),
-        (exact(1) / 2**30, exact(1) / 100),
+        (exact(1) / 2**37, exact(1) / 100),
         (exact(1) / 2**50, exact(1) / 16),
+        (exact(1) / 2**160, exact(1) / 11),
+        (exact(1) / 2**36, exact(1) / 11),
     ],
     within=exact("0.1"),
 )
@@ -159,14 +188,18 @@ def steps_to_part(start, limit):
 
     The gap doubles each step, so it is log(limit / start) over log 2. This is an average over
     four starts, since the map stretches more in some places than in others, and each count is a
-    whole number of steps. Approximate: to 0.1 of a step; the cases tried are off by up to 0.07.
+    whole number of steps. Approximate: to 10% of the count. The raw count is off from the
+    formula's by one to two steps, so the formula is held only for counts of 30 or more. Over a
+    grid of starts and limits in that range the gap was 7.3% at worst, and for 12 steps it
+    would be 12%, which is why the range stops at 2^-30 of the limit.
     """
     return log(limit / start) / log(exact(2))
 
 
 def _still_small(first, later, time, rate):
-    """The later gap is below a hundredth of a radian."""
-    return later < exact("0.01")
+    """The first gap is above zero, the later one below a hundredth of a radian, and time is not
+    negative."""
+    return first > 0 and later < exact("0.01") and time >= 0
 
 
 @law(when=_still_small)
@@ -229,8 +262,27 @@ def _runge_kutta(state, step):
     )
 
 
+_LARGEST_STEP = _P // 20
+_MOST_STEPS = 10**6
+
+
 def _state_after(state, time, step):
-    """The state after `time`, in whole steps and then one short one, all in units of 1 / _P."""
+    """The state after `time`, in whole steps and then one short one, all in units of 1 / _P.
+
+    The step must be above zero and at most 1/20, and the time not negative, and there are at
+    most a million steps. At a step of 1/20 a wide swing is 0.02% off in its angles after 10
+    units, against a step of 1/100; at 1/10 it is 0.5% off, and at 1/5 it is lost.
+    """
+    if step <= 0:
+        raise ChemError(f"the step must be above zero: it is {exact(step) / _P}")
+    if step > _LARGEST_STEP:
+        raise ChemError(
+            f"the step must be at most 1/20, or the path is lost: it is {exact(step) / _P}"
+        )
+    if time < 0:
+        raise ChemError(f"the time must not be negative: it is {exact(time) / _P}")
+    if time // step > _MOST_STEPS:
+        raise ChemError(f"that would take {time // step} steps; ask for at most {_MOST_STEPS}")
     for _ in range(time // step):
         state = _runge_kutta(state, step)
     return _runge_kutta(state, time % step) if time % step else state
@@ -252,8 +304,10 @@ def gap_history(first, second, nudge, every, count, step):
 
     The second starts from the same angles with the first larger by `nudge`.
     """
+    if count < 1 or count != int(count):
+        raise ChemError(f"ask for a whole number of times, 1 or more: it is {count}")
     one = (_fixed(first, _P), _fixed(second, _P), 0, 0)
-    other = (_fixed(first + nudge, _P), _fixed(second, _P), 0, 0)
+    other = (_fixed(first, _P) + _fixed(nudge, _P), _fixed(second, _P), 0, 0)
     size, gaps = _fixed(step, _P), []
     for _ in range(count):
         one = _state_after(one, _fixed(every, _P), size)
@@ -365,10 +419,10 @@ def every_cycle_at_r_equals_four_has_exponent_log_two():
 @theorem
 def a_thousand_times_better_start_buys_ten_more_steps():
     """Weather in miniature: precision is paid for in time at a fixed rate, not in proportion."""
-    more = _raw_steps_to_part(exact(1) / 2**40, exact(1) / 64)
-    less = _raw_steps_to_part(exact(1) / 2**30, exact(1) / 64)
-    gain = steps_to_part(exact(1) / 2**40, exact(1) / 64) - steps_to_part(
-        exact(1) / 2**30, exact(1) / 64
+    more = _raw_steps_to_part(exact(1) / 2**50, exact(1) / 64)
+    less = _raw_steps_to_part(exact(1) / 2**40, exact(1) / 64)
+    gain = steps_to_part(exact(1) / 2**50, exact(1) / 64) - steps_to_part(
+        exact(1) / 2**40, exact(1) / 64
     )
     return (
         abs(more - less - 10) < 2
@@ -428,3 +482,38 @@ def small_swings_have_the_period_of_a_single_pendulum_over_a_root():
     one = double_pendulum(swing, swing * root, quarter, exact("0.01"))[0]
     half = double_pendulum(swing, swing * root, quarter * 2, exact("0.01"))[0]
     return abs(one) < swing / 100000 and abs(half + swing) < swing / 1000
+
+
+@theorem
+def a_pendulum_asked_for_nonsense_is_refused_with_a_message():
+    """A step of 0 used to be a bare ZeroDivisionError, a negative step or time gave back the
+    start, a step of 50 gave 1e100, and a quantity was an AttributeError. Each is refused now."""
+    start, time = exact("0.1"), exact(1)
+    refused = 0
+    for call in (
+        lambda: double_pendulum(start, start, time, exact(0)),
+        lambda: double_pendulum(start, start, time, exact("-0.01")),
+        lambda: double_pendulum(start, start, -time, exact("0.01")),
+        lambda: double_pendulum(start, start, time, exact(50)),
+        lambda: double_pendulum(start, start, time, exact("0.06")),
+        lambda: double_pendulum(quantity("0.1 rad"), start, time, exact("0.01")),
+        lambda: double_pendulum(start, start, quantity("1 s"), exact("0.01")),
+        lambda: gap_history(start, start, _NUDGE, 1, 1, exact(0)),
+        lambda: gap_history(start, start, _NUDGE, 1, 0, exact("0.01")),
+        lambda: cycle_exponent(exact(5), exact("0.3"), 2),
+        lambda: cycle_exponent(exact(4), exact("1/2"), 1),
+        lambda: cycle_exponent(exact(4), exact("0.3"), 0),
+    ):
+        try:
+            call()
+        except ChemError:
+            refused += 1
+    return (
+        refused == 12
+        and not steps_to_part.applies(exact(0), exact(1) / 64)
+        and not steps_to_part.applies(-exact(1) / 2**40, exact(1) / 64)
+        and steps_to_part.applies(exact(1) / 2**40, exact(1) / 64)
+        and not grows_exponentially.applies(exact(0), exact("0.005"), 1, 1)
+        and not grows_exponentially.applies(exact("0.001"), exact("0.005"), -1, 1)
+        and double_pendulum(start, start, time, exact("0.05"))[2] != 0
+    )

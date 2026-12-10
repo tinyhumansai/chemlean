@@ -31,12 +31,24 @@ _CGS = 4 * pi  # a cgs molar susceptibility, times this, is the SI one
 _MODEL = Quantity.bounded(exact(1), pi.dimension, exact("0.01"))
 
 
+def _spin_and_heat(spin, temperature=None):
+    """Refuse a spin that is not 1/2, 1, 3/2, ... and a temperature that is not above zero."""
+    if not (spin >= _half and 2 * spin == int(2 * spin)):
+        raise ChemError(f"the spin must be 1/2, 1, 3/2, ... : it is {spin}")
+    if temperature is not None and not temperature > 0 * temperature:
+        raise ChemError(f"the temperature must be above zero: it is {temperature}")
+
+
 def curie_constant(density, g, spin):
     """What each spin adds to the Curie law: mu0 n g^2 mu_B^2 S (S + 1) / (3 k).
 
     `density` is spins per volume, or per mole to give a molar susceptibility.
     """
+    _spin_and_heat(spin)
     return _mu0 * density * g**2 * _mu_b**2 * spin * (spin + 1) / (3 * _k)
+
+
+_COTH = [exact("1/3"), exact("-1/45"), exact("2/945"), exact("-1/4725")]
 
 
 def coth(y):
@@ -48,13 +60,29 @@ def brillouin(spin, x):
     """The share of the largest moment that a spin keeps along the field, at x = g mu_B S B / kT.
 
     For spin 1/2 it is tanh(x). For a large x it is 1. For a small x it is x (S + 1) / (3 S).
+
+    With a x below 1/2, where a = (2S + 1) / 2S, the two cotangents would cancel their 1/x parts and
+    lose all their digits, so the series of coth is used up to x^7, with its remainder in the bound
+    (the next terms fall by a factor of 40 or more each, so twice the first is a bound).
     """
+    _spin_and_heat(spin)
     two = 2 * spin
-    return (two + 1) / two * coth((two + 1) * x / two) - coth(x / two) / two
+    big, small = (two + 1) / two, 1 / two
+    if abs(x) * big < _half:
+        value = sum(
+            c * (big ** (2 * n) - small ** (2 * n)) * x ** (2 * n - 1)
+            for n, c in enumerate(_COTH, 1)
+        )
+        left = 2 * exact("2/93555") * big**10 * abs(x) ** 9
+        if isinstance(left, Quantity):
+            left = left.most
+        return value + Quantity.bounded(exact(0), pi.dimension, left)
+    return big * coth(big * x) - small * coth(small * x)
 
 
 def moment(spin, g, field, temperature):
     """The mean moment of one spin along the field: g mu_B S times the Brillouin function."""
+    _spin_and_heat(spin, temperature)
     x = g * _mu_b * spin * field / (_k * temperature)
     return g * _mu_b * spin * brillouin(spin, x)
 
@@ -73,8 +101,13 @@ def _levels_average(spin, g, field, temperature):
 
 
 def _field_on(spin, g, field, temperature):
-    """The field is not zero, where the formula divides by it."""
-    return field > 0 * field
+    """The magnetic energy g mu_B S B is at least 1e-5 of k T, so the level sum keeps its digits."""
+    return (
+        spin >= _half
+        and 2 * spin == int(2 * spin)
+        and temperature > 0 * temperature
+        and abs(g * _mu_b * spin * field) * 100000 >= _k * temperature
+    )
 
 
 @reduction(
@@ -86,21 +119,32 @@ def _field_on(spin, g, field, temperature):
         (exact("5/2"), 2, quantity("1 T"), quantity("300 K")),
         (exact("7/2"), 2, quantity("5 T"), quantity("1.5 K")),
         (exact("7/2"), 2, quantity("0.1 T"), quantity("4 K")),
+        # the weakest field the range allows, with the spin that has the largest gap, and with
+        # the series of the Brillouin function in use (x = 0.15), and at the strongest
+        (exact("7/2"), 2, quantity("0.00065 T"), quantity("300 K")),
+        (_half, 2, quantity("0.0045 T"), quantity("300 K")),
+        (_half, 2, quantity("100 T"), quantity("300 K")),
+        (exact("5/2"), 2, quantity("30 T"), quantity("0.1 K")),
+        (exact(1), 2, quantity("-1 T"), quantity("3 K")),
     ],
     within=exact("0.001"),
 )
 def spin_moment(spin, g, field, temperature):
-    """A spin in a field keeps the Brillouin share of its largest moment (Brillouin, 1927)."""
+    """A spin in a field keeps the Brillouin share of its largest moment (Brillouin, 1927).
+
+    The level sum agrees to 0.02% from g mu_B S B = 1e-5 k T up. Below that the sum loses its
+    digits and the formula, which uses a series, does not: the range stops where they were compared.
+    """
     return moment(spin, g, field, temperature)
 
 
 def _enumerate_coupled(density, moment_, temperature, curie_temperature):
-    """200 spins of 1/2, each pulling on all others, counted state by state.
+    """1600 spins of 1/2, each pulling on all others, counted state by state.
 
-    With total spin sum s (steps of 2), the energy is -k Tc s^2 / 400 and the number of states is
-    the binomial 200 over k. With no field, the susceptibility is mu0 n m^2 <s^2> / (k T 200).
+    With total spin sum s (steps of 2), the energy is -k Tc s^2 / 3200 and the number of states is
+    the binomial 1600 over k. With no field, the susceptibility is mu0 n m^2 <s^2> / (k T 1600).
     """
-    spins = 200
+    spins = 1600
     ratio = curie_temperature / temperature
     weight = total = 0
     for down in range(spins + 1):
@@ -112,8 +156,13 @@ def _enumerate_coupled(density, moment_, temperature, curie_temperature):
 
 
 def _warm_enough(density, moment_, temperature, curie_temperature):
-    """The temperature is at least 3/2 of the Curie temperature."""
-    return temperature * 2 >= curie_temperature * 3
+    """The temperature is at least 3/2 of the Curie temperature, and all are above zero."""
+    return (
+        curie_temperature > 0 * curie_temperature
+        and temperature * 2 >= curie_temperature * 3
+        and density > 0 * density
+        and moment_ > 0 * moment_
+    )
 
 
 @reduction(
@@ -124,19 +173,23 @@ def _warm_enough(density, moment_, temperature, curie_temperature):
         (quantity("1e28 m^-3"), _mu_b, quantity("450 K"), quantity("300 K")),
         (quantity("5e27 m^-3"), _mu_b, quantity("1000 K"), quantity("200 K")),
     ],
-    within=exact("0.03"),
+    within=exact("0.01"),
 )
 def curie_weiss_susceptibility(density, moment_, temperature, curie_temperature):
     """Spins that pull on each other at a mean strength give mu0 n m^2 / (k (T - Tc)) (Weiss).
 
-    Approximate: 200 counted spins are within 3% of it from 3/2 of the Curie point upward.
+    Approximate: 1600 counted spins are within 0.4% of it from 3/2 of the Curie point upward. The
+    counted sum is short by about 6/N of it at 3/2 (2.8% for 200 spins, 0.37% for 1600), so
+    the formula is the limit of more spins, and the bounds do not cover the count.
     """
     return _mu0 * density * moment_**2 / (_k * (temperature - curie_temperature))
 
 
 def _weak(chi, density, g, spin, field, temperature):
     """The magnetic energy g mu_B S B is below a tenth of k T."""
-    return g * _mu_b * spin * field * 10 < _k * temperature
+    if not (spin >= _half and temperature > 0 * temperature):
+        return False
+    return abs(g * _mu_b * spin * field) * 10 < _k * temperature
 
 
 @law(when=_weak)
@@ -150,16 +203,18 @@ def curie_law(chi, density, g, spin, field, temperature):
 
 
 def _above(chi, density, g, spin, temperature, weiss):
-    """The sample is warmer than its Weiss temperature."""
-    return temperature > weiss
+    """The sample is above zero, and at least 3/2 of its Weiss temperature."""
+    return temperature > 0 * temperature and 2 * temperature >= 3 * weiss
 
 
 @law(when=_above)
 def curie_weiss(chi, density, g, spin, temperature, weiss):
     """Spins that pull on each other give C / (T - theta) (Weiss), with theta the Weiss point.
 
-    Approximate: to 1%, as for Curie's law. Mean field puts theta at the Curie point. Real magnets
-    do not: in gadolinium theta is 14 K above it, which is 25% at 350 K (see the theorems).
+    Approximate: to 1%, as for Curie's law, where `curie_weiss_susceptibility` was compared with
+    counted spins. Nearer to theta the spins order in patches, which this leaves out. Theta must be
+    the Weiss point, found from warm samples. Mean field puts it at the Curie point, and real
+    magnets do not: in gadolinium it is 14 K above, which is 25% at 350 K (see the theorems).
     """
     return agrees(chi, curie_constant(density, g, spin) / (temperature - weiss) * _MODEL)
 
@@ -246,8 +301,14 @@ def a_strong_field_lines_every_spin_up():
     top = brillouin(exact("7/2"), exact(30))
     x = exact("0.7")
     tanh = (exp(x) - exp(-x)) / (exp(x) + exp(-x))
+    weak = exact("1e-9")  # the two cotangents cancel here, and the series is used
     return (
-        1 - top < exact("0.001")
+        abs(brillouin(_half, weak) / weak - (1 - weak**2 / 3)) < weak**4
+        and abs(brillouin(exact("7/2"), weak) / weak - exact("3/7")) < weak
+        and not spin_moment.applies(0, 2, quantity("5 T"), quantity("3 K"))
+        and not spin_moment.applies(_half, 2, quantity("5 T"), quantity("-3 K"))
+        and not spin_moment.applies(_half, 2, quantity("1e-9 T"), quantity("300 K"))
+        and 1 - top < exact("0.001")
         and top < 1
         and agrees(brillouin(_half, x), tanh)
         and not spin_moment.applies(_half, 2, quantity("0 T"), quantity("3 K"))
@@ -289,10 +350,10 @@ def gadolinium_above_its_curie_point_is_stronger_than_mean_field_says():
     predicted = curie_constant(_avogadro, g, spin) / (warm - curie_point)
     needed = warm - curie_constant(_avogadro, g, spin) / chi
     return (
-        not curie_weiss(chi, _avogadro, g, spin, warm, curie_point)
-        and exact("0.70") < predicted / chi < exact("0.78")
+        exact("0.70") < predicted / chi < exact("0.78")
         and quantity("10 K") < needed - curie_point < quantity("18 K")
-        and not curie_weiss.applies(chi, _avogadro, g, spin, quantity("280 K"), curie_point)
+        and not curie_weiss.applies(chi, _avogadro, g, spin, warm, curie_point)
+        and curie_weiss.applies(chi, _avogadro, g, spin, quantity("440 K"), curie_point)
         and not curie_law(chi, _avogadro, g, spin, _one_tesla, warm)
     )
 
@@ -335,9 +396,13 @@ def a_guess_with_screened_hydrogen_is_an_eighth_too_small():
 
 @theorem
 def water_pushes_a_field_out_and_oxygen_pulls_it_in():
-    """In a field H, B = mu0 (H + M), with M = chi H. Water has chi = -9.035e-6, as a volume."""
+    """In a field H, B = mu0 (H + M), with M = chi H. Water has chi = -9.035e-6, as a volume.
+
+    The value for oxygen, 3.73e-7, is for the gas at its pressure in air, 0.209 atm: pure oxygen
+    at 1 atm is about five times as much.
+    """
     water = measured("-9.035(1)e-6", _WIKI)
-    oxygen = measured("3.73(1)e-7", _WIKI)
+    oxygen = measured("3.73(1)e-7", _WIKI + ", oxygen at 0.209 atm")
     h = quantity("1e5 A/m")
     b_water, b_oxygen, b_empty = (_mu0 * (h + chi * h) for chi in (water, oxygen, 0))
     return (
@@ -349,10 +414,10 @@ def water_pushes_a_field_out_and_oxygen_pulls_it_in():
 
 @theorem
 def counted_spins_that_pull_on_each_other_follow_curie_weiss():
-    """At T = 3 Tc, Curie-Weiss gives 3/2 of Curie's law, and 200 counted spins give it to 1%.
+    """At T = 3 Tc, Curie-Weiss gives 3/2 of Curie's law, and 1600 counted spins give it to 1%.
 
     The counting is the raw physics of the reduction and does not use the formula. Near the Curie
-    point it is 13% off at 6/5 of it: that is why the reduction has its range.
+    point it is 5.9% off at 11/10 of it, and 1.8% at 6/5: that is why the reduction has its range.
     """
     n, t, tc = quantity("1e28 m^-3"), quantity("900 K"), quantity("300 K")
     counted = curie_weiss_susceptibility.raw(n, _mu_b, t, tc)
@@ -360,6 +425,6 @@ def counted_spins_that_pull_on_each_other_follow_curie_weiss():
         curie_weiss(counted, n, 2, _half, t, tc)
         and not curie_weiss(counted, n, 2, _half, t, quantity("200 K"))
         and not curie_law(counted, n, 2, _half, quantity("0.1 T"), t)
-        and curie_weiss_susceptibility.gap(n, _mu_b, tc * exact("6/5"), tc) > exact("0.1")
+        and curie_weiss_susceptibility.gap(n, _mu_b, tc * exact("11/10"), tc) > exact("0.05")
         and not curie_weiss_susceptibility.applies(n, _mu_b, quantity("320 K"), tc)
     )

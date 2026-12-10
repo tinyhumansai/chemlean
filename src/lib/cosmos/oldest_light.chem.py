@@ -61,6 +61,26 @@ def _zeta_three():
 
 
 _zeta3 = _zeta_three()
+_K, _PER_M3, _PER_S, _PER_M = (quantity(x) for x in ("1 K", "1 m^-3", "1 s^-1", "1 m^-1"))
+
+
+def _need_positive(unit, **named):
+    """Refuse a temperature, density, or wavenumber that is zero, negative, or in the wrong unit."""
+    for name, value in named.items():
+        if not value > 0 * unit:
+            raise ChemError(f"the {name.replace('_', ' ')} must be above zero: it is {value}")
+
+
+def _need_slices(slices):
+    if not isinstance(slices, int) or isinstance(slices, bool) or slices < 1:
+        raise ChemError(f"the number of slices must be a whole number from 1 up: it is {slices!r}")
+
+
+def _need_redshift(redshift):
+    if not redshift >= 0:
+        raise ChemError(f"the redshift must not be below zero: it is {redshift}")
+
+
 _electron = _particles.electron.mass
 _hydrogen_atom = _isotopes.isotope(H, 1)
 _binding = -_hydrogen.energy(1, _hydrogen_atom)
@@ -82,30 +102,48 @@ def photon_density_raw(temperature):
     )
 
 
+def _warm(temperature):
+    """The temperature is above zero."""
+    return temperature > 0 * _K
+
+
 @reduction(
     of=photon_density_raw,
-    tried=[quantity("2.7255 K"), quantity("3000 K"), quantity("0.1 K")],
-    within=exact("0.001"),
+    when=_warm,
+    tried=[quantity("2.7255 K"), quantity("3000 K"), quantity("0.1 K"), quantity("1e9 K")],
+    within=exact("1e-6"),
 )
 def photon_density(temperature):
-    """Blackbody light holds 2 zeta(3) / pi^2 photons in each (kT / hbar c) cubed."""
+    """Blackbody light holds 2 zeta(3) / pi^2 photons in each (kT / hbar c) cubed.
+
+    Approximate: the gap is 2.1e-7 at every temperature, because the slices are in kT / h, and
+    with 2 and 4 times as many slices (300 and 600) it is 2.08e-7, so the steps do not matter.
+    The slices stop at 40 kT / h and start at kT / (1000 h), which is what the gap is.
+    """
     return 2 * _zeta3 / pi**2 * (_k * temperature / _constants.reduced_planck / _c) ** 3
 
 
 def saha_factor(temperature, binding=_binding):
     """What a free electron and ion need, in number per volume, to meet and stay free."""
+    _need_positive(_K, temperature=temperature)
     thermal = 2 * pi * _electron * _k * temperature / _h**2
     return sqrt(thermal) ** 3 * exp(-binding / (_k * temperature))
 
 
 def ionised_share(temperature, atoms):
     """The share of hydrogen that is split into protons and electrons, by the Saha balance."""
+    _need_positive(_PER_M3, atoms=atoms)
     factor = saha_factor(temperature) / atoms
-    return (sqrt(factor**2 + 4 * factor) - factor) / 2
+    # The root of x^2 / (1 - x) = factor is (sqrt(f^2 + 4 f) - f) / 2, which loses all its digits
+    # when f is large (a gas that is nearly all free), so it is written 2 / (1 + sqrt(1 + 4 / f)).
+    return 2 / (1 + sqrt(1 + 4 / factor))
 
 
 def _helium_keeps_its_electrons(share, temperature, atoms):
-    """Helium is under a hundredth ionised, so hydrogen gives nearly all the electrons."""
+    """The share is between 0 and 1, the temperature and atoms are above zero, and helium is under
+    a hundredth ionised, so hydrogen gives nearly all the electrons."""
+    if not (0 < share < 1 and temperature > 0 * _K and atoms > 0 * _PER_M3):
+        return False
     ratio = 4 * saha_factor(temperature, _helium_binding) / (share * atoms)
     return ratio * 100 < 1
 
@@ -122,6 +160,8 @@ def saha(share, temperature, atoms):
 
 def hydrogen_atoms(redshift):
     """Hydrogen nuclei in a cubic metre at this redshift: 75% of the baryon mass (Planck)."""
+    if not redshift > -1:
+        raise ChemError(f"the redshift must be above -1: it is {redshift}")
     today = (1 - _helium) * _baryons * _expansion.critical_density(_h100) / _hydrogen_atom.mass
     return today * (1 + redshift) ** 3
 
@@ -149,6 +189,8 @@ def _rate_ratio(plus, matter, radiation, curvature):
 
 def radiation_share(temperature=_background, hubble=_hubble):
     """The share of today's critical density that light and neutrinos hold: 9.2e-5."""
+    _need_positive(_K, temperature=temperature)
+    _need_positive(_PER_S, hubble=hubble)
     light = 4 * _constants.stefan_boltzmann * temperature**4 / _c**3
     return light * (1 + _neutrino_share) / _expansion.critical_density(hubble)
 
@@ -165,6 +207,8 @@ def comoving_distance(redshift, curvature=0, slices=100):
     It adds `slices` steps of the expansion rate. With curvature, straight lines spread (open)
     or draw together (closed), by sinh or sin. Light and neutrinos count.
     """
+    _need_redshift(redshift)
+    _need_slices(slices)
     radiation = radiation_share()
     points, width = _slices(log(1 + redshift), slices)
     area = sum(exp(u) / _rate_ratio(exp(u), _matter, radiation, curvature) for u in points) * width
@@ -182,6 +226,12 @@ def sound_horizon(redshift, slices=100):
     Sound moves at c / sqrt(3 (1 + R)), where R weighs the baryons against the light. The sum
     stops at redshift 10^7, and the rest, below 0.03 Mpc, is added as radiation alone.
     """
+    _need_redshift(redshift)
+    _need_slices(slices)
+    if not redshift < 10**7:
+        raise ChemError(
+            f"the sum starts at redshift 10^7, so the redshift must be below it: {redshift}"
+        )
     top = log(1 + 10**7)
     start = log(1 + redshift)
     radiation = radiation_share()
@@ -198,8 +248,14 @@ def sound_horizon(redshift, slices=100):
 
 
 def _small_angle(angle, horizon, distance):
-    """The angle is under a tenth of a radian, where an angle and its sine agree."""
-    return angle * 10 < 1
+    """The angle, horizon, and distance are above zero, and the angle is under a tenth of a
+    radian, where an angle and its sine agree."""
+    return (
+        angle > 0
+        and horizon > 0 * quantity("1 m")
+        and distance > 0 * quantity("1 m")
+        and angle * 10 < 1
+    )
 
 
 @law(when=_small_angle)
@@ -215,6 +271,8 @@ def first_peak(multipole, angle, shift):
     Approximate: the pull comes from a fit of the gas falling into wells of dark matter, and
     the first peak is not at the full pi over the angle (301.8) but at about 0.735 of it.
     """
+    if not angle > 0:
+        raise ChemError(f"the angle must be above zero: it is {angle}")
     return agrees(multipole, pi / angle * (1 - shift))
 
 
@@ -230,11 +288,15 @@ def perfect_blackbody(deviation, peak):
     Approximate: the 100 parts per million is twice what FIRAS leaves (50), and is the size of
     what "perfect" means here, not a number that nature fixes.
     """
-    return deviation * 10000 < peak
+    if not peak > 0 * peak:
+        raise ChemError(f"the peak must be above zero: it is {peak}")
+    return abs(deviation) * 10000 < peak
 
 
 def intensity(wavenumber, temperature):
     """The brightness of a blackbody, per area, frequency and angle (`statistical_mechanics`)."""
+    _need_positive(_PER_M, wavenumber=wavenumber)
+    _need_positive(_K, temperature=temperature)
     wavelength = 1 / wavenumber
     return _stat.blackbody(wavelength, temperature) / pi * wavelength**2 / _c
 
@@ -244,6 +306,7 @@ def saha_last_scattering(slices=200):
 
     It adds Thomson scattering of the free electrons from redshift 700 up, and stops at 1.
     """
+    _need_slices(slices)
     radiation, atoms_now = radiation_share(), hydrogen_atoms(0)
     start, width = log(701), (log(1701) - log(701)) / slices
     depth = exact(0)
@@ -300,7 +363,12 @@ _DIPOLE_SPECTRUM = _table(
 def space_holds_411_photons_in_each_cubic_centimetre():
     """Counted from the temperature of Fixsen (2009): 2.72548 +- 0.00057 K."""
     count = photon_density(temperature_today) * quantity("1 cm^3")
-    return 409 < count < 412 and photon_density.applies(quantity("3000 K"))
+    return (
+        409 < count < 412
+        and photon_density.applies(quantity("3000 K"))
+        and not photon_density.applies(-quantity("1 K"))
+        and not photon_density.applies(0 * quantity("1 K"))
+    )
 
 
 @theorem
@@ -308,12 +376,20 @@ def the_zeta_series_gives_apery_s_constant():
     return abs(_zeta3 - exact("1.2020569031595942")) < exact("1e-15")
 
 
+def _saha_edge(temperature):
+    """Whether Saha's law covers the hydrogen of the glow's gas at this temperature."""
+    atoms = hydrogen_atoms(temperature / _background - 1)
+    return saha.applies(ionised_share(temperature, atoms), temperature, atoms)
+
+
 @theorem
 def hydrogen_is_half_free_at_3700_kelvin_by_the_saha_balance():
-    """Saha puts half the hydrogen in atoms at 3737 K, which is 1370 times the temperature now.
+    """Saha puts half the hydrogen in atoms at 3734 K, which is 1370 times the temperature now.
 
     The half is found by solving the balance, so the balance holds there by construction. What is
     tested is where that is, and that the balance is refused in the wrong case and out of range.
+    Helium stays under 1% ionised up to somewhere between 6000 K and 6500 K, where the range ends,
+    and the law is refused for a share, temperature, or count of atoms that is zero or negative.
     """
     half = half_ionised_temperature()
     atoms = hydrogen_atoms(half / _background - 1)
@@ -323,6 +399,11 @@ def hydrogen_is_half_free_at_3700_kelvin_by_the_saha_balance():
         and abs(share - exact("1/2")) < exact("1e-3")
         and not saha(exact("1/2"), quantity("3000 K"), hydrogen_atoms(1089))
         and not saha.applies(share, quantity("10000 K"), hydrogen_atoms(3667))
+        and _saha_edge(quantity("6000 K"))
+        and not _saha_edge(quantity("6500 K"))
+        and not saha.applies(share, -half, atoms)
+        and not saha.applies(-share, half, atoms)
+        and not saha.applies(share, half, -atoms)
     )
 
 
@@ -457,6 +538,8 @@ def sound_horizon_over_distance_is_the_angle_of_1_04_hundredths_of_a_radian():
         and acoustic_angle(angle_measured, sound_horizon_measured, distance)
         and not acoustic_angle(2 * angle_measured, sound_horizon_measured, distance)
         and not acoustic_angle.applies(exact("1/2"), sound_horizon_measured, distance)
+        and not acoustic_angle.applies(-angle_measured, sound_horizon_measured, distance)
+        and not acoustic_angle.applies(angle_measured, sound_horizon_measured, -distance)
     )
 
 

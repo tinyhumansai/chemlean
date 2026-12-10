@@ -105,6 +105,22 @@ cannot diverge, and **never add a switch that disables a range check.**
   than tenfold on average. Exact arithmetic over numbers nobody has measured is false
   precision.
 
+## Discovery: what the competitors teach
+
+A later review looked at [programs that discover things](competitors/README.md). It is not one of the nine
+above, and it changes no stage below. It adds an aim: Chemlean should find things, with creativity first and
+scale second, and leave speed to others.
+
+- **Proposing is cheap, and judging is scarce.** Several of the best known claims of discovery by software turned
+  out to be wrong or not new. The ones that held had a compact language, an exact judge, and a list of what was
+  known. Chemlean has the judge, and much of the language.
+- **The first step is a record** in which each candidate is accepted, rejected for a reason that can be checked
+  again, or undecided. It never says "new".
+- **Then two searches:** [conjectures about molecules as graphs](competitors/directions.md#2-conjectures-about-molecules-as-graphs),
+  which can end in a proof, and [invented forces](competitors/directions.md#1-invent-forces-and-rules) in a world,
+  which have the best chance of something unknown.
+- **The limit:** a search inside our own simulations finds consequences of known laws, and not new laws.
+
 ## The honest limits, which belong in the map
 
 Three reviews independently concluded that parts of the owner's goal are not computable

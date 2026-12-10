@@ -46,6 +46,35 @@ _PLANCK_MASS = sqrt(_constants.reduced_planck * _c / _constants.gravitational) *
 # The weak strength, fixed by how fast a free neutron decays (Fermi's rule in `beta_spectrum`).
 _STRENGTH = 1 / (_TAU * _beta.phase_space(_beta.neutron_limit) * _ME**5)
 _SEVEN_120 = 7 * pi**4 / 120
+_ENERGY, _TIME, _NONE = _MEV, _SECOND, quantity("1")
+
+
+def _need_positive(unit, **named):
+    """Refuse a temperature or a ratio that is zero or negative, or in the wrong unit."""
+    for name, value in named.items():
+        if not value > 0 * unit:
+            shown = value.show("MeV") if unit is _ENERGY else value
+            raise ChemError(f"the {name.replace('_', ' ')} must be above zero: it is {shown}")
+
+
+def _is_families(families):
+    return isinstance(families, int) and not isinstance(families, bool) and families >= 1
+
+
+def _need_families(families):
+    if not _is_families(families):
+        raise ChemError(
+            f"the number of neutrino families must be a whole number from 1 up: it is {families!r}"
+        )
+
+
+def _need_cooler_than_start(temperature):
+    _need_positive(_ENERGY, temperature=temperature)
+    if not temperature <= _START * _MEV:
+        raise ChemError(
+            f"the steps in time start at {_START} MeV, so the temperature must be at most that: "
+            f"it is {temperature.show('MeV')}"
+        )
 
 
 # zeta(3), a constant of mathematics, to 16 digits.
@@ -129,8 +158,14 @@ def _every_mode_rate(temperature, families):
 
 
 def _pairs_are_all_or_nothing(temperature, families):
-    """Electron pairs are either all still there or all gone: above 1.5 MeV or below 51 keV."""
-    return temperature > 3 * _rest or temperature < _rest / 10
+    """The temperature is above zero and under 10 MeV, there is at least one neutrino family, and
+    electron pairs are all still there or all gone: above 1.5 MeV or below 51 keV."""
+    return (
+        _is_families(families)
+        and temperature > 0 * _MEV
+        and temperature < 10 * _MEV
+        and (temperature > 3 * _rest or temperature < _rest / 10)
+    )
 
 
 @reduction(
@@ -138,6 +173,8 @@ def _pairs_are_all_or_nothing(temperature, families):
     when=_pairs_are_all_or_nothing,
     tried=[
         (quantity("3 MeV"), 3),
+        (quantity("9.9 MeV"), 3),
+        (quantity("1.54 MeV"), 1),
         (quantity("2 MeV"), 4),
         (quantity("50 keV"), 3),
         (quantity("30 keV"), 2),
@@ -150,6 +187,11 @@ def radiation_rate(temperature, families):
     It counts 2 states of light, 2 for each neutrino family weighted by 7/8, and 4 for the
     electron pairs while they are as light as the rest. Once they are gone, the neutrinos are
     cooler than the light by (4/11)^(1/3).
+
+    Approximate: the gap is at most 0.5% at the edges of the range (0.47% at 1.54 MeV with 10
+    families), and 0.0002 less with 4 times as many momenta in the raw sum.
+    It stops at 10 MeV because muons (106 MeV) are in nature's count and not in the raw physics,
+    so past it the comparison would no longer be one with nature.
     """
     hot = temperature > _rest
     pairs = exact("7/2") if hot else 0
@@ -166,14 +208,20 @@ def _every_neutrino_and_positron(temperature):
 
 
 def _heavy_electrons_do_not_matter(temperature):
-    """The temperature is at least 1 MeV, twice the electron's mass, so electrons are light."""
-    return temperature >= _MEV
+    """The temperature is from 1 MeV, twice the electron's mass, so electrons are light, up to
+    10 MeV, before muons."""
+    return _MEV <= temperature < 10 * _MEV
 
 
 @reduction(
     of=_every_neutrino_and_positron,
     when=_heavy_electrons_do_not_matter,
-    tried=[(quantity("1 MeV"),), (quantity("2 MeV"),), (quantity("4 MeV"),)],
+    tried=[
+        (quantity("1 MeV"),),
+        (quantity("2 MeV"),),
+        (quantity("4 MeV"),),
+        (quantity("9.9 MeV"),),
+    ],
     within=exact("0.09"),
 )
 def weak_rate(temperature):
@@ -186,6 +234,10 @@ def weak_rate(temperature):
     1 MeV and 3.0% at 10 MeV, blocking of the particles that come out about 2.5% more, and the
     electron mass the rest near 1 MeV. The strength K is right: it gives the neutron's mean
     life, with Fermi's rule in `beta_spectrum`.
+
+    At 1 MeV the gap is 8.3% (8.7% with its own bound), under the 9% allowed; it falls to 5.6%
+    by 10 MeV. The momentum sum of the raw physics moves it by under 0.05% with 4 times as many
+    steps. It stops at 10 MeV for the same reason as `radiation_rate`: muons.
     """
     t = temperature / _MEV
     return 4 * _STRENGTH * t**3 * (12 * t**2 + 6 * _Q * t + _Q**2) / _SECOND
@@ -244,11 +296,15 @@ def neutron_share(temperature, families):
     in 60 steps in time, with `families` kinds of neutrino. It is a plain number, because steps
     in time have no bound on their error.
     """
+    _need_families(families)
+    _need_cooler_than_start(temperature)
     return middle(_march(families, middle(temperature / _MEV))[0])
 
 
 def age_at(temperature, families):
     """The seconds since the start that it takes to cool to this temperature."""
+    _need_families(families)
+    _need_cooler_than_start(temperature)
     return middle(_march(families, middle(temperature / _MEV))[1]) * _SECOND
 
 
@@ -259,6 +315,8 @@ def photons_above_threshold(temperature, ratio):
     above energy B is (x^2 + 2 x + 2) e^-x of a cubed temperature over pi^2, for x = B / kT.
     `ratio` is baryons per photon.
     """
+    _need_positive(_ENERGY, temperature=temperature)
+    _need_positive(_NONE, baryons_per_photon=ratio)
     return _tail(_B * _MEV / temperature, ratio)
 
 
@@ -270,9 +328,15 @@ def bottleneck_temperature(ratio):
     """The temperature where photons that can split a deuteron fall to one per baryon.
 
     It is found for the middle of the bounds on `ratio` and has none of its own. A ratio that is
-    9% off, as the measured one may be, moves it by 0.3%.
+    9% off, as the measured one may be, moves it by 0.4% (82.08 to 82.69 keV).
     """
+    _need_positive(_NONE, baryons_per_photon=ratio)
     low, high = exact(10), exact(40)
+    if not middle(_tail(high, ratio)) < 1 < middle(_tail(low, ratio)):
+        raise ChemError(
+            "the baryons per photon must be from 3e-15 to 2e-3, where the search for the "
+            f"temperature can reach it: it is {ratio}"
+        )
     for _ in range(40):
         x = (low + high) / 2
         low, high = (x, high) if middle(_tail(x, ratio)) > 1 else (low, x)
@@ -289,17 +353,23 @@ def helium_share(families, ratio):
     The cause is the rule for the bottleneck. A deuteron survives a photon bath once fewer than
     one photon per baryon can split it, but then deuterium is only 0.2% of the neutrons (Saha
     balance), and neutrons are captured over the next minute as it builds up. At 75 keV the share
-    would be 0.246, and at 70 keV 0.235. Steigman (arXiv:0712.1100) has element building start only
-    once it is cooler than about 80 keV. The rule is not tuned to that: it is the one in the review.
+    would be 0.2455, and at 70 keV 0.2353. Steigman (arXiv:0712.1100) has element building start
+    only once it is cooler than about 80 keV. The rule is not tuned to that: it is the one in the
+    review.
     Corrections to the weak rates, from radiation, the recoil of nucleons, and neutrinos that are
     still warmed a little, are left out. They would not help, as together they raise the helium, by
     1.84% (Pitrou et al., arXiv:1909.12046, Table 2).
+
+    The bound of `ratio` is not carried: it moves the bottleneck by 0.4% (see
+    `bottleneck_temperature`). The share has no bound for its steps in time either: 60 steps give
+    0.25795, and 240 give 0.25807.
     """
     return 2 * neutron_share(bottleneck_temperature(ratio), families)
 
 
 def freeze_out_temperature(families):
     """The temperature where the weak rate of the steps in time falls to the expansion rate."""
+    _need_families(families)
     nodes = _nodes()
 
     def margin(node):
@@ -321,6 +391,12 @@ def deuterium_per_neutron(temperature, ratio, protons):
     the deuteron, 2 each for the others) and the energy B that binds it, against the room
     that free ones have.
     """
+    _need_positive(_ENERGY, temperature=temperature)
+    _need_positive(_NONE, baryons_per_photon=ratio)
+    if not 0 <= protons <= 1:
+        raise ChemError(
+            f"the share of baryons that are protons must be from 0 to 1: it is {protons}"
+        )
     t = temperature / _MEV
     room = 4 * pi / (_NUCLEON * t)
     baryons = ratio * 2 * _ZETA3 / pi**2 * t**3
@@ -345,14 +421,23 @@ def balance_of_neutrons_and_protons(ratio, temperature, families):
 
     Q is the mass difference of the neutron and proton. Approximate: to 3% where the weak rate
     is 20 times the expansion, and worse closer to freeze-out, as the ratio then lags behind.
+    The steps in time deviate by 2.3% to 2.6% at the edge of the range for 2, 3, 4, and 10
+    families, and by 1.3% to 1.4% at 3 MeV. The 3% is set above the first of these, and not
+    from a theory.
     """
     expected = exp(-mass_difference / temperature)
     return abs(ratio - expected) < expected * 3 / 100
 
 
 def _nucleons_are_slow(deuterons, temperature, ratio):
-    """The temperature is under a tenth of the rest energy of a nucleon."""
-    return temperature * 10 < _NUCLEON * _MEV
+    """The temperature and baryons per photon are above zero, the deuterons are not negative,
+    and the temperature is under a tenth of the rest energy of a nucleon."""
+    return (
+        deuterons >= 0
+        and ratio > 0
+        and temperature > 0 * _MEV
+        and temperature * 10 < _NUCLEON * _MEV
+    )
 
 
 @law(when=_nucleons_are_slow)
@@ -366,8 +451,14 @@ def photons_hold_deuterium_back(deuterons, temperature, ratio):
 
 
 def _deuterium_survives(helium, neutrons_per_proton, temperature, ratio):
-    """Fewer than one photon per baryon can split a deuteron."""
-    return photons_above_threshold(temperature, ratio) < 1
+    """The temperature and baryons per photon are above zero, neutrons per proton are not
+    negative, and fewer than one photon per baryon can split a deuteron."""
+    return (
+        neutrons_per_proton >= 0
+        and ratio > 0
+        and temperature > 0 * _MEV
+        and photons_above_threshold(temperature, ratio) < 1
+    )
 
 
 @law(when=_deuterium_survives)
@@ -375,12 +466,15 @@ def neutrons_end_up_in_helium(helium, neutrons_per_proton, temperature, ratio):
     """Nearly every neutron ends in helium-4, so its share of baryons is 2 n / (n + p).
 
     Left over are deuterium, helium-3, and lithium, together a few parts in 100,000 by number
-    of baryons. The mass fraction is a little less than this baryon fraction, by the binding.
+    of baryons. The mass fraction is a little less than this baryon fraction, by the binding:
+    28.3 MeV of the 3756 MeV of four free nucleons, 0.75%. The 1% allowed covers that, and the
+    measured helium's own bound is added to it by `agrees`.
     """
     return agrees(helium, 2 * neutrons_per_proton / (1 + neutrons_per_proton), within=exact("0.01"))
 
 
 def _ratio(temperature, families=3):
+    """Neutrons per proton from the steps in time."""
     share = neutron_share(temperature, families)
     return share / (1 - share)
 
@@ -417,7 +511,14 @@ def weak_reactions_hold_the_balance_at_3_megaelectronvolts_and_not_at_0_3():
         balance_of_neutrons_and_protons(_ratio(t), t, 3)
         and not balance_of_neutrons_and_protons.applies(_ratio(late), late, 3)
         and not balance_of_neutrons_and_protons(2 * _ratio(t), t, 3)
-        and 12 < middle(lag) < 18
+        and 12 < lag < 18
+        and balance_of_neutrons_and_protons(_ratio(quantity("2.5 MeV")), quantity("2.5 MeV"), 3)
+        and balance_of_neutrons_and_protons(_ratio(quantity("2.2 MeV"), 2), quantity("2.2 MeV"), 2)
+        and not balance_of_neutrons_and_protons.applies(
+            _ratio(quantity("2.2 MeV")), quantity("2.2 MeV"), 3
+        )
+        and not balance_of_neutrons_and_protons.applies(_ratio(t), t, 0)
+        and not balance_of_neutrons_and_protons.applies(_ratio(t), -t, 3)
     )
 
 
@@ -479,23 +580,37 @@ def a_seventh_neutron_for_every_proton_makes_a_quarter_helium():
 
 @theorem
 def the_steps_in_time_give_5_percent_more_helium_than_is_seen():
-    """0.258 against 0.245 +- 0.003. The two disagree by more than the bounds allow."""
+    """0.258 against 0.245 +- 0.003. The two disagree by more than the bounds allow.
+
+    The 5% is the size of the gap between the found share and the middle of the measured one (the
+    bound of 3 standard errors is 3.7%, and the bound of the measured baryons per photon is not
+    carried through the search for the bottleneck). Only that size is meant by `over`.
+    The steps in time give 0.25795 with 60 steps, 0.25805 with 120, and 0.25807 with 240.
+    """
     found = helium_share(3, baryons_per_photon)
-    over = (found - observed_helium.value) / observed_helium.value
+    over = (found - middle(observed_helium)) / middle(observed_helium)
     return not agrees(found, observed_helium) and exact("0.03") < over < exact("0.07")
 
 
 @theorem
 def the_helium_share_depends_on_how_long_deuterium_takes_to_build_up():
-    """At 82 keV deuterium is 0.2% of the neutrons. By 75 and 70 keV, helium is 0.246 and 0.235."""
-    ratio, seen = baryons_per_photon, observed_helium.value
+    """At 82 keV deuterium is 0.2% of the neutrons. By 75 and 70 keV, helium is 0.2455 and 0.2353.
+
+    The first agrees with the measured 0.245 +- 0.003 and the second is below its bounds.
+    """
+    ratio, seen = baryons_per_photon, observed_helium
     opens = bottleneck_temperature(ratio)
     late, later = quantity("0.075 MeV"), quantity("0.070 MeV")
     cases = [late, later]
     shares = [2 * neutron_share(t, 3) for t in cases]
     first = deuterium_per_neutron(opens, ratio, exact("6/7"))
     last = deuterium_per_neutron(later, ratio, exact("6/7"))
-    return first < exact("1/100") and last > exact("1/10") and shares[1] < seen < shares[0]
+    return (
+        first < exact("1/100")
+        and last > exact("1/10")
+        and agrees(shares[0], seen)
+        and shares[1] < seen
+    )
 
 
 @theorem
@@ -514,9 +629,7 @@ def from_0_1_megaelectronvolts_to_the_bottleneck_neutrons_only_decay():
     left = neutron_share(opens, 3) / neutron_share(early, 3)
     expected = _decay.chance_to_survive(wait, _neutron_atom.half_life)
     three_minutes = quantity("175 s") < age_at(opens, 3) < quantity("195 s")
-    return (
-        abs(left / expected.value - 1) < exact("0.01") and wait > quantity("50 s") and three_minutes
-    )
+    return abs(left / expected - 1) < exact("0.01") and wait > quantity("50 s") and three_minutes
 
 
 @theorem
@@ -552,18 +665,31 @@ def lithium_is_three_times_scarcer_than_the_other_abundances_say():
 
     Nothing here explains it, and nothing here works lithium out: the number expected is the
     review's, from a full network of nuclear reactions.
+
+    The bounds of 3 standard errors (0.7 to 2.5, and 2.6 to 6.8) do not meet, so the two
+    disagree. They are too wide to decide a factor of 3, so that is only the ratio of the middles,
+    2.95, and "three times" names its size.
     """
     seen, expected = lithium_seen, lithium_expected
-    return not agrees(seen, expected) and exact("2.8") < expected.value / seen.value < exact("3.2")
+    return not agrees(seen, expected) and exact("2.8") < middle(expected) / middle(seen) < exact(
+        "3.2"
+    )
 
 
 @theorem
 def the_photon_count_above_the_threshold_is_the_tail_of_the_blackbody_curve():
-    """Adding up u^2 / (e^u - 1) from x outward, 400 steps, gives the same as the formula."""
-    x = _B * _MEV / quantity("0.1 MeV")
+    """Adding up u^2 / (e^u - 1) from x outward, 400 steps, gives the same as the formula.
+
+    One baryon per photon is used, so that the bound of the measured ratio, which would be in both
+    sides, does not swamp the comparison of the two sums. The 1e-4 is the gap that the 400 steps
+    leave, which is about 4e-7 here (400 and 800 steps differ by that), with room.
+    """
+    ratio = exact(1)
+    temperature = quantity("0.1 MeV")
+    x = _B * _MEV / temperature
     step = exact(40) / 400
     values = [(x + i * step) ** 2 / (exp(x + i * step) - 1) for i in range(401)]
     total = step / 3 * (values[0] + values[-1] + 4 * sum(values[1::2]) + 2 * sum(values[2:-1:2]))
-    counted = total / (2 * _ZETA3 * baryons_per_photon)
-    formula = photons_above_threshold(quantity("0.1 MeV"), baryons_per_photon)
-    return abs(middle(counted / formula) - 1) < exact("1e-4")
+    counted = total / (2 * _ZETA3 * ratio)
+    formula = photons_above_threshold(temperature, ratio)
+    return abs(counted / formula - 1) < exact("1e-4")
