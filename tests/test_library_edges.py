@@ -2,7 +2,7 @@
 
 import pytest
 
-from chemlean import ChemError, agrees, exact, quantity, thing, use
+from chemlean import ChemError, Quantity, agrees, exact, log, quantity, thing, use
 
 CURVED = use("curved_spacetime")
 GRAVITY = use("orbits").sun.pull
@@ -50,17 +50,14 @@ def test_strong_coupling_interval_holds_the_true_solution() -> None:
     first, second = force.slope_terms(5)
     ratio = second / first
 
-    def clock(s):  # type: ignore[no-untyped-def]
-        from chemlean import log
-
-        return 1 / s + ratio * log(ratio * s / (1 + ratio * s))
-
-    from chemlean import log
+    def clock(s: object) -> Quantity:
+        return 1 / s + ratio * log(ratio * s / (1 + ratio * s))  # type: ignore[operator]
 
     target = clock(start) + first * (log(energy / at) * 2)
-    # clock(true) == target, and clock decreases, so these must straddle it.
-    assert clock(found.least).least <= target.most
-    assert clock(found.most).most >= target.least
+    # clock(true) == target and the clock falls, so it is above the target at the low end of the
+    # answer and below it at the high end, if the answer holds the true coupling.
+    assert clock(found.least).most >= target.least
+    assert clock(found.most).least <= target.most
 
 
 def test_strong_coupling_refuses_energies_beyond_the_searched_range() -> None:
