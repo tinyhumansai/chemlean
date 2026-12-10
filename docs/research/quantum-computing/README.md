@@ -8,55 +8,45 @@ amplitudes. This page asks what states, operators, measurement and Hamiltonians 
 like as first-class values, what can be exact, what must be bounded, and when a quantum
 system can be simulated efficiently on an ordinary computer.
 
-Companion pages:
-
-- [`history-and-types.md`](history-and-types.md): the early languages, linear types and
-  no-cloning, and the verified languages, in more depth.
-- [`simulation-and-exactness.md`](simulation-and-exactness.md): exact rings for amplitudes,
-  when classical simulation is efficient, and Bell and contextuality checks.
-- [`chemistry.md`](chemistry.md): quantum chemistry on quantum computers, the FeMoco and
-  P450 resource estimates up to late 2026, and what experiments have actually shown.
+Companion pages go deeper: [`history-and-types.md`](history-and-types.md) (early languages,
+linear types, verification), [`simulation-and-exactness.md`](simulation-and-exactness.md)
+(exact rings, efficient classical simulation, Bell and contextuality checks), and
+[`chemistry.md`](chemistry.md) (FeMoco and P450 estimates to late 2026, experiments).
 
 ## Summary
 
-- **Most quantum amplitudes in practice are exact algebraic numbers.** Every gate in the
-  common Clifford+T set has entries in the ring Z[1/√2, i], and a unitary can be built
-  exactly from those gates (with one spare qubit) if and only if its entries lie in that
-  ring ([Giles and Selinger 2013](https://doi.org/10.1103/PhysRevA.87.032332)). Chemlean
-  today computes `1/sqrt(2)` as a bounded decimal, so its interferometer and Bell theorems
-  can only say `agrees`. An exact number type for this ring, or for cyclotomic numbers
-  generally, would turn them into exact equalities with no new dependency.
-- **The useful split is not quantum or classical but "cheap structure or not".** Circuits of
-  Clifford gates are simulated exactly in polynomial time
-  ([Aaronson and Gottesman 2004](https://doi.org/10.1103/PhysRevA.70.052328)); Stim does a
-  20,000-qubit surface-code circuit in seconds
-  ([Gidney 2021](https://doi.org/10.22331/q-2021-07-06-497)). Cost grows exponentially
-  only in the number of non-Clifford gates, the entanglement, or the qubits, depending on
-  the method. A checker can say in advance which regime a program is in.
-- **Hamiltonians are the right first-class object for a language about nature, not
-  circuits.** The simulation languages that model physics (SimuQ's Hamiltonian Modeling
-  Language, OpenFermion's operators, Bloqade and Pulser for atom arrays) all make sites and
-  operator sums the values, and treat circuits and pulses as compilation targets.
+- **Most amplitudes in practice are exact algebraic numbers.** A unitary can be built exactly
+  from Clifford+T gates (with one spare qubit) if and only if its entries lie in the ring
+  Z[1/√2, i] ([Giles and Selinger 2013](https://doi.org/10.1103/PhysRevA.87.032332)).
+  Chemlean computes `1/sqrt(2)` as a bounded decimal, so its interferometer and Bell theorems
+  can only say `agrees`. An exact cyclotomic number type would make them exact equalities,
+  with no new dependency.
+- **The useful split is "cheap structure or not".** Clifford circuits are simulated exactly
+  in polynomial time ([Aaronson and Gottesman 2004](https://doi.org/10.1103/PhysRevA.70.052328));
+  Stim analyses a 20,000-qubit surface-code circuit in 15 seconds
+  ([Gidney 2021](https://doi.org/10.22331/q-2021-07-06-497)). Cost is exponential only in
+  the non-Clifford gates, the entanglement, or the qubits, depending on the method, so a
+  checker can say in advance which regime a program is in.
+- **For a language about nature, Hamiltonians are the first-class object, not circuits.**
+  SimuQ, OpenFermion, Bloqade and Pulser all make sites and operator sums the values, and
+  treat circuits and pulses as compilation targets.
 - **Linear types enforce no-cloning, but only for programs that own qubits.** QPL, Silq and
-  Guppy reject copying a qubit at compile time. Quipper, embedded in Haskell, could not
-  ([Rios and Selinger 2017](https://doi.org/10.4204/EPTCS.266.11)), and Q# still cannot
-  ([arXiv:2206.03532](https://arxiv.org/abs/2206.03532)). Chemlean values describe states;
-  copying a description is not cloning a state, so it does not need linear types unless it
-  starts writing programs for hardware.
-- **Verified quantum compilers exist, and checking beats trusting.** VOQC is a circuit
-  optimizer proved correct in Coq
-  ([Hietala et al. 2021](https://doi.org/10.1145/3434318)); Giallar verified 44 of 56
-  Qiskit passes and found three bugs ([Tao et al. 2022](https://doi.org/10.1145/3519939.3523431)).
-  Both confirm Chemlean's "do not trust the solver" rule: check the result, exactly.
-- **OpenQASM 3 is the one export format worth supporting.** It is the shared interchange
-  text of Qiskit, Braket, Catalyst and others, it keeps angles as exact expressions such as
-  `pi/4`, and Chemlean could emit it with no dependency. Pulse-level formats are too
-  unstable: IBM removed pulse access from its machines and Qiskit in 2025.
-- **Chemistry on quantum computers is still a resource estimate, not a result.** The best
-  published estimate for the FeMoco benchmark fell from about 10^13 Toffoli gates (2017) to
-  about 3.4 x 10^8 (2025), and the physical-qubit estimate to 89,000 for a month-long run
-  (2026). The largest error-corrected chemistry experiment computes the energy of H2. See
-  [`chemistry.md`](chemistry.md).
+  Guppy reject copying a qubit at compile time; Quipper, embedded in Haskell, could not
+  ([Rios and Selinger 2018](https://doi.org/10.4204/EPTCS.266.11)), and Q# still cannot
+  ([arXiv:2206.03532](https://arxiv.org/abs/2206.03532)). Copying a description of a state
+  is not cloning a state, so Chemlean needs linear types only if it writes programs for
+  hardware.
+- **Checking beats trusting.** VOQC is a circuit optimizer proved correct in Coq
+  ([Hietala et al. 2021](https://doi.org/10.1145/3434318)); Giallar verified 44 of 56 Qiskit
+  passes and found three bugs ([Tao et al. 2022](https://doi.org/10.1145/3519939.3523431)).
+- **OpenQASM 3 is the one export format worth supporting.** Most toolchains read or write
+  it, it keeps angles symbolic (`pi/4`), and Chemlean could emit it with no dependency.
+  Pulse formats are too unstable: IBM removed pulse access from its machines and Qiskit in
+  2025.
+- **Chemistry on quantum computers is still a resource estimate, not a result.** The FeMoco
+  benchmark fell from about 5 x 10^13 Toffoli gates (2017) to 3.4 x 10^8 (2025), and to an
+  estimate of 89,000 physical qubits for a month-long run (2026). The only end-to-end
+  error-corrected chemistry experiment found computes the energy of H2.
 
 ## The systems compared
 
