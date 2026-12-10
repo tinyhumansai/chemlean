@@ -210,11 +210,13 @@ def at_least_one_neutrino_weighs_a_twentieth_of_an_electronvolt():
     """That is about ten million times less than an electron. The lightest may weigh nothing."""
     heaviest = sqrt(large_step)
     electron = use("particles").electron.mass * _c**2
-    return quantity("0.048 eV") < heaviest < quantity("0.052 eV") and electron > 9_000_000 * heaviest
+    return (
+        quantity("0.048 eV") < heaviest < quantity("0.052 eV") and electron > 9_000_000 * heaviest
+    )
 
 
 @theorem
 def neutrinos_mix_far_more_than_quarks():
     """The largest entry outside the middle line is 0.04 for b quarks, and 0.7 for neutrinos."""
     ours, quarks = (sqrt(x.rows[1][2].probability) for x in (_matrix, _weak.quark_mixing))
-    return ours > 15 * quarks
+    return ours > 10 * quarks

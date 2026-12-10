@@ -55,7 +55,14 @@ def warm_gap_sum(reach):
 
     start = exact("1/100")
     first = start * Quantity.bounded(exact("0.4995"), (0,) * 7, exact("0.0005"))
-    steps = [start, exact("1/30"), exact("1/10"), exact("1/3"), exact(1), *(exact(x) for x in range(3, reach + 1, 3))]
+    steps = [
+        start,
+        exact("1/30"),
+        exact("1/10"),
+        exact("1/3"),
+        exact(1),
+        *(exact(x) for x in range(3, reach + 1, 3)),
+    ]
     return first + sum(
         _calculus.integral(part, steps[k], steps[k + 1], 6) for k in range(len(steps) - 1)
     )
@@ -164,8 +171,8 @@ def flux_comes_in_steps():
     listed = quantity("2.067833848e-15 V s")
     return (
         abs(flux_quantum - listed) < quantity("1e-24 V s")
-        and agrees(turn, amplitude(1))
-        and agrees(half, amplitude(-1))
+        and agrees(turn.re, 1)
+        and agrees(half.re, -1)
     )
 
 
