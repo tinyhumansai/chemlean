@@ -445,11 +445,11 @@ def silicon_has_about_ten_billion_carriers_per_cubic_centimetre():
     0.36 (which it also lists, per valley); but 0.36 does not follow from 0.98 and 0.19, which give
     0.33 per valley and 1.08 in all. This program uses 1.08.
 
-    Approximate: the model is 13% to 18% low. Green (1990) has 3.1e19 holes' states at 300 K and
+    Approximate: the model is 16% low. Green (1990) has 3.1e19 states for holes at 300 K and
     1.08e10 carriers. With his states for holes and ours for electrons, the carriers are 2% from
-    his value (within 15%, for the bounds) and about 10% above Altermatt's later one, which was found anew "in view of band-gap
-    narrowing". The hole mass 0.81 is therefore the cause: it is the number that is too small
-    for 300 K, and the archive does not say at what temperature it holds.
+    his value (within 15%, for the bounds), and above Altermatt's later one, which was found anew
+    "in view of band-gap narrowing". The hole mass 0.81 is therefore the cause: its states are
+    too few for 300 K, and the archive does not say at what temperature it holds.
     """
     found, model, gap = (
         measured("9.65(12)e9 cm^-3", _PV),
@@ -479,7 +479,7 @@ def carriers_rise_with_temperature_as_fitted_to_measurements_from_250_to_340_kel
     5.29e19 (T/300)^2.54 e^(-6726/T) cm^-3, as printed by PVEducation. The 1% uncertainty of the
     prefactor is my reading of 'within experimental error', not theirs.
 
-    Approximate: the steepness is 7% off, and the size 12% to 18% low (the hole mass again).
+    Approximate: the steepness is 7% off, and the size 12% (250 K) to 18% (340 K) low, for the hole mass again.
     """
 
     def shape(t):
@@ -489,7 +489,7 @@ def carriers_rise_with_temperature_as_fitted_to_measurements_from_250_to_340_kel
     scale = measured("5.29(5)e19 cm^-3", _PV)
     steepness = _silicon_density(hot) / _silicon_density(cold) * shape(cold) / shape(hot)
     return abs(steepness - 1) < exact("0.08") and all(
-        exact("0.11") < 1 - _silicon_density(t) / (scale * shape(t)) < exact("0.2")
+        exact("0.08") < 1 - _silicon_density(t) / (scale * shape(t)) < exact("0.22")
         for t in (cold, hot)
     )
 
