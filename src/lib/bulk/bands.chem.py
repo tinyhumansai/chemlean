@@ -34,12 +34,20 @@ _PLAIN = pi.dimension  # the dimension of a number with no unit
 
 def _in(unit, **values):
     """Refuse a value that is not a number, or not in `unit` or one of its kind. `None` as the
-    unit asks for a plain number, and "?" for any number or quantity (a program in atomic units)."""
-    want = _PLAIN if unit in (None, "?") else quantity(f"1 {unit}").dimension
+    unit asks for a plain number. "?" asks for any number or quantity, as
+    a program in atomic units has."""
     for name, x in values.items():
-        exact_number = isinstance(x, int | type(exact(1))) and not isinstance(x, bool)
-        if not (exact_number and want == _PLAIN or isinstance(x, Quantity) and x.dimension == want):
-            how = "a plain number" if unit is None else f"a quantity in {unit} or a unit of its kind"
+        number = isinstance(x, int | type(exact(1))) and not isinstance(x, bool)
+        if unit == "?":
+            fine = number or isinstance(x, Quantity)
+        elif unit is None:
+            fine = number or isinstance(x, Quantity) and x.dimension == _PLAIN
+        else:
+            fine = isinstance(x, Quantity) and x.dimension == quantity(f"1 {unit}").dimension
+        if not fine:
+            how = (
+                "a plain number" if unit is None else f"a quantity in {unit} or a unit of its kind"
+            )
             raise ChemError(f"the {name} must be {how}: it is {x!r}")
 
 
@@ -181,7 +189,9 @@ def chain_conducts(electrons_per_cell, hop_inside, hop_between):
     """
     _need("J", hop_inside=hop_inside, hop_between=hop_between)
     if not isinstance(electrons_per_cell, int):
-        raise ChemError(f"the electrons per cell must be a whole number: it is {electrons_per_cell!r}")
+        raise ChemError(
+            f"the electrons per cell must be a whole number: it is {electrons_per_cell!r}"
+        )
     if electrons_per_cell % 2 == 0 and _nearly_equal(hop_inside, hop_between):
         raise ChemError(
             f"the hops {hop_inside} and {hop_between} differ by less than 2% but are not equal: "

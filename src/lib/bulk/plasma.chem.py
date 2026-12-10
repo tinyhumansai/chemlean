@@ -34,11 +34,16 @@ _PLAIN = pi.dimension  # the dimension of a number with no unit
 def _in(unit, **values):
     """Refuse a value that is not a number, or not in `unit` or one of its kind. `None` as the
     unit asks for a plain number."""
-    want = _PLAIN if unit is None else quantity(f"1 {unit}").dimension
     for name, x in values.items():
-        exact_number = isinstance(x, int | type(exact(1))) and not isinstance(x, bool)
-        if not (exact_number and want == _PLAIN or isinstance(x, Quantity) and x.dimension == want):
-            how = "a plain number" if unit is None else f"a quantity in {unit} or a unit of its kind"
+        number = isinstance(x, int | type(exact(1))) and not isinstance(x, bool)
+        if unit is None:
+            fine = number or isinstance(x, Quantity) and x.dimension == _PLAIN
+        else:
+            fine = isinstance(x, Quantity) and x.dimension == quantity(f"1 {unit}").dimension
+        if not fine:
+            how = (
+                "a plain number" if unit is None else f"a quantity in {unit} or a unit of its kind"
+            )
             raise ChemError(f"the {name} must be {how}: it is {x!r}")
 
 
