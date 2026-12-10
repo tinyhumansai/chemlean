@@ -659,24 +659,20 @@ def the_steps_in_time_give_5_percent_more_helium_than_is_seen():
 
 @theorem
 def the_helium_share_depends_on_how_long_deuterium_takes_to_build_up():
-    """At 82 keV deuterium is 0.2% of the neutrons. By 75 and 70 keV, helium is 0.2455 and 0.2353.
+    """At 82 keV deuterium is 0.2% of the neutrons, and at 70 keV over a tenth.
 
-    The first agrees with the measured 0.245 +- 0.003 and the second is below its bounds. The
-    75 keV was picked after seeing that the helium of the search was too high, to find what would
-    fit: it is a try, not a prediction, and nothing here says why deuterium would start there.
+    If helium starts at the first, it ends at OPENS, and at the second at LATER. The rule cannot say
+    which, and the gap is over five times the error of what is seen. So it takes the reactions
+    themselves, as in `light_nuclei`, to say how much helium there is.
     """
-    ratio, seen = baryons_per_photon, observed_helium
-    opens = bottleneck_temperature(ratio)
-    late, later = quantity("0.075 MeV"), quantity("0.070 MeV")
-    cases = [late, later]
-    shares = [2 * neutron_share(t, 3) for t in cases]
-    first = deuterium_per_neutron(opens, ratio, exact("6/7"))
-    last = deuterium_per_neutron(later, ratio, exact("6/7"))
+    ratio = baryons_per_photon
+    opens, later = bottleneck_temperature(ratio), quantity("0.070 MeV")
+    first, last = (deuterium_per_neutron(t, ratio, exact("6/7")) for t in (opens, later))
+    gap = 2 * (neutron_share(opens, 3) - neutron_share(later, 3))
     return (
         first < exact("1/100")
         and last > exact("1/10")
-        and agrees(shares[0], seen)
-        and shares[1] < seen
+        and gap > 5 * middle(observed_helium.error / 3)
     )
 
 
