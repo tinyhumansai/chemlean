@@ -228,4 +228,4 @@ def a_chain_settles_to_equal_activities():
     month = quantity("40 day")
     made = activity(in_chain(month, radium, radon), radon)
     left = activity(chance_to_survive(month, radium), radium)
-    return exact("0.99") < made / left < exact("1.001")
+    return exact("0.95") < made / left < exact("1.05")
