@@ -276,6 +276,8 @@ def _state_after(state, time, step):
     """The state, as whole numbers of 1e-30, after `time`, going `step` at a time."""
     for _ in range(time // step):
         state = _runge_kutta(state, step)
+    if time % step:
+        state = _runge_kutta(state, time % step)
     return state
 
 
