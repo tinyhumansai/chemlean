@@ -600,7 +600,7 @@ def _found(
         number = goal.get(ONE, Fraction(0))
         return number > 0 or (not number and not strict)
     known = _with_signs(_known(goal, *hints, split=split))
-    if _searched(goal, strict, hints, known, sorted(goal), 1):
+    if _searched(goal, strict, hints, known, sorted(goal), quick=True):
         return True
     if quick:
         return False
@@ -645,7 +645,7 @@ def _with_signs(known: list[_Fact]) -> list[_Fact]:
                 alone = len(monomial) == 1 and monomial[0][1] == 1 and number > 0
                 if alone and len(fact.of) > 1 and monomial not in signed:
                     goal = {monomial: Fraction(1)}
-                    if _searched(goal, True, (), found, [monomial], 1):
+                    if _searched(goal, True, (), found, [monomial], quick=True):
                         signed.add(monomial)
                         found.append(_Fact(goal, True))
     return found
@@ -657,7 +657,7 @@ def _searched(
     hints: Sequence[Polynomial],
     known: list[_Fact],
     wanted: list[Monomial],
-    rounds: int = 3,
+    quick: bool = False,
 ) -> bool:
     """Look for parts that add up to the goal, starting from products that have `wanted` in them."""
     signs: dict[int, _Fact] = {}
@@ -686,6 +686,7 @@ def _searched(
 
     bases: list[tuple[tuple[_Fact, ...], tuple[Polynomial, ...]]] = [((), ())]
     bases += [((fact,), ()) for fact in others] + [((), (hint,)) for hint in hints]
+    single = bases[:]
     bases += [((a, b), ()) for a, b in itertools.combinations_with_replacement(others, 2)]
     parts: list[_Part] = []
     columns: list[Polynomial] = []
@@ -700,13 +701,13 @@ def _searched(
             parts.append(part)
             columns.append(column)
 
-    for attempt in range(rounds):
+    for attempt in range(2 if quick else 3):
         for left, right in itertools.combinations(wanted, 2):
             for one in _squares_between(left, right, goal, signs):
                 found = share(one[0])
                 if found:
                     offer((Fraction(1), found[0], (*found[1], one[1])))
-        for facts, squares in bases if attempt else bases[: 1 + len(others) + len(hints)]:
+        for facts, squares in bases if attempt and not quick else single:
             shape = _expanded((Fraction(1), facts, squares))
             for monomial, piece in itertools.product(wanted, shape):
                 rest = over(monomial, piece)
