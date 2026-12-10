@@ -27,6 +27,7 @@ Chemistry: matter and conservation, bonds and molecules (from simple rules down 
 | [`metal_complexes`](metal_complexes.chem.py) | How point-charge ligands split the d orbitals, and what that says about colour, spin, magnetism, 18-electron counts and hydration energies. |
 | [`molecular_grids`](molecular_grids.chem.py) | Points all over a molecule, so that sums can stand in for integrals that have no formula. |
 | [`molecular_orbitals`](molecular_orbitals.chem.py) | Molecules from the Schroedinger equation: orbitals shared by several nuclei (hydrogen, water, nitrogen, oxygen, methane). |
+| [`molecule_vibrations`](molecule_vibrations.chem.py) | How whole molecules swing: the three ways of water, from electrons alone, and compared with nuclei that are followed in time. |
 | [`molecular_spectra`](molecular_spectra.chem.py) | CO, HCl, and DCl turn and swing at the measured microwave lines and constants, with the selection rules, branches, Raman shifts, isotope scaling, Morse break, and chemical shift that follow. |
 | [`molecules`](molecules.chem.py) | Atoms joined by bonds: the octet rule, shape, and heat of reaction from bond strengths. |
 | [`moving_nuclei`](moving_nuclei.chem.py) | Molecules that find their own bond length and vibration from electrons alone, compared with measurements. |
