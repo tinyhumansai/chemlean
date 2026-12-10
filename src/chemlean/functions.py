@@ -23,7 +23,7 @@ from math import isqrt
 from chemlean import balls
 from chemlean.balls import Ball, precision
 from chemlean.errors import ChemError
-from chemlean.units import Quantity, as_quantity
+from chemlean.units import OwnArithmetic, Quantity, as_quantity
 
 _GUARD = 48
 _LOST = 2**20

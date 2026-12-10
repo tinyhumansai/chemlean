@@ -90,7 +90,8 @@ def solve_nonnegative(
                     j
                     for j in range(width)
                     if j not in basis
-                    and gain[j] - sum(p * line[j] for p, line in zip(prices, table, strict=True) if p)
+                    and gain[j]
+                    - sum(p * line[j] for p, line in zip(prices, table, strict=True) if p)
                     > 0
                 ),
                 None,

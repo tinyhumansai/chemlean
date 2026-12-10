@@ -148,7 +148,9 @@ class Unknown(OwnArithmetic):
             for key, power in below.items():
                 top = _multiply(top, _power(dict(key), power - one.below.get(key, 0)))
             tops.append(top)
-        return Unknown(add(*tops), below, value.dimension, self.never_negative and value.never_negative)
+        return Unknown(
+            add(*tops), below, value.dimension, self.never_negative and value.never_negative
+        )
 
     __radd__ = __add__
 
@@ -170,7 +172,10 @@ class Unknown(OwnArithmetic):
             below[key] = below.get(key, 0) + power
         dimension = tuple(a + b for a, b in zip(self.dimension, value.dimension, strict=True))
         return Unknown(
-            _multiply(self.top, value.top), below, dimension, self.never_negative and value.never_negative
+            _multiply(self.top, value.top),
+            below,
+            dimension,
+            self.never_negative and value.never_negative,
         )
 
     __rmul__ = __mul__
@@ -182,7 +187,9 @@ class Unknown(OwnArithmetic):
             return 1 / self**-power
         below = {key: n * power for key, n in self.below.items()} if power else {}
         dimension = tuple(d * power for d in self.dimension)
-        return Unknown(_power(self.top, power), below, dimension, self.never_negative or power % 2 == 0)
+        return Unknown(
+            _power(self.top, power), below, dimension, self.never_negative or power % 2 == 0
+        )
 
     def __truediv__(self, other: object) -> "Unknown":
         value = _formula(other)
@@ -608,9 +615,7 @@ class Claim:
         if self.kind == "!=":
             return _is_not_zero(top)
         if self.kind == "==":
-            return not top or (
-                _shown(top, False, hints) and _shown(add({}, top, -1), False, hints)
-            )
+            return not top or (_shown(top, False, hints) and _shown(add({}, top, -1), False, hints))
         return _shown(top, self.kind == ">", hints)
 
     def __bool__(self) -> bool:
@@ -888,7 +893,9 @@ def lasts(rates: object, always: Sequence[object], never_falls: Sequence[object]
         for claim in weak:
             rate = Claim(claim.of.change(changing), ">=")
             if not _is_defined(claim.of) or not rate.holds():
-                raise ChemError(f"cannot show that '{claim}' does not fall: its change is {rate.of}")
+                raise ChemError(
+                    f"cannot show that '{claim}' does not fall: its change is {rate.of}"
+                )
             _given.append(claim)
         _given[:] = fixed + [Claim(claim.of, ">=") for claim in strict]
         waiting = [*weak, *strict]
