@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from chemlean import ChemError, Question, Record, exact, measured, quantity, question, sqrt
-from chemlean.checker import check_file, run
+from chemlean.checker import check, check_file, run
 from chemlean.claims import read_claim
 from chemlean.cli import main
 from chemlean.library import forget
@@ -380,7 +380,7 @@ def test_the_command_shows_what_is_left(tmp_path: Path, capsys: pytest.CaptureFi
         assert main(["--records", str(path)]) == 0
         shown = capsys.readouterr().out
         assert shown.splitlines()[0] == "3 claims tried: 1 rejected, 0 undecided, 2 hold"
-        assert "ok (1 questions, 0 theorems)" in shown
+        assert "ok (1 question, 0 theorems)" in shown
         assert (
             "    2 * total == count + count**2: holds in all 8 cases; known already, from school\n"
         ) in shown
@@ -432,3 +432,66 @@ def test_numbers_measured_before_the_question_still_count() -> None:
         return {"it": {"a": heavy}}
 
     assert asked(weights, "a >= 1", "a <= 1").evidence.measured
+
+
+def test_a_frozen_record_must_already_say_everything(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path, file = tmp_path / "search.chem.py", tmp_path / "sums.jsonl"
+    path.write_text(PROGRAM)
+    assert main(["--frozen", str(path)]) == 1
+    assert "the record sums.jsonl would change" in capsys.readouterr().err
+    assert not file.exists()
+    assert main([str(path)]) == 0
+    assert "4 entries written to sums.jsonl" in capsys.readouterr().out
+    assert main(["--frozen", str(path)]) == 0
+    assert "written" not in capsys.readouterr().out
+
+
+def test_a_frozen_run_does_not_correct_a_wrong_record(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Trying the claim again would hide from CI that the file in the repository is wrong."""
+    path = tmp_path / "search.chem.py"
+    path.write_text(PROGRAM.replace("@main", 'tried.try_claim("total <= 2 * count")\n\n@main'))
+    file = kept(tmp_path, {"claim": "total <= 2 * count", "fate": "holds"})
+    before = file.read_text()
+    assert main(["--frozen", str(path)]) == 1
+    assert "total <= 2 * count" in capsys.readouterr().err
+    assert file.read_text() == before
+
+
+def test_a_program_without_a_file_keeps_its_record_in_memory(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    for filename in ("<chem>", "nowhere.chem.py"):
+        result = check(PROGRAM, filename)
+        assert result.problems == run(result) == []
+        assert capsys.readouterr().out == "3 claims tried: 1 rejected, 0 undecided, 2 hold\n"
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_a_line_that_was_cut_off_says_how_to_repair_the_file(tmp_path: Path) -> None:
+    file = tmp_path / "sums.jsonl"
+    file.write_text('{"question": "sums", "claim": "count <= total", "fate": "holds"}\n{"quest')
+    with pytest.raises(ChemError, match=r"sums\.jsonl:2: .*cut off.*; take it out and run"):
+        Record(asked(), file)
+    file.write_text('{"quest\n')
+    with pytest.raises(ChemError, match=r"sums\.jsonl:1: .*; correct this line or take it out"):
+        Record(asked(), file)
+
+
+def test_a_name_that_python_rewrites_is_refused() -> None:
+    def odd() -> Mapping[str, Mapping[str, object]]:
+        """What is this?"""
+        return {"one": {"\N{LATIN SMALL LIGATURE FI}x": 1}}
+
+    with pytest.raises(ChemError, match="Python reads it as 'fix'"):
+        asked(odd, "fix <= 1", "fix > 1")
+
+
+@pytest.mark.parametrize("seed", [None, "1", True, 1.0])
+def test_shuffling_needs_a_seed_that_can_be_used_again(seed: object) -> None:
+    with pytest.raises(ChemError, match="a whole number as its seed"):
+        asked().shuffled(seed)  # type: ignore[arg-type]

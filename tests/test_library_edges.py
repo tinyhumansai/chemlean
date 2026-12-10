@@ -106,3 +106,17 @@ def test_levels_of_any_links_need_a_table_of_whole_steps() -> None:
     )
     low = electrons.levels_of(electrons.chain(3))[0]
     assert low.least < -sqrt(2) < low.most
+
+
+@pytest.mark.parametrize("rows", [[], [[]], [[0, 1], [1]], [[0, 1]], [[0], [1]], 5, [5, 5]])
+def test_levels_need_as_many_rows_as_columns(rows: object) -> None:
+    with pytest.raises(ChemError, match="as many rows as columns"):
+        use("conjugation").levels_of(rows)
+
+
+def test_levels_far_apart_are_found_without_counting_at_every_whole_number() -> None:
+    far = 10**30
+    low, high = use("conjugation").levels_of(iter([[far, 1], [1, -far]]))
+    assert low.least < -far < low.most
+    assert high.least < far < high.most
+    assert use("conjugation").levels_of([[far, 0], [0, -far]]) == [-far, far]
