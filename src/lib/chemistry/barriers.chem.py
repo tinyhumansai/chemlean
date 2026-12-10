@@ -460,16 +460,16 @@ def _let_the_intermediate_come_and_go(first, back, second, time):
 
 
 def _steady(first, back, second, time):
-    """The intermediate goes 20 times as fast as it comes, and the time is 50 times its life."""
-    return 20 * first <= back + second and time * (back + second) >= 50
+    """The intermediate goes 50 times as fast as it comes, and the time is 200 times its life."""
+    return 50 * first <= back + second and time * (back + second) >= 200
 
 
 @reduction(
     of=_let_the_intermediate_come_and_go,
     tried=[
-        (quantity("0.5 s^-1"), quantity("4 s^-1"), quantity("6 s^-1"), quantity("5 s")),
-        (quantity("0.1 s^-1"), quantity("1 s^-1"), quantity("1 s^-1"), quantity("30 s")),
-        (quantity("1 s^-1"), quantity("30 s^-1"), quantity("10 s^-1"), quantity("2 s")),
+        (quantity("0.5 s^-1"), quantity("20 s^-1"), quantity("30 s^-1"), quantity("5 s")),
+        (quantity("0.1 s^-1"), quantity("3 s^-1"), quantity("2 s^-1"), quantity("60 s")),
+        (quantity("1 s^-1"), quantity("60 s^-1"), quantity("20 s^-1"), quantity("3 s")),
     ],
     within=exact("0.03"),
     when=_steady,
@@ -489,8 +489,8 @@ def _let_two_steps_follow_each_other(first, second, time):
 
 
 def _one_is_far_slower(first, second, time):
-    """One step is 50 times slower than the other, and the time is 50 times what that takes."""
-    return 50 * min(first, second) <= max(first, second) and time * max(first, second) >= 50
+    """One step is 50 times slower than the other, and the time is 100 times what that takes."""
+    return 50 * min(first, second) <= max(first, second) and time * max(first, second) >= 100
 
 
 @reduction(
