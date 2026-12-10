@@ -418,20 +418,8 @@ Papers (DOIs checked against Crossref unless noted):
 - O'Boyle N., Dalke A. 2018, DeepSMILES. [10.26434/chemrxiv.7097960.v1][dsdoi]
 - Noutahi E. et al. 2024, SAFE. [10.1039/D4DD00019F][safe]
 - Skinnider M. 2024, invalid SMILES. [10.1038/s42256-024-00821-x][skinnider]
-- Lin T.-S. et al. 2019, BigSMILES. [10.1021/acscentsci.9b00476][bigsmiles]. Schneider L. et
-  al. 2024, G-BigSMILES. [10.1039/d3dd00147d][gbig]. Leão B. 2024 thesis.
-  [10.47749/t/unicamp.2024.1455769][bigcanon]
-- Drefahl A. 2011, CurlySMILES. [10.1186/1758-2946-3-1][curly]
-- Zhang T. et al. 2012, HELM. [10.1021/ci3001925][helm]
-- Lowe D. et al. 2011, OPSIN. [10.1021/ci100384d][opsin]. Lowe D. 2012 thesis.
-  [10.17863/cam.16293][lowethesis]
-- Blakey M. et al. 2024, WLN. [10.1186/s13321-024-00831-2][wln]. Ash S. et al. 1997, SLN.
-  [10.1021/ci960109j][sln]
-- Dalby A. et al. 1992, CTfile. [10.1021/ci00007a012][ctfile]. Murray-Rust P., Rzepa H. 1999,
-  CML. [10.1021/ci990052b][cml]
-- Bradley A. et al. 2017, MMTF. [10.1371/journal.pcbi.1005575][mmtf]. Sehnal D. et al. 2020,
-  BinaryCIF. [10.1371/journal.pcbi.1008247][bcif]. Hall S. et al. 1991, CIF.
-  [10.1107/S010876739101067X][cif]
+- Papers on polymers, biopolymers, names, WLN, SLN and file formats are listed in
+  [other-notations.md](other-notations.md#sources).
 - Dugundji J., Ugi I. 1973. [10.1007/BFb0051317][du] (title only). Ugi I. et al. 1978.
   [10.1351/pac197850111303][ugi78]. Ugi I. et al. 1988. [10.1351/pac198860111573][ugi88]
 - Hoonakker F. et al. 2011, CGR. [10.1142/s0218213011000140][cgr]. Nugmanov R. et al. 2019,
@@ -477,21 +465,17 @@ Repositories:
 [skinnider]: https://doi.org/10.1038/s42256-024-00821-x
 [bigsmiles]: https://doi.org/10.1021/acscentsci.9b00476
 [gbig]: https://doi.org/10.1039/d3dd00147d
-[bigcanon]: https://doi.org/10.47749/t/unicamp.2024.1455769
 [curly]: https://doi.org/10.1186/1758-2946-3-1
 [helm]: https://doi.org/10.1021/ci3001925
 [helmspec]: https://pistoiaalliance.atlassian.net/wiki/spaces/PUB/pages/13795362/HELM%2BNotation
 [helmparser]: https://github.com/PistoiaHELM/HELMNotationParser
 [opsin]: https://doi.org/10.1021/ci100384d
-[lowethesis]: https://doi.org/10.17863/cam.16293
 [wln]: https://doi.org/10.1186/s13321-024-00831-2
 [sln]: https://doi.org/10.1021/ci960109j
 [ctfile]: https://doi.org/10.1021/ci00007a012
 [cml]: https://doi.org/10.1021/ci990052b
 [pdbid]: https://www.wwpdb.org/documentation/new-format-for-pdb-ids
 [mmtfend]: https://www.rcsb.org/news/65a1af31c76ca3abcc925d0c
-[mmtf49]: https://github.com/rcsb/mmtf/issues/49
-[mmtf]: https://doi.org/10.1371/journal.pcbi.1005575
 [bcif]: https://doi.org/10.1371/journal.pcbi.1008247
 [cif]: https://doi.org/10.1107/S010876739101067X
 [qcs]: https://molssi-qc-schema.readthedocs.io/en/latest/spec_components.html
