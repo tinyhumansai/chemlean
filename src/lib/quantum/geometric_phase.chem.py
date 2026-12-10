@@ -182,6 +182,12 @@ def many_small_steps_come_close_to_a_smooth_loop():
     return abs(found - phase_of_a_round_trip(tilt)) < exact("0.001")
 
 
+@theorem
+def a_wide_cone_needs_more_care():
+    """From a sixth of a turn on, the two ways differ by half a turn or more, which looks less."""
+    return not phase_of_a_round_trip.applies(1 / 6) and not phase_of_a_round_trip.applies(0)
+
+
 _flux = quantity("1 V s")
 _square = [(exact(x), exact(y)) for x, y in ((1, 1), (-1, 1), (-1, -1), (1, -1))]
 

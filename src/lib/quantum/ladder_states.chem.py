@@ -20,6 +20,8 @@ _wells = use("wells")
 _half = exact("1/2")
 _i = turn(1 / 4)
 _NEGLIGIBLE = exact("1e-30")
+# One, give or take 1e-45. An exact number times this has bounds that can be asked for.
+_ROUND = Quantity.bounded(exact(1), (0,) * 7, exact("1e-45"))
 
 
 def quanta(number):
@@ -98,15 +100,16 @@ def steady(size):
     `size` is an amplitude. The average number of quanta is its squared size. The states go on
     forever, and are cut off where all the rest together has a chance below 1e-30.
     """
-    expected = (size * turn(0)).probability * exact(1)
-    if expected > 100:
+    expected = (size * turn(0)).probability
+    most = (expected * _ROUND).most
+    if most > 100:
         raise ChemError("a steady state with over 100 quanta on average needs too many states")
     found, n = {0: exp(-expected / 2) * turn(0)}, 0
     while True:
         n += 1
         found[n] = found[n - 1] * size / sqrt(n)
         # Each further chance is below half of the one before it, from here on.
-        if n > 2 * expected and found[n].probability < _NEGLIGIBLE / 2:
+        if n > 2 * most and found[n].probability < _NEGLIGIBLE / 2:
             return found
 
 
