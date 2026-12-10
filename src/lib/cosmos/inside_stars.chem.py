@@ -468,6 +468,12 @@ def the_binding_formula_stops_at_n_5():
         binding_energy(3) == exact("3/2")
         and not binding_energy.applies(5)
         and not radius_for_central_pressure.applies(quantity("1e7 s^-2"), 200)
+        and not radius_for_central_pressure.applies(quantity("1e7 s^-2"), 100)
+        and radius_for_central_pressure.applies(quantity("1e7 s^-2"), exact("99.99"))
+        and not radius_for_central_pressure.applies(-quantity("1e7 s^-2"), 1)
+        and not binding_energy.applies(exact("9/2"))
+        and binding_energy.applies(4)
+        and not binding_energy.applies(-1)
     )
 
 
@@ -496,6 +502,8 @@ def a_uniform_star_holds_its_weight_at_every_depth():
         hydrostatic_balance(gradient, inside, density, radius)
         and not hydrostatic_balance(gradient / 2, inside, density, radius)
         and not hydrostatic_balance.applies(0, pull, quantity("5e17 kg/m^3"), quantity("12 km"))
+        and not hydrostatic_balance.applies(0, -inside, density, radius)
+        and not hydrostatic_balance.applies(0, inside, density, -radius)
     )
 
 
@@ -540,6 +548,8 @@ def a_light_gas_can_hold_a_star_up_but_not_without_a_limit():
         and not eddington_limit(seen, pull, heat, hydrogen_gas)
         and not agrees(seen, eddington_luminosity(pull, hydrogen_gas), within=quantity("0.5e31 W"))
         and eddington_limit(sun.brightness, sun.pull, quantity("1e7 K"), hydrogen_gas)
+        and not eddington_limit.applies(seen, pull, -heat, hydrogen_gas)
+        and not eddington_limit.applies(-seen, pull, heat, hydrogen_gas)
     )
 
 
@@ -584,6 +594,11 @@ def main_sequence_stars_follow_the_fourth_power_of_their_mass():
         and not _within_factor(*inside[-1], 5)
         and not mass_luminosity.applies(light_yy, mass_yy)
         and not mass_luminosity.applies(light_qx, mass_qx)
+        and not mass_luminosity.applies(0, exact("0.8") * solar_mass)
+        and mass_luminosity.applies(0, exact("0.801") * solar_mass)
+        and mass_luminosity.applies(0, exact("5.999") * solar_mass)
+        and not mass_luminosity.applies(0, 6 * solar_mass)
+        and not mass_luminosity.applies(0, -solar_mass)
     )
 
 
