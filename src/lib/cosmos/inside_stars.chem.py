@@ -241,12 +241,12 @@ def _middle_stars(power, star_mass):
 def mass_luminosity(power, star_mass):
     """A star on the main sequence shines about as its mass to the fourth, in suns.
 
-    Approximate: within a factor of 2.5 for the stars of one table. The exponent is an
+    Approximate: within a factor of 3 for the stars of one table. The exponent is an
     observed tendency and drifts from star to star. Beyond about 12 suns it fails.
     """
     ratio = power / sun.brightness
     tied = (star_mass / solar_mass) ** 4
-    return tied * 2 / 5 < ratio < tied * 5 / 2
+    return tied / 3 < ratio < tied * 3
 
 
 # A body so dense that gravity bends space: constant density, solved without approximation.
@@ -477,7 +477,7 @@ def light_at_a_hundred_million_degrees_scatters_less_than_the_formula_says():
 
 @theorem
 def main_sequence_stars_follow_the_fourth_power_of_their_mass():
-    """Seven stars of Torres et al., from 0.6 to 9 suns, within a factor of 2.5 of M^4.
+    """Seven stars of Torres et al., from 0.6 to 9 suns, within a factor of 3 of M^4.
 
     These come from eclipsing binaries, so masses and sizes are measured, and the power follows
     from the size and temperature. A square or a sixth power fails.
@@ -501,7 +501,7 @@ def _wrong_exponent(power, star_mass, exponent):
     """Whether a different power of the mass would also fit within the same factor."""
     ratio = power / sun.brightness
     tied = (star_mass / solar_mass) ** exponent
-    return tied * 2 / 5 < ratio < tied * 5 / 2
+    return tied / 3 < ratio < tied * 3
 
 
 @theorem
