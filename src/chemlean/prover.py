@@ -26,6 +26,7 @@ from chemlean.polynomials import (
     Polynomial,
     add,
     constant,
+    divided,
     over,
     solve_nonnegative,
     times,
@@ -48,10 +49,13 @@ class _Name:
     square: Polynomial | None = None
     sure: bool = False
     """For a root: that its square is a sum of squares, so that it is there in every case."""
+    inverse: Polynomial | None = None
+    """For one over a polynomial that is above zero. Only a search uses these, and no formula."""
 
 
 _names: list[_Name] = []
 _roots: dict[frozenset[tuple[Monomial, Fraction]], _Name] = {}
+_inverses: dict[frozenset[tuple[Monomial, Fraction]], _Name] = {}
 _given: list["Claim"] = []
 
 
@@ -88,6 +92,19 @@ def _power(a: Polynomial, power: int) -> Polynomial:
 _Key = frozenset[tuple[Monomial, Fraction]]
 
 
+@dataclass(frozen=True)
+class _Below:
+    """What something is divided by: above zero if `signed`, and otherwise only not zero."""
+
+    terms: _Key
+    signed: bool
+
+    @property
+    def base(self) -> Polynomial:
+        """The same as a polynomial."""
+        return dict(self.terms)
+
+
 class Unknown(OwnArithmetic):
     """A formula in unknown numbers: one polynomial over a product of others.
 
@@ -99,7 +116,7 @@ class Unknown(OwnArithmetic):
     def __init__(
         self,
         top: Polynomial,
-        below: Mapping[_Key, int],
+        below: Mapping[_Below, int],
         dimension: Dimension,
         never_negative: bool = False,
     ) -> None:
@@ -139,7 +156,7 @@ class Unknown(OwnArithmetic):
         for one in (self, value):
             top = one.top
             for key, power in below.items():
-                top = _multiply(top, _power(dict(key), power - one.below.get(key, 0)))
+                top = _multiply(top, _power(key.base, power - one.below.get(key, 0)))
             tops.append(top)
         both = self.never_negative and value.never_negative
         return Unknown(add(tops[0], tops[1]), below, value.dimension, both)
@@ -198,13 +215,13 @@ class Unknown(OwnArithmetic):
     def _inverse(self) -> "Unknown":
         top = constant(1)
         for key, power in self.below.items():
-            top = _multiply(top, _power(dict(key), power))
+            top = _multiply(top, _power(key.base, power))
         dimension = tuple(-d for d in self.dimension)
         if not self.top:
             raise ChemError("division by zero")
         number, factors = _factors(self.top)
         top = _multiply(top, constant(1 / number))
-        below: dict[_Key, int] = {}
+        below: dict[_Below, int] = {}
         for base, power in factors:
             sign = _sign(base)
             if sign:
@@ -217,7 +234,8 @@ class Unknown(OwnArithmetic):
                 )
             elif power % 2:  # 1 / D is D / D^2, where D^2 is above zero.
                 top, power = _multiply(top, base), power + 1
-            below[_key(base)] = below.get(_key(base), 0) + power
+            key = _Below(_key(base), bool(sign))
+            below[key] = below.get(key, 0) + power
         return Unknown(top, below, dimension, self.never_negative)
 
     def __abs__(self) -> "Unknown":
@@ -232,13 +250,11 @@ class Unknown(OwnArithmetic):
         half = tuple(power // 2 for power in self.dimension)
         top, below = self.top, dict(self.below)
         for key, power in self.below.items():
-            base = dict(key)
-            if _sign(base) > 0:
+            base = key.base
+            if key.signed:
                 # sqrt(N / D^n) is sqrt(N) / D^(n/2), or sqrt(N D) / D^((n+1)/2) if n is odd.
                 below[key] = (power + 1) // 2
                 top = _multiply(top, _power(base, power % 2))
-            elif power % 2:
-                raise ChemError(f"cannot take sqrt of {self}: what it is divided by is unclear")
             else:  # D^n is above zero, but D need not be: sqrt(N / D^n) is sqrt(N D^n) / D^n.
                 top = _multiply(top, _power(base, power))
         top = _written_out(top)
@@ -265,7 +281,7 @@ class Unknown(OwnArithmetic):
         changes. A root changes by its square, over twice the root.
         """
         total = Unknown({}, {}, _PLAIN)
-        for name in _names_in(self.top, *(dict(key) for key in self.below)):
+        for name in _names_in(self.top, *(key.base for key in self.below)):
             rate = rates.get(name.number)
             if name.square is not None:
                 square = Unknown(name.square, {}, tuple(2 * d for d in name.dimension))
@@ -282,11 +298,11 @@ class Unknown(OwnArithmetic):
         total = Unknown(_slope(self.top, name), self.below, dimension)
         for key, power in self.below.items():
             # (1 / D^n)' is -n D' / D^(n + 1).
-            slope = _multiply(self.top, _slope(dict(key), name))
+            slope = _multiply(self.top, _slope(key.base, name))
             below = {**self.below, key: power + 1}
-            if (power + 1) % 2 and _sign(dict(key)) <= 0:
+            if not key.signed:
                 # D may be below zero, so its power has to stay even.
-                slope, below[key] = _multiply(slope, dict(key)), power + 2
+                slope, below[key] = _multiply(slope, key.base), power + 2
             total = total + Unknown(add({}, slope, -power), below, dimension)
         return total
 
@@ -314,7 +330,7 @@ class Unknown(OwnArithmetic):
 
     def __str__(self) -> str:
         below = "".join(
-            f" / ({_text(dict(key))}){f'^{power}' if power > 1 else ''}"
+            f" / ({_text(key.base)}){f'^{power}' if power > 1 else ''}"
             for key, power in self.below.items()
         )
         return f"({_text(self.top)}){below}" if below else _text(self.top)
@@ -361,8 +377,7 @@ def _all_names_in(*polynomials: Polynomial) -> list[_Name]:
         for name in _names_in(waiting.pop()):
             if name.number not in found:
                 found[name.number] = name
-                if name.square is not None:
-                    waiting.append(name.square)
+                waiting += [a for a in (name.square, name.inverse) if a is not None]
     return list(found.values())
 
 
@@ -452,15 +467,44 @@ def _adds_up(goal: Polynomial, strict: bool, parts: Sequence[_Part], known: list
     return total == goal and (above or not strict)
 
 
-def _known(*about: Polynomial) -> list[_Fact]:
+def _in_parts(formula: Unknown) -> Polynomial:
+    """Something with the sign of the formula, with a name for one over each thing it is over.
+
+    N / D^2 becomes a + b / D + c / D^2, with `a`, `b`, and `c` as small as dividing N by D makes
+    them. So fractions add up like anything else, where multiplying out would hide what they are.
+    """
+    total = _written_out(formula.top)
+    for key, power in formula.below.items():
+        if not key.signed:
+            continue  # An even power of what is not zero is above zero, and can be left out.
+        name = _inverses.get(key.terms)
+        if name is None:
+            base = key.base
+            unit = tuple(-d for d in _dimension(base))
+            name = _Name(len(_names), f"1/({_text(base)})", unit, inverse=base)
+            _names.append(name)
+            _inverses[key.terms] = name
+        parts: Polynomial = {}
+        for left in range(power, 0, -1):
+            total, rest = divided(total, key.base)
+            parts = add(parts, _multiply(rest, {((name.number, left),): Fraction(1)}))
+        total = add(total, parts)
+    return _written_out(total)
+
+
+def _known(*about: Polynomial, split: bool = False) -> list[_Fact]:
     """All that is given, and what the names in it and in `about` say of themselves."""
     facts = []
     for claim in _given:
-        facts += claim.facts()
+        facts += claim.facts(split)
     for name in _all_names_in(*about, *(fact.of for fact in facts)):
         alone: Polynomial = {((name.number, 1),): Fraction(1)}
         if name.square is not None:
             facts.append(_Fact(alone, False))
+        elif name.inverse is not None:
+            facts.append(_Fact(alone, True))
+            same = add(_multiply(alone, name.inverse), constant(1), -1)
+            facts += [_Fact(same, False), _Fact(add({}, same, -1), False)]
         elif name.above is not None:
             facts.append(_Fact(add(alone, constant(name.above), -1), True))
             if name.above > 0:
@@ -468,16 +512,23 @@ def _known(*about: Polynomial) -> list[_Fact]:
     return facts
 
 
-def _shown(goal: Polynomial, strict: bool, hints: Sequence[Polynomial] = ()) -> bool:
-    """Whether a proof was found that the goal is above zero, or at least not below it."""
+def _shown(
+    goal: Polynomial, strict: bool, hints: Sequence[Polynomial] = (), split: bool = False
+) -> bool:
+    """Whether a proof was found that the goal is above zero, or at least not below it.
+
+    With `split`, what is given is used as `_in_parts` writes it.
+    """
     goal, hints = _written_out(goal), [_written_out(hint) for hint in hints]
     if set(goal) <= {ONE}:
         number = goal.get(ONE, Fraction(0))
         return number > 0 or (not number and not strict)
     if len(goal) > 1 and _fails_somewhere(goal):
         return False  # Nothing can show it, and a search that fails takes the longest.
-    if _found(goal, strict, hints):
+    if _found(goal, strict, hints, split):
         return True
+    if split:
+        return False
     for root in _names_in(goal):
         # A goal a + b r, with r a root. If a >= 0 and a^2 > b^2 r^2, then a > |b r|. If b >= 0 and
         # b^2 r^2 > a^2, then b r > |a|. The goal is above zero in either case.
@@ -492,12 +543,14 @@ def _shown(goal: Polynomial, strict: bool, hints: Sequence[Polynomial] = ()) -> 
     return False
 
 
-def _found(goal: Polynomial, strict: bool, hints: Sequence[Polynomial]) -> bool:
+def _found(
+    goal: Polynomial, strict: bool, hints: Sequence[Polynomial], split: bool = False
+) -> bool:
     """Whether the search found facts and squares that add up to the goal."""
     if set(goal) <= {ONE}:
         number = goal.get(ONE, Fraction(0))
         return number > 0 or (not number and not strict)
-    known = _with_signs(_known(goal, *hints))
+    known = _with_signs(_known(goal, *hints, split=split))
     if _searched(goal, strict, hints, known, sorted(goal)):
         return True
     # Suppose that it is not so. If what is known then adds up to 0 > 0, it is.
@@ -672,12 +725,12 @@ def _is_defined(formula: Unknown) -> bool:
 
     That was checked where it was made, but what was given there may no longer be given.
     """
-    for key, power in formula.below.items():
-        if _sign(dict(key)) <= 0 and (power % 2 or not _is_not_zero(dict(key))):
+    for key in formula.below:
+        if not (_sign(key.base) > 0 if key.signed else _is_not_zero(key.base)):
             return False
     return all(
         name.sure or name.square is None or _shown(name.square, False)
-        for name in _all_names_in(formula.top, *(dict(key) for key in formula.below))
+        for name in _all_names_in(formula.top, *(key.base for key in formula.below))
     )
 
 
@@ -688,17 +741,24 @@ class Claim:
     fails in every case, and otherwise a `ChemError`, as nobody can tell.
     """
 
-    __slots__ = ("kind", "of")
+    __slots__ = ("_parts", "kind", "of")
 
     def __init__(self, of: Unknown, kind: str) -> None:
         """Claim that `of` is `kind` zero."""
         self.of, self.kind = of, kind
+        self._parts: Polynomial | None = None
 
-    def facts(self) -> list[_Fact]:
-        """What follows for the top of the formula, if this is given."""
+    def parts(self) -> Polynomial:
+        """What the claim is about, as `_in_parts` writes it."""
+        if self._parts is None:
+            self._parts = _in_parts(self.of)
+        return self._parts
+
+    def facts(self, split: bool = False) -> list[_Fact]:
+        """What follows if this is given: for the top of the formula, or for its parts."""
         if self.kind == "!=":
             return []
-        top = _written_out(self.of.top)
+        top = self.parts() if split else _written_out(self.of.top)
         facts = [_Fact(top, self.kind == ">")]
         if self.kind == "==":
             facts.append(_Fact(add({}, top, -1), False))
@@ -725,7 +785,11 @@ class Claim:
             return _is_not_zero(top)
         if self.kind == "==":
             return not top or (_shown(top, False, hints) and _shown(add({}, top, -1), False, hints))
-        return _shown(top, self.kind == ">", hints)
+        strict = self.kind == ">"
+        if self.of.below or any(claim.of.below for claim in _given):
+            if _shown(self.parts(), strict, hints, split=True):
+                return True
+        return _shown(top, strict, hints)
 
     def __bool__(self) -> bool:
         if self.holds():
@@ -767,13 +831,18 @@ def _value(formula: Unknown, case: _Case) -> Quantity:
             part = Quantity(number)
             for x, n in monomial:
                 square = _names[x].square
-                part = part * (Quantity(case[x]) if square is None else sqrt(of(square))) ** n
+                inverse = _names[x].inverse
+                if inverse is not None:
+                    one = 1 / of(inverse)
+                else:
+                    one = Quantity(case[x]) if square is None else sqrt(of(square))
+                part = part * one**n
             total = total + part
         return total
 
     result = of(formula.top)
     for key, power in formula.below.items():
-        result = result / of(dict(key)) ** power
+        result = result / of(key.base) ** power
     return result
 
 
@@ -800,9 +869,9 @@ def _a_case(claims: Sequence[Claim], tries: int = 400) -> _Case | None:
     names = [
         name
         for name in _all_names_in(
-            *(a for c in claims for a in (c.of.top, *(dict(key) for key in c.of.below)))
+            *(a for c in claims for a in (c.of.top, *(key.base for key in c.of.below)))
         )
-        if name.square is None
+        if name.square is None and name.inverse is None
     ]
     chance = random.Random(0)
     for _ in range(tries):
@@ -871,6 +940,12 @@ def given(*claims: object, example: Sequence[object] = ()) -> Iterator[None]:
     given. It is looked for, and `example=[x == 2, y == 1]` names one if none is found.
     """
     added = _as_claims(claims, "given")
+    for claim in added:
+        if not _is_defined(claim.of):
+            raise ChemError(
+                f"'{claim}' cannot be given, as it may divide by zero; give what rules that out in "
+                "a `with given(...):` block around this one"
+            )
     before = len(_given)
     _given.extend(added)
     try:
@@ -897,7 +972,9 @@ def _has_a_case(example: list[Claim]) -> bool:
         if set(claim.of.top) - {alone, ONE}:
             raise ChemError(f"an example names one number at a time, as in x == 2, not '{claim}'")
         case[names[0].number] = -claim.of.top.get(ONE, Fraction(0)) / claim.of.top[alone]
-    for name in _all_names_in(*(a for c in _given for a in (c.of.top, *map(dict, c.of.below)))):
+    for name in _all_names_in(
+        *(a for c in _given for a in (c.of.top, *(key.base for key in c.of.below)))
+    ):
         if name.square is None and name.number not in case:
             raise ChemError(f"the example gives no number for {name.text}")
     above = (_names[x].above for x in case)
@@ -1014,7 +1091,7 @@ def lasts(
         for claim in before
         if not any(
             name.number in changing
-            for name in _all_names_in(claim.of.top, *map(dict, claim.of.below))
+            for name in _all_names_in(claim.of.top, *(key.base for key in claim.of.below))
         )
     ]
     fixed = _given[:]
@@ -1027,6 +1104,8 @@ def lasts(
             )
         _given[:] = fixed
         _given.extend(strict)
+        if not all(_is_defined(claim.of) for claim in strict):
+            raise ChemError("a claim in `always` may divide by zero, so multiply it out")
         _use_if_defined(nature)
         for claim in weak:
             rate = Claim(claim.of.change(changing), ">=")

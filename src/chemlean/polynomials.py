@@ -49,6 +49,33 @@ def add(a: Polynomial, b: Polynomial, scale: Fraction | int = 1) -> Polynomial:
     return total
 
 
+def divided(a: Polynomial, by: Polynomial) -> tuple[Polynomial, Polynomial]:
+    """What `a` is in terms of `by`: `a = first * by + second`.
+
+    No term of the second can be divided by the largest term of `by`, in the order of a dictionary.
+    """
+    names = sorted({name for part in (a, by) for monomial in part for name, _ in monomial})
+
+    def size(monomial: Monomial) -> tuple[int, ...]:
+        powers = dict(monomial)
+        return tuple(powers.get(name, 0) for name in names)
+
+    largest = max(by, key=size)
+    first: Polynomial = {}
+    second: Polynomial = {}
+    while a:
+        top = max(a, key=size)
+        share = over(top, largest)
+        if share is None:
+            second = add(second, {top: a[top]})
+            a = add(a, {top: a[top]}, -1)
+            continue
+        number = a[top] / by[largest]
+        first = add(first, {share: number})
+        a = add(a, {times(share, monomial): number * n for monomial, n in by.items()}, -1)
+    return first, second
+
+
 def solve_nonnegative(
     columns: list[Polynomial], target: Polynomial, preferred: list[bool]
 ) -> list[Fraction] | None:
