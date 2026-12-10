@@ -372,7 +372,8 @@ def test_the_share_of_free_electrons_only_falls() -> None:
 def test_a_neutron_decays_slower_while_electrons_and_neutrinos_fill_the_room() -> None:
     """At 200 keV it is 11% slower than a free one. The program used to take the free rate."""
     f, life = use("first_minutes"), use("beta_spectrum").neutron_mean_life
-    hot, cold = (f.conditions(quantity(t), 3).decays * life for t in ("200 keV", "10 keV"))
+    # The life is measured, but it sets both rates, so its error is not in their ratio.
+    hot, cold = (middle(f.conditions(quantity(t), 3).decays * life) for t in ("200 keV", "10 keV"))
     assert exact("0.88") < hot < exact("0.91")
     assert abs(cold - 1) < exact("0.001")
 
@@ -383,7 +384,8 @@ def test_protons_turn_back_less_once_the_neutrinos_are_cooler_than_the_light() -
     for t, low, high in (("5 MeV", "0.999", "1.001"), ("0.5 MeV", "0.975", "0.99")):
         now = f.conditions(quantity(t), 3)
         balance = exp(-f.mass_difference / quantity(t))
-        ratio = middle(now.into_neutrons / (now.into_protons * balance))
+        met = now.into_protons - now.decays
+        ratio = middle(now.into_neutrons / (met * balance))
         assert exact(low) < ratio < exact(high)
 
 
