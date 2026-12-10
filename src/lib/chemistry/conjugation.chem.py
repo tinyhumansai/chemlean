@@ -9,6 +9,9 @@ Very approximate: electrons do not push each other, and all links are alike. It 
 which states lie lower and which are equal, and poor for energies.
 """
 
+from fractions import Fraction
+from itertools import pairwise
+
 from chemlean import *
 
 _matrices = use("matrices")
@@ -62,6 +65,83 @@ def are_levels(rows, levels):
         < _matrices.levels_below(matrix, level.value + close)
         for k, level in enumerate(levels)
     )
+
+
+def levels_of(rows):
+    """Every level of a table of whole steps, lowest first. Use it where no formula is known.
+
+    A whole level comes out exactly, and any other with a bound of 2^-40.
+    """
+    try:
+        rows = [list(row) for row in rows]
+    except TypeError:
+        rows = []
+    size = len(rows)
+    if not size or any(len(row) != size for row in rows):
+        raise ChemError("a table of steps is a list of rows, with as many rows as columns")
+    if any(not isinstance(x, int | Fraction) or x.denominator != 1 for row in rows for x in row):
+        raise ChemError("only a table of whole numbers can be solved in this way")
+    table = [[int(x) for x in row] for row in rows]
+    if any(table[i][j] != table[j][i] for i in range(size) for j in range(i)):
+        raise ChemError("a step must be as likely back as forth, so the table must be symmetric")
+    polynomial, counts = _polynomial(table), {}
+    # No level is further from zero than the largest sum along a row.
+    reach = max(sum(abs(x) for x in row) for row in table)
+    return [_level(polynomial, counts, reach, k) for k in range(size)]
+
+
+def _polynomial(table):
+    """The polynomial whose roots are the levels, highest power first (Faddeev and Le Verrier)."""
+    size = len(table)
+    product, found = [[0] * size for _ in range(size)], [1]
+    for step in range(1, size + 1):
+        for i in range(size):
+            product[i][i] += found[-1]
+        product = [
+            [sum(x * row[j] for x, row in zip(line, product, strict=True)) for j in range(size)]
+            for line in table
+        ]
+        # This is always a whole number, so nothing is lost.
+        found.append(-sum(product[i][i] for i in range(size)) // step)
+    return found
+
+
+def _below(polynomial, value):
+    """How many roots lie below a value, and how many do not lie above it.
+
+    All levels are real. Then the roots above zero are as many as the changes of sign among the
+    coefficients (Descartes), so move the value to zero first.
+    """
+    moved = [exact(x) for x in polynomial]
+    for end in range(len(moved) - 1, 0, -1):
+        for i in range(1, end + 1):
+            moved[i] += value * moved[i - 1]
+    signs = [x > 0 for x in moved if x != 0]
+    above = sum(a != b for a, b in pairwise(signs))
+    at = next(i for i, x in enumerate(reversed(moved)) if x != 0)
+    size = len(polynomial) - 1
+    return size - above - at, size - above
+
+
+def _level(polynomial, counts, reach, k):
+    """The level with `k` others before it. `counts` keeps what was asked at each whole number."""
+
+    def count(n):
+        if n not in counts:
+            counts[n] = _below(polynomial, exact(n))
+        return counts[n]
+
+    low, high = -reach, reach + 1
+    while high - low > 1:
+        half = (low + high) // 2
+        low, high = (half, high) if count(half)[0] <= k else (low, half)
+    if count(low)[1] > k:
+        return Quantity(exact(low))
+    low, high = exact(low), exact(high)
+    for _ in range(40):
+        half = (low + high) / 2
+        low, high = (half, high) if _below(polynomial, half)[0] <= k else (low, half)
+    return Quantity((low + high) / 2, error=(high - low) / 2)
 
 
 def total_energy(levels, electrons):
@@ -125,6 +205,18 @@ def waves_give_every_level():
     return all(are_levels(chain(n), chain_levels(n)) for n in range(2, 11)) and all(
         are_levels(ring(n), ring_levels(n)) for n in range(3, 11)
     )
+
+
+@theorem
+def counting_roots_gives_the_same_levels():
+    """For chains and rings of up to 10 atoms, and exactly where a level is a whole number."""
+    tables = [(chain(n), chain_levels(n)) for n in range(2, 11)]
+    tables += [(ring(n), ring_levels(n)) for n in range(3, 11)]
+    return all(
+        agrees(one, other, within=exact("1e-9"))
+        for rows, known in tables
+        for one, other in zip(levels_of(rows), known, strict=True)
+    ) and levels_of(ring(6)) == [-2, -1, -1, 1, 1, 2]
 
 
 @theorem
