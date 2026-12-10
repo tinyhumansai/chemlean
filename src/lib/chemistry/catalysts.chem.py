@@ -268,13 +268,15 @@ def steady_point(a, b):
 
 
 def _unstable(a, b, low, high):
-    """A is above zero and B is at least 10% above 1 plus A squared, so a small push grows.
+    """A is from 1/2 to 2, and B is from 10% to 20% above 1 plus A squared, a range that was compared.
 
     Above 1 plus A squared the steady point is unstable. Just above it the push grows too slowly:
     with A = 2 and B = 5.1 (2% above) the run of 60 time units ends with the highest X under
-    twice the lowest.
+    twice the lowest. Away from the range the run was not followed: with A = 5, A = 2 and B = 6.5,
+    and A = 1 and B = 5 it did not finish in 20 seconds, and with A = 1/2 and B = 3 X fell below
+    zero, in steps of a tenth.
     """
-    return a > 0 and b >= exact("11/10") * (1 + a * a)
+    return a >= exact("1/2") and a <= 2 and exact("11/10") * (1 + a * a) <= b <= exact("6/5") * (1 + a * a)
 
 
 @law(when=_unstable)
@@ -282,7 +284,8 @@ def sustained_swing(a, b, low, high):
     """The amount of X keeps swinging, and its highest value is over twice its lowest.
 
     Approximate: for the run of 60 time units in steps of a tenth, from a start a little off the
-    steady point. It was tried for A of 1/2, 1, and 2.
+    steady point. It was tried at A of 1/2, 1, and 2 on the edges of B, and at A of 3/4, 3/2,
+    and 7/4 inside, and it holds in each. The ratio of highest to lowest was at least 2.8.
     """
     return low > 0 and high > 2 * low
 
