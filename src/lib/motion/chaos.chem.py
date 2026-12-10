@@ -216,6 +216,13 @@ def grows_exponentially(first, later, time, rate):
 # Angles are in radians from straight down, and the numbers are in units of 1e-30.
 
 _P = 10**30
+
+
+def _pfixed(x):
+    """An exact number as a whole number of units of 1e-30, rounded down."""
+    return (x.numerator * _P) // x.denominator
+
+
 _PI = 3141592653589793238462643383279
 
 
@@ -285,7 +292,7 @@ def double_pendulum(first, second, time, step):
     leaves the true path once its gap has grown to about 1.
     """
     return _as_exact(
-        _state_after((_fixed(first), _fixed(second), 0, 0), _fixed(time), _fixed(step))
+        _state_after((_pfixed(first), _pfixed(second), 0, 0), _pfixed(time), _pfixed(step))
     )
 
 
@@ -296,23 +303,23 @@ def gap_history(first, second, nudge, every, count, step):
     the larger of the two differences of angle. Both are followed together, in one pass.
     """
     one, other = (
-        (_fixed(first), _fixed(second), 0, 0),
-        (_fixed(first + nudge), _fixed(second), 0, 0),
+        (_pfixed(first), _pfixed(second), 0, 0),
+        (_pfixed(first + nudge), _pfixed(second), 0, 0),
     )
-    size, gaps = _fixed(step), []
+    size, gaps = _pfixed(step), []
     for _ in range(count):
-        one = _state_after(one, _fixed(every), size)
-        other = _state_after(other, _fixed(every), size)
+        one = _state_after(one, _pfixed(every), size)
+        other = _state_after(other, _pfixed(every), size)
         gaps.append(exact(max(abs(one[0] - other[0]), abs(one[1] - other[1]))) / _P)
     return gaps
 
 
 def energy_of_pendulum(first, second, speed_one, speed_two):
     """The energy of the double pendulum in these units: moving plus the height of the bobs."""
-    s1, c1 = _sine_and_cosine(_fixed(first))
-    s2, c2 = _sine_and_cosine(_fixed(second))
+    s1, c1 = _sine_and_cosine(_pfixed(first))
+    s2, c2 = _sine_and_cosine(_pfixed(second))
     cosine = (c1 * c2 + s1 * s2) // _P
-    w1, w2 = _fixed(speed_one), _fixed(speed_two)
+    w1, w2 = _pfixed(speed_one), _pfixed(speed_two)
     moving = w1 * w1 // _P + w2 * w2 // (2 * _P) + w1 * w2 // _P * cosine // _P
     return exact(moving - 2 * c1 - c2) / _P
 
@@ -334,9 +341,9 @@ _BIFURCATIONS = [  # MathWorld, Logistic Map, table of cycles: 2 -> 4, 4 -> 8, 8
 
 def _smallest_return(r):
     """The number of steps before the middle of the map is back where it started, or 0."""
-    x = _fixed(exact(1) / 2)
+    x = _pfixed(exact(1) / 2)
     for count in range(1, 600):
-        x = _step(_fixed(r), x)
+        x = _step(_pfixed(r), x)
         if abs(x - _S // 2) < 10**20:
             return count
     return 0
