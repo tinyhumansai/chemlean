@@ -126,33 +126,79 @@ def each_carbon_steadies_by_tens_of_kilojoules():
     )
 
 
-# Keeffe and More O'Ferrall, ARKIVOC, Table 3: gas-phase hydride affinities as kcal/mol above
-# tert-butyl, from the gas basicities of the alkenes (Hunter and Lias 1998). The printed
-# digits are the uncertainty. The tert-butyl value itself there is calculated, not measured.
-_KEEFFE = "Keeffe and More O'Ferrall, ARKIVOC, Table 3, arkat-usa.org/get-file/25357"
+# Keeffe and More O'Ferrall, ARKIVOC 2008 (x) 183, Table 3 (opened): gas-phase hydride affinities
+# as kcal/mol above tert-butyl, from the gas basicities of the alkenes (Hunter and Lias 1998),
+# corrected for the free energies of formation of alkene and alkane. The printed digits are the
+# uncertainty; their own G3 calculation gives 14.7, 33.8 and 5.0 for the same three. Their
+# tert-butyl value, 235 kcal/mol (note d of the table), is calculated and has no bound printed.
+_KEEFFE = "Keeffe and More O'Ferrall, ARKIVOC 2008 (x) 183-204, Table 3, arkat-usa.org/get-file/25357"
 _ABOVE_TERT_BUTYL = {"isopropyl": "14.5(1)", "ethyl": "34.8(1)", "benzyl": "4.5(1)"}
-_CALCULATED_TERT_BUTYL = measured("235(1)", _KEEFFE)
 
 
 @theorem
-def hydride_affinities_agree_with_those_from_the_basicity_of_alkenes():
-    """Above tert-butyl, isopropyl, ethyl and benzyl are 14.5, 34.8 and 4.5 kcal/mol; these agree.
+def hydride_affinities_follow_those_from_the_basicity_of_alkenes_but_sit_above_them():
+    """Above tert-butyl, isopropyl, ethyl and benzyl are 14.5, 34.8 and 4.5 kcal/mol there; here 14 to 22 kJ/mol more.
 
-    Another route, from gas basicities, not from radicals. Mine come out 14 to 22 kJ/mol larger
-    above tert-butyl, all one way, and my bounds are 30 to 40 wide, so "agree" means the ranges
-    meet; tert-butyl's own radical energy is the likely cause. The tolerance is that width.
-    The tert-butyl value of 235 kcal/mol in that paper is calculated, and fixes the absolute scale.
+    Another route, from gas basicities and not from radicals. The order is the same, and every
+    step here is larger than theirs, by 22, 18 and 14 kJ/mol. The bounds here (three times the
+    printed uncertainty, 30 to 40 kJ/mol wide) are wider than that, so the two do not
+    contradict each other, but the disagreement is one way and is not noise. It starts in
+    tert-butyl, the base of all three differences:
+    `tert_butyl_is_lower_by_the_radical_route_than_by_proton_affinities`.
     """
     kcal = quantity("4.184 kJ/mol")
     base = hydride_affinity("tert-butyl")
-    return all(
-        agrees(
-            hydride_affinity(name) - base,
-            measured(above, _KEEFFE) * kcal,
-            within=quantity("60 kJ/mol"),
-        )
+    gaps = {
+        name: (hydride_affinity(name) - base) - measured(above, _KEEFFE) * kcal
         for name, above in _ABOVE_TERT_BUTYL.items()
-    ) and agrees(base, _CALCULATED_TERT_BUTYL * kcal, within=quantity("60 kJ/mol"))
+    }
+    steps = [hydride_affinity(n) - base for n in ("benzyl", "isopropyl", "ethyl")]
+    return (
+        steps[0] < steps[1] < steps[2]
+        and all(gap > quantity("10 kJ/mol") for gap in gaps.values())
+        and all(gap < quantity("25 kJ/mol") for gap in gaps.values())
+    )
+
+
+# Proton affinities and heats of formation of alkenes, NIST WebBook (opened): PA from Hunter and
+# Lias 1998; for isobutene 802.3(48) kJ/mol is Bouchoux and Salpin 1999, and NIST prints no
+# uncertainty for the other two, so the same 4.8 is used.
+_PROTON_ROUTE = {
+    "ethyl": ("52.4(5)", "680.5(48)"),
+    "isopropyl": ("20.4(5)", "751.6(48)"),
+    "tert-butyl": ("-17.9(11)", "802.3(48)"),
+}
+
+
+def _cation_by_proton_affinity(name):
+    """The heat of formation of the cation, less that of the proton: alkene's, minus its PA."""
+    formation, affinity = _PROTON_ROUTE[name]
+    return measured(formation + " kJ/mol", _NIST) - measured(affinity + " kJ/mol", _NIST)
+
+
+@theorem
+def tert_butyl_is_lower_by_the_radical_route_than_by_proton_affinities():
+    """Ethyl above isopropyl agrees by both routes; tert-butyl below it is 23 kJ/mol lower from radicals.
+
+    The cation's energy is made two ways: radical plus ionisation energy, and alkene minus proton
+    affinity (the proton's own energy cancels in a difference). For ethyl to isopropyl they
+    give 101 and 103 kJ/mol. For isopropyl to tert-butyl they give -112 and -89: the radical
+    route puts tert-butyl 23 kJ/mol lower, which is the size of the excess in the hydride
+    affinities above. The inputs cannot say which of the radical's heat of formation (48(3)) and
+    its ionisation energy (6.58 to 6.70 eV) is off; the gap is much more than either spread.
+    """
+    radical = {n: cation_energy(n) for n in _PROTON_ROUTE}
+    proton = {n: _cation_by_proton_affinity(n) for n in _PROTON_ROUTE}
+    ethyl = (radical["ethyl"] - radical["isopropyl"]) - (proton["ethyl"] - proton["isopropyl"])
+    butyl = (radical["tert-butyl"] - radical["isopropyl"]) - (
+        proton["tert-butyl"] - proton["isopropyl"]
+    )
+    return (
+        ethyl < quantity("5 kJ/mol")
+        and ethyl > quantity("-5 kJ/mol")
+        and butyl < quantity("-15 kJ/mol")
+        and butyl > quantity("-35 kJ/mol")
+    )
 
 
 @theorem
