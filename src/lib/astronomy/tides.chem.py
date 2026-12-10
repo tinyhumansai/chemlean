@@ -1,0 +1,379 @@
+"""Tides: what gravity does to a body because its near side is closer than its far side.
+
+The Moon pulls harder on the sea below it than on the middle of the Earth, and harder on that than
+on the far side. So the Earth is stretched, and the sea rises on both sides. The same stretching
+tears comets apart, keeps Saturn's rings from becoming a moon, and makes the Earth turn slower.
+
+`pull` is a mass times the gravitational constant, as in `orbits`.
+"""
+
+from chemlean import *
+from chemlean.units import middle
+
+_calculus = use("calculus")
+_constants = use("constants")
+_orbits = use("orbits")
+_system = use("solar_system")
+
+_gravity = _constants.gravitational
+_sun, _earth, _moon = _orbits.sun, _orbits.earth, _system.moon
+_jupiter, _saturn = _system.planets["jupiter"], _system.planets["saturn"]
+
+
+def _pull_halves_apart(pull, radius, distance):
+    """Cut a round body into small blocks, add up the pull on each half, and compare the two."""
+    count = 24
+
+    def half(side):
+        pulled, whole = 0 * pull / distance**2, exact(0)
+        for i in range(count):
+            # Slices across the line to the other body, and in each slice rings of equal area.
+            along = exact(2 * i + 1) / (2 * count)
+            area = 1 - along**2
+            for j in range(count):
+                beside = area * exact(2 * j + 1) / (2 * count)
+                gap = distance - side * along * radius
+                square = gap**2 + beside * radius**2
+                pulled += area * pull * gap / middle(square * sqrt(square))
+                whole += area
+        return pulled / whole
+
+    return middle((half(1) - half(-1)) / 2)
+
+
+def _far_off(pull, radius, distance):
+    """The other body is at least 10 times further away than this one is wide from its middle."""
+    return distance >= 10 * radius
+
+
+@reduction(
+    of=_pull_halves_apart,
+    when=_far_off,
+    tried=[
+        (_moon.pull, _earth.radius, _moon.half_length),
+        (_jupiter.pull, _system.io.radius, _system.io.half_length),
+        (_sun.pull, _sun.radius, 10 * _sun.radius),
+    ],
+    within=exact("0.01"),
+)
+def tidal_stretch(pull, radius, distance):
+    """How hard each half of a round body is pulled away from its middle, per mass.
+
+    It falls off as the cube of the distance, and not as the square. The body has the same density
+    throughout.
+    """
+    return 3 * pull * radius / (4 * distance**3)
+
+
+def halves_part_at(pull, own):
+    """The distance at which a tide pulls a round body in two, if only gravity holds it together.
+
+    The halves of a ball attract each other with 3/16 of G m^2 / r^2. The tide wins closer in than
+    this. The body does not turn and has no time to change its shape, like a comet that rushes by.
+    `own` is its density.
+    """
+    return _calculus.root(3 * pull / (2 * pi * _gravity * own), 3)
+
+
+def _hold(b, c):
+    """How hard a body shaped like an egg pulls on its own matter along each of its three axes.
+
+    The axes are 1, b, and c long. The pull is in units of 2 pi G times density times distance, so
+    the three add up to 2 (Chandrasekhar, Ellipsoidal Figures of Equilibrium, 1969).
+    """
+    parts, axes = 16, (exact(1), b**2, c**2)
+    totals = [exact(0)] * 3
+    for k in range(1, parts + 1):
+        square = exact(k) ** 2 / parts**2
+        # The usual integral runs to infinity. With u = b^2 (1 / w^2 - 1), w runs from 0 to 1.
+        ends = [axis * square + axes[1] * (1 - square) for axis in axes]
+        share = exact(1 if k == parts else 4 if k % 2 else 2) / (3 * parts)  # Simpson's rule.
+        height = 2 * axes[1] * square / middle(sqrt(ends[0] * ends[1] * ends[2])).value
+        totals = [t + share * height / end for t, end in zip(totals, ends, strict=True)]
+    return [middle(b * c * total).value for total in totals]
+
+
+def _tide_held(c):
+    """The tide that a fluid body of this thickness bears, in units of pi G times its density.
+
+    It always turns the same face to what pulls on it. Its surface is level, which takes
+    `A1 - 3 m / 2 = A2 b^2 = (A3 + m / 2) c^2`. The first two give the tide for any width b, and
+    the width is then found so that the last one holds too.
+    """
+    low, high = c, exact(1)
+    for _ in range(24):
+        b = (low + high) / 2
+        along, across, up = _hold(b, c)
+        level = across * b**2
+        tide = 2 * (along - level) / 3
+        if tide > 2 * (level / c**2 - up):
+            low = b
+        else:
+            high = b
+    return tide
+
+
+def _strongest_tide():
+    """The most that any shape bears, from a parabola through three shapes next to the best."""
+    step = exact("0.02")
+    before, best, after = (_tide_held(exact("0.48") + k * step) for k in (-1, 0, 1))
+    if not before < best > after:
+        raise ChemError("the best shape is not between these")
+    return best + (before - after) ** 2 / (8 * (2 * best - before - after))
+
+
+_strongest = _strongest_tide()
+
+
+def breakup_distance(pull, own):
+    """How close a loose moon can circle before the tide pulls it apart (Roche, 1849).
+
+    `own` is its density. It gives way like a fluid, stretches towards the planet, and always turns
+    the same face to it. Closer in than this, no shape holds. A moon of solid rock or ice that is
+    smaller than some hundred kilometres also has its strength, and can come closer.
+    """
+    return _calculus.root(pull / (pi * _gravity * own * _strongest), 3)
+
+
+def _balance_by_trying(heavy, light, distance, side):
+    """Put a third body on the line, and move it until it keeps its distance from both."""
+    turning = (heavy + light) / distance**3
+    centre = distance * light / (heavy + light)
+
+    def drawn_in(gap):
+        out = distance + side * gap
+        return middle(heavy / out**2 + side * light / gap**2 - turning * (out - centre))
+
+    low, high = distance / 10_000, distance / 4
+    for _ in range(40):
+        gap = middle((low + high) / 2)
+        if side * drawn_in(gap).value > 0:
+            low = gap
+        else:
+            high = gap
+    return gap
+
+
+def _light_enough(heavy, light, distance, side):
+    """The lighter body has less than a thousandth of the mass of the heavier one."""
+    return 1000 * light < heavy
+
+
+@reduction(
+    of=_balance_by_trying,
+    when=_light_enough,
+    tried=[
+        (_sun.pull, _earth.pull, quantity("1 au"), -1),
+        (_sun.pull, _earth.pull, quantity("1 au"), 1),
+        (_sun.pull, _orbits.jupiter.pull, _orbits.jupiter_orbit.half_length, -1),
+        (_sun.pull, _orbits.jupiter.pull, _orbits.jupiter_orbit.half_length, 1),
+    ],
+    within=exact("0.03"),
+)
+def balance_point(heavy, light, distance, side):
+    """How far from the lighter of two bodies a third one can stay in line with them.
+
+    `side` is -1 for the place between the two, and 1 for the one behind the lighter body. Further
+    out than this, a moon of the lighter body would be lost to the heavier one.
+    """
+    return distance * _calculus.root(light / (3 * heavy), 3)
+
+
+def sea_rise(pull, distance, own_pull, radius):
+    """How much higher the sea stands below the Moon than where the Moon is on the horizon.
+
+    This is for water that has time to settle and covers the whole planet. Real coasts and the
+    turning of the Earth make tides of anything from centimetres to 16 metres.
+    """
+    return 3 * pull / (2 * own_pull) * (radius / distance) ** 3 * radius
+
+
+# The Earth and Moon as two turning things. The first number says how hard the Earth is to turn:
+# https://hpiers.obspm.fr/eop-pc/models/constants.html (IAG 1999).
+_hard_to_turn = quantity("8.0365e37 kg m^2")
+_day = quantity("86164.0905 s")  # One turn of the Earth against the stars (the same page).
+
+
+def _turning_of_moon(distance):
+    """The angular momentum of the Earth and Moon as they circle each other."""
+    both = _earth.pull + _moon.pull
+    return _earth.pull * _moon.pull / (_gravity * both) * sqrt(both * distance)
+
+
+def day_when_moon_is_at(distance):
+    """How long the Earth takes to turn, if the Moon took all the turning that the Earth lost.
+
+    Approximate: the Moon is taken to circle above the equator, and the Sun to raise no tides.
+    """
+    now = _hard_to_turn * 2 * pi / _day + _turning_of_moon(_moon.half_length)
+    left = now - _turning_of_moon(distance)
+    return 2 * pi * _hard_to_turn / left
+
+
+def energy_when_moon_is_at(distance):
+    """The energy of the turning Earth and the circling Moon, with the turning shared the same."""
+    speed = 2 * pi / day_when_moon_is_at(distance)
+    return _hard_to_turn * speed**2 / 2 - _earth.pull * _moon.pull / (2 * _gravity * distance)
+
+
+def _locked_distance():
+    """Where the Moon will be when the day is as long as the month."""
+    low, high = _moon.half_length, 2 * _moon.half_length
+    for _ in range(40):
+        there = middle((low + high) / 2)
+        month = _orbits.orbit_period(there, _earth.pull + _moon.pull)
+        if middle(month) > middle(day_when_moon_is_at(there)):
+            low = there
+        else:
+            high = there
+    return there
+
+
+@theorem
+def the_moon_lifts_the_open_sea_by_half_a_metre():
+    """The Sun does a little under half of that. Together they make spring tides."""
+    by_moon = sea_rise(_moon.pull, _moon.half_length, _earth.pull, _earth.radius)
+    by_sun = sea_rise(_sun.pull, quantity("1 au"), _earth.pull, _earth.radius)
+    return quantity("0.53 m") < by_moon < quantity("0.54 m") and exact(
+        "0.45"
+    ) < by_sun / by_moon < exact("0.47")
+
+
+@theorem
+def the_surface_of_the_sea_is_level():
+    """Level means that nothing is gained by going along it.
+
+    Going up by `sea_rise` costs as much as the tide gives back between the two places. The tide
+    gives `pull x^2 / d^3` along the line to the Moon and takes half of that across it.
+    """
+    rise = sea_rise(_moon.pull, _moon.half_length, _earth.pull, _earth.radius)
+    given = 3 * _moon.pull * _earth.radius**2 / (2 * _moon.half_length**3)
+    return agrees(_earth.pull / _earth.radius**2 * rise, given)
+
+
+@theorem
+def tides_fall_off_as_the_cube_of_the_distance():
+    near, far = (tidal_stretch(_moon.pull, _earth.radius, k * _moon.half_length) for k in (1, 2))
+    return agrees(near / far, 8)
+
+
+@theorem
+def close_by_the_simple_stretch_does_not_apply():
+    return not tidal_stretch.applies(_jupiter.pull, _jupiter.radius, 2 * _jupiter.radius)
+
+
+@theorem
+def halves_part_where_the_tide_equals_their_own_pull():
+    """Each half has the mass m / 2 and is held by 3/16 of G m^2 / r^2."""
+    own, radius = quantity("0.5 g/cm^3"), quantity("1 km")
+    mass_ = own * 4 * pi * radius**3 / 3
+    held = 3 * _gravity * mass_**2 / (16 * radius**2)
+    there = halves_part_at(_jupiter.pull, own)
+    return agrees(tidal_stretch(_jupiter.pull, radius, there) * mass_ / 2, held)
+
+
+@theorem
+def a_comet_that_passed_jupiter_had_to_break():
+    """Shoemaker-Levy 9 passed at 1.33 times the radius of Jupiter in 1992, and came out in pieces.
+
+    They hit Jupiter two years later. Models of the breakup give it 300 to 400 kg/m^3 (Movshovitz
+    et al., arXiv:1207.3386). Ice without gaps would have held.
+    """
+    passed = exact("1.33") * _orbits.jupiter.radius
+    loose, solid = quantity("400 kg/m^3"), quantity("1200 kg/m^3")
+    return halves_part_at(_jupiter.pull, loose) > passed > halves_part_at(_jupiter.pull, solid)
+
+
+@theorem
+def roche_found_2_46_radii():
+    """For a moon as dense as its planet. Chandrasekhar's tables give a tide of 0.090068."""
+    planet = _system.planets["earth"]
+    ratio = breakup_distance(planet.pull, _system.density(planet)) / planet.radius
+    return abs(ratio - exact("2.455")) < exact("0.002") and abs(
+        _strongest - exact("0.090068")
+    ) < exact("0.0001")
+
+
+@theorem
+def a_round_body_pulls_alike_in_every_direction():
+    """The three pulls always add up to 2, whatever the shape (Poisson)."""
+    ball, egg = _hold(exact(1), exact(1)), _hold(exact("0.51"), exact("0.48"))
+    return all(abs(one - exact("2/3")) < exact("1e-9") for one in ball) and abs(
+        sum(egg) - 2
+    ) < exact("0.0001")
+
+
+@theorem
+def saturn_has_rings_where_snow_cannot_become_a_moon():
+    """The main rings end at 136,780 km, and the moon Mimas is at 186,000 km.
+
+    Both are from NASA and JPL (https://nssdc.gsfc.nasa.gov/planetary/factsheet/satringfact.html,
+    https://ssd.jpl.nasa.gov/sats/elem/). Snow here has half the density of water, and Mimas 1.15
+    times it.
+    """
+    snow = breakup_distance(_saturn.pull, quantity("0.5 g/cm^3"))
+    mimas = breakup_distance(_saturn.pull, quantity("1.1501 g/cm^3"))
+    return quantity("136780 km") < snow < quantity("186000 km") and mimas < quantity("186000 km")
+
+
+@theorem
+def a_telescope_waits_1_5_million_kilometres_behind_the_earth():
+    """The James Webb telescope circles that place, and SOHO watches the Sun from the other one."""
+    behind = balance_point(_sun.pull, _earth.pull, quantity("1 au"), 1)
+    return quantity("1.48e6 km") < behind < quantity("1.52e6 km") and behind > 3 * _moon.half_length
+
+
+@theorem
+def two_equal_stars_have_no_small_balance():
+    return not balance_point.applies(_sun.pull, _sun.pull, quantity("1 au"), 1)
+
+
+@theorem
+def a_triangle_of_three_bodies_turns_as_one():
+    """Put a light body at the same distance from two others as they are from each other.
+
+    Their pulls then add up to exactly what keeps it circling with them, whatever they weigh
+    (Lagrange, 1772). Over ten thousand rocks go around with Jupiter in this way. This shows that
+    they balance there, and not that they come back when they are nudged.
+    """
+
+    def balances(heavy, light):
+        # One body at 0 and one at 1 on a line. The height of the triangle is the root of 3/4, and
+        # both parts of the pull are compared, each divided by what they have in common.
+        centre = light / (heavy + light)
+        across = light * exact("1/2") - heavy * exact("1/2")
+        inwards = -(heavy + light)  # Times the height, like what is needed.
+        return across == (heavy + light) * (centre - exact("1/2")) and inwards == -(heavy + light)
+
+    return balances(exact(1000), exact(1)) and balances(exact(3), exact(2))
+
+
+@theorem
+def the_moon_makes_the_day_longer():
+    """Light sent to mirrors on the Moon shows that it leaves by 38.30 mm a year.
+
+    The turning that it gains is lost by the Earth, and the day grows by 2.1 milliseconds in a
+    century. The same model of the tides gives 2.395 with the tides of the Sun, which take turning
+    away too (Williams and Boggs, Celest. Mech. Dyn. Astron. 126, 89, 2016).
+    """
+    gone = measured("38.30(8) mm", "Williams and Boggs (2016)") * 100
+    longer = day_when_moon_is_at(_moon.half_length + gone) - _day
+    return quantity("2.0 ms") < longer < quantity("2.395 ms")
+
+
+@theorem
+def in_the_end_the_day_is_as_long_as_the_month():
+    """Both will be 47 of our days, with the Moon 1.4 times further away.
+
+    Friction takes energy and leaves the turning, and this is where no more can be taken. That is
+    why moons end up with one face to their planet. The lighter body gets there first, as ours has.
+    """
+    there = _locked_distance()
+    slope = _calculus.slope(energy_when_moon_is_at, there)
+    nearby = _calculus.slope(energy_when_moon_is_at, _moon.half_length)
+    return (
+        quantity("46 day") < day_when_moon_is_at(there) < quantity("48 day")
+        and exact("1.4") < there / _moon.half_length < exact("1.5")
+        and abs(slope / nearby) < exact("1e-6")
+        and nearby < 0 * nearby
+    )

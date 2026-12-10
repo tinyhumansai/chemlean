@@ -127,8 +127,9 @@ def place(planet, time):
     Both have three parts: towards the place of the Sun in the sky at the start of spring, a
     quarter turn on along the orbit of the Earth, and up from that orbit.
 
-    Approximate: the pulls of the other planets add up. Over a few years they move the inner
-    planets by about one part in a thousand of their distance.
+    Approximate: the pulls of the other planets add up. In a `sky` with five planets, after ten
+    years the Earth is off by 0.2 parts in a thousand of its distance, Jupiter by 4, and Saturn
+    by 14.
     """
     size, e = planet.path.half_length, planet.path.eccentricity
     pace = sqrt(_pull_on(planet) / size**3)
@@ -149,7 +150,8 @@ def sky(*names, tick=None):
     """A world with the Sun and the planets that are named, at noon on 1 January 2000.
 
     Each pulls on every other one. The clock ticks every four days unless told otherwise, which
-    is enough for the Earth and what lies beyond it. Mercury needs half a day.
+    is enough for the Earth and what lies beyond it. Mercury needs half a day. The Sun starts at
+    rest, and the planets then make it drift, so measure places from where it is.
     """
     still = (0 * quantity("1 m"),) * 3, (0 * quantity("1 m/s"),) * 3
     # Weighing each body by its own pull makes the gravitational constant 1.
