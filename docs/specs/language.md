@@ -165,7 +165,7 @@ Not every claim that passes is equally strong, so `chemlean` counts those that r
 the numbers in the program:
 
 ```text
-decay.chem.py: ok (3 laws, 12 theorems; resting 4 on measurements, 2 on agreement)
+decay.chem.py: ok (2 laws, 12 theorems; resting 12 on measurements, 1 on agreement)
 ```
 
 - **On measurements:** the claim looked at a number that came from `measured`, however far
