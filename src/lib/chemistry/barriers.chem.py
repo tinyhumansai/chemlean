@@ -337,8 +337,10 @@ def meeting_rate(rate_a, rate_b, radius_a, radius_b):
     """How often, per mole and litre, molecules that spread at these rates come within reach.
 
     `rate_a` and `rate_b` are their diffusion coefficients, and the radii add up to how close
-    they must come (Smoluchowski).
+    they must come (Smoluchowski). The radii must be above zero, and a rate cannot be below it.
     """
+    _not_below_zero(rate_a=rate_a, rate_b=rate_b)
+    _above_zero(radius_a=radius_a, radius_b=radius_b)
     return 4 * pi * (rate_a + rate_b) * (radius_a + radius_b) * _avogadro
 
 
@@ -352,6 +354,11 @@ def diffusion_limit(rate, rate_a, rate_b, radius_a, radius_b, charge_a, charge_b
     """Molecules that react at every meeting go as fast as they can find each other.
 
     Approximate: to a factor of three, for molecules in a liquid that are much bigger than its own.
+
+    The factor of three is read off the two measured cases below, 0.72 and 1.06 of the limit,
+    and the same data are what it is tested on: it is a fit and not a bound that anything
+    independent of them shows. Between two charges, or where a pair is much unlike these two,
+    nothing is claimed.
 
     The width is what the inputs allow: a factor of two cannot be told apart from the measured
     hydroxyl pair with their bounds, and three can. The sum of the radii and the diffusion
@@ -500,6 +507,8 @@ def _let_the_intermediate_come_and_go(first, back, second, time):
 
 def _steady(first, back, second, time):
     """The intermediate goes 50 times as fast as it comes, and the time is 200 times its life."""
+    _not_below_zero(first=first, back=back, second=second)
+    _above_zero(time=time)
     return 50 * first <= back + second and time * (back + second) >= 200
 
 
@@ -534,6 +543,8 @@ def _let_two_steps_follow_each_other(first, second, time):
 
 def _one_is_far_slower(first, second, time):
     """One step is 50 times slower than the other, and the time is 100 times what that takes."""
+    _not_below_zero(first=first, second=second)
+    _above_zero(time=time)
     return 50 * min(first, second) <= max(first, second) and time * max(first, second) >= 100
 
 
