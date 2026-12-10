@@ -108,12 +108,12 @@ def _counted_freezing_drop(solvent, molality):
     mixing = log(_counted_ratio(_SITES, solutes))
     low, high = melts / 2, melts
     for _ in range(30):
-        middle = (low + high) / 2
-        ice_to_liquid = _thermodynamics.gibbs_change(heat, middle, heat / melts)
-        if ice_to_liquid - _R * middle * mixing > 0 * heat:
-            low = middle
+        halfway = (low + high) / 2
+        ice_to_liquid = _thermodynamics.gibbs_change(heat, halfway, heat / melts)
+        if ice_to_liquid - _R * halfway * mixing > 0 * heat:
+            low = halfway
         else:
-            high = middle
+            high = halfway
     return melts - (low + high) / 2
 
 
