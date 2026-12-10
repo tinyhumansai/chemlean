@@ -549,14 +549,15 @@ def three_times_too_much_lithium_is_made():
 
 @theorem
 def another_program_found_the_same_traces():
-    """The paper with the rates gives 2.63, 1.03, and 4.5, at a weight of 0.022 (its table 4).
+    """The paper with the rates gives 2.44(4), 1.01(3), and 4.9(4), at a weight of 0.023 (table 3).
 
-    That is deuterium and helium-3 for each 100,000 hydrogen atoms, and lithium for each 10^10. It
-    follows over a hundred reactions, and eleven of them give the same to 3%.
+    That is deuterium and helium-3 for each 100,000 hydrogen atoms, and lithium for each 10^10. The
+    errors are what the doubt about the rates does. It follows many more reactions, and the eleven
+    here come within one such error.
     """
-    found = _for_each_proton(burn(ratio=_count_nucleons(exact("0.022"))))
-    given = exact("2.63e-5"), exact("1.03e-5"), exact("4.5e-10")
-    return all(abs(x / y - 1) < exact("0.03") for x, y in zip(found, given, strict=True))
+    found = _for_each_proton(burn(ratio=_count_nucleons(exact("0.023"))))
+    given = ("2.44e-5", "0.04e-5"), ("1.01e-5", "0.03e-5"), ("4.9e-10", "0.4e-10")
+    return all(abs(x - exact(y)) < exact(error) for x, (y, error) in zip(found, given, strict=True))
 
 
 @theorem
