@@ -165,10 +165,10 @@ def critical_temperature(number, frequency):
 
     `frequency` is the angular frequency of the trap, the same in all directions or the
     geometric mean. Approximate: a finite number of levels lowers the true value by
-    0.73 N^(-1/3), which is 3.4% for ten thousand atoms (3.6% by counting).
+    0.73 N^(-1/3), which is 3.4% for ten thousand atoms (3.5% by counting).
 
-    `within` is that gap at the edge of the range with a little room: 0.036 for 10,000 atoms, and
-    less for more. The counting halves its span ten times, so the answer is known to a part in a
+    `within` is that gap at the edge of the range with a little room: 0.035 for 10,000 atoms, and
+    less for more (0.0015 at a hundred million). The counting halves its span ten times, so the answer is known to a part in a
     thousand: with twice as many halvings it moves by less than 0.0005.
     """
     _need(frequency=frequency)
