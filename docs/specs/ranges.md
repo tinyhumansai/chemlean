@@ -227,7 +227,7 @@ library tries every law here both inside its range and outside it.
 | `numbers_add_up_to_the_charge` | `oxidation` | There is one number for each atom of the species. |
 | `electrons_lost_equal_electrons_gained` | `oxidation` | Every species in the reaction is drawn (or one atom), and no bond is a close call. |
 | `half_reactions_add_up` | `oxidation` | The first half-reaction gives off electrons and the second takes them up. |
-| `dissolves_in` | `oxidation` | Both couples are in the table. |
+| `dissolves_in` | `oxidation` | The first couple is a metal and its ion, and the second takes up hydrogen ions. |
 | `gibbs_energy_adds` | `oxidation` | The steps' half-reactions, added up, make the whole half-reaction, or several of it. |
 | `disproportionates` | `oxidation` | The first half-reaction makes the species, and the second uses it up. |
 | `eyring` | `barriers` | The barrier is over ten times the thermal energy, so few molecules are at the top. |
