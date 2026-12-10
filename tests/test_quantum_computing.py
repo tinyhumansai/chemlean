@@ -1,5 +1,6 @@
 """What the programs on computing with qubits refuse, and checks that share no code with them."""
 
+import random
 from collections.abc import Callable
 from typing import Any
 
@@ -169,3 +170,183 @@ def test_the_small_surface_code_mends_only_one_kind_of_pair(mending: Any) -> Non
     flips, signs = (list(mending.errors_on(9, 1, letter)) for letter in "XZ")
     assert mending.can_mend(surface, [a @ b for a in flips for b in signs])
     assert not mending.can_mend(surface, mending.errors_on(9, 2, "X"))
+
+
+def test_places_bits_and_counts_are_whole_numbers(q: Any, tables: Any) -> None:
+    for place in (HALF, "a", None):
+        with pytest.raises(ChemError, match="whole number"):
+            q.flip(place)
+        with pytest.raises(ChemError, match="cannot measure"):
+            q.measure(q.start(2), place)
+        with pytest.raises(ChemError, match="cannot act on qubits"):
+            tables.apply(tables.start(2), "hadamard", place)
+        with pytest.raises(ChemError, match="whole number of qubits"):
+            q.start(place)
+    with pytest.raises(ChemError, match="cannot measure"):
+        q.measure(q.start(2), "ZI")
+    with pytest.raises(ChemError, match="read it with `pauli`"):
+        tables.measure(tables.start(2), "ZI")
+
+
+def test_an_empty_state_has_no_qubits(q: Any, mending: Any) -> None:
+    info = use("quantum_information")
+    for call in (q.count, info.teleported, mending.looked_after):
+        with pytest.raises(ChemError, match="nothing is in this state"):
+            call({})
+    with pytest.raises(ChemError, match="same number of qubits"):
+        q.count({(0, 1): turn(0), (0,): turn(0)})
+
+
+def test_words_and_products_are_checked(q: Any, tables: Any, mending: Any) -> None:
+    for word in (None, 5):
+        with pytest.raises(ChemError, match="letters I, X, Y, and Z"):
+            tables.pauli(word)
+    for letter in ("XY", "", "Q", None):
+        with pytest.raises(ChemError, match="one of the letters"):
+            tables.single(letter, 0, 2)
+    for count, x, z in ((2, 7, 0), (2, 0, -1), (0, 0, 0), (HALF, 0, 0)):
+        with pytest.raises(ChemError, match="one bit for each"):
+            tables.Pauli(count, x, z)
+    with pytest.raises(ChemError, match="3 qubits cannot act on a state of 2"):
+        tables.done_to(q.start(2), tables.pauli("XXX"))
+    with pytest.raises(ChemError, match="list of words"):
+        mending.Code(None, "XXX", "ZII")
+    with pytest.raises(ChemError, match="list of words"):
+        mending.Code("ZZ", "XXX", "ZII")
+
+
+def test_algorithms_name_what_is_wrong(q: Any) -> None:
+    algorithms = use("quantum_algorithms")
+    for base in (exact("7.5"), "a", None):
+        with pytest.raises(ChemError, match="base"):
+            algorithms.rounds_found(base, 15)
+    for count in (0, -1, 9, HALF):
+        with pytest.raises(ChemError, match="`count` is from 1 to 8"):
+            algorithms.rounds_found(7, 15, count)
+    for count in (0, -1, HALF):
+        with pytest.raises(ChemError, match="`count`"):
+            algorithms.steps_to_repeat(7, 15, 0, count)
+    with pytest.raises(ChemError, match="question is a function"):
+        algorithms.all_alike(2, None)
+    with pytest.raises(ChemError, match="question is a function"):
+        algorithms.added_into(q.start(3), 1, None)
+    with pytest.raises(ChemError, match="whole number"):
+        algorithms.fourier(-1, 5)
+
+
+def test_short_formulas_are_refused_where_they_were_not_compared() -> None:
+    info, algorithms = use("quantum_information"), use("quantum_algorithms")
+    tables, mending = use("stabilizers"), use("error_correction")
+    for formula, inside, outside in (
+        (info.errors_in_the_key, (exact(1),), (exact("11/10"),)),
+        (info.errors_in_the_key, (exact(0),), (exact("-1/10"),)),
+        (algorithms.chance_to_find, (6, 12), (6, 13)),
+        (algorithms.chance_to_find, (1, 0), (0, 0)),
+        (algorithms.chance_to_find, (2, 1), (2, exact(1))),  # Steps are counted, as in the circuit.
+        (tables.chance_of_each, (12, ()), (13, ())),
+        (tables.chance_of_each, (1, ()), (exact(1), ())),
+        (mending.three_fail, (exact(0),), (exact("-1/10"),)),
+        (mending.three_fail, (exact(1),), (exact("11/10"),)),
+    ):
+        assert formula.applies(*inside)
+        assert not formula.applies(*outside)
+
+
+# From here on nothing is taken from the programs but the answers that are checked. States are
+# lists of plain complex numbers, and gates are written out by hand.
+
+Vector = list[complex]
+X, Y, Z = ((0, 1), (1, 0)), ((0, -1j), (1j, 0)), ((1, 0), (0, -1))
+ROOT = 0.5**0.5
+ALONE: dict[str, Any] = {
+    "hadamard": ((ROOT, ROOT), (ROOT, -ROOT)),
+    "quarter": ((1, 0), (0, 1j)),
+    "flip": X,
+    "sign_flip": Z,
+}
+
+
+def on_one(vector: Vector, matrix: Any, place: int, count: int) -> Vector:
+    """A matrix on one qubit. The first qubit is the largest place of the index."""
+    bit = 1 << (count - 1 - place)
+    return [
+        matrix[bool(k & bit)][0] * vector[k & ~bit] + matrix[bool(k & bit)][1] * vector[k | bit]
+        for k in range(len(vector))
+    ]
+
+
+def after_step(vector: Vector, step: tuple[Any, ...], count: int) -> Vector:
+    name, *places = step
+    if name != "controlled_not":
+        return on_one(vector, ALONE[name], places[0], count)
+    control, target = (1 << (count - 1 - place) for place in places)
+    return [vector[k ^ target] if k & control else vector[k] for k in range(len(vector))]
+
+
+def after_word(vector: Vector, word: str, count: int) -> Vector:
+    for place, letter in enumerate(word.removeprefix("-")):
+        if letter != "I":
+            vector = on_one(vector, {"X": X, "Y": Y, "Z": Z}[letter], place, count)
+    return [-x for x in vector] if word.startswith("-") else vector
+
+
+def close(one: Vector, other: Vector) -> bool:
+    return all(abs(a - b) < 1e-9 for a, b in zip(one, other, strict=True))
+
+
+def test_tables_say_what_plain_vectors_say(tables: Any) -> None:
+    """Circuits and measurements of X, Y, and Z at random, with signs, and the state after each."""
+    dice = random.Random(1997)
+    seen = {1: 0, 2: 0}  # How often a result was sure, and how often it was open.
+    for _ in range(40):
+        count = dice.randint(2, 5)
+        table, vector = tables.start(count), [1 + 0j] + [0j] * (2**count - 1)
+        for _ in range(4):
+            for _ in range(dice.randint(1, 12)):
+                name = dice.choice([*ALONE, "controlled_not"])
+                places = dice.sample(range(count), 2 if name == "controlled_not" else 1)
+                table = tables.apply(table, name, *places)
+                vector = after_step(vector, (name, *places), count)
+            word = dice.choice(["", "-"]) + "".join(dice.choice("IXYZ") for _ in range(count))
+            results = tables.measure(table, tables.pauli(word))
+            moved = after_word(vector, word, count)
+            left = {}
+            for result in (1, -1):
+                part = [(a + result * b) / 2 for a, b in zip(vector, moved, strict=True)]
+                chance = sum(abs(x) ** 2 for x in part)
+                if chance > 1e-9:
+                    left[result] = chance, [x / chance**0.5 for x in part]
+            assert set(results) == set(left)
+            seen[len(left)] += 1
+            for result, (chance, after) in left.items():
+                assert abs(float(results[result][0]) - chance) < 1e-9
+                for check in results[result][1]:
+                    assert close(after_word(after, check.word, count), after)
+            result = dice.choice(list(left))
+            table, vector = results[result][1], left[result][1]
+    assert min(seen.values()) > 20
+
+
+def test_one_part_of_a_lopsided_state_can_be_teleported(q: Any) -> None:
+    """Its first qubit is moved, and the other two must notice nothing.
+
+    A pair looks the same from both sides, so it cannot tell whether the parts were mixed up.
+    """
+    state = q.run(
+        q.start(3),
+        q.turned(0, exact("1/6")),
+        q.controlled_not(0, 1),
+        q.eighth(1),
+        q.hadamard(2),
+        q.controlled(q.turned(2, exact("1/3")), 0),
+        q.quarter(0),
+    )
+    plain = {bits: complex(float(x.re), float(x.im)) for bits, x in state.items()}
+    assert len(set(map(abs, plain.values()))) > 2
+    found = use("quantum_information").teleported(state)
+    assert len(found) == 4
+    for chance, after in found.values():
+        assert chance == exact("1/4")
+        assert set(after) == set(plain)
+        for bits, x in after.items():
+            assert abs(complex(float(x.re), float(x.im)) - plain[bits]) < 1e-12
