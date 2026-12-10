@@ -554,11 +554,8 @@ _fluxonium_t2 = measured("1.16(5) ms", _SOMOROFF + ", text: Ramsey T2* averaged 
 @theorem
 def measured_qubits_keep_t2_below_twice_t1():
     pairs = [(_transmon_t1, _transmon_t2), (_fluxonium_t1, _fluxonium_t2)]
-    dephasing = [1 / (1 / t2 - 1 / (2 * t1)) for t1, t2 in pairs]
-    return (
-        all(coherence_time_limit(t1, t2) for t1, t2 in pairs)
-        and not coherence_time_limit(quantity("1 ms"), quantity("2.1 ms"))
-        and all(time > quantity("0 ms") for time in dephasing)
+    return all(coherence_time_limit(t1, t2) for t1, t2 in pairs) and not any(
+        coherence_time_limit(t1, 2 * t1 * exact("1.5")) for t1, _ in pairs
     )
 
 

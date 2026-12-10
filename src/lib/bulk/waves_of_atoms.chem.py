@@ -111,14 +111,11 @@ def _ring_spring(stiffness, bond, ring):
     """The pull between two atoms of a ring of length `ring`, felt only by neighbours."""
 
     def pull(one, other):
-        away = other.place[0] - one.place[0]
-        if away > ring / 2:
-            away -= ring
-        if away < -ring / 2:
-            away += ring
-        if away > bond * 3 / 2 or away < -bond * 3 / 2:
-            return [0 * stiffness * bond]
-        return [stiffness * (away - bond if away > 0 * away else away + bond)]
+        for wrap in (0 * ring, ring, -ring):
+            away = other.place[0] - one.place[0] + wrap
+            if abs(away) < bond * 3 / 2:
+                return [stiffness * (away - bond if away > 0 * away else away + bond)]
+        return [0 * stiffness * bond]
 
     return pull
 

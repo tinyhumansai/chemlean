@@ -85,8 +85,8 @@ def excited_atoms(frequency, temperature):
 
     The level n has energy n hbar w above the lowest, and (n+1)(n+2)/2 states. Bosons fill each
     state as `identical_particles.mean_occupation` says, with the lowest state as filling
-    level. Levels are added up until one state holds less than 1e-14 of an atom. The rest hold under a
-    millionth of an atom together.
+    level. Levels are added up until one state holds less than 1e-14 of an atom. The rest hold
+    under a millionth of an atom together.
     """
     quantum = _hbar * frequency
     total, n = exact(0), 1
@@ -188,7 +188,7 @@ def roton_spectrum(gap, wave_number, effective_mass, atom_mass, sound):
         for p in momenta
     ]
     phonon = _hbar * wave_number / 10
-    return [(phonon, sound * phonon)] + rotons
+    return [(phonon, sound * phonon), *rotons]
 
 
 def free_spectrum(atom_mass):
@@ -266,7 +266,7 @@ _four_fifths = 1 - excited_atoms(_FREQUENCY, _critical * exact("4/5")) / _NUMBER
 
 @theorem
 def the_excited_levels_of_a_trap_hold_what_the_critical_temperature_says():
-    """At the critical temperature that was found, they hold the 30,000 atoms; at half of it, few."""
+    """At the critical temperature found, they hold the 30,000 atoms; at half of it, few."""
     return abs(excited_atoms(_FREQUENCY, _critical) - _NUMBER) < 100 and (
         excited_atoms(_FREQUENCY, _critical / 2) < _NUMBER / 7
     )
@@ -274,7 +274,7 @@ def the_excited_levels_of_a_trap_hold_what_the_critical_temperature_says():
 
 @theorem
 def a_thousand_atoms_are_too_few_for_the_formula():
-    """A thousand atoms differ from the formula by about 7%, so it is refused. `gap` says how far."""
+    """A thousand atoms are 7% off the formula, so it is refused. `gap` says how far."""
     case = (1_000, 2 * pi * quantity("100 Hz"))
     return (
         critical_temperature.applies(_NUMBER, _FREQUENCY)
@@ -348,7 +348,7 @@ def helium_would_condense_at_3_1_kelvin_as_an_ideal_gas_but_does_so_at_2_17():
 
 @theorem
 def laser_cooling_reaches_145_microkelvin_for_rubidium():
-    """Steck gives 145.57 uK. He worked it out from the same lifetime, so this checks the formula."""
+    """Steck gives 145.57 uK, worked out from the same lifetime, so this checks the formula."""
     return abs(doppler_limit(_rb_lifetime) - quantity("145.57 uK")) < quantity("0.4 uK")
 
 
