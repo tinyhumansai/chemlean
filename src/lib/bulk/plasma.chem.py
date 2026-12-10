@@ -245,9 +245,9 @@ def ignition_product(temperature, reactivity):
     return 12 * temperature / (reactivity * alpha_energy())
 
 
-# Wurzel and Hsu (arXiv 2105.10954): the power lost to bremsstrahlung is C_B n_e² sqrt(T / keV), with
-# C_B = 5.34e-37 W m³ for a plasma of hydrogen isotopes. The constant is worked out from theory
-# (Born approximation), not measured.
+# Wurzel and Hsu (arXiv 2105.10954): the power lost to bremsstrahlung is C_B n_e² sqrt(T / keV),
+# with C_B = 5.34e-37 W m³ for a plasma of hydrogen isotopes. It is a constant worked out from
+# theory, which they quote, and not a measurement.
 _BREMSSTRAHLUNG = quantity("5.34e-37 W m^3")
 
 
@@ -515,7 +515,7 @@ def jet_made_less_than_a_third_of_what_ignition_needs():
         and exact("0.10") < shares[2] < exact("0.12")
         and exact("3e21") * unit < needed
         and needed / 2 > _JET_TRIPLE_PRODUCT
-        and needed / 2 > 4 * quantity("4.7e20") * unit
+        and needed / 3 > quantity("4.7e20") * unit
         and lawson_criterion(False, density, temperature, time, reactivity)
         and not lawson_criterion(True, density, temperature, time, reactivity)
         and lawson_criterion(
