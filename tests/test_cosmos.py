@@ -1,0 +1,221 @@
+"""What the sky programs of the library refuse, and what they used to get wrong."""
+
+from typing import Any
+
+import pytest
+
+from chemlean import ChemError, exact, measured, quantity, use
+
+SOURCE = "test"
+MEV = quantity("1 MeV")
+
+
+def test_tully_fisher_constant_is_measured_so_the_factor_of_three_is_only_ruled_out_or_not() -> (
+    None
+):
+    """47 +- 6 is a fit, so it carries bounds, and with them no galaxy is decided to be within 3."""
+    g = use("galaxies")
+    mass, speed = g.baryon_mass(exact("10"), exact("3")), measured("131.2(49) km/s", SOURCE)
+    assert g.tully_fisher_constant.measured
+    assert g.tully_fisher(mass, speed)
+    assert not g.tully_fisher(10 * mass, speed)
+    with pytest.raises(ChemError, match="bounds overlap"):
+        assert (
+            g.tully_fisher_constant * speed**4 / 3 < mass < 3 * g.tully_fisher_constant * speed**4
+        )
+
+
+@pytest.mark.parametrize("speed", ["49 km/s", "30 km/s", "-100 km/s"])
+def test_tully_fisher_is_refused_below_50_kilometres_a_second(speed: str) -> None:
+    g = use("galaxies")
+    assert not g.tully_fisher.applies(g.baryon_mass(exact("10"), exact("3")), quantity(speed))
+
+
+def test_tully_fisher_reaches_the_range_through_the_bounds_of_the_speed() -> None:
+    g = use("galaxies")
+    mass = g.baryon_mass(exact("10"), exact("3"))
+    assert g.tully_fisher.applies(mass, measured("45(2) km/s", SOURCE))
+    assert not g.tully_fisher.applies(mass, measured("40(2) km/s", SOURCE))
+    assert not g.tully_fisher.applies(-mass, quantity("100 km/s"))
+
+
+def test_a_speed_with_no_unit_is_refused_by_the_tully_fisher_range() -> None:
+    g = use("galaxies")
+    with pytest.raises(ChemError, match="cannot"):
+        g.tully_fisher.applies(g.baryon_mass(exact("10"), exact("3")), 100)
+
+
+def test_the_jeans_range_is_closed_for_zero_and_negative_gas() -> None:
+    g = use("galaxies")
+    speed, density = quantity("0.2 km/s"), quantity("1e-18 kg/m^3")
+    long = 2 * g.jeans_length(speed, density)
+    assert g.doubling_time.applies(speed, density, long)
+    assert not g.doubling_time.applies(-speed, density, long)
+    assert not g.doubling_time.applies(speed, -density, long)
+    assert not g.doubling_time.applies(speed, density, -long)
+    with pytest.raises(ChemError, match="the density must be above zero"):
+        g.jeans_length(speed, -density)
+
+
+def test_growth_of_lumps_is_refused_for_an_end_at_zero_or_below() -> None:
+    """A last size of 0 used to be answered with a growth of 0."""
+    g = use("galaxies")
+    assert g.growth_factor.applies(exact("1/20"), exact("1/5"))
+    assert not g.growth_factor.applies(exact("1/20"), exact(0))
+    assert not g.growth_factor.applies(exact("1/20"), exact("-1/5"))
+
+
+def test_a_lens_must_be_nearer_than_its_source() -> None:
+    g = use("galaxies")
+    with pytest.raises(ChemError, match="the lens must be nearer than the source"):
+        g.distances("0.9", "0.2")
+    with pytest.raises(ChemError, match="the redshift must not be below zero"):
+        g.comoving_distance(exact("-1/2"))
+
+
+def test_the_free_fall_time_is_refused_for_negative_density() -> None:
+    g = use("galaxies")
+    assert not g.free_fall_time.applies(quantity("-1e-18 kg/m^3"))
+
+
+def test_a_round_mass_needs_a_positive_radius_and_pull() -> None:
+    g = use("galaxies")
+    with pytest.raises(ChemError, match="the radius must be above zero"):
+        g.circular_speed(quantity("1 m^3 s^-2"), quantity("-1 m"))
+    with pytest.raises(ChemError, match="the pull must be above zero"):
+        g.circular_speed(quantity("0 m^3 s^-2"), quantity("1 m"))
+
+
+def test_the_neutron_share_is_refused_above_5_mev_and_for_odd_families() -> None:
+    f = use("first_minutes")
+    with pytest.raises(ChemError, match="start at 5 MeV"):
+        f.neutron_share(6 * MEV, 3)
+    with pytest.raises(ChemError, match="the temperature must be above zero: it is -1"):
+        f.neutron_share(-MEV, 3)
+    for families in (0, -1, 2.5):
+        with pytest.raises(ChemError, match="whole number from 1 up"):
+            f.age_at(MEV, families)
+    with pytest.raises(ChemError, match="whole number from 1 up"):
+        f.freeze_out_temperature(0)
+
+
+def test_the_radiation_rate_stops_at_10_mev_where_muons_begin() -> None:
+    f = use("first_minutes")
+    assert f.radiation_rate.applies(quantity("9.9 MeV"), 3)
+    assert not f.radiation_rate.applies(quantity("10 MeV"), 3)
+    assert not f.radiation_rate.applies(quantity("100 MeV"), 3)
+    assert f.weak_rate.applies(quantity("9.9 MeV"))
+    assert not f.weak_rate.applies(quantity("10 MeV"))
+
+
+@pytest.mark.parametrize("temperature", ["0 MeV", "-1 MeV"])
+def test_the_rate_ranges_are_closed_for_zero_and_negative_temperatures(temperature: str) -> None:
+    """Both used to be open below 51 keV, which a negative temperature satisfies."""
+    f = use("first_minutes")
+    assert not f.radiation_rate.applies(quantity(temperature), 3)
+    assert not f.weak_rate.applies(quantity(temperature))
+    assert not f.radiation_rate.applies(MEV * 2, 0)
+
+
+def test_the_bottleneck_search_refuses_a_ratio_it_cannot_reach() -> None:
+    """A ratio outside 3e-15 to 2e-3 used to be answered with the end of the search."""
+    f = use("first_minutes")
+    for ratio in ("1e-20", "1e-2"):
+        with pytest.raises(ChemError, match="from 3e-15 to 2e-3"):
+            f.bottleneck_temperature(exact(ratio))
+    with pytest.raises(ChemError, match="baryons per photon must be above zero"):
+        f.bottleneck_temperature(exact(-1))
+    assert (
+        quantity("0.080 MeV")
+        < f.bottleneck_temperature(f.baryons_per_photon)
+        < quantity("0.085 MeV")
+    )
+
+
+def test_deuterium_in_balance_needs_a_share_of_protons_from_0_to_1() -> None:
+    f = use("first_minutes")
+    with pytest.raises(ChemError, match="from 0 to 1"):
+        f.deuterium_per_neutron(quantity("0.1 MeV"), f.baryons_per_photon, exact(2))
+
+
+def test_helium_and_deuterium_laws_are_closed_for_negative_inputs() -> None:
+    f = use("first_minutes")
+    t, ratio = quantity("0.05 MeV"), f.baryons_per_photon
+    assert f.neutrons_end_up_in_helium.applies(exact("0.25"), exact("1/7"), t, ratio)
+    assert not f.neutrons_end_up_in_helium.applies(exact("0.25"), exact("-1/7"), t, ratio)
+    assert not f.neutrons_end_up_in_helium.applies(exact("0.25"), exact("1/7"), -t, ratio)
+    assert not f.photons_hold_deuterium_back.applies(exact("-1"), quantity("0.1 MeV"), ratio)
+    assert not f.photons_hold_deuterium_back.applies(exact(0), -quantity("0.1 MeV"), ratio)
+
+
+def test_the_ionised_share_keeps_its_digits_when_the_gas_is_nearly_all_free() -> None:
+    """The textbook root lost every digit above 5000 K, and the Saha law then could not decide."""
+    o = use("oldest_light")
+    t = quantity("5000 K")
+    atoms = o.hydrogen_atoms(t / quantity("2.7255 K") - 1)
+    share = o.ionised_share(t, atoms)
+    assert share.error < share.value * exact("1e-6")
+    assert o.saha.applies(share, t, atoms)
+    assert o.saha(share, t, atoms)
+
+
+def test_the_saha_range_ends_between_6000_and_6500_kelvin_where_helium_joins() -> None:
+    o = use("oldest_light")
+    background = quantity("2.7255 K")
+    for kelvin, expected in (("6000 K", True), ("6500 K", False)):
+        t = quantity(kelvin)
+        atoms = o.hydrogen_atoms(t / background - 1)
+        assert o.saha.applies(o.ionised_share(t, atoms), t, atoms) is expected
+
+
+def test_the_saha_range_is_closed_for_shares_and_temperatures_out_of_bounds() -> None:
+    o = use("oldest_light")
+    t, atoms = quantity("3000 K"), o.hydrogen_atoms(1089)
+    assert not o.saha.applies(exact(1), t, atoms)
+    assert not o.saha.applies(exact(0), t, atoms)
+    assert not o.saha.applies(exact("1/2"), -t, atoms)
+    assert not o.saha.applies(exact("1/2"), t, -atoms)
+
+
+def test_photon_density_range_is_closed_for_zero_and_negative_temperatures() -> None:
+    o = use("oldest_light")
+    assert o.photon_density.applies(quantity("1e9 K"))
+    assert not o.photon_density.applies(quantity("0 K"))
+    assert not o.photon_density.applies(quantity("-3 K"))
+
+
+def test_the_sky_distances_refuse_what_has_no_meaning() -> None:
+    o = use("oldest_light")
+    for bad in (-1, exact("-1/2")):
+        with pytest.raises(ChemError, match="the redshift must not be below zero"):
+            o.comoving_distance(bad)
+    with pytest.raises(ChemError, match="whole number from 1 up"):
+        o.comoving_distance(exact(10), slices=0)
+    with pytest.raises(ChemError, match="below it"):
+        o.sound_horizon(exact(10**7))
+    with pytest.raises(ChemError, match="the temperature must be above zero"):
+        o.radiation_share(quantity("-2.7 K"))
+    with pytest.raises(ChemError, match="the redshift must be above -1"):
+        o.hydrogen_atoms(-2)
+
+
+def test_a_negative_deviation_is_judged_by_its_size() -> None:
+    """-5 ppm of the peak used to pass trivially, and so did -5000 ppm."""
+    o = use("oldest_light")
+    peak = quantity("1 J")
+    assert o.perfect_blackbody(peak / 20000, peak)
+    assert not o.perfect_blackbody(-peak / 100, peak)
+    with pytest.raises(ChemError, match="the peak must be above zero"):
+        o.perfect_blackbody(peak / 20000, -peak)
+
+
+def test_tully_fisher_takes_a_heavy_galaxy_and_refuses_one_nine_times_too_heavy() -> None:
+    """SPARC table 1: F574-1 is 1.85 times the rule, and UGC 7125 is 8.8 times."""
+    galaxies = use("galaxies")
+
+    def holds(light: str, gas: str, speed: str) -> Any:
+        mass_ = galaxies.baryon_mass(measured(light, "SPARC"), measured(gas, "SPARC"))
+        return galaxies.tully_fisher(mass_, measured(f"{speed} km/s", "SPARC"))
+
+    assert holds("6.537(596)", "3.524(1)", "97.8(41)")
+    assert not holds("2.712(80)", "4.629(1)", "65.2(21)")

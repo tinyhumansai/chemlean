@@ -1,9 +1,10 @@
 # bulk
 
-Matter in bulk: gases, fluids, solids, phases, thermodynamics, statistical mechanics, flowing heat, the surfaces of liquids, diffusion, magnets, the conduction of electricity, and superconductivity, and two programs that follow gas shell by shell. It builds on `foundations` (`calculus`, `constants`, `probability`, `simulation`), `quantum` (`angular_momentum`, `identical_particles`, `magnetic_moments`, `matter_waves`, `superposition`), `nuclei` (`isotopes`), `chemistry` (`matter`), `motion` (`mechanics`), `atoms` (`hydrogen`), `fields` (`light`, `magnetism`), and `particles` (`particles`). `chemistry`, `cosmos`, `fields`, and `quantum` in turn use `statistical_mechanics` or `thermodynamics` from here.
+Matter in bulk: gases, fluids, solids, phases, thermodynamics, statistical mechanics, flowing heat, the surfaces of liquids, diffusion, magnets, the conduction of electricity, bands, waves of atoms, plasma, and superconductivity, and two programs that follow gas shell by shell. It builds on `foundations` (`calculus`, `constants`, `matrices`, `probability`, `simulation`), `quantum` (`angular_momentum`, `identical_particles`, `magnetic_moments`, `matter_waves`, `schrodinger`, `superposition`), `nuclei` (`isotopes`), `chemistry` (`conjugation`, `matter`), `motion` (`interacting_bodies`, `mechanics`, `oscillations`), `atoms` (`hydrogen`), `fields` (`electromagnetism`, `light`, `magnetism`), `cosmos` (`expansion`), and `particles` (`particles`). `chemistry`, `cosmos`, `fields`, and `quantum` in turn use `statistical_mechanics` or `thermodynamics` from here.
 
 | Program | What it claims |
 | --- | --- |
+| [`bands`](bands.chem.py) | Bloch waves on a ring give a cosine band whose bottom acts as an effective mass, counting electrons tells metals from insulators, and thermal filling of silicon's bands gives its carriers, the step across a p-n junction and the current of a diode. |
 | [`blast_waves`](blast_waves.chem.py) | A great explosion in air from little matter (Taylor and Sedov): the flow is checked against the gas equations. |
 | [`colliding_molecules`](colliding_molecules.chem.py) | Molecules as hard balls in a box, followed from one collision to the next; energy is kept. |
 | [`conduction`](conduction.chem.py) | Electrons pushed by a field and stopped by collisions give conductivity, the Hall coefficient (with the wrong sign for beryllium and zinc), the Lorenz number pi^2/3 (k/e)^2, and Hall steps of h/(n e^2). |
@@ -15,12 +16,14 @@ Matter in bulk: gases, fluids, solids, phases, thermodynamics, statistical mecha
 | [`magnetic_materials`](magnetic_materials.chem.py) | Curie's law, the Brillouin function, Curie-Weiss, and Langevin diamagnetism, checked against measured susceptibilities of oxygen, Mn and Gd salts, gadolinium, and helium. |
 | [`moving_gas`](moving_gas.chem.py) | Gas pushing gas, followed shell by shell from Newton's laws alone, compared with the blast wave. |
 | [`phases`](phases.chem.py) | Solids, liquids, and gases, and the heat to change between them: Clausius-Clapeyron and latent heat. |
+| [`plasma`](plasma.chem.py) | Free charges shield each other, swing at the plasma frequency, turn back radio waves, and ionize by Saha's equation, and a fusion plasma ignites by Lawson's condition. |
 | [`solids`](solids.chem.py) | Crystals and how solids stretch, warm up, and diffract: Bragg, Hooke, and Dulong-Petit. |
 | [`statistical_mechanics`](statistical_mechanics.chem.py) | Many particles in thermal equilibrium: the Boltzmann distribution and the Stefan-Boltzmann law. |
 | [`superconductivity`](superconductivity.chem.py) | Metals that carry current without loss: the energy gap, flux quanta, and one ratio for all metals, to 5%, when the attraction is weak (lead and mercury are left out). |
 | [`surfaces`](surfaces.chem.py) | A surface costs tension times area of energy, which sets the pressure in a drop, the climb in a thin tube, the break-up of a jet, and the vapour over a small drop. |
 | [`thermodynamics`](thermodynamics.chem.py) | Energy, entropy, and direction: the first and second laws, spontaneity, and the Carnot limit. |
 | [`viscous_flow`](viscous_flow.chem.py) | Flow with friction: the Navier-Stokes equations checked at points, and Stokes drag. |
+| [`waves_of_atoms`](waves_of_atoms.chem.py) | Waves along atoms on springs give the speed of sound, a gap between two kinds of atoms, the Debye heat capacity of a solid (T^3 when cold, 3R when warm), and thermal expansion from lopsided bonds. |
 
 ## How to check
 

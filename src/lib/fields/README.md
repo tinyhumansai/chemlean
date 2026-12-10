@@ -1,6 +1,6 @@
 # fields
 
-Electric and magnetic fields and light: Maxwell's equations, static fields, the fields of currents, charges that fields steer, circuits, coils, optics, polarization, lasers, photon scattering, and noise. It builds on `foundations` (`calculus`, `constants`, `errors`, `matrices`, `probability`, `simulation`), `quantum` (`angular_momentum`, `matter_waves`, `quantum_electrodynamics`, `spin`), `particles` (`interactions`, `particles`), `motion` (`mechanics`, `relativity`), `atoms` (`hydrogen`), `nuclei` (`isotopes`), and `bulk` (`diffusion`, `statistical_mechanics`). `bulk`, `nuclei`, and `quantum` in turn use `light` or `electromagnetism` from here.
+Electric and magnetic fields and light: Maxwell's equations, static fields, the fields of currents, charges that fields steer, circuits, coils, optics, polarization, lasers, light from charges that speed up, photon scattering, and noise. It builds on `foundations` (`calculus`, `constants`, `errors`, `matrices`, `probability`, `simulation`, `spacetime`), `quantum` (`angular_momentum`, `matter_waves`, `quantum_electrodynamics`, `spin`), `particles` (`interactions`, `particles`), `motion` (`mechanics`, `relativity`), `atoms` (`hydrogen`), `nuclei` (`isotopes`), and `bulk` (`diffusion`, `statistical_mechanics`). `bulk`, `nuclei`, and `quantum` in turn use `light` or `electromagnetism` from here.
 
 | Program | What it claims |
 | --- | --- |
@@ -18,6 +18,7 @@ Electric and magnetic fields and light: Maxwell's equations, static fields, the 
 | [`optics`](optics.chem.py) | Light at surfaces, lenses, slits, and gratings: reflection, Snell's law, the thin lens, and gratings. |
 | [`photon_scattering`](photon_scattering.chem.py) | A photon meets matter: Compton and Rayleigh scattering. |
 | [`polarization`](polarization.chem.py) | Which way light shakes, and how filters and crystals change it: Malus's law, and filters only take away. |
+| [`radiating_charges`](radiating_charges.chem.py) | A charge that accelerates radiates the power q^2 a^2 / (6 pi eps0 c^3) when slow and gamma^4 or gamma^6 times that when fast, which gives antennas, a classical atom that would collapse in 16 ps, synchrotron loss, and Thomson scattering. |
 
 ## How to check
 

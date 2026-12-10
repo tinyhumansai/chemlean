@@ -72,6 +72,8 @@ Names are unique across the library.
 | `angular_momentum` | spins of any size, alone or added | the turning algebra; adding spins; selection by direction | always | - | defined |
 | `magnetic_moments` | the magnetism of electrons, protons, neutrons, and nuclei | splitting in a field; resonance; turning of a spin | weak and steady fields | `quantum_electrodynamics` | defined |
 | `identical_particles` | fermions and bosons; how many fill each state | exclusion; the Fermi-Dirac and Bose-Einstein distributions | the particles do not interact | `superposition` | defined |
+| `scattering` | waves bent by a hard ball, a square well, or a screened charge | phase shifts by partial wave; the area 4 pi a^2 at low energy; the optical theorem; Born; Rutherford; neutron-proton lengths | the wave is slow, the well is shallow, or the screen is wide, as each law says | `schrodinger` | defined |
+| `cold_atoms` | a trap or box of cold bosons, and the excitations of a superfluid | `critical_temperature` (ideal Bose gas in a trap), `trap_condensate_fraction`, `degenerate_gas_condenses`, `doppler_floor`, `landau_criterion`, `quantized_whirls` | at least 10,000 atoms in a trap; at or below the transition, with at least 10,000 atoms, for the fraction; whole turns for whirls | `identical_particles`, `lasers` | defined |
 
 ## Quantum information
 
@@ -125,6 +127,14 @@ Names are unique across the library.
 | `kinetics` | reactions with a rate | rate laws; half-life; the Arrhenius equation | the mechanism does not change with temperature | `statistical_mechanics` | defined |
 | `equilibrium` | reversible reactions and concentrations | the reaction quotient; mass action | dilute mixtures | `thermodynamics` | defined |
 | `electrochemistry` | electrodes, cells, and charge passed | Faraday's law of electrolysis; cell energy; the Nernst equation | no side reactions | `thermodynamics` | defined |
+| `weak_attractions` | two dipoles, a dipole and an atom, two atoms, and a pair of argon atoms | Keesom, Debye, and London pulls (1/r^6); Lennard-Jones; boiling points of H2O, H2S, H2Se, H2Te | dipoles far apart; pull small against heat; atoms far enough that the 1/r^6 series holds | `electrostatics` | defined |
+| `solutions` | solutes and solvents; concentrations, pressures, ionic strength | Raoult; Henry; solubility product; common ion; Debye-Hueckel; freezing and boiling constants; osmotic pressure | dilute: under 2% of molecules; ions of charge product 2 or less, charge product times ionic strength at most 0.006 mol/kg | `equilibrium` | defined |
+| `oxidation` | oxidation numbers of drawn molecules, half-reactions, and a table of standard potentials | oxidation numbers from electronegativity, summing to the charge; electrons lost equal electrons gained; half-reactions add up; a metal dissolves in an acid if the cell energy falls; Gibbs energies add along a chain (Latimer); disproportionation | the molecule is drawn and no bond is a close call in electronegativity; both couples are in the table; steps make the whole couple; acid at standard concentrations, energy only | `periodic_trends`, `electrochemistry` | defined |
+| `barriers` | a barrier crossed, a bond with a light or heavy hydrogen, steps in a row, and molecules that must meet | Eyring rate; Arrhenius energy is enthalpy plus RT; isotope ceiling from zero-point energy; steady state; slowest step; diffusion limit | the barrier is over 10 RT; the charges do not pull; one step is 50 times slower; the intermediate is short-lived | `kinetics`, `statistical_mechanics` | defined |
+| `catalysts` | catalysts, enzymes, and surfaces with gas on them | a catalyst keeps the balance and the equilibrium; Michaelis and Menten; Langmuir; the swings of the Brusselator; the meeting limit of enzymes | the enzyme is under 1/1000 of substrate plus Km (Michaelis and Menten); the first gas has half of the landings (Langmuir dice); B at least 10% above 1 + A^2 (Brusselator, a toy model) | `kinetics` | defined |
+| `molecular_spectra` | diatomic molecules: turn (J), swing (v), isotopes, protons in a magnet | rotor lines, branches with a missing middle line, selection rules, Raman shifts, strongest line, isotope scaling, Morse break, chemical shift | strongest line: kT at least 10 hcB | `angular_momentum` | defined |
+| `ionic_crystals` | a salt as a crystal of point ions | Madelung sum for rock salt; Born-Lande energy; Born-Haber cycle by Hess's law; radius-ratio rule | Born-Lande: the bond is mostly ionic (electronegativity difference above 1.7) | `thermodynamics` | defined |
+| `metal_complexes` | a metal ion with point-charge ligands (octahedral or tetrahedral), its d electrons | splitting of the d orbitals (10 Dq, tetrahedral -4/9 of octahedral); high and low spin by gap against pairing energy; spin-only moment sqrt(n(n+2)); 18-electron count | point charges with the d electron inside the ligands; spin-only where t2g is empty, half or full; 18 electrons with pi-acid ligands only | `magnetic_moments` | defined |
 
 ## Matter in bulk
 
@@ -148,6 +158,9 @@ Names are unique across the library.
 | `magnetic_materials` | spins and electron orbits in matter, and the field they add | Curie's law; the Brillouin function; Curie-Weiss; Langevin diamagnetism; B = mu0 (H + M) | weak field and warm for Curie (the level sum is compared from g mu_B S B = 1e-5 k T; the Brillouin series covers below); from 3/2 of the Weiss temperature up for Curie-Weiss; no net angular momentum for Langevin | `statistical_mechanics` | defined |
 | `lined_up_spins` | spins of +1 or -1 on a chain or a square sheet, with a coupling J | the exact chain; counting a 4 by 4 sheet; Onsager's critical point; Yang's order; mean field and why it is off | a chain: always; a sheet: order colder than Tc, the energy checked to u of 1/3 and the order (dice) to u of 3/10; mean field: zJ above kT | `statistical_mechanics` | defined |
 | `conduction` | electrons that collide; field; temperature | Drude conductivity; Hall coefficient 1/(nq); Wiedemann-Franz pi^2/3 (k/e)^2; quantum Hall h/(n e^2) | field slow against collisions; weak field; Wiedemann-Franz at 273 K only, the one temperature of its table, with kT under a tenth of Fermi energy; whole filling and Landau gap over 10 kT | `identical_particles` | defined |
+| `bands` | bands of a crystal, carriers in silicon, a p-n junction | Bloch's theorem; tight-binding band; effective mass; counting electrons; mass action; built-in step; Shockley's diode equation | nearest-atom hops, wave number inside the first zone and below a quarter of 1/a; carriers below a twentieth of the band's states; doping above 500 n_i; forward voltage below the built-in step | `schrodinger` | defined |
+| `waves_of_atoms` | a chain, ring, or cubic crystal of masses on springs; waves, heat, and a bond that is not symmetric | dispersion of a chain; the speed of sound; the gap of two kinds of atoms; Debye heat capacity and its T^3 limit; expansion from a lopsided bond | waves in the first zone; long waves; unequal masses; T^3 below a fortieth of the Debye temperature; Debye above a quarter of it; small lopsidedness | `oscillations` | defined |
+| `plasma` | electrons and ions freed from atoms; density, temperature, field | Debye shielding (electrons and ions); plasma frequency; radio reflection; Saha ionization; frozen-in field; Alfven speed; magnetic pressure and beta; Lawson's condition | many electrons in a shielding sphere and weak potential; field seeps slowly; bremsstrahlung under a fifth of alpha heat, up to 100 keV | `electromagnetism` | defined |
 
 ## Fields
 
@@ -167,6 +180,7 @@ Names are unique across the library.
 | `currents` | steady currents of any shape, as short pieces of wire; wires and loops in a field | Biot-Savart for a piece; the push on a wire; torque and energy of a moment; the long wire, long coil, and loop on the axis against many pieces; Helmholtz coils; Earth as a loop | steady currents; a piece short against its distance; a long wire (20 lengths) and a long coil (20 radii, turns under half a radius apart); far from a loop (10 radii) | `maxwell` | defined |
 | `charges_in_fields` | charged bodies: mass, charge, place, velocity, in steady fields | turning at 2 pi m / (q B); E x B drift and the depth of its cycloid; velocity filter; magnetic mirror; Coulomb push of slow charges | charges slower than a tenth of light's speed (the run is Newtonian; the drift itself stays E / B up to c); the mirror needs a turning circle under a twentieth of the bottle and a pitch sine of 3/5 or more (0.9% short there, more at a smaller pitch) | `magnetism` | defined |
 | `coils` | coils with resistors, capacitors, alternating sources, and a second coil | inductance from flux; energy L I^2/2; rising current; swing of a coil and capacitor; impedance, resonance, power; ideal transformer | ideal lumped parts; long coil (10 widths, about 5% high there) for L = mu0 N^2 A/l; rise within 400 L/R; swing within 8 radians; Q between 1/2 and 2 for alternating current; amp-turns balancing to a tenth for the transformer | `electromagnetism` | defined |
+| `radiating_charges` | an accelerating charge and the light it sends out | Larmor and Lienard power; the pattern; dipole antennas; synchrotron loss; Thomson scattering | charge under a fortieth of c for the simple form; antennas under a tenth of a wavelength | `electromagnetism` | defined |
 
 ## Motion
 
@@ -202,6 +216,9 @@ Names are unique across the library.
 | `black_hole_paths` | light and bodies close to a black hole, still or turning | a steering rule that matches the curvature exactly; the shadow, the last orbit, falling in, and the way light winds round | the path stays over the equator, and the thing is far lighter than the hole | `einstein_equations` | defined |
 | `gravitational_waves` | two masses that circle each other | power from a changing shape; the chirp; shrinking orbits | slow masses in weak gravity, so not the last moment of a merger | `einstein_equations` | defined |
 | `expansion` | the universe on average, with its density and expansion rate | Hubble's law; the Friedmann equation; redshift | the same everywhere on the largest scales | `curved_spacetime` | defined |
+| `first_minutes` | neutrons and protons cooling with light, electron pairs, and neutrinos, from 5 MeV to 50 keV | the Boltzmann balance of neutrons and protons; the weak rate against the expansion; neutron decay; why deuterium waits for fewer photons; helium as 2n/(n+p); more neutrino families give more helium | the weak rate is 20 times the expansion for the balance; steps in time give 5% too much helium; lithium is not explained | `expansion` | defined |
+| `oldest_light` | the glow of the sky, hydrogen atoms forming, sound in the early gas | the Saha balance; photon counting; the blackbody spectrum; three measures of the dipole; the sound horizon and the angle of the spots; the first peak; flatness | the gas is in equilibrium; the sky is blackbody; small angles | `statistical_mechanics` | defined |
+| `galaxies` | rotation speeds of stars and gas, clusters, gas clouds, lumps, lenses | circular speed from enclosed mass; visible matter against measured speed; mass inside grows in a flat curve; cluster mass from galaxy speeds; Tully-Fisher; Einstein ring; Jeans collapse; free fall; growth of lumps | round mass; Tully-Fisher above 50 km/s; Jeans ripples are linear and 1.1 Jeans lengths or more; growth is in the matter era; rings are small angles | `curved_spacetime` | defined |
 
 ## Experiments
 
@@ -260,25 +277,26 @@ and proposes an order for filling the gaps:
 - **Everyday mechanics.** Rubbing friction, and swings that are driven or damped, are missing.
 - **Heat that flows.** Heat carried away by a moving fluid is missing, and so is boiling. When a warmed
   layer starts to churn is a published number here, and not worked out.
-- **Chemistry in water and on surfaces.** Solubility, vapour above mixtures, osmosis, hydrogen bonds,
-  oxidation numbers, catalysts, rates from barriers, metal complexes, and the spectra of molecules
-  are missing. So are the kinds of reactions of organic chemistry.
+- **Chemistry in water and on surfaces.** Strong solutions, several balances at once, reactions on metals,
+  soaps, and the strength of a hydrogen bond are missing. So are the swings of molecules with more than
+  two atoms, and the kinds of reactions of organic chemistry.
 - **Quantum information.** Lost coherence, teleportation, why states cannot be copied, algorithms,
   and the correction of errors are missing.
-- **Matter in bulk.** Bands from a crystal, waves of atoms, semiconductor devices, plasma, glasses, and
-  polymers are missing. Order is worked out for spins on a line and a flat sheet only, and not in
-  three dimensions.
+- **Matter in bulk.** Bands in three dimensions, transistors, glasses, and polymers are missing. No
+  plasma is followed charge by charge. Order is worked out for spins on a line and a flat sheet only,
+  and not in three dimensions.
 - **Fluids with depth.** Fluid is followed as a flat sheet, so there is no turbulence, and nothing
   that floats pushes back on it.
 - **Slow noise.** Flicker noise, which grows towards low frequencies (1/f), has no program, and a
   world follows no random kicks. Nor can a `Quantity` know that two errors have the same cause;
   `errors` takes that from the program.
 - **Quantum error correction.** `decoherence` says how interference is lost, and not how to save it.
-- **The early universe.** The making of light nuclei, the background radiation's pattern,
-  inflation, and the growth of galaxies are missing.
+- **The early universe.** Helium comes out 5% too high, as nuclear reactions are not followed one by
+  one, and the other light nuclei are missing. So are inflation and the heights of the peaks in the
+  oldest light. Atoms are taken to form in balance, which puts the oldest light 18% too early.
 - **Stars that burn.** Stars are built from one rule between pressure and density. How heat gets
-  out, how gas is stirred, and how a star ages are missing, and so are planets, galaxies, and how
-  distances are measured.
+  out, how gas is stirred, and how a star ages are missing, and so are planets, the shape of the dark
+  matter around a galaxy, and how distances are measured.
 - **Matter of neutron stars.** Their neutrons repel each other, which takes nuclear forces. Without
   them the heaviest comes out at 0.71 suns, and real ones reach 2.
 - **Strong gravity in motion.** Merging black holes and the collapse of a star need a supercomputer.
