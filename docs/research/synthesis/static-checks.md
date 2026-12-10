@@ -71,7 +71,7 @@ the fourth says whether Chemlean has that data or the means to hold it.
 | Termination | Only if loops are bounded | A bound on every loop | `simulate` already takes `steps` |
 | Whether the reaction happens, its yield, its selectivity | No | Experiment, or kinetic and thermodynamic models with stated ranges | Out of scope ([ROADMAP](../../../ROADMAP.md)) |
 | Phase behaviour, precipitation, blocked lines | No, in general | Solubility and phase data; even then, approximate | No |
-| Heat released and runaway risk | Partly, as a bound | Enthalpies (which the library has for some species) and heat capacity | Partly: thermochemistry exists, no vessel model |
+| Heat released and runaway risk | Partly, as a bound | Reaction enthalpies and heat capacities, measured | Partly: `thermodynamics` has Hess's law, no vessel model |
 | Completeness against the paper | No | A person, or an LLM judge, and neither is a checker | No |
 
 Two conclusions follow. First, the checks that matter most for not breaking glassware
@@ -125,14 +125,14 @@ from chemlean import *
 
 rig = use("my_rig")                      # a program that describes one hardware graph
 
-reactor = vessel("reactor", capacity=quantity("100 mL"), heats_to=quantity("150 degC"))
+reactor = vessel("reactor", capacity=quantity("100 mL"), heats_to=quantity("423 K"))
 thf = reagent(molecule(C * 4 + H * 8 + O),
               density=measured("0.889(1) g/mL", "supplier sheet"))
 
 make = procedure(
     add(thf, reactor, quantity("20 mL")),
     add(carbonyl, reactor, equivalents(2, of=grignard, scale=quantity("5 mmol"))),
-    heat(reactor, quantity("65 degC"), quantity("2 h")),
+    heat(reactor, quantity("338 K"), quantity("2 h")),
     repeat_until(ph_below(reactor, 3), add(acid, reactor, quantity("1 mL")), at_most=20),
 )
 
