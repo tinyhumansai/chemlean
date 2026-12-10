@@ -133,14 +133,15 @@ def six_is_special():
 @theorem
 def the_rule_of_huckel_holds_for_even_rings():
     """Rings of 6, 10, and 14 atoms are special, and those of 4, 8, and 12 are not."""
-    return all(aromatic(n) for n in range(4, 16, 2))
+    return all(aromatic(n) for n in range(4, 16, 2)) and not aromatic.applies(5)
 
 
 @theorem
 def a_square_gains_nothing():
     """Cyclobutadiene is no better than two double bonds, and its top level is half full."""
     levels = ring_levels(4)
-    return agrees(shared_energy(levels, 4), 0) and agrees(levels[1], levels[2])
+    equal = agrees(levels[1], levels[2], within=exact("1e-30"))
+    return agrees(shared_energy(levels, 4), 0) and equal
 
 
 @theorem
