@@ -4,7 +4,7 @@ from fractions import Fraction
 
 import pytest
 
-from chemlean import ChemError, Quantity, exact, quantity, use
+from chemlean import ChemError, H, Quantity, exact, exp, quantity, use
 from chemlean.checker import check
 from chemlean.units import middle
 
@@ -501,3 +501,39 @@ def test_light_and_stars_refuse_what_they_used_to_answer() -> None:
     for heat in ("1e9 K", "0 K"):
         with pytest.raises(ChemError, match="Most pairs fuse at"):
             fusion.steepness(fusion.nitrogen, quantity(heat))
+
+
+@pytest.mark.parametrize(("heat", "push"), [("9900 K", "20 Pa"), ("20000 K", "200 Pa")])
+def test_lifted_atoms_whole_atoms_and_ions_make_up_all_hydrogen(heat: str, push: str) -> None:
+    """The share of lifted atoms was once divided by the ions for each atom in the first level."""
+    light, hydrogen, proton = use("starlight"), use("hydrogen"), use("isotopes").isotope(H, 1)
+    warm = use("constants").boltzmann * quantity(heat)
+    first, second = (hydrogen.energy(n, proton) for n in (1, 2))
+    lifted = 4 * exp((first - second) / warm)
+    electrons = light.electrons_at(quantity(push), quantity(heat))
+    ions = light.places(quantity(heat)) / electrons / 2 * exp(first / warm)
+    found = light.hydrogen_ready_for_lines(quantity(heat), quantity(push))
+    assert close(found, lifted / (1 + lifted + ions), "1e-12")
+
+
+def test_hydrogen_is_refused_where_levels_that_were_left_out_matter() -> None:
+    light = use("starlight")
+    hot = quantity("100000 K")
+    crowded = light.places(hot) / 100 * use("constants").boltzmann * hot
+    with pytest.raises(ChemError, match="higher levels hold over a hundredth"):
+        light.hydrogen_ready_for_lines(hot, crowded)
+    with pytest.raises(ChemError, match="a temperature above zero"):
+        light.hydrogen_ready_for_lines(quantity("0 K"), quantity("20 Pa"))
+
+
+def test_without_helpers_carbon_gives_no_power_at_any_heat() -> None:
+    """In cool gas this once failed, as nitrogen cannot fuse there, and nothing was to fuse."""
+    fusion, gas = use("star_fusion"), (quantity("1 kg/m^3"), quantity("1e6 K"), exact("0.7"))
+    assert fusion.power_of_carbon(*gas, 0) == quantity("0 W/kg")
+    with pytest.raises(ChemError, match="a share of hydrogen up to 1"):
+        fusion.power_of_carbon(gas[0], gas[1], exact(2), 0)
+    mix = exact("0.7"), exact("0.28")
+    star = fusion.whole_star(solar_mass(), use("orbits").sun.radius, *mix, 0)
+    assert star > quantity("0 W")
+    with pytest.raises(ChemError, match="a mass and a radius above zero"):
+        fusion.whole_star(0 * solar_mass(), use("orbits").sun.radius, *mix, 0)
