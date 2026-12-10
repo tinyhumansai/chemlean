@@ -369,7 +369,9 @@ def a_dipole_bends_an_atom_and_pulls_it_with_no_heat_needed():
 @theorem
 def very_near_a_dipole_the_atom_is_not_far_from_its_charges():
     case = _water.dipole, _argon_a, quantity("0.05 nm")
-    return not debye_induction.applies(*case)
+    return not debye_induction.applies(*case) and abs(
+        debye_induction.raw(*case) / debye_induction.formula(*case) - 1
+    ) > exact("0.05")
 
 
 @theorem

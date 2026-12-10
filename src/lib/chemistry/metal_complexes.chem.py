@@ -151,7 +151,7 @@ def field_splitting(geometry, ligand_charge, distance, r2, r4):
 @law
 def tetrahedral_is_four_ninths(octahedral_gap, tetrahedral_gap):
     """For the same metal, ligands and distance, the tetrahedral gap is -4/9 of the octahedral one."""
-    return tetrahedral_gap == -exact("4/9") * octahedral_gap
+    return agrees(tetrahedral_gap, -exact("4/9") * octahedral_gap)
 
 
 # Filling the orbitals: high and low spin.

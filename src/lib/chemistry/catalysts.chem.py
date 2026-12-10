@@ -10,6 +10,7 @@ only a model: no real mixture is claimed to follow it.
 
 from chemlean import *
 from chemlean.units import middle
+from chemlean.units import middle
 
 _R = use("constants").gas_constant
 _avogadro = use("constants").avogadro
@@ -391,21 +392,18 @@ def michaelis_and_menten_agree_with_every_step_when_substrate_is_plentiful():
 
 
 @theorem
-def an_enzyme_works_at_half_speed_at_its_michaelis_constant():
-    """Measured: yeast TIM makes product at half its top speed when the substrate is at Km."""
-    enzyme = quantity("1 umol/L")
-    half = saturation(_tim_michaelis, enzyme, _tim_turns_over, _tim_michaelis)
-    return agrees(half, top_speed(enzyme, _tim_turns_over) / 2)
+def measured_yeast_tim_saturates_and_is_second_order_when_dilute():
+    """Measured: yeast TIM is at half speed at its Km, and far below it goes as (kcat/Km) [E] [S].
 
-
-@theorem
-def a_dilute_enzyme_follows_the_second_order_rate_law_of_kinetics():
-    """Measured: yeast TIM far below its Km goes at (kcat/Km) [E] [S], as `kinetics` has it."""
-    enzyme, little = quantity("1 nmol/L"), _tim_michaelis / 1000
-    second = _kinetics.rate(_tim_turns_over / _tim_michaelis, [enzyme, little], [1, 1])
-    return abs(saturation(little, enzyme, _tim_turns_over, _tim_michaelis) / second - 1) < exact(
-        "0.01"
-    )
+    The second is the rate law of `kinetics`, with kcat/Km as its constant. Central values are used.
+    """
+    turns, michaelis, enzyme = middle(_tim_turns_over), middle(_tim_michaelis), quantity("1 nmol/L")
+    half = saturation(michaelis, enzyme, turns, michaelis)
+    little = michaelis / 1000
+    second = _kinetics.rate(turns / michaelis, [enzyme, little], [1, 1])
+    return half == top_speed(enzyme, turns) / 2 and abs(
+        saturation(little, enzyme, turns, michaelis) / second - 1
+    ) < exact("0.01")
 
 
 @theorem
@@ -459,7 +457,7 @@ def the_meeting_rate_in_water_is_the_published_one_for_equal_spheres():
 
 @theorem
 def two_measured_enzymes_are_perfect_and_the_average_one_is_not():
-    """Measured: carbonic anhydrase II is; so is yeast TIM, if the hydrated substrate is set aside."""
+    """Measured: carbonic anhydrase II is; so is yeast TIM, but only by its free carbonyl."""
     tim = _tim_turns_over / _tim_michaelis / _reactive_share
     return (
         kinetically_perfect(_ca_specificity, _floor)
