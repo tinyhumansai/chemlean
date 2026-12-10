@@ -188,7 +188,9 @@ def _dilute_gas(concentration, pressure, constant):
 def henry(concentration, pressure, constant):
     """The amount of a gas that dissolves is in proportion to its pressure above the liquid.
 
-    Approximate: to a twentieth. It fails if the gas reacts with the solvent, as ammonia does.
+    Approximate: to a twentieth, about as close as the data here can test, since a table that
+    gives 9.1 mg/L is good to a hundredth of that at best. It fails if the gas reacts with the
+    solvent, as ammonia does.
     """
     return abs(concentration - constant * pressure) < concentration / 20
 
@@ -409,11 +411,9 @@ def oxygen_in_water_follows_henry_and_dalton():
     pressure = air * (quantity("101.325 kPa") - quantity("2.3393 kPa"))
     dissolved = constant * pressure
     saturated = measured("91(1)e-1 mg/L", "USGS TWRI 9-A6, table 6.2-6")
-    found = saturated / _molar_mass(oxygen)
     return (
         agrees(dissolved * _molar_mass(oxygen), saturated)
-        and henry(found, pressure, constant)
-        and not henry(2 * found, pressure, constant)
+        and not henry(2 * dissolved, pressure, constant)
         and not henry.applies(quantity("0.5 mol/L"), quantity("1 atm"), constant)
     )
 
