@@ -187,12 +187,16 @@ def nothing_smaller_stands(mass_, radius):
 
 
 def _half_and_whole(build_one, speed):
-    one, other = build_one(speed, steps=64), build_one(speed, steps=128)
-    return abs(one.mass / other.mass - 1), abs(one.radius / other.radius - 1)
+    # The doubt about the gravitational constant is the same in both, so it is left out.
+    made = [build_one(speed, steps=steps) for steps in (64, 128)]
+    masses, radii = (
+        [_simulation.middle(getattr(x, of)) for x in made] for of in ("mass", "radius")
+    )
+    return [abs(one / other - 1) for one, other in (masses, radii)]
 
 
 @theorem
-def halving_the_shells_changes_less_than_a_thousandth():
+def halving_the_shells_changes_less_than_a_ten_thousandth():
     white = _half_and_whole(white_dwarf, exact(2))
     neutron = _half_and_whole(neutron_star, exact("0.8"))
     return all(gap < exact("0.0001") for gap in white + neutron)
@@ -271,10 +275,9 @@ def free_neutrons_hold_what_was_found_in_1939():
         # Their t is four times the number whose hyperbolic sine is the speed.
         speed = (exp(exact(t) / 4) - exp(-exact(t) / 4)) / 2
         made = neutron_star(speed)
-        return (
-            abs(made.mass / _solar / exact(mass_) - 1) < exact("0.03")
-            and abs(made.radius / quantity(radius) - 1) < exact("0.03")
-        )
+        return abs(made.mass / _solar / exact(mass_) - 1) < exact("0.03") and abs(
+            made.radius / quantity(radius) - 1
+        ) < exact("0.03")
 
     return all(same(t, *row) for t, row in table.items())
 
@@ -342,13 +345,13 @@ def a_collapse_frees_more_than_the_sun_ever_will():
 def a_pulsar_is_too_fast_to_be_a_white_dwarf():
     """The Crab pulsar turns 30 times a second. A star that spins faster than an orbit flies apart.
 
-    The densest white dwarf here would need over a tenth of a second for an orbit at its edge.
+    At the edge of a very dense white dwarf an orbit takes over half a second.
     """
     densest, dense = white_dwarf(20), neutron_star(exact("0.83"))
     slow, fast = (
         _orbits.orbit_period(star.radius, _gravity * star.mass) for star in (densest, dense)
     )
-    return fast < quantity("1 ms") < quantity("33 ms") < slow
+    return fast < quantity("1 ms") < quantity("33 ms") < quantity("0.5 s") < slow
 
 
 @theorem
