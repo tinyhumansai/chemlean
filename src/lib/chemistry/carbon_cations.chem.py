@@ -9,8 +9,12 @@ the cations are made from.
 Approximate, and only about order: gas-phase energies say which cation is steadier, not by how
 much in a solvent. Every bound is three times the printed uncertainty. Ion energies follow
 NIST's electron convention, which shifts all of them by about 6 kJ/mol alike, so differences
-stand. The primary cations are the ones that photoionisation of the radical reaches, which may
-be bridged, so their gaps to the steadier cation are lower bounds.
+stand. A primary cation (n-propyl, isobutyl) is not a minimum: in the one case that has been
+computed, propyl, the closed primary shape is a transition state. What is listed for it is the
+energy at the ionisation threshold of the radical, which is at or above the lowest ion that the
+radical can make, so its gap to the steadier cation is an upper bound for that ion.
+The radical route puts tert-butyl about 20 kJ/mol below where proton affinities put it, so
+every hydride affinity here is 14 to 22 kJ/mol above those from the basicity of alkenes.
 Nothing here says what a flask will do or how much it yields.
 """
 
@@ -30,8 +34,10 @@ _H_AFFINITY = measured("0.754195(18) eV", _NIST) * _constants.avogadro
 # Heat of formation of the radical (Tsang 1996), its ionisation energy (photoelectron or
 # photoionisation, as NIST lists it), and the heat of formation of the molecule with one more H.
 # For tert-butyl NIST lists 6.70(3) eV and 6.58(1) eV; 6.64(4) lies between them, and its bound
-# of three times 0.04 covers both. NIST prints no
+# of three times 0.04 covers both. It is not a published number. NIST prints no
 # uncertainty for methane and propene; 0.5 kJ/mol is the size it prints for propane.
+# The values 147 to 70 kJ/mol are Tsang 1996; the ionisation energies are NIST's first listed
+# photoelectron or photoionisation values, and each page was opened again to check them.
 _RADICALS = {
     "methyl": ("147(1)", "9.84(1)", "-74.87(50)"),
     "ethyl": ("119(2)", "8.117(8)", "-84.0(4)"),
