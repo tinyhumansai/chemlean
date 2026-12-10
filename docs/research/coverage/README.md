@@ -15,8 +15,8 @@
    induction, and the magnetism of a spin were there. Magnetic materials, currents of any shape, the
    torque on a compass, coils in circuits, and charges that a field steers were not, and have been
    built since. Magnets that remember are still missing. See [Magnetism](#magnetism).
-3. **Of 101 named laws of physics and chemistry on an outside list, 59 are covered, 9 in part, and
-   33 not at all.** See [Named laws](named-laws.md).
+3. **Of 101 named laws of physics and chemistry on an outside list, 59 are covered, 10 in part, and
+   32 not at all.** See [Named laws](named-laws.md).
 4. **"Every row is defined" must not be read as "everything is covered".** The map says so, but its
    list of what is missing left out most of the gaps found here. They are now on it.
 5. **Almost every gap is ordinary work.** The gaps in [the list below](#what-to-build-in-order)
@@ -65,7 +65,7 @@ entries. This audit asks what is missing. It did not check again that what is th
 | Heat out of balance | Part | `diffusion`, `colliding_molecules` | mean free path, the Boltzmann equation, friction and heat flow of a gas, noise |
 | Phase transitions | Part | `phases`, `lined_up_spins`, `spin_chains` | critical points in three dimensions, most exponents, why unlike materials share them |
 | Fluids | Part | `fluids`, `viscous_flow`, `flowing_fluid`, `surfaces`, `blast_waves`, `moving_gas` | liquids that do not wet, the flow of rising warm fluid past its onset, lift, flow through sand, turbulence |
-| Solids | Part | `solids`, `bands`, `waves_of_atoms`, `conduction`, `superconductivity` | bands in three dimensions, the fractional Hall effect, transistors, bending and breaking |
+| Solids | Part | `solids`, `bands`, `waves_of_atoms`, `electron_gas`, `conduction`, `superconductivity` | bands in three dimensions, the fractional Hall effect, transistors, bending and breaking |
 | Soft matter | Missing | - | polymers, liquid crystals, gels, glasses, foams |
 | Plasma | Part | `plasma` | a plasma followed charge by charge, fluids that carry current in motion, the balance of forces in a fusion machine |
 | Stars and galaxies | Part | `stars`, `star_interiors`, `compact_stars`, `accretion`, `galaxies`, `expansion` | how heat gets out of a star, how stars make elements, the matter inside a neutron star, the shape of the dark matter around a galaxy |
@@ -80,7 +80,7 @@ leaves out on purpose, and physics education, which is not about nature.
 | Subject | Now | What is there | What is missing |
 | --- | --- | --- | --- |
 | Atoms and the periodic table | Strong | `shells`, `periodic_trends`, `many_electrons`, `two_electrons` | most atoms heavier than calcium, where electrons are fast |
-| Bonds and shapes | Strong | `molecules`, `covalent_bonds`, `molecular_orbitals`, `conjugation` | atoms beyond oxygen in computed molecules, metals |
+| Bonds and shapes | Strong | `molecules`, `covalent_bonds`, `molecular_orbitals`, `density_functionals`, `conjugation` | atoms beyond oxygen in computed molecules, metals |
 | Weak attractions | Part | `weak_attractions` | the strength of a hydrogen bond worked out, pulls among three or more |
 | Amounts and balance | Strong | `matter`, `conservation`, the solver | - |
 | Heat of reactions | Part | `thermodynamics`, bond energies in `molecules` | heat at other temperatures, calorimeters |

@@ -14,6 +14,8 @@
   exact derivatives from the `calculus` program
 - atoms up to calcium and molecules up to benzene solved from their electrons, which may dodge
   each other, and a proof that H2 is bound
+- molecules up to naphthalene from the density of their electrons (density functional theory), and
+  the gas of electrons behind it
 - formulas held against simulations of what they replace: light in a box for E = m c^2, colliding
   molecules, orbits, pendulums, reacting molecules, electron levels, tunnelling, and the lengths and
   swings of bonds, to a few percent when electrons dodge each other, and the angles between them
@@ -59,8 +61,8 @@
   minutes of the universe
 - more experiments, each named on the map first
 - raw physics for more laws on the map, so that fewer are taken as given
-- what the map lists as still missing, such as density functional theory for still
-  larger molecules. An [audit of coverage](docs/research/coverage/README.md) lists the largest gaps
+- what the map lists as still missing, such as atoms heavier than oxygen in computed
+  molecules. An [audit of coverage](docs/research/coverage/README.md) lists the largest gaps
 
 Further out, and only proposed: let Chemlean search for things that nobody has found, with creativity first and
 scale second. [The study of competitors](docs/research/competitors/README.md) says why a strict judge is what
