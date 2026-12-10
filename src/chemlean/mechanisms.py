@@ -560,7 +560,8 @@ def _agree(one: Reaction, other: Reaction) -> bool:
         raise ChemError(
             f"two ways to do this may both make {one.products}, but only one of them says the hand "
             "of an atom or the side of a double bond; a side cannot be told where another "
-            f"standard drawing has that double bond elsewhere, so draw {' and '.join(map(str, marked))} without its marks"
+            "standard drawing has that double bond elsewhere, so "
+            f"draw {' and '.join(map(str, marked))} without its marks"
         ) from error
 
 

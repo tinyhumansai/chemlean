@@ -4,10 +4,10 @@ Two drawings are equal when their atoms are joined alike (see `graphs`), so a be
 drawn in two ways, and an allyl cation can have its charge at either end. What is said about a
 molecule must not hang on which of them was typed. `standard` finds them all.
 
-A standard drawing is one with the fewest charges. Among those it has the fewest bonds beyond the
-eight electrons around an atom, and then the fewest electrons short of eight. So protonated
-acetone has its plus on the oxygen, where every atom has eight, and not on the carbon, which would
-have six. This depends only on how the atoms are joined and on the charge
+A standard drawing is one with the fewest charges and, among those, the fewest bonds beyond the
+eight electrons around an atom. A carbon with only six is no reason to leave a drawing out: the
+cation of a chloride with an oxygen beside it is drawn with C+ when the chloride has just left, and
+with C=O+ by most books, and a mechanism must take what another one made. This depends only on how the atoms are joined and on the charge
 and unpaired electrons of the whole, so equal molecules have the same standard drawings.
 """
 
@@ -40,13 +40,13 @@ class Part:
     """Whether there are more ways than are listed."""
 
 
-Cost = tuple[int, int, int]
-"""How many charges a drawing has, its bonds beyond eight electrons, and electrons short of it."""
+Cost = tuple[int, int]
+"""How many charges a drawing has, and how many bonds beyond eight electrons."""
 Whole = tuple[int, int]
 """The charge and the unpaired electrons of some atoms together."""
 
 MOST_WAYS = 4_000
-_FREE: Cost = (0, 0, 0)
+_FREE: Cost = (0, 0)
 
 
 class _Enough(Exception):
@@ -98,9 +98,7 @@ def _advice(given: Cost, best: Cost) -> str:
     """What to change in a drawing to make it a standard one."""
     if best[0] < given[0]:
         return "with fewer charges"
-    if best[1] < given[1]:
-        return "with fewer double bonds on atoms that have eight electrons"
-    return "so that more of its atoms have eight electrons around them"
+    return "with fewer double bonds on atoms that have eight electrons"
 
 
 def _states(graph: Graph, i: int, charges: int) -> list[_State]:
@@ -124,8 +122,7 @@ def _states(graph: Graph, i: int, charges: int) -> list[_State]:
 def _cost(atom: Atom, outer: int, charge: int, bonds: int) -> Cost:
     """What this atom adds to the cost of a drawing. It has its own electrons and one per bond."""
     full = 2 if atom.element.number <= 2 else 8
-    around = outer - charge + bonds
-    return abs(charge), max(0, around - full), max(0, full - around)
+    return abs(charge), max(0, outer - charge + bonds - full)
 
 
 def _drawn(graph: Graph, i: int) -> _State:
@@ -133,7 +130,7 @@ def _drawn(graph: Graph, i: int) -> _State:
     atom = graph.atoms[i]
     bonds = sum(graph.orders[frozenset((i, j))] for j in graph.neighbours[i])
     outer = outer_electrons(atom.element)
-    cost = (abs(atom.charge), 0, 0) if outer is None else _cost(atom, outer, atom.charge, bonds)
+    cost = (abs(atom.charge), 0) if outer is None else _cost(atom, outer, atom.charge, bonds)
     return _State(atom.charge, atom.unpaired, bonds, cost)
 
 
@@ -144,7 +141,7 @@ def _cost_of(graph: Graph) -> Cost:
 def _sum(costs: Iterable[Cost]) -> Cost:
     total = _FREE
     for cost in costs:
-        total = total[0] + cost[0], total[1] + cost[1], total[2] + cost[2]
+        total = total[0] + cost[0], total[1] + cost[1]
     return total
 
 

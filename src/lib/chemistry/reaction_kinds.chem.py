@@ -393,7 +393,7 @@ def zaitsev(bromide, base, shares):
     possible = alkenes(bromide, base)
     if not isinstance(shares, dict):
         raise ChemError(
-            f"`shares` is a dictionary from alkenes to how much was found, not {shares}"
+            f"`shares` is a dictionary from alkenes to their measured shares, not {shares}"
         )
     if not shares or any(alkene not in possible for alkene in shares):
         raise ChemError("`shares` must name alkenes that this bromide gives by an elimination")

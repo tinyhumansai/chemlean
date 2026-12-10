@@ -8,6 +8,7 @@ from chemlean import (
     Br,
     C,
     ChemError,
+    Cl,
     H,
     Mechanism,
     O,
@@ -67,9 +68,9 @@ def _made(kind: Mechanism, *molecules: Species) -> list[Species]:
         ("c1ccsc1", 1),
         ("CS(C)=O", 1),
         ("[O-]c1ccccc1", 5),
-        ("C=[N+]=[N-]", 2),
-        ("NC(N)=[NH2+]", 3),
-        ("CC=[OH+]", 1),
+        ("C=[N+]=[N-]", 3),
+        ("NC(N)=[NH2+]", 4),
+        ("CC=[OH+]", 2),
         ("CC(=O)C", 1),
     ],
 )
@@ -77,8 +78,8 @@ def test_a_molecule_is_drawn_in_every_standard_way(text: str, ways: int) -> None
     """Counted by hand.
 
     Phenolate has two with O-, and C- at two ortho places and one para. Diazomethane has the minus
-    at N or at C. Drawings with six electrons around a C+ do not count where others have eight, so
-    guanidinium has three, with the plus on a nitrogen.
+    at N or at C, and a third with six electrons around C+. Such a C+ also gives guanidinium a
+    fourth, beside the three with the plus on a nitrogen, and protonated ethanal a second.
     """
     assert _ways(text) == ways
 
@@ -134,24 +135,25 @@ def test_the_drawings_of_large_molecules_are_found_quickly() -> None:
     assert time.perf_counter() - start < 10
 
 
-@pytest.mark.parametrize(
-    ("given", "better"),
-    [
-        ("C[S+](C)[O-]", r"fewer charges, such as CS\(C\)=O"),
-        ("C[CH+]O", r"eight electrons.*=\[OH\+\]"),
-    ],
-)
-def test_a_refused_drawing_comes_with_one_to_use(given: str, better: str) -> None:
+def test_a_refused_drawing_comes_with_one_to_use() -> None:
     proton, carbon = site(H, charge=1), site(C)
     join = mechanism((proton, carbon), arrow(carbon, carbon - proton))
-    with pytest.raises(ChemError, match=better):
-        join(PROTON, read_smiles(given))
+    with pytest.raises(ChemError, match=r"fewer charges, such as CS\(C\)=O$"):
+        join(PROTON, read_smiles("C[S+](C)[O-]"))
+    with pytest.raises(ChemError, match=r"such as CCS\(C\)=C, with the hands and sides"):
+        join(PROTON, read_smiles("CC[S@+](C)[CH2-]"))
 
 
-def test_a_bromide_does_not_find_a_plus_on_the_carbon_of_guanidinium() -> None:
+def test_a_mechanism_takes_the_cation_that_another_one_made() -> None:
+    """It has six electrons around C+, and is equal to one with C=O+, so both must react alike."""
+    carbon, leaving = site(C), site(Cl)
+    leave = mechanism(carbon - leaving, arrow(carbon - leaving, leaving))
+    cations = [s for s in _made(leave, read_smiles("COCCl")) if s.charge == 1]
+    assert cations == [read_smiles("C[O+]=C")]
     coming, charged = site(Br, charge=-1), site(C, charge=1)
     capture = mechanism((coming, charged), arrow(coming, coming - charged))
-    assert capture(BROMIDE, read_smiles("NC(N)=[NH2+]")) == ()
+    for cation in (*cations, read_smiles("C[O+]=C")):
+        assert _made(capture, BROMIDE, cation) == [read_smiles("COCBr")]
 
 
 @pytest.mark.parametrize("text", ["C/C=C/[CH-]C", "C/C=C\\[CH-]C", "C[CH-]/C=C/C", "C[CH-]/C=C\\C"])
