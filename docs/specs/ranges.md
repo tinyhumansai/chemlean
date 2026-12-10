@@ -73,7 +73,7 @@ line the same as the one in the code.
 | `alternating_gap` | `bands` | The gap above the fourth level of a ring of four cells, from the table of hops. | 1e-06 | Both hops are positive and differ by more than 2%, so that the gap is wider than the search for the levels can tell (1 in 1e6 is lost for a difference of 0.1%). |
 | `band_states` | `bands` | Add up e^(-E/kT) over the waves that fit a periodic box 50 nm wide, with two spins. | 1e-08 | The thermal wavelength, h / sqrt(2 pi m k T), is less than a third of the box. |
 | `junction_step` | `bands` | Find the filling level on each side of a junction by bisection, and take the difference. | 1e-06 | Both sides hold more than 500 n_i dopants. |
-| `standing_wave_frequency` | `waves_of_atoms` | Put `atoms` equal masses on a ring, shift them as a standing wave, and follow them. | 0.0002 | The ring has 3 atoms or more, and the wave number is from 1 to half the number of atoms. |
+| `standing_wave_frequency` | `waves_of_atoms` | Put `atoms` equal masses on a ring, shift them as a standing wave, and follow them. | 0.0002 | The ring has 3 to 16 atoms, and the wave number is from 1 to half the number of atoms. |
 | `band_edge` | `waves_of_atoms` | Make a ring of eight alternating atoms swing as one pure wave, and follow it. | 0.0001 | The atoms differ, and the heavy one is at most 30 times the light one. |
 | `crystal_heat_capacity` | `waves_of_atoms` | Add up the quanta of every standing wave of a cubic crystal of 8 atoms a side. | 0.065 | The temperature is at least half the Debye temperature of the crystal. |
 | `lopsided_stretch` | `waves_of_atoms` | Two atoms joined by a bond that pushes back harder than it pulls, followed for a half swing. | 0.015 | The lopsided part of the pull at the release point is between a ten-thousandth and a tenth of the spring's. |
@@ -198,9 +198,9 @@ library tries every law here both inside its range and outside it.
 | `einstein_ring` | `galaxies` | The angle and the distances are above zero, and the ring is under a hundredth of a radian across from its centre. |
 | `tight_binding` | `bands` | The wave number is within pi / a of zero, where each state is listed once. |
 | `effective_mass` | `bands` | The wave number is less than a quarter of one over the spacing. |
-| `counting` | `bands` | The cell holds 1 to 4 electrons, both hops are above zero, and the cell has an odd number of electrons or the two hops differ. |
-| `mass_action` | `bands` | Both carriers are fewer than a twentieth of the states of their band. |
-| `junction_voltage` | `bands` | Both sides hold more than 500 n_i dopants, and fewer than a twentieth of the states. |
+| `counting` | `bands` | The cell holds 1 to 4 electrons, both hops are above zero, and the cell has an odd number of electrons or the two hops differ by more than 2%. |
+| `mass_action` | `bands` | Electrons are fewer than a twentieth of the states of the conduction band, and holes fewer than a twentieth of those of the valence band. |
+| `junction_voltage` | `bands` | Both sides hold more than 500 n_i dopants, and the donors are fewer than a twentieth of the states of the conduction band and the acceptors of the valence band. |
 | `shockley` | `bands` | The forward voltage is below the built-in step, so a barrier is left. |
 | `dispersion` | `waves_of_atoms` | The wave is longer than two spacings: the wavenumber is at most pi over the spacing. |
 | `sound_speed` | `waves_of_atoms` | The wave is more than 60 spacings long: the wavenumber times the spacing is below 1/10. |
