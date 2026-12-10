@@ -213,11 +213,17 @@ def a_strong_field_leaves_curies_law_behind():
     spin, g = exact("7/2"), 2
     cold = quantity("2 K")
     chi_mole = _mu0 * _avogadro * moment(spin, g, quantity("5 T"), cold) / quantity("5 T")
-    warm_chi = _mu0 * _avogadro * moment(spin, g, quantity("0.01 T"), _room) / quantity("0.01 T")
+    cool_chi = (
+        _mu0 * _avogadro * moment(spin, g, quantity("1 T"), quantity("100 K")) / quantity("1 T")
+    )
     return (
         not curie_law.applies(chi_mole, _avogadro, g, spin, quantity("5 T"), cold, exact("0.1"))
-        and curie_law.applies(warm_chi, _avogadro, g, spin, quantity("0.01 T"), _room, exact("0.1"))
-        and curie_law(warm_chi, _avogadro, g, spin, quantity("0.01 T"), _room, exact("0.01"))
+        and curie_law.applies(
+            cool_chi, _avogadro, g, spin, quantity("1 T"), quantity("100 K"), exact("0.1")
+        )
+        and curie_law(
+            cool_chi, _avogadro, g, spin, quantity("1 T"), quantity("100 K"), exact("0.01")
+        )
         and chi_mole * 3 < curie_constant(_avogadro, g, spin) / cold
     )
 

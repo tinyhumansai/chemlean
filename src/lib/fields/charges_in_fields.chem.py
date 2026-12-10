@@ -262,12 +262,12 @@ def mirror_point(length, pitch_sin):
     return length * sqrt(1 / pitch_sin**2 - 1)
 
 
-def _smooth(length, pitch_sin, gyro_radius):
+def _smooth(reached, length, pitch_sin, gyro_radius):
     """The circle that the charge turns in is under a fiftieth of the length of the bottle."""
     return gyro_radius * 50 < length
 
 
-@law(when=lambda reached, length, pitch_sin, gyro_radius: _smooth(length, pitch_sin, gyro_radius))
+@law(when=_smooth)
 def magnetic_mirror(reached, length, pitch_sin, gyro_radius):
     """Charges turn back where the field is 1 / sin^2 (pitch) times that at the middle.
 

@@ -197,3 +197,67 @@ def not_too_cold(u, distance):
 def chain_pair(u, distance):
     """The agreement of two spins in an endless chain is tanh(K) to the power of their spacing."""
     return correlation(u, distance)
+
+
+def _sheet_energy(u):
+    """Go through all 65,536 states of a 4 by 4 sheet that wraps around, and average the energy."""
+    pairs = sum(count * unlike * u**unlike for unlike, count in enumerate(_SHEET))
+    return -(2 - exact(2) * pairs / partition(_SHEET, u) / 16)
+
+
+@reduction(
+    of=_sheet_energy,
+    tried=[exact("1/5"), exact("3/10"), exact("1/3")],
+    within=exact("0.005"),
+)
+def sheet_energy(u):
+    """The energy per spin of a large square sheet, in units of J (Onsager).
+
+    Below the critical temperature a 4 by 4 sheet stands in for it to within the share given. Above
+    it, loops that run around the small sheet matter and it does not: see the theorems.
+    """
+    return energy(u)
+
+
+def _metropolis(u):
+    """Let an 8 by 8 sheet that wraps around flip one random spin at a time, and average |m|.
+
+    A flip that lowers the energy is made. One that raises it by 2J n is made with chance u^n.
+    From a random start, 500 sweeps are dropped and 2,000 are averaged. The sheet is small: its
+    order is rounded off near the critical temperature. The dice are `simulation`'s.
+    """
+    side, dice = 8, _simulation.Dice(1)
+    spins = [1 - 2 * dice.below(2) for _ in range(side * side)]
+    chances = {2: u**2, 4: u**4}
+    total = 0
+    for sweep in range(2500):
+        for _ in range(side * side):
+            at = dice.below(side * side)
+            x, y = at % side, at // side
+            agree = spins[at] * (
+                spins[(x + 1) % side + side * y]
+                + spins[(x - 1) % side + side * y]
+                + spins[x + side * ((y + 1) % side)]
+                + spins[x + side * ((y - 1) % side)]
+            )
+            if agree <= 0 or dice.happens(chances[agree]):
+                spins[at] = -spins[at]
+        if sweep >= 500:
+            total += abs(sum(spins))
+    return exact(total) / (side * side * 2000)
+
+
+def below_critical(u):
+    """The sheet is colder than its critical temperature: sinh(2K) is above 1."""
+    return _sinh_2k(u) > 1
+
+
+@reduction(
+    of=_metropolis,
+    tried=[exact("1/10"), exact("1/5"), exact("3/10")],
+    within=exact("0.01"),
+    when=below_critical,
+)
+def sheet_order(u):
+    """The share of spins in a large sheet that agree, below Tc (Yang)."""
+    return magnetization(u)
