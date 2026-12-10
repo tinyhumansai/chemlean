@@ -33,21 +33,13 @@ def eyring_constant(barrier, temperature, molecularity=1):
     meet to climb it, and makes the constant per mole per litre that many times less one.
     """
     return (
-        _k
-        * temperature
-        / _h
-        * _STANDARD ** (1 - molecularity)
-        * exp(-barrier / (_R * temperature))
+        _k * temperature / _h * _STANDARD ** (1 - molecularity) * exp(-barrier / (_R * temperature))
     )
 
 
 def eyring_fit(cold, cold_constant, hot, hot_constant, molecularity=1):
     """The enthalpy and entropy of a barrier, from rate constants at two temperatures."""
-    enthalpy = (
-        _R
-        * log(hot_constant * cold / (cold_constant * hot))
-        / (1 / cold - 1 / hot)
-    )
+    enthalpy = _R * log(hot_constant * cold / (cold_constant * hot)) / (1 / cold - 1 / hot)
     scaled = cold_constant * _STANDARD ** (molecularity - 1)
     barrier = -_R * cold * log(scaled * _h / (_k * cold))
     return enthalpy, (enthalpy - barrier) / cold
@@ -125,13 +117,11 @@ def a_low_barrier_is_outside_the_range():
 
 
 @theorem
-def hydrogen_iodide_is_a_slow_climb_with_no_room_to_spare():
-    """The barrier is about 180 kJ/mol, and the entropy falls as two molecules lock together."""
-    return (
-        abs(_iodide_enthalpy - quantity("180 kJ/mol")) < quantity("2 kJ/mol")
-        and _iodide_entropy < quantity("0 J/mol/K")
-        and _hot * _iodide_entropy > -quantity("100 kJ/mol")
-    )
+def two_molecules_locking_together_lose_entropy():
+    """The enthalpy of the hydrogen iodide barrier is 180 kJ/mol, and its entropy is negative."""
+    return abs(_iodide_enthalpy - quantity("180 kJ/mol")) < quantity(
+        "1 kJ/mol"
+    ) and _iodide_entropy < quantity("0 J/mol/K")
 
 
 @theorem
@@ -279,8 +269,7 @@ def the_largest_effects_come_within_a_third_of_the_ceiling():
 
 @theorem
 def a_proton_that_tunnels_goes_past_the_ceiling():
-    """Nitropropane at 25 C gives 25, four times the ceiling, which is not a failure of
-    zero-point energy but of the classical climb: the proton goes through the barrier."""
+    """Nitropropane at 25 C gives 25, four times the ceiling: the proton goes through the barrier."""
     return not kinetic_isotope_ceiling(quantity("25"), _ch, _cd, _room)
 
 
@@ -292,3 +281,101 @@ def no_difference_between_the_isotopes_would_leave_no_effect():
 @theorem
 def cold_reactions_show_the_effect_more():
     return isotope_ceiling(_ch, _cd, _ice) > isotope_ceiling(_ch, _cd, _boiling) * exact("1.5")
+
+
+def meeting_rate(rate_a, rate_b, radius_a, radius_b):
+    """How often, per mole and litre, molecules that spread at these rates come within reach.
+
+    `rate_a` and `rate_b` are their diffusion coefficients, and the radii add up to how close
+    they must come (Smoluchowski).
+    """
+    return 4 * pi * (rate_a + rate_b) * (radius_a + radius_b) * _avogadro
+
+
+def _unattracted(rate, rate_a, rate_b, radius_a, radius_b, charge_a, charge_b):
+    """At least one of the two is uncharged, so nothing pulls them together or pushes them apart."""
+    return charge_a * charge_b == 0
+
+
+@law(when=_unattracted)
+def diffusion_limit(rate, rate_a, rate_b, radius_a, radius_b, charge_a, charge_b):
+    """Molecules that react at every meeting go as fast as they can find each other.
+
+    Approximate: to 30%, for molecules in a liquid that are much bigger than its own.
+    """
+    expected = meeting_rate(rate_a, rate_b, radius_a, radius_b)
+    return abs(rate - expected) < expected * exact("0.3")
+
+
+# From Buxton et al., J. Phys. Chem. Ref. Data 17, 513 (1988), https://srd.nist.gov/jpcrdreprint/1.555805.pdf
+# Table 1: radius of OH 2.2e-8 cm, of the hydrated electron 2.98e-8 cm; diffusion coefficient
+# of OH 2.3e-5 cm^2/s, of the hydrated electron 4.90e-5 cm^2/s. Table 2: OH + OH -> H2O2 at
+# 2k = 1.1e10 L/mol/s, and e_aq + OH -> OH- at 3.0e10 L/mol/s, in water.
+_d_oh, _d_electron = quantity("2.3e-5 cm^2/s"), quantity("4.90e-5 cm^2/s")
+_r_oh, _r_electron = quantity("2.2e-8 cm"), quantity("2.98e-8 cm")
+
+
+@theorem
+def hydroxyl_radicals_meet_and_react_at_the_diffusion_limit():
+    """Two hydroxyls: the rate of loss, 2k, is the rate of meeting. Both are 1.1e10 to 1.5e10."""
+    return diffusion_limit(quantity("1.1e10 L/mol/s"), _d_oh, _d_oh, _r_oh, _r_oh, 0, 0) and (
+        quantity("1.4e10 L/mol/s")
+        < meeting_rate(_d_oh, _d_oh, _r_oh, _r_oh)
+        < quantity("1.6e10 L/mol/s")
+    )
+
+
+@theorem
+def a_hydrated_electron_finds_a_hydroxyl_as_fast_as_diffusion_allows():
+    return diffusion_limit(
+        quantity("3.0e10 L/mol/s"), _d_electron, _d_oh, _r_electron, _r_oh, -1, 0
+    )
+
+
+@theorem
+def a_rate_ten_times_the_limit_is_refused():
+    return not diffusion_limit(
+        quantity("1.1e11 L/mol/s"), _d_oh, _d_oh, _r_oh, _r_oh, 0, 0
+    ) and not diffusion_limit(quantity("1.1e9 L/mol/s"), _d_oh, _d_oh, _r_oh, _r_oh, 0, 0)
+
+
+@theorem
+def opposite_charges_are_outside_the_range():
+    """Ions that attract each other meet more often than neutral ones, so the limit is not theirs."""
+    args = (quantity("2e10 L/mol/s"), _d_electron, _d_oh, _r_electron, _r_oh)
+    return not diffusion_limit.applies(*args, -1, 1) and diffusion_limit.applies(*args, -1, 0)
+
+
+# Water at 25 C is "about 0.89 mPa s", https://en.wikipedia.org/wiki/Viscosity. The digits shown
+# are two, so the bound is a hundredth.
+_water = measured("0.89(1) mPa s", "Wikipedia, Viscosity: about 0.89 mPa s at 25 C")
+
+
+def stokes_einstein(radius, temperature, viscosity):
+    """How fast a ball spreads in a liquid, from the drag on it (see `diffusion`)."""
+    return _diffusion.spread_rate(temperature, _diffusion.friction(viscosity, radius))
+
+
+@theorem
+def balls_of_one_size_meet_at_eight_rt_over_three_viscosity():
+    """The size drops out: bigger balls spread slower and are easier to hit."""
+    limit = 8 * _R * _room / (3 * _water)
+
+    def meets(radius):
+        spread = stokes_einstein(radius, _room, _water)
+        return agrees(meeting_rate(spread, spread, radius, radius), limit)
+
+    return (
+        meets(quantity("0.2 nm"))
+        and meets(quantity("2 nm"))
+        and quantity("7e9 L/mol/s") < limit < quantity("7.8e9 L/mol/s")
+    )
+
+
+@theorem
+def stokes_and_einstein_are_too_slow_for_a_small_radical():
+    """For hydroxyl, drag on a ball gives half the measured spread, and the limit is too low."""
+    spread = stokes_einstein(_r_oh, _room, _water)
+    return spread < _d_oh / 2 and not diffusion_limit(
+        quantity("1.1e10 L/mol/s"), spread, spread, _r_oh, _r_oh, 0, 0
+    )

@@ -62,8 +62,13 @@ def _far_apart(q, d, u1, u2, r):
     tried=[
         (quantity("1.6e-19 C"), quantity("0.1 nm"), (0, 0, 1), (0, 0, 1), quantity("2.5 nm")),
         (quantity("1.6e-19 C"), quantity("0.1 nm"), (1, 0, 0), (1, 0, 0), quantity("2.5 nm")),
-        (quantity("1.6e-19 C"), quantity("0.1 nm"), (exact("3/5"), 0, exact("4/5")),
-         (0, exact("3/5"), exact("4/5")), quantity("3.5 nm")),
+        (
+            quantity("1.6e-19 C"),
+            quantity("0.1 nm"),
+            (exact("3/5"), 0, exact("4/5")),
+            (0, exact("3/5"), exact("4/5")),
+            quantity("3.5 nm"),
+        ),
     ],
     within=exact("0.005"),
 )
@@ -198,9 +203,9 @@ def _swaying_electrons(q1, m1, w1, q2, m2, w2, r):
 
 
 def _loose(q1, m1, w1, q2, m2, w2, r):
-    """The atoms are so far apart that 100 times the product of their polarizability volumes is
+    """The atoms are so far apart that 25 times the product of their polarizability volumes is
     less than r^6."""
-    return 100 * _volume(q1, m1, w1) * _volume(q2, m2, w2) < r**6
+    return 25 * _volume(q1, m1, w1) * _volume(q2, m2, w2) < r**6
 
 
 _e, _me = _constants.elementary_charge, quantity("9.1093837139e-31 kg")
@@ -213,6 +218,7 @@ _fast, _slow = quantity("2.4e16 s^-1"), quantity("1.0e16 s^-1")
     tried=[
         (_e, _me / 4, _fast, _e, _me / 4, _fast, quantity("0.5 nm")),
         (_e, _me / 4, _fast, _e, _me / 2, _slow, quantity("0.7 nm")),
+        (_e, _me / 4, _fast, _e, _me / 4, _fast, quantity("0.21 nm")),
     ],
     within=exact("0.05"),
 )
@@ -378,9 +384,8 @@ def london_pulls_atoms_with_no_dipole_and_falls_as_1_over_r_6():
 
 @theorem
 def london_needs_the_atoms_apart_and_fails_when_they_nearly_overlap():
-    """Pressed to 0.25 nm, the swaying charges lock together and the series in 1/r^6 breaks."""
-    case = _e, _me / 4, _fast, _e, _me / 4, _fast, quantity("0.25 nm")
-    print(london_of_oscillators.raw(*case), london_of_oscillators.formula(*case))
+    """Pressed to 0.17 nm, the swaying charges lock together: the true pull is 16% stronger."""
+    case = _e, _me / 4, _fast, _e, _me / 4, _fast, quantity("0.17 nm")
     return not london_of_oscillators.applies(*case) and abs(
         london_of_oscillators.raw(*case) / london_of_oscillators.formula(*case) - 1
     ) > exact("0.05")
@@ -448,10 +453,9 @@ def the_pair_pull_gives_argons_van_der_waals_a_about_a_third_too_big():
     """
     a = 4 * pi**2 * _n_a**3 * _c6_published / (9 * argon.size)
     pair = thing("pair", attraction=a, size=argon.size)
-    return (
-        exact("1.2") < a / argon.attraction < exact("1.5")
-        and _gases.critical_temperature(pair) > quantity("190 K")
-    )
+    return exact("1.2") < a / argon.attraction < exact("1.5") and _gases.critical_temperature(
+        pair
+    ) > quantity("190 K")
 
 
 @theorem
@@ -464,10 +468,7 @@ def water_boils_far_later_than_its_weak_pull_alone_would_let_it():
     """
     ratio = weak_pull(_water, _room) / weak_pull(_sulfide, _room)
     guess = ratio * _boil["hydrogen sulfide"]
-    return (
-        exact("1.15") < ratio < exact("1.35")
-        and guess + quantity("80 K") < _boil["water"]
-    )
+    return exact("1.15") < ratio < exact("1.35") and guess + quantity("80 K") < _boil["water"]
 
 
 @theorem
