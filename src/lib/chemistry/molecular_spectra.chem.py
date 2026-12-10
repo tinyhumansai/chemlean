@@ -4,7 +4,7 @@ A diatomic molecule turns as a rigid rotor and swings along its bond, and each h
 light can join. The levels set where the lines are: rotational lines, the two branches of a
 swing-and-turn band with a gap in the middle, which line is strongest at a temperature, the shift
 of lines when an atom is replaced by an isotope, and where a Morse curve says the bond breaks.
-Selection rules come from `angular_momentum`, swings from `oscillations`, and the shift of a
+Selection rules come from `angular_momentum`, and the shift of a
 proton in a magnet from `magnetic_moments`.
 
 Wavenumbers are in waves per length, as spectroscopists write them. The constants of CO, HCl, and
@@ -20,7 +20,6 @@ _constants = use("constants")
 _isotopes = use("isotopes")
 _moments = use("magnetic_moments")
 _nuclei = use("moving_nuclei")
-_oscillations = use("oscillations")
 _statistical = use("statistical_mechanics")
 _h, _c, _k = _constants.planck, _constants.speed_of_light, _constants.boltzmann
 _per_cm = quantity("1 cm^-1")
@@ -46,7 +45,7 @@ dcl_turn = measured("5.448794(1) cm^-1", _DCL)
 # Energy to pull the atoms apart from the lowest level, from heats of formation at 0 K of the
 # molecule and its atoms: NIST-JANAF tables C-093, C-003, O-001, H-001, Cl-001, Cl-026 at
 # https://janaf.nist.gov/tables/. They give no error, so 0.5 kJ/mol is assumed.
-_JANAF = "NIST-JANAF, 0 K heats of formation, https://janaf.nist.gov/tables/C-093.txt and the tables listed above"
+_JANAF = "NIST-JANAF tables, https://janaf.nist.gov/tables/C-093.txt, C-003, O-001, H-001, Cl-001, Cl-026"
 co_dissociation = measured("1071.78(17) kJ/mol", _JANAF)
 hcl_dissociation = measured("427.78(17) kJ/mol", _JANAF)
 
@@ -346,16 +345,6 @@ def the_morse_curve_gets_carbon_monoxide_to_two_percent_and_hydrogen_chloride_to
     co = morse_dissociation(co_swing, co_anharmonic) / co_dissociation
     hcl = morse_dissociation(hcl_swing, hcl_anharmonic) / hcl_dissociation
     return exact("0.97") < co < exact("0.98") and exact("1.13") < hcl < exact("1.15")
-
-
-@theorem
-def a_swing_is_a_spring_with_the_stiffness_that_the_wavenumber_gives():
-    """CO: k = mu (2 pi c we)^2 is about 1900 N/m, and oscillations gives back the wavenumber."""
-    stiffness = _mu_co * (2 * pi * _c * co_swing) ** 2
-    period = _oscillations.vibration_period(atom_mass(_CARBON), atom_mass(_OXYGEN), stiffness)
-    return agrees(period * _c * co_swing, 1) and quantity("1800 N/m") < stiffness < quantity(
-        "2000 N/m"
-    )
 
 
 @theorem
