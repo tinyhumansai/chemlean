@@ -261,8 +261,10 @@ def inside_a_star_the_formula_does_not_hold():
 
     It is not too hot there, but too crowded. The numbers are those of `star_fusion`: 15.7 million
     kelvin and 153 g/cm^3, of which 34% is hydrogen, and each helium gives one electron for every
-    two nucleons.
+    two nucleons. In the far hotter middle of a star that is about to explode, electrons come near
+    the speed of light, and `places` stops as well.
     """
     heat, weight = quantity("15.7e6 K"), quantity("153 g/cm^3")
     electrons = weight / _constants.dalton * (1 + exact("0.34")) / 2
-    return 4 < places(heat) / electrons < 6 and not _thin(heat, electrons)
+    crowded = 4 < places(heat) / electrons < 6 and not _thin(heat, electrons)
+    return crowded and not places.applies(quantity("1e9 K"))

@@ -143,7 +143,8 @@ def drawing(width=56, rows=12):
                 cells[i] = "."
         for away, speed in points:
             if round((speed / 100).value) == level:
-                cells[min(int((away * 25).value), width - 1)] = "*"
+                # The table gives whole thousands of parsecs, and 40 of them fit into one column.
+                cells[min(round((away * 1000).value) // 40, width - 1)] = "*"
         lines.append(f"{level * 100:5} |{''.join(cells)}".rstrip())
     return lines
 

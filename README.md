@@ -396,14 +396,9 @@ draws the black hole itself. Real neutron stars are heavier than this library ca
 lacks the forces between neutrons, and it says so.
 
 The [planets](https://github.com/tinyhumansai/chemlean/blob/main/src/lib/astronomy/solar_system.chem.py)
-turn each other's orbits a little. For Mercury, Newton's laws give 532 arcseconds a century. Two
-centuries of sightings gave 574, and the rest is Einstein's. Other experiments find the
-[first planet of another star](https://github.com/tinyhumansai/chemlean/blob/main/examples/experiments/first_exoplanet.chem.py)
-in the speeds of 1995, follow
-[a star around the black hole in our galaxy](https://github.com/tinyhumansai/chemlean/blob/main/examples/experiments/star_around_our_black_hole.chem.py),
-and read from
-[the galaxies of 1929](https://github.com/tinyhumansai/chemlean/blob/main/examples/experiments/galaxies_that_flee.chem.py)
-that the universe grows.
+turn each other's orbits a little, and leave 42 arcseconds a century of Mercury's to Einstein.
+[Other experiments](https://github.com/tinyhumansai/chemlean/blob/main/examples/experiments/README.md)
+find the first planet of another star, and read from the galaxies of 1929 that the universe grows.
 
 ## Famous experiments
 
