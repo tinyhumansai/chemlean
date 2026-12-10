@@ -65,7 +65,7 @@ function summary(source: string): string {
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(/[`*]/g, "")
     .replace(/\s+/g, " ")
-    .slice(0, 200)
+    .trim()
 }
 
 function documents() {
