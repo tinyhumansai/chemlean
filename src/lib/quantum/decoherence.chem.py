@@ -187,7 +187,7 @@ def nobody_sees_clear_stripes_and_the_path():
 
 
 @theorem
-def a_phase_that_wanders_like_a_drunk_gives_steady_decay():
+def a_phase_that_wanders_blindly_gives_steady_decay():
     """The square of the spread of a blind walk grows with time. Stripes then fade as e^(-t / T2).
 
     It also means that what is left after two stretches of time is the product of the two.

@@ -6,11 +6,13 @@ in one spot. Stripes appear only after many of them.
 
 The program knows no formula for stripes. It adds an amplitude for every path through the
 slits, as `superposition` and `matter_waves` say. The beam here is ideal, so its stripes are
-sharper than the measured ones, whose visibility was about 0.82 at best.
+sharper than the measured ones, whose visibility was about 0.82 at best. Between clear stripes and
+none lies everything that `decoherence` describes, and one such case is shown too.
 """
 
 from chemlean import *
 
+decoherence = use("decoherence")
 electron_mass = use("particles").electron.mass
 matter_waves = use("matter_waves")
 probability = use("probability")
@@ -44,6 +46,7 @@ def pattern(chance):
 
 both_open = pattern(superposition.chance)
 path_recorded = pattern(superposition.chance_if_recorded)
+half_recorded = pattern(lambda ways: decoherence.chance(ways, exact("1/2")))
 left_only = pattern(lambda ways: ways[0].probability)
 
 middle = spots[40]
@@ -86,9 +89,22 @@ def recording_the_slit_removes_the_stripes():
 
 
 @theorem
+def half_a_record_leaves_stripes_that_are_less_clear():
+    """The dark spot fills up halfway to what it is when the path is surely known."""
+
+    def clear(chances):
+        return decoherence.visibility(chances[middle], chances[dark])
+
+    return clear(both_open) > clear(half_recorded) + exact("0.3") and (
+        clear(half_recorded) > clear(path_recorded) + exact("0.3")
+    )
+
+
+@theorem
 def every_electron_lands_somewhere():
     return all(
-        probability.chances_add_to_one(chances) for chances in (both_open, path_recorded, left_only)
+        probability.chances_add_to_one(chances)
+        for chances in (both_open, half_recorded, path_recorded, left_only)
     )
 
 
@@ -133,4 +149,5 @@ def draw(title, chances, electrons, seed):
 def fire_electrons_at_two_slits():
     draw("Both slits open", both_open, 20, seed=1)
     draw("Both slits open", both_open, 3000, seed=1)
+    draw("Both slits open, path half recorded", half_recorded, 3000, seed=1)
     draw("Both slits open, path recorded", path_recorded, 3000, seed=1)

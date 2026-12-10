@@ -265,6 +265,10 @@ bound as needed, and printing shows it, as in `1.414213562 ± 3.8e-10`.
   bound is three times that. This is an assumption, not a guarantee: results hold if the true
   value is no further off, and measurements of the same thing have disagreed by more.
 - Bounds assume the worst and never cancel, so `x - x` is not exactly zero if `x` is inexact.
+- A bound is not a spread. The mean of ten readings of `1.000(1) m` is still bounded by 3 mm, as all
+  ten may be off alike. If their errors are independent, the mean is usually off by only 0.3 mm.
+  The library program `errors` works with spreads, offsets that readings share, and errors that
+  cancel, and its `bound(value, spread)` turns a spread into a quantity.
 
 ## What a result rests on
 

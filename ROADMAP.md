@@ -17,6 +17,8 @@
 - formulas held against simulations of what they replace: light in a box for E = m c^2, colliding
   molecules, orbits, pendulums, reacting molecules, electron levels, tunnelling, and the lengths and
   swings of bonds
+- what moves a result: errors that shrink when repeated and errors that do not, interference that
+  fades, and the noise of heat and of counting
 - worlds that move through time, forwards and back, by rules that add up
 - flat sheets of fluid followed cell by cell, with walls or without, and bodies that they carry
 - every known nuclide and 305 particles made of quarks, from the published tables

@@ -142,9 +142,9 @@ def misfit(readings):
 def readings_are_consistent(readings):
     """Readings of one thing scatter about as much as their spreads say.
 
-    The misfit may be three of its own spreads too large. Chance alone goes beyond that about once
-    in a hundred times, and a little more often for two or three readings. If it does, some
-    spread is too small, or the readings share less than they should. It needs two readings.
+    The misfit may be three of its own spreads too large. Chance alone goes beyond that in 2.3% of
+    cases for two readings, and in 0.9% for eleven. Otherwise some spread is too small, or each
+    reading has an offset that its spread leaves out.
     """
     if len(readings) < 2:
         raise ChemError("one reading has nothing to be consistent with; give two or more")
