@@ -145,8 +145,8 @@ checker says so and does not guess.
 
 [`src/lib/`](https://github.com/tinyhumansai/chemlean/blob/main/src/lib) describes the physical
 world in the language itself. There is a folder each for particles, quantum mechanics, nuclei,
-atoms, chemistry, matter in bulk, fields, motion, and the cosmos. `use` brings in one program by
-name:
+atoms, chemistry, matter in bulk, fields, motion, astronomy, and the cosmos. `use` brings in one
+program by name:
 
 ```python
 from chemlean import *
@@ -267,6 +267,30 @@ apart = 2 * orbitals.alone(N, unpaired=3)
 assert apart - dodging.energy > 3 * (apart - nitrogen.energy)
 ```
 
+In benzene the electrons can be arranged in 24 million billion ways, so listing them is hopeless.
+But most are several separate events at once, and coupled clusters only need to know each event. For
+nitrogen, where both ways can be done, they agree:
+
+```python
+from chemlean import *
+
+orbitals = use("molecular_orbitals")
+correlation = use("electron_correlation")
+clusters = use("coupled_clusters")
+
+nitrogen = orbitals.in_pairs(N, N, exact("2.07"))
+
+# One way lists the arrangements of the electrons, and the other only single events.
+listed = correlation.correlated(nitrogen, cutoff=exact("1e-4")).energy
+from_events = clusters.estimate(clusters.Clusters(nitrogen))
+
+# In hartrees, the unit of energy in atoms. The bond in nitrogen is about a third of one.
+assert abs(from_events - listed) < exact("0.003")
+```
+
+[`examples/benzene.chem.py`](https://github.com/tinyhumansai/chemlean/blob/main/examples/benzene.chem.py)
+does this for benzene in about half a minute, and finds how much stronger it is than its bonds.
+
 Let go of two hydrogen nuclei, and their electrons pull them into a bond that swings. The program is
 told nothing about the bond, and still finds how much slower it swings in heavy hydrogen:
 
@@ -300,6 +324,60 @@ swing = nuclei.dodging_waves((O, 16), (H, 1), unpaired=1)
 assert abs(swing / measured_waves - 1) < exact("0.04")
 ```
 
+### Stars and black holes
+
+The same laws reach the sky. A white dwarf is what is left of a star like the Sun. Nothing holds it
+up but electrons that refuse to share a state, and built from them shell by shell, it comes out about
+as large as the Earth. Light sent past a black hole is caught if it comes too close, which gives the
+size of the shadow in the pictures of 2019 and 2022:
+
+```python
+from chemlean import *
+
+dead_stars = use("compact_stars")
+paths = use("black_hole_paths")
+solar_mass = use("stars").solar_mass
+solar_radius = use("orbits").sun.radius
+
+# This one weighs 0.573 suns, as much as 40 Eridani B, a white dwarf near us.
+dwarf = dead_stars.white_dwarf_of(exact("0.573") * solar_mass)
+assert abs(dwarf.radius / solar_radius - exact("0.0130")) < exact("0.0003")
+
+# How far to the side of the hole light is aimed. The unit is half the radius of the hole.
+assert paths.is_caught(exact("5.19"))
+assert not paths.is_caught(exact("5.20"))
+```
+
+[One experiment](https://github.com/tinyhumansai/chemlean/blob/main/examples/experiments/picture_of_a_black_hole.chem.py)
+draws the black hole itself. Real neutron stars are heavier than this library can explain, since it
+lacks the forces between neutrons, and it says so.
+
+### Planets that pull on each other
+
+Planets go around the Sun on ellipses, and turn each other's ellipses a little. For Mercury, Newton's
+laws give 532 arcseconds a century. A spacecraft measured 575, and the rest is Einstein's:
+
+```python
+from chemlean import *
+
+solar_system = use("solar_system")
+planets = solar_system.planets
+century = quantity("36525 day")
+arcsecond = pi / 180 / 3600
+
+# How far the pulls of the seven other planets turn the orbit of Mercury.
+turned = sum(
+    solar_system.turned_by(planets["mercury"], other) * century / arcsecond
+    for name, other in planets.items()
+    if name != "mercury"
+)
+assert 532 < turned < 533
+```
+
+The star 51 Pegasi comes and goes by 59 metres a second, because of a planet that nobody sees.
+[One experiment](https://github.com/tinyhumansai/chemlean/blob/main/examples/experiments/first_exoplanet.chem.py)
+finds it in the numbers of 1995, without being told where to look.
+
 ## Famous experiments
 
 [`examples/experiments/`](https://github.com/tinyhumansai/chemlean/blob/main/examples/experiments)
@@ -315,6 +393,7 @@ from chemlean import *
 
 matter_waves = use("matter_waves")
 superposition = use("superposition")
+decoherence = use("decoherence")
 electron = use("particles").electron
 
 # Electrons are also waves. This is the length of theirs, at the energy of the real experiment.
@@ -338,6 +417,10 @@ unseen = superposition.chance(ways)
 # If something does record it, the chances add, and the stripe is gone.
 seen = superposition.chance_if_recorded(ways)
 assert unseen < seen / 4
+
+# If half of the interference is left, the stripe is only faint.
+faint = decoherence.chance(ways, exact("1/2"))
+assert unseen < faint < seen
 ```
 
 The full program fires 3000 of them and draws where they land:

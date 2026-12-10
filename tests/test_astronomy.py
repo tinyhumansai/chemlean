@@ -1,0 +1,287 @@
+"""Stars and black holes on cases that the library does not try, and what they refuse."""
+
+from fractions import Fraction
+
+import pytest
+
+from chemlean import ChemError, Quantity, exact, quantity, use
+from chemlean.checker import check
+from chemlean.units import middle
+
+
+# Programs are looked up inside the tests, so that `conftest.py` sees them being checked.
+def solar_mass() -> Quantity:
+    """The mass of the Sun."""
+    mass: Quantity = use("stars").solar_mass
+    return mass
+
+
+def close(a: Quantity | Fraction | int, b: Quantity | Fraction | int, share: str) -> bool:
+    """Whether two numbers differ by at most a share of the second, leaving out their bounds."""
+    one, two = (x.value if isinstance(x, Quantity) else Fraction(x) for x in (a, b))
+    return abs(one / two - 1) < Fraction(share)
+
+
+# Worked out by others in https://zingale.github.io/comp_astro_tutorial/stars/lane-emden.html
+@pytest.mark.parametrize(
+    ("index", "radius", "mass"),
+    [("1/2", "2.752698", "3.788627"), ("3/2", "3.65375", "2.71406"), ("2", "4.35287", "2.41105")],
+)
+def test_stars_have_the_published_shapes(index: str, radius: str, mass: str) -> None:
+    made = use("star_interiors").ball(index)
+    assert close(made.radius, exact(radius), "1e-4")
+    assert close(made.mass, exact(mass), "1e-4")
+
+
+@pytest.mark.parametrize("index", ["5", "-1", "1/3"])
+def test_a_star_needs_an_index_that_can_be_built(index: str) -> None:
+    with pytest.raises(ChemError, match="the index must be 0, 1/2, 1, and so on up to 9/2"):
+        use("star_interiors").ball(index)
+
+
+def test_the_binding_formula_holds_for_an_index_that_was_not_tried() -> None:
+    assert use("star_interiors").binding_number.gap(exact("2")) < exact("0.0001")
+
+
+def test_a_white_dwarf_weighs_what_was_asked_for() -> None:
+    made = use("compact_stars").white_dwarf_of(exact("0.8") * solar_mass())
+    assert close(made.mass / solar_mass(), exact("0.8"), "0.001")
+
+
+def test_electrons_cannot_hold_more_than_their_limit() -> None:
+    with pytest.raises(ChemError, match="cannot hold up this much mass"):
+        use("compact_stars").white_dwarf_of(exact("1.45") * solar_mass())
+    with pytest.raises(ChemError, match="weighs less than a tenth of the Sun"):
+        use("compact_stars").light_white_dwarf_radius(solar_mass())
+
+
+def test_light_neutron_stars_follow_newton() -> None:
+    """With weak gravity, the stars of Einstein and Newton are the same one of index 3/2.
+
+    Cold and slow fermions then have a radius that goes as 1 / mass^(1/3).
+    """
+    one, other = (use("compact_stars").neutron_star(exact(x)) for x in ("1/50", "1/40"))
+    assert close((one.radius / other.radius) ** 3 * one.mass / other.mass, 1, "0.002")
+
+
+@pytest.mark.parametrize(("turn", "way"), [("1/4", 1), ("1/4", -1), ("99/100", 1)])
+def test_the_shadow_formula_holds_for_turns_that_were_not_tried(turn: str, way: int) -> None:
+    assert use("black_hole_paths").shadow_edge.gap(exact(turn), way) < exact("0.0001")
+
+
+def test_the_last_orbit_of_a_fast_hole_is_found_by_nudging() -> None:
+    assert use("black_hole_paths").last_orbit.gap(exact("9/10"), 1) < exact("0.005")
+
+
+def test_half_the_step_bends_light_the_same(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The steps are short enough that the angle has settled, even close to the shadow."""
+
+    def bent(steps: int) -> Quantity:
+        follow = use("black_hole_paths").follow.__globals__
+        made = follow["_steps"]
+        with monkeypatch.context() as patch:
+            patch.setitem(follow, "_steps", lambda *a: made(*a[:6], steps))
+            angle: Quantity = use("black_hole_paths").bend(exact("5.5"))
+        return angle
+
+    assert close(bent(32), bent(64), "1e-5")
+
+
+def test_light_that_is_caught_has_no_way_out() -> None:
+    with pytest.raises(ChemError, match="falls in, so it has no way out"):
+        use("black_hole_paths").bend(exact(5))
+    with pytest.raises(ChemError, match="sent at the middle"):
+        use("black_hole_paths").light_path(0)
+
+
+@pytest.mark.parametrize(("start", "end"), [(2, 1), (10, 10), (10, 0)])
+def test_a_fall_starts_outside_and_ends_before_the_middle(start: int, end: int) -> None:
+    with pytest.raises(ChemError, match="must start outside the edge"):
+        use("black_hole_paths").time_to_fall(start, end)
+
+
+def test_a_body_that_stays_put_is_not_moved_by_symmetry() -> None:
+    """Circles of any size leave nothing that pulls in or out, and a wrong turning does."""
+    energy, turning = use("black_hole_paths").circle(exact(12), exact("1/2"))
+    states = use("black_hole_paths").approach(
+        exact("1/12"), exact(0), energy, turning, 1, exact("1/2")
+    )
+    for _ in range(100):
+        near, _ = next(states)
+    assert close(near, exact("1/12"), "1e-9")
+
+
+def test_a_disc_is_four_times_hotter_for_256_times_the_power() -> None:
+    size = quantity("100 km")
+    low, high = (use("accretion").hottest(power * quantity("1e30 W"), size) for power in (1, 256))
+    assert close(high / low, 4, "1e-9")
+    with pytest.raises(ChemError, match="no heat further in"):
+        use("accretion").disc_heat(solar_mass(), quantity("1 kg/s"), size, size)
+
+
+def test_stars_are_found_by_name_wherever_they_are_kept() -> None:
+    """`stars` moved from one folder to another, and programs must not notice."""
+    result = check(
+        "from chemlean import *\nstars = use('stars')\n"
+        "@theorem\ndef it_shines():\n    return stars.sun.brightness > quantity('1 W')\n"
+    )
+    assert result.ok, result.problems
+
+
+def test_the_weight_of_each_electron_is_that_of_real_carbon() -> None:
+    """Hydrogen weighs 0.8% more per nucleon than carbon, and used to stand in for it.
+
+    That made every white dwarf of carbon too small, and Sirius B seemed 4% too large.
+    """
+    # 2.018236 * sqrt(3 pi) / 2 * (hbar c / G)^(3/2) / (2 u)^2, with the constants of CODATA 2022.
+    by_hand = quantity("2.8957e30 kg")
+    assert close(use("stars").white_dwarf_limit(), by_hand, "0.0001")
+    found = use("compact_stars").white_dwarf_of(exact("1.018") * solar_mass()).radius
+    assert close(exact("0.008098") * use("stars").sun.radius / found, 1, "0.015")
+
+
+@pytest.mark.parametrize("speed", ["3", "10"])
+def test_dense_neutron_stars_have_settled(speed: str) -> None:
+    """Equal steps in energy were too coarse in the steep middle, and gave 5% too little at 10."""
+    rough, fine = (use("compact_stars").neutron_star(exact(speed), steps) for steps in (64, 256))
+    assert close(rough.mass, fine.mass, "0.005")
+    assert close(rough.radius, fine.radius, "0.005")
+
+
+def test_the_binding_formula_holds_at_the_end_of_what_can_be_built() -> None:
+    assert use("star_interiors").binding_number.gap(exact("9/2")) < exact("0.0001")
+
+
+def test_an_angle_is_as_good_as_its_docstring_says() -> None:
+    """The error of the steps is not in the bounds, so the text has to give it, and be right."""
+    angle = use("black_hole_paths").bend(exact("5.25"))
+    assert close(angle, exact("4.194799712"), "1e-6")
+
+
+@pytest.mark.parametrize("mass", [0, -1])
+def test_a_star_has_a_mass(mass: int) -> None:
+    with pytest.raises(ChemError, match="a star needs a mass above zero"):
+        use("compact_stars").white_dwarf_of(mass * solar_mass())
+
+
+@pytest.mark.parametrize("build", ["white_dwarf", "neutron_star"])
+@pytest.mark.parametrize("speed", [0, -1])
+def test_what_holds_up_a_dead_star_must_move(build: str, speed: int) -> None:
+    with pytest.raises(ChemError, match="must be above zero"):
+        getattr(use("compact_stars"), build)(exact(speed))
+
+
+@pytest.mark.parametrize(("distance", "turn"), [(0, 0), (3, 0), ("5/2", 0), (-6, 0), (1, "1/2")])
+def test_nothing_circles_where_light_does_or_further_in(distance: object, turn: object) -> None:
+    with pytest.raises(ChemError, match="no body can circle there"):
+        use("black_hole_paths").circle(exact(str(distance)), exact(str(turn)))
+
+
+@pytest.mark.parametrize("turn", [1, 2, -1])
+def test_no_hole_turns_faster_than_the_limit(turn: int) -> None:
+    with pytest.raises(ChemError, match="between -1 and 1"):
+        use("black_hole_paths").circle(exact(10), exact(turn))
+
+
+@pytest.mark.parametrize("share", ["0", "1", "-1/2", "2"])
+def test_a_hole_grows_only_if_it_keeps_a_part(share: str) -> None:
+    with pytest.raises(ChemError, match="between 0 and 1"):
+        use("accretion").growth_time(exact(share))
+
+
+def test_no_last_orbit_is_inside_the_edge_of_the_fastest_hole() -> None:
+    with pytest.raises(ChemError, match="no last orbit is closer than 1"):
+        use("accretion").share_freed(exact("1/2"))
+
+
+def test_the_weight_law_is_for_weak_gravity() -> None:
+    law = use("star_interiors").pressure_holds_the_weight
+    sun = use("stars").sun
+    case = (quantity("1 Pa/m"), quantity("1 kg/m^3"), solar_mass())
+    assert law.applies(*case, sun.radius)
+    assert not law.applies(*case, quantity("12 km"))
+
+
+def test_planets_are_where_jpl_says() -> None:
+    """The place of Mars at the start of 27 August 2003, in km from the Sun (JPL Horizons).
+
+    On its ellipse alone, it is off by less than 0.1% of its distance.
+    """
+    system = use("solar_system")
+    there, _ = system.place(system.planets["mars"], quantity("1333.5 day"))
+    seen = ("1.854133869e8", "-9.097228848e7", "-6.461100800e6")
+    for here, number in zip(there, seen, strict=True):
+        assert abs(middle(here) - quantity(f"{number} km")) < quantity("2e5 km")
+
+
+def test_mercury_turns_the_same_for_more_places_along_each_orbit() -> None:
+    system = use("solar_system")
+    mercury, venus = (system.planets[name] for name in ("mercury", "venus"))
+    rough, fine = (system.turned_by(mercury, venus, places) for places in ((16, 24), (32, 64)))
+    assert close(rough, fine, "0.0002")
+
+
+def test_half_the_tick_finds_mars_in_the_same_place() -> None:
+    system = use("solar_system")
+    when = quantity("400 day")
+    rough, fine = (
+        system.sky("earth", "mars", tick=quantity(tick)).after(when) for tick in ("4 day", "2 day")
+    )
+    assert close(system.apart(rough.earth, rough.mars), system.apart(fine.earth, fine.mars), "1e-5")
+
+
+def test_there_is_no_planet_that_we_do_not_know() -> None:
+    with pytest.raises(ChemError, match="no planet called 'pluto'; use one of mercury, venus"):
+        use("solar_system").sky("pluto")
+    earth = use("solar_system").planets["earth"]
+    with pytest.raises(ChemError, match="does not turn its own orbit"):
+        use("solar_system").turned_by(earth, earth)
+
+
+def test_tidal_formulas_hold_for_cases_that_were_not_tried() -> None:
+    tides, orbits = use("tides"), use("orbits")
+    titan = use("solar_system").titan
+    saturn = use("solar_system").planets["saturn"].pull
+    assert tides.tidal_stretch.gap(saturn, titan.radius, titan.half_length) < exact("0.01")
+    mars = quantity("42828.375816e9 m^3 s^-2")
+    far = orbits.mars_orbit.half_length
+    assert tides.balance_point.gap(orbits.sun.pull, mars, far, 1) < exact("0.03")
+
+
+def test_a_round_moon_is_torn_further_out_if_it_can_flow() -> None:
+    """Two halves part at 1.26 planet radii for equal densities, the cube root of 2."""
+    tides, earth = use("tides"), use("orbits").earth
+    own = use("solar_system").density(earth)
+    assert close(tides.halves_part_at(earth.pull, own) / earth.radius, exact("1.259921"), "1e-6")
+    assert tides.breakup_distance(earth.pull, own) > tides.halves_part_at(earth.pull, own)
+
+
+def test_tides_refuse_what_cannot_be() -> None:
+    tides, sun = use("tides"), use("orbits").sun
+    for call in (tides.halves_part_at, tides.breakup_distance):
+        with pytest.raises(ChemError, match="a density above zero"):
+            call(sun.pull, quantity("0 kg/m^3"))
+    for distance in ("-1 m", "0 m", "3e9 m"):
+        with pytest.raises(ChemError, match="cannot take the Moon to"):
+            tides.day_when_moon_is_at(quantity(distance))
+    with pytest.raises(ChemError, match="side is 1 or -1"):
+        tides.balance_point(sun.pull, use("orbits").earth.pull, quantity("1 au"), 2)
+
+
+def test_the_wobble_formula_holds_for_a_case_that_was_not_tried() -> None:
+    orbits = use("orbits")
+    case = orbits.sun.pull, 10 * orbits.jupiter.pull, quantity("1 au"), exact("7/10")
+    assert use("exoplanets").wobble_speed.gap(*case) < exact("0.001")
+
+
+def test_exoplanets_refuse_what_cannot_be() -> None:
+    planets, sun = use("exoplanets"), use("orbits").sun
+    speed, year = quantity("1 m/s"), quantity("1 day")
+    with pytest.raises(ChemError, match="from 0 to below 1"):
+        planets.planet_from_wobble(sun.pull, speed, year, exact(1))
+    with pytest.raises(ChemError, match="longer than nothing"):
+        planets.orbit_size(sun.pull, -year)
+    with pytest.raises(ChemError, match="smaller than its star"):
+        planets.hidden_share(sun.radius, sun.radius)
+    with pytest.raises(ChemError, match="inside the star"):
+        planets.chance_to_pass(sun.radius, sun.radius)

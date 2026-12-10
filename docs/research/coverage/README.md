@@ -14,8 +14,8 @@
    magnetism of a spin are there. Magnetic *materials* are not. Nor are coils in circuits, the
    force that turns a compass, or the field of a current of any shape. No simulation has an
    electric or a magnetic force in it. See [Magnetism](#magnetism).
-3. **Of 101 named laws of physics and chemistry on an outside list, 41 are covered, 13 in part, and
-   47 not at all.** See [Named laws](named-laws.md).
+3. **Of 101 named laws of physics and chemistry on an outside list, 42 are covered, 13 in part, and
+   46 not at all.** See [Named laws](named-laws.md).
 4. **"Every row is defined" must not be read as "everything is covered".** The map says so, but its
    list of what is missing left out most of the gaps found here. They are now on it.
 5. **Almost every gap is ordinary work.** The gaps in [the order below](#what-to-build-in-order)
@@ -49,14 +49,14 @@ entries. This audit asks what is missing. It did not check again that what is th
 
 | Subject | Now | What is there | What is missing |
 | --- | --- | --- | --- |
-| Motion and gravity | Part | `mechanics`, `orbits`, `oscillations`, `least_action`, `moving_bodies` | turning bodies, torque, and tops; rubbing friction; turning frames (Coriolis); driven and damped swings; chaos; tides and Lagrange points; Hamilton's equations |
+| Motion and gravity | Part | `mechanics`, `orbits`, `oscillations`, `least_action`, `moving_bodies`, `tides` | turning bodies, torque, and tops; rubbing friction; turning frames (Coriolis); driven and damped swings; chaos; Hamilton's equations |
 | Waves and sound | Missing | light and matter waves only | strings, sound and its speed, standing waves, beats, the Doppler shift of sound, waves on water |
 | Electricity | Part | `electrostatics`, `maxwell`, `circuits` | insulators in a field, alternating current, antennas |
 | Magnetism | Part | `magnetism`, `magnetic_moments`, `superconductivity` | see [below](#magnetism) |
 | Light | Strong | `light`, `optics`, `polarization`, `lasers`, `photon_scattering` | how a prism spreads color, fibers, light that changes its own color in a crystal |
 | Relativity and gravity | Strong | `spacetime`, `relativity`, `curved_spacetime`, `einstein_equations`, `rotating_black_holes`, `gravitational_waves` | mergers, which need a supercomputer; neutron stars from inside |
 | Quantum mechanics | Strong | `schrodinger`, `dirac`, `perturbation`, `spin`, `angular_momentum` | scattering, changes over time that lead to the golden rule, phases from a closed path (Aharonov and Bohm) |
-| Quantum information | Missing | entangled pairs in `spin` | mixed states, lost coherence, gates, teleportation, why states cannot be copied |
+| Quantum information | Part | `qubits`, `entanglement`, `nonlocality`, `mixed_states`, `measurement` | lost coherence, teleportation, why states cannot be copied, algorithms, correcting errors |
 | Cold atoms and quantum light | Missing | how bosons fill states, in `identical_particles` | condensates, cooling by lasers, single modes of light, superfluids |
 | Particles | Strong | `particles`, `hadrons`, `strong_force`, `weak_force`, `electroweak`, `neutrino_oscillation` | decays of the Higgs boson, quarks seen inside the proton, quantum fields in general |
 | Nuclei | Strong | `nuclides`, `binding`, `shell_model`, `decay`, `fission`, `nuclear_reactions` | the force between nucleons, nuclei that turn and ring as a whole, how radiation slows in matter, and dose |
@@ -196,21 +196,22 @@ writes it.
 | `bands` | levels of a crystal, metals and insulators, junctions and transistors |
 | `waves_of_atoms` | sound in crystals, heat capacity when cold (Debye), expansion |
 | `plasma` | shielding, plasma waves, ionization when hot, fluids that carry current, fusion in a machine |
-| `mixed_states` | what is known about part of a system, and how coherence is lost |
-| `quantum_gates` | gates, teleportation, why states cannot be copied |
+| `open_systems` | how coherence is lost |
+| `quantum_information` | teleportation, why states cannot be copied |
 | `scattering` | waves that bounce off a force, and the golden rule from the Schrodinger equation |
 | `cold_atoms` | condensates, cooling by lasers, superfluids |
 | `radiating_charges` | light from charges that speed up, antennas, synchrotrons |
 
 ### 5. The sky
 
+Two that were proposed here have been built since: the inside of stars, as `star_interiors`,
+`compact_stars`, and the limit of brightness in `accretion`, and `tides`.
+
 | Program | What it would say |
 | --- | --- |
-| `inside_stars` | balance of weight and pressure, layers, the brightest star, neutron stars |
 | `first_minutes` | neutrons and protons that freeze out, and the first helium |
 | `oldest_light` | when the universe became clear, and the size of spots in its oldest light |
 | `galaxies` | how fast they turn, what that says about dark matter, clouds that collapse |
-| `tides` | tides, Lagrange points, how close a moon can come |
 
 ## What needs a decision first
 

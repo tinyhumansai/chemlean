@@ -1,0 +1,246 @@
+"""Planets of other stars, and how they are found without being seen.
+
+A star and its planet both circle the point between them, so the star comes and goes a little. Its
+light shows how fast, and that gives the mass of the planet. If the planet also passes in front of
+the star, the light dips, and that gives its size. Mass and size together tell gas from rock.
+
+`pull` is a mass times the gravitational constant, as in `orbits`.
+"""
+
+from chemlean import *
+from chemlean.units import middle
+
+_bodies = use("interacting_bodies")
+_constants = use("constants")
+_orbits = use("orbits")
+_stars = use("stars")
+_system = use("solar_system")
+
+_sun, _jupiter, _earth = _orbits.sun, _orbits.jupiter, _orbits.earth
+
+
+def _follow_the_star(star, planet, half_length, eccentricity):
+    """Let a star and a planet circle each other, step by step, and watch how fast the star goes."""
+    both = star + planet
+    near = half_length * (1 - eccentricity)
+    fast = _orbits.orbit_speed(near, half_length, both)
+    still = 0 * fast
+    # Seen from the point between them. Weighing each by its own pull makes gravity 1.
+    pair = [
+        _bodies.body(star, (-near * planet / both, 0 * near), (still, -fast * planet / both)),
+        _bodies.body(planet, (near * star / both, 0 * near), (still, fast * star / both)),
+    ]
+    step = sqrt(half_length**3 / both) / 100
+    slowest = quickest = middle(pair[0].velocity[1])
+    for sun_, other in _bodies.follow(pair, _bodies.gravity(1), step):
+        speed = middle(sun_.velocity[1])
+        slowest, quickest = min(slowest, speed), max(quickest, speed)
+        if other.place[1] < 0 * near:
+            return (quickest - slowest) / 2
+
+
+def _bound(star, planet, half_length, eccentricity):
+    """The orbit closes (eccentricity below 1), and is over 1000 times larger than pull / c^2."""
+    return 0 <= eccentricity < 1 and (star + planet) * 1000 < half_length * (
+        _constants.speed_of_light**2
+    )
+
+
+_hd = quantity("0.04707 au")
+
+
+@reduction(
+    of=_follow_the_star,
+    when=_bound,
+    tried=[
+        (_sun.pull, _jupiter.pull, _orbits.jupiter_orbit.half_length, exact("0.04838624")),
+        (_sun.pull, _earth.pull, quantity("1 au"), exact(0)),
+        (_sun.pull, _jupiter.pull, _hd, exact("1/2")),
+    ],
+    within=exact("0.001"),
+)
+def wobble_speed(star, planet, half_length, eccentricity):
+    """How fast a star comes and goes because of its planet, for someone who sees the orbit edge-on.
+
+    It is half of the difference between its largest and smallest speed towards us. If the orbit is
+    tilted, less of it is seen.
+    """
+    both = star + planet
+    return sqrt(both / (half_length * (1 - eccentricity**2))) * planet / both
+
+
+def orbit_size(star, year, planet=None):
+    """The size of an orbit, from the mass of the star and the time that one round takes."""
+    if not year > 0 * year:
+        raise ChemError(f"a year has to last longer than nothing, not {year}")
+    both = star if planet is None else star + planet
+    cube = both * (year / (2 * pi)) ** 2
+    return quantity("1 m") * exp(log(cube / quantity("1 m^3")) / 3)
+
+
+def planet_from_wobble(star, speed, year, eccentricity=0):
+    """The pull of a planet, from how its star comes and goes.
+
+    Speed shows only the part of the motion that is towards us. So this is the least that the planet
+    can have, and it is the true value if the orbit is seen edge-on.
+    """
+    if not 0 <= eccentricity < 1:
+        raise ChemError(f"a closed orbit has an eccentricity from 0 to below 1, not {eccentricity}")
+    planet = 0 * star
+    for _ in range(6):  # The planet pulls on the star too, which changes the answer a little.
+        size = orbit_size(star, year, planet)
+        planet = speed * sqrt((star + planet) * size * (1 - exact(eccentricity) ** 2))
+    return planet
+
+
+def _in_front(dip, planet_radius, star_radius):
+    """The planet is smaller than the star."""
+    return planet_radius < star_radius
+
+
+@law(when=_in_front)
+def a_planet_hides_its_share_of_the_star(dip, planet_radius, star_radius):
+    """When a planet is wholly in front of its star, the light drops by the ratio of their areas.
+
+    Approximate: stars are brighter in the middle than at the edge, so a dip is up to a few tenths
+    deeper or shallower than this. The planet is taken to give off no light.
+    """
+    return agrees(dip, hidden_share(planet_radius, star_radius))
+
+
+def hidden_share(planet_radius, star_radius):
+    """The share of the light of a star that a planet in front of it hides."""
+    if not planet_radius < star_radius:
+        raise ChemError("this is for a planet that is smaller than its star")
+    return (planet_radius / star_radius) ** 2
+
+
+def chance_to_pass(star_radius, half_length):
+    """The chance that a planet on a circle passes in front of its star, as seen from here."""
+    if not star_radius < half_length:
+        raise ChemError("the planet would be inside the star")
+    return star_radius / half_length
+
+
+def warmth(star_temperature, star_radius, half_length, reflected_share=0):
+    """How warm a planet is on average, without air that keeps heat in."""
+    star = thing("star", brightness=_stars.brightness(star_radius, star_temperature))
+    return _stars.planet_temperature(star, half_length, reflected_share)
+
+
+# A star in Pegasus and its planet. The mass of the star is from how stars of its colour work. The
+# rest of the first block is from its light (Torres, Winn, and Holman, ApJ 677, 1324, 2008).
+_TORRES = "Torres, Winn and Holman, ApJ 677, 1324 (2008)"
+hd_209458 = thing(
+    "HD 209458",
+    pull=measured("1.119(33)", _TORRES) * _sun.pull,
+    temperature=measured("6065(50) K", _TORRES),
+    year=quantity("3.524746 day"),
+    speed=measured("84.67(70) m/s", _TORRES),
+    planet_over_star=measured("0.12086(10)", _TORRES),
+    orbit_over_star=measured("8.76(4)", _TORRES),
+)
+
+
+@theorem
+def jupiter_moves_the_sun_at_walking_pace_and_the_earth_at_that_of_a_snail():
+    """12.5 m/s, about as fast as a sprinter, and 9 cm/s."""
+    by_jupiter = wobble_speed(
+        _sun.pull, _jupiter.pull, _orbits.jupiter_orbit.half_length, exact("0.04838624")
+    )
+    by_earth = wobble_speed(_sun.pull, _earth.pull, quantity("1 au"), exact("0.0167"))
+    return quantity("12.4 m/s") < by_jupiter < quantity("12.6 m/s") and quantity(
+        "8.9 cm/s"
+    ) < by_earth < quantity("9 cm/s")
+
+
+@theorem
+def the_wobble_gives_the_planet_back():
+    """Work out the speed for a heavy planet on a long orbit, and find the planet from it."""
+    planet, e = 5 * _jupiter.pull, exact("0.3")
+    size = quantity("2 au")
+    year = _orbits.two_body_period(size, e, _sun.pull, planet)
+    speed = wobble_speed(_sun.pull, planet, size, e)
+    return abs(planet_from_wobble(_sun.pull, speed, year, e) / planet - 1) < exact("1e-9")
+
+
+@theorem
+def a_planet_that_leaves_makes_no_steady_wobble():
+    return not wobble_speed.applies(_sun.pull, _earth.pull, quantity("1 au"), exact(1))
+
+
+@theorem
+def two_ways_to_measure_a_star_agree():
+    """How wide is HD 209458? Its planet and its light give the same answer, to 5%.
+
+    The time that the planet takes gives the size of its orbit, and the shape of the dip says that
+    this is 8.76 times the radius of the star. Its light and its distance give 1.20(5) suns (del
+    Burgo and Allende Prieto, MNRAS 463, 1400, 2016).
+    """
+    star = hd_209458
+    by_planet = orbit_size(star.pull, star.year) / star.orbit_over_star / _sun.radius
+    by_light = measured("1.20(5)", "del Burgo and Allende Prieto (2016)")
+    return agrees(by_planet, by_light, within=exact("1/4")) and (
+        abs(middle(by_planet / by_light) - 1) < exact("0.05")
+    )
+
+
+@theorem
+def a_planet_lighter_than_cork_would_float():
+    """HD 209458 b has 0.69 of the mass of Jupiter, and 1.4 times its radius.
+
+    So it has about a third of the density of water, and is a ball of gas that is swollen by heat.
+    """
+    star = hd_209458
+    pull = planet_from_wobble(star.pull, star.speed, star.year)
+    star_radius = orbit_size(star.pull, star.year) / star.orbit_over_star
+    made = thing("planet", pull=pull, radius=star.planet_over_star * star_radius)
+    return (
+        abs(middle(pull / _jupiter.pull) - exact("0.685")) < exact("0.015")
+        and abs(middle(made.radius / _jupiter.radius) - exact("1.359")) < exact("0.02")
+        and quantity("0.3 g/cm^3") < middle(_system.density(made)) < quantity("0.37 g/cm^3")
+    )
+
+
+@theorem
+def a_year_of_three_days_is_hot():
+    """It should be at about 1450 K, as hot as lava.
+
+    Its glow was the first that was seen of such a planet, and has the brightness of 1130(150) K at
+    a wavelength of 24 um (Deming et al., Nature 434, 740, 2005). That is cooler, but within a
+    third. Its air does not let light of every colour out from the same depth.
+    """
+    star = hd_209458
+    size = orbit_size(star.pull, star.year)
+    found = warmth(star.temperature, size / star.orbit_over_star, size)
+    seen = measured("1130(150) K", "Deming et al., Nature 434, 740 (2005)")
+    return quantity("1430 K") < middle(found) < quantity("1470 K") and middle(found) / middle(
+        seen
+    ) < exact("4/3")
+
+
+@theorem
+def another_earth_is_hard_to_find():
+    """It would hide 84 millionths of a star like the Sun, for one star in 215."""
+    radius = _system.planets["earth"].radius
+    dip = hidden_share(radius, _sun.radius)
+    chance = chance_to_pass(_sun.radius, quantity("1 au"))
+    return (
+        exact("83e-6") < dip < exact("85e-6")
+        and 214 < 1 / chance < 216
+        and a_planet_hides_its_share_of_the_star(dip, radius, _sun.radius)
+        and not a_planet_hides_its_share_of_the_star.applies(dip, 2 * _sun.radius, _sun.radius)
+    )
+
+
+@theorem
+def the_nearest_planet_of_another_star_is_cooler_than_ours():
+    """Proxima b goes around a star of 2900 K and 0.141 suns of radius, at 0.04848 au.
+
+    The numbers are from Suarez Mascareno et al. (2025). It is twenty times closer to its star than
+    we are to ours, and still gets less warmth than the Earth, as that star is so dim.
+    """
+    size, radius = quantity("0.04848 au"), exact("0.141") * _sun.radius
+    there = warmth(quantity("2900 K"), radius, size)
+    here = warmth(_sun.temperature, _sun.radius, quantity("1 au"))
+    return quantity("200 K") < there < here

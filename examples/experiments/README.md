@@ -26,6 +26,7 @@ program and fails if that comment is out of date.
 | [`eclipse_of_1919.chem.py`](eclipse_of_1919.chem.py) | Starlight bends around the Sun: the eclipse that made Einstein famous. |
 | [`electron_diffraction.chem.py`](electron_diffraction.chem.py) | Electrons bounce off a crystal like waves (Davisson and Germer, 1927). |
 | [`falling_light.chem.py`](falling_light.chem.py) | Light that falls down a tower gains energy (Pound and Rebka, 1960). |
+| [`first_exoplanet.chem.py`](first_exoplanet.chem.py) | The first planet found around a star like the Sun: 51 Pegasi b (Mayor and Queloz, 1995). |
 | [`franck_hertz.chem.py`](franck_hertz.chem.py) | Atoms take energy in lumps, even from electrons (Franck and Hertz, 1914). |
 | [`hydrogen_spectrum.chem.py`](hydrogen_spectrum.chem.py) | The colours of glowing hydrogen, from the mass and charge of its electron. |
 | [`mass_and_energy.chem.py`](mass_and_energy.chem.py) | E = mc^2, from the argument of Einstein and from three experiments. |
@@ -35,6 +36,7 @@ program and fails if that comment is out of date.
 | [`orbit_of_mercury.chem.py`](orbit_of_mercury.chem.py) | The orbit of Mercury, whose last 43 arcseconds per century Newton could not explain. |
 | [`pendulum.chem.py`](pendulum.chem.py) | A pendulum, moved step by step under gravity, against the formulas for its period. |
 | [`photoelectric_effect.chem.py`](photoelectric_effect.chem.py) | The photoelectric effect: light frees electrons from metal, one photon at a time. |
+| [`picture_of_a_black_hole.chem.py`](picture_of_a_black_hole.chem.py) | The first pictures of black holes: a ring of light around a shadow (2019 and 2022). |
 | [`radioactive_decay.chem.py`](radioactive_decay.chem.py) | Radioactive decay: every nucleus decides alone, and together they keep time. |
 | [`rutherford_scattering.chem.py`](rutherford_scattering.chem.py) | Alpha particles fired at gold: how Rutherford found the nucleus. |
 | [`stern_gerlach.chem.py`](stern_gerlach.chem.py) | The Stern-Gerlach experiment: silver atoms in an uneven magnet take one of two paths. |
