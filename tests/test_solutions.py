@@ -108,7 +108,7 @@ def test_the_strongest_line_is_not_offered_where_the_61_levels_cannot_hold_it() 
 def test_a_turn_number_must_be_a_whole_number_from_zero() -> None:
     m = use("molecular_spectra")
     _refused(
-        "J must be",
+        "J is a whole number from 0 to 20",
         lambda: m.rotation_lines_are_two_b_apart(m.co_turn, m.co_turn, m.co_stretch, -1),
     )
     _refused("J must be", lambda: m.rotor_level(m.co_turn, m.co_stretch, exact("1/2")))
@@ -118,7 +118,7 @@ def test_a_turn_number_must_be_a_whole_number_from_zero() -> None:
 def test_a_born_exponent_of_one_and_an_unknown_salt_are_refused() -> None:
     i = use("ionic_crystals")
     pm = quantity("282 pm")
-    _refused("above 1", lambda: i.allowed_gap(1))
+    _refused("from 5", lambda: i.allowed_gap(1))
     _refused("above 1", lambda: i.born_lande_energy(i.rock_salt_madelung, 1, 1, pm, 0))
     _refused("must be under", lambda: i.born_mayer_energy(i.rock_salt_madelung, 1, 1, pm, pm))
     _refused("not one of the salts", lambda: i.radius_ratio_rule("NaI3"))

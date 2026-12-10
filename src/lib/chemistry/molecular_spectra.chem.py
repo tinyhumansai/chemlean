@@ -375,7 +375,9 @@ def hydrogen_chloride_lacks_a_line_in_the_middle_of_its_band():
 
     The lines are observed (Rank et al., above). The law's other side is the sum 2 (B' + B'') from
     the constants of Huber and Herzberg, 41.14, and they agree within the bounds. The origin
-    is the band origin from the constants, we - 2 wexe, which lies between the two lines.
+    is the band origin from the constants, we - 2 wexe, which lies between the two lines. It is
+    2885.31, and the observed one is near 2885.98: two constants of the swing are not enough for it,
+    and the law does not test it closer than that.
     """
     origin = hcl_swing - 2 * hcl_anharmonic
     gap = hcl_r_zero - hcl_p_one
