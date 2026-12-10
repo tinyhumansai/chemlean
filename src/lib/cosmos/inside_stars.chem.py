@@ -1,0 +1,566 @@
+"""The inside of a star: weight held up by pressure, from the Sun's core to a neutron star.
+
+A star stays round because the pressure below pushes up as hard as the weight above pulls down.
+That balance gives a floor under the central pressure and the virial theorem. Added to the
+pressure law of a gas it gives the Lane-Emden equation, solved here by small steps and checked
+against its exact cases. The Eddington limit says how bright a star can be, and for a star of
+constant density the full relativistic balance (Tolman, Oppenheimer, Volkoff) can be solved
+exactly. Stars are only roughly polytropes: the Sun's core is twice as dense as the n = 3 model.
+"""
+
+from dataclasses import dataclass as _dataclass
+from fractions import Fraction as _Fraction
+from functools import cache as _cache
+
+from chemlean import *
+from chemlean.units import middle as _middle
+
+_constants = use("constants")
+_c, _gravitational = _constants.speed_of_light, _constants.gravitational
+_isotopes = use("isotopes")
+_particles = use("particles")
+_scattering = use("photon_scattering")
+_qed = use("quantum_electrodynamics")
+_stars = use("stars")
+
+sun = _stars.sun
+solar_mass = _stars.solar_mass
+hydrogen_gas = _isotopes.isotope(H, 1).mass
+helium_gas = _isotopes.isotope(He, 4).mass / 2
+_electron_rest = _particles.electron.mass * _c**2
+
+# What a star must give: pressure that grows inward fast enough to carry the weight above.
+
+
+def _weak(pull_inside, radius):
+    """The star is over 100 times larger than pull / c^2, so gravity is weak."""
+    return pull_inside * 100 < radius * _c**2
+
+
+@law(when=_weak)
+def hydrostatic_balance(gradient, pull_inside, density, radius):
+    """Pressure falls outward as fast as the mass inside pulls on a layer: dP/dr = -G m rho / r^2.
+
+    Newton's form. Near a neutron star the pressure itself weighs, and the range ends.
+    """
+    return agrees(gradient, -pull_inside * density / radius**2)
+
+
+@law
+def central_pressure_floor(central, star_mass, radius):
+    """The pressure at the centre of any star in balance exceeds G M^2 / (8 pi R^4).
+
+    It follows from the balance alone, with no equation for the gas. The floor is far below
+    real stars, but no star is below it.
+    """
+    return central > _gravitational * star_mass**2 / (8 * pi * radius**4)
+
+
+# Gas and gravity together: a polytrope has pressure proportional to density^(1 + 1/n).
+# Lane-Emden: theta'' + 2 theta' / xi + theta^n = 0, with theta = 1 and theta' = 0 at the centre.
+
+_GRID = 10**30
+
+
+def _snap(x):
+    return _Fraction(round(x * _GRID), _GRID)
+
+
+def _slope(n, xi, y):
+    theta, phi, _, _ = y
+    power = theta**n
+    return (phi, -power - 2 * phi / xi, -(xi**3) * phi * power, xi**2 * theta * power)
+
+
+def _step(n, xi, y, s):
+    k1 = _slope(n, xi, y)
+    k2 = _slope(n, xi + s / 2, tuple(a + s / 2 * b for a, b in zip(y, k1, strict=True)))
+    k3 = _slope(n, xi + s / 2, tuple(a + s / 2 * b for a, b in zip(y, k2, strict=True)))
+    k4 = _slope(n, xi + s, tuple(a + s * b for a, b in zip(y, k3, strict=True)))
+    return tuple(
+        _snap(a + s * (b + 2 * c + 2 * d + e) / 6)
+        for a, b, c, d, e in zip(y, k1, k2, k3, k4, strict=True)
+    )
+
+
+_H = _Fraction(1, 100)
+
+
+def _march(n):
+    """Fourth-order steps of 1/100 from the centre outward, as (xi, (theta, theta', I, J))."""
+    xi = _H
+    y = (
+        1 - xi**2 / 6 + n * xi**4 / 120,
+        -xi / 3 + n * xi**3 / 30,
+        xi**5 / 15,
+        xi**3 / 3 - (n + 1) * xi**5 / 30,
+    )
+    while True:
+        yield xi, y
+        y = _step(n, xi, y, _H)
+        xi += _H
+
+
+def follow(n, xi):
+    """Theta and its slope at xi, a multiple of 1/100, by small steps from the centre.
+
+    An estimate with no bound: the error shrinks as the fourth power of the step. The exact
+    cases n = 0, 1, 5 show how big it is.
+    """
+    for here, y in _march(n):
+        if here == xi:
+            return y[0], y[1]
+
+
+@_dataclass(frozen=True)
+class Polytrope:
+    """A star with pressure proportional to density^(1 + 1/n), worked out by small steps."""
+
+    index: int
+    edge: object  # xi where the density ends
+    mass_integral: object  # -xi^2 theta' there; the mass in the natural unit
+    binding: object  # minus the gravitational energy, in units of G M^2 / R
+    work: object  # three times the pressure times the volume, in the same unit
+
+    @property
+    def density_ratio(self):
+        """Density at the centre over the mean density."""
+        return self.edge**3 / (3 * self.mass_integral)
+
+
+@_cache
+def polytrope(n):
+    """Step the Lane-Emden equation out to the surface, where the density ends. Needs n < 5.
+
+    Past n = 5 the star has no end. Each of the numbers is an estimate without a bound.
+    """
+    if not 0 <= n < 5:
+        raise ChemError("a polytrope has a surface only for an index from 0 up to but not 5")
+    previous = None
+    for xi, y in _march(n):
+        if y[0] <= 0:
+            break
+        previous = xi, y
+    xi, y = previous
+    for _ in range(5):
+        s = -y[0] / y[1]
+        y = _step(n, xi, y, s)
+        xi += s
+    mass_integral = -(xi**2) * y[1]
+    return Polytrope(
+        n,
+        xi,
+        mass_integral,
+        xi * y[2] / mass_integral**2,
+        3 * xi * y[3] / ((n + 1) * mass_integral**2),
+    )
+
+
+def central_pressure_scale(n):
+    """Central pressure over G M^2 / R^4 for a polytrope of index n."""
+    star = polytrope(n)
+    return star.edge**4 / (4 * pi * (n + 1) * star.mass_integral**2)
+
+
+@law
+def lane_emden(n, xi, theta, slope, curvature):
+    """The density profile of a star in balance obeys theta'' + 2 theta' / xi + theta^n = 0.
+
+    Theta is the density over its central value, to the power 1/n. It uses the pressure law of
+    a polytrope, so a real star only follows it roughly.
+    """
+    return agrees(curvature + 2 * slope / xi, -(theta**n))
+
+
+@law
+def virial_theorem(pressure_work, gravitational_energy, within):
+    """Three times the pressure times the volume, added up, equals minus the gravitational energy.
+
+    A star holds still only if heat pushes outward as hard as gravity pulls in. For a gas of slow
+    particles, twice their motion equals the binding energy. `within` is the error of the two.
+    """
+    return abs(3 * pressure_work + gravitational_energy) < within
+
+
+def _under_five(n):
+    """The index is below 5, so the polytrope has a surface and a mass."""
+    return 0 <= n < 5
+
+
+def _shell_by_shell(n):
+    """Add up the gravity energy of each shell of the stepped polytrope, with no formula."""
+    return exact(polytrope(n).binding)
+
+
+@reduction(of=_shell_by_shell, when=_under_five, tried=[1, 2, 3, 4], within=exact("0.00001"))
+def binding_energy(n):
+    """A polytrope of index n holds 3 / (5 - n) times G M^2 / R of gravitational energy."""
+    return exact(3) / (5 - n)
+
+
+# Why light cannot push a star apart without limit.
+
+
+def _soft(power, pull, temperature, gas):
+    """The light is soft: a photon carries under a hundredth of the electron's rest energy."""
+    return _constants.boltzmann * temperature * 100 < _electron_rest
+
+
+def eddington_luminosity(pull, gas):
+    """The power at which light pushes on the electrons as hard as gravity pulls, 4 pi G M m c / sigma.
+
+    `gas` is the mass of gas per electron. Electrons scatter the light and drag the nuclei along.
+    """
+    return 4 * pi * pull * _c * gas / _qed.thomson_area
+
+
+@law(when=_soft)
+def eddington_limit(power, pull, temperature, gas):
+    """A steady star shines with less power than light would need to blow its own gas away.
+
+    Only for scattering off electrons by soft light. It does not stop a star from losing mass in
+    winds or explosions, which carry the excess away.
+    """
+    return power < eddington_luminosity(pull, gas)
+
+
+_TORRES = "Torres, Andersen, Gimenez 2010, A&ARv 18, 67, table 2"
+
+
+def _star(light, solar_masses):
+    """A star of the table: its power from log L, and its mass, as `measured`."""
+    power = sun.brightness * exp(measured(light, _TORRES) * log(10))
+    return power, exact(solar_masses) * solar_mass
+
+
+def _middle_stars(power, star_mass):
+    """The star has between 0.55 and 12 solar masses."""
+    return exact("0.55") * solar_mass < star_mass < 12 * solar_mass
+
+
+@law(when=_middle_stars)
+def mass_luminosity(power, star_mass):
+    """A star on the main sequence shines about as its mass to the fourth, in suns.
+
+    Approximate: within a factor of 2.5 for the stars of one table. The exponent is an
+    observed tendency and drifts from star to star. Beyond about 12 suns it fails.
+    """
+    ratio = power / sun.brightness
+    tied = (star_mass / solar_mass) ** 4
+    return tied * 2 / 5 < ratio < tied * 5 / 2
+
+
+# A body so dense that gravity bends space: constant density, solved without approximation.
+
+
+def _later_pressure(p, y):
+    return -(1 + p) * (1 + 3 * p) / (2 * (1 - 2 * y))
+
+
+def _follow_pressure(density, central_pressure):
+    """Step the relativistic balance outward from the centre until the pressure is gone.
+
+    With y = 4 pi G rho r^2 / (3 c^2) and p = P / (rho c^2) it reads dp/dy = -(1 + p)(1 + 3p) /
+    (2 (1 - 2y)). Gravity itself is made of pressure and energy here, so the pressure weighs.
+    """
+    p = _middle(central_pressure / (density * _c**2)).value
+    y, step = _Fraction(0), _Fraction(1, 1000)
+    while True:
+        k1 = _later_pressure(p, y)
+        k2 = _later_pressure(p + step / 2 * k1, y + step / 2)
+        k3 = _later_pressure(p + step / 2 * k2, y + step / 2)
+        k4 = _later_pressure(p + step * k3, y + step)
+        after = _snap(p + step * (k1 + 2 * k2 + 2 * k3 + k4) / 6)
+        if after <= 0:
+            break
+        p, y = after, y + step
+    for _ in range(5):
+        s = -p / _later_pressure(p, y)
+        p = _snap(p + s * _later_pressure(p + s / 2 * _later_pressure(p, y), y + s / 2))
+        y += s
+    return _c * sqrt(3 * exact(y) / (4 * pi * _gravitational * density))
+
+
+def _positive(density, central_pressure):
+    """The central pressure is above zero and under a hundred times density times c^2."""
+    return 0 < central_pressure < 100 * density * _c**2
+
+
+@reduction(
+    of=_follow_pressure,
+    when=_positive,
+    tried=[
+        (quantity("5e17 kg/m^3"), exact("1/10") * quantity("5e17 kg/m^3") * _c**2),
+        (quantity("5e17 kg/m^3"), exact("1/3") * quantity("5e17 kg/m^3") * _c**2),
+        (quantity("2e17 kg/m^3"), 2 * quantity("2e17 kg/m^3") * _c**2),
+    ],
+    within=exact("0.0001"),
+)
+def radius_for_central_pressure(density, central_pressure):
+    """A star of constant density with this central pressure ends at the radius of Schwarzschild's interior.
+
+    From the pressure over rho c^2, called p, the compactness 2 G M / (R c^2) is 1 - s^2 with
+    s = (1 + p) / (1 + 3p), which is exact.
+    """
+    p = central_pressure / (density * _c**2)
+    s = (1 + p) / (1 + 3 * p)
+    return _c * sqrt(3 * (1 - s**2) / (8 * pi * _gravitational * density))
+
+
+def compactness(central_ratio):
+    """How much 2 G M / (R c^2) a constant-density star has, from its pressure over rho c^2."""
+    s = (1 + central_ratio) / (1 + 3 * central_ratio)
+    return 1 - s**2
+
+
+@law
+def buchdahl_limit(pull, radius):
+    """No static ball of fluid is smaller than 9/4 of G M / c^2, so under 8/9 of its black-hole size.
+
+    Smaller, and the pressure at the centre would have to be infinite (Buchdahl 1959). Density
+    that does not grow outward is assumed.
+    """
+    return radius * 4 * _c**2 > 9 * pull
+
+
+# Numbers that were measured, and what the polytropes say about them.
+
+_BP = "Bahcall, Pinsonneault, Basu 2001, ApJ 555, 990, table 5, Standard model"
+_TOHLINE = "Tohline, LSU ASTR 7741 Polytropes: the table of x1, -x^2 dQ/dx and rho_c/rho_mean"
+_RILEY = "Riley et al. 2021, ApJL 918 L27"
+_FONSECA = "Fonseca et al. 2021, ApJL 915 L12"
+_KUULKERS = "Kuulkers et al. 2003, A&A 399, 663"
+_core_density = quantity("152.7 g/cm^3")
+_core_pressure = quantity("2.342e17 erg/cm^3")  # BP 2001; 1 erg/cm^3 is 0.1 Pa
+_tiny = exact("0.00001")
+
+
+@theorem
+def the_stepper_finds_the_exact_edge_of_n_0_and_n_1():
+    """The exact stars have surfaces at sqrt(6) for n = 0 and at pi for n = 1 (Lane-Emden)."""
+    flat, wave = polytrope(0), polytrope(1)
+    return (
+        abs(flat.edge - sqrt(exact(6))).value < _tiny
+        and abs(flat.mass_integral - 2 * sqrt(exact(6))).value < _tiny
+        and abs(wave.edge - pi).value < _tiny
+        and abs(wave.mass_integral - pi).value < _tiny
+    )
+
+
+@theorem
+def the_exact_stars_obey_the_equation_and_a_wrong_one_does_not():
+    """n = 0 at xi = 2, n = 1 at pi/2, n = 5 at xi = 3 (where theta is 1/2), and a mismatch."""
+    return (
+        lane_emden(0, exact(2), exact("1/3"), exact("-2/3"), exact("-1/3"))
+        and lane_emden(1, pi / 2, 2 / pi, -4 / pi**2, -2 / pi + 16 / pi**3)
+        and lane_emden(5, exact(3), exact("1/2"), exact("-1/8"), exact("5/96"))
+        and not lane_emden(1, exact(2), exact("1/3"), exact("-2/3"), exact("-1/3"))
+    )
+
+
+@theorem
+def the_stepper_reaches_the_exact_star_of_n_5():
+    """It has no surface. At xi = 3 theta is 1/2 and its slope is -1/8, to 8 digits."""
+    theta, slope = follow(5, exact(3))
+    return abs(theta - exact("1/2")) < _tiny and abs(slope + exact("1/8")) < _tiny
+
+
+@theorem
+def the_n_3_star_matches_the_published_constants():
+    """Tohline's table: xi_1 = 6.89685, -xi^2 theta' = 2.01824, central over mean density 54.1825."""
+    star = polytrope(3)
+    return (
+        abs(star.edge - exact("6.89685")) < _tiny
+        and abs(star.mass_integral - exact("2.01824")) < _tiny
+        and abs(star.density_ratio - exact("54.1825")) < exact("0.0001")
+    )
+
+
+@theorem
+def the_pressure_work_equals_the_gravitational_energy_of_a_stepped_star():
+    """The virial theorem on the stepped n = 1 and n = 3 stars, in units of G M^2 / R."""
+    one, three = polytrope(1), polytrope(3)
+    return (
+        all(
+            virial_theorem(s.work, -s.binding, _tiny)
+            for s in (one, three, polytrope(exact("0")))
+        )
+        and abs(three.binding - exact("3/2")) < _tiny
+        and not virial_theorem(three.work / 2, -three.binding, _tiny)
+    )
+
+
+@theorem
+def the_binding_formula_stops_at_n_5():
+    """Beyond n = 5 there is no star to be bound, and the range stays closed."""
+    return binding_energy(3) == exact("3/2") and not binding_energy.applies(5)
+
+
+@theorem
+def the_sun_would_be_a_third_of_the_floor_if_it_were_uniform():
+    """A uniform Sun has 3 G M^2 / (8 pi R^4), three times the floor; the Sun is far above."""
+    uniform = 3 * _gravitational * solar_mass**2 / (8 * pi * sun.radius**4)
+    return (
+        central_pressure_floor(uniform, solar_mass, sun.radius)
+        and central_pressure_floor(_core_pressure, solar_mass, sun.radius)
+        and not central_pressure_floor(quantity("1e13 Pa"), solar_mass, sun.radius)
+    )
+
+
+@theorem
+def a_uniform_star_holds_its_weight_at_every_depth():
+    """P = (2 pi / 3) G rho^2 (R^2 - r^2) has dP/dr = -(4 pi / 3) G rho^2 r, and the mass inside
+    r is 4 pi rho r^3 / 3. Closer than 100 pull / c^2 the law is refused, as at a neutron star."""
+    density, radius = quantity("1410 kg/m^3"), sun.radius / 2
+    inside = _gravitational * 4 * pi * density * radius**3 / 3
+    gradient = -4 * pi / 3 * _gravitational * density**2 * radius
+    pull = 1_4 * sun.pull / 10
+    return (
+        hydrostatic_balance(gradient, inside, density, radius)
+        and not hydrostatic_balance(gradient / 2, inside, density, radius)
+        and not hydrostatic_balance.applies(0, pull, quantity("5e17 kg/m^3"), quantity("12 km"))
+    )
+
+
+@theorem
+def a_polytrope_of_n_3_has_a_core_half_as_dense_as_the_sun():
+    """The Sun is not an n = 3 star: its centre is about twice as dense and under twice the pressure.
+
+    Standard solar model of Bahcall, Pinsonneault, Basu: 152.7 g/cm^3 and 2.342e17 erg/cm^3.
+    The n = 3 values are 54.18 times the mean density, and 11.05 times G M^2 / R^4. Heat
+    transport makes the real Sun's core more peaked than a polytrope.
+    """
+    mean = solar_mass / (4 * pi * sun.radius**3 / 3)
+    density = polytrope(3).density_ratio * mean
+    pressure = exact(central_pressure_scale(3)) * _gravitational * solar_mass**2 / sun.radius**4
+    return (
+        quantity("1.8") < _core_density / density < quantity("2.2")
+        and quantity("1.8") < _core_pressure / pressure < quantity("2.2")
+        and density < _core_density / 100 * 100
+    )
+
+
+@theorem
+def the_white_dwarf_limit_of_stars_is_the_n_3_polytrope():
+    """The 2.018236 in `stars.white_dwarf_limit` is -xi^2 theta' of n = 3, as stepped here."""
+    limit = _stars.white_dwarf_limit() / solar_mass
+    return abs(polytrope(3).mass_integral - exact("2.018236")) < exact("0.00001") and (
+        abs(limit - exact("1.43")) < exact("0.01")
+    )
+
+
+@theorem
+def a_light_gas_can_hold_a_star_up_but_not_without_a_limit():
+    """Helium at 1.4 suns and 2.5 keV has an Eddington power of 3.5e31 W, close to what bursts reach.
+
+    Kuulkers et al. 2003 found X-ray bursts on neutron stars peak at 3.79 +- 0.15 e38 erg/s,
+    which is 3.79e31 W, and called them hydrogen-poor. Here it is 8% above the limit for 1.4
+    suns, which fits a star of 1.5 suns, and twice what hydrogen could carry.
+    """
+    seen = measured("3.79(15)e31 W", _KUULKERS)
+    pull = exact("1.4") * sun.pull
+    heat = quantity("2.5e3 eV") / _constants.boltzmann
+    return (
+        agrees(seen, eddington_luminosity(pull, helium_gas), within=quantity("0.5e31 W"))
+        and not eddington_limit(seen, pull, heat, hydrogen_gas)
+        and not agrees(seen, eddington_luminosity(pull, hydrogen_gas), within=quantity("0.5e31 W"))
+        and eddington_limit(sun.brightness, sun.pull, quantity("1e7 K"), hydrogen_gas)
+    )
+
+
+@theorem
+def light_at_a_hundred_million_degrees_scatters_less_than_the_formula_says():
+    """Past the range, Klein and Nishina's area is below Thomson's, so the limit is higher."""
+    hot = quantity("1e9 K")
+    rest = _electron_rest
+    shy = _scattering.scattering_area(_constants.boltzmann * hot * 3)
+    return (
+        not eddington_limit.applies(sun.brightness, sun.pull, hot, hydrogen_gas)
+        and shy < _qed.thomson_area * exact("0.5")
+        and rest > 0 * rest
+    )
+
+
+@theorem
+def main_sequence_stars_follow_the_fourth_power_of_their_mass():
+    """Seven stars of Torres et al., from 0.6 to 9 suns, within a factor of 2.5 of M^4.
+
+    These come from eclipsing binaries, so masses and sizes are measured, and the power follows
+    from the size and temperature. A square or a sixth power fails.
+    """
+    table = [
+        ("-1.135(46)", "0.5992"),  # YY Gem A
+        ("-0.130(32)", "0.898"),  # HS Aur A
+        ("0.190(8)", "1.105"),  # alpha Cen A
+        ("0.450(31)", "1.388"),  # V1143 Cyg A
+        ("1.167(39)", "2.025"),  # EK Cep A
+        ("2.901(27)", "5.273"),  # U Oph A
+        ("3.725(41)", "9.25"),  # QX Car A
+    ]
+    stars = [_star(light, size) for light, size in table]
+    return all(mass_luminosity(power, size) for power, size in stars) and not any(
+        _wrong_exponent(power, size, 2) or _wrong_exponent(power, size, 6) for power, size in stars
+    )
+
+
+def _wrong_exponent(power, star_mass, exponent):
+    """Whether a different power of the mass would also fit within the same factor."""
+    ratio = power / sun.brightness
+    tied = (star_mass / solar_mass) ** exponent
+    return tied * 2 / 5 < ratio < tied * 5 / 2
+
+
+@theorem
+def the_fourth_power_would_pass_the_eddington_limit_at_100_suns():
+    """100 suns would shine 1e8 suns by M^4, over the 3.2e6 that electrons can carry."""
+    reach = (100 * solar_mass / solar_mass) ** 4 * sun.brightness
+    return not mass_luminosity.applies(reach, 100 * solar_mass) and not eddington_limit(
+        reach, 100 * sun.pull, quantity("1e5 K"), hydrogen_gas
+    )
+
+
+@theorem
+def a_neutron_star_of_two_suns_is_no_white_dwarf_but_fits_inside_its_radius():
+    """PSR J0740+6620: 2.08 +- 0.07 suns (Fonseca 2021) and 12.39 km (Riley 2021, NICER).
+
+    Its mass, even three standard errors lower, is over the white-dwarf limit, so it is a neutron
+    star. PSR J0348+0432 (Antoniadis 2013) is 2.01 +- 0.04. The radius leaves 2 G M / (R c^2) at
+    0.5, under Buchdahl's 8/9, so constant density works. Both best fits exceed 2 suns.
+    """
+    big = measured("2.08(7)", _FONSECA)
+    heavy = measured("2.01(4)", "Antoniadis et al. 2013, Science 340, 1233232")
+    radius = measured("12.39(130) km", _RILEY)
+    limit = _stars.white_dwarf_limit() / solar_mass
+    return (
+        big > limit
+        and heavy > limit
+        and buchdahl_limit(big * sun.pull, radius)
+        and quantity("0.4") < 2 * big * sun.pull / (radius * _c**2) < quantity("0.6")
+        and big.value > 2
+        and heavy.value > 2
+        and not hydrostatic_balance.applies(0, big * sun.pull, quantity("5e17 kg/m^3"), radius)
+    )
+
+
+@theorem
+def the_pressure_of_a_dense_star_runs_away_at_buchdahl_limit():
+    """The central pressure of a constant-density star rises without bound as 2GM/(Rc^2) nears 8/9."""
+    near = compactness(10**6)
+    return (
+        abs(near - exact("8/9")) < exact("0.00001")
+        and compactness(exact("1/3")) < exact("8/9")
+        and not buchdahl_limit(sun.pull, 2 * sun.pull / _c**2)
+        and buchdahl_limit(sun.pull, sun.radius)
+    )
+
+
+@theorem
+def a_constant_density_star_of_a_neutron_star_radius_has_a_quarter_of_rho_c_squared():
+    """At 2.08 suns and 12.39 km, p = P / (rho c^2) is 0.257 for constant density, which is allowed.
+
+    A real neutron star is denser inside than at its surface, so this is only a model.
+    """
+    pull = exact("2.08") * sun.pull
+    s = sqrt(1 - 2 * pull / (exact("12.39") * quantity("1 km") * _c**2))
+    p = (1 - s) / (3 * s - 1)
+    return quantity("0.25") < p < quantity("0.26")
