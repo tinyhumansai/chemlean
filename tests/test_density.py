@@ -86,6 +86,7 @@ def test_an_atom_with_a_leaning_cloud_has_the_same_energy() -> None:
     ion = orbitals.Molecule([(N, (0, 0, 0))], charge=1, unpaired=2)
     straight = functionals.Density(ion, functionals.sloped)
     turned = Turned(ion, functionals.sloped)
+    assert not turned._grid.flipped
     assert abs(straight.energy - turned.energy) < exact("2e-4")
 
 
