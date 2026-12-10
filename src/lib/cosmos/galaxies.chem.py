@@ -370,10 +370,12 @@ def _grow(matter, first, last):
 
 
 def _grow_in_matter_era(first, last):
-    """The start is after the size passed a hundredth, the end is above zero, and dark energy is
-    under 2% of matter."""
+    """The start is after the size passed a hundredth, the end is not before the start, and dark
+    energy is under 2% of matter."""
     return (
-        first > exact("1/100") and last > 0 and last**3 * (1 - _PLANCK_MATTER) < _PLANCK_MATTER / 50
+        first > exact("1/100")
+        and last >= first
+        and last**3 * (1 - _PLANCK_MATTER) < _PLANCK_MATTER / 50
     )
 
 
@@ -389,6 +391,8 @@ def _planck_growth(first, last):
         (exact("1/90"), exact("1/10")),
         (exact("1/40"), exact("1/5")),
         (exact("1/99"), exact("2095/10000")),
+        (exact("1/10"), exact("1/10")),
+        (exact("1/5"), exact("1/5") * exact("1/1000") + exact("1/5")),
     ],
     within=exact("0.005"),
 )
