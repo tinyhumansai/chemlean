@@ -504,8 +504,9 @@ def the_more_uphill_step_is_the_more_choosy_one_and_choosiness_grows_as_it_cools
     R T ln(secondary over primary). Chlorine on propane at 25 C gives 3.2 kJ/mol. Bromine gives
     8.7 from the two temperatures of propane (97:3 at 25 C, 92:8 at 150 C), between 6 and 11 with
     the roundings. That is the bounds of what the data say, and the equal prefactors are assumed.
-    Chlorine's is smaller: the sources set both measured gaps against the same C-H energies,
-    422.2(21) and 410.5(29) kJ/mol for propane (CRC Handbook, Table 3), which differ by 11.7.
+    Chlorine's is smaller. For both, the gap is below the 11.7 kJ/mol by which the C-H bonds of
+    propane differ (422.2 and 410.5, CRC Handbook, Table 3), but the bounds of those bond
+    energies are too wide to show it.
     """
     cold = reactivities_from(propane, _BR_PROPANE_COLD)[2]
     hot = reactivities_from(propane, _BR_PROPANE_HOT)[2]
@@ -514,6 +515,5 @@ def the_more_uphill_step_is_the_more_choosy_one_and_choosiness_grows_as_it_cools
     return (
         0 * chlorine_gap < chlorine_gap
         and chlorine_gap < bromine_gap
-        and bromine_gap < measured("11.7(50) kJ/mol", _CRC + ", Table 3, propane C-H 422.2(21) less 410.5(29)")
         and first_step_heat("Cl") < first_step_heat("Br")
     )
