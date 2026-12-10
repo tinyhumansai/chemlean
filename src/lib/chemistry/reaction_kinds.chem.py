@@ -381,18 +381,22 @@ def _room_for_the_base(bromide, base, shares):
 def zaitsev(bromide, base, shares):
     """The alkene with the most carbons around its double bond forms the most.
 
-    `shares` gives how much of each alkene was found; cis and trans are one alkene here, and their
-    shares add. A tendency, as more carbons steady the double bond. The range is that of Brown's
-    table: bromides of open chains with only single bonds, and ethoxide, the one
+    `shares` gives how much of each alkene was measured, by alkene; cis and trans are one alkene
+    here, and their shares add. A tendency, as more carbons steady the double bond. The range is
+    that of Brown's table: bromides of open chains with only single bonds, and ethoxide, the one
     small base in it. Other small bases may well do the same, and were not measured there. Left out
-    are rings, where a hydrogen must be opposite the leaving group (menthyl chloride gives the other
-    alkene), double bonds in the bromide, where one that is conjugated wins, and fluorides, which
-    lean the other way. It fails where the base or the bromide is crowded: the base then takes a
-    hydrogen that sticks out. It says which alkene wins, and not by how much.
+    are rings, where a hydrogen must be opposite the leaving group (menthyl chloride gives the
+    other alkene), double bonds in the bromide, where one that is conjugated wins, and fluorides,
+    which lean the other way. It fails where the base or the bromide is crowded: the base then
+    takes a hydrogen that sticks out. It says which alkene wins, and not by how much.
     """
     possible = alkenes(bromide, base)
+    if not isinstance(shares, dict):
+        raise ChemError("`shares` is a dictionary from each alkene to its measured share")
     if not shares or any(alkene not in possible for alkene in shares):
         raise ChemError("`shares` must name alkenes that this bromide gives by an elimination")
+    if not all(isinstance(share, Quantity) and share.measured for share in shares.values()):
+        raise ChemError("each share is a measurement, made with measured(value, source)")
     most = max(shares, key=shares.get)
     return all(carbons_around(most) >= carbons_around(alkene) for alkene in possible)
 

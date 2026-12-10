@@ -270,21 +270,21 @@ km, as no two of them can share a state. A star that leaves over 1.46 suns behin
 ## Entangle two qubits
 
 A qubit is anything with two states, called 0 and 1, such as a spin that points up or down. It can
-be in a mixture of both, and a *gate* changes it. `qubits` has the gates:
+also be in a *superposition*: both at once, each with an amplitude. A *gate* changes it. `qubits` has the gates:
 
 ```python
 from chemlean import *
 
 q = use("qubits")
 
-# Two qubits, both 0. A Hadamard gate makes the first one an even mixture of 0 and 1. The other
-# gate flips the second one wherever the first is 1.
+# Two qubits, both 0. A Hadamard gate puts the first one in an even superposition of 0 and 1.
+# The other gate flips the second one wherever the first is 1.
 pair = q.run(q.start(2), q.hadamard(0), q.controlled_not(0, 1))
 
 
 @theorem
 def they_always_agree():
-    """Each is 0 or 1 by chance, but never one of each. They are entangled."""
+    """Each is 0 or 1 by chance, but never one of each."""
     return q.chances(pair) == {(0, 0): 1 / 2, (1, 1): 1 / 2}
 
 
@@ -293,6 +293,20 @@ def one_answer_settles_the_other():
     """Once the first is found to be 1, the second surely is 1 too."""
     chance, after = q.measure(pair, 0)[(1,)]
     return chance == 1 / 2 and q.chances(after) == {(1, 1): 1}
+
+
+@theorem
+def it_is_more_than_two_coins_that_match():
+    """Coins glued together also agree, so ask a second question: a Hadamard gate on each first.
+
+    The pair still always agrees. Two qubits that are surely 00, or surely 11, then give all four
+    outcomes equally often, and so does any mixture of the two. So the pair is entangled.
+    """
+    look = (q.hadamard(0), q.hadamard(1))
+    coins = [q.chances(q.run(q.basis(side, side), *look)) for side in (0, 1)]
+    return q.chances(q.run(pair, *look)) == q.chances(pair) and all(
+        set(chances.values()) == {1 / 4} and len(chances) == 4 for chances in coins
+    )
 
 
 @main

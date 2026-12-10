@@ -2,29 +2,40 @@
 
 `molecules` adds up average bond energies, which fails where a bond is not average. Here each
 molecule is solved on its own: its electrons dodge each other, as in `coupled_clusters`, around
-nuclei that stand still. What a reaction gives off is what its products have less. No energy of any
-molecule goes in. Two other measured things do: where the nuclei are, and how fast they swing, as
-even the coldest molecule swings a little.
+nuclei that stand still. Then `dodging_pairs` says what many more orbitals add. What a reaction
+gives off is what its products have less. No energy of any molecule goes in. Two other measured
+things do: where the nuclei are, and how fast they swing, as even the coldest molecule swings a
+little.
 
 Heats are at absolute zero, for gases. At room temperature they differ by a few kJ/mol.
 
-Approximate, and for one main reason: the electrons have too few orbitals to choose from (Pople's
-6-31G**). Five reactions among the molecules listed here were compared, in kJ/mol:
+Approximate. Five reactions among the molecules listed here were compared with measured heats, in
+kJ/mol. With `wide=False`, electrons have fewer orbitals to choose from (Pople's 6-31G** instead of
+6-31+G(2df,p)), and that was most of the error:
 
-    CO + H2O -> CO2 + H2          15 off
-    2 CO + 2 H2 -> CH4 + CO2      22 off
-    CO + 3 H2 -> CH4 + H2O        36 off
-    N2 + 3 H2 -> 2 NH3            50 off
-    CO2 + 4 H2 -> CH4 + 2 H2O     51 off
+                                  few orbitals   many
+    CO + H2O -> CO2 + H2                    15      4
+    2 CO + 2 H2 -> CH4 + CO2                22      6
+    CO + 3 H2 -> CH4 + H2O                  36     10
+    N2 + 3 H2 -> 2 NH3                      50      7
+    CO2 + 4 H2 -> CH4 + 2 H2O               51     14
 
-All five directions are right, but trust that only of a heat that is larger than these errors. With
-far more orbitals the same method comes within 10 kJ/mol for the first, third, and fourth, as
-another program (PySCF, aug-cc-pVTZ) showed. They need f functions, which are missing here.
+All directions are right, but trust that only of a heat that is larger than about 15. The three with
+methane are compared less surely: NIST states no error for its measured heat, and the 5 assumed here
+gives these differences a bound of 16 to 17.
 
-The bound printed after a heat, as in -27.9 ± 0.5, does not include any of this. It covers rounding
+This set was picked among 13 that were tried, for being small and close on these five. So another
+program (PySCF) took five more reactions that had no say in that, by the same steps, with shapes,
+swings, and heats from CCCBDB too. They make ethylene from acetylene, methane from ethylene,
+formaldehyde, methane from formaldehyde, and methane and ammonia from hydrogen cyanide. They were 5,
+0, 1, 10, and 6 off with many orbitals, and up to 28 with few.
+
+The bound printed after a heat, as in -71.3 ± 0.5, does not include any of this. It covers rounding
 and the measured swings only. So `<` and `agrees` settle what this model says, and not what nature
-does. Electrons that do not dodge are closer in three of the five reactions, which is luck: see
-`still`.
+does. The energies of the electrons are estimates without any bound.
+
+Some theorems below say how far off a heat is. Their limits were set after the results were seen. So
+they keep the results from changing unnoticed, and do not predict anything.
 """
 
 from functools import cache as _cache
@@ -35,6 +46,7 @@ _clusters = use("coupled_clusters")
 _constants = use("constants")
 _molecules = use("molecules")
 _orbitals = use("molecular_orbitals")
+_pairs = use("dodging_pairs")
 _PER_MOLE = _orbitals.hartree * _constants.avogadro
 
 
@@ -124,21 +136,28 @@ def _known(species):
 
 
 @_cache
-def _solved(species):
-    return _orbitals.Molecule(_SHAPES[_known(species)], rich=True, leaning=True)
+def _solved(species, wide):
+    shape = _SHAPES[_known(species)]
+    if wide:
+        return _orbitals.Molecule(shape, wide=True)
+    return _orbitals.Molecule(shape, rich=True, leaning=True)
 
 
 @_cache
-def still(species, dodging=True):
+def still(species, dodging=True, wide=True):
     """The energy of a molecule whose nuclei stand still, in hartrees.
 
-    Without `dodging`, electrons feel each other only on average. That is much faster. With so few
-    orbitals it even lands closer in three of the five reactions above, but only because its errors
-    happen to cancel. With the many orbitals of the other program it is still up to 28 off.
+    Without `dodging`, electrons feel each other only on average. Without `wide`, they have few
+    orbitals. With both, how they dodge is worked out with care in the few orbitals, and what the
+    many add to that for one pair of electrons at a time.
     """
     if not dodging:
-        return _solved(species).energy
-    return _clusters.estimate(_clusters.Clusters(_solved(species), close=exact("1e-4")))
+        return _solved(species, wide).energy
+    few = _solved(species, wide=False)
+    careful = _clusters.Clusters(few, close=exact("1e-4"))
+    if not wide:
+        return _clusters.estimate(careful)
+    return _pairs.with_more_orbitals(careful, few, _solved(species, wide=True))
 
 
 def swinging(species):
@@ -167,23 +186,23 @@ def _change(r, worth):
     )
 
 
-def heat_for_still_nuclei(r, dodging=True):
+def heat_for_still_nuclei(r, dodging=True, wide=True):
     """The heat of a reaction if nuclei did not swing: electrons alone, with no measured energy.
 
-    Its bound covers rounding only. The true heat was 15 to 51 kJ/mol away in five reactions.
+    Its bound covers rounding only. The true heat was 4 to 14 kJ/mol away in five reactions.
     """
-    return _change(r, lambda species: still(species, dodging)) * _PER_MOLE
+    return _change(r, lambda species: still(species, dodging, wide)) * _PER_MOLE
 
 
-def heat(r, dodging=True):
+def heat(r, dodging=True, wide=True):
     """The heat of a reaction between gases at absolute zero. It is negative if given off.
 
-    Its bound covers rounding and the measured swings only. The true heat was 15 to 51 kJ/mol away
+    Its bound covers rounding and the measured swings only. The true heat was 4 to 14 kJ/mol away
     in five reactions, so do not trust the direction of a smaller heat.
 
-    A large molecule takes long: carbon dioxide about a minute, and the others a few seconds.
+    A large molecule takes long: carbon dioxide about two minutes, and the others up to half of one.
     """
-    return heat_for_still_nuclei(r, dodging) + _change(r, swinging)
+    return heat_for_still_nuclei(r, dodging, wide) + _change(r, swinging)
 
 
 def measured_heat(r):
@@ -195,34 +214,33 @@ _make_ammonia = nitrogen + 3 * hydrogen >> 2 * ammonia
 
 
 @theorem
-def ammonia_gives_heat_but_far_too_little():
-    """Measured, it is 78 kJ/mol. Between 45 and 55 of them are missing here.
+def few_orbitals_miss_most_of_the_heat_of_ammonia():
+    """Measured, it is 78 kJ/mol. With few orbitals, between 45 and 55 of them are missing.
 
-    Average bond energies do better: they are within 10 at room temperature (see `molecules`).
-    Ammonia has a lone pair that reaches far out, where these orbitals do not. The swings may be up
-    to about 7 too low (see `swinging`). With that, less would be left, and more missing.
+    Ammonia has a lone pair that reaches far out, where those orbitals do not. Electrons that do not
+    even dodge come closer there. They leave out more physics, so that is luck.
     """
-    missing = heat(_make_ammonia) - measured_heat(_make_ammonia)
-    return heat(_make_ammonia) < quantity("0 kJ/mol") and quantity(
-        "45 kJ/mol"
-    ) < missing < quantity("55 kJ/mol")
+    seen = measured_heat(_make_ammonia)
+    missing = heat(_make_ammonia, wide=False) - seen
+    rough = heat(_make_ammonia, dodging=False, wide=False) - seen
+    return quantity("45 kJ/mol") < missing < quantity("55 kJ/mol") and abs(rough) < missing / 2
 
 
 @theorem
-def being_closer_can_be_luck():
-    """For ammonia, electrons that do not dodge give a heat nearer to the measured one.
+def many_orbitals_find_it():
+    """Then 6.8 kJ/mol are missing, with a bound of 2.6, so it is less than 10.
 
-    They leave out more physics, so this is no reason to trust them.
+    The bound is three times the stated errors of the measured heat and swings. The limit of 10 was
+    set after this was seen.
     """
-    seen = measured_heat(_make_ammonia)
-    rough, better = (abs(heat(_make_ammonia, dodging=x) - seen) for x in (False, True))
-    return rough < better / 2
+    missing = heat(_make_ammonia) - measured_heat(_make_ammonia)
+    return abs(missing) < quantity("10 kJ/mol")
 
 
 @theorem
 def swings_hold_ammonia_back():
-    """Ammonia has more bonds that swing. That takes back 81 of the 109 kJ/mol that the
-    electrons give, and 28 are left.
+    """Ammonia has more bonds that swing. That takes back 81 of the 152 kJ/mol that the
+    electrons give, and 71 are left. The swings may be up to about 7 too low (see `swinging`).
     """
     lost = heat(_make_ammonia) - heat_for_still_nuclei(_make_ammonia)
     return quantity("79 kJ/mol") < lost < quantity("82 kJ/mol")
@@ -232,7 +250,7 @@ def swings_hold_ammonia_back():
 def hydrogen_must_lean():
     """Without p functions on hydrogen, H2 is 35 kJ/mol higher, and reactions with it are off."""
     plain = _orbitals.Molecule(_SHAPES[hydrogen], rich=True)
-    raised = (_clusters.Clusters(plain, inner=0).energy - still(hydrogen)) * _PER_MOLE
+    raised = (_clusters.Clusters(plain, inner=0).energy - still(hydrogen, wide=False)) * _PER_MOLE
     return abs(raised - quantity("35 kJ/mol")) < quantity("1 kJ/mol")
 
 

@@ -5,17 +5,21 @@ drawn in two ways, and an allyl cation can have its charge at either end. What i
 molecule must not hang on which of them was typed. `standard` finds them all.
 
 A standard drawing is one with the fewest charges and, among those, the fewest bonds beyond the
-eight electrons around an atom. This depends only on how the atoms are joined and on the charge
-and unpaired electrons of the whole, so equal molecules have the same standard drawings.
-"""
+eight electrons around an atom. A carbon with only six is no reason to leave a drawing out: the
+cation of a chloride with an oxygen beside it is drawn with C+ when the chloride has just left, and
+with C=O+ by most books, and a mechanism must take what another one made. This depends only on how
+the atoms are joined and on the charge and unpaired electrons of the whole, so equal molecules have
+the same standard drawings."""
 
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
 from itertools import product
 
 from chemlean.bonding import bonds_missing, outer_electrons
+from chemlean.chemistry import Species
 from chemlean.errors import ChemError
-from chemlean.graphs import Atom, Ends, Graph
+from chemlean.graphs import Atom, Ends, Graph, without_marks
+from chemlean.smiles import write_smiles
 
 
 @dataclass(frozen=True)
@@ -32,6 +36,8 @@ class Part:
 
     members: frozenset[int]
     ways: tuple[Way, ...]
+    too_many: bool = False
+    """Whether there are more ways than are listed."""
 
 
 Cost = tuple[int, int]
@@ -39,7 +45,12 @@ Cost = tuple[int, int]
 Whole = tuple[int, int]
 """The charge and the unpaired electrons of some atoms together."""
 
-_MOST_WAYS = 4_000
+MOST_WAYS = 4_000
+_FREE: Cost = (0, 0)
+
+
+class _Enough(Exception):
+    """There are too many ways to list, and none is better than those found."""
 
 
 @dataclass(frozen=True)
@@ -55,29 +66,39 @@ class _State:
 def standard(graph: Graph, name: str) -> tuple[Part, ...]:
     """The parts of a molecule, each with its standard drawings. Any way of one goes with any other.
 
-    Raises `ChemError` if the drawing given is not a standard one, or if there are too many.
+    Raises `ChemError` if the drawing given is not a standard one. A part with more than
+    `MOST_WAYS` drawings is marked, as that only matters where something happens to it. If the
+    charges or single electrons of the molecule could be there too, it is refused instead.
     """
     given = _cost_of(graph)
     for charges in range(abs(graph.charge), given[0] + 1, 2):
         states = [_states(graph, i, charges) for i in range(len(graph.atoms))]
         if not all(states):
             continue
-        options = [(part, _ways(graph, part, states, charges)) for part in _parts(graph, states)]
-        best = _cheapest(options, (graph.charge, graph.unpaired), charges)
+        options = [
+            (part, *_ways(graph, part, states, charges, name)) for part in _parts(graph, states)
+        ]
+        best = _cheapest(options, (graph.charge, graph.unpaired), charges, name)
         if best is None:
             continue
         cost, choices = best
-        if cost[0] < given[0]:
-            raise ChemError(
-                f"draw {name} with fewer charges: {cost[0]} of its atoms need one, and "
-                f"this drawing has {given[0]}, which a double bond would take away"
-            )
+        parts = _joined(options, choices, name)
         if cost < given:
+            better = drawn_as(without_marks(graph), [part.ways[0] for part in parts])
+            marks = ", with the hands and sides that you know" if graph.is_handed else ""
             raise ChemError(
-                f"draw {name} with fewer double bonds on atoms that have eight electrons"
+                f"draw {name} {_advice(given, cost)}, such as "
+                f"{write_smiles(Species.drawn(better))}{marks}"
             )
-        return _joined(options, choices, name)
+        return parts
     raise AssertionError(f"the drawing of {name} is not among its own drawings")
+
+
+def _advice(given: Cost, best: Cost) -> str:
+    """What to change in a drawing to make it a standard one."""
+    if best[0] < given[0]:
+        return "with fewer charges"
+    return "with fewer double bonds on atoms that have eight electrons"
 
 
 def _states(graph: Graph, i: int, charges: int) -> list[_State]:
@@ -92,13 +113,16 @@ def _states(graph: Graph, i: int, charges: int) -> list[_State]:
         for bonds in range(len(joined), 3 * len(joined) + 1):
             unpaired = bonds_missing(atom.element, charge, bonds)
             if unpaired is not None and 0 <= unpaired <= graph.unpaired:
-                beyond = _beyond(outer, charge, bonds)
-                found.append(_State(charge, unpaired, bonds, (abs(charge), beyond)))
+                found.append(
+                    _State(charge, unpaired, bonds, _cost(atom, outer, charge, bonds)),
+                )
     return found
 
 
-def _beyond(outer: int, charge: int, bonds: int) -> int:
-    return max(0, outer - charge + bonds - 8)
+def _cost(atom: Atom, outer: int, charge: int, bonds: int) -> Cost:
+    """What this atom adds to the cost of a drawing. It has its own electrons and one per bond."""
+    full = 2 if atom.element.number <= 2 else 8
+    return abs(charge), max(0, outer - charge + bonds - full)
 
 
 def _drawn(graph: Graph, i: int) -> _State:
@@ -106,13 +130,19 @@ def _drawn(graph: Graph, i: int) -> _State:
     atom = graph.atoms[i]
     bonds = sum(graph.orders[frozenset((i, j))] for j in graph.neighbours[i])
     outer = outer_electrons(atom.element)
-    beyond = 0 if outer is None else _beyond(outer, atom.charge, bonds)
-    return _State(atom.charge, atom.unpaired, bonds, (abs(atom.charge), beyond))
+    cost = (abs(atom.charge), 0) if outer is None else _cost(atom, outer, atom.charge, bonds)
+    return _State(atom.charge, atom.unpaired, bonds, cost)
 
 
 def _cost_of(graph: Graph) -> Cost:
-    costs = [_drawn(graph, i).cost for i in range(len(graph.atoms))]
-    return sum(c for c, _ in costs), sum(b for _, b in costs)
+    return _sum(_drawn(graph, i).cost for i in range(len(graph.atoms)))
+
+
+def _sum(costs: Iterable[Cost]) -> Cost:
+    total = _FREE
+    for cost in costs:
+        total = total[0] + cost[0], total[1] + cost[1]
+    return total
 
 
 def _parts(graph: Graph, states: Sequence[Sequence[_State]]) -> list[list[int]]:
@@ -137,9 +167,16 @@ def _parts(graph: Graph, states: Sequence[Sequence[_State]]) -> list[list[int]]:
 
 
 def _ways(
-    graph: Graph, part: Sequence[int], states: Sequence[Sequence[_State]], charges: int
-) -> dict[Whole, tuple[Cost, list[Way]]]:
-    """The cheapest ways to draw some atoms, for each charge and unpaired electrons in all."""
+    graph: Graph,
+    part: Sequence[int],
+    states: Sequence[Sequence[_State]],
+    charges: int,
+    name: str,
+) -> tuple[dict[Whole, tuple[Cost, list[Way]]], bool]:
+    """The cheapest ways to draw some atoms, for each charge and unpaired electrons in all.
+
+    The second value says whether there are more of them than are listed.
+    """
     members = set(part)
     place = {i: n for n, i in enumerate(part)}
     found: dict[Whole, tuple[Cost, list[Way]]] = {}
@@ -149,15 +186,18 @@ def _ways(
     def fill(n: int, spent: int, alone: int) -> None:
         if n == len(part):
             whole = sum(s.charge for s in chosen), alone
-            cost = spent, sum(s.cost[1] for s in chosen)
+            cost = _sum(s.cost for s in chosen)
             known = found.get(whole)
             if known is None or cost < known[0]:
                 found[whole] = cost, []
             elif cost > known[0]:
                 return
             ways = found[whole][1]
-            if len(ways) >= _MOST_WAYS:
-                raise ChemError(f"a molecule here can be drawn in over {_MOST_WAYS} ways")
+            if len(ways) >= MOST_WAYS:
+                if charges or graph.unpaired or cost != _FREE:
+                    raise _refused(name)
+                # Nothing is cheaper, and with no charge to place there is no other whole to fill.
+                raise _Enough
             atoms = {
                 i: Atom(graph.atoms[i].element, s.charge, s.unpaired)
                 for i, s in zip(part, chosen, strict=True)
@@ -182,8 +222,18 @@ def _ways(
                 fill(n + 1, spent + state.cost[0], alone + state.unpaired)
                 chosen.pop()
 
-    fill(0, 0, 0)
-    return found
+    try:
+        fill(0, 0, 0)
+    except _Enough:
+        return found, True
+    return found, False
+
+
+def _refused(name: str) -> ChemError:
+    return ChemError(
+        f"{name} can be drawn in over {MOST_WAYS} ways, as its charges or single electrons may "
+        "be in many places; leave out rings that take no part"
+    )
 
 
 def _shares(bonds: int, count: int) -> Iterator[tuple[int, ...]]:
@@ -197,20 +247,20 @@ def _shares(bonds: int, count: int) -> Iterator[tuple[int, ...]]:
             yield first, *rest
 
 
-Options = Sequence[tuple[Sequence[int], dict[Whole, tuple[Cost, list[Way]]]]]
+Options = Sequence[tuple[Sequence[int], dict[Whole, tuple[Cost, list[Way]]], bool]]
 
 
 def _cheapest(
-    options: Options, whole: Whole, charges: int
+    options: Options, whole: Whole, charges: int, name: str
 ) -> tuple[Cost, list[tuple[Whole, ...]]] | None:
     """The least cost at which the parts add up to the molecule, and each way to share that out."""
-    sums: dict[Whole, tuple[Cost, list[tuple[Whole, ...]]]] = {(0, 0): ((0, 0), [()])}
-    for _, ways in options:
+    sums: dict[Whole, tuple[Cost, list[tuple[Whole, ...]]]] = {(0, 0): (_FREE, [()])}
+    for _, ways, _ in options:
         fresh: dict[Whole, tuple[Cost, list[tuple[Whole, ...]]]] = {}
         for (before, picks), (own, (cost, _)) in product(
             ((k, v) for k, v in sums.items()), ways.items()
         ):
-            spent = picks[0][0] + cost[0], picks[0][1] + cost[1]
+            spent = _sum((picks[0], cost))
             if spent[0] > charges:
                 continue
             total = before[0] + own[0], before[1] + own[1]
@@ -219,8 +269,8 @@ def _cheapest(
                 fresh[total] = spent, [(*pick, own) for pick in picks[1]]
             elif spent == known[0]:
                 known[1].extend((*pick, own) for pick in picks[1])
-                if len(known[1]) > _MOST_WAYS:
-                    raise ChemError(f"a molecule here can be drawn in over {_MOST_WAYS} ways")
+                if len(known[1]) > MOST_WAYS:
+                    raise _refused(name)
         sums = fresh
     return sums.get(whole)
 
@@ -229,16 +279,16 @@ def _joined(options: Options, choices: Sequence[tuple[Whole, ...]], name: str) -
     """The parts with their ways, with those that share a charge between them made into one."""
     varied = [n for n in range(len(options)) if len({choice[n] for choice in choices}) > 1]
     parts = [
-        Part(frozenset(members), tuple(ways[choices[0][n]][1]))
-        for n, (members, ways) in enumerate(options)
+        Part(frozenset(members), tuple(ways[choices[0][n]][1]), too_many)
+        for n, (members, ways, too_many) in enumerate(options)
         if n not in varied
     ]
     if varied:
         together: list[Way] = []
         for choice in choices:
             for picked in product(*(options[n][1][choice[n]][1] for n in varied)):
-                if len(together) >= _MOST_WAYS:
-                    raise ChemError(f"{name} can be drawn in over {_MOST_WAYS} ways")
+                if len(together) >= MOST_WAYS:
+                    raise _refused(name)
                 atoms: dict[int, Atom] = {}
                 orders: dict[Ends, int] = {}
                 for way in picked:

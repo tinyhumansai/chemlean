@@ -289,8 +289,7 @@ But most are several separate events at once, and `coupled_clusters` only needs 
 [`examples/benzene.chem.py`](https://github.com/tinyhumansai/chemlean/blob/main/examples/benzene.chem.py)
 finds how much stronger benzene is than its bonds.
 [`examples/carbon_monoxide_and_steam.chem.py`](https://github.com/tinyhumansai/chemlean/blob/main/examples/carbon_monoxide_and_steam.chem.py)
-works out the heat of a reaction the same way, and gets its direction right where average bond
-energies do not. But such heats were 15 to 51 kJ/mol off in five reactions, so do not trust small ones.
+works out a heat of reaction where bond energies fail. Five such heats were 4 to 14 kJ/mol off.
 
 Most computed chemistry uses only the density of the electrons (density functional theory). Nobody
 knows the exact rule for its energy, but good guesses cost little and get bonds nearly right.
