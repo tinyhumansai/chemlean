@@ -9,8 +9,8 @@ the cations are made from.
 Approximate, and only about order: gas-phase energies say which cation is steadier, not by how
 much in a solvent. Every bound is three times the printed uncertainty. Ion energies follow
 NIST's electron convention, which shifts all of them by about 6 kJ/mol alike, so differences
-stand. A primary cation (n-propyl, isobutyl) is not a minimum: in the one case that has been
-computed, propyl, the closed primary shape is a transition state. What is listed for it is the
+stand. A primary cation (n-propyl, isobutyl) is not a minimum: in computed rearrangements of
+larger ions the closed primary shape is a transition state (Sandbeck and others, 2016). What is listed for it is the
 energy at the ionisation threshold of the radical, which is at or above the lowest ion that the
 radical can make, so its gap to the steadier cation is an upper bound for that ion.
 The radical route puts tert-butyl about 20 kJ/mol below where proton affinities put it, so
@@ -132,7 +132,9 @@ def each_carbon_steadies_by_tens_of_kilojoules():
 # corrected for the free energies of formation of alkene and alkane. The printed digits are the
 # uncertainty; their own G3 calculation gives 14.7, 33.8 and 5.0 for the same three. Their
 # tert-butyl value, 235 kcal/mol (note d of the table), is calculated and has no bound printed.
-_KEEFFE = "Keeffe and More O'Ferrall, ARKIVOC 2008 (x) 183-204, Table 3, arkat-usa.org/get-file/25357"
+_KEEFFE = (
+    "Keeffe and More O'Ferrall, ARKIVOC 2008 (x) 183-204, Table 3, arkat-usa.org/get-file/25357"
+)
 _ABOVE_TERT_BUTYL = {"isopropyl": "14.5(1)", "ethyl": "34.8(1)", "benzyl": "4.5(1)"}
 
 
@@ -631,12 +633,13 @@ def the_primary_ion_of_the_threshold_drops_to_secondary_or_tertiary_and_not_back
     """From the primary ions of the radicals' thresholds, a hydride shift drops 80 and 150 kJ/mol; not back.
 
     n-propyl to isopropyl gives off about 80 kJ/mol, isobutyl to tert-butyl 146. These primary
-    ions are not minima: for propyl the closed primary shape is a transition state (Sandbeck,
-    Markewich and East, J. Org. Chem. 2016, 81, 5-? computed; nothing is computed here for
-    isobutyl). Their energies here are those at the ionisation threshold of the radical, which
-    is at or above the lowest ion the radical can make (bridged propyl lies far closer to
-    isopropyl, 7 kcal/mol in the paper's calculation of the C3H7+ surface), so the gaps are upper
-    bounds for that ion, and what this shows is the direction of the drop.
+    ions are not minima. In Sandbeck, Markewich and East (J. Org. Chem. 2016, 81, 1410, opened;
+    hexyl ions, computed) the closed primary structures are transition states. A study of C3H7+
+    (J. Chem. Soc. Perkin 2, 2002, b107756b) is reported to find no minimum for 1-propyl; that
+    was seen only in a search summary. Nothing is computed or checked here for isobutyl. The
+    energies here are those at the ionisation threshold of the radical, which is at or above the
+    lowest ion the radical can make, so each gap is an upper bound for that ion, and what this
+    shows is the direction of the drop, not a step with a barrier.
     """
     nprop, iprop = _CATIONS["n-propyl"], _CATIONS["isopropyl"]
     isobutyl, tbutyl = _CATIONS["isobutyl"], _CATIONS["tert-butyl"]
