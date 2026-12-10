@@ -1,12 +1,12 @@
 """Steps that hold for every case, because Lean has checked a proof of them.
 
-Chemlean computes, so it can try a formula on cases, and never on all of them. Lean checks arguments.
-`holds_in_lean(file, name)` says that `check_lean.py` ran Lean on a file here, and that Lean accepted
-the theorem with nothing left out.
+Chemlean computes, so it can try a formula on cases, and never on all of them. Lean checks
+arguments. `holds_in_lean(file, name)` says that `check_lean.py` ran Lean on a file here, and that
+Lean accepted the theorem with nothing left out.
 
 **What this trusts.** Chemlean does not run Lean. It compares the file with the fingerprint that was
-written down when Lean read it. It also cannot know whether the theorem says what the claim around it
-says. Read both: each claim that uses this names the theorem, and says in words what it states.
+written down when Lean read it. It also cannot know whether the theorem says what the claim around
+it says. Read both: each claim that uses this names the theorem, and says in words what it states.
 """
 
 import json as _json

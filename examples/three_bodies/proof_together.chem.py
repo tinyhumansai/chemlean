@@ -1,12 +1,12 @@
 """Why "stays together" is right, and what could be shown beyond it. A part of `the_plan`.
 
-Two equal masses m mirror each other through an axis, and a third, m3, is on the axis. q is the arrow
-from the axis to one of the two, c = 2 m |q x q'| their spin, and d the distance of the third from each.
+Two equal masses m mirror each other through an axis, and a third, m3, is on the axis. q is the
+arrow from the axis to one of the two, c = 2 m |q x q'| their spin, and d the distance of the third
+from each.
 """
 
 from chemlean import *
 
-_fates = use("three_body_fates")
 _lean = use("proofs_in_lean")
 
 

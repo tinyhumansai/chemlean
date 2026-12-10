@@ -5,13 +5,14 @@ The words are those of `_plan`, `_grow`, and `_series` in `three_body_fates`.
 
 from chemlean import *
 
-_fates = use("three_body_fates")
 _lean = use("proofs_in_lean")
 
 
 @theorem
 def an_arrow_over_its_cube_stays_bounded():
-    """In complex time, with |change of q| <= d / 4: |q . q| >= 7/16 d^2, and the pull is <= 4.32 / d^2."""
+    """In complex time, with |change of q| <= d / 4: |q . q| >= 7/16 d^2, and the pull is <= 4.32 /
+    d^2.
+    """
     return sorry("|q . q| >= (1 - 1/2 - 1/16) d^2 for complex changes of at most d / 4")
 
 

@@ -1,12 +1,11 @@
 """Why "thrown out" and "flies apart" are right. A part of `the_plan`.
 
-Let r be the distance within the pair, R the distance from its centre to the leaver, M the mass of all
-three, and r < A < R. The words are those of `least_speed` in `three_body_fates`.
+Let r be the distance within the pair, R the distance from its centre to the leaver, M the mass of
+all three, and r < A < R. The words are those of `least_speed` in `three_body_fates`.
 """
 
 from chemlean import *
 
-_fates = use("three_body_fates")
 _lean = use("proofs_in_lean")
 
 

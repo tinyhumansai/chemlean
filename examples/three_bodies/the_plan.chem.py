@@ -1,12 +1,13 @@
 """A method that decides what becomes of three bodies: what is shown, and what is left.
 
-The goal is a method that takes any exact start and says for certain whether the three stay together.
-Nobody knows whether one exists. This program splits the goal into parts, and those into steps.
-`chemlean --sorries the_plan.chem.py` lists every step that is still missing, and what waits for it.
+The goal is a method that takes any exact start and says for certain whether the three stay
+together. Nobody knows whether one exists. This program splits the goal into parts, and those into
+steps. `chemlean --sorries the_plan.chem.py` lists every step that is still missing, and what waits
+for it.
 
-A step is closed in one of two ways only. Chemlean computes it, if it speaks of finitely many cases or
-of a range that bounds can cover. Or Lean has checked a proof of it (`proofs_in_lean`). Trying a few
-cases does not close a step that speaks of all of them.
+A step is closed in one of two ways only. Chemlean computes it, if it speaks of finitely many cases
+or of a range that bounds can cover. Or Lean has checked a proof of it (`proofs_in_lean`). Trying a
+few cases does not close a step that speaks of all of them.
 """
 
 from chemlean import *
