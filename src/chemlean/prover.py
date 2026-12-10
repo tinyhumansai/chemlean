@@ -111,7 +111,7 @@ class Unknown(OwnArithmetic):
     What it is divided by was shown to be above zero, or not zero if its power is even.
     """
 
-    __slots__ = ("below", "dimension", "never_negative", "top")
+    __slots__ = ("below", "dimension", "made_of", "never_negative", "top")
 
     def __init__(
         self,
@@ -123,6 +123,7 @@ class Unknown(OwnArithmetic):
         """Make a formula. `never_negative` is for what was built so, as squares are."""
         self.top, self.below, self.dimension = top, below, dimension
         self.never_negative = never_negative
+        self.made_of: tuple[Unknown, int] | None = None  # What it was made a power of.
 
     def as_quantity(self) -> Quantity | None:
         """There is no one number to give."""
@@ -217,6 +218,9 @@ class Unknown(OwnArithmetic):
         for key, power in self.below.items():
             top = _multiply(top, _power(key.base, power))
         dimension = tuple(-d for d in self.dimension)
+        if self.made_of is not None:
+            one, times_itself = self.made_of
+            return one._inverse() ** times_itself
         if not self.top:
             raise ChemError("division by zero")
         number, factors = _factors(self.top)
@@ -1139,18 +1143,15 @@ def lasts(
             _use_if_defined(nature)
             _use_if_shown(helpers)
         _given[:] = fixed + [Claim(claim.of, ">=") for claim in strict]
-        waiting = [*weak, *strict]
+        # At that one time, a formula may divide by what has just become zero.
+        for _ in range(len(weak) + len(nature) + 1):
+            _use_if_defined([*weak, *nature])
+        waiting = [*strict]
         while waiting:
-            # At that one time, a formula may divide by what has just become zero.
-            _use_if_defined(nature)
             _use_if_shown(helpers)
-            settled = [
-                claim
-                for claim in waiting
-                if _is_defined(claim.of) and (claim.kind == ">=" or claim.holds())
-            ]
+            settled = [claim for claim in waiting if claim.holds()]
             if not settled:
-                raise ChemError(f"cannot show that '{waiting[-1]}' lasts")
+                raise ChemError(f"cannot show that '{waiting[0]}' lasts")
             _given.extend(settled)
             waiting = [claim for claim in waiting if not any(claim is one for one in settled)]
     finally:
