@@ -207,11 +207,38 @@ def describe(value: Matter) -> str:
 
 @dataclass(frozen=True)
 class Theorem:
-    """A statement that was checked and holds."""
+    """A statement that was checked and holds, but for the steps that its evidence says are missing.
+
+    Call it inside another claim to build on it. That claim then rests on all that this one does.
+    """
 
     name: str
     statement: str
     evidence: Evidence
+
+    def __call__(self) -> bool:
+        """Use this theorem as a step of another claim."""
+        if not rest_on(self.evidence):
+            # A True kept in a variable would lose what it rests on.
+            raise ChemError(
+                f"theorem '{self.name}' can only be used inside another theorem or an assert"
+            )
+        return True
+
+
+def sorry(why: str) -> bool:
+    """Stand in for a step of a proof that nobody has found yet, and say what it has to show.
+
+    It counts as true, so that the rest of a proof can be written and checked before it is
+    complete. The claim, and each one that uses it, then says that it rests on `sorry`:
+
+        @theorem
+        def no_orbit_lasts():
+            return falls_inwards() and sorry("it also has to lose energy")
+    """
+    caller = sys._getframe(1)
+    leave_out(why, caller.f_code.co_filename, caller.f_lineno)
+    return True
 
 
 def theorem(claim: Callable[[], bool]) -> Theorem:

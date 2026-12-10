@@ -1,0 +1,207 @@
+"""Proofs that are not finished: what may stand in for a step, and who hears about it."""
+
+from pathlib import Path
+from textwrap import dedent
+
+import pytest
+
+from chemlean import ChemError, sorry, theorem
+from chemlean.checker import Result, check, run
+from chemlean.cli import main
+
+HEADER = "from chemlean import *\n\n"
+PLAN = '''
+@theorem
+def every_escape_is_found():
+    """If a body is thrown out, some step shows it."""
+    return 1 + 1 == 2 and sorry("the digits kept have to grow with the steps")
+
+
+@theorem
+def staying_together_can_be_proved():
+    return sorry("only known for two equal masses")
+
+
+@theorem
+def every_fate_is_found():
+    return every_escape_is_found() and staying_together_can_be_proved()
+
+
+@theorem
+def one_is_one():
+    return 1 == 1
+'''
+
+
+def checked(body: str) -> Result:
+    result = check(HEADER + dedent(body))
+    assert result.problems == []
+    return result
+
+
+def messages(body: str) -> list[str]:
+    return [problem.message for problem in check(HEADER + dedent(body)).problems]
+
+
+def test_a_theorem_with_a_missing_step_passes_and_says_so() -> None:
+    result = checked(PLAN)
+    rests = {theorem.name: [gap.why for gap in theorem.evidence.sorry] for theorem in result.theorems}
+    digits, masses = (
+        "the digits kept have to grow with the steps",
+        "only known for two equal masses",
+    )
+    assert rests == {
+        "every_escape_is_found": [digits],
+        "staying_together_can_be_proved": [masses],
+        "every_fate_is_found": [digits, masses],
+        "one_is_one": [],
+    }
+    assert [(gap.line, gap.claim) for gap in result.unproved] == [
+        (6, "theorem 'every_escape_is_found'"),
+        (11, "theorem 'staying_together_can_be_proved'"),
+    ]
+
+
+def test_what_can_be_computed_still_decides() -> None:
+    """The steps beside a missing one are checked, so a wrong plan is found early."""
+    assert messages("@theorem\ndef wrong():\n    return sorry('later') and 1 + 1 == 3") == [
+        "theorem 'wrong' is false"
+    ]
+
+
+def test_filling_the_gap_clears_everything_above_it() -> None:
+    filled = PLAN.replace('sorry("only known for two equal masses")', "2 > 1")
+    above = checked(filled).theorems[2]
+    assert [gap.claim for gap in above.evidence.sorry] == ["theorem 'every_escape_is_found'"]
+
+
+def test_an_assertion_can_have_a_missing_step() -> None:
+    result = checked("assert sorry('look this up') and 1 < 2")
+    assert [gap.why for gap in result.unproved] == ["look this up"]
+
+
+def test_one_gap_in_a_loop_is_one_gap() -> None:
+    body = "@theorem\ndef all_cases():\n    return all(sorry('a bound') for _ in range(5))"
+    assert len(checked(body).unproved) == 1
+
+
+def test_citing_a_theorem_passes_on_all_that_it_rests_on() -> None:
+    result = checked(
+        """
+        @theorem
+        def weighed():
+            return measured("2.0(1)", "a scale") > 1
+
+        @theorem
+        def again():
+            return weighed()
+        """
+    )
+    assert [claim.evidence.measured for claim in result.theorems] == [True, True]
+
+
+def test_a_gap_cannot_be_hidden_outside_a_claim() -> None:
+    """A True that was kept in a variable would let a later theorem look finished."""
+    assert messages("done = sorry('never')") == [
+        "sorry stands in for a missing step of a proof, so write it inside a theorem or an assert"
+    ]
+    unfinished = "@theorem\ndef gap():\n    return sorry('never')\n"
+    assert messages(unfinished + "done = gap()") == [
+        "theorem 'gap' can only be used inside another theorem or an assert"
+    ]
+    # One made inside another claim, or replaced by a later one of the same name, still counts.
+    inside = "@theorem\ndef outer():\n" + "".join(
+        f"    {line}\n" for line in unfinished.splitlines()
+    )
+    assert [gap.why for gap in checked(inside + "    return True").unproved] == ["never"]
+    replaced = unfinished + "@theorem\ndef gap():\n    return True\n"
+    assert [gap.why for gap in checked(replaced).unproved] == ["never"]
+
+
+def test_a_gap_in_main_counts_once_it_has_run() -> None:
+    result = checked("@main\ndef start():\n    theorem(lambda: sorry('not yet'))")
+    assert result.unproved == []
+    assert run(result) == []
+    assert [gap.why for gap in result.unproved] == ["not yet"]
+
+
+@pytest.mark.parametrize("why", ["", "  ", None, 3])
+def test_a_gap_says_what_is_missing(why: object) -> None:
+    with pytest.raises(ChemError, match="say what is still to be shown"):
+        theorem(lambda: sorry(why))  # type: ignore[arg-type]
+
+
+def test_a_question_cannot_judge_with_a_gap() -> None:
+    [message] = messages(
+        """
+        @question(holds=["n >= 1"], fails=["n < 1"])
+        def counts():
+            "Which numbers are there?"
+            return {"one": {"n": 1 if sorry("count them") else 2}}
+        """
+    )
+    assert message == (
+        "question 'counts' judges the guesses of a search, so nothing in it can be left to prove: "
+        "count them"
+    )
+
+
+@pytest.fixture
+def plan(tmp_path: Path) -> Path:
+    path = tmp_path / "plan.chem.py"
+    path.write_text(HEADER + PLAN)
+    return path
+
+
+def test_the_command_does_not_call_it_ok(plan: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert main([str(plan)]) == 0
+    assert capsys.readouterr().out == f"{plan}: not finished (4 theorems; resting 3 on sorry)\n"
+
+
+def test_the_command_lists_what_is_left_and_what_waits_for_it(
+    plan: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main(["--sorries", str(plan)]) == 0
+    assert capsys.readouterr().out.splitlines()[1:] == [
+        f"  {plan}:7: theorem 'every_escape_is_found'",
+        "    to show: the digits kept have to grow with the steps",
+        "    waiting for it: theorem 'every_fate_is_found'",
+        f"  {plan}:12: theorem 'staying_together_can_be_proved'",
+        "    to show: only known for two equal masses",
+        "    waiting for it: theorem 'every_fate_is_found'",
+    ]
+
+
+def test_the_command_can_refuse_what_is_not_finished(
+    plan: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main(["--no-sorry", str(plan)]) == 1
+    shown = capsys.readouterr()
+    assert shown.out == ""
+    assert shown.err.splitlines() == [
+        f"{plan}:7: error: theorem 'every_escape_is_found' is not finished, still to show: "
+        "the digits kept have to grow with the steps",
+        f"{plan}:12: error: theorem 'staying_together_can_be_proved' is not finished, "
+        "still to show: only known for two equal masses",
+    ]
+
+
+def test_a_gap_in_another_program_is_found_where_it_is_relied_on(
+    plan: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    user = plan.parent / "user.chem.py"
+    user.write_text(
+        HEADER + 'plan = use("plan")\n\n\n@theorem\ndef it_follows():\n'
+        "    return plan.staying_together_can_be_proved()\n"
+    )
+    assert main(["--sorries", str(user)]) == 0
+    assert capsys.readouterr().out == (
+        f"{user}: not finished (1 theorems; resting 1 on sorry)\n"
+        f"  {plan}:12: theorem 'staying_together_can_be_proved'\n"
+        "    to show: only known for two equal masses\n"
+        "    waiting for it: theorem 'it_follows'\n"
+    )
+    assert main(["--no-sorry", str(user)]) == 1
+    # Using a program, without relying on what is open in it, leaves nothing open here.
+    user.write_text(HEADER + 'plan = use("plan")\nassert plan.one_is_one()\n')
+    assert main(["--no-sorry", str(user)]) == 0

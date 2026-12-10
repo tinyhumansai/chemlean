@@ -13,7 +13,7 @@ from unicodedata import normalize
 
 from chemlean.claims import Claim, read_claim
 from chemlean.errors import ChemError
-from chemlean.evidence import Evidence, gather, note
+from chemlean.evidence import Evidence, gather, rest_on
 from chemlean.units import Quantity, as_quantity
 
 REJECTED, UNDECIDED, HOLDS = "rejected", "undecided", "holds"
@@ -113,8 +113,7 @@ class Question:
 
     def rest_on(self) -> None:
         """Tell the claim that is being checked what the numbers of this question rest on."""
-        on = self.evidence
-        note(measured=on.measured, agreement=on.agreement, reduction=on.reduction, steps=on.steps)
+        rest_on(self.evidence)
 
 
 Cases = Callable[[], Mapping[str, Mapping[str, object]]]
@@ -147,6 +146,11 @@ def question(*, holds: Iterable[str], fails: Iterable[str]) -> Callable[[Cases],
             )
         with gather(f"question '{name}'") as evidence:
             table = _table(name, cases())
+        if evidence.sorry:
+            raise ChemError(
+                f"question '{name}' judges the guesses of a search, so nothing in it can be left "
+                f"to prove: {evidence.sorry[0].why}"
+            )
         numbers = [number for row in table.values() for number in row.values()]
         evidence.measured |= any(number.measured for number in numbers)
         code = getattr(cases, "__code__", None)
