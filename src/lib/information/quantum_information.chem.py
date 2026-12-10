@@ -10,7 +10,6 @@ from chemlean import *
 
 _entanglement = use("entanglement")
 _m = use("matrices")
-_mixed = use("mixed_states")
 _q = use("qubits")
 _superposition = use("superposition")
 _one = turn(0)
@@ -219,7 +218,7 @@ def states_that_overlap_cannot_be_told_apart_for_sure():
     """
 
     def apart(share):
-        sent = [_mixed.pure(_q.run(_q.start(1), _q.turned(0, x))) for x in (0, share)]
+        sent = [_entanglement.density(_q.run(_q.start(1), _q.turned(0, x))) for x in (0, share)]
         difference = sent[0] + sent[1] * -1
         return difference @ difference
 

@@ -352,3 +352,11 @@ def test_one_part_of_a_lopsided_state_can_be_teleported(q: Any) -> None:
         assert set(after) == set(plain)
         for bits, x in after.items():
             assert abs(complex(float(x.re), float(x.im)) - plain[bits]) < 1e-12
+
+
+def test_a_phase_with_too_many_steps_is_refused() -> None:
+    algorithms = use("quantum_algorithms")
+    assert sum(algorithms.phase_found(exact("1/200"), 4).values()) == 1
+    for share, count in (("1/200", 5), ("1/127", 1)):
+        with pytest.raises(ChemError, match="steps around the circle"):
+            algorithms.phase_found(exact(share), count)

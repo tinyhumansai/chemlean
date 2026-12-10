@@ -127,9 +127,9 @@ def chance_flipped(strength, share):
     `strength` is the rate of that turning next to the spin's own, which does not matter as long
     as it is small. This is what lets a pulse be read as a gate.
 
-    It is furthest off, by 1.7%, for pulses of just over 1/5 or under 4/5 of a turn that stop between
-    two rounds of the spin, at a strength near 1/40. Pulses closer to nothing or to a whole turn
-    hardly flip the spin, so that the same stray push is a larger share of it: 3.5% at 1/10.
+    It is furthest off, by 1.7%, at a strength near 1/40, for pulses near 1/5 or 4/5 of a turn that
+    stop between two rounds of the spin. Pulses closer to nothing or to a whole turn hardly flip
+    the spin, so that the same stray push is a larger share of the chance: 3.5% at 1/10.
     """
     return sin(pi * share) ** 2
 
@@ -239,7 +239,7 @@ def opposite_charges_have_opposite_levels():
 
 @theorem
 def a_stronger_wave_makes_a_faster_gate():
-    """A wave of 1 mT flips an electron in 36 ns, and a proton in 23 us. Twice the wave halves it."""
+    """A wave of 1 mT flips an electron in 36 ns, and a proton in 23 us. One of 2 mT takes half."""
 
     def times(wave):
         return [

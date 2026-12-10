@@ -158,8 +158,8 @@ def phase_found(share, count):
     Each qubit controls a gate that turns the phase by `share` of a turn, done 1, 2, 4, ... times.
     The number found, over 2^count, is close to the share.
 
-    The amplitudes are exact, which limits both. The share over 2^count may have at most about 750
-    steps around the circle: 1/200 is refused from 5 qubits up, and 1/257 always.
+    The amplitudes are exact, so a share whose denominator is large, or has a large prime in it, is
+    refused as too slow. 1/200 works with up to 4 qubits and not with 5, and 1/127 never does.
     """
     state = _q.run(_q.start(count), *_everywhere(count))
     for k in range(count):

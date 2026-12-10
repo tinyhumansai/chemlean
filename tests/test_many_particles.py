@@ -326,11 +326,12 @@ def test_a_ring_may_be_in_any_field_that_is_not_below_zero() -> None:
 def test_only_so_many_roots_are_kept() -> None:
     """A program that asks for ever new roots must not fill the memory."""
     matrices = use("matrices")
-    limit = matrices._found_root.cache_info().maxsize
+    kept = matrices.root.__globals__["_found_root"].cache_info
+    limit = kept().maxsize
     assert limit is not None
     for k in range(1, limit + 10):
         matrices.root(exact(k * k))
-    assert matrices._found_root.cache_info().currsize == limit
+    assert kept().currsize == limit
 
 
 def test_a_pulse_has_units_and_a_spin_needs_a_field() -> None:
@@ -342,7 +343,7 @@ def test_a_pulse_has_units_and_a_spin_needs_a_field() -> None:
     with pytest.raises(ChemError, match="without a field"):
         physical.frequency(particles.electron, exact(2), quantity("0 T"))
     for rounds in ("a", None, quantity("1 s")):
-        with pytest.raises(ChemError, match="exact number"):
+        with pytest.raises(ChemError, match="not a number|not an exact number"):
             physical.linked(rounds)
 
 
