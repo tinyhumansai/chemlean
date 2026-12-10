@@ -222,8 +222,8 @@ def _debye_integral(x):
 
     Beyond 60 the integrand is below 1e-20 a unit, so the integral stops there.
     """
-    top = x if x < 60 else 0 * x + 60
-    count = 2 * (int(4 * top.value) + 2)
+    top = x if x < 60 else exact(60)
+    count = 2 * (int(4 * (top.value if isinstance(top, Quantity) else top)) + 2)
     width = top / count
     total = exact(0)
     for i in range(1, count + 1):
