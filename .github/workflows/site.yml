@@ -1,7 +1,9 @@
 name: Site
 
+# As in ci.yml, a branch is built through its pull request, and not for each push as well.
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
