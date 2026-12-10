@@ -1,8 +1,10 @@
 """Library programs at the edges of their range: bounds that must hold, and where they stop."""
 
+from typing import Any
+
 import pytest
 
-from chemlean import ChemError, Quantity, agrees, exact, log, quantity, thing, use
+from chemlean import ChemError, agrees, exact, log, quantity, thing, use
 
 CURVED = use("curved_spacetime")
 GRAVITY = use("orbits").sun.pull
@@ -50,7 +52,7 @@ def test_strong_coupling_error_holds_the_true_solution() -> None:
     first, second = force.slope_terms(5)
     ratio = second / first
 
-    def clock(s: Quantity) -> Quantity:
+    def clock(s: Any) -> Any:
         return 1 / s + ratio * log(ratio * s / (1 + ratio * s))
 
     target = clock(start) + first * (log(energy / at) * 2)
