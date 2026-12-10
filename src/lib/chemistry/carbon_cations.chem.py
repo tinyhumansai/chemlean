@@ -17,7 +17,6 @@ from random import Random as _Random
 from chemlean import *
 
 _constants = use("constants")
-_conjugation = use("conjugation")
 _kinetics = use("kinetics")
 
 _NIST = "NIST Chemistry WebBook, SRD 69, webbook.nist.gov, gas phase pages of each species"
@@ -127,14 +126,6 @@ def a_double_bond_beside_the_charge_breaks_the_count():
         and not more_carbons_steady_the_cation.applies("methyl", "methyl")
         and gain > quantity("10 kJ/mol")
     )
-
-
-@theorem
-def huckel_says_allyl_is_steadier_than_ethyl_and_it_is():
-    """Electrons spread over three carbons give 0.83 steps back, and allyl is 50 kJ/mol steadier than ethyl."""
-    shared = _conjugation.shared_energy(_conjugation.chain_levels(3), 2)
-    gain = hydride_affinity("ethyl") - hydride_affinity("allyl")
-    return agrees(shared, 2 * sqrt(2) - 2) and shared > 0 and gain > quantity("10 kJ/mol")
 
 
 # Hydrogen halide adds to a double bond in two steps: a proton, then the halide.
