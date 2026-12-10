@@ -46,7 +46,8 @@ stays below some r_max for ever. **Clean** means that no two bodies ever collide
 
 The code tries A = R/8, R/4, R/2. Every condition is a strict inequality.
 
-**The ideal method** is `fate` with these differences. A run has b bits.
+**The ideal method** is an earlier `fate` with these differences. The code has most of them now (section 6).
+A run has b bits.
 
 1. There is no limit on the steps.
 2. The fixed sizes grow with b. `_FINE` is f(b) and `_COARSE` is c(b), with c <= f and 2 f <= b. They
