@@ -7,7 +7,7 @@ from fractions import Fraction
 
 import pytest
 
-from chemlean import ChemError, Quantity, agrees, measured, pi, quantity, sqrt
+from chemlean import ChemError, Quantity, agrees, exp, measured, pi, quantity, sqrt
 
 NONE = (0,) * 7
 ELECTRON = measured("9.1093837139(28)e-31 kg", "CODATA 2022")
@@ -114,5 +114,60 @@ def test_printing_never_claims_more_than_is_known() -> None:
     assert str(sqrt(2)) == "1.414213562 ± 3.8e-10"
 
 
+def _printed_bound(text: str) -> tuple[Fraction, Fraction]:
+    """The value and the error that a printed `x ± e` states."""
+    value, error = text.split(" ± ")
+    return Fraction(value), Fraction(error)
+
+
+def test_a_printed_error_covers_the_true_value_far_below_float_range() -> None:
+    # `float` underflows to 0 here, which printed "0 ± 0": a claim of exactness.
+    tiny = measured("1(1)e-400", "a test")
+    assert str(tiny) == "1e-400 ± 3.1e-400"
+    assert str(exp(-1000)) != "0 ± 0"
+    value, error = _printed_bound(str(exp(-1000)))
+    assert error > 0
+    assert abs(value - exp(-1000).value) <= error
+
+
+def test_printing_far_beyond_float_range_does_not_overflow() -> None:
+    assert str(Quantity(Fraction(10) ** 400)) == "1e+400"
+    assert str(Quantity(Fraction(10) ** 400, NONE, Fraction(10) ** 399)) == "1e+400 ± 1.1e+399"
+    assert str(Quantity(Fraction(-(10**400)))) == "-1e+400"
+
+
+def test_an_exact_tiny_number_does_not_print_as_zero() -> None:
+    assert str(Quantity(Fraction(1, 10**400))) == "1e-400"
+    assert str(Quantity(Fraction(0))) == "0"
+
+
+def test_printing_ordinary_numbers_keeps_every_character() -> None:
+    cases = {
+        Fraction(1, 3): "0.3333333333",
+        Fraction(2, 3): "0.6666666667",
+        Fraction(100): "100",
+        Fraction(10**10): "1e+10",
+        Fraction(12345678901): "1.23456789e+10",
+        Fraction(-5, 2): "-2.5",
+        Fraction(1, 10**4): "0.0001",
+        Fraction(1, 10**5): "1e-05",
+        Fraction(99999999999, 10**10): "10",
+    }
+    for value, text in cases.items():
+        assert str(Quantity(value)) == text
+    assert str(Quantity(Fraction(1), NONE, Fraction(1, 2))) == "1 ± 0.5"
+    assert str(Quantity(Fraction(1), NONE, Fraction(120))) == "1 ± 1.2e+02"
+    assert str(Quantity(Fraction(1), NONE, Fraction(1, 10**5))) == "1 ± 1.1e-05"
+
+
 def test_inexact_quantities_can_be_dictionary_keys() -> None:
     assert {ELECTRON: "electron"}[ELECTRON] == "electron"
+
+
+def test_a_plain_number_prints_however_long_its_exact_fraction_is() -> None:
+    """Python refuses to write a whole number of over 4300 digits as text, and this has 4401."""
+    assert str(quantity("1.0001") ** 1100) == "1.116271931"
+    assert str(1 / quantity("1.0001") ** 1100) == "0.8958390621"
+    assert str(Quantity(Fraction(10) ** 5000)) == "1e+5000"
+    assert str(Quantity(Fraction(1, 10**5000))) == "1e-5000"
+    assert str(Quantity(Fraction(10**5000 - 1))) == "1e+5000"
