@@ -1,0 +1,353 @@
+"""How quantum states change in time, for any system with a finite number of states.
+
+The energy is a matrix H, and the state obeys i hbar d(psi)/dt = H psi (Schroedinger). If H is
+steady, the answer is exp(-i H t / hbar) applied to the state. Here that is summed as a series, with
+a proven bound on what is left out, so a result can be trusted as far as its error says.
+
+Energies and times may have units, with `hbar` from `constants`. With plain numbers hbar is 1.
+"""
+
+from chemlean import *
+from chemlean.units import middle
+
+_constants = use("constants")
+_m = use("matrices")
+_magnetic = use("magnetic_moments")
+_perturbation = use("perturbation")
+_half = exact("1/2")
+_NONE = (0,) * 7
+
+MOST_TURNING = 400
+"""The largest energy times time over hbar that is followed. More would take several seconds."""
+
+_LEFT_OUT = exact("1e-30")
+# One, give or take 1e-45. Exact fractions grow at every step, and a tiny error stops that.
+_ROUND = Quantity.bounded(exact(1), _NONE, exact("1e-45"))
+
+
+def _size(x):
+    """A number that is surely at least the size of an entry."""
+    if isinstance(x, Algebraic):
+        x = x * _ROUND
+    parts = (x.re, x.im) if isinstance(x, Amplitude) else (x * _ROUND,)
+    return sum(abs(part).most for part in parts)
+
+
+def _turning(energy, time, hbar):
+    """The entries of H t / hbar that are not zero, row by row, and a bound on its size.
+
+    No state is made larger by a matrix than its largest sum of sizes along a row (for a matrix
+    that equals its own dagger).
+    """
+    if not _m.observable(energy):
+        raise ChemError("only a matrix equal to its own dagger can be an energy")
+    by = time / hbar
+    rows = [
+        [(j, x * by * _ROUND) for j, x in enumerate(row) if not _m.is_zero(x)]
+        for row in energy.rows
+    ]
+    return rows, max(sum((_size(x) for _, x in row), exact(0)) for row in rows)
+
+
+def evolved(state, energy, time, hbar=1):
+    """The state, as a column, after a time in which the energy matrix stays the same.
+
+    The series of the exponential is cut where the rest is below 1e-30. The rest after the term of
+    order n is below its size times 1 + r + r^2 + ..., where r is the turning over n + 2.
+    """
+    rows, size = _turning(energy, time, hbar)
+    if size > MOST_TURNING:
+        raise ChemError(
+            f"this state turns by up to {float(size):.4g} radians, and at most {MOST_TURNING} can "
+            "be followed; measure energies from the middle of the levels, or take a shorter time"
+        )
+    if energy.shape[1] != state.shape[0] or state.shape[1] != 1:
+        raise ChemError(f"a state for this energy is a column of {energy.shape[1]} rows")
+    pieces = int(size // 4) + 1
+    each, back = exact(size) / pieces, amplitude(0, -1) / pieces
+    now = [x * amplitude(1) * _ROUND for (x,) in state.rows]
+    for _ in range(pieces):
+        # For a matrix like this one, no entry can exceed the length of the whole state.
+        length = sum(_size(x) for x in now)
+        term, total, order, bound = now, list(now), 0, length
+        while True:
+            order += 1
+            bound = bound * each / order
+            term = [sum((x * term[j] for j, x in row), amplitude(0)) * back / order for row in rows]
+            total = [x + y for x, y in zip(total, term, strict=True)]
+            ratio = each / (order + 2)
+            rest = bound * each / (order + 1)
+            if ratio < _half and 2 * rest < _LEFT_OUT:
+                break
+        unknown = Quantity.bounded(exact(0), _NONE, 2 * rest)
+        now = [x + Amplitude(unknown, unknown) for x in total]
+    return _m.column(*now)
+
+
+def change(energy, time, hbar=1):
+    """The matrix exp(-i H t / hbar), which takes every state to what it becomes."""
+    size = energy.shape[0]
+    columns = [
+        evolved(_m.column(*(int(i == k) for i in range(size))), energy, time, hbar)
+        for k in range(size)
+    ]
+    return _m.Matrix([column.rows[i][0] for column in columns] for i in range(size))
+
+
+def chances(state):
+    """The chance to find each of the states that the column is written in."""
+    return [(x * turn(0)).probability for (x,) in state.rows]
+
+
+def changing(observable, energy, hbar=1):
+    """The observable whose average is the rate of change of this one: i [H, A] / hbar."""
+    return _m.commutator(energy, observable) * (amplitude(0, 1) / hbar)
+
+
+@law
+def averages_change_by_commutators(observable, energy, state, time, hbar):
+    """The average of A changes at the rate of the average of i [H, A] / hbar (Ehrenfest).
+
+    The case is compared with the gap between a moment before and a moment after. Such a gap
+    differs from the rate by at most a sixth of the moment squared times the third derivative.
+    """
+    _, turning = _turning(energy, time, hbar)
+    moment = exact("1e-8")
+    before, now, after = (
+        evolved(state, energy, time * (1 + sign * moment), hbar) for sign in (-1, 0, 1)
+    )
+    gap = _m.average(observable, after) - _m.average(observable, before)
+    rate = _m.average(changing(observable, energy, hbar), now) * time
+    unit = max(sum(_size(x) for x in row) for row in observable.rows)
+    missing = Quantity.bounded(exact(0), _NONE, moment**2 * (2 * turning) ** 3 * unit)
+    return agrees(gap / (2 * moment) + missing, rate, within=exact("1e-3"))
+
+
+@law
+def stays_the_same(observable, energy):
+    """What commutes with the energy never changes its average, in any state."""
+    nothing = observable * 0
+    return _m.same(_m.commutator(energy, observable) * amplitude(1), nothing * amplitude(1))
+
+
+def earlier_view(observable, energy, time, hbar=1):
+    """The same physics with states that stand still and observables that move (Heisenberg)."""
+    step = change(energy, time, hbar)
+    return step.dagger @ observable @ step
+
+
+_x, _y, _z = _m.pauli
+_up = _m.column(1, 0)
+_sideways = _m.column(_m.root(1 / 2), _m.root(1 / 2))
+
+
+def driven(drive, offset):
+    """The energy of a spin near resonance, as seen while turning along with the radio wave."""
+    return (_x * drive + _z * offset) * _half
+
+
+# Runaway into a crowd of levels, for the golden rule.
+
+_CROWD = 81
+
+
+def _short_enough(link, spacing, time):
+    """The crowd is 80 spacings wide, the decay 10 times narrower, and the time in between."""
+    width = _CROWD * spacing
+    rate = 2 * pi * link**2 / spacing
+    return rate * 10 < width and 10 / width < time < pi / spacing
+
+
+def _leak_into_the_crowd(link, spacing, time):
+    """Follow one level that is linked to each of 81 others, by Schroedinger's equation."""
+    middle_ = _CROWD // 2
+    rows = [[exact(0)] * (_CROWD + 1) for _ in range(_CROWD + 1)]
+    for k in range(1, _CROWD + 1):
+        rows[0][k] = rows[k][0] = link
+        rows[k][k] = (k - 1 - middle_) * spacing
+    start = _m.column(1, *[0] * _CROWD)
+    return chances(evolved(start, _m.Matrix(rows), time))[0]
+
+
+@reduction(
+    of=_leak_into_the_crowd,
+    when=_short_enough,
+    tried=[
+        (exact("1/2"), exact(1), exact(1)),
+        (exact("1/2"), exact(1), exact("1/2")),
+        (exact("3/5"), exact(1), exact("1/2")),
+    ],
+    within=exact("0.02"),
+)
+def chance_to_stay(link, spacing, time):
+    """The chance that a level has not yet leaked into a crowd of others (Fermi's golden rule).
+
+    The levels of the crowd are evenly spaced and each is linked to it alike. With hbar = 1.
+    """
+    return exp(-2 * pi * link**2 / spacing * time)
+
+
+# Two levels that sweep past each other.
+
+
+def _sweep_is_wide(link, speed):
+    """The link is not zero, the energies sweep, and the chance to jump is over a thousandth."""
+    return link > 0 and speed > 0 and 2 * pi * link**2 / speed < exact("6.9")
+
+
+def _sweep_two_levels(link, speed):
+    """Start in the lower level, sweep the energies past each other in small steps, and look."""
+    reach, steps = exact(24), 2400
+    # One unit of time in which the sweep changes the energies as much as the link does.
+    scale = middle(sqrt(speed)).value
+    g, step = exact(link) / scale, 2 * reach / steps
+
+    def lower(time):
+        """The state of least energy while the two levels are `time` apart."""
+        tilt = time / 2
+        whole = sqrt(tilt**2 + g**2)
+        size = sqrt(2 * whole * (whole + abs(tilt)))
+        parts = (
+            (-g / size, (whole + tilt) / size) if tilt > 0 else ((tilt - whole) / size, g / size)
+        )
+        return tuple(middle(x) for x in parts)
+
+    a, b = lower(-reach)
+    now = [a, 0 * a, b, 0 * b]
+    for k in range(steps):
+        tilt = (-reach + (k + _half) * step) / 2
+        whole = middle(sqrt(tilt**2 + g**2))
+        c, s = middle(cos(whole * step)), middle(sin(whole * step) / whole)
+        # cos - i sin (H / whole) keeps the chances adding up to 1, whatever the step.
+        ar, ai, br, bi = now
+        now = [
+            middle(x)
+            for x in (
+                c * ar + s * (tilt * ai + g * bi),
+                c * ai - s * (tilt * ar + g * br),
+                c * br + s * (g * ai - tilt * bi),
+                c * bi - s * (g * ar - tilt * br),
+            )
+        ]
+    a, b = lower(reach)
+    stayed = (a * now[0] + b * now[2]) ** 2 + (a * now[1] + b * now[3]) ** 2
+    return 1 - stayed
+
+
+@reduction(
+    of=_sweep_two_levels,
+    when=_sweep_is_wide,
+    tried=[
+        (exact("1/4"), exact(1)),
+        (exact("1/2"), exact(1)),
+        (exact("1/2"), exact("1/2")),
+    ],
+    within=exact("0.01"),
+)
+def chance_to_jump(link, speed):
+    """The chance to end in the other level when two linked levels sweep past each other.
+
+    `speed` is how fast their energies move apart. Swept slowly, the system stays in the lower one
+    and so changes its character; swept fast, it has no time to (Landau and Zener). With hbar = 1.
+    """
+    return exp(-2 * pi * link**2 / speed)
+
+
+@theorem
+def a_steady_wave_flips_a_spin_as_rabi_found():
+    """`magnetic_moments` has the formula. Here the same comes from Schroedinger's equation."""
+    cases = (("3", "4", "1/2"), ("1", "0", "5"), ("2", "1/3", "7"))
+    return all(
+        agrees(
+            chances(evolved(_up, driven(drive, offset), time))[1],
+            _magnetic.flip_chance(drive, offset, time),
+        )
+        for drive, offset, time in (tuple(exact(x) for x in case) for case in cases)
+    )
+
+
+@theorem
+def nothing_is_lost_and_it_can_be_run_back():
+    """The change keeps every chance, and the same time with its sign reversed undoes it."""
+    energy = _m.Matrix([[1, amplitude(0, 2), 0], [amplitude(0, -2), -1, 3], [0, 3, exact("1/2")]])
+    there, back = change(energy, exact(2)), change(energy, exact(-2))
+    one = _m.identity(3)
+    return _m.unitary(there) and _m.same(back @ there, one) and _m.same(there.dagger, back)
+
+
+@theorem
+def a_state_of_definite_energy_only_turns_its_phase():
+    """All its chances stay as they are. This is why atoms do not wear out."""
+    after = evolved(_sideways, _x * 3, exact(1))
+    expected = _sideways * phase(-3)
+    return _m.same(after, expected) and all(agrees(p, _half) for p in chances(after))
+
+
+@theorem
+def two_energies_beat_at_their_gap():
+    """With energies 0.1 eV apart, a mixture of both is back after 41 fs, and opposite halfway."""
+    hbar, electronvolt = _constants.reduced_planck, quantity("1 eV")
+    energy = _z * (electronvolt / 20)
+    round_trip = _constants.planck / (electronvolt / 10)
+    there, back = (_m.average(_x, evolved(_sideways, energy, round_trip / k, hbar)) for k in (2, 1))
+    return (
+        agrees(there, -1)
+        and agrees(back, 1)
+        and abs(round_trip - quantity("41.357 fs")) < quantity("0.001 fs")
+    )
+
+
+@theorem
+def either_the_state_or_the_question_may_move():
+    """Schroedinger moves the states, and Heisenberg the observables. No average can tell."""
+    energy, time = driven(exact(2), exact(1)), exact("3/2")
+    return all(
+        agrees(
+            _m.average(a, evolved(_sideways, energy, time)),
+            _m.average(earlier_view(a, energy, time), _sideways * amplitude(1)),
+            within=exact("1e-20"),
+        )
+        for a in (_x, _y, _z)
+    )
+
+
+@theorem
+def a_spin_turns_around_its_field():
+    """The rates of the three averages follow from commutators, and the part along it stays."""
+    energy, time = _z * exact("3/2"), exact("2/3")
+    return (
+        all(averages_change_by_commutators(a, energy, _sideways, time, 1) for a in (_x, _y))
+        and _m.same(changing(_x, energy), _y * -3)
+        and stays_the_same(_z, energy)
+        and not stays_the_same(_x, energy)
+        and stays_the_same(energy, energy)
+    )
+
+
+@theorem
+def the_golden_rule_fails_when_the_crowd_answers():
+    """Levels at regular steps all come back into step after 2 pi over the spacing.
+
+    Then the level fills up again, and the rule, which says that it stays empty, is refused.
+    """
+    link, spacing, late = exact("1/2"), exact(1), middle(2 * pi).value
+    again = _leak_into_the_crowd(link, spacing, late + exact("3/5"))
+    return again > exact("0.2") and not chance_to_stay.applies(link, spacing, late)
+
+
+@theorem
+def the_decay_rate_is_fermis():
+    """`perturbation` states the rule with units. A state per 1 eV means a spacing of 1 eV."""
+    electronvolt, hbar = quantity("1 eV"), _constants.reduced_planck
+    rate = _perturbation.golden_rule(electronvolt / 2, 1 / electronvolt)
+    unit = hbar / electronvolt
+    return agrees(exp(-rate * unit), chance_to_stay(_half, exact(1), exact(1)))
+
+
+@theorem
+def a_slow_sweep_stays_low_and_a_fast_one_jumps():
+    link = exact("1/2")
+    slow, fast = chance_to_jump(link, exact("1/4")), chance_to_jump(link, exact(100))
+    return (
+        slow < exact("0.002") and fast > exact("0.98") and not chance_to_jump.applies(exact(2), 1)
+    )
