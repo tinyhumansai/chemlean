@@ -1,20 +1,10 @@
 import { CheckIcon, CopyIcon } from "lucide-react"
-import { useState } from "react"
 
 import { Button } from "@/components/ui/button"
+import { useCopy } from "@/lib/copy"
 
 export function CopyButton({ text, label }: { text: string; label: string }) {
-  const [status, setStatus] = useState<"ready" | "copied" | "failed">("ready")
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(text)
-      setStatus("copied")
-    } catch {
-      setStatus("failed")
-    }
-    setTimeout(() => setStatus("ready"), 2500)
-  }
+  const { status, copy } = useCopy(text)
 
   return (
     <Button className="h-10 px-4 text-base" onClick={copy}>

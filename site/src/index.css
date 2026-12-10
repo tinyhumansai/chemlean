@@ -62,6 +62,11 @@
   summary {
     cursor: pointer;
   }
+  /* The letters of Sometype Mono are a tenth smaller than those of Schibsted Grotesk at the same
+     size. Where they share a line, this draws them equally tall (Schibsted's x-height). */
+  :not(pre) > code {
+    font-size-adjust: 0.527;
+  }
 }
 
 /* The colour of anything that is checked. */
@@ -119,6 +124,26 @@
   .hero[data-clear="true"] & {
     background: #4f1263;
     color: #fff;
+  }
+}
+/* The install command that stands out. It turns with the solution. */
+.hero-filled {
+  background: #fff;
+  color: #4f1263;
+
+  .hero[data-clear="true"] & {
+    background: #4f1263;
+    color: #fff;
+  }
+}
+/* The second choice beside a filled one, in the opposite shade. */
+.hero-opposite {
+  background: #1e0529;
+  color: #fff;
+
+  .hero[data-clear="true"] & {
+    background: #fff;
+    color: #4f1263;
   }
 }
 /* What the checker says, as a strip along the bottom of the vessel. */

@@ -11,7 +11,8 @@ float. Use `//` to count whole things.
 - [Learn it](https://tinyhumansai.github.io/chemlean/learn/) in fifteen minutes
 - [Try it in your browser](https://tinyhumansai.github.io/chemlean/play/), with nothing to install
 - [Read the documentation](https://tinyhumansai.github.io/chemlean/)
-- [Talk to us on Discord](https://discord.tinyhumans.ai/)
+- [Ask and share in the forum](https://github.com/tinyhumansai/chemlean/discussions), or
+  [talk to us on Discord](https://discord.tinyhumans.ai/)
 
 ```python
 from chemlean import *
@@ -89,7 +90,8 @@ first:
 uvx chemlean water.chem.py
 ```
 
-Or install it into a Python 3.11 or later environment with `pip install chemlean`.
+Or install the `chemlean` command with `uv tool install chemlean`, or with
+`pip install chemlean` into a Python 3.11 or later environment.
 
 To work from a clone of this repository:
 
@@ -145,6 +147,11 @@ later = start.after(quantity("2 s"))
 assert later.ball.place[0] < quantity("0.4 m")
 assert later.before(quantity("2 s")) == start
 ```
+
+Fluids flow the same way, cell by cell, by the equations of Navier and Stokes. In
+[one example](https://github.com/tinyhumansai/chemlean/blob/main/examples/world_in_time.chem.py),
+sand sinks through whirling water. The flow around each grain is too fine to follow, so the drag of
+Stokes stands in for it, and the program checks that this makes no difference.
 
 Put two atoms of oxygen side by side, and find that their electrons prefer equal spins, which is
 why liquid oxygen sticks to a magnet:
