@@ -74,11 +74,8 @@ class Reduction:
     @property
     def speedup(self) -> float:
         """How many times faster the formula was than the raw physics, over every case tried."""
-        raw, short = (sum(times) for times in zip(*self._seconds(), strict=True))
-        return raw / max(short, 1e-9)
-
-    def _seconds(self) -> Iterable[tuple[float, float]]:
-        return ((trial.raw_seconds, trial.seconds) for trial in self.trials)
+        raw = sum(trial.raw_seconds for trial in self.trials)
+        return raw / max(sum(trial.seconds for trial in self.trials), 1e-9)
 
     def _try(self, case: tuple[object, ...]) -> Trial:
         start = perf_counter()
