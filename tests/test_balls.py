@@ -8,7 +8,7 @@ from fractions import Fraction
 import pytest
 
 from chemlean import ChemError, Quantity
-from chemlean.balls import PRECISION, Ball, rounded
+from chemlean.balls import PRECISION, Ball, rounded, scale
 
 NONE = (0,) * 7
 Case = tuple[Quantity, list[Fraction]]
@@ -51,6 +51,17 @@ def test_no_difference_in_size_loses_the_true_value(
                 assert result.least <= operation(x, y) <= result.most, (a, b)
 
 
+def test_scaling_by_a_fraction_counts_every_lost_digit() -> None:
+    numbers = random.Random(6)
+    for _ in range(5000):
+        middle, radius = numbers.getrandbits(160) | 1 << 159, numbers.randint(1, 3)
+        top, bottom = numbers.randint(1, 999), numbers.choice([3, 7, 11, 641, 2**61 - 1])
+        kept, reach, exponent = scale((middle, radius, 0), top, bottom)
+        size = Fraction(2) ** exponent
+        assert (kept - reach) * size <= Fraction((middle - radius) * top, bottom)
+        assert Fraction((middle + radius) * top, bottom) <= (kept + reach) * size
+
+
 def test_powers_and_rounding_never_lose_the_true_value() -> None:
     for a, inside in cases(3, 500):
         for n in (1, 2, 3, 7, 12):
@@ -85,9 +96,9 @@ def test_bounds_are_hardly_wider_than_they_must_be() -> None:
 def test_rounding_keeps_the_precision_it_promises() -> None:
     balls: list[Ball] = [(3, 1, 0), (2**500 + 1, 1, -7), (1, 2**400 - 1, 3), (-(2**161) + 1, 5, 0)]
     for middle, radius, exponent in balls:
-        kept, reach, scale = rounded(middle, radius, exponent)
+        kept, reach, shifted = rounded(middle, radius, exponent)
         assert PRECISION <= max(kept.bit_length(), reach.bit_length()) <= PRECISION + 1
-        size = Fraction(2) ** (scale - exponent)
+        size = Fraction(2) ** (shifted - exponent)
         assert (kept - reach) * size <= middle - radius
         assert middle + radius <= (kept + reach) * size
 
