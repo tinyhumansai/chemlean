@@ -127,8 +127,10 @@ class Molecule:
         `unpaired` is how many more electrons have spin up than down. `rich` gives each atom
         more orbitals to mix, which costs more time and gives a lower energy.
         """
-        self.atoms = list(atoms)
-        self.protons = [_isotopes.atomic_number(atom) for atom, _ in atoms]
+        if not (isinstance(charge, int) and isinstance(unpaired, int)):
+            raise ChemError("a charge and a number of unpaired electrons are whole numbers")
+        self.atoms = [(atom, tuple(place)) for atom, place in atoms]
+        self.protons = [_isotopes.atomic_number(atom) for atom, _ in self.atoms]
         electrons = sum(self.protons) - charge
         if (electrons - unpaired) % 2 or not 0 <= unpaired <= electrons:
             raise ChemError(f"{electrons} electrons cannot leave {unpaired} unpaired")

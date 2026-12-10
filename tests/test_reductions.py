@@ -24,6 +24,7 @@ from chemlean import (
 )
 from chemlean.checker import check
 from chemlean.cli import main
+from chemlean.library import LIBRARY, check_once
 
 PROGRAM = """from chemlean import *
 
