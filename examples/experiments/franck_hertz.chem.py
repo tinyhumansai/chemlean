@@ -3,6 +3,10 @@
 Electrons fly through mercury vapour. Up to 4.9 volts they bounce off the atoms and lose nothing.
 At 4.9 volts they suddenly lose everything, and the vapour starts to glow in one ultraviolet line.
 Bohr had said a few months before that atoms have steps of energy, and here was one.
+
+The tube is built here: a hot wire, 4 cm of thin mercury vapour, a wire mesh, and a plate behind it
+that holds back slow electrons with half a volt. Electrons go through it one by one, from atom to
+atom, and the current is the number that reach the plate.
 """
 
 from itertools import pairwise
@@ -12,6 +16,7 @@ from chemlean import *
 constants = use("constants")
 hydrogen = use("hydrogen")
 light = use("light")
+simulation = use("simulation")
 isotope = use("isotopes").isotope
 
 e = constants.elementary_charge
@@ -24,17 +29,58 @@ line = quantity("253.6 nm")
 step = light.photon_energy(line)
 
 
-def arrives_with(volts):
-    """What an electron has left after falling through a voltage, if each hit takes one step."""
-    energy = volts * e
-    while energy >= step:
-        energy = energy - step
-    return energy
+# The tube. Electrons fly about 0.5 mm between two atoms. Most hits only turn them aside, as an atom
+# weighs 370,000 times as much, so they lose nothing. But with enough energy, about 1 hit in 5
+# makes the atom take its step. Where an electron is tells how much energy the field has given it.
+# So only the way ahead is followed, and not the zigzag, which only makes it wait.
+tube, flight = quantity("40 mm"), quantity("0.5 mm")
+takes_it = exact("0.2")
+hops = (tube / flight).value  # Flights on the way, on average.
+volt = quantity("1 V")
+need = simulation.middle(step / (e * volt)).value  # The step of an atom, in volts.
 
 
-def gets_through(volts):
-    """Whether it can still climb the half volt in front of the last plate."""
-    return arrives_with(volts) > e * quantity("0.5 V")
+def send(volts, dice, waits):
+    """Send one electron through the tube. Give its energy at the mesh, and how many atoms it hit."""
+    way, energy, taken = exact(0), dice.share() / 4, 0  # The hot wire gives it a little at first.
+    while True:
+        further = waits[dice.below(len(waits))]
+        if way + further >= 1:
+            return energy + volts * (1 - way), taken
+        way += further
+        energy += volts * further
+        if energy >= need and dice.happens(takes_it):
+            energy, taken = energy - need, taken + 1
+
+
+dice = simulation.Dice(1914)
+# Flights of random length, as a share of the tube.
+waits = [
+    round(simulation.middle(-log(dice.share()) / hops).value * 2**24) / 2**24 for _ in range(512)
+]
+settings = [exact(tenth) / 10 for tenth in range(5, 160, 3)]
+electrons = 250
+
+
+def current(volts):
+    """The share of the electrons that can still climb half a volt and reach the plate."""
+    ends = [send(volts, dice, waits)[0] for _ in range(electrons)]
+    return exact(sum(1 for energy in ends if energy > exact("1/2"))) / electrons
+
+
+curve = {volts: current(volts) for volts in settings}
+lit = {volts: sum(send(volts, dice, waits)[1] for _ in range(50)) for volts in (4, 6, 11)}
+
+
+def dips(curve):
+    """The voltages with the least current, between one rise and the next."""
+    volts = list(curve)
+    return [
+        here
+        for k, here in enumerate(volts)
+        if curve[here] < exact("0.7")
+        and curve[here] == min(curve[v] for v in volts[max(0, k - 6) : k + 7])
+    ]
 
 
 @theorem
@@ -51,12 +97,18 @@ def this_measures_the_planck_constant():
 
 
 @theorem
-def the_current_drops_at_every_multiple():
-    """Electrons with twice the energy lose it twice. The first three drops are 4.9 V apart."""
-    volts = [quantity("0.1 V") * k for k in range(1, 160)]
-    drops = [b for a, b in pairwise(volts) if gets_through(a) and not gets_through(b)]
-    gaps = [b - a for a, b in pairwise(drops)]
-    return len(drops) == 3 and all(low <= gap <= high for gap in (drops[0], *gaps))
+def the_current_falls_again_and_again():
+    """Three times up to 15.8 V, about 4.9 V apart. The tube was told of one step, not of three."""
+    low_points = dips(curve)
+    gaps = [b - a for a, b in pairwise(low_points)]
+    return len(low_points) == 3 and all(abs(gap - need) < exact("0.6") for gap in gaps)
+
+
+@theorem
+def below_the_step_nothing_is_lost_and_nothing_glows():
+    """At 4 V every electron arrives. From 4.9 V on atoms take energy, and give it back as light."""
+    below = [share for volts, share in curve.items() if 1 < volts < exact("4.5")]
+    return all(share == 1 for share in below) and lit[4] == 0 < lit[6] < lit[11]
 
 
 @theorem
@@ -68,6 +120,5 @@ def hydrogen_would_need_more_than_twice_as_much():
 
 
 print(f"one step: {step.show('eV')}")
-for tenths in range(10, 160, 5):
-    left = float((arrives_with(quantity("0.1 V") * tenths) / quantity("1 eV")).value)
-    print(f"{tenths / 10:5} V  {'#' * round(left * 8)}")
+for volts, share in curve.items():
+    print(f"{float(volts):5.1f} V  {'#' * round(share * 50)}")

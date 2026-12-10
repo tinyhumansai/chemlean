@@ -56,8 +56,8 @@ bend = follow_past(sun.pull, sun.radius, with_einstein) / arcsecond
 newton = follow_past(sun.pull, sun.radius, with_newton) / arcsecond
 
 # The seven stars on the plates from Sobral: the distance from the middle of the Sun, in radii of
-# the Sun, how far outwards each seemed to move, in arcseconds, and the probable error of that (Bauer,
-# Science 51, 581, 1920, from the numbers of the expedition).
+# the Sun, how far outwards each seemed to move, in arcseconds, and the probable error of that
+# (Bauer, Science 51, 581, 1920, from the numbers of the expedition).
 stars = [
     tuple(exact(x) for x in row.split())
     for row in (
@@ -142,8 +142,9 @@ def the_seven_stars_give_the_angle_at_the_edge():
 def no_world_of_newton_makes_plates_like_these():
     """In a thousand tries none came near. But the plates do not sit well with Einstein either.
 
-    By the scatter of the stars alone they are 3 errors too high for him, and 17 for Newton. So they had
-    a fault common to all stars, and the authors did give the whole an error three times as large.
+    By the scatter of the stars alone they are 3 errors too high for him, and 17 for Newton. So they
+    had a fault common to all stars, and the authors did give the whole an error three times as
+    large.
     """
     _, scatter = simulation.average(worlds["Einstein"])
     error = scatter * sqrt(len(worlds["Einstein"]))

@@ -5,12 +5,17 @@ The Earth rushes through it, so light should need longer along that wind than ac
 and Morley split a beam, sent the halves both ways, and slowly turned the whole instrument on a
 pool of mercury (American Journal of Science 34, 333, 1887). The stripes should have moved by 0.4 of
 their width, and did not.
+
+Here the light is followed through the instrument, from mirror to moving mirror, at each of the 16
+marks of a turn. That is done in a world with an ether and in one where relativity holds. The
+readings that each would give then go through the same analysis as the real ones.
 """
 
 from chemlean import *
 
 constants = use("constants")
 orbits = use("orbits")
+simulation = use("simulation")
 spacetime = use("spacetime")
 
 c = constants.speed_of_light
@@ -82,6 +87,85 @@ together = {
 }
 
 
+# The instrument, with light followed through it. Everything is told as somebody at rest in the
+# ether sees it: the instrument moves along the x-axis, and light always has the speed c.
+
+
+def there_and_back(arm_, wind):
+    """The time for light to reach a mirror and return, while the whole instrument moves on.
+
+    `arm_` is where the mirror is, as seen from the splitter. Light that leaves now meets it after
+    a time t in which the mirror has moved too: |arm_ + wind t| = c t.
+    """
+    x, y = arm_
+    size, left = x**2 + y**2, c**2 - wind**2
+
+    def meets(towards):
+        along_ = towards * x * wind
+        return (along_ + sqrt(along_**2 + size * left)) / left
+
+    return meets(1) + meets(-1)
+
+
+def stripes(wind, shrinks):
+    """Where the stripes are at each mark, in widths of a stripe, while the instrument turns."""
+    squeeze = spacetime.gamma(wind) if shrinks else exact(1)
+    found = []
+    for mark in range(16):
+        turn = pi * mark / 8
+        x, y = arm * cos(turn), arm * sin(turn)
+        one, other = (x / squeeze, y), (-y / squeeze, x)
+        late = there_and_back(one, wind) - there_and_back(other, wind)
+        found.append(simulation.middle(late * c / wavelength).value)
+    return found
+
+
+def read(places, seed):
+    """Six turns, read as they did: to a tenth of a division, with a drift and an unsteady eye."""
+    dice, drift = simulation.Dice(seed), exact("-0.8")
+    turns = [
+        [50 * places[k % 16] + drift * k + 3 * dice.scatter() for k in range(17)] for _ in range(6)
+    ]
+    return [round(sum(column) / 6 * 10) / 10 for column in zip(*turns, strict=True)]
+
+
+with_ether = stripes(earth_speed, shrinks=False)
+with_relativity = stripes(earth_speed, shrinks=True)
+made = {
+    "made with an ether": [movement(read(with_ether, seed)) for seed in range(6)],
+    "made with relativity": [movement(read(with_relativity, seed)) for seed in range(6, 12)],
+}
+
+
+@theorem
+def light_followed_through_the_mirrors_needs_the_time_of_the_formula():
+    """For an arm along the wind and one across it."""
+    still = quantity("0 m")
+    return agrees(there_and_back((arm, still), earth_speed), along(arm, earth_speed)) and agrees(
+        there_and_back((still, arm), earth_speed), across(arm, earth_speed)
+    )
+
+
+@theorem
+def turning_the_instrument_would_move_the_stripes():
+    """Twice to and fro in each turn, by the full shift of the formula."""
+    swing = max(with_ether) - min(with_ether)
+    return abs(swing / shift(earth_speed) - 1) < exact("1e-6")
+
+
+@theorem
+def if_moving_arms_shrink_nothing_moves():
+    """At every angle, not only along and across. So the stripes cannot tell that one moves."""
+    return max(with_relativity) - min(with_relativity) < exact("1e-6")
+
+
+@theorem
+def they_would_have_seen_the_ether_and_they_did_not():
+    """Every made run with an ether shows it clearly. The real ones look like the others."""
+    ether, none = made["made with an ether"], made["made with relativity"]
+    return min(ether) > 6 * max(seen.values()) and max(seen.values()) < 2 * max(none)
+
+
 @theorem
 def the_ether_predicts_a_shift_of_0_4():
     """The paper says the same. The speed of the Earth is 29.8 km/s, from its orbit."""
@@ -127,3 +211,5 @@ def relativity_predicts_nothing_at_any_speed():
 print(f"expected: {float(shift(earth_speed).value):.2f} of the distance between stripes")
 for day, moved in (seen | together).items():
     print(f"{day + ':':18} {float(moved.value):.3f}")
+for world, moved in made.items():
+    print(f"{world}: " + ", ".join(f"{float(m.value):.3f}" for m in moved))

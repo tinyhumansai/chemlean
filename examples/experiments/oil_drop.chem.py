@@ -6,8 +6,9 @@ watched for 45 minutes. The program finds the charge without being told what it 
 
 To see that this is no trick, it also makes drops of its own. Each is pulled by its weight and the
 field, is slowed by air, trembles as molecules hit it, and picks up charges by chance, while
-somebody with a slightly unsteady hand stops a clock. The same analysis then has to find the charge that was
-put in, also in a world where it is different, and has to notice if there is no smallest charge.
+somebody with a slightly unsteady hand stops a clock. The same analysis then has to find the
+charge that was put in, also in a world where it is different, and has to notice if there is no
+smallest charge.
 """
 
 from itertools import pairwise
