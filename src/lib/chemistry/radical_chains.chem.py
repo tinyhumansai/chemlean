@@ -441,3 +441,57 @@ def with_chlorine_isobutane_gives_more_primary_than_tertiary_product_in_spite_of
     reactivity = reactivities_from(isobutane, _CL_ISOBUTANE)
     guess = product_shares(isobutane, reactivity)
     return counts == {1: 9, 3: 1} and guess[1] > guess[3] and reactivity[3] < counts[1]
+
+
+_BR_PROPANE_COLD = {
+    1: _share(3, _LIBRE + ", light-induced bromination at 25 C"),
+    2: _share(97, _LIBRE + ", light-induced bromination at 25 C"),
+}
+_HOT, _WARM = quantity("423 K"), quantity("298 K")
+
+
+@theorem
+def propane_sets_the_bromine_reactivity_and_butane_is_right_about_the_main_product_only():
+    """From propane at 150 C (8:92) a secondary hydrogen is 34.5 times a primary one for bromine.
+
+    Butane then gets 4.2% of its primary product, and Neuman measured 2% at the same temperature.
+    So the main product (98%) is right to a point, and the minor one is 2.1 times too large,
+    which is more than the half percent that each whole percent leaves. The formula is no better
+    than that, and the two alkanes carry a different factor (74 from butane alone). The same
+    factor, used at 25 C where 97% of propane's bromide is secondary, is outside the 20 K range.
+    """
+    reactivity = to_tenths(reactivities_from(propane, _BR_PROPANE_HOT))
+    guess = product_shares(butane, reactivity)
+    return (
+        reactivity[2] == exact("34.5")
+        and share_follows_count_times_reactivity(_BR_BUTANE_HOT[2], butane, 2, reactivity, _HOT, _HOT)
+        and share_follows_count_times_reactivity(_BR_BUTANE_HOT[1], butane, 1, reactivity, _HOT, _HOT)
+        and guess[1] > 2 * _BR_BUTANE_HOT[1]
+        and not share_follows_count_times_reactivity.applies(
+            _BR_PROPANE_COLD[2], propane, 2, reactivity, _WARM, _HOT
+        )
+        and abs(_BR_PROPANE_COLD[2] - product_shares(propane, reactivity)[2]) > exact("0.03")
+    )
+
+
+@theorem
+def counting_hydrogens_alone_is_far_from_every_measured_product_share():
+    """If every hydrogen were as reactive, butane would give 60% primary; chlorine gives 30%.
+
+    The law fails for that, and for a reactivity set on the wrong kind of hydrogen. A kind with
+    no stated reactivity is refused, with the kinds named.
+    """
+    level = {1: exact(1), 2: exact(1), 3: exact(1)}
+    refused = False
+    try:
+        product_shares(isobutane, {1: exact(1)})
+    except ChemError as error:
+        refused = "[3]" in str(error)
+    return (
+        product_shares(butane, level)[1] == exact("0.6")
+        and not share_follows_count_times_reactivity(_CL_BUTANE[1], butane, 1, level, _ROOM, _ROOM)
+        and not share_follows_count_times_reactivity(
+            _CL_PROPANE[2], propane, 2, {1: exact(1), 2: exact("1.5")}, _ROOM, _ROOM
+        )
+        and refused
+    )

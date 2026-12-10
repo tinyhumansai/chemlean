@@ -292,10 +292,10 @@ def through_a_cation(halide):
 # nucleophiles" (JoVE, "SN1 Reaction: Kinetics"), from 1e-7 to 0.05 mol/L of HO-.
 _JOVE = "JoVE Core Organic Chemistry, SN2 Reaction: Kinetics, Table 1 (jove.com/science-education/v/11748)"
 _RATES = [
-    ("0.0010 mol/L", "1.0 mol/L", "4.9(1)e-7 mol/L/s"),
-    ("0.0020 mol/L", "1.0 mol/L", "9.8(1)e-7 mol/L/s"),
-    ("0.0010 mol/L", "2.0 mol/L", "9.8(1)e-7 mol/L/s"),
-    ("0.0020 mol/L", "2.0 mol/L", "19.6(1)e-7 mol/L/s"),
+    ("0.0010 mol/L", "1.0 mol/L", "4.90(2)e-7 mol/L/s"),
+    ("0.0020 mol/L", "1.0 mol/L", "9.80(3)e-7 mol/L/s"),
+    ("0.0010 mol/L", "2.0 mol/L", "9.80(3)e-7 mol/L/s"),
+    ("0.0020 mol/L", "2.0 mol/L", "19.60(6)e-7 mol/L/s"),
 ]
 
 

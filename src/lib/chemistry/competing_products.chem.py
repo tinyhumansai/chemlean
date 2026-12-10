@@ -43,7 +43,7 @@ def gap_from_ratio(ratio, temperature):
 
 def _near(x):
     """A number rounded to 1e-18, which keeps the fractions of a long run short."""
-    return exact(round(x * 10**18)) / 10**30
+    return exact(round(x * 10**18)) / 10**18
 
 
 def _count(rate_times_time):
