@@ -287,3 +287,35 @@ def curtin_hammett_ratio(first_barrier, second_barrier, difference, swap_barrier
     reacts. The steps of the raw run are the life of the fastest rate.
     """
     return ratio_from_gap(first_barrier - difference - second_barrier, temperature)
+
+
+def _above_zero_kelvin(observed, gap, temperature):
+    """The temperature is above zero."""
+    return temperature > 0 * temperature
+
+
+@law(when=_above_zero_kelvin)
+def product_ratio(observed, gap, temperature):
+    """The ratio of two products is exp(gap / RT), for the gap that decides between them.
+
+    Approximate: to 10%. Under kinetic control the gap is between the tops of the two barriers, and
+    the product with the lower one is the numerator. Under thermodynamic control it is between
+    the free energies of the products. The tolerance is the size of the bounds on the measured
+    ratios below (3% to 8%), and a gap doubled, or a gap of nothing, fails it. The comparison is
+    made from the middle of `observed`, as the bounds of a measured ratio are wide.
+    """
+    expected = ratio_from_gap(gap, temperature)
+    return abs(_simulation.middle(observed) - expected) < expected / 10
+
+
+@theorem
+def a_gap_of_one_kilojoule_gives_one_and_a_half_and_the_ratio_follows_the_sign_and_size():
+    """RT is 2.48 kJ/mol at room temperature, so 1 kJ/mol is a ratio of 1.5, and 10 is 5.7."""
+    ten = gap_from_ratio(10, _ROOM)
+    return (
+        quantity("1.49 ") < ratio_from_gap(_KJ, _ROOM) < quantity("1.50 ")
+        and ratio_from_gap(-_KJ, _ROOM) * ratio_from_gap(_KJ, _ROOM) == 1
+        and quantity("5.70 kJ/mol") < ten < quantity("5.72 kJ/mol")
+        and not product_ratio.applies(exact(2), _KJ, 0 * _K)
+        and not product_ratio.applies(exact(2), _KJ, -300 * _K)
+    )
