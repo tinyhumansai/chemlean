@@ -116,6 +116,16 @@ def _let_both_run(barrier_b, barrier_c, energy_b, energy_c, temperature, time, h
     return b / c
 
 
+def _bigger(first, second):
+    """The larger of two rates, compared by their middles, for rates that may be equal."""
+    return first if _simulation.middle(first) >= _simulation.middle(second) else second
+
+
+def _smallest(rates):
+    """The smallest of some rates, compared by their middles."""
+    return min(rates, key=_simulation.middle)
+
+
 def _sensible(barrier_b, barrier_c, energy_b, energy_c, temperature, time):
     """The temperature and time are above zero, and each way up is a climb."""
     return (
@@ -131,15 +141,15 @@ def _before_they_turn_back(barrier_b, barrier_c, energy_b, energy_c, temperature
     if not _sensible(barrier_b, barrier_c, energy_b, energy_c, temperature, time):
         return False
     *_, back_b, back_c = _fast_ones(barrier_b, barrier_c, energy_b, energy_c, temperature)
-    return 20 * time * max(back_b, back_c) <= 1
+    return 20 * time * _bigger(back_b, back_c) <= 1
 
 
 def _after_they_settle(barrier_b, barrier_c, energy_b, energy_c, temperature, time):
     """Time is above zero, and over twenty lives of the slowest of the four rates."""
     if not _sensible(barrier_b, barrier_c, energy_b, energy_c, temperature, time):
         return False
-    slowest = min(_fast_ones(barrier_b, barrier_c, energy_b, energy_c, temperature))
-    return time * slowest >= 20
+    rates = _fast_ones(barrier_b, barrier_c, energy_b, energy_c, temperature)
+    return time * _smallest(rates) >= 20
 
 
 _KJ, _K = quantity("1 kJ/mol"), quantity("1 K")
