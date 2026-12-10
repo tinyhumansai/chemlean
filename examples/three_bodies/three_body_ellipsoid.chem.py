@@ -1404,8 +1404,8 @@ def the_ellipsoid_is_moved_and_widened_enough():
         moved = [sum(a * b for a, b in zip(row, error, strict=True)) for row in matrix]
         moved = [exact(x) / (1 << run.thin) for x in moved]
         added = [share * x / (1 << _SHARE) for x in moved]
-        place, pace = (sqrt(sum(x * x for x in part)) for part in (added[:4], added[4:]))
-        run._push(matrix, *(_share(x.most.value) if share else _NONE for x in (place, pace)))
+        squares = [sum(x * x for x in part) for part in (added[:4], added[4:])]
+        run._push(matrix, *(_share(x).root() if share else _NONE for x in squares))
         if not _used(run, [a + b for a, b in zip(moved, added, strict=True)]) <= 1:
             return False
     return True

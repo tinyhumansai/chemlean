@@ -166,7 +166,7 @@ def a_third_at_rest_in_the_middle_stays():
 
 _slow, _fast = exact("2.324"), exact("2.327")  # Speeds of the third that the swing lies between.
 _from, _to = exact("1.031"), exact("1.105")  # The third comes to rest between these times.
-_TUBES = 16
+_TUBES = 25
 _FINE = 2**60
 
 
@@ -284,7 +284,7 @@ def the_third_turns_back_in_time():
     """Thrown at any speed from 2.324 to 2.327, the third comes to rest between 1.031 and 1.105.
 
     The masses are 1, 1 and 1/10, and G is 1. The two start at 1/2 and -1/2 on a line and move
-    across it at 1/2, and the third is thrown from the middle. Sixteen motions are followed, and
+    across it at 1/2, and the third is thrown from the middle. Motions at 25 speeds are followed, and
     around each a tube that surely holds the motions with nearly the same speed. Together they cover
     all the speeds. From 1.031 to 1.105 the third is above the two, it climbs at some time, and
     falls at another.
