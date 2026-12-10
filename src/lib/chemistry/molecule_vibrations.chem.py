@@ -21,6 +21,7 @@ a unit.
 from functools import cache as _cache
 
 from chemlean import *
+from chemlean.units import middle
 
 _angles = use("bond_angles")
 _clusters = use("coupled_clusters")
@@ -118,9 +119,27 @@ def _inner(motions, places):
     return kept
 
 
-@_cache
+def _swings_only(motions, places):
+    """The same at rest, where the swings must stand well clear of flying and turning.
+
+    Turning costs a little here, as the place of rest is not found exactly. In the molecules tried it
+    was at most _WORST of the slowest swing. With less than 20 times, a soft swing could be lost.
+    """
+    kept = _inner(motions, places)
+    costs = sorted(abs(cost) for cost, _ in motions)
+    if costs[-len(kept) - 1] * 20 > costs[-len(kept)]:
+        raise ChemError("the slowest swing is so soft that it cannot be told from turning")
+    return kept
+
+
 def _at_rest(centre, neighbours, charge=0, orbitals="few", start=None):
     """Where the nuclei rest, and how the energy rises around there."""
+    start = None if start is None else tuple(tuple(row) for row in start)
+    return _settled(centre, neighbours, charge, orbitals, start)
+
+
+@_cache
+def _settled(centre, neighbours, charge, orbitals, start):
     atoms = (centre, *neighbours)
     places = [_CENTRE, *_angles.settled(centre, neighbours, charge, start)]
     for _ in range(8):
@@ -146,6 +165,16 @@ def _split(centre, neighbours, orbitals="few"):
     """The elements, and the masses of the nuclei, from pairs such as `(H, 1)`."""
     if orbitals not in _ORBITALS:
         raise ChemError(f"`orbitals` is one of {', '.join(_ORBITALS)}, and not {orbitals!r}")
+    for atom in (centre, *neighbours):
+        if not (isinstance(atom, tuple) and len(atom) == 2 and isinstance(atom[0], type(H))):
+            raise ChemError(
+                f"write {atom!r} as a pair of an element and its mass number, such as (H, 1)"
+            )
+    if not 2 <= len(neighbours) <= 4:
+        raise ChemError(
+            "this needs a centre with two to four neighbours; for two atoms, see `waves` in "
+            "`moving_nuclei`"
+        )
     atoms = [_isotopes.isotope(*atom) for atom in (centre, *neighbours)]
     masses = [atom.mass / _electron - atom.protons for atom in atoms]
     return (centre[0], tuple(atom for atom, _ in neighbours)), masses
@@ -157,14 +186,17 @@ def motions(centre, neighbours, charge=0, orbitals="few", start=None):
     The second part lists a direction (x, y, z) for each nucleus, with the centre first.
     """
     kinds, masses = _split(centre, neighbours, orbitals)
+    electrons = sum(_isotopes.atomic_number(atom) for atom in (kinds[0], *kinds[1])) - charge
+    if electrons % 2:
+        raise ChemError(f"the {electrons} electrons here cannot all be in pairs; try another charge")
     places, table = _at_rest(*kinds, charge, orbitals, start)
     roots = [sqrt(m).value for m in masses]
     return [
         (
-            sqrt(stiffness) / _moment / (2 * pi * _constants.speed_of_light),
+            middle(sqrt(stiffness) / _moment / (2 * pi * _constants.speed_of_light)),
             [tuple(x / root for x in way[3 * a : 3 * a + 3]) for a, root in enumerate(roots)],
         )
-        for stiffness, way in _inner(_steady(table, masses), places)
+        for stiffness, way in _swings_only(_steady(table, masses), places)
     ]
 
 
@@ -174,6 +206,9 @@ def swings(centre, neighbours, charge=0, orbitals="few", start=None):
     Each atom is a pair of an element and its mass number: `swings((O, 16), ((H, 1), (H, 1)))`.
     The centre has two to four neighbours, and all electrons are in pairs. `start` says where the
     neighbours begin their way to rest, as in `settled` of `bond_angles`.
+
+    These are estimates without a bound. Moving the nuclei by 0.04 or 0.005 instead of 0.02 shifts
+    the swings of water by up to _NUDGED waves per centimetre.
 
     `orbitals` is "few", or "rich" for more of them, or "dodging" for electrons that also dodge each
     other, as in `coupled_clusters`. For water, tried once in December 2026, the swings were off by
@@ -191,7 +226,7 @@ def swings(centre, neighbours, charge=0, orbitals="few", start=None):
         methane            1676 (3 times), 1904 (twice), 3527, 3787 (3 times)
 
     So a bend can be a third too fast or a sixth too slow. Carbon dioxide needs a `start` nearer its
-    shape, such as ((2.3,), (2.1, 130)).
+    shape, such as ((exact("2.3"),), (exact("2.1"), 130)).
     """
     return [speed for speed, _ in motions(centre, neighbours, charge, orbitals, start)]
 
@@ -283,9 +318,12 @@ def _water_for_two_turns(centre, neighbours, turns):
 def turning_time(centre, neighbours, turns):
     """Any small motion of a molecule is a sum of steady swings, each with a speed of its own.
 
-    So the swings say where the nuclei are at any moment. Here one hydrogen is pulled out, and the
-    answer is when the two hydrogens are closest, after one turn, or furthest again, after two.
-    Approximate: a wide swing is slower.
+    So the swings say where the nuclei are at any moment. Here one hydrogen is pulled out by 0.02,
+    and the answer is when the two hydrogens are closest, after one turn, or furthest again, after
+    two. A moment is compared and not a place, because a place passes through zero, and a share of
+    nothing means nothing: the first try compared places, and failed there.
+
+    Approximate: _STEPS
     """
     kinds, masses = _split(centre, neighbours)
     places, table = _at_rest(*kinds)
@@ -375,7 +413,8 @@ def flying_and_turning_are_no_swings():
 
     The other six move or turn the molecule as a whole. That is not put in: it comes out of the
     electrons. Turning costs 0.06% as much as the slowest swing, and not nothing. That is because
-    nudges of 0.02 find the place of rest only to within a slope of about 0.0001.
+    nudges of 0.02 find the place of rest only to within a slope of about 0.0001. The limit here is
+    the next round number, 0.1%.
     """
     _, table = _at_rest(O, (H, H))
     costs = sorted(abs(cost) for cost, _ in _steady(table, _split(*_WATER)[1]))
@@ -388,6 +427,10 @@ def carbon_dioxide_takes_in_light_only_when_it_is_lopsided():
 
     When the molecule bends, or one bond is longer than the other, they do not. Those swings take in
     infrared light, which is how this gas keeps the Earth warm.
+
+    The shapes are put in by hand, and not taken from `motions`, which needs a minute for this
+    molecule: bonds of 2.3 or 2.2, and a middle moved by 0.2. The squares of the dipoles are then
+    0.0076 and 0.0129, next to 0 from rounding alone, so 0.005 only separates them from nothing.
     """
     long, short = exact("2.3"), exact("2.2")
 

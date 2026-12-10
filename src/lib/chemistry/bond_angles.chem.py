@@ -149,7 +149,14 @@ def _rested(centre, neighbours, charge, start):
             return placed(now)
         step = [_near(x / max(longest, 1)) for x in step]
         now = [x + y for x, y in zip(now, step, strict=True)]
-        before, level, slopes = slopes, energy(now), []
+        before, slopes = slopes, []
+        try:
+            level = energy(now)
+        except ChemError as problem:
+            raise ChemError(
+                f"on the way to rest, {problem}. Here the nuclei choose the places, so give a `start` "
+                "nearer its shape"
+            ) from problem
         for i, kind in enumerate(kinds):
             # One side is enough now. The stiffness at the start corrects for most of the rest, and
             # what remains is a small part of a nudge.

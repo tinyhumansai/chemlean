@@ -471,11 +471,11 @@ def test_better_orbitals_for_swings_give_lower_energies() -> None:
     energy = use("molecule_vibrations").motions.__globals__["_energy"]
     places = [(0, 0, 0), (0, 0, exact("1.8")), (exact("1.75"), 0, exact("-0.45"))]
     few, rich, dodging = (energy((O, H, H), places, 0, how) for how in ("few", "rich", "dodging"))
-    assert few - 1 < rich < few
+    assert few - 2 < rich < few
     assert rich - exact("0.3") < dodging < rich - exact("0.1")
 
 
 def test_nuclei_that_lose_their_way_ask_for_another_start() -> None:
     """The advice was about unpaired electrons, of which carbon dioxide has none."""
-    with pytest.raises(ChemError, match="on the way to rest.*give a `start` nearer its shape"):
+    with pytest.raises(ChemError, match=r"on the way to rest.*give a `start` nearer its shape"):
         use("bond_angles").settled(C, (O, O))

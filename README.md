@@ -317,7 +317,7 @@ works out the heat of a reaction the same way. Average bond energies get its dir
 electrons get it right. Such heats were 15 to 51 kJ/mol off in five reactions, so a small one only
 hints at the direction.
 
-Molecules find their own shape, too. Put the nuclei of ammonia down unevenly, and their electrons
+Molecules also find their own shape. Put the nuclei of ammonia down unevenly, and their electrons
 push them into a low pyramid. Chemists get nearly the same angle by counting groups of electrons,
 which keep as far apart as they can. Chemlean holds that rule against the nuclei:
 
@@ -334,7 +334,7 @@ assert abs(counted / simulated - 1) < exact("0.06")
 
 Water then swings in three ways, the colors of infrared light that it takes in. The program moves
 each nucleus a little, and asks the electrons how the energy rises. Each swing alone is 8 to 32% too
-fast, or within 6% when the electrons also dodge each other. Two compared are closer:
+fast. Electrons that dodge each other brought that to 6%, in one run. Two compared are closer:
 
 ```python
 from chemlean import *
@@ -344,7 +344,7 @@ vibrations = use("molecule_vibrations")
 # The second number counts the protons and neutrons. Heavy water has heavy hydrogen in it.
 light = vibrations.swings((O, 16), ((H, 1), (H, 1)))
 heavy = vibrations.swings((O, 16), ((H, 2), (H, 2)))
-# The slowest is the angle that opens and closes. Measured, it is 0.739 times as fast in heavy water.
+# The slowest is the angle that opens and closes. Heavy water has 0.730 of it here, and 0.739 measured.
 assert abs(heavy[0] / light[0] - exact("0.739")) < exact("0.01")
 ```
 
