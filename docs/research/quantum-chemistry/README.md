@@ -388,8 +388,7 @@ existing feature.
 3. **Delegate through a record, outside the core package.** QCEngine shows the shape. The
    adapter that runs Psi4, PySCF or DFTK must live outside `src/chemlean/`, because the
    project has no runtime dependencies (ADR 4, `AGENTS.md`); it can be a separate program
-   that writes a record that
-   Chemlean reads. A binary64 result is an exact dyadic rational, so importing it as a
+   that writes a record Chemlean reads. A binary64 result is an exact dyadic rational, so importing it as a
    `Fraction` does not break the float ban. Its meaning still needs an error term (item 4).
    A new ADR should record this.
 
