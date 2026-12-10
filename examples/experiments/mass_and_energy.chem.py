@@ -1,0 +1,145 @@
+"""E = mc^2, from the argument of Einstein and from three experiments.
+
+Einstein's paper of September 1905 (Annalen der Physik 18, 639) is three pages long. A body sends
+out two equal flashes of light, in opposite directions. Someone who moves past sees one flash
+gain energy and the other lose some, and finds that the body must have lost mass. The first part
+below repeats this.
+
+An argument is not a test. The sharpest test so far weighs atoms that catch a neutron, and
+measures the light that they give off. Masses come from atoms circling in a magnet, and energies
+from wavelengths, so neither number was worked out from the other.
+"""
+
+from chemlean import *
+
+calculus = use("calculus")
+constants = use("constants")
+binding = use("binding")
+isotope = use("isotopes").isotope
+light = use("light")
+mechanics = use("mechanics")
+relativity = use("relativity")
+sun = use("orbits").sun
+
+c, h = constants.speed_of_light, constants.planck
+
+# The argument. Two flashes with this much energy in all leave a body at rest. They push equally
+# hard in opposite directions, so it stays at rest.
+flashes = quantity("1 J")
+
+
+def seen_in_passing(speed):
+    """The energy of both flashes for someone who moves along their line (the Doppler shift)."""
+    share = speed / c
+    ahead = calculus.root((1 + share) / (1 - share))
+    behind = calculus.root((1 - share) / (1 + share))
+    return flashes / 2 * (ahead + behind)
+
+
+def lost_motion(speed):
+    """The energy of motion that the body lost, for someone who sees it pass at this speed.
+
+    Its speed has not changed. But in passing the flashes have more energy than at rest, and
+    only the energy of motion of the body can have paid for that.
+    """
+    return seen_in_passing(speed) - flashes
+
+
+# Slow bodies have the energy m v^2 / 2, so the second slope at rest is the mass.
+lost_mass = calculus.slope(lost_motion, quantity("0 m/s"), times=2)
+
+
+@theorem
+def light_has_the_doppler_shift_of_relativity():
+    """One J of light arrives as the same share of a J that its frequency does."""
+    speed, one = c * exact("3/5"), quantity("1 Hz")
+    both = relativity.doppler(one, speed) + relativity.doppler(one, -speed)
+    return agrees(both / one / 2, seen_in_passing(speed) / flashes)
+
+
+@theorem
+def a_body_that_gives_off_energy_loses_the_mass_e_over_c_squared():
+    """This is the formula, and here it is exact: there is no error bound on either side."""
+    return lost_mass == flashes / c**2
+
+
+@theorem
+def it_is_the_mass_of_newton_that_goes():
+    """At 100 km/s the old formula with the lost mass gives what the flashes took away."""
+    speed = quantity("100 km/s")
+    newton = mechanics.kinetic_energy(lost_mass, speed)
+    return abs(lost_motion(speed) / newton - 1) < exact("1e-6")
+
+
+# The test. A silicon or sulfur nucleus catches a neutron and gives off light in steps. Hydrogen
+# does the same, and subtracting it removes the neutron, which is too slippery to weigh.
+# Wavelengths: Dewey et al., Phys. Rev. C 73, 044303 (2006), table 7, as measured. Masses: the
+# same paper, table 9, from Rainville et al., Nature 438, 1096 (2005).
+_WAVES = "Dewey et al. 2006, table 7"
+_MASSES = "Rainville et al. 2005"
+
+
+def energy_given_off(wavelengths, atom):
+    """The energy of the light, and of the kick that each flash gives to the atom.
+
+    The kick is tiny, and follows from the momentum of light alone, without E = mc^2.
+    """
+    waves = [measured(f"{text}e-12 m", _WAVES) for text in wavelengths]
+    return sum(light.photon_energy(w) + light.photon_momentum(w) ** 2 / (2 * atom.mass) for w in waves)
+
+
+hydrogen = energy_given_off(["0.557671328(99)"], isotope(H, 2))
+caught = {
+    "silicon": (
+        energy_given_off(["0.35034013(15)", "0.25128808(21)"], isotope(Si, 29)) - hydrogen,
+        measured("0.00670861569(47)", _MASSES) * constants.dalton,
+    ),
+    "sulfur": (
+        energy_given_off(["1.47429265(47)", "0.52103883(24)", "0.228730944(95)"], isotope(S, 33))
+        - hydrogen,
+        measured("0.00688901053(50)", _MASSES) * constants.dalton,
+    ),
+}
+
+
+@theorem
+def weighed_atoms_and_measured_light_agree():
+    """To within the errors, and those are a few parts in a million."""
+    return all(
+        agrees(energy, mass_ * c**2) and abs(energy / (mass_ * c**2) - 1) < exact("5e-6")
+        for energy, mass_ in caught.values()
+    )
+
+
+@theorem
+def no_other_number_would_do():
+    """If it were E = mc^2 / 2, or 1.00001 mc^2, the same test would fail."""
+    return not any(
+        agrees(energy, factor * mass_ * c**2)
+        for energy, mass_ in caught.values()
+        for factor in (exact("1/2"), exact("1.00001"))
+    )
+
+
+@theorem
+def splitting_lithium_agreed_already_in_the_1930s():
+    """Cockcroft and Walton split lithium with a proton in 1932, the first time with a machine.
+
+    Two helium nuclei flew apart. Their energy was later measured as 17.28(3) MeV (Smith, Phys.
+    Rev. 56, 548, 1939). The masses say 17.35 MeV.
+    """
+    seen = measured("17.28(3) MeV", "Smith 1939")
+    from_mass = binding.energy_released([isotope(Li, 7), isotope(H, 1)], [isotope(He, 4)] * 2)
+    return agrees(seen, from_mass) and abs(seen / from_mass - 1) < exact("0.01")
+
+
+@theorem
+def the_sun_gets_lighter_by_four_million_tonnes_a_second():
+    each_second = sun.brightness * quantity("1 s") / c**2
+    return quantity("4.2e9 kg") < each_second < quantity("4.3e9 kg")
+
+
+print(f"1 J of light takes away {lost_mass.show('kg')}")
+for name, (energy, mass_) in caught.items():
+    print(f"{name}: the square root of E / m is {sqrt(energy / mass_).show('m/s')}")
+print(f"the speed of light is      {c.show('m/s')}")

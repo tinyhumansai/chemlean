@@ -1,0 +1,125 @@
+"""The energy of the first atomic bomb, from photographs of its ball of fire.
+
+The yield of the test in New Mexico on 16 July 1945 was secret. But photographs with a scale and
+a clock were printed, and G. I. Taylor read the energy off them with one formula (Proc. R. Soc. A
+201, 175, 1950). `blast_waves` derives that formula from the motion of gases.
+
+The second half goes the other way, from the atoms. It asks how much plutonium has to split for
+that energy, how much mass goes, and how a single neutron can start it all.
+"""
+
+from chemlean import *
+
+binding = use("binding")
+blast_waves = use("blast_waves")
+constants = use("constants")
+isotope = use("isotopes").isotope
+neutron = use("particles").neutron
+reactions = use("nuclear_reactions")
+
+# Taylor's table 1: milliseconds after the explosion, and the radius of the ball in metres.
+photographs = [
+    tuple(quantity(f"{number} {unit}") for number, unit in zip(row.split(), ("ms", "m"), strict=True))
+    for row in """
+    0.10 11.1; 0.24 19.9; 0.38 25.4; 0.52 28.8; 0.66 31.9; 0.80 34.2; 0.94 36.3; 1.08 38.9;
+    1.22 41.0; 1.36 42.8; 1.50 44.4; 1.65 46.0; 1.79 46.9; 1.93 48.7; 3.26 59.0; 3.53 61.1;
+    3.80 62.9; 4.07 64.3; 4.34 65.6; 4.61 67.3; 15.0 106.5; 25.0 130.0; 34.0 145.0;
+    53.0 175.0; 62.0 185.0""".split(";")
+]
+air_density, air_pressure = quantity("1.25 kg m^-3"), quantity("1 atm")  # The density Taylor used.
+kiloton = quantity("4.184 TJ")  # By convention, 1000 tonnes of TNT.
+
+# The first photograph comes too early, as Taylor says: the formula needs a ball that has swept up
+# far more than the bomb and its tower weighed, and he trusts it from a radius of 20 m.
+early, *late = photographs
+energies = [blast_waves.blast_energy(air_density, radius, time) for time, radius in late]
+blast = sorted(energies, key=lambda energy: energy.value)[len(energies) // 2]
+
+
+def steepness(points):
+    """The power of time that the radius grows with: the best straight line through logarithms."""
+    xs = [log(time / quantity("1 ms")) for time, _ in points]
+    ys = [log(radius / quantity("1 m")) for _, radius in points]
+    x0, y0 = sum(xs) / len(xs), sum(ys) / len(ys)
+    above = sum((x - x0) * (y - y0) for x, y in zip(xs, ys, strict=True))
+    return above / sum((x - x0) ** 2 for x in xs)
+
+
+@theorem
+def the_ball_grows_as_time_to_the_power_two_fifths():
+    """The photographs alone say 0.39. A steady speed would give 1."""
+    return abs(steepness(late) - exact("2/5")) < exact("0.01")
+
+
+@theorem
+def the_front_is_strong_enough_for_the_formula_in_every_photograph():
+    return all(
+        blast_waves.blast_wave(energy, air_density, radius, time, air_pressure)
+        for (time, radius), energy in zip(late, energies, strict=True)
+    )
+
+
+@theorem
+def every_photograph_gives_nearly_the_same_energy():
+    """Though the radius grows ninefold, and its fifth power 70,000-fold. The first does not fit."""
+    first = blast_waves.blast_energy(air_density, early[1], early[0])
+    return all(13 * kiloton < energy < 20 * kiloton for energy in energies) and first < 5 * kiloton
+
+
+@theorem
+def taylor_found_17_kilotons():
+    """He gave 16,800 tons. The energy in the middle of all that are found here is 17.4 kilotons."""
+    return abs(blast - exact("16.8") * kiloton) < kiloton
+
+
+@theorem
+def the_whole_energy_was_larger_because_the_ball_also_shone():
+    """In 2021, what is left of the fuel in the glass on the ground gave 24.8 +- 2 kilotons.
+
+    (Selby et al., Nuclear Technology 207, 321.) The formula leaves out the light and heat rays, so
+    it must fall short. It finds about 70%.
+    """
+    whole = measured("24.8(20)", "Selby et al. 2021") * kiloton
+    return blast < whole and exact("0.5") < blast / whole < exact("0.95")
+
+
+# From here on, the whole energy, and one common way for plutonium to split. The two parts throw
+# out electrons until they are stable, and these are the atoms at the end.
+whole = exact("24.8") * kiloton
+before = [isotope(Pu, 239), neutron]
+after = [isotope(Xe, 134), isotope(Ru, 102), *[neutron] * 4]
+per_split = binding.energy_released(before, after)
+splits = whole / per_split
+
+
+@theorem
+def one_split_frees_about_200_megaelectronvolts():
+    """Burning one atom of carbon frees about 4 eV, so this is fifty million times as much."""
+    nucleons = sum(x.mass_number for x in before[:1]) + 1
+    kept = sum(x.mass_number for x in after[:2]) + 4
+    return kept == nucleons and quantity("190 MeV") < per_split < quantity("215 MeV")
+
+
+@theorem
+def about_a_kilogram_of_plutonium_split():
+    used = splits * isotope(Pu, 239).mass
+    return quantity("1.1 kg") < used < quantity("1.4 kg")
+
+
+@theorem
+def about_one_gram_of_mass_became_energy():
+    """E = mc^2 again. A paper clip weighs as much."""
+    gone = whole / constants.speed_of_light**2
+    return quantity("1.1 g") < gone < quantity("1.2 g")
+
+
+@theorem
+def eighty_one_doublings_lead_from_one_split_to_all_of_them():
+    """Each split frees more than two neutrons, so the number can double, and so it explodes."""
+    return reactions.neutrons_after(81, 2) < splits < reactions.neutrons_after(82, 2)
+
+
+for time, radius in late[::6]:
+    energy = blast_waves.blast_energy(air_density, radius, time)
+    print(f"{float(time.value * 1000):5.2f} ms: {float(radius.value):5.1f} m, {float(energy / kiloton):.1f} kilotons")
+print(f"blast: {float(blast / kiloton):.1f} kilotons")
