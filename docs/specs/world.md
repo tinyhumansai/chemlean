@@ -34,6 +34,7 @@ Names are unique across the library.
 | `constants` | the exact SI constants, the gas and Faraday constants, gravity, and measured constants such as the fine-structure constant | how the constants fix one another | always | - | defined |
 | `probability` | outcomes and their chances | chances add to 1; independent chances multiply; mean and spread | always | - | defined |
 | `calculus` | functions as series around a point | slopes and areas of any formula, with guaranteed bounds | smooth functions | - | defined |
+| `simulation` | events picked by dice, and motion in small steps | fair dice; paths that follow any rule of change; means and how far luck moves them | estimates without a bound, so enough events and small enough steps | `oscillations` | defined |
 | `matrices` | square tables of amplitudes | observables, unitary changes, eigenstates, and energy levels | a finite number of states | - | defined |
 | `variation` | a state as a mixture of chosen functions | every state has at least the lowest energy (Ritz); a search for the lowest one, whose result is computed again with bounds | the functions are not too much alike | `matrices` | defined |
 | `spacetime` | events, frames, and intervals | the interval is the same in every frame; time dilation, length contraction, and adding speeds | gravity is negligible | `curved_spacetime` | defined |
@@ -72,6 +73,7 @@ Names are unique across the library.
 | --- | --- | --- | --- | --- | --- |
 | `isotopes` | nuclei, as protons, neutrons, and atomic mass | mass number; average atomic weight from abundance | always | `nuclides` | defined |
 | `binding` | the energy that holds a nucleus together | mass defect; the semi-empirical mass formula; energy of fission and fusion | the formula suits nuclei of 40 nucleons and more, to 2% | `isotopes` | defined |
+| `fission` | heavy nuclei that a neutron splits | the parts, and the energy at once and later; how many neutrons come out, and when; how likely nuclei of a reactor are to catch, split, or bounce one; the chance that a chain dies out | slow neutrons for the chances to hit; a few common ways to split | `binding` | defined |
 | `nuclides` | all 3340 known kinds of nuclei, with mass, half-life, spin, and decays | spins of paired nuclei; which elements have a stable form | as measured up to 2020 | - | defined |
 | `shell_model` | protons and neutrons on levels of their own | the magic numbers; spin and parity of a nucleus | one nucleon outside a closed or nearly closed shell | `wells` | defined |
 | `decay` | unstable nuclei and particles, with a half-life | exponential decay; alpha, beta, positron, capture, and double beta decay; energy released; chains | there are many nuclei, or the answer is a chance | `interactions` | defined |
@@ -98,8 +100,9 @@ Names are unique across the library.
 | `matter` | moles, molar mass, and particles | definite proportions | the isotope mix is the usual one | `isotopes` | defined |
 | `conservation` | reactions | conservation of atoms, charge, and mass | chemical reactions; nuclear ones change atoms | `interactions` | defined |
 | `molecules` | atoms joined by bonds, with lone pairs | valence and the octet rule; shape from electron pairs; energy from bonds | main-group elements | `shells`, `isotopes`, `molecular_orbitals` | defined |
-| `gaussian_orbitals` | functions on several nuclei, and clouds of charge | every integral for s and p functions, with one bound on the error | s and p functions | `variation` | defined |
-| `molecular_orbitals` | molecules of H, He, Li, C, N, and O, as nuclei in places and electrons in shared orbitals | energy, shape, charges, dipole, and magnetism from nothing but the nuclei and electrons | few functions for each atom, so shapes are good and bonds too weak; nuclei stand still | `many_electrons` | defined |
+| `gaussian_orbitals` | functions on several nuclei, and clouds of charge | every integral for s, p, and d functions, with one bound on the error | s, p, and d functions | `variation` | defined |
+| `molecular_orbitals` | molecules of H, He, Li, C, N, and O, as nuclei in places and electrons in shared orbitals | energy, shape, charges, dipole, and magnetism from nothing but the nuclei and electrons | electrons dodge each other only on average, so shapes are good and bonds too weak; nuclei stand still | `many_electrons`, `electron_correlation` | defined |
+| `electron_correlation` | electrons of a molecule in a mixture of thousands of arrangements | the energy from above, and an estimate of what is left out; most of the bond energy of nitrogen and water; molecules that come apart into atoms; singlet oxygen | small molecules of H, C, N, and O with the inner electrons in pairs; bonds still come out up to 15% too weak | `covalent_bonds` | defined |
 | `covalent_bonds` | two protons with one or two electrons | a proof that they bind; the length, stiffness, and depth of the bond in hydrogen; why spins must be opposite | nuclei stand still, and electrons are slow | `schrodinger` | defined |
 | `conjugation` | electrons that step along a chain or around a ring of atoms | levels of chains and rings; the 4 k + 2 rule; bond orders | flat molecules with alternating bonds; the order of levels and not their energies | `molecular_orbitals` | defined |
 | `acids` | acids, bases, and water; concentrations | pH; the ionization of water; buffers | dilute solutions | `equilibrium` | defined |
@@ -119,7 +122,10 @@ Names are unique across the library.
 | `phases` | solid, liquid, gas, and the lines between them | latent heat; Clausius-Clapeyron | a vapour near its boiling point, acting as an ideal gas | `thermodynamics` | defined |
 | `solids` | crystals, elastic bodies, and band gaps | density from the unit cell; Bragg's law; Hooke's law; heat capacity | small strains; the heat capacity is for warm solids | `identical_particles` | defined |
 | `fluids` | pressure, density, speed, and viscosity | hydrostatics; buoyancy; continuity; Bernoulli; the Reynolds number | steady flow, with no friction for Bernoulli | `viscous_flow` | defined |
-| `viscous_flow` | pressure and velocity at each point of a fluid with friction | the equations of Navier and Stokes, checked against known flows; pipes; creeping drag | the fluid is not squeezed; exact flows are few | `mechanics` | defined |
+| `blast_waves` | a ball of hot gas that grows into still air | the radius grows as time to the power 2/5; the energy from radius and time; the flow inside, checked against the equations of a moving gas | far more air swept up than the bomb or star weighed, far more pressure than outside, and no light lost | `mechanics` | defined |
+| `moving_gas` | an explosion as shells of gas that push each other | the second law of Newton for each shell, and heat from work; a front that forms by itself | round explosions; no light lost; an error from the width of the shells | `mechanics` | defined |
+| `diffusion` | small grains in a liquid, kicked by its molecules | the spread from temperature and friction (Einstein); the diffusion equation; blind steps | times far longer than a grain remembers a push; grains on their own | `statistical_mechanics` | defined |
+| `viscous_flow` | pressure and velocity at each point of a fluid with friction | the equations of Navier and Stokes, checked against known flows; pipes; creeping drag, and how air slips past tiny drops | the fluid is not squeezed; exact flows are few | `mechanics` | defined |
 
 ## Fields
 
@@ -178,6 +184,19 @@ test keeps it that way.
 | muon lifetime | `particles`, `spacetime`, `decay` |
 | orbit of Mercury | `orbits`, `curved_spacetime` |
 | pendulum | `oscillations`, `mechanics` |
+| mass and energy | `binding`, `relativity`, `isotopes`, `light`, `calculus`, `simulation` |
+| Chicago pile | `fission`, `decay`, `nuclear_reactions`, `simulation` |
+| Trinity test | `blast_waves`, `nuclear_reactions`, `simulation`, `fission`, `moving_gas` |
+| Michelson Morley | `spacetime`, `orbits`, `simulation` |
+| oil drop | `viscous_flow`, `fluids`, `simulation`, `diffusion` |
+| weighing the Earth | `mechanics`, `oscillations`, `orbits`, `simulation` |
+| eclipse of 1919 | `curved_spacetime`, `einstein_equations`, `orbits`, `simulation` |
+| falling light | `curved_spacetime`, `light`, `relativity`, `simulation` |
+| Compton scattering | `photon_scattering`, `light`, `particles`, `simulation`, `interactions` |
+| electron diffraction | `matter_waves`, `solids`, `optics`, `superposition`, `simulation` |
+| Franck Hertz | `light`, `hydrogen`, `simulation` |
+| Brownian motion | `diffusion`, `simulation` |
+| burning mercury | `conservation`, `gases`, `matter`, `simulation`, `equilibrium` |
 
 ## What is still missing
 
@@ -188,10 +207,10 @@ These are known to science and are not in the library yet, or only in part:
 - **Quantum fields in general.** Electrodynamics has two processes at the lowest order and the
   magnetism of the electron, whose higher terms are quoted and not derived. The masses of
   hadrons are quoted too, as computing them takes a supercomputer.
-- **How electrons dodge each other.** Only helium, the hydride ion, and H2 count it. Other atoms
-  and molecules have one orbital for each electron, so their bonds come out too weak. There is
-  no density functional theory, no perturbation or coupled-cluster correction, and no molecule
-  with atoms heavier than oxygen. Heavy atoms would also need relativity.
+- **Larger molecules.** Counting how electrons dodge each other is done for about 14 electrons and
+  30 orbitals. Beyond that takes coupled clusters or density functional theory, which are
+  missing. So are molecules with atoms heavier than oxygen. Heavy atoms would also need
+  relativity.
 - **Nuclear forces.** The shell model and the mass formula stand in for them.
 - **Matter in bulk.** Magnets, semiconductor devices, plasma, glasses, polymers, and the quantum
   Hall effects are missing, and so is the general theory of phase transitions.
@@ -209,6 +228,7 @@ line the same as the one in the code.
 | Reduction | Program | Raw physics it replaces | Within | Holds when |
 | --- | --- | --- | --- | --- |
 | `pressure_of_molecules` | `gases` | Let molecules fly, collide, and bounce off the walls, and add up what the walls are given. | 0.02 | The molecules fill less than 1/500 of the box. |
+| `front_radius` | `moving_gas` | Cut the air into shells of 1 m, heat the innermost, and let them push each other. | 0.03 | The pressure behind the front is over 10 times the pressure `outside`, ahead of it. |
 | `chance_of_quanta` | `statistical_mechanics` | Give 500 particles the same energy, let them trade it at random, and count who has what. | 0.03 | Always. |
 | `halves_at_rest` | `kinetics` | Follow 1000 pairs of molecules that fall apart, while halves that meet join up again. | 0.02 | Always. |
 | `field_of_shell` | `electrostatics` | Cut a charged shell into 1600 equal pieces, and add up the push of every one. | 0.001 | The place is further from the centre than twice the radius of the shell. |
@@ -253,6 +273,8 @@ library tries every law here both inside its range and outside it.
 | `hooke` | `solids` | The solid stretches by less than a thousandth. |
 | `dulong_petit` | `solids` | The solid is warmer than its Einstein temperature. |
 | `stokes_drag` | `viscous_flow` | The fluid must flow far more smoothly than in a tap: a Reynolds number below 0.1. |
+| `brownian_motion` | `diffusion` | The time is over a thousand times as long as a grain remembers its last push. |
+| `blast_wave` | `blast_waves` | The pressure behind the front is over 10 times the pressure `outside`, ahead of it. |
 | `currents_balance` | `circuits` | The circuit is at most a tenth as long as the waves its signals would make. |
 | `voltages_balance` | `circuits` | The circuit is at most a tenth as long as the waves its signals would make. |
 | `rayleigh` | `photon_scattering` | The particle is at most a tenth of a wavelength across. |
