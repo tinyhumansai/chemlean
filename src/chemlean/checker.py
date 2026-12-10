@@ -136,7 +136,11 @@ def check(source: str, filename: str = "<chem>") -> Result:
     # Asked last, because trying a claim again corrects what its record says of it.
     for kept in result.records:
         result.problems += [
-            Problem(kept.line, f"the record {kept.path.name} is wrong: {problem}")
+            Problem(
+                kept.line,
+                f"the record {kept.path.name} is wrong: {problem}; "
+                "take out that line, or try the claim again",
+            )
             for problem in kept.problems
         ]
     # Programs give the reductions of others names of their own, and those were tried there.

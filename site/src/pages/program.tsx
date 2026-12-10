@@ -112,6 +112,7 @@ const KINDS = [
   { kind: "law", title: "Laws" },
   { kind: "rule", title: "Rules for a world that moves" },
   { kind: "reduction", title: "Shortcuts held against a simulation" },
+  { kind: "question", title: "Questions that a search asks" },
   { kind: "theorem", title: "Theorems" },
 ] as const
 

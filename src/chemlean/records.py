@@ -87,7 +87,7 @@ class Record:
         self._ends_well = not text or text.endswith("\n")
         said: dict[Claim, tuple[str | None, str | None]] = {}
         notes: dict[Claim, list[Note]] = {}
-        for number, written in enumerate(text.splitlines(), 1):
+        for number, written in enumerate(text.split("\n"), 1):
             if written.strip():
                 try:
                     claim, told = self._understand(written)
@@ -194,7 +194,7 @@ class Record:
         line = json.dumps({"question": self.question.name, **entry}, ensure_ascii=False) + "\n"
         try:
             # One write at the end of the file, so that lines of two programs do not mix.
-            with self.path.open("a", encoding="utf-8") as file:
+            with self.path.open("a", encoding="utf-8", newline="\n") as file:
                 file.write(line if self._ends_well else "\n" + line)
         except OSError as error:
             raise ChemError(f"cannot write the record {self.path}: {error}") from error
