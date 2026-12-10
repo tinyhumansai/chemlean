@@ -6,7 +6,8 @@ ways for something to happen can cancel out.
 
 from chemlean import *
 
-_root = use("matrices").root
+_matrices = use("matrices")
+_root = _matrices.root
 
 
 def chance(amplitudes):
@@ -45,7 +46,7 @@ def state_is_complete(state):
 
 def normalized(state):
     """The same state, scaled so that its chances add up to 1."""
-    size = sqrt(sum(chances(state).values()))
+    size = _matrices.best_root(sum(chances(state).values()))
     return {outcome: amplitude_ / size for outcome, amplitude_ in state.items()}
 
 
@@ -56,6 +57,18 @@ def overlap(first, second):
     """
     shared = (outcome for outcome in first if outcome in second)
     return sum(((first[x] * turn(0)).conjugate * second[x] for x in shared), turn(0) * 0)
+
+
+def as_column(state, outcomes):
+    """The state as a column for `matrices`, with one row for each of these outcomes in order."""
+    if not set(state) <= set(outcomes):
+        raise ChemError("the state has an outcome that is not in the list")
+    return _matrices.column(*(state.get(outcome, turn(0) * 0) for outcome in outcomes))
+
+
+def as_state(column, outcomes):
+    """A column for `matrices` as a state again, with a name for each row."""
+    return {outcome: x for outcome, (x,) in zip(outcomes, column.rows, strict=True)}
 
 
 # A half-silvered mirror passes or reflects light with equal chance, and turns the phase of
@@ -89,4 +102,14 @@ def a_scaled_state_is_complete():
 @theorem
 def a_state_surely_is_itself():
     state = normalized({"left": amplitude(1, 2), "right": amplitude(2)})
-    return agrees(overlap(state, state).probability, 1)
+    return overlap(state, state).probability == 1
+
+
+@theorem
+def a_state_and_its_column_say_the_same():
+    """The overlap of two states is the product of one column, reversed, with the other."""
+    first, second = {"a": turn(1 / 8), "b": turn(0)}, {"a": turn(1 / 3)}
+    (row, column_) = (as_column(x, "ab") for x in (first, second))
+    return (row.dagger @ column_).rows == ((overlap(first, second),),) and as_state(
+        row, "ab"
+    ) == first

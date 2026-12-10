@@ -160,10 +160,11 @@ class Algebraic(OwnArithmetic):
     @property
     def is_real(self) -> bool:
         """Whether the imaginary part is zero."""
-        return self._fraction is not None or self == self.conjugate
+        return self.fraction is not None or self == self.conjugate
 
     @property
-    def _fraction(self) -> Fraction | None:
+    def fraction(self) -> Fraction | None:
+        """This number as a fraction, if it is one."""
         return None if any(self._tops[1:]) else Fraction(self._tops[0], self._bottom)
 
     def _bounds(self, bits: int, quarter: int = 0) -> tuple[int, int]:
@@ -190,7 +191,7 @@ class Algebraic(OwnArithmetic):
 
     def rounded(self) -> Quantity | Amplitude:
         """This number with a bound on its error, as a quantity if it is real."""
-        if self._fraction is not None:
+        if self.fraction is not None:
             return Quantity(self._fraction)
         if self.is_real:
             return self._part(0)
@@ -265,7 +266,7 @@ class Algebraic(OwnArithmetic):
         for k in range(2, self._steps):
             if gcd(k, self._steps) == 1:
                 others = others._times(self._moved(k))
-        whole = self._times(others)._fraction
+        whole = self._times(others).fraction
         assert whole is not None
         return others._scaled(1 / whole)
 
@@ -273,7 +274,7 @@ class Algebraic(OwnArithmetic):
         value = _exact(other)
         if value is None:
             return NotImplemented if _unknown(other) else self.rounded() / _inexact(other)
-        whole = value._fraction
+        whole = value.fraction
         return self._scaled(1 / whole) if whole else self._times(value._inverse())
 
     def __rtruediv__(self, other: object) -> "Algebraic | Quantity | Amplitude":
@@ -319,7 +320,7 @@ class Algebraic(OwnArithmetic):
     def __hash__(self) -> int:
         # Equal numbers can be written with different steps. The average over all that solve the
         # same equation does not depend on that, and nor does the average of the squared size.
-        whole = self._fraction
+        whole = self.fraction
         return hash((self._average(), self.probability._average()) if whole is None else whole)
 
     def _average(self) -> Fraction:
@@ -350,7 +351,7 @@ class Algebraic(OwnArithmetic):
         return float(_compared(self).value)
 
     def __str__(self) -> str:
-        if self._fraction is not None:
+        if self.fraction is not None:
             return str(self._fraction)
         if self.is_real:
             return f"{float(self):.10g}..."

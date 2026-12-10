@@ -53,6 +53,21 @@ def root(x):
     return found
 
 
+def best_root(x):
+    """The square root of a number that is not negative: exact if that is quick, or with a bound.
+
+    It is exact for a fraction unless large primes are in it, and for nothing else.
+    """
+    plain = x.fraction if isinstance(x, Algebraic) else x
+    if isinstance(plain, int | type(exact("1/2"))) and plain >= 0:
+        size = 1
+        for p in _primes(exact(plain).numerator * exact(plain).denominator)[0] if plain else ():
+            size *= p - 1 or 4
+        if size <= 64:
+            return root(plain)
+    return sqrt(x)
+
+
 def _zero(x):
     if isinstance(x, Amplitude):
         return _zero(x.re) and _zero(x.im)
@@ -305,7 +320,11 @@ def eigenvalues_are_found_within_bounds():
 def roots_are_exact():
     """The root of 2 times itself is 2, and not only close to it."""
     tried = [exact(x) for x in ("0", "1", "2", "1/2", "3", "5/7", "12", "2/9", "30")]
-    return all(root(x) ** 2 == x and agrees(root(x), sqrt(x)) for x in tried)
+    return all(root(x) ** 2 == x and agrees(root(x), sqrt(x)) for x in tried) and (
+        best_root(1 / 2) == root(1 / 2)
+        and agrees(best_root(exact(1009)) ** 2, 1009)
+        and agrees(best_root(root(2)) ** 4, 2)
+    )
 
 
 @theorem
