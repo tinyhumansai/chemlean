@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from chemlean.checker import SUFFIX
-from chemlean.library import check_once
+from chemlean.library import check_once, forget
 
 
 def main(arguments: Sequence[str] | None = None) -> int:
@@ -16,6 +16,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
         description=f"Check *{SUFFIX} programs. Checking a program runs it.",
     )
     parser.add_argument("paths", nargs="+", type=Path, help="programs, or folders of them")
+    forget()
     failed = False
     for path in parser.parse_args(arguments).paths:
         files = sorted(path.rglob(f"*{SUFFIX}")) if path.is_dir() else [path]
