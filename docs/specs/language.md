@@ -141,6 +141,28 @@ Two comparisons are errors, because the answer is not known:
 `write_smiles(x)` writes one. They refuse what they cannot read exactly, such as several
 substances in one line. One molecule has many SMILES, so compare molecules and not their text.
 
+## Kinds of reactions
+
+A `mechanism` says which atoms take part in a kind of reaction, and where their electrons go:
+
+```python
+hydroxide, carbon, leaving = site(O, charge=-1), site(C, joined=4), site(Cl, Br, I)
+substitution = mechanism(
+    (hydroxide, carbon - leaving),
+    arrow(hydroxide, hydroxide - carbon),  # a pair of O makes a bond
+    arrow(carbon - leaving, leaving),  # the old bond leaves with its pair
+    flips=carbon,
+)
+(found,) = substitution(ion(O(H, charge=-1)), molecule(C(H * 3) - Br))
+assert found.products == methanol + ion(Br, -1)
+```
+
+Calling it gives every different reaction in which each of the molecules takes part, or none. All are
+balanced, as the arrows decide the bonds and charges. It says what is possible, and not what happens.
+Sites not joined in the description must not be joined in the molecule. Arrows run from an atom or bond
+to a bond or atom next to it. If a neighbour of an atom with a hand is replaced, the hand is lost unless the
+atom is named in `flips` or `keeps`. See [ADR 14](../adr/0014-describe-kinds-of-reactions.md).
+
 ## Ready-made molecules
 
 Common molecules are ready to use, such as `water`, `methane`, and `glucose`:
@@ -181,6 +203,9 @@ Functions that take a substance or mixture also take a formula or drawing, as in
 | `count(element, x)` | number of atoms of an element, whatever their isotopes |
 | `amount(species, x)` | how much of a species a mixture holds |
 | `conserved(x, y)` | whether two mixtures have the same atoms and charge |
+| `site(C, joined=4)`, `site(Cl, Br, I)` | an atom that takes part in a kind of reaction; `charge`, `unpaired`, `joined`, and `hydrogens` narrow it |
+| `arrow(a, a - b)`, `arrow(a - b, b, electrons=1)` | a pair of electrons, or one, that moves |
+| `mechanism(sites, *arrows)` | a kind of reaction; call it with molecules for all it can do to them |
 | `simulate(reactions, start, steps)` | the mixture after up to `steps` firings |
 | `describe(x)` | a printable summary |
 | `exact(text)` | an exact number; a whole number or fraction stays as it is |
@@ -465,7 +490,8 @@ time, unless they kept only a number from it outside the claim.
   or a 101st plus a 103rd. They would be too slow.
 - A drawing has no distances or angles. It cannot show a bond shared by three atoms, as in
   diborane, or handedness other than at an atom with four neighbours or three and a lone pair.
-- Two molecules that differ only in where their double bonds are count as one.
+- Two molecules that differ only in where their double bonds are count as one. A `mechanism` sees them
+  only where they are drawn. It does not say which side a new neighbour comes from at a double bond.
 - InChI gives an amino acid and its form with a charge at each end the same text, so
   `read_inchi` gives the one with the fewest charges.
 - Masses use the abridged IUPAC standard atomic weights and neglect the mass of

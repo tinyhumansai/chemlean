@@ -86,7 +86,7 @@ class Sites:
 
 
 def site(
-    *elements: Structure,
+    *elements: Structure | Fragment,
     charge: int = 0,
     unpaired: int = 0,
     joined: int | None = None,
