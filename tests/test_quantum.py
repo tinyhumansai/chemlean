@@ -110,7 +110,7 @@ def test_the_current_of_two_junctions_falls_as_a_cosine() -> None:
 
 @pytest.mark.parametrize("number", [263, 10**18 + 9, 2 * (10**9 + 7) * (10**9 + 9)])
 def test_an_exact_root_of_a_large_prime_is_refused_at_once(number: int) -> None:
-    with pytest.raises(ChemError, match="has a prime over 257 in it, .* use sqrt"):
+    with pytest.raises(ChemError, match=r"has a prime over 257 in it, .* use sqrt"):
         use("matrices").root(number)
 
 
