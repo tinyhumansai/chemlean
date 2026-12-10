@@ -31,12 +31,24 @@ _CGS = 4 * pi  # a cgs molar susceptibility, times this, is the SI one
 _MODEL = Quantity.bounded(exact(1), pi.dimension, exact("0.01"))
 
 
+def _spin_and_heat(spin, temperature=None):
+    """Refuse a spin that is not 1/2, 1, 3/2, ... and a temperature that is not above zero."""
+    if not (spin >= _half and 2 * spin == int(2 * spin)):
+        raise ChemError(f"the spin must be 1/2, 1, 3/2, ... : it is {spin}")
+    if temperature is not None and not temperature > 0 * temperature:
+        raise ChemError(f"the temperature must be above zero: it is {temperature}")
+
+
 def curie_constant(density, g, spin):
     """What each spin adds to the Curie law: mu0 n g^2 mu_B^2 S (S + 1) / (3 k).
 
     `density` is spins per volume, or per mole to give a molar susceptibility.
     """
+    _spin_and_heat(spin)
     return _mu0 * density * g**2 * _mu_b**2 * spin * (spin + 1) / (3 * _k)
+
+
+_COTH = [exact("1/3"), exact("-1/45"), exact("2/945"), exact("-1/4725")]
 
 
 def coth(y):
@@ -48,13 +60,27 @@ def brillouin(spin, x):
     """The share of the largest moment that a spin keeps along the field, at x = g mu_B S B / kT.
 
     For spin 1/2 it is tanh(x). For a large x it is 1. For a small x it is x (S + 1) / (3 S).
+
+    With a x below 1/2, where a = (2S + 1) / 2S, the two cotangents would cancel their 1/x parts and
+    lose all their digits, so the series of coth is used up to x^7, with its remainder in the bound
+    (the next terms fall by a factor of 40 or more each, so twice the first is a bound).
     """
+    _spin_and_heat(spin)
     two = 2 * spin
-    return (two + 1) / two * coth((two + 1) * x / two) - coth(x / two) / two
+    big, small = (two + 1) / two, 1 / two
+    if abs(x) * big < _half:
+        value = sum(
+            c * (big ** (2 * n) - small ** (2 * n)) * x ** (2 * n - 1)
+            for n, c in enumerate(_COTH, 1)
+        )
+        left = 2 * exact("2/93555") * big**10 * abs(x) ** 9
+        return value + Quantity.bounded(exact(0), x.dimension, left)
+    return big * coth(big * x) - small * coth(small * x)
 
 
 def moment(spin, g, field, temperature):
     """The mean moment of one spin along the field: g mu_B S times the Brillouin function."""
+    _spin_and_heat(spin, temperature)
     x = g * _mu_b * spin * field / (_k * temperature)
     return g * _mu_b * spin * brillouin(spin, x)
 
@@ -73,8 +99,13 @@ def _levels_average(spin, g, field, temperature):
 
 
 def _field_on(spin, g, field, temperature):
-    """The field is not zero, where the formula divides by it."""
-    return field > 0 * field
+    """The field is not zero, so there is a moment to compare, and the spin and heat make sense."""
+    return (
+        spin >= _half
+        and 2 * spin == int(2 * spin)
+        and temperature > 0 * temperature
+        and abs(field) > 0 * field
+    )
 
 
 @reduction(
@@ -112,8 +143,13 @@ def _enumerate_coupled(density, moment_, temperature, curie_temperature):
 
 
 def _warm_enough(density, moment_, temperature, curie_temperature):
-    """The temperature is at least 3/2 of the Curie temperature."""
-    return temperature * 2 >= curie_temperature * 3
+    """The temperature is at least 3/2 of the Curie temperature, and all are above zero."""
+    return (
+        curie_temperature > 0 * curie_temperature
+        and temperature * 2 >= curie_temperature * 3
+        and density > 0 * density
+        and moment_ > 0 * moment_
+    )
 
 
 @reduction(
@@ -136,7 +172,9 @@ def curie_weiss_susceptibility(density, moment_, temperature, curie_temperature)
 
 def _weak(chi, density, g, spin, field, temperature):
     """The magnetic energy g mu_B S B is below a tenth of k T."""
-    return g * _mu_b * spin * field * 10 < _k * temperature
+    if not (spin >= _half and temperature > 0 * temperature):
+        return False
+    return abs(g * _mu_b * spin * field) * 10 < _k * temperature
 
 
 @law(when=_weak)
@@ -150,8 +188,8 @@ def curie_law(chi, density, g, spin, field, temperature):
 
 
 def _above(chi, density, g, spin, temperature, weiss):
-    """The sample is warmer than its Weiss temperature."""
-    return temperature > weiss
+    """The sample is warmer than its Weiss temperature, and above zero."""
+    return temperature > 0 * temperature and temperature > weiss
 
 
 @law(when=_above)
