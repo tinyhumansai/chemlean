@@ -2,7 +2,7 @@
 
 import pytest
 
-from chemlean import ChemError, H, He, Li, N, O, exact, use
+from chemlean import ChemError, H, He, Li, N, O, Quantity, exact, quantity, use
 
 
 def test_functionals_agree_with_an_independent_program() -> None:
@@ -114,3 +114,132 @@ def test_lithium_hydride_leans_less_with_functionals() -> None:
     molecule = orbitals.in_pairs(Li, H, exact(3))
     found = functionals.Density(molecule, functionals.local)
     assert abs(found.dipole[2]) < abs(molecule.dipole[2])
+
+
+def test_slopes_are_right_where_hardly_any_electrons_are() -> None:
+    """Steps of 2^-96 were too coarse there: the slope by the density came out as 0.012."""
+    calculus, columns = use("calculus"), use("columns")
+    rule = use("density_functionals").sloped.paired
+    for case in (("1e-13", "3"), ("1e-13", "1000"), ("1e-10", "3"), ("0.01", "1000")):
+        inputs = [columns.Column([exact(x)]) for x in case]
+        known = rule(*calculus.variables(*map(exact, case), order=1))
+        for k, found in enumerate(columns.slopes(rule(*inputs), *inputs)):
+            right = calculus.derivative(known, k)
+            right = right.value if isinstance(right, Quantity) else right
+            assert abs(found.numbers()[0] / right - 1) < exact("1e-6"), (case, k)
+
+
+def test_bonds_are_claimed_only_where_the_rule_was_found_to_hold() -> None:
+    """Hydrogen pulled to 3.5 Bohr radii has a gap over 3 eV, and half of the bond it should have.
+
+    The true energies are from PySCF 2.15, with all ways to share two electrons among the orbitals
+    of aug-cc-pVQZ.
+    """
+    orbitals, functionals = use("molecular_orbitals"), use("density_functionals")
+    law, rule = functionals.gives_the_bond, functionals.sloped
+    for distance, right, inside in (("1.401", "4.73", True), ("3.5", "0.86", False)):
+        density = functionals.Density(orbitals.in_pairs(H, H, exact(distance), rich=True), rule)
+        bond = 2 * functionals.alone(H, rule) - density.energy
+        found, right_ = bond * functionals.hartree, exact(right) * quantity("1 eV")
+        assert law.applies(found, right_, density) == inside
+        assert law.test(found, right_, density) == inside
+    known = quantity("498 kJ/mol")
+    few = orbitals.in_pairs(H, H, exact("1.401"))
+    for density in (
+        functionals.Density(functionals.rich_oxygen, functionals.local),
+        functionals.Density(few, rule),
+        functionals.Density(orbitals.in_pairs(Li, H, exact(3)), rule),
+    ):
+        assert not law.applies(known, known, density)
+
+
+def test_a_gap_needs_an_empty_orbital() -> None:
+    orbitals, functionals = use("molecular_orbitals"), use("density_functionals")
+    helium = functionals.Density(orbitals.Molecule([(He, (0, 0, 0))]), functionals.sloped)
+    with pytest.raises(ChemError, match="no empty orbital"):
+        helium.gap()
+    assert not functionals.gives_the_bond.applies(exact(1), exact(1), helium)
+
+
+def test_a_torn_bond_is_two_atoms_only_if_its_electrons_may_part() -> None:
+    """Kept in a pair, the electrons of two hydrogens 10 Bohr radii apart cost 2 eV too much."""
+    orbitals, functionals = use("molecular_orbitals"), use("density_functionals")
+    rule = functionals.sloped
+    paired, parted = (
+        functionals.Density(orbitals.in_pairs(H, H, exact(10), unpaired=n, rich=True), rule)
+        for n in (0, 2)
+    )
+    atoms = 2 * functionals.alone(H, rule)
+    assert abs(parted.energy - atoms) < exact("2e-4")
+    assert paired.energy - atoms > exact("0.06")
+
+
+def test_wrong_choices_for_a_density_are_explained() -> None:
+    orbitals, functionals = use("molecular_orbitals"), use("density_functionals")
+    grids, rule = use("molecular_grids"), functionals.local
+    hydrogen = orbitals.in_pairs(H, H, exact("1.4"))
+    for share in (2, -1):
+        with pytest.raises(ChemError, match="a share of the exchange is from 0 to 1"):
+            functionals.Functional(sloped=True, exchange=share)
+    with pytest.raises(ChemError, match="True or False"):
+        functionals.Functional("PBE")
+    with pytest.raises(ChemError, match="such as `sloped`, not 'PBE'"):
+        functionals.Density(hydrogen, "PBE")
+    with pytest.raises(ChemError, match="a Molecule of `molecular_orbitals`"):
+        functionals.Density("H2", rule)
+    for radii in (0, -1, "many"):
+        with pytest.raises(ChemError, match="`radii` is a whole number from 1 up"):
+            functionals.Density(hydrogen, rule, radii=radii)
+    for angles in (0, [110]):
+        with pytest.raises(ChemError, match="balls of 110 and 194 points"):
+            grids.Grid(hydrogen.integrals, angles=angles)
+    with pytest.raises(ChemError, match="the integrals of a molecule"):
+        grids.Grid(hydrogen)
+    for rounds in (0, -2, "x"):
+        with pytest.raises(ChemError, match="`rounds` is a whole number from 1 up"):
+            functionals.Density(hydrogen, rule, rounds=rounds)
+        with pytest.raises(ChemError, match="`rounds` is a whole number from 1 up"):
+            orbitals.in_pairs(H, H, exact("1.4"), rounds=rounds)
+
+
+def test_columns_hold_plain_numbers() -> None:
+    columns = use("columns")
+    x = columns.Column([1, 2])
+    for wrong in (
+        lambda: columns.Column([quantity("2 m")]),
+        lambda: x * quantity("2 m"),
+        lambda: x + quantity("2 m"),
+        lambda: x / quantity("2 m"),
+    ):
+        with pytest.raises(ChemError, match="plain numbers"):
+            wrong()
+    with pytest.raises(ChemError, match="cannot divide a column by zero"):
+        x / 0
+    with pytest.raises(ChemError, match="at least one number"):
+        columns.Column([])
+    with pytest.raises(ChemError, match="too small to tell from zero"):
+        columns.logarithm(columns.Column([exact("1e-60")]))
+    for wrong in (lambda: columns.slopes(5, x), lambda: columns.slopes(x, 5)):
+        with pytest.raises(ChemError, match="slopes are of a column, by columns"):
+            wrong()
+
+
+def test_a_gas_of_electrons_explains_what_is_wrong() -> None:
+    gas = use("electron_gas")
+    for parts in ((1, 0), (-1, 3), (exact("1.5"), 1)):
+        for formula in (gas.energy, gas.motion, gas.exchange, gas.correlation):
+            with pytest.raises(ChemError, match="from 0 to 2 and add up to 2"):
+                formula(exact(2), *parts)
+    for formula in (gas.exchange, gas.correlation):
+        with pytest.raises(ChemError, match="both spins or of none"):
+            formula(exact(2), 1)
+    with pytest.raises(ChemError, match="a number per volume"):
+        gas.spacing_in(5)
+
+
+def test_the_gas_agrees_with_each_simulation_to_its_own_error() -> None:
+    gas = use("electron_gas")
+    law = gas.matches_simulation
+    right = gas.energy(exact(100))
+    assert law(exact(100), right)
+    assert not law(exact(100), right + exact("0.0001"))
