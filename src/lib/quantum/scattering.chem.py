@@ -723,3 +723,36 @@ def the_shifted_wave_of_a_well_solves_the_schrodinger_equation():
         and agrees(steepness(inside), steepness(outside))
         and not agrees(steepness(inside), steepness(lambda r: outside(r, 2 * shift)))
     )
+
+
+@theorem
+def a_size_that_is_not_above_zero_is_outside_every_range():
+    """A wavenumber, radius, energy or spacing of zero or below, an orbital past 6, a faint well,
+    and a crowd of more than 100 states are all outside the ranges, which do not raise."""
+    k, link, spacing = _one_per_nm, quantity("0.3 meV"), quantity("1 meV")
+    angle, mass, energy, coupling = (
+        pi / 3,
+        _proton.mass / 2,
+        quantity("2.5 MeV"),
+        _nm * quantity("1 J"),
+    )
+    return (
+        hard_ball_tan_shift.applies(6, k, 2 * _nm)
+        and not hard_ball_tan_shift.applies(7, k, 3 * _nm)
+        and not hard_ball_tan_shift.applies(-1, k, _nm)
+        and not hard_ball_tan_shift.applies(0, k, -_nm)
+        and not hard_ball_tan_shift.applies(0, 0 * k, _nm)
+        and not square_well_tan_shift.applies(-k, k, _nm)
+        and not square_well_tan_shift.applies(k, 0 * k, _nm)
+        and not square_well_tan_shift.applies(quantity("1e-3 nm^-1"), quantity("1e-2 nm^-1"), _nm)
+        and square_well_tan_shift.applies(quantity("1e-2 nm^-1"), quantity("1e-1 nm^-1"), _nm)
+        and golden_rate.applies(link, spacing, 61)
+        and not golden_rate.applies(link, spacing, 400)
+        and not golden_rate.applies(-link, spacing, 61)
+        and not golden_rate.applies(link, spacing, 0)
+        and not low_energy_area.applies(0 * _nm**2, -k / 100, _nm, _nm)
+        and not born_shift.applies(0, k, -k / 4, _nm)
+        and not rutherford.applies(0, coupling, energy, mass, angle, _nm)
+        and not rutherford.applies(0, coupling, -energy, mass, angle, _nm)
+        and not rutherford.applies(0, coupling, energy, mass, 0 * angle, _nm)
+    )
