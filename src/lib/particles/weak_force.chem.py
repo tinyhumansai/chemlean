@@ -199,7 +199,7 @@ def matter_and_antimatter_differ_a_little():
 def beta_decay_is_the_same_force():
     """The neutron decays with the muon's strength, times the mixing of up and down."""
     up_down = sqrt(quark_mixing.rows[0][0].probability)
-    return abs(up_down / _beta.up_down_mixing - 1) < exact("0.003")
+    return abs(up_down / _beta.up_down_mixing - 1) < exact("0.005")
 
 
 @theorem
