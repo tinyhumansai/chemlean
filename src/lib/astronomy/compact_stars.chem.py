@@ -124,11 +124,13 @@ def white_dwarf_of(mass_, nucleons_per_electron=2):
     """Find the cold white dwarf that has this mass."""
     if not mass_ < _stars.white_dwarf_limit(nucleons_per_electron) * exact("0.99"):
         raise ChemError("cold electrons cannot hold up this much mass, or only just")
-    low, high = exact("1/100"), exact(40)
+    # The search compares middle values only. The star that it returns keeps its bounds.
+    low, high, wanted = exact("1/100"), exact(40), _simulation.middle(mass_)
     for _ in range(16):
         speed = _simulation.middle(sqrt(low * high))
         found = white_dwarf(speed, nucleons_per_electron)
-        low, high = (speed, high) if found.mass < mass_ else (low, speed)
+        heavier = _simulation.middle(found.mass) > wanted
+        low, high = (low, speed) if heavier else (speed, high)
     return found
 
 
