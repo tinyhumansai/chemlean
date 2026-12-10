@@ -504,7 +504,7 @@ def hydrogen_is_a_quarter_ionized_at_20000_kelvin_and_a_ten_thousandth_in_the_su
 @theorem
 def saha_is_half_ionized_at_3700_kelvin_but_last_scattering_is_not_that_moment():
     """Saha gives hydrogen half ionized at 3734 K (redshift 1369; Planck's baryons at 3 sigma move
-    it 0.3%). A published Saha calculation has 0.321 eV, or 3725 K (Tsallis, arXiv 2201.07922, the
+    it by 0.05% each way, 0.099% from end to end). A published Saha calculation has 0.321 eV, or 3725 K (Tsallis, arXiv 2201.07922, the
     ordinary case): the two are worked out from the same equation, so this checks the sum.
 
     Light last scattered at a redshift of 1089.92 +- 0.25 (Planck), or 2973 K. That is when the
@@ -523,7 +523,7 @@ def saha_is_half_ionized_at_3700_kelvin_but_last_scattering_is_not_that_moment()
         quantity("3700 K") < saha < quantity("3770 K")
         and abs(saha / (quantity("0.321 eV") / _k) - 1) < exact("0.005")
         and low < saha < high
-        and (high - low) / saha < exact("0.003")
+        and (high - low) / saha < exact("0.001")
         and quantity("2960 K") < last < quantity("2990 K")
         and exact("0.003") < there < exact("0.005")
     )
