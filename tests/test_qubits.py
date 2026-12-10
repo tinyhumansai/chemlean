@@ -45,13 +45,15 @@ def test_rejects_gates_that_make_no_sense(q: Any) -> None:
         q.turned(0, HALF, "up")
 
 
-@pytest.mark.parametrize("place", [-1, 2])
-def test_rejects_qubits_that_are_not_there(q: Any, place: int) -> None:
-    """Python would read -1 as the last one, which nobody means here."""
+def test_rejects_qubits_that_are_not_there(q: Any) -> None:
+    """Python would read -1 as the last one, which nobody means here. No gate can have it."""
+    with pytest.raises(ChemError, match="from 0 up"):
+        q.flip(-1)
     with pytest.raises(ChemError, match="of 2"):
-        q.apply(q.start(2), q.flip(place))
-    with pytest.raises(ChemError, match="of 2"):
-        q.measure(q.start(2), place)
+        q.apply(q.start(2), q.flip(2))
+    for place in (-1, 2):
+        with pytest.raises(ChemError, match="of 2"):
+            q.measure(q.start(2), place)
 
 
 def test_rejects_states_that_are_none(q: Any) -> None:
