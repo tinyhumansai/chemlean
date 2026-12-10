@@ -1,7 +1,7 @@
 """Why no reading stays still: warm things tremble, and charge and light come in grains.
 
-Two kinds of noise are in every measurement, and no better instrument removes them. The charges in
-any resistor are kicked about by heat (Johnson and Nyquist, 1928). And a current is made of
+Two kinds of noise are in nearly every electrical reading, and careful wiring does not remove them.
+The charges in any resistor are kicked about by heat (Johnson and Nyquist, 1928). And a current is made of
 single charges, which do not arrive evenly (Schottky, 1918). Both are told here as a mean square,
 because that is what adds up, as `errors` says. Both are equally strong at every frequency, so the
 wider the band of frequencies that one listens to, the more noise there is.
