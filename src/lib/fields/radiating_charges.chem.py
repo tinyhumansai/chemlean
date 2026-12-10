@@ -170,6 +170,6 @@ def radiation_resistance(length, wavelength, shape, pieces=10, angles=20):
             shape(u) * cos(k * length / 2 * u * cos(angle))
             for u in (exact(2 * i + 1) / pieces - 1 for i in range(pieces))
         )
-        far = strength * sin(angle) * added * length / pieces
+        far = strength * sin(angle) * added * length / pieces * quantity("1 A")
         total += far**2 * sin(angle) * pi / angles
-    return 2 * pi * total / impedance_of_space / quantity("1 A")**2 * quantity("1 m^-2") * quantity("1 m^2")
+    return 2 * pi * total / impedance_of_space / quantity("1 A") ** 2
