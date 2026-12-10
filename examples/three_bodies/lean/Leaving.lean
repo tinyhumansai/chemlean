@@ -320,9 +320,12 @@ theorem the_leaver_goes_while_the_pair_is_close {G m₁ m₂ m₃ A w T : ℝ}
     · obtain ⟨b, hb, hle⟩ := (facts p (inT p hp) h).2
       rwa [hb.deriv]
   have hcont : ContinuousOn (fun p => -R p) (Icc 0 T) := by
-    have c1 : ContinuousOn q₁ (Icc 0 T) := fun p hp => (law.q₁' p hp).continuousAt.continuousWithinAt
-    have c2 : ContinuousOn q₂ (Icc 0 T) := fun p hp => (law.q₂' p hp).continuousAt.continuousWithinAt
-    have c3 : ContinuousOn q₃ (Icc 0 T) := fun p hp => (law.q₃' p hp).continuousAt.continuousWithinAt
+    have c1 : ContinuousOn q₁ (Icc 0 T) :=
+      fun p hp => (law.q₁' p hp).continuousAt.continuousWithinAt
+    have c2 : ContinuousOn q₂ (Icc 0 T) :=
+      fun p hp => (law.q₂' p hp).continuousAt.continuousWithinAt
+    have c3 : ContinuousOn q₃ (Icc 0 T) :=
+      fun p hp => (law.q₃' p hp).continuousAt.continuousWithinAt
     simp only [hRdef, fromCentre]
     fun_prop
   have far : ∀ p ∈ Icc 0 T, -R p < -A := by
@@ -933,7 +936,8 @@ theorem the_size_settles {I J M : ℝ → ℝ} {E T : ℝ} (hT : 0 < T)
         (fun t ht => (hK t ht).continuousAt.continuousWithinAt)
         (fun t ht => (hK t (interior_subset ht)).hasDerivWithinAt)
         (fun t ht => (up t (interior_subset ht)).le)
-    obtain ⟨s, hs1, hs2, hs3⟩ := (low.and_eventually ((show ∀ᶠ t in 𝓝[<] T, t ∈ Ioo 0 T from near hT).and flat)).exists
+    have after : ∀ᶠ t in 𝓝[<] T, t ∈ Ioo 0 T := near hT
+    obtain ⟨s, hs1, hs2, hs3⟩ := (low.and_eventually (after.and flat)).exists
     filter_upwards [near hs2.2] with t ht
     have := anti ⟨hs2.1.le, hs2.2⟩ ⟨hs2.1.le.trans ht.1.le, ht.2⟩ ht.1.le
     simp only at this

@@ -2,7 +2,7 @@
  "lean": "leanprover/lean4:v4.37.0-rc1",
  "files": {
   "Leaving.lean": {
-   "fingerprint": "0651c6c2aea9511dfc1c85056737053f765502449853106a01d8e25dc60f0a18",
+   "fingerprint": "1c798711b73328766a586bb3557060d4fd87fe188160f77dc1d57b43dbce72e8",
    "theorems": [
     "growth_is_the_change_of_length",
     "change_of_one_over_length",
