@@ -334,8 +334,9 @@ def recoil_limit(wavelength, atom_mass):
 def _two_levels(temperature, lifetime, ground_sublevels):
     """The atom has two levels: one ground state, so that `ground_sublevels` is 1.
 
-    An atom with several ground sublevels can also be cooled by the polarization of the light, which
-    takes it below this floor: sodium reached 40 uK, six times lower (Lett, NIST SP 958).
+    An atom with several ground sublevels has an atomic structure that the two-level theory leaves
+    out, and other ways of cooling follow from it. They took sodium to 40 uK, six times below its
+    floor (Rolston, NIST SP 958).
     """
     return ground_sublevels == 1 and not isinstance(ground_sublevels, bool)
 
@@ -485,13 +486,20 @@ def sodium_atoms_cooled_below_the_doppler_floor():
     """Sodium has a floor of 235 uK. Chu's group saw 240 uK, in accord with Doppler theory.
 
     Lett's group saw 40 uK, six times lower than the theory's limit (NIST SP 958, Rolston).
-    Each number is given to two digits in the source, so one unit of the last is its error.
+    Each number is given to two digits in the source, so one unit of the last, three times the
+    bracket, is the error, and it is an assumption: the source gives no error. Sodium has several
+    ground sublevels, so the law of the two-level floor is not asked about it: only the floor is
+    compared with the two numbers. A two-level atom is asked, and the law holds there.
     """
     floor = doppler_limit(_na_lifetime)
     return (
         abs(floor - quantity("235.03 uK")) < quantity("0.5 uK")
-        and doppler_floor(_chu_molasses, _na_lifetime)
-        and not doppler_floor(_lett_molasses, _na_lifetime)
+        and not doppler_floor.applies(_lett_molasses, _na_lifetime, 4)
+        and floor < _chu_molasses < 2 * floor
+        and _lett_molasses < floor / 5
+        and doppler_floor.applies(_chu_molasses, _na_lifetime, 1)
+        and doppler_floor(_chu_molasses, _na_lifetime, 1)
+        and not doppler_floor(floor / 2, _na_lifetime, 1)
     )
 
 
