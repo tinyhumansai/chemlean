@@ -37,6 +37,7 @@ as such: no mistake in one of those can make an answer wrong.
 from chemlean import *
 
 _fates = use("three_body_fates")
+body = _fates.body
 _PAIRS = ((0, 1), (0, 2), (1, 2))
 _ROOM = 64  # How many bits a bound keeps. They are bits of its own size, however small it is.
 _LEAST = 64  # The fewest bits to start with.
@@ -197,7 +198,7 @@ def _power_gap(square, found, odd, bits, least, most):
     3. The orders that were never set to 0 are S_l W_j (2 j + odd l) t^(j+l-1) for j + l past the
        last. Over the step each adds up to at most odd |S_l| |W_j|.
     """
-    floors = _Most(2 * len(square) * square[0], -2 * bits)
+    floors = _Most(2 * (len(square) - 1) * square[0], -2 * bits)
     missing = floors + _dropped(square, found, len(square), bits) * odd
     start = _Most(square[0], -bits).root_of_power(odd).scaled(-bits)
     change = _Most(most, -_ROOM).root_of_power(odd - 2) * missing.scaled(-1)
@@ -1005,3 +1006,294 @@ def _answer(verdict, reason, time, steps=0, bits=0, leaver=None, speed=None, wit
 
 
 # --- What was checked. ---
+
+_m, _speed, _kg = quantity("1 m"), quantity("1 m/s"), quantity("1 kg")
+_G = quantity("1 m^3 kg^-1 s^-2")  # Strong enough for small things to circle in seconds.
+
+
+def _start(*rows):
+    """Bodies in a plane, from rows of mass, place, and velocity."""
+    return [
+        body(
+            exact(m) * _kg,
+            [exact(x) * _m, exact(y) * _m],
+            [exact(u) * _speed, exact(v) * _speed],
+        )
+        for m, x, y, u, v in rows
+    ]
+
+
+# A pair that circles, with a light third body that comes in from the side and is flung out again.
+_visitor = ((1, "-1/2", 0, 0, "-7/10"), (1, "1/2", 0, 0, "7/10"), ("1/10", 3, 1, -1, 0))
+_falling = ((1, 0, 0, 0, 0), (1, 1, 0, 0, 0), (1, 50, 0, 0, 0))
+_passing = ((1, 0, 0, 0, 0), (1, 1, 0, 0, "1/1000"), (1, 50, 0, 0, 0))
+_turning = ((1, -1, 0, 0, -1), (1, 0, 0, 0, 0), (1, 1, 0, 0, 1))
+
+
+def _apart(run, true):
+    """What the second run differs from the first by, in the parts that `errors` speaks of."""
+    parts, h = [], exact(run.h[0]) / (1 << run.h[1])
+    for mine, its, unit in ((run.places, true.places, 1), (run.speeds, true.speeds, h)):
+        first, third = (
+            [
+                unit * (exact(b) / (1 << true.bits) - exact(a) / (1 << run.bits))
+                for a, b in zip(*arrows, strict=True)
+            ]
+            for arrows in zip(mine, its, strict=True)
+        )
+        parts += [run.scales[0] * x for x in first]
+        parts += [run.scales[1] * (y - run.part * x) for x, y in zip(first, third, strict=True)]
+    return parts
+
+
+def _used(run, true):
+    """The size d.P^-1 d of the difference d in the ellipsoid P of `run`. Inside, it is at most 1.
+
+    `true` has far more digits, so it stands for the true motion here. Each step of the elimination
+    takes out one direction, and the matrix must be above 0 in all of them.
+    """
+    rows = [
+        [exact(x) / exact(2) ** run.fine for x in row] + [d]
+        for row, d in zip(run.errors, _apart(run, true), strict=True)
+    ]
+    total = 0
+    for i, row in enumerate(rows):
+        if not row[i] > 0:
+            raise ChemError("this is not an ellipsoid")
+        total += row[-1] ** 2 / row[i]
+        for other in rows[i + 1 :]:
+            share = other[i] / row[i]
+            other[i:] = [x - share * y for x, y in zip(other[i:], row[i:], strict=True)]
+    return total
+
+
+def _allow(run, true):
+    """Stretch the ellipsoid to reach the known difference d at the start, and hardly beyond it.
+
+    This is the rule of `_push` with d d^T for the first part. So d uses 1 / (1 + 2^-13) of it.
+    """
+    parts, n = _apart(run, true), len(run.errors)
+    for i in range(n):
+        for j in range(n):
+            x = parts[i] * parts[j] * exact(2) ** run.fine
+            x = x.numerator // x.denominator
+            run.errors[i][j] = run.errors[i][j] * ((1 << _SHARE) + 1) + x + (x >> _SHARE)
+        run.errors[i][i] += 2 * n
+
+
+def _moved(rows, shift):
+    """The same start, with the first body moved along x."""
+    (m, x, *rest), *others = rows
+    return _start((m, exact(x) + shift, *rest), *others)
+
+
+def _most_used(run, true, steps, h=None):
+    """Follow both by the same steps, and give the largest share used of the first one's bounds."""
+    found = []
+    for _ in range(steps):
+        run.step(h)
+        true.step(run.h)
+        if run.clock() != true.clock():
+            raise ChemError("the two runs must have the same steps")
+        found.append(_used(run, true))
+    return max(found)
+
+
+def _value(series, time, bits):
+    """A polynomial at a time, exactly."""
+    result = exact(0)
+    for x in reversed(series):
+        result = result * time + x
+    return result / (1 << bits)
+
+
+def _number(most):
+    """A bound as an exact number."""
+    return most.whole * exact(2) ** most.power
+
+
+_TIMES = [exact(i) / 16 for i in range(17)]
+
+
+@theorem
+def three_in_a_turning_line_stay_inside_the_bounds():
+    """Euler (1767) solved one case: three equal bodies in a line that turns, with G m = 4/5 here.
+
+    The outer ones are at (cos t, sin t) and the opposite place. The motion is not stable, so the
+    bounds must grow. They still hold the true place after a turn, to 1e-45 m, which is as well as
+    `cos` is known here.
+    """
+    for time, (left, middle, right) in follow(_start(*_turning), _G * 4 / 5, 60, 256):
+        angle = (time / quantity("1 s")).value
+        for sign, one in ((-1, left), (0, middle), (1, right)):
+            true = (sign * cos(angle) * _m, sign * sin(angle) * _m)
+            pairs = zip(one.place, true, strict=True)
+            if not all(agrees(x, y, within=_m / 10**45) for x, y in pairs):
+                return False
+    return time > quantity("6.2832 s")
+
+
+@theorem
+def more_digits_land_inside_the_bounds_of_fewer():
+    """The visitor, with 160 and with 320 bits in the same steps, until it is thrown out."""
+    run = _Run(_start(*_visitor), _G, 160)
+    return _most_used(run, _Run(run.bodies, _G, 320, like=run), 48) <= 1
+
+
+@theorem
+def a_slightly_wrong_gravity_is_caught():
+    """A change of one part in 10^36 takes the motion out of the bounds within a step."""
+    run = _Run(_start(*_visitor), _G, 160)
+    return _used_after(run, _Run(run.bodies, _G * (1 + exact(10) ** -36), 320, like=run)) > 1
+
+
+def _used_after(run, true):
+    run.step()
+    true.step(run.h)
+    return _used(run, true)
+
+
+@theorem
+def a_known_offset_stays_inside_the_ellipsoid():
+    """One start is moved by a known bit, and the ellipsoid of the other reaches just that far.
+
+    So the offset must stay within 1/8192 of the edge at each step, with nothing to spare but the
+    room that each step adds. Rounding is far below. The second case falls from rest to 2^-23 of its
+    first distance. Offsets of a millionth are so large that the error does not move in a line, and
+    then only the part for that can keep it inside.
+    """
+    for rows, shift, steps in (
+        (_visitor, exact(10) ** -20, 24),
+        (_falling, exact(10) ** -20, 60),
+        (_visitor, exact(10) ** -3, 12),
+        (_falling, exact(10) ** -6, 18),
+    ):
+        run = _Run(_start(*rows), _G, 160)
+        true = _Run(_moved(rows, shift), _G, 320, like=run)
+        _allow(run, true)
+        if not exact("0.999") < _used(run, true) <= 1:
+            return False
+        if not _most_used(run, true, steps) <= 1:
+            return False
+    return True
+
+
+@theorem
+def a_rough_linear_part_is_made_up_for():
+    """The same with 20 bits for the linear part. What it gets wrong is far above all rounding."""
+    run = _Run(_start(*_visitor), _G, 200, thin=20)
+    true = _Run(_moved(_visitor, exact(10) ** -20), _G, 400, like=run)
+    _allow(run, true)
+    return _most_used(run, true, 12) <= 1
+
+
+@theorem
+def the_bounds_overlap_with_those_of_the_old_solver():
+    """`follow` of `three_body_fates` gives bounds too, found in another way. Both hold the truth.
+
+    This one takes one step for five of the old ones, so that both speak of the same times.
+    """
+    start = _start(*_visitor)
+    run = _Run(start, _G, 160)
+    for count, (time, theirs) in enumerate(_fates.follow(start, _G, 80, bits=192), 1):
+        if count % 5:
+            continue
+        h = (time / run.time).value - run.passed
+        run.step((h.numerator, h.denominator.bit_length() - 1))
+        if run.clock() != time:
+            return False
+        with digits(70):
+            for a, b in zip(run.now(), theirs, strict=True):
+                for x, y in zip(a.place + a.velocity, b.place + b.velocity, strict=True):
+                    if not agrees(x, y, within=exact(10) ** -25 * abs(1 * x.unit)):
+                        return False
+    return True
+
+
+@theorem
+def a_visitor_is_thrown_out():
+    """A light body comes in at 1 m/s, passes a heavier pair, and leaves for ever at over 1.2.
+
+    The old solver finds the same, with the same body, in 264 steps in place of 52.
+    """
+    start = _start(*_visitor)
+    new, old = fate(start, _G), _fates.fate(start, _G, 400, bits=192)
+    return (
+        new.verdict == old.verdict == "thrown out"
+        and new.leaver == old.leaver == 2
+        and new.speed > exact("1.2") * _speed
+        and new.steps * 4 < old.steps
+    )
+
+
+@theorem
+def the_other_answers_are_the_same_too():
+    """Too much energy, a mirror with too little, and a calm orbit that nothing is shown about."""
+    fast = _start((1, 0, 0, 0, 0), (1, 1, 0, 0, 3), (1, 0, 1, -3, 0))
+    calm = _start((1, "-1/2", 0, 0, "-7/10"), (1, "1/2", 0, 0, "7/10"), ("1/1000", 10, 0, 0, "4/9"))
+    for start, strength, verdict in (
+        (fast, _G, "flies apart"),
+        (_start(*_turning), _G * 4 / 5, "stays together"),
+        (calm, _G, "undecided"),
+    ):
+        new, old = fate(start, strength, 16), _fates.fate(start, strength, 16)
+        if not new.verdict == old.verdict == verdict or new.within != old.within:
+            return False
+    return True
+
+
+@theorem
+def close_bodies_get_an_answer():
+    """Two that pass each other at 2^-27.6 of where they began, and two that start at 2^-20.
+
+    The prototype of this program stopped at the first one, with any number of bits.
+    """
+    run = _Run(_start(*_passing), _G, 160)
+    nearest = run.length
+    for _ in range(170):
+        run.step()
+        x, y = (exact(a) / (1 << run.bits) for a in run.places[0])
+        nearest = min(nearest, sqrt(x * x + y * y) * run.length, key=lambda a: a.value)
+    tiny = exact(2) ** -21
+    close = _start((1, tiny, 0, 0, 700), (1, -tiny, 0, 0, -700), (1, 1, 0, 10, 0))
+    answer = fate(close, _G, 200)
+    return (
+        nearest < _m / 10**8
+        and run.clock() > quantity("0.786 s")
+        and answer.verdict == "thrown out"
+        and answer.leaver == 2
+    )
+
+
+@theorem
+def a_fall_into_a_collision_ends_undecided():
+    """Two at rest, 1 m apart with G m = 1 each, meet after pi / 4 s, or a little later here.
+
+    The third body, 50 m away, pulls them apart by a few parts in a million. With 64 bits it must
+    start over, and that ends as well.
+    """
+    answer = fate(_start(*_falling), _G, 200, bits=64)
+    return (
+        answer.verdict == "undecided"
+        and answer.bits > 64
+        and quantity("0.7854 s") < answer.time < quantity("0.7855 s")
+    )
+
+
+def _refused(bodies, strength):
+    for ask in (lambda: fate(bodies, strength, 8), lambda: next(follow(bodies, strength, 8))):
+        try:
+            ask()
+        except ChemError:
+            continue
+        return False
+    return True
+
+
+@theorem
+def a_start_that_is_not_exact_is_refused():
+    """The state after some steps has bounds, and its middle must not be taken as exact."""
+    start = _start(*_visitor)
+    _, later = list(follow(start, _G, 2))[-1]
+    odd = [body(b.mass, b.place, [v / quantity("1 s") for v in b.velocity]) for b in start]
+    return _refused(later, _G) and _refused(start, _G * sqrt(2)) and _refused(odd, _G)
