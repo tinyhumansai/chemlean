@@ -4,14 +4,11 @@ This review covers notations, file formats and formalisms that describe molecule
 as structures. That means line notations (WLN, SMILES, InChI, SELFIES and their relatives),
 macromolecule notations, file formats, graph-rewriting models of reactions, typed functional
 representations, and the toolkits whose behaviour has become the real standard. It ends with
-what Chemlean should take from them. Two companion files go deeper:
-
-- [where-graphs-break.md](where-graphs-break.md): aromaticity, tautomers, multicentre bonds,
-  metals, stereochemistry, isotopes, radicals, resonance, canonicalization, mixtures, geometry
-  and crystals. It covers each place where "a molecule is a graph" stops being true, and what
-  that costs.
-- [design-proposal.md](design-proposal.md): a concrete path from today's ordered atom list to
-  molecules as graphs, with the algorithms it needs and their cost.
+what Chemlean should take from them. Companion files:
+[where-graphs-break.md](where-graphs-break.md) covers each place where "a molecule is a graph"
+stops being true, and what that costs. [design-proposal.md](design-proposal.md) is a concrete
+path from today's ordered atom list to molecules as graphs, with the algorithms and their cost.
+[other-notations.md](other-notations.md) covers polymers, names, old notations and file formats.
 
 ## Summary
 
@@ -356,16 +353,11 @@ proposals, not existing features.
    BE-matrix gives an exact electron-conservation theorem, CGR a graph to compute on, and MØD a
    semantics for composing rules.
 
-**What not to copy:**
-
-- SELFIES-style silent repair. It breaks "reject, do not guess".
-- Implicit-hydrogen rules that vary by toolkit. Use one stated table, or require explicit
-  hydrogens.
-- A home-made aromaticity model.
-- Equality by unverified canonical strings.
-- Floating-point coordinates and weights, as in MolADT and QCSchema.
-- One identity for a drawing and its substance. Molfile stereo depends on the drawing
-  ([#135][in135]).
+**What not to copy:** SELFIES-style silent repair, which breaks "reject, do not guess";
+implicit-hydrogen rules that vary by toolkit (use one stated table, or require explicit
+hydrogens); a home-made aromaticity model; equality by unverified canonical strings;
+floating-point coordinates and weights, as in MolADT and QCSchema; and letting a drawing decide
+identity, as molfile stereo does ([#135][in135]).
 
 **Conflicts with current rules:**
 

@@ -257,11 +257,9 @@ circuit = stim.Circuit("""
 """)
 ```
 
-**Right.** Restricting the language to what can be simulated exactly and fast, and saying
-so. Noise is part of the program. Why this works, and what the other fast simulators
-exploit, is in [`simulation-and-exactness.md`](simulation-and-exactness.md).
-
-**Stopped.** On purpose: no T gates, only Pauli noise.
+**Right.** The language is restricted to what can be simulated exactly and fast, and says
+so; noise is part of the program. **Stopped**, on purpose: no T gates, only Pauli noise. Why
+this works is in [`simulation-and-exactness.md`](simulation-and-exactness.md).
 
 ### Hamiltonian languages: SimuQ, Bloqade, Pulser, OpenPulse
 
@@ -294,10 +292,8 @@ pulse-level access from its processors on 3 February 2025 and removed `qiskit.pu
 Qiskit 2.0, citing cost at the 100-qubit scale
 ([IBM, Qiskit 2.0](https://www.ibm.com/quantum/blog/qiskit-2-0-release-summary)).
 
-**Right.** The program says what physical system is meant, separately from what any machine
-can do. Durations carry units.
-
-**Stopped.** SimuQ has had no commit since July 2024, and its sites are two-level only in
+**Right.** The program says what physical system is meant, apart from what any machine can
+do. **Stopped.** SimuQ has had no commit since July 2024, and its sites are two-level only in
 the formal semantics (fermion and boson sites exist in the code). Coefficients are floats.
 There is no shared format: each vendor's analog language is its own. HamLib fills the data
 gap with a library of Hamiltonians from 2 to 1000 qubits, but as files, not a language
@@ -319,10 +315,8 @@ jw_spectrum = eigenspectrum(jw_operator)
 
 PennyLane, Qiskit Nature and Qualtran rest on the same idea; see [`chemistry.md`](chemistry.md).
 
-**Right.** Operators as sparse sums of terms, keyed by exact symbolic labels such as `'2^ 0'`.
-The mapping from fermions to qubits is a function with a checkable property: it preserves
-the spectrum.
-
+**Right.** Operators are sparse sums of terms keyed by exact labels such as `'2^ 0'`, and
+the fermion-to-qubit mapping has a checkable property: it preserves the spectrum.
 **Stopped.** Coefficients are floats (`3.17`, `1. + 2.j`), and the spectrum is computed in
 floating point. Nothing records where a coefficient came from or how accurate it is.
 
