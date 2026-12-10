@@ -5,7 +5,7 @@
 
 Wikipedia lists scientific laws
 [named after people](https://en.wikipedia.org/wiki/List_of_scientific_laws_named_after_people). Of
-these, 101 entries are about physics or chemistry: **41 are covered, 13 in part, and 47 not at all**.
+these, 101 entries are about physics or chemistry: **47 are covered, 10 in part, and 44 not at all**.
 
 The list is a yardstick that nobody here chose, and not a fair one. It leaves out laws without a
 name on them, and counts Bernoulli and Umov alike. Left out of the count are mathematics, computing,
@@ -28,24 +28,29 @@ The program named holds the law or a theorem that shows it.
 | Boyle's law | `gases` |
 | Bragg's law | `solids` |
 | Carnot's theorem | `thermodynamics` |
-| Charles's law | `gases` |
 | Chandrasekhar limit | `stars` |
+| Charles's law | `gases` |
 | Coulomb's law | `electrostatics` |
 | Dalton's law | `gases` |
 | Dirac equation | `dirac` |
+| Doppler effect | `waves` |
 | Einstein's relativity | `einstein_equations` |
 | Faraday's laws | `electromagnetism` |
 | Fick's law | `diffusion` |
+| Fourier's law | `heat_flow` |
 | Gauss's law | `electromagnetism` |
 | Heisenberg's uncertainty principle | `matter_waves` |
 | Hess's law | `thermodynamics` |
 | Hooke's law | `solids` |
 | Hubble's law | `expansion` |
 | Hund's rules | `many_electrons` |
+| Jurin's law | `surfaces` |
 | Kepler's laws | `orbits` |
+| Kirchhoff's laws | `circuits`, `heat_flow` |
 | Lenz's law | `electromagnetism` |
 | MSW effect | `neutrino_oscillation` |
 | Nernst equation | `electrochemistry` |
+| Newton's laws | `mechanics`, `heat_flow` |
 | Noether's theorem | `least_action` |
 | Ohm's law | `circuits` |
 | Ostwald dilution law | `acids` |
@@ -59,23 +64,21 @@ The program named holds the law or a theorem that shows it.
 | Torricelli's law | `fluids` |
 | Van der Waals equation | `gases` |
 | Wien's law | `statistical_mechanics` |
+| Young-Laplace equation | `surfaces` |
 
 ## In part
 
 | Law | What is there |
 | --- | --- |
 | Beer-Lambert law | by distance only, not by how much is dissolved |
-| Doppler effect | light only, not sound |
 | Fermi's golden rule | used, not derived |
 | Gay-Lussac's law | pressure against temperature only, not combining volumes |
 | Gibbs-Helmholtz equation | heat and entropy taken as fixed |
 | Huygens-Fresnel principle | flat openings far away only |
 | Joule's laws | power from voltage and current only |
-| Kirchhoff's laws | circuits only, not heat radiation |
 | Le Chatelier's principle | amounts only, not heat or pressure |
 | Maupertuis's principle | in the form of Euler and Lagrange |
 | Maxwell's equations and relations | the equations, not the relations of heat |
-| Newton's laws | motion and gravity, not cooling |
 | Pascal's law | only as pressure that grows with depth |
 
 ## Missing
@@ -92,7 +95,6 @@ The program named holds the law or a theorem that shows it.
 - El-Sayed rule
 - Faxén's law
 - Fermat's principle
-- Fourier's law
 - Graham's law
 - Green's law
 - Haüy's law
@@ -101,7 +103,6 @@ The program named holds the law or a theorem that shows it.
 - Henry's law
 - Hohenberg-Kohn theorem
 - Hopkinson's law
-- Jurin's law
 - Kasha's rule
 - Kopp's law
 - Lagrangian points
@@ -125,5 +126,4 @@ The program named holds the law or a theorem that shows it.
 - Vlasov equation
 - Von Neumann entropy
 - Weinberg-Witten theorem
-- Young-Laplace equation
 - Hollomon, Ludwik, Swift, Voce, Zener-Hollomon, and Basquin (bending and breaking of metals)

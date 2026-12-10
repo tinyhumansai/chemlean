@@ -14,8 +14,8 @@
    magnetism of a spin are there. Magnetic *materials* are not. Nor are coils in circuits, the
    force that turns a compass, or the field of a current of any shape. No simulation has an
    electric or a magnetic force in it. See [Magnetism](#magnetism).
-3. **Of 101 named laws of physics and chemistry on an outside list, 41 are covered, 13 in part, and
-   47 not at all.** See [Named laws](named-laws.md).
+3. **Of 101 named laws of physics and chemistry on an outside list, 47 are covered, 10 in part, and
+   44 not at all.** See [Named laws](named-laws.md).
 4. **"Every row is defined" must not be read as "everything is covered".** The map says so, but its
    list of what is missing left out most of the gaps found here. They are now on it.
 5. **Almost every gap is ordinary work.** The gaps in [the order below](#what-to-build-in-order)
@@ -170,11 +170,6 @@ writes it.
 
 | Program | What it would say |
 | --- | --- |
-| `turning_bodies` | torque, moments of inertia, tops, rolling, turning frames |
-| `waves` | strings, sound, standing waves, beats, the Doppler shift, waves on water |
-| `heat_flow` | conduction (Fourier), cooling, rising warm air, expansion when warm |
-| `surfaces` | surface tension, drops and bubbles, rise in thin tubes |
-| `chaos` | driven swings, the double pendulum, how fast small errors grow |
 
 ### 3. Chemistry in water and on surfaces
 
