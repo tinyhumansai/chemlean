@@ -24,6 +24,7 @@ record what was tried, what worked, where it stopped, and why.
 | Topic | What it covers |
 | --- | --- |
 | [`narrative.md`](narrative.md) | The thesis: executable science, and what Chemlean takes from it |
+| [`conclusions.md`](conclusions.md) | What the reviews agree on, and a staged plan with the decisions it needs |
 | [`molecules/`](molecules/README.md) | Describing molecules and reactions: SMILES, InChI, SELFIES, graphs, stereochemistry |
 | [`synthesis/`](synthesis/README.md) | Making matter: XDL and the chemputer, lab protocol languages, retrosynthesis |
 | [`reaction-networks/`](reaction-networks/README.md) | Chemistry as computation: CRN++, DNA computing, Kappa, rule-based modelling |
