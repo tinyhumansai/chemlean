@@ -271,3 +271,13 @@ def test_the_radiation_rate_edges_are_the_ones_in_the_code() -> None:
     assert not f.radiation_rate.applies(quantity("51.2 keV"), 3)
     assert f.radiation_rate.applies(quantity("100 eV"), 3)
     assert not f.radiation_rate.applies(quantity("50 eV"), 3)
+
+
+def test_a_speed_whose_bounds_reach_zero_is_no_test_of_tully_and_fisher() -> None:
+    """The rule then had no lower side, and took 1e24 kg for a galaxy."""
+    g = use("galaxies")
+    wide = measured("55(30) km/s", "made up for this test")
+    assert not g.tully_fisher.applies(quantity("1e24 kg"), wide)
+    narrow = measured("55(5) km/s", "made up for this test")
+    assert g.tully_fisher.applies(quantity("1e24 kg"), narrow)
+    assert not g.tully_fisher(quantity("1e24 kg"), narrow)

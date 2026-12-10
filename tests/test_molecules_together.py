@@ -119,8 +119,9 @@ def test_a_spectrum_that_makes_no_sense_is_refused_and_the_rotor_law_has_a_range
     """J = 30 raised that bounds overlap, T < 0 gave a level, and v = 200 a B below zero."""
     s = use("molecular_spectra")
     b = s.level_constant(s.co_turn, s.co_turn_loss)
-    line = s.rotation_line(b, s.co_stretch, 20)
-    assert s.rotation_lines_are_two_b_apart(line, b, s.co_stretch, 20)
+    line = s.rotation_line(b, s.co_stretch, 12)
+    assert s.rotation_lines_are_two_b_apart(line, b, s.co_stretch, 12)
+    assert not s.rotation_lines_are_two_b_apart.applies(line, b, s.co_stretch, 13)
     assert not s.rotation_lines_are_two_b_apart.applies(line, b, s.co_stretch, 30)
     assert not s.rotation_lines_are_two_b_apart.applies(line, b, s.co_stretch, -1)
     _refused("above zero", lambda: s.likeliest_level(b, quantity("-1 K")))
@@ -168,3 +169,22 @@ def test_a_dipole_with_two_components_or_a_negative_distance_is_outside_the_weak
     p, room = quantity("1e-29 C m"), quantity("300 K")
     assert not w.keesom.applies(p, p, room, -r)
     assert not w.keesom.applies(p, p, 0 * room, r)
+
+
+def test_a_direction_that_is_not_one_unit_long_is_refused() -> None:
+    """With (0, 0, 3) for both the range let it in, and the gap was 0.0225."""
+    w = use("weak_attractions")
+    e, d, r = quantity("1.6e-19 C"), quantity("0.1 nm"), quantity("2.0001 nm")
+    long, short = (0, 0, 3), (0, 0, exact("9/10"))
+    for u, v in ((long, long), (short, short), ((0, 0, 1), long)):
+        assert not w.dipole_dipole.applies(e, d, u, v, r)
+        _refused("one unit long", lambda u=u, v=v: w.point_dipoles(e, d, u, v, r))
+
+
+def test_the_worst_directions_in_the_range_of_two_dipoles_are_within_what_it_says() -> None:
+    """Both in one plane at 45 degrees: 0.404%, where the docstring had said 0.37% at most."""
+    w = use("weak_attractions")
+    e, d, r = quantity("1.6e-19 C"), quantity("0.1 nm"), quantity("2.0001 nm")
+    u = (exact("696/985"), 0, exact("697/985"))
+    assert w.dipole_dipole.applies(e, d, u, u, r)
+    assert exact("0.004") < w.dipole_dipole.gap(e, d, u, u, r).value < exact("0.0042")

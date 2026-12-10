@@ -108,7 +108,7 @@ def test_the_strongest_line_is_not_offered_where_the_61_levels_cannot_hold_it() 
 def test_a_turn_number_must_be_a_whole_number_from_zero() -> None:
     m = use("molecular_spectra")
     _refused(
-        "J is a whole number from 0 to 20",
+        "J is a whole number from 0, and",
         lambda: m.rotation_lines_are_two_b_apart(m.co_turn, m.co_turn, m.co_stretch, -1),
     )
     _refused("J must be", lambda: m.rotor_level(m.co_turn, m.co_stretch, exact("1/2")))
@@ -394,3 +394,36 @@ def test_a_metal_is_a_metal_couple_and_a_chain_of_no_steps_is_nothing() -> None:
     assert not o.dissolves_in.applies("Zn2+/Zn", "Cu2+/Cu")
     assert o.dissolves_in.applies("Zn2+/Zn", "H+/H2")
     assert not o.gibbs_energy_adds.applies((), "Cu2+/Cu")
+
+
+def test_the_sign_of_a_charge_does_not_hide_the_added_salt() -> None:
+    """With chloride as -1 the added salt did not count, so 0.0099 mol/L was let in, 26% off."""
+    s = use("solutions")
+    ksp, added = exact("16/100000000000"), quantity("0.0099 mol/L")
+    dissolved = s.solubility(ksp, 1, 1, added)
+    few = quantity("0.00001 mol/L")
+    for charges in ((1, 1), (1, -1), (2, 2), (2, -2)):
+        assert not s.common_ion_effect.applies(dissolved, ksp, 1, 1, added, *charges)
+        assert s.common_ion_effect.applies(dissolved, ksp, 1, 1, few, *charges)
+
+
+def test_a_common_ion_without_a_charge_or_in_an_unbalanced_salt_is_out_of_range() -> None:
+    s = use("solutions")
+    ksp, added = exact("16/100000000000"), quantity("0.00001 mol/L")
+    dissolved = s.solubility(ksp, 1, 1, added)
+    for charges in ((1, 0), (0, -1), (0, 0), (2, -1)):
+        assert not s.common_ion_effect.applies(dissolved, ksp, 1, 1, added, *charges)
+    assert s.common_ion_effect.applies(dissolved, ksp, 1, 2, added, 2, -1)
+
+
+def test_a_solubility_constant_with_a_unit_is_refused() -> None:
+    """It gave 10 mol/m^3 for 1e-10 mol^2/L^2, a thousand times too much."""
+    s = use("solutions")
+    _refused("no unit", lambda: s.solubility(quantity("1e-10 mol^2/L^2"), 1, 1))
+
+
+def test_an_isotope_ceiling_with_the_heavy_bond_first_is_refused() -> None:
+    b = use("barriers")
+    light, heavy, warm = quantity("2960 cm^-1"), quantity("2170 cm^-1"), quantity("298 K")
+    assert b.isotope_ceiling(light, heavy, warm) > 6
+    _refused("light bond first", lambda: b.isotope_ceiling(heavy, light, warm))

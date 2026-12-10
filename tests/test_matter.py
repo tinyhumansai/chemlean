@@ -368,3 +368,19 @@ def test_a_ring_of_many_atoms_is_outside_the_range_of_the_raw_sum_for_its_time()
     args = (quantity("1 g"), quantity("10 N/m"), quantity("1 m"))
     assert waves.standing_wave_frequency.applies(*args, 16, 1)
     assert not waves.standing_wave_frequency.applies(*args, 32, 1)
+
+
+def test_a_plasma_range_decides_when_a_bound_straddles_its_limit() -> None:
+    """A measured 100(5) keV raised an error that the bounds overlap, and gave no answer."""
+    plasma = use("plasma")
+    made_up = "made up for this test"
+    density, time = quantity("1e20 m^-3"), quantity("10 s")
+    rate = quantity("8.5e-22 m^3/s")
+    hot, hotter = measured("100(5) keV", made_up), measured("101(5) keV", made_up)
+    assert plasma.lawson_criterion.applies(True, density, hot, time, rate)
+    assert not plasma.lawson_criterion.applies(True, density, hotter, time, rate)
+    case = (quantity("1 T"), quantity("1 kg m^-3"))
+    assert plasma.frozen_in_field.applies(case, case, measured("100(5)", made_up))
+    assert not plasma.frozen_in_field.applies(case, case, measured("99(5)", made_up))
+    warm, share = quantity("10000 K"), measured("0.9(1)", made_up)
+    assert plasma.saha_equation.applies(share, quantity("1e18 m^-3"), warm)
