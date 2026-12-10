@@ -136,20 +136,38 @@ def _sensible(barrier_b, barrier_c, energy_b, energy_c, temperature, time):
     )
 
 
+def kinetic_lasts(barrier_b, barrier_c, energy_b, energy_c, temperature):
+    """How long the ratio of kinetic control lasts: a twentieth of the life of the faster way back.
+
+    After that the products start to return, and the ratio drifts towards the one of their energies.
+    """
+    _above_zero("the temperature", temperature)
+    *_, back_b, back_c = _fast_ones(barrier_b, barrier_c, energy_b, energy_c, temperature)
+    return 1 / (20 * _bigger(back_b, back_c))
+
+
+def settles_after(barrier_b, barrier_c, energy_b, energy_c, temperature):
+    """When the ratio of thermodynamic control is reached: twenty lives of the slowest rate.
+
+    Of the four rates, two lead out of A and two lead back to it.
+    """
+    _above_zero("the temperature", temperature)
+    rates = _fast_ones(barrier_b, barrier_c, energy_b, energy_c, temperature)
+    return 20 / _smallest(rates)
+
+
 def _before_they_turn_back(barrier_b, barrier_c, energy_b, energy_c, temperature, time):
     """Time is above zero, and under a twentieth of the life of the faster of the two ways back."""
     if not _sensible(barrier_b, barrier_c, energy_b, energy_c, temperature, time):
         return False
-    *_, back_b, back_c = _fast_ones(barrier_b, barrier_c, energy_b, energy_c, temperature)
-    return 20 * time * _bigger(back_b, back_c) <= 1
+    return time <= kinetic_lasts(barrier_b, barrier_c, energy_b, energy_c, temperature)
 
 
 def _after_they_settle(barrier_b, barrier_c, energy_b, energy_c, temperature, time):
     """Time is above zero, and over twenty lives of the slowest of the four rates."""
     if not _sensible(barrier_b, barrier_c, energy_b, energy_c, temperature, time):
         return False
-    rates = _fast_ones(barrier_b, barrier_c, energy_b, energy_c, temperature)
-    return time * _smallest(rates) >= 20
+    return time >= settles_after(barrier_b, barrier_c, energy_b, energy_c, temperature)
 
 
 _KJ, _K = quantity("1 kJ/mol"), quantity("1 K")
