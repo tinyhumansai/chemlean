@@ -4,7 +4,7 @@ In `molecular_orbitals` each electron has an orbital of its own, and feels the o
 average. In truth they avoid each other from moment to moment, which is called correlation. A
 state that can do so is a mixture of many arrangements, each with the electrons in different
 orbitals. With every arrangement, the mixture is as good as the orbitals allow. But their number
-explodes: nitrogen has 19 million of them in 18 orbitals.
+explodes: nitrogen has ten billion of them in 30 orbitals.
 
 Few of them matter. So the search starts from one arrangement, adds those that are pulled in by
 more than a cutoff, mixes them, and repeats (heat-bath configuration interaction: Holmes,
@@ -388,3 +388,159 @@ def _scaled(x):
 
 def _joined(shares, states):
     return [sum(map(int.__mul__, shares, xs)) >> _SMALL for xs in zip(*states, strict=True)]
+
+
+def correlated(molecule_, cutoff, start=None):
+    """The best mixture for a molecule, with two inner electrons for each atom beyond helium."""
+    inner = sum(1 for z in molecule_.protons if z > 2)
+    filled = tuple(number - inner for number in molecule_.filled)
+    return Mixture(Orbitals(molecule_, inner), filled, cutoff, start)
+
+
+def estimate(mixture):
+    """The energy with what was left out, to about a thousandth of a hartree. Not a bound."""
+    return mixture.energy + mixture.left_out(exact("5e-5"))
+
+
+@law
+def mixing_never_hurts(mixture, molecule_):
+    """Electrons that may dodge each other have less energy than in one arrangement.
+
+    For molecules whose electrons are all in pairs. With unpaired ones, `molecular_orbitals` may
+    give the two spins different orbitals, which a mixture of a few arrangements may not match.
+    """
+    return mixture.energy <= molecule_.energy
+
+
+@law
+def gives_the_bond(found, measured_):
+    """Approximate: the energy to take a molecule apart is at most 15% below what is measured.
+
+    With the richer orbitals, and for molecules of hydrogen, carbon, nitrogen, and oxygen. What
+    is still missing needs more orbitals. The zero-point motion of the nuclei, about 2% of it in
+    nitrogen and 6% in water, is not taken off.
+    """
+    return exact("0.85") < found / measured_ < 1
+
+
+_kilojoules = hartree * _constants.avogadro
+
+# Nitrogen and water at their measured shapes, as in `molecular_orbitals`.
+_length = exact("2.074353")
+_nitrogen = _orbitals.in_pairs(N, N, _length)
+_rich_nitrogen = _orbitals.in_pairs(N, N, _length, rich=True)
+_side, _up = exact("1.430901"), exact("1.108351")
+_rich_water = _orbitals.Molecule(
+    [(O, (0, 0, 0)), (H, (_side, 0, _up)), (H, (-_side, 0, _up))], rich=True
+)
+
+
+def _alone(atom, unpaired, rich=True):
+    place = [(atom, (0, 0, 0))]
+    found = _orbitals.Molecule(place, unpaired=unpaired, rich=rich)
+    return estimate(correlated(found, exact("0.001")))
+
+
+_hydrogen_atom, _nitrogen_atom, _oxygen_atom = _alone(H, 1), _alone(N, 3), _alone(O, 2)
+_mixed_nitrogen = correlated(_rich_nitrogen, exact("0.003"))
+_mixed_water = correlated(_rich_water, exact("0.003"))
+
+
+@theorem
+def two_electrons_match_the_direct_way():
+    """For H2, `covalent_bonds` mixes pairs with other code, and finds the same energy."""
+    distance = exact("1.4")
+    table = _bonds.integrals(distance)
+    model = thing("H2", integrals=table, fields=[table.energies] * 2)
+    every = Mixture(Orbitals(model, 0), (1, 1), exact("1e-8"))
+    return abs(every.energy - _bonds.two_electrons(distance)) < exact("1e-8")
+
+
+@theorem
+def dodging_triples_the_bond_of_nitrogen():
+    """From the same few orbitals, the bond grows from under 1/5 to over 1/2 of what is measured."""
+    mixture = correlated(_nitrogen, exact("1e-5"))
+    parts = 2 * _orbitals.alone(N, 3)
+    before, after = (
+        (parts - energy) * _kilojoules for energy in (_nitrogen.energy, mixture.energy)
+    )
+    whole_bond = _molecules.bond_energy(N, N, 3)
+    return (
+        mixing_never_hurts(mixture, _nitrogen)
+        and before < whole_bond / 5
+        and whole_bond / 2 < after < whole_bond
+        and after > 3 * before
+    )
+
+
+@theorem
+def more_orbitals_give_most_of_the_bond():
+    """Nitrogen and water, to 15%. No property of a molecule went in but its shape.
+
+    Without counting how electrons dodge, the same orbitals give half of it for nitrogen.
+    """
+    nitrogen = (2 * _nitrogen_atom - estimate(_mixed_nitrogen)) * _kilojoules
+    water_ = (_oxygen_atom + 2 * _hydrogen_atom - estimate(_mixed_water)) * _kilojoules
+    return gives_the_bond(nitrogen, _molecules.bond_energy(N, N, 3)) and gives_the_bond(
+        water_, 2 * _molecules.bond_energy(O, H)
+    )
+
+
+@theorem
+def few_arrangements_matter():
+    """Nitrogen has ten billion ways to place its outer electrons. Under 3000 are used."""
+    ways = _identical.arrangements(5, 28, fermions=True) ** 2
+    return ways > 9 * 10**9 and len(_mixed_nitrogen.arrangements) < 3000
+
+
+@theorem
+def what_is_left_out_is_found_again():
+    """A finer search finds lower energies, and less is left out. The sum stays the same."""
+    finer = correlated(_rich_water, exact("0.0015"))
+    both = [estimate(x) for x in (_mixed_water, finer)]
+    return finer.energy < _mixed_water.energy and abs(both[0] - both[1]) < exact("0.001")
+
+
+@theorem
+def nitrogen_comes_apart_into_atoms():
+    """Far apart, the energy is that of two atoms, each with three unpaired electrons.
+
+    With one orbital for each pair it would be over 25 eV too high: half of the electrons would
+    often be on the wrong atom.
+    """
+    far = _orbitals.in_pairs(N, N, exact(8))
+    parts = 2 * _orbitals.alone(N, 3)
+    gap = correlated(far, exact("1e-5")).energy - parts
+    return abs(gap) < exact("1e-4") and (far.energy - parts) * hartree > quantity("25 eV")
+
+
+@theorem
+def oxygen_can_be_excited():
+    """Pairing the two lone electrons of oxygen costs 1.04 eV. Measured: 0.98 (7918 cm^-1).
+
+    `molecular_orbitals` finds more than twice that. The state is known as singlet oxygen. The
+    search starts from a pair in one of the two orbitals, and so stays in that symmetry.
+    """
+    lowest = _orbitals.in_pairs(O, O, exact("2.281844"), unpaired=2)
+    ground = correlated(lowest, exact("1e-5"))
+    paired = Mixture(ground.orbitals, (6, 6), exact("1e-5"), start=(range(6), range(6)))
+    cost = (paired.energy - ground.energy) * hartree
+    return quantity("0.95 eV") < cost < quantity("1.1 eV")
+
+
+@theorem
+def a_search_that_makes_no_sense_is_refused():
+    """Too many electrons, a start with the wrong number, and too many arrangements."""
+    orbitals = Orbitals(_nitrogen, 2)
+    cases = [
+        {"filled": (9, 0), "cutoff": exact(1)},
+        {"filled": (2, 2), "cutoff": exact(1), "start": ((0, 0), (0, 1))},
+        {"filled": (5, 5), "cutoff": exact("1e-4"), "limit": 10},
+    ]
+    for case in cases:
+        try:
+            Mixture(orbitals, **case)
+        except ChemError:
+            continue
+        return False
+    return True
