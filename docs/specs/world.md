@@ -237,7 +237,8 @@ and proposes an order for filling the gaps:
 - **Chemistry in water and on surfaces.** Solubility, vapour above mixtures, osmosis, hydrogen bonds,
   oxidation numbers, catalysts, rates from barriers, metal complexes, and the spectra of molecules
   are missing. So are the kinds of reactions of organic chemistry.
-- **Quantum information.** Mixed states, lost coherence, and quantum gates are missing.
+- **Quantum information.** Lost coherence, teleportation, why states cannot be copied, algorithms,
+  and the correction of errors are missing.
 - **Matter in bulk.** Electric conduction, bands from a crystal, waves of atoms, semiconductor
   devices, plasma, glasses, polymers, and the Hall effects are missing, and so is the general theory
   of phase transitions.

@@ -59,6 +59,7 @@ The program named holds the law or a theorem that shows it.
 | Torricelli's law | `fluids` |
 | Van der Waals equation | `gases` |
 | Wien's law | `statistical_mechanics` |
+| Von Neumann entropy | `mixed_states` |
 
 ## In part
 
