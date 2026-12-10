@@ -163,7 +163,7 @@ def a_planet_that_leaves_makes_no_steady_wobble():
 
 @theorem
 def two_ways_to_measure_a_star_agree():
-    """How wide is HD 209458? Its planet and its light give the same answer.
+    """How wide is HD 209458? Its planet and its light give the same answer, to 5%.
 
     The time that the planet takes gives the size of its orbit, and the shape of the dip says that
     this is 8.76 times the radius of the star. Its light and its distance give 1.20(5) suns (del
@@ -171,7 +171,10 @@ def two_ways_to_measure_a_star_agree():
     """
     star = hd_209458
     by_planet = orbit_size(star.pull, star.year) / star.orbit_over_star / _sun.radius
-    return agrees(by_planet, measured("1.20(5)", "del Burgo and Allende Prieto (2016)"))
+    by_light = measured("1.20(5)", "del Burgo and Allende Prieto (2016)")
+    return agrees(by_planet, by_light, within=exact("1/4")) and (
+        abs(middle(by_planet / by_light) - 1) < exact("0.05")
+    )
 
 
 @theorem

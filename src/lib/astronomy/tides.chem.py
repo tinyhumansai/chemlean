@@ -207,7 +207,7 @@ def day_when_moon_is_at(distance):
     both = _earth.pull + _moon.pull
     now = _earth.pull * _moon.pull / (_gravity * both) * sqrt(both * _moon.half_length)
     # The turning of a circling pair grows as the root of their distance.
-    gained = now * (sqrt(distance / _moon.half_length) - 1)
+    gained = now * (_calculus.root(distance / _moon.half_length) - 1)
     return _day / (1 - gained * _day / (2 * pi * _hard_to_turn))
 
 
