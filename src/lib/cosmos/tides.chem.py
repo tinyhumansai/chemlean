@@ -127,6 +127,7 @@ def the_moon_stretches_the_earth_2_2_times_as_much_as_the_sun():
         exact("2.15") < ratio < exact("2.20")
         and squared < exact("0.01")
         and not tidal_stretch.applies(*near)
+        and not tidal_stretch.applies(moon_pull, moon_distance, -earth_radius)
         and exact("0.07") < tidal_stretch.gap(*near) < exact("0.09")
     )
 
@@ -371,6 +372,7 @@ def triangle_points_hold(stays, pull_a, pull_b):
 
     That is 27 times the product of the masses below the square of their sum (Routh, 1875).
     """
+    _need_positive(_u, pull_a=pull_a, pull_b=pull_b)
     return stays == (27 * pull_a * pull_b < (pull_a + pull_b) ** 2)
 
 
