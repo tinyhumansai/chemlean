@@ -165,12 +165,15 @@ def the_force_more_than_doubles_what_neutrons_can_hold():
 
 @theorem
 def a_heavy_pulsar_rules_out_the_softest_matter():
-    """J0740+6620 has 2.08(7) suns. Stiff matter can hold that, and soft matter cannot.
+    """J0740+6620 has 2.08(7) suns. The softest matter falls short by over three of its errors.
 
-    So a star says something about the force in nuclei that experiments on Earth leave open.
+    The stiffest comes within one. So a star says something about the force in nuclei that
+    experiments on Earth leave open.
     """
+    # The bounds of a measurement here are three of its standard errors wide.
     seen = measured("2.08(7)", _FONSECA) * _solar
-    return agrees(_stiffest.mass, seen) and _softest.mass < seen
+    least = _middle(measured("2.08(7)", _FONSECA)) - exact("0.07")
+    return _softest.mass < seen and _stiffest.mass > least * _solar
 
 
 @theorem
@@ -184,7 +187,9 @@ def a_pulsar_nearby_has_the_size_that_nuclei_foretell():
         star_of(made, exact("1.418") * _solar, high=9).radius
         for made in (_matter.usual, _matter.soft)
     )
-    nearest, low, high = (measured(x, _CHOUDHURY) for x in ("11.36(1) km", "0.63 km", "0.95 km"))
+    # The paper gives +0.95 and -0.63 km. A measurement here has one error, so this takes the larger.
+    nearest = _middle(measured("11.36(95) km", _CHOUDHURY))
+    low, high = quantity("0.63 km"), quantity("0.95 km")
     return nearest - low < found < nearest + high and small < nearest - 2 * low
 
 
