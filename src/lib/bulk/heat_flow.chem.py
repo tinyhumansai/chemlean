@@ -32,7 +32,8 @@ _metals = {
     "iron": (quantity(f"80.4 {_wm}"), quantity("99.8 nohm m")),
 }
 # Liquid water at 20 C, from Wikipedia, "Water (data page)": volume 1.0018 dm^3/kg, heat
-# capacity 4.183 kJ/(kg K), expansion 0.209e-3 /K, conductivity 598.4 mW/(m K), viscosity 1001 uPa s.
+# capacity 4.183 kJ/(kg K), expansion 0.209e-3 /K, conductivity 598.4 mW/(m K), viscosity
+# 1001 uPa s.
 _volume, _heat = quantity("1.0018e-3 m^3/kg"), quantity("4183 J kg^-1 K^-1")
 _expansion = quantity("0.209e-3 K^-1")
 _water_viscosity = quantity("1001e-6 Pa s") * _volume
@@ -95,7 +96,7 @@ def heat_equation(temperature, rate, place, time):
 
 
 def hump(amplitude, length, rate):
-    """One smooth hump on a rod with both ends held at 0, as it fades: a solution of the heat equation."""
+    """A smooth hump on a rod with both ends held at 0, fading: a solution of the heat equation."""
 
     def temperature(x, t):
         fade = _calculus.exponential(-(pi**2) * rate * t / length**2)
@@ -217,12 +218,12 @@ def _same_colour(emissivity, emitted, absorptivity, absorbed):
 
 @law(when=_same_colour)
 def kirchhoff(emissivity, emitted, absorptivity, absorbed):
-    """A surface gives off as large a share of the black-body glow as it absorbs of light (Kirchhoff)."""
+    """A surface gives off as large a share of the black-body glow as it absorbs (Kirchhoff)."""
     return emissivity == absorptivity
 
 
 def rayleigh(gap, drop, expansion, viscosity, rate):
-    """How strongly buoyancy drives a layer, compared with what holds it back (kinematic viscosity)."""
+    """How strongly buoyancy drives a layer, against what holds it back (viscosity is kinematic)."""
     return _constants.standard_gravity * expansion * drop * gap**3 / (viscosity * rate)
 
 
@@ -230,7 +231,7 @@ _CRITICAL = exact("1708")
 
 
 def _wide_and_warmed_below(churning, gap, width, drop, expansion, viscosity, rate):
-    """The layer is warmer below, and at least ten times wider than deep, so its sides hardly matter."""
+    """The layer is warmer below and at least ten times wider than deep, so its sides hardly matter."""
     return drop > 0 * drop and width >= 10 * gap
 
 
@@ -419,7 +420,7 @@ def a_surface_that_absorbs_more_than_it_gives_off_would_warm_by_itself():
 
 @theorem
 def a_centimetre_of_water_churns_when_the_bottom_is_a_tenth_of_a_degree_warmer():
-    """Water at 20 C: Ra = 1708 at a drop of about 0.12 K. This is a prediction, not a measurement."""
+    """Water at 20 C: Ra = 1708 at a drop of about 0.12 K. A prediction, not a measurement."""
     gap, wide = quantity("1 cm"), quantity("20 cm")
     water = (_expansion, _water_viscosity, _water_spread)
 
