@@ -1,0 +1,93 @@
+"""Library programs at the edges of their range: bounds that must hold, and where they stop."""
+
+from typing import Any
+
+import pytest
+
+from chemlean import ChemError, agrees, exact, log, measured, quantity, thing, use
+
+
+def _setting() -> tuple[Any, Any]:
+    """The program and the Sun's pull, loaded as a test runs so that `conftest` sees the checks."""
+    return use("curved_spacetime"), use("orbits").sun.pull
+
+
+def _path(rounds: str, eccentricity: str) -> object:
+    curved, gravity = _setting()
+    radius = curved.schwarzschild_radius(gravity)
+    return thing("a path", half_length=exact(rounds) * radius, eccentricity=exact(eccentricity))
+
+
+def test_geodesic_turns_with_different_step_counts_agree_in_strong_gravity() -> None:
+    """The sum over steps leaves out a quadrature error, which the bound must include."""
+    curved, gravity = _setting()
+    path = _path("5", "1/2")
+    coarse = curved.turn_from_geodesic(gravity, path, 24)
+    fine = curved.turn_from_geodesic(gravity, path, 96)
+    assert agrees(coarse, fine)
+    # The two differ by about 2e-20 here, so a bound of rounding size would not do.
+    assert abs(coarse.value - fine.value) > 10**-22
+    assert coarse.error > abs(coarse.value - fine.value)
+
+
+def test_geodesic_turn_of_a_circle_has_no_quadrature_error() -> None:
+    curved, gravity = _setting()
+    circle = _path("50", "0")
+    assert curved.turn_from_geodesic(gravity, circle, 4).error < exact("1e-30")
+
+
+@pytest.mark.parametrize(("rounds", "eccentricity"), [("2", "1/2"), ("2.5", "0")])
+def test_geodesic_turn_refuses_a_path_its_bound_cannot_cover(
+    rounds: str, eccentricity: str
+) -> None:
+    """Comes within 1 radius; and a circle at 2.5 radii stays out yet has s (2 near + far) = 1.2."""
+    curved, gravity = _setting()
+    with pytest.raises(ChemError, match="too close to the mass"):
+        curved.turn_from_geodesic(gravity, _path(rounds, eccentricity))
+
+
+def test_single_slit_brightness_straight_ahead_is_one() -> None:
+    optics = use("optics")
+    width, light = quantity("1 um"), quantity("550 nm")
+    assert optics.one_slit_brightness(width, 0, light) == 1
+    nearly = optics.one_slit_brightness(width, exact("1e-9"), light)
+    assert exact("0.999999") < nearly < 1
+
+
+def test_single_slit_brightness_straight_ahead_keeps_the_mark_of_a_measured_width() -> None:
+    width = measured("1.00(1) um", "a ruler")
+    found = use("optics").one_slit_brightness(width, 0, quantity("550 nm"))
+    assert found == 1 and found.measured
+
+
+def test_strong_coupling_error_holds_the_true_solution() -> None:
+    """Solve the same equation to 60 halvings, far past the 24 of `strength`, and compare."""
+    force = use("strong_force")
+    start, at, energy = quantity("0.118"), quantity("100 GeV"), quantity("10 GeV")
+    found = force.strength(energy, start=start, at=at)
+    first, second = force.slope_terms(5)
+    ratio = second / first
+
+    def clock(s: Any) -> Any:
+        return 1 / s + ratio * log(ratio * s / (1 + ratio * s))
+
+    target = clock(start) + first * (log(energy / at) * 2)
+    low, high = exact("0.01"), exact("1.5")
+    for _ in range(60):
+        middle = (low + high) / 2
+        low, high = (middle, high) if clock(middle).value > target.value else (low, middle)
+    # The clock falls with the coupling, so the true answer is between `low` and `high`.
+    assert found.least <= low and high <= found.most
+
+
+def test_strong_coupling_refuses_energies_beyond_the_searched_range() -> None:
+    with pytest.raises(ChemError, match=r"too weak here"):
+        use("strong_force").strength(
+            quantity("1e40 GeV"), start=quantity("0.118"), at=quantity("100 GeV")
+        )
+
+
+@pytest.mark.parametrize(("start", "end", "area"), [(0, 1, "1/3"), (1, 4, "21"), (-2, 3, "35/3")])
+def test_integral_with_whole_number_limits_stays_exact(start: int, end: int, area: str) -> None:
+    found = use("calculus").integral(lambda x: x * x, start, end)
+    assert found == exact(area)
