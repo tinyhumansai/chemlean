@@ -5,7 +5,7 @@
 
 Wikipedia lists scientific laws
 [named after people](https://en.wikipedia.org/wiki/List_of_scientific_laws_named_after_people). Of
-these, 101 entries are about physics or chemistry: **52 are covered, 10 in part, and 39 not at all**.
+these, 101 entries are about physics or chemistry: **55 are covered, 9 in part, and 37 not at all**.
 
 The list is a yardstick that nobody here chose, and not a fair one. It leaves out laws without a
 name on them, and counts Bernoulli and Umov alike. Left out of the count are mathematics, computing,
@@ -39,6 +39,7 @@ The program named holds the law or a theorem that shows it.
 | Doppler effect | `waves` |
 | Einstein's relativity | `einstein_equations` |
 | Faraday's laws | `electromagnetism` |
+| Fermi's golden rule | `scattering` |
 | Fick's law | `diffusion` |
 | Fourier's law | `heat_flow` |
 | Gauss's law | `electromagnetism` |
@@ -51,6 +52,7 @@ The program named holds the law or a theorem that shows it.
 | Kepler's laws | `orbits` |
 | Kirchhoff's laws | `circuits`, `heat_flow` |
 | Lagrangian points | `tides` |
+| Larmor formula | `radiating_charges` |
 | Lenz's law | `electromagnetism` |
 | MSW effect | `neutrino_oscillation` |
 | Nernst equation | `electrochemistry` |
@@ -61,13 +63,14 @@ The program named holds the law or a theorem that shows it.
 | Pauli exclusion principle | `identical_particles` |
 | Planck's law | `statistical_mechanics` |
 | Poiseuille's law | `viscous_flow` |
-| Saha equation | `oldest_light` |
+| Saha equation | `plasma`, `oldest_light` |
 | Schrödinger equation | `schrodinger` |
 | Snell's law | `optics` |
 | Stefan-Boltzmann law | `statistical_mechanics` |
 | Stokes' law | `viscous_flow` |
 | Torricelli's law | `fluids` |
 | Van der Waals equation | `gases` |
+| Von Neumann entropy | `mixed_states` |
 | Wien's law | `statistical_mechanics` |
 | Young-Laplace equation | `surfaces` |
 
@@ -76,7 +79,6 @@ The program named holds the law or a theorem that shows it.
 | Law | What is there |
 | --- | --- |
 | Beer-Lambert law | by distance only, not by how much is dissolved |
-| Fermi's golden rule | used, not derived |
 | Gay-Lussac's law | pressure against temperature only, not combining volumes |
 | Gibbs-Helmholtz equation | heat and entropy taken as fixed |
 | Huygens-Fresnel principle | flat openings far away only |
@@ -110,7 +112,6 @@ The program named holds the law or a theorem that shows it.
 - Lambert's cosine law
 - Lamm equation
 - Langmuir equation
-- Larmor formula
 - Leidenfrost effect
 - Mach reflection
 - Markovnikov's rule
@@ -124,6 +125,5 @@ The program named holds the law or a theorem that shows it.
 - Stoletov's law
 - Umov effect
 - Vlasov equation
-- Von Neumann entropy
 - Weinberg-Witten theorem
 - Hollomon, Ludwik, Swift, Voce, Zener-Hollomon, and Basquin (bending and breaking of metals)

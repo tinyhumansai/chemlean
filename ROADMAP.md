@@ -23,6 +23,8 @@
   why spins line up
 - turning bodies, strings and sound, flowing heat, drops and bubbles, and chaos
 - the insides of stars, the first helium, the oldest light, how galaxies turn, and tides
+- bands and junctions, waves of atoms, plasma, cold atoms, light from charges that speed up, waves
+  that scatter, mixed states, and quantum gates
 - every known nuclide and 305 particles made of quarks, from the published tables
 - twelve experiments as programs, starting with the double slit
 - molecules drawn with bonds, charges, isotopes, and handedness, and compared as graphs; SMILES

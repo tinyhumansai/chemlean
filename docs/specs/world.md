@@ -232,8 +232,6 @@ These are known to science and are not in the library yet, or only in part. An
 [audit](../research/coverage/README.md) compares the library with outside lists, subject by subject,
 and proposes an order for filling the gaps:
 
-- **Rates from first principles.** Fermi's golden rule is used in several programs, and is not
-  derived from the Schrodinger equation.
 - **Quantum fields in general.** Electrodynamics has two processes at the lowest order and the
   magnetism of the electron, whose higher terms are quoted and not derived. The masses of
   hadrons are quoted too, as computing them takes a supercomputer.
@@ -251,10 +249,10 @@ and proposes an order for filling the gaps:
 - **Chemistry in water and on surfaces.** Solubility, vapour above mixtures, osmosis, hydrogen bonds,
   oxidation numbers, catalysts, rates from barriers, metal complexes, and the spectra of molecules
   are missing. So are the kinds of reactions of organic chemistry.
-- **Quantum information.** Mixed states, lost coherence, and quantum gates are missing.
-- **Matter in bulk.** Bands from a crystal, waves of atoms, semiconductor devices, plasma, glasses, and
-  polymers are missing. Order is worked out for spins on a line and a flat sheet only, and not in
-  three dimensions.
+- **Quantum information.** Codes that mend every kind of error, and gates that make errors, are missing.
+- **Matter in bulk.** Bands in three dimensions, transistors, glasses, and polymers are missing. No
+  plasma is followed charge by charge. Order is worked out for spins on a line and a flat sheet only,
+  and not in three dimensions.
 - **Fluids with depth.** Fluid is followed as a flat sheet, so there is no turbulence, and nothing
   that floats pushes back on it.
 - **The early universe.** Helium comes out 5% too high, as nuclear reactions are not followed one by

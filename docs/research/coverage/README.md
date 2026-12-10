@@ -8,14 +8,14 @@
 
 1. **No, it does not cover everything, and it is uneven.** The library is strong on particles,
    quantum mechanics, nuclei, relativity, and electrons in atoms and small molecules. It is weak
-   on ordinary matter: plasma, solutions, catalysts, and most reactions that chemists run.
-   Magnets, sound, turning bodies, flowing heat, and surfaces were missing too, and were the first to be built.
+   on ordinary matter: solutions, catalysts, and most reactions that chemists run.
+   Plasma, magnets, sound, turning bodies, flowing heat, and surfaces were missing too, and were the first to be built.
 2. **Magnetism was half covered, and is now mostly covered.** Fields, the force on a moving charge,
    induction, and the magnetism of a spin were there. Magnetic materials, currents of any shape, the
    torque on a compass, coils in circuits, and charges that a field steers were not, and have been
    built since. Magnets that remember are still missing. See [Magnetism](#magnetism).
-3. **Of 101 named laws of physics and chemistry on an outside list, 52 are covered, 10 in part, and
-   39 not at all.** See [Named laws](named-laws.md).
+3. **Of 101 named laws of physics and chemistry on an outside list, 55 are covered, 9 in part, and
+   37 not at all.** See [Named laws](named-laws.md).
 4. **"Every row is defined" must not be read as "everything is covered".** The map says so, but its
    list of what is missing left out most of the gaps found here. They are now on it.
 5. **Almost every gap is ordinary work.** The gaps in [the order below](#what-to-build-in-order)
@@ -51,22 +51,22 @@ entries. This audit asks what is missing. It did not check again that what is th
 | --- | --- | --- | --- |
 | Motion and gravity | Part | `mechanics`, `turning_bodies`, `orbits`, `tides`, `oscillations`, `chaos`, `least_action`, `moving_bodies` | rubbing friction; driven and damped swings; Hamilton's equations |
 | Waves and sound | Part | `waves`: strings, sound and its speed, beats, the Doppler shift, waves on water | sound in solids with a measured speed, waves that spread in two or three dimensions, shock waves in front of a body |
-| Electricity | Part | `electrostatics`, `maxwell`, `circuits`, `coils` | insulators in a field, antennas |
+| Electricity | Part | `electrostatics`, `maxwell`, `circuits`, `coils`, `radiating_charges` | insulators in a field, what an antenna does to the circuit that feeds it |
 | Magnetism | Strong | `magnetism`, `currents`, `charges_in_fields`, `coils`, `magnetic_materials`, `lined_up_spins`, `magnetic_moments`, `superconductivity` | see [below](#magnetism) |
 | Light | Strong | `light`, `optics`, `polarization`, `lasers`, `photon_scattering` | how a prism spreads color, fibers, light that changes its own color in a crystal |
 | Relativity and gravity | Strong | `spacetime`, `relativity`, `curved_spacetime`, `einstein_equations`, `rotating_black_holes`, `gravitational_waves` | mergers, which need a supercomputer |
-| Quantum mechanics | Strong | `schrodinger`, `dirac`, `perturbation`, `spin`, `angular_momentum` | scattering, changes over time that lead to the golden rule, phases from a closed path (Aharonov and Bohm) |
-| Quantum information | Missing | entangled pairs in `spin` | mixed states, lost coherence, gates, teleportation, why states cannot be copied |
-| Cold atoms and quantum light | Missing | how bosons fill states, in `identical_particles` | condensates, cooling by lasers, single modes of light, superfluids |
+| Quantum mechanics | Strong | `schrodinger`, `dirac`, `perturbation`, `scattering`, `spin`, `angular_momentum` | resonances, phases from a closed path (Aharonov and Bohm) |
+| Quantum information | Part | `mixed_states`, `quantum_gates`, entangled pairs in `spin` | codes that mend every kind of error, noisy gates, more than a few qubits |
+| Cold atoms and quantum light | Part | `cold_atoms`, `identical_particles` | condensates whose atoms push each other, single modes of light |
 | Particles | Strong | `particles`, `hadrons`, `strong_force`, `weak_force`, `electroweak`, `neutrino_oscillation` | decays of the Higgs boson, quarks seen inside the proton, quantum fields in general |
 | Nuclei | Strong | `nuclides`, `binding`, `shell_model`, `decay`, `fission`, `nuclear_reactions` | the force between nucleons, nuclei that turn and ring as a whole, how radiation slows in matter, and dose |
 | Heat | Part | `thermodynamics`, `statistical_mechanics`, `gases`, `phases`, `heat_flow` | heat carried away by a moving fluid, boiling, the free energy of Helmholtz and Maxwell's relations, the third law, entropy as information |
 | Heat out of balance | Part | `diffusion`, `colliding_molecules` | mean free path, the Boltzmann equation, friction and heat flow of a gas, noise |
 | Phase transitions | Part | `phases`, `lined_up_spins` | critical points in three dimensions, most exponents, why unlike materials share them |
 | Fluids | Part | `fluids`, `viscous_flow`, `flowing_fluid`, `surfaces`, `blast_waves`, `moving_gas` | liquids that do not wet, the flow of rising warm fluid past its onset, lift, flow through sand, turbulence |
-| Solids | Part | `solids`, `conduction`, `superconductivity` | bands from a crystal, waves of atoms, the fractional Hall effect, semiconductor devices, bending and breaking |
+| Solids | Part | `solids`, `bands`, `waves_of_atoms`, `conduction`, `superconductivity` | bands in three dimensions, the fractional Hall effect, transistors, bending and breaking |
 | Soft matter | Missing | - | polymers, liquid crystals, gels, glasses, foams |
-| Plasma | Missing | - | shielding, plasma waves, which atoms are ionized when hot (Saha), fluids that carry current, fusion in a machine |
+| Plasma | Part | `plasma` | a plasma followed charge by charge, fluids that carry current in motion, the balance of forces in a fusion machine |
 | Stars and galaxies | Part | `stars`, `inside_stars`, `galaxies`, `expansion` | how heat gets out of a star, how stars make elements, the matter inside a neutron star, the shape of the dark matter around a galaxy |
 | The early universe | Part | `first_minutes`, `oldest_light`, and the growth of lumps in `galaxies` | light nuclei other than helium, how atoms formed out of balance, the heights of the peaks in the oldest light, inflation |
 | Complex systems | Part | `chaos` | a pendulum that is driven, the Lorenz system, patterns that form by themselves, networks, oscillators that fall into step |
@@ -119,6 +119,8 @@ chemistry beyond named, measured cases runs into that, so it needs a decision be
 | Weak magnets (Curie), magnets above their Curie point (Curie and Weiss), and matter that pushes back | `magnetic_materials` |
 | Why spins line up, and at which temperature they stop | `lined_up_spins` |
 | The sideways voltage in a conductor (Hall), and its quantum steps | `conduction` |
+| Light from charges that turn (Larmor, synchrotron), and antennas | `radiating_charges` |
+| Fields frozen into a plasma, and how hard they press on it | `plasma` |
 | Splitting of spectral lines in a field (Zeeman) | `fine_structure` |
 | Why the electron has g = 2, and the small extra | `dirac` and `quantum_electrodynamics` |
 | Fields kept out of superconductors, flux in steps | `superconductivity` |
@@ -130,8 +132,7 @@ chemistry beyond named, measured cases runs into that, so it needs a decision be
 | --- | --- |
 | Magnets that remember, and the domains inside them | every permanent magnet and every hard disk |
 | Neighbours that point in opposite ways, and the magnetism of free electrons | most magnetic crystals, and most metals |
-| Light from charges that turn (Larmor, synchrotron) | antennas, and why atoms need quantum mechanics |
-| Fluids that carry current, plasma held by fields | the Sun, auroras, fusion machines |
+| Fluids that carry current and move, plasma held in balance by fields | the Sun, auroras, fusion machines |
 | The phase that a hidden field gives a wave (Aharonov and Bohm) | shows that potentials are more than a tool |
 
 ### Magnetic forces in a world with a clock
@@ -164,11 +165,6 @@ writes it.
 | `molecular_spectra` | how molecules turn, swing, take in light, and answer in a magnet |
 | `ionic_crystals` | the energy of a salt, from adding up its ions |
 | `metal_complexes` | ligands, color, and magnetism of transition metals |
-
-### 2. Deeper into matter
-
-| Program | What it would say |
-| --- | --- |
 
 ## What needs a decision first
 
