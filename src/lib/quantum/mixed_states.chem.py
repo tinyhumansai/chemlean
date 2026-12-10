@@ -127,6 +127,8 @@ def _surprise(chance):
 
     if chance.least > 0:
         return at(chance)
+    if chance.most <= 0:
+        return exact(0)
     # It rises from 0 up to p = 1/e, so for tiny chances it lies between 0 and its upper end.
     top = at(Quantity.bounded(exact(chance.most), (0,) * 7, exact(0)))
     return top / 2 * Quantity.bounded(exact(1), (0,) * 7, exact(1))

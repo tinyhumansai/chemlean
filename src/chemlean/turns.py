@@ -192,7 +192,7 @@ class Algebraic(OwnArithmetic):
     def rounded(self) -> Quantity | Amplitude:
         """This number with a bound on its error, as a quantity if it is real."""
         if self.fraction is not None:
-            return Quantity(self._fraction)
+            return Quantity(self.fraction)
         if self.is_real:
             return self._part(0)
         zero = Quantity(Fraction(0))
@@ -352,7 +352,7 @@ class Algebraic(OwnArithmetic):
 
     def __str__(self) -> str:
         if self.fraction is not None:
-            return str(self._fraction)
+            return str(self.fraction)
         if self.is_real:
             return f"{float(self):.10g}..."
         return f"({self.re}) + i ({self.im})"

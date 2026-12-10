@@ -7,6 +7,8 @@ trace of K rho K-dagger, and that matrix, scaled to trace 1, is the state afterw
 projector, the measurement is sharp, and asking again gives the same answer.
 """
 
+from itertools import pairwise as _pairwise
+
 from chemlean import *
 
 _m = use("matrices")
@@ -197,6 +199,6 @@ def a_watched_spin_turns_more_slowly():
     stays = [chance_to_stay(_half, looks) for looks in (1, 2, 4, 8, 16)]
     return (
         stays[:2] == [0, _half**2]
-        and all(a < b for a, b in zip(stays, stays[1:], strict=False))
+        and all(a < b for a, b in _pairwise(stays))
         and stays[-1] > exact("0.85")
     )
