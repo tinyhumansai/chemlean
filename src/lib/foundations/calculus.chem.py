@@ -228,6 +228,32 @@ def integral(f, start, end, pieces=8, order=12):
     return sum(parts)
 
 
+def integral_from_zero(f, power, end, pieces=8, order=12):
+    """The area under f(x) * x^(power - 1) from 0 to `end`, for any power above 0.
+
+    Such a curve can be endless at 0, or have endless slopes there, although its area is finite.
+    No series can follow that. So f alone, which must be smooth, becomes a series around 0, and
+    each of its terms is summed exactly with the power. What the series leaves out is at most the
+    next coefficient, taken over the whole first piece at once. The rest is an ordinary integral.
+    """
+    if not power > 0:
+        raise ChemError(f"the area is endless for the power {power}: it must be above 0")
+    first = end / pieces
+    (x,) = variables(0 * end, order=order - 1)
+    (anywhere,) = variables(first * (1 + _unknown_sign) / 2, order=order)
+    near, over = x._read(f(x)), anywhere._read(f(anywhere))
+    terms = [near.terms.get((k,)) for k in range(order)] + [over.terms.get((order,))]
+    size = exp(power * log(first))
+    start = [c * first**k * size / (power + k) for k, c in enumerate(terms) if c is not None]
+    if pieces == 1:
+        return sum(start)
+
+    def whole(x):
+        return f(x) * exponential((power - 1) * logarithm(x))
+
+    return sum(start) + integral(whole, first, end, pieces - 1, order)
+
+
 # Any number from -1 to 1.
 _unknown_sign = Quantity.bounded(exact(0), (0,) * 7, exact(1))
 
@@ -328,6 +354,19 @@ def the_area_under_one_over_x_is_a_logarithm():
     """The bound is tight: the answer is known to within a hundred-millionth."""
     area = integral(lambda x: 1 / x, exact(1), exact(2))
     return agrees(area, log(2)) and abs(area - log(2)) < exact("1e-8")
+
+
+@theorem
+def areas_next_to_an_endless_height_are_found():
+    """Both curves have no limit at 0. The second area is pi, as x = sin^2 shows."""
+    root_area = integral_from_zero(lambda x: 1 + x, exact("1/2"), exact(1), order=20)
+    half = integral_from_zero(lambda x: 1 / root(1 - x), exact("1/2"), exact("1/2"))
+    return (
+        agrees(root_area, 2 + exact("2/3"))
+        and agrees(2 * half, pi)
+        and abs(root_area - exact("8/3")) < exact("1e-8")
+        and abs(2 * half - pi) < exact("3e-6")
+    )
 
 
 @theorem

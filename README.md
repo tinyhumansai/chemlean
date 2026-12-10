@@ -85,7 +85,7 @@ To work from a clone of this repository:
 uv sync
 uv run chemlean examples                         # every program in a folder
 uv run chemlean examples/combustion.chem.py      # one program
-uv run chemlean examples/experiments             # the double slit and eleven more
+uv run chemlean examples/experiments             # the double slit, E = mc^2, and 23 more
 ```
 
 Checking a program runs it as Python, so only check programs you trust.
@@ -95,7 +95,7 @@ say. [`examples/`](https://github.com/tinyhumansai/chemlean/blob/main/examples) 
 
 ## The laws of nature
 
-[`src/lib/`](https://github.com/tinyhumansai/chemlean/blob/main/src/lib) describes the physical world in the language itself, in 82 programs:
+[`src/lib/`](https://github.com/tinyhumansai/chemlean/blob/main/src/lib) describes the physical world in the language itself, one program for each part of it:
 particles, quantum mechanics, nuclei, atoms, chemistry, matter in bulk, fields, motion, and
 the cosmos. It goes down to the equations themselves:
 it differentiates a field and checks it against Maxwell's equations, or works out the curvature of
