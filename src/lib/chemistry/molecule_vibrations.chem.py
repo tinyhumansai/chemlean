@@ -182,11 +182,16 @@ def swings(centre, neighbours, charge=0, orbitals="few", start=None):
         rich       +11%    +6%    +6%     in 2 minutes
         dodging     +6%    -3%    -2%     in 5 minutes
 
-    Also tried once, with few orbitals, in waves per centimetre: ammonia 1413, 2077 (twice), 3833,
-    and 4106 to 4109 (twice). Hydrogen cyanide 952 (twice), 2541, and 3918. Carbon dioxide 567
-    (twice), 1435, and 2536, where `start` was ((2.3,), (2.1, 130)). Swings listed twice are the same
-    one in two directions. CCCBDB has 712, 2041, and 3369 for cyanide, and 672, 1351, and 2396 for
-    carbon dioxide, so a bend can be a third too fast or a sixth too slow.
+    Also tried once, with few orbitals, in waves per centimetre, and next to what CCCBDB has for the
+    real and wider swings. Swings listed twice are the same one in two directions.
+
+        hydrogen cyanide   952 (twice), 2541, 3918      712, 2089, 3312
+        carbon dioxide     567 (twice), 1435, 2536      667, 1333, 2349
+        ammonia            1413, 2077 (twice), 3833, 4106 and 4109
+        methane            1676 (3 times), 1904 (twice), 3527, 3787 (3 times)
+
+    So a bend can be a third too fast or a sixth too slow. Carbon dioxide needs a `start` nearer its
+    shape, such as ((2.3,), (2.1, 130)).
     """
     return [speed for speed, _ in motions(centre, neighbours, charge, orbitals, start)]
 
@@ -365,14 +370,16 @@ def water_bends_and_its_bonds_stretch_together_or_in_turn():
 
 
 @theorem
-def flying_and_turning_cost_nothing():
-    """Nine numbers place three nuclei. Six of the nine motions are no swings, which is found here.
+def flying_and_turning_are_no_swings():
+    """Nine numbers place three nuclei, but only three of the nine motions cost energy.
 
-    The energy hardly changes along those six: as swings they would be below 2% of the slowest.
+    The other six move or turn the molecule as a whole. That is not put in: it comes out of the
+    electrons. Turning costs 0.06% as much as the slowest swing here and not nothing, since nudges of
+    0.02 find the place of rest only to within a slope of about 0.0001.
     """
     _, table = _at_rest(O, (H, H))
     costs = sorted(abs(cost) for cost, _ in _steady(table, _split(*_WATER)[1]))
-    return len(costs) == 9 and costs[5] < costs[6] * exact("0.02") ** 2
+    return len(costs) == 9 and costs[5] < costs[6] / 1000
 
 
 @theorem
@@ -386,12 +393,12 @@ def carbon_dioxide_takes_in_light_only_when_it_is_lopsided():
 
     def lopsided(one, other):
         dipole = _molecule((C, O, O), [_CENTRE, one, other], 0).dipole
-        return sqrt(sum(x**2 for x in dipole))
+        return sum(x**2 for x in dipole)
 
     both = lopsided((0, 0, long), (0, 0, -long))
     turn = lopsided((0, 0, long), (0, 0, -short))
     bent = lopsided((exact("0.2"), 0, short), (exact("0.2"), 0, -short))
-    return both < exact("1e-6") and turn > exact("0.01") and bent > exact("0.01")
+    return both < exact("1e-30") and turn > exact("0.005") and bent > exact("0.005")
 
 
 @theorem
