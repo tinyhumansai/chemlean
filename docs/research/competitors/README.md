@@ -144,7 +144,9 @@ Six studies were made on 2026-12-10, about 70 programs in all, with source read 
 it was open. The studies were done by language models under direction, and this matters given the topic.
 So every entry in the two tables of claims was opened again and compared, apart from the cap set and the
 perovskites, which rest on one reading. Many papers were read as abstracts only; the pages say so where a
-claim leans on one. No program listed here was run. What we call a weakness in someone's code is our
+claim leans on one. Some publishers
+show their pages to people and not to scripts, so a few links could only be tested in part. No program
+listed here was run. What we call a weakness in someone's code is our
 reading of it, and not a tested fault.
 
 ## Sources

@@ -75,7 +75,7 @@ good news for us: a good language beats a clever search.
 
 **Tolerances leak.** The example of OpenEvolve for packing circles
 [allows an overlap of a millionth](https://github.com/algorithmicsuperintelligence/openevolve/blob/503d3ccdda2f0aaee0e861813ffe231906966048/examples/circle_packing/evaluator.py#L67-L77).
-Records in that problem are won by margins that small.
+A search that is rewarded for larger circles has every reason to use that slack.
 
 ## Conjecture machines
 
