@@ -328,11 +328,11 @@ def a_rising_current_obeys_kirchhoff_and_faraday():
     before = rising_current(volts, ohms, henries, time - nudge)
     after = rising_current(volts, ohms, henries, time + nudge)
     push = henries * (after - before) / (2 * nudge)
-    close = volts * exact("1e-6")
+    close, left = volts * exact("1e-6"), volts - current * ohms
     return (
-        agrees(volts - current * ohms, push, within=close)
-        and not agrees(volts - current * ohms, -push, within=close)
-        and not agrees(volts - current * ohms, 2 * push, within=close)
+        abs(left - push) < close
+        and not abs(left + push) < close
+        and not abs(left - 2 * push) < close
     )
 
 
