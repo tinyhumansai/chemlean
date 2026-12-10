@@ -339,6 +339,7 @@ from chemlean import *
 
 matter_waves = use("matter_waves")
 superposition = use("superposition")
+decoherence = use("decoherence")
 electron = use("particles").electron
 
 # Electrons are also waves. This is the length of theirs, at the energy of the real experiment.
@@ -362,6 +363,10 @@ unseen = superposition.chance(ways)
 # If something does record it, the chances add, and the stripe is gone.
 seen = superposition.chance_if_recorded(ways)
 assert unseen < seen / 4
+
+# If half of the interference is left, the stripe is only faint.
+faint = decoherence.chance(ways, exact("1/2"))
+assert unseen < faint < seen
 ```
 
 The full program fires 3000 of them and draws where they land:

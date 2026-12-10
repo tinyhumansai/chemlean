@@ -18,6 +18,8 @@
   molecules, orbits, pendulums, reacting molecules, electron levels, tunnelling, and the lengths and
   swings of bonds, to a few percent when electrons dodge each other
 - exact quantum amplitudes, so that facts such as "never found here" are equalities
+- what moves a result: errors that shrink when repeated and errors that do not, interference that
+  fades, and the noise of heat and of counting
 - qubits, gates, and circuits; mixtures, measurements, and entanglement; and the proofs that no plan
   made in advance explains it
 - worlds that move through time, forwards and back, by rules that add up
