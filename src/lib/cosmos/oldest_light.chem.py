@@ -363,7 +363,12 @@ _DIPOLE_SPECTRUM = _table(
 def space_holds_411_photons_in_each_cubic_centimetre():
     """Counted from the temperature of Fixsen (2009): 2.72548 +- 0.00057 K."""
     count = photon_density(temperature_today) * quantity("1 cm^3")
-    return 409 < count < 412 and photon_density.applies(quantity("3000 K"))
+    return (
+        409 < count < 412
+        and photon_density.applies(quantity("3000 K"))
+        and not photon_density.applies(-quantity("1 K"))
+        and not photon_density.applies(0 * quantity("1 K"))
+    )
 
 
 @theorem
@@ -431,8 +436,7 @@ def saha_makes_atoms_too_early_by_about_a_fifth():
     z = saha_last_scattering()
     gap = abs(z / last_scattering - 1)
     return (
-        not photon_density.applies(-quantity("1 K"))
-        and 1250 < z < 1330
+        1250 < z < 1330
         and exact("0.15") < gap < exact("0.22")
         and not agrees(z, last_scattering, within=exact("100"))
     )
