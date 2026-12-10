@@ -293,9 +293,8 @@ def doubling_time(sound_speed, density, wavelength):
     Approximate: the gap is at most 0.11% in the range (0.07% at 1.1 times the Jeans length, with
     its own bound of 0.11% from the measured G). The grid of the raw physics is 64 cells, and its
     error falls as the square of the cell: with 32 cells the gap was up to 0.47%, and with 128 it is
-    under 0.03%. The bounds do not cover it. Closer to the Jeans length than 1.1 times, the grid is
-    worse (with 32 cells 1.07% at 1.05 times), so
-    the range stops there.
+    under 0.03%. The bounds do not cover it. Closer to the Jeans length than 1.1 times the grid
+    is worse (with 32 cells 1.07% at 1.05 times), and the range is left at 1.1 times.
     """
     wave = 2 * pi / wavelength
     return log(2 + sqrt(3)) / sqrt(4 * pi * _G * density - (sound_speed * wave) ** 2)
