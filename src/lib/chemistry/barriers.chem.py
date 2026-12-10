@@ -169,6 +169,8 @@ def the_two_slopes_of_hydrogen_iodide_differ_by_rt():
 # digit is assumed. (The NIST page is that of CCCBDB, which lists them as experimental data.)
 _NIST = "NIST CCCBDB, Experimental Diatomic Data, https://cccbdb.nist.gov/expdiatomicsx.asp"
 _CD = "Zachwieja et al. 2012, Table 2, https://arxiv.org/abs/1501.01141"
+
+
 def joined_mass(first, second):
     """The mass that a bond swings with, when one end moves against the other."""
     return first * second / (first + second)
@@ -340,22 +342,37 @@ _k_e_oh = measured("3.0(1)e10 L/mol/s", _BUXTON)
 
 @theorem
 def hydroxyl_radicals_react_at_the_diffusion_limit_and_ten_times_that_is_refused():
-    """For two hydroxyls, the rate of loss, 2k, is the rate of meeting: 1.1e10 against 1.5e10."""
+    """For two hydroxyls, the rate of loss, 2k, is 1.1e10 and the rate of meeting 1.5e10.
+
+    That is 28% short of the limit. The bounds (one unit in the last digit of each number)
+    cannot rule out the limit itself, and the claim is only that it is not a factor of two off.
+    """
     both = (_d_oh, _d_oh, _r_oh, _r_oh)
+    limit = meeting_rate(*both)
     return (
-        diffusion_limit(quantity("1.1e10 L/mol/s"), *both, 0, 0)
-        and not diffusion_limit(quantity("1.1e11 L/mol/s"), *both, 0, 0)
-        and not diffusion_limit(quantity("1.1e9 L/mol/s"), *both, 0, 0)
-        and quantity("1.4e10 L/mol/s") < meeting_rate(*both) < quantity("1.6e10 L/mol/s")
+        diffusion_limit(_k_oh_oh, *both, 0, 0)
+        and not diffusion_limit(10 * _k_oh_oh, *both, 0, 0)
+        and not diffusion_limit(_k_oh_oh / 10, *both, 0, 0)
+        and quantity("1.4e10 L/mol/s") < limit < quantity("1.6e10 L/mol/s")
+        and exact("0.2") < 1 - _simulation.middle(_k_oh_oh / limit) < exact("0.3")
     )
 
 
 @theorem
 def a_hydrated_electron_finds_a_hydroxyl_as_fast_as_diffusion_allows():
-    """Ions that attract each other meet more often, so the range ends where charges differ."""
+    """The electron and the hydroxyl give 3.0e10 against a meeting rate of 2.8e10: 6% above.
+
+    A rate above the limit is not a contradiction here: the electron is not a ball of radius
+    2.98e-8 cm, and it can react from further away (Buxton gives its radius as 2.5 to 3.0
+    and no reaction radius). Pairs that pull on each other leave the range, which is for
+    pairs where one is neutral.
+    """
     args = (_d_e, _d_oh, _r_e, _r_oh)
-    return diffusion_limit(quantity("3.0e10 L/mol/s"), *args, -1, 0) and (
-        not diffusion_limit.applies(quantity("3.0e10 L/mol/s"), *args, -1, 1)
+    return (
+        diffusion_limit(_k_e_oh, *args, -1, 0)
+        and quantity("2.7e10 L/mol/s") < meeting_rate(*args) < quantity("2.9e10 L/mol/s")
+        and not diffusion_limit(3 * _k_e_oh, *args, -1, 0)
+        and not diffusion_limit.applies(_k_e_oh, *args, -1, 1)
     )
 
 
