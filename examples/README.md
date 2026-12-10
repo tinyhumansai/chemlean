@@ -1,11 +1,11 @@
 # Examples
 
-Complete programs, checked in CI. Start with `combustion.chem.py`: it is the shortest tour of
+Complete programs, checked in CI, except for [`three_bodies/`](three_bodies/README.md). Start with `combustion.chem.py`: it is the shortest tour of
 the language.
 
 ```sh
 uv run chemlean examples/combustion.chem.py   # check one program, then run its @main
-uv run chemlean examples                      # check them all
+uv run chemlean examples/*.chem.py examples/experiments   # check all that CI checks
 ```
 
 Each program starts from its `@main` function, which is called last, and only if every
@@ -30,6 +30,11 @@ program and fails if that comment is out of date.
 
 [`experiments/`](experiments/README.md) holds famous experiments, each one run against the
 library in `src/lib/`.
+
+## Three bodies
+
+[`three_bodies/`](three_bodies/README.md) is open research: what can be proved about the fate of three
+bodies that pull on each other. Its programs can take minutes to hours, so CI does not run them.
 
 ## Writing a new example
 

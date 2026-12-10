@@ -27,8 +27,7 @@ _PAIRS = ((0, 1), (0, 2), (1, 2))
 
 
 def body(mass_, place, velocity):
-    """A body for `fate`. Its mass, place, and velocity must be exact, with a number per direction.
-    """
+    """A body for `fate`: an exact mass, and a place and velocity with a number per direction."""
     if len(place) != len(velocity) or not place:
         raise ChemError("a place and a velocity need the same number of directions")
     for size in (mass_, *place, *velocity):
@@ -295,8 +294,7 @@ class _Run:
         return (x.numerator << self.bits) // x.denominator
 
     def _together(self, errors):
-        """The weighted size of an error of so many units for each body. (A sum is at least a root.)
-        """
+        """The weighted size of these errors, one for each body. A sum is at least a root."""
         return sum(_up(e * w, 1 << 64) for e, w in zip(errors, self.weights, strict=True)) + 1
 
     def _plan(self):
@@ -631,8 +629,9 @@ def three_in_a_turning_line_stay_inside_the_bounds():
     for time, (left, middle, right) in follow(line, _G * 4 / 5, 190):
         angle = (time / quantity("1 s")).value
         for sign, one in ((-1, left), (1, right)):
-            true = (sign * cos(angle) * _m, sign * sin(angle) * _m) if not all(agrees(x, y,
-            within=_m / 10**45) for x, y in zip(one.place, true, strict=True)):
+            true = (sign * cos(angle) * _m, sign * sin(angle) * _m)
+            pairs = zip(one.place, true, strict=True)
+            if not all(agrees(x, y, within=_m / 10**45) for x, y in pairs):
                 return False
         if not all(agrees(x, 0 * _m, within=_m / 10**45) for x in middle.place):
             return False
@@ -641,9 +640,7 @@ def three_in_a_turning_line_stay_inside_the_bounds():
 
 @theorem
 def more_digits_land_inside_the_bounds_of_fewer():
-    """The same visitor, followed with 192 and with 320 bits. The steps are the same, so the times
-    are.
-    """
+    """The same visitor, followed with 192 and with 320 bits, in the same steps."""
     rough, sharp = follow(_visitor, _G, 80, bits=192), follow(_visitor, _G, 80, bits=320)
     for (time, one), (same, other) in zip(rough, sharp, strict=True):
         if time != same:
@@ -709,8 +706,7 @@ def fast_bodies_fly_apart():
 
 @theorem
 def a_visitor_is_thrown_out():
-    """A light body comes in at 1 m/s, passes a pair of heavier ones, and is gone for ever at 1.2.
-    """
+    """A light body comes in at 1 m/s, passes a heavier pair, and leaves for ever at over 1.2."""
     answer = fate(_visitor, _G, 400, bits=192)
     return (
         answer.verdict == "thrown out"
@@ -728,9 +724,7 @@ def bodies_in_a_calm_orbit_are_left_undecided():
 
 @theorem
 def a_collision_stops_the_run():
-    """Two bodies at rest, 1 m apart with G m = 1 each, meet after pi / 4 s, and nothing is said
-    after.
-    """
+    """Two bodies at rest, 1 m apart with G m = 1 each, meet after pi / 4 s. It stops there."""
     falling = _start((1, 0, 0, 0, 0), (1, 1, 0, 0, 0), (1, 50, 0, 0, 0))
     last = 0 * quantity("1 s")
     try:

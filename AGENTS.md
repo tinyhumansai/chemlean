@@ -40,7 +40,8 @@ src/chemlean/
 └── errors.py       # ChemError and TheoremError
 src/lib/            # the laws of nature, written in the language, one folder per layer
 tests/              # one file per area
-examples/           # complete programs, checked in CI; experiments/ runs the library
+examples/           # complete programs; experiments/ runs the library, and three_bodies/ is
+                    # research that CI does not run
                     # (each folder has a README.md that lists what is in it)
 docs/learn.md      # a tour for newcomers; a test runs each of its programs
 docs/specs/, docs/adr/, docs/research/
