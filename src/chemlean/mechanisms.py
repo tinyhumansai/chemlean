@@ -218,7 +218,9 @@ class Mechanism:
                 return
             here = self.sites[len(chosen)]
             bonds = [self.bonds.get(frozenset((here, s)), 0) for s in self.sites[: len(chosen)]]
-            near = next((graph.neighbours[i] for i, n in zip(chosen, bonds, strict=True) if n), None)
+            near = next(
+                (graph.neighbours[i] for i, n in zip(chosen, bonds, strict=True) if n), None
+            )
             for i in range(len(graph.atoms)) if near is None else near:
                 if i not in chosen and here.fits(graph, i):
                     joined = [graph.orders.get(frozenset((i, j)), 0) for j in chosen]
@@ -269,7 +271,9 @@ class Mechanism:
         outer = outer_electrons(atom.element)
         if outer is None or change >= 0:
             return
-        own = outer - atom.charge - sum(graph.orders[frozenset((i, j))] for j in graph.neighbours[i])
+        own = (
+            outer - atom.charge - sum(graph.orders[frozenset((i, j))] for j in graph.neighbours[i])
+        )
         if change % 2 and not atom.unpaired:
             raise ChemError(f"{atom.element} has no unpaired electron to give in this mechanism")
         if own - atom.unpaired < -change - change % 2:
@@ -336,11 +340,15 @@ def _drawn(value: object) -> Species:
     if isinstance(value, Fragment):
         value = Species.drawn(value.graph())
     if not isinstance(value, Species):
-        raise ChemError(f"a mechanism needs molecules, such as molecule(C(H * 3) - Br), not {value}")
+        raise ChemError(
+            f"a mechanism needs molecules, such as molecule(C(H * 3) - Br), not {value}"
+        )
     if value.graph is not None:
         return value
     if sum(value.atoms.values()) != 1:
-        raise ChemError(f"{value} is only a formula; draw its bonds, so that its sites can be found")
+        raise ChemError(
+            f"{value} is only a formula; draw its bonds, so that its sites can be found"
+        )
     # A single atom has no bonds to draw.
     (element,) = value.atoms
     return replace(value, graph=Graph((Atom(element, value.charge),), ((),), {}, (0,), {}))
@@ -389,7 +397,8 @@ def _split(
     sides = {
         ends: side
         for ends, side in before.sides.items()
-        if orders.get(ends) == 2 and all(set(neighbours[i]) == set(before.neighbours[i]) for i in ends)
+        if orders.get(ends) == 2
+        and all(set(neighbours[i]) == set(before.neighbours[i]) for i in ends)
     }
     left, found = set(range(len(atoms))), []
     while left:

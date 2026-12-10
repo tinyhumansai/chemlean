@@ -264,7 +264,7 @@ def ring(chain: Fragment, order: Order = single) -> Fragment:
     return replace(chain, slots=tuple(slots), tail=0).close_links()
 
 
-def _outer_electrons(element: Element) -> int | None:
+def outer_electrons(element: Element) -> int | None:
     """How many electrons an atom can bond with, or `None` for metals with inner ones too."""
     # Each row ends in a noble gas. The long rows have 10 or 24 metals before their last six.
     for before, last in ((0, 2), (2, 10), (10, 18), (18, 36), (36, 54), (54, 86), (86, 118)):
@@ -285,7 +285,7 @@ def bonds_missing(element: Element, charge: int, bonds: int) -> int | None:
     fewer, such as boron, use all they have. From the third row on, atoms can hold more than
     eight, as long as the electrons they keep to themselves are in pairs.
     """
-    total = _outer_electrons(element)
+    total = outer_electrons(element)
     if total is None:
         return None
     own = total - charge

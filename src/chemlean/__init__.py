@@ -45,6 +45,7 @@ from chemlean.language import (
     thing,
 )
 from chemlean.library import use
+from chemlean.mechanisms import Mechanism, arrow, mechanism, site
 from chemlean.molecules import *
 from chemlean.reductions import Reduction, reduction
 from chemlean.smiles import read_smiles, write_smiles
@@ -58,6 +59,7 @@ __all__ = [
     "ChemError",
     "Law",
     "Main",
+    "Mechanism",
     "Mixture",
     "Quantity",
     "Reaction",
@@ -73,6 +75,7 @@ __all__ = [
     "amount",
     "amplitude",
     "anticlockwise",
+    "arrow",
     "balance",
     "balanced",
     "bond",
@@ -93,6 +96,7 @@ __all__ = [
     "main",
     "mass",
     "measured",
+    "mechanism",
     "molecule",
     "phase",
     "pi",
@@ -108,6 +112,7 @@ __all__ = [
     "simulate",
     "sin",
     "single",
+    "site",
     "sqrt",
     "theorem",
     "thing",
