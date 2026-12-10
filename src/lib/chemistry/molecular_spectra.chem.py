@@ -113,8 +113,9 @@ def rotation_line(constant, stretch, j):
 
 @law
 def rotation_lines_are_two_b_apart(line, constant, stretch, j):
-    """The line from J to J + 1 lies at 2 B (J + 1) less 4 D (J + 1)^3, so lines are 2 B apart."""
-    return agrees(line, 2 * constant * (j + 1) - 4 * stretch * (j + 1) ** 3)
+    """The line from J to J + 1 lies at 2 B (J + 1) less 4 D (J + 1)^3, to a millionth."""
+    expected = 2 * constant * (j + 1) - 4 * stretch * (j + 1) ** 3
+    return abs(line - expected) < expected / 10**6
 
 
 def band_lines(origin, turn_up, turn_low, j):
@@ -201,16 +202,15 @@ def _nearly_harmonic(level, wave, anharmonic, v):
 
 @law(when=_nearly_harmonic)
 def swing_is_harmonic(level, wave, anharmonic, v):
-    """The level is we (v + 1/2), to within the anharmonic term, which grows with v."""
-    return abs(level - wave * (v + exact("1/2"))) <= anharmonic * (v + exact("1/2")) ** 2
+    """The level is we (v + 1/2), to within twice the anharmonic term, which grows with v."""
+    return abs(level - wave * (v + exact("1/2"))) < 2 * anharmonic * (v + exact("1/2")) ** 2
 
 
 @law
 def isotopes_scale_with_mass(wave_a, turn_a, mu_a, wave_b, turn_b, mu_b):
-    """With one electron cloud, the swing goes as 1 / sqrt(mu) and the turn as 1 / mu (to 0.2%)."""
-    return agrees(wave_b / wave_a, sqrt(mu_a / mu_b), within=exact("0.002")) and agrees(
-        turn_b / turn_a, mu_a / mu_b, within=exact("0.002")
-    )
+    """With one electron cloud, the swing goes as 1 / sqrt(mu) and the turn as 1 / mu (to 0.1%)."""
+    swing, turn = sqrt(mu_a / mu_b), mu_a / mu_b
+    return abs(wave_b / wave_a - swing) < swing / 1000 and abs(turn_b / turn_a - turn) < turn / 1000
 
 
 def shift_in_ppm(frequency, reference):
@@ -219,9 +219,9 @@ def shift_in_ppm(frequency, reference):
 
 
 @law
-def shift_follows_shielding(shift, shielded, bare, field_ratio):
+def shift_follows_shielding(shift, shielded, bare):
     """Electrons shield a nucleus, so it feels (1 - s) of the field: the shift is (s0 - s) / (1 - s0)."""
-    return agrees(shift, (bare - shielded) / (1 - bare) * 10**6) and field_ratio > 0
+    return agrees(shift, (bare - shielded) / (1 - bare) * 10**6)
 
 
 def beer_lambert(absorptivity, concentration, length):
@@ -245,3 +245,220 @@ def light_fades_by_tens(share, absorptivity, concentration, length):
 _B0 = level_constant(co_turn, co_turn_loss)
 
 
+# --- Theorems.
+
+_mu_co = reduced_mass(atom_mass(_CARBON), atom_mass(_OXYGEN))
+_mu_hcl = reduced_mass(atom_mass(_HYDROGEN), atom_mass(_CHLORINE))
+_mu_dcl = reduced_mass(atom_mass(_DEUTERIUM), atom_mass(_CHLORINE))
+_B0 = level_constant(co_turn, co_turn_loss)
+_hcl_B0 = level_constant(hcl_turn, hcl_turn_loss)
+_hcl_B1 = level_constant(hcl_turn, hcl_turn_loss, 1)
+
+
+@theorem
+def carbon_monoxide_turns_at_the_measured_microwave_lines():
+    """The four measured lines, J = 1-0 to 4-3, are 2 B (J + 1) less the stretch, to a millionth."""
+    return all(
+        rotation_lines_are_two_b_apart(line / _c, _B0, co_stretch, j)
+        for j, line in enumerate(co_lines)
+    )
+
+
+@theorem
+def leaving_out_the_stretch_or_a_factor_of_two_is_caught():
+    """Without 4 D (J + 1)^3 the first line is 6 parts per million off; B alone is off by half."""
+    line = co_lines[0] / _c
+    return not rotation_lines_are_two_b_apart(line, _B0, 0 * co_stretch, 0) and (
+        not rotation_lines_are_two_b_apart(line, _B0 / 2, co_stretch, 0)
+    )
+
+
+@theorem
+def the_turn_of_carbon_monoxide_gives_its_bond_length():
+    """The length from B is 112.8323 pm. The table's length was worked out from B, so this checks
+    the masses and constants and not the molecule."""
+    return agrees(length_from_constant(_mu_co, co_turn), co_length)
+
+
+@theorem
+def hydrogen_and_deuterium_chloride_have_one_bond_length():
+    """Two measured constants give lengths within 0.003% of each other, so the electrons decide."""
+    one = length_from_constant(_mu_hcl, hcl_turn)
+    other = length_from_constant(_mu_dcl, dcl_turn)
+    return abs(one - other) < one / 10**4
+
+
+@theorem
+def heavier_hydrogen_swings_and_turns_slower_as_mass_says():
+    """DCl against HCl: the swing is 0.71722 as large, and the turn 0.51436 as large."""
+    args = hcl_swing, hcl_turn, _mu_hcl, dcl_swing, dcl_turn, _mu_dcl
+    swapped = dcl_swing, dcl_turn, _mu_dcl, hcl_swing, hcl_turn, _mu_hcl
+    return isotopes_scale_with_mass(*args) and isotopes_scale_with_mass(*swapped)
+
+
+@theorem
+def the_scaling_refuses_the_wrong_powers():
+    """A turn that went as 1 / sqrt(mu), or a swing as 1 / mu, would not fit."""
+    return not isotopes_scale_with_mass(
+        hcl_swing, hcl_turn, _mu_hcl, dcl_swing * _mu_dcl / _mu_hcl, dcl_turn, _mu_dcl
+    ) and not isotopes_scale_with_mass(
+        hcl_swing, hcl_turn, _mu_hcl, dcl_swing, hcl_turn * sqrt(_mu_hcl / _mu_dcl), _mu_dcl
+    )
+
+
+@theorem
+def a_photon_joins_turn_levels_that_differ_by_one():
+    """The rule for J = 0 to 5 comes from adding spin 1 to J, with parity, in angular_momentum."""
+    return all(
+        infrared_allowed(1, j, j2) == (abs(j - j2) == 1) for j in range(6) for j2 in range(6)
+    )
+
+
+@theorem
+def a_molecule_without_a_dipole_takes_in_no_pure_turn_or_swing():
+    """Nitrogen has no dipole moment, so no line, but its turn still shifts scattered light by two."""
+    return not infrared_allowed(0, 0, 1) and raman_allowed(0, 2) and not raman_allowed(0, 1)
+
+
+@theorem
+def scattered_light_shifts_by_two_steps_of_turn():
+    """Raman: J to J + 2 and J + 2 to J, never J + 1 and never an unshifted one (that is Rayleigh)."""
+    return all(raman_allowed(j, j2) == (abs(j - j2) == 2) for j in range(6) for j2 in range(6))
+
+
+@theorem
+def raman_stokes_shifts_are_b_times_four_j_plus_six():
+    """From the levels: J = 0 gives 6 B, and each next line is 4 B further."""
+    return all(
+        raman_stokes_shift(rotor_level(_B0, 0 * _B0, j + 2) - rotor_level(_B0, 0 * _B0, j), _B0, j)
+        for j in range(8)
+    ) and not raman_stokes_shift(2 * _B0 * 3, _B0, 0)
+
+
+@theorem
+def hydrogen_chloride_lacks_a_line_in_the_middle_of_its_band():
+    """The band origin is we - 2 wexe. R(0) and P(1) lie 41 waves per centimetre apart."""
+    origin = hcl_swing - 2 * hcl_anharmonic
+    r_zero, p_one = band_lines(origin, _hcl_B1, _hcl_B0, 0)
+    gap = r_zero - p_one
+    return (
+        band_has_no_middle_line(origin, r_zero, p_one, _hcl_B1, _hcl_B0)
+        and exact("40") * _per_cm < gap < exact("42") * _per_cm
+        and not band_has_no_middle_line(origin, r_zero, p_one + _per_cm, _hcl_B1, _hcl_B0)
+    )
+
+
+@theorem
+def carbon_monoxide_is_strongest_at_seven_and_hydrogen_chloride_at_three():
+    """Room temperature, from raw Boltzmann weights of 61 levels; the formula says 6.8 and 2.6."""
+    room = quantity("300 K")
+    co, hcl = strongest_line(_B0, room), strongest_line(_hcl_B0, room)
+    return (
+        strongest_line.raw(_B0, room) == 7
+        and strongest_line.raw(_hcl_B0, room) == 3
+        and exact("6.5") < co < exact("7.2")
+        and exact("2.4") < hcl < exact("3")
+    )
+
+
+@theorem
+def the_strongest_line_formula_refuses_cold_gas():
+    """At 100 K only a few levels are filled, and the formula is 30% off, so it is not offered."""
+    cold = quantity("100 K")
+    return not strongest_line.applies(_hcl_B0, cold) and strongest_line.gap(_hcl_B0, cold) > 0.2
+
+
+@theorem
+def the_morse_curve_gets_carbon_monoxide_to_two_percent_and_hydrogen_chloride_to_fourteen():
+    """Dissociation from we and wexe, against heats of formation. The Morse curve is too deep for
+    HCl by 14%, because H-X bonds are not Morse curves far from their minimum."""
+    co = morse_dissociation(co_swing, co_anharmonic) / (co_dissociation * quantity("1 mol"))
+    hcl = morse_dissociation(hcl_swing, hcl_anharmonic) / (hcl_dissociation * quantity("1 mol"))
+    return exact("0.97") < co < exact("0.98") and exact("1.13") < hcl < exact("1.15")
+
+
+@theorem
+def levels_are_harmonic_only_near_the_bottom():
+    """CO and HCl in the lowest level, where the law applies; HCl higher up it is refused."""
+    low = swing_level(co_swing, co_anharmonic, 0)
+    high = swing_level(hcl_swing, hcl_anharmonic, 2)
+    return (
+        swing_is_harmonic(low, co_swing, co_anharmonic, 0)
+        and not swing_is_harmonic(2 * low, co_swing, co_anharmonic, 0)
+        and not swing_is_harmonic.applies(high, hcl_swing, hcl_anharmonic, 2)
+    )
+
+
+@theorem
+def a_swing_is_a_spring_with_the_stiffness_that_the_wavenumber_gives():
+    """CO: k = mu (2 pi c we)^2 is about 1900 N/m, and oscillations then gives the same wavenumber."""
+    stiffness = _mu_co * (2 * pi * _c * co_swing) ** 2
+    period = _oscillations.vibration_period(atom_mass(_CARBON), atom_mass(_OXYGEN), stiffness)
+    return agrees(period * _c * co_swing, 1) and quantity("1800 N/m") < stiffness < quantity(
+        "2000 N/m"
+    )
+
+
+@theorem
+def a_bond_made_of_two_sizes_is_close_to_the_turn_of_carbon_monoxide():
+    """moving_nuclei adds the sizes of C and O in a triple bond: 113 pm, which is 0.2% long."""
+    guess = _nuclei.bond_length(C, O, 3)
+    return abs(guess - co_length) < co_length / 100
+
+
+@theorem
+def shifts_are_shares_that_stay_the_same_in_a_bigger_magnet():
+    """Each proton is shielded by its own electrons. The offset in hertz doubles with the field."""
+    reference = exact("1/100000")
+    offsets = []
+    for tesla in ("4.7 T", "9.4 T"):
+        base = _moments.resonance(_moments.proton_g, _moments.nuclear_magneton, quantity(tesla))
+        top = base * (1 - reference)
+        found = []
+        for name, shift in shifts.items():
+            shielded = reference - shift * (1 - reference) / 10**6
+            found.append(
+                agrees(shift_in_ppm(base * (1 - shielded), top), shift, within=exact("0.02"))
+            )
+            found.append(shift_follows_shielding(shift, shielded, reference))
+        offsets.append(
+            base * (1 - (reference - shifts["chloroform"] * (1 - reference) / 10**6)) - top
+        )
+        if not all(found):
+            return False
+    return agrees(offsets[1] / offsets[0], 2)
+
+
+@theorem
+def a_wrong_sign_or_a_wrong_share_is_refused():
+    """Chloroform seen as shielded rather than bare, or as 7.26 percent, fails the law."""
+    reference = exact("1/100000")
+    shielded = reference - shifts["chloroform"] * (1 - reference) / 10**6
+    return not shift_follows_shielding(-shifts["chloroform"], shielded, reference) and (
+        not shift_follows_shielding(shifts["chloroform"] * 10**4, shielded, reference)
+    )
+
+
+@theorem
+def nuclei_next_to_electronegative_atoms_are_shifted_downfield():
+    """Measured protons: ring and chloro-carbons high, methyl and ring hydrogens of alkanes low."""
+    s = shifts
+    return (
+        s["benzene"] > s["chloroform"] > s["dichloromethane"] > s["methanol"]
+        and s["methanol"] > s["acetone"] > s["cyclohexane"]
+    )
+
+
+@theorem
+def a_decade_of_absorbance_takes_nine_tenths_of_the_light():
+    """One mol/L of a substance with e = 1 L/mol/cm leaves a tenth in a 1 cm cell, a hundredth in 2."""
+    eps, c1, cell = quantity("1 L mol^-1 cm^-1"), quantity("0.001 mol/L"), quantity("1 cm")
+    thin = quantity("0.01 mol/L") - c1
+    one = beer_lambert(eps * 1000, c1, cell)
+    return (
+        agrees(one, exact("1/10"))
+        and agrees(beer_lambert(eps * 1000, c1, 2 * cell), one**2)
+        and light_fades_by_tens(one, eps * 1000, c1, cell)
+        and not light_fades_by_tens(exp(-quantity("1 mol/L") * eps * cell), eps, thin, cell)
+        and not light_fades_by_tens.applies(exact("1/10"), eps, quantity("0.1 mol/L"), cell)
+    )

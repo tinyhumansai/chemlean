@@ -373,6 +373,19 @@ def balls_of_one_size_meet_at_eight_rt_over_three_viscosity():
 
 
 @theorem
+def a_small_ball_and_a_big_one_meet_faster_than_two_small_ones():
+    """The big one is easier to hit, and the small one is quick: 2RT/(3 viscosity) times
+    (a + b)^2 / (a b)."""
+    small, big = quantity("0.2 nm"), quantity("2 nm")
+    spreads = [stokes_einstein(r, _room, _water) for r in (small, big)]
+    mixed = meeting_rate(*spreads, small, big)
+    twice = meeting_rate(spreads[0], spreads[0], small, small)
+    return agrees(mixed, 2 * _R * _room / (3 * _water) * (small + big) ** 2 / (small * big)) and (
+        mixed > twice * exact("1.5")
+    )
+
+
+@theorem
 def stokes_and_einstein_are_too_slow_for_a_small_radical():
     """For hydroxyl, drag on a ball gives under 60% of the measured spread."""
     spread = stokes_einstein(_r_oh, _room, _water)
