@@ -22,12 +22,13 @@ _constants = use("constants")
 _gaussians = use("gaussian_orbitals")
 _hydrogen = use("hydrogen")
 _isotopes = use("isotopes")
-_matter = use("matter")
+_molecules = use("molecules")
 _variation = use("variation")
 _BITS, _ONE = _variation.BITS, _variation.ONE
 
 hartree = _atoms.hartree
 bohr = _hydrogen.bohr_radius
+angstrom = quantity("1e-10 m")
 
 # Three Gaussians stand in for each orbital of an atom: Hehre, Stewart, and Pople, J. Chem. Phys.
 # 51, 2657 (1969), from basissetexchange.org. First the exponents for 1s, then for 2s and 2p.
@@ -197,3 +198,168 @@ class Molecule:
 
 
 _WHOLE = [(_ONE, 0)]
+
+
+def steps(length):
+    """A length in Bohr radii, as a short fraction: places of nuclei are ours to choose."""
+    return exact(round((length / bohr).value * 10**6)) / 10**6
+
+
+def in_pairs(first, second, distance, **options):
+    """Two atoms at a distance in Bohr radii."""
+    return Molecule([(first, (0, 0, 0)), (second, (0, 0, distance))], **options)
+
+
+def water(degrees, length):
+    """A molecule of water with this angle, and bonds of this length in Bohr radii."""
+    half = exact(degrees) * pi / 360
+    side, up = (round((length * f(half)).value * 10**6) for f in (sin, cos))
+    side, up = exact(side) / 10**6, exact(up) / 10**6
+    return Molecule([(O, (0, 0, 0)), (H, (side, 0, up)), (H, (-side, 0, up))])
+
+
+def lowest_point(points):
+    """Where a curve through three points at equal steps, a parabola, is lowest."""
+    (a, below), (b, middle), (c, above) = points
+    if c - b != b - a:
+        raise ChemError("the three points need equal steps")
+    return b + (b - a) * (below - above) / (below - 2 * middle + above) / 2
+
+
+_alone = {}
+
+
+def alone(atom, unpaired):
+    """An atom by itself, with the same orbitals that it brings to a molecule."""
+    if atom not in _alone:
+        _alone[atom] = Molecule([(atom, (0, 0, 0))], unpaired=unpaired).energy
+    return _alone[atom]
+
+
+# Measured shapes at rest: NIST CCCBDB, release 22, after Hoy and Bunker (1979) for water, and
+# Huber and Herzberg (1979) for nitrogen and oxygen.
+_water = water("104.478", steps(exact("0.9578") * angstrom))
+_nitrogen = in_pairs(N, N, steps(exact("1.0977") * angstrom))
+_oxygen_length = steps(exact("1.2075") * angstrom)
+_oxygen = in_pairs(O, O, _oxygen_length, unpaired=2)
+
+
+@law
+def is_bound(molecule_, *parts):
+    """A molecule holds together if it has less energy than its parts (a list of energies).
+
+    Both are upper bounds here, so this is evidence and not proof. `covalent_bonds` proves it
+    for hydrogen, whose parts are known exactly.
+    """
+    return molecule_.energy < sum(parts, exact(0) * parts[0])
+
+
+@theorem
+def hydrogen_gives_the_textbook_numbers():
+    """Szabo and Ostlund, Modern Quantum Chemistry, chapter 3.
+
+    At 1.4 Bohr radii the overlap is 0.6593, and the energy is -1.1167 hartrees.
+    """
+    molecule_ = in_pairs(H, H, exact("1.4"))
+    overlap = _variation.as_fraction(molecule_.integrals.overlaps[0][1])
+    return abs(overlap - exact("0.6593")) < exact("1e-4") and (
+        abs(molecule_.energy + exact("1.1167")) < exact("1e-4")
+    )
+
+
+@theorem
+def water_is_bent():
+    """The energy is lowest at 100 degrees. Measured: 104.5, and straight costs far more.
+
+    `molecules` gets the same shape from counting pairs of electrons.
+    """
+    length = steps(exact("0.9578") * angstrom)
+    points = [(exact(a), water(a, length).energy) for a in (90, 100, 110)]
+    straight = water(180, length).energy
+    return (
+        exact(99) < lowest_point(points) < exact(102)
+        and straight - points[1][1] > exact("0.05")
+        and _molecules.shape(_molecules.compound(O, H, H)) == "bent"
+    )
+
+
+@theorem
+def oxygen_pulls_electrons_from_hydrogen():
+    """Water gets a negative end. Its dipole is 1.73 debye, where 1.857 is measured (CCCBDB)."""
+    oxygen, hydrogen, other = _water.charges
+    debye = quantity("3.33564e-30 C") * quantity("1 m")
+    size = _water.dipole[2] * _constants.elementary_charge * bohr / debye
+    return (
+        oxygen < exact("-0.3")
+        and hydrogen > exact("0.15")
+        and agrees(hydrogen, other)
+        and agrees(oxygen + hydrogen + other, 0)
+        and abs(size / exact("1.857") - 1) < exact("0.1")
+    )
+
+
+@theorem
+def oxygen_is_magnetic():
+    """Two of its electrons lie lowest with equal spins, alone in two orbitals of equal energy.
+
+    So liquid oxygen sticks to a magnet. Drawn as O=O, with all electrons in pairs, it should
+    not. Pairing them costs 2.3 eV here, and 0.98 eV when measured (7918 cm^-1, CCCBDB).
+    """
+    paired = in_pairs(O, O, _oxygen_length)
+    cost = (paired.energy - _oxygen.energy) * hartree
+    top = abs(_oxygen.level(9) - _oxygen.level(8))
+    return quantity("2 eV") < cost < quantity("2.5 eV") and top < exact("1e-6")
+
+
+@theorem
+def nitrogen_pairs_all_its_electrons():
+    """Its three bonds are filled, and the next orbital is far above: it hardly reacts."""
+    gap = (_nitrogen.level(8) - _nitrogen.level(7)) * hartree
+    return gap > quantity("15 eV") and is_bound(_nitrogen, *[alone(N, 3)] * 2)
+
+
+@theorem
+def helium_forms_no_molecule():
+    """Two atoms have more energy together than apart, at every distance tried."""
+    return not any(is_bound(in_pairs(He, He, exact(d)), *[alone(He, 0)] * 2) for d in (1, 2, 3, 4))
+
+
+@theorem
+def helium_holds_a_bare_proton():
+    """HeH+ was the first molecule in the universe. The proton alone has no electrons."""
+    return is_bound(in_pairs(He, H, exact("1.46"), charge=1), alone(He, 0))
+
+
+@theorem
+def methane_is_a_tetrahedron():
+    """Its hydrogens are alike, and a flat square costs more than 5 eV.
+
+    The bonds are 1.087 angstroms long, as measured (CCCBDB).
+    """
+    side = steps(exact("1.087") * angstrom / sqrt(3))
+    corners = [(1, 1, 1), (1, -1, -1), (-1, 1, -1), (-1, -1, 1)]
+    solid = Molecule([(C, (0, 0, 0))] + [(H, tuple(side * x for x in c)) for c in corners])
+    side = steps(exact("1.087") * angstrom)
+    corners = [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0)]
+    flat = Molecule([(C, (0, 0, 0))] + [(H, tuple(side * x for x in c)) for c in corners])
+    return (
+        all(agrees(charge, solid.charges[1]) for charge in solid.charges[2:])
+        and (flat.energy - solid.energy) * hartree > quantity("5 eV")
+        and _molecules.shape(_molecules.compound(C, H, H, H, H)) == "tetrahedral"
+    )
+
+
+@theorem
+def bonds_come_out_too_weak():
+    """What orbitals leave out matters most here: electrons in a bond dodge each other.
+
+    Breaking nitrogen takes 946 kJ per mole, but less than a fifth of that comes out.
+    """
+    found = (2 * alone(N, 3) - _nitrogen.energy) * hartree * _constants.avogadro
+    return found < _molecules.bond_energy(N, N, 3) / 5
+
+
+@theorem
+def more_freedom_only_lowers_the_energy():
+    """Three Gaussians give helium -2.808, and the many functions of `many_electrons` -2.862."""
+    return alone(He, 0) > _atoms.lowest(He).energy > exact("-2.8617")
