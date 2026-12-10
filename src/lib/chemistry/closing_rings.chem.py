@@ -15,6 +15,7 @@ measured one below goes by another route. It says nothing of a yield, or of what
 """
 
 from chemlean import *
+from chemlean.units import Quantity
 
 _conjugation = use("conjugation")
 _constants = use("constants")
@@ -659,6 +660,9 @@ _studies = {
 }
 
 
+_lines = {name: (a, e) for name, (a, e, _) in _studies.items()} | {"Uchiyama 1964, flow": _backward}
+
+
 def carried_rate(known_temperature, known_rate, energy, temperature):
     """The rate of a one-molecule step at another temperature, from a rate and its energy (Eyring).
 
@@ -683,17 +687,30 @@ def carried_rate(known_temperature, known_rate, energy, temperature):
     return _barriers.eyring_constant(enthalpy - temperature * entropy, temperature, 1)
 
 
-@law
+def _near_the_known_temperature(observed, known_temperature, known_rate, energy, temperature):
+    """The rates, the barrier and the temperatures are above zero, and the new temperature is within a fifth of the known one."""
+    values = (observed, known_temperature, known_rate, energy, temperature)
+    if not all(isinstance(v, Quantity) and v > 0 * v for v in values):
+        return False
+    return abs(temperature - known_temperature) <= known_temperature / 5
+
+
+@law(when=_near_the_known_temperature)
 def a_rate_carries_to_another_temperature(
     observed, known_temperature, known_rate, energy, temperature
 ):
     """One rate and a barrier give the rate at another temperature to a factor of two (Eyring).
 
-    Approximate: to a factor of two, for a step that does not change its route. Four studies of
-    the same ring breaking, between 750 and 1025 K, found 0.7, 0.8, 1.9, and 3.7 times what one
-    of them predicts for them. A factor of two is no tighter than their scatter, and it cannot
-    tell a barrier that is 10 percent off (1.4 to 1.9 times at these temperatures). Half the
-    barrier is out by 4 to 20 times, and is refused. Bounds of the inputs are not carried.
+    Approximate: to a factor of two, for a step that does not change its route. Why two: the five
+    studies of this ring breaking in Benson's table (page 307) differ by a factor of 4.0 among
+    themselves at 860 K (log k from -1.33 to -1.93), so no prediction from one of them can be
+    surer than 2 each way. It was not derived from more than that. What one study predicts for the
+    other four, at the middle of their ranges, is 0.7, 0.8, 1.9, and 3.7 times what they report: three pass, with the
+    third only just, and the fourth (Kraus, 978 K) fails. A factor of two cannot always tell a
+    barrier that is 10 percent off (1.4 to 1.9 times at these temperatures). Half the barrier is
+    out by 4 to 20 times, and is refused. Bounds of the inputs are not carried. The range is the
+    span of the studies (a fifth either side of the known temperature); further out, nothing here
+    was compared with a measurement.
     """
     expected = _simulation.middle(carried_rate(known_temperature, known_rate, energy, temperature))
     seen = _simulation.middle(observed)
@@ -704,9 +721,12 @@ def a_rate_carries_to_another_temperature(
 def one_flow_study_of_cyclohexene_predicts_two_others_and_misses_a_third_by_nearly_four():
     """From 860 K (Uchiyama) to 798 K (Kuchler), 753 K (Smith), 1025 K (Tsang); not 978 K (Kraus).
 
-    Nature disagrees here with a single Arrhenius line: Benson says the parameters of these studies
-    differ widely, while the rates at the middle of each range agree. Half the barrier fails at each
-    temperature.
+    Nature disagrees here with a single Arrhenius line. The prediction is 3.7 times Kraus's rate at
+    978 K, and Tsang's is only 1.9 under it. Benson says the parameters of these studies differ widely
+    because of large systematic errors, and that their rates at the middle of each range agree; at
+    860 K his own column of log k runs from -1.33 to -1.93, a factor of 4. Half the barrier fails
+    at each temperature. The ranges are tried on both sides: 753 K and 1025 K are inside, 300 K,
+    1100 K and zero are outside.
     """
     start = quantity("860 K")
     known = arrhenius_rate(_backward[0], _backward[1], start, _PER_SECOND)
@@ -717,6 +737,7 @@ def one_flow_study_of_cyclohexene_predicts_two_others_and_misses_a_third_by_near
         for name, (_, _, t) in _studies.items()
     }
     wrong = _backward[1] / 2
+    outside = (quantity("300 K"), quantity("1100 K"), quantity("0 K"), quantity("-5 K"))
     return (
         fits["Kuchler 1939, static"]
         and fits["Smith and Gordon 1961, static"]
@@ -725,6 +746,27 @@ def one_flow_study_of_cyclohexene_predicts_two_others_and_misses_a_third_by_near
         and not any(
             carry(seen[name], start, known, wrong, t) for name, (_, _, t) in _studies.items()
         )
+        and not any(
+            carry.applies(known, start, known, _backward[1], t) for t in outside
+        )
+        and carry.applies(known, start, known, _backward[1], quantity("753 K"))
+        and not carry.applies(known, start, known, _backward[1], 1025)
+    )
+
+
+@theorem
+def the_turnover_does_not_hang_on_the_study_chosen():
+    """K = 1 at 1 bar from Rowley and Steiner's addition and each of the five studies of the ring.
+
+    Uchiyama gives 859 K, the one that Benson prefers partly for its thermodynamics. The other four
+    (Kuchler, Kraus, Smith, Tsang) give 861, 886, 837, and 884 K: a spread of 837 to 886 K, which
+    holds the 850 K of the heats. The four are not picked for the thermodynamics, though they all
+    lie close to 860 K, where the lines cross and little is carried from one temperature to another.
+    """
+    found = [turnover_from_rates(line) for line in _lines.values()]
+    return all(quantity("830 K") < t < quantity("890 K") for t in found) and (
+        min(found) < _simulation.middle(turnover(addition_enthalpy(), addition_entropy(), _cooling))
+        < max(found)
     )
 
 
