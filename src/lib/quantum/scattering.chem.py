@@ -1,10 +1,10 @@
-"""Waves that bounce off a force: partial waves, phase shifts, and the rates that follow.
+"""Waves that bounce off a force: partial waves, phase shifts, and the areas that follow.
 
 A slow particle meets a force and leaves as a spherical wave, shifted in phase by the force. Each
 orbital turns by its own phase shift. Here they are found for a hard ball and a square well by
 stepping the radial equation outward, and then written as formulas. The same shifts give the area
-4 pi a^2 at low energy, the optical theorem, the Born approximation, Rutherford's area from a
-screened charge, and the golden rule, which is held against a state that leaks into many.
+4 pi a^2 at low energy, the optical theorem, the Born approximation, and Rutherford's area from a
+screened charge.
 
 A phase shift is given as its tangent. The raw steps are exact arithmetic cut into steps, so
 their bounds do not cover the size of the steps.
@@ -359,81 +359,6 @@ def rutherford(area, coupling, energy, reduced_mass, angle, screening):
     return abs(area / rutherford_area(coupling, energy, angle) - 1) < exact("1/100")
 
 
-def _watch_the_decay(link, spacing, states):
-    """Follow one state linked to many by Schroedinger's equation, until it has mostly gone.
-
-    The crowd is evenly spaced states around zero energy, each linked to the one by `link`.
-    Amplitudes are whole numbers over 10^30, in a list that starts with the one state. A step of
-    1/50 of hbar / spacing is half a step of the real parts, a step of the imaginary parts, and
-    half again. The rate is the slope of the log of the chance that the state is still there,
-    between 70% and 20%.
-
-    The bounds of the answer do not cover the size of the steps. With the step halved, the rate
-    moves by 0.22% at most in the cases measured, a fourteenth of `within`. With more than
-    about 200 states a step is longer than the fastest level allows and the sum blows up: the
-    range stops at 100.
-    """
-    v = round((link / spacing).value * _SCALE)
-    levels = [round(exact(2 * j + 2 - states) / 2 * _SCALE) for j in range(states)]
-
-    def hamiltonian(x):
-        rest = zip(levels, x[1:], strict=True)
-        return [v * sum(x[1:]) // _SCALE] + [(e * y + v * x[0]) // _SCALE for e, y in rest]
-
-    real, imaginary, seen = [_SCALE] + [0] * states, [0] * (states + 1), []
-    for n in range(1, 1001):
-        for by, change in ((_SCALE // 100, 1), (_SCALE // 50, -1), (_SCALE // 100, 1)):
-            if change > 0:
-                real = [
-                    x + by * y // _SCALE for x, y in zip(real, hamiltonian(imaginary), strict=True)
-                ]
-            else:
-                imaginary = [
-                    x - by * y // _SCALE for x, y in zip(imaginary, hamiltonian(real), strict=True)
-                ]
-        chance = (real[0] ** 2 + imaginary[0] ** 2) // _SCALE
-        if not seen and chance < _SCALE * 7 // 10:
-            seen.append((n, chance))
-        if chance < _SCALE // 5:
-            seen.append((n, chance))
-            break
-    if len(seen) < 2:
-        raise ChemError("the state did not fade within 20 units of hbar / spacing: link too weak")
-    (n1, p1), (n2, p2) = seen
-    return log(exact(p1) / p2) / (exact(n2 - n1) / 50) * spacing / _hbar
-
-
-def _crowd(link, spacing, states):
-    """The width 2 pi link^2 / spacing is over half a spacing and under a thirtieth of the band,
-    which has at most 100 states."""
-    if not (_above_zero(link, spacing) and isinstance(states, int) and 0 < states <= 100):
-        return False
-    width = 2 * pi * link**2 / spacing
-    return spacing / 2 <= width and width * 30 <= states * spacing
-
-
-@reduction(
-    of=_watch_the_decay,
-    when=_crowd,
-    tried=[
-        (quantity("0.3 meV"), quantity("1 meV"), 61),
-        (quantity("0.55 meV"), quantity("1 meV"), 61),
-    ],
-    within=exact("0.03"),
-)
-def golden_rate(link, spacing, states):
-    """A state linked weakly to evenly spaced states decays at 2 pi link^2 / (hbar spacing).
-
-    This is Fermi's golden rule: 2 pi / hbar times the link squared, times the states per energy.
-    It needs the decay to be quicker than the time 2 pi hbar / spacing, when the crowd gives the
-    state back, and slower than the band allows.
-
-    The stepped rate is below the formula by 0.5% at the bottom of the range and 2% at the top,
-    where the width nears the edge of the band.
-    """
-    return 2 * pi * link**2 / (_hbar * spacing)
-
-
 def deuteron_binding(triplet_length, triplet_range, reduced_mass):
     """The binding energy that the triplet scattering length and effective range imply.
 
@@ -624,28 +549,6 @@ def rutherford_head_on_is_a_sixteenth_of_the_closest_approach_squared():
 
 
 @theorem
-def a_state_in_a_crowd_decays_at_fermis_golden_rate():
-    """`perturbation` gives the rate that stepping the equation gives, within its range."""
-    link, spacing = quantity("0.4 meV"), quantity("1 meV")
-    steady = _perturbation.golden_rule(link, 1 / spacing)
-    return (
-        agrees(golden_rate(link, spacing, 61), steady)
-        and abs(golden_rate.raw(link, spacing, 61) / steady - 1) < exact("0.03")
-        and not golden_rate.applies(quantity("0.1 meV"), spacing, 61)
-        and not golden_rate.applies(quantity("2 meV"), spacing, 61)
-    )
-
-
-@theorem
-def a_link_outside_the_range_decays_faster_than_the_golden_rule_says():
-    """With link = spacing, stepping the equation gives a rate over 4% above the formula."""
-    link, spacing = quantity("1 meV"), quantity("1 meV")
-    return golden_rate.raw(link, spacing, 61) / _perturbation.golden_rule(
-        link, 1 / spacing
-    ) > exact("1.04")
-
-
-@theorem
 def neutron_proton_scattering_at_rest_gives_20_4_barns():
     """pi (3 a_t^2 + a_s^2) agrees with the cross section measured near zero energy.
 
@@ -725,9 +628,9 @@ def the_shifted_wave_of_a_well_solves_the_schrodinger_equation():
 
 @theorem
 def a_size_that_is_not_above_zero_is_outside_every_range():
-    """A wavenumber, radius, energy or spacing of zero or below, an orbital past 6, a faint well,
-    and a crowd of more than 100 states are all outside the ranges, which do not raise."""
-    k, link, spacing = _one_per_nm, quantity("0.3 meV"), quantity("1 meV")
+    """A wavenumber, radius or energy of zero or below, an orbital past 6, and a faint well are all
+    outside the ranges, which do not raise."""
+    k = _one_per_nm
     angle, mass, energy, coupling = (
         pi / 3,
         _proton.mass / 2,
@@ -744,10 +647,6 @@ def a_size_that_is_not_above_zero_is_outside_every_range():
         and not square_well_tan_shift.applies(k, 0 * k, _nm)
         and not square_well_tan_shift.applies(quantity("1e-3 nm^-1"), quantity("1e-2 nm^-1"), _nm)
         and square_well_tan_shift.applies(quantity("1e-2 nm^-1"), quantity("1e-1 nm^-1"), _nm)
-        and golden_rate.applies(link, spacing, 61)
-        and not golden_rate.applies(link, spacing, 400)
-        and not golden_rate.applies(-link, spacing, 61)
-        and not golden_rate.applies(link, spacing, 0)
         and not low_energy_area.applies(0 * _nm**2, -k / 100, _nm, _nm)
         and not born_shift.applies(0, k, -k / 4, _nm)
         and not rutherford.applies(0, coupling, energy, mass, angle, _nm)

@@ -148,15 +148,6 @@ def test_a_faint_well_is_outside_the_range_of_its_steps() -> None:
     )
 
 
-def test_the_crowd_of_the_golden_rule_stops_at_a_hundred_states() -> None:
-    """With 400 states a step is too long for the fastest level and the sum blows up."""
-    scattering = use("scattering")
-    link, spacing = quantity("0.3 meV"), quantity("1 meV")
-    assert scattering.golden_rate.applies(link, spacing, 61)
-    assert not scattering.golden_rate.applies(link, spacing, 400)
-    assert not scattering.golden_rate.applies(link, spacing, 0)
-
-
 def test_the_sum_over_angles_needs_enough_slices_for_its_waves() -> None:
     scattering = use("scattering")
     shifts = [exact("1/2")] * 5

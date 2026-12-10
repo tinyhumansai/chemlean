@@ -73,14 +73,8 @@ line the same as the one in the code.
 | `crystal_heat_capacity` | `waves_of_atoms` | Add up the quanta of every standing wave of a cubic crystal of 8 atoms a side. | 0.065 | The temperature is at least half the Debye temperature of the crystal. |
 | `lopsided_stretch` | `waves_of_atoms` | Two atoms joined by a bond that pushes back harder than it pulls, followed for a half swing. | 0.015 | The lopsided part of the pull at the release point is between a ten-thousandth and a tenth of the spring's. |
 | `plasma_period` | `plasma` | Six sheets of electrons among ions that stay still are pulled back, let go, and followed. | 0.0001 | The density is above zero. |
-| `purity_after` | `mixed_states` | Follow the Lindblad master equation of a qubit in 80 steps, from an equal superposition. | 0.0001 | T2 is at most twice T1, so that dephasing has a rate that is not negative, and the time is at most 40 T2, so that each of the 80 steps is shorter than T2 / 2. |
-| `coherence_after_kicks` | `mixed_states` | Throw a die for each of 20,000 copies of an equal superposition, `steps` times. | 0.03 | Each kick turns the phase by at most a quarter of a radian, and steps x kick^2 is at most 1. |
-| `search_chance` | `quantum_gates` | Start with equal amplitudes, then flip the wanted item's sign and diffuse, `steps` times. | 1e-06 | Always. |
-| `coded_failure` | `quantum_gates` | Flip each qubit with chance p in all eight ways, mend, and add up the failures. | 1e-06 | Always. |
-| `error_rate` | `quantum_gates` | Send every bit and basis. Eve reads a share of the qubits in a random basis, and resends. | 1e-06 | The share of qubits that Eve reads is between 0 and 1. |
 | `hard_ball_tan_shift` | `scattering` | Start at the surface of a hard ball, where the wave is zero, and step the radial equation. | 1e-05 | The orbital is from 0 to 6, and the ball is not too small for the steps: k a is at least a third of the orbital number. |
 | `square_well_tan_shift` | `scattering` | Step the radial equation of an s-wave through a square well, and then out of it. | 1e-05 | The steps can follow the well: k a is below 3 and K a is below 6, with K^2 = k^2 + k0^2. |
-| `golden_rate` | `scattering` | Follow one state linked to many by Schroedinger's equation, until it has mostly gone. | 0.03 | The width 2 pi link^2 / spacing is over half a spacing and under a thirtieth of the band, which has at most 100 states. |
 | `critical_temperature` | `cold_atoms` | Warm a trap until its excited levels hold all the atoms, and give that temperature. | 0.04 | There are from ten thousand to a hundred million atoms, so that levels lie close enough for a smooth sum, and the sum over levels is short enough to run. |
 | `larmor_power` | `radiating_charges` | Fly 1 km out and add up the flow of energy through 128 patches of equal solid angle. | 0.005 | The charge moves at under a fortieth of the speed of light. |
 | `fall_time` | `radiating_charges` | Follow a classical hydrogen electron as it radiates, until it is a hundredth as far out. | 0.02 | The orbit is over 100 classical electron radii wide, so the electron moves under 0.1 c. |
@@ -197,11 +191,6 @@ library tries every law here both inside its range and outside it.
 | `saha_equation` | `plasma` | The Debye sphere of the freed electrons holds at least ten of them. |
 | `frozen_in_field` | `plasma` | The field takes 100 times longer to seep through the matter than the matter to move. |
 | `lawson_criterion` | `plasma` | Bremsstrahlung is under a fifth of the helium heat, and the temperature is at most 100 keV, where the table of reactivities ends. |
-| `average_is_trace` | `mixed_states` | The matrix `rho` is a qubit state: Hermitian, trace 1, and no negative eigenvalue. |
-| `entropy_is_bounded` | `mixed_states` | The matrix `rho` is a qubit state: Hermitian, trace 1, and no negative eigenvalue. |
-| `no_cloning` | `quantum_gates` | The gate copies both basis states, 0 and 1, correctly. |
-| `three_copies_mend` | `quantum_gates` | At most one of the three qubits is flipped. |
-| `copies_help` | `quantum_gates` | A qubit flips with a chance below one half. |
 | `low_energy_area` | `scattering` | The wave is slow: k times the scattering length and k times the reach are both below 1/10. |
 | `born_shift` | `scattering` | The well is shallow: k0 a is below 1/2. |
 | `rutherford` | `scattering` | The screen is wide, q L above 20, and Born holds: C / (hbar v) is below 1/10. |
