@@ -343,7 +343,7 @@ def test_a_pulse_has_units_and_a_spin_needs_a_field() -> None:
     with pytest.raises(ChemError, match="without a field"):
         physical.frequency(particles.electron, exact(2), quantity("0 T"))
     for rounds in ("a", None, quantity("1 s")):
-        with pytest.raises(ChemError, match="not a number|not an exact number"):
+        with pytest.raises(ChemError, match=r"not a(n exact)? number"):
             physical.linked(rounds)
 
 
