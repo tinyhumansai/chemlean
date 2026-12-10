@@ -217,9 +217,9 @@ def _through_the_ring(log_ratio, sigma_, anchor_log_ratio, anchor_sigma, positio
         or not _clear(anchor_sigma, exact("0.3"))
     ):
         return False
-    return position == "meta" or (
-        _clear(sigma_ + exact("0.25"), 0) and _clear(exact("0.3") - sigma_, 0)
-    )
+    if position == "meta":
+        return True
+    return _clear(sigma_ + exact("0.25"), 0) and _clear(exact("0.3") - sigma_, 0)
 
 
 @law(when=_through_the_ring)
