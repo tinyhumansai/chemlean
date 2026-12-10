@@ -132,6 +132,26 @@ def test_levels_around_a_value_are_counted_exactly() -> None:
         electrons.levels_around([[exact("1/2")]], 0)
 
 
+def test_links_that_can_be_read_only_once_count_as_a_list_does() -> None:
+    flat = use("flat_molecules")
+    with pytest.raises(ChemError, match="linked twice"):
+        flat.high_levels(2, (link for link in [(0, 1), (1, 0)]))
+    count, links = flat.row(3)
+    laws = (
+        flat.one_high_level_takes_three_links,
+        flat.weak_levels_and_double_bonds_share_the_links,
+        flat.weak_levels_take_two_links,
+        flat.levels_at_zero_take_three_links,
+        flat.levels_at_zero_cost_double_bonds,
+        flat.outer_levels_need_double_bonds,
+    )
+    assert flat.double_bonds(count, iter(links)) == 1
+    for law in laws:
+        assert law(count, links)
+        with pytest.raises(ChemError, match="as a list"):
+            law(count, iter(links))
+
+
 def test_flat_molecules_refuse_links_that_make_no_sense() -> None:
     flat = use("flat_molecules")
     with pytest.raises(ChemError, match="linked twice"):
