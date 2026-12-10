@@ -353,8 +353,8 @@ def the_two_come_back_each_time():
     """P is defined, one to one, and without jumps either way, on |h| <= 1/5 and |h'| <= 13/20."""
     return the_start_has_energy_enough_to_part() and sorry(
         "from each such point with this E and c, the two are nearest again after 29 to 30 units of"
-        " time, with r'' > 0 there, and |h| < 1 all the while; by bounds on a cover of boxes (we"
-        " measured 29.19 to 29.23, and |h| below 0.64, on the curves through h' = 0.5, 0.59, 0.6)"
+        " time, with r'' > 0 there, and |h| < 5/4 all the while; by bounds on a cover of boxes (we"
+        " measured 29.06 to 29.26, and |h| up to 1.10, at 169 points of that region)"
     )
 
 
@@ -373,7 +373,7 @@ def a_curve_nearly_closes():
     """There is a list of numbers for a closed curve K that P turns by w, up to a tiny error."""
     return the_two_come_back_each_time() and sorry(
         "20 odd Fourier coefficients of K, which meets h = 0 near h' = 0.59 and -0.59, with"
-        " |P(K(a)) - K(a - w)| <= 10^-20 for all complex a within 1/8 of the real line, where a"
+        " |P(K(a)) - K(a + w)| <= 10^-20 for all complex a within 1/8 of the real line, where a"
         " counts full turns; and bounds there on the first two derivatives of P"
     )
 
@@ -396,7 +396,7 @@ def a_true_curve_is_near():
 def the_start_is_inside():
     """The start, h = 0 and h' = 1/2, is inside that curve, with over 1/20 to spare."""
     return a_curve_nearly_closes() and sorry(
-        "K goes round (0, 1/2) once and stays over 1/20 from it; by bounds on K over short arcs"
+        "K goes round (0, 1/2) once and stays over 1/20 from it (we measured 0.068), by bounds on short arcs"
     )
 
 
@@ -417,11 +417,11 @@ def some_livelier_motions_stay_too():
     """Above that energy, a closed surface in the space of mirrored motions can fence some in.
 
     The start is the one above. Its section points stay inside the curve, each return takes at most
-    30 units of time with |h| < 1, and the two stay within 7.87 of each other. So all three stay
+    30 units of time with |h| < 5/4, and the two stay within 7.87 of each other. So all three stay
     together, and so do all near starts with the mirror and the same E and c.
 
     **The hardest link** is `a_curve_nearly_closes`, as it needs tight bounds on P over complex
-    points, through a whole return in which the two go from 0.8 to 6.8 apart and back. The KAM
+    points, through a whole return in which the two go from 1.0 to 6.8 apart and back. The KAM
     inequality may ask for more than they give. Then the plan fails, though the claim may be true.
     """
     return (
