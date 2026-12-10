@@ -37,7 +37,7 @@ Names are unique across the library.
 | `errors` | readings, each off by a scatter of its own and an offset that all share | independent errors add as squares; repeating shrinks the scatter and not the offset; errors pass through a formula by its slope, refused where the slope bends over the spread; the best mean; readings that disagree | the spreads are known, and say how errors are spread, not how far off one can be | `probability` | defined |
 | `calculus` | functions as series around a point | slopes and areas of any formula, with guaranteed bounds | smooth functions | - | defined |
 | `simulation` | events picked by dice, and motion in small steps | fair dice; paths that follow any rule of change; means and how far luck moves them | estimates without a bound, so enough events and small enough steps | `oscillations` | defined |
-| `matrices` | square tables of amplitudes | observables, unitary changes, eigenstates, and energy levels | a finite number of states | - | defined |
+| `matrices` | square tables of amplitudes | observables, unitary changes, eigenstates, and energy levels; a whole that remembers the order of its parts | a finite number of states | - | defined |
 | `tensors` | tables of numbers with any number of indices | sums of products over shared indices, however they are grouped | entries stay below 2^7, and are rounded to 2^-56 | `matrices` | defined |
 | `variation` | a state as a mixture of chosen functions | every state has at least the lowest energy (Ritz); a search for the lowest one, whose result is computed again with bounds | the functions are not too much alike | `matrices` | defined |
 | `spacetime` | events, frames, and intervals | the interval is the same in every frame; time dilation, length contraction, and adding speeds | gravity is negligible | `curved_spacetime` | defined |
@@ -66,19 +66,32 @@ Names are unique across the library.
 | `wells` | a particle in a box, a harmonic well, or at a barrier | energy levels; tunnelling | much slower than light | `schrodinger` | defined |
 | `schrodinger` | a wave function of any shape in any potential | the equation itself, checked point by point; flow of probability | much slower than light | `dirac` | defined |
 | `perturbation` | states under a small disturbance | shifts of energy, linked levels that never cross, and bounds on the lowest level | the disturbance is small compared with the steps between levels | `schrodinger` | defined |
+| `time_evolution` | any finite number of states, and the matrix of their energy | the state at any time, with a proven bound on the error; averages change by commutators; leaking into a crowd of levels; two levels swept past each other | the energy does not change in time, or for two levels steadily; an error in the energy adds that error times the time | - | defined |
+| `ladder_states` | a swing, or light of one color, counted in quanta | adding and taking away a quantum do not commute, and so place and momentum do not; steady and squeezed states; forces as slopes | a spring that pulls evenly; at most 100 quanta on average | `superposition` | defined |
+| `geometric_phase` | a state led around a closed loop, and a charge that passes a hidden field | the phase of a loop (Berry); only the flux inside counts (Aharonov and Bohm) | the loop is slow compared with the gap between levels | `superposition` | defined |
+| `open_systems` | a qubit and surroundings that nobody looks at | loss, blur, and noise; which changes can happen at all; the equation of Lindblad; the phase lasts at most twice as long as the energy | surroundings that forget at once, or that stand still | `measurement` | defined |
 | `dirac` | an electron at any speed, with four amplitudes | the Dirac equation; spin, antiparticles, and g = 2 | the number of particles does not change | `quantum_electrodynamics` | defined |
 | `quantum_electrodynamics` | electrons, positrons, and photons | the magnetism of the electron to twelve digits; Compton scattering and muon pairs from diagrams; the running strength of light | energies where the weak force does not matter | `electroweak` | defined |
 | `spin` | spin-1/2 states, alone or in entangled pairs | measuring along an axis; the limit on local hidden variables (CHSH), and the quantum limit | always | `angular_momentum` | defined |
 | `angular_momentum` | spins of any size, alone or added | the turning algebra; adding spins; selection by direction | always | - | defined |
 | `magnetic_moments` | the magnetism of electrons, protons, neutrons, and nuclei | splitting in a field; resonance; turning of a spin | weak and steady fields | `quantum_electrodynamics` | defined |
 | `identical_particles` | fermions and bosons; how many fill each state | exclusion; the Fermi-Dirac and Bose-Einstein distributions | the particles do not interact | `superposition` | defined |
+| `many_particles` | how many particles are in each one-particle state | adding and removing fermions and bosons; determinants; electrons written as qubits; two atoms that share a pair | any number of places, but every filling is written out | `identical_particles` | defined |
+| `spin_chains` | spins in a ring, each linked to its neighbours | flips that travel as waves; the least energy of a ring in a field; the order that is lost where the field matches the link | rings of a few spins, or the formula for any number | `angular_momentum` | defined |
+| `path_integrals` | a particle that takes every way there is, with time cut into slices | the sum over every way as steps in time; Newton's path as the one where the phase stands still; the lowest energy of a well | one particle in one dimension, with a potential that does not depend on its speed | `wells` | defined |
+| `quantum_light` | photons counted in each beam, and an atom alone with light | pairs that leave a mirror together; how often photons come together; an atom that trades a photon back and forth | mirrors and boxes that lose nothing | `many_particles` | defined |
 
 ## Quantum information
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
 | `qubits` | any number of systems with two states, and circuits of gates that turn them | gates keep the chances; when two circuits do the same; measuring some of the qubits | up to 4096 outcomes with an amplitude, or 8 qubits as a matrix, and no noise | `spin` | defined |
+| `physical_qubits` | particles, atoms, light, and circuits that have two levels of their own | levels from spin, charge, mass, and g; pulses as gates; links that make gates of two; the energy of a superconducting qubit | the wave is weak and fits one step only; the rest of the world is left out | `magnetic_moments` | defined |
 | `entanglement` | qubits whose whole is known better than its parts | how much a part shares with the rest; when a noisy pair is entangled; one partner at a time | mixtures of two qubits, or any number if the whole is fully known | `mixed_states` | defined |
+| `quantum_information` | states that are sent, hidden, or told apart | what can be copied; moving a state and its entanglement; two bits in one qubit; the best guess between two states; a key that shows who listened | always; the key is as safe as its proof by Shor and Preskill, which is quoted | `entanglement` | defined |
+| `quantum_algorithms` | a circuit that asks a question about every outcome at once | finding a hidden sum, one among many, a phase, and the factors of 15; the Fourier circuit | gates without errors, and at most 12 qubits | `qubits` | defined |
+| `stabilizers` | many qubits, by the products of Pauli matrices that are sure | gates and measurements as changes of a short table, which says the same as the full state | Hadamard gates, quarter turns, and controlled flips, but no eighth of a turn | `qubits` | defined |
+| `error_correction` | one qubit that is spread over several | which errors a code can mend; codes of 5, 7, and 9 qubits; a small turn becomes a whole flip or none | the checks themselves are measured without errors | `stabilizers` | defined |
 | `nonlocality` | results of measurements far apart | the quantum limit for every state; plans made in advance fail even without averages; no message can be sent | always | `entanglement` | defined |
 
 ## Nuclei
@@ -120,6 +133,7 @@ Names are unique across the library.
 | `coupled_clusters` | pairs of electrons that dodge each other, several at once | energies of larger molecules such as benzene, with three electrons at once added approximately; far molecules add up | all electrons in pairs, and one arrangement is a fair start, so not for molecules pulled apart; the energy is not a bound | `electron_correlation` | defined |
 | `reaction_heats` | molecules of H, C, N, and O whose shapes were measured, before and after a reaction | the heat of a reaction at absolute zero, from nuclei and electrons, and the measured swings of cold molecules | the seven molecules listed in it, as gases; 15 to 51 kJ/mol off in five reactions, as the electrons have few orbitals | `coupled_clusters` | defined |
 | `moving_nuclei` | nuclei that their electrons push around, moment by moment | none of its own: a bond is the length where nothing pushes, and it swings; heavy isotopes swing slower | H, He, Li, C, N, and O; lengths good to 6%, and swings 10 to 35% too fast, or lengths to 2% and swings up to 4% too slow for H, C, N, and O with electrons that dodge each other; nuclei move without quantum mechanics | `electron_correlation` | defined |
+| `bond_angles` | a central atom and two to four nuclei that their electrons push until they rest | none of its own for the raw physics; groups of electrons spread evenly, with a cosine of -1 / (groups - 1) | C, N, or O in the centre and a charge of 0 or 1; angles settle to 0.3 degrees; the formula is good to 10%, and is refused where lone pairs are crowded; nuclei stand still at the end | `molecular_orbitals` | defined |
 | `covalent_bonds` | two protons with one or two electrons | a proof that they bind; the length, stiffness, and depth of the bond in hydrogen; why spins must be opposite | nuclei stand still, and electrons are slow | `schrodinger` | defined |
 | `conjugation` | electrons that step along a chain or around a ring of atoms | levels of chains and rings; the 4 k + 2 rule; bond orders | flat molecules with alternating bonds; the order of levels and not their energies | `molecular_orbitals` | defined |
 | `acids` | acids, bases, and water; concentrations | pH; the ionization of water; buffers | dilute solutions | `equilibrium` | defined |
@@ -254,8 +268,6 @@ These are known to science and are not in the library yet, or only in part. An
 [audit](../research/coverage/README.md) compares the library with outside lists, subject by subject,
 and proposes an order for filling the gaps:
 
-- **Rates from first principles.** Fermi's golden rule is used in several programs, and is not
-  derived from the Schrodinger equation.
 - **Quantum fields in general.** Electrodynamics has two processes at the lowest order and the
   magnetism of the electron, whose higher terms are quoted and not derived. The masses of
   hadrons are quoted too, as computing them takes a supercomputer.
@@ -273,8 +285,9 @@ and proposes an order for filling the gaps:
 - **Chemistry in water and on surfaces.** Solubility, vapour above mixtures, osmosis, hydrogen bonds,
   oxidation numbers, catalysts, rates from barriers, metal complexes, and the spectra of molecules
   are missing. So are the kinds of reactions of organic chemistry.
-- **Quantum information.** Lost coherence, teleportation, why states cannot be copied, algorithms,
-  and the correction of errors are missing.
+- **Quantum computers that make mistakes.** Codes are shown to mend errors on the qubits, but not
+  errors of the gates and measurements that do the mending. How large a code must grow for a given
+  machine is missing, and so are programs sent to real hardware.
 - **Matter in bulk.** Bands from a crystal, waves of atoms, semiconductor devices, plasma, glasses, and
   polymers are missing. Order is worked out for spins on a line and a flat sheet only, and not in
   three dimensions.
@@ -283,7 +296,6 @@ and proposes an order for filling the gaps:
 - **Slow noise.** Flicker noise, which grows towards low frequencies (1/f), has no program, and a
   world follows no random kicks. Nor can a `Quantity` know that two errors have the same cause;
   `errors` takes that from the program.
-- **Quantum error correction.** `decoherence` says how interference is lost, and not how to save it.
 - **The early universe.** The making of light nuclei, the background radiation's pattern,
   inflation, and the growth of galaxies are missing.
 - **Stars that age.** Fusion gives the power of a layer, but stars are still built from one rule
@@ -313,7 +325,11 @@ The library cannot define these, and does not guess:
 
 Known laws do not make everything computable. Describing many quantum particles exactly takes
 effort that grows exponentially with their number, so a glass of water cannot be simulated
-from its electrons. Turbulent and chaotic motion loses its predictability over time. Each
+from its electrons. A full state of qubits stops at 12 here if every outcome can happen, and only
+circuits without an eighth of a turn go further. Large magnets without a simple pattern, and the
+states behind the fractional quantum Hall effect, are out of reach for the same reason. A theorem
+about qubits is checked for the number of them that it names, and its docstring says why a finite
+check covers every state, where it does. Turbulent and chaotic motion loses its predictability over time. Each
 experiment uses the level of theory that suits it.
 
 ## Outside this map

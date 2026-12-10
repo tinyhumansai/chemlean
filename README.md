@@ -345,6 +345,23 @@ swing = nuclei.dodging_waves((O, 16), (H, 1), unpaired=1)
 assert abs(swing / measured_waves - 1) < exact("0.04")
 ```
 
+Molecules find their shape as well. Put the nuclei of ammonia down at uneven places, and their
+electrons push them into a low pyramid. Chemists get nearly the same angle by counting: groups of
+electrons around an atom keep as far apart as they can. Chemlean holds that rule against the nuclei:
+
+```python
+from chemlean import *
+
+bond_angle = use("bond_angles").bond_angle
+
+# One nitrogen with three hydrogens, which move until nothing pushes them any more.
+simulated = bond_angle.raw(N, (H, H, H))  # 104 degrees, and 106.7 when measured
+
+# Three bonds and one pair of electrons without a bond make four groups.
+counted = bond_angle(N, (H, H, H))  # 109.5 degrees
+assert abs(counted / simulated - 1) < exact("0.06")
+```
+
 ### Stars and black holes
 
 The same laws reach the sky. A white dwarf is what is left of a star like the Sun. Nothing holds it

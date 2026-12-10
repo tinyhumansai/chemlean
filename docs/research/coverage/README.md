@@ -14,8 +14,8 @@
    induction, and the magnetism of a spin were there. Magnetic materials, currents of any shape, the
    torque on a compass, coils in circuits, and charges that a field steers were not, and have been
    built since. Magnets that remember are still missing. See [Magnetism](#magnetism).
-3. **Of 101 named laws of physics and chemistry on an outside list, 53 are covered, 10 in part, and
-   38 not at all.** See [Named laws](named-laws.md).
+3. **Of 101 named laws of physics and chemistry on an outside list, 55 are covered, 9 in part, and
+   37 not at all.** See [Named laws](named-laws.md).
 4. **"Every row is defined" must not be read as "everything is covered".** The map says so, but its
    list of what is missing left out most of the gaps found here. They are now on it.
 5. **Almost every gap is ordinary work.** The gaps in [the order below](#what-to-build-in-order)
@@ -55,14 +55,14 @@ entries. This audit asks what is missing. It did not check again that what is th
 | Magnetism | Strong | `magnetism`, `currents`, `charges_in_fields`, `coils`, `magnetic_materials`, `lined_up_spins`, `magnetic_moments`, `superconductivity` | see [below](#magnetism) |
 | Light | Strong | `light`, `optics`, `polarization`, `lasers`, `photon_scattering` | how a prism spreads color, fibers, light that changes its own color in a crystal |
 | Relativity and gravity | Strong | `spacetime`, `relativity`, `curved_spacetime`, `einstein_equations`, `rotating_black_holes`, `gravitational_waves` | mergers, which need a supercomputer; neutron stars from inside |
-| Quantum mechanics | Strong | `schrodinger`, `dirac`, `perturbation`, `spin`, `angular_momentum` | scattering, changes over time that lead to the golden rule, phases from a closed path (Aharonov and Bohm) |
-| Quantum information | Part | `qubits`, `entanglement`, `nonlocality`, `mixed_states`, `measurement` | lost coherence, teleportation, why states cannot be copied, algorithms, correcting errors |
-| Cold atoms and quantum light | Missing | how bosons fill states, in `identical_particles` | condensates, cooling by lasers, single modes of light, superfluids |
+| Quantum mechanics | Strong | `schrodinger`, `dirac`, `perturbation`, `spin`, `angular_momentum`, `time_evolution`, `geometric_phase`, `path_integrals`, `many_particles` | scattering |
+| Quantum information | Strong | `qubits`, `physical_qubits`, `entanglement`, `nonlocality`, `mixed_states`, `measurement`, `open_systems`, `quantum_information`, `quantum_algorithms`, `stabilizers`, `error_correction` | gates and checks that fail, programs for real hardware |
+| Cold atoms and quantum light | Part | how bosons fill states, in `identical_particles`; single photons and an atom in a box, in `quantum_light` | condensates, cooling by lasers, superfluids |
 | Particles | Strong | `particles`, `hadrons`, `strong_force`, `weak_force`, `electroweak`, `neutrino_oscillation` | decays of the Higgs boson, quarks seen inside the proton, quantum fields in general |
 | Nuclei | Strong | `nuclides`, `binding`, `shell_model`, `decay`, `fission`, `nuclear_reactions` | the force between nucleons, nuclei that turn and ring as a whole, how radiation slows in matter, and dose |
 | Heat | Part | `thermodynamics`, `statistical_mechanics`, `gases`, `phases`, `heat_flow` | heat carried away by a moving fluid, boiling, the free energy of Helmholtz and Maxwell's relations, the third law, entropy as information |
 | Heat out of balance | Part | `diffusion`, `colliding_molecules` | mean free path, the Boltzmann equation, friction and heat flow of a gas, noise |
-| Phase transitions | Part | `phases`, `lined_up_spins` | critical points in three dimensions, most exponents, why unlike materials share them |
+| Phase transitions | Part | `phases`, `lined_up_spins`, `spin_chains` | critical points in three dimensions, most exponents, why unlike materials share them |
 | Fluids | Part | `fluids`, `viscous_flow`, `flowing_fluid`, `surfaces`, `blast_waves`, `moving_gas` | liquids that do not wet, the flow of rising warm fluid past its onset, lift, flow through sand, turbulence |
 | Solids | Part | `solids`, `conduction`, `superconductivity` | bands from a crystal, waves of atoms, the fractional Hall effect, semiconductor devices, bending and breaking |
 | Soft matter | Missing | - | polymers, liquid crystals, gels, glasses, foams |
@@ -122,6 +122,7 @@ chemistry beyond named, measured cases runs into that, so it needs a decision be
 | Splitting of spectral lines in a field (Zeeman) | `fine_structure` |
 | Why the electron has g = 2, and the small extra | `dirac` and `quantum_electrodynamics` |
 | Fields kept out of superconductors, flux in steps | `superconductivity` |
+| The phase that a hidden field gives a wave (Aharonov and Bohm) | `geometric_phase` |
 | Which atoms have unpaired electrons, and that oxygen is magnetic | `shells` and `molecular_orbitals` |
 
 ### What is missing
@@ -132,7 +133,6 @@ chemistry beyond named, measured cases runs into that, so it needs a decision be
 | Neighbours that point in opposite ways, and the magnetism of free electrons | most magnetic crystals, and most metals |
 | Light from charges that turn (Larmor, synchrotron) | antennas, and why atoms need quantum mechanics |
 | Fluids that carry current, plasma held by fields | the Sun, auroras, fusion machines |
-| The phase that a hidden field gives a wave (Aharonov and Bohm) | shows that potentials are more than a tool |
 
 ### Magnetic forces in a world with a clock
 
@@ -172,9 +172,7 @@ writes it.
 | `bands` | levels of a crystal, metals and insulators, junctions and transistors |
 | `waves_of_atoms` | sound in crystals, heat capacity when cold (Debye), expansion |
 | `plasma` | shielding, plasma waves, fluids that carry current, fusion in a machine |
-| `open_systems` | how coherence is lost |
-| `quantum_information` | teleportation, why states cannot be copied |
-| `scattering` | waves that bounce off a force, and the golden rule from the Schrodinger equation |
+| `scattering` | waves that bounce off a force |
 | `cold_atoms` | condensates, cooling by lasers, superfluids |
 | `radiating_charges` | light from charges that speed up, antennas, synchrotrons |
 
