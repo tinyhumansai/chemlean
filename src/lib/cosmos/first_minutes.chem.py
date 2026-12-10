@@ -353,8 +353,8 @@ def helium_share(families, ratio):
     The cause is the rule for the bottleneck. A deuteron survives a photon bath once fewer than
     one photon per baryon can split it, but then deuterium is only 0.2% of the neutrons (Saha
     balance), and neutrons are captured over the next minute as it builds up. At 75 keV the share
-    would be 0.2455, and at 70 keV 0.2353. Steigman (arXiv:0712.1100) has element building start only
-    once it is cooler than about 80 keV. The rule is not tuned to that: it is the one in the review.
+    would be 0.2455, and at 70 keV 0.2353. Steigman (arXiv:0712.1100) has element building start
+    only once it is cooler than about 80 keV. The rule is not tuned to that: it is the one in the review.
     Corrections to the weak rates, from radiation, the recoil of nucleons, and neutrinos that are
     still warmed a little, are left out. They would not help, as together they raise the helium, by
     1.84% (Pitrou et al., arXiv:1909.12046, Table 2).
@@ -421,7 +421,8 @@ def balance_of_neutrons_and_protons(ratio, temperature, families):
     Q is the mass difference of the neutron and proton. Approximate: to 3% where the weak rate
     is 20 times the expansion, and worse closer to freeze-out, as the ratio then lags behind.
     The steps in time deviate by 2.3% to 2.6% at the edge of the range for 2, 3, 4, and 10
-    families, and by 1.3% to 1.4% at 3 MeV. The 3% is set above the first of these, not above a theory.
+    families, and by 1.3% to 1.4% at 3 MeV. The 3% is set above the first of these, and not
+    from a theory.
     """
     expected = exp(-mass_difference / temperature)
     return abs(ratio - expected) < expected * 3 / 100
