@@ -101,8 +101,10 @@ def read_claim(text: str) -> Claim:
     if found is None:
         raise ChemError(f"a claim uses <=, <, >=, >, or ==, unlike {text!r}")
     relation, sign = found
-    left, right = _read(tree.left, text), _read(tree.comparators[0], text)
-    total = _add(right, left, -1)
+    try:
+        total = _add(_read(tree.comparators[0], text), _read(tree.left, text), -1)
+    except RecursionError as error:
+        raise ChemError(f"cannot read the claim {text!r}, which is nested too deeply") from error
     if not any(total):
         raise ChemError(f"{text!r} says nothing, as it is the same for every case")
     # One common factor takes out every fraction, and what the whole numbers share.
@@ -111,7 +113,11 @@ def read_claim(text: str) -> Claim:
     terms = sorted((powers, int(share * bottom) // shared) for powers, share in total.items())
     if relation == "==" and terms[0][1] < 0:  # Both sides may be swapped, so fix which is which.
         terms = [(powers, -share) for powers, share in terms]
-    return Claim(tuple(terms), relation)
+    _checked({powers: Fraction(share) for powers, share in terms})
+    claim = Claim(tuple(terms), relation)
+    if len(str(claim)) > _LONGEST:  # What is written to a record must be readable again.
+        raise ChemError(f"{text!r} has more than {_LONGEST} characters once it is multiplied out")
+    return claim
 
 
 def _read(node: ast.expr, text: str) -> Sum:
@@ -146,7 +152,8 @@ def _read(node: ast.expr, text: str) -> Sum:
         case ast.BinOp(op=ast.Pow(), left=left, right=ast.Constant(value=power)) if (
             type(power) is int and 0 <= power <= _HIGHEST
         ):
-            base, result = _read(left, text), {(): Fraction(1)}
+            base = _read(left, text)
+            result: Sum = {(): Fraction(1)}
             for _ in range(power):
                 result = _multiply(result, base)
             return result
@@ -178,14 +185,12 @@ def _multiply(one: Sum, other: Sum) -> Sum:
 
 def _checked(total: Sum) -> Sum:
     """Refuse a sum that has grown out of hand while it was worked out."""
-    if (
-        len(total) > _MOST_TERMS
-        or any(sum(power for _, power in powers) > _HIGHEST for powers in total)
-        or any(
-            max(x.numerator.bit_length(), x.denominator.bit_length()) > _MOST_BITS
-            for x in total.values()
-        )
-    ):
+    longest = max(
+        (max(x.numerator.bit_length(), x.denominator.bit_length()) for x in total.values()),
+        default=0,
+    )
+    highest = max((sum(power for _, power in powers) for powers in total), default=0)
+    if len(total) > _MOST_TERMS or highest > _HIGHEST or longest > _MOST_BITS:
         raise ChemError(
             f"this claim is too large: at most {_MOST_TERMS} terms, powers up to {_HIGHEST}, "
             f"and numbers of {_MOST_BITS} bits"

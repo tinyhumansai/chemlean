@@ -12,12 +12,13 @@ It never says that something is new. It says who was asked, and when.
 """
 
 import json
+import sys
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 
-from chemlean.claims import Claim, read_claim
+from chemlean.claims import Claim
 from chemlean.errors import ChemError
 from chemlean.questions import HOLDS, REJECTED, UNDECIDED, Question, Verdict
 
@@ -55,8 +56,8 @@ class Entry:
 
     verdict: Verdict
     """What becomes of the claim now. This is worked out, and not read."""
-    recorded: tuple[str, str | None] | None = None
-    """What the file says last: the fate, and the case that decided it."""
+    recorded: str | None = None
+    """What the file says last became of it."""
     notes: list[Note] = field(default_factory=list)
 
     def __str__(self) -> str:
@@ -68,11 +69,9 @@ class Entry:
         claim, now = self.verdict.claim, f"{self.verdict.fate} {self.verdict.why}"
         if self.recorded is None:
             return f"{claim} has a note, but the record does not say what became of it"
-        fate, case = self.recorded
-        if (fate, case) != (self.verdict.fate, self.verdict.case):
-            said = fate if case is None else f"{fate} by {case}"
-            return f"{claim} is recorded as {said}, but it is {now}; try it again to correct this"
-        if self.notes and fate != HOLDS:
+        if self.recorded != self.verdict.fate:
+            return f"{claim} is recorded as '{self.recorded}', but now it is {now}"
+        if self.notes and self.recorded != HOLDS:
             return f"{claim} has a note as if it held, but it is {now}"
         return None
 
@@ -80,29 +79,41 @@ class Entry:
 class Record:
     """What was tried for one question, kept in a file."""
 
-    def __init__(self, question: Question, path: Path) -> None:
+    def __init__(self, question: Question, path: Path, line: int = 1) -> None:
         """Read the file, if there is one, and judge every claim in it again."""
-        self.question, self.path = question, path
+        self.question, self.path, self.line = question, path, line
         self._entries: dict[Claim, Entry] = {}
         text = _read_text(path)
-        # A line is only whole with its end, as another program may be writing the last one.
-        for number, line in enumerate(text.splitlines(), 1):
-            if line.strip():
+        self._ends_well = not text or text.endswith("\n")
+        said: dict[Claim, tuple[str | None, str | None]] = {}
+        notes: dict[Claim, list[Note]] = {}
+        for number, written in enumerate(text.splitlines(), 1):
+            if written.strip():
                 try:
-                    self._take(line)
+                    claim, told = self._understand(written)
                 except ChemError as error:
                     raise ChemError(f"{path}:{number}: {error}") from error
-        self._ends_well = not text or text.endswith("\n")
+                said.setdefault(claim, (None, None))
+                if isinstance(told, Note):
+                    notes.setdefault(claim, []).append(told)
+                else:
+                    said[claim] = told
+        for claim, (fate, case) in said.items():
+            # The case that broke a claim once is the quickest way to see that it is broken.
+            entry = self._entries[claim] = Entry(question.judge(claim, case), fate)
+            entry.notes += dict.fromkeys(notes.get(claim, []))
 
     def __len__(self) -> int:
         """How many different claims were tried."""
         return len(self._entries)
 
     def __iter__(self) -> Iterator[Entry]:
-        return iter(self._entries.values())
+        self.question.rest_on()
+        return iter(list(self._entries.values()))
 
     def __getitem__(self, claim: str | Claim) -> Entry:
-        found = read_claim(claim) if isinstance(claim, str) else claim
+        found = self.question.read(str(claim))
+        self.question.rest_on()
         if found not in self._entries:
             raise ChemError(f"{found} was not tried yet")
         return self._entries[found]
@@ -112,17 +123,26 @@ class Record:
         """Every place where the file says something that does not hold up."""
         return [entry.problem for entry in self if entry.problem]
 
+    @property
+    def missed(self) -> list[Claim]:
+        """Claims that the question knows to hold, and that were not tried.
+
+        A search that did not come across what is known may have missed more.
+        """
+        return [claim for claim in self.question.known if claim not in self._entries]
+
     def try_claim(self, claim: str | Claim) -> Entry:
         """Judge a claim and write down what became of it, unless the file says so already."""
-        verdict = self.question.judge(claim)
-        entry = self._entries.get(verdict.claim)
-        now = verdict.fate, verdict.case
-        if entry is None or entry.recorded != now:
-            self._write({"claim": str(verdict.claim), "fate": verdict.fate, "case": verdict.case})
-            if entry is None:
-                entry = self._entries[verdict.claim] = Entry(verdict)
-                self._mark_known(entry)
-            entry.recorded = now
+        read = self.question.read(str(claim))
+        entry = self._entries.get(read)
+        if entry is None:
+            entry = Entry(self.question.judge(read))
+        if entry.recorded != entry.verdict.fate:
+            fate, case = entry.verdict.fate, entry.verdict.case
+            self._write({"claim": str(read), "fate": fate} | ({"case": case} if case else {}))
+            entry.recorded = fate
+            self._entries[read] = entry
+        self.question.rest_on()
         return entry
 
     def note(self, claim: str | Claim, kind: str, **told: str) -> Entry:
@@ -149,11 +169,7 @@ class Record:
         tries = f"{len(self)} {'claim' if len(self) == 1 else 'claims'} tried"
         return f"{tries}: {', '.join(counts)}"
 
-    def _mark_known(self, entry: Entry) -> None:
-        if entry.verdict.claim in self.question.known:
-            entry.notes.append(Note("known", (("where", "the question itself"),)))
-
-    def _take(self, line: str) -> None:
+    def _understand(self, line: str) -> tuple[Claim, Note | tuple[str, str | None]]:
         """Read one line. It may come from anyone, so nothing in it is taken on trust."""
         try:
             entry = json.loads(line)
@@ -161,27 +177,20 @@ class Record:
             raise ChemError("this line is not an entry of a record") from error
         if not isinstance(entry, dict):
             raise ChemError("this line is not an entry of a record")
-        asked, claim = entry.pop("question", None), entry.pop("claim", None)
+        asked, text = entry.pop("question", None), entry.pop("claim", None)
         if asked != self.question.name:
             raise ChemError(f"this is about question {asked!r}, and not '{self.question.name}'")
-        if not isinstance(claim, str):
+        if not isinstance(text, str):
             raise ChemError("this line has no claim")
-        read = read_claim(claim)
-        if read not in self._entries:
-            self._entries[read] = Entry(self.question.judge(read))
-            self._mark_known(self._entries[read])
-        found = self._entries[read]
+        claim = self.question.read(text)
         if "note" in entry:
-            note = _note(entry.pop("note"), entry)
-            if note not in found.notes:
-                found.notes.append(note)
-            return
+            return claim, _note(entry.pop("note"), entry)
         fate, case = entry.pop("fate", None), entry.pop("case", None)
         if entry or fate not in (REJECTED, UNDECIDED, HOLDS) or not isinstance(case, str | None):
             raise ChemError("an entry says what became of a claim, or has a note about it")
-        found.recorded = fate, case
+        return claim, (fate, case)
 
-    def _write(self, entry: dict[str, str | None]) -> None:
+    def _write(self, entry: dict[str, str]) -> None:
         line = json.dumps({"question": self.question.name, **entry}, ensure_ascii=False) + "\n"
         try:
             # One write at the end of the file, so that lines of two programs do not mix.
@@ -190,6 +199,23 @@ class Record:
         except OSError as error:
             raise ChemError(f"cannot write the record {self.path}: {error}") from error
         self._ends_well = True
+
+
+def record(question: Question, name: str) -> Record:
+    """Open the record of a question: a file beside the program, which is made when needed.
+
+    tried = record(sums, "sums.jsonl")
+    tried.try_claim("sum <= count**2")
+    print(tried)
+    """
+    caller = sys._getframe(1)
+    if not isinstance(question, Question):
+        raise ChemError("a record belongs to a question, so give it what `@question` made")
+    if not name.endswith(".jsonl") or Path(name).name != name:
+        raise ChemError(f"a record is a file beside the program, such as 'tried.jsonl': {name!r}")
+    program = caller.f_globals.get("__file__")
+    folder = Path(program).resolve().parent if program else Path()
+    return Record(question, folder / name, caller.f_lineno)
 
 
 def _read_text(path: Path) -> str:

@@ -6,11 +6,13 @@ tell true from false: it names claims that are known to hold, and claims that ar
 """
 
 from collections.abc import Callable, Iterable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass
+from keyword import iskeyword
+from random import Random
 
 from chemlean.claims import Claim, read_claim
 from chemlean.errors import ChemError
-from chemlean.evidence import Evidence, gather
+from chemlean.evidence import Evidence, gather, note
 from chemlean.units import Quantity, as_quantity
 
 REJECTED, UNDECIDED, HOLDS = "rejected", "undecided", "holds"
@@ -26,8 +28,6 @@ class Verdict:
     case: str | None
     """The case that broke the claim, or that could not be decided. `None` if it holds."""
     why: str
-    measured: bool = False
-    """Whether measured numbers were looked at, so that it stands only if their bounds do."""
 
     def __str__(self) -> str:
         return f"{self.claim}: {self.fate} {self.why}"
@@ -42,45 +42,76 @@ class Question:
     cases: Mapping[str, Mapping[str, Quantity]]
     evidence: Evidence
     """What the numbers in the cases rest on, and so whatever is found with them."""
-    known: frozenset[Claim] = field(default=frozenset())
-    """Claims that were known to hold before any search began."""
+    known: tuple[Claim, ...] = ()
+    """Claims that were known to hold before any search began, which a good search finds again."""
+    made_in: str | None = None
+    """The file that states this question."""
 
     @property
     def names(self) -> tuple[str, ...]:
         """The numbers that a claim may speak of."""
         return tuple(next(iter(self.cases.values())))
 
-    def judge(self, claim: str | Claim) -> Verdict:
-        """Try a claim on every case.
-
-        One case that breaks it is enough to reject it. If none does, but the bounds of some case
-        are too wide to tell, it is undecided. To hold in every case is not a proof for others.
-        """
-        claim = read_claim(claim) if isinstance(claim, str) else claim
+    def read(self, text: str) -> Claim:
+        """Read a claim, and refuse one that speaks of numbers which this question does not have."""
+        claim = read_claim(text)
         if unknown := sorted(claim.names - set(self.names)):
             raise ChemError(
                 f"question '{self.name}' has no {', '.join(unknown)}; "
                 f"a claim can speak of {', '.join(self.names)}"
             )
-        open_case, open_why, measured = None, "", False
-        for case, numbers in self.cases.items():
+        return claim
+
+    def judge(self, claim: str | Claim, first: str | None = None) -> Verdict:
+        """Try a claim on every case, beginning with the case `first` if one is named.
+
+        One case that breaks it is enough to reject it. If none does, but the bounds of some case
+        are too wide to tell, it is undecided. To hold in every case is not a proof for others.
+        """
+        claim = self.read(claim if isinstance(claim, str) else str(claim))
+        self.rest_on()
+        order = [first] * (first in self.cases) + [case for case in self.cases if case != first]
+        undecided: Verdict | None = None
+        for case in order:
+            numbers = self.cases[case]
             try:
                 difference = claim.difference(numbers)
             except ChemError as error:
-                # Every case has the same units, so this is the first case, and the claim is at fault.
+                # The units are the same in every case, so this says something about the claim.
                 return Verdict(claim, REJECTED, case, f"by its units: {error}")
-            measured |= difference.measured
             holds = claim.holds(difference)
             if holds is False:
                 shown = ", ".join(f"{name} = {numbers[name]}" for name in sorted(claim.names))
-                return Verdict(claim, REJECTED, case, f"by {case}, where {shown}", measured)
-            if holds is None and open_case is None:
-                open_case = case
-                open_why = f"at {case}, where the sides differ by {difference}"
-        if open_case is not None:
-            return Verdict(claim, UNDECIDED, open_case, open_why, measured)
-        count = len(self.cases)
-        return Verdict(claim, HOLDS, None, f"in all {count} cases", measured)
+                return Verdict(claim, REJECTED, case, f"by {case}, where {shown}")
+            if holds is None and undecided is None:
+                why = f"at {case}, where the sides differ by {difference}"
+                undecided = Verdict(claim, UNDECIDED, case, why)
+        return undecided or Verdict(claim, HOLDS, None, f"in all {len(self.cases)} cases")
+
+    def shuffled(self, seed: int) -> "Question":
+        """The same question with each number dealt out again among the cases, as a control.
+
+        This breaks every link between the numbers. So a claim that holds here too says something
+        about the numbers one by one, and nothing about how they go together.
+        """
+        generator, columns = Random(seed), {}
+        for name in self.names:
+            column = [numbers[name] for numbers in self.cases.values()]
+            for last in range(len(column) - 1, 0, -1):
+                # Python promises these bits for a seed, and not the order that `shuffle` gives.
+                other = generator.getrandbits(64) * (last + 1) >> 64
+                column[last], column[other] = column[other], column[last]
+            columns[name] = column
+        cases = {
+            case: {name: column[i] for name, column in columns.items()}
+            for i, case in enumerate(self.cases)
+        }
+        return Question(f"{self.name} shuffled", self.statement, cases, self.evidence)
+
+    def rest_on(self) -> None:
+        """Tell the claim that is being checked what the numbers of this question rest on."""
+        on = self.evidence
+        note(measured=on.measured, agreement=on.agreement, reduction=on.reduction, steps=on.steps)
 
 
 Cases = Callable[[], Mapping[str, Mapping[str, object]]]
@@ -113,7 +144,12 @@ def question(*, holds: Iterable[str], fails: Iterable[str]) -> Callable[[Cases],
             )
         with gather(f"question '{name}'") as evidence:
             table = _table(name, cases())
-        result = Question(name, statement, table, evidence, frozenset(map(read_claim, right)))
+        numbers = [number for row in table.values() for number in row.values()]
+        evidence.measured |= any(number.measured for number in numbers)
+        code = getattr(cases, "__code__", None)
+        made_in = code.co_filename if code else None
+        known = tuple(map(read_claim, right))
+        result = Question(name, statement, table, evidence, known, made_in)
         for claims, fate in (right, HOLDS), (wrong, REJECTED):
             for claim in claims:
                 verdict = result.judge(claim)
@@ -145,7 +181,7 @@ def _table(name: str, cases: object) -> dict[str, dict[str, Quantity]]:
                     f"{word!r} of {case} in question '{name}' is not an exact number or quantity: "
                     f"{value!r}"
                 )
-            if not isinstance(word, str) or not word.isidentifier():
+            if not isinstance(word, str) or not word.isidentifier() or iskeyword(word):
                 raise ChemError(f"{word!r} in question '{name}' is not a name that a claim can use")
             row[word] = number
         first = first or row
@@ -154,7 +190,7 @@ def _table(name: str, cases: object) -> dict[str, dict[str, Quantity]]:
         for word, number in row.items():
             if number.dimension != first[word].dimension:
                 raise ChemError(
-                    f"{word!r} of {case} in question '{name}' has another unit than in the first case"
+                    f"{word!r} of {case} in question '{name}' has another unit than the first case"
                 )
         table[case] = row
     return table
