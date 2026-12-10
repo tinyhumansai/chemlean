@@ -301,9 +301,9 @@ def a_chain_agrees_in_the_ring_where_it_is_long_enough():
         and not chain_pair.applies(cold, 3)
         and not chain_pair.applies(exact("1/2"), 4)
         and chain_pair.gap(cold, 3).most > exact("0.1")
-        and chain_pair.applies(exact("0.28"), 3)
-        and chain_pair.gap(exact("0.28"), 3).most < exact("0.005")
-        and not chain_pair.applies(exact("0.26"), 3)
+        and chain_pair.applies(exact("0.34"), 3)
+        and chain_pair.gap(exact("0.34"), 3).most < exact("0.005")
+        and not chain_pair.applies(exact("0.32"), 3)
     )
 
 
