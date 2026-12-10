@@ -362,7 +362,9 @@ class Integrals:
         """
         ends = [min(xs) + max(xs) for xs in zip(*(s.place for s in self.shells), strict=True)]
         alike = [(tuple(s.exponents), tuple(map(tuple, s.weights))) for s in self.shells]
-        known = {(s.place, same): a for a, (s, same) in enumerate(zip(self.shells, alike))}
+        known = {
+            (s.place, same): a for a, (s, same) in enumerate(zip(self.shells, alike, strict=True))
+        }
         found = []
         for flips in _product((0, 1), repeat=3):
             partners = []
