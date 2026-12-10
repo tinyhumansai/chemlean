@@ -400,7 +400,7 @@ def the_ratios_close_in_from_both_sides():
     published = exact("4.669201609")
     return (
         _ratios[0] > published > _ratios[3]
-        and _ratios[4] > published
+        and _ratios[4] < published
         and (abs(_ratios[-1] - published) < abs(_ratios[-2] - published) / 4)
     )
 
