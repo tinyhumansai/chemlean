@@ -444,3 +444,63 @@ def the_arrows_give_both_adducts_from_one_cation_and_a_proton_at_the_other_end_g
         < exact("1e-6")
         and _conjugation.shared_energy(levels, electrons) > 0
     )
+
+
+# Hydrogen bromide on 1,3-butadiene, OpenStax, Organic Chemistry (McMurry), section 14.3,
+# https://openstax.org/books/organic-chemistry/pages/14-3-kinetic-versus-thermodynamic-control-of-reactions
+# (opened): "addition of HBr to 1,3-butadiene at 0 C yields a 71 : 29 mixture of 1,2 and 1,4
+# adducts" and "the same reaction carried out at 40 C yields a 15 : 85 mixture"; at 40 C "the
+# addition process [becomes] reversible", and heating the 0 C mixture to 40 C in HBr slowly moves it
+# from 71 : 29 to 15 : 85. The page gives whole percentages and no error, so one unit in the
+# last digit is assumed. The temperatures are taken as exact.
+_OPENSTAX = "OpenStax, Organic Chemistry, 14.3, https://openstax.org/books/organic-chemistry/pages/14-3-kinetic-versus-thermodynamic-control-of-reactions"
+_cold_12, _cold_14 = measured("71(1)", _OPENSTAX), measured("29(1)", _OPENSTAX)
+_warm_12, _warm_14 = measured("15(1)", _OPENSTAX), measured("85(1)", _OPENSTAX)
+_ICE, _WARM = quantity("273.15 K"), quantity("313.15 K")
+
+
+@theorem
+def hydrogen_bromide_on_butadiene_leads_by_two_kilojoules_cold_and_trails_by_four_and_a_half_warm():
+    """71 : 29 at 0 C is a barrier gap of 2.0 kJ/mol, and 15 : 85 at 40 C an energy gap of 4.5.
+
+    The 1,2 adduct is made faster, by a barrier lower by 2.0(1) kJ/mol, but it is the less
+    stable one, by 4.5(2) kJ/mol, so the order of the two reverses. Each gap is the one number that
+    its ratio gives: the formula is used to read it, so this does not test the formula. What it
+    shows is how small the gaps are: 2 kJ/mol is under the 2.5 of RT, and a ratio so close to 1
+    needs the energies to 1 kJ/mol to be told apart. The bounds are those of whole percentages.
+    """
+    barrier_gap = gap_from_ratio(_cold_12 / _cold_14, _ICE)
+    energy_gap = gap_from_ratio(_warm_14 / _warm_12, _WARM)
+    return (
+        quantity("1.9 kJ/mol") < barrier_gap < quantity("2.2 kJ/mol")
+        and quantity("4.2 kJ/mol") < energy_gap < quantity("4.9 kJ/mol")
+        and barrier_gap < energy_gap
+    )
+
+
+@theorem
+def raw_steps_with_those_gaps_make_71_to_29_early_and_15_to_85_late_and_say_how_long_each_lasts():
+    """With a barrier of 70 kJ/mol assumed, the raw run is 71 : 29 at 0 C and 15 : 85 at 40 C.
+
+    Only the two gaps are measured (see above). The barrier of 70 kJ/mol and the energies of the
+    adducts (-0.5 and -5 kJ/mol from the cation) are assumed, so the times set by them are not
+    measured: they scale as exp(barrier / RT). What does not depend on that: the ratio of the
+    settling time to the time that the first ratio lasts, which is over 500 at 40 C.
+    Reading the gaps from the middle of the bounds, a lead for 1,2 of 71 : 29 shows at 0 C
+    within the window, and at 40 C the same window gives 69 : 31, not yet 15 : 85.
+    """
+    barrier_gap = gap_from_ratio(_simulation.middle(_cold_12 / _cold_14), _ICE)
+    energy_gap = gap_from_ratio(_simulation.middle(_warm_14 / _warm_12), _WARM)
+    way = (70 * _KJ, 70 * _KJ + barrier_gap, -5 * _KJ + energy_gap, -5 * _KJ)
+    cold, warm = (*way, _ICE), (*way, _WARM)
+    window = kinetic_lasts(*cold) / 2
+    settled = settles_after(*warm) * exact("1.01")
+    first = _let_both_run(*cold, window)
+    last = _let_both_run(*warm, settled)
+    return (
+        kinetic_ratio.applies(*cold, window)
+        and thermodynamic_ratio.applies(*warm, settled)
+        and abs(first - exact(71) / 29) < exact("0.05") * first
+        and abs(last - exact(15) / 85) < exact("0.02") * last
+        and settles_after(*warm) > 500 * kinetic_lasts(*warm)
+    )
