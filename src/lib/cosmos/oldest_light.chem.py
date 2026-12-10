@@ -126,8 +126,7 @@ def photon_density(temperature):
 def saha_factor(temperature, binding=_binding):
     """What a free electron and ion need, in number per volume, to meet and stay free."""
     _need_positive(_K, temperature=temperature)
-    thermal = 2 * pi * _electron * _k * temperature / _h**2
-    return sqrt(thermal) ** 3 * exp(-binding / (_k * temperature))
+    return _stat.parted(_electron, binding, temperature)
 
 
 def ionised_share(temperature, atoms):
