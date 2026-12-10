@@ -561,8 +561,8 @@ def a_star_brightens_because_its_middle_runs_out_of_particles():
 def what_burned_is_what_shone():
     """The hydrogen that is gone, times what each kilogram gives, is all the light since its birth.
 
-    The light is added up from stars at five ages, and three of them are not where the steps were. Protons do
-    nearly all of it, so the rate for carbon is left out, and that costs under 1%.
+    The light is added up from stars at five ages, and three of them are not where the steps were.
+    Protons do nearly all of it, so the rate for carbon is left out, and that costs under 1%.
     """
     inside = _today.inside
     gone = [a - b for a, b in zip(_young.hydrogen, _today.hydrogen, strict=True)]
