@@ -1,7 +1,8 @@
 # Proofs of six laws about flat molecules
 
-Part of [the search for laws about flat molecules](README.md). These are proofs by hand. Nobody outside this
-project has read them, and no proof checker has. Steps that a machine can test were tested, as said below.
+Part of [the search for laws about flat molecules](README.md). These are proofs by hand. A second AI
+agent was asked to find faults in them, and found steps to spell out but none that fail. No mathematician has read them, and no proof checker
+has. Steps that a machine can test were tested, as said below.
 
 ## Words and tools
 
@@ -11,7 +12,8 @@ the table with a 1 for each link, which is what mathematicians study. Below, `A`
 its eigenvalue, so the law about `high` is about eigenvalues under -1.
 
 - `high`, `low`: levels under -1, and over 1. `weak`: strictly between. `zero`: at 0. `bonds`: the most double bonds.
-- **Interlacing.** Take one atom away. Then the number of levels in any one of these ranges falls by at most one.
+- **Interlacing.** Take one atom away. Then the number of levels in any one of these ranges falls by at most one. The number on one side
+  of a value never rises.
 - **Pivots** (Sylvester). Take an atom, or a group, whose own part of `A - x` has no level at zero. Then the count of
   levels under, at, and over `x` is that of the part, plus that of what is left after it is eliminated.
 - A **leaf** is an atom with one link. A **ring atom** lies on a ring.
@@ -22,7 +24,7 @@ Each proof goes by size: suppose that the law holds for all smaller molecules.
 
 ## 1. `3 * high <= m + 1`, for every molecule in one piece
 
-Here two atoms may have several links, and an atom may be linked to itself, which adds 2 to its place in `A`. That
+Here two atoms may have several links, and an atom may be linked to itself, which adds 2 to its place in `A` and counts as one link. That
 makes the law stronger, and the proof needs it.
 
 Walk from any atom as deep as possible, going back only when stuck. This gives a tree in which every other link
@@ -40,7 +42,7 @@ one link between them have none either.
 - **`u` has 3 links or more.** Take it away.
 - **`w` has 3 links or more.** Take it away.
 - **Otherwise** `u` has two links, to `w` and to `v` above it, and `w` has at most one more, which we call `f`. The same is true
-  for any other pair below `v`, or one of the cases above applies to it.
+  for any other pair below `v`, or one of the cases above applies to it. Single atoms below `v` end up alone or tied to one above.
   - If `f` does not lead above `v`, take `v` away. The links `v-u` and `u-w` go, and one that leads up from `v`. The pair `u`, `w` has
     no level under -1. If nothing is above `v`, then `high <= 1` and `m >= 2`.
   - If `f` leads above `v` and `v` has 3 links or more, take `v` away.
@@ -73,7 +75,7 @@ Taking an atom away is enough if `g` links are lost, `c` pieces that matter are 
 **A.** A ring atom with two links, or with three but leaving one piece: `c = 1` and `g >= 2`.
 
 **B.** Suppose that there is no such ring atom. Then each ring atom has a third link that leads to a part of its own, and no two rings
-touch. Some ring has at most one atom whose part contains a ring. The other parts are trees. If there is no ring at
+touch, as an atom in both would leave one piece. Some ring has at most one atom whose part contains a ring. The other parts are trees. If there is no ring at
 all, start from a leaf as the top of the tree.
 
 **Cut a tree back.** Let `w` be the deepest leaf in such a tree, and `v` two above it, if `v` has a link that leads up. Below `v` are one or two of these:
@@ -106,13 +108,13 @@ perhaps one, is a single atom, a pair, or a fork.
     Eliminate twice, which takes the rest of the ring, `y`, and its neighbour `z` in `H`. With `d` links at `z`, `3 * zero <= 3 + (m - 4 - d) + 3 * (d - 1) <= m + 2`. ∎
 
 No atom has more than three links, so `m <= 3 * atoms / 2`, and this gives `zero <= atoms / 2 + 1`. That was
-[known](README.md#what-was-known), and this law says more unless all atoms have three links.
+[known](README.md#what-was-known), and this law says more when enough atoms have fewer than three links. For trees it was known too.
 
 ## 5. `2 * zero + bonds <= m + 2`, with at most three links for each atom
 
-The same steps. With a leaf, `bonds` falls by exactly one: `2 * c + 1 <= d + 2`, as `c <= d - 1 <= 2`. With an atom that has three links and can go, the left side falls by
+The same steps. One atom has 2 on both sides. With a leaf, `bonds` falls by exactly one: `2 * c + 1 <= d + 2`, as `c <= d - 1 <= 2`. With an atom that has three links and can go, the left side falls by
 at most 3. A ring of `k` has `2 * 2 + k / 2 <= k + 2` if 4 divides `k`, and otherwise no level at zero. For a ring at the end with `k` odd, `2 + (k + 1) / 2 <= k + 1`. With `k >= 6` and
-even, `4 + k / 2 <= k + 1`. With `k = 4`, `zero` falls by 1 and `bonds` by at most 3, as `z` and the ring take part in at most 3. So `5 + 2 * c <= d + 4 + 2`, as
+even, `4 + k / 2 <= k + 1`. With `k = 4`, `zero` falls by 1 and `bonds` by at most 3, as each link that is lost meets `y`, `z`, or the atom across the ring from `y`. So `5 + 2 * c <= d + 4 + 2`, as
 `c <= d - 1` and `d <= 3`. ∎
 
 ## 6. `high <= bonds` and `low <= bonds`, with at most three links for each atom
@@ -123,8 +125,9 @@ lie from -1 to 1. So a piece with `n` atoms has at most `n / 2` levels over 1, a
 By the theorem of Tutte and Berge there is a set `S` of atoms, so that `bonds` is the size of `S` plus half the atoms of each piece that is left
 without it, rounded down. Put `S` back. Each atom adds at most one level over 1. ∎
 
-Without the limit on links it is false. A graph by Hoffman and Singleton has 50 atoms with 7 links each, and levels 7 (once), 2 (28 times), and -3 (21
-times). So 29 lie over 1, and there are only 25 double bonds. We do not know whether 4, 5, or 6 links are enough to break it.
+The limit on links is needed. `flat_molecules` has a molecule of 15 atoms with at most 4 links each, 8 levels under -1, and only 7 double
+bonds. For levels over 1 we know only an example with 7 links for each atom, by Hoffman and Singleton. It has 50 atoms and levels 7
+(once), 2 (28 times), and -3 (21 times). So 29 lie over 1, and there are at most 25 double bonds. We do not know whether 4, 5, or 6 links can break `low <= bonds`.
 
 ## What was tested
 

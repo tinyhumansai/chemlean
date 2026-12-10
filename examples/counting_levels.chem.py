@@ -83,6 +83,8 @@ def guesses():
 
 tried = record(counted_levels, "counting_levels.jsonl")
 
+# These two were known for trees, which are molecules without rings.
+_KNOWN_FOR_TREES = ("3 * zero <= links + 3", "2 * zero + bonds <= links + 2")
 # Each of these follows from a law of `flat_molecules`, with its proof in `docs/research`.
 _PROVED = (
     "3 * high <= links + 1",
@@ -119,12 +121,44 @@ def the_hunt_was_needed():
     return all(counted_levels.judge(claim).case == case for claim, case in broken_by.items())
 
 
+# Prints:
+#
+#     192 claims tried: 92 rejected, 0 undecided, 100 hold
+#
+#     Broken only by a larger molecule:
+#       3 * low <= 1 + links: a ring of seven
+#       bonds + 2 * low <= 2 + links: ten atoms
+#       2 * bonds + low <= 3 + links: ten atoms
+#       weak <= 1 + bonds: nine atoms
+#       links <= 3 * bonds + zero: sixteen atoms
+#       links <= 1 + 3 * bonds + zero: sixteen atoms
+#       links <= 2 + 3 * bonds + zero: 22 atoms
+#
+#     Proved:
+#       3 * high <= links + 1
+#       weak + bonds <= links + 1
+#       2 * weak <= links + 2
+#       3 * zero <= links + 3
+#       2 * zero + bonds <= links + 2
+#       high <= bonds
+#       low <= bonds
+#
+#     Open:
+#       zero <= bonds + 1
+#       3 * weak <= atoms + 2 * bonds
+#       links <= 3 * bonds + high
+#       links <= 3 * bonds + low
+#       links <= 3 * bonds + weak
+#
 @main
 def search_and_say_what_is_left():
     for guess in guesses():
         tried.try_claim(guess)
     for claim in _PROVED:
-        tried.note(claim, "not found", where="two web search engines", on="2026-12-10")
+        where = "two web search engines"
+        if claim in _KNOWN_FOR_TREES:
+            where += ", except for trees: https://doi.org/10.1016/j.laa.2004.10.024"
+        tried.note(claim, "not found", where=where, on="2026-12-10")
     for claim in _OPEN:
         tried.note(claim, "survived", attempt=_HUNT)
     print(tried)

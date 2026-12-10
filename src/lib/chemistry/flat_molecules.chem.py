@@ -203,6 +203,13 @@ heawood = (14, ring(14)[1] + [(i, (i + 5) % 14) for i in range(0, 14, 2)])
 three_to_three = (6, [(a, b) for a in range(3) for b in range(3, 6)])
 
 
+# Fifteen atoms in one piece, with at most four links each.
+_four_links = (
+    "0-1 0-5 0-6 0-13 1-8 1-13 1-14 2-3 2-5 2-8 3-4 3-8 3-12 4-6 4-7 4-12 5-6 6-7 "
+    "7-9 7-10 8-14 9-10 9-11 9-14 10-13 11-12 11-14"
+)
+
+
 def _with_longer_link(count, links, which):
     """The same molecule with three more atoms inside one of its links."""
     a, b = links[which]
@@ -273,6 +280,18 @@ def two_molecules_are_not_one():
         not one_high_level_takes_three_links.applies(*apart)
         and not weak_levels_and_double_bonds_share_the_links.applies(*apart)
         and 3 * high_levels(*apart) > 4 + 1
+    )
+
+
+@theorem
+def four_links_allow_more_high_levels_than_double_bonds():
+    """Eight levels lie above 1 here, and only seven double bonds can be drawn."""
+    links = [tuple(int(atom) for atom in link.split("-")) for link in _four_links.split()]
+    return (
+        not outer_levels_need_double_bonds.applies(15, links)
+        and max(sum(a in link for link in links) for a in range(15)) == 4
+        and high_levels(15, links) == 8
+        and double_bonds(15, links) == 7
     )
 
 

@@ -16,7 +16,8 @@ let a program guess laws about flat carbon molecules, hunt for what breaks them,
 2. **Small molecules mislead, again.** Guesses that held for more than a million molecules were false.
 3. **The hunt decides more than the guessing.** Of 2,687 guesses that were true up to 14 atoms, 714 fell in the first
    forty seconds, to molecules that were larger or chosen for being odd.
-4. **Our own proofs needed a second look.** Two were wrong at first, for laws that are true.
+4. **Our own proofs needed a second look.** Two were wrong at first, for laws that are true. An agent that was told to find faults
+   then read them all. It found none that fail, and corrected what we had said about earlier work.
 
 ## What is counted
 
@@ -33,12 +34,12 @@ numbers, so each guess is decided exactly, where a guess about energies can depe
 | `3 * high <= links + 1` | any molecule in one piece | [1](proofs.md#1-3--high--m--1-for-every-molecule-in-one-piece) | no |
 | `weak + bonds <= links + 1` | any molecule in one piece | [2](proofs.md#2-weak--bonds--m--1-for-every-molecule-in-one-piece) | no |
 | `2 * weak <= links + 2` | in one piece, at most 3 links each | [3](proofs.md#3-2--weak--m--2-with-at-most-three-links-for-each-atom) | no |
-| `3 * zero <= links + 3` | in one piece, at most 3 links each | [4](proofs.md#4-3--zero--m--3-with-at-most-three-links-for-each-atom) | a weaker one |
-| `2 * zero + bonds <= links + 2` | in one piece, at most 3 links each | [5](proofs.md#5-2--zero--bonds--m--2-with-at-most-three-links-for-each-atom) | no |
+| `3 * zero <= links + 3` | in one piece, at most 3 links each | [4](proofs.md#4-3--zero--m--3-with-at-most-three-links-for-each-atom) | for trees, and a weaker one for all |
+| `2 * zero + bonds <= links + 2` | in one piece, at most 3 links each | [5](proofs.md#5-2--zero--bonds--m--2-with-at-most-three-links-for-each-atom) | for trees |
 | `high <= bonds`, `low <= bonds` | at most 3 links each | [6](proofs.md#6-high--bonds-and-low--bonds-with-at-most-three-links-for-each-atom), from a theorem of 2025 | no |
 
-Each bound is reached by some molecule, so no number in it can be lowered. "No" means that six searches with two web search engines on
-2026-12-10 did not show it. A library may well have it, perhaps in other words. The proofs are short, and someone who works on
+Each bound is reached by some molecule, so no number in it can be lowered. "No" means that about ten searches with two web search engines on
+2026-12-10, and a few more by a second agent, did not show it. A library may well have it, perhaps in other words. The proofs are short, and someone who works on
 such levels might call them exercises.
 
 What they say about chemistry is modest. They bound how many electrons a flat molecule can hold loosely, whatever its
@@ -98,9 +99,10 @@ should be read as not broken yet.**
 - The middle levels of every such molecule but Heawood's graph lie from -1 to 1: [Acharya, Jeter, and Jiang
   2025](https://arxiv.org/abs/2502.13139), after a conjecture of Fowler and Pisanski. Law 6 rests on it.
 - Molecules with three links on each atom and no weak level at all are [all known](https://arxiv.org/html/2409.02678v1).
-- If atoms have at most `d` links, the levels at zero are at most `((d - 2) * atoms + 2) / (d - 1)`. This follows from a bound on
-  [zero forcing](https://www.sciencedirect.com/science/article/abs/pii/S0166218X25004421), which is never below the number of levels at zero. For three links that is `atoms / 2 + 1`.
-  Law 4 gives the same if all atoms have three links, and less otherwise.
+- In one piece, with at most `d` links for each atom, the levels at zero are at most `((d - 2) * atoms + 2) / (d - 1)`: [Wang and Guo
+  2019](https://doi.org/10.1016/j.laa.2019.09.007). For three links that is `atoms / 2 + 1`. Law 4 gives the same if all atoms have three links, and less when enough have fewer.
+- For trees, laws 4 and 5 both follow from a result of [Fiorini, Gutman, and Sciriha 2005](https://doi.org/10.1016/j.laa.2004.10.024). What we did not find is the same for
+  molecules with rings.
 - The count of levels above or below zero differs from the most double bonds by at most the number of rings: [Fan and Wang
   2014](https://arxiv.org/abs/1409.5328).
 - No level of a tree with more than 6 atoms, apart from those at 0, 1, and -1, is repeated for more than a third of the atoms: [Rowlinson

@@ -193,8 +193,8 @@
 {"question": "counted_levels", "claim": "3 * high <= 1 + links", "note": "not found", "where": "two web search engines", "on": "2026-12-10"}
 {"question": "counted_levels", "claim": "bonds + weak <= 1 + links", "note": "not found", "where": "two web search engines", "on": "2026-12-10"}
 {"question": "counted_levels", "claim": "2 * weak <= 2 + links", "note": "not found", "where": "two web search engines", "on": "2026-12-10"}
-{"question": "counted_levels", "claim": "3 * zero <= 3 + links", "note": "not found", "where": "two web search engines", "on": "2026-12-10"}
-{"question": "counted_levels", "claim": "bonds + 2 * zero <= 2 + links", "note": "not found", "where": "two web search engines", "on": "2026-12-10"}
+{"question": "counted_levels", "claim": "3 * zero <= 3 + links", "note": "not found", "where": "two web search engines, except for trees: https://doi.org/10.1016/j.laa.2004.10.024", "on": "2026-12-10"}
+{"question": "counted_levels", "claim": "bonds + 2 * zero <= 2 + links", "note": "not found", "where": "two web search engines, except for trees: https://doi.org/10.1016/j.laa.2004.10.024", "on": "2026-12-10"}
 {"question": "counted_levels", "claim": "high <= bonds", "note": "not found", "where": "two web search engines", "on": "2026-12-10"}
 {"question": "counted_levels", "claim": "low <= bonds", "note": "not found", "where": "two web search engines", "on": "2026-12-10"}
 {"question": "counted_levels", "claim": "zero <= 1 + bonds", "note": "survived", "attempt": "every way to link 2 to 17 atoms, all molecules of 18, 20, and 22 atoms with three links each, all trees to 22 atoms, and 150 climbs toward a counterexample"}
