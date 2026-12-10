@@ -526,7 +526,8 @@ def deuterium_weighs_ordinary_matter():
     """The more nucleons there were, the more of it burned. A tenth more leaves 14% to 18% less.
 
     So it tells how much ordinary matter there is, and agrees with the oldest light, which knows
-    nothing of nuclei. That is a sixth of what galaxies need, so the rest is something else.
+    nothing of nuclei. It is about a sixth of all the matter that pulls, so most of that is
+    something else.
     """
     more = burn(ratio=nucleons_per_photon * exact("1.1"))
     left = _for_each_proton(more)[0] / _for_each_proton(_usual)[0]

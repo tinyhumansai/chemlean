@@ -232,11 +232,12 @@ def one_electron_in_eight_was_still_free():
 def some_electrons_were_never_caught():
     """By a redshift of 400 the gas is too thin, and about one in 1700 stays free for good.
 
-    A balance would have left none in the whole visible universe. Later, these few helped the first
-    stars to form, as hydrogen needs a free electron to pair up into molecules.
+    A balance would have left fewer than one in 10^21. Later, these few helped the first stars to
+    form, as hydrogen out there needs a free electron to pair up into molecules.
     """
-    left = _path[-1][1]
-    return exact("1/2000") < left < exact("1/1500")
+    z, left = _path[-1]
+    saha = _oldest.ionised_share(_warm * (1 + z), _oldest.hydrogen_atoms(z))
+    return exact("1/2000") < left < exact("1/1500") and saha < exact("1e-21")
 
 
 @theorem

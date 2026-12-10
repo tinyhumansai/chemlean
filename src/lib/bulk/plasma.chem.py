@@ -511,7 +511,7 @@ def saha_is_half_ionized_at_3700_kelvin_but_last_scattering_is_not_that_moment()
     Light last scattered at a redshift of 1089.92 +- 0.25 (Planck), or 2973 K. That is when the
     chance for a photon to scatter again falls to one, which is not when the gas is half ionized,
     so the two temperatures are not set against each other. At 2973 K Saha leaves 0.4% ionized.
-    What the true share is there takes Peebles's rate equations, which are not here; the
+    The true share there is 13%, which `first_atoms` works out from how fast atoms can form: the
     gas stays ionized longer than Saha says because it cannot keep up as it cools.
     """
     middle_, spread = _BARYONS.value, _BARYONS.error

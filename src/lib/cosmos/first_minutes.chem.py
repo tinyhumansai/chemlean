@@ -420,9 +420,9 @@ def deuterium_per_neutron(temperature, ratio, protons):
 
     `protons` is the share of baryons that are protons, and `ratio` is baryons per photon at that
     time. It was higher than today until the last electron pairs had warmed the light: by a fifth at
-    100 keV, and a tenth at 82 keV. Neutron, proton, and deuteron share one chemical balance, which weighs spin states (3 for
-    the deuteron, 2 each for the others) and the energy B that binds it, against the room
-    that free ones have.
+    100 keV, and a tenth at 82 keV. Neutron, proton, and deuteron share one chemical balance, which
+    weighs spin states (3 for the deuteron, 2 each for the others) and the energy B that binds it,
+    against the room that free ones have.
     """
     _need_positive(_ENERGY, temperature=temperature)
     _need_positive(_NONE, baryons_per_photon=ratio)
