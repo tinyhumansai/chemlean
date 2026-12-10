@@ -350,14 +350,26 @@ def _swaying_three(atoms):
     return zero_point(atoms) - sum(map(zero_point, pairs)) + single
 
 
+def _corners(atoms):
+    """The squares of the three sides, and 1 + 3 cos a cos b cos c for the three angles."""
+    places = [place for _, _, place in atoms]
+    sides = [_apart(places[j], places[i]) for i, j in ((0, 1), (1, 2), (2, 0))]
+    squares = [_dot(side, side) for side in sides]
+    # At each corner, the angle between two sides that both start there.
+    bends = [-_dot(sides[k], sides[k - 1]) for k in range(3)]
+    turned = 3 * bends[0] * bends[1] * bends[2] / (squares[0] * squares[1] * squares[2])
+    return squares, 1 + turned
+
+
 def _three_loose(atoms):
-    """For each two of the three atoms, the product of their polarizability volumes is at most
-    1/1000 of the sixth power of their distance, as it is for argon atoms in contact."""
-    gaps = []
-    for i, j in ((0, 1), (0, 2), (1, 2)):
-        away = _apart(atoms[i][2], atoms[j][2])
-        gaps.append(1000 * atoms[i][0] * atoms[j][0] <= _dot(away, away) ** 3)
-    return all(gaps)
+    """For each two atoms, the product of their volumes is at most 1/100000 of r^6, and
+    1 + 3 cos a cos b cos c is at least 3/4 in size, away from the angles where it is zero."""
+    squares, turned = _corners(atoms)
+    volumes = [volume for volume, _, _ in atoms]
+    gaps = zip(((0, 1), (1, 2), (2, 0)), squares, strict=True)
+    return abs(turned) >= exact("3/4") and all(
+        100000 * volumes[i] * volumes[j] <= square**3 for (i, j), square in gaps
+    )
 
 
 def three_constant(one, two, three):
@@ -378,7 +390,7 @@ def _triangle(side, other=None, height=None):
 
 
 _small = quantity("1.664e-30 m^3")  # As argon.
-_near = quantity("0.5 nm")
+_near = quantity("0.9 nm")
 
 
 @reduction(
@@ -407,16 +419,12 @@ def axilrod_teller(atoms):
     The three angles and sides are those of their triangle. Give each atom as its polarizability
     volume, the speed of its sway, and its place. In a triangle of equal sides the atoms are pushed
     apart, and in a line they are pulled together.
-    Approximate: it keeps the first term in the volumes over the cubes of the distances.
+    Approximate: it keeps the first term in the volumes over the cubes of the distances. The next one
+    is as large as 11% for three argon atoms that touch, and 25% if they stand in a line.
     """
-    places = [place for _, _, place in atoms]
-    sides = [_apart(places[j], places[i]) for i, j in ((0, 1), (1, 2), (2, 0))]
-    squares = [_dot(side, side) for side in sides]
-    # At each corner, the angle between two sides that both start there.
-    bends = [-_dot(sides[k], sides[k - 1]) for k in range(3)]
+    squares, turned = _corners(atoms)
     product = squares[0] * squares[1] * squares[2]
     constant = three_constant(*((volume, speed) for volume, speed, _ in atoms))
-    turned = 1 + 3 * bends[0] * bends[1] * bends[2] / product
     return constant * turned / (product * sqrt(product))
 
 
