@@ -191,9 +191,10 @@ def heat_of_a_step(heat, broken, formed):
     """A step takes in the energy of the bond that it breaks and gives out that of the one it makes.
 
     This holds for bonds measured in the same state, as these are (gases at 298 K); the heats are
-    as exact as the bond energies, so a heat of a few kJ/mol is not told from zero.
+    as exact as the bond energies, which are known to a few kJ/mol (to 25 for C-F), so a heat
+    closer than that to another is not told apart from it.
     """
-    return agrees(heat, step_heat(broken, formed))
+    return agrees(heat, step_heat(broken, formed), within=quantity("30 kJ/mol"))
 
 
 @law
