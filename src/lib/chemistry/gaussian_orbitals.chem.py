@@ -2,8 +2,8 @@
 
 Functions like e^(-k r) have no simple integrals when they sit on different nuclei. But a
 Gaussian, e^(-k r^2), times a Gaussian elsewhere is one Gaussian in between. So orbitals are
-built from Gaussians, alone (s), times x, y, or z (p), or times two of them (d), and all their integrals reduce to one
-function of one number, named after Boys:
+built from Gaussians, alone (s), times x, y, or z (p), or times two of these (d). All their
+integrals reduce to one function of one number, named after Boys:
 
     F_m(T) = the integral over t from 0 to 1 of t^(2m) e^(-T t^2).
 
