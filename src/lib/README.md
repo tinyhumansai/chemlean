@@ -1,9 +1,9 @@
 # The library
 
-These programs state the laws of nature in the chemlean language. Each one has `@law`
-functions that say what it claims, and `@theorem` functions that prove those claims against
-known values. The map of what the library covers, with each program's range and the deeper
-theory it should agree with, is [`docs/specs/world.md`](../../docs/specs/world.md).
+These programs state the laws of nature in the chemlean language. Each one has
+`@theorem` functions that prove its claims against known values, and most also have `@law`
+functions that say what they claim. The map of what the library covers, with each program's
+range and the deeper theory it should agree with, is [`docs/specs/world.md`](../../docs/specs/world.md).
 
 ## Layers
 
@@ -14,6 +14,7 @@ The programs are sorted into eleven folders, in the order of the map, from the m
 | [`foundations`](foundations/README.md) | Constants, calculus, probability, matrices, variational search, simulation, and special relativity. |
 | [`particles`](particles/README.md) | The Standard Model, what particles may turn into, and the three forces. |
 | [`quantum`](quantum/README.md) | Amplitudes, matter waves, the Schroedinger and Dirac equations, spin, and identical particles. |
+| [`information`](information/README.md) | Qubits, gates and circuits, entanglement, and what no plan made in advance can explain. |
 | [`nuclei`](nuclei/README.md) | Isotopes, binding, decay, fission, and fusion. |
 | [`atoms`](atoms/README.md) | Hydrogen, electron shells, periodic trends, and atoms with several electrons. |
 | [`chemistry`](chemistry/README.md) | Bonds, molecules, equilibrium, acids, kinetics, and electrochemistry. |

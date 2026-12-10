@@ -143,6 +143,39 @@ def weigh_an_electron():
 The result says that this theorem rests on a measurement. If the measurement is wrong, so may the
 theorem be.
 
+## Repeat a measurement
+
+A bound is the worst case, so repeating a measurement does not shrink it. What chance does is
+another question, and `errors` answers it. Some errors differ each time and average out. Others, such
+as a ruler that is too short, are the same every time:
+
+```python
+from chemlean import *
+
+errors = use("errors")
+
+scatter, ruler = quantity("3 mm"), quantity("1 mm")
+
+
+@theorem
+def repeating_helps():
+    return errors.spread_of_mean(scatter, ruler, 100) < scatter / 2
+
+
+@theorem
+def repeating_never_mends_the_ruler():
+    return errors.spread_of_mean(scatter, ruler, 1000000) > ruler
+
+
+@main
+def measure_again_and_again():
+    for times in (1, 10, 100, 1000):
+        print(times, errors.spread_of_mean(scatter, ruler, times).show("mm"))
+```
+
+Interference and noise move results too. `decoherence` says how stripes fade as something learns the
+path, and `noise` how much a reading trembles from heat and from counting.
+
 ## Build on the laws of nature
 
 The library describes the physical world, from quarks to the expansion of the universe. `use` brings
