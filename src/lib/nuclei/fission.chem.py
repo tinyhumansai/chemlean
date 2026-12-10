@@ -43,11 +43,8 @@ bounce_area = {
 
 # How often uranium-235 throws out 0, 1, 2, ... neutrons at once: Holden and Zucker, report
 # BNL-NCS-35513 (1984), table XXI. Rounding makes the table add up to 1.0000003.
-_counted = [
-    exact(x)
-    for x in ("0.0317223", "0.1717071", "0.3361991", "0.3039695", "0.1269459", "0.0266793")
-    + ("0.0026322", "0.0001449")
-]
+_counted = [exact("0.0317223"), exact("0.1717071"), exact("0.3361991"), exact("0.3039695")]
+_counted += [exact("0.1269459"), exact("0.0266793"), exact("0.0026322"), exact("0.0001449")]
 neutrons_at_once = {number: chance / sum(_counted) for number, chance in enumerate(_counted)}
 
 # The late neutrons of uranium-235: the half-life of each group, and its share of all neutrons
@@ -224,7 +221,7 @@ def late_neutrons_are_one_in_150():
 
 @theorem
 def slowing_down_helps_uranium_235_win():
-    """Only 1 atom in 139 is uranium-235, and yet it catches 64% of slow neutrons, and splits."""
+    """Only 1 atom in 139 is uranium-235, yet 55% of the slow neutrons caught make one split."""
     share = uranium_235.abundance
     split = share * split_area[uranium_235]
     kept = share * capture_area[uranium_235] + (1 - share) * capture_area[uranium_238]

@@ -59,16 +59,20 @@ class Dice:
         return tuple(middle(x) for x in (flat * cos(turn), flat * sin(turn), up))
 
 
-def middle(x, digits=24):
-    """The middle of a number's bound, to 24 digits. This is where the error is left behind."""
+def middle(x):
+    """The middle of a number's bound, to 24 digits. This is where the error is left behind.
+
+    A short fraction stays as it is. A quantity that rests on a measurement still says so.
+    """
     if isinstance(x, int):
         return exact(x)
-    value = getattr(x, "value", x)
-    if value != 0:
-        size = len(str(abs(value.numerator))) - len(str(value.denominator))
-        scale = exact(10) ** (digits - size)
+    plain = not hasattr(x, "dimension")
+    value = x if plain else x.value
+    above, below = value.numerator.bit_length(), value.denominator.bit_length()
+    if max(above, below) > 80:
+        scale = exact(2) ** (80 - above + below)
         value = round(value * scale) / scale
-    return type(x)(value, x.dimension) if hasattr(x, "dimension") else value
+    return value if plain else type(x)(value, x.dimension, measured=x.measured)
 
 
 def follow(rule, start, step, count):
