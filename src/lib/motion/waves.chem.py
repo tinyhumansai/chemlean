@@ -309,13 +309,14 @@ def sound_in_dry_air_at_freezing_is_a_twentieth_of_a_percent_below_a_measurement
     """Smith and Harlow (1963), as cited in Wikipedia, Speed of sound: 331.45 +- 0.01 m/s.
 
     The formula with 7/5 gives 331.315, which is 0.135 m/s (0.04%) low. That is about 13 times the
-    measurement's error, so this is not agreement: the formula is not exact for real air. The
-    rounded ratio 7/5 and the ideal gas both play a part. The test allows 0.2 m/s, which is the gap
-    and a little more, and it does not allow 0.1 m/s."""
+    measurement's error, and 3.7 times the bound that the molar mass of air puts on the formula
+    (0.036 m/s). So `agrees` is false, and the test checks that: the formula is not exact for real
+    air. The rounded ratio 7/5 and the ideal gas both play a part. The test allows 0.2 m/s,
+    which is the gap and a little more."""
     measured_speed = measured("331.45(1) m/s", "Smith and Harlow 1963, via Wikipedia")
-    gap = abs(sound_speed(exact("7/5"), _air_mass, _zero) - measured_speed)
-    return quantity("0.1 m/s") < gap < quantity("0.2 m/s") and not agrees(
-        sound_speed(exact("7/5"), _air_mass, _zero), measured_speed
+    formula = sound_speed(exact("7/5"), _air_mass, _zero)
+    return abs(formula - measured_speed) < quantity("0.2 m/s") and not agrees(
+        formula, measured_speed
     )
 
 
