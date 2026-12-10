@@ -508,7 +508,7 @@ def an_intermediate_that_piles_up_is_outside_the_steady_state():
 @theorem
 def too_short_a_time_is_outside_the_steady_state():
     """Early on the intermediate has not yet built up, and the formula is too quick."""
-    case = (quantity("0.5 s^-1"), quantity("4 s^-1"), quantity("6 s^-1"), quantity("0.5 s"))
+    case = (quantity("0.5 s^-1"), quantity("4 s^-1"), quantity("6 s^-1"), quantity("0.2 s"))
     return not steady_state_product.applies(*case) and steady_state_product.gap(*case) > exact(
         "0.3"
     )
@@ -519,8 +519,9 @@ def a_fast_balance_before_a_slow_step_leaves_the_equilibrium_constant_in_the_rat
     """With the way back far faster than the way on, the pace is (k1 / k-1) times k2."""
     first, back, second = quantity("1 s^-1"), quantity("1000 s^-1"), quantity("1 s^-1")
     pace = first * second / (back + second)
+    equal = first * second / (second + second)
     return abs(pace - first / back * second) < pace / 100 and not (
-        abs(pace - first / (back + second) * second) < pace / 10000 and False
+        abs(equal - first / second * second) < equal / 10
     )
 
 
