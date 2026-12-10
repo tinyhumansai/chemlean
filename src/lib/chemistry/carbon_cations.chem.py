@@ -60,6 +60,11 @@ _CATIONS = {
 }
 
 
+def _first(found):
+    """The first thing that a reaction makes."""
+    return next(iter(found.products.amounts))
+
+
 def cation_energy(name):
     """The heat of formation of a gaseous cation: that of its radical, plus the energy to ionise it."""
     if name not in _RADICALS:
@@ -139,7 +144,7 @@ _add_halide = mechanism((_halide, _cation), arrow(_halide, _halide - _cation))
 
 def cations(alkene):
     """Every cation that a proton can make from the alkene, as the arrows give them."""
-    return [list(found.products.amounts)[0] for found in _add_proton(_PROTON, alkene)]
+    return [_first(found) for found in _add_proton(_PROTON, alkene)]
 
 
 def energy_of(cation):
@@ -237,9 +242,9 @@ def trifluoropropene_adds_chloride_against_the_hydrogen_rule():
     next_to_cf3 = ion(C(F * 3) - C(H, charge=1) - _CH3)
     away = ion(C(F * 3) - C(H * 2) - C(H * 2, charge=1))
     seen = molecule(C(F * 3) - C(H * 2) - C(H * 2) - Cl)
-    rule_makes = [list(f.products.amounts)[0] for f in _add_halide(_CHLORIDE, next_to_cf3)]
+    rule_makes = [_first(f) for f in _add_halide(_CHLORIDE, next_to_cf3)]
     both = cations(_TRIFLUOROPROPENE)
-    made = [list(f.products.amounts)[0] for f in _add_halide(_CHLORIDE, away)]
+    made = [_first(f) for f in _add_halide(_CHLORIDE, away)]
     return (both == [next_to_cf3, away] or both == [away, next_to_cf3]) and (
         end_with_more_hydrogens(1, 2) == 1
         and rule_makes != made
@@ -275,7 +280,7 @@ def through_a_cation(halide):
     """The other road: the halide leaves with its pair, then hydroxide joins the cation."""
     (split,) = _ionise(halide)
     cation = [s for s in split.products.amounts if charge(s) == 1][0]
-    return [list(found.products.amounts)[0] for found in _joined(_HYDROXIDE, cation)]
+    return [_first(found) for found in _joined(_HYDROXIDE, cation)]
 
 
 # Hughes and Ingold, Table 1 of JoVE Core Organic Chemistry, "SN2 Reaction: Kinetics" (CH3Cl and
@@ -322,7 +327,7 @@ def the_two_roads_treat_a_hand_differently():
     (flipped,) = one_step(_HYDROXIDE, start)
     (lost,) = through_a_cation(start)
     alcohol = lambda turn: molecule(C(H, _CH3, C(H * 2) - _CH3, O - H, turn=turn))
-    return list(flipped.products.amounts)[0] == alcohol(anticlockwise) and lost == alcohol(None)
+    return _first(flipped) == alcohol(anticlockwise) and lost == alcohol(None)
 
 
 # Relative rates, ethyl bromide = 1. March, Advanced Organic Chemistry, 7th ed., section 10.G.i:
@@ -472,7 +477,7 @@ _shift = mechanism(
 
 def shifted(cation):
     """Every cation that one hydride shift can make from this one."""
-    return [list(found.products.amounts)[0] for found in _shift(cation)]
+    return [_first(found) for found in _shift(cation)]
 
 
 def _both_energies_known(before, after):
