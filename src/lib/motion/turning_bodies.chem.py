@@ -126,16 +126,24 @@ def rolling_acceleration(acceleration, gravity, sine, cosine, shape_factor, fric
     return agrees(acceleration, gravity * sine / (1 + shape_factor))
 
 
-def _fast(rate, mass_, gravity, arm, inertia, spin):
-    """The top spins over 100 times faster than it precesses: I w^2 > 100 m g r."""
-    return inertia * spin**2 > 100 * mass_ * gravity * arm
+def _fast(rate, mass_, gravity, arm, inertia, spin, transverse):
+    """The top spins over 100 times faster than it precesses, and its sideways inertia is small.
+
+    That is I w^2 > 100 m g r, and I' m g r < (I w)^2 / 100, where I' is the moment of inertia
+    about a line through the tip across the axis.
+    """
+    pull = mass_ * gravity * arm
+    return inertia * spin**2 > 100 * pull and 100 * transverse * pull < (inertia * spin) ** 2
 
 
 @law(when=_fast)
-def top_precession(rate, mass_, gravity, arm, inertia, spin):
+def top_precession(rate, mass_, gravity, arm, inertia, spin, transverse):
     """A fast top leans over and turns slowly round the vertical at m g r over I times its spin.
 
-    `arm` is the distance from the tip to the centre of mass. Approximate: to 2% in this range.
+    `arm` is the distance from the tip to the centre of mass, `inertia` is the moment of inertia
+    about the axis, and `transverse` is that about a line through the tip across the axis.
+    Approximate: to 2% in this range. The rule leaves out the turn's own sideways swing, which
+    changes the rate by the factor 1 + I' m g r cos(lean) / (I w)^2, under 1% here.
     """
     slow = mass_ * gravity * arm / (inertia * spin)
     return abs(rate - slow) < slow * exact("0.02")
@@ -152,23 +160,37 @@ def coriolis(velocity, spin):
     return (2 * spin * y, -2 * spin * x)
 
 
-def _small_swing(rate, spin, latitude, swing):
-    """The pendulum swings less than 0.1 radians to each side."""
-    return swing * 10 < 1
+_ONE_PERCENT = Quantity.bounded(exact(1), pi.dimension, exact("0.01"))
 
 
-@law(when=_small_swing)
-def foucault_turn(rate, spin, latitude, swing):
+def _a_nearly_straight_small_swing(rate, spin, latitude, swing, width, frequency):
+    """The pendulum swings less than 0.1 radians, and its own turn is under 1% of the Earth's.
+
+    Its own turn, Airy's, is 3/8 times its frequency times the swing and the width of its path
+    (both in radians), and it must be under a hundredth of the spin times the sine of the latitude.
+    """
+    own = exact(3) / 8 * frequency * swing * width
+    return swing * 10 < 1 and 100 * own < spin * abs(sin(latitude))
+
+
+@law(when=_a_nearly_straight_small_swing)
+def foucault_turn(rate, spin, latitude, swing, width, frequency):
     """The plane of a pendulum turns against the Earth at its spin times the sine of the latitude.
 
-    Approximate: a wide swing adds a slow extra turn of its own, which is under 0.1% here.
+    `swing` and `width` are the long and short reach of the path in radians, and `frequency` is the
+    pendulum's own. Approximate: to 1% in this range. A path that is an ellipse and not a line
+    turns by itself (Airy, 3/8 times frequency times swing times width), in the way that the
+    bob goes round, and that can be larger than the Earth's turn, so it is kept under 1% here.
     """
-    return agrees(rate, spin * sin(latitude))
+    return agrees(rate, spin * sin(latitude) * _ONE_PERCENT)
+
+
+_SECOND_ORDER = Quantity.bounded(exact(1), pi.dimension, exact("0.005"))
 
 
 def _slow_to_turn(flattening, pull, ratio):
-    """The outward acceleration at the equator is under a twentieth of gravity."""
-    return ratio * 20 < 1
+    """The outward acceleration at the equator is under a two-hundredth of gravity."""
+    return ratio * 200 < 1
 
 
 @law(when=_slow_to_turn)
@@ -177,10 +199,11 @@ def clairaut(flattening, pull, ratio):
 
     The ratio is the outward acceleration at the equator over gravity there. Flattening is the
     gap of the radii over the equatorial one, and the gravity's is the gap of gravity at pole and
-    equator over gravity at the equator. Approximate: terms of second order are left out, and
-    they are 0.5% of the sum for the Earth.
+    equator over gravity at the equator. Approximate: to 0.5% in this range. Terms of second order
+    are left out; they grow with the ratio, and for the Earth (ratio 0.0035) they are 0.16% of the
+    sum, from the exact ellipsoid of WGS84.
     """
-    return agrees(flattening + pull, exact(5) / 2 * ratio, within=exact("1e-3"))
+    return agrees(flattening + pull, exact(5) / 2 * ratio * _SECOND_ORDER)
 
 
 # ---- Theorems ------------------------------------------------------------------------------
@@ -194,11 +217,12 @@ def pieces_add_up_to_a_twelfth_of_mass_times_length_squared():
 
 
 @theorem
-def a_ball_is_two_fifths_and_a_disc_half():
+def the_pieces_of_a_ball_and_a_disc_add_to_two_fifths_and_a_half():
+    """The cut into pieces is off by 0.006% for the disc and 0.02% for the ball."""
     return (
-        abs(moment_of_inertia("ball", _kg, _m) / (_kg * _m**2) - exact("0.4")) < exact("1e-9")
-        and abs(_disc_sum(120) - exact("0.5")) < exact("1e-3")
-        and abs(_ball_sum(50) - exact("0.4")) < exact("2e-3")
+        abs(_disc_sum(120) - exact("0.5")) < exact("2e-4")
+        and abs(_ball_sum(50) - exact("0.4")) < exact("1e-3")
+        and not abs(_ball_sum(50) - exact("0.5")) < exact("0.05")
     )
 
 
@@ -274,9 +298,28 @@ def a_steep_slope_with_no_grip_is_beyond_rolling():
 @theorem
 def a_fast_top_precesses_at_its_slow_rate():
     """A 1 kg top with I = 4e-4 kg m^2, tip to centre 0.05 m, spinning at 500 rad/s."""
-    args = (quantity("1 kg"), _G, quantity("0.05 m"), quantity("4e-4 kg m^2"), quantity("500 s^-1"))
+    args = (
+        quantity("1 kg"),
+        _G,
+        quantity("0.05 m"),
+        quantity("4e-4 kg m^2"),
+        quantity("500 s^-1"),
+        quantity("5e-4 kg m^2"),
+    )
     rate = args[0] * _G * args[2] / (args[3] * args[4])
     return top_precession(rate, *args) and not top_precession(2 * rate, *args)
+
+
+@theorem
+def a_fast_top_holds_the_rule_against_the_exact_slow_turn():
+    """The turn at the steepest lean solves I' r^2 - I w r + m g a = 0 (r the turn); take its slow
+    root, which differs from the rule by the factor in its docstring, 0.6% here."""
+    mass_, arm, inertia = quantity("1 kg"), quantity("0.05 m"), quantity("4e-4 kg m^2")
+    spin, transverse = quantity("500 s^-1"), quantity("5e-4 kg m^2")
+    x = transverse * mass_ * _G * arm / (inertia * spin) ** 2
+    exact_rate = inertia * spin / (2 * transverse) * (1 - sqrt(1 - 4 * x))
+    args = (mass_, _G, arm, inertia, spin, transverse)
+    return top_precession(exact_rate, *args) and not top_precession(exact_rate * exact("1.05"), *args)
 
 
 @theorem
@@ -289,6 +332,21 @@ def a_slow_top_is_beyond_the_precession_rule():
         quantity("0.05 m"),
         quantity("4e-4 kg m^2"),
         slow_spin,
+        quantity("5e-4 kg m^2"),
+    )
+
+
+@theorem
+def a_top_that_is_fat_across_is_beyond_the_precession_rule():
+    """Fast, but its sideways inertia is 40 times the axis one, so the turn's own swing matters."""
+    return not top_precession.applies(
+        quantity("2.45 s^-1"),
+        quantity("1 kg"),
+        _G,
+        quantity("0.05 m"),
+        quantity("4e-4 kg m^2"),
+        quantity("500 s^-1"),
+        quantity("16e-3 kg m^2"),
     )
 
 

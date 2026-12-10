@@ -339,19 +339,27 @@ def layers_in_a_row_add_their_resistances():
 def diffusivity_of_copper_and_water_agree_with_laser_flash_measurements():
     """Measured at 25 C by the laser flash method: copper 111 mm^2/s, water 0.143 mm^2/s.
 
-    Both are from Wikipedia, "Thermal diffusivity" (Casalegno 2010; Blumm and Lindemann). They
-    were not worked out from conductivity. Here copper comes from its crystal and the rule of
-    Dulong and Petit (`solids`), so it is only good to 5%. Water uses the 25 C row of "Water (data
-    page)": 607.2 mW/(m K) and volume 1.0029 dm^3/kg.
+    Both are from Wikipedia, "Thermal diffusivity" (Casalegno 2010; Blumm and Lindemann), with one
+    unit in the last digit as the uncertainty. They were not worked out from conductivity. Copper
+    uses the conductivity at 300 K, its crystal (edge 3.61491 A at 25 C, measured by Straumanis
+    and Yu, Acta Cryst. A25, 676, 1969, https://journals.iucr.org/paper?a06566=) and the rule of
+    Dulong and Petit (`solids`). That rule gives 392 J/(kg K), a little above the real 385, so
+    copper comes out about 3% above the measurement, and 5% is the room left for that rule. Water
+    uses the 25 C row of "Water (data page)": 607.2 mW/(m K) and volume 1.0029 dm^3/kg.
     """
-    density = _solids.crystal_density(Cu, _solids.face_centred, quantity("3.597e-10 m"))
+    edge = measured("3.61491(1)e-10 m", "Straumanis and Yu 1969, a(25 C) = 3.61491 A")
+    density = _solids.crystal_density(Cu, _solids.face_centred, edge)
     capacity = 3 * _constants.gas_constant / _matter.molar_mass(Cu)
     copper = diffusivity(_metals["copper"][0], density, capacity)
-    water = quantity(f"0.6072 {_wm}") * quantity("1.0029e-3 m^3/kg") / _heat
+    flash = measured(
+        "111(1) mm^2/s", "Wikipedia, Thermal diffusivity, copper at 25 C (laser flash)"
+    )
+    water = measured(f"0.6072(1) {_wm}", _WATER) * measured("1.0029(1)e-3 m^3/kg", _WATER) / _heat
+    water_flash = measured("0.143(1) mm^2/s", "Wikipedia, Thermal diffusivity, water at 25 C")
     return (
-        abs(copper / quantity("111 mm^2/s") - 1) < exact("0.05")
-        and abs(water / quantity("0.143 mm^2/s") - 1) < exact("0.03")
-        and not abs(2 * copper / quantity("111 mm^2/s") - 1) < exact("0.3")
+        abs(copper / flash - 1) < exact("0.05")
+        and abs(water / water_flash - 1) < exact("0.03")
+        and not abs(2 * copper / flash - 1) < exact("0.3")
     )
 
 
