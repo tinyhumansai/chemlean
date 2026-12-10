@@ -705,12 +705,12 @@ _splitting_cooling = measured("3.4(1) cal/mol/K", f"{_BENSON}, page 269, heat ca
 
 
 @theorem
-def two_ethylenes_do_join_but_over_a_barrier_eighteen_kilocalories_above_the_allowed_one():
-    """The ring of four splits at 717 K at the measured speed; running that backwards, the joining costs 45 kcal/mol.
+def two_ethylenes_do_join_but_over_a_barrier_sixteen_kilocalories_above_the_allowed_one():
+    """The ring of four splits at 717 K at the measured speed; running that backwards, the joining costs 44 kcal/mol.
 
     The barrier of the splitting less its internal energy change (the enthalpy at 717 K less RT,
-    for one molecule making two) is the barrier of the joining, 45.3 kcal/mol against 27.5 for
-    butadiene and ethylene (Rowley and Steiner). So thermal 2 + 2 goes, and 18 kcal/mol harder; the
+    for one molecule making two) is the barrier of the joining, 43.8 kcal/mol against 27.5 for
+    butadiene and ethylene (Rowley and Steiner). So thermal 2 + 2 goes, and 16 kcal/mol harder; the
     book's sentence that it "does not occur thermally" (OpenStax 30.5) means too slow to meet.
     Benson puts it down to a biradical, an estimate of 63.2 against 62.5 measured, so not a
     ring of overlaps. One pair of numbers each, from two different pairs of molecules.
@@ -722,9 +722,9 @@ def two_ethylenes_do_join_but_over_a_barrier_eighteen_kilocalories_above_the_all
     allowed = _forward[1]
     return (
         abs(log(_simulation.middle(seen) / _PER_SECOND) / log(10) + exact("3.45")) < exact("0.05")
-        and agrees(joining, quantity("45.3 kcal/mol"), within=quantity("1 kcal/mol"))
-        and joining - allowed > quantity("15 kcal/mol")
-        and joining - allowed < quantity("21 kcal/mol")
+        and agrees(joining, quantity("43.8 kcal/mol"), within=quantity("1 kcal/mol"))
+        and joining - allowed > quantity("14 kcal/mol")
+        and joining - allowed < quantity("19 kcal/mol")
         and not allowed_in_the_dark(two_plus_two)
         and allowed_in_the_dark(diels_alder)
     )
