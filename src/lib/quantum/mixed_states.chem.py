@@ -10,6 +10,9 @@ from chemlean import *
 _m = use("matrices")
 _superposition = use("superposition")
 
+MOST_ROWS = 16
+"""How large a matrix is checked for being a state: that of 4 qubits. Twice that takes 8 s."""
+
 
 def pure(state):
     """The matrix of a state that is fully known, written as a column."""
@@ -40,6 +43,11 @@ def sums_of_products(a):
 
     They follow from the traces of the powers of the matrix (Newton), so nothing has to be solved.
     """
+    if a.shape[0] > MOST_ROWS:
+        raise ChemError(
+            f"this matrix has {a.shape[0]} rows, and at most {MOST_ROWS} can be checked for "
+            "eigenvalues below zero; look at a smaller part of the system"
+        )
     powers, found, now = [], [exact(1)], _m.identity(a.shape[0])
     for k in range(1, a.shape[0] + 1):
         now = now @ a

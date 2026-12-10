@@ -193,6 +193,8 @@ def test_refuses_matrices_and_states_that_are_too_large(q: Any) -> None:
         q.as_matrix(9, q.flip(0))
     with pytest.raises(ChemError, match="at most 8 qubits"):
         entanglement.density(entanglement.cat(9))
+    with pytest.raises(ChemError, match="at most 16 can be checked"):
+        use("mixed_states").entropy(entanglement.density(entanglement.cat(5)))
     full = q.run(q.start(7), *[q.hadamard(k) for k in range(7)])
     with pytest.raises(ChemError, match="at most 4096"):
         q.beside(full, full)
