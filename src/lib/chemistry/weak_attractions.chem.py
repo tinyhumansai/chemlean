@@ -36,6 +36,17 @@ def _dot(a, b):
     return sum(x * y for x, y in zip(a, b, strict=True))
 
 
+def _direction(name, u):
+    """Refuse a direction that does not have three components, and say which one."""
+    if not isinstance(u, (tuple, list)) or len(u) != 3:
+        raise ChemError(f"the {name} must have 3 components, x, y and z: it is {u}")
+
+
+def _leading_term(u1, u2):
+    """The factor u1.u2 - 3 u1z u2z of the energy of two point dipoles."""
+    return _dot(u1, u2) - 3 * u1[2] * u2[2]
+
+
 # Dipoles: charges at rest, added up.
 
 
@@ -43,8 +54,10 @@ def point_dipoles(q, d, u1, u2, r):
     """The energy of two small dipoles, each a charge q and -q a distance d apart, along unit
     vectors u1 and u2, with the second one a distance r away along the third axis."""
     _above_zero(length=d, distance=r)
+    _direction("first direction", u1)
+    _direction("second direction", u2)
     p = q * d
-    return _k * p * p / r**3 * (_dot(u1, u2) - 3 * u1[2] * u2[2])
+    return _k * p * p / r**3 * _leading_term(u1, u2)
 
 
 def _add_up_four_charges(q, d, u1, u2, r):
@@ -61,8 +74,17 @@ def _add_up_four_charges(q, d, u1, u2, r):
 
 
 def _far_apart(q, d, u1, u2, r):
-    """The dipoles are at least 20 times further apart than the length of each one."""
-    return r > 20 * d
+    """The dipoles are more than 20 lengths apart, and u1.u2 - 3 u1z u2z is at least a half.
+
+    The point formula is the first term of a sum, wrong by about (d / r)^2 of the size of a pair
+    at its strongest. Where that first term nearly vanishes, as for two parallel dipoles at 54.7
+    degrees from the line between them, the next term is all that is left and the formula fails:
+    there the gap was 1.0, and 3 degrees away 1.15%. A half keeps the gap under 0.36% at 20 lengths.
+    """
+    for u in (u1, u2):
+        if not isinstance(u, (tuple, list)) or len(u) != 3:
+            return False
+    return d > 0 * d and r > 20 * d and abs(_leading_term(u1, u2)) >= exact("1/2")
 
 
 @reduction(
@@ -77,6 +99,14 @@ def _far_apart(q, d, u1, u2, r):
             (exact("3/5"), 0, exact("4/5")),
             (0, exact("3/5"), exact("4/5")),
             quantity("3.5 nm"),
+        ),
+        # The leading term is 0.556, near the least that the range allows, at the edge in distance.
+        (
+            quantity("1.6e-19 C"),
+            quantity("0.1 nm"),
+            (exact("12/13"), 0, exact("5/13")),
+            (exact("12/13"), 0, exact("5/13")),
+            quantity("2.0001 nm"),
         ),
     ],
     within=exact("0.005"),

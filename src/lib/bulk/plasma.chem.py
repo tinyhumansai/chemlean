@@ -579,8 +579,8 @@ def jet_made_less_than_a_third_of_what_ignition_needs():
     the plasma still heating up; Wurzel and Hsu's Table VI gives 4.7e20 for it, with 0.51 s). At
     28 keV the NRL table has no row: its 20 keV row is 4.2e-22 m^3/s and its 50 keV row 8.7e-22,
     the larger being generous to JET. The Bosch and Hale fit (the coefficients of Table 5 in the
-    same report, which are printed with three digits and give 4.33e-22 at 20 keV, where NRL has
-    4.2e-22) gives 6.3e-22 at 28 keV, which is used. The need is then 4.2e21 and JET reached a
+    same report, with three digits) gives 6.3e-22 at 28 keV, which is used; at 20 keV it gives 4.3e-22
+    against NRL's 4.2e-22. The need is then 4.2e21 and JET reached a
     fifth of it; with the generous 8.7e-22 it is 3.0e21 and JET reached under a third. Its
     electrons were at half the ion temperature, which the one-temperature sum does not allow for.
     """
@@ -600,6 +600,7 @@ def jet_made_less_than_a_third_of_what_ignition_needs():
         for t, r in (("10 keV", "1.1(1)e-16 cm^3/s"), ("20 keV", "4.2(1)e-16 cm^3/s"))
     ]
     needed = ignition_product(temperature, reactivity) * temperature
+    least = ignition_product(temperature, generous) * temperature
     shares = [
         bremsstrahlung_share(quantity(t), table(r))
         for t, r in (
@@ -614,8 +615,9 @@ def jet_made_less_than_a_third_of_what_ignition_needs():
         and quantity("3.53 MeV") < alpha_energy() < quantity("3.55 MeV")
         and shares[0] > 1 > shares[1]
         and exact("0.10") < shares[2] < exact("0.12")
-        and exact("3e21") * unit < needed
-        and needed / 2 > _JET_TRIPLE_PRODUCT
+        and exact("3e21") * unit < least < needed
+        and least / 3 > _JET_TRIPLE_PRODUCT
+        and needed / 4 > _JET_TRIPLE_PRODUCT
         and needed / 3 > quantity("4.7e20") * unit
         and lawson_criterion(False, density, temperature, time, reactivity)
         and not lawson_criterion(True, density, temperature, time, reactivity)

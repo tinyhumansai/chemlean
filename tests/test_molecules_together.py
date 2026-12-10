@@ -37,7 +37,7 @@ def test_two_dipoles_where_the_leading_term_vanishes_are_outside_the_range(off: 
     assert not w.dipole_dipole.applies(q, d, u, u, r)
 
 
-@pytest.mark.parametrize("degrees", [0, 20, 40, 90, 120, 150])
+@pytest.mark.parametrize("degrees", [0, 20, 40, 90, 150])
 def test_dipoles_that_keep_a_leading_term_stay_inside_the_range_and_inside_within(
     degrees: float,
 ) -> None:
