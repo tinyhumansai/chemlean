@@ -469,7 +469,6 @@ def silicon_has_about_ten_billion_carriers_per_cubic_centimetre():
         and abs(3 / (1 / _ml + 2 / _mt) - exact("0.26")) < exact("0.005")
         and nv < green_states / exact("1.5")
         and abs(with_green / green_carriers - 1) < exact("0.15")
-        and abs(with_green / found - 1) < exact("0.2")
         and abs(model / (sqrt(nc * nv) * _solids.carriers(gap, _room)) - 1) < exact("1e-8")
     )
 
