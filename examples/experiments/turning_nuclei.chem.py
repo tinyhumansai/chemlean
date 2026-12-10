@@ -124,11 +124,30 @@ def the_dip_is_as_narrow_as_one_percent():
 
 # Prints:
 #
+#     Li-6: 0.820 magnetons, today 0.822
+#     Li-7: 3.242 magnetons, today 3.256
+#     F-19: 2.621 magnetons, today 2.628
+#     after 6.6 cm of wave, the share that did not flip, if the field is off by
+#       -1.50%  #############################################
+#       -1.25%  #############################################
+#       -1.00%  #################################################
+#       -0.75%  #################################################
+#       -0.50%  ##################################
+#       -0.25%  ###########
+#       +0.00%
+#       +0.25%  ###########
+#       +0.50%  ##################################
+#       +0.75%  #################################################
+#       +1.00%  #################################################
+#       +1.25%  #############################################
+#       +1.50%  #############################################
+#
 @main
 def turn_nuclei_over():
     for name, found in moments.items():
         print(f"{name}: {float(found.value):.3f} magnetons, today {float(today[name].value):.3f}")
-    print(f"the wave must be {needed * speed} long, for a beam that is off by")
+    length = float((needed * speed).value) * 100
+    print(f"after {length:.1f} cm of wave, the share that did not flip, if the field is off by")
     for step in range(-6, 7):
         offset = exact(step) / 400
         print(f"  {float(offset):+.2%}  {'#' * round(float(dip(offset).value) * 50)}")

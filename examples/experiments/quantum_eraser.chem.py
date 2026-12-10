@@ -133,6 +133,11 @@ def it_does_not_matter_which_photon_is_found_first():
 
 # Prints:
 #
+#     no plates                 #*:. .:*#*:. .:*#*:. .:*#*:. .:*#*:. .:*
+#     plates mark the slit      ########################################
+#     partner behind one filter :. .:*#*:. .:*#*:. .:*#*:. .:*#*:. .:*#*
+#     partner behind the other  :*#*:. .:*#*:. .:*#*:. .:*#*:. .:*#*:. .
+#
 @main
 def mark_and_erase():
     cases = (

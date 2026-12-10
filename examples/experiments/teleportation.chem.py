@@ -149,6 +149,15 @@ def it_beats_looking_and_telling():
 
 # Prints:
 #
+#     clicks for the wrong way, next to those when the photons miss each other
+#       +45       ideal 0.00   measured 0.37
+#       -45       ideal 0.00   measured 0.36
+#       0         ideal 0.00   measured 0.34
+#       90        ideal 0.00   measured 0.39
+#       circular  ideal 0.00   measured 0.43
+#     without a pair, right in 67%
+#     teleported, right in     85%
+#
 @main
 def move_a_photon():
     print("clicks for the wrong way, next to those when the photons miss each other")
