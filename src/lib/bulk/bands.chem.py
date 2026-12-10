@@ -249,7 +249,8 @@ def _sparse(electrons, holes, intrinsic, states):
 def mass_action(electrons, holes, intrinsic, states):
     """Electrons times holes make one number that doping cannot change: n p = n_i².
 
-    More of one means fewer of the other. Where carriers crowd, Pauli's exclusion changes it.
+    More of one means fewer of the other. Where carriers crowd, Pauli's exclusion changes it: at
+    a twentieth of the states each carrier density is off by about 2%.
     """
     return agrees(electrons * holes, intrinsic**2)
 
@@ -273,7 +274,8 @@ def _doped_but_not_crowded(voltage, temperature, acceptors, donors, intrinsic, s
 def junction_voltage(voltage, temperature, acceptors, donors, intrinsic, states):
     """Both sides settle to one filling level, so a step of kT ln(N_A N_D / n_i²) divides them.
 
-    Approximate: carriers are taken as sparse, which the range guards.
+    Approximate: carriers are taken as sparse, which the range guards, and the carriers that heat
+    makes are left out beside the dopants, which the range keeps below 1 part in a million.
     """
     return agrees(voltage, built_in_voltage(temperature, acceptors, donors, intrinsic))
 
@@ -533,20 +535,47 @@ def the_step_across_a_silicon_junction_is_below_the_gap():
     )
 
 
+def _injected_electrons(voltage, temperature, acceptors, electron_states, hole_states, gap):
+    """The electrons at the edge of the p side when `voltage` splits the filling levels.
+
+    Holes fill the valence band up to the p side's level, at `kT ln(Nv / N_A)` above its top. A
+    forward voltage lifts the level of the electrons by that much over it, and they fill the
+    conduction band, `gap` higher, by Boltzmann's factor. It is the band's filling, not Shockley.
+    """
+    kt = _k * temperature
+    holes_level = kt * log(hole_states / acceptors)
+    return electron_states * exp((holes_level + _e * voltage - gap) / kt)
+
+
 @theorem
 def a_diode_passes_ten_times_the_current_for_each_59_millivolts():
-    """The thermal voltage is 25.852 mV at 300 K (Wikipedia, Shockley diode equation)."""
+    """The thermal voltage is 25.852 mV at 300 K (Wikipedia, Shockley diode equation, worked out
+    as kT / e and not measured).
+
+    The current of the diode is taken to follow the electrons that the voltage injects at the edge
+    of the p side, over the ones that are there without it: I = I_s (injected / resting - 1),
+    which is how Shockley's equation is derived. Here the injected electrons come from filling
+    the bands (`_injected_electrons`), without the formula, which then has to agree with them.
+    At rest they are n_i² / N_A, as mass action says.
+    """
     saturation, built_in, low = quantity("1 pA"), quantity("0.7 V"), quantity("0.45 V")
     vt = thermal_voltage(_room)
+    (nc, nv), gap, acceptors = _silicon_states(_room), silicon_gap(_room), _P
+    ni = _silicon_density(_room)
+
+    def injected(volts):
+        return _injected_electrons(volts, _room, acceptors, nc, nv, gap)
 
     def current(volts):
-        return saturation * (exp(volts / vt) - 1)
+        return saturation * (injected(volts) / injected(0 * volts) - 1)
 
     return (
         abs(vt - quantity("25.852 mV")) < quantity("0.001 mV")
+        and abs(injected(0 * low) * acceptors / ni**2 - 1) < exact("1e-9")
         and shockley(current(low), saturation, low, _room, built_in)
-        and abs(current(low + vt * log(10)) / current(low) - 10) < exact("1e-6")
+        and abs(current(low + vt * log(10)) / current(low) - 10) < exact("1e-5")
         and abs(current(quantity("-0.3 V")) + saturation) < saturation / 1000
+        and not shockley(2 * current(low), saturation, low, _room, built_in)
         and not shockley(low / quantity("500 ohm"), saturation, low, _room, built_in)
         and not shockley.applies(
             current(3 * built_in / 2), saturation, 3 * built_in / 2, _room, built_in
