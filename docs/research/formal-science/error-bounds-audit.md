@@ -45,9 +45,10 @@ The series code in `functions.py` uses the same expansions Mathlib proves bounds
 `Real.exp_bound` for the Taylor series of `exp`, `Real.sin_bound` and `Real.cos_bound`, and
 `Real.sum_range_sub_log_div_le` for the series of ½ log((1+x)/(1−x)) that `log` uses with
 `z = (m − 1)/(m + 1)` (names confirmed in the lemmagraph index of Mathlib `e47bb54`). Chemlean
-does not use those lemmas; it argues the loss in a docstring with a generous slack
-(`_LOST = 2**20` units in the last place against 48 guard bits). The argument is informal but
-the slack is about 2²⁸ times larger than needed for the terms counted.
+does not use those lemmas; it argues the loss in its module docstring: under 128 units in the
+last place per term, fewer than 2¹² terms, so under 2¹⁹ against the 2²⁰ that `_LOST` allows.
+The argument is informal and the margin is a factor of two, so it is the first thing a Lean
+port should prove. The 48 guard bits then keep that loss far below the 160 bits reported.
 
 ### Fuzzing against an independent library
 
