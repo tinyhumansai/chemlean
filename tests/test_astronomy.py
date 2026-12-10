@@ -640,3 +640,14 @@ def test_a_star_is_looked_for_only_where_more_density_means_more_mass() -> None:
     assert found.crowd < stars.heaviest(nuclear.stiff).crowd
     mass: Quantity = found.mass
     assert abs(mass - 2 * solar_mass()) < solar_mass() / 100
+
+
+@pytest.mark.parametrize(
+    ("kind", "suns"), [("soft", "0.24"), ("stiff", "0.5"), ("soft", "0.3"), ("usual", "1.8")]
+)
+def test_a_star_that_is_looked_for_has_the_mass_that_was_asked(kind: str, suns: str) -> None:
+    """The search stopped after nine halvings, up to 1.8% off, and did not say so."""
+    nuclear, stars = use("nuclear_matter"), use("neutron_stars")
+    wanted = exact(suns) * solar_mass()
+    mass = middle(stars.star_of(getattr(nuclear, kind), wanted).mass)
+    assert abs(mass / middle(wanted) - 1) <= exact("0.0001")

@@ -127,7 +127,7 @@ def star_of(made, mass_):
     """Find the star of this matter that has this mass, if its middle is as dense as a nucleus.
 
     Past the heaviest star, more density gives less mass, and such a star would collapse. So it is
-    looked for only below that. What the bounds of `build` leave out, they leave out here too.
+    looked for only below that. The search stops once the mass is right to 1 part in 10,000. What the bounds of `build` leave out, they leave out here too.
     """
     _check(made)
     wanted = _middle(mass_)
@@ -143,12 +143,26 @@ def star_of(made, mass_):
             f"no star of this matter is that light with a middle as dense as a nucleus, where it "
             f"has {least.mass / _solar} suns"
         )
+    # A straight line between the two ends says where to look next. If one end stays twice in a row,
+    # its gap counts for half, so that it moves as well.
     low, high = exact(1), top.crowd
-    for _ in range(9):
-        crowd = (low + high) / 2
+    under, over = (_middle(star.mass / wanted) - 1 for star in (least, top))
+    stayed = 0
+    for _ in range(60):
+        crowd = _middle(low - under * (high - low) / (over - under)).value
         found = build(made, crowd)
-        low, high = (low, crowd) if _middle(found.mass) > wanted else (crowd, high)
-    return found
+        gap = _middle(found.mass / wanted) - 1
+        if abs(gap) <= exact("0.0001"):
+            return found
+        if gap > 0:
+            high, over = crowd, gap
+            under = under / 2 if stayed == 1 else under
+            stayed = 1
+        else:
+            low, under = crowd, gap
+            over = over / 2 if stayed == -1 else over
+            stayed = -1
+    raise ChemError(f"no star was found with a mass of {wanted / _solar} suns")
 
 
 _tops = {}
