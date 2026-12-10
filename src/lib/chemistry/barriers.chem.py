@@ -56,7 +56,7 @@ def eyring(rate, enthalpy, entropy, temperature, molecularity):
     Approximate: to a third, for reactions that cross once and do not tunnel. The standard
     concentration is 1 mol/L, so `entropy` is the entropy of activation at that standard state.
     Between the ends that fix its enthalpy and entropy, the hydrogen iodide data lie 10 to 24%
-    from this form (see the theorem below). A third is wider than that, and it is a limit on
+    below this form (see the theorem below). A third is wider than that, and it is a limit on
     how far a transmission coefficient of one can be wrong, not a fit: a factor of two fails.
     """
     barrier = barrier_energy(enthalpy, entropy, temperature)
@@ -96,16 +96,16 @@ _enthalpy, _entropy = eyring_fit(_cold, _iodide[_cold], _hot, _iodide[_hot], 2)
 
 @theorem
 def hydrogen_iodide_crosses_its_barrier_as_eyring_says():
-    """The ends give the barrier; the three rates between are 16, 10 and 24% above it.
+    """The ends give the barrier; the formula is 16, 10 and 24% above the three rates between.
 
     The ends fix both numbers, so only the middle tests the form. Its gaps are real: a
-    straight line of ln(k/T) against 1/T through the ends passes below the middle points. The
+    straight line of ln(k/T) against 1/T through the ends passes above the middle points. The
     data may curve (the enthalpy of the barrier changes with temperature) or scatter; one
     table cannot say which. The enthalpy found, 180 kJ/mol, is a fit and not an independent value.
 
     The bounds on the middle rates and on the fitted barrier are not independent (the barrier
-    comes from the ends), and interval arithmetic cannot know that: it gives the gap as 16% plus
-    or minus 19. So the gaps are taken from the middle of each bound, as a size and not a proof.
+    comes from the ends), and interval arithmetic cannot know that: it gives the first gap as 16%
+    plus or minus 19. So the gaps are taken from the middle of each bound, as a size and not a proof.
     """
     enthalpy, entropy = _simulation.middle(_enthalpy), _simulation.middle(_entropy)
 
