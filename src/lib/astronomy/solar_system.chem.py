@@ -318,8 +318,8 @@ def mars_came_closest_in_august_2003():
 
     Then Mars is 55.758 million km away at 9:46 on 27 August 2003, and further off both before and
     after (JPL Horizons). This comes out to a part in a thousand, and within three hours. Steps of
-    a quarter as long change the time by 6 minutes and the distance by 110 km, so most of what is
-    left comes from the planets that are not here and from where the orbits were on average.
+    a quarter as long change the time by 6 minutes and the distance by 110 km, so the steps are not
+    what is left.
     """
     side, seen = 4 * _day, quantity("1333.907 day")
     start = 333 * side
