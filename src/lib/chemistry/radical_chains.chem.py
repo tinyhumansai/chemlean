@@ -523,8 +523,8 @@ def the_more_uphill_step_is_the_more_choosy_one_and_choosiness_grows_as_it_cools
 
 
 def _near(x):
-    """A number rounded to 1e-24, which keeps the fractions of a long run short."""
-    return exact(round(x * 10**24)) / 10**24
+    """A number rounded to 1e-16, which keeps the fractions of a long run short."""
+    return exact(round(x * 10**16)) / 10**16
 
 
 def _slopes(state, light, take, give, end_atom, end_alkyl, loss):

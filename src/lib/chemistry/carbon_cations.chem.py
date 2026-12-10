@@ -132,8 +132,9 @@ _CALCULATED_TERT_BUTYL = measured("235(1)", _KEEFFE)
 def hydride_affinities_agree_with_those_from_the_basicity_of_alkenes():
     """Above tert-butyl, isopropyl, ethyl and benzyl are 14.5, 34.8 and 4.5 kcal/mol; these agree.
 
-    Another route, from gas basicities, not from radicals. My bounds are about 40 kJ/mol wide,
-    so "agree" means the ranges meet, with the bound as the stated tolerance. The tert-butyl
+    Another route, from gas basicities, not from radicals. Mine come out 14 to 22 kJ/mol larger
+    above tert-butyl, all one way, and my bounds are 30 to 40 wide, so "agree" means the ranges
+    meet; tert-butyl's own radical energy is the likely cause. The tolerance is that width. The tert-butyl
     value of 235 kcal/mol in that paper is calculated, and fixes the absolute scale here.
     """
     kcal = quantity("4.184 kJ/mol")
