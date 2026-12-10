@@ -18,16 +18,15 @@ parsec = 648000 / pi * quantity("1 au")
 megaparsec = 1_000_000 * parsec
 hubble_constant = measured("67.4(5) km/s", _PLANCK) / megaparsec
 matter_share = measured("0.315(7)", _PLANCK)
-dark_energy_share = 1 - matter_share
 background_temperature = measured("2.7255(6) K", "Fixsen, ApJ 707, 916 (2009)")
 
 
-def expansion_rate(size):
+def expansion_rate(size, now=hubble_constant, matter=matter_share):
     """The rate at which distances grow, when the universe had this size (Friedmann).
 
-    It leaves out radiation, which mattered only when `size` was below about 1/1000.
+    What is not matter is dark energy, which does not thin out as space grows. The formula leaves out radiation, which mattered only when `size` was below about 1/1000.
     """
-    return hubble_constant * sqrt(matter_share / size**3 + dark_energy_share)
+    return now * sqrt(matter / size**3 + 1 - matter)
 
 
 def _after_radiation(rate, size):
@@ -70,32 +69,34 @@ def critical_density(rate):
     return 3 * rate**2 / (8 * pi * _constants.gravitational)
 
 
-def age(size=1):
+def age(size=1, now=hubble_constant, matter=matter_share):
     """The time since the beginning, when the universe had this size."""
-    ratio = sqrt(dark_energy_share / matter_share * exact(size) ** 3)
-    return 2 * log(ratio + sqrt(ratio**2 + 1)) / (3 * hubble_constant * sqrt(dark_energy_share))
+    ratio = sqrt((1 - matter) / matter * exact(size) ** 3)
+    return 2 * log(ratio + sqrt(ratio**2 + 1)) / (3 * now * sqrt(1 - matter))
+
+
+# Planck's middle values without their errors, to compare formulas more sharply.
+_middle = (quantity("67.4 km/s") / megaparsec, exact("0.315"))
 
 
 @theorem
 def the_universe_is_about_13_8_billion_years_old():
-    """Planck gives 13.787 billion years, with an uncertainty of 0.020."""
-    found = age()
-    return agrees(found, quantity("13.787e9 yr")) and quantity("12.5e9 yr") < found < quantity(
-        "15.5e9 yr"
-    )
+    """Planck gives 13.787 +- 0.020 billion years.
+
+    Planck fits the expansion rate and the share of matter together. Here their errors count
+    separately, and three times over, so the bounds are far wider than Planck's.
+    """
+    planck = quantity("13.787e9 yr")
+    return agrees(age(), planck) and abs(age(1, *_middle) - planck) < quantity("0.02e9 yr")
 
 
 @theorem
 def the_age_adds_up_from_the_expansion():
-    """A short step in size takes a time that the Friedmann equation fixes."""
-    step = exact("1e-6")
-    passed = age(1 + step) - age(1)
-    return agrees(passed * friedmann_rate_now(), step) and friedmann(hubble_constant, exact(1))
-
-
-def friedmann_rate_now():
-    """The expansion rate today."""
-    return expansion_rate(exact(1))
+    """Growing by a small step takes the step over the size and the rate of expansion."""
+    step, size = exact("1e-9"), exact("1/2")
+    passed = age(size + step, *_middle) - age(size - step, *_middle)
+    expected = 2 * step / (size * expansion_rate(size, *_middle))
+    return abs(passed / expected - 1) < exact("1e-12") and friedmann(hubble_constant, exact(1))
 
 
 @theorem
