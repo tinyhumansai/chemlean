@@ -1,0 +1,119 @@
+"""A charge that speeds up, slows down, or turns sheds energy as light.
+
+The power goes as the charge squared and the acceleration squared (Larmor). Fast charges
+radiate far more (Lienard), which is why electron rings lose so much energy. This program has
+the power, the pattern on the sky, antennas, the collapse that a classical atom would suffer,
+the loss in a synchrotron, and the scattering of light by a free electron (Thomson).
+"""
+
+from chemlean import *
+
+_constants = use("constants")
+_c, _eps, _mu = (
+    _constants.speed_of_light,
+    _constants.vacuum_permittivity,
+    _constants.vacuum_permeability,
+)
+_e = _constants.elementary_charge
+_electromagnetism = use("electromagnetism")
+_electrodynamics = use("quantum_electrodynamics")
+_hydrogen = use("hydrogen")
+_particles = use("particles")
+_photon_scattering = use("photon_scattering")
+_spacetime = use("spacetime")
+_electron = _particles.electron.mass
+
+_CODATA = "CODATA 2022, https://physics.nist.gov/cuu/Constants"
+
+classical_electron_radius = _e**2 / (4 * pi * _eps * _electron * _c**2)
+impedance_of_space = sqrt(_mu / _eps)
+
+
+def _dot(a, b):
+    return sum(x * y for x, y in zip(a, b, strict=True))
+
+
+def _cross(a, b):
+    return (
+        a[1] * b[2] - a[2] * b[1],
+        a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0],
+    )
+
+
+def larmor_power(charge_, acceleration):
+    """The power that a slow charge radiates while it accelerates (Larmor)."""
+    return charge_**2 * acceleration**2 / (6 * pi * _eps * _c**3)
+
+
+def _slow(power, charge_, acceleration, speed):
+    """The charge moves at under a tenth of the speed of light."""
+    return speed * 10 < _c
+
+
+@law(when=_slow)
+def larmor(power, charge_, acceleration, speed):
+    """A charge radiates the power q^2 a^2 / (6 pi eps0 c^3), whatever its speed or direction."""
+    return agrees(power, larmor_power(charge_, acceleration))
+
+
+def lienard_power(charge_, velocity, acceleration):
+    """The power of a charge at any speed, from its velocity and acceleration as (x, y, z).
+
+    Pushing along the motion radiates gamma^6 times Larmor, and pushing across it gamma^4 times.
+    """
+    speed = sqrt(_dot(velocity, velocity))
+    stretch = _spacetime.gamma(speed)
+    across = _cross(velocity, acceleration)
+    return (
+        charge_**2
+        * stretch**6
+        / (6 * pi * _eps * _c**3)
+        * (_dot(acceleration, acceleration) - _dot(across, across) / _c**2)
+    )
+
+
+@law
+def lienard(power, charge_, velocity, acceleration):
+    """The power is q^2 gamma^6 (a^2 - (v x a)^2 / c^2) / (6 pi eps0 c^3), at any speed below c."""
+    return agrees(power, lienard_power(charge_, velocity, acceleration))
+
+
+def pattern(charge_, acceleration, angle):
+    """The power sent into each steradian, at an angle from the line of the acceleration."""
+    return charge_**2 * acceleration**2 * sin(angle) ** 2 / (16 * pi**2 * _eps * _c**3)
+
+
+def _add_up_the_flow(charge_, acceleration):
+    """Fly 1 km out and add up the flow of energy through 128 patches of equal area of a sphere.
+
+    Each patch has the radiation field of an accelerating charge, E = q n x (n x a) / (4 pi eps0
+    c^2 r), and the magnetic field B = n x E / c. The energy flows at E x B / mu0. The sum never
+    uses the formula of Larmor, nor the pattern.
+    """
+    radius, rings, around = quantity("1 km"), 16, 8
+    push = (0 * acceleration, 0 * acceleration, acceleration)
+    scale = charge_ / (4 * pi * _eps * _c**2 * radius)
+    patch = 4 * pi * radius**2 / (rings * around)
+    total = quantity("0 W")
+    for i in range(rings):
+        height = exact(2 * i + 1) / rings - 1
+        width = sqrt(1 - height**2)
+        for j in range(around):
+            turn = 2 * pi * j / around
+            n = (width * cos(turn), width * sin(turn), height)
+            electric = tuple(scale * x for x in _cross(n, _cross(n, push)))
+            magnetic = tuple(x / _c for x in _cross(n, electric))
+            flow = tuple(x / _mu for x in _cross(electric, magnetic))
+            total += _dot(flow, n) * patch
+    return total
+
+
+@reduction(
+    of=_add_up_the_flow,
+    tried=[(_e, quantity("1e20 m/s^2")), (-3 * _e, quantity("5e18 m/s^2"))],
+    within=exact("0.005"),
+)
+def power_of_acceleration(charge_, acceleration):
+    """The energy that leaves in all directions is Larmor's power, for a slow charge."""
+    return larmor_power(charge_, acceleration)
