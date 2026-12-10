@@ -60,13 +60,13 @@ with fast results accepted only when an exact check confirms them.
 | Piperine | 2017 | CRN to DNA sequences | Pepper, StickyDesign, NUPACK 3 | MIT | weak: last push 2023-12 | [repo](https://github.com/DNA-and-Natural-Algorithms-Group/piperine) |
 | Kaemika | 2020 | CRNs plus lab protocols | ODE, LNA, virtual microfluidics | MIT | app stores; repo last push 2020-12 | [site](http://lucacardelli.name/kaemika.html) |
 | Kappa (KaSim, KaSa) | 2004 | rules over site graphs | network-free SSA; static analysis | LGPL-3.0 | yes: v4.1.3.1 2024-10, commits 2026-04 | [repo](https://github.com/Kappa-Dev/KappaTools) |
-| BioNetGen (BNGL), NFsim | 2004 | rules over molecules with components | network generation then ODE/SSA, or network-free | MIT | yes: 2.9.5 and NFsim 2.0.1, both 2026-11-25 | [repo](https://github.com/RuleWorld/bionetgen) |
+| BioNetGen (BNGL), NFsim | by 2009 | rules over molecules with components | network generation then ODE/SSA, or network-free | MIT | yes: 2.9.5 and NFsim 2.0.1, both 2026-11-25 | [repo](https://github.com/RuleWorld/bionetgen) |
 | BIOCHAM 4 | 2002 | reactions, influences, temporal logic | ODE, SSA, Petri net, Boolean; compiles functions to CRNs | GPL-2.0 | yes: 4.7.0, April 2026 | [site](https://lifeware.inria.fr/biocham/) |
 | LBS | 2008 | modular rule-based models | translation to Petri nets, ODE, CTMC | paper only | no software found | [paper](https://doi.org/10.1007/978-3-540-88562-7_9) |
 | Catalyst.jl | 2017 | CRNs as symbolic Julia systems | ODE, SDE, jump, hybrid; generated code | MIT | yes: v17.2.0, 2026-12-09 | [repo](https://github.com/SciML/Catalyst.jl) |
 | GillesPy2, StochKit2 | 2011 | CRNs for stochastic simulation | C++ SSA, tau-leaping, tau-hybrid | GPL-3.0 | GillesPy2 last push 2025-01; StochKit 2020-06 | [repo](https://github.com/StochSS/GillesPy2) |
 | ppsim | 2021 | population protocols; bimolecular CRNs | exact batched simulation in Cython | MIT | some: last push 2025-05 | [repo](https://github.com/UC-Davis-molecular-computing/ppsim) |
-| PRISM, Storm | 2002, 2017 | Markov models, incl. CRN CTMCs | probabilistic model checking | GPL-2.0, GPL-3.0 | yes: PRISM 4.12 2026-12-05; Storm 2.0.0 2026-10-21 | [PRISM](https://github.com/prismmodelchecker/prism) |
+| PRISM, Storm | not checked | Markov models, incl. CRN CTMCs | probabilistic model checking | GPL-2.0, GPL-3.0 | yes: PRISM 4.12 2026-12-05; Storm 2.0.0 2026-10-21 | [PRISM](https://github.com/prismmodelchecker/prism) |
 | ERODE | 2017 | ODEs and CRNs | exact lumping by partition refinement and Z3 | not checked | repo last push 2017-03 | [paper](https://doi.org/10.1007/978-3-662-54580-5_19) |
 | crnt-lean, crnt-gym | 2026 | CRN theory in Lean 4; verdicts over all rates | kernel-checked proofs; JSON analyzer | MIT | yes: v0.1.0 2026-07, push 2026-11 | [repo](https://github.com/marpaia/crnt-lean) |
 | Ripple | 2026 | CRN computability in Lean 4 | kernel-checked proofs | Apache-2.0 | yes: push 2026-11-27 | [paper](https://arxiv.org/abs/2607.13531) |
