@@ -45,7 +45,7 @@ def overlap(a, b):
     """The inner product of two states. The phases of the first one are reversed."""
 
     def turned_back(x):
-        return x.conjugate if isinstance(x, Amplitude) else x
+        return x.conjugate if isinstance(x, Amplitude | Algebraic) else x
 
     return sum((turned_back(x) * b[n] * _factorial(n) for n, x in a.items() if n in b), exact(0))
 

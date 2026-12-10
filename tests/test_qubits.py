@@ -5,7 +5,7 @@ from typing import Any
 
 import pytest
 
-from chemlean import ChemError, amplitude, exact, phase, sample, turn, use
+from chemlean import ChemError, amplitude, exact, phase, pi, sample, turn, use
 from chemlean.checker import check
 from chemlean.library import LIBRARY
 
@@ -116,3 +116,30 @@ def test_entanglement_is_judged_only_where_the_rule_holds() -> None:
         entanglement.pair_tangle(m.identity(4) / 4)
     with pytest.raises(ChemError, match="leave the far qubit alone"):
         use("nonlocality").no_message(entanglement.singlet, use("qubits").flip(1), 1)
+
+
+def test_an_outcome_that_surely_cannot_happen_is_dropped_whatever_its_number(q: Any) -> None:
+    """With a gate that has an error, the zeros are ordinary amplitudes and not exact ones."""
+    m = use("matrices")
+    tilt = q.gate("tilt", m.diagonal(amplitude(1), phase(1)), 0)
+    state = q.run(q.basis(1), tilt, tilt)
+    assert set(state) == {(1,)}
+    assert set(q.measure(state, 0)) == {(1,)}
+
+
+def test_refuses_to_say_what_follows_a_result_that_may_be_impossible(q: Any) -> None:
+    """The error of a whole turn in radians hides whether 1 can be found at all."""
+    m = use("matrices")
+    whole = q.gate("whole", m.diagonal(amplitude(1), phase(2 * pi)), 0)
+    state = q.run(q.start(1), q.hadamard(0), whole, q.hadamard(0))
+    assert set(state) == {(0,), (1,)}
+    with pytest.raises(ChemError, match="may be impossible"):
+        q.measure(state, 0)
+
+
+def test_entropy_does_not_depend_on_where_the_search_for_levels_looks() -> None:
+    """This chance is the middle of the range that the search starts from."""
+    mixed, m = use("mixed_states"), use("matrices")
+    middle = exact("1004973/1994000")
+    found = mixed.entropy(m.diagonal(middle, 1 - middle))
+    assert abs(found - 1) < exact("0.001")
