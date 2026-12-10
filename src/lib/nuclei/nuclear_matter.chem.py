@@ -49,7 +49,10 @@ def matter(neutron_cost, neutron_slope, stiffness=usual_stiffness):
 
     `neutron_cost` is the energy for each nucleon when all protons are turned into neutrons, and
     `neutron_slope` is three times how fast that grows with the density. `stiffness` is nine times
-    the curve of the energy at its lowest point. The middles of the measured numbers are used.
+    the curve of the energy at its lowest point. The middles of the measured numbers are used, so no
+    result that rests on this says how far the doubt about them reaches.
+
+    Refused if the push would not outgrow the pull, as such matter falls together without end.
     """
     density, held = _middle(usual_density), _middle(usual_binding) / _MEV
     cost, slope, hard = (_middle(x) / _MEV for x in (neutron_cost, neutron_slope, stiffness))
@@ -60,9 +63,18 @@ def matter(neutron_cost, neutron_slope, stiffness=usual_stiffness):
     )
     # With E = moving u^(2/3) - pull u + push u^grows: at u = 1 it is the lowest, and -held.
     grows = (hard / 9 + 2 * half / 9) / (held + half / 3)
+    if not grows > 1:
+        raise ChemError(
+            f"matter with a stiffness of {_middle(stiffness).show('MeV')} would pull nucleons "
+            "together without end, so use a higher one"
+        )
     push = (held + half / 3) / (grows - 1)
     lone = cost - held
     lone_push = (slope / 3 - lone + whole / 3) / (grows - 1)
+    if not lone_push > 0:
+        raise ChemError(
+            "neutrons alone would fall together in this matter, so use a higher slope or a lower cost"
+        )
     return thing(
         "nuclear matter",
         density=density,
@@ -80,14 +92,35 @@ def matter(neutron_cost, neutron_slope, stiffness=usual_stiffness):
 _low = measured("30.2(1) MeV", _LOPSIDED), measured("35(1) MeV", _LOPSIDED)
 _high = measured("33.7(1) MeV", _LOPSIDED), measured("70(1) MeV", _LOPSIDED)
 soft, stiff = matter(*_low), matter(*_high)
-usual = matter(*((one + other) / 2 for one, other in zip(_low, _high, strict=True)))
+_between = [(one + other) / 2 for one, other in zip(_low, _high, strict=True)]
+usual = matter(*_between)
+
+
+def _check(made, crowd):
+    if getattr(made, "lone_push", None) is None:
+        raise ChemError(
+            f"the matter comes from `matter`, or is `soft`, `usual`, or `stiff`: {made!r}"
+        )
+    if not crowd > 0:
+        raise ChemError(f"the density must be above zero, not {crowd}")
 
 
 def energy(made, crowd, protons=0):
     """The energy of each nucleon in MeV, without that of its mass. `protons` is their share.
 
-    Approximate: the nucleons are slow. At 6 times the usual density they reach half light speed.
+    Approximate: the nucleons are slow. The fastest reach half the speed of light at 6 times the
+    density of nuclei, and 0.55 to 0.65 of it at 7 to 12 times. The energy of their motion is then too
+    high by a tenth or less, and nothing here makes up for that. Any density is taken, also where
+    the formula means nothing: `sound_is_slower_than_light` says where that begins.
     """
+    _check(made, crowd)
+    if not 0 <= protons <= 1:
+        raise ChemError(f"the share of protons must be from 0 to 1, not {protons}")
+    return _energy(made, crowd, protons)
+
+
+def _energy(made, crowd, protons=0):
+    """The same without the checks, as `calculus` puts more than plain numbers into it."""
     mixed = 4 * protons * (1 - protons)
     moving = made.moving * (_power(protons, exact("5/3")) + _power(1 - protons, exact("5/3")))
     pull = mixed * made.pull + (1 - mixed) * made.lone_pull
@@ -96,7 +129,11 @@ def energy(made, crowd, protons=0):
 
 
 def neutron_push(made, crowd):
-    """How hard neutrons alone push back, in MeV for each neutron: the pressure over the density."""
+    """How hard neutrons alone push back, in MeV for each neutron: the pressure over the density.
+
+    Like `energy`, it takes any density.
+    """
+    _check(made, crowd)
     return (
         2 * made.moving * _power(crowd, exact("2/3")) / 3
         - made.lone_pull * crowd
@@ -105,12 +142,16 @@ def neutron_push(made, crowd):
 
 
 def pressure(made, crowd):
-    """The pressure of neutrons alone."""
+    """The pressure of neutrons alone. Like `energy`, it takes any density."""
     return neutron_push(made, crowd) * crowd * made.density * _MEV
 
 
 def sound_speed_squared(made, crowd):
-    """How fast sound runs through neutrons, squared, next to the speed of light."""
+    """How fast sound runs through neutrons, squared, next to the speed of light.
+
+    It may come out above 1, which is how `sound_is_slower_than_light` knows where to stop.
+    """
+    _check(made, crowd)
     stiff_ = (
         10 * made.moving * _power(crowd, exact("2/3")) / 9
         - 2 * made.lone_pull * crowd
@@ -125,12 +166,15 @@ def proton_share(made, crowd):
     A neutron turns into a proton and an electron as long as that frees energy. The electrons fill
     up from the lowest state, until one more costs as much as it frees. Muons are left out.
     """
+    _check(made, crowd)
     crowd = _middle(crowd)
     edge = _middle(_hbar * _c / _MEV / quantity("1 fm"))
 
     def frees(share):
         step = exact("1/10000")
-        gain = (energy(made, crowd, share - step) - energy(made, crowd, share + step)) / (2 * step)
+        gain = (_energy(made, crowd, share - step) - _energy(made, crowd, share + step)) / (
+            2 * step
+        )
         count = 3 * pi**2 * made.density * crowd * share * quantity("1 fm^3")
         electron = edge * _power(count, exact("1/3"))
         return _middle(gain - electron) > 0
@@ -162,7 +206,7 @@ def equal_numbers_rest_at_the_density_of_nuclei():
     """
 
     def even(crowd):
-        return energy(usual, crowd, exact("1/2"))
+        return _energy(usual, crowd, exact("1/2"))
 
     flat = _calculus.slope(even, exact(1))
     curve = _calculus.slope(even, exact(1), times=2)
@@ -174,11 +218,31 @@ def equal_numbers_rest_at_the_density_of_nuclei():
 
 
 @theorem
+def neutrons_cost_what_nuclei_say():
+    """This is all that sets soft, usual, and stiff matter apart, so each is held to its own numbers.
+
+    The cost is the energy with neutrons only, less that with equal numbers. Its slope is taken by
+    `calculus`, which does not know how `matter` found the pull and the push.
+    """
+
+    def holds(made, cost, slope):
+        def more(crowd):
+            return _energy(made, crowd) - _energy(made, crowd, exact("1/2"))
+
+        steep = 3 * _calculus.slope(more, exact(1))
+        return abs(more(exact(1)) * _MEV / _middle(cost) - 1) < exact("0.0001") and abs(
+            steep * _MEV / _middle(slope) - 1
+        ) < exact("0.0001")
+
+    return holds(soft, *_low) and holds(stiff, *_high) and holds(usual, *_between)
+
+
+@theorem
 def the_push_is_the_slope_of_the_energy():
     """For neutrons alone, at the usual density and at four times that."""
 
     def holds(crowd):
-        by_slope = crowd * _calculus.slope(lambda x: energy(usual, x), crowd)
+        by_slope = crowd * _calculus.slope(lambda x: _energy(usual, x), crowd)
         return abs(by_slope / neutron_push(usual, crowd) - 1) < exact("0.0001")
 
     return holds(exact(1)) and holds(exact(4))

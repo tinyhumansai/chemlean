@@ -5,6 +5,11 @@ Neutrons that only avoid each other's states hold up 0.71 suns (`compact_stars`)
 experiments on nuclei alone, so the masses and radii here are predictions, and no star was used to
 choose them.
 
+A heavier one may exist. J0952-0607 has 2.35(17) suns, weighed by the light of the star that it is
+eating, and 2.08 is the most that was found by timing radio pulses. It would ask for matter stiffer
+than nuclei allow here, though two of its errors cover the gap. The pulsars do not all lean one way
+either: the size of J0437-4715 is closest to the middle of the range, and the masses to its stiff end.
+
 Nuclei allow a range, from soft to stiff, and the middle of a heavy neutron star is up to ten times
 denser than any of them. So this gives a range as well: the heaviest has between 1.5 and 2.1 suns.
 How hard nuclei are to squeeze is not sure either, and moves each of these by about 0.1.
@@ -29,6 +34,25 @@ _rest = _middle(_neutron.mass * _c**2 / _MEV)
 
 _FONSECA = "Fonseca et al., ApJL 915, L12 (2021)"
 _CHOUDHURY = "Choudhury et al., ApJL 971, L20 (2024)"
+_ROMANI = "Romani et al., ApJL 934, L17 (2022), arXiv:2207.05124"
+
+heavy_pulsar = measured("2.08(7)", _FONSECA)
+"""The mass of J0740+6620 in suns, from how the gravity of its partner delays its radio pulses."""
+heaviest_pulsar = measured("2.35(17)", _ROMANI)
+"""The mass of J0952-0607 in suns, from the speed and the light of the star next to it."""
+# The radius of J0437-4715 is 11.36 km, with an error of 0.95 upwards and 0.63 downwards.
+_size_up = measured("11.36(95) km", _CHOUDHURY)
+_size_down = measured("11.36(63) km", _CHOUDHURY)
+
+
+def _one_error(seen):
+    """One standard error of a measurement. Its bound holds three of them."""
+    return seen.error / 3
+
+
+def _check(made):
+    if getattr(made, "lone_push", None) is None:
+        raise ChemError(f"the matter comes from `matter` in `nuclear_matter`, not {made!r}")
 
 
 def build(made, crowd, steps=48):
@@ -38,7 +62,14 @@ def build(made, crowd, steps=48):
     a nucleus. Refused if sound would outrun light there, as the formula means nothing then.
 
     With 48 shells, mass and radius are good to a part in 1000, compared with 192.
+
+    The bounds of the result hold only the errors of constants such as that of gravity, about 2 parts
+    in 10,000. They leave out the shells, and above all the doubt about the matter. The stiffness of
+    nuclei alone moves the heaviest mass by 0.1 suns, and soft and stiff matter are 0.5 apart.
     """
+    _check(made)
+    if steps not in range(12, 1001):
+        raise ChemError(f"a star is built from 12 to 1000 shells, not {steps}")
     if not crowd > 0:
         raise ChemError(f"the density in the middle must be above zero, not {crowd}")
     if not _matter.sound_is_slower_than_light(made, crowd):
@@ -85,17 +116,33 @@ def build(made, crowd, steps=48):
     radius = sqrt(square)
     return thing(
         "neutron star",
+        crowd=exact(crowd),
         radius=radius * length,
         mass=inside * radius**3 * length * _c**2 / _gravity,
     )
 
 
-def star_of(made, mass_, low=1, high=7):
-    """Find the star of this matter that has this mass, between two densities in its middle."""
+def star_of(made, mass_):
+    """Find the star of this matter that has this mass, with a middle at least as dense as a nucleus.
+
+    Past the heaviest star, more density gives less mass, and such a star would collapse. So it is
+    looked for only below that. What the bounds of `build` leave out, they leave out here too.
+    """
+    _check(made)
     wanted = _middle(mass_)
-    low, high = exact(low), exact(high)
-    if not _middle(build(made, high).mass) > wanted:
-        raise ChemError("no star of this matter is that heavy in this range of densities")
+    if not wanted > 0 * wanted:
+        raise ChemError(f"a star has a mass above zero, not {mass_}")
+    top, least = heaviest(made), build(made, exact(1))
+    if not _middle(top.mass) > wanted:
+        raise ChemError(
+            f"no star of this matter is that heavy: the heaviest has {top.mass / _solar} suns"
+        )
+    if not _middle(least.mass) < wanted:
+        raise ChemError(
+            f"no star of this matter is that light with a middle as dense as a nucleus, where it "
+            f"has {least.mass / _solar} suns"
+        )
+    low, high = exact(1), top.crowd
     for _ in range(9):
         crowd = (low + high) / 2
         found = build(made, crowd)
@@ -103,17 +150,29 @@ def star_of(made, mass_, low=1, high=7):
     return found
 
 
+_tops = {}
+
+
 def heaviest(made):
     """The heaviest star of this matter, over steps of one nuclear density in its middle.
 
-    Near the top the mass hardly changes with the density, so steps this coarse miss less than 1%.
+    It starts at twice that density, and stops where the mass falls again, or where sound would
+    outrun light. Near the top the mass hardly changes with the density, so steps this coarse miss
+    less than 1%. What the bounds of `build` leave out, they leave out here too.
     """
-    stars = []
-    for crowd in range(5, 13):
-        if not _matter.sound_is_slower_than_light(made, exact(crowd)):
-            break
-        stars.append(build(made, exact(crowd)))
-    return max(stars, key=lambda star: _middle(star.mass))
+    _check(made)
+    key = tuple(
+        getattr(made, of) for of in ("density", "grows", "moving", "lone_pull", "lone_push")
+    )
+    if key not in _tops:
+        best, crowd = build(made, exact(2)), exact(3)
+        while _matter.sound_is_slower_than_light(made, crowd):
+            star = build(made, crowd)
+            if _middle(star.mass) < _middle(best.mass):
+                break
+            best, crowd = star, crowd + 1
+        _tops[key] = best
+    return _tops[key]
 
 
 _softest, _stiffest = heaviest(_matter.soft), heaviest(_matter.stiff)
@@ -121,6 +180,8 @@ _softest, _stiffest = heaviest(_matter.soft), heaviest(_matter.stiff)
 
 @theorem
 def finer_shells_change_less_than_a_thousandth():
+    """With 96 shells instead of 48, for a light star of stiff matter and a heavy one of soft."""
+
     def gaps(made, crowd):
         rough, fine = (build(made, exact(crowd), steps) for steps in (48, 96))
         return [
@@ -171,10 +232,20 @@ def a_heavy_pulsar_rules_out_the_softest_matter():
     The stiffest comes within one. So a star says something about the force in nuclei that
     experiments on Earth leave open.
     """
-    # The bounds of a measurement here are three of its standard errors wide.
-    seen = measured("2.08(7)", _FONSECA) * _solar
-    least = _middle(measured("2.08(7)", _FONSECA)) - exact("0.07")
-    return _softest.mass < seen and _stiffest.mass > least * _solar
+    least = _middle(heavy_pulsar) - _one_error(heavy_pulsar)
+    return _softest.mass < heavy_pulsar * _solar and _stiffest.mass > least * _solar
+
+
+@theorem
+def a_heavier_pulsar_asks_for_still_stiffer_matter():
+    """J0952-0607 has 2.35(17) suns. The stiffest matter here falls short by 1.9 of its errors.
+
+    That is no proof against it, but if the mass holds, the push grows faster than this formula says.
+    """
+    short = (_middle(heaviest_pulsar) - _middle(_stiffest.mass / _solar)) / _one_error(
+        heaviest_pulsar
+    )
+    return 1 < short < 2
 
 
 @theorem
@@ -182,16 +253,14 @@ def a_pulsar_nearby_has_the_size_that_nuclei_foretell():
     """J0437-4715 has 1.418 suns, and a radius from 10.73 to 12.31 km (one standard error).
 
     The telescope NICER found that from how its hot spots brighten and fade as it turns. Matter in
-    the middle of what nuclei allow gives 11.2 km. Soft matter gives 9.2 km, two errors too small.
+    the middle of what nuclei allow gives 11.2 km. Soft matter gives 9.2 km, over three errors too small.
     """
     found, small = (
-        star_of(made, exact("1.418") * _solar, high=9).radius
-        for made in (_matter.usual, _matter.soft)
+        star_of(made, exact("1.418") * _solar).radius for made in (_matter.usual, _matter.soft)
     )
-    # The paper gives +0.95 and -0.63 km. A measurement here has one error, the larger of them.
-    nearest = _middle(measured("11.36(95) km", _CHOUDHURY))
-    low, high = quantity("0.63 km"), quantity("0.95 km")
-    return nearest - low < found < nearest + high and small < nearest - 2 * low
+    nearest = _middle(_size_up)
+    low, high = _one_error(_size_down), _one_error(_size_up)
+    return nearest - low < found < nearest + high and small < nearest - 3 * low
 
 
 @theorem
@@ -213,6 +282,7 @@ def its_middle_is_denser_than_any_nucleus():
 
 @theorem
 def a_middle_where_sound_outruns_light_is_refused():
+    """In stiff matter that happens at 12 times the density of nuclei."""
     try:
         build(_matter.stiff, exact(12))
     except ChemError:
