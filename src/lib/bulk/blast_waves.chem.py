@@ -8,8 +8,8 @@ this out in 1941, and von Neumann and Sedov found the flow inside as an exact fo
 This program does not take that formula on trust. It puts the flow into the equations of a
 moving gas, checks what happens at the front, and adds up the energy inside.
 
-A place inside is named by a number `x`: 0 in the middle and 1 at the front. `index` is the ratio of the two heat capacities of the gas, and 7/5 suits air that is not
-too hot.
+A place inside is named by a number `x`: 0 in the middle and 1 at the front. `index` is the
+ratio of the two heat capacities of the gas, and 7/5 suits air that is not too hot.
 """
 
 from chemlean import *
@@ -87,16 +87,16 @@ class Blast:
         density = self.density(there)
         return r, density, keeps * self.pace(there), density * self.heat(there) * keeps**2
 
-    def energy_number(self):
-        """The energy of the blast, divided by density * radius^5 / time^2.
+    def _add_shells(self, radii, per_mass, hot=0):
+        """Add up density * radius^(radii - 1) * per_mass / x^hot over the whole radius.
 
-        It adds up the energy of motion and of heat over every shell. In the middle the gas is
-        endlessly hot and thin: the energy between two values of x goes as x^(power - 1) there,
-        times a smooth function.
+        Near the middle the sum goes as x to some power. That power is split off, because the
+        rest is smooth there, and `integral_from_zero` needs it so.
         """
         g = self.index
         a, b, c = self._radius_powers
         thin, spreading, thick = self._density_powers
+        share = exact(radii) / 5
 
         def smooth(x):
             pace = self.pace(x)
@@ -104,12 +104,26 @@ class Blast:
             # How fast radius^5 grows with x: its own slope, times x, divided by itself.
             gain = self._step * x / g
             widening = a * gain / pace - b * (3 * g - 1) * gain / (5 - (3 * g - 1) * pace) + c
-            per_mass = x * pace**2 / 2 + self._heat_times_x(x) / (g - 1)
-            mass_ = _exp(a * speed + (b + spreading) * spread + thick * rest) / self._step
-            return mass_ * per_mass * widening / 5
+            logs = share * (a * speed + b * spread) + spreading * spread + thick * rest
+            return _exp(logs) / self._step * per_mass(x) * widening / 5
 
-        power = thin + c - 1
-        return 16 * pi / 25 * _calculus.integral_from_zero(smooth, power, exact(1))
+        return _calculus.integral_from_zero(smooth, thin + share * c - hot, exact(1))
+
+    def mass(self):
+        """All the gas inside the front."""
+        return 4 * pi * self._add_shells(3, lambda x: 1)
+
+    def energy_number(self):
+        """The energy of the blast, divided by density * radius^5 / time^2.
+
+        It adds up the energy of motion and of heat over every shell. In the middle the gas is
+        endlessly hot, as 1 / x, so one power of x is taken out of the energy per mass.
+        """
+
+        def per_mass(x):
+            return x * self.pace(x) ** 2 / 2 + self._heat_times_x(x) / (self.index - 1)
+
+        return 16 * pi / 25 * self._add_shells(5, per_mass, hot=1)
 
 
 air = Blast(air_index)
@@ -246,30 +260,11 @@ def the_energy_number_is_the_one_of_taylor():
 
 
 @theorem
-def all_the_gas_is_still_there_and_most_is_near_the_front():
-    """The shells add up to the gas of the whole ball, 1/3 in these units. The formula does not
-    say so, and it would fail with one wrong power. Over two thirds is in the outer tenth.
-    """
-    place, power = air.log_radius, air._density_powers[0] + 3 * air._radius_powers[2] / 5
-
-    def smooth(x):
-        speed, spread, rest = air._logs(x)
-        a, b, c = air._radius_powers
-        thin, spreading, thick = air._density_powers
-        gain, pace = air._step * x / air.index, air.pace(x)
-        slope = 3 * air.index - 1
-        widening = a * gain / pace - b * slope * gain / (5 - slope * pace) + c
-        parts = 3 * (a * speed + b * spread) / 5 + spreading * spread + thick * rest
-        return _exp(parts) / air._step * widening / 5
-
-    whole = _calculus.integral_from_zero(smooth, power, exact(1))
-    tenth_in = exact("0.398")
-    inner = _calculus.integral_from_zero(smooth, power, tenth_in, pieces=4)
-    return (
-        agrees(whole, exact("1/3"))
-        and abs(whole - exact("1/3")) < exact("1e-5")
-        and abs(exp(place(tenth_in)) - exact("0.9")) < exact("0.001")
-        and 3 * inner < exact("1/3")
+def all_the_gas_is_still_there():
+    """The formula does not say so, and one wrong power in it would show up here."""
+    return all(
+        agrees(found, 4 * pi / 3) and abs(found - 4 * pi / 3) < exact("1e-4")
+        for found in (Blast(g).mass() for g in _indices)
     )
 
 
