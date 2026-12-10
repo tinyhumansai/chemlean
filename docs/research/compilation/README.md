@@ -206,16 +206,16 @@ cold check of `black` from 125.2 ms to 36.1 ms on 12 cores ([PR
 PyTorch file, "recomputes diagnostics in 4.7ms: 80x faster than Pyright (386ms)"
 ([astral.sh/blog/ty](https://astral.sh/blog/ty)). Vendor claims throughout.
 
-mypy is the closer relative, and gives both of Chemlean's options. Caching: a binary
-fixed-format cache "makes incremental builds up to twice as fast", and `--sqlite-cache` is
-on by default because "slow file system operations used to be a bottleneck". Compilation:
-mypyc compiles mypy itself and "makes mypy 3-5x faster than when interpreted with pure
-Python", with annotated code "often 1.5x to 5x faster when compiled"
-([mypyc](https://mypyc.readthedocs.io/en/stable/introduction.html)). Its precondition —
+mypy is the closer relative and gives both of Chemlean's options. Caching: a binary
+fixed-format cache "makes incremental builds up to twice as fast", and `--sqlite-cache` is on
+by default because "slow file system operations used to be a bottleneck". Compilation: mypyc
+compiles mypy itself and "makes mypy 3-5x faster than when interpreted with pure Python",
+with annotated code "often 1.5x to 5x faster when compiled"
+([mypyc](https://mypyc.readthedocs.io/en/stable/introduction.html)); its precondition —
 annotated, strictly typed code — `src/chemlean/` already meets.
 
-**Where they stopped:** Ruff and ty are static analysers, and nothing in either addresses
-the cost of *running* a user's program. And mypyc's own docs call it "alpha software … only
+**Where they stopped:** Ruff and ty are static analysers; nothing in either addresses the
+cost of *running* a user's program. And mypyc's own docs call it "alpha software … only
 recommended for production use cases with careful testing", whose output "is to be compiled
 for each major Python release" — a wheel matrix against a project whose `pyproject.toml`
 says "Keep this empty: the checker is easier to trust when it is all in this repository."
@@ -235,13 +235,13 @@ experimental … has known bugs and can lead to miscompilations or incorrect com
 An incremental checker that reports a wrong verdict is worse than a slow one.
 
 Bazel supplies the failure mode for content-addressed caches, from Merino's walkthrough ([5
-September 2025](https://jmmv.dev/2025/09/bazel-remote-caching.html)): "if the cache keys
-fail to capture some detail of the execution environment … we can end up with object files
-that are incompatible across machines because the glibc version is not part of the cache
-key." Plus the trust conclusion: write access to the Action Cache must be restricted to
-trusted CI, because "the content of the AC is precious". By analogy, Chemlean's key must
-carry the Chemlean version, the CPython minor version, and `units.PRECISION`. Omit any one
-and the cache is correct right up until an upgrade.
+September 2025](https://jmmv.dev/2025/09/bazel-remote-caching.html)): "if the cache keys fail
+to capture some detail of the execution environment … we can end up with object files that
+are incompatible across machines because the glibc version is not part of the cache key."
+Plus the trust conclusion: write access to the Action Cache must be restricted to trusted CI,
+because "the content of the AC is precious". By analogy, Chemlean's key must carry the
+Chemlean version, the CPython minor version, and `units.PRECISION`; omit one and the cache is
+correct right up until an upgrade.
 
 ### Embedded-DSL technique — staging, and what Python can and cannot check
 
