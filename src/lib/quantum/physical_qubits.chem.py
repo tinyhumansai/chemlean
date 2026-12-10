@@ -100,11 +100,12 @@ def _shake_the_spin(strength, share):
     of=_shake_the_spin,
     when=_weak_and_long,
     tried=[
-        (exact("1/50"), _half),
-        (exact("1/50"), 1 / 4),
-        (exact("1/41"), 3 / 10),
+        # A pulse that ends after whole rounds of the spin is nearly perfect, so these do not.
+        (exact("1/41"), _half),
+        (exact("1/41"), 4 / 5),
+        (exact("1/67"), 3 / 10),
     ],
-    within=exact("0.03"),
+    within=exact("0.02"),
 )
 def chance_flipped(strength, share):
     """The chance that a pulse has flipped a spin, if it turns it by this share of a whole turn.
@@ -145,7 +146,7 @@ def linked(rounds):
 # A superconducting circuit: an island that pairs of electrons enter by tunnelling (a transmon).
 
 
-def _circuit_levels(junction, charging, offset=0, reach=12):
+def _circuit_levels(junction, charging, offset=0, reach=16):
     """The two lowest steps of energy, counted from the charge on the island, pair by pair."""
     pairs = range(-reach, reach + 1)
     rows = [
@@ -174,7 +175,7 @@ def _count_the_pairs(junction, charging):
     of=_count_the_pairs,
     when=_much_stronger_junction,
     tried=[(exact(50), exact(1)), (exact(200), exact(1)), (exact(1000), exact(1))],
-    within=exact("0.02"),
+    within=exact("0.005"),
 )
 def circuit_gap(junction, charging):
     """The energy of a superconducting qubit: root(8 E_J E_C) - E_C (Koch and others, 2007).
@@ -228,9 +229,12 @@ def a_stronger_wave_makes_a_faster_gate():
 
 @theorem
 def a_strong_wave_is_not_a_clean_gate():
-    """If it turns the spin half as fast as the spin itself, the other half of the wave matters."""
-    strong = exact("1/2")
-    return not chance_flipped.applies(strong, _half)
+    """If it turns the spin half as fast as the spin itself, the other half of the wave matters.
+
+    After a fifth of a turn the chance is then over 40% away from that of a weak wave.
+    """
+    case = (exact("1/2"), 1 / 5)
+    return not chance_flipped.applies(*case) and chance_flipped.gap(*case) > exact("0.4")
 
 
 @theorem
