@@ -199,20 +199,16 @@ _hard_to_turn = quantity("8.0365e37 kg m^2")
 _day = quantity("86164.0905 s")  # One turn of the Earth against the stars (the same page).
 
 
-def _turning_of_moon(distance):
-    """The angular momentum of the Earth and Moon as they circle each other."""
-    both = _earth.pull + _moon.pull
-    return _earth.pull * _moon.pull / (_gravity * both) * sqrt(both * distance)
-
-
 def day_when_moon_is_at(distance):
     """How long the Earth takes to turn, if the Moon took all the turning that the Earth lost.
 
     Approximate: the Moon is taken to circle above the equator, and the Sun to raise no tides.
     """
-    now = _hard_to_turn * 2 * pi / _day + _turning_of_moon(_moon.half_length)
-    left = now - _turning_of_moon(distance)
-    return 2 * pi * _hard_to_turn / left
+    both = _earth.pull + _moon.pull
+    now = _earth.pull * _moon.pull / (_gravity * both) * sqrt(both * _moon.half_length)
+    # The turning of a circling pair grows as the root of their distance.
+    gained = now * (sqrt(distance / _moon.half_length) - 1)
+    return _day / (1 - gained * _day / (2 * pi * _hard_to_turn))
 
 
 def energy_when_moon_is_at(distance):
