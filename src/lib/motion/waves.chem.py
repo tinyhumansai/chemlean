@@ -120,6 +120,12 @@ def sound_speed(ratio, molar_mass, temperature):
     The ratio is the heat capacity at constant pressure over that at constant volume: 5/3 for
     atoms, 7/5 for two-atom molecules at room temperature. It holds for sound of small
     amplitude, whose squeezing is too quick for heat to flow out of it.
+
+    It is exact for an ideal gas, which is what the raw cells are, and a real gas departs from it
+    as it gets dense or close to condensing. With the ratio taken from NIST, nitrogen at 300 K is
+    0.02% off at 0.1 MPa and 0.16% off at 1.1 MPa, and carbon dioxide is 0.5% off at 0.1 MPa and
+    6% off at 1.1 MPa. No range is given, because it depends on the gas, through its virial
+    coefficients, which are not an argument here.
     """
     return sqrt(ratio * _R * temperature / molar_mass)
 
@@ -132,9 +138,21 @@ def liquid_sound_speed(bulk_modulus, density):
     return sqrt(bulk_modulus / density)
 
 
-def _lower_than_sound(frequency, sound, source, listener):
-    """The source moves toward the listener more slowly than sound, which is the case here."""
-    return source < sound
+def _lower_than_sound(heard, frequency, sound, source, listener):
+    """The source moves toward the listener more slowly than sound, and the listener not away faster."""
+    return source < sound and listener > -sound
+
+
+@law(when=_lower_than_sound)
+def doppler(heard, frequency, sound, source, listener):
+    """Sound is higher when a source comes toward us, or we go toward it, in still air.
+
+    Speeds toward each other are above zero. The ratio is (sound + listener) / (sound - source).
+    Unlike light, it depends on who moves relative to the air. It holds for a source slower than
+    sound and a listener not running away faster than sound; at the speed of sound the formula has
+    no answer, and above it the waves pile into a cone (see `mach_cone`).
+    """
+    return agrees(heard, frequency * (sound + listener) / (sound - source))
 
 
 def _follow_the_crests(frequency, sound, source, listener):
@@ -142,7 +160,8 @@ def _follow_the_crests(frequency, sound, source, listener):
 
     Each crest leaves from where the source is then, and runs on at the speed of sound through
     still air. The listener moves toward the source. The frequency heard is crests counted
-    over the time between the first and the hundredth to arrive.
+    over the time between the first and the hundredth to arrive. This is the crest times worked
+    out by algebra, not a simulation, and it is a derivation of the law and not a test of nature.
     """
     far = 1000 * sound / frequency
     arrivals = []
@@ -153,25 +172,6 @@ def _follow_the_crests(frequency, sound, source, listener):
     return 100 / (arrivals[1] - arrivals[0])
 
 
-@reduction(
-    of=_follow_the_crests,
-    when=_lower_than_sound,
-    tried=[
-        (quantity("440 Hz"), quantity("343 m/s"), quantity("30 m/s"), quantity("0 m/s")),
-        (quantity("1 kHz"), quantity("343 m/s"), quantity("20 m/s"), quantity("-5 m/s")),
-        (quantity("440 Hz"), quantity("343 m/s"), quantity("0 m/s"), quantity("10 m/s")),
-    ],
-    within=exact("1e-9"),
-)
-def doppler(frequency, sound, source, listener):
-    """Sound is higher when a source comes toward us, or we go toward it, in still air.
-
-    Speeds toward each other are above zero. The ratio is (sound + listener) / (sound - source).
-    Unlike light, it depends on who moves relative to the air, and it fails at the speed of sound.
-    """
-    return frequency * (sound + listener) / (sound - source)
-
-
 def _faster_than_sound(angle, source, sound):
     """The source moves faster than sound."""
     return source > sound
@@ -180,7 +180,7 @@ def _faster_than_sound(angle, source, sound):
 @law(when=_faster_than_sound)
 def mach_cone(angle, source, sound):
     """A source faster than sound trails a cone of waves whose half angle has sine sound / speed."""
-    return abs(sin(angle) - sound / source) < exact("1e-9")
+    return agrees(sin(angle), sound / source)
 
 
 @law
@@ -246,17 +246,25 @@ _zero = quantity("273.15 K")
 
 @theorem
 def sound_in_dry_air_at_freezing_matches_a_measurement():
-    """Smith and Harlow (1963), as cited in Wikipedia, Speed of sound: 331.45 +- 0.01 m/s."""
+    """Smith and Harlow (1963), as cited in Wikipedia, Speed of sound: 331.45 +- 0.01 m/s.
+
+    The formula with 7/5 gives 331.32, which is 0.13 m/s (0.04%) low. That is more than the
+    measurement's error, so the formula is not exact for real air. The rounded ratio 7/5 and the
+    ideal gas are both to blame, and the test allows the 0.15 m/s that it measured."""
     measured_speed = measured("331.45(1) m/s", "Smith and Harlow 1963, via Wikipedia")
-    return abs(sound_speed(exact("7/5"), _air_mass, _zero) - measured_speed) < quantity("0.2 m/s")
+    return abs(sound_speed(exact("7/5"), _air_mass, _zero) - measured_speed) < quantity("0.15 m/s")
 
 
 @theorem
-def sound_in_helium_is_three_times_that_in_air():
-    """NIST: helium at 273.15 K and 1 atm, 972.94 m/s. The atoms are light, so the speed is high."""
+def sound_in_helium_is_nearly_three_times_that_in_air():
+    """NIST: helium at 273.15 K and 1 atm, 972.94 m/s. The atoms are light, so the speed is high.
+
+    The formula gives 972.46, which is 0.48 m/s (0.05%) low: helium is a real gas, and the table
+    is from an equation of state fitted to measurements, so this is not a separate measurement.
+    """
     table = measured("972.94(1) m/s", _NIST + " (helium, 273.15 K, 0.1013 MPa)")
     helium = sound_speed(exact("5/3"), mass(He) * quantity("1 g/mol"), _zero)
-    return abs(helium - table) < quantity("1 m/s")
+    return abs(helium - table) < quantity("0.6 m/s")
 
 
 @theorem
@@ -278,6 +286,31 @@ def sound_in_water_comes_from_its_stiffness_and_density():
     return abs(adiabatic - table) < quantity("3 m/s") and not abs(
         isothermal_only - table
     ) < quantity("3 m/s")
+
+
+@theorem
+def a_dense_gas_departs_from_the_ideal_gas_formula():
+    """NIST at 300 K: nitrogen (28.0134 g/mol) at 0.1 and 1.1 MPa and carbon dioxide (44.0095
+    g/mol) at 1.1 MPa. The ratio is the table's Cp over Cv and the speed the table's. Each row is
+    from one fitted equation of state. Nitrogen is within 1 m/s of the formula at both
+    pressures, and dense carbon dioxide is 16 m/s (6%) away."""
+    n2, co2 = quantity("28.0134 g/mol"), quantity("44.0095 g/mol")
+    kelvin = quantity("300 K")
+    link = _NIST + " (isotherm 300 K)"
+    nitrogen_low = sound_speed(
+        measured("29.171(1) J/mol/K", link) / measured("20.819(1) J/mol/K", link), n2, kelvin
+    )
+    nitrogen_high = sound_speed(
+        measured("29.625(1) J/mol/K", link) / measured("20.888(1) J/mol/K", link), n2, kelvin
+    )
+    dioxide_high = sound_speed(
+        measured("40.909(1) J/mol/K", link) / measured("30.141(1) J/mol/K", link), co2, kelvin
+    )
+    return (
+        abs(nitrogen_low - measured("353.16(1) m/s", link)) < quantity("1 m/s")
+        and abs(nitrogen_high - measured("354.80(1) m/s", link)) < quantity("1 m/s")
+        and not abs(dioxide_high - measured("261.63(1) m/s", link)) < quantity("1 m/s")
+    )
 
 
 @theorem
@@ -342,23 +375,37 @@ def beats_are_the_difference_and_silence_comes_between_them():
 @theorem
 def a_passing_siren_drops_in_pitch():
     siren, sound = quantity("440 Hz"), quantity("343 m/s")
-    coming = doppler(siren, sound, quantity("30 m/s"), quantity("0 m/s"))
-    going = doppler(siren, sound, quantity("-30 m/s"), quantity("0 m/s"))
-    return coming > siren > going and abs(coming / going - exact("373/313")) < exact("1e-9")
+    coming = _follow_the_crests(siren, sound, quantity("30 m/s"), quantity("0 m/s"))
+    going = _follow_the_crests(siren, sound, quantity("-30 m/s"), quantity("0 m/s"))
+    return (
+        doppler(coming, siren, sound, quantity("30 m/s"), quantity("0 m/s"))
+        and doppler(going, siren, sound, quantity("-30 m/s"), quantity("0 m/s"))
+        and coming > siren > going
+        and not doppler(going, siren, sound, quantity("30 m/s"), quantity("0 m/s"))
+    )
 
 
 @theorem
 def moving_the_listener_differs_from_moving_the_source():
     """Unlike light, equal speeds toward each other give different notes in air."""
-    f, c, v = quantity("440 Hz"), quantity("343 m/s"), quantity("30 m/s")
-    return doppler(f, c, v, quantity("0 m/s")) != doppler(f, c, quantity("0 m/s"), v)
+    f, c, v, zero = quantity("440 Hz"), quantity("343 m/s"), quantity("30 m/s"), quantity("0 m/s")
+    moving_source = _follow_the_crests(f, c, v, zero)
+    moving_listener = _follow_the_crests(f, c, zero, v)
+    return (
+        doppler(moving_source, f, c, v, zero)
+        and doppler(moving_listener, f, c, zero, v)
+        and not doppler(moving_listener, f, c, v, zero)
+    )
 
 
 @theorem
 def a_source_at_the_speed_of_sound_has_no_doppler_formula():
     f, c = quantity("440 Hz"), quantity("343 m/s")
-    return not doppler.applies(f, c, c, quantity("0 m/s")) and not doppler.applies(
-        f, c, 2 * c, quantity("0 m/s")
+    zero = quantity("0 m/s")
+    return (
+        not doppler.applies(f, f, c, c, zero)
+        and not doppler.applies(f, f, c, 2 * c, zero)
+        and not doppler.applies(f, f, c, zero, -c)
     )
 
 

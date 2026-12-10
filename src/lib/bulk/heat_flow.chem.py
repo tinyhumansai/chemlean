@@ -137,8 +137,14 @@ def _let_a_rod_cool(amplitude, length, rate, time):
     return _simulation.follow(rule, start, time / count, count)[-1][_CELLS // 2]
 
 
+def _watched_briefly(amplitude, length, rate, time):
+    """The rod is watched for at most a quarter of L^2 / D, so that the hump has not faded far."""
+    return 4 * rate * time <= length**2
+
+
 @reduction(
     of=_let_a_rod_cool,
+    when=_watched_briefly,
     tried=[
         (quantity("1 K"), quantity("1 m"), quantity("1e-4 m^2/s"), quantity("1000 s")),
         (quantity("30 K"), quantity("0.2 m"), quantity("4e-5 m^2/s"), quantity("300 s")),
@@ -148,7 +154,11 @@ def _let_a_rod_cool(amplitude, length, rate, time):
 def rod_middle(amplitude, length, rate, time):
     """A rod that starts as one smooth hump keeps its shape and fades by e^(-pi^2 D t / L^2).
 
-    Approximate: the cells make the raw rod fade a little slower, by up to 0.6% in the cases tried.
+    Approximate: the 21 cells make the raw rod fade slower, as their rate is 4 sin^2(pi / 42) times
+    21^2 D / L^2 and not pi^2 D / L^2: the exponent is off by 0.19%. The error in the answer is
+    that share of the exponent, so it grows with the time, and the range keeps D t / L^2 under a
+    quarter, where it is under 0.5%. A rod cut into fewer cells would be further off: the raw
+    rod always has 21.
     """
     return amplitude * exp(-(pi**2) * rate * time / length**2)
 
@@ -388,7 +398,16 @@ def a_hump_on_a_rod_keeps_its_shape_as_it_fades():
 def a_rod_of_cells_fades_as_the_smooth_solution_does():
     """The reduction was tried on two rods when the file was checked. Here is one more."""
     case = (quantity("2 K"), quantity("0.5 m"), quantity("2e-5 m^2/s"), quantity("800 s"))
-    return rod_middle.gap(*case) < exact("0.01") and rod_middle(*case) < quantity("1.1 K")
+    edge = (quantity("2 K"), quantity("0.5 m"), quantity("2e-5 m^2/s"), quantity("3125 s"))
+    late = (quantity("2 K"), quantity("0.5 m"), quantity("2e-5 m^2/s"), quantity("12500 s"))
+    return (
+        rod_middle.gap(*case) < exact("0.01")
+        and rod_middle(*case) < quantity("1.1 K")
+        and rod_middle.applies(*edge)
+        and rod_middle.gap(*edge) < exact("0.005")
+        and not rod_middle.applies(*late)
+        and rod_middle.gap(*late) > exact("0.01")
+    )
 
 
 @theorem
