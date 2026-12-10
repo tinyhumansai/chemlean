@@ -404,13 +404,16 @@ _silver_chloride, _lead_chloride = molecule(Ag + Cl), molecule(Pb + Cl * 2)
 _dissolve_silver = reaction(_silver_chloride >> _silver + _chloride)
 _dissolve_lead = reaction(_lead_chloride >> _lead + 2 * _chloride)
 _AG_KSP = exact("16/100000000000")
-# Standard Gibbs energies of formation at 25 C, OpenStax, Chemistry 2e, appendix G.
+# Standard Gibbs energies of formation at 25 C, OpenStax, Chemistry 2e, appendix G
+# (https://openstax.org/books/chemistry-2e/pages/g-standard-thermodynamic-properties-for-selected-
+# substances). They are measured and the book gives no uncertainty, so each is taken as one unit in
+# its last digit.
 _FORMATION = {
-    _silver_chloride: quantity("-109.8 kJ/mol"),
-    _silver: quantity("77.11 kJ/mol"),
-    _chloride: quantity("-131.2 kJ/mol"),
-    _lead_chloride: quantity("-314.1 kJ/mol"),
-    _lead: quantity("-24.43 kJ/mol"),
+    _silver_chloride: measured("-109.8(1) kJ/mol", "OpenStax Chemistry 2e, appendix G"),
+    _silver: measured("77.11(1) kJ/mol", "OpenStax Chemistry 2e, appendix G"),
+    _chloride: measured("-131.2(1) kJ/mol", "OpenStax Chemistry 2e, appendix G"),
+    _lead_chloride: measured("-314.1(1) kJ/mol", "OpenStax Chemistry 2e, appendix G"),
+    _lead: measured("-24.43(1) kJ/mol", "OpenStax Chemistry 2e, appendix G"),
 }
 
 
