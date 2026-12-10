@@ -352,13 +352,15 @@ def the_earth_circles_the_sun_as_a_round_mass_would_hold_it():
 
 
 @theorem
-def visible_matter_holds_the_inner_galaxy_but_not_the_outer():
-    """NGC 7331: the visible speed is 94% of the measured one at 8.55 kpc and 57% at 36.3 kpc.
+def visible_matter_holds_only_the_inner_galaxy():
+    """NGC 7331: the visible speed over the measured one is 1.05, 0.94, 0.83, 0.71 and 0.57.
 
-    It agrees within the errors at 5.88 and 8.55 kpc (where it is 5% above and 6% below the
-    measured speed), and it does not at 15, 24.6 and 36.3 kpc.
+    That is at 5.88, 8.55, 15, 24.6 and 36.3 kpc. Only at 5.88 kpc do the two agree within the
+    errors. At 8.55 kpc the visible speed is 6% short, which is over three standard errors of
+    the measured one, and the gap widens outward: that is the finding. The visible speed uses
+    SPARC's fiducial mass-to-light ratios, whose uncertainty is not in these bounds.
     """
-    inner, outer = ("5.88", "8.55"), ("15.00", "24.57", "36.31")
+    inner, outer = ("5.88",), ("8.55", "15.00", "24.57", "36.31")
     return all(visible_matter_sets_the_speed(*_ngc7331(r)[1:]) for r in inner) and not any(
         visible_matter_sets_the_speed(*_ngc7331(r)[1:]) for r in outer
     )
