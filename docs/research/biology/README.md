@@ -5,22 +5,19 @@
 
 ## Scope
 
-This folder reviews the languages, notations and data models that have been used to describe
-living systems, from a DNA sequence up to a whole cell, a patient and a population. It covers
-what each one can say, how it runs, and where it stops. Two companion pages go deeper:
-
-- [`disease-mechanism.md`](disease-mechanism.md) — how the literature formalises disease
-  mechanism, the ontologies behind it, causal inference as a formal method, and the
-  reproducibility record.
-- [`biochemistry-layer.md`](biochemistry-layer.md) — a concrete, small first step for
-  Chemlean, with the rows it would add to the world map and the measured numbers each row
-  would be tested against.
+This folder reviews the languages, notations and data models used to describe living
+systems, from a DNA sequence up to a whole cell, a patient and a population: what each can
+say, how it runs, and where it stops. Two companion pages go deeper —
+[`disease-mechanism.md`](disease-mechanism.md) on how disease mechanism is formalised, the
+ontologies behind it, causal inference as a formal method and the reproducibility record;
+[`biochemistry-layer.md`](biochemistry-layer.md) on a small first step for Chemlean, with
+the rows it would add to the world map and the numbers each would be tested against.
 
 **What this review is not about.** Everything here is about modelling and understanding
 living systems. Nothing in it is about designing, enhancing or making pathogens more
 dangerous, and no recommendation below should be read that way. The genetic-design languages
-are reviewed as languages — their type systems, grammars and compilers — because that is
-where the formal ideas are, not as a route to building organisms.
+are reviewed as languages — type systems, grammars, compilers — because that is where the
+formal ideas are, not as a route to building organisms.
 
 ## Conclusions
 
@@ -381,10 +378,9 @@ Each item is a proposal, not an existing feature.
    Full design, rows and test numbers in
    [`biochemistry-layer.md`](biochemistry-layer.md). This conflicts directly with
    [ADR 0003](../../adr/0003-describe-the-physical-world.md), which says "Biology, geology,
-   and weather stay out" and that biology "needs maps of its own". The conflict has to be
-   settled by a new ADR, not by quietly adding a folder. My reading: biochemistry is
-   chemistry with biological stoichiometry, and belongs inside the existing map; cells,
-   organisms and disease do not, and a second map is the honest way to hold them.
+   and weather stay out" and that biology "needs maps of its own". A new ADR has to settle
+   that, not a quietly added folder. My reading: biochemistry is chemistry with biological
+   stoichiometry and belongs in the existing map; cells, organisms and disease do not.
 2. **Copy SBML's package discipline, not its syntax.** Each layer of life needs its own
    mathematics, and the world map already has the right shape for that. What is missing is
    that a program cannot declare which *kind* of claim it makes. Proposal: a program may
@@ -393,9 +389,9 @@ Each item is a proposal, not an existing feature.
    detects a package it does not support, it may refuse the model", made into a compile-time
    error instead of a suggestion.
 3. **Make every biological number carry its source, and refuse the ones that do not.**
-   `measured(text, source)` already exists and is the single most important feature Chemlean
-   has for this domain, given that 49% of published models cannot be reproduced and that the
-   commonest causes were missing parameters and missing initial conditions
+   `measured(text, source)` is the most important feature Chemlean already has for this
+   domain, given that 49% of published models cannot be reproduced, most often for missing
+   parameters or initial conditions
    ([Tiwari et al. 2021](https://doi.org/10.15252/msb.20209982)). Extend it: a biochemical
    rate constant should require the organism, the temperature and the pH alongside the
    citation, because an unlabelled `kcat` is not a number. Proposal:
