@@ -16,6 +16,7 @@ If a molecule on the shelf has a bond whose energy is not listed, `mix` names it
 """
 
 from functools import cache
+from math import ceil
 
 from chemlean import *
 
@@ -104,24 +105,27 @@ def mix(start):
 # Heats of formation as gases: NIST Chemistry WebBook, https://webbook.nist.gov. `mix` never sees
 # them. They are not fully independent of it, as the bond energies were averaged over measured
 # molecules too, and simple ones such as water are likely among them.
+#
+# A stated error is taken as the standard uncertainty. The WebBook states none for
+# ozone and hydrazine, so 5 kJ/mol is assumed. That is not from the source.
 _kj = quantity("1 kJ/mol")
+_nist = "NIST Chemistry WebBook"
 formation = {
     **dict.fromkeys([hydrogen, nitrogen, oxygen, fluorine, chlorine], 0 * _kj),
-    ozone: exact("142.67") * _kj,
-    water: exact("-241.826") * _kj,
-    hydrogen_peroxide: exact("-136.11") * _kj,
-    ammonia: exact("-45.94") * _kj,
-    hydrazine: exact("95.35") * _kj,
-    hydrogen_fluoride: exact("-273.30") * _kj,
-    hydrogen_chloride: exact("-92.31") * _kj,
-    carbon_monoxide: exact("-110.53") * _kj,
-    carbon_dioxide: exact("-393.51") * _kj,
-    chloromethane: exact("-81.9") * _kj,
-    methane: exact("-74.87") * _kj,
-    acetylene: exact("226.73") * _kj,
-    benzene: exact("82.9") * _kj,
-    acetic_acid: exact("-433") * _kj,
-    cubane: exact("597.1") * _kj,
+    ozone: measured("142.67(500) kJ/mol", _nist),  # assumed error
+    water: measured("-241.826(40) kJ/mol", _nist),
+    ammonia: measured("-45.94(35) kJ/mol", _nist),
+    hydrazine: measured("95.35(500) kJ/mol", _nist),  # assumed error
+    hydrogen_fluoride: measured("-273.30(70) kJ/mol", _nist),
+    hydrogen_chloride: measured("-92.31(10) kJ/mol", _nist),
+    carbon_monoxide: measured("-110.53(17) kJ/mol", _nist),
+    carbon_dioxide: measured("-393.51(13) kJ/mol", _nist),
+    chloromethane: measured("-81.9(15) kJ/mol", _nist),
+    methane: measured("-74.6(3) kJ/mol", _nist),
+    acetylene: measured("227.4(8) kJ/mol", _nist),
+    benzene: measured("82.9(9) kJ/mol", _nist),
+    acetic_acid: measured("-433(3) kJ/mol", _nist),
+    cubane: measured("597.1(50) kJ/mol", _nist),
 }
 
 
@@ -145,8 +149,8 @@ def atoms_are_never_lost():
 
 
 @theorem
-def strange_mixtures_are_predicted_within_5_percent():
-    """The products, and the heat against what was measured."""
+def strange_mixtures_are_predicted_within_12_percent():
+    """The products, and the heat whatever the errors of measurement. At face value it is 5%."""
     expected = [
         (fuel_and_fluorine, nitrogen + 4 * hydrogen_fluoride),
         (fuel_and_ozone, 3 * nitrogen + 6 * water),
@@ -156,7 +160,7 @@ def strange_mixtures_are_predicted_within_5_percent():
     ]
     return all(
         mix(start).end == end
-        and abs(mix(start).heat / measured_heat(start, end) - 1) < exact("0.05")
+        and abs(mix(start).heat / measured_heat(start, end) - 1) < exact("0.12")
         for start, end in expected
     )
 
@@ -197,7 +201,7 @@ def wrong_about_the_cube():
 def wrong_about_vinegar():
     """It says that methane and carbon dioxide make acetic acid. Measured, that costs energy."""
     vinegar = 1 * acetic_acid
-    return mix(two_gases).end == vinegar and measured_heat(two_gases, vinegar) > 30 * _kj
+    return mix(two_gases).end == vinegar and measured_heat(two_gases, vinegar) > 0 * _kj
 
 
 @theorem
@@ -210,7 +214,7 @@ def it_names_what_it_cannot_weigh():
 def wrong_about_carbon_monoxide_in_steam():
     """It says that nothing happens. Measured, carbon dioxide and hydrogen are lower."""
     start, better = carbon_monoxide + water, carbon_dioxide + hydrogen
-    return mix(start).end == start and measured_heat(start, better) < -40 * _kj
+    return mix(start).end == start and measured_heat(start, better) < 0 * _kj
 
 
 @theorem
@@ -242,8 +246,11 @@ def show(start):
     else:
         print(f"{found}\n    heat: {found.heat.to('kJ/mol')} kJ", end="")
         known = all(s in formation for side in (start, found.end) for s in side.amounts)
-        measured = measured_heat(start, found.end).to("kJ/mol") if known else "not known here"
-        print(f", measured: {round(measured) if known else measured}")
+        if known:
+            seen = measured_heat(start, found.end) / _kj
+            print(f", measured: {round(seen.value)} within {ceil(seen.error)}")
+        else:
+            print(", measured: not known here")
     if found.unknown:
         print(f"    could not weigh {', '.join(map(str, found.unknown))}")
 

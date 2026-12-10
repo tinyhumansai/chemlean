@@ -49,11 +49,13 @@ takers = {
     "H2O": (with_hydrogens(O, 2), with_hydrogens(O, 3)),
 }
 
-# Hunter and Lias (1998), in the NIST Chemistry WebBook, https://webbook.nist.gov.
+# Hunter and Lias (1998), in the NIST Chemistry WebBook, https://webbook.nist.gov. It states no
+# error, so 5 kJ/mol is assumed. That is not from the source.
+_source = "Hunter and Lias 1998"
 measured_pull = {
-    "NH3": quantity("853.6 kJ/mol"),
-    "HCN": quantity("712.9 kJ/mol"),
-    "H2O": quantity("691 kJ/mol"),
+    "NH3": measured("853.6(50) kJ/mol", _source),
+    "HCN": measured("712.9(50) kJ/mol", _source),
+    "H2O": measured("691(5) kJ/mol", _source),
 }
 
 
@@ -72,13 +74,17 @@ def ranking(pulls):
 
 @theorem
 def the_order_is_as_measured():
+    """Taking the measurements at face value.
+
+    Hydrogen cyanide and water are 22 kJ/mol apart, which errors of 11 in each could undo.
+    """
     return ranking({name: pull(name) for name in takers}) == ranking(measured_pull)
 
 
 @theorem
-def the_numbers_are_within_8_percent():
-    """Every pull comes out too strong, by 27 to 61 kJ/mol."""
-    return all(1 < pull(name) / measured_pull[name] < exact("1.08") for name in takers)
+def the_numbers_are_within_10_percent():
+    """Every pull comes out too strong: at face value by 27 to 61 kJ/mol, or 4 to 7%."""
+    return all(1 < pull(name) / measured_pull[name] < exact("1.10") for name in takers)
 
 
 @theorem

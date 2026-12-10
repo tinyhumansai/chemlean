@@ -104,7 +104,7 @@ def shape(compound_):
 
 # Average bond energies in kJ/mol, from OpenStax, Chemistry 2e, table 7.2. It has no double bonds
 # of sulfur, phosphorus, or nitrogen with oxygen. Its 395 for Si-H is left out: silane, taken apart,
-# gives 322 for each (see `_MEASURED` below), and a number that far off is worse than none.
+# gives 322 for each (see `_taken_apart` below), and a number that far off is worse than none.
 _ENERGIES = {
     ("H", "H", 1): 436,
     ("C", "H", 1): 415,
@@ -270,99 +270,123 @@ def adding_hydrogen_to_a_double_bond_gives_heat():
     return bonds_give_the_heat(quantity("-136.4 kJ/mol"), *bonds_changed(add))
 
 
-# Heats of formation in kJ/mol at 298.15 K. Atoms: CODATA key values (Cox, Wagman, and Medvedev,
-# 1989). Molecules, as gases: the same for CO, H2S, SiF4, and those of H, Br, and I, and otherwise
-# the NIST Chemistry WebBook, https://webbook.nist.gov.
+# Heats of formation in kJ/mol at 298.15 K. Atoms, CO, H2S, SiF4, HBr, HI, Br2, and I2: CODATA key
+# values (Cox, Wagman, and Medvedev, 1989). The rest: NIST Chemistry WebBook,
+# https://webbook.nist.gov. A stated error is taken as the standard uncertainty.
+_CODATA, _NIST = "CODATA key values 1989", "NIST Chemistry WebBook"
 _ATOMS = {
-    H: "217.998",
-    C: "716.68",
-    N: "472.68",
-    O: "249.18",
-    F: "79.38",
-    Si: "450",
-    P: "316.5",
-    S: "277.17",
-    Cl: "121.301",
-    Br: "111.87",
-    I: "106.76",
+    H: "217.998(6)",
+    C: "716.68(45)",
+    N: "472.68(40)",
+    O: "249.18(10)",
+    F: "79.38(30)",
+    Si: "450(8)",
+    P: "316.5(10)",
+    S: "277.17(15)",
+    Cl: "121.301(8)",
+    Br: "111.87(12)",
+    I: "106.76(4)",
 }
 _silane = molecule(Si(H * 4))
 _tetrafluoromethane = molecule(C(F * 4))
 _fluoromethane = molecule(C(H * 3) - F)
-_chloromethane = molecule(C(H * 3) - Cl)
-_MEASURED = {
-    _fluoromethane: "-234.30",
-    _tetrafluoromethane: "-930",
-    _chloromethane: "-81.9",
-    molecule(C(H * 3) - Br): "-37.5",
-    molecule(C(H * 3) - I): "14.6",
-    molecule(C(H * 3) - S - H): "-22.8",
-    molecule(C(H * 3) - N(H * 2)): "-23.5",
-    molecule(H - C - triple - N): "135.14",
-    carbon_monoxide: "-110.53",
-    molecule(N(F * 3)): "-132.09",
-    molecule(F - O - F): "24.52",
-    molecule(H - O - Cl): "-74.48",
-    molecule(Si(F * 4)): "-1615.0",
-    molecule(Si(Cl * 4)): "-662.75",
-    molecule(P(H * 3)): "5.47",
-    molecule(P(F * 3)): "-958.44",
-    molecule(P(Cl * 3)): "-288.70",
-    hydrogen_sulfide: "-20.6",
-    molecule(S(F * 6)): "-1220.47",
-    molecule(Cl - S - Cl): "-17.57",
-    molecule(H - Br): "-36.29",
-    molecule(H - I): "26.50",
-    bromine: "30.91",
-    iodine: "62.42",
-    molecule(I - Cl): "17.51",
-    molecule(Br - Cl): "14.64",
-    molecule(Br - F): "-58.46",
-    molecule(Cl - F): "-50.29",
+_KEY_VALUES = {
+    carbon_monoxide: "-110.53(17)",
+    hydrogen_sulfide: "-20.6(5)",
+    molecule(Si(F * 4)): "-1615.0(8)",
+    molecule(H - Br): "-36.29(16)",
+    molecule(H - I): "26.50(10)",
+    bromine: "30.91(11)",
+    iodine: "62.42(8)",
+}
+_WITH_ERROR = {
+    _tetrafluoromethane: "-930(20)",
+    molecule(C(H * 3) - Cl): "-81.9(15)",
+    molecule(C(H * 3) - Br): "-37.5(15)",
+    molecule(C(H * 3) - I): "14.6(10)",
+    molecule(C(H * 3) - S - H): "-22.80(59)",
+}
+# The WebBook states no error for these. 5 kJ/mol is an assumption, and not from the source. Its
+# bound of 15 covers the widest disagreement seen between values for one of them: -234.3 and -247
+# for CH3F.
+_WITHOUT_ERROR = {
+    _silane: "34.31(500)",
+    _fluoromethane: "-234.30(500)",
+    molecule(C(H * 3) - N(H * 2)): "-23.5(50)",
+    molecule(H - C - triple - N): "135.14(500)",
+    molecule(N(F * 3)): "-132.09(500)",
+    molecule(F - O - F): "24.52(500)",
+    molecule(H - O - Cl): "-74.48(500)",
+    molecule(Si(Cl * 4)): "-662.75(500)",
+    molecule(P(H * 3)): "5.47(500)",
+    molecule(P(F * 3)): "-958.44(500)",
+    molecule(P(Cl * 3)): "-288.70(500)",
+    molecule(S(F * 6)): "-1220.47(500)",
+    molecule(Cl - S - Cl): "-17.57(500)",
+    molecule(I - Cl): "17.51(500)",
+    molecule(Br - Cl): "14.64(500)",
+    molecule(Br - F): "-58.46(500)",
+    molecule(Cl - F): "-50.29(500)",
+}
+_formation = {
+    species: measured(f"{heat} kJ/mol", source)
+    for table, source in [(_KEY_VALUES, _CODATA), (_WITH_ERROR, _NIST), (_WITHOUT_ERROR, _NIST)]
+    for species, heat in table.items()
 }
 
 
-def _taken_apart(species, heat):
+def _taken_apart(species):
     """The measured energy to take a molecule apart into atoms."""
-    atoms = sum(count(atom, species) * exact(each) for atom, each in _ATOMS.items())
-    return (atoms - exact(heat)) * quantity("1 kJ/mol")
+    atoms = (
+        count(atom, species) * measured(f"{heat} kJ/mol", _CODATA) for atom, heat in _ATOMS.items()
+    )
+    return sum(atoms, -_formation[species])
 
 
 def _share_listed(species):
     """What the listed bonds of a molecule add up to, as a share of what was measured."""
-    measured_ = _taken_apart(species, _MEASURED[species])
-    return sum(n * bond_energy(a, b, order) for n, a, b, order in bonds_in(species)) / measured_
+    listed = sum(n * bond_energy(a, b, order) for n, a, b, order in bonds_in(species))
+    return listed / _taken_apart(species)
 
 
 @theorem
 def listed_bonds_add_up_to_measured_molecules():
-    """Of 28 molecules, 20 are within 5%, and the furthest off is oxygen difluoride, by 17%."""
-    off = [abs(_share_listed(species) - 1) for species in _MEASURED]
-    return sum(x < exact("0.05") for x in off) == 20 and max(off) < exact("0.17")
+    """28 molecules, each within 21%, whatever the errors of measurement.
+
+    Taking the measurements at face value, 20 are within 5%, and the furthest off is oxygen
+    difluoride, by 17%.
+    """
+    compared = [species for species in _formation if species != _silane]
+    return len(compared) == 28 and all(
+        abs(_share_listed(species) - 1) < exact("0.21") for species in compared
+    )
 
 
 @theorem
 def fluorines_share_a_carbon_more_tightly():
-    """One C-F bond is as listed. Four on one carbon are each a tenth stronger."""
+    """One C-F bond is as listed, to 2% of the molecule. Four on one carbon are stronger by over 5%.
+
+    At face value, they are stronger by 12%.
+    """
     one, four = _share_listed(_fluoromethane), _share_listed(_tetrafluoromethane)
-    return abs(one - 1) < exact("0.001") and four < exact("0.9")
+    return abs(one - 1) < exact("0.02") and four < exact("0.95")
 
 
 @theorem
-def chlorine_takes_a_hydrogen_from_methane():
-    """In light they make chloromethane. The heat is from formation data of NIST and CODATA."""
-    swap = reaction(methane + chlorine >> _chloromethane + molecule(H - Cl))
-    return bonds_give_the_heat(quantity("-99.34 kJ/mol"), *bonds_changed(swap))
+def hydrogen_iodide_follows_from_its_bonds():
+    """H2 and iodine vapour make two molecules of it."""
+    iodide = molecule(H - I)
+    make = reaction(hydrogen + iodine >> 2 * iodide)
+    return bonds_give_the_heat(2 * _formation[iodide] - _formation[iodine], *bonds_changed(make))
 
 
 @theorem
 def silicon_and_hydrogen_are_refused():
-    """The source says 395, but measured silane gives 322 for each of its four bonds."""
-    each = _taken_apart(_silane, "34.31") / 4
+    """The source says 395, but measured silane gives 322 for each bond, and surely below 340."""
     try:
         bond_energy(Si, H)
     except ChemError:
-        return abs(each - quantity("322 kJ/mol")) < quantity("1 kJ/mol")
+        return _taken_apart(_silane) / 4 < quantity("340 kJ/mol")
     return False
 
 
