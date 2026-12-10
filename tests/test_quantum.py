@@ -21,13 +21,13 @@ def test_only_what_can_be_measured_has_levels_and_an_average(rows: list[list[int
     """The first has the values i and -i, and used to be given one near 0 with a tight bound."""
     m = use("matrices")
     matrix = m.Matrix(rows)
-    for ask in (
-        lambda: m.eigenvalue(matrix, 0, exact("-1/3"), HALF),
-        lambda: m.levels_below(matrix, HALF),
-        lambda: m.average(matrix, m.column(1, 0)),
-    ):
-        with pytest.raises(ChemError, match="equal to its own dagger"):
-            ask()
+    refused = "equal to its own dagger"
+    with pytest.raises(ChemError, match=refused):
+        m.eigenvalue(matrix, 0, exact("-1/3"), HALF)
+    with pytest.raises(ChemError, match=refused):
+        m.levels_below(matrix, HALF)
+    with pytest.raises(ChemError, match=refused):
+        m.average(matrix, m.column(1, 0))
 
 
 def test_the_average_of_a_beam_counts_how_much_of_it_there_is() -> None:
