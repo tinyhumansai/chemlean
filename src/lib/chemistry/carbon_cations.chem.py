@@ -342,8 +342,8 @@ def the_two_roads_treat_a_hand_differently():
 # Relative rates, ethyl bromide = 1. March, Advanced Organic Chemistry, 7th ed., section 10.G.i:
 # one step, "methyl halide reacts 30 times faster than ethyl, whereas isopropyl halides react
 # 40 times slower"; through a cation, "isopropyl bromide reacts 11.6 times faster than
-# bromoethane in water at 50 degrees Celsius, and tert-butyl bromide 1.2e6 times faster". The one-step numbers
-# are not tied to a solvent there, and the other are for water, so the columns need not share
+# bromoethane in water at 50 degrees Celsius, and tert-butyl bromide 1.2e6 times faster". The
+# one-step numbers are not tied to a solvent there, and the other are for water, so the columns need not share
 # one. The digits are as printed, taken as the uncertainty.
 _MARCH = (
     "March, Advanced Organic Chemistry, 7th ed., 10.G.i, schoolbag.info/chemistry/organic/88.html"
@@ -415,8 +415,8 @@ def _land_on_a_face(reach):
 
     The carbon sits at the middle of a cubic lattice, with its groups on the four sites beside it
     in the plane. A nucleophile steps at random, and stays where it is when a step would take it
-    into the carbon, a group, or out of a box `reach` sites each way. It ends on the site above or below the
-    carbon. The share that end below is returned. Four groups stand for three, so this
+    into the carbon, a group, or out of a box `reach` sites each way. It ends
+    on the site above or below the carbon. The share that end below is returned. Four groups stand for three, so this
     says how access works, not how a real cation is built.
     """
     draw, walkers, below = _Random(11), 2500, 0
