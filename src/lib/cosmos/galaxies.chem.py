@@ -109,7 +109,7 @@ def tully_fisher(mass, speed):
     Approximate: an observed tendency with no derivation here. Of 87 SPARC galaxies with good
     curves, 84 lie within a factor of 3 and 69 within a factor of 2.
     """
-    ratio = mass / (tully_fisher_constant * speed**4)
+    ratio = mass / (middle(tully_fisher_constant) * speed**4)
     return 1 / 3 < ratio < 3
 
 
