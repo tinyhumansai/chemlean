@@ -17,6 +17,23 @@ updates:
         update-types:
           - minor
           - patch
+  - package-ecosystem: npm
+    directory: /site
+    schedule:
+      interval: weekly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-patch"]
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "deps"
+    groups:
+      # One pull request per week for routine compatible updates; anything
+      # breaking still arrives as its own reviewable PR.
+      site-minor-and-patch:
+        update-types:
+          - minor
+          - patch
   - package-ecosystem: github-actions
     directory: /
     schedule:

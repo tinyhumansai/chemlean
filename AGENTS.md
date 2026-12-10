@@ -3,7 +3,7 @@
 This file is the single source of truth for how humans and coding agents work in
 this repository. `CLAUDE.md` is a symlink to it.
 
-Chemlean is a small Lean-inspired language for checking chemistry, embedded in
+Chemlean is a simple, agent-friendly programming language for chemistry, embedded in
 Python. Programs are `*.chem.py` files. Read
 [`docs/specs/language.md`](docs/specs/language.md) before changing what they can say.
 
@@ -26,6 +26,7 @@ lib/                # the laws of nature, written in the language
 tests/              # one file per area
 examples/           # complete programs, checked in CI
 docs/specs/, docs/adr/
+site/               # the documentation site, deployed to GitHub Pages
 ```
 
 ## Build And Test
@@ -38,6 +39,15 @@ uv run ruff check .
 uv run mypy
 uv run pytest --cov=chemlean
 uv run chemlean lib examples
+```
+
+The site is a Vite app. It imports `docs/specs/language.md` and `examples/` directly,
+so edit those rather than copying them. Check it from `site/`:
+
+```sh
+npm ci
+npm run lint
+npm run build
 ```
 
 Never skip, ignore, or delete a failing test to make a command pass.

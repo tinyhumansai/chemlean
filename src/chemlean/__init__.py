@@ -1,4 +1,4 @@
-"""A small Lean-inspired language for stating and checking chemistry, written in Python.
+"""A simple, agent-friendly programming language for chemistry, embedded in Python.
 
 Programs are `*.chem.py` files that start with `from chemlean import *`.
 
