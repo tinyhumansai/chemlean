@@ -223,7 +223,8 @@ size that `U` and `V` measure. For each step:
 
 1. Find the Taylor polynomials `p` of the motion, and `Y` of its linear part `Y'' = A(p) Y`. 64 bits and about
    20 orders do for `Y`. `M` is the matrix that takes an error at the start of the step to the end.
-2. Bound what is left over, in the measure `sqrt(s) |place| + |velocity|`, by
+2. Bound what is left over, in the measure `sqrt(s) |place| + |velocity|`. A *defect* is how far a polynomial is
+   from solving its equation (see 2 below). The bound is
 
        w = e^x ( defect of p + (defect of Y) |e| + h K u^2 ),   K = sum of 3 (m_i + m_j)^(3/2) / (sqrt(m_i m_j) d^4).
 
@@ -238,14 +239,13 @@ form give `z'' = A z + (defects) + (at most K u^2)`. So `sqrt(s) |z| + |z'|` is 
 argument as in `_grow`. The bound `u <= d / 256` holds at the start, and the estimate returns less, so it holds
 throughout. The true error is thus `M e + z`. For `e` in the ellipsoid of `P`, `M e` is in that of `M P M^T`,
 *exactly*. For any `t > 0` and any `v`, `(v.(a + b))^2 <= (1 + t) (v.a)^2 + (1 + 1/t) (v.b)^2`. So the sum lies
-in the ellipsoid of step 3. Lohner's method wraps a box in turned axes at each step. An ellipsoid needs no
-wrapping, as a linear map turns it into another one.
+in the ellipsoid of step 3. (Lohner's method must wrap a box in turned axes
+at each step. A linear map turns an ellipsoid into another one, so nothing is wrapped.)
 
 **What it costs in bits.** Unroll step 3 with `t = 1/n`. The size of `P` is at most
 `e (n + 1) * sum of (stretch from step k to n)^2 w_k^2`. So the bits lost are the true stretch of the linear
 motion, plus about `log2 n`. This holds while `K u^2` and the defect of `Y` stay small, so leave 30 to 40 bits
-spare at the end. In theory the worst case is still of order `n`, as chaos can really stretch errors by a factor
-a step.
+spare at the end. In the worst case they are still of order `n`, as chaos really stretches errors.
 
 ### 2. Check the polynomial, not each coefficient
 
@@ -261,20 +261,17 @@ pair, with `S` and `W` the computed polynomials for `|a|^2` and `|a|^-3`:
 - The least and greatest of `S` come from 9 points and a bound on `S''`.
 
 This proof needs no Cauchy bound, and works for any step for which the numbers come out small. So the step may
-follow how fast the coefficients really fall. About 2.6 bits an order is good. In theory a factor of `e^2` an
-order is best (2.9 bits), as the cost of a given time goes as `e^y / y^2`.
+follow how fast the coefficients really fall. About 2.6 bits an order is good.
 
 ### What was gained
 
-CPU seconds to the same proven fate. The same body leaves in every case:
+Seconds to the same proven fate. The same body leaves in every case. (The 700 s run did not test for the fate.
+`fate` found it at step 7016, with 800 bits, in 826 s. That row is elapsed time, and the rest is CPU time.)
 
 | start | program | prototype | faster |
 | --- | --- | --- | --- |
 | masses 3, 4, 5 | 7266 steps, 750 bits, 700 s | 2100 steps, 160 bits, 11 s | **about 60 times** |
 | light visitor | 264 steps, 192 bits, 6.6 s | 52 steps, 120 bits, 0.30 s | 22 times |
-| visitor of mass 1/2, from (2, 2) | 456 steps, 192 bits, 11.9 s | 92 steps, 120 bits, 0.55 s | 22 times |
-
-(The 700 s run did not test for the fate. `fate` found it at step 7016, with 800 bits, in 826 s.)
 
 - **Per step**, at 192 to 384 bits and equal order: 0.023 to 0.055 s for the program, 0.006 to 0.011 s with
   defects, and 0.008 to 0.012 s with the ellipsoid too.
