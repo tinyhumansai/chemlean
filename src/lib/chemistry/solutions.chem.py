@@ -257,7 +257,9 @@ def _dilute_ions(r, concentrations, ksp):
     the ions of the salt that has a charge above one: it is under 0.006 mol/L for silver chloride.
     """
     strength, weight = _strength_and_weight(r, concentrations)
-    return strength >= 0 * _STANDARD and _simulation.middle(_off_by(strength, weight)) < exact("1/5")
+    return strength >= 0 * _STANDARD and _simulation.middle(_off_by(strength, weight)) < exact(
+        "1/5"
+    )
 
 
 @law(when=_dilute_ions)
@@ -639,8 +641,9 @@ def a_salt_in_the_water_sets_the_range_of_the_solubility_product():
         found = {_silver_chloride: _STANDARD, _silver: root, _chloride: root}
         return {**found, potassium: background, bromide: background}
 
-    inside, outside = case(quantity("0.005 mol/L"), exact("1.18")), case(
-        quantity("0.0099 mol/L"), exact("1.26")
+    inside, outside = (
+        case(quantity("0.005 mol/L"), exact("1.18")),
+        case(quantity("0.0099 mol/L"), exact("1.26")),
     )
     return (
         solubility_product.applies(_dissolve_silver, inside, ksp)
