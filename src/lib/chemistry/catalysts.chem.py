@@ -106,6 +106,17 @@ def _let_the_enzyme_work(substrate, enzyme, binds, unbinds, turns_over):
     return (path[2 * wait][3] - path[wait][3]) / (wait * step)
 
 
+def _enzyme(substrate, enzyme, binds, unbinds, turns_over):
+    """One case for the enzyme: concentrations, then rate constants in L/mol/s and s^-1."""
+    return (
+        quantity(substrate),
+        quantity(enzyme),
+        quantity(binds + " L/mol/s"),
+        quantity(unbinds + " s^-1"),
+        quantity(turns_over + " s^-1"),
+    )
+
+
 def _plenty(substrate, enzyme, binds, unbinds, turns_over):
     """There is at least a hundred times as much substrate as enzyme."""
     return substrate >= 100 * enzyme
@@ -114,27 +125,9 @@ def _plenty(substrate, enzyme, binds, unbinds, turns_over):
 @reduction(
     of=_let_the_enzyme_work,
     tried=[
-        (
-            quantity("1 mmol/L"),
-            quantity("1 umol/L"),
-            quantity("1000000 L/mol/s"),
-            quantity("1000 s^-1"),
-            quantity("100 s^-1"),
-        ),
-        (
-            quantity("0.1 mmol/L"),
-            quantity("1 umol/L"),
-            quantity("1000000 L/mol/s"),
-            quantity("1000 s^-1"),
-            quantity("100 s^-1"),
-        ),
-        (
-            quantity("10 mmol/L"),
-            quantity("10 umol/L"),
-            quantity("100000 L/mol/s"),
-            quantity("50 s^-1"),
-            quantity("10 s^-1"),
-        ),
+        _enzyme("1 mmol/L", "1 umol/L", "1000000", "1000", "100"),
+        _enzyme("0.1 mmol/L", "1 umol/L", "1000000", "1000", "100"),
+        _enzyme("10 mmol/L", "10 umol/L", "100000", "50", "10"),
     ],
     within=exact("0.01"),
     when=_plenty,
