@@ -1,7 +1,7 @@
 import { MenuIcon, XIcon } from "lucide-react"
 import { type ReactNode, useState } from "react"
 
-import { Discord, GitHub } from "@/components/join"
+import { Discord, GitHub, PyPI } from "@/components/join"
 import { Logo } from "@/components/logo"
 import { Search } from "@/components/search"
 import { SECTIONS, to } from "@/lib/site"
@@ -18,7 +18,7 @@ const MAIN = [
 const quiet =
   "rounded-sm text-muted-foreground hover:text-foreground aria-[current=page]:font-medium aria-[current=page]:text-foreground"
 
-/** How the links to GitHub and the Discord look in the bar: only their marks. */
+/** How the links to PyPI, GitHub, and the Discord look in the bar: only their marks. */
 const icon = {
   variant: "ghost",
   size: "icon-lg",
@@ -48,14 +48,18 @@ function Bar({ path }: { path: string }) {
           <Logo className="h-[1.6rem] text-violet" />
           Chemlean
         </a>
-        <nav aria-label="Main" className="hidden flex-1 gap-5 lg:flex">
+        <nav
+          aria-label="Main"
+          className="hidden flex-1 gap-5 text-[0.9375rem] lg:flex"
+        >
           {links}
         </nav>
         <div className="flex items-center gap-2 max-lg:ml-auto">
           <Search />
           <span className="flex max-sm:hidden">
-            <GitHub {...icon} aria-label="GitHub" />
-            <Discord {...icon} aria-label="Discord" />
+            <PyPI {...icon} aria-label="PyPI" title="PyPI" />
+            <GitHub {...icon} aria-label="GitHub" title="GitHub" />
+            <Discord {...icon} aria-label="Discord" title="Discord" />
           </span>
           <button
             className="rounded-lg border p-2 lg:hidden"
@@ -78,8 +82,9 @@ function Bar({ path }: { path: string }) {
         >
           {links}
           <span className="-ml-2 flex sm:hidden">
-            <GitHub {...icon} aria-label="GitHub" />
-            <Discord {...icon} aria-label="Discord" />
+            <PyPI {...icon} aria-label="PyPI" title="PyPI" />
+            <GitHub {...icon} aria-label="GitHub" title="GitHub" />
+            <Discord {...icon} aria-label="Discord" title="Discord" />
           </span>
         </nav>
       )}
