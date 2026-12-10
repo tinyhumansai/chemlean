@@ -73,6 +73,19 @@ shifts = {
 _HYDROGEN, _DEUTERIUM, _CHLORINE = (H, 1), (H, 2), (Cl, 35)
 
 
+def _above_zero(**values):
+    """Refuse a mass, a constant, or a frequency that is zero or less, and say which."""
+    for name, value in values.items():
+        if not value > 0 * value:
+            raise ChemError(f"the {name} must be above zero: it is {value}")
+
+
+def _whole_turn(j):
+    """Refuse a turn number that is not a whole number from 0 up."""
+    if not isinstance(j, int) or isinstance(j, bool) or j < 0:
+        raise ChemError(f"J must be a whole number from 0 up: it is {j}")
+
+
 def atom_mass(atom):
     """The mass of one atom, given as (element, mass number)."""
     return _isotopes.isotope(*atom).mass
@@ -80,11 +93,13 @@ def atom_mass(atom):
 
 def reduced_mass(first, second):
     """The mass of a body that turns or swings alike when the two atoms are held apart."""
+    _above_zero(first_mass=first, second_mass=second)
     return first * second / (first + second)
 
 
 def length_from_constant(mu, constant):
     """The bond length that a rotational constant says."""
+    _above_zero(mass=mu, constant=constant)
     return sqrt(_h / (8 * pi**2 * _c * mu * constant))
 
 
@@ -95,6 +110,7 @@ def level_constant(turn, turn_loss, v=0):
 
 def rotor_level(constant, stretch, j):
     """The energy of turning with J, in waves per length: B J (J + 1) minus centrifugal stretch."""
+    _whole_turn(j)
     return constant * j * (j + 1) - stretch * (j * (j + 1)) ** 2
 
 
@@ -110,6 +126,7 @@ def rotation_lines_are_two_b_apart(line, constant, stretch, j):
     The measured CO lines are 1.5e-7 from it, with B in the level v = 0. The centrifugal term is
     6e-6 of the first line, so a millionth sees it, and 1e-4 of the fourth line.
     """
+    _whole_turn(j)
     expected = 2 * constant * (j + 1) - 4 * stretch * (j + 1) ** 3
     return abs(line - expected) < expected / 10**6
 
@@ -142,6 +159,7 @@ def raman_allowed(j, j_after):
 @law
 def raman_stokes_shift(shift, constant, j):
     """The turn from J to J + 2 shifts scattered light by B (4 J + 6), without the stretch."""
+    _whole_turn(j)
     return agrees(shift, constant * (4 * j + 6))
 
 
@@ -206,6 +224,7 @@ def strongest_line(constant, temperature):
 
 def well_depth(wave, anharmonic):
     """The depth of the Morse well, from the bottom: we^2 / (4 wexe)."""
+    _above_zero(wave=wave, anharmonic=anharmonic)
     return wave**2 / (4 * anharmonic)
 
 
@@ -230,6 +249,7 @@ def isotopes_scale_with_mass(wave_a, turn_a, mu_a, wave_b, turn_b, mu_b):
 
 def shift_in_ppm(frequency, reference):
     """How far a frequency is from the reference, as a share in millionths."""
+    _above_zero(reference=reference)
     return (frequency - reference) / reference * 10**6
 
 
@@ -367,6 +387,24 @@ def too_hot_a_gas_and_a_turn_constant_of_zero_or_less_are_outside_the_range():
         and not strongest_line.applies(-_B0, quantity("300 K"))
         and not strongest_line.applies(_B0, quantity("-300 K"))
     )
+
+
+@theorem
+def a_turn_that_is_not_a_whole_number_from_zero_and_a_mass_of_zero_are_refused():
+    """J = -1 gave a line, and a mass of zero a bare division; each is refused with its reason."""
+    refused = 0
+    for ask in (
+        lambda: rotation_lines_are_two_b_apart(_B0, _B0, co_stretch, -1),
+        lambda: raman_stokes_shift(_B0, _B0, exact("1/2")),
+        lambda: reduced_mass(0 * atom_mass(_HYDROGEN), atom_mass(_CHLORINE)),
+        lambda: well_depth(co_swing, 0 * co_anharmonic),
+        lambda: shift_in_ppm(_B0, 0 * _B0),
+    ):
+        try:
+            ask()
+        except ChemError as error:
+            refused += "J must be" in str(error) or "above zero" in str(error)
+    return refused == 5
 
 
 @theorem
