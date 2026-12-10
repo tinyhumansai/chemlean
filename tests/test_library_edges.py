@@ -35,7 +35,7 @@ def test_geodesic_turn_of_a_circle_has_no_quadrature_error() -> None:
 def test_geodesic_turn_refuses_a_path_its_bound_cannot_cover(
     rounds: str, eccentricity: str
 ) -> None:
-    """The first comes within 1 radius; the second stays outside 2 radii, but 2 near + far is 1.2."""
+    """Comes within 1 radius; and a circle at 2.5 radii stays out yet has s (2 near + far) = 1.2."""
     with pytest.raises(ChemError, match="too close to the mass"):
         CURVED.turn_from_geodesic(GRAVITY, _path(rounds, eccentricity))
 
