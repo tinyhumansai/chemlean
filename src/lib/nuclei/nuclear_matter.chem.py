@@ -1,9 +1,9 @@
 """Matter made only of protons and neutrons, as in the middle of a large nucleus, or a dead star.
 
 Nucleons attract each other when they are close, and repel each other when they are closer still.
-Nobody can work out that force for many of them from first principles with pen and paper. But the
-middle of every large nucleus has the same density, so there the two balance, and experiments say how
-much energy it takes to move away from that balance: by squeezing, or by having more neutrons than
+To work out that force for many of them from first principles takes a supercomputer. But the middle
+of every large nucleus has the same density, so there the two balance. Experiments say how much
+energy it takes to move away from that balance, by squeezing, or by having more neutrons than
 protons. Five such numbers fix a pull that grows with the density, and a push that grows faster.
 
 None of the five comes from stars, so `neutron_stars` can be held against what telescopes see.
@@ -31,8 +31,8 @@ _META = "Margueron, Hoffmann Casali, and Gulminelli, Phys. Rev. C 97, 025805 (20
 _SQUEEZED = "Garg and Colo, Prog. Part. Nucl. Phys. 101, 55 (2018)"
 _LOPSIDED = "Danielewicz and Lee, Nucl. Phys. A 922, 1 (2014)"
 
-# How many nucleons there are per volume in the middle of a large nucleus, from many models that were
-# fitted to nuclei, and how much energy holds each of them.
+# How many nucleons there are per volume in the middle of a large nucleus, from many models that
+# were fitted to nuclei, and how much energy holds each of them.
 usual_density = measured("0.155(5) fm^-3", _META)
 usual_binding = measured("15.8(3) MeV", _META)
 # How hard it is to squeeze, from nuclei that ring like a bell after a hit.
@@ -40,7 +40,8 @@ usual_stiffness = measured("240(20) MeV", _SQUEEZED)
 
 
 def _power(base, exponent):
-    return exp(exponent * log(base)) if base > 0 else exact(0)
+    # With the functions of `calculus`, so that slopes can be taken.
+    return _calculus.exponential(exponent * _calculus.logarithm(base)) if base else exact(0)
 
 
 def matter(neutron_cost, neutron_slope, stiffness=usual_stiffness):
@@ -74,8 +75,8 @@ def matter(neutron_cost, neutron_slope, stiffness=usual_stiffness):
     )
 
 
-# The two ends of what nuclei allow, which the paper gives without an error of their own, so each has
-# a 1 in its last digit. The two numbers of a row go up and down together.
+# The two ends of what nuclei allow, which the paper gives without an error of their own, so each
+# has a 1 in its last digit. The two numbers of a row go up and down together.
 _low = measured("30.2(1) MeV", _LOPSIDED), measured("35(1) MeV", _LOPSIDED)
 _high = measured("33.7(1) MeV", _LOPSIDED), measured("70(1) MeV", _LOPSIDED)
 soft, stiff = matter(*_low), matter(*_high)
@@ -164,7 +165,7 @@ def equal_numbers_rest_at_the_density_of_nuclei():
         return energy(usual, crowd, exact("1/2"))
 
     flat = _calculus.slope(even, exact(1))
-    curve = _calculus.slope(lambda x: _calculus.slope(even, x), exact(1))
+    curve = _calculus.slope(even, exact(1), times=2)
     return (
         abs(flat) < exact("0.001")
         and agrees(-even(exact(1)) * _MEV, usual_binding)

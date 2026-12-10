@@ -42,8 +42,8 @@ def build(made, crowd, steps=48):
         raise ChemError(f"the density in the middle must be above zero, not {crowd}")
     if not _matter.sound_is_slower_than_light(made, crowd):
         raise ChemError(
-            f"at {float(exact(crowd)):g} times the density of nuclei sound would outrun light in this "
-            "matter, so use a lower density in the middle"
+            f"at {float(exact(crowd)):g} times the density of nuclei sound would outrun light in "
+            "this matter, so use a lower density in the middle"
         )
     grows = made.grows
 
