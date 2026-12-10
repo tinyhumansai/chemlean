@@ -319,8 +319,8 @@ def one_step_substitution_is_first_order_in_both_and_the_cation_road_in_one():
     )
     low, high = quantity("1e-7 mol/L"), quantity("0.05 mol/L")
     halide = quantity("1 mol/L")
-    same = _kinetics.rate(once, [halide, low], [1, 0]) == _kinetics.rate(
-        once, [halide, high], [1, 0]
+    same = agrees(
+        _kinetics.rate(once, [halide, low], [1, 0]), _kinetics.rate(once, [halide, high], [1, 0])
     )
     return fits and not wrong and same and high / low == 500_000
 
