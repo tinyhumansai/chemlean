@@ -14,7 +14,6 @@ _boltzmann, _e = _constants.boltzmann, _constants.elementary_charge
 _magnetic = _constants.vacuum_permeability
 _hbar, _planck = _constants.reduced_planck, _constants.planck
 _electron = use("particles").electron
-_solids = use("solids")
 _superposition = use("superposition")
 _TABLE = "Schmueser, Superconductivity, https://doi.org/10.3204/PUBDB-2026-00742"
 

@@ -213,17 +213,19 @@ def integral(f, start, end, pieces=8, order=12):
     the next coefficient, taken over the whole piece at once, times the next power.
     """
     half = (end - start) / (2 * pieces)
-    total = exact(0)
+    parts = []
     for i in range(pieces):
         centre = start + (2 * i + 1) * half
         (x,) = variables(centre, order=order - 1)
         (anywhere,) = variables(centre + half * _unknown_sign, order=order)
         near, over = x._read(f(x)), anywhere._read(f(anywhere))
         for k in range(0, order, 2):
-            total = near.terms.get((k,), exact(0)) * 2 * half ** (k + 1) / (k + 1) + total
-        left_out = over.terms.get((order,), exact(0)) * 2 * half ** (order + 1) / (order + 1)
-        total = total + left_out * _unknown_sign
-    return total
+            if (k,) in near.terms:
+                parts.append(near.terms[(k,)] * 2 * half ** (k + 1) / (k + 1))
+        if (order,) in over.terms:
+            left_out = over.terms[(order,)] * 2 * half ** (order + 1) / (order + 1)
+            parts.append(left_out * _unknown_sign)
+    return sum(parts)
 
 
 # Any number from -1 to 1.
@@ -358,3 +360,10 @@ def units_are_carried_along():
     """Speed is how fast position changes, and acceleration is how fast speed changes."""
     pull = quantity("9.8 m s^-2")
     return slope(lambda t: pull * t**2 / 2, quantity("3 s")) == quantity("29.4 m/s")
+
+
+@theorem
+def areas_have_units_even_for_short_formulas():
+    """A straight line has few terms, and the ones that it lacks must not get in the way."""
+    speed, end = quantity("3 m/s"), quantity("4 s")
+    return agrees(integral(lambda t: speed * t / end, 0 * end, end), quantity("6 m"))

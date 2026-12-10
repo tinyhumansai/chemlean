@@ -16,7 +16,6 @@ _hbar = _constants.reduced_planck
 _isotopes = use("isotopes")
 _light = use("light")
 _particles = use("particles")
-_relativity = use("relativity")
 _tunnelling = use("alpha_tunnelling")
 _half = exact("1/2")
 

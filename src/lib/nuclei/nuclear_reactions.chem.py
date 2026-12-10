@@ -6,7 +6,6 @@ _binding = use("binding")
 _constants = use("constants")
 _boltzmann, _c = _constants.boltzmann, _constants.speed_of_light
 _hbar = _constants.reduced_planck
-_interactions = use("interactions")
 _isotopes = use("isotopes")
 _particles = use("particles")
 _tunnelling = use("alpha_tunnelling")
