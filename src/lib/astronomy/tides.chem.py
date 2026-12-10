@@ -20,6 +20,11 @@ _sun, _earth, _moon = _orbits.sun, _orbits.earth, _system.moon
 _jupiter, _saturn = _system.planets["jupiter"], _system.planets["saturn"]
 
 
+def _side_of_cube(volume):
+    """The cube root of a volume."""
+    return quantity("1 m") * exp(log(volume / quantity("1 m^3")) / 3)
+
+
 def _pull_halves_apart(pull, radius, distance):
     """Cut a round body into small blocks, add up the pull on each half, and compare the two."""
     count = 24
@@ -72,7 +77,7 @@ def halves_part_at(pull, own):
     this. The body does not turn and has no time to change its shape, like a comet that rushes by.
     `own` is its density.
     """
-    return _calculus.root(3 * pull / (2 * pi * _gravity * own), 3)
+    return _side_of_cube(3 * pull / (2 * pi * _gravity * own))
 
 
 def _hold(b, c):
@@ -132,7 +137,7 @@ def breakup_distance(pull, own):
     the same face to it. Closer in than this, no shape holds. A moon of solid rock or ice that is
     smaller than some hundred kilometres also has its strength, and can come closer.
     """
-    return _calculus.root(pull / (pi * _gravity * own * _strongest), 3)
+    return _side_of_cube(pull / (pi * _gravity * own * _strongest))
 
 
 def _balance_by_trying(heavy, light, distance, side):
@@ -176,7 +181,7 @@ def balance_point(heavy, light, distance, side):
     `side` is -1 for the place between the two, and 1 for the one behind the lighter body. Further
     out than this, a moon of the lighter body would be lost to the heavier one.
     """
-    return distance * _calculus.root(light / (3 * heavy), 3)
+    return distance * exp(log(light / (3 * heavy)) / 3)
 
 
 def sea_rise(pull, distance, own_pull, radius):
