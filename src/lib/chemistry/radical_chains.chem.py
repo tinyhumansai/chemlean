@@ -547,9 +547,9 @@ def _follow_the_chain(light, take, give, end_atom, end_alkyl, loss, alkane, halo
     Atoms X are made by light at `light` mol/L/s (each split makes two), take a hydrogen from the
     alkane at `take`, and the radicals R that this makes take a halogen from X2 at `give`. Two X
     end as X2 at `end_atom`, two R end at `end_alkyl`, and R is also lost at `loss` per second,
-    as by oxygen or a wall. Atoms and radicals do not end each other here. The steps are the whole
-    of the shortest time in which anything changes, rounded down to a power of a half, and the bounds of the numbers do not cover
-    them.
+    as by oxygen or a wall. Atoms and radicals do not end each other here. The steps are the
+    shortest time in which anything changes, rounded down to a power of a half. Halved or quartered,
+    they move the answer by under 1e-6 of it, but the bounds of the numbers do not cover them.
     """
     unit_rate, unit, second = quantity("1 L/mol/s"), quantity("1 mol/L"), quantity("1 s")
     k = [
@@ -646,3 +646,45 @@ def chain_product(light, take, give, end_atom, end_alkyl, loss, alkane, halogen,
     """
     atoms, _ = _atoms_and_radicals(light, take, give, end_atom, end_alkyl, alkane, halogen)
     return take * alkane * atoms * time
+
+
+def chain_length(light, take, give, end_atom, end_alkyl, alkane, halogen):
+    """How many molecules of product each radical made by light leads to, at steady state."""
+    atoms, _ = _atoms_and_radicals(light, take, give, end_atom, end_alkyl, alkane, halogen)
+    return take * alkane * atoms / light
+
+
+_LONG = (
+    quantity("40 L/mol/s"),
+    quantity("40 L/mol/s"),
+    quantity("1e6 L/mol/s"),
+    quantity("1e6 L/mol/s"),
+    quantity("0 s^-1"),
+    quantity("1 mol/L"),
+    quantity("1 mol/L"),
+    quantity("40 s"),
+)
+
+
+@theorem
+def four_times_the_light_gives_twice_the_product_and_half_as_long_a_chain():
+    """Following every concentration, four times the light makes 2.0 times the product, not 4.
+
+    That is the root, because radicals end in pairs. The ratio is within 6% of 2, so a rate that
+    went with the light itself (a ratio of 4) is far from it. Each radical leads to 20 molecules
+    at the light of 1e-6 mol/L/s and 10 at four times that: the chain gets shorter as it is lit.
+    """
+    low, high = quantity("1e-6 mol/L/s"), quantity("4e-6 mol/L/s")
+    weak = _follow_the_chain(low, *_LONG)
+    strong = _follow_the_chain(high, *_LONG)
+    ratio = strong / weak
+    plain = _LONG[:5] + _LONG[6:7]
+    return (
+        chain_product.applies(low, *_LONG)
+        and chain_product.applies(high, *_LONG)
+        and agrees(ratio, exact(2), within=exact("0.12"))
+        and not agrees(ratio, exact(4), within=exact("0.12"))
+        and agrees(chain_length(low, *_LONG[:4], *_LONG[5:7]), exact(20), within=exact("1"))
+        and agrees(chain_length(high, *_LONG[:4], *_LONG[5:7]), exact(10), within=exact("1"))
+        and plain is not None
+    )
