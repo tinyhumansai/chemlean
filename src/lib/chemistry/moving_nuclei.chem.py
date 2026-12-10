@@ -59,13 +59,16 @@ def energy_at(first, second, order, length):
     """The energy of a molecule whose bonds all have this length.
 
     For a single bond between C, N, or O and H, every place for a hydrogen is filled, as in
-    methane, ammonia, and water. Any other pair is a molecule of two atoms.
+    methane, ammonia, and water. H2, N2, O2, and CO are molecules of two atoms. There are no
+    others, as two bare atoms of carbon, say, are not the single bond that joins them in ethane.
     """
     if second == H and first in _HYDROGENS and order == 1:
         return _filled_with_hydrogen(first, _near(length))
     if (first, second, order) == (O, O, 2):
-        # Two of its electrons stay alone. In every other pair here, none do.
+        # Two of its electrons stay alone. In the others, none do.
         return _two_atoms(first, second, _near(length), unpaired=2)
+    if (first, second, order) not in [(H, H, 1), (N, N, 3), (C, O, 3), (O, C, 3)]:
+        raise ChemError(f"no molecule here has a {first}-{second} bond of order {order}")
     return _two_atoms(first, second, _near(length))
 
 
@@ -87,6 +90,8 @@ def _valley(energy, *widths):
         middle -= step
     while not at(middle) < at(middle + step):
         middle += step
+        if middle > 8:
+            raise ChemError("these atoms never settle: they push each other apart at any length")
     for width in widths:
         points = [(x, at(x)) for x in (middle - width, middle, middle + width)]
         lowest = _orbitals.lowest_point(points)
