@@ -94,7 +94,7 @@ def mix(start):
 
 # Heats of formation as gases: NIST Chemistry WebBook, https://webbook.nist.gov. `mix` never sees
 # them. They are not fully independent of it, as the bond energies were averaged over measured
-# molecules too, and simple ones such as hydrazine and water must be among them.
+# molecules too, and simple ones such as water are likely among them.
 _kj = quantity("1 kJ/mol")
 formation = {
     **dict.fromkeys([hydrogen, nitrogen, oxygen, fluorine, chlorine], 0 * _kj),
@@ -206,17 +206,39 @@ def a_balanced_reaction_need_not_happen():
 
 
 def show(start):
-    """Print what `mix` predicts."""
+    """Print what `mix` predicts, and the measured heat if it is known."""
     found = mix(start)
     if found.end == start:
         print(f"{start}: nothing better found")
     else:
-        print(f"{found}: {-found.heat.to('kJ/mol')} kJ given off")
+        print(f"{found}\n    heat: {found.heat.to('kJ/mol')} kJ", end="")
+        known = all(s in formation for side in (start, found.end) for s in side.amounts)
+        measured = measured_heat(start, found.end).to("kJ/mol") if known else "not known here"
+        print(f", measured: {round(measured) if known else measured}")
     if found.unknown:
         print(f"    could not weigh {', '.join(map(str, found.unknown))}")
 
 
 # Prints:
+#
+#     N2H4 + 2 F2 -> N2 + 4 HF
+#         heat: -1182 kJ, measured: -1189
+#     N2H4 + O3 + F2 -> N2 + O2 + H2O + 2 HF
+#         heat: -992 kJ, measured: -1026
+#         could not weigh NO, NO2, N2O
+#     8 NH3 + 3 Cl2 -> 6 NH3 + N2 + 6 HCl
+#         heat: -469 kJ, measured: -462
+#     C8H8 + 10 O2 -> 4 H2O + 8 CO2
+#         heat: -3128 kJ, measured: -4712
+#         could not weigh CO
+#     CH4 + CO2 -> C2H4O2
+#         heat: -3 kJ, measured: 35
+#         could not weigh CO
+#     C8H8: nothing better found
+#     2 H2O + 2 Cl2: nothing better found
+#     He + H2O: nothing better found
+#     N2 + O2: nothing better found
+#         could not weigh NO, NO2, N2O
 #
 @main
 def try_strange_mixtures():

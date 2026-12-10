@@ -12,6 +12,7 @@ takes back some of the energy. Electrons also feel each other only on average he
 """
 
 from functools import cache
+from itertools import combinations
 
 from chemlean import *
 
@@ -91,10 +92,21 @@ def fewer_orbitals_get_it_wrong():
 
 # Prints:
 #
+#            predicted  measured (kJ/mol)
+#     NH3         914       854
+#     HCN         740       713
+#     H2O         727       691
+#     NH3 takes a proton from HCN
+#     NH3 takes a proton from H2O
+#     HCN takes a proton from H2O
+#
 @main
 def steal_protons():
     print("       predicted  measured (kJ/mol)")
     for name in ranking({name: pull(name) for name in takers}):
-        numbers = (round((x / quantity("1 kJ/mol")).value) for x in (pull(name), measured_pull[name]))
+        numbers = (
+            round((x / quantity("1 kJ/mol")).value) for x in (pull(name), measured_pull[name])
+        )
         print("{}  {:>10}{:>10}".format(name, *numbers))
-    print("H3O+ + HCN -> H2O + HCNH+, and NH3 takes the proton from both")
+    for strong, weak in combinations(ranking({name: pull(name) for name in takers}), 2):
+        print(f"{strong} takes a proton from {weak}")
