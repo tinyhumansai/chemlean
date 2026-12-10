@@ -137,17 +137,6 @@ def _pairs_are_all_or_nothing(temperature, families):
     return temperature > 3 * _rest or temperature < _rest / 8
 
 
-def weak_rate(temperature):
-    """How fast one neutron turns into a proton by meeting neutrinos and positrons.
-
-    With electrons counted as light: 4 K T^3 (12 T^2 + 6 Q T + Q^2), where Q is the mass
-    difference of neutron and proton and K the weak strength. The decay of the neutron itself
-    is not in it.
-    """
-    t = temperature / _MEV
-    return 4 * _STRENGTH * t**3 * (12 * t**2 + 6 * _Q * t + _Q**2) / _SECOND
-
-
 @reduction(
     of=_every_mode_rate,
     when=_pairs_are_all_or_nothing,
@@ -157,7 +146,7 @@ def weak_rate(temperature):
         (quantity("50 keV"), 3),
         (quantity("30 keV"), 2),
     ],
-    within=exact("0.03"),
+    within=exact("0.01"),
 )
 def radiation_rate(temperature, families):
     """How fast space grows when light, neutrinos, and electron pairs fill it (Friedmann).
@@ -174,8 +163,32 @@ def radiation_rate(temperature, families):
     return sqrt(8 * pi**3 * count / 90) * t**2 / (_PLANCK_MASS * _HBAR) / _SECOND
 
 
-import time as _t
-_s=_t.time()
-print(_plasma(exact(1)))
-print("one node", _t.time()-_s)
-print(_every_mode_rate(quantity("3 MeV"),3), radiation_rate.gap(quantity("3 MeV"),3), radiation_rate.gap(quantity("0.3 MeV"),3), radiation_rate.gap(quantity("50 keV"),3))
+def _every_neutrino_and_positron(temperature):
+    """Count every neutrino and positron that a neutron can meet, with blocking and with
+    electron mass, and add up the rate momentum by momentum.
+    """
+    t = temperature / _MEV
+    return _plasma(t)[2] / _SECOND
+
+
+def _heavy_electrons_do_not_matter(temperature):
+    """The temperature is at least 1 MeV, twice the electron's mass, so electrons are light."""
+    return temperature >= _MEV
+
+
+@reduction(
+    of=_every_neutrino_and_positron,
+    when=_heavy_electrons_do_not_matter,
+    tried=[(quantity("1 MeV"),), (quantity("2 MeV"),), (quantity("4 MeV"),)],
+    within=exact("0.08"),
+)
+def weak_rate(temperature):
+    """How fast one neutron turns into a proton by meeting neutrinos and positrons.
+
+    With electrons counted as light: 4 K T^3 (12 T^2 + 6 Q T + Q^2), where Q is the mass
+    difference of neutron and proton and K the weak strength. The decay of the neutron itself
+    is not in it.
+    """
+    t = temperature / _MEV
+    return 4 * _STRENGTH * t**3 * (12 * t**2 + 6 * _Q * t + _Q**2) / _SECOND
+print(weak_rate.gap(quantity("1 MeV")),weak_rate.gap(quantity("2 MeV")),weak_rate.gap(quantity("4 MeV")),weak_rate.gap(quantity("0.7 MeV")),weak_rate.gap(quantity("0.3 MeV")))
