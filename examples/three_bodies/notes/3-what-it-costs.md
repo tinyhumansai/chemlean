@@ -58,16 +58,15 @@ So the worst is `p = r = 1`:
 > **0.3062 bits a step**: 0.2721 from `e^x`, and 0.0341 from the change of `s`.
 
 The sum of the two separate worst cases is 0.412. That was the rough estimate, and it is safe but not
-sharp. Rounding `_grow` upwards adds a factor `1 + 2^-40` or so, if `d > 2^-20`. We use **0.307**.
+sharp. Rounding in `_grow` adds under 0.0001 bits while `d > 2^-20`. We use **0.307**.
 
 **A shrinking distance is free.** The program gives up if the gap is over `d / 256`. The closest pair
-alone makes `s >= 4 m_min d^3`-inverse, in units with `G = 1`. So
-`U <= W / sqrt(s) <= W d^(3/2) / (2 sqrt(m_min))`. A gap is at most `2 U / sqrt(m_min)`. So the test
-holds for every pair as long as
+alone makes `s >= 4 G m_min / d^3`. So `U <= W / sqrt(s) <= W d^(3/2) / (2 sqrt(G m_min))`. A gap is at
+most `2 U / sqrt(G m_min)`. So the test holds for every pair as long as
 
     W <= (m_min / M) / (256 sqrt(H)).
 
-A smaller `d` makes this easier, not harder. (`d^(3/2)` falls faster than `d`.) Unequal masses cost
+A smaller `d` makes this easier, as `d^(3/2)` falls faster than `d`. Unequal masses cost
 `log2(M / m_min)` bits once, and not at each step. For energy below zero, the closest distance is at
 most `G (sum of m_i m_j) / |E|`, so here `H` need not grow with time.
 
@@ -114,11 +113,8 @@ There are twice as many short products, which cost a smaller power of `B`. For `
 ## Where the program breaks this
 
 All numbers here are measured. Two bodies of mass 1 fall on each other from 1 m, with a third 50 m
-away. Sideways speeds of 0 and of 1/1000 m/s give the same:
-
-| bits | stops after | at a distance of | because |
-| --- | --- | --- | --- |
-| 256, 384, 576, 864, 1296 | 132 steps, each time | `2.9e-5` = `2^-15.1` | "the numbers are too short" |
+away. With 256, 384, 576, 864 and 1296 bits the run stops each time after 132 steps, at a distance of
+`2^-15.1`, with "the numbers are too short". A sideways speed of 1/1000 m/s changes nothing.
 
 - **More bits do not help, so `fate` never returns.** It catches `_Lost` and starts over with more.
   "So this ends" in its comment is false for such starts. They need not collide: with 1/1000 m/s the
@@ -161,7 +157,6 @@ two-body orbit that is just not bound. Measured, with the integral over the step
 | start | steps | integral | steps / integral | proved at most |
 | --- | --- | --- | --- | --- |
 | masses 3, 4, 5 | 7266 | 331 | 21.9 | 50.3 |
-| three equal masses | 1500 | 71.5 | 21.0 | 45.3 |
 | light visitor (mass 1/10) | 600 | 27.2 | 22.1 | 81.8 |
 | figure eight | 1000 | 44.8 | 22.3 | 45.3 |
 
@@ -184,7 +179,7 @@ So the steps grow at least as `10^k` for `k` digits: exponential. The start is a
 is not a run that fails to stop. Measured with the prototype: 72, 280 and 2324 steps for
 `R = 10, 100, 1000`. The program took 928 steps for `R = 10`.
 
-This is about following the motion. Another method could see at once that this visitor passes by.
+Another method, which does not follow the motion, could see at once that this visitor passes by.
 
 **Is there any computable limit?** Let `T(x)` be the steps until "thrown out" for a start `x`, where it
 does come. Suppose the method always stops when a body leaves with speed to spare (question 2 of the
@@ -202,8 +197,6 @@ prove neither, and found no proof by others for three bodies and Newton's gravit
   ever further. That is a statement about real starts, not exact ones. We read only the abstract.
 - [Miranda and Ramos (2025)](https://arxiv.org/abs/2512.19156) prove that flat billiards can compute
   anything, so some of their paths are undecidable. This is not proved for three bodies.
-- [Guardia, Martín, Paradela and Seara (2022)](https://arxiv.org/abs/2207.14351) find starts that move
-  like any sequence of symbols. That is chaos. It does not give such a start in few digits.
 
 ## Measured: bits and seconds
 
@@ -220,8 +213,8 @@ Bits lost a step, in `W`, after the first 20 steps. 0.307 is proved for moving o
 | three in space | 980 | 0.101 | 0.169 |
 | three in a line | 580 | 0.142 | 0.164 |
 
-The calm orbit loses as much as the wild ones. So these bits are not chaos. They are the price of
-keeping one number for the error: a ball forgets in which direction the error points.
+The calm orbit loses as much as the wild ones. So these bits are mostly not chaos. They are the price
+of one number for the error: a ball forgets in which direction the error points.
 
 Seconds a step, with no shortening, the fastest of 4 to 8 steps:
 
@@ -230,8 +223,8 @@ Seconds a step, with no shortening, the fastest of 4 to 8 steps:
 | in a plane | 0.021 | 0.035 | 0.074 | 0.132 | 0.300 | 0.571 | 1.50 | 3.21 |
 | in space | 0.032 | 0.042 | 0.110 | 0.207 | 0.549 | 1.11 | 2.94 | 5.41 |
 
-In a plane this grows as `B^1.8` at 200 to 400 bits, and as `B^2.5` at 1000 to 2000. The proved `B^4` is not
-in sight, because below a few thousand bits Python spends its time on the loop. The machine was
+In a plane this grows as `B^1.8` at 200 to 400 bits, and as `B^2.5` at 1000 to 2000. It stays below the
+proved `B^4`, as much of the time goes to Python's loops and not to the products. The machine was
 shared and busy, so seconds are good to about 30%.
 
 ## Faster, with the same rigour
@@ -298,7 +291,6 @@ CPU seconds to the same proven fate. The same body leaves in every case:
 | --- | --- | --- | --- |
 | masses 3, 4, 5 | 7266 steps, 750 bits, 700 s | 2100 steps, 160 bits, 11 s | **about 60 times** |
 | light visitor | 264 steps, 192 bits, 6.6 s | 52 steps, 120 bits, 0.30 s | 22 times |
-| visitor of mass 1/2, from (3, 1) | 424 steps, 192 bits, 10.0 s | 84 steps, 120 bits, 0.48 s | 21 times |
 | visitor of mass 1/2, from (2, 2) | 456 steps, 192 bits, 11.9 s | 92 steps, 120 bits, 0.55 s | 22 times |
 | slow light visitor, from (3, 2) | 560 steps, 192 bits, 14.3 s | 116 steps, 120 bits, 0.69 s | 21 times |
 
@@ -310,8 +302,8 @@ CPU seconds to the same proven fate. The same body leaves in every case:
 - **The ellipsoid is what allows long steps.** With a ball and these steps, the 3-4-5 run lost 400
   bits in 226 steps.
 - **Calm motion** now costs almost nothing in bits: 48 bits in 6000 steps, about 0.002 a step at the end.
-- **Of 54 starts** with a visitor and a pair, 31 were settled in 3000 steps, most in seconds. None
-  disagrees with an answer of the program.
+- **Of 54 starts** with a visitor and a pair, 31 were settled in 3000 steps, in at most 14 s each. Five
+  of them had been settled by the program, in at most 600 steps, and all five agree.
 - **Truly unstable motion** gains least. Three in a line lost 5 bits a unit of time, in place of 9.
 
 **Checks.** In the same steps with 320 or 400 bits, the sharper motion stayed inside the ellipsoid at all 40
@@ -321,7 +313,7 @@ sets of bounds overlapped for all of 300 steps and three starts.
 
 ### What gave little
 
-- **Halving squares**: 11 to 18% of the program at up to 384 bits. The result is the same to the last digit.
+- **Halving squares**: 11 to 20% of the program at up to 384 bits. Every digit stays the same.
 - **A quick unproved pass to choose the bits**: it can save at most the runs that fail. That is a
   factor of 6.3 in theory, and about 2 to 3 for costs that grow as `B^2`. It helps the ball. With the
   ellipsoid, 160 bits do for nearly all of these starts, so there is little left to save.
@@ -330,8 +322,8 @@ sets of bounds overlapped for all of 300 steps and three starts.
 
 - 64 bits for `Y` are too few near collisions. A fall past `5e-7` failed with 400 bits, and passed with
   160 bits for `Y`. Around 100 bits lost 84 bits in the 3-4-5 run in place of 111, but took longer.
-- A pass at `2^-27.6` stopped it, for want of a better rule for the step. The program with
-  `_COARSE = 64` passes it.
+- A pass at `2^-27.6` stopped it, in the choice of the step. We did not find out why. The program
+  with `_COARSE = 64` passes it.
 - Its floats underflow above 480 bits, so it refuses them.
 
 ## What to do
