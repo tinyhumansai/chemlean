@@ -6,7 +6,10 @@ be read before the next design decision, not a survey for its own sake.
 
 The thesis the project is built on is in [`narrative.md`](narrative.md): a result that
 cannot be executed is prose, so the laws of nature should be programs that a checker
-accepts or rejects. Read that first.
+accepts or rejects. Read that first, then
+[`conclusions.md`](conclusions.md), which is what the nine reviews below agree on, where
+they disagree, and the order the work should be done in. The topic folders are the
+evidence behind it.
 
 ## Why this exists
 
