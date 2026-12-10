@@ -233,6 +233,21 @@ class Molecule:
         columns = [[shape[i] for shape in shapes] for i in range(self.integrals.count)]
         return [[sum(map(int.__mul__, x, y)) >> _BITS for y in columns] for x in columns]
 
+    def _sides(self):
+        """The functions in groups that never mix, as a plane through all nuclei tells them apart.
+
+        Turning left into right at such a plane changes nothing in the molecule. Functions with an
+        odd power of x then change their sign, and the others do not. So no energy connects the
+        two, and orbitals are of one kind or the other.
+        """
+        shells = self.integrals.shells
+        flat = [len({shell.place[axis] for shell in shells}) == 1 for axis in range(3)]
+        groups = {}
+        for i, kind in enumerate(kind for shell in shells for kind in shell.kinds):
+            key = tuple(power % 2 for power, same in zip(kind, flat, strict=True) if same)
+            groups.setdefault(key, []).append(i)
+        return list(groups.values())
+
     def _fields(self, clouds):
         """The energy of one electron among all others, between its functions, for each spin."""
         table, size = self.integrals, range(self.integrals.count)
@@ -242,17 +257,25 @@ class Molecule:
             for j in size:
                 flat[table.pair[i][j]] += both[i * len(size) + j]
         push = [sum(map(int.__mul__, row, flat)) >> _BITS for row in table.pushes]
+        # A cloud never mixes functions of two sides, and nor does a field: see `_sides`.
+        alike = self._sides()
         # One more place than needed, so that the getter always returns a list. It is not used.
-        spots = [_itemgetter(*row, 0) for row in table.pair]
+        spots = [[_itemgetter(*(row[k] for k in some), 0) for row in table.pair] for some in alike]
+        side = {i: number for number, some in enumerate(alike) for i in some}
         fields = []
         for cloud in clouds[: 1 if self.filled[0] == self.filled[1] else 2]:
             field = [[0] * len(size) for _ in size]
+            near = [[[cloud[k][m] for m in some] for k in some] for some in alike]
             for i in size:
-                rows = [table.pushes[table.pair[i][k]] for k in size]
-                for j in range(i + 1):
+                rows = [[table.pushes[table.pair[i][k]] for k in some] for some in alike]
+                for j in alike[side[i]]:
+                    if j > i:
+                        break
                     # Electrons with equal spins keep apart, which lowers their energy.
                     apart = sum(
-                        sum(map(int.__mul__, cloud[k], spots[j](rows[k]))) >> _BITS for k in size
+                        sum(map(int.__mul__, amounts, spots[number][j](row))) >> _BITS
+                        for number in range(len(alike))
+                        for amounts, row in zip(near[number], rows[number], strict=True)
                     )
                     value = table.energies[i][j] + push[table.pair[i][j]] - apart
                     field[i][j] = field[j][i] = value
