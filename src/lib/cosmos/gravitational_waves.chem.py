@@ -15,6 +15,7 @@ _expansion = use("expansion")
 _orbits = use("orbits")
 _stars = use("stars")
 solar_mass = _stars.solar_mass
+_year = quantity("365.25 day")
 _LIGO = "Abbott et al., PRL 116, 241102 (2016)"
 _HULSE = "Weisberg and Huang, ApJ 829, 55 (2016)"
 
@@ -156,7 +157,7 @@ def that_orbit_shrinks_by_three_and_a_half_metres_a_year():
     pull = _gravity * exact("2.828") * solar_mass
     cubed = pull * (period / (2 * pi)) ** 2
     size = _power(cubed / quantity("1 m^3"), 1, 3) * quantity("1 m")
-    yearly = size * exact(2) / 3 * exact("2.398e-12") * quantity("1 year") / period
+    yearly = size * exact(2) / 3 * exact("2.398e-12") * _year / period
     return quantity("3.4 m") < yearly < quantity("3.6 m")
 
 
@@ -223,7 +224,7 @@ def the_earth_sends_out_200_watts():
     power = circle_power(solar_mass, earth, orbit)
     energy = _gravity * solar_mass * earth / (2 * orbit)
     return quantity("190 W") < power < quantity("200 W") and (
-        energy / power / 4 > quantity("1e23 year")
+        energy / power / 4 > exact("1e23") * _year
     )
 
 
