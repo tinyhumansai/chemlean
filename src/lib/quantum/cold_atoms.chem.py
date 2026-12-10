@@ -76,14 +76,8 @@ def degenerate_gas_condenses(condensed, density, mass_, temperature):
 
 def box_critical_temperature(density, mass_):
     """Where a uniform ideal Bose gas starts to condense: 2 pi hbar^2 / (m k) (n / 2.612)^(2/3)."""
-    return (
-        2
-        * pi
-        * _hbar**2
-        / (mass_ * _k)
-        * _root(density * quantity("1 m^3") / zeta_three_halves, 2, 3)
-        / quantity("1 m^2")
-    )
+    spacing = _root(density * quantity("1 m^3") / zeta_three_halves, 2, 3) / quantity("1 m^2")
+    return 2 * pi * _hbar**2 / (mass_ * _k) * spacing
 
 
 def excited_atoms(frequency, temperature):
@@ -142,7 +136,7 @@ def critical_temperature(number, frequency):
 
     `frequency` is the angular frequency of the trap, the same in all directions or the
     geometric mean. Approximate: a finite number of levels lowers the true value by
-    0.73 N^(-1/3), which is 3.4% for ten thousand atoms.
+    0.73 N^(-1/3), which is 3.4% for ten thousand atoms (3.6% by counting).
     """
     return _hbar * frequency / _k * _root(exact(number) / zeta_three, 1, 3)
 

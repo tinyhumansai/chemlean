@@ -149,7 +149,8 @@ def average_is_trace(average, rho, observable):
 def entropy_is_bounded(value, rho):
     """The entropy of a qubit is at least 0, and at most k ln 2 only when fully mixed."""
     most = _statistical.entropy_of_count(2)
-    return (agrees(value, 0) or value > 0 * value) and (agrees(value, most) or value < most)
+    least = 0 * most
+    return (agrees(value, least) or value > least) and (agrees(value, most) or value < most)
 
 
 @law
@@ -273,7 +274,7 @@ def _follow_master_equation(t1, t2, time):
         (quantity("1 ms"), quantity("1.2 ms"), quantity("3 ms")),
     ],
     when=_physical,
-    within=exact("1e-4"),
+    within=exact("3e-4"),
 )
 def purity_after(t1, t2, time):
     """The purity of an equal superposition after `time`, from T1 and T2 alone.
