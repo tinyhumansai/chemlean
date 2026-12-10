@@ -120,9 +120,9 @@ project's own release page on 2026-12-10.
 | RosettaScripts | 2011 | protein-design protocols in XML | Rosetta executables | free for academics | rosetta pushed 2026-12-04 | [RosettaScripts](https://docs.rosettacommons.org/docs/latest/scripting_documentation/RosettaScripts/RosettaScripts) |
 | RFdiffusion | 2023 | backbone generation, not a language | PyTorch inference | NOASSERTION (BSD-style + terms) | v1.1.0 in 2023-04; pushed 2026-10-28 | [RFdiffusion](https://github.com/RosettaCommons/RFdiffusion) |
 
-Unverified in the table: I could not open a live GenoCAD service (both `genocad.org` and
-`genocad.com` returned no content on 2026-12-10), so "no longer serving content" is an
-observation about those two fetches, not a statement from its authors.
+Unverified: I could not open a live GenoCAD service (`genocad.org` and `genocad.com` both
+returned no content on 2026-12-10), so that row records those two fetches, not a statement
+from its authors.
 
 ## Sequence formats are formats, not languages
 
