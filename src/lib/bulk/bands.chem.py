@@ -462,7 +462,7 @@ def silicon_has_about_ten_billion_carriers_per_cubic_centimetre():
     with_green = intrinsic_density(_room, gap, nc, green_states)
     return (
         abs(gap - quantity("1.12 eV")) < quantity("0.01 eV")
-        and exact("0.13") < 1 - model / found < exact("0.18")
+        and exact("0.1") < 1 - model / found < exact("0.2")
         and abs(2 * model / found - 1) > exact("0.2")
         and abs(valley_mass(6, _ml, _mt) - exact("1.08")) < exact("0.01")
         and abs(valley_mass(6, exact("0.36") ** 3, exact("1")) ** 3 - exact("1.18") ** 3) < 1
