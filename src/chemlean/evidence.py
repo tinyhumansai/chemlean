@@ -1,7 +1,8 @@
 """What a claim rests on, gathered while the claim is checked.
 
-A claim that passes is not always proved. It may hold only if some measurements are as good
-as they say, or it may show only that two numbers were not found to differ.
+A claim that passes may hold only if some measurements are as good as they say, or may show
+only that two numbers were not found to differ. Otherwise it follows from the numbers written
+in the program, though nothing here can tell whether those are right.
 """
 
 from collections.abc import Iterator
@@ -11,7 +12,7 @@ from dataclasses import dataclass
 
 @dataclass
 class Evidence:
-    """What the checks behind one claim relied on. With neither, the claim is proved."""
+    """What the checks behind one claim relied on."""
 
     claim: str
     measured: bool = False
@@ -21,7 +22,7 @@ class Evidence:
 
     def __str__(self) -> str:
         relied = ["measurements"] * self.measured + ["agreement"] * self.agreement
-        return f"{self.claim}: {'rests on ' + ' and '.join(relied) if relied else 'proved'}"
+        return f"{self.claim}: rests on {' and '.join(relied) or 'nothing but its own numbers'}"
 
 
 _open: list[Evidence] = []

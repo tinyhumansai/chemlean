@@ -140,6 +140,9 @@ This is a bug fix and ships with a regression test written first.
 
 ### Stage 1 — Say what a result actually means (days)
 
+*The first two items are done: see
+[ADR 0008](../adr/0008-say-what-a-result-rests-on.md).*
+
 - **Weaken ADR 0004's three-sigma claim.** Treating three standard uncertainties as a
   guaranteed bound is an assumption, not a guarantee. Before CODATA stretched the
   uncertainties on *G* by a factor of 3.9, one measurement sat 7.7 of its own standard

@@ -44,7 +44,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
 
 
 def _rests_on(result: Result) -> str:
-    """How many claims are not proved outright, and why."""
+    """How many claims rest on more than the numbers in the program, and on what."""
     measured = sum(evidence.measured for evidence in result.evidence)
     agreement = sum(evidence.agreement for evidence in result.evidence)
     counts = [f"{measured} on measurements"] * bool(measured)
