@@ -377,10 +377,8 @@ size of the shadow in the pictures of 2019 and 2022:
 ```python
 from chemlean import *
 
-dead_stars = use("compact_stars")
-paths = use("black_hole_paths")
-solar_mass = use("stars").solar_mass
-solar_radius = use("orbits").sun.radius
+dead_stars, paths, distances = use("compact_stars"), use("black_hole_paths"), use("distances")
+solar_mass, solar_radius = use("stars").solar_mass, use("orbits").sun.radius
 
 # This one weighs 0.573 suns, as much as 40 Eridani B, a white dwarf near us.
 dwarf = dead_stars.white_dwarf_of(exact("0.573") * solar_mass)
@@ -389,6 +387,9 @@ assert abs(dwarf.radius / solar_radius - exact("0.0130")) < exact("0.0003")
 # How far to the side of the hole light is aimed. The unit is half the radius of the hole.
 assert paths.is_caught(exact("5.19"))
 assert not paths.is_caught(exact("5.20"))
+
+# Light that was stretched to twice its length came from a galaxy that is this far away today.
+assert distances.distance_in_space(1) > 10**10 * distances.light_year
 ```
 
 [One experiment](https://github.com/tinyhumansai/chemlean/blob/main/examples/experiments/picture_of_a_black_hole.chem.py)

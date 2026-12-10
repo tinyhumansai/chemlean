@@ -160,6 +160,7 @@ def electrons_at(pressure, temperature):
 
 _loose = -_hydrogen.energy(1, _proton)
 _lifted = _hydrogen.energy(2, _proton) - _hydrogen.energy(1, _proton)
+_HIGHER = [(n, _hydrogen.energy(n, _proton) - _hydrogen.energy(1, _proton)) for n in range(3, 21)]
 
 
 def hydrogen_ready_for_lines(temperature, electron_pressure):
@@ -167,13 +168,24 @@ def hydrogen_ready_for_lines(temperature, electron_pressure):
 
     From the first level only light beyond violet will do. Cool atoms are not lifted, and hot ones
     have lost their electron, so there is a best heat in between (Payne, 1925).
+
+    Only the first two levels and the bare proton are counted. This is refused where levels 3 to 20
+    would hold over a hundredth of all hydrogen, which happens in gas that is hot and crowded. Level
+    20 is 400 times as wide as an atom, and further out the neighbours tear atoms apart. The limits
+    on heat and crowding of `places` and `ions_for_each_atom` hold too.
     """
-    lifted = 4 * _statistical.boltzmann_ratio(_lifted, temperature)
-    free = ions_for_each_atom(
-        _loose, temperature, electrons_at(electron_pressure, temperature), exact("1/2")
-    )
+    electrons = electrons_at(electron_pressure, temperature)
     # The atom has 2 states in its first level, and the bare proton counts as 1.
-    return lifted / (1 + lifted) / (1 + free)
+    free = ions_for_each_atom(_loose, temperature, electrons, exact("1/2"))
+    lifted = 4 * _statistical.boltzmann_ratio(_lifted, temperature)
+    # Both are for each atom in the first level.
+    all_ = 1 + lifted + free
+    higher = sum(n**2 * _statistical.boltzmann_ratio(up, temperature) for n, up in _HIGHER)
+    if higher > all_ / 100:
+        raise ChemError(
+            "higher levels hold over a hundredth of the hydrogen, and are left out here"
+        )
+    return lifted / all_
 
 
 @theorem

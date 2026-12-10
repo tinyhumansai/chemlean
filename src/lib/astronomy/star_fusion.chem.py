@@ -179,6 +179,8 @@ def power_of_carbon(density, temperature, hydrogen, helpers):
     _check(density, temperature, hydrogen)
     if helpers < 0:
         raise ChemError("helpers cannot be fewer than none")
+    if helpers == 0:
+        return quantity("0 W/kg")  # Nothing is there to fuse, however cool or dense the gas is.
     pairs = density * hydrogen / _proton.mass * helpers / _constants.dalton
     help_ = helped_by_electrons(nitrogen, density, temperature, hydrogen)
     lost = quantity("0.706 MeV") + quantity("0.996 MeV")  # Both neutrinos, from the same table.
@@ -219,6 +221,8 @@ def whole_star(mass_, radius, hydrogen, helium, helpers, every=4):
     fourth of them is used here. Half as many change the power by 2%, and all of them by 0.4%.
     Beyond the layer with 0.3 of the heat of the middle, hardly anything burns.
     """
+    if not (mass_ > 0 * mass_ and radius > 0 * radius):
+        raise ChemError("a star needs a mass and a radius above zero")
     if helium < 0:
         raise ChemError("helium cannot be less than none")
     if hydrogen + helium > 1:
@@ -375,7 +379,9 @@ def two_of_three_fast_neutrinos_change_on_the_way():
         exact("0.10") / exact("1.76"), exact("0.64") / exact("5.09")
     )
     expected = middle(_oscillation.share_12 * (1 - _oscillation.share_13))
-    return abs(arrived - expected) < 2 * _errors.together(spread, exact("0.012"))
+    # A bound is three standard errors. That of the other share hardly counts.
+    unsure = middle(_oscillation.share_12.error / 3)
+    return abs(arrived - expected) < 2 * _errors.together(spread, unsure)
 
 
 @theorem

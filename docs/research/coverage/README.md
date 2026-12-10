@@ -67,7 +67,7 @@ entries. This audit asks what is missing. It did not check again that what is th
 | Solids | Part | `solids`, `conduction`, `superconductivity` | bands from a crystal, waves of atoms, the fractional Hall effect, semiconductor devices, bending and breaking |
 | Soft matter | Missing | - | polymers, liquid crystals, gels, glasses, foams |
 | Plasma | Part | `starlight`, `star_fusion` | shielding, plasma waves, fluids that carry current, fusion in a machine |
-| Stars and galaxies | Part | `stars`, `expansion` | layers of a star, how stars make elements, the brightest a star can be, galaxies that turn too fast, lenses of gravity |
+| Stars and galaxies | Part | `stars`, `star_interiors`, `star_fusion`, `compact_stars`, `accretion`, `starlight`, `distances`, `expansion` | how stars make elements past helium, how heat gets out and how a star ages, galaxies that turn too fast, lenses of gravity |
 | The early universe | Missing | a hot glowing gas in `expansion` | the first light nuclei, the pattern of the oldest light, growth of galaxies, inflation |
 | Complex systems | Part | `chaos` | a pendulum that is driven, the Lorenz system, patterns that form by themselves, networks, oscillators that fall into step |
 
