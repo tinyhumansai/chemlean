@@ -182,7 +182,7 @@ def _not_over(exchange, time):
     tried=[
         (quantity("0.001 s^-1"), quantity("100 s")),
         (quantity("0.001 s^-1"), quantity("1000 s")),
-        (quantity("0.02 s^-1"), quantity("100 s")),
+        (quantity("0.02 s^-1"), quantity("100 s")),  # the edge of the range
     ],
     within=exact("0.0005"),
     when=_not_over,
@@ -367,7 +367,9 @@ def zaitsev(bromide, base, shares):
 
 
 # Brown, Moritani, Okamoto, J. Am. Chem. Soc. 78, 2193 (1956), table IV, as given by Master Organic
-# Chemistry, "Comparison of olefin product distribution in elimination reactions". Per cent.
+# Chemistry, "Comparison of olefin product distribution in elimination reactions". Per cent. The
+# table gives no errors. A standard error of half a per cent is assumed here.
+_BROWN = "Brown, Moritani, Okamoto 1956, table IV; the error is assumed"
 _ethoxide = ion(O(_ethyl, charge=-1))
 _tert_butoxide = ion(O(C(_methyl, _methyl, _methyl), charge=-1))
 _triethyl = ion(O(C(_ethyl, _ethyl, _ethyl), charge=-1))
@@ -397,16 +399,17 @@ _octenes = (
 
 def _found(alkenes_, first):
     """The shares of two alkenes, from that of the one with its double bond at the end."""
-    return dict(zip(alkenes_, (exact(first), 100 - exact(first)), strict=True))
+    share = measured(f"{first}(5)", _BROWN)
+    return dict(zip(alkenes_, (share, 100 - share), strict=True))
 
 
 @theorem
 def a_small_base_makes_the_alkene_with_more_carbons_around_it():
     """Ethoxide gives 69% and 77.5% of it, from two bromides. The other way round is false."""
     return (
-        zaitsev(_amyl, _ethoxide, _found(_pentenes, "31"))
+        zaitsev(_amyl, _ethoxide, _found(_pentenes, "31.0"))
         and zaitsev(_branched, _ethoxide, _found(_hexenes, "22.5"))
-        and not zaitsev(_amyl, _ethoxide, _found(_pentenes, "69"))
+        and not zaitsev(_amyl, _ethoxide, _found(_pentenes, "69.0"))
     )
 
 
@@ -417,19 +420,19 @@ def a_crowded_base_makes_the_other_one():
     The law is refused there. It is refused, too, where the bromide itself is crowded.
     """
     cases = [
-        (_butyl, _tert_butoxide, _found(_butenes, "53")),
+        (_butyl, _tert_butoxide, _found(_butenes, "53.0")),
         (_amyl, _tert_butoxide, _found(_pentenes, "72.5")),
         (_amyl, _triethyl, _found(_pentenes, "88.5")),
-        (_branched, _tert_butoxide, _found(_hexenes, "73")),
-        (_branched, _triethyl, _found(_hexenes, "92")),
-        (_crowded, _tert_butoxide, _found(_octenes, "97")),
+        (_branched, _tert_butoxide, _found(_hexenes, "73.0")),
+        (_branched, _triethyl, _found(_hexenes, "92.0")),
+        (_crowded, _tert_butoxide, _found(_octenes, "97.0")),
     ]
     return all(
         not zaitsev.applies(*case)
         and carbons_around(max(case[2], key=case[2].get)) < 3
         and max(case[2], key=case[2].get) == min(case[2], key=carbons_around)
         for case in cases
-    ) and not zaitsev.applies(_crowded, _ethoxide, _found(_octenes, "97"))
+    ) and not zaitsev.applies(_crowded, _ethoxide, _found(_octenes, "97.0"))
 
 
 @theorem
