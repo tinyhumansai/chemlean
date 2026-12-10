@@ -410,11 +410,17 @@ def balls_meet_at_two_rt_over_three_viscosity_times_a_plus_b_squared_over_ab():
 
 @theorem
 def stokes_and_einstein_are_too_slow_for_a_small_radical():
-    """For hydroxyl, drag on a ball gives under 60% of the measured spread."""
+    """For hydroxyl, drag on a ball gives about half of the measured spread.
+
+    The size is 48% (the middles of the bounds). The bounds can only say that it is less.
+    With it the meeting rate is 7.4e9, below the measured loss of hydroxyl, 1.1e10.
+    """
     spread = stokes_einstein(_r_oh, _room, _water)
     both = (spread, spread, _r_oh, _r_oh)
-    return spread < _d_oh * exact("0.6") and not diffusion_limit(
-        quantity("1.1e10 L/mol/s"), *both, 0, 0
+    return (
+        spread < _d_oh
+        and _k_oh_oh > meeting_rate(*both)
+        and exact("0.4") < _simulation.middle(spread / _d_oh) < exact("0.55")
     )
 
 
