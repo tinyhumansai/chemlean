@@ -16,7 +16,7 @@
   each other, and a proof that H2 is bound
 - formulas held against simulations of what they replace: light in a box for E = m c^2, colliding
   molecules, orbits, pendulums, reacting molecules, electron levels, tunnelling, and the lengths and
-  swings of bonds, to a few percent when electrons dodge each other
+  swings of bonds, to a few percent when electrons dodge each other, and the angles between them
 - exact quantum amplitudes, so that facts such as "never found here" are equalities
 - what moves a result: errors that shrink when repeated and errors that do not, interference that
   fades, and the noise of heat and of counting
