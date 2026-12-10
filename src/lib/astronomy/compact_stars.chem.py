@@ -262,7 +262,9 @@ def sirius_b_has_the_size_of_cold_carbon_too():
     more. It is at 25,369 K and has outer layers that are not cold, which makes it larger, and
     electric forces make it smaller.
     """
-    low, found, high = (white_dwarf_of(exact(m) * _solar).radius for m in ("1.029", "1.018", "1.007"))
+    low, found, high = (
+        white_dwarf_of(exact(m) * _solar).radius for m in ("1.029", "1.018", "1.007")
+    )
     ratio = measured("0.008098(46)", _BOND) * _sun.radius / found
     return agrees(ratio, 1) and (high - low) / found / 2 > exact("0.009")
 

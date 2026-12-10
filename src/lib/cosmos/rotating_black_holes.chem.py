@@ -8,6 +8,7 @@ Where no units are given, G = c = 1 and lengths are in units of the mass.
 """
 
 from chemlean import *
+from chemlean.units import middle
 
 _calculus = use("calculus")
 _constants = use("constants")

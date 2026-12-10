@@ -49,7 +49,9 @@ def share_freed(inner):
     The distance is in units of G M / c^2. From there it falls in, and gives off nothing more.
     """
     if not inner >= 1:
-        raise ChemError("no last orbit is closer than 1, not even at a hole that turns as fast as can be")
+        raise ChemError(
+            "no last orbit is closer than 1, not even at a hole that turns as fast as can be"
+        )
     return 1 - sqrt(1 - 2 / (3 * exact(inner)))
 
 

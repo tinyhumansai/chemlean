@@ -91,15 +91,28 @@ def across(mass_, distance):
     return paths.shadow_across(pull, distance * expansion.parsec) / arcsecond * 1_000_000
 
 
-# M87: the mass was in dispute before the picture. Motions of stars gave 6.2 (+1.1, -0.6) billion
-# suns and those of gas 3.5 (+0.9, -0.3), both for 16.8 million parsecs (ApJL 875, L1, section 2).
-by_stars = across(exact("6.2e9"), exact("16.8e6"))
-by_gas = across(exact("3.5e9"), exact("16.8e6"))
-ring = exact(42), exact(3)  # As seen, with its standard error.
+def errors_apart(told, seen):
+    """How far two measured numbers are from each other, in standard errors of both together."""
+    both = (told.error + seen.error) / 3  # What is measured carries three standard errors.
+    return abs(simulation.middle(told - seen)) / both
 
-# Our galaxy: from stars that circle the hole (GRAVITY, A&A 647, A59, 2021).
-ours = across(exact("4.297e6"), exact("8274.9"))
-our_ring = exact("51.8"), exact("2.3")  # ApJL 930, L12, table 1.
+
+# M87: the mass was in dispute before the picture. Motions of stars gave 6.2 (+1.1, -0.6) billion
+# suns and those of gas 3.5 (+0.9, -0.3), both for 16.8(8) million parsecs. The larger error of each
+# is used here.
+m87 = "Event Horizon Telescope, ApJL 875, L1 (2019)"
+far = measured("16.8(8)e6", m87)
+by_stars = across(measured("6.2(11)e9", m87), far)
+by_gas = across(measured("3.5(9)e9", m87), far)
+ring = measured("42(3)", m87)
+
+# Our galaxy: from stars that circle the hole. They give its distance as 8275 parsecs, with errors
+# of 9 from chance and 33 from the instrument, and its mass as 4.297 million suns. The size of an
+# orbit is seen as an angle, so the mass goes as the cube of the distance, which adds 0.052 to its
+# error of 0.013.
+stars = "GRAVITY Collaboration, A&A 647, A59 (2021)"
+ours = across(measured("4.297(54)e6", stars), measured("8275(34)", stars))
+our_ring = measured("51.8(23)", "Event Horizon Telescope, ApJL 930, L12 (2022), table 1")
 
 
 @theorem
@@ -121,16 +134,18 @@ def turning_hardly_changes_the_shadow():
 
 @theorem
 def the_ring_of_our_own_hole_has_the_size_that_its_stars_foretold():
-    """Nothing in the forecast comes from the picture."""
-    seen, error = our_ring
-    return abs(ours - seen) < error
+    """Nothing in the forecast comes from the picture. They are within one standard error."""
+    return agrees(ours, our_ring, within=10) and errors_apart(ours, our_ring) < 1
 
 
 @theorem
 def the_picture_of_m87_sided_with_the_stars():
-    """Stars foretold 38(6), and gas 21(5). The ring of 42(3) fits the first, not the second."""
-    seen, error = ring
-    return abs(by_stars - seen) < 2 * error and seen > exact("1.9") * by_gas
+    """Stars foretold 38(9), and gas 21(7). The ring of 42(3) is closer to the first.
+
+    It is within one standard error of what stars say, and over two from what gas says. That is not
+    proof by itself, and the picture then gave a mass with a smaller error than both.
+    """
+    return errors_apart(by_stars, ring) < 1 and errors_apart(by_gas, ring) > 2
 
 
 @theorem
@@ -141,8 +156,8 @@ def two_holes_1400_times_apart_in_mass_cast_the_same_shadow():
     gas around it.
     """
     wide = 2 * paths.shadow_edge(0, 1)
-    ratios = [wide * seen / told for (seen, _), told in ((ring, by_stars), (our_ring, ours))]
-    return all(10 < ratio < 12 for ratio in ratios)
+    ratios = [wide * seen / told for seen, told in ((ring, by_stars), (our_ring, ours))]
+    return all(10 < simulation.middle(ratio) < 12 for ratio in ratios)
 
 
 @theorem
@@ -171,10 +186,7 @@ def the_side_that_comes_towards_us_is_brighter():
 #                           +###            =++=
 #                            +***#*+++===+++++=
 #
-#     width in millionths of an arcsecond   foretold   seen
-#     our own galaxy, from its stars            53.3   51.8 +- 2.3
-#     M87, if the stars are right               37.9   42 +- 3
-#     M87, if the gas is right                  21.4   42 +- 3
+#     OUT
 #
 @main
 def look_at_the_hole():
@@ -184,7 +196,11 @@ def look_at_the_hole():
         lifted = [sqrt(sqrt(light / brightest)) if light else exact(0) for light in row]
         print("".join(shades[int(10 * plain(x) * exact("0.999"))] for x in lifted).rstrip())
     print()
-    print("width in millionths of an arcsecond   foretold   seen")
-    print(f"our own galaxy, from its stars        {float(ours.value):>8.1f}   51.8 +- 2.3")
-    print(f"M87, if the stars are right           {float(by_stars.value):>8.1f}   42 +- 3")
-    print(f"M87, if the gas is right              {float(by_gas.value):>8.1f}   42 +- 3")
+    print("width in millionths of an arcsecond   foretold         seen")
+    for name, told, seen in (
+        ("our own galaxy, from its stars", ours, our_ring),
+        ("M87, if the stars are right", by_stars, ring),
+        ("M87, if the gas is right", by_gas, ring),
+    ):
+        one, other = (f"{float(x.value):.1f} +- {float(x.error / 3):.1f}" for x in (told, seen))
+        print(f"{name:<35}{one:>13}{other:>14}")
