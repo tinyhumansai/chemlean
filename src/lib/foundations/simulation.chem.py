@@ -46,11 +46,12 @@ class Dice:
         return next(outcome for end, outcome in ends if mark < end)
 
     def scatter(self):
-        """A number that is 0 on average with a spread of 1, close to the bell curve.
+        """A number that is 0 on average with a spread of 1, from the bell curve.
 
-        It is the sum of twelve shares. No value is further out than 6.
+        It is one part of an arrow that is as likely to point anywhere (Box and Muller). The
+        length is one of 1024 and the direction one of 128, so nothing is further out than 4.
         """
-        return sum(self._bits(32) for _ in range(12)) / _FINE - 6
+        return _lengths[self._bits(10)] * _parts[self._bits(7)]
 
     def direction(self):
         """A direction in space, each as likely as any other, as three parts of length 1."""
@@ -73,6 +74,11 @@ def middle(x):
         scale = exact(2) ** (80 - above + below)
         value = round(value * scale) / scale
     return value if plain else type(x)(value, x.dimension, measured=x.measured)
+
+
+# Each length stands for an equal share of all arrows, and is the one in the middle of its share.
+_lengths = [middle(sqrt(-2 * log(exact(2 * k + 1) / 2048))).value for k in range(1024)]
+_parts = [middle(cos(pi * (2 * k + 1) / 128)).value for k in range(128)]
 
 
 def follow(rule, start, step, count):
@@ -127,6 +133,19 @@ def dice_are_fair():
         ([x**2 for x in ups], exact("1/3")),
     ]
     return all(abs(average(xs)[0] - right) < 4 * average(xs)[1] for xs, right in checks)
+
+
+@theorem
+def far_out_numbers_are_as_common_as_they_should_be():
+    """The mean fourth power of the bell curve is 3, and here it is so to 1%.
+
+    A sum of twelve shares, which is often used instead, has 2.9. It lacks fast molecules, and
+    a speck that they hit would stay 2% too cold.
+    """
+    square, fourth = (
+        sum(x**n for x in _lengths) / 1024 * sum(x**n for x in _parts) / 128 for n in (2, 4)
+    )
+    return abs(square - 1) < exact("0.001") and abs(fourth / 3 - 1) < exact("0.01")
 
 
 @theorem
