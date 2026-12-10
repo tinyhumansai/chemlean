@@ -201,7 +201,7 @@ def mach_cone(angle, source, sound):
 
 def _a_whole_mode(frequency, lowest, mode):
     """The mode is a whole number from 1 up, and the lowest note is above zero."""
-    return mode >= 1 and lowest > 0 * lowest
+    return mode >= 1 and mode % 1 == 0 and lowest > 0 * lowest
 
 
 @law(when=_a_whole_mode)
@@ -222,18 +222,36 @@ def beats(beat, first, second):
     return beat == abs(first - second)
 
 
+_LONGEST_RIPPLE = quantity("25 cm")
+
+
+def _gravity_waves(wavelength, depth, gravity):
+    """The wavelength is at least 25 cm, and the depth and gravity are above zero."""
+    return (
+        wavelength >= _LONGEST_RIPPLE and depth > 0 * depth and gravity > 0 * gravity
+    )
+
+
 def _thin(speed, wavelength, depth, gravity):
-    """The water is shallower than a twentieth of a wavelength."""
-    return depth * 20 < wavelength
+    """The water is shallower than a twentieth of a wavelength, and the waves are 25 cm or longer."""
+    return _gravity_waves(wavelength, depth, gravity) and depth * 20 < wavelength
 
 
 def _thick(speed, wavelength, depth, gravity):
-    """The water is deeper than half a wavelength."""
-    return depth * 2 > wavelength
+    """The water is deeper than half a wavelength, and the waves are 25 cm or longer."""
+    return _gravity_waves(wavelength, depth, gravity) and depth * 2 > wavelength
 
 
 def water_wave_speed(wavelength, depth, gravity):
-    """Speed of waves on water: sqrt(g L / 2 pi * tanh(2 pi depth / L))."""
+    """Speed of gravity waves on water: sqrt(g L / 2 pi * tanh(2 pi depth / L)).
+
+    Surface tension is left out. It lifts the speed of real water by 0.23% at a wavelength of 25 cm,
+    1.5% at 10 cm, 5.7% at 5 cm, and by 98% (to twice the speed) at 1 cm, where the formula is no
+    good, so use it for waves that are 25 cm or longer.
+    """
+    _above_zero("wavelength", wavelength)
+    _above_zero("depth", depth)
+    _above_zero("gravity", gravity)
     x = 2 * pi * depth / wavelength
     tanh_x = (1 - exp(-2 * x)) / (1 + exp(-2 * x))
     return sqrt(gravity * wavelength / (2 * pi) * tanh_x)
@@ -243,16 +261,22 @@ def water_wave_speed(wavelength, depth, gravity):
 def shallow_water(speed, wavelength, depth, gravity):
     """Long waves in shallow water go at the square root of g times depth, whatever their length.
 
-    Approximate: to 2% of the full formula in this range. A tsunami in the ocean is such a wave.
+    Approximate: to 2% of the full formula for gravity waves in this range (it is 1.6% low at the
+    edge of a twentieth), and to 1.4% of water with surface tension, at the shortest wave allowed,
+    25 cm. A tsunami in the ocean is such a wave. It is not for ripples shorter than 25 cm, which
+    surface tension speeds up.
     """
     return abs(speed - sqrt(gravity * depth)) < speed * exact("0.02")
 
 
 @law(when=_thick)
 def deep_water(speed, wavelength, depth, gravity):
-    """In deep water, longer waves go faster, at sqrt(g wavelength / 2 pi), whatever the depth.
+    """In deep water, waves of 25 cm or more go at sqrt(g wavelength / 2 pi), whatever the depth.
 
-    Approximate: to 0.3% of the full formula in this range.
+    Longer ones go faster. Approximate: to 0.3% of the full formula for gravity waves in this
+    range (it is 0.19% low at the edge of half a wavelength deep). Surface tension, which the
+    formula leaves out, adds another 0.23% for water at 25 cm. Below that it grows fast, and
+    shorter ripples go faster again, so the range stops at 25 cm.
     """
     return abs(speed - sqrt(gravity * wavelength / (2 * pi))) < speed * exact("0.003")
 
