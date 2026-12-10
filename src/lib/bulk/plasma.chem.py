@@ -312,9 +312,7 @@ def a_charge_is_shielded_within_a_tenth_of_a_millimetre_at_the_centre_of_jet():
             quantity("1000 K"),
             quantity("1000 K"),
         )
-        and not debye_shielding.applies(
-            quantity("10 kV"), _e, far, density, temperature, ions
-        )
+        and not debye_shielding.applies(quantity("100 kV"), _e, far, density, temperature, ions)
     )
 
 
