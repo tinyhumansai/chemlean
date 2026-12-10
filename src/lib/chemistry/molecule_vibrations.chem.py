@@ -162,15 +162,20 @@ def _settled(centre, neighbours, charge, orbitals, start):
     raise ChemError("these nuclei did not come to rest in 8 steps")
 
 
+def _need_pairs(centre, neighbours):
+    """Refuse atoms that do not say which isotope they are."""
+    for atom in (centre, *neighbours):
+        if not (isinstance(atom, tuple) and len(atom) == 2 and isinstance(atom[0], type(H))):
+            raise ChemError(
+                "write each atom as a pair of an element and its mass number, such as (H, 1)"
+            )
+
+
 def _split(centre, neighbours, orbitals="few"):
     """The elements, and the masses of the nuclei, from pairs such as `(H, 1)`."""
     if orbitals not in _ORBITALS:
         raise ChemError(f"`orbitals` is one of {', '.join(_ORBITALS)}, and not {orbitals!r}")
-    for atom in (centre, *neighbours):
-        if not (isinstance(atom, tuple) and len(atom) == 2 and isinstance(atom[0], type(H))):
-            raise ChemError(
-                f"write {atom!r} as a pair of an element and its mass number, such as (H, 1)"
-            )
+    _need_pairs(centre, neighbours)
     if not 2 <= len(neighbours) <= 4:
         raise ChemError(
             "this needs a centre with two to four neighbours; for two atoms, see `waves` in "
@@ -307,6 +312,7 @@ def _follow_the_nuclei(centre, neighbours, turns):
 
 def _water_for_two_turns(centre, neighbours, turns):
     """The molecule is water, of any isotopes, and the hydrogens turn back once or twice."""
+    _need_pairs(centre, neighbours)
     kinds = centre[0], tuple(atom for atom, _ in neighbours)
     return kinds == (O, (H, H)) and turns in (1, 2)
 

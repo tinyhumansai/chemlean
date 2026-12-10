@@ -23,7 +23,7 @@ _variation = use("variation")
 _BITS, _ONE = _variation.BITS, _variation.ONE
 
 # Exponents are whole numbers of 10^-10, places of 10^-6, and weights of 2^-40.
-_FINE, _GRID, _WEIGHT = 10**10, 10**6, 1 << 40
+FINE, GRID, WEIGHT = 10**10, 10**6, 1 << 40
 
 # --- The function of Boys ---------------------------------------------------------------------
 
@@ -109,8 +109,8 @@ class Shell:
         The scale that gives them size 1 is rounded, and so are the weights. That only makes
         them slightly different functions, which are then used exactly as they are.
         """
-        self.place = tuple(round(x * _GRID) for x in place)
-        self.exponents = [round(k * _FINE) for k in exponents]
+        self.place = tuple(round(x * GRID) for x in place)
+        self.exponents = [round(k * FINE) for k in exponents]
         # (2 k / pi)^(3/4) for s.
         scales = [sqrt(sqrt((2 * k / pi) ** 3)) for k in exponents]
         # Each factor x, y, or z needs 2 sqrt(k) more.
@@ -134,7 +134,7 @@ _KINDS = [
 
 
 def _short(x):
-    return round((x.value if isinstance(x, Quantity) else x) * _WEIGHT)
+    return round((x.value if isinstance(x, Quantity) else x) * WEIGHT)
 
 
 # The slopes (t, u, v) of a round charge, those with fewer in all first.
@@ -212,16 +212,16 @@ class _Pair:
         p = a + b
         fall, missing = _PART, 0
         if far:
-            fall, missing = _finer(exp(-exact(a * b * far) / (p * _FINE * _GRID**2)))
-        fall = fall * _FINE // p
-        half = _FINE * _PART // (2 * p)
+            fall, missing = _finer(exp(-exact(a * b * far) / (p * FINE * GRID**2)))
+        fall = fall * FINE // p
+        half = FINE * _PART // (2 * p)
         # From each nucleus to the middle.
-        ahead = [b * x * _PART // (p * _GRID) for x in apart]
-        behind = [-a * x * _PART // (p * _GRID) for x in apart]
+        ahead = [b * x * _PART // (p * GRID) for x in apart]
+        behind = [-a * x * _PART // (p * GRID) for x in apart]
         largest, slack = [0] * (self.order + 1), 0
         for f, (m, n) in enumerate(self.functions):
             weight = self.first.weights[sum(m)][i] * self.second.weights[sum(n)][j]
-            start = weight * fall // _WEIGHT**2
+            start = weight * fall // WEIGHT**2
             found = {(0, 0, 0): start}
             for axis in range(3):
                 line = _along(m[axis], n[axis], ahead[axis], behind[axis], half)
@@ -237,14 +237,14 @@ class _Pair:
             for k in range(self.order + 1):
                 size = sum(abs(value) for slope, value in found.items() if sum(slope) == k)
                 largest[k] = max(largest[k], size)
-            slack = max(slack, abs(weight) // _WEIGHT**2 + 1)
+            slack = max(slack, abs(weight) // WEIGHT**2 + 1)
         # Each factor x, y, or z multiplies by at most `size`, and adds up to 3 steps. With the
         # weight and `fall`, the result is off by at most the product of the sizes times 32 steps.
         size = (max(map(abs, ahead + behind)) + half) // _PART + 2 + self.order
         slack *= (32 + missing) * (fall // _PART + 2) * size**self.order
         # Counted in the error of the function of Boys, whose steps are coarser.
         largest[-1] += slack * _PART // (_BOYS_OFF * (_PART // _ONE)) + 1
-        sharp = 2 * p // _FINE + 1
+        sharp = 2 * p // FINE + 1
         self.weights = [
             x + y * sharp**k for k, (x, y) in enumerate(zip(self.weights, largest, strict=True))
         ]
@@ -319,7 +319,7 @@ class Integrals:
     def __init__(self, shells, nuclei):
         """`nuclei` lists pairs of a charge and a place."""
         self.shells = shells
-        self.nuclei = [(z, tuple(round(x * _GRID) for x in place)) for z, place in nuclei]
+        self.nuclei = [(z, tuple(round(x * GRID) for x in place)) for z, place in nuclei]
         self.starts, self.count = [], 0
         for shell in shells:
             self.starts.append(self.count)
@@ -343,23 +343,24 @@ class Integrals:
                 self._single(pair, spots)
         total = self.count * (self.count + 1) // 2
         self.pushes = [[0] * total for _ in range(total)]
-        mirrors = self._mirrors()
+        mirrors = self.mirrors()
         for i, (bra, spots) in enumerate(self._pairs):
             for j, (ket, others) in enumerate(self._pairs[: i + 1]):
                 # Those that a mirror takes to others, which are done already, are copies of them.
-                images = [sorted((pairs[i], pairs[j]), reverse=True) for pairs, _ in mirrors]
+                images = [sorted((pairs[i], pairs[j]), reverse=True) for _, pairs, _ in mirrors]
                 first = min(images)
                 if first < [i, j]:
-                    self._copy(spots, others, mirrors[images.index(first)][1])
+                    self._copy(spots, others, mirrors[images.index(first)][2])
                 else:
                     self._double(bra, spots, ket, others)
 
-    def _mirrors(self):
+    def mirrors(self):
         """Every way to turn left into right, along some axes, that gives the same shells again.
 
         The mirrors stand in the middle of the molecule, and places are whole numbers, so the
-        shells are exactly the same or they do not count. Each mirror comes as two lists: where
-        it takes each pair of shells, and where it takes each pair of functions, with its sign.
+        shells are exactly the same or they do not count. Each mirror comes as the axes it flips,
+        such as (0, 1, 0), and two lists: where it takes each pair of shells, and where it takes
+        each pair of functions, with whether the sign changes.
         """
         ends = [min(xs) + max(xs) for xs in zip(*(s.place for s in self.shells), strict=True)]
         alike = [(tuple(s.exponents), tuple(map(tuple, s.weights))) for s in self.shells]
@@ -389,6 +390,7 @@ class Integrals:
             ]
             found.append(
                 (
+                    flips,
                     pairs,
                     [
                         (self.pair[i][j], odd != other)
@@ -416,7 +418,7 @@ class Integrals:
         for i, (z, place) in enumerate(self.nuclei):
             for w, other in self.nuclei[:i]:
                 far = sum((x - y) ** 2 for x, y in zip(place, other, strict=True))
-                total = total + exact(z * w * _GRID) / sqrt(exact(far))
+                total = total + exact(z * w * GRID) / sqrt(exact(far))
         return total
 
     def _single(self, pair, spots):
@@ -448,8 +450,7 @@ class Integrals:
             # Half the product of the two slopes, along each axis.
             moving = [_slopes(lines[k], m[k], n[k], a, b) / 2 for k in range(3)]
             moved = [
-                lines[k][m[k] + 1][n[k]] + exact(first.place[k]) / _GRID * plain[k]
-                for k in range(3)
+                lines[k][m[k] + 1][n[k]] + exact(first.place[k]) / GRID * plain[k] for k in range(3)
             ]
             shares = [plain[0] * plain[1] * plain[2]]
             shares.append(sum(_swapped(plain, k, moving[k]) for k in range(3)))
@@ -457,7 +458,7 @@ class Integrals:
             if not any(shares):
                 continue
             weight = first.weights[sum(m)][i] * second.weights[sum(n)][j]
-            size = exact(weight) / _WEIGHT**2 * self._fall(pair, number)
+            size = exact(weight) / WEIGHT**2 * self._fall(pair, number)
             sums = [total + size * share for total, share in zip(sums, shares, strict=True)]
         return sums
 
@@ -473,10 +474,10 @@ class Integrals:
             pair.lines = []
             for number, (p, middle) in enumerate(pair.charges):
                 i, j = divmod(number, len(second.exponents))
-                a, b = exact(first.exponents[i]) / _FINE, exact(second.exponents[j]) / _FINE
+                a, b = exact(first.exponents[i]) / FINE, exact(second.exponents[j]) / FINE
                 ahead, behind = (
                     [
-                        exact(x - p * y) / (p * _GRID)
+                        exact(x - p * y) / (p * GRID)
                         for x, y in zip(middle, shell.place, strict=True)
                     ]
                     for shell in (first, second)
@@ -491,12 +492,12 @@ class Integrals:
         """e^(-a b R^2 / p) (pi / p)^(3/2) for two Gaussians."""
         if not hasattr(pair, "falls"):
             apart = zip(pair.first.place, pair.second.place, strict=True)
-            far = exact(sum((x - y) ** 2 for x, y in apart)) / _GRID**2
+            far = exact(sum((x - y) ** 2 for x, y in apart)) / GRID**2
             pair.falls = []
             for a in pair.first.exponents:
                 for b in pair.second.exponents:
-                    p = exact(a + b) / _FINE
-                    drop = exp(-exact(a * b) / _FINE**2 / p * far) if far else exact(1)
+                    p = exact(a + b) / FINE
+                    drop = exp(-exact(a * b) / FINE**2 / p * far) if far else exact(1)
                     pair.falls.append(drop * pi / p * _ROOT_PI / sqrt(p))
         return pair.falls[number]
 
@@ -510,12 +511,12 @@ class Integrals:
             for p, middle in pair.charges:
                 offset = [x - p * y for x, y in zip(middle, place, strict=True)]
                 far = sum(x * x for x in offset)
-                t = far * _ONE // (p * _FINE * _GRID**2)
-                steps = [x * _ONE // (p * _GRID) for x in offset]
+                t = far * _ONE // (p * FINE * GRID**2)
+                steps = [x * _ONE // (p * GRID) for x in offset]
                 scaled, factor = [], _PULL
                 for value in _boys(t, top):
                     scaled.append(value * factor >> _BITS)
-                    factor = -factor * 2 * p // _FINE
+                    factor = -factor * 2 * p // FINE
                 values += _push(scaled, steps)
                 furthest = max(furthest, *map(abs, steps))
             for f, part in enumerate(pair.parts):
@@ -562,13 +563,13 @@ def _pushes(bra, ket):
             both, product = p + q, p * q
             offset = [x * q - y * p for x, y in zip(middle, other, strict=True)]
             far = sum(x * x for x in offset)
-            t = far * _ONE // (product * both * _FINE * _GRID**2) if far else 0
-            steps = [x * _ONE // (product * _GRID) for x in offset]
-            factor = _PUSH * _ONE // _isqrt(both * _ONE * _ONE // _FINE)
+            t = far * _ONE // (product * both * FINE * GRID**2) if far else 0
+            steps = [x * _ONE // (product * GRID) for x in offset]
+            factor = _PUSH * _ONE // _isqrt(both * _ONE * _ONE // FINE)
             scaled = []
             for value in _boys(t, top):
                 scaled.append(value * factor >> _BITS)
-                factor = -factor * 2 * product // (both * _FINE)
+                factor = -factor * 2 * product // (both * FINE)
             values += _push(scaled, steps)
             furthest = max(furthest, *map(abs, steps))
         for gather in gathers:
@@ -583,7 +584,7 @@ def _pushes(bra, ket):
     far = furthest // _ONE + 1 + top
     both = min(p for p, _ in bra.charges) + min(q for q, _ in ket.charges)
     error = bra.worst(far) * ket.worst(far) >> 2 * _BITS
-    error = (error + 1) * 4 * 35 * _BOYS_OFF * _GRID // _isqrt(both * _GRID**2 // _FINE)
+    error = (error + 1) * 4 * 35 * _BOYS_OFF * GRID // _isqrt(both * GRID**2 // FINE)
     return rows, error + 1024 + 2 * (sum(bra.weights) >> _MORE)
 
 

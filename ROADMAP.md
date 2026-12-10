@@ -14,6 +14,8 @@
   exact derivatives from the `calculus` program
 - atoms up to calcium and molecules up to benzene solved from their electrons, which may dodge
   each other, and a proof that H2 is bound
+- molecules up to naphthalene from the density of their electrons (density functional theory), and
+  the gas of electrons behind it
 - formulas held against simulations of what they replace: light in a box for E = m c^2, colliding
   molecules, orbits, pendulums, reacting molecules, electron levels, tunnelling, and the lengths and
   swings of bonds, to a few percent when electrons dodge each other, the angles between them, and
@@ -35,11 +37,18 @@
   light and bodies followed to the edge of a black hole, with a picture of one
 - the Sun and planets as they pull on each other, tides, and planets of other stars, with the first one
   found again in the speeds of 1995
+- how stars burn, what their light tells, and how far away things are, up to exploding stars half way
+  across the universe
 - magnetism: currents of any shape, coils, charges steered by fields, weak and strong magnets, and
   why spins line up
 - turning bodies, strings and sound, flowing heat, drops and bubbles, and chaos
+- the first helium, the oldest light, and how galaxies turn
+- bands and junctions, waves of atoms, plasma, cold atoms, light from charges that speed up, and waves
+  that scatter
+- solutions, weak attractions, oxidation numbers, catalysts and barriers, salts, metal complexes, and
+  the lines of turning molecules
 - every known nuclide and 305 particles made of quarks, from the published tables
-- over two dozen famous experiments as programs, starting with the double slit
+- over thirty famous experiments as programs, from the double slit to the first teleportation
 - molecules drawn with bonds, charges, isotopes, and handedness, and compared as graphs; SMILES
   read and written, and InChI read
 - heats of a few reactions worked out from electrons, 15 to 51 kJ/mol off with the orbitals so far
@@ -51,12 +60,11 @@
 - phases such as `(aq)` as part of a species, and hydrates
 - simulations over time that use reaction rates
 - f functions and more orbitals, so that heats of reactions from electrons come within 10 kJ/mol
-- the rest of astronomy: how stars burn, galaxies and distances, and the first
-  minutes of the universe
+- the rest of astronomy: how galaxies turn, and the first minutes of the universe
 - more experiments, each named on the map first
 - raw physics for more laws on the map, so that fewer are taken as given
-- what the map lists as still missing, such as density functional theory for still
-  larger molecules. An [audit of coverage](docs/research/coverage/README.md) proposes an order
+- what the map lists as still missing, such as atoms heavier than oxygen in computed
+  molecules. An [audit of coverage](docs/research/coverage/README.md) lists the largest gaps
 
 Further out, and only proposed: let Chemlean search for things that nobody has found, with creativity first and
 scale second. [The study of competitors](docs/research/competitors/README.md) says why a strict judge is what

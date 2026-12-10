@@ -376,15 +376,22 @@ def test_measured_angles_say_that_they_are_measured() -> None:
         assert rests[name].measured, name
 
 
-def test_a_search_for_electrons_that_never_settles_is_an_error() -> None:
-    """Stretched CO flips between two clouds. It gave an energy 8 hartrees too high, and no word."""
+def test_a_search_for_electrons_that_stops_early_is_an_error() -> None:
     orbitals = use("molecular_orbitals")
-    with pytest.raises(ChemError, match=r"did not settle in 200 rounds.*bring its atoms closer"):
-        orbitals.in_pairs(C, O, exact(5))
-    with pytest.raises(ChemError, match="did not settle in 60 rounds"):
-        orbitals.in_pairs(C, O, exact("2.8"), rounds=60)
-    # That one is only slow, so the usual number of rounds is enough.
-    assert -112 < orbitals.in_pairs(C, O, exact("2.8")).energy < -111
+    with pytest.raises(ChemError, match=r"did not settle in 5 rounds.*bring its atoms closer"):
+        orbitals.in_pairs(C, O, exact("2.8"), rounds=5)
+
+
+def test_stretched_carbon_monoxide_settles_in_its_lowest_state() -> None:
+    """It used to flip between two clouds for good, and gave an energy 8 hartrees too high.
+
+    PySCF 2.15 finds these energies to be the lowest from eight starts. Pulay's method alone, with
+    no care far from the end, settles 0.38 hartrees too high at 5 Bohr radii.
+    """
+    orbitals = use("molecular_orbitals")
+    for distance, energy in (("2.8", "-111.057209"), ("5", "-110.761696"), ("7", "-110.752314")):
+        found = orbitals.in_pairs(C, O, exact(distance), rounds=40)
+        assert abs(found.energy - exact(energy)) < exact("2e-6")
 
 
 def test_the_other_searches_say_so_too_when_they_stop_early() -> None:
@@ -441,6 +448,8 @@ def test_swings_say_what_to_write_instead() -> None:
     for centre, neighbours in (((O, 16), (H, H)), (O, hydrogens), (("O", 16), hydrogens)):
         with pytest.raises(ChemError, match=r"pair of an element and its mass number, such as \(H"):
             swings(centre, neighbours)
+        with pytest.raises(ChemError, match=r"pair of an element and its mass number, such as \(H"):
+            use("molecule_vibrations").turning_time(centre, neighbours, 1)
     with pytest.raises(ChemError, match="two to four neighbours; for two atoms, see `waves`"):
         swings((O, 16), ((H, 1),))
     with pytest.raises(ChemError, match="9 electrons here cannot all be in pairs"):
