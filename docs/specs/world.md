@@ -119,8 +119,9 @@ Names are unique across the library.
 
 ## Experiments
 
-The world counts as defined when every program that these need is `defined`. No experiment is
-written before that.
+Each is a program in [`examples/experiments/`](../../examples/experiments), and uses what is
+listed here. No experiment was written before every program on this map was `defined`, and a
+test keeps it that way.
 
 | Experiment | Needs |
 | --- | --- |

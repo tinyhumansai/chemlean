@@ -6,6 +6,7 @@ from pathlib import Path
 
 from chemlean.library import LIBRARY
 
+EXPERIMENT_PROGRAMS = Path(__file__).parent.parent / "examples/experiments"
 MAP = (Path(__file__).parent.parent / "docs/specs/world.md").read_text(encoding="utf-8")
 NAME = re.compile(r"`(\w+)`")
 USE = re.compile(r'use\("(\w+)"\)')
@@ -67,3 +68,14 @@ def test_experiments_need_only_programs_on_the_map() -> None:
     for experiment, needs in EXPERIMENTS:
         assert NAME.findall(needs), experiment
         assert set(NAME.findall(needs)) <= set(STATUS), experiment
+
+
+def test_each_experiment_is_a_program_that_uses_what_the_map_says() -> None:
+    planned = {re.sub(r"\W", "_", name.lower()): needs for name, needs in EXPERIMENTS}
+    written = {
+        path.name.removesuffix(".chem.py"): path.read_text(encoding="utf-8")
+        for path in EXPERIMENT_PROGRAMS.glob("*.chem.py")
+    }
+    assert planned.keys() == written.keys()
+    for name, needs in planned.items():
+        assert set(NAME.findall(needs)) <= set(USE.findall(written[name])), name

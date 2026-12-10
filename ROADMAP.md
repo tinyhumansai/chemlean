@@ -8,15 +8,18 @@
 - theorems and assertions checked by exact computation
 - quantities with checked units, and programs that build on other programs
 - measured numbers, roots, exponentials, and waves, with guaranteed error bounds
-- `lib/`: a first library of natural laws
+- `lib/`: the physical world from particles to the cosmos, as laid out in the
+  [map of the world](docs/specs/world.md)
+- twelve experiments as programs, starting with the double slit
+- molecular shapes and bond energies around one central atom; states of matter; rates and
+  equilibria
 
 ## Next
 
-- molecular structure: atoms, bonds, and valence checks (species are only formulas now)
-- phases such as `(aq)`, hydrates, isotopes
-- the rest of `lib/`, as laid out in the [map of the world](docs/specs/world.md)
-- experiments as programs, starting with the double slit, once the map is defined
-- rates, equilibria, and energies
+- molecules with more than one central atom (a species is still only a formula)
+- phases such as `(aq)` as part of a species, and hydrates
+- simulations over time that use reaction rates
+- more experiments, each named on the map first
 
 ## Out of scope for now
 

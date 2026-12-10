@@ -21,7 +21,7 @@ function llmsTxt(): Plugin {
         "utf8"
       )
       const folder = resolve(repository, "examples")
-      const examples = readdirSync(folder)
+      const examples = readdirSync(folder, { recursive: true, encoding: "utf8" })
         .filter((name) => name.endsWith(".chem.py"))
         .sort()
         .map((name) => {

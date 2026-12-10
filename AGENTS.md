@@ -28,7 +28,7 @@ src/chemlean/
 └── errors.py       # ChemError and TheoremError
 lib/                # the laws of nature, written in the language, one folder per layer
 tests/              # one file per area
-examples/           # complete programs, checked in CI
+examples/           # complete programs, checked in CI; experiments/ runs the library
 docs/specs/, docs/adr/
 site/               # the documentation site, deployed to GitHub Pages
 ```

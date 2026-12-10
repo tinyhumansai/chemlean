@@ -31,11 +31,14 @@ ${CHECK} file.chem.py
 Each problem is printed as "file:line: error: message", and the exit code is 1. Fix the program until the check passes. Do not delete a theorem or weaken it to make it pass. If something I asked for is false, tell me.`
 
 const EXAMPLES = Object.entries(
-  import.meta.glob<string>("../../examples/*.chem.py", {
-    eager: true,
-    query: "?raw",
-    import: "default",
-  })
+  import.meta.glob<string>(
+    ["../../examples/*.chem.py", "../../examples/experiments/*.chem.py"],
+    {
+      eager: true,
+      query: "?raw",
+      import: "default",
+    }
+  )
 ).map(([path, source]) => ({ name: path.split("/").at(-1)!, source }))
 
 const SECTIONS = [
@@ -133,7 +136,7 @@ export default function App() {
               <TabsList className="max-w-full">
                 {EXAMPLES.map(({ name }) => (
                   <TabsTrigger key={name} value={name} className="px-3">
-                    {name.replace(".chem.py", "")}
+                    {name.replace(".chem.py", "").replaceAll("_", " ")}
                   </TabsTrigger>
                 ))}
               </TabsList>
