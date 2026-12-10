@@ -79,7 +79,10 @@ def slope_terms(flavors):
 def strength(energy, start=strength_at_z, at=z_energy, flavors=5):
     """The strength at another energy, with this many kinds of quark light enough to matter.
 
-    This solves ds / d(ln E^2) = -b0 s^2 - b1 s^3 by halving a range that holds the answer.
+    This solves ds / d(ln E^2) = -b0 s^2 - b1 s^3 by halving a range that holds the answer. The
+    range is from 0.01 to 1.5, and a strength outside it is refused with a ChemError, since the
+    bound on the answer needs the true value to lie inside. The error includes what halving
+    leaves out.
     """
     first, second = slope_terms(flavors)
     ratio = second / first

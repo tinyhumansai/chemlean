@@ -145,7 +145,7 @@ Useful refinements:
 ### Integer methods for balancing
 
 Balancing a reaction is the same linear algebra: find a positive integer vector in the null
-space of the element-by-species matrix. The null space dimension sorts reactions into
+space of the element-by-species matrix (with a row for charge, if any species is an ion). The null space dimension sorts reactions into
 infeasible (0), unique up to scale (1), and non-unique (2 or more)
 ([Sen, Agarwal and Sen 2006](https://doi.org/10.1016/j.mcm.2006.02.004)). The dimension is
 only a first sort, since a null space vector helps only if every entry can be above 0. The

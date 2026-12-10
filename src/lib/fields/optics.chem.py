@@ -67,10 +67,15 @@ def two_slit_brightness(separation, angle, wavelength):
 
 
 def one_slit_brightness(width, angle, wavelength):
-    """The brightness behind one slit, compared with straight ahead, seen from far away."""
+    """The brightness behind one slit, compared with straight ahead, seen from far away.
+
+    Straight ahead (an angle of exactly 0) it is 1, the limit of (sin x / x)^2 at 0. The answer
+    then still carries the mark of a measured width. At an angle that is not exactly 0 but whose
+    bound reaches 0, the division is refused.
+    """
     half = pi * width * sin(angle) / wavelength
     if half == 0:
-        return exact(1)  # sin(x) / x has the limit 1 at 0, the brightest direction.
+        return 1 + half  # Not a bare 1: `half` is 0, but it keeps the mark of a measurement.
     return (sin(half) / half) ** 2
 
 
