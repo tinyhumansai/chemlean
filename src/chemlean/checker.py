@@ -114,7 +114,12 @@ def check(source: str, filename: str = "<chem>") -> Result:
             break
     result.theorems = [value for value in namespace.values() if isinstance(value, Theorem)]
     result.laws = [value for value in namespace.values() if isinstance(value, Law)]
-    result.reductions = [value for value in namespace.values() if isinstance(value, Reduction)]
+    # Programs give the reductions of others names of their own, and those were tried there.
+    result.reductions = [
+        value
+        for value in namespace.values()
+        if isinstance(value, Reduction) and value.made_in == filename
+    ]
     return result
 
 

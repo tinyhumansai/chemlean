@@ -1,6 +1,5 @@
 """Formulas that stand in for raw physics, and how they are held against it."""
 
-from collections.abc import Callable
 from fractions import Fraction
 from pathlib import Path
 
@@ -23,7 +22,7 @@ def add_up(n):
 @reduction(of=add_up, when=small, tried=[3, 50], within={within})
 def sum_up_to(n):
     "The numbers up to n add up to n (n + 1) / 2."
-    return exact(n * (n + {one}) / 2)
+    return n * (n + {one}) / 2
 
 @theorem
 def twelve():
@@ -76,7 +75,7 @@ def test_a_formula_that_misses_the_raw_physics_is_refused() -> None:
         problem.message
     )
     # Over 3 alone it is a quarter off, and over 50 it is a fiftieth off.
-    with pytest.raises(ChemError, match="off by 0.25"):
+    with pytest.raises(ChemError, match=r"off by 0\.25"):
         reduction(of=add_up, tried=[(50,), (3,)], within=exact("1/10"))(_too_high)
 
 
@@ -97,7 +96,7 @@ def test_bounds_count_against_the_formula() -> None:
     def vague(n: int) -> object:
         """Add the numbers, and then doubt the result."""
         total = add_up(n)
-        return use("calculus") and total * (1 + 0 * sqrt(2)) + (sqrt(2) ** 2 - 2)
+        return total + (sqrt(2) ** 2 - 2)
 
     assert stated(of=vague, within=exact("1e-30")).trials
     with pytest.raises(ChemError, match="off by"):
@@ -108,7 +107,7 @@ def test_a_range_refuses_the_formula_but_not_the_comparison() -> None:
     total = stated(when=small)
     assert total.applies(99)
     assert not total.applies(100)
-    with pytest.raises(ChemError, match="'halves' does not cover this case; .*: n is below a hun"):
+    with pytest.raises(ChemError, match=r"'halves' does not cover this case; .*: n is below a hun"):
         total(100)
     assert total.gap(100) == 0
 

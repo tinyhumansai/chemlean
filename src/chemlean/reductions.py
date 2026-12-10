@@ -50,6 +50,12 @@ class Reduction:
     when: Callable[..., bool] | None = None
     trials: list[Trial] = field(default_factory=list, compare=False)
 
+    @property
+    def made_in(self) -> str | None:
+        """The file that states this reduction."""
+        code = getattr(self.formula, "__code__", None)
+        return code.co_filename if code else None
+
     def applies(self, *case: object) -> bool:
         """Whether a concrete case is inside the range of this reduction."""
         return in_range(self.name, self.when, case)
