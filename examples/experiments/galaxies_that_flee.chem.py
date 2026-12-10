@@ -172,9 +172,8 @@ def drawing(width=56, rows=12):
 @main
 def find_the_line():
     unit = "km/s per million parsecs"
-    print(
-        f"the line goes up by {float(slope.value):.0f} {unit}, or {float(through_us.value):.0f} through us"
-    )
+    print(f"the line goes up by {float(slope.value):.0f} {unit},", end=" ")
+    print(f"or {float(through_us.value):.0f} through us")
     print(f"the steepest of 1000 by chance: {float(max(by_chance).value):.0f}")
     print(f"everything in one place {float(middle(then / quantity('1e9 yr')).value):.1f}", end=" ")
     print(

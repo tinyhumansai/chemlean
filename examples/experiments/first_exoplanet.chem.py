@@ -213,9 +213,8 @@ def find_the_planet():
     print(f"best of 2001 periods: {float((period / day).value):.4f} days")
     print(f"left over: {float(left.value):.0f}, and with the nights mixed up at least", end=" ")
     print(f"{float(min(by_chance)):.0f}")
-    print(
-        f"the star swings by {float(swing.value):.0f} m/s, so something circles it that has at least"
-    )
+    print(f"the star swings by {float(swing.value):.0f} m/s,", end=" ")
+    print("so something circles it that has at least")
     far = float((size / quantity("1 au")).value)
     print(f"{float(jupiters.value):.2f} times the mass of Jupiter, {far:.3f} au away")
     print()

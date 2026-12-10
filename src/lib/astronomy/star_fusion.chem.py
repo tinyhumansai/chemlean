@@ -84,6 +84,8 @@ def _hard_to_meet(pair, temperature):
 
     The strength is taken as a straight line, which is good only for low energies.
     """
+    if not temperature > 0 * temperature:
+        return False
     best = middle(_nuclear.burning_energy(pair.a, pair.b, temperature))
     return exact("3.5") < best / (_k * temperature) < 40 and abs(pair.slope * best) < exact("0.1")
 
