@@ -144,6 +144,16 @@ atoms = 2 * orbitals.alone(N, unpaired=3)
 assert atoms - mixture.energy > 3 * (atoms - nitrogen.energy)
 ```
 
+Let go of two nuclei, and their electrons pull them into a bond that swings. Nothing about the bond
+goes in, and heavy hydrogen comes out slower by the measured factor:
+
+```python
+nuclei = use("moving_nuclei")
+light = nuclei.waves((H, 1), (H, 1))
+heavy = nuclei.waves((H, 2), (H, 2))
+assert abs(heavy / light - exact("0.7079")) < exact("0.001")
+```
+
 A plain `assert` is a unit test. Every false line is reported:
 
 ```python
