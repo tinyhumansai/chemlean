@@ -308,3 +308,29 @@ def test_sums_over_indices_explain_what_is_wrong() -> None:
         tensors.sums("ik, jk -> ij", table.times(128), table)
     with pytest.raises(ChemError, match=r"2\^7 or more"):
         tensors.sums("ik, jk -> ij", table.times(100), table)
+
+
+def test_the_bound_on_pushes_holds_without_inner_orbitals() -> None:
+    """For H2 with one function each, symmetry gives the lowest orbital: (a + b) / sqrt(2 + 2 s)."""
+    molecule = use("molecular_orbitals").in_pairs(H, H, exact("1.4"))
+    table = molecule.integrals
+    found = use("electron_correlation").Orbitals(molecule, 0)
+    one = 2**128
+    total = sum(
+        table.pushes[table.pair[i][j]][table.pair[k][m]]
+        for i in (0, 1)
+        for j in (0, 1)
+        for k in (0, 1)
+        for m in (0, 1)
+    )
+    push = exact(total) / one / (2 + 2 * exact(table.overlaps[0][1]) / one) ** 2
+    assert abs(found.push[0][0] - push * 2**64) <= found.off
+
+
+def test_a_part_of_a_table_can_skip_entries() -> None:
+    tensors = use("tensors")
+    table = tensors.Table((5, 4), list(range(20)))
+    assert table.part(slice(1, None, 2), slice(None, None, 3)).entries == [4, 7, 12, 15]
+    assert table.part(slice(-2, None), slice(1, 3)).entries == [13, 14, 17, 18]
+    with pytest.raises(ChemError, match="from low to high"):
+        table.part(slice(None, None, -1), slice(None))
