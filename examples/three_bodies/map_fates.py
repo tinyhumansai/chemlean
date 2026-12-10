@@ -35,6 +35,7 @@ from collections import Counter
 from fractions import Fraction
 from multiprocessing import Pool
 from pathlib import Path
+from types import SimpleNamespace
 
 HERE = Path(__file__).resolve().parent
 PROGRAM = HERE / "three_body_fates.chem.py"
@@ -195,20 +196,58 @@ def plane(a, b):
     return (((-1, 0), (a, b)), ((1, 0), (a, b)), ((0, 0), (-2 * a, -2 * b)))
 
 
+def _watched():
+    """`fate`, and the list of the runs it has started.
+
+    `fate` starts over with more digits whenever its bounds grow too wide. In a very close approach
+    that can happen at the same step however many digits it has, and then it would never end. So
+    this refuses to start over once more digits have stopped helping. That can only turn an answer
+    into "undecided", and never changes what is proved.
+    """
+    names = _program()
+    scope, runs = names["fate"].__globals__, []
+    whole = _LOADED.setdefault(" run", scope["_Run"])
+
+    class Watched(whole):
+        def __init__(self, *given):
+            if len(runs) > 1 and runs[-1].steps < runs[-2].steps + 8:
+                raise NoHelp
+            super().__init__(*given)
+            runs.append(self)
+
+    scope["_Run"] = Watched
+    return names["fate"], runs
+
+
+class NoHelp(Exception):
+    """More digits did not get `fate` any further."""
+
+
 def certify(rows, steps):
     """Ask `fate` about three bodies of mass 1, given as places and velocities."""
     from chemlean import quantity
 
-    names = _program()
+    body, (fate, runs) = _program()["body"], _watched()
     length, speed, mass = quantity("1 m"), quantity("1 m/s"), quantity("1 kg")
     bodies = [
-        names["body"](
-            mass, [Fraction(x) * length for x in place], [Fraction(v) * speed for v in go]
-        )
+        body(mass, [Fraction(x) * length for x in place], [Fraction(v) * speed for v in go])
         for place, go in rows
     ]
     strength = quantity("1 m^3 kg^-1 s^-2")
-    return names["fate"](bodies, strength, steps, bits=150 + steps // 10)
+    try:
+        answer = fate(bodies, strength, steps, bits=150 + steps // 10)
+    except NoHelp:
+        last = runs[-1]
+        return SimpleNamespace(
+            verdict="undecided",
+            reason="too close: more digits did not help",
+            leaver=None,
+            speed=None,
+            steps=last.steps,
+            bits=runs[0].unit,
+            time=last.clock(),
+        )
+    return answer
 
 
 def _job(job):
