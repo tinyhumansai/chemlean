@@ -30,29 +30,25 @@ plus a binary exponent is available in pure Python, needs no dependency, and mea
 against 12,725 ns per bounded multiply on a prototype — a bound on the win, not a promise.
 
 **Two programs are 61% of the run.** `double_slit` (1.57 s) and `rutherford_scattering`
-(1.37 s); the median program is 6 ms. That is why a 96-core parallel run only reached 2.4x.
-Any plan that reports one number for "compile time" will mislead.
-
-**There is about 19% of a cold run lying on the floor.** The CLI calls `check_file`
-directly while `use` keeps its own memo, so 58 files cause 89 executions. One shared cache
-fixes it, with no new concepts and no new trust assumptions.
+(1.37 s); the median program is 6 ms. That is why a 96-core parallel run only reached 2.4x,
+and why any plan that reports one number for "compile time" will mislead. Separately, about
+19% of a cold run is pure waste: the CLI calls `check_file` directly while `use` keeps its
+own memo, so 58 files cause 89 executions. One shared cache fixes that.
 
 **Caching a verdict is sound only to the extent programs are pure, and Chemlean cannot
 enforce purity.** Unison's never-invalidated cache works because its type system forbids
 I/O in a cached expression; ADR 0002 chose Python precisely so programs need no new syntax,
-which is the same decision inverted. So: cache on a content hash of the source plus the
+which is the same decision inverted. So: key on a content hash of the source plus the
 transitive hashes of dependencies plus the toolchain, keep it off in CI by default, label
-cached results in the output, and say in the documentation that a cached "ok" is a claim
-about a past run.
+cached results, and say in the documentation that a cached "ok" is a claim about a past run.
 
-**Do the algorithm before the compiler.** Lean's 2026 import work and mypy's cache
-rewrites each bought single-digit to 2x; one `DiscrTree` fix bought 10% of `import Mathlib`
-by removing a non-linearity. Rewriting the tool in a fast language is what bought Ruff and
+**Do the algorithm before the compiler.** Lean's 2026 import work and mypy's cache rewrites
+each bought single digits to 2x, while one `DiscrTree` fix bought 10% of `import Mathlib` by
+removing a non-linearity. Rewriting the tool in a fast language is what bought Ruff and
 `tsc` their order of magnitude, and neither case transfers: Chemlean's hot loop is a `for`
-statement in a user's `.chem.py` file, not in the checker.
-
-**Finally, the ban on floats costs almost nothing and should stay.** Everything expensive
-here is the *representation* of exactness, not exactness itself.
+statement in a user's `.chem.py` file, not in the checker. And the ban on floats costs
+almost nothing, so it should stay — everything expensive here is the *representation* of
+exactness, not exactness itself.
 
 ## The systems
 
