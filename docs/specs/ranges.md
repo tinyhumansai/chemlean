@@ -39,6 +39,22 @@ line the same as the one in the code.
 | `jurin_height` | `surfaces` | Lift a liquid in a tube and find the height of least energy, by halving. | 0.01 | The tube is under a quarter of the capillary length wide, and the liquid wets it. |
 | `ripple_area_change` | `surfaces` | Ripple a jet with the same volume and add up its area, piece by piece along its length. | 0.05 | The ripple is under a tenth of the radius high. |
 | `drop_vapour_ratio` | `surfaces` | Take a thousandth of a drop's moles away and put as many back, and read off the vapour. | 0.0001 | The radius is at least 9 nm, as for Kelvin's law. |
+| `field_on_loop_axis` | `currents` | Cut a loop into 48 pieces, and add the field of each on the axis, at a height above it. | 1e-06 | Always. |
+| `field_near_long_wire` | `currents` | Cut a straight wire into pieces an eighth of the distance long, and add them up. | 0.01 | The wire is at least twenty times as long as the place is far from it. |
+| `field_in_long_coil` | `currents` | Stack one loop of 8 pieces for every turn of a coil, and add the field at its middle. | 0.01 | The coil is at least twenty times as long as its radius, and its turns are at most half a radius apart. |
+| `turning_of_loop_about_y` | `currents` | Push on each of 24 pieces of a loop in the xy plane, and add up each push's turning. | 1e-06 | Always. |
+| `field_of_small_loop` | `currents` | Cut a loop into 48 pieces, and add the field of each on the axis, at a height above it. | 0.02 | The place is at least ten times the radius of the loop from it, on its axis. |
+| `cyclotron_period` | `charges_in_fields` | Follow a charge across a magnetic field, and time one turn. | 1e-06 | The speed is below a tenth of the speed of light. |
+| `drift_speed` | `charges_in_fields` | Start a charge in crossed fields, moving at `start` along x, and follow it one turn. | 1e-06 | Twice E / B, and the speed of the start, together are below a tenth of the speed of light. |
+| `rising_current` | `coils` | Close the switch and follow the current in 400 steps. | 1e-05 | The time is at most 400 times L / R, so that each of the 400 steps is shorter than L / R. |
+| `swinging_charge` | `coils` | Let a charged capacitor push current through a coil, and follow it in 1000 steps. | 5e-05 | The time is at most 8 radians of the swing, and the charge is at least half its start. |
+| `current_peak` | `coils` | Switch on a source of peak `voltage` and follow the loop, at least 200 steps to a cycle. | 0.001 | The resistance is between half and twice sqrt(L / C), and the frequency between half and four times that of the swing. |
+| `spin_moment` | `magnetic_materials` | Weigh each of the 2S + 1 levels of one spin by its Boltzmann chance and average m. | 0.001 | The field is not zero, where the formula divides by it. |
+| `curie_weiss_susceptibility` | `magnetic_materials` | 200 spins of 1/2, each pulling on all others, counted state by state. | 0.03 | The temperature is at least 3/2 of the Curie temperature. |
+| `chain_pair` | `lined_up_spins` | Go through all 16,384 states of a ring of 14 spins and average s0 times s_distance. | 0.005 | The spacing is at most 3, and tanh(K) to the 8th is under 1/250. |
+| `sheet_energy` | `lined_up_spins` | Go through all 65,536 states of a 4 by 4 sheet that wraps around, and average the energy. | 0.002 | The sheet is well below its critical temperature: u is at most 1/3, so kT is under 1.82 J. |
+| `sheet_order` | `lined_up_spins` | Let an 8 by 8 sheet that wraps around flip one random spin at a time, and average its order. | 0.005 | The sheet is well below its critical temperature: u is at most 1/3, so kT is under 1.82 J. |
+| `dice_drift_speed` | `conduction` | Push electrons with a field, and throw a die every hundredth of `time` for a collision. | 0.02 | Always. |
 
 The raw physics is a model too, and starts from the laws of a deeper program. Hard balls obey
 Newton, and the wave in a well obeys Schrodinger. Most laws on the [map](world.md) have no raw physics behind
@@ -109,3 +125,19 @@ library tries every law here both inside its range and outside it.
 | `laplace` | `surfaces` | The smaller radius of the surface is at least 1 nm. |
 | `jurin` | `surfaces` | The radius of the tube is below a quarter of the capillary length. |
 | `kelvin` | `surfaces` | The smallest radius of the surface is at least 9 nm. |
+| `biot_savart` | `currents` | The piece is shorter than a tenth of the distance from it to the place. |
+| `cyclotron_law` | `charges_in_fields` | The speed is below a tenth of the speed of light. |
+| `drift_law` | `charges_in_fields` | The electric field is across the magnetic one, and E / B is below a tenth of light's. |
+| `velocity_filter` | `charges_in_fields` | The speed is below a tenth of the speed of light. |
+| `magnetic_mirror` | `charges_in_fields` | The circle that the charge turns in is under a twentieth of the length of the bottle. |
+| `long_coil` | `coils` | The coil is at least ten times as long as it is wide. |
+| `ideal_transformer` | `coils` | The current that magnetises the core is at most a tenth of the current into the primary. |
+| `curie_law` | `magnetic_materials` | The magnetic energy g mu_B S B is below a tenth of k T. |
+| `curie_weiss` | `magnetic_materials` | The sample is warmer than its Weiss temperature. |
+| `langevin_diamagnetism` | `magnetic_materials` | The atom has no net angular momentum, so only the diamagnetic part is left. |
+| `spontaneous_magnetization` | `lined_up_spins` | Yang's formula needs a temperature below the critical one: sinh(2J/kT) above 1. |
+| `mean_field_magnetization` | `lined_up_spins` | Mean field has a magnetic solution only when zJ is above kT. |
+| `drude` | `conduction` | The field changes less than once in a tenth of a turn per collision: 2 pi f time < 1/10. |
+| `hall` | `conduction` | An electron turns by less than a tenth of a radian between collisions: e B time / mass. |
+| `wiedemann_franz` | `conduction` | The thermal energy k T is under a tenth of the highest filled electron energy. |
+| `quantum_hall` | `conduction` | The filling is a whole number, and the level spacing is over ten times k T. |

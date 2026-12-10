@@ -159,12 +159,6 @@ writes it.
 
 | Program | What it would say | Check against |
 | --- | --- | --- |
-| `currents` | the field of any shape of current; the force on a wire; the torque on a loop | `field_of_wire` and `field_in_coil`, as reductions from many short pieces |
-| `charges_in_fields` | a world in which steady fields steer charges: circles, drifts, magnetic mirrors | `circle_radius`, as a reduction |
-| `coils` | inductance, energy in a field, transformers, alternating current, resonance | Faraday's law, step by step |
-| `magnetic_materials` | Curie and Curie-Weiss, materials that push back, how much a field lines up | measured susceptibilities |
-| `lined_up_spins` | the Ising model: order, the critical point, and what is left of it in a small sample | Onsager's exact point in two dimensions |
-| `conduction` | resistance from collisions (Drude), the Hall voltage, heat and charge carried together | measured Hall coefficients |
 
 ### 2. Chemistry in water and on surfaces
 

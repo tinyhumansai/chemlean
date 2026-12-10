@@ -216,7 +216,7 @@ def sheet_energy(u):
 
 
 def _metropolis(u):
-    """Let an 8 by 8 sheet that wraps around flip one random spin at a time, and average |m|.
+    """Let an 8 by 8 sheet that wraps around flip one random spin at a time, and average its order.
 
     A flip that lowers the energy is made. One that raises it by 2J n is made with chance u^n.
     From a random start, 500 sweeps are dropped and 2,000 are averaged. The sheet is small: its
