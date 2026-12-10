@@ -194,6 +194,9 @@ def electrons_lost_equal_electrons_gained(reaction):
 
 def add_reactions(first, second, first_times=1, second_times=1):
     """Add two reactions side by side, and cancel what stands on both sides."""
+    for name, times in (("first_times", first_times), ("second_times", second_times)):
+        if times < 1:
+            raise ChemError(f"{name} must be a whole number of at least 1: it is {times}")
     left, right = {}, {}
     for r, k in ((first, first_times), (second, second_times)):
         for s, n in r.reactants.amounts.items():
@@ -320,6 +323,8 @@ def cell_energy(taking, giving):
 def voltage_from_gibbs(electrons, gibbs):
     """The voltage of a cell from the Gibbs energy of its reaction (the reverse of
     `cell_gibbs_change` in `electrochemistry`)."""
+    if electrons < 1:
+        raise ChemError(f"the number of electrons must be at least 1: it is {electrons}")
     return -gibbs / (electrons * _faraday)
 
 
@@ -408,6 +413,23 @@ _BOOK = [
 ]
 _ethylene_burns = reaction(ethylene + 3 * oxygen >> 2 * carbon_dioxide + 2 * water)
 _peroxide_splits = reaction(2 * hydrogen_peroxide >> oxygen + 2 * water)
+
+
+@theorem
+def no_electrons_and_no_copies_of_a_reaction_are_refused():
+    """A cell that moves no electrons has no voltage, and a reaction added 0 times is nothing."""
+    refused = 0
+    for ask in (
+        lambda: voltage_from_gibbs(0, quantity("-100 kJ/mol")),
+        lambda: voltage_from_gibbs(-2, quantity("-100 kJ/mol")),
+        lambda: add_reactions(_ethylene_burns, _peroxide_splits, 0, 1),
+        lambda: add_reactions(_ethylene_burns, _peroxide_splits, 1, -1),
+    ):
+        try:
+            ask()
+        except ChemError as error:
+            refused += "at least 1" in str(error)
+    return refused == 4
 
 
 @theorem
