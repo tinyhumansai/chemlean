@@ -410,8 +410,10 @@ def the_dipole_spectrum_is_the_blackbody_shifted_in_temperature():
             out.append((brightness * _JY - shift, error * _JY))
         return out
 
-    return agrees(_weighted_rms(gaps(quantity("3.372 mK"))), firas_dipole_rms * _JY) and not agrees(
-        _weighted_rms(gaps(quantity("6.744 mK"))), firas_dipole_rms * _JY
+    near, far = _weighted_rms(gaps(quantity("3.372 mK"))), _weighted_rms(gaps(quantity("6.744 mK")))
+    # Three times the last digit is 3 kJy/sr, over a tenth of 14, so `within` says it is accepted.
+    return agrees(near, firas_dipole_rms * _JY, within=4 * _JY) and not agrees(
+        far, firas_dipole_rms * _JY, within=4 * _JY
     )
 
 
