@@ -27,7 +27,7 @@ class Dice:
 
     def share(self):
         """A number from 0 to 1, each as likely as any other, and never quite 0 or 1."""
-        return (self._bits(32) + exact("1/2")) / _FINE
+        return (2 * self._bits(32) + 1) / (2 * _FINE)
 
     def below(self, count):
         """A whole number from 0 up to but not including `count`."""
@@ -39,11 +39,11 @@ class Dice:
 
     def one_of(self, chances):
         """One outcome out of a table of chances. They are compared with their own total."""
-        ends, total = [], exact(0)
-        for outcome, chance in chances.items():
-            total += middle(chance)
-            ends.append((total, outcome))
-        mark = self.share() * total
+        return self.pick(piled(chances))
+
+    def pick(self, ends):
+        """The same as `one_of`, for a table that `piled` has prepared for many throws."""
+        mark = self.share() * ends[-1][0]
         return next(outcome for end, outcome in ends if mark < end)
 
     def scatter(self):
@@ -59,6 +59,15 @@ class Dice:
         up, turn = 2 * self.share() - 1, 2 * pi * self.share()
         flat = sqrt(1 - up**2)
         return middle(flat * cos(turn)).value, middle(flat * sin(turn)).value, up
+
+
+def piled(chances):
+    """Each outcome with the sum of all chances up to it, for `Dice.pick`."""
+    ends, total = [], exact(0)
+    for outcome, chance in chances.items():
+        total += middle(chance)
+        ends.append((total, outcome))
+    return ends
 
 
 # Each length stands for an equal share of all arrows, and is the one in the middle of its share.

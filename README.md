@@ -148,6 +148,11 @@ assert later.ball.place[0] < quantity("0.4 m")
 assert later.before(quantity("2 s")) == start
 ```
 
+Fluids flow the same way, cell by cell, by the equations of Navier and Stokes. In
+[one example](https://github.com/tinyhumansai/chemlean/blob/main/examples/world_in_time.chem.py),
+sand sinks through whirling water. The flow around each grain is too fine to follow, so the drag of
+Stokes stands in for it, and the program checks that this makes no difference.
+
 Put two atoms of oxygen side by side, and find that their electrons prefer equal spins, which is
 why liquid oxygen sticks to a magnet:
 

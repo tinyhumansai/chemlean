@@ -14,6 +14,8 @@ from chemlean.errors import ChemError
 
 _ROUNDED = (float, complex)
 """A tuple, because `isinstance` is much slower with `float | complex`, and runs very often."""
+_PLAIN = {int, bool, str, Fraction, type(None)}
+"""What most values in a comparison are. Nothing in here can be a float or hold one."""
 _COLLECTIONS = {list, tuple, set, frozenset, dict}
 
 
@@ -42,10 +44,14 @@ def power(a: Any, b: Any) -> Any:
 
 def comparable(value: Any) -> Any:
     """Return `value`, raising `ChemError` if it is a float or a collection that holds one."""
-    if type(value) in _COLLECTIONS:
+    kind = type(value)
+    if kind in _PLAIN:
+        return value
+    if kind in _COLLECTIONS:
         for item in value:
-            comparable(item)
-        if type(value) is dict:
+            if type(item) not in _PLAIN:
+                comparable(item)
+        if kind is dict:
             comparable(list(value.values()))
     elif isinstance(value, _ROUNDED):
         raise ChemError(
@@ -111,6 +117,10 @@ class _Exact(ast.NodeTransformer):
     def visit_Compare(self, node: ast.Compare) -> ast.expr:
         """Wrap each non-constant operand of a comparison so that no float is compared."""
         self.generic_visit(node)
+        # `x is None` asks which object x is and not how large, so rounding cannot change it.
+        match node:
+            case ast.Compare(ops=[ast.Is() | ast.IsNot()], comparators=[ast.Constant()]):
+                return node
         node.left = _checked(node.left)
         node.comparators = [
             _checked(
