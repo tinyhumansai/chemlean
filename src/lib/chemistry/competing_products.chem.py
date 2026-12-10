@@ -195,7 +195,7 @@ def kinetic_ratio(barrier_b, barrier_c, energy_b, energy_c, temperature, time):
     `within` is 5%. The steps are a quarter of the fastest life, and the answer stays the same to
     1e-5 when they are halved (the bounds do not cover the steps). The energies of the products
     do not matter in this range. The raw run is refused above 20,000 steps, so rates over
-    about 10,000 times apart are not checked.
+    about 5,000 times apart are not checked.
     """
     return ratio_from_gap(barrier_c - barrier_b, temperature)
 
@@ -214,8 +214,8 @@ def thermodynamic_ratio(barrier_b, barrier_c, energy_b, energy_c, temperature, t
 
     Every way back is open, so the products trade through the start until each is as likely to
     go as to come. This holds once the time is over twenty lives of the slowest of the four rate
-    constants. The barriers of the ways forward do not matter in this range. The raw run is refused above
-    20,000 steps, so rates over about 1,000 times apart are not checked.
+    constants. The barriers of the ways forward do not matter in this range. The raw run is
+    refused above 20,000 steps, so rates over about 250 times apart are not checked.
     """
     return ratio_from_gap(energy_c - energy_b, temperature)
 
