@@ -147,16 +147,17 @@ def condensed_share(temperature, critical):
     return 1 - (temperature / critical) ** 3
 
 
-def _below_transition(share, temperature, critical):
-    """The temperature is at or below the critical one."""
-    return temperature <= critical
+def _below_transition(share, number, temperature, critical):
+    """The temperature is at or below the critical one, and there are at least 10,000 atoms."""
+    return temperature <= critical and number >= 10_000
 
 
 @law(when=_below_transition)
-def trap_condensate_fraction(share, temperature, critical):
+def trap_condensate_fraction(share, number, temperature, critical):
     """Below the critical temperature the lowest state holds 1 - (T / Tc)^3 of the atoms.
 
-    Approximate: to 0.02 of the atoms, for 100,000 atoms.
+    Approximate: to 0.02 of the atoms. Counted, the formula is off by at most 0.014 for 10,000
+    atoms, 0.009 for 30,000 and 0.006 for 100,000, most at 0.5 to 0.8 of Tc.
     """
     return abs(share - condensed_share(temperature, critical)) < exact("0.02")
 
@@ -285,8 +286,8 @@ def a_thousand_atoms_are_too_few_for_the_formula():
 @theorem
 def below_the_transition_the_lowest_state_fills_up():
     """Counted at half and at 0.8 of the critical temperature, 1 - (T / Tc)^3 is right to 0.02."""
-    return trap_condensate_fraction(_half, _critical / 2, _critical) and (
-        trap_condensate_fraction(_four_fifths, _critical * exact("4/5"), _critical)
+    return trap_condensate_fraction(_half, _NUMBER, _critical / 2, _critical) and (
+        trap_condensate_fraction(_four_fifths, _NUMBER, _critical * exact("4/5"), _critical)
     )
 
 
@@ -294,8 +295,9 @@ def below_the_transition_the_lowest_state_fills_up():
 def the_wrong_power_of_the_temperature_is_refused():
     """Two instead of three would give 0.75 at half the temperature, where counting gives 0.87."""
     return (
-        not trap_condensate_fraction(1 - exact("1/4"), _critical / 2, _critical)
-        and not trap_condensate_fraction.applies(_half, 2 * _critical, _critical)
+        not trap_condensate_fraction(1 - exact("1/4"), _NUMBER, _critical / 2, _critical)
+        and not trap_condensate_fraction.applies(_half, _NUMBER, 2 * _critical, _critical)
+        and not trap_condensate_fraction.applies(_half, 1_000, _critical / 2, _critical)
         and condensed_share(2 * _critical, _critical) == 0
     )
 
