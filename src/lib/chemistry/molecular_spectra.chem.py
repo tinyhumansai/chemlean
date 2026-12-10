@@ -161,10 +161,12 @@ def _fill_the_levels(constant, temperature):
     """Give each J its Boltzmann weight with 2J + 1 states, up to J = 60, and find the peak.
 
     The peak lies between whole numbers, so it is the top of a parabola through the likeliest J
-    and its two neighbours.
+    and its two neighbours (at the lowest level, J = 0, there is no peak to find).
     """
     chances = _weights(constant, temperature)
     top = max(chances, key=lambda j: chances[j])
+    if top == 0:
+        return exact(0)  # the lowest level is the likeliest: there is no peak above it
     below, here, above = chances[top - 1], chances[top], chances[top + 1]
     return top + (below - above) / (2 * (below - 2 * here + above))
 
