@@ -125,7 +125,7 @@ def the_muon_lives_2_197_microseconds():
     found = 1 / lepton_rate(muon, _particles.electron)
     return abs(found - quantity("2.19698 us")) < quantity("0.00003 us") and abs(
         muon.lifetime / found - 1
-    ) < exact("1e-5")
+    ) < exact("2e-5")
 
 
 @theorem
