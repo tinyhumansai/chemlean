@@ -666,15 +666,22 @@ def _injected_electrons(voltage, temperature, acceptors, electron_states, hole_s
 
 
 @theorem
-def a_diode_passes_ten_times_the_current_for_each_59_millivolts():
+def a_diode_that_follows_the_injected_electrons_has_ten_times_the_current_for_each_59_millivolts():
     """The thermal voltage is 25.852 mV at 300 K (Wikipedia, Shockley diode equation, worked out
     as kT / e and not measured).
 
     The current of the diode is taken to follow the electrons that the voltage injects at the edge
     of the p side, over the ones that are there without it: I = I_s (injected / resting - 1),
     which is how Shockley's equation is derived. Here the injected electrons come from filling
-    the bands (`_injected_electrons`), without the formula, which then has to agree with them.
-    At rest they are n_i² / N_A, as mass action says.
+    the bands (`_injected_electrons`).
+
+    This is not a test against nature. The ratio injected(V) / injected(0) is e^(eV / kT) whatever
+    the bands are, so Shockley's law has to hold, and "tenfold for 59 mV" only repeats kT / e. What
+    it does check is the bookkeeping: that the filling of the bands at rest, times N_A, gives
+    n_i² by a different route than `intrinsic_density` (the same constants and states, so also
+    algebra), and what Shockley's range and the refusals do. No published current and voltage of a
+    diode is compared here: a real diode has its own saturation current and an ideality factor
+    that this program does not know.
     """
     saturation, built_in, low = quantity("1 pA"), quantity("0.7 V"), quantity("0.45 V")
     vt = thermal_voltage(_room)

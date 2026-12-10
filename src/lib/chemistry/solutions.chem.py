@@ -558,7 +558,12 @@ _chloride, _silver, _lead = ion(Cl, -1), ion(Ag, 1), ion(Pb, 2)
 _silver_chloride, _lead_chloride = molecule(Ag + Cl), molecule(Pb + Cl * 2)
 _dissolve_silver = reaction(_silver_chloride >> _silver + _chloride)
 _dissolve_lead = reaction(_lead_chloride >> _lead + 2 * _chloride)
-_AG_KSP = exact("16/100000000000")
+# Solubility products at 25 C, OpenStax, Chemistry 2e, appendix J: AgCl 1.6e-10 and PbCl2 1.6e-5.
+# They are measured and the book gives no uncertainty, so each is taken as one unit in the last
+# digit, written as 160 so that the bound is the same share for both.
+_SOURCE_KSP = "OpenStax Chemistry 2e, appendix J"
+_AG_KSP = measured("160(2)e-12", _SOURCE_KSP)
+_PB_KSP = measured("160(2)e-7", _SOURCE_KSP)
 # Standard Gibbs energies of formation at 25 C, OpenStax, Chemistry 2e, appendix G
 # (https://openstax.org/books/chemistry-2e/pages/g-standard-thermodynamic-properties-for-selected-
 # substances). They are measured and the book gives no uncertainty, so each is taken as one unit in
@@ -586,8 +591,7 @@ def thermochemistry_gives_the_solubility_products_to_within_their_bounds():
     this tells a factor of 10 from the table's value and no closer. Other tables list silver
     chloride near 1.8e-10.
     """
-    silver = measured("160(2)e-12", "OpenStax Chemistry 2e, appendix J")
-    lead = measured("160(2)e-7", "OpenStax Chemistry 2e, appendix J")
+    silver, lead = _AG_KSP, _PB_KSP
     k_silver, k_lead = _constant_from_gibbs(_dissolve_silver), _constant_from_gibbs(_dissolve_lead)
     return (
         agrees(k_silver, silver, within=silver)
