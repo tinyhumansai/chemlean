@@ -46,9 +46,9 @@ class Structure:
 
     def _drawn(self, why: str) -> list[Fragment]:
         """One fragment for each atom, if they are all of one element, such as `H * 3`."""
-        if len(self.parts) != 1 or not isinstance(self.parts[0][0], Element):
+        (element, count), *others = self.parts
+        if others or not isinstance(element, Element):
             raise ChemError(f"cannot {why} {self}: it does not say how its atoms are joined")
-        element, count = self.parts[0]
         return [centre(element, [])] * count
 
     def _drawn_once(self) -> Fragment:

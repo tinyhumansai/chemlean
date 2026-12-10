@@ -6,14 +6,13 @@ centres and double bonds.
 """
 
 import re
-from collections.abc import Iterable
 from dataclasses import dataclass, field
 
 from chemlean.bonding import bonds_missing, checked
 from chemlean.chemistry import Species
-from chemlean.elements import ELEMENTS, Element
+from chemlean.elements import ELEMENTS
 from chemlean.errors import ChemError
-from chemlean.graphs import Atom, Ends, Graph
+from chemlean.graphs import Atom, Ends, Graph, parity
 from chemlean.matching import pair_up
 
 _TOKEN = re.compile(
@@ -67,7 +66,7 @@ class _Draft:
             raise self.fail("a ':' bond joins two aromatic atoms, in lower case")
         if both and mark in ("", ":"):
             self.alternating.add(ends)
-        if mark in ("/", "\\") and mark:
+        if mark in ("/", "\\"):
             self.slopes[i, j] = mark == "/"
             self.slopes[j, i] = mark != "/"
 
@@ -187,9 +186,7 @@ def _read_atom(draft: _Draft, token: re.Match[str]) -> int:
     return at
 
 
-def _close_ring(
-    draft: _Draft, number: int, opened: tuple[int, str], last: int, mark: str
-) -> None:
+def _close_ring(draft: _Draft, number: int, opened: tuple[int, str], last: int, mark: str) -> None:
     first, before = opened
     if before in ("/", "\\") or mark in ("/", "\\"):
         # Each end is written from its own atom, so the same slope looks opposite at the other.
@@ -266,19 +263,12 @@ def write_smiles(value: Species) -> str:
         if sum(value.atoms.values()) > 1:
             raise ChemError(f"cannot write {value} as SMILES: only its formula is known")
         (element,) = value.atoms
-        return _bracket(Atom(element, value.charge), 0, 0)
+        graph = Graph((Atom(element, value.charge),), ((),), {}, (0,), {})
+        return f"[{_atom_text(graph, 0, 0, 0).strip('[]')}]"
     text = _write(graph)
     if read_smiles(text) != value:
         raise ChemError(f"SMILES cannot hold everything that is known about {value}")
     return text
-
-
-def _bracket(atom: Atom, hydrogens: int, turn: int) -> str:
-    size = abs(atom.charge)
-    charge = ("+" if atom.charge > 0 else "-") + (str(size) if size > 1 else "") if size else ""
-    hung = ("H" + (str(hydrogens) if hydrogens > 1 else "")) if hydrogens else ""
-    mark = {0: "", 1: "@@", -1: "@"}[turn]
-    return f"[{atom.element.isotope or ''}{atom.element.symbol}{mark}{hung}{charge}]"
 
 
 def _write(graph: Graph) -> str:
@@ -290,15 +280,14 @@ def _write(graph: Graph) -> str:
         if atom.element == usual
         and not atom.charge
         and len(graph.neighbours[i]) == 1
-        and graph.atoms[graph.neighbours[i][0]].element != usual
-        and i not in {end for side in graph.sides.values() for end in side[:2]}
+        and graph.atoms[graph.neighbours[i][0]].element.number != 1
     }
     start = next(i for i in range(len(graph.atoms)) if i not in implied)
-    children, closures = _walk(graph, start, implied)
-    slopes = _slopes(graph, start, children, closures)
+    children, rings = _walk(graph, start, implied)
+    slopes = _slopes(graph)
     numbers: dict[Ends, int] = {}
     parts: list[str] = []
-    # Text is written as is, and an atom is followed by what hangs from it.
+    # Text is written as it is. An atom comes with the one before it, and leads to others.
     waiting: list[str | tuple[int, int | None]] = [(start, None)]
     while waiting:
         item = waiting.pop()
@@ -307,27 +296,105 @@ def _write(graph: Graph) -> str:
             continue
         i, before = item
         hydrogens = [j for j in graph.neighbours[i] if j in implied]
-        digits = []
-        for j in closures[i]:
-            ends = frozenset((i, j))
-            opening = ends not in numbers
-            if opening:
-                numbers[ends] = next(n for n in range(1, 100) if n not in numbers.values())
-            number = numbers[ends]
-            digits.append(
-                (_mark(graph, slopes, i, j) if opening else "")
-                + (str(number) if number < 10 else f"%{number}")
-            )
-            if not opening:
-                numbers[ends] = 0
-        order = [*([] if before is None else [before]), *hydrogens, *closures[i], *children[i]]
         turn = graph.turns[i]
         if turn:
             place = {j: n for n, j in enumerate(graph.neighbours[i])}
-            turn *= parity([place[j] for j in order])
+            lead = [] if before is None else [before]
+            turn *= parity([place[j] for j in (*lead, *hydrogens, *rings[i], *children[i])])
         if before is not None:
             parts.append(_mark(graph, slopes, before, i))
-        parts.append(_atom_text(graph, i, len(hydrogens), turn) + "".join(digits))
-        for n, child in enumerate(reversed(children[i])):
-            waiting += [(child, i)] if n == 0 else [")", (child, i), "("]
+        parts.append(_atom_text(graph, i, len(hydrogens), turn))
+        for j in rings[i]:
+            ends = frozenset((i, j))
+            if ends in numbers:
+                number = numbers.pop(ends)
+            else:
+                number = next(n for n in range(1, 100) if n not in numbers.values())
+                numbers[ends] = number
+                parts.append(_mark(graph, slopes, i, j))
+            parts.append(str(number) if number < 10 else f"%{number}")
+        if children[i]:
+            *branches, rest = children[i]
+            waiting.append((rest, i))
+            for child in reversed(branches):
+                waiting += [")", (child, i), "("]
     return "".join(parts)
+
+
+def _walk(graph: Graph, start: int, implied: set[int]) -> tuple[list[list[int]], list[list[int]]]:
+    """Visit every atom once. Returns what follows each, and what it closes a ring with."""
+    children: list[list[int]] = [[] for _ in graph.atoms]
+    rings: list[list[int]] = [[] for _ in graph.atoms]
+    seen, path = {start}, [(start, -1, iter(graph.neighbours[start]))]
+    while path:
+        i, before, rest = path[-1]
+        j = next(rest, None)
+        if j is None:
+            path.pop()
+        elif j in implied or j == before or j in rings[i]:
+            continue
+        elif j in seen:
+            rings[i].append(j)
+            rings[j].append(i)
+        else:
+            seen.add(j)
+            children[i].append(j)
+            path.append((j, i, iter(graph.neighbours[j])))
+    return children, rings
+
+
+def _slopes(graph: Graph) -> dict[tuple[int, int], bool]:
+    """Choose which bonds beside double bonds go up, so that they show the sides."""
+    slopes: dict[tuple[int, int], bool] = {}
+    ends_at: dict[int, list[Ends]] = {}
+    for ends in graph.sides:
+        for i in ends:
+            ends_at.setdefault(i, []).append(ends)
+    done: set[Ends] = set()
+    for first in graph.sides:
+        queue = [first]
+        for ends in queue:
+            if ends in done:
+                continue
+            done.add(ends)
+            (i, at_i, flip_i), (j, at_j, flip_j) = (_slope_beside(graph, ends, e) for e in ends)
+            same = graph.sides[ends][2] ^ flip_i ^ flip_j
+            up = slopes.get((i, at_i))
+            if up is None:
+                other = slopes.get((j, at_j), True)
+                up = other if same else not other
+            for end, at, value in ((i, at_i, up), (j, at_j, up if same else not up)):
+                # `write_smiles` reads its answer back, so a clash here cannot go unnoticed.
+                slopes[end, at], slopes[at, end] = value, not value
+                queue += ends_at.get(at, [])
+    return slopes
+
+
+def _slope_beside(graph: Graph, ends: Ends, end: int) -> tuple[int, int, bool]:
+    """The neighbour to slope at one end, and if it is across from the one that was named."""
+    rest = [j for j in graph.neighbours[end] if j not in ends]
+    best = max(rest, key=lambda j: (graph.atoms[j].element.number > 1, len(graph.neighbours[j])))
+    return end, best, best not in graph.sides[ends][:2]
+
+
+def _mark(graph: Graph, slopes: dict[tuple[int, int], bool], i: int, j: int) -> str:
+    """The bond from one atom to the next."""
+    if (i, j) in slopes:
+        return "/" if slopes[i, j] else "\\"
+    return {1: "", 2: "=", 3: "#"}[graph.orders[frozenset((i, j))]]
+
+
+def _atom_text(graph: Graph, i: int, hydrogens: int, turn: int) -> str:
+    """An atom, without brackets if its hydrogens can be worked out."""
+    atom = graph.atoms[i]
+    symbol = atom.element.symbol
+    bonds = sum(graph.orders[frozenset((i, j))] for j in graph.neighbours[i]) - hydrogens
+    implied = next((v - bonds for v in _VALENCES.get(symbol, ()) if v >= bonds), 0)
+    plain = symbol in _VALENCES and not (atom.charge or atom.unpaired or atom.element.isotope)
+    if plain and not turn and implied == hydrogens:
+        return symbol
+    size = abs(atom.charge)
+    charge = ("+" if atom.charge > 0 else "-") + (str(size) if size > 1 else "") if size else ""
+    hung = ("H" + (str(hydrogens) if hydrogens > 1 else "")) if hydrogens else ""
+    mark = {0: "", 1: "@@", -1: "@"}[turn]
+    return f"[{atom.element.isotope or ''}{symbol}{mark}{hung}{charge}]"

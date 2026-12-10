@@ -93,6 +93,8 @@ class Fragment:
     """The ends of each double bond that has sides, as written, and whether it is cis."""
     tail: int = 0
     """The atom that the next one joins. The first atom joins what came before."""
+    chained: frozenset[Ends] = frozenset()
+    """The bonds written with `-`, rather than by hanging an atom from another."""
     lead: Order | None = None
     trail: Order | None = None
     closed: frozenset[Link] = frozenset()
@@ -104,7 +106,9 @@ class Fragment:
             return replace(self, trail=other)
         if not isinstance(other, Fragment):
             return NotImplemented
-        return self.join(other, len(self.atoms) + other.tail)
+        here = frozenset((self.tail, len(self.atoms)))
+        joined = self.join(other, len(self.atoms) + other.tail)
+        return replace(joined, chained=joined.chained | {here})
 
     def join(self, other: "Fragment", tail: int) -> "Fragment":
         """Join the last atom of this to the first of `other`."""
@@ -120,13 +124,9 @@ class Fragment:
         slots[at] = (*slots[at], shift)
         orders = {**self.orders, **{_shifted(e, shift): n for e, n in other.orders.items()}}
         orders[frozenset((at, shift))] = order.pairs
-        sides = {
-            **self.sides,
-            **{
-                _shifted(e, shift): (x + shift, y + shift, s)
-                for e, (x, y, s) in other.sides.items()
-            },
-        }
+        sides = dict(self.sides)
+        for ends, (x, y, same) in other.sides.items():
+            sides[_shifted(ends, shift)] = x + shift, y + shift, same
         if order.same_side is not None:
             sides[frozenset((at, shift))] = (at, shift, order.same_side)
         joined = Fragment(
@@ -136,6 +136,7 @@ class Fragment:
             orders,
             sides,
             tail,
+            self.chained | {_shifted(ends, shift) for ends in other.chained},
             self.lead,
             other.trail,
             self.closed | other.closed,
@@ -186,28 +187,24 @@ class Fragment:
             if any(isinstance(slot, Link) for slot in slots):
                 raise ChemError(f"a bond in {self} hangs from only one atom; hang it from two")
             neighbours.append(tuple(slot for slot in slots if isinstance(slot, int)))
-        for i, joined in enumerate(neighbours):
-            _check_bonds(self.atoms[i], [self.orders[frozenset((i, j))] for j in joined], str(self))
-            if self.turns[i] and len(joined) != 4:
-                raise ChemError(
-                    f"only an atom with four neighbours has a hand, "
-                    f"but this {self.atoms[i].element} has {len(joined)}"
-                )
-        sides = {}
-        for ends, (left, right, same) in self.sides.items():
-            before = [j for j in neighbours[left] if j != right]
-            after = [j for j in neighbours[right] if j != left]
-            if not (1 <= len(before) <= 2 and 1 <= len(after) <= 2):
-                raise ChemError("a double bond has sides only if both its atoms have neighbours")
-            sides[ends] = before[0], after[-1], same
+        sides = {
+            ends: (self._beside(left, right, neighbours), self._beside(right, left, neighbours), s)
+            for ends, (left, right, s) in self.sides.items()
+        }
         graph = Graph(self.atoms, tuple(neighbours), self.orders, self.turns, sides)
-        found = meaningless_mark(graph)
-        if found is not None:
+        return checked(graph, str(self))
+
+    def _beside(self, end: int, other: int, neighbours: list[tuple[int, ...]]) -> int:
+        """The neighbour that cis and trans are about, at one end of a double bond."""
+        rest = [j for j in neighbours[end] if j != other]
+        chained = [j for j in rest if frozenset((end, j)) in self.chained]
+        found = chained or rest
+        if len(rest) > 2 or len(found) != 1:
             raise ChemError(
-                f"the hand or side stated at {self.atoms[found].element} in {self} means nothing: "
-                "the other way round is the same molecule"
+                f"cis and trans in {self} need one atom before the double bond and one after it, "
+                "as in F - C(H) - double.cis - C(H) - F"
             )
-        return graph
+        return found[0]
 
     def _unfinished(self, *_: object) -> Any:
         raise ChemError(
@@ -276,25 +273,51 @@ def _outer_electrons(element: Element) -> int | None:
     raise AssertionError(element)
 
 
-def _check_bonds(atom: Atom, orders: list[int], where: str) -> None:
-    """Raise `ChemError` unless an atom has the electrons for its bonds, and enough of them.
+def bonds_missing(element: Element, charge: int, bonds: int) -> int | None:
+    """How many more bonds an atom needs, or a negative number if it has too many.
 
+    It is `None` for metals that bond with inner electrons too, which no simple rule covers.
     Atoms fill up to eight electrons around them, and H and He to two. Those with three or
-    fewer, such as boron, use all they have. From the third row on, atoms can hold more.
+    fewer, such as boron, use all they have. From the third row on, atoms can hold more than
+    eight, as long as the electrons they keep to themselves are in pairs.
     """
-    total = _outer_electrons(atom.element)
-    if total is None or not orders:
-        return
-    own, bonds = total - atom.charge, sum(orders)
-    around, light = own + bonds, atom.element.number <= 10
+    total = _outer_electrons(element)
+    if total is None:
+        return None
+    own = total - charge
     if own <= 3:
-        fits = bonds + atom.unpaired == own
-    elif around <= 8:
-        fits = around + atom.unpaired == 8
-    else:
-        left = own - bonds - atom.unpaired
-        fits = not light and left >= 0 and left % 2 == 0
-    if not fits:
+        return own - bonds
+    if own + bonds <= 8 or element.number <= 10:
+        return 8 - own - bonds
+    return (own - bonds) % 2 if own >= bonds else own - bonds
+
+
+def checked(graph: Graph, where: str) -> Graph:
+    """The same graph, or `ChemError` if its atoms cannot be joined in this way."""
+    for i, joined in enumerate(graph.neighbours):
+        atom = graph.atoms[i]
+        _check_bonds(atom, [graph.orders[frozenset((i, j))] for j in joined], where)
+        if graph.turns[i] and len(joined) != 4:
+            raise ChemError(
+                f"only an atom with four neighbours has a hand, "
+                f"but {atom.element} has {len(joined)} in {where}"
+            )
+    found = meaningless_mark(graph)
+    if found is not None:
+        raise ChemError(
+            f"the hand or side stated at {graph.atoms[found].element} in {where} means nothing: "
+            "the other way round is the same molecule"
+        )
+    return graph
+
+
+def _check_bonds(atom: Atom, orders: list[int], where: str) -> None:
+    """Raise `ChemError` unless an atom has the bonds and unpaired electrons it should."""
+    bonds = sum(orders)
+    missing = bonds_missing(atom.element, atom.charge, bonds)
+    if missing is None or not orders:
+        return
+    if missing != atom.unpaired:
         charge = f" with charge {atom.charge:+}" if atom.charge else ""
         raise ChemError(
             f"{atom.element}{charge} cannot have {bonds} bonds and {atom.unpaired} unpaired "

@@ -178,8 +178,9 @@ def _search(a: Graph, b: Graph, mode: int) -> tuple[int, ...] | None:
             tries[0] -= 1
             picked_left, picked_right = left.copy(), right.copy()
             picked_left[first] = picked_right[j] = new
-            if found := solve(picked_left, picked_right):
-                return found
+            done = solve(picked_left, picked_right)
+            if done is not None:
+                return done
         return None
 
     return solve(*colours)
@@ -237,7 +238,7 @@ def _hand(graph: Graph, colours: Colours, i: int, mode: int = _FULL) -> tuple[in
     if turn := graph.turns[i]:
         around = [colours[j] for j in graph.neighbours[i]]
         distinct = len(set(around)) == len(around)
-        found.append(turn * _parity(around) if distinct else _UNSETTLED)
+        found.append(turn * parity(around) if distinct else _UNSETTLED)
     found += (_side(graph, colours, ends) for ends in graph.sides if i in ends)
     return tuple(found)
 
@@ -253,7 +254,7 @@ def _side(graph: Graph, colours: Colours, ends: Ends) -> int:
     return int(same)
 
 
-def _parity(values: Sequence[int]) -> int:
+def parity(values: Sequence[int]) -> int:
     """1 if it takes an even number of swaps to sort these values, and -1 if odd."""
     return -1 if sum(x > y for x, y in combinations(values, 2)) % 2 else 1
 
@@ -315,7 +316,7 @@ def holds(a: Graph, b: Graph, found: Sequence[int], mode: int = _FULL) -> bool:
             return False
         if mode == _FULL and a.turns[i]:
             place = {k: n for n, k in enumerate(b.neighbours[j])}
-            if a.turns[i] * _parity([place[found[k]] for k in a.neighbours[i]]) != b.turns[j]:
+            if a.turns[i] * parity([place[found[k]] for k in a.neighbours[i]]) != b.turns[j]:
                 return False
     moved = {frozenset(found[i] for i in ends): side for ends, side in a.sides.items()}
     if mode != _IGNORED and moved.keys() != b.sides.keys():
