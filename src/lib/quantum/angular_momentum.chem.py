@@ -89,7 +89,7 @@ def coupling(a, m_a, b, m_b, j, m):
     def f(x):
         return _factorial(int(x))
 
-    size = exact(2 * j + 1) * f(a + b - j) * f(a - b + j) * f(b - a + j) / f(a + b + j + 1)
+    size = (2 * j + 1) * f(a + b - j) * f(a - b + j) * f(b - a + j) / f(a + b + j + 1)
     size *= f(j + m) * f(j - m) * f(a - m_a) * f(a + m_a) * f(b - m_b) * f(b + m_b)
     total = exact(0)
     for k in range(int(a + b - j) + 1):

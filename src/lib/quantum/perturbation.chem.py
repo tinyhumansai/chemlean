@@ -14,6 +14,7 @@ _matrices = use("matrices")
 _schrodinger = use("schrodinger")
 _calculus = use("calculus")
 _half = exact("1/2")
+_ENDS = ((exact(-4), exact("-1/3")), (exact("1/3"), exact(4)))
 
 
 def raised(state):
@@ -161,7 +162,7 @@ def golden_rule(link, states_per_energy):
 def polarizability_bound():
     """How easily an electric field stretches hydrogen, from a trial state, in Bohr radii cubed.
 
-    The state (1 + a z) times the lowest one has the least energy at a = -field. This gives 4,
+    The state (1 + a z) times the lowest one has the least energy at a = -2 times the field. This gives 4,
     and no trial state can give more than the true 9/2.
     """
     spread = exact(1)  # The average of z^2 in the lowest state of hydrogen.
@@ -218,7 +219,7 @@ def linked_levels_never_cross():
     gap, link = exact("3"), exact("2")
     low, high = two_levels(gap, link)
     matrix = _matrices.Matrix([[-gap / 2, link], [link, gap / 2]])
-    found = [_matrices.eigenvalue(matrix, k, *ends) for k, ends in enumerate(((-4, 0), (0, 4)))]
+    found = [_matrices.eigenvalue(matrix, k, *ends) for k, ends in enumerate(_ENDS)]
     still_apart = two_levels(exact(0), link)
     return (
         low == exact("-5/2")
