@@ -365,7 +365,7 @@ def areas_next_to_an_endless_height_are_found():
         agrees(root_area, 2 + exact("2/3"))
         and agrees(2 * half, pi)
         and abs(root_area - exact("8/3")) < exact("1e-8")
-        and abs(2 * half - pi) < exact("1e-5")
+        and abs(2 * half - pi) < exact("3e-6")
     )
 
 

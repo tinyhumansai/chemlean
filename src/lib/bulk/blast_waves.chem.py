@@ -246,20 +246,56 @@ def the_energy_number_is_the_one_of_taylor():
 
 
 @theorem
-def most_of_the_gas_is_just_behind_the_front():
-    """Half of it is in the last 6% of the radius or so. The middle is nearly empty, and hot."""
-    inside = [air.density(exact(d)) * air.heat(exact(d)) for d in ("-30", "-40")]
-    thin = air.density(exact(-30)) < exact("0.001")
-    return thin and inside[0] > 0 and air.heat(exact(-40)) > 1000 * air.heat(exact(0))
+def all_the_gas_is_still_there_and_most_is_near_the_front():
+    """The shells add up to the gas of the whole ball, 1/3 in these units. The formula does not
+    say so, and it would fail with one wrong power. Over two thirds is in the outer tenth.
+    """
+    place, power = air.log_radius, air._density_powers[0] + 3 * air._radius_powers[2] / 5
+
+    def smooth(x):
+        speed, spread, rest = air._logs(x)
+        a, b, c = air._radius_powers
+        thin, spreading, thick = air._density_powers
+        gain, pace = air._step * x / air.index, air.pace(x)
+        slope = 3 * air.index - 1
+        widening = a * gain / pace - b * slope * gain / (5 - slope * pace) + c
+        parts = 3 * (a * speed + b * spread) / 5 + spreading * spread + thick * rest
+        return _exp(parts) / air._step * widening / 5
+
+    whole = _calculus.integral_from_zero(smooth, power, exact(1))
+    tenth_in = exact("0.398")
+    inner = _calculus.integral_from_zero(smooth, power, tenth_in, pieces=4)
+    return (
+        agrees(whole, exact("1/3"))
+        and abs(whole - exact("1/3")) < exact("1e-5")
+        and abs(exp(place(tenth_in)) - exact("0.9")) < exact("0.001")
+        and 3 * inner < exact("1/3")
+    )
 
 
 @theorem
-def a_dead_star_still_spreads_this_way():
-    """A supernova of 1e44 J in thin gas is some 5 parsecs wide after a thousand years or so.
+def the_middle_is_thin_and_hot_but_keeps_its_pressure():
+    """Over the inner half of the ball the pressure hardly changes, while the gas thins out."""
+    outer, inner = exact("1e-3"), exact("1e-9")
+    pressures = [air.density(x) * air.heat(x) * exp(2 * air.log_radius(x)) for x in (outer, inner)]
+    return (
+        exp(air.log_radius(outer)) < exact("1/2")
+        and abs(pressures[0] / pressures[1] - 1) < exact("0.01")
+        and air.density(inner) < air.density(outer) / 1000
+        and air.heat(inner) > 1000 * air.heat(outer)
+    )
 
-    With one hydrogen atom per cubic centimetre, the radius of 5 parsecs takes about 2000 years.
+
+@theorem
+def a_dead_star_spreads_the_same_way():
+    """An estimate for a supernova of 1e44 J in thin gas, with one hydrogen atom per cm^3.
+
+    It takes some 850 years to reach a radius of 5 parsecs, or 16.3 light-years.
     """
-    return False
+    atom = quantity("1.008 g/mol") / use("constants").avogadro
+    density, radius = atom / quantity("1 cm^3"), quantity("16.3 ly")
+    squared = Blast(exact("5/3")).energy_number() * density * radius**5 / quantity("1e44 J")
+    return quantity("800 yr") < sqrt(squared) < quantity("900 yr")
 
 
 @theorem
