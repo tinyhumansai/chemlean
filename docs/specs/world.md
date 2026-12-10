@@ -76,13 +76,22 @@ Names are unique across the library.
 | `angular_momentum` | spins of any size, alone or added | the turning algebra; adding spins; selection by direction | always | - | defined |
 | `magnetic_moments` | the magnetism of electrons, protons, neutrons, and nuclei | splitting in a field; resonance; turning of a spin | weak and steady fields | `quantum_electrodynamics` | defined |
 | `identical_particles` | fermions and bosons; how many fill each state | exclusion; the Fermi-Dirac and Bose-Einstein distributions | the particles do not interact | `superposition` | defined |
+| `many_particles` | how many particles are in each one-particle state | adding and removing fermions and bosons; determinants; electrons written as qubits; two atoms that share a pair | any number of places, but every filling is written out | `identical_particles` | defined |
+| `spin_chains` | spins in a ring, each linked to its neighbours | flips that travel as waves; the least energy of a ring in a field; the order that is lost where the field matches the link | rings of a few spins, or the formula for any number | `angular_momentum` | defined |
+| `path_integrals` | a particle that takes every way there is, with time cut into slices | the sum over every way as steps in time; Newton's path as the one where the phase stands still; the lowest energy of a well | one particle in one dimension, with a potential that does not depend on its speed | `wells` | defined |
+| `quantum_light` | photons counted in each beam, and an atom alone with light | pairs that leave a mirror together; how often photons come together; an atom that trades a photon back and forth | mirrors and boxes that lose nothing | `many_particles` | defined |
 
 ## Quantum information
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
 | `qubits` | any number of systems with two states, and circuits of gates that turn them | gates keep the chances; when two circuits do the same; measuring some of the qubits | up to 4096 outcomes with an amplitude, or 8 qubits as a matrix, and no noise | `spin` | defined |
+| `physical_qubits` | particles, atoms, light, and circuits that have two levels of their own | levels from spin, charge, mass, and g; pulses as gates; links that make gates of two; the energy of a superconducting qubit | the wave is weak and fits one step only; the rest of the world is left out | `magnetic_moments` | defined |
 | `entanglement` | qubits whose whole is known better than its parts | how much a part shares with the rest; when a noisy pair is entangled; one partner at a time | mixtures of two qubits, or any number if the whole is fully known | `mixed_states` | defined |
+| `quantum_information` | states that are sent, hidden, or told apart | what can be copied; moving a state and its entanglement; two bits in one qubit; the best guess between two states; a key that shows who listened | always; the key is as safe as its proof by Shor and Preskill, which is quoted | `entanglement` | defined |
+| `quantum_algorithms` | a circuit that asks a question about every outcome at once | finding a hidden sum, one among many, a phase, and the factors of 15; the Fourier circuit | gates without errors, and at most 12 qubits | `qubits` | defined |
+| `stabilizers` | many qubits, by the products of Pauli matrices that are sure | gates and measurements as changes of a short table, which says the same as the full state | Hadamard gates, quarter turns, and controlled flips, but no eighth of a turn | `qubits` | defined |
+| `error_correction` | one qubit that is spread over several | which errors a code can mend; codes of 5, 7, and 9 qubits; a small turn becomes a whole flip or none | the checks themselves are measured without errors | `stabilizers` | defined |
 | `nonlocality` | results of measurements far apart | the quantum limit for every state; plans made in advance fail even without averages; no message can be sent | always | `entanglement` | defined |
 
 ## Nuclei
@@ -195,6 +204,9 @@ Names are unique across the library.
 | `stars` | mass, radius, brightness, and temperature | Stefan-Boltzmann; Wien; energy from fusion; the white-dwarf limit | a star acts as a blackbody | `star_interiors`, `statistical_mechanics` | defined |
 | `star_interiors` | the inside of a star, shell by shell | each layer holds up what lies above it; pressure, density, and heat in the middle; the energy that binds a star; how much light holds up | round stars that do not turn, with one rule between pressure and density throughout | `gases` | defined |
 | `compact_stars` | dead stars, as cold fermions under their own weight | white dwarfs shrink as they gain mass, up to a limit; neutron stars with Einstein's gravity; the smallest star that can stand | no heat and no electric forces; neutrons that do not repel each other, so real neutron stars are heavier | `identical_particles`, `curved_spacetime` | defined |
+| `solar_system` | the Sun, eight planets, and large moons, with their places at any time | planets on ellipses; how planets turn each other's orbits; moons that keep in step | pulls of other planets are left out of `place`, and added up step by step in a `sky` | `orbits`, `moving_bodies` | defined |
+| `tides` | a body that is pulled harder on its near side | stretching; how close a comet or moon can come; places where a third body balances, and when it stays there; days that grow as long as months | bodies of one density, far apart or at rest towards each other; no friction, and so no times | `solar_system`, `orbits` | defined |
+| `exoplanets` | a star and a planet that is not seen | how fast the star comes and goes; how much light the planet hides; its mass, size, and warmth | orbits that close, seen from their edge; stars as bright at the edge as in the middle | `stars`, `orbits` | defined |
 | `accretion` | gas that falls onto a black hole, through a disc | the limit of Eddington; the energy that falling frees; the heat and colour of a disc; how fast holes grow | a thin disc of hydrogen, with Newton's gravity for its heat | `rotating_black_holes`, `statistical_mechanics` | defined |
 
 ## The cosmos
@@ -241,6 +253,7 @@ test keeps it that way.
 | Franck Hertz | `light`, `hydrogen`, `simulation` |
 | Brownian motion | `diffusion`, `simulation` |
 | burning mercury | `conservation`, `gases`, `matter`, `simulation`, `equilibrium` |
+| first exoplanet | `exoplanets`, `orbits`, `simulation` |
 | picture of a black hole | `black_hole_paths`, `rotating_black_holes`, `curved_spacetime`, `expansion`, `orbits`, `simulation` |
 
 ## What is still missing
@@ -266,8 +279,9 @@ and proposes an order for filling the gaps:
 - **Chemistry in water and on surfaces.** Solubility, vapour above mixtures, osmosis, hydrogen bonds,
   oxidation numbers, catalysts, rates from barriers, metal complexes, and the spectra of molecules
   are missing. So are the kinds of reactions of organic chemistry.
-- **Quantum information.** Teleportation, why states cannot be copied, algorithms,
-  and the correction of errors are missing.
+- **Quantum computers that make mistakes.** Codes are shown to mend errors on the qubits, but not
+  errors of the gates and measurements that do the mending. How large a code must grow for a given
+  machine is missing, and so are programs sent to real hardware.
 - **Matter in bulk.** Bands from a crystal, waves of atoms, semiconductor devices, plasma, glasses, and
   polymers are missing. Order is worked out for spins on a line and a flat sheet only, and not in
   three dimensions.
@@ -276,12 +290,13 @@ and proposes an order for filling the gaps:
 - **Slow noise.** Flicker noise, which grows towards low frequencies (1/f), has no program, and a
   world follows no random kicks. Nor can a `Quantity` know that two errors have the same cause;
   `errors` takes that from the program.
-- **Quantum error correction.** `decoherence` says how interference is lost, and not how to save it.
 - **The early universe.** The making of light nuclei, the background radiation's pattern,
   inflation, and the growth of galaxies are missing.
 - **Stars that burn.** Stars are built from one rule between pressure and density. How heat gets
-  out, how gas is stirred, and how a star ages are missing, and so are planets, galaxies, and how
-  distances are measured.
+  out, how gas is stirred, and how a star ages are missing, and so are galaxies, and how distances
+  are measured.
+- **How planets form and change.** They are given as they are today. Friction in moons, rings, and
+  seas is missing, so tides say where things end and not how long it takes. So are air and weather.
 - **Matter of neutron stars.** Their neutrons repel each other, which takes nuclear forces. Without
   them the heaviest comes out at 0.71 suns, and real ones reach 2.
 - **Strong gravity in motion.** Merging black holes and the collapse of a star need a supercomputer.
@@ -304,7 +319,11 @@ The library cannot define these, and does not guess:
 
 Known laws do not make everything computable. Describing many quantum particles exactly takes
 effort that grows exponentially with their number, so a glass of water cannot be simulated
-from its electrons. Turbulent and chaotic motion loses its predictability over time. Each
+from its electrons. A full state of qubits stops at 12 here if every outcome can happen, and only
+circuits without an eighth of a turn go further. Large magnets without a simple pattern, and the
+states behind the fractional quantum Hall effect, are out of reach for the same reason. A theorem
+about qubits is checked for the number of them that it names, and its docstring says why a finite
+check covers every state, where it does. Turbulent and chaotic motion loses its predictability over time. Each
 experiment uses the level of theory that suits it.
 
 ## Outside this map

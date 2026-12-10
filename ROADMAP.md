@@ -23,10 +23,17 @@
 - qubits, gates, and circuits; mixtures, measurements, and entanglement; and the proofs that no plan
   made in advance explains it
 - quantum states that change in time, with a proven error: leaks, lost phases, and phases from loops
+- many particles of one kind, rings of spins, light counted photon by photon, sums over every path,
+  and the real things that can be qubits, from the spin, charge, mass, and g of a particle to the
+  pulse for each gate
+- teleportation, keys that show who listened, searching and factoring with qubits, and codes that
+  mend them
 - worlds that move through time, forwards and back, by rules that add up
 - flat sheets of fluid followed cell by cell, with walls or without, and bodies that they carry
 - stars built shell by shell, white dwarfs and neutron stars up to the mass where they give in, and
   light and bodies followed to the edge of a black hole, with a picture of one
+- the Sun and planets as they pull on each other, tides, and planets of other stars, with the first one
+  found again in the speeds of 1995
 - magnetism: currents of any shape, coils, charges steered by fields, weak and strong magnets, and
   why spins line up
 - turning bodies, strings and sound, flowing heat, drops and bubbles, and chaos
@@ -43,7 +50,7 @@
 - phases such as `(aq)` as part of a species, and hydrates
 - simulations over time that use reaction rates
 - f functions and more orbitals, so that heats of reactions from electrons come within 10 kJ/mol
-- the rest of astronomy: planets and tides, how stars burn, galaxies and distances, and the first
+- the rest of astronomy: how stars burn, galaxies and distances, and the first
   minutes of the universe
 - more experiments, each named on the map first
 - raw physics for more laws on the map, so that fewer are taken as given

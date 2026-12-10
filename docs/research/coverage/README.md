@@ -49,20 +49,20 @@ entries. This audit asks what is missing. It did not check again that what is th
 
 | Subject | Now | What is there | What is missing |
 | --- | --- | --- | --- |
-| Motion and gravity | Part | `mechanics`, `turning_bodies`, `orbits`, `oscillations`, `chaos`, `least_action`, `moving_bodies` | rubbing friction; driven and damped swings; tides and Lagrange points; Hamilton's equations |
+| Motion and gravity | Part | `mechanics`, `turning_bodies`, `orbits`, `oscillations`, `chaos`, `least_action`, `moving_bodies`, `tides` | rubbing friction; driven and damped swings; Hamilton's equations |
 | Waves and sound | Part | `waves`: strings, sound and its speed, beats, the Doppler shift, waves on water | sound in solids with a measured speed, waves that spread in two or three dimensions, shock waves in front of a body |
 | Electricity | Part | `electrostatics`, `maxwell`, `circuits`, `coils` | insulators in a field, antennas |
 | Magnetism | Strong | `magnetism`, `currents`, `charges_in_fields`, `coils`, `magnetic_materials`, `lined_up_spins`, `magnetic_moments`, `superconductivity` | see [below](#magnetism) |
 | Light | Strong | `light`, `optics`, `polarization`, `lasers`, `photon_scattering` | how a prism spreads color, fibers, light that changes its own color in a crystal |
 | Relativity and gravity | Strong | `spacetime`, `relativity`, `curved_spacetime`, `einstein_equations`, `rotating_black_holes`, `gravitational_waves` | mergers, which need a supercomputer; neutron stars from inside |
-| Quantum mechanics | Strong | `schrodinger`, `dirac`, `perturbation`, `spin`, `angular_momentum`, `time_evolution`, `geometric_phase` | scattering |
-| Quantum information | Part | `qubits`, `entanglement`, `nonlocality`, `mixed_states`, `measurement`, `open_systems` | teleportation, why states cannot be copied, algorithms, correcting errors |
-| Cold atoms and quantum light | Missing | how bosons fill states, in `identical_particles` | condensates, cooling by lasers, single modes of light, superfluids |
+| Quantum mechanics | Strong | `schrodinger`, `dirac`, `perturbation`, `spin`, `angular_momentum`, `time_evolution`, `geometric_phase`, `path_integrals`, `many_particles` | scattering |
+| Quantum information | Strong | `qubits`, `physical_qubits`, `entanglement`, `nonlocality`, `mixed_states`, `measurement`, `open_systems`, `quantum_information`, `quantum_algorithms`, `stabilizers`, `error_correction` | gates and checks that fail, programs for real hardware |
+| Cold atoms and quantum light | Part | how bosons fill states, in `identical_particles`; single photons and an atom in a box, in `quantum_light` | condensates, cooling by lasers, superfluids |
 | Particles | Strong | `particles`, `hadrons`, `strong_force`, `weak_force`, `electroweak`, `neutrino_oscillation` | decays of the Higgs boson, quarks seen inside the proton, quantum fields in general |
 | Nuclei | Strong | `nuclides`, `binding`, `shell_model`, `decay`, `fission`, `nuclear_reactions` | the force between nucleons, nuclei that turn and ring as a whole, how radiation slows in matter, and dose |
 | Heat | Part | `thermodynamics`, `statistical_mechanics`, `gases`, `phases`, `heat_flow` | heat carried away by a moving fluid, boiling, the free energy of Helmholtz and Maxwell's relations, the third law, entropy as information |
 | Heat out of balance | Part | `diffusion`, `colliding_molecules` | mean free path, the Boltzmann equation, friction and heat flow of a gas, noise |
-| Phase transitions | Part | `phases`, `lined_up_spins` | critical points in three dimensions, most exponents, why unlike materials share them |
+| Phase transitions | Part | `phases`, `lined_up_spins`, `spin_chains` | critical points in three dimensions, most exponents, why unlike materials share them |
 | Fluids | Part | `fluids`, `viscous_flow`, `flowing_fluid`, `surfaces`, `blast_waves`, `moving_gas` | liquids that do not wet, the flow of rising warm fluid past its onset, lift, flow through sand, turbulence |
 | Solids | Part | `solids`, `conduction`, `superconductivity` | bands from a crystal, waves of atoms, the fractional Hall effect, semiconductor devices, bending and breaking |
 | Soft matter | Missing | - | polymers, liquid crystals, gels, glasses, foams |
@@ -172,23 +172,20 @@ writes it.
 | `bands` | levels of a crystal, metals and insulators, junctions and transistors |
 | `waves_of_atoms` | sound in crystals, heat capacity when cold (Debye), expansion |
 | `plasma` | shielding, plasma waves, ionization when hot, fluids that carry current, fusion in a machine |
-| `quantum_information` | teleportation, why states cannot be copied |
 | `scattering` | waves that bounce off a force |
 | `cold_atoms` | condensates, cooling by lasers, superfluids |
 | `radiating_charges` | light from charges that speed up, antennas, synchrotrons |
 
 ### 3. The sky
 
-Since this audit, `inside_stars` was built as `star_interiors` and `compact_stars`, and the limit of
-brightness is in `accretion`.
+Two that were proposed here have been built since: the inside of stars, as `star_interiors`,
+`compact_stars`, and the limit of brightness in `accretion`, and `tides`.
 
 | Program | What it would say |
 | --- | --- |
-| `inside_stars` | balance of weight and pressure, layers, the brightest star, neutron stars |
 | `first_minutes` | neutrons and protons that freeze out, and the first helium |
 | `oldest_light` | when the universe became clear, and the size of spots in its oldest light |
 | `galaxies` | how fast they turn, what that says about dark matter, clouds that collapse |
-| `tides` | tides, Lagrange points, how close a moon can come |
 
 ## What needs a decision first
 
