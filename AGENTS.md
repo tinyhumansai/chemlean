@@ -45,7 +45,7 @@ site/               # the documentation site, deployed to GitHub Pages
 
 ## Build And Test
 
-Run these from the repository root. CI runs exactly them.
+Run these from the repository root. CI runs them too, and measures coverage on Python 3.14 only.
 
 ```sh
 uv run ruff format --check .

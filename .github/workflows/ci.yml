@@ -18,7 +18,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python: ["3.11", "3.14"]
+        include:
+          # Measuring coverage doubles the time on 3.11, which has no fast way to do it. Both run
+          # every test, and the measure is the same on either.
+          - python: "3.11"
+          - python: "3.14"
+            coverage: --cov=chemlean
     env:
       UV_PYTHON: ${{ matrix.python }}
     steps:
@@ -38,6 +43,6 @@ jobs:
 
       - run: uv run mypy
 
-      - run: uv run pytest --cov=chemlean
+      - run: uv run pytest ${{ matrix.coverage }}
 
       - run: uv run chemlean src/lib examples
