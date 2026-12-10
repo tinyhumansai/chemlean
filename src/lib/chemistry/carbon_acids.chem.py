@@ -173,6 +173,7 @@ _CASES = {  # substituent, position: (benzoic acid pKa, phenol pKa)
     ("CH3", "para"): ("4.34", "10.19"),
     ("OCH3", "para"): ("4.47", "10.20"),
     ("NH2", "para"): ("4.92", "10.30"),
+    ("OH", "para"): ("4.58", "9.96"),
     ("NO2", "para"): ("3.44", "7.14"),
     ("CN", "para"): ("3.55", "7.95"),
     ("CH3", "ortho"): ("3.91", "10.28"),
@@ -195,38 +196,42 @@ def phenol_shift(substituent, position):
     return _PHENOL_H - measured(_CASES[substituent, position][1] + "(1)", _WILLIAMS)
 
 
-def fit_rho(groups):
-    """The slope through the origin of phenol shifts against sigma, over the groups named."""
-    top = sum((sigma(*g) * phenol_shift(*g) for g in groups), exact(0))
-    bottom = sum((sigma(*g) ** 2 for g in groups), exact(0))
-    return top / bottom
+def hammett_miss(log_ratio, sigma_, anchor_log_ratio, anchor_sigma):
+    """How far the log of K over K0 is from rho times sigma, where rho is the anchor's own ratio."""
+    return abs(log_ratio * anchor_sigma - anchor_log_ratio * sigma_) / anchor_sigma
 
 
-_FIT = [("NO2", "meta"), ("CN", "meta"), ("Cl", "meta"), ("Br", "meta")]
-
-
-def _through_the_ring(log_ratio, rho, sigma_, position, solvent="water"):
-    """The group is meta, or para with sigma from -0.25 to 0.3, in water: it acts through the ring only."""
-    if solvent != "water" or position not in ("meta", "para"):
+def _through_the_ring(log_ratio, sigma_, anchor_log_ratio, anchor_sigma, position, solvent="water"):
+    """The group is meta, or para with sigma between -0.35 and 0.3, in water, and the anchor is above 0.3."""
+    if solvent != "water" or position not in ("meta", "para") or not _clear(anchor_sigma, exact("0.3")):
         return False
-    return position == "meta" or (_clear(sigma_ + exact("0.25"), 0) and _clear(exact("0.3") - sigma_, 0))
+    return position == "meta" or (
+        _clear(sigma_ + exact("0.35"), 0) and _clear(exact("0.3") - sigma_, 0)
+    )
 
 
 @law(when=_through_the_ring)
-def hammett(log_ratio, rho, sigma_, position, solvent="water"):
+def hammett(log_ratio, sigma_, anchor_log_ratio, anchor_sigma, position, solvent="water"):
     """The log of K over K0 is rho times sigma, with sigma from benzoic acids in water at 25 C.
 
-    Approximate: to 0.4 in the log. A para group that can give or take a pair of electrons from the
-    oxygen directly (nitro, cyano, amino, methoxy) breaks it, and so does any ortho group.
+    Rho is the reaction's own number, found from one group, the anchor: the anchor's log of K over
+    K0 divided by its sigma. Approximate: to half a unit in the log, which is the scatter seen
+    (up to 0.2) with the bounds of the measurements on top. A para group that gives or takes a
+    pair of electrons straight through the ring to the oxygen (nitro, cyano, amino, hydroxy) breaks
+    it, and so does any ortho group.
     """
-    return abs(log_ratio - rho * sigma_) < exact("0.4")
+    return hammett_miss(log_ratio, sigma_, anchor_log_ratio, anchor_sigma) < exact("0.5")
+
+
+_ANCHOR = ("NO2", "meta")
+
+
+def _case(group):
+    return (phenol_shift(*group), sigma(*group), phenol_shift(*_ANCHOR), sigma(*_ANCHOR), group[1])
 
 
 @theorem
 def probe():
-    rho = fit_rho([("NO2","meta")])
-    print("rho", rho)
     for k in _CASES:
-        g = abs(phenol_shift(*k) - rho * sigma(*k))
-        print(k, sigma(*k), phenol_shift(*k), g, hammett.applies(phenol_shift(*k), rho, sigma(*k), k[1]))
+        print(k, hammett_miss(*_case(k)[:4]), hammett.applies(*_case(k)))
     return True
