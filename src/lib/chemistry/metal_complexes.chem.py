@@ -595,12 +595,15 @@ def the_levels_keep_their_centre_and_one_electron_drops_by_two_fifths_or_three_f
 
 @theorem
 def the_spin_law_is_silent_where_there_is_no_choice():
-    """A d3 ion can only fill t_2g, and tetrahedral cases are not covered; d6 octahedral is."""
+    """A d3 ion can only fill t_2g, and tetrahedral cases are not covered; d6 octahedral is.
+    A gap within 10% of the pairing energy is no test either."""
     gap, pairing = quantity("10000 cm^-1"), quantity("20000 cm^-1")
     return (
         not spin_follows_the_gap.applies("octahedral", 3, gap, pairing, 3)
         and not spin_follows_the_gap.applies("tetrahedral", 6, gap, pairing, 4)
         and spin_follows_the_gap.applies("octahedral", 6, gap, pairing, 4)
+        and not spin_follows_the_gap.applies("octahedral", 6, pairing * exact("1.05"), pairing, 0)
+        and spin_follows_the_gap.applies("octahedral", 6, pairing * exact("1.2"), pairing, 0)
     )
 
 
@@ -707,6 +710,28 @@ def the_rule_fails_for_vanadium_carbonyl_ferrocenium_and_flat_nickel_cyanide():
         and count_electrons(V, ("CO",) * 6) == 17
         and count_electrons(Fe, ("C5H5",) * 2, 1) == 17
         and count_electrons(Ni, ("CN",) * 4, -2) == 16
+    )
+
+
+@theorem
+def second_and_third_row_metals_are_counted_by_their_own_shells():
+    """Rh(3+) is d6 and Pd(2+) d8 (4d, not 3d); Mo(CO)6 and W(CO)6 have 18 electrons.
+
+    Oxygen is no metal, and Zn with a charge of 4 would open a full d shell: both are refused.
+    """
+    refused = 0
+    for ask in (lambda: d_count(O, 2), lambda: d_count(Zn, 4), lambda: count_electrons(Fe, ())):
+        try:
+            ask()
+        except ChemError:
+            refused += 1
+    return (
+        (d_count(Rh, 3), d_count(Pd, 2), d_count(W, 6)) == (6, 8, 0)
+        and eighteen_electrons(Mo, ("CO",) * 6, 0, 0)
+        and eighteen_electrons(W, ("CO",) * 6, 0, 0)
+        and not eighteen_electrons.applies(O, ("CO",) * 6, 0, 0)
+        and not eighteen_electrons.applies(Fe, (), 0, 0)
+        and refused == 3
     )
 
 

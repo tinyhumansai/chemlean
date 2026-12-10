@@ -28,16 +28,26 @@ _PV = "PVEducation, Intrinsic Carrier Concentration, https://www.pveducation.org
 _GREEN = "Green, J. Appl. Phys. 67, 2944 (1990), abstract, https://doi.org/10.1063/1.345414"
 
 
-def _need(**values):
-    """Refuse a value that is not above zero, saying which it was."""
+_NUMBER = (int, type(exact(1)), Quantity)
+_PLAIN = pi.dimension  # the dimension of a number with no unit
+
+
+def _in(unit, **values):
+    """Refuse a value that is not a number, or not in `unit` or one of its kind. `None` as the
+    unit asks for a plain number."""
+    want = _PLAIN if unit is None else quantity(f"1 {unit}").dimension
     for name, x in values.items():
-        try:
-            fine = x > 0 * x
-        except (TypeError, ChemError):
-            raise ChemError(
-                f"the {name} must be a number or a quantity above zero: {x!r}"
-            ) from None
-        if not fine:
+        exact_number = isinstance(x, int | type(exact(1))) and not isinstance(x, bool)
+        if not (exact_number and want == _PLAIN or isinstance(x, Quantity) and x.dimension == want):
+            how = "a plain number" if unit is None else f"a quantity in {unit} or a unit of its kind"
+            raise ChemError(f"the {name} must be {how}: it is {x!r}")
+
+
+def _need(unit, **values):
+    """Refuse a value of the wrong kind (see `_in`), or one that is not above zero."""
+    _in(unit, **values)
+    for name, x in values.items():
+        if not x > 0 * x:
             raise ChemError(f"the {name} must be above zero: it is {x}")
 
 
@@ -64,7 +74,7 @@ def bloch(state, wave_number, spacing):
 
     Only whole turns around the ring fit, so a wave number that does not fit is refused.
     """
-    _need(spacing=spacing)
+    _need("m", spacing=spacing)
     if not state:
         raise ChemError("the state of a ring needs at least one cell")
     step = phase(wave_number * spacing)
@@ -74,7 +84,8 @@ def bloch(state, wave_number, spacing):
 def has_energy(state, energy, on_site, hop):
     """Whether a state of a ring has this energy, if each atom has `on_site` and each hop to the
     next atom lowers it by `hop`."""
-    _need(hop=hop)
+    _need("J", hop=hop)
+    _in("J", on_site=on_site, energy=energy)
     if not state:
         raise ChemError("the state of a ring needs at least one cell")
     n, low, want = len(state), on_site / hop, energy / hop
@@ -86,7 +97,10 @@ def has_energy(state, energy, on_site, hop):
 
 def band_energy(wave_number, spacing, on_site, hop):
     """The energy of the Bloch wave with this wave number: a cosine, 4 hops wide."""
-    _need(hop=hop, spacing=spacing)
+    _need("J", hop=hop)
+    _need("m", spacing=spacing)
+    _in("J", on_site=on_site)
+    _in("m^-1", wave_number=wave_number)
     return on_site - 2 * hop * cos(wave_number * spacing)
 
 
@@ -106,7 +120,8 @@ def tight_binding(energy, wave_number, spacing, on_site, hop):
 
 def band_mass(hop, spacing):
     """The mass of a free particle whose energy rises like the bottom of this band."""
-    _need(hop=hop, spacing=spacing)
+    _need("J", hop=hop)
+    _need("m", spacing=spacing)
     return _hbar**2 / (2 * hop * spacing**2)
 
 
@@ -155,23 +170,42 @@ def conducts(levels, electrons):
     return electrons % 2 == 1 or touching
 
 
+def _nearly_equal(one, other):
+    """The two differ, by at most a fiftieth of the smaller. The levels of a ring then sit too
+    close for the search to tell a gap from none (see `_unequal_positive_hops`)."""
+    gap = abs(middle(one) - middle(other))
+    return 0 < gap <= min(middle(one), middle(other)) / 50
+
+
 def chain_conducts(electrons_per_cell, hop_inside, hop_between):
     """Whether a ring of four cells of two atoms conducts, with these electrons to a cell.
 
     A ring of four has a degenerate half-filled level, so a finite-size gap cannot pass for a gap.
     """
-    _need(hop_inside=hop_inside, hop_between=hop_between)
+    _need("J", hop_inside=hop_inside, hop_between=hop_between)
+    if not isinstance(electrons_per_cell, int):
+        raise ChemError(f"the electrons per cell must be a whole number: it is {electrons_per_cell!r}")
+    if electrons_per_cell % 2 == 0 and _nearly_equal(hop_inside, hop_between):
+        raise ChemError(
+            f"the hops {hop_inside} and {hop_between} differ by less than 2% but are not equal: "
+            "the gap of the ring is then too small for its levels to tell from touching. "
+            "Give hops that are equal, or that differ by more than 2%"
+        )
     return conducts(_levels(4, hop_inside, hop_between), 4 * electrons_per_cell)
 
 
 def _settled_by_counting(electrons_per_cell, hop_inside, hop_between, conducting):
     """The cell holds 1 to 4 electrons, both hops are above zero, and the cell has an odd number of
-    electrons or the two hops differ."""
+    electrons or the two hops differ by more than 2%."""
     return (
         isinstance(electrons_per_cell, int)
         and 1 <= electrons_per_cell <= 4
         and _above_zero(hop_inside, hop_between)
-        and (electrons_per_cell % 2 == 1 or hop_inside != hop_between)
+        and (
+            electrons_per_cell % 2 == 1
+            or abs(middle(hop_inside) - middle(hop_between))
+            > min(middle(hop_inside), middle(hop_between)) / 50
+        )
     )
 
 
@@ -180,7 +214,8 @@ def counting(electrons_per_cell, hop_inside, hop_between, conducting):
     """Each band holds two electrons per cell. A crystal whose cells hold an odd number conducts,
     because a band is half full. With an even number whole bands are full, and it insulates.
 
-    Two atoms with equal hops are one atom of half the size, so the gap closes: out of range.
+    Two atoms with equal hops are one atom of half the size, so the gap closes: out of range. So
+    are hops that differ by under 2%, where a ring of four cells cannot tell the gap from none.
     Crystals whose bands overlap conduct with an even number, which counting cannot see.
     """
     return conducting == (electrons_per_cell % 2 == 1)
@@ -195,8 +230,10 @@ def _gap_of_a_ring_of_eight(hop_inside, hop_between):
 def _unequal_positive_hops(hop_inside, hop_between):
     """Both hops are positive and differ by more than 2%, so that the gap is wider than the search
     for the levels can tell (1 in 1e6 is lost for a difference of 0.1%)."""
-    positive = _above_zero(hop_inside, hop_between)
-    return positive and abs(hop_inside - hop_between) > min(hop_inside, hop_between) / 50
+    if not _above_zero(hop_inside, hop_between):
+        return False
+    one, other = middle(hop_inside), middle(hop_between)
+    return abs(one - other) > min(one, other) / 50
 
 
 @reduction(
@@ -264,22 +301,23 @@ def silicon_gap(temperature):
 
     A fit to measurements (Ioffe Institute archive).
     """
-    _need(temperature=temperature)
+    _need("K", temperature=temperature)
     t = temperature.to("K")
     return (exact("1.17") - exact("4.73e-4") * t * t / (t + 636)) * _eV
 
 
 def intrinsic_density(temperature, gap, electron_states, hole_states):
     """The electrons, which equal the holes, in a pure semiconductor: sqrt(Nc Nv) e^(-gap / 2kT)."""
-    _need(
-        temperature=temperature, gap=gap, electron_states=electron_states, hole_states=hole_states
-    )
+    _need("K", temperature=temperature)
+    _need("J", gap=gap)
+    _need("m^-3", electron_states=electron_states, hole_states=hole_states)
     return sqrt(electron_states * hole_states) * exp(-gap / (2 * _k * temperature))
 
 
 def doped_electrons(donors, acceptors, intrinsic):
     """The electrons per volume if every dopant gives or takes one and the crystal stays neutral."""
-    _need(intrinsic=intrinsic)
+    _need("m^-3", intrinsic=intrinsic)
+    _in("m^-3", donors=donors, acceptors=acceptors)
     if donors < 0 * donors or acceptors < 0 * acceptors:
         raise ChemError("the donors and the acceptors cannot be fewer than none")
     net = (donors - acceptors) / 2
@@ -307,13 +345,13 @@ def mass_action(electrons, holes, intrinsic, states):
 
 def thermal_voltage(temperature):
     """The voltage that equals the thermal energy per charge, kT / e."""
-    _need(temperature=temperature)
+    _need("K", temperature=temperature)
     return _k * temperature / _e
 
 
 def built_in_voltage(temperature, acceptors, donors, intrinsic):
     """The step in potential across a p-n junction, where electrons and holes balance."""
-    _need(acceptors=acceptors, donors=donors, intrinsic=intrinsic)
+    _need("m^-3", acceptors=acceptors, donors=donors, intrinsic=intrinsic)
     return thermal_voltage(temperature) * log(acceptors * donors / intrinsic**2)
 
 
@@ -398,7 +436,8 @@ def shockley(current, saturation, voltage, temperature, built_in):
 
 def forward_voltage(current, saturation, temperature):
     """The voltage that drives this current forward through the diode."""
-    _need(current=current, saturation=saturation, temperature=temperature)
+    _need("A", current=current, saturation=saturation)
+    _need("K", temperature=temperature)
     return thermal_voltage(temperature) * log(current / saturation + 1)
 
 
