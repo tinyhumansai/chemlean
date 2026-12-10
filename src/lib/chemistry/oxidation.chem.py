@@ -274,7 +274,6 @@ _permanganate = ion(Mn(double - O, double - O, double - O, O(charge=-1)))
 _mercurous = ion(Hg(charge=1) - Hg(charge=1))
 _alane = molecule(Al(H, H, H))
 _phosphine = molecule(P(H, H, H))
-_ions = {"Zn": 2, "Cu": 2, "Mg": 2, "Al": 3, "Ni": 2, "Pb": 2, "Fe": 2, "Ag": 1, "Hg": 2, "Au": 3}
 
 # Standard potentials of half-reactions in acid, at 25 degrees Celsius, against hydrogen, in
 # volts, from OpenStax, Chemistry 2e, appendix L (https://openstax.org/books/chemistry-2e/pages/
@@ -412,3 +411,318 @@ def disproportionates(species, producing, reducing):
     Approximate: it tells only that the energy allows it, in acid at standard concentrations.
     """
     return standard_potential(reducing) > standard_potential(producing)
+
+
+# Oxidation numbers from OpenStax, Chemistry 2e, section 4.2 (https://openstax.org/books/
+# chemistry-2e/pages/4-2-classifying-chemical-reactions), examples 4.5 and 4.6 and the exercise
+# after them: (species, element, number).
+_BOOK = [
+    (hydrogen_sulfide, S, -2),
+    (_sulfite, S, 4),
+    (_sulfate, S, 6),
+    (_nitrate, N, 5),
+    (_ammonium, N, -3),
+    (_phosphate, P, 5),
+    (_alane, Al, 3),
+    (_alane, H, -1),
+    (hydrogen_peroxide, O, -1),
+    (ethylene, C, -2),
+    (carbon_dioxide, C, 4),
+    (water, O, -2),
+    (oxygen, O, 0),
+]
+
+
+@theorem
+def oxidation_numbers_match_the_textbook():
+    return all(oxidation_number_of(*row) for row in _BOOK)
+
+
+@theorem
+def a_wrong_oxidation_number_is_false():
+    return not (oxidation_number_of(carbon_dioxide, C, 2) or oxidation_number_of(_sulfate, S, 4))
+
+
+@theorem
+def oxidation_numbers_need_bonds_and_a_clear_winner():
+    """Formula-only species, and phosphine with its close call, are outside the range."""
+    formula_only = molecule(H * 2 + O)
+    return not (
+        oxidation_number_of.applies(formula_only, O, -2)
+        or oxidation_number_of.applies(_phosphine, P, -3)
+    )
+
+
+@theorem
+def ethanol_has_two_different_carbons():
+    """Each carbon has its own number, so one number for the element is refused."""
+    ethanol_ = molecule(C(H * 3) - C(H * 2) - O - H)
+    numbers = sorted(n for a, n in zip(_elements(ethanol_), oxidation_numbers(ethanol_)) if a == C)
+    try:
+        oxidation_state(ethanol_, C)
+    except ChemError:
+        return numbers == [-3, -1]
+    return False
+
+
+@theorem
+def numbers_add_up_for_every_species_here():
+    species = [x for x, _, _ in _BOOK] + [_permanganate, _mercurous, nitric_oxide, ozone]
+    return all(numbers_add_up_to_the_charge(x, oxidation_numbers(x)) for x in species)
+
+
+@theorem
+def wrong_numbers_do_not_add_up():
+    """Water with every atom at +1 is not neutral, and one number short is outside the range."""
+    return not numbers_add_up_to_the_charge(water, (1, 1, 1)) and not (
+        numbers_add_up_to_the_charge.applies(water, (1, 1))
+    )
+
+
+@theorem
+def permanganate_manganese_is_plus_seven_and_ozone_is_balanced():
+    """Manganese takes the electrons of four oxygens; ozone's charges are formal, its atoms cancel."""
+    return oxidation_state(_permanganate, Mn) == 7 and sorted(oxidation_numbers(ozone)) == [0, 0, 0]
+
+
+_ethylene_burns = reaction(ethylene + 3 * oxygen >> 2 * carbon_dioxide + 2 * water)
+_peroxide_splits = reaction(2 * hydrogen_peroxide >> oxygen + 2 * water)
+
+
+@theorem
+def burning_ethylene_oxidizes_carbon_and_reduces_oxygen():
+    """OpenStax example 4.6e: carbon goes from -2 to +4, oxygen from 0 to -2. Twelve electrons."""
+    return (
+        oxidized(_ethylene_burns) == ("C",)
+        and reduced(_ethylene_burns) == ("O",)
+        and electrons_transferred(_ethylene_burns) == 12
+    )
+
+
+@theorem
+def hydrogen_peroxide_oxidizes_and_reduces_itself():
+    """OpenStax example 4.6c: oxygen goes from -1 to 0 and to -2. Two electrons move."""
+    return (
+        disproportionated(_peroxide_splits) == ("O",)
+        and oxidized(_peroxide_splits) == ("O",)
+        and reduced(_peroxide_splits) == ("O",)
+        and electrons_transferred(_peroxide_splits) == 2
+    )
+
+
+@theorem
+def electrons_lost_equal_electrons_gained_only_when_balanced():
+    unbalanced = molecule(Zn) + ion(Ag, 1) >> ion(Zn, 2) + molecule(Ag)
+    formulas = molecule(H * 2) + molecule(O * 2) >> molecule(H * 2 + O * 2)
+    return (
+        electrons_lost_equal_electrons_gained(_ethylene_burns)
+        and electrons_lost_equal_electrons_gained(_peroxide_splits)
+        and not electrons_lost_equal_electrons_gained(unbalanced)
+        and not electrons_lost_equal_electrons_gained.applies(formulas)
+    )
+
+
+@theorem
+def oxidation_numbers_give_the_electrons_of_every_half_reaction():
+    """The table's electron counts come from balancing charge; these come from electronegativity."""
+    return all(electrons_transferred(half_reaction(c)) == electrons_taken(c) for c in couples)
+
+
+@theorem
+def the_solver_balances_electrons_as_the_numbers_say():
+    """`balance` knows nothing of electronegativity, yet it finds five electrons for manganese."""
+    solved = balance(_permanganate + _H + electron >> ion(Mn, 2) + water)
+    return amount(electron, solved.reactants) == electrons_transferred(solved) == 5
+
+
+_zinc_gives = half_reaction("Zn2+/Zn").reverse()
+_copper_takes = half_reaction("Cu2+/Cu")
+_daniell = reaction(molecule(Zn) + ion(Cu, 2) >> ion(Zn, 2) + molecule(Cu))
+_silver_cell = reaction(molecule(Zn) + 2 * ion(Ag, 1) >> ion(Zn, 2) + 2 * molecule(Ag))
+_iron_by_permanganate = reaction(
+    5 * ion(Fe, 2) + _permanganate + 8 * _H >> 5 * ion(Fe, 3) + ion(Mn, 2) + 4 * water
+)
+
+
+@theorem
+def half_reactions_make_the_daniell_cell_and_a_silver_cell():
+    return half_reactions_add_up(_zinc_gives, _copper_takes, _daniell) and half_reactions_add_up(
+        _zinc_gives, half_reaction("Ag+/Ag"), _silver_cell
+    )
+
+
+@theorem
+def five_iron_ions_for_each_permanganate():
+    """The electrons are made equal at five, the least common multiple of one and five."""
+    iron_gives = half_reaction("Fe3+/Fe2+").reverse()
+    return half_reactions_add_up(iron_gives, half_reaction("MnO4-/Mn2+"), _iron_by_permanganate)
+
+
+@theorem
+def mismatched_half_reactions_do_not_add_up():
+    """Zinc and copper do not make the silver cell, and two reductions are outside the range."""
+    return not half_reactions_add_up(_zinc_gives, _copper_takes, _silver_cell) and not (
+        half_reactions_add_up.applies(_copper_takes, half_reaction("Ag+/Ag"), _daniell)
+    )
+
+
+@theorem
+def a_daniell_cell_agrees_with_electrochemistry():
+    """`electrochemistry` has its own potentials, from the same book, and its own cell energy."""
+    taking, giving = ion(Cu, 2), ion(Zn, 2)
+    return (
+        cell_voltage("Cu2+/Cu", "Zn2+/Zn") == _electrochemistry.standard_voltage(taking, giving)
+        and cell_energy("Cu2+/Cu", "Zn2+/Zn")
+        == _electrochemistry.cell_gibbs_change(2, cell_voltage("Cu2+/Cu", "Zn2+/Zn"))
+        and standard_potential("Ag+/Ag") == _electrochemistry.potentials[ion(Ag, 1)]
+        and standard_potential("Pb2+/Pb") == _electrochemistry.potentials[ion(Pb, 2)]
+    )
+
+
+# Gibbs energy of formation of aqueous ions in kJ/mol, from OpenStax, Chemistry 2e, appendix G
+# (https://openstax.org/books/chemistry-2e/pages/g-standard-thermodynamic-properties-for-
+# selected-substances). They were measured by heat and entropy, not by volts.
+_FORMATION = {
+    "Cu2+/Cu": "65.49",
+    "Cu+/Cu": "50.2",
+    "Zn2+/Zn": "-147.1",
+    "Ag+/Ag": "77.11",
+    "Pb2+/Pb": "-24.43",
+    "Mg2+/Mg": "-454.8",
+    "Al3+/Al": "-485",
+    "Ni2+/Ni": "-46.4",
+}
+
+
+def _from_heat(couple):
+    """M^n+ + n/2 H2 -> M + n H+ has the formation energy of the ion, turned around."""
+    gibbs = -quantity(f"{_FORMATION[couple]} kJ/mol")
+    return voltage_from_gibbs(electrons_taken(couple), gibbs)
+
+
+@theorem
+def potentials_follow_from_formation_energies_to_3_millivolts():
+    """Copper, zinc, silver, and lead: a second route to the same number, by thermochemistry."""
+    return all(
+        abs(_from_heat(c) - standard_potential(c)) < quantity("3 mV")
+        for c in ("Cu2+/Cu", "Cu+/Cu", "Zn2+/Zn", "Ag+/Ag", "Pb2+/Pb")
+    )
+
+
+@theorem
+def magnesium_aluminium_and_nickel_disagree_by_about_15_millivolts():
+    """The two tables of one book differ by 10 to 20 mV for these, more than their rounding."""
+    gaps = [abs(_from_heat(c) - standard_potential(c)) for c in ("Mg2+/Mg", "Al3+/Al", "Ni2+/Ni")]
+    return all(quantity("10 mV") < g < quantity("20 mV") for g in gaps)
+
+
+@theorem
+def the_daniell_cell_energy_agrees_with_heat_to_a_kilojoule():
+    """Zn + Cu2+ -> Zn2+ + Cu from formation energies is -147.1 - 65.49 = -212.59 kJ/mol."""
+    heat = quantity("-147.1 kJ/mol") - quantity("65.49 kJ/mol")
+    return abs(cell_energy("Cu2+/Cu", "Zn2+/Zn") - heat) < quantity("1 kJ/mol")
+
+
+@theorem
+def a_wrong_electron_count_in_the_heat_route_is_far_off():
+    """Reading copper as one electron instead of two gives twice the voltage."""
+    gibbs = -quantity(f"{_FORMATION['Cu2+/Cu']} kJ/mol")
+    return voltage_from_gibbs(1, gibbs) - standard_potential("Cu2+/Cu") > quantity("0.3 V")
+
+
+# What happens to a metal in a bath of acid, with where each was seen. H+ is a non-oxidizing
+# acid such as hydrochloric or dilute sulfuric acid, and NO3- is nitric acid.
+_SEEN = [
+    # OpenStax 4.2: Zn(s) + 2 HCl(aq) -> ZnCl2(aq) + H2(g)
+    ("Zn2+/Zn", "H+/H2", True),
+    # Wikipedia, Reactivity series: Fe(s) + H2SO4(aq) -> FeSO4(aq) + H2(g)
+    ("Fe2+/Fe", "H+/H2", True),
+    # Wikipedia, Silver: "not attacked by non-oxidising acids", but "dissolves readily in
+    # ... dilute or concentrated nitric acid"
+    ("Ag+/Ag", "H+/H2", False),
+    ("Ag+/Ag", "NO3-/NO", True),
+    # Wikipedia, Reactivity series: "Copper and silver will react with nitric acid"
+    ("Cu2+/Cu", "NO3-/NO", True),
+    # Wikipedia, Aqua regia: "neither constituent acid can dissolve significant quantities
+    # [of gold] alone"
+    ("Au3+/Au", "H+/H2", False),
+    ("Au3+/Au", "NO3-/NO", False),
+]
+
+
+@theorem
+def the_metals_that_dissolve_are_those_seen_to():
+    return all(dissolves_in(metal, acid) == seen for metal, acid, seen in _SEEN)
+
+
+@theorem
+def dissolving_needs_a_couple_in_the_table():
+    """Sodium is not listed, so the law has nothing to say about it."""
+    return not dissolves_in.applies("Na+/Na", "H+/H2") and dissolves_in("Zn2+/Zn", "H+/H2")
+
+
+@theorem
+def copper_has_two_halves_that_add_by_gibbs_energy():
+    """Copper(II) to copper(I) to copper, and chromium(III) to (II) to the metal."""
+    return gibbs_energy_adds(("Cu2+/Cu+", "Cu+/Cu"), "Cu2+/Cu") and gibbs_energy_adds(
+        ("Cr3+/Cr2+", "Cr2+/Cr"), "Cr3+/Cr"
+    )
+
+
+@theorem
+def adding_volts_or_averaging_them_is_wrong():
+    """Copper's volts add to 0.674, and chromium's plain average is -0.66, not -0.744."""
+    copper = standard_potential("Cu2+/Cu+") + standard_potential("Cu+/Cu")
+    chromium = (standard_potential("Cr3+/Cr2+") + standard_potential("Cr2+/Cr")) / 2
+    return (
+        copper == quantity("0.674 V")
+        and chromium == quantity("-0.66 V")
+        and abs(copper - standard_potential("Cu2+/Cu")) > quantity("0.3 V")
+        and abs(chromium - standard_potential("Cr3+/Cr")) > quantity("80 mV")
+    )
+
+
+@theorem
+def steps_that_do_not_make_the_whole_are_outside_the_range():
+    """Copper's two steps do not make silver, and one step of three electrons is not two."""
+    return not gibbs_energy_adds.applies(("Cu2+/Cu+", "Cu+/Cu"), "Ag+/Ag") and not (
+        gibbs_energy_adds.applies(("Cr3+/Cr2+", "Cr2+/Cr"), "Cu2+/Cu")
+    )
+
+
+@theorem
+def the_mercury_rows_of_the_table_are_not_quite_consistent():
+    """Two steps add to 0.8587 V, but the table says 0.851 V: 7.6 mV, beyond its rounding."""
+    steps = ("Hg2+/Hg2^2+", "Hg2^2+/Hg")
+    gap = latimer_voltage(steps) - standard_potential("Hg2+/Hg")
+    return not gibbs_energy_adds(steps, "Hg2+/Hg") and quantity("7 mV") < gap < quantity("8 mV")
+
+
+@theorem
+def copper_one_and_hydrogen_peroxide_disproportionate():
+    """Copper(I) is easier to reduce (0.521 V) than to make (0.153 V), as is hydrogen peroxide.
+
+    Wikipedia, Copper(I) chloride: in water it "slowly undergoes disproportionation", and
+    OpenStax example 4.6c does the same for hydrogen peroxide.
+    """
+    cuprous = ion(Cu, 1)
+    copper = combine(half_reaction("Cu2+/Cu+").reverse(), half_reaction("Cu+/Cu"))
+    peroxide = combine(half_reaction("O2/H2O2").reverse(), half_reaction("H2O2/H2O"))
+    return (
+        disproportionates(cuprous, "Cu2+/Cu+", "Cu+/Cu")
+        and disproportionates(hydrogen_peroxide, "O2/H2O2", "H2O2/H2O")
+        and copper == reaction(2 * cuprous >> ion(Cu, 2) + molecule(Cu))
+        and peroxide == _peroxide_splits
+        and disproportionated(copper) == ("Cu",)
+    )
+
+
+@theorem
+def iron_two_and_chromium_two_do_not_disproportionate():
+    """Iron(II) and chromium(II) sit lower than what makes them, and outside the range
+    is a species that neither half-reaction mentions."""
+    return (
+        not disproportionates(ion(Fe, 2), "Fe3+/Fe2+", "Fe2+/Fe")
+        and not disproportionates(ion(Cr, 2), "Cr3+/Cr2+", "Cr2+/Cr")
+        and not disproportionates.applies(ion(Zn, 2), "Fe3+/Fe2+", "Fe2+/Fe")
+    )
