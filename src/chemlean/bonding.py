@@ -308,6 +308,8 @@ def checked(graph: Graph, where: str) -> Graph:
                 f"{atom.element} with {len(joined)} neighbours does not keep a hand, in {where}; "
                 "it takes four, or three and a lone pair on an atom such as S or P"
             )
+    if any(x == y for x, y, _ in graph.sides.values()):
+        raise ChemError(f"a double bond in a ring of three, as in {where}, has only one shape")
     found = meaningless_mark(graph)
     if found is not None:
         raise ChemError(
