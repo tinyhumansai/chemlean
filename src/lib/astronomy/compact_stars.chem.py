@@ -65,7 +65,7 @@ def white_dwarf(speed, nucleons_per_electron=2, steps=64):
     Approximate: electric forces are left out, and so is what heat remains.
     """
     per_electron = nucleons_per_electron * _nucleon
-    speed = exact(speed)
+    speed = _simulation.middle(speed)
     centre = _simulation.middle(sqrt(1 + speed**2) - 1)
 
     def dense(depth):
@@ -96,7 +96,7 @@ def neutron_star(speed, steps=64):
         further = -2 * (1 - 2 * square * packed) / (energy * (packed + push))
         return exact(1), further, (dense - 3 * packed) / (2 * square) * further
 
-    speed = exact(speed)
+    speed = _simulation.middle(speed)
     centre = _simulation.middle(sqrt(1 + speed**2))
     first = (centre - 1) / steps
 
