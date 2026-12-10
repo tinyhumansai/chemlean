@@ -40,7 +40,7 @@ atom = exact("-1/2")
 _tables = {}
 
 
-def _integrals(distance):
+def integrals(distance):
     """Every integral for two protons at this distance."""
     if distance not in _tables:
         places = [(0, 0, 0), (0, 0, distance)]
@@ -67,7 +67,7 @@ def one_electron(distance, odd=False):
 
     If `odd`, the electron changes sign halfway, so that it is never in the middle.
     """
-    table = _integrals(distance)
+    table = integrals(distance)
     found = _variation.states(table.energies, table.overlaps)
     return _worth(table.energies, table.overlaps, table.off, found[int(odd)][1], distance)
 
@@ -119,7 +119,7 @@ _found = {}
 
 
 def _two_electrons(distance, equal_spins):
-    table = _integrals(distance)
+    table = integrals(distance)
     pairs = _pairs([kind for shell in table.shells for kind in shell.kinds], equal_spins)
     swapped = -1 if equal_spins else 1
     h, s, push, pair = table.energies, table.overlaps, table.pushes, table.pair

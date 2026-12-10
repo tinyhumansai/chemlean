@@ -45,10 +45,66 @@ _OUTER = [exact(x) for x in ["-0.09996722919", "0.3995128261", "0.7001154689"]]
 _TILTED = [exact(x) for x in ["0.155916275", "0.6076837186", "0.3919573931"]]
 
 
-def brought(atom, place):
-    """The orbitals that an atom brings: those of its filled and its outer shells."""
-    if atom not in _EXPONENTS:
+# A richer set, 6-31G*, also from basissetexchange.org: Hehre, Ditchfield, and Pople, J. Chem.
+# Phys. 56, 2257 (1972), and Hariharan and Pople, Theor. Chim. Acta 28, 213 (1973). Outer
+# electrons get two sizes of each orbital, and d functions let the cloud lean to one side. Each
+# row has exponents, the weights for s, and those for p if there are any.
+_RICH = {
+    H: [
+        ("18.73113696 2.825394365 0.6401216923", "0.0334946043 0.2347269535 0.8137573261"),
+        ("0.1612777588", "1"),
+    ],
+    C: [
+        (
+            "3047.52488 457.369518 103.948685 29.2101553 9.28666296 3.16392696",
+            "0.0018347371 0.0140373228 0.0688426223 0.2321844432 0.4679413484 0.3623119853",
+        ),
+        (
+            "7.86827235 1.88128854 0.544249258",
+            "-0.1193324198 -0.1608541517 1.143456438",
+            "0.0689990666 0.316423961 0.7443082909",
+        ),
+        ("0.1687144782", "1", "1"),
+    ],
+    N: [
+        (
+            "4173.51146 627.457911 142.902093 40.2343293 12.8202129 4.39043701",
+            "0.0018347722 0.013994627 0.0685865518 0.232240873 0.4690699481 0.3604551991",
+        ),
+        (
+            "11.62636186 2.716279807 0.7722183966",
+            "-0.1149611817 -0.1691174786 1.145851947",
+            "0.0675797439 0.3239072959 0.7408951398",
+        ),
+        ("0.2120314975", "1", "1"),
+    ],
+    O: [
+        (
+            "5484.67166 825.234946 188.046958 52.9645 16.8975704 5.79963534",
+            "0.0018310744 0.0139501722 0.0684450781 0.232714336 0.470192898 0.358520853",
+        ),
+        (
+            "15.53961625 3.599933586 1.01376175",
+            "-0.1107775495 -0.1480262627 1.130767015",
+            "0.0708742682 0.3397528391 0.7271585773",
+        ),
+        ("0.2700058226", "1", "1"),
+    ],
+}
+_LEANING = exact("0.8")  # The exponent of the d functions of carbon, nitrogen, and oxygen.
+
+
+def brought(atom, place, rich=False):
+    """The orbitals that an atom brings: those of its filled and its outer shells, or more."""
+    if atom not in (_RICH if rich else _EXPONENTS):
         raise ChemError(f"there are no orbitals here for {atom}")
+    if rich:
+        shells = [
+            _gaussians.Shell(place, *([exact(x) for x in part.split()] for part in row))
+            for row in _RICH[atom]
+        ]
+        heavy = len(_RICH[atom]) > 2
+        return shells + ([_gaussians.Shell(place, [_LEANING], d=[1])] if heavy else [])
     inner, outer = ([exact(x) for x in text.split()] for text in _EXPONENTS[atom])
     shells = [_gaussians.Shell(place, inner, _INNER)]
     if outer:
@@ -59,10 +115,11 @@ def brought(atom, place):
 class Molecule:
     """The best state found for electrons around nuclei that stand still."""
 
-    def __init__(self, atoms, charge=0, unpaired=0, rounds=60):
+    def __init__(self, atoms, charge=0, unpaired=0, rich=False, rounds=60):
         """`atoms` lists pairs of an element and its place (x, y, z).
 
-        `unpaired` is how many more electrons have spin up than down.
+        `unpaired` is how many more electrons have spin up than down. `rich` gives each atom
+        more orbitals to mix, which costs more time and gives a lower energy.
         """
         self.atoms = list(atoms)
         self.protons = [_isotopes.atomic_number(atom) for atom, _ in atoms]
@@ -70,7 +127,7 @@ class Molecule:
         if (electrons - unpaired) % 2 or not 0 <= unpaired <= electrons:
             raise ChemError(f"{electrons} electrons cannot leave {unpaired} unpaired")
         self.filled = ((electrons + unpaired) // 2, (electrons - unpaired) // 2)
-        shells = [brought(atom, place) for atom, place in self.atoms]
+        shells = [brought(atom, place, rich) for atom, place in self.atoms]
         self.owner = [i for i, some in enumerate(shells) for shell in some for _ in shell.kinds]
         nuclei = [(z, place) for z, (_, place) in zip(self.protons, self.atoms, strict=True)]
         self.integrals = _gaussians.Integrals([x for some in shells for x in some], nuclei)
@@ -93,6 +150,7 @@ class Molecule:
             ]
             new = self._fields([self._cloud(shapes) for shapes in self.shapes])
             fields = [_atoms.mixed(x, y) for x, y in zip(new, fields, strict=True)]
+            self.fields = fields
             total = sum(sum(some[:n]) for some, n in zip(self.levels, self.filled, strict=True))
             if before is not None and abs(total - before) < _ONE >> 17:
                 break
@@ -104,14 +162,16 @@ class Molecule:
         From bare nuclei the search can end in a state that is not the lowest.
         """
         cloud = [[0] * self.integrals.count for _ in range(self.integrals.count)]
-        left = dict(enumerate(self.protons))
         kinds = [kind for shell in self.integrals.shells for kind in shell.kinds]
+        met = {}
         for i, (atom, kind) in enumerate(zip(self.owner, kinds, strict=True)):
-            if sum(kind) == 0:
-                cloud[i][i] = min(left[atom], 2) * _ONE // 2
-                left[atom] -= min(left[atom], 2)
-            else:
-                cloud[i][i] = left[atom] * _ONE // 6
+            # The first two s functions take two electrons each, and the first p functions the rest.
+            z, number = self.protons[atom], met.get((atom, kind), 0)
+            met[atom, kind] = number + 1
+            if sum(kind) == 0 and number < 2:
+                cloud[i][i] = max(0, min(z - 2 * number, 2)) * _ONE // 2
+            elif sum(kind) == 1 and number == 0:
+                cloud[i][i] = max(0, z - 4) * _ONE // 6
         return cloud
 
     def _cloud(self, shapes):

@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from chemlean import ChemError, Fe, H, He, exact, law, use
+from chemlean import ChemError, Fe, H, He, N, O, exact, law, use
 from chemlean.checker import check_file
 from chemlean.cli import main
 from chemlean.library import LIBRARY, check_once
@@ -187,8 +187,8 @@ def test_the_bound_on_molecular_integrals_is_honest() -> None:
 
 def test_the_function_of_boys_refuses_what_it_cannot_bound() -> None:
     gaussians = use("gaussian_orbitals")
-    for m, t in ((5, 1), (0, -1)):
-        with pytest.raises(ChemError, match="boys needs m from 0 to 4"):
+    for m, t in ((9, 1), (0, -1)):
+        with pytest.raises(ChemError, match="boys needs m from 0 to 8"):
             gaussians.boys(m, exact(t))
 
 
@@ -198,3 +198,33 @@ def test_rings_need_three_atoms_and_an_even_number_for_the_rule() -> None:
         rings.ring(2)
     with pytest.raises(ChemError, match="even number of atoms"):
         rings.aromatic(5)
+
+
+def test_correlation_agrees_with_an_independent_program() -> None:
+    """Every arrangement in a small set of orbitals, as computed once with PySCF 2.15."""
+    orbitals, correlation = use("molecular_orbitals"), use("electron_correlation")
+    water = orbitals.water("104.478", exact("1.80998"))
+    for molecule, expected in (
+        (orbitals.in_pairs(N, N, exact("2.074353")), "-107.652533"),
+        (orbitals.in_pairs(O, O, exact("2.281844"), unpaired=2), "-147.743928"),
+        (water, "-75.012508"),
+    ):
+        mixture = correlation.correlated(molecule, exact("1e-6"))
+        assert abs(mixture.energy - exact(expected)) < exact("2e-6")
+
+
+def test_the_richer_orbitals_agree_with_an_independent_program() -> None:
+    """The same for one orbital each, with d functions, for a nitrogen atom."""
+    atom = use("molecular_orbitals").Molecule([(N, (0, 0, 0))], unpaired=3, rich=True)
+    assert abs(atom.energy - exact("-54.3854425")) < exact("1e-6")
+
+
+def test_a_search_for_arrangements_explains_what_is_wrong() -> None:
+    orbitals, correlation = use("molecular_orbitals"), use("electron_correlation")
+    found = correlation.Orbitals(orbitals.in_pairs(H, H, exact("1.4")), 0)
+    with pytest.raises(ChemError, match="do not fit in 2 orbitals"):
+        correlation.Mixture(found, (3, 0), exact(1))
+    with pytest.raises(ChemError, match="electrons in different places"):
+        correlation.Mixture(found, (2, 0), exact(1), start=((0, 0), ()))
+    with pytest.raises(ChemError, match="use a larger cutoff"):
+        correlation.Mixture(found, (1, 1), exact("1e-6"), limit=1)
