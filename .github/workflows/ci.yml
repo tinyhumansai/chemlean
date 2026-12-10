@@ -1,11 +1,16 @@
 name: CI
 
+# A branch is checked through its pull request. Checking each push to it as well did everything twice.
 on:
   push:
+    branches: [main]
   pull_request:
+  workflow_dispatch:
 
+# A new commit to a pull request replaces the run of the one before. Each commit on main is a group of
+# its own, so that a merge never cancels the checks of the last one.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
 permissions:
