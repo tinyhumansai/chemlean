@@ -452,6 +452,7 @@ def main():
             (a, b, given.steps)
             for (a, b), r in rows.items()
             if r["verdict"] == "undecided"
+            and r["reason"] != ENDLESS
             and r["guess_leaver"] != ""
             and int(r["budget"]) < given.steps
             and int(r["guess_steps"]) <= given.steps
