@@ -478,9 +478,12 @@ def _fit(coil):
 
     They are not given. Two points of the first run, at 100 Hz and 1044 Hz, fix them: the ratio of
     those two currents gives the resistance, and the current at 1044 Hz then gives the volts.
+    The fit is an estimate, so it takes the middle of each of the two currents, and its own
+    uncertainty is not carried on (it would swell to 7% by the repeated use of the same data,
+    which says nothing about the circuit).
     """
     first = _row(6)
-    low, top = first[0], first[_frequencies.index(1044)]
+    low, top = middle(first[0]), middle(first[_frequencies.index(1044)])
     ratio = top / low
     at_low = reactance(coil, _capacitor, _at(100)) ** 2
     at_top = reactance(coil, _capacitor, _at(1044)) ** 2
