@@ -165,7 +165,7 @@ def _share_held(sticking, leaving, pressures, seed=1):
             waited += fine // total
             seen += held[0] * fine // total
         mark = dice.below(total)
-        for change, kind, weight in chances:
+        for change, kind, weight in chances:  # noqa: B007
             if mark < weight:
                 break
             mark -= weight

@@ -359,8 +359,8 @@ def a_hydrated_electron_finds_a_hydroxyl_as_fast_as_diffusion_allows():
     A rate above the limit is not a contradiction here: the electron is not a ball of radius
     2.98e-8 cm, and it can react from further away (Buxton gives its radius as 2.5 to 3.0
     and no reaction radius). The 6% is the size from the middles of the bounds, which are wide
-    (the bounds of the two rates overlap); only the size is compared. Pairs that pull on each other leave the range, which is for
-    pairs where one is neutral.
+    (the bounds of the two rates overlap); only the size is compared. Pairs that pull on each
+    other leave the range, which is for pairs where one is neutral.
     """
     args = (_d_e, _d_oh, _r_e, _r_oh)
     return (
@@ -476,8 +476,8 @@ def steady_state_product(first, back, second, time):
 
     At the edge of the range the formula is 2.5% off (it is the share of the first rate over the
     sum of the other two that the steady state leaves out), so `within` is that and a little more.
-    The steps are of a quarter of the intermediate's life, and the answer stays the same to 1e-12 when
-    they are halved or quartered; the bounds of the quantities do not cover them.
+    The steps are of a quarter of the intermediate's life, and the answer stays the same to 1e-12
+    when they are halved or quartered; the bounds of the quantities do not cover them.
     """
     return 1 - exp(-first * second / (back + second) * time)
 

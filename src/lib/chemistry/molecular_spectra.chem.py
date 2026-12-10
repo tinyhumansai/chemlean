@@ -164,7 +164,7 @@ def raman_stokes_shift(shift, constant, j):
 
 
 def _hot(constant, temperature):
-    """The thermal energy is 10 to 2000 times the gap hcB, so many levels are filled and 61 hold the peak."""
+    """The thermal energy is 10 to 2000 times the gap hcB, so many levels are filled."""
     gap = _h * _c * constant
     return gap > 0 * gap and 10 * gap <= _k * temperature <= 2000 * gap
 
