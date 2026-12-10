@@ -177,13 +177,213 @@ def holds(distance, turn=0, nudge=exact("1/1000")):
 
 def _nudge_circles(turn, way):
     """Put bodies on circles, nudge each inwards, and find the smallest circle that holds."""
-    return _between(
-        shadow_edge(0, 1) / 4 if turn else exact(4),
-        exact(10),
-        lambda distance: not holds(distance, way * turn),
-        rounds=10,
-    )
+    # No body can circle where light does, so the search starts just outside of that.
+    light = 2 * (1 + cos(2 * _calculus.arccosine(-way * turn) / 3))
+    start = _simulation.middle(light * exact("1.05"))
+    return _between(start, exact(10), lambda distance: not holds(distance, way * turn), rounds=11)
 
 
 def _cube_root(x):
     return exp(log(x) / 3)
+
+
+@reduction(
+    of=_nudge_circles,
+    when=_one_way_or_the_other,
+    tried=[(exact(0), 1), (exact("3/5"), 1), (exact("3/5"), -1)],
+    within=exact("0.005"),
+)
+def last_orbit(turn, way):
+    """Closer than this no circle holds, and a body spirals in. For a still hole it is 6.
+
+    The formula is from Bardeen, Press, and Teukolsky (1972).
+    """
+    one = 1 + _cube_root(1 - turn**2) * (_cube_root(1 + turn) + _cube_root(1 - turn))
+    two = sqrt(3 * turn**2 + one**2)
+    inner = (3 - one) * (3 + one + 2 * two)
+    # Without a turn this is exactly zero, and its bound could reach below.
+    return 3 + two - way * (sqrt(inner) if turn else 0)
+
+
+def _drop_it(start, end):
+    """Let go of a body and follow it inwards, reading the watch that it carries."""
+    near, stop = 1 / exact(start), 1 / exact(end)
+    path = follow(near, exact(0), sqrt(1 - 2 * near), exact(0), 1)
+    before = next(path)
+    for state in path:
+        if state[0] > stop:
+            share = (stop - before[0]) / (state[0] - before[0])
+            return before[3] + share * (state[3] - before[3])
+        before = state
+
+
+def _from_outside(start, end):
+    """It starts at rest outside the edge, so further out than 2, and ends before the middle."""
+    return start > 2 and 0 < end < start
+
+
+@reduction(
+    of=_drop_it,
+    when=_from_outside,
+    tried=[(10, 2), (10, 1), (6, exact("1/4")), (40, 2)],
+    within=exact("0.001"),
+)
+def time_to_fall(start, end):
+    """By its own watch a body falls from rest in the time that Newton would give.
+
+    Einstein changes what the watches of others show, and not this.
+    """
+    angle = _calculus.arccosine(2 * exact(end) / start - 1)
+    return sqrt(exact(start) ** 3 / 8) * (angle + sin(angle))
+
+
+def shadow_across(pull, distance):
+    """How wide the shadow of a still black hole looks from far away, in radians."""
+    return 2 * shadow_edge(0, 1) * pull / (_c**2 * distance)
+
+
+def stretch_at_edge(pull):
+    """How much harder the near end of a falling body is pulled than the far end, per length."""
+    return 2 * pull / _curved.schwarzschild_radius(pull) ** 3
+
+
+@theorem
+def the_steps_obey_einstein():
+    """The rule that moves a thing here is the one that the curvature gives, exactly.
+
+    Tried for light and for a body, around a still hole and two that turn, at three distances.
+    """
+
+    def holds_at(distance, turn, energy, turning, weight):
+        near = 1 / exact(distance)
+        speeding, rounding = _rules(energy, turning, weight, turn)
+        bent = _einstein.Curvature(_einstein.kerr(1, turn), (0, distance, 0, 0))
+        table, paths = bent.metric, bent.paths
+        around = rounding(near) * near**2
+        # Energy is kept, which gives the clock far away. The length of a step gives the rest.
+        time = (-energy - table[0][3] * around) / table[0][0]
+        flat = table[0][0] * time**2 + 2 * table[0][3] * time * around + table[3][3] * around**2
+        outward = (-weight - flat) / table[1][1]
+        pull = (
+            paths[1][0][0] * time**2
+            + 2 * paths[1][0][3] * time * around
+            + paths[1][3][3] * around**2
+            + paths[1][1][1] * outward
+        )
+        return -speeding(near) * near**2 + pull == 0 and (
+            table[0][3] * time + table[3][3] * around == turning
+        )
+
+    cases = [(7, "0", "1", "9", 0), (7, "3/5", "1", "-9", 0), (5, "3/5", "11/10", "3", 1)]
+    return all(holds_at(r, exact(a), exact(e), exact(j), weight) for r, a, e, j, weight in cases)
+
+
+@theorem
+def light_bends_as_the_exact_path_of_curved_spacetime_says():
+    """That program adds up the whole path at once. Light that comes as close as 8 turns by 38."""
+    metre = quantity("1 m")
+    whole = _curved.bend_from_path(_c**2 * metre, 8 * metre)
+    stepped = bend(8 / sqrt(1 - exact("1/4")))
+    return abs(stepped / whole - 1) < exact("1e-5") and 38 < stepped * 180 / pi < 39
+
+
+@theorem
+def far_out_the_weak_formula_is_enough():
+    """At 2000 it is off by 0.15%, and at 10 by half."""
+    metre = quantity("1 m")
+
+    def ratio(aim):
+        return bend(exact(aim)) / _curved.bend_of_light(_c**2 * metre, aim * metre)
+
+    return abs(ratio(2000) - 1) < exact("0.002") and ratio(10) > exact("1.4")
+
+
+@theorem
+def light_can_come_back_the_way_it_came():
+    """Near the shadow it turns by more than half a circle. A black hole shows you yourself."""
+    return bend(exact("5.3")) > pi and bend(exact(6)) < pi
+
+
+@theorem
+def light_that_goes_with_the_hole_may_come_closer():
+    with_it, still, against = (
+        shadow_edge(exact("9/10"), 1),
+        shadow_edge(0, 1),
+        (shadow_edge(exact("9/10"), -1)),
+    )
+    return with_it < 3 < still < against and agrees(still**2, 27)
+
+
+@theorem
+def the_last_orbit_is_the_one_of_least_energy():
+    """`rotating_black_holes` finds it from the slope of the energy, the other way round."""
+    turns = [_holes.turn_with_last_orbit(exact(x)) for x in ("2", "4")]
+    return all(
+        abs(last_orbit(turn, 1) - x) < exact("1e-9") for turn, x in zip(turns, (2, 4), strict=True)
+    ) and agrees(last_orbit(exact(0), 1), 6)
+
+
+@theorem
+def a_circle_stays_a_circle():
+    """The energy and turning of a circle leave nothing that moves a body in or out."""
+    return all(
+        agrees(_rules(*circle(exact(r), turn), 1, turn)[0](1 / exact(r)), 0)
+        for r, turn in ((8, exact(0)), (5, exact("3/5")), (9, exact("-3/5")))
+    )
+
+
+@theorem
+def nothing_happens_at_the_edge():
+    """A body that falls passes it at 2 and goes on. The middle is a short time away."""
+    edge_at, inside = time_to_fall(10, 2), time_to_fall(10, exact("1/1000"))
+    return edge_at < inside < edge_at + exact("1.4") * 2
+
+
+@theorem
+def every_way_leads_in():
+    """Once past the edge, nearness can only grow, even for light that tries to go round."""
+    caught = [state[0] for state in light_path(exact(5))]
+    return is_caught(exact(5)) and all(
+        later > now for now, later in zip(caught, caught[1:], strict=False)
+    )
+
+
+@theorem
+def you_would_last_longer_in_a_larger_hole():
+    """At the edge of a hole of one sun, your feet are pulled a billion g more than your head.
+
+    At that of M87, with 6.5 billion suns, you would feel nothing.
+    """
+    tall, g = quantity("2 m"), _constants.standard_gravity
+    small = stretch_at_edge(_orbits.sun.pull) * tall / g
+    large = stretch_at_edge(exact("6.5e9") * _orbits.sun.pull) * tall / g
+    return small > 10**9 and large < exact("1e-9")
+
+
+@theorem
+def the_stretch_is_the_curvature():
+    """It is the same as for Newton, and comes out of the curvature without any force."""
+    bent = _einstein.Curvature(_einstein.kerr(1, 0), (0, 4, 0, 0))
+    stretch = bent.riemann[0][1][0][1] / (bent.metric[0][0] * bent.metric[1][1])
+    return stretch == exact(2) / 4**3
+
+
+@theorem
+def the_hole_in_our_galaxy_casts_the_shadow_that_was_seen():
+    """4.297 million suns at 8275 parsecs: 53 millionths of an arcsecond. Seen: 48.7 +- 7.
+
+    The mass and the distance come from stars that circle it, and not from the picture.
+    """
+    pull = measured("4.297(13)", _GRAVITY) * 10**6 * _orbits.sun.pull
+    distance = measured("8274.9(93)", _GRAVITY) * _expansion.parsec
+    across = shadow_across(pull, distance) / _mas * 1000
+    return abs(across - 53) < 1 and agrees(across, measured("48.7(70)", _EHT), within=22)
+
+
+@theorem
+def a_hole_that_turns_at_full_speed_is_not_covered():
+    return not (
+        shadow_edge.applies(exact(1), 1)
+        or last_orbit.applies(exact("1/2"), 0)
+        or time_to_fall.applies(exact("3/2"), 1)
+    )
