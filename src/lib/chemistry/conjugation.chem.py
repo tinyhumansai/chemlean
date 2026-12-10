@@ -133,7 +133,13 @@ def six_is_special():
 @theorem
 def the_rule_of_huckel_holds_for_even_rings():
     """Rings of 6, 10, and 14 atoms are special, and those of 4, 8, and 12 are not."""
-    return all(aromatic(n) for n in range(4, 16, 2)) and not aromatic.applies(5)
+    return all(aromatic(n) for n in range(4, 16, 2))
+
+
+@theorem
+def the_rule_does_not_cover_odd_rings():
+    """In a ring of 5, one electron is left without a partner, unless the ring has a charge."""
+    return not aromatic.applies(5) and aromatic.applies(6)
 
 
 @theorem
