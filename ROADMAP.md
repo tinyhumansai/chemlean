@@ -36,6 +36,8 @@
   light and bodies followed to the edge of a black hole, with a picture of one
 - the Sun and planets as they pull on each other, tides, and planets of other stars, with the first one
   found again in the speeds of 1995
+- how stars burn, what their light tells, and how far away things are, up to exploding stars half way
+  across the universe
 - magnetism: currents of any shape, coils, charges steered by fields, weak and strong magnets, and
   why spins line up
 - turning bodies, strings and sound, flowing heat, drops and bubbles, and chaos
@@ -45,7 +47,7 @@
 - solutions, weak attractions, oxidation numbers, catalysts and barriers, salts, metal complexes, and
   the lines of turning molecules
 - every known nuclide and 305 particles made of quarks, from the published tables
-- over two dozen famous experiments as programs, starting with the double slit
+- over thirty famous experiments as programs, from the double slit to the first teleportation
 - molecules drawn with bonds, charges, isotopes, and handedness, and compared as graphs; SMILES
   read and written, and InChI read
 - heats of a few reactions worked out from electrons, 15 to 51 kJ/mol off with the orbitals so far
@@ -57,8 +59,7 @@
 - phases such as `(aq)` as part of a species, and hydrates
 - simulations over time that use reaction rates
 - f functions and more orbitals, so that heats of reactions from electrons come within 10 kJ/mol
-- the rest of astronomy: how stars burn, galaxies and distances, and the first
-  minutes of the universe
+- the rest of astronomy: how galaxies turn, and the first minutes of the universe
 - more experiments, each named on the map first
 - raw physics for more laws on the map, so that fewer are taken as given
 - what the map lists as still missing, such as atoms heavier than oxygen in computed

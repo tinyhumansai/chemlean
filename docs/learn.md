@@ -233,6 +233,50 @@ def squeeze_the_sun():
 It would have to fit within 3 km. But when it has burned out, its electrons stop it at about 5,700
 km, as no two of them can share a state. A star that leaves over 1.46 suns behind has no such luck.
 
+## Entangle two qubits
+
+A qubit is anything with two states, called 0 and 1, such as a spin that points up or down. It can
+be in a mixture of both, and a *gate* changes it. `qubits` has the gates:
+
+```python
+from chemlean import *
+
+q = use("qubits")
+
+# Two qubits, both 0. A Hadamard gate makes the first one an even mixture of 0 and 1. The other
+# gate flips the second one wherever the first is 1.
+pair = q.run(q.start(2), q.hadamard(0), q.controlled_not(0, 1))
+
+
+@theorem
+def they_always_agree():
+    """Each is 0 or 1 by chance, but never one of each. They are entangled."""
+    return q.chances(pair) == {(0, 0): 1 / 2, (1, 1): 1 / 2}
+
+
+@theorem
+def one_answer_settles_the_other():
+    """Once the first is found to be 1, the second surely is 1 too."""
+    chance, after = q.measure(pair, 0)[(1,)]
+    return chance == 1 / 2 and q.chances(after) == {(1, 1): 1}
+
+
+@main
+def show_the_pair():
+    for outcome, chance in q.chances(pair).items():
+        print(outcome, float(chance))  # (0, 0) 0.5, and (1, 1) 0.5
+```
+
+The claims say `==` and not "nearly", because the square root of 1/2 inside the Hadamard gate is kept
+exactly. A state may have at most 4096 outcomes, which is 12 qubits if all of them can happen.
+
+From here, [`quantum_information`](../src/lib/information/quantum_information.chem.py) moves a state
+without sending it, [`quantum_algorithms`](../src/lib/information/quantum_algorithms.chem.py) finds
+the factors of 15, and [`physical_qubits`](../src/lib/information/physical_qubits.chem.py) works out
+which pulse makes a gate on a real electron. The
+[first teleportation](../examples/experiments/teleportation.chem.py) compares all this with a
+laboratory.
+
 ## Let time run
 
 Laws say what holds. To see what happens, put things into a world and say which rules act. Its clock
