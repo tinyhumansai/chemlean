@@ -1,11 +1,11 @@
 """Common molecules, as variables that are ready to use.
 
-Two molecules are equal only if their atoms are joined in the same order, so each one has a
-single spelling here. It is the usual formula, such as `C3H8`, unless another common molecule
-has the same atoms. Then it follows the bonds: ethanol is `CH3CH2OH`.
+Each is drawn with its bonds, as in a textbook. A drawing with bonds is one way to share out
+electrons and not a measurement: `oxygen` in fact has two unpaired electrons.
 """
 
 from chemlean.atoms import Br, C, Cl, F, H, I, N, O, P, S
+from chemlean.bonding import anticlockwise, bond, clockwise, double, ring, triple
 from chemlean.language import molecule
 
 __all__ = [
@@ -55,55 +55,101 @@ __all__ = [
 ]
 
 
+_methyl = C(H * 3)
+_hydroxyl = O - H
+
 # Elements that come as molecules.
-hydrogen = molecule(H * 2)
-nitrogen = molecule(N * 2)
-oxygen = molecule(O * 2)
-ozone = molecule(O * 3)
-fluorine = molecule(F * 2)
-chlorine = molecule(Cl * 2)
-bromine = molecule(Br * 2)
-iodine = molecule(I * 2)
+hydrogen = molecule(H - H)
+nitrogen = molecule(N - triple - N)
+oxygen = molecule(O - double - O)
+ozone = molecule(O - double - O(charge=1) - O(charge=-1))
+fluorine = molecule(F - F)
+chlorine = molecule(Cl - Cl)
+bromine = molecule(Br - Br)
+iodine = molecule(I - I)
 
 # Water, air, and other small molecules.
-water = molecule(H * 2 + O)
-hydrogen_peroxide = molecule(H * 2 + O * 2)
-carbon_monoxide = molecule(C + O)
-carbon_dioxide = molecule(C + O * 2)
-ammonia = molecule(N + H * 3)
-nitric_oxide = molecule(N + O)
-nitrogen_dioxide = molecule(N + O * 2)
-nitrous_oxide = molecule(N * 2 + O)
-sulfur_dioxide = molecule(S + O * 2)
-sulfur_trioxide = molecule(S + O * 3)
-hydrogen_sulfide = molecule(H * 2 + S)
+water = molecule(H - O - H)
+hydrogen_peroxide = molecule(H - O - O - H)
+carbon_monoxide = molecule(C(charge=-1) - triple - O(charge=1))
+carbon_dioxide = molecule(O - double - C - double - O)
+ammonia = molecule(N(H * 3))
+nitric_oxide = molecule(N(unpaired=1) - double - O)
+nitrogen_dioxide = molecule(O - double - N(charge=1, unpaired=1) - O(charge=-1))
+nitrous_oxide = molecule(N(charge=-1) - double - N(charge=1) - double - O)
+sulfur_dioxide = molecule(O - double - S - double - O)
+sulfur_trioxide = molecule(S(double - O, double - O, double - O))
+hydrogen_sulfide = molecule(H - S - H)
 
 # Acids.
-hydrogen_fluoride = molecule(H + F)
-hydrogen_chloride = molecule(H + Cl)
-nitric_acid = molecule(H + N + O * 3)
-sulfuric_acid = molecule(H * 2 + S + O * 4)
-phosphoric_acid = molecule(H * 3 + P + O * 4)
-carbonic_acid = molecule(H * 2 + C + O * 3)
-acetic_acid = molecule(C + H * 3 + C + O * 2 + H)
+hydrogen_fluoride = molecule(H - F)
+hydrogen_chloride = molecule(H - Cl)
+nitric_acid = molecule(H - O - N(double - O, O(charge=-1), charge=1))
+sulfuric_acid = molecule(S(double - O, double - O, _hydroxyl, _hydroxyl))
+phosphoric_acid = molecule(P(double - O, _hydroxyl, _hydroxyl, _hydroxyl))
+carbonic_acid = molecule(C(double - O, _hydroxyl, _hydroxyl))
+acetic_acid = molecule(_methyl - C(double - O) - O - H)
 
 # Fuels and solvents.
-methane = molecule(C + H * 4)
-ethane = molecule(C * 2 + H * 6)
-propane = molecule(C * 3 + H * 8)
-butane = molecule(C + H * 3 + (C + H * 2) * 2 + C + H * 3)
-isobutane = molecule((C + H * 3) * 3 + C + H)
-ethylene = molecule(C * 2 + H * 4)
-acetylene = molecule(C * 2 + H * 2)
-benzene = molecule(C * 6 + H * 6)
-methanol = molecule(C + H * 3 + O + H)
-ethanol = molecule(C + H * 3 + C + H * 2 + O + H)
-acetone = molecule(C + H * 3 + C + O + C + H * 3)
-formaldehyde = molecule(C + H * 2 + O)
+methane = molecule(C(H * 4))
+ethane = molecule(_methyl - _methyl)
+propane = molecule(_methyl - C(H * 2) - _methyl)
+butane = molecule(_methyl - C(H * 2) - C(H * 2) - _methyl)
+isobutane = molecule(C(H, _methyl, _methyl, _methyl))
+ethylene = molecule(C(H * 2) - double - C(H * 2))
+acetylene = molecule(H - C - triple - C - H)
+benzene = molecule(ring(C(H) - double - C(H) - C(H) - double - C(H) - C(H) - double - C(H)))
+methanol = molecule(_methyl - O - H)
+ethanol = molecule(_methyl - C(H * 2) - O - H)
+acetone = molecule(_methyl - C(double - O) - _methyl)
+formaldehyde = molecule(C(H * 2) - double - O)
 
-# Molecules of life and medicine.
-glucose = molecule(C * 6 + H * 12 + O * 6)
-sucrose = molecule(C * 12 + H * 22 + O * 11)
-urea = molecule(C + O + (N + H * 2) * 2)
-caffeine = molecule(C * 8 + H * 10 + N * 4 + O * 2)
-aspirin = molecule(C * 9 + H * 8 + O * 4)
+# Molecules of life and medicine. Most glucose in water is this ring, beta-D-glucopyranose.
+_ring = bond()
+glucose = molecule(
+    C(H * 2, _hydroxyl)
+    - C(H, _ring, turn=anticlockwise)
+    - O
+    - C(H, _hydroxyl, turn=clockwise)
+    - C(H, _hydroxyl, turn=anticlockwise)
+    - C(H, _hydroxyl, turn=clockwise)
+    - C(H, _ring, _hydroxyl, turn=clockwise)
+)
+_six, _five = bond(), bond()
+_fructose = (
+    C(_five, C(H * 2, _hydroxyl), turn=anticlockwise)
+    - O
+    - C(H, C(H * 2, _hydroxyl), turn=anticlockwise)
+    - C(H, _hydroxyl, turn=clockwise)
+    - C(H, _five, _hydroxyl, turn=clockwise)
+)
+sucrose = molecule(
+    C(H * 2, _hydroxyl)
+    - C(H, _six, turn=anticlockwise)
+    - O
+    - C(H, O - _fructose, turn=anticlockwise)
+    - C(H, _hydroxyl, turn=anticlockwise)
+    - C(H, _hydroxyl, turn=clockwise)
+    - C(H, _six, _hydroxyl, turn=clockwise)
+)
+urea = molecule(C(double - O, N(H * 2), N(H * 2)))
+_shared, _small = bond(), bond()
+caffeine = molecule(
+    N(_methyl, _small)
+    - C(H)
+    - double
+    - N
+    - C(_shared)
+    - double
+    - C(_small)
+    - C(double - O)
+    - N(_methyl)
+    - C(double - O)
+    - N(_methyl, _shared)
+)
+aspirin = molecule(
+    _methyl
+    - C(double - O)
+    - O
+    - ring(C - double - C(H) - C(H) - double - C(H) - C(H) - double - C(C(double - O) - O - H))
+)

@@ -1,12 +1,13 @@
 """Atoms joined by bonds: how many, in what shape, and how strongly.
 
-A molecule here is one central atom and the atoms bonded to it. A bond shares one, two, or
-three pairs of electrons, which is its order.
+A bond shares one, two, or three pairs of electrons, which is its order. `around` looks at each
+atom of a molecule drawn with bonds, and `compound` at a small one with a single centre.
 """
 
 from chemlean import *
 
 _shells = use("shells")
+_isotopes = use("isotopes")
 
 
 def compound(centre, *neighbours, charge=0):
@@ -15,14 +16,43 @@ def compound(centre, *neighbours, charge=0):
     Write a neighbour as an atom for a single bond, or as a pair of an atom and an order.
     """
     bonds = [n if isinstance(n, tuple) else (n, 1) for n in neighbours]
-    atoms = centre * 1
-    for atom, _ in bonds:
-        atoms = atoms + atom
+    drawn = centre(*[_ORDERS[order] - atom for atom, order in bonds], charge=charge)
+    species = ion(drawn) if charge else molecule(drawn)
+    return _centre(str(species), species, centre, bonds, charge)
+
+
+_ORDERS = {1: single, 2: double, 3: triple}
+
+
+def _centre(name, species, centre, bonds, charge, unpaired=0):
     lone = _shells.valence_electrons(centre) - charge - sum(order for _, order in bonds)
-    if lone < 0 or lone % 2:
-        raise ChemError(f"{centre} cannot form these bonds: {lone} electrons would be left over")
-    species = ion(atoms, charge) if charge else molecule(atoms)
-    return thing(str(species), species=species, centre=centre, bonds=bonds, lone_pairs=lone // 2)
+    pairs = (lone - unpaired) // 2
+    return thing(name, species=species, centre=centre, bonds=bonds, lone_pairs=pairs)
+
+
+def around(species, element):
+    """Each atom of an element in a molecule, with its bonds, in the order they were drawn.
+
+    `shape` and `octet_rule` take these too, so `shape(around(ethanol, O)[0])` is "bent".
+    """
+    graph = _drawing(species)
+    number = _isotopes.atomic_number(element)
+    found = []
+    for i, atom in enumerate(graph.atoms):
+        if atom.element.number == number:
+            bonds = [
+                (_isotopes.elements[graph.atoms[j].element.number], graph.orders[frozenset((i, j))])
+                for j in graph.neighbours[i]
+            ]
+            name = f"{element} in {species}"
+            found.append(_centre(name, species, element, bonds, atom.charge, atom.unpaired))
+    return found
+
+
+def _drawing(species):
+    if species.graph is None:
+        raise ChemError(f"the bonds of {species} are not known; draw it, as in H - O - H")
+    return species.graph
 
 
 def electrons_around(compound_):
@@ -114,6 +144,23 @@ def energy_from_bonds(broken, formed):
     return total(broken) - total(formed)
 
 
+def bonds_in(mixture):
+    """Every bond in a mixture of molecules, as (how many, atom, atom, order)."""
+    found = {}
+    for species, amount_ in (1 * mixture).amounts.items():
+        graph = _drawing(species)
+        for ends, order in graph.orders.items():
+            first, second = sorted(graph.atoms[i].element.number for i in ends)
+            found[first, second, order] = found.get((first, second, order), 0) + amount_
+    elements = _isotopes.elements
+    return [(n, elements[a], elements[b], order) for (a, b, order), n in found.items()]
+
+
+def bonds_changed(r):
+    """The bonds broken and formed in a reaction, as if each molecule came fully apart."""
+    return bonds_in(r.reactants), bonds_in(r.products)
+
+
 @law
 def bonds_give_the_heat(enthalpy, broken, formed):
     """Bond energies predict the heat of a reaction between gases.
@@ -159,16 +206,47 @@ def methane_and_ammonium_have_the_same_shape():
 @theorem
 def burning_hydrogen_follows_from_its_bonds():
     """2 H2 + O2 makes two molecules of steam, each worth -241.826 kJ/mol (CODATA)."""
-    broken, formed = [(2, H, H, 1), (1, O, O, 2)], [(4, O, H, 1)]
-    return bonds_give_the_heat(2 * quantity("-241.826 kJ/mol"), broken, formed)
+    burn = reaction(2 * hydrogen + oxygen >> 2 * water)
+    return bonds_give_the_heat(2 * quantity("-241.826 kJ/mol"), *bonds_changed(burn))
+
+
+@theorem
+def adding_hydrogen_to_a_double_bond_gives_heat():
+    """Formation takes 52.4 kJ/mol for ethylene and -84.0 for ethane (OpenStax, appendix G)."""
+    add = reaction(ethylene + hydrogen >> ethane)
+    return bonds_give_the_heat(quantity("-136.4 kJ/mol"), *bonds_changed(add))
+
+
+@theorem
+def isomers_differ_in_shape():
+    """Ethanol and dimethyl ether have the same atoms, but only one has an O-H bond."""
+    ether = molecule(C(H * 3) - O - C(H * 3))
+    (in_ethanol,), (in_ether,) = around(ethanol, O), around(ether, O)
+    return (
+        formula(ethanol) == formula(ether)
+        and shape(in_ethanol) == shape(in_ether) == "bent"
+        and in_ethanol.bonds == [(C, 1), (H, 1)]
+        and in_ether.bonds == [(C, 1), (C, 1)]
+    )
+
+
+@theorem
+def carbon_is_flat_at_a_double_bond():
+    """In acetic acid, the first carbon is a tetrahedron and the second is flat."""
+    shapes = [shape(carbon) for carbon in around(acetic_acid, C)]
+    return shapes == ["tetrahedral", "trigonal planar"]
+
+
+@theorem
+def every_atom_of_caffeine_has_eight_electrons():
+    return all(octet_rule(atom) for element in (C, N, O) for atom in around(caffeine, element))
 
 
 @theorem
 def carbon_dioxide_is_bound_more_tightly_than_average():
     """Burning methane to steam gives -802.6 kJ/mol, far more than average bonds predict."""
-    broken = [(4, C, H, 1), (2, O, O, 2)]
-    formed = [(2, C, O, 2), (4, O, H, 1)]
-    return not bonds_give_the_heat(quantity("-802.6 kJ/mol"), broken, formed)
+    burn = reaction(methane + 2 * oxygen >> carbon_dioxide + 2 * water)
+    return not bonds_give_the_heat(quantity("-802.6 kJ/mol"), *bonds_changed(burn))
 
 
 @theorem

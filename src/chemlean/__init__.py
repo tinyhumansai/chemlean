@@ -13,9 +13,11 @@ CH4 + 2 O2 -> CO2 + 2 H2O
 from chemlean import atoms, molecules
 from chemlean.amplitudes import Amplitude, amplitude, phase
 from chemlean.atoms import *
+from chemlean.bonding import anticlockwise, bond, clockwise, double, ring, single, triple
 from chemlean.chemistry import Mixture, Reaction, Species, Structure, electron
 from chemlean.errors import ChemError, TheoremError
 from chemlean.functions import cos, exp, log, pi, sin, sqrt
+from chemlean.inchi import read_inchi
 from chemlean.language import (
     Law,
     Main,
@@ -29,12 +31,14 @@ from chemlean.language import (
     count,
     describe,
     exact,
+    formula,
     ion,
     law,
     main,
     mass,
     molecule,
     reaction,
+    same_bonds,
     sample,
     simulate,
     theorem,
@@ -43,6 +47,7 @@ from chemlean.language import (
 from chemlean.library import use
 from chemlean.molecules import *
 from chemlean.reductions import Reduction, reduction
+from chemlean.smiles import read_smiles, write_smiles
 from chemlean.units import Quantity, agrees, measured, quantity
 
 __all__ = [
@@ -62,16 +67,21 @@ __all__ = [
     "agrees",
     "amount",
     "amplitude",
+    "anticlockwise",
     "balance",
     "balanced",
+    "bond",
     "charge",
+    "clockwise",
     "conserved",
     "cos",
     "count",
     "describe",
+    "double",
     "electron",
     "exact",
     "exp",
+    "formula",
     "ion",
     "law",
     "log",
@@ -83,14 +93,21 @@ __all__ = [
     "pi",
     "quantity",
     "reaction",
+    "read_inchi",
+    "read_smiles",
     "reduction",
+    "ring",
+    "same_bonds",
     "sample",
     "simulate",
     "sin",
+    "single",
     "sqrt",
     "theorem",
     "thing",
+    "triple",
     "use",
+    "write_smiles",
 ]
 __all__ += atoms.__all__
 __all__ += molecules.__all__

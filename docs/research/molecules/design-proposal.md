@@ -1,7 +1,9 @@
 # A path from atom lists to molecular graphs
 
-A companion to [README.md](README.md). **Everything below is a proposal.** None of the syntax
-exists. It answers one design question: today a Chemlean species is an ordered list of atoms
+A companion to [README.md](README.md). **This is the proposal as it was written.** Much of it now
+exists, sometimes in another form: [ADR 11](../../adr/0011-draw-molecules-with-bonds.md) records
+what was decided, and [language.md](../../specs/language.md) describes the language. Molfiles,
+geometry, multicentre bonds, and rules for reactions are not built. It answers one design question: today a Chemlean species is an ordered list of atoms
 plus a charge, so `H * 2 + O` and `O + H * 2` are different species
 ([language.md](../../specs/language.md)). How do we get to molecules as graphs, with bonds,
 charge, stereo and optional geometry? The result must stay pleasant to write in Python, give

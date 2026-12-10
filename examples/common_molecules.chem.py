@@ -9,12 +9,21 @@ molecules = use("molecules")
 phases = use("phases")
 
 # Each name means the atoms you would expect.
-assert water == H * 2 + O
-assert oxygen == O * 2
-assert carbon_dioxide == C + O * 2
-assert ammonia == N + H * 3
-assert methane == C + H * 4
-assert glucose == C * 6 + H * 12 + O * 6
+assert formula(water) == H * 2 + O
+assert formula(oxygen) == O * 2
+assert formula(carbon_dioxide) == C + O * 2
+assert formula(ammonia) == N + H * 3
+assert formula(methane) == C + H * 4
+assert formula(glucose) == C * 6 + H * 12 + O * 6
+
+# They are joined by bonds, and any way to draw the same molecule will do.
+assert water == H - O - H == O(H, H)
+assert oxygen == O - double - O
+assert ethanol == H - O - C(H * 2) - C(H * 3)
+assert acetic_acid == read_smiles("CC(=O)O")
+
+# Benzene has two drawings, with the double bonds in either half of its places.
+assert benzene == ring(C(H) - C(H) - double - C(H) - C(H) - double - C(H) - C(H), double)
 
 # A molecule of oxygen is not an atom of oxygen.
 assert oxygen != O
@@ -42,6 +51,7 @@ assert mass(glucose) == exact("180.156")
 assert molecules.shape(molecules.compound(O, H, H)) == "bent"
 assert molecules.shape(molecules.compound(C, (O, 2), (O, 2))) == "linear"
 assert molecules.shape(molecules.compound(C, H, H, H, H)) == "tetrahedral"
+assert molecules.shape(molecules.around(ethanol, O)[0]) == "bent"
 
 # How they react.
 assert balanced(2 * hydrogen + oxygen >> 2 * water)
@@ -51,7 +61,13 @@ assert not balanced(methane + oxygen >> carbon_dioxide + water)
 
 # The same atoms, joined differently.
 assert butane != isobutane
-assert conserved(butane, isobutane)
+assert formula(butane) == formula(isobutane)
+
+# The same bonds, the other way round: the two hands of an amino acid, and only one is in proteins.
+alanine = molecule(N(H * 2) - C(H, C(H * 3), turn=clockwise) - C(double - O) - O - H)
+mirror = molecule(N(H * 2) - C(H, C(H * 3), turn=anticlockwise) - C(double - O) - O - H)
+assert alanine != mirror
+assert same_bonds(alanine, mirror)
 
 
 @main

@@ -53,13 +53,15 @@ def test_there_is_one_way_to_write_a_run_of_atoms() -> None:
     assert str(H * 2 * 3) == "(H2)3"
 
 
-def test_joined_atoms_equal_the_neutral_molecule_they_make() -> None:
+def test_formulas_compare_by_their_atoms_and_charge() -> None:
     assert H * 2 + O == WATER
     assert WATER == H * 2 + O
     assert hash(H * 2 + O) == hash(WATER)
     assert Na != ion(Na, +1)
     assert ion(Na, +1) != ion(Na, +2)
-    assert molecule(C + O) != molecule(O + C)
+    assert molecule(C + O) == molecule(O + C)
+    assert hash(molecule(C + O)) == hash(O + C)
+    assert Ca + (O + H) * 2 == H * 2 + O * 2 + Ca
     assert WATER != 18
 
 

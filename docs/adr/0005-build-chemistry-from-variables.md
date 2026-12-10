@@ -1,6 +1,7 @@
 # 5. Build chemistry from variables
 
-- **Status:** Accepted
+- **Status:** Accepted; [ADR 11](0011-draw-molecules-with-bonds.md) replaces what it says about
+  the order of atoms, and lets SMILES and InChI text be imported
 - **Date:** 2026-12-10
 
 ## Context

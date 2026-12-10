@@ -3,7 +3,22 @@
 import pytest
 
 import chemlean
-from chemlean import C, H, O, conserved, ethanol, mass, molecule, molecules, oxygen, water
+from chemlean import (
+    C,
+    H,
+    O,
+    conserved,
+    double,
+    ethanol,
+    formula,
+    mass,
+    molecule,
+    molecules,
+    oxygen,
+    read_smiles,
+    water,
+    write_smiles,
+)
 
 # Molecular formulas from PubChem, written with carbon and hydrogen first.
 FORMULAS = {
@@ -71,18 +86,74 @@ def test_molecules_have_the_published_formula(name: str, formula: str) -> None:
     assert getattr(chemlean, name).charge == 0
 
 
+# SMILES from PubChem, which were written by others and so check how each molecule is drawn.
+SMILES = {
+    "acetic_acid": "CC(=O)O",
+    "acetone": "CC(=O)C",
+    "acetylene": "C#C",
+    "ammonia": "N",
+    "aspirin": "CC(=O)OC1=CC=CC=C1C(=O)O",
+    "benzene": "C1=CC=CC=C1",
+    "bromine": "BrBr",
+    "butane": "CCCC",
+    "caffeine": "CN1C=NC2=C1C(=O)N(C(=O)N2C)C",
+    "carbon_dioxide": "C(=O)=O",
+    "carbon_monoxide": "[C-]#[O+]",
+    "carbonic_acid": "C(=O)(O)O",
+    "chlorine": "ClCl",
+    "ethane": "CC",
+    "ethanol": "CCO",
+    "ethylene": "C=C",
+    "fluorine": "FF",
+    "formaldehyde": "C=O",
+    "glucose": "C([C@@H]1[C@H]([C@@H]([C@H]([C@@H](O1)O)O)O)O)O",
+    "hydrogen": "[H][H]",
+    "hydrogen_chloride": "Cl",
+    "hydrogen_fluoride": "F",
+    "hydrogen_peroxide": "OO",
+    "hydrogen_sulfide": "S",
+    "iodine": "II",
+    "isobutane": "CC(C)C",
+    "methane": "C",
+    "methanol": "CO",
+    "nitric_acid": "[N+](=O)(O)[O-]",
+    "nitric_oxide": "[N]=O",
+    "nitrogen": "N#N",
+    "nitrogen_dioxide": "N(=O)[O]",
+    "nitrous_oxide": "[N-]=[N+]=O",
+    "oxygen": "O=O",
+    "ozone": "[O-][O+]=O",
+    "phosphoric_acid": "OP(=O)(O)O",
+    "propane": "CCC",
+    "sucrose": "OC[C@H]1O[C@H](O[C@]2(CO)O[C@H](CO)[C@@H](O)[C@@H]2O)[C@H](O)[C@@H](O)[C@@H]1O",
+    "sulfur_dioxide": "O=S=O",
+    "sulfur_trioxide": "O=S(=O)=O",
+    "sulfuric_acid": "OS(=O)(=O)O",
+    "urea": "C(=O)(N)N",
+    "water": "O",
+}
+
+
+@pytest.mark.parametrize("name", sorted(molecules.__all__))
+def test_molecules_are_drawn_as_published(name: str) -> None:
+    drawn = getattr(chemlean, name)
+    assert drawn == read_smiles(SMILES[name])
+    assert read_smiles(write_smiles(drawn)) == drawn
+
+
 def test_no_two_names_mean_the_same_molecule() -> None:
     assert len({getattr(chemlean, name) for name in molecules.__all__}) == len(molecules.__all__)
 
 
-def test_they_equal_the_molecules_a_program_would_build() -> None:
-    assert water == H * 2 + O == molecule(H * 2 + O)
-    assert oxygen == O * 2 != O
+def test_they_equal_the_molecules_a_program_would_draw() -> None:
+    assert water == H - O - H == molecule(O(H * 2))
+    assert oxygen == O - double - O
+    assert oxygen != O
 
 
 def test_isomers_stay_apart() -> None:
-    ether = molecule(C + H * 3 + O + C + H * 3)
+    ether = molecule(C(H * 3) - O - C(H * 3))
     assert ethanol != ether
     assert conserved(ethanol, ether) and mass(ethanol) == mass(ether)
-    assert chemlean.butane != chemlean.isobutane
-    assert conserved(chemlean.butane, chemlean.isobutane)
+    assert formula(ethanol) == formula(ether) == C * 2 + H * 6 + O
+    assert len({ethanol, ether, chemlean.butane, chemlean.isobutane}) == 4

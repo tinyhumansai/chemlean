@@ -64,10 +64,11 @@ burn = reaction(methane + 2 * oxygen >> carbon_dioxide + 2 * water)
 
 | Write | Meaning |
 | --- | --- |
-| `H * 2 + O` | atoms joined together, in this order |
+| `H * 2 + O` | a formula: these atoms, joined in some way |
 | `Ca + (O + H) * 2` | a repeated group |
 | `molecule(H * 2 + O)` | a neutral substance made of those atoms |
 | `ion(S + O * 4, -2)` | a charged one |
+| `H - O - H` | a drawing: these atoms, joined by these bonds |
 | `electron` | the electron |
 | `2 * hydrogen + oxygen` | a mixture |
 | `2 * hydrogen + oxygen >> 2 * water` | a reaction |
@@ -77,9 +78,54 @@ mark where one becomes the other: `H * 2 + O * 2` is hydrogen peroxide, while
 `molecule(H * 2) + molecule(O * 2)` is hydrogen and oxygen. Loose atoms cannot react, so write
 `molecule(Na)` for sodium metal.
 
-Two substances are equal when their atoms are joined in the same order and they have the same
-charge. So the isomers `C + H * 3 + O + C + H * 3` and `C + H * 3 + C + H * 2 + O + H` differ,
-but so do `H * 2 + O` and `O + H * 2`. Use `conserved` to compare atoms instead.
+A formula is enough to balance and weigh. It does not tell isomers apart: two formulas are equal
+when they have the same atoms and charge, in any order. To say more, draw the bonds.
+
+## Bonds
+
+`-` joins two atoms. Calling an atom hangs others from it, so a chain can have branches:
+
+```python
+ethanol = molecule(C(H * 3) - C(H * 2) - O - H)
+ether = molecule(C(H * 3) - O - C(H * 3))
+
+assert ethanol != ether
+assert formula(ethanol) == formula(ether)
+```
+
+| Write | Meaning |
+| --- | --- |
+| `C(H * 3)` | a carbon with three hydrogens hanging from it |
+| `C(H * 3) - O - H` | a chain; each `-` is a single bond |
+| `C(H * 2) - double - O` | a double bond; `triple` works the same way |
+| `C(H * 3, double - O)` | a double bond to what hangs from an atom |
+| `N(H * 4, charge=1)` | an atom that carries a charge; `ion(...)` adds them up |
+| `C(H * 3, unpaired=1)` | an atom with an unpaired electron |
+| `H(isotope=2)` | one isotope, which is not equal to the usual mix of them |
+| `ring(C(H * 2) - C(H * 2) - O)` | a chain whose ends are joined; other atoms join its first one |
+| `a = bond()` | a bond to hang from two atoms, for rings that share atoms |
+| `C(H, F, Cl, Br, turn=clockwise)` | a hand: seen from the first neighbour, the others turn this way |
+| `F - C(H) - double.cis - C(H) - F` | the atoms before and after are on the same side; `double.trans` is the opposite |
+
+Draw every hydrogen. An atom that cannot form its bonds is an error, so a forgotten one is
+found. Metals such as iron are not checked, because no simple rule covers them.
+
+Two drawings are equal when they show the same molecule, however each was written. Their atoms
+must be joined alike, with the same net charge, unpaired electrons, and hands. Where the double
+bonds and charges are drawn makes no difference, so both drawings of benzene are equal. Moving a
+hydrogen does.
+
+Two comparisons are errors, because the answer is not known:
+
+- A formula with a drawing that has the same atoms. Compare `formula(...)` of both instead.
+- Two drawings that differ only in that one states a hand or side. `same_bonds(x, y)` compares
+  them without it.
+
+`read_smiles("CCO")` and `read_inchi("InChI=1S/...")` read molecules from databases, and
+`write_smiles(x)` writes one. They refuse what they cannot read exactly, such as several
+substances in one line. One molecule has many SMILES, so compare molecules and not their text.
+
+## Ready-made molecules
 
 Common molecules are ready to use, such as `water`, `methane`, and `glucose`:
 
@@ -91,26 +137,32 @@ Common molecules are ready to use, such as `water`, `methane`, and `glucose`:
 | Fuels and solvents | `methane`, `ethane`, `propane`, `butane`, `isobutane`, `ethylene`, `acetylene`, `benzene`, `methanol`, `ethanol`, `acetone`, `formaldehyde` |
 | Life and medicine | `glucose`, `sucrose`, `urea`, `caffeine`, `aspirin` |
 
-`oxygen` is the molecule O2, and `O` is one atom. Each molecule has one spelling, and those
-that share their atoms with another common one follow the bonds: `ethanol` is `CH3CH2OH`, so it
-does not equal `C * 2 + H * 6 + O`. A program can give any of these names its own meaning.
+`oxygen` is the molecule O2, and `O` is one atom. Each is drawn with its bonds, so
+`water == H - O - H` is true and `water == H * 2 + O` is an error. `glucose` is the most common
+form in water, beta-D-glucopyranose. A program can give any of these names its own meaning.
 
 Results print as ordinary formulas, such as `CH4 + 2 O2 -> CO2 + 2 H2O`. Programs cannot be
-written that way: text is not accepted where chemistry is expected.
+written that way: apart from `read_smiles` and `read_inchi`, text is not accepted where
+chemistry is expected.
 
 ## Vocabulary
 
-Functions that take a substance or mixture also take joined atoms, as in `mass(H * 2 + O)`.
+Functions that take a substance or mixture also take a formula or drawing, as in
+`mass(H * 2 + O)`.
 
 | Name | Result |
 | --- | --- |
-| `molecule(atoms)`, `ion(atoms, charge)` | a substance |
+| `molecule(atoms)`, `ion(atoms, charge)` | a substance; a drawing gives its own charge |
+| `formula(x)` | what a substance is made of, without its bonds |
+| `same_bonds(x, y)` | whether two drawings have the same bonds, ignoring hands and sides |
+| `read_smiles(text)`, `read_inchi(text)` | a substance from a database |
+| `write_smiles(x)` | a SMILES for a drawn substance |
 | `reaction(x)` | the reaction; an error unless it is balanced |
 | `balanced(x)` | whether a reaction conserves every element and the charge |
 | `balance(x)` | the reaction with its smallest whole coefficients |
 | `mass(x)` | exact molar mass in g/mol; an error for elements with no standard weight |
 | `charge(x)` | net charge |
-| `count(element, x)` | number of atoms of an element |
+| `count(element, x)` | number of atoms of an element, whatever their isotopes |
 | `amount(species, x)` | how much of a species a mixture holds |
 | `conserved(x, y)` | whether two mixtures have the same atoms and charge |
 | `simulate(reactions, start, steps)` | the mixture after up to `steps` firings |
@@ -146,7 +198,7 @@ from chemlean import *
 
 phases = use("phases")
 
-assert water == H * 2 + O
+assert water == H - O - H
 assert mass(water) == exact("18.015")
 assert phases.state(water) == phases.liquid
 assert phases.state(oxygen) == phases.liquid, "oxygen is a gas in a room"
@@ -300,6 +352,11 @@ guarantee for others, so a claim that uses a reduction says that it rests on one
   time or space into steps, and its bounds then do not cover the size of the steps.
 - `simulate` fires the first reaction in the list whose reactants are all present.
   It has no rates, temperatures, or equilibria.
+- A drawing has no distances or angles. It cannot show a bond shared by three atoms, as in
+  diborane, or handedness other than at an atom with four neighbours or three and a lone pair.
+- Two molecules that differ only in where their double bonds are count as one.
+- InChI gives an amino acid and its form with a charge at each end the same text, so
+  `read_inchi` gives the one with the fewest charges.
 - Masses use the abridged IUPAC standard atomic weights and neglect the mass of
   electrons that ions gain or lose.
 - `balance` fails if the coefficients are not unique up to scale.

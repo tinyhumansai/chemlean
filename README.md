@@ -39,6 +39,15 @@ def burn_methane():
 
 Common molecules, these four included, are ready to use without defining them.
 
+A formula is enough to balance and weigh. Draw the bonds with `-` to tell isomers apart:
+
+```python
+ethanol = molecule(C(H * 3) - C(H * 2) - O - H)
+
+assert ethanol == read_smiles("OCC")
+assert ethanol != C(H * 3) - O - C(H * 3)
+```
+
 Leave out a coefficient and the check fails:
 
 ```text
@@ -159,7 +168,7 @@ A plain `assert` is a unit test. Every false line is reported:
 ```python
 phases = use("phases")
 
-assert water == H * 2 + O
+assert water == H - O - H
 assert phases.state(water) == phases.liquid
 assert phases.state(oxygen) == phases.gas
 ```
