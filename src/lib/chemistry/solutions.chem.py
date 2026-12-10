@@ -423,17 +423,25 @@ def _constant_from_gibbs(r):
 
 
 @theorem
-def thermochemistry_gives_the_solubility_products():
+def thermochemistry_gives_the_solubility_products_to_within_their_bounds():
     """Measured: Ksp of AgCl is 1.6e-10 and of PbCl2 is 1.6e-5, OpenStax, Chemistry 2e, appendix J.
 
-    Gibbs energies of formation give 1.75e-10 and 1.67e-5. The table value for silver chloride
-    is 9% below, and other tables list it near 1.8e-10, so this is as close as the data go.
+    Gibbs energies of formation give 1.75e-10 and 1.67e-5, which are 9% and 4% above. Their bounds
+    are about 30% and 45%, since an error of 2.5 kJ/mol is a factor of 2.7 in a constant, so
+    this tells a factor of 10 from the table's value and no closer. Other tables list silver
+    chloride near 1.8e-10.
     """
     silver = measured("160(2)e-12", "OpenStax Chemistry 2e, appendix J")
     lead = measured("160(2)e-7", "OpenStax Chemistry 2e, appendix J")
+    from_gibbs = {
+        _dissolve_silver: _constant_from_gibbs(_dissolve_silver),
+        _dissolve_lead: _constant_from_gibbs(_dissolve_lead),
+    }
     return (
-        abs(_constant_from_gibbs(_dissolve_silver) - silver) < silver / 6
-        and abs(_constant_from_gibbs(_dissolve_lead) - lead) < lead / 6
+        agrees(from_gibbs[_dissolve_silver], silver, within=silver)
+        and agrees(from_gibbs[_dissolve_lead], lead, within=lead)
+        and not agrees(from_gibbs[_dissolve_silver], 10 * silver, within=10 * silver)
+        and not agrees(from_gibbs[_dissolve_lead], lead / 10, within=lead / 10)
     )
 
 
