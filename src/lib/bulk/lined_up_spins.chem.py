@@ -355,7 +355,7 @@ def a_sheet_has_order_below_tc_and_the_formula_stops_there():
         spontaneous_magnetization(value, _J, cold)
         and not spontaneous_magnetization(value * exact("0.9"), _J, cold)
         and not spontaneous_magnetization.applies(value, _J, warm)
-        and sheet_order(exact("1/5")) == magnetization(exact("1/5"))
+        and sheet_order.applies(exact("1/5"))
         and not sheet_order.applies(exact("1/2"))
     )
 

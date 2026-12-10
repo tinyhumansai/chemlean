@@ -278,8 +278,10 @@ def magnetic_mirror(reached, length, pitch_sin, gyro_radius):
 
     The ratio of the energy across the field to the field stays the same while the field changes
     slowly (the magnetic moment is conserved), and a magnetic field does no work.
+
+    Approximate: to a hundredth of the length, when the circle is a fiftieth of it or less.
     """
-    return agrees(reached, mirror_point(length, pitch_sin))
+    return abs(reached / mirror_point(length, pitch_sin) - 1) < exact("1/100")
 
 
 def relativistic_period(mass_, charge_, field, momentum):
@@ -401,7 +403,7 @@ def the_muons_in_that_ring_come_round_in_149_ns_and_the_slow_formula_cannot_say_
 
 @theorem
 def at_low_speed_the_relativistic_period_is_the_slow_one_and_carries_the_energy():
-    """It differs by the factor gamma, 5e-11 here. The energy it gives is that of `relativity`."""
+    """It differs by the factor gamma, 5.6e-8 here. The energy it gives is that of `relativity`."""
     speed, field = quantity("1e5 m/s"), quantity("1 T")
     slow_one = cyclotron_period(_proton, _e, field, speed)
     momentum = _relativity.momentum(_proton, speed)
@@ -409,7 +411,7 @@ def at_low_speed_the_relativistic_period_is_the_slow_one_and_carries_the_energy(
     energy = _e * field * _c**2 * fast_one / (2 * pi)
     return (
         relativistic_cyclotron(fast_one, _proton, _e, field, momentum)
-        and abs(fast_one / slow_one - 1) < exact("1e-9")
+        and exact("1e-8") < fast_one / slow_one - 1 < exact("1e-7")
         and agrees(energy, _relativity.energy(_proton, speed))
     )
 
