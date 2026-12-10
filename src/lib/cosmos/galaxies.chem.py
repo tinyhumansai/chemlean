@@ -418,13 +418,13 @@ def brighter_galaxies_spin_faster_by_a_fourth_power():
     At their central values the masses over 47 V^4 are 0.93, 1.85, 0.67, 0.67, 1.05, 0.91, 0.65,
     0.93 and 1.07 (of the 87 galaxies of best quality, 69 are within a factor of 2). The bounds
     include the errors of light and speed, and not that of the distance. Cubed speeds do not fit:
-    the same masses over V^3 spread by more than a factor of 3 (checked on central values).
+    D631-7 and NGC 7331 differ by 4.1 times in mass over V^3, and by 0.93 and 0.91 in mass over 47 V^4.
     """
     found = [_galaxy(light, gas, speed) for _, light, gas, speed in _GALAXIES]
-    third = [middle(m) / middle(v) ** 3 for m, v in found]
+    (slow_mass, slow_speed), (fast_mass, fast_speed) = found[0], found[5]
     return (
         all(tully_fisher(m, v) for m, v in found)
-        and max(third) / min(third) > 3
+        and (fast_mass / fast_speed**3) / (slow_mass / slow_speed**3) > 3
         and not tully_fisher(10 * found[0][0], found[0][1])
         and not tully_fisher.applies(found[0][0], quantity("30 km/s"))
     )
