@@ -244,13 +244,22 @@ def steady_point(a, b):
 
 
 def _unstable(a, b, low, high):
-    """B is above 1 plus A squared, so the steady point is unstable and a small push grows."""
-    return b > 1 + a * a
+    """B is over 10% above 1 plus A squared, so a small push grows within the run.
+
+    Above 1 plus A squared the steady point is unstable. Just above it the push grows too slowly:
+    with A = 2 and B = 5.1 (2% above) the run of 60 time units ends with the highest X under
+    twice the lowest.
+    """
+    return b > exact("11/10") * (1 + a * a)
 
 
 @law(when=_unstable)
 def sustained_swing(a, b, low, high):
-    """The amount of X keeps swinging, and its highest value is over twice its lowest."""
+    """The amount of X keeps swinging, and its highest value is over twice its lowest.
+
+    Approximate: for the run of 60 time units in steps of a tenth, from a start a little off the
+    steady point. It was tried for A of 1/2, 1, and 2.
+    """
     return high > 2 * low
 
 
@@ -397,12 +406,13 @@ def michaelis_and_menten_agree_with_every_step_when_substrate_is_plentiful():
 
 
 @theorem
-def measured_yeast_tim_saturates_and_is_second_order_when_dilute():
-    """Measured: yeast TIM is at half speed at its Km, and far below it goes as (kcat/Km) [E] [S].
+def half_the_top_speed_at_the_michaelis_constant_and_second_order_far_below_it():
+    """The rate is half the top speed when substrate equals Km, and far below it goes as (kcat/Km) [E] [S].
 
-    The second is the rate law of `kinetics`, with kcat/Km as its constant. Central values are used.
+    The second is the rate law of `kinetics`, with kcat/Km as its constant. These are round
+    numbers and not measurements: this checks the algebra against `kinetics`.
     """
-    turns, michaelis, enzyme = middle(_tim_turns_over), middle(_tim_michaelis), quantity("1 nmol/L")
+    turns, michaelis, enzyme = quantity("100 s^-1"), quantity("1 mmol/L"), quantity("1 nmol/L")
     half = saturation(michaelis, enzyme, turns, michaelis)
     little = michaelis / 1000
     second = _kinetics.rate(turns / michaelis, [enzyme, little], [1, 1])
@@ -424,21 +434,36 @@ def one_gas_on_a_surface_follows_langmuir():
 
 @theorem
 def a_second_gas_crowds_out_the_first():
-    """With K1 p1 = 1/2 and K2 p2 = 9/2, the first gas holds a twelfth, in formula and in dice."""
-    both = _gases(("2", "4", "1"), ("6", "2", "1.5"))
+    """With K1 p1 = 1/2 and K2 p2 = 3, the first gas holds a ninth, in formula and in dice.
+
+    That case is at the edge of the range of the reduction. With K2 p2 = 15 the first gas has
+    1 landing in 11, the range does not hold, and the dice are 7% or more off the formula.
+    """
+    both = _gases(("2", "4", "1"), ("6", "2", "1"))
+    crowded = _gases(("2", "4", "1"), ("6", "2", "5"))
     alone = _gases(("2", "4", "1"), ("6", "2", "0"))
     return (
-        abs(share_covered(*both) - exact("1/12")) < exact("0.001")
-        and abs(share_covered.raw(*both) * 12 - 1) < exact("0.05")
+        share_covered.applies(*both)
+        and share_covered(*both) == exact("1/9")
+        and abs(share_covered.gap(*both)) < exact("0.07")
+        and not share_covered.applies(*crowded)
+        and abs(share_covered.gap(*crowded)) > exact("0.07")
         and share_covered(*alone) == exact("1/3")
     )
 
 
 @theorem
 def the_brusselator_swings_above_its_threshold_and_settles_below_it():
-    """With A = 1, B = 3 is over 1 + A^2 and X swings; with B = 3/2 it settles."""
+    """With A = 1, B = 3 is over 1 + A^2 and X swings; with B = 3/2 it settles.
+
+    Just above the threshold the run is too short for the push to grow: with A = 2, B = 5.1 the
+    law is not asked, and its claim is false there. With A = 2, B = 5.5 and A = 1/2, B = 1.4 it
+    holds.
+    """
     one, calm = exact(1), swing(exact(1), exact("3/2"))
     low, high = swing(one, exact(3))
+    slow = swing(exact(2), exact("51/10"))
+    big, small = swing(exact(2), exact("11/2")), swing(exact("1/2"), exact("7/5"))
     return (
         sustained_swing.applies(one, exact(3), low, high)
         and sustained_swing(one, exact(3), low, high)
@@ -446,37 +471,69 @@ def the_brusselator_swings_above_its_threshold_and_settles_below_it():
         and not sustained_swing.applies(one, exact("3/2"), *calm)
         and calm[1] - calm[0] < exact("0.01")
         and steady_point(one, exact(3)) == (1, 3)
+        and not sustained_swing.applies(exact(2), exact("51/10"), *slow)
+        and slow[1] < 2 * slow[0]
+        and sustained_swing(exact(2), exact("11/2"), *big)
+        and sustained_swing(exact("1/2"), exact("7/5"), *small)
     )
 
 
 @theorem
-def the_meeting_rate_in_water_is_the_published_one_for_equal_spheres():
-    """With equal sizes it is 8 kT / 3 eta, which is 7.4 x 10^9 L/mol/s in water at 0.89 mPa s."""
-    published = quantity("7.42e9 L/mol/s")
-    return abs(_floor - published) < published / 100
+def the_meeting_rate_for_equal_spheres_is_8_rt_over_3_eta():
+    """With equal sizes it is 8 R T / 3 eta, 7.4 x 10^9 L/mol/s in water at 0.89 mPa s and 25 C.
 
-
-_tim_specificity = middle(_tim_turns_over) / middle(_tim_michaelis)
-
-
-@theorem
-def two_measured_enzymes_are_perfect_and_the_average_one_is_not():
-    """Measured: carbonic anhydrase II is; yeast TIM is, but only by its free carbonyl."""
-    tim = _tim_specificity / _reactive_share
+    The raw side is Einstein's spread and Stokes' friction, in `diffusion`; the closed form
+    comes from adding the two. The size does not matter, and two spheres of different size meet
+    faster than equal ones.
+    """
+    closed = 8 * _R * _room / (3 * _water)
+    bigger = meeting_rate(_water, _room, quantity("3 nm"), quantity("3 nm"))
+    unequal = meeting_rate(_water, _room, quantity("2 nm"), quantity("0.4 nm"))
     return (
-        kinetically_perfect(_ca_specificity, _floor)
-        and kinetically_perfect(tim, _floor)
-        and not kinetically_perfect(_average_specificity, _floor)
-        and not kinetically_perfect(_tim_specificity, _floor)
-        and abs(_tim_specificity / quantity("6.6e6 L/mol/s") - 1) < exact("0.01")
+        agrees(_floor, closed)
+        and agrees(bigger, _floor)
+        and unequal > _floor
+        and quantity("7e9 L/mol/s") < _floor < quantity("8e9 L/mol/s")
     )
 
 
 @theorem
-def no_measured_enzyme_beats_meeting_and_a_made_up_one_is_refused():
-    """The measured specificities are below the limit for a protein and a small molecule."""
+def the_edge_of_perfect_is_a_seventieth_of_the_meeting_rate():
+    """The low end of the perfect range, 10^8 L/mol/s, is 1/74 of the meeting rate in water."""
+    return quantity("60") < _floor / _PERFECT < quantity("90")
+
+
+@theorem
+def carbonic_anhydrase_is_perfect_and_the_average_enzyme_is_not():
+    """Measured: carbonic anhydrase II is at 1.2 x 10^8, over the edge, and 60 times under meeting.
+
+    The average enzyme, at 10^5, is not perfect. The errors of the carbonic anhydrase number are
+    small enough to settle that it is over 10^8.
+    """
     return (
-        no_faster_than_meeting(_ca_specificity, _limit)
-        and no_faster_than_meeting(_tim_specificity / _reactive_share, _limit)
-        and not no_faster_than_meeting(quantity("1000000000000 L/mol/s"), _limit)
+        kinetically_perfect(_ca_specificity)
+        and not kinetically_perfect(_average_specificity)
+        and not kinetically_perfect(quantity("5e7 L/mol/s"))
+        and no_faster_than_meeting(_ca_specificity, _floor)
+    )
+
+
+@theorem
+def yeast_tim_is_not_shown_to_be_perfect_by_these_numbers():
+    """Measured: per mole of glyceraldehyde phosphate, yeast TIM has kcat/Km near 7 x 10^6, not perfect.
+
+    Its errors are large (Km is 1.1 +- 0.6 mM), so kcat/Km is somewhere between 3.6 x 10^6 and
+    1.7 x 10^7 L/mol/s, and it is under 10^8 on any reading. TIM acts only on the free carbonyl
+    form, which the paper puts at 5% in D2O at pD 7.9, and if that held here, the rate per
+    reactive molecule would be 20 times more, from 7 x 10^7 to 3 x 10^8: the edge of perfect is
+    inside it. So the numbers allow TIM to be perfect only if less than a sixth of the substrate
+    is the free carbonyl, and they neither show it nor rule it out. Whether it is in these
+    conditions is not measured in the paper, so nothing more is claimed.
+    """
+    needed = _tim_specificity / _PERFECT
+    return (
+        not kinetically_perfect(_tim_specificity)
+        and no_faster_than_meeting(_tim_specificity, _floor)
+        and needed < exact("1/5")
+        and needed.least < exact("1/20") < needed.most
     )
