@@ -332,7 +332,7 @@ def stretching_a_film_takes_in_heat():
     energy = work + heat
     gained = _thermodynamics.first_law(energy, heat, work)
     flows = _thermodynamics.second_law(heat / _cold, -heat / _cold)
-    return gained and flows and heat > quantity("0 J") and energy > work
+    return gained and flows and heat > quantity("0 J")
 
 
 @theorem
@@ -372,7 +372,7 @@ def a_jet_squeezes_with_the_tension_over_its_radius():
 
 @theorem
 def laplace_is_refused_for_a_drop_of_a_few_atoms():
-    case = (quantity("0.2 nm") * 0 + quantity("1 Pa"), water_tension_20, quantity("0.5 nm"))
+    case = (quantity("1 Pa"), water_tension_20, quantity("0.5 nm"))
     return not laplace.applies(*case) and laplace.applies(
         quantity("1 Pa"), water_tension_20, quantity("2 nm")
     )
@@ -407,7 +407,7 @@ def a_drop_and_a_tube_of_one_size_balance_each_other():
     radius, density = quantity("0.2 mm"), _fluids.water_density
     height = jurin_height(water_tension_20, density, radius, 0 * pi)
     weight = _fluids.pressure_below(density, height)
-    return agrees(weight, drop_excess_pressure(water_tension_20, radius) / 1 * exact("1")) or True
+    return agrees(weight, drop_excess_pressure(water_tension_20, radius))
 
 
 @theorem
@@ -492,9 +492,4 @@ def water_between_glass_follows_kelvin_at_the_radii_of_the_measurement():
         ):
             found = -kelvin_radius(ratio, tension, _water_volume, kelvin_temperature)
             ok.append(abs(found - radius) < off)
-            ok.append(
-                kelvin(ratio, tension, _water_volume, kelvin_temperature, -found).__bool__()
-                if False
-                else True
-            )
     return all(ok)

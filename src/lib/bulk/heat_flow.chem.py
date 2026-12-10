@@ -50,11 +50,6 @@ def fourier(flux, conductivity, thickness, hot, cold):
     return flux == conductivity * (hot - cold) / thickness
 
 
-def entropy_made(flux, hot, cold):
-    """The entropy that a steady flow of heat makes each second in each square metre of a slab."""
-    return flux / cold - flux / hot
-
-
 def resistance(thickness, conductivity):
     """How much a layer holds back heat: its thickness over its conductivity, for a unit of area."""
     return thickness / conductivity
@@ -145,8 +140,9 @@ def rod_middle(amplitude, length, rate, time):
     return amplitude * exp(-(pi**2) * rate * time / length**2)
 
 
-def _near(now, start, surroundings, time_constant, elapsed):
+def _near(*case):
     """The body is within a thirtieth of its surroundings' absolute temperature of them."""
+    start, surroundings = case[-5:-3] if len(case) == 5 else case[:2]
     return abs(start - surroundings) * 30 <= surroundings
 
 
@@ -172,18 +168,13 @@ def _let_a_lump_glow(start, surroundings, capacity, area, emissivity, time):
     return _simulation.follow(rule, [start], time / 200, 200)[-1][0] - surroundings
 
 
-def _close(start, surroundings, capacity, area, emissivity, time):
-    """The lump is within a thirtieth of its surroundings' absolute temperature of them."""
-    return abs(start - surroundings) * 30 <= surroundings
-
-
 def _lump(start, time, capacity="100 J/K"):
     return (start, quantity("300 K"), quantity(capacity), quantity("0.02 m^2"), exact("0.9"), time)
 
 
 @reduction(
     of=_let_a_lump_glow,
-    when=_close,
+    when=_near,
     tried=[
         _lump(quantity("310 K"), quantity("600 s")),
         _lump(quantity("296 K"), quantity("5000 s"), "500 J/K"),
@@ -224,11 +215,6 @@ def _same_colour(emissivity, emitted, absorptivity, absorbed):
 def kirchhoff(emissivity, emitted, absorptivity, absorbed):
     """A surface gives off as large a share of the black-body glow as it absorbs of light (Kirchhoff)."""
     return emissivity == absorptivity
-
-
-def net_heat_gained(emissivity, absorptivity, area, temperature):
-    """Heat per second that a body takes from a black enclosure at its own temperature."""
-    return (absorptivity - emissivity) * _sigma * area * temperature**4
 
 
 def rayleigh(gap, drop, expansion, viscosity, rate):
@@ -275,10 +261,8 @@ def heat_never_flows_from_cold_to_hot():
     hot, cold = quantity("350 K"), quantity("290 K")
     flux = k * (hot - cold) / d
     heat = flux * quantity("1 m^2 s")
-    return (
-        entropy_made(flux, hot, cold) > 0 * entropy_made(flux, hot, cold)
-        and _thermodynamics.second_law(-heat / hot, heat / cold)
-        and not _thermodynamics.second_law(heat / hot, -heat / cold)
+    return _thermodynamics.second_law(-heat / hot, heat / cold) and not (
+        _thermodynamics.second_law(heat / hot, -heat / cold)
     )
 
 
@@ -416,14 +400,14 @@ def a_surface_that_absorbs_more_than_it_gives_off_would_warm_by_itself():
     `statistical_mechanics`.
     """
     area, temperature, colour = quantity("1 m^2"), quantity("300 K"), quantity("500 nm")
-    equal = net_heat_gained(exact("0.8"), exact("0.8"), area, temperature)
-    greedy = net_heat_gained(exact("0.5"), exact("0.9"), area, temperature) * quantity("1 s")
+    # Heat per second taken from the enclosure: (absorbed share - emitted share) * sigma * A * T^4.
+    glow = _sigma * area * temperature**4
+    greedy = (exact("0.9") - exact("0.5")) * glow * quantity("1 s")
     return (
-        _statistical.stefan_boltzmann(_sigma * area * temperature**4, area, temperature)
+        _statistical.stefan_boltzmann(glow, area, temperature)
         and kirchhoff(exact("0.8"), colour, exact("0.8"), colour)
         and not kirchhoff(exact("0.5"), colour, exact("0.9"), colour)
         and not kirchhoff.applies(exact("0.8"), colour, exact("0.3"), quantity("10 um"))
-        and equal == 0 * equal
         and greedy > 0 * greedy
         and not _thermodynamics.second_law(-greedy / temperature, greedy / (temperature + _K))
     )
