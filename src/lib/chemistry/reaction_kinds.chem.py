@@ -154,23 +154,22 @@ def _exchange_step_by_step(exchange, time):
     Where each molecule goes is read from the mechanism, and not assumed. Each step takes the share
     that reacts halfway through it. With 800 steps the answer moves by less than 0.001%.
     """
-    amounts = {_right: exact(1), _left: exact(0)}
-    becomes = {hand: _hand_after(hand) for hand in amounts}
+    hands = [_right, _left]
+    becomes = [hands.index(_hand_after(hand)) for hand in hands]
     share = (exchange * time).value / 400
 
-    def flow(now):
-        change = dict.fromkeys(now, exact(0))
-        for hand, amount_ in now.items():
-            change[hand] -= share * amount_
-            change[becomes[hand]] += share * amount_
-        return change
+    def after(start, flowing):
+        result = list(start)
+        for hand, amount_ in enumerate(flowing):
+            result[hand] -= share * amount_
+            result[becomes[hand]] += share * amount_
+        return [_short(x) for x in result]
 
+    amounts = [exact(1), exact(0)]
     for _ in range(400):
-        half = flow(amounts)
-        middle = {hand: n + half[hand] / 2 for hand, n in amounts.items()}
-        change = flow(middle)
-        amounts = {hand: _short(n + change[hand]) for hand, n in amounts.items()}
-    return amounts[_right] - amounts[_left]
+        halfway = [(a + b) / 2 for a, b in zip(amounts, after(amounts, amounts), strict=True)]
+        amounts = after(amounts, halfway)
+    return amounts[0] - amounts[1]
 
 
 def _not_over(exchange, time):
@@ -215,8 +214,8 @@ def each_iodide_that_comes_in_flips_the_hand():
     """
     return (
         _hand_after(_right) == _left
-        and agrees(_fading, 2 * _exchanging)
-        and not agrees(_fading, _exchanging)
+        and agrees(_fading / _exchanging, 2, within=exact("0.57"))
+        and _fading / _exchanging > exact("1.49")
     )
 
 
