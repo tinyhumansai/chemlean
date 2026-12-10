@@ -194,8 +194,9 @@ def radiation_rate(temperature, families):
     families), and 0.0002 less with 4 times as many momenta in the raw sum.
     The range starts at 100 eV: at 10 eV the raw sum cannot run (an exponential of 1e5 is too
     large to compute), so nothing was compared below 100 eV. At 100 eV the gap is 0, because
-    there are no pairs left to count. It stops at 10 MeV because muons (106 MeV) are in nature's count and not in the raw physics,
-    so past it the comparison would no longer be one with nature.
+    there are no pairs left to count. It stops at 10 MeV because muons (106 MeV) are in
+    nature's count and not in the raw physics, so past it the comparison would no longer be one
+    with nature.
     """
     hot = temperature > _rest
     pairs = exact("7/2") if hot else 0
@@ -351,15 +352,15 @@ def helium_share(families, ratio):
     """The share of baryons in helium-4 once deuterium can survive, as 2 n / (n + p).
 
     Neutrons follow `neutron_share` down to the bottleneck temperature, and each pairs with a
-    proton. Approximate: 5% above the helium that is seen (0.258 against 0.245). Whether the weak
-    rates and the clock are at fault is not tested here: no independent integral of them is in the
-    library, so only the rule for the bottleneck is examined. A deuteron survives a photon bath once fewer than
-    one photon per baryon can split it, but then deuterium is only 0.2% of the neutrons (Saha
-    balance), and neutrons are captured over the next minute as it builds up. At 75 keV the share
-    would be 0.2455, and at 70 keV 0.2353. The 75 keV was chosen after seeing that the share was
-    too high, as a try that fits: it is not a prediction, and no reason for it is given here. Steigman (arXiv:0712.1100) has element building start
-    only once it is cooler than about 80 keV. The rule is not tuned to that: it is the one in the
-    review.
+    proton. Approximate: 5% above the helium that is seen (0.258 against 0.245). Whether the
+    weak rates and the clock are at fault is not tested here: no independent integral of them is
+    in the library, so only the rule for the bottleneck is examined. A deuteron survives a photon
+    bath once fewer than one photon per baryon can split it, but then deuterium is only 0.2% of
+    the neutrons (Saha balance), and neutrons are captured over the next minute as it builds up.
+    At 75 keV the share would be 0.2455, and at 70 keV 0.2353. The 75 keV was chosen after seeing
+    that the share was too high, as a try that fits: it is not a prediction, and no reason for it
+    is given here. Steigman (arXiv:0712.1100) has element building start only once it is cooler
+    than about 80 keV. The rule is not tuned to that: it is the one in the review.
     Corrections to the weak rates, from radiation, the recoil of nucleons, and neutrinos that are
     still warmed a little, are left out. They would not help, as together they raise the helium, by
     1.84% (Pitrou et al., arXiv:1909.12046, Table 2).

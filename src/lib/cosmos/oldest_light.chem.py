@@ -593,7 +593,7 @@ def the_first_peak_is_at_220_and_not_at_302():
 
 @theorem
 def the_spots_hold_the_sky_flat_to_a_hundredth():
-    """Planck with BAO: 0.0007 +- 0.0019, so all of its bounds (3 errors, up to 0.0064) are under 0.01.
+    """Planck with BAO: 0.0007 +- 0.0019, so its bounds (3 errors, up to 0.0064) are under 0.01.
 
     That is what `flat_space` asks, and all that is tested: 0.0019 is the error of the
     measurement, not a limit that the theorem holds it to. The CMB alone gave -0.044, which
