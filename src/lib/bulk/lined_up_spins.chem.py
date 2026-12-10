@@ -309,7 +309,7 @@ def a_chain_agrees_in_the_ring_where_it_is_long_enough():
 
 @theorem
 def a_chain_has_no_order_at_any_temperature_above_zero():
-    """At J/kT = 3.9 spins still agree over about 1,200 spacings, but not 100,000 away."""
+    """At J/kT = 3.9 spins still agree over about 1,100 spacings, but not 100,000 away."""
     u = bond_ratio(_J, quantity("30 K"))
     return 100 < correlation_length(u) < 100_000 and correlation(u, 100_000) < exact("1e-30")
 
