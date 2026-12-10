@@ -289,7 +289,7 @@ def sustained_swing(a, b, low, high):
 
     Approximate: for the run of 60 time units in steps of a tenth, from a start a little off the
     steady point. It was tried at A of 1/2, 1, and 2 on the edges of B, and at A of 3/4, 3/2,
-    and 7/4 inside, and it holds in each. The ratio of highest to lowest was at least 2.8.
+    and 7/4 inside, and it holds in each. The ratio of highest to lowest was at least 2.7.
     """
     return low > 0 and high > 2 * low
 
