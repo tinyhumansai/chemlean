@@ -290,7 +290,7 @@ def test_a_band_that_is_crowded_makes_the_junction_and_mass_action_ranges_false(
     assert not bands.junction_voltage.applies(volts, ROOM, side, side * 2, ni, plenty, few)
     assert bands.mass_action.applies(side, ni**2 / side, ni, plenty, plenty)
     assert not bands.mass_action.applies(side, ni**2 / side, ni, few, plenty)
-    assert not bands.mass_action.applies(side, ni**2 / side, ni, plenty, few)
+    assert not bands.mass_action.applies(ni**2 / side, side, ni, plenty, few)
 
 
 def _simpson_of_the_debye_integrand(top: float, steps: int = 20000) -> float:

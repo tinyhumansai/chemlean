@@ -398,8 +398,8 @@ def a_current_that_leans_to_one_tip_radiates_the_sum_of_its_two_halves():
     """An even current and an odd one send out fields a quarter turn apart, so powers add.
 
     The cosine current of a half-wave dipole plus a current u times that, which is odd, radiates
-    the sum of what each radiates alone. A sum of only the cosine parts of the fields would give
-    42.26 ohm for the total where this gives 44.44.
+    the sum of what each radiates alone: 73.20 and 1.24 ohm make 74.44. A sum of only the cosine
+    parts of the fields would drop the odd part, and give 73.20 ohm for the total.
     """
     wavelength = quantity("1 m")
     half = wavelength / 2
