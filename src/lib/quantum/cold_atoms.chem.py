@@ -235,7 +235,8 @@ def trap_condensate_fraction(share, number, temperature, critical):
 
     Tc is the counted one, as `transition_temperature` gives it (Ketterle and van Druten, eq. 9
     and 11). Approximate: to 0.02 of the atoms. Counted, the formula is off by at most 0.0157 for
-    10,000 atoms, 0.0107 for 30,000 and 0.0071 for 100,000, most at 0.7 of Tc.
+    10,000 atoms, 0.0107 for 30,000 and 0.0071 for 100,000, most at 0.65 of Tc. With the formula's
+    `transition_temperature` in its place they are 0.0161, 0.0112 and 0.0074.
     """
     return abs(share - condensed_share(temperature, critical)) < exact("0.02")
 
