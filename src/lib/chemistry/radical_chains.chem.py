@@ -261,6 +261,14 @@ def _ceiling(heat, temperature):
     return _barriers.eyring_constant(heat, temperature, 2)
 
 
+def _refuses_outside_the_fit():
+    try:
+        chlorine_atom_on_methane(quantity("600 K"))
+    except ChemError as error:
+        return "200 K to 500 K" in str(error)
+    return False
+
+
 @theorem
 def iodine_cannot_carry_the_chain_and_chlorine_runs_far_below_its_ceiling():
     """An iodine atom is capped 1e19 times below what is measured for chlorine, on methane at 298 K.
@@ -279,6 +287,11 @@ def iodine_cannot_carry_the_chain_and_chlorine_runs_far_below_its_ceiling():
         iodine_cap < exact("1e-10") * per_second
         and measured_chlorine < chlorine_cap
         and iodine_cap < measured_chlorine / exact("1e15")
+        and measured_chlorine > exact("6.2e7") * per_second
+        and measured_chlorine < exact("6.9e7") * per_second
+        and chlorine_atom_on_methane(quantity("500 K"))
+        > 50 * chlorine_atom_on_methane(quantity("200 K"))
+        and _refuses_outside_the_fit()
         and a_step_climbs_at_least_its_heat(quantity("28 kJ/mol"), first_step_heat("Cl"))
         and not a_step_climbs_at_least_its_heat(quantity("3 kJ/mol"), first_step_heat("Cl"))
         and not a_step_climbs_at_least_its_heat(-1 * kj, first_step_heat("F"))

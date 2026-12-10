@@ -345,15 +345,15 @@ def _room_for_the_base(bromide, base, shares):
         not set(symbols) <= {"C", "H", "Br"}
         or symbols.count("Br") != 1
         or set(graph.orders.values()) != {1}
-        or len(graph.orders) >= len(graph.atoms)  # a ring, or a bond too many
+        or len(graph.orders) >= len(graph.atoms)  # a chain of n atoms has n - 1 bonds
         or len(ends) != 1
         or ions.atoms[ends[0]].element.symbol != "O"
+        or len(ions.neighbours[ends[0]]) != 1
     ):
         return False
-    (beside,) = [*ions.neighbours[ends[0]], None][:1]
+    (beside,) = ions.neighbours[ends[0]]
     return (
-        beside is not None
-        and ions.atoms[beside].element.symbol == "C"
+        ions.atoms[beside].element.symbol == "C"
         and _carbons_at(ions, beside) == 1
         and all(_carbons_at(graph, i) < 4 for i, symbol in enumerate(symbols) if symbol == "C")
     )
