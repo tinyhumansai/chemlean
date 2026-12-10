@@ -121,9 +121,17 @@ ionization_energy = -_hydrogen.energy(1, _isotopes.isotope(H, 1))
 """What it takes to pull the electron off a hydrogen atom, which is 13.6 eV."""
 
 
-def saha_share(density, temperature):
-    """The share of hydrogen that is ionized, for `density` atoms and ions together per volume."""
-    ratio = thermal_density(temperature) * exp(-ionization_energy / (_k * temperature)) / density
+# A free electron has 2 states, a proton 1, and the atom in its ground state 2 (the electron's).
+_WEIGHT = 2 * 1 / len(_hydrogen.states(1))
+
+
+def saha_share(density, temperature, weight=_WEIGHT):
+    """The share of hydrogen that is ionized, for `density` atoms and ions together per volume.
+
+    `weight` is the states of a free electron and an ion over those of the atom, which is 1.
+    """
+    ratio = weight * thermal_density(temperature) * exp(-ionization_energy / (_k * temperature))
+    ratio /= density
     return (sqrt(ratio**2 + 4 * ratio) - ratio) / 2
 
 
@@ -323,20 +331,27 @@ def waves_below_nine_megahertz_cannot_pass_a_layer_of_a_million_million_electron
 
 
 @theorem
-def hydrogen_is_a_third_ionized_at_20000_kelvin_and_not_at_all_at_300():
-    """Wikipedia (Saha ionization equation) gives 0.35 and 5e-115 for 2.69e25 atoms per cubic
-    metre. They come from the same equation, so this checks the algebra and the constants. It is
-    refused as a law, since only 1.3 electrons are in a Debye sphere there.
+def hydrogen_is_a_quarter_ionized_at_20000_kelvin_and_not_at_all_at_300():
+    """Wikipedia (Saha ionization equation) has 0.35 and 5e-115 for 2.69e25 atoms per cubic metre,
+    and sets the atom's weight equal to the ion's "as a simple example". That doubles the
+    equation, and it gives those numbers here. The atom's ground state has two states, as
+    `hydrogen` counts, and then 0.26 follows. There the Debye sphere has 1.3 electrons: refused.
 
-    The Boltzmann factor is that of `statistical_mechanics`, with the 13.6 eV of hydrogen.
+    The thermal wavelength of an electron at 298 K is 4.3179 nm (Wikipedia, Thermal de Broglie
+    wavelength). The Boltzmann factor is that of `statistical_mechanics`.
     """
     density, hot, cool = quantity("2.69e25 m^-3"), quantity("20000 K"), quantity("300 K")
-    factor = _statistical.boltzmann_ratio(ionization_energy, hot)
+    wavelength = quantity("4.3179 nm")
     share = saha_share(density, hot)
     return (
-        exact("0.345") < share < exact("0.355")
-        and exact("4.5e-115") < saha_share(density, cool) < exact("5.5e-115")
-        and agrees(factor, exp(-ionization_energy / (_k * hot)))
+        exact("0.345") < saha_share(density, hot, 2) < exact("0.355")
+        and exact("4.5e-115") < saha_share(density, cool, 2) < exact("5.5e-115")
+        and exact("0.26") < share < exact("0.27")
+        and abs(thermal_density(quantity("298 K")) * wavelength**3 - 1) < exact("0.001")
+        and agrees(
+            _statistical.boltzmann_ratio(ionization_energy, hot),
+            exp(-ionization_energy / (_k * hot)),
+        )
         and not saha_equation.applies(share, density, hot)
     )
 
