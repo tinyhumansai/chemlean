@@ -282,6 +282,8 @@ def swing(a, b, steps=600):
 
     if not a > 0 or not b > 0:
         raise ChemError(f"A and B must be above zero: they are {a} and {b}")
+    if steps < 2:
+        raise ChemError(f"the run needs at least 2 steps to have a second half: it has {steps}")
     path = _simulation.follow(rule, (a, b / a + 1), exact("1/10"), steps)
     late = [x for x, _ in path[steps // 2 :]]
     return min(late), max(late)

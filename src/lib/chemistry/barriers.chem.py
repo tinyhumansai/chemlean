@@ -197,6 +197,7 @@ def joined_mass(first, second):
 
 def zero_point_energy(wavenumber):
     """The energy per mole that a bond keeps at absolute zero: half a quantum of its swing."""
+    _not_below_zero(wavenumber=wavenumber)
     return _avogadro * _h * _c * wavenumber / 2
 
 
@@ -434,6 +435,7 @@ _water = measured("0.89(1) mPa s", "Wikipedia, Viscosity: about 0.89 mPa s at 25
 
 def stokes_einstein(radius, temperature, viscosity):
     """How fast a ball spreads in a liquid, from the drag on it (see `diffusion`)."""
+    _above_zero(radius=radius, temperature=temperature, viscosity=viscosity)
     return _diffusion.spread_rate(temperature, _diffusion.friction(viscosity, radius))
 
 
