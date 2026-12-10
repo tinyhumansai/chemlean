@@ -91,7 +91,7 @@ list of what was known.
 | What discovery needs | Chemlean today |
 | --- | --- |
 | A judge that cannot be fooled by rounding | Yes. Whole numbers stay exact, and other numbers carry a bound on their error. |
-| A judge that knows where a formula stops holding | Mostly. 169 laws in the library; many state their range, and a law outside its range raises an error. |
+| A judge that knows where a formula stops holding | Mostly. 178 laws in the library; many state their range, and a law outside its range raises an error. |
 | Formulas held against what they replace | Some. 14 formulas are compared with a simulation. Their cases are picked by the author. |
 | Things that move, under rules that we may change | Yes, with `world()` and `@rule`. It is slow: about a second for a thousand steps of three bodies. |
 | A way to propose candidates | No. |

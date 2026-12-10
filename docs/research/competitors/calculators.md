@@ -35,7 +35,7 @@ and everything else may be wrong. Psi4
 PySCF measures
 [how far it is from settled](https://github.com/pyscf/pyscf/blob/fa7a19080e779dd9f0a6d9e325211e094861738d/pyscf/scf/hf.py#L1216).
 
-**Chemlean does neither.** `Molecule` in
+**Chemlean does this in one place only.** `coupled_clusters` raises an error when its equations are not solved. `Molecule` in
 [`molecular_orbitals`](../../../src/lib/chemistry/molecular_orbitals.chem.py) runs a set number of rounds and answers.
 We measured on 2026-12-10 how far its equation is from being met at the end. The molecules that the library uses
 settle well: the largest remainder is about 0.0001. Others do not. For carbon monoxide with its atoms 5 bohr apart, the remainder is 0.51 after 60 rounds, and still
@@ -70,6 +70,11 @@ of two matrices before it multiplies them, and ITensor gives
 [each index a name](https://github.com/ITensor/ITensors.jl/blob/0b76d283550b25f9928a3f614cd0680ac90e0b95/src/index.jl#L354).
 A system of two and three states then cannot be taken for one of three and two. If only the total size is compared, both
 are six, and the answer looks fine.
+
+**Chemlean has this fault.** [`mixed_states`](../../../src/lib/quantum/mixed_states.chem.py) takes one part of a system out of
+the whole with `part(rho, sizes, keep)`, and compares only the total. We put a state with chances 1/3 and 2/3 together with
+one of 1/2, 3/8, and 1/8. Asked with sizes `(2, 3)`, `part` gives both back. Asked with `(3, 2)`, it gives 7/24, 3/8, 1/3 and 11/24,
+13/24. `is_state` accepts those, and they are wrong.
 
 ## Identities for every model
 
