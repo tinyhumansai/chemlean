@@ -1,6 +1,28 @@
 {
  "lean": "leanprover/lean4:v4.37.0-rc1",
  "files": {
+  "Leaving.lean": {
+   "fingerprint": "9bb0b47e7c7a4e864ecca448870ab7205d01062a4180f30cfb01be9b9ef586c4",
+   "theorems": [
+    "growth_is_the_change_of_length",
+    "change_of_one_over_length",
+    "neither_can_fail_first",
+    "a_leaver_keeps_its_speed",
+    "how_the_leaver_speeds_up",
+    "the_pull_is_small_from_afar",
+    "growth_changes_no_faster_than_the_pull",
+    "the_pull_on_the_leaver_is_bounded",
+    "the_leaver_goes_while_the_pair_is_close",
+    "the_energy_of_motion_splits",
+    "the_pair_stays_small",
+    "the_energy_stays_the_same",
+    "thrown_out",
+    "size_by_pairs",
+    "the_size_bends_up",
+    "the_size_outgrows_a_parabola",
+    "flies_apart"
+   ]
+  },
   "Together.lean": {
    "fingerprint": "8529bfae691e2c4441cdadd83360116c1ffc6cc9e3d4429b87623ad2e5ba7fdc",
    "theorems": [
