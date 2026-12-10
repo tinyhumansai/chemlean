@@ -334,9 +334,11 @@ def going_round_takes_the_time_of_the_formula_whatever_the_speed():
 def the_period_is_refused_for_a_fast_charge_and_a_wrong_one_is_false():
     """At a tenth of light's speed or more the range stops it, and half or double is false."""
     case = (_proton, _e, quantity("1 T"), quantity("1e5 m/s"))
+    fast = (_proton, _e, quantity("1 T"), quantity("1e8 m/s"))
     right = cyclotron_period(*case)
     return (
-        not cyclotron_law.applies(right, _proton, _e, quantity("1 T"), quantity("1e8 m/s"))
+        not cyclotron_law.applies(right, *fast)
+        and not cyclotron_period.applies(*fast)
         and cyclotron_law(right, *case)
         and not cyclotron_law(right / 2, *case)
         and not cyclotron_law(right * 2, *case)
