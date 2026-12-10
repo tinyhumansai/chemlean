@@ -86,7 +86,7 @@ def settled_cluster_weighs_what_its_galaxies_say(low, high, spread, radius):
     factor of 2, so this tells a rule that is wrong by a factor of 2 or more, and nothing finer.
     """
     estimate = virial_mass(spread, radius)
-    return estimate.most >= low and estimate.least <= high
+    return estimate.most >= low.least and estimate.least <= high.most
 
 
 _BTFR = "McGaugh 2012, AJ 143, 40, eq. 9: Mb = A Vf^4, A = 47 +- 6 Msun km^-4 s^4"
