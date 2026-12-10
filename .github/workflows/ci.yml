@@ -50,4 +50,4 @@ jobs:
 
       - run: uv run pytest ${{ matrix.coverage }}
 
-      - run: uv run chemlean src/lib examples
+      - run: uv run chemlean src/lib examples/*.chem.py examples/experiments

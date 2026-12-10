@@ -12,6 +12,8 @@ from chemlean.cli import main
 from chemlean.exactness import without_floats
 
 EXAMPLES = Path(__file__).parent.parent / "examples"
+# `examples/three_bodies` is open research: it takes minutes to hours, so nothing here runs it.
+CHECKED = sorted([*EXAMPLES.glob("*.chem.py"), *(EXAMPLES / "experiments").glob("*.chem.py")])
 HEADER = "from chemlean import *\n"
 
 
@@ -299,7 +301,7 @@ def test_the_printed_comment_is_read_as_utf8_whatever_the_locale() -> None:
     assert done.returncode == 0, done.stderr
 
 
-@pytest.mark.parametrize("path", sorted(EXAMPLES.rglob("*.chem.py")), ids=lambda path: path.name)
+@pytest.mark.parametrize("path", CHECKED, ids=lambda path: path.name)
 def test_each_example_starts_from_its_main_and_shows_what_it_prints(
     path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

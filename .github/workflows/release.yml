@@ -41,7 +41,7 @@ jobs:
 
       - run: uv run pytest --cov=chemlean
 
-      - run: uv run chemlean src/lib examples
+      - run: uv run chemlean src/lib examples/*.chem.py examples/experiments
 
       # The wheel is built from the source archive, so this tests both.
       - run: uv build
@@ -51,7 +51,7 @@ jobs:
           cp -r examples "$RUNNER_TEMP/examples"
           wheel="$(realpath dist/*.whl)"
           cd "$RUNNER_TEMP"
-          uvx --from "$wheel" chemlean examples
+          uvx --from "$wheel" chemlean examples/*.chem.py examples/experiments
 
       - uses: actions/upload-artifact@v7
         with:

@@ -56,7 +56,7 @@ uv run ruff format --check .
 uv run ruff check .
 uv run mypy
 uv run pytest --cov=chemlean
-uv run chemlean src/lib examples
+uv run chemlean src/lib examples/*.chem.py examples/experiments
 ```
 
 The site is a Vite app. It imports `docs/`, `examples/`, and `src/lib/` directly, so edit those
