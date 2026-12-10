@@ -22,9 +22,6 @@ _stars = use("stars")
 _statistical = use("statistical_mechanics")
 _solar = _stars.solar_mass
 
-_OROSZ = "Orosz et al., ApJ 794, 154 (2014)"
-_IXPE = "Majumder et al., MNRAS 527, 1739 (2024), table 2"
-
 
 def brightest(mass_):
     """The power at which light pushes gas away as hard as gravity pulls it in (Eddington).
@@ -147,10 +144,12 @@ def the_hottest_place_is_just_outside_the_inner_edge():
 
 @theorem
 def a_black_hole_in_the_next_galaxy_glows_as_hot_as_this_says():
-    """LMC X-3 has 6.98(56) suns, a turn of about 0.3, and shines at 0.27(1) of its limit.
+    """LMC X-3 has 6.98(56) suns (Orosz et al., ApJ 794, 154, 2014).
 
-    Its light has the colour of 1.09 keV. Electrons in the disc make it look hotter than it is,
-    by about 1.7, a factor that is quoted and not derived here (Shimura and Takahara, 1995).
+    It has a turn of about 0.3, shines at 0.27(1) of its limit, and its light has the colour of
+    1.09 keV (Majumder et al., arXiv:2309.06845). Electrons in the disc make it look hotter than it is,
+    by about 1.7, a factor that is quoted and not derived here (Shimura and Takahara,
+    ApJ 445, 780, 1995).
     With Newton's gravity for the disc, this comes to within a fifth.
     """
     mass_ = exact("6.98") * _solar
@@ -185,8 +184,9 @@ def a_quasar_eats_a_few_suns_a_year():
 def holes_need_time_to_grow():
     """At a tenth freed, 50 million years for each factor of e.
 
-    From 100 suns to a billion takes 800 million years without a pause. Quasars that heavy are
-    seen at about that age of the universe, and how they grew so fast is an open question.
+    From 100 suns to a billion takes 800 million years without a pause. One of 800 million suns is
+    seen when the universe was just 690 million years old (Banados et al., Nature 553, 473, 2018).
+    How it grew so fast is an open question.
     """
     each = growth_time(exact("1/10"))
     needed = each * log(exact(10) ** 7)
