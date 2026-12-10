@@ -1556,7 +1556,7 @@ def the_bounds_overlap_with_those_of_the_old_solver():
 def a_visitor_is_thrown_out():
     """A light body comes in at 1 m/s, passes a heavier pair, and leaves for ever at over 1.2.
 
-    The old solver finds the same, with the same body, in 264 steps in place of 52.
+    The old solver finds the same, with the same body, in 264 steps in place of 44.
     """
     start = _start(*_visitor)
     new, old = fate(start, _G), _fates.fate(start, _G, 400, bits=192)
