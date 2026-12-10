@@ -235,6 +235,14 @@ def kinetic_isotope_ceiling(observed, light, heavy, temperature):
 _h1, _d = _isotopes.isotope(H, 1).mass, _isotopes.isotope(H, 2).mass
 _c12, _cl = _isotopes.isotope(C, 12).mass, _isotopes.isotope(Cl, 35).mass
 _ch, _cd = measured("2860.751(1) cm^-1", _NIST), measured("2101.05(1) cm^-1", _CD)
+# An alkyl C-H stretch, for a bond in a bigger molecule: 2960 cm^-1, the highest of the peaks of a
+# methyl group, 2870 and 2960, from the table "Infrared spectroscopy correlation table" at
+# https://en.wikipedia.org/wiki/Infrared_spectroscopy_correlation_table (opened). The table
+# lists peaks and no error: 10 cm^-1 is assumed. Using the highest peak gives the highest ceiling.
+# The C-D stretch is the one that the mass law below gives, which is exact for the diatomics only
+# to 0.1% and is not tested for a methyl group, where it may be a few percent off.
+_methyl = measured("2960(10) cm^-1", "Wikipedia, Infrared spectroscopy correlation table")
+_methyl_d = _methyl * sqrt(joined_mass(_c12, _h1) / joined_mass(_c12, _d))
 
 
 @theorem
