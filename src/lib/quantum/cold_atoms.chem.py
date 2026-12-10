@@ -68,7 +68,7 @@ zeta_three_halves = _zeta_three_halves()
 
 def atom_is_boson(protons, neutrons):
     """Whether an atom is a boson: it has an even number of protons, neutrons, and electrons."""
-    if not (isinstance(protons, int) and isinstance(neutrons, int) and protons >= 1 >= 0 <= neutrons):
+    if not (isinstance(protons, int) and isinstance(neutrons, int) and protons >= 1 and neutrons >= 0):
         raise ChemError(
             f"an atom has a whole number of protons, 1 or more, and of neutrons, 0 or more: "
             f"it has {protons} and {neutrons}"
@@ -308,6 +308,13 @@ _chu_molasses = measured("240(1) uK", _NIST + ": Bell Laboratories sodium molass
 _lett_molasses = measured("40(1) uK", _NIST + ": NBS sodium molasses, six times lower")
 _helium_density = measured("0.145(1) g cm^-3", _VASILIEV) / _helium
 _lambda_point = measured("2.172(1) K", _VASILIEV)
+# The roton and the sound of helium 4, as Fetter gives them. He quotes each to its last digit and
+# no error, so one unit of it is taken as the error.
+_FETTER = "Fetter, arXiv:1203.3183, roton minimum and sound of superfluid helium 4"
+_roton_gap = measured("8.7(1) K", _FETTER) * _constants.boltzmann
+_roton_wave_number = measured("1.9(1)e10 m^-1", _FETTER)
+_roton_mass = measured("0.16(1)", _FETTER)
+_helium_sound = measured("240(10) m/s", _FETTER)
 
 
 @theorem
@@ -442,11 +449,11 @@ def helium_flows_below_60_metres_a_second():
     (arXiv:cond-mat/0611405) writes: 60 m/s, seen for ions at low pressure.
     """
     spectrum = roton_spectrum(
-        _constants.boltzmann * quantity("8.7 K"),
-        quantity("1.9e10 m^-1"),
-        exact("0.16"),
+        middle(_roton_gap),
+        middle(_roton_wave_number),
+        middle(_roton_mass),
         _helium,
-        quantity("240 m/s"),
+        middle(_helium_sound),
     )
     speed = landau_speed(spectrum)
     seen = measured(
