@@ -1,0 +1,21 @@
+# atoms
+
+Atoms: hydrogen and one-electron ions, how electrons fill shells, the periodic trends, and atoms with two or more electrons. It builds on `quantum` (`angular_momentum`, `dirac`, `identical_particles`, `magnetic_moments`, `matter_waves`, `schrodinger`), `foundations` (`constants`, `variation`), `nuclei` (`isotopes`), and `particles` (`particles`).
+
+| Program | What it claims |
+| --- | --- |
+| [`fine_structure`](fine_structure.chem.py) | The small splittings of hydrogen's levels: fine structure, the Lamb shift, and hyperfine structure (the 21 cm line). |
+| [`hydrogen`](hydrogen.chem.py) | One electron around a nucleus: the Rydberg formula, allowed transitions, and the quantum numbers n, l, and m. |
+| [`many_electrons`](many_electrons.chem.py) | Atoms with any number of electrons, from the Schroedinger equation, with a check on predicted ionization energies. |
+| [`periodic_trends`](periodic_trends.chem.py) | How ionization energy and atom size change across the first twenty elements. |
+| [`shells`](shells.chem.py) | How electrons fill a neutral atom in its lowest state: exclusion, the filling rule, and its exceptions. |
+| [`two_electrons`](two_electrons.chem.py) | Helium, its relatives, and the hydride ion, with an upper bound on the energy from a variational search. |
+
+## How to check
+
+```sh
+uv run chemlean src/lib/atoms
+```
+
+Library programs print nothing and have no `@main`. They are used by other programs with
+`use("name")`, not run.

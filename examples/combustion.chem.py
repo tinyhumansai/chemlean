@@ -31,6 +31,14 @@ def nothing_lost():
     return conserved(vessel, after)
 
 
+# Prints:
+#
+#     H2O
+#       atoms: H: 2, O: 1
+#       charge: 0
+#       mass: 18.015 g/mol
+#     C3H8 + 5 O2 -> 3 CO2 + 4 H2O
+#
 @main
 def burn_methane():
     propane = molecule(C * 3 + H * 8)

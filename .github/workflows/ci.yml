@@ -1,11 +1,16 @@
 name: CI
 
+# A branch is checked through its pull request. Checking each push to it as well did everything twice.
 on:
   push:
+    branches: [main]
   pull_request:
+  workflow_dispatch:
 
+# A new commit to a pull request replaces the run of the one before. Each commit on main is a group of
+# its own, so that a merge never cancels the checks of the last one.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
 permissions:
@@ -18,7 +23,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python: ["3.11", "3.14"]
+        include:
+          # Measuring coverage doubles the time on 3.11, which has no fast way to do it. Both run
+          # every test, and the measure is the same on either.
+          - python: "3.11"
+          - python: "3.14"
+            coverage: --cov=chemlean
     env:
       UV_PYTHON: ${{ matrix.python }}
     steps:
@@ -38,6 +48,6 @@ jobs:
 
       - run: uv run mypy
 
-      - run: uv run pytest --cov=chemlean
+      - run: uv run pytest ${{ matrix.coverage }}
 
       - run: uv run chemlean src/lib examples

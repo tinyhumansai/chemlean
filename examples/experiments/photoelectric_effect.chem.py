@@ -69,6 +69,13 @@ def freed_electrons_are_slow_enough_for_newton():
     return mechanics.energy_of_motion(energy, electron.mass, speed)
 
 
+# Prints:
+#
+#     violet: electrons with 1.149604961 eV
+#     blue: electrons with 0.8052044096 eV
+#     green: electrons with 0.3893244987 eV
+#     red: no electrons
+#
 @main
 def shine_each_colour():
     for name, wavelength in colours.items():

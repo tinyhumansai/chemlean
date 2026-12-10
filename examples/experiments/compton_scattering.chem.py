@@ -45,6 +45,7 @@ def electron_mass(before, after, angle):
 
 
 weights = [electron_mass(*run) for run in runs]
+rest = simulation.middle(electron.mass * c**2)
 
 
 def hit(energy, level):
@@ -52,19 +53,22 @@ def hit(energy, level):
 
     `level` is the cosine of the angle. Whatever the light loses, the electron must have gained, and
     its momentum is what is missing from that of the light. One energy fits both. It is found here
-    by halving the range 60 times.
+    by halving the range 60 times, in whole numbers of steps, 2^64 of which are the energy it had.
     """
-    rest = simulation.middle(electron.mass * c**2)
-    low, high = 0 * energy, energy
+    weight = rest / energy
+    all_, still, turn = 2**64, round(weight.value * 2**64), round(level * 2**64)
+    low, high = 0, all_
 
     def too_much(kept):
-        pushed = energy**2 + kept**2 - 2 * energy * kept * level  # Its momentum, squared.
-        return (energy - kept + rest) ** 2 < pushed + rest**2
+        pushed = all_ * all_ + kept * kept - 2 * kept * turn  # Its momentum, squared.
+        whole = all_ - kept + still
+        return whole * whole < pushed + still * still
 
     for _ in range(60):
-        half = simulation.middle((low + high) / 2)
+        half = (low + high) // 2
         low, high = (low, half) if too_much(half) else (half, high)
-    return low
+    # Where the halving ends rests on the mass of the electron, which was measured.
+    return energy * Quantity(exact(low) / all_, measured=weight.measured)
 
 
 def likely(energy, kept, level):
@@ -107,7 +111,6 @@ def each_hit_keeps_energy_and_momentum():
     energy = simulation.middle(light.photon_energy(exact("0.022") * angstrom))
     level, side = exact("1/2"), sqrt(exact("3/4"))
     kept = hit(energy, level)
-    rest = simulation.middle(electron.mass * c**2)
     ahead, across = (energy - kept * level) / c, kept * side / c
     moving = sqrt(rest**2 + (ahead**2 + across**2) * c**2)
     return abs((energy + rest) / (kept + moving) - 1) < exact("1e-12") and (
@@ -201,6 +204,18 @@ def an_atom_is_too_heavy_to_show_it():
     return scattering.longer_by(pi / 2) > 20_000 * scattering.longer_by(pi / 2, carbon)
 
 
+# Prints:
+#
+#      90 degrees: 0.708 to 0.73   gives 1.00e-30 kg
+#      45 degrees: 0.022 to 0.03   gives 8.09e-31 kg
+#      90 degrees: 0.022 to 0.043  gives 1.05e-30 kg
+#     135 degrees: 0.022 to 0.068  gives 8.20e-31 kg
+#     electron:                    9.11e-31 kg
+#     X-rays shot here, at  90: 0.7321, Compton saw 0.73
+#     gamma  shot here, at  45: 0.0292, Compton saw 0.03
+#     gamma  shot here, at  90: 0.0459, Compton saw 0.043
+#     gamma  shot here, at 135: 0.0634, Compton saw 0.068
+#
 @main
 def weigh_the_electron_with_light():
     for (before, after, angle), weight in zip(runs, weights, strict=True):

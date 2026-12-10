@@ -61,6 +61,12 @@ def about_one_electron_in_170_crosses_above_an_atom():
     return 55 < expected < 62 and abs(crossed - expected) < 4 * sqrt(expected)
 
 
+# Prints:
+#
+#     49 of 10000 electrons crossed the gap above an atom
+#     surface: __o___o__
+#     current: 1 1 77 1 1 1 77 1 1
+#
 @main
 def scan_a_surface():
     print(f"{crossed} of 10000 electrons crossed the gap above an atom")

@@ -10,11 +10,14 @@ where it cannot drift.
 ```text
 docs/
 ├── README.md      # this index
+├── learn.md       # a tour for newcomers, with programs to change and check
 ├── specs/         # behavior and architecture specifications
 ├── adr/           # architecture decision records, numbered and immutable
 └── research/      # what everyone else tried, and what to learn from it
 ```
 
+- **[`learn.md`](learn.md)** — the place to start. Every program in it is run by
+  `tests/test_docs.py`; mark one that is meant to fail with ` ```python fails `.
 - **[`specs/`](specs/README.md)** — one file per feature, module, or subsystem,
   describing its behavior, public surface, invariants, and acceptance criteria.
 - **`adr/`** — a dated record per significant decision. Use

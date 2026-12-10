@@ -211,6 +211,15 @@ def not_all_the_oxygen_was_used():
     return gas_most / air_before < exact("0.2095")
 
 
+# Prints:
+#
+#     to make the flakes: 2 Hg + O2 -> 2 HgO
+#     to undo it:         2 HgO -> 2 Hg + O2
+#     mercury in the flakes: 92.2% weighed, 92.6% from atoms
+#     oxygen in the bell, as a share of the air, while the mercury is kept hot:
+#       21.0%, 11.0%, 1.0%, 0.0%, 0.0%, 0.0%, 0.0%, 0.0%, 0.0%
+#     above 452 degrees the flakes fall apart in air
+#
 @main
 def heat_the_mercury():
     print(f"to make the flakes: {burn}")

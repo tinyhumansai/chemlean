@@ -113,6 +113,15 @@ def in_kilojoules(energy):
     return f"{float((energy / quantity('1 kJ/mol')).value):.1f} kJ/mol"
 
 
+# Prints:
+#
+#     benzene: -228.32149 hartrees, with -21.8 kJ/mol from three at once
+#     methane: -39.80517 hartrees, with -0.3 kJ/mol from three at once
+#     ethane: -78.45229 hartrees, with -1.3 kJ/mol from three at once
+#     ethylene: -77.23404 hartrees, with -1.7 kJ/mol from three at once
+#     C6H6 + 6 CH4 -> 3 C2H6 + 3 C2H4 takes 245.4 kJ/mol
+#     measured: 276.7 kJ/mol
+#
 @main
 def take_benzene_apart():
     for name, energy in energies.items():

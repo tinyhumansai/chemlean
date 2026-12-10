@@ -1,0 +1,39 @@
+# tests
+
+One file per area. Tests are deterministic and offline.
+
+| File | Covers |
+| --- | --- |
+| `test_amplitudes.py` | Complex quantum amplitudes: arithmetic, phases, comparison. |
+| `test_balls.py` | The bounds of inexact arithmetic, checked against exact fractions. |
+| `test_bonding.py` | Drawing molecules with bonds, and telling them apart. |
+| `test_checker.py` | Checking programs: problems found, examples, `@main`, exactness rewriting. |
+| `test_chemistry.py` | Building molecules, mixtures, and reactions out of variables. |
+| `test_error_bounds.py` | How quantities that are not exact combine, compare, and print. |
+| `test_evidence.py` | What passing claims rest on, and when agreement is too weak to count. |
+| `test_functions.py` | Roots, exponentials, logarithms, and waves, against published digits. |
+| `test_graphs.py` | Telling graphs apart, where symmetry or size makes it hard. |
+| `test_language.py` | The vocabulary of the language: elements, units, theorems, laws. |
+| `test_library.py` | `use`, and that the whole library of laws in `src/lib/` checks. |
+| `test_molecules.py` | Common molecules that need no definition. |
+| `test_notation.py` | Reading SMILES and InChI, and writing SMILES. |
+| `test_reductions.py` | Formulas that stand in for raw physics, and how they are held against it. |
+| `test_things.py` | Things that exist, and drawing outcomes at random. |
+| `test_units.py` | Exact quantities with units. |
+| `test_world.py` | The map in `docs/specs/world.md` and the library must tell the same story. |
+
+## Running
+
+From the repository root:
+
+```sh
+uv run pytest --cov=chemlean                                   # everything, with coverage
+uv run pytest tests/test_graphs.py                             # one file
+uv run pytest tests/test_graphs.py::test_name_of_the_test      # one test
+```
+
+## Rules
+
+- Name tests after behavior: `test_rejects_floats_before_running_anything`.
+- Cover failure paths, including the message. Every bug fix starts with a failing test.
+- CI requires 90% line coverage overall.

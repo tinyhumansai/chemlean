@@ -1,0 +1,37 @@
+# Examples
+
+Complete programs, checked in CI. Start with `combustion.chem.py`: it is the shortest tour of
+the language.
+
+```sh
+uv run chemlean examples/combustion.chem.py   # check one program, then run its @main
+uv run chemlean examples                      # check them all
+```
+
+Each program starts from its `@main` function, which is called last, and only if every
+claim in the file held. Look for the comment `# Prints:` just above `@main`: it shows exactly
+what the program prints, so you can see the result without running anything. A test runs each
+program and fails if that comment is out of date.
+
+| Program | What it shows |
+| --- | --- |
+| [`combustion.chem.py`](combustion.chem.py) | Burning methane. Check this with `uv run chemlean examples/combustion.chem.py`. |
+| [`benzene.chem.py`](benzene.chem.py) | How much stronger benzene is than its bonds, from its nuclei and electrons. Takes about a minute. |
+| [`common_molecules.chem.py`](common_molecules.chem.py) | Unit tests for common molecules, one claim per line. |
+| [`heating_water.chem.py`](heating_water.chem.py) | Building on the library: how much methane does it take to heat a bath? |
+| [`redox.chem.py`](redox.chem.py) | Ions, half-reactions, and isomers. |
+| [`shortcuts.chem.py`](shortcuts.chem.py) | Why formulas are worth having: they give what nature does without following every step. |
+| [`world_in_time.chem.py`](world_in_time.chem.py) | Sand sinks through whirling water, followed through time and back to the start. |
+
+## Experiments
+
+[`experiments/`](experiments/README.md) holds famous experiments, each one run against the
+library in `src/lib/`.
+
+## Writing a new example
+
+- Give it a docstring that says what it shows.
+- Put every claim in a `@theorem`, a `@law`, or a top-level `assert`, with a comment on where
+  any measured number comes from.
+- Print only from the function marked `@main`, and copy what it prints into a `# Prints:`
+  comment above it. `uv run pytest tests/test_checker.py -k prints` tells you if it differs.

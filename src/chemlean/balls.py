@@ -75,6 +75,7 @@ def multiply(a: Ball, b: Ball) -> Ball:
 def scale(a: Ball, top: int, bottom: int) -> Ball:
     """The product of a ball and an exact fraction."""
     middle, radius, exponent = a[0] * top, a[1] * abs(top), a[2]
+    # A power of two only moves the exponent, so nothing is rounded.
     if bottom & (bottom - 1) == 0:
         return rounded(middle, radius, exponent - bottom.bit_length() + 1)
     size = max(middle.bit_length(), radius.bit_length()) - bottom.bit_length()
@@ -87,6 +88,7 @@ def inverse(a: Ball) -> Ball:
     """One over a ball, which must not hold zero."""
     middle, radius, exponent = a
     size = abs(middle)
+    # Enough bits that the quotient keeps PRECISION + _SPARE significant ones.
     shift = size.bit_length() + PRECISION + _SPARE
     found = (1 << shift) // size
     # |1/(m + s) - 1/m| = |s| / (m |m + s|), which is largest when s brings m nearest to zero.

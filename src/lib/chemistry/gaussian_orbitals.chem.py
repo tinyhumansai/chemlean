@@ -419,9 +419,9 @@ class Integrals:
         return total
 
     def _single(self, pair, spots):
-        pulls, found = self._pulls(pair), self._moments(pair)
+        pulls = self._pulls(pair)
         for f, (i, j) in enumerate(spots):
-            overlap, motion, *places = found[f]
+            overlap, motion, *places = self._moments(pair, f)
             (shared, e), (moving, g) = _variation.span(overlap), _variation.span(motion)
             self.off = max(self.off, e, g + pulls[1])
             self.overlaps[i][j] = self.overlaps[j][i] = shared
@@ -431,43 +431,58 @@ class Integrals:
                 self.off = max(self.off, e)
                 self.places[axis][i][j] = self.places[axis][j][i] = value
 
-    def _moments(self, pair):
-        """For each two functions: their overlap, their energy of motion, and their mean place.
+    def _moments(self, pair, f):
+        """The overlap of two functions, their energy of motion, and their mean place.
 
         Each is a fraction times e^(-k) (pi / p)^(3/2), for each two Gaussians.
         """
         first, second = pair.first, pair.second
-        totals = [[exact(0)] * 5 for _ in pair.functions]
-        for number, (p, middle) in enumerate(pair.charges):
+        m, n = pair.functions[f]
+        sums = [exact(0)] * 5
+        for number, (a, b, lines) in enumerate(self._lines(pair)):
             i, j = divmod(number, len(second.exponents))
-            a, b = exact(first.exponents[i]) / _FINE, exact(second.exponents[j]) / _FINE
-            lines = [
-                _line(
-                    exact(middle[k] - p * first.place[k]) / (p * _GRID),
-                    exact(middle[k] - p * second.place[k]) / (p * _GRID),
-                    1 / (2 * (a + b)),
-                )
+            plain = [lines[k][m[k]][n[k]] for k in range(3)]
+            # Half the product of the two slopes, along each axis.
+            moving = [_slopes(lines[k], m[k], n[k], a, b) / 2 for k in range(3)]
+            moved = [
+                lines[k][m[k] + 1][n[k]] + exact(first.place[k]) / _GRID * plain[k]
                 for k in range(3)
             ]
-            for f, (m, n) in enumerate(pair.functions):
-                plain = [lines[k][m[k]][n[k]] for k in range(3)]
-                # Half the product of the two slopes, along each axis.
-                moving = [_slopes(lines[k], m[k], n[k], a, b) / 2 for k in range(3)]
-                moved = [
-                    lines[k][m[k] + 1][n[k]] + exact(first.place[k]) / _GRID * plain[k]
-                    for k in range(3)
-                ]
-                shares = [plain[0] * plain[1] * plain[2]]
-                shares.append(sum(_swapped(plain, k, moving[k]) for k in range(3)))
-                shares += [_swapped(plain, k, moved[k]) for k in range(3)]
-                if not any(shares):
-                    continue
-                weight = first.weights[sum(m)][i] * second.weights[sum(n)][j]
-                size = exact(weight) / _WEIGHT**2 * self._fall(pair, number)
-                totals[f] = [
-                    total + size * share for total, share in zip(totals[f], shares, strict=True)
-                ]
-        return totals
+            shares = [plain[0] * plain[1] * plain[2]]
+            shares.append(sum(_swapped(plain, k, moving[k]) for k in range(3)))
+            shares += [_swapped(plain, k, moved[k]) for k in range(3)]
+            if not any(shares):
+                continue
+            weight = first.weights[sum(m)][i] * second.weights[sum(n)][j]
+            size = exact(weight) / _WEIGHT**2 * self._fall(pair, number)
+            sums = [total + size * share for total, share in zip(sums, shares, strict=True)]
+        return sums
+
+    def _lines(self, pair):
+        """Two Gaussians and their means along each axis, for each two that make up a pair.
+
+        They do not depend on which two functions of the pair are asked about, so they are kept.
+        """
+        if not hasattr(pair, "lines"):
+            first, second = pair.first, pair.second
+            # The slope of a function has one more power than the function itself.
+            most = [max(map(sum, shell.kinds)) + 1 for shell in (first, second)]
+            pair.lines = []
+            for number, (p, middle) in enumerate(pair.charges):
+                i, j = divmod(number, len(second.exponents))
+                a, b = exact(first.exponents[i]) / _FINE, exact(second.exponents[j]) / _FINE
+                ahead, behind = (
+                    [
+                        exact(x - p * y) / (p * _GRID)
+                        for x, y in zip(middle, shell.place, strict=True)
+                    ]
+                    for shell in (first, second)
+                )
+                half = 1 / (2 * (a + b))
+                pair.lines.append(
+                    (a, b, [_line(ahead[k], behind[k], half, *most) for k in range(3)])
+                )
+        return pair.lines
 
     def _fall(self, pair, number):
         """e^(-a b R^2 / p) (pi / p)^(3/2) for two Gaussians."""
@@ -558,11 +573,11 @@ def _swapped(values, axis, other):
     return result
 
 
-def _line(ahead, behind, half):
-    """The mean of x^m x^n about two places, for m and n up to 3, over a Gaussian between."""
-    table = [[exact(1)] + [exact(0)] * 3 for _ in range(4)]
-    for m in range(4):
-        for n in range(4):
+def _line(ahead, behind, half, most_m, most_n):
+    """The mean of x^m x^n about two places, up to the given m and n, over a Gaussian between."""
+    table = [[exact(1)] + [exact(0)] * most_n for _ in range(most_m + 1)]
+    for m in range(most_m + 1):
+        for n in range(most_n + 1):
             if m:
                 value = ahead * table[m - 1][n]
                 value += half * (m - 1) * table[m - 2][n] if m > 1 else 0

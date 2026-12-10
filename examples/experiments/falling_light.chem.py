@@ -121,6 +121,14 @@ def moving_the_source_at_under_a_micrometre_a_second_undoes_it():
     )
 
 
+# Prints:
+#
+#     change over the tower: 2.453e-15
+#     measured, both ways:   4.900095e-15 ± 1.9e-16
+#     computed, both ways:   4.906e-15
+#     wavelength of the ray: 86.1 pm
+#     counted here:          4.904e-15 +- 7e-18
+#
 @main
 def count_the_rays():
     print(f"change over the tower: {float(gain.value):.3e}")

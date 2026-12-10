@@ -58,6 +58,12 @@ def the_muon_sees_a_shorter_mountain():
     )
 
 
+# Prints:
+#
+#     of 563 muons, 412 were counted at sea level
+#     simulated without relativity: 25
+#     simulated with relativity:    409
+#
 @main
 def count_muons_at_sea_level():
     print(f"of {on_the_mountain} muons, {at_sea_level} were counted at sea level")
