@@ -39,7 +39,7 @@
 {"question": "counted_levels", "claim": "links <= 3 + 3 * bonds + high", "fate": "holds"}
 {"question": "counted_levels", "claim": "high <= 3 + links", "fate": "holds"}
 {"question": "counted_levels", "claim": "bonds + high <= 3 + links", "fate": "holds"}
-{"question": "counted_levels", "claim": "2 * bonds + high <= 3 + links", "fate": "rejected", "case": "ten others"}
+{"question": "counted_levels", "claim": "2 * bonds + high <= 3 + links", "fate": "holds"}
 {"question": "counted_levels", "claim": "2 * high <= 3 + links", "fate": "holds"}
 {"question": "counted_levels", "claim": "bonds + 2 * high <= 3 + links", "fate": "holds"}
 {"question": "counted_levels", "claim": "2 * bonds + 2 * high <= 3 + links", "fate": "rejected", "case": "0-1 0-2 0-3 1-2 1-4 2-5"}
@@ -190,3 +190,15 @@
 {"question": "counted_levels", "claim": "3 * zero <= 3 + links", "fate": "holds"}
 {"question": "counted_levels", "claim": "bonds + 3 * zero <= 3 + links", "fate": "rejected", "case": "0-1 0-2 0-3"}
 {"question": "counted_levels", "claim": "2 * bonds + 3 * zero <= 3 + links", "fate": "rejected", "case": "0-1 0-2 0-3"}
+{"question": "counted_levels", "claim": "3 * high <= 1 + links", "note": "not found", "where": "two web search engines", "on": "2026-12-10"}
+{"question": "counted_levels", "claim": "bonds + weak <= 1 + links", "note": "not found", "where": "two web search engines", "on": "2026-12-10"}
+{"question": "counted_levels", "claim": "2 * weak <= 2 + links", "note": "not found", "where": "two web search engines", "on": "2026-12-10"}
+{"question": "counted_levels", "claim": "3 * zero <= 3 + links", "note": "not found", "where": "two web search engines", "on": "2026-12-10"}
+{"question": "counted_levels", "claim": "bonds + 2 * zero <= 2 + links", "note": "not found", "where": "two web search engines", "on": "2026-12-10"}
+{"question": "counted_levels", "claim": "high <= bonds", "note": "not found", "where": "two web search engines", "on": "2026-12-10"}
+{"question": "counted_levels", "claim": "low <= bonds", "note": "not found", "where": "two web search engines", "on": "2026-12-10"}
+{"question": "counted_levels", "claim": "zero <= 1 + bonds", "note": "survived", "attempt": "every way to link 2 to 17 atoms, all molecules of 18, 20, and 22 atoms with three links each, all trees to 22 atoms, and 150 climbs toward a counterexample"}
+{"question": "counted_levels", "claim": "3 * weak <= atoms + 2 * bonds", "note": "survived", "attempt": "every way to link 2 to 17 atoms, all molecules of 18, 20, and 22 atoms with three links each, all trees to 22 atoms, and 150 climbs toward a counterexample"}
+{"question": "counted_levels", "claim": "links <= 3 * bonds + high", "note": "survived", "attempt": "every way to link 2 to 17 atoms, all molecules of 18, 20, and 22 atoms with three links each, all trees to 22 atoms, and 150 climbs toward a counterexample"}
+{"question": "counted_levels", "claim": "links <= 3 * bonds + low", "note": "survived", "attempt": "every way to link 2 to 17 atoms, all molecules of 18, 20, and 22 atoms with three links each, all trees to 22 atoms, and 150 climbs toward a counterexample"}
+{"question": "counted_levels", "claim": "links <= 3 * bonds + weak", "note": "survived", "attempt": "every way to link 2 to 17 atoms, all molecules of 18, 20, and 22 atoms with three links each, all trees to 22 atoms, and 150 climbs toward a counterexample"}

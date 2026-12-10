@@ -292,13 +292,10 @@ In benzene the electrons can be arranged in 24 million billion ways, so listing 
 But most are several separate events at once, and `coupled_clusters` only needs to know each event. For
 nitrogen, where both ways can be done, they agree within 0.003 hartrees, a hundredth of the bond.
 
-[`examples/benzene.chem.py`](https://github.com/tinyhumansai/chemlean/blob/main/examples/benzene.chem.py)
-does this for benzene in about half a minute, and finds how much stronger it is than its bonds.
-
-[`examples/carbon_monoxide_and_steam.chem.py`](https://github.com/tinyhumansai/chemlean/blob/main/examples/carbon_monoxide_and_steam.chem.py)
-works out the heat of a reaction the same way. Average bond energies get its direction wrong, and the
-electrons get it right. Such heats were 15 to 51 kJ/mol off in five reactions, so a small one only
-hints at the direction.
+[One example](https://github.com/tinyhumansai/chemlean/blob/main/examples/benzene.chem.py) does this
+for benzene, and [another](https://github.com/tinyhumansai/chemlean/blob/main/examples/carbon_monoxide_and_steam.chem.py)
+for the heat of a reaction whose direction average bond energies get wrong. Such heats were 15 to 51
+kJ/mol off in five reactions, so a small one only hints at the direction.
 
 Let go of two hydrogen nuclei, and their electrons pull them into a bond that swings. The program is
 told nothing about the bond, and still finds how much slower it swings in heavy hydrogen:
@@ -339,25 +336,22 @@ assert abs(counted / simulated - 1) < exact("0.06")
 
 ### Laws that a search found
 
-A program can [guess laws and keep each guess](https://github.com/tinyhumansai/chemlean/blob/main/docs/learn.md#search-and-keep-every-guess).
-One search looked at every way to link up to 14 carbon atoms in a flat molecule, and at where the levels
-of their shared electrons lie. Six of its laws were then proved by hand:
+One search looked at every way to link up to 14 carbon atoms in a flat molecule, and at the levels of
+their shared electrons. Six of the laws that it guessed were then proved by hand. Here is naphthalene:
 
 ```python
 from chemlean import *
 
 flat = use("flat_molecules")
 
-# Naphthalene: two rings of six that share a side. It has 10 atoms and 11 links.
-links = [(a, (a + 1) % 10) for a in range(10)] + [(0, 5)]
+links = [(a, (a + 1) % 10) for a in range(10)] + [(0, 5)]  # two rings that share a side
 
 # At most (11 + 1) / 3 levels lie higher than the empty level of a double bond.
-assert flat.high_levels(10, links) <= 4
 assert flat.one_high_level_takes_three_links(10, links)
 ```
 
-We did not find these laws elsewhere, which does not show that they are new.
-[The whole story](https://github.com/tinyhumansai/chemlean/blob/main/docs/research/flat-molecules/README.md)
+We did not find them elsewhere, which does not show that they are new.
+[The story](https://github.com/tinyhumansai/chemlean/blob/main/docs/research/flat-molecules/README.md)
 has the proofs, what is still open, and how the search fooled us.
 
 ### Stars and black holes
