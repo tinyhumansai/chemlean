@@ -4,13 +4,12 @@ A diatomic molecule turns as a rigid rotor and swings along its bond, and each h
 light can join. The levels set where the lines are: rotational lines, the two branches of a
 swing-and-turn band with a gap in the middle, which line is strongest at a temperature, the shift
 of lines when an atom is replaced by an isotope, and where a Morse curve says the bond breaks.
-Selection rules come from `angular_momentum`, and the shift of a
-proton in a magnet from `magnetic_moments`.
+Selection rules come from `angular_momentum`, bond lengths from `moving_nuclei`, and the shift of
+a proton in a magnet from `magnetic_moments`.
 
 Wavenumbers are in waves per length, as spectroscopists write them. The constants of CO, HCl, and
 DCl are measured; their bounds are an assumption (one unit in the last digit given), since the
-table states none. Not covered here: Raman line strengths, colour, and the wavelengths of solutions
-measured in a lab.
+table states none. Not covered here: Raman line strengths, band intensities, and colour.
 """
 
 from chemlean import *
@@ -45,7 +44,7 @@ dcl_turn = measured("5.448794(1) cm^-1", _DCL)
 # Energy to pull the atoms apart from the lowest level, from heats of formation at 0 K of the
 # molecule and its atoms: NIST-JANAF tables C-093, C-003, O-001, H-001, Cl-001, Cl-026 at
 # https://janaf.nist.gov/tables/. They give no error, so 0.5 kJ/mol is assumed.
-_JANAF = "NIST-JANAF tables, https://janaf.nist.gov/tables/C-093.txt, C-003, O-001, H-001, Cl-001, Cl-026"
+_JANAF = "NIST-JANAF tables at https://janaf.nist.gov/tables/: C-093, C-003, O-001, H-001, Cl-001, Cl-026"
 co_dissociation = measured("1071.78(17) kJ/mol", _JANAF)
 hcl_dissociation = measured("427.78(17) kJ/mol", _JANAF)
 
