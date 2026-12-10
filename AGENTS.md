@@ -57,6 +57,24 @@ npm run build
 
 Never skip, ignore, or delete a failing test to make a command pass.
 
+## No Cheap Tricks
+
+Do not hack things up, here or in the library. No hot fixes and no shortcuts.
+
+- **Find the root cause first.** Before changing code to fix a bug, be able to say what is wrong,
+  where it starts, and why it was not caught. Reproduce it with a failing test, fix it where it
+  starts, and look for the same mistake elsewhere. Write the root cause in the pull request.
+- **Never treat the symptom.** Do not special-case the failing input, catch and drop an error,
+  retry until it works, or add a fallback that hides the problem.
+- **Never bend a claim until it passes.** Do not widen a tolerance, raise an uncertainty, drop a
+  data point, or weaken a theorem because it is false. Find out which is wrong: the
+  measurement, the formula, its range, or the language. If nature disagrees with the formula, say
+  so in the program.
+- **Never assume what you set out to show.** An experiment compares a formula with a measurement
+  that did not use it. Numbers come from the source, not from the formula worked backwards. Say
+  so if the two are not fully independent.
+- If the proper fix is too large for the change at hand, stop and say so. Do not leave a hack.
+
 ## Rules Specific To This Project
 
 - **Stay exact, or bound the error.** Use `int`, `Fraction`, and `Quantity`. An inexact
