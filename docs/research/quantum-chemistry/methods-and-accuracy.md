@@ -84,7 +84,7 @@ what the test set shares with training.
 | --- | --- | --- | --- |
 | ANI-1 | [2017](https://doi.org/10.1039/C6SC05720A) | DFT; later ANI-1ccx on coupled cluster ([2020](https://doi.org/10.1038/s41597-020-0473-z)) | ANI-2x 4.41 kcal/mol MAE on Wiggle150 |
 | MACE-OFF23 | [2025](https://doi.org/10.1021/jacs.4c07099) | SPICE, ωB97M-D3BJ | authors report about 0.3 kcal/mol mean barrier error on biaryl torsions against coupled cluster, where the training DFT itself has 0.2 |
-| AIMNet2 | [2025](https://doi.org/10.1039/d4sc08572h) | ωB97M-D3/def2-TZVPP and B97-3c, 14 elements, charged and neutral | 2.39 kcal/mol MAE on Wiggle150, "particularly robust among the NNPs surveyed" ([Brew et al.](https://doi.org/10.1021/acs.jctc.5c00015)) |
+| AIMNet2 | [2025](https://doi.org/10.1039/d4sc08572h) | ωB97M-D3/def2-TZVPP and B97-3c references, neutral and charged | 2.39 kcal/mol MAE on Wiggle150, "particularly robust among the NNPs surveyed" ([Brew et al.](https://doi.org/10.1021/acs.jctc.5c00015)) |
 | UMA (Meta FAIR) | [2025](https://arxiv.org/abs/2506.23971) | about half a billion structures, including OMol25 | best of 15 to 17 models on 9,017 reaction pathways: 96.4% of 3,713 CHNO barriers within 1 kcal/mol of DFT ([Ellis et al. 2026](https://doi.org/10.26434/chemrxiv.15012574/v1), preprint) |
 | OMol25 baselines (eSEN) | [2025](https://arxiv.org/abs/2505.08762) | more than 140 million ωB97M-V/def2-TZVPD calculations, 83 elements | authors report at most 1 kcal/mol on Wiggle150, a level only ωB97M-V and two double hybrids reached |
 
@@ -98,7 +98,7 @@ Independent evaluations in 2026:
   ran at 0.56 steps per second on 774 atoms, against 53 for AIMNet2 on one H100.
 - On 21 noncovalent-interaction sets at or near CCSD(T)/CBS, errors were mostly under 1
   kcal/mol, but every model had large errors on the supramolecular S12L and L7 sets
-  (MAE 9 to 34 kcal/mol on S12L). The authors found training-test overlap that "inflates
+  (MAE 9 to 33 kcal/mol on S12L). The authors found training-test overlap that "inflates
   apparent accuracy for all models, most strongly for those trained on the OMol25 data", and
   that the training functional sets "distinct and irreducible error floors"
   ([Nayal, Cho, Isayev 2026](https://cloudflare.iopscience.iop.org/article/10.1088/2632-2153/aea39f)).
