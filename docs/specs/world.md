@@ -149,6 +149,7 @@ Names are unique across the library.
 | --- | --- | --- | --- | --- | --- |
 | `mechanics` | bodies with mass, position, and velocity | Newton's laws; gravity; energy and momentum | much slower than light, in weak gravity, and far larger than an atom | `relativity` | defined |
 | `interacting_bodies` | any number of bodies, each with a mass, a place, and a velocity | none of its own: every pair pushes or pulls, and Newton's second law moves them step by step | much slower than light, with small steps | `mechanics` | defined |
+| `moving_bodies` | bodies in a world with a clock, each with a mass, a place, and a velocity | none of its own: falling, pushes between pairs, and drag add up, forwards or backwards in time | much slower than light, with small ticks; drag only for slow bodies, and never backwards | `mechanics` | defined |
 | `least_action` | any system with places and speeds | the rule of Euler and Lagrange; conservation from symmetry | no friction | `relativity` | defined |
 | `oscillations` | springs and pendulums | simple harmonic motion; the period of a pendulum | small swings | `mechanics` | defined |
 | `orbits` | two bodies bound by gravity | Kepler's laws; escape speed; the turning of an ellipse | weak gravity | `curved_spacetime` | defined |

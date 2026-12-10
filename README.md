@@ -132,6 +132,20 @@ year = orbits.two_body_period(*case)  # the formula
 assert orbits.two_body_period.gap(*case) < exact("0.0001")  # compared with the simulation
 ```
 
+Where no formula will do, let time run. Put things into a world, say which rules act, and go to any
+millisecond, forwards or backwards:
+
+```python
+bodies = use("moving_bodies")
+ball = bodies.body(quantity("1 kg"), [quantity("20 m")], [quantity("0 m/s")])
+
+start = world().add("ball", ball).let(bodies.moves, bodies.falls)
+later = start.after(quantity("2 s"))
+
+assert later.ball.place[0] < quantity("0.4 m")
+assert later.before(quantity("2 s")) == start
+```
+
 Put two atoms of oxygen side by side, and find that their electrons prefer equal spins, which is
 why liquid oxygen sticks to a magnet:
 

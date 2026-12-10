@@ -49,6 +49,7 @@ from chemlean.molecules import *
 from chemlean.reductions import Reduction, reduction
 from chemlean.smiles import read_smiles, write_smiles
 from chemlean.units import Quantity, agrees, measured, quantity
+from chemlean.worlds import Rule, World, rule, world
 
 __all__ = [
     "Amplitude",
@@ -59,11 +60,13 @@ __all__ = [
     "Quantity",
     "Reaction",
     "Reduction",
+    "Rule",
     "Species",
     "Structure",
     "Theorem",
     "TheoremError",
     "Thing",
+    "World",
     "agrees",
     "amount",
     "amplitude",
@@ -97,6 +100,7 @@ __all__ = [
     "read_smiles",
     "reduction",
     "ring",
+    "rule",
     "same_bonds",
     "sample",
     "simulate",
@@ -107,6 +111,7 @@ __all__ = [
     "thing",
     "triple",
     "use",
+    "world",
     "write_smiles",
 ]
 __all__ += atoms.__all__
