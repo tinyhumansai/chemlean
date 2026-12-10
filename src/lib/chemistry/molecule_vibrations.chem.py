@@ -374,8 +374,8 @@ def flying_and_turning_are_no_swings():
     """Nine numbers place three nuclei, but only three of the nine motions cost energy.
 
     The other six move or turn the molecule as a whole. That is not put in: it comes out of the
-    electrons. Turning costs 0.06% as much as the slowest swing here and not nothing, since nudges of
-    0.02 find the place of rest only to within a slope of about 0.0001.
+    electrons. Turning costs 0.06% as much as the slowest swing, and not nothing. That is because
+    nudges of 0.02 find the place of rest only to within a slope of about 0.0001.
     """
     _, table = _at_rest(O, (H, H))
     costs = sorted(abs(cost) for cost, _ in _steady(table, _split(*_WATER)[1]))

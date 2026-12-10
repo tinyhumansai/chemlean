@@ -399,3 +399,35 @@ def test_the_other_searches_say_so_too_when_they_stop_early() -> None:
     angles = use("bond_angles")
     with pytest.raises(ChemError, match="a start needs 1 number for the first"):
         angles.settled(O, (H, H), start=((2,), (2,)))
+
+
+def test_swings_need_isotopes_a_shape_and_known_orbitals() -> None:
+    swings = use("molecule_vibrations").swings
+    water_ = (O, 16), ((H, 1), (H, 1))
+    with pytest.raises(ChemError, match="`orbitals` is one of few, rich, dodging, and not 'best'"):
+        swings(*water_, orbitals="best")
+    with pytest.raises(ChemError, match="two to four neighbours"):
+        swings((O, 16), ((H, 1),))
+    with pytest.raises(ChemError, match="9 electrons cannot leave 0 unpaired"):
+        swings(*water_, charge=1)
+    with pytest.raises(ChemError, match="the molecule is water"):
+        use("molecule_vibrations").turning_time((C, 12), ((O, 16), (O, 16)), 1)
+
+
+def test_a_molecule_on_a_ridge_is_no_resting_one() -> None:
+    """Ammonia pressed flat is level but not at rest. Such a motion has a negative stiffness."""
+    inner = use("molecule_vibrations").motions.__globals__["_inner"]
+    places = [(0, 0, 0), (0, 0, 2), (2, 0, 0)]
+    motions = [(exact(k), [exact(0)] * 9) for k in (0, 0, 0, 0, 0, 0, -3, 5, 7)]
+    with pytest.raises(ChemError, match="rest on a ridge"):
+        inner(motions, places)
+    straight = [(0, 0, 0), (0, 0, 2), (0, 0, -2)]
+    assert [k for k, _ in inner([(abs(k), way) for k, way in motions], straight)] == [0, 3, 5, 7]
+
+
+def test_swapping_the_hydrogens_changes_no_swing() -> None:
+    """One bond starts shorter than the other, so this would show a molecule that is not at rest."""
+    swings = use("molecule_vibrations").swings
+    one = swings((O, 16), ((H, 1), (H, 2)))
+    other = swings((O, 16), ((H, 2), (H, 1)))
+    assert all(abs(x / y - 1) < exact("0.001") for x, y in zip(one, other, strict=True))

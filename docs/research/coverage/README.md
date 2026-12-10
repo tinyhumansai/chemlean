@@ -88,7 +88,7 @@ leaves out on purpose, and physics education, which is not about nature.
 | Rates | Part | `kinetics` | rates from barriers (Eyring), reactions in steps, catalysts, enzymes, chains, reactions that swing |
 | Electrochemistry | Part | `electrochemistry` | oxidation numbers, half reactions, a table of voltages, currents and what they cost, corrosion |
 | Surfaces | Part | `surfaces`, for liquids | gas that sticks to a surface (Langmuir), soaps, catalysis on metals |
-| Light and molecules | Part | swings of two-atom molecules in `moving_nuclei` | turning molecules, swings of larger ones, Raman, color, glow, chemical shifts, light that starts reactions |
+| Light and molecules | Part | swings of two-atom molecules in `moving_nuclei`, and of those around one atom in `molecule_vibrations` | turning molecules, swings of larger ones, Raman, color, glow, chemical shifts, light that starts reactions |
 | Ionic and metal solids | Missing | density from the unit cell in `solids` | energy of a salt crystal, alloys, phase diagrams |
 | Metal complexes | Missing | - | ligands, color and magnetism of transition metals |
 | Organic chemistry | Missing | drawing and comparing molecules, with handedness | kinds of reactions, why one product wins, acids and bases among carbon compounds |
