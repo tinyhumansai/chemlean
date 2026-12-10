@@ -20,40 +20,49 @@ _NONE = (0,) * 7
 MOST_TURNING = 400
 """The largest energy times time over hbar that is followed. More would take several seconds."""
 
-_LEFT_OUT = exact("1e-30")
+_LEFT_OUT = exact("1e-25")
+_ZERO = quantity("0")
 # One, give or take 1e-45. Exact fractions grow at every step, and a tiny error stops that.
 _ROUND = Quantity.bounded(exact(1), _NONE, exact("1e-45"))
 
 
+def _parts(x):
+    """The real and the imaginary part of a number, which need not be exact."""
+    whole = x * amplitude(1) * _ROUND
+    return whole.re, whole.im
+
+
 def _size(x):
     """A number that is surely at least the size of an entry."""
-    if isinstance(x, Algebraic):
-        x = x * _ROUND
-    parts = (x.re, x.im) if isinstance(x, Amplitude) else (x * _ROUND,)
-    return sum(abs(part).most for part in parts)
+    return sum(abs(part).most for part in _parts(x))
 
 
 def _turning(energy, time, hbar):
     """The entries of H t / hbar that are not zero, row by row, and a bound on its size.
 
-    No state is made larger by a matrix than its largest sum of sizes along a row (for a matrix
-    that equals its own dagger).
+    No state is made longer by a matrix that equals its own dagger than its largest sum of sizes
+    along a row.
     """
     if not _m.observable(energy):
         raise ChemError("only a matrix equal to its own dagger can be an energy")
     by = time / hbar
     rows = [
-        [(j, x * by * _ROUND) for j, x in enumerate(row) if not _m.is_zero(x)]
+        [(j, *_parts(x * by)) for j, x in enumerate(row) if not _m.is_zero(x)]
         for row in energy.rows
     ]
-    return rows, max(sum((_size(x) for _, x in row), exact(0)) for row in rows)
+    return rows, max(
+        sum((abs(re).most + abs(im).most for _, re, im in row), exact(0)) for row in rows
+    )
 
 
 def evolved(state, energy, time, hbar=1):
     """The state, as a column, after a time in which the energy matrix stays the same.
 
-    The series of the exponential is cut where the rest is below 1e-30. The rest after the term of
-    order n is below its size times 1 + r + r^2 + ..., where r is the turning over n + 2.
+    The time is cut into pieces, and the series of the exponential is summed for each. After the
+    term of order n, the rest is below its size times r + r^2 + ..., with r the turning of one
+    piece over n + 1. What rounding adds in a piece is known from the bounds of its sums. Errors of
+    earlier pieces do not grow, as the true change keeps the length of every state, and so also of
+    the gap between two. So all of them are simply added up, and given to each number at the end.
     """
     rows, size = _turning(energy, time, hbar)
     if size > MOST_TURNING:
@@ -63,25 +72,40 @@ def evolved(state, energy, time, hbar=1):
         )
     if energy.shape[1] != state.shape[0] or state.shape[1] != 1:
         raise ChemError(f"a state for this energy is a column of {energy.shape[1]} rows")
-    pieces = int(size // 4) + 1
-    each, back = exact(size) / pieces, amplitude(0, -1) / pieces
-    now = [x * amplitude(1) * _ROUND for (x,) in state.rows]
+    pieces = int(size // 8) + 1
+    each = size / pieces
+    now = [_parts(x) for (x,) in state.rows]
+    off = sum(re.error + im.error for re, im in now)
     for _ in range(pieces):
-        # For a matrix like this one, no entry can exceed the length of the whole state.
-        length = sum(_size(x) for x in now)
-        term, total, order, bound = now, list(now), 0, length
+        term = [(middle(re), middle(im)) for re, im in now]
+        total, order = list(term), 0
+        bound = sum(abs(x).value for pair in term for x in pair)  # At least its length.
         while True:
             order += 1
             bound = bound * each / order
-            term = [sum((x * term[j] for j, x in row), amplitude(0)) * back / order for row in rows]
-            total = [x + y for x, y in zip(total, term, strict=True)]
-            ratio = each / (order + 2)
-            rest = bound * each / (order + 1)
-            if ratio < _half and 2 * rest < _LEFT_OUT:
+            turned_ = (_row_times(row, term) for row in rows)
+            # Times -i: the real part becomes the imaginary one, with its sign reversed.
+            term = [(im / (pieces * order), -re / (pieces * order)) for re, im in turned_]
+            total = [(a + c, b + d) for (a, b), (c, d) in zip(total, term, strict=True)]
+            ratio = each / (order + 1)
+            if ratio < _half and 2 * ratio * bound < _LEFT_OUT:
                 break
-        unknown = Quantity.bounded(exact(0), _NONE, 2 * rest)
-        now = [x + Amplitude(unknown, unknown) for x in total]
-    return _m.column(*now)
+        off += 2 * ratio * bound + sum(re.error + im.error for re, im in total)
+        now = total
+    unknown = Quantity.bounded(exact(0), _NONE, off)
+    return _m.column(*(Amplitude(middle(re) + unknown, middle(im) + unknown) for re, im in now))
+
+
+def _row_times(row, state):
+    """One row of the energy times a state, as a real and an imaginary part."""
+    re, im = _ZERO, _ZERO
+    for j, a, b in row:
+        c, d = state[j]
+        if a.value or a.error:
+            re, im = re + a * c, im + a * d
+        if b.value or b.error:
+            re, im = re - b * d, im + b * c
+    return re, im
 
 
 def change(energy, time, hbar=1):

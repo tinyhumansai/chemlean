@@ -141,3 +141,16 @@ def test_states_whose_amplitudes_have_units_overlap() -> None:
     superposition = use("superposition")
     assert superposition.overlap(state, state) == quantity("25 m^2")
     assert superposition.overlap(state, {"elsewhere": turn(0)}).probability == 0
+
+
+def test_entries_that_are_both_about_zero_are_held_against_the_whole_matrix() -> None:
+    """Alone, nothing says how small their errors should be. Next to a 1 it is clear."""
+    m = use("matrices")
+    tiny, wide = sqrt(2) ** 2 - 2, quantity("0.0 +- 0.1")
+    good = m.Matrix([[1, tiny], [tiny, -1]])
+    assert m.same(good, good.dagger) and m.observable(good)
+    assert m.same(good * amplitude(0, 1), good * amplitude(0, 1))
+    assert not m.same(good, m.Matrix([[1, exact("1e-20")], [tiny, -1]]))
+    for vague in (m.Matrix([[1, wide], [wide, -1]]), m.Matrix([[tiny]])):
+        with pytest.raises(ChemError, match="too uncertain"):
+            m.same(vague, vague)

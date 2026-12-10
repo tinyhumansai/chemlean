@@ -10,6 +10,7 @@ Entries may be exact, with `turn` and `root`, and then everything here is exact 
 from math import isqrt as _isqrt
 
 from chemlean import *
+from chemlean.units import middle
 
 _LARGEST_PRIME = 257  # The root of a larger one needs more steps around the circle than fit.
 
@@ -187,16 +188,36 @@ def together(a, b):
     return Matrix([x * y for x in row for y in other] for row in a.rows for other in b.rows)
 
 
+def _size(x):
+    """About how large a number is. The size of a complex one is at most 1.5 times this."""
+    parts = (x.re, x.im) if isinstance(x, Amplitude | Algebraic) else (x,)
+    return max(abs(middle(quantity("1") * part)) for part in parts)
+
+
+def _may_be_zero(x):
+    return isinstance(x, Quantity) and x.least <= 0 <= x.most
+
+
 def same(a, b):
-    """Whether every entry agrees. For exact entries this means that they are equal."""
+    """Whether every entry agrees. For exact entries this means that they are equal.
+
+    Two entries that may both be zero say nothing alone about how small their errors should be.
+    These may add up to a billionth of the largest entry.
+    """
     if a.shape != b.shape:
         return False
+
+    def agree(x, y):
+        if _may_be_zero(x) and _may_be_zero(y) and x.error and y.error:
+            largest = max(_size(z) for m in (a, b) for row in m.rows for z in row)
+            return agrees(x, y, within=largest / 10**9)
+        return agrees(x, y)
 
     def alike(x, y):
         if isinstance(x, Amplitude | Algebraic) or isinstance(y, Amplitude | Algebraic):
             x, y = x * amplitude(1), y * amplitude(1)
-            return agrees(x.re, y.re) and agrees(x.im, y.im)
-        return agrees(x, y)
+            return agree(x.re, y.re) and agree(x.im, y.im)
+        return agree(x, y)
 
     pairs = zip(a.rows, b.rows, strict=True)
     return all(alike(x, y) for p, q in pairs for x, y in zip(p, q, strict=True))
