@@ -447,6 +447,12 @@ _CL_PROPANE = {
 _NO_T = ", temperature not stated by the source: 298 K is assumed"
 _CL_BUTANE = {1: _share(30, _OPENSTAX + _NO_T), 2: _share(70, _OPENSTAX + _NO_T)}
 _CL_ISOBUTANE = {1: _share(65, _OPENSTAX + _NO_T), 3: _share(35, _OPENSTAX + _NO_T)}
+# Bauld, "Statistical Effects Can Be Important in Unselective Reactions Like Chlorination",
+# https://research.cm.utexas.edu/nbauld/statistics.htm: "tertiary hydrogens are, per hydrogen, more
+# reactive than the primary hydrogens ... by a factor of 4.5". No uncertainty or temperature is
+# given, so the bound is one unit of the last digit.
+_BAULD_TERTIARY = measured("4.5(1)", "Bauld, UT Austin, statistics.htm: chlorination of isobutane")
+
 _BR_PROPANE_HOT = {1: _share(8, _NEUMAN + ", 150 C"), 2: _share(92, _NEUMAN + ", 150 C")}
 _BR_BUTANE_HOT = {1: _share(2, _NEUMAN + ", 150 C"), 2: _share(98, _NEUMAN + ", 150 C")}
 
@@ -498,12 +504,6 @@ def with_chlorine_isobutane_gives_more_primary_than_tertiary_product_in_spite_of
         and agrees(reactivity[3], _BAULD_TERTIARY)
     )
 
-
-# Bauld, "Statistical Effects Can Be Important in Unselective Reactions Like Chlorination",
-# https://research.cm.utexas.edu/nbauld/statistics.htm: "tertiary hydrogens are, per hydrogen, more
-# reactive than the primary hydrogens ... by a factor of 4.5". No uncertainty or temperature is
-# given, so the bound is one unit of the last digit.
-_BAULD_TERTIARY = measured("4.5(1)", "Bauld, UT Austin, statistics.htm: chlorination of isobutane")
 
 _BR_PROPANE_COLD = {
     1: _share(3, _LIBRE + ", light-induced bromination at 25 C"),
