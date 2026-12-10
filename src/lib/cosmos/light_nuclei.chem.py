@@ -18,13 +18,13 @@ from chemlean import *
 from chemlean.units import middle
 
 _constants = use("constants")
-_c, _k = _constants.speed_of_light, _constants.boltzmann
+_k = _constants.boltzmann
 _isotopes = use("isotopes")
 _minutes = use("first_minutes")
 _reactions = use("nuclear_reactions")
 _statistical = use("statistical_mechanics")
 _MEV, _SECOND, _CC = quantity("1 MeV"), quantity("1 s"), quantity("1 cm^3")
-_neutron_life = _minutes.neutron_life
+_neutron_life = use("beta_spectrum").neutron_mean_life
 
 # Where the rates come from. They are fits to measured cross sections, for a gas of a given heat.
 _SERPICO = "Serpico et al., JCAP 12 (2004) 010, arXiv:astro-ph/0408076, appendix C"
@@ -42,18 +42,19 @@ nuclei = (_neutron, _proton, _deuteron, _triton, _helion, _alpha, _lithium, _ber
 _STATES = (2, 2, 3, 2, 2, 1, 4, 4)
 
 
-def _sum(x, *factors):
+def _sum(x, factors):
+    """Add up powers of x, each with its factor, from x^0 on."""
     total = exact(0)
-    for factor in reversed(factors):
+    for factor in reversed(factors.split()):
         total = total * x + exact(factor)
     return total
 
 
-def _charged(slope, *factors):
+def _charged(slope, factors):
     """Two charges that tunnel together: T^(-2/3) exp(-slope / T^(1/3)) times a sum of thirds."""
 
     def rate(t, third, half):
-        return exp(-exact(slope) / third) / third**2 * _sum(third, *factors)
+        return exp(-exact(slope) / third) / third**2 * _sum(third, factors)
 
     return rate
 
@@ -63,13 +64,7 @@ def _hydrogen_burns(t, third, half):
     peak = exact("6.22657e8") * exp(-exact("0.567854") * log(t) - exact("0.497116") / t)
     return peak + wide * _sum(
         t,
-        "-8.11449e7",
-        "2.23153e9",
-        "-2.94397e9",
-        "1.87645e9",
-        "-6.05116e8",
-        "9.51966e7",
-        "-5.29011e6",
+        "-8.11449e7 2.23153e9 -2.94397e9 1.87645e9 -6.05116e8 9.51966e7 -5.29011e6",
     )
 
 
@@ -78,20 +73,9 @@ def _helion_burns(t, third, half):
     peak = exact("3.10384e8") * exp(-exact("0.121595") * log(t) - exact("1.6191") / t)
     return peak + wide * _sum(
         third,
-        "-3.13359e7",
-        "1.14185e8",
-        "1.75002e8",
-        "-6.20511e8",
-        "-1.75134e9",
-        "5.27922e9",
-        "-1.87822e9",
-        "-3.32382e9",
-        "2.03463e9",
-        "6.56428e8",
-        "-4.95421e8",
-        "-1.77029e8",
-        "1.53089e8",
-        "-2.51653e7",
+        "-3.13359e7 1.14185e8 1.75002e8 -6.20511e8 -1.75134e9 5.27922e9 "
+        "-1.87822e9 -3.32382e9 2.03463e9 6.56428e8 -4.95421e8 "
+        "-1.77029e8 1.53089e8 -2.51653e7",
     )
 
 
@@ -99,23 +83,16 @@ def _beryllium_catches(t, third, half):
     low = exact("2.28294e7") * exp(-exact("0.0503518") / t) / half**3
     return -low + _sum(
         half,
-        "6.8423e9",
-        "-1.4988e10",
-        "1.76749e10",
-        "-1.05769e10",
-        "2.6622e9",
-        "2.74476e8",
-        "-3.35616e8",
-        "7.64252e7",
-        "-5.93091e6",
+        "6.8423e9 -1.4988e10 1.76749e10 -1.05769e10 2.6622e9 2.74476e8 "
+        "-3.35616e8 7.64252e7 -5.93091e6",
     )
 
 
-def _helium_meets(fall, width, *factors):
+def _helium_meets(fall, width, factors):
     """Helium-4 that catches a light nucleus and sheds light."""
 
     def rate(t, third, half):
-        return exp(-exact(fall) * t) / half / (1 + exact(width) * t) ** 3 * _sum(t, *factors)
+        return exp(-exact(fall) * t) / half / (1 + exact(width) * t) ** 3 * _sum(t, factors)
 
     return rate
 
@@ -132,13 +109,7 @@ _REACTIONS = (
             44060
             * _sum(
                 half,
-                "1",
-                "0.106597",
-                "-2.75037",
-                "4.62949",
-                "-3.52204",
-                "1.34596",
-                "-0.209351",
+                "1 0.106597 -2.75037 4.62949 -3.52204 1.34596 -0.209351",
             )
         ),
     ),
@@ -147,16 +118,7 @@ _REACTIONS = (
         (_helion,),
         _charged(
             "1.29043",
-            "-15.7097",
-            "126.821",
-            "-206.509",
-            "-721.914",
-            "2120.73",
-            "-369.613",
-            "173.239",
-            "127.838",
-            "100.688",
-            "-77.3717",
+            "-15.7097 126.821 -206.509 -721.914 2120.73 -369.613 173.239 127.838 100.688 -77.3717",
         ),
     ),
     (
@@ -164,19 +126,9 @@ _REACTIONS = (
         (_neutron, _helion),
         _charged(
             "1",
-            "-1.84664e6",
-            "1.22986e7",
-            "-1.3761e7",
-            "-6.11628e7",
-            "1.3329e8",
-            "-1.24333e7",
-            "-2.72404e7",
-            "8.52947e6",
-            "2.2519e6",
-            "-2.31204e6",
-            "-294342",
-            "911550",
-            "-252211",
+            "-1.84664e6 1.22986e7 -1.3761e7 -6.11628e7 1.3329e8 "
+            "-1.24333e7 -2.72404e7 8.52947e6 2.2519e6 -2.31204e6 -294342 "
+            "911550 -252211",
         ),
     ),
     (
@@ -184,13 +136,7 @@ _REACTIONS = (
         (_proton, _triton),
         _charged(
             "1.06765",
-            "-5.85032e6",
-            "5.23171e7",
-            "-1.70199e8",
-            "2.32242e8",
-            "-1.18812e8",
-            "5.28874e7",
-            "-9.85542e6",
+            "-5.85032e6 5.23171e7 -1.70199e8 2.32242e8 -1.18812e8 5.28874e7 -9.85542e6",
         ),
     ),
     ((_triton, _deuteron), (_neutron, _alpha), _hydrogen_burns),
@@ -202,15 +148,7 @@ _REACTIONS = (
             10**8
             * _sum(
                 half,
-                "7.06494",
-                "-4.92737",
-                "6.73321",
-                "-13.6597",
-                "17.1812",
-                "-6.62993",
-                "-4.53677",
-                "4.83495",
-                "-1.22167",
+                "7.06494 -4.92737 6.73321 -13.6597 17.1812 -6.62993 -4.53677 4.83495 -1.22167",
             )
         ),
     ),
@@ -221,20 +159,9 @@ _REACTIONS = (
         _helium_meets(
             "0.481029",
             "1.17918",
-            "0.0000461656",
-            "-0.000460361",
-            "-0.0216009",
-            "0.0696278",
-            "7.34661",
-            "-95.1232",
-            "391.131",
-            "-187.237",
-            "86.1115",
-            "-21.6302",
-            "3.60069",
-            "-0.343228",
-            "0.0181067",
-            "-0.000356815",
+            "0.0000461656 -0.000460361 -0.0216009 "
+            "0.0696278 7.34661 -95.1232 391.131 -187.237 86.1115 -21.6302 "
+            "3.60069 -0.343228 0.0181067 -0.000356815",
         ),
     ),
     (
@@ -243,20 +170,9 @@ _REACTIONS = (
         _helium_meets(
             "8.4e-7",
             "1.78617",
-            "0.0946142",
-            "-4.92731",
-            "99.359",
-            "-989.812",
-            "4368.45",
-            "931.936",
-            "-391.079",
-            "159.231",
-            "-34.4076",
-            "3.3919",
-            "0.0175562",
-            "-0.0362534",
-            "0.00311188",
-            "-0.0000871447",
+            "0.0946142 -4.92731 99.359 -989.812 4368.45 "
+            "931.936 -391.079 159.231 -34.4076 3.3919 0.0175562 -0.0362534 "
+            "0.00311188 -0.0000871447",
         ),
     ),
     (
@@ -264,15 +180,8 @@ _REACTIONS = (
         (_alpha, _alpha),
         _charged(
             "7.7339",
-            "-8.96541e7",
-            "3.86917e8",
-            "4.97213e8",
-            "-2.58516e8",
-            "2.64448e7",
-            "-1.29464e6",
-            "-2.68313e7",
-            "-1.09411e8",
-            "9.98996e7",
+            "-8.96541e7 3.86917e8 4.97213e8 -2.58516e8 2.64448e7 "
+            "-1.29464e6 -2.68313e7 -1.09411e8 9.98996e7",
         ),
     ),
 )
@@ -317,7 +226,11 @@ def _table(families):
             rows.append(
                 tuple(
                     middle(log(x))
-                    for x in (now.neutrinos / _MEV, now.growth * _SECOND, now.into_protons * _SECOND)
+                    for x in (
+                        now.neutrinos / _MEV,
+                        now.growth * _SECOND,
+                        now.into_protons * _SECOND,
+                    )
                 )
             )
         _tables[families] = rows
@@ -330,9 +243,7 @@ def _between(rows, cooled):
     i = min(int(at), _ROWS - 1)
     part = at - i
     here, there = rows[i], rows[i + 1]
-    neutrinos, growth, rate = (
-        exp(a + part * (b - a)) for a, b in zip(here, there, strict=True)
-    )
+    neutrinos, growth, rate = (exp(a + part * (b - a)) for a, b in zip(here, there, strict=True))
     # Space grows as the neutrinos cool. The light is warmed a little by the last electron pairs.
     return neutrinos, growth, rate, middle((here[0] - there[0]) / _STEP)
 
@@ -355,7 +266,7 @@ def _speeds(rows, cooled, ratio):
     third, half = exp(log(billions) / 3), sqrt(billions)
     powers = []
     for before, after, rate, freed, states, light, weight in _prepared_reactions:
-        meet = rate(billions, third, half) / _avogadro_number
+        meet = rate(billions, third, half) / _avogadro
         forwards = meet * crowd * time
         if light is None:
             backwards = forwards * states * weight * exp(-freed / t)
@@ -368,10 +279,7 @@ def _speeds(rows, cooled, ratio):
     return powers, decays * time, returns * time
 
 
-_photons_at_one_mev = middle(
-    2 * _minutes.zeta_of_three / pi**2 * (_MEV / (_constants.reduced_planck * _c)) ** 3 * _CC
-)
-_avogadro_number = _avogadro
+_photons_at_one_mev = middle(_minutes.photon_crowd(_MEV) * _CC)
 _decay = middle(_SECOND / _neutron_life)
 _gap = middle(_minutes.mass_difference / _MEV)
 
@@ -485,9 +393,7 @@ def burn(families=3, ratio=None, until=None, careful="0.4"):
             middle(x + (y - x) * (1 - _EARLY) / _EARLY) for x, y in zip(amounts, first, strict=True)
         ]
         last = _stage(ahead, first, _speeds(rows, cooled + step, ratio), early)
-        jump = max(
-            abs(last[i] - amounts[i]) / (amounts[i] + exact("1e-5")) for i in (0, 2, 3, 4)
-        )
+        jump = max(abs(last[i] - amounts[i]) / (amounts[i] + exact("1e-5")) for i in (0, 2, 3, 4))
         if jump > 2 * careful:
             step = middle(step * max(exact("0.3"), careful / jump))
             continue

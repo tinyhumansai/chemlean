@@ -334,6 +334,12 @@ def conditions(temperature, families):
     )
 
 
+def photon_crowd(temperature):
+    """How many photons of light in balance there are per volume at this temperature."""
+    _need_positive(_ENERGY, temperature=temperature)
+    return 2 * _ZETA3 / pi**2 * (temperature / (_constants.reduced_planck * _c)) ** 3
+
+
 def photons_above_threshold(temperature, ratio):
     """How many photons per baryon are energetic enough to split a deuteron.
 
