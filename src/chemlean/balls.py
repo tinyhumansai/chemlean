@@ -22,18 +22,17 @@ def rounded(middle: int, radius: int, exponent: int) -> Ball:
     shift = max(middle.bit_length(), radius.bit_length()) - PRECISION
     if shift <= 0:
         return middle << -shift, radius << -shift, exponent + shift
-    # The nearest multiple of 2**shift is at most half of that away, so the radius takes on
-    # that half. `-(-x >> n)` divides by 2**n and rounds up.
-    half = 1 << (shift - 1)
-    return (middle + half) >> shift, -(-(radius + half) >> shift), exponent + shift
+    kept = (middle + (1 << (shift - 1))) >> shift
+    # The radius takes on whatever the middle lost. `-(-x >> n)` divides by 2**n, rounding up.
+    return kept, -(-(radius + abs(middle - (kept << shift))) >> shift), exponent + shift
 
 
 def around(top: int, bottom: int, error_top: int, error_bottom: int) -> Ball:
-    """A ball around the fraction `top / bottom` that reaches as far as another fraction."""
-    size = max(
-        top.bit_length() - bottom.bit_length(), error_top.bit_length() - error_bottom.bit_length()
+    """A ball around `top / bottom` that reaches as far as `error_top / error_bottom`, not 0."""
+    sizes = (
+        n.bit_length() - d.bit_length() for n, d in ((top, bottom), (error_top, error_bottom)) if n
     )
-    shift = PRECISION + _SPARE - size
+    shift = PRECISION + _SPARE - max(sizes)
     middle, middle_rest = _scaled(top, bottom, shift)
     radius, radius_rest = _scaled(error_top, error_bottom, shift)
     # Both divisions round down by less than one unit.
@@ -81,9 +80,7 @@ def scale(a: Ball, top: int, bottom: int) -> Ball:
     size = max(middle.bit_length(), radius.bit_length()) - bottom.bit_length()
     shift = max(0, PRECISION + _SPARE - size)
     # The middle and the radius are each rounded down by less than one unit.
-    return rounded(
-        (middle << shift) // bottom, (radius << shift) // bottom + 2, exponent - shift
-    )
+    return rounded((middle << shift) // bottom, (radius << shift) // bottom + 2, exponent - shift)
 
 
 def inverse(a: Ball) -> Ball:
