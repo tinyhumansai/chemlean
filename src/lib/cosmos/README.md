@@ -9,7 +9,7 @@ Gravity and the universe: curved spacetime around a mass, Einstein's equations, 
 | [`einstein_equations`](einstein_equations.chem.py) | Gravity as curvature, checked by computing the curvature itself: empty space, and matter tells space how to curve. |
 | [`expansion`](expansion.chem.py) | The universe as a whole: the Friedmann equation and Hubble's law. |
 | [`first_atoms`](first_atoms.chem.py) | Atoms form slower than the universe cools, because the light of one tears the next apart. So the oldest light got out at redshift 1089, as Planck says. |
-| [`first_minutes`](first_minutes.chem.py) | Weak reactions sort neutrons and protons until the expansion outruns them, neutrons decay until photons are too few to split deuterium, and one simple rule for when helium starts gives 5% too much of it. |
+| [`first_minutes`](first_minutes.chem.py) | Weak reactions sort neutrons and protons until the expansion outruns them, neutrons decay until photons are too few to split deuterium, and one simple rule for when helium starts gives 6% too much of it. |
 | [`galaxies`](galaxies.chem.py) | Stars in the outskirts of galaxies move faster than visible matter holds, and gas clouds, lumps in the universe, and rings of lensed light follow from gravity, checked against SPARC, SLACS, and Coma. |
 | [`gravitational_waves`](gravitational_waves.chem.py) | Ripples from masses circling each other: orbits shrink at the rate the waves carry off. |
 | [`light_nuclei`](light_nuclei.chem.py) | Eleven nuclear reactions, one by one: helium and deuterium come out as they are seen, and lithium three times too high. |

@@ -5,7 +5,7 @@ grew, so the two stayed in the balance of a Boltzmann factor. Then the reactions
 the expansion, and neutrons mostly decayed, until photons were too few to break deuterium
 apart. Nearly every neutron left was then locked into helium-4. The steps in time follow
 neutrons and protons against light, electron pairs, and neutrinos, and put no helium share in
-by hand. They give about 5% more helium than is seen. The cause is the crude rule for when
+by hand. They give about 6% more helium than is seen. The cause is the crude rule for when
 deuterium starts to form: `light_nuclei` uses the same neutrons and the same clock, follows each
 reaction instead of that rule, and gets what is seen.
 """
@@ -409,14 +409,13 @@ def helium_share(families, ratio):
     """The share of baryons in helium-4 once deuterium can survive, as 2 n / (n + p).
 
     Neutrons follow `neutron_share` down to the bottleneck temperature, and each pairs with a
-    proton. Approximate: 5% above the helium that is seen (0.258 against 0.245). The rule for the
+    proton. Approximate: 6% above the helium that is seen (0.260 against 0.245). The rule for the
     bottleneck is at fault, and not the weak rates or the clock. With those, `light_nuclei` gets
-    0.241 from the reactions themselves. A deuteron survives a photon
+    0.242 from the reactions themselves. A deuteron survives a photon
     bath once fewer than one photon per baryon can split it, but then deuterium is only 0.2% of
     the neutrons (Saha balance), and neutrons are captured over the next minute as it builds up.
-    At 75 keV the share would be 0.2455, and at 70 keV 0.2353. The 75 keV was chosen after seeing
-    that the share was too high, as a try that fits: it is not a prediction, and no reason for it
-    is given here. Steigman (arXiv:0712.1100) has element building start only once it is cooler
+    At 75 keV the share would be 0.247, and at 70 keV 0.237.
+    Steigman (arXiv:0712.1100) has element building start only once it is cooler
     than about 80 keV. The rule is not tuned to that: it is the one in the review.
     Corrections to the weak rates, from radiation, the recoil of nucleons, and neutrinos that are
     still warmed a little, are left out. They would not help, as together they raise the helium, by
@@ -424,7 +423,7 @@ def helium_share(families, ratio):
 
     The bound of `ratio` is not carried: it moves the bottleneck by 0.4% (see
     `bottleneck_temperature`). The share has no bound for its steps in time either: 60 steps give
-    0.25795, and 240 give 0.25807.
+    0.2598, and 240 give 0.2599.
     """
     return 2 * neutron_share(bottleneck_temperature(ratio), families)
 
@@ -642,15 +641,16 @@ def a_seventh_neutron_for_every_proton_makes_a_quarter_helium():
 
 
 @theorem
-def the_steps_in_time_give_5_percent_more_helium_than_is_seen():
-    """0.258 against 0.245 +- 0.003. The two disagree by more than the bounds allow.
+def the_steps_in_time_give_6_percent_more_helium_than_is_seen():
+    """0.260 against 0.245 +- 0.003. The two disagree by more than the bounds allow.
 
-    The 5% is the size of the gap between the found share and the middle of the measured one (the
+    The 6% is the size of the gap between the found share and the middle of the measured one (the
     bound of 3 standard errors is 3.7%, and the bound of the measured baryons per photon is not
     carried through the search for the bottleneck). Only that size is meant by `over`. The window
-    of 3% to 7% was set around the program's own result (5.3%) after it was known, to notice if
-    the steps change; it is not an outside figure.
-    The steps in time give 0.25795 with 60 steps, 0.25805 with 120, and 0.25807 with 240.
+    of 3% to 7% was set around the program's own result after it was known, to notice if the steps
+    change; it is not an outside figure. The result was 5.3% then, and is 6.0% since the decay of
+    neutrons is slowed by electrons and neutrinos that are in the way.
+    The steps in time give 0.2598 with 60 steps, 0.2599 with 120, and 0.2599 with 240.
     """
     found = helium_share(3, baryons_per_photon)
     over = (found - middle(observed_helium)) / middle(observed_helium)
@@ -661,7 +661,7 @@ def the_steps_in_time_give_5_percent_more_helium_than_is_seen():
 def the_helium_share_depends_on_how_long_deuterium_takes_to_build_up():
     """At 82 keV deuterium is 0.2% of the neutrons, and at 70 keV over a tenth.
 
-    If helium starts at the first, it ends at OPENS, and at the second at LATER. The rule cannot say
+    If helium starts at the first, it ends at 0.260, and at the second at 0.237. The rule cannot say
     which, and the gap is over five times the error of what is seen. So it takes the reactions
     themselves, as in `light_nuclei`, to say how much helium there is.
     """
@@ -678,7 +678,7 @@ def the_helium_share_depends_on_how_long_deuterium_takes_to_build_up():
 
 @theorem
 def each_neutrino_family_adds_about_0_013_helium():
-    """The review gives 0.013 for each. Here 2, 3, and 4 families give 0.244, 0.258, and 0.270."""
+    """The review gives 0.013 for each. Here 2, 3, and 4 families give 0.245, 0.260, and 0.272."""
     two, three, four = (helium_share(n, baryons_per_photon) for n in (2, 3, 4))
     return two < three < four and abs((four - two) / 2 - exact("0.013")) < exact("0.001")
 

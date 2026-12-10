@@ -9,7 +9,13 @@ grows and cools.
 What comes out is the share of helium, and the traces of deuterium, helium-3, and lithium that were
 left when everything was too thin to burn. The only number taken from the sky is how many nucleons
 there are for each photon. It comes from the spots of the oldest light, 380,000 years later, so the
-light nuclei that telescopes see are a test. Helium and deuterium pass it, and lithium does not.
+light nuclei that telescopes see are a test. Helium and deuterium pass it, and lithium does not. The
+test is not quite free of nuclei, as the fit to those spots takes its helium from such reactions.
+
+The rates are those of Serpico and others (2004). Their fit for deuterium with a proton has a plus
+where a minus must be, in exp(-1.29043 / T^(1/3)). With a plus the two would fuse more often the
+cooler it gets, though they push each other away. At a billion kelvin it would be 13 times what the
+paper gives as its upper and lower bounds, and those are printed with a minus. So a minus is used.
 
 Steps in time have no bound on their error. Steps half as long move helium by a part in 10,000, and
 the traces by 1%.
@@ -105,8 +111,7 @@ def _helium_meets(fall, width, factors):
 
 # What meets, what comes out, and how often, as N_A <cross section * speed> in cm^3/s. All are from
 # the same paper, as functions of the temperature in billions of kelvin, and of its third and half
-# power. The paper prints a plus in the exponent of deuterium with a proton. That is a misprint.
-# With a minus the rate lies in the middle of the bounds that the paper prints just below it.
+# power. The second has a minus where the paper has a plus, as the top of this program explains.
 _REACTIONS = (
     (
         (_neutron, _proton),
@@ -374,6 +379,14 @@ def _count_nucleons(matter):
 nucleons_per_photon = _count_nucleons(matter_seen)
 
 
+def _need_number(name, given):
+    try:
+        exact(given)
+    except (ChemError, TypeError, ValueError):
+        if not isinstance(given, Quantity):
+            raise ChemError(f"`{name}` must be a number, not {given!r}") from None
+
+
 def burn(families=3, ratio=None, until=None, careful="0.4"):
     """Follow the nuclei from 200 keV down to a temperature, and say how many of each are left.
 
@@ -385,11 +398,16 @@ def burn(families=3, ratio=None, until=None, careful="0.4"):
     the middle value and has no bound. The doubt about the rates moves deuterium by 1.6%, helium-3
     by 3%, and lithium by 8%, as the paper with the rates says, and the steps in time add 1%.
     """
+    ratio = nucleons_per_photon if ratio is None else ratio
+    for name, given in (("ratio", ratio), ("careful", careful)):
+        _need_number(name, given)
     if not exact("0.01") <= exact(careful) <= 1:
         raise ChemError(f"`careful` is a share from 0.01 to 1, not {careful}")
-    ratio = nucleons_per_photon if ratio is None else ratio
-    if not ratio > 0:
-        raise ChemError(f"the nucleons for each photon must be above zero: there are {ratio}")
+    if not exact("1e-11") <= middle(ratio) <= exact("1e-8"):
+        raise ChemError(
+            f"the nucleons for each photon must be from 1e-11 to 1e-8, as about 6e-10 are seen, "
+            f"and not {ratio}"
+        )
     until = _COLD * _MEV if until is None else until
     if not _COLD * _MEV <= until < _HOT * _MEV:
         raise ChemError(
@@ -504,11 +522,11 @@ def hot_deuterium_is_in_balance():
 
 @theorem
 def a_quarter_of_the_mass_became_helium():
-    """It is 0.2406, and 0.245(3) is seen in gas that stars have hardly touched.
+    """It is 0.2424, and 0.245(3) is seen in gas that stars have hardly touched.
 
     Small effects are left out: charges that act on the decay, heavy protons that recoil, and
     neutrinos that are still warmed a little. Others found that they add 1.84% (Pitrou and others,
-    arXiv:1909.12046, table 2), which gives 0.245. With them it has to be within one error.
+    arXiv:1909.12046, table 2), which gives 0.2468. With them it has to be within one error.
     """
     seen, found = _minutes.observed_helium, _usual.helium_share
     return agrees(found, seen) and abs(found * exact("1.0184") - middle(seen)) < exact("0.003")
@@ -531,8 +549,8 @@ def deuterium_weighs_ordinary_matter():
     tables 3 and 4), so deuterium falls by 1.69% for each 1% more nucleons, and by 15% for a tenth.
     The last digit of those two numbers leaves 14% to 16%.
 
-    So it tells how much ordinary matter there is, and agrees with the oldest light, which knows
-    nothing of nuclei. It is about a sixth of all the matter that pulls, so most of that is
+    So it tells how much ordinary matter there is, and agrees with the oldest light, which shows
+    it in another way. It is about a sixth of all the matter that pulls, so most of that is
     something else.
     """
     more = burn(ratio=nucleons_per_photon * exact("1.1"))
@@ -569,7 +587,7 @@ def another_program_found_the_same_traces():
 
 @theorem
 def a_fourth_kind_of_neutrino_would_show():
-    """Each kind makes space grow faster, so more neutrons are left. A fourth gives 0.253.
+    """Each kind makes space grow faster, so more neutrons are left. A fourth gives 0.255.
 
     The review says 0.013 more helium for each kind, which is over four errors of what is seen.
     """

@@ -91,11 +91,21 @@ def _loss(share, gas):
     return kept * (catches * share**2 - torn * bound)
 
 
+def _need_number(name, given):
+    try:
+        exact(given)
+    except (ChemError, TypeError, ValueError):
+        if not isinstance(given, Quantity):
+            raise ChemError(f"`{name}` must be a number, not {given!r}") from None
+
+
 def ways_down(redshift, share):
     """How atoms in the second level leave it: by a single photon, by two, and torn apart again.
 
     Each is how often that happens for each atom in that level. `share` is that of free electrons.
     """
+    for name, given in (("redshift", redshift), ("share", share)):
+        _need_number(name, given)
     if not 0 <= share < 1:
         raise ChemError(f"the share of free electrons must be from 0 to below 1, not {share}")
     _, _, escapes, tears = _balance(redshift, 1)
@@ -115,8 +125,10 @@ def follow(start=1700, end=400, steps=240, faster=1):
 
     Gives a list of redshifts, each with its share. These are middle values and have no bound.
     """
-    if steps not in range(1, 10001):
-        raise ChemError(f"the way down takes 1 to 10000 steps, not {steps}")
+    for name, given in (("start", start), ("end", end), ("faster", faster)):
+        _need_number(name, given)
+    if steps not in range(60, 10001):
+        raise ChemError(f"the way down takes from 60 to 10000 steps, not {steps}")
     if not faster > 0:
         raise ChemError(f"how much faster electrons are caught must be above zero, not {faster}")
     if not 1800 >= start > end >= 200:
@@ -139,6 +151,11 @@ def follow(start=1700, end=400, steps=240, faster=1):
             near = exact("1e-8")
             slope = 1 + width / 2 * (_loss(guess + near, gas) - loss) / near
             guess = middle(guess - off / slope).value
+        if not (0 <= guess <= 1 and abs(off) < exact("1e-9")):
+            raise ChemError(
+                f"no share of free electrons was found at redshift {float(redshift):.0f}, so take "
+                "more steps"
+            )
         share, before = guess, middle(_loss(guess, gas))
         path.append((redshift, share))
     return path
@@ -150,6 +167,9 @@ def light_set_free(path):
     That is how Planck defines it, and it leaves out the electrons that stars tore loose again much
     later. Below the end of the path the share of free electrons is taken to stay as it is.
     """
+
+    if len(path) < 2:
+        raise ChemError("the path needs at least two points, as `follow` gives them")
 
     def stopped(redshift, share):
         # How often a photon meets a free electron, for each doubling by e of distances.
@@ -193,6 +213,9 @@ def half_the_step_moves_the_light_by_under_a_tenth():
 @theorem
 def the_light_was_set_free_when_planck_says():
     """It comes out at a redshift of 1089.2, and Planck has 1089.92(25).
+
+    That is 2.8 standard errors apart, and passes only because a bound here holds three. The higher
+    levels that are left out account for it, as the next theorem shows.
 
     Planck's number is also worked out from such reactions, with the matter and light that fit what
     it saw. So this checks the steps here against a far more detailed program, and it is not a

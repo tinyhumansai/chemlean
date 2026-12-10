@@ -308,7 +308,7 @@ def test_light_nuclei_are_followed_only_where_they_burn() -> None:
         with pytest.raises(ChemError, match="from 200 keV down to 10 keV"):
             n.burn(until=quantity(t))
     for ratio in (0, -1):
-        with pytest.raises(ChemError, match="must be above zero"):
+        with pytest.raises(ChemError, match="from 1e-11 to 1e-8"):
             n.burn(ratio=exact(ratio))
 
 
@@ -320,7 +320,7 @@ def test_light_nuclei_need_steps_of_a_size_that_means_something(careful: str) ->
 
 def test_first_atoms_need_steps_and_a_rate_above_zero() -> None:
     a = use("first_atoms")
-    for steps in (0, -5, exact("1/2")):
+    for steps in (0, -5, exact("121/2")):
         with pytest.raises(ChemError, match="steps"):
             a.follow(steps=steps)
     for faster in (0, -1):
@@ -356,11 +356,11 @@ def test_first_atoms_refuse_a_path_or_a_share_that_makes_no_sense() -> None:
     for share in (-1, 1):
         with pytest.raises(ChemError, match="share of free electrons"):
             a.ways_down(exact(1100), exact(share))
-    path = a.follow(start=1300, end=1200, steps=10)
+    path = a.follow(start=1300, end=1200, steps=60)
     with pytest.raises(ChemError, match="does not reach"):
         a.share_at(path, exact(1100))
     with pytest.raises(ChemError, match="start it earlier"):
-        a.light_set_free(a.follow(start=700, end=400, steps=40))
+        a.light_set_free(a.follow(start=700, end=400, steps=60))
 
 
 def test_the_share_of_free_electrons_only_falls() -> None:
