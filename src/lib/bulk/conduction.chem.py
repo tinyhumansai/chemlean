@@ -165,19 +165,14 @@ _hall = {
     "Be": measured("2.43(2)e-10 m^3/C", _KIEL),
     "Zn": measured("1.0(1)e-10 m^3/C", _ARMEN + ": +1.0e-12 ohm cm/G"),
 }
-_kittel = {  # Lorenz numbers at 273 K, in V^2 K^-2
-    "Ag": "2.31",
-    "Au": "2.35",
-    "Cd": "2.42",
-    "Cu": "2.23",
-    "Ir": "2.49",
-    "Mo": "2.61",
-    "Pb": "2.47",
-    "Pt": "2.51",
-    "Sn": "2.52",
-    "W": "3.04",
-    "Zn": "2.31",
-}
+# Lorenz numbers at 273 K, in 1e-8 V^2 K^-2.
+_kittel = dict(
+    zip(
+        "Ag Au Cd Cu Ir Mo Pb Pt Sn W Zn".split(),
+        "2.31 2.35 2.42 2.23 2.49 2.61 2.47 2.51 2.52 3.04 2.31".split(),
+        strict=True,
+    )
+)
 
 
 def _lorenz(metal):
@@ -192,8 +187,8 @@ def _bumped_by_dice(field, time, mass_, charge_):
 
     On a throw of 1 in 100 an electron collides and starts again from rest. Twenty electrons
     are followed for 12000 throws each, and their speed is averaged over all but the first 300.
-    Between throws each gains charge * field / mass * (time / 100). The mean speed is a little
-    under the formula's, because an electron that collides has no time left to gain speed.
+    Each gains charge * field / mass * (time / 100) per throw. The mean is about 1% under the
+    formula's, because a die that ends a run leaves no time to gain speed.
     """
     chance = exact(1) / 100
     throws = sample({True: chance, False: 1 - chance}, _electrons * _ticks, _dice_seed)
