@@ -263,7 +263,7 @@ def test_floats_deep_in_a_collection_are_still_found() -> None:
 
 def _printed_in_comment(path: Path) -> str:
     """The output a program's comment says it prints, from the line `# Prints:` on."""
-    lines = path.read_text().splitlines()
+    lines = path.read_text(encoding="utf-8").splitlines()
     start = lines.index("# Prints:") + 1
     comment = []
     for line in lines[start:]:
