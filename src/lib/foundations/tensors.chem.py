@@ -19,6 +19,7 @@ from array import array as _array
 from functools import cache as _cache
 from itertools import compress as _compress
 from math import prod as _prod
+from operator import itemgetter as _itemgetter
 
 from chemlean import *
 
@@ -181,7 +182,7 @@ def _multiplied(left, right, shared, width):
     where = [len(places)] * width
     for k, place in enumerate(places):
         where[place] = k
-    mixed = where != list(range(width))
+    in_order = None if where == list(range(width)) else _itemgetter(*where)
     found = []
     for k in range(0, len(left), shared):
         row, made = left[k : k + shared], []
@@ -190,10 +191,7 @@ def _multiplied(left, right, shared, width):
             # What is multiplied by zero adds nothing.
             long = sum(map(int.__mul__, filter(None, amounts), _compress(packed, amounts)))
             made += _unpacked(long, size) if long else nothing
-        if mixed:
-            made.append(0)
-            made = map(made.__getitem__, where)
-        found += made
+        found += in_order([*made, 0]) if in_order else made
     return found
 
 
@@ -266,7 +264,7 @@ def packing_gives_the_same_sums():
 
 @theorem
 def blocks_give_the_same_sums():
-    """Half of the entries of b are zero, in two blocks that are mixed up, and one column is empty."""
+    """Half of the entries of b are zero, in two blocks that are mixed up. One column is empty."""
     a, b = _made_up((5, 6), 8), _made_up((6, 7), 9)
     kept = [
         b.entries[k * 7 + j] if (k + j) % 2 == 0 and j != 3 else 0
