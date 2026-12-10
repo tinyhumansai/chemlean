@@ -122,7 +122,10 @@ def test_an_exact_root_is_found_however_large_the_square_in_it() -> None:
 
 def test_states_whose_amplitudes_have_units_overlap() -> None:
     """The amplitude of a particle in a place is one over the root of a length."""
-    state = {"left": amplitude(quantity("0 m"), quantity("3 m")), "right": amplitude(quantity("4 m"))}
+    state = {
+        "left": amplitude(quantity("0 m"), quantity("3 m")),
+        "right": amplitude(quantity("4 m")),
+    }
     superposition = use("superposition")
     assert superposition.overlap(state, state) == quantity("25 m^2")
     assert superposition.overlap(state, {"elsewhere": turn(0)}).probability == 0
