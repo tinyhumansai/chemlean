@@ -2,9 +2,10 @@
 
 `molecules` adds up average bond energies, which fails where a bond is not average. Here each
 molecule is solved on its own: its electrons dodge each other, as in `coupled_clusters`, around
-nuclei that stand still. What many more orbitals add to that is in `dodging_pairs`. What a reaction gives off is what its products have less. No energy of any
-molecule goes in. Two other measured things do: where the nuclei are, and how fast they swing, as
-even the coldest molecule swings a little.
+nuclei that stand still. Then `dodging_pairs` says what many more orbitals add. What a reaction
+gives off is what its products have less. No energy of any molecule goes in. Two other measured
+things do: where the nuclei are, and how fast they swing, as even the coldest molecule swings a
+little.
 
 Heats are at absolute zero, for gases. At room temperature they differ by a few kJ/mol.
 

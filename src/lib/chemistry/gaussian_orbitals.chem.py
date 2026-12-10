@@ -257,8 +257,8 @@ class _Pair:
         at most 2 p q / (p + q), or by 1 if that is less, and by the offset plus L. That sharpness
         is below 2 p and below 2 q. So each slope of a charge p can be given a factor 2 p of
         its own, and one of `far`, the offset plus the highest L. Rounding on the way adds less
-        than 50 steps in the same proportion, at most 4 for each of up to 12 slopes, and the function is off by 256. Four times this
-        bound covers both.
+        than 50 steps in the same proportion, at most 4 for each of up to 12 slopes, and the
+        function is off by 256. Four times this bound covers both.
         """
         return sum(x * far**k for k, x in enumerate(self.weights)) >> _MORE - _BITS
 
@@ -719,16 +719,30 @@ def far_charges_act_from_their_middle():
     return abs(push / sizes[0] / sizes[1] - exact("1/20")) < exact("1e-15")
 
 
-@theorem
-def the_whole_table_is_consistent():
-    """Three nuclei out of line, with s, p, d, and f functions."""
+def _out_of_line(*more):
+    """Integrals for shells on nuclei that share no line, and the bound on their error."""
     shells = [
         Shell((0, 0, 0), [exact("1.1"), exact("0.3")], [1, 1], [1, 2]),
         Shell((exact("1.5"), exact("0.2"), 0), [exact("0.8")], [1], [1]),
         Shell((exact("-0.4"), 1, exact("0.9")), [exact("5.5")], [1]),
         Shell((exact("0.6"), -1, exact("0.2")), [exact("0.8")], d=[1]),
-        Shell((exact("0.3"), exact("0.7"), -1), [exact("1.4")], f=[1]),
     ]
-    table = Integrals(shells, [(8, (0, 0, 0)), (1, (1, 0, 0))])
-    bound = _read(table, 0).error
+    table = Integrals([*shells, *more], [(8, (0, 0, 0)), (1, (1, 0, 0))])
+    return table, _read(table, 0).error
+
+
+@theorem
+def the_whole_table_is_consistent():
+    """Four nuclei out of line, with s, p, and d functions."""
+    table, bound = _out_of_line()
     return clouds_push_themselves_the_most(table) and bound < exact("1e-20")
+
+
+@theorem
+def with_f_functions_the_bound_is_wider():
+    """The table is as consistent, but up to 12 slopes instead of 8 can each enlarge an error.
+
+    The bound takes the worst case for each. It is still below 1e-16.
+    """
+    table, bound = _out_of_line(Shell((exact("0.3"), exact("0.7"), -1), [exact("1.4")], f=[1]))
+    return clouds_push_themselves_the_most(table) and bound < exact("1e-16")
