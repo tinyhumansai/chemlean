@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "chemlean"
 version = "0.1.0"
-description = "A small Lean-inspired language for stating and checking chemistry"
+description = "A simple, agent-friendly programming language for chemistry"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "GPL-3.0-only"
@@ -17,6 +17,7 @@ dependencies = []
 chemlean = "chemlean.cli:main"
 
 [project.urls]
+Documentation = "https://tinyhumansai.github.io/chemlean/"
 Repository = "https://github.com/tinyhumansai/chemlean"
 
 [dependency-groups]
