@@ -207,7 +207,7 @@ def _soft(power, pull, temperature, gas):
 
 
 def eddington_luminosity(pull, gas):
-    """The power at which light pushes on the electrons as hard as gravity pulls, 4 pi G M m c / sigma.
+    """The power where light pushes as hard as gravity pulls, 4 pi G M m c / sigma.
 
     `gas` is the mass of gas per electron. Electrons scatter the light and drag the nuclei along.
     """
@@ -283,7 +283,7 @@ def _follow_pressure(density, central_pressure):
 
 def _positive(density, central_pressure):
     """The central pressure is above zero and under a hundred times density times c^2."""
-    return 0 < central_pressure < 100 * density * _c**2
+    return 0 * central_pressure < central_pressure < 100 * density * _c**2
 
 
 @reduction(
@@ -297,7 +297,7 @@ def _positive(density, central_pressure):
     within=exact("0.0001"),
 )
 def radius_for_central_pressure(density, central_pressure):
-    """A star of constant density with this central pressure ends at the radius of Schwarzschild's interior.
+    """A star of constant density ends at the radius that its central pressure sets.
 
     From the pressure over rho c^2, called p, the compactness 2 G M / (R c^2) is 1 - s^2 with
     s = (1 + p) / (1 + 3p), which is exact.
@@ -315,7 +315,7 @@ def compactness(central_ratio):
 
 @law
 def buchdahl_limit(pull, radius):
-    """No static ball of fluid is smaller than 9/4 of G M / c^2, so under 8/9 of its black-hole size.
+    """No static ball of fluid is smaller than 9/4 of G M / c^2.
 
     Smaller, and the pressure at the centre would have to be infinite (Buchdahl 1959). Density
     that does not grow outward is assumed.
@@ -367,7 +367,7 @@ def the_stepper_reaches_the_exact_star_of_n_5():
 
 @theorem
 def the_n_3_star_matches_the_published_constants():
-    """Tohline's table: xi_1 = 6.89685, -xi^2 theta' = 2.01824, central over mean density 54.1825."""
+    """Tohline's table: xi_1 = 6.89685, -xi^2 theta' = 2.01824, density ratio 54.1825."""
     star = polytrope(3)
     return (
         abs(star.edge - exact("6.89685")) < _tiny
@@ -421,7 +421,7 @@ def a_uniform_star_holds_its_weight_at_every_depth():
 
 @theorem
 def a_polytrope_of_n_3_has_a_core_half_as_dense_as_the_sun():
-    """The Sun is not an n = 3 star: its centre is about twice as dense and under twice the pressure.
+    """The Sun is not an n = 3 star: its centre is about twice as dense.
 
     Standard solar model of Bahcall, Pinsonneault, Basu: 152.7 g/cm^3 and 2.342e17 erg/cm^3.
     The n = 3 values are 54.18 times the mean density, and 11.05 times G M^2 / R^4. Heat
@@ -448,7 +448,7 @@ def the_white_dwarf_limit_of_stars_is_the_n_3_polytrope():
 
 @theorem
 def a_light_gas_can_hold_a_star_up_but_not_without_a_limit():
-    """Helium at 1.4 suns and 2.5 keV has an Eddington power of 3.5e31 W, close to what bursts reach.
+    """Helium at 1.4 suns has an Eddington power of 3.5e31 W, close to what bursts reach.
 
     Kuulkers et al. 2003 found X-ray bursts on neutron stars peak at 3.79 +- 0.15 e38 erg/s,
     which is 3.79e31 W, and called them hydrogen-poor. Here it is 8% above the limit for 1.4
@@ -541,7 +541,7 @@ def a_neutron_star_of_two_suns_is_no_white_dwarf_but_fits_inside_its_radius():
 
 @theorem
 def the_pressure_of_a_dense_star_runs_away_at_buchdahl_limit():
-    """The central pressure of a constant-density star rises without bound as 2GM/(Rc^2) nears 8/9."""
+    """The central pressure of a constant-density star runs away as 2GM/(Rc^2) nears 8/9."""
     near = compactness(10**6)
     return (
         abs(near - exact("8/9")) < exact("0.00001")

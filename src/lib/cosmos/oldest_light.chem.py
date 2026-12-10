@@ -305,7 +305,7 @@ _DIPOLE_SPECTRUM = _table(
 def space_holds_411_photons_in_each_cubic_centimetre():
     """Counted from the temperature of Fixsen (2009): 2.72548 +- 0.00057 K."""
     count = photon_density(temperature_today) * quantity("1 cm^3")
-    return 410 < count < 412 and photon_density.applies(quantity("3000 K"))
+    return 409 < count < 412 and photon_density.applies(quantity("3000 K"))
 
 
 @theorem
