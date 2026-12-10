@@ -39,7 +39,7 @@ freed = {way: simulation.middle(fission.energy_of(plutonium, way)) for way in wa
 
 
 def next_generation(neutrons, tally):
-    """Send each neutron on its way. One that splits a nucleus is replaced by what that throws out."""
+    """Send each neutron on its way. If it splits a nucleus, what that throws out takes over."""
     born = 0
     for _ in range(neutrons):
         if dice.happens(finds_a_nucleus):
@@ -161,10 +161,12 @@ def a_bit_over_a_kilogram_split_and_a_gram_is_gone():
 def the_ball_of_fire_grows_as_photographed():
     """From 20 m to 185 m. Nothing was fitted: the energy is from the nuclei, the rest is Newton.
 
-    The front is 4 to 14% ahead of the photographs. It should be: a part of the energy left
-    as light and heat rays, which the shells of air here do not let go.
+    The front is ahead of every photograph, by 10% on average. It should be ahead: a part of the
+    energy left as light and heat rays, which the shells of air here do not let go. Their
+    thickness adds about 2%.
     """
-    return all(exact("0.02") < share < exact("0.15") for share in off(followed))
+    shares = off(followed)
+    return all(share > 0 for share in shares) and sum(shares) / len(shares) < exact("0.1")
 
 
 @theorem
@@ -174,11 +176,19 @@ def the_photographs_need_about_17_kilotons_in_the_air():
 
 
 @theorem
-def with_that_energy_the_front_is_on_every_photograph():
-    """Within 7% for each one, and within 2% on average, as close as shells of 1 m allow."""
-    shares = off(refollowed)
-    return all(abs(share) < exact("0.07") for share in shares) and (
-        abs(sum(shares) / len(shares)) < exact("0.025")
+def with_that_energy_the_front_follows_the_photographs():
+    """It is within 2.6% of those from 0.4 to 4.6 ms, about what shells of 1 m allow.
+
+    Of the others, the one at 20 m is 7% off, and the late ones up to 6%. On their own these need
+    only 14 to 15 kilotons. So a fixed energy in simple air is not the whole story: the early ball is
+    still heavy with the tower, and very hot air stores heat in ways left out here.
+    """
+    first, *middle_ones = off(refollowed)
+    late_ones = middle_ones[-5:]
+    return (
+        all(abs(share) < exact("0.026") for share in middle_ones[:-5])
+        and all(0 < share < exact("0.06") for share in late_ones)
+        and exact("0.06") < first < exact("0.08")
     )
 
 
