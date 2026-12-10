@@ -72,8 +72,8 @@ exactness, not exactness itself.
 | JAX | 2018– | numerical DSL embedded in Python | traces Python to a jaxpr, compiles via XLA | Apache-2.0 | yes — widely used | [paper](https://cs.stanford.edu/~rfrostig/pubs/jax-mlsys2018.pdf) |
 | Roc | 2019– | functional language, fast-compilation goal | own backends; caching under active development | UPL-1.0 | yes — 0.1.0 released 2026-11-30 | [github](https://github.com/roc-lang/roc) |
 
-Licenses marked "repo `LICENSE`" are from the repository's own file where the GitHub API
-reports `NOASSERTION`. Maintenance evidence is the latest release tag and date from the
+Licenses marked "repo `LICENSE`" come from the repository's own file where the GitHub API
+reports `NOASSERTION`; maintenance evidence is the latest release tag and date from the
 GitHub API, read on 2026-12-10.
 
 ## The systems that matter most
@@ -305,18 +305,17 @@ overloaded operator was written — is solved by executing statement by statemen
 
 ## What Chemlean should take
 
-Each item is tied to the evidence above. Syntax and code sketches are **proposals**, not
-existing features.
+Each item is tied to the evidence above. Code sketches are **proposals**, not features.
 
 1. **Share one result cache between the CLI and `use`.** Measured 19% of a cold run, zero
    new concepts. Do this first. ([measurements.md](measurements.md))
 2. **Replace the `Fraction` midpoint of an inexact quantity with an integer mantissa and a
-   binary exponent, keeping `Fraction` for exact values.** This is Arb's representation in
-   pure Python. Measured 294 ns against 12,725 ns per bounded multiply on a prototype whose
-   error update was simplified, so treat it as a ceiling. Largest win available; highest
-   risk, concentrated in the code ADR 0004 protects. Conflicts with nothing in ADR 0004's
-   decision, but makes `Quantity.value: Fraction` a derived property — a public API change
-   needing a Consequences note. ([exact-arithmetic.md](exact-arithmetic.md))
+   binary exponent, keeping `Fraction` for exact values** — Arb's representation in pure
+   Python. Measured 294 ns against 12,725 ns per bounded multiply on a prototype whose error
+   update was simplified, so treat it as a ceiling. Largest win available; highest risk,
+   concentrated in the code ADR 0004 protects. Conflicts with nothing in ADR 0004's decision,
+   but makes `Quantity.value: Fraction` derived — a public API change needing a Consequences
+   note. ([exact-arithmetic.md](exact-arithmetic.md))
 3. **Bound exact values too — or refuse.** One value during `double_slit.chem.py` reached
    1,660,949 bits, and nothing today bounds an exact intermediate. Prefer raising a
    `ChemError` that says the computation needs restating over silently making it inexact:
@@ -336,12 +335,11 @@ existing features.
    output should say so. `--no-cache` must exist and be documented beside the cache. Needs an
    ADR, because it qualifies ADR 0002's "Checking a program executes it".
 8. **Add watch mode before a language server.** Zig's 14 s → 63 ms is the prize, and the
-   median Chemlean program is 6 ms. A long-lived process also keeps the library loaded, which
-   is where Lean's snapshot work points.
+   median Chemlean program is 6 ms. A long-lived process also keeps the library loaded.
 9. **Widen `Problem` to a range, a code, and related locations.** Today it is
    `(line, message)`; LSP needs a range, and RFC 1644 shows why a secondary label — the
-   *why* — belongs beside the primary one. Chemlean's "their bounds overlap" error is exactly
-   a two-location message. Proposal:
+   *why* — belongs beside the primary one. Chemlean's "their bounds overlap" error is a
+   two-location message. Proposal:
 
    ```python
    # PROPOSAL -- not a current feature
@@ -357,13 +355,12 @@ existing features.
 
 10. **Add `--output json`, one object per problem.** Agents are a named audience for this
     language. Data to stdout, human text to stderr, exit code 1 on any problem. Borrow LSP's
-    field names so a language server has nothing to translate; SARIF is the standard if
-    Chemlean ever wants GitHub code scanning.
+    field names so a language server has nothing to translate.
 11. **Build the benchmark harness before the optimisations.** Gate on operation counts
     (deterministic), report wall time (not). Proposal in
     [`measurements.md`](measurements.md).
 12. **Parallelise the CLI across processes, but do not expect much.** 2.4x on 96 threads,
-    because two programs are 61% of the run. Buffer each program's stdout so output stays
+    because two programs are 61% of the run. Buffer each program's stdout to keep output
     deterministic. Revisit after item 2 changes the shape.
 
 ### What not to copy
