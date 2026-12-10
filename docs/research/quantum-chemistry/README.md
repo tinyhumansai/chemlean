@@ -5,15 +5,10 @@ chemistry from first principles: electronic structure (solving for the electrons
 molecular dynamics (moving the atoms). It sits beside the other research folders and feeds the
 synthesis in [`docs/research/README.md`](../README.md).
 
-Companion files:
-
-- [`methods-and-accuracy.md`](methods-and-accuracy.md): which method answers which question,
-  at what cost and accuracy, with sourced figures, including learned potentials.
-- [`error-bounds.md`](error-bounds.md): what rigorous error bounds exist in electronic
-  structure, and how Chemlean could keep an honest account of error.
-- [`other-systems.md`](other-systems.md): shorter accounts of the remaining systems: SIAL,
-  TAMM, Cyclops, Wick-algebra generators, input decks, workflow tools, molecular dynamics
-  engines, force-field formats, neural wave functions and the de facto languages.
+Companion files: [methods and accuracy](methods-and-accuracy.md) (which method answers
+which question, at what cost and accuracy, including learned potentials);
+[error bounds](error-bounds.md) (what rigorous bounds exist and how Chemlean could keep an
+honest account of error); [other systems](other-systems.md) (shorter accounts of the rest).
 
 ## Summary
 
@@ -282,15 +277,9 @@ myhf.kernel()
 ```
 
 Psi4NumPy writes each method as readable NumPy over integrals from Psi4, for teaching and
-prototyping ([Smith et al. 2018](https://doi.org/10.1021/acs.jctc.8b00286)). The Hartree-Fock
-loop from [`RHF.py`](https://github.com/psi4/psi4numpy/blob/master/Self-Consistent-Field/RHF.py):
-
-```python
-J = np.einsum('pqrs,rs->pq', I, D)
-K = np.einsum('prqs,rs->pq', I, D)
-F = H + J * 2 - K
-SCF_E = np.einsum('pq,pq->', F + H, D) + Enuc
-```
+prototyping ([Smith et al. 2018](https://doi.org/10.1021/acs.jctc.8b00286)). Its Hartree-Fock
+loop builds the Fock matrix as `F = H + J * 2 - K` from `np.einsum` contractions
+([`RHF.py`](https://github.com/psi4/psi4numpy/blob/master/Self-Consistent-Field/RHF.py)).
 
 GPU4PySCF keeps the PySCF API and moves the work to CUDA with `.to_gpu()`. Its authors report
 a speedup of "2 orders of magnitude" for Hartree-Fock against multithreaded CPU PySCF on one
@@ -365,31 +354,9 @@ programs. Results carry no error estimate. QCSchema itself has no tagged release
 
 ### OpenMM custom forces and SMIRNOFF: energy and parameters as data
 
-**OpenMM.** A custom force is an energy expression. OpenMM parses it, "analytically
-differentiates the expression to determine the corresponding force", then "uses just-in-time
-compilation to generate machine code"
-([Eastman et al. 2017](https://doi.org/10.1371/journal.pcbi.1005659)). From the
-[CustomNonbondedForce header](https://github.com/openmm/openmm/blob/master/openmmapi/include/openmm/CustomNonbondedForce.h):
-
-```python
-force = CustomNonbondedForce("4*epsilon*((sigma/r)^12-(sigma/r)^6); sigma=0.5*(sigma1+sigma2); epsilon=sqrt(epsilon1*epsilon2)")
-```
-
-This is the closest thing in the field to "write the law, compile to the hardware". The
-drawback is the one ADR 5 already rejected: the expression is a string.
-
-**SMIRNOFF.** OpenFF assigns parameters by SMARTS patterns on the chemical graph, not by atom
-types ([Mobley et al. 2018](https://doi.org/10.1021/acs.jctc.8b00640)). Each parameter carries
-its unit in the text, as in
-[openff-2.2.1.offxml](https://github.com/openforcefield/openff-forcefields/blob/main/openforcefields/offxml/openff-2.2.1.offxml):
-
-```xml
-<Bond smirks="[#6X4:1]-[#6X4:2]" id="b1" length="1.533682189836 * angstrom ** 1"
-      k="430.4753865522 * kilocalorie_per_mole ** 1 * angstrom ** -2"></Bond>
-```
-
-The force field is a versioned data file, separate from every engine that reads it. It needs
-bonds and bond orders, which Chemlean does not have yet.
+OpenMM turns an energy expression into analytic forces and JIT-compiled code, and SMIRNOFF
+keeps force-field parameters in a versioned file keyed by SMARTS patterns. Both are covered,
+with code, in [other systems](other-systems.md#openmm-custom-forces-and-smirnoff).
 
 ## What Chemlean should take
 
@@ -539,9 +506,4 @@ Primary sources opened for this review. Abstract-only reads are marked.
 - Smith et al. The MolSSI QCArchive project. WIREs Comput. Mol. Sci. (2021).
   [10.1002/wcms.1491](https://doi.org/10.1002/wcms.1491) (title only); QCEngine
   <https://github.com/MolSSI/QCEngine>
-- Eastman et al. OpenMM 7. PLoS Comput. Biol. 13, e1005659 (2017).
-  [10.1371/journal.pcbi.1005659](https://doi.org/10.1371/journal.pcbi.1005659)
-- Mobley et al. Escaping atom types in force fields using direct chemical perception. J. Chem.
-  Theory Comput. (2018). [10.1021/acs.jctc.8b00640](https://doi.org/10.1021/acs.jctc.8b00640)
-  (title only)
 - Further sources for the companion files are listed in each of them.
