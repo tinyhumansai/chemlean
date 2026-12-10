@@ -43,20 +43,19 @@ where the formal ideas are, not as a route to building organisms.
    more than tenfold on average. This is the single hardest fact in the field.
 3. **Flux balance analysis is a theorem about a polytope, not about a cell.** It assumes
    steady state and an optimised objective; it cannot predict metabolite concentrations and
-   does not represent regulation ([O'Brien, Monk & Palsson
-   2015](https://www.cell.com/cell/fulltext/S0092-8674(15)00568-1)). Gene-essentiality agreement exceeds
-   80–90% for well-characterised microbes, but in a yeast double-knockout screen the models
-   recovered only 2.8% of negative genetic interactions while being right about half the
-   time when they did — precise, poor recall (same review).
+   does not represent regulation. Gene-essentiality agreement exceeds 80–90% for
+   well-characterised microbes, but in a yeast double-knockout screen the models recovered
+   only 2.8% of negative genetic interactions, while being right about half the time when
+   they did call one ([O'Brien, Monk & Palsson
+   2015](https://www.cell.com/cell/fulltext/S0092-8674(15)00568-1)).
 4. **Whole-cell models exist, are honest about their errors, and are not predictive
    engines.** Karr's *M. genitalium* model accounted for known gene essentiality with 79%
    accuracy and got two-thirds of twelve measured knockout growth rates right
-   ([Karr et al. 2012](https://www.cell.com/fulltext/S0092-8674(12)00776-3)); the follow-up found
-   that 84% of 86 viable strains matched, against a 94% success rate for a null model that
-   assumes every viable strain grows like wild type
-   ([Sanghvi et al. 2013](https://www.nature.com/articles/nmeth.2724)). Their own authors say the
-   value was in the discrepancies. The *E. coli* models still cover only part of the genome
-   and have never been tested on multi-gene knockouts
+   ([Karr et al. 2012](https://www.cell.com/fulltext/S0092-8674(12)00776-3)); the follow-up
+   matched 84% of 86 viable strains, against 94% for a null model assuming every viable
+   strain grows like wild type
+   ([Sanghvi et al. 2013](https://www.nature.com/articles/nmeth.2724)). The *E. coli* models
+   cover part of the genome and have never been tested on multi-gene knockouts
    ([Gherman et al. 2025](https://www.cell.com/cell-systems/fulltext/S2405-4712(25)00225-X)).
 5. **Half the published dynamical models in biology cannot be reproduced.** Of 455 curated
    ODE models, 51% reproduced their paper's figures directly; 12% more needed corrections or
@@ -65,17 +64,16 @@ where the formal ideas are, not as a route to building organisms.
    underestimate. This is the strongest argument in the whole literature for Chemlean's
    design: a model whose checks run is worth more than a model with a nicer notation.
 6. **The gap from sequence to phenotype is not a software problem.** 53.4% of the roughly
-   4 million variants in ClinVar are of uncertain significance, 90.2% of those being missense
-   ([Li et al. 2026](https://minerva-access.unimelb.edu.au/server/api/core/bitstreams/200dc514-36da-46e6-ab36-ba201421d52e/content)); only about 2% of amino-acid
-   changing variants have been clinically interpreted at all
+   4 million ClinVar variants are of uncertain significance, 90.2% of those missense
+   ([Li et al. 2026](https://minerva-access.unimelb.edu.au/server/api/core/bitstreams/200dc514-36da-46e6-ab36-ba201421d52e/content));
+   only about 2% of amino-acid-changing variants have been clinically interpreted at all
    ([Sinnott-Armstrong et al. 2024](https://doi.org/10.7554/elife.88231)). Nobody can compute
-   a phenotype from a genome. That belongs in "what cannot be computed", not on a roadmap.
-7. **The one genuinely successful compiler in this space compiled Boolean logic, not
-   biology.** Cello turned Verilog into DNA for 60 circuits in *E. coli*; 45 worked in every
-   output state, and 92% of 412 output states behaved as predicted
+   a phenotype from a genome; that belongs in "what cannot be computed", not on a roadmap.
+7. **The one successful compiler in this space compiled Boolean logic, not biology.** Cello
+   turned Verilog into DNA for 60 circuits in *E. coli*; 45 worked in every output state, and
+   92% of 412 output states behaved as predicted
    ([Nielsen et al. 2016](https://doi.org/10.1126/science.aac7341)). It worked because the
-   gates were insulated until composition became sound — a language lesson, not a biology
-   lesson.
+   gates were insulated until composition became sound — a language lesson.
 
 ## The systems
 
