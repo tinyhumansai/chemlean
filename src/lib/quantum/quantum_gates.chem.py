@@ -106,7 +106,13 @@ def _scale(gate):
 
 @law
 def unitary_up_to_scale(gate):
-    """A gate keeps the chances adding up: it times its dagger is a positive number times 1."""
+    """A gate keeps the chances adding up: it times its dagger is a positive number times 1.
+
+    The matrix must be square. A tall or wide matrix can pass the product test and still lose
+    or invent states, as [[1, 0]] does.
+    """
+    if gate.shape[0] != gate.shape[1]:
+        return False
     scale = _scale(gate)
     one = _matrices.identity(gate.shape[0])
     return scale.im == 0 and scale.re > 0 and _matrices.same(gate @ gate.dagger, one * scale)
@@ -366,6 +372,10 @@ def gates_are_unitary_and_the_hadamard_is_root_two_short():
         and unitary_up_to_scale(hadamard_scaled)
         and _scale(hadamard_scaled).re == 2
         and not unitary_up_to_scale(_gate([[1, 1], [0, 1]]))
+        and not unitary_up_to_scale(_gate([[1, 1], [1, 1]]))
+        and not unitary_up_to_scale(_gate([[1, 0]]))
+        and not unitary_up_to_scale(_gate([[1, 0, 0], [0, 1, 0]]))
+        and not unitary_up_to_scale(_gate([[0, 0], [0, 0]]))
     )
 
 
