@@ -235,8 +235,9 @@ def _refine(
                     return False
             order = sorted(groups)
             if sum(len(parts[0]) for parts in groups.values()) == len(cells[colour][0]):
-                # Every atom of this colour was looked at, so the first group can keep it.
-                del order[0]
+                # Every atom of this colour was looked at, so one group can keep it. The largest
+                # does, to leave the fewest atoms to look at next.
+                order.remove(max(order, key=lambda look: len(groups[look][0])))
             for look in order:
                 cells[fresh] = groups[look]
                 for n, part in enumerate(groups[look]):
