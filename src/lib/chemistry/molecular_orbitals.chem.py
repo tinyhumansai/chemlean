@@ -251,14 +251,19 @@ class Molecule:
     def _fields(self, clouds):
         """The energy of one electron among all others, between its functions, for each spin."""
         table, size = self.integrals, range(self.integrals.count)
-        both = [x + y for p, q in zip(*clouds, strict=True) for x, y in zip(p, q, strict=True)]
-        flat = [0] * len(table.pushes)
-        for i in size:
-            for j in size:
-                flat[table.pair[i][j]] += both[i * len(size) + j]
-        push = [sum(map(int.__mul__, row, flat)) >> _BITS for row in table.pushes]
         # A cloud never mixes functions of two sides, and nor does a field: see `_sides`.
         alike = self._sides()
+        flat = {}
+        for some in alike:
+            for i in some:
+                for j in some:
+                    place = table.pair[i][j]
+                    flat[place] = flat.get(place, 0) + clouds[0][i][j] + clouds[1][i][j]
+        among, amounts = _itemgetter(*flat, 0), [*flat.values(), 0]
+        push = {
+            place: sum(map(int.__mul__, among(table.pushes[place]), amounts)) >> _BITS
+            for place in flat
+        }
         # One more place than needed, so that the getter always returns a list. It is not used.
         spots = [[_itemgetter(*(row[k] for k in some), 0) for row in table.pair] for some in alike]
         side = {i: number for number, some in enumerate(alike) for i in some}
@@ -273,9 +278,9 @@ class Molecule:
                         break
                     # Electrons with equal spins keep apart, which lowers their energy.
                     apart = sum(
-                        sum(map(int.__mul__, amounts, spots[number][j](row))) >> _BITS
+                        sum(map(int.__mul__, shares, spots[number][j](row))) >> _BITS
                         for number in range(len(alike))
-                        for amounts, row in zip(near[number], rows[number], strict=True)
+                        for shares, row in zip(near[number], rows[number], strict=True)
                     )
                     value = table.energies[i][j] + push[table.pair[i][j]] - apart
                     field[i][j] = field[j][i] = value

@@ -101,7 +101,7 @@ def boys(m, t):
 
 
 class Shell:
-    """Functions on one nucleus that share their Gaussians: s, p in 3 directions, d in 6, f in 10."""
+    """Functions on one nucleus that share their Gaussians: 1 for s, 3 for p, 6 for d, 10 for f."""
 
     def __init__(self, place, exponents, s=None, p=None, d=None, f=None):
         """`s`, `p`, `d`, and `f` give the weight of each Gaussian, when each has size 1.
