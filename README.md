@@ -312,9 +312,14 @@ assert abs(from_events - listed) < exact("0.003")
 [`examples/benzene.chem.py`](https://github.com/tinyhumansai/chemlean/blob/main/examples/benzene.chem.py)
 does this for benzene in about half a minute, and finds how much stronger it is than its bonds.
 
-Molecules find their own shape, too. Put the nuclei of ammonia down at uneven places, and their
-electrons push them into a low pyramid. Chemists get nearly the same angle by counting: groups of
-electrons around an atom keep as far apart as they can. Chemlean holds that rule against the nuclei:
+[`examples/carbon_monoxide_and_steam.chem.py`](https://github.com/tinyhumansai/chemlean/blob/main/examples/carbon_monoxide_and_steam.chem.py)
+works out the heat of a reaction the same way. Average bond energies get its direction wrong, and the
+electrons get it right. Such heats were 15 to 51 kJ/mol off in five reactions, so a small one only
+hints at the direction.
+
+Molecules find their own shape, too. Put the nuclei of ammonia down unevenly, and their electrons
+push them into a low pyramid. Chemists get nearly the same angle by counting groups of electrons,
+which keep as far apart as they can. Chemlean holds that rule against the nuclei:
 
 ```python
 from chemlean import *
@@ -323,14 +328,13 @@ bond_angle = use("bond_angles").bond_angle
 
 # One nitrogen with three hydrogens, which move until nothing pushes them any more.
 simulated = bond_angle.raw(N, (H, H, H))  # 104 degrees, and 106.7 when measured
-
-# Three bonds and one pair of electrons without a bond make four groups.
-counted = bond_angle(N, (H, H, H))  # 109.5 degrees
+counted = bond_angle(N, (H, H, H))  # 109.5 degrees, for 3 bonds and 1 pair of electrons
 assert abs(counted / simulated - 1) < exact("0.06")
 ```
 
 Water then swings in three ways, the colors of infrared light that it takes in. The program moves
-each nucleus a little, and asks the electrons how the energy rises:
+each nucleus a little, and asks the electrons how the energy rises. Each swing alone is 8 to 32% too
+fast, or within 6% when the electrons also dodge each other. Two compared are closer:
 
 ```python
 from chemlean import *
@@ -340,13 +344,9 @@ vibrations = use("molecule_vibrations")
 # The second number counts the protons and neutrons. Heavy water has heavy hydrogen in it.
 light = vibrations.swings((O, 16), ((H, 1), (H, 1)))
 heavy = vibrations.swings((O, 16), ((H, 2), (H, 2)))
-
 # The slowest is the angle that opens and closes. Measured, it is 0.739 times as fast in heavy water.
 assert abs(heavy[0] / light[0] - exact("0.739")) < exact("0.01")
 ```
-
-That compares two swings. Each one alone is 8 to 32% too fast, because the electrons only feel each
-other's average here too. Let them dodge, and water is within 6%.
 
 ### Stars and black holes
 
