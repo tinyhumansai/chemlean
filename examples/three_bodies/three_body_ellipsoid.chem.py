@@ -1324,7 +1324,7 @@ def a_known_offset_stays_inside_the_ellipsoid():
     """One start is moved by a known bit, and the ellipsoid of the other reaches just that far.
 
     So the offset must stay within 1/8192 of the edge at each step, with nothing to spare but the
-    room that each step adds. Rounding is far below. The second case falls from rest to 2^-23 of its
+    room that each step adds. Rounding is far below. The second case falls from rest to 2^-25 of its
     first distance. The last two offsets are so large that the error does not move as a line says,
     and only the part for that can keep it inside.
     """
