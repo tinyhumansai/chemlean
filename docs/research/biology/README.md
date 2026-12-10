@@ -352,30 +352,29 @@ every assertion rather than pretending extracted knowledge is knowledge.
 ## Physiology, pharmacology, structure: brief
 
 - **CellML and the Physiome project** describe components and equations with units in any
-  domain, and were the first standard to insist that every variable carry units. libcellml
-  is maintained (v0.7.2, 2026-10-20) but the flagship desktop solver OpenCOR was archived on
-  GitHub on 2025-07-29 — the tooling has thinned even where the standard has not.
-- **NeuroML 2 with LEMS** is the best example in biology of a language with *defined
-  semantics*: a model is built from ComponentTypes whose dynamics are written in LEMS, so the
-  same NeuroML file maps onto NEURON, Brian or jNeuroML. The schema release NMLv2.3.1 dates
-  from 2024-08-20; pyNeuroML is released monthly.
+  domain, and were the first standard to insist that every variable carry units. libcellml is
+  maintained (v0.7.2, 2026-10-20) but the flagship desktop solver OpenCOR was archived on
+  GitHub on 2025-07-29 — the tooling thins even where the standard does not.
+- **NeuroML 2 with LEMS** is biology's best example of a language with *defined semantics*:
+  models are built from ComponentTypes whose dynamics are written in LEMS, so one NeuroML
+  file maps onto NEURON, Brian or jNeuroML. Schema NMLv2.3.1 dates from 2024-08-20.
 - **PK/PD** is where mechanistic modelling actually drives decisions. NONMEM (1980,
   proprietary) defined the control-stream style; nlmixr2 and mrgsolve reimplement it openly
-  in R with compiled ODE back ends, both released within the last four months. Quantitative
-  systems pharmacology reached 367 submissions to the FDA by December 2023, 65% of them
-  supporting Phase I and II ([Bai et al. 2024](https://pmc.ncbi.nlm.nih.gov/articles/PMC11646928/)). Even
-  there the field is explicit: QSP outputs "have rarely been considered as primary evidence
-  of effectiveness", and there is no defined regulatory path for high-risk use
+  in R with compiled ODE back ends, both released within the last four months. QSP reached
+  367 FDA submissions by December 2023, 65% supporting Phase I and II
+  ([Bai et al. 2024](https://pmc.ncbi.nlm.nih.gov/articles/PMC11646928/)). Even there the
+  field is explicit: QSP outputs "have rarely been considered as primary evidence of
+  effectiveness", and there is no defined regulatory path for high-risk use
   ([Wang et al. 2026](https://doi.org/10.70534/qm-2026-0012)).
 - **Structure.** PDB and mmCIF are coordinate formats; RosettaScripts is an XML protocol
   language for design moves; AlphaFold's output is data, not a model of anything. The 2024–25
-  assessments are consistent: AlphaFold2 predicts one static structure, misses alternative
+  assessments agree: AlphaFold2 predicts one static structure, misses alternative
   conformations and side minima of the free-energy surface, and its own authors note it "has
   not been trained or validated for predicting the effect of mutations"
   ([Agarwal & McShan 2024](https://pmc.ncbi.nlm.nih.gov/articles/PMC11956457/);
-  [Riccabona et al. 2024](https://www.cell.com/structure/fulltext/S0969-2126(24)00370-8)). Chemlean should treat
-  a predicted structure as a measured-like quantity with an error it cannot bound, which
-  means it should not treat it as a quantity at all.
+  [Riccabona et al. 2024](https://www.cell.com/structure/fulltext/S0969-2126(24)00370-8)).
+  Chemlean should treat a predicted structure as a quantity whose error it cannot bound,
+  which under ADR 0004 means not treating it as a quantity at all.
 
 ## What Chemlean should take
 
