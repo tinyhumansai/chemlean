@@ -173,9 +173,12 @@ class Molecule:
         That is 35 functions instead of 15 for each, so carbon dioxide takes over a minute.
 
         It is an error if the electrons do not settle within this many `rounds`. Most take about 10,
-        and the atoms of CO at 4 Bohr radii take 19. Where bonds are pulled apart, the state found
-        may not be the lowest with one orbital each: two nitrogens 4 Bohr radii apart have one that
-        is 0.23 hartrees lower, as PySCF finds. The energy is still above the true one.
+        and the atoms of CO at 4 Bohr radii take 19.
+
+        A state that has settled is not proved to be the lowest with one orbital each, and nothing
+        warns if it is not. Nitrogen with its bond stretched is such a case: 4 Bohr radii apart
+        there is a state 0.23 hartrees lower (found with PySCF), and 5 apart one that is 0.24 lower
+        (found here from another start). The energy is still above the true one.
         """
         if not (isinstance(charge, int) and isinstance(unpaired, int)):
             raise ChemError("a charge and a number of unpaired electrons are whole numbers")

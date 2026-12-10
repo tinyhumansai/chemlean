@@ -12,6 +12,8 @@ step to the first). That costs about three times the formula itself, for any num
 Numbers are whole numbers of steps of 2^-160, and each operation rounds by a step or two. No bound
 on the error is kept, so use this for searches and estimates, and `calculus` for proofs. Such
 small steps are needed on the way back: a tiny number that went in can have a huge slope by it.
+A number close to one step keeps few digits: the logarithm of 1e-30 is off by 1e-19, and that of
+1e-45 by 0.0003.
 """
 
 from functools import cache as _cache

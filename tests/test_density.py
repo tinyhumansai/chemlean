@@ -4,7 +4,7 @@ import operator
 
 import pytest
 
-from chemlean import ChemError, H, He, Li, N, O, exact, quantity, use
+from chemlean import ChemError, H, He, Li, N, O, exact, log, quantity, use
 
 
 def test_functionals_agree_with_an_independent_program() -> None:
@@ -100,6 +100,13 @@ def test_columns_explain_what_is_wrong() -> None:
     ):
         with pytest.raises(ChemError, match=f"{name} of a column needs numbers above zero"):
             function(columns.Column([1, -1]))
+
+
+def test_logarithms_of_tiny_numbers_are_as_good_as_the_steps_allow() -> None:
+    columns = use("columns")
+    for number, error in (("1e-30", "2e-19"), ("1e-45", "4e-4")):
+        found = columns.logarithm(columns.Column([exact(number)])).numbers()[0]
+        assert abs(log(exact(number)) - found) < exact(error)
 
 
 def test_slopes_by_what_did_not_matter_are_zero() -> None:

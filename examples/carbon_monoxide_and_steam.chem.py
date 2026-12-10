@@ -6,7 +6,7 @@ Carbon monoxide and steam make hydrogen, which is how most of it is produced:
 
 In `strange_mixtures`, bond energies say that this costs energy, so that nothing would happen. But
 carbon dioxide holds its oxygen more tightly than average. Solving the electrons of each molecule
-needs no average, and finds that heat is given off. It takes about three minutes.
+needs no average, and finds that heat is given off. It takes several minutes.
 
 A caution: the answer is off by 4 kJ/mol here, but `reaction_heats` is off by up to 14 elsewhere.
 That leaves the direction of this heat of 40 in no doubt, but not that of a much smaller one. It

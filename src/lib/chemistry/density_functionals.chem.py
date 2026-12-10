@@ -458,11 +458,12 @@ def gives_the_bond(found, measured_, density):
     of error on average, and 131 without slopes (with more orbitals than here). The zero-point
     motion of the nuclei, which makes a measured bond 1 to 6% weaker, is not taken off.
 
-    The 6 eV come from pulling bonds apart, against better methods in PySCF 2.15. Hydrogen still
-    has 0.83 of its bond at a gap of 4.4 eV, but 0.69 at 3.7, and less than half at 3.1. Nitrogen
-    stays within a quarter down to 2. Oxygen, at 7.2 eV and 1.21 times its bond, goes above 1.25
-    at 5.5. Some good answers are refused too: OH at rest has a gap of 0.8, as one of two equal
-    orbitals is half empty, and its bond is still right to a tenth.
+    The 6 eV come from pulling bonds apart, and from oxygen alone. At rest it has a gap of 7.2 eV
+    and 1.21 times its bond, and at 2.5 Bohr radii 5.5 eV and just over 1.25 times. That is against
+    a curve through its measured strength and stiffness (Morse). Others hold on for longer, against
+    better methods in PySCF 2.15: hydrogen has 0.83 of its bond at 4.4 eV and 0.69 at 3.7, and
+    nitrogen stays within a quarter down to 2. Some good answers are refused too: OH at rest has a
+    gap of 0.8, as one of two equal orbitals is half empty, and its bond is still right to a tenth.
     """
     return exact("0.75") < found / measured_ < exact("1.25")
 
