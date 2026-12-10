@@ -58,8 +58,8 @@ The program named holds the law or a theorem that shows it.
 | Stokes' law | `viscous_flow` |
 | Torricelli's law | `fluids` |
 | Van der Waals equation | `gases` |
-| Wien's law | `statistical_mechanics` |
 | Von Neumann entropy | `mixed_states` |
+| Wien's law | `statistical_mechanics` |
 
 ## In part
 
