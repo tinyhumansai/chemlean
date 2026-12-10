@@ -313,9 +313,33 @@ def a_gap_of_one_kilojoule_gives_one_and_a_half_and_the_ratio_follows_the_sign_a
     """RT is 2.48 kJ/mol at room temperature, so 1 kJ/mol is a ratio of 1.5, and 10 is 5.7."""
     ten = gap_from_ratio(10, _ROOM)
     return (
-        quantity("1.49 ") < ratio_from_gap(_KJ, _ROOM) < quantity("1.50 ")
-        and ratio_from_gap(-_KJ, _ROOM) * ratio_from_gap(_KJ, _ROOM) == 1
+        exact("1.49") < ratio_from_gap(_KJ, _ROOM) < exact("1.50")
+        and agrees(ratio_from_gap(-_KJ, _ROOM) * ratio_from_gap(_KJ, _ROOM), exact(1))
         and quantity("5.70 kJ/mol") < ten < quantity("5.72 kJ/mol")
         and not product_ratio.applies(exact(2), _KJ, 0 * _K)
         and not product_ratio.applies(exact(2), _KJ, -300 * _K)
+    )
+
+
+_EARLY = (70 * _KJ, 72 * _KJ, -4 * _KJ, -8 * _KJ, _ROOM)
+_EQUAL = (75 * _KJ, 75 * _KJ, -4 * _KJ, -8 * _KJ, _ROOM)
+
+
+@theorem
+def the_product_that_forms_first_is_not_the_one_that_lasts():
+    """With B made faster and C more stable, B leads at first and C at last, by the raw steps.
+
+    Barriers of 75 kJ/mol each, and B 4 and C 8 kJ/mol under A, at 298 K: the barriers are
+    alike, so B and C are made alike, and only the energies decide at last (0.2 of B to C).
+    Each formula is tried outside its own range, where it is far off, and is refused there.
+    """
+    early, late = quantity("0.01 s"), quantity("1200 s")
+    return (
+        kinetic_ratio.applies(*_EARLY, quantity("0.05 s"))
+        and thermodynamic_ratio.applies(*_EQUAL, late)
+        and not kinetic_ratio.applies(*_EQUAL, late)
+        and not thermodynamic_ratio.applies(*_EARLY, early)
+        and kinetic_ratio.gap(*_EARLY, early) < exact("0.05")
+        and kinetic_ratio.gap(*_EQUAL, late) > 3
+        and ratio_from_gap(_EARLY[1] - _EARLY[0], _ROOM) > 1 > ratio_from_gap(-4 * _KJ, _ROOM)
     )
