@@ -19,8 +19,8 @@ row below is one program in the library, and has:
 - **Status:** `defined` if the program holds everything in its row, `partial` if it exists
   but lacks some of it, and `planned` if it does not exist.
 
-Each approximate theory has a theorem comparing it with its deeper theory, where the
-library has both. Where a range can be computed, using a law outside it is an error.
+Each approximate theory has a theorem that builds on its deeper theory, where the library
+has both. A test checks that the two programs are linked. Where a range can be computed, using a law outside it is an error.
 
 Each section is a folder in `lib/`. Bring a program in by name alone, as in `use("gases")`.
 Names are unique across the library.

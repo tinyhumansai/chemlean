@@ -8,6 +8,7 @@ from chemlean.library import LIBRARY
 
 MAP = (Path(__file__).parent.parent / "docs/specs/world.md").read_text(encoding="utf-8")
 NAME = re.compile(r"`(\w+)`")
+USE = re.compile(r'use\("(\w+)"\)')
 
 
 def table_rows(text: str) -> list[list[str]]:
@@ -39,6 +40,21 @@ def test_deeper_theories_are_on_the_map_and_never_circular() -> None:
     deeper = {row[0].strip("`"): NAME.findall(row[4]) for row in THEORIES}
     assert {name for names in deeper.values() for name in names} <= set(STATUS)
     TopologicalSorter(deeper).prepare()
+
+
+def test_each_theory_is_tied_to_its_deeper_theory() -> None:
+    """Either program may hold the comparison, so one of the two must use the other."""
+    used = {
+        path.name.removesuffix(".chem.py"): set(USE.findall(path.read_text(encoding="utf-8")))
+        for path in LIBRARY.rglob("*.chem.py")
+    }
+    pairs = [(row[0].strip("`"), name) for row in THEORIES for name in NAME.findall(row[4])]
+    untied = [
+        (name, deeper)
+        for name, deeper in pairs
+        if {name, deeper} <= used.keys() and deeper not in used[name] and name not in used[deeper]
+    ]
+    assert not untied
 
 
 def test_experiments_need_only_programs_on_the_map() -> None:

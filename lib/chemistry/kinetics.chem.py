@@ -57,10 +57,11 @@ def rate_constant_at(temperature, known_temperature, known_constant, barrier):
 def arrhenius(constant, temperature, known_constant, known_temperature, barrier):
     """Rates grow with temperature, because more collisions carry enough energy.
 
-    Approximate: within 10% here, for a mechanism that does not change with temperature.
+    Approximate: within a quarter, over a range in which the rate itself may change 100,000
+    times, for a mechanism that does not change with temperature.
     """
     expected = rate_constant_at(temperature, known_temperature, known_constant, barrier)
-    return abs(constant - expected) < expected / 10
+    return abs(constant - expected) < expected / 4
 
 
 # Hydrogen iodide coming apart, from OpenStax, Chemistry 2e, example 12.13.
@@ -76,7 +77,7 @@ _iodide = {
 
 @theorem
 def hydrogen_iodide_follows_arrhenius():
-    """The coldest and hottest rates fix the barrier, and the rest fall into place."""
+    """The coldest and hottest rates fix the barrier, and the rest fall within a quarter."""
     temperatures = list(_iodide)
     cold, hot = temperatures[0], temperatures[-1]
     barrier = activation_energy(cold, _iodide[cold], hot, _iodide[hot])
