@@ -417,6 +417,6 @@ def hammett_is_refused_in_dmso_for_ortho_and_for_a_weak_anchor():
     weak = _case(("CH3", "meta"))
     return (
         not hammett.applies(log_ratio, sigma_, anchor_log, anchor_sigma, position, "DMSO")
-        and not hammett.applies(log_ratio, sigma_, anchor_log, anchor_sigma, "ortho")
+        and not hammett.applies(log_ratio, exact("0.1"), anchor_log, anchor_sigma, "ortho")
         and not hammett.applies(log_ratio, sigma_, weak[0], weak[1], position)
     )
