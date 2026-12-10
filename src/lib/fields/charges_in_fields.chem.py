@@ -212,8 +212,7 @@ def _drift_by_following(mass_, charge_, electric, field, start):
 
 
 def _slow_drift(mass_, charge_, electric, field, start):
-    """The charge, which goes at most twice E / B faster than the start, is slower than a tenth
-    of the speed of light."""
+    """Twice E / B, and the speed of the start, together are below a tenth of the speed of light."""
     return slow(2 * electric / field + abs(start))
 
 
