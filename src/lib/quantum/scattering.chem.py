@@ -10,8 +10,6 @@ A phase shift is given as its tangent. The raw steps are exact arithmetic cut in
 their bounds do not cover the size of the steps.
 """
 
-from fractions import Fraction
-
 from chemlean import *
 from chemlean.units import middle
 
@@ -67,9 +65,9 @@ def _above_zero(*values):
 
 def _plain(x):
     """Whether x is a number with no unit. It never raises, so that a range can use it."""
-    return isinstance(x, int | Fraction) and not isinstance(x, bool) or (
-        isinstance(x, Quantity) and x.dimension == pi.dimension
-    )
+    if isinstance(x, Quantity):
+        return x.dimension == pi.dimension
+    return isinstance(x, int | type(exact(1))) and not isinstance(x, bool)
 
 
 def _a_direction(angle):
