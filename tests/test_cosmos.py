@@ -373,7 +373,10 @@ def test_a_neutron_decays_slower_while_electrons_and_neutrinos_fill_the_room() -
     """At 200 keV it is 11% slower than a free one. The program used to take the free rate."""
     f, life = use("first_minutes"), use("beta_spectrum").neutron_mean_life
     # The life is measured, but it sets both rates, so its error is not in their ratio.
-    hot, cold = (middle(f.conditions(quantity(t), 3).decays * life) for t in ("200 keV", "10 keV"))
+    shares: list[Any] = [
+        middle(f.conditions(quantity(t), 3).decays * life) for t in ("200 keV", "10 keV")
+    ]
+    hot, cold = shares
     assert exact("0.88") < hot < exact("0.91")
     assert abs(cold - 1) < exact("0.001")
 
