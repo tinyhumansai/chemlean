@@ -452,6 +452,11 @@ def both_windings_see_the_same_flux():
     )
 
 
+def _energy_without_the_half(inductance, current):
+    """A common mistake: forget the half."""
+    return inductance * current**2
+
+
 _LHC = "Verweij, MT-24 talk 'Training of LHC dipoles' (2015), slides 2 and 3"
 
 
@@ -466,13 +471,8 @@ def the_lhc_dipole_circuit_holds_a_gigajoule():
     current = measured("11.85(1) kA", _LHC)
     circuit = 154 * energy_in_coil(inductance, current)
     gap = abs(circuit - quantity("1.1 GJ"))
-    wrong = abs(154 * coil_energy_wrong(inductance, current) - quantity("1.1 GJ"))
+    wrong = abs(154 * _energy_without_the_half(inductance, current) - quantity("1.1 GJ"))
     return gap < quantity("0.1 GJ") and wrong > quantity("0.3 GJ")
-
-
-def coil_energy_wrong(inductance, current):
-    """A common mistake: forget the half, so that the energy is the inductance times the current squared."""
-    return inductance * current**2
 
 
 _KIEL = "Durdaut, Wolframm and Hoft, arXiv:2006.08515, Table I"
@@ -532,35 +532,41 @@ def the_lab_current_peaks_where_the_coil_and_capacitor_swing():
     return peaks and _hertz(1000) < swing < _hertz(1200)
 
 
-@theorem
-def the_lab_currents_follow_the_impedance():
-    """Predict every current in the lab's table from the circuit, to within a tenth.
-
-    The source's volts and the resistance beyond the dial (the source and the coil) were not
-    given. Both are found from the first run only, at 100 Hz and 1044 Hz. That fixes the
-    other three runs, which change nothing but the dial. Approximate: some of the table is off
-    by up to 8%, and the worst entry in it, 11.2 mA at 5400 Hz for 20 ohm, looks misprinted.
+def _worst_misfit(coil):
+    """Fit the source's volts, and the resistance beyond the dial (the source and the coil), to
+    the first run alone, at 100 Hz and 1044 Hz. Then predict the other runs and the rest of the
+    first. Give the biggest share by which a prediction misses its measured current.
     """
     first = _row(6)
     low, top = first[0], first[_frequencies.index(1044)]
     ratio = top / low
-    at_low = reactance(_coil, _capacitor, _hertz(100)) ** 2
-    at_top = reactance(_coil, _capacitor, _hertz(1044)) ** 2
+    at_low = reactance(coil, _capacitor, _hertz(100)) ** 2
+    at_top = reactance(coil, _capacitor, _hertz(1044)) ** 2
     total = sqrt((at_low - ratio**2 * at_top) / (ratio**2 - 1))
-    volts = top * impedance(total, _coil, _capacitor, _hertz(1044))
-    extra = total - quantity("6 ohm")
-    close = True
+    volts = top * impedance(total, coil, _capacitor, _hertz(1044))
+    worst = exact(0)
     for resistance in _table:
-        row = _row(resistance)
-        for number, seen in zip(_frequencies, row, strict=True):
-            drive = current_peak(
-                volts, resistance * _ohm + extra, _coil, _capacitor, _hertz(number)
-            )
-            close = close and abs(drive - seen) < seen / 10
-    return close and quantity("50 ohm") < extra < quantity("70 ohm")
+        for number, seen in zip(_frequencies, _row(resistance), strict=True):
+            ohms = resistance * _ohm + total - quantity("6 ohm")
+            drive = current_peak(volts, ohms, coil, _capacitor, _hertz(number))
+            worst = max(worst, abs(drive - seen).most / seen.least)
+    return worst
 
 
 @theorem
-def a_wrong_coil_does_not_fit_the_lab_currents():
-    """With half the inductance the peak moves to 1.5 kHz, far from the 1044 Hz in the table."""
-    return resonant_frequency(_coil / 2, _capacitor) > quantity("1.4 kHz")
+def the_lab_currents_follow_the_impedance():
+    """Predict every current in the lab's table from the circuit, to within a tenth.
+
+    The source's volts and the resistance beyond the dial are not given, so they are found from
+    the first run alone. That fixes the other three runs, which change nothing but the dial.
+    Approximate: the worst prediction is off by 8%, at 20 ohm and 100 Hz, and one table
+    entry, 11.2 mA at 5400 Hz for 20 ohm, looks misprinted.
+    """
+    return _worst_misfit(_coil) < exact("0.1")
+
+
+@theorem
+def a_coil_with_the_wrong_inductance_does_not_fit_the_lab_currents():
+    return _worst_misfit(_coil * exact("1.2")) > exact("0.1") and (
+        _worst_misfit(_coil / 2) > exact("0.1")
+    )

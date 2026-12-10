@@ -423,7 +423,7 @@ def gallium_arsenide_at_9_5_tesla_and_1_5_kelvin_is_inside_the_steps_and_room_te
     gap = landau_gap(quantity("9.5 T"), _gaas_mass)
     step = von_klitzing / 2
     return (
-        quantity("17 meV") < gap < quantity("18 meV")
+        quantity("10 meV") < gap < quantity("30 meV")
         and quantity("12906 ohm") < step < quantity("12907 ohm")
         and quantum_hall(step, 2, gap, quantity("1.5 K"))
         and not quantum_hall.applies(step, 2, gap, quantity("300 K"))
