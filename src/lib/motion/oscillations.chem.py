@@ -4,11 +4,47 @@ from chemlean import *
 
 _g = use("constants").standard_gravity
 _mechanics = use("mechanics")
+_bodies = use("interacting_bodies")
 
 
 def spring_period(mass_, stiffness):
     """How long a mass on a spring takes to go there and back. The size does not matter."""
     return 2 * pi * sqrt(mass_ / stiffness)
+
+
+def _let_two_atoms_swing(first, second, stiffness):
+    """Join two bodies by a spring, stretch it by a tenth, let go, and time a quarter swing."""
+    length = quantity("1 m")
+    still = 0 * length * sqrt(stiffness / first)
+    pair = [
+        _bodies.body(first, (0 * length,), (still,)),
+        _bodies.body(second, (length * exact("1.1"),), (still,)),
+    ]
+    lighter = first if first < second else second
+    step, passed = sqrt(lighter / stiffness) / 200, 0
+    for one, other in _bodies.follow(pair, _bodies.spring(stiffness, length), step):
+        passed += 1
+        stretch = other.place[0] - one.place[0] - length
+        if stretch < 0 * stretch:
+            over = stretch / (other.velocity[0] - one.velocity[0])
+            return 4 * (passed * step - over)
+
+
+@reduction(
+    of=_let_two_atoms_swing,
+    tried=[
+        (quantity("1 kg"), quantity("1 kg"), quantity("5 N/m")),
+        (quantity("1 kg"), quantity("35 kg"), quantity("50 N/m")),
+        (quantity("3 kg"), quantity("2 kg"), quantity("1 N/m")),
+    ],
+    within=exact("1e-5"),
+)
+def vibration_period(first, second, stiffness):
+    """Two bodies on one spring swing like a single lighter body on a spring tied to a wall.
+
+    The atoms of a molecule do this while the stretch is small.
+    """
+    return spring_period(first * second / (first + second), stiffness)
 
 
 def position(amplitude_, period, time):
@@ -36,14 +72,45 @@ def small_pendulum(period, length, gravity, swing):
     return abs(period - simple) < simple * exact("0.0007")
 
 
+def _below_the_top(length, gravity, swing):
+    """The pendulum swings to each side, by less than half a turn."""
+    return 0 < swing < pi
+
+
+def _follow_the_bob(length, gravity, swing):
+    """Let go of the bob and follow it along its arc, step by step, until it hangs straight down.
+
+    Only the part of gravity that points along the arc speeds it up. By symmetry, the way down is
+    a quarter of the whole swing.
+    """
+    step, passed = sqrt(length / gravity) / 200, 0
+    angle, turning = 1 * pi / pi * swing, 0 * sqrt(gravity / length)
+    rate = -gravity / length * sin(angle)
+    while angle > 0:
+        turning += rate * step / 2
+        angle += turning * step
+        rate = -gravity / length * sin(angle)
+        turning += rate * step / 2
+        passed += 1
+    return 4 * (passed * step - angle / turning)
+
+
+@reduction(
+    of=_follow_the_bob,
+    when=_below_the_top,
+    tried=[
+        (quantity("1 m"), _g, exact("0.05")),
+        (quantity("25 cm"), _g, exact("1")),
+        (quantity("1 m"), quantity("1.62 m s^-2"), exact("2.5")),
+    ],
+    within=exact("1e-5"),
+)
 def pendulum_period(length, gravity, swing):
     """The period of a pendulum that swings `swing` radians to each side, of any size below pi.
 
     Gauss showed that it is the small-swing period over the arithmetic-geometric mean of 1
     and cos(swing / 2). The two means below close in on that value from both sides.
     """
-    if not 0 <= swing < pi:
-        raise ChemError("a pendulum swings less than half a turn to each side")
     high, low = exact(1), cos(exact("1/2") * swing)
     for _ in range(8):
         high, low = (high + low) / 2, sqrt(high * low)
@@ -76,6 +143,23 @@ def a_wide_swing_takes_18_percent_longer():
 @theorem
 def the_simple_rule_refuses_wide_swings():
     return not small_pendulum.applies(quantity("2 s"), _metre, _g, exact(1))
+
+
+@theorem
+def a_pendulum_cannot_swing_past_the_top():
+    return not pendulum_period.applies(_metre, _g, exact(4))
+
+
+@theorem
+def heavy_hydrogen_swings_slower():
+    """The same spring holds both, so only the masses matter: H-Cl against D-Cl.
+
+    Their measured frequencies, 2991 and 2145 per centimetre, have a ratio of 1.394.
+    """
+    stiff = quantity("516 N/m")
+    light, heavy, chlorine = quantity("1.008 g"), quantity("2.014 g"), quantity("34.97 g")
+    ratio = vibration_period(heavy, chlorine, stiff) / vibration_period(light, chlorine, stiff)
+    return abs(ratio - exact("1.394")) < exact("0.001")
 
 
 @theorem
