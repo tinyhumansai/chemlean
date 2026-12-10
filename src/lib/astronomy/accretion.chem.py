@@ -170,11 +170,11 @@ def a_black_hole_in_the_next_galaxy_glows_as_hot_as_this_says():
     """
     suns = measured("6.98(56)", "Orosz et al., ApJ 794, 154 (2014)")
     share = measured("0.27(1)", "Majumder et al., arXiv:2309.06845")
-    # At the same share of the limit, power grows with the mass and the area with its square.
-    for_one = hottest(brightest(_solar), _last(_solar, "0.3"))
-    heat = _boltzmann * for_one * sqrt(sqrt(share / suns))
-    seen = quantity("1.09 keV")
-    return abs(exact("1.7") * heat / seen - 1) < exact("0.2")
+    # At the same share of the limit, power grows with the mass and the area with its square. So the
+    # fourth power of the heat goes as share / mass. Those powers are compared, and not their roots.
+    for_one = _boltzmann * hottest(brightest(_solar), _last(_solar, "0.3"))
+    ratio = (exact("1.7") * for_one / quantity("1.09 keV")) ** 4 * share / suns
+    return exact("0.8") ** 4 < ratio < exact("1.2") ** 4
 
 
 @theorem

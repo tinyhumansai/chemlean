@@ -238,8 +238,8 @@ def light_can_circle_at_one_and_a_half_radii():
 def the_picture_of_m87_has_the_right_size():
     """Stars that circle it say 6.2 billion suns (+1.1, -0.6), at 16.8(8) megaparsecs.
 
-    That makes a shadow of 38 millionths of an arcsecond, give or take 10. Seen: a ring of 42(3). The
-    gap is less than one standard error. The better known 6.5 billion suns come from the picture, so
+    That makes a shadow of 38 millionths of an arcsecond, give or take 10. Seen: a ring of 42(3).
+    The gap is less than one standard error. The better known 6.5 billion suns come from the picture, so
     they cannot be used to test it.
     """
     mass_ = measured("6.2(11)e9", _EHT) * _solar  # The larger of the two errors.
