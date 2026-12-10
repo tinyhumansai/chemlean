@@ -240,6 +240,18 @@ def test_a_state_made_from_a_column_remembers_its_parts_too() -> None:
         mixed.part(mixed.pure(later), (3, 2), (0,))
 
 
+def test_a_change_in_time_remembers_the_parts_of_its_energy() -> None:
+    m, evolution = use("matrices"), use("time_evolution")
+    *_, whole = two_and_three()
+    other = m.together(m.identity(3), m.pauli_x)
+    step = evolution.change(whole, exact(1))
+    assert step.cuts == whole.cuts
+    with pytest.raises(ChemError, match="in another order"):
+        step @ other
+    with pytest.raises(ChemError, match="in another order"):
+        evolution.earlier_view(other, whole, exact(1))
+
+
 def test_neighbouring_parts_may_be_taken_as_one_or_split_further() -> None:
     m, mixed = use("matrices"), use("mixed_states")
     _, three, whole = two_and_three()

@@ -164,7 +164,8 @@ def change(energy, time, hbar=1):
         evolved(_m.column(*(int(i == k) for i in range(size))), energy, time, hbar)
         for k in range(size)
     ]
-    return _m.Matrix([column.rows[i][0] for column in columns] for i in range(size))
+    rows = ([column.rows[i][0] for column in columns] for i in range(size))
+    return _m.Matrix(rows, energy.cuts)  # It acts on the same parts as the energy.
 
 
 def chances(state):
