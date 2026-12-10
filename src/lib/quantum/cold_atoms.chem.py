@@ -107,14 +107,14 @@ def excited_atoms(frequency, temperature):
 def _add_up_levels_until_full(number, frequency):
     """Warm a trap until its excited levels hold all the atoms, and give that temperature.
 
-    The temperature doubles from the level spacing, then the span is halved fourteen times.
-    The least and the greatest are the answer's bounds, so it is known to a part in 10,000.
+    The temperature doubles from the level spacing, then the span is halved ten times.
+    The answer is the middle of the last span, so it is known to a part in 1,000.
     """
     low = _hbar * frequency / _k
     while excited_atoms(frequency, 2 * low) < number:
         low = 2 * low
     high = 2 * low
-    for _ in range(14):
+    for _ in range(10):
         middle = (low + high) / 2
         if excited_atoms(frequency, middle) < number:
             low = middle
@@ -133,7 +133,7 @@ def _many_atoms(number, frequency):
     when=_many_atoms,
     tried=[
         (10_000, 2 * pi * quantity("100 Hz")),
-        (100_000, 2 * pi * quantity("40 Hz")),
+        (50_000, 2 * pi * quantity("60 Hz")),
     ],
     within=exact("0.04"),
 )
@@ -188,13 +188,13 @@ def roton_spectrum(gap, wave_number, effective_mass, atom_mass, sound):
 
     The roton energy is gap + hbar^2 (k - k0)^2 / (2 M*), with M* a share of the atom's mass.
     """
-    momenta = [_hbar * wave_number * exact(j, 20) for j in range(10, 31)]
+    momenta = [_hbar * wave_number * (exact(j) / 20) for j in range(10, 31)]
     rotons = [
         (p, gap + (p - _hbar * wave_number) ** 2 / (2 * effective_mass * atom_mass))
         for p in momenta
     ]
     return [
-        (p, sound * p) for p in (_hbar * wave_number * exact(j, 20) for j in (1, 2, 4))
+        (p, sound * p) for p in (_hbar * wave_number * (exact(j) / 20) for j in (1, 2, 4))
     ] + rotons
 
 
