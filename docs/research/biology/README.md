@@ -35,8 +35,8 @@ where the formal ideas are, not as a route to building organisms.
 2. **Stoichiometry and thermodynamics are formalisable today with sound semantics. Rates
    are only formalisable where somebody measured them.** `kcat` values exist for about 9–10%
    of the roughly 2,000 enzyme–reaction pairs in *E. coli*, the best-characterised organism
-   on earth ([Davidi & Milo 2017](https://doi.org/10.1016/j.copbio.2017.02.007);
-   [Davidi et al. 2016](https://doi.org/10.1073/pnas.1514240113)). A yeast
+   on earth ([Davidi & Milo 2017](https://weizmann.elsevierpure.com/ws/files/111308597/rm_COBIOT_LessonsonEnzymeKinetics_AM2017.pdf);
+   [Davidi et al. 2016](https://pmc.ncbi.nlm.nih.gov/articles/PMC4812741/)). A yeast
    enzyme-constrained model found direct `kcat` matches for 5% of its 3,249 enzymatic
    reactions ([Nilsson et al. 2017](https://doi.org/10.1016/j.cels.2017.11.013)). Every
    genome-scale kinetic model therefore fills the gap by guessing, and the guess errs by
@@ -44,20 +44,20 @@ where the formal ideas are, not as a route to building organisms.
 3. **Flux balance analysis is a theorem about a polytope, not about a cell.** It assumes
    steady state and an optimised objective; it cannot predict metabolite concentrations and
    does not represent regulation ([O'Brien, Monk & Palsson
-   2015](https://doi.org/10.1016/j.cell.2015.05.019)). Gene-essentiality agreement exceeds
+   2015](https://www.cell.com/cell/fulltext/S0092-8674(15)00568-1)). Gene-essentiality agreement exceeds
    80–90% for well-characterised microbes, but in a yeast double-knockout screen the models
    recovered only 2.8% of negative genetic interactions while being right about half the
    time when they did — precise, poor recall (same review).
 4. **Whole-cell models exist, are honest about their errors, and are not predictive
    engines.** Karr's *M. genitalium* model accounted for known gene essentiality with 79%
    accuracy and got two-thirds of twelve measured knockout growth rates right
-   ([Karr et al. 2012](https://doi.org/10.1016/j.cell.2012.05.044)); the follow-up found
+   ([Karr et al. 2012](https://www.cell.com/fulltext/S0092-8674(12)00776-3)); the follow-up found
    that 84% of 86 viable strains matched, against a 94% success rate for a null model that
    assumes every viable strain grows like wild type
-   ([Sanghvi et al. 2013](https://doi.org/10.1038/nmeth.2724)). Their own authors say the
+   ([Sanghvi et al. 2013](https://www.nature.com/articles/nmeth.2724)). Their own authors say the
    value was in the discrepancies. The *E. coli* models still cover only part of the genome
    and have never been tested on multi-gene knockouts
-   ([Gherman et al. 2025](https://doi.org/10.1016/j.cels.2025.101386)).
+   ([Gherman et al. 2025](https://www.cell.com/cell-systems/fulltext/S2405-4712(25)00225-X)).
 5. **Half the published dynamical models in biology cannot be reproduced.** Of 455 curated
    ODE models, 51% reproduced their paper's figures directly; 12% more needed corrections or
    author help; 37% could not be rescued, and 70% of contacted authors never replied
@@ -66,9 +66,9 @@ where the formal ideas are, not as a route to building organisms.
    design: a model whose checks run is worth more than a model with a nicer notation.
 6. **The gap from sequence to phenotype is not a software problem.** 53.4% of the roughly
    4 million variants in ClinVar are of uncertain significance, 90.2% of those being missense
-   ([Li et al. 2026](https://doi.org/10.1186/s13073-025-01549-y)); only about 2% of amino-acid
+   ([Li et al. 2026](https://minerva-access.unimelb.edu.au/server/api/core/bitstreams/200dc514-36da-46e6-ab36-ba201421d52e/content)); only about 2% of amino-acid
    changing variants have been clinically interpreted at all
-   ([Sinnott-Armstrong et al. 2024](https://doi.org/10.7554/eLife.88231)). Nobody can compute
+   ([Sinnott-Armstrong et al. 2024](https://doi.org/10.7554/elife.88231)). Nobody can compute
    a phenotype from a genome. That belongs in "what cannot be computed", not on a roadmap.
 7. **The one genuinely successful compiler in this space compiled Boolean logic, not
    biology.** Cello turned Verilog into DNA for 60 circuits in *E. coli*; 45 worked in every
@@ -108,7 +108,7 @@ project's own release page on 2026-12-10.
 | Virtual Cell | 1997 | spatial reaction-diffusion | own solvers, server-side | NOASSERTION | 8.3.10.01 on 2026-12-10 | [vcell](https://github.com/virtualcell/vcell) |
 | Smoldyn | 2004 | particle-based diffusion + reactions | own simulator | GPL-3.0 | v2.76 on 2026-10-26 | [Smoldyn](https://github.com/ssandrews/Smoldyn) |
 | MCell | 2001 | Monte Carlo cell microphysiology | own simulator | NOASSERTION | pushed 2026-12-09; last tagged 2020 | [mcell](https://github.com/mcellteam/mcell) |
-| WholeCell (M. genitalium) | 2012 | one whole bacterium, 28 processes | MATLAB simulation | MIT | last pushed 2015-10-06 | [Karr et al. 2012](https://doi.org/10.1016/j.cell.2012.05.044) |
+| WholeCell (M. genitalium) | 2012 | one whole bacterium, 28 processes | MATLAB simulation | MIT | last pushed 2015-10-06 | [Karr et al. 2012](https://www.cell.com/fulltext/S0092-8674(12)00776-3) |
 | wcEcoli / vEcoli | 2020 / 2023 | whole *E. coli*, modular | Python; ParCa + processes | NOASSERTION / MIT | vEcoli pushed 2026-12-09 | [vEcoli](https://github.com/CovertLab/vEcoli) |
 | Vivarium | 2022 | composition of heterogeneous models | engine over Python processes | Apache-2.0 | vivarium-core pushed 2026-10-11 | [Agmon et al. 2022](https://doi.org/10.1093/bioinformatics/btac049) |
 | BioPAX Level 3 | 2010 | pathway assertions, no dynamics | OWL; query, convert | CC-BY-2.0 | spec unchanged since 2010 | [biopax.org](http://www.biopax.org/) |
@@ -228,9 +228,9 @@ yield per substrate, which Recon3D used as a quality-control test
 It cannot conclude: anything about metabolite concentrations, anything about time, anything
 about regulation, and nothing at all unless the modeller's choice of objective happens to
 match what the cell does ([O'Brien, Monk & Palsson
-2015](https://doi.org/10.1016/j.cell.2015.05.019)). The optimality assumption is doubly
+2015](https://www.cell.com/cell/fulltext/S0092-8674(15)00568-1)). The optimality assumption is doubly
 suspect for knockouts, which were never under selection for the wild-type objective
-([Gherman et al. 2024, FlowGAT](https://doi.org/10.1038/s41540-024-00348-2)). Different
+([FlowGAT, 2024](https://www.nature.com/articles/s41540-024-00348-2)). Different
 solvers return different flux vectors with the same objective value, because the optimum is
 usually a face and not a vertex ([Angione 2019](https://doi.org/10.1155/2019/8304260)).
 
@@ -249,12 +249,12 @@ integrated by letting each process run on a shared state for one second at a tim
 reported validation is specific and mixed — metabolite concentrations within an order of
 magnitude for 70% of a high-throughput data set, burst-like protein synthesis, 79% accuracy
 on known gene essentiality, and two-thirds of twelve measured knockout growth rates
-([Karr et al. 2012](https://doi.org/10.1016/j.cell.2012.05.044)).
+([Karr et al. 2012](https://www.cell.com/fulltext/S0092-8674(12)00776-3)).
 
 The 2013 follow-up is more useful than the original, because it reports a null test: across
 86 viable single-gene disruption strains, 84% of simulated growth rates were statistically
 indistinguishable from experiment — but assuming every viable strain grows exactly like wild
-type would have scored 94% ([Sanghvi et al. 2013](https://doi.org/10.1038/nmeth.2724)). The
+type would have scored 94% ([Sanghvi et al. 2013](https://www.nature.com/articles/nmeth.2724)). The
 model's value was the five strains where it failed qualitatively and the three where
 reconciling it required new `kcat` values, later measured and found to differ by one to four
 orders of magnitude from the values used to train it. That is a model earning its keep as a
@@ -262,12 +262,12 @@ hypothesis generator and failing as a predictor, stated plainly by its own autho
 
 The *E. coli* line (wcEcoli, now vEcoli on Vivarium) is active: an operon-structure expansion
 in 2024 that corrected RNA-seq counts the model was parameterised from
-([Sun et al. 2024](https://doi.org/10.1016/j.cels.2024.01.002)), and a 2025 machine-learning
+([Sun et al. 2024](https://www.sciencedirect.com/science/article/pii/S2405471224000346)), and a 2025 machine-learning
 surrogate that cut a genome-reduction search from an estimated 36 years of desktop compute to
 about 2.5 years. Its authors note that a direct comparison with experiment "is not possible
 because the WCM only includes the functionality of a fraction of *E. coli*'s MG1655 genome",
 and that single-gene knockout accuracy has never been extended to multi-gene knockouts
-([Gherman et al. 2025](https://doi.org/10.1016/j.cels.2025.101386)). vEcoli also publishes a
+([Gherman et al. 2025](https://www.cell.com/cell-systems/fulltext/S2405-4712(25)00225-X)). vEcoli also publishes a
 page listing every known reason its results differ from wcEcoli's, down to NumPy float
 layout ([diffs](https://covertlab.github.io/vEcoli/diffs.html)) — a model of the kind of
 honesty Chemlean should imitate.
@@ -315,7 +315,7 @@ language-design reason: the gates were physically insulated with strong terminat
 ribozymes and spacers until they behaved the same in any context, so composition became
 sound. Note a citation hazard here: a *Nature Reviews Genetics* research highlight on the
 same paper reports "52 circuits ... 37 functioned as predicted"
-([Cloney 2016](https://doi.org/10.1038/nrg.2016.50)), which contradicts the paper's own
+([Cloney 2016](https://www.nature.com/articles/nrg.2016.50)), which contradicts the paper's own
 abstract. I use the Science abstract's numbers.
 
 ## Knowledge bases as formal languages
@@ -365,7 +365,7 @@ every assertion rather than pretending extracted knowledge is knowledge.
   proprietary) defined the control-stream style; nlmixr2 and mrgsolve reimplement it openly
   in R with compiled ODE back ends, both released within the last four months. Quantitative
   systems pharmacology reached 367 submissions to the FDA by December 2023, 65% of them
-  supporting Phase I and II ([Bai et al. 2024](https://doi.org/10.1002/psp4.13248)). Even
+  supporting Phase I and II ([Bai et al. 2024](https://pmc.ncbi.nlm.nih.gov/articles/PMC11646928/)). Even
   there the field is explicit: QSP outputs "have rarely been considered as primary evidence
   of effectiveness", and there is no defined regulatory path for high-risk use
   ([Wang et al. 2026](https://doi.org/10.70534/qm-2026-0012)).
@@ -374,8 +374,8 @@ every assertion rather than pretending extracted knowledge is knowledge.
   assessments are consistent: AlphaFold2 predicts one static structure, misses alternative
   conformations and side minima of the free-energy surface, and its own authors note it "has
   not been trained or validated for predicting the effect of mutations"
-  ([Agarwal & McShan 2024](https://doi.org/10.1002/pro.5041);
-  [Riccabona et al. 2024](https://doi.org/10.1016/j.str.2024.09.001)). Chemlean should treat
+  ([Agarwal & McShan 2024](https://pmc.ncbi.nlm.nih.gov/articles/PMC11956457/);
+  [Riccabona et al. 2024](https://www.cell.com/structure/fulltext/S0969-2126(24)00370-8)). Chemlean should treat
   a predicted structure as a measured-like quantity with an error it cannot bound, which
   means it should not treat it as a quantity at all.
 
@@ -415,7 +415,7 @@ Each item is a proposal, not an existing feature.
    order-of-magnitude bound, which will make most derived comparisons *error out* rather than
    return a confident wrong answer. That is the correct behaviour, and the literature's
    tenfold-average-error finding is the justification
-   ([Davidi & Milo 2017](https://doi.org/10.1016/j.copbio.2017.02.007)).
+   ([Davidi & Milo 2017](https://weizmann.elsevierpure.com/ws/files/111308597/rm_COBIOT_LessonsonEnzymeKinetics_AM2017.pdf)).
 5. **Do not add a `genome` or `organism` type.** Nothing in this literature supports
    computing a phenotype from a sequence. Both the "what nobody knows" and "what cannot be
    computed" sections of the world map should say so explicitly; draft wording is in
@@ -475,20 +475,20 @@ Dated 2026-12-10 unless noted. Where I read only an abstract, it says so inline.
 - Antimony reference. https://tellurium.readthedocs.io/en/latest/antimony.html
 - PySB tutorial. https://pysb.readthedocs.io/en/stable/tutorial.html
 - O'Brien EJ, Monk JM, Palsson BO (2015). Using genome-scale models to predict biological
-  capabilities. *Cell* 161:971. https://doi.org/10.1016/j.cell.2015.05.019
+  capabilities. *Cell* 161:971. https://www.cell.com/cell/fulltext/S0092-8674(15)00568-1
 - Angione C (2019). Human systems biology and metabolic modelling.
   https://doi.org/10.1155/2019/8304260
 - Brunk E et al. (2018). Recon3D. *Nat Biotechnol* 36:272. https://doi.org/10.1038/nbt.4072
 - Human-GEM repository. https://github.com/SysBioChalmers/Human-GEM · Luo J et al. (2026),
   *PNAS* 123:e2516511123, https://doi.org/10.1073/pnas.2516511123 (abstract only)
 - Karr JR et al. (2012). A whole-cell computational model predicts phenotype from genotype.
-  *Cell* 150:389. https://doi.org/10.1016/j.cell.2012.05.044
+  *Cell* 150:389. https://www.cell.com/fulltext/S0092-8674(12)00776-3
 - Sanghvi JC et al. (2013). Accelerated discovery via a whole-cell model. *Nat Methods*
-  10:1192. https://doi.org/10.1038/nmeth.2724
+  10:1192. https://www.nature.com/articles/nmeth.2724
 - Sun G et al. (2024). Cross-evaluation of *E. coli*'s operon structures via a whole-cell
-  model. *Cell Syst* 15:227. https://doi.org/10.1016/j.cels.2024.01.002
+  model. *Cell Syst* 15:227. https://www.sciencedirect.com/science/article/pii/S2405471224000346
 - Gherman IM et al. (2025). Accelerated design of *E. coli* reduced genomes. *Cell Syst*.
-  https://doi.org/10.1016/j.cels.2025.101386
+  https://www.cell.com/cell-systems/fulltext/S2405-4712(25)00225-X
 - vEcoli, model differences from wcEcoli. https://covertlab.github.io/vEcoli/diffs.html
 - Agmon E et al. (2022). Vivarium. *Bioinformatics* 38:1972.
   https://doi.org/10.1093/bioinformatics/btac049
@@ -498,8 +498,8 @@ Dated 2026-12-10 unless noted. Where I read only an abstract, it says so inline.
   https://doi.org/10.1093/nar/gkp361
 - Nielsen AAK et al. (2016). Genetic circuit design automation. *Science* 352:aac7341.
   https://doi.org/10.1126/science.aac7341 · Jones TS et al. (2022). Cello 2.0.
-  *Nat Protoc* 17:1097. https://doi.org/10.1038/s41596-021-00675-2 · Cloney R (2016),
-  highlight with conflicting counts, https://doi.org/10.1038/nrg.2016.50
+  *Nat Protoc* 17:1097. https://www.nature.com/articles/s41596-021-00675-2 · Cloney R (2016),
+  highlight with conflicting counts, https://www.nature.com/articles/nrg.2016.50
 - Buecherl L et al. (2023). SBOL 3.1.0. *J Integr Bioinform* 20:20220058.
   https://doi.org/10.1515/jib-2022-0058 · spec index:
   https://sbolstandard.org/datamodel-specification/
@@ -519,12 +519,12 @@ Dated 2026-12-10 unless noted. Where I read only an abstract, it says so inline.
 - Bergmann FT et al. (2014). COMBINE archive and OMEX. *BMC Bioinformatics* 15:369.
   https://doi.org/10.1186/s12859-014-0369-z
 - Bai JPF et al. (2024). Landscape of regulatory QSP submissions to the FDA.
-  https://doi.org/10.1002/psp4.13248 · Wang W et al. (2026).
+  https://pmc.ncbi.nlm.nih.gov/articles/PMC11646928/ · Wang W et al. (2026).
   https://doi.org/10.70534/qm-2026-0012
 - Davidi D, Milo R (2017). Lessons on enzyme kinetics from quantitative proteomics.
-  *Curr Opin Biotechnol* 46:81. https://doi.org/10.1016/j.copbio.2017.02.007
+  *Curr Opin Biotechnol* 46:81. https://weizmann.elsevierpure.com/ws/files/111308597/rm_COBIOT_LessonsonEnzymeKinetics_AM2017.pdf
 - Davidi D et al. (2016). Global characterization of in vivo enzyme catalytic rates. *PNAS*
-  113:3401. https://doi.org/10.1073/pnas.1514240113
+  113:3401. https://pmc.ncbi.nlm.nih.gov/articles/PMC4812741/
 - Nilsson A, Nielsen J, Palsson BO (2017). Metabolic models of protein allocation call for
   the kinetome. *Cell Syst* 5:538. https://doi.org/10.1016/j.cels.2017.11.013
 - Bar-Even A et al. (2011). The moderately efficient enzyme. *Biochemistry* 50:4402.
@@ -532,8 +532,7 @@ Dated 2026-12-10 unless noted. Where I read only an abstract, it says so inline.
 - Beber ME et al. (2022). eQuilibrator 3.0. *NAR* 50:D603.
   https://doi.org/10.1093/nar/gkab1106
 - Agarwal V, McShan AC (2024). The power and pitfalls of AlphaFold2 beyond rigid globular
-  proteins. https://doi.org/10.1002/pro.5041 · Riccabona JR et al. (2024). *Structure*.
-  https://doi.org/10.1016/j.str.2024.09.001
+  proteins. https://pmc.ncbi.nlm.nih.gov/articles/PMC11956457/ · Riccabona JR et al. (2024). *Structure*.
+  https://www.cell.com/structure/fulltext/S0969-2126(24)00370-8
 - Li Q et al. (2026). Challenges and approaches to variants of uncertain significance.
-  https://doi.org/10.1186/s13073-025-01549-y · Sinnott-Armstrong N et al. (2024). *eLife*.
-  https://doi.org/10.7554/eLife.88231
+  https://minerva-access.unimelb.edu.au/server/api/core/bitstreams/200dc514-36da-46e6-ab36-ba201421d52e/content · Sinnott-Armstrong N et al. (2024). *eLife*. https://doi.org/10.7554/elife.88231

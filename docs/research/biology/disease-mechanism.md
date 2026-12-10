@@ -94,7 +94,7 @@ and it rests on three assumptions:
 **Only the first can be verified from data.** The other two "cannot be formally tested and
 must be justified either on the basis of scientific understanding, or empirically supported
 based on the application of statistical methods"
-([Burgess et al. 2024](https://doi.org/10.1186/s12916-024-03607-5)). That paper is titled
+([Burgess et al. 2024](https://pmc.ncbi.nlm.nih.gov/articles/PMC11389083/)). That paper is titled
 "Addressing the credibility crisis in Mendelian randomization", which tells you the state of
 the field from the inside.
 
@@ -102,7 +102,7 @@ The replication record is weaker than the method's reputation. A 2015 analysis a
 MR applications from two reviews, found five that were also RCT targets, and reported that in
 nearly all of those the MR study came *after* the trial and confirmed it; the one case where
 MR led — homocysteine and stroke — was followed by folic-acid trials with conflicting
-results ([Pickrell 2015, preprint](https://doi.org/10.1101/018150); a preprint, not
+results ([Pickrell 2015, preprint](https://www.biorxiv.org/content/biorxiv/early/2015/04/16/018150.full.pdf); a preprint, not
 peer-reviewed, and I flag it as such). The same work shows by simulation that a small number
 of pleiotropic loci produces false positives, and that the problem *grows worse as sample
 sizes increase*.
@@ -111,11 +111,11 @@ A 2023 systematic attempt to triangulate MR against RCTs across ClinicalTrials.g
 and EpigraphDB concluded that it could not derive a numerical estimate of MR's reliability at
 all, because too few matched exposure–outcome pairs exist; it also found that only 13% of
 completed RCTs it identified had submitted results to the database
-([Sobczyk et al. 2023](https://doi.org/10.1136/bmjebm-2022-112102)). And a
+([Sobczyk et al. 2023, PMC10533809](https://pmc.ncbi.nlm.nih.gov/articles/PMC10533809/)). And a
 meta-epidemiological review of 116 UK Biobank MR papers found that completeness of reporting
 on individual items ranged from 3% to 100%, with palindromic variants, variant replication
 and missing data "often not completely addressed (<11%)"
-([Spiga et al. 2023](https://doi.org/10.1136/bmjebm-2022-112006)).
+([BMJ EBM 2022](https://ebm.bmj.com/content/ebmed/early/2022/12/08/bmjebm-2022-112006.full.pdf)).
 
 **What this means for a language.** MR's output is a number with a confidence interval whose
 validity depends on assumptions the data cannot check. A language built on exact arithmetic
@@ -158,23 +158,23 @@ Honestly: very little, and the field mostly does not measure it.
 - **Whole-cell models.** One prospective test exists at scale, and it is the one Karr's group
   ran on itself: 86 viable knockout strains, 84% of growth rates statistically
   indistinguishable from experiment, against a 94% null baseline
-  ([Sanghvi et al. 2013](https://doi.org/10.1038/nmeth.2724)). Three `kcat` predictions were
+  ([Sanghvi et al. 2013](https://www.nature.com/articles/nmeth.2724)). Three `kcat` predictions were
   made from the model and then measured, and matched
-  ([same paper](https://doi.org/10.1038/nmeth.2724)) — three, out of a model with hundreds of
+  ([same paper](https://www.nature.com/articles/nmeth.2724)) — three, out of a model with hundreds of
   parameters. The *E. coli* models have never been tested against multi-gene knockouts
-  ([Gherman et al. 2025](https://doi.org/10.1016/j.cels.2025.101386)).
+  ([Gherman et al. 2025](https://www.cell.com/cell-systems/fulltext/S2405-4712(25)00225-X)).
 - **Constraint-based models.** Agreement with experiment exceeds 80–90% for well-studied
   organisms on single-gene essentiality, and collapses for epistasis: 2.8% recall of negative
   genetic interactions in yeast, about 50% precision when a call was made
-  ([O'Brien, Monk & Palsson 2015](https://doi.org/10.1016/j.cell.2015.05.019), citing
+  ([O'Brien, Monk & Palsson 2015](https://www.cell.com/cell/fulltext/S0092-8674(15)00568-1), citing
   Szappanos et al. 2011). Predictions for eukaryotes and higher organisms are described as
-  "mixed results" ([Gherman et al. 2024](https://doi.org/10.1038/s41540-024-00348-2)).
+  "mixed results" ([FlowGAT, 2024](https://www.nature.com/articles/s41540-024-00348-2)).
 - **QSP.** Here prospective validation genuinely happens, because a trial follows. 367 QSP
   submissions reached the FDA by December 2023, 65% supporting Phase I and II
-  ([Bai et al. 2024](https://doi.org/10.1002/psp4.13248)). Documented prospective successes
+  ([Bai et al. 2024](https://pmc.ncbi.nlm.nih.gov/articles/PMC11646928/)). Documented prospective successes
   exist — the ISB 2001 trispecific first-in-human dose, where a model built before any
   clinical data predicted a 5 µg/kg starting dose and the first patient results came in line
-  ([Rowland Yeo & van der Graaf 2026](https://doi.org/10.1002/cpt.70112)), and the Paxlovid
+  ([Rowland Yeo & van der Graaf 2026](https://pmc.ncbi.nlm.nih.gov/articles/PMC13590434/)), and the Paxlovid
   immunocompromised-duration prediction later confirmed post hoc in EPIC-IC
   ([Wang et al. 2026](https://doi.org/10.70534/qm-2026-0012)). But the same 2026 review
   states that QSP outputs "have rarely been considered as primary evidence of effectiveness",
@@ -186,7 +186,7 @@ Honestly: very little, and the field mostly does not measure it.
   ClinVar VUS carriers alone, AlphaMissense and ESM1b could not distinguish pathogenic
   variants in BRCA1, BRCA2, ATM or CHEK2 that conferred increased cancer risk, and composite
   classifiers had *reduced* discriminative power compared with ClinVar annotations alone
-  ([Nature Precision Oncology 2024](https://doi.org/10.1038/s41698-024-00710-x)). A
+  ([Nature Precision Oncology 2024](https://www.nature.com/articles/s41698-024-00710-x)). A
   calibration study found that about 70% of the gene-score intervals with enough control
   variants exceeded the error budget implied by ClinGen's recommendations, affecting roughly
   22% of analysed VUS ([Tejura et al. 2024](https://doi.org/10.1016/j.ajhg.2024.07.018)).
@@ -202,23 +202,23 @@ Stated with numbers, because the owner's goal depends on it.
 - 53.4% of roughly 4 million ClinVar variants were classified as uncertain significance as of
   December 2025, up from 8.2% in 2013; 90.2% of those are missense, and in a study of over
   1.6 million tested individuals, 41% had at least one VUS and 32% had only VUS findings
-  ([Li et al. 2026](https://doi.org/10.1186/s13073-025-01549-y)).
+  ([Li et al. 2026](https://minerva-access.unimelb.edu.au/server/api/core/bitstreams/200dc514-36da-46e6-ab36-ba201421d52e/content)).
 - Of amino-acid-changing variants, only about 2% have been clinically interpreted at all, and
   about 80% of those were interpreted as uncertain
-  ([Sinnott-Armstrong et al. 2024](https://doi.org/10.7554/eLife.88231)).
+  ([Sinnott-Armstrong et al. 2024](https://doi.org/10.7554/elife.88231)).
 - Only about 11% of diagnostic reports from a 2020–21 survey of 19 North American
   laboratories contained a causal pathogenic or likely pathogenic variant, and that is for
   the roughly 2% of the genome where interpretation is possible at all
-  ([Fowler & Rehm 2024](https://doi.org/10.1016/j.ajhg.2023.11.005)).
+  ([Fowler & Rehm 2024](https://www.cell.com/ajhg/fulltext/S0002-9297(23)00400-7)).
 - Multiplexed assays of variant effect (MAVEs) are the one approach that scales
   experimentally, and they reinterpreted about 70% of TP53 VUS, 50% of BRCA1 and 15% of PTEN
-  ([Sinnott-Armstrong et al. 2024](https://doi.org/10.7554/eLife.88231)). But MAVEs measure
+  ([Sinnott-Armstrong et al. 2024](https://doi.org/10.7554/elife.88231)). But MAVEs measure
   one cellular property in one context, and do not cover structural or copy-number variation.
 - Protein structure does not close the gap either. AlphaFold's authors state it "has not been
   trained or validated for predicting the effect of mutations", and independent work confirms
   it often returns the wild-type conformation for a variant known to misfold
-  ([Agarwal & McShan 2024](https://doi.org/10.1002/pro.5041);
-  [Garrido-Rodríguez et al. 2024](https://doi.org/10.1371/journal.pone.0304177)).
+  ([Agarwal & McShan 2024](https://pmc.ncbi.nlm.nih.gov/articles/PMC11956457/);
+  [Garrido-Rodríguez et al. 2024](https://pmc.ncbi.nlm.nih.gov/articles/PMC11226102/)).
 
 There is no formalism, and no prospect of one, that takes a genome and returns a phenotype.
 This is not a tooling gap. It is the state of knowledge.
@@ -268,13 +268,13 @@ Proposals, not existing features.
 - Niarakis A et al. (2024). Drug-target identification in COVID-19 disease mechanisms.
   https://doi.org/10.3389/fimmu.2023.1282859
 - Burgess S et al. (2024). Addressing the credibility crisis in Mendelian randomization.
-  *BMC Medicine*. https://doi.org/10.1186/s12916-024-03607-5
+  *BMC Medicine*. https://pmc.ncbi.nlm.nih.gov/articles/PMC11389083/
 - Sobczyk MK et al. (2023). Systematic comparison of Mendelian randomisation studies and
-  randomised controlled trials. *BMJ EBM*. https://doi.org/10.1136/bmjebm-2022-112102
-- Spiga F et al. (2023). Reporting and methodological quality of MR studies in UK Biobank.
-  *BMJ EBM*. https://doi.org/10.1136/bmjebm-2022-112006
+  randomised controlled trials. *BMJ EBM*. https://pmc.ncbi.nlm.nih.gov/articles/PMC10533809/
+- Reporting and methodological quality of MR studies in UK Biobank (2022). *BMJ EBM*,
+  accepted manuscript. https://ebm.bmj.com/content/ebmed/early/2022/12/08/bmjebm-2022-112006.full.pdf
 - Pickrell J (2015). Fulfilling the promise of Mendelian randomization. Preprint, not
-  peer-reviewed. https://doi.org/10.1101/018150
+  peer-reviewed. https://www.biorxiv.org/content/biorxiv/early/2015/04/16/018150.full.pdf
 - Le Novère N et al. (2005). MIRIAM. *Nat Biotechnol* 23:1509.
   https://doi.org/10.1038/nbt1156
 - Bergmann FT et al. (2014). COMBINE archive and OMEX. *BMC Bioinformatics* 15:369.
@@ -284,27 +284,27 @@ Proposals, not existing features.
 - Tiwari K et al. (2021). Reproducibility in systems biology modelling. *Mol Syst Biol*
   17:e9982. https://doi.org/10.15252/msb.20209982
 - Sanghvi JC et al. (2013). Accelerated discovery via a whole-cell model. *Nat Methods*
-  10:1192. https://doi.org/10.1038/nmeth.2724
-- Gherman IM et al. (2025). *Cell Syst*. https://doi.org/10.1016/j.cels.2025.101386
+  10:1192. https://www.nature.com/articles/nmeth.2724
+- Gherman IM et al. (2025). *Cell Syst*. https://www.cell.com/cell-systems/fulltext/S2405-4712(25)00225-X
 - O'Brien EJ, Monk JM, Palsson BO (2015). *Cell* 161:971.
-  https://doi.org/10.1016/j.cell.2015.05.019
-- Gherman D et al. (2024). FlowGAT. *npj Syst Biol Appl*.
-  https://doi.org/10.1038/s41540-024-00348-2
+  https://www.cell.com/cell/fulltext/S0092-8674(15)00568-1
+- FlowGAT (2024), npj Systems Biology and Applications. *npj Syst Biol Appl*.
+  https://www.nature.com/articles/s41540-024-00348-2
 - Bai JPF et al. (2024). Regulatory QSP submissions to the FDA.
-  https://doi.org/10.1002/psp4.13248
+  https://pmc.ncbi.nlm.nih.gov/articles/PMC11646928/
 - Wang W et al. (2026). Strategies for successful application of QSP platform models.
   https://doi.org/10.70534/qm-2026-0012
 - Rowland Yeo K, van der Graaf PH (2026). From prediction to decision making: PBPK and QSP as
-  regulatory-grade NAMs. https://doi.org/10.1002/cpt.70112
+  regulatory-grade NAMs. https://pmc.ncbi.nlm.nih.gov/articles/PMC13590434/
 - Li Q et al. (2026). Variants of uncertain significance. *Genome Med*.
-  https://doi.org/10.1186/s13073-025-01549-y
+  https://minerva-access.unimelb.edu.au/server/api/core/bitstreams/200dc514-36da-46e6-ab36-ba201421d52e/content
 - Sinnott-Armstrong N et al. (2024). Understanding genetic variants in context. *eLife*.
-  https://doi.org/10.7554/eLife.88231
+  https://doi.org/10.7554/elife.88231
 - Fowler DM, Rehm HL (2024). Will variants of uncertain significance still exist in 2030?
-  *AJHG*. https://doi.org/10.1016/j.ajhg.2023.11.005
+  *AJHG*. https://www.cell.com/ajhg/fulltext/S0002-9297(23)00400-7
 - Tejura M et al. (2024). Calibration of variant effect predictors. *AJHG*.
   https://doi.org/10.1016/j.ajhg.2024.07.018
 - Phenotypic evaluation of deep learning models for germline variant pathogenicity (2024).
-  *npj Precis Oncol*. https://doi.org/10.1038/s41698-024-00710-x
-- Agarwal V, McShan AC (2024). https://doi.org/10.1002/pro.5041 ·
-  Garrido-Rodríguez P et al. (2024). https://doi.org/10.1371/journal.pone.0304177
+  *npj Precis Oncol*. https://www.nature.com/articles/s41698-024-00710-x
+- Agarwal V, McShan AC (2024). https://pmc.ncbi.nlm.nih.gov/articles/PMC11956457/ ·
+  Garrido-Rodríguez P et al. (2024). https://pmc.ncbi.nlm.nih.gov/articles/PMC11226102/
