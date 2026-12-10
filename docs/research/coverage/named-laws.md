@@ -5,7 +5,7 @@
 
 Wikipedia lists scientific laws
 [named after people](https://en.wikipedia.org/wiki/List_of_scientific_laws_named_after_people). Of
-these, 101 entries are about physics or chemistry: **42 are covered, 13 in part, and 46 not at all**.
+these, 101 entries are about physics or chemistry: **44 are covered, 12 in part, and 45 not at all**.
 
 The list is a yardstick that nobody here chose, and not a fair one. It leaves out laws without a
 name on them, and counts Bernoulli and Umov alike. Left out of the count are mathematics, computing,
@@ -33,8 +33,10 @@ The program named holds the law or a theorem that shows it.
 | Coulomb's law | `electrostatics` |
 | Dalton's law | `gases` |
 | Dirac equation | `dirac` |
+| Ehrenfest's theorem | `time_evolution` |
 | Einstein's relativity | `einstein_equations` |
 | Faraday's laws | `electromagnetism` |
+| Fermi's golden rule | `time_evolution` |
 | Fick's law | `diffusion` |
 | Gauss's law | `electromagnetism` |
 | Heisenberg's uncertainty principle | `matter_waves` |
@@ -67,7 +69,6 @@ The program named holds the law or a theorem that shows it.
 | --- | --- |
 | Beer-Lambert law | by distance only, not by how much is dissolved |
 | Doppler effect | light only, not sound |
-| Fermi's golden rule | used, not derived |
 | Gay-Lussac's law | pressure against temperature only, not combining volumes |
 | Gibbs-Helmholtz equation | heat and entropy taken as fixed |
 | Huygens-Fresnel principle | flat openings far away only |
@@ -89,7 +90,6 @@ The program named holds the law or a theorem that shows it.
 - Curie-Weiss law
 - D'Alembert's paradox and principle
 - Darcy's law
-- Ehrenfest's theorem
 - El-Sayed rule
 - Faxén's law
 - Fermat's principle
