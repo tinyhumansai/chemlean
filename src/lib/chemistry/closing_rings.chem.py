@@ -709,9 +709,9 @@ def a_rate_carries_to_another_temperature(
     other four, at the middle of their ranges, is 0.7, 0.8, 1.9, and 3.7 times what they report:
     three pass, with the third only just, and the fourth (Kraus, 978 K) fails. A factor of two
     cannot always tell a barrier that is 10 percent off (1.4 to 1.9 times at these temperatures).
-    Half the barrier is out by 4 to 20 times, and is refused. Bounds of the inputs are not carried. The range is the
-    span of the studies (a fifth either side of the known temperature); further out, nothing here
-    was compared with a measurement.
+    Half the barrier is out by 4 to 20 times, and is refused. Bounds of the inputs are not
+    carried. The range is the span of the studies (a fifth either side of the known temperature);
+    further out, nothing here was compared with a measurement.
     """
     expected = _simulation.middle(carried_rate(known_temperature, known_rate, energy, temperature))
     seen = _simulation.middle(observed)
