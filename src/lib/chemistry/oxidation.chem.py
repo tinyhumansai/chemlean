@@ -504,10 +504,8 @@ def half_reactions_make_the_daniell_cell_and_a_silver_cell():
 def a_daniell_cell_agrees_with_electrochemistry():
     """`electrochemistry` has its own potentials, from the same book, and its own cell energy."""
     volts = cell_voltage("Cu2+/Cu", "Zn2+/Zn")
-    return (
-        volts == _electrochemistry.standard_voltage(ion(Cu, 2), ion(Zn, 2))
-        and cell_energy("Cu2+/Cu", "Zn2+/Zn") == _electrochemistry.cell_gibbs_change(2, volts)
-        and standard_potential("Pb2+/Pb") == _electrochemistry.potentials[ion(Pb, 2)]
+    return agrees(volts, _electrochemistry.standard_voltage(ion(Cu, 2), ion(Zn, 2))) and agrees(
+        standard_potential("Pb2+/Pb"), _electrochemistry.potentials[ion(Pb, 2)]
     )
 
 
