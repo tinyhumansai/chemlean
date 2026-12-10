@@ -233,7 +233,9 @@ def _ripple_area(radius, wavelength, amplitude):
         slope = -amplitude * k * _calculus.sine(k * z)
         return 2 * pi * r * _calculus.root(1 + slope**2)
 
-    return _calculus.integral(skin, 0 * wavelength, wavelength, 8, 12) - 2 * pi * radius * wavelength
+    return (
+        _calculus.integral(skin, 0 * wavelength, wavelength, 8, 12) - 2 * pi * radius * wavelength
+    )
 
 
 def _small_ripple(radius, wavelength, amplitude):
@@ -273,8 +275,8 @@ def ripple_area_change(radius, wavelength, amplitude):
     and a wavelength that is not within a fifth of 2 pi r, where this formula is near zero and
     the true change is not. The raw sum is the area of the rippled jet, found by a bounded sum.
     The gap to it is under 1.3% in that range: 1.2% for the highest ripple at the shortest
-    wavelength, and 0.43% at the edge near 2 pi r. Without the limits, the gap is 1.0 at 2 pi r,
-    5% at 6 r with a ripple of r/12, and 7.7% at 0.8 r.
+    wavelength, and 0.43% at the edge near 2 pi r. Without the limits, for a ripple of r/12 the
+    gap is 1.35 at 2 pi r, 4.7% at 6 r, and 7.7% at 0.8 r.
     """
     k = 2 * pi / wavelength
     return pi * wavelength * amplitude**2 * (k**2 * radius**2 - 1) / (2 * radius)
@@ -425,9 +427,11 @@ def stretching_a_film_takes_in_heat():
 
     The tension is the free energy per area, and entropy per area is minus its slope with
     temperature. A film stretched slowly at a fixed temperature therefore takes in heat, the
-    temperature times that entropy, besides the work done. The slope is taken between 20 and 100
-    degrees (an average), from the two measured tensions with their bounds. It gives 0.051 J/m^2 of
-    heat at 20 degrees, with a bound of about 14%, against 0.073 J/m^2 of work.
+    temperature times that entropy, besides the work done. The slope is the average between 20
+    and 100 degrees, from the two measured tensions with their bounds, and not the slope at 20
+    degrees, which is smaller: so this is the heat at 20 degrees if the slope were that average.
+    It gives 0.051 J/m^2, with a bound of about 14%, against 0.073 J/m^2 of work. The test only
+    asks for between half the work and the whole of it.
     """
     slope = (water_tension_100 - water_tension_20) / (_hot - _cold)
     entropy = -slope
@@ -442,6 +446,8 @@ def stretching_a_film_takes_in_heat():
 
 @theorem
 def a_raindrop_of_1_mm_presses_its_air_by_145_pascals():
+    """The 145.5 Pa is 2 tension / radius worked out from the measured tension, so it is a check
+    of the arithmetic and of Laplace's law with it, and not a measured pressure."""
     drop = quantity("1 mm")
     excess = drop_excess_pressure(water_tension_20, drop)
     return (
@@ -477,7 +483,8 @@ def laplace_is_refused_for_a_drop_of_a_few_atoms():
 @theorem
 def water_is_lifted_as_far_as_measured_in_a_thin_tube():
     """The tube has an inside diameter of 1.05 +- 0.05 mm (maker's data, confirmed by electron
-    microscope). Distilled water rose 28.7 +- 0.2 mm. A lab temperature is not stated, so the
+    microscope), so a radius of 0.525 mm, which is entered with the whole 0.025 mm as its standard
+    uncertainty, the safe reading. Distilled water rose 28.7 +- 0.2 mm. A lab temperature is not stated, so the
     tension at 20 degrees is used, with its uncertainty. Source: Barozzi, J. Phys.: Conf. Ser.
     796, 012001 (2017), https://iris.unimore.it/retrieve/d94c2006-2832-47bc-a039-d6634ade9b18/Barozzi_2017_J._Phys.__Conf._Ser._796_012001.pdf,
     section on L-shaped capillaries. Here the angle is taken as 0, for clean glass. The paper itself
@@ -485,7 +492,7 @@ def water_is_lifted_as_far_as_measured_in_a_thin_tube():
     got from the rise, so it is not independent. An angle of 15 degrees would lower the prediction
     by 3.4%, which is inside the bounds below.
     """
-    radius = measured("0.525(8) mm", "Barozzi 2017, Phi = 1.05 +- 0.05 mm")
+    radius = measured("0.525(25) mm", "Barozzi 2017, Phi = 1.05 +- 0.05 mm, halved")
     rise = measured("28.7(2) mm", "Barozzi 2017, H0 = 28.7 +- 0.2 mm")
     density = _fluids.water_density
     predicted = jurin_height(water_tension_20, density, radius, 0 * pi)
@@ -511,6 +518,8 @@ def a_drop_and_a_tube_of_one_size_balance_each_other():
 
 @theorem
 def water_has_a_capillary_length_of_about_2_7_mm():
+    """The 2.73 mm is sqrt(tension / (density g)) from the measured tension, and the density in
+    `fluids`. It comes from the formula, and the test only checks that it is near 2.7 mm."""
     size = capillary_length(water_tension_20, _fluids.water_density)
     return abs(size - quantity("2.73 mm")) < quantity("0.06 mm")
 
@@ -530,6 +539,37 @@ def a_wide_tube_is_outside_jurins_law_and_a_thin_one_is_inside():
 
 
 @theorem
+def mercury_that_does_not_wet_glass_is_outside_the_law_and_does_not_raise():
+    """Mercury on glass meets it at about 140 degrees, and is pushed down. The law is for angles
+    up to 60 degrees, and says so by being out of range, where it used to raise an error."""
+    tension, density = quantity("486 mN/m"), quantity("13534 kg/m^3")
+    radius, rise = quantity("0.1 mm"), quantity("-1 cm")
+    mercury = 7 * pi / 9
+    return (
+        not jurin.applies(rise, tension, density, radius, mercury)
+        and not jurin_height.applies(tension, density, radius, mercury)
+        and not jurin.applies(rise, tension, density, radius, -pi / 6)
+        and jurin.applies(rise, tension, density, radius, pi / 6)
+    )
+
+
+@theorem
+def the_thin_tube_formula_is_within_one_percent_at_the_edge_of_its_range():
+    """A tube of 0.99 of two ninths of the capillary length, with the angle 0 and at 60 degrees,
+    is 0.8% off the energy search. At a quarter, which was the old edge, it is 1.03% off."""
+    tension, density = quantity("72.74 mN/m"), quantity("998.2 kg/m^3")
+    edge = capillary_length(tension, density) * exact("2/9") * exact("0.99")
+    quarter = capillary_length(tension, density) * exact("0.2475")
+    return (
+        jurin_height.gap(tension, density, edge, 0 * pi) < exact("0.0085")
+        and jurin_height.gap(tension, density, edge, pi / 3) < exact("0.0085")
+        and jurin_height.gap(tension, density, quarter, 0 * pi) > exact("0.01")
+        and not jurin_height.applies(tension, density, quarter, 0 * pi)
+        and not jurin_height.applies(tension, density, 0 * edge, 0 * pi)
+    )
+
+
+@theorem
 def a_jet_breaks_up_for_ripples_longer_than_its_girth():
     radius = quantity("1 mm")
     longer, shorter = 4 * pi * radius, pi * radius
@@ -543,6 +583,42 @@ def a_jet_breaks_up_for_ripples_longer_than_its_girth():
         and not rayleigh_plateau(radius, shorter, True)
         and slow < quantity("0 m^2") < fast
         and not ripple_area_change.applies(radius, longer, radius / 2)
+    )
+
+
+@theorem
+def a_ripple_near_the_neutral_wavelength_is_outside_the_formula():
+    """For a ripple of r/12, the formula's gap to the raw area is 1.35 at 2 pi r, 4.7% at 6 r,
+    and 7.7% at 0.8 r, so those wavelengths are out of range. Just inside the range the gap is
+    under 1.3%, at the edges: 0.8 of 2 pi r, 1.2 of it, and the shortest wavelength for a slope
+    of 1/4."""
+    r = quantity("1 mm")
+    amplitude = r / 20
+    case = lambda wave, high: (r, wave * r, high * r)  # noqa: E731
+    out = [case(2 * pi, exact("1/12")), case(6, exact("1/12")), case(exact("0.8"), exact("1/12"))]
+    near = [
+        case(2 * pi * exact("0.79"), exact("1/20")),
+        case(2 * pi * exact("1.21"), exact("1/20")),
+    ]
+    inside = [
+        (r, 2 * pi * r * exact("0.8"), amplitude),
+        (r, 2 * pi * r * exact("1.2"), amplitude),
+        (r, exact("1.26") * r, amplitude),
+    ]
+    return (
+        ripple_area_change.gap(*out[0]) > 1
+        and ripple_area_change.gap(*out[1]) > exact("0.04")
+        and ripple_area_change.gap(*out[2]) > exact("0.05")
+        and not any(ripple_area_change.applies(*c) for c in out)
+        and not ripple_area_change.applies(*case(2 * pi * exact("0.79"), exact("1/20")))
+        and not ripple_area_change.applies(*case(2 * pi * exact("1.19"), exact("1/20")))
+        and not ripple_area_change.applies(*case(exact("1.2"), exact("1/20")))
+        and not ripple_area_change.applies(r, quantity("-1 mm"), amplitude)
+        and all(
+            ripple_area_change.applies(*c) and ripple_area_change.gap(*c) < exact("0.013")
+            for c in inside
+        )
+        and near[0] != near[1]
     )
 
 
