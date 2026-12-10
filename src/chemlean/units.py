@@ -496,9 +496,7 @@ def agrees(a: object, b: object, *, within: object = None) -> bool:
     errors = left.error + right.error
     if within is not None:
         limit = left._matching(within, "use `within`")
-        if limit._ball is not None or limit._exact < 0:
-            raise ChemError(f"`within` must be an exact amount and not negative, not {limit}")
-        if errors > limit._exact:
+        if errors > limit.least:
             raise _too_wide(left, right, errors, f"`within` allows only {limit}")
     elif _is_zero(left) or _is_zero(right):
         pass  # Nothing here says how small is small.

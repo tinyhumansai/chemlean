@@ -166,8 +166,8 @@ def the_sun_sends_fewer_than_expected():
     """
     slow, fast = from_the_sun(quantity("0.267 MeV")), from_the_sun(quantity("8.1 MeV"))
     return (
-        agrees(slow, measured("0.57(9)", _SUN))
-        and agrees(fast, measured("0.37(8)", _SUN))
+        agrees(slow, measured("0.57(9)", _SUN), within=exact("0.28"))
+        and agrees(fast, measured("0.37(8)", _SUN), within=exact("0.25"))
         and slow > exact("0.5")
         and fast < exact("0.37")
     )
