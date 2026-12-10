@@ -77,12 +77,6 @@
   color: var(--ink);
 }
 
-/* Over the demo on the front page, the bar is part of the same solution. */
-body:has([data-hero]) .bar {
-  position: static;
-  border-color: transparent;
-}
-
 /* Text written in Markdown. */
 .prose {
   font-size: 1.0625rem;
