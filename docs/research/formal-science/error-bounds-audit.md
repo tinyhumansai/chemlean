@@ -199,8 +199,8 @@ Ways to close it, for whoever writes the fix (with a failing test first, per the
   Python semantics inside programs and needs a line in `language.md`.
 - **Reject at the boundary**: walk every assertion's and theorem's evaluated operands for
   floats. Hard to make complete, since the float can be consumed before the boolean appears.
-- **Ban `/` between two names or literals that could both be ints** in the AST check. Simple,
-  but rejects valid code such as `quantity("1 m") / 3` only if done carelessly.
+- **Ban `/` between two int literals** in the AST check. Simple, but incomplete: `n / k` with
+  two int variables still makes a float.
 
 The first is the most complete. Literal `**` with a negative exponent needs the same treatment.
 
