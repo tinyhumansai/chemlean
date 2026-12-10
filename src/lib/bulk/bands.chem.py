@@ -41,7 +41,7 @@ def _in(unit, **values):
         if unit == "?":
             fine = number or isinstance(x, Quantity)
         elif unit is None:
-            fine = number or isinstance(x, Quantity) and x.dimension == _PLAIN
+            fine = number or (isinstance(x, Quantity) and x.dimension == _PLAIN)
         else:
             fine = isinstance(x, Quantity) and x.dimension == quantity(f"1 {unit}").dimension
         if not fine:
