@@ -1,3 +1,4 @@
+import ast
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -509,3 +510,23 @@ def test_pairs_refuse_orbitals_with_no_gap_in_energy() -> None:
     )
     with pytest.raises(ChemError, match="no clear gap in energy"):
         pairs.gain(flat)
+
+
+def test_nothing_is_worked_out_twice_because_it_was_asked_for_in_two_ways() -> None:
+    """A cache takes f(x, True) and f(x, wide=True) for two cases, and works out both.
+
+    So each large molecule was once solved twice. Arguments that can only be given by their place,
+    without defaults, leave one way to ask.
+    """
+    loose = []
+    for path in sorted(LIBRARY.rglob("*.chem.py")):
+        for found in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if not isinstance(found, ast.FunctionDef):
+                continue
+            marks = " ".join(map(ast.unparse, found.decorator_list))
+            given = found.args
+            if ("cache" in marks or "remembered" in marks) and (
+                given.defaults or given.kwonlyargs or len(given.args) > 1
+            ):
+                loose.append(f"{path.name}: {found.name}")
+    assert not loose
