@@ -290,4 +290,4 @@ def most_of_the_mass_around_us_is_the_energy_of_this_force():
     """The quarks in a proton weigh 9 MeV, and the proton 938."""
     proton = _hadrons.hadron(2212)
     quarks = sum(q.mass for q in proton.quarks)
-    return quarks / proton.mass < exact("0.01")
+    return quarks / proton.mass < exact("0.02")

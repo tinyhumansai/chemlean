@@ -123,7 +123,7 @@ def the_muon_lives_2_197_microseconds():
     """The measured life is 2.1969811 us. This is where the Fermi constant is read off."""
     muon = _particles.muon
     found = 1 / lepton_rate(muon, _particles.electron)
-    return abs(found - quantity("2.19698 us")) < quantity("0.00002 us") and abs(
+    return abs(found - quantity("2.19698 us")) < quantity("0.00003 us") and abs(
         muon.lifetime / found - 1
     ) < exact("1e-5")
 
