@@ -33,7 +33,8 @@
   mend them
 - worlds that move through time, forwards and back, by rules that add up
 - flat sheets of fluid followed cell by cell, with walls or without, and bodies that they carry
-- stars built shell by shell, white dwarfs and neutron stars up to the mass where they give in, and
+- stars built shell by shell, white dwarfs and neutron stars up to the mass where they give in, the
+  latter with the force between neutrons from experiments on nuclei, and
   light and bodies followed to the edge of a black hole, with a picture of one
 - the Sun and planets as they pull on each other, tides, and planets of other stars, with the first one
   found again in the speeds of 1995

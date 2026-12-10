@@ -357,8 +357,8 @@ assert distances.distance_in_space(1) > 10**10 * distances.light_year
 ```
 
 [One experiment](https://github.com/tinyhumansai/chemlean/blob/main/examples/experiments/picture_of_a_black_hole.chem.py)
-draws the black hole itself. Real neutron stars are heavier than this library can explain, since it
-lacks the forces between neutrons, and it says so.
+draws the black hole itself. With the force between neutrons taken from experiments on nuclei, the
+heaviest neutron star has 1.5 to 2.1 suns, and the heaviest pulsar that was weighed well has 2.08.
 
 The [planets](https://github.com/tinyhumansai/chemlean/blob/main/src/lib/astronomy/solar_system.chem.py)
 turn each other's orbits a little, and leave 42 arcseconds a century of Mercury's to Einstein.

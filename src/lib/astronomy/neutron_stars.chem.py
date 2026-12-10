@@ -7,6 +7,7 @@ choose them.
 
 Nuclei allow a range, from soft to stiff, and the middle of a heavy neutron star is up to ten times
 denser than any of them. So this gives a range as well: the heaviest has between 1.5 and 2.1 suns.
+How hard nuclei are to squeeze is not sure either, and moves each of these by about 0.1.
 
 Left out are the few protons and the crust, where neutrons still sit in nuclei. Built with protons
 and electrons, the heaviest star moves by less than 1%, and the radius of one of 1.4 suns shrinks by
@@ -187,7 +188,7 @@ def a_pulsar_nearby_has_the_size_that_nuclei_foretell():
         star_of(made, exact("1.418") * _solar, high=9).radius
         for made in (_matter.usual, _matter.soft)
     )
-    # The paper gives +0.95 and -0.63 km. A measurement here has one error, so this takes the larger.
+    # The paper gives +0.95 and -0.63 km. A measurement here has one error, the larger of them.
     nearest = _middle(measured("11.36(95) km", _CHOUDHURY))
     low, high = quantity("0.63 km"), quantity("0.95 km")
     return nearest - low < found < nearest + high and small < nearest - 2 * low
