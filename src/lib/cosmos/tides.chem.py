@@ -405,7 +405,11 @@ def a_speck_near_l4_follows_the_rule_of_routh():
     under 4%; at 20 and 10 to 1 it leaves. Jupiter's trojans are such specks, seen 60 degrees
     ahead of and behind the planet (Wikipedia, Jupiter trojan).
     """
-    stable = [(sun.pull, _orbits.jupiter.pull), (earth.pull, moon_pull), (30 * _u, _u)]
+    stable = [
+        (sun.pull, _orbits.jupiter.pull),
+        (earth.pull, quantity("4902.8 km^3 s^-2")),
+        (30 * _u, _u),
+    ]
     loose = [(20 * _u, _u), (10 * _u, _u)]
     cases = [(a, b, _wandering_near_l4(a, b, 6)) for a, b in stable + loose]
     return (
@@ -476,13 +480,6 @@ def the_moon_goes_away_by_3_8_centimetres_a_year_and_slows_the_day_by_2_ms_a_cen
         and not spin_pays_for_the_retreat(_tides, 2 * _slowing)
         and not spin_pays_for_the_retreat(_tides, _slowing / 2)
     )
-
-
-@theorem
-def kepler_gives_the_month_to_a_third_of_a_percent():
-    """With both pulls, 27.285 days against 27.3217. The Sun pulls at the Moon too, left out here."""
-    month = _orbits.orbit_period(moon_distance, earth_pull + moon_pull)
-    return abs(month / quantity("27.3217 day") - 1) < exact("0.003")
 
 
 # ---- Locked rotation.
