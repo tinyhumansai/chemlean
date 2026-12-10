@@ -144,13 +144,13 @@ def _share_held(sticking, leaving, pressures, seed=1):
     An empty site takes a molecule of kind i at the rate of its sticking constant times that gas's
     pressure. A held molecule leaves at its own rate. Each event is drawn at random by those
     rates, and waits are taken at their means. After 3,000 events to settle, the share of sites
-    that hold the first kind is averaged over the time that 57,000 more take.
+    that hold the first kind is averaged over the time that 117,000 more take.
 
     The rates are scaled to whole numbers, so that each event is drawn and each wait is summed
     in whole numbers. A wait is the mean 1 / total, kept as a whole number of parts of 10^-30
     (each rounded down). The bounds of the quantities do not cover the dice or the settling.
     """
-    dice, sites, settle, events, fine = _simulation.Dice(seed), 200, 3_000, 60_000, 10**30
+    dice, sites, settle, events, fine = _simulation.Dice(seed), 200, 3_000, 120_000, 10**30
     land = [(a * p / _per_second).value for a, p in zip(sticking, pressures, strict=True)]
     go = [(d / _per_second).value for d in leaving]
     scale = _lcm(*(r.denominator for r in (*land, *go)))
@@ -192,7 +192,7 @@ def _gases(*gases):
 def _first_gas_has_half_of_the_events(sticking, leaving, pressures):
     """The first gas lands on at least half of the occasions on which any gas lands.
 
-    The dice follow 57,000 events, and the first gas's share is a mean over them. When another
+    The dice follow 117,000 events, and the first gas's share is a mean over them. When another
     gas makes most of the events, few are the first gas's, and that mean is noisy.
     """
     landing = [a * p for a, p in zip(sticking, pressures, strict=True)]
@@ -209,7 +209,7 @@ def _first_gas_has_half_of_the_events(sticking, leaving, pressures):
         _gases(("2", "1", "1"), ("1", "8", "2")),
         _gases(("2", "4", "1"), ("1", "2", "0.5")),
     ],
-    within=exact("0.03"),  # over three times the spread of the dice at the edge, see below
+    within=exact("0.03"),  # over three times the widest spread of the dice, see below
     when=_first_gas_has_half_of_the_events,
 )
 def share_covered(sticking, leaving, pressures):
