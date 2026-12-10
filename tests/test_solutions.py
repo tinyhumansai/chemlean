@@ -1,5 +1,7 @@
 """What the solution, bonding, and spectrum programs refuse, and the cases that used to be wrong."""
 
+from typing import Any
+
 import pytest
 
 from chemlean import ChemError, exact, quantity, use
@@ -132,14 +134,14 @@ def test_eleven_d_electrons_and_an_unknown_ligand_are_refused() -> None:
     _refused("unknown arrangement", lambda: c.ground_filling("cubic", 5, gap, pairing))
 
 
-def _p():
+def _p() -> object:
     return quantity("3169.9 Pa")
 
 
 def test_a_pure_solvent_obeys_raoult_with_nothing_dissolved() -> None:
     """Both sides of the check were 0 and the test was 0 < 0."""
     s = use("solutions")
-    p = _p()
+    p: Any = _p()
     assert s.raoult.applies(p, p, exact(1))
     assert s.raoult(p, p, exact(1))
     assert not s.raoult(p, p, exact("98/100"))
@@ -156,7 +158,7 @@ def test_solubility_finds_constants_far_below_and_above_one() -> None:
     assert abs(lead / exact("6.2996052494743658e-11") - 1) < exact("1e-9")
 
 
-def _silver_chloride_in_salt(extra: str):
+def _silver_chloride_in_salt(extra: str) -> tuple[Any, ...]:
     """Silver chloride dissolving in a solution of KBr that sets the ionic strength."""
     from chemlean import Ag, Br, Cl, K, ion, molecule, reaction
 
@@ -210,7 +212,9 @@ def test_the_common_ion_effect_counts_the_charges_of_its_ions() -> None:
     assert not s.common_ion_effect.applies(dissolved, ksp, 1, 1, added, 2, 2)
 
 
-def _enzyme_case(substrate: str, enzyme: str, binds: str, unbinds: str, turns: str) -> tuple:
+def _enzyme_case(
+    substrate: str, enzyme: str, binds: str, unbinds: str, turns: str
+) -> tuple[Any, ...]:
     return (
         quantity(substrate),
         quantity(enzyme),

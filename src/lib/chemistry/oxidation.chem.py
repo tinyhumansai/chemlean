@@ -352,7 +352,7 @@ _METALS = (
 
 
 def _metal_in_acid(metal, acid):
-    """The first couple is a metal and its ion, and the second takes up hydrogen ions, in the table."""
+    """The first couple is a metal and its ion, and the second takes up hydrogen ions."""
     return metal in _METALS and acid in _TABLE and amount(_H, _TABLE[acid][0].reactants) > 0
 
 

@@ -181,7 +181,7 @@ def _share_held(sticking, leaving, pressures, seed=1):
 
 
 def _refuse_for_the_surface(sticking, leaving, pressures):
-    """Refuse lists of unequal lengths, no gas, a gas that never leaves, or a pressure below zero."""
+    """Refuse unequal lists, no gas, a gas that never leaves, or a pressure below zero."""
     if not len(sticking) == len(leaving) == len(pressures) > 0:
         raise ChemError(
             "give one sticking constant, one leaving rate and one pressure for each gas, "
