@@ -33,6 +33,7 @@ _molecules = use("molecules")
 _orbitals = use("molecular_orbitals")
 _tensors = use("tensors")
 _sums, _Table, _ONE = _tensors.sums, _tensors.Table, _tensors.ONE
+_nearest = _tensors.nearest
 
 hartree = _orbitals.hartree
 
@@ -68,9 +69,9 @@ class Clusters:
         self.core, n = orbitals.core, orbitals.count
         shift = 64 - _tensors.BITS
         self._off = (orbitals.off >> shift) + 2
-        self._single = _Table((n, n), [x >> shift for row in orbitals.single for x in row])
+        self._single = _Table((n, n), [_nearest(x, shift) for row in orbitals.single for x in row])
         pairs = [k for row in orbitals.pair for k in row]
-        short = [[x >> shift for x in row] for row in orbitals.push]
+        short = [[_nearest(x, shift) for x in row] for row in orbitals.push]
         self._push = _Table((n,) * 4, [short[k][m] for k in pairs for m in pairs])
         self._levels = self._field(self._single, self._push)
         o, v = self.full, self.empty

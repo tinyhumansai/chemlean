@@ -6,11 +6,16 @@ Einstein made common: in "ik, kj -> ij" the index k is on the left only, so it i
 Entries are whole numbers of steps of 2^-56, and must stay below 2^7. One sum may need billions
 of products, so a row of a table is packed into one long whole number, with 128 bits for each
 entry. Multiplying that by a number multiplies the whole row at once. Each entry of a result is
-rounded down after adding up, so it is off by at most 2 steps, and by what the tables were off.
+rounded to the nearest step after adding up, so it is off by at most 2 steps, and by what the
+tables were off.
+
+Most entries for a symmetric molecule are zero, and those are skipped. Rounding down would lose
+them: a product that should be zero, and is a hair below it, would become -1.
 """
 
 from array import array as _array
 from functools import cache as _cache
+from itertools import compress as _compress
 from math import prod as _prod
 
 from chemlean import *
@@ -25,6 +30,11 @@ _SLOT = 128
 def steps(x):
     """The nearest whole number of steps. This drops the bound on the error of `x`."""
     return round((x.value if isinstance(x, Quantity) else x) * ONE)
+
+
+def nearest(x, bits):
+    """A whole number over 2^bits, rounded to the nearest. It is off by at most half a step."""
+    return x + (1 << bits - 1) >> bits
 
 
 class Table:
@@ -117,6 +127,8 @@ def _packed(rows, width):
 def _unpacked(long, width):
     """The entries of such a number, after a product, in steps again."""
     size = width * _SLOT // 8
+    # Half a step more in every slot, so that cutting off the rest rounds to the nearest.
+    long += _everywhere(BITS - 1, width)
     # An entry below 2^7 is below 2^119 here. With 2^119 more, it is positive and leaves the
     # highest byte of its slot empty.
     raised = long + _everywhere(2 * BITS + 7, width)
@@ -134,13 +146,16 @@ def _multiplied(left, right, shared, width):
         raise ChemError("the entries of these tables are too large to multiply")
     if width == 1:
         return [
-            sum(map(int.__mul__, left[k : k + shared], right)) >> BITS
+            nearest(sum(map(int.__mul__, left[k : k + shared], right)), BITS)
             for k in range(0, len(left), shared)
         ]
     rows = _packed((right[k : k + width] for k in range(0, len(right), width)), width)
-    found = []
+    found, nothing = [], [0] * width
     for k in range(0, len(left), shared):
-        found += _unpacked(sum(map(int.__mul__, left[k : k + shared], rows)), width)
+        row = left[k : k + shared]
+        # What is multiplied by zero adds nothing.
+        long = sum(map(int.__mul__, filter(None, row), _compress(rows, row)))
+        found += _unpacked(long, width) if long else nothing
     return found
 
 
