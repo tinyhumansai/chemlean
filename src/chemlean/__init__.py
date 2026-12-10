@@ -14,6 +14,7 @@ from chemlean.errors import ChemError, TheoremError
 from chemlean.language import (
     Law,
     Theorem,
+    Thing,
     amount,
     balance,
     balanced,
@@ -34,6 +35,7 @@ from chemlean.library import use
 from chemlean.units import Quantity, quantity
 
 __all__ = [
+    "Amplitude",
     "ChemError",
     "Law",
     "Mixture",
@@ -42,7 +44,9 @@ __all__ = [
     "Species",
     "Theorem",
     "TheoremError",
+    "Thing",
     "amount",
+    "amplitude",
     "balance",
     "balanced",
     "charge",
@@ -53,10 +57,14 @@ __all__ = [
     "law",
     "mass",
     "mixture",
+    "phase",
     "quantity",
     "reaction",
+    "sample",
     "simulate",
     "species",
     "theorem",
+    "thing",
     "use",
 ]
+__all__ += atoms.__all__

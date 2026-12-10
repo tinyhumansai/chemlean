@@ -5,14 +5,19 @@ Anywhere a species, mixture, or reaction is expected, its notation works too, so
 and fractions, never floating point.
 """
 
-from collections.abc import Callable, Iterable
+from bisect import bisect_right
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from fractions import Fraction
+from itertools import accumulate
+from random import Random
+from typing import Any, TypeVar, overload
 
 from chemlean.chemistry import Mixture, Reaction, Species, differences
 from chemlean.errors import ChemError, TheoremError
 from chemlean.notation import parse_mixture, parse_reaction, parse_species
 from chemlean.solver import solve
+from chemlean.units import Quantity, agrees, as_quantity
 
 
 def species(value: str | Species) -> Species:
@@ -148,21 +153,41 @@ def theorem(claim: Callable[[], bool]) -> Theorem:
 
 @dataclass(frozen=True)
 class Law:
-    """A rule of nature, stated as a test that a concrete case passes or fails."""
+    """A rule of nature, stated as a test that a concrete case passes or fails.
+
+    `when` takes the same case and says whether it is inside the law's range.
+    """
 
     name: str
     statement: str
     test: Callable[..., bool]
+    when: Callable[..., bool] | None = None
+
+    def applies(self, *case: object) -> bool:
+        """Whether a concrete case is inside the range of this law."""
+        return self.when is None or _yes_or_no(self.name, self.when(*case))
 
     def __call__(self, *case: object) -> bool:
-        """Whether a concrete case obeys this law."""
-        result = self.test(*case)
-        if not isinstance(result, bool):
-            raise ChemError(f"law '{self.name}' must return True or False, not {result!r}")
-        return result
+        """Whether a concrete case obeys this law. It is an error outside the law's range."""
+        if not self.applies(*case):
+            reason = " ".join((self.when.__doc__ or "").split())
+            raise ChemError(f"law '{self.name}' does not cover this case; it holds when: {reason}")
+        return _yes_or_no(self.name, self.test(*case))
 
 
-def law(test: Callable[..., bool]) -> Law:
+def _yes_or_no(name: str, answer: object) -> bool:
+    if not isinstance(answer, bool):
+        raise ChemError(f"law '{name}' must return True or False, not {answer!r}")
+    return answer
+
+
+@overload
+def law(test: Callable[..., bool], /) -> Law: ...
+@overload
+def law(*, when: Callable[..., bool]) -> Callable[[Callable[..., bool]], Law]: ...
+def law(
+    test: Callable[..., bool] | None = None, /, *, when: Callable[..., bool] | None = None
+) -> Law | Callable[[Callable[..., bool]], Law]:
     """State a law of nature. Its docstring says what it claims and when it applies.
 
     Chemlean takes a law as given: defining one does not show that nature obeys it.
@@ -171,8 +196,77 @@ def law(test: Callable[..., bool]) -> Law:
         def charge_is_conserved(r):
             "A reaction neither creates nor destroys net charge."
             return charge(r.reactants) == charge(r.products)
+
+    If the range of a law can be computed, give it as `@law(when=...)`: a function that takes
+    the same case, with a docstring that names the range. Cases outside it are then errors.
     """
+    if test is None:
+        return lambda test: _law(test, when)
+    return _law(test, when)
+
+
+def _law(test: Callable[..., bool], when: Callable[..., bool] | None) -> Law:
     statement = (test.__doc__ or "").strip()
     if not statement:
         raise ChemError(f"law '{test.__name__}' needs a docstring saying what it claims")
-    return Law(test.__name__, statement, test)
+    if when is not None and not (when.__doc__ or "").strip():
+        raise ChemError(f"the range of law '{test.__name__}' needs a docstring naming it")
+    return Law(test.__name__, statement, test, when)
+
+
+@dataclass(frozen=True)
+class Thing:
+    """Something that exists, with what is known about it. Read a property as `x.mass`."""
+
+    name: str
+    properties: Mapping[str, Any]
+
+    def __getattr__(self, key: str) -> Any:
+        """Look up a property."""
+        if key.startswith("_") or key == "properties":
+            raise AttributeError(key)
+        if key not in self.properties:
+            known = ", ".join(self.properties) or "nothing"
+            raise ChemError(f"{self.name} has no '{key}' on record, only: {known}")
+        return self.properties[key]
+
+    def __hash__(self) -> int:
+        return hash(self.name)
+
+    def __str__(self) -> str:
+        return self.name
+
+
+def thing(name: str, /, **properties: object) -> Thing:
+    """Define something that exists, such as `thing("photon", charge=0, spin=1)`."""
+    return Thing(name, properties)
+
+
+Outcome = TypeVar("Outcome")
+
+
+def sample(
+    chances: Mapping[Outcome, int | Fraction | Quantity], n: int, seed: int
+) -> list[Outcome]:
+    """Draw `n` outcomes at random. The same seed always gives the same draws.
+
+    `chances` maps each outcome to its probability, and they must add up to 1. If they
+    carry errors, the draws use the middle of each bound.
+    """
+    if n < 0:
+        raise ChemError("the number of draws cannot be negative")
+    sizes = [as_quantity(chance) for chance in chances.values()]
+    if any(size is None or any(size.dimension) or size.value < 0 for size in sizes):
+        raise ChemError("each chance must be an exact number or quantity, and not negative")
+    known = [size for size in sizes if size is not None]
+    if not agrees(sum(known, Quantity(Fraction(0))), 1):
+        raise ChemError(f"the chances add up to {sum(known, Quantity(Fraction(0)))}, not 1")
+    ends = list(accumulate(size.value for size in known))
+    generator, outcomes = Random(seed), list(chances)
+    # Scaling by the last end spreads any error in the total over every outcome.
+    return [outcomes[bisect_right(ends, _draw(generator) * ends[-1])] for _ in range(n)]
+
+
+def _draw(generator: Random) -> Fraction:
+    """A number from 0 up to but not including 1."""
+    return Fraction(generator.getrandbits(64), 2**64)

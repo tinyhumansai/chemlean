@@ -50,6 +50,11 @@ Every function that takes a species, mixture, or reaction also takes its notatio
 | `@theorem` | checks that a function returns `True` |
 | `quantity(text)` | an exact number with a unit, such as `quantity("8.314 J/mol/K")` |
 | `@law` | states a rule of nature; call it with a concrete case to test it |
+| `@law(when=range)` | the same, for a law whose range can be computed |
+| `thing(name, ...)` | something that exists, with its properties: `thing("photon", charge=0, spin=1)` |
+| `amplitude(re, im)` | a complex quantum amplitude, with `.probability` and `.conjugate` |
+| `phase(angle)` | the amplitude of size one at an angle in radians |
+| `sample(chances, n, seed)` | `n` random outcomes, the same every time for one seed |
 | `use(name)` | checks another program and returns what it defines |
 
 A reaction also has `.reactants`, `.products`, and `.reverse()`.
@@ -76,8 +81,23 @@ def squeezing_a_gas():
     return gases.boyle(quantity("1 atm"), quantity("2 L"), quantity("2 atm"), quantity("1 L"))
 ```
 
-`use("gases")` looks for `gases.chem.py` beside your program first, then in the
-library. Names that start with `_` stay private. These programs are in the library:
+If the range of a law can be computed, state it too. It takes the same case as the law, and
+its docstring names the range. Using the law outside it is an error, not `False`:
+
+```python
+def slow(energy, mass, speed):
+    """The speed is below a tenth of the speed of light."""
+    return speed < quantity("3e7 m/s")
+
+
+@law(when=slow)
+def newton_kinetic(energy, mass, speed):
+    """The energy of motion is half the mass times the speed squared."""
+    return energy == mass * speed**2 / 2
+```
+
+`use("gases")` looks for `gases.chem.py` beside your program first, then in every folder of
+the library. Names that start with `_` stay private. These programs are in the library:
 
 | Program | Holds |
 | --- | --- |

@@ -16,6 +16,10 @@ _loaded: dict[Path, SimpleNamespace] = {}
 _loading: list[Path] = []
 
 
+def _name(path: Path) -> str:
+    return path.name.removesuffix(SUFFIX)
+
+
 def use(name: str) -> SimpleNamespace:
     """Check another program and return what it defines.
 
@@ -24,8 +28,10 @@ def use(name: str) -> SimpleNamespace:
     """
     caller = sys._getframe(1).f_globals.get("__file__")
     folders = [Path(caller).resolve().parent] if caller else []
-    candidates = [(folder / f"{name}{SUFFIX}").resolve() for folder in [*folders, LIBRARY]]
-    path = next((candidate for candidate in candidates if candidate.is_file()), None)
+    candidates = [folder / f"{name}{SUFFIX}" for folder in folders]
+    # The library is sorted into folders, and each name in it is unique.
+    candidates += (path for path in sorted(LIBRARY.rglob(f"*{SUFFIX}")) if _name(path) == name)
+    path = next((path.resolve() for path in candidates if path.is_file()), None)
     if path is None:
         raise ChemError(f"cannot find '{name}{SUFFIX}' beside this program or in the library")
     if path in _loaded:
