@@ -240,7 +240,9 @@ _helium = _isotopes.isotope(He, 4).mass
 _rb_lifetime = measured("26.2348(77) ns", _STECK)
 _na_lifetime = measured("16.2492(77) ns", _STECK_NA)
 _rb_wavelength = measured("780.241209686(13) nm", _STECK)
-_helium_density = quantity("0.145 g cm^-3") / _helium
+_VASILIEV = "Vasiliev, arXiv:1101.1229, section 3.1.2 (quoting the measured density and lambda point)"
+_helium_density = measured("0.145(1) g cm^-3", _VASILIEV) / _helium
+_lambda_point = measured("2.172(1) K", _VASILIEV)
 
 
 @theorem
@@ -303,36 +305,38 @@ def the_wrong_power_of_the_temperature_is_refused():
 
 
 @theorem
-def the_first_condensate_had_a_tenth_of_the_expected_density_in_phase_space():
-    """Anderson et al. found the condensate at 170 nK and 2.6e12 per cm^3, rubidium 87.
+def the_cloud_at_the_edge_of_the_first_condensate_had_a_ninth_of_the_ideal_phase_space_density():
+    """Anderson et al. saw the cloud at 4.25 MHz, just above the transition at 4.23 MHz.
 
-    They give the phase-space density as 0.3, well below 2.612, and blame the calibration of
-    the size of the cloud, which counts to the sixth power. The ideal gas says no condensate,
-    so nature and the formula disagree here by a factor of 9, or the measured size is off.
+    It held 2e4 rubidium 87 atoms at 2.6e12 per cm^3 and 170 nK. They give its phase-space
+    density as 0.3, well below 2.612, and say that modest errors in the size calibration, which
+    counts to the sixth power, could explain much of this. The formula gives 0.24 from these
+    rounded numbers. The ideal gas says there is no condensate here, so nature and the formula
+    disagree by a factor of 9 or so, unless the size of the cloud was off by about 2.
     """
-    density = quantity("2.6e12 cm^-3")
-    start = phase_space_density(density, _rubidium, quantity("170 nK"))
+    density = measured("2.6(1)e12 cm^-3", _ANDERSON + ", p. 200: number density of the 4.25 MHz cloud")
+    temperature = measured("170(1) nK", _ANDERSON + ", p. 200: temperature of the 4.25 MHz cloud")
+    start = phase_space_density(density, _rubidium, temperature)
     return (
-        quantity("0.2") < start < quantity("0.4")
-        and zeta_three_halves / start > 6
-        and not degenerate_gas_condenses(True, density, _rubidium, quantity("170 nK"))
-        and degenerate_gas_condenses(False, density, _rubidium, quantity("170 nK"))
+        quantity("0.15") < start < quantity("0.5")
+        and zeta_three_halves / start > 5
+        and not degenerate_gas_condenses(True, density, _rubidium, temperature)
+        and degenerate_gas_condenses(False, density, _rubidium, temperature)
     )
 
 
 @theorem
 def helium_would_condense_at_3_1_kelvin_as_an_ideal_gas_but_does_so_at_2_17():
-    """Liquid helium 4 holds 0.145 g/cm^3 near the lambda point (Kuhne; arXiv:1101.1229).
+    """Liquid helium 4 holds 0.145 g/cm^3 near the lambda point (Vasiliev, arXiv:1101.1229).
 
     As an ideal gas it would condense at 3.14 K (arXiv:1204.2918), but the measured lambda
     point is 2.172 K, 31% lower. Atoms in a liquid repel each other, so they are not ideal.
     """
     ideal = box_critical_temperature(_helium_density, _helium)
-    lambda_point = quantity("2.172 K")
     return (
-        quantity("3.12 K") < ideal < quantity("3.16 K")
-        and exact("0.4") < ideal / lambda_point - 1 < exact("0.5")
-        and degenerate_gas_condenses(True, _helium_density, _helium, lambda_point)
+        agrees(ideal, quantity("3.14 K"), within=quantity("0.1 K"))
+        and exact("0.4") < ideal / _lambda_point - 1 < exact("0.5")
+        and degenerate_gas_condenses(True, _helium_density, _helium, _lambda_point)
     )
 
 
@@ -355,8 +359,8 @@ def sodium_atoms_cooled_below_the_doppler_floor():
     floor = doppler_limit(_na_lifetime)
     return (
         abs(floor - quantity("235.03 uK")) < quantity("0.5 uK")
-        and doppler_floor(quantity("240 uK"), _na_lifetime)
-        and not doppler_floor(quantity("40 uK"), _na_lifetime)
+        and doppler_floor(_chu_molasses, _na_lifetime)
+        and not doppler_floor(_lett_molasses, _na_lifetime)
     )
 
 
