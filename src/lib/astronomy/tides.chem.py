@@ -90,7 +90,7 @@ def _hold(b, c):
         share = exact(1 if k == parts else 4 if k % 2 else 2) / (3 * parts)  # Simpson's rule.
         height = 2 * axes[1] * square / middle(sqrt(ends[0] * ends[1] * ends[2])).value
         totals = [t + share * height / end for t, end in zip(totals, ends, strict=True)]
-    return [middle(b * c * total).value for total in totals]
+    return [b * c * total for total in totals]
 
 
 def _tide_held(c):
@@ -338,12 +338,16 @@ def a_triangle_of_three_bodies_turns_as_one():
     """
 
     def balances(heavy, light):
-        # One body at 0 and one at 1 on a line. The height of the triangle is the root of 3/4, and
-        # both parts of the pull are compared, each divided by what they have in common.
-        centre = light / (heavy + light)
-        across = light * exact("1/2") - heavy * exact("1/2")
-        inwards = -(heavy + light)  # Times the height, like what is needed.
-        return across == (heavy + light) * (centre - exact("1/2")) and inwards == -(heavy + light)
+        # They stand at the corners of a triangle with sides of length 1, and circle `centre`.
+        corners, rock = [(exact(0), exact(0)), (exact(1), exact(0))], (exact("1/2"), sqrt("3/4"))
+        centre = light / (heavy + light), exact(0)
+        pulls = [exact(0)] * 2
+        for weight, corner in zip((heavy, light), corners, strict=True):
+            away = [c - r for c, r in zip(corner, rock, strict=True)]
+            gap = sqrt(sum(x**2 for x in away))
+            pulls = [p + weight * x / gap**3 for p, x in zip(pulls, away, strict=True)]
+        needed = [(heavy + light) * (c - r) for c, r in zip(centre, rock, strict=True)]
+        return all(agrees(p, n) for p, n in zip(pulls, needed, strict=True))
 
     return balances(exact(1000), exact(1)) and balances(exact(3), exact(2))
 
