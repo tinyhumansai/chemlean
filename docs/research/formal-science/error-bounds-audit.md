@@ -55,7 +55,7 @@ port should prove. The 48 guard bits then keep that loss far below the 160 bits 
 I drew 3000 random arguments (ordinary fractions, near-integers, values from 10⁻³⁰⁰ to 10⁹,
 and values just below 1), then checked that the true value from mpmath at 1200 bits lies in
 the ball for `sin`, `cos`, `exp`, `log` and `sqrt`. Each argument was tried exact and again
-a random radius, evaluated at both ends and the middle of the input ball. `pi` was checked too.
+with a random radius, evaluated at both ends and the middle of the input ball. `pi` was checked too.
 No case escaped. The script is a scratch file, not committed; it ran with
 `uv run --with mpmath`. Random testing does not prove soundness, but it would have caught an
 off-by-one in argument reduction or a series that stopped early.
@@ -96,7 +96,7 @@ matter.
 Ball arithmetic forgets that two operands are the same quantity. The dependency problem is
 old and unavoidable without symbols. Today:
 
-- `x - x` for `G = measured("6.67430(15)e-11 ...")` gives `0 ± 9.1e-15`, not zero; the spec says
+- `x - x` for `G = measured("6.67430(15)e-11 ...")` is `0 ± 9.1e-15`, not zero; the spec says
   so ([language.md](../../specs/language.md#error-bounds)).
 - `G / G` gives `1 ± 1.3e-4`: twice the relative 3σ error of G, where the truth is exactly 1.
 - In `hydrogen.chem.py`, `_reduced_mass` computes `me·M / (me + M)` with `me` on both sides,
@@ -195,7 +195,7 @@ integers. So this is a hole in the language, not a wrong result in the library.
 
 Ways to close it, for whoever writes the fix (with a failing test first, per the rules):
 
-- **Rewrite `/` in the AST** so that `a / b` with two ints becomes `Fraction(a, b)`. This changes
+- **Rewrite `/` in the AST** so `a / b` with two ints becomes `Fraction(a, b)`. This changes
   Python semantics inside programs and needs a line in `language.md`.
 - **Reject at the boundary**: walk every assertion's and theorem's evaluated operands for
   floats. Hard to make complete, since the float can be consumed before the boolean appears.
@@ -215,5 +215,5 @@ These are not soundness bugs, but they are rough edges:
   at its word. A measured value with zero uncertainty is almost always a typo.
 - Printing `exp(1000)` raises `OverflowError`, because `_number` converts the midpoint to a
   `float`. The value itself is fine.
-- Exact values print to ten digits with no `±`, so `str` of an exact non-terminating value hides
+- Exact values print to ten digits with no `±`, so `str` of an exact repeating value hides
   that digits were dropped. Inexact values do count the dropped digits as error.
