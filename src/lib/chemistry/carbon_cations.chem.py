@@ -313,12 +313,14 @@ def one_step_substitution_is_first_order_in_both_and_the_cation_road_in_one():
         _kinetics.rate_law(measured(rate, _JOVE), k, [quantity(halide), quantity(base)], [1, 1])
         for halide, base, rate in _RATES
     )
+    once = measured(first[2], _JOVE) / quantity(first[0])
     wrong = _kinetics.rate_law(
-        measured(_RATES[3][2], _JOVE), k, [quantity(_RATES[3][0]), quantity(_RATES[3][1])], [1, 0]
+        measured(_RATES[3][2], _JOVE), once, [quantity(_RATES[3][0]), quantity(_RATES[3][1])], [1, 0]
     )
     low, high = quantity("1e-7 mol/L"), quantity("0.05 mol/L")
-    same = _kinetics.rate(k, [quantity("1 mol/L"), low], [1, 0]) == _kinetics.rate(
-        k, [quantity("1 mol/L"), high], [1, 0]
+    halide = quantity("1 mol/L")
+    same = _kinetics.rate(once, [halide, low], [1, 0]) == _kinetics.rate(
+        once, [halide, high], [1, 0]
     )
     return fits and not wrong and same and high / low == 500_000
 
