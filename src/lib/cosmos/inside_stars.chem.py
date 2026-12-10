@@ -464,7 +464,7 @@ def a_light_gas_can_hold_a_star_up_but_not_without_a_limit():
 
 @theorem
 def hotter_light_scatters_less_than_thomson_says():
-    """At the edge of the range Klein and Nishina's area is within 2% of Thomson's; at 1e9 K, 23% less.
+    """Klein and Nishina's area is within 2% of Thomson's at the edge, and 23% less at 1e9 K.
 
     So past the edge the Eddington limit is higher than the formula gives, and the law is refused.
     """
@@ -475,6 +475,13 @@ def hotter_light_scatters_less_than_thomson_says():
         and _scattering.scattering_area(_constants.boltzmann * hot) < thomson * exact("0.8")
         and not eddington_limit.applies(sun.brightness, sun.pull, hot, hydrogen_gas)
     )
+
+
+def _wrong_exponent(power, star_mass, exponent):
+    """Whether a different power of the mass would also fit within the same factor."""
+    ratio = power / sun.brightness
+    tied = (star_mass / solar_mass) ** exponent
+    return tied / 3 < ratio < tied * 3
 
 
 @theorem
@@ -497,13 +504,6 @@ def main_sequence_stars_follow_the_fourth_power_of_their_mass():
     return all(mass_luminosity(power, size) for power, size in stars) and not any(
         _wrong_exponent(power, size, 2) or _wrong_exponent(power, size, 6) for power, size in stars
     )
-
-
-def _wrong_exponent(power, star_mass, exponent):
-    """Whether a different power of the mass would also fit within the same factor."""
-    ratio = power / sun.brightness
-    tied = (star_mass / solar_mass) ** exponent
-    return tied / 3 < ratio < tied * 3
 
 
 @theorem
