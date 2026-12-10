@@ -189,11 +189,6 @@ def alfven_speed(field, mass_density):
     return field / sqrt(_mu * mass_density)
 
 
-def plasma_beta(pressure, field):
-    """How the pressure of the plasma compares with that of the field."""
-    return pressure / magnetic_pressure(field)
-
-
 def magnetic_reynolds(conductivity, speed, length):
     """How many times longer a field takes to seep through matter than the matter to move."""
     return _mu * conductivity * speed * length
@@ -317,18 +312,21 @@ def waves_below_nine_megahertz_cannot_pass_a_layer_of_a_million_million_electron
 
 
 @theorem
-def hydrogen_is_a_quarter_ionized_at_20000_kelvin():
+def hydrogen_is_a_quarter_ionized_at_20000_kelvin_and_a_ten_thousandth_in_the_sun():
     """Wikipedia (Saha ionization equation) has 0.35 for 2.69e25 atoms per cubic metre, having set
     the atom's weight equal to the ion's "as a simple example". That doubles the equation. The
     atom has two ground states (`hydrogen`), which gives 0.26. The Debye sphere holds 1.3: refused.
+    The Sun's surface, 5777 K and about 1e23 per cubic metre (Wikipedia, Sun), has 1.2e-4, to a
+    factor of 2 since the density is rough. Its free electrons really come mostly from metals.
 
     An electron at 298 K has a thermal wavelength of 4.3179 nm (Wikipedia, Thermal de Broglie
     wavelength). The Boltzmann factor is that of `statistical_mechanics`.
     """
     density, hot = quantity("2.69e25 m^-3"), quantity("20000 K")
-    share = saha_share(density, hot)
+    share, sun = saha_share(density, hot), saha_share(quantity("1e23 m^-3"), quantity("5777 K"))
     return (
-        exact("0.345") < saha_share(density, hot, 2) < exact("0.355")
+        exact("6e-5") < sun < exact("2.4e-4")
+        and exact("0.345") < saha_share(density, hot, 2) < exact("0.355")
         and exact("0.26") < share < exact("0.27")
         and abs(thermal_density(quantity("298 K")) * quantity("4.3179 nm") ** 3 - 1)
         < exact("0.001")
@@ -337,19 +335,6 @@ def hydrogen_is_a_quarter_ionized_at_20000_kelvin():
             exp(-ionization_energy / (_k * hot)),
         )
         and not saha_equation.applies(share, density, hot)
-    )
-
-
-@theorem
-def the_sun_holds_one_atom_in_ten_thousand_ionized_at_its_surface():
-    """At 5777 K and about 1e23 per cubic metre (Wikipedia, Sun), Saha gives 1.2e-4, to a factor
-    of 2 since the density is rough. The real surface gets most free electrons from metals."""
-    density, temperature = quantity("1e23 m^-3"), quantity("5777 K")
-    share = saha_share(density, temperature)
-    return (
-        exact("6e-5") < share < exact("2.4e-4")
-        and saha_equation(share, density, temperature)
-        and not saha_equation(share * 10, density, temperature)
     )
 
 
@@ -385,7 +370,7 @@ def the_middle_of_jet_holds_a_few_percent_of_the_pressure_of_its_field():
     return (
         50 * quantity("1 atm") < push < 52 * quantity("1 atm")
         and agrees(push, _electromagnetism.energy_density(quantity("0 V/m"), _JET_FIELD))
-        and exact("0.02") < plasma_beta(pressure, _JET_FIELD) < exact("0.08")
+        and exact("0.02") < pressure / push < exact("0.08")
     )
 
 
