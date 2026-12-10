@@ -1,10 +1,10 @@
 import { MenuIcon, XIcon } from "lucide-react"
 import { type ReactNode, useState } from "react"
 
-import { Discord } from "@/components/discord"
+import { Discord, GitHub } from "@/components/join"
 import { Logo } from "@/components/logo"
 import { Search } from "@/components/search"
-import { GITHUB, SECTIONS, to } from "@/lib/site"
+import { SECTIONS, to } from "@/lib/site"
 import { cn } from "@/lib/utils"
 
 const MAIN = [
@@ -18,21 +18,26 @@ const MAIN = [
 const quiet =
   "rounded-sm text-muted-foreground hover:text-foreground aria-[current=page]:font-medium aria-[current=page]:text-foreground"
 
+/** How the links to GitHub and the Discord look in the bar: only their marks. */
+const icon = {
+  variant: "ghost",
+  size: "icon-lg",
+  className: "text-muted-foreground [&_svg:not([class*=size-])]:size-5",
+} as const
+
 function Bar({ path }: { path: string }) {
   const [open, setOpen] = useState(false)
-  const links = [...MAIN, { title: "GitHub", href: GITHUB }].map(
-    ({ title, href }) => (
-      <a
-        key={title}
-        href={href}
-        aria-current={path.startsWith(href) ? "page" : undefined}
-        onClick={() => setOpen(false)}
-        className={quiet}
-      >
-        {title}
-      </a>
-    )
-  )
+  const links = MAIN.map(({ title, href }) => (
+    <a
+      key={title}
+      href={href}
+      aria-current={path.startsWith(href) ? "page" : undefined}
+      onClick={() => setOpen(false)}
+      className={quiet}
+    >
+      {title}
+    </a>
+  ))
   return (
     <header className="sticky top-0 z-30 border-b bg-background">
       <div className="flex h-14 items-center gap-6 px-5 sm:px-8">
@@ -44,14 +49,14 @@ function Bar({ path }: { path: string }) {
           Chemlean
         </a>
         <nav aria-label="Main" className="hidden flex-1 gap-5 lg:flex">
-          {links.slice(0, MAIN.length)}
-          <span className="ml-auto">{links.slice(MAIN.length)}</span>
+          {links}
         </nav>
         <div className="flex items-center gap-2 max-lg:ml-auto">
           <Search />
-          <Discord className="h-9 px-3 text-[0.9375rem] max-sm:hidden">
-            Discord
-          </Discord>
+          <span className="flex max-sm:hidden">
+            <GitHub {...icon} aria-label="GitHub" />
+            <Discord {...icon} aria-label="Discord" />
+          </span>
           <button
             className="rounded-lg border p-2 lg:hidden"
             aria-expanded={open}
@@ -72,9 +77,10 @@ function Bar({ path }: { path: string }) {
           className="grid gap-3 border-t px-5 py-4 text-lg lg:hidden"
         >
           {links}
-          <Discord className="mt-1 h-11 text-base sm:hidden">
-            Join the Discord
-          </Discord>
+          <span className="-ml-2 flex sm:hidden">
+            <GitHub {...icon} aria-label="GitHub" />
+            <Discord {...icon} aria-label="Discord" />
+          </span>
         </nav>
       )}
     </header>

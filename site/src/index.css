@@ -121,8 +121,8 @@
     color: #fff;
   }
 }
-/* The one filled button in the hero. It turns with the solution. */
-.hero-join {
+/* What stands out in the hero: the install command and the Discord. It turns with the solution. */
+.hero-filled {
   background: #fff;
   color: #4f1263;
 

@@ -1,6 +1,7 @@
 import repository from "virtual:repository"
 
 export const GITHUB = "https://github.com/tinyhumansai/chemlean"
+export const PYPI = "https://pypi.org/project/chemlean/"
 export const DISCORD = "https://discord.tinyhumans.ai/"
 
 /** The address of a page or file of this site. */

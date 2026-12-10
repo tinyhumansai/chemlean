@@ -1,5 +1,5 @@
 import { Docs } from "@/components/docs"
-import { Discord } from "@/components/discord"
+import { Discord } from "@/components/join"
 import { GITHUB, to } from "@/lib/site"
 
 export default function Community({ path }: { path: string }) {
