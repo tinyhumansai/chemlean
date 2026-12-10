@@ -24,6 +24,7 @@ program and fails if that comment is out of date.
 | [`compton_scattering.chem.py`](compton_scattering.chem.py) | Light bounces off electrons like a ball (Compton, Phys. Rev. 21, 483, 1923). |
 | [`double_slit.chem.py`](double_slit.chem.py) | The double slit, one electron at a time. |
 | [`eclipse_of_1919.chem.py`](eclipse_of_1919.chem.py) | Starlight bends around the Sun: the eclipse that made Einstein famous. |
+| [`glow_of_the_universe.chem.py`](glow_of_the_universe.chem.py) | The oldest light has the colours of a black body, as the COBE satellite found in 1990. |
 | [`electron_diffraction.chem.py`](electron_diffraction.chem.py) | Electrons bounce off a crystal like waves (Davisson and Germer, 1927). |
 | [`falling_light.chem.py`](falling_light.chem.py) | Light that falls down a tower gains energy (Pound and Rebka, 1960). |
 | [`first_exoplanet.chem.py`](first_exoplanet.chem.py) | The first planet found around a star like the Sun: 51 Pegasi b (Mayor and Queloz, 1995). |

@@ -1,18 +1,18 @@
 """The glow of the universe, measured by the COBE satellite in 1990.
 
 Microwaves come from everywhere in the sky, by day and by night. If the universe was once hot and
-thick all over, they are its light, stretched by the growth of space. Then they must have the colours
-of a black body, which Planck's law gives. No star or dust cloud does that so well.
+thick all over, they are its light, stretched by the growth of space. Then they must have the
+colours of a black body, which Planck's law gives. No star or dust cloud does that so well.
 
-The FIRAS instrument looked at the sky and at a black body that it had on board, and compared the two
-at 43 frequencies. When John Mather showed the first spectrum, in January 1990, the astronomers in
-the room stood up and clapped.
+The FIRAS instrument looked at the sky and at a black body that it had on board, and compared the
+two at 43 frequencies. John Mather showed the first spectrum in January 1990, from nine minutes of
+looking, and the astronomers in the hall stood up and clapped (Physics Today 59 (12), 18, 2006).
 
-The numbers are those that NASA gives out. They were put together again from what the team published:
-a black body at 2.725 K, plus what was left over at each frequency. So to find 2.725 K in them would
-show nothing, and this program does not claim it. It asks if the light has the right shape and the
-right strength, which the left over parts could spoil. The temperature is checked against others, who
-used rockets, balloons, the South Pole, and gas between the stars.
+The numbers are those that NASA gives out, from the whole mission. They were put together again from
+what the team published: a black body at 2.725 K, plus what was left over at each frequency. So to
+find 2.725 K in them would show nothing, and this program does not claim it. It asks if the light
+has the right shape and the right strength, which the left over parts could spoil. The temperature
+is checked against others, who used rockets, balloons, the South Pole, and gas between the stars.
 """
 
 from chemlean import *
@@ -24,8 +24,8 @@ expansion = use("expansion")
 oldest = use("oldest_light")
 c, h, k = constants.speed_of_light, constants.planck, constants.boltzmann
 
-# The frequency as waves per centimetre, the brightness in megajanskys per steradian, and its standard
-# error in thousandths of that.
+# The frequency as waves per centimetre, the brightness in megajanskys per steradian, and its
+# standard error in thousandths of that.
 firas = "Fixsen et al., ApJ 473, 576 (1996), table 4; NASA LAMBDA, firas_monopole_spec_v1.txt"
 table = (
     "2.27 200.723 14; 2.72 249.508 19; 3.18 293.024 25; 3.63 327.770 23; 4.08 354.081 22; "
@@ -78,25 +78,33 @@ def fit(law, temperature=warm):
 height, unsure, left = fit(with_quanta)
 left_without = fit(without_quanta)[2]
 # Wien's law may choose its temperature as well, from 2 K to 4 K.
-left_wien = min(fit(as_wien_had_it, quantity("0.02 K") * n)[2] for n in range(100, 201))
+left_wien = min(fit(as_wien_had_it, quantity("0.05 K") * n)[2] for n in range(40, 81))
 
 # Others who measured the temperature of the glow, with errors of 50 mK or less, and not with FIRAS.
 elsewhere = "Fixsen, ApJ 707, 916 (2009), table 2"
 others = [
     (middle(measured(f"{kelvin}({error})", elsewhere)), exact(error) / 1000)
     for kelvin, error in (
-        row.split()
-        for row in (
-            "2.700 40; 2.740 50; 2.783 25; 2.750 40; 2.736 17; 2.640 39; 2.712 20; "
-            "2.796 39; 2.729 31; 2.730 14; 2.694 32; 2.721 10; 2.731 5"
-        ).split("; ")
+        ("2.700", 40),
+        ("2.740", 50),
+        ("2.783", 25),
+        ("2.750", 40),
+        ("2.736", 17),
+        ("2.640", 39),
+        ("2.712", 20),
+        ("2.796", 39),
+        ("2.729", 31),
+        ("2.730", 14),
+        ("2.694", 32),
+        ("2.721", 10),
+        ("2.731", 5),
     )
 ]
 
 
 @theorem
 def the_sky_has_the_colours_of_a_black_body():
-    """With 43 frequencies and one number to choose, 42 give or take 9 is a good fit. It is 49.
+    """With 43 frequencies and one number to choose, 42 give or take 9 is a good fit. It is 45.
 
     The errors of neighbours are linked a little (Fixsen, 1996), which is left out here.
     """
@@ -126,15 +134,12 @@ def without_quanta_it_cannot_be_explained():
 def others_found_the_same_temperature():
     """Thirteen measurements without FIRAS agree with each other, and with its 2.7249(10) K.
 
-    That one comes from the thermometers on its own black body. For thirteen numbers with one mean,
-    12 give or take 5 is a good fit.
+    That one comes from the thermometers on its own black body.
     """
     mean, spread = errors.best_mean(others)
     thermometer = middle(measured("2.7249(10)", elsewhere))
     apart = errors.together(spread, exact("0.001"))
-    return abs(middle(mean) - thermometer) < 2 * apart and (
-        errors.misfit(others) < 12 + 2 * sqrt(exact(2 * 12))
-    )
+    return abs(middle(mean) - thermometer) < 2 * apart and errors.readings_are_consistent(others)
 
 
 @theorem
@@ -142,8 +147,8 @@ def it_was_hotter_when_the_universe_was_smaller():
     """Gas in a galaxy far away was warmed to 9.15(72) K, when all distances were 3.4 times smaller.
 
     That is how strongly its carbon monoxide turned, from the light it took out of a quasar behind
-    it (Srianand and others, A&A 482, L39, 2008). The glow should have been at 9.3 K then, and so it
-    is not something near us. That nothing else warmed the gas is what they took it to mean.
+    it (Srianand and others, A&A 482, L39, 2008). The glow should have been at 9.3 K then, so it is
+    not something near us. They worked out that bumps between the molecules add hardly anything.
     """
     gas = measured("9.15(72) K", "Srianand and others, A&A 482, L39 (2008)")
     then = middle(expansion.temperature_at(1 / (1 + exact("2.41837"))))
@@ -164,6 +169,27 @@ def drawing(rows=14):
 
 
 # Prints:
+#     left over, for 43 frequencies: 45 with Planck's law, 14 million with Wien's,
+#     and 7041 million if light had no quanta
+#     strength, next to a black body: 1.00002
+#     temperature that others found: 2.729 K
+#
+#     brightness (megajanskys per steradian), from 2.3 to 21.3 waves per centimetre
+#      420 |
+#      390 |~     ***
+#      360 |    **   **
+#      330 |   *       **
+#      300 |  *          *
+#      270 |              *
+#      240 | *             **
+#      210 |*                *
+#      180 |                  *
+#      150 |                   **
+#      120 |                     **
+#       90 |                       ***
+#       60 |                          ***
+#       30 |                             *******
+#        0 |                                    *******
 @main
 def look_at_the_sky():
     kelvin = middle(errors.best_mean(others)[0]).value

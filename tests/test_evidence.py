@@ -146,6 +146,11 @@ REST_ON_MEASURED_ENERGIES = {
         "silicon_and_hydrogen_are_refused",
     ],
     "examples/strange_mixtures.chem.py": ["wrong_about_the_cube", "wrong_about_vinegar"],
+    "examples/experiments/glow_of_the_universe.chem.py": [
+        "the_sky_has_the_colours_of_a_black_body",
+        "nothing_thinned_the_light_out",
+        "others_found_the_same_temperature",
+    ],
 }
 
 

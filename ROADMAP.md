@@ -37,7 +37,7 @@
 - magnetism: currents of any shape, coils, charges steered by fields, weak and strong magnets, and
   why spins line up
 - turning bodies, strings and sound, flowing heat, drops and bubbles, and chaos
-- the first helium, the oldest light, and how galaxies turn
+- the first helium, the oldest light with the spectrum that COBE saw, and how galaxies turn
 - bands and junctions, waves of atoms, plasma, cold atoms, light from charges that speed up, and waves
   that scatter
 - solutions, weak attractions, oxidation numbers, catalysts and barriers, salts, metal complexes, and
