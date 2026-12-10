@@ -24,7 +24,16 @@ _PI = 3141592653589793238462643383279
 
 
 def _fixed(x, scale=_S):
-    """An exact number as a whole number of units of 1 / scale, rounded down."""
+    """An exact number as a whole number of units of 1 / scale, rounded down.
+
+    A quantity, a float, or anything that is not a whole number or fraction is refused: the
+    pendulum has no units, as its time is in units of the square root of length over gravity.
+    """
+    if isinstance(x, bool) or not isinstance(x, int | Fraction):
+        raise ChemError(
+            f"expected an exact number without units (a whole number or a fraction), not {x!r}"
+        )
+    x = Fraction(x)
     return (x.numerator * scale) // x.denominator
 
 
@@ -229,8 +238,25 @@ def _runge_kutta(state, step):
     )
 
 
+_LARGEST_STEP = _P // 20
+_MOST_STEPS = 10**6
+
+
 def _state_after(state, time, step):
-    """The state after `time`, in whole steps and then one short one, all in units of 1 / _P."""
+    """The state after `time`, in whole steps and then one short one, all in units of 1 / _P.
+
+    The step must be above zero and at most 1/20, and the time not negative, and there are at
+    most a million steps. At a step of 1/20 a wide swing is 0.02% off in its angles after 10
+    units, against a step of 1/100; at 1/10 it is 0.5% off, and at 1/5 it is lost.
+    """
+    if step <= 0:
+        raise ChemError(f"the step must be above zero: it is {exact(step) / _P}")
+    if step > _LARGEST_STEP:
+        raise ChemError(f"the step must be at most 1/20, or the path is lost: it is {exact(step) / _P}")
+    if time < 0:
+        raise ChemError(f"the time must not be negative: it is {exact(time) / _P}")
+    if time // step > _MOST_STEPS:
+        raise ChemError(f"that would take {time // step} steps; ask for at most {_MOST_STEPS}")
     for _ in range(time // step):
         state = _runge_kutta(state, step)
     return _runge_kutta(state, time % step) if time % step else state
