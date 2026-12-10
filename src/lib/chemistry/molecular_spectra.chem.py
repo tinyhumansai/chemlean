@@ -332,7 +332,7 @@ def raman_stokes_shifts_are_b_times_four_j_plus_six():
     return all(
         raman_stokes_shift(rotor_level(_B0, 0 * _B0, j + 2) - rotor_level(_B0, 0 * _B0, j), _B0, j)
         for j in range(8)
-    ) and not raman_stokes_shift(2 * _B0 * 3, _B0, 0)
+    ) and not raman_stokes_shift(4 * _B0, _B0, 0)
 
 
 @theorem
@@ -374,8 +374,8 @@ def the_strongest_line_formula_refuses_cold_gas():
 def the_morse_curve_gets_carbon_monoxide_to_two_percent_and_hydrogen_chloride_to_fourteen():
     """Dissociation from we and wexe, against heats of formation. The Morse curve is too deep for
     HCl by 14%, because H-X bonds are not Morse curves far from their minimum."""
-    co = morse_dissociation(co_swing, co_anharmonic) / (co_dissociation * quantity("1 mol"))
-    hcl = morse_dissociation(hcl_swing, hcl_anharmonic) / (hcl_dissociation * quantity("1 mol"))
+    co = morse_dissociation(co_swing, co_anharmonic) / co_dissociation
+    hcl = morse_dissociation(hcl_swing, hcl_anharmonic) / hcl_dissociation
     return exact("0.97") < co < exact("0.98") and exact("1.13") < hcl < exact("1.15")
 
 

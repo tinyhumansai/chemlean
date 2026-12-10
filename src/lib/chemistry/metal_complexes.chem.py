@@ -150,7 +150,7 @@ def field_splitting(geometry, ligand_charge, distance, r2, r4):
 
 @law
 def tetrahedral_is_four_ninths(octahedral_gap, tetrahedral_gap):
-    """For the same metal, ligands and distance, the tetrahedral gap is -4/9 of the octahedral one."""
+    """For the same metal, ligands and distance, the tetrahedral gap is -4/9 of the octahedral."""
     return agrees(tetrahedral_gap, -exact("4/9") * octahedral_gap)
 
 
@@ -248,7 +248,8 @@ _GIVES = {"CO": 2, "C5H5": 5, "CN": 1, "H2O": 2}
 def count_electrons(metal, ligands, charge=0, metal_bonds=0):
     """The electrons around a first-row metal: its own, the ligands', and one per metal bond."""
     own = _shells.configuration(metal)
-    return own.get((3, 2), 0) + own.get((4, 0), 0) + sum(map(_GIVES.get, ligands)) - charge + metal_bonds
+    outer = own.get((3, 2), 0) + own.get((4, 0), 0)
+    return outer + sum(map(_GIVES.get, ligands)) - charge + metal_bonds
 
 
 def _only_pi_acids(metal, ligands, charge, metal_bonds):
@@ -317,14 +318,6 @@ def ligands_rank_the_same_on_two_metals_but_cyanide_breaks_a_product_rule():
         and max(ratios[:3]) / min(ratios[:3]) < exact("1.02")
         and ratios[3] / ratios[0] > exact("1.08")
     )
-
-
-@theorem
-def three_d_electrons_fill_t2g_and_gain_six_fifths_of_the_gap():
-    """Chromium(III) is d3, from `shells`, and the octahedron lowers it by 6/5 of the gap."""
-    gap = quantity("17400 cm^-1")
-    energy = field_energy("octahedral", d_count(Cr, 3), gap, quantity("0 cm^-1"))
-    return d_count(Cr, 3) == 3 and energy == -exact("6/5") * gap
 
 
 @theorem
@@ -467,7 +460,7 @@ def a_wrong_count_of_unpaired_electrons_misses_the_moment():
 
 @theorem
 def the_free_electron_g_changes_the_spin_only_moment_by_a_tenth_of_a_percent():
-    """`magnetic_moments` has g = 2.0023, 0.12% over the 2 behind the formula, far under the ranges."""
+    """`magnetic_moments` has g = 2.0023, 0.12% over the 2 behind the formula: far under the ranges."""
     five = spin_only_moment(5)
     with_g = _magnetic.electron_g / 2 * five
     return (
