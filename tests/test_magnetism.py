@@ -66,7 +66,9 @@ def test_the_dice_of_a_sheet_do_not_share_their_luck_between_cases() -> None:
     """The order of an 8 by 8 sheet was thrown with one seed, whatever the case."""
     ising = use("lined_up_spins")
     low, high = exact("1/5"), exact("3/10")
-    assert ising.sheet_order.raw(low) != ising.sheet_order.raw(low) * 0 + ising.sheet_order.raw(high)
+    assert ising.sheet_order.raw(low) != ising.sheet_order.raw(low) * 0 + ising.sheet_order.raw(
+        high
+    )
     assert ising.sheet_order.gap(high) < exact("0.005")
 
 
@@ -91,7 +93,10 @@ def test_a_negative_or_zero_temperature_has_no_moment() -> None:
             quantity("1 m^3"), 1, 2, HALF, quantity("1 T"), quantity(temperature)
         )
     assert not m.curie_weiss_susceptibility.applies(
-        quantity("1e28 m^-3"), m._mu_b if hasattr(m, "_mu_b") else quantity("1 A m^2"), -1 * quantity("600 K"), quantity("-300 K")
+        quantity("1e28 m^-3"),
+        m._mu_b if hasattr(m, "_mu_b") else quantity("1 A m^2"),
+        -1 * quantity("600 K"),
+        quantity("-300 K"),
     )
 
 
@@ -265,9 +270,10 @@ def test_a_coil_part_must_be_above_zero() -> None:
         coils.solenoid_inductance(100, quantity("1 cm^2"), quantity("-1 cm"))
     with pytest.raises(ChemError, match="impedance is zero"):
         coils.power_factor(
-            quantity("0 ohm"), quantity("10 mH"), quantity("1 uF"), coils.resonant_frequency(
-                quantity("10 mH"), quantity("1 uF")
-            )
+            quantity("0 ohm"),
+            quantity("10 mH"),
+            quantity("1 uF"),
+            coils.resonant_frequency(quantity("10 mH"), quantity("1 uF")),
         )
     assert not coils.long_coil.applies(1, 100, quantity("1 cm^2"), quantity("-1 m"))
 
@@ -302,9 +308,12 @@ def test_the_wiedemann_franz_law_is_claimed_only_at_the_table_temperature() -> N
 
 def test_drudes_own_lorenz_number_was_twice_the_classical_one() -> None:
     solid = use("conduction")
-    assert agrees(solid.lorenz_classical * 2, 3 * (quantity("1 J/K") / quantity("1 C")) ** 2 * (
-        solid.lorenz_classical / (exact("3/2") * (quantity("1 J/K") / quantity("1 C")) ** 2)
-    ))
+    assert agrees(
+        solid.lorenz_classical * 2,
+        3
+        * (quantity("1 J/K") / quantity("1 C")) ** 2
+        * (solid.lorenz_classical / (exact("3/2") * (quantity("1 J/K") / quantity("1 C")) ** 2)),
+    )
 
 
 def test_a_metal_with_no_mass_or_time_has_no_drift() -> None:
@@ -318,9 +327,7 @@ def test_a_metal_with_no_mass_or_time_has_no_drift() -> None:
         solid.hall_coefficient(quantity("1e28 m^-3"), quantity("0 C"))
     assert not solid.dice_drift_speed.applies(quantity("1 V/m"), quantity("0 fs"), mass_, charge_)
     assert not solid.dice_drift_speed.applies(quantity("0 V/m"), quantity("1 fs"), mass_, charge_)
-    assert not solid.quantum_hall.applies(
-        solid.von_klitzing, 1, quantity("1 eV"), quantity("-1 K")
-    )
+    assert not solid.quantum_hall.applies(solid.von_klitzing, 1, quantity("1 eV"), quantity("-1 K"))
 
 
 def test_the_dice_of_a_drift_depend_on_the_case_and_stay_within_a_third_of_the_tolerance() -> None:
