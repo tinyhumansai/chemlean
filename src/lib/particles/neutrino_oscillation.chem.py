@@ -33,7 +33,10 @@ _best = [exact(x) for x in ("0.308", "0.470", "0.02215")]
 _steps = (quantity("0 eV^2"), quantity("7.49e-5 eV^2"), quantity("2.513e-3 eV^2"))
 
 
-def mixing(shares=_best, phase_=exact(212) * pi / 180):  # noqa: B008
+_TURN = exact(212) * pi / 180
+
+
+def mixing(shares=_best, phase_=_TURN):
     """Which masses each kind is made of, from the squared sines and the phase."""
     s12, s23, s13 = (sqrt(x) for x in shares)
     return _weak.mixing_matrix(s12, s13, s23, phase_)
@@ -78,7 +81,10 @@ def in_matter(energy, electrons):
     return pulled / sqrt(pulled**2 + across)
 
 
-def from_the_sun(energy, electrons=quantity("6.0e31 m^-3")):  # noqa: B008
+_SUN_CENTER = quantity("6.0e31 m^-3")
+
+
+def from_the_sun(energy, electrons=_SUN_CENTER):
     """The chance that a neutrino from the Sun arrives as it was made.
 
     It is born where matter is dense and leaves so slowly that it stays in step with its

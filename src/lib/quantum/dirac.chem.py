@@ -273,3 +273,19 @@ def too_many_protons_have_no_lowest_state():
     """For a point charge the equation fails beyond 137 protons. Real nuclei have a size."""
     s = _constants.fine_structure
     return bound_energy(1, _half, 137 * s) > 0 and not 138 * s < 1
+
+
+@theorem
+def slow_electrons_obey_the_equation_of_schrodinger():
+    """For a shape that fits both, the energies agree up to the fourth power of the momentum.
+
+    The shape is a wave sin(p x) with p = 1/100, and its mass is 1.
+    """
+    schrodinger, p = use("schrodinger"), exact("1/100")
+
+    def shape(x):
+        return _calculus.sine(p * x)
+
+    slow = schrodinger.energy_here(shape(*_calculus.variables(exact(1))), 0)
+    whole = sqrt(1 + p**2) - 1
+    return agrees(slow, p**2 / 2) and 0 < slow - whole < p**4

@@ -124,7 +124,10 @@ def still_charge(t, x, y, z):
     return 1 / _calculus.root(x**2 + y**2 + z**2), 0, 0, 0
 
 
-def moving_charge(t, x, y, z, speed=exact("3/5")):  # noqa: B008
+_SPEED = exact("3/5")
+
+
+def moving_charge(t, x, y, z, speed=_SPEED):
     """The same charge moving along x (Lienard and Wiechert, for a steady speed)."""
     squeeze = 1 - speed**2
     apart = _calculus.root((x - speed * t) ** 2 + squeeze * (y**2 + z**2))
@@ -268,3 +271,15 @@ def the_speed_of_light_follows_from_two_measured_numbers():
     constants = use("constants")
     speed = 1 / sqrt(constants.vacuum_permittivity * constants.vacuum_permeability)
     return agrees(speed, constants.speed_of_light)
+
+
+@theorem
+def the_strongest_lasers_still_obey_these_equations():
+    """Quantum theory ends them at 1.3e18 V/m, where empty space makes electron pairs.
+
+    The strongest laser so far, with 1e23 W/cm^2, reaches under a thousandth of that.
+    """
+    constants, electric = use("constants"), use("quantum_electrodynamics")
+    light = quantity("1e23 W cm^-2")
+    field = sqrt(2 * light / (constants.vacuum_permittivity * constants.speed_of_light))
+    return field / electric.breaking_field() < exact("1/1000")

@@ -197,3 +197,19 @@ def a_satellite_clock_feels_both_gravity_and_speed():
 @theorem
 def an_orbit_that_does_not_turn_is_refused():
     return not orbits_turn(exact(0), _sun.pull, _orbits.mercury_orbit)
+
+
+@theorem
+def this_spacetime_solves_the_equation_of_einstein():
+    """`einstein_equations` checks the same clocks and rulers against the curvature itself."""
+    einstein = use("einstein_equations")
+    found = einstein.Curvature(einstein.kerr(1, 0), (0, 10, 0, 0))
+    metre, still = quantity("1 m"), quantity("0 m")
+    pull = _c**2 * metre  # So that G M / c^2 is one metre.
+    clock = interval(pull, 10 * metre, metre / _c, still, still) / metre**2
+    ruler = interval(pull, 10 * metre, still / _c, metre, still) / metre**2
+    return (
+        einstein.empty_space(found)
+        and agrees(clock, -found.metric[0][0])
+        and agrees(ruler, -found.metric[1][1])
+    )

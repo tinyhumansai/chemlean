@@ -9,6 +9,7 @@ from chemlean import *
 
 _calculus = use("calculus")
 _fluids = use("fluids")
+_mechanics = use("mechanics")
 
 
 def _d(x, *by):
@@ -185,8 +186,11 @@ def fog_hangs_in_the_air():
     viscosity, radius = quantity("1.81e-5 Pa s"), quantity("5 um")
     weight = 4 * pi * radius**3 / 3 * (water - air) * use("constants").standard_gravity
     speed = weight / (6 * pi * viscosity * radius)
-    return quantity("2.9 mm/s") < speed < quantity("3.1 mm/s") and stokes_drag(
-        weight, air, viscosity, radius, speed
+    left = weight - slow_drag(viscosity, radius, speed)
+    return (
+        quantity("2.9 mm/s") < speed < quantity("3.1 mm/s")
+        and stokes_drag(weight, air, viscosity, radius, speed)
+        and _mechanics.newton_second(left, quantity("5.2e-13 kg"), quantity("0 m s^-2"))
     )
 
 
