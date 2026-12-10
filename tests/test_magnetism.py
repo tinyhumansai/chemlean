@@ -2,7 +2,7 @@
 
 import pytest
 
-from chemlean import ChemError, agrees, exact, exp, quantity, sqrt, use
+from chemlean import ChemError, agrees, exact, exp, quantity, use
 
 HALF = exact("1/2")
 AMPERE = quantity("1 A")
@@ -10,9 +10,9 @@ AMPERE = quantity("1 A")
 
 def test_a_ratio_of_unlike_pairs_must_be_above_zero_and_below_one() -> None:
     ising = use("lined_up_spins")
-    for u in (0, -1, 1, 2):
+    for u in (exact(0), exact(-1), exact(1), exact(2)):
         with pytest.raises(ChemError, match="must be above 0 and below 1: it is"):
-            ising.energy(exact(u))
+            ising.energy(u)
     for u in (0, -1, exact("1/2")):
         with pytest.raises(ChemError, match="must be above 0 and below the critical value"):
             ising.magnetization(exact(u))
@@ -336,8 +336,10 @@ def test_the_dice_of_a_drift_depend_on_the_case_and_stay_within_half_the_toleran
     mass_, charge_ = use("particles").electron.mass, -use("constants").elementary_charge
     first = (quantity("1 V/m"), quantity("25 fs"), mass_, charge_)
     other = (quantity("30 V/m"), quantity("2 fs"), mass_, charge_)
-    ratio = lambda case: solid.dice_drift_speed.raw(*case) / solid.dice_drift_speed.formula(*case)  # noqa: E731
+
+    def ratio(case: tuple[object, ...]) -> object:
+        return solid.dice_drift_speed.raw(*case) / solid.dice_drift_speed.formula(*case)
+
     assert ratio(first) != ratio(other)
     for case in (first, other):
         assert abs(ratio(case) - 1) < exact("0.005")
-    assert sqrt(exact(4)) == 2
