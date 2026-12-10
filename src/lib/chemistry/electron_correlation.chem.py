@@ -311,7 +311,8 @@ class Mixture:
             level = _dot(state, pulled)
             error = [y - (level * x >> _SMALL) for x, y in zip(state, pulled, strict=True)]
             if _dot(error, error) < _UNIT >> 34:
-                break
+                self.weights, self._level = state, level
+                return
             step = []
             for x, d in zip(error, own, strict=True):
                 gap = d - level
@@ -325,7 +326,10 @@ class Mixture:
             last = _scaled(_joined(shares[1:], span[1:]))
             state = _scaled(_joined(shares, span))
             pulled = applied(state)
-        self.weights, self._level = state, _dot(state, pulled)
+        raise ChemError(
+            f"the mixture did not settle in {rounds} rounds, so its energy would mean little; use a "
+            "larger `cutoff`, or a molecule that is less stretched"
+        )
 
     # --- What the state is worth ---
 

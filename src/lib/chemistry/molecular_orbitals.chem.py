@@ -121,11 +121,15 @@ def brought(atom, place, rich=False):
 class Molecule:
     """The best state found for electrons around nuclei that stand still."""
 
-    def __init__(self, atoms, charge=0, unpaired=0, rich=False, rounds=60):
+    def __init__(self, atoms, charge=0, unpaired=0, rich=False, rounds=200):
         """`atoms` lists pairs of an element and its place (x, y, z).
 
         `unpaired` is how many more electrons have spin up than down. `rich` gives each atom
         more orbitals to mix, which costs more time and gives a lower energy.
+
+        It is an error if the electrons do not settle within this many `rounds`. Most take about 10,
+        and OH with its bond stretched by a third takes 95. Some never do: with the atoms of CO 3
+        Bohr radii apart or more, the search flips between two clouds for good.
         """
         if not (isinstance(charge, int) and isinstance(unpaired, int)):
             raise ChemError("a charge and a number of unpaired electrons are whole numbers")
@@ -145,7 +149,7 @@ class Molecule:
         self._settle()
 
     def _search(self, rounds):
-        """Let the orbitals settle in the field of all electrons. This is only a guess."""
+        """Let the orbitals settle in the field of all electrons. How they got there is only a guess."""
         table = self.integrals
         fields, before = self._fields([self._start()] * 2), None
         for _ in range(rounds):

@@ -153,7 +153,7 @@ def _rested(centre, neighbours, charge, start):
             slopes.append((nudged(i, 1) - level) / nudge - bends[i] * nudge / 2)
         change = [x - y for x, y in zip(slopes, before, strict=True)]
         back = _learned(back, step, change)
-    raise ChemError("these nuclei did not come to rest")
+    raise ChemError("these nuclei did not come to rest in 40 steps; give them another `start`")
 
 
 def between(one, other):
