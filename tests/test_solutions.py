@@ -60,17 +60,18 @@ def test_a_negative_distance_is_refused_by_the_weak_pulls() -> None:
 def test_the_bent_atom_formula_needs_25_gaps_of_distance() -> None:
     """At 0.2 nm the raw side was 1.04e-3 away, over its `within` of 1e-3."""
     w = use("weak_attractions")
-    p, a = 2 * w._debye, quantity("1.5e-30 m^3")  # noqa: SLF001
+    p = 2 * exact("1e-21") / 299792458 * quantity("1 C m")
+    a = quantity("1.5e-30 m^3")
     assert not w.debye_induction.applies(p, a, quantity("0.2 nm"))
     assert w.debye_induction.applies(p, a, quantity("0.2501 nm"))
-    assert w.debye_induction.gap(p, a, quantity("0.2501 nm")) < exact("0.001")
+    assert w.debye_induction.gap(p, a, quantity("0.2501 nm")).value < exact("0.001")
 
 
 def test_a_small_molality_is_counted_without_rounding_the_solute_to_whole_molecules() -> None:
     """At 0.001 mol/kg the lattice held 1.8 solutes, rounded to 2, and the gap was 2.4%."""
     s = use("solutions")
-    assert s.freezing_drop.gap(s.water, quantity("0.001 mol/kg")) < exact("0.001")
-    assert s.osmotic_pressure.gap(quantity("0.001 mol/L"), quantity("350 K")) < exact("0.001")
+    assert s.freezing_drop.gap(s.water, quantity("0.001 mol/kg")).value < exact("0.001")
+    assert s.osmotic_pressure.gap(quantity("0.001 mol/L"), quantity("350 K")).value < exact("0.001")
 
 
 def test_a_negative_amount_of_solute_or_a_fraction_over_one_is_refused() -> None:
@@ -95,7 +96,8 @@ def test_the_strongest_line_is_not_offered_where_the_61_levels_cannot_hold_it() 
     """At 8000 times hcB the peak is past J = 60 and the raw side ran off its table."""
     m = use("molecular_spectra")
     b = m.co_turn
-    hot = 8000 * m._h * m._c * b / m._k  # noqa: SLF001
+    k = use("constants")
+    hot = 8000 * k.planck * k.speed_of_light * b / k.boltzmann
     assert not m.strongest_line.applies(b, hot)
     assert not m.strongest_line.applies(-b, quantity("300 K"))
     assert not m.strongest_line.applies(b, -quantity("300 K"))
