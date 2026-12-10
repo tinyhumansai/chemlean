@@ -465,8 +465,8 @@ def forms_that_swap_fast_give_the_same_products_from_any_start_and_slow_ones_do_
 
 
 # Hydrogen bromide on 1,3-butadiene, drawn by arrows. A proton takes one end of the diene, which
-# leaves a cation. Its charge is shared by two carbons, so it can be drawn at either, and a bromide can
-# take either: the one next to the new hydrogen (the 1,2 product), or the far one (the 1,4 product).
+# leaves a cation. Its charge is shared by two carbons, so it can be drawn at either, and a bromide
+# can take either: the one next to the new hydrogen (the 1,2 product), or the far one (the 1,4 product).
 _proton, _bromide = ion(H, 1), ion(Br, -1)
 _butadiene = molecule(C(H * 2) - double - C(H) - C(H) - double - C(H * 2))
 _METHYL = C(H * 3)
@@ -492,8 +492,7 @@ def the_arrows_give_both_adducts_from_one_cation_and_a_proton_at_the_other_end_g
     """A proton can take either end of the diene, and bromide can take either end of the cation.
 
     The arrows alone make these: two cations, and from the better one exactly two adducts, as its
-    charge can be drawn at either of two carbons:
-    3-bromobut-1-ene (1,2) and 1-bromobut-2-ene (1,4, without its cis or trans side). They say
+    charge can be drawn at either of two carbons: 3-bromobut-1-ene (1,2) and 1-bromobut-2-ene (1,4, without its cis or trans side). They say
     what is possible and not what happens. The better cation has its charge beside a double
     bond, so the charge is shared over three carbons, which Huckel's levels count: the two
     carbons that bromide may take get the same share of a bond to the middle one (0.71 of a

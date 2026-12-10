@@ -547,7 +547,7 @@ def _check_moved(mechanism: Mechanism, before: Graph, where: Sequence[int], afte
     """
     at = dict(zip(mechanism.sites, where, strict=True))
     expected, found = _electrons(before), _electrons(after)
-    # An atom keeps whole pairs besides its unpaired electrons, unless a metal was drawn without one.
+    # Besides unpaired electrons an atom keeps whole pairs, unless a metal was drawn without one.
     odd = [
         [(own[frozenset((i,))] - atom.unpaired) % 2 for i, atom in enumerate(graph.atoms)]
         for graph, own in ((before, expected), (after, found))
