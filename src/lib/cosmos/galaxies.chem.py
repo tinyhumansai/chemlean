@@ -114,7 +114,7 @@ tully_fisher_constant = measured("47(6)", _BTFR) * solar_mass / quantity("1 km/s
 
 
 def _fast(mass, speed):
-    """The mass is above zero, and the flat speed is 50 km/s or more, or its bounds reach that far."""
+    """The mass is above zero, and the flat speed is 50 km/s or more, or its bounds reach it."""
     return (mass - 0 * solar_mass).most > 0 and (speed - 50 * _kms).most >= 0
 
 
@@ -142,8 +142,8 @@ def baryon_mass(light, gas):
     """Stars at half a sun per sun of light, plus the gas with its helium (SPARC), from 1e9 suns.
 
     `light` and `gas` are in units of 1e9 suns (light) and 1e9 suns of hydrogen, as measured
-    numbers, and not below zero. The half is a model of the stars (SPARC section 5.3 gives 0.5 as its fiducial value),
-    and 1.33 is the share of helium, so these two are exact here and their error is not carried.
+    numbers, and not below zero. The half is a model of the stars (SPARC section 5.3 gives 0.5 as
+    its fiducial value), and 1.33 is the share of helium, so these two are exact here and their error is not carried.
     """
     if not (light >= 0 and gas >= 0):
         raise ChemError(f"the light and the gas must not be below zero: they are {light} and {gas}")
@@ -381,7 +381,7 @@ def _planck_growth(first, last):
     tried=[
         (exact("1/90"), exact("1/10")),
         (exact("1/40"), exact("1/5")),
-        (exact("1/99"), exact("2097/10000")),
+        (exact("1/99"), exact("2095/10000")),
     ],
     within=exact("0.005"),
 )
