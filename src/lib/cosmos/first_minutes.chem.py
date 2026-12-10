@@ -162,7 +162,7 @@ def _pairs_are_all_or_nothing(temperature, families):
     electron pairs are all still there or all gone: above 1.533 MeV or below 51.1 keV."""
     return (
         _is_families(families)
-        and temperature >= 100 * _EV
+        and temperature >= _MEV / 10000
         and temperature < 10 * _MEV
         and (temperature > 3 * _rest or temperature < _rest / 10)
     )
