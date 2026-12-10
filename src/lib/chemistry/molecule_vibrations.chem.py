@@ -119,10 +119,10 @@ def _inner(motions, places):
 
 
 @_cache
-def _at_rest(centre, neighbours, charge, orbitals):
+def _at_rest(centre, neighbours, charge=0, orbitals="few", start=None):
     """Where the nuclei rest, and how the energy rises around there."""
     atoms = (centre, *neighbours)
-    places = [_CENTRE, *_angles.settled(centre, neighbours, charge)]
+    places = [_CENTRE, *_angles.settled(centre, neighbours, charge, start)]
     for _ in range(8):
         slopes, table = _felt(atoms, places, charge, orbitals)
         # On a spring of this stiffness, how far is it from here to where nothing pushes?
@@ -151,13 +151,13 @@ def _split(centre, neighbours, orbitals="few"):
     return (centre[0], tuple(atom for atom, _ in neighbours)), masses
 
 
-def motions(centre, neighbours, charge=0, orbitals="few"):
+def motions(centre, neighbours, charge=0, orbitals="few", start=None):
     """Every way to swing, slowest first: a number of waves, and how far each nucleus goes.
 
     The second part lists a direction (x, y, z) for each nucleus, with the centre first.
     """
     kinds, masses = _split(centre, neighbours, orbitals)
-    places, table = _at_rest(*kinds, charge, orbitals)
+    places, table = _at_rest(*kinds, charge, orbitals, start)
     roots = [sqrt(m).value for m in masses]
     return [
         (
@@ -168,13 +168,13 @@ def motions(centre, neighbours, charge=0, orbitals="few"):
     ]
 
 
-def swings(centre, neighbours, charge=0, orbitals="few"):
+def swings(centre, neighbours, charge=0, orbitals="few", start=None):
     """How fast a molecule swings in each way, slowest first, as waves of light per length.
 
     Each atom is a pair of an element and its mass number: `swings((O, 16), ((H, 1), (H, 1)))`.
     The centre has two to four neighbours, and all electrons are in pairs.
     """
-    return [speed for speed, _ in motions(centre, neighbours, charge, orbitals)]
+    return [speed for speed, _ in motions(centre, neighbours, charge, orbitals, start)]
 
 
 # How far one nucleus is pulled out, and the steps in time for following it. The fastest swing of
@@ -215,7 +215,7 @@ def _follow_the_nuclei(centre, neighbours, turns):
     """
     kinds, masses = _split(centre, neighbours)
     atoms, aside = (kinds[0], *kinds[1]), _PULL / 2
-    rest, _ = _at_rest(*kinds, 0, "few")
+    rest, _ = _at_rest(*kinds)
 
     def rates(places):
         pushes = [[exact(0)] * 3 for _ in atoms]
@@ -268,7 +268,7 @@ def turning_time(centre, neighbours, turns):
     Approximate: a wide swing is slower.
     """
     kinds, masses = _split(centre, neighbours)
-    places, table = _at_rest(*kinds, 0, "few")
+    places, table = _at_rest(*kinds)
     roots = [sqrt(m).value for m in masses for _ in range(3)]
     flat = [x for place in places for x in place]
     start = [x - y for x, y in zip((x for p in _pulled(places) for x in p), flat, strict=True)]
