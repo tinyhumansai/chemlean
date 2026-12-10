@@ -402,8 +402,8 @@ def growth_factor(first, last):
     Approximate: the gap is 0.4% at the widest case of the range, from a hundredth to 0.21 (the
     edge of the dark energy limit), 0.05% from a fifth to 0.21, and 0.08% from 1/99 to 1/90. It
     does not move with 2 or 4 times as many steps. An end before the start is outside the range:
-    the steps then run backwards from a lump that was started growing, and the gap was 1.2% from
-    1/10 to 1/40, 10% to 1/100, and 99% from 1/5 to 1/1000.
+    the steps then run backwards, which they were not built for, and the gap was 1.2% from 1/10
+    to 1/40, 10% to 1/100, and 99% from 1/5 to 1/1000.
     """
     return last / first
 
@@ -647,6 +647,8 @@ def dark_energy_slows_the_growth_of_lumps_after_the_size_passes_a_half():
         and not growth_factor.applies(exact("1/20"), exact("2096/10000"))
         and not growth_factor.applies(exact("1/20"), exact(0))
         and not growth_factor.applies(exact("1/20"), -exact("1/10"))
+        and not growth_factor.applies(exact("1/10"), exact("1/40"))
+        and growth_factor.applies(exact("1/10"), exact("1/10"))
         and grown < exact("19/10")
         and growth_factor(exact("1/20"), exact("1/5")) == 4
     )
