@@ -97,8 +97,9 @@ def both_filters_together_have_no_stripes():
 def a_filter_halfway_leaves_the_mark():
     """Then light from the two slits goes round in opposite ways, and tells them apart.
 
-    In between, the stripes are as clear as |cos 2 f|, for a filter turned by f from an axis. That
-    is what equation 16 of the paper says, which was worked out with waves and not with a table.
+    In between, the stripes are as clear as |cos 2 f|, for a filter turned by f from an axis. For
+    such pairs, equation 16 of the paper is 1/2 + [1/2 - sin^2 f] sin(delta), where delta counts the
+    place. The bracket is cos(2 f) / 2, and stripes are as clear as twice that.
     """
     return clearness(pattern(True, 1 / 8)) == 0 and all(
         clearness(pattern(True, f)) == abs(turn(2 * f).re) for f in (1 / 24, 1 / 12, 1 / 6, 5 / 12)

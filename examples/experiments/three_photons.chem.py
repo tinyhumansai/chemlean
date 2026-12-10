@@ -22,8 +22,9 @@ mixed_states = use("mixed_states")
 questions = ("xyy", "yxy", "yyx", "xxx")
 expected = {"xyy": -1, "yxy": -1, "yyx": -1, "xxx": 1}
 
-# The share of all triples that came out as quantum mechanics says, and that did not.
-# One pair of numbers is given for the first three questions together.
+# The share of all triples that came out as quantum mechanics says, and that did not, for the first
+# three questions together. The caption of figure 3 gives both with these errors. Two shares that
+# add up to one should have the same error, and the paper does not say why these differ.
 source = "Pan and others, Nature 403, 515 (2000)"
 right, wrong = measured("0.85(4)", source), measured("0.15(2)", source)
 right_in_xxx = measured("0.87(4)", source)
@@ -86,32 +87,34 @@ def a_plan_pays_for_every_right_answer():
 def real_photons_had_no_plan():
     """Plans could be right for xxx in at most 45% of cases, and the photons were in 87%.
 
-    This holds even if all errors are three times what the paper says, and all in favor of plans.
-    The gap is over 7 spreads if the three errors of 2% are independent. The paper takes 3% for
-    their sum, and says 8. All of this assumes that the photons which were found are a fair sample
-    of all, as most were lost.
+    This holds even if all errors are three times as printed, and all in favor of plans. The gap is
+    8 spreads if 45% is good to 3%, as two of the authors wrote later, and 87% to 4%. They say "over
+    8 standard deviations". If the 15% are only good to 4%, like the 85%, it is still 5.
+
+    All of this assumes that the photons which were found are a fair sample, as most were lost.
     """
-    gap = right_in_xxx - 3 * wrong
-    spread = errors.together(exact("0.04"), exact("0.02"), exact("0.02"), exact("0.02"))
-    return gap > 0 and exact("0.87") - 3 * exact("0.15") > 7 * spread
+    gap = exact("0.87") - 3 * exact("0.15")
+    theirs = errors.together(exact("0.04"), exact("0.03"))
+    careful = errors.together(*[exact("0.04")] * 4)
+    return right_in_xxx - 3 * wrong > 0 and gap > 8 * theirs and gap > 5 * careful
 
 
 @theorem
 def the_first_three_predict_the_fourth():
     """Photons that are right in 85% of cases there should be right in 85% for xxx as well.
 
-    They were in 87%, with an error of 4%, so this is a weak test. It shows that the
-    two differ by less than 15%, if the error may be three times what they say.
-    A share of 85% stands for a visibility of 70%, and the paper gives 71%.
+    One number is taken from the first three: a share of 85% stands for a visibility of 70%. If the
+    noise has no pattern, xxx follows. They were right in 87%, with an error of 4%, so this is a weak
+    test. It shows that the two differ by less than 15%, if the error may be three times as printed.
+    The 71% that the authors give is what all four shares make on average, so it is not used here.
     """
-    visibility = exact("0.70")
-    rho = real_state(visibility)
-    share = (1 + ask("xxx", rho)) / 2
+    share = exact("0.85")
+    rho = real_state(2 * share - 1)
     return (
-        all(ask(q, rho) == expected[q] * visibility for q in questions)
-        and share == exact("0.85")
-        and abs(right - share) < exact("0.15")
+        all(ask(q, rho) == expected[q] * exact("0.70") for q in questions)
+        and (1 + ask("xxx", rho)) / 2 == share
         and abs(right_in_xxx - share) < exact("0.15")
+        and 2 * (3 * share + exact("0.87")) / 4 - 1 == exact("0.71")
     )
 
 
@@ -135,7 +138,7 @@ def half_of_the_noise_would_have_been_too_much():
 #
 #     how often the three answers to xxx multiply to +1
 #       any plan, at most         0.45  ##################
-#       quantum, with their noise 0.85  ##################################
+#       the other three questions 0.85  ##################################
 #       measured                  0.87  ###################################
 #       quantum, without noise    1.00  ########################################
 #
@@ -144,7 +147,7 @@ def ask_three_photons():
     print("how often the three answers to xxx multiply to +1")
     for name, share in (
         ("any plan, at most", 3 * wrong),
-        ("quantum, with their noise", right),
+        ("the other three questions", right),
         ("measured", right_in_xxx),
         ("quantum, without noise", quantity("1")),
     ):

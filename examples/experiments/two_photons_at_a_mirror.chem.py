@@ -6,8 +6,9 @@ time. But if they arrive at the same moment, nobody can say whether both passed 
 reflected. These two ways cancel, and the photons leave on the same side.
 
 By moving the mirror, the two were made to arrive one after the other, and the pairs of clicks came
-back. The width of that dip measured a time of 50 fs, though no detector is faster than 100 ps.
-All measured numbers are from Phys. Rev. Lett. 59, 2044 (1987).
+back. The width of that dip measured a time of about 100 fs, though detectors are far slower.
+All measured numbers are from Phys. Rev. Lett. 59, 2044 (1987). It gives no errors for them, so one
+in the last digit is assumed here.
 """
 
 from chemlean import *
@@ -16,108 +17,121 @@ constants = use("constants")
 light = use("quantum_light")
 
 c = constants.speed_of_light
+source = "Hong, Ou, and Mandel, Phys. Rev. Lett. 59, 2044 (1987)"
 
-# The filters in front of the detectors let a band of about 5e12 Hz pass.
+# The filters in front of the detectors let a band "of order 5e12 Hz" pass. This is no more than a
+# rough size, so what follows from it is rough as well.
 band = 2 * pi * quantity("5e12 Hz")
-# They measured how much the mirror reflects for each part that it lets pass.
-reflected_for_passed = exact("0.95")
-passed = 1 / (1 + reflected_for_passed)
+# How much the mirror reflects for each part that it lets pass.
+reflected_for_passed = measured("0.95(1)", source)
+# The dip is this wide at half height, in how far the mirror was moved.
+moved = measured("16(1) um", source)
+
+micrometre, femtosecond = quantity("1 um"), quantity("1 fs")
 
 
-def alike(moved):
-    """How like each other two photons are, if the mirror is moved this far. 1 is fully.
+def delay(distance):
+    """How much later one photon comes, if the mirror is moved. Its image moves twice as far."""
+    return 2 * distance / c
+
+
+def alike(late):
+    """How like each other two photons are, if one comes this much later. 1 is fully.
 
     Their colors are spread like a bell around half of the ultraviolet one, and are opposite for the
     two, as they share one energy. It is the share of the wave of one that meets that of the other.
     """
-    return exp(-((band * moved / c) ** 2) / 2)
+    return exp(-((band * late) ** 2) / 2)
 
 
-def chance_apart(moved):
+def chance_apart(late, reflected=exact("0.95")):
     """The chance that the two leave on different sides, from adding photons to beams."""
-    return light.alike(alike(moved), passed)
+    return light.alike(alike(late), 1 / (1 + reflected))
 
 
-def color_by_color(moved, steps=60):
+def color_by_color(late, steps=60):
     """The same, for one pair of colors at a time, where only the two ways are added.
 
-    If one photon is bluer by some frequency, the other is redder by as much. Moving the mirror
-    turns the way in which both pass against that in which both are reflected, by twice that
-    frequency times the delay.
+    If one photon is bluer by some frequency, the other is redder by as much. Coming later turns the
+    way in which both pass against that in which both are reflected, by twice that frequency times
+    the delay.
     """
+    passed = 1 / (1 + exact("0.95"))
     total, weights = exact(0), exact(0)
     for k in range(-steps, steps + 1):
         bluer = band * 4 * k / steps  # Out to four widths of the band.
         weight = exp(-((bluer / band) ** 2))
-        both_pass = passed * phase(2 * bluer * moved / c)
+        both_pass = passed * phase(2 * bluer * late)
         both_back = -(1 - passed)
         total += weight * (both_pass + both_back).probability
         weights += weight
     return total / weights
 
 
-micrometre = quantity("1 um")
-far = chance_apart(100 * micrometre)
+far = chance_apart(1000 * femtosecond)
 
 
 @theorem
 def photons_are_not_coins():
-    """Far apart they part ways half of the time, and together in only 1 case of 1500.
+    """Far apart they part ways half of the time, and together in 1 case of 1500.
 
-    The paper saw the clicks fall to "a few percent" and not quite that far, as the two beams did
-    not overlap fully. Waves without photons could not get below half (their reference 6).
+    The paper saw the clicks fall to "a few percent" of those far apart, and not as far as this. It
+    says that the two beams probably did not overlap fully. Waves without photons could not get
+    below half, as the paper quotes.
     """
-    together = chance_apart(0 * micrometre)
+    together = chance_apart(0 * femtosecond)
     return abs(far - 1 / 2) < exact("0.001") and 0 < together < 1 / 1500
+
+
+@theorem
+def an_uneven_mirror_hardly_matters():
+    """One minus 2 R T / (R^2 + T^2) is left at the bottom: below 0.4%, whatever the error of 0.95."""
+    r = reflected_for_passed
+    return 1 - 2 * r / (1 + r**2) < exact("0.004")
 
 
 @theorem
 def two_ways_that_cancel_are_enough():
     """For every pair of colors only two amplitudes are added. `quantum_light` counts photons."""
     return all(
-        abs(color_by_color(x * micrometre) - chance_apart(x * micrometre)) < exact("1e-6")
-        for x in (0, 4, 8, 15)
+        abs(color_by_color(x * femtosecond) - chance_apart(x * femtosecond)) < exact("1e-6")
+        for x in (0, 13, 27, 50)
+    )
+
+
+# From half height to half height, the bell of `alike` squared is this wide.
+expected = 2 * sqrt(log(exact(2))) / band
+
+
+@theorem
+def the_width_fits_the_filters_only_roughly():
+    """The dip is 107 fs wide, and a band of 5e12 Hz gives 53 fs: half of that.
+
+    So the band would have to be half as wide, and "of order 5e12 Hz" does not rule that out. The
+    paper draws a curve that fits far better. But it takes the delay to be the distance over c,
+    and says elsewhere that the time "should really be doubled".
+    """
+    depth = far - chance_apart(0 * femtosecond)
+    return (
+        abs((far - chance_apart(expected / 2)) / depth - 1 / 2) < exact("1e-6")
+        and abs(expected - 53 * femtosecond) < femtosecond
+        and exact("1.6") < delay(moved) / expected < exact("2.4")
     )
 
 
 @theorem
-def the_dip_is_as_wide_as_they_measured():
-    """About 16 micrometres at half height, from nothing but the band of the filters.
-
-    The band is given to one digit, so the two may differ by a tenth, and they do by a hundredth.
-    """
-    half = c * sqrt(log(exact(2))) / band  # Here the bell has fallen to one half.
-    depth = far - chance_apart(0 * micrometre)
-    return abs((far - chance_apart(half)) / depth - 1 / 2) < exact("1e-6") and abs(
-        2 * half / (16 * micrometre) - 1
-    ) < exact("0.02")
-
-
-@theorem
-def a_mirror_measures_fifty_femtoseconds():
-    """Light takes 53 fs for 16 micrometres. They said "about 50 fs"."""
-    time = 16 * micrometre / c
-    return quantity("50 fs") < time < quantity("55 fs") and time < quantity("100 ps") / 1000
+def a_mirror_measures_a_tenth_of_a_picosecond():
+    """The abstract says about 100 fs. The errors assumed here leave 87 to 127 fs."""
+    return 85 * femtosecond < delay(moved) < 130 * femtosecond
 
 
 # Prints:
 #
-#     mirror moved by   pairs of clicks, 1 is far from the dip
-#       -20 um  0.988  #################################################
-#       -16 um  0.940  ###############################################
-#       -12 um  0.795  ########################################
-#        -8 um  0.505  #########################
-#        -4 um  0.162  ########
-#        +0 um  0.001
-#        +4 um  0.162  ########
-#        +8 um  0.505  #########################
-#       +12 um  0.795  ########################################
-#       +16 um  0.940  ###############################################
-#       +20 um  0.988  #################################################
-#
 @main
-def move_the_mirror():
-    print("mirror moved by   pairs of clicks, 1 is far from the dip")
-    for x in range(-20, 21, 4):
-        share = float((chance_apart(x * micrometre) / far).value)
-        print(f"  {x:+3d} um  {share:5.3f}  {'#' * round(share * 50)}")
+def let_one_come_later():
+    print("one comes later by   pairs of clicks, 1 is far from the dip")
+    for x in range(-60, 61, 12):
+        share = float((chance_apart(x * femtosecond) / far).value)
+        print(f"  {x:+3d} fs  {share:5.3f}  {'#' * round(share * 50)}")
+    print(f"width from the filters {float((expected / femtosecond).value):3.0f} fs, roughly")
+    print(f"width measured         {float((delay(moved) / femtosecond).value):3.0f} fs")

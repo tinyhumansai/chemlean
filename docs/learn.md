@@ -263,7 +263,8 @@ def one_answer_settles_the_other():
 
 @main
 def show_the_pair():
-    print(q.chances(pair))
+    for outcome, chance in q.chances(pair).items():
+        print(outcome, float(chance))  # (0, 0) 0.5, and (1, 1) 0.5
 ```
 
 The claims say `==` and not "nearly", because the square root of 1/2 inside the Hadamard gate is kept

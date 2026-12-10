@@ -6,23 +6,31 @@ that bend it apart and together again. Between them was a steady field with a ra
 just the right field the nuclei flipped, and their molecules missed the detector. This is how
 hospital scanners and many qubits work today.
 
-All measured numbers are from Phys. Rev. 55, 526 (1939), tables I and II. The paper trusts its
-fields to 0.5%, and to 0.1% next to each other.
+All measured numbers are from Phys. Rev. 55, 526 (1939), tables I and II. A field came back to the
+same value within 0.1%, and its true size was known to 0.5%.
 """
+
+from itertools import combinations
 
 from chemlean import *
 
 magnetic_moments = use("magnetic_moments")
 physical_qubits = use("physical_qubits")
 
-# Megacycles per second, and the field in gauss at which the beam was weakest.
-readings = {
-    "Li-6": "2.127 3405, 2.127 3400, 2.155 3455, 2.155 3446, 1.714 2742, 1.714 2744, 2.193 3506, "
-    "2.193 3501",
-    "Li-7": "5.611 3399, 5.610 3400, 6.587 3992, 2.113 1278, 5.552 3383, 5.621 3401, 6.580 3981, "
-    "3.517 2133, 3.056 1862, 3.084 1879, 3.129 1907",
-    "F-19": "5.634 1407, 5.634 1409, 7.799 1949, 7.799 1953, 7.799 1952, 4.204 1053, 4.204 1055",
+source = "Rabi and others, Phys. Rev. 55, 526 (1939)"
+
+# Table I: megacycles per second, the field in gauss at which the beam was weakest, and the first
+# over the second, as printed there.
+table = {
+    "Li-6": "2.127 3405 624.6, 2.127 3400 625.6, 2.155 3455 623.8, 2.155 3446 625.3, "
+    "1.714 2742 625.0, 1.714 2744 624.7, 2.193 3506 625.5, 2.193 3501 626.5",
+    "Li-7": "5.611 3399 1651, 5.610 3400 1650, 6.587 3992 1650, 2.113 1278 1654, 5.552 3383 1651, "
+    "5.621 3401 1653, 6.580 3981 1653, 3.517 2133 1649, 3.056 1862 1651, 3.084 1879 1652, "
+    "3.129 1907 1651",
+    "F-19": "5.634 1407 4001, 5.634 1409 3998, 7.799 1949 4001, 7.799 1953 3992, 7.799 1952 3995, "
+    "4.204 1053 3994, 4.204 1055 3986",
 }
+readings = {name: [row.split() for row in rows.split(", ")] for name, rows in table.items()}
 spins = {"Li-6": exact(1), "Li-7": exact("3/2"), "F-19": exact("1/2")}
 
 # What is known today, in nuclear magnetons. These come from nuclei in liquids and gases, with far
@@ -34,12 +42,23 @@ today = {
 }
 
 gauss, megahertz = quantity("1e-4 T"), quantity("1 MHz")
+# All fields may be off together by this factor, as they were found with the same coil.
+true_size = measured("1.000(5)", source)
 
 
-def ratios(name):
-    """Frequency over field for each reading of a nucleus."""
-    pairs = (reading.split() for reading in readings[name].split(", "))
-    return [exact(f) * megahertz / (exact(field) * gauss) for f, field in pairs]
+def ratio(f, field):
+    """Frequency over field. The field is good to 0.1%, next to the others."""
+    tenth_of_a_percent = round(exact(field) / 1000)
+    return exact(f) * megahertz / (measured(f"{field}({tenth_of_a_percent})", source) * gauss)
+
+
+def fits_its_row(f, field, printed):
+    """Whether the printed ratio can come from the two numbers beside it, before rounding."""
+    half = exact("1/2")
+    digit = half / 10 ** len(printed.partition(".")[2])
+    low = (exact(f) * 1000 - half) / (exact(field) + half) * 1000
+    high = (exact(f) * 1000 + half) / (exact(field) - half) * 1000
+    return low <= exact(printed) + digit and exact(printed) - digit <= high
 
 
 def mean(numbers):
@@ -49,36 +68,58 @@ def mean(numbers):
 def moment(name):
     """The size of the magnet, from a flip that takes the energy g * magneton * field."""
     unit = magnetic_moments.resonance(1, magnetic_moments.nuclear_magneton, quantity("1 T"))
-    return mean(ratios(name)) * quantity("1 T") / unit * spins[name]
+    ratios = [ratio(f, field) for f, field, _ in readings[name]]
+    return mean(ratios) * quantity("1 T") / unit * spins[name]
 
 
 moments = {name: moment(name) for name in readings}
 
 
 @theorem
-def the_frequency_grows_with_the_field():
-    """Lithium-7 keeps its ratio within 0.6% over three times the field. A molecule would not.
+def four_rows_do_not_fit_themselves():
+    """Four rows for lithium-7 give 1641, where the table prints 1651 or 1652.
 
-    For the other two it is 0.3%. The worst readings are three for lithium-7 in Li2: 3.056 over 1862
-    is 1641, where the table prints 1651. One of the printed numbers must be wrong, and nothing says
-    which. They are kept as printed, so the moment here is 3.242, and not 3.250 as in the paper.
+    All others fit their printed ratio to the last digit. So in these four a frequency or a field
+    is printed wrong, or the ratio is, and nothing says which. All are used as printed. This
+    makes the moment of lithium-7 3.242 here, and not 3.250 as in table II.
     """
-    spread = {name: max(abs(r / mean(ratios(name)) - 1) for r in ratios(name)) for name in readings}
-    return spread["Li-6"] < exact("0.003") > spread["F-19"] and spread["Li-7"] < exact("0.006")
+    odd = {
+        name: [row[0] for row in rows if not fits_its_row(*row)] for name, rows in readings.items()
+    }
+    return odd == {"Li-6": [], "Li-7": ["5.552", "3.056", "3.084", "3.129"], "F-19": []}
+
+
+@theorem
+def the_frequency_grows_with_the_field():
+    """Any two readings of one nucleus agree, at fields that differ up to three times.
+
+    A molecule that turns would have a frequency of its own. The limit is that each field may be off
+    by three times the 0.1% of the paper.
+    """
+    return all(
+        agrees(ratio(*one[:2]), ratio(*other[:2]))
+        for rows in readings.values()
+        for one, other in combinations([row for row in rows if fits_its_row(*row)], 2)
+    )
 
 
 @theorem
 def three_magnets_were_weighed_within_half_a_percent():
-    """Each is too small by 0.2% to 0.4%. That they are all off alike points to the field."""
-    short = [1 - moments[name] / today[name] for name in readings]
-    return all(0 < x < exact("0.005") for x in short)
+    """Each is too small, by 0.2% to 0.5%. The field was known to 0.5%, so they agree with today.
+
+    That all three are off alike points to the field, which they share.
+    """
+    short = [1 - moments[name].value / today[name].value for name in readings]
+    return all(0 < x < exact("0.005") for x in short) and all(
+        agrees(moments[name] * true_size, today[name]) for name in readings
+    )
 
 
 @theorem
 def isotopes_are_told_apart_by_their_magnets():
     """Lithium-7 is 3.96 times as strong a magnet as lithium-6. In a ratio the field cancels."""
     then, now = (found["Li-7"] / found["Li-6"] for found in (moments, today))
-    return abs(then / now - 1) < exact("0.003")
+    return agrees(then, now) and agrees(now, exact("3.96"))
 
 
 # How long must the wave be? The paper works out an example: a nucleus of 1 nuclear magneton and
@@ -109,16 +150,26 @@ def dip(offset):
 
 
 @theorem
-def the_dip_is_as_narrow_as_one_percent():
-    """Off by 0.4% of the field, half of them still flip, and off by 2% almost none do.
+def a_longer_wave_is_more_choosy():
+    """A pulse that just flips them gives a dip 0.8 / time wide, from half depth to half depth."""
+    half = exact("0.4") / needed / magnetic_moments.resonance(2, unit, field)
+    return agrees(dip(exact(0)), 0) and abs(dip(half) - 1 / 2) < exact("0.002")
 
-    The paper found dips of about 1% half width. It says that its simple theory, which is this one,
-    does not give their shape, since neighbouring nuclei in a molecule disturb each other.
+
+@theorem
+def the_real_dips_were_wider():
+    """The dip of lithium-7 in figure 4 is 2.5 to 3.5 times as wide as this theory says.
+
+    It was seen at 5.585 MHz. By eye, the beam is at half depth at 3370 and 3402 gauss, each to about
+    3 gauss, which is the "1 percent" of the text. The wave was 4 cm long. The speed is that of the
+    paper's example, and slower molecules would make the theory's dip still narrower. The paper says
+    that its simple model cannot give the widths, as the nuclei in a molecule disturb each other.
     """
-    return (
-        agrees(dip(exact(0)), 0)
-        and abs(dip(exact("0.004")) - 1 / 2) < exact("0.02")
-        and dip(exact("0.02")) > exact("0.93")
+    low, high = measured("3370(1)", source), measured("3402(1)", source)
+    seen = 2 * (high - low) / (high + low)
+    expected = exact("0.8") * speed / quantity("4 cm") / quantity("5.585 MHz")
+    return exact("2") < seen / expected < exact("3.5") and abs(seen.value - 1 / 100) < exact(
+        "0.001"
     )
 
 

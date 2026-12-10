@@ -49,7 +49,12 @@ def clicks(sent, sought, together):
     return sum(x.probability for beams, x in state.items() if sum(beams[:4]) == 1 == sum(beams[4:]))
 
 
-# How far the clicks for the wrong direction fell, when the photons arrived together.
+# The visibility of the dip in the clicks for the wrong direction: most less least, over most plus
+# least. The paper does not define it, but says that it is "directly the degree of polarization" of
+# photon 3. That is right less wrong, over right plus wrong. The two are the same if the clicks for
+# the right direction stay as they are, as figure 3 of the paper has it, since far from the dip both
+# directions click equally often. From the table, 68(1)% of the clicks had been subtracted, which
+# came from other pairs.
 source = "Bouwmeester and others, Nature 390, 575 (1997)"
 table = {
     "+45": measured("0.63(2)", source),
@@ -58,8 +63,7 @@ table = {
     "90": measured("0.61(2)", source),
     "circular": measured("0.57(2)", source),
 }
-# The same for +45 and 90 degrees, when a fourth photon had to click too. This needed no
-# subtraction of clicks that other pairs had made, which were 68% in the table above.
+# The same for +45 and 90 degrees, when a fourth photon had to click too. Nothing was subtracted.
 clean = measured("0.70(3)", source)
 
 
@@ -111,9 +115,20 @@ def the_real_dips_were_not_complete():
     return all(dip < 1 for dip in (*table.values(), clean))
 
 
+def wrong_clicks(dip):
+    """What is left of the clicks for the wrong way, next to those far from the dip."""
+    return (1 - dip) / (1 + dip)
+
+
 def right_share(dip):
-    """How often photon 3 is found as sent, if the clicks for the wrong way fell by this much."""
-    return (1 + dip) / 2
+    """How often photon 3 is found as sent, if the clicks for the right way stay as they are."""
+    return 1 / (1 + wrong_clicks(dip))
+
+
+@theorem
+def a_dip_is_a_degree_of_polarization():
+    """With this meaning of visibility, the share that is right is halfway from it to 1."""
+    return all(right_share(v) == (1 + v) / 2 for v in (0, 1 / 4, exact("0.63"), exact("0.70"), 1))
 
 
 def look_and_tell(axis):
@@ -133,7 +148,10 @@ def look_and_tell(axis):
 def it_beats_looking_and_telling():
     """Whoever looks at photon 1 and sends word is right in 2/3 of cases, and they were in 81%.
 
-    That is the average over three pairs of opposite ways to shake, and it is the same for each of
+    The 81% rests on the table, from which 68% of the clicks had been subtracted. Without that there
+    are only +45 and 90 degrees, and the share is 85%.
+
+    It is the average over three pairs of opposite ways to shake, and it is the same for each of
     the axes tried here. That nothing at all does better is quoted (Massar and Popescu, Phys. Rev.
     Lett. 74, 1259, 1995). The opposite circular light was not tried, and is taken to be as good.
     """
@@ -150,11 +168,11 @@ def it_beats_looking_and_telling():
 # Prints:
 #
 #     clicks for the wrong way, next to those when the photons miss each other
-#       +45       ideal 0.00   measured 0.37
-#       -45       ideal 0.00   measured 0.36
-#       0         ideal 0.00   measured 0.34
-#       90        ideal 0.00   measured 0.39
-#       circular  ideal 0.00   measured 0.43
+#       +45       ideal 0.00   measured 0.23
+#       -45       ideal 0.00   measured 0.22
+#       0         ideal 0.00   measured 0.20
+#       90        ideal 0.00   measured 0.24
+#       circular  ideal 0.00   measured 0.27
 #     without a pair, right in 67%
 #     teleported, right in     85%
 #
@@ -164,6 +182,8 @@ def move_a_photon():
     for name, dip in table.items():
         sent, opposite = kinds[name]
         ideal = clicks(sent, opposite, True) / clicks(sent, opposite, False)
-        print(f"  {name:9} ideal {float(ideal):.2f}   measured {float(1 - dip.value):.2f}")
+        print(
+            f"  {name:9} ideal {float(ideal):.2f}   measured {float(wrong_clicks(dip).value):.2f}"
+        )
     print(f"without a pair, right in {float(look_and_tell('0')):.0%}")
     print(f"teleported, right in     {float(right_share(clean).value):.0%}")

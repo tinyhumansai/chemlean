@@ -19,8 +19,12 @@ superconductivity = use("superconductivity")
 e, h = constants.elementary_charge, constants.planck
 step = superconductivity.flux_quantum
 
-# The magnet in the ring is 1 um wide and 20 nm thick, and its field was about 0.95 T when warm.
-warm_flux = quantity("0.95 T") * quantity("1 um") * quantity("20 nm")
+source = "Osakabe and others, Phys. Rev. A 34, 815 (1986)"
+
+# The magnet in the ring is 1 um wide and 20 nm thick, and its field was 0.95 T when warm. The paper
+# gives no errors for these. One in the last digit is assumed for the field, and the size is taken
+# as given, so the flux is better known here than it was.
+warm_flux = measured("0.95(1) T", source) * quantity("1 um") * quantity("20 nm")
 
 
 def shift(flux):
@@ -70,27 +74,25 @@ def half_a_shift_shows_that_charges_pair_up():
 
 @theorem
 def a_leak_cannot_explain_it():
-    """Just above the cold, less than h / 20e leaked out, and that moves stripes by a twentieth.
+    """Shifts of one half were seen, and what leaked out is ten times too little for that.
 
-    They could see shifts of 1/50, and saw 1/2.
+    The paper puts the leak below h / 20e just above the temperature where niobium lets go, and far
+    below h / 200e in the cold. This takes the larger one, and adds nothing to what the paper says.
     """
-    leak = h / (20 * e)
-    return agrees(shift(leak), 1 / 20) and shift(step) > 9 * shift(leak)
+    most = h / (20 * e)
+    return abs(shift(step) - 1 / 2) < exact("1e-9") and shift(most) < shift(step) / 9
 
 
 @theorem
-def cooling_alone_moves_the_stripes_too():
-    """The magnet gets 5% stronger from 300 K to 15 K, and the shift follows the flux.
+def the_shift_follows_the_flux_when_it_is_not_held():
+    """The paper says that the ring holds "approximately 5" h / e when warm. Its size gives 4.6.
 
-    It holds about 5 h / e, they say, so the phase should grow by about half of pi. From the size
-    and the field of the magnet it is 4.6 h / e. The width was good to a tenth, which covers that.
+    Both come from the size and the field of the magnet, so this only checks that they mean the same:
+    4.6 rounds to 5. Cooling to 15 K makes the magnet 5% stronger. So the stripes should move by 0.23
+    of their spacing, and the paper says a quarter.
     """
-    growth = shift(warm_flux) * exact("0.05") * 2 * pi
-    return (
-        abs(shift(warm_flux) - exact("4.6")) < exact("0.01")
-        and abs(shift(warm_flux) / 5 - 1) < 1 / 10
-        and abs(growth / (pi / 2) - 1) < 1 / 10
-    )
+    held = shift(warm_flux)
+    return exact("4.4") < held < exact("4.8") and 1 / 5 < held * exact("0.05") < 1 / 4
 
 
 # Prints:
