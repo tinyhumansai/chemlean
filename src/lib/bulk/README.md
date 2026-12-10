@@ -10,6 +10,7 @@ Matter in bulk: gases, fluids, solids, phases, thermodynamics, statistical mecha
 | [`fluids`](fluids.chem.py) | Liquids and gases at rest and in steady flow: hydrostatics, buoyancy, continuity, and Bernoulli. |
 | [`gases`](gases.chem.py) | Gas laws as approximations: ideal gas, Boyle, Charles, Dalton, and van der Waals. |
 | [`heat_flow`](heat_flow.chem.py) | Heat conduction (Fourier), the heat equation, cooling, expansion, Kirchhoff's law, and the onset of convection at a Rayleigh number of 1708. |
+| [`magnetic_materials`](magnetic_materials.chem.py) | Curie's law, the Brillouin function, Curie-Weiss, and Langevin diamagnetism, checked against measured susceptibilities of oxygen, Mn and Gd salts, gadolinium, and helium. |
 | [`moving_gas`](moving_gas.chem.py) | Gas pushing gas, followed shell by shell from Newton's laws alone, compared with the blast wave. |
 | [`phases`](phases.chem.py) | Solids, liquids, and gases, and the heat to change between them: Clausius-Clapeyron and latent heat. |
 | [`solids`](solids.chem.py) | Crystals and how solids stretch, warm up, and diffract: Bragg, Hooke, and Dulong-Petit. |

@@ -4,7 +4,10 @@ Electric and magnetic fields and light: Maxwell's equations, static fields, circ
 
 | Program | What it claims |
 | --- | --- |
+| [`charges_in_fields`](charges_in_fields.chem.py) | Charges followed in time in electric and magnetic fields go round in 2 pi m / (q B, for the size of q) whatever their speed, drift at E / B across crossed fields, pass a filter only at E / B, and turn back in a magnetic bottle, as the formulas say. |
 | [`circuits`](circuits.chem.py) | Voltage, current, resistance, and capacitance: Ohm's law and the balance of currents and voltages. |
+| [`coils`](coils.chem.py) | A coil's inductance follows from its flux and its energy from its field, and in circuits it makes currents rise along an exponential, swing with a capacitor, resonate under alternating current, and (in pairs) step volts by the ratio of turns. |
+| [`currents`](currents.chem.py) | The field of a steady current of any shape by adding short pieces (Biot and Savart), the push on a wire, and the torque and energy of a loop in a field. |
 | [`electromagnetism`](electromagnetism.chem.py) | Electric and magnetic fields as Maxwell's equations describe them: Gauss, Faraday, and Ampere-Maxwell laws, and light as a wave. |
 | [`electrostatics`](electrostatics.chem.py) | Electric charges at rest: Coulomb's law, and the field of charges and shells. |
 | [`lasers`](lasers.chem.py) | How atoms glow and how light makes more light: balance with heat, and why lasers need an upside-down gas. |
