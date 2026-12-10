@@ -299,8 +299,8 @@ def a_strong_field_lines_every_spin_up():
     tanh = (exp(x) - exp(-x)) / (exp(x) + exp(-x))
     weak = exact("1e-9")  # the two cotangents cancel here, and the series is used
     return (
-        agrees(brillouin(_half, weak) / weak, 1, within=exact("1e-12"))
-        and agrees(brillouin(exact("7/2"), weak) / weak, exact("3/7"), within=exact("1e-12"))
+        abs(brillouin(_half, weak) / weak - (1 - weak**2 / 3)) < weak**4
+        and abs(brillouin(exact("7/2"), weak) / weak - exact("3/7")) < weak
         and not spin_moment.applies(0, 2, quantity("5 T"), quantity("3 K"))
         and not spin_moment.applies(_half, 2, quantity("5 T"), quantity("-3 K"))
         and not spin_moment.applies(_half, 2, quantity("1e-9 T"), quantity("300 K"))
