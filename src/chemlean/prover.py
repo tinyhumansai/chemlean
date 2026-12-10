@@ -972,7 +972,12 @@ def change(formula: object, rates: object) -> Unknown:
     return value.change(_rates(rates))
 
 
-def lasts(rates: object, always: Sequence[object], never_falls: Sequence[object] = ()) -> bool:
+def lasts(
+    rates: object,
+    always: Sequence[object],
+    never_falls: Sequence[object] = (),
+    throughout: Sequence[object] = (),
+) -> bool:
     """Show that something true at the start stays true for as long as the motion goes on.
 
     `rates` says how the unknowns change. `always` holds claims with `>`, and `never_falls` claims
@@ -988,12 +993,17 @@ def lasts(rates: object, always: Sequence[object], never_falls: Sequence[object]
     jump. At that time those in `always` are at least just true, for the same reason. So by 2 they
     are true, and there is no such time.
 
+    `throughout` holds what nature makes true at every moment, such as a bound on a force. It is
+    assumed, and not shown. An unknown that moves in a way nobody knows needs a rate too, such as
+    `(width, unknown("width'", "m/s"))`, and is taken to change without a jump.
+
     What is given and has an unknown that changes is not used, as it may be true only at the start.
     """
     changing = _rates(rates)
     strict, weak = _as_claims(always, "always"), _as_claims(never_falls, "never_falls")
     if any(c.kind != ">" for c in strict) or any(c.kind != ">=" for c in weak):
         raise ChemError("`always` takes claims with > or <, and `never_falls` those with >= or <=")
+    nature = _as_claims(throughout, "throughout")
     before = _given[:]
     _given[:] = [
         claim
@@ -1006,6 +1016,7 @@ def lasts(rates: object, always: Sequence[object], never_falls: Sequence[object]
     fixed = _given[:]
     try:
         _given.extend(strict)
+        _use_if_defined(nature)
         for claim in weak:
             rate = Claim(claim.of.change(changing), ">=")
             if not _is_defined(claim.of) or not rate.holds():
@@ -1013,10 +1024,12 @@ def lasts(rates: object, always: Sequence[object], never_falls: Sequence[object]
                     f"cannot show that '{claim}' does not fall: its change is {rate.of}"
                 )
             _given.append(claim)
+            _use_if_defined(nature)
         _given[:] = fixed + [Claim(claim.of, ">=") for claim in strict]
         waiting = [*weak, *strict]
         while waiting:
             # At that one time, a formula may divide by what has just become zero.
+            _use_if_defined(nature)
             settled = [
                 claim
                 for claim in waiting
@@ -1029,3 +1042,10 @@ def lasts(rates: object, always: Sequence[object], never_falls: Sequence[object]
     finally:
         _given[:] = before
     return True
+
+
+def _use_if_defined(claims: Sequence[Claim]) -> None:
+    """Take as given those that have a value in every case that is open now."""
+    for claim in claims:
+        if not any(claim is one for one in _given) and _is_defined(claim.of):
+            _given.append(claim)
