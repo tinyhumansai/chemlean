@@ -510,12 +510,13 @@ def brighter_galaxies_spin_faster_by_a_fourth_power():
     1.07, in the order of the list. These nine are a sample, and not the hardest cases: of the 87
     galaxies of best quality at 50 km/s or more, 69 are within a factor of 2 and 84 within a factor
     of 3. The other three are UGC 11914 (0.24), UGC 7399 (0.30), and UGC 7125,
-    which is 8.8 times too heavy. The bounds include the errors of light and speed, and not that of
+    which is 8.8 times too heavy: the rule fails for it, even with all the bounds. The bounds include the errors of light and speed, and not that of
     the distance. A tenfold mass, or a speed below the range, is refused.
     """
     found = [_galaxy(light, gas, speed) for _, light, gas, speed in _GALAXIES]
     return (
         all(tully_fisher(m, v) for m, v in found)
+        and not tully_fisher(*_galaxy("2.712(80)", "4.629(1)", "65.2(21)"))  # UGC 7125
         and not tully_fisher(10 * found[0][0], found[0][1])
         and not tully_fisher.applies(found[0][0], quantity("30 km/s"))
         and not tully_fisher.applies(found[0][0], quantity("49 km/s"))

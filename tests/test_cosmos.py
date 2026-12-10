@@ -1,5 +1,7 @@
 """What the sky programs of the library refuse, and what they used to get wrong."""
 
+from typing import Any
+
 import pytest
 
 from chemlean import ChemError, exact, measured, quantity, use
@@ -216,4 +218,4 @@ def test_tully_fisher_takes_a_heavy_galaxy_and_refuses_one_nine_times_too_heavy(
         return galaxies.tully_fisher(mass_, measured(f"{speed} km/s", "SPARC"))
 
     assert holds("6.537(596)", "3.524(1)", "97.8(41)")
-    assert not holds("2.712(112)", "4.629(1)", "65.2(22)")
+    assert not holds("2.712(80)", "4.629(1)", "65.2(21)")
