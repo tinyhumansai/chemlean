@@ -3,9 +3,12 @@
 The logistic map is the simplest rule that doubles its period on the way to chaos, and at r = 4 it
 can be solved. A double pendulum is the same story for a real swinging thing: tiny swings are
 regular, large ones chaotic. Both are followed in whole numbers rounded after every step, because
-exact fractions would double in length each time. A path here is the path of the rounded rule, and
-its rounding error grows as fast as any other doubt, so every start is far from its twin compared
-with the rounding. The weather is the same sum with no numbers: a doubt that keeps doubling is
+exact fractions would double in length each time. A path here is the path of the rounded rule, not
+of the true one: its rounding error doubles each step like any other doubt, so a logistic path at
+r = 4 (rounded at 10^-60, about 2^-199) has left the true path after about 200 steps, and a
+pendulum path leaves its true one once its own gap is about 1. Every claim below compares two
+paths of the same rounded rule that start far apart compared with the rounding, uses cycles that
+come back to the same point before the doubt grows, or is exact. The weather is the same sum with no numbers: a doubt that keeps doubling is
 spent after a while, and a better start buys only a little more time.
 """
 
@@ -52,7 +55,9 @@ def doubling_parameters(count):
 
     At the n-th, the middle point is on a cycle of length 2^n, as stable as a cycle gets. The
     first two are r = 2 and r = 1 + sqrt(5). Each later one is searched for 3 to 8 times closer
-    than the last gap says, and it is an error if that interval does not hold exactly one.
+    than the last gap says, and it is an error if the sign of the return does not change across
+    that interval. The middle point is on a cycle with slope 0, so rounding does not grow along
+    it, and the values are good to a few units of 1 / _S.
     """
     if count < 2:
         raise ChemError("ask for at least two values: the first two are known without searching")
@@ -74,17 +79,19 @@ def doubling_parameters(count):
 
 
 def _gaps_are_small(first, second, third):
-    """The last gap, between the second and third values, is below a tenth."""
-    return third - second < exact("0.1")
+    """The last gap, between the second and third values, is below a two-hundredth."""
+    return third - second < exact("0.005")
 
 
 @law(when=_gaps_are_small)
 def feigenbaum_scaling(first, second, third):
-    """Each gap between successive period doublings is about 4.67 times smaller than the last.
+    """Each gap between successive period doublings is about 4.669 times smaller than the last.
 
-    Approximate: to 0.5% once the last gap is below a tenth, and better for later ones.
+    Approximate: to 0.002, which is 0.04%, once the last gap is below a two-hundredth. For the
+    values computed here, the ratio is 0.006 off at a last gap of 0.012 and 0.0006 off at 0.0026,
+    and the error falls about tenfold with each doubling, so 0.002 holds below 0.005.
     """
-    return abs((second - first) / (third - second) - exact("4.669")) < exact("0.005")
+    return abs((second - first) / (third - second) - exact("4.669")) < exact("0.002")
 
 
 def cycle_exponent(r, x, length):
@@ -150,7 +157,8 @@ def steps_to_part(start, limit):
     """Two paths of the map at r = 4, `start` apart, are `limit` apart after this many steps.
 
     The gap doubles each step, so it is log(limit / start) over log 2. This is an average over
-    starts, since the map stretches more in some places than in others.
+    four starts, since the map stretches more in some places than in others, and each count is a
+    whole number of steps. Approximate: to 0.1 of a step; the cases tried are off by up to 0.07.
     """
     return log(limit / start) / log(exact(2))
 
@@ -264,7 +272,11 @@ def energy_of_pendulum(first, second, speed_one, speed_two):
 
 
 _WIKIPEDIA = "Wikipedia, Feigenbaum constants: https://en.wikipedia.org/wiki/Feigenbaum_constants"
-_PRAMANA = "Ambika and Babu Joseph, Pramana 39 (1992) 193, section 3.2, on Libchaber et al. 1982"
+_MERCURY = (
+    "Libchaber, Laroche and Fauve, J. Physique Lett. 43 (1982) 211, abstract: delta = 4.4, with "
+    "the error +-0.1 and four doublings from Davies, Encyclopaedia of Nonlinear Science (2005), "
+    "Period Doubling, Table 1, https://maths-people.anu.edu.au/~briand/NL2754_Davies_art.pdf"
+)
 _FEIGENBAUM = exact("4.669201609")  # _WIKIPEDIA: 4.669 201 609 102 990 671 853 ...
 # MathWorld, Logistic Map, table of cycles: where cycles of length 2, 4, 8, 16 stop being stable.
 _BIFURCATIONS = [exact("3.449490"), exact("3.544090"), exact("3.564407"), exact("3.568750")]
@@ -297,7 +309,10 @@ def the_published_bifurcations_fall_between_the_computed_values():
 
 @theorem
 def the_computed_ratio_is_the_published_feigenbaum_number():
-    """Nine doublings in, the ratio is off by 2e-6. After the first it was off by 0.04."""
+    """Nine doublings in, the ratio is off by 2e-6. After the first it was off by 0.04.
+
+    The published number was found by other means (Wikipedia, Feigenbaum constants), so this
+    does not rest on the formula it checks."""
     return (
         abs(_ratios[-1] - _FEIGENBAUM) < exact("1e-5")
         and abs(_ratios[0] - _FEIGENBAUM) > exact("0.01")
@@ -306,13 +321,21 @@ def the_computed_ratio_is_the_published_feigenbaum_number():
 
 
 @theorem
-def a_convection_experiment_found_about_that_ratio():
-    """Libchaber, Laroche and Fauve measured 4.4 with an error of 0.1 in liquid mercury.
+def a_convection_experiment_found_a_ratio_near_that_but_not_within_its_error():
+    """Libchaber, Laroche and Fauve measured 4.4 in liquid mercury, from the last three of four
+    doublings. The paper's abstract gives no error; 0.1 is from the table of Davies.
 
-    That is 2.7 sigma from 4.669, so this is agreement within the stated bound (3 sigma) and not
-    a test of its digits.
+    That is 0.27 below 4.669, which is 2.7 times that error, so it is a tension and not a
+    confirmation. `measured` allows three times the error, which is why `agrees` is true, but the
+    two differ at one error, and the digits are not tested. This program does not explain the
+    gap. It does not separate a flaw of the experiment from a failure of the idea for a real fluid.
     """
-    return agrees(measured("4.4(1)", _PRAMANA), _ratios[-1])
+    mercury = measured("4.4(1)", _MERCURY)
+    return (
+        agrees(mercury, _ratios[-1])
+        and abs(exact("4.4") - _ratios[-1]) > exact("0.1")
+        and abs(exact("4.4") - _ratios[-1]) < exact("0.3")
+    )
 
 
 @theorem
@@ -321,9 +344,12 @@ def the_gaps_shrink_as_the_law_says_and_run_out_at_the_published_end():
     ends = _values[9] + (_values[9] - _values[8]) / (_ratios[-1] - 1)
     return (
         feigenbaum_scaling(_values[6], _values[7], _values[8])
+        and feigenbaum_scaling(_values[3], _values[4], _values[5])
+        and not feigenbaum_scaling.applies(_values[2], _values[3], _values[4])
         and not feigenbaum_scaling.applies(_values[0], _values[1], _values[2])
         and not feigenbaum_scaling(_values[6], _values[7], _values[7] + 1 / 1000)
-        and abs(ends - _ACCUMULATION) < exact("2e-9")
+        and abs(ends - _ACCUMULATION)
+        < exact("1e-9")  # the table has 9 digits, and this is off 1.3e-10
     )
 
 
