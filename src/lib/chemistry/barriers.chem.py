@@ -317,8 +317,8 @@ def diffusion_limit(rate, rate_a, rate_b, radius_a, radius_b, charge_a, charge_b
     Approximate: to a factor of three, for molecules in a liquid that are much bigger than its own.
 
     The width is what the inputs allow: a factor of two cannot be told apart from the measured
-    hydroxyl pair with their bounds, and three can. The sum of the radii and the diffusion coefficients
-    are known to the digits that Buxton gives (the electron radius is a range, 2.5 to 3.0, and
+    hydroxyl pair with their bounds, and three can. The sum of the radii and the diffusion
+    coefficients are known to the digits that Buxton gives (the electron radius is a range, 2.5 to 3.0, and
     the hydroxyl coefficient is 2.0 to 2.3 in other studies), and with those bounds the meeting
     rate is itself uncertain by up to 30%. A tighter claim cannot be tested with them. The two
     measured cases below are 0.72 (two hydroxyls) and 1.06 (an electron and a hydroxyl) of the
@@ -545,8 +545,7 @@ def equal_steps_are_outside_the_slowest_step_rule_and_a_slow_one_sets_the_pace()
 def both_formulas_hold_within_their_limits_at_the_edge_of_their_ranges():
     """Just inside each range, with the slow step as slow as allowed, the raw product is within.
 
-    The steady-state edge has a step slower than the reactant's fading (second one 5000 times
-    slower than the intermediate's return), which is where the error is largest.
+    The error is largest when the second step is very slow, so one case of that is included.
     """
     steady = (quantity("1 s^-1"), quantity("49.99 s^-1"), quantity("0.01 s^-1"), quantity("4 s"))
     middle_steady = (quantity("1 s^-1"), quantity("25 s^-1"), quantity("25 s^-1"), quantity("4 s"))

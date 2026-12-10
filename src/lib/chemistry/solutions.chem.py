@@ -433,15 +433,13 @@ def thermochemistry_gives_the_solubility_products_to_within_their_bounds():
     """
     silver = measured("160(2)e-12", "OpenStax Chemistry 2e, appendix J")
     lead = measured("160(2)e-7", "OpenStax Chemistry 2e, appendix J")
-    from_gibbs = {
-        _dissolve_silver: _constant_from_gibbs(_dissolve_silver),
-        _dissolve_lead: _constant_from_gibbs(_dissolve_lead),
-    }
+    k_silver, k_lead = _constant_from_gibbs(_dissolve_silver), _constant_from_gibbs(_dissolve_lead)
+    print(k_silver, k_lead)
     return (
-        agrees(from_gibbs[_dissolve_silver], silver, within=silver)
-        and agrees(from_gibbs[_dissolve_lead], lead, within=lead)
-        and not agrees(from_gibbs[_dissolve_silver], 10 * silver, within=10 * silver)
-        and not agrees(from_gibbs[_dissolve_lead], lead / 10, within=lead / 10)
+        agrees(k_silver, silver, within=silver)
+        and agrees(k_lead, lead, within=lead)
+        and not agrees(k_silver, 10 * silver, within=10 * silver)
+        and not agrees(k_lead, lead / 10, within=lead / 10)
     )
 
 
