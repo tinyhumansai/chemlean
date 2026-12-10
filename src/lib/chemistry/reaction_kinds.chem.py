@@ -264,8 +264,8 @@ def the_water_of_an_ester_comes_from_the_acid():
     """Methanol with heavy oxygen gives methyl benzoate with all of it, and water with none.
 
     Roberts and Urey measured it in 1938 (J. Am. Chem. Soc. 60, 2391). The result is taken from the
-    lecture "Derivatives of carboxylic acids" (Newton, Chy 253); the paper itself was not opened. So the oxygen of methanol joins the
-    acid. If the acid took the methyl group from methanol, the water would have the heavy oxygen.
+    lecture "Derivatives of carboxylic acids" (Newton, Chy 253); the paper itself was not opened.
+    So the oxygen of methanol joins the acid. If the acid took the methyl group from methanol, the water would have the heavy oxygen.
     """
     heavy_ester = molecule(_PHENYL - C(double - O) - O(isotope=18) - _methyl)
     light_ester = molecule(_PHENYL - C(double - O) - O - _methyl)
