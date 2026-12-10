@@ -1,0 +1,61 @@
+# Research
+
+Every serious attempt to turn chemistry, physics, or biology into something a machine can
+execute, and what Chemlean should learn from each. This is a literature review, written to
+be read before the next design decision, not a survey for its own sake.
+
+The thesis the project is built on is in [`narrative.md`](narrative.md): a result that
+cannot be executed is prose, so the laws of nature should be programs that a checker
+accepts or rejects. Read that first.
+
+## Why this exists
+
+Chemlean is young and the questions ahead are large: molecules as real structures rather
+than ordered atom lists, organisms described from their DNA, disease followed as a
+mechanism, and all of it checked quickly. Each of those has been attempted before, often
+several times, usually by people who hit a wall worth knowing about in advance. These pages
+record what was tried, what worked, where it stopped, and why.
+
+## The topics
+
+| Topic | What it covers |
+| --- | --- |
+| [`narrative.md`](narrative.md) | The thesis: executable science, and what Chemlean takes from it |
+| [`molecules/`](molecules/README.md) | Describing molecules and reactions: SMILES, InChI, SELFIES, graphs, stereochemistry |
+| [`synthesis/`](synthesis/README.md) | Making matter: XDL and the chemputer, lab protocol languages, retrosynthesis |
+| [`reaction-networks/`](reaction-networks/README.md) | Chemistry as computation: CRN++, DNA computing, Kappa, rule-based modelling |
+| [`quantum-chemistry/`](quantum-chemistry/README.md) | Computing chemistry from electrons: electronic structure, MD, learned potentials |
+| [`physics/`](physics/README.md) | Physics as a language: Modelica, UFL, units type systems, simulation DSLs |
+| [`quantum-computing/`](quantum-computing/README.md) | States, operators, measurement: QASM, Silq, verified quantum, exact amplitudes |
+| [`biology/`](biology/README.md) | Sequence to cell to phenotype: SBOL, SBML, whole-cell models, disease maps |
+| [`formal-science/`](formal-science/README.md) | Proving it: PhysLean, Lean and Isabelle physics, verified numerics |
+| [`compilation/`](compilation/README.md) | Staying fast while staying exact: caching, exact arithmetic, embedded-DSL design |
+
+Each folder has a `README.md` that opens with its conclusions, compares the systems in a
+table, treats the important ones in depth, and ends with `## What Chemlean should take`,
+`## Open questions`, and `## Sources`. Longer material is split into sibling files and
+linked from there.
+
+## How to read it
+
+- **The recommendations are proposals.** Syntax in a `What Chemlean should take` section is
+  a sketch for discussion, not a feature. What the language actually accepts today is only
+  in [`docs/specs/language.md`](../specs/language.md); what its library covers is only in
+  [`docs/specs/world.md`](../specs/world.md).
+- **Nothing here overrides a rule or an ADR.** Where a recommendation conflicts with one,
+  the page says so. Changing a decision means writing a new ADR, as
+  [`docs/adr/0001`](../adr/0001-record-architecture-decisions.md) requires.
+- **Claims carry their evidence.** Dates, numbers, benchmarks, and capabilities are cited
+  inline. A claim an author or vendor makes is reported as their claim, and the pages say
+  what has been independently reproduced and what has not. Where a source could not be
+  opened, or only an abstract was read, it says so.
+- **Code samples** come from the source linked beside them, or are labelled as the page's
+  own illustration.
+
+## Keeping it useful
+
+- One topic per folder, and one fact in one place: link rather than repeat.
+- Keep every file at 500 lines or fewer, as [`docs/README.md`](../README.md) requires.
+- A page that shaped a decision should be cited from the ADR that records it.
+- Research goes stale. When a page's recommendation is implemented, superseded, or
+  disproved, say so in the page rather than deleting the reasoning.
