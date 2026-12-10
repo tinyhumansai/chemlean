@@ -215,8 +215,9 @@ def _check_assertion(
 ) -> Evidence:
     """Hold an `assert` to the same standard as a theorem: it must be `True`, not just truthy."""
     claim = " ".join((ast.get_source_segment(source, statement.test) or "").split())
-    with gather(f"assert {claim}") as evidence:
-        answer = eval(compile(ast.Expression(statement.test), filename, "eval"), namespace)
+    code = compile(ast.Expression(statement.test), filename, "eval")
+    with gather(f"assert {claim}", code) as evidence:
+        answer = eval(code, namespace)
     if not isinstance(answer, bool):
         raise TheoremError(f"'assert {claim}' must be True or False, not {answer!r}")
     if not answer:

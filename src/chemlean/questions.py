@@ -13,7 +13,7 @@ from unicodedata import normalize
 
 from chemlean.claims import Claim, read_claim
 from chemlean.errors import ChemError
-from chemlean.evidence import Evidence, gather, rest_on
+from chemlean.evidence import Evidence, body_of, gather, rest_on
 from chemlean.units import Quantity, as_quantity
 
 REJECTED, UNDECIDED, HOLDS = "rejected", "undecided", "holds"
@@ -144,7 +144,7 @@ def question(*, holds: Iterable[str], fails: Iterable[str]) -> Callable[[Cases],
                 f"question '{name}' needs a claim that is known to hold and one that is known to "
                 "fail, to show that it can tell them apart"
             )
-        with gather(f"question '{name}'") as evidence:
+        with gather(f"question '{name}'", body_of(cases)) as evidence:
             table = _table(name, cases())
         if evidence.sorry:
             raise ChemError(

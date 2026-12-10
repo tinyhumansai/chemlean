@@ -41,6 +41,7 @@ def check_program(source):
         {
             "problems": [{"line": p.line, "message": p.message} for p in problems],
             "claims": claims,
+            "unproved": [{"line": g.line, "claim": g.claim, "why": g.why} for g in result.unproved],
             "output": output.getvalue(),
         }
     )

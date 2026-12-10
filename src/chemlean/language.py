@@ -19,7 +19,7 @@ from typing import Any, TypeVar, overload
 from chemlean.bonding import Fragment
 from chemlean.chemistry import Mixture, Reaction, Species, Structure, differences
 from chemlean.errors import ChemError, TheoremError
-from chemlean.evidence import Evidence, gather, leave_out, rest_on
+from chemlean.evidence import Evidence, body_of, gather, leave_out, use_theorem
 from chemlean.graphs import match, without_marks
 from chemlean.solver import solve
 from chemlean.units import Quantity, agrees, as_quantity
@@ -219,26 +219,22 @@ class Theorem:
 
     def __call__(self) -> bool:
         """Use this theorem as a step of another claim."""
-        if not rest_on(self.evidence):
-            # A True kept in a variable would lose what it rests on.
-            raise ChemError(
-                f"theorem '{self.name}' can only be used inside another theorem or an assert"
-            )
+        use_theorem(self.name, self.evidence, sys._getframe(1).f_code)
         return True
 
 
-def sorry(why: str) -> bool:
+def sorry(why: str = "") -> bool:
     """Stand in for a step of a proof that nobody has found yet, and say what it has to show.
 
     It counts as true, so that the rest of a proof can be written and checked before it is
-    complete. The claim, and each one that uses it, then says that it rests on `sorry`:
+    complete. Write it in the claim itself, and not in a helper. The claim, and each one that uses it, then says that it rests on `sorry`:
 
         @theorem
         def no_orbit_lasts():
             return falls_inwards() and sorry("it also has to lose energy")
     """
     caller = sys._getframe(1)
-    leave_out(why, caller.f_code.co_filename, caller.f_lineno)
+    leave_out(why, caller.f_code, caller.f_lineno)
     return True
 
 
@@ -252,7 +248,7 @@ def theorem(claim: Callable[[], bool]) -> Theorem:
             return charge(H * 2 + O) == 0
     """
     name = claim.__name__
-    with gather(f"theorem '{name}'") as evidence:
+    with gather(f"theorem '{name}'", body_of(claim)) as evidence:
         result = claim()
     if not isinstance(result, bool):
         raise TheoremError(f"theorem '{name}' must return True or False, not {result!r}")
