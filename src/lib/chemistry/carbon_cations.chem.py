@@ -555,7 +555,12 @@ def _open_on_both_faces(reach):
 
 @reduction(of=_land_on_a_face, tried=[2, 3], within=exact("0.04"), when=_open_on_both_faces)
 def inverted_share(reach):
-    """A flat cation open on both faces is taken from each side as often: the share is a half."""
+    """A flat cation open on both faces is taken from each side as often: the share is a half.
+
+    The raw run is a random walk in a box that is the same above and below, so it must give a half,
+    within its noise. Comparing the two checks the program and not nature. What nature does is in
+    the next theorem, and it is not quite a half.
+    """
     return exact(1) / 2
 
 

@@ -56,7 +56,6 @@ The program named holds the law or a theorem that shows it.
 | Langmuir equation | `catalysts` |
 | Larmor formula | `radiating_charges` |
 | Lenz's law | `electromagnetism` |
-| Markovnikov's rule | `carbon_cations` |
 | MSW effect | `neutrino_oscillation` |
 | Nernst equation | `electrochemistry` |
 | Newton's laws | `mechanics`, `heat_flow` |
@@ -90,6 +89,7 @@ The program named holds the law or a theorem that shows it.
 | Huygens-Fresnel principle | flat openings far away only |
 | Joule's laws | power from voltage and current only |
 | Le Chatelier's principle | amounts only, not heat or pressure |
+| Markovnikov's rule | propene and isobutene only, by the energies of cations and not by measured products |
 | Maupertuis's principle | in the form of Euler and Lagrange |
 | Maxwell's equations and relations | the equations, not the relations of heat |
 | Pascal's law | only as pressure that grows with depth |

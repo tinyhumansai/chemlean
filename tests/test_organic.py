@@ -213,3 +213,38 @@ def test_a_gap_needs_a_temperature_and_a_ratio_above_zero() -> None:
     gap = quantity("2 kJ/mol")
     _refused("temperature must be above zero", lambda: p.ratio_from_gap(gap, quantity("0 K")))
     _refused("ratio of products", lambda: p.gap_from_ratio(exact(0), quantity("298 K")))
+
+
+def test_bad_numbers_and_names_are_refused_with_a_reason() -> None:
+    """Each of these gave a wrong answer or a bare Python error."""
+    r, a, k, c = (
+        use(name) for name in ("radical_chains", "carbon_acids", "reaction_kinds", "closing_rings")
+    )
+    one, propane_ = exact(1), read_smiles("CCC")
+    _refused("must not be below zero", lambda: r.product_shares(propane_, {1: one, 2: -2 * one}))
+    _refused("must react", lambda: r.product_shares(propane_, {1: 0 * one, 2: 0 * one}))
+    _refused("no hydrogens of the kinds", lambda: r.reactivities_from(propane_, {1: one, 3: one}))
+    _refused("above zero", lambda: r.reactivities_from(propane_, {1: 0 * one, 2: one}))
+    _refused("add up to 1", lambda: r.reactivities_from(propane_, {1: one / 2, 2: one / 4}))
+    _refused("too, so that they add up", lambda: r.reactivities_from(propane_, {1: one}))
+    _refused("no bond energies", lambda: r.first_step_heat("At"))
+    _refused("whole number", lambda: c.steady("6", 6))
+    _refused("give the `mechanism`", lambda: c.ring_of(3))
+    _refused("no phenol with", lambda: a.phenol_shift("NH2", "para"))
+    _refused("give an Acid", lambda: a.transfer_log(4, 9))
+    _refused("give an Acid", lambda: a.proton_transfer(5, 4, 9))
+    _refused("give an Acid", lambda: a.lowest_pka_leaves([4, 9], 4))
+    _refused("digits are lost", lambda: a.hammett(0.1, 0.1, 1.5, 0.7, "meta"))
+    for drawn in ("C=CC=C", "CC"):
+        _refused("one double bond", lambda drawn=drawn: k.carbons_around(read_smiles(drawn)))
+    for wrong in ([], None, "CBr"):
+        _refused("drawn molecule", lambda wrong=wrong: k.zaitsev(wrong, ETHOXIDE, {}))
+
+
+def test_zaitsev_speaks_only_of_the_base_that_was_measured() -> None:
+    """Neopentoxide has O- on a CH2 as ethoxide does, and is crowded one atom further on."""
+    k = use("reaction_kinds")
+    bromide = read_smiles("CCC(C)Br")
+    assert k.zaitsev.applies(bromide, ETHOXIDE, {})
+    for base in ("CC(C)(C)C[O-]", "CC(C)(C)C(C)(C)C[O-]", "CCC[O-]", "C[O-]", "CC(C)[O-]"):
+        assert not k.zaitsev.applies(bromide, read_smiles(base), {})

@@ -223,7 +223,8 @@ def hammett_miss(log_ratio, sigma_, anchor_log_ratio, anchor_sigma):
 def _through_the_ring(log_ratio, sigma_, anchor_log_ratio, anchor_sigma, position, solvent="water"):
     """A meta group, or para with sigma from -0.25 to 0.3, in water, with an anchor above 0.3."""
     for value in (log_ratio, sigma_, anchor_log_ratio, anchor_sigma):
-        exact(value)  # which refuses a float
+        if not isinstance(value, Quantity):
+            exact(value)  # which refuses a float
     if (
         solvent != "water"
         or position not in ("meta", "para")
@@ -428,6 +429,8 @@ def a_wrong_sigma_is_false():
 def strong_pi_groups_and_ortho_groups_are_outside_and_do_miss():
     """Para nitro, and ortho methyl, chloro, and nitro, miss by 0.9 to 1.6.
 
+    Para methoxy breaks the rule as well, at the other end: it raises the pKa of phenol by 0.25,
+    where the rule says 0.58. That is a miss of 0.33, which half a unit would let through.
     Para cyano (0.61, bound 0.5) and hydroxy (0.80, bound 0.32) are outside too, but their bounds
     do not settle a miss above 0.5.
     """
