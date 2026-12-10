@@ -33,7 +33,9 @@ def _need(**values):
         try:
             fine = x > 0 * x
         except (TypeError, ChemError):
-            raise ChemError(f"the {name} must be a number or a quantity above zero: {x!r}") from None
+            raise ChemError(
+                f"the {name} must be a number or a quantity above zero: {x!r}"
+            ) from None
         if not fine:
             raise ChemError(f"the {name} must be above zero: it is {x}")
 
@@ -226,7 +228,9 @@ def _count_states_in_a_box(mass_, temperature):
 
 def _warm_enough_for_the_box(mass_, temperature):
     """The thermal wavelength, h / sqrt(2 pi m k T), is less than a third of the box."""
-    return _above_zero(mass_, temperature) and _h / sqrt(2 * pi * mass_ * _k * temperature) * 3 < _BOX
+    return (
+        _above_zero(mass_, temperature) and _h / sqrt(2 * pi * mass_ * _k * temperature) * 3 < _BOX
+    )
 
 
 @reduction(
@@ -266,7 +270,9 @@ def silicon_gap(temperature):
 
 def intrinsic_density(temperature, gap, electron_states, hole_states):
     """The electrons, which equal the holes, in a pure semiconductor: sqrt(Nc Nv) e^(-gap / 2kT)."""
-    _need(temperature=temperature, gap=gap, electron_states=electron_states, hole_states=hole_states)
+    _need(
+        temperature=temperature, gap=gap, electron_states=electron_states, hole_states=hole_states
+    )
     return sqrt(electron_states * hole_states) * exp(-gap / (2 * _k * temperature))
 
 
