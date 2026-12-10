@@ -74,11 +74,11 @@ chloride leaves `COCCl`, the cation that is left is drawn `CO[CH2+]`, and the ne
 is possible on paper, and says nothing about whether it does.
 
 The side of a double bond is kept where the bond stays. In `C/C=C/[CH-]CC`, a proton at the marked end
-leaves hex-2-ene with its side. One at the other end gives hex-3-ene, whose double bond is a new one, so no
-side is stated. In `C/C=C/[CH-]C` both ends give pent-2-ene, once with its side and once without. Nothing
-says whether they are the same, so this is refused, and the error
-shows the ion to draw instead: `CC=C[CH-]C`, without the side. Marks that are not in the way stay. An atom with a hand keeps
-it whichever drawing is used, as the same atoms stay around it.
+leaves hex-2-ene with its side. One at the other end gives hex-3-ene, whose double bond is a new one, so
+no side is stated. In `C/C=C/[CH-]C` both ends give pent-2-ene, once with its side and once without.
+Nothing says whether they are the same, so this is refused, and the error shows the ion to draw instead:
+`CC=C[CH-]C`, without the side. Marks that are not in the way stay. An atom with a hand keeps it
+whichever drawing is used, as the same atoms stay around it.
 
 ## Hands
 
@@ -89,9 +89,10 @@ opposite to the old one, or in `keeps` if it takes the same place.
 ## What comes back
 
 A tuple of reactions, all different and balanced. Every product is counted again: the electrons on each
-atom and in each bond must be those of the start, moved as the arrows say. Where the sites were placed is checked again too, apart from the search that
-placed them. The tuple is empty if the molecules do not have the sites. Each molecule that you give takes part in each of the reactions. Several steps are several mechanisms,
-each fed with what the last one made.
+atom and in each bond must be those of the start, moved as the arrows say. Where the sites were placed is
+checked again too, apart from the search that placed them. The tuple is empty if the molecules do not
+have the sites. Each molecule that you give takes part in each of the reactions. Several steps are
+several mechanisms, each fed with what the last one made.
 
 ## What is refused
 
