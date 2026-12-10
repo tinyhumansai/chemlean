@@ -177,9 +177,9 @@ def settles_after(barrier_b, barrier_c, energy_b, energy_c, temperature):
 
 
 def _before_they_turn_back(barrier_b, barrier_c, energy_b, energy_c, temperature, time):
-    """Time is above zero, and under a twenty-fifth of the life of the faster of the two ways back.
+    """Time is above zero, under a twenty-fifth of the life of the faster way back, and the raw run takes at most 20,000 steps.
 
-    The raw run must also be one that is followed in at most 20,000 steps, as nothing else was compared.
+    Each way back must be a climb. Cases that need more steps than that were never compared.
     """
     if not _sensible(barrier_b, barrier_c, energy_b, energy_c, temperature, time):
         return False
@@ -190,9 +190,9 @@ def _before_they_turn_back(barrier_b, barrier_c, energy_b, energy_c, temperature
 
 
 def _after_they_settle(barrier_b, barrier_c, energy_b, energy_c, temperature, time):
-    """Time is above zero, and over twenty lives of the slowest of the four rates.
+    """Time is above zero, over twenty lives of the slowest of the four rates, and the raw run takes at most 20,000 steps.
 
-    The raw run must also be one that is followed in at most 20,000 steps, as nothing else was compared.
+    Each way back must be a climb. Cases that need more steps than that were never compared.
     """
     if not _sensible(barrier_b, barrier_c, energy_b, energy_c, temperature, time):
         return False
@@ -263,6 +263,17 @@ def _swap_rates(first_barrier, second_barrier, difference, swap_barrier, tempera
     )
 
 
+def _swap_plan(first_barrier, second_barrier, difference, swap_barrier, temperature):
+    """The four rates in units of the fastest, how long the run lasts in those units, and its steps."""
+    rates = _swap_rates(first_barrier, second_barrier, difference, swap_barrier, temperature)
+    fastest = max(_simulation.middle(r) for r in rates)
+    kf, kg, to_g, to_f = (_simulation.middle(r / fastest).value for r in rates)
+    in_g = to_g / (to_g + to_f)  # the share of G once the forms have settled
+    pace = kf * (1 - in_g) + kg * in_g
+    lasts = 10 / pace
+    return kf, kg, to_g, to_f, lasts, int(lasts) + 1
+
+
 def _let_two_forms_swap(
     first_barrier, second_barrier, difference, swap_barrier, share, temperature
 ):
@@ -274,13 +285,9 @@ def _let_two_forms_swap(
     of `barriers`. Each step is the life of the fastest rate, and the run lasts 10 lives of
     the reaction at the pace that the forms would settle to. The answer is Q over P.
     """
-    rates = _swap_rates(first_barrier, second_barrier, difference, swap_barrier, temperature)
-    fastest = max(_simulation.middle(r) for r in rates)
-    kf, kg, to_g, to_f = (_simulation.middle(r / fastest).value for r in rates)
-    in_g = to_g / (to_g + to_f)  # the share of G once the forms have settled
-    pace = kf * (1 - in_g) + kg * in_g
-    lasts = 10 / pace
-    steps = int(lasts) + 1
+    kf, kg, to_g, to_f, lasts, steps = _swap_plan(
+        first_barrier, second_barrier, difference, swap_barrier, temperature
+    )
     flows = [
         [(0, -(kf + to_g)), (1, to_f)],
         [(0, to_g), (1, -(kg + to_f))],
@@ -293,16 +300,24 @@ def _let_two_forms_swap(
 
 
 def _swap_fast(first_barrier, second_barrier, difference, swap_barrier, share, temperature):
-    """The temperature is above zero, and each form swaps out 100 times as fast as it reacts."""
+    """The temperature is above zero, each form swaps out 100 times as fast as it reacts, and the raw run takes at most 20,000 steps.
+
+    The swap must climb from each form, and `share` is from 0 to 1. Cases that need more steps than that were never compared.
+    """
     if not (temperature > 0 * temperature and first_barrier > 0 * first_barrier):
         return False
     if not (second_barrier > 0 * second_barrier and 0 <= share <= 1):
+        return False
+    if not (swap_barrier > 0 * swap_barrier and swap_barrier > difference):
         return False
     kf, kg, to_g, to_f = _swap_rates(
         first_barrier, second_barrier, difference, swap_barrier, temperature
     )
     middle = _simulation.middle
-    return middle(to_g) >= 100 * middle(kf) and middle(to_f) >= 100 * middle(kg)
+    if not (middle(to_g) >= 100 * middle(kf) and middle(to_f) >= 100 * middle(kg)):
+        return False
+    *_, steps = _swap_plan(first_barrier, second_barrier, difference, swap_barrier, temperature)
+    return steps <= _MOST_STEPS
 
 
 @reduction(
