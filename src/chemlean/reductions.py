@@ -168,6 +168,6 @@ def _check(result: Reduction, case: tuple[object, ...]) -> None:
     if trial.gap.most > result.within:
         raise ChemError(
             f"reduction '{result.name}' is off by {trial.gap} of the raw physics for {shown}, "
-            f"and `within` allows {printed(Fraction(result.within), 2)}"
+            f"and `within` allows {printed(result.within, 2)}"
         )
     result.trials.append(trial)
