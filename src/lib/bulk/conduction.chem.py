@@ -8,6 +8,9 @@ but climbs in steps of h / (n e^2), which von Klitzing found in 1980. A simple c
 electrons gets the sign of the Hall voltage wrong for some metals, such as beryllium and zinc.
 """
 
+from bisect import bisect_right as _bisect
+from zlib import crc32 as _crc
+
 from chemlean import *
 
 _constants = use("constants")
@@ -211,27 +214,46 @@ def _lorenz(metal):
     return measured(f"{_kittel[metal].replace('.', '')}(1)e-10 V^2 K^-2", _KITTEL)
 
 
-_electrons, _ticks, _dice_seed = 20, 12000, 7
+_THROWS = 1000  # a die is thrown this many times in `time`
+_RUNS = 400_000
+_simulation = use("simulation")
+_SPAN = 1 << 32  # the dice give whole numbers below this
+
+
+def _run_ends():
+    """For each length j of a run, the share of 2^32 under which a throw ends it at j or sooner.
+
+    A run is j throws if the first j - 1 do not collide and the j-th does, so it ends by throw j
+    with chance 1 - (1 - 1/1000)^j. The only thing used is the chance of a collision in one throw.
+    """
+    survive, ends = exact(1), []
+    while not ends or ends[-1] < _SPAN - 1:
+        survive *= 1 - exact(1) / _THROWS
+        ends.append(int(_SPAN * (1 - survive)))
+    return ends
+
+
+_RUN_ENDS = _run_ends()
 
 
 def _bumped_by_dice(field, time, mass_, charge_):
-    """Push electrons with a field, and throw a die every hundredth of `time` for a collision.
+    """Push electrons with a field, and throw a die a thousand times in `time` for a collision.
 
-    On a throw of 1 in 100 an electron collides and starts again from rest. Twenty electrons
-    are followed for 12000 throws each, and their speed is averaged over all but the first 300.
-    Each gains charge * field / mass * (time / 100) per throw. The mean is about 1% under the
-    formula's, because a die that ends a run leaves no time to gain speed.
+    On a throw of 1 in 1000 an electron collides and starts again from rest. Each throw gains
+    charge * field / mass * (time / 1000) of speed. Throwing a die at every step is the same as
+    drawing once how many throws pass before the next collision, from a table of their chances,
+    so that 400,000 runs, which are 400 million throws, take a second. The speed is averaged
+    over all the throws. Dice give a scatter of 0.2% (the spread of 20 seeds), and the mean is
+    0.1% under the formula's, because the throw that ends a run leaves no time to gain speed.
+    The seed comes from the case, so that two cases do not share their luck. The dice are
+    `simulation`'s.
     """
-    chance = exact(1) / 100
-    throws = sample({True: chance, False: 1 - chance}, _electrons * _ticks, _dice_seed)
-    total, kept = 0, 0
-    for electron in range(_electrons):
-        since = 0
-        for step, collided in enumerate(throws[electron * _ticks : (electron + 1) * _ticks]):
-            since = 0 if collided else since + 1
-            if step >= 300:
-                total, kept = total + since, kept + 1
-    return charge_ * field / mass_ * time / 100 * (exact(total) / kept)
+    dice = _simulation.Dice(_crc(f"{field} {time} {mass_} {charge_}".encode()))
+    below, ends, total, kept = dice.below, _RUN_ENDS, 0, 0
+    for _ in range(_RUNS):
+        length = _bisect(ends, below(_SPAN)) + 1
+        total, kept = total + length * (length - 1) // 2, kept + length
+    return charge_ * field / mass_ * time / _THROWS * (exact(total) / kept)
 
 
 @reduction(
