@@ -57,6 +57,8 @@ COLUMNS = (
     "guess_time",
     "closest",
 )
+ENDLESS = "restarted without end"
+MOST_BITS = 3  # No run may have more digits than this many times the first.
 PAIRS = ((0, 1), (0, 2), (1, 2))
 FAR = 20000  # How many steps of `fate` the proposal looks ahead.
 
@@ -201,7 +203,8 @@ def _watched():
 
     `fate` starts over with more digits whenever its bounds grow too wide. In a very close approach
     that can happen at the same step however many digits it has, and then it would never end. So
-    this refuses to start over once more digits have stopped helping. That can only turn an answer
+    this refuses to start over once more digits got it less than 8 steps further, or once it asks
+    for more than `MOST_BITS` times the digits it began with. That can only turn an answer
     into "undecided", and never changes what is proved.
     """
     names = _program()
@@ -209,10 +212,11 @@ def _watched():
     whole = _LOADED.setdefault(" run", scope["_Run"])
 
     class Watched(whole):
-        def __init__(self, *given):
-            if len(runs) > 1 and runs[-1].steps < runs[-2].steps + 8:
+        def __init__(self, bodies, strength, bits):
+            stuck = len(runs) > 1 and runs[-1].steps < runs[-2].steps + 8
+            if stuck or (runs and bits > MOST_BITS * runs[0].unit):
                 raise NoHelp
-            super().__init__(*given)
+            super().__init__(bodies, strength, bits)
             runs.append(self)
 
     scope["_Run"] = Watched
@@ -240,7 +244,7 @@ def certify(rows, steps):
         last = runs[-1]
         return SimpleNamespace(
             verdict="undecided",
-            reason="too close: more digits did not help",
+            reason=ENDLESS,
             leaver=None,
             speed=None,
             steps=last.steps,
