@@ -149,10 +149,11 @@ _ROOM = quantity("298.15 K")
 @reduction(
     of=_let_both_run,
     tried=[
-        (70 * _KJ, 72 * _KJ, -4 * _KJ, -8 * _KJ, _ROOM, quantity("0.2 s")),
+        (70 * _KJ, 72 * _KJ, -4 * _KJ, -8 * _KJ, _ROOM, quantity("0.07 s")),
         (70 * _KJ, 72 * _KJ, -4 * _KJ, -8 * _KJ, _ROOM, quantity("0.001 s")),
-        (60 * _KJ, 58 * _KJ, -2 * _KJ, 3 * _KJ, 273 * _K, quantity("1 s")),
-        (60 * _KJ, 58 * _KJ, -2 * _KJ, 3 * _KJ, 273 * _K, quantity("0.1 s")),
+        (60 * _KJ, 58 * _KJ, -2 * _KJ, 3 * _KJ, 273 * _K, quantity("0.00029 s")),
+        (75 * _KJ, 75 * _KJ, -4 * _KJ, -8 * _KJ, _ROOM, quantity("0.55 s")),
+        (50 * _KJ, 60 * _KJ, -10 * _KJ, -5 * _KJ, _ROOM, quantity("0.00026 s")),
     ],
     within=exact("0.05"),
     when=_before_they_turn_back,
@@ -162,8 +163,7 @@ def kinetic_ratio(barrier_b, barrier_c, energy_b, energy_c, temperature, time):
 
     Two ways from one start run side by side, and each takes molecules at its own rate constant.
     This holds only while few molecules have come back, which is under a twentieth of the life
-    of the faster way back. At that edge the formula is 2.5% off on each product, so `within` is
-    5%. The steps are a quarter of the fastest life, and the answer stays the same to
+    of the faster way back. At that edge the formula is 2 to 3.5% off in the cases tried, so `within` is 5%. The steps are a quarter of the fastest life, and the answer stays the same to
     1e-9 when they are halved. The energies of the products do not matter in this range.
     """
     return ratio_from_gap(barrier_c - barrier_b, temperature)
@@ -172,9 +172,8 @@ def kinetic_ratio(barrier_b, barrier_c, energy_b, energy_c, temperature, time):
 @reduction(
     of=_let_both_run,
     tried=[
-        (70 * _KJ, 72 * _KJ, -4 * _KJ, -8 * _KJ, _ROOM, quantity("400 s")),
-        (70 * _KJ, 72 * _KJ, -4 * _KJ, -8 * _KJ, _ROOM, quantity("1000 s")),
-        (60 * _KJ, 58 * _KJ, -2 * _KJ, 3 * _KJ, 273 * _K, quantity("2000 s")),
+        (60 * _KJ, 58 * _KJ, -2 * _KJ, 3 * _KJ, 273 * _K, quantity("2.6 s")),
+        (75 * _KJ, 75 * _KJ, -4 * _KJ, -8 * _KJ, _ROOM, quantity("1120 s")),
     ],
     within=exact("0.01"),
     when=_after_they_settle,
