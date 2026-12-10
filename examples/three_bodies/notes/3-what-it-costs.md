@@ -112,32 +112,28 @@ There are twice as many short products, which cost a smaller power of `B`. For `
 
 ## Where the program breaks this
 
-All numbers here are measured. Two bodies of mass 1 fall on each other from 1 m, with a third 50 m
-away. With 256, 384, 576, 864 and 1296 bits the run stops each time after 132 steps, at a distance of
-`2^-15.1`, with "the numbers are too short". A sideways speed of 1/1000 m/s changes nothing.
+[Note 1](1-are-the-answers-right.md) and [note 2](2-every-escape-is-found.md) found the same fault on
+their own: closer than about `2^-15`, `fate` starts over for ever. Here is what it does to the cost. Two
+bodies of mass 1 fall on each other from 1 m, with a third 50 m away. All numbers are measured.
 
-- **More bits do not help, so `fate` never returns.** It catches `_Lost` and starts over with more.
-  "So this ends" in its comment is false for such starts. They need not collide: with 1/1000 m/s the
-  closest approach is `2^-27.6`, and the pair passes it.
-- **Cause.** `_Series` keeps sizes to `2^-32` of the *unit*, rounded up. So each size is at least
-  `2^-32`, even if the true one is near 0. In the recursion for the cube this adds a factor of
-  `3 * 2^-32 / d^2` at each *order*. That is over 1 once `d < 2^-15`. The number of orders grows with
-  the bits, so the error grows by `2^(constant * bits)`.
-- **It is made worse by `_shorten`.** This keeps only 32 bits below the error. Rounding is then
-  *relative* to the bound, and a step adds `log2(1 + rounding / W)` bits that more digits do not
-  remove. A fall started with 864 bits was down to 192 when it stopped. It lost 44 bits in one step.
+- **More bits do not help.** With 256, 384, 576, 864 and 1296 bits the run stops each time after 132
+  steps, at `2^-15.1`. With a sideways speed of 1/1000 m/s, so that they miss, it does the same.
+- **Cause.** `_Series` keeps sizes to `2^-32` of the *unit*, rounded up, even if the true size is near
+  0. In the recursion for the cube this adds a factor of up to `3 * 2^-32 / d^2` at each *order*. That
+  nears 1 as `d` nears `2^-15`. The orders grow with the bits, so the error grows as `2^(constant * bits)`.
+- **`_shorten` makes it worse.** It keeps only 32 bits below the error. Rounding is then *relative* to
+  the bound, and costs `log2(1 + rounding / W)` bits a step that more digits do not win back. A fall
+  started with 864 bits was down to 192 when it stopped. It lost 44 bits in one step.
 - **The 3-4-5 problem feels it.** 25 of its 7246 steps lost more than 0.307 bits, and one lost 0.98.
-- **Cure, tested.** With `_COARSE = 128`, no step of these falls lost more than 0.15 bits, with 384
-  bits. Both sideways starts pass, down to `2^-27.6`. With 64 the same two pass, but a straight fall
-  lost 16 bits in one step. The lasting cure is to scale sizes by the size of each series, and
-  to keep `32 + 6.5 log2(1/d) + log2 N` bits in `_shorten`. The proof above then holds.
-- **The 96-bit numbers stop at about `2^-29`.** There `h^2` is near `2^-96` and is rounded up to it.
-  The run stopped at `2^-30.3` with "a step came out too long", which the code calls impossible.
-  This is safe, as it only ends in "undecided". But for long runs and closer passes, `_FINE` must
-  grow too. It needs about `3 log2(1/d) + 20` bits.
+- **Cure, tested.** With `_COARSE = 128` and 384 bits, no step of these falls lost over 0.15 bits. The
+  sideways fall passes its closest point, at `2^-27.6`. With 64 it passes too, but the straight fall
+  lost 16 bits in one step. The lasting cure is to scale sizes by the size of each series, and to
+  keep `32 + 6.5 log2(1/d) + log2 N` bits in `_shorten`. The proof above then holds.
+- **The 96-bit numbers stop at about `2^-29`**, where `h^2` is near `2^-96`. For closer passes `_FINE`
+  must grow as `3 log2(1/d) + 20`.
 
-So "`n` bits for `n` steps" holds for the *method*. It holds for the program only down to `d` of about
-`10^-3`, where the measured loss stays near 0.1 bits.
+So "`n` bits for `n` steps" holds for the *method*. In the program it was seen to hold while `d` stays
+above about `10^-3`.
 
 ## Steps from time and closeness
 
@@ -230,7 +226,7 @@ shared and busy, so seconds are good to about 30%.
 ## Faster, with the same rigour
 
 The prototype uses whole numbers for the motion and the ellipsoid, and floats, rounded up, for upper
-bounds. The repository must not do that last part. It is a test of speed, and not finished code.
+bounds. It is a test of speed, and not for the repository, which allows no floats there.
 
 ### 1. An ellipsoid in place of a ball
 
@@ -256,8 +252,8 @@ form give `z'' = A z + (defects) + (at most K u^2)`. So `sqrt(s) |z| + |z'|` is 
 argument as in `_grow`. The bound `u <= d / 256` holds at the start, and the estimate returns less, so it
 holds throughout. The true error is thus `M e + z`. For `e` in the ellipsoid of `P`, `M e` is in that of
 `M P M^T`, *exactly*. For any `t > 0` and any `v`, `(v.(a + b))^2 <= (1 + t) (v.a)^2 + (1 + 1/t) (v.b)^2`. So the
-sum lies in the ellipsoid of step 3. No inverse, no choice of axes, and no wrapping. (Lohner's method
-wraps a box in turned axes at each step. A linear map turns an ellipsoid into an ellipsoid.)
+sum lies in the ellipsoid of step 3. Lohner's method wraps a box in turned axes at each step. An ellipsoid needs no wrapping, as a
+linear map turns it into another one.
 
 **What it costs in bits.** Unroll step 3 with `t = 1/n`. The size of `P` is at most
 `e (n + 1) * sum of (stretch from step k to n)^2 w_k^2`. So the bits lost are the true stretch of the
@@ -292,13 +288,12 @@ CPU seconds to the same proven fate. The same body leaves in every case:
 | masses 3, 4, 5 | 7266 steps, 750 bits, 700 s | 2100 steps, 160 bits, 11 s | **about 60 times** |
 | light visitor | 264 steps, 192 bits, 6.6 s | 52 steps, 120 bits, 0.30 s | 22 times |
 | visitor of mass 1/2, from (2, 2) | 456 steps, 192 bits, 11.9 s | 92 steps, 120 bits, 0.55 s | 22 times |
-| slow light visitor, from (3, 2) | 560 steps, 192 bits, 14.3 s | 116 steps, 120 bits, 0.69 s | 21 times |
 
 (The 700 s run followed the 3-4-5 motion without testing for the fate. `fate` itself found it at step
 7016, at 61.31 s, with 800 bits in 826 s.)
 
-- **Per step**, at 192 to 384 bits and equal order: 0.023 to 0.055 s for the program, 0.0055 to 0.011 s
-  with defects, and 0.0075 to 0.012 s with the ellipsoid too.
+- **Per step**, at 192 to 384 bits and equal order: 0.023 to 0.055 s for the program, 0.006 to 0.011 s
+  with defects, and 0.008 to 0.012 s with the ellipsoid too.
 - **The ellipsoid is what allows long steps.** With a ball and these steps, the 3-4-5 run lost 400
   bits in 226 steps.
 - **Calm motion** now costs almost nothing in bits: 48 bits in 6000 steps, about 0.002 a step at the end.
