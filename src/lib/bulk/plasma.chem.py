@@ -165,6 +165,7 @@ def saha_equation(share, density, temperature):
     )
 
 
+_SUN_IONIZED = measured("3(1)e-2", "Wikipedia, Sun: the extent of ionisation is about 3%")
 _BARYONS = measured("0.02237(15)", _PLANCK)  # Omega_b h^2, where h is the Hubble rate over 100.
 # Planck 2018 VI: the helium mass fraction, which they calculate from nucleosynthesis (PArthENoPE)
 # and do not measure, so it is no `measured` number.
@@ -349,13 +350,21 @@ def waves_below_nine_megahertz_cannot_pass_a_layer_of_a_million_million_electron
 @theorem
 def hydrogen_is_a_quarter_ionized_at_20000_kelvin_and_a_ten_thousandth_in_the_sun():
     """Wikipedia (Saha ionization equation) has 0.35 for 2.69e25 atoms per cubic metre, having set
-    the atom's weight equal to the ion's "as a simple example". That doubles the equation. The
-    atom has two ground states (`hydrogen`), which gives 0.26. The Debye sphere holds 1.3: refused.
-    The Sun's surface, 5777 K and about 1e23 per cubic metre (Wikipedia, Sun), has 1.2e-4, to a
-    factor of 2 since the density is rough. Its free electrons really come mostly from metals.
+    the atom's weight equal to the ion's "as a simple example" (g0 = g1). Its equation has a 2 for
+    the electron's spin, so that doubles the right side: the atom has two ground states
+    (`hydrogen`), and one electron over those two gives a factor of 1, which makes 0.26. That 0.35
+    is a number worked out from their assumption, and not a measurement: it only shows that this
+    program does the same sum with that weight. The 0.26 has no published number to meet. The
+    Debye sphere holds 1.3 electrons: refused.
+
+    The Sun's surface, 5777 K and about 1e23 particles per cubic metre (Wikipedia, Sun), has 1.2e-4
+    from this equation, to a factor of 2 since the density is rough. Wikipedia says that about 3%
+    of the photosphere is ionised: 250 times more, so that its free electrons come from elements
+    that ionize more easily than hydrogen, which Saha for hydrogen alone leaves out.
 
     An electron at 298 K has a thermal wavelength of 4.3179 nm (Wikipedia, Thermal de Broglie
-    wavelength). The Boltzmann factor is that of `statistical_mechanics`.
+    wavelength, a number worked out from the formula): the factor of 2 pi is right. The Boltzmann
+    factor is that of `statistical_mechanics`.
     """
     density, hot = quantity("2.69e25 m^-3"), quantity("20000 K")
     surface, sun = quantity("1e23 m^-3"), quantity("5777 K")
@@ -365,6 +374,7 @@ def hydrogen_is_a_quarter_ionized_at_20000_kelvin_and_a_ten_thousandth_in_the_su
         and exact("0.26") < share < exact("0.27")
         and not saha_equation.applies(share, density, hot)
         and exact("6e-5") < sun_share < exact("2.4e-4")
+        and sun_share * 100 < _SUN_IONIZED
         and saha_equation(sun_share, surface, sun)
         and not saha_equation(sun_share * 10, surface, sun)
         and abs(thermal_density(quantity("298 K")) * quantity("4.3179 nm") ** 3 - 1)
@@ -377,24 +387,30 @@ def hydrogen_is_a_quarter_ionized_at_20000_kelvin_and_a_ten_thousandth_in_the_su
 
 
 @theorem
-def saha_is_a_quarter_too_hot_for_when_the_universe_became_clear():
-    """Saha gives half ionized at 3734 K (redshift 1369; Planck's baryons at 3 sigma move it 0.3%),
-    but light last scattered at a redshift of 1089.92 +- 0.25 (Planck), or 2973 K.
+def saha_is_half_ionized_at_3700_kelvin_but_last_scattering_is_not_that_moment():
+    """Saha gives hydrogen half ionized at 3734 K (redshift 1369; Planck's baryons at 3 sigma move
+    it 0.3%). A published Saha calculation has 0.321 eV, or 3725 K (Tsallis, arXiv 2201.07922, the
+    ordinary case): the two are worked out from the same equation, so this checks the sum.
 
-    Saha is 26% off, not made to fit. The gas stayed ionized longer as it cooled out of
-    equilibrium (Peebles, 1968, not tested here); last scattering needs only some free."""
+    Light last scattered at a redshift of 1089.92 +- 0.25 (Planck), or 2973 K. That is when the
+    chance for a photon to scatter again falls to one, which is not when the gas is half ionized,
+    so the two temperatures are not set against each other. At 2973 K Saha leaves 0.4% ionized.
+    What the true share is there takes Peebles's rate equations, which are not here; the
+    gas stays ionized longer than Saha says because it cannot keep up as it cools.
+    """
     middle_, spread = _BARYONS.value, _BARYONS.error
     low = half_ionized_temperature(lambda t: early_hydrogen_density(t, middle_ - spread))
     saha = half_ionized_temperature(early_hydrogen_density)
     high = half_ionized_temperature(lambda t: early_hydrogen_density(t, middle_ + spread))
-    cooler = _expansion.background_temperature * (1 + measured("1089.92(25)", _PLANCK))
+    last = _expansion.background_temperature * (1 + measured("1089.92(25)", _PLANCK))
+    there = saha_share(early_hydrogen_density(middle(last)), middle(last))
     return (
         quantity("3700 K") < saha < quantity("3770 K")
+        and abs(saha / (quantity("0.321 eV") / _k) - 1) < exact("0.005")
         and low < saha < high
         and (high - low) / saha < exact("0.003")
-        and quantity("2960 K") < cooler < quantity("2990 K")
-        and exact("0.2") < saha / cooler - 1 < exact("0.3")
-        and not agrees(saha, cooler, within=quantity("100 K"))
+        and quantity("2960 K") < last < quantity("2990 K")
+        and exact("0.003") < there < exact("0.005")
     )
 
 
