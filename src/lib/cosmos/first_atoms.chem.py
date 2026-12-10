@@ -145,13 +145,16 @@ def follow(start=1700, end=400, steps=240, faster=1):
         gas = _balance(redshift, faster)
         guess = share
         # Newton's way to find where the step ends. The slope leaves out how `kept` changes.
-        for _ in range(4):
+        for _ in range(30):
             loss = _loss(guess, gas)
             off = guess - share + width / 2 * (before + loss)
             near = exact("1e-8")
             slope = 1 + width / 2 * (_loss(guess + near, gas) - loss) / near
-            guess = middle(guess - off / slope).value
-        if not (0 <= guess <= 1 and abs(off) < exact("1e-9")):
+            change = middle(off / slope).value
+            guess -= change
+            if abs(change) < exact("1e-12"):
+                break
+        if not (0 <= guess <= 1 and abs(change) < exact("1e-12")):
             raise ChemError(
                 f"no share of free electrons was found at redshift {float(redshift):.0f}, so take "
                 "more steps"
