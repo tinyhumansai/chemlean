@@ -1,11 +1,19 @@
 import { StrictMode } from "react"
-import { createRoot } from "react-dom/client"
+import { createRoot, hydrateRoot } from "react-dom/client"
 
 import "./index.css"
-import App from "./App.tsx"
+import { App, show } from "./app.tsx"
 
-createRoot(document.getElementById("root")!).render(
+const root = document.getElementById("root")!
+const address = location.pathname.endsWith("/")
+  ? location.pathname
+  : `${location.pathname}/`
+const app = (
   <StrictMode>
-    <App />
+    <App first={await show(address)} />
   </StrictMode>
 )
+
+// The published pages already hold their text. The development server sends an empty one.
+if (root.hasChildNodes()) hydrateRoot(root, app)
+else createRoot(root).render(app)

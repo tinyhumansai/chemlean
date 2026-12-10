@@ -8,7 +8,10 @@ state theorems. The checker rejects whatever does not hold. Programs are Python 
 names end in `.chem.py`. Dividing whole numbers is exact: `1 / 10` is one tenth, not a rounded
 float. Use `//` to count whole things.
 
-Documentation: <https://tinyhumansai.github.io/chemlean/>
+- [Learn it](https://tinyhumansai.github.io/chemlean/learn/) in fifteen minutes
+- [Try it in your browser](https://tinyhumansai.github.io/chemlean/play/), with nothing to install
+- [Read the documentation](https://tinyhumansai.github.io/chemlean/)
+- [Talk to us on Discord](https://discord.tinyhumans.ai/)
 
 ```python
 from chemlean import *
