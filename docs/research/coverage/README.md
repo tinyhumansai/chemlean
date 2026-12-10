@@ -24,7 +24,7 @@
 
 ## How this was done
 
-Every law, formula, and theorem in `src/lib/` was listed from its code: 75 programs, with 168
+Every law, formula, and theorem in `src/lib/` was listed from its code: 90 programs, with 168
 laws, 14 reductions, and 769 theorems. That list was compared with three others, made by people who
 did not know of Chemlean:
 
@@ -60,7 +60,7 @@ entries. This audit asks what is missing. It did not check again that what is th
 | Cold atoms and quantum light | Missing | how bosons fill states, in `identical_particles` | condensates, cooling by lasers, single modes of light, superfluids |
 | Particles | Strong | `particles`, `hadrons`, `strong_force`, `weak_force`, `electroweak`, `neutrino_oscillation` | decays of the Higgs boson, quarks seen inside the proton, quantum fields in general |
 | Nuclei | Strong | `nuclides`, `binding`, `shell_model`, `decay`, `fission`, `nuclear_reactions` | the force between nucleons, nuclei that turn and ring as a whole, how radiation slows in matter, and dose |
-| Heat | Part | `thermodynamics`, `statistical_mechanics`, `gases`, `phases` | flow of heat, expansion when warm, free energies and Maxwell's relations, the third law, entropy as information |
+| Heat | Part | `thermodynamics`, `statistical_mechanics`, `gases`, `phases` | flow of heat, expansion when warm, the free energy of Helmholtz and Maxwell's relations, the third law, entropy as information |
 | Heat out of balance | Part | `diffusion`, `colliding_molecules` | mean free path, the Boltzmann equation, friction and heat flow of a gas, noise |
 | Phase transitions | Missing | boiling and melting in `phases` | order, critical points and their exponents, the Ising model |
 | Fluids | Part | `fluids`, `viscous_flow`, `flowing_fluid`, `blast_waves`, `moving_gas` | surfaces and drops, waves, sound, rising warm fluid, lift, flow through sand, turbulence |
@@ -78,7 +78,7 @@ leaves out on purpose, and physics education, which is not about nature.
 
 | Subject | Now | What is there | What is missing |
 | --- | --- | --- | --- |
-| Atoms and the periodic table | Strong | `shells`, `periodic_trends`, `many_electrons`, `two_electrons` | atoms heavier than calcium, where electrons are fast |
+| Atoms and the periodic table | Strong | `shells`, `periodic_trends`, `many_electrons`, `two_electrons` | most atoms heavier than calcium, where electrons are fast |
 | Bonds and shapes | Strong | `molecules`, `covalent_bonds`, `molecular_orbitals`, `conjugation` | atoms beyond oxygen in computed molecules, metals |
 | Weak attractions | Missing | one number per gas in `gases` | hydrogen bonds, dipoles, the pull between all atoms (London), why water boils so late |
 | Amounts and balance | Strong | `matter`, `conservation`, the solver | - |
