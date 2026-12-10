@@ -40,8 +40,17 @@ const SECTIONS: Record<string, string> = {
   decisions: "Decisions",
 }
 
+/** The description without what a link already shows, or what only leads to a list. */
+function aboutOf({ title, about }: Route) {
+  const rest = about.startsWith(`${title}. `)
+    ? about.slice(title.length + 2)
+    : about
+  return rest.replace(/(?<=[.?!]) [^.?!]*:$/, "")
+}
+
 /** What the picture for a shared link shows. */
-function cardOf({ path, title, about }: Route) {
+function cardOf(route: Route) {
+  const { path, title } = route
   const [, section, name] = path.split("/")
   return {
     heading:
@@ -49,7 +58,7 @@ function cardOf({ path, title, about }: Route) {
     about:
       path === "/"
         ? "Write down chemistry, physics, or quantum mechanics, and Chemlean checks whether it holds."
-        : about,
+        : aboutOf(route),
     section: name ? SECTIONS[section] : undefined,
     art: ART[layerOf(path) ?? ""] ?? "molecules",
   }
@@ -59,7 +68,7 @@ export const pages = [...routes, missing].map((route) => ({
   path: route.path,
   title: pageTitle(route),
   name: route.title,
-  about: route.about,
+  about: aboutOf(route),
   card: cardOf(route),
   render: async () =>
     renderToString(

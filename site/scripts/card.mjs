@@ -118,6 +118,7 @@ function words({ heading, about, section }) {
       {
         width: 800,
         height: HEIGHT,
+        boxSizing: "border-box",
         padding: "64px 0 64px 72px",
         flexDirection: "column",
         justifyContent: "space-between",
