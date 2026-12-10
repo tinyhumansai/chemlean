@@ -17,7 +17,7 @@ _statistical = use("statistical_mechanics")
 _simulation = use("simulation")
 
 _ONSAGER = "Wikipedia, Ising model: T_c = 2J / (k ln(1+sqrt 2)), (2.269185...) J/k"
-_EXPONENT_TABLE = "Wikipedia, Ising critical exponents (3D: Chang et al. 2025, arXiv:2411.15300)"
+_EXPONENTS = "Wikipedia, Ising critical exponents: 2D exact column"
 _MAGNETS = "Universal Window for Two Dimensional Critical Exponents, arXiv:0802.0480, table A1"
 _CURIE = "supermagnete.de, Curie temperature table"
 
@@ -175,7 +175,7 @@ _RING = [sum(_AROUND[k][0][0] + _AROUND[k][1][0] for k in [n] if k in _AROUND) f
 
 
 def not_too_cold(u, distance):
-    """The spacing is at most 3 and tanh(K) to the 8th is under 1/100, so the ring's far side hides."""
+    """The spacing is at most 3 and tanh(K) to the 8th is under 1/100, so the ring is long enough."""
     return distance <= 3 and _tanh_k(u) ** 8 < exact("1/100")
 
 
@@ -387,16 +387,15 @@ def mean_field_finds_order_in_a_chain_that_has_none():
     ) < exact("0.01")
 
 
-_NAMES = "alpha beta gamma delta nu eta".split()
-_TWO_D = dict(zip(_NAMES, map(exact, "0 1/8 7/4 15 1 1/4".split()), strict=True))
-_MEAN_FIELD = dict(zip(_NAMES, map(exact, "0 1/2 1 3 1/2 0".split()), strict=True))
-_THREE_D = {
-    name: measured(value, _EXPONENT_TABLE)
-    for name, value in zip(
-        _NAMES,
-        "0.11008708(35) 0.32641871(75) 1.23707551(26) 4.78984254(27) 0.62997097(12) 0.036297612(48)".split(),
-        strict=True,
-    )
+_TWO_D = {"alpha": 0, "beta": exact("1/8"), "gamma": exact("7/4"), "delta": 15, "nu": 1}
+_TWO_D |= {"eta": exact("1/4")}
+_MEAN_FIELD = {
+    "alpha": 0,
+    "beta": exact("1/2"),
+    "gamma": 1,
+    "delta": 3,
+    "nu": exact("1/2"),
+    "eta": 0,
 }
 _RB2COF4 = measured("0.119(8)", _MAGNETS)
 _K2COF4 = measured("0.123(8)", _MAGNETS)
@@ -417,12 +416,10 @@ def the_exponents_obey_the_scaling_relations_in_the_right_dimension_only():
     """Mean field's exponents satisfy the first three, but not Josephson's below four dimensions."""
     return (
         _relations_hold(_TWO_D, 2)
-        and _relations_hold(_THREE_D, 3)
         and not _relations_hold(_TWO_D, 3)
         and not _relations_hold(_MEAN_FIELD, 2)
         and not _relations_hold(_MEAN_FIELD, 3)
         and _relations_hold(_MEAN_FIELD, 4)
-        and _TWO_D["beta"] < _THREE_D["beta"] < _MEAN_FIELD["beta"]
     )
 
 

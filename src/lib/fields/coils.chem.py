@@ -316,12 +316,15 @@ def a_quarter_swing_empties_the_capacitor_and_keeps_the_energy():
 def resonance_lets_the_most_current_through():
     """At resonance the coil and capacitor cancel, and only the resistor holds the current back."""
     peak = resonant_frequency(_henries, _farads)
-    amps = {k: current_peak(_volts, _ohms, _henries, _farads, peak * k) for k in (1, 0.9, 1.1)}
+    amps = {
+        k: current_peak(_volts, _ohms, _henries, _farads, peak * exact(k))
+        for k in ("1", "0.9", "1.1")
+    }
     return (
         agrees(impedance(_ohms, _henries, _farads, peak), _ohms)
-        and agrees(amps[1], _volts / _ohms)
-        and amps[0.9] < amps[1]
-        and amps[1.1] < amps[1]
+        and agrees(amps["1"], _volts / _ohms)
+        and amps["0.9"] < amps["1"]
+        and amps["1.1"] < amps["1"]
         and reactance(_henries, _farads, peak / 2) < quantity("0 ohm")
         and reactance(_henries, _farads, 2 * peak) > quantity("0 ohm")
     )

@@ -167,11 +167,18 @@ _hall = {
 }
 # Lorenz numbers at 273 K, in 1e-8 V^2 K^-2.
 _kittel = dict(
-    zip(
-        "Ag Au Cd Cu Ir Mo Pb Pt Sn W Zn".split(),
-        "2.31 2.35 2.42 2.23 2.49 2.61 2.47 2.51 2.52 3.04 2.31".split(),
-        strict=True,
-    )
+    row.split()
+    for row in """Ag 2.31
+Au 2.35
+Cd 2.42
+Cu 2.23
+Ir 2.49
+Mo 2.61
+Pb 2.47
+Pt 2.51
+Sn 2.52
+W 3.04
+Zn 2.31""".splitlines()
 )
 
 
