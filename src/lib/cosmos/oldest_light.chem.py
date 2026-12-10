@@ -184,7 +184,13 @@ def half_ionised_temperature():
 def _rate_ratio(plus, matter, radiation, curvature):
     """How much faster space expanded when distances were 1 / plus of today's."""
     dark = 1 - matter - radiation - curvature
-    return sqrt(matter * plus**3 + radiation * plus**4 + curvature * plus**2 + dark)
+    square = matter * plus**3 + radiation * plus**4 + curvature * plus**2 + dark
+    if not square > 0:
+        raise ChemError(
+            f"with curvature {curvature} the expansion stops before this size, so no distance "
+            f"is defined: lower the redshift or the curvature"
+        )
+    return sqrt(square)
 
 
 def radiation_share(temperature=_background, hubble=_hubble):
@@ -205,7 +211,11 @@ def comoving_distance(redshift, curvature=0, slices=100):
     """The distance that a drawing on the sky fills, from here to this redshift.
 
     It adds `slices` steps of the expansion rate. With curvature, straight lines spread (open)
-    or draw together (closed), by sinh or sin. Light and neutrinos count.
+    or draw together (closed), by sinh or sin. Light and neutrinos count. A closed space is
+    refused once the sine passes half a turn, where the distance would turn negative: that is
+    the case for a curvature of -1 at redshift 1089.92. A share of dark energy below zero (a
+    curvature above 0.68) still gives a positive distance, because the expansion rate keeps
+    growing from today's value, and is not refused.
     """
     _need_redshift(redshift)
     _need_slices(slices)
@@ -216,6 +226,11 @@ def comoving_distance(redshift, curvature=0, slices=100):
     if curvature == 0:
         return reach * area
     root = sqrt(abs(curvature))
+    if curvature < 0 and not root * area < pi:
+        raise ChemError(
+            f"a space this closed wraps round before redshift {float(redshift):g}, and its "
+            f"distance would turn negative: lower the redshift or the curvature {curvature}"
+        )
     wave = sin(root * area) if curvature < 0 else (exp(root * area) - exp(-root * area)) / 2
     return reach * wave / root
 
@@ -273,6 +288,8 @@ def first_peak(multipole, angle, shift):
     """
     if not angle > 0:
         raise ChemError(f"the angle must be above zero: it is {angle}")
+    if not (shift >= 0 and shift < 1):
+        raise ChemError(f"the shift is a share from 0 to 1: it is {shift}")
     return agrees(multipole, pi / angle * (1 - shift))
 
 
@@ -432,6 +449,9 @@ def saha_makes_atoms_too_early_by_about_a_fifth():
 
     Saha assumes that atoms form as fast as they split. The usual explanation of the gap is that
     hydrogen could not keep up: this program does not compute that, and only measures the gap.
+    The windows, 1250 to 1330 and a gap of 15% to 22%, were set around the program's own result
+    (1291, 18.4%), to notice if the integral changes. They are not outside figures; the only
+    outside number is Planck's 1089.92, which the result is far from.
     """
     z = saha_last_scattering()
     gap = abs(z / last_scattering - 1)
@@ -459,7 +479,9 @@ def the_glow_is_a_blackbody_to_50_parts_per_million():
     Fixsen quotes 50 ppm of the peak (about 400 MJy/sr). The table's own weighted rms, over the
     peak of the formula (385 MJy/sr), is 47.8 ppm, which agrees with the quoted 50 (+- 1, one unit
     of its last digit). The table is typed in as plain numbers, so the mark of a measurement
-    comes from the quoted figure. A glow 2% hotter misses by thousands of kJy/sr.
+    comes from the quoted figure. The error on the 50 ppm, 1, is assumed: Fixsen gives none, so it
+    is one unit of the last digit, and `agrees` rests on that. A glow 2% hotter misses by
+    thousands of kJy/sr.
     """
     gaps = [(r * _JY, e * _JY) for _, r, e in _MONOPOLE]
     rms = _weighted_rms(gaps)
@@ -476,7 +498,8 @@ def the_glow_is_a_blackbody_to_50_parts_per_million():
 def the_dipole_spectrum_is_the_blackbody_shifted_in_temperature():
     """COBE FIRAS, table 3: the dipole's brightness is that of a blackbody 3.372 mK warmer.
 
-    Fixsen quotes 14 kJy/sr (+- 1, one unit of the last digit) for the weighted rms. From the
+    Fixsen quotes 14 kJy/sr for the weighted rms, and gives no error: the +- 1 (one unit of the
+    last digit) is assumed, and `agrees` rests on it, with a further allowance of 4 kJy/sr. From the
     table's measurement and error columns, with the amplitude 3.372 mK that Fixsen fits, it
     is 15.3. Below 4.5 cm^-1 the Galaxy adds light that this shape lacks. Twice the amplitude
     is wrong by hundreds.
@@ -556,7 +579,9 @@ def the_first_peak_is_at_220_and_not_at_302():
     With the measured shift the formula gives 221.8, 0.8% above WMAP's 220.1. Without it, the
     answer is 37% too high: the angle alone would put the peak at 302. Page et al. use the shift
     as l_peak = l_A (1 - phi_1), with phi_1 = 0.265 +- 0.006 from Doran and Lilley's fits for WMAP's
-    parameters; it is applied that way here, to Planck's angle.
+    parameters; it is applied that way here, to Planck's angle. The shift is itself a fit, tuned to
+    models of where the peaks fall, so this agreement is not independent: what it shows is that the
+    angle and the shift together land on the peak, and that the angle alone does not.
     """
     naive = pi / angle_measured
     return (
@@ -567,9 +592,18 @@ def the_first_peak_is_at_220_and_not_at_302():
 
 
 @theorem
-def the_spots_hold_the_sky_flat_to_two_thousandths():
-    """Planck with BAO: 0.0007 +- 0.0019. The CMB alone gave -0.044, which lensing took away."""
-    return flat_space(curvature_measured) and not flat_space(exact("-0.044"))
+def the_spots_hold_the_sky_flat_to_a_hundredth():
+    """Planck with BAO: 0.0007 +- 0.0019, so its bounds (3 errors, up to 0.0064) are under 0.01.
+
+    That is what `flat_space` asks, and all that is tested: 0.0019 is the error of the
+    measurement, not a limit that the theorem holds it to. The CMB alone gave -0.044, which
+    lensing took away.
+    """
+    return (
+        flat_space(curvature_measured)
+        and abs(curvature_measured).most < exact("1/100")
+        and not flat_space(exact("-0.044"))
+    )
 
 
 @theorem

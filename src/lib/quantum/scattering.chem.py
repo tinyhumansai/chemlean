@@ -44,9 +44,30 @@ def _need(**values):
             raise ChemError(f"the {name} must be above zero: it is {x}")
 
 
+def _in(unit, **values):
+    """Refuse a value that is not a quantity in `unit`, or in a unit of its kind."""
+    want = quantity(f"1 {unit}").dimension
+    for name, x in values.items():
+        if not (isinstance(x, Quantity) and x.dimension == want):
+            raise ChemError(f"the {name} must be a quantity in {unit} or a unit of its kind: {x!r}")
+
+
+def _waves(shifts):
+    """Refuse a list of shifts that has nothing in it, since no wave means no area."""
+    if not shifts:
+        raise ChemError("the shifts need at least one partial wave: the list is empty")
+
+
 def _above_zero(*values):
     """Whether every value is above zero. It never raises, so that a range can use it."""
     return all(x > 0 * x for x in values)
+
+
+def _plain(x):
+    """Whether x is a number with no unit. It never raises, so that a range can use it."""
+    if isinstance(x, Quantity):
+        return x.dimension == pi.dimension
+    return isinstance(x, int | type(exact(1))) and not isinstance(x, bool)
 
 
 def _a_direction(angle):
@@ -119,14 +140,22 @@ def _follow_hard_ball(orbital, k, a):
 
 
 def _not_too_close(orbital, k, a):
-    """The orbital is from 0 to 6, and the ball is not too small for the steps: k a is at least a
-    third of the orbital number."""
-    return (
-        isinstance(orbital, int)
-        and 0 <= orbital <= 6
-        and _above_zero(k, a)
-        and k * a * 3 >= orbital
-    )
+    """The orbital is from 0 to 6, the ball is not too small for the steps (k a is at least a third
+    of the orbital number), and tan(delta) is not nearly 0 or infinite: past k a = orbital + 1 the
+    free waves j and n must both be above 1/20 in size.
+
+    Where j or n is zero, the shift is zero or infinite, and the steps' own error is a large share
+    of it. At 1e-5 from such a point the gap is 1.3e-5.
+    """
+    if not (isinstance(orbital, int) and 0 <= orbital <= 6 and _above_zero(k, a)):
+        return False
+    x = k * a
+    if not _plain(x) or x * 3 < orbital:
+        return False
+    if x <= orbital + 1:
+        return True
+    j, n = _riccati(orbital, x)
+    return abs(j) > exact("1/20") and abs(n) > exact("1/20")
 
 
 @reduction(
@@ -230,12 +259,14 @@ def _sin_squared(t):
 def area_of_partial_waves(shifts, k):
     """The total area: 4 pi / k^2 times the sum of (2 l + 1) sin^2(delta), from each tan(delta)."""
     _need(k=k)
+    _waves(shifts)
     return 4 * pi / k**2 * sum((2 * m + 1) * _sin_squared(t) for m, t in enumerate(shifts))
 
 
 def forward_part_in_step(shifts, k):
     """Im f(0), the part of the forward wave that is in step with the beam: the same sum over k."""
     _need(k=k)
+    _waves(shifts)
     return sum((2 * m + 1) * _sin_squared(t) for m, t in enumerate(shifts)) / k
 
 
@@ -256,6 +287,7 @@ def area_by_angle(shifts, k, slices=60):
     and 1.2e-6 at 30 slices for each, so fewer slices are refused.
     """
     _need(k=k)
+    _waves(shifts)
     if not isinstance(slices, int) or slices < 2 or slices % 2:
         raise ChemError(f"Simpson's rule needs an even number of slices, 2 or more: it is {slices}")
     if slices < 15 * len(shifts):
@@ -283,16 +315,29 @@ def optical_theorem(area, k, forward):
 
 
 def _slow_and_short(area, k, length, reach):
-    """The wave is slow: k times the scattering length and k times the reach are both below 1/10."""
-    return _above_zero(k, reach) and k * abs(length) < _tenth and k * reach < _tenth
+    """The wave is slow: k times the scattering length is below 1/20 and k times the reach is below
+    1/10, and the length is not far below the reach: at least 50 k^2 reach^3.
+
+    Where the length is nearly zero, the shape of the force decides the area: it goes as k^4 and not
+    as the length squared. For a well the area was 77 times 4 pi a^2 at k a = 0.05 and a length of
+    4e-5 nm.
+    """
+    if not (_above_zero(k, reach) and _plain(k * length) and _plain(k * reach)):
+        return False
+    return (
+        k * abs(length) < exact("1/20")
+        and k * reach < _tenth
+        and abs(length) >= 50 * k**2 * reach**3
+    )
 
 
 @law(when=_slow_and_short)
 def low_energy_area(area, k, length, reach):
     """At low energy only the s-wave is scattered, and the area is 4 pi a^2 (to 2%).
 
-    The next terms are (k a)^2 / 3 and k^2 a r, at most 0.3% and 1% where k a and k r are below
-    1/10, so 2% leaves room.
+    The next terms are (k a)^2 and k^2 a r, at most 0.25% and 1% where k a is below 1/20 and k r is
+    below 1/10, and the shape of the force adds at most 0.7% where the length is at least
+    50 k^2 r^3, so 2% leaves room.
 
     A hard ball of radius a has scattering length a, so its area is four times its shadow.
     """
@@ -326,6 +371,10 @@ def screened_charge_area(coupling, energy, reduced_mass, angle, screening):
     It is (2 m C / hbar^2)^2 / (q^2 + 1 / L^2)^2, where C = Z1 Z2 e^2 / (4 pi eps0) and
     q = 2 k sin(angle / 2) says how much the wave is bent.
     """
+    _in("J m", coupling=coupling)
+    _in("J", energy=energy)
+    _in("kg", reduced_mass=reduced_mass)
+    _in("m", screening=screening)
     _need(energy=energy, reduced_mass=reduced_mass, screening=screening)
     _a_direction(angle)
     k = sqrt(2 * reduced_mass * energy) / _hbar
@@ -334,14 +383,27 @@ def screened_charge_area(coupling, energy, reduced_mass, angle, screening):
 
 
 def rutherford_area(coupling, energy, angle):
-    """Rutherford's area per solid angle: (C / (4 E))^2 / sin^4(angle / 2)."""
+    """Rutherford's area per solid angle: (C / (4 E))^2 / sin^4(angle / 2).
+
+    This is for two particles that differ. For two identical ones, see `rutherford`.
+    """
+    _in("J m", coupling=coupling)
+    _in("J", energy=energy)
     _need(energy=energy)
     _a_direction(angle)
     return (coupling / (4 * energy)) ** 2 / sin(angle / 2) ** 4
 
 
-def _far_and_weak(area, coupling, energy, reduced_mass, angle, screening):
-    """The screen is wide, q L above 20, and Born holds: C / (hbar v) is below 1/10."""
+def _far_and_weak(area, coupling, energy, reduced_mass, angle, screening, identical):
+    """The two particles differ, the screen is wide (q L above 20), and Born holds: C / (hbar v) is
+    below 1/10.
+
+    Two identical particles follow Mott's formula instead, which has a second term for the partner
+    that recoils, and a third from the exchange of the two. At 60 degrees, with C / (hbar v) of
+    0.07, it gives 22% less than Rutherford for spin 1/2, and at 120 degrees 7 times as much.
+    """
+    if identical is not False:
+        return False
     if not _above_zero(energy, reduced_mass, screening) or not 0 < middle(angle) <= middle(pi):
         return False
     k = sqrt(2 * reduced_mass * energy) / _hbar
@@ -350,10 +412,12 @@ def _far_and_weak(area, coupling, energy, reduced_mass, angle, screening):
 
 
 @law(when=_far_and_weak)
-def rutherford(area, coupling, energy, reduced_mass, angle, screening):
+def rutherford(area, coupling, energy, reduced_mass, angle, screening, identical):
     """A screened charge, seen from well inside its screen, scatters as Rutherford says (to 1%).
 
-    The screen costs a factor (1 + 1 / (q L)^2)^-2, which is 0.5% at the edge q L = 20.
+    The screen costs a factor (1 + 1 / (q L)^2)^-2, which is 0.5% at the edge q L = 20. The two
+    particles must differ, so `identical` must be False: the case of two identical ones is not
+    covered, and is refused.
     """
     return abs(area / rutherford_area(coupling, energy, angle) - 1) < exact("1/100")
 
@@ -364,6 +428,8 @@ def deuteron_binding(triplet_length, triplet_range, reduced_mass):
     The expansion k cot(delta) = -1/a + r k^2 / 2 has a pole at k = i kappa, so that
     kappa = (1 - sqrt(1 - 2 r / a)) / r, and the energy is hbar^2 kappa^2 / (2 m).
     """
+    _in("m", triplet_length=triplet_length, triplet_range=triplet_range)
+    _in("kg", reduced_mass=reduced_mass)
     _need(triplet_length=triplet_length, triplet_range=triplet_range, reduced_mass=reduced_mass)
     if middle(2 * triplet_range) >= middle(triplet_length):
         raise ChemError(
@@ -380,6 +446,7 @@ def spin_averaged_area(triplet_length, singlet_length):
 
 def slow_neutron_wavenumber(energy):
     """The relative wavenumber of a neutron of this energy that hits a proton at rest."""
+    _in("J", energy=energy)
     _need(energy=energy)
     wavelength = _matter_waves.wavelength_at_energy(_neutron.mass, energy)
     return 2 * pi / wavelength * _proton.mass / (_proton.mass + _neutron.mass)
@@ -403,15 +470,21 @@ def a_hard_ball_turns_an_s_wave_back_by_ka():
 
 @theorem
 def the_centrifugal_barrier_keeps_high_orbitals_out():
-    """At ka = 1/2, tan(delta) of orbital l is about -(ka)^(2l+1) / ((2l+1)!! (2l-1)!!)."""
+    """At ka = 1/2, tan(delta) of orbital l falls by more than 10 and then 30 times as l goes up.
+
+    The leading term, -(ka)^(2l+1) / ((2l+1)!! (2l-1)!!), is the start of a series in (ka)^2. At
+    ka = 1/10 it is 0.60% off for orbital 1 and 0.26% for orbital 2, and the check allows 1%. At
+    ka = 1/2 it is 14.6% off for orbital 1 and 6.3% for orbital 2, so it is not used there.
+    """
     # The orbital 2 case is too close to the ball for the formula's range, so its steps are used.
     t = [hard_ball_tan_shift(m, _one_per_nm, _nm / 2) for m in range(2)]
     t.append(hard_ball_tan_shift.raw(2, _one_per_nm, _nm / 2))
+    slow = [hard_ball_tan_shift.raw(m, _one_per_nm, _nm / 10) for m in (1, 2)]
     return (
         abs(t[0]) > abs(t[1]) * 10
         and abs(t[1]) > abs(t[2]) * 30
-        and abs(t[1] + exact("1/24")) < abs(t[1]) * exact("0.15")
-        and abs(t[2] + exact("1/1440")) < abs(t[2]) * exact("0.15")
+        and abs(slow[0] + exact("1/3000")) < abs(slow[0]) * exact("0.01")
+        and abs(slow[1] + exact("1/4500000")) < abs(slow[1]) * exact("0.01")
     )
 
 
@@ -443,36 +516,54 @@ def the_scattering_length_is_minus_the_slope_of_the_well_shift_at_zero_energy():
 
 
 @theorem
-def the_steps_are_not_trusted_near_a_resonance_or_very_close_to_a_big_orbital():
-    """Near a resonance, or very close to a big orbital, steps and formula differ by over 1e-5.
+def the_steps_are_not_trusted_near_a_resonance_a_pole_a_zero_or_a_small_ball():
+    """Near a resonance, a pole or zero of tan(delta), or a small ball, steps and formula differ.
 
     A well with K a = 3 pi / 2 binds a state at zero energy, and tan(delta) is infinite there. A
     ball much smaller than the orbital's reach has a wave that is almost zero where the steps start.
+    The s-wave of a ball has tan(delta) = -tan(ka), which is infinite at ka = pi/2 and zero at
+    ka = pi. There the gap is 3.5e-5 and 1.8e-5, above 1e-5, so the range leaves them out.
     """
     k, depth = quantity("0.01 nm^-1"), quantity("4.7124 nm^-1")
     ball = (3, _one_per_nm, _nm / 10)
+    pole, zero = (0, _one_per_nm, quantity("1.5708 nm")), (0, _one_per_nm, quantity("3.1416 nm"))
     return (
         not square_well_tan_shift.applies(k, depth, _nm)
         and square_well_tan_shift.gap(k, depth, _nm) > exact("1e-5")
         and not hard_ball_tan_shift.applies(*ball)
         and hard_ball_tan_shift.gap(*ball) > exact("1e-5")
+        and not hard_ball_tan_shift.applies(*pole)
+        and hard_ball_tan_shift.gap(*pole) > exact("1e-5")
+        and not hard_ball_tan_shift.applies(*zero)
+        and hard_ball_tan_shift.gap(*zero) > exact("1e-5")
         and square_well_tan_shift.applies(k, 2 * _one_per_nm, _nm)
         and hard_ball_tan_shift.applies(3, _one_per_nm, _nm)
+        and hard_ball_tan_shift.applies(0, _one_per_nm, quantity("1.4 nm"))
     )
 
 
 @theorem
 def a_slow_wave_sees_the_area_four_pi_a_squared():
-    """A hard ball and a well, both at k a = 1/50, give 4 pi a^2 to 2%."""
+    """A hard ball and a well, both at k a = 1/50, give 4 pi a^2 to 2%.
+
+    A well that has almost no scattering length (k0 a = 4.4961, the length is 0.012 nm) is outside
+    the range: its area is 1.07 times 4 pi a^2 at k a = 0.05 from the shape of the force, and 105
+    times at a length of 4.5e-5 nm.
+    """
     k = quantity("0.02 nm^-1")
     ball = area_of_partial_waves([hard_ball_tan_shift(0, k, _nm)], k)
     well = area_of_partial_waves([square_well_tan_shift(k, _one_per_nm, _nm)], k)
     length = scattering_length(_one_per_nm, _nm)
+    wide, zero = quantity("0.05 nm^-1"), quantity("4.4934 nm^-1")
+    faint = scattering_length(zero + quantity("1e-5 nm^-1"), _nm)
+    faint_area = area_of_partial_waves([square_well_tan_shift.formula(wide, zero, _nm)], wide)
     return (
         low_energy_area.applies(ball, k, _nm, _nm)
         and low_energy_area(ball, k, _nm, _nm)
         and low_energy_area(well, k, length, _nm)
         and not low_energy_area(well, k, length * 2, _nm)
+        and not low_energy_area.applies(faint_area, wide, faint, _nm)
+        and faint_area > 4 * pi * faint**2 * 10
     )
 
 
@@ -509,40 +600,48 @@ def born_follows_a_shallow_well_and_fails_a_deep_one():
     )
 
 
-def _proton_pair():
-    charge = _proton.charge * _constants.elementary_charge
+def _positron_and_proton():
+    """A positron and a proton, which differ, at 10 keV of relative energy."""
+    positron, charge = _particles.positron, _proton.charge * _constants.elementary_charge
     coupling = _electrostatics.potential_energy(charge, charge, _nm) * _nm
-    return charge, coupling, quantity("2.5 MeV"), _proton.mass / 2
+    reduced = positron.mass * _proton.mass / (positron.mass + _proton.mass)
+    return charge, coupling, quantity("10 keV"), reduced
 
 
 @theorem
-def a_screened_proton_pair_scatters_as_rutherford_well_inside_its_screen():
-    """Two protons at 2.5 MeV, with a screen 100 wavelengths wide: 1 / sin^4 to 1%, and 9 to 1."""
-    _, coupling, energy, reduced = _proton_pair()
+def a_screened_charge_scatters_as_rutherford_well_inside_its_screen():
+    """A positron and a proton at 10 keV, with a screen 100 wavelengths wide: 1 / sin^4 to 1%.
+
+    The ratio of the areas at 60 and 120 degrees is 9 to 1. The two particles differ. Two protons
+    would not do: for identical ones the area is Mott's, which is not this one.
+    """
+    _, coupling, energy, reduced = _positron_and_proton()
     k = sqrt(2 * reduced * energy) / _hbar
 
     def case(angle, screen):
         area = screened_charge_area(coupling, energy, reduced, angle, screen)
-        return area, coupling, energy, reduced, angle, screen
+        return area, coupling, energy, reduced, angle, screen, False
 
     sixty, hundred_twenty, close = (
         case(pi / 3, 100 / k),
         case(2 * pi / 3, 100 / k),
         case(pi / 3, 1 / k),
     )
+    identical = (*sixty[:-1], True)
     return (
         rutherford(*sixty)
         and rutherford(*hundred_twenty)
         and abs(sixty[0] / hundred_twenty[0] - 9) < exact("0.01")
         and not rutherford.applies(*close)
         and abs(close[0] / rutherford_area(coupling, energy, pi / 3) - 1) > exact("1/10")
+        and not rutherford.applies(*identical)
     )
 
 
 @theorem
 def rutherford_head_on_is_a_sixteenth_of_the_closest_approach_squared():
     """At 180 degrees the area is (d / 4)^2, where d = C / E is how near the charges come."""
-    charge, coupling, energy, _ = _proton_pair()
+    charge, coupling, energy, _ = _positron_and_proton()
     closest = _electrostatics.closest_approach(charge, charge, energy)
     return agrees(rutherford_area(coupling, energy, pi), (closest / 4) ** 2)
 
@@ -648,7 +747,7 @@ def a_size_that_is_not_above_zero_is_outside_every_range():
         and square_well_tan_shift.applies(quantity("1e-2 nm^-1"), quantity("1e-1 nm^-1"), _nm)
         and not low_energy_area.applies(0 * _nm**2, -k / 100, _nm, _nm)
         and not born_shift.applies(0, k, -k / 4, _nm)
-        and not rutherford.applies(0, coupling, energy, mass, angle, _nm)
-        and not rutherford.applies(0, coupling, -energy, mass, angle, _nm)
-        and not rutherford.applies(0, coupling, energy, mass, 0 * angle, _nm)
+        and not rutherford.applies(0, coupling, energy, mass, angle, _nm, False)
+        and not rutherford.applies(0, coupling, -energy, mass, angle, _nm, False)
+        and not rutherford.applies(0, coupling, energy, mass, 0 * angle, _nm, False)
     )

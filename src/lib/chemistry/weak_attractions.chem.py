@@ -16,6 +16,7 @@ _k = _constants.coulomb
 _kt = _constants.boltzmann
 _hbar = _constants.reduced_planck
 _electrostatics = use("electrostatics")
+_simulation = use("simulation")
 _gases = use("gases")
 
 # One debye is 1e-21 / c coulomb metres.
@@ -36,6 +37,24 @@ def _dot(a, b):
     return sum(x * y for x, y in zip(a, b, strict=True))
 
 
+def _direction(name, u):
+    """Refuse a direction without three components, or not one unit long, and say which one."""
+    if not isinstance(u, (tuple, list)) or len(u) != 3:
+        raise ChemError(f"the {name} must have 3 components, x, y and z: it is {u}")
+    if not _one_unit_long(u):
+        raise ChemError(f"the {name} must be one unit long: divide {u} by its length")
+
+
+def _one_unit_long(u):
+    """Whether a direction has length 1, to a thousandth, so that rounded components will do."""
+    return abs(_simulation.middle(_dot(u, u)) - 1) < exact("1/500")
+
+
+def _leading_term(u1, u2):
+    """The factor u1.u2 - 3 u1z u2z of the energy of two point dipoles."""
+    return _dot(u1, u2) - 3 * u1[2] * u2[2]
+
+
 # Dipoles: charges at rest, added up.
 
 
@@ -43,8 +62,10 @@ def point_dipoles(q, d, u1, u2, r):
     """The energy of two small dipoles, each a charge q and -q a distance d apart, along unit
     vectors u1 and u2, with the second one a distance r away along the third axis."""
     _above_zero(length=d, distance=r)
+    _direction("first direction", u1)
+    _direction("second direction", u2)
     p = q * d
-    return _k * p * p / r**3 * (_dot(u1, u2) - 3 * u1[2] * u2[2])
+    return _k * p * p / r**3 * _leading_term(u1, u2)
 
 
 def _add_up_four_charges(q, d, u1, u2, r):
@@ -61,8 +82,19 @@ def _add_up_four_charges(q, d, u1, u2, r):
 
 
 def _far_apart(q, d, u1, u2, r):
-    """The dipoles are at least 20 times further apart than the length of each one."""
-    return r > 20 * d
+    """The dipoles are more than 20 lengths apart, and u1.u2 - 3 u1z u2z is at least a half.
+
+    The point formula is the first term of a sum, wrong by about (d / r)^2 of the size of a pair
+    at its strongest. Where that first term nearly vanishes, as for two parallel dipoles at 54.7
+    degrees from the line between them, the next term is all that is left and the formula fails:
+    there the gap was 1.0, and 3 degrees away 1.15%. A half keeps the gap under 0.42%: 0.41% was
+    the most in a scan of 400,000 directions at 20 lengths, with both dipoles in one plane near 45
+    degrees. A direction that is not one unit long is out of the range.
+    """
+    for u in (u1, u2):
+        if not isinstance(u, (tuple, list)) or len(u) != 3 or not _one_unit_long(u):
+            return False
+    return d > 0 * d and r > 20 * d and abs(_leading_term(u1, u2)) >= exact("1/2")
 
 
 @reduction(
@@ -77,6 +109,22 @@ def _far_apart(q, d, u1, u2, r):
             (exact("3/5"), 0, exact("4/5")),
             (0, exact("3/5"), exact("4/5")),
             quantity("3.5 nm"),
+        ),
+        # The leading term is 0.556, near the least that the range allows, at the edge in distance.
+        (
+            quantity("1.6e-19 C"),
+            quantity("0.1 nm"),
+            (exact("12/13"), 0, exact("5/13")),
+            (exact("12/13"), 0, exact("5/13")),
+            quantity("2.0001 nm"),
+        ),
+        # The worst that was found: 45 degrees, where the leading term is -0.502.
+        (
+            quantity("1.6e-19 C"),
+            quantity("0.1 nm"),
+            (exact("696/985"), 0, exact("697/985")),
+            (exact("696/985"), 0, exact("697/985")),
+            quantity("2.0001 nm"),
         ),
     ],
     within=exact("0.005"),
@@ -123,7 +171,10 @@ def _turn_in_every_direction(p1, p2, temperature, r):
 
 
 def _warm(p1, p2, temperature, r):
-    """The energy of two dipoles side by side is under a fifth of kT."""
+    """The distance and the temperature are above zero, and the energy of two dipoles side by side
+    is under a fifth of kT."""
+    if not (r > 0 * r and temperature > 0 * temperature):
+        return False
     return 5 * _k * p1 * p2 / r**3 < _kt * temperature
 
 
@@ -142,8 +193,9 @@ def keesom(p1, p2, temperature, r):
 
     Approximate: it keeps only the first term in (energy / kT), so it holds when the pull is
     small against heat. Colder or closer, dipoles lock in line and it fails.
-    At the edge of the range, whatever the dipoles or the heat, the grid of directions gives 0.5%
-    below the formula, so `within` is twice that.
+    At the edge of the range, whatever the dipoles or the heat, the grid of 24 steps gives 0.5%
+    below the formula, so `within` is twice that. Most of that is the next order of the physics,
+    which a finer grid does not remove: it is 0.38% with 96 steps, and the grid adds the rest.
     """
     _above_zero(distance=r)
     return -keesom_c6(p1, p2, temperature) / r**6
@@ -348,26 +400,27 @@ def weak_pull(molecule_, temperature):
 def a_distance_or_a_temperature_of_zero_or_less_is_refused():
     """A negative distance gave an energy; zero or less is refused with what to change.
 
-    Outside their ranges, the reductions refuse a case in their own words, and a range that
-    holds for a negative distance (`keesom`) meets the same refusal from the formula.
+    A reduction is silent outside its range, so a negative distance is outside the range of
+    `keesom` and it is the formula that refuses it. A direction with two components is refused too.
     """
     p, r = 2 * _debye, quantity("1 nm")
     sigma, eps = quantity("0.335 nm"), quantity("2e-21 J")
     nothing = quantity("0 K")
     refusals = (
         lambda: keesom_c6(p, p, nothing),
-        lambda: keesom(p, p, _room, -r),
+        lambda: keesom.formula(p, p, _room, -r),
         lambda: point_dipoles(_e, quantity("0.1 nm"), (0, 0, 1), (0, 0, 1), -r),
         lambda: lennard_jones_energy(eps, sigma, -sigma),
         lambda: lennard_jones_energy(eps, 0 * sigma, sigma),
+        lambda: point_dipoles(_e, quantity("0.1 nm"), (0, 1), (0, 0, 1), r),
     )
     refused = 0
     for ask in refusals:
         try:
             ask()
         except ChemError as error:
-            refused += "must be above zero" in str(error)
-    return refused == len(refusals)
+            refused += "must be above zero" in str(error) or "3 components" in str(error)
+    return refused == len(refusals) and not keesom.applies(p, p, _room, -r)
 
 
 @theorem
@@ -386,6 +439,16 @@ def dipoles_closer_than_20_lengths_are_not_points():
     return not dipole_dipole.applies(*case) and abs(
         dipole_dipole.raw(*case) / dipole_dipole.formula(*case) - 1
     ) > exact("0.05")
+
+
+@theorem
+def dipoles_whose_leading_term_vanishes_are_not_points():
+    """Two parallel dipoles at 54.7 degrees from the line between them have no first term, so the
+    point formula says 0 and the charges do not: the range refuses them."""
+    sin, cos = exact("0.8164965809"), exact("0.5773502692")  # tan^2 = 2, to ten digits
+    u = (sin, 0, cos)
+    case = quantity("1.6e-19 C"), quantity("0.1 nm"), u, u, quantity("2.0001 nm")
+    return not dipole_dipole.applies(*case) and dipole_dipole.gap(*case) > exact("0.5")
 
 
 @theorem

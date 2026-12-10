@@ -42,6 +42,20 @@ def _above_zero(**values):
             raise ChemError(f"the {name} must be above zero: it is {value}")
 
 
+def _check_shape(ligand_charge, r2, r4):
+    """Refuse a ligand charge that is not above zero, and a mean r^2 whose square is above <r^4>.
+
+    The mean of r^2 squared cannot pass the mean of r^4 (Cauchy-Schwarz), so such numbers are no
+    electron.
+    """
+    if isinstance(ligand_charge, Quantity) or not ligand_charge > 0:
+        raise ChemError(
+            f"the ligand charge must be above zero, in units of e: it is {ligand_charge}"
+        )
+    if r2**2 > r4:
+        raise ChemError(f"mean r^2 squared cannot be above mean r^4: it is {r2**2} against {r4}")
+
+
 def _not_below_zero(**values):
     """Refuse a mean radius power that is less than none."""
     for name, value in values.items():
@@ -115,6 +129,7 @@ def _add_up_the_charges(geometry, ligand_charge, distance, r2, r4):
         raise ChemError(f"unknown arrangement {geometry!r}: use 'octahedral' or 'tetrahedral'")
     _above_zero(distance=distance)
     _not_below_zero(mean_r2=r2, mean_r4=r4)
+    _check_shape(ligand_charge, r2, r4)
     scale = _k() * ligand_charge / distance
     radial = {2: r2 / distance**2, 4: r4 / distance**4}
     energy = {n: scale * len(_DIRECTIONS[geometry]) for n in _NAMES}
@@ -139,11 +154,14 @@ def _add_up_the_charges(geometry, ligand_charge, distance, r2, r4):
 
 
 def _inside(geometry, ligand_charge, distance, r2, r4):
-    """The d electron stays inside the ligands: its mean r^4 is below distance^4.
+    """The d electron stays inside the ligands: its mean r^4 is below distance^4, and the numbers
+    are those of an electron, with a ligand charge above zero and mean r^2 squared under mean r^4.
 
     A rough test. The series in r / a holds only for r < a, and a d orbital has a tail beyond it.
     """
-    return r4 < distance**4
+    if isinstance(ligand_charge, Quantity) or not ligand_charge > 0:
+        return False
+    return r2**2 <= r4 < distance**4
 
 
 @reduction(
@@ -164,11 +182,17 @@ def field_splitting(geometry, ligand_charge, distance, r2, r4):
 
     A tetrahedron with the same ligands at the same distance gives -4/9 of that, with the e
     orbitals below. <r^2> drops out in both. A ligand has charge -z e at distance a.
+
+    Both sides expand the same potential of point charges in powers of r / a, so their agreement
+    checks the algebra and not the range: it does not show that the series holds for a real d
+    orbital, and nothing here compares it with a measured gap. The charge must be above zero, and
+    <r^2> squared cannot be above <r^4>.
     """
     if geometry not in _DIRECTIONS:
         raise ChemError(f"unknown arrangement {geometry!r}: use 'octahedral' or 'tetrahedral'")
     _above_zero(distance=distance)
-    _not_below_zero(mean_r4=r4)
+    _not_below_zero(mean_r2=r2, mean_r4=r4)
+    _check_shape(ligand_charge, r2, r4)
     factor = exact("5/3") if geometry == "octahedral" else exact("-20/27")
     return factor * _k() * ligand_charge * r4 / distance**5
 
@@ -186,10 +210,37 @@ _LEVELS = {  # (orbitals below, their energy / gap, orbitals above, their energy
 }
 
 
+# The rows that are covered: the d shell is (n - 1, 2) and the s shell (n, 0), by atomic number.
+# Calcium and strontium are in, with no d electrons, for the d0 ions next to the d block.
+_ROWS = ((20, 30, 4), (38, 48, 5), (72, 80, 6))
+
+
+def _outer(atom):
+    """The s and d electrons of a d-block atom, from its own shells: 3d and 4s, 4d and 5s, or
+    5d and 6s. Anything else is refused."""
+    number = _isotopes.atomic_number(atom)
+    for first, last, n in _ROWS:
+        if first <= number <= last:
+            filled = _shells.configuration(atom)
+            return filled.get((n - 1, 2), 0) + filled.get((n, 0), 0)
+    raise ChemError(
+        f"{atom} is not in the d block that is covered (Ca to Zn, Sr to Cd, Hf to Hg): "
+        "no d electrons are counted for it"
+    )
+
+
 def d_count(atom, charge):
-    """The d electrons of a first-row metal ion: the s electrons leave first."""
-    filled = _shells.configuration(atom)
-    return filled.get((3, 2), 0) + filled.get((4, 0), 0) - charge
+    """The d electrons of an ion of a d-block metal, by its own shells: the s electrons leave first.
+
+    Covered: Ca to Zn, Sr to Cd, and Hf to Hg. The charge is from 0 up and leaves 0 to 10 electrons,
+    and a metal of group 12 keeps its full d shell, so its charge is at most 2.
+    """
+    count = _outer(atom) - charge
+    if not isinstance(charge, int) or charge < 0 or not 0 <= count <= 10:
+        raise ChemError(f"{atom} with charge {charge} leaves {count} d electrons: use 0 to 10")
+    if _isotopes.atomic_number(atom) in (30, 48, 80) and charge > 2:
+        raise ChemError(f"the charge of {atom} is at most 2, for it keeps a full d shell: {charge}")
+    return count
 
 
 def _unpaired(orbitals, electrons):
@@ -245,8 +296,11 @@ def field_energy(geometry, d, gap, pairing):
 
 
 def _there_is_a_choice(geometry, d, gap, pairing, seen):
-    """The ion is octahedral with 4 to 7 d electrons, the only counts that can fill either way."""
-    return geometry == "octahedral" and 4 <= d <= 7
+    """The ion is octahedral with 4 to 7 d electrons, the only counts that can fill either way,
+    and its gap is not within 10% of the pairing energy, which is no test."""
+    if geometry != "octahedral" or not 4 <= d <= 7:
+        return False
+    return abs(gap - pairing) > pairing / 10
 
 
 @law(when=_there_is_a_choice)
@@ -298,7 +352,10 @@ _GIVES = {"CO": 2, "C5H5": 5, "CN": 1, "H2O": 2}
 
 
 def count_electrons(metal, ligands, charge=0, metal_bonds=0):
-    """The electrons around a first-row metal: its own, the ligands', and one per metal bond."""
+    """The electrons around a d-block metal: its own s and d electrons, the ligands', and one per
+    metal bond. Covered: Ca to Zn, Sr to Cd, and Hf to Hg, counted by their own shells."""
+    if not ligands:
+        raise ChemError("a complex needs at least one ligand, such as CO")
     for name in ligands:
         if name not in _GIVES:
             raise ChemError(
@@ -306,14 +363,22 @@ def count_electrons(metal, ligands, charge=0, metal_bonds=0):
             )
     if metal_bonds < 0:
         raise ChemError(f"metal_bonds cannot be below zero: it is {metal_bonds}")
-    own = _shells.configuration(metal)
-    outer = own.get((3, 2), 0) + own.get((4, 0), 0)
+    outer = _outer(metal)
     return outer + sum(map(_GIVES.get, ligands)) - charge + metal_bonds
 
 
 def _only_pi_acids(metal, ligands, charge, metal_bonds):
-    """Every ligand is a pi acid: carbon monoxide, cyclopentadienyl, or cyanide."""
-    return all(name in ("CO", "C5H5", "CN") for name in ligands)
+    """Every ligand is a pi acid, carbon monoxide, cyclopentadienyl, or cyanide, around a d-block
+    metal: the rule is a tendency, and V(CO)6, ferrocenium and flat [Ni(CN)4]2- break it."""
+    try:
+        _outer(metal)
+    except ChemError:
+        return False
+    return (
+        len(ligands) > 0
+        and all(name in ("CO", "C5H5", "CN") for name in ligands)
+        and metal_bonds >= 0
+    )
 
 
 @law(when=_only_pi_acids)
@@ -425,16 +490,20 @@ def ligands_rank_the_same_on_two_metals_but_cyanide_breaks_a_product_rule():
 
 @theorem
 def the_quadrupole_term_cancels_in_both_shapes():
-    """Without <r^4> nothing splits the d orbitals: the <r^2> term sums to zero over the ligands.
+    """Taking the <r^2> term out leaves the gap as it was: it sums to zero over the ligands.
 
-    The remaining doubt is that of the constants; it is under 1% of the gap that <r^4> gives.
+    With <r^2> at 5e-21 m^2 or at nothing, the gap differs by under a millionth. The remaining
+    doubt is that of the constants.
     """
-    a, r2 = quantity("0.2 nm"), quantity("5e-21 m^2")
-    return all(
-        abs(_add_up_the_charges(g, 1, a, r2, quantity("0 m^4")))
-        < abs(_add_up_the_charges(g, 1, a, r2, quantity("4e-41 m^4"))) / 100
+    a, r4 = quantity("0.2 nm"), quantity("4e-41 m^4")
+    both = [
+        (
+            _add_up_the_charges(g, 1, a, quantity("5e-21 m^2"), r4),
+            _add_up_the_charges(g, 1, a, quantity("0 m^2"), r4),
+        )
         for g in _DIRECTIONS
-    )
+    ]
+    return all(abs(with_r2 - without) < abs(without) / 10**6 for with_r2, without in both)
 
 
 @theorem
@@ -526,12 +595,15 @@ def the_levels_keep_their_centre_and_one_electron_drops_by_two_fifths_or_three_f
 
 @theorem
 def the_spin_law_is_silent_where_there_is_no_choice():
-    """A d3 ion can only fill t_2g, and tetrahedral cases are not covered; d6 octahedral is."""
+    """A d3 ion can only fill t_2g, and tetrahedral cases are not covered; d6 octahedral is.
+    A gap within 10% of the pairing energy is no test either."""
     gap, pairing = quantity("10000 cm^-1"), quantity("20000 cm^-1")
     return (
         not spin_follows_the_gap.applies("octahedral", 3, gap, pairing, 3)
         and not spin_follows_the_gap.applies("tetrahedral", 6, gap, pairing, 4)
         and spin_follows_the_gap.applies("octahedral", 6, gap, pairing, 4)
+        and not spin_follows_the_gap.applies("octahedral", 6, pairing * exact("1.05"), pairing, 0)
+        and spin_follows_the_gap.applies("octahedral", 6, pairing * exact("1.2"), pairing, 0)
     )
 
 
@@ -638,6 +710,28 @@ def the_rule_fails_for_vanadium_carbonyl_ferrocenium_and_flat_nickel_cyanide():
         and count_electrons(V, ("CO",) * 6) == 17
         and count_electrons(Fe, ("C5H5",) * 2, 1) == 17
         and count_electrons(Ni, ("CN",) * 4, -2) == 16
+    )
+
+
+@theorem
+def second_and_third_row_metals_are_counted_by_their_own_shells():
+    """Rh(3+) is d6 and Pd(2+) d8 (4d, not 3d); Mo(CO)6 and W(CO)6 have 18 electrons.
+
+    Oxygen is no metal, and Zn with a charge of 4 would open a full d shell: both are refused.
+    """
+    refused = 0
+    for ask in (lambda: d_count(O, 2), lambda: d_count(Zn, 4), lambda: count_electrons(Fe, ())):
+        try:
+            ask()
+        except ChemError:
+            refused += 1
+    return (
+        (d_count(Rh, 3), d_count(Pd, 2), d_count(W, 6)) == (6, 8, 0)
+        and eighteen_electrons(Mo, ("CO",) * 6, 0, 0)
+        and eighteen_electrons(W, ("CO",) * 6, 0, 0)
+        and not eighteen_electrons.applies(O, ("CO",) * 6, 0, 0)
+        and not eighteen_electrons.applies(Fe, (), 0, 0)
+        and refused == 3
     )
 
 

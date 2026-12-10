@@ -333,7 +333,30 @@ def _listed(metal, acid):
     return metal in _TABLE and acid in _TABLE
 
 
-@law(when=_listed)
+_METALS = (
+    "Ag+/Ag",
+    "Au3+/Au",
+    "Cu2+/Cu",
+    "Zn2+/Zn",
+    "Fe2+/Fe",
+    "Pb2+/Pb",
+    "Mg2+/Mg",
+    "Al3+/Al",
+    "Ni2+/Ni",
+    "Cr3+/Cr",
+    "Cr2+/Cr",
+    "Hg2+/Hg",
+    "Cu+/Cu",
+    "Hg2^2+/Hg",
+)
+
+
+def _metal_in_acid(metal, acid):
+    """The first couple is a metal and its ion, and the second takes up hydrogen ions."""
+    return metal in _METALS and acid in _TABLE and amount(_H, _TABLE[acid][0].reactants) > 0
+
+
+@law(when=_metal_in_acid)
 def dissolves_in(metal, acid):
     """A metal dissolves in an acid if the acid's oxidant can take its electrons downhill in energy.
 
@@ -358,6 +381,8 @@ def latimer_voltage(steps):
 
 def _chain(steps, whole):
     """The steps' half-reactions, added up, make the whole half-reaction, or several of it."""
+    if not steps or whole not in _TABLE or any(step not in _TABLE for step in steps):
+        return False
     total = half_reaction(steps[0])
     for step in steps[1:]:
         total = add_reactions(total, half_reaction(step))
@@ -613,9 +638,17 @@ _SEEN = [
 
 @theorem
 def the_metals_that_dissolve_are_those_seen_to():
-    """Sodium is not in the table, so the law has nothing to say about it."""
-    return all(dissolves_in(m, a) == seen for m, a, seen in _SEEN) and not (
-        dissolves_in.applies("Na+/Na", "H+/H2")
+    """Sodium is not in the table, so the law has nothing to say about it.
+
+    Nor has it anything to say if the first couple is not a metal (hydrogen peroxide, or the
+    copper ions of Cu2+/Cu+), or if the second takes up no hydrogen ions (Cu2+/Cu).
+    """
+    return (
+        all(dissolves_in(m, a) == seen for m, a, seen in _SEEN)
+        and not dissolves_in.applies("Na+/Na", "H+/H2")
+        and not dissolves_in.applies("H2O2/H2O", "H+/H2")
+        and not dissolves_in.applies("Cu2+/Cu+", "NO3-/NO")
+        and not dissolves_in.applies("Zn2+/Zn", "Cu2+/Cu")
     )
 
 
@@ -632,6 +665,7 @@ def copper_and_chromium_steps_add_by_gibbs_energy_but_not_by_volts():
         and abs(average - standard_potential("Cr3+/Cr")) > quantity("70 mV")
         and not gibbs_energy_adds.applies(cu, "Ag+/Ag")
         and not gibbs_energy_adds.applies(cr, "Cu2+/Cu")
+        and not gibbs_energy_adds.applies((), "Cu2+/Cu")
     )
 
 

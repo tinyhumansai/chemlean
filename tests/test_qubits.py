@@ -1,6 +1,7 @@
 """What the programs on qubits and mixed states refuse, and drawing from them."""
 
 import re
+from collections.abc import Callable
 from fractions import Fraction
 from typing import Any
 
@@ -207,3 +208,110 @@ def test_the_best_root_of_a_large_prime_has_a_bound(number: int | Fraction) -> N
     root = use("matrices").best_root(number)
     assert root.error > 0
     assert agrees(root**2, number)
+
+
+def two_and_three() -> tuple[Any, Any, Any]:
+    """A system of two states and one of three, each alone, and both as one matrix."""
+    m = use("matrices")
+    two = m.diagonal(exact("1/3"), exact("2/3"))
+    three = m.diagonal(exact("1/2"), exact("3/8"), exact("1/8"))
+    return two, three, m.together(two, three)
+
+
+def test_the_parts_of_a_whole_are_taken_in_the_order_they_were_put_together() -> None:
+    """Two and three make six in either order, but only one order gives the parts back."""
+    m, mixed = use("matrices"), use("mixed_states")
+    two, three, whole = two_and_three()
+    assert m.same(mixed.part(whole, (2, 3), (0,)), two)
+    assert m.same(mixed.part(whole, (2, 3), (1,)), three)
+    turned = m.together(m.pauli_x, m.identity(3))
+    for state in (whole, whole * 2 / 2, (whole + whole) / 2, turned @ whole @ turned.dagger):
+        with pytest.raises(ChemError, match="put together from parts in another order"):
+            mixed.part(state, (3, 2), (0,))
+
+
+def test_a_state_made_from_a_column_remembers_its_parts_too() -> None:
+    m, mixed = use("matrices"), use("mixed_states")
+    state = m.together(m.column(1, 0), m.column(0, 0, 1))
+    with pytest.raises(ChemError, match="in another order"):
+        mixed.part(mixed.pure(state), (3, 2), (0,))
+    later = use("time_evolution").evolved(state, m.identity(6), exact(1))
+    with pytest.raises(ChemError, match="in another order"):
+        mixed.part(mixed.pure(later), (3, 2), (0,))
+
+
+def test_a_change_in_time_remembers_the_parts_of_its_energy() -> None:
+    m, evolution = use("matrices"), use("time_evolution")
+    *_, whole = two_and_three()
+    other = m.together(m.identity(3), m.pauli_x)
+    step = evolution.change(whole, exact(1))
+    assert step.cuts == whole.cuts
+    with pytest.raises(ChemError, match="in another order"):
+        step @ other
+    with pytest.raises(ChemError, match="in another order"):
+        evolution.earlier_view(other, whole, exact(1))
+
+
+def test_neighbouring_parts_may_be_taken_as_one_or_split_further() -> None:
+    m, mixed = use("matrices"), use("mixed_states")
+    _, three, whole = two_and_three()
+    larger = m.together(m.identity(4) / 4, whole)
+    for sizes, keep in (((4, 2, 3), (1,)), ((2, 2, 2, 3), (2,)), ((8, 3), (1,)), ((4, 6), (1,))):
+        assert mixed.is_state(mixed.part(larger, sizes, keep))
+    assert m.same(mixed.part(larger, (8, 3), (1,)), three)
+    # What is left still knows its parts, here four and three.
+    left = mixed.part(larger, (4, 2, 3), (0, 2))
+    assert m.same(mixed.part(left, (4, 3), (1,)), three)
+    with pytest.raises(ChemError, match="in another order"):
+        mixed.part(left, (3, 4), (0,))
+
+
+def test_parts_that_are_taken_as_one_still_know_where_each_of_them_ends() -> None:
+    """Taking two parts out together must not make it possible to swap them afterwards."""
+    m, mixed = use("matrices"), use("mixed_states")
+    two = m.diagonal(exact("1/3"), exact("2/3"))
+    three = m.diagonal(exact("1/2"), exact("3/8"), exact("1/8"))
+    whole = m.together(m.together(two, three), two)
+    for sizes, keep in (((6, 2), (0,)), ((2, 3, 2), (0, 1))):
+        pair = mixed.part(whole, sizes, keep)
+        assert m.same(mixed.part(pair, (2, 3), (0,)), two)
+        with pytest.raises(ChemError, match="put together from parts in another order"):
+            mixed.part(pair, (3, 2), (0,))
+    # The same for a pair that is not the first, and for one that moves to another place.
+    last = mixed.part(m.together(two, m.together(three, two)), (2, 6), (1, 0))
+    assert m.same(mixed.part(last, (3, 2, 2), (0,)), three)
+    with pytest.raises(ChemError, match="put together from parts in another order"):
+        mixed.part(last, (2, 3, 2), (0,))
+
+
+def test_parts_that_are_kept_in_another_order_are_remembered_in_that_order() -> None:
+    m, mixed = use("matrices"), use("mixed_states")
+    two, three, whole = two_and_three()
+    swapped = mixed.part(whole, (2, 3), (1, 0))
+    assert m.same(swapped, m.together(three, two))
+    assert m.same(mixed.part(swapped, (3, 2), (1,)), two)
+    with pytest.raises(ChemError, match="in another order"):
+        mixed.part(swapped, (2, 3), (1,))
+
+
+def test_matrices_on_parts_in_another_order_do_not_mix() -> None:
+    m = use("matrices")
+    *_, whole = two_and_three()
+    other = m.together(m.identity(3), m.pauli_x)
+    mixes: list[Callable[[], Any]] = [
+        lambda: whole + other,
+        lambda: whole - other,
+        lambda: other @ whole,
+    ]
+    for combine in mixes:
+        with pytest.raises(ChemError, match="in another order"):
+            combine()
+    # Nothing is known about how a plain matrix is made, so it fits everything.
+    assert (m.identity(6) @ whole + m.identity(6)).shape == (6, 6)
+
+
+def test_parts_have_at_least_one_state() -> None:
+    m, mixed = use("matrices"), use("mixed_states")
+    for sizes in ((-2, -3), (0, 6)):
+        with pytest.raises(ChemError, match="at least one state"):
+            mixed.part(m.identity(6) / 6, sizes, (0,))

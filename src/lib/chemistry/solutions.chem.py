@@ -44,6 +44,15 @@ def _above_zero(**values):
             raise ChemError(f"the {name} must be above zero: it is {value}")
 
 
+def _quantity_in(unit, **values):
+    """Refuse a plain number, or a quantity of another kind, where a quantity in `unit` is due."""
+    for name, value in values.items():
+        try:
+            value + 0 * quantity("1 " + unit)
+        except (ChemError, TypeError):
+            raise ChemError(f"the {name} must be a quantity in {unit}: it is {value}") from None
+
+
 def _not_below_zero(**values):
     """Refuse an amount of solute, or an ionic strength, that is less than none."""
     for name, value in values.items():
@@ -75,7 +84,7 @@ def raoult(solution_pressure, pure_pressure, solvent_fraction):
     they pull on each other, so it fails for strongly interacting mixtures.
     """
     lowering = pure_pressure - solvent_fraction * pure_pressure
-    return abs(pure_pressure - solution_pressure - lowering) < lowering / 5
+    return abs(pure_pressure - solution_pressure - lowering) <= lowering / 5
 
 
 def _share_of_water(solute_per_kg):
@@ -142,6 +151,7 @@ def _counted_freezing_drop(solvent, molality):
 
 def _dilute_solute(solvent, molality):
     """The solute is under 2% of the molecules."""
+    _quantity_in("mol/kg", molality=molality)
     return molality.to("mol/kg") * mass(solvent) < 20
 
 
@@ -185,6 +195,7 @@ def _counted_osmotic_pressure(concentration, temperature):
 
 def _dilute_in_water(concentration, temperature):
     """The solute is under 2% of the molecules: under 1.1 mol per litre of water."""
+    _quantity_in("mol/L", concentration=concentration)
     return concentration.to("mol/L") < exact("1.1")
 
 
@@ -228,9 +239,38 @@ def henry(concentration, pressure, constant):
     return abs(concentration - constant * pressure) < concentration / 20
 
 
+def _off_by(strength, weight):
+    """How far a product of concentrations is from the product of activities, as a share.
+
+    `strength` is an ionic strength in mol/L (water at 25 C, so that mol/L is mol/kg over the
+    density), and `weight` is the sum of (count times charge squared) over the ions that the
+    product holds. By the law of Debye and Hueckel as `activity_coefficient` has it, the product
+    of activities is that of concentrations times exp(-weight) times (Bjerrum length) kappa / 2,
+    so this is the exponential's inverse less one. The law is itself a limit, good to 2% only
+    where `debye_hueckel` says so, and the share is read from it as a measure and not as a fact.
+    """
+    molal = strength / _STANDARD * quantity("1000 mol/m^3") / _WATER_DENSITY
+    return 1 / activity_coefficient(molal, weight, 1) - 1
+
+
+def _strength_and_weight(r, concentrations):
+    """The ionic strength of the solution, and the weight of the ions that `r` makes or uses."""
+    seen = [(s, c) for s, c in concentrations.items()]
+    strength = sum((c * charge(s) ** 2 for s, c in seen), 0 * _STANDARD) / 2
+    ions = {**r.reactants.amounts, **r.products.amounts}
+    return strength, sum(n * charge(s) ** 2 for s, n in ions.items())
+
+
 def _dilute_ions(r, concentrations, ksp):
-    """The ionic strength is under 0.01 mol/L, where concentrations stand in for activities."""
-    return sum(c * charge(s) ** 2 for s, c in concentrations.items()) / 2 < quantity("0.01 mol/L")
+    """Concentrations stand in for activities to a fifth, by the law of Debye and Hueckel.
+
+    That needs the ionic strength, counted with the charges, to be small, and the more so for
+    the ions of the salt that has a charge above one: for silver chloride it is under 0.006 mol/L.
+    """
+    strength, weight = _strength_and_weight(r, concentrations)
+    return strength >= 0 * _STANDARD and _simulation.middle(_off_by(strength, weight)) < exact(
+        "1/5"
+    )
 
 
 @law(when=_dilute_ions)
@@ -238,41 +278,98 @@ def solubility_product(r, concentrations, ksp):
     """In a saturated solution, the ion product of a sparingly soluble salt is its constant.
 
     Pass the salt dissolving, with the solid at 1 mol/L, since a pure solid has no say.
-    Approximate: to a fifth, because it uses concentrations and not activities.
+    Approximate: to a fifth, because it uses concentrations and not activities. The range is
+    that of the law of Debye and Hueckel in `activity_coefficient`, which is not exact itself.
     """
     quotient = _equilibrium.reaction_quotient(r, concentrations)
     return abs(quotient / ksp - 1) < exact("1/5")
 
 
-def solubility(ksp, cations, anions, added=_NONE):
-    """How much of a salt dissolves, in mol/L, when some of its anion is already there.
+def _root(ksp, cations, anions, extra):
+    """The solubility, in mol/L as a number, for a constant `ksp` that is exact.
 
-    Each formula unit gives `cations` and `anions` ions. This halves an interval 40 times to
-    solve (cations s)^cations (anions s + added)^anions = ksp.
+    The product of the ions grows with the amount dissolved, so the amount is found between two
+    ends. The ends start at 1 and double or halve until they have a factor of two between them
+    and the product is below `ksp` at the lower and not below it at the upper. Then the interval
+    is halved 40 times, which settles the root to 1e-12 of itself, however small or large it is.
     """
-    _above_zero(ksp=ksp, cations=cations, anions=anions)
-    _not_below_zero(added=added)
-    extra, low, high = added.to("mol/L"), exact(0), exact(1)
+    high = exact(1)
+
+    def below(amount):
+        return (cations * amount) ** cations * (anions * amount + extra) ** anions < ksp
+
+    while below(high):
+        high *= 2
+    low = high / 2
+    while not below(low):
+        high, low = low, low / 2
     for _ in range(40):
         middle = (low + high) / 2
-        if (cations * middle) ** cations * (anions * middle + extra) ** anions < ksp:
+        if below(middle):
             low = middle
         else:
             high = middle
-    return (low + high) / 2 * _STANDARD
+    return (low + high) / 2
 
 
-def _dilute_salt(dissolved, ksp, cations, anions, added):
-    """The ionic strength, with the added salt and its partner ion, is under 0.01 mol/L."""
-    return (cations * dissolved + anions * dissolved + 2 * added) / 2 < quantity("0.01 mol/L")
+def solubility(ksp, cations, anions, added=_NONE):
+    """How much of a salt dissolves, in mol/L, when some of its anion is already there.
+
+    Each formula unit gives `cations` and `anions` ions. This solves (cations s)^cations
+    (anions s + added)^anions = ksp by halving an interval that it first finds around the root,
+    so the answer is good to 1e-12 of itself for any constant above zero, such as 1e-38 (1e-19
+    mol/L). If `ksp` has bounds, each of them is carried: the answer is found at the middle and
+    moved by the slope between the two ends of the bound, which holds if the slope is steady
+    across it. The constant has no unit, since each concentration in it is taken over 1 mol/L.
+    """
+    if isinstance(ksp, Quantity) and ksp.dimension != pi.dimension:
+        raise ChemError(
+            f"the solubility constant must have no unit: it is {ksp}; "
+            "divide each concentration in it by 1 mol/L"
+        )
+    _above_zero(ksp=ksp, cations=cations, anions=anions)
+    _not_below_zero(added=added)
+    extra = added / _STANDARD
+    centre = _simulation.middle(ksp)
+    answer = _root(centre.value if hasattr(centre, "value") else centre, cations, anions, extra)
+    spread = getattr(ksp, "error", 0)
+    if spread:
+        slope = (
+            _root(ksp.most, cations, anions, extra) - _root(ksp.least, cations, anions, extra)
+        ) / (ksp.most - ksp.least)
+        return (answer + slope * (ksp - centre)) * _STANDARD
+    return answer * _STANDARD
+
+
+def _dilute_salt(dissolved, ksp, cations, anions, added, cation_charge, anion_charge):
+    """Concentrations stand in for activities to a tenth, by the law of Debye and Hueckel.
+
+    That counts the ions of the salt and those of the added salt, which has a single charge on its
+    other ion. For silver chloride the ionic strength must be under 0.0017 mol/L, and it is less
+    for charges above one. A charge may be given with its sign or as a size. Neither may be zero,
+    and those of one formula unit must cancel.
+    """
+    cation_charge, anion_charge = abs(cation_charge), abs(anion_charge)
+    if cation_charge == 0 or cations * cation_charge != anions * anion_charge:
+        return False
+    strength = (
+        cations * dissolved * cation_charge**2
+        + anions * dissolved * anion_charge**2
+        + added * (anion_charge**2 + anion_charge)
+    ) / 2
+    weight = cations * cation_charge**2 + anions * anion_charge**2
+    return strength >= 0 * _STANDARD and _simulation.middle(_off_by(strength, weight)) < exact(
+        "1/10"
+    )
 
 
 @law(when=_dilute_salt)
-def common_ion_effect(dissolved, ksp, cations, anions, added):
+def common_ion_effect(dissolved, ksp, cations, anions, added, cation_charge, anion_charge):
     """A salt dissolves less in water that already holds one of its ions.
 
     The ion product still equals the constant, so the new ions must come out of the old ones.
-    Approximate: to a tenth.
+    Approximate: to a tenth, because concentrations stand in for activities. Give the charge of
+    each ion; `added` is of the anion, with a partner that has one charge.
     """
     expected = solubility(ksp, cations, anions, added)
     return abs(dissolved - expected) < expected / 10
@@ -436,8 +533,13 @@ def sugar_water_follows_van_t_hoff_when_dilute_and_then_departs():
     paper does not say 0 C beside that table. It gives the densities of its solutions at 0 C and
     sets up its later experiments in ice, and Berkeley, Hartley and Burton, Phil. Trans. A 218, 295
     (1919), table XIII, list these same direct pressures as the ones at 0 C. So 0 C is taken from
-    those papers. Van 't Hoff's pressure is 0.4% below the measured one at the first point
-    and 10% below at the last. The molar volume of water that the count uses is the one at 25 C,
+    those papers. Van 't Hoff's pressure is below the measured one by 0.4%, 2.7%, 5.8%, 9.1%,
+    and 10.5% at the five points, which are 0.10, 0.30, 0.60, 0.89, and 0.99 mol/L, and the
+    measured pressure is good to 0.5% at best (one unit in the last digit, taken as three).
+    Only the first is within the 3% that the theorem asks, and the others are sizes that are
+    compared and not agreed with: the formula departs from the sugar well inside its range of
+    1.1 mol/L, since that range is held against a count of arrangements and not against sugar.
+    The molar volume of water that the count uses is the one at 25 C,
     0.3% from that at 0 C, much less than the 1.2% that the reduction is held to.
     """
     cold = quantity("273.15 K")
@@ -448,10 +550,20 @@ def sugar_water_follows_van_t_hoff_when_dilute_and_then_departs():
         _sugar("30.608", "2187(1)e-2 atm"),
         _sugar("33.945", "2455(1)e-2 atm"),
     ]
-    first, last = (p / osmotic_pressure(c, cold) for p, c in (pairs[0], pairs[-1]))
+    ratios = [_simulation.middle(p / osmotic_pressure(c, cold)) for p, c in pairs]
+    first, last = ratios[0], ratios[-1]
+    sizes = [
+        ("1.00", "1.01"),
+        ("1.02", "1.035"),
+        ("1.05", "1.065"),
+        ("1.08", "1.10"),
+        ("1.095", "1.115"),
+    ]
     return (
         abs(first - 1) < exact("3/100")
         and exact("21/20") < last < exact("23/20")
+        and all(exact(a) < r < exact(b) for r, (a, b) in zip(ratios, sizes, strict=True))
+        and ratios == sorted(ratios)
         and osmotic_pressure.applies(pairs[0][1], cold)
         and not osmotic_pressure.applies(2 * _STANDARD, cold)
     )
@@ -484,7 +596,12 @@ _chloride, _silver, _lead = ion(Cl, -1), ion(Ag, 1), ion(Pb, 2)
 _silver_chloride, _lead_chloride = molecule(Ag + Cl), molecule(Pb + Cl * 2)
 _dissolve_silver = reaction(_silver_chloride >> _silver + _chloride)
 _dissolve_lead = reaction(_lead_chloride >> _lead + 2 * _chloride)
-_AG_KSP = exact("16/100000000000")
+# Solubility products at 25 C, OpenStax, Chemistry 2e, appendix J: AgCl 1.6e-10 and PbCl2 1.6e-5.
+# They are measured and the book gives them to two digits and no uncertainty, so about 1% is
+# assumed, written as 160(2): the bound is three times that. The true error may be larger.
+_SOURCE_KSP = "OpenStax Chemistry 2e, appendix J"
+_AG_KSP = measured("160(2)e-12", _SOURCE_KSP)
+_PB_KSP = measured("160(2)e-7", _SOURCE_KSP)
 # Standard Gibbs energies of formation at 25 C, OpenStax, Chemistry 2e, appendix G
 # (https://openstax.org/books/chemistry-2e/pages/g-standard-thermodynamic-properties-for-selected-
 # substances). They are measured and the book gives no uncertainty, so each is taken as one unit in
@@ -512,8 +629,7 @@ def thermochemistry_gives_the_solubility_products_to_within_their_bounds():
     this tells a factor of 10 from the table's value and no closer. Other tables list silver
     chloride near 1.8e-10.
     """
-    silver = measured("160(2)e-12", "OpenStax Chemistry 2e, appendix J")
-    lead = measured("160(2)e-7", "OpenStax Chemistry 2e, appendix J")
+    silver, lead = _AG_KSP, _PB_KSP
     k_silver, k_lead = _constant_from_gibbs(_dissolve_silver), _constant_from_gibbs(_dissolve_lead)
     return (
         agrees(k_silver, silver, within=silver)
@@ -525,31 +641,74 @@ def thermochemistry_gives_the_solubility_products_to_within_their_bounds():
 
 @theorem
 def saturated_silver_chloride_obeys_its_product_and_lead_chloride_is_too_strong():
-    """Silver chloride holds 1.3e-5 mol/L of each ion. Saturated PbCl2 has strength near 0.05."""
-    root = solubility(_AG_KSP, 1, 1)
+    """Silver chloride holds 1.3e-5 mol/L of each ion. Saturated PbCl2 has strength near 0.05.
+
+    The solubility is the constant halved out by `solubility`, and the product test then uses the
+    same constant, so this checks the halving against itself and the range against the charges,
+    and not the constant against nature. That is done in the theorem on thermochemistry.
+    """
+    ksp = _simulation.middle(_AG_KSP)
+    root = _simulation.middle(solubility(_AG_KSP, 1, 1))
     full = {_silver_chloride: _STANDARD, _silver: root, _chloride: root}
     rich = {_silver_chloride: _STANDARD, _silver: 10 * root, _chloride: root}
-    lead = solubility(exact("16/100000"), 1, 2)
+    lead = _simulation.middle(solubility(_PB_KSP, 1, 2))
     heavy = {_lead_chloride: _STANDARD, _lead: lead, _chloride: 2 * lead}
     return (
-        solubility_product(_dissolve_silver, full, _AG_KSP)
-        and not solubility_product(_dissolve_silver, rich, _AG_KSP)
+        solubility_product(_dissolve_silver, full, ksp)
+        and not solubility_product(_dissolve_silver, rich, ksp)
         and abs(root - quantity("1.265e-5 mol/L")) < quantity("0.001e-5 mol/L")
-        and not solubility_product.applies(_dissolve_lead, heavy, exact("16/100000"))
+        and not solubility_product.applies(_dissolve_lead, heavy, _PB_KSP)
+    )
+
+
+@theorem
+def a_salt_in_the_water_sets_the_range_of_the_solubility_product():
+    """By `activity_coefficient`, a product of silver and chloride is 18% off at 0.005 mol/L.
+
+    A background of 0.005 mol/L of potassium bromide is inside the range, and the salt saturated
+    there, with its ion product 1.18 times the constant, is within the fifth that is claimed.
+    At 0.0099 mol/L the same measure is 26% off, so the law is not offered, and it would fail.
+    """
+    ksp = _simulation.middle(_AG_KSP)
+    potassium, bromide = ion(K, 1), ion(Br, -1)
+
+    def case(background, factor):
+        root = _simulation.middle(solubility(factor * ksp, 1, 1))
+        found = {_silver_chloride: _STANDARD, _silver: root, _chloride: root}
+        return {**found, potassium: background, bromide: background}
+
+    inside, outside = (
+        case(quantity("0.005 mol/L"), exact("1.18")),
+        case(quantity("0.0099 mol/L"), exact("1.26")),
+    )
+    return (
+        solubility_product.applies(_dissolve_silver, inside, ksp)
+        and solubility_product(_dissolve_silver, inside, ksp)
+        and not solubility_product.applies(_dissolve_silver, outside, ksp)
+        and _equilibrium.reaction_quotient(_dissolve_silver, outside) / ksp - 1 > exact("1/5")
     )
 
 
 @theorem
 def salt_already_in_the_water_cuts_the_solubility():
-    """With 0.005 mol/L of chloride, silver chloride dissolves 400 times less."""
-    salt = quantity("0.005 mol/L")
-    closed_form = (sqrt(salt**2 + 4 * _AG_KSP * _STANDARD**2) - salt) / 2
-    pure = solubility(_AG_KSP, 1, 1)
+    """With 0.001 mol/L of chloride, silver chloride dissolves about 80 times less.
+
+    The closed form of the quadratic is compared with the halving of `solubility`, which is a check
+    of one by the other and not of nature. At 0.002 mol/L the law is not offered: by
+    `activity_coefficient` the concentrations are 11% from the activities, over its tenth.
+    """
+    ksp, salt = _simulation.middle(_AG_KSP), quantity("0.001 mol/L")
+    closed_form = (sqrt(salt**2 + 4 * ksp * _STANDARD**2) - salt) / 2
+    pure = _simulation.middle(solubility(_AG_KSP, 1, 1))
+    found = _simulation.middle(solubility(_AG_KSP, 1, 1, salt))
     return (
-        common_ion_effect(closed_form, _AG_KSP, 1, 1, salt)
-        and not common_ion_effect(pure, _AG_KSP, 1, 1, salt)
-        and not common_ion_effect.applies(closed_form, _AG_KSP, 1, 1, quantity("0.1 mol/L"))
-        and pure / closed_form > 300
+        abs(found - closed_form) < quantity("1e-12 mol/L")
+        and common_ion_effect(closed_form, ksp, 1, 1, salt, 1, 1)
+        and not common_ion_effect(pure, ksp, 1, 1, salt, 1, 1)
+        and not common_ion_effect.applies(closed_form, ksp, 1, 1, quantity("0.002 mol/L"), 1, 1)
+        and not common_ion_effect.applies(closed_form, ksp, 1, 1, quantity("0.1 mol/L"), 1, 1)
+        and not common_ion_effect.applies(closed_form, ksp, 1, 1, salt, 2, 2)
+        and 70 < pure / closed_form < 90
     )
 
 

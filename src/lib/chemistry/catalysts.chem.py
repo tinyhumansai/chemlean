@@ -107,14 +107,21 @@ def _enzyme(substrate, enzyme, binds="1000000", unbinds="1000", turns_over="100"
 
 
 def _plenty(substrate, enzyme, binds, unbinds, turns_over):
-    """The enzyme is under a thousandth of the substrate plus the Michaelis constant.
+    """The enzyme is under a thousandth of the substrate plus the Michaelis constant, and uses
+    under 0.4% of the substrate while the rate is measured.
 
     The formula takes the bound pair to hold steady, and the substrate that the enzyme itself
-    holds to be none. Both fail when enzyme is not small next to `Km + [S]`. With 100 times more
-    substrate than enzyme alone, steps and formula were off by 1.5% (Km equal to the substrate,
-    fast turnover), more than `within`.
+    holds to be none. Both fail when enzyme is not small next to `Km + [S]`. The steps also run
+    for 24 / (binds (Km + [S]) + unbinds + turns over) seconds before the rate is read, and the
+    substrate runs down meanwhile, while the formula is for the substrate at the start. That loss
+    is about (turns over) [E] times that time over `Km + [S]`. With kon 1e6, koff 1, kcat 1000,
+    1 umol/L of enzyme and 10 umol/L of substrate it was 1.2% and the steps were 0.82% from the
+    formula, more than `within`: the formula was right for the substrate that was left, and the
+    steps were read after some was gone.
     """
-    return 1000 * enzyme <= substrate + michaelis_constant(binds, unbinds, turns_over)
+    reach = substrate + michaelis_constant(binds, unbinds, turns_over)
+    quick = binds * reach + unbinds
+    return 1000 * enzyme <= reach and 6000 * turns_over * enzyme <= reach * (quick + turns_over)
 
 
 @reduction(
@@ -173,8 +180,31 @@ def _share_held(sticking, leaving, pressures, seed=1):
     return exact(seen) / (exact(waited) * sites)
 
 
+def _refuse_for_the_surface(sticking, leaving, pressures):
+    """Refuse unequal lists, no gas, a gas that never leaves, or a pressure below zero."""
+    if not len(sticking) == len(leaving) == len(pressures) > 0:
+        raise ChemError(
+            "give one sticking constant, one leaving rate and one pressure for each gas, "
+            f"and at least one gas: there are {len(sticking)}, {len(leaving)} and {len(pressures)}"
+        )
+    for name, values in (
+        ("sticking", sticking),
+        ("leaving rate", leaving),
+        ("pressure", pressures),
+    ):
+        for value in values:
+            if value < 0 * value:
+                raise ChemError(f"the {name} cannot be below zero: it is {value}")
+    for value in leaving:
+        if not value > 0 * value:
+            raise ChemError(
+                f"the leaving rate must be above zero, or a gas never leaves: it is {value}"
+            )
+
+
 def shares_covered(sticking, leaving, pressures):
     """The share of sites held by each gas when they compete (Langmuir)."""
+    _refuse_for_the_surface(sticking, leaving, pressures)
     weights = [a / d * p for a, d, p in zip(sticking, leaving, pressures, strict=True)]
     return [w / (1 + sum(weights)) for w in weights]
 
@@ -190,13 +220,16 @@ def _gases(*gases):
 
 
 def _first_gas_has_half_of_the_events(sticking, leaving, pressures):
-    """The first gas lands on at least half of the occasions on which any gas lands.
+    """The first gas lands on at least half of the occasions on which any gas lands, which is a
+    limit of the dice and not of Langmuir's law.
 
-    The dice follow 117,000 events, and the first gas's share is a mean over them. When another
-    gas makes most of the events, few are the first gas's, and that mean is noisy.
+    Langmuir's law holds for any share. The dice follow 117,000 events, and the first gas's share
+    is a mean over them. When another gas makes most of the events, few are the first gas's, and
+    that mean is noisy. Leaving the range claims nothing about the law.
     """
+    _refuse_for_the_surface(sticking, leaving, pressures)
     landing = [a * p for a, p in zip(sticking, pressures, strict=True)]
-    return 2 * landing[0] >= sum(landing, 0 * landing[0])
+    return landing[0] > 0 * landing[0] and 2 * landing[0] >= sum(landing, 0 * landing[0])
 
 
 @reduction(
@@ -209,18 +242,18 @@ def _first_gas_has_half_of_the_events(sticking, leaving, pressures):
         _gases(("2", "1", "1"), ("1", "8", "2")),
         _gases(("2", "4", "1"), ("1", "2", "0.5")),
     ],
-    within=exact("0.03"),  # over three times the widest spread of the dice, see below
+    within=exact("0.03"),  # 3.6 times the widest spread of the dice, see below
     when=_first_gas_has_half_of_the_events,
 )
 def share_covered(sticking, leaving, pressures):
     """The share of sites that the first gas holds, from the formula of Langmuir.
 
     The dice are noisy, and `within` is above their noise and not a property of the formula.
-    Over 24 seeds with 120,000 events, the spread (standard deviation) was 0.5% of the share for
-    two like gases with half of the landings each. The widest found in the range was 1.0%, where
-    one of the two gases leaves a hundred times sooner or later than the other, and no seed was
-    more than 2.5% off. The wait is taken at its mean, and the bounds of the quantities do not
-    cover the dice.
+    Over 40 seeds with 120,000 events, the spread (standard deviation) was 0.6% of the share for
+    two like gases with half of the landings each. The widest found in the range was 0.84%, where
+    the first of two gases leaves 10 to 30 times sooner than the other, and no seed was more than
+    2.6% off, so `within` is 3.6 times that spread. The wait is taken at its mean, and the bounds
+    of the quantities do not cover the dice.
     """
     return shares_covered(sticking, leaving, pressures)[0]
 
@@ -249,6 +282,8 @@ def swing(a, b, steps=600):
 
     if not a > 0 or not b > 0:
         raise ChemError(f"A and B must be above zero: they are {a} and {b}")
+    if steps < 2:
+        raise ChemError(f"the run needs at least 2 steps to have a second half: it has {steps}")
     path = _simulation.follow(rule, (a, b / a + 1), exact("1/10"), steps)
     late = [x for x, _ in path[steps // 2 :]]
     return min(late), max(late)
@@ -262,13 +297,19 @@ def steady_point(a, b):
 
 
 def _unstable(a, b, low, high):
-    """A is above zero and B is at least 10% above 1 plus A squared, so a small push grows.
+    """A is from 1/2 to 2, and B is from 10% to 20% above 1 plus A squared, as was compared.
 
     Above 1 plus A squared the steady point is unstable. Just above it the push grows too slowly:
     with A = 2 and B = 5.1 (2% above) the run of 60 time units ends with the highest X under
-    twice the lowest.
+    twice the lowest. Away from the range the run was not followed: with A = 5, A = 2 and B = 6.5,
+    and A = 1 and B = 5 it did not finish in 20 seconds, and with A = 1/2 and B = 3 X fell below
+    zero, in steps of a tenth.
     """
-    return a > 0 and b >= exact("11/10") * (1 + a * a)
+    return (
+        a >= exact("1/2")
+        and a <= 2
+        and exact("11/10") * (1 + a * a) <= b <= exact("6/5") * (1 + a * a)
+    )
 
 
 @law(when=_unstable)
@@ -276,7 +317,8 @@ def sustained_swing(a, b, low, high):
     """The amount of X keeps swinging, and its highest value is over twice its lowest.
 
     Approximate: for the run of 60 time units in steps of a tenth, from a start a little off the
-    steady point. It was tried for A of 1/2, 1, and 2.
+    steady point. It was tried at A of 1/2, 1, and 2 on the edges of B, and at A of 3/4, 3/2,
+    and 7/4 inside, and it holds in each. The ratio of highest to lowest was at least 2.7.
     """
     return low > 0 and high > 2 * low
 
@@ -291,21 +333,37 @@ def meeting_rate(viscosity, temperature, radius, other_radius):
     """The most molecules can react in a liquid if they react whenever they touch (Smoluchowski).
 
     Each moves by the spread of Einstein, and they react at the distance of their radii together.
-    The rate is per mole of each, in water-like units: 4 pi (D + D') R times Avogadro.
+    The rate is per mole of each, in water-like units: 4 pi (D + D') R times Avogadro. The
+    viscosity, temperature and radii must be above zero.
     """
+    for name, value in (
+        ("viscosity", viscosity),
+        ("temperature", temperature),
+        ("radius", radius),
+        ("other radius", other_radius),
+    ):
+        if not value > 0 * value:
+            raise ChemError(f"the {name} must be above zero: it is {value}")
     spread = _diffusion.spread_rate(
         temperature, _diffusion.friction(viscosity, radius)
     ) + _diffusion.spread_rate(temperature, _diffusion.friction(viscosity, other_radius))
     return 4 * pi * spread * (radius + other_radius) * _avogadro
 
 
-@law
-def no_faster_than_meeting(specificity, limit):
+def _neither_pulls(specificity, limit, charge, other_charge):
+    """At least one of the two is uncharged, so nothing pulls them together or pushes them apart."""
+    return charge * other_charge == 0
+
+
+@law(when=_neither_pulls)
+def no_faster_than_meeting(specificity, limit, charge, other_charge):
     """An enzyme's kcat/Km is no more than the rate at which it and its substrate meet.
 
     Approximate: the limit takes both as plain spheres. An electric pull between them can raise
-    the real limit above it. For equal spheres the limit is the least, since unequal ones meet
-    faster by (R + r)^2 / (4 R r), so an enzyme under the equal-sphere limit is under all of them.
+    the real limit above it, so the law is not asked of two charged molecules. For equal spheres
+    the limit is the least, since unequal ones meet faster by (R + r)^2 / (4 R r), so an enzyme
+    under the equal-sphere limit is under all of them. `charge` and `other_charge` are those of
+    the enzyme and the substrate.
     """
     if not specificity.value > 0:
         raise ChemError(f"the specificity must be above zero: it is {specificity}")
@@ -474,22 +532,33 @@ def a_second_gas_crowds_out_the_first():
     )
 
 
+def _swings_at_both_edges(a):
+    """Whether the law is asked, and holds, at the lowest and the highest B of its range."""
+    for edge in (exact("11/10"), exact("6/5")):
+        b = edge * (1 + a * a)
+        low, high = swing(a, b)
+        if not (sustained_swing.applies(a, b, low, high) and sustained_swing(a, b, low, high)):
+            return False
+    return True
+
+
 @theorem
 def the_brusselator_swings_above_its_threshold_and_settles_below_it():
-    """With A = 1, B = 3 is over 1 + A^2 and X swings; with B = 3/2 it settles.
+    """With A = 1, B = 11/5 is over 1 + A^2 and X swings; with B = 3/2 it settles.
 
     Just above the threshold the run is too short for the push to grow: with A = 2, B = 5.1 the
-    law is not asked, and its claim is false there. With A = 2, B = 5.5 and A = 1/2, B = 1.4 it
-    holds.
+    law is not asked, and its claim is false there. At both edges of B, for A of 1/2, 1, and 2,
+    and inside for A of 3/4, 3/2, and 7/4, it holds. A of 5, and A of 1/4, are outside the range.
     """
     one, calm = exact(1), swing(exact(1), exact("3/2"))
-    low, high = swing(one, exact(3))
+    edge = exact("11/5")
+    low, high = swing(one, edge)
     slow = swing(exact(2), exact("51/10"))
     big, small = swing(exact(2), exact("11/2")), swing(exact("1/2"), exact("7/5"))
     return (
-        sustained_swing.applies(one, exact(3), low, high)
-        and sustained_swing(one, exact(3), low, high)
-        and not sustained_swing(one, exact(3), one, one)
+        sustained_swing.applies(one, edge, low, high)
+        and sustained_swing(one, edge, low, high)
+        and not sustained_swing(one, edge, one, one)
         and not sustained_swing.applies(one, exact("3/2"), *calm)
         and calm[1] - calm[0] < exact("0.01")
         and steady_point(one, exact(3)) == (1, 3)
@@ -497,6 +566,10 @@ def the_brusselator_swings_above_its_threshold_and_settles_below_it():
         and slow[1] < 2 * slow[0]
         and sustained_swing(exact(2), exact("11/2"), *big)
         and sustained_swing(exact("1/2"), exact("7/5"), *small)
+        and all(_swings_at_both_edges(exact(a)) for a in ("1/2", "3/4", "1", "3/2", "7/4", "2"))
+        and not sustained_swing.applies(exact(5), exact(30), exact(1), exact(3))
+        and not sustained_swing.applies(exact("1/4"), exact("1.3"), exact(1), exact(3))
+        and not sustained_swing.applies(exact(1), exact(3), low, high)
     )
 
 
@@ -504,7 +577,7 @@ def _refused_for_zero_or_less():
     """Whether a specificity of zero or less is refused, with the reason."""
     for bad in (-_ca_specificity, 0 * _ca_specificity):
         try:
-            no_faster_than_meeting(bad, _floor)
+            no_faster_than_meeting(bad, _floor, 0, 0)
         except ChemError as error:
             if "above zero" not in str(error):
                 return False
@@ -526,7 +599,7 @@ def a_brusselator_without_its_feed_and_a_rate_of_zero_or_less_are_refused():
     return (
         refused == 2
         and not sustained_swing.applies(-one, three, one, 3 * one)
-        and not sustained_swing(one, three, -one, one)
+        and not sustained_swing(one, exact("11/5"), -one, one)
     ) and _refused_for_zero_or_less()
 
 
@@ -566,7 +639,8 @@ def carbonic_anhydrase_is_perfect_and_the_average_enzyme_is_not():
         kinetically_perfect(_ca_specificity)
         and not kinetically_perfect(_average_specificity)
         and not kinetically_perfect(quantity("5e7 L/mol/s"))
-        and no_faster_than_meeting(_ca_specificity, _floor)
+        and no_faster_than_meeting(_ca_specificity, _floor, 1, 0)  # carbon dioxide has no charge
+        and not no_faster_than_meeting.applies(_ca_specificity, _floor, 2, -1)
     )
 
 
@@ -580,12 +654,14 @@ def yeast_tim_is_not_shown_to_be_perfect_by_these_numbers():
     reactive molecule would be 20 times more, from 7 x 10^7 to 3 x 10^8: the edge of perfect is
     inside it. So the numbers allow TIM to be perfect only if less than a sixth of the substrate
     is the free carbonyl, and they neither show it nor rule it out. Whether it is in these
-    conditions is not measured in the paper, so nothing more is claimed.
+    conditions is not measured in the paper, so nothing more is claimed. Its substrate carries
+    a phosphate group, charged at pH 7.5, so the meeting rate is not a limit that is asked of
+    it: a pull can raise it. The charges shown (-1 and -2) are to say that, not measured here.
     """
     needed = _tim_specificity / _PERFECT
     return (
         not kinetically_perfect(_tim_specificity)
-        and no_faster_than_meeting(_tim_specificity, _floor)
+        and not no_faster_than_meeting.applies(_tim_specificity, _floor, -1, -2)
         and needed < exact("1/5")
         and needed.least < exact("1/20") < needed.most
     )

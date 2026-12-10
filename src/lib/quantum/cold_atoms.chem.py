@@ -34,6 +34,19 @@ def _need(**values):
             raise ChemError(f"the {name} must be above zero: it is {x}")
 
 
+def _in(unit, **values):
+    """Refuse a value that is not a quantity in `unit`, or in a unit of its kind."""
+    want = quantity(f"1 {unit}").dimension
+    for name, x in values.items():
+        if not (isinstance(x, Quantity) and x.dimension == want):
+            raise ChemError(f"the {name} must be a quantity in {unit} or a unit of its kind: {x!r}")
+
+
+def _like(x, unit):
+    """Whether x is a quantity in this unit. It never raises, so that a range can use it."""
+    return isinstance(x, Quantity) and x.dimension == quantity(f"1 {unit}").dimension
+
+
 def _above_zero(*values):
     """Whether every value is above zero. It never raises, so that a range can use it."""
     return all(x > 0 * x for x in values)
@@ -177,6 +190,19 @@ def critical_temperature(number, frequency):
     return _hbar * frequency / _k * _root(exact(number) / zeta_three, 1, 3)
 
 
+def transition_temperature(number, frequency):
+    """Where a trap of this many atoms starts to condense, counting its levels: the large-N value
+    of `critical_temperature` times (1 - 0.7275 N^(-1/3)) (Ketterle and van Druten, eq. 11).
+
+    It agrees with the counted temperature to 0.1% for 10,000 to 100,000 atoms.
+    """
+    _need(frequency=frequency)
+    if not isinstance(number, int) or number < 10_000:
+        raise ChemError(f"the formula needs at least 10,000 atoms, a whole number: it is {number}")
+    shift = (pi**2 / 6) / (2 * _root(zeta_three, 2, 3))
+    return critical_temperature(number, frequency) * (1 - shift / _root(exact(number), 1, 3))
+
+
 def condensed_share(temperature, critical):
     """The share of atoms in the lowest state of a trap: 1 - (T / Tc)^3, and 0 above Tc."""
     _need(critical=critical)
@@ -188,7 +214,13 @@ def condensed_share(temperature, critical):
 
 
 def _below_transition(share, number, temperature, critical):
-    """The temperature is at or below the critical one, and there are at least 10,000 atoms."""
+    """The temperature is at or below the transition temperature that counting gives, which is
+    `transition_temperature` and not the large-N `critical_temperature`, and there are at least
+    10,000 atoms.
+
+    With the large-N value the formula is off by 0.069 at 0.8 of it and 0.105 at 0.99, for 10,000
+    atoms and 100 Hz, which is the finite-size shift of 3.4% in the temperature.
+    """
     return (
         _above_zero(critical)
         and temperature >= 0 * temperature
@@ -199,10 +231,12 @@ def _below_transition(share, number, temperature, critical):
 
 @law(when=_below_transition)
 def trap_condensate_fraction(share, number, temperature, critical):
-    """Below the critical temperature the lowest state holds 1 - (T / Tc)^3 of the atoms.
+    """Below the transition temperature the lowest state holds 1 - (T / Tc)^3 of the atoms.
 
-    Approximate: to 0.02 of the atoms. Counted, the formula is off by at most 0.014 for 10,000
-    atoms, 0.009 for 30,000 and 0.006 for 100,000, most at 0.5 to 0.8 of Tc.
+    Tc is the counted one, as `transition_temperature` gives it (Ketterle and van Druten, eq. 9
+    and 11). Approximate: to 0.02 of the atoms. Counted, the formula is off by at most 0.0157 for
+    10,000 atoms, 0.0107 for 30,000 and 0.0071 for 100,000, most at 0.65 of Tc. With the formula's
+    `transition_temperature` in its place they are 0.0161, 0.0112 and 0.0074.
     """
     return abs(share - condensed_share(temperature, critical)) < exact("0.02")
 
@@ -225,8 +259,12 @@ def landau_speed(spectrum):
     """The speed below which nothing is slowed: the least energy over momentum."""
     if not spectrum:
         raise ChemError("a spectrum needs at least one excitation")
-    for p, energy in spectrum:
-        _need(momentum=p, energy=energy)
+    for pair in spectrum:
+        if not isinstance(pair, tuple | list) or len(pair) != 2:
+            raise ChemError(f"each excitation is a pair (momentum, energy): it is {pair!r}")
+        _in("kg m/s", momentum=pair[0])
+        _in("J", energy=pair[1])
+        _need(momentum=pair[0], energy=pair[1])
     return min(energy / p for p, energy in spectrum)
 
 
@@ -258,6 +296,11 @@ def free_spectrum(atom_mass):
     return [(p, p**2 / (2 * atom_mass)) for p in momenta]
 
 
+def _end(x, side):
+    """One end of the bounds of a measured number, as a quantity with none of its own."""
+    return Quantity(x.least if side < 0 else x.most, x.dimension)
+
+
 def circulation_quantum(atom_mass):
     """The circulation of a superfluid around a whirl: h / m, once."""
     _need(atom_mass=atom_mass)
@@ -266,7 +309,10 @@ def circulation_quantum(atom_mass):
 
 def _whole_turns(circulation, atom_mass, turns):
     """The phase of the condensate turns a whole number of times around the loop."""
-    return _above_zero(atom_mass) and turns == int(turns)
+    if not _like(atom_mass, "kg") or not _like(circulation, "m^2/s"):
+        return False
+    plain = isinstance(turns, int | type(exact(1))) and not isinstance(turns, bool)
+    return _above_zero(atom_mass) and plain and turns == int(turns)
 
 
 @law(when=_whole_turns)
@@ -274,6 +320,7 @@ def quantized_whirls(circulation, atom_mass, turns):
     """Around any loop the circulation is a whole number of h / m (Onsager, Feynman).
 
     The speed is hbar / m times the slope of the phase, and the phase must come back to itself.
+    The circulation is in m^2/s, the mass in kg, and the turns are a plain whole number.
     """
     return agrees(circulation, turns * circulation_quantum(atom_mass))
 
@@ -290,11 +337,21 @@ def recoil_limit(wavelength, atom_mass):
     return _h**2 / (wavelength**2 * atom_mass * _k)
 
 
-@law
-def doppler_floor(temperature, lifetime):
+def _two_levels(temperature, lifetime, ground_sublevels):
+    """The atom has two levels: one ground state, so that `ground_sublevels` is 1.
+
+    An atom with several ground sublevels has an atomic structure that the two-level theory leaves
+    out, and other ways of cooling follow from it. They took sodium to 40 uK, six times below its
+    floor (Rolston, NIST SP 958).
+    """
+    return ground_sublevels == 1 and not isinstance(ground_sublevels, bool)
+
+
+@law(when=_two_levels)
+def doppler_floor(temperature, lifetime, ground_sublevels):
     """Light cannot cool two-level atoms below hbar / (2 k tau) (Doppler cooling).
 
-    Approximate: atoms with several sublevels can be cooled further by other means.
+    Approximate: atoms with several sublevels can be cooled further, and the range leaves them out.
     """
     return temperature >= doppler_limit(lifetime)
 
@@ -313,7 +370,7 @@ _lett_molasses = measured("40(1) uK", _NIST + ": NBS sodium molasses, six times 
 _helium_density = measured("0.145(1) g cm^-3", _VASILIEV) / _helium
 _lambda_point = measured("2.172(1) K", _VASILIEV)
 # The roton and the sound of helium 4, as Fetter gives them. He quotes each to its last digit and
-# no error, so one unit of it is taken as the error.
+# no error, so one unit of it is taken as the error. That is an assumption, not his number.
 _FETTER = "Fetter, arXiv:1203.3183, roton minimum and sound of superfluid helium 4"
 _roton_gap = measured("8.7(1) K", _FETTER) * _constants.boltzmann
 _roton_wave_number = measured("1.9(1)e10 m^-1", _FETTER)
@@ -340,6 +397,8 @@ _NUMBER, _FREQUENCY = 30_000, 2 * pi * quantity("60 Hz")
 _critical = _add_up_levels_until_full(_NUMBER, _FREQUENCY)
 _half = 1 - excited_atoms(_FREQUENCY, _critical / 2) / _NUMBER
 _four_fifths = 1 - excited_atoms(_FREQUENCY, _critical * exact("4/5")) / _NUMBER
+_large = critical_temperature(_NUMBER, _FREQUENCY)
+_large_four_fifths = 1 - excited_atoms(_FREQUENCY, _large * exact("4/5")) / _NUMBER
 
 
 @theorem
@@ -363,9 +422,20 @@ def a_thousand_atoms_are_too_few_for_the_formula():
 
 @theorem
 def below_the_transition_the_lowest_state_fills_up():
-    """Counted at half and at 0.8 of the critical temperature, 1 - (T / Tc)^3 is right to 0.02."""
-    return trap_condensate_fraction(_half, _NUMBER, _critical / 2, _critical) and (
-        trap_condensate_fraction(_four_fifths, _NUMBER, _critical * exact("4/5"), _critical)
+    """Counted at half and at 0.8 of the transition temperature, 1 - (T / Tc)^3 is right to 0.02.
+
+    The transition temperature is the counted one, and `transition_temperature` gives it to 0.1%.
+    The large-N `critical_temperature` is 2.4% higher for 30,000 atoms. In its place the formula is
+    off by 0.047 at 0.8 of it, and the law refuses: that is the finite-size shift, which the
+    formula does not have. Ketterle and van Druten say to use the lower one.
+    """
+    transition = transition_temperature(_NUMBER, _FREQUENCY)
+    return (
+        trap_condensate_fraction(_half, _NUMBER, _critical / 2, _critical)
+        and trap_condensate_fraction(_four_fifths, _NUMBER, _critical * exact("4/5"), _critical)
+        and abs(transition - _critical) < _critical / 1000
+        and trap_condensate_fraction(_four_fifths, _NUMBER, transition * exact("4/5"), transition)
+        and not trap_condensate_fraction(_large_four_fifths, _NUMBER, _large * exact("4/5"), _large)
     )
 
 
@@ -384,7 +454,9 @@ def the_wrong_power_of_the_temperature_is_refused():
 def the_cloud_at_the_edge_of_the_first_condensate_had_a_ninth_of_the_ideal_phase_space_density():
     """Anderson et al. saw the cloud at 4.25 MHz, just above the transition at 4.23 MHz.
 
-    It held 2e4 rubidium 87 atoms at 2.6e12 per cm^3 and 170 nK. They give its phase-space
+    It held 2e4 rubidium 87 atoms at 2.6e12 per cm^3 and 170 nK. The text gives these to two or
+    three digits and no error, so 2.6(1)e12 and 170(1) nK are assumed: they are not the authors'
+    errors. They give its phase-space
     density as 0.3, well below 2.612, and say that modest errors in the size calibration, which
     counts to the sixth power, could explain much of this. The formula gives 0.24 from these
     rounded numbers. The ideal gas says there is no condensate here, so nature and the formula
@@ -435,14 +507,41 @@ def sodium_atoms_cooled_below_the_doppler_floor():
     """Sodium has a floor of 235 uK. Chu's group saw 240 uK, in accord with Doppler theory.
 
     Lett's group saw 40 uK, six times lower than the theory's limit (NIST SP 958, Rolston).
-    Each number is given to two digits in the source, so one unit of the last is its error.
+    Each number is given to two digits in the source, so one unit of the last, three times the
+    bracket, is the error, and it is an assumption: the source gives no error. Sodium has several
+    ground sublevels, so the law of the two-level floor is not asked about it: only the floor is
+    compared with the two numbers. A two-level atom is asked, and the law holds there.
     """
     floor = doppler_limit(_na_lifetime)
     return (
         abs(floor - quantity("235.03 uK")) < quantity("0.5 uK")
-        and doppler_floor(_chu_molasses, _na_lifetime)
-        and not doppler_floor(_lett_molasses, _na_lifetime)
+        and not doppler_floor.applies(_lett_molasses, _na_lifetime, 4)
+        and floor < _chu_molasses < 2 * floor
+        and _lett_molasses < floor / 5
+        and doppler_floor.applies(_chu_molasses, _na_lifetime, 1)
+        and doppler_floor(_chu_molasses, _na_lifetime, 1)
+        and not doppler_floor(floor / 2, _na_lifetime, 1)
     )
+
+
+def _landau_speeds_at_the_corners():
+    """The least and greatest Landau speed of helium over the bounds of Fetter's numbers.
+
+    The bounds of the three numbers cannot be carried through the sum: k0 enters twice, so the
+    answer would be 590 plus or minus 1100 m/s. The speed is found at each of the 8 corners of the
+    gap, the wave number and the effective mass instead. The sound does not set the minimum.
+    """
+    speeds = []
+    for gap, k0, mass_ in [(a, b, c) for a in (-1, 1) for b in (-1, 1) for c in (-1, 1)]:
+        spectrum = roton_spectrum(
+            _end(_roton_gap, gap),
+            _end(_roton_wave_number, k0),
+            _end(_roton_mass, mass_),
+            _helium,
+            middle(_helium_sound),
+        )
+        speeds.append(landau_speed(spectrum).value)
+    return min(speeds), max(speeds)
 
 
 @theorem
@@ -452,10 +551,11 @@ def helium_flows_below_60_metres_a_second():
     Fetter writes 50 m/s for the Landau speed, but his numbers give 59 m/s, as Varoquaux
     (arXiv:cond-mat/0611405) writes: 60 m/s, seen for ions at low pressure.
 
-    Fetter's numbers are measured, each to one unit of its last digit. They are taken at their
-    middle here, because the bounds of k0 alone (1.9 plus or minus 0.3) would make the speed
-    uncertain by 16%, too wide to settle a comparison with 60 m/s: so this checks the arithmetic
-    on Fetter's numbers, and the comparison with the measured 60(1) m/s is as good as they are.
+    Fetter gives each number to its last digit and no error, so one unit of it is assumed as the
+    bracket, three times that as the bound. The sum at their middles gives 59 m/s, which checks
+    the arithmetic. With the bounds, taken at the 8 corners, the speed is from 49.8 to 72.5 m/s: too
+    wide to settle a comparison, but it holds both Fetter's 50 and Varoquaux's 60 m/s. Varoquaux
+    gives about 60 m/s and no error, so 60(1) m/s is assumed.
     """
     spectrum = roton_spectrum(
         middle(_roton_gap),
@@ -466,11 +566,18 @@ def helium_flows_below_60_metres_a_second():
     )
     speed = landau_speed(spectrum)
     seen = measured(
-        "60(1) m/s", "Varoquaux, arXiv:cond-mat/0611405: v_L about 60 m/s at low pressure"
+        "60(1) m/s",
+        "Varoquaux, arXiv:cond-mat/0611405: v_L about 60 m/s at low pressure; the error is assumed",
     )
+    least, most = _landau_speeds_at_the_corners()
+    metre = quantity("1 m/s").value
     return (
         quantity("57 m/s") < speed < quantity("61 m/s")
         and agrees(seen, speed)
+        and 49 * metre < least < 50 * metre
+        and 72 * metre < most < 73 * metre
+        and least < seen.least
+        and seen.most < most
         and landau_criterion(quantity("30 m/s"), spectrum, False)
         and landau_criterion(quantity("70 m/s"), spectrum, True)
         and not landau_criterion(quantity("70 m/s"), spectrum, False)
@@ -495,6 +602,8 @@ def a_whirl_in_helium_carries_a_thousandth_of_a_square_centimetre_a_second():
         and quantized_whirls(2 * quantum, _helium, 2)
         and not quantized_whirls(quantum / 2, _helium, 1)
         and not quantized_whirls.applies(quantum / 2, _helium, exact("1/2"))
+        and not quantized_whirls.applies(quantum, _helium, quantity("1 m"))
+        and not quantized_whirls.applies(quantum, quantity("1 m"), 1)
     )
 
 

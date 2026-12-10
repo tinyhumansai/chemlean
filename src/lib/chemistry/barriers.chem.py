@@ -21,6 +21,20 @@ _simulation = use("simulation")
 _STANDARD = quantity("1 mol/L")
 
 
+def _above_zero(**values):
+    """Refuse a temperature, a rate constant, a time, a radius, or a mass that is zero or less."""
+    for name, value in values.items():
+        if not value > 0 * value:
+            raise ChemError(f"the {name} must be above zero: it is {value}")
+
+
+def _not_below_zero(**values):
+    """Refuse a rate or a wavenumber that is less than none."""
+    for name, value in values.items():
+        if value < 0 * value:
+            raise ChemError(f"the {name} cannot be below zero: it is {value}")
+
+
 def barrier_energy(enthalpy, entropy, temperature):
     """The free energy of the barrier per mole, from its enthalpy and entropy."""
     return enthalpy - temperature * entropy
@@ -31,13 +45,23 @@ def eyring_constant(barrier, temperature, molecularity=1):
 
     Molecules at the top roll over at kT/h each second. `molecularity` is how many molecules
     meet to climb it, and sets the unit: per second for one, litre per mole per second for two.
+    The temperature must be above zero.
     """
+    _above_zero(temperature=temperature)
     scale = _k * temperature / _h * _STANDARD ** (1 - molecularity)
     return scale * exp(-barrier / (_R * temperature))
 
 
 def eyring_fit(cold, cold_constant, hot, hot_constant, molecularity=1):
-    """The enthalpy and entropy of a barrier, from rate constants at two temperatures."""
+    """The enthalpy and entropy of a barrier, from rate constants at two temperatures.
+
+    The cold temperature must be below the hot one, and both, with both constants, above zero.
+    """
+    _above_zero(cold=cold, hot=hot, cold_constant=cold_constant, hot_constant=hot_constant)
+    if not hot > cold:
+        raise ChemError(
+            f"the hot temperature must be above the cold one: they are {hot} and {cold}"
+        )
     slope = log(hot_constant * cold / (cold_constant * hot)) / (1 / cold - 1 / hot)
     scaled = cold_constant * _STANDARD ** (molecularity - 1)
     barrier = -_R * cold * log(scaled * _h / (_k * cold))
@@ -46,6 +70,8 @@ def eyring_fit(cold, cold_constant, hot, hot_constant, molecularity=1):
 
 def _rare(rate, enthalpy, entropy, temperature, molecularity):
     """The barrier is over ten times the thermal energy, so few molecules are at the top."""
+    if not temperature > 0 * temperature:
+        return False
     return barrier_energy(enthalpy, entropy, temperature) > 10 * _R * temperature
 
 
@@ -165,16 +191,28 @@ _CD = "Zachwieja et al. 2012, Table 2, https://arxiv.org/abs/1501.01141"
 
 def joined_mass(first, second):
     """The mass that a bond swings with, when one end moves against the other."""
+    _above_zero(first=first, second=second)
     return first * second / (first + second)
 
 
 def zero_point_energy(wavenumber):
     """The energy per mole that a bond keeps at absolute zero: half a quantum of its swing."""
+    _not_below_zero(wavenumber=wavenumber)
     return _avogadro * _h * _c * wavenumber / 2
 
 
 def isotope_ceiling(light, heavy, temperature):
-    """How much faster the light isotope reacts, if the whole bond is loose at the top."""
+    """How much faster the light isotope reacts, if the whole bond is loose at the top.
+
+    The light bond comes first, and its wavenumber is not below that of the heavy one.
+    """
+    _not_below_zero(light=light, heavy=heavy)
+    _above_zero(temperature=temperature)
+    if _simulation.middle(light) < _simulation.middle(heavy):
+        raise ChemError(
+            f"give the light bond first: it swings faster than the heavy one, but they are "
+            f"{light} and {heavy}"
+        )
     gap = (zero_point_energy(light) - zero_point_energy(heavy)) / _avogadro
     return 1 / _statistical.boltzmann_ratio(gap, temperature)
 
@@ -196,10 +234,11 @@ def heavier_swings_slower(light, heavy, light_mass, heavy_mass):
 def kinetic_isotope_ceiling(observed, light, heavy, temperature):
     """The light isotope reacts faster than the heavy one by at most exp(gap / RT).
 
-    The gap is the zero-point energy of the bond that breaks, taken as half a quantum of the
-    swing of the diatomic CH and CD (the anharmonic term, 1% of it, is left out). The ratio is
-    that when the bond is wholly loose at the top. Tunnelling, which this does not count, can
-    exceed it, and a bond in a bigger molecule swings at a slightly different wavenumber.
+    The gap is the zero-point energy of the bond that breaks, half a quantum of its swing, light
+    less heavy, per mole (the anharmonic term, 1% of it, is left out). The ratio is that when the
+    bond is wholly loose at the top. Tunnelling, which this does not count, can exceed it. Give
+    the wavenumbers of the bond in the molecule: the diatomic CH, at 2861 cm^-1, swings lower than
+    any alkyl C-H stretch, and its ceiling at 298 K, 6.25, is 6% under that of a methyl group.
     """
     return observed < isotope_ceiling(light, heavy, temperature)
 
@@ -207,6 +246,19 @@ def kinetic_isotope_ceiling(observed, light, heavy, temperature):
 _h1, _d = _isotopes.isotope(H, 1).mass, _isotopes.isotope(H, 2).mass
 _c12, _cl = _isotopes.isotope(C, 12).mass, _isotopes.isotope(Cl, 35).mass
 _ch, _cd = measured("2860.751(1) cm^-1", _NIST), measured("2101.05(1) cm^-1", _CD)
+# An alkyl C-H stretch, for a bond in a bigger molecule: 2960 cm^-1, the highest of the peaks of a
+# methyl group, 2870 and 2960, from the table "Infrared spectroscopy correlation table" at
+# https://en.wikipedia.org/wiki/Infrared_spectroscopy_correlation_table (opened). The table
+# lists peaks and no error: 10 cm^-1 is assumed. Using the highest peak gives the highest ceiling.
+# The C-D stretch is the one that the mass law below gives, which holds for the diatomics to 0.1%
+# and is not tested for a methyl group, where it may be a few percent off, and that is 15% in the
+# ceiling. The two numbers are not independent, and interval arithmetic would take them as
+# independent and bound the ceiling to 15% for the 10 cm^-1 alone, where it is 2%. So the middle
+# of each is used, which still says that it rests on a measurement, and the ceiling is a size.
+_methyl = _simulation.middle(
+    measured("2960(10) cm^-1", "Wikipedia, Infrared spectroscopy correlation table")
+)
+_methyl_d = _methyl * _simulation.middle(sqrt(joined_mass(_c12, _h1) / joined_mass(_c12, _d)))
 
 
 @theorem
@@ -249,14 +301,16 @@ _elimination, _nitropropane = measured("3.2(1)", _KIE), measured("25(1)", _KIE)
 
 @theorem
 def an_elimination_at_forty_degrees_is_under_the_ceiling_of_its_temperature():
-    """The 2-phenylethylammonium elimination at 40 C gives 3.2, under a ceiling of 5.7.
+    """The 2-phenylethylammonium elimination at 40 C gives 3.2, under a ceiling of 6.1.
 
-    The ceiling uses the CH and CD swings, and a wrong gap (no isotope effect) refuses it.
+    The ceiling uses the methyl C-H stretch and its C-D partner, and a wrong gap (no isotope
+    effect) refuses it. The diatomic CH, which swings lower, gives 5.7 at 40 C.
     """
     return (
-        kinetic_isotope_ceiling(_elimination, _ch, _cd, _warm)
-        and quantity("5.6") < isotope_ceiling(_ch, _cd, _warm) < quantity("5.9")
-        and not kinetic_isotope_ceiling(_elimination, _ch, _ch, _warm)
+        kinetic_isotope_ceiling(_elimination, _methyl, _methyl_d, _warm)
+        and quantity("6.0") < isotope_ceiling(_methyl, _methyl_d, _warm) < quantity("6.2")
+        and not kinetic_isotope_ceiling(_elimination, _methyl, _methyl, _warm)
+        and isotope_ceiling(_ch, _cd, _warm) < isotope_ceiling(_methyl, _methyl_d, _warm)
     )
 
 
@@ -264,27 +318,29 @@ def an_elimination_at_forty_degrees_is_under_the_ceiling_of_its_temperature():
 def two_isotope_effects_without_a_temperature_set_only_a_limit_on_it():
     """For 4.86 and 5.56 the source gives no temperature, so there is nothing to test.
 
-    The ceiling falls as it gets warmer. 5.56 is under it at 25 C, and over it at 50 C, so
-    the value is consistent with the ceiling only for a run colder than about 45 C. That is
-    all this says: it does not show that the ceiling holds.
+    The ceiling falls as it gets warmer. 5.56 is under it at 25 C, and over it at 75 C, so the
+    value is consistent with the ceiling only for a run colder than about 57 C. That is all this
+    says: it does not show that the ceiling holds. With the diatomic CH, which swings lower, the
+    limit would have been about 45 C, and so a run at 50 C would have been refused wrongly.
     """
-    hot = quantity("323.15 K")
+    hot = quantity("348.15 K")
     return (
-        kinetic_isotope_ceiling(_ketone, _ch, _cd, _room)
-        and kinetic_isotope_ceiling(_toluene, _ch, _cd, _room)
-        and not kinetic_isotope_ceiling(_ketone, _ch, _cd, hot)
-        and kinetic_isotope_ceiling(_toluene, _ch, _cd, hot)
+        kinetic_isotope_ceiling(_ketone, _methyl, _methyl_d, _room)
+        and kinetic_isotope_ceiling(_toluene, _methyl, _methyl_d, _room)
+        and not kinetic_isotope_ceiling(_ketone, _methyl, _methyl_d, hot)
+        and kinetic_isotope_ceiling(_toluene, _methyl, _methyl_d, hot)
+        and not kinetic_isotope_ceiling(_ketone, _ch, _cd, quantity("323.15 K"))
     )
 
 
 @theorem
 def a_proton_that_tunnels_goes_past_the_ceiling():
-    """Nitropropane at 25 C gives 25, four times the ceiling: the proton tunnels.
+    """Nitropropane at 25 C gives 25, nearly four times the ceiling of 6.7: the proton tunnels.
 
     Wikipedia, in the same place, says that this is a case of proton tunnelling.
     """
-    return not kinetic_isotope_ceiling(_nitropropane, _ch, _cd, _room) and (
-        _nitropropane > 3 * isotope_ceiling(_ch, _cd, _room)
+    return not kinetic_isotope_ceiling(_nitropropane, _methyl, _methyl_d, _room) and (
+        _nitropropane > 3 * isotope_ceiling(_methyl, _methyl_d, _room)
     )
 
 
@@ -292,8 +348,10 @@ def meeting_rate(rate_a, rate_b, radius_a, radius_b):
     """How often, per mole and litre, molecules that spread at these rates come within reach.
 
     `rate_a` and `rate_b` are their diffusion coefficients, and the radii add up to how close
-    they must come (Smoluchowski).
+    they must come (Smoluchowski). The radii must be above zero, and a rate cannot be below it.
     """
+    _not_below_zero(rate_a=rate_a, rate_b=rate_b)
+    _above_zero(radius_a=radius_a, radius_b=radius_b)
     return 4 * pi * (rate_a + rate_b) * (radius_a + radius_b) * _avogadro
 
 
@@ -307,6 +365,11 @@ def diffusion_limit(rate, rate_a, rate_b, radius_a, radius_b, charge_a, charge_b
     """Molecules that react at every meeting go as fast as they can find each other.
 
     Approximate: to a factor of three, for molecules in a liquid that are much bigger than its own.
+
+    The factor of three is read off the two measured cases below, 0.72 and 1.06 of the limit,
+    and the same data are what it is tested on: it is a fit and not a bound that anything
+    independent of them shows. Between two charges, or where a pair is much unlike these two,
+    nothing is claimed.
 
     The width is what the inputs allow: a factor of two cannot be told apart from the measured
     hydroxyl pair with their bounds, and three can. The sum of the radii and the diffusion
@@ -380,6 +443,7 @@ _water = measured("0.89(1) mPa s", "Wikipedia, Viscosity: about 0.89 mPa s at 25
 
 def stokes_einstein(radius, temperature, viscosity):
     """How fast a ball spreads in a liquid, from the drag on it (see `diffusion`)."""
+    _above_zero(radius=radius, temperature=temperature, viscosity=viscosity)
     return _diffusion.spread_rate(temperature, _diffusion.friction(viscosity, radius))
 
 
@@ -455,6 +519,8 @@ def _let_the_intermediate_come_and_go(first, back, second, time):
 
 def _steady(first, back, second, time):
     """The intermediate goes 50 times as fast as it comes, and the time is 200 times its life."""
+    _not_below_zero(first=first, back=back, second=second)
+    _above_zero(time=time)
     return 50 * first <= back + second and time * (back + second) >= 200
 
 
@@ -489,6 +555,8 @@ def _let_two_steps_follow_each_other(first, second, time):
 
 def _one_is_far_slower(first, second, time):
     """One step is 50 times slower than the other, and the time is 100 times what that takes."""
+    _not_below_zero(first=first, second=second)
+    _above_zero(time=time)
     return 50 * min(first, second) <= max(first, second) and time * max(first, second) >= 100
 
 

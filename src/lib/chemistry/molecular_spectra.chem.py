@@ -20,11 +20,16 @@ _angular = use("angular_momentum")
 _constants = use("constants")
 _isotopes = use("isotopes")
 _moments = use("magnetic_moments")
+_simulation = use("simulation")
 _statistical = use("statistical_mechanics")
 _h, _c, _k = _constants.planck, _constants.speed_of_light, _constants.boltzmann
 _per_cm = quantity("1 cm^-1")
 
 _CO = "Huber and Herzberg (1979), https://webbook.nist.gov/cgi/cbook.cgi?ID=C630080&Mask=1000"
+_CO_NIST = (
+    "NIST Diatomic Spectral Database, 12C16O, H0, read in the archived copy of 2022 of "
+    "https://www.physics.nist.gov/PhysRefData/MolSpec/Diatomic/Html/Tables/CO.html"
+)
 _HCL = "Huber and Herzberg (1979), https://webbook.nist.gov/cgi/cbook.cgi?ID=C7647010&Mask=1000"
 _DCL = "Huber and Herzberg (1979), https://webbook.nist.gov/cgi/cbook.cgi?ID=C7698057&Mask=1000"
 
@@ -34,6 +39,8 @@ co_anharmonic = measured("13.28831(1) cm^-1", _CO)
 co_turn = measured("1.93128087(1) cm^-1", _CO)
 co_turn_loss = measured("0.01750441(1) cm^-1", _CO)
 co_stretch = measured("6.12147(1)e-6 cm^-1", _CO)
+# The next term of the turning, H (J (J + 1))^3, which the law leaves out.
+_co_next = measured("0.17178(11) Hz", _CO_NIST) / _c
 hcl_length = measured("1.27455(1)e-10 m", _HCL)
 hcl_swing = measured("2990.946(1) cm^-1", _HCL)
 hcl_anharmonic = measured("52.8186(1) cm^-1", _HCL)
@@ -68,6 +75,17 @@ shifts = {
     "acetone": measured("2.17(1)", _FULMER),
     "cyclohexane": measured("1.43(1)", _FULMER),
 }
+
+# The two lines on either side of the gap in the fundamental band of H35Cl, v = 0 to 1, in waves per
+# centimetre: R(0) 2906.2521 and P(1) 2865.0967, observed values of Table III in Rank, Eastman,
+# Rao and Wiggins, J. Opt. Soc. Am. 52, 1 (1962), https://doi.org/10.1364/JOSA.52.000001 (a copy is
+# at diverdi.colostate.edu/C372/experiments/ro-vib%20spectra%20of%201HCl%20and%202HCl/references/).
+# The table gives no error. Calculated and observed differ by up to 0.006, so one standard
+# uncertainty of 0.005 is assumed. They are not a fit to the constants above (those are from
+# Huber and Herzberg).
+_RANK = "Rank, Eastman, Rao and Wiggins (1962), Table III, observed values"
+hcl_r_zero = measured("2906.2521(50) cm^-1", _RANK)
+hcl_p_one = measured("2865.0967(50) cm^-1", _RANK)
 
 # Atoms of the molecules that are compared by isotope, as (element, mass number).
 _HYDROGEN, _DEUTERIUM, _CHLORINE = (H, 1), (H, 2), (Cl, 35)
@@ -104,8 +122,14 @@ def length_from_constant(mu, constant):
 
 
 def level_constant(turn, turn_loss, v=0):
-    """B in the level v: a higher swing is longer, so B falls by ae at each step."""
-    return turn - turn_loss * (v + exact("1/2"))
+    """B in the level v: a higher swing is longer, so B falls by ae at each step.
+
+    The fall is a straight line, which holds for the first levels only: a v that would leave B
+    at zero or below is refused."""
+    _whole_turn(v)
+    found = turn - turn_loss * (v + exact("1/2"))
+    _above_zero(constant=found)
+    return found
 
 
 def rotor_level(constant, stretch, j):
@@ -119,7 +143,23 @@ def rotation_line(constant, stretch, j):
     return rotor_level(constant, stretch, j + 1) - rotor_level(constant, stretch, j)
 
 
-@law
+def _resolved(line, constant, stretch, j):
+    """J is a whole number from 0, and the next turning term is under a millionth of the line.
+
+    The law keeps two terms, and the next one is H (J (J + 1))^3. H is not given, so D^2 / B stands
+    in for it. In Dunham's series H is that times 3 + a1. From we, Be and ae, a1 is -2.7 for carbon
+    monoxide and -2.4 for hydrogen chloride, so this is on the safe side: for carbon monoxide it is
+    3.4 times the measured H. It lets carbon monoxide go up to J = 12. A light molecule stretches
+    more, and stops sooner.
+    """
+    if not isinstance(j, int) or isinstance(j, bool) or j < 0 or not constant > 0 * constant:
+        return False
+    b, d = _simulation.middle(constant), _simulation.middle(stretch)
+    next_term = d**2 / b * (((j + 1) * (j + 2)) ** 3 - (j * (j + 1)) ** 3)
+    return next_term * 10**6 < abs(rotation_line(b, d, j))
+
+
+@law(when=_resolved)
 def rotation_lines_are_two_b_apart(line, constant, stretch, j):
     """The line from J to J + 1 lies at 2 B (J + 1) less 4 D (J + 1)^3, to a millionth.
 
@@ -133,6 +173,7 @@ def rotation_lines_are_two_b_apart(line, constant, stretch, j):
 
 def band_lines(origin, turn_up, turn_low, j):
     """R(J) and P(J + 1) in a swing-and-turn band: the swing from v = 0 to 1 with a turn from J."""
+    _whole_turn(j)
     up = turn_up + turn_low
     gap = turn_up - turn_low
     return origin + up * (j + 1) + gap * (j + 1) ** 2, origin - up * (j + 1) + gap * (j + 1) ** 2
@@ -177,6 +218,7 @@ def _weights(constant, temperature):
 
 def likeliest_level(constant, temperature):
     """The whole J with the most molecules, from the Boltzmann weight of each of 61 levels."""
+    _above_zero(constant=constant, temperature=temperature)
     chances = _weights(constant, temperature)
     return max(chances, key=lambda j: chances[j])
 
@@ -259,6 +301,8 @@ def shift_in_ppm(frequency, reference):
 @law
 def shift_follows_shielding(shift, shielded, bare):
     """A nucleus feels (1 - s) of the field, so the shift in millionths is (s0 - s) / (1 - s0)."""
+    if not bare < 1:
+        raise ChemError(f"the bare shielding must be under 1: it is {bare}")
     return agrees(shift, (bare - shielded) / (1 - bare) * 10**6)
 
 
@@ -279,6 +323,34 @@ def carbon_monoxide_turns_at_the_measured_microwave_lines():
         rotation_lines_are_two_b_apart(line / _c, _B0, co_stretch, j)
         and rotation_lines_are_two_b_apart(rotation_line(_B0, co_stretch, j), _B0, co_stretch, j)
         for j, line in enumerate(co_lines)
+    )
+
+
+@theorem
+def the_next_term_of_the_turning_is_small_where_the_law_is_asked():
+    """With the measured next constant of carbon monoxide it is a quarter of a millionth of the
+    line at J = 12, the last that the range lets in, and 1.7 millionths at J = 20.
+
+    The four measured lines reach only J = 3. Hydrogen chloride, with D near 5.3e-4 per centimetre
+    (4 B^3 / we^2, the rule of Kratzer), is out of the range from J = 3.
+    """
+
+    def share(j):
+        next_term = _co_next * (((j + 1) * (j + 2)) ** 3 - (j * (j + 1)) ** 3)
+        return next_term / rotation_line(_B0, co_stretch, j) * 10**6
+
+    def asked(b, d, j):
+        return rotation_lines_are_two_b_apart.applies(rotation_line(b, d, j), b, d, j)
+
+    hcl_stretch = 4 * _hcl_B0**3 / hcl_swing**2
+    return (
+        asked(_B0, co_stretch, 12)
+        and not asked(_B0, co_stretch, 13)
+        and share(12) < exact("0.3")
+        and exact("1.6") < share(20) < exact("1.9")
+        and 3 * _co_next < co_stretch**2 / _B0 < 4 * _co_next
+        and asked(_hcl_B0, hcl_stretch, 2)
+        and not asked(_hcl_B0, hcl_stretch, 3)
     )
 
 
@@ -340,14 +412,24 @@ def raman_stokes_shifts_are_b_times_four_j_plus_six():
 
 @theorem
 def hydrogen_chloride_lacks_a_line_in_the_middle_of_its_band():
-    """The band origin is we - 2 wexe. R(0) and P(1) lie 41 waves per centimetre apart."""
+    """The measured R(0) and P(1) of H35Cl lie 41.16 waves per centimetre apart: the missing line.
+
+    The lines are observed (Rank et al., above). The law's other side is the sum 2 (B' + B'') from
+    the constants of Huber and Herzberg, 41.14, and they agree within the bounds. The origin
+    is the band origin from the constants, we - 2 wexe, which lies between the two lines. It is
+    2885.31, and the observed one is near 2885.98: two constants of the swing are not enough for it,
+    and the law does not test it closer than that.
+    """
     origin = hcl_swing - 2 * hcl_anharmonic
-    r_zero, p_one = band_lines(origin, _hcl_B1, _hcl_B0, 0)
-    gap = r_zero - p_one
+    gap = hcl_r_zero - hcl_p_one
+    computed = band_lines(origin, _hcl_B1, _hcl_B0, 0)
     return (
-        band_has_no_middle_line(origin, r_zero, p_one, _hcl_B1, _hcl_B0)
-        and exact("40") * _per_cm < gap < exact("42") * _per_cm
-        and not band_has_no_middle_line(origin, r_zero, p_one + _per_cm, _hcl_B1, _hcl_B0)
+        band_has_no_middle_line(origin, hcl_r_zero, hcl_p_one, _hcl_B1, _hcl_B0)
+        and exact("41") * _per_cm < gap < exact("41.5") * _per_cm
+        and abs(computed[0] - computed[1] - gap) < quantity("0.05 cm^-1")
+        and not band_has_no_middle_line(
+            origin, hcl_r_zero, hcl_p_one + 2 * _per_cm, _hcl_B1, _hcl_B0
+        )
     )
 
 
@@ -398,6 +480,12 @@ def a_turn_that_is_not_a_whole_number_from_zero_and_a_mass_of_zero_are_refused()
     refused = 0
     for ask in (
         lambda: rotation_lines_are_two_b_apart(_B0, _B0, co_stretch, -1),
+        lambda: rotation_lines_are_two_b_apart(_B0, _B0, co_stretch, 30),
+        lambda: band_lines(_B0, _B0, _B0, -1),
+        lambda: level_constant(co_turn, co_turn_loss, 200),
+        lambda: likeliest_level(_B0, quantity("-1 K")),
+        lambda: likeliest_level(_B0, quantity("0 K")),
+        lambda: shift_follows_shielding(shifts["chloroform"], exact("1/100000"), exact(1)),
         lambda: raman_stokes_shift(_B0, _B0, exact("1/2")),
         lambda: reduced_mass(0 * atom_mass(_HYDROGEN), atom_mass(_CHLORINE)),
         lambda: well_depth(co_swing, 0 * co_anharmonic),
@@ -406,8 +494,11 @@ def a_turn_that_is_not_a_whole_number_from_zero_and_a_mass_of_zero_are_refused()
         try:
             ask()
         except ChemError as error:
-            refused += "J must be" in str(error) or "above zero" in str(error)
-    return refused == 5
+            refused += any(
+                words in str(error)
+                for words in ("J must be", "above zero", "does not cover", "under 1")
+            )
+    return refused == 11
 
 
 @theorem

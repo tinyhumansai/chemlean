@@ -38,6 +38,14 @@ def _need(**values):
             raise ChemError(f"the {name} must be above zero: it is {x}")
 
 
+def _in(unit, **values):
+    """Refuse a value that is not a quantity in `unit`, or in a unit of its kind."""
+    want = quantity(f"1 {unit}").dimension
+    for name, x in values.items():
+        if not (isinstance(x, Quantity) and x.dimension == want):
+            raise ChemError(f"the {name} must be a quantity in {unit} or a unit of its kind: {x!r}")
+
+
 def _above_zero(*values):
     """Whether every value is above zero. It never raises, so that a range can use it."""
     return all(x > 0 * x for x in values)
@@ -214,12 +222,15 @@ def radiation_resistance(length, wavelength, shape, pieces=20, angles=40):
     of the peak, for a place from -1 (one tip) to 1 (the other). Each wire has the far field of
     a current element, and the fields add with the delay of each wire. The energy that crosses
     a sphere, taken over `angles` rings, is half the resistance times the peak current squared.
-    It needs no formula for an antenna, and is good to about a percent.
+    It needs no formula for an antenna, and is good to about a percent. Each wire adds its field
+    with the delay of its place, so a current that is not the same at u and -u is counted in full,
+    sine part as well as cosine part.
 
     The bounds do not cover the pieces and rings. For a half-wave dipole 20 pieces and 40 rings
     give 73.20 ohms, 40 pieces 73.11, and 80 pieces 73.09, while more rings change nothing
     (2e-5): the pieces matter, and a piece longer than a fifth of a wavelength is refused.
     """
+    _in("m", length=length, wavelength=wavelength)
     _need(length=length, wavelength=wavelength)
     if not (isinstance(pieces, int) and isinstance(angles, int) and pieces >= 1 and angles >= 1):
         raise ChemError(f"pieces and angles must be whole numbers, 1 or more: {pieces}, {angles}")
@@ -233,12 +244,12 @@ def radiation_resistance(length, wavelength, shape, pieces=20, angles=40):
     total = quantity("0 V^2")
     for j in range(angles):
         angle = pi * (2 * j + 1) / (2 * angles)
-        added = sum(
-            shape(u) * cos(k * length / 2 * u * cos(angle))
-            for u in (exact(2 * i + 1) / pieces - 1 for i in range(pieces))
-        )
-        far = strength * sin(angle) * added * length / pieces * quantity("1 A")
-        total += far**2 * sin(angle) * pi / angles
+        places = [exact(2 * i + 1) / pieces - 1 for i in range(pieces)]
+        phases = [k * length / 2 * u * cos(angle) for u in places]
+        real = sum(shape(u) * cos(phase) for u, phase in zip(places, phases, strict=True))
+        imaginary = sum(shape(u) * sin(phase) for u, phase in zip(places, phases, strict=True))
+        far = strength * sin(angle) * length / pieces * quantity("1 A")
+        total += far**2 * (real**2 + imaginary**2) * sin(angle) * pi / angles
     return 2 * pi * total / impedance_of_space / quantity("1 A") ** 2
 
 
@@ -380,6 +391,30 @@ def a_half_wave_antenna_has_73_ohms():
         and not short_dipole_resistance.applies(wavelength / 2, wavelength)
         and abs(short_dipole_resistance.gap(quantity("10 cm"), wavelength)) < exact("0.01")
     )
+
+
+@theorem
+def a_current_that_leans_to_one_tip_radiates_the_sum_of_its_two_halves():
+    """An even current and an odd one send out fields a quarter turn apart, so powers add.
+
+    The cosine current of a half-wave dipole plus a current u times that, which is odd, radiates
+    the sum of what each radiates alone: 73.20 and 1.24 ohm make 74.44. A sum of only the cosine
+    parts of the fields would drop the odd part, and give 73.20 ohm for the total.
+    """
+    wavelength = quantity("1 m")
+    half = wavelength / 2
+
+    def even(u):
+        return cos(pi * u / 2)
+
+    def odd(u):
+        return u * cos(pi * u / 2)
+
+    both = radiation_resistance(half, wavelength, lambda u: even(u) + odd(u))
+    each = radiation_resistance(half, wavelength, even) + radiation_resistance(
+        half, wavelength, odd
+    )
+    return agrees(both, each) and radiation_resistance(half, wavelength, odd) > quantity("1 ohm")
 
 
 @theorem

@@ -97,14 +97,24 @@ def part(rho, sizes, keep):
 
     `sizes` lists how many states each part has, in the order used by `together`, and `keep` the
     places of those that stay. The others may be lost, far away, or just not looked at.
+
+    A matrix that came from `together` knows its parts, and sizes in another order are refused. One
+    written by hand does not, so only the product of the sizes can be checked then.
     """
-    total = 1
+    if any(size < 1 or size % 1 for size in sizes):
+        raise ChemError(f"each part has at least one state, unlike {sizes}")
+    total, cuts = 1, set()
     for size in sizes:
         total *= size
+        cuts.add(total)
+    cuts -= {1, total}
     if rho.shape != (total, total):
         raise ChemError(f"parts with {sizes} states need {total} rows, not {rho.shape[0]}")
     if len(set(keep)) != len(keep) or not set(keep) <= set(range(len(sizes))):
         raise ChemError(f"there are no parts {keep} among {len(sizes)}")
+
+    for known in rho.cuts:
+        _m.cuts_that_fit(known, cuts)
 
     def places(index):
         digits = []
@@ -128,7 +138,23 @@ def part(rho, sizes, keep):
             if all(a[k] == b[k] for k in gone):
                 row, column = where[tuple(a[k] for k in keep)], where[tuple(b[k] for k in keep)]
                 table[row][column] = table[row][column] + rho.rows[i][j]
-    return _m.Matrix(table)
+    return _m.Matrix(table, tuple(_cuts_left(known, sizes, keep) for known in rho.cuts))
+
+
+def _cuts_left(known, sizes, keep):
+    """Where the parts end in what is kept, in the order in which `keep` names them.
+
+    One size may stand for several parts, so the cuts that were known inside it stay too.
+    """
+    left, kept = 1, set()
+    for k in keep:
+        before = 1
+        for size in sizes[:k]:
+            before *= size
+        kept |= {left * cut // before for cut in known if before < cut < before * sizes[k]}
+        left *= sizes[k]
+        kept.add(left)
+    return tuple(sorted(kept - {1, left}))
 
 
 def purity(rho):

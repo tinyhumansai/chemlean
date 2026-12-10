@@ -114,8 +114,16 @@ tully_fisher_constant = measured("47(6)", _BTFR) * solar_mass / quantity("1 km/s
 
 
 def _fast(mass, speed):
-    """The mass is above zero, and the flat speed is 50 km/s or more, or its bounds reach it."""
-    return (mass - 0 * solar_mass).most > 0 and (speed - 50 * _kms).most >= 0
+    """The mass is above zero, the flat speed is 50 km/s or more, or its bounds reach it, and those
+    bounds stay above zero.
+
+    If they reach zero, the rule has no lower side, and any light mass would pass.
+    """
+    return (
+        (mass - 0 * solar_mass).most > 0
+        and (speed - 50 * _kms).most >= 0
+        and (speed - 0 * _kms).least > 0
+    )
 
 
 @law(when=_fast)
@@ -123,19 +131,25 @@ def tully_fisher(mass, speed):
     """Stars and gas together weigh about 47 suns times the fourth power of the flat speed in km/s.
 
     Approximate: to a factor of 3, and the claim is only that the bounds do not rule that out. The
+    ends of the constant, the speed and the mass are taken one by one, so that the rule keeps
+    both sides: the lowest mass that the rule allows is the low end of 47 times the low end of the
+    speed to the fourth power, over 3, and the highest is the same with the high ends, times 3.
+    (Multiplying the bounded quantities first gave a low end below zero for six of the nine
+    galaxies below, and so no lower side at all.) A mass a millionth of the rule is refused. The
     constant, 47 +- 6 (McGaugh 2012), is measured, so its bound is 38% and, with the speed to the
-    fourth power, the bounds of a galaxy are wide: for all nine galaxies in the theorem below they
-    reach from a factor of 3 on one side to a factor of 3 on the other, so "within a factor of 3"
+    fourth power, the bounds stay wide: for the nine galaxies below, the rule accepts masses from
+    0.10 to 0.16 up to 5.2 to 7.6 times 47 V^4 at the central speed, so "within a factor of 3"
     cannot be decided for any of them, only "not outside it". An observed tendency with no
     derivation here, with a scatter of 0.25 dex (a factor of 1.8). Computed at the central values
-    from SPARC table 1 (stars at 0.5 suns per sun of light,
-    gas as 1.33 times the hydrogen): of 127 galaxies with a flat speed of 50 km/s or more, 121 lie
-    within a factor of 3 of it and 100 within a factor of 2; the worst is 14 times too heavy
-    and the lightest 0.24. Below 50 km/s, 5 of 8 lie outside the factor of 3, up to 61 times. The
-    masses scale with the square of the distance, which is uncertain to 10% or more.
+    from SPARC table 1 (stars at 0.5 suns per sun of light, gas as 1.33 times the hydrogen): of
+    127 galaxies with a flat speed of 50 km/s or more, 121 lie within a factor of 3 of it and 100
+    within a factor of 2; the worst is 14 times too heavy and the lightest 0.24. Below 50 km/s, 5
+    of 8 lie outside the factor of 3, up to 61 times. The masses scale with the square of the
+    distance, which is uncertain to 10% or more.
     """
-    expected = tully_fisher_constant * speed**4
-    return mass.most >= expected.least / 3 and mass.least <= 3 * expected.most
+    lowest = tully_fisher_constant.least * max(0, speed.least) ** 4 / 3
+    highest = 3 * tully_fisher_constant.most * max(0, speed.most) ** 4
+    return mass.most >= lowest and mass.least <= highest
 
 
 def baryon_mass(light, gas):
@@ -232,7 +246,7 @@ def jeans_collapse(grows, sound_speed, density, wavelength):
 def _ripple_doubles(sound_speed, density, wavelength):
     """Follow a ripple in gas that pushes with pressure and pulls with gravity.
 
-    The gas lies in a ring of 32 cells, one wave long, with its density a little off the mean.
+    The gas lies in a ring of 64 cells, one wave long, with its density a little off the mean.
     Each cell's density changes with the flow through it, and its speed with the pressure
     difference across it and the pull of the mass (Gauss's law, adding up the cells to its left).
     Time goes in steps of 1/20 of 1/sqrt(4 pi G rho). It returns the time for the density at the
@@ -364,10 +378,12 @@ def _grow(matter, first, last):
 
 
 def _grow_in_matter_era(first, last):
-    """The start is after the size passed a hundredth, the end is above zero, and dark energy is
-    under 2% of matter."""
+    """The start is after the size passed a hundredth, the end is not before the start, and dark
+    energy is under 2% of matter."""
     return (
-        first > exact("1/100") and last > 0 and last**3 * (1 - _PLANCK_MATTER) < _PLANCK_MATTER / 50
+        first > exact("1/100")
+        and last >= first
+        and last**3 * (1 - _PLANCK_MATTER) < _PLANCK_MATTER / 50
     )
 
 
@@ -383,6 +399,8 @@ def _planck_growth(first, last):
         (exact("1/90"), exact("1/10")),
         (exact("1/40"), exact("1/5")),
         (exact("1/99"), exact("2095/10000")),
+        (exact("1/10"), exact("1/10")),
+        (exact("1/5"), exact("1/5") * exact("1/1000") + exact("1/5")),
     ],
     within=exact("0.005"),
 )
@@ -391,7 +409,9 @@ def growth_factor(first, last):
 
     Approximate: the gap is 0.4% at the widest case of the range, from a hundredth to 0.21 (the
     edge of the dark energy limit), 0.05% from a fifth to 0.21, and 0.08% from 1/99 to 1/90. It
-    does not move with 2 or 4 times as many steps.
+    does not move with 2 or 4 times as many steps. An end before the start is outside the range:
+    the steps then run backwards, which they were not built for, and the gap was 1.2% from 1/10
+    to 1/40, 10% to 1/100, and 99% from 1/5 to 1/1000.
     """
     return last / first
 
@@ -511,14 +531,15 @@ def brighter_galaxies_spin_faster_by_a_fourth_power():
     galaxies of best quality at 50 km/s or more, 69 are within a factor of 2 and 84 within a
     factor of 3. The other three are UGC 11914 (0.24), UGC 7399 (0.30), and UGC 7125, which is 8.8
     times too heavy: the rule fails for it, even with all the bounds. The bounds include the
-    errors of light and speed, and not that of the distance. A tenfold mass, or a speed below the
-    range, is refused.
+    errors of light and speed, and not that of the distance. A mass a millionth of the galaxy's,
+    a tenfold mass, or a speed below the range, is refused.
     """
     found = [_galaxy(light, gas, speed) for _, light, gas, speed in _GALAXIES]
     return (
         all(tully_fisher(m, v) for m, v in found)
         and not tully_fisher(*_galaxy("2.712(80)", "4.629(1)", "65.2(21)"))  # UGC 7125
         and not tully_fisher(10 * found[0][0], found[0][1])
+        and all(not tully_fisher(m / 1000000, v) for m, v in found)
         and not tully_fisher.applies(found[0][0], quantity("30 km/s"))
         and not tully_fisher.applies(found[0][0], quantity("49 km/s"))
         and tully_fisher.applies(found[0][0], quantity("51 km/s"))
@@ -635,6 +656,8 @@ def dark_energy_slows_the_growth_of_lumps_after_the_size_passes_a_half():
         and not growth_factor.applies(exact("1/20"), exact("2096/10000"))
         and not growth_factor.applies(exact("1/20"), exact(0))
         and not growth_factor.applies(exact("1/20"), -exact("1/10"))
+        and not growth_factor.applies(exact("1/10"), exact("1/40"))
+        and growth_factor.applies(exact("1/10"), exact("1/10"))
         and grown < exact("19/10")
         and growth_factor(exact("1/20"), exact("1/5")) == 4
     )

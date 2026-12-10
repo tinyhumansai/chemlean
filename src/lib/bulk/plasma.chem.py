@@ -20,20 +20,38 @@ _electromagnetism, _statistical = use("electromagnetism"), use("statistical_mech
 
 _NRL = "NRL Plasma Formulary, as tabulated in UWFDM-1268, https://fti.neep.wisc.edu/fti.neep.wisc.edu/pdf/fdm1268.pdf"
 _PLANCK = "Planck 2018 results VI, table 2, https://arxiv.org/abs/1807.06209"
+_BOSCH_HALE = (
+    "Bosch-Hale fit of D-T reactivity, coefficients in Table 5 of UWFDM-1268 "
+    "(https://fti.neep.wisc.edu/fti.neep.wisc.edu/pdf/fdm1268.pdf), evaluated by hand at 28 keV"
+)
 _JET = "Keilhacker et al., JET-P(98)36, https://scipub.euro-fusion.org/wp-content/uploads/2014/11/JETP98036.pdf"
-_ROUND = Quantity.bounded(exact(1), pi.dimension, exact("1e-45"))
 
 
-def _need(**values):
-    """Refuse a value that is not above zero, saying which it was."""
+_NUMBER = (int, type(exact(1)), Quantity)
+_PLAIN = pi.dimension  # the dimension of a number with no unit
+
+
+def _in(unit, **values):
+    """Refuse a value that is not a number, or not in `unit` or one of its kind. `None` as the
+    unit asks for a plain number."""
     for name, x in values.items():
-        try:
-            fine = x > 0 * x
-        except (TypeError, ChemError):
-            raise ChemError(
-                f"the {name} must be a number or a quantity above zero: {x!r}"
-            ) from None
+        number = isinstance(x, int | type(exact(1))) and not isinstance(x, bool)
+        if unit is None:
+            fine = number or (isinstance(x, Quantity) and x.dimension == _PLAIN)
+        else:
+            fine = isinstance(x, Quantity) and x.dimension == quantity(f"1 {unit}").dimension
         if not fine:
+            how = (
+                "a plain number" if unit is None else f"a quantity in {unit} or a unit of its kind"
+            )
+            raise ChemError(f"the {name} must be {how}: it is {x!r}")
+
+
+def _need(unit, **values):
+    """Refuse a value of the wrong kind (see `_in`), or one that is not above zero."""
+    _in(unit, **values)
+    for name, x in values.items():
+        if not x > 0 * x:
             raise ChemError(f"the {name} must be above zero: it is {x}")
 
 
@@ -48,7 +66,8 @@ def debye_length(density, temperature):
     This is the usual measure of a plasma (the number of electrons in its sphere). The ions shield
     too, if they have time to move: `shielding_length` has both.
     """
-    _need(density=density, temperature=temperature)
+    _need("m^-3", density=density)
+    _need("K", temperature=temperature)
     return sqrt(_eps * _k * temperature / (density * _e**2))
 
 
@@ -58,9 +77,8 @@ def shielding_length(density, electron_temperature, ion_temperature):
 
     With ions as hot as the electrons it is the electron Debye length over the root of 2.
     """
-    _need(
-        density=density, electron_temperature=electron_temperature, ion_temperature=ion_temperature
-    )
+    _need("m^-3", density=density)
+    _need("K", electron_temperature=electron_temperature, ion_temperature=ion_temperature)
     return sqrt(_eps * _k / (density * _e**2 * (1 / electron_temperature + 1 / ion_temperature)))
 
 
@@ -75,8 +93,8 @@ def _many_in_the_sphere(potential, charge_, distance, density, temperature, ion_
     if not _above_zero(density, temperature, ion_temperature, distance):
         return False
     reach = shielding_length(density, temperature, ion_temperature)
-    cold = min(temperature, ion_temperature)
-    return 4 * pi / 3 * density * reach**3 >= 10 and abs(potential) * _e < _k * cold
+    cold = min(middle(temperature), middle(ion_temperature))
+    return middle(4 * pi / 3 * density * reach**3) >= 10 and abs(middle(potential)) * _e < _k * cold
 
 
 @law(when=_many_in_the_sphere)
@@ -94,7 +112,7 @@ def debye_shielding(potential, charge_, distance, density, temperature, ion_temp
 
 def plasma_frequency(density):
     """How many radians a second the electrons swing, when pulled back from the ions."""
-    _need(density=density)
+    _need("m^-3", density=density)
     return sqrt(density * _e**2 / (_eps * _m_e))
 
 
@@ -108,7 +126,7 @@ def _pull_back_a_slab(density):
     sheets, gap = 6, quantity("1 mm")
     length, charge = sheets * gap, _e * density * gap
     rest = [(2 * i + 1) * gap / 2 for i in range(sheets)]
-    place = [(r + gap * (1 + i) / 50) * _ROUND for i, r in enumerate(rest)]
+    place = [r + gap * (1 + i) / 50 for i, r in enumerate(rest)]
 
     def pushes(place):
         left = [_e * density * x - charge * i for i, x in enumerate(place)]
@@ -159,13 +177,13 @@ def radio_reflection(reflected, frequency, peak_density):
 
     Approximate: it leaves out the Earth's field and collisions, which absorb waves.
     """
-    _need(frequency=frequency)
+    _need("Hz", frequency=frequency)
     return reflected == (2 * pi * frequency < plasma_frequency(peak_density))
 
 
 def thermal_density(temperature):
     """The density at which one electron fits in the room that heat gives it (de Broglie)."""
-    _need(temperature=temperature)
+    _need("K", temperature=temperature)
     base = 2 * pi * _m_e * _k * temperature / _h**2
     return base * sqrt(base)
 
@@ -181,7 +199,9 @@ def saha_share(density, temperature, weight=_WEIGHT):
 
     `weight` is the states of a free electron and an ion over those of the atom, which is 1.
     """
-    _need(density=density, temperature=temperature, weight=weight)
+    _need("m^-3", density=density)
+    _need("K", temperature=temperature)
+    _need(None, weight=weight)
     ratio = weight * thermal_density(temperature) * exp(-ionization_energy / (_k * temperature))
     ratio /= density
     return 2 / (sqrt(1 + 4 / ratio) + 1)
@@ -189,9 +209,9 @@ def saha_share(density, temperature, weight=_WEIGHT):
 
 def _enough_free_electrons(share, density, temperature):
     """The Debye sphere of the freed electrons holds at least ten of them."""
-    if not (_above_zero(share, density, temperature) and share < 1):
+    if not (_above_zero(share, density, temperature) and middle(share) < 1):
         return False
-    return debye_number(share * density, temperature) >= 10
+    return middle(debye_number(share * density, temperature)) >= 10
 
 
 @law(when=_enough_free_electrons)
@@ -222,7 +242,8 @@ def early_hydrogen_density(temperature, baryons=_BARYONS_MIDDLE):
 
     Today's baryons (`baryons` is their share times h squared) thin out as the cube of the size.
     """
-    _need(temperature=temperature, baryons=baryons)
+    _need("K", temperature=temperature)
+    _need(None, baryons=baryons)
     today = (1 - _HELIUM_SHARE) * baryons * _FLAT_AT_UNIT_H / (_m_p + _m_e)
     return today * (temperature / _expansion.background_temperature) ** 3
 
@@ -230,32 +251,57 @@ def early_hydrogen_density(temperature, baryons=_BARYONS_MIDDLE):
 def half_ionized_temperature(density_at):
     """The temperature at which Saha leaves half the hydrogen ionized, found by halving 2000-6000 K.
 
-    `density_at(T)` is the hydrogen per volume then. Shares are taken at their middle values.
+    `density_at(T)` is the hydrogen per volume then. Shares are taken at their middle values, so
+    the answer has the error of the halving only (0.008 K), and not that of the density. If the
+    share is already above a half at 2000 K, or still below it at 6000 K, there is no answer
+    in the bracket and it is refused.
     """
     low, high = quantity("2000 K"), quantity("6000 K")
+
+    def ionized(t):
+        return middle(saha_share(density_at(t), t)) >= exact("1/2")
+
+    if ionized(low):
+        raise ChemError(
+            f"hydrogen is already half ionized at {low}, the low end of the search (2000-6000 K): "
+            "the density is too low for an answer in it"
+        )
+    if not ionized(high):
+        raise ChemError(
+            f"hydrogen is still under half ionized at {high}, the high end of the search "
+            "(2000-6000 K): the density is too high for an answer in it"
+        )
     for _ in range(18):
         half = (low + high) / 2
-        if middle(saha_share(density_at(half), half)) < exact("1/2"):
-            low = half
-        else:
+        if ionized(half):
             high = half
-    return (low + high) / 2
+        else:
+            low = half
+    return (low + high) / 2 + (high - low) / 2 * Quantity.bounded(exact(0), (0,) * 7, exact(1))
 
 
 def magnetic_pressure(field):
     """The push of a magnetic field, which is also its energy per volume. The sign is no matter."""
+    _in("T", field=field)
     return field**2 / (2 * _mu)
 
 
 def alfven_speed(field, mass_density):
     """How fast a kink travels along a field line that is loaded with matter (Alfven)."""
-    _need(mass_density=mass_density)
+    _in("T", field=field)
+    _need("kg m^-3", mass_density=mass_density)
     return abs(field) / sqrt(_mu * mass_density)
 
 
 def _field_does_not_slip(before, after, reynolds):
     """The field takes 100 times longer to seep through the matter than the matter to move."""
-    return _above_zero(before[1], after[1]) and reynolds >= 100
+    for name, case in (("before", before), ("after", after)):
+        if not isinstance(case, tuple | list) or len(case) != 2:
+            raise ChemError(f"the {name} must be a pair of the field and the density: {case!r}")
+        _in("T", field=case[0])
+        _in("kg m^-3", density=case[1])
+    _in(None, reynolds=reynolds)
+    return _above_zero(before[1], after[1]) and middle(reynolds) >= 100
 
 
 @law(when=_field_does_not_slip)
@@ -284,7 +330,8 @@ def ignition_product(temperature, reactivity):
     Reactions come at n^2 / 4 times `reactivity`, each warming the plasma by the helium nucleus.
     The heat held, 3 n T, leaves in the confinement time.
     """
-    _need(temperature=temperature, reactivity=reactivity)
+    _need("J", temperature=temperature)
+    _need("m^3 s^-1", reactivity=reactivity)
     return 12 * temperature / (reactivity * alpha_energy())
 
 
@@ -300,7 +347,8 @@ def bremsstrahlung_share(temperature, reactivity):
     Both come with n² (n electrons and n deuterium and tritium nuclei together): the light as
     C_B n² sqrt(T / keV), the heat as n² / 4 times the reactivity and the helium energy.
     """
-    _need(temperature=temperature, reactivity=reactivity)
+    _need("J", temperature=temperature)
+    _need("m^3 s^-1", reactivity=reactivity)
     light = 4 * _BREMSSTRAHLUNG * sqrt(temperature / quantity("1 keV"))
     return light / (reactivity * alpha_energy())
 
@@ -310,9 +358,8 @@ def _little_light_and_a_table(ignites, density, temperature, confinement, reacti
     where the table of reactivities ends."""
     if not _above_zero(density, temperature, confinement, reactivity):
         return False
-    return bremsstrahlung_share(temperature, reactivity) <= exact(
-        "1/5"
-    ) and temperature <= quantity("100 keV")
+    light = middle(bremsstrahlung_share(temperature, reactivity))
+    return light <= exact("1/5") and middle(temperature) <= quantity("100 keV")
 
 
 @law(when=_little_light_and_a_table)
@@ -343,7 +390,7 @@ _JET_TRIPLE_PRODUCT = measured("8.7(17)e20 keV s m^-3", _JET)  # The paper says 
 
 
 @theorem
-def a_charge_is_shielded_within_a_tenth_of_a_millimetre_at_the_centre_of_jet():
+def a_charge_is_shielded_within_an_eighth_of_a_millimetre_at_the_centre_of_jet():
     """4.1e19 electrons per cubic metre at 14 keV, with ions at 28 keV (JET's centre): the
     electrons alone would shield within 0.137 mm, and the ions bring it to 0.112 mm. These are the
     lengths at the middle values: the measured density and temperature, to one unit in their last
@@ -461,8 +508,9 @@ def hydrogen_is_a_quarter_ionized_at_20000_kelvin_and_a_ten_thousandth_in_the_su
 @theorem
 def saha_is_half_ionized_at_3700_kelvin_but_last_scattering_is_not_that_moment():
     """Saha gives hydrogen half ionized at 3734 K (redshift 1369; Planck's baryons at 3 sigma move
-    it 0.3%). A published Saha calculation has 0.321 eV, or 3725 K (Tsallis, arXiv 2201.07922, the
-    ordinary case): the two are worked out from the same equation, so this checks the sum.
+    it by 0.05% each way, 0.099% from end to end). A published Saha calculation has 0.321 eV, or
+    3725 K (Tsallis, arXiv 2201.07922, the ordinary case): the two are worked out from the same
+    equation, so this checks the sum.
 
     Light last scattered at a redshift of 1089.92 +- 0.25 (Planck), or 2973 K. That is when the
     chance for a photon to scatter again falls to one, which is not when the gas is half ionized,
@@ -480,7 +528,7 @@ def saha_is_half_ionized_at_3700_kelvin_but_last_scattering_is_not_that_moment()
         quantity("3700 K") < saha < quantity("3770 K")
         and abs(saha / (quantity("0.321 eV") / _k) - 1) < exact("0.005")
         and low < saha < high
-        and (high - low) / saha < exact("0.003")
+        and (high - low) / saha < exact("0.001")
         and quantity("2960 K") < last < quantity("2990 K")
         and exact("0.003") < there < exact("0.005")
     )
@@ -534,11 +582,18 @@ def jet_made_less_than_a_third_of_what_ignition_needs():
 
     JET's pulse 42976 had 8.7e20 (the paper, with a confinement time of 0.94 s that allows for
     the plasma still heating up; Wurzel and Hsu's Table VI gives 4.7e20 for it, with 0.51 s). At
-    28 keV the table has 4.2e-22 to 8.7e-22 m^3/s; the larger is generous to JET, and the need
-    is above 3e21, so JET reached less than a third. Its electrons were at half the ion
-    temperature, which the one-temperature sum does not allow for.
+    28 keV the NRL table has no row: its 20 keV row is 4.2e-22 m^3/s and its 50 keV row 8.7e-22,
+    the larger being generous to JET. The Bosch and Hale fit (the coefficients of Table 5 in the
+    same report, with three digits) gives 6.3e-22 at 28 keV, which is used; at 20 keV it gives
+    4.3e-22 against NRL's 4.2e-22. The need is then 4.2e21 and JET reached a fifth of it; with the
+    generous 8.7e-22 it is 3.0e21 and JET reached under a third. Its electrons
+    were at half the ion temperature, which the one-temperature sum does not allow for.
     """
-    unit, reactivity = quantity("1 keV s m^-3"), quantity("8.7e-22 m^3/s")
+    unit = quantity("1 keV s m^-3")
+    generous = quantity("8.7e-22 m^3/s")
+    # The fit evaluated at 28 keV is 6.28e-22. The coefficients have 3 digits and the report gives
+    # no error, so one unit in the last digit of the result is assumed.
+    reactivity = middle(measured("6.3(1)e-22 m^3/s", _BOSCH_HALE))
     density, temperature = middle(_JET_FUEL), middle(_JET_ION_TEMPERATURE)
     time = middle(_JET_CONFINEMENT)
 
@@ -550,6 +605,7 @@ def jet_made_less_than_a_third_of_what_ignition_needs():
         for t, r in (("10 keV", "1.1(1)e-16 cm^3/s"), ("20 keV", "4.2(1)e-16 cm^3/s"))
     ]
     needed = ignition_product(temperature, reactivity) * temperature
+    least = ignition_product(temperature, generous) * temperature
     shares = [
         bremsstrahlung_share(quantity(t), table(r))
         for t, r in (
@@ -564,8 +620,9 @@ def jet_made_less_than_a_third_of_what_ignition_needs():
         and quantity("3.53 MeV") < alpha_energy() < quantity("3.55 MeV")
         and shares[0] > 1 > shares[1]
         and exact("0.10") < shares[2] < exact("0.12")
-        and exact("3e21") * unit < needed
-        and needed / 2 > _JET_TRIPLE_PRODUCT
+        and exact("3e21") * unit < least < needed
+        and least / 2 > _JET_TRIPLE_PRODUCT
+        and middle(_JET_TRIPLE_PRODUCT) / needed < exact("1/4")
         and needed / 3 > quantity("4.7e20") * unit
         and lawson_criterion(False, density, temperature, time, reactivity)
         and not lawson_criterion(True, density, temperature, time, reactivity)
