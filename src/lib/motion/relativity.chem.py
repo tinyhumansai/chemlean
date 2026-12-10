@@ -84,7 +84,7 @@ def _gentle_push(energy_, length, push):
         (quantity("90 TJ"), quantity("1 km"), quantity("1 m s^-2")),
         (quantity("1 eV"), quantity("1 nm"), quantity("1e15 m s^-2")),
     ],
-    within=exact("1e-5"),
+    within=exact("1e-6"),
 )
 def mass_of_trapped_energy(energy_, length, push):
     """Energy held inside a body resists a push like a mass of energy / c^2: E = m c^2.

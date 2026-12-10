@@ -1,0 +1,129 @@
+"""Molecules as hard balls in a box, followed from one collision to the next.
+
+Nothing here knows about pressure, temperature, or the gas laws. Balls fly straight until two
+of them touch or one meets a wall. They bounce without losing energy. What a gas does comes out
+of many such bounces, and `gases` holds its formulas against that.
+
+The time of each bounce is worked out, and not cut into steps, so a path is exact up to the bounds
+on its arithmetic. Those grow at every collision, as tiny differences do in a real gas. If they
+ever grew too large to tell which bounce comes first, the program would stop with an error.
+"""
+
+from itertools import product as _product
+from random import Random as _Random
+
+from chemlean import *
+
+_mechanics = use("mechanics")
+
+# One, give or take 1e-45. Exact fractions grow at every step, and a tiny error stops that.
+_ROUND = Quantity.bounded(exact(1), pi.dimension, exact("1e-45"))
+
+
+def _dot(a, b):
+    return sum(x * y for x, y in zip(a, b, strict=True))
+
+
+class Gas:
+    """Equal balls in a cube. `place` and `velocity` hold three numbers for each of them.
+
+    The walls stop the centre of a ball, so the whole cube is open to a ball on its own.
+    """
+
+    def __init__(self, count_, side, size, mass_, mean_square, seed=1):
+        """Set out balls on a grid, flying in random directions at random speeds.
+
+        `size` is the width of a ball. The speeds are scaled to have this mean square.
+        """
+        self.side, self.size, self.mass = side, size, mass_
+        rows = next(n for n in range(1, count_ + 1) if n**3 >= count_)
+        if not size * rows < side:
+            raise ChemError("these molecules do not fit in the box")
+        draw = _Random(seed)
+        spots = list(_product(range(rows), repeat=3))[:count_]
+        self.place = [[side * (2 * n + 1) / (2 * rows) * _ROUND for n in spot] for spot in spots]
+        picked = [[draw.randrange(-1000, 1001) for _ in range(3)] for _ in spots]
+        total = sum(_dot(v, v) for v in picked)
+        scale = sqrt(mean_square * count_ / total)
+        self.velocity = [[scale * n for n in v] for v in picked]
+        self.time = 0 * side / scale
+        self.given = 0 * mass_ * scale
+        self.meetings = 0
+        self._due = {}
+        for one in range(count_):
+            self._plan(one, range(one))
+
+    def _plan(self, one, others):
+        """Work out when this ball meets its next wall, and when it meets each of the others."""
+        place, velocity = self.place[one], self.velocity[one]
+        walls = []
+        for way, (x, v) in enumerate(zip(place, velocity, strict=True)):
+            if v > 0 * v:
+                walls.append(((self.side - x) / v, way))
+            elif v < 0 * v:
+                walls.append((-x / v, way))
+        first = walls[0]
+        for wall in walls[1:]:
+            first = wall if wall[0] < first[0] else first
+        self._due[one, one] = self.time + first[0], first[1]
+        for other in others:
+            pair = (max(one, other), min(one, other))
+            wait = self._wait(*pair)
+            if wait is None:
+                self._due.pop(pair, None)
+            else:
+                self._due[pair] = self.time + wait, None
+
+    def _wait(self, one, other):
+        """How long until two balls touch, or `None` if they will miss."""
+        apart = [a - b for a, b in zip(self.place[one], self.place[other], strict=True)]
+        speed = [a - b for a, b in zip(self.velocity[one], self.velocity[other], strict=True)]
+        closing = _dot(apart, speed)
+        if closing >= 0 * closing:
+            return None
+        fast, gap = _dot(speed, speed), _dot(apart, apart) - self.size**2
+        inside = closing**2 - fast * gap
+        return gap / (sqrt(inside) - closing) if inside > 0 * inside else None
+
+    def bounce(self):
+        """Go on to the next bounce, and let it happen."""
+        (one, other), (when, way) = (None, None), (None, None)
+        for pair, (time, wall) in self._due.items():
+            if when is None or time < when:
+                (one, other), (when, way) = pair, (time, wall)
+        wait, self.time = when - self.time, when
+        for place, velocity in zip(self.place, self.velocity, strict=True):
+            for k in range(3):
+                place[k] += velocity[k] * wait
+        if way is not None:
+            self.given += 2 * self.mass * abs(self.velocity[one][way])
+            self.velocity[one][way] = -self.velocity[one][way]
+            self._plan(one, [k for k in range(len(self.place)) if k != one])
+            return
+        # Equal balls swap the part of their velocity that points from one to the other.
+        self.meetings += 1
+        line = [a - b for a, b in zip(self.place[one], self.place[other], strict=True)]
+        speed = [a - b for a, b in zip(self.velocity[one], self.velocity[other], strict=True)]
+        share = _dot(line, speed) / self.size**2
+        for k in range(3):
+            self.velocity[one][k] -= share * line[k]
+            self.velocity[other][k] += share * line[k]
+        self._plan(one, [k for k in range(len(self.place)) if k not in (one, other)])
+        self._plan(other, [k for k in range(len(self.place)) if k not in (one, other)])
+        self._due.pop((max(one, other), min(one, other)), None)
+
+    def run(self, bounces):
+        """Let this many bounces happen, and return the gas."""
+        for _ in range(bounces):
+            self.bounce()
+        return self
+
+    @property
+    def energy(self):
+        """The energy of motion of all the molecules."""
+        return sum(_mechanics.kinetic_energy(self.mass, sqrt(_dot(v, v))) for v in self.velocity)
+
+    @property
+    def pressure(self):
+        """What the walls were given so far, per unit of time and of area."""
+        return self.given / self.time / (6 * self.side**2)
