@@ -346,9 +346,9 @@ links = [(a, (a + 1) % 10) for a in range(10)] + [(0, 5)]  # two rings that shar
 assert flat.one_high_level_takes_three_links(10, links)
 ```
 
-We do not know whether they are new.
+We do not know whether they are new, and five related claims are still open.
 [The story](https://github.com/tinyhumansai/chemlean/blob/main/docs/research/flat-molecules/README.md)
-says where we looked, what is still open, and how the search fooled us.
+says where we looked, and how the search fooled us.
 
 ### Stars, planets, and black holes
 

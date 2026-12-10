@@ -132,24 +132,24 @@ def test_levels_around_a_value_are_counted_exactly() -> None:
         electrons.levels_around([[exact("1/2")]], 0)
 
 
-def test_links_that_can_be_read_only_once_count_as_a_list_does() -> None:
+def test_links_that_can_be_read_only_once_are_refused() -> None:
     flat = use("flat_molecules")
-    with pytest.raises(ChemError, match="linked twice"):
-        flat.high_levels(2, (link for link in [(0, 1), (1, 0)]))
     count, links = flat.row(3)
-    laws = (
+    for count_levels in (flat.high_levels, flat.low_levels, flat.weak_levels, flat.levels_at_zero):
+        with pytest.raises(ChemError, match="as a list"):
+            count_levels(2, (link for link in [(0, 1), (1, 0)]))
+    for ask in (
+        flat.double_bonds,
         flat.one_high_level_takes_three_links,
         flat.weak_levels_and_double_bonds_share_the_links,
         flat.weak_levels_take_two_links,
         flat.levels_at_zero_take_three_links,
         flat.levels_at_zero_cost_double_bonds,
         flat.outer_levels_need_double_bonds,
-    )
-    assert flat.double_bonds(count, iter(links)) == 1
-    for law in laws:
-        assert law(count, links)
+    ):
+        assert ask(count, links) == ask(count, tuple(links))
         with pytest.raises(ChemError, match="as a list"):
-            law(count, iter(links))
+            ask(count, iter(links))
 
 
 def test_flat_molecules_refuse_links_that_make_no_sense() -> None:
@@ -195,7 +195,7 @@ def test_no_laws_about_a_molecule_without_atoms() -> None:
 )
 def test_links_must_be_pairs_of_numbered_atoms(count: int, links: object) -> None:
     for build in (use("conjugation").linked, use("flat_molecules").high_levels):
-        with pytest.raises(ChemError, match=r"pair of atoms|two different atoms"):
+        with pytest.raises(ChemError, match=r"pair of atoms|two different atoms|as a list"):
             build(count, links)
 
 

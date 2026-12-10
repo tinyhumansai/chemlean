@@ -132,7 +132,7 @@ left side.
   - `k >= 6` and even: the same, but the row has one level at zero and `(k - 2) / 2` bonds. The left side is at most
     `2 + 1 + 2 + (k - 2) / 2 + (m - k - 1) + 2 = m + 5 - k / 2 <= m + 2`.
   - `k = 4`: compare the molecule with `H` without `z`. Let `z` have `d` links, one of them to `y`. Then `H` without `z` has `c <= d - 1` pieces and `m - 4 - d` links: four
-    went with the ring and `d` with `z`. By law 4, `zero` is exactly 1 more than there. And `bonds` is at most 3 more, since each link that went meets `y`, `z`, or the atom across
+    went with the ring and `d` with `z`. As in the proof of law 4, `zero` is exactly 1 more than there. And `bonds` is at most 3 more, since each link that went meets `y`, `z`, or the atom across
     the ring from `y`, and each of those three is in one double bond at most. So the left side is at most
     `2 + 3 + (m - 4 - d) + 2 * c <= m - 1 + d <= m + 2`. ∎
 

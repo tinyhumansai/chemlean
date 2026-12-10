@@ -20,9 +20,12 @@ _electrons = use("conjugation")
 
 def _links(count, links):
     """The links as pairs in order, each once."""
+    # A law reads them several times, and what can be read only once would then look empty.
+    if not isinstance(links, list | tuple):
+        raise ChemError("give the links as a list, such as [(0, 1), (1, 2)]")
     rows = _electrons.linked(count, links)  # refuses what is not a pair of atoms
     found = [(a, b) for b in range(count) for a in range(b) if rows[a][b] != 0]
-    if len(found) < len(list(links)):
+    if len(found) < len(links):
         raise ChemError("two atoms are linked twice; a link is listed once, however strong it is")
     return found
 
