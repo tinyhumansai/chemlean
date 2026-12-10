@@ -506,10 +506,10 @@ def a_quarter_of_the_mass_became_helium():
 
     Small effects are left out: charges that act on the decay, heavy protons that recoil, and
     neutrinos that are still warmed a little. Others found that they add 1.84% (Pitrou and others,
-    arXiv:1909.12046, table 2), which gives 0.245.
+    arXiv:1909.12046, table 2), which gives 0.245. With them it has to be within one error.
     """
     seen, found = _minutes.observed_helium, _usual.helium_share
-    return agrees(found, seen) and abs(found * exact("1.0184") - middle(seen)) < exact("0.001")
+    return agrees(found, seen) and abs(found * exact("1.0184") - middle(seen)) < exact("0.003")
 
 
 @theorem
@@ -523,7 +523,11 @@ def the_deuterium_left_over_is_what_is_seen():
 
 @theorem
 def deuterium_weighs_ordinary_matter():
-    """The more nucleons there were, the more of it burned. A tenth more leaves 14% to 18% less.
+    """The more nucleons there were, the more of it burned. A tenth more leaves 15% less.
+
+    The paper with the rates goes from 2.63 to 2.44 when the weight goes from 0.022 to 0.023 (its
+    tables 3 and 4), so deuterium falls by 1.69% for each 1% more nucleons, and by 15% for a tenth.
+    The last digit of those two numbers leaves 14% to 16%.
 
     So it tells how much ordinary matter there is, and agrees with the oldest light, which knows
     nothing of nuclei. It is about a sixth of all the matter that pulls, so most of that is
@@ -531,7 +535,7 @@ def deuterium_weighs_ordinary_matter():
     """
     more = burn(ratio=nucleons_per_photon * exact("1.1"))
     left = _for_each_proton(more)[0] / _for_each_proton(_usual)[0]
-    return exact("0.82") < left < exact("0.86")
+    return exact("0.84") < left < exact("0.86")
 
 
 @theorem

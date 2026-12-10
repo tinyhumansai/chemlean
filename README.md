@@ -363,6 +363,9 @@ The [planets](https://github.com/tinyhumansai/chemlean/blob/main/src/lib/astrono
 turn each other's orbits a little, and leave 42 arcseconds a century of Mercury's to Einstein.
 [Other experiments](https://github.com/tinyhumansai/chemlean/blob/main/examples/experiments/README.md)
 find the first planet of another star, and read from the galaxies of 1929 that the universe grows.
+[Eleven nuclear reactions](https://github.com/tinyhumansai/chemlean/blob/main/src/lib/cosmos/light_nuclei.chem.py)
+in its first minutes leave the helium and deuterium that telescopes see, and three times too much
+lithium, which nobody can explain.
 
 ## Famous experiments
 
