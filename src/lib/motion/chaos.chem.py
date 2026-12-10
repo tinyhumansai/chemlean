@@ -162,8 +162,13 @@ def _raw_steps_to_part(start, limit):
 
 
 def _a_small_start(start, limit):
-    """The start is above zero and below a thousandth of the limit, and the limit below a tenth."""
-    return 0 < start and start * 1000 < limit and limit * 10 < 1
+    """The start is from 2^-160 up, and below 2^-30 of the limit, and the limit is below a tenth.
+
+    Below 2^-160 the start is lost in the rounding of 1e-60. A start nearer the limit than 2^-30
+    gives under 30 steps, and the count of whole steps then differs from the formula's by more
+    than a tenth of itself.
+    """
+    return exact(1) / 2**160 <= start and start * 2**30 < limit and limit * 10 < 1
 
 
 @reduction(
@@ -171,8 +176,10 @@ def _a_small_start(start, limit):
     when=_a_small_start,
     tried=[
         (exact(1) / 2**40, exact(1) / 64),
-        (exact(1) / 2**30, exact(1) / 100),
+        (exact(1) / 2**37, exact(1) / 100),
         (exact(1) / 2**50, exact(1) / 16),
+        (exact(1) / 2**160, exact(1) / 11),
+        (exact(1) / 2**36, exact(1) / 11),
     ],
     within=exact("0.1"),
 )
@@ -181,7 +188,10 @@ def steps_to_part(start, limit):
 
     The gap doubles each step, so it is log(limit / start) over log 2. This is an average over
     four starts, since the map stretches more in some places than in others, and each count is a
-    whole number of steps. Approximate: to 0.1 of a step; the cases tried are off by up to 0.07.
+    whole number of steps. Approximate: to 10% of the count, which is about one step and a half
+    when the count is 15, and so the formula is held only for counts of 30 or more, where the gap
+    to the raw count is under 5%. With a start of 2^-20 it would be 8%, and 12% for some starts
+    of 12 steps.
     """
     return log(limit / start) / log(exact(2))
 
@@ -409,10 +419,10 @@ def every_cycle_at_r_equals_four_has_exponent_log_two():
 @theorem
 def a_thousand_times_better_start_buys_ten_more_steps():
     """Weather in miniature: precision is paid for in time at a fixed rate, not in proportion."""
-    more = _raw_steps_to_part(exact(1) / 2**40, exact(1) / 64)
-    less = _raw_steps_to_part(exact(1) / 2**30, exact(1) / 64)
-    gain = steps_to_part(exact(1) / 2**40, exact(1) / 64) - steps_to_part(
-        exact(1) / 2**30, exact(1) / 64
+    more = _raw_steps_to_part(exact(1) / 2**50, exact(1) / 64)
+    less = _raw_steps_to_part(exact(1) / 2**40, exact(1) / 64)
+    gain = steps_to_part(exact(1) / 2**50, exact(1) / 64) - steps_to_part(
+        exact(1) / 2**40, exact(1) / 64
     )
     return (
         abs(more - less - 10) < 2
