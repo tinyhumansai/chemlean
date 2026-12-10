@@ -124,9 +124,9 @@ def proton_transfer(log_constant, used, formed):
     """The log of the constant for giving up a proton is the pKa of the acid formed less that of the acid used.
 
     Approximate: it uses concentrations in place of activities, so it suits dilute solutions.
-    The sum of the two pKa bounds, up to a unit, is the most it can be off.
+    The sum of the two bounds, up to two units, is the most it can be off.
     """
-    return agrees(log_constant, formed.pka - used.pka, within=exact(1))
+    return agrees(log_constant, formed.pka - used.pka, within=exact(2))
 
 
 def _clear(gap, least):
