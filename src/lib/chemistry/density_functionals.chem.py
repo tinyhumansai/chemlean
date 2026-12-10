@@ -23,8 +23,8 @@ all when a bond is pulled apart. And electrons in clouds that do not touch canno
 other, so the weak attraction between all molecules (London) is missing.
 
 What depends on the density at each point is added up over the points of `molecular_grids`. That
-is off by about 0.0001 hartrees, or 0.3 kJ/mol, for which no bound is known. The bound that an
-energy carries covers everything else. Lengths are in Bohr radii and energies in hartrees.
+is off by about 0.0001 hartrees, or 0.3 kJ/mol, and by 0.0007 in naphthalene. No bound on it is
+known. The bound that an energy carries covers the rest. Lengths are in Bohr radii and energies in hartrees.
 """
 
 from chemlean import *

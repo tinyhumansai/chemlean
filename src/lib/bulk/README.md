@@ -7,6 +7,7 @@ Matter in bulk: gases, fluids, solids, phases, thermodynamics, statistical mecha
 | [`blast_waves`](blast_waves.chem.py) | A great explosion in air from little matter (Taylor and Sedov): the flow is checked against the gas equations. |
 | [`colliding_molecules`](colliding_molecules.chem.py) | Molecules as hard balls in a box, followed from one collision to the next; energy is kept. |
 | [`diffusion`](diffusion.chem.py) | Brownian motion (Einstein, 1905) and the diffusion equation. |
+| [`electron_gas`](electron_gas.chem.py) | Electrons with the same density everywhere: their energy, against simulations, and why sodium is as dense as it is. |
 | [`fluids`](fluids.chem.py) | Liquids and gases at rest and in steady flow: hydrostatics, buoyancy, continuity, and Bernoulli. |
 | [`gases`](gases.chem.py) | Gas laws as approximations: ideal gas, Boyle, Charles, Dalton, and van der Waals. |
 | [`moving_gas`](moving_gas.chem.py) | Gas pushing gas, followed shell by shell from Newton's laws alone, compared with the blast wave. |

@@ -35,8 +35,8 @@
 - simulations over time that use reaction rates
 - more experiments, each named on the map first
 - raw physics for more laws on the map, so that fewer are taken as given
-- what the map lists as still missing, such as density functional theory for still
-  larger molecules. An [audit of coverage](docs/research/coverage/README.md) proposes an order,
+- what the map lists as still missing, such as the weak attraction between molecules, and
+  atoms heavier than oxygen in them. An [audit of coverage](docs/research/coverage/README.md) proposes an order,
   with magnetism first
 
 Further out, and only proposed: let Chemlean search for things that nobody has found, with creativity first and

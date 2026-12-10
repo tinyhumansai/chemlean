@@ -291,6 +291,31 @@ assert abs(from_events - listed) < exact("0.003")
 [`examples/benzene.chem.py`](https://github.com/tinyhumansai/chemlean/blob/main/examples/benzene.chem.py)
 does this for benzene in about half a minute, and finds how much stronger it is than its bonds.
 
+Larger molecules need a cheaper way. The energy follows from the density of the electrons alone,
+which is how most computed chemistry is done today (density functional theory). Nobody knows the
+exact rule, but good guesses cost no more than leaving the dodging out, and get bonds nearly right:
+
+```python
+from chemlean import *
+
+orbitals = use("molecular_orbitals")
+functionals = use("density_functionals")
+
+nitrogen = orbitals.in_pairs(N, N, exact("2.07"), rich=True)
+
+# This rule looks at the density at each point, and at how fast it changes there.
+rule = functionals.sloped
+density = functionals.Density(nitrogen, rule)
+
+# Measured, the bond is 958 kJ/mol. With orbitals alone it comes out at 451.
+bond = (2 * functionals.alone(N, rule) - density.energy) * functionals.kilojoules
+assert abs(bond / quantity("958 kJ/mol") - 1) < exact("0.05")
+```
+
+[`examples/bond_strengths.chem.py`](https://github.com/tinyhumansai/chemlean/blob/main/examples/bond_strengths.chem.py)
+compares three such rules for four molecules. They are guesses and not bounds: the bond of oxygen
+comes out a fifth too strong, and for bonds that are pulled apart the library refuses to use them.
+
 Let go of two hydrogen nuclei, and their electrons pull them into a bond that swings. The program is
 told nothing about the bond, and still finds how much slower it swings in heavy hydrogen:
 

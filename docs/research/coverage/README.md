@@ -64,7 +64,7 @@ entries. This audit asks what is missing. It did not check again that what is th
 | Heat out of balance | Part | `diffusion`, `colliding_molecules` | mean free path, the Boltzmann equation, friction and heat flow of a gas, noise |
 | Phase transitions | Missing | boiling and melting in `phases` | order, critical points and their exponents, the Ising model |
 | Fluids | Part | `fluids`, `viscous_flow`, `flowing_fluid`, `blast_waves`, `moving_gas` | surfaces and drops, waves, sound, rising warm fluid, lift, flow through sand, turbulence |
-| Solids | Part | `solids`, `superconductivity` | bands from a crystal, waves of atoms, conduction, the Hall effects, semiconductor devices, bending and breaking |
+| Solids | Part | `solids`, `electron_gas`, `superconductivity` | bands from a crystal, waves of atoms, conduction, the Hall effects, semiconductor devices, bending and breaking |
 | Soft matter | Missing | - | polymers, liquid crystals, gels, glasses, foams |
 | Plasma | Missing | - | shielding, plasma waves, which atoms are ionized when hot (Saha), fluids that carry current, fusion in a machine |
 | Stars and galaxies | Part | `stars`, `expansion` | layers of a star, how stars make elements, the brightest a star can be, galaxies that turn too fast, lenses of gravity |
@@ -79,7 +79,7 @@ leaves out on purpose, and physics education, which is not about nature.
 | Subject | Now | What is there | What is missing |
 | --- | --- | --- | --- |
 | Atoms and the periodic table | Strong | `shells`, `periodic_trends`, `many_electrons`, `two_electrons` | most atoms heavier than calcium, where electrons are fast |
-| Bonds and shapes | Strong | `molecules`, `covalent_bonds`, `molecular_orbitals`, `conjugation` | atoms beyond oxygen in computed molecules, metals |
+| Bonds and shapes | Strong | `molecules`, `covalent_bonds`, `molecular_orbitals`, `density_functionals`, `conjugation` | atoms beyond oxygen in computed molecules, metals |
 | Weak attractions | Missing | one number per gas in `gases` | hydrogen bonds, dipoles, the pull between all atoms (London), why water boils so late |
 | Amounts and balance | Strong | `matter`, `conservation`, the solver | - |
 | Heat of reactions | Part | `thermodynamics`, bond energies in `molecules` | heat at other temperatures, calorimeters |
