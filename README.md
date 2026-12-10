@@ -267,6 +267,30 @@ apart = 2 * orbitals.alone(N, unpaired=3)
 assert apart - dodging.energy > 3 * (apart - nitrogen.energy)
 ```
 
+In benzene the electrons can be arranged in 24 million billion ways, so listing them is hopeless.
+But most are several separate events at once, and coupled clusters only need to know each event. For
+nitrogen, where both ways can be done, they agree:
+
+```python
+from chemlean import *
+
+orbitals = use("molecular_orbitals")
+correlation = use("electron_correlation")
+clusters = use("coupled_clusters")
+
+nitrogen = orbitals.in_pairs(N, N, exact("2.07"))
+
+# One way lists the arrangements of the electrons, and the other only single events.
+listed = correlation.correlated(nitrogen, cutoff=exact("1e-4")).energy
+from_events = clusters.estimate(clusters.Clusters(nitrogen))
+
+# In hartrees, the unit of energy in atoms. The bond in nitrogen is about a third of one.
+assert abs(from_events - listed) < exact("0.003")
+```
+
+[`examples/benzene.chem.py`](https://github.com/tinyhumansai/chemlean/blob/main/examples/benzene.chem.py)
+does this for benzene in about half a minute, and finds how much stronger it is than its bonds.
+
 Let go of two hydrogen nuclei, and their electrons pull them into a bond that swings. The program is
 told nothing about the bond, and still finds how much slower it swings in heavy hydrogen:
 
@@ -332,6 +356,7 @@ from chemlean import *
 
 matter_waves = use("matter_waves")
 superposition = use("superposition")
+decoherence = use("decoherence")
 electron = use("particles").electron
 
 # Electrons are also waves. This is the length of theirs, at the energy of the real experiment.
@@ -355,6 +380,10 @@ unseen = superposition.chance(ways)
 # If something does record it, the chances add, and the stripe is gone.
 seen = superposition.chance_if_recorded(ways)
 assert unseen < seen / 4
+
+# If half of the interference is left, the stripe is only faint.
+faint = decoherence.chance(ways, exact("1/2"))
+assert unseen < faint < seen
 ```
 
 The full program fires 3000 of them and draws where they land:

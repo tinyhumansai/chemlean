@@ -1,6 +1,6 @@
 # chemistry
 
-Chemistry: matter and conservation, bonds and molecules (from simple rules down to the Schroedinger equation), then thermodynamic chemistry (equilibrium, acids, kinetics, electrochemistry). It builds on `foundations` (`constants`, `matrices`, `variation`), `quantum` (`identical_particles`, `schrodinger`), `atoms` (`hydrogen`, `many_electrons`, `shells`), `bulk` (`statistical_mechanics`, `thermodynamics`), `nuclei` (`isotopes`), `motion` (`interacting_bodies`, `oscillations`), and `particles` (`interactions`, `particles`). `bulk` in turn uses `matter` from here.
+Chemistry: matter and conservation, bonds and molecules (from simple rules down to the Schroedinger equation), then thermodynamic chemistry (equilibrium, acids, kinetics, electrochemistry). It builds on `foundations` (`constants`, `matrices`, `tensors`, `variation`), `quantum` (`identical_particles`, `schrodinger`), `atoms` (`hydrogen`, `many_electrons`, `shells`), `bulk` (`statistical_mechanics`, `thermodynamics`), `nuclei` (`isotopes`), `motion` (`interacting_bodies`, `oscillations`), and `particles` (`interactions`, `particles`). `bulk` in turn uses `matter` from here.
 
 | Program | What it claims |
 | --- | --- |
@@ -8,6 +8,7 @@ Chemistry: matter and conservation, bonds and molecules (from simple rules down 
 | [`bond_angles`](bond_angles.chem.py) | Nuclei that settle into their own shape: water bent, ammonia a pyramid. Compared with the angles that counting electron pairs gives. |
 | [`conjugation`](conjugation.chem.py) | Electrons shared along a chain or ring: Hueckel's rule, why benzene is stable, and the color of longer chains. |
 | [`conservation`](conservation.chem.py) | What a reaction cannot change: atoms, charge, and mass. |
+| [`coupled_clusters`](coupled_clusters.chem.py) | Electrons that dodge each other in larger molecules, such as benzene, and where that method fails. |
 | [`covalent_bonds`](covalent_bonds.chem.py) | Why two hydrogen atoms bond, proved from the Schroedinger equation: bond length, vibration, and bond energy. |
 | [`electrochemistry`](electrochemistry.chem.py) | Chemistry driven by charge: electrolysis and the Nernst equation. |
 | [`electron_correlation`](electron_correlation.chem.py) | How electrons in molecules dodge each other, and how that adds to the bond (nitrogen, oxygen). |

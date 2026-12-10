@@ -10,6 +10,7 @@ from itertools import product
 
 from chemlean import *
 
+errors = use("errors")
 probability = use("probability")
 spin = use("spin")
 
@@ -38,8 +39,8 @@ def planned(plan):
     return abs(spin.chsh(lambda a, b: exact(first[a] * second[b]), (0, 1), (0, 1)))
 
 
-# Each of the four averages has a spread of at most 1 / sqrt(PAIRS), so the sum has twice that.
-spread = 2 / sqrt(PAIRS)
+# Each of the four averages is off by chance alone, by a spread of at most 1 / sqrt(PAIRS).
+spread = errors.together(*[1 / sqrt(PAIRS)] * 4)
 
 
 @theorem

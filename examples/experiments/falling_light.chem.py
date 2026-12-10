@@ -17,6 +17,7 @@ constants = use("constants")
 curved = use("curved_spacetime")
 light = use("light")
 mechanics = use("mechanics")
+noise = use("noise")
 relativity = use("relativity")
 simulation = use("simulation")
 earth = use("orbits").earth
@@ -49,7 +50,7 @@ def gets_through(off_pitch):
 def count_rays(off_pitch, sent, dice):
     """Send many rays, and count those that arrive. Luck moves a count by about its root."""
     expected = sent * gets_through(off_pitch)
-    return expected + simulation.middle(sqrt(expected)).value * dice.scatter()
+    return expected + simulation.middle(noise.spread_of_counts(expected)).value * dice.scatter()
 
 
 def measure(true_change, dice, sent=10**9):

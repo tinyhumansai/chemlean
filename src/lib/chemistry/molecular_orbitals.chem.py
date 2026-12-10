@@ -225,27 +225,30 @@ class Molecule:
         """The energy, the charges, and the dipole of the state found, with bounds."""
         table, size = self.integrals, range(self.integrals.count)
         off = table.off
-        kept = [_variation.independent(some, table.overlaps, off) for some in self.shapes]
-        cloud = [[(0, 0)] * len(size) for _ in size]
-        for shape in kept[0] + kept[1]:
-            for i, row in enumerate(cloud):
-                more = _variation.products([shape[i]], shape)
-                cloud[i] = [(x + y, e + f) for (x, e), (y, f) in zip(row, more, strict=True)]
-        flat = [x for row in cloud for x in row]
+        clouds = []
+        for shapes in self.shapes:
+            cloud = [(0, 0)] * len(size) ** 2
+            for shape in _variation.independent(shapes, table.overlaps, off):
+                more = _variation.products(shape, shape)
+                cloud = [(x + y, e + f) for (x, e), (y, f) in zip(cloud, more, strict=True)]
+            clouds.append(cloud)
+        flat = [(x + y, e + f) for (x, e), (y, f) in zip(*clouds, strict=True)]
 
         def mean(entries):
             return _variation.between([[x for row in entries for x in row]], _WHOLE, flat, off)
 
-        full = self._paired(cloud)
+        full = self._paired(flat)
         energy = mean(table.energies)
         energy = energy + _variation.between(table.pushes, full, full, off) / 2
-        for shapes in kept:
-            for a, one in enumerate(shapes):
-                for b, two in enumerate(shapes[: a + 1]):
-                    rows = [_variation.products([x], two) for x in one]
-                    both = self._paired(rows)
-                    push = _variation.between(table.pushes, both, both, off)
-                    energy = energy - (push / 2 if a == b else push)
+        # Electrons with equal spins keep apart. That takes off half of the push between their
+        # cloud and itself, with the second place of one side and the first of the other swapped.
+        spots = [_itemgetter(*row, 0) for row in table.pair]
+        swapped = []
+        for i in size:
+            rows = [table.pushes[table.pair[i][k]] for k in size]
+            swapped += [[x for row in rows for x in spots[j](row)[:-1]] for j in size]
+        for cloud in clouds:
+            energy = energy - _variation.between(swapped, cloud, cloud, off) / 2
         self.energy = energy + table.repulsion()
         self.charges = []
         for atom, z in enumerate(self.protons):
@@ -260,14 +263,15 @@ class Molecule:
             for k in range(3)
         )
 
-    def _paired(self, rows):
-        """A table between functions as a list over pairs of them."""
-        flat = [(0, 0)] * len(self.integrals.pushes)
-        for i, row in enumerate(rows):
-            for j, (x, e) in enumerate(row):
-                y, f = flat[self.integrals.pair[i][j]]
-                flat[self.integrals.pair[i][j]] = x + y, e + f
-        return flat
+    def _paired(self, flat):
+        """A table between functions, given row by row, as a list over pairs of them."""
+        sums = [(0, 0)] * len(self.integrals.pushes)
+        for place, (x, e) in zip(
+            (p for row in self.integrals.pair for p in row), flat, strict=True
+        ):
+            y, f = sums[place]
+            sums[place] = x + y, e + f
+        return sums
 
     def level(self, number, spin=0):
         """The energy of an orbital, counted from 1. This is a guess, and not a bound."""
