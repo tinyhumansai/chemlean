@@ -386,7 +386,7 @@ _JET_TRIPLE_PRODUCT = measured("8.7(17)e20 keV s m^-3", _JET)  # The paper says 
 
 
 @theorem
-def a_charge_is_shielded_within_a_tenth_of_a_millimetre_at_the_centre_of_jet():
+def a_charge_is_shielded_within_an_eighth_of_a_millimetre_at_the_centre_of_jet():
     """4.1e19 electrons per cubic metre at 14 keV, with ions at 28 keV (JET's centre): the
     electrons alone would shield within 0.137 mm, and the ions bring it to 0.112 mm. These are the
     lengths at the middle values: the measured density and temperature, to one unit in their last
@@ -504,8 +504,8 @@ def hydrogen_is_a_quarter_ionized_at_20000_kelvin_and_a_ten_thousandth_in_the_su
 @theorem
 def saha_is_half_ionized_at_3700_kelvin_but_last_scattering_is_not_that_moment():
     """Saha gives hydrogen half ionized at 3734 K (redshift 1369; Planck's baryons at 3 sigma move
-    it by 0.05% each way, 0.099% from end to end). A published Saha calculation has 0.321 eV, or 3725 K (Tsallis, arXiv 2201.07922, the
-    ordinary case): the two are worked out from the same equation, so this checks the sum.
+    it by 0.05% each way, 0.099% from end to end). A published Saha calculation has 0.321 eV, or
+    3725 K (Tsallis, arXiv 2201.07922, the ordinary case): the two are worked out from the same equation, so this checks the sum.
 
     Light last scattered at a redshift of 1089.92 +- 0.25 (Planck), or 2973 K. That is when the
     chance for a photon to scatter again falls to one, which is not when the gas is half ionized,
