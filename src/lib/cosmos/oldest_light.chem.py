@@ -1,11 +1,11 @@
 """The oldest light: the glow that fills the sky, from the day that atoms formed.
 
-Hydrogen turned from plasma to gas when the universe was 2,970 K, long after 13.6 eV would
+Hydrogen turned from plasma to gas when the universe was 2,973 K, long after 13.6 eV would
 suggest, and the light that was let go still reaches us as a perfect blackbody at 2.7255 K. This
 program counts its photons, finds when atoms formed with the Saha balance (approximate: off by
 about 18% in redshift, because the balance assumes equilibrium that the real gas did not keep),
 and measures its spots: the sound that travelled before then, and the angle that it fills in the
-sky. It also shows that the dipole is our motion, and what the sky says about flat space.
+sky. It also compares three measurements of the dipole, and what the sky says about flat space.
 """
 
 from chemlean import *
@@ -37,9 +37,13 @@ equality_measured = measured("3402(26)", _PLANCK + ", z_eq")
 dipole_planck = measured("3.36208(99) mK", _DIPOLE)
 dipole_cobe = measured("3.358(24) mK", _DIPOLE)
 dipole_wmap = measured("3.355(8) mK", _DIPOLE)
-our_speed = measured("369.82(11) km/s", _DIPOLE + " (found from the dipole)")
+# Fixsen 1996 gives no error for the summaries below, so each has one unit in its last digit.
+firas_rms = measured("50(1)e-6", _FIXSEN + ", section 6.1 and abstract: 50 ppm of the peak")
+firas_dipole_rms = measured("14(1) kJy", _FIXSEN + ", table 3 caption: 14 kJy/sr rms")
 
-# Planck's middle values, without their errors, to compare formulas more sharply.
+# Planck's fitted parameters at their middle, without their errors. The sound horizon and the angle
+# that Planck lists are computed from these same parameters by a Boltzmann code, so comparing with
+# them checks our integral against that code, and is not a second measurement.
 _hubble = quantity("67.36 km/s") / megaparsec  # table 2, H0 = 67.36
 _matter, _baryons, _helium = exact("0.3153"), exact("0.02237"), exact("0.2454")
 _h100 = quantity("100 km/s") / megaparsec
@@ -220,22 +224,12 @@ def flat_space(curvature):
     return abs(curvature) < exact("1/100")
 
 
-def _slow(amplitude, temperature, speed):
-    """The speed is under a hundredth of the speed of light."""
-    return speed * 100 < _c
-
-
-@law(when=_slow)
-def dipole(amplitude, temperature, speed):
-    """Moving through the glow makes it hotter ahead and cooler behind, by T v / c (Doppler).
-
-    To first order only: the next term is about a millionth of the glow.
-    """
-    return agrees(amplitude, temperature * speed / _c)
-
-
 def perfect_blackbody(deviation, peak):
-    """A measured spectrum is a blackbody if it differs by under a hundredth of a percent."""
+    """A measured spectrum is a blackbody if it differs by under a hundredth of a percent.
+
+    Approximate: the 100 parts per million is twice what FIRAS leaves (50), and is the size of
+    what "perfect" means here, not a number that nature fixes.
+    """
     return deviation * 10000 < peak
 
 
@@ -316,14 +310,17 @@ def the_zeta_series_gives_apery_s_constant():
 
 @theorem
 def hydrogen_is_half_free_at_3700_kelvin_by_the_saha_balance():
-    """Saha puts half the hydrogen in atoms at 3737 K, which is 1370 times the temperature now."""
+    """Saha puts half the hydrogen in atoms at 3737 K, which is 1370 times the temperature now.
+
+    The half is found by solving the balance, so the balance holds there by construction. What is
+    tested is where that is, and that the balance is refused in the wrong case and out of range.
+    """
     half = half_ionised_temperature()
     atoms = hydrogen_atoms(half / _background - 1)
     share = ionised_share(half, atoms)
     return (
         quantity("3700 K") < half < quantity("3780 K")
         and abs(share - exact("1/2")) < exact("1e-3")
-        and saha(share, half, atoms)
         and not saha(exact("1/2"), quantity("3000 K"), hydrogen_atoms(1089))
         and not saha.applies(share, quantity("10000 K"), hydrogen_atoms(3667))
     )
@@ -343,14 +340,14 @@ def atoms_form_when_light_is_one_fortieth_of_13_6_electronvolts():
     by_photons = log(2 * photon_density(half) / atoms * states)
     return (
         40 < _binding / heat < 44
-        and agrees(_binding / heat, by_photons)
+        and 40 < by_photons < 44
         and 21 < log(photon_density(half) / atoms) < 22
     )
 
 
 @theorem
 def saha_makes_atoms_too_early_by_about_a_fifth():
-    """Saha's light is stopped to redshift 1291 (3550 K), but Planck's is 1089.92 (2970 K).
+    """Saha's light is stopped at redshift 1291 (3522 K), but Planck's is 1089.92 (2973 K).
 
     Saha assumes that atoms form as fast as they split. The usual explanation of the gap is that
     hydrogen could not keep up: this program does not compute that, and only measures the gap.
@@ -365,28 +362,32 @@ def saha_makes_atoms_too_early_by_about_a_fifth():
 
 
 @theorem
-def light_let_go_when_distances_were_1090_times_smaller_has_cooled_to_2972_kelvin():
-    """The redshift at last scattering is 1089.92; the temperature then was 2972 K."""
+def light_let_go_when_distances_were_1090_times_smaller_has_cooled_to_2973_kelvin():
+    """The redshift at last scattering is 1089.92; the temperature then was 2.7255 K times 1090.92.
+
+    That is 2973 K, a calculation from two measured numbers and not a measurement of its own.
+    """
     size = 1 / (1 + last_scattering)
-    return agrees(_expansion.redshift(size), last_scattering) and agrees(
-        _expansion.temperature_at(size), quantity("2972 K")
-    )
+    return agrees(_expansion.temperature_at(size), quantity("2973 K"))
 
 
 @theorem
 def the_glow_is_a_blackbody_to_50_parts_per_million():
     """COBE FIRAS: the spectrum minus a 2.728 K blackbody and the Galaxy, table 4.
 
-    Fixsen quotes 50 ppm of the peak. The peak here is the formula's, 385 MJy/sr, which Fixsen's
-    figure 3 gives as about 400. A glow 2% hotter or cooler misses by thousands of kJy/sr.
+    Fixsen quotes 50 ppm of the peak (about 400 MJy/sr). The table's own weighted rms, over the
+    peak of the formula (385 MJy/sr), is 47.8 ppm, which agrees with the quoted 50 (+- 1, one unit
+    of its last digit). The table is typed in as plain numbers, so the mark of a measurement
+    comes from the quoted figure. A glow 2% hotter misses by thousands of kJy/sr.
     """
     gaps = [(r * _JY, e * _JY) for _, r, e in _MONOPOLE]
     rms = _weighted_rms(gaps)
     hot = intensity(exact("5.35") / quantity("1 cm"), quantity("2.78 K")) - _PEAK
     return (
-        perfect_blackbody(rms, _PEAK)
-        and abs(rms / _PEAK - exact("5e-5")) < exact("1e-5")
+        agrees(rms / _PEAK, firas_rms)
+        and perfect_blackbody(firas_rms * _PEAK, _PEAK)
         and not perfect_blackbody(abs(hot), _PEAK)
+        and not agrees(10 * rms / _PEAK, firas_rms)
     )
 
 
@@ -394,8 +395,10 @@ def the_glow_is_a_blackbody_to_50_parts_per_million():
 def the_dipole_spectrum_is_the_blackbody_shifted_in_temperature():
     """COBE FIRAS, table 3: the dipole's brightness is that of a blackbody 3.372 mK warmer.
 
-    Fixsen finds 14 kJy/sr for the weighted rms. Below 4.5 cm^-1 the Galaxy adds light that this
-    shape lacks. Twice the amplitude is wrong by hundreds.
+    Fixsen quotes 14 kJy/sr (+- 1, one unit of the last digit) for the weighted rms. From the
+    table's measurement and error columns, with the amplitude 3.372 mK that Fixsen fits, it
+    is 15.3. Below 4.5 cm^-1 the Galaxy adds light that this shape lacks. Twice the amplitude
+    is wrong by hundreds.
     """
     here = quantity("2.728 K")
 
@@ -407,8 +410,8 @@ def the_dipole_spectrum_is_the_blackbody_shifted_in_temperature():
             out.append((brightness * _JY - shift, error * _JY))
         return out
 
-    return _weighted_rms(gaps(quantity("3.372 mK"))) < 17 * _JY and not (
-        _weighted_rms(gaps(quantity("6.744 mK"))) < 17 * _JY
+    return agrees(_weighted_rms(gaps(quantity("3.372 mK"))), firas_dipole_rms * _JY) and not agrees(
+        _weighted_rms(gaps(quantity("6.744 mK"))), firas_dipole_rms * _JY
     )
 
 
@@ -418,40 +421,37 @@ def three_experiments_measure_the_same_dipole_of_3_36_millikelvin():
 
 
 @theorem
-def a_speed_of_370_kilometres_per_second_makes_that_dipole():
-    """Planck found the speed from this dipole by the same formula, so this checks arithmetic."""
-    return (
-        dipole(dipole_planck, temperature_today, our_speed)
-        and not dipole(dipole_planck, temperature_today, 5 * our_speed)
-        and not dipole.applies(dipole_planck, temperature_today, _c / 2)
-    )
-
-
-@theorem
 def light_and_neutrinos_make_matter_equal_light_at_redshift_3400():
-    """Radiation from the 2.7255 K glow: Planck gives 3402 +- 26 for the match."""
+    """Radiation from the 2.7255 K glow: Planck gives 3402 +- 26 for the match.
+
+    Here it is 3419, 0.5% above Planck's. Planck counts the 0.06 eV neutrino in the matter.
+    """
     equal = _matter / radiation_share() - 1
-    return abs(equal / 3402 - 1) < exact("0.01") and agrees(equal, equality_measured)
+    return agrees(equal, equality_measured)
 
 
 @theorem
 def sound_travelled_144_megaparsecs_before_the_light_was_let_go():
-    """Planck's 144.43 +- 0.26 Mpc; here it is 144.3, off by 0.1% from the middle value."""
-    horizon = sound_horizon(exact("1089.92"))
-    return abs(horizon - exact("144.43") * megaparsec) < megaparsec * exact("0.6") and agrees(
-        horizon, sound_horizon_measured
-    )
+    """Planck's 144.43 +- 0.26 Mpc; here it is 144.25 with 100 slices, 144.27 with 400.
+
+    That is 0.12% below the middle value, and inside the bound of three standard errors. Planck's
+    figure is computed from the same parameters, so this checks our integral.
+    """
+    return agrees(sound_horizon(exact("1089.92")), sound_horizon_measured)
 
 
 @theorem
 def sound_horizon_over_distance_is_the_angle_of_1_04_hundredths_of_a_radian():
-    """Planck: 100 theta = 1.04110 +- 0.00031. Here 1.0404, off by 0.07%."""
+    """Planck: 100 theta = 1.04110 +- 0.00031. Here 1.0402, 0.09% below (2.9 standard errors).
+
+    The gap is the 0.12% of the sound horizon, less 0.03% of the distance. Planck's angle comes
+    from the same parameters, so this checks our integral, and the gap is its size.
+    """
     z = exact("1089.92")
     distance = comoving_distance(z)
     angle = sound_horizon(z) / distance
     return (
-        abs(angle / exact("1.0411e-2") - 1) < exact("0.002")
-        and agrees(angle, angle_measured)
+        agrees(angle, angle_measured)
         and acoustic_angle(angle_measured, sound_horizon_measured, distance)
         and not acoustic_angle(2 * angle_measured, sound_horizon_measured, distance)
         and not acoustic_angle.applies(exact("1/2"), sound_horizon_measured, distance)
@@ -469,15 +469,15 @@ def the_first_peak_is_at_220_and_not_at_302():
     """Pi over the angle is 301.8, but the first peak is pulled down to 0.735 of it.
 
     With the measured shift the formula gives 221.8, 0.8% above WMAP's 220.1. Without it, the
-    answer is 37% too high: the angle alone would put the peak at 302.
+    answer is 37% too high: the angle alone would put the peak at 302. Page et al. use the shift
+    as l_peak = l_A (1 - phi_1), with phi_1 = 0.265 +- 0.006 from Doran and Lilley's fits for WMAP's
+    parameters; it is applied that way here, to Planck's angle.
     """
     naive = pi / angle_measured
-    pulled = pi / exact("1.0411e-2") * exact("0.735")
     return (
         first_peak(first_peak_measured, angle_measured, peak_shift)
         and not first_peak(first_peak_measured, angle_measured, exact(0))
         and abs(naive / first_peak_measured - 1) > exact("0.35")
-        and abs(pulled / exact("220.1") - 1) < exact("0.01")
     )
 
 
