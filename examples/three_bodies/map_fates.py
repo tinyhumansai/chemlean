@@ -225,7 +225,7 @@ def _job(job):
         "bits": answer.bits,
         "time": f"{float(answer.time.value):.4f}",
         # Rounded down, so that it is still a speed that the body never goes below.
-        "speed": "" if answer.speed is None else math.floor(answer.speed.least.value * 1000) / 1000,
+        "speed": "" if answer.speed is None else math.floor(answer.speed.least * 1000) / 1000,
         "reason": "" if answer.verdict != "undecided" else answer.reason,
         "budget": steps,
         "seconds": round(time.time() - began),
