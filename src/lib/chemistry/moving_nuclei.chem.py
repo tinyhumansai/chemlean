@@ -223,8 +223,9 @@ def waves(one, other, charge=0):
     return 1 / (swing_time(one, other, charge) * _constants.speed_of_light)
 
 
-# How hard an arrangement must pull to be counted. The search picks slightly different ones at each
-# length, which shakes the energies a little. Points close together would magnify that.
+# How hard an arrangement must pull to be counted, and how far apart the lengths are. The search
+# picks slightly different arrangements at each length, which shakes the energies a little. Points
+# closer together than this would magnify that.
 _CUTOFF, _SPACING = exact("0.003"), exact("0.2")
 
 
@@ -298,8 +299,9 @@ def dodging_waves(one, other, unpaired=0, dodge=True):
     """The same as `waves`, with the stiffness from `dodging_spring`.
 
     Theorems here try H2 and OH. The others take longer and were tried once, in December 2026. They
-    were below the measured swings by 1.2% for D2, 1.6% for CH, 2.4% for NH, 0.5% for N2, and 1.3%
-    for CO. Without dodging, N2 was 17% above and CO 13%.
+    were below the measured swings by 0.9% for D2, 0.8% for CH, 1.9% for NH, 0.9% for N2, and 0.5%
+    for CO. Without dodging, N2 was 17% above and CO 12%. A search three times finer moved these by
+    up to 1.2%, and half the spacing by up to 3.5%, so a closer match than that is luck.
     """
     (first, _), (second, _) = one, other
     _, stiffness = dodging_spring(first, second, unpaired, dodge)
