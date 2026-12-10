@@ -14,7 +14,6 @@ measured again a thousand times, with the errors of the real ones.
 
 from chemlean import *
 
-calculus = use("calculus")
 curved = use("curved_spacetime")
 einstein = use("einstein_equations")
 orbits = use("orbits")
@@ -56,18 +55,51 @@ def with_newton(small, near):
 bend = follow_past(sun.pull, sun.radius, with_einstein) / arcsecond
 newton = follow_past(sun.pull, sun.radius, with_newton) / arcsecond
 
-# The seven stars on the plates from Sobral: where they stood from the middle of the Sun, in units
-# of 50 arcminutes (table I), and by how much they had moved, in arcseconds (section 19). The Sun
-# was 15.8 arcminutes in radius. Right ascension comes first, then declination.
-stars = {
-    11: ("-1.261 -0.160", "-0.19 0.16"),
-    5: ("-0.160 -1.107", "-0.29 -0.46"),
-    4: ("0.334 0.472", "-0.11 0.83"),
-    3: ("0.348 0.360", "-0.20 1.00"),
-    6: ("0.587 1.099", "0.10 0.57"),
-    10: ("0.860 1.321", "-0.08 0.35"),
-    2: ("1.079 -0.328", "0.95 -0.27"),
+# The seven stars on the plates from Sobral: the distance from the middle of the Sun, in radii of the
+# Sun, how far outwards each seemed to move, in arcseconds, and the probable error of that (Bauer,
+# Science 51, 581, 1920, from the numbers of the expedition).
+stars = [
+    tuple(exact(x) for x in row.split())
+    for row in (
+        "1.99 1.02 0.02",
+        "2.04 0.97 0.05",
+        "2.35 0.84 0.03",
+        "3.27 0.54 0.05",
+        "4.34 0.56 0.04",
+        "5.19 0.32 0.05",
+        "5.38 0.20 0.06",
+    )
+]
+probable = exact("1.48")  # A standard error is this many probable ones, which hold half of all.
+
+
+def at_the_edge(moved):
+    """The shift that a star at the edge of the Sun would have, from those of the seven.
+
+    Both rules make it fall off as one over the distance. This is the best such curve.
+    """
+    top = sum(shift / far for (far, *_), shift in zip(stars, moved, strict=True))
+    return top / sum(1 / far**2 for far, *_ in stars)
+
+
+read_off = at_the_edge([moved for _, moved, _ in stars])
+
+
+def plates(angle, seed):
+    """Make and measure the plates a thousand times, in a world where light turns by this angle."""
+    dice, angle = simulation.Dice(seed), simulation.middle(angle).value
+    return [
+        at_the_edge([angle / far + probable * error * dice.scatter() for far, _, error in stars])
+        for _ in range(1000)
+    ]
+
+
+worlds = {
+    "nothing": plates(quantity("0 m") / quantity("1 m"), 1),
+    "Newton": plates(newton, 2),
+    "Einstein": plates(bend, 3),
 }
+
 # The paper gives probable errors, which hold half of all results. A standard error is 1.48 times
 # that. These are in arcseconds, at the edge of the Sun.
 sobral = measured("1.98(18)", "Dyson et al. 1920, 4-inch lens: 1.98 with a probable error of 0.12")
@@ -92,6 +124,29 @@ def einstein_forecasts_1_75_arcseconds():
 @theorem
 def newton_forecasts_half_of_that():
     return abs(newton - exact("0.87")) < exact("0.01") and abs(bend / newton - 2) < exact("1e-4")
+
+
+@theorem
+def following_the_ray_and_summing_its_turn_agree():
+    """`curved_spacetime` adds up the same path as one integral, with a guaranteed bound."""
+    return abs(curved.bend_from_path(sun.pull, sun.radius) / arcsecond / bend - 1) < exact("1e-6")
+
+
+@theorem
+def the_seven_stars_give_the_angle_at_the_edge():
+    """1.95 from this simple curve, where the authors found 1.98 with more care for each plate."""
+    return abs(read_off - exact("1.98")) < exact("0.05")
+
+
+@theorem
+def only_the_world_of_einstein_makes_plates_like_these():
+    """In a thousand tries each, no plates came out this high under the other two rules.
+
+    Those of Einstein do now and then: the measured angle is a little high, by about 3 errors. The
+    authors thought the true error larger than the scatter of the stars shows.
+    """
+    highest = {name: max(found) for name, found in worlds.items()}
+    return highest["nothing"] < highest["Newton"] < read_off < highest["Einstein"]
 
 
 @theorem
@@ -123,3 +178,8 @@ print(f"Newton:    {float(newton.value):.2f} arcseconds")
 print(f"Einstein:  {float(bend.value):.2f}")
 print(f"Sobral:    {sobral}")
 print(f"Principe:  {principe}")
+print(f"seven stars at Sobral: {float(read_off):.2f}")
+for name, found in worlds.items():
+    print(
+        f"plates made in the world of {name + ':':9} {float(min(found)):.2f} to {float(max(found)):.2f}"
+    )

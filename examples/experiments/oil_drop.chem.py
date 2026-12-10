@@ -53,7 +53,6 @@ rises = """
 rise_times = [average(row) for row in rises.split(";")]
 
 
-
 class Reading:
     """What the times of one drop tell. Nothing here knows the charge of the electron."""
 
@@ -102,9 +101,7 @@ drag_per_speed = middle(
 )
 pulled_down = middle((oil - air) * 4 * pi / 3 * size**3 * gravity)
 tick = quantity("0.1 s")
-trembling = middle(
-    sqrt(diffusion.mean_square(diffusion.spread_rate(room, drag_per_speed), tick))
-)
+trembling = middle(sqrt(diffusion.mean_square(diffusion.spread_rate(room, drag_per_speed), tick)))
 unsteady = quantity("0.035 s")  # Of the hand on the clock.
 
 

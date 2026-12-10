@@ -95,9 +95,7 @@ spread = sqrt(sum((x - mean_density) ** 2 for x in printed) / (len(printed) - 1)
 # The instrument, left to swing. The wire is as stiff as it must be for a swing of 7 minutes.
 free_swing = quantity("423 s")
 wire = simulation.middle(stiffness(free_swing))
-attraction = simulation.middle(
-    constants.gravitational * lead_ball * small_ball * aim * extra_pull
-)
+attraction = simulation.middle(constants.gravitational * lead_ball * small_ball * aim * extra_pull)
 second = quantity("1 s")
 
 
