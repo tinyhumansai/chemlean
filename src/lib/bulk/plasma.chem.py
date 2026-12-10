@@ -184,8 +184,7 @@ def radio_reflection(reflected, frequency, peak_density):
 def thermal_density(temperature):
     """The density at which one electron fits in the room that heat gives it (de Broglie)."""
     _need("K", temperature=temperature)
-    base = 2 * pi * _m_e * _k * temperature / _h**2
-    return base * sqrt(base)
+    return _statistical.places(_m_e, temperature)
 
 
 ionization_energy = -_hydrogen.energy(1, _isotopes.isotope(H, 1))
@@ -202,8 +201,7 @@ def saha_share(density, temperature, weight=_WEIGHT):
     _need("m^-3", density=density)
     _need("K", temperature=temperature)
     _need(None, weight=weight)
-    ratio = weight * thermal_density(temperature) * exp(-ionization_energy / (_k * temperature))
-    ratio /= density
+    ratio = _statistical.parted(_m_e, ionization_energy, temperature, weight) / density
     return 2 / (sqrt(1 + 4 / ratio) + 1)
 
 
@@ -221,9 +219,7 @@ def saha_equation(share, density, temperature):
     Approximate: it holds in equilibrium, which a gas that cools quickly does not reach.
     """
     ratio = share * share * density / (1 - share)
-    return agrees(
-        ratio, thermal_density(temperature) * exp(-ionization_energy / (_k * temperature))
-    )
+    return agrees(ratio, _statistical.parted(_m_e, ionization_energy, temperature))
 
 
 _SUN_IONIZED = measured("3(1)e-2", "Wikipedia, Sun: the extent of ionisation is about 3%")

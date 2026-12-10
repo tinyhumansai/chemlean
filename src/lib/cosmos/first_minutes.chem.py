@@ -313,6 +313,27 @@ def age_at(temperature, families):
     return middle(_march(families, middle(temperature / _MEV))[1]) * _SECOND
 
 
+def conditions(temperature, families):
+    """What the plasma is like at this temperature, at any from 10 keV to 10 MeV.
+
+    Gives the temperature of the neutrinos, how fast space grows, and how fast one neutron turns
+    into a proton by meeting neutrinos and positrons. The decay of the neutron is not in the last.
+    """
+    _need_families(families)
+    if not _MEV / 100 <= temperature <= 10 * _MEV:
+        raise ChemError(
+            f"the temperature must be from 10 keV to 10 MeV: it is {temperature.show('MeV')}"
+        )
+    t = middle(temperature / _MEV)
+    pairs, neutrinos, rate = _plasma(t)
+    return thing(
+        "plasma",
+        neutrinos=middle(neutrinos) * _MEV,
+        growth=middle(_growth(t, pairs, neutrinos, families)) / _SECOND,
+        into_protons=middle(rate) / _SECOND,
+    )
+
+
 def photons_above_threshold(temperature, ratio):
     """How many photons per baryon are energetic enough to split a deuteron.
 
