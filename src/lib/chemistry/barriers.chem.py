@@ -95,8 +95,11 @@ _enthalpy, _entropy = eyring_fit(_cold, _iodide[_cold], _hot, _iodide[_hot], 2)
 
 
 @theorem
-def hydrogen_iodide_crosses_its_barrier_as_eyring_says():
+def the_middle_rates_of_hydrogen_iodide_are_10_to_24_percent_under_the_eyring_form():
     """The ends give the barrier; the formula is 16, 10 and 24% above the three rates between.
+
+    Only the size of each gap is compared, taken from the middle of each bound: the bounds
+    themselves do not decide it (see below), so this is not a proof that the form holds.
 
     The ends fix both numbers, so only the middle tests the form. Its gaps are real: a
     straight line of ln(k/T) against 1/T through the ends passes above the middle points. The
@@ -105,8 +108,8 @@ def hydrogen_iodide_crosses_its_barrier_as_eyring_says():
 
     The bounds on the middle rates and on the fitted barrier are not independent (the barrier
     comes from the ends), and interval arithmetic cannot know that: it gives the first gap as 16%
-    plus or minus 19. So the gaps are taken from the middle of each bound, as a size and not
-    a proof.
+    plus or minus 19, and the law cannot be asked at 700 K at all, since its bounds overlap
+    with the formula's. So the gaps are taken from the middle of each bound, as a size.
     """
     enthalpy, entropy = _simulation.middle(_enthalpy), _simulation.middle(_entropy)
 
@@ -128,20 +131,8 @@ def a_rate_ten_times_too_fast_is_refused_and_a_low_barrier_is_outside_the_range(
     t, low = quantity("645 K"), quantity("2 kJ/mol")
     nothing = quantity("0 J/mol/K")
     return (
-        not eyring(
-            10 * _simulation.middle(_iodide[t]),
-            _simulation.middle(_enthalpy),
-            _simulation.middle(_entropy),
-            t,
-            2,
-        )
-        and not eyring(
-            2 * _simulation.middle(_iodide[t]),
-            _simulation.middle(_enthalpy),
-            _simulation.middle(_entropy),
-            t,
-            2,
-        )
+        not eyring(10 * _iodide[t], _enthalpy, _entropy, t, 2)
+        and not eyring(2 * _iodide[t], _enthalpy, _entropy, t, 2)
         and not eyring.applies(quantity("1e12 s^-1"), low, nothing, quantity("300 K"), 1)
         and eyring.applies(_iodide[t], _enthalpy, _entropy, t, 2)
     )
@@ -348,8 +339,8 @@ _k_e_oh = measured("3.0(1)e10 L/mol/s", _BUXTON)
 def hydroxyl_radicals_react_at_the_diffusion_limit_and_ten_times_that_is_refused():
     """For two hydroxyls, the rate of loss, 2k, is 1.1e10 and the rate of meeting 1.5e10.
 
-    That is 28% short of the limit (the sizes are of the middles of the bounds, which are wide:
-    the bounds cannot tell it from the limit itself).
+    That is 28% short of the limit. Only that size is compared, from the middles of the bounds,
+    which are wide: the bounds cannot tell the rate from the limit itself.
     """
     both = (_d_oh, _d_oh, _r_oh, _r_oh)
     limit = meeting_rate(*both)
@@ -367,7 +358,8 @@ def a_hydrated_electron_finds_a_hydroxyl_as_fast_as_diffusion_allows():
 
     A rate above the limit is not a contradiction here: the electron is not a ball of radius
     2.98e-8 cm, and it can react from further away (Buxton gives its radius as 2.5 to 3.0
-    and no reaction radius). Pairs that pull on each other leave the range, which is for
+    and no reaction radius). The 6% is the size from the middles of the bounds, which are wide
+    (the bounds of the two rates overlap); only the size is compared. Pairs that pull on each other leave the range, which is for
     pairs where one is neutral.
     """
     args = (_d_e, _d_oh, _r_e, _r_oh)
@@ -413,7 +405,8 @@ def balls_meet_at_two_rt_over_three_viscosity_times_a_plus_b_squared_over_ab():
 def stokes_and_einstein_are_too_slow_for_a_small_radical():
     """For hydroxyl, drag on a ball gives about half of the measured spread.
 
-    The size is 48% (the middles of the bounds). The bounds can only say that it is less.
+    The size is 48%, from the middles of the bounds, and only the size is compared: the bounds
+    decide that the spread is less, and not by how much.
     With it the meeting rate is 7.4e9, against the measured loss of hydroxyl, 1.1e10; the bounds
     do not separate the two, so that is not claimed.
     """
