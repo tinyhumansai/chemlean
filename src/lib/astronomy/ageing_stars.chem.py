@@ -3,8 +3,8 @@
 Four things hold at every layer of a star. The gas takes up room. Pressure carries the weight above.
 Fusion adds power. And heat moves outwards, either as light that fights its way through the gas, or,
 where light is too slow, with gas that boils up and sinks. Here all four are solved together, for
-every layer at once. Only the mass and what the star is made of go in, and how bright, hot, and large
-it is comes out.
+every layer at once. Only the mass and what the star is made of go in. How bright, hot, and large it
+is comes out.
 
 Then time passes. Each layer burns its hydrogen at the pace that its own heat sets. Four nuclei and
 their electrons become one nucleus with two, so fewer particles are left to carry the weight. The
@@ -13,10 +13,12 @@ middle shrinks and heats up until they can, and burns faster. So the young Sun w
 One number is taken from the Sun itself, as in all models of it: how hot the gas is that boils up to
 its surface. It is set so that the Sun has its size today. Its power hardly depends on that.
 
-Stars here burn hydrogen in their middle, and do not turn, lose gas, or have magnetic fields. The gas
-has lost all of its electrons, and helium does not sink. Bounds do not say what the cut into layers
-and steps leaves out. Twice as many layers move the power of the Sun by 2%.
+Stars here burn hydrogen in their middle, and do not turn, lose gas, or have magnetic fields. The
+gas has lost all of its electrons, and helium does not sink. Bounds do not say what the cut into
+layers and steps leaves out. Twice as many layers move the power of the Sun by 2%.
 """
+
+from itertools import pairwise
 
 from chemlean import *
 from chemlean.units import middle
@@ -64,8 +66,8 @@ _TEN = middle(log(exact(10)))
 # Where light alone carries the heat through the skin of a star, ln T grows by 4/17 of ln P. That
 # follows if the opacity goes as density / T^3.5, as it nearly does there (Kramers).
 _CLEAR = exact("4/17")
-# In gas that boils, T^2.5 / P stays the same. This is P / T^2.5 in the skin of the Sun, in the units
-# above. It is the one number that was chosen, to give the Sun its size today.
+# In gas that boils, T^2.5 / P stays the same. This is P / T^2.5 in the skin of the Sun, in the
+# units above. It is the one number that was chosen, to give the Sun its size today.
 boiling = exact("6.3e-5")
 
 
@@ -74,15 +76,21 @@ def _burning_table():
 
     The help that electrons give is taken out, as it depends on the density. Between two rows, which
     are 4% apart in temperature, a straight line is good to one part in 1000.
+
+    The rate of protons is known up to 27 million kelvin. Beyond that the last line goes on. Stars
+    so hot get under a fiftieth of their power from protons, so an error there hardly counts.
     """
     rows = []
     for i in range(61):
         heat = middle(3 * exp(exact(i) / 25))
         gas = _THIN, heat * _HOT, exact(1)
         help_ = _help(1, heat, 1)
-        protons = _fusion.power_of_protons(*gas) / _POWER
         carbon = _fusion.power_of_carbon(*gas, exact(1)) / _POWER
-        rows.append((middle(log(protons) - help_), middle(log(carbon) - 7 * help_)))
+        if i <= 55:
+            protons = middle(log(_fusion.power_of_protons(*gas) / _POWER) - help_)
+        else:
+            protons = 2 * rows[-1][0] - rows[-2][0]
+        rows.append((protons, middle(log(carbon) - 7 * help_)))
     return rows
 
 
@@ -326,11 +334,8 @@ def _first_guess(suns, shares):
         k = next((k for k in range(1, len(known)) if known[k][0] >= share), len(known) - 1)
         (low, near, warm), (high, far, cool) = known[k - 1], known[k]
         part = min(exact(1), (share - low) / (high - low))
-        if k == 1:
-            # Close to the middle the mass grows as the cube of the distance.
-            away = far * exp(log(share / high) / 3)
-        else:
-            away = near + part * (far - near)
+        # Close to the middle the mass grows as the cube of the distance.
+        away = far * exp(log(share / high) / 3) if k == 1 else near + part * (far - near)
         depth = warm + part * (cool - warm)
         states.append(
             tuple(
@@ -350,7 +355,7 @@ _new = {}
 
 
 def new_star(suns, hydrogen=None, layers=60):
-    """A star of this mass, in suns, that has just begun to burn hydrogen. It is the same all through.
+    """A star of this mass, in suns, that has just begun to burn. It is the same gas all through.
 
     From 0.9 to 1.2 suns its skin boils like that of the Sun, and from 1.5 to 6 suns light gets
     through it. In between it is neither, and the real ones depend on how fast gas can boil. Lighter
@@ -409,9 +414,8 @@ def _stirred(hydrogen, layers, inside):
     if not layers[0].boils:
         return hydrogen
     count = next((i for i, layer in enumerate(layers) if not layer.boils), len(layers))
-    edges = [0, *((a + b) / 2 for a, b in zip(inside[: count - 1], inside[1:count], strict=True))]
-    edges.append(inside[count - 1])
-    thick = [b - a for a, b in zip(edges[:-1], edges[1:], strict=True)]
+    edges = [0, *((a + b) / 2 for a, b in pairwise(inside[:count])), inside[count - 1]]
+    thick = [b - a for a, b in pairwise(edges)]
     mean = sum(t * x for t, x in zip(thick, hydrogen, strict=False)) / edges[-1]
     return [middle(mean)] * count + list(hydrogen[count:])
 
@@ -420,8 +424,8 @@ def older(star, time, steps=1):
     """The same star after it has burned for this long, in this many steps.
 
     Each step uses the mean of how fast each layer burns at its start and at its end. The star has
-    to have hydrogen left in its middle. Heat from its slow shrinking is left out, as fusion gives far
-    more in all that time.
+    to have hydrogen left in its middle. Heat from its slow shrinking is left out, as fusion gives
+    far more in all that time.
     """
     if not time > 0 * time:
         raise ChemError(f"a star only gets older, so the time must be above zero, not {time}")
@@ -453,11 +457,11 @@ def older(star, time, steps=1):
 def look(star):
     """What a star is like: its power, its size, the heat on its face, and how it is inside.
 
-    `stirred_from` is how far out the boiling skin starts, as a share of the radius, or 1 if there is
-    none. `stirred_core` is the share of the mass that boils in the middle.
+    `stirred_from` is how far out the boiling skin starts, as a share of the radius, or 1 if there
+    is none. `stirred_core` is the share of the mass that boils in the middle.
     """
     layers = star.layers()
-    away, push, heat, power = star.states[-1]
+    away, _, heat, power = star.states[-1]
     # Above the last layer the heat falls evenly with height, if pulled on by all of the mass.
     falls = exact("5/2") if layers[-1].boils else 1 / _CLEAR
     radius = middle(
