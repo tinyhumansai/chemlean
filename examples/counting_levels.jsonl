@@ -39,7 +39,7 @@
 {"question": "counted_levels", "claim": "links <= 3 + 3 * bonds + high", "fate": "holds"}
 {"question": "counted_levels", "claim": "high <= 3 + links", "fate": "holds"}
 {"question": "counted_levels", "claim": "bonds + high <= 3 + links", "fate": "holds"}
-{"question": "counted_levels", "claim": "2 * bonds + high <= 3 + links", "fate": "holds"}
+{"question": "counted_levels", "claim": "2 * bonds + high <= 3 + links", "fate": "rejected", "case": "ten others"}
 {"question": "counted_levels", "claim": "2 * high <= 3 + links", "fate": "holds"}
 {"question": "counted_levels", "claim": "bonds + 2 * high <= 3 + links", "fate": "holds"}
 {"question": "counted_levels", "claim": "2 * bonds + 2 * high <= 3 + links", "fate": "rejected", "case": "0-1 0-2 0-3 1-2 1-4 2-5"}
@@ -67,7 +67,7 @@
 {"question": "counted_levels", "claim": "2 * low <= 1 + links", "fate": "holds"}
 {"question": "counted_levels", "claim": "bonds + 2 * low <= 1 + links", "fate": "rejected", "case": "0-1 0-2 1-3 2-4 3-5"}
 {"question": "counted_levels", "claim": "2 * bonds + 2 * low <= 1 + links", "fate": "rejected", "case": "0-1 0-2"}
-{"question": "counted_levels", "claim": "3 * low <= 1 + links", "fate": "holds"}
+{"question": "counted_levels", "claim": "3 * low <= 1 + links", "fate": "rejected", "case": "a ring of seven"}
 {"question": "counted_levels", "claim": "bonds + 3 * low <= 1 + links", "fate": "rejected", "case": "0-1 0-2"}
 {"question": "counted_levels", "claim": "2 * bonds + 3 * low <= 1 + links", "fate": "rejected", "case": "0-1 0-2"}
 {"question": "counted_levels", "claim": "low <= 2 + bonds", "fate": "holds"}
@@ -77,7 +77,7 @@
 {"question": "counted_levels", "claim": "bonds + low <= 2 + links", "fate": "holds"}
 {"question": "counted_levels", "claim": "2 * bonds + low <= 2 + links", "fate": "rejected", "case": "0-1 0-2 1-3 2-4 3-5"}
 {"question": "counted_levels", "claim": "2 * low <= 2 + links", "fate": "holds"}
-{"question": "counted_levels", "claim": "bonds + 2 * low <= 2 + links", "fate": "holds"}
+{"question": "counted_levels", "claim": "bonds + 2 * low <= 2 + links", "fate": "rejected", "case": "ten atoms"}
 {"question": "counted_levels", "claim": "2 * bonds + 2 * low <= 2 + links", "fate": "rejected", "case": "0-1 0-2 1-3"}
 {"question": "counted_levels", "claim": "3 * low <= 2 + links", "fate": "holds"}
 {"question": "counted_levels", "claim": "bonds + 3 * low <= 2 + links", "fate": "rejected", "case": "0-1 0-2 0-3 1-2 1-4 3-5"}
@@ -87,7 +87,7 @@
 {"question": "counted_levels", "claim": "links <= 3 + 3 * bonds + low", "fate": "holds"}
 {"question": "counted_levels", "claim": "low <= 3 + links", "fate": "holds"}
 {"question": "counted_levels", "claim": "bonds + low <= 3 + links", "fate": "holds"}
-{"question": "counted_levels", "claim": "2 * bonds + low <= 3 + links", "fate": "holds"}
+{"question": "counted_levels", "claim": "2 * bonds + low <= 3 + links", "fate": "rejected", "case": "ten atoms"}
 {"question": "counted_levels", "claim": "2 * low <= 3 + links", "fate": "holds"}
 {"question": "counted_levels", "claim": "bonds + 2 * low <= 3 + links", "fate": "holds"}
 {"question": "counted_levels", "claim": "2 * bonds + 2 * low <= 3 + links", "fate": "rejected", "case": "0-1 0-2 0-3 1-2 1-4 3-5"}
@@ -106,7 +106,7 @@
 {"question": "counted_levels", "claim": "3 * weak <= links", "fate": "rejected", "case": "0-1 0-2"}
 {"question": "counted_levels", "claim": "bonds + 3 * weak <= links", "fate": "rejected", "case": "0-1 0-2"}
 {"question": "counted_levels", "claim": "2 * bonds + 3 * weak <= links", "fate": "rejected", "case": "0-1"}
-{"question": "counted_levels", "claim": "weak <= 1 + bonds", "fate": "holds"}
+{"question": "counted_levels", "claim": "weak <= 1 + bonds", "fate": "rejected", "case": "nine atoms"}
 {"question": "counted_levels", "claim": "3 * weak <= 1 + atoms + 2 * bonds", "fate": "holds"}
 {"question": "counted_levels", "claim": "links <= 1 + 3 * bonds + weak", "fate": "holds"}
 {"question": "counted_levels", "claim": "weak <= 1 + links", "fate": "holds"}
@@ -144,7 +144,7 @@
 {"question": "counted_levels", "claim": "2 * bonds + 3 * weak <= 3 + links", "fate": "rejected", "case": "0-1 0-2 0-3"}
 {"question": "counted_levels", "claim": "zero <= bonds", "fate": "rejected", "case": "0-1 0-2 0-3"}
 {"question": "counted_levels", "claim": "3 * zero <= atoms + 2 * bonds", "fate": "holds"}
-{"question": "counted_levels", "claim": "links <= 3 * bonds + zero", "fate": "rejected", "case": "the stubborn one"}
+{"question": "counted_levels", "claim": "links <= 3 * bonds + zero", "fate": "rejected", "case": "sixteen atoms"}
 {"question": "counted_levels", "claim": "zero <= links", "fate": "holds"}
 {"question": "counted_levels", "claim": "bonds + zero <= links", "fate": "holds"}
 {"question": "counted_levels", "claim": "2 * bonds + zero <= links", "fate": "rejected", "case": "0-1"}
@@ -156,7 +156,7 @@
 {"question": "counted_levels", "claim": "2 * bonds + 3 * zero <= links", "fate": "rejected", "case": "0-1"}
 {"question": "counted_levels", "claim": "zero <= 1 + bonds", "fate": "holds"}
 {"question": "counted_levels", "claim": "3 * zero <= 1 + atoms + 2 * bonds", "fate": "holds"}
-{"question": "counted_levels", "claim": "links <= 1 + 3 * bonds + zero", "fate": "rejected", "case": "the stubborn one"}
+{"question": "counted_levels", "claim": "links <= 1 + 3 * bonds + zero", "fate": "rejected", "case": "sixteen atoms"}
 {"question": "counted_levels", "claim": "zero <= 1 + links", "fate": "holds"}
 {"question": "counted_levels", "claim": "bonds + zero <= 1 + links", "fate": "holds"}
 {"question": "counted_levels", "claim": "2 * bonds + zero <= 1 + links", "fate": "rejected", "case": "0-1 0-2 1-3 2-3"}
@@ -168,7 +168,7 @@
 {"question": "counted_levels", "claim": "2 * bonds + 3 * zero <= 1 + links", "fate": "rejected", "case": "0-1 0-2"}
 {"question": "counted_levels", "claim": "zero <= 2 + bonds", "fate": "holds"}
 {"question": "counted_levels", "claim": "3 * zero <= 2 + atoms + 2 * bonds", "fate": "holds"}
-{"question": "counted_levels", "claim": "links <= 2 + 3 * bonds + zero", "fate": "holds"}
+{"question": "counted_levels", "claim": "links <= 2 + 3 * bonds + zero", "fate": "rejected", "case": "22 atoms"}
 {"question": "counted_levels", "claim": "zero <= 2 + links", "fate": "holds"}
 {"question": "counted_levels", "claim": "bonds + zero <= 2 + links", "fate": "holds"}
 {"question": "counted_levels", "claim": "2 * bonds + zero <= 2 + links", "fate": "holds"}
