@@ -312,14 +312,16 @@ def a_fast_top_precesses_at_its_slow_rate():
 
 @theorem
 def a_fast_top_holds_the_rule_against_the_exact_slow_turn():
-    """The turn at the steepest lean solves I' r^2 - I w r + m g a = 0 (r the turn); take its slow
-    root, which differs from the rule by the factor in its docstring, 0.6% here."""
+    """With the axis level on the turn's side, I' P^2 - I w P + m g r = 0 gives the turn P. Its slow
+    root differs from the rule by the factor in the rule's docstring, 0.6% here."""
     mass_, arm, inertia = quantity("1 kg"), quantity("0.05 m"), quantity("4e-4 kg m^2")
     spin, transverse = quantity("500 s^-1"), quantity("5e-4 kg m^2")
     x = transverse * mass_ * _G * arm / (inertia * spin) ** 2
     exact_rate = inertia * spin / (2 * transverse) * (1 - sqrt(1 - 4 * x))
     args = (mass_, _G, arm, inertia, spin, transverse)
-    return top_precession(exact_rate, *args) and not top_precession(exact_rate * exact("1.05"), *args)
+    return top_precession(exact_rate, *args) and not top_precession(
+        exact_rate * exact("1.05"), *args
+    )
 
 
 @theorem
@@ -396,11 +398,11 @@ _paris = (48 + exact(52) / 60) * pi / 180
 def a_pendulum_at_the_south_pole_turns_in_about_a_day():
     """Researchers at the South Pole station confirmed about 24 hours (Wikipedia, Foucault pendulum,
     https://en.wikipedia.org/wiki/Foucault_pendulum). The Earth's sidereal day is 23.9345 h."""
-    pole = pi / 2
+    pole, line = pi / 2, exact(0)
     period = 2 * pi / (_spin * sin(pole))
-    return foucault_turn(_spin * sin(pole), _spin, pole, exact("0.01")) and abs(
-        period - quantity("24 h")
-    ) < quantity("1 h")
+    return foucault_turn(
+        _spin * sin(pole), _spin, pole, exact("0.01"), line, quantity("0.4 s^-1")
+    ) and abs(period - quantity("24 h")) < quantity("1 h")
 
 
 @theorem
@@ -409,14 +411,17 @@ def foucaults_pendulum_in_paris_turned_once_in_about_31_point_8_hours():
     about 31.8 h (Wikipedia, Foucault pendulum; the figures are worked out there, and are not a
     measurement of ours). Missing the sine would give a full day."""
     swing, rate = exact("0.03"), _spin * sin(_paris)
+    narrow, wide = exact("1e-4"), exact("0.03")  # sideways reach of the path
+    own = sqrt(_G / quantity("67 m"))  # the pendulum of 67 m
     period = 2 * pi / rate
     degrees = rate * quantity("1 h") * 180 / pi
     return (
-        foucault_turn(rate, _spin, _paris, swing)
+        foucault_turn(rate, _spin, _paris, swing, narrow, own)
         and abs(period - quantity("31.8 h")) < quantity("0.1 h")
         and abs(degrees - exact("11.3")) < exact("0.1")
-        and not foucault_turn(_spin * cos(_paris), _spin, _paris, swing)
-        and not foucault_turn.applies(rate, _spin, _paris, exact("0.5"))
+        and not foucault_turn(_spin * cos(_paris), _spin, _paris, swing, narrow, own)
+        and not foucault_turn.applies(rate, _spin, _paris, exact("0.5"), narrow, own)
+        and not foucault_turn.applies(rate, _spin, _paris, swing, wide, own)
     )
 
 
@@ -435,6 +440,7 @@ def the_earth_is_flatter_where_it_turns_as_clairaut_said():
         clairaut(flattening, pull, ratio)
         and not clairaut(flattening, pull, ratio * exact("0.8"))
         and not clairaut.applies(flattening, pull, exact("0.3"))
+        and not clairaut.applies(flattening, pull, exact("0.02"))
         and agrees(flattening, exact("0.003353"), within=exact("1e-5"))
     )
 
