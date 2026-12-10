@@ -394,9 +394,13 @@ def a_guess_with_screened_hydrogen_is_an_eighth_too_small():
 
 @theorem
 def water_pushes_a_field_out_and_oxygen_pulls_it_in():
-    """In a field H, B = mu0 (H + M), with M = chi H. Water has chi = -9.035e-6, as a volume."""
+    """In a field H, B = mu0 (H + M), with M = chi H. Water has chi = -9.035e-6, as a volume.
+
+    The value for oxygen, 3.73e-7, is for the gas at its pressure in air, 0.209 atm: pure oxygen
+    at 1 atm is about five times as much.
+    """
     water = measured("-9.035(1)e-6", _WIKI)
-    oxygen = measured("3.73(1)e-7", _WIKI)
+    oxygen = measured("3.73(1)e-7", _WIKI + ", oxygen at 0.209 atm")
     h = quantity("1e5 A/m")
     b_water, b_oxygen, b_empty = (_mu0 * (h + chi * h) for chi in (water, oxygen, 0))
     return (
