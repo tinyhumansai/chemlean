@@ -172,6 +172,15 @@ Names are unique across the library.
 | `orbits` | two bodies bound by gravity | Kepler's laws; escape speed; the turning of an ellipse | weak gravity | `curved_spacetime` | defined |
 | `relativity` | bodies at any speed, with energy and momentum | energy and momentum; mass and energy; the Doppler shift | gravity is negligible | `spacetime` | defined |
 
+## Astronomy
+
+| Program | Things and state | Laws | Holds when | Deeper theory | Status |
+| --- | --- | --- | --- | --- | --- |
+| `stars` | mass, radius, brightness, and temperature | Stefan-Boltzmann; Wien; energy from fusion; the white-dwarf limit | a star acts as a blackbody | `star_interiors`, `statistical_mechanics` | defined |
+| `star_interiors` | the inside of a star, shell by shell | each layer holds up what lies above it; pressure, density, and heat in the middle; the energy that binds a star; how much light holds up | round stars that do not turn, with one rule between pressure and density throughout | `gases` | defined |
+| `compact_stars` | dead stars, as cold fermions under their own weight | white dwarfs shrink as they gain mass, up to a limit; neutron stars with Einstein's gravity; the smallest star that can stand | no heat and no electric forces; neutrons that do not repel each other, so real neutron stars are heavier | `identical_particles`, `curved_spacetime` | defined |
+| `accretion` | gas that falls onto a black hole, through a disc | the limit of Eddington; the energy that falling frees; the heat and colour of a disc; how fast holes grow | a thin disc of hydrogen, with Newton's gravity for its heat | `rotating_black_holes`, `statistical_mechanics` | defined |
+
 ## The cosmos
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
@@ -179,8 +188,8 @@ Names are unique across the library.
 | `curved_spacetime` | the space around one round, still mass | the Schwarzschild radius; gravitational time dilation; bending of light; precession | outside the mass; the bending and precession formulas need weak gravity | `einstein_equations` | defined |
 | `einstein_equations` | any metric, with its curvature at an event | R = 0 in empty space; matter sets curvature; the metrics of Schwarzschild, Kerr, and Friedmann, exactly | gravity where quantum effects do not matter | - | defined |
 | `rotating_black_holes` | black holes with mass and turn | the last orbit; dragging of space; area never shrinks; temperature and entropy | the hole is far larger than a Planck length | `einstein_equations` | defined |
+| `black_hole_paths` | light and bodies close to a black hole, still or turning | a steering rule that matches the curvature exactly; the shadow, the last orbit, falling in, and the way light winds round | the path stays over the equator, and the thing is far lighter than the hole | `einstein_equations` | defined |
 | `gravitational_waves` | two masses that circle each other | power from a changing shape; the chirp; shrinking orbits | slow masses in weak gravity, so not the last moment of a merger | `einstein_equations` | defined |
-| `stars` | mass, radius, brightness, and temperature | Stefan-Boltzmann; Wien; energy from fusion; the white-dwarf limit | a star acts as a blackbody | `statistical_mechanics` | defined |
 | `expansion` | the universe on average, with its density and expansion rate | Hubble's law; the Friedmann equation; redshift | the same everywhere on the largest scales | `curved_spacetime` | defined |
 
 ## Experiments
@@ -216,6 +225,7 @@ test keeps it that way.
 | Franck Hertz | `light`, `hydrogen`, `simulation` |
 | Brownian motion | `diffusion`, `simulation` |
 | burning mercury | `conservation`, `gases`, `matter`, `simulation`, `equilibrium` |
+| picture of a black hole | `black_hole_paths`, `rotating_black_holes`, `curved_spacetime`, `expansion`, `orbits`, `simulation` |
 
 ## What is still missing
 
@@ -255,8 +265,14 @@ and proposes an order for filling the gaps:
   `errors` takes that from the program.
 - **Quantum error correction.** `decoherence` says how interference is lost, and not how to save it.
 - **The early universe.** The making of light nuclei, the background radiation's pattern,
-  inflation, and the growth of galaxies are missing. Stars have no layers.
-- **Strong gravity in motion.** Merging black holes need a supercomputer.
+  inflation, and the growth of galaxies are missing.
+- **Stars that burn.** Stars are built from one rule between pressure and density. How heat gets
+  out, how gas is stirred, and how a star ages are missing, and so are planets, galaxies, and how
+  distances are measured.
+- **Matter of neutron stars.** Their neutrons repel each other, which takes nuclear forces. Without
+  them the heaviest comes out at 0.71 suns, and real ones reach 2.
+- **Strong gravity in motion.** Merging black holes and the collapse of a star need a supercomputer.
+  So do the jets of black holes, which need magnetic fields in moving gas.
 
 ## Shortcuts that were compared
 
@@ -285,13 +301,18 @@ line the same as the one in the code.
 | `mass_of_trapped_energy` | `relativity` | Push a box with a pulse of light bouncing in it, and see how hard it resists. | 1e-06 | The box picks up less than a millionth of light speed while light crosses it. |
 | `level_around_nucleus` | `schrodinger` | Find the energy at which a wave around a nucleus fades away instead of growing. | 0.002 | The numbers are whole, with protons from 1 up and n > l >= 0. |
 | `tunnelling_chance` | `wells` | Follow the wave of a particle through the barrier, one thin slice at a time. | 0.0001 | The energy is above zero and below the barrier, which is far below the rest energy. |
+| `shadow_edge` | `black_hole_paths` | Fire light past the hole, closer and closer, until one ray falls in. | 0.0001 | The turn is from 0 up to, but not including, 1, and the way is 1 or -1. |
+| `last_orbit` | `black_hole_paths` | Put bodies on circles, nudge each inwards, and find the smallest circle that holds. | 0.005 | The turn is from 0 up to, but not including, 1, and the way is 1 or -1. |
+| `binding_number` | `star_interiors` | Build the star shell by shell, and add up the pull on each from all that lies inside it. | 0.0001 | The index is from 0 up to, but not including, 5. |
+| `heaviest_white_dwarf` | `compact_stars` | Build a star of cold electrons that move at 0.9998 of the speed of light in its middle. | 0.003 | Always. |
+| `light_white_dwarf_radius` | `compact_stars` | Build cold stars of carbon, shell by shell, until one has this mass, and measure it. | 0.02 | The star weighs less than a tenth of the Sun, so its electrons are slow. |
 
 The raw physics is a model too, and starts from the laws of a deeper program. Hard balls obey
 Newton, and the wave in a well obeys Schrodinger. Most laws on this map have no raw physics behind
 them yet, and are taken as given or checked against another formula. Nothing is simulated for
-particles, nuclei, or the cosmos. Molecules find their lengths, but not yet their angles, and only
-molecules of two atoms swing. The next ones to add are those whose raw physics is already in the
-library.
+particles, nuclei, or the universe as a whole. Molecules find their lengths, but not yet their
+angles, and only molecules of two atoms swing. The next ones to add are those whose raw physics is
+already in the library.
 
 ## Ranges that are checked
 
@@ -333,6 +354,7 @@ library tries every law here both inside its range and outside it.
 | `energy_of_motion` | `mechanics` | The speed is below a tenth of the speed of light. |
 | `small_pendulum` | `oscillations` | The pendulum swings less than 0.1 radians, about 6 degrees, to each side. |
 | `kepler_third` | `orbits` | Gravity is weak: the orbit is over 1000 times larger than pull / c^2. |
+| `pressure_holds_the_weight` | `star_interiors` | Gravity is weak: the layer is over 1000 times further out than G M / c^2. |
 | `light_bends` | `curved_spacetime` | Light passes over 1000 times further out than pull / c^2. |
 | `orbits_turn` | `curved_spacetime` | The closest point of the orbit is over 1000 times further out than pull / c^2. |
 | `orbits_shrink` | `gravitational_waves` | The masses move slowly: one orbit takes over 10,000 times G M / c^3. |

@@ -145,8 +145,8 @@ checker says so and does not guess.
 
 [`src/lib/`](https://github.com/tinyhumansai/chemlean/blob/main/src/lib) describes the physical
 world in the language itself. There is a folder each for particles, quantum mechanics, nuclei,
-atoms, chemistry, matter in bulk, fields, motion, and the cosmos. `use` brings in one program by
-name:
+atoms, chemistry, matter in bulk, fields, motion, astronomy, and the cosmos. `use` brings in one
+program by name:
 
 ```python
 from chemlean import *
@@ -323,6 +323,34 @@ measured_waves = quantity("373776.1 m^-1")
 swing = nuclei.dodging_waves((O, 16), (H, 1), unpaired=1)
 assert abs(swing / measured_waves - 1) < exact("0.04")
 ```
+
+### Stars and black holes
+
+The same laws reach the sky. A white dwarf is what is left of a star like the Sun. Nothing holds it
+up but electrons that refuse to share a state, and built from them shell by shell, it comes out about
+as large as the Earth. Light sent past a black hole is caught if it comes too close, which gives the
+size of the shadow in the pictures of 2019 and 2022:
+
+```python
+from chemlean import *
+
+dead_stars = use("compact_stars")
+paths = use("black_hole_paths")
+solar_mass = use("stars").solar_mass
+solar_radius = use("orbits").sun.radius
+
+# This one weighs 0.573 suns, as much as 40 Eridani B, a white dwarf near us.
+dwarf = dead_stars.white_dwarf_of(exact("0.573") * solar_mass)
+assert abs(dwarf.radius / solar_radius - exact("0.0130")) < exact("0.0003")
+
+# How far to the side of the hole light is aimed. The unit is half the radius of the hole.
+assert paths.is_caught(exact("5.19"))
+assert not paths.is_caught(exact("5.20"))
+```
+
+[One experiment](https://github.com/tinyhumansai/chemlean/blob/main/examples/experiments/picture_of_a_black_hole.chem.py)
+draws the black hole itself. Real neutron stars are heavier than this library can explain, since it
+lacks the forces between neutrons, and it says so.
 
 ## Famous experiments
 

@@ -24,8 +24,10 @@
   made in advance explains it
 - worlds that move through time, forwards and back, by rules that add up
 - flat sheets of fluid followed cell by cell, with walls or without, and bodies that they carry
+- stars built shell by shell, white dwarfs and neutron stars up to the mass where they give in, and
+  light and bodies followed to the edge of a black hole, with a picture of one
 - every known nuclide and 305 particles made of quarks, from the published tables
-- twelve experiments as programs, starting with the double slit
+- over two dozen famous experiments as programs, starting with the double slit
 - molecules drawn with bonds, charges, isotopes, and handedness, and compared as graphs; SMILES
   read and written, and InChI read
 - heats of a few reactions worked out from electrons, 15 to 51 kJ/mol off with the orbitals so far
@@ -37,6 +39,8 @@
 - phases such as `(aq)` as part of a species, and hydrates
 - simulations over time that use reaction rates
 - f functions and more orbitals, so that heats of reactions from electrons come within 10 kJ/mol
+- the rest of astronomy: planets and tides, how stars burn, galaxies and distances, and the first
+  minutes of the universe
 - more experiments, each named on the map first
 - raw physics for more laws on the map, so that fewer are taken as given
 - what the map lists as still missing, such as density functional theory for still
