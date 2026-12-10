@@ -636,6 +636,7 @@ def carried_rate(known_temperature, known_rate, energy, temperature):
     The enthalpy of the barrier is the energy less RT, and the entropy of it is what the known rate
     leaves, so the Eyring form of `barriers` runs through the known point.
     """
+    known_rate, energy = _simulation.middle(known_rate), _simulation.middle(energy)
     free = (
         -_R
         * known_temperature
@@ -652,13 +653,15 @@ def a_rate_carries_to_another_temperature(
 ):
     """One rate and a barrier give the rate at another temperature to a factor of two (Eyring).
 
-    Approximate: to a factor of two, for a step that does not change its route. Four studies of
-    the same ring breaking, between 750 and 1025 K, are 0.7, 0.8, 1.9, and 3.7 times what one
-    of them predicts. A factor of two is no tighter than their scatter; a barrier that is wrong
-    by 10 percent is out by a factor of 1000 or more.
+    Approximate: to a factor of two, for a step that does not change its route. Four other studies of
+    the same ring breaking, between 750 and 1025 K, found 0.7, 0.8, 1.9, and 3.7 times what one
+    of them predicts for them. A factor of two is no tighter than their scatter, and it cannot
+    tell a barrier that is 10 percent off (1.4 to 1.9 times at these temperatures). Half the
+    barrier is out by 4 to 20 times, and is refused. Bounds of the inputs are not carried.
     """
-    expected = carried_rate(known_temperature, known_rate, energy, temperature)
-    return expected / 2 < observed < expected * 2
+    expected = _simulation.middle(carried_rate(known_temperature, known_rate, energy, temperature))
+    seen = _simulation.middle(observed)
+    return expected / 2 < seen < expected * 2
 
 
 @theorem
@@ -666,8 +669,8 @@ def one_flow_study_of_cyclohexene_predicts_two_others_and_misses_a_third_by_near
     """From 858 K (Uchiyama) to 798 K (Kuchler), 753 K (Smith), 1025 K (Tsang); not 978 K (Kraus, a factor of 3.7).
 
     Nature disagrees here with a single Arrhenius line: Benson says the parameters of these studies
-    differ widely, while the rates at the middle of each range agree. A barrier made 10 percent
-    too small fails at each temperature.
+    differ widely, while the rates at the middle of each range agree. Half the barrier fails at each
+    temperature.
     """
     start = quantity("860 K")
     known = arrhenius_rate(_backward[0], _backward[1], start, _PER_SECOND)
@@ -677,7 +680,7 @@ def one_flow_study_of_cyclohexene_predicts_two_others_and_misses_a_third_by_near
         name: carry(seen[name], start, known, _backward[1], t)
         for name, (_, _, t) in _studies.items()
     }
-    wrong = _backward[1] * exact("0.9")
+    wrong = _backward[1] / 2
     return (
         fits["Kuchler 1939, static"]
         and fits["Smith and Gordon 1961, static"]

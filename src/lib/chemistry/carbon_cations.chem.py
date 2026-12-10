@@ -6,9 +6,10 @@ order of speeds of substitution through a cation, and moves a hydrogen along a c
 energies come from gas-phase measurements (NIST), through the radicals that the cations are made from.
 
 Approximate, and only about order: gas-phase energies say which cation is steadier, not by how
-much in a solvent. Hydride affinities here carry the 6 kJ/mol that NIST's electron convention
-leaves out, the same for every cation. The primary cations are the ones that photoionisation of
-the radical reaches, which may be bridged, so their gaps to the steadier cation are lower bounds.
+much in a solvent. Every bound is three times the printed uncertainty. Ion energies follow
+NIST's electron convention, which shifts all of them by about 6 kJ/mol alike, so differences
+stand. The primary cations are the ones that photoionisation of the radical reaches, which may
+be bridged, so their gaps to the steadier cation are lower bounds.
 Nothing here says what a flask will do or how much it yields.
 """
 
@@ -36,7 +37,6 @@ _RADICALS = {
     "tert-butyl": ("48(3)", "6.64(4)", "-134.2(6)"),
     "allyl": ("171(3)", "8.13(2)", "20.4(5)"),
     "benzyl": ("207(4)", "7.242(6)", "50.1(11)"),
-    "tert-amyl": ("28(3)", "6.65(4)", None),
     "n-propyl": ("100(2)", "8.09(1)", None),
     "isobutyl": ("70(2)", "7.93(3)", None),
 }
