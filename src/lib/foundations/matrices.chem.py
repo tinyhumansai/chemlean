@@ -63,9 +63,27 @@ def root(x):
     return found
 
 
-def _zero(x):
+def best_root(x):
+    """The square root of a number that is not negative: exact if that is quick, or with a bound.
+
+    It is exact for a fraction unless large primes are in it, and for nothing else.
+    """
+    plain = x.fraction if isinstance(x, Algebraic) else x
+    if not isinstance(plain, int | type(exact("1/2"))) or plain < 0:
+        return sqrt(x)
+    primes = _primes(exact(plain).numerator * exact(plain).denominator)[0] if plain else []
+    if primes is None:
+        return sqrt(x)
+    size = 1
+    for p in primes:
+        size *= p - 1 or 4
+    return root(plain) if size <= 64 else sqrt(x)
+
+
+def is_zero(x):
+    """Whether a number is surely zero. One whose error only reaches zero is not."""
     if isinstance(x, Amplitude):
-        return _zero(x.re) and _zero(x.im)
+        return is_zero(x.re) and is_zero(x.im)
     return not x.error and x.value == 0 if isinstance(x, Quantity) else x == 0
 
 
@@ -132,7 +150,7 @@ class Matrix:
 
 
 def _dot(row, column):
-    products = [x * y for x, y in zip(row, column, strict=True) if not (_zero(x) or _zero(y))]
+    products = [x * y for x, y in zip(row, column, strict=True) if not (is_zero(x) or is_zero(y))]
     # With every term zero, one product still has the right unit.
     return sum(products) if products else row[0] * column[0]
 
@@ -231,36 +249,55 @@ def levels_below(a, value):
     there is one negative pivot for each eigenvalue below it.
     """
     _must_be_observable(a)
-    return _negative_pivots(a, value)
+    count = _negative_pivots(a, value)
+    if count is None:
+        raise ChemError("this value makes a pivot vanish; ask about one slightly different")
+    return count
 
 
 def _negative_pivots(a, value):
+    """The same without checking the matrix, or `None` if a pivot is zero or may be."""
     rows = [list(row) for row in (a - identity(a.shape[0]) * value).rows]
     negative = 0
     for k, pivot_row in enumerate(rows):
         pivot = pivot_row[k].re if isinstance(pivot_row[k], Amplitude) else pivot_row[k]
-        if _zero(pivot):
-            raise ChemError("this value makes a pivot vanish; ask about one slightly different")
+        if is_zero(pivot) or (isinstance(pivot, Quantity) and pivot.least <= 0 <= pivot.most):
+            return None
         negative += pivot < 0
         for row in rows[k + 1 :]:
-            if not _zero(row[k]):
+            if not is_zero(row[k]):
                 factor = row[k] / pivot
                 for j in range(k + 1, len(rows)):
-                    if not _zero(pivot_row[j]):
+                    if not is_zero(pivot_row[j]):
                         row[j] = row[j] - factor * pivot_row[j]
     return negative
+
+
+def _parted(a, low, high):
+    """A value about halfway, and how many eigenvalues lie below it.
+
+    A pivot vanishes where some upper left corner of the matrix has an eigenvalue. A matrix of n
+    rows has at most n (n + 1) / 2 such values, so one more place than that is always enough.
+    """
+    rows = a.shape[0]
+    for k in range(rows * (rows + 1) // 2 + 1):
+        value = low + (high - low) * (exact(k) / (2 * k + 1) if k else exact("1/2"))
+        count = _negative_pivots(a, value)
+        if count is not None:
+            return value, count
+    raise ChemError("the errors of this matrix are too large to find its eigenvalues this closely")
 
 
 def eigenvalue(a, index, low, high, halvings=40):
     """An eigenvalue of an observable, counting from 0 for the lowest, with its bounds.
 
-    It must lie between `low` and `high`. Each step halves the range, and is certain.
+    It must lie between `low` and `high`. Each step about halves the range, and is certain.
     """
-    if levels_below(a, low) > index or _negative_pivots(a, high) <= index:
+    if levels_below(a, low) > index or levels_below(a, high) <= index:
         raise ChemError("that eigenvalue is not between these two values")
     for _ in range(halvings):
-        middle = (low + high) / 2
-        if _negative_pivots(a, middle) > index:
+        middle, count = _parted(a, low, high)
+        if count > index:
             high = middle
         else:
             low = middle
@@ -315,7 +352,11 @@ def eigenvalues_are_found_within_bounds():
 def roots_are_exact():
     """The root of 2 times itself is 2, and not only close to it."""
     tried = [exact(x) for x in ("0", "1", "2", "1/2", "3", "5/7", "12", "2/9", "30")]
-    return all(root(x) ** 2 == x and agrees(root(x), sqrt(x)) for x in tried)
+    return all(root(x) ** 2 == x and agrees(root(x), sqrt(x)) for x in tried) and (
+        best_root(1 / 2) == root(1 / 2)
+        and agrees(best_root(exact(1009)) ** 2, 1009)
+        and agrees(best_root(root(2)) ** 4, 2)
+    )
 
 
 @theorem
