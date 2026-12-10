@@ -265,8 +265,8 @@ def built_in_voltage(temperature, acceptors, donors, intrinsic):
 
 
 def _doped_but_not_crowded(voltage, temperature, acceptors, donors, intrinsic, states):
-    """Both sides hold more than 100 n_i dopants, and fewer than a twentieth of the states."""
-    return min(acceptors, donors) > 100 * intrinsic and max(acceptors, donors) * 20 < states
+    """Both sides hold more than 500 n_i dopants, and fewer than a twentieth of the states."""
+    return min(acceptors, donors) > 500 * intrinsic and max(acceptors, donors) * 20 < states
 
 
 @law(when=_doped_but_not_crowded)
@@ -299,9 +299,9 @@ def _levels_on_both_sides(temperature, acceptors, donors, electron_states, hole_
 
 
 def _both_sides_doped(temperature, acceptors, donors, electron_states, hole_states, gap):
-    """Both sides hold more than 100 n_i dopants."""
+    """Both sides hold more than 500 n_i dopants."""
     present = intrinsic_density(temperature, gap, electron_states, hole_states)
-    return min(acceptors, donors) > 100 * present
+    return min(acceptors, donors) > 500 * present
 
 
 _SI = (quantity("2.8e25 m^-3"), quantity("1e25 m^-3"), quantity("1.12 eV"))
