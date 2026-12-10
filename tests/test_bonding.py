@@ -265,8 +265,6 @@ def test_a_match_says_which_atom_became_which() -> None:
     ether, peroxide = graph(ETHER), graph(molecule(H - O - O - H))
     assert not any(holds(a, ether, order) for order in (range(9), found))
     assert not holds(peroxide, graph(molecule(H - S - S - H)), range(4))
-    same_atoms = [graph(molecule(x)) for x in (H - O - O - H, O(H * 2, charge=0))]
-    assert not holds(*same_atoms, range(4))
     wrong = list(found)
     wrong[0], wrong[1] = wrong[1], wrong[0]
     assert not holds(a, b, wrong)

@@ -68,6 +68,13 @@ def test_a_different_number_of_atoms_is_a_different_graph() -> None:
     assert match(carbon(3, ring(0, 1, 2)), carbon(4, ring(0, 1, 2, 3))) is None
 
 
+def test_the_check_notices_bonds_that_differ() -> None:
+    chain, star = carbon(4, [(0, 1), (1, 2), (2, 3)]), carbon(4, [(0, 1), (0, 2), (0, 3)])
+    assert holds(chain, chain, (3, 2, 1, 0))
+    assert not holds(chain, chain, (1, 0, 2, 3))
+    assert not holds(chain, star, range(4))
+
+
 def test_pairing_up_undoes_earlier_choices() -> None:
     path = {0: [1, 2], 1: [0], 2: [0, 3], 3: [2]}
     assert pair_up(path) == {0: 1, 1: 0, 2: 3, 3: 2}

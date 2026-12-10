@@ -148,7 +148,7 @@ def test_what_smiles_would_change_is_not_written() -> None:
     with pytest.raises(ChemError, match="would not say exactly what is known"):
         write_smiles(unclear)
     with pytest.raises(ChemError, match="as SMILES"):
-        write_smiles(molecule(O - double - S(unpaired=2)))
+        write_smiles(molecule(C(H * 2, unpaired=2)))
 
 
 # InChI and SMILES as PubChem and the official InChI program write them.
