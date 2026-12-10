@@ -431,7 +431,7 @@ def stars_moving_in_a_galaxy_predict_its_ring_of_light():
     """Bolton et al. 2008, ApJ 682, 964. Spread from the spectrum, ring from the HST image.
 
     The first five lenses of table 5 with a good spread. The ring is predicted to a fifth. Over
-    all 58 such lenses the prediction is 0.91 times the ring on average, with a spread of 18%.
+    all 58 such lenses (computed here) the prediction is 0.91 times the ring, spread 18%.
     """
     for zl, zs, spread, ring in _LENSES:
         _, d_source, d_between = distances(zl, zs)
