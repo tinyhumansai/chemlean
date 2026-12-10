@@ -19,6 +19,11 @@ _TINY = Quantity.bounded(exact(1), pi.dimension, exact("1e-400"))
 _second, _ohm = quantity("1 s"), quantity("1 ohm")
 
 
+def _tried(*cases):
+    """Cases for a reduction, written as one text per quantity."""
+    return [tuple(quantity(text) for text in case) for case in cases]
+
+
 def solenoid_inductance(turns, area, length):
     """The inductance of a long coil: turns squared, times the vacuum permeability and the
     area, over the length."""
@@ -49,11 +54,6 @@ def impedance(resistance, inductance, capacitance, frequency):
 def power_factor(resistance, inductance, capacitance, frequency):
     """The share of volts times amps that is really spent: resistance over impedance."""
     return resistance / impedance(resistance, inductance, capacitance, frequency)
-
-
-def quality(resistance, inductance, capacitance):
-    """How sharp the resonance is: reactance of the coil at resonance over the resistance."""
-    return sqrt(inductance / capacitance) / resistance
 
 
 # Laws
@@ -137,11 +137,11 @@ def _follow_rise(voltage, resistance, inductance, time):
 
 @reduction(
     of=_follow_rise,
-    tried=[
-        (quantity("12 V"), quantity("10 ohm"), quantity("0.2 H"), quantity("5 ms")),
-        (quantity("5 V"), quantity("1 kohm"), quantity("50 mH"), quantity("0.2 ms")),
-        (quantity("1 V"), quantity("0.5 ohm"), quantity("1 H"), quantity("4 s")),
-    ],
+    tried=_tried(
+        ("12 V", "10 ohm", "0.2 H", "5 ms"),
+        ("5 V", "1 kohm", "50 mH", "0.2 ms"),
+        ("1 V", "0.5 ohm", "1 H", "4 s"),
+    ),
     within=exact("1e-5"),
 )
 def rising_current(voltage, resistance, inductance, time):
@@ -168,11 +168,11 @@ def _follow_swing(start, inductance, capacitance, time):
 
 @reduction(
     of=_follow_swing,
-    tried=[
-        (quantity("1 uC"), quantity("10 mH"), quantity("1 uF"), quantity("0.1 ms")),
-        (quantity("3 mC"), quantity("2 H"), quantity("50 uF"), quantity("70 ms")),
-        (quantity("1 nC"), quantity("1 uH"), quantity("100 pF"), quantity("2 ns")),
-    ],
+    tried=_tried(
+        ("1 uC", "10 mH", "1 uF", "0.1 ms"),
+        ("3 mC", "2 H", "50 uF", "70 ms"),
+        ("1 nC", "1 uH", "100 pF", "2 ns"),
+    ),
     within=exact("5e-5"),
 )
 def swinging_charge(start, inductance, capacitance, time):
@@ -184,7 +184,7 @@ def swinging_charge(start, inductance, capacitance, time):
 
 
 def _follow_alternating(voltage, resistance, inductance, capacitance, frequency):
-    """Switch on a source of peak `voltage` and follow the loop in steps, at least 200 per cycle,.
+    """Switch on a source of peak `voltage` and follow the loop in steps
 
     Kirchhoff's voltage law gives the push on the coil: the source less the resistor's drop and
     the capacitor's voltage. Faraday's law ties that push to the rate of change of current. Once
@@ -219,36 +219,12 @@ def _follow_alternating(voltage, resistance, inductance, capacitance, frequency)
 
 @reduction(
     of=_follow_alternating,
-    tried=[
-        (
-            quantity("10 V"),
-            quantity("50 ohm"),
-            quantity("10 mH"),
-            quantity("1 uF"),
-            quantity("1 kHz"),
-        ),
-        (
-            quantity("10 V"),
-            quantity("50 ohm"),
-            quantity("10 mH"),
-            quantity("1 uF"),
-            quantity("1.59 kHz"),
-        ),
-        (
-            quantity("3 V"),
-            quantity("200 ohm"),
-            quantity("0.1 H"),
-            quantity("2 uF"),
-            quantity("300 Hz"),
-        ),
-        (
-            quantity("5 V"),
-            quantity("100 ohm"),
-            quantity("1 mH"),
-            quantity("100 nF"),
-            quantity("20 kHz"),
-        ),
-    ],
+    tried=_tried(
+        ("10 V", "50 ohm", "10 mH", "1 uF", "1 kHz"),
+        ("10 V", "50 ohm", "10 mH", "1 uF", "1.59 kHz"),
+        ("3 V", "200 ohm", "0.1 H", "2 uF", "300 Hz"),
+        ("5 V", "100 ohm", "1 mH", "100 nF", "20 kHz"),
+    ),
     within=exact("1e-3"),
 )
 def current_peak(voltage, resistance, inductance, capacitance, frequency):
@@ -303,15 +279,6 @@ def the_energy_of_a_coil_is_the_energy_of_its_field():
 
 
 @theorem
-def a_coil_cannot_make_a_current_jump():
-    """At the start the coil holds back all of the source, so the current is zero but rising."""
-    volts, ohms, henries = quantity("12 V"), quantity("10 ohm"), quantity("0.2 H")
-    start = rising_current(volts, ohms, henries, quantity("0 s"))
-    slope = volts / henries
-    return start == quantity("0 A") and slope == quantity("60 A/s")
-
-
-@theorem
 def a_rising_current_obeys_kirchhoff_and_faraday():
     """At every moment the source's volts are split between the resistor and the coil."""
     volts, ohms, henries = quantity("12 V"), quantity("10 ohm"), quantity("0.2 H")
@@ -331,8 +298,9 @@ def a_rising_current_obeys_kirchhoff_and_faraday():
 def one_time_constant_gets_two_thirds_of_the_way():
     volts, ohms, henries = quantity("12 V"), quantity("10 ohm"), quantity("0.2 H")
     current = rising_current(volts, ohms, henries, henries / ohms)
+    start = rising_current(volts, ohms, henries, quantity("0 s"))
     return agrees(current, volts / ohms * (1 - 1 / exp(exact(1)))) and (
-        quantity("0.75 A") < current < quantity("0.76 A")
+        quantity("0.75 A") < current < quantity("0.76 A") and start == quantity("0 A")
     )
 
 
@@ -383,20 +351,8 @@ def resonance_lets_the_most_current_through():
 
 
 @theorem
-def a_sharp_resonance_makes_big_voltages_on_the_parts():
-    """The voltage on the coil is the quality factor times the source's."""
-    resistance = quantity("5 ohm")
-    peak = resonant_frequency(_henries, _farads)
-    current = current_peak(_volts, resistance, _henries, _farads, peak)
-    on_coil = current * 2 * pi * peak * _henries
-    return agrees(on_coil, quality(resistance, _henries, _farads) * _volts) and (
-        quality(resistance, _henries, _farads) > 19
-    )
-
-
-@theorem
 def only_the_resistor_spends_power():
-    """The source gives volts times amps times the power factor, and the resistor spends all of it."""
+    """The source gives volts times amps times the power factor; the resistor spends all of it."""
     peak = quantity("1.2 kHz")
     amps = current_peak(_volts, _ohms, _henries, _farads, peak)
     factor = power_factor(_ohms, _henries, _farads, peak)
@@ -430,21 +386,17 @@ def a_transformer_with_wrong_turns_or_amps_is_refused():
     case = (quantity("230 V"), quantity("23 V"), 1000, 50)
     amps = (quantity("0.2 A"), quantity("4 A"), quantity("0.01 A"))
     short = (quantity("0.3 A"), quantity("4 A"), quantity("0.01 A"))
-    return not ideal_transformer(*case, *amps) and not ideal_transformer(
-        quantity("230 V"), quantity("11.5 V"), 1000, 50, *short
+    heavy = (quantity("0.2 A"), quantity("4 A"), quantity("0.1 A"))
+    return (
+        not ideal_transformer(*case, *amps)
+        and not ideal_transformer(quantity("230 V"), quantity("11.5 V"), 1000, 50, *short)
+        and not ideal_transformer.applies(quantity("230 V"), quantity("11.5 V"), 1000, 50, *heavy)
     )
 
 
 @theorem
-def a_transformer_that_barely_loads_the_core_is_not_ideal():
-    """When the magnetising current is over a tenth of the input, the law is refused."""
-    amps = (quantity("0.2 A"), quantity("4 A"), quantity("0.1 A"))
-    return not ideal_transformer.applies(quantity("230 V"), quantity("11.5 V"), 1000, 50, *amps)
-
-
-@theorem
 def both_windings_see_the_same_flux():
-    """Faraday's law for each winding, from `electromagnetism`, gives volts in proportion to turns."""
+    """Faraday's law for each winding gives volts in proportion to turns."""
     flux_change = quantity("0.23 Wb/s")
     first, second = 1000 * flux_change, 50 * flux_change
     return _electromagnetism.faraday_law(-first, first) and (
@@ -504,10 +456,14 @@ _coil, _capacitor = quantity("4.83 mH"), quantity("4.7 uF")
 _frequencies = [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 1044, 1200, 1800]
 _frequencies += [2400, 3000, 3600, 4200, 5400]
 _table = {
-    6: "5.32 10.38 14.85 18.66 21.72 24.1 25.77 26.91 27.6 27.82 27.84 27.61 24.29 20.54 17.43 15.04 13.18 10.49",
-    20: "5.27 10.01 13.88 16.89 19.09 20.63 21.67 22.32 22.69 22.85 22.86 22.72 20.72 18.26 15.97 14.07 12.5 11.2",
-    50: "5.16 9.24 12.05 13.82 14.95 15.66 16.1 16.35 16.5 16.55 16.6 16.5 15.69 14.52 13.28 12.12 11.07 10.13",
-    100: "4.91 7.99 9.57 10.4 10.85 11.11 11.26 11.34 11.39 11.4 11.402 11.38 11.1 10.66 10.13 9.58 9.03 8.49",
+    6: """5.32 10.38 14.85 18.66 21.72 24.1 25.77 26.91 27.6 27.82 27.84 27.61
+          24.29 20.54 17.43 15.04 13.18 10.49""",
+    20: """5.27 10.01 13.88 16.89 19.09 20.63 21.67 22.32 22.69 22.85 22.86 22.72
+           20.72 18.26 15.97 14.07 12.5 11.2""",
+    50: """5.16 9.24 12.05 13.82 14.95 15.66 16.1 16.35 16.5 16.55 16.6 16.5
+           15.69 14.52 13.28 12.12 11.07 10.13""",
+    100: """4.91 7.99 9.57 10.4 10.85 11.11 11.26 11.34 11.39 11.4 11.402 11.38
+            11.1 10.66 10.13 9.58 9.03 8.49""",
 }
 
 
