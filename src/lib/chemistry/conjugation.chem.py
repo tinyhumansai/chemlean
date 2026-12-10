@@ -139,8 +139,10 @@ def the_rule_of_huckel_holds_for_even_rings():
 @theorem
 def a_square_gains_nothing():
     """Cyclobutadiene is no better than two double bonds, and its top level is half full."""
-    levels = ring_levels(4)
-    return agrees(shared_energy(levels, 4), 0) and agrees(levels[1], levels[2])
+    levels, tiny = ring_levels(4), exact("1e-12")
+    return agrees(shared_energy(levels, 4), 0, within=tiny) and agrees(
+        levels[1], levels[2], within=tiny
+    )
 
 
 @theorem
