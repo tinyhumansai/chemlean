@@ -189,13 +189,8 @@ def alfven_speed(field, mass_density):
     return field / sqrt(_mu * mass_density)
 
 
-def magnetic_reynolds(conductivity, speed, length):
-    """How many times longer a field takes to seep through matter than the matter to move."""
-    return _mu * conductivity * speed * length
-
-
 def _field_does_not_slip(before, after, reynolds):
-    """Seeping takes at least 100 times longer than the flow, so the field is dragged along."""
+    """The field takes 100 times longer to seep through the matter than the matter to move."""
     return reynolds >= 100
 
 
@@ -203,8 +198,8 @@ def _field_does_not_slip(before, after, reynolds):
 def frozen_in_field(before, after, reynolds):
     """Matter squeezed across a field carries it along: the field over the density stays put.
 
-    Each case is a pair of the field and the density of the matter that holds it. Approximate:
-    the seep makes up about one part in the Reynolds number.
+    A case is a pair of the field and the density. Approximate: the seep is 1 part in `reynolds`,
+    which is mu times the conductivity, speed, and length.
     """
     (field_a, density_a), (field_b, density_b) = before, after
     return agrees(field_a / density_a, field_b / density_b)
@@ -384,7 +379,7 @@ def a_kink_in_galinstan_at_13_tesla_runs_at_145_metres_a_second():
     """
     field, density = quantity("13 T"), quantity("6370 kg m^-3")
     speed = alfven_speed(field, density)
-    reynolds = magnetic_reynolds(quantity("3.35e6 ohm^-1 m^-1"), speed, quantity("10 cm"))
+    reynolds = _mu * quantity("3.35e6 ohm^-1 m^-1") * speed * quantity("10 cm")
     before, after = (quantity("1 T"), quantity("1 g/cm^3")), (quantity("2 T"), quantity("2 g/cm^3"))
     return (
         abs(speed - quantity("145 m/s")) < quantity("1 m/s")
