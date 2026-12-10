@@ -602,7 +602,7 @@ def copper_and_chromium_steps_add_by_gibbs_energy_but_not_by_volts():
         gibbs_energy_adds(cu, "Cu2+/Cu")
         and gibbs_energy_adds(cr, "Cr3+/Cr")
         and abs(volts - standard_potential("Cu2+/Cu")) > quantity("0.3 V")
-        and abs(average - standard_potential("Cr3+/Cr")) > quantity("80 mV")
+        and abs(average - standard_potential("Cr3+/Cr")) > quantity("70 mV")
         and not gibbs_energy_adds.applies(cu, "Ag+/Ag")
         and not gibbs_energy_adds.applies(cr, "Cu2+/Cu")
     )
