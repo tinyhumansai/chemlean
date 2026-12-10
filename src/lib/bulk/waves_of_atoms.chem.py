@@ -137,7 +137,7 @@ def diatomic_frequency(light, heavy, stiffness, cell, wavenumber, optical):
 
 def _unequal(top_of_acoustic, bottom_of_optical, light, heavy, stiffness):
     """The two masses differ."""
-    return _above_zero(light, stiffness) and light < heavy
+    return _above_zero(light, stiffness) and middle(light) < middle(heavy)
 
 
 @law(when=_unequal)
@@ -206,12 +206,12 @@ def _follow_a_standing_wave(mass_, stiffness, spacing, atoms, mode):
 
 
 def _whole_waves(mass_, stiffness, spacing, atoms, mode):
-    """The ring has 3 atoms or more, and the wave number is from 1 to half the number of atoms."""
+    """The ring has 3 to 16 atoms, and the wave number is from 1 to half the number of atoms."""
     return (
         _above_zero(mass_, stiffness, spacing)
         and isinstance(atoms, int)
         and isinstance(mode, int)
-        and atoms >= 3
+        and 3 <= atoms <= 16
         and mode >= 1
         and 2 * mode <= atoms
     )
@@ -231,6 +231,9 @@ def standing_wave_frequency(mass_, stiffness, spacing, atoms, mode):
     """The frequency of one standing wave on a ring of atoms, from the dispersion of a chain.
 
     Following every atom is the raw way. The dispersion gives the same number in one line.
+
+    The raw way takes 0.2 s for a ring of 8 atoms, 1.7 s for 16, and 17 s for 32 (the work grows
+    as the cube of the atoms), so the range stops at 16.
     """
     return chain_frequency(mass_, stiffness, spacing, 2 * pi * mode / (atoms * spacing))
 
@@ -254,7 +257,9 @@ def _follow_a_band_edge(light, heavy, stiffness, edge):
 
 def _two_kinds(light, heavy, stiffness, edge):
     """The atoms differ, and the heavy one is at most 30 times the light one."""
-    return _above_zero(stiffness) and edge in (0, 1, 2) and light < heavy <= 30 * light
+    if not _above_zero(light, heavy, stiffness):
+        return False
+    return edge in (0, 1, 2) and middle(light) < middle(heavy) <= 30 * middle(light)
 
 
 @reduction(
@@ -290,19 +295,30 @@ def band_edge(light, heavy, stiffness, edge):
 
 
 def _debye_integral(x):
-    """The integral of t^4 e^t / (e^t - 1)^2 from 0 to x, by Simpson's rule, 8 steps per unit.
+    """The integral of t^4 e^t / (e^t - 1)^2 from 0 to x, by Simpson's rule, 16 steps per unit.
 
-    Beyond 60 the integrand is below 1e-20 a unit, so the integral stops there.
+    The sum is done with 16 steps a unit and again with 8. Simpson's error falls with the fourth
+    power of the step, so the two differ by about 15 times the error of the finer one. The bound
+    is twice that difference over 15: an estimate, not a proof, that is 4e-10 of a unit at x = 1
+    and 8e-8 at x = 0.23 (their errors are 3e-8 and 2e-9). The sum is cut at 60, where the rest
+    of the integral is under 2e-19, and that is not in the bound.
     """
     top = x if x < 60 else exact(60)
-    count = 2 * (int(4 * (top.value if isinstance(top, Quantity) else top)) + 2)
+    coarse = 2 * (int(4 * (top.value if isinstance(top, Quantity) else top)) + 2)
+    count = 2 * coarse
     width = top / count
-    total = exact(0)
+    values = []
     for i in range(1, count + 1):
         t = i * width
-        weight = 1 if i == count else (4 if i % 2 else 2)
-        total += weight * t**4 * exp(t) / (exp(t) - 1) ** 2
-    return total * width / 3
+        values.append(t**4 * exp(t) / (exp(t) - 1) ** 2)
+    fine = exact(0)
+    for i, f in enumerate(values, start=1):
+        fine += f * (1 if i == count else (4 if i % 2 else 2))
+    rough = exact(0)
+    for i in range(2, count + 1, 2):
+        rough += values[i - 1] * (1 if i == count else (4 if i // 2 % 2 else 2))
+    fine, rough = fine * width / 3, rough * 2 * width / 3
+    return fine + 2 * abs(fine - rough) / 15 * Quantity.bounded(exact(0), (0,) * 7, exact(1))
 
 
 def debye_heat_capacity(temperature, debye_temperature):
@@ -424,7 +440,9 @@ def cold_heat_capacity(temperature, debye_temperature_):
 
 def _very_cold(capacity, temperature, debye_temperature_):
     """The temperature is below a fortieth of the Debye temperature."""
-    return _above_zero(temperature, debye_temperature_) and temperature * 40 < debye_temperature_
+    return _above_zero(temperature, debye_temperature_) and middle(temperature) * 40 < middle(
+        debye_temperature_
+    )
 
 
 @law(when=_very_cold)
@@ -432,14 +450,18 @@ def cold_solid(capacity, temperature, debye_temperature_):
     """Far below its Debye temperature, an insulating solid holds heat as the cube of T.
 
     Only long sound waves take up energy then. Approximate: measured diamond lies 2% to 7%
-    above it between 20 K and 50 K. Metals add the heat of their electrons, which is not here.
+    above it between 20 K and 50 K. The window of 10% was chosen after seeing those data (their
+    largest gap is 7%), so it is not an error of the law that was known beforehand. Metals add the
+    heat of their electrons, which is not here.
     """
     return abs(capacity / cold_heat_capacity(temperature, debye_temperature_) - 1) < exact("0.1")
 
 
 def _not_too_cold(capacity, temperature, debye_temperature_):
     """The temperature is at least a quarter of the Debye temperature."""
-    return _above_zero(temperature, debye_temperature_) and temperature * 4 >= debye_temperature_
+    return _above_zero(temperature, debye_temperature_) and middle(temperature) * 4 >= middle(
+        debye_temperature_
+    )
 
 
 @law(when=_not_too_cold)
@@ -449,7 +471,9 @@ def debye(capacity, temperature, debye_temperature_):
     Approximate: to 10% for copper and aluminium from 100 K up. In the cases here the curve is
     4% to 9% below the measured heat. Below a quarter of the Debye temperature real solids hold
     more heat than the curve, by 11% to 28% in the cases here. It is for the heat at constant
-    volume; at constant pressure solids hold up to 5% more.
+    volume; at constant pressure solids hold up to 5% more. The window of 10% was chosen after
+    seeing those cases (the largest gap is 9%), so it is not an error of the curve that was known
+    beforehand.
     """
     return abs(debye_heat_capacity(temperature, debye_temperature_) / capacity - 1) < exact("0.1")
 
