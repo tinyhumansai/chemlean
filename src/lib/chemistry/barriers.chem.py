@@ -455,9 +455,9 @@ def _let_three_steps_follow_each_other(first, second, third):
     first, second, third = ((k / fastest).value for k in (first, second, third))
     flows = [
         [(0, -first)],
-        [(0, first / fastest), (1, -second)],
-        [(1, second / fastest), (2, -third)],
-        [(2, third / fastest)],
+        [(0, first), (1, -second)],
+        [(1, second), (2, -third)],
+        [(2, third)],
     ]
     state, step, steps = [exact(1), exact(0), exact(0), exact(0)], exact("1/4"), 0
     while state[3] < exact("1/2"):
