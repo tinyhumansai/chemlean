@@ -3,9 +3,10 @@
 `searching_graphs` guesses at energies. This program counts instead: levels above 1, between -1 and
 1, and at zero. Counts are whole numbers, so every guess is decided and none is left open.
 
-The guesses are tried on every way to link up to 6 atoms, and on two larger molecules that were
-found by hunting for trouble. Six that are left were proved, and are laws in `flat_molecules`. Two
-are open: nobody here could prove them or break them. `docs/research/flat-molecules` tells the story.
+The guesses are tried on every way to link up to 6 atoms, and on seven larger molecules that were
+found by hunting for trouble. Seven that are left were proved, as the six laws of `flat_molecules`.
+Others held through a long hunt, and nobody here could prove them. The story is told in
+`docs/research/flat-molecules`.
 """
 
 from chemlean import *
@@ -32,7 +33,8 @@ def _molecule(text):
     return max(max(link) for link in links) + 1, links
 
 
-# Each of these was found by hunting, and breaks a guess that all the smaller ones obey.
+# Found by hunting among larger molecules. Heawood's graph broke a guess of `searching_graphs`, and
+# each of the others breaks one here that all smaller ones obey.
 _hunted = {
     "Heawood's graph": _flat.heawood,
     "a ring of seven": _flat.ring(7),
@@ -82,32 +84,61 @@ def guesses():
 
 tried = record(counted_levels, "counting_levels.jsonl")
 
-_PROVED = {
-    "3 * high <= links + 1": "one_high_level_takes_three_links",
-    "weak + bonds <= links + 1": "weak_levels_and_double_bonds_share_the_links",
-    "2 * weak <= links + 2": "weak_levels_take_two_links",
-    "3 * zero <= links + 3": "levels_at_zero_take_three_links",
-    "2 * zero + bonds <= links + 2": "levels_at_zero_cost_double_bonds",
-    "high <= bonds": "outer_levels_need_double_bonds",
-    "low <= bonds": "outer_levels_need_double_bonds",
-}
-_OPEN = ("zero <= bonds + 1", "3 * weak <= atoms + 2 * bonds")
+# Each of these follows from a law of `flat_molecules`, with its proof in `docs/research`.
+_PROVED = (
+    "3 * high <= links + 1",
+    "weak + bonds <= links + 1",
+    "2 * weak <= links + 2",
+    "3 * zero <= links + 3",
+    "2 * zero + bonds <= links + 2",
+    "high <= bonds",
+    "low <= bonds",
+)
+_OPEN = (
+    "zero <= bonds + 1",
+    "3 * weak <= atoms + 2 * bonds",
+    "links <= 3 * bonds + high",
+    "links <= 3 * bonds + low",
+    "links <= 3 * bonds + weak",
+)
+_HUNT = (
+    "every way to link 2 to 17 atoms, all molecules of 18, 20, and 22 atoms with three links each, "
+    "all trees to 22 atoms, and 150 climbs toward a counterexample"
+)
+
+
+@theorem
+def the_hunt_was_needed():
+    """Each of these is true for every molecule with up to 6 atoms, and false for a larger one."""
+    broken_by = {
+        "3 * low <= links + 1": "a ring of seven",
+        "weak <= bonds + 1": "nine atoms",
+        "low + 2 * bonds <= links + 2 + 1": "ten others",
+        "links <= zero + 3 * bonds + 1": "sixteen atoms",
+        "links <= zero + 3 * bonds + 2": "22 atoms",
+    }
+    return all(counted_levels.judge(claim).case == case for claim, case in broken_by.items())
 
 
 @main
-def go():
+def search_and_say_what_is_left():
     for guess in guesses():
         tried.try_claim(guess)
+    for claim in _PROVED:
+        tried.note(claim, "not found", where="arXiv, Crossref, and the web", on="2026-12-10")
+    for claim in _OPEN:
+        tried.note(claim, "survived", attempt=_HUNT)
     print(tried)
-    for e in tried:
-        if (
-            e.verdict.fate == "holds"
-            and counted_levels.judge(str(e.verdict.claim).replace("<=", "<")).fate == "rejected"
-        ):
-            print(e)
-    for c in (*_PROVED, *_OPEN):
-        print(c, tried[c].verdict.fate, tried[c].verdict.why)
-    print(
-        [(str(e.verdict.claim)) for e in tried if e.verdict.case == "the stubborn one"],
-        [(str(e.verdict.claim)) for e in tried if e.verdict.case == "Heawood's graph"],
-    )
+    print()
+    print("Broken only by a larger molecule:")
+    for entry in tried:
+        if entry.verdict.case in _hunted:
+            print(f"  {entry.verdict.claim}: {entry.verdict.case}")
+    print()
+    print("Proved:")
+    for claim in _PROVED:
+        print(f"  {claim}")
+    print()
+    print("Open:")
+    for claim in _OPEN:
+        print(f"  {claim}")
