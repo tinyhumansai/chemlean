@@ -145,11 +145,28 @@ def _hot(constant, temperature):
     return _k * temperature >= 10 * _h * _c * constant
 
 
-def _fill_the_levels(constant, temperature):
-    """Give each J its Boltzmann weight with 2J + 1 states, up to J = 60, and name the likeliest."""
+def _weights(constant, temperature):
+    """Give each J its Boltzmann weight with 2J + 1 states, up to J = 60."""
     levels = {j: (_h * _c * rotor_level(constant, 0 * constant, j), 2 * j + 1) for j in range(61)}
-    chances = _statistical.populations(levels, temperature)
+    return _statistical.populations(levels, temperature)
+
+
+def likeliest_level(constant, temperature):
+    """The whole J with the most molecules, from the Boltzmann weight of each of 61 levels."""
+    chances = _weights(constant, temperature)
     return max(chances, key=lambda j: chances[j])
+
+
+def _fill_the_levels(constant, temperature):
+    """Give each J its Boltzmann weight with 2J + 1 states, up to J = 60, and find the peak.
+
+    The peak lies between whole numbers, so it is the top of a parabola through the likeliest J
+    and its two neighbours.
+    """
+    chances = _weights(constant, temperature)
+    top = max(chances, key=lambda j: chances[j])
+    below, here, above = chances[top - 1], chances[top], chances[top + 1]
+    return top + (below - above) / (2 * (below - 2 * here + above))
 
 
 @reduction(
