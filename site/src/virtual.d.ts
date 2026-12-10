@@ -1,0 +1,19 @@
+declare module "virtual:repository" {
+  type Program = { file: string; name: string; about: string }
+  const repository: {
+    documents: { file: string; path: string; title: string; about: string }[]
+    library: Program[]
+    examples: Program[]
+  }
+  export default repository
+}
+
+declare module "virtual:claims" {
+  import type { Claim } from "@/lib/claims"
+  const index: {
+    /** By path in the repository. */
+    programs: Record<string, { uses: string[]; claims: Claim[] }>
+    headings: Record<string, string[]>
+  }
+  export default index
+}
