@@ -162,8 +162,8 @@ happened.
 
 Antha embedded "physical entities ... in a type system alongside the more traditional
 computational types" ([Sadowski 2016 abstract](https://biosynsys2016.sciencesconf.org/113342/113342.pdf)).
-Its release repository is archived, and its Go package was last published in 2019. Emerald Cloud Lab's Symbolic Lab Language, built on
-Mathematica, resolves every option of an experiment before it runs and offers a
+Its release repository is archived, and its Go package was last published in 2019.
+Emerald Cloud Lab's Symbolic Lab Language, built on Mathematica, resolves every option of an experiment before it runs and offers a
 `ValidExperiment...Q` function for each experiment type
 ([ECL guide](https://www.emeraldcloudlab.com/guides/validatingexperiments)). **Lesson:** "type
 system for physical things" was a slogan; resolve-and-validate before submission is the part
@@ -344,7 +344,7 @@ What not to copy:
 - **XML as the source language.** XDL needed ChemIDE so chemists did not have to write it.
   Chemlean's variables-not-strings design ([ADR 5](../../adr/0005-build-chemistry-from-variables.md))
   is the better starting point.
-- **Floats for amounts.** XDL, Opentrons, PyLabRobot and Antha all use them.
+- **Floats for amounts.** XDL, Opentrons and PyLabRobot all use them.
 - **Warnings for physical violations.** An overfilled flask is an error.
 - **Universality claims.** Chemlean's library already says where each law holds; a
   procedure layer should say what it has checked and nothing more.
