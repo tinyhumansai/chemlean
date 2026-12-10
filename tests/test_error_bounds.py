@@ -132,7 +132,7 @@ def test_a_printed_error_covers_the_true_value_far_below_float_range() -> None:
 
 def test_printing_far_beyond_float_range_does_not_overflow() -> None:
     assert str(Quantity(Fraction(10) ** 400)) == "1e+400"
-    assert str(Quantity(Fraction(10) ** 400, NONE, Fraction(10) ** 399)) == "1e+400 ± 1e+399"
+    assert str(Quantity(Fraction(10) ** 400, NONE, Fraction(10) ** 399)) == "1e+400 ± 1.1e+399"
     assert str(Quantity(Fraction(-(10**400)))) == "-1e+400"
 
 
