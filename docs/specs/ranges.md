@@ -115,7 +115,7 @@ library tries every law here both inside its range and outside it.
 | `weak_acid` | `acids` | The acid makes at least a hundred times more H+ than water does. |
 | `buffer` | `acids` | Both forms are at least a hundred times more common than H+ and OH-. |
 | `dodging_is_found` | `coupled_clusters` | No two electrons leave their orbitals with an amount over 1/4, as in bonds at rest. |
-| `gives_the_bond` | `density_functionals` | The lowest empty orbital is over 3 eV above the highest full one, for each spin. |
+| `gives_the_bond` | `density_functionals` | The rule is `sloped`, with rich orbitals, for a molecule of H, N, and O near its rest. That is where, for each spin, the lowest empty orbital is over 6 eV above the highest full one. |
 | `aromatic` | `conjugation` | The ring has an even number of atoms, so each electron can have a partner. |
 | `one_ratio_for_all` | `superconductivity` | The attraction is weak: the gap is below 2 k T_c, which leaves out lead and mercury. |
 | `clausius_clapeyron` | `phases` | The temperature is within 5% of the boiling point at one atmosphere. |

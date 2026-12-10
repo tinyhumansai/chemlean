@@ -84,6 +84,10 @@ class Functional:
 
     def __init__(self, sloped, exchange=0):
         """`sloped` says whether slopes count, and `exchange` how much is left to the orbitals."""
+        if not isinstance(sloped, bool):
+            raise ChemError(f"`sloped` is True or False, not {sloped!r}")
+        if not 0 <= exact(exchange) <= 1:
+            raise ChemError(f"a share of the exchange is from 0 to 1, not {exchange}")
         self.sloped, self.exchange = sloped, exact(exchange)
 
     def _apart(self, density, steep):
@@ -122,7 +126,7 @@ mixed = Functional(sloped=True, exchange=exact("1/4"))
 
 # --- Molecules --------------------------------------------------------------------------------
 
-_SHIFT = 2 * _tensors.BITS - _columns.BITS
+_FINER = _columns.BITS - 2 * _tensors.BITS
 # One spin may be missing somewhere. The rules need a little of it, which changes no energy.
 _LEAST, _PART = _ONE // 10**13, 10**9
 
@@ -147,7 +151,7 @@ class _Cloud:
         def along(entries, times):
             both = list(map(int.__mul__, near, entries))
             rows = (both[k : k + width] for k in range(0, n * width, width))
-            return [times * x >> _SHIFT for x in map(sum, zip(*rows, strict=True))]
+            return [times * x << _FINER for x in map(sum, zip(*rows, strict=True))]
 
         self.density = along(grid.values.entries, 1)
         self.slopes = [along(entries, 2) for entries in grid.slopes]
@@ -177,9 +181,13 @@ class Density(_orbitals.Molecule):
 
         `radii` and `angles` say how many points there are around each atom: see `Grid`.
         """
+        if not isinstance(molecule_, _orbitals.Molecule):
+            raise ChemError(f"start from a Molecule of `molecular_orbitals`, not {molecule_!r}")
+        if not isinstance(functional, Functional):
+            raise ChemError(f"give a Functional, such as `sloped`, not {functional!r}")
         self.atoms, self.protons = molecule_.atoms, molecule_.protons
         self.filled, self.owner = molecule_.filled, molecule_.owner
-        self.integrals = molecule_.integrals
+        self.integrals, self.rich = molecule_.integrals, molecule_.rich
         self.functional, self.exchange = functional, functional.exchange
         self._before = molecule_
         self._size = radii, angles
@@ -292,11 +300,14 @@ class Density(_orbitals.Molecule):
 
     def gap(self):
         """How far the lowest empty orbital is above the highest full one. Not a bound."""
-        return min(
+        gaps = [
             self.level(n + 1, spin) - self.level(n, spin)
             for spin, n in enumerate(self.filled)
             if 0 < n < len(self.levels[spin])
-        )
+        ]
+        if not gaps:
+            raise ChemError("there is no empty orbital here, so no gap; try `rich` orbitals")
+        return min(gaps)
 
 
 def _by_slopes(density, steep, by_steep):
@@ -429,18 +440,30 @@ def alone(atom, functional):
 
 
 def _clear_choice(found, measured_, density):
-    """The lowest empty orbital is over 3 eV above the highest full one, for each spin."""
-    return density.gap() * hartree > quantity("3 eV")
+    """The rule is `sloped`, with rich orbitals, for a molecule of H, N, and O near its rest.
+
+    That is where, for each spin, the lowest empty orbital is over 6 eV above the highest full one.
+    """
+    rule = density.functional
+    known = density.rich and {atom for atom, _ in density.atoms} <= set(rich_atoms)
+    if not (known and rule.sloped and rule.exchange == 0):
+        return False
+    return density.gap() * hartree > quantity("6 eV")
 
 
 @law(when=_clear_choice)
 def gives_the_bond(found, measured_, density):
     """Approximate: the energy to take a molecule apart is within a quarter of what is measured.
 
-    With the functional `sloped` and the richer orbitals, for small molecules of H, N, and O.
     Most are within a tenth, and oxygen is the worst. In 20 molecules its authors found 33 kJ/mol
     of error on average, and 131 without slopes (with more orbitals than here). The zero-point
     motion of the nuclei, which makes a measured bond 1 to 6% weaker, is not taken off.
+
+    The 6 eV come from pulling bonds apart, against better methods in PySCF 2.15. Hydrogen still
+    has 0.83 of its bond at a gap of 4.4 eV, but 0.69 at 3.7, and less than half at 3.1. Nitrogen
+    stays within a quarter down to 2. Oxygen, at 7.2 eV and 1.21 times its bond, goes above 1.25
+    at 5.5. Some good answers are refused too: OH at rest has a gap of 0.8, as one of two equal
+    orbitals is half empty, and its bond is still right to a tenth.
     """
     return exact("0.75") < found / measured_ < exact("1.25")
 

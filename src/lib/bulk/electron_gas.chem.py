@@ -36,12 +36,22 @@ _MOTION = 3 * _HIGHEST**2 / 10
 _EXCHANGE = -3 * _HIGHEST / (4 * pi)
 
 
-def _checked(up, down):
-    """Refuse parts that are not those of two spins. Columns and series are taken as they are."""
+def _below_zero(x):
+    """Whether a number is certainly below zero, whatever its error."""
+    return x.value + x.error < 0 if isinstance(x, Quantity) else x < 0
+
+
+def _check(up, down):
+    """Refuse what are no parts of two spins. Columns and series are taken as they are."""
     if up is None or down is None:
         raise ChemError("give the parts of both spins or of none, such as 1, 1")
     if all(isinstance(x, int | type(exact(1)) | Quantity) for x in (up, down)):
-        low, high = (x.value - x.error for x in (exact(1) * up + quantity("0"), 2 - up - down))
+        over = up + down - 2
+        if any(map(_below_zero, (up, down, over, -over))):
+            raise ChemError(
+                "the parts of both spins are from 0 to 2 and add up to 2, such as 1, 1 for pairs; "
+                f"these are {up} and {down}"
+            )
 
 
 def _to_the_four_thirds(part):
@@ -52,12 +62,14 @@ def _to_the_four_thirds(part):
 
 def spread(up, down):
     """How far the spins are from being in pairs, from 0 to 1, as exchange sees it."""
+    _check(up, down)
     pairs = exp(4 * log(2) / 3) - 2
     return (_to_the_four_thirds(up) + _to_the_four_thirds(down) - 2) / pairs
 
 
 def motion(spacing, up=1, down=1):
     """The energy of motion. Each spin fills its own waves, up to a highest one (Fermi)."""
+    _check(up, down)
     if up == down == 1:
         return _MOTION / spacing**2
     return _MOTION / spacing**2 * (_five_thirds(up) + _five_thirds(down)) / 2
@@ -70,8 +82,9 @@ def _five_thirds(part):
 def exchange(spacing, up=None, down=None):
     """What electrons of equal spin gain by keeping apart (Dirac, 1930)."""
     paired = _EXCHANGE / spacing
-    if up is None:
+    if up is None and down is None:
         return paired
+    _check(up, down)
     return paired * (_to_the_four_thirds(up) + _to_the_four_thirds(down)) / 2
 
 
@@ -101,8 +114,9 @@ def correlation(spacing, up=None, down=None):
     """What electrons gain by dodging each other, from the fit."""
     x = _root(spacing)
     paired = _fitted(x, spacing, _FITTED[0])
-    if up is None:
+    if up is None and down is None:
         return paired
+    _check(up, down)
     equal, stiff = (_fitted(x, spacing, row) for row in _FITTED[1:])
     far, fourth = spread(up, down), ((up - down) / 2) ** 4
     return paired - stiff * far * (1 - fourth) / _STIFF + (equal - paired) * far * fourth
@@ -117,6 +131,8 @@ def energy(spacing, up=1, down=1):
 
 def spacing_in(density):
     """The spacing in Bohr radii at a density, such as electrons per cubic metre."""
+    if not isinstance(density, Quantity) or density.dimension != quantity("1 m^-3").dimension:
+        raise ChemError(f"a density is a number per volume, such as '2.5e28 m^-3', not {density}")
     return exp(log(3 / (4 * pi * density * _hydrogen.bohr_radius**3)) / 3)
 
 
@@ -129,9 +145,12 @@ def _fluid(spacing, simulated, up=1, down=1):
 def matches_simulation(spacing, simulated, up=1, down=1):
     """The formulas give the energy that electrons have when followed one by one.
 
-    To the errors of the simulation, which are at most 0.002 hartrees. The fit was made to these
-    simulations, so this tests the fit, the motion, and the exchange, and not nature.
+    To within three times the error printed for each, from 0.0000075 to 0.0015 hartrees. The fit
+    was made to these simulations, so this tests the fit, the motion, and the exchange, and not
+    nature.
     """
+    # `within` allows no deviation. It says how large such errors may be, as `agrees` refuses those
+    # over a tenth of the energy, and near a spacing of 2 the energy passes through zero.
     return agrees(energy(spacing, up, down), simulated, within=exact("0.002"))
 
 

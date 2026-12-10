@@ -146,6 +146,7 @@ class Molecule:
         """
         if not (isinstance(charge, int) and isinstance(unpaired, int)):
             raise ChemError("a charge and a number of unpaired electrons are whole numbers")
+        self.rich = rich
         self.atoms = [(atom, tuple(place)) for atom, place in atoms]
         self.protons = [_isotopes.atomic_number(atom) for atom, _ in self.atoms]
         electrons = sum(self.protons) - charge
@@ -163,6 +164,8 @@ class Molecule:
 
     def _search(self, rounds):
         """Let the orbitals settle in the field of all electrons. The result is only a guess."""
+        if not isinstance(rounds, int) or rounds < 1:
+            raise ChemError(f"`rounds` is a whole number from 1 up, not {rounds!r}")
         table = self.integrals
         clouds = self._start()
         self.fields, before, tried = self._fields(clouds), None, []
