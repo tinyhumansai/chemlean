@@ -56,7 +56,7 @@ class Dice:
         """A direction in space, each as likely as any other, as three parts of length 1."""
         up, turn = 2 * self.share() - 1, 2 * pi * self.share()
         flat = sqrt(1 - up**2)
-        return tuple(middle(x) for x in (flat * cos(turn), flat * sin(turn), up))
+        return middle(flat * cos(turn)).value, middle(flat * sin(turn)).value, up
 
 
 def middle(x):

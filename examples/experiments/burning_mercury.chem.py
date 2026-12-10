@@ -86,14 +86,11 @@ def bell(t, flakes, oxygen_, rounds, dice, mercury_vapour=vapour):
     ready = balance_at(t) / mercury_vapour**2 / each  # Molecules of oxygen that would balance.
     left = [oxygen_]
     for _ in range(rounds):
-        caught_, freed = oxygen_ / (oxygen_ + ready), None
-        if not flakes:
-            caught_ = exact(1) if oxygen_ else exact(0)
-        freed = not dice.happens(caught_)
-        if freed and flakes:
-            flakes, oxygen_ = flakes - 2, oxygen_ + 1
-        elif not freed and oxygen_:
+        falls_apart = ready if flakes else 0
+        if dice.share() * (oxygen_ + falls_apart) < oxygen_:
             flakes, oxygen_ = flakes + 2, oxygen_ - 1
+        elif flakes:
+            flakes, oxygen_ = flakes - 2, oxygen_ + 1
         left.append(oxygen_)
     return left
 
@@ -155,7 +152,8 @@ def the_same_two_things_go_one_way_or_the_other():
 @theorem
 def the_balance_is_the_one_of_the_law():
     """`equilibrium` uses the equation of the reaction: 2 Hg + O2, with the flakes left out."""
-    gas = {mercury: quantity("540 mol/L"), oxygen: quantity("270 mol/L")}
+    one = quantity("1 mol/L")  # Solids are left out, so the flakes count as 1.
+    gas = {mercury: 540 * one, oxygen: 270 * one, red_flakes: one}
     quotient = equilibrium.reaction_quotient(reaction(2 * red_flakes >> 2 * mercury + oxygen), gas)
     return quotient == balance_point(810)
 
