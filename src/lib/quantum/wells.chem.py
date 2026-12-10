@@ -135,7 +135,7 @@ def _swing_until_it_fits(level, power):
     def crossings(energy):
         edge = exp(log(2 * energy) / power)  # Here the energy is half of what it would take.
         # So far out that a wave of this energy has long run off to one side.
-        steps, step = 1000, middle(edge * exact("3/2")).value / 1000
+        steps, step = 1000, middle(edge * exact("3/2") + 1).value / 1000
         # The wave is either the same on both sides of the middle or opposite.
         wave, slope = (exact(0), exact(1)) if level % 2 else (exact(1), exact(0))
         slope += (0 - energy) * wave * step
@@ -234,6 +234,20 @@ def tunnelling_falls_steeply_with_thickness():
 def flying_over_a_barrier_is_not_tunnelling():
     over = quantity("11 eV"), quantity("10 eV"), _nanometre, _electron.mass
     return not tunnelling_chance.applies(*over)
+
+
+@theorem
+def short_waves_fit_a_spring_exactly():
+    """For a spring the area rule gives every level right, also the lowest, as if by luck."""
+    return all(agrees(level_by_area(n, 2), sqrt(2) * (n + exact("1/2"))) for n in (2, 5, 8))
+
+
+@theorem
+def the_lowest_wave_is_not_short():
+    """In the well x^4 the rule is 18% too low for level 0, and so it is refused there."""
+    return (
+        not level_by_area.applies(0, 4) and abs(level_by_area.gap(0, 4) - exact("0.18")) < 1 / 100
+    )
 
 
 @theorem
