@@ -54,7 +54,11 @@ def apparent_magnitude(power, distance):
 
 @law
 def five_magnitudes_for_each_tenfold_distance(nearer, further, times_as_far):
-    """Light spreads over a sphere, so ten times as far means 100 times less of it."""
+    """Light spreads over a sphere, so ten times as far means 100 times less of it.
+
+    This follows from what a magnitude means, and says nothing new about stars. It is how their
+    distances are found.
+    """
     return agrees(further - nearer, 5 * log(times_as_far) / log(exact(10)))
 
 
@@ -76,6 +80,8 @@ def colour(temperature):
     Large is red. This takes each filter as one colour, and a star as black. Lines take away more
     of the blue light of a real star, and most light of a hot one just beyond violet.
     """
+    if not temperature > quantity("0 K"):
+        raise ChemError(f"a star needs a temperature above zero, not {temperature}")
 
     def light(filter_):
         # The zero is given per frequency, and the law of Planck per wavelength.
@@ -102,21 +108,28 @@ def _count_waves_in_a_box(temperature):
     return middle(2 * (one_way / side) ** 3)
 
 
-def _waves_are_short(temperature):
-    """It is between 3000 K and 100,000 K, as in the outer layers of stars."""
-    return quantity("3000 K") <= temperature <= quantity("100000 K")
+def _slow(temperature):
+    """It is above zero, and so low that k T is under a hundredth of an electron's rest energy.
+
+    Faster electrons carry more energy than their speed alone says. At the edge, at 59 million
+    kelvin, that would add 2% to the places.
+    """
+    rest = _electron.mass * _constants.speed_of_light**2
+    return 0 * temperature < temperature and 100 * _k * temperature < rest
 
 
 @reduction(
     of=_count_waves_in_a_box,
-    tried=[(quantity(t),) for t in ("3000 K", "5772 K", "20000 K")],
+    tried=[(quantity(t),) for t in ("500 K", "5772 K", "5e7 K")],
     within=exact("1e-6"),
-    when=_waves_are_short,
+    when=_slow,
 )
 def places(temperature):
     """How many states a free electron can choose from, per volume. Its spin counts twice.
 
     The wave of an electron at this heat has a typical length, and it fits two into each cube of it.
+    The sum over waves in a box comes to the same at any heat, if the box shrinks with the waves. So
+    what limits `ions_for_each_atom` is not the heat, but how crowded the electrons are.
     """
     return 2 * sqrt(2 * pi * _electron.mass * _k * temperature) ** 3 / _h**3
 
@@ -130,6 +143,8 @@ def ions_for_each_atom(energy, temperature, electrons, states=1):
     """
     if not (energy > 0 * energy and electrons > 0 * electrons):
         raise ChemError("this needs an energy and a number of electrons above zero")
+    if not states > 0:
+        raise ChemError(f"the ion and the atom have at least some states, not {states}")
     if not _thin(temperature, electrons):
         raise ChemError("the electrons are too crowded for this formula")
     room = places(temperature) / electrons
@@ -163,6 +178,7 @@ def hydrogen_ready_for_lines(temperature, electron_pressure):
 
 @theorem
 def a_hundred_times_the_light_is_five_magnitudes():
+    """That is what a magnitude means. This only checks that the formulas here say so."""
     return abs(magnitudes_apart(exact(100), exact(1)) - 5) < exact("1e-20") and (
         abs(light_ratio(exact(1)) - exact("2.511886")) < exact("1e-6")
     )
@@ -200,11 +216,20 @@ def a_hotter_star_is_never_very_blue():
 
 @theorem
 def lines_of_hydrogen_are_strongest_near_9900_kelvin():
-    """White stars such as Vega show them most. This is for a thin gas of electrons at 20 Pa."""
-    air = quantity("20 Pa")
-    heats = [quantity("100 K") * n for n in range(70, 140)]
-    best = max(heats, key=lambda t: middle(hydrogen_ready_for_lines(t, air)))
-    return quantity("9600 K") < best < quantity("10200 K")
+    """White stars such as Vega show them most. The electrons have 20 Pa here.
+
+    That is the usual textbook value, and the peak is at 9900 K in the same books (J. Hedberg, notes
+    for PHYS 454, City College of New York, figures 9 and 11). It does depend on it: with 1.5 Pa, as
+    in the Sun, it is at 8700 K, and with 200 Pa at 11,200 K.
+    """
+
+    def best(push):
+        heats = [quantity("100 K") * n for n in range(80, 120)]
+        return max(heats, key=lambda t: middle(hydrogen_ready_for_lines(t, quantity(push))))
+
+    return [best(push) for push in ("1.5 Pa", "20 Pa", "200 Pa")] == [
+        quantity(heat) for heat in ("8700 K", "9900 K", "11200 K")
+    ]
 
 
 @theorem
@@ -232,7 +257,12 @@ def the_sun_shows_more_calcium_than_hydrogen_although_it_has_half_a_million_time
 
 @theorem
 def inside_a_star_the_formula_does_not_hold():
-    """In the middle of the Sun there are only a few places for each electron."""
-    return not places.applies(quantity("15.7e6 K")) and not (
-        _thin(quantity("5772 K"), quantity("1e27 m^-3"))
-    )
+    """In the middle of the Sun there are only about five places for each electron.
+
+    It is not too hot there, but too crowded. The numbers are those of `star_fusion`: 15.7 million
+    kelvin and 153 g/cm^3, of which 34% is hydrogen, and each helium gives one electron for every
+    two nucleons.
+    """
+    heat, weight = quantity("15.7e6 K"), quantity("153 g/cm^3")
+    electrons = weight / _constants.dalton * (1 + exact("0.34")) / 2
+    return 4 < places(heat) / electrons < 6 and not _thin(heat, electrons)

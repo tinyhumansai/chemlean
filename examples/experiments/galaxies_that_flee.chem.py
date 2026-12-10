@@ -46,8 +46,11 @@ table = """
     4486 2.0 800
     4649 2.0 1090
 """
+# Hubble gives no error for a single galaxy. So the bracket is only a 1 in the last printed digit,
+# to mark that these were measured, and `middle` drops it. The scatter about the line is far larger.
+paper = "Hubble, Proc. Natl. Acad. Sci. 15, 168 (1929), table 1"
 galaxies = [
-    (name, exact(far), exact(speed))
+    (name, middle(measured(f"{far}(1)", paper)), middle(measured(f"{speed}(1)", paper)))
     for name, far, speed in (row.split() for row in table.split("\n") if row.strip())
 ]
 far = {name: away for name, away, _ in galaxies}
@@ -95,7 +98,8 @@ def far_galaxies_flee_faster():
 @theorem
 def the_slope_is_the_one_that_hubble_found():
     """They gave 465(50) for single galaxies, and said that 500 would do."""
-    return all(abs(found - 465) < 50 for found in (slope, through_us))
+    hubble = middle(measured("465(50)", paper))
+    return all(abs(found - hubble) < 50 for found in (slope, through_us))
 
 
 @theorem
@@ -135,11 +139,11 @@ def drawing(width=56, rows=12):
     for level in range(rows - 1, -4, -1):
         cells = [" "] * width
         for i in range(width):
-            if round(through_us * exact(2 * i + 1) / 50 / 100) == level:
+            if round((through_us * exact(2 * i + 1) / 50 / 100).value) == level:
                 cells[i] = "."
         for away, speed in points:
-            if round(speed / 100) == level:
-                cells[min(int(away * 25), width - 1)] = "*"
+            if round((speed / 100).value) == level:
+                cells[min(int((away * 25).value), width - 1)] = "*"
         lines.append(f"{level * 100:5} |{''.join(cells)}".rstrip())
     return lines
 
@@ -168,8 +172,10 @@ def drawing(width=56, rows=12):
 @main
 def find_the_line():
     unit = "km/s per million parsecs"
-    print(f"the line goes up by {float(slope):.0f} {unit}, or {float(through_us):.0f} through us")
-    print(f"the steepest of 1000 by chance: {float(max(by_chance)):.0f}")
+    print(
+        f"the line goes up by {float(slope.value):.0f} {unit}, or {float(through_us.value):.0f} through us"
+    )
+    print(f"the steepest of 1000 by chance: {float(max(by_chance).value):.0f}")
     print(f"everything in one place {float(middle(then / quantity('1e9 yr')).value):.1f}", end=" ")
     print(
         f"billion years ago, and today we say {float(middle(now / quantity('1e9 yr')).value):.1f}"

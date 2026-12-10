@@ -13,6 +13,7 @@ from chemlean import *
 from chemlean.units import middle
 
 _constants = use("constants")
+_errors = use("errors")
 _k = _constants.boltzmann
 _interiors = use("star_interiors")
 _isotopes = use("isotopes")
@@ -123,7 +124,14 @@ def fusion_rate(pair, temperature):
 
 
 def steepness(pair, temperature):
-    """The power of the temperature with which the rate grows, if it is nearly steady."""
+    """The power of the temperature with which the rate grows, if it is nearly steady.
+
+    It holds where `tunnelling_rate` does.
+    """
+    if not tunnelling_rate.applies(pair, temperature):
+        raise ChemError(
+            f"this does not cover {temperature}; it holds when: {_hard_to_meet.__doc__}"
+        )
     return _nuclear.burning_energy(pair.a, pair.b, temperature) / (_k * temperature) - exact("2/3")
 
 
@@ -185,8 +193,8 @@ def neutrinos_at(power, distance):
 
     Each helium takes two. What they carry off themselves is left out, about 2%.
     """
-    if not (power > 0 * power and distance > 0 * distance):
-        raise ChemError("this needs a power above zero, and a distance above zero")
+    if not power > quantity("0 W"):
+        raise ChemError(f"a star that burns has a power above zero, not {power}")
     return 2 * _stars.brightness_at(power, distance) / _stars.fusion_energy()
 
 
@@ -209,6 +217,8 @@ def whole_star(mass_, radius, hydrogen, helium, helpers, every=4):
     fourth of them is used here. Half as many change the power by 2%, and all of them by 0.4%.
     Beyond the layer with 0.3 of the heat of the middle, hardly anything burns.
     """
+    if helium < 0:
+        raise ChemError("helium cannot be less than none")
     if hydrogen + helium > 1:
         raise ChemError("hydrogen and helium add up to more than all of the gas")
     if every not in range(1, 9):
@@ -231,20 +241,45 @@ def whole_star(mass_, radius, hydrogen, helium, helpers, every=4):
     return total
 
 
+def _at_the_middle(power, *more):
+    return power(sun_middle.density, sun_middle.temperature, sun_middle.hydrogen, *more)
+
+
 @theorem
 def a_star_built_from_its_weight_shines_with_half_the_power_of_the_sun():
     """Only the mass and size of the Sun go in, and the mix of gas that it was born with.
 
-    It falls short because its middle comes out at 12 million kelvin, and the real one is at 15.7.
-    The Sun has made helium there since, so that it has to be hotter to hold up the same weight.
+    Half means between a third and two thirds here, and it comes to 46%. The next theorem says what
+    is different in the middle of the real Sun.
     """
     mix = exact("0.71"), exact("0.27"), sun_middle.helpers
     share = whole_star(_stars.solar_mass, _orbits.sun.radius, *mix) / _orbits.sun.brightness
-    return exact("0.4") < share < exact("0.5")
+    return exact("1/3") < share < exact("2/3")
 
 
-def _at_the_middle(power, *more):
-    return power(sun_middle.density, sun_middle.temperature, sun_middle.hydrogen, *more)
+@theorem
+def that_star_is_too_cool_and_too_thin_but_has_more_to_burn():
+    """Its middle is at 12.0 million kelvin and 76 g/cm^3, and that of the Sun at 15.7 and 153.
+
+    With the real heat, a kilogram there would give 2.9 times as much, and with the real density 2.0
+    times. But the Sun has burned half of its hydrogen there, which takes it down to 0.23. So these
+    three partly cancel, and together a kilogram in the real middle gives 1.4 times as much. The
+    rest of what is missing comes from how the layers are spread. The power is that of protons.
+    """
+    star = _stars.solar_mass, _orbits.sun.radius
+    fresh = exact("0.71")
+    particle = _interiors.particle_mass(fresh, exact("0.27"))
+    dense = middle(_interiors.central_density(3, *star))
+    hot = middle(_interiors.central_temperature(3, *star, particle))
+    here = power_of_protons(dense, hot, fresh)
+    hotter = power_of_protons(dense, sun_middle.temperature, fresh) / here
+    denser = power_of_protons(sun_middle.density, hot, fresh) / here
+    burned = power_of_protons(dense, hot, sun_middle.hydrogen) / here
+    return (
+        hotter > denser > 1 > burned
+        and 1 < hotter * denser * burned < hotter
+        and 1 < _at_the_middle(power_of_protons) / here < hotter
+    )
 
 
 @theorem
@@ -313,13 +348,14 @@ def sixty_five_billion_neutrinos_cross_each_square_centimetre_every_second():
     """The power of sunlight says 64 billion. Borexino counted 61(7) of one kind, and 5 of another.
 
     They are those of protons and of beryllium-7, from Phys. Rev. D 100, 082004 (2019), table II.
-    The larger side of each error is used, and as chance and method err on
-    their own, the squares of both errors are added.
+    The larger side of each error is used, and as chance and method err on their own, the squares of
+    both are added. They agree if they differ by under two standard errors.
     """
     per_area = quantity("1e10 cm^-2 s^-1")
     seen = measured("6.1(7)", "Borexino (2019)") + measured("0.499(14)", "Borexino (2019)")
     expected = neutrinos_at(_orbits.sun.brightness, quantity("1 au")) / per_area
-    return agrees(expected, seen, within=exact(3)) and (middle(abs(expected - seen)) < exact("0.5"))
+    spread = _errors.together(exact("0.7"), exact("0.014"))
+    return abs(middle(expected) - middle(seen)) < 2 * spread
 
 
 @theorem
@@ -328,14 +364,16 @@ def two_of_three_fast_neutrinos_change_on_the_way():
 
     The Sun makes only that kind. Nobody found the rest for over thirty years. Dense matter in the
     Sun turns them into one of the three sorts with a definite mass, which is an electron neutrino
-    for 0.30 of the time. From Phys. Rev. Lett. 89, 011301, adding
-    the squares of both sorts of error.
+    for 0.30 of the time. From Phys. Rev. Lett. 89, 011301, adding the squares of both sorts of
+    error. That gives 0.35(5), and they agree if they differ by under two standard errors.
     """
-    arrived = measured("1.76(10)", "SNO (2002)") / measured("5.09(64)", "SNO (2002)")
-    expected = _oscillation.share_12 * (1 - _oscillation.share_13)
-    return agrees(arrived, expected, within=exact("0.4")) and (
-        middle(abs(arrived - expected)) < exact("0.06")
+    some, all_ = measured("1.76(10)", "SNO (2002)"), measured("5.09(64)", "SNO (2002)")
+    arrived = middle(some) / middle(all_)
+    spread = arrived * _errors.together(
+        exact("0.10") / exact("1.76"), exact("0.64") / exact("5.09")
     )
+    expected = middle(_oscillation.share_12 * (1 - _oscillation.share_13))
+    return abs(arrived - expected) < 2 * _errors.together(spread, exact("0.012"))
 
 
 @theorem

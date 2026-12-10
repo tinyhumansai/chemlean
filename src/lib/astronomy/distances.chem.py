@@ -12,6 +12,7 @@ from chemlean.units import middle
 _constants = use("constants")
 _c = _constants.speed_of_light
 _curved = use("curved_spacetime")
+_errors = use("errors")
 _expansion = use("expansion")
 _light = use("starlight")
 
@@ -37,8 +38,8 @@ def distance_from_magnitudes(seen, real):
 def _line(points):
     """The straight line closest to points with errors, as its height in the middle and its slope.
 
-    Each point is x, y, and one standard error of y. Also gives the middle, and how sure the height
-    is.
+    Each point is x, y, and one standard error of y. Also gives the middle, and the errors of the
+    height and the slope, which know nothing of each other there.
     """
     weights = [1 / error**2 for _, _, error in points]
     total = sum(weights)
@@ -46,12 +47,12 @@ def _line(points):
     height = sum(w * y for w, (_, y, _) in zip(weights, points, strict=True)) / total
     spread = sum(w * (x - centre) ** 2 for w, (x, _, _) in zip(weights, points, strict=True))
     slope = sum(w * (x - centre) * y for w, (x, y, _) in zip(weights, points, strict=True)) / spread
-    return height, slope, centre, middle(sqrt(1 / total))
+    return height, slope, centre, middle(sqrt(1 / total)), middle(sqrt(1 / spread))
 
 
-# Benedict and others, AJ 133, 1810 (2007), tables 2 and 11: the period in days, the magnitudes in
-# yellow and in near infrared light, and the yearly sway in thousandths of an arcsecond with its
-# error.
+_BENEDICT = "Benedict and others, AJ 133, 1810 (2007), tables 2 and 11"
+# The period in days, the magnitudes in yellow and in near infrared light, and the yearly sway in
+# thousandths of an arcsecond with its error.
 _PULSING = """
     l Car   35.551341 3.732 2.557 2.01 0.20
     zeta_Gem 10.15073 3.911 3.085 2.78 0.18
@@ -72,11 +73,16 @@ def without_dust(yellow, infrared):
 
 
 def pulsing_stars():
-    """Ten near Cepheids, as the logarithm of their period, real magnitude, and its error."""
+    """Ten near Cepheids, as the logarithm of their period, real magnitude, and its error.
+
+    Only the sway has an error that matters. The periods and magnitudes are known far better.
+    """
     stars = []
     for row in _PULSING.split("\n"):
         if row.strip():
-            days, yellow, infrared, sway, error = (exact(x) for x in row.split()[1:])
+            _, days, yellow, infrared, sway, error = row.split()
+            days, yellow, infrared, error = (exact(x) for x in (days, yellow, infrared, error))
+            sway = middle(measured(f"{sway}({int(100 * error)})", _BENEDICT))
             away = 5 * log(sway / 100) / log(exact(10))  # 10 parsecs sway by 100 of the units.
             real = middle(without_dust(yellow, infrared) + away)
             stars.append(
@@ -89,8 +95,8 @@ def pulsing_stars():
     return stars
 
 
-_MATTER = exact("0.315")
-"""The share of matter that Planck found, without its error (see `expansion`)."""
+_MATTER = middle(_expansion.matter_share)
+"""The share of matter that Planck found, without its error."""
 
 
 def way_of_light(redshift, matter=_MATTER, steps=32):
@@ -98,9 +104,10 @@ def way_of_light(redshift, matter=_MATTER, steps=32):
 
     The unit is the speed of light over the rate of expansion today, 14.5 billion light years. The
     light is followed home in steps. What it crossed early has grown since, so that counts for more.
-    What the steps leave out is not in the bounds. With 32 it is under a part in 10,000 up to a
-    redshift of 2, and a part in 800 at 20, which is as far as this goes. Light and other fast
-    particles weigh less than a hundredth of matter until then, and are left out.
+    Each step stretches the light by the same factor. What the steps leave out is not in the bounds.
+    With 32 it is under a part in 10,000 up to a redshift of 2, and a part in 2,000 at 20, for any
+    share of matter. Light and other fast particles are left out. With the matter that there is they
+    weigh less than a hundredth of it until then, and so this goes no further.
     """
     if not redshift >= 0:
         raise ChemError("light that is squeezed does not tell a distance")
@@ -110,12 +117,11 @@ def way_of_light(redshift, matter=_MATTER, steps=32):
         raise ChemError(f"space is flat here, with a share of matter from 0 to 1, not {matter}")
     if steps < 1:
         raise ChemError("it takes at least one step")
-    size = 1 / (1 + redshift)
-    step = (1 - size) / steps
+    step = middle(log(1 + exact(redshift)) / steps)
     way = 0
     for i in range(steps):
-        now = size + step * (i + exact("1/2"))
-        way += step / (now**2 * middle(_expansion.expansion_rate(now, 1, matter)))
+        now = middle(exp(-step * (i + exact("1/2"))))  # The size of the universe, if 1 is today.
+        way += step / middle(now * _expansion.expansion_rate(now, 1, matter))
     return middle(way)
 
 
@@ -160,8 +166,9 @@ def distance_by_size(redshift):
     return distance_in_space(redshift) / (1 + redshift)
 
 
-# 1048 exploding stars of type Ia in 40 groups (Pantheon: Scolnic and others, ApJ 859, 101, 2018;
-# file lcparam_DS17f.txt): the redshift, the magnitude at its brightest, and its error by chance.
+_PANTHEON = "Pantheon: Scolnic and others, ApJ 859, 101 (2018), file lcparam_DS17f.txt"
+# 1048 exploding stars of type Ia in 40 groups: the redshift, the magnitude at its brightest, and
+# its error by chance.
 _EXPLODING = """
     0.0140 14.570 0.0311
     0.0194 15.228 0.0265
@@ -208,35 +215,68 @@ _EXPLODING = """
 
 def exploding_stars():
     """Exploding stars, as redshift, magnitude, and one standard error of it."""
-    rows = [row.split() for row in _EXPLODING.split("\n") if row.strip()]
-    return [tuple(exact(x) for x in row) for row in rows]
+    stars = []
+    for row in _EXPLODING.split("\n"):
+        if row.strip():
+            redshift, seen, error = row.split()
+            magnitude = middle(measured(f"{seen}0({int(10_000 * exact(error))})", _PANTHEON))
+            stars.append((exact(redshift), magnitude, exact(error)))
+    return stars
+
+
+_stars = exploding_stars()
 
 
 def misfit(matter):
     """How badly a universe with this share of matter fits the exploding stars (chi squared).
 
-    About 39 is a good fit. All that is assumed about the stars is that they are equally bright, and
-    not how bright. What is not matter is dark energy, so that space is flat.
+    With 40 groups, and two numbers to choose, 38 give or take 9 is a good fit. All that is assumed
+    about the stars is that they are equally bright, and not how bright. What is not matter is dark
+    energy, so that space is flat.
     """
     off = []
-    for redshift, seen, error in exploding_stars():
+    for redshift, seen, error in _stars:
         far = (1 + redshift) * way_of_light(redshift, matter, 16)
         off.append((seen - middle(5 * log(far) / log(exact(10))), 1 / error**2))
     usual = sum(x * w for x, w in off) / sum(w for _, w in off)
     return middle(sum(w * (x - usual) ** 2 for x, w in off))
 
 
+def best_share_of_matter():
+    """The share of matter that fits the exploding stars best, and its standard error by chance.
+
+    Near its lowest point the misfit is a parabola. One standard error away, it is larger by 1.
+    """
+    step, guess = exact("0.01"), exact("0.28")
+    less, here, more = (misfit(guess + k * step) for k in (-1, 0, 1))
+    bend = less - 2 * here + more
+    return guess + step * (less - more) / bend / 2, step * sqrt(2 / bend)
+
+
+sways = {
+    name: measured(text, f"Gaia DR3 {number}") / 1000
+    for name, text, number in (
+        ("61 Cygni", "285.995(60)", "1872046609345556480"),
+        ("Proxima Centauri", "768.067(50)", "5853498713190525696"),
+    )
+}
+"""How far two near stars sway in a year, in arcseconds."""
+
+
+def _same(one, other, *spreads):
+    """They differ by under two standard errors of their difference."""
+    return abs(middle(one) - middle(other)) < 2 * _errors.together(*spreads)
+
+
 @theorem
 def bessel_found_how_far_a_star_is():
     """In 1838 they saw 61 Cygni sway by 0.314 arcseconds, the first distance to another star.
 
-    Gaia measures 0.28599495(6), and 11.4 light years. Bessel was a tenth too close.
+    Gaia measures 0.28600(6), and 11.4 light years. Bessel was a tenth too close.
     """
     first = distance_from_parallax(exact("0.314") * _curved.arcsecond)
-    now = distance_from_parallax(
-        measured("0.28599495(6)", "Gaia DR3 1872046609345556480") * _curved.arcsecond
-    )
-    return quantity("11.40") < now / light_year < quantity("11.41") and (
+    now = distance_from_parallax(sways["61 Cygni"] * _curved.arcsecond)
+    return exact("11.35") < now / light_year < exact("11.45") and (
         exact("0.90") < first / now < exact("0.92")
     )
 
@@ -244,8 +284,7 @@ def bessel_found_how_far_a_star_is():
 @theorem
 def the_nearest_star_is_4_and_a_quarter_light_years_away():
     """Proxima Centauri. A parsec is 3.26 light years."""
-    sway = measured("0.76806654(5)", "Gaia DR3 5853498713190525696") * _curved.arcsecond
-    away = distance_from_parallax(sway) / light_year
+    away = distance_from_parallax(sways["Proxima Centauri"] * _curved.arcsecond) / light_year
     return exact("4.24") < away < exact("4.25") and abs(parsec / light_year - exact("3.2616")) < (
         exact("0.0001")
     )
@@ -253,9 +292,14 @@ def the_nearest_star_is_4_and_a_quarter_light_years_away():
 
 @theorem
 def stars_that_pulse_more_slowly_are_brighter():
-    """Henrietta Leavitt found this in 1912. Ten times the period is 3 magnitudes or so more."""
-    _, slope, _, _ = _line(pulsing_stars())
-    return exact("-3.6") < slope < exact("-3.0")
+    """Henrietta Leavitt found this in 1912. Ten times the period is 3.3(2) magnitudes more.
+
+    Stars in the Large Magellanic Cloud, which are others, give 3.29(1) (OGLE, in Benedict and
+    others, table 15).
+    """
+    _, slope, _, _, error = _line(pulsing_stars())
+    cloud = measured("-3.29(1)", "OGLE, in Benedict and others (2007), table 15")
+    return slope < -3 * error and _same(slope, cloud, error, exact("0.01"))
 
 
 @theorem
@@ -264,36 +308,44 @@ def pulsing_stars_and_eclipses_agree_on_the_next_galaxy():
 
     Its pulsing stars have a dustless magnitude of 12.65 at a period of ten days (OGLE, in Benedict
     and others, table 15). Ten stars near us give how bright those are, and so how far. The pairs
-    need no pulsing star at all (Pietrzynski and others, Nature 567, 200, 2019).
+    need no pulsing star at all (Pietrzynski and others, Nature 567, 200, 2019). The ten stars are
+    sure to 3%, so it is partly luck that the two come within a thousandth.
     """
-    height, slope, centre, error = _line(pulsing_stars())
+    height, slope, centre, *errors = _line(pulsing_stars())
     real = middle(height + slope * (1 - centre))
-    away = distance_from_magnitudes(exact("12.65"), real) / (1000 * parsec)
+    seen = middle(measured("12.65(1)", "OGLE, in Benedict and others (2007), table 15"))
+    away = distance_from_magnitudes(seen, real) / (1000 * parsec)
     pairs = measured("49.59(55)", "Pietrzynski and others (2019)")
-    return abs(middle(away) - middle(pairs)) < exact("1.5") and error < exact("0.05")
+    # An error in magnitudes is a share of the distance, by this factor.
+    unsure = _errors.together(errors[0], errors[1] * (1 - centre), exact("0.01"))
+    share = unsure * log(exact(10)) / 5
+    return share < exact("0.03") and _same(away, pairs, middle(away * share), exact("0.55"))
 
 
 @theorem
 def the_universe_grows_faster_and_faster():
     """If it were full of matter alone, far exploding stars would look brighter than they do.
 
-    The best share of matter for these stars is 0.284(12), which Scolnic and others found from the
-    same ones. Only errors by chance are counted here, as in that number.
+    With 0.284 of matter the misfit is 50, and for 38 give or take 9 that is a fair fit. With matter
+    alone it is 1470. A rise of 25 would already be five standard errors.
+
+    Scolnic and others found 0.284(12) from the same stars, counting errors by chance alone, as
+    here. So this says that the sum is done right, and is not a second measurement.
     """
-    shares = [exact(n) / 100 for n in range(24, 34)]
-    found = {share: misfit(share) for share in shares}
-    best = min(shares, key=found.__getitem__)
+    best, error = best_share_of_matter()
+    least = misfit(best)
     return (
-        exact("0.27") <= best <= exact("0.30")
-        and found[best] < 60
-        and (misfit(exact(1)) > found[best] + 500)
+        abs(best - exact("0.284")) < error
+        and abs(error - exact("0.012")) < exact("0.001")
+        and least < 38 + 2 * sqrt(exact(2 * 38))
+        and misfit(exact(1)) > least + 25
     )
 
 
 @theorem
 def it_began_to_speed_up_six_billion_years_ago():
     """Matter thins out and dark energy does not. Once it has half the weight of matter, it wins."""
-    matter = exact("0.315")
+    matter = _MATTER
     turned = exp(log(matter / (2 * (1 - matter))) / 3)
 
     def pace(size):
