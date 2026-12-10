@@ -129,9 +129,9 @@ def tully_fisher(mass, speed):
     (Multiplying the bounded quantities first gave a low end below zero for six of the nine
     galaxies below, and so no lower side at all.) A mass a millionth of the rule is refused. The
     constant, 47 +- 6 (McGaugh 2012), is measured, so its bound is 38% and, with the speed to the
-    fourth power, the bounds stay wide: the rule accepts a mass up to about 6 times what it gives
-    from the central speed, and down to about a sixth, so "within a factor of 3" cannot be
-    decided for any of the nine galaxies, only "not outside it". An observed tendency with no
+    fourth power, the bounds stay wide: for the nine galaxies below, the rule accepts masses from
+    0.10 to 0.16 up to 5.2 to 7.6 times 47 V^4 at the central speed, so "within a factor of 3"
+    cannot be decided for any of them, only "not outside it". An observed tendency with no
     derivation here, with a scatter of 0.25 dex (a factor of 1.8). Computed at the central values
     from SPARC table 1 (stars at 0.5 suns per sun of light, gas as 1.33 times the hydrogen): of
     127 galaxies with a flat speed of 50 km/s or more, 121 lie within a factor of 3 of it and 100
@@ -516,14 +516,15 @@ def brighter_galaxies_spin_faster_by_a_fourth_power():
     galaxies of best quality at 50 km/s or more, 69 are within a factor of 2 and 84 within a
     factor of 3. The other three are UGC 11914 (0.24), UGC 7399 (0.30), and UGC 7125, which is 8.8
     times too heavy: the rule fails for it, even with all the bounds. The bounds include the
-    errors of light and speed, and not that of the distance. A tenfold mass, or a speed below the
-    range, is refused.
+    errors of light and speed, and not that of the distance. A mass a millionth of the galaxy's,
+    a tenfold mass, or a speed below the range, is refused.
     """
     found = [_galaxy(light, gas, speed) for _, light, gas, speed in _GALAXIES]
     return (
         all(tully_fisher(m, v) for m, v in found)
         and not tully_fisher(*_galaxy("2.712(80)", "4.629(1)", "65.2(21)"))  # UGC 7125
         and not tully_fisher(10 * found[0][0], found[0][1])
+        and all(not tully_fisher(m / 1000000, v) for m, v in found)
         and not tully_fisher.applies(found[0][0], quantity("30 km/s"))
         and not tully_fisher.applies(found[0][0], quantity("49 km/s"))
         and tully_fisher.applies(found[0][0], quantity("51 km/s"))
