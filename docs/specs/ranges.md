@@ -148,11 +148,11 @@ library tries every law here both inside its range and outside it.
 | `magnetic_mirror` | `charges_in_fields` | The circle is under a twentieth of the bottle, and the pitch sine is 3/5 up to below 1. |
 | `long_coil` | `coils` | The coil is at least ten times as long as it is wide. |
 | `curie_law` | `magnetic_materials` | The magnetic energy g mu_B S B is below a tenth of k T. |
-| `curie_weiss` | `magnetic_materials` | The sample is above zero, and at least 3/2 of its Weiss temperature. |
+| `curie_weiss` | `magnetic_materials` | The Weiss temperature is above zero, and the sample is at 3/2 of it or warmer. |
 | `langevin_diamagnetism` | `magnetic_materials` | The atom has no net angular momentum, so only the diamagnetic part is left. |
 | `spontaneous_magnetization` | `lined_up_spins` | Yang's formula needs a temperature below the critical one: sinh(2J/kT) above 1. |
 | `mean_field_magnetization` | `lined_up_spins` | Mean field has a magnetic solution only when zJ is above kT. |
 | `drude` | `conduction` | The field changes less than once in a tenth of a turn per collision: 2 pi f time < 1/10. |
 | `hall` | `conduction` | An electron turns by less than a tenth of a radian between collisions: e B time / mass. |
-| `wiedemann_franz` | `conduction` | The temperature is 273 K to 1 K, as in the table, and k T < E_Fermi / 10. |
+| `wiedemann_franz` | `conduction` | The temperature is within 1 K of 273 K, and k T < E_Fermi / 10. The 30% is the spread of the table that it is tested on, and predicts nothing for metals outside that table. |
 | `quantum_hall` | `conduction` | The filling is a whole number, and the level spacing is over ten times k T. |
