@@ -587,7 +587,8 @@ def jet_made_less_than_a_third_of_what_ignition_needs():
     the larger being generous to JET. The Bosch and Hale fit (the coefficients of Table 5 in the
     same report, with three digits) gives 6.3e-22 at 28 keV, which is used; at 20 keV it gives
     4.3e-22 against NRL's 4.2e-22. The need is then 4.2e21 and JET reached a fifth of it; with the
-    generous 8.7e-22 it is 3.0e21 and JET reached under a third. Its electrons were at half the ion temperature, which the one-temperature sum does not allow for.
+    generous 8.7e-22 it is 3.0e21 and JET reached under a third. Its electrons
+    were at half the ion temperature, which the one-temperature sum does not allow for.
     """
     unit = quantity("1 keV s m^-3")
     generous = quantity("8.7e-22 m^3/s")
