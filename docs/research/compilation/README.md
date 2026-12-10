@@ -337,34 +337,32 @@ existing features.
    risk, concentrated in the code ADR 0004 protects. Conflicts with nothing in ADR 0004's
    decision, but makes `Quantity.value: Fraction` a derived property — a public API change
    needing a Consequences note. ([exact-arithmetic.md](exact-arithmetic.md))
-3. **Round exact values too, when they exceed a size ceiling — or refuse.** One value during
-   `double_slit.chem.py` reached 1,660,949 bits. Today nothing bounds an exact intermediate.
-   The choice is between silently converting to an inexact value with a bound (changes
-   semantics) and raising a `ChemError` that says the computation needs restating (keeps
-   them). Prefer the error: "Reject, do not guess" is already the project's rule.
+3. **Bound exact values too — or refuse.** One value during `double_slit.chem.py` reached
+   1,660,949 bits, and nothing today bounds an exact intermediate. Prefer raising a
+   `ChemError` that says the computation needs restating over silently making it inexact:
+   "Reject, do not guess" is already the project's rule.
 4. **Adopt the inclusion principle as a stated contract, not a docstring convention.**
    FLINT writes it once and holds every function to it. Chemlean should state it in
-   `docs/specs/` and have `tests/test_error_bounds.py` named as its enforcement.
+   `docs/specs/` and name `tests/test_error_bounds.py` as its enforcement.
 5. **Key a verdict cache on content, transitively, including the toolchain.** Hash the
    source, plus the keys of everything it `use`s, plus the Chemlean version, the CPython
-   minor version, and `PRECISION`. Hashing all 58 programs costs 0.6 ms. Bazel's glibc
-   lesson is why the toolchain belongs in the key; Unison's is why the dependency keys do.
+   minor version, and `PRECISION` — 0.6 ms for the whole corpus. Bazel's glibc lesson is why
+   the toolchain belongs in the key; Unison's is why the dependency keys do.
    ([caching-plan.md](caching-plan.md))
 6. **Cache the verdict, never the values.** Store `ok`, the problems with their lines, and
    the theorem and assertion counts. Do not pickle the `SimpleNamespace` that `use` returns:
    it holds arbitrary live Python objects, and reviving it is a code-execution surface.
-7. **Keep the cache off in CI by default, and label cached results.** `gases.chem.py: ok
+7. **Keep the cache off in CI by default, and label cached results** — `gases.chem.py: ok
    (cached)`. A cached "ok" is a claim about a past run under a recorded toolchain, and the
-   output should say so. `--no-cache` must exist and be documented beside the cache. This
-   needs an ADR, because it qualifies ADR 0002's "Checking a program executes it".
-8. **Add watch mode before a language server.** Zig's 14 s → 63 ms is the available prize,
-   and the median Chemlean program is 6 ms. A long-lived process also keeps the library
-   loaded, which is where Lean's snapshot work points.
+   output should say so. `--no-cache` must exist and be documented beside the cache. Needs an
+   ADR, because it qualifies ADR 0002's "Checking a program executes it".
+8. **Add watch mode before a language server.** Zig's 14 s → 63 ms is the prize, and the
+   median Chemlean program is 6 ms. A long-lived process also keeps the library loaded, which
+   is where Lean's snapshot work points.
 9. **Widen `Problem` to a range, a code, and related locations.** Today it is
-   `(line, message)`. LSP needs a range; Rust's RFC 1644 shows why a secondary label — the
-   *why* — belongs beside the primary one. Chemlean's error about overlapping bounds is
-   exactly a two-location message: here is the quantity, there is the other one.
-   Proposal:
+   `(line, message)`; LSP needs a range, and RFC 1644 shows why a secondary label — the
+   *why* — belongs beside the primary one. Chemlean's "their bounds overlap" error is exactly
+   a two-location message. Proposal:
 
    ```python
    # PROPOSAL -- not a current feature
@@ -378,17 +376,16 @@ existing features.
        related: tuple[tuple[int, str], ...] = ()   # the *why*, at its own position
    ```
 
-10. **Add `--output json` emitting one object per problem.** Agents are a named audience for
-    this language. Data to stdout, human text to stderr, exit code 1 on any problem.
-    SARIF is the standard if Chemlean ever wants GitHub code scanning; plain JSON keyed the
-    same way as `Problem` is enough first, and LSP's field names are a good schema to borrow
-    so the language server has nothing to translate.
-11. **Build the benchmark harness before the optimisations, not after.** Gate on operation
-    counts (deterministic), report wall time (not). Full proposal in
+10. **Add `--output json`, one object per problem.** Agents are a named audience for this
+    language. Data to stdout, human text to stderr, exit code 1 on any problem. Borrow LSP's
+    field names so a language server has nothing to translate; SARIF is the standard if
+    Chemlean ever wants GitHub code scanning.
+11. **Build the benchmark harness before the optimisations.** Gate on operation counts
+    (deterministic), report wall time (not). Proposal in
     [`measurements.md`](measurements.md).
-12. **Parallelise the CLI across processes, but do not expect much.** Measured 2.4x on 96
-    threads, because two programs are 61% of the run. Buffer each program's stdout so output
-    stays deterministic. Revisit after item 2 changes the shape.
+12. **Parallelise the CLI across processes, but do not expect much.** 2.4x on 96 threads,
+    because two programs are 61% of the run. Buffer each program's stdout so output stays
+    deterministic. Revisit after item 2 changes the shape.
 
 ### What not to copy
 
