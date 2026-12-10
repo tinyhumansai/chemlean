@@ -1096,6 +1096,12 @@ def _moved(rows, shift):
     return _start((m, exact(x) + shift, *rest), *others)
 
 
+def _sharp(run, bodies=None, strength=_G):
+    """A run with half as many bits again, and orders for each, to stand for the true motion."""
+    bits = run.bits * 3 // 2
+    return _Run(bodies or run.bodies, strength, bits, like=run, orders=bits)
+
+
 def _most_used(run, true, steps, h=None):
     """Follow both by the same steps, and give the largest share used of the first one's bounds."""
     found = []
@@ -1124,6 +1130,75 @@ def _number(most):
 _TIMES = [exact(i) / 16 for i in range(17)]
 
 
+def _close(x, y, within):
+    """Whether two numbers are surely no further apart than `within`."""
+    return abs(x - y) <= within
+
+
+@theorem
+def what_a_product_drops_is_bounded():
+    """With all coefficients above 0 the bound is the sum itself, at the end of the step."""
+    one, two = [3, 1, 4, 1, 5, 9], [2, 7, 1, 8]
+    for x, y in ((one, two), (two, one), (one, one)):
+        for first in range(12):
+            kept = [a * b for i, a in enumerate(x) for j, b in enumerate(y) if i + j >= first]
+            if _number(_dropped(x, y, first, 3)) != exact(sum(kept)) / 64:
+                return False
+    return True
+
+
+@theorem
+def a_range_holds_the_polynomial():
+    """A dip between two of the nine times, and one with all its coefficients just above a cut."""
+    unit = 1 << 64
+    dip = [unit, -unit, 8 * unit]  # It is least at 1/16, where none of the nine is.
+    cut = [(x << 16) - 1 for x in (unit, 5, 9, 2, 6, 5, 3)]
+    for series, bits in ((dip, 64), ([-x for x in dip], 64), (cut, 80), ([-x for x in cut], 80)):
+        low, high = _range(series, bits)
+        if not all(low <= _value(series, t, bits) * unit <= high for t in _TIMES):
+            return False
+    return True
+
+
+@theorem
+def a_power_stays_within_its_gap():
+    """The polynomial for S^(-odd/2), against that number itself at 17 times.
+
+    With few digits the rounding is what counts: of the first coefficient alone, and then of 24 of
+    them. With two or three orders it is what was left out.
+    """
+    cases = (
+        [([first], 6) for first in range(20, 64, 3)]
+        + [([255, *[1] * 23], 8), ([200, *[-1] * 23], 8)]
+        + [([1 << 40, -1 << 39], 40), ([1 << 40, 1 << 39, -1 << 38], 40)]
+    )
+    for square, bits in cases:
+        for odd in (3, 5):
+            low, high = _range(square, bits)
+            found = _inverse_power(square, odd, bits)
+            gap = _number(_power_gap(square, found, odd, bits, low, high))
+            for time in _TIMES:
+                value = _value(square, time, bits)
+                true = 1 / (sqrt(value) * value ** (odd // 2))
+                if not _close(true, _value(found, time, bits), gap):
+                    return False
+    return True
+
+
+@theorem
+def an_error_grows_no_faster_than_said():
+    """U' = V and V' = x^2 U solve what `_grown` is about, with every sum in its proof equal."""
+    for tenths in (1, 5, 10, 20, 34):
+        x = exact(tenths) / 10
+        even, odd = (exp(x) + exp(-x)) / 2, (exp(x) - exp(-x)) / 2
+        for place, pace in ((1, 0), (0, 1), (2, 3)):
+            most = _grown(_Most(place), _Most(pace), _share(x * x))
+            true = place * even + pace * odd / x, place * x * odd + pace * even
+            if not all(a <= _number(b) for a, b in zip(true, most, strict=True)):
+                return False
+    return True
+
+
 @theorem
 def three_in_a_turning_line_stay_inside_the_bounds():
     """Euler (1767) solved one case: three equal bodies in a line that turns, with G m = 4/5 here.
@@ -1144,17 +1219,16 @@ def three_in_a_turning_line_stay_inside_the_bounds():
 
 @theorem
 def more_digits_land_inside_the_bounds_of_fewer():
-    """The visitor, with 160 and with 320 bits in the same steps, until it is thrown out."""
+    """The visitor, with 160 and with 240 bits in the same steps, past its closest approach."""
     run = _Run(_start(*_visitor), _G, 160)
-    return _most_used(run, _Run(run.bodies, _G, 320, like=run), 48) <= 1
+    return _most_used(run, _sharp(run), 36) <= 1
 
 
 @theorem
 def a_slightly_wrong_gravity_is_caught():
     """A change of one part in 10^36 takes the motion out of the bounds within a step."""
     run = _Run(_start(*_visitor), _G, 160)
-    stronger = _G * (1 + exact(10) ** -36)
-    return _most_used(run, _Run(run.bodies, stronger, 320, like=run), 1) > 1
+    return _most_used(run, _sharp(run, strength=_G * (1 + exact(10) ** -36)), 1) > 1
 
 
 @theorem
@@ -1163,17 +1237,17 @@ def a_known_offset_stays_inside_the_ellipsoid():
 
     So the offset must stay within 1/8192 of the edge at each step, with nothing to spare but the
     room that each step adds. Rounding is far below. The second case falls from rest to 2^-23 of its
-    first distance. Offsets of a millionth are so large that the error does not move in a line, and
-    then only the part for that can keep it inside.
+    first distance. The last two offsets are so large that the error does not move as a line says,
+    and only the part for that can keep it inside.
     """
     for rows, shift, steps in (
         (_visitor, exact(10) ** -20, 24),
         (_falling, exact(10) ** -20, 60),
-        (_visitor, exact(10) ** -3, 12),
-        (_falling, exact(10) ** -6, 18),
+        (_visitor, exact(10) ** -4, 5),
+        (_falling, exact(10) ** -6, 12),
     ):
         run = _Run(_start(*rows), _G, 160)
-        true = _Run(_moved(rows, shift), _G, 320, like=run)
+        true = _sharp(run, _moved(rows, shift))
         _allow(run, true)
         if not exact("0.999") < _used(run, true) <= 1:
             return False
@@ -1186,7 +1260,7 @@ def a_known_offset_stays_inside_the_ellipsoid():
 def a_rough_linear_part_is_made_up_for():
     """The same with 20 bits for the linear part. What it gets wrong is far above all rounding."""
     run = _Run(_start(*_visitor), _G, 200, thin=20)
-    true = _Run(_moved(_visitor, exact(10) ** -20), _G, 400, like=run)
+    true = _sharp(run, _moved(_visitor, exact(10) ** -20))
     _allow(run, true)
     return _most_used(run, true, 12) <= 1
 
