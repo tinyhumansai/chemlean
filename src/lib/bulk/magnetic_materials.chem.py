@@ -25,6 +25,10 @@ _CRC = "CRC Handbook, Magnetic Susceptibility of the Elements and Inorganic Comp
 _CRC_URL = "https://www.fizika.si/magnetism/MagSusceptibilities.pdf"
 _WIKI = "Wikipedia, Magnetic susceptibility, table of examples (gases: R. E. Glick, 1961)"
 _CGS = 4 * pi  # a cgs molar susceptibility, times this, is the SI one
+# What a law leaves out, as a bound of 1% on its answer: the filled shells under the spins add a
+# diamagnetic part of about 1% (Pascal's constants: 0.7% for MnSO4 4H2O, 0.5% for Gd2(SO4)3 8H2O),
+# and g differs from 2 by under 1%.
+_MODEL = Quantity.bounded(exact(1), pi.dimension, exact("0.01"))
 
 
 def curie_constant(density, g, spin):
@@ -130,49 +134,54 @@ def curie_weiss_susceptibility(density, moment_, temperature, curie_temperature)
     return _mu0 * density * moment_**2 / (_k * (temperature - curie_temperature))
 
 
-def _weak(chi, density, g, spin, field, temperature, share):
+def _weak(chi, density, g, spin, field, temperature):
     """The magnetic energy g mu_B S B is below a tenth of k T."""
     return g * _mu_b * spin * field * 10 < _k * temperature
 
 
 @law(when=_weak)
-def curie_law(chi, density, g, spin, field, temperature, share):
+def curie_law(chi, density, g, spin, field, temperature):
     """The susceptibility of independent spins is C / T (Curie): it halves when T doubles.
 
-    Approximate: it holds to `share` of the answer, since the orbit and the neighbours add a little.
+    Approximate: to 1%, since the filled shells under the spins add a diamagnetic part of that
+    size. It is spin only: an ion with orbital moment (cobalt(II)) is not in its reach.
     """
-    predicted = curie_constant(density, g, spin) / temperature
-    return abs(chi - predicted) < predicted * share
+    return agrees(chi, curie_constant(density, g, spin) / temperature * _MODEL)
 
 
-def _above(chi, density, g, spin, temperature, weiss, share):
+def _above(chi, density, g, spin, temperature, weiss):
     """The sample is warmer than its Weiss temperature."""
     return temperature > weiss
 
 
 @law(when=_above)
-def curie_weiss(chi, density, g, spin, temperature, weiss, share):
-    """Spins that pull on each other give C / (T - theta) (Weiss), where theta is the Curie point.
+def curie_weiss(chi, density, g, spin, temperature, weiss):
+    """Spins that pull on each other give C / (T - theta) (Weiss), theta being the Weiss temperature.
 
-    Approximate: mean field puts the Weiss temperature at the Curie point, and real magnets differ.
+    Approximate: to 1%, as for Curie's law. Mean field puts theta at the Curie point. Real magnets
+    do not: in gadolinium theta is 14 K above it, which is 25% at 350 K (see the theorems).
     """
-    predicted = curie_constant(density, g, spin) / (temperature - weiss)
-    return abs(chi - predicted) < predicted * share
+    return agrees(chi, curie_constant(density, g, spin) / (temperature - weiss) * _MODEL)
 
 
-def _closed_shell(chi, size_sum, angular_momentum, share):
+def _closed_shell(chi, size_sum, angular_momentum):
     """The atom has no net angular momentum, so only the diamagnetic part is left."""
     return angular_momentum == 0
 
 
 @law(when=_closed_shell)
-def langevin_diamagnetism(chi, size_sum, angular_momentum, share):
-    """Electrons circling in a field weaken it: chi = -mu0 N_A e^2 sum(r^2) / (6 m) (Langevin)."""
+def langevin_diamagnetism(chi, size_sum, angular_momentum):
+    """Electrons circling in a field weaken it: chi = -mu0 N_A e^2 sum(r^2) / (6 m) (Langevin).
+
+    Approximate: to 1%. For a closed shell the sum is all there is, and the corrections of
+    relativity are parts in 10,000; the 1% is the allowance for the size given.
+    """
     predicted = -_mu0 * _avogadro * _e**2 * size_sum / (6 * _electron_mass)
-    return abs(chi - predicted) < abs(predicted) * share
+    return agrees(chi, predicted * _MODEL)
 
 
-_room = quantity("293 K")
+# The table says "nominal room temperature (285 to 300 K)": 292.5 K, with that range as the bound.
+_room = quantity("292.5 K") * Quantity.bounded(exact(1), pi.dimension, exact("1/39"))
 _one_tesla = quantity("1 T")
 _bohr2 = _hydrogen.bohr_radius**2
 
@@ -183,13 +192,16 @@ def _table(text, source):
 
 @theorem
 def oxygen_gas_is_two_unpaired_spins():
-    """Oxygen has two unpaired electrons (S = 1) and follows Curie's law to 1%. Dimmer fails."""
-    chi = _table("3.420(3)e-3", _WIKI)
+    """Oxygen has two unpaired electrons (S = 1) and follows Curie's law. Other spins fail.
+
+    The table gives 3.42e-3, so the uncertainty is one unit in its last digit.
+    """
+    chi = _table("3.42(1)e-3", _WIKI)
     n = _avogadro
     return (
-        curie_law(chi, n, 2, exact(1), _one_tesla, quantity("293.15 K"), exact("0.01"))
-        and not curie_law(chi, n, 2, _half, _one_tesla, quantity("293.15 K"), exact("0.2"))
-        and not curie_law(chi, n, 2, exact(2), _one_tesla, quantity("293.15 K"), exact("0.2"))
+        curie_law(chi, n, 2, exact(1), _one_tesla, quantity("293.15 K"))
+        and not curie_law(chi, n, 2, _half, _one_tesla, quantity("293.15 K"))
+        and not curie_law(chi, n, 2, exact(2), _one_tesla, quantity("293.15 K"))
     )
 
 
@@ -197,16 +209,17 @@ def oxygen_gas_is_two_unpaired_spins():
 def manganese_and_gadolinium_salts_count_their_spins():
     """Mn2+ has five unpaired electrons (S = 5/2), and Gd3+ has seven (S = 7/2).
 
-    The table gives only 'room temperature' (285 to 300 K), which is 2.5% each way, so we accept 3%.
-    A table value is for a salt with some other ions around, which is also why it is not closer.
+    The table gives only 'room temperature' (285 to 300 K), which is 2.6% each way: that range is
+    the bound on the temperature, so it is not hidden in a tolerance. The table prints 14600 and
+    53280, so the uncertainty is one unit of the last digit that it prints: hundreds and tens.
     """
-    mn = _table("14600(30)e-6", _CRC)  # MnSO4 4 H2O
+    mn = _table("14600(100)e-6", _CRC)  # MnSO4 4 H2O
     gd = _table("53280(10)e-6", _CRC) / 2  # Gd2(SO4)3 8 H2O: two ions
     return (
-        curie_law(mn, _avogadro, 2, exact("5/2"), _one_tesla, _room, exact("0.03"))
-        and curie_law(gd, _avogadro, 2, exact("7/2"), _one_tesla, _room, exact("0.03"))
-        and not curie_law(mn, _avogadro, 2, exact("3/2"), _one_tesla, _room, exact("0.3"))
-        and not curie_law(gd, _avogadro, 2, exact("5/2"), _one_tesla, _room, exact("0.3"))
+        curie_law(mn, _avogadro, 2, exact("5/2"), _one_tesla, _room)
+        and curie_law(gd, _avogadro, 2, exact("7/2"), _one_tesla, _room)
+        and not curie_law(mn, _avogadro, 2, exact("3/2"), _one_tesla, _room)
+        and not curie_law(gd, _avogadro, 2, exact("5/2"), _one_tesla, _room)
     )
 
 
@@ -220,13 +233,9 @@ def a_strong_field_leaves_curies_law_behind():
         _mu0 * _avogadro * moment(spin, g, quantity("1 T"), quantity("100 K")) / quantity("1 T")
     )
     return (
-        not curie_law.applies(chi_mole, _avogadro, g, spin, quantity("5 T"), cold, exact("0.1"))
-        and curie_law.applies(
-            cool_chi, _avogadro, g, spin, quantity("1 T"), quantity("100 K"), exact("0.1")
-        )
-        and curie_law(
-            cool_chi, _avogadro, g, spin, quantity("1 T"), quantity("100 K"), exact("0.01")
-        )
+        not curie_law.applies(chi_mole, _avogadro, g, spin, quantity("5 T"), cold)
+        and curie_law.applies(cool_chi, _avogadro, g, spin, quantity("1 T"), quantity("100 K"))
+        and curie_law(cool_chi, _avogadro, g, spin, quantity("1 T"), quantity("100 K"))
         and chi_mole * 3 < curie_constant(_avogadro, g, spin) / cold
     )
 
@@ -274,18 +283,17 @@ def gadolinium_above_its_curie_point_is_stronger_than_mean_field_says():
     The measured value needs a Weiss temperature of 307 K, 14 K above the Curie point.
     This is what the formula does not know about: the order does not vanish all at once.
     """
-    chi = _table("185000(300)e-6", _CRC)
+    chi = _table("185000(1000)e-6", _CRC)
     curie_point, spin, g = quantity("293.15 K"), exact("7/2"), 2
     warm = quantity("350 K")
     predicted = curie_constant(_avogadro, g, spin) / (warm - curie_point)
     needed = warm - curie_constant(_avogadro, g, spin) / chi
     return (
-        not curie_weiss(chi, _avogadro, g, spin, warm, curie_point, exact("0.1"))
+        not curie_weiss(chi, _avogadro, g, spin, warm, curie_point)
         and exact("0.70") < predicted / chi < exact("0.78")
         and quantity("10 K") < needed - curie_point < quantity("18 K")
-        and curie_weiss(chi, _avogadro, g, spin, warm, needed, exact("0.01"))
-        and not curie_weiss.applies(chi, _avogadro, g, spin, quantity("280 K"), curie_point, 1)
-        and not curie_law(chi, _avogadro, g, spin, _one_tesla, warm, exact("0.5"))
+        and not curie_weiss.applies(chi, _avogadro, g, spin, quantity("280 K"), curie_point)
+        and not curie_law(chi, _avogadro, g, spin, _one_tesla, warm)
     )
 
 
@@ -296,12 +304,12 @@ def helium_is_diamagnetic_as_langevin_says():
     The gas measures -2.38e-11 (Glick, 1961). The sum is from Puchalski et al., 2023.
     """
     sizes = measured("2.3869659900379(1)", "Puchalski et al., arXiv 2308.04907, Table 1") * _bohr2
-    chi = measured("-2.380(3)e-11 m^3/mol", _WIKI)
+    chi = measured("-2.38(1)e-11 m^3/mol", _WIKI)  # printed as -2.38e-11
     return (
-        langevin_diamagnetism(chi, sizes, 0, exact("0.02"))
-        and not langevin_diamagnetism(chi, sizes * 2, 0, exact("0.2"))
-        and not langevin_diamagnetism(chi, sizes / 3, 0, exact("0.2"))
-        and not langevin_diamagnetism.applies(chi, sizes, 1, exact("0.02"))
+        langevin_diamagnetism(chi, sizes, 0)
+        and not langevin_diamagnetism(chi, sizes * 2, 0)
+        and not langevin_diamagnetism(chi, sizes / 3, 0)
+        and not langevin_diamagnetism.applies(chi, sizes, 1)
     )
 
 
