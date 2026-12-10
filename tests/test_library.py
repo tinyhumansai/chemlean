@@ -30,11 +30,13 @@ from chemlean.library import LIBRARY, check_once
 HEADER = "from chemlean import *\n"
 
 
+@pytest.mark.xdist_group("library")
 def test_the_whole_library_checks(capsys: pytest.CaptureFixture[str]) -> None:
     assert main([str(LIBRARY)]) == 0
     assert "conservation.chem.py: ok (3 laws, " in capsys.readouterr().out
 
 
+@pytest.mark.xdist_group("library")
 def test_every_library_program_is_tested_by_theorems() -> None:
     programs = sorted(LIBRARY.rglob("*.chem.py"))
     assert programs

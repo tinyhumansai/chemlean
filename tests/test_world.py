@@ -89,6 +89,7 @@ def test_each_experiment_is_a_program_that_uses_what_the_map_says() -> None:
         assert set(NAME.findall(needs)) <= set(USE.findall(written[name])), name
 
 
+@pytest.mark.xdist_group("library")
 def test_each_range_is_on_the_map_and_is_seen_to_hold_and_to_stop(
     tried_by_the_library: Tried,
 ) -> None:
@@ -117,6 +118,7 @@ def first_paragraph(text: str | None) -> str:
     return " ".join((text or "").split("\n\n")[0].split())
 
 
+@pytest.mark.xdist_group("library")
 def test_each_reduction_is_on_the_map_and_is_seen_to_hold_and_to_stop(
     tried_by_the_library: Tried,
 ) -> None:
