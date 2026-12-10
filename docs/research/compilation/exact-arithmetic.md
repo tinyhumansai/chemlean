@@ -233,8 +233,9 @@ Chemlean's `Quantity` is immutable and frozen, and a chemistry program evaluates
 constants over and over. Interning them so that structurally equal values share one object
 is the classic move (Filliâtre and Conchon, "Type-safe modular hash-consing", [DOI
 10.1145/1159876.1159880](https://doi.org/10.1145/1159876.1159880); maximal sharing in
-ATerms, van den Brand et al., [DOI
-10.1002/(SICI)1097-024X(200003)30:3<259::AID-SPE298>3.0.CO;2-Y](https://onlinelibrary.wiley.com/doi/10.1002/(SICI)1097-024X(200003)30:3%3C259::AID-SPE298%3E3.0.CO;2-Y)).
+ATerms, van den Brand et al., ["Efficient annotated
+terms"](https://dl.acm.org/doi/10.1145/2851553.2851566) is the later replication, and the
+original is in *Software: Practice and Experience* 30(3), 2000, pp. 259–291).
 
 Read Filliâtre and Conchon's own numbers before copying it. On their λ-term benchmark:
 
