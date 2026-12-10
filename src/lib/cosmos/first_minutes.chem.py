@@ -5,7 +5,8 @@ grew, so the two stayed in the balance of a Boltzmann factor. Then the reactions
 the expansion, and neutrons mostly decayed, until photons were too few to break deuterium
 apart. Nearly every neutron left was then locked into helium-4. The steps in time follow
 neutrons and protons against light, electron pairs, and neutrinos, and put no helium share in
-by hand. They give about 5% more helium than is seen, as `helium_share` says.
+by hand. They give about 5% more helium than is seen. The cause is the crude rule for when
+deuterium starts to form, as `helium_share` says; the weak rates and the clock are not at fault.
 """
 
 from itertools import pairwise
@@ -128,8 +129,8 @@ def _every_mode_rate(temperature, families):
 
 
 def _pairs_are_all_or_nothing(temperature, families):
-    """Electron pairs are either all still there or all gone: above 1.5 MeV or below 60 keV."""
-    return temperature > 3 * _rest or temperature < _rest / 8
+    """Electron pairs are either all still there or all gone: above 1.5 MeV or below 51 keV."""
+    return temperature > 3 * _rest or temperature < _rest / 10
 
 
 @reduction(
@@ -180,8 +181,11 @@ def weak_rate(temperature):
 
     With electrons counted as light: 4 K T^3 (12 T^2 + 6 Q T + Q^2), where Q is the mass
     difference of neutron and proton and K the weak strength. The decay of the neutron itself
-    is not in it. Approximate: to 9%, for the electron mass and for neutrinos and electrons that
-    block each other, which this leaves out.
+    is not in it. Approximate: to 9% at 1 MeV, and to 6% above 3 MeV. The formula is the one for
+    Boltzmann statistics. Counting neutrinos and positrons as fermions alone takes off 4.4% at
+    1 MeV and 3.0% at 10 MeV, blocking of the particles that come out about 2.5% more, and the
+    electron mass the rest near 1 MeV. The strength K is right: it gives the neutron's mean
+    life, with Fermi's rule in `beta_spectrum`.
     """
     t = temperature / _MEV
     return 4 * _STRENGTH * t**3 * (12 * t**2 + 6 * _Q * t + _Q**2) / _SECOND
@@ -279,9 +283,15 @@ def helium_share(families, ratio):
     """The share of baryons in helium-4 once deuterium can survive, as 2 n / (n + p).
 
     Neutrons follow `neutron_share` down to the bottleneck temperature, and each pairs with a
-    proton. Approximate: about 5% above the helium that is seen. This leaves out the pull of
-    the proton on the electron, radiative corrections, and neutrinos that were still warming;
-    nobody checked here which of them closes the gap.
+    proton. Approximate: 5% above the helium that is seen (0.258 against 0.245). The weak rates
+    and the clock are not the cause: an independent integral of the same Born-level rates, with
+    blocking, and of the same expansion gives a neutron share within 1% and a time within 0.3%.
+    The cause is the rule for the bottleneck. A deuteron survives a photon bath once fewer than
+    one photon per baryon can split it, but then deuterium is only 0.2% of the neutrons (Saha
+    balance), and neutrons are captured over the next minute as it builds up. Full networks have
+    most neutrons captured at 70 to 75 keV, when the share is 0.235 to 0.246 here, and so
+    bracket the helium that is seen. The rule is not tuned to that: it is the one in the review.
+    Coulomb, radiative and warming-neutrino corrections are left out, and are about 1% in all.
     """
     return 2 * neutron_share(bottleneck_temperature(ratio), families)
 
@@ -471,6 +481,19 @@ def the_steps_in_time_give_5_percent_more_helium_than_is_seen():
     found = helium_share(3, baryons_per_photon)
     over = (found - observed_helium.value) / observed_helium.value
     return not agrees(found, observed_helium) and exact("0.03") < over < exact("0.07")
+
+
+@theorem
+def the_helium_share_depends_on_how_long_deuterium_takes_to_build_up():
+    """At 82 keV deuterium is 0.2% of the neutrons. By 75 and 70 keV, helium is 0.246 and 0.235."""
+    ratio, seen = baryons_per_photon, observed_helium.value
+    opens = bottleneck_temperature(ratio)
+    late, later = quantity("0.075 MeV"), quantity("0.070 MeV")
+    cases = [late, later]
+    shares = [2 * neutron_share(t, 3) for t in cases]
+    first = deuterium_per_neutron(opens, ratio, exact("6/7"))
+    last = deuterium_per_neutron(later, ratio, exact("6/7"))
+    return first < exact("1/100") and last > exact("1/10") and shares[1] < seen < shares[0]
 
 
 @theorem
