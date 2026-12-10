@@ -177,6 +177,9 @@ def markovnikov(alkene, cation):
 
 def end_with_more_hydrogens(here, there):
     """The shortcut: 0 if the proton goes to the first end, 1 to the second, None if a tie."""
+    for count in (here, there):
+        if not isinstance(count, int) or isinstance(count, bool) or count < 0:
+            raise ChemError(f"count hydrogens as whole numbers from 0 up, not {count!r}")
     return None if here == there else (0 if here > there else 1)
 
 
@@ -400,14 +403,28 @@ def ethyl_and_isopropyl_run_opposite_and_the_cation_road_follows_the_cation():
     )
 
 
-@theorem
-def a_road_with_no_rate_is_refused():
-    """tert-butyl has no one-step rate listed, and an unknown road is no road."""
+def _refused(call, *words):
+    """Whether the call raises a ChemError that says all of the words."""
     try:
-        relative_rate("one step", "tert-butyl")
+        call()
     except ChemError as error:
-        return "no rate for tert-butyl" in str(error)
+        return all(word in str(error) for word in words)
     return False
+
+
+@theorem
+def things_that_make_no_sense_are_refused():
+    """tert-butyl has no one-step rate, an unlisted radical has no energy, and counts are whole."""
+    return (
+        _refused(lambda: relative_rate("one step", "tert-butyl"), "no rate for tert-butyl")
+        and _refused(lambda: cation_energy("phenyl"), "no radical is listed for phenyl")
+        and _refused(lambda: hydride_affinity("n-propyl"), "no parent molecule")
+        and _refused(lambda: end_with_more_hydrogens(-1, 2), "whole numbers from 0 up")
+        and _refused(lambda: end_with_more_hydrogens("two", 1), "whole numbers from 0 up")
+        and not inverted_share.applies(0)
+        and not inverted_share.applies(-2)
+        and not inverted_share.applies(2.5)
+    )
 
 
 def _land_on_a_face(reach):
@@ -437,7 +454,7 @@ def _land_on_a_face(reach):
 
 
 def _open_on_both_faces(reach):
-    """The box is two or three sites each way: the walkers start away from the faces, and it is run."""
+    """The box is two or three sites each way, the sizes that were run."""
     return isinstance(reach, int) and not isinstance(reach, bool) and 2 <= reach <= 3
 
 
