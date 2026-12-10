@@ -5,7 +5,7 @@
 
 Wikipedia lists scientific laws
 [named after people](https://en.wikipedia.org/wiki/List_of_scientific_laws_named_after_people). Of
-these, 101 entries are about physics or chemistry: **48 are covered, 11 in part, and 42 not at all**.
+these, 101 entries are about physics or chemistry: **51 are covered, 11 in part, and 39 not at all**.
 
 The list is a yardstick that nobody here chose, and not a fair one. It leaves out laws without a
 name on them, and counts Bernoulli and Umov alike. Left out of the count are mathematics, computing,
@@ -24,6 +24,7 @@ The program named holds the law or a theorem that shows it.
 | Avogadro's law | `gases` |
 | Bell's theorem | `spin` |
 | Bernoulli's principle | `fluids` |
+| Biot-Savart law | `currents` |
 | Born's law | `superposition` |
 | Boyle's law | `gases` |
 | Bragg's law | `solids` |
@@ -31,6 +32,8 @@ The program named holds the law or a theorem that shows it.
 | Chandrasekhar limit | `stars` |
 | Charles's law | `gases` |
 | Coulomb's law | `electrostatics` |
+| Curie's law | `magnetic_materials` |
+| Curie-Weiss law | `magnetic_materials` |
 | Dalton's law | `gases` |
 | Dirac equation | `dirac` |
 | Doppler effect | `waves` |
@@ -85,12 +88,9 @@ The program named holds the law or a theorem that shows it.
 
 ## Missing
 
-- Biot-Savart law
 - BBGKY hierarchy
 - Bogoliubov transformation
 - Boltzmann equation
-- Curie's law
-- Curie-Weiss law
 - D'Alembert's paradox and principle
 - Darcy's law
 - Ehrenfest's theorem

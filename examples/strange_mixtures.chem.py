@@ -213,7 +213,10 @@ def it_names_what_it_cannot_weigh():
 
 @theorem
 def wrong_about_carbon_monoxide_in_steam():
-    """It says that nothing happens. Measured, carbon dioxide and hydrogen are lower."""
+    """It says that nothing happens. Measured, carbon dioxide and hydrogen are lower.
+
+    `carbon_monoxide_and_steam` gets this right, from electrons instead of average bonds.
+    """
     start, better = carbon_monoxide + water, carbon_dioxide + hydrogen
     return mix(start).end == start and measured_heat(start, better) < 0 * _kj
 
