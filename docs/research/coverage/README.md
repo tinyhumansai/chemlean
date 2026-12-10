@@ -49,7 +49,7 @@ entries. This audit asks what is missing. It did not check again that what is th
 
 | Subject | Now | What is there | What is missing |
 | --- | --- | --- | --- |
-| Motion and gravity | Part | `mechanics`, `turning_bodies`, `orbits`, `tides`, `oscillations`, `chaos`, `least_action`, `moving_bodies` | rubbing friction; driven and damped swings; Hamilton's equations |
+| Motion and gravity | Part | `mechanics`, `turning_bodies`, `orbits`, `oscillations`, `chaos`, `least_action`, `moving_bodies` | rubbing friction; driven and damped swings; tides and Lagrange points; Hamilton's equations |
 | Waves and sound | Part | `waves`: strings, sound and its speed, beats, the Doppler shift, waves on water | sound in solids with a measured speed, waves that spread in two or three dimensions, shock waves in front of a body |
 | Electricity | Part | `electrostatics`, `maxwell`, `circuits`, `coils` | insulators in a field, antennas |
 | Magnetism | Strong | `magnetism`, `currents`, `charges_in_fields`, `coils`, `magnetic_materials`, `lined_up_spins`, `magnetic_moments`, `superconductivity` | see [below](#magnetism) |
@@ -67,7 +67,7 @@ entries. This audit asks what is missing. It did not check again that what is th
 | Solids | Part | `solids`, `conduction`, `superconductivity` | bands from a crystal, waves of atoms, the fractional Hall effect, semiconductor devices, bending and breaking |
 | Soft matter | Missing | - | polymers, liquid crystals, gels, glasses, foams |
 | Plasma | Missing | - | shielding, plasma waves, which atoms are ionized when hot (Saha), fluids that carry current, fusion in a machine |
-| Stars and galaxies | Part | `stars`, `inside_stars`, `galaxies`, `expansion` | how heat gets out of a star, how stars make elements, the matter inside a neutron star, the shape of the dark matter around a galaxy |
+| Stars and galaxies | Part | `stars`, `galaxies`, `expansion` | layers of a star, how heat gets out of it, how stars make elements, the matter inside a neutron star, the shape of the dark matter around a galaxy |
 | The early universe | Part | `first_minutes`, `oldest_light`, and the growth of lumps in `galaxies` | light nuclei other than helium, how atoms formed out of balance, the heights of the peaks in the oldest light, inflation |
 | Complex systems | Part | `chaos` | a pendulum that is driven, the Lorenz system, patterns that form by themselves, networks, oscillators that fall into step |
 

@@ -55,16 +55,12 @@ line the same as the one in the code.
 | `sheet_energy` | `lined_up_spins` | Go through all 65,536 states of a 4 by 4 sheet that wraps around, and average the energy. | 0.002 | The sheet is well below its critical temperature: u is at most 1/3, so kT is under 1.82 J. |
 | `sheet_order` | `lined_up_spins` | Let an 8 by 8 sheet that wraps around flip one random spin at a time, and average its order. | 0.005 | The sheet is well below its critical temperature: u is at most 1/3, so kT is under 1.82 J. |
 | `dice_drift_speed` | `conduction` | Push electrons with a field, and throw a die every hundredth of `time` for a collision. | 0.02 | Always. |
-| `binding_energy` | `inside_stars` | Add up the gravity energy of each shell of the stepped polytrope, with no formula. | 1e-07 | The index is a whole number from 0 up to 4, so the polytrope has a surface and a mass. |
-| `radius_for_central_pressure` | `inside_stars` | Step the relativistic balance outward from the centre until the pressure is gone. | 1e-06 | The density and central pressure are above zero, and the pressure is under 100 rho c^2. |
 | `radiation_rate` | `first_minutes` | Add up the energy of every mode of light, electron pairs, and neutrinos. | 0.01 | The temperature is above zero and under 10 MeV, there is at least one neutrino family, and electron pairs are all still there or all gone: above 1.5 MeV or below 51 keV. |
 | `weak_rate` | `first_minutes` | Count every neutrino and positron a neutron can meet, with blocking and electron mass. | 0.09 | The temperature is from 1 MeV, twice the electron's mass, so electrons are light, up to 10 MeV, before muons. |
 | `photon_density` | `oldest_light` | Add up the photons of every frequency, in 150 slices of equal width in the logarithm. | 1e-06 | The temperature is above zero. |
 | `doubling_time` | `galaxies` | Follow a ripple in gas that pushes with pressure and pulls with gravity. | 0.003 | The sound speed, density, and wavelength are above zero, and the wave is at least 1.1 times the Jeans length. |
 | `free_fall_time` | `galaxies` | Drop a shell from rest inside a uniform cloud and follow it to the centre. | 0.0003 | The density is above zero. |
 | `growth_factor` | `galaxies` | Step the growth equation for Planck's share of matter. | 0.005 | The start is after the size passed a hundredth, the end is above zero, and dark energy is under 2% of matter. |
-| `tidal_stretch` | `tides` | Pull the near and far side of a body with Newton's inverse square, and subtract. | 0.01 | The pull and radius are above zero, and the body is at least 20 times its radius away. |
-| `hill_distance` | `tides` | Find where the net pull on the line through both bodies vanishes, halving a gap 60 times. | 0.012 | The distance is above zero, and the second weighs under a ten-thousandth of the first. |
 
 The raw physics is a model too, and starts from the laws of a deeper program. Hard balls obey
 Newton, and the wave in a well obeys Schrodinger. Most laws on the [map](world.md) have no raw physics behind
@@ -151,9 +147,6 @@ library tries every law here both inside its range and outside it.
 | `hall` | `conduction` | An electron turns by less than a tenth of a radian between collisions: e B time / mass. |
 | `wiedemann_franz` | `conduction` | The thermal energy k T is under a tenth of the highest filled electron energy. |
 | `quantum_hall` | `conduction` | The filling is a whole number, and the level spacing is over ten times k T. |
-| `hydrostatic_balance` | `inside_stars` | The pull, density, and radius are above zero, and the star is over 100 times larger than pull / c^2, so gravity is weak. |
-| `eddington_limit` | `inside_stars` | The inputs are above zero, and the light is soft: a photon carries under a hundredth of the electron's rest energy. |
-| `mass_luminosity` | `inside_stars` | The star has between 0.8 and 6 solar masses. |
 | `balance_of_neutrons_and_protons` | `first_minutes` | The weak reactions are at least 20 times faster than the expansion. |
 | `photons_hold_deuterium_back` | `first_minutes` | The temperature and baryons per photon are above zero, the deuterons are not negative, and the temperature is under a tenth of the rest energy of a nucleon. |
 | `neutrons_end_up_in_helium` | `first_minutes` | The temperature and baryons per photon are above zero, neutrons per proton are not negative, and fewer than one photon per baryon can split a deuteron. |
@@ -161,4 +154,3 @@ library tries every law here both inside its range and outside it.
 | `acoustic_angle` | `oldest_light` | The angle, horizon, and distance are above zero, and the angle is under a tenth of a radian, where an angle and its sine agree. |
 | `tully_fisher` | `galaxies` | The mass is above zero, and the flat speed is 50 km/s or more, or its bounds reach it. |
 | `einstein_ring` | `galaxies` | The angle and the distances are above zero, and the ring is under a hundredth of a radian across from its centre. |
-| `equilibrium_tide` | `tides` | The gravity is above zero, and the body is at least 20 times the radius it pulls away. |

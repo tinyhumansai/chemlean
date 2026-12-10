@@ -22,7 +22,7 @@
 - magnetism: currents of any shape, coils, charges steered by fields, weak and strong magnets, and
   why spins line up
 - turning bodies, strings and sound, flowing heat, drops and bubbles, and chaos
-- the insides of stars, the first helium, the oldest light, how galaxies turn, and tides
+- the first helium, the oldest light, and how galaxies turn
 - every known nuclide and 305 particles made of quarks, from the published tables
 - twelve experiments as programs, starting with the double slit
 - molecules drawn with bonds, charges, isotopes, and handedness, and compared as graphs; SMILES
