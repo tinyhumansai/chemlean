@@ -45,6 +45,7 @@ from chemlean.language import (
     thing,
 )
 from chemlean.library import use
+from chemlean.mechanisms import Mechanism, arrow, mechanism, site
 from chemlean.molecules import *
 from chemlean.questions import Question, Verdict, question
 from chemlean.records import Record, record
@@ -60,6 +61,7 @@ __all__ = [
     "ChemError",
     "Law",
     "Main",
+    "Mechanism",
     "Mixture",
     "Quantity",
     "Question",
@@ -78,6 +80,7 @@ __all__ = [
     "amount",
     "amplitude",
     "anticlockwise",
+    "arrow",
     "balance",
     "balanced",
     "bond",
@@ -98,6 +101,7 @@ __all__ = [
     "main",
     "mass",
     "measured",
+    "mechanism",
     "molecule",
     "phase",
     "pi",
@@ -115,6 +119,7 @@ __all__ = [
     "simulate",
     "sin",
     "single",
+    "site",
     "sqrt",
     "theorem",
     "thing",

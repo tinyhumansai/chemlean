@@ -1,0 +1,636 @@
+"""Carbon with a positive charge: how steady it is, and what that decides.
+
+A carbon that has lost its pair of electrons wants them back, and the more carbons sit around
+it the less it wants them. That one fact picks the end of a double bond where H+ adds
+(Markovnikov), sets the order of speeds of substitution through a cation, and moves a hydrogen
+along a chain. The energies come from gas-phase measurements (NIST), through the radicals that
+the cations are made from.
+
+Approximate, and only about order: gas-phase energies say which cation is steadier, not by how
+much in a solvent. Every bound is three times the printed uncertainty. Ion energies follow
+NIST's electron convention, which shifts all of them by about 6 kJ/mol alike, so differences
+stand. A primary cation (n-propyl, isobutyl) is not a minimum: in computed rearrangements of
+larger ions the closed primary shape is a transition state (Sandbeck and others, 2016). What
+is listed for it is the energy at the ionisation threshold of the radical, which is at or above
+the lowest ion that the radical can make, so its gap to the steadier cation is an upper bound
+for that ion.
+The radical route puts tert-butyl about 17 kJ/mol below where proton affinities and NIST's own
+value for the ion put it, so the steps above it are 8 to 17 kJ/mol larger here than those from
+the basicity of alkenes.
+Nothing here says what a flask will do or how much it yields.
+"""
+
+from random import Random as _Random
+
+from chemlean import *
+from chemlean.units import middle
+
+_constants = use("constants")
+
+_NIST = "NIST Chemistry WebBook, SRD 69, webbook.nist.gov, gas phase pages of each species"
+# The hydrogen atom: 217.998(6) kJ/mol (CODATA, via NIST); electron affinity 0.754195(18) eV
+# (Lykke and others 1991, via NIST).
+_H_ATOM = measured("217.998(6) kJ/mol", _NIST)
+_H_AFFINITY = measured("0.754195(18) eV", _NIST) * _constants.avogadro
+
+# Heat of formation of the radical (Tsang 1996), its ionisation energy (photoelectron or
+# photoionisation, as NIST lists it), and the heat of formation of the molecule with one more H.
+# For tert-butyl NIST lists 6.70(3) eV (Houle and Beauchamp 1979, used here) and 6.58(1) eV (Dyke
+# and others 1977), which would put the cation 12 kJ/mol lower still. Its other two are for a
+# vertical ionisation (6.95) and by electron impact (6.93), and do not give the settled ion. NIST
+# prints no uncertainty for methane and propene; 0.5 kJ/mol is the size it prints for propane. The
+# values 147 to 70 kJ/mol are Tsang 1996; the ionisation energies are NIST's first listed
+# photoelectron or photoionisation values, and each page was opened again to check them.
+_RADICALS = {
+    "methyl": ("147(1)", "9.84(1)", "-74.87(50)"),
+    "ethyl": ("119(2)", "8.117(8)", "-84.0(4)"),
+    "isopropyl": ("90(2)", "7.37(2)", "-104.7(5)"),
+    "tert-butyl": ("48(3)", "6.70(3)", "-134.2(6)"),
+    "allyl": ("171(3)", "8.13(2)", "20.4(5)"),
+    "benzyl": ("207(4)", "7.242(6)", "50.1(11)"),
+    "n-propyl": ("100(2)", "8.09(1)", None),
+    "isobutyl": ("70(2)", "7.93(3)", None),
+}
+# How many carbons stand next to the charged one, and whether a double bond or ring is there too.
+_CROWD = {
+    "methyl": (0, False),
+    "ethyl": (1, False),
+    "isopropyl": (2, False),
+    "tert-butyl": (3, False),
+}
+_CROWD |= {"allyl": (1, True), "benzyl": (1, True)}
+
+_PROTON, _BROMIDE, _HYDROXIDE = ion(H, 1), ion(Br, -1), ion(O(H, charge=-1))
+_CH3 = C(H * 3)
+_CATIONS = {
+    "isopropyl": ion(_CH3 - C(H, charge=1) - _CH3),
+    "n-propyl": ion(_CH3 - C(H * 2) - C(H * 2, charge=1)),
+    "tert-butyl": ion(_CH3 - C(_CH3, _CH3, charge=1)),
+    "isobutyl": ion(C(H * 2, charge=1) - C(H, _CH3, _CH3)),
+}
+
+
+def _pairs(items):
+    """Each item with the next."""
+    return [(items[i], items[i + 1]) for i in range(len(items) - 1)]
+
+
+def _first(found):
+    """The first thing that a reaction makes."""
+    return next(iter(found.products.amounts))
+
+
+def cation_energy(name):
+    """The heat of formation of a gaseous cation: its radical's, plus the energy to ionise it."""
+    if name not in _RADICALS:
+        raise ChemError(f"no radical is listed for {name}: choose from {sorted(_RADICALS)}")
+    formation, ionisation, _ = _RADICALS[name]
+    ionise = measured(ionisation + " eV", _NIST) * _constants.avogadro
+    return measured(formation + " kJ/mol", _NIST) + ionise
+
+
+def hydride_affinity(name):
+    """The energy given off when the cation takes a hydride ion H-: the cation's own hunger."""
+    parent = _RADICALS.get(name, (0, 0, None))[2]
+    if parent is None:
+        raise ChemError(f"{name} has no parent molecule listed, so no hydride affinity")
+    return cation_energy(name) + _H_ATOM - _H_AFFINITY - measured(parent + " kJ/mol", _NIST)
+
+
+def _a_step_of_the_ladder(fewer, more):
+    """Both are plain alkyl cations (no double bond beside the charge); `more` has more carbons."""
+    return (
+        fewer in _CROWD
+        and more in _CROWD
+        and not _CROWD[fewer][1]
+        and not _CROWD[more][1]
+        and _CROWD[more][0] > _CROWD[fewer][0]
+    )
+
+
+@law(when=_a_step_of_the_ladder)
+def more_carbons_steady_the_cation(fewer, more):
+    """Each carbon added beside the charge lowers the hydride affinity, so it steadies the cation.
+
+    For methyl, ethyl, isopropyl and tert-butyl, in the gas.
+    """
+    return hydride_affinity(more) < hydride_affinity(fewer)
+
+
+@theorem
+def each_carbon_steadies_by_tens_of_kilojoules():
+    """From methyl to tert-butyl each step takes off over 40 kJ/mol, and the first the most."""
+    ladder = ["methyl", "ethyl", "isopropyl", "tert-butyl"]
+    steps = [hydride_affinity(a) - hydride_affinity(b) for a, b in _pairs(ladder)]
+    return (
+        all(more_carbons_steady_the_cation(a, b) for a, b in _pairs(ladder))
+        and all(step > quantity("40 kJ/mol") for step in steps)
+        and steps[0] > steps[1]
+    )
+
+
+# Keeffe and More O'Ferrall, ARKIVOC 2008 (x) 183, Table 3 (opened): gas-phase hydride affinities
+# as kcal/mol above tert-butyl, from the gas basicities of the alkenes (Hunter and Lias 1998),
+# corrected for the free energies of formation of alkene and alkane. The printed digits are the
+# uncertainty; their own G3 calculation gives 14.7, 33.8 and 5.0 for the same three. Their
+# tert-butyl value, 235 kcal/mol (note d of the table), is calculated and has no bound printed.
+_KEEFFE = (
+    "Keeffe and More O'Ferrall, ARKIVOC 2008 (x) 183-204, Table 3, arkat-usa.org/get-file/25357"
+)
+_ABOVE_TERT_BUTYL = {"isopropyl": "14.5(1)", "ethyl": "34.8(1)", "benzyl": "4.5(1)"}
+
+
+@theorem
+def hydride_affinities_follow_those_from_the_basicity_of_alkenes_but_sit_above_them():
+    """Above tert-butyl, isopropyl, ethyl and benzyl lie 14.5, 34.8 and 4.5 kcal/mol; here more.
+
+    Another route, from gas basicities and not from radicals. The order is the same, and every
+    step here is larger than theirs, by 17, 12 and 8 kJ/mol (isopropyl, ethyl, benzyl). The
+    bounds here (three times the printed uncertainty, 30 to 40 kJ/mol wide) are wider than
+    that, so by the bounds alone the two routes cannot be told apart, and this theorem compares
+    the middles of the bounds. All three differences are one way, which points to their shared
+    base, tert-butyl:
+    `tert_butyl_is_lower_by_the_radical_route_than_by_proton_affinities`.
+    """
+    kcal = quantity("4.184 kJ/mol")
+    base = hydride_affinity("tert-butyl")
+    # The middles of the bounds are compared, as the bounds themselves overlap: this states the
+    # size of a one-way difference, which they cannot exclude, and does not prove it.
+    gaps = {
+        name: middle(hydride_affinity(name) - base) - middle(measured(above, _KEEFFE) * kcal)
+        for name, above in _ABOVE_TERT_BUTYL.items()
+    }
+    steps = [middle(hydride_affinity(n) - base) for n in ("benzyl", "isopropyl", "ethyl")]
+    return (
+        steps[0] < steps[1] < steps[2]
+        and all(gap > quantity("5 kJ/mol") for gap in gaps.values())
+        and all(gap < quantity("20 kJ/mol") for gap in gaps.values())
+    )
+
+
+# Proton affinities and heats of formation of alkenes, NIST WebBook (opened): PA from Hunter and
+# Lias 1998; for isobutene 802.3(48) kJ/mol is Bouchoux and Salpin 1999, and NIST prints no
+# uncertainty for the other two, so the same 4.8 is used.
+_PROTON_ROUTE = {
+    "ethyl": ("52.4(5)", "680.5(48)"),
+    "isopropyl": ("20.4(5)", "751.6(48)"),
+    "tert-butyl": ("-17.9(11)", "802.3(48)"),
+}
+
+
+def _cation_by_proton_affinity(name):
+    """The heat of formation of the cation, less that of the proton: alkene's, minus its PA."""
+    formation, affinity = _PROTON_ROUTE[name]
+    return measured(formation + " kJ/mol", _NIST) - measured(affinity + " kJ/mol", _NIST)
+
+
+# NIST WebBook, tert-butyl radical, heat of formation of the positive ion: 711 +- 4 kJ/mol, with no
+# method or reference named there.
+_ION = middle(measured("711(4) kJ/mol", _NIST))
+
+
+@theorem
+def tert_butyl_is_lower_by_the_radical_route_than_by_proton_affinities():
+    """Ethyl above isopropyl agrees by two routes; tert-butyl is 18 kJ/mol lower by radicals.
+
+    The cation's energy is made two ways: radical plus ionisation energy, and alkene minus proton
+    affinity (the proton's own energy cancels in a difference). For ethyl to isopropyl they
+    give 101 and 103 kJ/mol. For isopropyl to tert-butyl they give -107 and -89: the radical
+    route puts tert-butyl 18 kJ/mol lower, which is the size of the excess in the hydride
+    affinities above. The inputs cannot say which of the radical's heat of formation (48(3)) and
+    its ionisation energy (6.70(3) eV) is off. NIST prints 711(4) kJ/mol for the ion itself, without
+    saying how it was found. That is 17 above the 694 here, and so on the side of the proton route.
+    """
+    radical = {n: middle(cation_energy(n)) for n in _PROTON_ROUTE}
+    proton = {n: middle(_cation_by_proton_affinity(n)) for n in _PROTON_ROUTE}
+    # Middles again: the bounds of the two routes (about 60 kJ/mol together) hide a gap of 18.
+    ethyl = (radical["ethyl"] - radical["isopropyl"]) - (proton["ethyl"] - proton["isopropyl"])
+    butyl = (radical["tert-butyl"] - radical["isopropyl"]) - (
+        proton["tert-butyl"] - proton["isopropyl"]
+    )
+    return (
+        ethyl < quantity("5 kJ/mol")
+        and ethyl > quantity("-5 kJ/mol")
+        and butyl < quantity("-10 kJ/mol")
+        and butyl > quantity("-25 kJ/mol")
+        and quantity("10 kJ/mol") < _ION - radical["tert-butyl"] < quantity("25 kJ/mol")
+    )
+
+
+@theorem
+def a_double_bond_beside_the_charge_breaks_the_count():
+    """Benzyl has one carbon beside the charge, isopropyl two, yet benzyl is steadier by about 50.
+
+    The gap is 50 kJ/mol with a bound of 30, and the test asks only for over 10.
+    """
+    gain = hydride_affinity("isopropyl") - hydride_affinity("benzyl")
+    return (
+        not more_carbons_steady_the_cation.applies("ethyl", "allyl")
+        and not more_carbons_steady_the_cation.applies("methyl", "methyl")
+        and gain > quantity("10 kJ/mol")
+    )
+
+
+# Hydrogen halide adds to a double bond in two steps: a proton, then the halide.
+_proton, _near, _far = site(H, charge=1), site(C), site(C)
+_add_proton = mechanism((_proton, _near - double - _far), arrow(_near - _far, _near - _proton))
+_halide, _cation = site(Cl, Br, I, charge=-1), site(C, charge=1)
+_add_halide = mechanism((_halide, _cation), arrow(_halide, _halide - _cation))
+
+
+def cations(alkene):
+    """Every cation that a proton can make from the alkene, as the arrows give them."""
+    return [_first(found) for found in _add_proton(_PROTON, alkene)]
+
+
+def energy_of(cation):
+    """The heat of formation of a drawn cation, or None if none is measured here."""
+    for name, drawn in _CATIONS.items():
+        if drawn == cation:
+            return cation_energy(name)
+    return None
+
+
+def _energies_known(alkene, cation):
+    """The alkene is drawn, and a measured energy is listed for every cation a proton can make."""
+    try:
+        return all(energy_of(c) is not None for c in cations(alkene))
+    except ChemError:
+        return False
+
+
+@law(when=_energies_known)
+def markovnikov(alkene, cation):
+    """H+ goes to the end of the double bond that leaves the lower-energy cation.
+
+    Holds where the gas-phase energy of every cation is listed. It is not the rule of counting
+    hydrogens, which is a shortcut for this one. A primary cation's energy is the one at the
+    ionisation threshold of its radical, not that of a minimum (see the module's first lines),
+    so a case with a primary cation says only that the secondary or tertiary one is lower.
+    """
+    rivals = [c for c in cations(alkene) if c != cation]
+    return cation in cations(alkene) and all(
+        energy_of(cation) < energy_of(other) for other in rivals
+    )
+
+
+def end_with_more_hydrogens(here, there):
+    """The shortcut: 0 if the proton goes to the first end, 1 to the second, None if a tie."""
+    for count in (here, there):
+        if not isinstance(count, int) or isinstance(count, bool) or count < 0:
+            raise ChemError(f"count hydrogens as whole numbers from 0 up, not {count!r}")
+    return None if here == there else (0 if here > there else 1)
+
+
+_PROPENE = molecule(C(H * 2) - double - C(H) - _CH3)
+_ISOBUTENE = molecule(C(H * 2) - double - C(_CH3, _CH3))
+_PENTENE = molecule(_CH3 - C(H) - double - C(H) - C(H * 2) - _CH3)
+_TRIFLUOROPROPENE = molecule(C(F * 3) - C(H) - double - C(H * 2))
+
+
+@theorem
+def a_proton_adds_to_make_the_steadier_cation_in_propene_and_isobutene():
+    """Propene gives isopropyl, 80 kJ/mol below the n-propyl ion; isobutene tert-butyl, 140 below.
+
+    The primary energies are those at the ionisation thresholds of the radicals, not of minima.
+    """
+    gaps = [
+        energy_of(_CATIONS[wrong]) - energy_of(_CATIONS[right])
+        for right, wrong in (("isopropyl", "n-propyl"), ("tert-butyl", "isobutyl"))
+    ]
+    return (
+        len(cations(_PROPENE)) == len(cations(_ISOBUTENE)) == 2
+        and markovnikov(_PROPENE, _CATIONS["isopropyl"])
+        and not markovnikov(_PROPENE, _CATIONS["n-propyl"])
+        and markovnikov(_ISOBUTENE, _CATIONS["tert-butyl"])
+        and gaps[0] > quantity("50 kJ/mol")
+        and gaps[1] > quantity("100 kJ/mol")
+        and end_with_more_hydrogens(2, 1) == 0
+    )
+
+
+@theorem
+def two_cations_of_the_same_kind_leave_pentene_without_a_choice():
+    """2-pentene gives 2-pentyl and 3-pentyl, both secondary: counting hydrogens (1 and 1) ties.
+
+    This program has no energy for either cation, so the law keeps out of it. No measured split
+    of 2- and 3-bromopentane is claimed: the figures that were once quoted here could not be
+    opened at a source, and were removed.
+    """
+    both = cations(_PENTENE)
+    return (
+        len(both) == 2
+        and end_with_more_hydrogens(1, 1) is None
+        and not markovnikov.applies(_PENTENE, both[0])
+    )
+
+
+@theorem
+def trifluoropropene_adds_bromide_against_the_hydrogen_rule():
+    """The rule puts H+ on the end with more hydrogens; CF3CH=CH2 gives CF3CH2CH2Br instead.
+
+    The CF3 group pulls electrons from the carbon next to it, so the cation there is the worse one.
+    Reported: HBr with 3,3,3-trifluoropropene and AlBr3 at 100 C gave CF3CH2CH2Br in 35 percent
+    yield (Henne and Kaye 1950; known to this program only from a patent that describes it, since
+    the paper itself was not opened). Ultraviolet light also gives it, but that is a radical
+    road. The claim is one product against the rule, not that the cation is the cause. No energy
+    of either cation is listed here, so only the outcome is held against the rule, and the law
+    keeps out of it.
+    """
+    next_to_cf3 = ion(C(F * 3) - C(H, charge=1) - _CH3)
+    away = ion(C(F * 3) - C(H * 2) - C(H * 2, charge=1))
+    seen = molecule(C(F * 3) - C(H * 2) - C(H * 2) - Br)
+    rule_makes = [_first(f) for f in _add_halide(_BROMIDE, next_to_cf3)]
+    both = cations(_TRIFLUOROPROPENE)
+    made = [_first(f) for f in _add_halide(_BROMIDE, away)]
+    return (both == [next_to_cf3, away] or both == [away, next_to_cf3]) and (
+        end_with_more_hydrogens(1, 2) == 1
+        and rule_makes != made
+        and made == [seen]
+        and not markovnikov.applies(_TRIFLUOROPROPENE, away)
+    )
+
+
+# Substitution: one step, or through a cation.
+_coming, _carbon, _leaving = site(O, charge=-1), site(C, joined=4), site(Cl, Br, I)
+one_step = mechanism(
+    (_coming, _carbon - _leaving),
+    arrow(_coming, _coming - _carbon),
+    arrow(_carbon - _leaving, _leaving),
+    flips=_carbon,
+)
+_split_carbon, _split_leaving = site(C, joined=4), site(Cl, Br, I)
+_ionise = mechanism(
+    (_split_carbon - _split_leaving,), arrow(_split_carbon - _split_leaving, _split_leaving)
+)
+
+
+def _joined(nucleophile, cation):
+    """The nucleophile gives a pair to the cation."""
+    giver, taker = site(O, charge=-1), site(C, charge=1)
+    return mechanism((giver, taker), arrow(giver, giver - taker))(nucleophile, cation)
+
+
+def through_a_cation(halide):
+    """The other road: the halide leaves with its pair, then hydroxide joins the cation."""
+    (split,) = _ionise(halide)
+    cation = next(s for s in split.products.amounts if charge(s) == 1)
+    return [_first(found) for found in _joined(_HYDROXIDE, cation)]
+
+
+# The one-step road has to meet both molecules, so its rate should double with either. No theorem
+# here says so: the only table of rates that could be opened is a teaching one, whose four rates
+# are exactly 1 : 2 : 2 : 4, and fitting that proves nothing. The papers with measured rates could
+# not be opened (one is Moelwyn-Hughes, Proc. R. Soc. A 196, 540, 1949, on methyl halides).
+
+
+def _butanol(turn):
+    """2-butanol with its hand, if any."""
+    return molecule(C(H, _CH3, C(H * 2) - _CH3, O - H, turn=turn))
+
+
+@theorem
+def the_two_roads_treat_a_hand_differently():
+    """One step flips the hand on the carbon; through a cation it is lost."""
+    start = molecule(C(H, _CH3, C(H * 2) - _CH3, Br, turn=clockwise))
+    (flipped,) = one_step(_HYDROXIDE, start)
+    (lost,) = through_a_cation(start)
+    return _first(flipped) == _butanol(anticlockwise) and lost == _butanol(None)
+
+
+# Relative rates, ethyl bromide = 1. March, Advanced Organic Chemistry, 7th ed., section 10.G.i:
+# one step, "methyl halide reacts 30 times faster than ethyl, whereas isopropyl halides react
+# 40 times slower"; through a cation, "isopropyl bromide reacts 11.6 times faster than
+# bromoethane in water at 50 degrees Celsius, and tert-butyl bromide 1.2e6 times faster". The
+# one-step numbers name no solvent and no halide there, and the others are for bromides in water
+# at 50 C, so the two columns are not from one solvent and are compared only in direction.
+# The source gives no uncertainty: each number is given one unit in its last digit (for "30
+# times" and "40 times slower", that is 30(1) and 1/40 = 0.025(1)). Ethyl is the reference, so it
+# is exactly 1. March also says that primary substrates, ethyl bromide in water among them, go
+# by the one-step road, so the second column is the rate of solvolysis relative to ethyl, and
+# the isopropyl figure may include some one-step reaction (in 60 percent ethanol, March gives
+# a ratio under 2 for isopropyl against ethyl).
+_MARCH = (
+    "March, Advanced Organic Chemistry, 7th ed., 10.G.i, schoolbag.info/chemistry/organic/88.html"
+)
+_ONE_STEP = {"methyl": "30(1)", "ethyl": None, "isopropyl": "0.025(1)"}
+_THROUGH_CATION = {"ethyl": None, "isopropyl": "11.6(1)", "tert-butyl": "1.2(1)e6"}
+
+
+def relative_rate(road, name):
+    """The speed of a halide of this alkyl group, ethyl being exactly 1.
+
+    One step: March names no halide or solvent. Cation: bromides in water at 50 degrees Celsius.
+    """
+    table = {"one step": _ONE_STEP, "cation": _THROUGH_CATION}.get(road)
+    if table is None or name not in table:
+        listed = f"one step: {sorted(_ONE_STEP)}, cation: {sorted(_THROUGH_CATION)}"
+        raise ChemError(f"no rate for {name} by '{road}' ({listed})")
+    return exact(1) if table[name] is None else measured(table[name], _MARCH)
+
+
+def _measured_on_both_roads(fewer, more):
+    """Both alkyl groups have a rate on both roads, and `more` has more carbons by the carbon."""
+    return (
+        fewer in _ONE_STEP
+        and more in _ONE_STEP
+        and fewer in _THROUGH_CATION
+        and more in _THROUGH_CATION
+        and _a_step_of_the_ladder(fewer, more)
+    )
+
+
+@law(when=_measured_on_both_roads)
+def the_roads_run_in_opposite_orders(fewer, more):
+    """More carbons beside the carbon slow the one-step road and speed the road through a cation.
+
+    Direction only: the two columns come from different solvents (one-step, none named; cation,
+    bromides in water at 50 degrees Celsius), so their sizes are not compared.
+    """
+    return relative_rate("one step", more) < relative_rate("one step", fewer) and relative_rate(
+        "cation", more
+    ) > relative_rate("cation", fewer)
+
+
+@theorem
+def ethyl_and_isopropyl_run_opposite_and_the_cation_road_follows_the_cation():
+    """Ethyl to isopropyl: 40 times slower in one step, 11 times faster by a cation.
+
+    The rate through a cation rises in the order of the cations' steadiness (ethyl, isopropyl,
+    tert-butyl), while the one-step rate falls from methyl to isopropyl. The two columns come from
+    different solvents (the one-step has none named; the cation road is in water at 50 degrees
+    Celsius), so only their directions are set side by side, not their sizes. Tert-butyl has no
+    one-step rate: it does not go that way.
+    """
+    steadier = [hydride_affinity(n) for n in ("ethyl", "isopropyl", "tert-butyl")]
+    faster = [relative_rate("cation", n) for n in ("ethyl", "isopropyl", "tert-butyl")]
+    return (
+        the_roads_run_in_opposite_orders("ethyl", "isopropyl")
+        and not the_roads_run_in_opposite_orders.applies("isopropyl", "tert-butyl")
+        and not the_roads_run_in_opposite_orders.applies("methyl", "ethyl")
+        and steadier[0] > steadier[1] > steadier[2]
+        and faster[0] < faster[1] < faster[2]
+        and relative_rate("one step", "methyl") > relative_rate("one step", "ethyl")
+    )
+
+
+def _refused(call, *words):
+    """Whether the call raises a ChemError that says all of the words."""
+    try:
+        call()
+    except ChemError as error:
+        return all(word in str(error) for word in words)
+    return False
+
+
+@theorem
+def things_that_make_no_sense_are_refused():
+    """tert-butyl has no one-step rate, an unlisted radical has no energy, and counts are whole."""
+    return (
+        _refused(lambda: relative_rate("one step", "tert-butyl"), "no rate for tert-butyl")
+        and _refused(lambda: cation_energy("phenyl"), "no radical is listed for phenyl")
+        and _refused(lambda: hydride_affinity("n-propyl"), "no parent molecule")
+        and _refused(lambda: end_with_more_hydrogens(-1, 2), "whole numbers from 0 up")
+        and _refused(lambda: end_with_more_hydrogens("two", 1), "whole numbers from 0 up")
+    )
+
+
+def _land_on_a_face(reach):
+    """Release 5000 nucleophiles on a box round a flat cation and see which face they reach.
+
+    The carbon sits at the middle of a cubic lattice, with its groups on the four sites beside it
+    in the plane. A nucleophile steps at random, and stays where it is when a step would take it
+    into the carbon, a group, or out of a box `reach` sites each way. It ends
+    on the site above or below the carbon. The share that end below is returned. Four groups
+    stand for three, so this says how access works, not how a real cation is built.
+    """
+    draw, walkers, below = _Random(11), 5000, 0
+    blocked = {(0, 0, 0), (1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0)}
+    moves = [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)]
+    for _ in range(walkers):
+        while True:
+            x, y, z = (draw.randrange(-reach, reach + 1) for _ in range(3))
+            if max(abs(x), abs(y), abs(z)) == reach:
+                break
+        while abs(z) != 1 or x or y:
+            dx, dy, dz = moves[draw.randrange(6)]
+            now = (x + dx, y + dy, z + dz)
+            if max(abs(now[0]), abs(now[1]), abs(now[2])) <= reach and now not in blocked:
+                x, y, z = now
+        below += z == -1
+    return exact(below) / walkers
+
+
+def _open_on_both_faces(reach):
+    """The box is two or three sites each way, the sizes that were run."""
+    return isinstance(reach, int) and not isinstance(reach, bool) and 2 <= reach <= 3
+
+
+@reduction(of=_land_on_a_face, tried=[2, 3], within=exact("0.04"), when=_open_on_both_faces)
+def inverted_share(reach):
+    """A flat cation open on both faces is taken from each side as often: the share is a half.
+
+    The raw run is a random walk in a box that is the same above and below, so it must give a half,
+    within its noise. Comparing the two checks the program and not nature. What nature does is in
+    the next theorem, and it is not quite a half.
+    """
+    return exact(1) / 2
+
+
+# Mauger, M.Phil. thesis, Bedford College, London, 1967 (opened; an OCR text): (-)-1-phenylethyl
+# chloride in aqueous dioxan gave 1-phenylethanol with this much net inversion. For 70 and 60
+# percent dioxan the results table gives 6.0 and 6.5 (the summary text 6.59 for the second). For
+# 50 percent the results table and the summary text give 10.5, and the table of polarimetric rates
+# gives 10.3. Recomputing from its rotations (+1.95 degrees for the alcohol, -55.14 for the
+# chloride, 154 for the chloride's own, so 5.45 degrees at its purity; the other two rows give
+# a rotation of about 52.6 for the pure alcohol) makes 10.4, between the two. So 10.4 is used, with
+# a bound that holds both printed values, and the three are one unit in the last digit or more.
+_MAUGER = (
+    "E. Mauger, thesis, Bedford College 1967, results tables, repository.royalholloway.ac.uk/"
+    "items/df9b24c2-c629-403f-bcad-9c2f07ea4eec/1"
+)
+_NET_INVERSION = {70: "0.060(5)", 60: "0.065(5)", 50: "0.104(2)"}
+
+
+def inverted_share_seen(dioxan_percent):
+    """The share of 1-phenylethanol made with inverted hands: (1 + net inversion) / 2."""
+    if dioxan_percent not in _NET_INVERSION:
+        raise ChemError(
+            f"measured at {sorted(_NET_INVERSION)} percent dioxan, not {dioxan_percent}"
+        )
+    return (1 + measured(_NET_INVERSION[dioxan_percent], _MAUGER)) / 2
+
+
+@theorem
+def a_cation_that_waits_in_a_pair_gives_a_little_more_inversion_than_half():
+    """1-phenylethyl chloride gives 53 to 55 percent inverted, not 50.
+
+    Measured in 70, 60 and 50 percent aqueous dioxan: 6.0, 6.5 and 10.4 percent net inversion
+    (Mauger 1967, M.Phil. thesis; it prints 10.5 in its results table and 10.3 in its table of
+    rates for the last, and 10.4 is what the rotations give). A free cation would give 50. The
+    usual reading is an ion pair that still shields one face (Winstein); this does not test it.
+    """
+    shares = [inverted_share_seen(p) for p in (70, 60, 50)]
+    return (
+        all(share > exact("1/2") for share in shares)
+        and all(share < exact("0.56") for share in shares)
+        and not agrees(shares[0], inverted_share(2), within=exact("0.01"))
+        and inverted_share.applies(2)
+        and not any(inverted_share.applies(r) for r in (0, 1, -2, 4, exact("5/2")))
+    )
+
+
+# A hydride shifts to the next carbon when the cation there is steadier.
+_hydrogen, _beside, _charged = site(H), site(C), site(C, charge=1)
+_shift = mechanism(
+    (_hydrogen - _beside - _charged,), arrow(_hydrogen - _beside, _hydrogen - _charged)
+)
+
+
+def shifted(cation):
+    """Every cation that one hydride shift can make from this one."""
+    return [_first(found) for found in _shift(cation)]
+
+
+def _both_energies_known(before, after):
+    """A measured energy is listed for both cations."""
+    return energy_of(before) is not None and energy_of(after) is not None
+
+
+@law(when=_both_energies_known)
+def a_hydride_shift_goes_to_the_steadier_cation(before, after):
+    """A hydrogen moves to the cation next to it if that leaves a cation of lower energy.
+
+    The shift is possible if the arrows allow it; the law says which of two possible shifts goes.
+    It says the direction of the drop, not that the first cation lives long enough to shift: a
+    primary cation is not a minimum, and may reach the steadier one with no barrier at all.
+    """
+    return after in shifted(before) and energy_of(after) < energy_of(before)
+
+
+@theorem
+def the_primary_ion_of_the_threshold_drops_to_secondary_or_tertiary_and_not_back():
+    """A hydride shift from the threshold primary ions drops 80 and 141 kJ/mol, not back.
+
+    n-propyl to isopropyl gives off about 80 kJ/mol, isobutyl to tert-butyl 141. These primary
+    ions are not minima. In Sandbeck, Markewich and East (J. Org. Chem. 2016, 81, 1410, opened;
+    hexyl ions, computed) the closed primary structures are transition states. A study of C3H7+
+    (J. Chem. Soc. Perkin 2, 2002, b107756b) is reported to find no minimum for 1-propyl; that
+    was seen only in a search summary. Nothing is computed or checked here for isobutyl. The
+    energies here are those at the ionisation threshold of the radical, which is at or above the
+    lowest ion the radical can make, so each gap is an upper bound for that ion, and what this
+    shows is the direction of the drop, not a step with a barrier.
+    """
+    nprop, iprop = _CATIONS["n-propyl"], _CATIONS["isopropyl"]
+    isobutyl, tbutyl = _CATIONS["isobutyl"], _CATIONS["tert-butyl"]
+    return (
+        a_hydride_shift_goes_to_the_steadier_cation(nprop, iprop)
+        and a_hydride_shift_goes_to_the_steadier_cation(isobutyl, tbutyl)
+        and not a_hydride_shift_goes_to_the_steadier_cation(iprop, nprop)
+        and not a_hydride_shift_goes_to_the_steadier_cation(tbutyl, isobutyl)
+        and energy_of(nprop) - energy_of(iprop) > quantity("50 kJ/mol")
+        and energy_of(isobutyl) - energy_of(tbutyl) > quantity("100 kJ/mol")
+        and not a_hydride_shift_goes_to_the_steadier_cation.applies(
+            nprop, ion(C(F * 3) - C(H, charge=1) - _CH3)
+        )
+    )

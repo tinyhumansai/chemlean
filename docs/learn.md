@@ -94,6 +94,40 @@ def compare_them():
 
 Leave out a hydrogen and the checker notices that an atom is missing a bond.
 
+## Let a molecule react
+
+Chemists draw reactions with curly arrows, which show where electrons go. A `site` is an atom that takes
+part, an `arrow` moves a pair of electrons, and a `mechanism` is the two together. Here a base takes a
+hydrogen, bromine leaves, and a double bond forms between two carbons:
+
+```python
+from chemlean import *
+
+base, hydrogen, near, far, leaving = site(O, charge=-1), site(H), site(C), site(C), site(Br)
+elimination = mechanism(
+    (base, hydrogen - near - far - leaving),
+    arrow(base, base - hydrogen),
+    arrow(hydrogen - near, near - far),
+    arrow(far - leaving, leaving),
+)
+
+hydroxide = ion(O(H, charge=-1))
+bromide = molecule(C(H * 3) - C(H, Br) - C(H * 2) - C(H * 3))
+ways = elimination(hydroxide, bromide)
+
+assert len(ways) == 2
+
+
+@main
+def see_where_the_double_bond_can_go():
+    for way in ways:
+        for product in way.products.amounts:
+            print(write_smiles(product))
+```
+
+Nothing says what comes out. The charges and bonds follow from the arrows. It finds both places for the
+double bond, and not which one forms more. That depends on energy, which the library has laws for.
+
 ## Use units
 
 A quantity is a number with a unit. Units follow along in every step, and adding joules to kelvin

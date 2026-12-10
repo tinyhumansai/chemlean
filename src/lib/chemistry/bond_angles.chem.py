@@ -136,9 +136,9 @@ def _rested(centre, neighbours, charge, start):
     # First feel both ways, which also tells how stiff each number is.
     level, slopes, bends = energy(now), [], []
     for i, kind in enumerate(kinds):
-        ahead, behind, nudge = nudged(i, 1), nudged(i, -1), _NUDGES[kind]
-        slopes.append((ahead - behind) / (2 * nudge))
-        bends.append(abs(ahead + behind - 2 * level) / nudge**2)
+        forth, behind, nudge = nudged(i, 1), nudged(i, -1), _NUDGES[kind]
+        slopes.append((forth - behind) / (2 * nudge))
+        bends.append(abs(forth + behind - 2 * level) / nudge**2)
     back = [
         [_near(1 / b) if i == j else exact(0) for j in range(len(now))] for i, b in enumerate(bends)
     ]
@@ -149,12 +149,20 @@ def _rested(centre, neighbours, charge, start):
             return placed(now)
         step = [_near(x / max(longest, 1)) for x in step]
         now = [x + y for x, y in zip(now, step, strict=True)]
-        before, level, slopes = slopes, energy(now), []
+        before, slopes = slopes, []
+        try:
+            level = energy(now)
+            ahead = [nudged(i, 1) for i in range(len(now))]
+        except ChemError as problem:
+            raise ChemError(
+                f"on the way to rest, {problem}. Here the nuclei choose the places, so "
+                "give a `start` nearer its shape"
+            ) from problem
         for i, kind in enumerate(kinds):
             # One side is enough now. The stiffness at the start corrects for most of the rest, and
             # what remains is a small part of a nudge.
             nudge = _NUDGES[kind]
-            slopes.append((nudged(i, 1) - level) / nudge - bends[i] * nudge / 2)
+            slopes.append((ahead[i] - level) / nudge - bends[i] * nudge / 2)
         change = [x - y for x, y in zip(slopes, before, strict=True)]
         back = _learned(back, step, change)
     raise ChemError("these nuclei did not come to rest in 40 steps; give them another `start`")
