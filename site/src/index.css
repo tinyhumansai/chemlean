@@ -121,6 +121,22 @@
     color: #fff;
   }
 }
+/* The one filled button in the hero. It turns with the solution. */
+.hero-join {
+  background: #fff;
+  color: #4f1263;
+
+  &:hover {
+    background: color-mix(in srgb, #fff 85%, transparent);
+  }
+  .hero[data-clear="true"] & {
+    background: #4f1263;
+    color: #fff;
+  }
+  .hero[data-clear="true"] &:hover {
+    background: color-mix(in srgb, #4f1263 85%, transparent);
+  }
+}
 /* What the checker says, as a strip along the bottom of the vessel. */
 .hero-says {
   background: color-mix(in srgb, #1e0529 32%, transparent);

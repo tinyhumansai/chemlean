@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 import repository from "virtual:repository"
 
 import { Code } from "@/components/code"
+import { Discord } from "@/components/discord"
 import { DoubleSlit } from "@/components/double-slit"
 import { Hero } from "@/components/hero"
 import { Button } from "@/components/ui/button"
@@ -86,6 +87,9 @@ export default function Home() {
           Write down chemistry, physics, or quantum mechanics, and Chemlean
           checks whether it holds.
         </p>
+        <Discord className="hero-join mt-6 h-12 gap-2.5 px-6 text-base [&_svg]:size-5">
+          Join the Discord
+        </Discord>
       </Hero>
 
       <div className="mx-auto w-full max-w-6xl px-5 sm:px-8">

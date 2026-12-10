@@ -1,9 +1,10 @@
 import { MenuIcon, XIcon } from "lucide-react"
 import { type ReactNode, useState } from "react"
 
+import { Discord } from "@/components/discord"
 import { Logo } from "@/components/logo"
 import { Search } from "@/components/search"
-import { DISCORD, GITHUB, SECTIONS, to } from "@/lib/site"
+import { GITHUB, SECTIONS, to } from "@/lib/site"
 import { cn } from "@/lib/utils"
 
 const MAIN = [
@@ -19,11 +20,7 @@ const quiet =
 
 function Bar({ path }: { path: string }) {
   const [open, setOpen] = useState(false)
-  const links = [
-    ...MAIN,
-    { title: "Discord", href: DISCORD },
-    { title: "GitHub", href: GITHUB },
-  ].map(({ title, href }) => (
+  const links = [...MAIN, { title: "GitHub", href: GITHUB }].map(({ title, href }) => (
     <a
       key={title}
       href={href}
@@ -46,10 +43,13 @@ function Bar({ path }: { path: string }) {
         </a>
         <nav aria-label="Main" className="hidden flex-1 gap-5 md:flex">
           {links.slice(0, MAIN.length)}
-          <span className="ml-auto flex gap-5">{links.slice(MAIN.length)}</span>
+          <span className="ml-auto">{links.slice(MAIN.length)}</span>
         </nav>
         <div className="flex items-center gap-2 max-md:ml-auto">
           <Search />
+          <Discord className="h-9 px-3 text-[0.9375rem] max-md:hidden">
+            Discord
+          </Discord>
           <button
             className="rounded-lg border p-2 md:hidden"
             aria-expanded={open}
@@ -70,6 +70,7 @@ function Bar({ path }: { path: string }) {
           className="grid gap-3 border-t px-5 py-4 text-lg md:hidden"
         >
           {links}
+          <Discord className="mt-1 h-11 text-base">Join the Discord</Discord>
         </nav>
       )}
     </header>
