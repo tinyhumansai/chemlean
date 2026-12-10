@@ -458,7 +458,12 @@ def test_a_flat_molecule_has_the_same_energy_when_it_is_turned() -> None:
     orbitals = use("molecular_orbitals")
     flat = [(0, 0, 0), (exact("1.5"), 0, 1), (exact("-1.5"), 0, 1)]
     tilted = [
-        (x * 3 / 5 + z * 16 / 25, z * 3 / 5 - x * 16 / 25, (x + z) * 12 / 25) for x, _, z in flat
+        (
+            (x * 12 - z * 9) / exact(25),
+            (x * 3 + z * 4) / exact(5),
+            (x * 16 - z * 12) / exact(25),
+        )
+        for x, _, z in flat
     ]
     water = [orbitals.Molecule(list(zip((O, H, H), p, strict=True))) for p in (flat, tilted)]
     assert len(water[0]._sides()) == 2

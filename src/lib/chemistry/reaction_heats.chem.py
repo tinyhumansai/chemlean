@@ -194,7 +194,7 @@ def heat(r, dodging=True, wide=True):
     Its bound covers rounding and the measured swings only. The true heat was 4 to 14 kJ/mol away
     in five reactions, so do not trust the direction of a smaller heat.
 
-    A large molecule takes long: carbon dioxide about two minutes, and the others up to half a minute.
+    A large molecule takes long: carbon dioxide about two minutes, and the others up to half of one.
     """
     return heat_for_still_nuclei(r, dodging, wide) + _change(r, swinging)
 
