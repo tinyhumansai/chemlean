@@ -5,6 +5,10 @@ their gravity turns the arm by a few millimetres. How stiff the wire is follows 
 arm swings. So the pull of the lead is known, and with it the strength of gravity and the mass of
 the Earth. All 29 results are here (Phil. Trans. R. Soc. 88, 469).
 
+The instrument is also built here, and left to swing: an arm on a wire, pulled by the wire and by
+two balls of lead, followed second by second while the balls are moved from one side to the other.
+It is read as Cavendish read his, by the points where the arm turns back.
+
 They also hold a slip: Cavendish gives 5.48 as the mean, but his own numbers give 5.448.
 """
 
@@ -14,6 +18,7 @@ constants = use("constants")
 mechanics = use("mechanics")
 orbits = use("orbits")
 oscillations = use("oscillations")
+simulation = use("simulation")
 
 inch, grain = quantity("2.54 cm"), quantity("64.79891 mg")
 water = quantity("1 g/cm^3")
@@ -87,6 +92,69 @@ mean_density = sum(printed) / len(printed)
 spread = sqrt(sum((x - mean_density) ** 2 for x in printed) / (len(printed) - 1))
 
 
+# The instrument, left to swing. The wire is as stiff as it must be for a swing of 7 minutes.
+free_swing = quantity("423 s")
+wire = simulation.middle(stiffness(free_swing))
+attraction = simulation.middle(
+    constants.gravitational * lead_ball * small_ball * aim * extra_pull
+)
+second = quantity("1 s")
+
+
+def swing_from(place, side, minutes):
+    """The place of a small ball at every 2 seconds, with the lead on one side (1 or -1).
+
+    Two things pull at it: the wire, more the further it is turned, and the lead, more the nearer
+    it is. Air takes a little from each swing.
+    """
+    loss = moving / quantity("2 h")
+
+    def rule(state):
+        where, speed = state
+        lead = side * attraction / (apart - side * where) ** 2
+        return speed, (lead - wire * where - loss * speed) / moving
+
+    start = (place, 0 * place / second)
+    return [state[0] for state in simulation.follow(rule, start, 2 * second, 30 * minutes)]
+
+
+def turning_points(places):
+    """Where the arm turns back, and when, as somebody sees who watches the pointer."""
+    return [
+        (2 * second * i, places[i])
+        for i in range(1, len(places) - 1)
+        if (places[i] - places[i - 1]) * (places[i + 1] - places[i]) <= 0 * places[0] ** 2
+    ]
+
+
+def resting_place(turns):
+    """The point about which the arm swings, from three turns in a row, as he worked it out."""
+    (_, a), (_, b), (_, c) = turns[:3]
+    return (a + 2 * b + c) / 4
+
+
+at_first = turning_points(swing_from(0 * apart, -1, 40))
+then = turning_points(swing_from(resting_place(at_first), 1, 40))
+seen_motion = (resting_place(then) - resting_place(at_first)) * pointer / arm / (inch / 20)
+seen_swing = (then[3][0] - then[0][0]) / 3
+found_here = gravity_constant(seen_motion / 2, seen_swing)
+
+
+@theorem
+def the_swinging_arm_moves_as_far_as_his_did():
+    """By about 6 twentieths of an inch when the lead goes round, with gravity as known today."""
+    his = [2 * divisions for divisions, swing, _ in runs if swing < 600 * second]
+    return min(his) < seen_motion < max(his) and quantity("6.9 min") < seen_swing < quantity(
+        "7.3 min"
+    )
+
+
+@theorem
+def his_way_of_reading_it_gives_gravity_back():
+    """To 2%, which is what he left out for small swings: the lead pulls harder when nearer."""
+    return abs(found_here / constants.gravitational - 1) < exact("0.02")
+
+
 @theorem
 def his_29_densities_follow_from_what_he_saw():
     """Newton and the swings give each number in his last column, to 1%."""
@@ -129,3 +197,5 @@ mass_of_earth = constants.standard_gravity * quantity("6371 km") ** 2 / strength
 print(f"strength of gravity: {float(strength.value):.3e} m^3 kg^-1 s^-2")
 print(f"mass of the Earth:   {float(mass_of_earth.value):.2e} kg")
 print(f"density:             {float(mean_density):.3f} times that of water")
+print(f"built here: the arm moves {float(seen_motion.value):.2f} divisions, and one swing takes")
+print(f"{float(seen_swing.to('min')):.2f} minutes, so gravity is {float(found_here.value):.3e}")

@@ -180,8 +180,8 @@ def with_that_energy_the_front_follows_the_photographs():
     """It is within 2.6% of those from 0.4 to 4.6 ms, about what shells of 1 m allow.
 
     Of the others, the one at 20 m is 7% off, and the late ones up to 6%. On their own these need
-    only 14 to 15 kilotons. So a fixed energy in simple air is not the whole story: the early ball is
-    still heavy with the tower, and very hot air stores heat in ways left out here.
+    only 14 to 15 kilotons. So a fixed energy in simple air is not the whole story. The early ball
+    was heavy with the tower, and very hot air stores heat in ways left out here.
     """
     first, *middle_ones = off(refollowed)
     late_ones = middle_ones[-5:]

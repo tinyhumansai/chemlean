@@ -4,8 +4,10 @@ A drop falls in air, slowly. A voltage pulls it up again, and it takes a new spe
 catches or loses a charge. These are the times that Millikan printed for his drop number 6, which he
 watched for 45 minutes. The program finds the charge without being told what it should be.
 
-It comes out 0.6% too small, as it did for Millikan, whose one poor number was how sticky air is.
-With a better value for that and nothing else changed, the error is almost gone.
+To see that this is no trick, it also makes drops of its own. Each is pulled by its weight and the
+field, is slowed by air, trembles as molecules hit it, and picks up charges by chance, while somebody
+with a slightly unsteady hand stops a clock. The same analysis then has to find the charge that was
+put in, also in a world where it is different, and has to notice if there is no smallest charge.
 """
 
 from itertools import pairwise
@@ -13,8 +15,12 @@ from itertools import pairwise
 from chemlean import *
 
 constants = use("constants")
+diffusion = use("diffusion")
 fluids = use("fluids")
+simulation = use("simulation")
 viscous_flow = use("viscous_flow")
+
+middle = simulation.middle
 
 distance, plate_gap = quantity("10.21 mm"), quantity("16 mm")
 voltage = quantity("5085.0 V")  # The mean of 5088.8 V at the start and 5081.2 V at the end.
@@ -46,13 +52,100 @@ rises = """
 """
 rise_times = [average(row) for row in rises.split(";")]
 
-# Drag grows with speed. So the charge goes as the speed up plus the speed down, whatever the drop
-# weighs and whatever air is like.
-pulls = [distance / fall_time + distance / rise for rise in rise_times]
-jumps = [abs(a - b) for a, b in pairwise(pulls)]
-smallest = min(jumps)
-counts = [round((pull / smallest).value) for pull in pulls]
-unit = sum(pulls) / sum(counts)
+
+
+class Reading:
+    """What the times of one drop tell. Nothing here knows the charge of the electron."""
+
+    def __init__(self, fall_time, rise_times):
+        """Drag grows with speed. So charge goes as the speed up plus the speed down.
+
+        That holds whatever the drop weighs and however sticky air is. The smallest jump between two
+        charges that follow each other is taken as one unit, and the mean over all makes it precise.
+        """
+        self.fall_time = fall_time
+        self.pulls = [distance / fall_time + distance / rise for rise in rise_times]
+        self.jumps = [abs(a - b) for a, b in pairwise(self.pulls)]
+        smallest = min(self.jumps)
+        self.counts = [round((pull / smallest).value) for pull in self.pulls]
+        self.unit = sum(self.pulls) / sum(self.counts)
+
+    @property
+    def misses(self):
+        """How far each charge is from a whole number of units."""
+        return [
+            abs(pull / self.unit - count_)
+            for pull, count_ in zip(self.pulls, self.counts, strict=True)
+        ]
+
+    def radius(self, viscosity):
+        """The size of the drop, from how fast it falls: its weight in air is equal to the drag."""
+        speed = distance / self.fall_time
+        slips = viscous_flow.slip(path_over_radius)
+        return sqrt(9 * viscosity * speed / (2 * gravity * (oil - air) * slips))
+
+    def charge(self, viscosity):
+        """The charge of one unit. The field lifts it with the drag that its share of speed makes."""
+        drag = viscous_flow.slow_drag(viscosity, self.radius(viscosity), self.unit)
+        return drag / viscous_flow.slip(path_over_radius) / field
+
+
+drop = Reading(fall_time, rise_times)
+first, better = drop.charge(millikan_viscosity), drop.charge(better_viscosity)
+
+# A drop made here. It is as large as his, in the same air and field.
+size, sticky, room = quantity("2.76 um"), quantity("1.83e-5 Pa s"), quantity("296 K")
+drag_per_speed = middle(
+    viscous_flow.slow_drag(sticky, size, quantity("1 m/s"))
+    / quantity("1 m/s")
+    / viscous_flow.slip(path_over_radius)
+)
+pulled_down = middle((oil - air) * 4 * pi / 3 * size**3 * gravity)
+tick = quantity("0.1 s")
+trembling = middle(
+    sqrt(diffusion.mean_square(diffusion.spread_rate(room, drag_per_speed), tick))
+)
+unsteady = quantity("0.035 s")  # Of the hand on the clock.
+
+
+def trip(force, dice):
+    """Let the drop move between the two lines, tick by tick, and stop the clock."""
+    steady = middle(abs(force) / drag_per_speed) * tick
+    place, ticks = 0 * distance, 0
+    while place < distance:
+        last = steady + trembling * dice.scatter()
+        place, ticks = place + last, ticks + 1
+    return (ticks - (place - distance) / last) * tick + unsteady * dice.scatter()
+
+
+def watch(charge_steps, dice):
+    """Watch a made drop for as long as Millikan did, and give what the times tell."""
+    falls = [trip(pulled_down, dice) for _ in range(23)]
+    rises = [trip(charge_ * field - pulled_down, dice) for charge_ in charge_steps]
+    return Reading(sum(falls) / 23, rises)
+
+
+def whole_charges(unit_charge, dice):
+    """Charges that the drop has in turn, after catching or losing a few units each time."""
+    number, found = 18, []
+    for _ in range(13):
+        step = (1 + dice.below(7)) * (1 if dice.below(2) else -1)
+        number = number + step if 16 <= number + step <= 26 else number - step
+        number = min(max(number, 16), 26)
+        found.append(number * unit_charge)
+    return found
+
+
+def made(unit_charge, seed):
+    """Run the experiment in a world where this is the smallest charge."""
+    dice = simulation.Dice(seed)
+    return watch(whole_charges(unit_charge, dice), dice)
+
+
+ours = [made(middle(constants.elementary_charge), seed) for seed in (1, 2, 3)]
+heavier = made(quantity("2.1e-19 C"), seed=4)
+_dice = simulation.Dice(5)
+smooth = watch([(16 + 10 * _dice.share()) * quantity("1.6e-19 C") for _ in range(13)], _dice)
 
 
 @theorem
@@ -61,45 +154,54 @@ def charge_comes_in_whole_numbers():
 
     For numbers picked at random that has a chance of 0.2^13, or one in a billion.
     """
-    misses = [abs(pull / unit - count_) for pull, count_ in zip(pulls, counts, strict=True)]
-    return len(misses) == 13 and all(miss < exact("0.1") for miss in misses)
+    return len(drop.misses) == 13 and all(miss < exact("0.1") for miss in drop.misses)
 
 
 @theorem
 def the_drop_carried_the_numbers_of_charges_that_millikan_counted():
-    return counts == [18, 24, 17, 18, 21, 22, 17, 21, 24, 16, 25, 18, 20]
+    return drop.counts == [18, 24, 17, 18, 21, 22, 17, 21, 24, 16, 25, 18, 20]
 
 
 @theorem
 def each_change_is_a_whole_number_too():
     """It caught or lost from 1 to 9 at once, and never a part of one."""
-    steps = [jump / unit for jump in jumps]
+    steps = [jump / drop.unit for jump in drop.jumps]
     return all(abs(step - round(step.value)) < exact("0.1") for step in steps) and (
         {round(step.value) for step in steps} <= set(range(1, 10))
     )
 
 
-def drop_radius(viscosity):
-    """The size of the drop, from how fast it falls: its weight in air is equal to the drag."""
-    slips = viscous_flow.slip(path_over_radius)
-    speed = distance / fall_time
-    return sqrt(9 * viscosity * speed / (2 * gravity * (oil - air) * slips))
+@theorem
+def a_drop_reaches_its_speed_at_once():
+    """Followed from rest, it is within a millionth of its final speed after 2 milliseconds."""
+    weighs = oil * 4 * pi / 3 * size**3
+
+    def rule(state):
+        return ((pulled_down - drag_per_speed * state[0]) / weighs,)
+
+    speeds = simulation.follow(rule, (quantity("0 m/s"),), quantity("20 us"), 100)
+    return abs(speeds[-1][0] / (pulled_down / drag_per_speed) - 1) < exact("1e-6")
 
 
-def electron_charge(viscosity):
-    """The charge of one unit. The field lifts it with the drag that its share of speed makes."""
-    radius = drop_radius(viscosity)
-    drag = viscous_flow.slow_drag(viscosity, radius, unit) / viscous_flow.slip(path_over_radius)
-    return drag / field
+@theorem
+def the_analysis_finds_the_charge_that_was_put_in():
+    """In three runs with our charge, and in one with a charge that nature does not have."""
+    true = constants.elementary_charge
+    return all(abs(run.charge(sticky) / true - 1) < exact("0.01") for run in ours) and abs(
+        heavier.charge(sticky) / quantity("2.1e-19 C") - 1
+    ) < exact("0.01")
 
 
-first, better = electron_charge(millikan_viscosity), electron_charge(better_viscosity)
+@theorem
+def it_would_notice_if_charge_were_smooth():
+    """With charges of any size, some are far from every whole number."""
+    return any(miss > exact("0.2") for miss in smooth.misses)
 
 
 @theorem
 def the_drop_hangs_in_balance():
     """The weight, less what the air carries, is the drag. The drop is 5.5 micrometres wide."""
-    radius, slips = drop_radius(millikan_viscosity), viscous_flow.slip(path_over_radius)
+    radius, slips = drop.radius(millikan_viscosity), viscous_flow.slip(path_over_radius)
     volume = 4 * pi / 3 * radius**3
     lift = oil * volume * gravity - (
         viscous_flow.slow_drag(millikan_viscosity, radius, distance / fall_time) / slips
@@ -122,7 +224,7 @@ def his_error_was_the_viscosity_of_air():
     The charge known today lies within the error that the better viscosity leaves. If that
     viscosity is taken as it stands, what is left is 0.14%.
     """
-    true, as_it_stands = constants.elementary_charge, electron_charge(quantity("1.83006e-5 Pa s"))
+    true, as_it_stands = constants.elementary_charge, drop.charge(quantity("1.83006e-5 Pa s"))
     return (
         agrees(better, true)
         and exact("0.006") < 1 - first / true < exact("0.007")
@@ -130,7 +232,10 @@ def his_error_was_the_viscosity_of_air():
     )
 
 
-print(f"numbers of charges: {counts}")
+print(f"numbers of charges: {drop.counts}")
 print(f"with the viscosity of 1913: {float(first.value):.3e} C")
 print(f"with a better one:          {float(better.value):.3e} C")
 print(f"today:                      {float(constants.elementary_charge.value):.3e} C")
+for run in ours:
+    print(f"a drop made here:           {float(run.charge(sticky).value):.3e} C")
+print(f"made with 2.1e-19 C:        {float(heavier.charge(sticky).value):.3e} C")

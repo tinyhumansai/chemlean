@@ -6,6 +6,10 @@ have it; or, as Einstein says, space is curved as well as time, which doubles th
 
 Two teams went to Sobral in Brazil and to the island of Principe, on 29 May 1919 (Dyson,
 Eddington, and Davidson, Phil. Trans. R. Soc. A 220, 291).
+
+Here a ray is followed past the Sun under each rule, one small turn after another. Then seven stars
+are put where they stood that day, their light is sent past the Sun, and the plates are made and
+measured again a thousand times, with the errors of the real ones.
 """
 
 from chemlean import *
@@ -14,25 +18,56 @@ calculus = use("calculus")
 curved = use("curved_spacetime")
 einstein = use("einstein_equations")
 orbits = use("orbits")
+simulation = use("simulation")
 c = use("constants").speed_of_light
 
 sun, arcsecond = orbits.sun, curved.arcsecond
 
-# The path of light in the spacetime around the Sun, followed exactly past its edge.
-bend = curved.bend_from_path(sun.pull, sun.radius) / arcsecond
 
+def follow_past(pull, closest, rule, steps=400):
+    """The angle by which a ray is turned that comes this close to a mass.
 
-def fall_like_a_body(pull, closest):
-    """The turn of a body that passes at the speed of light, if it obeyed Newton.
-
-    Its path is a hyperbola, and the sine of half the turn is one over its eccentricity.
+    A path around a centre is told by 1 / distance, here `near`, which is 1 at the closest point.
+    Without a mass it bends as near'' = -near, a straight line, and it is at 0, endlessly far away, after
+    a quarter turn. `rule` adds what the mass does. How far the ray has turned when it gets to 0
+    is half of the answer, as it came in the same way.
     """
-    sine = 1 / (1 + closest * c**2 / pull)
-    return 2 * calculus.arctangent(sine / sqrt(1 - sine**2))
+    small = simulation.middle(pull / (c**2 * closest)).value
+    start, step = (exact(1), exact(0)), simulation.middle(pi / 2 / steps).value
+
+    def bending(state):
+        near, slope = state
+        return slope, -near + rule(small, near)
+
+    near, slope = simulation.follow(bending, start, step, steps)[-1]
+    return 2 * near / -slope
 
 
-newton = fall_like_a_body(sun.pull, sun.radius) / arcsecond
+def with_einstein(small, near):
+    """In the spacetime around a mass (Schwarzschild), light is pulled more where it is nearer."""
+    return 3 * small * near**2
 
+
+def with_newton(small, near):
+    """A body that passes at the speed of light, and falls as Newton says."""
+    return small / (1 + 2 * small)
+
+
+bend = follow_past(sun.pull, sun.radius, with_einstein) / arcsecond
+newton = follow_past(sun.pull, sun.radius, with_newton) / arcsecond
+
+# The seven stars on the plates from Sobral: where they stood from the middle of the Sun, in units
+# of 50 arcminutes (table I), and by how much they had moved, in arcseconds (section 19). The Sun
+# was 15.8 arcminutes in radius. Right ascension comes first, then declination.
+stars = {
+    11: ("-1.261 -0.160", "-0.19 0.16"),
+    5: ("-0.160 -1.107", "-0.29 -0.46"),
+    4: ("0.334 0.472", "-0.11 0.83"),
+    3: ("0.348 0.360", "-0.20 1.00"),
+    6: ("0.587 1.099", "0.10 0.57"),
+    10: ("0.860 1.321", "-0.08 0.35"),
+    2: ("1.079 -0.328", "0.95 -0.27"),
+}
 # The paper gives probable errors, which hold half of all results. A standard error is 1.48 times
 # that. These are in arcseconds, at the edge of the Sun.
 sobral = measured("1.98(18)", "Dyson et al. 1920, 4-inch lens: 1.98 with a probable error of 0.12")
