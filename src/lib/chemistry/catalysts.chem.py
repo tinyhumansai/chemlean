@@ -219,9 +219,9 @@ def _gases(*gases):
 
 
 def _first_gas_has_half_of_the_events(sticking, leaving, pressures):
-    """The first gas lands on at least half of the occasions on which any gas lands.
+    """The first gas lands on at least half of the occasions on which any gas lands, a limit of the dice and not of Langmuir's law.
 
-    That is a limit of the dice and not of Langmuir's law, which holds for any share. The dice
+    Langmuir's law holds for any share. The dice
     follow 117,000 events, and the first gas's share is a mean over them. When another gas makes
     most of the events, few are the first gas's, and that mean is noisy. Leaving the range claims
     nothing about the law.

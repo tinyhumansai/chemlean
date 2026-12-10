@@ -337,10 +337,11 @@ def solubility(ksp, cations, anions, added=_NONE):
 
 
 def _dilute_salt(dissolved, ksp, cations, anions, added, cation_charge, anion_charge):
-    """The ions of the salt and the added salt, which has a single charge on its other ion, are few.
+    """Concentrations stand in for activities to a tenth, by the law of Debye and Hueckel.
 
-    That is a tenth, by the law of Debye and Hueckel: for silver chloride the ionic strength is
-    under 0.0017 mol/L, less for charges above one.
+    That counts the ions of the salt and those of the added salt, which has a single charge on its
+    other ion. For silver chloride the ionic strength must be under 0.0017 mol/L, and it is less
+    for charges above one.
     """
     strength = (
         cations * dissolved * cation_charge**2
