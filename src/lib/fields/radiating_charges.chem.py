@@ -90,7 +90,7 @@ def larmor_power(charge_, acceleration, speed):
     """The power that a slow charge radiates while it accelerates, q^2 a^2 / (6 pi eps0 c^3).
 
     The speed does not enter. It only sets the range: at a fortieth of c the power is already
-    0.2% above this (across the motion) or 0.4% (along it), and at c / 10 it is up to 3% or 6%.
+    0.13% above this (pushed across the motion) or 0.19% (along it), and at c / 10 it is 2% or 3%.
     """
     return _larmor(charge_, acceleration)
 
@@ -250,7 +250,7 @@ _ring = quantity("3026 m")  # The effective bending radius of LEP, CERN-PH-EP/20
 @theorem
 def only_a_slow_charge_obeys_larmor():
     """At 0.6 c a push across the path radiates (5/4)^4 times Larmor's power, along it (5/4)^6."""
-    slow = larmor_power(_e, _push)
+    slow = larmor_power(_e, _push, _none)
     quick = _c * exact("3/5")
     across = lienard_power(_e, (quick, _none, _none), (_no_push, _push, _no_push))
     along = lienard_power(_e, (quick, _none, _none), (_push, _no_push, _no_push))
@@ -275,7 +275,7 @@ def a_charge_radiates_what_it_would_at_rest_with_its_proper_acceleration():
     stretch = _spacetime.gamma(sqrt(_dot(velocity, velocity)))
     along = _dot(velocity, push)
     proper = sqrt(stretch**4 * _dot(push, push) + stretch**6 * along**2 / _c**2)
-    return agrees(lienard_power(_e, velocity, push), larmor_power(_e, proper))
+    return agrees(lienard_power(_e, velocity, push), larmor_power(_e, proper, _none))
 
 
 @theorem
@@ -284,7 +284,7 @@ def the_pattern_adds_up_to_larmors_power():
     wedge = _calculus.integral(lambda x: _calculus.sine(x) ** 3, exact(0), pi)
     total = 2 * pi * wedge * pattern(_e, _push, pi / 2)
     return (
-        agrees(total, larmor_power(_e, _push))
+        agrees(total, larmor_power(_e, _push, _none))
         and agrees(pattern(_e, _push, exact(0)), quantity("0 W"))
         and pattern(_e, _push, pi / 4) < pattern(_e, _push, pi / 2)
     )
@@ -300,7 +300,9 @@ def the_far_field_of_a_swinging_dipole_is_a_light_wave():
     wave = _electromagnetism.plane_wave(field, wavelength)
     return agrees(
         pattern(_e, shake, pi / 2) / 2 / far**2, _electromagnetism.intensity(wave)
-    ) and agrees(dipole_power(moment, turning), larmor_power(_e, shake) / 2)
+    ) and agrees(
+        dipole_power(moment, turning), larmor_power(_e, shake, turning * quantity("1 nm")) / 2
+    )
 
 
 @theorem
