@@ -1,0 +1,490 @@
+"""Atoms with any number of electrons, from the equation of Schrodinger.
+
+The equation cannot be solved for more than one electron. Hartree and Fock found the best state
+in which each electron has an orbital of its own: every electron then moves in the average
+field of all others. Electrons with equal spins also keep apart, because they cannot share a
+place (exchange).
+
+Such a state has an energy that can be worked out with bounds, and by the rule of Ritz the true
+energy is below it. The search for the orbitals may therefore round as it likes. What it leaves
+out is how electrons dodge each other from moment to moment. That is about 1% of the energy,
+but it matters for small differences.
+
+Lengths are in Bohr radii and energies in hartrees. The nucleus is a still point, and electrons
+are slow, which is wrong by more than 1% from about 30 protons on.
+"""
+
+from math import factorial as _factorial
+from math import isqrt as _isqrt
+
+from chemlean import *
+
+_angular = use("angular_momentum")
+_isotopes = use("isotopes")
+_shells = use("shells")
+_trends = use("periodic_trends")
+_two = use("two_electrons")
+_variation = use("variation")
+_BITS, _ONE = _variation.BITS, _variation.ONE
+
+hartree = _two.hartree
+
+# An orbital is a mixture of functions r^(n-1) e^(-k r). Each row has the best energy known for
+# a state of this kind, and then n, the letter for l, and the values of k: Bunge, Barrientos, and
+# Bunge, At. Data Nucl. Data Tables 53, 113 (1993). The mixtures are found here.
+_FUNCTIONS = {
+    He: "-2.861679993 1s:1.4595 2s:2.6298,1.7504 3s:5.3244",
+    Li: "-7.432726924 1s:4.3069,2.4573 2s:7.4527,1.8504,0.7667,0.6364 3s:6.7850",
+    Be: "-14.57302313 1s:5.7531,3.7156 2s:4.4661,1.2919,0.8555 3s:9.9670,3.7128",
+    B: (
+        "-24.52906069 1s:7.0178,3.9468 2s:5.7420,1.5436,1.0802 3s:12.7297,2.7646 "
+        "2p:5.7416,2.6341,1.8340,1.1919,0.8494"
+    ),
+    C: (
+        "-37.68861890 1s:8.4936,4.8788 2s:7.0500,2.2640,1.4747,1.1639 3s:15.4660 "
+        "2p:7.0500,3.2275,2.1908,1.4413,1.0242"
+    ),
+    N: (
+        "-54.40093415 1s:9.9051,5.7429 2s:8.3087,2.7611,1.8223,1.4191 3s:17.9816 "
+        "2p:8.3490,3.8827,2.5920,1.6946,1.1914"
+    ),
+    O: (
+        "-74.80939840 1s:11.2970,6.5966 2s:9.5546,3.2482,2.1608,1.6411 3s:20.5019 "
+        "2p:9.6471,4.3323,2.7502,1.7525,1.2473"
+    ),
+    F: (
+        "-99.40934928 1s:12.6074,7.4101 2s:10.7416,3.7543,2.5009,1.8577 3s:23.2475 "
+        "2p:11.0134,4.9962,3.1540,1.9722,1.3632"
+    ),
+    Ne: (
+        "-128.5470980 1s:13.9074,8.2187 2s:11.9249,4.2635,2.8357,2.0715 3s:26.0325 "
+        "2p:12.3239,5.6525,3.5570,2.2056,1.4948"
+    ),
+    Na: (
+        "-161.8589113 1s:15.3319,9.0902 2s:13.2013,4.7444,3.1516,2.4047 "
+        "3s:28.4273,1.3179,0.8911,0.6679 2p:13.6175,6.2193,3.8380,2.3633,1.5319"
+    ),
+    Mg: (
+        "-199.6146361 1s:17.0241,10.0727 2s:14.6751,5.1514,3.4870,2.5249 "
+        "3s:29.9018,1.7568,1.1659,0.8244 2p:14.9021,6.8076,4.1426,2.7152,1.4623"
+    ),
+    Al: (
+        "-241.8767070 1s:18.1792,10.8835 2s:15.7593,5.7600,4.0085,2.8676 "
+        "3s:33.5797,2.1106,1.3998,1.0003 2p:14.4976,6.6568,4.2183,3.0026 "
+        "3p:11.0822,1.6784,1.0788,0.7494"
+    ),
+    Si: (
+        "-288.8543622 1s:19.5017,11.7539 2s:16.9664,6.3693,4.5748,3.3712 "
+        "3s:36.5764,2.4996,1.6627,1.1812 2p:15.7304,7.2926,4.6514,3.3983 "
+        "3p:12.0786,2.0349,1.3221,0.9143"
+    ),
+    P: (
+        "-340.7187806 1s:20.8264,12.6329 2s:18.1768,6.9865,5.1340,3.7311 "
+        "3s:39.5397,2.9558,1.9407,1.3616 2p:20.2974,9.3161,5.5199,3.9517 "
+        "3p:15.5633,2.2826,1.4968,1.0527"
+    ),
+    S: (
+        "-397.5048955 1s:22.2949,13.5666 2s:19.4969,7.5145,5.7222,4.2264 "
+        "3s:42.1787,3.3088,2.1707,1.5140 2p:22.6414,10.4197,6.1160,4.4156 "
+        "3p:17.3448,2.6496,1.6975,1.1477"
+    ),
+    Cl: (
+        "-459.4820719 1s:23.7918,14.4872 2s:20.8326,9.4342,6.4160,4.7671 "
+        "3s:44.4484,3.5704,2.3743,1.6610 2p:24.4396,11.4909,6.6724,4.8559 "
+        "3p:18.9808,2.9926,1.8970,1.2586"
+    ),
+    Ar: (
+        "-526.8175122 1s:25.5708,15.6262 2s:22.3994,10.5300,7.0534,5.4120 "
+        "3s:46.7052,3.7982,2.5495,1.7965 2p:26.6358,12.7337,7.3041,5.3353 "
+        "3p:20.7765,3.3171,2.0947,1.3780"
+    ),
+    K: (
+        "-599.1647831 1s:16.9317 2s:23.6708,6.7720 3s:20.5358,4.0061,2.4110 "
+        "4s:8.4209,3.7899,1.4301,0.9450,0.6607 2p:26.2044,11.1009,5.6095,2.4374 "
+        "3p:8.7158,1.9702,1.3184"
+    ),
+    Ca: (
+        "-676.7581817 1s:17.6670 2s:24.5295,7.2525 3s:21.3493,3.6185,2.6126 "
+        "4s:8.7808,6.0113,1.5770,1.0566,0.7584 2p:28.8909,11.9319,6.0967,2.5605 "
+        "3p:9.4272,2.1782,1.3295"
+    ),
+    Cr: (
+        "-1043.356368 1s:24.7292 2s:21.1386,9.9971 3s:30.4212,7.3629,5.1830,3.4391 "
+        "4s:11.9538,2.1124,1.3241,0.8703 2p:37.4230,14.8415,7.8404,3.6199 "
+        "3p:11.9471,2.9491,1.9545 3d:11.4813,5.8159,3.4526,1.9741,1.1473"
+    ),
+    Cu: (
+        "-1638.963723 1s:29.6964 2s:25.2508,12.5550 3s:36.3548,9.2482,6.2646,4.1881 "
+        "4s:14.8890,2.4698,1.4684,0.9292 2p:48.7948,18.4738,9.9976,4.7454 "
+        "3p:15.1401,3.8217,2.5167 3d:14.1915,7.5450,4.4604,2.5096,1.4098"
+    ),
+}
+
+
+def best_known(atom):
+    """The energy of the best state of this kind, from the table."""
+    return exact(_FUNCTIONS[atom].split()[0])
+
+
+def functions(atom):
+    """The functions for each l, as pairs of n and k in steps of 1 / 10000."""
+    found = {}
+    for part in _FUNCTIONS[atom].split()[1:]:
+        name, values = part.split(":")
+        kept = found.setdefault("spd".index(name[1]), [])
+        kept.extend((int(name[0]), int(exact(x) * 10000)) for x in values.split(","))
+    return found
+
+
+def direction_share(first, second, k):
+    """What two directions (l, m) have in common with a pattern of order k (Gaunt).
+
+    The result is the square and the sign of sqrt(4 pi / (2 k + 1)) times the integral of the
+    two harmonics and the pattern over all directions.
+    """
+    (a, m), (b, n) = first, second
+    q = m - n
+    if abs(q) > k or (a + b + k) % 2 or not abs(a - b) <= k <= a + b:
+        return exact(0), 1
+    # The integral over the cosine x of (1 - x^2)^p times the three polynomials.
+    p = (abs(m) + abs(n) + abs(q)) // 2
+    product = [exact(1)]
+    for angular, part in ((a, m), (b, n), (k, q)):
+        product = _multiplied(product, _legendre(angular, abs(part)))
+    for _ in range(p):
+        product = _multiplied(product, [1, 0, -1])
+    area = sum(2 * x / (i + 1) for i, x in enumerate(product) if i % 2 == 0)
+    size = exact(1)
+    for angular, part in ((a, m), (b, n), (k, q)):
+        size *= exact(_factorial(angular - abs(part))) / _factorial(angular + abs(part))
+    flips = sum(part for part in (m, n, q) if part > 0)
+    sign = -1 if (area < 0) != (flips % 2 == 1) else 1
+    return size * area**2 * (2 * a + 1) * (2 * b + 1) / 4, sign
+
+
+def _multiplied(p, q):
+    out = [exact(0)] * (len(p) + len(q) - 1)
+    for i, x in enumerate(p):
+        for j, y in enumerate(q):
+            out[i + j] += x * y
+    return out
+
+
+def _legendre(angular, part):
+    """The slope of order `part` of the Legendre polynomial, lowest power first."""
+    powers = [exact(0)] * (angular + 1)
+    for j in range(angular // 2 + 1):
+        top = (-1) ** j * _factorial(2 * angular - 2 * j)
+        below = 2**angular * _factorial(j) * _factorial(angular - j)
+        powers[angular - 2 * j] = exact(top) / (below * _factorial(angular - 2 * j))
+    for _ in range(part):
+        powers = [i * x for i, x in enumerate(powers)][1:] or [exact(0)]
+    return powers
+
+
+class Tables:
+    """Every integral that an atom needs, for its functions, good to one step of 2^-128.
+
+    Each is a ratio of two whole numbers, and is rounded only once, when they are divided.
+    """
+
+    def __init__(self, protons, basis):
+        """`basis` lists pairs of n and k for each l. Functions are scaled to about size 1."""
+        self.basis = basis
+        # Any scale will do, as states are scaled later. These are short fractions.
+        self.scale = {
+            a: [
+                _isqrt(
+                    (2 * k) ** (2 * n + 1) * 10**80 // (10000 ** (2 * n + 1) * _factorial(2 * n))
+                )
+                for n, k in members
+            ]
+            for a, members in basis.items()
+        }  # In steps of 10^-40.
+        self.h, self.s = {}, {}
+        for a, members in basis.items():
+            rows = [
+                [self._single(protons, a, i, j) for j in range(len(members))]
+                for i in range(len(members))
+            ]
+            self.h[a] = [[x for x, _ in row] for row in rows]
+            self.s[a] = [[x for _, x in row] for row in rows]
+        self._pairs = {}
+        self._known = {}
+
+    def _single(self, protons, a, i, j):
+        """The energy of one electron between two functions, and their overlap."""
+        (n, k), (m, q) = self.basis[a][i], self.basis[a][j]
+        k, q = exact(k) / 10000, exact(q) / 10000
+
+        def area(power):
+            return exact(_factorial(power)) / (k + q) ** (power + 1)
+
+        motion = (n * m + a * (a + 1)) * area(n + m - 2) - (n * q + m * k) * area(n + m - 1)
+        motion = (motion + k * q * area(n + m)) / 2
+        size = exact(self.scale[a][i] * self.scale[a][j]) / 10**80
+        values = (motion - protons * area(n + m - 1)) * size, area(n + m) * size
+        return tuple(round(x * _ONE) for x in values)
+
+    def push(self, k, a, b, c, d):
+        """How pairs of functions push each other through the pattern of order k.
+
+        The first electron is in a pair from l = a and b, and the second from c and d.
+        """
+        key = (k, a, b, c, d)
+        if key not in self._known:
+            first, second = self._pair(a, b), self._pair(c, d)
+            self._known[key] = [[self._push(k, x, y) for y in second] for x in first]
+        return self._known[key]
+
+    def _pair(self, a, b):
+        return [
+            (n + m, k + q, x * y)
+            for (n, k), x in zip(self.basis[a], self.scale[a], strict=True)
+            for (m, q), y in zip(self.basis[b], self.scale[b], strict=True)
+        ]
+
+    def _push(self, k, first, second):
+        (p, a, size), (q, b, other) = first, second
+        key = (k, p, a, q, b)
+        if key not in self._pairs:
+            both = 10000 ** (p + q + 1)
+            self._pairs[key] = [
+                _nested(p - k - 1, a, q + k, b),
+                _nested(q - k - 1, b, p + k, a),
+                both,
+            ]
+        (top, below), (top2, below2), both = self._pairs[key]
+        size = size * other * both
+        return (size * top << _BITS) // (below * 10**160) + (size * top2 << _BITS) // (
+            below2 * 10**160
+        )
+
+
+def _nested(a, fast, b, slow):
+    """The integral of x^a e^(-fast x) over x > y, times y^b e^(-slow y), as top and bottom."""
+    both = fast + slow
+    top = sum(
+        _factorial(a) // _factorial(i) * _factorial(b + i) * fast**i * both ** (a - i)
+        for i in range(a + 1)
+    )
+    return top, fast ** (a + 1) * both ** (a + b + 1)
+
+
+class Group:
+    """The electrons of one subshell with one direction of spin. They share a radial shape."""
+
+    def __init__(self, n, angular, spin, parts):
+        """`parts` lists the m of each electron."""
+        self.n, self.angular, self.spin, self.parts = n, angular, spin, tuple(parts)
+        self.shape = None
+
+
+def seats(filled, places=None):
+    """The groups of a configuration, as {(n, l): number}.
+
+    Electrons take different directions with equal spins first, from the highest m (Hund).
+    `places` can give the directions for both spins instead, for other states.
+    """
+    groups = []
+    for (n, a), number in sorted(filled.items()):
+        directions = list(range(a, -a - 1, -1))
+        up, down = directions[:number], directions[: max(0, number - len(directions))]
+        if places and (n, a) in places:
+            up, down = places[n, a]
+        if not _shells.respects_exclusion({(n, a): number}) or len(set(up)) < len(up):
+            raise ChemError("two electrons cannot share an orbital and a spin")
+        groups += [Group(n, a, s, m) for s, m in ((1, up), (-1, down)) if m]
+    return groups
+
+
+def links(one, other):
+    """How two groups act on each other: for each order k, the push and the exchange.
+
+    These are sums over the electrons, and exact.
+    """
+    a, b = one.angular, other.angular
+    push, exchange = {}, {}
+    for k in range(0, 2 * min(a, b) + 1, 2):
+        total = exact(0)
+        for m in one.parts:
+            for q in other.parts:
+                # For equal directions, the square root of the two squares is a fraction.
+                x, sign = direction_share((a, m), (a, m), k)
+                y, sign2 = direction_share((b, q), (b, q), k)
+                total += sign * sign2 * _root(x) * _root(y)
+        if total:
+            push[k] = total
+    if one.spin == other.spin:
+        for k in range(abs(a - b), a + b + 1, 2):
+            total = sum(
+                direction_share((a, m), (b, q), k)[0] for m in one.parts for q in other.parts
+            )
+            if total:
+                exchange[k] = total
+    return push, exchange
+
+
+def _root(x):
+    top, below = _isqrt(x.numerator), _isqrt(x.denominator)
+    if top**2 != x.numerator or below**2 != x.denominator:
+        raise ChemError("this should have been a square")
+    return exact(top) / below
+
+
+class State:
+    """The best state found with one orbital for each electron, and its energy with bounds."""
+
+    def __init__(self, protons, basis, filled, places=None, rounds=40):
+        """Search for the orbitals, and then compute the energy of what was found."""
+        self.tables, self.groups = Tables(protons, basis), seats(filled, places)
+        groups = self.groups
+        self.links = {
+            (i, j): links(x, y) for i, x in enumerate(groups) for j, y in enumerate(groups)
+        }
+        self.levels = [0] * len(groups)
+        self._search(rounds)
+        self.energy = self._energy()
+
+    def _search(self, rounds):
+        """Let each orbital settle in the average field of the others, again and again."""
+        tables, groups = self.tables, self.groups
+        fields = [tables.h[g.angular] for g in groups]
+        before = None
+        for turn in range(rounds):
+            for i, g in enumerate(groups):
+                kept = _variation.states(fields[i], tables.s[g.angular])
+                self.levels[i], g.shape = kept[g.n - g.angular - 1]
+            new = [self._field(i) for i in range(len(groups))]
+            if turn > 0:
+                new = [
+                    [
+                        [(x + y) // 2 for x, y in zip(p, q, strict=True)]
+                        for p, q in zip(a, b, strict=True)
+                    ]
+                    for a, b in zip(new, fields, strict=True)
+                ]
+            fields = new
+            total = sum(self.levels)
+            if before is not None and abs(total - before) < _ONE >> 45:
+                break
+            before = total
+
+    def _field(self, i):
+        """The energy of one electron of a group among all others, between its functions."""
+        tables, g = self.tables, self.groups[i]
+        a, size = g.angular, len(g.shape)
+        field = [list(row) for row in tables.h[a]]
+        for j, other in enumerate(self.groups):
+            push, exchange = self.links[i, j]
+            b, shape = other.angular, other.shape
+            both = [x * y >> _BITS for x in shape for y in shape]
+            for k, share in push.items():
+                share = round(share / len(g.parts) * _ONE)
+                values = [
+                    sum(map(int.__mul__, row, both)) >> _BITS for row in tables.push(k, a, a, b, b)
+                ]
+                for p in range(size):
+                    for q in range(size):
+                        field[p][q] += values[p * size + q] * share >> _BITS
+            for k, share in exchange.items():
+                share = round(share / len(g.parts) * _ONE)
+                table, wide = tables.push(k, a, b, a, b), len(shape)
+                # First the orbital goes in for the second electron, and then for the first.
+                half = [
+                    [
+                        sum(map(int.__mul__, row[q * wide : (q + 1) * wide], shape)) >> _BITS
+                        for q in range(size)
+                    ]
+                    for row in table
+                ]
+                for p in range(size):
+                    rows = half[p * wide : (p + 1) * wide]
+                    for q in range(size):
+                        part = sum(x * row[q] for x, row in zip(shape, rows, strict=True))
+                        field[p][q] -= (part >> _BITS) * share >> _BITS
+        return field
+
+    def _orbitals(self):
+        """The shapes as pairs with bounds, made exactly independent and of size 1.
+
+        Orbitals with the same l and spin must not overlap. From each, what it shares with the
+        ones before is taken away (Gram and Schmidt).
+        """
+        done = []
+        for g in self.groups:
+            table = self.tables.s[g.angular]
+            shape = [number(_variation.as_fraction(x, 80)) for x in g.shape]
+            table = [[_near(x) for x in row] for row in table]
+
+            def against(vector, table=table):
+                return [sum(x * y for x, y in zip(row, vector, strict=True)) for row in table]
+
+            for other, finished, spread in done:
+                if (other.angular, other.spin) == (g.angular, g.spin):
+                    shared = sum(x * y for x, y in zip(shape, spread, strict=True))
+                    shape = [x - shared * y for x, y in zip(shape, finished, strict=True)]
+            size = sqrt(sum(x * y for x, y in zip(shape, against(shape), strict=True)))
+            shape = [x / size for x in shape]
+            done.append((g, shape, against(shape)))
+        return [[_variation.span(x) for x in shape] for _, shape, _ in done]
+
+    def _energy(self):
+        """The energy of the state, with a bound that counts every rounding."""
+        shapes, tables = self._orbitals(), self.tables
+        total = exact(0)
+        self.single = []
+        for g, shape in zip(self.groups, shapes, strict=True):
+            alone = _squeezed(tables.h[g.angular], _products(shape, shape), len(shape))
+            total = total + alone * len(g.parts)
+        for (i, j), (push, exchange) in self.links.items():
+            if j > i:
+                continue
+            a, b = self.groups[i].angular, self.groups[j].angular
+            times = exact("1/2") if i == j else exact(1)
+            for k, share in push.items():
+                one, two = _products(shapes[i], shapes[i]), _products(shapes[j], shapes[j])
+                total = total + _between(tables.push(k, a, a, b, b), one, two) * share * times
+            for k, share in exchange.items():
+                mixed = _products(shapes[i], shapes[j])
+                total = total - _between(tables.push(k, a, b, a, b), mixed, mixed) * share * times
+        return total
+
+
+def number(x):
+    """A plain number, ready to carry a bound."""
+    return Quantity(x)
+
+
+def _near(steps):
+    """An entry of a table: it may be off by one step of 2^-128, or two for a sum of two."""
+    return _variation.number((steps, 2))
+
+
+def _products(first, second):
+    """Each number of one orbital times each of the other, as pairs with bounds."""
+    return [
+        (v * w >> _BITS, (abs(v) * f + abs(w) * e + e * f >> _BITS) + 2)
+        for v, e in first
+        for w, f in second
+    ]
+
+
+def _between(table, one, two):
+    """one . table . two, where each entry of the table is off by at most two steps."""
+    v, e = zip(*one, strict=True)
+    w, f = zip(*two, strict=True)
+    sizes, sizes2 = [abs(x) + y for x, y in one], [abs(x) + y for x, y in two]
+    halfway = [sum(map(int.__mul__, row, w)) for row in table]
+    value = sum(map(int.__mul__, halfway, v))
+    # The table's own error, and then the errors of the two lists.
+    error = 2 * sum(sizes) * sum(sizes2)
+    largest = [max(map(abs, row)) for row in table]
+    error += sum(map(int.__mul__, largest, sizes)) * sum(f)
+    error += sum(map(int.__mul__, largest, e)) * sum(map(abs, w))
+    return _variation.number((value >> 2 * _BITS, (error >> 2 * _BITS) + 2))
+
+
+def _squeezed(table, both, size):
+    flat = [x for row in table for x in row]
+    return _between([flat], [(_ONE, 0)], both)
