@@ -60,6 +60,7 @@ def note(
     steps: bool = False,
 ) -> None:
     """Record what a step relied on, if a claim is being checked."""
+    # Only the innermost claim is credited: an outer one does not rest on what an inner one tried.
     if _open:
         _open[-1].measured |= measured
         _open[-1].agreement |= agreement

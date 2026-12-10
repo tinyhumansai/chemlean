@@ -79,6 +79,13 @@ def the_whole_surface_gives_the_power_of_the_sun():
     return stars.star_is_a_blackbody(whole * 4 * pi * sun.radius**2, sun.radius, sun.temperature)
 
 
+# Prints:
+#
+#     a person glows most at 9470 nm
+#     glowing iron glows most at 2415 nm
+#     the Sun glows most at 502 nm
+#     44% of sunlight is visible
+#
 @main
 def heat_things_until_they_glow():
     for name, temperature in (

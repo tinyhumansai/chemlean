@@ -40,6 +40,7 @@ src/chemlean/
 src/lib/            # the laws of nature, written in the language, one folder per layer
 tests/              # one file per area
 examples/           # complete programs, checked in CI; experiments/ runs the library
+                    # (each folder has a README.md that lists what is in it)
 docs/learn.md      # a tour for newcomers; a test runs each of its programs
 docs/specs/, docs/adr/, docs/research/
 site/               # the documentation site, deployed to GitHub Pages
@@ -112,7 +113,8 @@ Do not hack things up, here or in the library. No hot fixes and no shortcuts.
   computed. List it in `docs/specs/world.md` in the words of its docstring, and show the library
   a case on each side of it. Never add a way to switch a range off or turn it into a warning.
 - **Examples start from `@main`.** Each program in `examples/` has one, named for what it does,
-  and prints nothing outside it. Library programs do not need one.
+  prints nothing outside it, and shows what it prints in a `# Prints:` comment just above
+  `@main`, which a test keeps true. Library programs do not need one.
 - **Hold a shortcut against what it replaces.** If a formula stands in for things that interact, and
   they can be simulated in about a second, state it with `@reduction`. The raw physics must not use
   the formula it checks. List it in `docs/specs/world.md` in the words of the code.

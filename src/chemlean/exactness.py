@@ -84,11 +84,16 @@ class _Exact(ast.NodeTransformer):
     """Replaces what could make a float, or compare one, with a call to a function above."""
 
     def visit_BinOp(self, node: ast.BinOp) -> ast.expr:
+        """Turn `a / b` and `a ** b` into calls that stay exact; leave other operators alone."""
         self.generic_visit(node)
         name = _OPERATORS.get(type(node.op))
         return _call(name, [node.left, node.right], node) if name else node
 
     def visit_AugAssign(self, node: ast.AugAssign) -> ast.stmt:
+        """Turn `x /= y` and `x **= y` into `x = x / y` as exact calls.
+
+        Raises `SyntaxError` if the target is not a plain name, since it would be evaluated twice.
+        """
         self.generic_visit(node)
         name = _OPERATORS.get(type(node.op))
         if name is None:
@@ -104,6 +109,7 @@ class _Exact(ast.NodeTransformer):
         return ast.copy_location(after, node)
 
     def visit_Compare(self, node: ast.Compare) -> ast.expr:
+        """Wrap each non-constant operand of a comparison so that no float is compared."""
         self.generic_visit(node)
         node.left = _checked(node.left)
         node.comparators = [

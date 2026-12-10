@@ -287,6 +287,16 @@ def the_sun_gets_lighter_by_four_million_tonnes_a_second():
     return quantity("4.2e9 kg") < each_second < quantity("4.3e9 kg")
 
 
+# Prints:
+#
+#     1 J of light takes away 1.112650056e-17 kg
+#     silicon: the square root of E / m is 299792321.1 ± 9.4e+02 m/s
+#     sulfur: the square root of E / m is 299792485 ± 6.3e+02 m/s
+#     the speed of light is      299792458 m/s
+#     hydrogen catches a neutron: 2223.2 keV of light, and 2224.6 keV/c^2 gone
+#     silicon catches a neutron: 3539.0 and 4933.9 keV of light, and 8473.6 keV/c^2 gone
+#     sulfur catches a neutron: 841.0 and 2379.6 and 5420.5 keV of light, and 8641.6 keV/c^2 gone
+#
 @main
 def weigh_light():
     print(f"1 J of light takes away {lost_mass.show('kg')}")

@@ -70,6 +70,21 @@ assert alanine != mirror
 assert same_bonds(alanine, mirror)
 
 
+# Prints:
+#
+#     H2O
+#       atoms: H: 2, O: 1
+#       charge: 0
+#       mass: 18.015 g/mol
+#     CO2
+#       atoms: C: 1, O: 2
+#       charge: 0
+#       mass: 44.009 g/mol
+#     C6H12O6
+#       atoms: C: 6, H: 12, O: 6
+#       charge: 0
+#       mass: 180.156 g/mol
+#
 @main
 def describe_some_molecules():
     for substance in (water, carbon_dioxide, glucose):

@@ -191,6 +191,14 @@ def the_pull_was_fifty_million_times_weaker_than_the_weight():
     return quantity("0.1 uN") < pull < quantity("0.2 uN") and weight > 4 * 10**7 * pull
 
 
+# Prints:
+#
+#     strength of gravity: 6.750e-11 m^3 kg^-1 s^-2
+#     mass of the Earth:   5.90e+24 kg
+#     density:             5.448 times that of water
+#     built here: the arm moves 6.21 divisions, and one swing takes
+#     7.18 minutes, so gravity is 6.667e-11
+#
 @main
 def weigh_the_earth():
     mass_of_earth = constants.standard_gravity * quantity("6371 km") ** 2 / strength

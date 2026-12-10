@@ -31,6 +31,10 @@ def a_bath_takes_about_283_grams():
     return abs(methane_mass - quantity("283 g")) < quantity("1 g")
 
 
+# Prints:
+#
+#     methane needed, with no heat lost: 283 g
+#
 @main
 def heat_a_bath():
     print(f"methane needed, with no heat lost: {float(methane_mass.to('g')):.0f} g")

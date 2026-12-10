@@ -238,6 +238,17 @@ def his_error_was_the_viscosity_of_air():
     )
 
 
+# Prints:
+#
+#     numbers of charges: [18, 24, 17, 18, 21, 22, 17, 21, 24, 16, 25, 18, 20]
+#     with the viscosity of 1913: 1.592e-19 C
+#     with a better one:          1.600e-19 C
+#     today:                      1.602e-19 C
+#     a drop made here:           1.599e-19 C
+#     a drop made here:           1.600e-19 C
+#     a drop made here:           1.600e-19 C
+#     made with 2.1e-19 C:        2.098e-19 C
+#
 @main
 def read_the_charge_off_the_drops():
     print(f"numbers of charges: {drop.counts}")

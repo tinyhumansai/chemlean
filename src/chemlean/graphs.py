@@ -84,6 +84,7 @@ def _order_in(found: Iterable[Element]) -> Callable[[Element], tuple[int, int | 
     first = ["C", "H"] if "C" in symbols else ["H"] if "O" in symbols else []
 
     def key(element: Element) -> tuple[int, int | str, int]:
+        """Where `element` sorts in a formula: group, then position within it, then isotope."""
         symbol, isotope = element.symbol, element.isotope or 0
         if symbol in first:
             return 0, first.index(symbol), isotope
@@ -113,6 +114,8 @@ def match(a: Graph, b: Graph) -> tuple[int, ...] | None:
     if not a.is_handed and not b.is_handed:
         return _search(a, b, _IGNORED)
     found = _search(a, b, _FULL)
+    # Same bonds, but no pairing agrees on the marks: it matters whether the drawings say the
+    # same thing, so a plain "different" would be wrong when one of them is silent.
     if found is None and _search(a, b, _IGNORED) and not _search(a, b, _MARKED):
         raise ChemError(
             "cannot tell whether these are the same molecule: their atoms are joined alike, "
@@ -178,6 +181,7 @@ def _search(a: Graph, b: Graph, mode: int) -> tuple[int, ...] | None:
             partners = iter([j for j, c in enumerate(right) if c == colour])
             waiting.append((cell[0], partners, left, right))
         else:
+            # A choice that led nowhere. Highly symmetric graphs could try forever, so give up.
             dead_ends -= 1
             if not dead_ends:
                 raise ChemError("these molecules are too symmetric to compare")
@@ -189,7 +193,9 @@ def _search(a: Graph, b: Graph, mode: int) -> tuple[int, ...] | None:
             waiting.pop()
         else:
             return None
+        # Copy, because the saved colours must stay as they were for the next partner to try.
         left, right = left.copy(), right.copy()
+        # Giving the pair a colour of their own makes `_refine` treat them as already matched.
         left[first] = right[j] = max(left) + 1
         changed = [(first,), (j,)]
 
@@ -199,6 +205,7 @@ _MOST_DEAD_ENDS = 2_000
 
 def _start(graph: Graph, mode: int) -> Colours:
     """Colours from each atom alone. They are whole numbers that any two graphs can share."""
+    # Numbers rather than tuples, so that colours of different graphs compare and sort alike.
     return [
         ((atom.element.number * 1000 + (atom.element.isotope or 0)) * 100 + len(joined)) * 2
         + (mode != _IGNORED and i in graph.marked)
@@ -223,6 +230,7 @@ def _refine(
     for n, own in enumerate(colours):
         for i, colour in enumerate(own):
             cells.setdefault(colour, [set() for _ in graphs])[n].add(i)
+    # Atoms of a colour that one graph has more of cannot be paired, so stop before refining.
     if any(len(members) != len(cell[0]) for cell in cells.values() for members in cell):
         return False
     fresh = max(cells, default=0) + 1
@@ -234,11 +242,13 @@ def _refine(
         looks: dict[int, dict[Look, list[set[int]]]] = {}
         for n, (graph, own) in enumerate(zip(graphs, colours, strict=True)):
             for i in stale[n]:
+                # Sorted, so that the order the neighbours were written in does not matter.
                 around = tuple(sorted(own[j] for j in graph.neighbours[i]))
                 groups = looks.setdefault(own[i], {})
                 look = around, _hand(graph, own, i, mode)
                 groups.setdefault(look, [set() for _ in graphs])[n].add(i)
         moved: list[set[int]] = [set() for _ in graphs]
+        # Sorted, so that both graphs hand out the same new colours in the same order.
         for colour in sorted(looks):
             groups = looks[colour]
             for parts in groups.values():
@@ -312,6 +322,7 @@ def _split_twins(graphs: Sequence[Graph], colours: list[Colours]) -> None:
     Swapping two of them changes nothing unless the atom they hang from has a stated hand, so
     any order will do, and the search need not try the others.
     """
+    # Multiplying leaves room to add a rank below `size` without clashing with another colour.
     size = max((len(joined) for joined in graphs[0].neighbours), default=0) + 1
     for graph, own in zip(graphs, colours, strict=True):
         split = [colour * size for colour in own]
@@ -336,6 +347,7 @@ def _widest_choice(graph: Graph, colours: Colours, mode: int) -> list[int]:
     shared = [cell for cell in cells.values() if len(cell) > 1]
     if not shared or mode != _FULL:
         return min(shared, key=len, default=[])
+    # Failing early on these prunes the most, since a wrong choice there is found out at once.
     near = {
         j
         for i in graph.marked
@@ -365,6 +377,7 @@ def holds(a: Graph, b: Graph, found: Sequence[int], mode: int = _FULL) -> bool:
             place = {k: n for n, k in enumerate(b.neighbours[j])}
             if a.turns[i] * parity([place[found[k]] for k in a.neighbours[i]]) != b.turns[j]:
                 return False
+    # Translate each double bond of `a` into the atoms of `b` before comparing with its sides.
     moved = {frozenset(found[i] for i in ends): side for ends, side in a.sides.items()}
     if mode != _IGNORED and moved.keys() != b.sides.keys():
         return False

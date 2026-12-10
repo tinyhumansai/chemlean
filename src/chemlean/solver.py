@@ -21,6 +21,7 @@ def solve(reaction: Reaction) -> Reaction:
         [Fraction(sign * s.atoms.get(e, 0)) for s, sign in zip(species, signs, strict=True)]
         for e in elements
     ]
+    # Charge must balance like an element, so it is one more row of the same system.
     rows.append([Fraction(sign * s.charge) for s, sign in zip(species, signs, strict=True)])
 
     pivots = _reduce(rows)
@@ -29,12 +30,14 @@ def solve(reaction: Reaction) -> Reaction:
         raise ChemError("no coefficients balance this reaction")
     if len(free) > 1:
         raise ChemError("the coefficients are not unique: this combines independent reactions")
+    # The one free column is set to 1, and each pivot column follows from it.
     solution = [Fraction(1)] * len(species)
     for row, column in enumerate(pivots):
         solution[column] = -rows[row][free[0]]
     if any(value <= 0 for value in solution):
         raise ChemError("no positive coefficients balance this reaction")
 
+    # Clear the denominators first, then divide out the common factor to get the smallest.
     scale = lcm(*(value.denominator for value in solution))
     whole = [int(value * scale) for value in solution]
     coefficients = [value // gcd(*whole) for value in whole]
