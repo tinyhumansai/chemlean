@@ -1,4 +1,5 @@
 a,b,verdict,leaver,steps,bits,time,speed,reason,budget,seconds,guess_leaver,guess_steps,guess_time,closest
+1/80,13/16,thrown out,2,1944,350,32.1337,2.875,,2000,76,2,1941,32.1192,2.0e-04
 3/80,7/80,undecided,,2000,350,7.0653,,the steps ran out,2000,86,,20001,53.0592,9.8e-06
 3/80,73/80,flies apart,,0,0,0.0000,,,2000,0,,,,
 1/16,29/80,undecided,,262,350,1.2335,,restarted without end,2000,44,2,6242,25.4412,2.6e-06
@@ -14,6 +15,7 @@ a,b,verdict,leaver,steps,bits,time,speed,reason,budget,seconds,guess_leaver,gues
 11/80,71/80,thrown out,2,824,350,20.4248,0.774,,2000,46,2,824,20.3795,1.6e-02
 13/80,23/80,undecided,,2000,350,8.5043,,the steps ran out,2000,77,,20001,67.9736,2.5e-05
 13/80,57/80,undecided,,2000,350,37.9858,,the steps ran out,2000,85,2,5048,80.2809,9.0e-04
+13/80,69/80,thrown out,2,800,350,25.6245,0.505,,2000,36,2,798,24.9465,2.5e-02
 13/80,77/80,flies apart,,0,0,0.0000,,,2000,0,,,,
 3/16,77/80,flies apart,,0,0,0.0000,,,2000,0,,,,
 3/16,79/80,flies apart,,0,0,0.0000,,,2000,0,,,,
@@ -25,6 +27,7 @@ a,b,verdict,leaver,steps,bits,time,speed,reason,budget,seconds,guess_leaver,gues
 5/16,19/80,undecided,,2000,350,8.7963,,the steps ran out,2000,65,,20001,87.5180,3.6e-05
 31/80,31/80,undecided,,2000,350,15.2172,,the steps ran out,2000,75,,20001,153.0354,6.3e-05
 31/80,73/80,flies apart,,0,0,0.0000,,,2000,0,,,,
+33/80,61/80,thrown out,2,600,350,30.2557,0.25,,2000,35,2,593,29.7789,2.2e-01
 7/16,51/80,undecided,,2000,350,52.7148,,the steps ran out,2000,70,,20001,302.0881,2.5e-04
 7/16,13/16,flies apart,,0,0,0.0000,,,2000,0,,,,
 37/80,9/80,undecided,,2000,350,7.7502,,the steps ran out,2000,77,,20001,97.7147,4.5e-06
@@ -50,6 +53,7 @@ a,b,verdict,leaver,steps,bits,time,speed,reason,budget,seconds,guess_leaver,gues
 57/80,63/80,flies apart,,0,0,0.0000,,,2000,0,,,,
 59/80,1/16,undecided,,2000,350,20.8732,,the steps ran out,2000,71,,20001,200.2448,3.2e-05
 59/80,61/80,flies apart,,0,0,0.0000,,,2000,0,,,,
+63/80,13/16,flies apart,,0,0,0.0000,,,2000,0,,,,
 63/80,69/80,flies apart,,0,0,0.0000,,,2000,0,,,,
 67/80,37/80,flies apart,,0,0,0.0000,,,2000,0,,,,
 67/80,53/80,flies apart,,0,0,0.0000,,,2000,0,,,,
@@ -61,6 +65,7 @@ a,b,verdict,leaver,steps,bits,time,speed,reason,budget,seconds,guess_leaver,gues
 71/80,23/80,flies apart,,0,0,0.0000,,,2000,0,,,,
 71/80,49/80,flies apart,,0,0,0.0000,,,2000,0,,,,
 71/80,61/80,flies apart,,0,0,0.0000,,,2000,0,,,,
+71/80,67/80,flies apart,,0,0,0.0000,,,2000,0,,,,
 71/80,15/16,flies apart,,0,0,0.0000,,,2000,0,,,,
 73/80,1/80,thrown out,0,1000,350,7.2132,1.302,,2000,51,0,993,6.4800,3.4e-04
 73/80,3/80,flies apart,,0,0,0.0000,,,2000,0,,,,
@@ -70,6 +75,7 @@ a,b,verdict,leaver,steps,bits,time,speed,reason,budget,seconds,guess_leaver,gues
 15/16,31/80,flies apart,,0,0,0.0000,,,2000,0,,,,
 15/16,71/80,flies apart,,0,0,0.0000,,,2000,0,,,,
 77/80,1/16,flies apart,,0,0,0.0000,,,2000,0,,,,
+77/80,47/80,flies apart,,0,0,0.0000,,,2000,0,,,,
 79/80,19/80,flies apart,,0,0,0.0000,,,2000,0,,,,
 79/80,5/16,flies apart,,0,0,0.0000,,,2000,0,,,,
 79/80,41/80,flies apart,,0,0,0.0000,,,2000,0,,,,
