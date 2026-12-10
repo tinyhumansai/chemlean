@@ -301,7 +301,10 @@ and proposes an order for filling the gaps:
   layer starts to churn is a published number here, and not worked out.
 - **Chemistry in water and on surfaces.** Strong solutions, several balances at once, reactions on metals,
   soaps, and the strength of a hydrogen bond are missing. So are the swings of molecules with more than
-  two atoms, and the kinds of reactions of organic chemistry.
+  two atoms.
+- **Organic reactions.** Named kinds of reactions are covered, and which product wins where that was
+  measured. What happens in any flask, and how much a reaction yields, are not. Missing too are the side
+  that a group adds from, metals that join carbon atoms, and the planning of a synthesis.
 - **Quantum computers that make mistakes.** Codes are shown to mend errors on the qubits, but not
   errors of the gates and measurements that do the mending. How large a code must grow for a given
   machine is missing, and so are programs sent to real hardware.
