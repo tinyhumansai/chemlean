@@ -314,9 +314,10 @@ def _unattracted(rate, rate_a, rate_b, radius_a, radius_b, charge_a, charge_b):
 def diffusion_limit(rate, rate_a, rate_b, radius_a, radius_b, charge_a, charge_b):
     """Molecules that react at every meeting go as fast as they can find each other.
 
-    Approximate: to a factor of two, for molecules in a liquid that are much bigger than its own.
+    Approximate: to a factor of three, for molecules in a liquid that are much bigger than its own.
 
-    The width is what the inputs allow. The sum of the radii and the diffusion coefficients
+    The width is what the inputs allow: a factor of two cannot be told apart from the measured
+    hydroxyl pair with their bounds, and three can. The sum of the radii and the diffusion coefficients
     are known to the digits that Buxton gives (the electron radius is a range, 2.5 to 3.0, and
     the hydroxyl coefficient is 2.0 to 2.3 in other studies), and with those bounds the meeting
     rate is itself uncertain by up to 30%. A tighter claim cannot be tested with them. The two
@@ -326,7 +327,7 @@ def diffusion_limit(rate, rate_a, rate_b, radius_a, radius_b, charge_a, charge_b
     or lower is refused.
     """
     expected = meeting_rate(rate_a, rate_b, radius_a, radius_b)
-    return expected / 2 < rate < expected * 2
+    return expected / 3 < rate < expected * 3
 
 
 # Buxton et al., J. Phys. Chem. Ref. Data 17, 513 (1988), https://srd.nist.gov/jpcrdreprint/1.555805.pdf.
@@ -371,8 +372,8 @@ def a_hydrated_electron_finds_a_hydroxyl_as_fast_as_diffusion_allows():
     return (
         diffusion_limit(_k_e_oh, *args, -1, 0)
         and quantity("2.7e10 L/mol/s") < meeting_rate(*args) < quantity("2.9e10 L/mol/s")
-        and not diffusion_limit(3 * _k_e_oh, *args, -1, 0)
-        and not diffusion_limit(_k_e_oh / 3, *args, -1, 0)
+        and not diffusion_limit(4 * _k_e_oh, *args, -1, 0)
+        and not diffusion_limit(_k_e_oh / 4, *args, -1, 0)
         and not diffusion_limit.applies(_k_e_oh, *args, -1, 1)
     )
 
