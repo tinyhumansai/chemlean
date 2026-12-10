@@ -5,6 +5,7 @@ from chemlean import *
 _constants = use("constants")
 _R = _constants.gas_constant
 _isotopes = use("isotopes")
+_molecules = use("colliding_molecules")
 _statistical = use("statistical_mechanics")
 
 
@@ -38,6 +39,41 @@ def dalton(total, partial_pressures):
 def ideal_gas_volume(pressure, n, temperature):
     """The volume an ideal gas takes up."""
     return n * _R * temperature / pressure
+
+
+_nitrogen = 2 * _isotopes.isotope(N, 14).mass
+
+
+def _let_molecules_hit_the_walls(number, side, size, temperature):
+    """Let molecules fly, collide, and bounce off the walls, and add up what the walls are given.
+
+    They start in random directions at random speeds. Only their average squared speed is set, by
+    the temperature. Seven hundred bounces are followed one by one.
+    """
+    fast = _statistical.mean_square_speed(_nitrogen, temperature)
+    return _molecules.Gas(number, side, size, _nitrogen, fast).run(700).pressure
+
+
+def _far_apart(number, side, size, temperature):
+    """The molecules fill less than 1/500 of the box."""
+    return number * pi / 6 * size**3 * 500 < side**3
+
+
+@reduction(
+    of=_let_molecules_hit_the_walls,
+    when=_far_apart,
+    tried=[
+        (27, quantity("8 nm"), quantity("0.4 nm"), quantity("300 K")),
+        (12, quantity("20 nm"), quantity("1 nm"), quantity("77 K")),
+    ],
+    within=exact("0.02"),
+)
+def pressure_of_molecules(number, side, size, temperature):
+    """Molecules in a cube push on its walls as the ideal gas law says: N k T / V.
+
+    Approximate: molecules with a size have less room, and push up to about 1% harder.
+    """
+    return number * _constants.boltzmann * temperature / side**3
 
 
 def _van_der_waals(name, attraction, size):
@@ -123,6 +159,23 @@ def thin_gases_are_nearly_ideal_and_dense_ones_are_not():
         return abs(real_pressure(volume, one, warm, carbon_dioxide) / ideal - 1)
 
     return excess(quantity("1 m^3")) < exact("0.001") and excess(quantity("0.5 L")) > exact("0.1")
+
+
+@theorem
+def crowded_molecules_push_harder():
+    """Balls that fill 5% of the box push over 10% harder than the simple rule says.
+
+    Van der Waals took four times their own volume from the room. That is a little too much here,
+    as balls by the walls have fewer neighbours.
+    """
+    case = 27, quantity("8 nm"), quantity("1.2 nm"), quantity("300 K")
+    number, side, size, _ = case
+    share = number * 4 * pi / 6 * size**3 / side**3
+    return (
+        not pressure_of_molecules.applies(*case)
+        and exact("0.1") < pressure_of_molecules.raw(*case) / pressure_of_molecules.formula(*case) - 1
+        and pressure_of_molecules.raw(*case) < pressure_of_molecules.formula(*case) / (1 - share)
+    )
 
 
 @theorem

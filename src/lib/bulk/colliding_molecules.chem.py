@@ -150,3 +150,31 @@ class Gas:
     def pressure(self):
         """What the walls were given so far, per unit of time and of area."""
         return self.given / self.time / (6 * self.side**2)
+
+
+_box = quantity("1 m"), quantity("10 cm"), quantity("1 kg"), quantity("3 m^2 s^-2")
+
+
+@theorem
+def collisions_keep_the_energy():
+    """Every ball changes its speed many times, but not the total."""
+    gas = Gas(12, *_box)
+    before = gas.energy
+    after = gas.run(200).energy
+    return gas.meetings > 20 and abs(after / before - 1) < exact("1e-28")
+
+
+@theorem
+def nobody_leaves_the_box():
+    gas = Gas(12, *_box).run(100)
+    edge = quantity("1e-29 m")
+    return all(-edge < x < gas.side + edge for place in gas.place for x in place)
+
+
+@theorem
+def too_many_do_not_fit():
+    try:
+        Gas(1000, *_box)
+    except ChemError:
+        return True
+    return False

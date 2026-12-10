@@ -1,5 +1,7 @@
 """How fast reactions go."""
 
+from random import Random as _Random
+
 from chemlean import *
 
 _R = use("constants").gas_constant
@@ -64,6 +66,49 @@ def arrhenius(constant, temperature, known_constant, known_temperature, barrier)
     return abs(constant - expected) < expected / 4
 
 
+def _let_molecules_react(start, there, back):
+    """Follow 1000 pairs of molecules that fall apart, while halves that meet join up again.
+
+    Which of the two happens next is drawn at random, by how often each would happen with the
+    molecules that are there at that moment. After 5,000 events to settle down, the number of
+    halves is averaged over the time that 15,000 more take.
+    """
+    draw, pairs, halves = _Random(1), 1000, 0
+    each = start / pairs
+    together = back * each / there
+    waited, seen = 0, 0
+    for event in range(20_000):
+        # Rates count in units of `there`: how fast one pair falls apart.
+        split, join = exact(pairs), together * halves * (halves - 1)
+        total = split + join
+        if event >= 5_000:
+            waited += 1 / total
+            seen += halves / total
+        if draw.randrange(10**15) * total < split * 10**15:
+            pairs, halves = pairs - 1, halves + 2
+        else:
+            pairs, halves = pairs + 1, halves - 2
+    return seen / waited * each
+
+
+@reduction(
+    of=_let_molecules_react,
+    tried=[
+        (quantity("0.5 mol/L"), quantity("2 s^-1"), quantity("100 L/mol/s")),
+        (quantity("0.1 mol/L"), quantity("3 s^-1"), quantity("10 L/mol/s")),
+        (quantity("2 mol/L"), quantity("1 s^-1"), quantity("1 L/mol/s")),
+    ],
+    within=exact("0.01"),
+)
+def halves_at_rest(start, there, back):
+    """How much of a substance is in halves once pairs split as often as halves join.
+
+    It solves the law of mass action. `start` is the concentration of pairs before any has split.
+    """
+    constant = there / back
+    return (sqrt(constant**2 / 4 + 4 * constant * start) - constant / 2) / 2
+
+
 # Hydrogen iodide coming apart, from OpenStax, Chemistry 2e, example 12.13.
 _unit = quantity("1 L/mol/s")
 _iodide = {
@@ -125,6 +170,18 @@ def at_equilibrium_both_directions_go_equally_fast():
     forward = rate(there, [mixture[pair]], [1])
     return _equilibrium.mass_action(reaction(pair >> 2 * single), mixture, constant) and rate_law(
         forward, back, [mixture[single]], [2]
+    )
+
+
+@theorem
+def reacting_molecules_settle_where_mass_action_says():
+    pair, single = molecule(N * 2 + O * 4), molecule(N + O * 2)
+    start, there, back = quantity("0.5 mol/L"), quantity("2 s^-1"), quantity("100 L/mol/s")
+    halves = halves_at_rest(start, there, back)
+    return _equilibrium.mass_action(
+        reaction(pair >> 2 * single),
+        {pair: start - halves / 2, single: halves},
+        there / back / quantity("1 mol/L"),
     )
 
 

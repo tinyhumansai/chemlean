@@ -57,6 +57,45 @@ def closest_approach(charge_a, charge_b, energy):
     return _k * charge_a * charge_b / energy
 
 
+def _add_up_a_shell(charge_, radius, distance):
+    """Cut a charged shell into 1600 equal pieces, and add up the push of every one."""
+    rings = around = 40
+    here = (0 * radius, 0 * radius, distance)
+    pieces = []
+    for i in range(rings):
+        # Slices of equal thickness cut a sphere into bands of equal area.
+        height = exact(2 * i + 1) / rings - 1
+        width = sqrt(1 - height**2)
+        for j in range(around):
+            angle = 2 * pi * j / around
+            place = (radius * width * cos(angle), radius * width * sin(angle), radius * height)
+            pieces.append((charge_ / (rings * around), place))
+    return field(pieces, here)[2]
+
+
+def _outside(charge_, radius, distance):
+    """The place is further from the centre than twice the radius of the shell."""
+    return distance > 2 * radius
+
+
+@reduction(
+    of=_add_up_a_shell,
+    when=_outside,
+    tried=[
+        (quantity("1 uC"), quantity("10 cm"), quantity("25 cm")),
+        (quantity("-3 uC"), quantity("1 m"), quantity("9 m")),
+    ],
+    within=exact("0.001"),
+)
+def field_of_shell(charge_, radius, distance):
+    """From outside, a charged shell acts as if all of its charge sat at the centre (Newton).
+
+    It holds right down to the surface. The range leaves out places so near that the pieces of
+    the raw sum, and not the shell, would decide the answer.
+    """
+    return _k * charge_ / distance**2
+
+
 def flux_through_sphere(charge_, radius, offset, rings=200):
     """The field leaving a sphere with a charge inside, `offset` away from its centre.
 
@@ -92,6 +131,16 @@ def the_field_of_one_charge_obeys_gauss():
     """Around a centred charge the field is the same everywhere on a sphere."""
     outward = field([(_e, (_nothing, _nothing, _nothing))], (_nanometre, _nothing, _nothing))[0]
     return _electromagnetism.gauss_law(outward * 4 * pi * _nanometre**2, _e)
+
+
+@theorem
+def inside_a_shell_there_is_no_field():
+    """The pieces cancel there, so the formula for outside must refuse it."""
+    charge_, radius, distance = quantity("1 uC"), quantity("1 m"), quantity("30 cm")
+    inside = field_of_shell.raw(charge_, radius, distance)
+    return not field_of_shell.applies(charge_, radius, distance) and (
+        abs(inside) < _k * charge_ / radius**2 / 1000
+    )
 
 
 @theorem
