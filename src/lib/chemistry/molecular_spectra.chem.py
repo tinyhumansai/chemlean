@@ -44,7 +44,7 @@ dcl_turn = measured("5.448794(1) cm^-1", _DCL)
 # Energy to pull the atoms apart from the lowest level, from heats of formation at 0 K of the
 # molecule and its atoms: NIST-JANAF tables C-093, C-003, O-001, H-001, Cl-001, Cl-026 at
 # https://janaf.nist.gov/tables/. They give no error, so 0.5 kJ/mol is assumed.
-_JANAF = "NIST-JANAF tables at https://janaf.nist.gov/tables/: C-093, C-003, O-001, H-001, Cl-001, Cl-026"
+_JANAF = "NIST-JANAF, https://janaf.nist.gov/tables/ C-093, C-003, O-001, H-001, Cl-001, Cl-026"
 co_dissociation = measured("1071.78(17) kJ/mol", _JANAF)
 hcl_dissociation = measured("427.78(17) kJ/mol", _JANAF)
 
