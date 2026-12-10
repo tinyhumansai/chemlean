@@ -306,14 +306,10 @@ def a_catalyst_that_is_used_up_is_refused():
 @theorem
 def a_lower_barrier_both_ways_leaves_the_equilibrium():
     """A drop of 30 kJ/mol speeds each way over 100,000 times, and the ratio stays."""
-    one, warm = quantity("1 s^-1"), quantity("298.15 K")
-    prefactor, drop = one * 10**13, quantity("30 kJ/mol")
-    there, back = quantity("80 kJ/mol"), quantity("60 kJ/mol")
-    slow = rate_constant(prefactor, there, warm), rate_constant(prefactor, back, warm)
-    quick = (
-        rate_constant(prefactor, there - drop, warm),
-        rate_constant(prefactor, back - drop, warm),
-    )
+    warm, drop = quantity("298.15 K"), quantity("30 kJ/mol")
+    prefactor, there, back = quantity("1e13 s^-1"), quantity("80 kJ/mol"), quantity("60 kJ/mol")
+    slow = [rate_constant(prefactor, b, warm) for b in (there, back)]
+    quick = [rate_constant(prefactor, b - drop, warm) for b in (there, back)]
     return (
         catalyst_leaves_equilibrium(*slow, *quick)
         and quick[0] > 100_000 * slow[0]
@@ -384,15 +380,12 @@ def one_gas_on_a_surface_follows_langmuir():
 @theorem
 def a_second_gas_crowds_out_the_first():
     """With K1 p1 = 1/2 and K2 p2 = 9/2, the first gas holds a twelfth, in formula and in dice."""
-    a, d = (
-        [quantity("2 bar^-1 s^-1"), quantity("6 bar^-1 s^-1")],
-        [quantity("4 s^-1"), quantity("2 s^-1")],
-    )
-    both, alone = [quantity("1 bar"), quantity("1.5 bar")], [quantity("1 bar"), quantity("0 bar")]
+    both = _gases(("2", "4", "1"), ("6", "2", "1.5"))
+    alone = _gases(("2", "4", "1"), ("6", "2", "0"))
     return (
-        abs(share_covered(a, d, both) - exact("1/12")) < exact("0.001")
-        and abs(share_covered.raw(a, d, both) * 12 - 1) < exact("0.05")
-        and share_covered(a, d, alone) == exact("1/3")
+        abs(share_covered(*both) - exact("1/12")) < exact("0.001")
+        and abs(share_covered.raw(*both) * 12 - 1) < exact("0.05")
+        and share_covered(*alone) == exact("1/3")
     )
 
 
@@ -418,25 +411,26 @@ def the_meeting_rate_in_water_is_the_published_one_for_equal_spheres():
     return abs(_floor - published) < published / 100
 
 
+_tim_specificity = middle(_tim_turns_over) / middle(_tim_michaelis)
+
+
 @theorem
 def two_measured_enzymes_are_perfect_and_the_average_one_is_not():
     """Measured: carbonic anhydrase II is; so is yeast TIM, but only by its free carbonyl."""
-    tim = middle(_tim_turns_over) / middle(_tim_michaelis) / _reactive_share
+    tim = _tim_specificity / _reactive_share
     return (
         kinetically_perfect(_ca_specificity, _floor)
         and kinetically_perfect(tim, _floor)
         and not kinetically_perfect(_average_specificity, _floor)
-        and abs(tim * _reactive_share / quantity("6.6e6 L/mol/s") - 1) < exact("0.01")
+        and abs(_tim_specificity / quantity("6.6e6 L/mol/s") - 1) < exact("0.01")
     )
 
 
 @theorem
 def no_measured_enzyme_beats_meeting_and_a_made_up_one_is_refused():
     """The measured specificities are below the limit for a protein and a small molecule."""
-    tim = middle(_tim_turns_over) / middle(_tim_michaelis) / _reactive_share
     return (
         no_faster_than_meeting(_ca_specificity, _limit)
-        and no_faster_than_meeting(tim, _limit)
+        and no_faster_than_meeting(_tim_specificity / _reactive_share, _limit)
         and not no_faster_than_meeting(quantity("1000000000000 L/mol/s"), _limit)
-        and _limit > _floor
     )

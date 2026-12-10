@@ -460,7 +460,7 @@ def a_wrong_count_of_unpaired_electrons_misses_the_moment():
 
 @theorem
 def the_free_electron_g_changes_the_spin_only_moment_by_a_tenth_of_a_percent():
-    """`magnetic_moments` has g = 2.0023, 0.12% over the 2 behind the formula: far under the ranges."""
+    """`magnetic_moments` has g = 2.0023, 0.12% over the 2 of the formula: far under the ranges."""
     five = spin_only_moment(5)
     with_g = _magnetic.electron_g / 2 * five
     return (
