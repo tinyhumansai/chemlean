@@ -225,7 +225,7 @@ def waves(one, other, charge=0):
 
 # How hard an arrangement must pull to be counted. The search picks slightly different ones at each
 # length, which shakes the energies a little. Points close together would magnify that.
-_CUTOFF = exact("0.003")
+_CUTOFF, _SPACING = exact("0.003"), exact("0.2")
 
 
 def _plain(energy):
@@ -259,7 +259,7 @@ def _bottom(energies):
 
 
 @_cache
-def dodging_spring(first, second, unpaired=0, dodge=True, spacing=exact("0.2")):
+def dodging_spring(first, second, unpaired=0, dodge=True, spacing=_SPACING):
     """The same as `spring`, with more orbitals and with electrons that dodge each other.
 
     For H, C, N, and O. `unpaired` electrons stay alone, such as one in OH and two in NH. With
