@@ -9,8 +9,9 @@ Richtmyer (J. Appl. Phys. 21, 232, 1950) showed what to do: give shells that run
 some friction. It turns motion into heat as a real front does, spread over a few shells.
 
 This is a simulation, so its numbers are estimates. They are kept to 28 digits, and the error comes
-from the width of the shells: 2% of the radius for shells of 1 m around a 70 TJ explosion. It leaves out light, and takes the two heat
-capacities of air to have a fixed ratio, which very hot air does not.
+from the width of the shells: 2% of the radius for shells of 1 m around an explosion of 70 TJ. It
+leaves out light, and takes the two heat capacities of air to have a fixed ratio, which very hot
+air does not.
 """
 
 from decimal import Decimal as _Decimal
@@ -150,7 +151,7 @@ def the_front_grows_as_taylor_said():
 
 @theorem
 def thinner_shells_come_closer():
-    """Half the thickness leaves about half the gap, so none would be left for endlessly thin ones."""
+    """Half the thickness leaves half the gap, so endlessly thin ones would leave none."""
     return exact("0.4") < _fine / _coarse < exact("0.6") and abs(2 * _fine - _coarse) < exact(
         "0.004"
     )

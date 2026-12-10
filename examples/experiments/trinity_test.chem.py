@@ -8,9 +8,9 @@ before has used.
 
 One thing is put in by hand: 2 of 3 neutrons find a nucleus to split. It only sets how many
 generations are needed, not what comes out. What holds a bomb together long enough, and
-what stops the chain, is not part of this. The chain is stopped at the energy that was found later, in
-what was left of the fuel in the glass on the ground: 24.8 +- 2 kilotons of TNT (Selby et
-al., Nuclear Technology 207, 321, 2021).
+what stops the chain, is not part of this. The chain is stopped at the energy that was found later,
+in what was left of the fuel in the glass on the ground: 24.8 +- 2 kilotons of TNT (Selby et al.,
+Nuclear Technology 207, 321, 2021).
 """
 
 from itertools import accumulate
@@ -39,7 +39,7 @@ freed = {way: simulation.middle(fission.energy_of(plutonium, way)) for way in wa
 
 
 def next_generation(neutrons, tally):
-    """Send each neutron on its way. Those that split a nucleus are replaced by what it throws out."""
+    """Send each neutron on its way. One that splits a nucleus is replaced by what that throws out."""
     born = 0
     for _ in range(neutrons):
         if dice.happens(finds_a_nucleus):
@@ -75,7 +75,8 @@ splits = [size * finds_a_nucleus for size in sizes[:-1]]
 neutrons, energy = exact(sizes[-1]), sum(splits) * each
 while energy < whole:
     sizes.append(neutrons)
-    splits.append(neutrons * finds_a_nucleus)
+    # The chain is stopped once enough has split, which is partway through the last generation.
+    splits.append(min(neutrons * finds_a_nucleus, ((whole - energy) / each).value))
     energy += splits[-1] * each
     neutrons = simulation.middle(neutrons * factor)
 energy_so_far = list(accumulate(split * each for split in splits))
@@ -93,8 +94,8 @@ photographs = [
     (quantity(f"{time} ms"), quantity(f"{radius} m"))
     for time, radius in (row.split() for row in table.split(";"))
 ]
-# The first is too early, as Taylor says: the ball must first sweep up far more than the bomb and its
-# tower weighed, and only air is followed here. He trusts his formula from a radius of 20 m.
+# The first is too early, as Taylor says: the ball must first sweep up far more than the bomb and
+# its tower weighed, and only air is followed here. He trusts his formula from a radius of 20 m.
 early, *late = photographs
 times, seen = [time for time, _ in late], [radius for _, radius in late]
 
@@ -148,11 +149,11 @@ def nearly_all_the_energy_comes_in_the_last_few():
 
 @theorem
 def a_bit_over_a_kilogram_split_and_a_gram_is_gone():
-    """The lost gram is summed over the parts, and E = mc^2 agrees. The rest are lighter atoms."""
+    """The energy was worked out from that gram, by E = mc^2. All the rest is now lighter atoms."""
     used = sum(splits) * plutonium.mass
     gone = energy / constants.speed_of_light**2
-    return quantity("1.2 kg") < used < quantity("1.5 kg") and quantity("1.1 g") < gone < quantity(
-        "2.3 g"
+    return quantity("1.3 kg") < used < quantity("1.4 kg") and quantity("1.1 g") < gone < quantity(
+        "1.2 g"
     )
 
 
