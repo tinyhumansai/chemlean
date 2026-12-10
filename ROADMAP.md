@@ -10,6 +10,9 @@
 - measured numbers, roots, exponentials, and waves, with guaranteed error bounds
 - `src/lib/`: the physical world from particles to the cosmos, as laid out in the
   [map of the world](docs/specs/world.md)
+- equations checked by solving them: Schrodinger, Dirac, Maxwell, Navier-Stokes, and Einstein, with
+  exact derivatives from the `calculus` program
+- every known nuclide and 305 particles made of quarks, from the published tables
 - twelve experiments as programs, starting with the double slit
 - molecular shapes and bond energies around one central atom; states of matter; rates and
   equilibria
@@ -20,6 +23,7 @@
 - phases such as `(aq)` as part of a species, and hydrates
 - simulations over time that use reaction rates
 - more experiments, each named on the map first
+- what the map lists as still missing, starting with atoms of many electrons
 
 ## Out of scope for now
 

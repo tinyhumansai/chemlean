@@ -277,9 +277,9 @@ def the_speed_of_light_follows_from_two_measured_numbers():
 def the_strongest_lasers_still_obey_these_equations():
     """Quantum theory ends them at 1.3e18 V/m, where empty space makes electron pairs.
 
-    The strongest laser so far, with 1e23 W/cm^2, reaches under a thousandth of that.
+    The strongest laser so far, with 1.1e23 W/cm^2 (Optica 8, 630), reaches under a thousandth of that.
     """
     constants, electric = use("constants"), use("quantum_electrodynamics")
-    light = quantity("1e23 W cm^-2")
+    light = quantity("1.1e23 W cm^-2")
     field = sqrt(2 * light / (constants.vacuum_permittivity * constants.speed_of_light))
     return field / electric.breaking_field() < exact("1/1000")
