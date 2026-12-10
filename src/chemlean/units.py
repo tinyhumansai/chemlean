@@ -9,7 +9,6 @@ error to keep this true. A comparison that the error leaves open raises `ChemErr
 """
 
 import re
-from decimal import ROUND_CEILING, Context, Decimal
 from fractions import Fraction
 
 from chemlean import balls
@@ -116,6 +115,372 @@ class OwnArithmetic:
     __slots__ = ()
 
     def as_quantity(self) -> "Quantity | None":
+        """The same number as a quantity, with a bound on its error, or `None` if it is not one."""
+        raise NotImplementedError
+
+    def agrees(self, other: object) -> bool | None:
+        """Whether two exact numbers are equal, or `None` if only their bounds can be compared."""
+        raise NotImplementedError
+
+
+class Quantity:
+    """A number of SI base units. `dimension` holds the power of each base unit.
+
+    The true value lies within `error` of `value`. An exact quantity has no error, and is
+    held as a fraction. Any other is held as a ball, which is much faster to work with.
+    """
+
+    __slots__ = ("_ball", "_dimension", "_exact", "_measured")
+    _ball: Ball | None
+    _dimension: Dimension
+    _exact: Fraction
+    _measured: bool
+
+    def __init__(
+        self,
+        value: Fraction,
+        dimension: Dimension = _NONE,
+        error: Fraction = _ZERO,
+        measured: bool = False,
+    ) -> None:
+        """Make a quantity from its value and the furthest the true value can be from it.
+
+        `measured` says that the error is only as good as a measurement, and passes to every
+        quantity worked out from this one.
+        """
+        self._dimension = dimension
+        self._measured = measured
+        self._exact, self._ball = value, None
+        if error is _ZERO:  # Most quantities are made exact, so they skip the checks below.
+            return
+        if error < 0:
+            raise ChemError(f"an error cannot be negative, but this one is {error}")
+        if error:
+            self._ball = balls.around(
+                value.numerator, value.denominator, error.numerator, error.denominator
+            )
+
+    @classmethod
+    def bounded(cls, value: Fraction, dimension: Dimension, error: Fraction) -> "Quantity":
+        """Build a quantity, rounding it if it is inexact and counting that as error."""
+        return cls(value, dimension, error)
+
+    @classmethod
+    def from_ball(
+        cls, ball: Ball, dimension: Dimension = _NONE, measured: bool = False
+    ) -> "Quantity":
+        """Build an inexact quantity from a ball that holds its true value."""
+        result = cls.__new__(cls)
+        result._dimension, result._exact, result._ball = dimension, _ZERO, ball
+        result._measured = measured
+        return result
+
+    @property
+    def ball(self) -> Ball | None:
+        """The ball that holds an inexact quantity, or `None` if it is exact."""
+        return self._ball
+
+    @property
+    def measured(self) -> bool:
+        """Whether a measured number went into this quantity."""
+        return self._measured
+
+    @property
+    def dimension(self) -> Dimension:
+        """The power of each SI base unit."""
+        return self._dimension
+
+    @property
+    def value(self) -> Fraction:
+        """The middle of the bounds, in SI base units."""
+        if self._measured:
+            note(measured=True)  # A plain fraction cannot remember where it came from.
+        return self._exact if self._ball is None else _fraction(self._ball[0], self._ball[2])
+
+    @property
+    def error(self) -> Fraction:
+        """The furthest the true value can be from `value`, in SI base units."""
+        if self._measured:
+            note(measured=True)
+        return _ZERO if self._ball is None else _fraction(self._ball[1], self._ball[2])
+
+    @property
+    def least(self) -> Fraction:
+        """The lowest the true value can be, in SI base units."""
+        return self.value - self.error
+
+    @property
+    def most(self) -> Fraction:
+        """The highest the true value can be, in SI base units."""
+        return self.value + self.error
+
+    # A quantity is also an amplitude whose imaginary part is zero. So what is worked out from
+    # amplitudes can be asked the same questions, whether or not it came out real.
+
+    @property
+    def re(self) -> "Quantity":
+        """The real part, which is all of it."""
+        return self
+
+    @property
+    def im(self) -> "Quantity":
+        """The imaginary part, which is zero."""
+        return self * 0
+
+    @property
+    def conjugate(self) -> "Quantity":
+        """The same number, as it has no phase to reverse."""
+        return self
+
+    @property
+    def probability(self) -> "Quantity":
+        """The square: the chance of the outcome that this amplitude is for (Born rule)."""
+        return self**2
+
+    def __repr__(self) -> str:
+        return f"Quantity({self.value!r}, {self._dimension!r}, {self.error!r})"
+
+    def to(self, unit: str) -> Fraction:
+        """The exact number of `unit` in this quantity, such as `energy.to("kJ/mol")`."""
+        size = self._matching(parse_unit(unit), f"express in '{unit}'")
+        if self.error:
+            raise ChemError(
+                f"{self} is not exact, so it is not one number of '{unit}'; "
+                f'print it with .show("{unit}"), or divide it by quantity("1 {unit}")'
+            )
+        return self.value / size.value
+
+    def show(self, unit: str) -> str:
+        """Print this quantity in `unit`, with its error if it has one."""
+        size = self._matching(parse_unit(unit), f"express in '{unit}'").value
+        return f"{_number(self.value / size, self.error / size)} {unit}".rstrip()
+
+    def _matching(self, other: object, action: str) -> "Quantity":
+        """Read `other` as a quantity of the same kind as this one."""
+        value = as_quantity(other)
+        if value is None:
+            raise ChemError(f"cannot {action}: {other!r} is not an exact number or quantity")
+        if value._dimension != self._dimension:
+            kinds = f"{_unit_name(self.dimension)} and {_unit_name(value.dimension)}"
+            raise ChemError(f"cannot {action}: the units are {kinds}")
+        return value
+
+    def __add__(self, other: object) -> "Quantity":
+        if _has_own_sum(other):
+            return NotImplemented
+        value = self._matching(other, "add")
+        a, b = self._ball, value._ball
+        measured = self._measured or value._measured
+        if a is None:
+            if b is None:
+                total = self._exact + value._exact
+                return Quantity(total, self._dimension, measured=measured)
+            a, value = b, self
+        elif b is not None:
+            return Quantity.from_ball(balls.add(a, b), self._dimension, measured)
+        exact = value._exact
+        found = balls.add_fraction(a, exact.numerator, exact.denominator)
+        return Quantity.from_ball(found, self._dimension, measured)
+
+    def __radd__(self, other: object) -> "Quantity":
+        # `sum` starts from a plain 0, which adds nothing to any kind of quantity.
+        return self if isinstance(other, int) and other == 0 else self + other
+
+    def __sub__(self, other: object) -> "Quantity":
+        if _has_own_sum(other):
+            return NotImplemented
+        return self + -self._matching(other, "subtract")
+
+    def __rsub__(self, other: object) -> "Quantity":
+        return -self + other
+
+    def __neg__(self) -> "Quantity":
+        if self._ball is None:
+            return Quantity(-self._exact, self._dimension, measured=self._measured)
+        middle, radius, exponent = self._ball
+        return Quantity.from_ball((-middle, radius, exponent), self._dimension, self._measured)
+
+    def __abs__(self) -> "Quantity":
+        negative = (self._exact.numerator if self._ball is None else self._ball[0]) < 0
+        return -self if negative else self
+
+    def __mul__(self, other: object) -> "Quantity":
+        value = _operand(other)
+        if value is None:
+            return NotImplemented
+        a, b = self._ball, value._ball
+        dimension = _product(self._dimension, value._dimension)
+        measured = self._measured or value._measured
+        if a is None:
+            if b is None:
+                return Quantity(self._exact * value._exact, dimension, measured=measured)
+            a, value = b, self
+        elif b is not None:
+            return Quantity.from_ball(balls.multiply(a, b), dimension, measured)
+        exact = value._exact
+        if not exact.numerator:
+            return Quantity(_ZERO, dimension, measured=measured)
+        found = balls.scale(a, exact.numerator, exact.denominator)
+        return Quantity.from_ball(found, dimension, measured)
+
+    __rmul__ = __mul__
+
+    def __pow__(self, power: int) -> "Quantity":
+        if not isinstance(power, int):
+            return NotImplemented
+        if power < 0:
+            return self._inverse() ** -power
+        dimension = tuple(d * power for d in self._dimension)
+        if self._ball is None or not power:
+            return Quantity(self._exact**power, dimension, measured=self._measured)
+        return Quantity.from_ball(balls.power(self._ball, power), dimension, self._measured)
+
+    def _inverse(self) -> "Quantity":
+        dimension = tuple(-d for d in self._dimension)
+        if self._ball is None:
+            if not self._exact:
+                raise ChemError("division by zero")
+            return Quantity(1 / self._exact, dimension, measured=self._measured)
+        if abs(self._ball[0]) <= self._ball[1]:
+            raise ChemError(f"division by {self}, which could be zero")
+        return Quantity.from_ball(balls.inverse(self._ball), dimension, self._measured)
+
+    def __truediv__(self, other: object) -> "Quantity":
+        value = _operand(other)
+        return NotImplemented if value is None else self * value._inverse()
+
+    def __rtruediv__(self, other: object) -> "Quantity":
+        value = as_quantity(other)
+        return NotImplemented if value is None else value * self._inverse()
+
+    def _end(self, side: int) -> Point:
+        """The lowest the true value can be if `side` is -1, or the highest if it is 1."""
+        if self._ball is None:
+            return self._exact.numerator, self._exact.denominator, 0
+        middle, radius, exponent = self._ball
+        return middle + side * radius, 1, exponent
+
+    def _gaps(self, other: "Quantity") -> tuple[int, int]:
+        """Signs that say how the highest of this compares to the lowest of `other`, and back.
+
+        Every comparison comes through here, so this is where a claim learns what it rests on.
+        """
+        if self._measured or other._measured:
+            note(measured=True)
+        return balls.order(self._end(1), other._end(-1)), balls.order(self._end(-1), other._end(1))
+
+    def _undecided(self, other: "Quantity") -> ChemError:
+        return ChemError(
+            f"cannot tell {self} from {other}: their bounds overlap; "
+            "use agrees(a, b) to ask whether they are consistent"
+        )
+
+    def __eq__(self, other: object) -> bool:
+        if isinstance(other, OwnArithmetic):
+            return NotImplemented
+        value = self._matching(other, "compare")
+        most, least = self._gaps(value)
+        if most < 0 or least > 0:
+            return False
+        if self._ball is None and value._ball is None:
+            return True
+        raise self._undecided(value)
+
+    def __hash__(self) -> int:
+        if self._ball is not None:
+            return hash((self._ball, self._dimension))
+        number = self._exact
+        return hash(number) if self._dimension == _NONE else hash((number, self._dimension))
+
+    def __lt__(self, other: object) -> bool:
+        if isinstance(other, OwnArithmetic):
+            return NotImplemented
+        value = self._matching(other, "compare")
+        most, least = self._gaps(value)
+        if most < 0:
+            return True
+        if least >= 0:
+            return False
+        raise self._undecided(value)
+
+    def __le__(self, other: object) -> bool:
+        if isinstance(other, OwnArithmetic):
+            return NotImplemented
+        value = self._matching(other, "compare")
+        most, least = self._gaps(value)
+        if most <= 0:
+            return True
+        if least > 0:
+            return False
+        raise self._undecided(value)
+
+    def __gt__(self, other: object) -> bool:
+        return not self <= other
+
+    def __ge__(self, other: object) -> bool:
+        return not self < other
+
+    def __str__(self) -> str:
+        number = _number(self.value, self.error)
+        return number if self.dimension == _NONE else f"{number} {_unit_name(self.dimension)}"
+
+
+def _number(value: Fraction, error: Fraction) -> str:
+    """Print a number to ten digits. A printed error also covers the digits left out."""
+    text, shown = _digits(value, 10, up=False)
+    if not error:
+        return text
+    error += abs(value - shown)
+    return f"{text} ± {printed(error, 2, up=True)}"
+
+
+def printed(value: Fraction, digits: int, *, up: bool = False) -> str:
+    """Print a number to `digits` significant digits, like `f"{x:.{digits}g}"`, but exactly.
+
+    A `float` runs out below about 1e-308 and above about 1e308, where it would print 0 or
+    raise `OverflowError`, and it rounds before it prints. This works on the fraction itself, so
+    it prints any size. It rounds to the nearest digit, and halves to the even one, or with
+    `up` always away from zero, which is how a bound is printed so that it is never too small.
+    """
+    return _digits(value, digits, up=up)[0]
+
+
+def _digits(value: Fraction, digits: int, *, up: bool) -> tuple[str, Fraction]:
+    """The text of `printed`, and the exact number that the text stands for."""
+    if not value:
+        return "0", Fraction(0)
+    sign = -1 if value < 0 else 1
+    size = abs(value)
+    # The exponent of the leading digit: 10**power <= size < 10**(power + 1).
+    power = len(str(size.numerator)) - len(str(size.denominator))
+    if size < Fraction(10) ** power:
+        power -= 1
+    elif size >= Fraction(10) ** (power + 1):
+        power += 1
+    scaled = size / Fraction(10) ** (power - digits + 1)
+    whole = -(-scaled.numerator // scaled.denominator) if up else round(scaled)
+    if whole == 10**digits:
+        whole //= 10
+        power += 1
+    shown = sign * Fraction(whole) * Fraction(10) ** (power - digits + 1)
+    kept = str(whole).rstrip("0")
+    zeros = len(str(whole)) - len(kept)
+    # The same layout as the `g` format: fixed from 1e-4 up to `digits` digits, else scientific.
+    if -4 <= power < digits:
+        if power < 0:
+            body = "0." + "0" * (-power - 1) + kept
+        elif len(kept) <= power + 1:
+            body = kept + "0" * (power + 1 - len(kept))
+        else:
+            body = kept[: power + 1] + "." + kept[power + 1 :]
+    else:
+        body = kept[0] + ("." + kept[1:] if len(kept) > 1 else "")
+        body += f"e{'-' if power < 0 else '+'}{abs(power):02d}"
+    del zeros
+    return ("-" if sign < 0 else "") + body, shown
+
+
+def as_quantity(self) -> "Quantity | None":
         """The same number as a quantity, with a bound on its error, or `None` if it is not one."""
         raise NotImplementedError
 
