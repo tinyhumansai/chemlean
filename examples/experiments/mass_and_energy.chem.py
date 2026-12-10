@@ -129,6 +129,9 @@ def splitting_lithium_agreed_already_in_the_1930s():
 
     Two helium nuclei flew apart. Their energy was later measured as 17.28(3) MeV (Smith, Phys.
     Rev. 56, 548, 1939). The masses say 17.35 MeV.
+
+    This is a weaker test than the one above: tables of masses are partly made from the energies
+    of reactions, so the two sides are not fully independent.
     """
     seen = measured("17.28(3) MeV", "Smith 1939")
     from_mass = binding.energy_released([isotope(Li, 7), isotope(H, 1)], [isotope(He, 4)] * 2)
