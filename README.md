@@ -4,8 +4,9 @@
 Specialized for chemistry, physics, and quantum mechanics.
 
 You define things such as reactions and quantities, build on the laws of nature, and
-state theorems. The checker rejects whatever does not hold. Programs are ordinary Python
-files whose names end in `.chem.py`.
+state theorems. The checker rejects whatever does not hold. Programs are Python files whose
+names end in `.chem.py`. Dividing whole numbers is exact: `1 / 10` is one tenth, not a rounded
+float. Use `//` to count whole things.
 
 Documentation: <https://tinyhumansai.github.io/chemlean/>
 

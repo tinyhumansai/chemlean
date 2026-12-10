@@ -1,6 +1,6 @@
 # Conclusions: what the literature tells Chemlean to do
 
-- **Status:** Draft. Nothing here is implemented, and nothing here overrides an ADR.
+- **Status:** Draft. Stages marked done are implemented. Nothing here overrides an ADR.
 - **Date:** 2026-12-10
 
 Nine reviews, about ten thousand lines, roughly three hundred sources. This page is what
@@ -130,6 +130,9 @@ Each stage is useful alone, and earlier stages do not depend on later ones. Cost
 
 ### Stage 0 — Fix the soundness hole (hours)
 
+*Done: see [ADR 0006](../adr/0006-keep-division-exact.md). The text below describes the bug as
+it was found.*
+
 The checker rejects float *literals*, but `int / int` still produces a float at runtime.
 `assert 1 / 10 + 2 / 10 > 3 / 10` passes though it is false of rationals, and
 `assert mass(water) == 18015 / 1000` is reported false though it is true
@@ -139,6 +142,9 @@ is affected. Reject floats wherever a number enters the language, not only at pa
 This is a bug fix and ships with a regression test written first.
 
 ### Stage 1 — Say what a result actually means (days)
+
+*The first two items are done: see
+[ADR 0008](../adr/0008-say-what-a-result-rests-on.md).*
 
 - **Weaken ADR 0004's three-sigma claim.** Treating three standard uncertainties as a
   guaranteed bound is an assumption, not a guarantee. Before CODATA stretched the
@@ -156,6 +162,10 @@ This is a bug fix and ships with a regression test written first.
   ([physics/units-and-dimensions.md](physics/units-and-dimensions.md)).
 
 ### Stage 2 — Make it fast without giving up exactness (1–2 weeks)
+
+*The first two items are done: see
+[ADR 0007](../adr/0007-hold-inexact-numbers-as-balls.md). `exp` no longer makes the oversized
+fractions that the third describes, though a program's own exact values can still grow.*
 
 The cost is the representation, not Python and not exactness. In measured order of value
 ([compilation/measurements.md](compilation/measurements.md), [compilation/caching-plan.md](compilation/caching-plan.md)):

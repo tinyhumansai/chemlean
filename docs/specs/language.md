@@ -13,6 +13,11 @@ Every false theorem or assertion is reported. Any other error stops that program
 lines may depend on the one that failed. Float literals are rejected before the
 program runs: `18.015` is not exactly 18.015, so write `exact("18.015")`.
 
+Two operators differ from Python, which would round them to floats. Dividing whole numbers
+gives an exact fraction, so `1 / 10 + 2 / 10 == 3 / 10` is true, and so does a negative power,
+such as `10**-1`. Comparing a float made any other way, such as by `math.sqrt(2)`, is an error.
+Printing one is fine.
+
 ## Chemistry
 
 Chemistry is built from variables. Every element is one, named by its symbol, so a typo is an
@@ -86,6 +91,7 @@ Functions that take a substance or mixture also take joined atoms, as in `mass(H
 | `quantity(text)` | an exact number with a unit, such as `quantity("8.314 J/mol/K")` |
 | `measured(text, source)` | a measured number, such as `measured("9.1093837139(28)e-31 kg", "CODATA 2022")` |
 | `agrees(x, y)` | whether two quantities could be equal, given their errors |
+| `agrees(x, y, within=z)` | the same, if their errors together are at most `z` |
 | `sqrt(x)` | square root; also of a quantity whose unit is a square |
 | `exp(x)`, `log(x)` | e to a power, and the natural logarithm |
 | `sin(x)`, `cos(x)`, `pi` | waves, with angles in radians |
@@ -145,14 +151,36 @@ bound as needed, and printing shows it, as in `1.414213562 ± 3.8e-10`.
 
 - `<`, `>`, and `==` answer only when the bounds settle the question. If they overlap, the
   comparison is an error, never a guess.
-- `agrees(x, y)` asks whether the bounds overlap. This is weaker than equality: a large
-  error makes it easy to pass. So `agrees(sqrt(2) ** 2, 2)` is true, and
-  `sqrt(2) ** 2 == 2` is an error.
+- `agrees(x, y)` asks whether the bounds overlap. This is weaker than equality, so
+  `agrees(sqrt(2) ** 2, 2)` is true, and `sqrt(2) ** 2 == 2` is an error.
+- A large error would make `agrees` easy to pass. So if the bounds overlap, but the two errors
+  add up to over a tenth of the larger value, it is an error. If that is close enough, say how
+  much you accept: `agrees(x, y, within=quantity("3 m"))`. There is no such limit when comparing
+  with an exact zero, where nothing says how small is small, so `within` matters most there.
 - To check that two numbers are close, compare the gap:
   `abs(x - y) < quantity("0.1 pm")`.
 - In `measured`, the digits in brackets are the standard uncertainty in the last digits. The
-  bound is three times that. Results are sound if the true value is no further off.
+  bound is three times that. This is an assumption, not a guarantee: results hold if the true
+  value is no further off, and measurements of the same thing have disagreed by more.
 - Bounds assume the worst and never cancel, so `x - x` is not exactly zero if `x` is inexact.
+
+## What a result rests on
+
+Not every claim that passes is equally strong, so `chemlean` counts those that rest on more than
+the numbers in the program:
+
+```text
+decay.chem.py: ok (2 laws, 12 theorems; resting 12 on measurements, 1 on agreement)
+```
+
+- **On measurements:** the claim looked at a number that came from `measured`, however far
+  back. It holds only if that number is within its bound.
+- **On agreement:** `agrees` found two inexact numbers consistent, which does not show that they
+  are equal.
+
+A claim can rest on both. `chemlean --evidence FILE...` says which rest on what. It cannot know
+where a number came from if the program writes it with `exact` or `quantity`, or takes the
+`.value` of a measured quantity outside a theorem, so use `measured` for what was measured.
 
 ## Laws and the library
 

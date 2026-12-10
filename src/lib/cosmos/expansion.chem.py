@@ -88,7 +88,8 @@ def the_universe_is_about_13_8_billion_years_old():
     separately, and three times over, so the bounds are far wider than Planck's.
     """
     planck = quantity("13.787e9 yr")
-    return agrees(age(), planck) and abs(age(1, *_middle) - planck) < quantity("0.02e9 yr")
+    close = abs(age(1, *_middle) - planck) < quantity("0.02e9 yr")
+    return agrees(age(), planck, within=quantity("3e9 yr")) and close
 
 
 @theorem

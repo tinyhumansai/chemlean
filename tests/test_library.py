@@ -38,6 +38,46 @@ def test_a_program_beside_the_caller_comes_first(tmp_path: Path) -> None:
     assert check_file(program).ok
 
 
+def test_one_run_checks_each_program_once(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (tmp_path / "shared.chem.py").write_text("print('checking')\nanswer = 42\n")
+    for name in ("a", "z"):
+        (tmp_path / f"{name}.chem.py").write_text(
+            HEADER + "shared = use('shared')\nassert shared.answer == 42\n"
+        )
+    assert main([str(tmp_path)]) == 0
+    assert capsys.readouterr().out.count("checking") == 1
+
+
+def test_each_run_looks_at_every_program_afresh(tmp_path: Path) -> None:
+    """Fixing a program must also fix the programs that use it, even if they did not change."""
+    (tmp_path / "dep.chem.py").write_text("assert 1 == 2\n")
+    (tmp_path / "top.chem.py").write_text(HEADER + "use('dep')\n")
+    assert main([str(tmp_path / "top.chem.py")]) == 1
+    (tmp_path / "dep.chem.py").write_text("assert 1 == 1\n")
+    assert main([str(tmp_path / "top.chem.py")]) == 0
+
+
+def test_a_program_that_cannot_be_read_does_not_stop_the_others(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    for name in ("a", "b"):
+        (tmp_path / f"{name}.chem.py").write_text("assert 1 == 1\n")
+    read_text = Path.read_text
+
+    def read(path: Path, encoding: str | None = None) -> str:
+        if path.name == "a.chem.py":
+            raise PermissionError("locked")
+        return read_text(path, encoding)
+
+    monkeypatch.setattr(Path, "read_text", read)
+    assert main([str(tmp_path)]) == 1
+    shown = capsys.readouterr()
+    assert "a.chem.py:1: error: cannot read this file: locked" in shown.err
+    assert "b.chem.py: ok" in shown.out
+
+
 def test_use_explains_failure(tmp_path: Path) -> None:
     (tmp_path / "bad.chem.py").write_text(HEADER + "Xx\n")
     (tmp_path / "a.chem.py").write_text(HEADER + "use('b')\n")

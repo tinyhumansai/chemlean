@@ -1,0 +1,138 @@
+"""What passing claims say they rest on, and when agreement is too weak to count."""
+
+from collections.abc import Callable
+from fractions import Fraction
+from pathlib import Path
+
+import pytest
+
+from chemlean import (
+    ChemError,
+    Quantity,
+    agrees,
+    amplitude,
+    cos,
+    exp,
+    log,
+    measured,
+    quantity,
+    sin,
+    sqrt,
+)
+from chemlean.checker import check
+from chemlean.cli import main
+
+NONE = (0,) * 7
+HEADER = """from chemlean import *
+G = measured("6.67430(15)e-11 m^3 kg^-1 s^-2", "CODATA 2022")
+"""
+WEIGHED = measured("2.00(1)", "a scale")
+
+
+def rests_on(claim: str) -> tuple[bool, bool]:
+    """Whether a claim rests on measurements, and on agreement."""
+    result = check(f"{HEADER}assert {claim}\n")
+    assert result.ok, result.problems
+    [evidence] = result.evidence
+    return evidence.measured, evidence.agreement
+
+
+@pytest.mark.parametrize(
+    ("claim", "expected"),
+    [
+        ("mass(water) == exact('18.015')", (False, False)),
+        ("sqrt(2) < 2", (False, False)),
+        ("agrees(1, 1)", (False, False)),
+        ("agrees(sqrt(2) ** 2, 2)", (False, True)),
+        ("G < quantity('1 m^3 kg^-1 s^-2')", (True, False)),
+        ("agrees(G, G)", (True, True)),
+        # Finding a difference is not the weak answer, so it is not agreement.
+        ("not agrees(G, 2 * G)", (True, False)),
+        ("G.most < 1", (True, False)),
+        ("amplitude(G / G, 0).probability > 0", (True, False)),
+    ],
+)
+def test_a_claim_says_what_it_rests_on(claim: str, expected: tuple[bool, bool]) -> None:
+    assert rests_on(claim) == expected
+
+
+@pytest.mark.parametrize(
+    "work",
+    [
+        lambda x: x + 1,
+        lambda x: 1 - x,
+        lambda x: 1 + x,
+        lambda x: -x,
+        lambda x: abs(-x),
+        lambda x: x * 3,
+        lambda x: sqrt(2) * x,
+        lambda x: sqrt(2) + x,
+        lambda x: x * 0,
+        lambda x: x**0,
+        lambda x: x**-2,
+        lambda x: 1 / x,
+        lambda x: x / quantity("1 m"),
+        lambda x: sqrt(x),
+        lambda x: exp(x),
+        lambda x: exp(x * 0),
+        lambda x: log(x),
+        lambda x: sin(x),
+        lambda x: cos(x * 0),
+        lambda x: cos(x * 10**6),
+        lambda x: log(x**0),
+        lambda x: sqrt(x**0),
+        lambda x: -(x**0) + 1,
+        lambda x: 1 / (x**0 * 3),
+        lambda x: amplitude(x, 1).probability,
+    ],
+)
+def test_nothing_forgets_that_a_number_was_measured(work: Callable[[Quantity], Quantity]) -> None:
+    assert work(WEIGHED).measured
+    assert not work(Quantity(Fraction(2), NONE, Fraction(3, 100))).measured
+
+
+def test_the_command_counts_and_lists_the_evidence(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    program = tmp_path / "pull.chem.py"
+    program.write_text(
+        HEADER
+        + "assert 1 + 1 == 2\n\n@theorem\ndef gravity_is_itself():\n    return agrees(G, G)\n"
+    )
+    assert main(["--evidence", str(program)]) == 0
+    assert capsys.readouterr().out == (
+        f"{program}: ok (1 assertions, 1 theorems; resting 1 on measurements, 1 on agreement)\n"
+        "  assert 1 + 1 == 2: rests on nothing but its own numbers\n"
+        "  theorem 'gravity_is_itself': rests on measurements and agreement\n"
+    )
+
+
+def test_agreement_fails_once_the_errors_are_too_wide_to_mean_anything() -> None:
+    def about(value: int, error: str) -> Quantity:
+        return Quantity(Fraction(value), NONE, Fraction(error))
+
+    assert agrees(about(100, "9"), 105)
+    assert agrees(about(100, "4"), about(100, "5"))
+    with pytest.raises(ChemError, match=r"100 ± 11 and 105 are too uncertain .* over a tenth"):
+        agrees(about(100, "10.6"), 105)
+    with pytest.raises(ChemError, match="too uncertain"):
+        agrees(about(100, "6"), about(100, "6"))
+    with pytest.raises(ChemError, match="too uncertain"):
+        agrees(about(0, "1"), about(0, "1"))
+    # However wide the errors, numbers that differ are known to differ.
+    assert not agrees(about(100, "50"), 200)
+
+
+def test_a_program_can_say_how_much_uncertainty_it_accepts() -> None:
+    rough = Quantity(Fraction(100), NONE, Fraction(30))
+    assert agrees(rough, 120, within=31)
+    with pytest.raises(ChemError, match="add up to 30, and `within` allows only 20"):
+        agrees(rough, 120, within=20)
+    assert not agrees(rough, 200, within=20)
+    # Zero has no size to compare an error with, so only `within` can set a limit.
+    noise = Quantity(Fraction(0), NONE, Fraction(5))
+    assert agrees(noise, 0)
+    with pytest.raises(ChemError, match="`within` allows only 1"):
+        agrees(noise, 0, within=1)
+    with pytest.raises(ChemError, match="cannot use `within`: the units are a plain number and m"):
+        agrees(rough, 100, within=quantity("1 m"))
