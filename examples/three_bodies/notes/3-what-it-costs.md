@@ -162,8 +162,7 @@ with velocity `(1, 0)`. All of this takes about `2 k` digits.
 
 So the steps grow at least as `10^k` for `k` digits: exponential. The start is also settled, so this is not a
 run that fails to stop. Measured with the prototype: 72, 280 and 2324 steps for `R = 10, 100, 1000`. The program
-took 928 steps for `R = 10`. A method that does not follow the motion could see at once that this visitor passes
-by.
+took 928 steps for `R = 10`. A method that does not follow the motion might settle this start at once.
 
 **Is there any computable limit?** Let `T(x)` be the steps until "thrown out" for a start `x`, where it does
 come. Suppose the method always stops when a body leaves with speed to spare (question 2 of the
