@@ -39,7 +39,7 @@ dipole_cobe = measured("3.358(24) mK", _DIPOLE)
 dipole_wmap = measured("3.355(8) mK", _DIPOLE)
 # Fixsen 1996 gives no error for the summaries below, so each has one unit in its last digit.
 firas_rms = measured("50(1)e-6", _FIXSEN + ", section 6.1 and abstract: 50 ppm of the peak")
-firas_dipole_rms = measured("14(1) kJy", _FIXSEN + ", table 3 caption: 14 kJy/sr rms")
+firas_dipole_rms = measured("14(1)", _FIXSEN + ", table 3 caption: 14 kJy/sr rms, in kJy/sr")
 
 # Planck's fitted parameters at their middle, without their errors. The sound horizon and the angle
 # that Planck lists are computed from these same parameters by a Boltzmann code, so comparing with
