@@ -464,7 +464,6 @@ def _digits(value: Fraction, digits: int, *, up: bool) -> tuple[str, Fraction]:
         power += 1
     shown = sign * Fraction(whole) * Fraction(10) ** (power - digits + 1)
     kept = str(whole).rstrip("0")
-    zeros = len(str(whole)) - len(kept)
     # The same layout as the `g` format: fixed from 1e-4 up to `digits` digits, else scientific.
     if -4 <= power < digits:
         if power < 0:
@@ -476,7 +475,6 @@ def _digits(value: Fraction, digits: int, *, up: bool) -> tuple[str, Fraction]:
     else:
         body = kept[0] + ("." + kept[1:] if len(kept) > 1 else "")
         body += f"e{'-' if power < 0 else '+'}{abs(power):02d}"
-    del zeros
     return ("-" if sign < 0 else "") + body, shown
 
 
