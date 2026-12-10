@@ -26,7 +26,8 @@ oldest = use("oldest_light")
 c, h, k = constants.speed_of_light, constants.planck, constants.boltzmann
 
 # The frequency as waves per centimetre, what the sky gave more than the black body, and the
-# standard error of that. Both are brightness in kilojanskys per steradian, where the sky has up to 385,000.
+# standard error of that. Both are brightness in kilojanskys per steradian, where the sky has up to
+# 385,000.
 firas = "Fixsen et al., ApJ 473, 576 (1996), table 4"
 table = (
     "2.27 5 14; 2.72 9 19; 3.18 15 25; 3.63 4 23; 4.08 19 22; 4.54 -30 21; 4.99 -30 18; "
