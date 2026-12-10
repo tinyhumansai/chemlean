@@ -223,7 +223,7 @@ def _enzyme_case(substrate: str, enzyme: str, binds: str, unbinds: str, turns: s
 def test_the_enzyme_rate_is_not_offered_where_the_substrate_runs_down_while_it_is_measured() -> (
     None
 ):
-    """With kon 1e6, koff 1, kcat 1000 and 1 umol/L of enzyme, the steps were 0.82% from the formula."""
+    """With kon 1e6, koff 1, kcat 1000 and 1 umol/L of enzyme, the steps were 0.82% off."""
     c = use("catalysts")
     runs_down = _enzyme_case("10 umol/L", "1 umol/L", "1000000", "1", "1000")
     assert not c.turnover_rate.applies(*runs_down)
@@ -234,7 +234,7 @@ def test_the_enzyme_rate_is_not_offered_where_the_substrate_runs_down_while_it_i
 
 
 def test_the_noisiest_langmuir_case_in_the_range_stays_inside_within_for_forty_seeds() -> None:
-    """The first of two gases leaves 30 times sooner: the widest spread found, 0.84% of the share."""
+    """The first of two gases leaves 30 times sooner: the widest spread found, 0.84%."""
     c = use("catalysts")
     ads = [quantity("2 bar^-1 s^-1")] * 2
     off = [quantity("120 s^-1"), quantity("4 s^-1")]

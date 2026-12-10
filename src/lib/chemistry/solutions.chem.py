@@ -265,7 +265,7 @@ def _dilute_ions(r, concentrations, ksp):
     """Concentrations stand in for activities to a fifth, by the law of Debye and Hueckel.
 
     That needs the ionic strength, counted with the charges, to be small, and the more so for
-    the ions of the salt that has a charge above one: it is under 0.006 mol/L for silver chloride, less for charges above one.
+    the ions of the salt that has a charge above one: for silver chloride it is under 0.006 mol/L.
     """
     strength, weight = _strength_and_weight(r, concentrations)
     return strength >= 0 * _STANDARD and _simulation.middle(_off_by(strength, weight)) < exact(
@@ -658,7 +658,7 @@ def a_salt_in_the_water_sets_the_range_of_the_solubility_product():
 
     A background of 0.005 mol/L of potassium bromide is inside the range, and the salt saturated
     there, with its ion product 1.18 times the constant, is within the fifth that is claimed.
-    At 0.0099 mol/L the same measure is 26% off, so the law is not offered, and its test would be false.
+    At 0.0099 mol/L the same measure is 26% off, so the law is not offered, and it would fail.
     """
     ksp = _simulation.middle(_AG_KSP)
     potassium, bromide = ion(K, 1), ion(Br, -1)

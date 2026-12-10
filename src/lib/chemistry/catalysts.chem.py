@@ -181,7 +181,7 @@ def _share_held(sticking, leaving, pressures, seed=1):
 
 
 def _refuse_for_the_surface(sticking, leaving, pressures):
-    """Refuse lists of different lengths, no gas, a gas that never leaves, or a pressure below zero."""
+    """Refuse lists of unequal lengths, no gas, a gas that never leaves, or a pressure below zero."""
     if not len(sticking) == len(leaving) == len(pressures) > 0:
         raise ChemError(
             "give one sticking constant, one leaving rate and one pressure for each gas, "
@@ -297,7 +297,7 @@ def steady_point(a, b):
 
 
 def _unstable(a, b, low, high):
-    """A is from 1/2 to 2, and B is from 10% to 20% above 1 plus A squared, a range that was compared.
+    """A is from 1/2 to 2, and B is from 10% to 20% above 1 plus A squared, as was compared.
 
     Above 1 plus A squared the steady point is unstable. Just above it the push grows too slowly:
     with A = 2 and B = 5.1 (2% above) the run of 60 time units ends with the highest X under
