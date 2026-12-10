@@ -381,10 +381,7 @@ def the_pressure_work_equals_the_gravitational_energy_of_a_stepped_star():
     """The virial theorem on the stepped n = 1 and n = 3 stars, in units of G M^2 / R."""
     one, three = polytrope(1), polytrope(3)
     return (
-        all(
-            virial_theorem(s.work, -s.binding, _tiny)
-            for s in (one, three, polytrope(exact("0")))
-        )
+        all(virial_theorem(s.work, -s.binding, _tiny) for s in (one, three, polytrope(exact("0"))))
         and abs(three.binding - exact("3/2")) < _tiny
         and not virial_theorem(three.work / 2, -three.binding, _tiny)
     )

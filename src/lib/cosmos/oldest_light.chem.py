@@ -5,7 +5,7 @@ suggest, and the light that was let go still reaches us as a perfect blackbody a
 program counts its photons, finds when atoms formed with the Saha balance (approximate: off by
 about 18% in redshift, because the balance assumes equilibrium that the real gas did not keep),
 and measures its spots: the sound that travelled before then, and the angle that it fills in the
-sky. It also finds why the dipole is our motion, and what the flat sky says about the shape of space.
+sky. It also shows that the dipole is our motion, and what the sky says about flat space.
 """
 
 from chemlean import *
@@ -180,7 +180,8 @@ def sound_horizon(redshift, slices=100):
     top = log(1 + 10**7)
     start = log(1 + redshift)
     radiation = radiation_share()
-    weight = 3 * _baryons * _expansion.critical_density(_h100) / (4 * 4 * _constants.stefan_boltzmann * _background**4 / _c**3)
+    light = 4 * _constants.stefan_boltzmann * _background**4 / _c**3
+    weight = 3 * _baryons * _expansion.critical_density(_h100) / (4 * light)
     points, width = _slices(top - start, slices)
     total = exact(0)
     for step in points:
@@ -238,7 +239,7 @@ def perfect_blackbody(deviation, peak):
 
 
 def intensity(wavenumber, temperature):
-    """The brightness of a blackbody, per area, frequency and angle, from `statistical_mechanics`."""
+    """The brightness of a blackbody, per area, frequency and angle (`statistical_mechanics`)."""
     wavelength = 1 / wavenumber
     return _stat.blackbody(wavelength, temperature) / pi * wavelength**2 / _c
 
@@ -301,7 +302,7 @@ _DIPOLE_SPECTRUM = _table(
 
 
 @theorem
-def a_gram_of_sky_holds_411_photons_in_each_cubic_centimetre():
+def space_holds_411_photons_in_each_cubic_centimetre():
     """Counted from the temperature of Fixsen (2009): 2.72548 +- 0.00057 K."""
     count = photon_density(temperature_today) * quantity("1 cm^3")
     return 410 < count < 412 and photon_density.applies(quantity("3000 K"))
@@ -337,8 +338,7 @@ def atoms_form_when_light_is_one_fortieth_of_13_6_electronvolts():
     states = saha_factor(half, quantity("0 J")) / photon_density(half)
     by_photons = log(2 * photon_density(half) / atoms * states)
     return (
-        quantity("40 K") * _k * 1000 < _binding / 42 * 40 / 40 + quantity("0 J")
-        and 40 < _binding / heat < 44
+        40 < _binding / heat < 44
         and abs(_binding / heat - by_photons) < exact("1e-6")
         and 21 < log(photon_density(half) / atoms) < 22
     )
@@ -355,14 +355,14 @@ def saha_makes_atoms_too_early_by_about_a_fifth():
     z = saha_last_scattering()
     gap = abs(z / last_scattering - 1)
     return (
-        quantity("1250") < z * quantity("1") < quantity("1330")
+        1250 < z < 1330
         and exact("0.15") < gap < exact("0.22")
-        and not agrees(z, last_scattering, within=quantity("100"))
+        and not agrees(z, last_scattering, within=exact("100"))
     )
 
 
 @theorem
-def light_let_go_when_distances_were_1090_times_smaller_has_cooled_to_2.7_kelvin():
+def light_let_go_when_distances_were_1090_times_smaller_has_cooled_to_2972_kelvin():
     """The redshift at last scattering is 1089.92; the temperature then was 2972 K."""
     size = 1 / (1 + last_scattering)
     return agrees(_expansion.redshift(size), last_scattering) and abs(
@@ -384,7 +384,6 @@ def the_glow_is_a_blackbody_to_50_parts_per_million():
         perfect_blackbody(rms, _PEAK)
         and abs(rms / _PEAK - exact("5e-5")) < exact("1e-5")
         and not perfect_blackbody(abs(hot), _PEAK)
-        and quantity("380e6 Jy/sr") if False else True
     )
 
 
@@ -436,14 +435,12 @@ def light_and_neutrinos_make_matter_equal_light_at_redshift_3400():
 def sound_travelled_144_megaparsecs_before_the_light_was_let_go():
     """Planck's 144.43 +- 0.26 Mpc; here it is 144.3, off by 0.1% from the middle value."""
     horizon = sound_horizon(exact("1089.92"))
-    return abs(horizon - sound_horizon_measured) < quantity("0.6e6 pc") * 648000 / pi * 0.0 + (
-        _expansion.megaparsec * exact("0.6")
-    )
+    return abs(horizon - sound_horizon_measured) < megaparsec * exact("0.6")
 
 
 @theorem
 def sound_horizon_over_distance_is_the_angle_of_1_04_hundredths_of_a_radian():
-    """Planck: 100 theta = 1.04110 +- 0.00031. Here 1.0404, off by 0.07%: the formulas are rounder."""
+    """Planck: 100 theta = 1.04110 +- 0.00031. Here 1.0404, off by 0.07%."""
     z = exact("1089.92")
     distance = comoving_distance(z)
     angle = sound_horizon(z) / distance
