@@ -69,6 +69,8 @@ def two_slit_brightness(separation, angle, wavelength):
 def one_slit_brightness(width, angle, wavelength):
     """The brightness behind one slit, compared with straight ahead, seen from far away."""
     half = pi * width * sin(angle) / wavelength
+    if half == 0:
+        return exact(1)  # sin(x) / x has the limit 1 at 0, the brightest direction.
     return (sin(half) / half) ** 2
 
 

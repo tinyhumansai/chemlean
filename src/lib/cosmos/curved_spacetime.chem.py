@@ -111,20 +111,58 @@ def orbits_turn(angle, pull, path):
     return abs(angle - expected) < expected / 100
 
 
+def _mean_error(small, near, far, steps):
+    """How far the mean of the sum over `steps` points can be from the mean it stands for.
+
+    The sum is the midpoint rule on an even function of the angle, so it is the trapezoid rule
+    on a whole period with n = 2 * steps points. In terms of the angle t, the term is
+    f = g^(-1/2) with g = c + w cos t, where w = s (near - far) / 2 and
+    c = 1 - 3 s (near + far) / 2. The smallest g on the real line is
+    low = c - w = 1 - s (2 near + far), which must be above 0.
+
+    Take a strip |Im t| <= a. There cos(x + iy) = cos x cosh y - i sin x sinh y, so
+    Re g >= low - w (cosh a - 1). Choose a with w (cosh a - 1) = low / 2. Then Re g >= low / 2 in
+    the strip, f is analytic there, and |f| <= M = sqrt(2 / low). The Fourier coefficients of
+    such a function satisfy |c_k| <= M exp(-a |k|), and the trapezoid rule errs by the sum of the
+    coefficients at the multiples of n, which is at most 2 M r / (1 - r) with r = exp(-a n).
+
+    Here exp(a) = R = 1 + q + sqrt(q^2 + 2 q) with q = low / (2 w). A rational lower bound for
+    it is 2 (q + 1) - 1 / (q + 1), since sqrt((q+1)^2 - 1) >= (q + 1) - 1 / (q + 1). A smaller R
+    only makes the bound weaker, and sqrt(x) <= (x + 1) / 2 gives 2 M <= 2 / low + 1. Every
+    number is taken from the end of its bound that makes the error larger.
+    """
+    low = (1 - small * (2 * near + far)).least
+    wiggle = (small * (near - far) / 2).most
+    if not low > 0:
+        raise ChemError("light or matter this close to a black hole does not stay on this path")
+    if wiggle <= 0:
+        return exact(0)  # A circle, or no mass: every term is the same.
+    q = low / (2 * wiggle)
+    ratio = (2 * (q + 1) - 1 / (q + 1)) ** (-2 * steps)
+    return (2 / low + 1) * ratio / (1 - ratio)
+
+
 def turn_from_geodesic(pull, path, steps=24):
     """The same turn, by following the exact curved path from the closest point and back.
 
     The path has the same closest and furthest points as the ellipse. The sum is over a smooth
-    periodic function, for which equal steps converge faster than any power of their size.
+    periodic function, for which equal steps converge faster than any power of their size. What
+    it leaves out is bounded in `_mean_error`, and is part of the bound of the answer, so
+    estimates with different numbers of steps agree. The bound is loose: for an orbit of 5
+    Schwarzschild radii with an eccentricity of 1/2, it is far above the true difference of
+    2e-20 between 24 and 96 steps. A path that gets within the Schwarzschild radius of the
+    mass is refused.
     """
     small = schwarzschild_radius(pull)
     far = 1 / (path.half_length * (1 + path.eccentricity))
     near = 1 / (path.half_length * (1 - path.eccentricity))
+    leftover = _mean_error(small, near, far, steps)
     total = exact(0)
     for i in range(steps):
         inverse = (near + far) / 2 - (near - far) / 2 * cos(pi * (2 * i + 1) / (2 * steps))
         total = total + 1 / sqrt(1 - small * (near + far + inverse))
-    return 2 * pi * (total / steps - 1)
+    mean = total / steps + leftover * Quantity.bounded(exact(0), (0,) * 7, exact(1))
+    return 2 * pi * (mean - 1)
 
 
 _sun, _earth = _orbits.sun, _orbits.earth
