@@ -1,14 +1,13 @@
 """The programs in the documentation must do what the text around them says."""
 
 import re
-import subprocess
-import sys
 from pathlib import Path
 
 import pytest
 
 import chemlean
 from chemlean.checker import check, run
+from chemlean.cli import main
 
 DOCS = Path(__file__).parent.parent / "docs"
 README = (DOCS.parent / "README.md").read_text(encoding="utf-8")
@@ -72,18 +71,18 @@ def test_each_program_in_the_readme_works_on_its_own(source: str) -> None:
     assert not run(result)
 
 
-def test_the_readme_shows_what_the_checker_says(tmp_path: Path) -> None:
+def test_the_readme_shows_what_the_checker_says(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
     """The first program, as it is and with the mistake that the text describes."""
-    right = "methane + 2 * oxygen >> carbon_dioxide + 2 * water"
-    wrong = "methane + oxygen >> carbon_dioxide + water"
+    monkeypatch.chdir(tmp_path)
+    right = "burn = reaction(methane + 2 * oxygen >> carbon_dioxide + 2 * water)"
+    wrong = "burn = reaction(methane + oxygen >> carbon_dioxide + water)"
     source = README_PROGRAMS[0]
-    assert f"`burn = reaction({wrong})`" in README
-    said = []
-    for text in (source, source.replace(f"reaction({right})", f"reaction({wrong})")):
-        (tmp_path / "burn.chem.py").write_text(text, encoding="utf-8")
-        command = [sys.executable, "-m", "chemlean.cli", "burn.chem.py"]
-        done = subprocess.run(command, cwd=tmp_path, capture_output=True, text=True, check=False)
-        said.append((done.returncode, done.stdout + done.stderr))
-    assert [code for code, _ in said] == [0, 1]
-    for _, output in said:
-        assert f"```text\n{output.rstrip()}\n```" in README
+    assert right in source
+    assert f"`{wrong}`" in README
+    for text, code in ((source, 0), (source.replace(right, wrong), 1)):
+        Path("burn.chem.py").write_text(text, encoding="utf-8")
+        assert main(["burn.chem.py"]) == code
+        printed = capsys.readouterr()
+        assert f"```text\n{(printed.out + printed.err).rstrip()}\n```" in README
