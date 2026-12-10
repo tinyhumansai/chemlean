@@ -351,16 +351,16 @@ def nasa_puts_the_sun_earth_points_one_and_a_half_million_kilometres_out():
     A cube root of the masses gets there; a square root would give a tenth of it. For the Moon
     of the Earth the formula is outside its range, and 6% off: 61,500 km against 58,000 km.
     """
-    # "1.5 million kilometers": one unit in the last digit, as NASA gives no allowance.
+    # "1.5 million kilometers": one unit in the last digit, as NASA gives no allowance. Rounded
+    # to two digits, so a distance agrees if it is within half a unit of it (1/30 of 1.5).
+    hill = hill_distance(_au, sun.pull, earth.pull, L1)
     said = measured("1.5(1)e9 m", "NASA Webb, https://webb.nasa.gov/content/about/orbit.html")
     near, far = (hill_distance.raw(_au, sun.pull, earth.pull, p) for p in (L1, L2))
     wrong = _au * sqrt(earth.pull / (3 * sun.pull))
     moon = (quantity("384399 km"), 81 * _u, _u, L1)
     return (
         quantity("1.49e9 m") < near < quantity("1.493e9 m") < far < quantity("1.503e9 m")
-        and agrees(said, near)
-        and agrees(said, far)
-        and agrees(said, hill_distance(_au, sun.pull, earth.pull, L1))
+        and all(abs(x - middle(said)) < middle(said) / 30 for x in (near, far, hill))
         and 5 * wrong < said
         and not hill_distance.applies(*moon)
         and exact("0.05") < hill_distance.gap(*moon) < exact("0.07")

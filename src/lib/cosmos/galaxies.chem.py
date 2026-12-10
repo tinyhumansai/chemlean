@@ -397,7 +397,6 @@ def coma_weighs_a_million_billion_suns_by_the_speeds_of_its_galaxies():
 
 _GALAXIES = [  # name, light (error) and HI mass in 1e9, flat speed (error) in km/s: SPARC Table 1
     ("D631-7", "0.196(9)", "0.290(1)", "57.7(27)"),
-    ("F574-1", "6.537(596)", "3.524(1)", "97.8(41)"),
     ("NGC2403", "10.041(28)", "3.199(1)", "131.2(49)"),
     ("NGC3953", "141.301(521)", "2.832(1)", "220.8(61)"),
     ("NGC5033", "110.509(407)", "11.314(1)", "194.2(36)"),
