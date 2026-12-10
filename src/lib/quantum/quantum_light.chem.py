@@ -202,7 +202,7 @@ def light_comes_in_three_kinds():
         and abs(laser - 1) < exact("1e-9")
         and companions({1: 1}) == 0
         and companions({2: 1}) == 1 / 2
-        and could_be_a_wave({1: 1 / 2, 3: 1 / 2})
+        and could_be_a_wave({0: 1 / 2, 4: 1 / 2})
         and not could_be_a_wave({1: 1})
     )
 
