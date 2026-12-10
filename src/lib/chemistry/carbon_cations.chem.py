@@ -58,7 +58,7 @@ _CROWD = {
 }
 _CROWD |= {"allyl": (1, True), "benzyl": (1, True)}
 
-_PROTON, _CHLORIDE, _HYDROXIDE = ion(H, 1), ion(Cl, -1), ion(O(H, charge=-1))
+_PROTON, _BROMIDE, _HYDROXIDE = ion(H, 1), ion(Br, -1), ion(O(H, charge=-1))
 _CH3 = C(H * 3)
 _CATIONS = {
     "isopropyl": ion(_CH3 - C(H, charge=1) - _CH3),
@@ -251,8 +251,10 @@ def _energies_known(alkene, cation):
 def markovnikov(alkene, cation):
     """H+ goes to the end of the double bond that leaves the lower-energy cation.
 
-    Holds where the gas-phase energy of every cation is measured. It is not the rule of counting
-    hydrogens, which is a shortcut for this one.
+    Holds where the gas-phase energy of every cation is listed. It is not the rule of counting
+    hydrogens, which is a shortcut for this one. A primary cation's energy is the one at the
+    ionisation threshold of its radical, not that of a minimum (see the module's first lines),
+    so a case with a primary cation says only that the secondary or tertiary one is lower.
     """
     rivals = [c for c in cations(alkene) if c != cation]
     return cation in cations(alkene) and all(
@@ -276,7 +278,10 @@ _TRIFLUOROPROPENE = molecule(C(F * 3) - C(H) - double - C(H * 2))
 
 @theorem
 def a_proton_adds_to_make_the_steadier_cation_in_propene_and_isobutene():
-    """Propene gives isopropyl, about 80 kJ/mol below n-propyl; isobutene tert-butyl, 150 below."""
+    """Propene gives isopropyl, about 80 kJ/mol below the n-propyl ion; isobutene tert-butyl, 150 below.
+
+    The primary energies are those at the ionisation thresholds of the radicals, not of minima.
+    """
     gaps = [
         energy_of(_CATIONS[wrong]) - energy_of(_CATIONS[right])
         for right, wrong in (("isopropyl", "n-propyl"), ("tert-butyl", "isobutyl"))
@@ -292,50 +297,46 @@ def a_proton_adds_to_make_the_steadier_cation_in_propene_and_isobutene():
     )
 
 
-_KHARASCH = (
-    "Kharasch and others, J. Am. Chem. Soc. 61, 1559 (1939), quoted at "
-    "chemistry.stackexchange.com/questions/116340"
-)
-
-
 @theorem
 def two_cations_of_the_same_kind_leave_pentene_without_a_choice():
     """2-pentene gives 2-pentyl and 3-pentyl, both secondary: counting hydrogens (1 and 1) ties.
 
-    Measured: Kharasch and others (1939) found 2- and 3-bromopentane in equal amounts within 3
-    percent, and Lucas and Moyse (in acetic acid, as quoted there) 22 percent and 78 percent, so
-    the method matters more than the cations. This program has no energy for either cation, so
-    the law keeps out of it.
+    This program has no energy for either cation, so the law keeps out of it. No measured split
+    of 2- and 3-bromopentane is claimed: the figures that were once quoted here could not be
+    opened at a source, and were removed.
     """
     both = cations(_PENTENE)
-    # "Within the limit of error (3%)": the bound is taken as that limit, so (1) at three times.
-    equal = measured("0.50(1)", _KHARASCH)
     return (
         len(both) == 2
         and end_with_more_hydrogens(1, 1) is None
         and not markovnikov.applies(_PENTENE, both[0])
-        and agrees(equal, exact("1/2"))
-        and not agrees(
-            measured("0.22(5)", "Lucas and Moyse, as quoted at the same page"), exact("1/2")
-        )
     )
 
 
+_HENNE = (
+    "Henne and Kaye, J. Am. Chem. Soc. 72, 3369 (1950), as described in US patent 5,962,754, "
+    "patents.google.com/patent/US5962754A (HBr and CF3CH=CH2 at 100 C with AlBr3: CF3CH2CH2Br, 35%)"
+)
+
+
 @theorem
-def trifluoropropene_adds_chloride_against_the_hydrogen_rule():
-    """The rule puts H+ on the end with more hydrogens; CF3CH=CH2 gives CF3CH2CH2Cl instead.
+def trifluoropropene_adds_bromide_against_the_hydrogen_rule():
+    """The rule puts H+ on the end with more hydrogens; CF3CH=CH2 gives CF3CH2CH2Br instead.
 
     The CF3 group pulls electrons from the carbon next to it, so the cation there is the worse one.
-    Measured: hydrochlorination of 3,3,3-trifluoropropene gives CF3CH2CH2Cl (Sergeev and others,
-    Russ. Chem. Rev. 52, 1983, with aluminium halides). No energy of either cation is listed
-    here, so only the outcome is held against the rule, and the law keeps out of it.
+    Reported: HBr with 3,3,3-trifluoropropene and AlBr3 at 100 C gave CF3CH2CH2Br in 35 percent
+    yield (Henne and Kaye 1950; known to this program only from a patent that describes it, since
+    the paper itself was not opened). Ultraviolet light also gives it, but that is a radical
+    road. The claim is one product against the rule, not that the cation is the cause. No energy
+    of either cation is listed here, so only the outcome is held against the rule, and the law
+    keeps out of it.
     """
     next_to_cf3 = ion(C(F * 3) - C(H, charge=1) - _CH3)
     away = ion(C(F * 3) - C(H * 2) - C(H * 2, charge=1))
-    seen = molecule(C(F * 3) - C(H * 2) - C(H * 2) - Cl)
-    rule_makes = [_first(f) for f in _add_halide(_CHLORIDE, next_to_cf3)]
+    seen = molecule(C(F * 3) - C(H * 2) - C(H * 2) - Br)
+    rule_makes = [_first(f) for f in _add_halide(_BROMIDE, next_to_cf3)]
     both = cations(_TRIFLUOROPROPENE)
-    made = [_first(f) for f in _add_halide(_CHLORIDE, away)]
+    made = [_first(f) for f in _add_halide(_BROMIDE, away)]
     return (both == [next_to_cf3, away] or both == [away, next_to_cf3]) and (
         end_with_more_hydrogens(1, 2) == 1
         and rule_makes != made
