@@ -115,31 +115,33 @@ tully_fisher_constant = measured("47(6)", _BTFR) * solar_mass / quantity("1 km/s
 
 def _fast(mass, speed):
     """The mass is above zero, and the flat speed is 50 km/s or more, or its bounds reach it."""
-    return (mass - 0 * solar_mass).least > 0 and (speed - 50 * _kms).most >= 0
+    return (mass - 0 * solar_mass).most > 0 and (speed - 50 * _kms).most >= 0
 
 
 @law(when=_fast)
 def tully_fisher(mass, speed):
     """Stars and gas together weigh about 47 suns times the fourth power of the flat speed in km/s.
 
-    Approximate: to a factor of 3, and the claim is only that the bounds do not rule that out. It
-    is judged in speeds, so that both sides are kept: the fourth root of the mass over 47 is the
-    speed that the rule gives, and the measured speed must lie within the fourth root of 3 (1.32)
-    of it, with the bounds of the constant, the mass and the speed all carried. A mass a million
-    times too light or 10 times too heavy is refused. The constant, 47 +- 6 (McGaugh 2012), is
-    measured, so its bound is 38%, and the bounds stay wide: for the nine galaxies in the theorem
-    below the speed that the rule gives is known to 20% to 30%, so "within a factor of 3" cannot
-    be decided for any of them, only "not outside it". An observed tendency with no derivation
-    here, with a scatter of 0.25 dex (a factor of 1.8). Computed at the central values from SPARC
-    table 1 (stars at 0.5 suns per sun of light, gas as 1.33 times the hydrogen): of 127 galaxies
-    with a flat speed of 50 km/s or more, 121 lie within a factor of 3 of it and 100 within a
-    factor of 2; the worst is 14 times too heavy and the lightest 0.24. Below 50 km/s, 5 of 8 lie
-    outside the factor of 3, up to 61 times. The masses scale with the square of the distance,
-    which is uncertain to 10% or more.
+    Approximate: to a factor of 3, and the claim is only that the bounds do not rule that out. The
+    ends of the constant, the speed and the mass are taken one by one, so that the rule keeps
+    both sides: the lowest mass that the rule allows is the low end of 47 times the low end of the
+    speed to the fourth power, over 3, and the highest is the same with the high ends, times 3.
+    (Multiplying the bounded quantities first gave a low end below zero for six of the nine
+    galaxies below, and so no lower side at all.) A mass a millionth of the rule is refused. The
+    constant, 47 +- 6 (McGaugh 2012), is measured, so its bound is 38% and, with the speed to the
+    fourth power, the bounds stay wide: the rule accepts a mass up to about 6 times what it gives
+    from the central speed, and down to about a sixth, so "within a factor of 3" cannot be
+    decided for any of the nine galaxies, only "not outside it". An observed tendency with no
+    derivation here, with a scatter of 0.25 dex (a factor of 1.8). Computed at the central values
+    from SPARC table 1 (stars at 0.5 suns per sun of light, gas as 1.33 times the hydrogen): of
+    127 galaxies with a flat speed of 50 km/s or more, 121 lie within a factor of 3 of it and 100
+    within a factor of 2; the worst is 14 times too heavy and the lightest 0.24. Below 50 km/s, 5
+    of 8 lie outside the factor of 3, up to 61 times. The masses scale with the square of the
+    distance, which is uncertain to 10% or more.
     """
-    implied = sqrt(sqrt(mass / tully_fisher_constant))
-    room = sqrt(sqrt(exact(3)))
-    return implied.least / room <= speed.most and implied.most * room >= speed.least
+    lowest = tully_fisher_constant.least * max(0, speed.least) ** 4 / 3
+    highest = 3 * tully_fisher_constant.most * max(0, speed.most) ** 4
+    return mass.most >= lowest and mass.least <= highest
 
 
 def baryon_mass(light, gas):

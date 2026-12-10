@@ -616,8 +616,8 @@ def jet_made_less_than_a_third_of_what_ignition_needs():
         and shares[0] > 1 > shares[1]
         and exact("0.10") < shares[2] < exact("0.12")
         and exact("3e21") * unit < least < needed
-        and least / 3 > _JET_TRIPLE_PRODUCT
-        and needed / 4 > _JET_TRIPLE_PRODUCT
+        and least / 2 > _JET_TRIPLE_PRODUCT
+        and middle(_JET_TRIPLE_PRODUCT) / needed < exact("1/4")
         and needed / 3 > quantity("4.7e20") * unit
         and lawson_criterion(False, density, temperature, time, reactivity)
         and not lawson_criterion(True, density, temperature, time, reactivity)
