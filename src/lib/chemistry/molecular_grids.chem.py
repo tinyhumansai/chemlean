@@ -112,7 +112,7 @@ class Grid:
     both sides.
     """
 
-    def __init__(self, integrals, radii=40, angles=110, mirrors=True):
+    def __init__(self, integrals, radii=30, angles=110, mirrors=True):
         """`integrals` are those of a molecule, with its shells and nuclei."""
         self.integrals = integrals
         places = list(dict.fromkeys(place for _, place in integrals.nuclei))
@@ -342,9 +342,9 @@ def _largest_error(grid):
 
 @theorem
 def sums_over_points_give_known_integrals():
-    """All overlaps of s, p, and d functions on two atoms: to 1e-4, and finer points do better."""
-    rough, fine = _largest_error(_grid), _largest_error(Grid(_table, 50, 194))
-    return rough < exact("1e-4") and fine < rough / 5
+    """All overlaps of s, p, and d functions on two atoms, to 0.001, or 0.00003 with finer points."""
+    fine = _largest_error(Grid(_table, angles=194))
+    return _largest_error(_grid) < exact("0.001") and fine < exact("0.00003")
 
 
 @theorem

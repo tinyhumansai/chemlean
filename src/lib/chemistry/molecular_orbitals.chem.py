@@ -115,6 +115,9 @@ def brought(atom, place, rich=False):
 class Molecule:
     """The best state found for electrons around nuclei that stand still."""
 
+    # How much of the exchange between orbitals counts. `density_functionals` takes less.
+    exchange = 1
+
     def __init__(self, atoms, charge=0, unpaired=0, rich=False, rounds=60):
         """`atoms` lists pairs of an element and its place (x, y, z).
 
@@ -139,7 +142,7 @@ class Molecule:
     def _search(self, rounds):
         """Let the orbitals settle in the field of all electrons. This is only a guess."""
         table = self.integrals
-        fields, before = self._fields([self._start()] * 2), None
+        fields, before = self._fields(self._start()), None
         for _ in range(rounds):
             found = [_variation.states(fields[0], table.overlaps)]
             same = self.filled[0] == self.filled[1]
@@ -157,7 +160,7 @@ class Molecule:
             before = total
 
     def _start(self):
-        """The clouds of the separate atoms, for half of the electrons.
+        """For each spin, the clouds of the separate atoms, for half of the electrons.
 
         From bare nuclei the search can end in a state that is not the lowest.
         """
@@ -172,7 +175,7 @@ class Molecule:
                 cloud[i][i] = max(0, min(z - 2 * number, 2)) * _ONE // 2
             elif sum(kind) == 1 and number == 0:
                 cloud[i][i] = max(0, z - 4) * _ONE // 6
-        return cloud
+        return [cloud] * 2
 
     def _cloud(self, shapes):
         columns = [[shape[i] for shape in shapes] for i in range(self.integrals.count)]
@@ -193,14 +196,15 @@ class Molecule:
         for cloud in clouds[: 1 if self.filled[0] == self.filled[1] else 2]:
             field = [[0] * len(size) for _ in size]
             for i in size:
-                rows = [table.pushes[table.pair[i][k]] for k in size]
+                rows = [table.pushes[table.pair[i][k]] for k in size] if self.exchange else []
                 for j in range(i + 1):
                     # Electrons with equal spins keep apart, which lowers their energy.
                     apart = sum(
-                        sum(map(int.__mul__, cloud[k], spots[j](rows[k]))) >> _BITS for k in size
+                        sum(map(int.__mul__, some, spots[j](row))) >> _BITS
+                        for some, row in zip(cloud, rows, strict=False)
                     )
-                    value = table.energies[i][j] + push[table.pair[i][j]] - apart
-                    field[i][j] = field[j][i] = value
+                    value = table.energies[i][j] + push[table.pair[i][j]]
+                    field[i][j] = field[j][i] = value - round(apart * self.exchange)
             fields.append(field)
         return fields if len(fields) == 2 else fields * 2
 
@@ -225,13 +229,15 @@ class Molecule:
         energy = energy + _variation.between(table.pushes, full, full, off) / 2
         # Electrons with equal spins keep apart. That takes off half of the push between their
         # cloud and itself, with the second place of one side and the first of the other swapped.
-        spots = [_itemgetter(*row, 0) for row in table.pair]
-        swapped = []
-        for i in size:
-            rows = [table.pushes[table.pair[i][k]] for k in size]
-            swapped += [[x for row in rows for x in spots[j](row)[:-1]] for j in size]
-        for cloud in clouds:
-            energy = energy - _variation.between(swapped, cloud, cloud, off) / 2
+        if self.exchange:
+            spots = [_itemgetter(*row, 0) for row in table.pair]
+            swapped = []
+            for i in size:
+                rows = [table.pushes[table.pair[i][k]] for k in size]
+                swapped += [[x for row in rows for x in spots[j](row)[:-1]] for j in size]
+            for cloud in clouds:
+                apart = _variation.between(swapped, cloud, cloud, off) / 2
+                energy = energy - self.exchange * apart
         self.energy = energy + table.repulsion()
         self.charges = []
         for atom, z in enumerate(self.protons):
