@@ -1,0 +1,631 @@
+"""What becomes of three bodies, as `three_body_fates` finds it, with far less work.
+
+    fate(bodies, strength, steps=2000, bits=160)
+
+gives the same answers, and proves them from the laws of Newton alone in the same sense. Two ideas
+make it fast. `notes/3-what-it-costs.md` has the measurements.
+
+1. **One check at the end of a step** in place of an error for each coefficient. The Taylor
+   polynomials are worked out with no care for rounding. Then a bound says how far they are from
+   solving the equations of motion (a *defect*). That holds wherever the polynomials came from.
+2. **An ellipsoid of errors** in place of a ball. A ball forgets which way an error points, so it
+   must grow as fast as the worst error could, at each step. An ellipsoid is pushed along by the
+   same linear map that moves the error itself, and nothing is lost in between.
+
+**The proof, in short.** Let x be the true motion over a step and p the polynomials. All lengths of
+errors are measured in the *mass norm*: |u|^2 is the sum over pairs of m1 m2 |u12|^2 / M, where u12
+is the error of the arrow between the two and M is the mass of all. This is the sum of m |error|^2,
+seen from the common centre. Time runs from 0 to 1 in a step of length h, and h v stands for a
+velocity.
+
+1. `_Run._bound_pulls`: p obeys the equations up to defects, whose size is worked out.
+2. `_grown`: so x - p stays below a number, the *reach*. No distance is then off by over 1/256.
+3. `_Run._linear`: polynomials Y solve the linear equations for a small error up to defects.
+4. `_Run._one`: if e is the error at the start, then z = x - p - Y e starts at almost 0. It obeys
+   the linear equations up to the defects of p, those of Y times |e|, and a part of the size of
+   reach^2. So `_grown` bounds z as well.
+5. `_Run._push`: the error at the end is Y e + z. This is in the sum of two ellipsoids, and that
+   fits in a third.
+
+**Nothing here has a fixed size.** Each pair is worked out in bits of its own distance. So a rounding
+does as much harm to two close bodies as to two far ones, and more bits help however close they are.
+
+**What it leaves out** is what `three_body_fates` leaves out. Choices that only cost time are marked
+as such: no mistake in one of those can make an answer wrong.
+"""
+
+from chemlean import *
+
+_fates = use("three_body_fates")
+_PAIRS = ((0, 1), (0, 2), (1, 2))
+_ROOM = 64  # How many bits a bound keeps. They are bits of its own size, however small it is.
+_LEAST = 64  # The fewest bits to start with.
+_SHARE = 13  # The ellipsoid grows by 2^-13 of itself at each step, to make room for what is new.
+_times = int.__mul__
+
+
+# --- Bounds. All are from above, so there is only one way to round. ---
+
+
+def _root(n):
+    """The square root of a whole number, rounded down (Newton's method, started from above)."""
+    if n < 2:
+        return n
+    x = 1 << ((n.bit_length() + 1) // 2)
+    while True:
+        y = (x + n // x) // 2
+        if y >= x:
+            return x
+        x = y
+
+
+def _up(top, bottom):
+    """Divide whole numbers, rounding up."""
+    return -(-top // bottom)
+
+
+def _cut(x, places):
+    """The whole number x over 2^places, rounded down. It is exact if `places` is not above 0."""
+    return x >> places if places >= 0 else x << -places
+
+
+class _Most:
+    """A number that another one, which is not below 0, cannot exceed: `whole` * 2^`power`.
+
+    Sums, products, and roots are rounded up to 64 bits of their own size. Each of them grows with
+    what goes in, so bounds on the parts give a bound on the result.
+    """
+
+    __slots__ = ("power", "whole")
+
+    def __init__(self, whole, power=0):
+        extra = whole.bit_length() - _ROOM
+        if extra > 0:
+            whole, power = -(-whole >> extra), power + extra
+        self.whole, self.power = whole, power
+
+    def __add__(self, other):
+        low = min(self.power, other.power)
+        one, two = self.whole << (self.power - low), other.whole << (other.power - low)
+        return _Most(one + two, low)
+
+    def __mul__(self, other):
+        if isinstance(other, int):
+            return _Most(self.whole * other, self.power)
+        return _Most(self.whole * other.whole, self.power + other.power)
+
+    def __lt__(self, other):
+        low = min(self.power, other.power)
+        return self.whole << (self.power - low) < other.whole << (other.power - low)
+
+    def root(self):
+        """A bound on the square root."""
+        spare = 2 * _ROOM + (self.power & 1)  # It leaves an even power of 2.
+        return _Most(_root(self.whole << spare) + 1, (self.power - spare) // 2)
+
+    def root_of_power(self, odd):
+        """A bound on this to the power odd / 2, for an odd number from 1 up."""
+        result = self.root()
+        for _ in range(odd // 2):
+            result = result * self
+        return result
+
+    def scaled(self, power):
+        """This times 2^power, exactly."""
+        return _Most(self.whole, self.power + power)
+
+    def units(self, bits):
+        """A whole number of 2^-bits that is at least this."""
+        return -_cut(-self.whole, -self.power - bits)
+
+    def bits(self):
+        """About the logarithm to the base 2. It only steers."""
+        return self.whole.bit_length() + self.power
+
+
+_NONE, _ONE = _Most(0), _Most(1)
+
+
+def _ratio(top, bottom):
+    """A bound on top / bottom, for whole numbers above 0."""
+    shift = _ROOM + 2 + max(bottom.bit_length() - top.bit_length(), 0)
+    return _Most(_up(top << shift, bottom), -shift)
+
+
+def _share(x):
+    """A bound on an exact number above 0."""
+    return _ratio(x.numerator, x.denominator)
+
+
+_NEARER = _ratio(256, 255)  # How much larger 1 / distance can be than along the polynomials.
+
+
+class _Lost(ChemError):
+    """The bounds are too wide to go on, and more bits would help."""
+
+
+class _Long(Exception):
+    """The step is too long, and a shorter one would help."""
+
+
+# --- Polynomials on the times from 0 to 1. Coefficients are whole numbers of 2^-bits. ---
+
+
+def _dropped(one, other, first, bits):
+    """Bound the part of a product of two polynomials that has the orders from `first` up.
+
+    At a time from 0 to 1 no power of it is above 1. So that part is at most the sum of |x_j| |y_l|
+    over all j + l >= first. `after[l]` is the sum of |y| from l on.
+    """
+    after = [0] * (max(first + 1 - len(other), 0) + 1)
+    for y in reversed(other):
+        after.append(after[-1] + abs(y))
+    after.reverse()
+    # x_j meets the y from first - j on, and all of them once j is past `first`.
+    meets = after[first::-1] + after[:1] * (len(one) - first - 1)
+    return _Most(sum(map(_times, map(abs, one), meets)), -2 * bits)
+
+
+def _inverse_power(square, odd, bits):
+    """Coefficients close to those of S^(-odd/2), where S is the polynomial `square`.
+
+    w = S^(-odd/2) obeys 2 S w' = -odd S' w, which gives each coefficient from those before.
+    `_power_gap` bounds how far off they are.
+    """
+    first = square[0]
+    if first <= 0:
+        raise _Lost("two bodies are too close to tell apart")
+    found = [_root((1 << (odd + 2) * bits) // first**odd)]
+    for k in range(1, len(square)):
+        weighted = map(_times, range(odd * k, 0, 2 - odd), found)
+        found.append(-sum(map(_times, square[k:0:-1], weighted)) // (2 * k * first))
+    return found
+
+
+def _power_gap(square, found, odd, bits, least, most):
+    """Bound how far `found` is from S^(-odd/2), at any time from 0 to 1.
+
+    `least` and `most` are whole numbers of 2^-64 around S, with `least` above 0.
+
+    **Why it holds.** Call the two polynomials S and W, and let Q = W S^(odd/2). Then
+    Q' = S^(odd/2 - 1) R / 2, with R = 2 S W' + odd S' W. The bound is on |Q - 1| S^(-odd/2).
+
+    1. W starts less than one unit below S^(-odd/2). So Q starts within S(0)^(odd/2) units of 1.
+    2. If W were worked out without rounding, the orders of R below the last would be 0. W_k is off
+       by less than one unit, which leaves at most 2 k S_0 units t^(k-1) in R. Over the step that
+       adds up to 2 S_0 units, for each k.
+    3. The orders that were never set to 0 are S_l W_j (2 j + odd l) t^(j+l-1) for j + l past the
+       last. Over the step each adds up to at most odd |S_l| |W_j|.
+    """
+    floors = _Most(2 * len(square) * square[0], -2 * bits)
+    missing = floors + _dropped(square, found, len(square), bits) * odd
+    start = _Most(square[0], -bits).root_of_power(odd).scaled(-bits)
+    change = _Most(most, -_ROOM).root_of_power(odd - 2) * missing.scaled(-1)
+    return _ratio(1 << _ROOM, least).root_of_power(odd) * (start + change)
+
+
+def _range(series, bits):
+    """Whole numbers of 2^-64 below and above a polynomial, at every time from 0 to 1.
+
+    It is worked out at 9 times, 1/8 apart. Between two of them it is off the straight line by at
+    most (1/8)^2 / 8 of its greatest second derivative, which is at most the sum of k (k-1) |c_k|.
+    Cutting a coefficient loses less than one unit, and so does each product with i / 8.
+
+    The units must suit the size of the polynomial, which is near 1 here. The prototype cut every
+    square of a distance to 2^-60 of the unit of the whole start. For bodies at 2^-26 that left 8
+    bits, so no step was ever short enough.
+    """
+    short = [_cut(x, bits - _ROOM) for x in series]
+    values = []
+    for i in range(9):
+        y = 0
+        for x in reversed(short):
+            y = (y * i >> 3) + x
+        values.append(y)
+    bend = _up(sum(k * (k - 1) * (abs(x) + 1) for k, x in enumerate(short)), 512)
+    return min(values) - bend, max(values) + bend + 2 * len(short)
+
+
+def _grown(place, pace, stiff):
+    """Bound an error within the step, from its size at the start and all that is added on the way.
+
+    `place` counts the error of places at the start, and the total that is added to its rate over
+    the step. `pace` does the same for h times the velocities. `stiff` is h^2 times the most that a
+    unit of error changes the pull, and at most 12. It gives a bound on each, at any time up to 1.
+
+    **Why it holds.** Let U and V be those sizes as time goes, and x^2 = stiff. Then U is at most
+    place + (sum of V over time), and V at most pace + x^2 (sum of U over time). So they stay below
+    the pair of functions for which both are equal:
+
+        U <= place cosh(x) + pace sinh(x) / x,    V <= place x sinh(x) + pace cosh(x).
+
+    sinh(x) is at most x cosh(x). So with c = cosh(x), U <= c (place + pace) and
+    V <= c (x^2 place + pace). Last, c is at most 1 + x^2 / 2 + x^4 / 12 for x^2 up to 15: its later
+    terms each fall by a factor of at least 30 / x^2 from x^4 / 24.
+    """
+    stretch = _ONE + stiff.scaled(-1) + stiff * stiff * _ratio(1, 12)
+    return stretch * (place + pace), stretch * (stiff * place + pace)
+
+
+# --- Choosing a step. Nothing here needs a proof, as each step is checked whatever it is. ---
+
+
+def _log(x):
+    """256 times the logarithm of a whole number to the base 2, to within 24."""
+    n = x.bit_length()
+    return 256 * (n - 2) + _cut(x, n - 9) if n else -(1 << 40)
+
+
+def _rate(arrows, last):
+    """256 times how many bits the coefficients gain with each order. It is below 0 if they fall."""
+    worst = -(1 << 40)
+    for arrow in arrows:
+        sizes = [max(abs(x[k]) for x in arrow) for k in range(last + 1)]
+        k = last
+        while k > 3 and sizes[k].bit_length() < 24:  # Smaller ones are mostly rounding.
+            k -= 1
+        first = _log(sizes[0])
+        worst = max(worst, *((_log(sizes[j]) - first) // j for j in range(max(k - 3, 2), k + 1)))
+    return worst
+
+
+def _as_step(log):
+    """A step close to 2^(log / 256), as whole numbers `top` and `down` for top / 2^down."""
+    whole, part = divmod(log, 256)
+    top, down = 256 + part, 8 - whole
+    return (top, down) if down >= 0 else (top << -down, 0)
+
+
+def _short(x):
+    """A number with few digits close to this one, which is above zero."""
+    shift = x.numerator.bit_length() - x.denominator.bit_length() - 12
+    whole = x / 2**shift if shift >= 0 else x * 2**-shift
+    whole = whole.numerator // whole.denominator
+    return exact(whole) * 2**shift if shift >= 0 else exact(whole) / 2**-shift
+
+
+# --- Following the bodies. ---
+
+
+class _Pair:
+    """What is known of the arrow a between two bodies over one step.
+
+    It is measured in a length of its own, 2^closer times shorter than that of the start, so that
+    |a| is from 1/2 to 1 at first. A whole number then counts 2^-bits of that length, and it is the
+    same whole number as before.
+    """
+
+    def __init__(self, arrow, bits, closer):
+        self.arrow, self.bits, self.closer = arrow, bits, closer
+        self.square, self.cube = [], []  # close to |a|^2 and 1 / |a|^3
+
+
+class _Run:
+    """Three bodies, followed by steps, with an ellipsoid that holds how far the true ones can be.
+
+    `places` and `speeds` are two arrows, from the first body to each of the others, as whole
+    numbers of 2^-bits. They are exact numbers: those of a made-up motion that jumps a tiny bit at
+    each step.
+
+    The error e of the true motion has these parts: the arrow from the first body to the second, the
+    one from the centre of those two to the third, and then h times the velocities of both. Each is
+    multiplied by `scales`. The symmetric matrix `errors`, in units of 2^-fine, holds e in this
+    sense: (c.e)^2 <= c.errors c for every row of numbers c.
+    """
+
+    def __init__(self, bodies, strength, bits, like=None, thin=None, orders=None):
+        """Take in an exact start. `like` is another run, to measure length and time as it does.
+
+        `thin` is how many bits the linear part keeps, and `orders` how many coefficients to work
+        out. Without them both are chosen here. They change what it costs and not what is true.
+        """
+        self.bits, self.orders = bits, orders
+        # These grow with the bits too. Otherwise more bits would not help in the end.
+        self.thin, self.guard = thin or max(64, 2 * bits // 5), bits // 4
+        if like is None:
+            pairs = ((bodies[i].place, bodies[j].place) for i, j in _PAIRS)
+            spread = (abs(b - a) for one, two in pairs for a, b in zip(one, two, strict=True))
+            self.length = max(spread, key=lambda x: x.value)
+            if not self.length.value > 0:
+                raise ChemError("all the bodies are in one place")
+            beat = sqrt(self.length**3 / (strength * sum(b.mass for b in bodies)))
+            self.time = Quantity(_short(beat.value), beat.dimension)
+        else:
+            self.length, self.time = like.length, like.time
+        self.bodies, self.directions = bodies, len(bodies[0].place)
+        self.pulls = [(strength * b.mass * self.time**2 / self.length**3).value for b in bodies]
+        self.places, self.speeds = (
+            [
+                [
+                    _cut(x.numerator << bits, 0) // x.denominator
+                    for x in (
+                        ((b - a) / size).value
+                        for a, b in zip(getattr(bodies[0], name), getattr(one, name), strict=True)
+                    )
+                ]
+                for one in bodies[1:]
+            ]
+            for name, size in (("place", self.length), ("velocity", self.length / self.time))
+        )
+        self._weigh()
+        self.steps, self.passed, self.next, self.h = 0, exact(0), None, (1, 0)
+        self.fine = 2 * bits + _ROOM
+        self.errors = [[0] * (4 * self.directions) for _ in range(4 * self.directions)]
+        # Rounding the start down is off by less than one unit in each direction.
+        self._widen(self.unit.scaled(-bits), self.unit.scaled(-bits))
+
+    def _weigh(self):
+        """Work out, once, what depends on the masses alone."""
+        one, two, three = self.pulls
+        pair, every = one + two, one + two + three
+        # The masses as whole numbers over a common one.
+        self.common = one.denominator * two.denominator * three.denominator
+        self.masses = [(x * self.common).numerator for x in self.pulls]
+        # |u|^2 is the sum of `reduced` times the squares of the two arrows of the error. So with
+        # `scales` near the roots of those, the plain length of e is close to its mass norm. It is
+        # not above it, as they are rounded down, and `loose` times it is not below.
+        reduced = one * two / pair, three * pair / every
+        self.scales = []
+        for x in reduced:
+            shift = _ROOM + max(x.denominator.bit_length() - x.numerator.bit_length(), 0)
+            self.scales.append(
+                exact(_root((x.numerator << 2 * shift) // x.denominator)) / (1 << shift)
+            )
+        first, second = self.scales
+        self.loose = max(
+            _share(x / (g * g)) for x, g in zip(reduced, self.scales, strict=True)
+        ).root()
+        self.part = part = two / pair  # How far along its arrow the centre of the first two is.
+        # The arrow of each pair, from the two scaled ones of e.
+        self.shares = (
+            (1 / first, exact(0)),
+            (part / first, 1 / second),
+            ((part - 1) / first, 1 / second),
+        )
+        # The same two, speeding up by the pull a / |a|^3 of each pair.
+        drive = (
+            (-first * pair, exact(0)),
+            (-first * three, -second * one * every / pair),
+            (first * three, -second * two * every / pair),
+        )
+        # The pull changes by -(3 a a^T / |a|^5 - 1 / |a|^3) for each unit of the arrow.
+        self.tugs = [
+            [[-x * y for y in share] for x in push]
+            for push, share in zip(drive, self.shares, strict=True)
+        ]
+        # The mass norm, if both arrows from the first body are off by up to 1 in each direction.
+        self.unit = _share(
+            self.directions * (one * two + one * three + 4 * two * three) / every
+        ).root()
+        sums = [(self.pulls[i] + self.pulls[j], self.pulls[i] * self.pulls[j]) for i, j in _PAIRS]
+        self.both = [_share(a) for a, _ in sums]  # m1 + m2
+        self.light = [_share(a / b) for a, b in sums]  # (m1 + m2) / (m1 m2)
+        self.force = [_share(a * b).root() for a, b in sums]  # sqrt(m1 m2 (m1 + m2))
+
+    def _widen(self, place, pace):
+        """Make room for an error in places and one in h * velocity, each with a bound on its size.
+
+        For numbers a and b, (a + b)^2 <= 2 a^2 + 2 b^2. So if c = (c1, c2) meets an error with
+        these two parts, (c.error)^2 <= 2 place^2 |c1|^2 + 2 pace^2 |c2|^2, which is what is added
+        to the diagonal. Who calls this has made `errors` larger, as in `_push`, or it is 0.
+        """
+        half = len(self.errors) // 2
+        for i in range(2 * half):
+            size = place if i < half else pace
+            self.errors[i][i] += (size * size * 2).units(self.fine)
+
+    def _sizes(self):
+        """Bounds on the mass norm of the error of places, and of h * velocities.
+
+        |e|^2 is the sum of e_i^2, and each is at most the number on the diagonal.
+        """
+        half, diagonal = len(self.errors) // 2, [row[i] for i, row in enumerate(self.errors)]
+        return [
+            _Most(sum(x), -self.fine).root() * self.loose for x in (diagonal[:half], diagonal[half:])
+        ]
+
+    def step(self, h=None):
+        """Move on by one step: the one given, as `top` and `down` for top / 2^down, or a good one.
+
+        It ends. Each try takes a shorter step, and after 40 of them it asks for more bits.
+        """
+        if h is not None:
+            self._one(h)
+            return
+        log = self._guess() if self.next is None else self.next
+        for _ in range(40):
+            try:
+                rate = self._one(_as_step(log))
+            except _Long:
+                log -= 160
+                continue
+            # Aim at 2.6 bits an order. Fewer make longer steps, and cost more digits.
+            self.next = log + max(min(-666 - rate, 256), -256)
+            return
+        raise _Lost("no step is short enough with these bits")
+
+    def _guess(self):
+        """A first step: a part of the time in which two bodies could meet."""
+        logs = []
+        every = sum(self.pulls)
+        pull = _log(every.numerator) - _log(every.denominator) + 256
+        for arrow, speed in zip(*map(_three, (self.places, self.speeds)), strict=True):
+            far, fast = (_log(sum(x * x for x in y)) // 2 - 256 * self.bits for y in (arrow, speed))
+            logs.append(far - max(fast, (pull - far) // 2))
+        return min(logs) - 512
+
+    def _one(self, h):
+        """Take a step of length h, and bound all that it adds to the error."""
+        place, pace = self._rescale(h)
+        self._shorten(place + pace)
+        bits, length = self.bits, _Most(h[0], -h[1])
+        pairs, speeds = self._expand(h)
+        count = len(pairs[0].square)
+        stiff, bend, pull_gap = self._bound_pulls(pairs, length * length)
+        # Coefficients 1 to count + 1 of the places are rounded down, and 1 to count of the
+        # velocities. Each is off by less than a unit, and so is its term in the rate, summed over
+        # the step. `_shorten` adds one more unit at the start.
+        unit = self.unit.scaled(-bits)
+        in_place, in_pace = unit * (count + 2), unit * length * (count + 1) + pull_gap
+        # While no distance is off by 1/256 of its own, the bounds hold, and they say that it is off
+        # by less. It starts below that and cannot jump, so it stays there.
+        reach, _ = _grown(place + in_place, pace + in_pace, stiff)
+        for pair, light in zip(pairs, self.light, strict=True):
+            # |error of the arrow|^2 <= light * reach^2, over |a|^2, against 1 / 256^2.
+            share = reach * reach * light * pair.inverse
+            if not share.scaled(2 * pair.closer + 16) < _ONE:
+                raise _Lost("the bounds grew too wide")
+        start = (place * place + pace * pace).root()
+        matrix, linear_place, linear_pace = self._linear(pairs, h)
+        in_place += linear_place * start
+        in_pace += linear_pace * start + bend * reach * reach
+        self._push(matrix, *_grown(in_place, in_pace, stiff))
+        self.places = [[sum(x) for x in pair.arrow] for pair in pairs[:2]]
+        self.speeds = [[sum(x) for x in speed] for speed in speeds]
+        self.passed += exact(h[0]) / (1 << h[1])
+        self.steps += 1
+        return _rate([pair.arrow for pair in pairs], count + 1)
+
+    def _rescale(self, h):
+        """Measure velocities by a new h, and give the sizes of the errors.
+
+        Each number is rounded down by less than one unit. A symmetric matrix with n rows and parts
+        of at most 1 changes c.(matrix c) by at most n |c|^2. So n units on the diagonal cover it.
+        """
+        (top, down), (old, old_down) = h, self.h
+        up, low = _cut(top, min(down - old_down, 0)), old << max(down - old_down, 0)
+        errors, n = self.errors, len(self.errors)
+        for i in range(n // 2, n):
+            for j in range(i + 1):
+                if j < n // 2:
+                    errors[i][j] = errors[j][i] = errors[i][j] * up // low
+                else:
+                    errors[i][j] = errors[j][i] = errors[i][j] * up * up // (low * low)
+        for i in range(n):
+            errors[i][i] += n
+        self.h = h
+        return self._sizes()
+
+    def _shorten(self, size):
+        """Drop the digits that the error has made worthless, as they only cost time.
+
+        How many is a matter of time only. What is dropped is less than one unit, and `_one` adds
+        it to the error. If a step is tried twice, both cuts together are one cut.
+        """
+        less = self.bits - (self.guard + 8 + self.unit.bits() - size.bits())
+        if less >= 8:
+            self.bits -= less
+            self.places = [[x >> less for x in arrow] for arrow in self.places]
+            self.speeds = [[x >> less for x in arrow] for arrow in self.speeds]
+
+    def _expand(self, h):
+        """Taylor polynomials of the three arrows, their pulls, and the two velocities.
+
+        This has the rules of the motion, but no bounds. It stops when the coefficients are down to
+        the rounding.
+        """
+        bits, (step, down), (m0, m1, m2) = self.bits, h, self.masses
+        speeds = [[[x] for x in speed] for speed in self.speeds]
+        arrows = _three(
+            [
+                [(x, v * step >> down) for x, v in zip(arrow, speed, strict=True)]
+                for arrow, speed in zip(self.places, self.speeds, strict=True)
+            ],
+            lambda a, b: [b[0] - a[0], b[1] - a[1]],
+        )
+        pairs = []
+        for arrow in arrows:
+            own = _root(sum(x[0] * x[0] for x in arrow)).bit_length()
+            if own < 16:
+                raise _Lost("two bodies are too close to tell apart")
+            pairs.append(_Pair([list(x) for x in arrow], own, bits - own))
+        # A pull grows by 2^(2 closer), and its unit by 2^closer. All three are put on one scale.
+        base = 3 * min(pair.closer for pair in pairs)
+        top, bottom = step << max(base - down, 0), self.common << max(down - base, 0)
+        most, quiet = self.orders or 2 * bits // 3 + 12, 0
+        for k in range(most):
+            pulls = [_next_pull(pair, k, 3 * pair.closer - base) for pair in pairs]
+            loud = 0
+            for d, (one, two, both) in enumerate(zip(*pulls, strict=True)):
+                changes = (m2 * (both - two) - (m0 + m1) * one, -(m0 + m2) * two - m1 * (both + one))
+                found = []
+                for change, speed, pair in zip(changes, speeds, pairs[:2], strict=True):
+                    v = change * top // (bottom * (k + 1))
+                    x = v * step // (k + 2 << down)
+                    speed[d].append(v)
+                    pair.arrow[d].append(x)
+                    found.append(x)
+                    loud |= abs(v) | abs(x)
+                pairs[2].arrow[d].append(found[1] - found[0])
+            quiet = 0 if loud >= 4 else quiet + 1
+            if self.orders is None:
+                if quiet == 2:  # One could be 0 because of a symmetry.
+                    break
+                if k in (10, 20) and _rate([pair.arrow for pair in pairs], k + 2) > -300:
+                    raise _Long
+        else:
+            if self.orders is None:
+                raise _Long
+        return pairs, speeds
+
+    def _bound_pulls(self, pairs, squared):
+        """Bound how the true pulls differ from the polynomials, and how fast they change.
+
+        `squared` is h^2. The polynomials are S for |a|^2, W for 1 / |a|^3, and their product with a
+        for the pull. All three leave out the orders from `count` on. Each pair gets `least`, below
+        |a|^2 at all times in the step, and `inverse`, `longest`, `square_gap`, and `cube_gap`.
+
+        1. S is off by a unit for each order, and by the products left out.
+        2. W is off from S^(-3/2) as `_power_gap` says. S^(-3/2) is off from 1 / |a|^3 by at most
+           (3/2) / least^(5/2) times the error of S.
+        3. The pull is off by a unit for each order, the products left out, and |a| times the error
+           of W.
+        4. A pull that is off by g gives an error of sqrt(m1 m2 (m1 + m2)) g in the mass norm. This
+           gives `pull_gap`.
+        5. The pull of a pair changes by at most 2 / r^3 for each unit of the arrow. So for a body i
+           it changes by at most the sum over the others of 2 m_j (|u_i| + |u_j|) / r^3. Weigh the
+           rows of that matrix by the masses. Then it is at most the largest sum, over two pairs
+           that share a body, of 2 (m1 + m2) / r^3. This gives `stiff`.
+        6. The second derivative of a / |a|^3 is at most 6 / r^4 in size. So what the linear part
+           leaves out is at most 3 |u|^2 / r^4 for a pair, with |u|^2 up to `light` times the square
+           of the mass norm. This gives `bend`.
+
+        In 5 and 6, r is anywhere between the true distance and the one here, so it is at least
+        255/256 of the latter (see `_one`).
+        """
+        stiffs, bend, pull_gap = [], _NONE, _NONE
+        for pair, both, light, force in zip(pairs, self.both, self.light, self.force, strict=True):
+            bits, count = pair.bits, len(pair.square)
+            floors = _Most(count, -bits)
+            low, high = _range(pair.square, bits)
+            pair.square_gap = floors
+            for x in pair.arrow:
+                pair.square_gap += _dropped(x, x, count, bits)
+            pair.least = low - pair.square_gap.units(_ROOM)
+            if pair.least <= 0:
+                raise _Long
+            pair.inverse = inverse = _ratio(1 << _ROOM, pair.least)
+            pair.cube_gap = _power_gap(pair.square, pair.cube, 3, bits, low, high)
+            pair.cube_gap += inverse.root_of_power(5) * pair.square_gap * _Most(3, -1)
+            pair.longest = (_Most(high, -_ROOM) + pair.square_gap).root()
+            left = _NONE
+            for x in pair.arrow:
+                gap = floors + _dropped(x, pair.cube, count, bits)
+                left += gap * gap
+            gap = left.root() + pair.longest * pair.cube_gap
+            pull_gap += squared * force * gap.scaled(2 * pair.closer)
+            near = squared * both * _NEARER * _NEARER * _NEARER
+            stiffs.append(near * inverse.root_of_power(3).scaled(3 * pair.closer + 1))
+            bend += (
+                (near * _NEARER * force * light * 3) * (inverse * inverse).scaled(4 * pair.closer)
+                if False
+                else squared
+                * (force * light * 3)
+                * (_NEARER * _NEARER * _NEARER * _NEARER)
+                * (inverse * inverse).scaled(4 * pair.closer)
+            )
+        one, two, three = stiffs
+        stiff = max(one + two, one + three, two + three)
+        if not stiff < _Most(12):
+            raise _Long
+        return stiff, bend, pull_gap
