@@ -629,7 +629,7 @@ def a_salt_in_the_water_sets_the_range_of_the_solubility_product():
 
     A background of 0.005 mol/L of potassium bromide is inside the range, and the salt saturated
     there, with its ion product 1.18 times the constant, is within the fifth that is claimed.
-    At 0.0099 mol/L the same measure is 26% off, so the law is not offered, and it would be false.
+    At 0.0099 mol/L the same measure is 26% off, so the law is not offered, and its test would be false.
     """
     ksp = _simulation.middle(_AG_KSP)
     potassium, bromide = ion(K, 1), ion(Br, -1)
@@ -646,7 +646,7 @@ def a_salt_in_the_water_sets_the_range_of_the_solubility_product():
         solubility_product.applies(_dissolve_silver, inside, ksp)
         and solubility_product(_dissolve_silver, inside, ksp)
         and not solubility_product.applies(_dissolve_silver, outside, ksp)
-        and not solubility_product(_dissolve_silver, outside, ksp)
+        and _equilibrium.reaction_quotient(_dissolve_silver, outside) / ksp - 1 > exact("1/5")
     )
 
 
