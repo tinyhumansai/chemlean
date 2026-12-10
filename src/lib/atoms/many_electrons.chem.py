@@ -271,6 +271,17 @@ def _nested(a, fast, b, slow):
     return top, fast ** (a + 1) * both ** (a + b + 1)
 
 
+_known_tables = {}
+
+
+def _tables(protons, basis):
+    """An atom and its ions use the same integrals, so they are made once."""
+    key = (protons, repr(basis))
+    if key not in _known_tables:
+        _known_tables[key] = Tables(protons, basis)
+    return _known_tables[key]
+
+
 class Group:
     """The electrons of one subshell with one direction of spin. They share a radial shape."""
 
@@ -337,7 +348,7 @@ class State:
 
     def __init__(self, protons, basis, filled, places=None, rounds=30):
         """Search for the orbitals, and then compute the energy of what was found."""
-        self.tables, self.groups = Tables(protons, basis), seats(filled, places)
+        self.tables, self.groups = _tables(protons, basis), seats(filled, places)
         groups = self.groups
         self.links = {
             (i, j): links(x, y) for i, x in enumerate(groups) for j, y in enumerate(groups)
@@ -418,21 +429,18 @@ class State:
         """
         done = []
         for g in self.groups:
-            table = self.tables.s[g.angular]
-            shape = [_variation.as_fraction(x, 80) for x in g.shape]
-            table = [[_near(x) for x in row] for row in table]
-
-            def against(vector, table=table):
-                return [sum(x * y for x, y in zip(row, vector, strict=True)) for row in table]
-
+            # A shape is made of whole numbers, so it is exact until something is subtracted.
+            shape = [(x, 0) for x in g.shape]
+            table = [[(x, 1) for x in row] for row in self.tables.s[g.angular]]
             for other, finished, spread in done:
                 if (other.angular, other.spin) == (g.angular, g.spin):
-                    shared = sum(x * y for x, y in zip(shape, spread, strict=True))
-                    shape = [x - shared * y for x, y in zip(shape, finished, strict=True)]
-            size = sqrt(sum(x * y for x, y in zip(shape, against(shape), strict=True)))
-            shape = [x / size for x in shape]
-            done.append((g, shape, against(shape)))
-        return [[_variation.span(x) for x in shape] for _, shape, _ in done]
+                    v, e = _variation.added_up(shape, spread)
+                    taken = _products([(-v, e)], finished)
+                    shape = [(x + y, e + f) for (x, e), (y, f) in zip(shape, taken, strict=True)]
+            squared = _variation.added_up(shape, [_variation.added_up(row, shape) for row in table])
+            shape = _products([_variation.span(1 / sqrt(_variation.number(squared)))], shape)
+            done.append((g, shape, [_variation.added_up(row, shape) for row in table]))
+        return [shape for _, shape, _ in done]
 
     def _energy(self):
         """The energy of the state, with a bound that counts every rounding."""
@@ -460,11 +468,6 @@ def _mixed(new, old):
     return [
         [(3 * x + y) // 4 for x, y in zip(p, q, strict=True)] for p, q in zip(new, old, strict=True)
     ]
-
-
-def _near(steps):
-    """An entry of a table: it may be off by one step of 2^-128, or two for a sum of two."""
-    return _variation.number((steps, 2))
 
 
 def _products(first, second):
