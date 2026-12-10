@@ -120,8 +120,10 @@ def test_the_finest_steps_can_still_be_printed_and_named_in_messages() -> None:
 
 
 def test_complex_numbers_have_no_order_even_if_their_gap_is_real() -> None:
+    pairs: list[tuple[Any, Any]]
+    pairs = [(I + 1, I + 2), (I, I), (I, 1), (1, I), (I, amplitude(1, 1))]
     for act in (operator.lt, operator.le, operator.gt, operator.ge):
-        for a, b in ((I + 1, I + 2), (I, I), (I, 1), (1, I), (I, amplitude(1, 1))):
+        for a, b in pairs:
             with pytest.raises(ChemError, match="is complex"):
                 act(a, b)
 
