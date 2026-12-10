@@ -75,7 +75,7 @@ export function Docs({
           </nav>
         )}
       </aside>
-      <article className="max-w-[46rem] min-w-0 py-10 lg:py-12">
+      <article className="max-w-[46rem] min-w-0 py-10 [overflow-wrap:anywhere] lg:py-12">
         <h1 className="mb-7 text-4xl leading-tight font-bold tracking-tight text-balance [overflow-wrap:anywhere]">
           {title}
         </h1>

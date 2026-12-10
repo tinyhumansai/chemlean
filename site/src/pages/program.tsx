@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils"
 import { layers, ranges, reductions, theories } from "@/lib/world"
 
 const words = (name: string) => name.replaceAll("_", " ")
+const capital = (text: string) => text[0].toUpperCase() + text.slice(1)
 
 /** A docstring: paragraphs, with names in backticks. */
 function Prose({ text, className }: { text: string; className?: string }) {
@@ -69,9 +70,7 @@ function Stated({ claim, file }: { claim: Claim; file: string }) {
     <li id={claim.name} className="border-t py-5 target:bg-muted">
       <h3 className="flex items-baseline justify-between gap-4">
         {claim.kind === "theorem" ? (
-          <span className="font-medium first-letter:uppercase">
-            {sentence(claim.name)}
-          </span>
+          <span className="font-medium">{capital(sentence(claim.name))}</span>
         ) : (
           <code className="font-mono text-[0.9375rem] [overflow-wrap:anywhere]">
             <strong>{claim.name}</strong>({claim.parameters})
@@ -158,14 +157,14 @@ function ExperimentLinks({ path }: { path: string }) {
       <ul className="mt-3 space-y-1.5">
         {repository.examples
           .filter(({ file }) => file.startsWith("examples/experiments/"))
-          .map(({ file, name }) => (
+          .map(({ file, name, title }) => (
             <li key={name}>
               <a
                 href={addressOf(file)}
                 aria-current={addressOf(file) === path ? "page" : undefined}
-                className="inline-block rounded-sm text-muted-foreground first-letter:uppercase hover:text-foreground aria-[current=page]:font-medium aria-[current=page]:text-foreground"
+                className="rounded-sm text-muted-foreground hover:text-foreground aria-[current=page]:font-medium aria-[current=page]:text-foreground"
               >
-                {words(name)}
+                {title}
               </a>
             </li>
           ))}
@@ -207,11 +206,13 @@ function Source({ source, name }: { source: string; name: string }) {
 export default function ProgramPage({
   path,
   name,
+  title,
   file,
   source,
 }: {
   path: string
   name: string
+  title: string
   file: string
   source: string
 }) {
@@ -233,7 +234,7 @@ export default function ProgramPage({
       <span className="flex flex-wrap gap-x-4 gap-y-1">
         {usedBy.map((other) => (
           <a key={other.file} className="link" href={addressOf(other.file)}>
-            {words(other.name)}
+            {other.title}
           </a>
         ))}
       </span>,
@@ -254,12 +255,11 @@ export default function ProgramPage({
     ...groups.map(({ id, title }) => ({ id, title, level: 2 })),
     ...(theory ? [{ id: "program", title: "The program", level: 2 }] : []),
   ]
-  const title = words(name)
 
   return (
     <Docs
       path={path}
-      title={title[0].toUpperCase() + title.slice(1)}
+      title={title}
       headings={headings}
       aside={
         theory ? <LibraryLinks path={path} /> : <ExperimentLinks path={path} />
@@ -274,12 +274,8 @@ export default function ProgramPage({
             Run it
           </h2>
           <p className="mb-5 leading-relaxed">
-            The longest of these programs take over a minute in a browser. With
-            uv installed,{" "}
-            <code className="rounded bg-muted px-1 py-0.5 font-mono text-[0.88em]">
-              uvx chemlean {name}.chem.py
-            </code>{" "}
-            takes about half as long.
+            The longest of these programs take over a minute in a browser, and
+            about half as long on your own machine.
           </p>
           <Workbench program={source} />
         </section>

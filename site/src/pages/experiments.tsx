@@ -8,15 +8,10 @@ function List({ folder }: { folder: "examples/" | "examples/experiments/" }) {
     <ul className="mt-6">
       {repository.examples
         .filter(({ file, name }) => file === `${folder}${name}.chem.py`)
-        .map(({ file, name, about }) => (
+        .map(({ file, title, about }) => (
           <li key={file} className="border-t py-4">
-            <a
-              className="link text-lg font-semibold first-letter:uppercase"
-              href={addressOf(file)}
-            >
-              <span className="inline-block first-letter:uppercase">
-                {name.replaceAll("_", " ")}
-              </span>
+            <a className="link text-lg font-semibold" href={addressOf(file)}>
+              {title}
             </a>
             <p className="mt-1 leading-relaxed text-muted-foreground">
               {about.replace(/ Check this with .*/, "").replaceAll("`", "")}

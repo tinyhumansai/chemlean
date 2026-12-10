@@ -45,7 +45,7 @@ export default function Community({ path }: { path: string }) {
             . A part goes on the map first, and then it is written.
           </li>
           <li>
-            <strong>A better explanation.</strong> Every page here ends with a
+            <strong>A better explanation.</strong> Most pages here end with a
             link to its text on GitHub.
           </li>
           <li>

@@ -118,8 +118,9 @@ export default function Home() {
           title="From quarks to the cosmos"
           text={
             <p>
-              The library holds {repository.library.length} programs, each a theory that says where it stops working. The lines
-              lead to the deeper theory that takes over there.
+              The library holds {repository.library.length} programs, each a
+              theory that says where it stops working. The lines lead to the
+              deeper theory that takes over there.
             </p>
           }
         >
@@ -144,16 +145,15 @@ export default function Home() {
                 for every path.
               </p>
               <ul className="space-y-1.5">
-                {EXPERIMENTS.map((name) => (
-                  <li key={name}>
-                    <a
-                      className="link inline-block first-letter:uppercase"
-                      href={addressOf(`examples/experiments/${name}.chem.py`)}
-                    >
-                      {name.replaceAll("_", " ")}
-                    </a>
-                  </li>
-                ))}
+                {repository.examples
+                  .filter(({ name }) => EXPERIMENTS.includes(name))
+                  .map(({ file, name, title }) => (
+                    <li key={name}>
+                      <a className="link" href={addressOf(file)}>
+                        {title}
+                      </a>
+                    </li>
+                  ))}
                 <li>
                   <a className="link font-medium" href={to("/experiments/")}>
                     All experiments

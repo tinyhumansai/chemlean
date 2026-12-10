@@ -22,8 +22,6 @@ def burn_hydrogen():
     print(burn)
 `
 
-const words = (name: string) => name.replaceAll("_", " ")
-
 const GROUPS = [
   { title: "Examples", folder: /^examples\/\w+\.chem\.py$/ },
   { title: "Experiments", folder: /^examples\/experiments\// },
@@ -119,9 +117,9 @@ export default function Play() {
             <option value="">a first program</option>
             {GROUPS.map(({ title, programs }) => (
               <optgroup key={title} label={title}>
-                {programs.map(({ name }) => (
+                {programs.map(({ name, title }) => (
                   <option key={name} value={name}>
-                    {words(name)}
+                    {title}
                   </option>
                 ))}
               </optgroup>

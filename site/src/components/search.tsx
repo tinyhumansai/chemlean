@@ -35,8 +35,7 @@ async function build(): Promise<Entry[]> {
     })),
   ])
   const programs = [...repository.library, ...repository.examples].flatMap(
-    ({ file, name }) => {
-      const title = name.replaceAll("_", " ")
+    ({ file, title }) => {
       const href = addressOf(file)
       // Only library and experiment pages list their claims one by one.
       const anchored = !href.includes("?")

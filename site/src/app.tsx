@@ -40,6 +40,7 @@ export function App({ first }: { first: Shown }) {
 
   useEffect(() => {
     let asked = 0
+    let path = location.pathname
 
     async function open(url: URL, scroll: boolean) {
       const turn = ++asked
@@ -47,6 +48,7 @@ export function App({ first }: { first: Shown }) {
         const next = await show(url.pathname)
         if (turn !== asked) return
         if (scroll) history.pushState(null, "", url)
+        path = url.pathname
         setShown(next)
         document.title = pageTitle(next.route)
         // Once the new page is there: to the part that was asked for, or to the top.
@@ -69,10 +71,9 @@ export function App({ first }: { first: Shown }) {
       event.preventDefault()
       void open(url, true)
     }
-    let path = location.pathname
     function onPop() {
+      // Moving between the parts of one page needs no new one.
       if (location.pathname !== path) void open(new URL(location.href), false)
-      path = location.pathname
     }
     document.addEventListener("click", onClick)
     addEventListener("popstate", onPop)

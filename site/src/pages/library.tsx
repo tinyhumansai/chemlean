@@ -11,8 +11,8 @@ export default function Library() {
       <p className="mt-4 max-w-[44rem] text-lg leading-relaxed">
         Physics is not one set of rules. It is a set of theories, each good
         within a range, and each resting on a deeper one that takes over where
-        it fails. The library has {repository.library.length} of them, written
-        as programs. Choose one to see what it rests on.
+        it fails. The library writes them down in {repository.library.length}{" "}
+        programs. Choose one to see what it rests on.
       </p>
       <div className="mt-12">
         <WorldMap initial="gases" />

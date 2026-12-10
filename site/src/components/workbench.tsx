@@ -36,7 +36,7 @@ export function Workbench({
   tools?: ReactNode
   onEdit?: (source: string) => void
 }) {
-  const start = program.trimEnd() + "\n"
+  const start = program.trimEnd()
   const [source, setSource] = useState(start)
   const [state, setState] = useState<State>({ step: "ready" })
   const [lines, setLines] = useState(NO_LINES)
@@ -139,14 +139,14 @@ export function Workbench({
   if (!full)
     return (
       <div className="overflow-hidden rounded-lg border bg-card">
-        {editor}
+        <div className="max-h-[36rem] overflow-auto">{editor}</div>
         {toolbar}
         {outcome}
       </div>
     )
   return (
-    <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-      <div className="flex min-h-0 flex-col border-b lg:border-r lg:border-b-0">
+    <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="flex min-h-0 min-w-0 flex-col border-b lg:border-r lg:border-b-0">
         <div className="min-h-72 flex-1 overflow-auto">{editor}</div>
         {toolbar}
       </div>

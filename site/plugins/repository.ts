@@ -103,11 +103,12 @@ function programs(folder: string) {
     const name = basename(file, SUFFIX)
     const title = titles.get(name) ?? name.replaceAll("_", " ")
     return {
-    file,
-    name,
-    title: title[0].toUpperCase() + title.slice(1),
-    about: docstring(read(file)).split("\n\n")[0].replace(/\s+/g, " "),
-  }})
+      file,
+      name,
+      title: title[0].toUpperCase() + title.slice(1),
+      about: docstring(read(file)).split("\n\n")[0].replace(/\s+/g, " "),
+    }
+  })
 }
 
 function headings(source: string): string[] {

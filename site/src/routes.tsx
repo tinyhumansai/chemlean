@@ -13,11 +13,6 @@ export type Route = {
   load(address: string): Promise<ReactNode>
 }
 
-const words = (name: string) => {
-  const text = name.replaceAll("_", " ")
-  return text[0].toUpperCase() + text.slice(1)
-}
-
 const programs = [
   ...repository.library.map((program) => ({ ...program, folder: "library" })),
   ...repository.examples
@@ -112,9 +107,9 @@ export const routes: Route[] = [
       )
     },
   })),
-  ...programs.map(({ file, name, about, folder }): Route => ({
+  ...programs.map(({ file, name, title, about, folder }): Route => ({
     path: `/${folder}/${name}/`,
-    title: words(name),
+    title,
     about: about.replaceAll("`", ""),
     load: async (address) => {
       const [{ default: ProgramPage }, source] = await Promise.all([
@@ -126,6 +121,7 @@ export const routes: Route[] = [
           key={file}
           path={address}
           name={name}
+          title={title}
           file={file}
           source={source}
         />
