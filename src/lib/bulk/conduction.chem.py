@@ -38,7 +38,8 @@ lorenz_sommerfeld = pi**2 / 3 * (_k / _e) ** 2
 
 lorenz_classical = exact("3/2") * (_k / _e) ** 2
 """What a classical gas of electrons gives. It is far too small. Drude himself printed twice this,
-3 (k/e)^2 = 2.2e-8, by a slip of a factor of 2 in the conductivity, and so seemed to agree."""
+3 (k/e)^2 = 2.2e-8, by a slip of a factor of 2 in the time between collisions, and so seemed to
+agree (Singh, arXiv:2403.19682)."""
 
 
 def _above_zero(**parts):
