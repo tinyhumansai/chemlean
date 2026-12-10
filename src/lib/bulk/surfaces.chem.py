@@ -105,8 +105,8 @@ def _wets_and_is_thin_tube(height, tension, density, radius, angle):
 def jurin(height, tension, density, radius, angle):
     """A liquid climbs a thin tube until the weight of the column equals the pull of the wall.
 
-    Approximate: to about 0.8% when the tube is under two ninths of the capillary length wide, as the
-    meniscus is then a part of a sphere and holds a little liquid more than the column does.
+    Approximate: to about 0.8% when the tube is under two ninths of the capillary length wide, as
+    the meniscus is then a part of a sphere and holds a little liquid more than the column does.
     The height is that of the lowest point of the meniscus. It covers liquids that wet the wall,
     at angles up to 60 degrees; mercury on glass, at about 140 degrees, is outside it, because the
     energy search it rests on only lifts a liquid.
@@ -239,7 +239,7 @@ def _ripple_area(radius, wavelength, amplitude):
 
 
 def _small_ripple(radius, wavelength, amplitude):
-    """The ripple is at most a twentieth of the radius high and gentle, and not near the neutral one.
+    """The ripple is at most a twentieth of the radius high, gentle, and not near the neutral one.
 
     Gentle is a slope of 1/4 at most, which is a wavelength of at least 8 pi times the height.
     Near the wavelength 2 pi r the area hardly changes, and the formula's small answer is wrong in
@@ -483,8 +483,9 @@ def laplace_is_refused_for_a_drop_of_a_few_atoms():
 @theorem
 def water_is_lifted_as_far_as_measured_in_a_thin_tube():
     """The tube has an inside diameter of 1.05 +- 0.05 mm (maker's data, confirmed by electron
-    microscope), so a radius of 0.525 mm. It is entered as 0.525(8): a bound is three times the number in
-    brackets, so the whole of the maker's +- 0.025 mm on the radius is the bound, and not less. Distilled water rose 28.7 +- 0.2 mm. A lab temperature is not stated, so the
+    microscope), so a radius of 0.525 mm. It is entered as 0.525(8): a bound is three times the
+    number in brackets, so the whole of the maker's +- 0.025 mm on the radius is the bound, and
+    not less. Distilled water rose 28.7 +- 0.2 mm. A lab temperature is not stated, so the
     tension at 20 degrees is used, with its uncertainty. Source: Barozzi, J. Phys.: Conf. Ser.
     796, 012001 (2017), https://iris.unimore.it/retrieve/d94c2006-2832-47bc-a039-d6634ade9b18/Barozzi_2017_J._Phys.__Conf._Ser._796_012001.pdf,
     section on L-shaped capillaries. Here the angle is taken as 0, for clean glass. The paper itself

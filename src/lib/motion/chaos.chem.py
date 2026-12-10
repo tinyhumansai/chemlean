@@ -199,7 +199,7 @@ def steps_to_part(start, limit):
 def _still_small(first, later, time, rate):
     """The first gap is above zero, the later one below a hundredth of a radian, and time is not
     negative."""
-    return 0 < first and later < exact("0.01") and time >= 0
+    return first > 0 and later < exact("0.01") and time >= 0
 
 
 @law(when=_still_small)

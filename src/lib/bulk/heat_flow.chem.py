@@ -236,7 +236,8 @@ def _lump(start, time, capacity="100 J/K"):
 
 def _close(start, surroundings, capacity, area, emissivity, time):
     """The lump is within a sixtieth of its surroundings' absolute temperature of them, and the
-    time is at most 20 time constants, with all else sensible (above zero, an emissivity of 1 or less).
+    time is at most 20 time constants. The capacity and area are above zero, the emissivity is
+    above zero and at most 1, and the time is not negative.
     """
     if not _within_a_sixtieth(start, surroundings):
         return False
