@@ -79,7 +79,8 @@ def _far_apart(q, d, u1, u2, r):
     The point formula is the first term of a sum, wrong by about (d / r)^2 of the size of a pair
     at its strongest. Where that first term nearly vanishes, as for two parallel dipoles at 54.7
     degrees from the line between them, the next term is all that is left and the formula fails:
-    there the gap was 1.0, and 3 degrees away 1.15%. A half keeps the gap under 0.36% at 20 lengths.
+    there the gap was 1.0, and 3 degrees away 1.15%. A half keeps the gap under 0.4% (0.37% measured over 1800 directions at
+    20 lengths).
     """
     for u in (u1, u2):
         if not isinstance(u, (tuple, list)) or len(u) != 3:
@@ -153,7 +154,10 @@ def _turn_in_every_direction(p1, p2, temperature, r):
 
 
 def _warm(p1, p2, temperature, r):
-    """The energy of two dipoles side by side is under a fifth of kT."""
+    """The distance and the temperature are above zero, and the energy of two dipoles side by side
+    is under a fifth of kT."""
+    if not (r > 0 * r and temperature > 0 * temperature):
+        return False
     return 5 * _k * p1 * p2 / r**3 < _kt * temperature
 
 
@@ -172,8 +176,9 @@ def keesom(p1, p2, temperature, r):
 
     Approximate: it keeps only the first term in (energy / kT), so it holds when the pull is
     small against heat. Colder or closer, dipoles lock in line and it fails.
-    At the edge of the range, whatever the dipoles or the heat, the grid of directions gives 0.5%
-    below the formula, so `within` is twice that.
+    At the edge of the range, whatever the dipoles or the heat, the grid of 24 steps gives 0.5%
+    below the formula, so `within` is twice that. Most of that is the next order of the physics,
+    which a finer grid does not remove: it is 0.38% with 96 steps, and the grid adds the rest.
     """
     _above_zero(distance=r)
     return -keesom_c6(p1, p2, temperature) / r**6
