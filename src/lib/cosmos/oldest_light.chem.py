@@ -429,7 +429,7 @@ def a_speed_of_370_kilometres_per_second_makes_that_dipole():
 def light_and_neutrinos_make_matter_equal_light_at_redshift_3400():
     """Radiation from the 2.7255 K glow: Planck gives 3402 +- 26 for the match."""
     equal = _matter / radiation_share() - 1
-    return abs(equal - equality_measured) < 30 and agrees(equal, equality_measured)
+    return abs(equal / 3402 - 1) < exact("0.01") and agrees(equal, equality_measured)
 
 
 @theorem

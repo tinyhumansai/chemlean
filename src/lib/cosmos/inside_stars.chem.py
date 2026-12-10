@@ -428,12 +428,10 @@ def a_polytrope_of_n_3_has_a_core_half_as_dense_as_the_sun():
     """
     mean = solar_mass / (4 * pi * sun.radius**3 / 3)
     density = polytrope(3).density_ratio * mean
-    pressure = exact(central_pressure_scale(3)) * _gravitational * solar_mass**2 / sun.radius**4
-    return (
-        quantity("1.8") < _core_density / density < quantity("2.2")
-        and quantity("1.8") < _core_pressure / pressure < quantity("2.2")
-        and density < _core_density / 100 * 100
-    )
+    pressure = central_pressure_scale(3) * _gravitational * solar_mass**2 / sun.radius**4
+    return quantity("1.8") < _core_density / density < quantity("2.2") and quantity(
+        "1.8"
+    ) < _core_pressure / pressure < quantity("2.2")
 
 
 @theorem
