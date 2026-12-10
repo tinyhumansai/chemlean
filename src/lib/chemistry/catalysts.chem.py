@@ -5,11 +5,11 @@ both ways, so the equilibrium stays. This program holds the formula of Michaelis
 enzyme against all its steps followed in time, and the isotherm of Langmuir for a surface against
 molecules landing and leaving by chance. It also compares measured enzymes with how fast molecules
 can meet in water, and follows the Brusselator, a toy reaction that swings. The Brusselator is
-only a model: no real mixture is claimed to follow it.
+only a model: no real mixture is claimed to follow it. Measured yeast triosephosphate isomerase
+is not shown to be a perfect enzyme: the numbers behind that claim do not settle it.
 """
 
 from chemlean import *
-from chemlean.units import middle
 
 _R = use("constants").gas_constant
 _avogadro = use("constants").avogadro
@@ -105,8 +105,14 @@ def _enzyme(substrate, enzyme, binds="1000000", unbinds="1000", turns_over="100"
 
 
 def _plenty(substrate, enzyme, binds, unbinds, turns_over):
-    """There is at least a hundred times as much substrate as enzyme."""
-    return substrate >= 100 * enzyme
+    """The enzyme is under a thousandth of the substrate plus the Michaelis constant.
+
+    The formula takes the bound pair to hold steady, and the substrate that the enzyme itself
+    holds to be none. Both fail when enzyme is not small next to `Km + [S]`. With 100 times more
+    substrate than enzyme alone, steps and formula were off by 1.5% (Km equal to the substrate,
+    fast turnover), more than `within`.
+    """
+    return 1000 * enzyme <= substrate + michaelis_constant(binds, unbinds, turns_over)
 
 
 @reduction(
@@ -115,6 +121,7 @@ def _plenty(substrate, enzyme, binds, unbinds, turns_over):
         _enzyme("1 mmol/L", "1 umol/L"),
         _enzyme("0.1 mmol/L", "1 umol/L"),
         _enzyme("10 mmol/L", "10 umol/L", "100000", "50", "10"),
+        _enzyme("0.5 mmol/L", "1 umol/L", "1000000", "250", "250"),  # enzyme / (Km + S) = 1/1000
     ],
     within=exact("0.005"),
     when=_plenty,
@@ -122,7 +129,8 @@ def _plenty(substrate, enzyme, binds, unbinds, turns_over):
 def turnover_rate(substrate, enzyme, binds, unbinds, turns_over):
     """The rate of making product, from the formula of Michaelis and Menten.
 
-    It takes the bound pair to hold steady, which needs far more substrate than enzyme.
+    It takes the bound pair to hold steady, which needs the enzyme to be a small share of the
+    substrate plus the Michaelis constant.
     """
     michaelis = michaelis_constant(binds, unbinds, turns_over)
     return saturation(substrate, enzyme, turns_over, michaelis)
@@ -171,17 +179,35 @@ def _gases(*gases):
     )
 
 
+def _first_gas_has_a_quarter_of_the_events(sticking, leaving, pressures):
+    """The first gas lands on at least a quarter of the occasions on which any gas lands.
+
+    The dice follow 17,000 events, and the first gas's share is a mean over them. When another
+    gas makes most of the events, few are the first gas's, and that mean is noisy.
+    """
+    landing = [a * p for a, p in zip(sticking, pressures, strict=True)]
+    return 4 * landing[0] >= sum(landing, 0 * landing[0])
+
+
 @reduction(
     of=_share_held,
     tried=[
         _gases(("2", "4", "1")),
         _gases(("2", "4", "10")),
-        _gases(("2", "4", "1"), ("6", "2", "1.5")),
+        _gases(("2", "4", "1"), ("6", "2", "1")),  # the edge: a quarter of the landings
+        _gases(("2", "4", "1"), ("6", "2", "0.5")),
     ],
-    within=exact("0.03"),
+    within=exact("0.07"),  # three standard deviations of the dice at the edge, see below
+    when=_first_gas_has_a_quarter_of_the_events,
 )
 def share_covered(sticking, leaving, pressures):
-    """The share of sites that the first gas holds, from the formula of Langmuir."""
+    """The share of sites that the first gas holds, from the formula of Langmuir.
+
+    The dice are noisy, and `within` is their noise and not a property of the formula. At the
+    edge of the range (the first gas has 1 landing in 4, first gas share 1/9), 30 runs with other
+    seeds gave a spread (standard deviation) of 2.3% of the share, and the worst was 5.2% off.
+    For one gas alone the spread is 0.8% to 1.1%. `within` is three times 2.3%.
+    """
     return shares_covered(sticking, leaving, pressures)[0]
 
 
@@ -228,7 +254,10 @@ def sustained_swing(a, b, low, high):
     return high > 2 * low
 
 
-_water, _room = quantity("0.89 mPa s"), quantity("298.15 K")
+# Water at 25 C, "about 0.89 mPa s" (https://en.wikipedia.org/wiki/Viscosity, the section on
+# temperature); no error is given, so one unit in the last digit is taken.
+_water = measured("0.89(1) mPa s", "Wikipedia: Viscosity, water at 25 C")
+_room = quantity("298.15 K")
 
 
 def meeting_rate(viscosity, temperature, radius, other_radius):
@@ -248,41 +277,55 @@ def no_faster_than_meeting(specificity, limit):
     """An enzyme's kcat/Km is no more than the rate at which it and its substrate meet.
 
     Approximate: the limit takes both as plain spheres. An electric pull between them can raise
-    the real limit above it.
+    the real limit above it. For equal spheres the limit is the least, since unequal ones meet
+    faster by (R + r)^2 / (4 R r), so an enzyme under the equal-sphere limit is under all of them.
     """
     return specificity < limit
 
 
-@law
-def kinetically_perfect(specificity, floor):
-    """The enzyme's kcat/Km is within a hundred times of the meeting rate for equal spheres.
+_PERFECT = quantity("100000000 L/mol/s")
 
-    Such an enzyme leaves little to speed up but the wait for the substrate to arrive.
+
+@law
+def kinetically_perfect(specificity):
+    """The enzyme's kcat/Km is at least 10^8 L/mol/s, the low end of the range for perfect ones.
+
+    Such an enzyme turns over nearly every substrate it meets, and the wait for the substrate to
+    arrive is most of what is left to speed up. The range is 10^8 to 10^10 M^-1 s^-1, as given for
+    "kinetically perfect" enzymes (Stroppolo et al. 2001) at
+    https://en.wikipedia.org/wiki/Enzyme_kinetics.
     """
-    return specificity > floor / 100
+    return specificity >= _PERFECT
 
 
 # Measured: yeast triosephosphate isomerase with D-glyceraldehyde 3-phosphate, at pH 7.5 (30 mM
 # triethanolamine), 25 C, ionic strength 0.10. Table 3 of Go et al., Biochemistry 2010
-# (PMC2890037): "Wildtype 7300 +- 400 s-1, 1.1 +- 0.2 mM, 6.6 x 10^6", standard errors of fits.
+# (PMC2890037): "Wildtype 7300 +- 400 s-1, 1.1 +- 0.2 mM", standard errors of fits. The table's
+# kcat/Km of 6.6 x 10^6 M-1 s-1 is marked "Calculated as the ratio" of the two, so it is not a
+# measurement of its own and is not used. The errors are large (the bound is three standard
+# errors, so Km is 1.1 +- 0.6 mM).
 _source_tim = "Yeast TIM, pH 7.5, 25 C, Table 3 of PMC2890037, standard errors"
 _tim_turns_over = measured("7.3(4)e3 s^-1", _source_tim)
 _tim_michaelis = measured("1.1(2)e-3 mol/L", _source_tim)
+_tim_specificity = _tim_turns_over / _tim_michaelis
 # The same paper says glyceraldehyde 3-phosphate is 95% hydrate and 5% free carbonyl (the
-# reactive form), quoted there for D2O at pD 7.9. The hydrate is also taken as 95% in water.
-_reactive_share = exact("0.05")
+# reactive form), but "in D2O at pD 7.9" and from another reference, so it is not a measurement
+# for these conditions in water. It is not used as a number here; see the theorem on TIM.
 
 # Measured: human carbonic anhydrase II, kcat/Km of CO2 hydration at 25 C, by exchange of 18O
-# without buffer; its pH is not stated there. "HCA II 120 +- 4" in M-1 us-1, Table 2 of PMC4353399.
+# without buffer. "HCA II 120 +- 4" in M-1 us-1 (Table 2 of PMC4353399, "apparent values of pKa
+# and maximal rate constants"); the pH is not stated in the table.
 _source_ca = "Human carbonic anhydrase II, CO2, 25 C, Table 2 of PMC4353399"
 _ca_specificity = measured("1.20(4)e8 L/mol/s", _source_ca)
 
-# Published: the average enzyme has kcat/Km of about 10^5 s-1 M-1, "much below the diffusion
-# limit" (Bar-Even et al., Biochemistry 2011, 50, 4402, abstract; a median over thousands).
+# Published: the average enzyme has kcat/Km of about 10^5 s-1 M-1 (Bar-Even et al., Biochemistry
+# 2011, 50, 4402, as quoted at https://en.wikipedia.org/wiki/Enzyme_kinetics; a median over
+# thousands). The abstract itself was not opened.
 _average_specificity = quantity("100000 L/mol/s")
 
+# For equal spheres the rate does not depend on their size: D falls as 1/R and the distance
+# 2R grows as R, so the radius cancels. The 1 nm is only a place to start.
 _floor = meeting_rate(_water, _room, quantity("1 nm"), quantity("1 nm"))
-_limit = meeting_rate(_water, _room, quantity("2 nm"), quantity("0.4 nm"))
 
 
 _iodide = ion(I, -1)
