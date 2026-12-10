@@ -52,6 +52,9 @@ the yield of a reaction in a laboratory.
   mechanism goes through every standard drawing (`drawings.py`). Reading only the one that was typed
   came first. It made a theorem hold for one drawing of toluene and fail for another that is equal to
   it. Refusing such molecules was the other choice, and would have refused every benzene ring.
+- A drawing in which a C+ has six electrons counts as a standard one, even if another has eight around
+  every atom. Leaving it out was tried. It refused `CO[CH2+]`, which is what a mechanism makes when
+  chloride leaves `COCCl`, so the second step could not take the product of the first.
 - A drawing with more charges than needed is refused, such as S+ and O- in place of S=O. To read it as the
   standard one would find nothing for a site that asks for the charge that was drawn.
 - It cannot yet say from which side something adds to a double bond, or which side the groups of a new

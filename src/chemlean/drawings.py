@@ -7,9 +7,9 @@ molecule must not hang on which of them was typed. `standard` finds them all.
 A standard drawing is one with the fewest charges and, among those, the fewest bonds beyond the
 eight electrons around an atom. A carbon with only six is no reason to leave a drawing out: the
 cation of a chloride with an oxygen beside it is drawn with C+ when the chloride has just left, and
-with C=O+ by most books, and a mechanism must take what another one made. This depends only on how the atoms are joined and on the charge
-and unpaired electrons of the whole, so equal molecules have the same standard drawings.
-"""
+with C=O+ by most books, and a mechanism must take what another one made. This depends only on how
+the atoms are joined and on the charge and unpaired electrons of the whole, so equal molecules have
+the same standard drawings."""
 
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
