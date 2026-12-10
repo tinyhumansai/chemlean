@@ -1,7 +1,8 @@
 """Spins in a row, each linked to its neighbours: magnets small enough to be solved.
 
-A state is a dictionary from the directions of all spins, such as (0, 1, 0), to an amplitude. 0 is up
-and 1 is down, as for `qubits`. The chain is closed into a ring. Energies are in units of the link.
+A state is a dictionary from the directions of all spins, such as (0, 1, 0), to an amplitude. 0 is
+up and 1 is down, as for `qubits`. The chain is closed into a ring, and energies are in units of the
+link.
 """
 
 from itertools import product as _product
@@ -54,10 +55,16 @@ def flips_travel(size, waves, coupling):
     """
     state = one_flipped(size, waves)
     level = exact(size) / 4 - (1 - turn(exact(waves) / size).re)
-    return swapping(state, coupling) == _ladder.scaled(state, level * coupling * _one)
+    moved = _ladder.scaled(state, level * coupling * _one)
+    return swapping(state, coupling) == _ladder.added(moved)  # This drops what is zero.
 
 
 # The Ising chain: neighbours would rather be equal, and a field across them flips each.
+
+
+def _wave_energy(share, field):
+    """Half the energy of one wave. `share` is how far its phase turns from spin to spin."""
+    return sqrt(1 + field**2 - 2 * field * cos(2 * pi * share))
 
 
 def _cold_enough(size, field):
@@ -76,7 +83,8 @@ def _cool_the_ring(size, field):
     inner = [exact(2 * broken - size) for broken in links]
     flips = [1 << k for k in range(size)]
     strength = middle(field) if isinstance(field, Quantity) else exact(field)
-    # No energy is above this, so what it is taken from never changes sign.
+    # The highest energy is as far above 0 as the lowest is below. So what is left of the lowest
+    # grows most for any number above 0, and the best one is a share of the whole range.
     top, state = size * (1 + strength) / 4, [exact(1)] * len(names)
 
     def energy(now):
@@ -107,11 +115,6 @@ def lowest_energy(size, field):
     energy (Jordan and Wigner, Pfeuty).
     """
     return -sum(_wave_energy(exact(2 * k + 1) / (2 * size), field) for k in range(size))
-
-
-def _wave_energy(share, field):
-    """Half the energy of one wave. `share` is how far its phase turns from spin to spin."""
-    return sqrt(1 + field**2 - 2 * field * cos(2 * pi * share))
 
 
 def gap(field):
