@@ -325,7 +325,8 @@ def waves_below_nine_megahertz_cannot_pass_a_layer_of_a_million_million_electron
 @theorem
 def hydrogen_is_a_third_ionized_at_20000_kelvin_and_not_at_all_at_300():
     """Wikipedia (Saha ionization equation) gives 0.35 and 5e-115 for 2.69e25 atoms per cubic
-    metre. They come from the same equation, so this checks the algebra and the constants.
+    metre. They come from the same equation, so this checks the algebra and the constants. It is
+    refused as a law, since only 1.3 electrons are in a Debye sphere there.
 
     The Boltzmann factor is that of `statistical_mechanics`, with the 13.6 eV of hydrogen.
     """
@@ -336,9 +337,7 @@ def hydrogen_is_a_third_ionized_at_20000_kelvin_and_not_at_all_at_300():
         exact("0.345") < share < exact("0.355")
         and exact("4.5e-115") < saha_share(density, cool) < exact("5.5e-115")
         and agrees(factor, exp(-ionization_energy / (_k * hot)))
-        and saha_equation(share, density, hot)
-        and not saha_equation(share * 2, density, hot)
-        and not saha_equation.applies(exact("1/10"), quantity("1e28 m^-3"), quantity("1e4 K"))
+        and not saha_equation.applies(share, density, hot)
     )
 
 
@@ -349,7 +348,13 @@ def the_sun_holds_one_atom_in_ten_thousand_ionized_at_its_surface():
     The density is to an order of magnitude and the share goes as its root, so the claim is to a
     factor of 2. Most free electrons of the real surface come from metals instead.
     """
-    return exact("6e-5") < saha_share(quantity("1e23 m^-3"), quantity("5777 K")) < exact("2.4e-4")
+    density, temperature = quantity("1e23 m^-3"), quantity("5777 K")
+    share = saha_share(density, temperature)
+    return (
+        exact("6e-5") < share < exact("2.4e-4")
+        and saha_equation(share, density, temperature)
+        and not saha_equation(share * 10, density, temperature)
+    )
 
 
 @theorem
