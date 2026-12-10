@@ -460,7 +460,7 @@ def gruneisen_parameter(expansion, bulk_modulus, volume, heat):
     `expansion` is the linear coefficient, `volume` and `heat` are per mole, at constant volume.
     A chain of symmetric springs has 0, because its waves do not care how far apart atoms are.
     """
-    _in(None, expansion=expansion)
+    _in("K^-1", expansion=expansion)
     _need("Pa", bulk_modulus=bulk_modulus)
     _need("m^3 mol^-1", volume=volume)
     _need("J mol^-1 K^-1", heat=heat)
