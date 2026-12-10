@@ -37,7 +37,7 @@ def _direction(angle, turn):
     return side * cos(turn * _degree), side * sin(turn * _degree), cos(angle * _degree)
 
 
-def _placed(numbers):
+def placed(numbers):
     """The place of each neighbour, from its length, angle, and turn around the first bond.
 
     The first neighbour needs only a length, and the second no turn, since turning the molecule
@@ -60,7 +60,7 @@ _START = [
 ]
 # How far each number is moved to feel the push. Below that, nuclei count as settled.
 _NUDGES = (exact("0.001"), exact("0.05"), exact("0.05"))
-_STILL = (exact("0.003"), exact("0.15"), exact("0.15"))
+_STILL = (exact("0.01"), exact("0.5"), exact("0.5"))
 _LEAPS = (exact("0.3"), 15, 15)  # The furthest that one step may go.
 
 
@@ -107,7 +107,7 @@ def settled(centre, neighbours, charge=0):
     now = [exact(x) for row in _START[: len(neighbours)] for x in row]
 
     def energy(numbers):
-        places = zip(neighbours, _placed(numbers), strict=True)
+        places = zip(neighbours, placed(numbers), strict=True)
         found = _orbitals.Molecule([(centre, (0, 0, 0)), *places], charge=charge).energy
         return found.value
 
@@ -129,7 +129,7 @@ def settled(centre, neighbours, charge=0):
         step = [-x for x in _times(back, slopes)]
         longest = max(abs(x) / _LEAPS[k] for x, k in zip(step, kinds, strict=True))
         if all(abs(x) < _STILL[k] for x, k in zip(step, kinds, strict=True)):
-            return _placed(now)
+            return placed(now)
         step = [_near(x / max(longest, 1)) for x in step]
         now = [x + y for x, y in zip(now, step, strict=True)]
         before, level, slopes = slopes, energy(now), []
