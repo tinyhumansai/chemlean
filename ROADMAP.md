@@ -26,6 +26,7 @@
 - flat sheets of fluid followed cell by cell, with walls or without, and bodies that they carry
 - stars built shell by shell, white dwarfs and neutron stars up to the mass where they give in, and
   light and bodies followed to the edge of a black hole, with a picture of one
+- turning bodies, strings and sound, flowing heat, drops and bubbles, and chaos
 - every known nuclide and 305 particles made of quarks, from the published tables
 - over two dozen famous experiments as programs, starting with the double slit
 - molecules drawn with bonds, charges, isotopes, and handedness, and compared as graphs; SMILES
