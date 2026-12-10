@@ -15,6 +15,7 @@ _c, _eps, _mu = (
     _constants.vacuum_permeability,
 )
 _e = _constants.elementary_charge
+_calculus = use("calculus")
 _electromagnetism = use("electromagnetism")
 _electrodynamics = use("quantum_electrodynamics")
 _hydrogen = use("hydrogen")
@@ -53,7 +54,7 @@ def _slow(power, charge_, acceleration, speed):
 
 @law(when=_slow)
 def larmor(power, charge_, acceleration, speed):
-    """A charge radiates the power q^2 a^2 / (6 pi eps0 c^3), whatever its speed or direction."""
+    """A slow charge radiates the power q^2 a^2 / (6 pi eps0 c^3), in whichever direction it is pushed."""
     return agrees(power, larmor_power(charge_, acceleration))
 
 
@@ -141,7 +142,7 @@ def _spiral_in(radius):
 
 
 def _wide(radius):
-    """The orbit is over 100 classical electron radii wide, so the electron moves under a tenth of c."""
+    """The orbit is over 100 classical electron radii wide, so the electron moves under 0.1 c."""
     return radius > 100 * classical_electron_radius
 
 
@@ -173,3 +174,71 @@ def radiation_resistance(length, wavelength, shape, pieces=20, angles=40):
         far = strength * sin(angle) * added * length / pieces * quantity("1 A")
         total += far**2 * sin(angle) * pi / angles
     return 2 * pi * total / impedance_of_space / quantity("1 A") ** 2
+
+
+def _short(length, wavelength):
+    """The antenna is at most a tenth of a wavelength long."""
+    return length * 10 <= wavelength
+
+
+def _add_up_a_short_wire(length, wavelength):
+    """Add up a wire whose current falls in a straight line from the feed point to each tip."""
+    return radiation_resistance(length, wavelength, lambda u: 1 - abs(u))
+
+
+@reduction(
+    of=_add_up_a_short_wire,
+    when=_short,
+    tried=[(quantity("10 cm"), quantity("1 m")), (quantity("3 cm"), quantity("10 m"))],
+    within=exact("0.01"),
+)
+def short_dipole_resistance(length, wavelength):
+    """A short antenna, fed in the middle, radiates like a resistance of 20 pi^2 (l / wavelength)^2."""
+    return impedance_of_space * pi / 6 * (length / wavelength) ** 2
+
+
+def dipole_power(moment, turning):
+    """The mean power of an electric dipole that swings with peak moment `moment` and `turning`."""
+    return moment**2 * turning**4 / (12 * pi * _eps * _c**3)
+
+
+def thomson_area_from_radiation(field, wavelength):
+    """The area within which a free electron scatters light, found from Larmor's formula.
+
+    Light shakes the electron with the push e E cos(w t). The electron radiates half of the peak
+    Larmor power on average. The area is that power over the intensity of the light.
+    """
+    shake = _e * field / _electron
+    light = _electromagnetism.plane_wave(field, wavelength)
+    return larmor_power(_e, shake) / 2 / _electromagnetism.intensity(light)
+
+
+def energy_lost_per_turn(charge_, energy, mass_, radius):
+    """The energy that a particle in a ring of this radius radiates in one turn (synchrotron).
+
+    The push across the motion is v^2 / radius, which radiates gamma^4 times Larmor's power. A
+    turn takes 2 pi radius / v. The `energy` is the total energy, with the rest energy.
+    """
+    stretch = energy / (mass_ * _c**2)
+    speed = _c * sqrt(1 - 1 / stretch**2)
+    return charge_**2 * stretch**4 * speed / (3 * _eps * radius * _c)
+
+
+_GEV = quantity("1 GeV")
+_across = quantity("0 m/s")
+_LEP_RADIUS = quantity("3026 m")  # Effective bending radius, CERN-PH-EP/2004-030, section 2.1.
+
+
+@theorem
+def a_slow_charge_obeys_larmor_and_a_fast_one_does_not():
+    """The same push on a 0.6 c charge radiates 4 times as much when it pushes across its path."""
+    slow = larmor_power(_e, quantity("1e20 m/s^2"))
+    quick = _c * exact("3/5")
+    across = lienard_power(_e, (quick, _across, _across), (_across / quantity("1 s"),) * 0 + (
+        quantity("0 m/s^2"), quantity("1e20 m/s^2"), quantity("0 m/s^2")))
+    return (
+        larmor(slow, _e, quantity("1e20 m/s^2"), quantity("1 m/s"))
+        and not larmor(2 * slow, _e, quantity("1e20 m/s^2"), quantity("1 m/s"))
+        and not larmor.applies(across, _e, quantity("1e20 m/s^2"), quick)
+        and agrees(across / slow, exact("625/256"))
+    )
