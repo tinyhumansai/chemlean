@@ -11,6 +11,7 @@ their bounds do not cover the size of the steps.
 """
 
 from chemlean import *
+from chemlean.units import middle
 
 _constants = use("constants")
 _hbar = _constants.reduced_planck
@@ -29,6 +30,28 @@ _barn = quantity("1e-28 m^2")
 _nm = quantity("1 nm")
 _one_per_nm = quantity("1 nm^-1")
 _tenth = exact("1/10")
+
+
+def _need(**values):
+    """Refuse a value that is not above zero, saying which it was."""
+    for name, x in values.items():
+        try:
+            fine = x > 0 * x
+        except (TypeError, ChemError):
+            raise ChemError(f"the {name} must be a number or a quantity above zero: {x!r}") from None
+        if not fine:
+            raise ChemError(f"the {name} must be above zero: it is {x}")
+
+
+def _above_zero(*values):
+    """Whether every value is above zero. It never raises, so that a range can use it."""
+    return all(x > 0 * x for x in values)
+
+
+def _a_direction(angle):
+    """Refuse an angle that is not between 0 and pi, where nothing is scattered or it is missing."""
+    if not 0 < middle(angle) <= middle(pi):
+        raise ChemError(f"the angle must be above 0 and at most pi, in radians: it is {angle}")
 
 
 def _round(x):
@@ -77,6 +100,10 @@ def _follow_hard_ball(orbital, k, a):
 
     In units of 1 / k the equation is u'' = (l (l + 1) / x^2 - 1) u. After six radians the wave is
     compared with the free waves at its last two points, which gives tan(delta).
+
+    The bounds of the answer do not cover the 600 steps. With twice as many the answer moves by
+    2.3e-6 for orbital 6 at the edge k a = 2, about a fourth of `within`; from orbital 8 up the
+    steps are off by more than `within` (2.4e-5), which is why the range stops at 6.
     """
     x0, count = (k * a).value, 600
     h = exact(6) / count
@@ -91,8 +118,14 @@ def _follow_hard_ball(orbital, k, a):
 
 
 def _not_too_close(orbital, k, a):
-    """The ball is not too small for the steps: k a is at least a third of the orbital number."""
-    return k * a * 3 >= orbital
+    """The orbital is from 0 to 6, and the ball is not too small for the steps: k a is at least a
+    third of the orbital number."""
+    return (
+        isinstance(orbital, int)
+        and 0 <= orbital <= 6
+        and _above_zero(k, a)
+        and k * a * 3 >= orbital
+    )
 
 
 @reduction(
@@ -114,6 +147,9 @@ def hard_ball_tan_shift(orbital, k, a):
     The wave must vanish at the surface. For the s-wave this is delta = -ka. The free waves j and n
     are the spherical ones, written with sin and cos.
     """
+    _need(k=k, a=a)
+    if not isinstance(orbital, int) or orbital < 0:
+        raise ChemError(f"the orbital must be a whole number, 0 or more: it is {orbital}")
     j, n = _riccati(orbital, k * a)
     return j / n
 
@@ -140,9 +176,18 @@ def _resolved(k, k0, a):
 
     Nor may the wave's slope at the edge be nearly zero, as it is at a resonance, where tan(delta)
     blows up and the slope found from the steps is too uncertain: cos(K a) is above 1/20.
+    And the shift may not be so small that the steps' own error is as big: k k0^2 a^3 is at
+    least 2e-5, since the shift of a faint well is k0^2 / k times a length.
     """
+    if not _above_zero(k, k0, a):
+        return False
     big = sqrt(k**2 + k0**2) * a
-    return k * a < 3 and big < 6 and abs(cos(big)) > exact("1/20")
+    return (
+        k * a < 3
+        and big < 6
+        and abs(cos(big)) > exact("1/20")
+        and k * k0**2 * a**3 >= exact("2e-5")
+    )
 
 
 @reduction(
