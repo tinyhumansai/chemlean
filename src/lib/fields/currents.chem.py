@@ -129,7 +129,7 @@ def _add_up_a_loop(current, radius, height):
 )
 def field_on_loop_axis(current, radius, height):
     """On the axis of a circular loop the field points along it: mu I R^2 / (2 (R^2 + z^2)^(3/2))."""
-    return _mu * current * radius**2 / (2 * (radius**2 + height**2) ** exact("3/2"))
+    return _mu * current * radius**2 / (2 * sqrt(radius**2 + height**2) ** 3)
 
 
 def _add_up_a_long_wire(current, distance, length):
@@ -234,18 +234,13 @@ def magnetic_torque_value(moment, field):
     return _magnetism.cross(moment, field)
 
 
-def _add_up_a_far_loop(current, radius, height):
-    """Add up 48 pieces of a loop, and find the field on its axis."""
-    return _add_up_a_loop(current, radius, height)
-
-
 def _far(current, radius, height):
     """The place is at least ten times the radius of the loop from it, on its axis."""
     return abs(height) >= 10 * radius
 
 
 @reduction(
-    of=_add_up_a_far_loop,
+    of=_add_up_a_loop,
     when=_far,
     tried=[
         (_AMPERE, quantity("1 cm"), quantity("10 cm")),
@@ -272,11 +267,6 @@ def _pair(turns, current, radius, height):
     second = ring_pieces(radius, 48, radius / 2)
     here = (0 * radius, 0 * radius, height)
     return turns * field_of_pieces(current, first + second, here)[2]
-
-
-_helmholtz_pair = _pair(
-    320, _AMPERE, quantity("68 mm"), quantity("0 m")
-)  # B per ampere in the middle of the pair
 
 
 @theorem
