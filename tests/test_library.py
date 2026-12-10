@@ -330,6 +330,20 @@ def test_sums_over_indices_explain_what_is_wrong() -> None:
         tensors.sums("ik, jk -> ij", table.times(100), table)
 
 
+def test_tables_multiply_alike_wherever_their_zeros_are() -> None:
+    """With only the last column empty, it was once left out of the result."""
+    tensors = use("tensors")
+    left = tensors.Table((2, 3), [(k + 1) * tensors.ONE for k in range(6)])
+    for pattern in range(2**9):
+        right = [pattern >> k & 1 for k in range(9)]
+        found = tensors.sums("ik, kj -> ij", left, tensors.Table((3, 3), right)).entries
+        assert found == [
+            sum((i * 3 + k + 1) * right[k * 3 + j] for k in range(3))
+            for i in range(2)
+            for j in range(3)
+        ]
+
+
 def test_the_bound_on_pushes_holds_without_inner_orbitals() -> None:
     """For H2 with one function each, symmetry gives the lowest orbital: a + b, made of size 1."""
     molecule = use("molecular_orbitals").in_pairs(H, H, exact("1.4"))

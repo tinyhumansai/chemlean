@@ -182,7 +182,7 @@ def _multiplied(left, right, shared, width):
     where = [len(places)] * width
     for k, place in enumerate(places):
         where[place] = k
-    in_order = None if where == list(range(width)) else _itemgetter(*where)
+    in_order = None if places == list(range(width)) else _itemgetter(*where)
     found = []
     for k in range(0, len(left), shared):
         row, made = left[k : k + shared], []
