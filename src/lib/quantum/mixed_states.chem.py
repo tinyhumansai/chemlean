@@ -518,7 +518,11 @@ def a_recorder_that_turns_fully_has_the_purity_of_the_paper():
 
 @theorem
 def a_photon_with_polarization_labelling_the_path_obeys_the_duality_relation():
-    """Pure input: measured V^2 + K^2 is 1 within error. A fully mixed input gives about 0."""
+    """Pure input: measured V^2 + K^2 is 1 within error. A fully mixed input gives about 0.
+
+    The measured 0.003(1) is a few thousandths from the ideal 0. The paper's own theory, from the
+    state it measured (4% residual polarization), is 0.017(3), so the ideal is not quite reached.
+    """
     pure_joint, mixed_joint = which_path(exact(1), 0, 1), which_path(0, 0, 1)
     pure_total = visibility(pure_joint) ** 2 + distinguishability(pure_joint) ** 2
     mixed_total = visibility(mixed_joint) ** 2 + distinguishability(mixed_joint) ** 2
@@ -535,6 +539,9 @@ def a_photon_with_polarization_labelling_the_path_obeys_the_duality_relation():
 def the_prepared_mixture_has_the_measured_purity():
     """Five vertical photons to one horizontal have Bloch length 2/3, as measured (0.65).
 
+    The paper calls this the fractional purity: 2/3 pure and 1/3 completely mixed. It prepared
+    2/3 and measured 0.65(1), within the error as `measured` bounds it, but not within one sigma.
+
     The other reading of purity, Tr(rho^2) = 13/18, is ruled out by the measurement.
     """
     rho = mix([exact("5/6"), exact("1/6")], [_up, _down])
@@ -542,7 +549,8 @@ def the_prepared_mixture_has_the_measured_purity():
     return agrees(_purity, length) and not agrees(_purity, purity(rho))
 
 
-# Measured: T1 and T2 of superconducting qubits.
+# Measured: T1 and T2 of superconducting qubits. The transmon T1 is the peak of the best device
+# (its average is lower, 0.15 to 0.30 ms for the devices), so T2 against it is a weak test.
 _PLACE = "Place et al., Nature Communications 12, 1779 (2021), arXiv:2003.00024"
 _SOMOROFF = "Somoroff et al., Physical Review Letters 130, 267001 (2023), arXiv:2103.08578"
 _transmon_t1 = measured("0.36(1) ms", _PLACE + ", text: peak T1 of the best device")
