@@ -206,9 +206,9 @@ def one_question_tells_constant_from_balanced():
         ones = table.bit_count()
         if ones in (0, 4, 8):
             chance = all_alike(3, lambda bits, table=table: table >> as_number(bits) & 1)
-            if chance != (ones != 4):
+            if chance != int(ones != 4):
                 return False
-            sure[int(chance)] += 1
+            sure[int(ones != 4)] += 1
     return sure == {0: 70, 1: 2}
 
 

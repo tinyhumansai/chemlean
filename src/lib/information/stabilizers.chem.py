@@ -2,9 +2,9 @@
 
 A state may be fixed by what surely comes out if products of Pauli matrices are measured, such as
 "both alike" for a pair. One such check for each qubit is enough. Hadamard gates, quarter turns, and
-controlled flips turn each check into another one, so a circuit of these can be followed for hundreds
-of qubits (Gottesman, Knill). An eighth of a turn cannot, and that is where a quantum computer may
-be faster than this.
+controlled flips turn each check into another one, so a circuit of these can be followed for
+hundreds of qubits (Gottesman, Knill). An eighth of a turn cannot, and that is where a
+quantum computer may be faster than this.
 
 A product of Pauli matrices is written as a word, such as "XZI" or "-YY", with one letter for each
 qubit.
@@ -67,7 +67,9 @@ def pauli(word):
     """Read a product of Pauli matrices, such as "XZI" or "-YY". The first letter is qubit 0."""
     letters = word.removeprefix("-")
     if not letters or not set(letters) <= set("IXYZ"):
-        raise ChemError(f"write a product with the letters I, X, Y, and Z, as in '-XZI', not {word!r}")
+        raise ChemError(
+            f"write a product with the letters I, X, Y, and Z, as in '-XZI', not {word!r}"
+        )
     x = sum(1 << k for k, letter in enumerate(letters) if letter in "XY")
     z = sum(1 << k for k, letter in enumerate(letters) if letter in "ZY")
     return Pauli(len(letters), x, z, letters.count("Y") + 2 * word.startswith("-"))
@@ -168,7 +170,7 @@ def product_of(checks, wanted):
 
 
 def measure(table, check):
-    """Measure a product: for each result, 1 or -1, its chance and the checks that hold afterwards."""
+    """Measure a product: for each result, 1 or -1, its chance and the checks that hold after it."""
     if not check.is_real:
         raise ChemError(f"{check.word} cannot be measured: its results would not be real")
     against = [k for k, one in enumerate(table) if not one.commutes_with(check)]
@@ -235,3 +237,126 @@ def _any_circuit(dice, count, length):
         other = (first + 1 + dice.below(count - 1)) % count
         steps.append((name, first, other) if name == "controlled_not" else (name, first))
     return steps
+
+
+def _small_enough_to_write_out(count, steps):
+    """There are at most 12 qubits, so that every amplitude can be written down."""
+    return count in range(1, 13)
+
+
+def _write_out_every_amplitude(count, steps):
+    """Run the circuit on the full state, and take the chance of its most likely outcome."""
+    gates = [_AS_GATES[name](*places) for name, *places in steps]
+    return max(_q.chances(_q.run(_q.start(count), *gates)).values())
+
+
+_dice = _simulation.Dice(7)
+
+
+@reduction(
+    of=_write_out_every_amplitude,
+    when=_small_enough_to_write_out,
+    tried=[(6, _any_circuit(_dice, 6, 40)) for _ in range(6)],
+    within=0,
+)
+def chance_of_each(count, steps):
+    """The chance of every outcome that can happen at all, which is the same for each of them.
+
+    Each check that has an X or a Y in it, and is not the product of others up to Z, halves it.
+    """
+    left, halved = [check.x for check in run(start(count), *steps)], 0
+    while left:
+        row = left.pop()
+        if row:
+            lowest = row & -row
+            left = [other ^ row if other & lowest else other for other in left]
+            halved += 1
+    return exact(1) / 2**halved
+
+
+@theorem
+def the_letters_multiply_as_the_matrices_do():
+    """Every product of two words of two letters, against the matrices themselves."""
+    letters = {"I": _m.identity(2), **dict(zip("XYZ", _m.pauli, strict=True))}
+
+    def matrix(word):
+        size = {"": 0, "i": 1 / 4, "-": 1 / 2, "-i": 3 / 4}[word[:-2]]
+        return _m.together(letters[word[-2]], letters[word[-1]]) * turn(size)
+
+    words = [a + b for a in "IXYZ" for b in "IXYZ"]
+    return all(
+        _m.same(matrix((pauli(a) @ pauli(b)).word), matrix(a) @ matrix(b))
+        and pauli(a).commutes_with(pauli(b))
+        == _m.same(matrix(a) @ matrix(b), matrix(b) @ matrix(a))
+        for a in words
+        for b in words
+    )
+
+
+@theorem
+def a_table_says_the_same_as_the_full_state():
+    """Ten circuits on five qubits at random, looked at after every one of their 30 gates."""
+    dice = _simulation.Dice(11)
+    for _ in range(10):
+        table, state = start(5), _q.start(5)
+        for name, *places in _any_circuit(dice, 5, 30):
+            table, state = apply(table, name, *places), _q.run(state, _AS_GATES[name](*places))
+            if not describes(table, state):
+                return False
+        if chances(table, *range(5)) != _q.chances(state):
+            return False
+    return True
+
+
+@theorem
+def a_table_notices_the_wrong_state():
+    """One gate too many is seen, also if it only reverses a sign."""
+    pair = run(start(2), ("hadamard", 0), ("controlled_not", 0, 1))
+    return (
+        [check.word for check in pair] == ["XX", "ZZ"]
+        and describes(pair, _entanglement.bell_states[0, 0])
+        and not describes(pair, _entanglement.bell_states[1, 0])
+        and not describes(pair, _q.run(_q.start(2), _q.eighth(0)))
+    )
+
+
+@theorem
+def measuring_changes_the_checks():
+    """Half of a pair is 0 or 1 by chance. After that the other half is sure to be the same."""
+    pair = run(start(2), ("hadamard", 0), ("controlled_not", 0, 1))
+    results = measure(pair, pauli("ZI"))
+    return all(
+        chance == 1 / 2 and list(measure(after, pauli("IZ"))) == [result]
+        for result, (chance, after) in results.items()
+    )
+
+
+@theorem
+def two_hundred_entangled_qubits_are_no_trouble():
+    """The full state of any 200 qubits would have 10^60 amplitudes. The table has 200 words."""
+    count = 200
+    table = run(
+        start(count), ("hadamard", 0), *(("controlled_not", k, k + 1) for k in range(count - 1))
+    )
+    spread = run(table, *(("hadamard", k) for k in range(count)))
+    everyone = pauli("X" * count)
+    return (
+        list(measure(table, everyone)) == [1]
+        and chances(table, 0, 99, 199) == {(0, 0, 0): 1 / 2, (1, 1, 1): 1 / 2}
+        and chance_of_each.formula(count, ()) == 1
+        and list(measure(spread, pauli("Z" * count))) == [1]
+    )
+
+
+@theorem
+def an_eighth_of_a_turn_leaves_the_table():
+    """After it no product of Pauli matrices is sure any more, so there is nothing to write down."""
+    state = _q.run(_q.start(1), _q.hadamard(0), _q.eighth(0))
+    return not any(
+        done_to(state, pauli(word)) == state for word in ("X", "Y", "Z", "-X", "-Y", "-Z")
+    )
+
+
+@theorem
+def a_formula_for_small_circuits_is_not_claimed_for_large_ones():
+    return not chance_of_each.applies(13, ())
