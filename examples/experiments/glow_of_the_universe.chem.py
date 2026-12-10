@@ -10,9 +10,10 @@ looking, and the astronomers in the hall stood up and clapped (Physics Today 59 
 
 What was measured is the difference between the two, and the team published what was left of it at
 each frequency after they had chosen the best temperature and taken away the light of our galaxy. So
-these numbers cannot show the temperature, and this program does not claim it. They can show that the
-shape is wrong, and that the sky is fainter than the black body on board. The temperature is checked
-against others, who used rockets, balloons, the South Pole, and gas between the stars.
+these numbers cannot show the temperature, and this program does not claim it. But they could have
+shown that the shape is wrong, or that the sky is fainter than the black body on board. The
+temperature is checked against others, who used rockets, balloons, the South Pole, and gas between
+the stars.
 """
 
 from chemlean import *
@@ -24,8 +25,8 @@ expansion = use("expansion")
 oldest = use("oldest_light")
 c, h, k = constants.speed_of_light, constants.planck, constants.boltzmann
 
-# The frequency as waves per centimetre, what the sky gave more than the black body, and the standard
-# error of that. Both are brightness in kilojanskys per steradian, where the sky has up to 385,000.
+# The frequency as waves per centimetre, what the sky gave more than the black body, and the
+# standard error of that. Both are brightness in kilojanskys per steradian, where the sky has up to 385,000.
 firas = "Fixsen et al., ApJ 473, 576 (1996), table 4"
 table = (
     "2.27 5 14; 2.72 9 19; 3.18 15 25; 3.63 4 23; 4.08 19 22; 4.54 -30 21; 4.99 -30 18; "
@@ -61,8 +62,8 @@ for row in table.split("; "):
     waves, more, error = row.split()
     more = middle(measured(f"{more}({error})", firas)) / 1000
     leftovers.append((exact(waves) / quantity("1 cm"), more, exact(error) / 1000))
-# The brightness of the sky, put together again: the black body, and what the sky gave more. The team
-# did the same with 2.728 K. Their later work on the thermometers made that 2.725 K.
+# The brightness of the sky, put together again: the black body, and what the sky gave more. The
+# team did the same with 2.728 K. Their later work on the thermometers made that 2.725 K.
 sky = [(waves, with_quanta(waves) + more, error) for waves, more, error in leftovers]
 
 # What is left over if the sky is a black body: a sum of squares, in errors.
@@ -139,8 +140,9 @@ others = [
 def the_sky_has_the_colours_of_a_black_body():
     """What is left at the 43 frequencies adds up to 45, and 40 give or take 9 is a good fit.
 
-    It is 40 because the team had chosen three numbers, for the temperature and for our galaxy. They
-    give 46 themselves, and so must have counted more digits than they print.
+    It is 40 because the team had fitted the temperature and the light of our galaxy before. They
+    count it so themselves, and give 46 (section 6.1). The small links between the errors of
+    neighbouring frequencies are left out here.
     """
     return left < 40 + 2 * sqrt(exact(2 * 40))
 
@@ -212,11 +214,12 @@ def drawing(rows=14):
 
 # Prints:
 #     left over, for 43 frequencies: 45 with Planck's law, 14 million with Wien's,
-#     and 7041 million if light had no quanta
-#     strength, next to a black body: 1.00002
+#     and 7040 million if light had no quanta
+#     next to a black body it is stronger by 0.7 parts in 100,000, give or take 4.2
 #     temperature that others found: 2.729 K
 #
 #     brightness (megajanskys per steradian), from 2.3 to 21.3 waves per centimetre
+#     * the sky, ~ light without quanta at 2.725 K
 #      420 |
 #      390 |~     ***
 #      360 |    **   **
