@@ -169,6 +169,40 @@ def look_at_a_hydrogen_lamp():
 
 The [map of the library](specs/world.md) shows every part and what it rests on.
 
+## Let time run
+
+Laws say what holds. To see what happens, put things into a world and say which rules act. Its clock
+ticks in milliseconds, and you can go to any tick, forwards or back:
+
+```python
+from chemlean import *
+
+bodies = use("moving_bodies")
+
+ball = bodies.body(quantity("1 kg"), [quantity("20 m")], [quantity("0 m/s")])
+start = world().add("ball", ball).let(bodies.moves, bodies.falls)
+later = start.after(quantity("2 s"))
+
+
+@theorem
+def after_two_seconds_it_is_almost_down():
+    return quantity("0 m") < later.ball.place[0] < quantity("0.4 m")
+
+
+@theorem
+def going_back_leads_to_the_start():
+    return later.before(quantity("2 s")) == start
+
+
+@main
+def watch_it_fall():
+    for time in ("0 s", "500 ms", "1 s", "2 s"):
+        print(time, start.at(quantity(time)).ball.place[0].show("m"))
+```
+
+The first theorem rests on steps in time: the world moved tick by tick, which is close to the truth but
+has no bound on its error.
+
 ## Respect the limits of a law
 
 Most laws hold only within a range. Newton's rule for the energy of motion fails for fast things,

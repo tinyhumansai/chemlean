@@ -6,7 +6,6 @@ from pathlib import Path
 import pytest
 
 import chemlean
-
 from chemlean.checker import check, run
 
 DOCS = Path(__file__).parent.parent / "docs"
