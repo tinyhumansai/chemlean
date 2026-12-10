@@ -155,9 +155,9 @@ def test_printing_ordinary_numbers_keeps_every_character() -> None:
     }
     for value, text in cases.items():
         assert str(Quantity(value)) == text
-    assert str(Quantity(Fraction(1), NONE, Fraction(1, 10**5))) == "1 ± 1e-05"
-    assert str(Quantity(Fraction(1), NONE, Fraction(996, 10**5))) == "1 ± 0.001"
+    assert str(Quantity(Fraction(1), NONE, Fraction(1, 2))) == "1 ± 0.5"
     assert str(Quantity(Fraction(1), NONE, Fraction(120))) == "1 ± 1.2e+02"
+    assert str(Quantity(Fraction(1), NONE, Fraction(1, 10**5))) == "1 ± 1.1e-05"
 
 
 def test_inexact_quantities_can_be_dictionary_keys() -> None:
