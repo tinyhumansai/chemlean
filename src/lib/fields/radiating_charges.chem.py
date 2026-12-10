@@ -38,6 +38,14 @@ def _need(**values):
             raise ChemError(f"the {name} must be above zero: it is {x}")
 
 
+def _in(unit, **values):
+    """Refuse a value that is not a quantity in `unit`, or in a unit of its kind."""
+    want = quantity(f"1 {unit}").dimension
+    for name, x in values.items():
+        if not (isinstance(x, Quantity) and x.dimension == want):
+            raise ChemError(f"the {name} must be a quantity in {unit} or a unit of its kind: {x!r}")
+
+
 def _above_zero(*values):
     """Whether every value is above zero. It never raises, so that a range can use it."""
     return all(x > 0 * x for x in values)
@@ -222,6 +230,7 @@ def radiation_resistance(length, wavelength, shape, pieces=20, angles=40):
     give 73.20 ohms, 40 pieces 73.11, and 80 pieces 73.09, while more rings change nothing
     (2e-5): the pieces matter, and a piece longer than a fifth of a wavelength is refused.
     """
+    _in("m", length=length, wavelength=wavelength)
     _need(length=length, wavelength=wavelength)
     if not (isinstance(pieces, int) and isinstance(angles, int) and pieces >= 1 and angles >= 1):
         raise ChemError(f"pieces and angles must be whole numbers, 1 or more: {pieces}, {angles}")
