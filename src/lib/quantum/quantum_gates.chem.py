@@ -118,7 +118,7 @@ bell = controlled_not(2, 0, 1) @ on(hadamard_scaled, 2, 0) @ basis(0, 0)
 
 @law
 def entangled(pair):
-    """Two qubits are entangled if a00 a11 differs from a01 a10: no state of each alone gives them."""
+    """Two qubits are entangled if a00 a11 differs from a01 a10, so no state of each gives them."""
     a = entries(pair)
     gap = a[0] * a[3] - a[1] * a[2]
     return not (agrees(gap.re, 0) and agrees(gap.im, 0))
@@ -181,7 +181,7 @@ def deutsch_jozsa(table):
 # Grover: amplitudes of N items, all real. The oracle flips the sign of the wanted one, and the
 # diffusion step turns each amplitude into twice the mean minus itself.
 def diffusion(size):
-    """Twice the projector on the equal state, minus 1: 2 / size everywhere, less 1 on the diagonal."""
+    """Twice the projector on the equal state, minus 1: 2 / size, less 1 on the diagonal."""
     return _gate([[exact(2) / size - int(r == c) for c in range(size)] for r in range(size)])
 
 
@@ -228,7 +228,7 @@ def flipped(three, which):
 
 
 def syndrome(three):
-    """Whether qubit 0 differs from qubit 1, and qubit 1 from qubit 2, which leaves the state alone."""
+    """Whether qubit 0 differs from qubit 1, and qubit 1 from qubit 2, without disturbing it."""
     seen = {
         (k >> 2 ^ k >> 1 & 1, k >> 1 & 1 ^ k & 1)
         for k, a in enumerate(entries(three))
@@ -325,7 +325,7 @@ def _a_share(share):
     within=exact("1/1000000"),
 )
 def error_rate(share):
-    """When Eve reads a share of the qubits, a quarter of that share of Bob's sifted key is wrong."""
+    """Eve reads a share of the qubits, so a quarter of that share of the sifted key is wrong."""
     return share / 4
 
 
