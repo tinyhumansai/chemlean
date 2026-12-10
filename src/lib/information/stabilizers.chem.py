@@ -177,7 +177,7 @@ def _must_fix_a_state(table, count):
         and are_independent(table)
     ):
         raise ChemError(
-            f"these checks do not fix a state of {count} qubits: it takes {count} that commute, "
+            f"these checks do not fix a state of {count} qubit(s): it takes {count} that commute, "
             "none of which follows from the others"
         )
 
@@ -207,8 +207,8 @@ def measure(table, check):
     """Measure a product: for each result, 1 or -1, its chance and the checks that hold after it."""
     if not check.is_real:
         raise ChemError(f"{check.word} cannot be measured: its results would not be real")
-    _must_fix_a_state(table, check.count)
     against = [k for k, one in enumerate(table) if not one.commutes_with(check)]
+    _must_fix_a_state(table, check.count)
     if not against:
         found = product_of(table, check)
         return {1 if found.power == check.power else -1: (exact(1), table)}

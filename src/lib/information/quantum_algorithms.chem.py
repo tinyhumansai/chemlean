@@ -171,6 +171,10 @@ def rounds_found(base, number, count=4):
     The powers of `base`, as the rest of a division by `number`, repeat after some steps r. The
     first `count` qubits hold every exponent at once. After the Fourier circuit only numbers near
     multiples of 2^count / r are left.
+
+    With twice as many of these qubits as the number has bits, r can be read off about half of the
+    results. With fewer it works only by luck, as for 15, where r divides 2^count. All in all there
+    may be 12 qubits, so 15 is the one number for which this is sure to work here.
     """
     _must_be_factored(number)
     if _gcd(base, number) != 1:

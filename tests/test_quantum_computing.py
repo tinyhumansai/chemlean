@@ -81,14 +81,14 @@ def test_rounds_are_found_only_for_bases_that_come_back() -> None:
         algorithms.factors(7, 15, 99)
 
 
-def test_twenty_one_is_factored_too() -> None:
-    """The powers of 2 repeat after 6 steps, which 2^5 is no multiple of. Nothing wrong comes out."""
+def test_too_few_qubits_give_no_factors_rather_than_wrong_ones() -> None:
+    """The powers of 2 repeat after 6 steps when divided by 21, and 6 does not divide 2^5."""
     algorithms = use("quantum_algorithms")
     chances = algorithms.rounds_found(2, 21, 5)
     assert sum(chances.values()) == 1
     answers = {found: algorithms.factors(2, 21, found, 5) for found in chances}
     assert set(answers.values()) == {None, (3, 7)}
-    assert sum(chances[found] for found, pair in answers.items() if pair) > exact("1/5")
+    assert answers[5] is None  # The most likely one. 5/32 is closer to 3/19 than to 1/6.
 
 
 def test_words_are_read_and_written_the_same(tables: Any) -> None:
@@ -121,7 +121,7 @@ def test_a_table_must_fix_one_state(q: Any, tables: Any) -> None:
         table = tuple(tables.pauli(word) for word in words)
         with pytest.raises(ChemError, match="do not fix a state"):
             tables.describes(table, q.start(2))
-        with pytest.raises(ChemError, match="do not fix a state|numbers of qubits"):
+        with pytest.raises(ChemError, match=r"do not fix a state|numbers of qubits"):
             tables.measure(table, tables.pauli("ZI"))
     with pytest.raises(ChemError, match="numbers of qubits"):
         tables.measure(tables.start(2), tables.pauli("Z"))
