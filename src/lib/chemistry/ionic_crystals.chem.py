@@ -1,10 +1,11 @@
 """A salt as a crystal of point charges: its energy by adding up the ions.
 
 Madelung's sum gives the Coulomb energy of rock salt. Born and Lande add a short-range push, and
-the Born-Haber cycle gives the same energy from heats that were measured. The two routes agree to
-about 4% for salts that are mostly ionic, and miss by 14% for silver chloride, whose bonds are
+the Born-Haber cycle gives the same energy from heats that were measured. The two routes do not
+agree exactly: the formula is 4.3% under the cycle for sodium chloride, 4.4% for potassium
+chloride and 3.1% for sodium fluoride, and 14.5% under for silver chloride, whose bonds are
 partly shared. The radius-ratio rule, which guesses a structure from ion sizes, is wrong for
-about half of the salts tried here.
+6 of the 14 salts tried here.
 """
 
 from chemlean import *
@@ -113,17 +114,36 @@ def _mostly_ionic(lattice, cation, anion, z_plus, z_minus, madelung, distance, e
     return exact(_PAULING[anion]) - exact(_PAULING[cation]) > exact("1.7")
 
 
+# Born-Lande against Born-Haber ("Calculated" and "Experimental" columns), kJ/mol, from
+# https://en.wikipedia.org/wiki/Born%E2%80%93Land%C3%A9_equation (after Johnson). The calculated
+# numbers come from the formula and the experimental ones from cycles, and not from this program.
+_PUBLISHED = {"NaCl": (756, 787), "LiF": (1007, 1046), "CaCl2": (2170, 2255)}
+# The formula is short of the cycle by this share of the cycle in each: 3.9%, 3.7% and 3.8%.
+_SHORTFALL = max(exact(b - a) / b for a, b in _PUBLISHED.values())
+
+
+def allowed_gap(exponent):
+    """How far Born-Lande may lie from the cycle, as a share of the cycle, for a Born exponent.
+
+    It is the shortfall that the published values show (what the push-only model leaves out, such
+    as the pull between the electron clouds), plus what a Born exponent that is one too large
+    would add: the formula `1 - 1/n` falls by `1/(n - 1)^2` of itself when n is one less. Neither
+    part is set from the salts tried below.
+    """
+    return _SHORTFALL + 1 / (exponent - 1) ** 2
+
+
 @law(when=_mostly_ionic)
 def born_lande(lattice, cation, anion, z_plus, z_minus, madelung, distance, exponent):
     """The energy of a salt is that of point ions, less what the push at short range gives back.
 
-    Approximate: within 6% for the salts tried here. It is about 4% too low for the alkali
-    halides and 4% too high for magnesium oxide. It is for bonds that are mostly ionic.
-    Where the atoms are nearly alike in electronegativity, as in silver chloride, it is much
-    too low.
+    Approximate: the formula and the cycle are apart by `allowed_gap`, about 6% of the cycle. It
+    is not exact: for the alkali halides it is 3% to 4.4% under the cycle, because the model has
+    no pull between electron clouds. It is for bonds that are mostly ionic. Where the atoms are
+    nearly alike in electronegativity, as in silver chloride, it is 14.5% under.
     """
     energy = born_lande_energy(madelung, z_plus, z_minus, distance, exponent)
-    return abs(lattice - energy) < energy * exact("0.06")
+    return abs(lattice - energy) < lattice * allowed_gap(exponent)
 
 
 @law
@@ -251,6 +271,10 @@ def radius_ratio_rule(name):
     return radius_ratio_neighbours(cation, anion) == real
 
 
+# Edge of the cube of magnesium oxide, 4.212 angstrom, from the infobox of
+# https://en.wikipedia.org/wiki/Magnesium_oxide; no error is given, so one unit in the last digit
+# of the edge is taken (0.001 angstrom), and it is halved here.
+_MgO_distance = measured("210.60(5) pm", "Wikipedia: Magnesium oxide, edge 4.212 angstrom")
 _NaCl_edge = measured("564.02(1) pm", "https://en.wikipedia.org/wiki/Sodium_chloride")
 _formations = {"NaCl": "411.12", "KCl": "436.68"}
 
@@ -285,9 +309,11 @@ def a_sum_over_spheres_never_settles():
 
 @theorem
 def the_cycle_gives_787_for_salt_against_786_published():
-    """Born-Haber for NaCl is 787 kJ/mol. Shriver and Atkins list 786, from the same kind of data.
+    """Born-Haber for NaCl is 787 kJ/mol. Wikipedia lists 786, from the same kind of data.
 
-    The two use the same method, so this checks arithmetic and units more than nature. A table
+    The two use the same method, so this checks arithmetic and units more than nature. They are
+    1.2 kJ/mol apart, and the margin of 7.9 kJ/mol (1%) is for what the cycle leaves open: heats
+    at 298 K against 0 K differ by a few kJ/mol, and published values have three digits. A table
     by Huheey gives 769 for NaCl, so published values differ by 2%.
     """
     energy = measured_lattice_energy("NaCl")
@@ -296,13 +322,20 @@ def the_cycle_gives_787_for_salt_against_786_published():
 
 @theorem
 def the_cycle_gives_916_for_silver_chloride_as_huheey_lists():
-    """Born-Haber for AgCl is 916 kJ/mol; Huheey's table has 916 (https://wiredchemist.com/chemistry/data/lattice-energies)."""
+    """Born-Haber for AgCl is 916 kJ/mol; Huheey's table has 916 (https://wiredchemist.com/chemistry/data/lattice-energies).
+
+    They are 0.4 kJ/mol apart. The margin of 9.2 kJ/mol (1%) is as for NaCl above.
+    """
     energy = measured_lattice_energy("AgCl")
     return abs(energy - quantity("916 kJ/mol")) < quantity("9.2 kJ/mol")
 
 
 @theorem
 def the_cycle_closes_for_each_salt():
+    """`thermodynamics` and the steps written out by hand give one lattice energy for each salt.
+
+    This checks the bookkeeping of signs, not nature: both use the same heats.
+    """
     results = []
     for name, (_, _, formation, atoms_m, ion_m, atoms_x, affinity, _, _) in salts.items():
         lattice = measured_lattice_energy(name)
@@ -317,46 +350,69 @@ def the_cycle_closes_for_each_salt():
 
 
 @theorem
-def ions_as_points_match_the_cycle_for_three_ionic_salts():
-    """Born-Lande lands within 6% of Born-Haber for NaCl, KCl, and NaF."""
-    return all(
+def ions_as_points_are_a_few_percent_under_the_cycle_for_alkali_halides():
+    """Born-Lande is 4.3% under the cycle for NaCl, 4.4% for KCl, and 3.1% for NaF.
+
+    The law accepts all three, with its gap of about 6%. The gaps are stated here by their own
+    size, with their errors (for NaF, the heats and the distance leave 1.1 points). They have the
+    sign and size of the published shortfall of NaCl, LiF and CaCl2.
+    """
+    gaps = {}
+    for name in ("NaCl", "KCl", "NaF"):
+        cycle = measured_lattice_energy(name)
+        gaps[name] = (cycle - model_lattice_energy(name)) / cycle
+    law_holds = all(
         born_lande(
             measured_lattice_energy(name), salts[name][0], salts[name][1], 1, 1,
             rock_salt_madelung, salts[name][7], salts[name][8],
         )
-        for name in ("NaCl", "KCl", "NaF")
+        for name in gaps
     )  # fmt: skip
+    return (
+        law_holds
+        and exact("0.035") < gaps["NaCl"] < exact("0.05")
+        and exact("0.035") < gaps["KCl"] < exact("0.05")
+        and exact("0.01") < gaps["NaF"] < exact("0.05")
+        and exact("0.036") < _SHORTFALL < exact("0.04")
+    )
 
 
 @theorem
-def magnesium_oxide_lands_within_6_percent_of_the_published_energy():
-    """For Mg2+ and O2-, Born-Lande gives 3953 kJ/mol against 3795 published (Shriver and Atkins).
+def magnesium_oxide_is_4_percent_above_the_published_energy_and_inside_the_gap():
+    """For Mg2+ and O2-, Born-Lande gives 3953 kJ/mol against 3795 published (Wikipedia, "Lattice
+    energy"). The formula is 4.2% over it, and the law accepts that.
 
     Its cycle needs the second electron affinity of oxygen, which is not measurable for a free
-    ion. So the published value rests on a calculation, and this is weaker than the others.
+    ion. So the published value rests on a calculation and is not `measured`, and this is weaker
+    than the others. The sign is the other way from the alkali halides, which this does not
+    explain.
     """
-    return born_lande(
-        quantity("3795 kJ/mol"), Mg, O, 2, 2, rock_salt_madelung, quantity("210.6 pm"), 7
+    published = quantity("3795 kJ/mol")
+    model = born_lande_energy(rock_salt_madelung, 2, 2, _MgO_distance, 7)
+    return (
+        born_lande(published, Mg, O, 2, 2, rock_salt_madelung, _MgO_distance, 7)
+        and exact("0.03") < (model - published) / published < exact("0.05")
     )
 
 
 @theorem
-def the_model_misses_the_alkali_halides_by_about_4_percent_low():
-    """Born-Lande is 4% below the cycle for NaCl, and Born-Mayer (softness 34.5 pm) is as near."""
-    cycle = measured_lattice_energy("NaCl")
-    distance = salts["NaCl"][7]
+def born_mayer_with_30_pm_is_closer_but_still_under_the_cycle():
+    """With the softness of 30 pm that Wikipedia gives for the alkali halides, NaCl is 2.3% under.
+
+    That is nearer than Born-Lande (4.3%), so part of the gap is the form of the push. Both
+    are under the cycle, which is what a model without the pull between electron clouds does.
+    The softness is a published fit to compressibility, not a measurement made here.
+    """
+    cycle, distance = measured_lattice_energy("NaCl"), salts["NaCl"][7]
+    mayer = born_mayer_energy(rock_salt_madelung, 1, 1, distance, quantity("30 pm"))
     landé = model_lattice_energy("NaCl")
-    mayer = born_mayer_energy(rock_salt_madelung, 1, 1, distance, quantity("34.5 pm"))
-    return (
-        landé < cycle * exact("0.97")
-        and landé > cycle * exact("0.94")
-        and abs(mayer - landé) < landé * exact("0.01")
-    )
+    return landé < mayer < cycle and exact("0.015") < (cycle - mayer) / cycle < exact("0.03")
 
 
 @theorem
 def a_missing_push_or_a_wrong_constant_is_caught():
-    """Without the `1 - 1/n` term, or with half the Madelung constant, NaCl is refused."""
+    """Without the `1 - 1/n` term (9.6% over the cycle), or with half the Madelung constant, NaCl
+    is refused."""
     cycle, distance = measured_lattice_energy("NaCl"), salts["NaCl"][7]
     no_push = born_lande(cycle, Na, Cl, 1, 1, rock_salt_madelung, distance, 10**6)
     half = born_lande(cycle, Na, Cl, 1, 1, rock_salt_madelung / 2, distance, 8)
@@ -365,7 +421,7 @@ def a_missing_push_or_a_wrong_constant_is_caught():
 
 @theorem
 def pure_ions_fail_for_silver_chloride():
-    """Silver chloride is outside the range, and the formula is 14% below the cycle.
+    """Silver chloride is outside the range, and the formula is 14.5% below the cycle.
 
     Silver and chlorine differ in electronegativity by 1.23. Their bond is partly shared, and
     the shared part adds energy that point charges do not have.
@@ -379,6 +435,7 @@ def pure_ions_fail_for_silver_chloride():
                                rock_salt_madelung, salts["NaCl"][7], 8)
         and model < cycle * exact("0.87")
         and model > cycle * exact("0.83")
+        and not born_lande(cycle, Ag, Cl, 1, 1, rock_salt_madelung, salts["AgCl"][7], 9.5)
     )  # fmt: skip
 
 
