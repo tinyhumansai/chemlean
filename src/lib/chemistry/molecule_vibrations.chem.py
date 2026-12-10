@@ -122,8 +122,8 @@ def _inner(motions, places):
 def _swings_only(motions, places):
     """The same at rest, where the swings must stand well clear of flying and turning.
 
-    Turning costs a little here, as the place of rest is not found exactly. In the molecules tried it
-    was at most _WORST of the slowest swing. With less than 20 times, a soft swing could be lost.
+    Turning costs a little here, as the place of rest is not found exactly. In seven molecules tried
+    it was at most 0.2% of the slowest swing. Above 5% the two could be mixed up, so that is refused.
     """
     kept = _inner(motions, places)
     costs = sorted(abs(cost) for cost, _ in motions)
@@ -188,7 +188,9 @@ def motions(centre, neighbours, charge=0, orbitals="few", start=None):
     kinds, masses = _split(centre, neighbours, orbitals)
     electrons = sum(_isotopes.atomic_number(atom) for atom in (kinds[0], *kinds[1])) - charge
     if electrons % 2:
-        raise ChemError(f"the {electrons} electrons here cannot all be in pairs; try another charge")
+        raise ChemError(
+            f"the {electrons} electrons here cannot all be in pairs; try another charge"
+        )
     places, table = _at_rest(*kinds, charge, orbitals, start)
     roots = [sqrt(m).value for m in masses]
     return [
@@ -208,7 +210,7 @@ def swings(centre, neighbours, charge=0, orbitals="few", start=None):
     neighbours begin their way to rest, as in `settled` of `bond_angles`.
 
     These are estimates without a bound. Moving the nuclei by 0.04 or 0.005 instead of 0.02 shifts
-    the swings of water by up to _NUDGED waves per centimetre.
+    the swings of water by up to 4 waves per centimetre.
 
     `orbitals` is "few", or "rich" for more of them, or "dodging" for electrons that also dodge each
     other, as in `coupled_clusters`. For water, tried once in December 2026, the swings were off by
@@ -323,7 +325,9 @@ def turning_time(centre, neighbours, turns):
     two. A moment is compared and not a place, because a place passes through zero, and a share of
     nothing means nothing: the first try compared places, and failed there.
 
-    Approximate: _STEPS
+    Approximate: a wide swing is slower, by about 2% for a pull of 0.3 and 6% for 0.6. Most of the gap
+    seen here, 0.6%, is the step in time of the nuclei that are followed: it is 2.8% with steps of 1
+    femtosecond, and 0.06% with a quarter of one.
     """
     kinds, masses = _split(centre, neighbours)
     places, table = _at_rest(*kinds)
