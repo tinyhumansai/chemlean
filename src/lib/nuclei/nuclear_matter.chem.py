@@ -168,8 +168,8 @@ def equal_numbers_rest_at_the_density_of_nuclei():
     curve = _calculus.slope(even, exact(1), times=2)
     return (
         abs(flat) < exact("0.001")
-        and agrees(-even(exact(1)) * _MEV, usual_binding)
-        and agrees(9 * curve * _MEV, usual_stiffness)
+        and abs(-even(exact(1)) * _MEV / _middle(usual_binding) - 1) < exact("0.0001")
+        and abs(9 * curve * _MEV / _middle(usual_stiffness) - 1) < exact("0.0001")
     )
 
 
