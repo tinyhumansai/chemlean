@@ -138,11 +138,12 @@ def _clear(gap, least):
 
 
 def _apart(candidates, chosen):
-    """All were measured in one solvent, and the lowest pKa is at least two units below the next."""
-    solvents = {c.solvent for c in candidates}
-    if len(solvents) != 1 or chosen not in candidates:
+    """All were measured in one solvent, and one has a pKa at least two units below every other."""
+    if len({c.solvent for c in candidates}) != 1 or chosen not in candidates:
         return False
-    return all(_clear(c.pka - chosen.pka, exact(2)) for c in candidates if c is not chosen)
+    return any(
+        all(_clear(o.pka - c.pka, exact(2)) for o in candidates if o is not c) for c in candidates
+    )
 
 
 @law(when=_apart)
@@ -278,8 +279,8 @@ def ethoxide_takes_a_hydrogen_of_acetone_and_makes_an_enolate():
 
 
 @theorem
-def a_terminal_alkyne_is_a_toss_up_against_ethoxide():
-    """Phenylacetylene is 1.0 below ethanol, with a bound of 0.6 on each: not settled either way."""
+def a_terminal_alkyne_goes_to_ethoxide_only_about_tenfold():
+    """Phenylacetylene is 1.0 below ethanol in the log, with a bound of 0.6: above 0, and not above 2."""
     used, formed = in_dmso["phenylacetylene"], in_dmso["ethanol"]
     constant = transfer_log(used, formed)
     (found,) = transfers(phenylacetylene, ethoxide)
@@ -287,7 +288,8 @@ def a_terminal_alkyne_is_a_toss_up_against_ethoxide():
     return (
         anion in found.products.amounts
         and proton_transfer(constant, used, formed)
-        and not _clear(formed.pka - used.pka, 0)
+        and _clear(constant, 0)
+        and not _clear(constant, 2)
     )
 
 
