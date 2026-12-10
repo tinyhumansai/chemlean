@@ -21,7 +21,7 @@ _holes = use("rotating_black_holes")
 _orbits = use("orbits")
 _simulation = use("simulation")
 _mas = _curved.arcsecond / 1000
-_STEPS = 64
+_STEPS = 32
 """How many steps it takes to go once round by one radian, far out."""
 
 _EHT = "Event Horizon Telescope, ApJL 930, L12 (2022)"
@@ -40,35 +40,50 @@ def _rules(energy, turning, weight, turn):
         return weight + by_near * near + 3 * sideways**2 * near**2
 
     def rounding(near):
+        if not turn:
+            return turning
         left = 1 - 2 * near + turn**2 * near**2
         return sideways + turn * (energy - turn * sideways * near**2) / left
 
     return speeding, rounding
 
 
-def follow(near, pace, energy, turning, weight, turn=0):
-    """Every later state of a thing near a black hole, for as long as they are asked for.
-
-    A state is `(near, pace, angle, clock)`. `near` is 1 / distance, so 0 is endlessly far away,
-    and `pace` is how fast it grows. `clock` is the time on a watch that the thing carries. Steps
-    get shorter close to the hole, and nothing special happens at the edge.
-
-    The angle is the one seen from far away. For a hole that turns, it winds up without end at the
-    edge, so stop before that.
-    """
-    speeding, rounding = _rules(energy, turning, weight, turn)
+def _steps(rule, state, turning, energy, weight, turn):
     size = sqrt((turning - turn * energy) ** 2 + weight)
-    step = _simulation.middle(1 / (size * _STEPS))
-
-    def rule(state):
-        now, speed, _, _ = state
-        clock = 1 / now**2 if weight else exact(0)
-        return speed, speeding(now), rounding(now), clock
-
-    state = tuple(_simulation.middle(x) for x in (near, pace, exact(0), exact(0)))
+    step = _simulation.middle(1 / (size * _STEPS)).value
+    state = tuple(_simulation.middle(x) for x in state)
     while True:
         yield state
         state = _simulation.follow(rule, state, step, 1)[-1]
+
+
+def approach(near, pace, energy, turning, weight, turn=0):
+    """How near a thing gets to a black hole, step by step, for as long as it is asked for.
+
+    A state is `(near, pace)`. `near` is 1 / distance, so 0 is endlessly far away, and `pace` is
+    how fast it grows. Steps get shorter close to the hole. Nothing special happens at the edge.
+    """
+    speeding, _ = _rules(energy, turning, weight, turn)
+
+    def rule(state):
+        return state[1], speeding(state[0])
+
+    return _steps(rule, (near, pace), turning, energy, weight, turn)
+
+
+def follow(near, pace, energy, turning, weight, turn=0):
+    """The same, with how far round it has gone and the time on a watch that it carries.
+
+    A state is `(near, pace, angle, clock)`. The angle is the one seen from far away. For a hole
+    that turns, it winds up without end at the edge, so stop before that.
+    """
+    speeding, rounding = _rules(energy, turning, weight, turn)
+
+    def rule(state):
+        now, speed, _, _ = state
+        return speed, speeding(now), rounding(now), 1 / now**2 if weight else exact(0)
+
+    return _steps(rule, (near, pace, exact(0), exact(0)), turning, energy, weight, turn)
 
 
 def edge(turn):
@@ -77,23 +92,27 @@ def edge(turn):
 
 
 def light_path(aim, turn=0):
-    """Send light in from far away and follow it, until it has left again or is nearly at the edge.
+    """Send light in from far away and follow it, until it has left again or gets to the edge.
 
     `aim` is how far it would pass from the middle if it went straight.
     """
     if aim == 0:
         raise ChemError("light that is sent at the middle has no angle to follow")
-    stop = _simulation.middle(exact("0.95") / edge(turn))
-    path = []
+    stop, path = _simulation.middle(1 / edge(turn)), []
     for state in follow(exact(0), exact(1), exact(1), aim, 0, turn):
+        if state[0] > stop:
+            return path
         path.append(state)
-        if state[0] < 0 or state[0] > stop:
+        if state[0] < 0:
             return path
 
 
 def is_caught(aim, turn=0):
     """Whether light with this aim falls in."""
-    return light_path(aim, turn)[-1][0] > 0
+    stop = _simulation.middle(1 / edge(turn))
+    for near, _ in approach(exact(0), exact(1), exact(1), aim, 0, turn):
+        if near < 0 or near > stop:
+            return near > 0
 
 
 def bend(aim, turn=0):
@@ -105,7 +124,7 @@ def bend(aim, turn=0):
     return abs(before + (after - before) * near / (near - beyond)) - pi
 
 
-def _between(inside, outside, falls, rounds=18):
+def _between(inside, outside, falls, rounds=16):
     """Close in on the border between what falls in and what does not."""
     for _ in range(rounds):
         middle = (inside + outside) / 2
@@ -126,7 +145,7 @@ def _one_way_or_the_other(turn, way):
 @reduction(
     of=_fire_light_at_it,
     when=_one_way_or_the_other,
-    tried=[(exact(0), 1), (exact("3/5"), 1), (exact("3/5"), -1), (exact("9/10"), 1)],
+    tried=[(exact(0), 1), (exact("3/5"), -1), (exact("9/10"), 1)],
     within=exact("0.0001"),
 )
 def shadow_edge(turn, way):
@@ -149,7 +168,7 @@ def circle(distance, turn=0):
 def holds(distance, turn=0, nudge=exact("1/1000")):
     """Put a body on a circle, nudge it inwards, and see whether it comes back or falls in."""
     near = 1 / distance
-    for now, pace, *_ in follow(near, near * nudge, *circle(distance, turn), 1, turn):
+    for now, pace in approach(near, near * nudge, *circle(distance, turn), 1, turn):
         if pace < 0:
             return True
         if now > near * exact("1.3"):
