@@ -227,7 +227,7 @@ def _slow_drift(mass_, charge_, electric, field, start):
         (_proton, _e, quantity("1.4e7 V/m"), quantity("1 T"), quantity("0 m/s")),
         (_electron, -_e, quantity("1e4 V/m"), quantity("0.1 T"), quantity("5e5 m/s")),
     ],
-    within=exact("1e-4"),
+    within=exact("1e-6"),
 )
 def drift_speed(mass_, charge_, electric, field, start):
     """Crossed fields carry any charge sideways at E / B, whatever its mass, charge, and start.
@@ -426,6 +426,27 @@ def crossed_fields_carry_every_charge_the_same_way_at_the_same_speed():
         and abs(drift_speed(_proton, _e, electric, field, _rest) - drift[0]) < quantity("1e-9 m/s")
         and all(abs(x / t - drift[0]) < quantity("0.1 m/s") for t, x in sides)
     )
+
+
+@theorem
+def a_charge_let_go_in_crossed_fields_dips_along_the_electric_field_by_two_m_e_over_q_b_squared():
+    """A proton goes along the field, an electron against it, and the depth depends on the mass.
+
+    This holds the stepping to more than the drift does: the depth of the cycloid is not a fixed
+    point, so a wrong force or a wrong clock would change it. The mass is the proton's or the
+    electron's, which is 1836 times less, and so is the depth.
+    """
+    electric, field = quantity("1e3 V/m"), quantity("1 T")
+    result = []
+    for mass_, charge_ in ((_proton, _e), (_electron, -_e)):
+        here = _follow(mass_, charge_, _rest, _rest, _none, field)
+        here = _follow(mass_, charge_, _rest, _rest, electric, field)
+        deepest = 0 * _metre
+        for _ in range(160):
+            here = here.after(here.tick)
+            deepest = max(deepest, here.q.place[1] * charge_ / abs(charge_), key=lambda x: x.value)
+        result.append(deepest / (2 * mass_ * electric / (abs(charge_) * field**2)))
+    return all(abs(r - 1) < exact("1e-3") for r in result)
 
 
 def _sideways(mass_, charge_, speed, electric, field):
