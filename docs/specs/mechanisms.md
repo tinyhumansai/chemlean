@@ -55,7 +55,7 @@ Each atom counts as having half of what it shares, which decides its charge.
 
 ## Hands
 
-An atom with a [hand](language.md#drawing-molecules) that has one neighbour replaced loses it, since the
+An atom with a [hand](language.md#bonds) that has one neighbour replaced loses it, since the
 new one may come from either side. Name the atom in `flips` if the new neighbour comes from the side
 opposite to the old one, or in `keeps` if it takes the same place.
 
