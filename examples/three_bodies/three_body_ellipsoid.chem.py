@@ -20,7 +20,7 @@ velocity.
 
 1. `_Run._bound_pulls`: p obeys the equations up to defects, whose size is worked out.
 2. `_grown`: so x - p stays below a number, the *reach*. No distance is then off by over 1/256.
-3. `_Run._linear`: polynomials Y solve the linear equations for a small error up to defects.
+3. `_Run._tides` and `_Run._solve`: polynomials Y solve the linear equations for a small error up to defects.
 4. `_Run._one`: if e is the error at the start, then z = x - p - Y e starts at almost 0. It obeys
    the linear equations up to the defects of p, those of Y times |e|, and a part of the size of
    reach^2. So `_grown` bounds z as well.
@@ -504,7 +504,7 @@ class _Run:
             if not share.scaled(2 * pair.closer + 16) < _ONE:
                 raise _Lost("the bounds grew too wide")
         start = (place * place + pace * pace).root()
-        matrix, linear_place, linear_pace = self._linear(pairs, h)
+        matrix, linear_place, linear_pace = self._solve(*self._tides(pairs, h))
         in_place += linear_place * start
         in_pace += linear_pace * start + bend * reach * reach
         self._tune(pull_gap.bits() - unit.bits(), (linear_place + linear_pace).bits())
@@ -660,14 +660,15 @@ class _Run:
             raise _Long
         return stiff, bend, pull_gap
 
-    def _linear(self, pairs, h):
-        """How an error moves over the step, as a matrix, and how far off the matrix can be.
+    def _tides(self, pairs, h):
+        """How the pulls change with the places, as a matrix of polynomials, and a bound on its gap.
 
         A small error e obeys (places)'' = h^2 A (places), with A the change of the pulls along the
         polynomials of the motion. Here A is worked out from T = 3 a a^T / |a|^5 - 1 / |a|^3 of each
-        pair, in `thin` bits and fewer orders, and then `_solve` finds how e moves.
+        pair, in `thin` bits and fewer orders. `_solve` then finds how e moves.
 
-        `gap` bounds the size of h^2 A less what is used for it, as the sum of these:
+        The gap is how far h^2 A can be from the matrix, in size, at any time in the step. It is the
+        sum of these:
 
         1. Each a, S, and W is cut to `thin` bits and `count` orders. What is lost is a unit an
            order, and the sum of the later coefficients. The errors of S and W from before add up.
@@ -752,7 +753,7 @@ class _Run:
                             at = b * self.directions + j
                             row[at] = [x + c * t for x, t in zip(row[at], tides[i, j], strict=True)]
             gap += size.root() * tide_gap + unit * 4 * inverse.root_of_power(3)
-        return self._solve([[[x >> thin for x in part] for part in row] for row in matrix], gap)
+        return [[[x >> thin for x in part] for part in row] for row in matrix], gap
 
     def _solve(self, matrix, gap):
         """Solve Y' = Z, Z' = matrix Y from Y = (1, 0), Z = (0, 1), all as polynomials.
@@ -1055,15 +1056,14 @@ def _apart(run, true):
     return parts
 
 
-def _used(run, true):
-    """The size d.P^-1 d of the difference d in the ellipsoid P of `run`. Inside, it is at most 1.
+def _used(run, parts):
+    """The size d.P^-1 d of an error d in the ellipsoid P of a run. Inside, it is at most 1.
 
-    `true` has far more digits, so it stands for the true motion here. Each step of the elimination
-    takes out one direction, and the matrix must be above 0 in all of them.
+    Each step of the elimination takes out one direction, and the matrix must be above 0 in all.
     """
     rows = [
         [exact(x) / exact(2) ** run.fine for x in row] + [d]
-        for row, d in zip(run.errors, _apart(run, true), strict=True)
+        for row, d in zip(run.errors, parts, strict=True)
     ]
     total = 0
     for i, row in enumerate(rows):
@@ -1110,7 +1110,7 @@ def _most_used(run, true, steps, h=None):
         true.step(run.h)
         if run.clock() != true.clock():
             raise ChemError("the two runs must have the same steps")
-        found.append(_used(run, true))
+        found.append(_used(run, _apart(run, true)))
     return max(found)
 
 
@@ -1206,12 +1206,14 @@ def _norm(masses, changes):
     return sum(m * s for m, s in zip(both, squares, strict=True)) / sum(masses)
 
 
-def _speeding(masses, arrows):
-    """How fast the two arrows speed up, straight from Newton's law."""
+def _speeding(masses, arrows, change=None):
+    """How fast the two arrows speed up, straight from Newton's law, or its rate of `change`."""
     pulls = []
-    for arrow in _three(arrows):
+    for arrow, move in zip(_three(arrows), _three(change or arrows), strict=True):
         square = sum(x * x for x in arrow)
-        pulls.append([x / (square * sqrt(square)) for x in arrow])
+        cube = square * sqrt(square)
+        along = 3 * sum(x * u for x, u in zip(arrow, move, strict=True)) / square if change else 0
+        pulls.append([(u - along * x) / cube for x, u in zip(arrow, move, strict=True)])
     m0, m1, m2 = masses
     return [
         [-(m0 + m1) * a + m2 * (c - b) for a, b, c in zip(*pulls, strict=True)],
@@ -1288,6 +1290,139 @@ def the_polynomials_obey_newton_up_to_the_defect():
 
 
 @theorem
+def the_matrix_of_the_tides_stays_within_its_gap():
+    """With few bits or few orders it is rough. It is held against Newton's law, in 8 directions."""
+    for rows in (_visitor, ((1, 0, 0, 0, 0), (2, 1, 0, 0, 0), (3, 2, 1, 0, 0))):
+        for thin, few, orders, h in (
+            (40, 1, 12, (1, 4)),
+            (40, 3, 12, (1, 4)),
+            (200, 3, 3, (1, 4)),
+            (6, 8, 12, (1, 5)),
+            (12, 8, 12, (1, 5)),
+        ):
+            run = _Run(_start(*rows), _G, 200, thin=thin, orders=orders)
+            run.few = few
+            pairs, _ = run._expand(h)
+            length = exact(h[0]) / (1 << h[1])
+            run._bound_pulls(pairs, _share(length * length))
+            matrix, gap = run._tides(pairs, h)
+            for time in _TIMES[::4]:
+                places = [[_value(x, time, run.bits) for x in p.arrow] for p in pairs[:2]]
+                for push in ((1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1), (1, 1, 1, 1)):
+                    found = [
+                        sum(_value(x, time, thin) * p for x, p in zip(row, push, strict=True))
+                        for row in matrix
+                    ]
+                    true = _scaled(run, _speeding(run.pulls, places, _unscaled(run, push)))
+                    off = [a - length * length * b for a, b in zip(found, true, strict=True)]
+                    allowed = _number(gap * gap) * sum(p * p for p in push)
+                    if not sum(x * x for x in off) <= allowed:
+                        return False
+    return True
+
+
+def _scaled(run, arrows):
+    """Two arrows from the first body, in the parts that `errors` speaks of."""
+    first, third = arrows
+    centre = [b - run.part * a for a, b in zip(first, third, strict=True)]
+    return [run.scales[0] * x for x in first] + [run.scales[1] * x for x in centre]
+
+
+def _unscaled(run, parts):
+    """The way back."""
+    half = len(parts) // 2
+    first = [exact(x) / run.scales[0] for x in parts[:half]]
+    centre = [exact(x) / run.scales[1] for x in parts[half:]]
+    return [first, [c + run.part * a for a, c in zip(first, centre, strict=True)]]
+
+
+@theorem
+def a_linear_motion_is_solved_within_its_gap():
+    """Y'' = g Y has cosh and sinh for an answer. The matrix is g, or it is off and says so.
+
+    A matrix too large for its room in the long numbers is refused, as its answer would be wrong.
+    """
+    run = _Run(_start(*_visitor), _G, 200)
+    for thin, count, extra in ((8, 16, 0), (40, 4, 0), (40, 6, 0), (40, 30, 1)):
+        run.thin, x = thin, 1 + exact(extra) / 4
+        one = 1 << thin
+        matrix = [[[one * (i == j)] + [0] * (count - 1) for j in range(4)] for i in range(4)]
+        gap = _share(x * x - 1) if extra else _NONE
+        found, place, pace = run._solve(matrix, gap)
+        places, paces = _grown(place, pace, _share(x * x))
+        even, odd = (exp(x) + exp(-x)) / 2, (exp(x) - exp(-x)) / 2
+        for start in range(2):
+            # The column of one part of the start, in the rows for its place and for its pace.
+            column = [exact(row[4 * start]) / one for row in found]
+            true = [(even, odd * x), (odd / x, even)][start]
+            for value, right, most in zip(
+                (column[0], column[4]), true, (places, paces), strict=True
+            ):
+                if not _close(value, right, _number(most)):
+                    return False
+    try:
+        run._solve([[[one << 34] * 2 for _ in range(4)] for _ in range(4)], _NONE)
+    except _Long:
+        return True
+    return False
+
+
+@theorem
+def bounds_are_rounded_up():
+    """Sums, products, roots, and shares, against the numbers themselves."""
+    numbers = [exact(3) ** 50, exact(7) / 3**60, exact(10**30 + 1), exact(1) / 3]
+    for a in numbers:
+        x = _share(a)
+        if not a <= _number(x) or not a <= _number(x.root()) ** 2:
+            return False
+        if not a <= exact(x.units(70)) / (1 << 70):
+            return False
+        for b in numbers:
+            y = _share(b)
+            p, q = _number(x), _number(y)
+            if not p + q <= _number(x + y) or not p * q <= _number(x * y) or (x < y) != (p < q):
+                return False
+    return True
+
+
+@theorem
+def the_ellipsoid_is_moved_and_widened_enough():
+    """The worst case of `_push`: an old error, and a new one that points the same way.
+
+    The new one is 2^-13 of the old one after it moved, and as large as allowed in both its parts.
+    Then the sum lies right on the edge, so any less room would be too little. First the numbers
+    are large. Then they are small, with nothing new, and the rounding is what counts.
+    """
+    run = _Run(_start(*_visitor), _G, 200)
+    run.thin, n = 30, 8
+    matrix = [[(i * i + 3 * j + i * j * j) % 17 - 8 << 26 for j in range(n)] for i in range(n)]
+    for size, share in ((1 << 40, 1), (3**8, 0), (3**40, 0)):
+        error = [size + 5 * k * k for k in range(n)]
+        run.fine, run.errors = 0, [[a * b for b in error] for a in error]
+        moved = [sum(a * b for a, b in zip(row, error, strict=True)) for row in matrix]
+        moved = [exact(x) / (1 << run.thin) for x in moved]
+        added = [share * x / (1 << _SHARE) for x in moved]
+        place, pace = (sqrt(sum(x * x for x in part)) for part in (added[:4], added[4:]))
+        run._push(matrix, *(_share(x.most.value) if share else _NONE for x in (place, pace)))
+        if not _used(run, [a + b for a, b in zip(moved, added, strict=True)]) <= 1:
+            return False
+    return True
+
+
+@theorem
+def measuring_velocities_anew_keeps_the_error_inside():
+    """The same for `_rescale`, and for the rounding of a start at a third of a metre."""
+    run = _Run(_start(*_visitor), _G, 200)
+    error = [3**9 + 5 * k * k for k in range(8)]
+    run.fine, run.errors, run.h = 0, [[a * b for b in error] for a in error], (7, 3)
+    run._rescale((11, 5))
+    parts = error[:4] + [x * exact(11) / 7 / 4 for x in error[4:]]
+    start = _start((1, "1/3", "1/7", "1/3", 0), (2, 1, 0, 0, 0), (3, 2, "1/9", 0, "2/7"))
+    rough = _Run(start, _G, 64)
+    return _used(run, parts) <= 1 and _used(rough, _apart(rough, _sharp(rough))) <= 1
+
+
+@theorem
 def three_in_a_turning_line_stay_inside_the_bounds():
     """Euler (1767) solved one case: three equal bodies in a line that turns, with G m = 4/5 here.
 
@@ -1337,7 +1472,7 @@ def a_known_offset_stays_inside_the_ellipsoid():
         run = _Run(_start(*rows), _G, 160)
         true = _sharp(run, _moved(rows, shift))
         _allow(run, true)
-        if not exact("0.999") < _used(run, true) <= 1:
+        if not exact("0.999") < _used(run, _apart(run, true)) <= 1:
             return False
         if not _most_used(run, true, steps) <= 1:
             return False
@@ -1351,6 +1486,34 @@ def a_rough_linear_part_is_made_up_for():
     true = _sharp(run, _moved(_visitor, exact(10) ** -20))
     _allow(run, true)
     return _most_used(run, true, 12) <= 1
+
+
+@theorem
+def left_out_orders_are_made_up_for():
+    """With 10 orders, what the motion leaves out is far above all rounding."""
+    run = _Run(_start(*_visitor), _G, 160, orders=10)
+    return _most_used(run, _sharp(run), 4, (1, 5)) <= 1
+
+
+@theorem
+def the_places_given_out_hold_a_known_offset():
+    """Two bodies are moved apart, so that the common centre stays. `now` must hold the true ones.
+
+    The ellipsoid reaches no further than the offset, so half of this bound would be too little.
+    """
+    (m, x, *rest), (k, y, *more), third = _visitor
+    shift = exact(10) ** -20
+    run = _Run(_start(*_visitor), _G, 160)
+    apart = _start((m, exact(x) - shift, *rest), (k, exact(y) + shift, *more), third)
+    true = _sharp(run, apart)
+    _allow(run, true)
+    _most_used(run, true, 8)
+    with digits(100):
+        for a, b in zip(run.now(), true.now(), strict=True):
+            for x, y in zip(a.place + a.velocity, b.place + b.velocity, strict=True):
+                if not (x.least <= y.least and y.most <= x.most):
+                    return False
+    return True
 
 
 @theorem
