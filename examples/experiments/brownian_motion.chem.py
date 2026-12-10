@@ -64,7 +64,7 @@ mean_found = sum(found) / len(found)
 middle = simulation.middle
 
 # A speck among molecules, along one line. A molecule weighs 1, has a mean squared speed of 1, and
-# the time between two chances to hit is 1. The speck weighs 20. It is given no friction and no heat.
+# the time between two chances to hit is 1. The speck weighs 20. Friction and heat are not put in.
 speck = 20
 fastest = 8  # Twice as fast relative to the speck means hit twice as often, up to this speed.
 fine = 2**30
@@ -102,8 +102,8 @@ def drag(speed, parts=400):
 
 places, speeds = tremble(250_000, simulation.Dice(1905))
 warmth = speck * sum(v**2 for v in speeds) / len(speeds)  # Twice its mean energy, as for molecules.
-slowing = middle(drag(exact("0.02")) / exact("0.02"))
-apart = round(middle(10 * speck / slowing))  # Long enough to forget how it moved.
+slowing = middle(drag(exact("0.02")) / exact("0.02")).value
+apart = round(10 * speck / slowing)  # Long enough to forget how it moved.
 spread, spread_chance = simulation.average((b - a) ** 2 for a, b in pairwise(places[apart::apart]))
 
 

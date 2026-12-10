@@ -154,22 +154,15 @@ def catch_neutrons(atom, flashes, times):
     return [simulation.average(x) for x in seen_], start - weight
 
 
-def flashes_of(wavelengths, atom):
-    """The energy of each flash for the atom that sends it, which is a little more than arrives."""
-    waves = [middle(exact(text) * quantity("1e-12 m")) for text in wavelengths]
-    return [
-        plain(light.photon_energy(w) + light.photon_momentum(w) ** 2 / (2 * atom.mass))
-        for w in waves
-    ]
+def flashes_of(wavelengths):
+    """The energy of each flash, as the atom that sends it sees it. The kicks come by themselves."""
+    return [plain(light.photon_energy(exact(text) * quantity("1e-12 m"))) for text in wavelengths]
 
 
 put_in = {
-    "hydrogen": (isotope(H, 1), flashes_of(["0.557671328"], isotope(H, 2))),
-    "silicon": (isotope(Si, 28), flashes_of(["0.35034013", "0.25128808"], isotope(Si, 29))),
-    "sulfur": (
-        isotope(S, 32),
-        flashes_of(["1.47429265", "0.52103883", "0.228730944"], isotope(S, 33)),
-    ),
+    "hydrogen": (isotope(H, 1), flashes_of(["0.557671328"])),
+    "silicon": (isotope(Si, 28), flashes_of(["0.35034013", "0.25128808"])),
+    "sulfur": (isotope(S, 32), flashes_of(["1.47429265", "0.52103883", "0.228730944"])),
 }
 played = {name: catch_neutrons(atom, waves, 200) for name, (atom, waves) in put_in.items()}
 
@@ -182,10 +175,10 @@ def split_lithium(hits, speed_up, dice):
     """
     proton, target = (middle(isotope(*x).mass * c**2 / kev).value for x in ((H, 1), (Li, 7)))
     helium = middle(isotope(He, 4).mass * c**2 / kev).value
-    push = middle(sqrt(speed_up * (speed_up + 2 * proton)))  # Of the proton, along one line.
+    push = middle(sqrt(speed_up * (speed_up + 2 * proton))).value  # Of the proton, along one line.
     total = proton + target + speed_up
-    whole = middle(sqrt(total**2 - push**2))
-    each = middle(sqrt((whole / 2) ** 2 - helium**2))
+    whole = middle(sqrt(total**2 - push**2)).value
+    each = middle(sqrt((whole / 2) ** 2 - helium**2)).value
     pairs_ = []
     for _ in range(hits):
         along, *aside = dice.direction()
@@ -220,14 +213,18 @@ def what_is_left_weighs_less_by_the_flashes():
 
 @theorem
 def later_flashes_are_smeared_and_still_right_on_average():
-    """The first comes from an atom at rest. The next are up to 1 in 7000 higher or lower."""
+    """The first comes from an atom at rest. It kicks the atom to 1/7600 of the speed of light.
+
+    The second comes from there, in any direction, so it is spread by that share over root 3.
+    """
     (first, sure), (second, unsure) = played["silicon"][0]
     given = put_in["silicon"][1]
     kicked = given[0] / plain(isotope(Si, 29).mass * c**2)
+    spread = unsure * sqrt(200) / second
     return (
-        sure < exact("1e-9")
-        and abs(second / given[1] - 1) < 4 * unsure / second
-        and (0 < unsure / second < kicked and first < given[0])
+        (first, sure) == (given[0], 0)
+        and abs(second - given[1]) < 4 * unsure
+        and abs(spread / (kicked / sqrt(3)) - 1) < exact("0.2")
     )
 
 

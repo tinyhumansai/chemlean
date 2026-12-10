@@ -56,17 +56,18 @@ def balance_point(total):
 
 
 # The logarithm is a straight line in 1 / temperature, if the heat of the reaction is the same
-# at each. The line through the first and the last point gives all other temperatures.
+# at each. The line is drawn through the points at 400 and 480 degrees. The one at 360 is off it, as
+# a theorem below shows.
 def _line(t):
     return 1 / (t + celsius)
 
 
-slope = log(balance_point(1581) / balance_point(90)) / (_line(480) - _line(360))
+slope = log(balance_point(1581) / balance_point(231)) / (_line(480) - _line(400))
 
 
 def balance_at(t):
     """The same product at any temperature, in degrees Celsius."""
-    return simulation.middle(balance_point(90) * exp(slope * (_line(t) - _line(360)))).value
+    return simulation.middle(balance_point(231) * exp(slope * (_line(t) - _line(400)))).value
 
 
 # The bell, with 5000 molecules of air. 1 of 5 is oxygen: that is 0.2095 of 760 mm, less what the
@@ -108,22 +109,29 @@ def turns_at(oxygen_pressure, mercury_pressure):
     return next(exact(t) / 10 for t in range(3000, 6000) if balance_at(exact(t) / 10) > wanted)
 
 
+def off_the_line(t):
+    """How much higher the measured pressure is than that of the line, as a share."""
+    return exp(log(balance_point(over_flakes[t]) / balance_at(t)) / 3) - 1
+
+
 @theorem
-def the_line_fits_the_pressures_in_between():
-    """At 400 and 450 degrees, which it was not made from, to 5% of the pressure."""
-    return all(
-        abs(exp(log(balance_at(t) / balance_point(over_flakes[t])) / 3) - 1) < exact("0.05")
-        for t in (400, 450)
+def three_of_the_four_pressures_lie_on_one_line():
+    """At 450 degrees it fits to 1%. At 360 they found a fifth more, and it is not known why."""
+    return abs(off_the_line(450)) < exact("0.01") and (
+        exact("0.2") < off_the_line(360) < exact("0.25")
     )
 
 
 @theorem
 def the_same_heat_is_found_with_a_calorimeter():
-    """284 kJ from pressures, and 304 from the heats of formation in the JANAF tables, 7% more."""
+    """From the line, and from the heats of formation in the JANAF tables: 304 kJ each, to 1%.
+
+    So the line is to be trusted, and not the point at 360 degrees. With that one the heat
+    would be 7% too low.
+    """
     from_pressures = -slope * quantity("1 K") * constants.gas_constant
-    formed = {"flakes": quantity("-90.789 kJ/mol"), "vapour": quantity("61.38 kJ/mol")}
-    from_heats = 2 * (formed["vapour"] - formed["flakes"])
-    return abs(from_pressures / from_heats - 1) < exact("0.08")
+    flakes_, vapour_ = quantity("-90.789 kJ/mol"), quantity("61.38 kJ/mol")
+    return abs(from_pressures / (2 * (vapour_ - flakes_)) - 1) < exact("0.01")
 
 
 @theorem
