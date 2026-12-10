@@ -5,7 +5,23 @@ from pathlib import Path
 
 import pytest
 
-from chemlean import C, ChemError, H, He, Li, N, O, Reduction, exact, quantity, reduction, sqrt, use
+from chemlean import (
+    C,
+    ChemError,
+    H,
+    He,
+    Li,
+    N,
+    O,
+    Reduction,
+    S,
+    agrees,
+    exact,
+    quantity,
+    reduction,
+    sqrt,
+    use,
+)
 from chemlean.checker import check
 from chemlean.cli import main
 

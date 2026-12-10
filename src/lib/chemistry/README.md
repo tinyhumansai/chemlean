@@ -5,6 +5,7 @@ Chemistry: matter and conservation, bonds and molecules (from simple rules down 
 | Program | What it claims |
 | --- | --- |
 | [`acids`](acids.chem.py) | Acids, bases, and water in dilute solution: ionization of water, weak acids, and buffers. |
+| [`bond_angles`](bond_angles.chem.py) | Nuclei that settle into their own shape: water bent, ammonia a pyramid. Compared with the angles that counting electron pairs gives. |
 | [`conjugation`](conjugation.chem.py) | Electrons shared along a chain or ring: Hueckel's rule, why benzene is stable, and the color of longer chains. |
 | [`conservation`](conservation.chem.py) | What a reaction cannot change: atoms, charge, and mass. |
 | [`covalent_bonds`](covalent_bonds.chem.py) | Why two hydrogen atoms bond, proved from the Schroedinger equation: bond length, vibration, and bond energy. |
