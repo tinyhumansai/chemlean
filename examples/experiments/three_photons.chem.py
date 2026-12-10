@@ -1,4 +1,4 @@
-"""Three photons that no plan can explain, from single answers and not from averages (GHZ, 2000).
+"""Three photons that no plan can explain: surely if they are perfect, and in shares if real (2000).
 
 A Bell test needs many pairs, and counts how often they agree. Greenberger, Horne, and Zeilinger
 found that three particles make a sharper case. Ask each of three photons one of two questions, x or

@@ -17,6 +17,7 @@ Chemistry: matter and conservation, bonds and molecules (from simple rules down 
 | [`coupled_clusters`](coupled_clusters.chem.py) | Electrons that dodge each other in larger molecules, such as benzene, and where that method fails. |
 | [`covalent_bonds`](covalent_bonds.chem.py) | Why two hydrogen atoms bond, proved from the Schroedinger equation: bond length, vibration, and bond energy. |
 | [`density_functionals`](density_functionals.chem.py) | Molecules from the density of their electrons (Hohenberg, Kohn, and Sham), with three rules for how electrons dodge each other, and where these fail. |
+| [`dodging_pairs`](dodging_pairs.chem.py) | What electrons gain by dodging each other, one pair at a time: rough but quick, so that they can have many more orbitals. |
 | [`electrochemistry`](electrochemistry.chem.py) | Chemistry driven by charge: electrolysis and the Nernst equation. |
 | [`electron_correlation`](electron_correlation.chem.py) | How electrons in molecules dodge each other, and how that adds to the bond (nitrogen, oxygen). |
 | [`equilibrium`](equilibrium.chem.py) | Where a reversible reaction settles: mass action, and equilibrium as the point where Gibbs energy stops falling. |
@@ -33,7 +34,7 @@ Chemistry: matter and conservation, bonds and molecules (from simple rules down 
 | [`moving_nuclei`](moving_nuclei.chem.py) | Molecules that find their own bond length and vibration from electrons alone, compared with measurements. |
 | [`oxidation`](oxidation.chem.py) | Oxidation numbers worked out from drawn molecules, half-reactions that add up to whole ones, and standard potentials that say which metal dissolves in which acid and which species disproportionates. |
 | [`radical_chains`](radical_chains.chem.py) | A chain of one-electron steps (light splits X2, X takes H, R takes X) has measured heats for F, Cl, Br, I that say why iodine fails and fluorine runs away, product shares from hydrogen counts times reactivities set on other alkanes, and a rate that goes with the root of the light, checked against following every concentration. |
-| [`reaction_heats`](reaction_heats.chem.py) | The heat of a reaction from nuclei and electrons, and how far off it is: 15 to 51 kJ/mol in five reactions. |
+| [`reaction_heats`](reaction_heats.chem.py) | The heat of a reaction from nuclei and electrons, and how far off it is: 4 to 14 kJ/mol in five reactions. |
 | [`reaction_kinds`](reaction_kinds.chem.py) | Kinds of organic reactions as curly arrows, which find their own products; heavy oxygen and flipped hands tell one road from another. |
 | [`solutions`](solutions.chem.py) | Solutes lower the chemical potential of water, which gives Raoult's law, boiling and freezing constants and osmotic pressure; gases follow Henry's law, sparingly soluble salts their solubility product, and dilute ions the Debye-Hueckel law. |
 | [`weak_attractions`](weak_attractions.chem.py) | The weak pulls between molecules (dipole-dipole, Keesom, Debye, London) held against raw sums, with argon's pair, the Lennard-Jones shape, and a crude comparison that leaves water boiling 100 K later than its weak pulls suggest. |
