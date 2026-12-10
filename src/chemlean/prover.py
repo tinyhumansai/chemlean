@@ -7,7 +7,7 @@ case, and not for a test of some.
 **What has to be trusted.** A proof of `N > 0` is a list of parts that add up to N, each a product
 of things known to be above or at zero. A search finds the list, and `_adds_up` multiplies it out
 and compares. So a fault in the search can lose a proof, but not make a false one. What is left to
-trust is the arithmetic of formulas here and in `polynomials.py`, `_Formula.change`, and the rule
+trust is the arithmetic of formulas here and in `polynomials.py`, `Unknown.change`, and the rule
 in `lasts`.
 """
 
@@ -37,7 +37,7 @@ _COLUMNS = 600
 """The most products that one search looks at. More would take minutes and seldom help."""
 
 
-@dataclass(frozen=True, eq=False)
+@dataclass(eq=False)
 class _Name:
     """A number in a formula: one that nobody has chosen, or the root of a polynomial."""
 
@@ -53,12 +53,6 @@ class _Name:
 _names: list[_Name] = []
 _roots: dict[frozenset[tuple[Monomial, Fraction]], _Name] = {}
 _given: list["Claim"] = []
-
-
-def _new(text: str, dimension: Dimension, **more: object) -> _Name:
-    name = _Name(len(_names), text, dimension, **more)  # type: ignore[arg-type]
-    _names.append(name)
-    return name
 
 
 def _multiply(a: Polynomial, b: Polynomial) -> Polynomial:
@@ -107,17 +101,18 @@ class Unknown(OwnArithmetic):
     What it is divided by was shown to be above zero, or not zero if its power is even.
     """
 
-    __slots__ = ("below", "dimension", "square", "top")
+    __slots__ = ("below", "dimension", "never_negative", "top")
 
     def __init__(
         self,
         top: Polynomial,
         below: Mapping[_Key, int],
         dimension: Dimension,
-        square: bool = False,
+        never_negative: bool = False,
     ) -> None:
-        """Make a formula. `square` says that it was built as a sum of squares."""
-        self.top, self.below, self.dimension, self.square = top, below, dimension, square
+        """Make a formula. `never_negative` says that it was built as such, as a sum of squares is."""
+        self.top, self.below, self.dimension = top, below, dimension
+        self.never_negative = never_negative
 
     def as_quantity(self) -> Quantity | None:
         """There is no one number to give."""
@@ -153,7 +148,7 @@ class Unknown(OwnArithmetic):
             for key, power in below.items():
                 top = _multiply(top, _power(dict(key), power - one.below.get(key, 0)))
             tops.append(top)
-        return Unknown(add(*tops), below, value.dimension, self.square and value.square)
+        return Unknown(add(*tops), below, value.dimension, self.never_negative and value.never_negative)
 
     __radd__ = __add__
 
@@ -175,7 +170,7 @@ class Unknown(OwnArithmetic):
             below[key] = below.get(key, 0) + power
         dimension = tuple(a + b for a, b in zip(self.dimension, value.dimension, strict=True))
         return Unknown(
-            _multiply(self.top, value.top), below, dimension, self.square and value.square
+            _multiply(self.top, value.top), below, dimension, self.never_negative and value.never_negative
         )
 
     __rmul__ = __mul__
@@ -187,7 +182,7 @@ class Unknown(OwnArithmetic):
             return 1 / self**-power
         below = {key: n * power for key, n in self.below.items()} if power else {}
         dimension = tuple(d * power for d in self.dimension)
-        return Unknown(_power(self.top, power), below, dimension, self.square or power % 2 == 0)
+        return Unknown(_power(self.top, power), below, dimension, self.never_negative or power % 2 == 0)
 
     def __truediv__(self, other: object) -> "Unknown":
         value = _formula(other)
@@ -226,51 +221,67 @@ class Unknown(OwnArithmetic):
         """The root, which is a new number whose square is this."""
         if any(power % 2 for power in self.dimension):
             raise ChemError(f"cannot take sqrt of {self}: its unit is not the square of a unit")
-        if not self.square and not self >= self * 0:
+        if not self.never_negative and not self >= self * 0:
             raise ChemError(f"cannot take sqrt of {self}: it is below zero")
         half = tuple(power // 2 for power in self.dimension)
-        # sqrt(N / D) = sqrt(N D) / D, with D above zero. Even powers of D come out of the root.
-        top, below = self.top, {key: -(-power // 2) for key, power in self.below.items()}
+        top, below = self.top, dict(self.below)
         for key, power in self.below.items():
-            if power % 2:
-                top = _multiply(top, dict(key))
-                if not self.square and not _sign(dict(key)) > 0:
-                    raise ChemError(f"cannot take sqrt of {self}: what it is divided by is unclear")
+            base = dict(key)
+            if _sign(base) > 0:
+                # sqrt(N / D^n) is sqrt(N) / D^(n/2), or sqrt(N D) / D^((n+1)/2) if n is odd.
+                below[key] = (power + 1) // 2
+                top = _multiply(top, _power(base, power % 2))
+            elif power % 2:
+                raise ChemError(f"cannot take sqrt of {self}: what it is divided by is unclear")
+            else:  # D^n is above zero, but D need not be: sqrt(N / D^n) is sqrt(N D^n) / D^n.
+                top = _multiply(top, _power(base, power))
         if set(top) <= {ONE}:
             number = top.get(ONE, Fraction(0))
             exact = Fraction(isqrt(number.numerator), isqrt(number.denominator))
             if exact**2 == number:
                 return Unknown(constant(exact), below, half, True)
-        inside = half
-        for key, power in below.items():
-            for _ in range(power):
-                inside = tuple(
-                    a + b for a, b in zip(inside, _dimension(dict(key)), strict=True)
-                )
         root = _roots.get(_key(top))
-        if root is None or (self.square and not root.sure):
-            root = _new(f"sqrt({_text(top)})", inside, square=top, sure=self.square)
+        if root is None:
+            inside = tuple(power // 2 for power in _dimension(top))
+            root = _Name(len(_names), f"sqrt({_text(top)})", inside, square=top)
+            _names.append(root)
             _roots[_key(top)] = root
-        return Unknown({((root.number, 1),): Fraction(1)}, below, half, False)
+        root.sure |= self.never_negative
+        return Unknown({((root.number, 1),): Fraction(1)}, below, half, True)
 
     # --- Change with time. ---
 
     def change(self, rates: Mapping[int, "Unknown"]) -> "Unknown":
-        """How fast this changes if each name in it changes at the rate given, or not at all."""
-        total = _change(self.top, rates, self.dimension)
+        """How fast this changes if each name changes at the rate given, and others not at all.
+
+        This is the chain rule: the sum over names of how much each matters, times how fast it
+        changes. A root changes by its square, over twice the root.
+        """
+        total = Unknown({}, {}, _PLAIN)
+        for name in _names_in(self.top, *(dict(key) for key in self.below)):
+            rate = rates.get(name.number)
+            if name.square is not None:
+                square = Unknown(name.square, {}, tuple(2 * d for d in name.dimension))
+                root = Unknown({((name.number, 1),): Fraction(1)}, {}, name.dimension)
+                rate = square.change(rates)
+                rate = rate / (2 * root) if rate.top else None
+            if rate is not None:
+                total = total + self._partly(name) * rate
+        return total
+
+    def _partly(self, name: _Name) -> "Unknown":
+        """How much this changes for each unit that one name does, with the others kept."""
+        dimension = tuple(a - b for a, b in zip(self.dimension, name.dimension, strict=True))
+        total = Unknown(_slope(self.top, name), self.below, dimension)
         for key, power in self.below.items():
-            base = dict(key)
-            unit = _dimension(base)
-            whole = Unknown(base, {}, unit)
-            # (N / D^n)' = (N' - n N D' / D) / D^n, by the rule for products.
-            part = Unknown(self.top, {}, _dimension(self.top) if self.top else _PLAIN)
-            total = total - power * part * _change(base, rates, unit) / whole
-        time = _time(rates)
-        return Unknown(
-            _multiply(total.top, constant(1)),
-            _merged(total.below, self.below),
-            tuple(a - b for a, b in zip(self.dimension, time, strict=True)),
-        )
+            # (1 / D^n)' is -n D' / D^(n + 1).
+            slope = _multiply(self.top, _slope(dict(key), name))
+            below = {**self.below, key: power + 1}
+            if (power + 1) % 2 and _sign(dict(key)) <= 0:
+                # D may be below zero, so its power has to stay even.
+                slope, below[key] = _multiply(slope, dict(key)), power + 2
+            total = total + Unknown(add({}, slope, -power), below, dimension)
+        return total
 
     # --- Comparisons, which are claims about every case. ---
 
@@ -304,3 +315,594 @@ class Unknown(OwnArithmetic):
     __repr__ = __str__
 
 
+# --- Small helpers for polynomials of names. ---
+
+
+def _key(a: Polynomial) -> _Key:
+    return frozenset(a.items())
+
+
+def _dimension(a: Polynomial) -> Dimension:
+    """The dimension of any of its terms, as all have the same."""
+    total = [0] * len(_PLAIN)
+    for x, n in next(iter(a)):
+        total = [t + n * d for t, d in zip(total, _names[x].dimension, strict=True)]
+    return tuple(total)
+
+
+def _slope(a: Polynomial, name: _Name) -> Polynomial:
+    total: Polynomial = {}
+    for monomial, number in a.items():
+        power = dict(monomial).get(name.number, 0)
+        if power:
+            rest = over(monomial, ((name.number, 1),))
+            assert rest is not None
+            total = add(total, {rest: number * power})
+    return total
+
+
+def _names_in(*polynomials: Polynomial) -> list[_Name]:
+    """Every name in them, but not those that a root hides."""
+    return [_names[x] for x in sorted({x for a in polynomials for m in a for x, _ in m})]
+
+
+def _all_names_in(*polynomials: Polynomial) -> list[_Name]:
+    """Every name in them, with those that a root hides."""
+    found: dict[int, _Name] = {}
+    waiting = list(polynomials)
+    while waiting:
+        for name in _names_in(waiting.pop()):
+            if name.number not in found:
+                found[name.number] = name
+                if name.square is not None:
+                    waiting.append(name.square)
+    return list(found.values())
+
+
+def _text(a: Polynomial) -> str:
+    parts = []
+    for monomial, number in sorted(a.items()):
+        powers = [_names[x].text + (f"^{n}" if n > 1 else "") for x, n in monomial]
+        size = [str(abs(number))] if abs(number) != 1 or not powers else []
+        parts.append(("- " if number < 0 else "+ ") + " ".join(size + powers))
+    return " ".join(parts).removeprefix("+ ") or "0"
+
+
+def _formula(value: object) -> Unknown | None:
+    if isinstance(value, Unknown):
+        return value
+    number = None if isinstance(value, OwnArithmetic) else as_quantity(value)
+    if number is None:
+        return None
+    if number.ball is not None:
+        raise ChemError(f"{number} is not exact, so nothing can be proved for every case with it")
+    return Unknown(constant(number.value), {}, number.dimension, number.value >= 0)
+
+
+# --- Proofs. ---
+
+
+@dataclass(frozen=True, eq=False)
+class _Fact:
+    """Something known: that a polynomial is above zero, or at least not below it."""
+
+    of: Polynomial
+    strict: bool
+
+
+_Part = tuple[Fraction, tuple[_Fact, ...], tuple[Polynomial, ...]]
+"""A number above zero, times some facts, times the squares of some polynomials."""
+
+
+def _expanded(part: _Part) -> Polynomial:
+    number, facts, squares = part
+    total = constant(number)
+    for fact in facts:
+        total = _multiply(total, fact.of)
+    for one in squares:
+        total = _multiply(total, _multiply(one, one))
+    return total
+
+
+def _adds_up(goal: Polynomial, strict: bool, parts: Sequence[_Part], known: list[_Fact]) -> bool:
+    """Whether the parts show the goal. This is the step that a proof rests on."""
+    total: Polynomial = {}
+    above = False
+    for number, facts, squares in parts:
+        if number <= 0 or not all(any(fact is one for one in known) for fact in facts):
+            return False
+        total = add(total, _expanded((number, facts, squares)))
+        above |= not squares and all(fact.strict for fact in facts)
+    return total == goal and (above or not strict)
+
+
+def _known(*about: Polynomial) -> list[_Fact]:
+    """All that is given, and what the names in it and in `about` say of themselves."""
+    facts = []
+    for claim in _given:
+        facts += claim.facts()
+    for name in _all_names_in(*about, *(fact.of for fact in facts)):
+        alone: Polynomial = {((name.number, 1),): Fraction(1)}
+        if name.square is not None:
+            facts.append(_Fact(alone, False))
+        elif name.above is not None:
+            facts.append(_Fact(add(alone, constant(name.above), -1), True))
+            if name.above > 0:
+                facts.append(_Fact(alone, True))
+    return facts
+
+
+def _shown(goal: Polynomial, strict: bool, hints: Sequence[Polynomial] = ()) -> bool:
+    """Whether a proof was found that the goal is above zero, or at least not below it."""
+    if set(goal) <= {ONE}:
+        number = goal.get(ONE, Fraction(0))
+        return number > 0 or (not number and not strict)
+    known = _known(goal, *hints)
+    signs: dict[int, _Fact] = {}
+    others = []
+    for fact in known:
+        if len(fact.of) == 1 and (pair := next(iter(fact.of.items())))[1] > 0:
+            [(monomial, _)] = [pair]
+            if len(monomial) == 1 and monomial[0][1] == 1:
+                if fact.strict or monomial[0][0] not in signs:
+                    signs[monomial[0][0]] = fact
+                continue
+        others.append(fact)
+
+    def share(monomial: Monomial) -> tuple[tuple[_Fact, ...], tuple[Polynomial, ...]] | None:
+        """A product of powers as facts and squares, or `None` if it could be below zero."""
+        facts: list[_Fact] = []
+        squares: list[Polynomial] = []
+        for x, n in monomial:
+            if x in signs:
+                facts += [signs[x]] * n
+            elif n % 2 == 0:
+                squares.append({((x, n // 2),): Fraction(1)})
+            else:
+                return None
+        return tuple(facts), tuple(squares)
+
+    bases: list[tuple[tuple[_Fact, ...], tuple[Polynomial, ...]]] = [((), ())]
+    bases += [((fact,), ()) for fact in others] + [((), (hint,)) for hint in hints]
+    bases += [((a, b), ()) for a, b in itertools.combinations_with_replacement(others, 2)]
+    parts: list[_Part] = []
+    columns: list[Polynomial] = []
+    seen: set[_Key] = set()
+
+    def offer(part: _Part) -> None:
+        column = _expanded(part)
+        key = _key(column)
+        above = not part[2] and all(fact.strict for fact in part[1])
+        if column and len(columns) < _COLUMNS and (key not in seen or above):
+            seen.add(key)
+            parts.append(part)
+            columns.append(column)
+
+    wanted: list[Monomial] = sorted(goal)
+    for _ in range(3):
+        for left, right in itertools.combinations(wanted, 2):
+            for one in _squares_between(left, right, goal, signs):
+                found = share(one[0])
+                if found:
+                    offer((Fraction(1), found[0], (*found[1], one[1])))
+        for facts, squares in bases:
+            shape = _expanded((Fraction(1), facts, squares))
+            for monomial, piece in itertools.product(wanted, shape):
+                rest = over(monomial, piece)
+                found = None if rest is None else share(rest)
+                if found:
+                    offer((Fraction(1), facts + found[0], squares + found[1]))
+        strictly = [not part[2] and all(fact.strict for fact in part[1]) for part in parts]
+        shares = solve_nonnegative(columns, goal, strictly if strict else [False] * len(parts))
+        if shares is not None:
+            proof = [(c * p[0], p[1], p[2]) for c, p in zip(shares, parts, strict=True) if c]
+            if _adds_up(goal, strict, proof, known):
+                return True
+        more = sorted(set(wanted).union(*columns))
+        if more == wanted or len(columns) >= _COLUMNS:
+            return False
+        wanted = more
+    return False
+
+
+def _squares_between(
+    left: Monomial, right: Monomial, goal: Polynomial, signs: Mapping[int, _Fact]
+) -> Iterator[tuple[Monomial, Polynomial]]:
+    """Squares of differences that have these two as their ends, each with what it is times."""
+    odd = []
+    for monomial in (left, right):
+        odd.append(tuple((x, 1) for x, n in monomial if n % 2))
+    if odd[0] != odd[1] or any(x not in signs for x, _ in odd[0]):
+        return
+    roots = []
+    for monomial in (left, right):
+        roots.append(tuple((x, n // 2) for x, n in monomial if n // 2))
+    sizes = {Fraction(1)}
+    a, b = goal.get(left, Fraction(0)), goal.get(right, Fraction(0))
+    if a > 0 and b > 0:
+        ratio = b / a
+        size = Fraction(isqrt(ratio.numerator), isqrt(ratio.denominator))
+        if size**2 == ratio:
+            sizes.add(size)
+    for size in sorted(sizes):
+        for sign in (1, -1):
+            yield odd[0], {roots[0]: Fraction(1), roots[1]: sign * size}
+
+
+def _sign(a: Polynomial) -> int:
+    """1 if it is above zero in every case, -1 if it is below, and 0 if neither was shown."""
+    if _shown(a, True):
+        return 1
+    return -1 if _shown(add({}, a, -1), True) else 0
+
+
+def _is_not_zero(a: Polynomial) -> bool:
+    """Whether it is shown not to be zero, which is less than to know its sign."""
+    if not a:
+        return False
+    if _sign(a):
+        return True
+    for claim in _given:
+        if claim.kind == "!=" and set(claim.of.top) == set(a):
+            if len({claim.of.top[m] / a[m] for m in a}) == 1:
+                return True
+    if len(a) > 1:
+        return False
+    [monomial] = a
+    if len(monomial) == 1 and monomial[0][1] == 1:
+        square = _names[monomial[0][0]].square
+        return square is not None and _is_not_zero(square)
+    return all(_is_not_zero({((x, 1),): Fraction(1)}) for x, _ in monomial)
+
+
+def _is_defined(formula: Unknown) -> bool:
+    """Whether it has a value in every case that is open now: no division by zero, no bad root.
+
+    That was checked where it was made, but what was given there may no longer be given.
+    """
+    for key, power in formula.below.items():
+        if _sign(dict(key)) <= 0 and (power % 2 or not _is_not_zero(dict(key))):
+            return False
+    return all(
+        name.sure or name.square is None or _shown(name.square, False)
+        for name in _all_names_in(formula.top, *(dict(key) for key in formula.below))
+    )
+
+
+class Claim:
+    """A comparison of formulas: that one is above zero, at least zero, zero, or not zero.
+
+    Asking whether it is true asks for a proof. It is true if it holds in every case, false if it
+    fails in every case, and otherwise a `ChemError`, as nobody can tell.
+    """
+
+    __slots__ = ("kind", "of")
+
+    def __init__(self, of: Unknown, kind: str) -> None:
+        """Claim that `of` is `kind` zero."""
+        self.of, self.kind = of, kind
+
+    def facts(self) -> list[_Fact]:
+        """What follows for the top of the formula, if this is given."""
+        if self.kind == "!=":
+            return []
+        facts = [_Fact(self.of.top, self.kind == ">")]
+        if self.kind == "==":
+            facts.append(_Fact(add({}, self.of.top, -1), False))
+        return facts
+
+    def opposite(self) -> "Claim":
+        """What is true where this is not."""
+        if self.kind in ("==", "!="):
+            return Claim(self.of, "!=" if self.kind == "==" else "==")
+        return Claim(-self.of, ">=" if self.kind == ">" else ">")
+
+    def holds(self, hints: Sequence[Polynomial] = ()) -> bool:
+        """Whether a proof was found that covers every case."""
+        if not _is_defined(self.of):
+            raise ChemError(
+                f"'{self}' divides by what could be zero, or takes a root of what could be below "
+                "it; what was given where it was made is no longer given here"
+            )
+        top = self.of.top
+        if self.kind == "!=":
+            return _is_not_zero(top)
+        if self.kind == "==":
+            return not top or (
+                _shown(top, False, hints) and _shown(add({}, top, -1), False, hints)
+            )
+        return _shown(top, self.kind == ">", hints)
+
+    def __bool__(self) -> bool:
+        if self.holds():
+            return True
+        if self.opposite().holds():
+            return False
+        raise _not_shown(self)
+
+    def __str__(self) -> str:
+        return f"{self.of} {self.kind} 0"
+
+    __repr__ = __str__
+
+
+def _not_shown(claim: Claim) -> ChemError:
+    case = _a_case([*_given, claim.opposite()])
+    if case is not None:
+        return ChemError(f"'{claim}' does not hold in every case: it fails for {_spoken(case)}")
+    return ChemError(
+        f"cannot show '{claim}' for every case. It may still be true: split it into smaller steps, "
+        "or name what helps with show(claim, using=[...])"
+    )
+
+
+# --- Single cases, to see that something can be true. ---
+
+_Case = dict[int, Fraction]
+_SIZES = [Fraction(n) for n in (1, 2, 3, 5, 10, 100, 1000)]
+_SIZES += [1 / n for n in _SIZES[1:]]
+
+
+def _value(formula: Unknown, case: _Case) -> Quantity:
+    """The formula in one case, in base units and without a name for its unit."""
+    from chemlean.functions import sqrt  # It builds on this module.
+
+    def of(a: Polynomial) -> Quantity:
+        total = Quantity(Fraction(0))
+        for monomial, number in a.items():
+            part = Quantity(number)
+            for x, n in monomial:
+                square = _names[x].square
+                part = part * (Quantity(case[x]) if square is None else sqrt(of(square))) ** n
+            total = total + part
+        return total
+
+    result = of(formula.top)
+    for key, power in formula.below.items():
+        result = result / of(dict(key)) ** power
+    return result
+
+
+def _is_met(claims: Sequence[Claim], case: _Case) -> bool:
+    """Whether all hold in this case, beyond doubt."""
+    try:
+        for claim in claims:
+            value = _value(claim.of, case)
+            good = {
+                ">": lambda v: v > 0,
+                ">=": lambda v: v >= 0,
+                "==": lambda v: v == 0,
+                "!=": lambda v: v != 0,
+            }[claim.kind](value)
+            if not good:
+                return False
+    except ChemError:
+        return False
+    return True
+
+
+def _a_case(claims: Sequence[Claim]) -> _Case | None:
+    """One case in which all of these hold, if a few hundred tries find one."""
+    names = [
+        name
+        for name in _all_names_in(
+            *(a for c in claims for a in (c.of.top, *(dict(key) for key in c.of.below)))
+        )
+        if name.square is None
+    ]
+    chance = random.Random(0)
+    for _ in range(400):
+        case = {}
+        for name in names:
+            size = chance.choice(_SIZES)
+            if name.above is None:
+                size *= chance.choice((1, -1, 0))
+            case[name.number] = size + (name.above or 0)
+        if _is_met(claims, case):
+            return case
+    return None
+
+
+def _spoken(case: _Case) -> str:
+    return ", ".join(f"{_names[x].text} = {value}" for x, value in case.items())
+
+
+# --- What a program uses. ---
+
+
+def unknown(name: str, unit: str = "", above: object = None) -> Unknown:
+    """A number that nobody has chosen, so that what is shown with it holds for every one.
+
+    `above` is a bound that it is always above, such as 0 for a mass:
+
+        m = unknown("m", "kg", above=0)
+        assert m + 1 / m * quantity("1 kg^2") >= quantity("2 kg")
+    """
+    size = parse_unit(unit)
+    least = None
+    if above is not None:
+        bound = as_quantity(above)
+        if bound is None or bound.ball is not None:
+            raise ChemError(f"'above' has to be an exact number, not {above!r}")
+        if bound.dimension == _PLAIN:
+            bound = bound * size
+        if bound.dimension != size.dimension:
+            raise ChemError(f"'above' has another unit than {name}, which is in '{unit}'")
+        least = bound.value
+    if not isinstance(name, str) or not name.strip():
+        raise ChemError('give an unknown a name to print, as in unknown("x", "m")')
+    _names.append(_Name(len(_names), name, size.dimension, least))
+    top: Polynomial = {((len(_names) - 1, 1),): Fraction(1)}
+    return Unknown(top, {}, size.dimension, least is not None and least >= 0)
+
+
+def _as_claims(claims: Sequence[object], word: str) -> list[Claim]:
+    for claim in claims:
+        if claim is False or not isinstance(claim, Claim | bool):
+            raise ChemError(f"{word} takes comparisons of unknowns, such as x > 0, not {claim!r}")
+    return [claim for claim in claims if isinstance(claim, Claim)]
+
+
+@contextmanager
+def given(*claims: object, example: Sequence[object] = ()) -> Iterator[None]:
+    """Assume something inside the `with` block, such as `with given(x > y):`.
+
+    From what can never be true, anything follows. So at least one case has to meet all that is
+    given. It is looked for, and `example=[x == 2, y == 1]` names one if none is found.
+    """
+    added = _as_claims(claims, "given")
+    before = len(_given)
+    _given.extend(added)
+    try:
+        if not _has_a_case(_as_claims(example, "example")):
+            raise ChemError(
+                f"no case was found in which {' and '.join(f"'{c}'" for c in _given)}. If there is "
+                "one, name it with example=[x == 2, ...], with a number for each unknown"
+            )
+        yield
+    finally:
+        del _given[before:]
+
+
+def _has_a_case(example: list[Claim]) -> bool:
+    if not example:
+        return _a_case(_given) is not None
+    case: _Case = {}
+    for claim in example:
+        names = _names_in(claim.of.top)
+        if claim.kind != "==" or len(names) != 1 or names[0].square or claim.of.below:
+            raise ChemError(f"an example names one number at a time, as in x == 2, not '{claim}'")
+        alone = ((names[0].number, 1),)
+        if set(claim.of.top) - {alone, ONE}:
+            raise ChemError(f"an example names one number at a time, as in x == 2, not '{claim}'")
+        case[names[0].number] = -claim.of.top.get(ONE, Fraction(0)) / claim.of.top[alone]
+    for name in _all_names_in(*(a for c in _given for a in (c.of.top, *map(dict, c.of.below)))):
+        if name.square is None and name.number not in case:
+            raise ChemError(f"the example gives no number for {name.text}")
+    above = (_names[x].above for x in case)
+    if not all(low is None or value > low for low, value in zip(above, case.values(), strict=True)):
+        return False
+    return _is_met(_given, case)
+
+
+def show(claim: object, using: Sequence[object] = ()) -> bool:
+    """Show a claim for every case, with help for the search.
+
+    `using` holds formulas whose squares may help, and claims that are shown first:
+
+        show(x**2 + x * y + y**2 >= 0, using=[2 * x + y, y])
+    """
+    if isinstance(claim, bool):
+        return claim
+    if not isinstance(claim, Claim):
+        raise ChemError(f"show takes a comparison of unknowns, such as x > 0, not {claim!r}")
+    helpers, before = [], len(_given)
+    try:
+        for hint in using:
+            if isinstance(hint, Unknown):
+                if not _is_defined(hint):
+                    raise ChemError(f"{hint} may divide by zero, so it cannot help")
+                helpers.append(hint.top)
+                continue
+            for step in _as_claims([hint], "using"):
+                if not step.holds():
+                    raise _not_shown(step)
+                _given.append(step)
+        if not claim.holds(helpers):
+            raise _not_shown(claim)
+    finally:
+        del _given[before:]
+    return True
+
+
+def _rates(rates: object) -> dict[int, Unknown]:
+    found = {}
+    pairs = list(rates) if isinstance(rates, list | tuple) else [rates]
+    time = None
+    for pair in pairs:
+        if not isinstance(pair, tuple) or len(pair) != 2 or not isinstance(pair[0], Unknown):
+            raise ChemError("say how each unknown changes as pairs, such as [(place, speed)]")
+        one, rate = pair[0], _formula(pair[1])
+        names = _names_in(one.top)
+        if rate is None or len(names) != 1 or names[0].square or one.below:
+            raise ChemError(f"only a single unknown has a rate of its own, and not {one}")
+        if dict(one.top) != {((names[0].number, 1),): Fraction(1)}:
+            raise ChemError(f"only a single unknown has a rate of its own, and not {one}")
+        if names[0].number in found:
+            raise ChemError(f"{one} has two rates")
+        if rate.top:
+            unit = tuple(a - b for a, b in zip(one.dimension, rate.dimension, strict=True))
+            if time not in (None, unit):
+                raise ChemError(f"the rate of {one} is for another unit of time than the others")
+            time = unit
+        found[names[0].number] = rate
+    return found
+
+
+def change(formula: object, rates: object) -> Unknown:
+    """How fast a formula changes, if each unknown changes at the rate that is given for it.
+
+    `rates` is a list of pairs, such as `[(place, speed), (speed, force / mass)]`. An unknown that
+    is not in it stays the same.
+    """
+    value = _formula(formula)
+    if value is None:
+        raise ChemError(f"change takes a formula, not {formula!r}")
+    return value.change(_rates(rates))
+
+
+def lasts(rates: object, always: Sequence[object], never_falls: Sequence[object] = ()) -> bool:
+    """Show that something true at the start stays true for as long as the motion goes on.
+
+    `rates` says how the unknowns change. `always` holds claims with `>`, and `never_falls` claims
+    with `>=`. If all are true at the start, then they are true at every later time. This shows:
+
+    1. While every claim in `always` is true, what is in `never_falls` does not fall: its change is
+       at least zero. Each may build on those before it.
+    2. If every claim in `always` were only just true, with `>=` for `>`, then those in `never_falls`
+       would make it true with room to spare.
+
+    **Why that is enough.** Take the first time at which a claim in `always` is not true. Until
+    then nothing in `never_falls` fell, so each is still true at that time, as it changes without a
+    jump. At that time those in `always` are at least just true, for the same reason. So by 2 they
+    are true, and there is no such time.
+
+    What is given and has an unknown that changes is not used, as it may be true only at the start.
+    """
+    changing = _rates(rates)
+    strict, weak = _as_claims(always, "always"), _as_claims(never_falls, "never_falls")
+    if any(c.kind != ">" for c in strict) or any(c.kind != ">=" for c in weak):
+        raise ChemError("`always` takes claims with > or <, and `never_falls` those with >= or <=")
+    before = _given[:]
+    _given[:] = [
+        claim
+        for claim in before
+        if not any(
+            name.number in changing
+            for name in _all_names_in(claim.of.top, *map(dict, claim.of.below))
+        )
+    ]
+    fixed = _given[:]
+    try:
+        _given.extend(strict)
+        for claim in weak:
+            rate = Claim(claim.of.change(changing), ">=")
+            if not _is_defined(claim.of) or not rate.holds():
+                raise ChemError(f"cannot show that '{claim}' does not fall: its change is {rate.of}")
+            _given.append(claim)
+        _given[:] = fixed + [Claim(claim.of, ">=") for claim in strict]
+        waiting = [*weak, *strict]
+        while waiting:
+            # At that one time, a formula may divide by what has just become zero.
+            settled = [
+                claim
+                for claim in waiting
+                if _is_defined(claim.of) and (claim.kind == ">=" or claim.holds())
+            ]
+            if not settled:
+                raise ChemError(f"cannot show that '{waiting[-1]}' lasts")
+            _given.extend(settled)
+            waiting = [claim for claim in waiting if not any(claim is one for one in settled)]
+    finally:
+        _given[:] = before
+    return True

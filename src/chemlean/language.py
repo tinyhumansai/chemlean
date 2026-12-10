@@ -251,6 +251,8 @@ def theorem(claim: Callable[[], bool]) -> Theorem:
     name = claim.__name__
     with gather(f"theorem '{name}'", body_of(claim)) as evidence:
         result = claim()
+        if isinstance(result, Claim):
+            result = bool(result)
     if not isinstance(result, bool):
         raise TheoremError(f"theorem '{name}' must return True or False, not {result!r}")
     if not result:

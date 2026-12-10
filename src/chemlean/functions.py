@@ -249,6 +249,8 @@ def sqrt(x: object) -> Quantity:
 
     The root of a perfect square is exact.
     """
+    if isinstance(x, OwnArithmetic) and (root := x.square_root()) is not None:
+        return root  # type: ignore[return-value]  # It stands in for one everywhere.
     square = as_quantity(x)
     if square is None:
         raise ChemError(f"cannot take sqrt of {x!r}: it is not an exact number or quantity")

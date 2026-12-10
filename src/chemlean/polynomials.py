@@ -85,8 +85,6 @@ def solve_nonnegative(
         """Raise the total gain as far as it goes. `gain` is for each column, outside ones first."""
         while True:
             prices = [gain[b] if b < width else Fraction(-1) for b in basis]
-            if not any(b >= width for b in basis):
-                prices = [gain[b] for b in basis]
             entering = next(
                 (
                     j

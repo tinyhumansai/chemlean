@@ -218,6 +218,8 @@ def _check_assertion(
     code = compile(ast.Expression(statement.test), filename, "eval")
     with gather(f"assert {claim}", code) as evidence:
         answer = eval(code, namespace)
+        if isinstance(answer, Claim):
+            answer = bool(answer)
     if not isinstance(answer, bool):
         raise TheoremError(f"'assert {claim}' must be True or False, not {answer!r}")
     if not answer:
