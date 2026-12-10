@@ -93,6 +93,13 @@ def proportional(first, second):
     return crossed and not all(nothing(x) for x in a) and not all(nothing(x) for x in b)
 
 
+def fidelity(first, second):
+    """How much two states are alike: 1 if they are the same state, 0 if they never overlap."""
+    ((found,),) = (first.dagger @ second).rows
+    both = [(x.dagger @ x).rows[0][0].re for x in (first, second)]
+    return found.probability / (both[0] * both[1])
+
+
 def _scale(gate):
     return (gate @ gate.dagger).rows[0][0]
 
@@ -532,24 +539,12 @@ _dense_capacity = measured("1.630(6)", "Barreiro et al., arXiv 1009.5128: 1.630(
 @theorem
 def teleportation_beats_measuring_in_theory_and_falls_short_in_the_lab():
     poles = [state(1, 0), state(0, 1), state(1, 1), state(1, -1), state(1, _i), state(1, -_i)]
-    # Measure along z and resend: fidelity is the chance of the state found, times its chance to be that.
+    # Measure along z and resend what was found: the fidelity is the chance of the state found.
     classical = sum(sum(c * c for c in chances(psi)) for psi in poles) / 6
-    quantum = (
-        sum(
-            min(
-                _superposition.overlap(
-                    _superposition.normalized({0: entries(f)[0], 1: entries(f)[1]}),
-                    _superposition.normalized({0: entries(psi)[0], 1: entries(psi)[1]}),
-                ).probability
-                for *_, f in teleport(psi)
-            )
-            for psi in poles
-        )
-        / 6
-    )
+    quantum = sum(fidelity(f, psi) for psi in poles for *_, f in teleport(psi)) / 4 / 6
     return (
         classical == exact("2/3")
-        and agrees(quantum, 1)
+        and quantum == 1
         and _teleport_fidelity < 1
         and agrees(_teleport_fidelity, classical)
     )
