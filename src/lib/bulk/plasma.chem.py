@@ -94,7 +94,7 @@ def _pull_back_a_slab(density):
 def plasma_period(density):
     """Electrons pulled back from the ions swing at the plasma frequency, whatever the size.
 
-    The electrons are cold: warm ones also carry the swing along as a wave, which this leaves out.
+    Cold electrons: warm ones also carry the swing along as a wave, which this leaves out.
     """
     return 2 * pi / plasma_frequency(density)
 
@@ -103,7 +103,7 @@ def plasma_period(density):
 def radio_reflection(reflected, frequency, peak_density):
     """A wave sent up is turned back exactly when its frequency is below the plasma frequency.
 
-    Approximate: it leaves out the field of the Earth and collisions, which absorb waves.
+    Approximate: it leaves out the Earth's field and collisions, which absorb waves.
     """
     return reflected == (2 * pi * frequency < plasma_frequency(peak_density))
 
@@ -148,7 +148,7 @@ def saha_equation(share, density, temperature):
 
 
 _BARYONS = measured("0.02237(15)", _PLANCK)  # Omega_b h^2, where h is the Hubble rate over 100.
-_HELIUM_SHARE = exact("0.2454")  # Planck 2018 VI: the helium mass fraction from nucleosynthesis.
+_HELIUM_SHARE = exact("0.2454")  # Planck 2018 VI: the helium mass fraction (nucleosynthesis).
 _FLAT_AT_UNIT_H = _expansion.critical_density(quantity("100 km/s") / _expansion.megaparsec)
 
 
@@ -266,7 +266,7 @@ def a_charge_is_shielded_within_a_seventh_of_a_millimetre_at_the_centre_of_jet()
 
     return (
         quantity("0.137 mm") < reach < quantity("0.138 mm")
-        and debye_number(_JET_ELECTRONS, temperature) > exact("4e8")
+        and exact("4.4e8") < debye_number(_JET_ELECTRONS, temperature) < exact("4.5e8")
         and debye_shielding(shielded, _e, far, _JET_ELECTRONS, temperature)
         and not debye_shielding(shielded * 20, _e, far, _JET_ELECTRONS, temperature)
         and agrees(_calculus.slope(cloud, far, 2), cloud(far) / reach**2)

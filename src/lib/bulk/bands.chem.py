@@ -21,9 +21,6 @@ _identical, _solids = use("identical_particles"), use("solids")
 _schrodinger, _calculus = use("schrodinger"), use("calculus")
 _electron = use("particles").electron
 _eV, _room = quantity("1 eV"), quantity("300 K")
-_IOFFE = (
-    "Ioffe Institute NSM Archive, Silicon, http://www.ioffe.ru/SVA/NSM/Semicond/Si/bandstr.html"
-)
 _PV = "PVEducation, Intrinsic Carrier Concentration, https://www.pveducation.org"
 
 
@@ -117,10 +114,8 @@ def _levels(cells, hop_inside, hop_between):
 
 
 def conducts(levels, electrons):
-    """Whether electrons that fill the lowest levels, two in each, move under a weak push.
-
-    That is so if the highest filled level is half full, or touches the empty one above it.
-    """
+    """Whether electrons filling the lowest levels, two each, move under a weak push: if the top
+    level is half full, or touches the empty one above it."""
     if not 0 <= electrons <= 2 * len(levels):
         raise ChemError(f"{len(levels)} levels cannot hold {electrons} electrons")
     full = electrons // 2
@@ -129,9 +124,9 @@ def conducts(levels, electrons):
 
 
 def chain_conducts(electrons_per_cell, hop_inside, hop_between):
-    """Whether a ring of four cells conducts, with two atoms and these electrons in each cell.
+    """Whether a ring of four cells of two atoms conducts, with these electrons to a cell.
 
-    Its half-filled level is a degenerate pair, so a gap that is only a level's size cannot show.
+    A ring of four has a degenerate half-filled level, so a finite-size gap cannot pass for a gap.
     """
     return conducts(_levels(4, hop_inside, hop_between), 4 * electrons_per_cell)
 
@@ -281,11 +276,10 @@ def junction_voltage(voltage, temperature, acceptors, donors, intrinsic, states)
 
 
 def _levels_on_both_sides(temperature, acceptors, donors, electron_states, hole_states, gap):
-    """Find the filling level on each side of a junction, and take the difference.
+    """Find the filling level on each side of a junction by bisection, and take the difference.
 
-    On a side with a net doping, the level is the one where electrons minus holes equal it. It is
-    found by bisection, with e^((level - gap) / kT) states filled in the conduction band and
-    e^(-level / kT) emptied in the valence band. Each step is certain, so the answer is bounded.
+    The level is where electrons in the conduction band, Nc e^((level - gap) / kT), minus holes in
+    the valence band, Nv e^(-level / kT), equal the net doping. Each step is certain.
     """
     kt, top = thermal_voltage(temperature).to("V"), gap.to("eV")
 
@@ -344,7 +338,8 @@ def forward_voltage(current, saturation, temperature):
     return thermal_voltage(temperature) * log(current / saturation + 1)
 
 
-# Silicon: valley masses 0.98 and 0.19, and 0.81 for the holes (_IOFFE).
+# Silicon, from the Ioffe Institute NSM Archive, http://www.ioffe.ru/SVA/NSM/Semicond/Si/bandstr.html:
+# masses 0.98 and 0.19 for the long and short ends of each of 6 valleys, and 0.81 for holes.
 _ml, _mt = exact("0.98"), exact("0.19")
 _electrons_si = valley_mass(6, _ml, _mt) * _electron.mass
 _holes_si = exact("0.81") * _electron.mass
@@ -433,6 +428,7 @@ def odd_cells_conduct_and_even_cells_insulate():
         and agrees(alternating_gap(near, far), quantity("2 eV"))
         and _identical.is_fermion(_electron)
         and not _identical.exclusion([2])
+        and conducts(_levels(4, near, far), 5)
         and chain_conducts(2, near, near)
         and not counting.applies(2, near, near, True)
     )

@@ -240,7 +240,12 @@ _helium = _isotopes.isotope(He, 4).mass
 _rb_lifetime = measured("26.2348(77) ns", _STECK)
 _na_lifetime = measured("16.2492(77) ns", _STECK_NA)
 _rb_wavelength = measured("780.241209686(13) nm", _STECK)
-_VASILIEV = "Vasiliev, arXiv:1101.1229, section 3.1.2 (quoting the measured density and lambda point)"
+_VASILIEV = (
+    "Vasiliev, arXiv:1101.1229, section 3.1.2 (quoting the measured density and lambda point)"
+)
+_NIST = "Rolston, NIST SP 958, https://nvlpubs.nist.gov/nistpubs/sp958-lide/html/331-333.html"
+_chu_molasses = measured("240(1) uK", _NIST + ": Bell Laboratories sodium molasses")
+_lett_molasses = measured("40(1) uK", _NIST + ": NBS sodium molasses, six times lower")
 _helium_density = measured("0.145(1) g cm^-3", _VASILIEV) / _helium
 _lambda_point = measured("2.172(1) K", _VASILIEV)
 
@@ -314,8 +319,10 @@ def the_cloud_at_the_edge_of_the_first_condensate_had_a_ninth_of_the_ideal_phase
     rounded numbers. The ideal gas says there is no condensate here, so nature and the formula
     disagree by a factor of 9 or so, unless the size of the cloud was off by about 2.
     """
-    density = measured("2.6(1)e12 cm^-3", _ANDERSON + ", p. 200: number density of the 4.25 MHz cloud")
-    temperature = measured("170(1) nK", _ANDERSON + ", p. 200: temperature of the 4.25 MHz cloud")
+    density = measured(
+        "2.6(1)e12 cm^-3", _ANDERSON + ", text: number density of the 4.25 MHz cloud"
+    )
+    temperature = measured("170(1) nK", _ANDERSON + ", text: temperature of the 4.25 MHz cloud")
     start = phase_space_density(density, _rubidium, temperature)
     return (
         quantity("0.15") < start < quantity("0.5")
@@ -354,8 +361,11 @@ def one_photon_of_recoil_is_362_nanokelvin_for_rubidium():
 
 @theorem
 def sodium_atoms_cooled_below_the_doppler_floor():
-    """Sodium has a floor of 235 uK. Chu's group saw 240 uK, which they later blamed on stray
-    magnetic fields. Lett's group saw about 40 uK, six times lower (NIST SP 958, Rolston)."""
+    """Sodium has a floor of 235 uK. Chu's group saw 240 uK, in accord with Doppler theory.
+
+    Lett's group saw 40 uK, six times lower than the theory's limit (NIST SP 958, Rolston).
+    Each number is given to two digits in the source, so one unit of the last is its error.
+    """
     floor = doppler_limit(_na_lifetime)
     return (
         abs(floor - quantity("235.03 uK")) < quantity("0.5 uK")
@@ -379,8 +389,12 @@ def helium_flows_below_60_metres_a_second():
         quantity("240 m/s"),
     )
     speed = landau_speed(spectrum)
+    seen = measured(
+        "60(1) m/s", "Varoquaux, arXiv:cond-mat/0611405: v_L about 60 m/s at low pressure"
+    )
     return (
         quantity("57 m/s") < speed < quantity("61 m/s")
+        and agrees(seen, speed)
         and landau_criterion(quantity("30 m/s"), spectrum, False)
         and landau_criterion(quantity("70 m/s"), spectrum, True)
         and not landau_criterion(quantity("70 m/s"), spectrum, False)
