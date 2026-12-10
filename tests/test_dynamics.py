@@ -103,3 +103,124 @@ def test_the_golden_rule_is_refused_outside_its_range(evolution: Any) -> None:
     for case in (("1/2", "1", "4"), ("1/2", "1", "1/10"), ("9/8", "1", "1/2")):
         with pytest.raises(ChemError, match="does not cover this case"):
             evolution.chance_to_stay(*(exact(x) for x in case))
+
+
+@pytest.mark.parametrize("time", ["3", "10", "30"])
+def test_an_uncertain_energy_spoils_the_state_only_in_step_with_time(
+    m: Any, evolution: Any, time: str
+) -> None:
+    """Two energies that differ by d lead to states that differ by at most d times the time.
+
+    Both ends of the range must still lie within the stated error.
+    """
+    (least, most), off = (exact("0.997"), exact("1.003")), exact("0.003")
+    strength = (least + most) / 2 + off * measured("0(1)", "a test") / 3
+    x = evolution.evolved(m.column(1, 0), m.pauli_x * strength, exact(time)).rows[0][0].re
+    assert x.measured
+    assert x.error < exact("1.01") * strength.error * exact(time) + exact("1e-20")
+    for end in (strength.least, strength.most):
+        assert abs(x - cos(end * exact(time))).least <= 0
+
+
+def test_an_uncertain_time_counts_like_an_uncertain_energy(m: Any, evolution: Any) -> None:
+    time = measured("10.000(1)", "a test")
+    x = evolution.evolved(m.column(1, 0), m.pauli_x, time).rows[0][0].re
+    assert x.measured and x.error < exact("1.01") * time.error
+    for end in (time.least, time.most):
+        assert abs(x - cos(end)).least <= 0
+
+
+def test_a_hopeless_energy_still_gives_a_number_of_the_right_size(m: Any, evolution: Any) -> None:
+    """Whatever the energy is, no state is longer than it was, so no error exceeds twice that."""
+    strength = measured("1.0(1)", "a test")
+    x = evolution.evolved(m.column(1, 0), m.pauli_x * strength, exact(300)).rows[0][0].re
+    assert x.error < exact("2.001")
+
+
+def test_hbar_is_above_zero(m: Any, evolution: Any) -> None:
+    """With hbar below zero, time would silently run backwards."""
+    for hbar in (0, -1, quantity("-1 J s")):
+        with pytest.raises(ChemError, match="hbar is above zero"):
+            evolution.evolved(m.column(1, 0), m.pauli_x, exact(1), hbar)
+        with pytest.raises(ChemError, match="hbar is above zero"):
+            evolution.changing(m.pauli_x, m.pauli_z, hbar)
+
+
+def test_states_and_energies_are_matrices(m: Any, evolution: Any) -> None:
+    for state, energy in (([1, 0], m.pauli_x), (m.column(1, 0), [[0, 1], [1, 0]])):
+        with pytest.raises(ChemError, match=r"a `Matrix`, as made by `matrices`"):
+            evolution.evolved(state, energy, exact(1))
+    with pytest.raises(ChemError, match=r"a `Matrix`, as made by `matrices`"):
+        evolution.change([[0, 1], [1, 0]], exact(1))
+
+
+def test_a_crowd_needs_levels_that_are_apart(evolution: Any) -> None:
+    for spacing in (exact(0), exact(-1)):
+        assert not evolution.chance_to_stay.applies(HALF, spacing, exact(1))
+        with pytest.raises(ChemError, match="does not cover this case"):
+            evolution.chance_to_stay(HALF, spacing, exact(1))
+
+
+def test_the_sweep_formula_holds_up_to_the_edge_of_its_range(evolution: Any) -> None:
+    for case in ((exact(1), exact("0.912")), (exact("1/100"), exact(1))):
+        assert evolution.chance_to_jump.gap(*case) < exact("0.007")
+    assert not evolution.chance_to_jump.applies(exact(1), exact("0.91"))
+
+
+def test_the_bell_curve_holds_up_to_the_edge_of_its_range() -> None:
+    phase_left = use("open_systems").phase_left
+    for links in ((exact("0.316"),) * 10, (exact("0.3"),) * 11, (exact("0.316"),)):
+        assert phase_left.gap(links, exact(1)) < exact("0.009")
+    assert not phase_left.applies((exact("0.317"),) * 10, exact(1))
+    assert not phase_left.applies((), exact(1))
+
+
+def test_times_to_lose_energy_and_phase_are_above_zero() -> None:
+    open_systems, mixed = use("open_systems"), use("mixed_states")
+    rho = mixed.from_arrow(exact(1), exact(0), exact(0))
+    one = exact(1)
+    for bad in (exact(0), exact(-1)):
+        for call in (
+            lambda t: open_systems.times_fit(t, one),
+            lambda t: open_systems.times_fit(one, t),
+            lambda t: open_systems.times_fit(t, 5 * t),
+            lambda t: open_systems.phase_time(t, one),
+            lambda t: open_systems.phase_time(one, t),
+            lambda t: open_systems.relaxed(rho, one, t, one),
+            lambda t: open_systems.relaxed(rho, one, one, t),
+        ):
+            with pytest.raises(ChemError, match="above zero"):
+                call(bad)
+    with pytest.raises(ChemError, match="cannot run backwards"):
+        open_systems.relaxed(rho, exact(-1), one, one)
+    assert mixed.arrow(open_systems.relaxed(rho, exact(0), one, one)) == (1, 0, 0)
+
+
+def test_only_the_state_of_one_qubit_relaxes(m: Any) -> None:
+    open_systems = use("open_systems")
+    with pytest.raises(ChemError, match="not a state"):
+        open_systems.relaxed(m.identity(2), exact(1), exact(1), exact(1))
+    with pytest.raises(ChemError, match="one qubit"):
+        open_systems.relaxed(m.identity(3) / 3, exact(1), exact(1), exact(1))
+
+
+def test_the_length_of_a_state_does_not_change_its_averages() -> None:
+    """Only the direction of a state has a meaning, so half of one is as uncertain as all of it."""
+    ladder = use("ladder_states")
+    short = ladder.scaled(ladder.quanta(0), HALF)
+    assert ladder.uncertain(short)
+    assert ladder.spread_squared(ladder.placed, short) == HALF
+    assert ladder.average(ladder.counted, ladder.scaled(ladder.quanta(3), 2)) == 3
+    for nothing in ({}, {0: turn(0) * 0}):
+        with pytest.raises(ChemError, match="nothing is in this state"):
+            ladder.uncertain(nothing)
+
+
+def test_quanta_are_whole() -> None:
+    with pytest.raises(ChemError, match="no states with 1/2 quanta"):
+        use("ladder_states").quanta(HALF)
+
+
+def test_a_way_has_corners() -> None:
+    with pytest.raises(ChemError, match="at least two corners"):
+        use("geometric_phase").way_sum([], exact(1))
