@@ -500,15 +500,19 @@ def _earth_as_a_loop(size):
     """A small loop whose moment is Earth's dipole, as the field at its equator says (B0).
 
     Its radius is `size`, and the current follows from the moment m = 4 pi a^3 B / mu.
-    Returns the field on its axis and in its plane, at the Earth's radius.
+    Returns the field on its axis and in its plane, at the Earth's radius, and their ratio, which
+    does not depend on the current or its error.
     """
     moment = 4 * pi * _earth_radius**3 * _dipole_term / _mu
     current = moment / (pi * size**2)
     nothing = 0 * size
     pieces = ring_pieces(size, 48)
-    pole = field_of_pieces(current, pieces, (nothing, nothing, _earth_radius))[2]
-    equator = field_of_pieces(current, pieces, (_earth_radius, nothing, nothing))[2]
-    return pole, abs(equator)
+    # The pieces nearly cancel, and all carry the one current. Its error is the same for all, so
+    # the sum is done for 1 A and scaled once. Otherwise the error would count once for each piece.
+    up = field_of_pieces(_AMPERE, pieces, (nothing, nothing, _earth_radius))[2]
+    side = field_of_pieces(_AMPERE, pieces, (_earth_radius, nothing, nothing))[2]
+    share = current / _AMPERE
+    return up * share, abs(side) * share, up / abs(side)
 
 
 @theorem
@@ -523,18 +527,13 @@ def a_loop_with_the_moment_of_the_earth_has_a_field_in_the_range_of_the_surface(
     100 km radius is not a point (it is off by 0.07%).
     """
     size = quantity("100 km")
-    pole, equator = _earth_as_a_loop(size)
-    # The ratio does not depend on the current, so it is worked out with 1 A, and the error of
-    # the coefficients, which is in `pole` and `equator` alike, does not blur it.
-    nothing, pieces = 0 * size, ring_pieces(size, 48)
-    up = field_of_pieces(_AMPERE, pieces, (nothing, nothing, _earth_radius))[2]
-    side = abs(field_of_pieces(_AMPERE, pieces, (_earth_radius, nothing, nothing))[2])
+    pole, equator, ratio = _earth_as_a_loop(size)
     return (
         pole < _strongest
         and equator > _weakest
         and 2 * pole > _strongest
         and equator / 2 < _weakest
-        and abs(up / side - 2) < exact("0.005")
+        and abs(ratio - 2) < exact("0.005")
     )
 
 
