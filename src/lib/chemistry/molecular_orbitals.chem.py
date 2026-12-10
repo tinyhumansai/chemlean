@@ -142,7 +142,7 @@ class Molecule:
     def _search(self, rounds):
         """Let the orbitals settle in the field of all electrons. This is only a guess."""
         table = self.integrals
-        fields, before = self._fields(self._start()), None
+        fields, before, tried = self._fields(self._start()), None, []
         for _ in range(rounds):
             found = [_variation.states(fields[0], table.overlaps)]
             same = self.filled[0] == self.filled[1]
@@ -151,13 +151,38 @@ class Molecule:
             self.shapes = [
                 [shape for _, shape in kept[:n]] for kept, n in zip(found, self.filled, strict=True)
             ]
-            new = self._fields([self._cloud(shapes) for shapes in self.shapes])
-            fields = [_atoms.mixed(x, y) for x, y in zip(new, fields, strict=True)]
+            clouds = [self._cloud(shapes) for shapes in self.shapes]
+            new = self._fields(clouds)
+            fields = self._mixed(tried, new, clouds)
             self.fields = fields
             total = sum(sum(some[:n]) for some, n in zip(self.levels, self.filled, strict=True))
-            if before is not None and abs(total - before) < _ONE >> 17:
+            self.settled = before is not None and abs(total - before) < _ONE >> 17
+            if self.settled:
                 break
             before = total
+
+    def _mixed(self, tried, fields, clouds):
+        """The best mixture of the last fields, as far as one can tell (Pulay, 1982).
+
+        Once settled, a cloud F P S equals S P F: its field only turns it within itself. The
+        mixture is the one for which the difference of the two, mixed in the same way, is
+        smallest. Taking the last field as it is can go back and forth for ever.
+        """
+        size = range(self.integrals.count)
+        wrong = []
+        for field, cloud in zip(fields, clouds, strict=True):
+            half = _product(field, _product(cloud, self.integrals.overlaps))
+            wrong += [half[i][j] - half[j][i] for i in size for j in range(i)]
+        tried.append((fields, wrong))
+        del tried[:-_KEPT]
+        shares = _smallest([some for _, some in tried])
+        return [
+            [
+                [sum(map(int.__mul__, shares, xs)) >> _BITS for xs in zip(*rows, strict=True)]
+                for rows in zip(*(some[spin] for some, _ in tried), strict=True)
+            ]
+            for spin in range(2)
+        ]
 
     def _start(self):
         """For each spin, the clouds of the separate atoms, for half of the electrons.
@@ -268,6 +293,41 @@ class Molecule:
 
 
 _WHOLE = [(_ONE, 0)]
+_KEPT = 6  # How many of the last fields are mixed.
+
+
+def _product(a, b):
+    columns = list(zip(*b, strict=True))
+    return [[sum(map(int.__mul__, x, y)) >> _BITS for y in columns] for x in a]
+
+
+def _smallest(lists):
+    """Shares that add up to 1, for which the mixture of these lists is smallest, in steps.
+
+    Only a guess. Lists that say nothing new get no share.
+    """
+    n = len(lists)
+    rows = [[exact(sum(map(int.__mul__, x, y))) for y in lists] for x in lists]
+    # Each product gets the same push (Lagrange), whose size then follows from the sum.
+    shares, left = [exact(0)] * n, [[*row, exact(1)] for row in rows]
+    for k in reversed(range(n)):
+        pivot = left[k][k]
+        # The newest go first. One that the others nearly make up is left out.
+        if pivot * 10**20 <= rows[k][k] or not pivot:
+            for row in left:
+                row[k] = exact(0)
+            left[k] = [exact(0)] * (n + 1)
+            continue
+        left[k] = [x / pivot for x in left[k]]
+        for i in range(n):
+            if i != k and left[i][k]:
+                times = left[i][k]
+                left[i] = [x - times * y for x, y in zip(left[i], left[k], strict=True)]
+    shares = [row[n] for row in left]
+    total = sum(shares)
+    if not total:
+        return [0] * (n - 1) + [_ONE]
+    return [round(x / total * _ONE) for x in shares]
 
 
 def steps(length):
