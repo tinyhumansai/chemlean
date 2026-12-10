@@ -27,8 +27,10 @@ def levels(particle, g, field):
     """The energies of a particle in a magnetic field, from its spin, charge, and mass.
 
     There is one for each direction that its spin can have, from the highest part along the field.
-    The particle is taken to have one elementary charge, as `magneton` does.
+    The particle must have one elementary charge, of either sign, as `magneton` says.
     """
+    if abs(particle.charge) != 1:
+        raise ChemError(f"{particle.name} has charge {particle.charge}, and this needs 1 or -1")
     unit = _magnetic.magneton(particle.mass)
     sign = 1 if particle.charge > 0 else -1
     return [
@@ -48,8 +50,9 @@ def frequency(particle, g, field):
 def turning_rate(g, unit, wave):
     """How fast a wave at the right frequency turns a spin, as an angle per time.
 
-    `wave` is the largest magnetic field of the wave. It shakes along one line. That is the sum of
-    two fields that go around in opposite ways, and only the half that keeps up with the spin counts.
+    `wave` is the largest magnetic field of the wave, which shakes along one line. That is the sum
+    of two fields that go around in opposite ways, and only the one that keeps up with the spin
+    counts. It has half the size.
     """
     return abs(g) * unit * wave / (2 * _hbar)
 
@@ -69,14 +72,14 @@ def _shake_the_spin(strength, share):
 
     Nothing is left out here, and nothing turns along. Time is counted in radians of the spin.
     """
-    total = middle(2 * pi * share / strength)
-    steps = int(total * 40 / middle(2 * pi)) + 1
+    total = middle(2 * pi * share / strength).value
+    steps = int(share / strength * 40) + 1
     step = total / steps
     ar, ai, br, bi = exact(1), exact(0), exact(0), exact(0)
     # Half of the turn around the field goes before the shaking, and half after it.
-    c, s = middle(cos(step / 4)), middle(sin(step / 4))
+    c, s = middle(cos(step / 4)).value, middle(sin(step / 4)).value
     for k in range(steps):
-        push = strength * middle(cos((k + _half) * step)) * step
+        push = strength * middle(cos((k + _half) * step)).value * step
         # For a push this small, three terms of each series are right to 1e-12.
         co, si = 1 - push**2 / 2 + push**4 / 24, push - push**3 / 6 + push**5 / 120
         for turned_ in (True, False, True):
@@ -129,13 +132,13 @@ def same_but_for_a_phase(one, other):
     return _m.same(left, _m.identity(size) * left.rows[0][0]) and _m.unitary(left)
 
 
-def linked(coupling, time):
-    """Two spins whose link shifts each one's frequency by `coupling`, up or down, for a time.
+def linked(rounds):
+    """Two spins whose link shifts each one's frequency by J / 2, up or down, for a time.
 
-    The energy is h J/4 for spins that are alike, and minus that for opposite ones. `time` is in
-    units of 1 / J, so the result is exact.
+    The energy is h J / 4 for spins that are alike, and minus that for opposite ones. `rounds` is
+    J times the time, a plain number, so the result is exact.
     """
-    ahead = turn(coupling * time / 8)
+    ahead = turn(rounds / 4)
     return _m.diagonal(ahead.conjugate, ahead, ahead, ahead.conjugate)
 
 
@@ -261,7 +264,7 @@ def waiting_links_two_spins():
     between two nuclei in a molecule does it in 2.5 ms.
     """
     alone = (_q.phase_by(0, -1 / 4), _q.phase_by(1, -1 / 4))
-    waited = _q.as_matrix(2, *alone) @ linked(1, 2 / 4 * 2)
+    waited = _q.as_matrix(2, *alone) @ linked(1 / 2)
     sign = _q.controlled(_q.sign_flip(1), 0)
     both = (_q.hadamard(1), sign, _q.hadamard(1))
     return same_but_for_a_phase(waited, _q.as_matrix(2, sign)) and _q.circuits_do_the_same(
