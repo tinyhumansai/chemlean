@@ -210,12 +210,13 @@ def each_iodide_that_comes_in_flips_the_hand():
 
     If each exchange flips the hand, it fades twice as fast as atoms exchange. Measured: 1.93 times,
     and 1.5 to 2.6 within the bounds. If the iodide left first, the new one could come from either
-    side, and both would be equally fast. That is ruled out.
+    side, and both would be equally fast. That is ruled out. The exchange is the rougher number: its
+    error of 8% is 24% at three times its size.
     """
     return (
         _hand_after(_right) == _left
-        and agrees(_fading / _exchanging, 2, within=exact("0.57"))
-        and _fading / _exchanging > exact("1.49")
+        and agrees(_fading, 2 * _exchanging, within=quantity("8e-4 L/mol/s"))
+        and _fading > exact("1.49") * _exchanging
     )
 
 
