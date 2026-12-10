@@ -99,7 +99,7 @@ def _follow_hard_ball(orbital, k, a):
     within=exact("1e-5"),
 )
 def hard_ball_tan_shift(orbital, k, a):
-    """A wave of this orbital that meets a hard ball of radius a turns by tan(delta) = j(ka) / n(ka).
+    """A wave of this orbital meets a hard ball of radius a and turns by tan(delta) = j(ka) / n(ka).
 
     The wave must vanish at the surface. For the s-wave this is delta = -ka. The free waves j and n
     are the spherical ones, written with sin and cos.
@@ -151,7 +151,7 @@ def square_well_tan_shift(k, k0, a):
 
 
 def scattering_length(k0, a):
-    """Minus the slope of the s-wave shift at zero energy, for a square well: a (1 - tan(k0 a) / (k0 a))."""
+    """Minus the slope of the s-wave shift at zero energy, for a square well: a (1 - tan(k0 a)/(k0 a))."""
     return a * (1 - sin(k0 * a) / cos(k0 * a) / (k0 * a))
 
 
@@ -450,7 +450,7 @@ def born_follows_a_shallow_well_and_fails_a_deep_one():
         born_shift.applies(near, k, shallow, _nm)
         and born_shift(near, k, shallow, _nm)
         and not born_shift.applies(far, k, deep, _nm)
-        and not born_shift(far, k, deep, _nm)
+        and abs(far - born_tan_shift(k, deep, _nm)) > abs(far)
     )
 
 
@@ -494,7 +494,7 @@ def rutherford_head_on_is_a_sixteenth_of_the_closest_approach_squared():
 
 @theorem
 def a_state_in_a_crowd_decays_at_fermis_golden_rate():
-    """`perturbation` gives the rate that stepping the equation gives, in the range of the formula."""
+    """`perturbation` gives the rate that stepping the equation gives, within its range."""
     link, spacing = quantity("0.4 meV"), quantity("1 meV")
     steady = _perturbation.golden_rule(link, 1 / spacing)
     return (

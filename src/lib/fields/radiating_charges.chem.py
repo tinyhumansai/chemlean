@@ -42,8 +42,38 @@ def _cross(a, b):
     )
 
 
+def _add_up_the_flow(charge_, acceleration):
+    """Fly 1 km out and add up the flow of energy through 128 patches of equal area of a sphere.
+
+    Each patch has the radiation field of an accelerating charge, E = q n x (n x a) / (4 pi eps0
+    c^2 r), and the magnetic field B = n x E / c. The energy flows at E x B / mu0. The sum never
+    uses the formula of Larmor, nor the pattern.
+    """
+    radius, rings, around = quantity("1 km"), 16, 8
+    push = (0 * acceleration, 0 * acceleration, acceleration)
+    scale = charge_ / (4 * pi * _eps * _c**2 * radius)
+    patch = 4 * pi * radius**2 / (rings * around)
+    total = quantity("0 W")
+    for i in range(rings):
+        height = exact(2 * i + 1) / rings - 1
+        width = sqrt(1 - height**2)
+        for j in range(around):
+            turn = 2 * pi * j / around
+            n = (width * cos(turn), width * sin(turn), height)
+            electric = tuple(scale * x for x in _cross(n, _cross(n, push)))
+            magnetic = tuple(x / _c for x in _cross(n, electric))
+            flow = tuple(x / _mu for x in _cross(electric, magnetic))
+            total += _dot(flow, n) * patch
+    return total
+
+
+@reduction(
+    of=_add_up_the_flow,
+    tried=[(_e, quantity("1e20 m/s^2")), (-3 * _e, quantity("5e18 m/s^2"))],
+    within=exact("0.005"),
+)
 def larmor_power(charge_, acceleration):
-    """The power that a slow charge radiates while it accelerates (Larmor)."""
+    """The power that a slow charge radiates while it accelerates, q^2 a^2 / (6 pi eps0 c^3)."""
     return charge_**2 * acceleration**2 / (6 * pi * _eps * _c**3)
 
 
@@ -83,41 +113,6 @@ def lienard(power, charge_, velocity, acceleration):
 def pattern(charge_, acceleration, angle):
     """The power sent into each steradian, at an angle from the line of the acceleration."""
     return charge_**2 * acceleration**2 * sin(angle) ** 2 / (16 * pi**2 * _eps * _c**3)
-
-
-def _add_up_the_flow(charge_, acceleration):
-    """Fly 1 km out and add up the flow of energy through 128 patches of equal area of a sphere.
-
-    Each patch has the radiation field of an accelerating charge, E = q n x (n x a) / (4 pi eps0
-    c^2 r), and the magnetic field B = n x E / c. The energy flows at E x B / mu0. The sum never
-    uses the formula of Larmor, nor the pattern.
-    """
-    radius, rings, around = quantity("1 km"), 16, 8
-    push = (0 * acceleration, 0 * acceleration, acceleration)
-    scale = charge_ / (4 * pi * _eps * _c**2 * radius)
-    patch = 4 * pi * radius**2 / (rings * around)
-    total = quantity("0 W")
-    for i in range(rings):
-        height = exact(2 * i + 1) / rings - 1
-        width = sqrt(1 - height**2)
-        for j in range(around):
-            turn = 2 * pi * j / around
-            n = (width * cos(turn), width * sin(turn), height)
-            electric = tuple(scale * x for x in _cross(n, _cross(n, push)))
-            magnetic = tuple(x / _c for x in _cross(n, electric))
-            flow = tuple(x / _mu for x in _cross(electric, magnetic))
-            total += _dot(flow, n) * patch
-    return total
-
-
-@reduction(
-    of=_add_up_the_flow,
-    tried=[(_e, quantity("1e20 m/s^2")), (-3 * _e, quantity("5e18 m/s^2"))],
-    within=exact("0.005"),
-)
-def power_of_acceleration(charge_, acceleration):
-    """The energy that leaves in all directions is Larmor's power, for a slow charge."""
-    return larmor_power(charge_, acceleration)
 
 
 def _spiral_in(radius):
@@ -277,15 +272,6 @@ def the_pattern_adds_up_to_larmors_power():
         and agrees(pattern(_e, _push, exact(0)), quantity("0 W"))
         and pattern(_e, _push, pi / 4) < pattern(_e, _push, pi / 2)
     )
-
-
-@theorem
-def a_sum_over_a_sphere_gives_larmors_power():
-    """The raw sum is within 0.5% of the formula, which a wrong factor would miss by far more."""
-    raw = power_of_acceleration.raw(_e, _push)
-    return abs(raw / larmor_power(_e, _push) - 1) < exact("0.005") and not abs(
-        raw / (2 * larmor_power(_e, _push)) - 1
-    ) < exact("0.4")
 
 
 @theorem
