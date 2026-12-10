@@ -379,18 +379,20 @@ def nasa_puts_the_sun_earth_points_one_and_a_half_million_kilometres_out():
     """NASA says 1.5 million km for L1 (SOHO) and L2 (Webb). The search gives 1.4916 and 1.5015.
 
     A cube root of the masses gets there; a square root would give a tenth of it. For the Moon
-    of the Earth the formula is outside its range, and 6% off: 61,500 km against 58,000 km.
+    of the Earth the formula is outside its range, and 6% off: 61,500 km against 58,000 km. The
+    Moon case takes the middle of the ratio of the two measured pulls, because the search needs
+    exact ones; that ratio is known to about a part in 1e8, far under the 6%.
     """
-    # "1.5 million kilometers": one unit in the last digit, as NASA gives no allowance. Rounded
-    # to two digits, so a distance agrees if it is within half a unit of it (1/30 of 1.5).
+    # "1.5 million kilometers", rounded to two digits, so the true value is within half a unit
+    # (0.05e9 m) of it. The bound of 0.06e9 m, three times 0.02e9, covers that.
     hill = hill_distance(_au, sun.pull, earth.pull, L1)
-    said = measured("1.5(1)e9 m", "NASA Webb, https://webb.nasa.gov/content/about/orbit.html")
+    said = measured("1.50(2)e9 m", "NASA Webb, https://webb.nasa.gov/content/about/orbit.html")
     near, far = (hill_distance.raw(_au, sun.pull, earth.pull, p) for p in (L1, L2))
     wrong = _au * sqrt(earth.pull / (3 * sun.pull))
     moon = (moon_distance, middle(earth_pull / moon_pull) * _u, _u, L1)
     return (
         quantity("1.49e9 m") < near < quantity("1.493e9 m") < far < quantity("1.503e9 m")
-        and all(abs(x - middle(said)) < middle(said) / 30 for x in (near, far, hill))
+        and all(agrees(x, said) for x in (near, far, hill))
         and 5 * wrong < said
         and not hill_distance.applies(*moon)
         and exact("0.05") < hill_distance.gap(*moon) < exact("0.07")
