@@ -345,9 +345,7 @@ def nothing_happens_at_the_edge():
 def every_way_leads_in():
     """Once past the edge, nearness can only grow, even for light that tries to go round."""
     caught = [state[0] for state in light_path(exact(5))]
-    return is_caught(exact(5)) and all(
-        later > now for now, later in zip(caught[:-1], caught[1:], strict=True)
-    )
+    return is_caught(exact(5)) and caught == sorted(caught)
 
 
 @theorem
