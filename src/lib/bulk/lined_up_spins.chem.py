@@ -44,7 +44,11 @@ def bond_ratio(coupling, temperature):
 
 
 def critical_temperature(coupling):
-    """The temperature at which a square sheet orders (Onsager): 2J / (k ln(1+sqrt 2))."""
+    """The temperature at which a square sheet orders (Onsager): 2J / (k ln(1+sqrt 2)).
+    The coupling must be above zero: below it the sheet does not order this way.
+    """
+    if not coupling > 0 * coupling:
+        raise ChemError(f"the coupling must be above zero: it is {coupling}")
     return 2 * coupling / (_k * log(1 + sqrt(2)))
 
 
