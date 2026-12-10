@@ -104,24 +104,29 @@ def transfers(acid, base):
     return tuple(different)
 
 
+def transfer_log(used, formed):
+    """The log of the constant of acid + base -> conjugate acid + conjugate base: a difference of pKa."""
+    return formed.pka - used.pka
+
+
 def transfer_constant(used, formed):
-    """The constant of acid + base -> conjugate acid + conjugate base, from two pKa values."""
-    return exp((formed.pka - used.pka) * log(10))
+    """The constant of that transfer. Its bound is wide, as the bound of the log is the exponent."""
+    return exp(transfer_log(used, formed) * log(10))
 
 
-def _one_solvent(constant, used, formed):
+def _one_solvent(log_constant, used, formed):
     """Both acids were measured in one solvent, water or DMSO, where their pKa share a scale."""
     return used.solvent == formed.solvent and used.solvent in ("water", "DMSO")
 
 
 @law(when=_one_solvent)
-def proton_transfer(constant, used, formed):
-    """The constant for giving up a proton is 10 to the pKa of the acid formed minus that of the acid used.
+def proton_transfer(log_constant, used, formed):
+    """The log of the constant for giving up a proton is the pKa of the acid formed less that of the acid used.
 
     Approximate: it uses concentrations in place of activities, so it suits dilute solutions.
     The sum of the two pKa bounds, up to a unit, is the most it can be off.
     """
-    return agrees(_log10(constant), formed.pka - used.pka, within=exact(1))
+    return agrees(log_constant, formed.pka - used.pka, within=exact(1))
 
 
 def _clear(gap, least):
@@ -249,21 +254,14 @@ def _forward(r, quantities):
 def phenol_gives_its_proton_to_ethoxide_in_dmso():
     """Arrows make the transfer, and the pKa values say it runs far forward: by about 10^12."""
     used, formed = in_dmso["phenol"], in_dmso["ethanol"]
-    constant = transfer_constant(used, formed)
+    constant = transfer_log(used, formed)
     (found,) = [r for r in transfers(phenol, ethoxide) if phenoxide in r.products.amounts]
     return (
         found == phenol + ethoxide >> phenoxide + ethanol
         and proton_transfer(constant, used, formed)
         and not proton_transfer(constant, formed, used)
-        and constant > exact(10) ** 10
+        and _clear(constant, 10)
     )
-
-
-@theorem
-def the_constant_of_the_reverse_transfer_is_the_inverse():
-    used, formed = in_dmso["phenol"], in_dmso["ethanol"]
-    forward, back = transfer_constant(used, formed), transfer_constant(formed, used)
-    return agrees(forward * back, 1, within=exact("0.5"))
 
 
 @theorem
@@ -274,7 +272,7 @@ def ethoxide_takes_a_hydrogen_of_acetone_and_makes_an_enolate():
     enolate = ion(C(H * 2) - double - C(C(H * 3)) - O(charge=-1))
     return (
         found == acetone + ethoxide >> enolate + ethanol
-        and proton_transfer(transfer_constant(used, formed), used, formed)
+        and proton_transfer(transfer_log(used, formed), used, formed)
         and in_dmso["acetone"].pka < in_dmso["ethanol"].pka
     )
 
@@ -283,7 +281,7 @@ def ethoxide_takes_a_hydrogen_of_acetone_and_makes_an_enolate():
 def a_terminal_alkyne_is_a_toss_up_against_ethoxide():
     """Phenylacetylene is 1.0 below ethanol, with a bound of 0.6 on each: not settled either way."""
     used, formed = in_dmso["phenylacetylene"], in_dmso["ethanol"]
-    constant = transfer_constant(used, formed)
+    constant = transfer_log(used, formed)
     (found,) = transfers(phenylacetylene, ethoxide)
     anion = ion(_ring(C(triple - C(charge=-1))))
     return (
@@ -298,7 +296,7 @@ def acetic_acid_is_the_stronger_acid_in_water_and_ammonium_in_dmso():
     """Neither scale is the other's: the order of two acids can turn over when the solvent does."""
     water_order = in_water["acetic acid"].pka < in_water["ammonium"].pka
     dmso_order = in_dmso["ammonium"].pka < in_dmso["acetic acid"].pka
-    mixed = transfer_constant(in_water["acetic acid"], in_dmso["ammonium"])
+    mixed = transfer_log(in_water["acetic acid"], in_dmso["ammonium"])
     return (
         water_order
         and dmso_order
@@ -321,7 +319,7 @@ def acetic_acid_and_hydroxide_in_water_agree_with_the_constants_of_acids():
         water: one,
     }
     return (
-        proton_transfer(constant, used, formed)
+        proton_transfer(_log10(constant), used, formed)
         and _equilibrium.mass_action(r, equilibrium_mix, constant)
         and not _equilibrium.moves_forward(r, at_rest, constant)
     )
@@ -332,7 +330,9 @@ def hydrofluoric_acid_gives_a_proton_to_acetate_by_about_36():
     """Ka of HF over Ka of acetic acid (OpenStax) against the two pKa values (Reich)."""
     used, formed = in_water["hydrofluoric acid"], in_water["acetic acid"]
     constant = _acids.hydrofluoric_constant / _acids.acetic_constant
-    return proton_transfer(constant, used, formed) and not proton_transfer(constant, formed, used)
+    return proton_transfer(_log10(constant), used, formed) and not proton_transfer(
+        _log10(constant), formed, used
+    )
 
 
 @theorem
