@@ -34,6 +34,7 @@ Names are unique across the library.
 | --- | --- | --- | --- | --- | --- |
 | `constants` | the exact SI constants, the gas and Faraday constants, gravity, and measured constants such as the fine-structure constant | how the constants fix one another | always | - | defined |
 | `probability` | outcomes and their chances | chances add to 1; independent chances multiply; mean and spread | always | - | defined |
+| `errors` | readings, each off by a scatter of its own and an offset that all share | independent errors add as squares; repeating shrinks the scatter and not the offset; errors pass through a formula by its slope, refused where the slope bends over the spread; the best mean; readings that disagree | the spreads are known, and say how errors are spread, not how far off one can be | `probability` | defined |
 | `calculus` | functions as series around a point | slopes and areas of any formula, with guaranteed bounds | smooth functions | - | defined |
 | `simulation` | events picked by dice, and motion in small steps | fair dice; paths that follow any rule of change; means and how far luck moves them | estimates without a bound, so enough events and small enough steps | `oscillations` | defined |
 | `matrices` | square tables of amplitudes | observables, unitary changes, eigenstates, and energy levels | a finite number of states | - | defined |
@@ -58,6 +59,7 @@ Names are unique across the library.
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
 | `superposition` | alternatives, each with a complex amplitude | amplitudes add when nothing records the alternative; the Born rule; chances add when something does | always | - | defined |
+| `decoherence` | alternatives, and how much the surroundings know about which one happened | partial interference, from the overlap of what was recorded; stripes against knowledge of the path; a trembling phase; coherence dies at least half as fast as excitement | always for the rule of overlaps; the trembling phase follows the bell curve | `superposition` | defined |
 | `mixed_states` | a system that is not fully known, as a matrix of chances and phases | what makes a matrix a state; what is left when a part is out of reach; entropy of a whole and its parts | a finite number of states, up to 16 | `superposition` | defined |
 | `measurement` | a measurement, as a matrix for each result | the chance of each result and the state it leaves; uncertainty for any two observables; watched spins turn more slowly | a finite number of states, up to 16; it says what happens and not why | `mixed_states` | defined |
 | `matter_waves` | a free particle with a momentum | de Broglie waves; amplitude along a path; the uncertainty principle | particles are not created or destroyed | `schrodinger` | defined |
@@ -154,6 +156,7 @@ Names are unique across the library.
 | `electrostatics` | charges at rest, fields, and potentials | Coulomb's law; superposition; Gauss's law for a sphere | charges at rest | `electromagnetism` | defined |
 | `magnetism` | currents and magnetic fields | the field of a wire; the Lorentz force; induction | steady or slowly changing currents | `electromagnetism` | defined |
 | `circuits` | voltage, current, resistance, and capacitance | Ohm's law; Kirchhoff's laws; power | a circuit much smaller than the wavelength of its signals | `electromagnetism` | defined |
+| `noise` | a resistor at a temperature, a current of separate charges, and a steady hum | thermal noise (Johnson and Nyquist); shot noise; the spread of a count; signal against noise; a hum cancels over whole periods | noise as strong at every frequency that matters, and charges that arrive on their own | `statistical_mechanics` | defined |
 | `electromagnetism` | electric and magnetic fields in space | Maxwell's equations for plane waves; the energy and pressure of light | many photons | `maxwell` | defined |
 | `maxwell` | fields from any potential, at any event | all four equations by differentiating; moving charges; flow of energy; gauge symmetry | fields far weaker than 1.3e18 V/m, and many photons | `quantum_electrodynamics` | defined |
 | `light` | waves and photons | wave speed; photon energy; matter waves; the photoelectric effect | in a vacuum | `electromagnetism` | defined |
@@ -180,6 +183,15 @@ Names are unique across the library.
 | `waves` | a string, a gas, or water that carries a wave | wave speed on a string; overtones; beats; sound speed in gas and liquid; Doppler shift; Mach cone; water waves by depth | Doppler: source slower than sound; Mach cone: faster; shallow water: depth under a twentieth of the wavelength; deep: over half; both only for waves of 25 cm or more, as shorter ones belong to surface tension | `oscillations` | defined |
 | `chaos` | logistic map, doubling cycles, double pendulum, nearby paths | Feigenbaum scaling, exponent log 2 at r = 4, exponential growth of gaps | last gap below 0.005; r = 4 on a cycle; starts of 2^-30 of the limit or less; gaps below 0.01; a double pendulum step of at most 1/20 | `oscillations` | defined |
 
+## Astronomy
+
+| Program | Things and state | Laws | Holds when | Deeper theory | Status |
+| --- | --- | --- | --- | --- | --- |
+| `stars` | mass, radius, brightness, and temperature | Stefan-Boltzmann; Wien; energy from fusion; the white-dwarf limit | a star acts as a blackbody | `star_interiors`, `statistical_mechanics` | defined |
+| `star_interiors` | the inside of a star, shell by shell | each layer holds up what lies above it; pressure, density, and heat in the middle; the energy that binds a star; how much light holds up | round stars that do not turn, with one rule between pressure and density throughout | `gases` | defined |
+| `compact_stars` | dead stars, as cold fermions under their own weight | white dwarfs shrink as they gain mass, up to a limit; neutron stars with Einstein's gravity; the smallest star that can stand | no heat and no electric forces; neutrons that do not repel each other, so real neutron stars are heavier | `identical_particles`, `curved_spacetime` | defined |
+| `accretion` | gas that falls onto a black hole, through a disc | the limit of Eddington; the energy that falling frees; the heat and colour of a disc; how fast holes grow | a thin disc of hydrogen, with Newton's gravity for its heat | `rotating_black_holes`, `statistical_mechanics` | defined |
+
 ## The cosmos
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
@@ -187,8 +199,8 @@ Names are unique across the library.
 | `curved_spacetime` | the space around one round, still mass | the Schwarzschild radius; gravitational time dilation; bending of light; precession | outside the mass; the bending and precession formulas need weak gravity | `einstein_equations` | defined |
 | `einstein_equations` | any metric, with its curvature at an event | R = 0 in empty space; matter sets curvature; the metrics of Schwarzschild, Kerr, and Friedmann, exactly | gravity where quantum effects do not matter | - | defined |
 | `rotating_black_holes` | black holes with mass and turn | the last orbit; dragging of space; area never shrinks; temperature and entropy | the hole is far larger than a Planck length | `einstein_equations` | defined |
+| `black_hole_paths` | light and bodies close to a black hole, still or turning | a steering rule that matches the curvature exactly; the shadow, the last orbit, falling in, and the way light winds round | the path stays over the equator, and the thing is far lighter than the hole | `einstein_equations` | defined |
 | `gravitational_waves` | two masses that circle each other | power from a changing shape; the chirp; shrinking orbits | slow masses in weak gravity, so not the last moment of a merger | `einstein_equations` | defined |
-| `stars` | mass, radius, brightness, and temperature | Stefan-Boltzmann; Wien; energy from fusion; the white-dwarf limit | a star acts as a blackbody | `statistical_mechanics` | defined |
 | `expansion` | the universe on average, with its density and expansion rate | Hubble's law; the Friedmann equation; redshift | the same everywhere on the largest scales | `curved_spacetime` | defined |
 | `first_minutes` | neutrons and protons cooling with light, electron pairs, and neutrinos, from 5 MeV to 50 keV | the Boltzmann balance of neutrons and protons; the weak rate against the expansion; neutron decay; why deuterium waits for fewer photons; helium as 2n/(n+p); more neutrino families give more helium | the weak rate is 20 times the expansion for the balance; steps in time give 5% too much helium; lithium is not explained | `expansion` | defined |
 | `oldest_light` | the glow of the sky, hydrogen atoms forming, sound in the early gas | the Saha balance; photon counting; the blackbody spectrum; three measures of the dipole; the sound horizon and the angle of the spots; the first peak; flatness | the gas is in equilibrium; the sky is blackbody; small angles | `statistical_mechanics` | defined |
@@ -202,10 +214,10 @@ test keeps it that way.
 
 | Experiment | Needs |
 | --- | --- |
-| double slit | `particles`, `superposition`, `matter_waves`, `probability` |
+| double slit | `decoherence`, `particles`, `superposition`, `matter_waves`, `probability` |
 | photoelectric effect | `light`, `particles` |
 | Stern-Gerlach | `spin`, `probability` |
-| Bell test | `spin`, `probability` |
+| Bell test | `spin`, `probability`, `errors` |
 | hydrogen spectrum | `hydrogen`, `light` |
 | tunnelling | `wells`, `particles` |
 | Rutherford scattering | `electrostatics`, `mechanics`, `isotopes` |
@@ -221,12 +233,13 @@ test keeps it that way.
 | oil drop | `viscous_flow`, `fluids`, `simulation`, `diffusion` |
 | weighing the Earth | `mechanics`, `oscillations`, `orbits`, `simulation` |
 | eclipse of 1919 | `curved_spacetime`, `einstein_equations`, `orbits`, `simulation` |
-| falling light | `curved_spacetime`, `light`, `relativity`, `simulation` |
+| falling light | `curved_spacetime`, `light`, `relativity`, `simulation`, `noise` |
 | Compton scattering | `photon_scattering`, `light`, `particles`, `simulation`, `interactions` |
 | electron diffraction | `matter_waves`, `solids`, `optics`, `superposition`, `simulation` |
 | Franck Hertz | `light`, `hydrogen`, `simulation` |
 | Brownian motion | `diffusion`, `simulation` |
 | burning mercury | `conservation`, `gases`, `matter`, `simulation`, `equilibrium` |
+| picture of a black hole | `black_hole_paths`, `rotating_black_holes`, `curved_spacetime`, `expansion`, `orbits`, `simulation` |
 
 ## What is still missing
 
@@ -260,13 +273,20 @@ and proposes an order for filling the gaps:
   three dimensions.
 - **Fluids with depth.** Fluid is followed as a flat sheet, so there is no turbulence, and nothing
   that floats pushes back on it.
+- **Slow noise.** Flicker noise, which grows towards low frequencies (1/f), has no program, and a
+  world follows no random kicks. Nor can a `Quantity` know that two errors have the same cause;
+  `errors` takes that from the program.
+- **Quantum error correction.** `decoherence` says how interference is lost, and not how to save it.
 - **The early universe.** Helium comes out 5% too high, as nuclear reactions are not followed one by
   one, and the other light nuclei are missing. So are inflation and the heights of the peaks in the
   oldest light. Atoms are taken to form in balance, which puts the oldest light 18% too early.
-- **Stars and galaxies.** Stars have no layers. How heat gets out of a star, where the elements come
-  from, and what a neutron star is made of are missing. So is the shape of the dark matter around a
-  galaxy.
-- **Strong gravity in motion.** Merging black holes need a supercomputer.
+- **Stars that burn.** Stars are built from one rule between pressure and density. How heat gets
+  out, how gas is stirred, and how a star ages are missing, and so are planets, the shape of the dark
+  matter around a galaxy, and how distances are measured.
+- **Matter of neutron stars.** Their neutrons repel each other, which takes nuclear forces. Without
+  them the heaviest comes out at 0.71 suns, and real ones reach 2.
+- **Strong gravity in motion.** Merging black holes and the collapse of a star need a supercomputer.
+  So do the jets of black holes, which need magnetic fields in moving gas.
 
 ## What nobody knows
 
