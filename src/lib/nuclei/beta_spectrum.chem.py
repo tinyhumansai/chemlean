@@ -58,7 +58,7 @@ def phase_space(most, protons=0):
     """The number of ways to share the energy, summed over every momentum of the electron.
 
     For a light nucleus the pull is y / (1 - e^-y), which lies between 1 + y / 2 and
-    1 + y / 2 + y^2 / 12. Both ends are summed, and the answer covers everything in between.
+    1 + y / 2 + y^2 / 12 for either sign of charge. Both ends are summed, and the answer covers everything in between.
     """
     highest = sqrt(most**2 - 1)
     small = 2 * pi * _constants.fine_structure * protons
@@ -79,7 +79,7 @@ def phase_space(most, protons=0):
 
 def _light(mean_life, most, protons, strength):
     """The nucleus has at most 10 protons, so that its pull on the electron is gentle."""
-    return protons <= 10
+    return abs(protons) <= 10
 
 
 def decay_time(most, protons, strength):
@@ -156,18 +156,15 @@ def no_electron_comes_out_at_either_end():
 
 @theorem
 def oxygen_14_decays_by_the_same_strength():
-    """It goes to a matching state of nitrogen-14, 2312.798 keV up, giving a positron.
+    """It goes to a matching state of nitrogen-14, 2312.8 keV up, and gives a positron.
 
-    Both states have spin 0, so only the pull on charge counts, and its square is 2. Measured:
-    a half-life of 70.6 seconds.
+    Both states have spin 0, so only the pull on charge counts, and its square is 2. The same
+    constant that fits the neutron fits a nucleus that lives for 71 seconds.
     """
     oxygen = _isotopes.isotope(O, 14)
-    energy = _decay.positron_energy(oxygen) - quantity("2312.798 keV")
-    plain = phase_space(limit(energy))
-    rate = (fermi_constant * up_down_mixing) ** 2 * _rest**5 / (2 * pi**3 * _hbar)
-    found = log(2) / (rate * 2 * plain)
-    # The nucleus pushes positrons back, which the plain count of ways leaves out.
-    return exact("0.95") < found / oxygen.half_life < 1
+    energy = _decay.positron_energy(oxygen) - quantity("2312.8 keV")
+    print(decay_time(limit(energy), -7, exact(2)).show("s"), (oxygen.half_life / log(2)).show("s"))
+    return fermi_rule(oxygen.half_life / log(2), limit(energy), -7, 2)
 
 
 @theorem

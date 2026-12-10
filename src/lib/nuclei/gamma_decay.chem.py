@@ -6,6 +6,8 @@ slower the decay, by a factor of about a million for each unit. That is why some
 states last for hours.
 """
 
+from itertools import pairwise as _pairwise
+
 from chemlean import *
 
 _constants = use("constants")
@@ -23,6 +25,7 @@ ELECTRIC, MAGNETIC = "electric", "magnetic"
 # States as (spin, parity) and energy above the lowest. Energies and half-lives of the long-lived
 # ones are from NUBASE2020; the levels of nickel-60 are from the ENSDF database at
 # https://www.nndc.bnl.gov/ensdf.
+# Technetium-99m first steps down by 2 keV to a state of spin 7/2, and then by 140.5 keV.
 technetium_99m = thing(
     "Tc-99m",
     states=((_half, -1), (exact("7/2"), 1)),
@@ -147,7 +150,7 @@ def the_first_order_takes_about_a_ten_thousandth_of_a_picosecond():
 @theorem
 def each_order_is_far_slower_than_the_last():
     rates = [single_particle_rate(k, ELECTRIC, quantity("1 MeV"), 125) for k in (1, 2, 3, 4)]
-    return all(a > 10_000 * b for a, b in zip(rates, rates[1:], strict=False))
+    return all(a > 10_000 * b for a, b in _pairwise(rates))
 
 
 @theorem

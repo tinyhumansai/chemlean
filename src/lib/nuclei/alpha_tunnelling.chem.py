@@ -127,8 +127,9 @@ def the_wall_formula_matches_a_stack_of_thin_walls():
         total = total + 2 * sqrt(2 * mass_ * (height - energy)) / _hbar * step
     whole = gamow_exponent(energy, 2, 86, mass_, start)
     # One slice alone, deep in the wall, agrees with the exact answer for a flat barrier.
-    flat = _wells.tunnelling_chance(energy, 3 * energy, quantity("8 fm"), mass_)
-    decay = 2 * sqrt(4 * mass_ * energy) / _hbar * quantity("8 fm")
+    slow, thick = quantity("1.2 MeV"), quantity("16 fm")
+    flat = _wells.tunnelling_chance(slow, 3 * slow, thick, mass_)
+    decay = 2 * sqrt(4 * mass_ * slow) / _hbar * thick
     factor = flat * exp(decay)
     return abs(total - whole) < whole / 500 and 3 < factor < 4
 
