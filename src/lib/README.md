@@ -21,7 +21,7 @@ The programs are sorted into eleven folders, in the order of the map, from the m
 | [`bulk`](bulk/README.md) | Gases, fluids, solids, phases, thermodynamics, and statistical mechanics. |
 | [`fields`](fields/README.md) | Electric and magnetic fields, circuits, light, optics, and lasers. |
 | [`motion`](motion/README.md) | Newton's laws, orbits, oscillations, least action, and relativistic energy. |
-| [`astronomy`](astronomy/README.md) | Stars and their insides, white dwarfs, neutron stars, and gas that falls onto black holes. |
+| [`astronomy`](astronomy/README.md) | The solar system, tides, planets of other stars, stars and their insides, white dwarfs, neutron stars, and gas that falls onto black holes. |
 | [`cosmos`](cosmos/README.md) | Curved spacetime, expansion, gravitational waves, and black holes. |
 
 The folders are a way to find things, not a strict stack. A program may use programs from

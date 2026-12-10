@@ -13,6 +13,7 @@ come out, and nothing about a molecule goes in except its nuclei and its number 
 Lengths are in Bohr radii and energies in hartrees.
 """
 
+from functools import lru_cache as _remembered
 from operator import itemgetter as _itemgetter
 
 from chemlean import *
@@ -97,10 +98,13 @@ _LEANING = exact("0.8")  # The exponent of the d functions of carbon, nitrogen, 
 _LEANING_HYDROGEN = exact("1.1")  # The same for the p functions of hydrogen, in 6-31G**.
 
 
+@_remembered(maxsize=256)
 def brought(atom, place, rich=False, leaning=False):
     """The orbitals that an atom brings: those of its filled and its outer shells, or more.
 
-    `leaning` adds p functions to the rich orbitals of hydrogen, so that its cloud can lean too.
+    `leaning` adds p functions to the rich orbitals of hydrogen, so that its cloud can lean too. An
+    atom that stays where it was brings the very same ones again. `gaussian_orbitals` then remembers
+    what it worked out for them.
     """
     if leaning and not rich:
         raise ChemError("only the rich orbitals have functions that lean")
@@ -128,15 +132,22 @@ class Molecule:
     # How much of the exchange between orbitals counts. `density_functionals` takes less.
     exchange = 1
 
-    def __init__(self, atoms, charge=0, unpaired=0, rich=False, leaning=False, rounds=60):
+    def __init__(self, atoms, charge=0, unpaired=0, rich=False, leaning=False, rounds=200):
         """`atoms` lists pairs of an element and its place (x, y, z).
 
         `unpaired` is how many more electrons have spin up than down. `rich` gives each atom
         more orbitals to mix, which costs more time and gives a lower energy. `leaning` adds more
         to hydrogen, which matters wherever hydrogen changes partners.
+
+        It is an error if the electrons do not settle within this many `rounds`. Most take about 10,
+        and the atoms of CO at 4 Bohr radii take 19. Where bonds are pulled apart, the state found
+        may not be the lowest with one orbital each: two nitrogens 4 Bohr radii apart have one that
+        is 0.23 hartrees lower, as PySCF finds. The energy is still above the true one.
         """
-        self.atoms = list(atoms)
-        self.protons = [_isotopes.atomic_number(atom) for atom, _ in atoms]
+        if not (isinstance(charge, int) and isinstance(unpaired, int)):
+            raise ChemError("a charge and a number of unpaired electrons are whole numbers")
+        self.atoms = [(atom, tuple(place)) for atom, place in atoms]
+        self.protons = [_isotopes.atomic_number(atom) for atom, _ in self.atoms]
         electrons = sum(self.protons) - charge
         if (electrons - unpaired) % 2 or not 0 <= unpaired <= electrons:
             raise ChemError(f"{electrons} electrons cannot leave {unpaired} unpaired")
@@ -151,49 +162,74 @@ class Molecule:
         self._settle()
 
     def _search(self, rounds):
-        """Let the orbitals settle in the field of all electrons. This is only a guess."""
+        """Let the orbitals settle in the field of all electrons. The result is only a guess."""
         table = self.integrals
-        fields, before, tried = self._fields(self._start()), None, []
+        clouds = self._start()
+        self.fields, before, tried = self._fields(clouds), None, []
+        last = self.fields, clouds
         for _ in range(rounds):
-            found = [_variation.states(fields[0], table.overlaps)]
+            found = [_variation.states(self.fields[0], table.overlaps)]
             same = self.filled[0] == self.filled[1]
-            found.append(found[0] if same else _variation.states(fields[1], table.overlaps))
+            found.append(found[0] if same else _variation.states(self.fields[1], table.overlaps))
             self.levels = [[level for level, _ in kept] for kept in found]
             self.shapes = [
                 [shape for _, shape in kept[:n]] for kept, n in zip(found, self.filled, strict=True)
             ]
             clouds = [self._cloud(shapes) for shapes in self.shapes]
             new = self._fields(clouds)
-            fields = self._mixed(tried, new, clouds)
-            self.fields = fields
+            wrong = self._wrong(new, clouds)
             total = sum(sum(some[:n]) for some, n in zip(self.levels, self.filled, strict=True))
-            self.settled = before is not None and abs(total - before) < _ONE >> 17
-            if self.settled:
-                break
+            still = before is not None and abs(total - before) < _ONE >> 17
+            if still and max(map(abs, wrong), default=0) < _ONE >> 13:
+                return
             before = total
+            tried.append((new, clouds, wrong))
+            last = self._mixed(tried, last)
+            self.fields = last[0]
+        raise ChemError(
+            f"the electrons of this molecule did not settle in {rounds} rounds, so its energy "
+            "would mean little; bring its atoms closer together, leave more electrons `unpaired`, "
+            "or allow more `rounds`"
+        )
 
-    def _mixed(self, tried, fields, clouds):
-        """The best mixture of the last fields, as far as one can tell (Pulay, 1982).
+    def _wrong(self, fields, clouds):
+        """How far the clouds are from staying as they are in their own fields.
 
-        Once settled, a cloud F P S equals S P F: its field only turns it within itself. The
-        mixture is the one for which the difference of the two, mixed in the same way, is
-        smallest. Taking the last field as it is can go back and forth for ever.
+        Once settled, F P S equals S P F for a field F, a cloud P, and the overlaps S: the field
+        then only turns the cloud within itself.
         """
-        size = range(self.integrals.count)
-        wrong = []
+        size, wrong = range(self.integrals.count), []
         for field, cloud in zip(fields, clouds, strict=True):
             half = _product(field, _product(cloud, self.integrals.overlaps))
             wrong += [half[i][j] - half[j][i] for i in size for j in range(i)]
-        tried.append((fields, wrong))
-        del tried[:-_KEPT]
-        shares = _smallest([some for _, some in tried])
-        return [
-            [
-                [sum(map(int.__mul__, shares, xs)) >> _BITS for xs in zip(*rows, strict=True)]
-                for rows in zip(*(some[spin] for some, _ in tried), strict=True)
-            ]
-            for spin in range(2)
-        ]
+        return wrong
+
+    def _mixed(self, tried, last):
+        """The fields and clouds for the next round, from the last mixture and what was tried.
+
+        Taking the newest as it is can go back and forth for ever. So while there is much energy
+        to gain, the next mixture lies between the last one and the newest, where the energy is
+        lowest (Cances and Le Bris, Int. J. Quantum Chem. 79, 82 (2000)), and it never rises.
+        Close to the end, the mixture for which `_wrong` is smallest is found much faster (Pulay,
+        Chem. Phys. Lett. 73, 393 (1980)), but further out that can go anywhere.
+        """
+        new, newest, _ = tried[-1]
+        moves = [_less(x, y) for x, y in zip(newest, last[1], strict=True)]
+        # How the energy starts to change on the way to the newest.
+        start = sum(map(_overlap, last[0], moves))
+        if -start > _FAR:
+            bend = sum(map(_overlap, map(_less, new, last[0]), moves))
+            part = -(start << _BITS) // bend if -start < bend else _ONE
+            shares, kept = [_ONE - part, part], [last, (new, newest)]
+            tried.clear()
+        else:
+            del tried[:-_KEPT]
+            shares = _smallest([wrong for _, _, wrong in tried])
+            kept = [some[:2] for some in tried]
+        return tuple(
+            [_together(shares, [some[kind][spin] for some in kept]) for spin in range(2)]
+            for kind in range(2)
+        )
 
     def _start(self):
         """For each spin, the clouds of the separate atoms, for half of the electrons.
@@ -305,11 +341,29 @@ class Molecule:
 
 _WHOLE = [(_ONE, 0)]
 _KEPT = 6  # How many of the last fields are mixed.
+_FAR = _ONE // 100  # With more hartrees than this to gain, the search is far from settled.
 
 
 def _product(a, b):
     columns = list(zip(*b, strict=True))
     return [[sum(map(int.__mul__, x, y)) >> _BITS for y in columns] for x in a]
+
+
+def _less(a, b):
+    return [list(map(int.__sub__, x, y)) for x, y in zip(a, b, strict=True)]
+
+
+def _overlap(a, b):
+    """The sum of the products of all entries."""
+    return sum(sum(map(int.__mul__, x, y)) for x, y in zip(a, b, strict=True)) >> _BITS
+
+
+def _together(shares, tables):
+    """A mixture of tables."""
+    return [
+        [sum(map(int.__mul__, shares, xs)) >> _BITS for xs in zip(*rows, strict=True)]
+        for rows in zip(*tables, strict=True)
+    ]
 
 
 def _smallest(lists):

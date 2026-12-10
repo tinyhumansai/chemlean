@@ -35,13 +35,17 @@ and everything else may be wrong. Psi4
 PySCF measures
 [how far it is from settled](https://github.com/pyscf/pyscf/blob/fa7a19080e779dd9f0a6d9e325211e094861738d/pyscf/scf/hf.py#L1216).
 
-**Chemlean does this in one place only.** `coupled_clusters` raises an error when its equations are not solved. `Molecule` in
-[`molecular_orbitals`](../../../src/lib/chemistry/molecular_orbitals.chem.py) runs a set number of rounds and answers.
-We measured on 2026-12-10 how far its equation is from being met at the end. The molecules that the library uses
-settle well: the largest remainder is about 0.0001. Others do not. For carbon monoxide with its atoms 5 bohr apart, the remainder is 0.51 after 60 rounds, and still
-0.51 after 400. Two nitrogen atoms 8 bohr apart come out at −106.36 hartree, and two single atoms at −107.44, so the
-search had found a poor state. These energies are true upper bounds, but nothing warns the reader. The fix is to raise
-an error, as Psi4 does.
+**Chemlean now raises an error too.** Until December 2026 only `coupled_clusters` did. `Molecule` in
+[`molecular_orbitals`](../../../src/lib/chemistry/molecular_orbitals.chem.py) ran 60 rounds and answered.
+For carbon monoxide with its atoms 5 bohr apart, the search flipped between two clouds for good, and the answer was about
+8 hartree too high. Now a search that has not settled after 200 rounds is an error, and so it is in `many_electrons` and
+`electron_correlation`. The search itself is better too. It takes the steps of Cancès and Le Bris while it is far from
+settled, and those of Pulay, which PySCF and Psi4 use, close to the end. That carbon monoxide settles in 17 rounds, in
+the lowest state that PySCF finds. OH with its bond stretched by a third went from 95 rounds to 20.
+
+An error does not catch everything. Two nitrogen atoms 8 bohr apart settle at −106.36 hartree, and two single atoms at
+−107.44. Electrons that are forced into pairs cannot describe a torn bond. With six electrons left alone, the same two
+atoms come out at −107.44.
 
 ## Hold one thing in several forms
 
@@ -71,10 +75,13 @@ of two matrices before it multiplies them, and ITensor gives
 A system of two and three states then cannot be taken for one of three and two. If only the total size is compared, both
 are six, and the answer looks fine.
 
-**Chemlean has this fault.** [`mixed_states`](../../../src/lib/quantum/mixed_states.chem.py) takes one part of a system out of
-the whole with `part(rho, sizes, keep)`, and compares only the total. We put a state with chances 1/3 and 2/3 together with
-one of 1/2, 3/8, and 1/8. Asked with sizes `(2, 3)`, `part` gives both back. Asked with `(3, 2)`, it gives 7/24, 3/8, 1/3 and 11/24,
-13/24. `is_state` accepts those, and they are wrong.
+**Chemlean had this fault.** [`mixed_states`](../../../src/lib/quantum/mixed_states.chem.py) takes one part of a system out of
+the whole with `part(rho, sizes, keep)`, and used to compare only the total. A state with chances 1/3 and 2/3, put together with
+one of 1/2, 3/8, and 1/8, gives both back for the sizes `(2, 3)`. Asked with `(3, 2)`, it gave 7/24, 3/8, 1/3 and 11/24,
+13/24, which `is_state` accepts and which are wrong. Now a matrix made by `together` in
+[`matrices`](../../../src/lib/foundations/matrices.chem.py) remembers where each part ends. `part` refuses other sizes, and
+matrices that disagree cannot be added or multiplied. A matrix written by hand has no such memory, so for it only the total is
+compared, where QuTiP would ask for the sizes.
 
 ## Identities for every model
 
@@ -101,7 +108,7 @@ In order of value for a judge. Size is our guess: S is days, M is weeks.
 
 | Take | From | Size |
 | --- | --- | --- |
-| Raise an error when a search for electrons does not settle | Psi4 | S |
+| Raise an error when a search for electrons does not settle (done) | Psi4 | S |
 | Compare whole values between two routes, zero included | Stim, Cirq, PennyLane | M |
 | Name what a world must keep, and stop when it drifts | against QuTiP | M |
 | Matrices that remember their parts, by name | QuTiP, ITensor | M |

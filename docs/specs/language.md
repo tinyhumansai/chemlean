@@ -266,6 +266,9 @@ bound as needed, and printing shows it, as in `1.414213562 ± 3.8e-10`.
   bound is three times that. This is an assumption, not a guarantee: results hold if the true
   value is no further off, and measurements of the same thing have disagreed by more.
 - Bounds assume the worst and never cancel, so `x - x` is not exactly zero if `x` is inexact.
+- A quantity prints ten digits, and an error prints two, rounded up, with the digits left out
+  added to it. This is done on the exact fraction, not on a float, so `exp(-1000)` prints
+  `5.075958898e-435 ± 4.6e-445` and not `0 ± 0`, and `10**400` as a quantity prints `1e+400`.
 - A bound is not a spread. The mean of ten readings of `1.000(1) m` is still bounded by 3 mm, as all
   ten may be off alike. If their errors are independent, the mean is usually off by only 0.3 mm.
   The library program `errors` works with spreads, offsets that readings share, and errors that
@@ -390,7 +393,7 @@ If a case is further off than `within`, the program stops with an error. Afterwa
 `chemlean --reductions FILE...` says how far off each formula was, and how much time it saves:
 
 ```text
-  reduction 'two_body_period': 4 cases tried, off by at most 6.2e-05, about 4,000 times faster
+  reduction 'two_body_period': 5 cases tried, off by at most 3.2e-05, about 5,000 times faster
 ```
 
 `within` is not added to the error of an answer. It was seen in the cases tried and is not a

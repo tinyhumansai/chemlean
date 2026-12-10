@@ -30,21 +30,13 @@ def test_the_search_for_orbitals_settles_where_it_used_to_swing() -> None:
     """Mixing in a quarter of the last field let water swing for ever, a quarter hartree off."""
     correlation, functionals = use("electron_correlation"), use("density_functionals")
     found = functionals.Density(correlation.rich_water, functionals.local, rounds=15)
-    assert found.settled
     assert abs(found.energy - exact("-75.8415725")) < exact("1e-4")
-
-
-def test_molecules_say_whether_they_settled() -> None:
-    orbitals = use("molecular_orbitals")
-    place = [(O, (0, 0, 0)), (H, (0, exact("1.4"), exact("1.1"))), (H, (0, exact("-1.4"), 1))]
-    assert orbitals.Molecule(place).settled
-    assert not orbitals.Molecule(place, rounds=2).settled
 
 
 def test_functionals_explain_what_is_wrong() -> None:
     orbitals, functionals = use("molecular_orbitals"), use("density_functionals")
     hydrogen = orbitals.in_pairs(H, H, exact("1.4"))
-    with pytest.raises(ChemError, match="did not settle in 1 rounds; give more"):
+    with pytest.raises(ChemError, match="did not settle in 1 rounds"):
         functionals.Density(hydrogen, functionals.local, rounds=1)
     with pytest.raises(ChemError, match="there is no atom of He here"):
         functionals.alone(He, functionals.local)

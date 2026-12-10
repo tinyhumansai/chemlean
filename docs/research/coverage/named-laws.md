@@ -5,7 +5,7 @@
 
 Wikipedia lists scientific laws
 [named after people](https://en.wikipedia.org/wiki/List_of_scientific_laws_named_after_people). Of
-these, 101 entries are about physics or chemistry: **51 are covered, 11 in part, and 39 not at all**.
+these, 101 entries are about physics or chemistry: **53 are covered, 10 in part, and 38 not at all**.
 
 The list is a yardstick that nobody here chose, and not a fair one. It leaves out laws without a
 name on them, and counts Bernoulli and Umov alike. Left out of the count are mathematics, computing,
@@ -37,8 +37,10 @@ The program named holds the law or a theorem that shows it.
 | Dalton's law | `gases` |
 | Dirac equation | `dirac` |
 | Doppler effect | `waves` |
+| Ehrenfest's theorem | `time_evolution` |
 | Einstein's relativity | `einstein_equations` |
 | Faraday's laws | `electromagnetism` |
+| Fermi's golden rule | `time_evolution` |
 | Fick's law | `diffusion` |
 | Fourier's law | `heat_flow` |
 | Gauss's law | `electromagnetism` |
@@ -75,7 +77,6 @@ The program named holds the law or a theorem that shows it.
 | Law | What is there |
 | --- | --- |
 | Beer-Lambert law | by distance only, not by how much is dissolved |
-| Fermi's golden rule | used, not derived |
 | Gay-Lussac's law | pressure against temperature only, not combining volumes |
 | Gibbs-Helmholtz equation | heat and entropy taken as fixed |
 | Hohenberg-Kohn theorem | shown for one electron and used for molecules, not proved |
@@ -93,7 +94,6 @@ The program named holds the law or a theorem that shows it.
 - Boltzmann equation
 - D'Alembert's paradox and principle
 - Darcy's law
-- Ehrenfest's theorem
 - El-Sayed rule
 - Faxén's law
 - Fermat's principle

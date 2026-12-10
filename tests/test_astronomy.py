@@ -6,6 +6,7 @@ import pytest
 
 from chemlean import ChemError, Quantity, exact, quantity, use
 from chemlean.checker import check
+from chemlean.units import middle
 
 
 # Programs are looked up inside the tests, so that `conftest.py` sees them being checked.
@@ -199,3 +200,149 @@ def test_the_weight_law_is_for_weak_gravity() -> None:
     case = (quantity("1 Pa/m"), quantity("1 kg/m^3"), solar_mass())
     assert law.applies(*case, sun.radius)
     assert not law.applies(*case, quantity("12 km"))
+
+
+def test_planets_are_where_jpl_says() -> None:
+    """The place of Mars at the start of 27 August 2003, in km from the Sun (JPL Horizons).
+
+    On its ellipse alone, it is off by less than 0.1% of its distance.
+    """
+    system = use("solar_system")
+    there, _ = system.place(system.planets["mars"], quantity("1333.5 day"))
+    seen = ("1.854133869e8", "-9.097228848e7", "-6.461100800e6")
+    for here, number in zip(there, seen, strict=True):
+        assert abs(middle(here) - quantity(f"{number} km")) < quantity("2e5 km")
+
+
+def test_mercury_turns_the_same_for_more_places_along_each_orbit() -> None:
+    system = use("solar_system")
+    mercury, venus = (system.planets[name] for name in ("mercury", "venus"))
+    rough, fine = (system.turned_by(mercury, venus, places) for places in ((16, 24), (32, 64)))
+    assert close(rough, fine, "0.0002")
+
+
+def test_half_the_tick_finds_mars_in_the_same_place() -> None:
+    system = use("solar_system")
+    when = quantity("400 day")
+    rough, fine = (
+        system.sky("earth", "mars", tick=quantity(tick)).after(when) for tick in ("4 day", "2 day")
+    )
+    assert close(system.apart(rough.earth, rough.mars), system.apart(fine.earth, fine.mars), "1e-5")
+
+
+def test_there_is_no_planet_that_we_do_not_know() -> None:
+    with pytest.raises(ChemError, match="no planet called 'pluto'; use one of mercury, venus"):
+        use("solar_system").sky("pluto")
+    earth = use("solar_system").planets["earth"]
+    with pytest.raises(ChemError, match="does not turn its own orbit"):
+        use("solar_system").turned_by(earth, earth)
+
+
+def test_tidal_formulas_hold_for_cases_that_were_not_tried() -> None:
+    tides, orbits = use("tides"), use("orbits")
+    titan = use("solar_system").titan
+    saturn = use("solar_system").planets["saturn"].pull
+    assert tides.tidal_stretch.gap(saturn, titan.radius, titan.half_length) < exact("0.01")
+    mars = quantity("42828.375816e9 m^3 s^-2")
+    far = orbits.mars_orbit.half_length
+    assert tides.balance_point.gap(orbits.sun.pull, mars, far, 1) < exact("0.03")
+
+
+def test_a_round_moon_is_torn_further_out_if_it_can_flow() -> None:
+    """Two halves part at 1.26 planet radii for equal densities, the cube root of 2."""
+    tides, earth = use("tides"), use("orbits").earth
+    own = use("solar_system").density(earth)
+    assert close(tides.halves_part_at(earth.pull, own) / earth.radius, exact("1.259921"), "1e-6")
+    assert tides.breakup_distance(earth.pull, own) > tides.halves_part_at(earth.pull, own)
+
+
+def test_tides_refuse_what_cannot_be() -> None:
+    tides, sun = use("tides"), use("orbits").sun
+    for call in (tides.halves_part_at, tides.breakup_distance):
+        with pytest.raises(ChemError, match="a density above zero"):
+            call(sun.pull, quantity("0 kg/m^3"))
+    for distance in ("-1 m", "0 m", "3e9 m"):
+        with pytest.raises(ChemError, match="cannot take the Moon to"):
+            tides.day_when_moon_is_at(quantity(distance))
+    with pytest.raises(ChemError, match="side is 1 or -1"):
+        tides.balance_point(sun.pull, use("orbits").earth.pull, quantity("1 au"), 2)
+
+
+def test_the_wobble_formula_holds_for_a_case_that_was_not_tried() -> None:
+    orbits = use("orbits")
+    case = orbits.sun.pull, 10 * orbits.jupiter.pull, quantity("1 au"), exact("7/10")
+    assert use("exoplanets").wobble_speed.gap(*case) < exact("0.001")
+
+
+def test_exoplanets_refuse_what_cannot_be() -> None:
+    planets, sun = use("exoplanets"), use("orbits").sun
+    speed, year = quantity("1 m/s"), quantity("1 day")
+    with pytest.raises(ChemError, match="from 0 to below 1"):
+        planets.planet_from_wobble(sun.pull, speed, year, exact(1))
+    with pytest.raises(ChemError, match="longer than nothing"):
+        planets.orbit_size(sun.pull, -year)
+    with pytest.raises(ChemError, match="smaller than its star"):
+        planets.hidden_share(sun.radius, sun.radius)
+    with pytest.raises(ChemError, match="inside the star"):
+        planets.chance_to_pass(sun.radius, sun.radius)
+
+
+@pytest.mark.parametrize("shape", ["7/10", "4/5", "9/10"])
+def test_formulas_for_stretched_orbits_hold_as_far_as_their_range_says(shape: str) -> None:
+    """Steps of one size were far too long where such an orbit passes its closest point."""
+    orbits, size = use("orbits"), quantity("1 au")
+    sun, jupiter = orbits.sun.pull, orbits.jupiter.pull
+    assert use("exoplanets").wobble_speed.gap(sun, jupiter, size, exact(shape)) < exact("0.001")
+    assert orbits.two_body_period.gap(size, exact(shape), sun, jupiter) < exact("0.0001")
+
+
+def test_steps_that_follow_the_bodies_must_lead_somewhere() -> None:
+    bodies = use("interacting_bodies")
+    one = bodies.body(quantity("1 kg"), (quantity("0 m"),), (quantity("0 m/s"),))
+    two = bodies.body(quantity("1 kg"), (quantity("1 m"),), (quantity("0 m/s"),))
+    push = bodies.gravity(quantity("1 m^3 kg^-1 s^-2"))
+    with pytest.raises(ChemError, match="a step has to take some time"):
+        next(bodies.follow_closely([one, two], push, lambda _: quantity("0 s")))
+
+
+def test_planets_refuse_bodies_and_places_that_cannot_be() -> None:
+    tides, planets, sun = use("tides"), use("exoplanets"), use("orbits").sun
+    earth, au = use("orbits").earth, quantity("1 au")
+    for distance in (0 * au, -au):
+        with pytest.raises(ChemError, match="a distance above zero"):
+            tides.balance_point(sun.pull, earth.pull, distance, 1)
+    with pytest.raises(ChemError, match="a pull above zero"):
+        tides.tidal_stretch(-sun.pull, earth.radius, au)
+    with pytest.raises(ChemError, match="a speed above zero"):
+        planets.planet_from_wobble(sun.pull, quantity("-1 m/s"), quantity("1 day"))
+    with pytest.raises(ChemError, match="a radius above zero"):
+        planets.hidden_share(-sun.radius, sun.radius)
+    with pytest.raises(ChemError, match="a radius above zero"):
+        planets.chance_to_pass(-sun.radius, au)
+    with pytest.raises(ChemError, match="a temperature above zero"):
+        planets.warmth(quantity("-5 K"), sun.radius, au)
+
+
+@pytest.mark.parametrize("places", [(0, 0), (-3, 5), (1, 1), (16, 4)])
+def test_an_orbit_needs_enough_places_to_be_followed(places: tuple[int, int]) -> None:
+    system = use("solar_system")
+    mercury, venus = (system.planets[name] for name in ("mercury", "venus"))
+    with pytest.raises(ChemError, match="at least 8 places along each orbit"):
+        system.turned_by(mercury, venus, places)
+
+
+def test_a_planet_as_heavy_as_its_star_is_found_from_the_wobble() -> None:
+    planets, orbits = use("exoplanets"), use("orbits")
+    sun, size = orbits.sun.pull, quantity("1 au")
+    for planet in (sun, 10 * sun):
+        year = orbits.two_body_period(size, exact(0), sun, planet)
+        speed = planets.wobble_speed(sun, planet, size, exact(0))
+        assert close(planets.planet_from_wobble(sun, speed, year), planet, "1e-12")
+
+
+def test_the_most_stretched_orbits_are_outside_the_range() -> None:
+    orbits, size = use("orbits"), quantity("1 au")
+    with pytest.raises(ChemError, match="eccentricity is at most 0"):
+        orbits.two_body_period(size, exact("0.91"), orbits.sun.pull, orbits.earth.pull)
+    with pytest.raises(ChemError, match="eccentricity is at most 0"):
+        use("exoplanets").wobble_speed(orbits.sun.pull, orbits.earth.pull, size, exact("0.91"))

@@ -370,6 +370,23 @@ swing = nuclei.dodging_waves((O, 16), (H, 1), unpaired=1)
 assert abs(swing / measured_waves - 1) < exact("0.04")
 ```
 
+Molecules find their shape as well. Put the nuclei of ammonia down at uneven places, and their
+electrons push them into a low pyramid. Chemists get nearly the same angle by counting: groups of
+electrons around an atom keep as far apart as they can. Chemlean holds that rule against the nuclei:
+
+```python
+from chemlean import *
+
+bond_angle = use("bond_angles").bond_angle
+
+# One nitrogen with three hydrogens, which move until nothing pushes them any more.
+simulated = bond_angle.raw(N, (H, H, H))  # 104 degrees, and 106.7 when measured
+
+# Three bonds and one pair of electrons without a bond make four groups.
+counted = bond_angle(N, (H, H, H))  # 109.5 degrees
+assert abs(counted / simulated - 1) < exact("0.06")
+```
+
 ### Stars and black holes
 
 The same laws reach the sky. A white dwarf is what is left of a star like the Sun. Nothing holds it
@@ -397,6 +414,32 @@ assert not paths.is_caught(exact("5.20"))
 [One experiment](https://github.com/tinyhumansai/chemlean/blob/main/examples/experiments/picture_of_a_black_hole.chem.py)
 draws the black hole itself. Real neutron stars are heavier than this library can explain, since it
 lacks the forces between neutrons, and it says so.
+
+### Planets that pull on each other
+
+Planets go around the Sun on ellipses, and turn each other's ellipses a little. For Mercury, Newton's
+laws give 532 arcseconds a century. Two centuries of sightings gave 574, and the rest is Einstein's:
+
+```python
+from chemlean import *
+
+solar_system = use("solar_system")
+planets = solar_system.planets
+century = quantity("36525 day")
+arcsecond = pi / 180 / 3600
+
+# How far the pulls of the seven other planets turn the orbit of Mercury.
+turned = sum(
+    solar_system.turned_by(planets["mercury"], other) * century / arcsecond
+    for name, other in planets.items()
+    if name != "mercury"
+)
+assert 532 < turned < 533
+```
+
+The star 51 Pegasi comes and goes by 59 metres a second, because of a planet that nobody sees.
+[One experiment](https://github.com/tinyhumansai/chemlean/blob/main/examples/experiments/first_exoplanet.chem.py)
+finds it in the numbers of 1995, without being told where to look.
 
 ## Famous experiments
 

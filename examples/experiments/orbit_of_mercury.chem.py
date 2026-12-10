@@ -31,7 +31,10 @@ turns = {name: turn_per_century(path) for name, path in planets.items()}
 
 @theorem
 def einstein_gives_the_missing_43_arcseconds():
-    """Spacecraft data give 42.98 (Park et al., Astron. J. 153, 121, 2017)."""
+    """Park et al. (Astron. J. 153, 121, 2017) work out 42.98 for the same orbit.
+
+    That is a prediction as well. What was seen is in `solar_system`, with its errors.
+    """
     return abs(turns["Mercury"] - exact("42.98")) < exact("0.01")
 
 

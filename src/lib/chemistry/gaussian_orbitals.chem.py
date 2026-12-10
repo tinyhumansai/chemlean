@@ -12,6 +12,7 @@ is computed in whole numbers of steps of 2^-128, and each table comes with one b
 error of all its entries. Lengths are in Bohr radii and energies in hartrees.
 """
 
+from functools import lru_cache as _remembered
 from itertools import product as _product
 from math import isqrt as _isqrt
 from operator import itemgetter as _itemgetter
@@ -332,7 +333,7 @@ class Integrals:
         self._pairs = []
         for a, first in enumerate(shells):
             for b in range(a + 1):
-                pair = _Pair(first, shells[b])
+                pair = _pair(first, shells[b])
                 spots = [
                     (self.starts[a] + i, self.starts[b] + j)
                     for i in range(len(first.kinds))
@@ -421,9 +422,11 @@ class Integrals:
         return total
 
     def _single(self, pair, spots):
+        if not hasattr(pair, "moments"):
+            pair.moments = [self._moments(pair, f) for f in range(len(spots))]
         pulls = self._pulls(pair)
         for f, (i, j) in enumerate(spots):
-            overlap, motion, *places = self._moments(pair, f)
+            overlap, motion, *places = pair.moments[f]
             (shared, e), (moving, g) = _variation.span(overlap), _variation.span(motion)
             self.off = max(self.off, e, g + pulls[1])
             self.overlaps[i][j] = self.overlaps[j][i] = shared
@@ -524,45 +527,65 @@ class Integrals:
         return totals, missing
 
     def _double(self, bra, spots, ket, others):
-        """The push between every two functions and every two others."""
-        top = bra.order + ket.order
-        count, wide = _COUNTS[top], _COUNTS[bra.order]
-        columns = [[] for _ in others]
-        gathers = [ket.gather(count, start) for start in range(wide)]
-        furthest = 0
-        for p, middle in bra.charges:
-            values = []
-            for q, other in ket.charges:
-                both, product = p + q, p * q
-                offset = [x * q - y * p for x, y in zip(middle, other, strict=True)]
-                far = sum(x * x for x in offset)
-                t = far * _ONE // (product * both * FINE * GRID**2) if far else 0
-                steps = [x * _ONE // (product * GRID) for x in offset]
-                factor = _PUSH * _ONE // _isqrt(both * _ONE * _ONE // FINE)
-                scaled = []
-                for value in _boys(t, top):
-                    scaled.append(value * factor >> _BITS)
-                    factor = -factor * 2 * product // (both * FINE)
-                values += _push(scaled, steps)
-                furthest = max(furthest, *map(abs, steps))
-            for gather in gathers:
-                for column, (getter, weights) in zip(columns, gather, strict=True):
-                    column.append(sum(map(int.__mul__, getter(values), weights)) >> _MORE)
-        for f, (i, j) in enumerate(spots):
-            part = bra.parts[f]
-            getter = _itemgetter(*[k * wide + slope for k, slope, _ in part], 0)
-            weights = [*(v for _, _, v in part), 0]
+        """Write the push between every two functions and every two others into the table."""
+        rows, error = _pushes(bra, ket)
+        for values, (i, j) in zip(rows, spots, strict=True):
             row = self.pushes[self.pair[i][j]]
-            for column, (m, n) in zip(columns, others, strict=True):
-                value = sum(map(int.__mul__, getter(column), weights)) >> _MORE
+            for value, (m, n) in zip(values, others, strict=True):
                 row[self.pair[m][n]] = value
                 self.pushes[self.pair[m][n]][self.pair[i][j]] = value
-        # Last, 2 pi^(5/2) / sqrt(p + q), where 2 pi^(5/2) is below 35.
-        far = furthest // _ONE + 1 + top
-        both = min(p for p, _ in bra.charges) + min(q for q, _ in ket.charges)
-        error = bra.worst(far) * ket.worst(far) >> 2 * _BITS
-        error = (error + 1) * 4 * 35 * _BOYS_OFF * GRID // _isqrt(both * GRID**2 // FINE)
-        self.off = max(self.off, error + 1024 + 2 * (sum(bra.weights) >> _MORE))
+        self.off = max(self.off, error)
+
+
+# When one nucleus of a molecule moves, most shells stay where they were. What depends only on
+# those is remembered. That changes no number, and a limit keeps old ones from filling the memory.
+@_remembered(maxsize=1024)
+def _pair(first, second):
+    return _Pair(first, second)
+
+
+# Room for methane with many orbitals, which has about 3000 of these. Larger molecules push out
+# what they would need again, and gain less.
+@_remembered(maxsize=4096)
+def _pushes(bra, ket):
+    """The push between each two functions of one pair of shells and each two of another.
+
+    It comes with a bound on the error, for all of them.
+    """
+    top = bra.order + ket.order
+    count, wide = _COUNTS[top], _COUNTS[bra.order]
+    columns = [[] for _ in ket.functions]
+    gathers = [ket.gather(count, start) for start in range(wide)]
+    furthest = 0
+    for p, middle in bra.charges:
+        values = []
+        for q, other in ket.charges:
+            both, product = p + q, p * q
+            offset = [x * q - y * p for x, y in zip(middle, other, strict=True)]
+            far = sum(x * x for x in offset)
+            t = far * _ONE // (product * both * FINE * GRID**2) if far else 0
+            steps = [x * _ONE // (product * GRID) for x in offset]
+            factor = _PUSH * _ONE // _isqrt(both * _ONE * _ONE // FINE)
+            scaled = []
+            for value in _boys(t, top):
+                scaled.append(value * factor >> _BITS)
+                factor = -factor * 2 * product // (both * FINE)
+            values += _push(scaled, steps)
+            furthest = max(furthest, *map(abs, steps))
+        for gather in gathers:
+            for column, (getter, weights) in zip(columns, gather, strict=True):
+                column.append(sum(map(int.__mul__, getter(values), weights)) >> _MORE)
+    rows = []
+    for part in bra.parts:
+        getter = _itemgetter(*[k * wide + slope for k, slope, _ in part], 0)
+        weights = [*(v for _, _, v in part), 0]
+        rows.append([sum(map(int.__mul__, getter(column), weights)) >> _MORE for column in columns])
+    # Last, 2 pi^(5/2) / sqrt(p + q), where 2 pi^(5/2) is below 35.
+    far = furthest // _ONE + 1 + top
+    both = min(p for p, _ in bra.charges) + min(q for q, _ in ket.charges)
+    error = bra.worst(far) * ket.worst(far) >> 2 * _BITS
+    error = (error + 1) * 4 * 35 * _BOYS_OFF * GRID // _isqrt(both * GRID**2 // FINE)
+    return rows, error + 1024 + 2 * (sum(bra.weights) >> _MORE)
 
 
 def _swapped(values, axis, other):

@@ -172,7 +172,7 @@ class Density(_orbitals.Molecule):
     number of electrons found by adding up over the points, which shows how good they are.
     """
 
-    def __init__(self, molecule_, functional, radii=30, angles=110, rounds=60):
+    def __init__(self, molecule_, functional, radii=30, angles=110, rounds=200):
         """Start from a molecule in `molecular_orbitals`, whose integrals are used again.
 
         `radii` and `angles` say how many points there are around each atom: see `Grid`.
@@ -185,8 +185,6 @@ class Density(_orbitals.Molecule):
         self._size = radii, angles
         self._grid = _grids.Grid(self.integrals, radii, angles)
         self._search(rounds)
-        if not self.settled:
-            raise ChemError(f"the electrons did not settle in {rounds} rounds; give more")
         self._settle()
 
     def _start(self):
