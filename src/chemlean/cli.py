@@ -3,12 +3,13 @@
 import argparse
 import sys
 from collections.abc import Sequence
+from contextlib import nullcontext
 from pathlib import Path
 
 from chemlean.checker import SUFFIX, Result, run
 from chemlean.library import check_once, forget
 from chemlean.questions import REJECTED
-from chemlean.records import Record
+from chemlean.records import Record, frozen, take_written
 from chemlean.reductions import Reduction
 from chemlean.units import printed
 
@@ -30,8 +31,17 @@ def main(arguments: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--records", action="store_true", help="say which claims of a search were not rejected"
     )
+    parser.add_argument(
+        "--frozen", action="store_true", help="fail if a search would change its record"
+    )
     options = parser.parse_args(arguments)
+    with frozen() if options.frozen else nullcontext():
+        return _check(options)
+
+
+def _check(options: argparse.Namespace) -> int:
     forget()
+    take_written()
     failed = False
     for path in options.paths:
         files = sorted(path.rglob(f"*{SUFFIX}")) if path.is_dir() else [path]
@@ -48,7 +58,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
                 n = len(result.reductions)
                 reductions = f"{n} reductions, " if n else ""
                 n = len(result.questions)
-                questions = f"{n} questions, " if n else ""
+                questions = f"{n} question{'s' * (n > 1)}, " if n else ""
                 n = len(result.assertions)
                 assertions = f"{n} assertions, " if n else ""
                 theorems = f"{len(result.theorems)} theorems"
@@ -63,6 +73,8 @@ def main(arguments: Sequence[str] | None = None) -> int:
                 if options.reductions:
                     for reduction in result.reductions:
                         print(f"  {_compared(reduction)}")
+            for name, n in take_written().items():
+                print(f"  {n} {'entry' if n == 1 else 'entries'} written to {name}")
             failed = failed or bool(problems)
     return int(failed)
 

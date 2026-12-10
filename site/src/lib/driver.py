@@ -5,7 +5,6 @@ import sys
 from contextlib import redirect_stderr, redirect_stdout
 from dataclasses import fields
 from io import StringIO
-from pathlib import Path
 
 sys.path.insert(0, "/chemlean/src")
 
@@ -23,9 +22,6 @@ def _claim(kind, name, about="", evidence=None):
 
 def check_program(source):
     """Library programs stay checked between runs, so only the first use of one is slow."""
-    # The last program may have kept a record, and this one may ask something else.
-    for record in Path(FILENAME).parent.glob("*.jsonl"):
-        record.unlink()
     output = StringIO()
     with redirect_stdout(output), redirect_stderr(output):
         try:

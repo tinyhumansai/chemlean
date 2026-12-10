@@ -72,17 +72,22 @@ def levels_of(rows):
 
     A whole level comes out exactly, and any other with a bound of 2^-40.
     """
+    try:
+        rows = [list(row) for row in rows]
+    except TypeError:
+        rows = []
     size = len(rows)
+    if not size or any(len(row) != size for row in rows):
+        raise ChemError("a table of steps is a list of rows, with as many rows as columns")
     if any(not isinstance(x, int | Fraction) or x.denominator != 1 for row in rows for x in row):
         raise ChemError("only a table of whole numbers can be solved in this way")
     table = [[int(x) for x in row] for row in rows]
     if any(table[i][j] != table[j][i] for i in range(size) for j in range(i)):
         raise ChemError("a step must be as likely back as forth, so the table must be symmetric")
-    polynomial = _polynomial(table)
+    polynomial, counts = _polynomial(table), {}
+    # No level is further from zero than the largest sum along a row.
     reach = max(sum(abs(x) for x in row) for row in table)
-    # The levels below each whole number, and up to and including it.
-    counts = {n: _below(polynomial, exact(n)) for n in range(-reach, reach + 2)}
-    return [_level(polynomial, counts, k) for k in range(size)]
+    return [_level(polynomial, counts, reach, k) for k in range(size)]
 
 
 def _polynomial(table):
@@ -118,14 +123,24 @@ def _below(polynomial, value):
     return size - above - at, size - above
 
 
-def _level(polynomial, counts, k):
-    low = max(n for n, (below, _) in counts.items() if below <= k)
-    if counts[low][1] > k:
-        return quantity(str(low))
-    low, high = exact(low), exact(low + 1)
+def _level(polynomial, counts, reach, k):
+    """The level with `k` others before it. `counts` keeps what was asked at each whole number."""
+
+    def count(n):
+        if n not in counts:
+            counts[n] = _below(polynomial, exact(n))
+        return counts[n]
+
+    low, high = -reach, reach + 1
+    while high - low > 1:
+        half = (low + high) // 2
+        low, high = (half, high) if count(half)[0] <= k else (low, half)
+    if count(low)[1] > k:
+        return Quantity(exact(low))
+    low, high = exact(low), exact(high)
     for _ in range(40):
-        middle = (low + high) / 2
-        low, high = (middle, high) if _below(polynomial, middle)[0] <= k else (low, middle)
+        half = (low + high) / 2
+        low, high = (half, high) if _below(polynomial, half)[0] <= k else (low, half)
     return Quantity((low + high) / 2, error=(high - low) / 2)
 
 

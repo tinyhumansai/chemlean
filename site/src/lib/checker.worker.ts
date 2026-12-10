@@ -30,8 +30,6 @@ async function start() {
     python.FS.mkdirTree(file.slice(0, file.lastIndexOf("/")))
     python.FS.writeFile(file, source)
   }
-  // Where the program is, so that a record which it keeps has a folder to be in.
-  python.FS.mkdirTree("/programs")
   python.runPython(driver)
   return python.globals.get("check_program")
 }

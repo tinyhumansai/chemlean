@@ -142,9 +142,12 @@ def search_and_say_what_is_left():
     )
     print(tried)
     left = [entry for entry in tried if entry.verdict.fate == "holds"]
-    by_chance = shared_electrons.shuffled(seed=1)
-    print(len([e for e in left if by_chance.judge(e.verdict.claim).fate == "holds"]), end=" ")
-    print("of those hold even when the numbers are dealt out at random")
+    # One shuffle is one draw of luck, so look at several.
+    lucky = []
+    for seed in range(10):
+        by_chance = shared_electrons.shuffled(seed)
+        lucky.append(sum(by_chance.judge(e.verdict.claim).fate == "holds" for e in left))
+    print(f"{min(lucky)} to {max(lucky)} of those hold when the numbers are dealt out at random")
     print()
     print("middle <= 1:", tried["middle <= 1"].verdict.why)
     print()

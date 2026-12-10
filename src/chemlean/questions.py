@@ -9,6 +9,7 @@ from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from keyword import iskeyword
 from random import Random
+from unicodedata import normalize
 
 from chemlean.claims import Claim, read_claim
 from chemlean.errors import ChemError
@@ -94,6 +95,8 @@ class Question:
         This breaks every link between the numbers. So a claim that holds here too says something
         about the numbers one by one, and nothing about how they go together.
         """
+        if type(seed) is not int:
+            raise ChemError(f"shuffling needs a whole number as its seed, not {seed!r}")
         generator, columns = Random(seed), {}
         for name in self.names:
             column = [numbers[name] for numbers in self.cases.values()]
@@ -183,6 +186,11 @@ def _table(name: str, cases: object) -> dict[str, dict[str, Quantity]]:
                 )
             if not isinstance(word, str) or not word.isidentifier() or iskeyword(word):
                 raise ChemError(f"{word!r} in question '{name}' is not a name that a claim can use")
+            if (read := normalize("NFKC", word)) != word:
+                raise ChemError(
+                    f"{word!r} in question '{name}' cannot be used in a claim, as Python reads it "
+                    f"as {read!r}; write that instead"
+                )
             row[word] = number
         first = first or row
         if row.keys() != first.keys() or not row:
