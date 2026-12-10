@@ -24,7 +24,7 @@ def solenoid_inductance(turns, area, length):
     return _mu * turns**2 * area / length
 
 
-def coil_energy(inductance, current):
+def energy_in_coil(inductance, current):
     """The energy that a current holds in a coil."""
     return inductance * current**2 / 2
 
@@ -81,7 +81,7 @@ def inductance_from_flux(inductance, turns, flux_per_turn, current):
 
 def _long(inductance, turns, area, length):
     """The coil is at least ten times as long as it is wide."""
-    return length**2 * pi >= 100 * area * 4 / 4 * 4 / 4 * 4 / pi * pi / 4 * 4 / 4 * pi / pi
+    return length**2 * pi >= 400 * area
 
 
 @law(when=_long)
@@ -95,9 +95,9 @@ def long_coil(inductance, turns, area, length):
 
 
 @law
-def coil_energy_law(energy, inductance, current):
+def coil_energy(energy, inductance, current):
     """A coil with a current holds half its inductance times the current squared."""
-    return agrees(energy, coil_energy(inductance, current))
+    return agrees(energy, energy_in_coil(inductance, current))
 
 
 def _lightly_magnetised(*case):
@@ -107,8 +107,13 @@ def _lightly_magnetised(*case):
 
 @law(when=_lightly_magnetised)
 def ideal_transformer(
-    primary_volts, secondary_volts, primary_turns, secondary_turns, primary_amps,
-    secondary_amps, magnetising_amps,
+    primary_volts,
+    secondary_volts,
+    primary_turns,
+    secondary_turns,
+    primary_amps,
+    secondary_amps,
+    magnetising_amps,
 ):
     """Volts go in proportion to turns, and amp-turns balance, so power in is power out.
 
@@ -124,3 +129,63 @@ def ideal_transformer(
 def average_power(power_, volts_rms, amps_rms, factor):
     """An alternating source gives, on average, volts times amps times the power factor."""
     return agrees(power_, volts_rms * amps_rms * factor)
+
+
+# Raw physics: follow each circuit in small steps.
+
+
+def _follow_rise(voltage, resistance, inductance, time):
+    """Close the switch and follow the current in 400 steps.
+
+    At each step, Kirchhoff's voltage law gives the push on the coil, which is the source less the
+    drop across the resistor, and Faraday's law says that this push is the inductance times the
+    rate of change of current.
+    """
+    step, current = time / 400, 0 * voltage / resistance * _ROUND
+    for _ in range(400):
+        rate = (voltage - resistance * current) / inductance
+        guess = current + rate * step
+        current += ((rate + (voltage - resistance * guess) / inductance) / 2) * step
+    return current
+
+
+@reduction(
+    of=_follow_rise,
+    tried=[
+        (quantity("12 V"), quantity("10 ohm"), quantity("0.2 H"), quantity("5 ms")),
+        (quantity("5 V"), quantity("1 kohm"), quantity("50 mH"), quantity("0.2 ms")),
+        (quantity("1 V"), quantity("0.5 ohm"), quantity("1 H"), quantity("4 s")),
+    ],
+    within=exact("1e-4"),
+)
+def current_after_switching_on(voltage, resistance, inductance, time):
+    """A coil with a resistor lets the current in slowly, along an exponential."""
+    return rising_current(voltage, resistance, inductance, time)
+
+
+def _follow_swing(start, inductance, capacitance, time):
+    """Let a charged capacitor push current through a coil, and follow it in 1000 steps.
+
+    The capacitor's voltage is its charge over C, and Faraday's law says that voltage drives the
+    coil's current. Each step moves the current half a step, then the charge, then the current.
+    """
+    step, charge, current = time / 1000, start * _ROUND, 0 * start / sqrt(inductance * capacitance)
+    for _ in range(1000):
+        current -= charge / (inductance * capacitance) * step / 2
+        charge += current * step
+        current -= charge / (inductance * capacitance) * step / 2
+    return charge
+
+
+@reduction(
+    of=_follow_swing,
+    tried=[
+        (quantity("1 uC"), quantity("10 mH"), quantity("1 uF"), quantity("0.1 ms")),
+        (quantity("3 mC"), quantity("2 H"), quantity("50 uF"), quantity("0.7 s")),
+        (quantity("1 nC"), quantity("1 uH"), quantity("100 pF"), quantity("2 ns")),
+    ],
+    within=exact("1e-4"),
+)
+def charge_on_swinging_capacitor(start, inductance, capacitance, time):
+    """A coil and capacitor pass their charge to and fro, as a cosine."""
+    return swinging_charge(start, inductance, capacitance, time)
