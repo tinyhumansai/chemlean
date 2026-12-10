@@ -13,6 +13,7 @@ from chemlean.units import middle
 _calculus = use("calculus")
 _constants = use("constants")
 _orbits = use("orbits")
+_simulation = use("simulation")
 _system = use("solar_system")
 
 _gravity = _constants.gravitational
@@ -346,8 +347,7 @@ def a_triangle_of_three_bodies_turns_as_one():
     """Put a light body at the same distance from two others as they are from each other.
 
     Their pulls then add up to exactly what keeps it circling with them, whatever they weigh
-    (Lagrange, 1772). Over ten thousand rocks go around with Jupiter in this way. This shows that
-    they balance there, and not that they come back when they are nudged.
+    (Lagrange, 1772). Over ten thousand rocks go around with Jupiter in this way.
     """
 
     def balances(heavy, light):
@@ -366,6 +366,40 @@ def a_triangle_of_three_bodies_turns_as_one():
         return all(agrees(p, n) for p, n in zip(pulls, needed, strict=True))
 
     return balances(exact(1000), exact(1)) and balances(exact(3), exact(2))
+
+
+def _wanders(ratio, rounds=8, steps=64):
+    """Nudge a speck at the third corner, and see how far it gets from there in a few rounds.
+
+    The other two are 1 apart and circle once in 2 pi, and one weighs `ratio` times the other. The
+    speck is followed as someone sees it who turns with them.
+    """
+    light = 1 / (1 + exact(ratio))
+    corner = exact("1/2") - light, middle(sqrt(exact("3/4"))).value
+
+    def rule(state):
+        x, y, u, v = state
+        pulls = [x + 2 * v, y - 2 * u]  # What turning does: it throws outwards and sideways.
+        for weight, at in ((1 - light, -light), (light, 1 - light)):
+            square = (x - at) ** 2 + y**2
+            hold = weight / middle(square * sqrt(square)).value
+            pulls = [pulls[0] - hold * (x - at), pulls[1] - hold * y]
+        return u, v, *pulls
+
+    start = corner[0] + exact("0.001"), corner[1], exact(0), exact(0)
+    states = _simulation.follow(rule, start, middle(2 * pi / steps).value, rounds * steps)
+    return max(middle(sqrt((x - corner[0]) ** 2 + (y - corner[1]) ** 2)) for x, y, _, _ in states)
+
+
+@theorem
+def the_triangle_holds_if_one_body_is_much_heavier():
+    """Balance is not enough, as a pencil on its tip shows. The speck has to stay when nudged.
+
+    It does if one body weighs over 24.96 times as much as the other (Routh, 1875). The Sun weighs
+    1047 Jupiters. With 40 times, a speck moved by a thousandth stays within a fiftieth for eight
+    rounds. With 15 times it is lost.
+    """
+    return _wanders(40) < exact("0.02") and _wanders(15) > exact("0.1")
 
 
 @theorem
