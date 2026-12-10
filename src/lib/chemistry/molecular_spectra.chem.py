@@ -147,10 +147,10 @@ def _resolved(line, constant, stretch, j):
     """J is a whole number from 0, and the next term of the turning is under a millionth of the line.
 
     The law keeps two terms, and the next one is H (J (J + 1))^3. H is not given, so D^2 / B stands
-    in for it. In Dunham's series H is that times 3 + a1, where a1 is -2.7 for carbon monoxide and -2.4 for
-    hydrogen chloride (from we, B and ae), so this is on the safe side: for carbon monoxide it is
-    3.4 times the measured H. It lets
-    carbon monoxide go up to J = 12. A light molecule stretches more, and stops sooner.
+    in for it. In Dunham's series H is that times 3 + a1. From we, Be and ae, a1 is -2.7 for carbon
+    monoxide and -2.4 for hydrogen chloride, so this is on the safe side: for carbon monoxide it is
+    3.4 times the measured H. It lets carbon monoxide go up to J = 12. A light molecule stretches
+    more, and stops sooner.
     """
     if not isinstance(j, int) or isinstance(j, bool) or j < 0 or not constant > 0 * constant:
         return False

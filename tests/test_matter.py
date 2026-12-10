@@ -376,7 +376,7 @@ def test_a_plasma_range_decides_when_a_bound_straddles_its_limit() -> None:
     made_up = "made up for this test"
     density, time = quantity("1e20 m^-3"), quantity("10 s")
     rate = quantity("8.5e-22 m^3/s")
-    hot, hotter = measured("100(5) keV", made_up), measured("101(5) keV", made_up)
+    hot, hotter = measured("99(5) keV", made_up), measured("101(5) keV", made_up)
     assert plasma.lawson_criterion.applies(True, density, hot, time, rate)
     assert not plasma.lawson_criterion.applies(True, density, hotter, time, rate)
     case = (quantity("1 T"), quantity("1 kg m^-3"))
