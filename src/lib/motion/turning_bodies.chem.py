@@ -15,6 +15,7 @@ _orbits = use("orbits")
 
 _NASA = "NASA Earth Fact Sheet, https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html"
 _G = _constants.standard_gravity
+_NASA_MOON = "NASA Moon Fact Sheet, https://nssdc.gsfc.nasa.gov/planetary/factsheet/moonfact.html"
 
 # ---- Adding up many small masses -----------------------------------------------------------
 
@@ -75,9 +76,9 @@ def _add_up_the_pieces(shape, mass_, size):
 def moment_of_inertia(shape, mass_, size):
     """The moment of inertia of a uniform body about its middle: a rod, disc, or ball.
 
-    A rod of length `size` is a twelfth of mass times length squared, a disc of radius `size` is half
-    of mass times radius squared, and a ball is two fifths. It turns about an axis through its
-    middle, across a rod and along the axis of a disc.
+    A rod of length `size` is a twelfth of mass times length squared, a disc of radius `size` is
+    half of mass times radius squared, and a ball is two fifths. It turns about an axis through
+    its middle, across a rod and along the axis of a disc.
     """
     if shape not in ("rod", "disc", "ball"):
         raise ChemError(f"{shape!r} is not a shape here; use 'rod', 'disc', or 'ball'")
@@ -91,7 +92,7 @@ def moment_of_inertia(shape, mass_, size):
 
 @law
 def torque_spins_up(torque, inertia, spin_up):
-    """A torque is the moment of inertia times the rate at which the spin grows (Newton, turning)."""
+    """A torque is the moment of inertia times the rate at which the spin grows."""
     return agrees(torque, inertia * spin_up)
 
 
@@ -119,14 +120,14 @@ def _holds_without_slipping(acceleration, gravity, sine, cosine, shape_factor, f
 def rolling_acceleration(acceleration, gravity, sine, cosine, shape_factor, friction):
     """A body rolling down a slope speeds up by g sin(slope) over one plus its shape factor.
 
-    The shape factor is the moment of inertia over mass times radius squared: 1/2 for a disc, 2/5 for
-    a ball. The slope is given by its sine and cosine, and `friction` is the coefficient.
+    The shape factor is the moment of inertia over mass times radius squared: 1/2 for a disc,
+    2/5 for a ball. The slope is given by its sine and cosine, and `friction` is the coefficient.
     """
     return agrees(acceleration, gravity * sine / (1 + shape_factor))
 
 
 def _fast(rate, mass_, gravity, arm, inertia, spin):
-    """The top spins so fast that its spin is over 10 times the precession: I w^2 > 100 m g r."""
+    """The top spins over 100 times faster than it precesses: I w^2 > 100 m g r."""
     return inertia * spin**2 > 100 * mass_ * gravity * arm
 
 
@@ -253,7 +254,7 @@ def a_skater_who_pulls_in_her_arms_spins_faster():
 
 @theorem
 def a_ball_beats_a_disc_down_a_slope():
-    """On the same slope, g sin over 1.4 is more than g sin over 1.5 (Galileo's slope, with spin)."""
+    """On one slope, g sin over 1.4 is more than g sin over 1.5."""
     sine, cosine, grip = exact("0.6"), exact("0.8"), exact("0.5")
     ball = _G * sine / (1 + exact(2) / 5)
     disc = _G * sine / (1 + exact(1) / 2)
@@ -272,15 +273,10 @@ def a_steep_slope_with_no_grip_is_beyond_rolling():
 
 @theorem
 def a_fast_top_precesses_at_its_slow_rate():
-    """A 1 kg top with I = 4e-4 kg m^2, tip to centre 0.05 m, spinning at 300 rad/s."""
-    args = (quantity("1 kg"), _G, quantity("0.05 m"), quantity("4e-4 kg m^2"), quantity("300 s^-1"))
-    slow = args[0] * args[1] * args[3] / (args[3] * args[4])
+    """A 1 kg top with I = 4e-4 kg m^2, tip to centre 0.05 m, spinning at 500 rad/s."""
+    args = (quantity("1 kg"), _G, quantity("0.05 m"), quantity("4e-4 kg m^2"), quantity("500 s^-1"))
     rate = args[0] * _G * args[2] / (args[3] * args[4])
-    return (
-        top_precession(rate, *args)
-        and not top_precession(2 * rate, *args)
-        and slow == args[0] * _G * args[2] / (args[3] * args[4]) * (args[3] / args[3])
-    )
+    return top_precession(rate, *args) and not top_precession(2 * rate, *args)
 
 
 @theorem
@@ -389,7 +385,8 @@ def equator_precession(pull, distance, eccentricity, tilt, ellipticity, obliquit
     """How fast one body's pull on a spinning planet's equatorial bulge turns its axis.
 
     Per second, round the pole of the orbit (Newton): 3/2 times pull over distance cubed, over
-    (1 - e^2)^(3/2), times the dynamical ellipticity (C - A) / C, times cos(obliquity), over the spin.
+    (1 - e^2)^(3/2), times the dynamical ellipticity (C - A) / C, times cos(obliquity), over
+    the spin.
     `tilt` is the sine of the angle between the body's orbit and the ecliptic, squared, which
     reduces the pull by 1 - 3/2 of it. It uses the body's orbit averaged over a year.
     """
@@ -434,9 +431,6 @@ def the_sun_and_moon_turn_the_earths_axis_once_in_25800_years():
         and not agrees(total * 2, quantity("50.40657 s^0"), within=quantity("0.2 s^0"))
         and not agrees(sun * year * arcsec, quantity("50.40657 s^0"), within=quantity("0.2 s^0"))
     )
-
-
-_NASA_MOON = "NASA Moon Fact Sheet, https://nssdc.gsfc.nasa.gov/planetary/factsheet/moonfact.html"
 
 
 @theorem
