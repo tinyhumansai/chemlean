@@ -5,6 +5,7 @@ measure that product far better than either factor.
 """
 
 from chemlean import *
+from chemlean.units import middle
 
 _c = use("constants").speed_of_light
 _bodies = use("interacting_bodies")
@@ -78,6 +79,29 @@ def equal_areas(near, speed_near, far, speed_far):
     return agrees(near * speed_near, far * speed_far)
 
 
+def follow_past(pair, both, parts):
+    """Follow two bodies that pull on each other from their closest point, for half an orbit.
+
+    Gives the time and the state after each step. A step is a share of the time that it takes to
+    move by as much as they are apart, and `parts` says how small. So steps are short where the
+    bodies rush past each other. `both` is their pull together.
+    """
+
+    def pace(now):
+        square = sum((a - b) ** 2 for a, b in zip(now[0].place, now[1].place, strict=True))
+        return middle(sqrt(square * sqrt(square) / both)) / parts
+
+    passed = 0
+    # A circle takes pi times `parts`, and an eccentricity of 0.9999 not quite 3 times as many.
+    for count, (step, now) in enumerate(_bodies.follow_closely(pair, _bodies.gravity(1), pace)):
+        passed = step + passed if count else step
+        yield step, passed, now
+        if now[1].place[1] - now[0].place[1] < 0 * now[0].place[1]:
+            return
+        if count > 20 * parts:
+            raise ChemError("these bodies do not come back, or their orbit is too stretched")
+
+
 def _follow_two_bodies(half_length, eccentricity, pull_a, pull_b):
     """Let two bodies pull on each other, step by step, and time them from closest to furthest."""
     both = pull_a + pull_b
@@ -88,14 +112,10 @@ def _follow_two_bodies(half_length, eccentricity, pull_a, pull_b):
         _bodies.body(pull_a, (0 * near, 0 * near), (still, still)),
         _bodies.body(pull_b, (near, 0 * near), (still, orbit_speed(near, half_length, both))),
     ]
-    step = sqrt(half_length**3 / both) / 300
-    path = _bodies.follow(pair, _bodies.gravity(1), step)
-    for passed, (one, other) in enumerate(path, start=1):
-        height = other.place[1] - one.place[1]
-        if height < 0 * height:
-            # It crossed the line through both ends of the ellipse during the last step.
-            over = height / (other.velocity[1] - one.velocity[1])
-            return 2 * (passed * step - over)
+    *_, (_, passed, (one, other)) = follow_past(pair, both, 300)
+    # It crossed the line through both ends of the ellipse during the last step.
+    over = (other.place[1] - one.place[1]) / (other.velocity[1] - one.velocity[1])
+    return 2 * (passed - over)
 
 
 def _closed_and_weak(half_length, eccentricity, pull_a, pull_b):
@@ -114,6 +134,7 @@ _light = quantity("1 m^3 s^-2")
         (mercury_orbit.half_length, mercury_orbit.eccentricity, sun.pull, _light),
         (quantity("1 au"), exact("1/2"), sun.pull, sun.pull),
         (quantity("384400 km"), exact("0.0549"), earth.pull, earth.pull / 81),
+        (quantity("17.8 au"), exact("0.967"), sun.pull, _light),  # Like the comet of Halley.
     ],
     within=exact("0.0001"),
 )

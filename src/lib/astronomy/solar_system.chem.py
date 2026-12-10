@@ -197,6 +197,8 @@ def turned_by(planet, other, places=(16, 24)):
     """
     if other == planet:
         raise ChemError("a planet does not turn its own orbit")
+    if min(places) < 8:
+        raise ChemError(f"it takes at least 8 places along each orbit, not {places}")
     size, e = planet.path.half_length, planet.path.eccentricity
     near, side = _ways(planet)
     ring = _spread(other, places[1])
@@ -234,13 +236,16 @@ def the_planets_keep_the_years_that_kepler_gives():
 
 @theorem
 def the_inner_planets_are_rock_and_the_outer_ones_are_not():
-    """Rock weighs about 3 times as much as water, and more when it is squeezed or holds iron."""
+    """Rock weighs about 3 times as much as water, and more when it is squeezed or holds iron.
+
+    So the rocky planets are heavier than that for their size, and the others lighter.
+    """
     water = quantity("1 g/cm^3")
     inner = [density(planets[name]) for name in ("mercury", "venus", "earth", "mars")]
     outer = [density(planets[name]) for name in ("jupiter", "saturn", "uranus", "neptune")]
     return (
-        all(one > exact("3.9") * water for one in inner)
-        and all(one < exact("1.7") * water for one in outer)
+        all(one > 3 * water for one in inner)
+        and all(one < 3 * water for one in outer)
         and density(planets["saturn"]) < water
     )
 
@@ -249,7 +254,7 @@ def the_inner_planets_are_rock_and_the_outer_ones_are_not():
 def on_the_moon_a_hammer_falls_six_times_slower():
     """There, in 1971, David Scott of Apollo 15 dropped one together with a feather."""
     earth = surface_gravity(_orbits.earth)
-    return 5 < earth / surface_gravity(moon) < exact("6.1")
+    return exact("5.5") < earth / surface_gravity(moon) < exact("6.5")
 
 
 @theorem

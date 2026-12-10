@@ -65,6 +65,33 @@ def _accelerations(bodies, push):
     ]
 
 
+def _one_step(bodies, rates, push, step):
+    """Change the speeds for half a step, then the places, then the speeds again."""
+    halfway = [
+        [v + a * step / 2 for v, a in zip(one.velocity, rate, strict=True)]
+        for one, rate in zip(bodies, rates, strict=True)
+    ]
+    moved = [
+        [x + v * step for x, v in zip(one.place, half, strict=True)]
+        for one, half in zip(bodies, halfway, strict=True)
+    ]
+    bodies = [
+        thing("body", mass=one.mass, place=tuple(place), velocity=tuple(half))
+        for one, place, half in zip(bodies, moved, halfway, strict=True)
+    ]
+    rates = _accelerations(bodies, push)
+    bodies = [
+        thing(
+            "body",
+            mass=one.mass,
+            place=one.place,
+            velocity=tuple(v + a * step / 2 for v, a in zip(one.velocity, rate, strict=True)),
+        )
+        for one, rate in zip(bodies, rates, strict=True)
+    ]
+    return bodies, rates
+
+
 def follow(bodies, push, step):
     """Every later state of the bodies, `step` apart in time, for as long as they are asked for.
 
@@ -76,29 +103,25 @@ def follow(bodies, push, step):
         raise ChemError("it takes two bodies to interact")
     rates = _accelerations(bodies, push)
     while True:
-        halfway = [
-            [v + a * step / 2 for v, a in zip(one.velocity, rate, strict=True)]
-            for one, rate in zip(bodies, rates, strict=True)
-        ]
-        moved = [
-            [x + v * step for x, v in zip(one.place, half, strict=True)]
-            for one, half in zip(bodies, halfway, strict=True)
-        ]
-        bodies = [
-            thing("body", mass=one.mass, place=tuple(place), velocity=tuple(half))
-            for one, place, half in zip(bodies, moved, halfway, strict=True)
-        ]
-        rates = _accelerations(bodies, push)
-        bodies = [
-            thing(
-                "body",
-                mass=one.mass,
-                place=one.place,
-                velocity=tuple(v + a * step / 2 for v, a in zip(one.velocity, rate, strict=True)),
-            )
-            for one, rate in zip(bodies, rates, strict=True)
-        ]
+        bodies, rates = _one_step(bodies, rates, push, step)
         yield bodies
+
+
+def follow_closely(bodies, push, pace):
+    """The same, but `pace(bodies)` says how long each next step is. Gives each step and its state.
+
+    Bodies that rush past each other need short steps there, and long ones will do elsewhere. With
+    steps that change, running it backwards no longer leads back to the very start.
+    """
+    if len(bodies) < 2:
+        raise ChemError("it takes two bodies to interact")
+    rates = _accelerations(bodies, push)
+    while True:
+        step = pace(bodies)
+        if not step > 0 * step:
+            raise ChemError(f"a step has to take some time, not {step}")
+        bodies, rates = _one_step(bodies, rates, push, step)
+        yield step, bodies
 
 
 def energy_of_motion(bodies):
