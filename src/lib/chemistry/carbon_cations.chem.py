@@ -142,9 +142,9 @@ def hydride_affinities_follow_those_from_the_basicity_of_alkenes_but_sit_above_t
 
     Another route, from gas basicities and not from radicals. The order is the same, and every
     step here is larger than theirs, by 22, 18 and 14 kJ/mol. The bounds here (three times the
-    printed uncertainty, 30 to 40 kJ/mol wide) are wider than that, so the two do not
-    contradict each other, but the disagreement is one way and is not noise. It starts in
-    tert-butyl, the base of all three differences:
+    printed uncertainty, 30 to 40 kJ/mol wide) are wider than that, so by the bounds alone the
+    two routes cannot be told apart, and this theorem compares the middles of the bounds. All
+    three differences are one way, which points to their shared base, tert-butyl:
     `tert_butyl_is_lower_by_the_radical_route_than_by_proton_affinities`.
     """
     kcal = quantity("4.184 kJ/mol")
