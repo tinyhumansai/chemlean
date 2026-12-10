@@ -251,6 +251,17 @@ def field_of_small_loop(current, radius, height):
     return _mu * current * pi * radius**2 / (2 * pi * abs(height) ** 3)
 
 
+def coil_pair_field(turns, current, radius, gap, height):
+    """Add up the pieces of two flat coils on one axis, `gap` apart, at a height on the axis.
+
+    The height is measured from the middle between them. Each coil is one loop of `turns` turns.
+    """
+    first = ring_pieces(radius, 48, -gap / 2)
+    second = ring_pieces(radius, 48, gap / 2)
+    here = (0 * radius, 0 * radius, height)
+    return turns * field_of_pieces(current, first + second, here)[2]
+
+
 def helmholtz_field(turns, current, radius):
     """The field in the middle of two flat coils one radius apart, each of `turns` turns."""
     return exact(8) / (5 * sqrt(5)) * _mu * turns * current / radius
@@ -309,7 +320,175 @@ def the_pieces_of_a_loop_add_up_to_the_axis_formula_and_a_wrong_one_does_not():
 
 @theorem
 def a_loop_turns_as_the_sum_of_pushes_on_its_pieces():
-    """In a 0.1 T field along x, a 1 A loop of 10 cm radius has 3.14e-4 N m about y at most."""
+    """In a 0.1 T field along x, a 1 A loop of 10 cm radius has 3.14e-3 N m about y."""
     field = (quantity("0.1 T"), quantity("0 T"), quantity("0 T"))
     turn = turning_of_loop_about_y(_AMPERE, quantity("10 cm"), field)
-    return abs(turn - quantity("3.1415926e-4 N m")) < quantity("1e-9 N m")
+    return abs(turn - quantity("3.1415926e-3 N m")) < quantity("1e-9 N m")
+
+
+_THREE_B = (
+    "3B Scientific Helmholtz coils D 1000644, https://3bscientific.com/cm/helmholtz-coils-d-"
+    '1000644-u191051-3b-scientific-teltron,p_661_9634.html: "320 each", "136 mm approx.", '
+    '"k = 4.2 mT / A approx" (B = k I); the spacing is not given, only a Helmholtz setup'
+)
+_per_ampere = measured("4.20(3)e-3 T/A", _THREE_B)  # two digits, so rounded to 0.05 mT/A
+
+
+@theorem
+def a_pair_of_coils_one_radius_apart_has_the_helmholtz_field():
+    """Summed from pieces, 320 turns of 68 mm radius make 4.231 mT per ampere in the middle."""
+    radius = quantity("68 mm")
+    summed = coil_pair_field(320, _AMPERE, radius, radius, 0 * radius)
+    formula = helmholtz_field(320, _AMPERE, radius)
+    return abs(summed / formula - 1) < exact("0.001")
+
+
+@theorem
+def a_published_helmholtz_pair_gives_the_field_that_the_pieces_add_up_to():
+    """The maker's 4.2 mT/A is rounded and was probably worked out, not measured with a probe.
+
+    Coils too close (a single loop) or too far (two radii apart) would give 2.96 or 2.1 mT/A.
+    """
+    radius = quantity("68 mm")
+    pair = helmholtz_field(320, _AMPERE, radius) / _AMPERE
+    one = coil_pair_field(320, _AMPERE, radius, 0 * radius, 0 * radius) / _AMPERE
+    far = coil_pair_field(320, _AMPERE, radius, 2 * radius, 0 * radius) / _AMPERE
+    return (
+        agrees(pair, _per_ampere) and not agrees(one, _per_ampere) and not agrees(far, _per_ampere)
+    )
+
+
+@theorem
+def the_field_between_helmholtz_coils_is_flat_and_not_for_other_gaps():
+    """A quarter of a radius off the middle it changes by under 0.5%; with a gap of two radii, by far more."""
+    radius = quantity("10 cm")
+    flat, dip = {}, {}
+    for gap, seen in ((radius, flat), (2 * radius, dip)):
+        for height in (quantity("0 m"), radius / 4):
+            seen[height] = coil_pair_field(1, _AMPERE, radius, gap, height)
+    centre, off = flat[quantity("0 m")], flat[radius / 4]
+    centre2, off2 = dip[quantity("0 m")], dip[radius / 4]
+    return abs(off / centre - 1) < exact("0.005") and abs(off2 / centre2 - 1) > exact("0.05")
+
+
+@theorem
+def a_long_wire_and_a_long_coil_hold_only_when_long():
+    """A wire twice as long as its distance has two thirds of the endless field; so does a short coil."""
+    wire = (_AMPERE, quantity("5 cm"), quantity("10 cm"))
+    coil = (_AMPERE, quantity("500 m^-1"), quantity("1 cm"), quantity("4 cm"))
+    wire_ratio = field_near_long_wire.raw(*wire) / _magnetism.field_of_wire(wire[0], wire[1])
+    coil_ratio = field_in_long_coil.raw(*coil) / _magnetism.field_in_coil(coil[0], coil[1])
+    return (
+        not field_near_long_wire.applies(*wire)
+        and not field_in_long_coil.applies(*coil)
+        and abs(wire_ratio - exact("0.707")) < exact("0.01")
+        and abs(coil_ratio - exact("0.707")) < exact("0.01")
+    )
+
+
+@theorem
+def near_a_loop_the_small_magnet_formula_is_too_strong_by_the_missing_terms():
+    """Two radii above a loop the small-magnet formula is 40% too strong, so it is refused there."""
+    case = (_AMPERE, quantity("10 cm"), quantity("20 cm"))
+    ratio = _mu * _AMPERE * pi * quantity("10 cm") ** 2 / (2 * pi * quantity("20 cm") ** 3)
+    return not field_of_small_loop.applies(*case) and (
+        abs(ratio / field_of_small_loop.raw(*case) - exact("1.4")) < exact("0.01")
+    )
+
+
+@theorem
+def far_from_a_loop_it_is_the_small_magnet_of_maxwell():
+    """Above and beside a loop the field is 2 : -1, as for the potential in `maxwell`."""
+    radius, far = quantity("1 cm"), quantity("30 cm")
+    nothing = 0 * radius
+    pieces = ring_pieces(radius, 48)
+    above = field_of_pieces(_AMPERE, pieces, (nothing, nothing, far))[2]
+    beside = field_of_pieces(_AMPERE, pieces, (far, nothing, nothing))[2]
+    maxwell_above = _maxwell.Fields(_maxwell.small_magnet, (0, 0, 0, 2)).magnetic[2]
+    maxwell_beside = _maxwell.Fields(_maxwell.small_magnet, (0, 2, 0, 0)).magnetic[2]
+    return abs(above / beside - maxwell_above / maxwell_beside) < exact("0.01")
+
+
+_IGRF = (
+    "IGRF-13, https://www.ngdc.noaa.gov/IAGA/vmod/coeffs/igrf13coeffs.txt: g 1 0 = -29404.8 nT "
+    "at 2020.0 (its dipole gives this field at the equator); reference radius 6371.2 km, in the "
+    "comments of that file"
+)
+_SURVEY = (
+    "Wikipedia, Earth's magnetic field, https://en.wikipedia.org/wiki/Earth%27s_magnetic_field: "
+    '"In a 2019 survey it ranged around 30,000 to 60,000 nT"'
+)
+_dipole_term = measured("29404.8(1)e-9 T", _IGRF)
+_earth_radius = quantity("6371.2 km")
+_weakest, _strongest = measured("30000(1000)e-9 T", _SURVEY), measured("60000(1000)e-9 T", _SURVEY)
+
+
+def _earth_as_a_loop(size):
+    """A small loop whose moment is Earth's dipole, as the field at the equator says (g10).
+
+    Its radius is `size`, and the current follows from the moment m = 4 pi a^3 B / mu.
+    Returns the field on its axis and in its plane, at the Earth's radius.
+    """
+    moment = 4 * pi * _earth_radius**3 * _dipole_term / _mu
+    current = moment / (pi * size**2)
+    nothing = 0 * size
+    pieces = ring_pieces(size, 48)
+    pole = field_of_pieces(current, pieces, (nothing, nothing, _earth_radius))[2]
+    equator = field_of_pieces(current, pieces, (_earth_radius, nothing, nothing))[2]
+    return pole, abs(equator)
+
+
+@theorem
+def a_loop_with_the_moment_of_the_earth_has_its_range_of_field():
+    """Its field is 29 uT in its plane and twice that on its axis, as at the Earth's surface.
+
+    The measured range is rounded to 1 uT, and g10 was fitted to the same measurements, so the
+    two are not fully independent. The ratio of two to one is the point.
+    """
+    pole, equator = _earth_as_a_loop(quantity("100 km"))
+    return (
+        agrees(pole, _strongest)
+        and agrees(equator, _weakest)
+        and not agrees(2 * pole, _strongest)
+        and not agrees(equator / 2, _weakest)
+    )
+
+
+@theorem
+def a_compass_needle_is_turned_towards_the_field():
+    """A needle of moment 0.01 A m^2 (a size chosen here) at 30 degrees to the field of Earth's equator.
+
+    The torque turns it towards the field, and the energy is least when it points along it.
+    """
+    size = quantity("0.01 A m^2")
+    field = (_dipole_term, 0 * _dipole_term, 0 * _dipole_term)
+
+    def moment(angle):
+        return (size * cos(angle), size * sin(angle), 0 * size)
+
+    def energy(angle):
+        return -_dot(moment(angle), field)
+
+    angle, small = pi / 6, exact("1/1000")
+    turn = _magnetism.cross(moment(angle), field)
+    nothing = quantity("0 N m")
+    slope = (energy(angle + small) - energy(angle - small)) / (2 * small)
+    return (
+        magnetic_torque(turn, moment(angle), field)
+        and magnetic_energy(energy(angle), moment(angle), field)
+        and turn[2] < nothing
+        and abs(slope + turn[2]) < abs(turn[2]) / 100000
+        and energy(0 * pi) < energy(angle) < energy(pi / 2) < energy(pi)
+        and abs(energy(pi) - energy(0 * pi) - 2 * size * _dipole_term) < size * _dipole_term / 10000
+    )
+
+
+@theorem
+def a_moment_along_the_field_feels_no_torque():
+    size = quantity("0.01 A m^2")
+    field = (quantity("30 uT"), quantity("0 T"), quantity("0 T"))
+    along = (size, quantity("0 A m^2"), quantity("0 A m^2"))
+    none = (quantity("0 N m"),) * 3
+    return magnetic_torque(none, along, field) and not magnetic_torque(
+        (quantity("0 N m"), quantity("0 N m"), quantity("3e-7 N m")), along, field
+    )

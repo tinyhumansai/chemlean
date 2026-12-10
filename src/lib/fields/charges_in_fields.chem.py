@@ -114,7 +114,7 @@ def coulomb_pushes(world_):
             f"{', '.join(fast)} moves faster than a tenth of the speed of light; the magnetic push "
             "between moving charges is not equal and opposite and is not in this rule"
         )
-    rates = {name: [0 * one.velocity[0] / _metre**0] * 3 for name, one in held.items()}
+    rates = {name: [_rest / quantity("1 s")] * 3 for name in held}
     names = list(held)
     for i, a in enumerate(names):
         for b in names[i + 1 :]:
@@ -139,11 +139,12 @@ def _turn(mass_, charge_, electric, field, speed):
     fields = pushed_by((_none, electric, _none), (_tesla0, _tesla0, field))
     tick = mass_ / (abs(charge_) * field) / 40
     here = world(tick).add("q", start).let(moves, fields)
+    here = here.after(tick)
     before, crossings = here.q, 0
     while True:
         here = here.after(tick)
         now = here.q
-        if (before.velocity[1] > 0) != (now.velocity[1] > 0) and here.time > tick:
+        if (before.velocity[1] > _rest) != (now.velocity[1] > _rest):
             crossings += 1
             if crossings == 2:
                 share = before.velocity[1] / (before.velocity[1] - now.velocity[1])
@@ -181,7 +182,7 @@ _proton = quantity("1.67262192595e-27 kg")
 def cyclotron_period(mass_, charge_, field, speed):
     """A charge in a magnetic field goes round in 2 pi m / (|q| B), however fast it goes.
 
-    Approximate: it holds to 0.5% at a tenth of the speed of light, and the period grows beyond that.
+    Approximate: it is 0.5% short at a tenth of the speed of light, and more beyond it.
     """
     return 2 * pi * mass_ / (abs(charge_) * field)
 
@@ -193,7 +194,7 @@ def cyclotron_law(period, mass_, charge_, field, speed):
 
 
 def _drift_by_following(mass_, charge_, electric, field):
-    """Start a charge at rest in crossed fields, follow it round one turn, and give its mean speed."""
+    """Start a charge at rest in crossed fields and follow it one turn. Give its mean speed."""
     time, along = _turn(mass_, charge_, electric, field, _rest)
     return along / time
 
@@ -222,7 +223,7 @@ def drift_speed(mass_, charge_, electric, field):
 
 
 def _crossed_and_slow(drift, electric, magnetic):
-    """The electric field is across the magnetic one, and E / B is below a tenth of light's speed."""
+    """The electric field is across the magnetic one, and E / B is below a tenth of light's."""
     across = sum(e * b for e, b in zip(electric, magnetic, strict=True))
     size = lambda v: sqrt(sum(x**2 for x in v))  # noqa: E731
     return agrees(across, 0 * across) and slow(size(electric) / size(magnetic))
@@ -248,7 +249,7 @@ def _slow_filter(speed, electric, field):
 
 @law(when=_slow_filter)
 def velocity_filter(speed, electric, field):
-    """A charge goes straight through crossed fields only at the speed E / B, whatever its charge."""
+    """A charge goes straight through crossed fields only at the speed E / B, for any charge."""
     return agrees(speed, filter_speed(electric, field))
 
 
@@ -478,7 +479,7 @@ def the_drift_speed_of_a_reduction_is_refused_when_it_would_be_near_light():
 
 
 def _goes_through(mass_, charge_, speed, electric, field):
-    """Follow a charge for 100 gyro-times along x through crossed fields, and give where it ends in y."""
+    """Send a charge along x through crossed fields for 500 ticks, and say how far it went in y."""
     tick = mass_ / (abs(charge_) * field) / 40
     pushed = pushed_by((_none, electric, _none), (_tesla0, _tesla0, field))
     here = _scene("q", mass_, charge_, speed, _rest, field, tick).let(moves, pushed)

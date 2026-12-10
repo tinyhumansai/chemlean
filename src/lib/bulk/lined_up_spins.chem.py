@@ -1,0 +1,199 @@
+"""Spins that point up or down and like to line up: the Ising model, in a chain and on a sheet.
+
+Each spin is +1 or -1, and a pair of neighbours has energy -J if they agree and +J if they do not.
+A chain of spins never orders at any temperature above zero. A square sheet does, below a sharp
+critical temperature that Onsager found, and Yang gave the size of the order. Mean field, which
+lets each spin feel only the average of the rest, finds order where there is none and misses how
+fast it grows. Everything here is written with `u`, the chance ratio e^(-2J/kT) of an unlike pair
+to a like one, which is a whole fraction at each temperature that the programs try.
+"""
+
+from chemlean import *
+from chemlean.units import middle
+
+_constants = use("constants")
+_k = _constants.boltzmann
+_statistical = use("statistical_mechanics")
+_simulation = use("simulation")
+
+_CRITICAL_SOURCE = "Wikipedia, Ising model (Onsager): T_c = 2J / (k ln(1+sqrt 2)) = (2.269185...) J/k"
+_BOOTSTRAP = "Wikipedia, Ising critical exponents (3D: Chang et al. 2025, arXiv:2411.15300)"
+_MAGNETS = "Universal Window for Two Dimensional Critical Exponents, arXiv:0802.0480, table A1"
+_CURIE = "supermagnete.de, Curie temperature table"
+
+
+def strength(coupling, temperature):
+    """The coupling in units of kT, which is the one number that sets how aligned spins are."""
+    return coupling / (_k * temperature)
+
+
+def bond_ratio(coupling, temperature):
+    """The chance of an unlike pair divided by that of a like pair: e^(-2J/kT)."""
+    return _statistical.boltzmann_ratio(2 * coupling, temperature)
+
+
+def critical_temperature(coupling):
+    """The temperature at which a square sheet orders (Onsager): 2J / (k ln(1+sqrt 2))."""
+    return 2 * coupling / (_k * log(1 + sqrt(2)))
+
+
+def _sinh_2k(u):
+    return (1 / u - u) / 2
+
+
+def _tanh_k(u):
+    return (1 - u) / (1 + u)
+
+
+def correlation(u, distance):
+    """How much two spins in an endless chain, this far apart, point the same way: tanh(K)^r."""
+    return _tanh_k(u) ** distance
+
+
+def correlation_length(u):
+    """The distance over which a chain's spins stop knowing each other, in spacings."""
+    return -1 / log(_tanh_k(u))
+
+
+def energy(u):
+    """The energy per spin of an endless square sheet, in units of J (Onsager).
+
+    It is -coth(2K) [1 + (2/pi)(2 tanh^2(2K) - 1) K(k)], with the complete elliptic integral K(k)
+    found by the arithmetic-geometric mean. It is a limit at the critical point, so that is refused.
+    """
+    s = _sinh_2k(u)
+    if s == 1:
+        raise ChemError("the energy is a limit at the critical point: try a slightly different u")
+    c2 = 1 + s**2
+    a, b = exact(1), abs(s**2 - 1) / c2
+    for _ in range(8):
+        a, b = middle((a + b) / 2).value, middle(sqrt(a * b)).value
+    return -sqrt(c2) / s * (1 + (2 * s**2 / c2 - 1) / a)
+
+
+def _order(s):
+    return sqrt(sqrt(sqrt(1 - s**-4)))
+
+
+def magnetization(u):
+    """The share of spins that agree in an endless sheet below Tc (Yang): (1 - sinh(2K)^-4)^(1/8)."""
+    return _order(_sinh_2k(u))
+
+
+def mean_field_temperature(order, coupling, neighbours):
+    """The temperature at which a spin with this many neighbours has this average spin.
+
+    Each spin feels `neighbours` of them, all at the average, and obeys m = tanh(z J m / kT).
+    """
+    return neighbours * coupling * order / (_k * log((1 + order) / (1 - order)) / 2)
+
+
+def _tanh(x):
+    return (exp(2 * x) - 1) / (exp(2 * x) + 1)
+
+
+def ring_counts(spins):
+    """How many arrangements of a ring of spins have each number of unlike neighbours, by counting."""
+    counts, full = [0] * (spins + 1), (1 << spins) - 1
+    for state in range(1 << spins):
+        turned = (state >> 1) | ((state & 1) << (spins - 1))
+        counts[(state ^ turned & full).bit_count()] += 1
+    return counts
+
+
+def sheet_counts(width, height):
+    """The same count for a sheet that wraps around at its edges, by going through every state."""
+    spins = width * height
+    full = (1 << spins) - 1
+    last = sum(1 << (row * width + width - 1) for row in range(height))
+    counts = [0] * (2 * spins + 1)
+    for state in range(1 << spins):
+        down = ((state >> width) | (state << (spins - width))) & full
+        right = ((state >> 1) & ~last) | ((state << (width - 1)) & last)
+        counts[(state ^ down).bit_count() + (state ^ right).bit_count()] += 1
+    return counts
+
+
+def partition(counts, u):
+    """The sum over all states of u^(unlike pairs), which is the partition function in units of
+    its ground state."""
+    return sum(count * u**unlike for unlike, count in enumerate(counts))
+
+
+_SHEET = sheet_counts(4, 4)
+_RING = ring_counts(10)
+
+
+@law
+def chain_correlation(value, coupling, temperature, distance):
+    """In an endless chain, spins this far apart agree by tanh(J/kT) to that power."""
+    return agrees(value, correlation(bond_ratio(coupling, temperature), distance))
+
+
+def critical_range(coupling, temperature):
+    """The sheet is colder than its critical temperature, so that sinh(2J/kT) is above 1."""
+    return _sinh_2k(bond_ratio(coupling, temperature)) > 1
+
+
+@law
+def critical_point(coupling, temperature):
+    """A square sheet orders where sinh(2J/kT) = 1, which a duality between hot and cold shows."""
+    return agrees(_sinh_2k(bond_ratio(coupling, temperature)), 1)
+
+
+@law(when=critical_range)
+def spontaneous_magnetization(value, coupling, temperature):
+    """Below its critical temperature a sheet is magnetic with no field, by Yang's formula."""
+    return agrees(value, magnetization(bond_ratio(coupling, temperature)))
+
+
+def ordered_in_mean_field(order, coupling, temperature, neighbours):
+    """Mean field has a magnetic solution only when zJ is above kT."""
+    return neighbours * strength(coupling, temperature) > 1
+
+
+@law(when=ordered_in_mean_field)
+def mean_field_magnetization(order, coupling, temperature, neighbours):
+    """Each spin follows the average of its z neighbours: m = tanh(zJm / kT). Approximate."""
+    return agrees(order, _tanh(neighbours * strength(coupling, temperature) * order))
+
+
+def _ring_of_fourteen(u, distance):
+    """Go through all 16,384 states of a ring of 14 spins and average s0 times s_distance."""
+    total, together = exact(0), exact(0)
+    for unlike, (same, apart) in _AROUND.items():
+        weight = u**unlike
+        total += weight * (same[0] + apart[0])
+        together += weight * (same[distance] - apart[distance])
+    return together / total
+
+
+def _around_ring():
+    """For each number of unlike pairs: the states with s0 equal to s_r, and those with it not."""
+    spins, table = 14, {}
+    for state in range(1 << spins):
+        turned = (state >> 1) | ((state & 1) << (spins - 1))
+        unlike = (state ^ turned).bit_count()
+        same, apart = table.setdefault(unlike, ([0] * 5, [0] * 5))
+        for r in range(5):
+            (apart if (state ^ (state >> r)) & 1 else same)[r] += 1
+    return table
+
+
+_AROUND = _around_ring()
+
+
+def not_too_cold(u, distance):
+    """The ring's far side is hidden: the spacing is under 3 and tanh(K) to the 8th is under 1/100."""
+    return distance <= 3 and _tanh_k(u) ** 8 < exact("1/100")
+
+
+@reduction(
+    of=_ring_of_fourteen,
+    tried=[(exact("1/2"), 1), (exact("2/5"), 2), (exact("1/3"), 3), (exact("3/4"), 3)],
+    within=exact("0.01"),
+    when=not_too_cold,
+)
+def chain_pair(u, distance):
+    """The agreement of two spins in an endless chain is tanh(K) to the power of their spacing."""
+    return correlation(u, distance)
