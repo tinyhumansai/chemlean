@@ -3,10 +3,13 @@
 import argparse
 import sys
 from collections.abc import Sequence
+from contextlib import nullcontext
 from pathlib import Path
 
 from chemlean.checker import SUFFIX, Result, run
 from chemlean.library import check_once, forget
+from chemlean.questions import REJECTED
+from chemlean.records import Record, frozen, take_written
 from chemlean.reductions import Reduction
 from chemlean.units import printed
 
@@ -25,8 +28,20 @@ def main(arguments: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--reductions", action="store_true", help="say how each formula compares with raw physics"
     )
+    parser.add_argument(
+        "--records", action="store_true", help="say which claims of a search were not rejected"
+    )
+    parser.add_argument(
+        "--frozen", action="store_true", help="fail if a search would change its record"
+    )
     options = parser.parse_args(arguments)
+    with frozen() if options.frozen else nullcontext():
+        return _check(options)
+
+
+def _check(options: argparse.Namespace) -> int:
     forget()
+    take_written()
     failed = False
     for path in options.paths:
         files = sorted(path.rglob(f"*{SUFFIX}")) if path.is_dir() else [path]
@@ -42,18 +57,34 @@ def main(arguments: Sequence[str] | None = None) -> int:
                 laws = f"{len(result.laws)} laws, " if result.laws else ""
                 n = len(result.reductions)
                 reductions = f"{n} reductions, " if n else ""
+                n = len(result.questions)
+                questions = f"{n} question{'s' * (n > 1)}, " if n else ""
                 n = len(result.assertions)
                 assertions = f"{n} assertions, " if n else ""
                 theorems = f"{len(result.theorems)} theorems"
-                print(f"{file}: ok ({laws}{reductions}{assertions}{theorems}{_rests_on(result)})")
+                counts = f"{laws}{reductions}{questions}{assertions}{theorems}"
+                print(f"{file}: ok ({counts}{_rests_on(result)})")
                 if options.evidence:
                     for evidence in result.evidence:
                         print(f"  {evidence}")
+                if options.records:
+                    for record in result.records:
+                        print(_kept(record))
                 if options.reductions:
                     for reduction in result.reductions:
                         print(f"  {_compared(reduction)}")
+            for name, n in take_written().items():
+                print(f"  {n} {'entry' if n == 1 else 'entries'} written to {name}")
             failed = failed or bool(problems)
     return int(failed)
+
+
+def _kept(record: Record) -> str:
+    """What a record holds, with every claim that no case broke. The rest are in its file."""
+    lines = [f"record '{record.question.name}': {record}"]
+    lines += [f"  {entry}" for entry in record if entry.verdict.fate != REJECTED]
+    lines += [f"  known, but never tried: {claim}" for claim in record.missed]
+    return "\n".join(f"  {line}" for line in lines)
 
 
 def _compared(reduction: Reduction) -> str:

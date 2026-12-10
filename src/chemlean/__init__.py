@@ -47,6 +47,8 @@ from chemlean.language import (
 from chemlean.library import use
 from chemlean.mechanisms import Mechanism, arrow, mechanism, site
 from chemlean.molecules import *
+from chemlean.questions import Question, Verdict, question
+from chemlean.records import Record, record
 from chemlean.reductions import Reduction, reduction
 from chemlean.smiles import read_smiles, write_smiles
 from chemlean.turns import Algebraic, turn
@@ -62,7 +64,9 @@ __all__ = [
     "Mechanism",
     "Mixture",
     "Quantity",
+    "Question",
     "Reaction",
+    "Record",
     "Reduction",
     "Rule",
     "Species",
@@ -70,6 +74,7 @@ __all__ = [
     "Theorem",
     "TheoremError",
     "Thing",
+    "Verdict",
     "World",
     "agrees",
     "amount",
@@ -101,9 +106,11 @@ __all__ = [
     "phase",
     "pi",
     "quantity",
+    "question",
     "reaction",
     "read_inchi",
     "read_smiles",
+    "record",
     "reduction",
     "ring",
     "rule",

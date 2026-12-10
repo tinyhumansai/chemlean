@@ -1,7 +1,7 @@
 # Where Chemlean could discover something
 
 Part of [the competitor analysis](README.md). Seven ideas, ranked by the chance of something new, and
-what has to exist first. All of this is a proposal. Nothing here is built, apart from the trials whose
+what has to exist first. All of this is a proposal. Nothing here is built, apart from the record, and the trials whose
 numbers are given.
 
 ## In short
@@ -20,6 +20,10 @@ Proposed order: the record, then 2, then 1, with 3 beside them. Idea 2 is quick,
 whole path from a guess to a proof. Idea 1 is the real bet.
 
 ## First: the record
+
+**This is built,** as [records of a search](../../specs/records.md). Two things differ from the plan below. Nothing
+stops a case that takes too long, so undecided only means that bounds overlap. And a shuffled version may find
+something: what holds there too is about the numbers one by one, and not about how they go together.
 
 Every search writes to one shared list, and every candidate ends with one of these:
 
@@ -196,8 +200,6 @@ coincidences. It is useful as the shuffled control for the others.
 
 | Needed | For |
 | --- | --- |
-| A record of candidates and their fates | all |
-| Candidates as small expressions with units, which cannot run code | 1, 2, 5 |
 | `@reduction` that draws fresh cases, requires a range, and fails without an answer | 3 |
 | A law that says by how much it fails, as it now answers only yes or no | 3, 4 |
 | A finder of conserved quantities, from the rates that `@rule` gives | 1 |

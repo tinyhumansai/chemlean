@@ -1,0 +1,157 @@
+"""A small search for laws about flat carbon molecules, which keeps every guess and its fate.
+
+Draw only the links between atoms, at most three for each, and `conjugation` gives the levels of
+the electrons that the whole molecule shares. This program guesses laws about them, tries each on
+every way to link up to 6 atoms, and on one graph with 14 that was chosen to be difficult. What
+became of each guess is in `searching_graphs.jsonl`, beside this file.
+
+Nothing that it finds is new, and it says so. It shows how to search without fooling yourself.
+"""
+
+from itertools import combinations, permutations
+
+from chemlean import *
+
+_electrons = use("conjugation")
+
+_LARGEST = 6
+
+
+def _one_way_to_write(count, links):
+    """The same for two graphs if they differ only in how their atoms are numbered."""
+    return min(
+        tuple(sorted(tuple(sorted((order[a], order[b]))) for a, b in links))
+        for order in permutations(range(count))
+    )
+
+
+def _grow(count, graphs):
+    """Every connected graph with one atom more: some atom can always be taken off again."""
+    found = set()
+    for links in graphs:
+        free = [a for a in range(count) if sum(a in link for link in links) < 3]
+        for n in (1, 2, 3):
+            for chosen in combinations(free, n):
+                grown = [*links, *((a, count) for a in chosen)]
+                found.add(_one_way_to_write(count + 1, grown))
+    return sorted(found)
+
+
+def _numbers(count, links):
+    """What the guesses may speak of. The unit of energy is one step from atom to atom."""
+    levels = _electrons.levels_of(_electrons.linked(count, links))
+    return {
+        "atoms": count,
+        "links": len(links),
+        "ends": sum(sum(a in link for link in links) == 1 for a in range(count)),
+        # How far all electrons lie below atoms on their own, with one electron for each atom.
+        "energy": -_electrons.total_energy(levels, count),
+        # How far the middle of the levels is from zero, where a lone electron would be.
+        "middle": max(
+            # Where the bounds of the two overlap, the one that reaches higher holds the maximum.
+            (abs(levels[(count - 1) // 2]), abs(levels[count // 2])),
+            key=lambda level: level.most,
+        ),
+    }
+
+
+# Heawood's graph: a ring of 14 atoms, and every second one is also linked to the fifth after it.
+_heawood = [(i, (i + 1) % 14) for i in range(14)] + [(i, (i + 5) % 14) for i in range(0, 14, 2)]
+
+
+@question(
+    # McClelland, https://doi.org/10.1063/1.1674889, proved this one in 1971.
+    holds=["energy**2 <= 2 * atoms * links"],
+    # Three atoms in a row have energy 2.83 and not 4.
+    fails=["energy >= 2 * links"],
+)
+def shared_electrons():
+    """How do the atoms and links of a flat molecule limit the energy of its shared electrons?"""
+    cases, graphs = {}, [()]
+    for count in range(1, _LARGEST):
+        graphs = _grow(count, graphs)
+        for links in graphs:
+            name = " ".join(f"{a}-{b}" for a, b in links)
+            cases[name] = _numbers(count + 1, links)
+    cases["Heawood's graph"] = _numbers(14, _heawood)
+    return cases
+
+
+def guesses():
+    """Every guess of a few simple shapes. They are written down before any is tried."""
+    sizes = ("atoms", "links", "ends")
+    yield "energy**2 <= 2 * atoms * links"
+    for a in range(1, 5):
+        yield f"middle <= {a} / 2"
+        for size in sizes:
+            for b in range(-2, 3):
+                yield f"energy <= {a} / 2 * {size} + {b}"
+                yield f"energy >= {a} / 2 * {size} + {b}"
+
+
+tried = record(shared_electrons, "searching_graphs.jsonl")
+
+
+@theorem
+def small_graphs_can_mislead():
+    """The middle is at most 1 for every graph here but one, whose middle is the root of 2.
+
+    That one is the only exception among all graphs, which took until 2025 to prove:
+    https://arxiv.org/abs/2502.13139
+    """
+    small = [case for case in shared_electrons.cases if case != "Heawood's graph"]
+    verdict = shared_electrons.judge("middle <= 1")
+    largest = shared_electrons.cases["Heawood's graph"]["middle"]
+    return (
+        all(shared_electrons.cases[case]["middle"] <= 1 for case in small)
+        and verdict.case == "Heawood's graph"
+        and agrees(largest, sqrt(2))
+    )
+
+
+def _is_tight(claim):
+    """Whether the two sides are equal in some case, so that no smaller number would do."""
+    return shared_electrons.judge(str(claim).replace("<=", "<")).fate == "rejected"
+
+
+# Prints:
+#
+#     125 claims tried: 92 rejected, 0 undecided, 33 hold
+#     10 to 12 of those hold when the numbers are dealt out at random
+#
+#     middle <= 1: by Heawood's graph, where middle = 1.414213562 ± 3.8e-10
+#
+#     These hold, and are exact for some molecule:
+#       energy**2 <= 2 * atoms * links: holds in all 49 cases
+#       2 + atoms <= 2 * energy: holds in all 49 cases
+#       2 + links <= 2 * energy: holds in all 49 cases
+#       2 + ends <= 2 * energy: holds in all 49 cases
+#       energy <= 2 + links: holds in all 49 cases
+#       ends <= energy: holds in all 49 cases
+#       2 + energy <= 2 * atoms: holds in all 49 cases
+#       energy <= 2 * links: holds in all 49 cases; known already, from Caporossi and others 1999, https://doi.org/10.1021/ci9801419
+#
+@main
+def search_and_say_what_is_left():
+    for guess in guesses():
+        tried.try_claim(guess)
+    tried.note(
+        "energy <= 2 * links",
+        "known",
+        where="Caporossi and others 1999, https://doi.org/10.1021/ci9801419",
+    )
+    print(tried)
+    left = [entry for entry in tried if entry.verdict.fate == "holds"]
+    # One shuffle is one draw of luck, so look at several.
+    lucky = []
+    for seed in range(10):
+        by_chance = shared_electrons.shuffled(seed)
+        lucky.append(sum(by_chance.judge(e.verdict.claim).fate == "holds" for e in left))
+    print(f"{min(lucky)} to {max(lucky)} of those hold when the numbers are dealt out at random")
+    print()
+    print("middle <= 1:", tried["middle <= 1"].verdict.why)
+    print()
+    print("These hold, and are exact for some molecule:")
+    for entry in left:
+        if _is_tight(entry.verdict.claim):
+            print(f"  {entry}")

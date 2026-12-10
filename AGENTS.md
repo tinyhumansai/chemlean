@@ -35,6 +35,9 @@ src/chemlean/
 ├── turns.py        # exact amplitudes, made of turns around a circle
 ├── functions.py    # roots, exponentials, logarithms, and waves
 ├── reductions.py   # formulas that stand in for raw physics, once compared with it
+├── claims.py       # what a search may guess: comparisons that cannot run code
+├── questions.py    # cases that judge each guess, once they give the known answers
+├── records.py      # keeps every guess and its fate in a file, and judges it again
 ├── worlds.py       # things with state, rules for how it changes, and a clock
 ├── library.py      # `use`: one program building on another
 ├── cli.py          # the `chemlean` command

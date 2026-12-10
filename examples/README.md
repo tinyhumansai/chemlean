@@ -22,6 +22,7 @@ program and fails if that comment is out of date.
 | [`heating_water.chem.py`](heating_water.chem.py) | Building on the library: how much methane does it take to heat a bath? |
 | [`proton_thief.chem.py`](proton_thief.chem.py) | Predicting which molecule takes a proton from which, from their electrons alone. Takes about half a minute. |
 | [`redox.chem.py`](redox.chem.py) | Ions, half-reactions, and isomers. |
+| [`searching_graphs.chem.py`](searching_graphs.chem.py) | A small search for laws about flat carbon molecules, which keeps each guess and what broke it in a [record](searching_graphs.jsonl). |
 | [`shortcuts.chem.py`](shortcuts.chem.py) | Why formulas are worth having: they give what nature does without following every step. |
 | [`strange_mixtures.chem.py`](strange_mixtures.chem.py) | Mixing things nobody told Chemlean about: what it predicts from bond energies, and where it is wrong. Change its last lines to try your own. |
 | [`world_in_time.chem.py`](world_in_time.chem.py) | Sand sinks through whirling water, followed through time and back to the start. |
