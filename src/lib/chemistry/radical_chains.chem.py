@@ -392,7 +392,8 @@ def to_tenths(reactivity):
 
 
 def _comparable(share, alkane, kind, reactivity, temperature, calibrated_at):
-    """The share is at least 10%, and the temperature is above zero and within 20 K of the one the reactivities were set at."""
+    """The share is at least 10%, and the temperature is above zero and within 20 K of the one
+    the reactivities were set at."""
     zero = 0 * temperature
     return (
         share >= exact("0.1")
@@ -523,7 +524,8 @@ def propane_sets_the_bromine_reactivity_and_butane_is_right_about_the_main_produ
     So the main product (98%) is right to 2.2 points, and the minor one is 2.1 times too large (at
     least 1.7 times, as 2% may be 2.5%): inside the 3 points, but outside the range of the law,
     which leaves out shares under 10% for that reason. The two alkanes carry different factors
-    (34.5 from propane, 73.5 from butane alone, to within 26 of it, so the two overlap). Neuman's own Table 11.6 gives 40000/500 = 80 for
+    (34.5 from propane, 73.5 from butane alone, to within 26,
+    so the two overlap). Neuman's own Table 11.6 gives 40000/500 = 80 for
     secondary over primary at 150 C, an average that is not used; it is near butane's factor, and
     with it butane's primary share would be 1.8%. So it is the propane figure of 8% (3.6% with a
     factor of 80) that does not fit the rest of that book, and nothing here says which is wrong.
