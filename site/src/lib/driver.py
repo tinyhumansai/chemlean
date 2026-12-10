@@ -3,21 +3,20 @@
 import json
 import sys
 from contextlib import redirect_stderr, redirect_stdout
+from dataclasses import fields
 from io import StringIO
 
 sys.path.insert(0, "/chemlean/src")
 
 from chemlean import checker
+from chemlean.evidence import Evidence
 
 FILENAME = "/programs/program.chem.py"
+MARKS = [field.name for field in fields(Evidence) if field.name != "claim"]
 
 
 def _claim(kind, name, about="", evidence=None):
-    rests = [
-        word
-        for word in ("measured", "agreement", "reduction")
-        if evidence is not None and getattr(evidence, word)
-    ]
+    rests = [mark for mark in MARKS if evidence is not None and getattr(evidence, mark)]
     return {"kind": kind, "name": name, "about": about, "rests": rests}
 
 

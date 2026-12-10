@@ -40,6 +40,7 @@ src/chemlean/
 src/lib/            # the laws of nature, written in the language, one folder per layer
 tests/              # one file per area
 examples/           # complete programs, checked in CI; experiments/ runs the library
+                    # (each folder has a README.md that lists what is in it)
 docs/learn.md      # a tour for newcomers; a test runs each of its programs
 docs/specs/, docs/adr/, docs/research/
 site/               # the documentation site, deployed to GitHub Pages
@@ -47,7 +48,7 @@ site/               # the documentation site, deployed to GitHub Pages
 
 ## Build And Test
 
-Run these from the repository root. CI runs exactly them.
+Run these from the repository root. CI runs them too, and measures coverage on Python 3.14 only.
 
 ```sh
 uv run ruff format --check .
@@ -60,7 +61,8 @@ uv run chemlean src/lib examples
 The site is a Vite app. It imports `docs/`, `examples/`, and `src/lib/` directly, so edit those
 rather than copying them. Pages for laws and theorems are made from their names and docstrings.
 Programs on the site are checked in the browser by Chemlean itself, on Pyodide. The build writes
-each page as HTML. The front page shows answers of the checker that
+each page as HTML, with its Open Graph tags and the picture that a shared link shows, which
+`site/scripts/card.mjs` draws. The front page shows answers of the checker that
 `uv run python site/scripts/scenes.py` wrote down, and a test keeps them up to date. Check the
 site from `site/`:
 
@@ -112,7 +114,8 @@ Do not hack things up, here or in the library. No hot fixes and no shortcuts.
   computed. List it in `docs/specs/world.md` in the words of its docstring, and show the library
   a case on each side of it. Never add a way to switch a range off or turn it into a warning.
 - **Examples start from `@main`.** Each program in `examples/` has one, named for what it does,
-  and prints nothing outside it. Library programs do not need one.
+  prints nothing outside it, and shows what it prints in a `# Prints:` comment just above
+  `@main`, which a test keeps true. Library programs do not need one.
 - **Hold a shortcut against what it replaces.** If a formula stands in for things that interact, and
   they can be simulated in about a second, state it with `@reduction`. The raw physics must not use
   the formula it checks. List it in `docs/specs/world.md` in the words of the code.
@@ -152,7 +155,36 @@ approval. A version can never be replaced on PyPI, so:
 
 ## Documentation
 
-- Update `README.md`, `docs/`, and examples in the commit that changes behavior.
-- Record decisions that are hard to reverse in `docs/adr/`.
+Documentation is part of a change, and not something to add later. A change is not done until
+someone who has never seen the code can read what it does, how to use it, and where it stops.
+
+**Where it goes.** Each change updates everything that applies, in the same pull request:
+
+| When you change | Update |
+| --- | --- |
+| a word of the language, or what one does | `docs/specs/language.md`: its row under Vocabulary, its section, and Limits |
+| a program in `src/lib/` | its docstrings, which are its page on the site, and its row in `docs/specs/world.md` |
+| something a newcomer should meet early | a section with a program in `docs/learn.md` |
+| what the project can do | `README.md`, with a short example, and `ROADMAP.md` |
+| a kind of claim, or what claims rest on | how the site shows it, in `site/src/`; look at its pages and its playground |
+| a module, a command, or a way of working | this file |
+| something that is hard to reverse | a new record in `docs/adr/`, with what was decided against and why |
+
+**How to write it.**
+
+- Start with what it is for, then show the shortest program that does it, then explain.
+- Run every program you show, and copy output from a real run. A test runs those in `docs/learn.md`.
+- Say what it does not do. Give the range, the size of the error, and what is refused, with numbers
+  that you measured.
+- Say why in an ADR or a docstring, and not only what. Give the source of every number and claim.
+- Use plain words and short sentences, as the rest does. Explain a term where it first appears.
+- When behavior changes, search for what used to be true: `git grep` the old name and the old
+  claim. A page that is wrong is worse than one that is missing.
+
+**Before you open the pull request,** read the pages you changed as a newcomer would. List them
+under Documentation in its description. If nothing needed documentation, say why there.
+
+Also:
+
 - Links in `README.md` are absolute, because PyPI shows that file too.
 - Keep every Markdown file at 500 lines or fewer.

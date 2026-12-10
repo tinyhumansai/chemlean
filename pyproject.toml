@@ -53,5 +53,9 @@ files = ["src/chemlean", "tests"]
 testpaths = ["src/chemlean", "tests"]
 addopts = "--doctest-modules"
 
+[tool.coverage.run]
+# Far faster than tracing each call. Python 3.11 does not have it and falls back by itself.
+core = "sysmon"
+
 [tool.coverage.report]
 fail_under = 90

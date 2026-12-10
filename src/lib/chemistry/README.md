@@ -1,0 +1,28 @@
+# chemistry
+
+Chemistry: matter and conservation, bonds and molecules (from simple rules down to the Schroedinger equation), then thermodynamic chemistry (equilibrium, acids, kinetics, electrochemistry). It builds on `foundations` (`constants`, `matrices`, `variation`), `quantum` (`identical_particles`, `schrodinger`), `atoms` (`hydrogen`, `many_electrons`, `shells`), `bulk` (`statistical_mechanics`, `thermodynamics`), `nuclei` (`isotopes`), `motion` (`interacting_bodies`, `oscillations`), and `particles` (`interactions`, `particles`). `bulk` in turn uses `matter` from here.
+
+| Program | What it claims |
+| --- | --- |
+| [`acids`](acids.chem.py) | Acids, bases, and water in dilute solution: ionization of water, weak acids, and buffers. |
+| [`conjugation`](conjugation.chem.py) | Electrons shared along a chain or ring: Hueckel's rule, why benzene is stable, and the color of longer chains. |
+| [`conservation`](conservation.chem.py) | What a reaction cannot change: atoms, charge, and mass. |
+| [`covalent_bonds`](covalent_bonds.chem.py) | Why two hydrogen atoms bond, proved from the Schroedinger equation: bond length, vibration, and bond energy. |
+| [`electrochemistry`](electrochemistry.chem.py) | Chemistry driven by charge: electrolysis and the Nernst equation. |
+| [`electron_correlation`](electron_correlation.chem.py) | How electrons in molecules dodge each other, and how that adds to the bond (nitrogen, oxygen). |
+| [`equilibrium`](equilibrium.chem.py) | Where a reversible reaction settles: mass action, and equilibrium as the point where Gibbs energy stops falling. |
+| [`gaussian_orbitals`](gaussian_orbitals.chem.py) | Orbitals spread over several nuclei, and the integrals a molecule needs, with bounds. |
+| [`kinetics`](kinetics.chem.py) | How fast reactions go: rate laws and the Arrhenius equation. |
+| [`matter`](matter.chem.py) | Moles, mass, and the number of particles; definite proportions. |
+| [`molecular_orbitals`](molecular_orbitals.chem.py) | Molecules from the Schroedinger equation: orbitals shared by several nuclei (hydrogen, water, nitrogen, oxygen, methane). |
+| [`molecules`](molecules.chem.py) | Atoms joined by bonds: the octet rule, shape, and heat of reaction from bond strengths. |
+| [`moving_nuclei`](moving_nuclei.chem.py) | Molecules that find their own bond length and vibration from electrons alone, compared with measurements. |
+
+## How to check
+
+```sh
+uv run chemlean src/lib/chemistry
+```
+
+Library programs print nothing and have no `@main`. They are used by other programs with
+`use("name")`, not run.

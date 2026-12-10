@@ -42,6 +42,22 @@ def burn_methane():
 no problems, it calls the `@main` function, wherever in the file that is. So what a program shows
 never rests on a claim that turned out false.
 
+Write what the program prints in a comment just above `@main`, so a reader sees the result
+without running it:
+
+```python
+# Prints:
+#
+#     C3H8 + 5 O2 -> 3 CO2 + 4 H2O
+#
+@main
+def burn_propane():
+    print(balance(propane + oxygen >> carbon_dioxide + water))
+```
+
+Every program in `examples/` does this, and a test fails if the comment differs from what
+the program really prints.
+
 - `use` checks a program but does not start it, so a program can be run by itself and also be
   built on by others.
 - A program has at most one `@main`. It takes no arguments and is not inside anything else.
@@ -97,14 +113,14 @@ assert formula(ethanol) == formula(ether)
 | --- | --- |
 | `C(H * 3)` | a carbon with three hydrogens hanging from it |
 | `C(H * 3) - O - H` | a chain; each `-` is a single bond |
-| `C(H * 2) - double - O` | a double bond; `triple` works the same way |
+| `C(H * 2) - double - O` | a double bond; `triple` works the same way, and so does `single`, which `-` already means |
 | `C(H * 3, double - O)` | a double bond to what hangs from an atom |
 | `N(H * 4, charge=1)` | an atom that carries a charge; `ion(...)` adds them up |
 | `C(H * 3, unpaired=1)` | an atom with an unpaired electron |
 | `H(isotope=2)` | one isotope, which is not equal to the usual mix of them |
 | `ring(C(H * 2) - C(H * 2) - O)` | a chain whose ends are joined; other atoms join its first one |
 | `a = bond()` | a bond to hang from two atoms, for rings that share atoms |
-| `C(H, F, Cl, Br, turn=clockwise)` | a hand: seen from the first neighbour, the others turn this way |
+| `C(H, F, Cl, Br, turn=clockwise)` | a hand: seen from the first neighbour, the others turn this way; `anticlockwise` is the other hand |
 | `F - C(H) - double.cis - C(H) - F` | the atoms before and after are on the same side; `double.trans` is the opposite |
 
 Draw every hydrogen. An atom that cannot form its bonds is an error, so a forgotten one is

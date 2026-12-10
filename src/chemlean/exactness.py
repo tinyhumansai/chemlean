@@ -14,6 +14,8 @@ from chemlean.errors import ChemError
 
 _ROUNDED = (float, complex)
 """A tuple, because `isinstance` is much slower with `float | complex`, and runs very often."""
+_PLAIN = {int, bool, str, Fraction, type(None)}
+"""What most values in a comparison are. Nothing in here can be a float or hold one."""
 _COLLECTIONS = {list, tuple, set, frozenset, dict}
 
 
@@ -42,10 +44,14 @@ def power(a: Any, b: Any) -> Any:
 
 def comparable(value: Any) -> Any:
     """Return `value`, raising `ChemError` if it is a float or a collection that holds one."""
-    if type(value) in _COLLECTIONS:
+    kind = type(value)
+    if kind in _PLAIN:
+        return value
+    if kind in _COLLECTIONS:
         for item in value:
-            comparable(item)
-        if type(value) is dict:
+            if type(item) not in _PLAIN:
+                comparable(item)
+        if kind is dict:
             comparable(list(value.values()))
     elif isinstance(value, _ROUNDED):
         raise ChemError(
@@ -84,11 +90,16 @@ class _Exact(ast.NodeTransformer):
     """Replaces what could make a float, or compare one, with a call to a function above."""
 
     def visit_BinOp(self, node: ast.BinOp) -> ast.expr:
+        """Turn `a / b` and `a ** b` into calls that stay exact; leave other operators alone."""
         self.generic_visit(node)
         name = _OPERATORS.get(type(node.op))
         return _call(name, [node.left, node.right], node) if name else node
 
     def visit_AugAssign(self, node: ast.AugAssign) -> ast.stmt:
+        """Turn `x /= y` and `x **= y` into `x = x / y` as exact calls.
+
+        Raises `SyntaxError` if the target is not a plain name, since it would be evaluated twice.
+        """
         self.generic_visit(node)
         name = _OPERATORS.get(type(node.op))
         if name is None:
@@ -104,7 +115,12 @@ class _Exact(ast.NodeTransformer):
         return ast.copy_location(after, node)
 
     def visit_Compare(self, node: ast.Compare) -> ast.expr:
+        """Wrap each non-constant operand of a comparison so that no float is compared."""
         self.generic_visit(node)
+        # `x is None` asks which object x is and not how large, so rounding cannot change it.
+        match node:
+            case ast.Compare(ops=[ast.Is() | ast.IsNot()], comparators=[ast.Constant()]):
+                return node
         node.left = _checked(node.left)
         node.comparators = [
             _checked(

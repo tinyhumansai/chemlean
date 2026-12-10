@@ -54,6 +54,13 @@ def the_short_formula_is_good_enough_here():
     return curved.orbits_turn(curved.turn_from_geodesic(sun.pull, path), sun.pull, path)
 
 
+# Prints:
+#
+#     Mercury: 42.98 arcseconds per century
+#     Venus: 8.62 arcseconds per century
+#     Earth: 3.84 arcseconds per century
+#     Mars: 1.35 arcseconds per century
+#
 @main
 def follow_the_planets():
     for name, turn in turns.items():

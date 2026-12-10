@@ -1,3 +1,4 @@
+import ast
 from pathlib import Path
 from textwrap import dedent
 
@@ -5,6 +6,7 @@ import pytest
 
 from chemlean.checker import check, check_file, run
 from chemlean.cli import main
+from chemlean.exactness import without_floats
 
 EXAMPLES = Path(__file__).parent.parent / "examples"
 HEADER = "from chemlean import *\n"
@@ -14,8 +16,9 @@ def problems(body: str) -> list[tuple[int, str]]:
     return [(p.line, p.message) for p in check(HEADER + body).problems]
 
 
-def test_the_examples_check(capsys: pytest.CaptureFixture[str]) -> None:
-    assert main([str(EXAMPLES)]) == 0
+def test_the_command_checks_and_starts_examples(capsys: pytest.CaptureFixture[str]) -> None:
+    """The command, on two of them. Every one is checked and started in a test of its own below."""
+    assert main([str(EXAMPLES / f"{name}.chem.py") for name in ("combustion", "redox")]) == 0
     output = capsys.readouterr().out
     assert "combustion.chem.py: ok (3 assertions, 2 theorems)" in output
     assert "C3H8 + 5 O2 -> 3 CO2 + 4 H2O" in output
@@ -246,7 +249,48 @@ def test_claims_do_not_hide_in_main() -> None:
 def test_each_example_starts_from_its_main(path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     """Nothing is shown before it starts, so its `@main` is the one place to look."""
     result = check_file(path)
+    assert result.problems == []
     assert result.main is not None
     assert capsys.readouterr().out == ""
     assert run(result) == []
     assert capsys.readouterr().out
+
+
+def test_asking_for_none_does_not_look_through_a_list() -> None:
+    """It ran for every number in a long table, in the middle of the busiest loops."""
+    assert "__comparable__" not in ast.unparse(without_floats(ast.parse("x is None").body[0]))
+    assert "__comparable__" in ast.unparse(without_floats(ast.parse("x is y").body[0]))
+    assert problems("import math\nassert (math.pi is None) == False") == []
+
+
+def test_floats_deep_in_a_collection_are_still_found() -> None:
+    for held in ("[1, [2, (3, math.pi)]]", "{1: [math.pi]}", "{math.pi: 1}", "[None, math.pi]"):
+        [(_, message)] = problems(f"import math\nassert {held} != 1")
+        assert "is a rounded float, so it cannot be compared" in message
+
+
+def _printed_in_comment(path: Path) -> str:
+    """The output a program's comment says it prints, from the line `# Prints:` on."""
+    lines = path.read_text().splitlines()
+    start = lines.index("# Prints:") + 1
+    comment = []
+    for line in lines[start:]:
+        if not line.startswith("#"):
+            break
+        comment.append(line.removeprefix("#").removeprefix("     ").rstrip())
+    while comment and not comment[-1]:
+        comment.pop()
+    return "\n".join(comment[1:] if comment and not comment[0] else comment) + "\n"
+
+
+@pytest.mark.parametrize("path", sorted(EXAMPLES.rglob("*.chem.py")), ids=lambda path: path.name)
+def test_each_example_shows_what_it_prints(path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """The `# Prints:` comment above `@main` is the real output, so a reader need not run it."""
+    result = check_file(path)
+    capsys.readouterr()
+    assert run(result) == []
+    printed = capsys.readouterr().out
+    # The comment cannot keep spaces at the end of a line, so neither side compares them.
+    assert [line.rstrip() for line in printed.splitlines()] == _printed_in_comment(
+        path
+    ).splitlines()

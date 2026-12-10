@@ -5,13 +5,23 @@ from pathlib import Path
 
 import pytest
 
+import chemlean
 from chemlean.checker import check, run
 
-LEARN = (Path(__file__).parent.parent / "docs/learn.md").read_text(encoding="utf-8")
+DOCS = Path(__file__).parent.parent / "docs"
+LEARN = (DOCS / "learn.md").read_text(encoding="utf-8")
 # The title of each section, whether its program is marked as failing, and the program.
 PROGRAMS = re.findall(
     r"^## ([^\n]+)\n(?:(?!^## ).)*?^```python( fails)?\n(.*?)^```", LEARN, re.M | re.S
 )
+
+
+def test_every_word_of_the_language_is_in_the_reference() -> None:
+    reference = (DOCS / "specs/language.md").read_text(encoding="utf-8")
+    code = " ".join(re.findall(r"`[^`\n]+`", reference))
+    # The elements are named by their symbols. Names of classes are what the words give back.
+    words = [word for word in chemlean.__all__ if word[0].islower()]
+    assert not [word for word in words if not re.search(rf"\b{word}\b", code)]
 
 
 def test_every_program_is_found() -> None:

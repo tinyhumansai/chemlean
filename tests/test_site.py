@@ -1,13 +1,18 @@
 """The part of the website that is Python: how it checks a program in the browser."""
 
 import json
+import re
 from collections.abc import Callable
+from dataclasses import fields
 from pathlib import Path
 from runpy import run_path
 from typing import Any
 
 import pytest
 
+from chemlean.evidence import Evidence
+
+MARKS = [field.name for field in fields(Evidence) if field.name != "claim"]
 DRIVER = Path(__file__).parent.parent / "site/src/lib/driver.py"
 
 
@@ -61,6 +66,20 @@ def test_a_program_that_exits_is_a_problem_and_not_the_end(
         {"line": 1, "message": "SystemExit: 3"}
     ]
     assert check_program("assert 1 == 1\n")["problems"] == []
+
+
+@pytest.mark.parametrize("mark", MARKS)
+def test_says_everything_a_claim_rests_on(
+    mark: str, check_program: Callable[[str], dict[str, Any]]
+) -> None:
+    """A mark that the website left out would make a claim look firmer than it is."""
+    found = check_program(
+        "from chemlean.evidence import note\n"
+        f"@theorem\ndef it_holds():\n    note({mark}=True)\n    return True\n"
+    )
+    assert found["claims"][0]["rests"] == [mark]
+    words = (DRIVER.parent.parent / "components/outcome.tsx").read_text(encoding="utf-8")
+    assert re.search(rf'^  {mark}: "[a-z ]+",$', words, re.M), f"say in words what '{mark}' is"
 
 
 def test_the_front_page_repeats_what_the_checker_says() -> None:

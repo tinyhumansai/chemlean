@@ -1,0 +1,45 @@
+# The library
+
+These programs state the laws of nature in the chemlean language. Each one has `@law`
+functions that say what it claims, and `@theorem` functions that prove those claims against
+known values. The map of what the library covers, with each program's range and the deeper
+theory it should agree with, is [`docs/specs/world.md`](../../docs/specs/world.md).
+
+## Layers
+
+The programs are sorted into ten folders, in the order of the map, from the most basic up.
+
+| Layer | What it covers |
+| --- | --- |
+| [`foundations`](foundations/README.md) | Constants, calculus, probability, matrices, variational search, simulation, and special relativity. |
+| [`particles`](particles/README.md) | The Standard Model, what particles may turn into, and the three forces. |
+| [`quantum`](quantum/README.md) | Amplitudes, matter waves, the Schroedinger and Dirac equations, spin, and identical particles. |
+| [`nuclei`](nuclei/README.md) | Isotopes, binding, decay, fission, and fusion. |
+| [`atoms`](atoms/README.md) | Hydrogen, electron shells, periodic trends, and atoms with several electrons. |
+| [`chemistry`](chemistry/README.md) | Bonds, molecules, equilibrium, acids, kinetics, and electrochemistry. |
+| [`bulk`](bulk/README.md) | Gases, fluids, solids, phases, thermodynamics, and statistical mechanics. |
+| [`fields`](fields/README.md) | Electric and magnetic fields, circuits, light, optics, and lasers. |
+| [`motion`](motion/README.md) | Newton's laws, orbits, oscillations, least action, and relativistic energy. |
+| [`cosmos`](cosmos/README.md) | Curved spacetime, expansion, stars, gravitational waves, and black holes. |
+
+The folders are a way to find things, not a strict stack. A program may use programs from
+any folder, and some folders use each other (for example `quantum` uses `hydrogen` from
+`atoms`, and `atoms` uses `schrodinger` from `quantum`). What cannot happen is a cycle between
+programs: `use` refuses one. Each layer's README lists the layers it uses.
+
+## How `use` finds a program
+
+`use("name")` looks for `name.chem.py`. It looks first in the folder of the program that
+calls it, and then anywhere under `src/lib/`. So the name is the file name without
+`.chem.py`, and you never write the folder: `use("gases")` finds `bulk/gases.chem.py`.
+
+Because the folder is not part of the name, every file name in the library is unique.
+`use` checks the program it finds, and fails with a list of its problems if there are any.
+
+## How to check
+
+```sh
+uv run chemlean src/lib
+```
+
+Library programs print nothing and have no `@main`. They are used, not run.
