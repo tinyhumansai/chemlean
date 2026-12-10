@@ -142,6 +142,8 @@ def kinetic_lasts(barrier_b, barrier_c, energy_b, energy_c, temperature):
     After that the products start to return, and the ratio drifts towards the one of their energies.
     """
     _above_zero("the temperature", temperature)
+    _above_zero("the barrier to B", barrier_b)
+    _above_zero("the barrier to C", barrier_c)
     *_, back_b, back_c = _fast_ones(barrier_b, barrier_c, energy_b, energy_c, temperature)
     return 1 / (20 * _bigger(back_b, back_c))
 
@@ -152,6 +154,8 @@ def settles_after(barrier_b, barrier_c, energy_b, energy_c, temperature):
     Of the four rates, two lead out of A and two lead back to it.
     """
     _above_zero("the temperature", temperature)
+    _above_zero("the barrier to B", barrier_b)
+    _above_zero("the barrier to C", barrier_c)
     rates = _fast_ones(barrier_b, barrier_c, energy_b, energy_c, temperature)
     return 20 / _smallest(rates)
 
