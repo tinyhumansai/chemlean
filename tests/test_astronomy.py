@@ -6,6 +6,7 @@ import pytest
 
 from chemlean import ChemError, Quantity, exact, quantity, use
 from chemlean.checker import check
+from chemlean.units import middle
 
 
 # Programs are looked up inside the tests, so that `conftest.py` sees them being checked.
@@ -202,13 +203,15 @@ def test_the_weight_law_is_for_weak_gravity() -> None:
 
 
 def test_planets_are_where_jpl_says() -> None:
-    """The place of Mars on 27 August 2003, seen from the Sun, from JPL Horizons."""
+    """The place of Mars at the start of 27 August 2003, in km from the Sun (JPL Horizons).
+
+    On its ellipse alone, it is off by less than 0.1% of its distance.
+    """
     system = use("solar_system")
     there, _ = system.place(system.planets["mars"], quantity("1333.5 day"))
-    seen = MARS
-    assert all(
-        abs(a.value - b.value) < 10**9 for a, b in zip(there, seen, strict=True)
-    ), [float(a.value) for a in there]
+    seen = ("1.854133869e8", "-9.097228848e7", "-6.461100800e6")
+    for here, number in zip(there, seen, strict=True):
+        assert abs(middle(here) - quantity(f"{number} km")) < quantity("2e5 km")
 
 
 def test_mercury_turns_the_same_for_more_places_along_each_orbit() -> None:
