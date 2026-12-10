@@ -253,10 +253,19 @@ def area_by_angle(shifts, k, slices=60):
     """Add up |f|^2 over every direction, by Simpson's rule in cos(theta), with f from the shifts.
 
     f(theta) = (1 / k) times the sum of (2 l + 1) e^(i delta) sin(delta) P_l(cos theta).
+
+    The bounds do not cover the size of the slices. At 15 slices for each partial wave the sum is
+    off from the optical theorem by 1.9e-5 at most (hard balls, k a from 1 to 5, 4 to 16 waves),
+    and 1.2e-6 at 30 slices for each, so fewer slices are refused.
     """
     _need(k=k)
     if not isinstance(slices, int) or slices < 2 or slices % 2:
         raise ChemError(f"Simpson's rule needs an even number of slices, 2 or more: it is {slices}")
+    if slices < 15 * len(shifts):
+        raise ChemError(
+            f"{len(shifts)} partial waves need at least {15 * len(shifts)} slices, 15 for each: "
+            f"it is {slices}"
+        )
 
     def size(x):
         parts = [(2 * m + 1) * _legendre(m, x) / (1 + t**2) for m, t in enumerate(shifts)]
@@ -285,6 +294,9 @@ def _slow_and_short(area, k, length, reach):
 def low_energy_area(area, k, length, reach):
     """At low energy only the s-wave is scattered, and the area is 4 pi a^2 (to 2%).
 
+    The next terms are (k a)^2 / 3 and k^2 a r, at most 0.3% and 1% where k a and k r are below
+    1/10, so 2% leaves room.
+
     A hard ball of radius a has scattering length a, so its area is four times its shadow.
     """
     return abs(area - 4 * pi * length**2) < area / 50
@@ -303,8 +315,12 @@ def _shallow(shift, k, k0, a):
 
 @law(when=_shallow)
 def born_shift(shift, k, k0, a):
-    """For a shallow well the shift is the first-order one, to 15% (Born)."""
-    return abs(shift - born_tan_shift(k, k0, a)) < abs(shift) * exact("0.15")
+    """For a shallow well the shift is the first-order one, to 11% (Born).
+
+    The next term of the series is the gap: at the edge, k0 a = 1/2, the first-order shift is
+    10.0% off for slow waves (k a below 0.1) and less for faster ones.
+    """
+    return abs(shift - born_tan_shift(k, k0, a)) < abs(shift) * exact("0.11")
 
 
 def screened_charge_area(coupling, energy, reduced_mass, angle, screening):
@@ -338,7 +354,10 @@ def _far_and_weak(area, coupling, energy, reduced_mass, angle, screening):
 
 @law(when=_far_and_weak)
 def rutherford(area, coupling, energy, reduced_mass, angle, screening):
-    """A screened charge, seen from well inside its screen, scatters as Rutherford says (to 1%)."""
+    """A screened charge, seen from well inside its screen, scatters as Rutherford says (to 1%).
+
+    The screen costs a factor (1 + 1 / (q L)^2)^-2, which is 0.5% at the edge q L = 20.
+    """
     return abs(area / rutherford_area(coupling, energy, angle) - 1) < exact("1/100")
 
 
@@ -352,7 +371,7 @@ def _watch_the_decay(link, spacing, states):
     between 70% and 20%.
 
     The bounds of the answer do not cover the size of the steps. With the step halved, the rate
-    moves by 0.2% at most inside the range (3.3e-3 of `within` 0.03 is a tenth). With more than
+    moves by 0.22% at most in the cases measured, a fourteenth of `within`. With more than
     about 200 states a step is longer than the fastest level allows and the sum blows up: the
     range stops at 100.
     """
