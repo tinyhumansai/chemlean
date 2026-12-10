@@ -11,7 +11,8 @@ where it cannot drift.
 docs/
 ├── README.md      # this index
 ├── specs/         # behavior and architecture specifications
-└── adr/           # architecture decision records, numbered and immutable
+├── adr/           # architecture decision records, numbered and immutable
+└── research/      # what everyone else tried, and what to learn from it
 ```
 
 - **[`specs/`](specs/README.md)** — one file per feature, module, or subsystem,
@@ -20,6 +21,10 @@ docs/
   [`adr/0001-record-architecture-decisions.md`](adr/0001-record-architecture-decisions.md)
   as the template. An accepted ADR is not edited; it is superseded by a later
   one.
+- **[`research/`](research/README.md)** — a literature review of every language,
+  notation, and formalism that has tried to make chemistry, physics, or biology
+  executable, with what Chemlean should take from each. Its recommendations are
+  proposals; only `specs/` says what the language does today.
 
 The language itself is specified in [`specs/language.md`](specs/language.md), and what its
 library covers in [`specs/world.md`](specs/world.md).
