@@ -450,3 +450,117 @@ def both_windings_see_the_same_flux():
     return _electromagnetism.faraday_law(-first, first) and (
         _electromagnetism.faraday_law(-second, second) and agrees(first / 1000, second / 50)
     )
+
+
+_LHC = "Verweij, MT-24 talk 'Training of LHC dipoles' (2015), slides 2 and 3"
+
+
+@theorem
+def the_lhc_dipole_circuit_holds_a_gigajoule():
+    """The talk gives 99 mH for a dipole at 11.85 kA, and 1.1 GJ for the 154 dipoles of a circuit.
+
+    The 1.1 GJ is rounded to two digits and is not our formula worked backwards, but it was
+    surely worked out from the same inductance and current.
+    """
+    inductance = measured("99(1) mH", _LHC)
+    current = measured("11.85(1) kA", _LHC)
+    circuit = 154 * energy_in_coil(inductance, current)
+    gap = abs(circuit - quantity("1.1 GJ"))
+    wrong = abs(154 * coil_energy_wrong(inductance, current) - quantity("1.1 GJ"))
+    return gap < quantity("0.1 GJ") and wrong > quantity("0.3 GJ")
+
+
+def coil_energy_wrong(inductance, current):
+    """A common mistake: forget the half, so that the energy is the inductance times the current squared."""
+    return inductance * current**2
+
+
+_KIEL = "Durdaut, Wolframm and Hoft, arXiv:2006.08515, Table I"
+
+
+@theorem
+def short_fat_coils_hold_less_than_the_long_coil_formula_says():
+    """Two coils 15 cm long and about 7 cm across, with 720 and 600 turns.
+
+    The paper gives 13.1 mH and 13.7 mH from the formula, and measures 10.4 mH and 10.2 mH. They
+    are only twice as long as wide, so `long_coil` refuses them, and the formula is 25% too high.
+    """
+    length = quantity("15 cm")
+    coils = [
+        (720, quantity("6.2 cm"), measured("10.4(1) mH", _KIEL)),
+        (600, quantity("7.6 cm"), measured("10.2(1) mH", _KIEL)),
+    ]
+    refused, too_high = [], []
+    for turns, width, real in coils:
+        area = pi * (width / 2) ** 2
+        formula = solenoid_inductance(turns, area, length)
+        refused.append(not long_coil.applies(real, turns, area, length))
+        too_high.append(formula > real * exact("1.2") and formula < real * exact("1.4"))
+    return all(refused) and all(too_high)
+
+
+_LAB = "Table 1 of 'Teaching forced damped oscillator using RLC circuit' (arXiv:1908.01891)"
+_coil, _capacitor = quantity("4.83 mH"), quantity("4.7 uF")
+_frequencies = [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 1044, 1200, 1800]
+_frequencies += [2400, 3000, 3600, 4200, 5400]
+_table = {
+    6: "5.32 10.38 14.85 18.66 21.72 24.1 25.77 26.91 27.6 27.82 27.84 27.61 24.29 20.54 17.43 15.04 13.18 10.49",
+    20: "5.27 10.01 13.88 16.89 19.09 20.63 21.67 22.32 22.69 22.85 22.86 22.72 20.72 18.26 15.97 14.07 12.5 11.2",
+    50: "5.16 9.24 12.05 13.82 14.95 15.66 16.1 16.35 16.5 16.55 16.6 16.5 15.69 14.52 13.28 12.12 11.07 10.13",
+    100: "4.91 7.99 9.57 10.4 10.85 11.11 11.26 11.34 11.39 11.4 11.402 11.38 11.1 10.66 10.13 9.58 9.03 8.49",
+}
+
+
+def _row(resistance):
+    """What the lab measured at each frequency, in milliamps, with the last digit rounded."""
+    return [measured(f"{text}0(2) mA", _LAB) for text in _table[resistance].split()]
+
+
+def _hertz(number):
+    return number * quantity("1 Hz")
+
+
+@theorem
+def the_lab_current_peaks_where_the_coil_and_capacitor_swing():
+    """In each of four runs the current is highest at 1044 Hz, between 1000 and 1200 Hz."""
+    spot = _frequencies.index(1044)
+    peaks = True
+    for resistance in _table:
+        row = _row(resistance)
+        peaks = peaks and row[spot] > row[spot - 1] and row[spot] > row[spot + 1]
+    swing = resonant_frequency(_coil, _capacitor)
+    return peaks and _hertz(1000) < swing < _hertz(1200)
+
+
+@theorem
+def the_lab_currents_follow_the_impedance():
+    """Predict every current in the lab's table from the circuit, to within a tenth.
+
+    The source's volts and the resistance beyond the dial (the source and the coil) were not
+    given. Both are found from the first run only, at 100 Hz and 1044 Hz. That fixes the
+    other three runs, which change nothing but the dial. Approximate: some of the table is off
+    by up to 8%, and the worst entry in it, 11.2 mA at 5400 Hz for 20 ohm, looks misprinted.
+    """
+    first = _row(6)
+    low, top = first[0], first[_frequencies.index(1044)]
+    ratio = top / low
+    at_low = reactance(_coil, _capacitor, _hertz(100)) ** 2
+    at_top = reactance(_coil, _capacitor, _hertz(1044)) ** 2
+    total = sqrt((at_low - ratio**2 * at_top) / (ratio**2 - 1))
+    volts = top * impedance(total, _coil, _capacitor, _hertz(1044))
+    extra = total - quantity("6 ohm")
+    close = True
+    for resistance in _table:
+        row = _row(resistance)
+        for number, seen in zip(_frequencies, row, strict=True):
+            drive = current_peak(
+                volts, resistance * _ohm + extra, _coil, _capacitor, _hertz(number)
+            )
+            close = close and abs(drive - seen) < seen / 10
+    return close and quantity("50 ohm") < extra < quantity("70 ohm")
+
+
+@theorem
+def a_wrong_coil_does_not_fit_the_lab_currents():
+    """With half the inductance the peak moves to 1.5 kHz, far from the 1044 Hz in the table."""
+    return resonant_frequency(_coil / 2, _capacitor) > quantity("1.4 kHz")
