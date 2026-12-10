@@ -516,7 +516,7 @@ def _landau_speeds_at_the_corners():
     gap, the wave number and the effective mass instead. The sound does not set the minimum.
     """
     speeds = []
-    for gap, k0, mass_ in product((-1, 1), repeat=3):
+    for gap, k0, mass_ in [(a, b, c) for a in (-1, 1) for b in (-1, 1) for c in (-1, 1)]:
         spectrum = roton_spectrum(
             _end(_roton_gap, gap),
             _end(_roton_wave_number, k0),
