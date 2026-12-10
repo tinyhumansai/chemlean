@@ -430,5 +430,6 @@ def the_exponent_of_the_formulas_is_what_real_flat_magnets_show():
 @theorem
 def iron_cobalt_and_nickel_order_far_above_room_temperature():
     """These Curie points are data, and nothing here predicts them. All three are above 600 K."""
+    # The table gives whole kelvin, so the uncertainty is one unit in the last digit.
     iron, cobalt, nickel = (measured(v, _CURIE) for v in ("1043(1) K", "1388(1) K", "627(1) K"))
     return nickel < iron < cobalt and quantity("600 K") < nickel
