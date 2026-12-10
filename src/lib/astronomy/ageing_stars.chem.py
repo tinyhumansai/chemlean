@@ -197,7 +197,9 @@ def _skin(state, star, layer):
         ratio, with_heat = layer.with_ratio, layer.with_heat
         by_push, by_heat = layer.by_density
         with_heat = with_heat + ratio * by_heat
-        rules.append([1, -ratio * by_push / 4, 1 - with_heat / 4, -1 / state[3] / 4, heat - state[2]])
+        rules.append(
+            [1, -ratio * by_push / 4, 1 - with_heat / 4, -1 / state[3] / 4, heat - state[2]]
+        )
     else:
         heat = (push - log(star.boiling)) * exact("2/5")
         rules.append([exact("8/5"), 0, 1, 0, heat - state[2]])
@@ -285,9 +287,206 @@ class _Star:
                 tuple(middle(x + part * dx) for x, dx in zip(state, step, strict=True))
                 for state, step in zip(self.states, steps, strict=True)
             ]
-            self = _Star(
-                self.suns, self.boiling, self.inside, self.hydrogen, states, self.age
-            )
+            self = _Star(self.suns, self.boiling, self.inside, self.hydrogen, states, self.age)
             if size < exact("1e-5"):
                 return self
         raise ChemError("no star was found whose layers all hold each other up")
+
+
+def _masses(count):
+    """The share of the mass inside each layer: thin layers in the middle, and in the skin."""
+    third = count // 3
+    rest = count - 2 * third
+
+    def between(low, high, parts, i):
+        return middle(exact(low) * exp(log(exact(high) / exact(low)) * i / parts))
+
+    return (
+        [between("0.0002", "0.12", third, i) for i in range(third)]
+        + [exact("0.12") + exact("0.78") * i / third for i in range(third)]
+        + [1 - between("0.1", "0.003", rest - 1, i) for i in range(rest)]
+    )
+
+
+def _first_guess(suns, shares):
+    """A star of index 3 from `star_interiors`, with the size and power that such stars have."""
+    shape = _interiors.ball(3)
+    mass_, radius = suns * _solar, suns * _sun.radius
+    known = [(exact(0), exact(0), exact(1))] + [
+        (middle(packed * square * sqrt(square) / shape.mass), sqrt(square) / shape.radius, depth)
+        for depth, square, packed in shape.layers
+        if depth > exact("0.02")
+    ]
+    push = _interiors.central_pressure(3, mass_, radius) / _PUSH
+    particle = _interiors.particle_mass(hydrogen_at_birth, 1 - hydrogen_at_birth - metals)
+    heat = _interiors.central_temperature(3, mass_, radius, particle) / _HOT
+    power = suns**3 * sqrt(suns)
+    states = []
+    for share in shares:
+        k = next((k for k in range(1, len(known)) if known[k][0] >= share), len(known) - 1)
+        (low, near, warm), (high, far, cool) = known[k - 1], known[k]
+        part = min(exact(1), (share - low) / (high - low))
+        if k == 1:
+            # Close to the middle the mass grows as the cube of the distance.
+            away = far * exp(log(share / high) / 3)
+        else:
+            away = near + part * (far - near)
+        depth = warm + part * (cool - warm)
+        states.append(
+            tuple(
+                middle(x)
+                for x in (
+                    log(away * suns),
+                    log(push) + 4 * log(depth),
+                    log(heat * depth),
+                    power * min(exact(1), share * 10 / 3),
+                )
+            )
+        )
+    return states
+
+
+_new = {}
+
+
+def new_star(suns, hydrogen=None, layers=60):
+    """A star of this mass, in suns, that has just begun to burn hydrogen. It is the same all through.
+
+    From 0.9 to 1.2 suns its skin boils like that of the Sun, and from 1.5 to 6 suns light gets
+    through it. In between it is neither, and the real ones depend on how fast gas can boil. Lighter
+    ones boil deeper and cooler than the Sun, so its number does not fit them.
+    """
+    suns = exact(suns)
+    hydrogen = hydrogen_at_birth if hydrogen is None else hydrogen
+    if not (exact("0.9") <= suns <= exact("1.2") or exact("1.5") <= suns <= 6):
+        raise ChemError(f"a star must have 0.9 to 1.2 suns, or 1.5 to 6, not {suns}")
+    if not exact("0.6") <= hydrogen <= exact("0.75"):
+        raise ChemError(f"a new star is 0.6 to 0.75 hydrogen, not {hydrogen}")
+    if layers not in range(30, 241):
+        raise ChemError(f"a star can be cut into 30 to 240 layers, not {layers}")
+    key = suns, middle(hydrogen * exact(1)), layers
+    if key not in _new:
+        shares = _masses(layers)
+        boils = suns < exact("1.3")
+        start = suns if boils else exact("1.5")
+        star = _Star(
+            start,
+            boiling if boils else None,
+            [share * start for share in shares],
+            [hydrogen] * layers,
+            _first_guess(start, shares),
+            exact(0),
+        ).settled()
+        # Heavier stars are grown from lighter ones, as a guess far off finds nothing.
+        while star.suns < suns:
+            star = _grown(star, min(suns, star.suns * exact("1.4")))
+        _new[key] = star
+    return _new[key]
+
+
+def _grown(star, suns):
+    """The same star with more mass. It starts from how such stars usually compare."""
+    more = suns / star.suns
+    step = middle(log(more))
+    states = [
+        tuple(
+            middle(x)
+            for x in (
+                away + exact("0.7") * step,
+                push - exact("0.8") * step,
+                heat + exact("0.3") * step,
+                power * exp(exact("3.8") * step),
+            )
+        )
+        for away, push, heat, power in star.states
+    ]
+    inside = [x * more for x in star.inside]
+    return _Star(suns, star.boiling, inside, star.hydrogen, states, star.age).settled()
+
+
+def _stirred(hydrogen, layers, inside):
+    """What is left of the hydrogen once gas that boils in the middle is mixed."""
+    if not layers[0].boils:
+        return hydrogen
+    count = next((i for i, layer in enumerate(layers) if not layer.boils), len(layers))
+    edges = [0, *((a + b) / 2 for a, b in zip(inside[: count - 1], inside[1:count], strict=True))]
+    edges.append(inside[count - 1])
+    thick = [b - a for a, b in zip(edges[:-1], edges[1:], strict=True)]
+    mean = sum(t * x for t, x in zip(thick, hydrogen, strict=False)) / edges[-1]
+    return [middle(mean)] * count + list(hydrogen[count:])
+
+
+def older(star, time, steps=1):
+    """The same star after it has burned for this long, in this many steps.
+
+    Each step uses the mean of how fast each layer burns at its start and at its end. The star has
+    to have hydrogen left in its middle. Heat from its slow shrinking is left out, as fusion gives far
+    more in all that time.
+    """
+    if not time > 0 * time:
+        raise ChemError(f"a star only gets older, so the time must be above zero, not {time}")
+    if steps not in range(1, 101):
+        raise ChemError(f"the time can be cut into 1 to 100 steps, not {steps}")
+    part = middle(time / _AGE / steps)
+    for _ in range(steps):
+        before = star.layers()
+        now, states = star, star.states
+        pace = [layer.burned for layer in before]
+        mixed = before
+        for _ in range(2):
+            left = [middle(x - part * p) for x, p in zip(star.hydrogen, pace, strict=True)]
+            left = _stirred(left, mixed, star.inside)
+            if not all(x > exact("0.02") for x in left):
+                raise ChemError(
+                    "the hydrogen in the middle of the star runs out, and it becomes a giant. "
+                    "Follow it for less time, or in more steps."
+                )
+            now = _Star(
+                star.suns, star.boiling, star.inside, left, states, star.age + part
+            ).settled()
+            states, mixed = now.states, now.layers()
+            pace = [(a.burned + b.burned) / 2 for a, b in zip(before, mixed, strict=True)]
+        star = now
+    return star
+
+
+def look(star):
+    """What a star is like: its power, its size, the heat on its face, and how it is inside.
+
+    `stirred_from` is how far out the boiling skin starts, as a share of the radius, or 1 if there is
+    none. `stirred_core` is the share of the mass that boils in the middle.
+    """
+    layers = star.layers()
+    away, push, heat, power = star.states[-1]
+    # Above the last layer the heat falls evenly with height, if pulled on by all of the mass.
+    falls = exact("5/2") if layers[-1].boils else 1 / _CLEAR
+    radius = middle(
+        1 / (1 / exp(away) - falls * _LIFT * exp(heat) / layers[-1].particle / star.suns)
+    )
+    glow = power * _sun.brightness / (4 * pi * (radius * _sun.radius) ** 2)
+    for layer, state, inside, hydrogen in zip(
+        layers, star.states, star.inside, star.hydrogen, strict=True
+    ):
+        gas = layer.density * _THIN, exp(state[2]) * _HOT
+        if not _opacity.covers(*gas, hydrogen):
+            raise ChemError(f"the opacity is not known where {inside} suns are inside")
+    core = next((i for i, layer in enumerate(layers) if not layer.boils), len(layers) - 1)
+    edge = exact(1)
+    if layers[-1].boils:
+        i = max(i for i, layer in enumerate(layers) if not layer.boils)
+        # It boils from where light would need the heat to fall by 2/5 of the pressure.
+        part = (exact("2/5") - layers[i].wanted) / (layers[i + 1].wanted - layers[i].wanted)
+        low, high = star.states[i][0], star.states[i + 1][0]
+        edge = middle(exp(low + part * (high - low)) / radius)
+    return thing(
+        "star",
+        power=power,
+        radius=radius,
+        surface=middle(sqrt(sqrt(glow / _constants.stefan_boltzmann))),
+        middle_heat=middle(exp(star.states[0][2])) * _HOT,
+        middle_density=middle(layers[0].density) * _THIN,
+        hydrogen_left=star.hydrogen[0],
+        stirred_from=edge,
+        stirred_core=star.inside[core - 1] / star.suns if core else exact(0),
+        age=star.age * _AGE,
+    )
