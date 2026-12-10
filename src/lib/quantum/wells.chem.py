@@ -1,7 +1,9 @@
 """A particle held in a box or a harmonic well, or meeting a barrier, in one dimension."""
 
 from chemlean import *
+from chemlean.units import middle
 
+_calculus = use("calculus")
 _constants = use("constants")
 _h, _hbar, _c = _constants.planck, _constants.reduced_planck, _constants.speed_of_light
 _matter_waves = use("matter_waves")
@@ -105,6 +107,70 @@ def tunnelling_chance(energy, height, thickness, mass_):
     return 1 / (1 + height**2 * half_difference**2 / (4 * energy * (height - energy)))
 
 
+# Wells of other shapes, with energies and lengths for which hbar and the mass are 1.
+
+
+def _share_of_area(power):
+    """The integral of sqrt(1 - u^power) from -1 to 1, with u = sin(a), for an even power."""
+
+    def part(angle):
+        across = _calculus.sine(angle)
+        inner = sum(across ** (2 * k) for k in range(1, power // 2)) + 1
+        return _calculus.cosine(angle) ** 2 * _calculus.root(inner)
+
+    return 2 * _calculus.integral(part, exact(0), pi / 2)
+
+
+def _high_enough(level, power):
+    """The level is from 2 to 8, and the well grows as the 2nd, 4th, or 6th power."""
+    return level in range(2, 9) and power in (2, 4, 6)
+
+
+def _swing_until_it_fits(level, power):
+    """Guess an energy, follow the wave out from the middle, and count where it crosses zero.
+
+    A wave for too high an energy crosses once more than it should before it runs off.
+    """
+
+    def crossings(energy):
+        edge = exp(log(2 * energy) / power)  # Here the energy is half of what it would take.
+        # So far out that a wave of this energy has long run off to one side.
+        steps, step = 1000, middle(edge * exact("3/2") + 1).value / 1000
+        # The wave is either the same on both sides of the middle or opposite.
+        wave, slope = (exact(0), exact(1)) if level % 2 else (exact(1), exact(0))
+        slope += (0 - energy) * wave * step
+        found = level % 2
+        for k in range(1, steps + 1):
+            before, wave = wave, middle(wave + slope * step)
+            slope = middle(slope + 2 * ((k * step) ** power - energy) * wave * step)
+            found += 2 * (before * wave < 0)
+        return found
+
+    low, high = exact(0), exact(4 * (level + 1) ** 2)
+    for _ in range(18):
+        guess = (low + high) / 2
+        low, high = (low, guess) if crossings(guess) > level else (guess, high)
+    return (low + high) / 2
+
+
+@reduction(
+    of=_swing_until_it_fits,
+    when=_high_enough,
+    tried=[(2, 2), (2, 4), (5, 4), (2, 6)],
+    within=exact("0.02"),
+)
+def level_by_area(level, power):
+    """The energy of a level in the well V = x^power, counted from 0 (Wentzel, Kramers, Brillouin).
+
+    A wave that is short next to the well fits if the area that the particle goes around in place
+    and momentum is 2 pi hbar times the level and a half. The half stands for how the wave leaks out
+    at both ends.
+    """
+    _whole(level, 0)
+    share = (level + exact("1/2")) * pi / (sqrt(2) * _share_of_area(power))
+    return exp(log(share) * 2 * power / (power + 2))
+
+
 _nanometre = quantity("1 nm")
 
 
@@ -168,6 +234,20 @@ def tunnelling_falls_steeply_with_thickness():
 def flying_over_a_barrier_is_not_tunnelling():
     over = quantity("11 eV"), quantity("10 eV"), _nanometre, _electron.mass
     return not tunnelling_chance.applies(*over)
+
+
+@theorem
+def short_waves_fit_a_spring_exactly():
+    """For a spring the area rule gives every level right, also the lowest, as if by luck."""
+    return all(agrees(level_by_area(n, 2), sqrt(2) * (n + exact("1/2"))) for n in (2, 5, 8))
+
+
+@theorem
+def the_lowest_wave_is_not_short():
+    """In the well x^4 the rule is 18% too low for level 0, and so it is refused there."""
+    return (
+        not level_by_area.applies(0, 4) and abs(level_by_area.gap(0, 4) - exact("0.18")) < 1 / 100
+    )
 
 
 @theorem

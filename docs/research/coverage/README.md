@@ -15,11 +15,11 @@
    induction, and the magnetism of a spin were there. Magnetic materials, currents of any shape, the
    torque on a compass, coils in circuits, and charges that a field steers were not, and have been
    built since. Magnets that remember are still missing. See [Magnetism](#magnetism).
-3. **Of 101 named laws of physics and chemistry on an outside list, 57 are covered, 10 in part, and
-   34 not at all.** See [Named laws](named-laws.md).
+3. **Of 101 named laws of physics and chemistry on an outside list, 59 are covered, 9 in part, and
+   33 not at all.** See [Named laws](named-laws.md).
 4. **"Every row is defined" must not be read as "everything is covered".** The map says so, but its
    list of what is missing left out most of the gaps found here. They are now on it.
-5. **Almost every gap is ordinary work.** The gaps in [the order below](#what-to-build-in-order)
+5. **Almost every gap is ordinary work.** The gaps in [the list below](#what-to-build-in-order)
    are textbook laws with published measurements to check against. A few need units or a design
    decision first, and some physics cannot be computed at all.
 
@@ -50,20 +50,20 @@ entries. This audit asks what is missing. It did not check again that what is th
 
 | Subject | Now | What is there | What is missing |
 | --- | --- | --- | --- |
-| Motion and gravity | Part | `mechanics`, `turning_bodies`, `orbits`, `oscillations`, `chaos`, `least_action`, `moving_bodies` | rubbing friction; driven and damped swings; tides and Lagrange points; Hamilton's equations |
+| Motion and gravity | Part | `mechanics`, `turning_bodies`, `orbits`, `oscillations`, `chaos`, `least_action`, `moving_bodies`, `tides` | rubbing friction; driven and damped swings; Hamilton's equations |
 | Waves and sound | Part | `waves`: strings, sound and its speed, beats, the Doppler shift, waves on water | sound in solids with a measured speed, waves that spread in two or three dimensions, shock waves in front of a body |
 | Electricity | Part | `electrostatics`, `maxwell`, `circuits`, `coils`, `radiating_charges` | insulators in a field, what an antenna does to the circuit that feeds it |
 | Magnetism | Strong | `magnetism`, `currents`, `charges_in_fields`, `coils`, `magnetic_materials`, `lined_up_spins`, `magnetic_moments`, `superconductivity` | see [below](#magnetism) |
 | Light | Strong | `light`, `optics`, `polarization`, `lasers`, `photon_scattering` | how a prism spreads color, fibers, light that changes its own color in a crystal |
 | Relativity and gravity | Strong | `spacetime`, `relativity`, `curved_spacetime`, `einstein_equations`, `rotating_black_holes`, `gravitational_waves` | mergers, which need a supercomputer |
-| Quantum mechanics | Strong | `schrodinger`, `dirac`, `perturbation`, `scattering`, `spin`, `angular_momentum` | resonances, changes over time that lead to the golden rule, phases from a closed path (Aharonov and Bohm) |
-| Quantum information | Part | `qubits`, `entanglement`, `nonlocality`, `mixed_states`, `measurement` | lost coherence, teleportation, why states cannot be copied, algorithms, correcting errors |
-| Cold atoms and quantum light | Part | `cold_atoms`, `identical_particles` | condensates whose atoms push each other, single modes of light |
+| Quantum mechanics | Strong | `schrodinger`, `dirac`, `perturbation`, `scattering`, `spin`, `angular_momentum`, `time_evolution`, `geometric_phase`, `path_integrals`, `many_particles` | two identical particles that scatter (Mott), resonances of long life |
+| Quantum information | Strong | `qubits`, `physical_qubits`, `entanglement`, `nonlocality`, `mixed_states`, `measurement`, `open_systems`, `quantum_information`, `quantum_algorithms`, `stabilizers`, `error_correction` | gates and checks that fail, programs for real hardware |
+| Cold atoms and quantum light | Part | `cold_atoms`, `identical_particles`, `quantum_light` | condensates whose atoms push each other |
 | Particles | Strong | `particles`, `hadrons`, `strong_force`, `weak_force`, `electroweak`, `neutrino_oscillation` | decays of the Higgs boson, quarks seen inside the proton, quantum fields in general |
 | Nuclei | Strong | `nuclides`, `binding`, `shell_model`, `decay`, `fission`, `nuclear_reactions` | the force between nucleons, nuclei that turn and ring as a whole, how radiation slows in matter, and dose |
 | Heat | Part | `thermodynamics`, `statistical_mechanics`, `gases`, `phases`, `heat_flow` | heat carried away by a moving fluid, boiling, the free energy of Helmholtz and Maxwell's relations, the third law, entropy as information |
 | Heat out of balance | Part | `diffusion`, `colliding_molecules` | mean free path, the Boltzmann equation, friction and heat flow of a gas, noise |
-| Phase transitions | Part | `phases`, `lined_up_spins` | critical points in three dimensions, most exponents, why unlike materials share them |
+| Phase transitions | Part | `phases`, `lined_up_spins`, `spin_chains` | critical points in three dimensions, most exponents, why unlike materials share them |
 | Fluids | Part | `fluids`, `viscous_flow`, `flowing_fluid`, `surfaces`, `blast_waves`, `moving_gas` | liquids that do not wet, the flow of rising warm fluid past its onset, lift, flow through sand, turbulence |
 | Solids | Part | `solids`, `bands`, `waves_of_atoms`, `conduction`, `superconductivity` | bands in three dimensions, the fractional Hall effect, transistors, bending and breaking |
 | Soft matter | Missing | - | polymers, liquid crystals, gels, glasses, foams |
@@ -125,6 +125,7 @@ chemistry beyond named, measured cases runs into that, so it needs a decision be
 | Splitting of spectral lines in a field (Zeeman) | `fine_structure` |
 | Why the electron has g = 2, and the small extra | `dirac` and `quantum_electrodynamics` |
 | Fields kept out of superconductors, flux in steps | `superconductivity` |
+| The phase that a hidden field gives a wave (Aharonov and Bohm) | `geometric_phase` |
 | Which atoms have unpaired electrons, and that oxygen is magnetic | `shells` and `molecular_orbitals` |
 
 ### What is missing
@@ -134,7 +135,6 @@ chemistry beyond named, measured cases runs into that, so it needs a decision be
 | Magnets that remember, and the domains inside them | every permanent magnet and every hard disk |
 | Neighbours that point in opposite ways, and the magnetism of free electrons | most magnetic crystals, and most metals |
 | Fluids that carry current and move, plasma held in balance by fields | the Sun, auroras, fusion machines |
-| The phase that a hidden field gives a wave (Aharonov and Bohm) | shows that potentials are more than a tool |
 
 ### Magnetic forces in a world with a clock
 
@@ -154,11 +154,9 @@ compared with raw physics, as [ADR 0010](../../adr/0010-hold-formulas-against-ra
 As [`AGENTS.md`](../../../AGENTS.md) says, each gets its row on the map first, in the change that
 writes it.
 
-Of the first list, only quantum information and tides are not on the map yet. Lost coherence is in
-`decoherence`, and the layers of a star are in `star_interiors` and `compact_stars`. These are the
-largest gaps that remain and need no decision first.
-
-### 1. Ordinary matter
+Everything on the first list is built, the sky and quantum information included. Lost coherence is
+in `decoherence` and `open_systems`, and the layers of a star are in `star_interiors` and
+`compact_stars`. These are the largest gaps that remain and need no decision first.
 
 | Program | What it would say | Check against |
 | --- | --- | --- |
@@ -168,22 +166,6 @@ largest gaps that remain and need no decision first.
 | `light_nuclei` | the reactions that make deuterium, helium, and lithium, one by one | `first_minutes`, which gets 5% too much helium without them |
 | `rubbing` | friction, and swings that are driven or damped, with resonance | energy lost, step by step |
 | `heat_and_pressure` | how a balance or a heat of reaction shifts with both (Le Chatelier, Gibbs and Helmholtz) | measured equilibria at several temperatures |
-
-### 2. Quantum information
-
-| Program | What it would say |
-| --- | --- |
-| `open_systems` | how coherence is lost |
-| `quantum_information` | teleportation, why states cannot be copied |
-
-### 3. The sky
-
-Since this audit, `inside_stars` was built as `star_interiors` and `compact_stars`, and the limit of
-brightness is in `accretion`.
-
-| Program | What it would say |
-| --- | --- |
-| `tides` | tides, Lagrange points, how close a moon can come |
 
 ## What needs a decision first
 
