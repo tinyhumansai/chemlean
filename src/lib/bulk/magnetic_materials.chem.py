@@ -74,7 +74,7 @@ def brillouin(spin, x):
             for n, c in enumerate(_COTH, 1)
         )
         left = 2 * exact("2/93555") * big**10 * abs(x) ** 9
-        return value + Quantity.bounded(exact(0), x.dimension, left)
+        return value + Quantity.bounded(exact(0), pi.dimension, left)
     return big * coth(big * x) - small * coth(small * x)
 
 
