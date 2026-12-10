@@ -33,8 +33,7 @@ honest account of error); [other systems](other-systems.md) (shorter accounts of
   convergence, rounding) can sometimes be bounded. Method error (DFT versus the exact answer)
   is known only statistically from benchmarks: about 0.1 kcal/mol for W4 theory, under 1
   kcal/mol for CCSD(T)/CBS on well-behaved molecules, about 1 to 5 kcal/mol for good
-  functionals (Wiggle150 MAE),
-  15 kcal/mol for tight binding and 27 kcal/mol for a classical force field on strained
+  functionals (Wiggle150 MAE), 15 kcal/mol for tight binding and 27 kcal/mol for a classical force field on strained
   conformers. Chemlean's bound type (ADR 4) fits the first kind and not the second.
 - **Learned potentials are now as accurate as the DFT they were trained on, and no more.**
   The best 2025 to 2026 models (UMA, MACE-OMol, Orb-v3) reach under 1 kcal/mol against their
@@ -390,8 +389,7 @@ existing feature.
    adapter that runs Psi4, PySCF or DFTK must live outside `src/chemlean/`, because the
    project has no runtime dependencies (ADR 4, `AGENTS.md`); it can be a separate program
    that writes a record Chemlean reads. A binary64 result is an exact dyadic rational, so
-   importing it as a
-   `Fraction` does not break the float ban. Its meaning still needs an error term (item 4).
+   importing it as a `Fraction` does not break the float ban. Its meaning still needs an error term (item 4).
    A new ADR should record this.
 
 4. **Bring back three kinds of error and never merge them silently.** (a) Numerical error:
