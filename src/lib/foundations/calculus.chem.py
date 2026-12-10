@@ -225,6 +225,19 @@ def integral(f, start, end, pieces=8, order=12):
 _unknown_sign = Quantity.bounded(exact(0), (0,) * 7, exact(1))
 
 
+def arctangent(x):
+    """The angle, between -pi/2 and pi/2, whose tangent is this number."""
+    if abs(x) > 1:
+        # The angles whose tangents are x and 1/x add up to a right angle.
+        return (pi / 2 if x > 0 else -pi / 2) - arctangent(1 / x)
+    return integral(lambda t: 1 / (1 + t * t), exact(0), x)
+
+
+def arccosine(x):
+    """The angle, between 0 and pi, whose cosine is this number above -1."""
+    return 2 * arctangent(sqrt((1 - x) / (1 + x)))
+
+
 @law
 def product_rule(f, g, at):
     """The derivative of a product is f' g + f g'."""
@@ -309,6 +322,16 @@ def the_area_under_one_over_x_is_a_logarithm():
 def a_quarter_circle_gives_pi():
     area = integral(lambda x: 1 / (1 + x * x), exact(0), exact(1))
     return agrees(4 * area, pi) and abs(4 * area - pi) < exact("1e-8")
+
+
+@theorem
+def angles_can_be_found_from_their_tangents_and_cosines():
+    return (
+        agrees(arctangent(exact(1)), pi / 4)
+        and agrees(arctangent(exact(-3)), -arctangent(exact(3)))
+        and agrees(arccosine(exact("1/2")), pi / 3)
+        and agrees(cos(arccosine(exact("-3/5"))), exact("-3/5"))
+    )
 
 
 @theorem
