@@ -395,7 +395,10 @@ def share_follows_count_times_reactivity(
     decides the product and nothing else does, with reactivities set on another alkane at a
     temperature within 20 K. For a minor product that can be a factor of two (see the theorems).
     """
-    return abs(share - product_shares(alkane, reactivity)[kind]) < exact("0.03")
+    shares = product_shares(alkane, reactivity)
+    if kind not in shares:
+        raise ChemError(f"{alkane} gives no product of kind {kind}: the kinds are {sorted(shares)}")
+    return abs(share - shares[kind]) < exact("0.03")
 
 
 # Measured shares of the monohalogenated products, as published (whole percents, so each is
@@ -695,6 +698,9 @@ def chain_product(light, take, give, end_atom, end_alkyl, loss, alkane, halogen,
     The chain makes `take * alkane * atoms` each second, where atoms and radicals are made by
     light as fast as pairs of them end, so it goes with the square root of the light.
     """
+    _positive(time=time)
+    if loss < 0 * loss:
+        raise ChemError(f"the loss must not be below zero: it is {loss}")
     atoms, _ = _atoms_and_radicals(light, take, give, end_atom, end_alkyl, alkane, halogen)
     return take * alkane * atoms * time
 
