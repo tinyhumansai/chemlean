@@ -592,11 +592,11 @@ def the_turnover_from_heats_and_entropies_meets_the_one_from_two_measured_rates(
     heat, entropy = addition_enthalpy(), addition_entropy()
     one = quantity("1 J/mol")
     least, most = (_simulation.middle(heat) + sign * heat.error * one for sign in (-1, 1))
-    low, high = (turnover(h, entropy, _cooling) for h in (least, most))
+    hot, cold = (turnover(h, entropy, _cooling) for h in (least, most))
     meant, flat = turnover(heat, entropy, _cooling), turnover(heat, entropy, 0 * _cooling)
     seen = turnover_from_rates()
     return (
-        low < seen < high
+        cold < seen < hot
         and abs(meant - seen) < quantity("20 K")
         and abs(flat - seen) > quantity("20 K")
         and quantity("840 K") < meant < quantity("860 K")
