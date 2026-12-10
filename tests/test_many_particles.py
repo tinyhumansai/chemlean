@@ -1,4 +1,4 @@
-"""What the programs on many particles, spins in a row, light, and real qubits refuse or estimate."""
+"""What the programs on many particles, spins, light, and real qubits refuse or estimate."""
 
 from typing import Any
 
