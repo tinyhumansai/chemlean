@@ -76,7 +76,9 @@ def long_coil(inductance, turns, area, length):
     """A long coil has the inductance turns squared times mu0 times area over length.
 
     Approximate: it needs a field that is the same across the coil, so it fails for short coils,
-    which hold less, because the field thins out near their ends.
+    which hold less, because the field thins out near their ends. At ten widths long it is
+    4.4% too high, at five widths 2.7% too high, and at two widths 18% (a sum of Maxwell's
+    mutual inductances of rings gives these factors, 0.956, 0.973 and 0.82).
     """
     return agrees(inductance, solenoid_inductance(turns, area, length))
 
@@ -148,13 +150,15 @@ def _gentle(voltage, resistance, inductance, time):
         ("12 V", "10 ohm", "0.2 H", "5 ms"),
         ("5 V", "1 kohm", "50 mH", "0.2 ms"),
         ("1 V", "0.5 ohm", "1 H", "4 s"),
+        ("1 V", "1 ohm", "0.1 H", "40 s"),
     ),
     within=exact("1e-5"),
 )
 def rising_current(voltage, resistance, inductance, time):
     """The current in a coil and resistor, `time` after a steady voltage is switched on.
 
-    The coil lets the current in slowly, along an exponential.
+    The coil lets the current in slowly, along an exponential. The formula is exact; the range
+    is that in which the 400 steps of the raw run are stable.
     """
     return voltage / resistance * (1 - exp(-time * resistance / inductance))
 
@@ -186,6 +190,7 @@ def _early_swing(start, inductance, capacitance, time):
         ("1 uC", "10 mH", "1 uF", "0.1 ms"),
         ("3 mC", "2 H", "50 uF", "60 ms"),
         ("1 nC", "1 uH", "100 pF", "2 ns"),
+        ("1 uC", "10 mH", "1 uF", "0.58 ms"),
     ),
     within=exact("5e-5"),
 )
@@ -193,6 +198,9 @@ def swinging_charge(start, inductance, capacitance, time):
     """The charge on a capacitor joined to a coil, let go with no current.
 
     A coil and capacitor pass their charge to and fro, as a cosine, and it never dies away.
+    Approximate: the formula is exact. The raw run drifts in phase by about t^3 / 2.4e7 radians
+    after t radians of swing, and near a zero of the cosine that is a big share of the charge,
+    so the range keeps to where 5e-5 holds.
     """
     return start * cos(time / sqrt(inductance * capacitance))
 
@@ -253,6 +261,8 @@ def _steady_range(voltage, resistance, inductance, capacitance, frequency):
         ("10 V", "50 ohm", "10 mH", "1 uF", "1.59 kHz"),
         ("3 V", "200 ohm", "0.1 H", "2 uF", "300 Hz"),
         ("5 V", "100 ohm", "1 mH", "100 nF", "20 kHz"),
+        ("10 V", "50 ohm", "10 mH", "1 uF", "796 Hz"),
+        ("10 V", "200 ohm", "10 mH", "1 uF", "6.3 kHz"),
     ),
     within=exact("1e-3"),
 )
@@ -260,6 +270,9 @@ def current_peak(voltage, resistance, inductance, capacitance, frequency):
     """The biggest current that a source of peak `voltage` drives, once it has settled.
 
     It drives a coil, resistor, and capacitor in series with the peak volts over the impedance.
+    The formula is exact. The range is where the raw run can be done: with less resistance than
+    half of sqrt(L / C) the bounds of the run swell until nothing can be said, and so they do
+    with more than twice that, or with a drive slower than half the swing.
     """
     return voltage / impedance(resistance, inductance, capacitance, frequency)
 
@@ -311,6 +324,34 @@ def a_rising_current_obeys_kirchhoff_and_faraday():
         _circuits.voltages_balance(_metre, _hertz, around)
         and _electromagnetism.faraday_law(-drop, drop)
         and not _circuits.voltages_balance(_metre, _hertz, [volts, -current * ohms, drop])
+    )
+
+
+@theorem
+def the_steps_of_the_raw_circuits_are_refused_where_they_fail():
+    """Past 400 time constants the raw rise gives 0 A, at 20 radians the raw swing has drifted,
+    near a zero of the charge a share of it is out, and the alternating run is refused beyond Q."""
+    over = rising_current.applies(quantity("1 V"), _ohm, quantity("0.1 H"), quantity("100 s"))
+    broken = abs(
+        rising_current.raw(quantity("1 V"), _ohm, quantity("0.1 H"), quantity("100 s"))
+        - quantity("1 A")
+    )
+    swing = (quantity("1 uC"), _henries, _farads)
+    late, zero = quantity("2 ms"), quantity("0.47 ms")
+    z = sqrt(_henries / _farads)
+    q_low = (_volts, 3 * z, _henries, _farads, quantity("1.5 kHz"))
+    q_high = (_volts, z / 3, _henries, _farads, quantity("1.5 kHz"))
+    slow = (_volts, z, _henries, _farads, quantity("100 Hz"))
+    return (
+        not over
+        and broken > quantity("0.5 A")
+        and not swinging_charge.applies(*swing, late)
+        and swinging_charge.gap(*swing, late) > exact("5e-5")
+        and not swinging_charge.applies(*swing, zero)
+        and swinging_charge.gap(*swing, zero) > exact("5e-5")
+        and not current_peak.applies(*q_low)
+        and not current_peak.applies(*q_high)
+        and not current_peak.applies(*slow)
     )
 
 
