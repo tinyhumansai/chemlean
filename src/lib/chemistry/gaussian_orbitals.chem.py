@@ -368,7 +368,9 @@ class Integrals:
             partners = []
             for shell, same in zip(self.shells, alike, strict=True):
                 spot = zip(shell.place, ends, flips, strict=True)
-                partners.append(known.get((tuple(e - x if flip else x for x, e, flip in spot), same)))
+                partners.append(
+                    known.get((tuple(e - x if flip else x for x, e, flip in spot), same))
+                )
             if len({a for a in partners if a is not None}) < len(self.shells):
                 continue
             pairs = [
