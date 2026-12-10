@@ -27,7 +27,8 @@ _PAIRS = ((0, 1), (0, 2), (1, 2))
 
 
 def body(mass_, place, velocity):
-    """A body for `fate`. Its mass, place, and velocity must be exact, with a number per direction."""
+    """A body for `fate`. Its mass, place, and velocity must be exact, with a number per direction.
+    """
     if len(place) != len(velocity) or not place:
         raise ChemError("a place and a velocity need the same number of directions")
     for size in (mass_, *place, *velocity):
@@ -178,9 +179,9 @@ def _up(top, bottom):
 class _Series:
     """The Taylor coefficients of one number over a step, each with a bound on its error.
 
-    Coefficient k is multiplied by the step to the power k. `sizes` holds each one once more, rounded
-    up to a few bits, which is all that the error of a product needs. That rests on every error being
-    smaller than the last of those bits, so an error that is not stops the run.
+    Coefficient k is multiplied by the step to the power k. `sizes` holds each one once more,
+    rounded up to a few bits, which is all that the error of a product needs. That rests on every
+    error being smaller than the last of those bits, so an error that is not stops the run.
     """
 
     def __init__(self, drop):
@@ -294,18 +295,19 @@ class _Run:
         return (x.numerator << self.bits) // x.denominator
 
     def _together(self, errors):
-        """The weighted size of an error of so many units for each body. (A sum is at least a root.)"""
+        """The weighted size of an error of so many units for each body. (A sum is at least a root.)
+        """
         return sum(_up(e * w, 1 << 64) for e, w in zip(errors, self.weights, strict=True)) + 1
 
     def _plan(self):
         """How long the next step is, and bounds on distances, speeds, and pulls over it.
 
-        Let time be a complex number for a moment. While each arrow between two bodies has changed by
-        at most a quarter of its length d, its square, the sum of the squares of its parts, is at
-        least (1 - 1/2 - 1/16) d^2 in size and never 0. So an arrow over its length cubed is at
-        most (5/4) / (7/16)^(3/2) = 4.3196 over d^2, and 4.32 is used. If `reach` is so short that
-        v reach + a reach^2 / 2 <= d / 4 for each pair, with a from that bound, then no arrow can
-        have changed by more within it. So the motion is a power series that converges there, and by
+        Let time be a complex number for a moment. While each arrow between two bodies has changed
+        by at most a quarter of its length d, its square, the sum of the squares of its parts, is at
+        least (1 - 1/2 - 1/16) d^2 in size and never 0. So an arrow over its length cubed is at most
+        (5/4) / (7/16)^(3/2) = 4.3196 over d^2, and 4.32 is used. If `reach` is so short that v
+        reach + a reach^2 / 2 <= d / 4 for each pair, with a from that bound, then no arrow can have
+        changed by more within it. So the motion is a power series that converges there, and by
         Cauchy its k-th coefficient is at most its greatest change over reach^k.
         """
         down = self.bits - _FINE
@@ -327,7 +329,8 @@ class _Run:
             pulls.append(total)
         reach = None
         for i, j in _PAIRS:
-            # The positive root of v t + a t^2 / 2 = d / 4, written so that rounding makes it smaller.
+            # The positive root of v t + a t^2 / 2 = d / 4, written so that rounding makes it
+            # smaller.
             v, a, d = pace[i, j], pulls[i] + pulls[j], near[i, j]
             top = d << _FINE
             bottom = 2 * (v + _root(v * v + _up(a * d, 2)) + 1)
@@ -342,15 +345,16 @@ class _Run:
     def _grow(self, near, step):
         """Bound how far the true motion can drift from this one within a step.
 
-        Let U and V be `off` and `slip`. The pull of a body at distance r changes by at most 2 G m / r^3
-        for each unit that its place changes. So with the weights used here, U' <= V and V' <= s U, where
-        s is the largest sum, over the two others, of 2 G (m1 + m2) / r^3. So U and V are at most what
-        they would be if these were equal, which is U cosh(x) + V sinh(x) / sqrt(s) for U, and
-        V cosh(x) + U sqrt(s) sinh(x) for V, with x = sqrt(s) t.
+        Let U and V be `off` and `slip`. The pull of a body at distance r changes by at most 2 G m /
+        r^3 for each unit that its place changes. So with the weights used here, U' <= V and V' <= s
+        U, where s is the largest sum, over the two others, of 2 G (m1 + m2) / r^3. So U and V are
+        at most what they would be if these were equal, which is U cosh(x) + V sinh(x) / sqrt(s) for
+        U, and V cosh(x) + U sqrt(s) sinh(x) for V, with x = sqrt(s) t.
 
-        Within `reach` an arrow changes by at most v t + a t^2 / 2, which is at most 1/4 of its length.
-        So in a step, a quarter of `reach`, it changes by at most 1/16. The two motions differ by at most 1/256 of it, or the run is given up.
-        So r is at least 239/256 of the distance now, all the way between the two motions.
+        Within `reach` an arrow changes by at most v t + a t^2 / 2, which is at most 1/4 of its
+        length. So in a step, a quarter of `reach`, it changes by at most 1/16. The two motions
+        differ by at most 1/256 of it, or the run is given up. So r is at least 239/256 of the
+        distance now, all the way between the two motions.
         """
         one = 1 << _FINE
         stiff = 0
@@ -537,13 +541,14 @@ def _check(bodies, strength, steps):
 def fate(bodies, strength, steps=2000, bits=256):
     """What becomes of three bodies, as far as `steps` steps can show it.
 
-    The answer has a `verdict`, which is "flies apart", "thrown out", or "undecided". For a body that
-    is thrown out, `leaver` is its number in the list, from 0, and `speed` is one that it keeps for
-    ever. `time` is when the fate became certain, or how far the motion was followed. `steps` and
-    `bits` say what it took, and `reason` says why in words.
+    The answer has a `verdict`, which is "flies apart", "thrown out", or "undecided". For a body
+    that is thrown out, `leaver` is its number in the list, from 0, and `speed` is one that it keeps
+    for ever. `time` is when the fate became certain, or how far the motion was followed. `steps`
+    and `bits` say what it took, and `reason` says why in words.
 
     It starts over with more digits when the bounds grow too wide. `bits` is where it begins, and a
-    good guess saves time but never changes what is true: about 150, and one more for every 10 steps.
+    good guess saves time but never changes what is true: about 150, and one more for every 10
+    steps.
     """
     _check(bodies, strength, steps)
     if flies_apart(bodies, strength):
@@ -623,11 +628,11 @@ def three_in_a_turning_line_stay_inside_the_bounds():
     `cos` is known here.
     """
     line = _start((1, -1, 0, 0, -1), (1, 0, 0, 0, 0), (1, 1, 0, 0, 1))
-    for time, (left, middle, right) in follow(line, _G * 4 / 5, 160):
+    for time, (left, middle, right) in follow(line, _G * 4 / 5, 190):
         angle = (time / quantity("1 s")).value
         for sign, one in ((-1, left), (1, right)):
-            true = (sign * cos(angle) * _m, sign * sin(angle) * _m)
-            if not all(agrees(x, y, within=_m / 10**45) for x, y in zip(one.place, true)):
+            true = (sign * cos(angle) * _m, sign * sin(angle) * _m) if not all(agrees(x, y,
+            within=_m / 10**45) for x, y in zip(one.place, true, strict=True)):
                 return False
         if not all(agrees(x, 0 * _m, within=_m / 10**45) for x in middle.place):
             return False
@@ -636,7 +641,9 @@ def three_in_a_turning_line_stay_inside_the_bounds():
 
 @theorem
 def more_digits_land_inside_the_bounds_of_fewer():
-    """The same visitor, followed with 192 and with 320 bits. The steps are the same, so the times are."""
+    """The same visitor, followed with 192 and with 320 bits. The steps are the same, so the times
+    are.
+    """
     rough, sharp = follow(_visitor, _G, 80, bits=192), follow(_visitor, _G, 80, bits=320)
     for (time, one), (same, other) in zip(rough, sharp, strict=True):
         if time != same:
@@ -653,8 +660,7 @@ def a_wrong_motion_is_caught():
     """The same line, followed with gravity stronger by a millionth, leaves the true places."""
     line = _start((1, -1, 0, 0, -1), (1, 0, 0, 0, 0), (1, 1, 0, 0, 1))
     stronger = _G * 4 / 5 * exact("1.000001")
-    for time, (_, _, right) in follow(line, stronger, 40):
-        pass
+    time, (_, _, right) = list(follow(line, stronger, 40))[-1]
     true = cos((time / quantity("1 s")).value) * _m
     return not agrees(right.place[0], true, within=_m / 10**45)
 
@@ -663,8 +669,7 @@ def a_wrong_motion_is_caught():
 def energy_stays_the_same_inside_the_bounds():
     """Nothing in the steps knows about energy, and the bounds on it still hold the first value."""
     first = energy(_visitor, _G)
-    for _, now in follow(_visitor, _G, 60):
-        pass
+    _, now = list(follow(_visitor, _G, 60))[-1]
     return agrees(energy(now, _G), first, within=abs(first) / 10**40)
 
 
@@ -704,7 +709,8 @@ def fast_bodies_fly_apart():
 
 @theorem
 def a_visitor_is_thrown_out():
-    """A light body comes in at 1 m/s, passes a pair of heavier ones, and is gone for ever at 1.2."""
+    """A light body comes in at 1 m/s, passes a pair of heavier ones, and is gone for ever at 1.2.
+    """
     answer = fate(_visitor, _G, 400, bits=192)
     return (
         answer.verdict == "thrown out"
@@ -721,7 +727,15 @@ def bodies_in_a_calm_orbit_are_left_undecided():
 
 
 @theorem
-def a_collision_is_left_undecided():
-    """Two bodies at rest fall straight into each other, long before the third arrives."""
+def a_collision_stops_the_run():
+    """Two bodies at rest, 1 m apart with G m = 1 each, meet after pi / 4 s, and nothing is said
+    after.
+    """
     falling = _start((1, 0, 0, 0, 0), (1, 1, 0, 0, 0), (1, 50, 0, 0, 0))
-    return fate(falling, _G, 3000).verdict == "undecided"
+    last = 0 * quantity("1 s")
+    try:
+        for step in follow(falling, _G, 400):
+            last = step[0]
+    except ChemError:
+        return quantity("0.785 s") < last < quantity("0.786 s")
+    return False
