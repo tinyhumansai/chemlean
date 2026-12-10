@@ -359,7 +359,7 @@ def _body(name: str, mass: str) -> SimpleNamespace:
 def test_a_particle_just_as_heavy_as_its_products_leaves_them_at_rest() -> None:
     interactions = use("interactions")
     whole, one, two = _body("whole", "3 kg"), _body("one", "1 kg"), _body("two", "2 kg")
-    assert interactions.momentum_of_two_products(whole, one, two) == 0
+    assert interactions.momentum_of_two_products(whole, one, two) == quantity("0 kg m/s")
     with pytest.raises(ChemError, match="whole is lighter than one and two together"):
         interactions.momentum_of_two_products(_body("whole", "2.9 kg"), one, two)
 
@@ -374,5 +374,5 @@ def test_a_particle_with_no_mass_cannot_be_split_at_rest() -> None:
 
 def test_masses_too_close_to_tell_apart_are_refused_not_guessed() -> None:
     particles, interactions = use("particles"), use("interactions")
-    with pytest.raises(ChemError, match="could be"):
+    with pytest.raises(ChemError, match="cannot tell .* their bounds overlap"):
         interactions.momentum_of_two_products(particles.muon, particles.muon, particles.photon)
