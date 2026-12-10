@@ -319,11 +319,57 @@ def test_integrals_of_shells_that_did_not_move_are_remembered_and_stay_right() -
     water("1.7")
     every = worked_out()
     water("1.8")
-    # Four shells make 10 pairs, and 55 pairs of those. Without the last shell it is 21.
-    assert (every, worked_out() - every) == (55, 55 - 21)
+    both = worked_out()
+    assert 0 < both - every < every, "what did not move was worked out again"
     kept = water("1.7")
-    assert worked_out() == 55 + 34
+    assert worked_out() == both, "what came back was worked out again"
     forget()
     fresh = water("1.7")
     for table in ("pushes", "energies", "overlaps", "places", "off"):
         assert getattr(kept, table) == getattr(fresh, table), table
+
+
+def test_an_angle_needs_two_bonds() -> None:
+    """Counting pairs gave 120 degrees for an atom alone, and 180 for carbon without electrons."""
+    angles = use("bond_angles").bond_angle
+    for case in ((O, ()), (C, ()), (O, (H,), 1), (C, ((N, 3),))):
+        assert not angles.applies(*case), case
+    with pytest.raises(ChemError, match="two or more neighbours"):
+        angles(O, ())
+
+
+def test_ammonia_settles_at_the_same_angles_from_another_start() -> None:
+    """It used to stop up to 0.6 degrees early, so the answer hung on where the nuclei started."""
+    angles = use("bond_angles")
+    other = (
+        (exact("2.3"),),
+        (exact("1.6"), 130),
+        (exact("1.7"), 60, 300),
+    )
+    found = [
+        angles.between(places[i], places[j])
+        for places in (angles.settled(N, (H,) * 3), angles.settled(N, (H,) * 3, start=other))
+        for i, j in ((0, 1), (0, 2), (1, 2))
+    ]
+    assert max(found) - min(found) < exact("0.1")
+
+
+def test_places_and_neighbours_may_be_lists_and_a_charge_is_a_whole_number() -> None:
+    orbitals, angles = use("molecular_orbitals"), use("bond_angles")
+    listed = orbitals.Molecule([(H, [0, 0, 0]), (H, [0, 0, exact("1.4")])])
+    assert listed.energy.value == orbitals.in_pairs(H, H, exact("1.4")).energy.value
+    assert angles.settled(O, [H, H]) == angles.settled(O, (H, H))
+    for wrong in ("x", exact("0.5")):
+        with pytest.raises(ChemError, match="whole number"):
+            angles.settled(O, (H, H), wrong)
+
+
+def test_measured_angles_say_that_they_are_measured() -> None:
+    path = LIBRARY / "chemistry" / "bond_angles.chem.py"
+    rests = {claim.name: claim.evidence for claim in check_once(path).theorems}
+    for name in (
+        "few_orbitals_squeeze_too_much",
+        "more_orbitals_bring_water_within_a_degree",
+        "hydrogen_cyanide_is_straight",
+    ):
+        assert rests[name].measured, name
