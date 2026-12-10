@@ -34,6 +34,7 @@ co_anharmonic = measured("13.28831(1) cm^-1", _CO)
 co_turn = measured("1.93128087(1) cm^-1", _CO)
 co_turn_loss = measured("0.01750441(1) cm^-1", _CO)
 co_stretch = measured("6.12147(1)e-6 cm^-1", _CO)
+hcl_length = measured("1.27455(1)e-10 m", _HCL)
 hcl_swing = measured("2990.946(1) cm^-1", _HCL)
 hcl_anharmonic = measured("52.8186(1) cm^-1", _HCL)
 hcl_turn = measured("10.59341(1) cm^-1", _HCL)
@@ -248,6 +249,8 @@ def carbon_monoxide_turns_at_the_measured_microwave_lines():
     """The four measured lines, J = 1-0 to 4-3, are 2 B (J + 1) less the stretch, to a millionth."""
     return all(
         rotation_lines_are_two_b_apart(line / _c, _B0, co_stretch, j)
+        and rotation_lines_are_two_b_apart(rotation_line(_B0, co_stretch, j), _B0, co_stretch, j)
+        and agrees(rotation_line(_B0, co_stretch, j), line / _c, within=exact("1e-6"))
         for j, line in enumerate(co_lines)
     )
 
@@ -265,6 +268,8 @@ def leaving_out_the_stretch_or_a_factor_of_two_is_caught():
 def hydrogen_and_deuterium_chloride_have_one_bond_length():
     """Two measured constants give lengths within 0.003% of each other, so the electrons decide."""
     one = length_from_constant(_mu_hcl, hcl_turn)
+    if not agrees(one, hcl_length):  # the table's length was worked out from this B: formula check
+        return False
     other = length_from_constant(_mu_dcl, dcl_turn)
     return abs(one - other) < one / 10**4
 
