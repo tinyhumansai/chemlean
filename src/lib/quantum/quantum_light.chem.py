@@ -6,6 +6,7 @@ mirror together.
 """
 
 from chemlean import *
+from chemlean.units import as_quantity
 
 _evolution = use("time_evolution")
 _identical = use("identical_particles")
@@ -17,11 +18,14 @@ _statistical = use("statistical_mechanics")
 _superposition = use("superposition")
 _one, _none = turn(0), turn(0) * 0
 _i = turn(1 / 4)
+_one_unit = quantity("1")
 
 
 def photons(*numbers):
     """The state with exactly so many photons in each beam."""
-    if any(number < 0 or number % 1 for number in numbers):
+    if not numbers:
+        raise ChemError("light has at least one beam")
+    if not all(isinstance(number, int) and number >= 0 for number in numbers):
         raise ChemError(f"there are no beams with {numbers} photons")
     return {numbers: _one}
 
@@ -30,7 +34,15 @@ def _beams(state):
     """How many beams a state has."""
     if not state:
         raise ChemError("nothing is in this state, not even the dark")
-    return len(next(iter(state)))
+    if len({len(numbers) for numbers in state}) != 1:
+        raise ChemError("the parts of this state are not all about the same beams")
+    return _many.how_many_places(state)
+
+
+def _is_share(x):
+    """Whether this is a plain number from 0 to 1."""
+    number = as_quantity(x)
+    return number is not None and number.dimension == _one_unit.dimension and 0 <= number <= 1
 
 
 def _made(state, waves):
@@ -56,7 +68,7 @@ def mirror(state, passed, first=0, second=1):
 
     What is reflected changes beams, a quarter turn behind.
     """
-    if not 0 <= passed <= 1:
+    if not _is_share(passed):
         raise ChemError(f"a mirror lets a share from 0 to 1 pass, not {passed}")
     beams = _beams(state)
     if first == second or not {first, second} <= set(range(beams)):
@@ -70,7 +82,7 @@ def mirror(state, passed, first=0, second=1):
 
 def delayed(state, share, beam=0):
     """One beam takes a longer way: each photon in it turns by this share of a whole turn."""
-    if not 0 <= beam < _beams(state):
+    if beam not in range(_beams(state)):
         raise ChemError(f"there is no beam {beam} among {_beams(state)}")
     return {numbers: x * turn(share * numbers[beam]) for numbers, x in state.items()}
 
@@ -217,6 +229,7 @@ def a_pair_turns_twice_as_fast():
 
 @theorem
 def mirrors_lose_no_photons():
+    """Three in one beam and two in the other: every way to leave has five of them."""
     after = mirror(photons(3, 2), 1 / 5)
     return sum(chances(after).values()) == 1 and all(sum(numbers) == 5 for numbers in after)
 

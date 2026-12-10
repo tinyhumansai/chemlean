@@ -21,7 +21,7 @@ _one, _none = turn(0), turn(0) * 0
 
 
 def _must_be_places(places):
-    if places < 0 or places % 1:
+    if not isinstance(places, int) or places < 0:
         raise ChemError(f"there is a whole number of places, not {places}")
 
 
@@ -31,14 +31,27 @@ def empty(places):
     return {(0,) * places: _one}
 
 
-def _must_fit(place, numbers):
-    if not 0 <= place < len(numbers):
-        raise ChemError(f"there is no place {place} among {len(numbers)}")
+def how_many_places(state):
+    """How many places a state has. All its parts must be about the same ones."""
+    if not state:
+        raise ChemError("nothing is in this state, not even the empty one")
+    if len({len(numbers) for numbers in state}) != 1:
+        raise ChemError("the parts of this state are not all about the same places")
+    for numbers in state:
+        if not all(isinstance(number, int) and number >= 0 for number in numbers):
+            raise ChemError(f"each place holds a whole number of particles, unlike {numbers}")
+    return len(next(iter(state)))
 
 
-def _must_be_fermions(numbers):
-    if not set(numbers) <= {0, 1}:
-        raise ChemError(f"each place holds at most one fermion, unlike {numbers}")
+def _must_fit(place, state):
+    if state and not (isinstance(place, int) and 0 <= place < how_many_places(state)):
+        raise ChemError(f"there is no place {place} among {how_many_places(state)}")
+
+
+def _must_be_fermions(state):
+    for numbers in state:
+        if not set(numbers) <= {0, 1}:
+            raise ChemError(f"each place holds at most one fermion, unlike {numbers}")
 
 
 def _with(numbers, place, number):
@@ -50,9 +63,9 @@ def add_fermion(place):
 
     def operator(state):
         found = {}
+        _must_fit(place, state)
+        _must_be_fermions(state)
         for numbers, x in state.items():
-            _must_fit(place, numbers)
-            _must_be_fermions(numbers)
             if not numbers[place]:
                 found[_with(numbers, place, 1)] = x * (-1) ** sum(numbers[:place])
         return found
@@ -65,9 +78,9 @@ def remove_fermion(place):
 
     def operator(state):
         found = {}
+        _must_fit(place, state)
+        _must_be_fermions(state)
         for numbers, x in state.items():
-            _must_fit(place, numbers)
-            _must_be_fermions(numbers)
             if numbers[place]:
                 found[_with(numbers, place, 0)] = x * (-1) ** sum(numbers[:place])
         return found
@@ -80,8 +93,8 @@ def add_boson(place):
 
     def operator(state):
         found = {}
+        _must_fit(place, state)
         for numbers, x in state.items():
-            _must_fit(place, numbers)
             more = numbers[place] + 1
             found[_with(numbers, place, more)] = x * _m.best_root(more)
         return found
@@ -94,8 +107,8 @@ def remove_boson(place):
 
     def operator(state):
         found = {}
+        _must_fit(place, state)
         for numbers, x in state.items():
-            _must_fit(place, numbers)
             here = numbers[place]
             if here:
                 found[_with(numbers, place, here - 1)] = x * _m.best_root(here)
@@ -106,6 +119,9 @@ def remove_boson(place):
 
 def mixed(parts):
     """An operator that is a sum of others, each with an amplitude: a list of (amplitude, it)."""
+    parts = list(parts)
+    if not parts:
+        raise ChemError("a sum of operators has at least one part")
 
     def operator(state):
         return _ladder.added(*(_ladder.scaled(act(state), size) for size, act in parts))
@@ -126,11 +142,15 @@ def one_after_another(*operators):
 
 def in_wave(wave, add):
     """Add a particle to a one-particle state that is spread over the places."""
+    if not wave:
+        raise ChemError("a wave is spread over at least one place")
     return mixed([(size, add(place)) for place, size in enumerate(wave)])
 
 
 def as_matrix(operator, names):
     """An operator as a matrix over these states, which must hold all that it leads to."""
+    if len(set(names)) != len(names):
+        raise ChemError("a state is named twice, and a matrix has one row for each")
     columns = [operator({name: _one}) for name in names]
     if any(set(column) - set(names) for column in columns):
         raise ChemError("this operator leads to states that are not in the list")
@@ -215,6 +235,7 @@ def fermions_swap_with_a_sign():
 
 @theorem
 def bosons_swap_without_one():
+    """For up to 5 particles in each of 3 places. The rule for each number has the same form."""
     return all(
         swapped_signs(add_boson, remove_boson, 3, {numbers: _one}, -1)
         for numbers in _product((0, 1, 2, 5), repeat=3)

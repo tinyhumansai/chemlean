@@ -1,4 +1,4 @@
-"""What the programs on many particles, spins in a row, light, and real qubits refuse."""
+"""What the programs on many particles, spins, light, and real qubits refuse or estimate."""
 
 from typing import Any
 
@@ -68,7 +68,7 @@ def test_a_gate_is_the_same_whatever_the_phase_of_the_whole() -> None:
 
 def test_large_rings_have_a_formula_only_where_it_was_compared() -> None:
     chains = use("spin_chains")
-    for case in ((8, exact(1)), (2, exact(1)), (5, exact("1/20")), (HALF, exact(1))):
+    for case in ((8, exact(1)), (2, exact(1)), (5, exact("-1/20")), (HALF, exact(1))):
         with pytest.raises(ChemError, match="does not cover this case"):
             chains.lowest_energy(*case)
 
@@ -168,7 +168,8 @@ def test_a_box_holds_at_least_one_quantum() -> None:
 
 def test_a_pulse_needs_a_wave_and_a_share() -> None:
     physical = use("physical_qubits")
-    for share, rate in ((HALF, exact(0)), (-HALF, exact(1)), (HALF, quantity("-1 s^-1"))):
+    one = quantity("1 s^-1")
+    for share, rate in ((HALF, 0 * one), (-HALF, one), (HALF, -one)):
         with pytest.raises(ChemError, match="above zero"):
             physical.pulse_time(share, rate)
     assert not physical.circuit_gap.applies(exact(0), exact(0))
@@ -216,3 +217,143 @@ def test_short_waves_are_refused_for_low_levels_and_odd_wells() -> None:
     for case in ((0, 4), (1, 6), (2, 3), (9, 2)):
         with pytest.raises(ChemError, match="does not cover this case"):
             wells.level_by_area(*case)
+
+
+def test_an_estimate_from_paths_claims_no_bound() -> None:
+    """It used to carry an error of 1e-48, while the energy was 4e-4 off."""
+    paths, wells = use("path_integrals"), use("wells")
+    level = wells.level_by_area.raw(0, 4)
+    errors = []
+    for slice_ in (exact("1/10"), exact("1/20")):
+        found = paths.energy_from_paths(lambda x: x**4, exact("5/2"), slice_)
+        assert found.error == 0
+        assert found.value.denominator < 10**40  # Rounded, as estimates are, and not a ball.
+        errors.append(level - found.value)
+    assert 3 < errors[0] / errors[1] < 5  # Half the slice leaves about a quarter of the error.
+
+
+def test_operators_need_whole_places() -> None:
+    many = use("many_particles")
+    for make in (many.add_fermion, many.remove_fermion, many.add_boson, many.remove_boson):
+        for place in (HALF, "a", None):
+            with pytest.raises(ChemError, match="no place"):
+                make(place)(many.empty(2))
+
+
+def test_operators_need_numbers_of_particles() -> None:
+    many = use("many_particles")
+    for make in (many.add_boson, many.remove_boson):
+        for wrong in (-1, HALF):
+            with pytest.raises(ChemError, match="whole number of particles"):
+                make(0)({(wrong, 0): turn(0)})
+    for make in (many.add_fermion, many.remove_fermion, many.add_boson, many.remove_boson):
+        with pytest.raises(ChemError, match="same places"):
+            make(0)({(1, 0): turn(0), (1,): turn(0)})
+
+
+def test_an_operator_is_made_of_something() -> None:
+    many = use("many_particles")
+    with pytest.raises(ChemError, match="at least one part"):
+        many.mixed([])
+    with pytest.raises(ChemError, match="at least one place"):
+        many.in_wave([], many.add_boson)
+
+
+def test_a_matrix_names_each_state_once() -> None:
+    many = use("many_particles")
+    with pytest.raises(ChemError, match="named twice"):
+        many.as_matrix(many.mixed([(turn(0), lambda state: state)]), [(0, 1), (0, 1)])
+
+
+def test_light_needs_beams_that_fit_together() -> None:
+    light = use("quantum_light")
+    with pytest.raises(ChemError, match="at least one beam"):
+        light.photons()
+    with pytest.raises(ChemError, match="same beams"):
+        light.mirror({(1, 0): turn(0), (1,): turn(0)}, HALF)
+    for passed in ("x", None, quantity("1 m")):
+        with pytest.raises(ChemError, match="a share from 0 to 1"):
+            light.mirror(light.photons(1, 0), passed)
+    for beam in (HALF, "a"):
+        with pytest.raises(ChemError, match="no beam"):
+            light.delayed(light.photons(1, 0), HALF, beam)
+
+
+def test_steps_and_slices_are_counted_and_above_zero() -> None:
+    paths = use("path_integrals")
+    steps = {1: turn(0) / 2, -1: turn(0) / 2}
+    for walk in (paths.every_way, paths.step_by_step):
+        for length in (-1, HALF, "a"):
+            with pytest.raises(ChemError, match="whole number of slices"):
+                walk(steps, 0, length)
+    for slice_ in (exact(-1), exact(0)):
+        with pytest.raises(ChemError, match="slice of time is above zero"):
+            paths.action([exact(0), exact(1)], lambda x: x, slice_)
+
+
+def test_springs_too_weak_for_the_places_are_refused() -> None:
+    """Below 0.18 the 61 places, which must reach far, lie too far apart for slices of 1/10."""
+    swing = use("path_integrals").lowest_swing
+    assert swing.applies(exact("1/4"))
+    assert not swing.applies(exact("1/5"))
+    with pytest.raises(ChemError, match="too far apart"):
+        swing.raw(exact("1/10"))
+
+
+def test_spins_take_energies_in_units_of_the_link() -> None:
+    chains = use("spin_chains")
+    energy = quantity("1 eV")
+    with pytest.raises(ChemError, match="in units of the link"):
+        chains.swapping({(0, 1): turn(0)}, energy)
+    with pytest.raises(ChemError, match="in units of the link"):
+        chains.flips_travel(4, 1, energy)
+    for wrong in (energy, "a", None):
+        with pytest.raises(ChemError, match="in units of the link"):
+            chains.gap(wrong)
+    with pytest.raises(ChemError, match="same number of spins"):
+        chains.swapping({(0, 1): turn(0), (0, 1, 1): turn(0)})
+
+
+def test_a_ring_may_be_in_any_field_that_is_not_below_zero() -> None:
+    """Rings with an odd number of spins have another lowest state if the field is reversed."""
+    ring = use("spin_chains").lowest_energy
+    assert ring.applies(5, exact(0))
+    assert ring(5, exact(0)) == -5
+    assert ring.gap(4, exact("1/20")) < exact("1e-20")
+    assert not ring.applies(5, exact("-1/10"))
+
+
+def test_only_so_many_roots_are_kept() -> None:
+    """A program that asks for ever new roots must not fill the memory."""
+    matrices = use("matrices")
+    kept = matrices.root.__globals__["_found_root"].cache_info
+    limit = kept().maxsize
+    assert limit is not None
+    for k in range(1, limit + 10):
+        matrices.root(exact(k * k))
+    assert kept().currsize == limit
+
+
+def test_a_pulse_has_units_and_a_spin_needs_a_field() -> None:
+    physical, particles = use("physical_qubits"), use("particles")
+    with pytest.raises(ChemError, match="angle per time"):
+        physical.pulse_time(HALF, exact(1))
+    with pytest.raises(ChemError, match="magnetic field"):
+        physical.turning_rate(exact(2), exact(1), exact(1))
+    with pytest.raises(ChemError, match="without a field"):
+        physical.frequency(particles.electron, exact(2), quantity("0 T"))
+    for rounds in ("a", None, quantity("1 s")):
+        with pytest.raises(ChemError, match=r"not a(n exact)? number"):
+            physical.linked(rounds)
+
+
+def test_pulses_and_circuits_are_refused_where_they_were_not_compared() -> None:
+    physical = use("physical_qubits")
+    flipped, gap = physical.chance_flipped, physical.circuit_gap
+    assert flipped.applies(exact("1/41"), exact("1/5"))
+    for share in (exact("1/10"), exact("9/10")):
+        assert not flipped.applies(exact("1/41"), share)
+        # The chance is small there, so the same stray push is a larger share of it.
+        assert flipped.gap(exact("1/41"), share) > flipped.within
+    assert gap.applies(exact(1000), exact(1))
+    assert not gap.applies(exact(1001), exact(1))
