@@ -352,7 +352,8 @@ def ligands_rank_the_same_on_two_metals_but_cyanide_breaks_a_product_rule():
     order = ("Cl", "H2O", "NH3", "CN")
     ratio = {x: _RH[x] / _CR[x] for x in order}
     return (
-        _CR["Cl"] < _CR["H2O"] < _CR["NH3"] < _CR["CN"] and _RH["Cl"] < _RH["H2O"] < _RH["NH3"] < _RH["CN"]
+        _CR["Cl"] < _CR["H2O"] < _CR["NH3"] < _CR["CN"]
+        and _RH["Cl"] < _RH["H2O"] < _RH["NH3"] < _RH["CN"]
         and agrees(ratio["H2O"], ratio["Cl"])
         and agrees(ratio["NH3"], ratio["Cl"])
         and not agrees(ratio["CN"], ratio["Cl"])
@@ -591,32 +592,29 @@ def hydration_has_two_humps_that_the_field_energy_accounts_for():
 
     The enthalpies and the splittings come from different sources. Before the correction, Mn is
     above both Cr and Fe and Zn is above Ni, which are the two humps. After it, each metal is
-    below the one before. The farthest point from the straight line between Ca and Zn is 200
-    kJ/mol away before and 46 kJ/mol after, with errors of a few kJ/mol: the correction removes
-    the humps and most of the distance, and not all of it. The rest is not explained here. A
-    straight line is only a guide, and nothing says that the other terms, such as the shrinking of
-    the ions across the row, fall on one. Ti and Cu are left out because the table has no
-    splitting for them.
+    below the one before. Distances from the straight line between Ca and Zn are, in kJ/mol,
+    170 for V and 157 for Ni before, with errors of about 10, and at most 46 (for Fe) after,
+    with errors of about 10. So each of the two is farther from the line before the correction
+    than every metal is after it. The correction takes out the humps and most of the distance,
+    and not all of it. The rest is not explained here: a straight line is only a guide, and
+    nothing says that the other terms, such as the shrinking of the ions across the row, fall on
+    one. Ti and Cu are left out because the table has no splitting for them.
     """
     number = {name: _isotopes.atomic_number(_ATOMS[name]) for name in _ATOMS}
     names = list(_ATOMS)
-    before = [_HYDRATION[n] for n in names]
-    after = [_without_the_field(n) for n in names]
 
-    def worst(values):
-        low, high = values[0], values[-1]
-        farthest = None
-        for n, v in zip(names, values, strict=True):
-            away = abs(v - low - (high - low) * (number[n] - 20) / 10)
-            if farthest is None or away > farthest:
-                farthest = away
-        return farthest
+    def away(values):
+        low, high = values["Ca"], values["Zn"]
+        return {n: abs(values[n] - low - (high - low) * (number[n] - 20) / 10) for n in names}
 
-    at = names.index
+    before = _HYDRATION
+    after = {n: _without_the_field(n) for n in names}
+    off_before, off_after = away(before), away(after)
+    series = [after[n] for n in names]
     return (
-        before[at("Mn")] > before[at("Cr")]
-        and before[at("Mn")] > before[at("Fe")]
-        and before[at("Zn")] > before[at("Ni")]
-        and all(after[i + 1] < after[i] for i in range(len(after) - 1))
-        and worst(after) < worst(before)
+        before["Mn"] > before["Cr"]
+        and before["Mn"] > before["Fe"]
+        and before["Zn"] > before["Ni"]
+        and all(series[i + 1] < series[i] for i in range(len(series) - 1))
+        and all(off_before[n] > off_after[m] for n in ("V", "Ni") for m in names)
     )

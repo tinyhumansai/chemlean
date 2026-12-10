@@ -539,3 +539,22 @@ def equal_steps_are_outside_the_slowest_step_rule_and_a_slow_one_sets_the_pace()
             1 - _kinetics.left_first_order(exact(1), slow[0], slow[2]),
         )
     )
+
+
+@theorem
+def both_formulas_hold_within_their_limits_at_the_edge_of_their_ranges():
+    """Just inside each range, with the slow step as slow as allowed, the raw product is within.
+
+    The steady-state edge has a step slower than the reactant's fading (second one 5000 times
+    slower than the intermediate's return), which is where the error is largest.
+    """
+    steady = (quantity("1 s^-1"), quantity("49.99 s^-1"), quantity("0.01 s^-1"), quantity("4 s"))
+    middle_steady = (quantity("1 s^-1"), quantity("25 s^-1"), quantity("25 s^-1"), quantity("4 s"))
+    slow = (quantity("1 s^-1"), quantity("50 s^-1"), quantity("2 s"))
+    slow_first = (quantity("50 s^-1"), quantity("1 s^-1"), quantity("2 s"))
+    return (
+        all(steady_state_product.applies(*c) for c in (steady, middle_steady))
+        and all(slowest_step_product.applies(*c) for c in (slow, slow_first))
+        and all(steady_state_product.gap(*c) < exact("0.03") for c in (steady, middle_steady))
+        and all(slowest_step_product.gap(*c) < exact("0.01") for c in (slow, slow_first))
+    )
