@@ -153,7 +153,8 @@ def twisted_levels(count, twists):
 
     Without a change the waves close on themselves: -2 cos(2 pi k / n), the levels of
     `conjugation`. With one, a wave comes back upside down and must go round twice: the angles are
-    odd multiples of pi / n. Each level except the ends comes twice.
+    odd multiples of pi / n. Every level comes twice, except the highest of a ring of an odd
+    number of atoms (a flat ring has only its lowest single, and its highest if the number is even).
     """
     if not (isinstance(count, int) and count >= 3 and twists in (0, 1)):
         raise ChemError(
@@ -175,6 +176,10 @@ def steady(count, electrons, twists=0, lit=False):
     Each level holds one electron of each spin, and the two spins fill levels on their own. In the
     dark they are equal in number. In light one electron has moved up and its spin is free, so one
     spin has one more than half, and the other one fewer (a triplet). Each must close its levels.
+    The light rule of Woodward and Hoffmann is stated for the first excited state, usually a
+    singlet; the triplet is the simplest state that this table of levels can fill, and it gives the
+    same answer for every ring here. Whether a given reaction goes by a singlet or a triplet is
+    not decided.
     """
     if not (isinstance(electrons, int) and 2 <= electrons <= count and electrons % 2 == 0):
         raise ChemError(
@@ -544,6 +549,7 @@ def turnover(enthalpy, entropy, heat_capacity):
 def arrhenius_rate(log_a, energy, temperature, unit):
     """A rate constant of the form A exp(-E / RT), with A given as a power of ten."""
     _above_zero("temperature", temperature)
+    _above_zero("barrier energy", energy)
     return unit * exp(log(10) * log_a - energy / (_R * temperature))
 
 
@@ -562,16 +568,17 @@ _backward = (
 _PER_SECOND, _LITRE = quantity("1 s^-1"), quantity("1 L/mol/s")
 
 
-def standard_constant(temperature):
-    """K at 1 bar from the two measured rates: the addition's over the ring's."""
+def standard_constant(temperature, backward=_backward):
+    """K at 1 bar from the two measured rates: the addition's over the ring's (`backward` is the
+    log A and the energy of the ring breaking; the preferred line unless another is given)."""
     forward = arrhenius_rate(_forward[0], _forward[1], temperature, _LITRE)
-    backward = arrhenius_rate(_backward[0], _backward[1], temperature, _PER_SECOND)
-    return forward / backward * quantity("1 bar") / (_R * temperature)
+    breaking = arrhenius_rate(backward[0], backward[1], temperature, _PER_SECOND)
+    return forward / breaking * quantity("1 bar") / (_R * temperature)
 
 
-def turnover_from_rates():
+def turnover_from_rates(backward=_backward):
     """The temperature at which the measured rates give K = 1 at 1 bar."""
-    return _find(lambda t: _simulation.middle(standard_constant(t)) < 1)
+    return _find(lambda t: _simulation.middle(standard_constant(t, backward)) < 1)
 
 
 @theorem
@@ -601,14 +608,16 @@ def the_ring_forms_when_cool_and_falls_apart_when_hot():
 
 
 @theorem
-def the_turnover_from_heats_and_entropies_meets_the_one_from_two_measured_rates():
+def the_turnover_from_heats_is_within_its_bound_of_the_one_from_rates_which_is_not_independent():
     """K = 1 at 1 bar at 850 K from NIST data, and at 859 K from the two measured rates.
 
-    With the heat capacity left out the first is 883 K, 24 K too high, so the 9 K that is left
-    is a better sign than 24. The ends of the bound on the enthalpy alone move it from 817 to 883,
-    and the rates agree with that. Not independent in one respect: Benson picked this reverse
-    rate partly because it agreed with his own thermodynamics (the page says only the last two of
-    five do), and the entropy of butadiene is his.
+    Both sit inside the bound that the heats leave on the first (817 to 883 K), so they agree to
+    that bound and no better. They are not independent. Benson chose this reverse rate partly
+    because it agreed with his own thermodynamics (his page says only the last two of its five
+    studies do), and the entropy of butadiene is his. The heat capacity is held at its value at
+    298 K up to 850 K, which is a guess; leaving it out gives 883 K, also inside the bound, so the
+    heat capacity is not tested here. `the_turnover_does_not_hang_on_the_study_chosen` takes the
+    other studies.
     """
     heat, entropy = addition_enthalpy(), addition_entropy()
     one = quantity("1 J/mol")
@@ -618,8 +627,7 @@ def the_turnover_from_heats_and_entropies_meets_the_one_from_two_measured_rates(
     seen = turnover_from_rates()
     return (
         cold < seen < hot
-        and abs(meant - seen) < quantity("20 K")
-        and abs(flat - seen) > quantity("20 K")
+        and cold < flat < hot
         and quantity("840 K") < meant < quantity("860 K")
         and quantity("855 K") < seen < quantity("865 K")
     )
