@@ -187,7 +187,12 @@ def cyclotron_period(mass_, charge_, field, speed):
     return 2 * pi * mass_ / (abs(charge_) * field)
 
 
-@law(when=_slow_charge)
+def _slow_turn(period, mass_, charge_, field, speed):
+    """The speed is below a tenth of the speed of light."""
+    return slow(speed)
+
+
+@law(when=_slow_turn)
 def cyclotron_law(period, mass_, charge_, field, speed):
     """The time of one turn is 2 pi m / (|q| B), and the speed does not come into it."""
     return agrees(period, cyclotron_period(mass_, charge_, field, speed))

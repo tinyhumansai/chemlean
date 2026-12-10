@@ -67,7 +67,7 @@ def energy(u):
     c2 = 1 + s**2
     a, b = exact(1), abs(s**2 - 1) / c2
     for _ in range(8):
-        a, b = middle((a + b) / 2).value, middle(sqrt(a * b)).value
+        a, b = middle((a + b) / 2), middle(sqrt(a * b))
     return -sqrt(c2) / s * (1 + (2 * s**2 / c2 - 1) / a)
 
 

@@ -42,7 +42,7 @@ def _near(field, current, piece, offset):
 
 @law(when=_near)
 def biot_savart(field, current, piece, offset):
-    """A piece of wire makes a field at right angles to it and to the line from it, weakening as 1 / r^2.
+    """A piece of wire makes a field at right angles to it and to the line from it: I dl x r / r^3.
 
     This is the field of a piece that is short compared with its distance. The whole field of a
     wire is the sum over its pieces.
@@ -128,7 +128,7 @@ def _add_up_a_loop(current, radius, height):
     within=exact("0.001"),
 )
 def field_on_loop_axis(current, radius, height):
-    """On the axis of a circular loop the field points along it: mu I R^2 / (2 (R^2 + z^2)^(3/2))."""
+    """On the axis of a loop the field points along it: mu I R^2 / (2 (R^2 + z^2)^(3/2))."""
     return _mu * current * radius**2 / (2 * sqrt(radius**2 + height**2) ** 3)
 
 
@@ -224,7 +224,7 @@ def _add_up_forces_on_a_loop(current, radius, field):
     within=exact("0.001"),
 )
 def turning_of_loop_about_y(current, radius, field):
-    """A loop of current turns about y as its moment crossed with the field says (a flat loop in xy)."""
+    """A flat loop in the xy plane turns about y as its moment crossed with the field says."""
     moment = moment_of_loop(current, pi * radius**2)
     return _magnetism.cross(moment, field)[1]
 
@@ -360,7 +360,7 @@ def a_published_helmholtz_pair_gives_the_field_that_the_pieces_add_up_to():
 
 @theorem
 def the_field_between_helmholtz_coils_is_flat_and_not_for_other_gaps():
-    """A quarter of a radius off the middle it changes by under 0.5%; with a gap of two radii, by far more."""
+    """A quarter radius off the middle it changes by under 0.5%; with a gap of two radii, by far more."""
     radius = quantity("10 cm")
     flat, dip = {}, {}
     for gap, seen in ((radius, flat), (2 * radius, dip)):
@@ -373,9 +373,9 @@ def the_field_between_helmholtz_coils_is_flat_and_not_for_other_gaps():
 
 @theorem
 def a_long_wire_and_a_long_coil_hold_only_when_long():
-    """A wire twice as long as its distance has two thirds of the endless field; so does a short coil."""
+    """A wire as long as twice its distance, and a coil as long as twice its radius, fall short."""
     wire = (_AMPERE, quantity("5 cm"), quantity("10 cm"))
-    coil = (_AMPERE, quantity("500 m^-1"), quantity("1 cm"), quantity("4 cm"))
+    coil = (_AMPERE, quantity("1000 m^-1"), quantity("1 cm"), quantity("2 cm"))
     wire_ratio = field_near_long_wire.raw(*wire) / _magnetism.field_of_wire(wire[0], wire[1])
     coil_ratio = field_in_long_coil.raw(*coil) / _magnetism.field_in_coil(coil[0], coil[1])
     return (
@@ -420,7 +420,7 @@ _SURVEY = (
 )
 _dipole_term = measured("29404.8(1)e-9 T", _IGRF)
 _earth_radius = quantity("6371.2 km")
-_weakest, _strongest = measured("30000(1000)e-9 T", _SURVEY), measured("60000(1000)e-9 T", _SURVEY)
+_weakest, _strongest = measured("30000(500)e-9 T", _SURVEY), measured("60000(500)e-9 T", _SURVEY)
 
 
 def _earth_as_a_loop(size):
@@ -456,7 +456,7 @@ def a_loop_with_the_moment_of_the_earth_has_its_range_of_field():
 
 @theorem
 def a_compass_needle_is_turned_towards_the_field():
-    """A needle of moment 0.01 A m^2 (a size chosen here) at 30 degrees to the field of Earth's equator.
+    """A needle of moment 0.01 A m^2 (a size chosen here) at 30 degrees in Earth's equatorial field.
 
     The torque turns it towards the field, and the energy is least when it points along it.
     """
