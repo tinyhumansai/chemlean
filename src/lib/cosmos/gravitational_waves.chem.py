@@ -195,7 +195,7 @@ def three_suns_of_energy_went_out():
     return (
         quantity("5e47 J") > lost / 2
         and lost > quantity("3e47 J")
-        and (peak / _stars.sun.power > 10**22)
+        and (peak / _stars.sun.brightness > 10**22)
     )
 
 
