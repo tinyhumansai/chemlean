@@ -18,6 +18,7 @@ Chemistry: matter and conservation, bonds and molecules (from simple rules down 
 | [`molecular_orbitals`](molecular_orbitals.chem.py) | Molecules from the Schroedinger equation: orbitals shared by several nuclei (hydrogen, water, nitrogen, oxygen, methane). |
 | [`molecules`](molecules.chem.py) | Atoms joined by bonds: the octet rule, shape, and heat of reaction from bond strengths. |
 | [`moving_nuclei`](moving_nuclei.chem.py) | Molecules that find their own bond length and vibration from electrons alone, compared with measurements. |
+| [`reaction_heats`](reaction_heats.chem.py) | The heat of a reaction from nuclei and electrons, and how far off it is: 15 to 51 kJ/mol in five reactions. |
 
 ## How to check
 
