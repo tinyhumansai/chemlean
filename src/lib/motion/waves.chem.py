@@ -40,13 +40,12 @@ def _quarter_swing(accelerations, shape, size, step):
             return passed * step - here / along(speed)
 
 
-def _let_a_string_of_beads_swing(tension, density, length, mode):
-    """Hang 24 equal beads on a stretched thread, pull them into a wave shape, and let go.
+def _let_a_string_of_beads_swing(tension, density, length, mode, count=24):
+    """Hang `count` equal beads (24 unless said) on a stretched thread, pull them into a wave shape, and let go.
 
     Each bead is pulled by the tension toward the line through its two neighbours. The time for the
     pattern to pass through zero is a quarter of its period; the answer is its frequency.
     """
-    count = 24
     gap = length / (count + 1)
     bead = density * gap
     shape = [sin(pi * i * mode / (count + 1)) for i in range(1, count + 1)]
@@ -187,13 +186,13 @@ def mach_cone(angle, source, sound):
 @law
 def harmonic(frequency, lowest, mode):
     """The overtones of a string or an open pipe are whole multiples of its lowest note."""
-    return frequency == mode * lowest
+    return agrees(frequency, mode * lowest)
 
 
 @law
 def closed_pipe_harmonic(frequency, lowest, mode):
     """A pipe closed at one end has only odd multiples of its lowest note."""
-    return mode % 2 == 1 and frequency == mode * lowest
+    return mode % 2 == 1 and agrees(frequency, mode * lowest)
 
 
 @law
@@ -295,10 +294,8 @@ def one_bead_on_a_thread_is_a_spring():
     """One bead between two walls of thread is a mass on springs, which `oscillations` knows."""
     tension, length, density = quantity("10 N"), quantity("1 m"), quantity("4 g/m")
     bead, stiffness = density * length / 2, 2 * tension / (length / 2)
-    return agrees(
-        1 / _oscillations.spring_period(bead, stiffness),
-        quantity("1 Hz") * sqrt(stiffness / bead) / (2 * pi) / quantity("1 Hz"),
-    )
+    beaded = _let_a_string_of_beads_swing(tension, density, length, 1, 1)
+    return abs(beaded * _oscillations.spring_period(bead, stiffness) - 1) < exact("0.005")
 
 
 @theorem
