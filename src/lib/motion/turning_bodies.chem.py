@@ -445,6 +445,22 @@ def the_earth_is_flatter_where_it_turns_as_clairaut_said():
     )
 
 
+@theorem
+def the_first_order_rule_is_a_sixth_of_a_percent_off_for_the_exact_ellipsoid():
+    """WGS 84 (Wikipedia, World Geodetic System and Gravity of Earth) is a defined ellipsoid with
+    gravity worked out from it, not a measurement. Its numbers give the rule's own error, with no
+    measurement error to hide it: 0.16% for a ratio of 0.0035."""
+    a, w = quantity("6378137 m"), quantity("72.92115e-6 s^-1")
+    flattening = 1 / exact("298.257223563")
+    g_equator, g_pole = quantity("9.7803253359 m s^-2"), quantity("9.8321849378 m s^-2")
+    ratio, pull = w**2 * a / g_equator, (g_pole - g_equator) / g_equator
+    return (
+        clairaut(flattening, pull, ratio)
+        and not clairaut(flattening, pull, ratio * exact("1.01"))
+        and not clairaut(flattening, pull, ratio * exact("0.99"))
+    )
+
+
 def equator_precession(pull, distance, eccentricity, tilt, ellipticity, obliquity, spin):
     """How fast one body's pull on a spinning planet's equatorial bulge turns its axis.
 
