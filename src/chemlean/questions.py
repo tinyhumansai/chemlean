@@ -70,7 +70,7 @@ class Question:
         """
         claim = self.read(claim if isinstance(claim, str) else str(claim))
         self.rest_on()
-        order = [first] * (first in self.cases) + [case for case in self.cases if case != first]
+        order = sorted(self.cases, key=lambda case: case != first)
         undecided: Verdict | None = None
         for case in order:
             numbers = self.cases[case]
