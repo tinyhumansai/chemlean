@@ -6,11 +6,7 @@ conservation = use("conservation")
 matter = use("matter")
 thermodynamics = use("thermodynamics")
 
-methane = molecule(C + H * 4)
-oxygen = molecule(O * 2)
-carbon_dioxide = molecule(C + O * 2)
-water = molecule(H * 2 + O)
-
+# Common molecules such as `methane` and `water` are ready to use.
 burn = reaction(methane + 2 * oxygen >> carbon_dioxide + 2 * water)
 formation = {
     methane: quantity("-74.8 kJ/mol"),

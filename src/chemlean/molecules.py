@@ -6,7 +6,7 @@ has the same atoms. Then it follows the bonds: ethanol is `CH3CH2OH`.
 """
 
 from chemlean.atoms import Br, C, Cl, F, H, I, N, O, P, S
-from chemlean.chemistry import Species, Structure
+from chemlean.language import molecule
 
 __all__ = [
     "acetic_acid",
@@ -53,10 +53,6 @@ __all__ = [
     "urea",
     "water",
 ]
-
-
-def _molecule(atoms: Structure) -> Species:
-    return as_neutral(atoms)
 
 
 # Elements that come as molecules.

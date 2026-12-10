@@ -10,7 +10,7 @@ Programs are `*.chem.py` files that start with `from chemlean import *`.
 CH4 + 2 O2 -> CO2 + 2 H2O
 """
 
-from chemlean import atoms
+from chemlean import atoms, molecules
 from chemlean.amplitudes import Amplitude, amplitude, phase
 from chemlean.atoms import *
 from chemlean.chemistry import Mixture, Reaction, Species, Structure, electron
@@ -39,6 +39,7 @@ from chemlean.language import (
     thing,
 )
 from chemlean.library import use
+from chemlean.molecules import *
 from chemlean.units import Quantity, agrees, measured, quantity
 
 __all__ = [
@@ -85,3 +86,4 @@ __all__ = [
     "use",
 ]
 __all__ += atoms.__all__
+__all__ += molecules.__all__

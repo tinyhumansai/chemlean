@@ -1,0 +1,88 @@
+"""Common molecules that need no definition."""
+
+import pytest
+
+import chemlean
+from chemlean import C, H, O, conserved, ethanol, mass, molecule, molecules, oxygen, water
+
+# Molecular formulas from PubChem, written with carbon and hydrogen first.
+FORMULAS = {
+    "acetic_acid": "C2H4O2",
+    "acetone": "C3H6O",
+    "acetylene": "C2H2",
+    "ammonia": "H3N",
+    "aspirin": "C9H8O4",
+    "benzene": "C6H6",
+    "bromine": "Br2",
+    "butane": "C4H10",
+    "caffeine": "C8H10N4O2",
+    "carbon_dioxide": "CO2",
+    "carbon_monoxide": "CO",
+    "carbonic_acid": "CH2O3",
+    "chlorine": "Cl2",
+    "ethane": "C2H6",
+    "ethanol": "C2H6O",
+    "ethylene": "C2H4",
+    "fluorine": "F2",
+    "formaldehyde": "CH2O",
+    "glucose": "C6H12O6",
+    "hydrogen": "H2",
+    "hydrogen_chloride": "ClH",
+    "hydrogen_fluoride": "FH",
+    "hydrogen_peroxide": "H2O2",
+    "hydrogen_sulfide": "H2S",
+    "iodine": "I2",
+    "isobutane": "C4H10",
+    "methane": "CH4",
+    "methanol": "CH4O",
+    "nitric_acid": "HNO3",
+    "nitric_oxide": "NO",
+    "nitrogen": "N2",
+    "nitrogen_dioxide": "NO2",
+    "nitrous_oxide": "N2O",
+    "oxygen": "O2",
+    "ozone": "O3",
+    "phosphoric_acid": "H3O4P",
+    "propane": "C3H8",
+    "sucrose": "C12H22O11",
+    "sulfur_dioxide": "O2S",
+    "sulfur_trioxide": "O3S",
+    "sulfuric_acid": "H2O4S",
+    "urea": "CH4N2O",
+    "water": "H2O",
+}
+
+
+def hill(name: str) -> str:
+    """The formula with carbon, then hydrogen, then the rest by symbol, as PubChem writes it."""
+    counts = {element.symbol: n for element, n in getattr(chemlean, name).atoms.items()}
+    first = ["C", "H"] if "C" in counts else []
+    order = [s for s in first if s in counts] + sorted(set(counts) - set(first))
+    return "".join(f"{s}{counts[s] if counts[s] > 1 else ''}" for s in order)
+
+
+def test_every_molecule_is_exported_and_listed_here() -> None:
+    assert set(FORMULAS) == set(molecules.__all__) <= set(chemlean.__all__)
+
+
+@pytest.mark.parametrize(("name", "formula"), FORMULAS.items())
+def test_molecules_have_the_published_formula(name: str, formula: str) -> None:
+    assert hill(name) == formula
+    assert getattr(chemlean, name).charge == 0
+
+
+def test_no_two_names_mean_the_same_molecule() -> None:
+    assert len({getattr(chemlean, name) for name in molecules.__all__}) == len(molecules.__all__)
+
+
+def test_they_equal_the_molecules_a_program_would_build() -> None:
+    assert water == H * 2 + O == molecule(H * 2 + O)
+    assert oxygen == O * 2 != O
+
+
+def test_isomers_stay_apart() -> None:
+    ether = molecule(C + H * 3 + O + C + H * 3)
+    assert ethanol != ether
+    assert conserved(ethanol, ether) and mass(ethanol) == mass(ether)
+    assert chemlean.butane != chemlean.isobutane
+    assert conserved(chemlean.butane, chemlean.isobutane)

@@ -46,6 +46,20 @@ Two substances are equal when their atoms are joined in the same order and they 
 charge. So the isomers `C + H * 3 + O + C + H * 3` and `C + H * 3 + C + H * 2 + O + H` differ,
 but so do `H * 2 + O` and `O + H * 2`. Use `conserved` to compare atoms instead.
 
+Common molecules are ready to use, such as `water`, `methane`, and `glucose`:
+
+| Kind | Names |
+| --- | --- |
+| Elements | `hydrogen`, `nitrogen`, `oxygen`, `ozone`, `fluorine`, `chlorine`, `bromine`, `iodine` |
+| Small molecules | `water`, `hydrogen_peroxide`, `carbon_monoxide`, `carbon_dioxide`, `ammonia`, `nitric_oxide`, `nitrogen_dioxide`, `nitrous_oxide`, `sulfur_dioxide`, `sulfur_trioxide`, `hydrogen_sulfide` |
+| Acids | `hydrogen_fluoride`, `hydrogen_chloride`, `nitric_acid`, `sulfuric_acid`, `phosphoric_acid`, `carbonic_acid`, `acetic_acid` |
+| Fuels and solvents | `methane`, `ethane`, `propane`, `butane`, `isobutane`, `ethylene`, `acetylene`, `benzene`, `methanol`, `ethanol`, `acetone`, `formaldehyde` |
+| Life and medicine | `glucose`, `sucrose`, `urea`, `caffeine`, `aspirin` |
+
+`oxygen` is the molecule O2, and `O` is one atom. Each molecule has one spelling, and those
+that share their atoms with another common one follow the bonds: `ethanol` is `CH3CH2OH`, so it
+does not equal `C * 2 + H * 6 + O`. A program can give any of these names its own meaning.
+
 Results print as ordinary formulas, such as `CH4 + 2 O2 -> CO2 + 2 H2O`. Programs cannot be
 written that way: text is not accepted where chemistry is expected.
 

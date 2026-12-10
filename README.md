@@ -32,6 +32,8 @@ def oxygen_runs_out():
 print(balance(methane + oxygen >> carbon_dioxide + water))  # CH4 + 2 O2 -> CO2 + 2 H2O
 ```
 
+Common molecules, these four included, are ready to use without defining them.
+
 Leave out a coefficient and the check fails:
 
 ```text
