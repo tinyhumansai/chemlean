@@ -506,13 +506,14 @@ def the_brusselator_swings_above_its_threshold_and_settles_below_it():
     and inside for A of 3/4, 3/2, and 7/4, it holds. A of 5, and A of 1/4, are outside the range.
     """
     one, calm = exact(1), swing(exact(1), exact("3/2"))
-    low, high = swing(one, exact(3))
+    edge = exact("11/5")
+    low, high = swing(one, edge)
     slow = swing(exact(2), exact("51/10"))
     big, small = swing(exact(2), exact("11/2")), swing(exact("1/2"), exact("7/5"))
     return (
-        sustained_swing.applies(one, exact(3), low, high)
-        and sustained_swing(one, exact(3), low, high)
-        and not sustained_swing(one, exact(3), one, one)
+        sustained_swing.applies(one, edge, low, high)
+        and sustained_swing(one, edge, low, high)
+        and not sustained_swing(one, edge, one, one)
         and not sustained_swing.applies(one, exact("3/2"), *calm)
         and calm[1] - calm[0] < exact("0.01")
         and steady_point(one, exact(3)) == (1, 3)
@@ -523,7 +524,7 @@ def the_brusselator_swings_above_its_threshold_and_settles_below_it():
         and all(_swings_at_both_edges(exact(a)) for a in ("1/2", "3/4", "1", "3/2", "7/4", "2"))
         and not sustained_swing.applies(exact(5), exact(30), exact(1), exact(3))
         and not sustained_swing.applies(exact("1/4"), exact("1.3"), exact(1), exact(3))
-        and not sustained_swing.applies(exact(1), exact(3), exact(1), exact(3))
+        and not sustained_swing.applies(exact(1), exact(3), low, high)
     )
 
 
@@ -553,7 +554,7 @@ def a_brusselator_without_its_feed_and_a_rate_of_zero_or_less_are_refused():
     return (
         refused == 2
         and not sustained_swing.applies(-one, three, one, 3 * one)
-        and not sustained_swing(one, three, -one, one)
+        and not sustained_swing(one, exact("11/5"), -one, one)
     ) and _refused_for_zero_or_less()
 
 

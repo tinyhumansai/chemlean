@@ -43,7 +43,7 @@ def test_the_brusselator_needs_a_feed_above_zero() -> None:
     _refused("above zero", lambda: c.swing(exact(-1), exact(3)))
     one, three = exact(1), exact(3)
     assert not c.sustained_swing.applies(-one, three, one, three)
-    assert not c.sustained_swing(one, three, -one, one)
+    assert not c.sustained_swing(one, exact("11/5"), -one, one)
 
 
 def test_a_negative_distance_is_refused_by_the_weak_pulls() -> None:
