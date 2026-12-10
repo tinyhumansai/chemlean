@@ -4,12 +4,12 @@ Each function works on whole numbers scaled by a power of two, called ulps below
 working precision has `_GUARD` bits to spare, and the bounds on lost ulps are generous, so
 that they are easy to check by hand:
 
-- Dropping the fraction of a division loses less than 1 ulp. An error made in one term of a
-  series shrinks or grows with the later terms by at most e^|x| in total. Arguments are
-  first reduced to |x| < 4, so each term loses under 2 * e^4 < 128 ulps.
-- A series here has fewer than 512 terms unless the argument is extremely close to a zero
-  of the function, and stops once its terms are under 1 ulp and at least halving. So it
-  loses fewer than 2^16 ulps, and `_LOST` allows 2^20.
+- Dropping the fraction of a division loses less than 1 ulp, and a term takes two of them.
+  Later terms carry that error on, multiplied by at most e^|x| in total. Arguments are
+  first reduced to |x| < 4, so each term costs under 2 * e^4 < 128 ulps.
+- A series stops once its terms are at most 1 ulp and at least halving, so the terms left
+  out add up to about 1 ulp. Because each term of a longer series gains bits faster, one
+  needs far fewer than 2^12 terms, and loses fewer than the 2^20 ulps that `_LOST` allows.
 """
 
 from fractions import Fraction
@@ -17,7 +17,7 @@ from functools import cache
 from math import isqrt
 
 from chemlean.errors import ChemError
-from chemlean.units import PRECISION, Quantity, _as_quantity
+from chemlean.units import PRECISION, Quantity, as_quantity
 
 _GUARD = 48
 _LOST = 2**20
@@ -25,7 +25,7 @@ _LOST = 2**20
 
 def _plain(x: object, name: str) -> Quantity:
     """Read an argument that must have no unit."""
-    value = _as_quantity(x)
+    value = as_quantity(x)
     if value is None:
         raise ChemError(f"cannot take {name} of {x!r}: it is not an exact number or quantity")
     if any(value.dimension):
@@ -67,14 +67,10 @@ def _log_2(bits: int) -> int:
     return 2 * _arctan_inverse(3, 1, bits + _GUARD) >> _GUARD
 
 
-def _quotient(x: Fraction, divisor: Fraction) -> int:
-    return round(x / divisor)
-
-
 def _series(x: int, bits: int) -> tuple[int, int, int]:
-    """The sums of x^n / n! over even n, over odd n, and over all n with waves' signs.
+    """The cosine, sine, and exponential of `x`, all in ulps of 2^-bits, for |x| < 4.
 
-    Returns the even and odd parts of e^(ix), and e^x, so one loop serves every caller.
+    They share the terms x^n / n!, and differ only in which they take and with what sign.
     """
     one = 1 << bits
     cosine, sine, exponential = one, 0, one
@@ -93,9 +89,11 @@ def _series(x: int, bits: int) -> tuple[int, int, int]:
 
 def _wave(x: Fraction) -> tuple[Fraction, Fraction, Fraction]:
     """The cosine and sine of an exact angle, and a bound on the error of both."""
-    turns = _quotient(x, Fraction(710, 113))
-    bits = PRECISION + _GUARD + abs(turns).bit_length() + _smallness(x)
-    angle = round(x * 2**bits) - 2 * turns * _pi(bits)
+    bits = PRECISION + _GUARD + int(abs(x)).bit_length() + _smallness(x)
+    angle = round(x * 2**bits)
+    # Enough bits that subtracting every full turn leaves an angle between -pi and pi.
+    turns = round(Fraction(angle, 2 * _pi(bits)))
+    angle -= 2 * turns * _pi(bits)
     cosine, sine, _ = _series(angle, bits)
     ulp = Fraction(1, 2**bits)
     return cosine * ulp, sine * ulp, (_LOST + 4 * abs(turns)) * ulp
@@ -132,7 +130,7 @@ def _exp(x: Fraction) -> tuple[Fraction, Fraction]:
         # e^-60000 is below 2^-80000.
         return Fraction(0), Fraction(1, 2**80_000)
     bits = PRECISION + _GUARD + 20
-    doublings = _quotient(x, Fraction(_log_2(bits), 2**bits))
+    doublings = round(x * 2**bits / _log_2(bits))
     rest = round(x * 2**bits) - doublings * _log_2(bits)
     scale = Fraction(2) ** (doublings - bits)
     return _series(rest, bits)[2] * scale, (_LOST + 4 * abs(doublings)) * scale
@@ -188,7 +186,7 @@ def sqrt(x: object) -> Quantity:
 
     The root of a perfect square is exact.
     """
-    square = _as_quantity(x)
+    square = as_quantity(x)
     if square is None:
         raise ChemError(f"cannot take sqrt of {x!r}: it is not an exact number or quantity")
     if any(power % 2 for power in square.dimension):

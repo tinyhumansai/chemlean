@@ -9,6 +9,7 @@ CH4 + 2 O2 -> CO2 + 2 H2O
 
 from chemlean.chemistry import Mixture, Reaction, Species
 from chemlean.errors import ChemError, TheoremError
+from chemlean.functions import cos, exp, log, pi, sin, sqrt
 from chemlean.language import (
     Law,
     Theorem,
@@ -29,7 +30,7 @@ from chemlean.language import (
     theorem,
 )
 from chemlean.library import use
-from chemlean.units import Quantity, quantity
+from chemlean.units import Quantity, agrees, measured, quantity
 
 __all__ = [
     "ChemError",
@@ -40,21 +41,29 @@ __all__ = [
     "Species",
     "Theorem",
     "TheoremError",
+    "agrees",
     "amount",
     "balance",
     "balanced",
     "charge",
     "conserved",
+    "cos",
     "count",
     "describe",
     "exact",
+    "exp",
     "law",
+    "log",
     "mass",
+    "measured",
     "mixture",
+    "pi",
     "quantity",
     "reaction",
     "simulate",
+    "sin",
     "species",
+    "sqrt",
     "theorem",
     "use",
 ]

@@ -138,7 +138,7 @@ class Quantity:
 
     def _matching(self, other: object, action: str) -> "Quantity":
         """Read `other` as a quantity of the same kind as this one."""
-        value = _as_quantity(other)
+        value = as_quantity(other)
         if value is None:
             raise ChemError(f"cannot {action}: {other!r} is not an exact number or quantity")
         if value.dimension != self.dimension:
@@ -167,7 +167,7 @@ class Quantity:
         return Quantity(abs(self.value), self.dimension, self.error)
 
     def __mul__(self, other: object) -> "Quantity":
-        value = _as_quantity(other)
+        value = as_quantity(other)
         if value is None:
             return NotImplemented
         powers = zip(self.dimension, value.dimension, strict=True)
@@ -197,11 +197,11 @@ class Quantity:
         return Quantity.bounded(1 / self.value, tuple(-d for d in self.dimension), error)
 
     def __truediv__(self, other: object) -> "Quantity":
-        value = _as_quantity(other)
+        value = as_quantity(other)
         return NotImplemented if value is None else self * value._inverse()
 
     def __rtruediv__(self, other: object) -> "Quantity":
-        value = _as_quantity(other)
+        value = as_quantity(other)
         return NotImplemented if value is None else value * self._inverse()
 
     def _undecided(self, other: "Quantity") -> ChemError:
@@ -260,7 +260,8 @@ def _number(value: Fraction, error: Fraction) -> str:
     return f"{text} ± {float(up.divide(Decimal(error.numerator), Decimal(error.denominator))):.2g}"
 
 
-def _as_quantity(value: object) -> Quantity | None:
+def as_quantity(value: object) -> Quantity | None:
+    """Read a whole number, fraction, or quantity as a quantity, or return `None`."""
     if isinstance(value, Quantity):
         return value
     if isinstance(value, int | Fraction) and not isinstance(value, bool):
@@ -336,7 +337,7 @@ def agrees(a: object, b: object) -> bool:
     This is weaker than equality: it says the difference is not established, so a large
     error makes it easy to pass. Exact quantities agree only if they are equal.
     """
-    left = _as_quantity(a)
+    left = as_quantity(a)
     if left is None:
         raise ChemError(f"cannot compare: {a!r} is not an exact number or quantity")
     right = left._matching(b, "compare")
