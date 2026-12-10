@@ -396,7 +396,7 @@ def fermi_electrons_carry_less_heat_but_move_faster_and_their_number_stays_the_s
     classical = exact("3/2") * _copper * _k * (3 * _k * _hot / _electron) * time / 3
     sigma = conductivity(_copper, time, _electron)
     return agrees(thermal / (sigma * _hot), lorenz_sommerfeld) and agrees(
-        classical / (sigma * _hot), lorenz_drude * 3
+        classical / (sigma * _hot), lorenz_drude
     )
 
 
