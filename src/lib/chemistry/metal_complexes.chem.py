@@ -352,7 +352,7 @@ def ligands_rank_the_same_on_two_metals_but_cyanide_breaks_a_product_rule():
     order = ("Cl", "H2O", "NH3", "CN")
     ratio = {x: _RH[x] / _CR[x] for x in order}
     return (
-        all(_CR[a] < _CR[b] and _RH[a] < _RH[b] for a, b in zip(order[:-1], order[1:], strict=True))
+        _CR["Cl"] < _CR["H2O"] < _CR["NH3"] < _CR["CN"] and _RH["Cl"] < _RH["H2O"] < _RH["NH3"] < _RH["CN"]
         and agrees(ratio["H2O"], ratio["Cl"])
         and agrees(ratio["NH3"], ratio["Cl"])
         and not agrees(ratio["CN"], ratio["Cl"])
