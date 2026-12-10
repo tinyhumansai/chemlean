@@ -333,7 +333,30 @@ def _listed(metal, acid):
     return metal in _TABLE and acid in _TABLE
 
 
-@law(when=_listed)
+_METALS = (
+    "Ag+/Ag",
+    "Au3+/Au",
+    "Cu2+/Cu",
+    "Zn2+/Zn",
+    "Fe2+/Fe",
+    "Pb2+/Pb",
+    "Mg2+/Mg",
+    "Al3+/Al",
+    "Ni2+/Ni",
+    "Cr3+/Cr",
+    "Cr2+/Cr",
+    "Hg2+/Hg",
+    "Cu+/Cu",
+    "Hg2^2+/Hg",
+)
+
+
+def _metal_in_acid(metal, acid):
+    """The first couple is a metal and its ion, and the second takes up hydrogen ions, both in the table."""
+    return metal in _METALS and acid in _TABLE and amount(_H, _TABLE[acid][0].reactants) > 0
+
+
+@law(when=_metal_in_acid)
 def dissolves_in(metal, acid):
     """A metal dissolves in an acid if the acid's oxidant can take its electrons downhill in energy.
 
@@ -358,6 +381,8 @@ def latimer_voltage(steps):
 
 def _chain(steps, whole):
     """The steps' half-reactions, added up, make the whole half-reaction, or several of it."""
+    if not steps or whole not in _TABLE or any(step not in _TABLE for step in steps):
+        return False
     total = half_reaction(steps[0])
     for step in steps[1:]:
         total = add_reactions(total, half_reaction(step))

@@ -59,7 +59,9 @@ def eyring_fit(cold, cold_constant, hot, hot_constant, molecularity=1):
     """
     _above_zero(cold=cold, hot=hot, cold_constant=cold_constant, hot_constant=hot_constant)
     if not hot > cold:
-        raise ChemError(f"the hot temperature must be above the cold one: they are {hot} and {cold}")
+        raise ChemError(
+            f"the hot temperature must be above the cold one: they are {hot} and {cold}"
+        )
     slope = log(hot_constant * cold / (cold_constant * hot)) / (1 / cold - 1 / hot)
     scaled = cold_constant * _STANDARD ** (molecularity - 1)
     barrier = -_R * cold * log(scaled * _h / (_k * cold))
