@@ -117,6 +117,7 @@ def test_levels_need_as_many_rows_as_columns(rows: object) -> None:
 def test_levels_far_apart_are_found_without_counting_at_every_whole_number() -> None:
     far = 10**30
     low, high = use("conjugation").levels_of(iter([[far, 1], [1, -far]]))
-    assert low.least < -far < low.most
-    assert high.least < far < high.most
+    # The true ones are 5e-31 further out than `far`, so a bound may end right at it.
+    assert low.least < -far <= low.most
+    assert high.least <= far < high.most
     assert use("conjugation").levels_of([[far, 0], [0, -far]]) == [-far, far]

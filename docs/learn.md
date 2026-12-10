@@ -322,8 +322,8 @@ A question lists cases. One case that breaks a guess is enough to reject it, and
 reason. What is left was true four times, which is no proof. Add `propane` to the cases, and see
 whether the last guess survives.
 
-The guesses and their fates are in `hydrocarbons.jsonl`, beside the program. They are judged again
-each time the file is read, so nobody can write a false one into it.
+The guesses and their fates are in `hydrocarbons.jsonl`, which the program writes beside itself. They are
+judged again each time the file is read, so a false fate in it is found.
 [Records of a search](specs/records.md) has the details, and
 [an example](../examples/searching_graphs.chem.py) searches for laws about flat molecules.
 

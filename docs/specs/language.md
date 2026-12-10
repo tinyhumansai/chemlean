@@ -413,6 +413,7 @@ tried.try_claim("hydrogen <= 2 * carbon + 2")
 
 A guess is text that compares two sums of products, and can never run code. It is `rejected` with the
 case that breaks it, `undecided` if bounds overlap, or `holds` in the cases listed.
+Checking such a program writes to its record, unless you use `chemlean --frozen`.
 [Records of a search](records.md) specifies all of this.
 
 ## Worlds

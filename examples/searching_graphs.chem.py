@@ -117,7 +117,7 @@ def _is_tight(claim):
 # Prints:
 #
 #     125 claims tried: 92 rejected, 0 undecided, 33 hold
-#     11 of those hold even when the numbers are dealt out at random
+#     10 to 12 of those hold when the numbers are dealt out at random
 #
 #     middle <= 1: by Heawood's graph, where middle = 1.414213562 ± 3.8e-10
 #

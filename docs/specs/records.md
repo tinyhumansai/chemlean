@@ -67,11 +67,25 @@ known, the question is an error. A judge that has never said both yes and no sho
 | `holds` | it is true in every case listed, which is not a proof for others |
 
 `question.shuffled(seed)` is the same question with each number dealt out again among the cases. What
-holds there too says something about the numbers one by one, and nothing about how they go together.
+holds there too says something about the numbers one by one, and nothing about how they go together. One
+shuffle is one draw of luck, so try several seeds. In the example, 10 to 12 of the 33 hold for ten of them.
+
+A name in a question is refused if Python would read it as another, as it does with `ﬁx` written with a ligature. Two names that only look alike, such as a Latin and a Cyrillic `a`, are still two names.
 
 ## Records
 
-`record(question, "name.jsonl")` opens a file beside the program, and makes it once something is tried.
+`record(question, "name.jsonl")` opens a file beside the program, and makes it once something is tried. If the
+program is not in a file itself, as in the playground, the record is only in memory.
+
+**Checking a program that searches writes to this file.** The command says so:
+
+```text
+  3 entries written to hydrocarbons.jsonl
+```
+
+`chemlean --frozen FILE...` never writes. It fails if a record would change, whether it lacks a claim or has a
+wrong one. Use it in CI for a record that is kept in a repository, as a plain run would mend the file there, pass,
+and tell nobody.
 
 - `try_claim(claim)` judges a claim, and writes down its fate unless the file says it already.
 - `record[claim]` is what is known about a claim, with its `.verdict` and `.notes`.
@@ -90,15 +104,21 @@ There is no word for "new". A program cannot know that.
 
 **The file is never believed.** Each claim in it is judged again when it is opened, beginning with the
 case that broke it. If the file says something else, the program has a problem at the line that opened
-it, and does not start:
+it, and its `@main` does not start. What stands above `@main` has run by then:
 
 ```text
 search.chem.py:8: error: the record sums.jsonl is wrong: total <= 2 * count is recorded as 'holds', but now it is rejected by up to 4, where count = 4, total = 10; take out that line, or try the claim again
 ```
 
 This also happens when a new case breaks a claim that used to hold. Trying it again above `@main` adds a
-line that corrects the record, and keeps the old one. Notes cannot be checked by a program, so they are
-only as good as whoever wrote them.
+line that corrects the record, and keeps the old one.
+
+**Two things are not checked.** Notes are only as good as whoever wrote them. And the case named for a rejected
+claim is only where to look first: if another case breaks the claim instead, no problem is reported, and the
+verdict names the right one.
+
+A line that cannot be read stops the program, with its number. If it is the last and has no end, the program that
+wrote it was probably stopped half way. Take it out and run the search again, which finds what it said.
 
 **The file** has one JSON object on each line. Two records are joined by joining their files, so many
 machines can search at once. The last line about the fate of a claim counts.

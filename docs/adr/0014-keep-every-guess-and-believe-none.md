@@ -25,6 +25,12 @@ tries it took.
 - **Plain text, one entry on each line, and only ever added to.** A database would be faster, but cannot be
   read in a pull request, or joined by joining files.
 
+- **A run writes by default, and says how much.** A search is there to add to its record, and one that needs a
+  flag to keep its failures would lose them. But then a check in CI could mend a wrong record and pass. So
+  `--frozen` never writes, and fails if it would have to. The tests run every example in this way.
+- **No file, no writing.** A program that is only text has no folder of its own, and writing into the folder
+  someone happens to be in would be a surprise. Its record is in memory.
+
 ## Consequences
 
 - Opening a record costs one look at each rejected claim, and one at every case for each claim that holds. A
