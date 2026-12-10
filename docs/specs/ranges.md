@@ -220,7 +220,7 @@ library tries every law here both inside its range and outside it.
 | `larmor` | `radiating_charges` | The charge moves at under a fortieth of the speed of light. |
 | `raoult` | `solutions` | The solvent is more than nine tenths of the molecules, and at most all of them. |
 | `henry` | `solutions` | The dissolved gas is under 0.1 mol/L, which is under 0.2% of the molecules. |
-| `solubility_product` | `solutions` | The ionic strength is under 0.01 mol/L, where concentrations stand in for activities. |
+| `solubility_product` | `solutions` | Concentrations stand in for activities to a fifth, by the law of Debye and Hueckel. |
 | `common_ion_effect` | `solutions` | The ionic strength, with the added salt and its partner ion, is under 0.01 mol/L. |
 | `debye_hueckel` | `solutions` | Charges multiply to at most 2, and that times the ionic strength is at most 0.006 mol/kg. |
 | `oxidation_number_of` | `oxidation` | The species is drawn (or is one atom), and no bond in it is a close call. |
