@@ -114,9 +114,6 @@ def radio_reflection(reflected, frequency, peak_density):
     return reflected == (2 * pi * frequency < plasma_frequency(peak_density))
 
 
-_CODATA_LIKE = "the Maxwell-Boltzmann ionization law"
-
-
 def thermal_density(temperature):
     """The density of electrons at which one fits in the room that heat gives each (de Broglie)."""
     base = 2 * pi * _m_e * _k * temperature / _h**2
@@ -167,7 +164,7 @@ def _count_states_of_a_box(side, temperature):
 
 
 def _box_is_large(side, temperature):
-    """The box is at least 100 thermal wavelengths wide, which is about the width of 2 sheets."""
+    """The box is at least 100 thermal wavelengths wide."""
     return side * sqrt(2 * pi * _m_e * _k * temperature) >= 100 * _h
 
 

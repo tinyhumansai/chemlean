@@ -541,7 +541,7 @@ def sound_speeds_give_the_debye_temperature_of_copper():
     along = measured("4664(32) m/s", "Wikipedia, Speed of sound, copper")
     across = measured("2356(6) m/s", "Wikipedia, Speed of sound, copper")
     found = _debye_from_sound(along, across, quantity("8924 kg m^-3"), Cu)
-    return abs(found - _cu_debye) < _cu_debye * exact("0.02")
+    return agrees(found, _cu_debye) and abs(found.value / _cu_debye.value - 1) < exact("0.02")
 
 
 @theorem
@@ -554,8 +554,8 @@ def sound_speeds_give_aluminium_a_debye_temperature_5_percent_low():
     along = measured("6313(32) m/s", "Wikipedia, Speed of sound, aluminium 1100")
     across = measured("3115(3) m/s", "Wikipedia, Speed of sound, aluminium 1100")
     found = _debye_from_sound(along, across, quantity("2693 kg m^-3"), Al)
-    gap = abs(found - _al_debye)
-    return gap < _al_debye * exact("0.06") and not gap < _al_debye * exact("0.03")
+    gap = abs(found.value / _al_debye.value - 1)
+    return exact("0.03") < gap < exact("0.06")
 
 
 @theorem
