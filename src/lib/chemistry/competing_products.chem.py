@@ -42,8 +42,8 @@ def gap_from_ratio(ratio, temperature):
 
 
 def _near(x):
-    """A number rounded to 1e-30, which keeps the fractions of a long run short."""
-    return exact(round(x * 10**30)) / 10**30
+    """A number rounded to 1e-18, which keeps the fractions of a long run short."""
+    return exact(round(x * 10**18)) / 10**30
 
 
 def _count(rate_times_time):
@@ -215,7 +215,7 @@ def _let_two_forms_swap(first_barrier, second_barrier, difference, swap_barrier,
     G lies `difference` above F. F climbs `first_barrier` to make P, and G climbs
     `second_barrier` to make Q, each measured from its own form. The swap climbs `swap_barrier`
     from F, and so `swap_barrier - difference` from G. `share` of the start is F. Rates are those
-    of `barriers`. Each step is half the life of the fastest rate, and the run lasts 15 lives of
+    of `barriers`. Each step is the life of the fastest rate, and the run lasts 15 lives of
     the reaction at the pace that the forms would settle to. The answer is Q over P.
     """
     rates = _swap_rates(first_barrier, second_barrier, difference, swap_barrier, temperature)
@@ -224,7 +224,7 @@ def _let_two_forms_swap(first_barrier, second_barrier, difference, swap_barrier,
     in_g = to_g / (to_g + to_f)  # the share of G once the forms have settled
     pace = kf * (1 - in_g) + kg * in_g
     lasts = 15 / pace
-    steps = int(2 * lasts) + 1
+    steps = int(lasts) + 1
     flows = [
         [(0, -(kf + to_g)), (1, to_f)],
         [(0, to_g), (1, -(kg + to_f))],
@@ -266,6 +266,6 @@ def curtin_hammett_ratio(first_barrier, second_barrier, difference, swap_barrier
     The tops are measured from one zero: the top for P is `first_barrier` above F, and the top for
     Q is `difference + second_barrier` above F. It does not depend on `share`, the amount of each
     form at the start, nor on the swap, if the forms swap at least 30 times as fast as either
-    reacts. The steps of the raw run are half the life of the fastest rate.
+    reacts. The steps of the raw run are the life of the fastest rate.
     """
     return ratio_from_gap(first_barrier - difference - second_barrier, temperature)

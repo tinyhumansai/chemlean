@@ -207,6 +207,12 @@ def a_proton_adds_to_make_the_steadier_cation_in_propene_and_isobutene():
     )
 
 
+_KHARASCH = (
+    "Kharasch and others, J. Am. Chem. Soc. 61, 1559 (1939), quoted at "
+    "chemistry.stackexchange.com/questions/116340"
+)
+
+
 @theorem
 def two_cations_of_the_same_kind_leave_pentene_without_a_choice():
     """2-pentene gives 2-pentyl and 3-pentyl, both secondary. Counting hydrogens (1 and 1) cannot choose.
@@ -217,10 +223,8 @@ def two_cations_of_the_same_kind_leave_pentene_without_a_choice():
     keeps out of it.
     """
     both = cations(_PENTENE)
-    equal = measured(
-        "0.50(3)",
-        "Kharasch and others, J. Am. Chem. Soc. 61, 1559 (1939), as quoted on chemistry.stackexchange.com/questions/116340",
-    )
+    # "Within the limit of error (3%)": the bound is taken as that limit, so (1) at three times.
+    equal = measured("0.50(1)", _KHARASCH)
     return (
         len(both) == 2
         and end_with_more_hydrogens(1, 1) is None
