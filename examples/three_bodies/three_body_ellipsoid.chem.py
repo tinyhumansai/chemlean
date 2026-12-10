@@ -20,7 +20,8 @@ velocity.
 
 1. `_Run._bound_pulls`: p obeys the equations up to defects, whose size is worked out.
 2. `_grown`: so x - p stays below a number, the *reach*. No distance is then off by over 1/256.
-3. `_Run._tides` and `_Run._solve`: polynomials Y solve the linear equations for a small error up to defects.
+3. `_Run._tides` and `_Run._solve`: polynomials Y solve the linear equations for a small error, up
+   to defects.
 4. `_Run._one`: if e is the error at the start, then z = x - p - Y e starts at almost 0. It obeys
    the linear equations up to the defects of p, those of Y times |e|, and a part of the size of
    reach^2. So `_grown` bounds z as well.
@@ -1040,19 +1041,35 @@ _passing = ((1, 0, 0, 0, 0), (1, 1, 0, 0, "1/1000"), (1, 50, 0, 0, 0))
 _turning = ((1, -1, 0, 0, -1), (1, 0, 0, 0, 0), (1, 1, 0, 0, 1))
 
 
+def _scaled(run, arrows):
+    """Two arrows from the first body, in the parts that `errors` speaks of."""
+    first, third = arrows
+    centre = [b - run.part * a for a, b in zip(first, third, strict=True)]
+    return [run.scales[0] * x for x in first] + [run.scales[1] * x for x in centre]
+
+
+def _unscaled(run, parts):
+    """The way back."""
+    half = len(parts) // 2
+    first = [exact(x) / run.scales[0] for x in parts[:half]]
+    centre = [exact(x) / run.scales[1] for x in parts[half:]]
+    return [first, [c + run.part * a for a, c in zip(first, centre, strict=True)]]
+
+
 def _apart(run, true):
     """What the second run differs from the first by, in the parts that `errors` speaks of."""
     parts, h = [], exact(run.h[0]) / (1 << run.h[1])
     for mine, its, unit in ((run.places, true.places, 1), (run.speeds, true.speeds, h)):
-        first, third = (
+        parts += _scaled(
+            run,
             [
-                unit * (exact(b) / (1 << true.bits) - exact(a) / (1 << run.bits))
-                for a, b in zip(*arrows, strict=True)
-            ]
-            for arrows in zip(mine, its, strict=True)
+                [
+                    unit * (exact(b) / (1 << true.bits) - exact(a) / (1 << run.bits))
+                    for a, b in zip(*arrows, strict=True)
+                ]
+                for arrows in zip(mine, its, strict=True)
+            ],
         )
-        parts += [run.scales[0] * x for x in first]
-        parts += [run.scales[1] * (y - run.part * x) for x, y in zip(first, third, strict=True)]
     return parts
 
 
@@ -1319,21 +1336,6 @@ def the_matrix_of_the_tides_stays_within_its_gap():
                     if not sum(x * x for x in off) <= allowed:
                         return False
     return True
-
-
-def _scaled(run, arrows):
-    """Two arrows from the first body, in the parts that `errors` speaks of."""
-    first, third = arrows
-    centre = [b - run.part * a for a, b in zip(first, third, strict=True)]
-    return [run.scales[0] * x for x in first] + [run.scales[1] * x for x in centre]
-
-
-def _unscaled(run, parts):
-    """The way back."""
-    half = len(parts) // 2
-    first = [exact(x) / run.scales[0] for x in parts[:half]]
-    centre = [exact(x) / run.scales[1] for x in parts[half:]]
-    return [first, [c + run.part * a for a, c in zip(first, centre, strict=True)]]
 
 
 @theorem
