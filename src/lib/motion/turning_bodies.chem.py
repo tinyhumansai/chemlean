@@ -355,8 +355,10 @@ def a_fast_top_precesses_at_its_slow_rate():
 
 @theorem
 def a_fast_top_holds_the_rule_against_the_exact_slow_turn():
-    """With the axis level on the turn's side, I' P^2 - I w P + m g r = 0 gives the turn P. Its slow
-    root differs from the rule by the factor in the rule's docstring, 0.6% here."""
+    """With the axis vertical, I' P^2 - I w P + m g r = 0 gives the turn P, in the limit of a small
+    lean (the cosine in the rule's docstring is 1, its largest). The slow root differs from the
+    rule by the factor there, 0.6% here. A level axis would have no such factor: the rule is then
+    exact."""
     mass_, arm, inertia = quantity("1 kg"), quantity("0.05 m"), quantity("4e-4 kg m^2")
     spin, transverse = quantity("500 s^-1"), quantity("5e-4 kg m^2")
     x = transverse * mass_ * _G * arm / (inertia * spin) ** 2
@@ -433,6 +435,10 @@ def the_fictitious_forces_match_the_turned_path_of_a_straight_one():
 
 
 _day = measured("23.9345(1) h", _NASA + " (sidereal rotation period)")
+_flattening = measured(
+    "0.003353(1)",
+    "WGS 84 flattening, 1/298.257223563 = 0.0033528, Wikipedia, World Geodetic System",
+)
 _spin = 2 * pi / _day
 _paris = (48 + exact(52) / 60) * pi / 180
 
@@ -473,7 +479,9 @@ def the_earth_is_flatter_where_it_turns_as_clairaut_said():
     """NASA's radii give the flattening, and its gravity at pole and equator the gravity's. The
     outward pull at the equator is w^2 a over gravity. Gravity there was itself worked out from an
     exact ellipsoid, so this checks the first-order rule against a better theory, not against a
-    separate measurement of the shape."""
+    separate measurement of the shape. The flattening that it is compared with, 0.003353, is that
+    of WGS 84, which was fitted to the same kind of survey data as NASA's radii, so the two are
+    not independent: the check is of the arithmetic of the radii, and not of the Earth."""
     a, c = measured("6378.137(1) km", _NASA), measured("6356.752(1) km", _NASA)
     g_equator, g_pole = measured("9.780(1) m s^-2", _NASA), measured("9.832(1) m s^-2", _NASA)
     flattening = (a - c) / a
@@ -484,7 +492,7 @@ def the_earth_is_flatter_where_it_turns_as_clairaut_said():
         and not clairaut(flattening, pull, ratio * exact("0.8"))
         and not clairaut.applies(flattening, pull, exact("0.3"))
         and not clairaut.applies(flattening, pull, exact("0.02"))
-        and agrees(flattening, exact("0.003353"), within=exact("1e-5"))
+        and agrees(flattening, _flattening)
     )
 
 
@@ -532,8 +540,9 @@ def the_sun_and_moon_turn_the_earths_axis_once_in_25800_years():
     Axial precession, https://en.wikipedia.org/wiki/Axial_precession). Here the moment of inertia
     of the Earth, 0.3308 of M a^2 (NASA), was itself found from this precession, so the two
     are not independent: what it tests is the 3/2, the cube, and the sizes of the Sun and Moon.
-    The sum comes to 50.39 arcseconds a year, 0.04% below the fit. `agrees` only asks that the
-    errors of the inputs, one in the last digit each, allow it; the real gap is that 0.04%."""
+    The sum comes to 50.39 arcseconds a year, 0.04% below the fit, and the test asks for within
+    0.05. The fit is a number taken from observations of the Earth's axis, so it is entered with
+    `measured`; the sum is a formula."""
     j2, inertia = measured("1082.63(1)e-6", _NASA), measured("0.3308(1)", _NASA)
     ellipticity = j2 / inertia
     obliquity = measured("23.44(1)", _NASA) * pi / 180
@@ -557,13 +566,16 @@ def the_sun_and_moon_turn_the_earths_axis_once_in_25800_years():
         obliquity,
         _spin,
     )
+    fit = measured(
+        "50.40657(1)", "Williams 1994 fit, 15.94887 + 34.45770, via Wikipedia, Axial precession"
+    )
     year = quantity("365.25 day")
     arcsec = 180 * 3600 / pi
     total = (sun + moon) * year * arcsec
     return (
-        agrees(total, exact("50.40657"), within=exact("0.2"))
-        and not agrees(total * 2, exact("50.40657"), within=exact("0.2"))
-        and not agrees(sun * year * arcsec, exact("50.40657"), within=exact("0.2"))
+        abs(total - fit) < exact("0.05")
+        and not agrees(total * 2, fit)
+        and not agrees(sun * year * arcsec, fit)
     )
 
 
