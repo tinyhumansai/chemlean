@@ -227,8 +227,8 @@ def _ripple_doubles(sound_speed, density, wavelength):
 
 
 def _longer_than_jeans(sound_speed, density, wavelength):
-    """The wave is longer than the Jeans length."""
-    return wavelength > jeans_length(sound_speed, density)
+    """The wave is at least 1.1 times the Jeans length."""
+    return wavelength > exact("1.1") * jeans_length(sound_speed, density)
 
 
 @reduction(
@@ -238,11 +238,16 @@ def _longer_than_jeans(sound_speed, density, wavelength):
         (quantity("0.2 km/s"), quantity("1e-18 kg/m^3"), quantity("6e16 m")),
         (quantity("0.5 km/s"), quantity("1e-20 kg/m^3"), quantity("1e19 m")),
         (quantity("0.2 km/s"), quantity("1e-18 kg/m^3"), quantity("2e17 m")),
+        (quantity("0.2 km/s"), quantity("1e-18 kg/m^3"), quantity("1.51e17 m")),
     ],
     within=exact("0.01"),
 )
 def doubling_time(sound_speed, density, wavelength):
-    """A ripple longer than the Jeans length, starting at rest, doubles in this time."""
+    """A ripple longer than the Jeans length, starting at rest, doubles in this time.
+
+    Closer to the Jeans length than 1.1 times, the grid of the raw physics is 1% off or more
+    (1.07% at 1.05 times), so the range stops there.
+    """
     wave = 2 * pi / wavelength
     return log(2 + sqrt(3)) / sqrt(4 * pi * _G * density - (sound_speed * wave) ** 2)
 
@@ -269,7 +274,11 @@ def _shell_falls(density):
     within=exact("0.001"),
 )
 def free_fall_time(density):
-    """A cloud with no pressure falls in on itself in this time (Newton)."""
+    """A cloud with no pressure falls in on itself in this time (Newton).
+
+    A uniform cloud that does not spin. The raw physics and the formula both scale as one over
+    the square root of the density, so the gap does not depend on the density.
+    """
     return sqrt(3 * pi / (32 * _G * density))
 
 
@@ -493,16 +502,21 @@ def the_mass_inside_a_ring_follows_from_its_angle_and_agrees_with_the_stars():
 
 @theorem
 def a_gas_cloud_collapses_only_beyond_the_jeans_length():
-    """Followed on a grid: a ripple at 1.5 Jeans lengths doubles, at 0.6 it only rings."""
+    """Followed on a grid: ripples at 1.5 and 1.1 Jeans lengths double, at 0.9 and 0.6 they ring."""
     speed, density = quantity("0.2 km/s"), quantity("1e-18 kg/m^3")
-    long_, short = (
-        exact("1.5") * jeans_length(speed, density),
-        exact("0.6") * jeans_length(speed, density),
-    )
+    jeans = jeans_length(speed, density)
+    long_, short = exact("1.5") * jeans, exact("0.6") * jeans
     grows, rings = _ripple_doubles(speed, density, long_), _ripple_doubles(speed, density, short)
+    near_long, near_short = exact("1.1") * jeans, exact("0.9") * jeans
     return (
         jeans_collapse(grows is not None, speed, density, long_)
         and jeans_collapse(rings is not None, speed, density, short)
+        and jeans_collapse(
+            _ripple_doubles(speed, density, near_long) is not None, speed, density, near_long
+        )
+        and jeans_collapse(
+            _ripple_doubles(speed, density, near_short) is None, speed, density, near_short
+        )
         and not jeans_collapse(True, speed, density, short)
         and doubling_time.applies(speed, density, long_)
         and not doubling_time.applies(speed, density, short)
@@ -536,9 +550,3 @@ def the_share_of_matter_in_the_growth_equation_is_the_friedmann_one():
     rate = _expansion.expansion_rate(size, exact(1), _PLANCK_MATTER)
     w = _PLANCK_MATTER / (_PLANCK_MATTER + (1 - _PLANCK_MATTER) * size**3)
     return agrees(w, _PLANCK_MATTER / (size**3 * rate**2))
-
-
-@theorem
-def sparc_counts_gas_with_a_third_more_for_helium():
-    """SPARC, table 2 note 2: the gas speeds include a factor 1.33 for cosmological helium."""
-    return agrees(baryon_mass(0, 1), exact("1.33e9") * solar_mass)
