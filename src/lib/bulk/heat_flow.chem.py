@@ -147,7 +147,7 @@ def _watched_briefly(amplitude, length, rate, time):
     when=_watched_briefly,
     tried=[
         (quantity("1 K"), quantity("1 m"), quantity("1e-4 m^2/s"), quantity("1000 s")),
-        (quantity("30 K"), quantity("0.2 m"), quantity("4e-5 m^2/s"), quantity("300 s")),
+        (quantity("30 K"), quantity("0.2 m"), quantity("4e-5 m^2/s"), quantity("250 s")),
     ],
     within=exact("0.01"),
 )

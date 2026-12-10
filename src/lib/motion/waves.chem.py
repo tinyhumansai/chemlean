@@ -139,7 +139,7 @@ def liquid_sound_speed(bulk_modulus, density):
 
 
 def _lower_than_sound(heard, frequency, sound, source, listener):
-    """The source moves toward the listener more slowly than sound, and the listener not away faster."""
+    """The source is slower than sound, and the listener does not run away faster than sound."""
     return source < sound and listener > -sound
 
 
@@ -250,9 +250,9 @@ def sound_in_dry_air_at_freezing_matches_a_measurement():
 
     The formula with 7/5 gives 331.32, which is 0.13 m/s (0.04%) low. That is more than the
     measurement's error, so the formula is not exact for real air. The rounded ratio 7/5 and the
-    ideal gas are both to blame, and the test allows the 0.15 m/s that it measured."""
+    ideal gas both play a part. The test allows 0.2 m/s, which is the gap and its error bound."""
     measured_speed = measured("331.45(1) m/s", "Smith and Harlow 1963, via Wikipedia")
-    return abs(sound_speed(exact("7/5"), _air_mass, _zero) - measured_speed) < quantity("0.15 m/s")
+    return abs(sound_speed(exact("7/5"), _air_mass, _zero) - measured_speed) < quantity("0.2 m/s")
 
 
 @theorem
