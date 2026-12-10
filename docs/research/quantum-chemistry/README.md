@@ -387,7 +387,8 @@ existing feature.
 
 3. **Delegate through a record, outside the core package.** QCEngine shows the shape. The
    adapter that runs Psi4, PySCF or DFTK must live outside `src/chemlean/`, because the
-   project has no runtime dependencies (ADR 4, `AGENTS.md`); it can be a separate program that writes a record that
+   project has no runtime dependencies (ADR 4, `AGENTS.md`); it can be a separate program
+   that writes a record that
    Chemlean reads. A binary64 result is an exact dyadic rational, so importing it as a
    `Fraction` does not break the float ban. Its meaning still needs an error term (item 4).
    A new ADR should record this.
@@ -440,7 +441,8 @@ existing feature.
 - Reporting a learned potential's test score without checking training and test overlap.
 
 **Conflicts with current rules.** Geometry is required for everything here and does not
-exist (ADR 5, roadmap). Engine adapters need an ADR under the no-dependency rule (ADR 4, `AGENTS.md`).
+exist (ADR 5, roadmap). Engine adapters need an ADR under the no-dependency rule (ADR 4,
+`AGENTS.md`).
 Method error does not fit ADR 4's "three standard uncertainties" and needs its own type.
 `world.md` would need a row for each electronic-structure program before it is written.
 
