@@ -276,7 +276,11 @@ def _unstable(a, b, low, high):
     and A = 1 and B = 5 it did not finish in 20 seconds, and with A = 1/2 and B = 3 X fell below
     zero, in steps of a tenth.
     """
-    return a >= exact("1/2") and a <= 2 and exact("11/10") * (1 + a * a) <= b <= exact("6/5") * (1 + a * a)
+    return (
+        a >= exact("1/2")
+        and a <= 2
+        and exact("11/10") * (1 + a * a) <= b <= exact("6/5") * (1 + a * a)
+    )
 
 
 @law(when=_unstable)
@@ -483,13 +487,23 @@ def a_second_gas_crowds_out_the_first():
     )
 
 
+def _swings_at_both_edges(a):
+    """Whether the law is asked, and holds, at the lowest and the highest B of its range."""
+    for edge in (exact("11/10"), exact("6/5")):
+        b = edge * (1 + a * a)
+        low, high = swing(a, b)
+        if not (sustained_swing.applies(a, b, low, high) and sustained_swing(a, b, low, high)):
+            return False
+    return True
+
+
 @theorem
 def the_brusselator_swings_above_its_threshold_and_settles_below_it():
     """With A = 1, B = 3 is over 1 + A^2 and X swings; with B = 3/2 it settles.
 
     Just above the threshold the run is too short for the push to grow: with A = 2, B = 5.1 the
-    law is not asked, and its claim is false there. With A = 2, B = 5.5 and A = 1/2, B = 1.4 it
-    holds.
+    law is not asked, and its claim is false there. At both edges of B, for A of 1/2, 1, and 2,
+    and inside for A of 3/4, 3/2, and 7/4, it holds. A of 5, and A of 1/4, are outside the range.
     """
     one, calm = exact(1), swing(exact(1), exact("3/2"))
     low, high = swing(one, exact(3))
@@ -506,6 +520,10 @@ def the_brusselator_swings_above_its_threshold_and_settles_below_it():
         and slow[1] < 2 * slow[0]
         and sustained_swing(exact(2), exact("11/2"), *big)
         and sustained_swing(exact("1/2"), exact("7/5"), *small)
+        and all(_swings_at_both_edges(exact(a)) for a in ("1/2", "3/4", "1", "3/2", "7/4", "2"))
+        and not sustained_swing.applies(exact(5), exact(30), exact(1), exact(3))
+        and not sustained_swing.applies(exact("1/4"), exact("1.3"), exact(1), exact(3))
+        and not sustained_swing.applies(exact(1), exact(3), exact(1), exact(3))
     )
 
 
