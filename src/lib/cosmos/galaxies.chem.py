@@ -515,6 +515,11 @@ def brighter_galaxies_spin_faster_by_a_fourth_power():
         all(tully_fisher(m, v) for m, v in found)
         and not tully_fisher(10 * found[0][0], found[0][1])
         and not tully_fisher.applies(found[0][0], quantity("30 km/s"))
+        and not tully_fisher.applies(found[0][0], quantity("49 km/s"))
+        and tully_fisher.applies(found[0][0], quantity("51 km/s"))
+        and tully_fisher.applies(found[0][0], measured("45(2) km/s", _SPARC))
+        and not tully_fisher.applies(found[0][0], measured("40(2) km/s", _SPARC))
+        and not tully_fisher.applies(-found[0][0], found[0][1])
     )
 
 
@@ -537,8 +542,9 @@ def stars_moving_in_a_galaxy_predict_its_ring_of_light():
     """Bolton et al. 2008, ApJ 682, 964. Spread from the spectrum, ring from the HST image.
 
     The first five lenses of table 5 whose last column (a good spread) says Yes. The predicted
-    ring angle, with the bounds of the spread and of the Hubble constant, overlaps the ring in
-    each, and a prediction of half the angle does not for the lens with the smallest bounds. The
+    ring angle, with the bounds of the spread, overlaps the ring in each (the Hubble constant
+    cancels in it, and Planck's matter share, taken exact, moves it by at most 0.12% for one
+    standard error, in three of the lenses), and a prediction of half the angle does not for the lens with the smallest bounds. The
     bounds are wide (the square of the spread), so this does not test finer than a factor of 2.
     """
     for zl, zs, spread, ring in _LENSES:
@@ -555,7 +561,12 @@ def stars_moving_in_a_galaxy_predict_its_ring_of_light():
 
 @theorem
 def the_mass_inside_a_ring_follows_from_its_angle_and_agrees_with_the_stars():
-    """SDSS J0037-0942: the ring gives G M, the isothermal sphere gives pi spread^2 r."""
+    """SDSS J0037-0942: the ring gives G M, the isothermal sphere gives pi spread^2 r.
+
+    The ring's G M is worked out with the same lens equation that `einstein_ring` then checks, so
+    the first two lines of the claim cannot fail, and show only that the range and the signs are
+    right. The stars are the independent part: their G M overlaps it and not twice it.
+    """
     d_lens, d_source, d_between = distances("0.1955", "0.6322")
     angle = exact("1.53") * _curved.arcsecond
     pull = ring_pull(angle, d_lens, d_source, d_between)
@@ -590,6 +601,11 @@ def a_gas_cloud_collapses_only_beyond_the_jeans_length():
         and not jeans_collapse(True, speed, density, short)
         and doubling_time.applies(speed, density, long_)
         and not doubling_time.applies(speed, density, short)
+        and not doubling_time.applies(speed, density, exact("1.099") * jeans)
+        and doubling_time.applies(speed, density, exact("1.101") * jeans)
+        and not doubling_time.applies(-speed, density, long_)
+        and not doubling_time.applies(speed, -density, long_)
+        and not doubling_time.applies(speed, density, -long_)
     )
 
 
@@ -608,6 +624,11 @@ def dark_energy_slows_the_growth_of_lumps_after_the_size_passes_a_half():
     grown = growth_factor.raw(exact("1/2"), exact(1))
     return (
         not growth_factor.applies(exact("1/2"), exact(1))
+        and not growth_factor.applies(exact("1/100"), exact("1/10"))
+        and growth_factor.applies(exact("101/10000"), exact("1/10"))
+        and not growth_factor.applies(exact("1/20"), exact("2096/10000"))
+        and not growth_factor.applies(exact("1/20"), exact(0))
+        and not growth_factor.applies(exact("1/20"), -exact("1/10"))
         and grown < exact("19/10")
         and growth_factor(exact("1/20"), exact("1/5")) == 4
     )
