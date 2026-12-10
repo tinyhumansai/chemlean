@@ -383,7 +383,7 @@ def _one_is_far_slower(first, second, time):
         (quantity("60 s^-1"), quantity("1 s^-1"), quantity("2 s")),
         (quantity("0.2 s^-1"), quantity("20 s^-1"), quantity("10 s")),
     ],
-    within=exact("0.04"),
+    within=exact("0.01"),
     when=_one_is_far_slower,
 )
 def slowest_step_product(first, second, time):
@@ -408,8 +408,17 @@ def an_intermediate_that_piles_up_or_has_not_yet_formed_is_outside_the_steady_st
 
 @theorem
 def equal_steps_are_outside_the_slowest_step_rule_and_a_slow_one_sets_the_pace():
-    """With no step slower than the other, the raw product lags far behind the formula."""
+    """With no step slower than the other, the raw product lags far behind the formula.
+
+    With one far slower, the formula is a first-order reaction of `kinetics` at its rate.
+    """
     equal = (quantity("1 s^-1"), quantity("1 s^-1"), quantity("1 s"))
-    return not slowest_step_product.applies(*equal) and slowest_step_product.gap(*equal) > (
-        exact("0.3")
+    slow = (quantity("1 s^-1"), quantity("60 s^-1"), quantity("3 s"))
+    return (
+        not slowest_step_product.applies(*equal)
+        and slowest_step_product.gap(*equal) > exact("0.3")
+        and agrees(
+            slowest_step_product(*slow),
+            1 - _kinetics.left_first_order(exact(1), slow[0], slow[2]),
+        )
     )

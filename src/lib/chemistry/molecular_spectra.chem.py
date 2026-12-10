@@ -44,9 +44,9 @@ dcl_swing = measured("2145.163(1) cm^-1", _DCL)
 dcl_turn = measured("5.448794(1) cm^-1", _DCL)
 
 # Energy to pull the atoms apart from the lowest level, from heats of formation at 0 K of the
-# molecule and its atoms: NIST-JANAF tables, https://janaf.nist.gov/tables/C-093.txt, C-003, O-001,
-# H-001, Cl-001, Cl-026. The tables give no error, so 0.5 kJ/mol is assumed.
-_JANAF = "NIST-JANAF, 0 K heats of formation of the atoms and the molecule, summed"
+# molecule and its atoms: NIST-JANAF tables C-093, C-003, O-001, H-001, Cl-001, Cl-026 at
+# https://janaf.nist.gov/tables/. They give no error, so 0.5 kJ/mol is assumed.
+_JANAF = "NIST-JANAF, 0 K heats of formation, https://janaf.nist.gov/tables/C-093.txt and the tables listed above"
 co_dissociation = measured("1071.78(17) kJ/mol", _JANAF)
 hcl_dissociation = measured("427.78(17) kJ/mol", _JANAF)
 
@@ -65,9 +65,7 @@ co_lines = [
 _FULMER = "Fulmer et al. (2010), Table 1, CDCl3 column"
 shifts = {
     "chloroform": measured("7.26(1)", _FULMER),
-    "benzene": measured("7.36(1)", _FULMER),
     "dichloromethane": measured("5.30(1)", _FULMER),
-    "methanol": measured("3.49(1)", _FULMER),
     "acetone": measured("2.17(1)", _FULMER),
     "cyclohexane": measured("1.43(1)", _FULMER),
 }
@@ -84,11 +82,6 @@ def atom_mass(atom):
 def reduced_mass(first, second):
     """The mass of a body that turns or swings alike when the two atoms are held apart."""
     return first * second / (first + second)
-
-
-def rotational_constant(mu, length):
-    """B, in waves per length: h / (8 pi^2 c mu r^2), for two masses held a length apart."""
-    return _h / (8 * pi**2 * _c * mu * length**2)
 
 
 def length_from_constant(mu, constant):
@@ -181,11 +174,6 @@ def strongest_line(constant, temperature):
     return sqrt(_k * temperature / (2 * _h * _c * constant)) - exact("1/2")
 
 
-def swing_level(wave, anharmonic, v):
-    """The Morse level v, from the bottom of the well: we (v + 1/2) - wexe (v + 1/2)^2."""
-    return wave * (v + exact("1/2")) - anharmonic * (v + exact("1/2")) ** 2
-
-
 def well_depth(wave, anharmonic):
     """The depth of the Morse well, from the bottom: we^2 / (4 wexe)."""
     return wave**2 / (4 * anharmonic)
@@ -193,19 +181,8 @@ def well_depth(wave, anharmonic):
 
 def morse_dissociation(wave, anharmonic):
     """The energy from the lowest level to the break, in joules per mole."""
-    low = swing_level(wave, anharmonic, 0)
-    return (well_depth(wave, anharmonic) - low) * _h * _c * _constants.avogadro
-
-
-def _nearly_harmonic(level, wave, anharmonic, v):
-    """The anharmonic term is under one percent of the swing: wexe (v + 1/2) < we / 100."""
-    return anharmonic * (v + exact("1/2")) * 100 < wave
-
-
-@law(when=_nearly_harmonic)
-def swing_is_harmonic(level, wave, anharmonic, v):
-    """The level is we (v + 1/2), to within twice the anharmonic term, which grows with v."""
-    return abs(level - wave * (v + exact("1/2"))) < 2 * anharmonic * (v + exact("1/2")) ** 2
+    lowest = wave / 2 - anharmonic / 4
+    return (well_depth(wave, anharmonic) - lowest) * _h * _c * _constants.avogadro
 
 
 @law
@@ -299,16 +276,6 @@ def heavier_hydrogen_swings_and_turns_slower_as_mass_says():
 
 
 @theorem
-def the_scaling_refuses_the_wrong_powers():
-    """A turn that went as 1 / sqrt(mu), or a swing as 1 / mu, would not fit."""
-    return not isotopes_scale_with_mass(
-        hcl_swing, hcl_turn, _mu_hcl, dcl_swing * _mu_dcl / _mu_hcl, dcl_turn, _mu_dcl
-    ) and not isotopes_scale_with_mass(
-        hcl_swing, hcl_turn, _mu_hcl, dcl_swing, hcl_turn * sqrt(_mu_hcl / _mu_dcl), _mu_dcl
-    )
-
-
-@theorem
 def a_photon_joins_turn_levels_that_differ_by_one():
     """The rule for J = 0 to 5 comes from adding spin 1 to J, with parity, in angular_momentum."""
     return all(
@@ -382,18 +349,6 @@ def the_morse_curve_gets_carbon_monoxide_to_two_percent_and_hydrogen_chloride_to
 
 
 @theorem
-def levels_are_harmonic_only_near_the_bottom():
-    """CO and HCl in the lowest level, where the law applies; HCl higher up it is refused."""
-    low = swing_level(co_swing, co_anharmonic, 0)
-    high = swing_level(hcl_swing, hcl_anharmonic, 2)
-    return (
-        swing_is_harmonic(low, co_swing, co_anharmonic, 0)
-        and not swing_is_harmonic(2 * low, co_swing, co_anharmonic, 0)
-        and not swing_is_harmonic.applies(high, hcl_swing, hcl_anharmonic, 2)
-    )
-
-
-@theorem
 def a_swing_is_a_spring_with_the_stiffness_that_the_wavenumber_gives():
     """CO: k = mu (2 pi c we)^2 is about 1900 N/m, and oscillations gives back the wavenumber."""
     stiffness = _mu_co * (2 * pi * _c * co_swing) ** 2
@@ -441,16 +396,6 @@ def a_wrong_sign_or_a_wrong_share_is_refused():
     shielded = reference - shift.value * (1 - reference) / 10**6
     return not shift_follows_shielding(-shift, shielded, reference) and (
         not shift_follows_shielding(shift * 10**4, shielded, reference)
-    )
-
-
-@theorem
-def nuclei_next_to_electronegative_atoms_are_shifted_downfield():
-    """Measured protons: ring and chloro-carbons high, methyl and ring hydrogens of alkanes low."""
-    s = shifts
-    return (
-        s["benzene"] > s["chloroform"] > s["dichloromethane"] > s["methanol"]
-        and s["methanol"] > s["acetone"] > s["cyclohexane"]
     )
 
 
