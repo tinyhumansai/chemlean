@@ -106,10 +106,21 @@ def rate(rho, energy, ways):
     return total
 
 
+def _must_be_above_zero(*times):
+    for time in times:
+        if not time > 0 * time:
+            raise ChemError(f"the time to lose energy or phase is above zero, not {time}")
+
+
 def relaxed(rho, time, t1, t2):
     """The state of a qubit after a time, if it keeps its energy for T1 and its phase for T2."""
     if not times_fit(t1, t2):
         raise ChemError("no qubit keeps its phase for over twice as long as its energy")
+    if time < 0 * time:
+        raise ChemError("a qubit that leaks cannot run backwards: give a time of zero or more")
+    _mixed.must_be_state(rho)
+    if rho.shape != (2, 2):
+        raise ChemError(f"this is for one qubit, with 2 rows, and not for {rho.shape[0]}")
     energy, phase_ = exp(-time / t1), exp(-time / t2)
     (_, up), (down, excited) = rho.rows
     return _m.Matrix([[1 - excited * energy, up * phase_], [down * phase_, excited * energy]])
@@ -121,11 +132,13 @@ def times_fit(t1, t2):
 
     Losing the energy loses the phase as well. Whatever else disturbs the phase makes it shorter.
     """
+    _must_be_above_zero(t1, t2)
     return agrees(t2, 2 * t1) or t2 < 2 * t1
 
 
 def phase_time(t1, pure_blur):
     """T2, from T1 and from the time in which the phase alone would blur."""
+    _must_be_above_zero(t1, pure_blur)
     return 1 / (1 / (2 * t1) + 1 / pure_blur)
 
 

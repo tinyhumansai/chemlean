@@ -110,6 +110,8 @@ def potential(flux, x, y):
 
 def way_sum(corners, flux):
     """The potential added up along a closed way with straight sides, given by its corners."""
+    if len(corners) < 2:
+        raise ChemError("a closed way needs at least two corners")
 
     def along(one, other):
         dx, dy = other[0] - one[0], other[1] - one[1]
