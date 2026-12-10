@@ -9,6 +9,8 @@ only a model: no real mixture is claimed to follow it. Measured yeast triosephos
 is not shown to be a perfect enzyme: the numbers behind that claim do not settle it.
 """
 
+from math import lcm as _lcm
+
 from chemlean import *
 
 _R = use("constants").gas_constant
@@ -151,7 +153,7 @@ def _share_held(sticking, leaving, pressures, seed=1):
     dice, sites, settle, events, fine = _simulation.Dice(seed), 200, 3_000, 60_000, 10**30
     land = [(a * p / _per_second).value for a, p in zip(sticking, pressures, strict=True)]
     go = [(d / _per_second).value for d in leaving]
-    scale = math.lcm(*(r.denominator for r in (*land, *go)))
+    scale = _lcm(*(r.denominator for r in (*land, *go)))
     land, go = [int(r * scale) for r in land], [int(r * scale) for r in go]
     held, waited, seen = [0] * len(land), 0, 0
     for event in range(events):
@@ -168,7 +170,7 @@ def _share_held(sticking, leaving, pressures, seed=1):
                 break
             mark -= weight
         held[kind] += change
-    return exact(seen, waited * sites)
+    return exact(seen) / (exact(waited) * sites)
 
 
 def shares_covered(sticking, leaving, pressures):
