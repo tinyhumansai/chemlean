@@ -222,13 +222,13 @@ class Molecule:
         full = self._paired(cloud)
         energy = mean(table.energies)
         energy = energy + _variation.between(table.pushes, full, full, off) / 2
-        for shapes in kept:
-            for a, one in enumerate(shapes):
-                for b, two in enumerate(shapes[: a + 1]):
-                    rows = [_variation.products([x], two) for x in one]
-                    both = self._paired(rows)
-                    push = _variation.between(table.pushes, both, both, off)
-                    energy = energy - (push / 2 if a == b else push)
+        # Electrons with equal spins keep apart. That takes off half of the push between each cloud
+        # and itself, with one place of each side swapped.
+        apart = [
+            spots(row) for i in size for row in [table.pushes[table.pair[i][k]] for k in size]
+        ]
+        for one in clouds:
+            energy = energy - _variation.between(swapped, one, one, off) / 2
         self.energy = energy + table.repulsion()
         self.charges = []
         for atom, z in enumerate(self.protons):

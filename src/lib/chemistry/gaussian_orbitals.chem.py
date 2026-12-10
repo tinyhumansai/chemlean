@@ -12,6 +12,7 @@ is computed in whole numbers of steps of 2^-128, and each table comes with one b
 error of all its entries. Lengths are in Bohr radii and energies in hartrees.
 """
 
+from itertools import product as _product
 from math import isqrt as _isqrt
 from operator import itemgetter as _itemgetter
 
@@ -341,9 +342,68 @@ class Integrals:
                 self._single(pair, spots)
         total = self.count * (self.count + 1) // 2
         self.pushes = [[0] * total for _ in range(total)]
+        mirrors = self._mirrors()
         for i, (bra, spots) in enumerate(self._pairs):
-            for ket, others in self._pairs[: i + 1]:
-                self._double(bra, spots, ket, others)
+            for j, (ket, others) in enumerate(self._pairs[: i + 1]):
+                # Those that a mirror takes to others, which are done already, are copies of them.
+                images = [sorted((pairs[i], pairs[j]), reverse=True) for pairs, _ in mirrors]
+                first = min(images)
+                if first < [i, j]:
+                    self._copy(spots, others, mirrors[images.index(first)][1])
+                else:
+                    self._double(bra, spots, ket, others)
+
+    def _mirrors(self):
+        """Every way to turn left into right, along some axes, that gives the same shells again.
+
+        The mirrors stand in the middle of the molecule, and places are whole numbers, so the
+        shells are exactly the same or they do not count. Each mirror comes as two lists: where
+        it takes each pair of shells, and where it takes each pair of functions, with its sign.
+        """
+        ends = [min(xs) + max(xs) for xs in zip(*(s.place for s in self.shells), strict=True)]
+        alike = [(tuple(s.exponents), tuple(map(tuple, s.weights))) for s in self.shells]
+        known = {(s.place, same): a for a, (s, same) in enumerate(zip(self.shells, alike))}
+        found = []
+        for flips in _product((0, 1), repeat=3):
+            partners = []
+            for shell, same in zip(self.shells, alike, strict=True):
+                spot = zip(shell.place, ends, flips, strict=True)
+                partners.append(known.get((tuple(e - x if flip else x for x, e, flip in spot), same)))
+            if len({a for a in partners if a is not None}) < len(self.shells):
+                continue
+            pairs = [
+                max(a, b) * (max(a, b) + 1) // 2 + min(a, b)
+                for i, a in enumerate(partners)
+                for b in partners[: i + 1]
+            ]
+            # A function that is odd along an axis changes its sign there.
+            moved = [
+                (self.starts[a] + k, sum(map(int.__mul__, kind, flips)) % 2)
+                for a in partners
+                for k, kind in enumerate(self.shells[a].kinds)
+            ]
+            found.append(
+                (
+                    pairs,
+                    [
+                        (self.pair[i][j], odd != other)
+                        for number, (i, odd) in enumerate(moved)
+                        for j, other in moved[: number + 1]
+                    ],
+                )
+            )
+        return found
+
+    def _copy(self, spots, others, moved):
+        """Fill in the pushes between these functions from those that a mirror takes them to."""
+        columns = [(self.pair[m][n], *moved[self.pair[m][n]]) for m, n in others]
+        for i, j in spots:
+            mine = self.pair[i][j]
+            there, odd = moved[mine]
+            row, source = self.pushes[mine], self.pushes[there]
+            for column, place, other in columns:
+                value = -source[place] if odd ^ other else source[place]
+                row[column] = self.pushes[column][mine] = value
 
     def repulsion(self):
         """The energy of the nuclei among themselves."""
