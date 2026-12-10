@@ -41,8 +41,8 @@ larger than the input or the answer. The computer-algebra literature calls this
 modular Gröbner-basis paper (DOI
 [10.1016/S0747-7171%2802%2900140-2](https://doi.org/10.1016/S0747-7171%2802%2900140-2))
 gives the cleanest illustration: for a system whose reduced Gröbner basis is `x`,
-`y^3 + 1/4`, `z^2`, an intermediate polynomial carries a coefficient with "roughly 80,000 digits" in both the
-numerator and the denominator. Lobachev's thesis ([DOI
+`y^3 + 1/4`, `z^2`, an intermediate polynomial carries a coefficient with "roughly 80,000
+digits" in both the numerator and the denominator. Lobachev's thesis ([DOI
 10.17192/z2011.0650](https://doi.org/10.17192/z2011.0650)) states the underlying point
 plainly: "small-valued fractions might still be large expressions. For instance,
 9999999999/10000000000 is a very small fraction, near to 1. However its representation is
