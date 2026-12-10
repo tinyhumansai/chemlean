@@ -151,7 +151,7 @@ def square_well_tan_shift(k, k0, a):
 
 
 def scattering_length(k0, a):
-    """Minus the slope of the s-wave shift at zero energy, for a square well: a (1 - tan(k0 a)/(k0 a))."""
+    """Minus the slope of the s-wave shift at zero energy, for a well: a (1 - tan(k0 a) / (k0 a))."""
     return a * (1 - sin(k0 * a) / cos(k0 * a) / (k0 * a))
 
 
@@ -480,7 +480,7 @@ def a_screened_proton_pair_scatters_as_rutherford_well_inside_its_screen():
         and rutherford(*hundred_twenty)
         and agrees(sixty[0] / hundred_twenty[0], 9, within=_tenth)
         and not rutherford.applies(*close)
-        and not rutherford(*close)
+        and abs(close[0] / rutherford_area(coupling, energy, pi / 3) - 1) > exact("1/10")
     )
 
 
@@ -499,7 +499,7 @@ def a_state_in_a_crowd_decays_at_fermis_golden_rate():
     steady = _perturbation.golden_rule(link, 1 / spacing)
     return (
         agrees(golden_rate(link, spacing, 61), steady)
-        and agrees(golden_rate.raw(link, spacing, 61), steady, within=steady * exact("0.03"))
+        and abs(golden_rate.raw(link, spacing, 61) / steady - 1) < exact("0.03")
         and not golden_rate.applies(quantity("0.1 meV"), spacing, 61)
         and not golden_rate.applies(quantity("2 meV"), spacing, 61)
     )
@@ -509,7 +509,9 @@ def a_state_in_a_crowd_decays_at_fermis_golden_rate():
 def a_link_outside_the_range_decays_faster_than_the_golden_rule_says():
     """With link = spacing, stepping the equation gives a rate over 4% above the formula."""
     link, spacing = quantity("1 meV"), quantity("1 meV")
-    return golden_rate.raw(link, spacing, 61) / golden_rate(link, spacing, 61) > exact("1.04")
+    return golden_rate.raw(link, spacing, 61) / _perturbation.golden_rule(
+        link, 1 / spacing
+    ) > exact("1.04")
 
 
 @theorem

@@ -232,3 +232,203 @@ def _unequal_positive_hops(hop_inside, hop_between):
 def alternating_gap(hop_inside, hop_between):
     """The gap of a chain whose hops alternate: twice the difference of the two."""
     return 2 * abs(hop_inside - hop_between)
+
+
+# Carriers: how many states heat can reach, and what doping and a junction do with them.
+
+_BOX = quantity("50 nm")
+
+
+def _count_states_in_a_box(mass_, temperature):
+    """Add up e^(-E/kT) over the waves that fit a periodic box 50 nm wide, with two spins.
+
+    The waves have n whole turns across the box, in each direction. The directions are independent,
+    so the sum for one is cubed. Terms are added until they are smaller than e^-80.
+    """
+    unit = _h**2 / (2 * mass_ * _BOX**2 * _k * temperature)
+    total, n = exact(1), 1
+    while not unit * n * n > 80:
+        total += 2 * exp(-unit * n * n)
+        n += 1
+    return 2 * total**3 / _BOX**3
+
+
+def _warm_enough_for_the_box(mass_, temperature):
+    """The thermal wavelength, h / sqrt(2 pi m k T), is less than a third of the box."""
+    return _h / sqrt(2 * pi * mass_ * _k * temperature) * 3 < _BOX
+
+
+@reduction(
+    of=_count_states_in_a_box,
+    when=_warm_enough_for_the_box,
+    tried=[
+        (_electron.mass, quantity("300 K")),
+        (_electron.mass * exact("1.08"), quantity("100 K")),
+        (_electron.mass * exact("0.2"), quantity("400 K")),
+    ],
+    within=exact("1e-9"),
+)
+def band_states(mass_, temperature):
+    """The effective number of states per volume that heat reaches in a band, for two spins.
+
+    It is the number of waves in a box of one thermal wavelength per side, 2 (2 pi m k T / h²)^(3/2).
+    """
+    x = 2 * pi * mass_ * _k * temperature / _h**2
+    return 2 * x * sqrt(x)
+
+
+def valley_mass(valleys, longitudinal, transverse):
+    """The mass that counts states in a band of several equal valleys, in electron masses.
+
+    Each valley is an ellipsoid, light across and heavy along: m = N^(2/3) (m_l m_t²)^(1/3).
+    """
+    return exp((2 * log(valleys) + log(longitudinal) + 2 * log(transverse)) / 3)
+
+
+def hole_mass(heavy, light):
+    """The mass that counts states in two bands of holes that meet at the top, in electron masses."""
+    return exp(2 * log(heavy * sqrt(heavy) + light * sqrt(light)) / 3)
+
+
+def silicon_gap(temperature):
+    """The gap of silicon, which shrinks as it warms: 1.17 eV - 4.73e-4 eV/K² T² / (T + 636 K).
+
+    A fit to measurements, for temperatures from a few kelvin to above room temperature.
+    """
+    t = temperature.to("K")
+    return (exact("1.17") - exact("4.73e-4") * t * t / (t + 636)) * _eV
+
+
+def intrinsic_density(temperature, gap, electron_states, hole_states):
+    """The electrons, which equal the holes, in a pure semiconductor: sqrt(Nc Nv) e^(-gap / 2kT)."""
+    return sqrt(electron_states * hole_states) * exp(-gap / (2 * _k * temperature))
+
+
+def doped_electrons(donors, acceptors, intrinsic):
+    """The electrons per volume if all dopants give or take one, and the crystal stays neutral."""
+    net = (donors - acceptors) / 2
+    return net + sqrt(net**2 + intrinsic**2)
+
+
+def _sparse(electrons, holes, intrinsic, states):
+    """Both carriers are fewer than a twentieth of the states of their band."""
+    return electrons * 20 < states and holes * 20 < states
+
+
+@law(when=_sparse)
+def mass_action(electrons, holes, intrinsic, states):
+    """Electrons times holes make one number that doping cannot change: n p = n_i².
+
+    More of one means fewer of the other. Where carriers crowd, Pauli's exclusion changes it.
+    """
+    return agrees(electrons * holes, intrinsic**2)
+
+
+def thermal_voltage(temperature):
+    """The voltage that equals the thermal energy per charge, kT / e."""
+    return _k * temperature / _e
+
+
+def built_in_voltage(temperature, acceptors, donors, intrinsic):
+    """The step in potential across a p-n junction, where electrons and holes balance."""
+    return thermal_voltage(temperature) * log(acceptors * donors / intrinsic**2)
+
+
+def _doped_but_not_crowded(voltage, temperature, acceptors, donors, intrinsic, states):
+    """Both sides hold more than 100 n_i dopants, and fewer than a twentieth of the states."""
+    least, most = min(acceptors, donors), max(acceptors, donors)
+    return least > 100 * intrinsic and most * 20 < states
+
+
+@law(when=_doped_but_not_crowded)
+def junction_voltage(voltage, temperature, acceptors, donors, intrinsic, states):
+    """The p side and the n side settle to the same filling level, so a step of kT ln(N_A N_D / n_i²)
+    divides them. It is always less than the gap.
+
+    Approximate: carriers are taken as sparse, so the step is a little too big for heavy doping.
+    """
+    return agrees(voltage, built_in_voltage(temperature, acceptors, donors, intrinsic))
+
+
+def _filling_level(net, temperature, electron_states, hole_states, gap):
+    """Where the filling level lies above the top of the valence band, in eV, for this net doping.
+
+    Bisect on the level, which is the only place where electrons minus holes equal the net doping.
+    """
+    kt = thermal_voltage(temperature).to("V")
+    low, high = exact("-1/2"), gap.to("eV") + exact("1/2")
+    for _ in range(30):
+        middle = (low + high) / 2
+        electrons = electron_states * exp((middle - gap.to("eV")) / kt)
+        holes = hole_states * exp(-middle / kt)
+        if electrons - holes > net:
+            high = middle
+        else:
+            low = middle
+    return (low + high) / 2
+
+
+def _levels_on_both_sides(temperature, acceptors, donors, electron_states, hole_states, gap):
+    """Find the filling level on the n side and on the p side, and take the difference.
+
+    On each side, electrons minus holes equals the net doping. Then the step is that difference.
+    """
+    n_side = _filling_level(donors - acceptors * 0, temperature, electron_states, hole_states, gap)
+    p_side = _filling_level(-acceptors, temperature, electron_states, hole_states, gap)
+    return (n_side - p_side) * quantity("1 V")
+
+
+def _both_sides_doped(temperature, acceptors, donors, electron_states, hole_states, gap):
+    """Both sides hold more than 100 n_i dopants."""
+    present = intrinsic_density(temperature, gap, electron_states, hole_states)
+    return min(acceptors, donors) > 100 * present
+
+
+@reduction(
+    of=_levels_on_both_sides,
+    when=_both_sides_doped,
+    tried=[
+        (
+            quantity("300 K"),
+            quantity("1e17 cm^-3"),
+            quantity("1e15 cm^-3"),
+            quantity("2.8e25 m^-3"),
+            quantity("1.0e25 m^-3"),
+            quantity("1.12 eV"),
+        ),
+        (
+            quantity("400 K"),
+            quantity("1e16 cm^-3"),
+            quantity("1e16 cm^-3"),
+            quantity("2.8e25 m^-3"),
+            quantity("1.0e25 m^-3"),
+            quantity("1.1 eV"),
+        ),
+    ],
+    within=exact("1e-6"),
+)
+def junction_step(temperature, acceptors, donors, electron_states, hole_states, gap):
+    """The step in potential across a junction, from the dopants and the bands alone."""
+    present = intrinsic_density(temperature, gap, electron_states, hole_states)
+    return built_in_voltage(temperature, acceptors, donors, present)
+
+
+def _below_the_built_in_step(current, saturation, voltage, temperature, built_in):
+    """The forward voltage is below the built-in step, so a barrier is left."""
+    return voltage < built_in
+
+
+@law(when=_below_the_built_in_step)
+def shockley(current, saturation, voltage, temperature, built_in):
+    """The current through a p-n junction is I_s (e^(eV/kT) - 1): it grows tenfold for each
+    59 mV forward at room temperature, and levels off at -I_s backwards (Shockley).
+
+    Approximate: real diodes bend away at large currents, where series resistance dominates, and
+    at small ones, where electrons and holes meet inside the junction.
+    """
+    return agrees(current, saturation * (exp(voltage / thermal_voltage(temperature)) - 1))
+
+
+def forward_voltage(current, saturation, temperature):
+    """The voltage that drives this current forward through the diode."""
+    return thermal_voltage(temperature) * log(current / saturation + 1)

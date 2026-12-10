@@ -343,11 +343,14 @@ _not_a_state = _square([2, 0], [0, -1])
 def a_superposition_is_not_a_coin_toss():
     """Both give up and down equally along z, but only the superposition is sure along x."""
     z, x = _pauli[2], _pauli[0]
+    biased = mix([exact("3/4"), exact("1/4")], [_up, _down])
     return (
         all(average_is_trace(0, rho, z) for rho in (_equator, _fair))
         and average_is_trace(1, _equator, x)
         and average_is_trace(0, _fair, x)
         and not average_is_trace(1, _fair, x)
+        and average_is_trace(exact("3/4"), biased, _up)
+        and not average_is_trace(exact("9/16"), biased, _up)
     )
 
 
