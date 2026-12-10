@@ -20,14 +20,25 @@ _superposition = use("superposition")
 _one, _none = turn(0), turn(0) * 0
 
 
+def _must_be_places(places):
+    if places < 0 or places % 1:
+        raise ChemError(f"there is a whole number of places, not {places}")
+
+
 def empty(places):
     """No particles in any of so many one-particle states."""
+    _must_be_places(places)
     return {(0,) * places: _one}
 
 
 def _must_fit(place, numbers):
     if not 0 <= place < len(numbers):
         raise ChemError(f"there is no place {place} among {len(numbers)}")
+
+
+def _must_be_fermions(numbers):
+    if not set(numbers) <= {0, 1}:
+        raise ChemError(f"each place holds at most one fermion, unlike {numbers}")
 
 
 def _with(numbers, place, number):
@@ -41,6 +52,7 @@ def add_fermion(place):
         found = {}
         for numbers, x in state.items():
             _must_fit(place, numbers)
+            _must_be_fermions(numbers)
             if not numbers[place]:
                 found[_with(numbers, place, 1)] = x * (-1) ** sum(numbers[:place])
         return found
@@ -55,6 +67,7 @@ def remove_fermion(place):
         found = {}
         for numbers, x in state.items():
             _must_fit(place, numbers)
+            _must_be_fermions(numbers)
             if numbers[place]:
                 found[_with(numbers, place, 0)] = x * (-1) ** sum(numbers[:place])
         return found
@@ -126,11 +139,16 @@ def as_matrix(operator, names):
 
 def fillings(places, particles):
     """Every way to put so many fermions into so many places."""
+    _must_be_places(places)
     return [n for n in _product((0, 1), repeat=places) if sum(n) == particles]
 
 
 def determinant(rows):
-    """The determinant of a few rows, as the signed sum over every order."""
+    """The determinant of up to 7 rows, as the signed sum over every order."""
+    if any(len(row) != len(rows) for row in rows):
+        raise ChemError("a determinant needs as many rows as columns")
+    if len(rows) > 7:
+        raise ChemError(f"this adds up every order of the rows, so at most 7 rows, not {len(rows)}")
     total = _none
     for order in _permutations(range(len(rows))):
         swaps = sum(a > b for k, a in enumerate(order) for b in order[k + 1 :])

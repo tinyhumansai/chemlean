@@ -20,6 +20,8 @@ _half = exact("1/2")
 
 def _ring(size):
     """The pairs of neighbours. Two spins are linked once."""
+    if size < 2:
+        raise ChemError("a ring has at least two spins")
     return [(0, 1)] if size == 2 else [(k, (k + 1) % size) for k in range(size)]
 
 
@@ -31,6 +33,8 @@ def swapping(state, coupling=1):
     """
     total = {}
     for spins, x in state.items():
+        if not set(spins) <= {0, 1}:
+            raise ChemError(f"each spin is 0 for up or 1 for down, unlike {spins}")
         for a, b in _ring(len(spins)):
             other = list(spins)
             other[a], other[b] = spins[b], spins[a]
@@ -42,12 +46,19 @@ def swapping(state, coupling=1):
 
 def one_flipped(size, waves):
     """One spin down among many up, spread out as a wave that fits the ring `waves` times."""
+    if waves % 1:
+        raise ChemError(f"only a whole number of waves fits into a ring, not {waves}")
     return {
         tuple(int(j == k) for j in range(size)): turn(exact(waves * k) / size) for k in range(size)
     }
 
 
-@law
+def _has_two_neighbours(size, waves, coupling):
+    """The ring has at least three spins, so each has two neighbours."""
+    return size >= 3
+
+
+@law(when=_has_two_neighbours)
 def flips_travel(size, waves, coupling):
     """In a ring of aligned spins, a single flip moves as a wave (Bloch).
 
@@ -119,7 +130,7 @@ def lowest_energy(size, field):
 
 def gap(field):
     """The energy of the first step up in an endless chain. It vanishes where the field is 1."""
-    return 2 * abs(1 - field)
+    return 2 * abs(1 - abs(field))
 
 
 @theorem
@@ -161,7 +172,7 @@ def four_spins_share_their_pairs():
 def a_flip_in_a_magnet_is_a_wave():
     return all(
         flips_travel(size, waves, -1) for size, waves in ((4, 0), (4, 1), (5, 2), (6, 3), (8, 1))
-    )
+    ) and not flips_travel.applies(2, 1, -1)
 
 
 @theorem

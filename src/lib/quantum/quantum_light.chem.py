@@ -21,9 +21,16 @@ _i = turn(1 / 4)
 
 def photons(*numbers):
     """The state with exactly so many photons in each beam."""
-    if any(number < 0 for number in numbers):
+    if any(number < 0 or number % 1 for number in numbers):
         raise ChemError(f"there are no beams with {numbers} photons")
     return {numbers: _one}
+
+
+def _beams(state):
+    """How many beams a state has."""
+    if not state:
+        raise ChemError("nothing is in this state, not even the dark")
+    return len(next(iter(state)))
 
 
 def _made(state, waves):
@@ -51,8 +58,11 @@ def mirror(state, passed, first=0, second=1):
     """
     if not 0 <= passed <= 1:
         raise ChemError(f"a mirror lets a share from 0 to 1 pass, not {passed}")
+    beams = _beams(state)
+    if first == second or not {first, second} <= set(range(beams)):
+        raise ChemError(f"a mirror joins two different beams of {beams}, not {first} and {second}")
     through, back = _m.best_root(passed), _m.best_root(1 - passed) * _i
-    waves = _unchanged(len(next(iter(state))))
+    waves = _unchanged(beams)
     waves[first][first] = waves[second][second] = through * _one
     waves[first][second] = waves[second][first] = back
     return _made(state, waves)
@@ -60,6 +70,8 @@ def mirror(state, passed, first=0, second=1):
 
 def delayed(state, share, beam=0):
     """One beam takes a longer way: each photon in it turns by this share of a whole turn."""
+    if not 0 <= beam < _beams(state):
+        raise ChemError(f"there is no beam {beam} among {_beams(state)}")
     return {numbers: x * turn(share * numbers[beam]) for numbers, x in state.items()}
 
 
@@ -70,6 +82,9 @@ def chances(state):
 
 def companions(number_chances):
     """How often two photons come together, next to chance alone: g2 = <n (n - 1)> / <n>^2."""
+    given = number_chances.values()
+    if not agrees(sum(given), 1) or any(chance < 0 for chance in given):
+        raise ChemError("these are not chances: none is below zero, and they add up to 1")
     mean = sum(n * chance for n, chance in number_chances.items())
     if agrees(mean, 0):
         raise ChemError("there is no light here, so nothing comes together")
@@ -86,9 +101,18 @@ def could_be_a_wave(number_chances):
     return agrees(together, 1) or together > 1
 
 
-def warm(mean, most=200):
-    """The chances of each number of photons in one beam of warm light. They fall off evenly."""
-    return {n: (mean / (1 + mean)) ** n / (1 + mean) for n in range(most)}
+def warm(mean):
+    """The chances of each number of photons in one beam of warm light. They fall off evenly.
+
+    The numbers go on forever, and are cut off where all the rest together has a chance below 1e-30.
+    """
+    if not 0 <= mean <= 20:
+        raise ChemError(f"the mean is at most 20 here, as more needs too many numbers, not {mean}")
+    found, rest = {}, exact(1)  # The chance of at least so many photons.
+    while not rest < exact("1e-30"):
+        found[len(found)] = rest / (1 + mean)
+        rest = rest * mean / (1 + mean)
+    return found
 
 
 def alike(overlap, passed=1 / 2):
@@ -97,6 +121,8 @@ def alike(overlap, passed=1 / 2):
     `overlap` is the amplitude for the second photon to be like the first in color, time, and
     direction of shaking. The rest of it is another kind, which no detector tells apart here.
     """
+    if not (overlap * _one).probability <= 1:
+        raise ChemError("the share of one photon that is like another is from 0 to 1")
     other = _m.best_root(1 - (overlap * _one).probability)
     # Beams 0 and 1 are for the first kind, and 2 and 3 for the other.
     start = {(1, 1, 0, 0): overlap * _one, (1, 0, 0, 1): other * _one}
@@ -113,6 +139,8 @@ def atom_in_a_box(link, offset, most):
 
     It is seen while turning along with the light. The atom takes a photon in, or gives one out.
     """
+    if most < 1 or most % 1:
+        raise ChemError(f"the box holds at least one quantum, and not {most}")
     names = [(0, 0)] + [(e, n - e) for n in range(1, most + 1) for e in (0, 1)]
 
     def entry(a, b):

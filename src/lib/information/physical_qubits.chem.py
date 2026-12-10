@@ -59,6 +59,8 @@ def turning_rate(g, unit, wave):
 
 def pulse_time(share, rate):
     """How long a wave must be on to turn a qubit by this share of a whole turn."""
+    if not (share > 0 and rate > 0 * rate):
+        raise ChemError("a pulse turns by a share above zero, at a rate above zero")
     return 2 * pi * share / rate
 
 
@@ -163,7 +165,7 @@ def _circuit_levels(junction, charging, offset=0, reach=16):
 
 def _much_stronger_junction(junction, charging):
     """The energy of the junction is from 50 to 1000 times that of one charge on the island."""
-    return 50 * charging <= junction <= 1000 * charging
+    return charging > 0 and 50 * charging <= junction <= 1000 * charging
 
 
 def _count_the_pairs(junction, charging):
