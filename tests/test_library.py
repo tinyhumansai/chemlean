@@ -374,5 +374,5 @@ def test_a_particle_with_no_mass_cannot_be_split_at_rest() -> None:
 
 def test_masses_too_close_to_tell_apart_are_refused_not_guessed() -> None:
     particles, interactions = use("particles"), use("interactions")
-    with pytest.raises(ChemError, match="cannot tell .* their bounds overlap"):
+    with pytest.raises(ChemError, match=r"cannot tell .* their bounds overlap"):
         interactions.momentum_of_two_products(particles.muon, particles.muon, particles.photon)
