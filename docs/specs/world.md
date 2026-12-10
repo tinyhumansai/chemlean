@@ -145,6 +145,9 @@ Names are unique across the library.
 | `viscous_flow` | pressure and velocity at each point of a fluid with friction | the equations of Navier and Stokes, checked against known flows; pipes; creeping drag, and how air slips past tiny drops | the fluid is not squeezed; exact flows are few | `mechanics` | defined |
 | `heat_flow` | slabs, rods, and layers with a temperature; warm bodies; a fluid layer | Fourier; the heat equation; layers in a row; Newton cooling; linear expansion; Wiedemann-Franz (a check); Kirchhoff; Rayleigh onset 1708 | the slab is thick, the body is within a sixtieth of its surroundings' temperature, the change is under 30 K, the layer is wide and between rigid plates | `thermodynamics` | defined |
 | `surfaces` | the surface of a liquid, as energy per area; drops, bubbles, tubes, and jets | surface tension as energy per area; Young and Laplace; Jurin; the capillary length; Plateau and Rayleigh; Kelvin | drops over 1 nm; tubes under two ninths of the capillary length, with liquids that wet at up to 60 degrees; small ripples that are not near the neutral wavelength; vapour over radii of at least 9 nm | - | defined |
+| `magnetic_materials` | spins and electron orbits in matter, and the field they add | Curie's law; the Brillouin function; Curie-Weiss; Langevin diamagnetism; B = mu0 (H + M) | weak field and warm for Curie (the level sum is compared from g mu_B S B = 1e-5 k T; the Brillouin series covers below); from 3/2 of the Weiss temperature up for Curie-Weiss; no net angular momentum for Langevin | `statistical_mechanics` | defined |
+| `lined_up_spins` | spins of +1 or -1 on a chain or a square sheet, with a coupling J | the exact chain; counting a 4 by 4 sheet; Onsager's critical point; Yang's order; mean field and why it is off | a chain: always; a sheet: order colder than Tc, the energy checked to u of 1/3 and the order (dice) to u of 3/10; mean field: zJ above kT | `statistical_mechanics` | defined |
+| `conduction` | electrons that collide; field; temperature | Drude conductivity; Hall coefficient 1/(nq); Wiedemann-Franz pi^2/3 (k/e)^2; quantum Hall h/(n e^2) | field slow against collisions; weak field; Wiedemann-Franz at 273 K only, the one temperature of its table, with kT under a tenth of Fermi energy; whole filling and Landau gap over 10 kT | `identical_particles` | defined |
 
 ## Fields
 
@@ -161,6 +164,9 @@ Names are unique across the library.
 | `photon_scattering` | photons that bounce off electrons and atoms | the Compton shift; Klein and Nishina; Rayleigh; making pairs | free electrons, or particles far smaller than the wavelength | `quantum_electrodynamics` | defined |
 | `lasers` | atoms that give out and take in light | glow rates; light that makes more light; gain and width of a line | one strong transition | `light` | defined |
 | `optics` | rays, lenses, slits, and gratings | reflection; Snell's law; the thin lens; interference and diffraction | rays need openings much wider than the wavelength | `electromagnetism` | defined |
+| `currents` | steady currents of any shape, as short pieces of wire; wires and loops in a field | Biot-Savart for a piece; the push on a wire; torque and energy of a moment; the long wire, long coil, and loop on the axis against many pieces; Helmholtz coils; Earth as a loop | steady currents; a piece short against its distance; a long wire (20 lengths) and a long coil (20 radii, turns under half a radius apart); far from a loop (10 radii) | `maxwell` | defined |
+| `charges_in_fields` | charged bodies: mass, charge, place, velocity, in steady fields | turning at 2 pi m / (q B); E x B drift and the depth of its cycloid; velocity filter; magnetic mirror; Coulomb push of slow charges | charges slower than a tenth of light's speed (the run is Newtonian; the drift itself stays E / B up to c); the mirror needs a turning circle under a twentieth of the bottle and a pitch sine of 3/5 or more (0.9% short there, more at a smaller pitch) | `magnetism` | defined |
+| `coils` | coils with resistors, capacitors, alternating sources, and a second coil | inductance from flux; energy L I^2/2; rising current; swing of a coil and capacitor; impedance, resonance, power; ideal transformer | ideal lumped parts; long coil (10 widths, about 5% high there) for L = mu0 N^2 A/l; rise within 400 L/R; swing within 8 radians; Q between 1/2 and 2 for alternating current; amp-turns balancing to a tenth for the transformer | `electromagnetism` | defined |
 
 ## Motion
 
@@ -248,10 +254,9 @@ and proposes an order for filling the gaps:
   missing. So are coupled clusters with unpaired electrons, and molecules with atoms heavier than
   oxygen. Heavy atoms would also need relativity.
 - **Nuclear forces.** The shell model and the mass formula stand in for them.
-- **Magnets.** Fields, the force on a moving charge, and the magnetism of a spin are here. Magnetic
-  materials, the field of a current of any shape, the torque on a compass, coils in circuits, and
-  alternating current are missing. Nothing in a world with a clock has a charge, so no simulation has
-  an electric or a magnetic force.
+- **Magnets.** Magnets that remember, domains, and neighbours that point in opposite ways are missing.
+  Moving charges push each other only by Coulomb's law, as a magnetic force between two of them needs
+  a field that carries momentum, and no field is followed in time.
 - **Everyday mechanics.** Rubbing friction, and swings that are driven or damped, are missing.
 - **Heat that flows.** Heat carried away by a moving fluid is missing, and so is boiling. When a warmed
   layer starts to churn is a published number here, and not worked out.
@@ -260,9 +265,9 @@ and proposes an order for filling the gaps:
   are missing. So are the kinds of reactions of organic chemistry.
 - **Quantum information.** Lost coherence, teleportation, why states cannot be copied, algorithms,
   and the correction of errors are missing.
-- **Matter in bulk.** Electric conduction, bands from a crystal, waves of atoms, semiconductor
-  devices, plasma, glasses, polymers, and the Hall effects are missing, and so is the general theory
-  of phase transitions.
+- **Matter in bulk.** Bands from a crystal, waves of atoms, semiconductor devices, plasma, glasses, and
+  polymers are missing. Order is worked out for spins on a line and a flat sheet only, and not in
+  three dimensions.
 - **Fluids with depth.** Fluid is followed as a flat sheet, so there is no turbulence, and nothing
   that floats pushes back on it.
 - **Slow noise.** Flicker noise, which grows towards low frequencies (1/f), has no program, and a
