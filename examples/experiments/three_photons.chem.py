@@ -104,8 +104,8 @@ def the_first_three_predict_the_fourth():
     """Photons that are right in 85% of cases there should be right in 85% for xxx as well.
 
     One number is taken from the first three: a share of 85% stands for a visibility of 70%. If the
-    noise has no pattern, xxx follows. They were right in 87%, with an error of 4%, so this is a weak
-    test. It shows that the two differ by less than 15%, if the error may be three times as printed.
+    noise has no pattern, xxx follows. They were right in 87%, with an error of 4%, so this is a
+    weak test: it shows that the two differ by less than 15%, if the error is up to three times that.
     The 71% that the authors give is what all four shares make on average, so it is not used here.
     """
     share = exact("0.85")

@@ -41,14 +41,14 @@ def brightness(flux, place):
 def the_way_does_not_matter_but_the_flux_does():
     """Any loop through the hole has the same phase, and a loop that misses the ring has none.
 
-    The corners are in any unit of length, with the flux at 0. Seen from close by, the part of the
+    This takes one step of flux, at 0, and corners in any unit of length. Seen from close by, the part of the
     ring that the two ways enclose is a long thin magnet.
     """
     near = [(exact(x), exact(y)) for x, y in ((1, 1), (-1, 1), (-1, -1), (1, -1))]
     wide = [(5 * x, 2 * y) for x, y in near]
     missed = [(x + 4, y) for x, y in near]
     return all(
-        geometric_phase.only_the_flux_inside_counts(way, warm_flux, rounds)
+        geometric_phase.only_the_flux_inside_counts(way, step, rounds)
         for way, rounds in ((near, 1), (wide, 1), (missed, 0))
     )
 
@@ -87,9 +87,9 @@ def a_leak_cannot_explain_it():
 def the_shift_follows_the_flux_when_it_is_not_held():
     """The paper says that the ring holds "approximately 5" h / e when warm. Its size gives 4.6.
 
-    Both come from the size and the field of the magnet, so this only checks that they mean the same:
-    4.6 rounds to 5. Cooling to 15 K makes the magnet 5% stronger. So the stripes should move by 0.23
-    of their spacing, and the paper says a quarter.
+    Both come from the size and the field of the magnet, so this only checks that they mean the
+    same: 4.6 rounds to 5. Cooling to 15 K makes the magnet 5% stronger. So the stripes should move
+    by 0.23 of their spacing. The paper says a quarter.
     """
     held = shift(warm_flux)
     return exact("4.4") < held < exact("4.8") and 1 / 5 < held * exact("0.05") < 1 / 4

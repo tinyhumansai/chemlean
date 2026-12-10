@@ -90,10 +90,8 @@ def an_uneven_mirror_hardly_matters():
     It is below 0.4% even if 0.95 is off by three in the last digit. So the few percent that were
     seen do not come from the mirror.
     """
-    uneven = 1 - reflected_for_passed
-    return abs(uneven) < exact("0.081") and (exact("0.081") ** 2) / (1 + exact("0.919") ** 2) < exact(
-        "0.004"
-    )
+    uneven = (1 - reflected_for_passed) ** 2 / (1 + reflected_for_passed**2)
+    return uneven < exact("0.004")
 
 
 @theorem
@@ -132,6 +130,21 @@ def a_mirror_measures_a_tenth_of_a_picosecond():
 
 
 # Prints:
+#
+#     one comes later by   pairs of clicks, 1 is far from the dip
+#       -60 fs  0.971  #################################################
+#       -48 fs  0.897  #############################################
+#       -36 fs  0.722  ####################################
+#       -24 fs  0.434  ######################
+#       -12 fs  0.134  #######
+#        +0 fs  0.001
+#       +12 fs  0.134  #######
+#       +24 fs  0.434  ######################
+#       +36 fs  0.722  ####################################
+#       +48 fs  0.897  #############################################
+#       +60 fs  0.971  #################################################
+#     width from the filters  53 fs, roughly
+#     width measured         107 fs
 #
 @main
 def let_one_come_later():
