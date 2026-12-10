@@ -109,10 +109,18 @@ def cycle_exponent(r, x, length):
     Two nearby paths on the cycle part by a factor of `exp` of this each step. `x` is a point of
     the cycle, and `length` is the number of steps back to it.
     """
+    if not 0 < r <= 4:
+        raise ChemError(f"the map keeps its points in 0 to 1 only for r above 0 and up to 4: r is {r}")
+    if not 0 <= x <= 1:
+        raise ChemError(f"a point of the map is from 0 to 1: it is {x}")
+    if length < 1 or length != int(length):
+        raise ChemError(f"a cycle has a whole number of steps, 1 or more: it is {length}")
     slope = exact(1)
     for _ in range(length):
         slope *= abs(r * (1 - 2 * x))
         x = r * x * (1 - x)
+    if slope == 0:
+        raise ChemError("the cycle goes through the top of the map, where the slope is 0, so the log is endless")
     return log(slope) / length
 
 
@@ -126,8 +134,10 @@ def full_map_exponent(r, k, length):
     """At r = 4 every cycle has the exponent log 2, which is the most the map can have.
 
     The point sin^2(k pi / (2^n - 1)) is on a cycle of n steps or fewer, because one step doubles
-    the angle and 2^n times the angle is the angle again, less whole turns. The slope along the way
-    is plus or minus 2 each step.
+    the angle and 2^n times the angle is the angle again, less whole turns. The slope at a point
+    is 4 cos(2 angle), which is not the same at each step. Only the product of the slopes round
+    the cycle is 2^n, as the product of the cosines of an angle doubled over and over is
+    sin(2^n angle) / (2^n sin(angle)). So the average of their logarithms is log 2.
     """
     point = sin(k * pi / (2**length - 1)) ** 2
     return agrees(cycle_exponent(r, point, length), log(exact(2)))
@@ -148,8 +158,8 @@ def _raw_steps_to_part(start, limit):
 
 
 def _a_small_start(start, limit):
-    """The start is below a thousandth of the limit, and the limit below a tenth."""
-    return start * 1000 < limit and limit * 10 < 1
+    """The start is above zero and below a thousandth of the limit, and the limit below a tenth."""
+    return 0 < start and start * 1000 < limit and limit * 10 < 1
 
 
 @reduction(
@@ -173,8 +183,9 @@ def steps_to_part(start, limit):
 
 
 def _still_small(first, later, time, rate):
-    """The later gap is below a hundredth of a radian."""
-    return later < exact("0.01")
+    """The first gap is above zero, the later one below a hundredth of a radian, and time is not
+    negative."""
+    return 0 < first and later < exact("0.01") and time >= 0
 
 
 @law(when=_still_small)
