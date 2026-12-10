@@ -518,75 +518,46 @@ circuit's matrix, recomputed in the exact ring, equals the source's. That is Che
 
 ## Sources
 
-Opened and read in full or in the relevant part, unless marked "abstract only".
+Opened and read in full or in the relevant part, unless marked "abstract only". Sources for
+the history, type systems and verification are repeated with more detail in
+[`history-and-types.md`](history-and-types.md); those for exactness and simulation are in
+[`simulation-and-exactness.md`](simulation-and-exactness.md); chemistry in
+[`chemistry.md`](chemistry.md).
 
-Specifications and languages
+Languages and specifications
 
-- Cross et al., OpenQASM 3, ACM TQC 3(3), 2022. https://doi.org/10.1145/3505636
-- OpenQASM examples. https://github.com/openqasm/openqasm/tree/main/examples
-- Knill, Conventions for quantum pseudocode, LANL LAUR-96-2724, 1996.
-  https://www.osti.gov/biblio/366453
-- Ömer, A procedural formalism for quantum computing, 1998.
-  https://tph.itp.tuwien.ac.at/~oemer/doc/qcldoc.pdf
-- Selinger, Towards a quantum programming language, MSCS 14(4), 2004.
-  https://doi.org/10.1017/S0960129504004256
-- Selinger and Valiron, A lambda calculus for quantum computation with classical control,
-  MSCS 16(3), 2006. https://doi.org/10.1017/S0960129506005238 (abstract only)
-- Green et al., Quipper, PLDI 2013. https://doi.org/10.1145/2491956.2462177 (abstract only)
-- Rios and Selinger, Proto-Quipper-M, EPTCS 266, 2018. https://doi.org/10.4204/EPTCS.266.11
-- Wecker and Svore, LIQUi|>, 2014. https://arxiv.org/abs/1402.4467
-- Smith, Curtis and Zeng, Quil, 2016. https://arxiv.org/abs/1608.03355
-- Q# as a quantum algorithmic language, 2022. https://arxiv.org/abs/2206.03532
-- Javadi-Abhari et al., Quantum computing with Qiskit, 2024. https://arxiv.org/abs/2405.08810
-- Bichsel et al., Silq, PLDI 2020. https://doi.org/10.1145/3385412.3386007 ;
-  https://silq.ethz.ch/overview
-- Yuan and Carbin, Tower, OOPSLA 2022. https://doi.org/10.1145/3563297
-- Seidel et al., Qrisp, 2024. https://arxiv.org/abs/2406.14792
-- Koch et al., Guppy, 2025. https://arxiv.org/abs/2510.12582 ; HUGR, 2025.
-  https://arxiv.org/abs/2510.11420
-- Vax et al., Qmod, 2025. https://arxiv.org/abs/2502.19368
-- QIR specification. https://github.com/qir-alliance/qir-spec (repository metadata only)
-- Ittah et al., Catalyst, JOSS 9(99), 2024. https://doi.org/10.21105/joss.06720
-- Sivarajah et al., t|ket>, QST 2020. https://doi.org/10.1088/2058-9565/ab8e92 (abstract only)
+- Cross et al., OpenQASM 3, ACM TQC 3(3), 2022: https://doi.org/10.1145/3505636 ; examples: https://github.com/openqasm/openqasm/tree/main/examples
+- Knill 1996, LAUR-96-2724: https://www.osti.gov/biblio/366453 ; Ömer 1998, QCL: https://tph.itp.tuwien.ac.at/~oemer/doc/qcldoc.pdf
+- Selinger 2004, QPL: https://doi.org/10.1017/S0960129504004256 ; Rios and Selinger 2018, Proto-Quipper-M: https://doi.org/10.4204/EPTCS.266.11
+- Green et al. 2013, Quipper (abstract only): https://doi.org/10.1145/2491956.2462177 ; Wecker and Svore 2014, LIQUi|>: https://arxiv.org/abs/1402.4467
+- Smith, Curtis and Zeng 2016, Quil: https://arxiv.org/abs/1608.03355 ; Q# as a quantum algorithmic language, 2022: https://arxiv.org/abs/2206.03532
+- Javadi-Abhari et al. 2024, Qiskit: https://arxiv.org/abs/2405.08810 ; Sivarajah et al. 2020, t|ket> (abstract only): https://doi.org/10.1088/2058-9565/ab8e92
+- Bichsel et al. 2020, Silq: https://doi.org/10.1145/3385412.3386007 ; overview: https://silq.ethz.ch/overview
+- Yuan and Carbin 2022, Tower: https://doi.org/10.1145/3563297 ; Seidel et al. 2024, Qrisp: https://arxiv.org/abs/2406.14792
+- Koch et al. 2025, Guppy: https://arxiv.org/abs/2510.12582 ; HUGR: https://arxiv.org/abs/2510.11420 ; Vax et al. 2025, Qmod: https://arxiv.org/abs/2502.19368
+- Ittah et al. 2024, Catalyst: https://doi.org/10.21105/joss.06720 ; QIR spec (metadata only): https://github.com/qir-alliance/qir-spec
 
 Verification and compilers
 
-- Ying, Floyd-Hoare logic for quantum programs, TOPLAS 33(6), 2011.
-  https://doi.org/10.1145/2049706.2049708 (abstract only)
-- Hietala et al., A verified optimizer for quantum circuits, POPL 2021.
-  https://doi.org/10.1145/3434318 ; extended, TOPLAS 2023. https://doi.org/10.1145/3604630
-- Chareton et al., Qbricks, ESOP 2021. https://doi.org/10.1007/978-3-030-72019-3_6
-  (arXiv abstract: https://arxiv.org/abs/2003.05841)
-- Tao et al., Giallar, PLDI 2022. https://doi.org/10.1145/3519939.3523431
-- Zhou et al., CoqQ, POPL 2023. https://doi.org/10.1145/3571222 (abstract and related work)
-- Xu et al., Quartz, PLDI 2022. https://doi.org/10.1145/3519939.3523433 ;
-  https://arxiv.org/abs/2204.09033
-- Xu et al., Synthesizing quantum-circuit optimizers (QUESO), PLDI 2023.
-  https://doi.org/10.1145/3591254
-- Xu et al., Optimizing quantum circuits, fast and slow (GUOQ), ASPLOS 2025.
-  https://doi.org/10.1145/3669940.3707240 (abstract only)
-- Yang et al., Equality saturation for quantum circuit optimization (Quasar), PLDI 2026.
-  https://doi.org/10.1145/3808254 (abstract and background)
-- QuEgg, EGRAPHS 2022 workshop.
-  https://pldi22.sigplan.org/details/egraphs-2022-papers/9/QuEgg-Automatic-Optimization-of-Quantum-Circuits-Using-Equality-Graphs
-  (abstract only)
+- Hietala et al., VOQC, POPL 2021: https://doi.org/10.1145/3434318 ; extended, TOPLAS 2023: https://doi.org/10.1145/3604630
+- Tao et al., Giallar, PLDI 2022: https://doi.org/10.1145/3519939.3523431 ; Zhou et al., CoqQ, POPL 2023: https://doi.org/10.1145/3571222
+- Xu et al., Quartz, PLDI 2022: https://doi.org/10.1145/3519939.3523433 ; Xu et al., QUESO, PLDI 2023: https://doi.org/10.1145/3591254
+- Xu et al., GUOQ, ASPLOS 2025 (abstract only): https://doi.org/10.1145/3669940.3707240 ; Yang et al., Quasar, PLDI 2026 (abstract and background): https://doi.org/10.1145/3808254
+- QuEgg, EGRAPHS 2022 (abstract only): https://pldi22.sigplan.org/details/egraphs-2022-papers/9/QuEgg-Automatic-Optimization-of-Quantum-Circuits-Using-Equality-Graphs
+- Kissinger and van de Wetering 2020, PyZX: https://doi.org/10.4204/EPTCS.318.14 ; Jeandel, Perdrix and Vilmart 2018: https://doi.org/10.1145/3209108.3209131
 
-ZX, exactness and simulation: see the sources in
-[`simulation-and-exactness.md`](simulation-and-exactness.md). Chemistry: see
-[`chemistry.md`](chemistry.md).
+Exactness and simulation
 
-Hamiltonian and analog languages
+- Giles and Selinger 2013: https://doi.org/10.1103/PhysRevA.87.032332 ; Aaronson and Gottesman 2004: https://doi.org/10.1103/PhysRevA.70.052328
+- Gidney 2021, Stim: https://doi.org/10.22331/q-2021-07-06-497 ; Stim notebook: https://github.com/quantumlib/Stim/blob/main/doc/getting_started.ipynb
+- Bravyi and Gosset 2016: https://doi.org/10.1103/PhysRevLett.116.250501
 
-- Peng et al., SimuQ, POPL 2024. https://doi.org/10.1145/3632923 ;
-  https://github.com/PicksPeng/SimuQ ; https://pypi.org/project/simuq/
-- Sawaya et al., HamLib, Quantum 8, 1559, 2024. https://doi.org/10.22331/q-2024-12-11-1559
-- Silvério et al., Pulser, Quantum 6, 629, 2022. https://doi.org/10.22331/q-2022-01-24-629
-- Bloqade analog README. https://github.com/QuEraComputing/bloqade-analog
-- IBM, Qiskit SDK 2.0 release notes and blog, 2025.
-  https://quantum.cloud.ibm.com/docs/en/api/qiskit/release-notes/2.0 ;
-  https://www.ibm.com/quantum/blog/qiskit-2-0-release-summary ;
-  https://www.ibm.com/quantum/blog/qiskit-1-3-release-summary
-- McClean et al., OpenFermion, QST 5, 034014, 2020. https://doi.org/10.1088/2058-9565/ab8ebc
+Hamiltonian, analog and chemistry software
 
-Repositories (releases, licenses and commit dates read with `gh` on 2026-12-10): every
-repository linked in the comparison table.
+- Peng et al. 2024, SimuQ: https://doi.org/10.1145/3632923 ; https://pypi.org/project/simuq/ ; Sawaya et al. 2024, HamLib: https://doi.org/10.22331/q-2024-12-11-1559
+- Silvério et al. 2022, Pulser: https://doi.org/10.22331/q-2022-01-24-629 ; Bloqade analog README: https://github.com/QuEraComputing/bloqade-analog
+- IBM, Qiskit 2.0 notes: https://quantum.cloud.ibm.com/docs/en/api/qiskit/release-notes/2.0 ; blogs: https://www.ibm.com/quantum/blog/qiskit-2-0-release-summary , https://www.ibm.com/quantum/blog/qiskit-1-3-release-summary
+- McClean et al. 2020, OpenFermion: https://doi.org/10.1088/2058-9565/ab8ebc ; tutorial: https://github.com/quantumlib/OpenFermion/blob/master/docs/tutorials/intro_to_openfermion.ipynb
+
+Repositories: every repository in the comparison table; releases, licenses and commit dates
+read with `gh` on 2026-12-10.
