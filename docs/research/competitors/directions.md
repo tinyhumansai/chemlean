@@ -1,8 +1,8 @@
 # Where Chemlean could discover something
 
 Part of [the competitor analysis](README.md). Seven ideas, ranked by the chance of something new, and
-what has to exist first. All of this is a proposal. Nothing here is built, apart from the record, and the trials whose
-numbers are given.
+what has to exist first. All of this is a proposal. Nothing here is built, apart from the record, the search of idea 2,
+and the trials whose numbers are given.
 
 ## In short
 
@@ -104,6 +104,9 @@ back to within 3.8 mm with steps of 10 ms, 0.85 mm with 5 ms, and 0.08 mm with 2
 wide. Those ends were rounded to whole steps, so part of each miss is the time and not the method.
 
 ## 2. Conjectures about molecules as graphs
+
+**This was done once,** for counts of levels: see [a search for laws about flat molecules](../flat-molecules/README.md). Six laws
+were proved, and five claims are open. What follows is the plan from before.
 
 - **Space.** All connected graphs in which each atom has at most three links. These are the skeletons of flat
   carbon molecules, and `conjugation` gives their electron levels. A candidate is an inequality between two or three

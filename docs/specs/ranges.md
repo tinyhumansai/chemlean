@@ -149,6 +149,12 @@ library tries every law here both inside its range and outside it.
 | `buffer` | `acids` | Both forms are at least a hundred times more common than H+ and OH-. |
 | `dodging_is_found` | `coupled_clusters` | No two electrons leave their orbitals with an amount over 1/4, as in bonds at rest. |
 | `aromatic` | `conjugation` | The ring has an even number of atoms, so each electron can have a partner. |
+| `one_high_level_takes_three_links` | `flat_molecules` | Every atom can be reached from every other along links. |
+| `weak_levels_and_double_bonds_share_the_links` | `flat_molecules` | Every atom can be reached from every other along links. |
+| `weak_levels_take_two_links` | `flat_molecules` | Every atom can be reached from every other along links, and has at most three. |
+| `levels_at_zero_take_three_links` | `flat_molecules` | Every atom can be reached from every other along links, and has at most three. |
+| `levels_at_zero_cost_double_bonds` | `flat_molecules` | Every atom can be reached from every other along links, and has at most three. |
+| `outer_levels_need_double_bonds` | `flat_molecules` | No atom has more than three links, as for carbon in a flat molecule. |
 | `one_ratio_for_all` | `superconductivity` | The attraction is weak: the gap is below 2 k T_c, which leaves out lead and mercury. |
 | `clausius_clapeyron` | `phases` | The temperature is within 5% of the boiling point at one atmosphere. |
 | `hooke` | `solids` | The solid stretches by less than a thousandth. |

@@ -19,6 +19,7 @@ program and fails if that comment is out of date.
 | [`combustion.chem.py`](combustion.chem.py) | Burning methane. Check this with `uv run chemlean examples/combustion.chem.py`. |
 | [`benzene.chem.py`](benzene.chem.py) | How much stronger benzene is than its bonds, from its nuclei and electrons. Takes about a minute. |
 | [`common_molecules.chem.py`](common_molecules.chem.py) | Unit tests for common molecules, one claim per line. |
+| [`counting_levels.chem.py`](counting_levels.chem.py) | A search for laws about how many levels a flat molecule can have: which were proved, which are open, and which needed a large molecule to break. It keeps a [record](counting_levels.jsonl). |
 | [`heating_water.chem.py`](heating_water.chem.py) | Building on the library: how much methane does it take to heat a bath? |
 | [`proton_thief.chem.py`](proton_thief.chem.py) | Predicting which molecule takes a proton from which, from their electrons alone. Takes about half a minute. |
 | [`redox.chem.py`](redox.chem.py) | Ions, half-reactions, and isomers. |
