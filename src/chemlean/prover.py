@@ -604,13 +604,32 @@ def _found(
         return True
     if quick:
         return False
-    if _searched(goal, strict, hints, known, sorted(goal)):
-        return True
     # Suppose that it is not so. If what is known then adds up to 0 > 0, it is.
-    known.append(_Fact(add({}, goal, -1), not strict))
-    start = set(goal).union(*(fact.of for fact in known))
-    start |= {times(a, b) for a in goal for b in start}
-    return _searched({}, True, hints, known, sorted(start))
+    against = _Fact(add({}, goal, -1), not strict)
+    for near in _nearest_first(goal, known):
+        if _searched(goal, strict, hints, near, sorted(goal)):
+            return True
+        start = set(goal).union(*(fact.of for fact in near))
+        start |= {times(a, b) for a in goal for b in start}
+        if _searched({}, True, hints, [*near, against], sorted(start)):
+            return True
+    return False
+
+
+def _nearest_first(goal: Polynomial, known: list[_Fact]) -> Iterator[list[_Fact]]:
+    """The facts about nothing but the names in the goal, then those one step further, then all."""
+    names = {name.number for name in _names_in(goal)}
+    before = -1
+    for _ in range(2):
+        near = [f for f in known if {name.number for name in _names_in(f.of)} <= names]
+        if len(near) not in (before, len(known)):
+            yield near
+        before = len(near)
+        for fact in known:
+            about = {name.number for name in _names_in(fact.of)}
+            if about & names:
+                names = names | about
+    yield known
 
 
 def _with_signs(known: list[_Fact]) -> list[_Fact]:
