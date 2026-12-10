@@ -135,7 +135,7 @@ def the_moon_would_raise_the_sea_by_half_a_metre_and_the_sun_by_a_quarter():
 
 @theorem
 def high_water_comes_every_12_hours_25_minutes():
-    """NOAA gives the M2 wave 28.984104 degrees per hour: twice the Earth's turn, less the Moon's."""
+    """NOAA gives the M2 wave 28.984104 degrees an hour: twice the Earth's turn, less the Moon's."""
     day = 1 / (1 / quantity("23.9345 h") - 1 / quantity("27.3217 day"))
     published = measured("28.984104(1)", _NOAA + "1612340/harcon.json")
     return abs(720 / day * quantity("1 h") - published) < exact("0.0001") and (
@@ -212,7 +212,7 @@ L1, L2 = 1, 2
 
 
 def _bisect(distance, pull_a, pull_b, point):
-    """Find where the net pull on the line through both bodies vanishes, by halving the gap 60 times.
+    """Find where the net pull on the line through both bodies vanishes, halving a gap 60 times.
 
     Works in units of the separation and in exact fractions. Gives the distance from the second
     body, for the point on the near side (L1) or on the far side (L2).
@@ -386,7 +386,7 @@ def a_speck_near_l4_follows_the_rule_of_routh():
     moon = quantity("4902.8 km^3 s^-2")
     stable = [(sun.pull, _orbits.jupiter.pull), (earth.pull, moon), (30 * _u, _u)]
     cases = [
-        (a, b, _wandering_near_l4(a, b, 6)) for a, b in stable + [(20 * _u, _u), (10 * _u, _u)]
+        (a, b, _wandering_near_l4(a, b, 6)) for a, b in [*stable, (20 * _u, _u), (10 * _u, _u)]
     ]
     edge = (25 + sqrt(621)) / 2
     return (
@@ -424,7 +424,7 @@ def spin_pays_for_the_retreat(day_change, slowing):
     """What the Moon's orbit gains, the Earth's turning loses, so the day grows.
 
     Approximate: the retreat alone makes the day grow by 2.09 ms a century, 9% less than the 2.3 ms
-    that tidal friction is thought to cause. The Sun's tide takes the rest, and is not worked out here.
+    that tidal friction is thought to cause. The Sun's tide takes the rest; it is not worked out here.
     """
     grown = _day * slowing / _spin * _century
     return agrees(day_change, grown, within=exact("0.25") * day_change)
@@ -460,8 +460,8 @@ def keeps_step_with_its_orbit(rotation, orbit, turns, orbits):
 
 @theorem
 def the_moon_turns_once_per_orbit_and_mercury_three_times_in_two():
-    """NASA: the Moon takes 655.720 h to turn and 27.3217 days to circle; Mercury 1407.6 h and 87.969
-    days. The Earth, at 23.9345 h and 365.256 days, keeps no step.
+    """NASA: the Moon takes 655.720 h to turn and 27.3217 days to circle; Mercury 1407.6 h and
+    87.969 days. The Earth, at 23.9345 h and 365.256 days, keeps no step.
     """
     moon, mercury, home = (_NASA + n + "fact.html" for n in ("moon", "mercury", "earth"))
     turn, orbit = measured("655.720(1) h", moon), measured("27.3217(1) day", moon)

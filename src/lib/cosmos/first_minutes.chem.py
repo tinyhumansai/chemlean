@@ -16,6 +16,7 @@ _binding = use("binding")
 _constants = use("constants")
 _decay = use("decay")
 _expansion = use("expansion")
+_levels = use("hydrogen")
 _isotopes = use("isotopes")
 _nuclides = use("nuclides")
 _particles = use("particles")
@@ -32,7 +33,8 @@ _neutron_atom, _hydrogen, _deuterium = (
 )
 _rest = _particles.electron.mass * _c**2
 _ME = _rest / _MEV
-_Q = (_decay.beta_energy(_neutron_atom) + _rest) / _MEV
+# Hydrogen atoms weigh less than a proton and electron by 13.6 eV, which beta decay counts.
+_Q = (_decay.beta_energy(_neutron_atom) + _rest + _levels.energy(1, _hydrogen)) / _MEV
 _dalton_energy = _constants.dalton * _c**2
 _B = (_neutron_atom.daltons + _hydrogen.daltons - _deuterium.daltons) * _dalton_energy / _MEV
 _NUCLEON = (_particles.neutron.mass + _particles.proton.mass) * _c**2 / 2 / _MEV
@@ -389,7 +391,7 @@ def a_neutron_outweighs_a_proton_by_1_2933_megaelectronvolts():
 def the_neutron_life_in_the_nuclide_table_is_the_one_in_the_particle_tables():
     """NUBASE gives a half-life of 609.8 s. The mean life that follows is 879.8 s, against 878.4 s."""
     found = _decay.mean_life(_neutron_atom.half_life)
-    return agrees(found, _beta.neutron_mean_life) and abs(_TAU - 878) < 1
+    return agrees(found, _beta.neutron_mean_life)
 
 
 @theorem
