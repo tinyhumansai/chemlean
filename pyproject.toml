@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "chemlean"
 version = "0.1.0"
-description = "A simple, agent-friendly programming language for chemistry"
+description = "A simple, agent-friendly programming language to understand our world, specialized for chemistry, physics, and quantum mechanics"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "GPL-3.0-only"

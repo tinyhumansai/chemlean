@@ -1,9 +1,11 @@
 # Chemlean
 
-A simple programming language for chemistry that both people and AI agents can
-write. You define species and reactions, state theorems about them, and the checker
-rejects whatever does not hold. Programs are ordinary Python files whose names end in
-`.chem.py`.
+**A simple, agent-friendly programming language to understand our world.**
+Specialized for chemistry, physics, and quantum mechanics.
+
+You define things such as reactions and quantities, build on the laws of nature, and
+state theorems. The checker rejects whatever does not hold. Programs are ordinary Python
+files whose names end in `.chem.py`.
 
 Documentation: <https://tinyhumansai.github.io/chemlean/>
 
@@ -55,7 +57,7 @@ say. [`examples/`](examples) has complete programs.
 
 ## The laws of nature
 
-[`lib/`](lib) states the rules chemistry rests on, in the language itself: conservation,
+[`lib/`](lib) states rules the world runs on, in the language itself: conservation,
 gases, thermodynamics, equilibrium, electrochemistry, mechanics, and light. Build on them
 with `use`:
 
