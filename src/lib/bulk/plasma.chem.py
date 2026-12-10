@@ -549,11 +549,43 @@ def lawson_needs_3_times_10_to_the_21_at_the_tabulated_temperatures():
     helium nucleus, 3.54 MeV, comes from the masses of deuterium, tritium, helium and the neutron.
     Forgetting that half the ions are tritium would make it 4 times more.
     """
+    unit = quantity("1 keV s m^-3")
     needs = [
         ignition_product(quantity(t), quantity(r)) * quantity(t)
         for t, r in (("10 keV", "1.1e-16 cm^3/s"), ("20 keV", "4.2e-16 cm^3/s"))
     ]
-    unit = quantity("1 keV s m^-3")
-    return all(
-        abs(x / (3e21 * unit if False else exact("3e21") * unit) - 1) < exact("0.1") for x in needs
-    ) and quantity("3.53 MeV") < alpha_energy() < quantity("3.55 MeV")
+    return all(abs(x / (exact("3e21") * unit) - 1) < exact("0.1") for x in needs) and (
+        quantity("3.53 MeV") < alpha_energy() < quantity("3.55 MeV")
+    )
+
+
+@theorem
+def jet_made_a_third_of_what_ignition_needs():
+    """The record JET discharge had 8.7e20 keV s/m^3 (the paper), and JT-60 1.53e21 (Wikipedia).
+
+    At 28 keV the table gives a reactivity somewhere from 4.2e-22 (20 keV) to 8.7e-22 (50 keV)
+    m^3/s, and the need is at least 3e21 even with the larger. Both machines are below it.
+    Tokamaks were not designed to ignite, and these are fusion gains well below 1.
+    """
+    unit = quantity("1 m^3/s")
+    reactivity = Quantity.bounded(exact("6.45e-22") * unit.value, unit.dimension, exact("2.25e-22"))
+    density, temperature = _JET_FUEL, _JET_ION_TEMPERATURE
+    needed = ignition_product(temperature, reactivity) * temperature
+    held = _JET_TRIPLE_PRODUCT
+    return (
+        needed > exact("3e21") * quantity("1 keV s m^-3") * exact("0.99")
+        and held < needed / 2
+        and not lawson_criterion(True, density, temperature, quantity("0.94 s"), reactivity)
+        and lawson_criterion(False, density, temperature, quantity("0.94 s"), reactivity)
+        and lawson_criterion(
+            True,
+            quantity("1e20 m^-3"),
+            quantity("10 keV"),
+            quantity("5 s"),
+            quantity("1.1e-22 m^3/s"),
+        )
+        and not lawson_criterion.applies(
+            True, density, quantity("500 eV"), quantity("1 s"), reactivity
+        )
+        and quantity("1.53e21 keV s m^-3") < needed
+    )
