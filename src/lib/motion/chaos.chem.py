@@ -472,3 +472,38 @@ def small_swings_have_the_period_of_a_single_pendulum_over_a_root():
     one = double_pendulum(swing, swing * root, quarter, exact("0.01"))[0]
     half = double_pendulum(swing, swing * root, quarter * 2, exact("0.01"))[0]
     return abs(one) < swing / 100000 and abs(half + swing) < swing / 1000
+
+
+@theorem
+def a_pendulum_asked_for_nonsense_is_refused_with_a_message():
+    """A step of 0 used to be a bare ZeroDivisionError, a negative step or time gave back the
+    start, a step of 50 gave 1e100, and a quantity was an AttributeError. Each is refused now."""
+    start, time = exact("0.1"), exact(1)
+    refused = 0
+    for call in (
+        lambda: double_pendulum(start, start, time, exact(0)),
+        lambda: double_pendulum(start, start, time, exact("-0.01")),
+        lambda: double_pendulum(start, start, -time, exact("0.01")),
+        lambda: double_pendulum(start, start, time, exact(50)),
+        lambda: double_pendulum(start, start, time, exact("0.06")),
+        lambda: double_pendulum(quantity("0.1 rad"), start, time, exact("0.01")),
+        lambda: double_pendulum(start, start, quantity("1 s"), exact("0.01")),
+        lambda: gap_history(start, start, _NUDGE, 1, 1, exact(0)),
+        lambda: gap_history(start, start, _NUDGE, 1, 0, exact("0.01")),
+        lambda: cycle_exponent(exact(5), exact("0.3"), 2),
+        lambda: cycle_exponent(exact(4), exact("1/2"), 1),
+        lambda: cycle_exponent(exact(4), exact("0.3"), 0),
+    ):
+        try:
+            call()
+        except ChemError:
+            refused += 1
+    return (
+        refused == 12
+        and not steps_to_part.applies(exact(0), exact(1) / 64)
+        and not steps_to_part.applies(-exact(1) / 2**40, exact(1) / 64)
+        and steps_to_part.applies(exact(1) / 2**40, exact(1) / 64)
+        and not grows_exponentially.applies(exact(0), exact("0.005"), 1, 1)
+        and not grows_exponentially.applies(exact("0.001"), exact("0.005"), -1, 1)
+        and double_pendulum(start, start, time, exact("0.05"))[2] != 0
+    )
