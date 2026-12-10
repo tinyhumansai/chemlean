@@ -98,14 +98,28 @@ _LEANING = exact("0.8")  # The exponent of the d functions of carbon, nitrogen, 
 _LEANING_HYDROGEN = exact("1.1")  # The same for the p functions of hydrogen, in 6-31G**.
 
 
+# The widest set, 6-31+G(2df,p). For each atom, one far-reaching s and p, as in 6-31+G (Clark,
+# Chandrasekhar, Spitznagel, and Schleyer, J. Comput. Chem. 4, 294 (1983)), two sizes of d, and one
+# f, as in 6-31G(2df,p) (Frisch, Pople, and Binkley, J. Chem. Phys. 80, 3265 (1984)). Both are in
+# version 0.12 of the Basis Set Exchange. Hydrogen keeps the p functions of 6-31G**.
+_WIDE = {
+    C: ("0.0438", ("1.252", "0.313"), "0.8"),
+    N: ("0.0639", ("1.826", "0.4565"), "1"),
+    O: ("0.0845", ("2.584", "0.646"), "1.4"),
+}
+
+
 @_remembered(maxsize=256)
-def brought(atom, place, rich=False, leaning=False):
+def brought(atom, place, rich=False, leaning=False, wide=False):
     """The orbitals that an atom brings: those of its filled and its outer shells, or more.
 
-    `leaning` adds p functions to the rich orbitals of hydrogen, so that its cloud can lean too. An
+    `leaning` adds p functions to the rich orbitals of hydrogen, so that its cloud can lean too.
+    `wide` is for carbon, nitrogen, and oxygen more than twice as many as `rich`. An
     atom that stays where it was brings the very same ones again. `gaussian_orbitals` then remembers
     what it worked out for them.
     """
+    if wide:
+        return _brought_wide(atom, place)
     if leaning and not rich:
         raise ChemError("only the rich orbitals have functions that lean")
     if atom not in (_RICH if rich else _EXPONENTS):
@@ -126,18 +140,38 @@ def brought(atom, place, rich=False, leaning=False):
     return shells
 
 
+def _brought_wide(atom, place):
+    """The rich orbitals, with others in place of the d functions, and leaning hydrogen."""
+    shells = brought(atom, place, rich=True, leaning=True)
+    if atom not in _WIDE:
+        return shells
+    far, sizes, turned = _WIDE[atom]
+    return [
+        *shells[:-1],
+        _gaussians.Shell(place, [exact(far)], [1], [1]),
+        *(_gaussians.Shell(place, [exact(size)], d=[1]) for size in sizes),
+        # A function may have any size, as the state decides how much of it to take. With 1 here,
+        # x^3 would have size 15, and pushes would be too large for `tensors`.
+        _gaussians.Shell(place, [exact(turned)], f=[exact("0.25")]),
+    ]
+
+
 class Molecule:
     """The best state found for electrons around nuclei that stand still."""
 
     # How much of the exchange between orbitals counts. `density_functionals` takes less.
     exchange = 1
 
-    def __init__(self, atoms, charge=0, unpaired=0, rich=False, leaning=False, rounds=200):
+    def __init__(
+        self, atoms, charge=0, unpaired=0, rich=False, leaning=False, wide=False, rounds=200
+    ):
         """`atoms` lists pairs of an element and its place (x, y, z).
 
         `unpaired` is how many more electrons have spin up than down. `rich` gives each atom
         more orbitals to mix, which costs more time and gives a lower energy. `leaning` adds more
-        to hydrogen, which matters wherever hydrogen changes partners.
+        to hydrogen, which matters wherever hydrogen changes partners. `wide` has all of these and
+        more for carbon, nitrogen, and oxygen: a cloud that reaches far out, two sizes of d, and f.
+        That is 35 functions instead of 15 for each, so carbon dioxide takes over a minute.
 
         It is an error if the electrons do not settle within this many `rounds`. Most take about 10,
         and the atoms of CO at 4 Bohr radii take 19.
@@ -149,14 +183,15 @@ class Molecule:
         """
         if not (isinstance(charge, int) and isinstance(unpaired, int)):
             raise ChemError("a charge and a number of unpaired electrons are whole numbers")
-        self.rich = rich
+        # `density_functionals` was compared with measurements in the rich set, and not in others.
+        self.rich = rich and not wide
         self.atoms = [(atom, tuple(place)) for atom, place in atoms]
         self.protons = [_isotopes.atomic_number(atom) for atom, _ in self.atoms]
         electrons = sum(self.protons) - charge
         if (electrons - unpaired) % 2 or not 0 <= unpaired <= electrons:
             raise ChemError(f"{electrons} electrons cannot leave {unpaired} unpaired")
         self.filled = ((electrons + unpaired) // 2, (electrons - unpaired) // 2)
-        shells = [brought(atom, place, rich, leaning) for atom, place in self.atoms]
+        shells = [brought(atom, place, rich, leaning, wide) for atom, place in self.atoms]
         self.owner = [i for i, some in enumerate(shells) for shell in some for _ in shell.kinds]
         nuclei = [(z, place) for z, (_, place) in zip(self.protons, self.atoms, strict=True)]
         self.integrals = _gaussians.Integrals([x for some in shells for x in some], nuclei)
@@ -259,27 +294,55 @@ class Molecule:
         columns = [[shape[i] for shape in shapes] for i in range(self.integrals.count)]
         return [[sum(map(int.__mul__, x, y)) >> _BITS for y in columns] for x in columns]
 
+    def _sides(self):
+        """The functions in groups that never mix, as a plane through all nuclei tells them apart.
+
+        Turning left into right at such a plane changes nothing in the molecule. Functions with an
+        odd power of x then change their sign, and the others do not. So no energy connects the
+        two, and orbitals are of one kind or the other.
+        """
+        shells = self.integrals.shells
+        flat = [len({shell.place[axis] for shell in shells}) == 1 for axis in range(3)]
+        groups = {}
+        for i, kind in enumerate(kind for shell in shells for kind in shell.kinds):
+            key = tuple(power % 2 for power, same in zip(kind, flat, strict=True) if same)
+            groups.setdefault(key, []).append(i)
+        return list(groups.values())
+
     def _fields(self, clouds):
         """The energy of one electron among all others, between its functions, for each spin."""
         table, size = self.integrals, range(self.integrals.count)
-        both = [x + y for p, q in zip(*clouds, strict=True) for x, y in zip(p, q, strict=True)]
-        flat = [0] * len(table.pushes)
-        for i in size:
-            for j in size:
-                flat[table.pair[i][j]] += both[i * len(size) + j]
-        push = [sum(map(int.__mul__, row, flat)) >> _BITS for row in table.pushes]
+        # A cloud never mixes functions of two sides, and nor does a field: see `_sides`.
+        alike = self._sides()
+        flat = {}
+        for some in alike:
+            for i in some:
+                for j in some:
+                    place = table.pair[i][j]
+                    flat[place] = flat.get(place, 0) + clouds[0][i][j] + clouds[1][i][j]
+        among, amounts = _itemgetter(*flat, 0), [*flat.values(), 0]
+        push = {
+            place: sum(map(int.__mul__, among(table.pushes[place]), amounts)) >> _BITS
+            for place in flat
+        }
         # One more place than needed, so that the getter always returns a list. It is not used.
-        spots = [_itemgetter(*row, 0) for row in table.pair]
+        spots = [[_itemgetter(*(row[k] for k in some), 0) for row in table.pair] for some in alike]
+        side = {i: number for number, some in enumerate(alike) for i in some}
+        kinds = alike if self.exchange else []  # Without exchange there is nothing to add up.
         fields = []
         for cloud in clouds[: 1 if self.filled[0] == self.filled[1] else 2]:
             field = [[0] * len(size) for _ in size]
+            near = [[[cloud[k][m] for m in some] for k in some] for some in alike]
             for i in size:
-                rows = [table.pushes[table.pair[i][k]] for k in size] if self.exchange else []
-                for j in range(i + 1):
+                rows = [[table.pushes[table.pair[i][k]] for k in some] for some in kinds]
+                for j in alike[side[i]]:
+                    if j > i:
+                        break
                     # Electrons with equal spins keep apart, which lowers their energy.
                     apart = sum(
-                        sum(map(int.__mul__, some, spots[j](row))) >> _BITS
-                        for some, row in zip(cloud, rows, strict=False)
+                        sum(map(int.__mul__, shares, spots[number][j](row))) >> _BITS
+                        for number in range(len(kinds))
+                        for shares, row in zip(near[number], rows[number], strict=True)
                     )
                     value = table.energies[i][j] + push[table.pair[i][j]]
                     field[i][j] = field[j][i] = value - round(apart * self.exchange)
