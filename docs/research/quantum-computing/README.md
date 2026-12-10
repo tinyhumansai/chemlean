@@ -9,7 +9,7 @@ like as first-class values, what can be exact, what must be bounded, and when a 
 system can be simulated efficiently on an ordinary computer.
 
 Companion pages go deeper: [`history-and-types.md`](history-and-types.md) (early languages,
-linear types, verification), [`simulation-and-exactness.md`](simulation-and-exactness.md)
+the circuit SDKs, IRs, linear types, verification), [`simulation-and-exactness.md`](simulation-and-exactness.md)
 (exact rings, efficient classical simulation, Bell and contextuality checks), and
 [`chemistry.md`](chemistry.md) (FeMoco and P450 estimates to late 2026, experiments).
 
@@ -238,15 +238,8 @@ PyZX rewrites ZX-diagrams, a graphical calculus of linear maps between qubits th
 complete for Clifford+T
 ([Jeandel et al. 2018](https://doi.org/10.1145/3209108.3209131)), and is the strongest of
 these tools at cutting T gates, though in VOQC's later benchmark it increased total gate
-count on 26 of 35 circuits ([Hietala et al. 2023](https://doi.org/10.1145/3604630)).
-
-```python
-import pyzx as zx
-circuit = zx.generate.cliffordT(qubit_amount, gate_count)
-zx.simplify.full_reduce(circuit)
-```
-
-(From the [PyZX README](https://github.com/zxcalc/pyzx); the README's comments are omitted.)
+count on 26 of 35 circuits ([Hietala et al. 2023](https://doi.org/10.1145/3604630)). Its
+README's example is `zx.simplify.full_reduce(circuit)` on a random Clifford+T circuit.
 
 **Right.** Rewrites are data that can be checked once and applied many times; a cost model
 chooses among equal circuits. ZX shows that a small set of equations can be complete for a
@@ -336,8 +329,7 @@ jw_operator = jordan_wigner(fermion_operator)
 jw_spectrum = eigenspectrum(jw_operator)
 ```
 
-PennyLane, Qiskit Nature, Qualtran and Microsoft's resource estimator sit on the same idea.
-The resource estimates and experiments are in [`chemistry.md`](chemistry.md).
+PennyLane, Qiskit Nature and Qualtran rest on the same idea; see [`chemistry.md`](chemistry.md).
 
 **Right.** Operators as sparse sums of terms, keyed by exact symbolic labels such as `'2^ 0'`.
 The mapping from fermions to qubits is a function with a checkable property: it preserves
@@ -345,13 +337,6 @@ the spectrum.
 
 **Stopped.** Coefficients are floats (`3.17`, `1. + 2.j`), and the spectrum is computed in
 floating point. Nothing records where a coefficient came from or how accurate it is.
-
-### Briefly
-
-Qiskit, Cirq, Braket, Quil, Q#, QIR, Catalyst, CUDA-Q and Tower are covered in
-[`history-and-types.md`](history-and-types.md), with the early languages (Knill's
-pseudocode, QCL, QPL, Quipper, LIQUi|>). Decision diagrams, tensor networks and QuTiP are in
-[`simulation-and-exactness.md`](simulation-and-exactness.md).
 
 ## What Chemlean should take
 
@@ -448,19 +433,16 @@ circuit's matrix, recomputed in the exact ring, equals the source's. That is Che
 
 ### What not to copy
 
-- **Floating-point amplitudes.** Every mainstream SDK uses complex128. The verified tools
-  work around it with symbolic matrices; Chemlean should not adopt it.
-- **Probabilistic equivalence checks as proof.** QUESO's polynomial identity filter is
-  sound with high probability. A theorem in Chemlean is a fact, so an equivalence must be
-  checked exactly, or the result labelled as a test.
+- **Floating-point amplitudes**, which every mainstream SDK uses.
+- **Probabilistic equivalence checks as proof.** QUESO's filter is right with high
+  probability; a Chemlean theorem must be checked exactly, or labelled a test.
 - **Linear types for descriptions.** A State value is mathematics; reusing it is not
   cloning. Linear types (QPL, Guppy) matter only if Chemlean writes programs that run on
   qubits. If it ever does, Guppy shows the check can be a static pass over the source, which
   fits ADR 0002 better than relying on Python's types, the trap Quipper fell into.
-- **Pulse-level and vendor-specific formats** as anything but a plug-in. They change faster
-  than a language should.
-- **Promises of chemical advantage.** Library programs that cite resource estimates should
-  treat them as claims with sources, like `measured`, and say what they assume.
+- **Pulse-level and vendor formats**, except as plug-ins: they change faster than a language.
+- **Promises of chemical advantage.** Cite resource estimates as claims with sources and
+  assumptions, the way `measured` cites a measurement.
 
 ### Conflicts with current rules
 
@@ -474,11 +456,10 @@ circuit's matrix, recomputed in the exact ring, equals the source's. That is Che
 
 ## Open questions
 
-- **Does exact cyclotomic arithmetic stay fast enough?** Coefficients grow under repeated
-  multiplication, and states on n qubits have 2^n entries. No source here measures exact
-  ring arithmetic against floats at Chemlean's scale.
-- **Which roots of unity?** Z[1/√2, i] covers Clifford+T. Rotations by other angles need
-  other cyclotomic fields or bounds. Whether one field per program is enough is open.
+- **Is exact cyclotomic arithmetic fast enough?** Coefficients grow, and n qubits need 2^n
+  entries. No source here measures exact ring arithmetic against floats at this scale.
+- **Which roots of unity?** Z[1/√2, i] covers Clifford+T; other angles need other fields or
+  bounds. Whether one field per program is enough is open.
 - **Mixed states.** The `superposition` program's "recorded" rule is decoherence. Whether
   density matrices and channels should be values, and how to bound errors through them, is
   not settled by any language reviewed here; QuTiP does it in floating point.
@@ -486,8 +467,8 @@ circuit's matrix, recomputed in the exact ring, equals the source's. That is Che
   exist in the algorithms literature, but no language reviewed here attaches them to values.
 - **Analog targets.** There is no shared format for Hamiltonian programs on analog machines;
   SimuQ's instruction sets are the closest proposal and are not maintained.
-- **Measurement.** The literature offers the Born rule and collapse as rules, not
-  explanations; the library must state them as laws without pretending otherwise.
+- **Measurement.** The Born rule and collapse are rules, not explanations, and the library
+  must state them as laws without pretending otherwise.
 
 ## Sources
 
