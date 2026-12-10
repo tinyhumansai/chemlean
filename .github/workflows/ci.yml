@@ -48,6 +48,28 @@ jobs:
 
       - run: uv run mypy
 
-      - run: uv run pytest ${{ matrix.coverage }}
+      # One process for each core. Each checks the library programs that its own tests need.
+      - run: uv run pytest -n auto --dist worksteal ${{ matrix.coverage }}
+
+  # Every program, as a user would check it. This takes minutes and needs nothing from the tests, so
+  # it runs beside them.
+  programs:
+    name: Programs on ${{ matrix.python }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.14"]
+    env:
+      UV_PYTHON: ${{ matrix.python }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        run: pipx install uv
+
+      - run: uv sync --locked
 
       - run: uv run chemlean src/lib examples

@@ -64,6 +64,10 @@ uv run pytest --cov=chemlean
 uv run chemlean src/lib examples
 ```
 
+The tests take several minutes on one core. `uv run pytest -n 4 --dist worksteal` runs the same ones
+on four, as CI does. More than that helps little, since each process checks the library programs that
+its tests need.
+
 The site is a Vite app. It imports `docs/`, `examples/`, and `src/lib/` directly, so edit those
 rather than copying them. Pages for laws and theorems are made from their names and docstrings.
 Programs on the site are checked in the browser by Chemlean itself, on Pyodide. The build writes
