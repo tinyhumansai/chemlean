@@ -15,10 +15,10 @@ dependencies = []
 keywords = ["chemistry", "physics", "quantum mechanics", "agents", "language"]
 
 [tool.hatch.build.targets.sdist]
-include = ["/src", "/lib", "/examples", "/tests", "/docs", "/uv.lock"]
+include = ["/src", "/examples", "/tests", "/docs", "/uv.lock"]
 
 [tool.hatch.build.targets.wheel.force-include]
-"lib" = "chemlean/lib"
+"src/lib" = "chemlean/lib"
 
 [project.scripts]
 chemlean = "chemlean.cli:main"
@@ -47,10 +47,10 @@ ignore = ["D105"]
 
 [tool.mypy]
 strict = true
-files = ["src", "tests"]
+files = ["src/chemlean", "tests"]
 
 [tool.pytest.ini_options]
-testpaths = ["src", "tests"]
+testpaths = ["src/chemlean", "tests"]
 addopts = "--doctest-modules"
 
 [tool.coverage.report]

@@ -88,7 +88,7 @@ say. [`examples/`](https://github.com/tinyhumansai/chemlean/blob/main/examples) 
 
 ## The laws of nature
 
-[`lib/`](https://github.com/tinyhumansai/chemlean/blob/main/lib) describes the physical world in the language itself, in 42 programs:
+[`src/lib/`](https://github.com/tinyhumansai/chemlean/blob/main/src/lib) describes the physical world in the language itself, in 42 programs:
 particles, quantum mechanics, nuclei, atoms, chemistry, matter in bulk, fields, motion, and
 the cosmos. Build on them with `use`:
 

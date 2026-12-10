@@ -8,7 +8,7 @@
 - theorems and assertions checked by exact computation
 - quantities with checked units, and programs that build on other programs
 - measured numbers, roots, exponentials, and waves, with guaranteed error bounds
-- `lib/`: the physical world from particles to the cosmos, as laid out in the
+- `src/lib/`: the physical world from particles to the cosmos, as laid out in the
   [map of the world](docs/specs/world.md)
 - twelve experiments as programs, starting with the double slit
 - molecular shapes and bond energies around one central atom; states of matter; rates and

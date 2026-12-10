@@ -19,7 +19,7 @@ and gravity have not been unified.
   states its range and names the deeper theory it must agree with inside that range.
 - A program goes on the map before it is written, and experiments wait until every program
   they need is defined.
-- Laws stay in `lib/`. The language in `src/` gains only words that many laws need.
+- Laws stay in `src/lib/`. The language in `src/chemlean/` gains only words that many laws need.
 - The package keeps the name Chemlean.
 
 ## Consequences

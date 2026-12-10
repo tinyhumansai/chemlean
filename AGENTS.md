@@ -26,7 +26,7 @@ src/chemlean/
 ├── library.py      # `use`: one program building on another
 ├── cli.py          # the `chemlean` command
 └── errors.py       # ChemError and TheoremError
-lib/                # the laws of nature, written in the language, one folder per layer
+src/lib/            # the laws of nature, written in the language, one folder per layer
 tests/              # one file per area
 examples/           # complete programs, checked in CI; experiments/ runs the library
 docs/specs/, docs/adr/
@@ -42,7 +42,7 @@ uv run ruff format --check .
 uv run ruff check .
 uv run mypy
 uv run pytest --cov=chemlean
-uv run chemlean lib examples
+uv run chemlean src/lib examples
 ```
 
 The site is a Vite app. It imports `docs/specs/language.md` and `examples/` directly,
@@ -65,7 +65,7 @@ Never skip, ignore, or delete a failing test to make a command pass.
   before returning it. Keep that check.
 - **Reject, do not guess.** Unreadable or unknown input raises `ChemError` with a
   message that says what to change.
-- **Laws belong in `lib/`,** not in `src/`. Each has a docstring that says what it claims
+- **Laws belong in `src/lib/`,** not in `src/chemlean/`. Each has a docstring that says what it claims
   and, if it is an approximation, when it holds. Each program proves a theorem or two
   against known values, and says where measured numbers come from.
 - **Map first.** A library program has a row in `docs/specs/world.md` before it is written.

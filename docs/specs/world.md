@@ -2,7 +2,7 @@
 
 - **Status:** Accepted. Every row is defined.
 
-This is the map of the physical world that [`lib/`](../../lib) describes. It says what
+This is the map of the physical world that [`src/lib/`](../../src/lib) describes. It says what
 exists, what each theory claims, where each theory stops working, and which deeper theory
 takes over there. The map comes first: a program is added here before it is written.
 
@@ -22,7 +22,7 @@ row below is one program in the library, and has:
 Each approximate theory has a theorem that builds on its deeper theory, where the library
 has both. A test checks that the two programs are linked. Where a range can be computed, using a law outside it is an error.
 
-Each section is a folder in `lib/`. Bring a program in by name alone, as in `use("gases")`.
+Each section is a folder in `src/lib/`. Bring a program in by name alone, as in `use("gases")`.
 Names are unique across the library.
 
 ## Foundations
