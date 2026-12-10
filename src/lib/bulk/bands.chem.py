@@ -368,9 +368,7 @@ def _doped_but_not_crowded(
 ):
     """Both sides hold more than 500 n_i dopants, and the donors are fewer than a twentieth of the
     states of the conduction band and the acceptors of the valence band."""
-    if not _above_zero(
-        temperature, intrinsic, electron_states, hole_states, acceptors, donors
-    ):
+    if not _above_zero(temperature, intrinsic, electron_states, hole_states, acceptors, donors):
         return False
     return (
         min(middle(acceptors), middle(donors)) > 500 * middle(intrinsic)
@@ -615,7 +613,7 @@ def carriers_rise_with_temperature_as_fitted_to_measurements_from_250_to_340_kel
 
 @theorem
 def doping_sets_one_carrier_and_the_mass_action_law_the_other():
-    ni, states = _silicon_density(_room), _silicon_states(_room)[1]
+    ni, (nc, nv) = _silicon_density(_room), _silicon_states(_room)
     donors, acceptors, heavy = (
         quantity("1e16 cm^-3"),
         quantity("1e17 cm^-3"),
@@ -624,13 +622,14 @@ def doping_sets_one_carrier_and_the_mass_action_law_the_other():
     electrons = doped_electrons(donors, 0 * donors, ni)
     return (
         abs(electrons / donors - 1) < exact("1e-9")
-        and mass_action(electrons, ni**2 / electrons, ni, states)
+        and mass_action(electrons, ni**2 / electrons, ni, nc, nv)
         and ni**2 / electrons < ni / 1000
         and doped_electrons(donors, acceptors, ni) < ni / 1000
         and agrees(doped_electrons(ni, 0 * ni, ni) - ni**2 / doped_electrons(ni, 0 * ni, ni), ni)
         and agrees(doped_electrons(ni, 0 * ni, ni), ni * (1 + sqrt(5)) / 2)
-        and not mass_action(electrons, ni, ni, states)
-        and not mass_action.applies(heavy, ni**2 / heavy, ni, states)
+        and not mass_action(electrons, ni, ni, nc, nv)
+        and not mass_action.applies(heavy, ni**2 / heavy, ni, nc, nv)
+        and not mass_action.applies(ni**2 / heavy, heavy, ni, nc, nv)
     )
 
 
@@ -639,10 +638,10 @@ def the_step_across_a_silicon_junction_is_below_the_gap():
     ni, (nc, nv), gap = _silicon_density(_room), _silicon_states(_room), silicon_gap(_room)
     step = junction_step.raw(_room, _P, _N, nc, nv, gap)
     return (
-        junction_voltage(step, _room, _P, _N, ni, nv)
-        and not junction_voltage(gap / _e, _room, _P, _N, ni, nv)
-        and not junction_voltage.applies(step, _room, 1000 * _P, _N, ni, nv)
-        and not junction_voltage.applies(step, _room, _N / 100000, _N, ni, nv)
+        junction_voltage(step, _room, _P, _N, ni, nc, nv)
+        and not junction_voltage(gap / _e, _room, _P, _N, ni, nc, nv)
+        and not junction_voltage.applies(step, _room, 1000 * _P, _N, ni, nc, nv)
+        and not junction_voltage.applies(step, _room, _N / 100000, _N, ni, nc, nv)
         and quantity("0.6 V") < step < gap / _e
         and junction_step.applies(_room, _P, _N, nc, nv, gap)
         and not junction_step.applies(_room, _N / 1000000, _N, nc, nv, gap)
@@ -748,5 +747,7 @@ def a_range_is_false_for_a_spacing_hop_or_temperature_that_is_not_above_zero():
         and not band_states.applies(0 * _electron.mass, _room)
         and not shockley.applies(0, quantity("1 pA"), voltages[0], -_room, quantity("0.7 V"))
         and not shockley.applies(0, 0 * quantity("1 pA"), voltages[0], _room, quantity("0.7 V"))
-        and not mass_action.applies(-voltages[2], voltages[3], voltages[3], voltages[2] * 100)
+        and not mass_action.applies(
+            -voltages[2], voltages[3], voltages[3], voltages[2] * 100, voltages[2] * 100
+        )
     )
