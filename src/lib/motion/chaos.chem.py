@@ -6,10 +6,11 @@ regular, large ones chaotic. Both are followed in whole numbers rounded after ev
 exact fractions would double in length each time. A path here is the path of the rounded rule, not
 of the true one: its rounding error doubles each step like any other doubt, so a logistic path at
 r = 4 (rounded at 10^-60, about 2^-199) has left the true path after about 200 steps, and a
-pendulum path leaves its true one once its own gap is about 1. Every claim below compares two
-paths of the same rounded rule that start far apart compared with the rounding, uses cycles that
-come back to the same point before the doubt grows, or is exact. The weather is the same sum with no numbers: a doubt that keeps doubling is
-spent after a while, and a better start buys only a little more time.
+pendulum path leaves its true one once the error of its steps has grown to about 1. Every claim
+below compares two paths of the same rounded rule that start far apart compared with the
+rounding, uses cycles that come back to the same point before the doubt grows, or is exact. The
+weather is the same sum with no numbers: a doubt that keeps doubling is spent after a while, and a
+better start buys only a little more time.
 """
 
 from chemlean import *
