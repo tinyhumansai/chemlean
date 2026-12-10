@@ -74,10 +74,12 @@ def matter(neutron_cost, neutron_slope, stiffness=usual_stiffness):
     )
 
 
-# The two ends of what nuclei allow, and the middle. The two numbers go up and down together.
-soft = matter(measured("30.2(1) MeV", _LOPSIDED), measured("35(1) MeV", _LOPSIDED))
-usual = matter(measured("32.0(1) MeV", _LOPSIDED), measured("52(1) MeV", _LOPSIDED))
-stiff = matter(measured("33.7(1) MeV", _LOPSIDED), measured("70(1) MeV", _LOPSIDED))
+# The two ends of what nuclei allow, which the paper gives without an error of their own, so each has
+# a 1 in its last digit. The two numbers of a row go up and down together.
+_low = measured("30.2(1) MeV", _LOPSIDED), measured("35(1) MeV", _LOPSIDED)
+_high = measured("33.7(1) MeV", _LOPSIDED), measured("70(1) MeV", _LOPSIDED)
+soft, stiff = matter(*_low), matter(*_high)
+usual = matter(*((one + other) / 2 for one, other in zip(_low, _high, strict=True)))
 
 
 def energy(made, crowd, protons=0):
@@ -123,13 +125,13 @@ def proton_share(made, crowd):
     up from the lowest state, until one more costs as much as it frees. Muons are left out.
     """
     crowd = _middle(crowd)
-    edge = _hbar * _c * _middle(_calculus.root(1)) / _MEV
+    edge = _middle(_hbar * _c / _MEV / quantity("1 fm"))
 
     def frees(share):
         step = exact("1/10000")
         gain = (energy(made, crowd, share - step) - energy(made, crowd, share + step)) / (2 * step)
         count = 3 * pi**2 * made.density * crowd * share * quantity("1 fm^3")
-        electron = edge / quantity("1 fm") * _power(count, exact("1/3"))
+        electron = edge * _power(count, exact("1/3"))
         return _middle(gain - electron) > 0
 
     low, high = exact("1/5000"), exact("1/2") - exact("1/5000")
@@ -149,3 +151,84 @@ def sound_is_slower_than_light(made, crowd):
     has stopped describing anything. So this says how far it can be used at most.
     """
     return sound_speed_squared(made, crowd) < 1
+
+
+@theorem
+def equal_numbers_rest_at_the_density_of_nuclei():
+    """The formula gives back the three numbers of even matter: where it rests, how deep, how hard.
+
+    The slope and the curve are worked out from `energy` by `calculus`, which knows no formula here.
+    """
+
+    def even(crowd):
+        return energy(usual, crowd, exact("1/2"))
+
+    flat = _calculus.slope(even, exact(1))
+    curve = _calculus.slope(lambda x: _calculus.slope(even, x), exact(1))
+    return (
+        abs(flat) < exact("0.001")
+        and agrees(-even(exact(1)) * _MEV, usual_binding)
+        and agrees(9 * curve * _MEV, usual_stiffness)
+    )
+
+
+@theorem
+def the_push_is_the_slope_of_the_energy():
+    """For neutrons alone, at the usual density and at four times that."""
+
+    def holds(crowd):
+        by_slope = crowd * _calculus.slope(lambda x: energy(usual, x), crowd)
+        return abs(by_slope / neutron_push(usual, crowd) - 1) < exact("0.0001")
+
+    return holds(exact(1)) and holds(exact(4))
+
+
+@theorem
+def the_drop_formula_found_the_same_binding():
+    """Its first number, for a nucleus without surface or charge, is 15.75 MeV per nucleon.
+
+    It was fitted to the masses of nuclei, as this was, so the two are not fully independent.
+    """
+    many, large = exact(10) ** 12, exact(10) ** 12 // 2
+    # Without the charge, which would tear such a lump apart, and with next to no surface.
+    charge = exact("0.711") * large * (large - 1) / _power(many, exact("1/3")) * _MEV
+    return agrees((_binding.estimated_binding(large, many) + charge) / many, usual_binding)
+
+
+@theorem
+def neutrons_alone_never_hold_together():
+    """They push back at every density tried, so there is no nucleus of neutrons only.
+
+    What holds a neutron star together is gravity.
+    """
+    return all(
+        neutron_push(made, exact(n) / 10) > 0
+        for made in (soft, usual, stiff)
+        for n in (1, 2, 3, 5, 7, 10, 20, 50)
+    )
+
+
+@theorem
+def the_force_first_helps_squeezing_and_then_resists_it():
+    """Next to neutrons that only avoid each other's states, they push less at half the density of
+    nuclei, and over twice as hard at four times that density."""
+
+    def free(crowd):
+        return 2 * usual.moving * _power(crowd, exact("2/3")) / 3
+
+    thin, dense = exact("1/2"), exact(4)
+    return neutron_push(usual, thin) < free(thin) and (neutron_push(usual, dense) > 2 * free(dense))
+
+
+@theorem
+def one_in_twenty_is_a_proton():
+    """At the density of nuclei. A lone neutron decays, but here the electrons have no room left."""
+    return all(exact("0.03") < proton_share(made, 1) < exact("0.06") for made in (soft, stiff))
+
+
+@theorem
+def the_formula_breaks_down_when_sound_outruns_light():
+    """For stiff matter between 9 and 12 times the density of nuclei."""
+    return sound_is_slower_than_light(stiff, exact(9)) and (
+        not sound_is_slower_than_light(stiff, exact(12))
+    )
