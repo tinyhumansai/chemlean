@@ -537,7 +537,7 @@ def a_diode_passes_ten_times_the_current_for_each_59_millivolts():
         and abs(current(quantity("-0.3 V")) + saturation) < saturation / 1000
         and not shockley(low / quantity("500 ohm"), saturation, low, _room, built_in)
         and not shockley.applies(
-            current((3 * built_in / 2)), saturation, (3 * built_in / 2), _room, built_in
+            current(3 * built_in / 2), saturation, 3 * built_in / 2, _room, built_in
         )
     )
 
