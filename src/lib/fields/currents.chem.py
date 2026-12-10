@@ -35,7 +35,7 @@ def piece_field(current, piece, offset):
     return tuple(scale * x for x in _magnetism.cross(piece, offset))
 
 
-def _near(piece, offset):
+def _near(field, current, piece, offset):
     """The piece is shorter than a tenth of the distance from it to the place."""
     return 10 * _size(piece) < _size(offset)
 
@@ -187,7 +187,7 @@ def _long_coil(current, turns_per_length, radius, length):
     of=_add_up_a_coil,
     when=_long_coil,
     tried=[
-        (_AMPERE, quantity("300 m^-1"), quantity("1 cm"), quantity("10 cm")),
+        (_AMPERE, quantity("300 m^-1"), quantity("5 mm"), quantity("10 cm")),
         (quantity("2 A"), quantity("30 m^-1"), quantity("5 cm"), quantity("1 m")),
     ],
     within=exact("0.01"),
@@ -226,12 +226,7 @@ def _add_up_forces_on_a_loop(current, radius, field):
 def turning_of_loop_about_y(current, radius, field):
     """A loop of current turns about y as its moment crossed with the field says (a flat loop in xy)."""
     moment = moment_of_loop(current, pi * radius**2)
-    return magnetic_torque_value(moment, field)[1]
-
-
-def magnetic_torque_value(moment, field):
-    """The torque on a moment in a field: moment x field."""
-    return _magnetism.cross(moment, field)
+    return _magnetism.cross(moment, field)[1]
 
 
 def _far(current, radius, height):
@@ -273,7 +268,7 @@ def _pair(turns, current, radius, height):
 def a_piece_of_wire_obeys_biot_and_savart():
     """Close to a short piece the field circles it, and a field twice as strong is refused."""
     piece = (quantity("0 m"), quantity("1 mm"), quantity("0 m"))
-    offset = (quantity("1 cm"), quantity("0 m"), quantity("0 m"))
+    offset = (quantity("2 cm"), quantity("0 m"), quantity("0 m"))
     field = piece_field(_AMPERE, piece, offset)
     twice = tuple(2 * f for f in field)
     return biot_savart(field, _AMPERE, piece, offset) and not biot_savart(

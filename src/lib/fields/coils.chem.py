@@ -156,7 +156,7 @@ def _follow_rise(voltage, resistance, inductance, time):
         (quantity("5 V"), quantity("1 kohm"), quantity("50 mH"), quantity("0.2 ms")),
         (quantity("1 V"), quantity("0.5 ohm"), quantity("1 H"), quantity("4 s")),
     ],
-    within=exact("1e-4"),
+    within=exact("1e-5"),
 )
 def current_after_switching_on(voltage, resistance, inductance, time):
     """A coil with a resistor lets the current in slowly, along an exponential."""
@@ -184,8 +184,79 @@ def _follow_swing(start, inductance, capacitance, time):
         (quantity("3 mC"), quantity("2 H"), quantity("50 uF"), quantity("70 ms")),
         (quantity("1 nC"), quantity("1 uH"), quantity("100 pF"), quantity("2 ns")),
     ],
-    within=exact("1e-4"),
+    within=exact("5e-5"),
 )
 def charge_on_swinging_capacitor(start, inductance, capacitance, time):
     """A coil and capacitor pass their charge to and fro, as a cosine."""
     return swinging_charge(start, inductance, capacitance, time)
+
+
+def _follow_alternating(voltage, resistance, inductance, capacitance, frequency):
+    """Switch on a source of peak `voltage` and follow the loop in 100 steps per cycle.
+
+    Kirchhoff's voltage law gives the push on the coil: the source less the resistor's drop and
+    the capacitor's voltage. Faraday's law ties that push to the rate of change of current. Once
+    the start has died away (twenty times 2L/R), the peak is read from the mean square current
+    over one more whole cycle.
+    """
+    step = 1 / frequency / 100
+
+    def rates(time, charge, current):
+        push = (
+            voltage * cos(2 * pi * frequency * time) - resistance * current - charge / capacitance
+        )
+        return current, push / inductance
+
+    time, charge = 0 * _second * _ROUND, 0 * voltage / resistance * _second * _ROUND
+    current = 0 * voltage / resistance * _ROUND
+    settled, total, counted = 40 * inductance / resistance, 0 * current**2, 0
+    while counted < 100:
+        dq, di = rates(time, charge, current)
+        dq2, di2 = rates(time + step, charge + dq * step, current + di * step)
+        if time >= settled:
+            total += current**2
+            counted += 1
+        time += step
+        charge += (dq + dq2) / 2 * step
+        current += (di + di2) / 2 * step
+    return sqrt(2 * total / counted)
+
+
+@reduction(
+    of=_follow_alternating,
+    tried=[
+        (
+            quantity("10 V"),
+            quantity("50 ohm"),
+            quantity("10 mH"),
+            quantity("1 uF"),
+            quantity("1 kHz"),
+        ),
+        (
+            quantity("10 V"),
+            quantity("50 ohm"),
+            quantity("10 mH"),
+            quantity("1 uF"),
+            quantity("1.59 kHz"),
+        ),
+        (
+            quantity("3 V"),
+            quantity("200 ohm"),
+            quantity("0.1 H"),
+            quantity("2 uF"),
+            quantity("300 Hz"),
+        ),
+        (
+            quantity("2 V"),
+            quantity("5 ohm"),
+            quantity("1 uH"),
+            quantity("1 nF"),
+            quantity("100 kHz"),
+        ),
+    ],
+    within=exact("1e-3"),
+)
+def settled_current(voltage, resistance, inductance, capacitance, frequency):
+    """A source that alternates drives a current, in a coil, resistor, and capacitor in series,
+    with peak volts over the impedance."""
+    return current_peak(voltage, resistance, inductance, capacitance, frequency)

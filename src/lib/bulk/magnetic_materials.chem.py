@@ -1,0 +1,347 @@
+"""How matter answers a magnetic field: it adds a magnetisation M to the field H, so B = mu0 (H + M).
+
+Atoms with unpaired electrons are small magnets that heat turns about, and they add up to Curie's
+law, with the Brillouin function when the field is strong. Exchange between neighbours moves
+the law to Curie-Weiss, which fails at the Curie point. Atoms with no moment still give a weak
+push the other way: the diamagnetism that Langevin found. Susceptibilities are per mole, in SI
+(m^3/mol). A table in cgs, as CRC gives, is multiplied by 4 pi.
+"""
+
+from math import comb as _comb
+
+from chemlean import *
+
+_constants = use("constants")
+_k, _avogadro = _constants.boltzmann, _constants.avogadro
+_mu0, _e = _constants.vacuum_permeability, _constants.elementary_charge
+_moments = use("magnetic_moments")
+_mu_b = _moments.bohr_magneton
+_momentum = use("angular_momentum")
+_statistical = use("statistical_mechanics")
+_hydrogen = use("hydrogen")
+_electron_mass = use("particles").electron.mass
+_half = exact("1/2")
+_CRC = "CRC Handbook, Magnetic Susceptibility of the Elements and Inorganic Compounds"
+_CRC_URL = "https://www.fizika.si/magnetism/MagSusceptibilities.pdf"
+_WIKI = "Wikipedia, Magnetic susceptibility, table of examples (gases: R. E. Glick, 1961)"
+_CGS = 4 * pi  # a cgs molar susceptibility, times this, is the SI one
+
+
+def curie_constant(density, g, spin):
+    """What each spin adds to the Curie law: mu0 n g^2 mu_B^2 S (S + 1) / (3 k).
+
+    `density` is spins per volume, or per mole to give a molar susceptibility.
+    """
+    return _mu0 * density * g**2 * _mu_b**2 * spin * (spin + 1) / (3 * _k)
+
+
+def coth(y):
+    """The hyperbolic cotangent, for y above zero."""
+    return (exp(2 * y) + 1) / (exp(2 * y) - 1)
+
+
+def brillouin(spin, x):
+    """The share of the largest moment that a spin keeps along the field, at x = g mu_B S B / kT.
+
+    For spin 1/2 it is tanh(x). For a large x it is 1. For a small x it is x (S + 1) / (3 S).
+    """
+    two = 2 * spin
+    return (two + 1) / two * coth((two + 1) * x / two) - coth(x / two) / two
+
+
+def moment(spin, g, field, temperature):
+    """The mean moment of one spin along the field: g mu_B S times the Brillouin function."""
+    x = g * _mu_b * spin * field / (_k * temperature)
+    return g * _mu_b * spin * brillouin(spin, x)
+
+
+def _levels_average(spin, g, field, temperature):
+    """Weigh each of the 2S + 1 levels of one spin by its Boltzmann chance and average m.
+
+    The level with part m along the field has the energy -g mu_B m B.
+    """
+    levels = {}
+    for step in range(int(2 * spin) + 1):
+        m = step - spin
+        levels[step] = (-g * _mu_b * m * field, 1)
+    chances = _statistical.populations(levels, temperature)
+    return sum(g * _mu_b * (step - spin) * chance for step, chance in chances.items())
+
+
+def _field_on(spin, g, field, temperature):
+    """The field is not zero, where the formula divides by it."""
+    return field > 0 * field
+
+
+@reduction(
+    of=_levels_average,
+    when=_field_on,
+    tried=[
+        (_half, 2, quantity("0.5 T"), quantity("3 K")),
+        (exact(1), 2, quantity("5 T"), quantity("2 K")),
+        (exact("5/2"), 2, quantity("1 T"), quantity("300 K")),
+        (exact("7/2"), 2, quantity("5 T"), quantity("1.5 K")),
+        (exact("7/2"), 2, quantity("0.1 T"), quantity("4 K")),
+    ],
+    within=exact("0.001"),
+)
+def spin_moment(spin, g, field, temperature):
+    """A spin in a field keeps the Brillouin share of its largest moment (Brillouin, 1927)."""
+    return moment(spin, g, field, temperature)
+
+
+def _enumerate_coupled(density, moment_, temperature, curie_temperature):
+    """200 spins of 1/2, each pulling on all others, counted state by state.
+
+    With total spin sum s (steps of 2), the energy is -k Tc s^2 / 400 and the number of states is
+    the binomial 200 over k. With no field, the susceptibility is mu0 n m^2 <s^2> / (k T 200).
+    """
+    spins = 200
+    ratio = curie_temperature / temperature
+    weight = total = 0
+    for down in range(spins + 1):
+        s2 = (spins - 2 * down) ** 2
+        w = _comb(spins, down) * exp(ratio * exact(s2) / (2 * spins))
+        weight += w
+        total += w * s2
+    return _mu0 * density * moment_**2 * total / weight / (_k * temperature * spins)
+
+
+def _warm_enough(density, moment_, temperature, curie_temperature):
+    """The temperature is at least 3/2 of the Curie temperature."""
+    return temperature * 2 >= curie_temperature * 3
+
+
+@reduction(
+    of=_enumerate_coupled,
+    when=_warm_enough,
+    tried=[
+        (quantity("1e28 m^-3"), _mu_b, quantity("600 K"), quantity("300 K")),
+        (quantity("1e28 m^-3"), _mu_b, quantity("450 K"), quantity("300 K")),
+        (quantity("5e27 m^-3"), _mu_b, quantity("1000 K"), quantity("200 K")),
+    ],
+    within=exact("0.03"),
+)
+def curie_weiss_susceptibility(density, moment_, temperature, curie_temperature):
+    """Spins that pull on each other at a mean strength give mu0 n m^2 / (k (T - Tc)) (Weiss)."""
+    return _mu0 * density * moment_**2 / (_k * (temperature - curie_temperature))
+
+
+def _weak(chi, density, g, spin, field, temperature, share):
+    """The magnetic energy g mu_B S B is below a tenth of k T."""
+    return g * _mu_b * spin * field * 10 < _k * temperature
+
+
+@law(when=_weak)
+def curie_law(chi, density, g, spin, field, temperature, share):
+    """The susceptibility of independent spins is C / T (Curie): it halves when T doubles.
+
+    Approximate: it holds to `share` of the answer, since the orbit and the neighbours add a little.
+    """
+    predicted = curie_constant(density, g, spin) / temperature
+    return abs(chi - predicted) < predicted * share
+
+
+def _above(chi, density, g, spin, temperature, weiss, share):
+    """The sample is warmer than its Weiss temperature."""
+    return temperature > weiss
+
+
+@law(when=_above)
+def curie_weiss(chi, density, g, spin, temperature, weiss, share):
+    """Spins that pull on each other give C / (T - theta) (Weiss), where theta is the Curie point.
+
+    Approximate: mean field puts the Weiss temperature at the Curie point, and real magnets differ.
+    """
+    predicted = curie_constant(density, g, spin) / (temperature - weiss)
+    return abs(chi - predicted) < predicted * share
+
+
+def _closed_shell(chi, size_sum, angular_momentum, share):
+    """The atom has no net angular momentum, so only the diamagnetic part is left."""
+    return angular_momentum == 0
+
+
+@law(when=_closed_shell)
+def langevin_diamagnetism(chi, size_sum, angular_momentum, share):
+    """Electrons circling in a field weaken it: chi = -mu0 N_A e^2 (sum of r^2) / (6 m) (Langevin)."""
+    predicted = -_mu0 * _avogadro * _e**2 * size_sum / (6 * _electron_mass)
+    return abs(chi - predicted) < abs(predicted) * share
+
+
+_room = quantity("293 K")
+_one_tesla = quantity("1 T")
+_bohr2 = _hydrogen.bohr_radius**2
+
+
+def _table(text, source):
+    return measured(text + " cm^3/mol", source) * _CGS
+
+
+@theorem
+def oxygen_gas_is_two_unpaired_spins():
+    """Oxygen has two unpaired electrons (S = 1) and follows Curie's law to 1%. Dimmer fails."""
+    chi = _table("3.42(1)e-3", _WIKI)
+    n = _avogadro
+    return (
+        curie_law(chi, n, 2, exact(1), _one_tesla, quantity("293.15 K"), exact("0.01"))
+        and not curie_law(chi, n, 2, _half, _one_tesla, quantity("293.15 K"), exact("0.2"))
+        and not curie_law(chi, n, 2, exact(2), _one_tesla, quantity("293.15 K"), exact("0.2"))
+    )
+
+
+@theorem
+def manganese_and_gadolinium_salts_count_their_spins():
+    """Mn2+ has five unpaired electrons (S = 5/2), and Gd3+ has seven (S = 7/2).
+
+    The table gives only 'room temperature' (285 to 300 K), which is 2.5% each way, so we accept 3%.
+    A table value is for a salt with some other ions around, which is also why it is not closer.
+    """
+    mn = _table("14600(10)", _CRC)  # MnSO4 4 H2O
+    gd = _table("53280(10)", _CRC) / 2  # Gd2(SO4)3 8 H2O: two ions
+    return (
+        curie_law(mn, _avogadro, 2, exact("5/2"), _one_tesla, _room, exact("0.03"))
+        and curie_law(gd, _avogadro, 2, exact("7/2"), _one_tesla, _room, exact("0.03"))
+        and not curie_law(mn, _avogadro, 2, exact("3/2"), _one_tesla, _room, exact("0.3"))
+        and not curie_law(gd, _avogadro, 2, exact("5/2"), _one_tesla, _room, exact("0.3"))
+    )
+
+
+@theorem
+def a_strong_field_leaves_curies_law_behind():
+    """At 5 T and 2 K the spins of Gd3+ are nearly lined up, and the Curie law is far too large."""
+    spin, g = exact("7/2"), 2
+    cold = quantity("2 K")
+    chi = (
+        _mu0 * _avogadro * moment(spin, g, quantity("5 T"), cold) / quantity("5 T") * 1 / _avogadro
+    )
+    chi_mole = chi * _avogadro
+    warm_chi = _mu0 * _avogadro * moment(spin, g, quantity("0.01 T"), _room) / quantity("0.01 T")
+    return (
+        not curie_law.applies(chi_mole, _avogadro, g, spin, quantity("5 T"), cold, exact("0.1"))
+        and curie_law.applies(warm_chi, _avogadro, g, spin, quantity("0.01 T"), _room, exact("0.1"))
+        and curie_law(warm_chi, _avogadro, g, spin, quantity("0.01 T"), _room, exact("0.01"))
+        and chi_mole * 3 < curie_constant(_avogadro, g, spin) / cold
+    )
+
+
+@theorem
+def a_strong_field_lines_every_spin_up():
+    """The Brillouin function goes to 1, so the moment goes to g mu_B S. For spin 1/2 it is tanh."""
+    top = brillouin(exact("7/2"), exact(30))
+    x = exact("0.7")
+    tanh = (exp(x) - exp(-x)) / (exp(x) + exp(-x))
+    return (
+        agrees(top, 1, within=exact("0.001"))
+        and top < 1
+        and agrees(brillouin(_half, x), tanh)
+        and not agrees(brillouin(exact(1), x), tanh, within=exact("0.01"))
+    )
+
+
+@theorem
+def counting_the_levels_gives_s_times_s_plus_one():
+    """The mean of (g mu_B m)^2 over the 2S + 1 levels is g^2 mu_B^2 S (S + 1) / 3.
+
+    That is where the Curie constant comes from. `angular_momentum` proves that the square of the
+    whole is S (S + 1), for the sizes used here.
+    """
+
+    def mean_square(s):
+        return sum((step - s) ** 2 for step in range(int(2 * s) + 1)) / (2 * s + 1)
+
+    return (
+        all(
+            mean_square(s) == s * (s + 1) / 3 and _momentum.whole_is_j_times_j_plus_one(s)
+            for s in (_half, exact(1), exact("5/2"))
+        )
+        and mean_square(exact("7/2")) != exact("7/2") ** 2 / 3
+    )
+
+
+@theorem
+def gadolinium_above_its_curie_point_is_stronger_than_mean_field_says():
+    """Gd turns ferromagnetic at 20 C. At 350 K the table gives 0.185 cm^3/mol (SI times 4 pi).
+
+    Mean field takes the Weiss temperature to be the Curie point. It gives 0.139, 25% too small.
+    The measured value needs a Weiss temperature of 307 K, 14 K above the Curie point.
+    This is what the formula does not know about: the order does not vanish all at once.
+    """
+    chi = _table("185000(100)e-6", _CRC)
+    curie_point, spin, g = quantity("293.15 K"), exact("7/2"), 2
+    warm = quantity("350 K")
+    predicted = curie_constant(_avogadro, g, spin) / (warm - curie_point)
+    needed = warm - curie_constant(_avogadro, g, spin) / chi
+    return (
+        not curie_weiss(chi, _avogadro, g, spin, warm, curie_point, exact("0.1"))
+        and exact("0.70") < predicted / chi < exact("0.78")
+        and quantity("10 K") < needed - curie_point < quantity("18 K")
+        and curie_weiss(chi, _avogadro, g, spin, warm, needed, exact("0.01"))
+        and not curie_weiss.applies(chi, _avogadro, g, spin, quantity("280 K"), curie_point, 1)
+        and not curie_law(chi, _avogadro, g, spin, _one_tesla, warm, exact("0.5"))
+    )
+
+
+@theorem
+def helium_is_diamagnetic_as_langevin_says():
+    """Two electrons with the exact (r1^2 + r2^2) = 2.38697 a0^2 give -2.38e-11 m^3/mol.
+
+    The gas measures -2.38e-11 (Glick, 1961). The sum is from Puchalski, Lesiuk, and Jeziorski, 2023.
+    """
+    sizes = measured("2.3869659900379(1)", "Puchalski et al., arXiv 2308.04907, Table 1") * _bohr2
+    chi = measured("-2.38(1)e-11 m^3/mol", _WIKI)
+    return (
+        langevin_diamagnetism(chi, sizes, 0, exact("0.02"))
+        and not langevin_diamagnetism(chi, sizes * 2, 0, exact("0.2"))
+        and not langevin_diamagnetism(chi, sizes / 3, 0, exact("0.2"))
+        and not langevin_diamagnetism.applies(chi, sizes, 1, exact("0.02"))
+    )
+
+
+@theorem
+def a_guess_with_screened_hydrogen_is_a_fifth_too_small():
+    """One electron in exp(-Z r) has r^2 = 3 / Z^2. The best Z for helium is 27/16 (the variation).
+
+    That leaves each electron too close in, and the diamagnetism 18% too small.
+    """
+    z = exact("27/16")
+    energy = lambda zz: zz**2 - 4 * zz + exact("5/8") * zz  # hartree, for the trial function
+    rough = 2 * 3 / z**2 * _bohr2
+    exact_sum = measured("2.3869659900379(1)", "Puchalski et al., arXiv 2308.04907") * _bohr2
+    return (
+        energy(z) < energy(z + exact("1/10"))
+        and energy(z) < energy(z - exact("1/10"))
+        and exact("0.80") < rough / exact_sum < exact("0.84")
+    )
+
+
+@theorem
+def water_pushes_a_field_out_and_oxygen_pulls_it_in():
+    """In a field H, B = mu0 (H + M), with M = chi H. Water has chi = -9.035e-6, as a volume."""
+    water = measured("-9.035e-6", _WIKI)
+    oxygen = measured("3.73e-7", _WIKI)
+    h = quantity("1e5 A/m")
+    b_water, b_oxygen, b_empty = (_mu0 * (h + chi * h) for chi in (water, oxygen, 0))
+    return (
+        b_water < b_empty < b_oxygen
+        and abs(b_empty - b_water) / b_empty > exact("8e-6")
+        and abs(b_water - b_empty) / b_empty < exact("1e-5")
+    )
+
+
+@theorem
+def a_paramagnet_is_a_hundred_times_stronger_than_water_pushes_back():
+    """Mn2+ in a salt has a molar susceptibility 1000 times the size of that of water."""
+    water = measured("-1.298e-5 cm^3/mol", _WIKI) * _CGS
+    mn = _table("14600(10)", _CRC)
+    return mn > 1000 * abs(water) and water < 0 * water
+
+
+@theorem
+def exchange_coupled_spins_double_at_twice_the_curie_point():
+    """At T = 2 Tc, Curie-Weiss gives twice the Curie law, which the counted spins also give."""
+    n, t = quantity("1e28 m^-3"), quantity("600 K")
+    free = curie_constant(n, 2, _half) / t
+    return agrees(
+        curie_weiss_susceptibility(n, _mu_b, t, quantity("300 K")), 2 * free, within=free / 20
+    ) and not curie_weiss_susceptibility.applies(n, _mu_b, quantity("320 K"), quantity("300 K"))
