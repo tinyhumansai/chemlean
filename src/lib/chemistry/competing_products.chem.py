@@ -426,8 +426,7 @@ def the_arrows_give_both_adducts_from_one_cation_and_a_proton_at_the_other_end_g
     3-bromobut-1-ene (1,2) and 1-bromobut-2-ene (1,4, without its cis or trans side). They say
     what is possible and not what happens. The better cation has its charge beside a double
     bond, so the charge is shared over three carbons, which Huckel's levels count: the two
-    carbons that bromide may take get the same share of the double bond between them and the
-    third, and sharing gains energy that a lone charge on a carbon does not have.
+    carbons that bromide may take get the same share of a bond to the middle one (0.71 of a double bond, to 1e-6 here), and sharing gains energy that a lone charge on a carbon does not have.
     """
     cations = _made(_protonate(_proton, _butadiene))
     chain, electrons = _conjugation.chain(3), 2
@@ -438,9 +437,10 @@ def the_arrows_give_both_adducts_from_one_cation_and_a_proton_at_the_other_end_g
         and [_end] in cations
         and _made(_add_to_charge(_bromide, _conjugated)) == [[_adduct_12]]
         and _made(_add_to_far_end(_bromide, _conjugated)) == [[_adduct_14]]
-        and agrees(
-            _conjugation.bond_order(chain, electrons, 0, 1),
-            _conjugation.bond_order(chain, electrons, 1, 2),
+        and abs(
+            _conjugation.bond_order(chain, electrons, 0, 1)
+            - _conjugation.bond_order(chain, electrons, 1, 2)
         )
+        < exact("1e-6")
         and _conjugation.shared_energy(levels, electrons) > 0
     )

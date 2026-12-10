@@ -496,11 +496,18 @@ def addition_entropy():
 
 def gibbs_change_at(temperature, enthalpy, entropy, heat_capacity):
     """The Gibbs energy change at a temperature, with the heat capacity change held at 298 K."""
+    _above_zero("temperature", temperature)
     return (
         enthalpy
         + heat_capacity * (temperature - _ROOM)
         - temperature * (entropy + heat_capacity * log(temperature / _ROOM))
     )
+
+
+def _above_zero(name, value):
+    """Refuse a temperature, rate, or barrier that is not above zero."""
+    if not value > 0 * value:
+        raise ChemError(f"the {name} must be above zero: it is {value}")
 
 
 def _find(above, low="300 K", high="3000 K"):
@@ -530,6 +537,7 @@ def turnover(enthalpy, entropy, heat_capacity):
 
 def arrhenius_rate(log_a, energy, temperature, unit):
     """A rate constant of the form A exp(-E / RT), with A given as a power of ten."""
+    _above_zero("temperature", temperature)
     return unit * exp(log(10) * log_a - energy / (_R * temperature))
 
 
@@ -643,6 +651,13 @@ def carried_rate(known_temperature, known_rate, energy, temperature):
     The enthalpy of the barrier is the energy less RT, and the entropy of it is what the known rate
     leaves, so the Eyring form of `barriers` runs through the known point.
     """
+    for name, value in (
+        ("known temperature", known_temperature),
+        ("temperature", temperature),
+        ("known rate", known_rate),
+        ("barrier energy", energy),
+    ):
+        _above_zero(name, value)
     known_rate, energy = _simulation.middle(known_rate), _simulation.middle(energy)
     free = (
         -_R
