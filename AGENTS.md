@@ -146,12 +146,19 @@ Do not hack things up, here or in the library. No hot fixes and no shortcuts.
 
 ## Releases
 
-Pushing a tag such as `v0.2.0` runs `.github/workflows/release.yml`, which checks,
-builds, publishes to PyPI, and creates a GitHub release. The publish step waits for
-approval. A version can never be replaced on PyPI, so:
+Run the workflow "Cut a release" from the Actions tab, or:
 
-1. Set the version with `uv version 0.2.0` and merge that to `main`.
-2. Tag that commit and push the tag.
+```sh
+gh workflow run cut-release.yml -f bump=minor   # or patch, or major
+```
+
+It needs CI to have passed on the last commit of `main`. It raises the version, commits that to
+`main`, and tags it. This is the one commit that does not come from a pull request. Then
+`.github/workflows/release.yml` runs on the tag: it checks, builds, publishes to PyPI, and creates
+a GitHub release. The publish step waits for approval. A version can never be replaced on PyPI.
+
+If the release fails after the tag is made, fix the cause and cut a new patch. If the cause was not
+in the code, run the failed jobs again instead.
 
 ## Documentation
 
