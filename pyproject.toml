@@ -1,0 +1,46 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "chemlean"
+version = "0.1.0"
+description = "A small Lean-inspired language for stating and checking chemistry"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "GPL-3.0-only"
+license-files = ["LICENSE"]
+# Keep this empty: the checker is easier to trust when it is all in this repository.
+dependencies = []
+
+[project.scripts]
+chemlean = "chemlean.cli:main"
+
+[project.urls]
+Repository = "https://github.com/tinyhumansai/chemlean"
+
+[dependency-groups]
+dev = ["mypy>=1.11", "pytest>=8", "pytest-cov>=5", "ruff>=0.6"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["B", "D1", "E", "F", "I", "RUF", "SIM", "UP"]
+ignore = ["D105"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["D1"]
+# Programs are written with `from chemlean import *`.
+"*.chem.py" = ["D1", "F403", "F405"]
+
+[tool.mypy]
+strict = true
+files = ["src", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["src", "tests"]
+addopts = "--doctest-modules"
+
+[tool.coverage.report]
+fail_under = 90

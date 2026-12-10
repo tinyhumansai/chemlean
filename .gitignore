@@ -1,16 +1,13 @@
-# Build output
-/target/
-**/*.rs.bk
-*.pdb
+# Python
+__pycache__/
+.venv/
+/dist/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.coverage
 
-# Coverage output
-/coverage/
-/coverage.json
-*.profraw
-*.profdata
-lcov.info
-
-# Local secrets — never commit; copy .env.example to .env
+# Local secrets — never commit
 .env
 .env.local
 
