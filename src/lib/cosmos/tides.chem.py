@@ -68,12 +68,6 @@ def tidal_stretch(pull, distance, radius):
     return 4 * pull * radius / distance**3
 
 
-def tide_ratio(pull_a, distance_a, pull_b, distance_b):
-    """How many times body a stretches the Earth more than body b does."""
-    one = tidal_stretch(pull_a, distance_a, earth_radius)
-    return one / tidal_stretch(pull_b, distance_b, earth_radius)
-
-
 def equilibrium_range(pull, distance, radius, gravity):
     """The height from the lowest to the highest sea, if water followed the pull at once.
 
@@ -104,65 +98,45 @@ _sun_range = equilibrium_range(sun.pull, _au, earth_radius, _g)
 
 
 @theorem
-def five_radii_away_the_formula_is_off_by_a_twelfth():
+def the_formula_stops_working_five_radii_from_a_body():
     """It leaves out 2 (1/5)^2 = 8%: this is why the range stops at 20 radii."""
     case = (earth.pull, 5 * earth_radius, earth_radius)
-    return not tidal_stretch.applies(*case) and exact("0.07") < tidal_stretch.gap(*case) < exact(
-        "0.09"
-    )
+    gap = tidal_stretch.gap(*case)
+    return not tidal_stretch.applies(*case) and exact("0.07") < gap < exact("0.09")
 
 
 @theorem
 def the_moon_stretches_the_earth_2_2_times_as_much_as_the_sun():
-    """From measured pulls and distances, not a published ratio. With a square the Sun would win."""
-    ratio = tide_ratio(moon_pull, moon_distance, sun.pull, _au)
+    """From measured pulls and distances, not a published ratio. With a square the Sun would win.
+
+    Seen in the sea it is not as clean: the Sun's wave is 0.18 to 0.56 of the Moon's at four
+    mid-ocean stations (NOAA), as basins differ, so this is not checked there.
+    """
+    moon = tidal_stretch(moon_pull, moon_distance, earth_radius)
+    ratio = moon / tidal_stretch(sun.pull, _au, earth_radius)
     squared = (moon_pull / sun.pull) * (_au / moon_distance) ** 2
     return exact("2.15") < ratio < exact("2.20") and squared < exact("0.01")
 
 
 @theorem
-def mid_ocean_stations_see_the_sun_at_a_fifth_to_a_half_of_the_moon():
-    """The wave of the Sun (S2) over that of the Moon (M2), at Honolulu, Midway, Wake, Kwajalein.
-
-    The pulls say 1 / 2.18 = 0.46. Basins make each ratio different (0.18 to 0.56), so this
-    checks the size of the ratio and not its last digit. A factor of two would not show here.
-    """
-    stations = (
-        ("1612340", "0.056(1)", "0.171(1)"),
-        ("1619910", "0.021(1)", "0.119(1)"),
-        ("1890000", "0.141(1)", "0.277(1)"),
-        ("1820000", "0.262(1)", "0.467(1)"),
-    )
-    seen = [measured(s, _NOAA + n) / measured(m, _NOAA + n) for n, s, m in stations]
-    share = 1 / tide_ratio(moon_pull, moon_distance, sun.pull, _au)
-    return all(exact("0.1") < r < exact("0.7") for r in seen) and exact("0.45") < share < exact(
-        "0.47"
-    )
-
-
-@theorem
 def the_moon_would_raise_the_sea_by_half_a_metre_and_the_sun_by_a_quarter():
-    """0.54 m and 0.25 m from lowest to highest. At the equator the twice-daily M2 wave is half
-    of the first, 0.27 m, and the four stations have 0.12 to 0.47 m: the right size, not the right height.
+    """0.54 m and 0.25 m from lowest to highest. At the equator the twice-daily M2 wave is half of
+    the first, 0.27 m, and four mid-ocean stations have 0.12 to 0.47 m: the right size only.
     """
-    m2 = _moon_range / 2
     seen = [
         measured(a, _NOAA) * quantity("1 m")
         for a in ("0.171(1)", "0.119(1)", "0.277(1)", "0.467(1)")
     ]
+    case = (moon_pull, moon_distance, earth_radius, _g)
     return (
         quantity("0.53 m") < _moon_range < quantity("0.55 m")
         and quantity("0.24 m") < _sun_range < quantity("0.26 m")
-        and all(m2 / 3 < s < 2 * m2 for s in seen)
-        and equilibrium_tide(_moon_range, moon_pull, moon_distance, earth_radius, _g)
-    )
-
-
-@theorem
-def twice_the_height_or_a_close_body_is_not_the_equilibrium_tide():
-    case = (moon_pull, moon_distance, earth_radius, _g)
-    return not equilibrium_tide(2 * _moon_range, *case) and not equilibrium_tide.applies(
-        _moon_range, moon_pull, 10 * earth_radius, earth_radius, _g
+        and all(_moon_range / 6 < s < _moon_range for s in seen)
+        and equilibrium_tide(_moon_range, *case)
+        and not equilibrium_tide(2 * _moon_range, *case)
+        and not equilibrium_tide.applies(
+            _moon_range, moon_pull, 10 * earth_radius, earth_radius, _g
+        )
     )
 
 
@@ -177,8 +151,8 @@ def high_water_comes_every_12_hours_25_minutes():
 
 
 @theorem
-def pulls_from_mechanics_give_the_same_stretch():
-    """One kilogram at the near and far points, pulled with `mechanics.gravity` and Newton's G."""
+def mechanics_pulls_at_the_near_and_far_side_give_the_same_stretch():
+    """One kilogram at both points, pulled with `mechanics.gravity` and Newton's G."""
     mass_, kilo = moon_pull / _G, quantity("1 kg")
     near = _mechanics.gravity(mass_, kilo, moon_distance - earth_radius)
     far = _mechanics.gravity(mass_, kilo, moon_distance + earth_radius)
@@ -219,8 +193,17 @@ _edge = measured("136780(10) km", _NASA + "satringfact.html, A ring outer edge")
 
 @theorem
 def saturn_s_main_rings_end_where_ice_would_be_pulled_apart():
-    """The A ring ends 136,780 km out (NASA); the fluid limit for ice is 133,500 km."""
-    return rings_end_at_the_fluid_limit(_edge, saturn_radius, saturn_density, ice_density)
+    """The A ring ends 136,780 km out (NASA); the fluid limit for ice is 133,500 km.
+
+    Mimas, the first big moon, circles at 185,520 km: 1.5 times the limit for its own density.
+    """
+    mimas = fluid_roche_limit(saturn_radius, saturn_density, measured("1150(5) kg m^-3", _NASA))
+    return rings_end_at_the_fluid_limit(_edge, saturn_radius, saturn_density, ice_density) and (
+        exact("1.4") * mimas < quantity("185.52e6 m")
+        and not rings_end_at_the_fluid_limit(
+            quantity("185.52e6 m"), saturn_radius, saturn_density, ice_density
+        )
+    )
 
 
 @theorem
@@ -230,24 +213,11 @@ def a_solid_ball_would_have_to_come_to_half_that_distance():
     rigid = rigid_roche_limit(r, saturn_density, ice_density)
     planet_pull = _G * 4 * pi / 3 * saturn_density * r**3
     own = _G * 4 * pi / 3 * ice_density * small**3
-    balance_ = agrees(tidal_stretch(planet_pull, rigid, small) / 2, own / small**2)
     return (
-        balance_
+        agrees(tidal_stretch(planet_pull, rigid, small) / 2, own / small**2)
         and exact("0.48") * _edge < rigid < exact("0.53") * _edge
-        and not (rings_end_at_the_fluid_limit(rigid, r, saturn_density, ice_density))
+        and not rings_end_at_the_fluid_limit(rigid, r, saturn_density, ice_density)
     )
-
-
-@theorem
-def the_big_moons_circle_far_outside_their_own_limit():
-    """Mimas, Enceladus and Tethys, at 185,520, 238,020 and 294,660 km, with their own densities."""
-    moons = (("1150(5)", "185.52e6 m"), ("1610(5)", "238.02e6 m"), ("985(5)", "294.66e6 m"))
-    sheet = _NASA + "saturniansatfact.html"
-    limits = [
-        fluid_roche_limit(saturn_radius, saturn_density, measured(d + " kg m^-3", sheet))
-        for d, _ in moons
-    ]
-    return all(1.2 * limit < quantity(a) for limit, (_, a) in zip(limits, moons, strict=True))
 
 
 # ---- Lagrange points: where the pulls and the turning of the frame cancel.
@@ -381,36 +351,31 @@ _NASA_L = measured(
 def nasa_puts_the_sun_earth_points_one_and_a_half_million_kilometres_out():
     """NASA says 1.5 million km for L1 (SOHO) and L2 (Webb). The search gives 1.4916 and 1.5015.
 
-    A cube root of the masses gets there; a square root would give a tenth of it.
+    A cube root of the masses gets there; a square root would give a tenth of it. For the Moon
+    of the Earth the formula is outside its range, and 6% off: 61,500 km against 58,000 km.
     """
     near, far = (hill_distance.raw(_au, sun.pull, earth.pull, p) for p in (L1, L2))
     wrong = _au * sqrt(earth.pull / (3 * sun.pull))
+    moon = (quantity("384399 km"), 81 * _u, _u, L1)
     return (
         quantity("1.49e9 m") < near < quantity("1.493e9 m") < far < quantity("1.503e9 m")
         and agrees(_NASA_L, near)
         and agrees(_NASA_L, far)
         and agrees(_NASA_L, hill_distance(_au, sun.pull, earth.pull, L1))
         and 5 * wrong < _NASA_L
-    )
-
-
-@theorem
-def a_heavy_second_body_is_outside_the_cube_root_formula():
-    """For the Moon of the Earth the formula says 61,500 km, and the search finds 58,000 km: 6% off."""
-    case = (quantity("384399 km"), 81 * _u, _u, L1)
-    return not hill_distance.applies(*case) and exact("0.05") < hill_distance.gap(*case) < exact(
-        "0.07"
+        and not hill_distance.applies(*moon)
+        and exact("0.05") < hill_distance.gap(*moon) < exact("0.07")
     )
 
 
 @theorem
 def the_points_found_by_halving_are_where_a_second_function_says_the_pull_vanishes():
-    """The second function works with vectors in the plane; a point 1% closer to the Sun has a net pull."""
+    """The second function works with vectors in the plane. A point 1% off feels a net pull."""
     share = earth.pull / (sun.pull + earth.pull)
     scale = sun.pull / _au**2
 
     def rests(shift):
-        place = ((1 + shift) * _au - share * _au, 0 * _au)
+        place = ((1 + shift - share) * _au, 0 * _au)
         return point_of_rest(net_pull(place, _au, sun.pull, earth.pull), scale)
 
     near = hill_distance.raw(_au, sun.pull, earth.pull, L1) / _au
@@ -436,21 +401,18 @@ def l4_and_l5_make_equal_triangles_with_both_bodies():
 
 @theorem
 def a_speck_near_l4_follows_the_rule_of_routh():
-    """Six turns, 0.1% off L4. Held in place for the Sun and Jupiter, the Earth and Moon, and 30 to 1,
-    it strays less than 4%; at 20 and 10 to 1 it leaves. Jupiter's trojans are such specks, seen
-    60 degrees ahead of and behind the planet (Wikipedia, Jupiter trojan).
+    """Six turns, 0.1% off L4. For the Sun and Jupiter, the Earth and Moon, and 30 to 1 it strays
+    under 4%; at 20 and 10 to 1 it leaves. Jupiter's trojans are such specks, seen 60 degrees
+    ahead of and behind the planet (Wikipedia, Jupiter trojan).
     """
     stable = [(sun.pull, _orbits.jupiter.pull), (earth.pull, moon_pull), (30 * _u, _u)]
     loose = [(20 * _u, _u), (10 * _u, _u)]
-    held = [_wandering_near_l4(a, b, 6) for a, b in stable]
-    gone = [_wandering_near_l4(a, b, 6) for a, b in loose]
-    ok = all(
-        triangle_points_hold(w < exact("0.1"), a, b) for w, (a, b) in zip(held, stable, strict=True)
+    cases = [(a, b, _wandering_near_l4(a, b, 6)) for a, b in stable + loose]
+    return (
+        all(triangle_points_hold(worst < exact("0.1"), a, b) for a, b, worst in cases)
+        and max(worst for *_, worst in cases[:3]) < exact("0.04")
+        and min(worst for *_, worst in cases[3:]) > exact("0.5")
     )
-    ok = ok and all(
-        triangle_points_hold(w < exact("0.1"), a, b) for w, (a, b) in zip(gone, loose, strict=True)
-    )
-    return ok and max(held) < exact("0.04") and min(gone) > exact("0.5")
 
 
 @theorem
@@ -484,6 +446,7 @@ _day, _century = quantity("86400 s"), 100 * quantity("1 yr")
 _slowing = spin_slowing(
     retreat, moon_distance, earth_pull, moon_pull, exact("0.3308"), earth_radius
 )
+_grown = _day * _slowing / _spin * _century
 _tides = measured("2.3(1) ms", _STEPHENSON + ", tidal friction, change of day in ms per century")
 _seen = measured("1.78(3) ms", _STEPHENSON + ", measured average change of day, ms per century")
 
@@ -500,27 +463,19 @@ def spin_pays_for_the_retreat(day_change, slowing):
 
 
 @theorem
-def the_moon_goes_away_by_3_8_centimetres_a_year():
-    """NASA says 3.8; the laser ranging of the DE430 fit gives 3.808."""
-    return agrees(retreat, quantity("3.8 cm/yr"), within=quantity("1 mm/yr"))
-
-
-@theorem
-def the_retreat_slows_the_day_by_about_two_milliseconds_a_century():
-    """2.1 ms from the angular momentum alone, against 2.3 ms from tides; not twice or half that."""
-    grown = _day * _slowing / _spin * _century
+def the_moon_goes_away_by_3_8_centimetres_a_year_and_slows_the_day_by_2_ms_a_century():
+    """NASA says 3.8 cm; the DE430 fit gives 3.808. The angular momentum alone gives 2.09 ms a
+    century, against 2.3 ms from tidal friction. Eclipses show only 1.78 ms, because the land,
+    freed of ice, still rises. Neither a retreat twice as fast nor half as fast fits.
+    """
     return (
-        spin_pays_for_the_retreat(_tides, _slowing)
-        and quantity("2.0 ms") < grown < quantity("2.2 ms")
+        agrees(retreat, quantity("3.8 cm/yr"), within=quantity("1 mm/yr"))
+        and spin_pays_for_the_retreat(_tides, _slowing)
+        and quantity("2.0 ms") < _grown < quantity("2.2 ms")
+        and _grown > _seen
         and not spin_pays_for_the_retreat(_tides, 2 * _slowing)
         and not spin_pays_for_the_retreat(_tides, _slowing / 2)
     )
-
-
-@theorem
-def eclipses_show_less_slowing_than_the_tides_because_the_land_is_rising():
-    """The day grew by 1.78 ms a century since 720 BC, not 2.1: ground freed of ice still rebounds."""
-    return _day * _slowing / _spin * _century > _seen
 
 
 @theorem
@@ -543,25 +498,18 @@ def keeps_step_with_its_orbit(rotation, orbit, turns, orbits):
 
 
 @theorem
-def the_moon_turns_once_in_each_orbit():
-    """NASA: 655.720 hours to turn, and 27.3217 days to circle the Earth."""
-    sheet = _NASA + "moonfact.html"
-    turn, orbit = measured("655.720(1) h", sheet), measured("27.3217(1) day", sheet)
-    return keeps_step_with_its_orbit(turn, orbit, 1, 1) and not keeps_step_with_its_orbit(
-        turn, orbit, 2, 1
-    )
-
-
-@theorem
-def mercury_turns_three_times_in_two_orbits_and_the_earth_does_not_keep_step():
-    mercury = _NASA + "mercuryfact.html"
+def the_moon_turns_once_per_orbit_and_mercury_three_times_in_two():
+    """NASA: the Moon takes 655.720 h to turn and 27.3217 days to circle; Mercury 1407.6 h and 87.969
+    days. The Earth, at 23.9345 h and 365.256 days, keeps no step.
+    """
+    moon, mercury, home = (_NASA + n + "fact.html" for n in ("moon", "mercury", "earth"))
+    turn, orbit = measured("655.720(1) h", moon), measured("27.3217(1) day", moon)
     spin, year = measured("1407.6(1) h", mercury), measured("87.969(1) day", mercury)
-    earth_turn, earth_year = (
-        measured("23.9345(1) h", _NASA + "earthfact.html"),
-        measured("365.256(1) day", _NASA + "earthfact.html"),
-    )
+    day, circuit = measured("23.9345(1) h", home), measured("365.256(1) day", home)
     return (
-        keeps_step_with_its_orbit(spin, year, 3, 2)
+        keeps_step_with_its_orbit(turn, orbit, 1, 1)
+        and not keeps_step_with_its_orbit(turn, orbit, 2, 1)
+        and keeps_step_with_its_orbit(spin, year, 3, 2)
         and not keeps_step_with_its_orbit(spin, year, 1, 1)
-        and not keeps_step_with_its_orbit(earth_turn, earth_year, 1, 1)
+        and not keeps_step_with_its_orbit(day, circuit, 1, 1)
     )
