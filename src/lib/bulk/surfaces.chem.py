@@ -488,7 +488,7 @@ def laplace_is_refused_for_a_drop_of_a_few_atoms():
 @theorem
 def water_is_lifted_as_far_as_measured_in_a_thin_tube():
     """The tube has an inside diameter of 1.05 +- 0.05 mm (maker's data, confirmed by electron
-    microscope), so a radius of 0.525 mm. It is entered as 0.525(8): a bound is three times the
+    microscope), so a radius of 0.525 mm. It is entered as 0.525(9): a bound is three times the
     number in brackets, so the whole of the maker's +- 0.025 mm on the radius is the bound, and
     not less. Distilled water rose 28.7 +- 0.2 mm. A lab temperature is not stated, so the
     tension at 20 degrees is used, with its uncertainty. Source: Barozzi, J. Phys.: Conf. Ser.
@@ -498,7 +498,7 @@ def water_is_lifted_as_far_as_measured_in_a_thin_tube():
     got from the rise, so it is not independent. An angle of 15 degrees would lower the prediction
     by 3.4%, which is inside the bounds below.
     """
-    radius = measured("0.525(8) mm", "Barozzi 2017, Phi = 1.05 +- 0.05 mm, halved")
+    radius = measured("0.525(9) mm", "Barozzi 2017, Phi = 1.05 +- 0.05 mm, halved")
     rise = measured("28.7(2) mm", "Barozzi 2017, H0 = 28.7 +- 0.2 mm")
     density = _fluids.water_density
     predicted = jurin_height(water_tension_20, density, radius, 0 * pi)
