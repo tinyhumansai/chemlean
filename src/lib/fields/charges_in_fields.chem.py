@@ -422,8 +422,8 @@ def crossed_fields_carry_every_charge_the_same_way_at_the_same_speed():
         drift_law(drift, *fields)
         and not drift_law(reversed_, *fields)
         and not drift_law.applies(drift, along, fields[1])
-        and not drift_speed.applies(_proton, _e, quantity("1e8 V/m"), field)
-        and abs(drift_speed(_proton, _e, electric, field) - drift[0]) < quantity("1e-9 m/s")
+        and not drift_speed.applies(_proton, _e, quantity("1e8 V/m"), field, _rest)
+        and abs(drift_speed(_proton, _e, electric, field, _rest) - drift[0]) < quantity("1e-9 m/s")
         and all(abs(x / t - drift[0]) < quantity("0.1 m/s") for t, x in sides)
     )
 
