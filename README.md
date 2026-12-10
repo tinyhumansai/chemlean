@@ -283,6 +283,23 @@ heavy = nuclei.waves((H, 2), (H, 2))  # heavy hydrogen, or deuterium
 assert abs(heavy / light - exact("0.7079")) < exact("0.001")
 ```
 
+That compares two bonds with each other. Each one alone comes out too stiff, because the electrons
+only feel each other's average here too. Let them dodge, and the bond in OH, which is half of a
+molecule of water, swings within 4% of what is measured:
+
+```python
+from chemlean import *
+
+nuclei = use("moving_nuclei")
+
+# From Huber and Herzberg, in the NIST WebBook. The unit counts waves of light per metre.
+measured_waves = quantity("373776.1 m^-1")
+
+# Oxygen has 8 protons and 8 neutrons here. One electron of OH has no partner.
+swing = nuclei.dodging_waves((O, 16), (H, 1), unpaired=1)
+assert abs(swing / measured_waves - 1) < exact("0.04")
+```
+
 ## Famous experiments
 
 [`examples/experiments/`](https://github.com/tinyhumansai/chemlean/blob/main/examples/experiments)
