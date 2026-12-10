@@ -110,8 +110,8 @@ def tully_fisher(mass, speed):
     and the lightest 0.24. Below 50 km/s, 5 of 8 lie outside the factor of 3, up to 61 times. The
     masses scale with the square of the distance, which is uncertain to 10% or more.
     """
-    ratio = mass / (tully_fisher_constant * speed**4)
-    return exact("1/3") < ratio < 3
+    expected = tully_fisher_constant * speed**4
+    return expected / 3 < mass < 3 * expected
 
 
 def baryon_mass(light, gas):
