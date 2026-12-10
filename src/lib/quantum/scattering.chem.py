@@ -333,6 +333,9 @@ def golden_rate(link, spacing, states):
     This is Fermi's golden rule: 2 pi / hbar times the link squared, times the states per energy.
     It needs the decay to be quicker than the time 2 pi hbar / spacing, when the crowd gives the
     state back, and slower than the band allows.
+
+    The stepped rate is below the formula by 0.5% at the bottom of the range and 2% at the top,
+    where the width nears the edge of the band.
     """
     return 2 * pi * link**2 / (_hbar * spacing)
 
@@ -402,6 +405,36 @@ def a_well_turns_the_wave_forward_and_a_ball_backward():
 def the_scattering_length_changes_sign_when_the_well_binds():
     """Shallow, a is below 0. Past k0 a = pi/2 the well holds a bound state, and a is above 0."""
     return scattering_length(_one_per_nm, _nm) < 0 * _nm < scattering_length(2 * _one_per_nm, _nm)
+
+
+@theorem
+def the_scattering_length_is_minus_the_slope_of_the_well_shift_at_zero_energy():
+    """For a well, -tan(delta) / k at k a = 1/1000 is a (1 - tan(k0 a) / (k0 a)), for k0 a of 1 and 2."""
+    k = quantity("0.001 nm^-1")
+    return all(
+        abs(-square_well_tan_shift(k, depth, _nm) / k - scattering_length(depth, _nm))
+        < abs(scattering_length(depth, _nm)) / 100
+        for depth in (_one_per_nm, 2 * _one_per_nm)
+    )
+
+
+@theorem
+def the_steps_are_not_trusted_near_a_resonance_or_very_close_to_a_big_orbital():
+    """Where tan(delta) blows up, or the wave is tiny, the steps differ from the formula by over 1e-5.
+
+    A well with K a = 3 pi / 2 binds a state at zero energy, and tan(delta) is infinite there. A
+    ball much smaller than the orbital's reach has a wave that is almost zero where the steps start.
+    """
+    k, depth = quantity("0.01 nm^-1"), quantity("4.7124 nm^-1")
+    ball = (3, _one_per_nm, _nm / 10)
+    return (
+        not square_well_tan_shift.applies(k, depth, _nm)
+        and square_well_tan_shift.gap(k, depth, _nm) > exact("1e-5")
+        and not hard_ball_tan_shift.applies(*ball)
+        and hard_ball_tan_shift.gap(*ball) > exact("1e-5")
+        and square_well_tan_shift.applies(k, 2 * _one_per_nm, _nm)
+        and hard_ball_tan_shift.applies(3, _one_per_nm, _nm)
+    )
 
 
 @theorem
@@ -540,10 +573,10 @@ def thermal_neutrons_see_the_low_energy_area_but_fast_ones_do_not():
 
 @theorem
 def the_triplet_length_and_range_give_the_deuteron_binding_energy():
-    """kappa from a_t and r_t gives 2.22 MeV, and m_p + m_n - m_d (CODATA 2022) lies inside its bounds.
+    """kappa from a_t and r_t gives 2.22 MeV, and m_p + m_n - m_d lies inside its bounds.
 
     The 3-sigma bounds on a_t and r_t make the implied energy uncertain by 11%, about 0.25 MeV,
-    while the mass defect is known to a millionth. So this shows that the two are consistent to
+    while the mass defect (CODATA 2022) is known to a millionth. So this shows that the two are consistent to
     11%, and no more. The effective-range form is itself an approximation, so a finer check would
     say little. The triplet range was fitted with the deuteron in mind, so this checks the form.
     Using the proton mass in place of the reduced mass doubles the energy, which is refused.
