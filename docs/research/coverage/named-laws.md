@@ -53,6 +53,7 @@ The program named holds the law or a theorem that shows it.
 | Jurin's law | `surfaces` |
 | Kepler's laws | `orbits` |
 | Kirchhoff's laws | `circuits`, `heat_flow` |
+| Lagrangian points | `tides` |
 | Langmuir equation | `catalysts` |
 | Larmor formula | `radiating_charges` |
 | Lenz's law | `electromagnetism` |
@@ -67,7 +68,7 @@ The program named holds the law or a theorem that shows it.
 | Poiseuille's law | `viscous_flow` |
 | Raman scattering | `molecular_spectra` |
 | Raoult's law | `solutions` |
-| Saha equation | `plasma`, `oldest_light` |
+| Saha equation | `starlight`, `plasma`, `oldest_light` |
 | Schrödinger equation | `schrodinger` |
 | Snell's law | `optics` |
 | Stefan-Boltzmann law | `statistical_mechanics` |
@@ -113,7 +114,6 @@ The program named holds the law or a theorem that shows it.
 - Hopkinson's law
 - Kasha's rule
 - Kopp's law
-- Lagrangian points
 - Lambert's cosine law
 - Lamm equation
 - Leidenfrost effect

@@ -353,7 +353,7 @@ def _weighted_rms(gaps):
 
 # Fixsen 1996, table 4: wavenumber in 1/cm, what FIRAS saw minus a blackbody (and its Galaxy
 # fit) in kJy/sr, and its 1 sigma error.
-_MONOPOLE = _table(
+monopole_table = _table(
     "2.27 5 14; 2.72 9 19; 3.18 15 25; 3.63 4 23; 4.08 19 22; 4.54 -30 21; "
     "4.99 -30 18; 5.45 -10 18; 5.90 32 16; 6.35 4 14; 6.81 -2 13; 7.26 13 12; "
     "7.71 -22 11; 8.17 8 10; 8.62 8 11; 9.08 -21 12; 9.53 9 14; 9.98 12 16; "
@@ -361,10 +361,10 @@ _MONOPOLE = _table(
     "12.71 -6 23; 13.16 6 22; 13.61 -17 21; 14.07 6 20; 14.52 26 19; 14.97 -12 19; "
     "15.43 -19 19; 15.88 8 21; 16.34 7 23; 16.79 14 26; 17.24 -33 28; 17.70 6 30; "
     "18.15 26 32; 18.61 -26 33; 19.06 -6 35; 19.51 8 41; 19.97 26 55; 20.42 57 88; "
-    "20.87 -116 155"
+    "20.87 -116 155; 21.33 -432 282"
 )
 # Fixsen 1996, table 3: wavenumber, the dipole's brightness in kJy/sr, and its error.
-_DIPOLE_SPECTRUM = _table(
+dipole_table = _table(
     "2.27 458 7; 2.72 605 9; 3.18 770 12; 3.63 956 11; 4.08 1106 11; 4.54 1218 10; "
     "4.99 1346 9; 5.45 1473 9; 5.90 1534 8; 6.35 1588 7; 6.81 1623 6; 7.26 1645 6; "
     "7.71 1619 5; 8.17 1576 5; 8.62 1541 5; 9.08 1490 6; 9.53 1423 7; 9.98 1331 8; "
@@ -372,7 +372,7 @@ _DIPOLE_SPECTRUM = _table(
     "12.71 814 11; 13.16 780 11; 13.61 687 10; 14.07 595 10; 14.52 551 9; "
     "14.97 492 9; 15.43 435 10; 15.88 388 10; 16.34 326 11; 16.79 318 13; "
     "17.24 275 14; 17.70 230 15; 18.15 224 16; 18.61 172 16; 19.06 162 17; "
-    "19.51 157 20; 19.97 113 27; 20.42 102 43; 20.87 161 76"
+    "19.51 157 20; 19.97 113 27; 20.42 102 43; 20.87 161 76; 21.33 45 139"
 )
 
 
@@ -477,13 +477,13 @@ def the_glow_is_a_blackbody_to_50_parts_per_million():
     """COBE FIRAS: the spectrum minus a 2.728 K blackbody and the Galaxy, table 4.
 
     Fixsen quotes 50 ppm of the peak (about 400 MJy/sr). The table's own weighted rms, over the
-    peak of the formula (385 MJy/sr), is 47.8 ppm, which agrees with the quoted 50 (+- 1, one unit
+    peak of the formula (385 MJy/sr), is 49.1 ppm, which agrees with the quoted 50 (+- 1, one unit
     of its last digit). The table is typed in as plain numbers, so the mark of a measurement
     comes from the quoted figure. The error on the 50 ppm, 1, is assumed: Fixsen gives none, so it
     is one unit of the last digit, and `agrees` rests on that. A glow 2% hotter misses by
     thousands of kJy/sr.
     """
-    gaps = [(r * _JY, e * _JY) for _, r, e in _MONOPOLE]
+    gaps = [(r * _JY, e * _JY) for _, r, e in monopole_table]
     rms = _weighted_rms(gaps)
     hot = intensity(exact("5.35") / quantity("1 cm"), quantity("2.78 K")) - _PEAK
     return (
@@ -508,7 +508,7 @@ def the_dipole_spectrum_is_the_blackbody_shifted_in_temperature():
 
     def gaps(amplitude):
         out = []
-        for n, brightness, error in _DIPOLE_SPECTRUM:
+        for n, brightness, error in dipole_table:
             wave = n / quantity("1 cm")
             shift = (intensity(wave, here + amplitude) - intensity(wave, here - amplitude)) / 2
             out.append((brightness * _JY - shift, error * _JY))

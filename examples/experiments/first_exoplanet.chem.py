@@ -32,6 +32,7 @@ measurements = (
     "49972.3521 -269 7, 49974.3930 -245 8, 49975.4237 -200 7, 49976.4366 -250 7, "
     "49976.5922 -276 7"
 )
+archive = "Naef et al., A&A 414, 351 (2004), in the NASA Exoplanet Archive"
 nights = [tuple(exact(x) for x in row.split()) for row in measurements.split(", ")]
 first = nights[0][0]
 
@@ -39,7 +40,10 @@ first = nights[0][0]
 FINE, SIZE = 1024, 2**12
 wave = [round(middle(cos(2 * pi * k / FINE)).value * SIZE) for k in range(FINE)]
 weights = [round(10_000 / error**2) for _, _, error in nights]
+# Whole numbers are quick, so the search uses these. What it finds is worked out again from
+# `readings`, which know that they were measured.
 speeds = [int(speed) for _, speed, _ in nights]
+readings = [middle(measured(f"{speed}({error})", archive)) for _, speed, error in nights]
 
 
 def sums(speeds, turns):
@@ -66,7 +70,7 @@ def misfit(speeds, turns):
     The best of all waves need not be known for that. It is a ratio of two determinants (Gram).
     """
     table = sums(speeds, turns)
-    return exact(determinant(table)) / determinant([row[:3] for row in table[:3]]) / 10_000
+    return exact(1) * determinant(table) / determinant([row[:3] for row in table[:3]]) / 10_000
 
 
 def best_wave(speeds, turns):
@@ -77,7 +81,7 @@ def best_wave(speeds, turns):
     parts = []
     for k in range(3):
         swapped = [[*row[:k], x, *row[k + 1 : 3]] for row, x in zip(table[:3], right, strict=True)]
-        parts.append(middle(exact(determinant(swapped)) / whole))
+        parts.append(middle(exact(1) * determinant(swapped) / whole))
     return parts[0] * SIZE, parts[1] * SIZE, parts[2]
 
 
@@ -92,12 +96,13 @@ def search(speeds, count=2000):
 
 left, near = search(speeds)
 # Once more around the best one, in steps that are 200 times finer.
-left, turns = min(
+_, turns = min(
     (misfit(speeds, t), t) for t in (near + exact(k) / 800_000 for k in range(-200, 201))
 )
+left = misfit(readings, turns)
 period = day / turns
-up, across, steady = best_wave(speeds, turns)
-swing = middle(sqrt(up**2 + across**2)).value
+up, across, steady = best_wave(readings, turns)
+swing = middle(sqrt(up**2 + across**2))
 dice = simulation.Dice(1995)
 
 
@@ -206,9 +211,10 @@ def the_wave_is_not_the_whole_story():
 @main
 def find_the_planet():
     print(f"best of 2001 periods: {float((period / day).value):.4f} days")
-    print(f"left over: {float(left):.0f}, and with the nights mixed up at least", end=" ")
+    print(f"left over: {float(left.value):.0f}, and with the nights mixed up at least", end=" ")
     print(f"{float(min(by_chance)):.0f}")
-    print(f"the star swings by {float(swing):.0f} m/s, so something circles it that has at least")
+    print(f"the star swings by {float(swing.value):.0f} m/s,", end=" ")
+    print("so something circles it that has at least")
     far = float((size / quantity("1 au")).value)
     print(f"{float(jupiters.value):.2f} times the mass of Jupiter, {far:.3f} au away")
     print()
