@@ -109,7 +109,7 @@ def partner_first(place, filter_):
     """The same chance in two steps: the partner is found, and only then does the first pass."""
     left = {"a": half * turn(filter_).im, "b": half * turn(filter_).re}  # What that leaves of it.
     chance = sum(x.probability for x in left.values())
-    one = {kind: x / m.root(chance) for kind, x in left.items()}
+    one = {kind: x / m.best_root(chance) for kind, x in left.items()}
     after = [
         (x * half * delays[1][kind] + x * half * turn(place) * delays[2][kind]).probability
         for kind, x in one.items()

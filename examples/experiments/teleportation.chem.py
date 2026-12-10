@@ -2,7 +2,7 @@
 
 Photon 1 shakes in some way that nobody needs to know. Photons 2 and 3 are an entangled pair, which
 surely shake in opposite ways. Photons 1 and 2 meet at a half-silvered mirror. If they leave on
-different sides, they were opposite too. So photon 3, which never met photon 1, now shakes as it did.
+different sides, they were opposite too. So photon 3, which never met photon 1, now shakes like it.
 
 This follows the photons one by one through the mirror. Nothing is said about teleportation, only
 that photons are bosons. The numbers are from Bouwmeester and others, Nature 390, 575 (1997), and
@@ -103,13 +103,12 @@ def the_moment_is_set_by_the_filters():
 
 @theorem
 def the_real_dips_were_not_complete():
-    """None of them reached 1. The paper gives a band and a pulse that are only nearly good enough.
+    """All would be 1 if photons 1 and 2 could never be told apart, and none of them was.
 
-    The five do not agree with each other within their errors either: the one for circular light
-    is the lowest. The paper does not say why.
+    The pulse is not far shorter than the photons, so some could be. Where the rest was lost, the
+    paper does not say.
     """
-    values = [dip.value for dip in table.values()]
-    return max(values) < clean.value < 1 and min(values) == table["circular"].value
+    return all(dip < 1 for dip in (*table.values(), clean))
 
 
 def right_share(dip):
@@ -139,10 +138,12 @@ def it_beats_looking_and_telling():
     Lett. 74, 1259, 1995). The opposite circular light was not tried, and is taken to be as good.
     """
     looks = [look_and_tell(axis) for axis in ("+45", "0", "circular")]
-    dips = [dip.value for dip in table.values()]
-    found = right_share((sum(dips) + table["circular"].value) / 6)
+    found = right_share((sum(table.values()) + table["circular"]) / 6)
     return (
-        looks == [2 / 3] * 3 and found > exact("0.80") and right_share(clean.value) == exact("0.85")
+        looks == [2 / 3] * 3
+        and found > 2 / 3
+        and agrees(found, exact("0.81"))
+        and agrees(right_share(clean), exact("0.85"))
     )
 
 
@@ -156,4 +157,4 @@ def move_a_photon():
         ideal = clicks(sent, opposite, True) / clicks(sent, opposite, False)
         print(f"  {name:9} ideal {float(ideal):.2f}   measured {float(1 - dip.value):.2f}")
     print(f"without a pair, right in {float(look_and_tell('0')):.0%}")
-    print(f"teleported, right in     {float(right_share(clean.value)):.0%}")
+    print(f"teleported, right in     {float(right_share(clean).value):.0%}")

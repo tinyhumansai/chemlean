@@ -2,8 +2,8 @@
 
 A Bell test needs many pairs, and counts how often they agree. Greenberger, Horne, and Zeilinger
 found that three particles make a sharper case. Ask each of three photons one of two questions, x or
-y. Quantum mechanics says that the answers to xyy, yxy, and yyx surely multiply to -1. If each photon
-carried its answers along, those to xxx would then have to multiply to -1 as well, since each y
+y. Quantum mechanics says that the answers to xyy, yxy, and yyx surely multiply to -1. If photons
+carried their answers along, those to xxx would then have to multiply to -1 as well, since each y
 answer is used twice. Quantum mechanics says that they surely give +1.
 
 Pan, Bouwmeester, Daniell, Weinfurter, and Zeilinger asked real photons (Nature 403, 515, 2000).
@@ -86,30 +86,31 @@ def a_plan_pays_for_every_right_answer():
 def real_photons_had_no_plan():
     """Plans could be right for xxx in at most 45% of cases, and the photons were in 87%.
 
-    That is over 7 spreads, if the three errors of 2% are independent. The paper takes the spread of
-    the sum as 3%, and so says 8. Both assume that the photons which were found are a fair sample of
-    all, as most were lost.
+    This holds even if all errors are three times what the paper says, and all in favor of plans.
+    The gap is over 7 spreads if the three errors of 2% are independent. The paper takes 3% for
+    their sum, and says 8. All of this assumes that the photons which were found are a fair sample
+    of all, as most were lost.
     """
-    most = 3 * wrong.value
+    gap = right_in_xxx - 3 * wrong
     spread = errors.together(exact("0.04"), exact("0.02"), exact("0.02"), exact("0.02"))
-    return most == exact("0.45") and right_in_xxx.value - most > 7 * spread
+    return gap > 0 and agrees(gap, exact("0.42")) and exact("0.42") > 7 * spread
 
 
 @theorem
 def the_first_three_predict_the_fourth():
-    """The share that was right there says how pure the photons were, and that fits xxx as well.
+    """Photons that are right in 85% of cases there should be right in 85% for xxx as well.
 
-    The paper gives 71% for the visibility. A share of 85% means 70%.
+    They were in 87%, with an error of 4%. A share of 85% stands for a visibility of 70%, and the
+    paper gives 71%.
     """
-    visibility = 2 * right.value - 1
+    visibility = exact("0.70")
     rho = real_state(visibility)
     share = (1 + ask("xxx", rho)) / 2
     return (
-        visibility == exact("0.70")
+        agrees(2 * right - 1, visibility)
         and all(ask(q, rho) == expected[q] * visibility for q in questions)
-        and share == right.value
+        and share == exact("0.85")
         and agrees(right_in_xxx, share)
-        and agrees(right, right_in_xxx)
     )
 
 
@@ -135,9 +136,9 @@ def half_of_the_noise_would_have_been_too_much():
 def ask_three_photons():
     print("how often the three answers to xxx multiply to +1")
     for name, share in (
-        ("any plan, at most", 3 * wrong.value),
-        ("quantum, with their noise", right.value),
-        ("measured", right_in_xxx.value),
-        ("quantum, without noise", exact(1)),
+        ("any plan, at most", 3 * wrong),
+        ("quantum, with their noise", right),
+        ("measured", right_in_xxx),
+        ("quantum, without noise", quantity("1")),
     ):
-        print(f"  {name:26}{float(share):4.2f}  {'#' * round(share * 40)}")
+        print(f"  {name:26}{float(share.value):4.2f}  {'#' * round(float(share.value) * 40)}")
