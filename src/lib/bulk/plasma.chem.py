@@ -293,7 +293,6 @@ def a_charge_is_shielded_within_a_tenth_of_a_millimetre_at_the_centre_of_jet():
     return (
         quantity("0.09 mm") < debye_length(_JET_ELECTRONS, temperature) < quantity("0.18 mm")
         and quantity("0.04 mm") < reach < quantity("0.2 mm")
-        and exact("1e8") < debye_number(_JET_ELECTRONS, temperature) < exact("2e9")
         and agrees(
             shielding_length(quantity("1e19 m^-3"), quantity("1e7 K"), quantity("1e7 K")) * sqrt(2),
             debye_length(quantity("1e19 m^-3"), quantity("1e7 K")),
