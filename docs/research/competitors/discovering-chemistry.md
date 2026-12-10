@@ -104,7 +104,8 @@ Chemists picked which proposals to run. We know of no repeat by others.
 
 What we leave: networks that draw molecules, barriers and crystals, large lists (surge writes
 [hundreds of thousands in a tenth of a second](https://github.com/StructureGenerator/surge/blob/3f8ad4c9ce96f6eef22ff5f25c30bfbdacc09911/README.md)),
-and tuning reaction conditions. Predicting which reactions happen stays out of scope, as the
+and tuning reaction conditions. Kinds of reactions are now in scope
+([ADR 15](../../adr/0015-describe-kinds-of-reactions.md)). Saying what happens in any flask is not, as the
 [roadmap](../../../ROADMAP.md) says: average bond energies get even the direction wrong at times.
 
 **The argument against.** Over

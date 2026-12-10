@@ -20,3 +20,4 @@ See [`language.md`](language.md) for the specification of the language, and
 [`world.md`](world.md) for the map of what its library covers. [`ranges.md`](ranges.md) lists the ranges that
 its laws check, and the shortcuts that were compared with raw physics.
 [`records.md`](records.md) says how a search keeps its guesses.
+[`mechanisms.md`](mechanisms.md) says how to describe a kind of reaction.

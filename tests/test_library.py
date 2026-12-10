@@ -231,8 +231,8 @@ def test_the_bound_on_molecular_integrals_is_honest() -> None:
 
 def test_the_function_of_boys_refuses_what_it_cannot_bound() -> None:
     gaussians = use("gaussian_orbitals")
-    for m, t in ((9, 1), (0, -1)):
-        with pytest.raises(ChemError, match="boys needs m from 0 to 8"):
+    for m, t in ((13, 1), (0, -1)):
+        with pytest.raises(ChemError, match="boys needs m from 0 to 12"):
             gaussians.boys(m, exact(t))
 
 
@@ -455,3 +455,55 @@ def test_the_heat_of_a_reaction_says_what_it_cannot_work_out(
         heats.heat(2 * carbon_monoxide + hydrogen >> acetylene + oxygen)
     with pytest.raises(ChemError, match="not balanced: N2 \\+ H2 -> NH3"):
         heats.heat(nitrogen + hydrogen >> 1 * ammonia)
+
+
+def test_wide_orbitals_and_pairs_agree_with_an_independent_program() -> None:
+    """Water in 6-31+G(2df,p), with f functions, as computed once with PySCF 2.15."""
+    orbitals, pairs = use("molecular_orbitals"), use("dodging_pairs")
+    x, z = exact("1.43"), exact("1.11")
+    water = orbitals.Molecule([(O, (0, 0, 0)), (H, (x, 0, z)), (H, (-x, 0, z))], wide=True)
+    assert water.integrals.count == 45
+    assert abs(water.energy - exact("-76.0344339")) < exact("1e-6")
+    assert abs(pairs.gain(water) - exact("-0.2534654")) < exact("1e-6")
+
+
+def test_a_flat_molecule_has_the_same_energy_when_it_is_turned() -> None:
+    """Standing in a plane, some functions never mix, and are skipped. Turned, none are."""
+    orbitals = use("molecular_orbitals")
+    ends = [(0, 0), (15, 10), (-15, 10)]  # x and z, in tenths
+    flat = [(exact(x) / 10, exact(0), exact(z) / 10) for x, z in ends]
+    tilted = [
+        (exact(12 * x - 9 * z) / 250, exact(3 * x + 4 * z) / 50, exact(16 * x - 12 * z) / 250)
+        for x, z in ends
+    ]
+    water = [orbitals.Molecule(list(zip((O, H, H), p, strict=True))) for p in (flat, tilted)]
+    assert len(water[0]._sides()) == 2
+    assert len(water[1]._sides()) == 1
+    assert abs(water[0].energy - water[1].energy) < exact("1e-6")
+
+
+def test_pairs_explain_what_they_cannot_do() -> None:
+    orbitals, pairs = use("molecular_orbitals"), use("dodging_pairs")
+    clusters = use("coupled_clusters")
+    near, far = (orbitals.in_pairs(H, H, exact(x)) for x in ("1.4", "1.5"))
+    with pytest.raises(ChemError, match="electrons that are all in pairs"):
+        pairs.gain(orbitals.Molecule([(H, (0, 0, 0))], unpaired=1))
+    with pytest.raises(ChemError, match="empty orbitals for them"):
+        pairs.gain(near, inner=1)
+    with pytest.raises(ChemError, match="with its atoms in the same places"):
+        pairs.with_more_orbitals(clusters.Clusters(near), near, far)
+
+
+def test_pairs_refuse_orbitals_with_no_gap_in_energy() -> None:
+    """The estimate divides by the gap. Without one it has no meaning."""
+    orbitals, pairs = use("molecular_orbitals"), use("dodging_pairs")
+    near = orbitals.in_pairs(H, H, exact("1.4"))
+    # In this field every orbital has the same energy.
+    flat = SimpleNamespace(
+        integrals=near.integrals,
+        filled=near.filled,
+        protons=near.protons,
+        fields=[near.integrals.overlaps] * 2,
+    )
+    with pytest.raises(ChemError, match="no clear gap in energy"):
+        pairs.gain(flat)
