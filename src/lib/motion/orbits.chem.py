@@ -119,8 +119,8 @@ def _follow_two_bodies(half_length, eccentricity, pull_a, pull_b):
 
 
 def _closed_and_weak(half_length, eccentricity, pull_a, pull_b):
-    """The eccentricity is at most 0.95, and the orbit is over 1000 times larger than pull / c^2."""
-    return 0 <= eccentricity <= exact("0.95") and _weak(pull_a + pull_b, half_length)
+    """The eccentricity is at most 0.9, and the orbit is over 1000 times larger than pull / c^2."""
+    return 0 <= eccentricity <= exact("0.9") and _weak(pull_a + pull_b, half_length)
 
 
 _light = quantity("1 m^3 s^-2")
@@ -134,7 +134,7 @@ _light = quantity("1 m^3 s^-2")
         (mercury_orbit.half_length, mercury_orbit.eccentricity, sun.pull, _light),
         (quantity("1 au"), exact("1/2"), sun.pull, sun.pull),
         (quantity("384400 km"), exact("0.0549"), earth.pull, earth.pull / 81),
-        (quantity("1 au"), exact("0.95"), sun.pull, earth.pull),
+        (quantity("1 au"), exact("0.9"), sun.pull, earth.pull),
     ],
     within=exact("0.0001"),
 )

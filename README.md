@@ -355,7 +355,7 @@ lacks the forces between neutrons, and it says so.
 ### Planets that pull on each other
 
 Planets go around the Sun on ellipses, and turn each other's ellipses a little. For Mercury, Newton's
-laws give 532 arcseconds a century. A spacecraft measured 575, and the rest is Einstein's:
+laws give 532 arcseconds a century. Two centuries of sightings gave 574, and the rest is Einstein's:
 
 ```python
 from chemlean import *

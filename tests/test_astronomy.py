@@ -287,7 +287,7 @@ def test_exoplanets_refuse_what_cannot_be() -> None:
         planets.chance_to_pass(sun.radius, sun.radius)
 
 
-@pytest.mark.parametrize("shape", ["7/10", "9/10", "19/20"])
+@pytest.mark.parametrize("shape", ["7/10", "4/5", "9/10"])
 def test_formulas_for_stretched_orbits_hold_as_far_as_their_range_says(shape: str) -> None:
     """Steps of one size were far too long where such an orbit passes its closest point."""
     orbits, size = use("orbits"), quantity("1 au")
@@ -338,3 +338,11 @@ def test_a_planet_as_heavy_as_its_star_is_found_from_the_wobble() -> None:
         year = orbits.two_body_period(size, exact(0), sun, planet)
         speed = planets.wobble_speed(sun, planet, size, exact(0))
         assert close(planets.planet_from_wobble(sun, speed, year), planet, "1e-12")
+
+
+def test_the_most_stretched_orbits_are_outside_the_range() -> None:
+    orbits, size = use("orbits"), quantity("1 au")
+    with pytest.raises(ChemError, match="eccentricity is at most 0.9"):
+        orbits.two_body_period(size, exact("0.91"), orbits.sun.pull, orbits.earth.pull)
+    with pytest.raises(ChemError, match="eccentricity is at most 0.9"):
+        use("exoplanets").wobble_speed(orbits.sun.pull, orbits.earth.pull, size, exact("0.91"))

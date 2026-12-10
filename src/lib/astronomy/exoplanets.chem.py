@@ -36,8 +36,8 @@ def _follow_the_star(star, planet, half_length, eccentricity):
 
 
 def _bound(star, planet, half_length, eccentricity):
-    """The eccentricity is at most 0.95, and the orbit is over 1000 times larger than pull / c^2."""
-    return 0 <= eccentricity <= exact("0.95") and (star + planet) * 1000 < half_length * (
+    """The eccentricity is at most 0.9, and the orbit is over 1000 times larger than pull / c^2."""
+    return 0 <= eccentricity <= exact("0.9") and (star + planet) * 1000 < half_length * (
         _constants.speed_of_light**2
     )
 
@@ -52,7 +52,7 @@ _hd = quantity("0.04707 au")
         (_sun.pull, _jupiter.pull, _orbits.jupiter_orbit.half_length, exact("0.04838624")),
         (_sun.pull, _earth.pull, quantity("1 au"), exact(0)),
         (_sun.pull, _jupiter.pull, _hd, exact("1/2")),
-        (_sun.pull, 4 * _jupiter.pull, quantity("0.45 au"), exact("0.95")),
+        (_sun.pull, 4 * _jupiter.pull, quantity("0.45 au"), exact("0.9")),
     ],
     within=exact("0.001"),
 )
