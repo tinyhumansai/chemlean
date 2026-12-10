@@ -292,7 +292,7 @@ version, and `units.PRECISION`. Omit any one and the cache is correct until an u
 Chemlean is an embedded DSL that works by operator overloading. The alternatives in the
 literature are *staging*: build a representation first, then evaluate or compile it. Taha
 and Sheard's MetaML ([DOI
-10.1016/S0304-3975%2800%2900053-0](https://doi.org/10.1016/s0304-3975-00-00053-0)) defines
+10.1016/S0304-3975%2800%2900053-0](https://doi.org/10.1016/S0304-3975%2800%2900053-0)) defines
 the discipline; Rompf and Odersky's LMS ([CACM
 2012](https://cacm.acm.org/research/lightweight-modular-staging/)) shows it as a library,
 "driven entirely by types, and no special syntax is required" — you change a variable's
@@ -565,7 +565,7 @@ Embedded-DSL technique
 
 - Walid Taha and Tim Sheard, "MetaML and multi-stage programming with explicit annotations",
   *Theoretical Computer Science*, 2000. DOI
-  [10.1016/S0304-3975%2800%2900053-0](https://doi.org/10.1016/s0304-3975-00-00053-0).
+  [10.1016/S0304-3975%2800%2900053-0](https://doi.org/10.1016/S0304-3975%2800%2900053-0).
 - Tiark Rompf and Martin Odersky, ["Lightweight Modular
   Staging"](https://cacm.acm.org/research/lightweight-modular-staging/), *CACM*, 2012. DOI
   [10.1145/1942788.1868314](https://doi.org/10.1145/1942788.1868314).
