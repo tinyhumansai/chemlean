@@ -30,16 +30,6 @@ def energy_in_coil(inductance, current):
     return inductance * current**2 / 2
 
 
-def rising_current(voltage, resistance, inductance, time):
-    """The current in a coil and resistor, `time` after a steady voltage is switched on."""
-    return voltage / resistance * (1 - exp(-time * resistance / inductance))
-
-
-def swinging_charge(start, inductance, capacitance, time):
-    """The charge on a capacitor joined to a coil, let go with no current. It swings for ever."""
-    return start * cos(time / sqrt(inductance * capacitance))
-
-
 def resonant_frequency(inductance, capacitance):
     """The frequency at which a coil and capacitor swing by themselves."""
     return 1 / (2 * pi * sqrt(inductance * capacitance))
@@ -54,11 +44,6 @@ def reactance(inductance, capacitance, frequency):
 def impedance(resistance, inductance, capacitance, frequency):
     """How strongly a resistor, coil, and capacitor in series hold back an alternating current."""
     return sqrt(resistance**2 + reactance(inductance, capacitance, frequency) ** 2)
-
-
-def current_peak(voltage, resistance, inductance, capacitance, frequency):
-    """The biggest current that a source of peak `voltage` drives, once it has settled."""
-    return voltage / impedance(resistance, inductance, capacitance, frequency)
 
 
 def power_factor(resistance, inductance, capacitance, frequency):
@@ -159,9 +144,12 @@ def _follow_rise(voltage, resistance, inductance, time):
     ],
     within=exact("1e-5"),
 )
-def current_after_switching_on(voltage, resistance, inductance, time):
-    """A coil with a resistor lets the current in slowly, along an exponential."""
-    return rising_current(voltage, resistance, inductance, time)
+def rising_current(voltage, resistance, inductance, time):
+    """The current in a coil and resistor, `time` after a steady voltage is switched on.
+
+    The coil lets the current in slowly, along an exponential.
+    """
+    return voltage / resistance * (1 - exp(-time * resistance / inductance))
 
 
 def _follow_swing(start, inductance, capacitance, time):
@@ -187,9 +175,12 @@ def _follow_swing(start, inductance, capacitance, time):
     ],
     within=exact("5e-5"),
 )
-def charge_on_swinging_capacitor(start, inductance, capacitance, time):
-    """A coil and capacitor pass their charge to and fro, as a cosine."""
-    return swinging_charge(start, inductance, capacitance, time)
+def swinging_charge(start, inductance, capacitance, time):
+    """The charge on a capacitor joined to a coil, let go with no current.
+
+    A coil and capacitor pass their charge to and fro, as a cosine, and it never dies away.
+    """
+    return start * cos(time / sqrt(inductance * capacitance))
 
 
 def _follow_alternating(voltage, resistance, inductance, capacitance, frequency):
@@ -260,10 +251,12 @@ def _follow_alternating(voltage, resistance, inductance, capacitance, frequency)
     ],
     within=exact("1e-3"),
 )
-def settled_current(voltage, resistance, inductance, capacitance, frequency):
-    """A source that alternates drives a current, in a coil, resistor, and capacitor in series,
-    with peak volts over the impedance."""
-    return current_peak(voltage, resistance, inductance, capacitance, frequency)
+def current_peak(voltage, resistance, inductance, capacitance, frequency):
+    """The biggest current that a source of peak `voltage` drives, once it has settled.
+
+    It drives a coil, resistor, and capacitor in series with the peak volts over the impedance.
+    """
+    return voltage / impedance(resistance, inductance, capacitance, frequency)
 
 
 # Theorems

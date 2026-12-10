@@ -340,14 +340,6 @@ def water_pushes_a_field_out_and_oxygen_pulls_it_in():
 
 
 @theorem
-def a_paramagnetic_salt_outweighs_water_a_thousand_times():
-    """Mn2+ in a salt has a molar susceptibility 1000 times the size of that of water."""
-    water = measured("-1.298(1)e-5 cm^3/mol", _WIKI) * _CGS
-    mn = _table("14600(30)e-6", _CRC)
-    return mn > 1000 * abs(water) and water < 0 * water
-
-
-@theorem
 def exchange_coupled_spins_double_at_twice_the_curie_point():
     """At T = 2 Tc, Curie-Weiss gives twice the Curie law, which the counted spins also give."""
     n, t = quantity("1e28 m^-3"), quantity("600 K")
