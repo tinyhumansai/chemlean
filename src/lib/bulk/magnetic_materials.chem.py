@@ -352,7 +352,7 @@ def counted_spins_that_pull_on_each_other_follow_curie_weiss():
     """At T = 3 Tc, Curie-Weiss gives 3/2 of Curie's law, and 200 counted spins give it to 1%.
 
     The counting is the raw physics of the reduction and does not use the formula. Near the Curie
-    point it is 13% off at 13/10 of it: that is why the reduction has its range.
+    point it is 13% off at 6/5 of it: that is why the reduction has its range.
     """
     n, t, tc = quantity("1e28 m^-3"), quantity("900 K"), quantity("300 K")
     counted = curie_weiss_susceptibility.raw(n, _mu_b, t, tc)
@@ -360,6 +360,6 @@ def counted_spins_that_pull_on_each_other_follow_curie_weiss():
         curie_weiss(counted, n, 2, _half, t, tc)
         and not curie_weiss(counted, n, 2, _half, t, quantity("200 K"))
         and not curie_law(counted, n, 2, _half, quantity("0.1 T"), t)
-        and curie_weiss_susceptibility.gap(n, _mu_b, tc * exact("13/10"), tc) > exact("0.05")
+        and curie_weiss_susceptibility.gap(n, _mu_b, tc * exact("6/5"), tc) > exact("0.1")
         and not curie_weiss_susceptibility.applies(n, _mu_b, quantity("320 K"), tc)
     )
