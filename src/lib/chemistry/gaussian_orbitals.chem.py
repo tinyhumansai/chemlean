@@ -177,6 +177,11 @@ def _push(scaled, offset):
     return values
 
 
+# Slopes of sharp charges are large, so what multiplies them is kept in finer steps.
+_MORE = _BITS + 32
+_PART = 1 << _MORE
+
+
 class _Pair:
     """The product of two shells, as round charges and their slopes."""
 
@@ -203,14 +208,14 @@ class _Pair:
     def _expand(self, parts, number, one, two, apart, far):
         (i, a), (j, b) = one, two
         p = a + b
-        fall, missing = _ONE, 0
+        fall, missing = _PART, 0
         if far:
-            fall, missing = _variation.span(exp(-exact(a * b * far) / (p * _FINE * _GRID**2)))
+            fall, missing = _finer(exp(-exact(a * b * far) / (p * _FINE * _GRID**2)))
         fall = fall * _FINE // p
-        half = _FINE * _ONE // (2 * p)
+        half = _FINE * _PART // (2 * p)
         # From each nucleus to the middle.
-        ahead = [b * x * _ONE // (p * _GRID) for x in apart]
-        behind = [-a * x * _ONE // (p * _GRID) for x in apart]
+        ahead = [b * x * _PART // (p * _GRID) for x in apart]
+        behind = [-a * x * _PART // (p * _GRID) for x in apart]
         largest, slack = [0] * (self.order + 1), 0
         for f, (m, n) in enumerate(self.functions):
             weight = self.first.weights[sum(m)][i] * self.second.weights[sum(n)][j]
@@ -221,7 +226,7 @@ class _Pair:
                 if len(line) == 1:
                     continue
                 found = {
-                    tuple(x + (k == axis) * t for k, x in enumerate(slope)): value * e >> _BITS
+                    tuple(x + (k == axis) * t for k, x in enumerate(slope)): value * e >> _MORE
                     for slope, value in found.items()
                     for t, e in enumerate(line)
                     if e
@@ -233,9 +238,9 @@ class _Pair:
             slack = max(slack, abs(weight) // _WEIGHT**2 + 1)
         # Each factor x, y, or z multiplies by at most `size`, and adds up to 3 steps. With the
         # weight and `fall`, the result is off by at most the product of the sizes times 32 steps.
-        size = (max(map(abs, ahead + behind)) + half) // _ONE + 2 + self.order
-        slack *= (32 + missing) * (fall // _ONE + 2) * size**self.order
-        largest[-1] += (slack * _ONE) // _BOYS_OFF + 1
+        size = (max(map(abs, ahead + behind)) + half) // _PART + 2 + self.order
+        slack *= (32 + missing) * (fall // _PART + 2) * size**self.order
+        largest[-1] += (slack * _PART) // _BOYS_OFF + 1
         sharp = 2 * p // _FINE + 1
         self.weights = [
             x + y * sharp**k for k, (x, y) in enumerate(zip(self.weights, largest, strict=True))
@@ -251,7 +256,7 @@ class _Pair:
         than 30 steps in the same proportion, and the function is off by 256. Four times this
         bound covers both.
         """
-        return sum(x * far**k for k, x in enumerate(self.weights))
+        return sum(x * far**k for k, x in enumerate(self.weights)) >> _MORE - _BITS
 
     def gather(self, count, start):
         """For each two functions, which slopes to add up when the other charge has `start`."""
@@ -272,16 +277,21 @@ class _Pair:
         return self._kept[key]
 
 
+def _finer(x):
+    """A quantity in finer steps, and its error."""
+    return round(x.value * _PART), -(-x.error * _PART // 1) + 1
+
+
 def _along(m, n, ahead, behind, half):
     """The product of x^m and x^n about two places, as slopes of the round charge between.
 
     Each factor x takes a slope to `half` of the next one, and to its own number of the last.
     """
-    line = [_ONE]
+    line = [_PART]
     for shift in [ahead] * m + [behind] * n:
         longer = [*line, 0, 0]
         line = [
-            (longer[t] * shift + (longer[t - 1] * half if t else 0) >> _BITS)
+            (longer[t] * shift + (longer[t - 1] * half if t else 0) >> _MORE)
             + (t + 1) * longer[t + 1]
             for t in range(len(line) + 1)
         ]
@@ -425,7 +435,7 @@ class Integrals:
                 furthest = max(furthest, *map(abs, steps))
             for f, part in enumerate(pair.parts):
                 total = sum(v * values[k * count + i] for k, i, v in part)
-                totals[f] -= z * total >> _BITS
+                totals[f] -= z * total >> _MORE
             worst = pair.worst(furthest // _ONE + 1 + top)
             missing += z * (worst * 7 * 4 * _BOYS_OFF >> _BITS) + 8
         return totals, missing
@@ -454,14 +464,14 @@ class Integrals:
                 furthest = max(furthest, *map(abs, steps))
             for gather in gathers:
                 for column, (getter, weights) in zip(columns, gather, strict=True):
-                    column.append(sum(map(int.__mul__, getter(values), weights)) >> _BITS)
+                    column.append(sum(map(int.__mul__, getter(values), weights)) >> _MORE)
         for f, (i, j) in enumerate(spots):
             part = bra.parts[f]
             getter = _itemgetter(*[k * wide + slope for k, slope, _ in part], 0)
             weights = [*(v for _, _, v in part), 0]
             row = self.pushes[self.pair[i][j]]
             for column, (m, n) in zip(columns, others, strict=True):
-                value = sum(map(int.__mul__, getter(column), weights)) >> _BITS
+                value = sum(map(int.__mul__, getter(column), weights)) >> _MORE
                 row[self.pair[m][n]] = value
                 self.pushes[self.pair[m][n]][self.pair[i][j]] = value
         # Last, 2 pi^(5/2) / sqrt(p + q), where 2 pi^(5/2) is below 35.
@@ -469,7 +479,7 @@ class Integrals:
         both = min(p for p, _ in bra.charges) + min(q for q, _ in ket.charges)
         error = bra.worst(far) * ket.worst(far) >> 2 * _BITS
         error = (error + 1) * 4 * 35 * _BOYS_OFF * _GRID // _isqrt(both * _GRID**2 // _FINE)
-        self.off = max(self.off, error + 1024 + 2 * (sum(bra.weights) >> _BITS))
+        self.off = max(self.off, error + 1024 + 2 * (sum(bra.weights) >> _MORE))
 
 
 def _swapped(values, axis, other):
