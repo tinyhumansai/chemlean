@@ -1,0 +1,392 @@
+"""How stars burn: nuclei that meet in a hot gas, tunnel through what keeps them apart, and fuse.
+
+Two protons in the middle of the Sun push each other away long before they touch. Some are faster
+than most, and waves leak through walls, so now and then a pair fuses. Here the fast ones and the
+leaks are added up. That tells how much power a gas gives off, why stars do not blow up, and how
+many neutrinos the Sun sends us.
+
+Two ways lead from hydrogen to helium. In the first, protons meet protons. In the second, protons
+meet carbon and nitrogen, which come back unharmed.
+"""
+
+from chemlean import *
+from chemlean.units import middle
+
+_constants = use("constants")
+_errors = use("errors")
+_k = _constants.boltzmann
+_interiors = use("star_interiors")
+_isotopes = use("isotopes")
+_nuclear = use("nuclear_reactions")
+_orbits = use("orbits")
+_oscillation = use("neutrino_oscillation")
+_stars = use("stars")
+_statistical = use("statistical_mechanics")
+
+_proton = _isotopes.isotope(H, 1)
+_helium = _isotopes.isotope(He, 3)
+_nitrogen = _isotopes.isotope(N, 14)
+
+_barn = quantity("1e-28 m^2")
+_keV = quantity("1 keV")
+_SFII = "Adelberger et al., Rev. Mod. Phys. 83, 195 (2011), table I"
+
+
+def _pair(name, a, b, at_rest, slope, spread):
+    """Two nuclei that can fuse, and how readily they do once they touch (the S-factor).
+
+    That is an energy times an area, and nearly steady. It is known at rest, with its slope. The
+    published error is the one for the energies in the Sun, so it covers both.
+    """
+    return thing(
+        name,
+        a=a,
+        b=b,
+        strength=measured(spread, _SFII) * exact(at_rest) * _keV * _barn,
+        slope=exact(slope) / exact(at_rest) / _keV,
+    )
+
+
+protons = _pair("two protons", _proton, _proton, "4.01e-22", "4.49e-24", "1.000(7)")
+"""p + p gives deuterium, a positron, and a neutrino. It needs the weak force, so it is rare."""
+heliums = _pair("two nuclei of helium-3", _helium, _helium, "5.21e3", "-4.9", "1.000(43)")
+"""He-3 + He-3 gives helium-4 and two protons. This ends the chain."""
+nitrogen = _pair("nitrogen and a proton", _nitrogen, _proton, "1.66", "-3.3e-3", "1.000(72)")
+"""N-14 + p gives oxygen-15. It is the slowest step of the carbon cycle, so it sets the pace."""
+
+
+def target_size(pair, energy):
+    """How large each nucleus looks to the other, as an area, for a strength of 1.
+
+    A slow particle is a long wave, which makes it 1 / energy. Getting through the wall makes it
+    far smaller.
+    """
+    leak = exp(-sqrt(_nuclear.gamow_energy(pair.a, pair.b) / energy))
+    return (1 + pair.slope * energy) / energy * leak
+
+
+def _add_up_all_speeds(pair, temperature):
+    """Let pairs of nuclei in a hot gas meet at every speed, and add up how often they fuse."""
+    weight = middle(_nuclear.reduced_mass(pair.a, pair.b))
+    usual = middle(_statistical.likeliest_speed(weight, temperature))
+    step = usual / 16
+    total = 0
+    for i in range(1, 16 * 9):
+        speed = i * step
+        energy = weight * speed**2 / 2
+        share = _statistical.speed_density(speed, weight, temperature) * step
+        total += middle(share * speed * target_size(pair, energy))
+    return total
+
+
+def _hard_to_meet(pair, temperature):
+    """Most pairs fuse at 3.5 to 40 times kT, where the strength is within a tenth of that at rest.
+
+    The strength is taken as a straight line, which is good only for low energies.
+    """
+    if not temperature > 0 * temperature:
+        return False
+    best = middle(_nuclear.burning_energy(pair.a, pair.b, temperature))
+    return exact("3.5") < best / (_k * temperature) < 40 and abs(pair.slope * best) < exact("0.1")
+
+
+@reduction(
+    of=_add_up_all_speeds,
+    tried=[
+        (protons, quantity("15.7e6 K")),
+        (heliums, quantity("15.7e6 K")),
+        (nitrogen, quantity("15.7e6 K")),
+        (protons, quantity("25e6 K")),
+    ],
+    within=exact("0.005"),
+    when=_hard_to_meet,
+)
+def tunnelling_rate(pair, temperature):
+    """The size of the target times the speed, averaged over the gas, for a strength of 1.
+
+    Nearly all of it happens close to one energy, where there are still enough fast nuclei and the
+    wall is already thin (Gamow, 1928).
+    """
+    heat = _k * temperature
+    best = _nuclear.burning_energy(pair.a, pair.b, temperature)
+    width = 4 * sqrt(best * heat / 3)
+    weight = _nuclear.reduced_mass(pair.a, pair.b)
+    shape = 1 + 5 * heat / (36 * best)
+    # The peak leans to higher energies, so the strength is taken a little above it.
+    size = 1 + pair.slope * (best + exact("35/36") * heat)
+    return sqrt(2 * heat / weight) * width / heat**2 * size * shape * exp(-3 * best / heat)
+
+
+def fusion_rate(pair, temperature):
+    """How often two nuclei fuse, as a volume per time.
+
+    Multiply by the number of each per volume, and by a half if both are of one kind.
+    """
+    return pair.strength * tunnelling_rate(pair, temperature)
+
+
+def steepness(pair, temperature):
+    """The power of the temperature with which the rate grows, if it is nearly steady.
+
+    It holds where `tunnelling_rate` does.
+    """
+    if not tunnelling_rate.applies(pair, temperature):
+        raise ChemError(
+            f"this does not cover {temperature}; it holds when: {_hard_to_meet.__doc__}"
+        )
+    return _nuclear.burning_energy(pair.a, pair.b, temperature) / (_k * temperature) - exact("2/3")
+
+
+def helped_by_electrons(pair, density, temperature, hydrogen):
+    """How much more often nuclei fuse because electrons gather around them (Salpeter, 1954).
+
+    The electrons hide a part of the charge. For a gas of hydrogen and helium, if the help is weak.
+    """
+    _check(density, temperature, hydrogen)
+    helium = 1 - hydrogen
+    charges = density / _constants.dalton * (2 * hydrogen + helium * exact("3/2"))
+    push = _constants.elementary_charge**2 / _constants.vacuum_permittivity
+    reach = sqrt(_k * temperature / (push * charges))
+    gained = pair.a.protons * pair.b.protons * push / (4 * pi * reach * _k * temperature)
+    if gained > exact("1/2"):
+        raise ChemError("the electrons change too much here: the gas is too dense or too cool")
+    return exp(gained)
+
+
+_lost_per_neutrino = quantity("0.2668 MeV")
+"""What a neutrino of the first step carries off on average (Bahcall, PRC 65, 025801, table I)."""
+
+
+def power_of_protons(density, temperature, hydrogen):
+    """The power per mass when protons meet protons. `hydrogen` is its share of the mass.
+
+    Each time, half a helium follows in the end, as two must each give a helium-3. So this holds
+    after the gas has burned for a while.
+    """
+    _check(density, temperature, hydrogen)
+    per_mass = hydrogen / _proton.mass
+    freed = _stars.fusion_energy() / 2 - _lost_per_neutrino
+    help_ = helped_by_electrons(protons, density, temperature, hydrogen)
+    return density * per_mass**2 / 2 * fusion_rate(protons, temperature) * help_ * freed
+
+
+def power_of_carbon(density, temperature, hydrogen, helpers):
+    """The power per mass when hydrogen burns with the help of carbon and nitrogen.
+
+    `helpers` is how many nuclei of both there are, for each dalton of the gas. Nearly all are
+    nitrogen-14 once the cycle runs, since that takes longest to catch a proton.
+    """
+    _check(density, temperature, hydrogen)
+    if helpers < 0:
+        raise ChemError("helpers cannot be fewer than none")
+    if helpers == 0:
+        return quantity("0 W/kg")  # Nothing is there to fuse, however cool or dense the gas is.
+    pairs = density * hydrogen / _proton.mass * helpers / _constants.dalton
+    help_ = helped_by_electrons(nitrogen, density, temperature, hydrogen)
+    lost = quantity("0.706 MeV") + quantity("0.996 MeV")  # Both neutrinos, from the same table.
+    return pairs * fusion_rate(nitrogen, temperature) * help_ * (_stars.fusion_energy() - lost)
+
+
+def _check(density, temperature, hydrogen):
+    if not (density > 0 * density and temperature > 0 * temperature and 0 < hydrogen <= 1):
+        raise ChemError("a star needs a density, a temperature, and a share of hydrogen up to 1")
+
+
+def neutrinos_at(power, distance):
+    """How many neutrinos arrive per area and time from a star that burns hydrogen.
+
+    Each helium takes two. What they carry off themselves is left out, about 2%.
+    """
+    if not power > quantity("0 W"):
+        raise ChemError(f"a star that burns has a power above zero, not {power}")
+    return 2 * _stars.brightness_at(power, distance) / _stars.fusion_energy()
+
+
+# The middle of the Sun, from a model that its trembling confirms.
+_BP = "Bahcall, Pinsonneault, and Basu, ApJ 555, 990 (2001), table 5"
+sun_middle = thing(
+    "the middle of the Sun",
+    temperature=quantity("15.696e6 K"),
+    density=quantity("152.7e3 kg/m^3"),
+    hydrogen=1 - exact("0.6405") - exact("0.0198"),
+    # Grevesse and Sauval (1998): log(C/H) + 12 = 8.52 and log(N/H) + 12 = 7.92, at 71% hydrogen.
+    helpers=exact("0.71") * (exact("3.31e-4") + exact("0.83e-4")),
+)
+
+
+def whole_star(mass_, radius, hydrogen, helium, helpers, every=4):
+    """The power of a star that is built from its weight alone, layer by layer.
+
+    Its layers come from `star_interiors`, with index 3, and one mix of gas throughout. Only every
+    fourth of them is used here. Half as many change the power by 2%, and all of them by 0.4%.
+    Beyond the layer with 0.3 of the heat of the middle, hardly anything burns.
+    """
+    if not (mass_ > 0 * mass_ and radius > 0 * radius):
+        raise ChemError("a star needs a mass and a radius above zero")
+    if helium < 0:
+        raise ChemError("helium cannot be less than none")
+    if hydrogen + helium > 1:
+        raise ChemError("hydrogen and helium add up to more than all of the gas")
+    if every not in range(1, 9):
+        raise ChemError(f"the star can be built from every layer to every 8th, not {every}")
+    shape = _interiors.ball(3)
+    middle_ = _interiors.central_density(3, mass_, radius)
+    hot = _interiors.central_temperature(
+        3, mass_, radius, _interiors.particle_mass(hydrogen, helium)
+    )
+    total, before, inside = quantity("0 W"), quantity("0 W/m"), 0 * radius
+    for depth, square, _ in shape.layers[::every]:
+        if depth < exact("0.3"):
+            break
+        away = middle(radius * sqrt(square) / shape.radius)
+        gas = middle(middle_ * depth**3), middle(hot * depth)
+        burns = power_of_protons(*gas, hydrogen) + power_of_carbon(*gas, hydrogen, helpers)
+        shell = middle(4 * pi * away**2 * gas[0]) * burns
+        total += (shell + before) / 2 * (away - inside)
+        before, inside = shell, away
+    return total
+
+
+def _at_the_middle(power, *more):
+    return power(sun_middle.density, sun_middle.temperature, sun_middle.hydrogen, *more)
+
+
+@theorem
+def a_star_built_from_its_weight_shines_with_half_the_power_of_the_sun():
+    """Only the mass and size of the Sun go in, and the mix of gas that it was born with.
+
+    Half means between a third and two thirds here, and it comes to 46%. The next theorem says what
+    is different in the middle of the real Sun.
+    """
+    mix = exact("0.71"), exact("0.27"), sun_middle.helpers
+    share = whole_star(_stars.solar_mass, _orbits.sun.radius, *mix) / _orbits.sun.brightness
+    return exact("1/3") < share < exact("2/3")
+
+
+@theorem
+def that_star_is_too_cool_and_too_thin_but_has_more_to_burn():
+    """Its middle is at 12.0 million kelvin and 76 g/cm^3, and that of the Sun at 15.7 and 153.
+
+    With the real heat, a kilogram there would give 2.9 times as much, and with the real density 2.0
+    times. But the Sun has burned half of its hydrogen there, which takes it down to 0.23. So these
+    three partly cancel, and together a kilogram in the real middle gives 1.4 times as much. The
+    rest of what is missing comes from how the layers are spread. The power is that of protons.
+    """
+    star = _stars.solar_mass, _orbits.sun.radius
+    fresh = exact("0.71")
+    particle = _interiors.particle_mass(fresh, exact("0.27"))
+    dense = middle(_interiors.central_density(3, *star))
+    hot = middle(_interiors.central_temperature(3, *star, particle))
+    here = power_of_protons(dense, hot, fresh)
+    hotter = power_of_protons(dense, sun_middle.temperature, fresh) / here
+    denser = power_of_protons(sun_middle.density, hot, fresh) / here
+    burned = power_of_protons(dense, hot, sun_middle.hydrogen) / here
+    return (
+        hotter > denser > 1 > burned
+        and 1 < hotter * denser * burned < hotter
+        and 1 < _at_the_middle(power_of_protons) / here < hotter
+    )
+
+
+@theorem
+def a_kilogram_of_the_sun_gives_less_heat_than_one_of_you():
+    """Its middle gives about a thousandth of a watt per kilogram, and you give over one.
+
+    You turn about 2,000 kcal of food a day into heat, with 70 kg. The Sun wins by its size.
+    """
+    sun_ = _at_the_middle(power_of_protons) + _at_the_middle(power_of_carbon, sun_middle.helpers)
+    you = quantity("2000 kcal") / quantity("1 day") / quantity("70 kg")
+    return quantity("0.001 W/kg") < sun_ < quantity("0.0014 W/kg") and you > 1000 * sun_
+
+
+@theorem
+def a_proton_in_the_sun_waits_for_billions_of_years():
+    """That is why the Sun lasts. Helium-3 needs no weak force, and fuses far more readily."""
+    others = sun_middle.density * sun_middle.hydrogen / _proton.mass
+    wait = 1 / (others * fusion_rate(protons, sun_middle.temperature))
+    faster = fusion_rate(heliums, sun_middle.temperature) / fusion_rate(
+        protons, sun_middle.temperature
+    )
+    return quantity("5e9 yr") < wait < quantity("2e10 yr") and faster > 10**9
+
+
+@theorem
+def protons_win_in_the_sun_and_carbon_in_hotter_stars():
+    """With the gas of the Sun's middle they are equal at a little under 19 million kelvin."""
+
+    def ratio(temperature):
+        gas = sun_middle.density, quantity(temperature), sun_middle.hydrogen
+        return power_of_carbon(*gas, sun_middle.helpers) / power_of_protons(*gas)
+
+    return ratio("15.7e6 K") < exact("0.1") and ratio("18e6 K") < 1 < ratio("19.5e6 K")
+
+
+@theorem
+def carbon_burning_grows_with_the_18th_power_of_the_heat():
+    """For protons it is the 4th power. Both are compared with the rate itself, 0.1% hotter."""
+
+    def grows(pair, temperature):
+        hotter = temperature * exact("1.001")
+        rates = [middle(fusion_rate(pair, t)) for t in (temperature, hotter)]
+        return middle(log(rates[1] / rates[0]) / log(exact("1.001")))
+
+    found = []
+    for pair, heat, power in ((protons, "15.7e6 K", 4), (nitrogen, "20e6 K", 18)):
+        temperature = quantity(heat)
+        found.append(abs(grows(pair, temperature) - steepness(pair, temperature)) < exact("0.2"))
+        found.append(abs(steepness(pair, temperature) - power) < exact("0.2"))
+    return all(found)
+
+
+@theorem
+def the_sun_does_not_blow_up():
+    """If it burned too fast it would swell, and the same weight then needs less heat.
+
+    Twice as large, its middle is half as hot and an eighth as dense. It then burns over 100 times
+    slower per kilogram, so it shrinks back.
+    """
+    half = sun_middle.density / 8, sun_middle.temperature / 2, sun_middle.hydrogen
+    return 100 * power_of_protons(*half) < _at_the_middle(power_of_protons)
+
+
+@theorem
+def sixty_five_billion_neutrinos_cross_each_square_centimetre_every_second():
+    """The power of sunlight says 64 billion. Borexino counted 61(7) of one kind, and 5 of another.
+
+    They are those of protons and of beryllium-7, from Phys. Rev. D 100, 082004 (2019), table II.
+    The larger side of each error is used, and as chance and method err on their own, the squares of
+    both are added. They agree if they differ by under two standard errors.
+    """
+    per_area = quantity("1e10 cm^-2 s^-1")
+    seen = measured("6.1(7)", "Borexino (2019)") + measured("0.499(14)", "Borexino (2019)")
+    expected = neutrinos_at(_orbits.sun.brightness, quantity("1 au")) / per_area
+    spread = _errors.together(exact("0.7"), exact("0.014"))
+    return abs(middle(expected) - middle(seen)) < 2 * spread
+
+
+@theorem
+def two_of_three_fast_neutrinos_change_on_the_way():
+    """Of the fastest, 5.09 million arrive, but only 1.76 million as electron neutrinos (SNO, 2002).
+
+    The Sun makes only that kind. Nobody found the rest for over thirty years. Dense matter in the
+    Sun turns them into one of the three sorts with a definite mass, which is an electron neutrino
+    for 0.30 of the time. From Phys. Rev. Lett. 89, 011301, adding the squares of both sorts of
+    error. That gives 0.35(5), and they agree if they differ by under two standard errors.
+    """
+    some, all_ = measured("1.76(10)", "SNO (2002)"), measured("5.09(64)", "SNO (2002)")
+    arrived = middle(some) / middle(all_)
+    spread = arrived * _errors.together(
+        exact("0.10") / exact("1.76"), exact("0.64") / exact("5.09")
+    )
+    expected = middle(_oscillation.share_12 * (1 - _oscillation.share_13))
+    # A bound is three standard errors. That of the other share hardly counts.
+    unsure = middle(_oscillation.share_12.error / 3)
+    return abs(arrived - expected) < 2 * _errors.together(spread, unsure)
+
+
+@theorem
+def where_the_formula_for_tunnelling_stops():
+    """Far hotter, protons hardly need to tunnel. Dense and cool gas changes what electrons do."""
+    return tunnelling_rate.applies(protons, quantity("15.7e6 K")) and not (
+        tunnelling_rate.applies(protons, quantity("100e6 K"))
+    )
