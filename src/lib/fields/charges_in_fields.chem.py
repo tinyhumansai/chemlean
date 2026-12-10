@@ -296,7 +296,7 @@ def magnetic_mirror(reached, length, pitch_sin, gyro_radius):
     (the magnetic moment is conserved), and a magnetic field does no work.
 
     Approximate: to a hundredth of the length, if the circle is a twentieth of it or less. The
-    charge turns short of the point by the share (circle / length)^2 times about 3.5: 0.9% at a
+    charge turns short of the point by the share (circle / length)^2 times 3.5 to 4: 0.9% at a
     twentieth, 0.2% at a fortieth, and 4% at a tenth, where the range stops it.
     """
     return abs(reached / mirror_point(length, pitch_sin) - 1) < exact("1/100")
@@ -350,9 +350,12 @@ _RING = "Bennett et al. (Muon g-2), Phys. Rev. D 73, 072003 (2006), arXiv:hep-ex
 
 @theorem
 def a_single_electron_in_a_penning_trap_turns_at_150_ghz():
-    """Table I gives 5.36 T and a cyclotron frequency of 150.0 GHz.
+    """Table I gives 5.36 T and a cyclotron frequency of 150.0 GHz, as typical values.
 
-    The trap shifts the frequency by about a millionth of itself, below the rounding of the table.
+    Each is one unit of its last printed digit. The trap shifts the frequency by about
+    v_z^2 / (2 f), a millionth of it with the table's 200 MHz axial frequency, below that
+    rounding. The table does not say how the field was found, so the two may not be independent.
+    The speed of 1e6 m/s is only there to meet the range; the period does not depend on it.
     """
     field, frequency = measured("5.36(1) T", _TRAP), measured("150.0(1) GHz", _TRAP)
     mass_, speed = _particles.electron.mass, quantity("1e6 m/s")
@@ -364,7 +367,11 @@ def a_single_electron_in_a_penning_trap_turns_at_150_ghz():
 @theorem
 def muons_in_that_ring_turn_in_149_ns_where_the_slow_formula_gives_5():
     """Momentum 3.094 GeV/c in 1.4513 T gives the 7.112 m radius of the Brookhaven ring, at any
-    speed. The relativistic period fits the measured 149 ns, and the slow one is far out of range.
+    speed. The relativistic period fits the 149 ns of the paper, and the slow one is far out.
+
+    The field, radius, and period are nominal values of the ring (Table VI and the text); the
+    paper gives no uncertainty, so each is one unit of its last digit. The momentum is the magic
+    one, fixed by the muon's anomaly and mass and not by this field, so the radius is a check.
     """
     mass_, field = _particles.muon.mass, measured("1.4513(1) T", _RING)
     momentum = measured("3.094(1) GeV", _RING) / _c
