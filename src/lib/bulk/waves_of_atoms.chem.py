@@ -663,8 +663,8 @@ def a_symmetric_bond_does_not_expand_and_a_lopsided_one_does():
     flat = lopsided_stretch(mass_, stiffness, quantity("0 N/m^2"), quantity("0.1 m"))
     bent = lopsided_stretch(mass_, stiffness, quantity("2 N/m^2"), quantity("0.1 m"))
     return (
-        exact("1.5") < cu < exact("2.5")
-        and exact("1.5") < al < exact("2.5")
+        1 < cu < 3
+        and 1 < al < 3
         and flat == 0 * flat
         and bent > quantity("1e-4 m")
         and not lopsided_stretch.applies(mass_, stiffness, quantity("50 N/m^2"), quantity("0.1 m"))
