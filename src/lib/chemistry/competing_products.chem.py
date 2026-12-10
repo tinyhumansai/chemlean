@@ -574,15 +574,17 @@ def raw_steps_with_those_gaps_make_71_to_29_early_and_15_to_85_late_and_say_how_
 # Chlorine atoms on propane, Fojcik, Mierzwa, Latajka and Sarzynski, Molecules 30 (2025) 4406,
 # Table 1, https://pmc.ncbi.nlm.nih.gov/articles/PMC12654972/ (opened): rate constants of the
 # primary and secondary sites, as relative rates (each over a reference reaction, with 2 sigma):
-# primary 1.09(3), 1.06(6), 0.98(3) and secondary 1.32(4), 1.23(5), 1.13(5), at 298, 334 and 387 K.
+# primary 1.09 +- 0.03, 1.06 +- 0.06, 0.98 +- 0.03 and secondary 1.32 +- 0.04, 1.23 +- 0.05,
+# 1.13 +- 0.05, at 298, 334 and 387 K. The table says these errors are 2 sigma, so the standard
+# uncertainty is half of each (1.090(15) and so on) and the bound, three of those, is 1.5 times it.
 # The paper's absolute values at 298 K, 6.14e-11 and 7.43e-11 cm^3/molecule/s, give 45% at the
 # primary site, which it gives too. Each is a channel (six primary hydrogens, two secondary). The
 # temperatures are taken as exact. The gap is set from 298 K alone; the other two were not used.
 _FOJCIK = "Fojcik et al., Molecules 30, 4406 (2025), Table 1, https://pmc.ncbi.nlm.nih.gov/articles/PMC12654972/"
 _propane = {
-    quantity("298 K"): (measured("1.09(3)", _FOJCIK), measured("1.32(4)", _FOJCIK)),
-    quantity("334 K"): (measured("1.06(6)", _FOJCIK), measured("1.23(5)", _FOJCIK)),
-    quantity("387 K"): (measured("0.98(3)", _FOJCIK), measured("1.13(5)", _FOJCIK)),
+    quantity("298 K"): (measured("1.090(15)", _FOJCIK), measured("1.320(20)", _FOJCIK)),
+    quantity("334 K"): (measured("1.060(30)", _FOJCIK), measured("1.230(25)", _FOJCIK)),
+    quantity("387 K"): (measured("0.980(15)", _FOJCIK), measured("1.130(25)", _FOJCIK)),
 }
 
 
