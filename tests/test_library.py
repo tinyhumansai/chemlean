@@ -5,7 +5,7 @@ import pytest
 from chemlean import ChemError, Fe, H, He, N, O, exact, law, use
 from chemlean.checker import check_file
 from chemlean.cli import main
-from chemlean.library import LIBRARY
+from chemlean.library import LIBRARY, check_once
 
 HEADER = "from chemlean import *\n"
 
@@ -19,7 +19,7 @@ def test_every_library_program_is_tested_by_theorems() -> None:
     programs = sorted(LIBRARY.rglob("*.chem.py"))
     assert programs
     for path in programs:
-        assert check_file(path).theorems, path.name
+        assert check_once(path).theorems, path.name
 
 
 def test_use_shares_what_a_program_defines() -> None:
