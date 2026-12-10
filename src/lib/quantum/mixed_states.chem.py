@@ -218,7 +218,8 @@ _equator = pure(_matrices.column(_one, _one))
 
 
 def _physical(t1, t2, time):
-    """T2 is at most twice T1, so that dephasing has a rate that is not negative, and the time is at most 40 T2, so that each of the 80 steps is shorter than T2 / 2."""
+    """T2 is at most twice T1, so that dephasing has a rate that is not negative, and the time
+    is at most 40 T2, so that each of the 80 steps is shorter than T2 / 2."""
     return coherence_time_limit(t1, t2) and time <= 40 * t2
 
 
@@ -279,7 +280,7 @@ def purity_after(t1, t2, time):
 
     It is the purity of `relax` applied to that state, which holds if T2 is at most 2 T1. The
     stepping is the limit on time: with steps longer than T2 / 2 the Heun method grows without
-    bound (T1 = 0.1 ms, T2 = 0.01 ms, 1.6 ms: purity 1.5, which no state has, where it should be 1/2).
+    bound (T1 = 0.1 ms, T2 = 0.01 ms, 1.6 ms: purity 1.5, which no state has, for 1/2).
     """
     return purity(relax(_equator, t1, t2, time))
 
@@ -288,7 +289,8 @@ def purity_after(t1, t2, time):
 
 
 def small_kicks(kick, steps):
-    """Each kick turns the phase by at most a quarter of a radian, and steps x kick^2 is at most 1."""
+    """Each kick turns the phase by at most a quarter of a radian, and steps x kick^2 is at
+    most 1."""
     return kick <= exact("1/4") and steps * kick**2 <= 1
 
 
@@ -583,7 +585,7 @@ def more_than_twice_t1_is_not_a_state_late_enough():
 
 @theorem
 def steps_longer_than_the_coherence_time_make_the_master_equation_blow_up():
-    """Eighty steps over 1.6 ms of T2 = 0.01 ms are 2 T2 long, and purity 1.5 comes out for 1/2, which no state has."""
+    """Eighty steps over 1.6 ms of T2 = 0.01 ms are 2 T2 long: purity 1.5 comes out for 1/2."""
     case = quantity("0.1 ms"), quantity("0.01 ms"), quantity("1.6 ms")
     return not purity_after.applies(*case) and purity_after.gap(*case) > exact("0.3")
 
