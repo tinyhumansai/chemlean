@@ -29,7 +29,7 @@ def body(mass_, place, velocity):
 
 
 def _rounded(bodies):
-    """The same bodies, with a tiny error. Exact fractions grow at every step, and this stops that."""
+    """The same bodies, with a tiny error. Exact fractions would grow at every step."""
     one = pi / pi  # As near to one as the digits that are kept, however many those are.
     return [
         thing(

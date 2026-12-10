@@ -107,7 +107,7 @@ def check(source: str, filename: str = "<chem>") -> Result:
         return result
 
     namespace = result.names = {"__name__": "__main__", "__file__": filename, **FUNCTIONS}
-    # What is found is kept for others, so it must not depend on how many digits the first one wanted.
+    # Others share what is found, so it must not depend on how many digits the first one wanted.
     with working_to(PRECISION), opened() as records:
         for statement in tree.body:
             try:

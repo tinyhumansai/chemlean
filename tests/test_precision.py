@@ -65,11 +65,11 @@ def test_everything_inexact_keeps_the_digits_asked_for(
 
 
 def test_the_digits_are_the_right_ones() -> None:
-    """The last of the first 1000 decimals of pi, from OEIS A000796, and roots held to squares."""
+    """The 991st to 1000th decimals of pi are from the table of OEIS A000796."""
     with digits(1010):
         shown = int(pi.least * 10**1000)
         assert shown == int(pi.most * 10**1000)
-        assert str(shown)[-20:] == "66430860213949463952"[-20:] or str(shown).endswith("2164201989")
+        assert str(shown).endswith("2164201989")
         root = sqrt(2)
         assert root.least**2 < 2 < root.most**2
         assert agrees(log(exp(2)), 2)
