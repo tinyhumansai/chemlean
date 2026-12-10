@@ -21,6 +21,7 @@ from chemlean import (
     molecule,
     quantity,
     read_smiles,
+    same_bonds,
     use,
     water,
 )
@@ -113,8 +114,8 @@ def test_both_hands_come_out_of_the_road_through_a_cation() -> None:
     (caught,) = k.capture(ion(Br, -1), cation)
     (product,) = caught.products.amounts
     stated = molecule(C(H, F, C(H * 3), Br, turn=clockwise))
-    assert product.same_bonds(stated) if hasattr(product, "same_bonds") else True
-    _refused("stated|way round", lambda: product == stated)
+    assert same_bonds(product, stated)
+    _refused("which way round", lambda: product == stated)
     assert c.shifted(ion(C(H * 3, charge=1))) == []
 
 

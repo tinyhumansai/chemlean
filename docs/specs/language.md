@@ -157,11 +157,10 @@ substitution = mechanism(
 assert found.products == methanol + ion(Br, -1)
 ```
 
-Calling it gives every different reaction in which each of the molecules takes part, or none. It says
-what is possible, and not what happens. All are balanced, as the arrows decide the bonds and charges. An
-arrow runs between an atom and a bond next to it. Sites not joined here must not be joined in the molecule.
-An atom with a hand that swaps a neighbour loses it, unless named in `flips` or `keeps`
-([ADR 15](../adr/0015-describe-kinds-of-reactions.md)).
+Calling it gives every balanced reaction in which each molecule takes part, or none: what is possible,
+not what happens. An arrow runs from an atom or bond to one next to it. Sites not joined here must not be
+joined in the molecule. An atom with a hand that swaps a neighbour loses the hand, unless named in
+`flips` or `keeps`. See [ADR 15](../adr/0015-describe-kinds-of-reactions.md).
 
 ## Ready-made molecules
 
