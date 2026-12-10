@@ -239,12 +239,15 @@ def syndrome(three):
     return seen.pop()
 
 
-def recover(three):
-    """Flip back the qubit that the syndrome points to, then undo the encoding. Gives one state."""
+def mend(three):
+    """Flip back the qubit that the syndrome points to."""
     wrong = {(1, 0): 0, (1, 1): 1, (0, 1): 2}.get(syndrome(three))
-    if wrong is not None:
-        three = on(flip, 3, wrong) @ three
-    a = entries(controlled_not(3, 0, 2) @ controlled_not(3, 0, 1) @ three)
+    return three if wrong is None else on(flip, 3, wrong) @ three
+
+
+def recover(three):
+    """Mend the three qubits, then undo the encoding. Gives the state of one qubit."""
+    a = entries(controlled_not(3, 0, 2) @ controlled_not(3, 0, 1) @ mend(three))
     return state(sum(a[0:4]), sum(a[4:8]))
 
 
@@ -480,6 +483,7 @@ def three_copies_mend_one_flip_but_not_two():
     return (
         all(three_copies_mend(psi, [q]) for q in range(3))
         and three_copies_mend(psi, [])
+        and all(proportional(mend(flipped(encode(psi), [q])), encode(psi)) for q in range(3))
         and not three_copies_mend.applies(psi, [0, 1])
         and not proportional(recover(flipped(encode(psi), [0, 1])), psi)
         and proportional(recover(flipped(encode(psi), [0, 1])), flip @ psi)
@@ -492,6 +496,8 @@ def three_copies_fail_less_below_one_half_and_more_above():
         coded_failure(exact("1/10")) == exact("28/1000")
         and copies_help(coded_failure(exact("1/10")), exact("1/10"))
         and not copies_help.applies(coded_failure(exact("3/4")), exact("3/4"))
+        and not copies_help.applies(coded_failure(exact("5/8")), exact("5/8"))
+        and not copies_help(coded_failure(exact("5/8")), exact("5/8"))
         and coded_failure(exact("3/4")) > exact("3/4")
     )
 
