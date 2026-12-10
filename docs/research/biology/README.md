@@ -455,77 +455,65 @@ Each item is a proposal, not an existing feature.
 
 ## Sources
 
-Dated 2026-12-10 unless noted. Where I read only an abstract, it says so inline.
+Read on 2026-12-10. Where only an abstract was available, it says so inline. Links are the
+copies I actually opened, so some are PMC or publisher pages rather than DOIs.
 
-- Pearson WR, Lipman DJ (1988). Improved tools for biological sequence comparison. *PNAS*
-  85:2444. https://doi.org/10.1073/pnas.85.8.2444
-- hts-specs (SAM/BAM, VCF). https://github.com/samtools/hts-specs
-- Sequence Ontology Specifications (GFF3).
+- Pearson & Lipman (1988), FASTA. https://doi.org/10.1073/pnas.85.8.2444
+- hts-specs. https://github.com/samtools/hts-specs · GFF3:
   https://github.com/The-Sequence-Ontology/Specifications
-- Hucka M et al. (2019). SBML Level 3 Version 2 Core, Release 2.
-  https://sbml.org/documents/specifications/level-3/version-2/ ·
-  Packages: https://sbml.org/documents/specifications/level-3/packages/
+- SBML L3V2 Core Release 2 (2019-03-29).
+  https://sbml.org/documents/specifications/level-3/version-2/ · packages:
+  https://sbml.org/documents/specifications/level-3/packages/
 - Antimony reference. https://tellurium.readthedocs.io/en/latest/antimony.html
 - PySB tutorial. https://pysb.readthedocs.io/en/stable/tutorial.html
-- O'Brien EJ, Monk JM, Palsson BO (2015). Using genome-scale models to predict biological
-  capabilities. *Cell* 161:971. https://www.cell.com/cell/fulltext/S0092-8674(15)00568-1
-- Angione C (2019). Human systems biology and metabolic modelling.
-  https://doi.org/10.1155/2019/8304260
-- Brunk E et al. (2018). Recon3D. *Nat Biotechnol* 36:272. https://doi.org/10.1038/nbt.4072
-- Human-GEM repository. https://github.com/SysBioChalmers/Human-GEM · Luo J et al. (2026),
-  *PNAS* 123:e2516511123, https://doi.org/10.1073/pnas.2516511123 (abstract only)
-- Karr JR et al. (2012). A whole-cell computational model predicts phenotype from genotype.
-  *Cell* 150:389. https://www.cell.com/fulltext/S0092-8674(12)00776-3
-- Sanghvi JC et al. (2013). Accelerated discovery via a whole-cell model. *Nat Methods*
-  10:1192. https://www.nature.com/articles/nmeth.2724
-- Sun G et al. (2024). Cross-evaluation of *E. coli*'s operon structures via a whole-cell
-  model. *Cell Syst* 15:227. https://www.sciencedirect.com/science/article/pii/S2405471224000346
-- Gherman IM et al. (2025). Accelerated design of *E. coli* reduced genomes. *Cell Syst*.
+- pySBOL3 getting started. https://pysbol3.readthedocs.io/en/stable/getting_started.html
+- O'Brien, Monk & Palsson (2015), genome-scale models.
+  https://www.cell.com/cell/fulltext/S0092-8674(15)00568-1
+- Angione (2019), human metabolic modelling. https://doi.org/10.1155/2019/8304260
+- FlowGAT (2024), FBA optimality for knockouts.
+  https://www.nature.com/articles/s41540-024-00348-2
+- Brunk et al. (2018), Recon3D. https://doi.org/10.1038/nbt.4072
+- Human-GEM. https://github.com/SysBioChalmers/Human-GEM · Luo et al. (2026), *PNAS*
+  123:e2516511123, https://doi.org/10.1073/pnas.2516511123 (abstract only)
+- Karr et al. (2012), whole-cell model.
+  https://www.cell.com/fulltext/S0092-8674(12)00776-3
+- Sanghvi et al. (2013), accelerated discovery. https://www.nature.com/articles/nmeth.2724
+- Sun et al. (2024), operon structures in a whole-cell model.
+  https://www.sciencedirect.com/science/article/pii/S2405471224000346
+- Gherman et al. (2025), reduced *E. coli* genomes.
   https://www.cell.com/cell-systems/fulltext/S2405-4712(25)00225-X
-- vEcoli, model differences from wcEcoli. https://covertlab.github.io/vEcoli/diffs.html
-- Agmon E et al. (2022). Vivarium. *Bioinformatics* 38:1972.
-  https://doi.org/10.1093/bioinformatics/btac049
-- Cai Y et al. (2007). A syntactic model to design and verify synthetic genetic constructs.
-  *Bioinformatics* 23:2760. https://doi.org/10.1093/bioinformatics/btm446
-- Czar MJ, Cai Y, Peccoud J (2009). Writing DNA with GenoCAD. *NAR* 37:W40.
+- vEcoli differences from wcEcoli. https://covertlab.github.io/vEcoli/diffs.html
+- Agmon et al. (2022), Vivarium. https://doi.org/10.1093/bioinformatics/btac049
+- Cai et al. (2007), context-free grammars for constructs.
+  https://doi.org/10.1093/bioinformatics/btm446 · Czar, Cai & Peccoud (2009), GenoCAD,
   https://doi.org/10.1093/nar/gkp361
-- Nielsen AAK et al. (2016). Genetic circuit design automation. *Science* 352:aac7341.
-  https://doi.org/10.1126/science.aac7341 · Jones TS et al. (2022). Cello 2.0.
-  *Nat Protoc* 17:1097. https://www.nature.com/articles/s41596-021-00675-2 · Cloney R (2016),
+- Nielsen et al. (2016), Cello. https://doi.org/10.1126/science.aac7341 · Jones et al.
+  (2022), Cello 2.0, https://www.nature.com/articles/s41596-021-00675-2 · Cloney (2016),
   highlight with conflicting counts, https://www.nature.com/articles/nrg.2016.50
-- Buecherl L et al. (2023). SBOL 3.1.0. *J Integr Bioinform* 20:20220058.
-  https://doi.org/10.1515/jib-2022-0058 · spec index:
+- Buecherl et al. (2023), SBOL 3.1.0. https://doi.org/10.1515/jib-2022-0058 ·
   https://sbolstandard.org/datamodel-specification/
-- BioPAX Level 3 documentation. http://www.biopax.org/release/biopax-level3-documentation.pdf
+- BioPAX Level 3. http://www.biopax.org/release/biopax-level3-documentation.pdf
 - Reactome Release 99. https://release.reactome.org/ · V98 statistics:
   https://reactome.org/about/news/299-version-98-released
-- Ostaszewski M et al. (2021). COVID-19 Disease Map. *Mol Syst Biol* 17:e10387.
-  https://doi.org/10.15252/msb.202110387 · Niarakis A et al. (2024).
-  https://doi.org/10.3389/fimmu.2023.1282859
-- Gyori BM et al. (2017). From word models to executable models. *Mol Syst Biol* 13:954.
-  https://doi.org/10.15252/msb.20177651 · Bachman JA, Gyori BM, Sorger PK (2023).
-  https://doi.org/10.15252/msb.202211325
-- Tiwari K et al. (2021). Reproducibility in systems biology modelling. *Mol Syst Biol*
-  17:e9982. https://doi.org/10.15252/msb.20209982
-- Le Novère N et al. (2005). MIRIAM. *Nat Biotechnol* 23:1509.
-  https://doi.org/10.1038/nbt1156
-- Bergmann FT et al. (2014). COMBINE archive and OMEX. *BMC Bioinformatics* 15:369.
-  https://doi.org/10.1186/s12859-014-0369-z
-- Bai JPF et al. (2024). Landscape of regulatory QSP submissions to the FDA.
-  https://pmc.ncbi.nlm.nih.gov/articles/PMC11646928/ · Wang W et al. (2026).
+- Ostaszewski et al. (2021), COVID-19 Disease Map. https://doi.org/10.15252/msb.202110387
+- Gyori et al. (2017), INDRA. https://doi.org/10.15252/msb.20177651 · Bachman, Gyori &
+  Sorger (2023), https://doi.org/10.15252/msb.202211325
+- Tiwari et al. (2021), reproducibility. https://doi.org/10.15252/msb.20209982
+- Le Novère et al. (2005), MIRIAM. https://doi.org/10.1038/nbt1156 · Bergmann et al. (2014),
+  COMBINE archive, https://doi.org/10.1186/s12859-014-0369-z
+- Bai et al. (2024), QSP submissions to the FDA.
+  https://pmc.ncbi.nlm.nih.gov/articles/PMC11646928/ · Wang et al. (2026),
   https://doi.org/10.70534/qm-2026-0012
-- Davidi D, Milo R (2017). Lessons on enzyme kinetics from quantitative proteomics.
-  *Curr Opin Biotechnol* 46:81. https://weizmann.elsevierpure.com/ws/files/111308597/rm_COBIOT_LessonsonEnzymeKinetics_AM2017.pdf
-- Davidi D et al. (2016). Global characterization of in vivo enzyme catalytic rates. *PNAS*
-  113:3401. https://pmc.ncbi.nlm.nih.gov/articles/PMC4812741/
-- Nilsson A, Nielsen J, Palsson BO (2017). Metabolic models of protein allocation call for
-  the kinetome. *Cell Syst* 5:538. https://doi.org/10.1016/j.cels.2017.11.013
-- Bar-Even A et al. (2011). The moderately efficient enzyme. *Biochemistry* 50:4402.
-  https://doi.org/10.1021/bi2002289
-- Beber ME et al. (2022). eQuilibrator 3.0. *NAR* 50:D603.
-  https://doi.org/10.1093/nar/gkab1106
-- Agarwal V, McShan AC (2024). The power and pitfalls of AlphaFold2 beyond rigid globular
-  proteins. https://pmc.ncbi.nlm.nih.gov/articles/PMC11956457/ · Riccabona JR et al. (2024). *Structure*.
+- Davidi & Milo (2017), enzyme kinetics from proteomics.
+  https://weizmann.elsevierpure.com/ws/files/111308597/rm_COBIOT_LessonsonEnzymeKinetics_AM2017.pdf
+  · Davidi et al. (2016), https://pmc.ncbi.nlm.nih.gov/articles/PMC4812741/
+- Nilsson, Nielsen & Palsson (2017), the kinetome.
+  https://doi.org/10.1016/j.cels.2017.11.013
+- Bar-Even et al. (2011), the moderately efficient enzyme. https://doi.org/10.1021/bi2002289
+- Beber et al. (2022), eQuilibrator 3.0. https://doi.org/10.1093/nar/gkab1106
+- Agarwal & McShan (2024), AlphaFold2 pitfalls.
+  https://pmc.ncbi.nlm.nih.gov/articles/PMC11956457/ · Riccabona et al. (2024),
   https://www.cell.com/structure/fulltext/S0969-2126(24)00370-8
-- Li Q et al. (2026). Challenges and approaches to variants of uncertain significance.
-  https://minerva-access.unimelb.edu.au/server/api/core/bitstreams/200dc514-36da-46e6-ab36-ba201421d52e/content · Sinnott-Armstrong N et al. (2024). *eLife*. https://doi.org/10.7554/elife.88231
+- Li et al. (2026), variants of uncertain significance.
+  https://minerva-access.unimelb.edu.au/server/api/core/bitstreams/200dc514-36da-46e6-ab36-ba201421d52e/content
+  · Sinnott-Armstrong et al. (2024), https://doi.org/10.7554/elife.88231
