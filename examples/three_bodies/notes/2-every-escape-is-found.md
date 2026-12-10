@@ -259,15 +259,15 @@ not tiny as in 6. That weaker statement was not proved in full.
   the error bounds of such a stepper are not worked out here.
 
 **All three separate, E > 0.** Hyperbolic and hyperbolic-parabolic motion need E > 0. The first test
-settles every such start with no step, if E is known well enough (change 7). It does not say which body
-leaves. It also answers "flies apart" for a hyperbolic-elliptic escape with E > 0.
+settles every such start with no step, if the sign of E is settled exactly (change 7). Testing again at
+each restart is not enough here: no pair stays close, so Lemma 7 fails and a run may never end. The
+answer does not say which body leaves. It also answers "flies apart" for a hyperbolic-elliptic escape with E > 0.
 
 **E exactly 0.** These starts have measure zero. A hyperbolic-elliptic escape is found as above. If all
 three drift apart with speeds going to 0 (parabolic), the method never stops. It could: with
 I = sum of m x^2, and T and -U the energies of motion and of gravity, I'' = 2T + 2E = 2T. As E = 0,
-T = U, which is at least a constant over the root of I. If I were
-bounded, I'' would stay above a positive constant, which is absurd. So I is convex and has no bound: it
-goes to infinity. So for E = 0 "flies apart" is right too, and the sign of E can be decided exactly.
+T = U, which is at least a constant over the root of I. If I were bounded, I'' would stay above a
+positive constant, which is absurd. So I is convex with no bound, and "flies apart" is right too.
 
 **Parabolic-elliptic escape** (E < 0, R to infinity, R' to 0). The method never stops, for any number of
 digits. If the test held, R' would stay above w > 0. The same goes for bounded and oscillating motion.
