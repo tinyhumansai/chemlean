@@ -345,3 +345,11 @@ def test_the_dice_of_a_drift_depend_on_the_case_and_stay_within_half_the_toleran
     assert ratio(first) != ratio(other)
     for case in (first, other):
         assert abs(ratio(case) - 1) < exact("0.005")
+
+
+def test_curie_weiss_is_refused_below_three_halves_of_the_weiss_temperature() -> None:
+    law = use("magnetic_materials").curie_weiss
+    density, weiss = quantity("1e28 m^-3"), quantity("300 K")
+    assert law.applies(1, density, 2, exact("1/2"), quantity("450 K"), weiss)
+    assert not law.applies(1, density, 2, exact("1/2"), quantity("440 K"), weiss)
+    assert not law.applies(1, density, 2, exact("1/2"), quantity("301 K"), weiss)
