@@ -638,9 +638,17 @@ _SEEN = [
 
 @theorem
 def the_metals_that_dissolve_are_those_seen_to():
-    """Sodium is not in the table, so the law has nothing to say about it."""
-    return all(dissolves_in(m, a) == seen for m, a, seen in _SEEN) and not (
-        dissolves_in.applies("Na+/Na", "H+/H2")
+    """Sodium is not in the table, so the law has nothing to say about it.
+
+    Nor has it anything to say if the first couple is not a metal (hydrogen peroxide, or the
+    copper ions of Cu2+/Cu+), or if the second takes up no hydrogen ions (Cu2+/Cu).
+    """
+    return (
+        all(dissolves_in(m, a) == seen for m, a, seen in _SEEN)
+        and not dissolves_in.applies("Na+/Na", "H+/H2")
+        and not dissolves_in.applies("H2O2/H2O", "H+/H2")
+        and not dissolves_in.applies("Cu2+/Cu+", "NO3-/NO")
+        and not dissolves_in.applies("Zn2+/Zn", "Cu2+/Cu")
     )
 
 
@@ -657,6 +665,7 @@ def copper_and_chromium_steps_add_by_gibbs_energy_but_not_by_volts():
         and abs(average - standard_potential("Cr3+/Cr")) > quantity("70 mV")
         and not gibbs_energy_adds.applies(cu, "Ag+/Ag")
         and not gibbs_energy_adds.applies(cr, "Cu2+/Cu")
+        and not gibbs_energy_adds.applies((), "Cu2+/Cu")
     )
 
 
