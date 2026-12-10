@@ -152,7 +152,7 @@ def _exchange_step_by_step(exchange, time):
     """Let iodide replace iodide in 400 steps, and count both hands after each.
 
     Where each molecule goes is read from the mechanism, and not assumed. Each step takes the share
-    that reacts halfway through it. With 800 steps the answer moves by less than 0.001%.
+    that reacts halfway through it. With 800 steps the answer moves by 0.005% at most.
     """
     hands = [_right, _left]
     becomes = [hands.index(_hand_after(hand)) for hand in hands]
@@ -184,7 +184,7 @@ def _not_over(exchange, time):
         (quantity("0.001 s^-1"), quantity("1000 s")),
         (quantity("0.02 s^-1"), quantity("100 s")),  # the edge of the range
     ],
-    within=exact("0.0005"),
+    within=exact("0.0002"),
     when=_not_over,
 )
 def rotation_left(exchange, time):
