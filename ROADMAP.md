@@ -12,8 +12,8 @@
   [map of the world](docs/specs/world.md)
 - equations checked by solving them: Schrodinger, Dirac, Maxwell, Navier-Stokes, and Einstein, with
   exact derivatives from the `calculus` program
-- atoms up to calcium and small molecules solved from their electrons, which may dodge each other,
-  and a proof that H2 is bound
+- atoms up to calcium and molecules up to benzene solved from their electrons, which may dodge
+  each other, and a proof that H2 is bound
 - formulas held against simulations of what they replace: light in a box for E = m c^2, colliding
   molecules, orbits, pendulums, reacting molecules, electron levels, tunnelling, and the lengths and
   swings of bonds, to a few percent when electrons dodge each other
@@ -37,8 +37,9 @@
 - simulations over time that use reaction rates
 - more experiments, each named on the map first
 - raw physics for more laws on the map, so that fewer are taken as given
-- what the map lists as still missing, starting with coupled clusters for larger molecules. An
-  [audit of coverage](docs/research/coverage/README.md) proposes an order, with magnetism first
+- what the map lists as still missing, such as density functional theory for still
+  larger molecules. An [audit of coverage](docs/research/coverage/README.md) proposes an order,
+  with magnetism first
 
 Where these go next is argued from the literature in
 [`docs/research/conclusions.md`](docs/research/conclusions.md), which proposes an order and
