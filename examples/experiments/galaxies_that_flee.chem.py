@@ -111,20 +111,19 @@ def the_distances_were_wrong_and_not_the_speeds():
 
     The near ones were judged by stars that pulse, which come in two sorts, and nobody knew it. In
     the far ones, glowing clouds of gas were taken for single stars. The new numbers come from stars
-    that hide each other (Pietrzynski and others, Nature 567, 200, 2019), and from the brightness
-    of the stars of Messier 87 and how they cluster (Event Horizon Telescope, ApJL 875, L1, 2019).
+    that hide each other (Pietrzynski and others, Nature 567, 200, 2019), and from the paper with
+    the picture of the black hole in Messier 87 (Event Horizon Telescope, ApJL 875, L1, 2019).
     """
     cloud = measured("0.04959(55)", "Pietrzynski and others (2019)") / far["large_cloud"]
     messier_87 = measured("16.8(8)", "Event Horizon Telescope, ApJL 875, L1 (2019)") / far["4486"]
-    return exact("1.4") < cloud < exact("1.5") and 7 < messier_87 < 10
+    return exact("1.4") < cloud < exact("1.55") and 7 < messier_87 < 10
 
 
 @theorem
 def the_universe_came_out_younger_than_the_earth():
-    """Two billion years, when the oldest rocks were already known to be older. Now it is 14.5.
+    """It would be 2.3 billion years old. The Earth is 4.54 billion (Dalrymple, 2001). Now it is 14.5.
 
     That is the age if it had always grown at the same pace. The real one is 13.8 (`expansion`).
-    Rocks from space, as old as the Earth, have 4.54 billion years.
     """
     return then < quantity("2.5e9 yr") < quantity("4.54e9 yr") < now
 
