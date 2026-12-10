@@ -23,16 +23,26 @@ _PLANCK = "Planck 2018 results VI, table 2, https://arxiv.org/abs/1807.06209"
 _JET = "Keilhacker et al., JET-P(98)36, https://scipub.euro-fusion.org/wp-content/uploads/2014/11/JETP98036.pdf"
 
 
-def _need(**values):
-    """Refuse a value that is not above zero, saying which it was."""
+_NUMBER = (int, type(exact(1)), Quantity)
+_PLAIN = pi.dimension  # the dimension of a number with no unit
+
+
+def _in(unit, **values):
+    """Refuse a value that is not a number, or not in `unit` or one of its kind. `None` as the
+    unit asks for a plain number."""
+    want = _PLAIN if unit is None else quantity(f"1 {unit}").dimension
     for name, x in values.items():
-        try:
-            fine = x > 0 * x
-        except (TypeError, ChemError):
-            raise ChemError(
-                f"the {name} must be a number or a quantity above zero: {x!r}"
-            ) from None
-        if not fine:
+        exact_number = isinstance(x, int | type(exact(1))) and not isinstance(x, bool)
+        if not (exact_number and want == _PLAIN or isinstance(x, Quantity) and x.dimension == want):
+            how = "a plain number" if unit is None else f"a quantity in {unit} or a unit of its kind"
+            raise ChemError(f"the {name} must be {how}: it is {x!r}")
+
+
+def _need(unit, **values):
+    """Refuse a value of the wrong kind (see `_in`), or one that is not above zero."""
+    _in(unit, **values)
+    for name, x in values.items():
+        if not x > 0 * x:
             raise ChemError(f"the {name} must be above zero: it is {x}")
 
 
@@ -47,7 +57,8 @@ def debye_length(density, temperature):
     This is the usual measure of a plasma (the number of electrons in its sphere). The ions shield
     too, if they have time to move: `shielding_length` has both.
     """
-    _need(density=density, temperature=temperature)
+    _need("m^-3", density=density)
+    _need("K", temperature=temperature)
     return sqrt(_eps * _k * temperature / (density * _e**2))
 
 
@@ -57,9 +68,8 @@ def shielding_length(density, electron_temperature, ion_temperature):
 
     With ions as hot as the electrons it is the electron Debye length over the root of 2.
     """
-    _need(
-        density=density, electron_temperature=electron_temperature, ion_temperature=ion_temperature
-    )
+    _need("m^-3", density=density)
+    _need("K", electron_temperature=electron_temperature, ion_temperature=ion_temperature)
     return sqrt(_eps * _k / (density * _e**2 * (1 / electron_temperature + 1 / ion_temperature)))
 
 
@@ -93,7 +103,7 @@ def debye_shielding(potential, charge_, distance, density, temperature, ion_temp
 
 def plasma_frequency(density):
     """How many radians a second the electrons swing, when pulled back from the ions."""
-    _need(density=density)
+    _need("m^-3", density=density)
     return sqrt(density * _e**2 / (_eps * _m_e))
 
 
@@ -158,13 +168,13 @@ def radio_reflection(reflected, frequency, peak_density):
 
     Approximate: it leaves out the Earth's field and collisions, which absorb waves.
     """
-    _need(frequency=frequency)
+    _need("Hz", frequency=frequency)
     return reflected == (2 * pi * frequency < plasma_frequency(peak_density))
 
 
 def thermal_density(temperature):
     """The density at which one electron fits in the room that heat gives it (de Broglie)."""
-    _need(temperature=temperature)
+    _need("K", temperature=temperature)
     base = 2 * pi * _m_e * _k * temperature / _h**2
     return base * sqrt(base)
 
@@ -180,7 +190,9 @@ def saha_share(density, temperature, weight=_WEIGHT):
 
     `weight` is the states of a free electron and an ion over those of the atom, which is 1.
     """
-    _need(density=density, temperature=temperature, weight=weight)
+    _need("m^-3", density=density)
+    _need("K", temperature=temperature)
+    _need(None, weight=weight)
     ratio = weight * thermal_density(temperature) * exp(-ionization_energy / (_k * temperature))
     ratio /= density
     return 2 / (sqrt(1 + 4 / ratio) + 1)
@@ -221,7 +233,8 @@ def early_hydrogen_density(temperature, baryons=_BARYONS_MIDDLE):
 
     Today's baryons (`baryons` is their share times h squared) thin out as the cube of the size.
     """
-    _need(temperature=temperature, baryons=baryons)
+    _need("K", temperature=temperature)
+    _need(None, baryons=baryons)
     today = (1 - _HELIUM_SHARE) * baryons * _FLAT_AT_UNIT_H / (_m_p + _m_e)
     return today * (temperature / _expansion.background_temperature) ** 3
 
@@ -260,12 +273,14 @@ def half_ionized_temperature(density_at):
 
 def magnetic_pressure(field):
     """The push of a magnetic field, which is also its energy per volume. The sign is no matter."""
+    _in("T", field=field)
     return field**2 / (2 * _mu)
 
 
 def alfven_speed(field, mass_density):
     """How fast a kink travels along a field line that is loaded with matter (Alfven)."""
-    _need(mass_density=mass_density)
+    _in("T", field=field)
+    _need("kg m^-3", mass_density=mass_density)
     return abs(field) / sqrt(_mu * mass_density)
 
 
@@ -300,7 +315,8 @@ def ignition_product(temperature, reactivity):
     Reactions come at n^2 / 4 times `reactivity`, each warming the plasma by the helium nucleus.
     The heat held, 3 n T, leaves in the confinement time.
     """
-    _need(temperature=temperature, reactivity=reactivity)
+    _need("J", temperature=temperature)
+    _need("m^3 s^-1", reactivity=reactivity)
     return 12 * temperature / (reactivity * alpha_energy())
 
 
@@ -316,7 +332,8 @@ def bremsstrahlung_share(temperature, reactivity):
     Both come with n² (n electrons and n deuterium and tritium nuclei together): the light as
     C_B n² sqrt(T / keV), the heat as n² / 4 times the reactivity and the helium energy.
     """
-    _need(temperature=temperature, reactivity=reactivity)
+    _need("J", temperature=temperature)
+    _need("m^3 s^-1", reactivity=reactivity)
     light = 4 * _BREMSSTRAHLUNG * sqrt(temperature / quantity("1 keV"))
     return light / (reactivity * alpha_energy())
 
