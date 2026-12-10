@@ -72,6 +72,11 @@ Each row needs at least one theorem checked against a cited number, as
 | `enzymes` | central carbon and energy metabolism is faster than secondary metabolism | same paper: median `kcat` 79 /s for central-CE versus 2.5 /s for secondary metabolism |
 | `enzymes` | Michaelis-Menten reduces to first order well below `K_M` and to zero order well above it | internal: a limit check on the rate law, which is what makes the approximation's range computable |
 
+The glycolysis and glucose-oxidation stoichiometries above are standard textbook
+biochemistry, written from memory rather than from a source I opened for this review; they
+must be checked against a cited textbook in the change that writes the program, and the
+balance check will catch an error in them anyway.
+
 Those are enough to make the layer earn its place: two internal consistency theorems, two
 thermodynamic values with a named condition, and three statistics from one paper with
 sample sizes.
