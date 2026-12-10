@@ -106,7 +106,8 @@ def leave_out(why: str, file: str, line: int) -> None:
         raise ChemError('say what is still to be shown, as in sorry("the orbit never closes")')
     if not _open:
         raise ChemError(
-            "sorry stands in for a missing step of a proof, so write it inside a theorem or an assert"
+            "sorry stands in for a missing step of a proof, "
+            "so write it inside a theorem or an assert"
         )
     gap = Sorry(" ".join(why.split()), _open[-1].claim, file, line)
     for gaps in (_open[-1].sorry, *_left_out[-1:]):

@@ -1,4 +1,4 @@
-import { CheckIcon } from "lucide-react"
+import { CheckIcon, CircleDashedIcon } from "lucide-react"
 
 import type { Outcome as Checked } from "@/lib/checker"
 import { sentence } from "@/lib/claims"
@@ -32,9 +32,9 @@ export function Outcome({
       ? "No problems"
       : open
         ? `${open} of ${count(claims.length, "claim")} not finished`
-      : claims.length === 1
-        ? "The claim holds"
-        : `All ${claims.length} claims hold`
+        : claims.length === 1
+          ? "The claim holds"
+          : `All ${claims.length} claims hold`
   return (
     <div
       className={cn("solution overflow-auto p-4", className)}
@@ -56,7 +56,14 @@ export function Outcome({
         <ul className="mt-4 space-y-1.5 text-[0.9375rem] leading-snug">
           {claims.map(({ kind, name, rests }, i) => (
             <li key={i} className="flex gap-2">
-              <CheckIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
+              {rests.includes("sorry") ? (
+                <CircleDashedIcon
+                  className="mt-0.5 size-4 shrink-0"
+                  aria-hidden
+                />
+              ) : (
+                <CheckIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
+              )}
               <span className="min-w-0 [overflow-wrap:anywhere]">
                 {kind === "theorem" ? (
                   sentence(name)

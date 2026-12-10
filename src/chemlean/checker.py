@@ -62,7 +62,7 @@ class Result:
 
     @property
     def unproved(self) -> list[Sorry]:
-        """Every step that is missing here, or in a theorem of another program that this one uses."""
+        """Every step that is missing here, or in a theorem from elsewhere that a claim here uses."""
         relied = (gap for evidence in self.evidence for gap in evidence.sorry)
         return sorted({*self.left_out, *relied}, key=lambda gap: (gap.file, gap.line, gap.why))
 
@@ -155,8 +155,8 @@ def check(source: str, filename: str = "<chem>") -> Result:
 def run(result: Result) -> list[Problem]:
     """Start a checked program from its `@main`, if it has one, and return what went wrong.
 
-    The result only learns which records were opened, and which steps were left out. It has no new problems, so other programs can
-    still use this one if its `@main` fails.
+    The result only learns which records were opened, and which steps were left out. It has no new
+    problems, so other programs can still use this one if its `@main` fails.
     """
     if result.main is None or not result.ok:
         return []

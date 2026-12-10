@@ -184,12 +184,14 @@ Functions that take a substance or mixture also take a formula or drawing, as in
 | `simulate(reactions, start, steps)` | the mixture after up to `steps` firings |
 | `describe(x)` | a printable summary |
 | `exact(text)` | an exact number; a whole number or fraction stays as it is |
-| `@theorem` | checks that a function returns `True` |
+| `@theorem` | checks that a function returns `True`; call it inside another claim to use it there |
+| `sorry(why)` | stands in for a step of a proof that is [still missing](sorry.md) |
 | `assert x == y` | checks one line, without a name |
 | `quantity(text)` | an exact number with a unit, such as `quantity("8.314 J/mol/K")` |
 | `measured(text, source)` | a measured number, such as `measured("9.1093837139(28)e-31 kg", "CODATA 2022")` |
 | `agrees(x, y)` | whether two quantities could be equal, given their errors |
 | `agrees(x, y, within=z)` | the same, if their errors together are at most `z` |
+| `with digits(n):` | keeps `n` digits of inexact numbers, from 48 to 3000, instead of 48 |
 | `sqrt(x)` | square root; also of a quantity whose unit is a square |
 | `exp(x)`, `log(x)` | e to a power, and the natural logarithm |
 | `sin(x)`, `cos(x)`, `pi` | waves, with angles in radians |
@@ -267,6 +269,7 @@ bound as needed, and printing shows it, as in `1.414213562 ± 3.8e-10`.
 - In `measured`, the digits in brackets are the standard uncertainty in the last digits. The
   bound is three times that. This is an assumption, not a guarantee: results hold if the true
   value is no further off, and measurements of the same thing have disagreed by more.
+- If only rounding leaves a question open, work with more digits: `with digits(100):`.
 - Bounds assume the worst and never cancel, so `x - x` is not exactly zero if `x` is inexact.
 - A quantity prints ten digits, and an error prints two, rounded up, with the digits left out
   added to it. This is done on the exact fraction, not on a float, so `exp(-1000)` prints
@@ -319,6 +322,7 @@ decay.chem.py: ok (2 laws, 12 theorems; resting 12 on measurements, 1 on agreeme
   are equal.
 - **On reductions:** a formula stood in for raw physics that it was compared with in a few cases.
 - **On steps in time:** it looked at a [world](#worlds) that had moved, whose error has no bound.
+- **On sorry:** a step of it, or of a theorem that it uses, is [still missing](sorry.md).
 
 A claim can rest on several. `chemlean --evidence FILE...` says which rest on what. It cannot know
 where a number came from if the program writes it with `exact` or `quantity`, or takes the

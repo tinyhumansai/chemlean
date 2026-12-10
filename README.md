@@ -471,7 +471,8 @@ reaction really happens. An
 [early decision](https://github.com/tinyhumansai/chemlean/blob/main/docs/adr/0002-embed-the-language-in-python.md)
 explains why, and the [roadmap](https://github.com/tinyhumansai/chemlean/blob/main/ROADMAP.md) has
 what is missing. A program can also
-[search for laws](https://github.com/tinyhumansai/chemlean/blob/main/docs/learn.md#search-and-keep-every-guess), and keep each guess.
+[search for laws](https://github.com/tinyhumansai/chemlean/blob/main/docs/learn.md#search-and-keep-every-guess), and
+[leave a step of a proof open](https://github.com/tinyhumansai/chemlean/blob/main/docs/specs/sorry.md).
 
 ## Use it with an agent
 
