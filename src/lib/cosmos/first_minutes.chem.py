@@ -671,11 +671,18 @@ def lithium_is_three_times_scarcer_than_the_other_abundances_say():
 
 @theorem
 def the_photon_count_above_the_threshold_is_the_tail_of_the_blackbody_curve():
-    """Adding up u^2 / (e^u - 1) from x outward, 400 steps, gives the same as the formula."""
-    x = _B * _MEV / quantity("0.1 MeV")
+    """Adding up u^2 / (e^u - 1) from x outward, 400 steps, gives the same as the formula.
+
+    One baryon per photon is used, so that the bound of the measured ratio, which would be in both
+    sides, does not swamp the comparison of the two sums. The 1e-4 is the gap that the 400 steps
+    leave, 1.6e-7 here, with room for the second digit.
+    """
+    ratio = exact(1)
+    temperature = quantity("0.1 MeV")
+    x = _B * _MEV / temperature
     step = exact(40) / 400
     values = [(x + i * step) ** 2 / (exp(x + i * step) - 1) for i in range(401)]
     total = step / 3 * (values[0] + values[-1] + 4 * sum(values[1::2]) + 2 * sum(values[2:-1:2]))
-    counted = total / (2 * _ZETA3 * baryons_per_photon)
-    formula = photons_above_threshold(quantity("0.1 MeV"), baryons_per_photon)
+    counted = total / (2 * _ZETA3 * ratio)
+    formula = photons_above_threshold(temperature, ratio)
     return abs(counted / formula - 1) < exact("1e-4")
