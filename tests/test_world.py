@@ -4,8 +4,9 @@ import re
 from graphlib import TopologicalSorter
 from pathlib import Path
 
-from chemlean.library import LIBRARY, check_once
 from conftest import Tried
+
+from chemlean.library import LIBRARY, check_once
 
 EXPERIMENT_PROGRAMS = Path(__file__).parent.parent / "examples/experiments"
 MAP = (Path(__file__).parent.parent / "docs/specs/world.md").read_text(encoding="utf-8")
