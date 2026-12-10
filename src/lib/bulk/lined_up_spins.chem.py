@@ -20,13 +20,26 @@ _MAGNETS = "Universal Window for Two Dimensional Critical Exponents, arXiv:0802.
 _CURIE = "supermagnete.de, Curie temperature table"
 
 
+def _cold_is_above_zero(temperature):
+    if not temperature > 0 * temperature:
+        raise ChemError(f"the temperature must be above zero: it is {temperature}")
+
+
+def _chance_ratio(u, top=exact(1)):
+    """Refuse a ratio u that is not above zero and, for a sheet, below 1 (`top`)."""
+    if not 0 < u < top:
+        raise ChemError(f"u = e^(-2J/kT) must be above 0 and below {top}: it is {u}")
+
+
 def strength(coupling, temperature):
     """The coupling in units of kT, which is the one number that sets how aligned spins are."""
+    _cold_is_above_zero(temperature)
     return coupling / (_k * temperature)
 
 
 def bond_ratio(coupling, temperature):
     """The chance of an unlike pair divided by that of a like pair: e^(-2J/kT)."""
+    _cold_is_above_zero(temperature)
     return _statistical.boltzmann_ratio(2 * coupling, temperature)
 
 
@@ -43,13 +56,25 @@ def _tanh_k(u):
     return (1 - u) / (1 + u)
 
 
+def _spacing(distance):
+    if distance != int(distance) or distance < 0:
+        raise ChemError(f"the distance must be a whole number of spacings, 0 or more: it is {distance}")
+
+
 def correlation(u, distance):
-    """How much two spins in an endless chain, this far apart, point the same way: tanh(K)^r."""
+    """How much two spins in an endless chain, this far apart, point the same way: tanh(K)^r.
+
+    It needs u above 0 (a ferromagnet has u below 1) and a whole distance of 0 or more.
+    """
+    if not u > 0:
+        raise ChemError(f"u = e^(-2J/kT) must be above 0: it is {u}")
+    _spacing(distance)
     return _tanh_k(u) ** distance
 
 
 def correlation_length(u):
     """The distance over which a chain's spins stop knowing each other, in spacings."""
+    _chance_ratio(u)
     return -1 / log(_tanh_k(u))
 
 
@@ -57,8 +82,10 @@ def energy(u):
     """The energy per spin of an endless square sheet, in units of J (Onsager).
 
     It is -coth(2K) [1 + (2/pi)(2 tanh^2(2K) - 1) K(k)], with the complete elliptic integral K(k)
-    found by the arithmetic-geometric mean. It is a limit at the critical point, so that is refused.
+    found by the arithmetic-geometric mean. It is a limit at the critical point, so that is refused,
+    and so is a u that is not above 0 and below 1.
     """
+    _chance_ratio(u)
     s = _sinh_2k(u)
     if s == 1:
         raise ChemError("the energy is a limit at the critical point: try a slightly different u")
@@ -74,7 +101,11 @@ def _order(s):
 
 
 def magnetization(u):
-    """The order of an endless sheet below Tc (Yang): (1 - sinh(2K)^-4)^(1/8)."""
+    """The order of an endless sheet below Tc (Yang): (1 - sinh(2K)^-4)^(1/8).
+
+    It needs u above 0 and below sqrt 2 - 1 = 0.4142, the critical value.
+    """
+    _chance_ratio(u, sqrt(2) - 1)
     return _order(_sinh_2k(u))
 
 
@@ -82,7 +113,12 @@ def mean_field_temperature(order, coupling, neighbours):
     """The temperature at which a spin with this many neighbours has this average spin.
 
     Each spin feels `neighbours` of them, all at the average, and obeys m = tanh(z J m / kT).
+    The order must be above 0 and below 1, and the neighbours at least 1.
     """
+    if not 0 < order < 1:
+        raise ChemError(f"the average spin must be above 0 and below 1: it is {order}")
+    if not neighbours > 0:
+        raise ChemError(f"the number of neighbours must be above 0: it is {neighbours}")
     return neighbours * coupling * order / (_k * log((1 + order) / (1 - order)) / 2)
 
 
@@ -91,7 +127,14 @@ def _tanh(x):
 
 
 def sheet_counts(width, height):
-    """The same count for a sheet that wraps around at its edges, by going through every state."""
+    """The same count for a sheet that wraps around at its edges, by going through every state.
+
+    The sheet has at least 1 by 1 spins and at most 20, since every state is visited.
+    """
+    if not (width == int(width) and height == int(height) and width >= 1 and height >= 1):
+        raise ChemError(f"the width and height must be whole numbers of 1 or more: {width}, {height}")
+    if width * height > 20:
+        raise ChemError(f"{width} by {height} spins has too many states to go through: at most 20")
     spins = width * height
     full = (1 << spins) - 1
     last = sum(1 << (row * width + width - 1) for row in range(height))
@@ -113,8 +156,8 @@ _SHEET = sheet_counts(4, 4)
 
 
 def well_below_critical(u):
-    """The sheet is well below its critical temperature: u is at most 1/3, so kT is under 1.82 J."""
-    return u <= exact("1/3")
+    """The sheet is well below its critical temperature: u is above 0 and at most 1/3, so kT is under 1.82 J."""
+    return 0 < u <= exact("1/3")
 
 
 @law
@@ -125,6 +168,8 @@ def chain_correlation(value, coupling, temperature, distance):
 
 def critical_range(value, coupling, temperature):
     """Yang's formula needs a temperature below the critical one: sinh(2J/kT) above 1."""
+    if not (temperature > 0 * temperature and coupling > 0 * coupling):
+        return False
     return _sinh_2k(bond_ratio(coupling, temperature)) > 1
 
 
@@ -142,6 +187,8 @@ def spontaneous_magnetization(value, coupling, temperature):
 
 def ordered_in_mean_field(order, coupling, temperature, neighbours):
     """Mean field has a magnetic solution only when zJ is above kT."""
+    if not temperature > 0 * temperature:
+        return False
     return neighbours * strength(coupling, temperature) > 1
 
 
@@ -179,7 +226,7 @@ _RING = [_AROUND[n][0][0] if n in _AROUND else 0 for n in range(15)]  # a ring h
 
 def not_too_cold(u, distance):
     """The spacing is at most 3, and tanh(K) to the 8th is under 1/250."""
-    return distance <= 3 and _tanh_k(u) ** 8 < exact("1/250")
+    return 0 <= distance <= 3 and distance == int(distance) and 0 < u < 1 and _tanh_k(u) ** 8 < exact("1/250")
 
 
 @reduction(
