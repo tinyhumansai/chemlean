@@ -309,7 +309,7 @@ def _watch_the_decay(link, spacing, states):
 
 
 def _crowd(link, spacing, states):
-    """The width 2 pi link^2 / spacing is at least half a spacing and at most a thirtieth of the band."""
+    """The width 2 pi link^2 / spacing is over half a spacing and under a thirtieth of the band."""
     width = 2 * pi * link**2 / spacing
     return spacing / 2 <= width and width * 30 <= states * spacing
 
@@ -344,7 +344,7 @@ def deuteron_binding(triplet_length, triplet_range, reduced_mass):
 
 
 def spin_averaged_area(triplet_length, singlet_length):
-    """A neutron and a proton at rest scatter in a triplet three times in four: pi (3 a_t^2 + a_s^2)."""
+    """A neutron and a proton scatter as a triplet three times in four: pi (3 a_t^2 + a_s^2)."""
     return pi * (3 * triplet_length**2 + singlet_length**2)
 
 
@@ -426,7 +426,7 @@ def faster_waves_are_not_given_four_pi_a_squared():
     """At ka = 2 the s-wave area is far from 4 pi a^2, and the law is refused there."""
     k = 2 * _one_per_nm
     ball = area_of_partial_waves([hard_ball_tan_shift(0, k, _nm)], k)
-    return not low_energy_area.applies(ball, k, _nm, _nm) and not low_energy_area(ball, k, _nm, _nm)
+    return not low_energy_area.applies(ball, k, _nm, _nm) and ball < 4 * pi * _nm**2 / 2
 
 
 @theorem
@@ -494,7 +494,7 @@ def rutherford_head_on_is_a_sixteenth_of_the_closest_approach_squared():
 
 @theorem
 def a_state_in_a_crowd_decays_at_fermis_golden_rate():
-    """`perturbation` gives the rate that stepping the equation gives. Weaker and stronger links are refused."""
+    """`perturbation` gives the rate that stepping the equation gives, in the range of the formula."""
     link, spacing = quantity("0.4 meV"), quantity("1 meV")
     steady = _perturbation.golden_rule(link, 1 / spacing)
     return (
