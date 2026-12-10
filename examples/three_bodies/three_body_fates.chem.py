@@ -1003,3 +1003,130 @@ def nearly_mirrored_or_too_lively_bodies_are_not_called_together():
         longest_reach(start, _G) is None
         for start in ([nudged, other, third], [one, other, fast], [*still, third])
     )
+
+
+# --- Inside a step. ---
+
+
+def _numbers_of(run, bits):
+    """Every series of the next step of `run`, from the same numbers but worked out with `bits`."""
+    finer = _Run(run.bodies, _G, run.unit)
+    finer.bits, finer.fine, more = bits, run.fine, bits - run.bits
+    finer.places = [[x << more for x in place] for place in run.places]
+    finer.speeds = [[v << more for v in speed] for speed in run.speeds]
+    order = run.bits // 2 + 2
+    places, speeds = finer._series(run._plan()[3], order)
+    found = [series for parts in places + speeds for series in parts]
+    for i, j in _PAIRS:
+        pull = _Pull(bits, len(places[0]))
+        for n in range(order):
+            pull.next(
+                [
+                    (b.numbers[n] - a.numbers[n], a.errors[n] + b.errors[n])
+                    for a, b in zip(places[i], places[j], strict=True)
+                ]
+            )
+        found += [pull.square, pull.cube]
+    return found
+
+
+def _some_states():
+    """Runs at moments that are calm, close, and fast, with masses that are alike and not."""
+    falling = ((1, 0, 0, 0, 0), (1, 1, 0, 0, 0), (1, 50, 0, 0, 0))
+    uneven = ((1, 0, 0, 0, 0), ("1/1000", 1, 0, 0, 1), ("1/7", "-5/3", 2, "1/3", "-1/5"))
+    fast = ((1, 0, 0, 5, 1), (1, 1, 0, -5, 0), (3, 0, 4, 0, -7))
+    for rows, counts in ((falling, (0, 30)), (uneven, (0, 8)), (fast, (0, 4))):
+        run = _Run(_start(*rows), _G, 192)
+        for count in range(counts[-1] + 1):
+            if count in counts:
+                yield run
+            run.step()
+
+
+@theorem
+def each_coefficient_is_within_its_error():
+    """The same numbers are expanded with 192 bits and with 400 more, and every coefficient agrees.
+
+    They are those of the places, the speeds, the square of each distance, and 1 / distance^3. A
+    bound on one of them that is too small is far below the bounds after the step, so the other
+    theorems do not see it.
+    """
+    for run in _some_states():
+        more = 400
+        pairs = zip(_numbers_of(run, run.bits), _numbers_of(run, run.bits + more), strict=True)
+        for rough, sharp in pairs:
+            for x, e, y, f in zip(
+                rough.numbers, rough.errors, sharp.numbers, sharp.errors, strict=True
+            ):
+                if abs((x << more) - y) > (e << more) + f:
+                    return False
+    return True
+
+
+@theorem
+def no_coefficient_is_above_the_bound_of_cauchy():
+    """Coefficient k of a place or a speed is at most (greatest change within `reach`) / reach^k.
+
+    What is cut off at the end of a step is bounded by this. A `reach` that is 4 times too long is
+    caught here. One that is twice too long is not, as the bound has room.
+    """
+    for run in _some_states():
+        _, pulls, reach, step = run._plan()
+        fine, down = run.fine, run.bits - run.fine
+        series = run._series(step, run.bits // 2 + 2)
+        for i in range(3):
+            pace = (_root(sum(v * v for v in run.speeds[i])) >> down) + 2
+            turn = _up(pulls[i] * reach, 1 << fine)
+            moved = _up((pace + turn) * reach, 1 << fine)
+            for parts, change in zip((series[0][i], series[1][i]), (moved, turn), strict=True):
+                allowed = exact(change << down)
+                for k in range(1, len(parts[0].numbers)):
+                    allowed = allowed * step / reach
+                    size = _root(sum(s.numbers[k] ** 2 for s in parts))
+                    if size > allowed + sum(s.errors[k] for s in parts):
+                        return False
+    return True
+
+
+def _weighted(run, mine, its, true):
+    """The square of what `off` or `slip` bounds, in their units, between two runs."""
+    total = 0
+    for p, a, b in zip(run.pulls, mine, its, strict=True):
+        for x, y in zip(a, b, strict=True):
+            gap = exact(x) / (1 << run.bits) - exact(y) / (1 << true.bits)
+            total += p * (gap * (1 << run.unit)) ** 2
+    return total
+
+
+@theorem
+def an_offset_of_a_closing_pair_stays_inside_the_bounds():
+    """Two equal bodies rush together. In the second run each starts, or moves, a known bit apart.
+
+    This is the worst case of the rule for how an error grows. It takes the distance to be up to
+    17/256 shorter than at the start of the step, and the pair does come closer. So a bound that
+    leaves that out, or a term of cosh or sinh, is caught here.
+    """
+    rows = ((1, 0, 0, 2, 0), (1, 1, 0, -2, 0), ("1/1000", 50, 0, 0, 0))
+    bit = exact(10) ** -20
+    for push, kick in ((bit, 0), (0, bit)):
+        one, other = _start(*rows), _start(*rows)
+        for k, sign in ((0, -1), (1, 1)):
+            (x, y), (u, v) = other[k].place, other[k].velocity
+            place, velocity = (x + sign * push * _m, y), (u + sign * kick * _speed, v)
+            other[k] = body(other[k].mass, place, velocity)
+        run = _Run(one, _G, 256)
+        true = _Run(other, _G, 384, like=run)
+        far = _weighted(run, run.places, true.places, true)
+        fast = _weighted(run, run.speeds, true.speeds, true)
+        run.off += _root(_up(far.numerator, far.denominator)) + 1
+        run.slip += _root(_up(fast.numerator, fast.denominator)) + 1
+        for _ in range(4):
+            longest = min(exact(r._plan()[3]) / (1 << r.fine) for r in (run, true))
+            longest = _short(longest * exact("0.99"))
+            run.step(longest)
+            true.step(longest)
+            far = _weighted(run, run.places, true.places, true)
+            fast = _weighted(run, run.speeds, true.speeds, true)
+            if far > (run.off + true.off) ** 2 or fast > (run.slip + true.slip) ** 2:
+                return False
+    return True
