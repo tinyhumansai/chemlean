@@ -18,7 +18,6 @@ _G = _constants.standard_gravity
 _NASA_MOON = "NASA Moon Fact Sheet, https://nssdc.gsfc.nasa.gov/planetary/factsheet/moonfact.html"
 
 
-
 def _above_zero(name, value):
     """Refuse a number that is not above zero, and say which one it was."""
     if not value > 0 * value:
@@ -186,7 +185,15 @@ def centrifugal(place, spin):
 
 
 def coriolis(velocity, spin):
-    """The sideways acceleration, seen from a frame turning at `spin`, of a body moving in it."""
+    """The sideways acceleration, seen from a frame turning at `spin`, of a body moving in it.
+
+    The frame turns in a plane, and so the velocity has two parts, along x and along y.
+    """
+    if len(velocity) != 2:
+        raise ChemError(
+            f"the velocity needs two parts, along x and along y, as the frame turns in a plane: "
+            f"it has {len(velocity)}"
+        )
     x, y = velocity
     return (2 * spin * y, -2 * spin * x)
 
@@ -506,6 +513,15 @@ def equator_precession(pull, distance, eccentricity, tilt, ellipticity, obliquit
     `tilt` is the sine of the angle between the body's orbit and the ecliptic, squared, which
     reduces the pull by 1 - 3/2 of it. It uses the body's orbit averaged over a year.
     """
+    _above_zero("pull", pull)
+    _above_zero("distance", distance)
+    _above_zero("spin", spin)
+    if not 0 <= eccentricity < 1:
+        raise ChemError(
+            f"the eccentricity must be from 0 up to but not including 1: it is {eccentricity}"
+        )
+    if not 0 <= tilt <= 1:
+        raise ChemError(f"the squared sine of the tilt must be from 0 to 1: it is {tilt}")
     orbit = pull * (1 - exact(3) / 2 * tilt) / (distance**3 * sqrt((1 - eccentricity**2) ** 3))
     return exact(3) / 2 * orbit * ellipticity * cos(obliquity) / spin
 
