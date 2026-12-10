@@ -750,3 +750,32 @@ def two_ethylenes_do_join_but_over_a_barrier_sixteen_kilocalories_above_the_allo
         and not allowed_in_the_dark(two_plus_two)
         and allowed_in_the_dark(diels_alder)
     )
+
+
+def _refuses(call, words):
+    """Whether `call()` raises a ChemError that says `words`."""
+    try:
+        call()
+    except ChemError as problem:
+        return words in str(problem)
+    return False
+
+
+@theorem
+def a_temperature_of_zero_an_odd_ring_and_a_lone_electron_are_refused():
+    """Each says what to change: the temperature, the sign changes, the electrons."""
+    heat, entropy = addition_enthalpy(), addition_entropy()
+    zero, known = quantity("0 K"), quantity("860 K")
+    return (
+        _refuses(
+            lambda: gibbs_change_at(zero, heat, entropy, _cooling), "temperature must be above"
+        )
+        and _refuses(lambda: steady(6, 5), "an even number of electrons")
+        and _refuses(lambda: steady(6, 8), "at most the 6 atoms")
+        and _refuses(lambda: twisted_levels(6, 2), "0 or 1 sign changes")
+        and _refuses(lambda: closing(5), "even number of atoms")
+        and _refuses(
+            lambda: carried_rate(known, quantity("0.02 s^-1"), 0 * _forward[1], zero + known),
+            "barrier energy must be above",
+        )
+    )
