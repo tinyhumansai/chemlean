@@ -46,7 +46,10 @@ Lean file, check it again in a built project that has Mathlib:
 uv run python examples/three_bodies/check_lean.py PATH_TO_THAT_PROJECT Together.lean
 ```
 
-The other steps are argued by hand, in docstrings and in the notes.
+On 2026-12-10, 8 steps were open. None of them is about whether an answer is right: 7 are about starts that the
+method does not settle yet, and one is about whether the program keeps to the rules that Lean starts from when
+it asks for more digits. What Lean proves is about formulas. That the program computes those formulas was
+checked by reading, and by tests.
 
 ## The questions
 
@@ -54,8 +57,8 @@ The goal is a method that decides the fate of *every* exact start. Each question
 
 | # | Question | Answer so far |
 | --- | --- | --- |
-| [1](notes/1-are-the-answers-right.md) | Is every answer right? | No wrong one was found for exact starts. The faults that the note lists are mended. |
-| [2](notes/2-every-escape-is-found.md) | Does it stop for *every* start from which a body is thrown out with speed to spare? | Yes for an ideal version, by a proof on paper. |
+| [1](notes/1-are-the-answers-right.md) | Is every answer right? | Yes, in Lean, for the formulas that the program computes. The faults that the note lists are mended. |
+| [2](notes/2-every-escape-is-found.md) | Does it stop for *every* start from which a body is thrown out with speed to spare? | Yes, in Lean, for the rules that the program follows. That it follows them is an open step, and starts that need over 3000 digits are left out. |
 | [3](notes/3-what-it-costs.md) | What does it cost? | A power of the number of steps. The steps can grow exponentially with the digits of the start. |
 | [4](notes/4-can-staying-together-be-proved.md) | Can a finite proof show that three bodies stay together for ever? | Yes for some starts with a mirror. Open for ordinary ones. |
 | [5](notes/5-is-there-a-method-for-every-start.md) | Is there a method for every start? | Open for exact starts. Impossible if a start is known only by approximations. |
