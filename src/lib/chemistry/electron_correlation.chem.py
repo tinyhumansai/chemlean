@@ -17,7 +17,9 @@ them. Nuclei stand still, and electrons are slow. Lengths are in Bohr radii and 
 hartrees.
 """
 
+from bisect import bisect_left as _bisect_left
 from itertools import combinations as _combinations
+from itertools import compress as _compress
 from math import isqrt as _isqrt
 from operator import itemgetter as _itemgetter
 
@@ -132,6 +134,14 @@ class Mixture:
         if not all(0 <= number <= n for number in filled):
             raise ChemError(f"{filled} electrons do not fit in {n} orbitals")
         self.orbitals, self._lists = orbitals, {}
+        # Which places an electron passes on its way between two others.
+        self._passed = [
+            [sum(1 << p for p in range(min(i, a) + 1, max(i, a))) for a in range(2 * n)]
+            for i in range(2 * n)
+        ]
+        push, pair = orbitals.push, orbitals.pair
+        self._across = [[push[pair[a][a]][pair[b][b]] for b in range(n)] for a in range(n)]
+        self._halves = {}
         up, down = start or (range(filled[0]), range(filled[1]))
         if (len(set(up)), len(set(down))) != tuple(filled):
             raise ChemError(f"the start must have {filled} electrons in different places")
@@ -157,21 +167,32 @@ class Mixture:
     def _places(self, arrangement):
         return [p for p in range(2 * self.orbitals.count) if arrangement >> p & 1]
 
+    def _half(self, bits):
+        """The energy of electrons with equal spins in these orbitals, and their push on others."""
+        n, push, pair = self.orbitals.count, self.orbitals.push, self.orbitals.pair
+        places = [p for p in range(n) if bits >> p & 1]
+        energy = sum(self.orbitals.single[a][a] for a in places)
+        for a, b in _combinations(places, 2):
+            energy += self._across[a][b] - push[pair[a][b]][pair[a][b]]
+        return energy, [sum(self._across[a][b] for a in places) for b in range(n)], places
+
     def _own(self, arrangement):
         """The energy of one arrangement."""
-        n, push, pair = self.orbitals.count, self.orbitals.push, self.orbitals.pair
-        places = self._places(arrangement)
-        total = 0
-        for k, p in enumerate(places):
-            a = p % n
-            total += self.orbitals.single[a][a]
-            row = push[pair[a][a]]
-            for q in places[:k]:
-                b = q % n
-                total += row[pair[b][b]]
-                if (p < n) == (q < n):
-                    total -= push[pair[a][b]][pair[a][b]]
-        return total
+        n, halves = self.orbitals.count, []
+        for bits in (arrangement & (1 << n) - 1, arrangement >> n):
+            half = self._halves.get(bits)
+            if half is None:
+                half = self._halves[bits] = self._half(bits)
+            halves.append(half)
+        (energy, field, _), (other, _, places) = halves
+        return energy + other + sum([field[b] for b in places])
+
+    def _sign(self, arrangement, i, a):
+        """-1 if an electron that goes from i to a passes an odd number of others.
+
+        Swapping two electrons changes the sign of the state, and each one passed is a swap.
+        """
+        return 1 - 2 * ((arrangement & self._passed[i][a]).bit_count() & 1)
 
     def _one_moves(self, arrangement, i, a):
         """The energy between an arrangement and the one with the electron in i moved to a."""
@@ -184,7 +205,7 @@ class Mixture:
             total += row[pair[b][b]]
             if (q < n) == (i < n):
                 total -= self.orbitals.push[pair[x][b]][pair[y][b]]
-        return total if _even(arrangement, i, a) else -total
+        return total * self._sign(arrangement, i, a)
 
     def _two_move(self, i, j, a, b):
         """The same for two that move, from i to a and from j to b, up to the sign."""
@@ -202,7 +223,7 @@ class Mixture:
         j, b = gone.bit_length() - 1, new.bit_length() - 1
         value = self._two_move(i, j, a, b)
         after = one ^ (1 << i) ^ (1 << a)
-        return value if _even(one, i, a) == _even(after, j, b) else -value
+        return value * self._sign(one, i, a) * self._sign(after, j, b)
 
     # --- The search, which may be rough ---
 
@@ -220,9 +241,14 @@ class Mixture:
                 for a, b in goals
                 if a != i and a != j and b != i and b != j
             ]
-            kept = [(abs(v), bits, a, b, v) for v, bits, a, b in found if abs(v) > _UNIT >> 24]
-            self._lists[i, j] = sorted(kept, reverse=True)
+            kept = sorted((-abs(v), bits, a, b, v) for v, bits, a, b in found)
+            self._lists[i, j] = [size for size, *_ in kept], kept
         return self._lists[i, j]
+
+    def _strong(self, i, j, least):
+        """The moves from i and j whose pull is at least this."""
+        sizes, moves = self._lists.get((i, j)) or self._moves(i, j)
+        return moves[: _bisect_left(sizes, 1 - least)]
 
     def _pulled_in(self, cut):
         """Which arrangements would join the state, if `cut` is the least pull that counts."""
@@ -232,11 +258,9 @@ class Mixture:
             places = self._places(arrangement)
             for i, j in _combinations(places, 2):
                 left = arrangement ^ (1 << i) ^ (1 << j)
-                for size, bits, *_ in self._moves(i, j):
-                    if size < least:
-                        break
-                    if not left & bits:
-                        found.add(left | bits)
+                found.update(
+                    [left | bits for _, bits, *_ in self._strong(i, j, least) if not left & bits]
+                )
             if abs(weight) > _UNIT >> 6:
                 for i in places:
                     for a in range(n * (i // n), n * (i // n) + n):
@@ -250,9 +274,9 @@ class Mixture:
         """Put new arrangements in the table of energies, which holds only what is not zero."""
         for new in more:
             at = len(self.arrangements)
-            near = [
-                k for k, other in enumerate(self.arrangements) if (other ^ new).bit_count() <= 4
-            ]
+            # At most two electrons can move at once, so up to four places may differ.
+            apart = map(int.bit_count, map(new.__xor__, self.arrangements))
+            near = list(_compress(range(at), map(_WITHIN_FOUR.__getitem__, apart)))
             cells = [self._between(new, self.arrangements[k]) for k in near]
             for k, cell in zip(near, cells, strict=True):
                 self._rows[k].append(at)
@@ -325,34 +349,26 @@ class Mixture:
         An estimate by second-order perturbation, as in `perturbation`. It is not a bound.
         """
         cut, pulls = round(cutoff * _UNIT), {}
-        known = set(self.arrangements)
         for arrangement, weight in zip(self.arrangements, self.weights, strict=True):
             least = cut * _UNIT // max(abs(weight), 1)
             for i, j in _combinations(self._places(arrangement), 2):
                 left = arrangement ^ (1 << i) ^ (1 << j)
-                for size, bits, a, b, value in self._moves(i, j):
-                    if size < least:
-                        break
+                first, second = self._passed[i], self._passed[j]
+                for _, bits, a, b, value in self._strong(i, j, least):
                     if left & bits:
                         continue
+                    after = left ^ (1 << j) ^ (1 << a)
+                    passed = (arrangement & first[a]).bit_count() + (after & second[b]).bit_count()
+                    pull = value * weight >> _SMALL
                     new = left | bits
-                    if new in known:
-                        continue
-                    after = arrangement ^ (1 << i) ^ (1 << a)
-                    if _even(arrangement, i, a) != _even(after, j, b):
-                        value = -value
-                    pulls[new] = pulls.get(new, 0) + (value * weight >> _SMALL)
+                    pulls[new] = pulls.get(new, 0) + (-pull if passed & 1 else pull)
+        for arrangement in self.arrangements:
+            pulls.pop(arrangement, None)
         total = sum((pull * pull) // (self._level - self._own(new)) for new, pull in pulls.items())
         return exact(total) / _UNIT
 
 
-def _even(arrangement, i, a):
-    """Whether an electron that goes from i to a passes an even number of others.
-
-    Swapping two electrons changes the sign of the state, and each one passed is a swap.
-    """
-    low, high = (i, a) if i < a else (a, i)
-    return (arrangement >> low + 1 & (1 << high - low - 1) - 1).bit_count() % 2 == 0
+_WITHIN_FOUR = [True] * 5 + [False] * 200
 
 
 def _lowest(bits):
