@@ -13,7 +13,6 @@ from chemlean.units import middle
 
 _R = use("constants").gas_constant
 _avogadro = use("constants").avogadro
-_boltzmann = use("constants").boltzmann
 _kinetics = use("kinetics")
 _diffusion = use("diffusion")
 _simulation = use("simulation")
@@ -22,15 +21,11 @@ _per_second = quantity("1 s^-1")
 _none = quantity("0 mol/L")
 
 
-# --- A catalyst never changes the balance --------------------------------------------------
-
-
 @law
 def catalyst_keeps_the_balance(plain, catalysed, catalyst):
     """A catalyst stands on both sides in the same amount, so the reaction balances as before.
 
-    The catalyst comes out as it went in. If any of it were used up, the reaction would not be
-    the same one.
+    The catalyst comes out as it went in. A reaction that used some up would not be catalysed.
     """
     return (
         amount(catalyst, catalysed.reactants) == amount(catalyst, catalysed.products)
@@ -69,9 +64,6 @@ def _two_states(forward, back, duration):
     return end[1] / end[0]
 
 
-# --- Michaelis and Menten ------------------------------------------------------------------
-
-
 def michaelis_constant(binds, unbinds, turns_over):
     """The substrate concentration at which an enzyme works at half its top speed."""
     return (unbinds + turns_over) / binds
@@ -106,15 +98,10 @@ def _let_the_enzyme_work(substrate, enzyme, binds, unbinds, turns_over):
     return (path[2 * wait][3] - path[wait][3]) / (wait * step)
 
 
-def _enzyme(substrate, enzyme, binds, unbinds, turns_over):
+def _enzyme(substrate, enzyme, binds="1000000", unbinds="1000", turns_over="100"):
     """One case for the enzyme: concentrations, then rate constants in L/mol/s and s^-1."""
-    return (
-        quantity(substrate),
-        quantity(enzyme),
-        quantity(binds + " L/mol/s"),
-        quantity(unbinds + " s^-1"),
-        quantity(turns_over + " s^-1"),
-    )
+    rates = (binds + " L/mol/s", unbinds + " s^-1", turns_over + " s^-1")
+    return (quantity(substrate), quantity(enzyme), *map(quantity, rates))
 
 
 def _plenty(substrate, enzyme, binds, unbinds, turns_over):
@@ -125,8 +112,8 @@ def _plenty(substrate, enzyme, binds, unbinds, turns_over):
 @reduction(
     of=_let_the_enzyme_work,
     tried=[
-        _enzyme("1 mmol/L", "1 umol/L", "1000000", "1000", "100"),
-        _enzyme("0.1 mmol/L", "1 umol/L", "1000000", "1000", "100"),
+        _enzyme("1 mmol/L", "1 umol/L"),
+        _enzyme("0.1 mmol/L", "1 umol/L"),
         _enzyme("10 mmol/L", "10 umol/L", "100000", "50", "10"),
     ],
     within=exact("0.005"),
@@ -139,9 +126,6 @@ def turnover_rate(substrate, enzyme, binds, unbinds, turns_over):
     """
     michaelis = michaelis_constant(binds, unbinds, turns_over)
     return saturation(substrate, enzyme, turns_over, michaelis)
-
-
-# --- Langmuir ------------------------------------------------------------------------------
 
 
 def _share_held(sticking, leaving, pressures):
@@ -171,27 +155,28 @@ def _share_held(sticking, leaving, pressures):
     return seen / waited / sites
 
 
-def langmuir_constants(sticking, leaving):
-    """How strongly each gas holds on: sticking over leaving, per unit of pressure."""
-    return [a / d for a, d in zip(sticking, leaving, strict=True)]
-
-
 def shares_covered(sticking, leaving, pressures):
     """The share of sites held by each gas when they compete (Langmuir)."""
-    weights = [k * p for k, p in zip(langmuir_constants(sticking, leaving), pressures, strict=True)]
+    weights = [a / d * p for a, d, p in zip(sticking, leaving, pressures, strict=True)]
     return [w / (1 + sum(weights)) for w in weights]
+
+
+def _gases(*gases):
+    """A case for the surface: for each gas, its sticking, leaving and pressure, as text."""
+    ads, off, bar = zip(*gases, strict=True)
+    return (
+        [quantity(a + " bar^-1 s^-1") for a in ads],
+        [quantity(d + " s^-1") for d in off],
+        [quantity(p + " bar") for p in bar],
+    )
 
 
 @reduction(
     of=_share_held,
     tried=[
-        ([quantity("2 bar^-1 s^-1")], [quantity("4 s^-1")], [quantity("1 bar")]),
-        ([quantity("2 bar^-1 s^-1")], [quantity("4 s^-1")], [quantity("10 bar")]),
-        (
-            [quantity("2 bar^-1 s^-1"), quantity("6 bar^-1 s^-1")],
-            [quantity("4 s^-1"), quantity("2 s^-1")],
-            [quantity("1 bar"), quantity("1.5 bar")],
-        ),
+        _gases(("2", "4", "1")),
+        _gases(("2", "4", "10")),
+        _gases(("2", "4", "1"), ("6", "2", "1.5")),
     ],
     within=exact("0.03"),
 )
@@ -208,9 +193,6 @@ def langmuir_isotherm(covered, sticking, leaving, pressure):
     pull on each other. Real surfaces drift from it at high cover.
     """
     return agrees(covered, shares_covered([sticking], [leaving], [pressure])[0])
-
-
-# --- A swinging reaction: the Brusselator --------------------------------------------------
 
 
 def swing(a, b, steps=600):
@@ -246,14 +228,6 @@ def sustained_swing(a, b, low, high):
     return high > 2 * low
 
 
-@law
-def stands_still(a, b, x, y):
-    """At the steady point both rates of change are zero."""
-    return a - (b + 1) * x + x * x * y == 0 and b * x - x * x * y == 0
-
-
-# --- How fast molecules can meet: the limit of perfect enzymes -----------------------------
-
 _water, _room = quantity("0.89 mPa s"), quantity("298.15 K")
 
 
@@ -279,24 +253,18 @@ def no_faster_than_meeting(specificity, limit):
     return specificity < limit
 
 
-def _near(specificity, floor):
-    """The enzyme is within a hundred times of the slowest meeting rate."""
-    return specificity > floor / 100
-
-
 @law
 def kinetically_perfect(specificity, floor):
     """The enzyme's kcat/Km is within a hundred times of the meeting rate for equal spheres.
 
-    Such an enzyme turns over a substrate nearly every time they meet, so only the wait for
-    them to meet is left to speed up.
+    Such an enzyme leaves little to speed up but the wait for the substrate to arrive.
     """
-    return _near(specificity, floor)
+    return specificity > floor / 100
 
 
 # Measured: yeast triosephosphate isomerase with D-glyceraldehyde 3-phosphate, at pH 7.5 (30 mM
-# triethanolamine), 25 C, ionic strength 0.10. Table 3 of Go, Amyes, Richard, Biochemistry 2010
-# (PMC2890037), "Wildtype 7300 +- 400 s-1, 1.1 +- 0.2 mM, 6.6 x 10^6", standard errors from fits.
+# triethanolamine), 25 C, ionic strength 0.10. Table 3 of Go et al., Biochemistry 2010
+# (PMC2890037): "Wildtype 7300 +- 400 s-1, 1.1 +- 0.2 mM, 6.6 x 10^6", standard errors of fits.
 _source_tim = "Yeast TIM, pH 7.5, 25 C, Table 3 of PMC2890037, standard errors"
 _tim_turns_over = measured("7.3(4)e3 s^-1", _source_tim)
 _tim_michaelis = measured("1.1(2)e-3 mol/L", _source_tim)
@@ -305,7 +273,7 @@ _tim_michaelis = measured("1.1(2)e-3 mol/L", _source_tim)
 _reactive_share = exact("0.05")
 
 # Measured: human carbonic anhydrase II, kcat/Km of CO2 hydration at 25 C, by exchange of 18O
-# in the absence of buffer. "HCA II 120 +- 4 (M-1 us-1)" in Table 2 of PMC4353399.
+# without buffer; its pH is not stated there. "HCA II 120 +- 4" in M-1 us-1, Table 2 of PMC4353399.
 _source_ca = "Human carbonic anhydrase II, CO2, 25 C, Table 2 of PMC4353399"
 _ca_specificity = measured("1.20(4)e8 L/mol/s", _source_ca)
 
@@ -317,14 +285,12 @@ _floor = meeting_rate(_water, _room, quantity("1 nm"), quantity("1 nm"))
 _limit = meeting_rate(_water, _room, quantity("2 nm"), quantity("0.4 nm"))
 
 
-# --- Theorems ------------------------------------------------------------------------------
-
 _iodide = ion(I, -1)
 _peroxide = reaction(2 * hydrogen_peroxide >> 2 * water + oxygen)
 
 
 @theorem
-def iodide_speeds_up_peroxide_and_is_not_used():
+def iodide_takes_part_in_the_peroxide_breakdown_and_is_not_used():
     """Iodide takes part in the breakdown of hydrogen peroxide and comes out whole."""
     catalysed = reaction(_peroxide.reactants + _iodide >> _peroxide.products + _iodide)
     return catalyst_keeps_the_balance(_peroxide, catalysed, _iodide)
@@ -380,8 +346,7 @@ def stepping_in_time_reaches_one_equilibrium_with_or_without_a_catalyst():
 @theorem
 def michaelis_and_menten_agree_with_every_step_when_substrate_is_plentiful():
     """Inside its range the formula is within 1% of the steps. With equal amounts it is far off."""
-    inside = _enzyme("1 mmol/L", "1 umol/L", "1000000", "1000", "100")
-    equal = _enzyme("1 mmol/L", "1 mmol/L", "1000000", "1000", "100")
+    inside, equal = _enzyme("1 mmol/L", "1 umol/L"), _enzyme("1 mmol/L", "1 mmol/L")
     return (
         turnover_rate.applies(*inside)
         and abs(turnover_rate.gap(*inside)) < exact("0.01")
@@ -442,8 +407,7 @@ def the_brusselator_swings_above_its_threshold_and_settles_below_it():
         and not sustained_swing(one, exact(3), one, one)
         and not sustained_swing.applies(one, exact("3/2"), *calm)
         and calm[1] - calm[0] < exact("0.01")
-        and stands_still(one, exact(3), *steady_point(one, exact(3)))
-        and not stands_still(one, exact(3), 2, 3)
+        and steady_point(one, exact(3)) == (1, 3)
     )
 
 

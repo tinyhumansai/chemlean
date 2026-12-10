@@ -365,7 +365,9 @@ def carbon_monoxide_is_strongest_at_seven_and_hydrogen_chloride_at_three():
 def the_strongest_line_formula_refuses_cold_gas():
     """At 100 K only a few levels are filled, and the formula is 30% off, so it is not offered."""
     cold = quantity("100 K")
-    return not strongest_line.applies(_hcl_B0, cold) and strongest_line.gap(_hcl_B0, cold) > 0.2
+    return not strongest_line.applies(_hcl_B0, cold) and strongest_line.gap(_hcl_B0, cold) > exact(
+        "0.2"
+    )
 
 
 @theorem
@@ -451,14 +453,14 @@ def nuclei_next_to_electronegative_atoms_are_shifted_downfield():
 
 @theorem
 def a_decade_of_absorbance_takes_nine_tenths_of_the_light():
-    """One mol/L of a substance with e = 1 L/mol/cm leaves a tenth in a 1 cm cell, a hundredth in 2."""
-    eps, c1, cell = quantity("1 L mol^-1 cm^-1"), quantity("0.001 mol/L"), quantity("1 cm")
-    thin = quantity("0.01 mol/L") - c1
-    one = beer_lambert(eps * 1000, c1, cell)
+    """Absorbance 1 leaves a tenth, and twice the path leaves a hundredth. This is arithmetic."""
+    eps, c1, cell = quantity("200 L mol^-1 cm^-1"), quantity("0.005 mol/L"), quantity("1 cm")
+    one = beer_lambert(eps, c1, cell)
+    strong = quantity("0.05 mol/L")
     return (
         agrees(one, exact("1/10"))
-        and agrees(beer_lambert(eps * 1000, c1, 2 * cell), one**2)
-        and light_fades_by_tens(one, eps * 1000, c1, cell)
-        and not light_fades_by_tens(exp(-quantity("1 mol/L") * eps * cell), eps, thin, cell)
-        and not light_fades_by_tens.applies(exact("1/10"), eps, quantity("0.1 mol/L"), cell)
+        and agrees(beer_lambert(eps, c1, 2 * cell), one**2)
+        and light_fades_by_tens(one, eps, c1, cell)
+        and not light_fades_by_tens(exp(-exact(1)), eps, c1, cell)
+        and not light_fades_by_tens.applies(one, eps / 10, strong, cell)
     )

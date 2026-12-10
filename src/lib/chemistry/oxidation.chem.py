@@ -16,10 +16,9 @@ _isotopes = use("isotopes")
 _electrochemistry = use("electrochemistry")
 _faraday = use("constants").faraday
 
-# Pauling electronegativity of the two elements that drawn species here need and that
-# `periodic_trends` leaves out. Source, as for its table: https://pubchem.ncbi.nlm.nih.gov/
-# rest/pug/periodictable/JSON (column Electronegativity): Mn 1.55, Hg 2.
-_MORE = {Mn: "1.55", Hg: "2"}
+# Pauling electronegativity of manganese, which `periodic_trends` leaves out. Source, as for its
+# table: https://pubchem.ncbi.nlm.nih.gov/rest/pug/periodictable/JSON (column Electronegativity).
+_MORE = {Mn: "1.55"}
 # Two different atoms closer than this are a close call. Pauling's phosphorus (2.19) is just
 # below hydrogen (2.2), yet phosphine is written with phosphorus at -3, so it is refused.
 _CLOSE = exact("0.05")
@@ -344,7 +343,7 @@ def _chain(steps, whole):
         total = add_reactions(total, half_reaction(step))
     n, k = amount(electron, total.reactants), electrons_taken(whole)
     half = half_reaction(whole)
-    return n % k == 0 and total == (n // k * half.reactants >> n // k * half.products)
+    return total == (n // k * half.reactants >> n // k * half.products)
 
 
 @law(when=_chain)
@@ -614,4 +613,5 @@ def copper_one_and_hydrogen_peroxide_disproportionate_but_iron_two_does_not():
         and disproportionated(copper) == ("Cu",)
         and not disproportionates(ion(Cr, 2), "Cr3+/Cr2+", "Cr2+/Cr")
         and not disproportionates.applies(ion(Zn, 2), "Cr3+/Cr2+", "Cr2+/Cr")
+        and not disproportionates.applies(ion(Cu, 2), "Cu2+/Cu+", "Cu2+/Cu")
     )
