@@ -77,7 +77,7 @@ or PyPI on 2026-12-10 unless noted.
 | DFTK.jl | [2021](https://doi.org/10.21105/jcon.00069) | plane-wave DFT, error analysis | Julia, generic over number type | MIT | yes, v0.8.2 2026-11-03 | [repo](https://github.com/JuliaMolSim/DFTK.jl) |
 | DQC | [2022](https://doi.org/10.1063/5.0076202) | differentiable HF and DFT | PyTorch | Apache-2.0 | no, last push 2022-03-13 | [repo](https://github.com/diffqc/dqc) |
 | PySCFAD | [2022](https://doi.org/10.1063/5.0118200) | differentiable PySCF | JAX | Apache-2.0 | yes, v0.3.4 2026-09-18 | [repo](https://github.com/fishjojo/pyscfad) |
-| Q-Chem, Gaussian, ORCA | 1970 to 2025 | whole calculations | keyword input decks read by closed programs | proprietary | yes ([Q-Chem 7.0 manual](https://manual.q-chem.com/latest/Ch3.S4.SS1.html) dated 2026-07-04; [ORCA 6.1 docs](https://www.faccts.de/docs/orca/6.1/tutorials/first_steps/first_calc.html)) | see [other systems](other-systems.md) |
+| Q-Chem, Gaussian, ORCA | decades; current versions 2021 to 2026 | whole calculations | keyword input decks read by closed programs | proprietary | yes ([Q-Chem 7.0 manual](https://manual.q-chem.com/latest/Ch3.S4.SS1.html) dated 2026-07-04; [ORCA 6.1 docs](https://www.faccts.de/docs/orca/6.1/tutorials/first_steps/first_calc.html)) | see [other systems](other-systems.md) |
 | CP2K, VASP | [2020](https://doi.org/10.1063/5.0007045), [1996](https://doi.org/10.1103/PhysRevB.54.11169) | periodic DFT and MD | nested section or tag input files | GPL-2.0; proprietary | CP2K v2026.2 2026-07-15 | [CP2K](https://github.com/cp2k/cp2k) |
 | QCSchema, QCElemental, QCEngine | [2021](https://doi.org/10.1002/wcms.1491) | a calculation as a JSON record | Python models, runs many engines | BSD-3 | yes, QCEngine v0.52.0 2026-10-16 | [QCEngine](https://github.com/MolSSI/QCEngine) |
 | AiiDA, ASE, atomate2 | 2017 to 2025 | workflows with provenance | Python | MIT; open; LBNL BSD-style | yes, AiiDA v2.9.4, ASE 3.30.0, atomate2 v0.1.8 (all late 2026) | [other systems](other-systems.md) |
@@ -419,8 +419,8 @@ existing feature.
    and exact constants, as the rest of the language does. Do not copy Chemist here.
 
 3. **Delegate through a record, outside the core package.** QCEngine shows the shape. The
-   adapter that runs Psi4, PySCF or DFTK must live outside `src/chemlean/`, because ADR 2
-   forbids runtime dependencies; it can be a separate program that writes a record that
+   adapter that runs Psi4, PySCF or DFTK must live outside `src/chemlean/`, because the
+   project has no runtime dependencies (ADR 4, `AGENTS.md`); it can be a separate program that writes a record that
    Chemlean reads. A binary64 result is an exact dyadic rational, so importing it as a
    `Fraction` does not break the float ban. Its meaning still needs an error term (item 4).
    A new ADR should record this.
@@ -466,14 +466,14 @@ existing feature.
   INCAR "settings ... are the main source of errors and false results"
   ([VASP wiki](https://www.vasp.at/wiki/index.php/INCAR)).
 - Committing generated code (TCE). Generate at build or run time, as SeQuant interprets.
-- A custom virtual machine for one domain (SIAL's SIP); it died with its group's funding
-  ([other systems](other-systems.md#sial-and-aces-iii)).
+- A custom virtual machine for one domain (SIAL's SIP). Its last public home, aces4, has not
+  changed since 2017 ([other systems](other-systems.md#sial-and-aces-iii)).
 - Silent single precision. JAX-MD and JAX default to 32-bit unless a flag is set
   ([JAX-MD README](https://github.com/jax-md/jax-md)).
 - Reporting a learned potential's test score without checking training and test overlap.
 
 **Conflicts with current rules.** Geometry is required for everything here and does not
-exist (ADR 5, roadmap). Engine adapters need an ADR under the no-dependency rule (ADR 2).
+exist (ADR 5, roadmap). Engine adapters need an ADR under the no-dependency rule (ADR 4, `AGENTS.md`).
 Method error does not fit ADR 4's "three standard uncertainties" and needs its own type.
 `world.md` would need a row for each electronic-structure program before it is written.
 
@@ -510,7 +510,7 @@ Primary sources opened for this review. Abstract-only reads are marked.
 - Hirata. Tensor Contraction Engine. J. Phys. Chem. A 107, 9887 (2003).
   [10.1021/jp034596z](https://doi.org/10.1021/jp034596z) (abstract)
 - Baumgartner et al. Synthesis of high-performance parallel programs for a class of ab initio
-  quantum chemistry models. Proc. IEEE 93, 276 (2005).
+  quantum chemistry models. Proc. IEEE (2005).
   [10.1109/jproc.2004.840311](https://doi.org/10.1109/jproc.2004.840311) (abstract)
 - Gaudel et al. SeQuant framework for symbolic and numerical tensor algebra. I. J. Chem. Phys.
   164, 142502 (2026). [10.1063/5.0311913](https://doi.org/10.1063/5.0311913)
@@ -520,14 +520,14 @@ Primary sources opened for this review. Abstract-only reads are marked.
 - Lehtola, Steigemann, Oliveira, Marques. Recent developments in libxc. SoftwareX 7, 1 (2018).
   [10.1016/j.softx.2017.11.002](https://doi.org/10.1016/j.softx.2017.11.002); Libxc changelog
   <https://libxc.gitlab.io/changes/changelog/>
-- Sun. Libcint. J. Comput. Chem. 36, 1664 (2015).
+- Sun. Libcint. J. Comput. Chem. (2015).
   [10.1002/jcc.23981](https://doi.org/10.1002/jcc.23981) (title only); Libint
   <https://github.com/evaleev/libint>
-- Smith et al. Psi4 1.4. J. Chem. Phys. 152, 184108 (2020).
+- Smith et al. Psi4 1.4. J. Chem. Phys. (2020).
   [10.1063/5.0006002](https://doi.org/10.1063/5.0006002) (title only); Smith et al. Psi4NumPy.
-  J. Chem. Theory Comput. 14, 3504 (2018).
+  J. Chem. Theory Comput. (2018).
   [10.1021/acs.jctc.8b00286](https://doi.org/10.1021/acs.jctc.8b00286) (title only)
-- Sun et al. Recent developments in the PySCF program package. J. Chem. Phys. 153, 024109
+- Sun et al. Recent developments in the PySCF program package. J. Chem. Phys.
   (2020). [10.1063/5.0006074](https://doi.org/10.1063/5.0006074) (title only)
 - Li, Sun, Zhang, Chan. Introducing GPU acceleration into PySCF. J. Phys. Chem. A 129, 1459
   (2025). [10.1021/acs.jpca.4c05876](https://doi.org/10.1021/acs.jpca.4c05876); Wu et al.
@@ -542,6 +542,6 @@ Primary sources opened for this review. Abstract-only reads are marked.
 - Eastman et al. OpenMM 7. PLoS Comput. Biol. 13, e1005659 (2017).
   [10.1371/journal.pcbi.1005659](https://doi.org/10.1371/journal.pcbi.1005659)
 - Mobley et al. Escaping atom types in force fields using direct chemical perception. J. Chem.
-  Theory Comput. 14, 6076 (2018). [10.1021/acs.jctc.8b00640](https://doi.org/10.1021/acs.jctc.8b00640)
+  Theory Comput. (2018). [10.1021/acs.jctc.8b00640](https://doi.org/10.1021/acs.jctc.8b00640)
   (title only)
 - Further sources for the companion files are listed in each of them.
