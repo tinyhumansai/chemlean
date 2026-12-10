@@ -164,8 +164,8 @@ def chain_conducts(electrons_per_cell, hop_inside, hop_between):
 
 
 def _settled_by_counting(electrons_per_cell, hop_inside, hop_between, conducting):
-    """The cell has two atoms and holds from 1 to 4 electrons, both hops are above zero, and the cell
-    holds an odd number of electrons or the two hops differ."""
+    """The cell holds 1 to 4 electrons, both hops are above zero, and the cell has an odd number of
+    electrons or the two hops differ."""
     return (
         isinstance(electrons_per_cell, int)
         and 1 <= electrons_per_cell <= 4
@@ -666,4 +666,28 @@ def a_silicon_diode_loses_about_2_millivolts_per_kelvin_at_a_steady_current():
 
     return all(
         abs(slope(v) + quantity("2 mV/K")) < quantity("0.3 mV/K") for v in ("0.6 V", "0.7 V")
+    )
+
+
+@theorem
+def a_range_is_false_for_a_spacing_hop_or_temperature_that_is_not_above_zero():
+    """A negative spacing, a hop of zero, a temperature below zero or a cell with no electrons are
+    outside every range, and the formulas refuse them: the ranges never raise."""
+    k, bottom = 1 / (8 * _a), _on_site - 2 * _hop
+    voltages = (quantity("0.1 V"), _room, _P, _N)
+    return (
+        tight_binding.applies(bottom, k, _a, _on_site, _hop)
+        and not tight_binding.applies(bottom, k, -_a, _on_site, _hop)
+        and not tight_binding.applies(bottom, k, _a, _on_site, 0 * _hop)
+        and effective_mass.applies(bottom, 0 / _a, _a, _on_site, _hop)
+        and not effective_mass.applies(bottom, k, _a, _on_site, -_hop)
+        and not counting.applies(0, quantity("1.5 eV"), quantity("0.5 eV"), False)
+        and not counting.applies(-1, quantity("1.5 eV"), quantity("0.5 eV"), True)
+        and not counting.applies(5, quantity("1.5 eV"), quantity("0.5 eV"), True)
+        and not alternating_gap.applies(-_hop, 2 * _hop)
+        and not band_states.applies(_electron.mass, -_room)
+        and not band_states.applies(0 * _electron.mass, _room)
+        and not shockley.applies(0, quantity("1 pA"), voltages[0], -_room, quantity("0.7 V"))
+        and not shockley.applies(0, 0 * quantity("1 pA"), voltages[0], _room, quantity("0.7 V"))
+        and not mass_action.applies(-voltages[2], voltages[3], voltages[3], voltages[2] * 100)
     )
