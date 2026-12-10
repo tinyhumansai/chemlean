@@ -217,8 +217,8 @@ def band_edge(light, heavy, stiffness, edge):
     edge 2 the top of the optical branch, where a swing is as in a molecule of two atoms.
 
     With equal atoms the two edges meet and the formula has no gap to give. With a heavy atom
-    over 30 times the light one, the light atoms of the swing at edge 2 start a third of a bond
-    or more away, and the stepped ring no longer treats them as bonded to the same neighbours.
+    over 30 times the light one, the light atoms of the swing at edge 2 start 0.3 of a bond
+    away or more, and the stepped ring no longer treats them as bonded to the same neighbours.
     """
     cell = quantity("2 m")
     if edge == 2:
@@ -523,6 +523,9 @@ def two_kinds_of_atoms_leave_a_gap():
         and not gap_between_branches(above, below, light, heavy, stiffness)
         and not gap_between_branches.applies(below, below, light, light, stiffness)
         and band_edge(light, heavy, stiffness, 2) > above
+        and not band_edge.applies(light, light, stiffness, 1)
+        and not band_edge.applies(light, 70 * light, stiffness, 2)
+        and band_edge.gap(light, 70 * light, stiffness, 2) > exact("1e-4")
     )
 
 
