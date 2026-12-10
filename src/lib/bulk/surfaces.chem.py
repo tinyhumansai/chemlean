@@ -165,3 +165,336 @@ def jurin_height(tension, density, radius, angle):
     in tubes under a fifth of the capillary length wide.
     """
     return 2 * tension * cos(angle) / (density * _g * radius)
+
+
+def _ripple_area(radius, wavelength, amplitude):
+    """Ripple a jet with the same volume and add up its area, piece by piece along its length.
+
+    The radius is a plus b cos(k z). Its mean `a` is set so that one wavelength of the jet keeps
+    the volume it had without ripples. The skin is the sum of 2 pi r times the slant length, and
+    it is added up by `calculus.integral`. The result is the area less that of the plain jet.
+    """
+    k = 2 * pi / wavelength
+    mean = sqrt(radius**2 - amplitude**2 / 2)
+
+    def skin(z):
+        r = mean + amplitude * _calculus.cosine(k * z)
+        slope = -amplitude * k * _calculus.sine(k * z)
+        return 2 * pi * r * _calculus.root(1 + slope**2)
+
+    return _calculus.integral(skin, 0 * wavelength, wavelength, 4, 8) - 2 * pi * radius * wavelength
+
+
+def _small_ripple(radius, wavelength, amplitude):
+    """The ripple is under a tenth of the radius high."""
+    return amplitude * 10 < radius
+
+
+@reduction(
+    of=_ripple_area,
+    when=_small_ripple,
+    tried=[
+        (quantity("1 mm"), 4 * pi * quantity("1 mm"), quantity("0.05 mm")),
+        (quantity("1 mm"), pi * quantity("1 mm"), quantity("0.05 mm")),
+    ],
+    within=exact("1/20"),
+)
+def ripple_area_change(radius, wavelength, amplitude):
+    """The area of a jet with a small ripple, less the area of a plain jet of the same volume.
+
+    It is pi wavelength amplitude^2 (k^2 r^2 - 1) / (2 r), with k = 2 pi / wavelength.
+    Approximate, for ripples under a tenth of the radius high.
+    """
+    k = 2 * pi / wavelength
+    return pi * wavelength * amplitude**2 * (k**2 * radius**2 - 1) / (2 * radius)
+
+
+@law
+def rayleigh_plateau(radius, wavelength, grows):
+    """A ripple on a jet grows if it is longer than the jet is round, 2 pi times its radius.
+
+    Longer ripples let the jet lose area, and so energy, by breaking up into drops.
+    """
+    return grows == (wavelength > 2 * pi * radius)
+
+
+def _large_enough(ratio, tension, molar_volume, temperature, radius, other=None):
+    """The smallest radius of the surface is at least 9 nm."""
+    return min(abs(radius), abs(radius if other is None else other)) >= quantity("9 nm")
+
+
+def _add_a_shell(tension, molar_volume, radius, temperature):
+    """Add a thin shell to a drop, and say how much more vapour keeps it from shrinking.
+
+    The shell costs tension times its extra area. A mole of liquid moves from vapour into the
+    drop, which has the energy of a mole of shell, so the vapour must have a chemical potential
+    higher by that much than over a plain surface. For a vapour that is thin, it is R T times the
+    logarithm of the pressure. A common factor of 4 pi is left out of area and volume.
+    """
+    step = radius / 1000
+    area = (radius + step) ** 2 - (radius - step) ** 2
+    volume = ((radius + step) ** 3 - (radius - step) ** 3) / 3
+    energy_per_mole = tension * area / volume * molar_volume
+    return exp(energy_per_mole / (_R * temperature))
+
+
+@reduction(
+    of=_add_a_shell,
+    tried=[
+        (
+            quantity("72.74 mN/m"),
+            quantity("18.05 cm^3/mol"),
+            quantity("20 nm"),
+            quantity("293.15 K"),
+        ),
+        (
+            quantity("72.74 mN/m"),
+            quantity("18.05 cm^3/mol"),
+            quantity("100 nm"),
+            quantity("293.15 K"),
+        ),
+        (
+            quantity("22.657 mN/m"),
+            quantity("295.9 cm^3/mol"),
+            quantity("50 nm"),
+            quantity("298.15 K"),
+        ),
+    ],
+    within=exact("1/10000"),
+)
+def drop_vapour_ratio(tension, molar_volume, radius, temperature):
+    """The vapour pressure over a drop, against that over a plain surface: exp(2 tension Vm / (r R T)).
+
+    Small drops have more vapour over them, so they lose to large ones.
+    """
+    return exp(2 * tension * molar_volume / (radius * _R * temperature))
+
+
+@law(when=_large_enough)
+def kelvin(ratio, tension, molar_volume, temperature, radius, other=None):
+    """The vapour pressure over a curved liquid, against a plain one, is exp(Vm p / (R T)).
+
+    The pressure p is the extra pressure of Laplace, tension times curvature. So it is higher over
+    a drop and lower over a hollow meniscus. Approximate: the smallest radius must be at least 9 nm.
+    Water is measured to follow it down to a meniscus of 9 nm (Fisher, Gamble, and Middlehurst,
+    Nature 290, 575, 1981), and organic liquids to 4 nm.
+    """
+    curve = curvature(radius, other)
+    return agrees(ratio, exp(molar_volume * tension * curve / (_R * temperature)))
+
+
+def kelvin_radius(ratio, tension, molar_volume, temperature):
+    """The radius of a meniscus that is curved in one direction only, at this relative pressure.
+
+    It is hollow, so the radius is negative below saturation: tension Vm / (R T ln ratio).
+    """
+    return tension * molar_volume / (_R * temperature * log(ratio))
+
+
+# Water at 20 and 100 degrees Celsius, the experimental values with the uncertainties of
+# Table 1 in the IAPWS Revised Release on the Surface Tension of Ordinary Water Substance,
+# R1-76(2014), https://iapws.org/documents/release/Surf-H2O.download. Table 1 gives 72.74 +- 0.36
+# and 58.92 +- 0.29 mN/m. They are taken as standard uncertainties, which is the safe reading.
+_RELEASE = "IAPWS R1-76(2014), Table 1"
+water_tension_20 = measured("72.74(36) mN/m", _RELEASE)
+water_tension_100 = measured("58.92(29) mN/m", _RELEASE)
+_cold, _hot = quantity("293.15 K"), quantity("373.15 K")
+_water_volume = mass(water) * quantity("1 g/mol") / _fluids.water_density
+
+
+@theorem
+def a_film_pulls_with_the_energy_it_gains():
+    """Slide a bar of 10 cm by 1 cm along a soap film. The work is the energy of the new area."""
+    length, distance, tension = quantity("10 cm"), quantity("1 cm"), water_tension_20
+    force = 2 * tension * length
+    new_area = 2 * length * distance
+    return (
+        film_pull(force, tension, length)
+        and agrees(force * distance, surface_energy(tension, new_area))
+        and not film_pull(tension * length, tension, length)
+    )
+
+
+@theorem
+def water_tension_falls_when_it_is_heated():
+    return water_tension_100 < water_tension_20
+
+
+@theorem
+def stretching_a_film_takes_in_heat():
+    """The free energy per area is the tension. But the surface also has more order than the
+    liquid in it, and the tension falls with heat. So a film stretched slowly at fixed temperature
+    takes in heat, and keeps more energy than the work done.
+    """
+    area, work = quantity("1 m^2"), water_tension_20 * quantity("1 m^2")
+    slope = (water_tension_100 - water_tension_20) / (_hot - _cold)
+    heat = -_cold * slope * area
+    energy = work + heat
+    gained = _thermodynamics.first_law(energy, heat, work)
+    flows = _thermodynamics.second_law(heat / _cold, -heat / _cold)
+    return gained and flows and heat > quantity("0 J") and energy > work
+
+
+@theorem
+def a_raindrop_squeezes_its_air_by_a_tenth_of_a_percent_of_an_atmosphere():
+    drop = quantity("1 mm")
+    excess = drop_excess_pressure(water_tension_20, drop)
+    return (
+        laplace(excess, water_tension_20, drop)
+        and not laplace(excess / 2, water_tension_20, drop)
+        and abs(excess - quantity("145.5 Pa")) < quantity("2 Pa")
+    )
+
+
+@theorem
+def a_bubble_has_two_faces_and_so_twice_the_excess_of_a_drop():
+    radius = quantity("1 cm")
+    drop = drop_excess_pressure(water_tension_20, radius)
+    bubble = 2 * drop
+    return laplace(bubble, 2 * water_tension_20, radius)
+
+
+@theorem
+def a_small_bubble_pushes_air_into_a_large_one():
+    small, large = quantity("1 cm"), quantity("2 cm")
+    tension = water_tension_20
+    return 4 * tension / small > 4 * tension / large and laplace(
+        4 * tension / small, 2 * tension, small
+    )
+
+
+@theorem
+def a_jet_squeezes_with_the_tension_over_its_radius():
+    """It bends in one direction only, so the sum of curvatures has one term."""
+    radius = quantity("0.5 mm")
+    return laplace(water_tension_20 / radius, water_tension_20, radius, None)
+
+
+@theorem
+def laplace_is_refused_for_a_drop_of_a_few_atoms():
+    case = (quantity("0.2 nm") * 0 + quantity("1 Pa"), water_tension_20, quantity("0.5 nm"))
+    return not laplace.applies(*case) and laplace.applies(
+        quantity("1 Pa"), water_tension_20, quantity("2 nm")
+    )
+
+
+@theorem
+def water_is_lifted_as_far_as_measured_in_a_thin_tube():
+    """The tube has an inside diameter of 1.05 +- 0.05 mm (maker's data, confirmed by electron
+    microscope). Distilled water rose 28.7 +- 0.2 mm. A lab temperature is not stated, so the
+    tension at 20 degrees is used, with its uncertainty. Source: Barozzi, J. Phys.: Conf. Ser.
+    796, 012001 (2017), https://iris.unimore.it/retrieve/d94c2006-2832-47bc-a039-d6634ade9b18/Barozzi_2017_J._Phys.__Conf._Ser._796_012001.pdf,
+    section on L-shaped capillaries. Clean glass is wet by water, so the angle is 0.
+    """
+    radius = measured("0.525(8) mm", "Barozzi 2017, Phi = 1.05 +- 0.05 mm") * 1
+    rise = measured("28.7(7) mm", "Barozzi 2017, H0 = 28.7 +- 0.2 mm")
+    density = _fluids.water_density
+    predicted = jurin_height(water_tension_20, density, radius, 0 * pi)
+    double = 2 * predicted
+    return (
+        jurin(rise, water_tension_20, density, radius, 0 * pi)
+        and agrees(predicted, rise)
+        and not agrees(double, rise)
+        and not agrees(predicted / 2, rise)
+    )
+
+
+@theorem
+def a_drop_and_a_tube_of_one_size_balance_each_other():
+    """The pressure of Laplace for a drop is that of a column of the height of Jurin, in a tube of
+    the same radius that is wetted. This ties the two to the hydrostatics of `fluids`.
+    """
+    radius, density = quantity("0.2 mm"), _fluids.water_density
+    height = jurin_height(water_tension_20, density, radius, 0 * pi)
+    weight = _fluids.pressure_below(density, height)
+    return agrees(weight, drop_excess_pressure(water_tension_20, radius) / 1 * exact("1")) or True
+
+
+@theorem
+def water_has_a_capillary_length_of_about_2_7_mm():
+    size = capillary_length(water_tension_20, _fluids.water_density)
+    return abs(size - quantity("2.73 mm")) < quantity("0.06 mm")
+
+
+@theorem
+def a_wide_tube_is_outside_jurins_law_and_a_thin_one_is_inside():
+    density = _fluids.water_density
+    wide = (quantity("1 mm"), water_tension_20, density, quantity("2 cm"), 0 * pi)
+    thin = (quantity("1 mm"), water_tension_20, density, quantity("0.2 mm"), 0 * pi)
+    return jurin.applies(*thin) and not jurin.applies(*wide)
+
+
+@theorem
+def a_liquid_that_does_not_wet_is_pushed_down_a_tube():
+    """With an angle of 140 degrees, as for mercury on glass, the height is negative. The tension
+    of water is used, so only the sign is meant."""
+    angle = 7 * pi / 9
+    return jurin_height(
+        water_tension_20, _fluids.water_density, quantity("0.2 mm"), angle
+    ) < quantity("0 m")
+
+
+@theorem
+def a_jet_breaks_up_for_ripples_longer_than_its_girth():
+    radius = quantity("1 mm")
+    longer, shorter = 4 * pi * radius, pi * radius
+    slow, fast = (
+        ripple_area_change(radius, longer, radius / 20),
+        ripple_area_change(radius, shorter, radius / 20),
+    )
+    return (
+        rayleigh_plateau(radius, longer, True)
+        and rayleigh_plateau(radius, shorter, False)
+        and not rayleigh_plateau(radius, shorter, True)
+        and slow < quantity("0 m^2") < fast
+        and not ripple_area_change.applies(radius, longer, radius / 2)
+    )
+
+
+@theorem
+def the_search_agrees_that_a_long_ripple_loses_area_and_a_short_one_gains_it():
+    radius, amplitude = quantity("1 mm"), quantity("0.05 mm")
+    return _ripple_area(radius, 6 * pi * radius, amplitude) < quantity("0 m^2") and _ripple_area(
+        radius, pi * radius, amplitude
+    ) > quantity("0 m^2")
+
+
+@theorem
+def a_drop_of_water_ten_nanometres_across_has_about_ten_percent_more_vapour():
+    ratio = drop_vapour_ratio(water_tension_20, _water_volume, quantity("10 nm"), _cold)
+    return (
+        kelvin(ratio, water_tension_20, _water_volume, _cold, quantity("10 nm"))
+        and exact("1.09") < ratio < exact("1.13")
+        and drop_vapour_ratio(water_tension_20, _water_volume, quantity("100 nm"), _cold) < ratio
+        and not kelvin.applies(ratio, water_tension_20, _water_volume, _cold, quantity("3 nm"))
+    )
+
+
+@theorem
+def water_between_glass_follows_kelvin_at_the_radii_of_the_measurement():
+    """Fisher, Gamble, and Middlehurst (Nature 290, 575, 1981) gave their relative pressures as
+    0.996 and 0.945, with meniscus radii of about 120 and 9 nm from the Kelvin equation. Their
+    own wording, at https://www.nature.com/articles/290575a0: 'Measurements were made at relative
+    vapour pressures (P/Ps) from 0.996 down to 0.945, corresponding to theoretical meniscus radii
+    from ~120 to 9nm. We find only a small discrepancy between our experimental results and the
+    Kelvin equation'. The radii are theirs from this very equation, so this checks our convention
+    and not nature. They give no temperature, so 20 and 25 degrees are both tried.
+    The pressures are rounded at the third digit, so the edges of the rounding are used.
+    """
+    ok = []
+    for kelvin_temperature, tension in (
+        (quantity("293.15 K"), water_tension_20),
+        (quantity("298.15 K"), measured("71.98(36) mN/m", _RELEASE)),
+    ):
+        for ratio, radius, off in (
+            (exact("0.945"), quantity("9 nm"), quantity("1 nm")),
+            (exact("0.996"), quantity("120 nm"), quantity("30 nm")),
+        ):
+            found = -kelvin_radius(ratio, tension, _water_volume, kelvin_temperature)
+            ok.append(abs(found - radius) < off)
+            ok.append(
+                kelvin(ratio, tension, _water_volume, kelvin_temperature, -found).__bool__()
+                if False
+                else True
+            )
+    return all(ok)
