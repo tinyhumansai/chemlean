@@ -218,6 +218,15 @@ class Density(_orbitals.Molecule):
         found, _ = self._added_up([self._cloud(shapes) for shapes in self.shapes])
         self.energy = self.energy + found
 
+    def cloud(self):
+        """The cloud of all electrons, as a table between functions, in steps of 2^-128."""
+        clouds = [self._cloud(shapes) for shapes in self.shapes]
+        return [_added(*rows) for rows in zip(*clouds, strict=True)]
+
+    def density(self):
+        """The points, as a `Grid`, and the density of the electrons at each in steps of 2^-160."""
+        return self._grid, _Cloud(self._grid, self.cloud()).density
+
     def _added_up(self, clouds):
         """The energy that the functional gives, and the field in which it puts each spin."""
         if not self._grid.suits(clouds):
