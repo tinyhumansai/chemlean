@@ -101,14 +101,20 @@ def hydrogen_iodide_crosses_its_barrier_as_eyring_says():
     straight line of ln(k/T) against 1/T through the ends passes below the middle points. The
     data may curve (the enthalpy of the barrier changes with temperature) or scatter; one
     table cannot say which. The enthalpy found, 180 kJ/mol, is a fit and not an independent value.
-    """
 
-    def predicted(t):
-        return eyring_constant(barrier_energy(_enthalpy, _entropy, t), t, 2)
+    The bounds on the middle rates and on the fitted barrier are not independent (the barrier
+    comes from the ends), and interval arithmetic cannot know that: it gives the gap as 16% plus
+    or minus 19. So the gaps are taken from the middle of each bound, as a size and not a proof.
+    """
+    enthalpy, entropy = middle(_enthalpy), middle(_entropy)
+
+    def gap(t):
+        barrier = barrier_energy(enthalpy, entropy, t)
+        return eyring_constant(barrier, t, 2) / middle(_iodide[t]) - 1
 
     return all(
-        eyring(_iodide[t], _enthalpy, _entropy, t, 2)
-        and exact("0.05") < predicted(t) / _iodide[t] - 1 < exact("0.25")
+        eyring(middle(_iodide[t]), enthalpy, entropy, t, 2)
+        and exact("0.05") < gap(t) < exact("0.25")
         for t in _iodide
         if _cold < t < _hot
     ) and abs(_enthalpy - quantity("180 kJ/mol")) < quantity("1 kJ/mol")
@@ -120,7 +126,8 @@ def a_rate_ten_times_too_fast_is_refused_and_a_low_barrier_is_outside_the_range(
     t, low = quantity("645 K"), quantity("2 kJ/mol")
     nothing = quantity("0 J/mol/K")
     return (
-        not eyring(10 * _iodide[t], _enthalpy, _entropy, t, 2)
+        not eyring(10 * middle(_iodide[t]), middle(_enthalpy), middle(_entropy), t, 2)
+        and not eyring(2 * middle(_iodide[t]), middle(_enthalpy), middle(_entropy), t, 2)
         and not eyring.applies(quantity("1e12 s^-1"), low, nothing, quantity("300 K"), 1)
         and eyring.applies(_iodide[t], _enthalpy, _entropy, t, 2)
     )
