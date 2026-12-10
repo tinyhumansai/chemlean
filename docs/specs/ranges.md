@@ -184,7 +184,7 @@ library tries every law here both inside its range and outside it.
 | `equilibrium_tide` | `tides` | The body is at least 20 times the radius of the sphere it pulls away. |
 | `tight_binding` | `bands` | The wave number is within pi / a of zero, where each state is listed once. |
 | `effective_mass` | `bands` | The wave number is less than a quarter of one over the spacing. |
-| `counting` | `bands` | The cell holds an odd number of electrons, or the two hops differ. |
+| `counting` | `bands` | The cell holds 1 to 4 electrons, both hops are above zero, and the cell has an odd number of electrons or the two hops differ. |
 | `mass_action` | `bands` | Both carriers are fewer than a twentieth of the states of their band. |
 | `junction_voltage` | `bands` | Both sides hold more than 500 n_i dopants, and fewer than a twentieth of the states. |
 | `shockley` | `bands` | The forward voltage is below the built-in step, so a barrier is left. |

@@ -122,7 +122,7 @@ def effective_mass(energy, wave_number, spacing, on_site, hop):
     Approximate: within 1%, which is the size of the next term of the cosine.
     """
     rise = energy - (on_site - 2 * hop)
-    return abs(rise - (_hbar * wave_number) ** 2 / (2 * band_mass(hop, spacing))) < rise / 100
+    return abs(rise - (_hbar * wave_number) ** 2 / (2 * band_mass(hop, spacing))) <= rise / 100
 
 
 def _chain_table(atoms, hops):
@@ -680,6 +680,7 @@ def a_range_is_false_for_a_spacing_hop_or_temperature_that_is_not_above_zero():
         and not tight_binding.applies(bottom, k, -_a, _on_site, _hop)
         and not tight_binding.applies(bottom, k, _a, _on_site, 0 * _hop)
         and effective_mass.applies(bottom, 0 / _a, _a, _on_site, _hop)
+        and effective_mass(bottom, 0 / _a, _a, _on_site, _hop)
         and not effective_mass.applies(bottom, k, _a, _on_site, -_hop)
         and not counting.applies(0, quantity("1.5 eV"), quantity("0.5 eV"), False)
         and not counting.applies(-1, quantity("1.5 eV"), quantity("0.5 eV"), True)
