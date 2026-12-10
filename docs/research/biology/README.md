@@ -427,31 +427,27 @@ Each item is a proposal, not an existing feature.
    stopped changing in 2010.
 9. **Do not build a Disease Map, but take its translation idea.** The valuable part is CaSQ:
    one documented, checkable translation from an annotated description to an executable
-   model. Chemlean's analogue is a `@theorem` that links two layers — the pattern the world
-   map already requires for every approximate theory.
+   model. Chemlean's analogue already exists — the `@theorem` linking a layer to its deeper
+   theory, which the world map requires of every approximate theory.
 
 ## Open questions
 
-- **Is "organism" a level of theory at all?** The world map works because each row has a
-  range and a deeper theory. Nothing in this literature gives a *range* for a whole-cell
-  model: Karr's model is not valid "below 1 atm", it is valid for the processes somebody
-  wrote down. Whether a map entry can be honest without a computable range is unsettled.
+- **Is "organism" a level of theory at all?** Every row of the world map has a range and a
+  deeper theory. Nothing in this literature gives a *range* for a whole-cell model: Karr's
+  model is not valid "below 1 atm", it is valid for the processes somebody wrote down.
 - **What is the right semantics for composition?** Vivarium's bigraph is the most serious
-  attempt and its authors say it cannot prevent a bad composition. SBML `comp` flattens.
-  Nobody has a composition rule that *fails* when two sub-models disagree about the same
-  quantity, which is exactly what Chemlean's unit and bounds checks would be for.
-- **Can a conserved-quantity check be defined for biology?** Chemlean's `conserved` works
-  because species are made of atoms. The moment species become structured (sites, states,
-  polymers) every rule-based language drops mass balance. Whether a language can keep both
-  structure and mass balance is, as far as I found, unanswered.
-- **Is there a usable formal object between "stoichiometry" and "rates"?** Thermodynamic
-  feasibility is the candidate: eQuilibrator's component-contribution method gives Gibbs
-  energies with covariance for genome-scale networks
-  ([Beber et al. 2022](https://doi.org/10.1093/nar/gkab1106)). Nobody has made "this pathway
-  is thermodynamically infeasible" a type error.
-- **How should a language represent an assertion it does not believe?** INDRA attaches a
-  belief score; Chemlean has no notion of a claim that is probably true. Whether that belongs
-  in a language built on exact computation is a real design question, not a detail.
+  attempt, and its authors say it cannot prevent a bad composition; SBML `comp` flattens.
+  Nobody has a composition rule that *fails* when two sub-models disagree about one quantity.
+- **Can a conserved-quantity check survive structured species?** `conserved` works because
+  species are made of atoms. The moment species have sites and states, every rule-based
+  language drops mass balance. Whether both can be kept is, as far as I found, unanswered.
+- **Is there a usable formal object between stoichiometry and rates?** Thermodynamic
+  feasibility is the candidate — eQuilibrator gives Gibbs energies with covariance at genome
+  scale ([Beber et al. 2022](https://doi.org/10.1093/nar/gkab1106)) — but nobody has made
+  "this pathway is thermodynamically infeasible" a type error.
+- **How should a language hold an assertion it does not believe?** INDRA attaches a belief
+  score; Chemlean has no notion of a claim that is probably true, and whether that belongs in
+  a language built on exact computation is a real design question.
 
 ## Sources
 
