@@ -11,7 +11,7 @@ AMPERE = quantity("1 A")
 def test_a_ratio_of_unlike_pairs_must_be_above_zero_and_below_one() -> None:
     ising = use("lined_up_spins")
     for u in (0, -1, 1, 2):
-        with pytest.raises(ChemError, match="u = e.-2J/kT. must be above 0 and below 1"):
+        with pytest.raises(ChemError, match="must be above 0 and below 1: it is"):
             ising.energy(exact(u))
     for u in (0, -1, exact("1/2")):
         with pytest.raises(ChemError, match="must be above 0 and below the critical value"):
