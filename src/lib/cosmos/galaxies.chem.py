@@ -238,7 +238,7 @@ def jeans_collapse(grows, sound_speed, density, wavelength):
 def _ripple_doubles(sound_speed, density, wavelength):
     """Follow a ripple in gas that pushes with pressure and pulls with gravity.
 
-    The gas lies in a ring of 32 cells, one wave long, with its density a little off the mean.
+    The gas lies in a ring of 64 cells, one wave long, with its density a little off the mean.
     Each cell's density changes with the flow through it, and its speed with the pressure
     difference across it and the pull of the mass (Gauss's law, adding up the cells to its left).
     Time goes in steps of 1/20 of 1/sqrt(4 pi G rho). It returns the time for the density at the

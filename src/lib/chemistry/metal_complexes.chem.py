@@ -180,13 +180,19 @@ def _inside(geometry, ligand_charge, distance, r2, r4):
 def field_splitting(geometry, ligand_charge, distance, r2, r4):
     """The e-type orbitals lie 10 Dq above the t-type: (5/3) z k e^2 <r^4> / a^5 for an octahedron.
 
-        A tetrahedron with the same ligands at the same distance gives -4/9 of that, with the e
-    XX out in both. A ligand has charge -z e at distance a.
+    A tetrahedron with the same ligands at the same distance gives -4/9 of that, with the e
+    orbitals below. <r^2> drops out in both. A ligand has charge -z e at distance a.
+
+    Both sides expand the same potential of point charges in powers of r / a, so their agreement
+    checks the algebra and not the range: it does not show that the series holds for a real d
+    orbital, and nothing here compares it with a measured gap. The charge must be above zero, and
+    <r^2> squared cannot be above <r^4>.
     """
     if geometry not in _DIRECTIONS:
         raise ChemError(f"unknown arrangement {geometry!r}: use 'octahedral' or 'tetrahedral'")
     _above_zero(distance=distance)
-    _not_below_zero(mean_r4=r4)
+    _not_below_zero(mean_r2=r2, mean_r4=r4)
+    _check_shape(ligand_charge, r2, r4)
     factor = exact("5/3") if geometry == "octahedral" else exact("-20/27")
     return factor * _k() * ligand_charge * r4 / distance**5
 
@@ -484,16 +490,20 @@ def ligands_rank_the_same_on_two_metals_but_cyanide_breaks_a_product_rule():
 
 @theorem
 def the_quadrupole_term_cancels_in_both_shapes():
-    """Without <r^4> nothing splits the d orbitals: the <r^2> term sums to zero over the ligands.
+    """Taking the <r^2> term out leaves the gap as it was: it sums to zero over the ligands.
 
-    The remaining doubt is that of the constants; it is under 1% of the gap that <r^4> gives.
+    With <r^2> at 5e-21 m^2 or at nothing, the gap differs by under a millionth. The remaining
+    doubt is that of the constants.
     """
-    a, r2 = quantity("0.2 nm"), quantity("5e-21 m^2")
-    return all(
-        abs(_add_up_the_charges(g, 1, a, r2, quantity("0 m^4")))
-        < abs(_add_up_the_charges(g, 1, a, r2, quantity("4e-41 m^4"))) / 100
+    a, r4 = quantity("0.2 nm"), quantity("4e-41 m^4")
+    both = [
+        (
+            _add_up_the_charges(g, 1, a, quantity("5e-21 m^2"), r4),
+            _add_up_the_charges(g, 1, a, quantity("0 m^2"), r4),
+        )
         for g in _DIRECTIONS
-    )
+    ]
+    return all(abs(with_r2 - without) < abs(without) / 10**6 for with_r2, without in both)
 
 
 @theorem
