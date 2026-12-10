@@ -1,0 +1,256 @@
+"""Answers for systems that cannot be solved exactly: small changes, and guaranteed bounds.
+
+A harmonic well is used throughout, with hbar, the mass, and the frequency all 1. Its states
+are written with raising and lowering operators. Scaling the state n so that its squared size
+is n! keeps every number a fraction, so the results are exact.
+"""
+
+from math import factorial as _factorial
+
+from chemlean import *
+
+_constants = use("constants")
+_matrices = use("matrices")
+_schrodinger = use("schrodinger")
+_calculus = use("calculus")
+_half = exact("1/2")
+
+
+def raised(state):
+    """Add one step of energy to every part of a state, written as {n: size}."""
+    return {n + 1: x for n, x in state.items()}
+
+
+def lowered(state):
+    """Take one step away. The lowest state has none to give."""
+    return {n - 1: n * x for n, x in state.items() if n > 0}
+
+
+def added(*states):
+    """Add states part by part."""
+    total = {}
+    for state in states:
+        for n, x in state.items():
+            total[n] = total.get(n, exact(0)) + x
+    return {n: x for n, x in total.items() if x}
+
+
+def scaled(state, by):
+    """Multiply a state by a number."""
+    return {n: x * by for n, x in state.items()}
+
+
+def overlap(a, b):
+    """The inner product of two states."""
+    return sum((x * b[n] * _factorial(n) for n, x in a.items() if n in b), exact(0))
+
+
+def position_squared(state):
+    """Apply x^2, with x = (raise + lower) / sqrt(2)."""
+    for _ in range(2):
+        state = added(raised(state), lowered(state))
+    return scaled(state, _half)
+
+
+def stiffened(state, strength):
+    """Apply the energy of the well x^2 / 2 + strength x^4."""
+    plain = {n: (n + _half) * x for n, x in state.items()}
+    return added(plain, scaled(position_squared(position_squared(state)), strength))
+
+
+def mean_energy(state, strength):
+    """The average energy of a state in the stiffened well."""
+    return overlap(state, stiffened(state, strength)) / overlap(state, state)
+
+
+def _element(a, b):
+    """The size of x^4 between two levels, not scaled."""
+    return overlap({a: exact(1)}, position_squared(position_squared({b: exact(1)})))
+
+
+def shifts(level):
+    """The first and second change in energy for each unit of x^4, and of its square.
+
+    The first is the average of the change. The second adds up what each other level mixes in,
+    divided by how far away it is, and always lowers the lowest level.
+    """
+    own = exact(_factorial(level))
+    first = _element(level, level) / own
+    others = [n for n in range(max(0, level - 4), level + 5) if n != level]
+    second = sum(_element(n, level) ** 2 / (own * _factorial(n) * (level - n)) for n in others)
+    return first, second
+
+
+@law
+def no_state_is_below_the_lowest(state, strength, lowest):
+    """The average energy of any state whatever is at least the lowest energy (Ritz)."""
+    return mean_energy(state, strength) >= lowest
+
+
+def lowest_energy(strength, size=14, rounds=3):
+    """The lowest energy of the stiffened well, between two proven bounds.
+
+    The upper bound is the average energy of a good state. The lower one is Temple's: the
+    average, less the spread of the energy over the gap to the next level. The next level must
+    lie above that of the plain well, because x^4 only adds energy.
+    """
+    levels = range(0, 2 * size, 2)
+    guess = mean_energy({0: exact(1)}, strength) * exact("9/10")
+    state = {0: exact(1)}
+    for _ in range(rounds):
+        # Solve (H - guess) new = state, which brings out the level nearest to the guess.
+        rows = []
+        for m in levels:
+            row = []
+            for n in levels:
+                made = stiffened({n: exact(1)}, strength).get(m, exact(0))
+                row.append(made - (guess if m == n else 0))
+            rows.append([*row, state.get(m, exact(0))])
+        found = _solve(rows)
+        largest = max(abs(x) for x in found)
+        # The state need not be exact: any state gives true bounds, only looser.
+        state = {n: _rounded(x / largest) for n, x in zip(levels, found, strict=True)}
+        guess = _rounded(mean_energy(state, strength))
+    average = mean_energy(state, strength)
+    moved = stiffened(state, strength)
+    spread = overlap(moved, moved) / overlap(state, state) - average**2
+    next_level = 2 + _half  # Even states only mix with even ones, so level 2 comes next.
+    if not average < next_level:
+        raise ChemError("this well is too stiff for the bound used here")
+    lower = average - spread / (next_level - average)
+    middle, reach = (average + lower) / 2, (average - lower) / 2
+    return middle + Quantity.bounded(exact(0), (0,) * 7, reach)
+
+
+def _rounded(x):
+    return exact(round(x * 10**24)) / 10**24
+
+
+def _solve(rows):
+    """Solve a set of linear equations, each written as its numbers and then its right side."""
+    rows = [list(row) for row in rows]
+    size = len(rows)
+    for k in range(size):
+        best = max(range(k, size), key=lambda i: abs(rows[i][k]))
+        rows[k], rows[best] = rows[best], rows[k]
+        for i in range(k + 1, size):
+            if rows[i][k]:
+                factor = rows[i][k] / rows[k][k]
+                rows[i] = [x - factor * y for x, y in zip(rows[i], rows[k], strict=True)]
+    answer = [exact(0)] * size
+    for k in reversed(range(size)):
+        known = sum(rows[k][j] * answer[j] for j in range(k + 1, size))
+        answer[k] = (rows[k][size] - known) / rows[k][k]
+    return answer
+
+
+def two_levels(gap, link):
+    """The energies of two linked levels, measured from halfway between them.
+
+    They never cross: the link pushes them apart.
+    """
+    reach = sqrt((gap / 2) ** 2 + link**2)
+    return -reach, reach
+
+
+def golden_rule(link, states_per_energy):
+    """How often a system jumps into a crowd of states, for a weak steady link (Fermi)."""
+    return 2 * pi / _constants.reduced_planck * link**2 * states_per_energy
+
+
+def polarizability_bound():
+    """How easily an electric field stretches hydrogen, from a trial state, in Bohr radii cubed.
+
+    The state (1 + a z) times the lowest one has the least energy at a = -field. This gives 4,
+    and no trial state can give more than the true 9/2.
+    """
+    spread = exact(1)  # The average of z^2 in the lowest state of hydrogen.
+    stretch_cost = _half  # The added energy for each unit of a^2, all in the slope of z.
+    return 2 * spread**2 / stretch_cost
+
+
+@theorem
+def a_small_stiffening_shifts_each_level_exactly():
+    """The known series for the lowest level starts 1/2 + 3/4 g - 21/8 g^2."""
+    return shifts(0) == (exact("3/4"), exact("-21/8")) and all(
+        shifts(n)[0] == exact("3/4") * (2 * n * n + 2 * n + 1) for n in range(6)
+    )
+
+
+@theorem
+def the_second_shift_lowers_the_lowest_level():
+    return shifts(0)[1] < 0
+
+
+@theorem
+def the_lowest_energy_is_bracketed():
+    """For the well x^2 / 2 + x^4 the energy is 0.803770651 (Bender and Wu's problem)."""
+    found = lowest_energy(exact(1))
+    return (
+        found.least < exact("0.803770652")
+        and found.most > exact("0.803770651")
+        and (found.error < exact("0.001"))
+    )
+
+
+@theorem
+def the_bracket_holds_the_series_for_a_small_change():
+    """With g = 1/1000, what the first two shifts leave out is close to 333/16 g^3."""
+    g = exact("1/1000")
+    first, second = shifts(0)
+    series = _half + first * g + second * g**2
+    found = lowest_energy(g, size=8)
+    return abs(found - series - exact("333/16") * g**3) < g**3
+
+
+@theorem
+def any_state_gives_an_upper_bound():
+    g, lowest = exact(1), exact("0.80377065")
+    trials = ({0: exact(1)}, {0: exact(1), 2: exact("-1/5")}, {1: exact(1)})
+    return all(no_state_is_below_the_lowest(t, g, lowest) for t in trials) and (
+        not no_state_is_below_the_lowest(trials[0], g, exact(2))
+    )
+
+
+@theorem
+def linked_levels_never_cross():
+    """The formula gives the eigenvalues of the matrix of the two levels."""
+    gap, link = exact("3"), exact("2")
+    low, high = two_levels(gap, link)
+    matrix = _matrices.Matrix([[-gap / 2, link], [link, gap / 2]])
+    found = [_matrices.eigenvalue(matrix, k, *ends) for k, ends in enumerate(((-4, 0), (0, 4)))]
+    still_apart = two_levels(exact(0), link)
+    return (
+        low == exact("-5/2")
+        and high == exact("5/2")
+        and agrees(found[0], low)
+        and agrees(found[1], high)
+        and still_apart == (-2, 2)
+    )
+
+
+@theorem
+def a_field_pulls_hydrogen_out_of_shape():
+    """The exact first-order change of the lowest state is -(z + r z / 2) times it.
+
+    It solves (H0 - E0) f = -z times the state, and its overlap gives the 9/2.
+    """
+    c = _calculus
+    places = [tuple(exact(x) for x in at) for at in ((2, 3, 6), (-4, 1, 8))]
+
+    def holds(at):
+        x, y, z = c.variables(*at)
+        r = c.root(x * x + y * y + z * z)
+        lowest = c.exponential(-r)
+        change = -(z + r * z / 2) * lowest
+        distance = r.value
+        energy = -1 / distance + _half
+        left = energy * change.value - _schrodinger.laplacian(change).value / 2
+        return agrees(left, -z.value * lowest.value)
+
+    # The averages of z^2 and r z^2 in the lowest state are 1 and 5/2.
+    return (
+        all(holds(at) for at in places)
+        and 2 * (1 + exact("5/2") / 2) == exact("9/2")
+        and (polarizability_bound() == 4)
+    )
