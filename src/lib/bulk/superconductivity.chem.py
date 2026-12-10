@@ -11,10 +11,9 @@ from chemlean import *
 _calculus = use("calculus")
 _constants = use("constants")
 _boltzmann, _e = _constants.boltzmann, _constants.elementary_charge
-_electric, _c = _constants.electric_constant, _constants.speed_of_light
+_magnetic = _constants.vacuum_permeability
 _hbar, _planck = _constants.reduced_planck, _constants.planck
 _electron = use("particles").electron
-_isotopes = use("isotopes")
 _solids = use("solids")
 _superposition = use("superposition")
 _TABLE = "Schmueser, Superconductivity, https://doi.org/10.3204/PUBDB-2026-00742"
@@ -28,8 +27,7 @@ josephson_constant = 2 * _e / _planck
 
 def field_depth(pairs_per_volume):
     """How deep a magnetic field gets into a superconductor (London, 1935)."""
-    magnetic = 1 / (_electric * _c**2)
-    return sqrt(2 * _electron.mass / (magnetic * pairs_per_volume * (2 * _e) ** 2))
+    return sqrt(2 * _electron.mass / (_magnetic * pairs_per_volume * (2 * _e) ** 2))
 
 
 @law
@@ -60,7 +58,7 @@ def warm_gap_sum(reach):
     first = start * Quantity.bounded(exact("0.4995"), (0,) * 7, exact("0.0005"))
     steps = [start, exact("1/10"), exact(1), exact(4), exact(reach)]
     return first + sum(
-        _calculus.integral(part, a, b, 12) for a, b in zip(steps[:-1], steps[1:], strict=True)
+        _calculus.integral(part, steps[k], steps[k + 1], 12) for k in range(len(steps) - 1)
     )
 
 

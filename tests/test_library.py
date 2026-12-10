@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from chemlean import ChemError, law, use
+from chemlean import ChemError, exact, law, use
 from chemlean.checker import check_file
 from chemlean.cli import main
 from chemlean.library import LIBRARY

@@ -122,9 +122,13 @@ def circles_follow_from_the_curvature():
 def inside_the_last_orbit_everything_falls():
     """The energy of a circle is least there. Without turn it is at 6, and at full turn, at 1."""
     radii = [exact(x) for x in ("2", "4", "6", "8")]
+
+    def is_last(distance, turn):
+        return agrees(_calculus.slope(lambda r: orbit_energy(r, turn), distance), 0)
+
     return (
         all(
-            agrees(_calculus.slope(lambda r, a=turn_with_last_orbit(x): orbit_energy(r, a), x), 0)
+            is_last(x, turn_with_last_orbit(x))
             and agrees(orbit_energy(x, turn_with_last_orbit(x)) ** 2, 1 - 2 / (3 * x))
             for x in radii
         )
@@ -249,13 +253,8 @@ def gyroscopes_felt_the_earth_turn():
     by 39. Seen: 6601.8 and 37.2.
     """
     earth = _orbits.earth
-    r = quantity("6371.0 km") + quantity("642 km")
-    tilt = (
-        3
-        * sqrt(earth.pull**3 / quantity("1 m^9 s^-6"))
-        / (2 * _c**2 / quantity("1 m^2 s^-2") * sqrt(r**5 / quantity("1 m^5")) * r / r)
-        / quantity("1 s")
-    )
+    r = quantity("7027.4 km")  # Half the length of its orbit, from the press kit of the mission.
+    tilt = sqrt(earth.pull / r**3) * 3 * earth.pull / (2 * _c**2 * r)
     # How hard the Earth is to turn is 0.3307 M R^2 (IERS Conventions 2010).
     spin = exact("0.3307") * earth.pull * earth.radius**2 * quantity("7.292115e-5 s^-1")
     star = cos(exact("16.84") * pi / 180)  # The guide star is this far from the equator.

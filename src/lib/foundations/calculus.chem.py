@@ -21,7 +21,12 @@ _fraction = type(exact(1))
 
 
 def _simple(x):
-    """A plain fraction where possible, because arithmetic on those is fastest."""
+    """A plain fraction where possible, because arithmetic on those is fastest.
+
+    A whole number becomes a fraction too, or Python would divide it into a float.
+    """
+    if isinstance(x, int):
+        return exact(x)
     plain = isinstance(x, Quantity) and not x.error and not any(x.dimension)
     return x.value if plain else x
 
