@@ -12,6 +12,10 @@ license = "GPL-3.0-only"
 license-files = ["LICENSE"]
 # Keep this empty: the checker is easier to trust when it is all in this repository.
 dependencies = []
+keywords = ["chemistry", "physics", "quantum mechanics", "agents", "language"]
+
+[tool.hatch.build.targets.sdist]
+include = ["/src", "/lib", "/examples", "/tests", "/docs", "/uv.lock"]
 
 [tool.hatch.build.targets.wheel.force-include]
 "lib" = "chemlean/lib"

@@ -1,0 +1,92 @@
+name: Release
+
+# Publishes to PyPI when a version tag such as `v0.1.0` is pushed. PyPI trusts this
+# workflow file and the `pypi` environment by name, so renaming either breaks publishing.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Check and build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        run: pipx install uv
+
+      - name: Check that the tag matches the version in pyproject.toml
+        run: |
+          version="$(uv version --short)"
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "The tag is $GITHUB_REF_NAME, but pyproject.toml says $version." >&2
+            exit 1
+          fi
+
+      - run: uv sync --locked
+
+      - run: uv run ruff format --check .
+
+      - run: uv run ruff check .
+
+      - run: uv run mypy
+
+      - run: uv run pytest --cov=chemlean
+
+      - run: uv run chemlean lib examples
+
+      # The wheel is built from the source archive, so this tests both.
+      - run: uv build
+
+      - name: Check the examples with the built package, away from the source
+        run: |
+          cp -r examples "$RUNNER_TEMP/examples"
+          wheel="$(realpath dist/*.whl)"
+          cd "$RUNNER_TEMP"
+          uvx --from "$wheel" chemlean examples
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    name: Publish to PyPI
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/chemlean/
+    permissions:
+      # Proves to PyPI that this is the trusted workflow, in place of a stored token.
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+
+      - uses: pypa/gh-action-pypi-publish@release/v1
+
+  github-release:
+    name: Create the GitHub release
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+
+      - run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
