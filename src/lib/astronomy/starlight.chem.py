@@ -6,14 +6,15 @@ took on the way out. Which lines show says more about heat than about what the s
 """
 
 from chemlean import *
+from chemlean.units import middle
 
 _constants = use("constants")
 _k = _constants.boltzmann
 _h = _constants.planck
 _hydrogen = use("hydrogen")
 _isotopes = use("isotopes")
+_electron = use("particles").electron
 _orbits = use("orbits")
-_simulation = use("simulation")
 _stars = use("stars")
 _statistical = use("statistical_mechanics")
 
@@ -58,9 +59,14 @@ def five_magnitudes_for_each_tenfold_distance(nearer, further, times_as_far):
 
 
 _FILTERS = "Filter Profile Service of the Spanish Virtual Observatory, Generic/Bessell"
-blue = thing("the blue filter", wavelength=quantity("BLUEW nm"), zero=quantity("BLUEZ Jy"))
-"""Where the filter B lets light through, and how much of it counts as magnitude 0."""
-yellow = thing("the yellow filter", wavelength=quantity("544.54 nm"), zero=quantity("3630.2 Jy"))
+blue = thing("the blue filter", wavelength=quantity("438.07 nm"), zero=quantity("3908.5e-26 J/m^2"))
+"""Where the filter B lets light through, and how much of it counts as magnitude 0.
+
+That is power per area and per frequency, so its unit is J/m^2.
+"""
+yellow = thing(
+    "the yellow filter", wavelength=quantity("544.54 nm"), zero=quantity("3630.2e-26 J/m^2")
+)
 """The same for the filter V."""
 
 
@@ -85,14 +91,15 @@ def _thin(temperature, electrons):
 
 
 def _count_waves_in_a_box(temperature):
-    """Let an electron be any wave that fits in a box, and count each by how easily heat makes it."""
-    side = quantity("20 nm")
-    weight = _constants.electron_mass
+    """Let an electron be any wave that fits in a box, and count how easily heat makes each."""
+    # Hotter electrons are shorter waves, so a smaller box holds as many.
+    side = quantity("12 nm") * sqrt(quantity("3000 K") / temperature)
+    weight = _electron.mass
     one_way = 0
-    for waves in range(-60, 61):
+    for waves in range(-25, 26):
         energy = (_h * waves / side) ** 2 / (2 * weight)
         one_way += _statistical.boltzmann_ratio(energy, temperature)
-    return _simulation.middle(2 * (one_way / side) ** 3)
+    return middle(2 * (one_way / side) ** 3)
 
 
 def _waves_are_short(temperature):
@@ -111,7 +118,7 @@ def places(temperature):
 
     The wave of an electron at this heat has a typical length, and it fits two into each cube of it.
     """
-    return 2 * sqrt(2 * pi * _constants.electron_mass * _k * temperature) ** 3 / _h**3
+    return 2 * sqrt(2 * pi * _electron.mass * _k * temperature) ** 3 / _h**3
 
 
 def ions_for_each_atom(energy, temperature, electrons, states=1):
@@ -200,15 +207,13 @@ def lines_of_hydrogen_are_strongest_near_9900_kelvin():
 def half_of_hydrogen_is_broken_at_a_tenth_of_the_expected_heat():
     """13.6 eV is kT at 158,000 K. But a free electron has many places to go, so 9,600 K will do."""
     heat = quantity("9600 K")
-    free = ions_for_each_atom(
-        _loose, heat, electrons_at(quantity("20 Pa"), heat), exact("1/2")
-    )
+    free = ions_for_each_atom(_loose, heat, electrons_at(quantity("20 Pa"), heat), exact("1/2"))
     return exact("0.8") < free < exact("1.25") and _loose / _k > quantity("157000 K")
 
 
 @theorem
 def the_sun_shows_more_calcium_than_hydrogen_although_it_has_half_a_million_times_less():
-    """At the surface of the Sun nearly all calcium has lost one electron, and can take violet light.
+    """At the surface of the Sun most calcium has lost one electron, and can take violet light.
 
     Of hydrogen, five atoms in a billion are lifted far enough. This was how Cecilia Payne found in
     1925 that stars are mostly hydrogen, which hardly anyone believed. Calcium is 10^-5.66 of it
@@ -216,9 +221,7 @@ def the_sun_shows_more_calcium_than_hydrogen_although_it_has_half_a_million_time
     levels of calcium are left out. The electrons have 1.5 Pa.
     """
     heat, push = _orbits.sun.temperature, quantity("1.5 Pa")
-    free = ions_for_each_atom(
-        quantity("6.113 eV"), heat, electrons_at(push, heat), exact(2)
-    )
+    free = ions_for_each_atom(quantity("6.113 eV"), heat, electrons_at(push, heat), exact(2))
     ready = free / (1 + free) * exact("2.19e-6")
     return free > 100 and 200 < ready / hydrogen_ready_for_lines(heat, push) < 800
 
