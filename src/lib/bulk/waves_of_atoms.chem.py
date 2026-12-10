@@ -764,3 +764,34 @@ def a_crystal_of_springs_holds_3r_when_warm_and_the_ranges_are_kept():
         and not standing_wave_frequency.applies(quantity("1 g"), stiffness, spacing, 8, 5)
         and not standing_wave_frequency.applies(quantity("1 g"), stiffness, spacing, 2, 1)
     )
+
+
+@theorem
+def sizes_that_are_not_above_zero_are_outside_every_range():
+    """A mass, spring or spacing of zero or below, a wave that is not a whole number of turns,
+    an edge that is not 0, 1 or 2, and a temperature below zero are all refused by the ranges,
+    which do not raise."""
+    one_g, spring, spacing = quantity("1 g"), quantity("10 N/m"), quantity("1 m")
+    zero_k = quantity("0 K")
+    return (
+        not dispersion.applies(zero_k * 0, -one_g, spring, spacing, 1 / spacing)
+        and not dispersion.applies(quantity("1 s^-1"), one_g, 0 * spring, spacing, 1 / spacing)
+        and not sound_speed.applies(
+            quantity("1 s^-1"), 0 / spacing, spacing / quantity("1 s"), spacing
+        )
+        and not sound_speed.applies(
+            quantity("1 s^-1"), 1 / spacing / 100, -spacing / quantity("1 s"), spacing
+        )
+        and not gap_between_branches.applies(zero_k * 0, zero_k * 0, one_g, 2 * one_g, -spring)
+        and not standing_wave_frequency.applies(-one_g, spring, spacing, 8, 1)
+        and not standing_wave_frequency.applies(one_g, spring, spacing, 8, exact("1/2"))
+        and not band_edge.applies(one_g, 2 * one_g, spring, 3)
+        and not band_edge.applies(one_g, 2 * one_g, 0 * spring, 1)
+        and band_edge.applies(one_g, 2 * one_g, spring, 1)
+        and not crystal_heat_capacity.applies(
+            one_g / _avogadro, spring, spacing, -quantity("500 K")
+        )
+        and not cold_solid.applies(_R, zero_k, _diamond)
+        and not cold_solid.applies(_R, quantity("1 K"), -_diamond)
+        and not debye.applies(_R, -quantity("300 K"), _cu_debye)
+    )

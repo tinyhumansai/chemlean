@@ -579,3 +579,32 @@ def jet_made_less_than_a_third_of_what_ignition_needs():
             True, density, quantity("150 keV"), time, quantity("8.5e-22 m^3/s")
         )
     )
+
+
+@theorem
+def a_density_or_temperature_that_is_not_above_zero_is_outside_every_range():
+    """The ranges are False, and do not raise, for a density or a temperature of zero or below, a
+    reactivity of zero, and a share of the atoms that is not between 0 and 1."""
+    density, hot, ions = quantity("1e19 m^-3"), quantity("1e8 K"), quantity("2e8 K")
+    first = (_e, quantity("1 mm"))
+    return (
+        plasma_period.applies(density)
+        and not plasma_period.applies(-density)
+        and not plasma_period.applies(0 * density)
+        and not debye_shielding.applies(quantity("1 V"), first[0], first[1], 0 * density, hot, ions)
+        and not debye_shielding.applies(quantity("1 V"), first[0], -first[1], density, hot, ions)
+        and not saha_equation.applies(exact("1/2"), -density, hot)
+        and not saha_equation.applies(exact(1), density, hot)
+        and not saha_equation.applies(0, density, hot)
+        and not frozen_in_field.applies(
+            (quantity("1 T"), quantity("1 g/cm^3")),
+            (quantity("2 T"), 0 * quantity("1 g/cm^3")),
+            1000,
+        )
+        and not lawson_criterion.applies(
+            True, density, hot * 0, quantity("1 s"), quantity("1e-22 m^3/s")
+        )
+        and not lawson_criterion.applies(
+            True, density, quantity("10 keV"), quantity("1 s"), 0 * quantity("1 m^3/s")
+        )
+    )
