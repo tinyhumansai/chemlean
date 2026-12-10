@@ -3,10 +3,12 @@
 import argparse
 import sys
 from collections.abc import Sequence
+from decimal import ROUND_CEILING, Context, Decimal
 from pathlib import Path
 
 from chemlean.checker import SUFFIX, Result
 from chemlean.library import check_once, forget
+from chemlean.reductions import Reduction
 
 
 def main(arguments: Sequence[str] | None = None) -> int:
@@ -18,6 +20,9 @@ def main(arguments: Sequence[str] | None = None) -> int:
     parser.add_argument("paths", nargs="+", type=Path, help="programs, or folders of them")
     parser.add_argument(
         "--evidence", action="store_true", help="say what each assertion and theorem rests on"
+    )
+    parser.add_argument(
+        "--reductions", action="store_true", help="say how each formula compares with raw physics"
     )
     options = parser.parse_args(arguments)
     forget()
@@ -33,21 +38,40 @@ def main(arguments: Sequence[str] | None = None) -> int:
                 print(f"{file}:{problem.line}: error: {problem.message}", file=sys.stderr)
             if result.ok:
                 laws = f"{len(result.laws)} laws, " if result.laws else ""
+                n = len(result.reductions)
+                reductions = f"{n} reductions, " if n else ""
                 n = len(result.assertions)
                 assertions = f"{n} assertions, " if n else ""
                 theorems = f"{len(result.theorems)} theorems"
-                print(f"{file}: ok ({laws}{assertions}{theorems}{_rests_on(result)})")
+                print(f"{file}: ok ({laws}{reductions}{assertions}{theorems}{_rests_on(result)})")
                 if options.evidence:
                     for evidence in result.evidence:
                         print(f"  {evidence}")
+                if options.reductions:
+                    for reduction in result.reductions:
+                        print(f"  {_compared(reduction)}")
             failed = failed or not result.ok
     return int(failed)
+
+
+def _compared(reduction: Reduction) -> str:
+    """How far a formula was from the raw physics at worst, and how much work it saves."""
+    worst = max(trial.gap.most for trial in reduction.trials)
+    # Round up, so that "at most" stays true.
+    up = Context(prec=2, rounding=ROUND_CEILING)
+    shown = float(up.divide(Decimal(worst.numerator), Decimal(worst.denominator)))
+    return (
+        f"reduction '{reduction.name}': {len(reduction.trials)} cases tried, off by at most "
+        f"{shown:.2g}, about {float(f'{reduction.speedup:.1g}'):,.0f} times faster"
+    )
 
 
 def _rests_on(result: Result) -> str:
     """How many claims rest on more than the numbers in the program, and on what."""
     measured = sum(evidence.measured for evidence in result.evidence)
     agreement = sum(evidence.agreement for evidence in result.evidence)
+    reduced = sum(evidence.reduction for evidence in result.evidence)
     counts = [f"{measured} on measurements"] * bool(measured)
     counts += [f"{agreement} on agreement"] * bool(agreement)
+    counts += [f"{reduced} on reductions"] * bool(reduced)
     return f"; resting {', '.join(counts)}" if counts else ""

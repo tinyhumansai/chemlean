@@ -51,15 +51,52 @@ def box_levels(energy, level, mass_, width):
     return agrees(energy, box_energy(level, mass_, width))
 
 
+# One, give or take 1e-45. Exact fractions grow at every step, and a tiny error stops that.
+_ROUND = Quantity.bounded(exact(1), pi.dimension, exact("1e-45"))
+
+
+def _send_a_wave_through(energy, height, thickness, mass_):
+    """Follow the wave of a particle through the barrier, one thin slice at a time.
+
+    It starts behind the barrier, where there is only a wave that leaves, and goes back to the
+    front. There the wave is split into the part that came and the part that was thrown back.
+    """
+    slices = 1000
+    free = sqrt(2 * mass_ * energy) / _hbar
+    bend = 2 * mass_ * (height - energy) / _hbar**2
+    step = thickness / slices * _ROUND
+    front = []
+    # The wave is cos(k x) + i sin(k x) behind. Each part obeys the equation by itself.
+    for wave, slope in ((exact(1), 0 * free), (exact(0), free)):
+        slope -= bend * wave * step / 2
+        for _ in range(slices):
+            wave -= slope * step
+            slope -= bend * wave * step
+        front.append((wave, slope + bend * wave * step / 2))
+    (a, a_slope), (b, b_slope) = front
+    came = amplitude((a + b_slope / free) / 2, (b - a_slope / free) / 2)
+    return 1 / came.probability
+
+
+def _slow_and_below(energy, height, thickness, mass_):
+    """The energy is above zero and below the barrier, which is far below the rest energy."""
+    return 0 * energy < energy < height and _slow(height, mass_)
+
+
+@reduction(
+    of=_send_a_wave_through,
+    when=_slow_and_below,
+    tried=[
+        (quantity("5 eV"), quantity("10 eV"), quantity("0.5 nm"), _electron.mass),
+        (quantity("1 eV"), quantity("1.5 eV"), quantity("0.1 nm"), _electron.mass),
+    ],
+    within=exact("1e-4"),
+)
 def tunnelling_chance(energy, height, thickness, mass_):
     """The chance to pass a flat barrier that is higher than the particle's energy.
 
     This solves the wave equation exactly for a barrier with steep sides.
     """
-    if not 0 * energy < energy < height:
-        raise ChemError("tunnelling needs an energy above zero and below the barrier")
-    if not _slow(height, mass_):
-        raise ChemError("this barrier is too high for slow particles; relativity is needed")
     decay = sqrt(2 * mass_ * (height - energy)) / _hbar
     growth = exp(decay * thickness)
     half_difference = (growth - 1 / growth) / 2
@@ -123,6 +160,12 @@ def tunnelling_falls_steeply_with_thickness():
     thin = tunnelling_chance(energy, height, quantity("0.5 nm"), _electron.mass)
     thick = tunnelling_chance(energy, height, quantity("0.6 nm"), _electron.mass)
     return 9 < thin / thick < 11
+
+
+@theorem
+def flying_over_a_barrier_is_not_tunnelling():
+    over = quantity("11 eV"), quantity("10 eV"), _nanometre, _electron.mass
+    return not tunnelling_chance.applies(*over)
 
 
 @theorem

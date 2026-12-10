@@ -42,6 +42,58 @@ def doppler(frequency, receding_speed):
     return frequency * sqrt((1 - ratio) / (1 + ratio))
 
 
+def _weigh_a_box_of_light(energy_, length, push):
+    """Push a box with a pulse of light bouncing in it, and see how hard it resists.
+
+    The box is two mirrors, `length` apart, that speed up together at the rate `push`. It is at
+    rest halfway through. The pulse is followed from mirror to mirror and back. Nothing here says
+    what light weighs. It only moves at c, carries energy / c of momentum, and changes its energy
+    by the Doppler shift when a moving mirror throws it back.
+    """
+    half = length / _c
+
+    def meet(since, near, far, way):
+        """When light that left one mirror at `since` reaches the other."""
+        # It must cover c (t - since) = way * (far + push t^2 / 2 - near).
+        a, b, c = way * push / 2, -_c, _c * since + way * (far - near)
+        return 2 * c / (-b + sqrt(b**2 - 4 * a * c))
+
+    def bounce(carried, speed):
+        """The energy of light after a mirror, which recedes from it at this speed, returns it."""
+        return doppler(doppler(carried, speed), speed)
+
+    up = meet(-half, push * half**2 / 2, length, 1)
+    after_top = bounce(energy_, push * up)
+    down = meet(up, length + push * up**2 / 2, 0 * length, -1)
+    after_floor = bounce(after_top, -push * down)
+    # Each bounce turns the momentum around, so a mirror takes what came and what left.
+    given = (after_top + after_floor) / _c - (energy_ + after_top) / _c
+    return given / (down + half) / push
+
+
+def _gentle_push(energy_, length, push):
+    """The box picks up less than a millionth of light speed while light crosses it."""
+    return push * length * 1_000_000 < _c**2
+
+
+@reduction(
+    of=_weigh_a_box_of_light,
+    when=_gentle_push,
+    tried=[
+        (quantity("1 J"), quantity("1 m"), quantity("9.8 m s^-2")),
+        (quantity("90 TJ"), quantity("1 km"), quantity("1 m s^-2")),
+        (quantity("1 eV"), quantity("1 nm"), quantity("1e15 m s^-2")),
+    ],
+    within=exact("1e-6"),
+)
+def mass_of_trapped_energy(energy_, length, push):
+    """Energy held inside a body resists a push like a mass of energy / c^2: E = m c^2.
+
+    Neither the size of the body nor the strength of the push matters.
+    """
+    return energy_ / _c**2
+
+
 _kilogram = quantity("1 kg")
 _fast = _c * exact("3/5")
 
@@ -49,6 +101,22 @@ _fast = _c * exact("3/5")
 @theorem
 def energy_and_momentum_fit_together():
     return energy_momentum(energy(_kilogram, _fast), momentum(_kilogram, _fast), _kilogram)
+
+
+@theorem
+def a_kilogram_of_light_is_a_kilogram():
+    """The mass that its light gives a box is the mass that `mechanics` gives that energy."""
+    held = _mechanics.rest_energy(_kilogram)
+    return mass_of_trapped_energy(held, quantity("1 m"), quantity("1 m s^-2")) == _kilogram
+
+
+@theorem
+def a_violent_push_shakes_the_light_too_much():
+    """Its energy then changes by so much on each trip that no single energy describes it."""
+    case = quantity("1 J"), quantity("1 m"), quantity("1e15 m s^-2")
+    return not mass_of_trapped_energy.applies(*case) and (
+        mass_of_trapped_energy.gap(*case) > exact("0.001")
+    )
 
 
 @theorem

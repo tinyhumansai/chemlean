@@ -7,6 +7,7 @@ measure that product far better than either factor.
 from chemlean import *
 
 _c = use("constants").speed_of_light
+_bodies = use("interacting_bodies")
 
 # Conventional values, exact by definition (IAU 2015 Resolution B3).
 sun = thing(
@@ -74,6 +75,53 @@ def equal_areas(near, speed_near, far, speed_far):
     return agrees(near * speed_near, far * speed_far)
 
 
+def _follow_two_bodies(half_length, eccentricity, pull_a, pull_b):
+    """Let two bodies pull on each other, step by step, and time them from closest to furthest."""
+    both = pull_a + pull_b
+    near = half_length * (1 - eccentricity)
+    still = 0 * orbit_speed(near, half_length, both)
+    # Weighing each body by its own pull makes the gravitational constant 1.
+    pair = [
+        _bodies.body(pull_a, (0 * near, 0 * near), (still, still)),
+        _bodies.body(pull_b, (near, 0 * near), (still, orbit_speed(near, half_length, both))),
+    ]
+    step = sqrt(half_length**3 / both) / 300
+    path = _bodies.follow(pair, _bodies.gravity(1), step)
+    for passed, (one, other) in enumerate(path, start=1):
+        height = other.place[1] - one.place[1]
+        if height < 0 * height:
+            # It crossed the line through both ends of the ellipse during the last step.
+            over = height / (other.velocity[1] - one.velocity[1])
+            return 2 * (passed * step - over)
+
+
+def _closed_and_weak(half_length, eccentricity, pull_a, pull_b):
+    """The orbit closes (eccentricity below 1), and is over 1000 times larger than pull / c^2."""
+    return 0 <= eccentricity < 1 and _weak(pull_a + pull_b, half_length)
+
+
+_light = quantity("1 m^3 s^-2")
+
+
+@reduction(
+    of=_follow_two_bodies,
+    when=_closed_and_weak,
+    tried=[
+        (earth_orbit.half_length, earth_orbit.eccentricity, sun.pull, earth.pull),
+        (mercury_orbit.half_length, mercury_orbit.eccentricity, sun.pull, _light),
+        (quantity("1 au"), exact("1/2"), sun.pull, sun.pull),
+        (quantity("384400 km"), exact("0.0549"), earth.pull, earth.pull / 81),
+    ],
+    within=exact("0.0001"),
+)
+def two_body_period(half_length, eccentricity, pull_a, pull_b):
+    """Two bodies circle each other in a time set by their distance and their pulls together.
+
+    The shape of the orbit does not matter (Kepler's third law, as Newton corrected it).
+    """
+    return orbit_period(half_length, pull_a + pull_b)
+
+
 def escape_speed(pull, distance):
     """The speed needed to leave for good, without air and without thrust after the start."""
     return sqrt(2 * pull / distance)
@@ -95,6 +143,21 @@ def mercury_goes_round_in_88_days():
 def the_period_obeys_kepler():
     size = mars_orbit.half_length
     return kepler_third(orbit_period(size, sun.pull), size, sun.pull)
+
+
+@theorem
+def two_equal_stars_circle_faster_than_kepler_said():
+    """Kepler's own rule ignores the lighter body, which is fine for planets and not for stars."""
+    size, shape = quantity("1 au"), exact("1/2")
+    kepler = orbit_period(size, sun.pull)
+    return agrees(kepler / two_body_period(size, shape, sun.pull, sun.pull), sqrt(2)) and abs(
+        kepler / two_body_period(size, shape, sun.pull, earth.pull) - 1
+    ) < exact("1e-5")
+
+
+@theorem
+def a_body_that_leaves_for_good_has_no_period():
+    return not two_body_period.applies(quantity("1 au"), exact(1), sun.pull, earth.pull)
 
 
 @theorem
