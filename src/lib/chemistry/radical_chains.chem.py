@@ -246,7 +246,8 @@ def chlorine_atom_on_methane(temperature):
     """The measured rate constant of Cl + CH4, in L/mol/s, from the fit that covers 200 to 500 K."""
     if not quantity("200 K") <= temperature <= quantity("500 K"):
         raise ChemError(
-            f"the fit covers 200 K to 500 K, and the temperature is {temperature}: ask for one in it"
+            f"the fit covers 200 K to 500 K, and the temperature is {temperature}: "
+            "ask for one in it"
         )
     t = temperature / quantity("1 K")
     per_molecule = (
@@ -399,8 +400,17 @@ def share_follows_count_times_reactivity(
 
 # Measured shares of the monohalogenated products, as published (whole percents, so each is
 # known to half a percent). Where each comes from, all opened in this session:
-_LIBRE = "LibreTexts, Reusch, 13.5 Chlorination of Other Alkanes (https://chem.libretexts.org/Bookshelves/Organic_Chemistry/Map%3A_Organic_Chemistry_(Smith)/13%3A_Radical_Reactions/13.05%3A_Chlorination_of_Other_Alkanes)"
-_OPENSTAX = "OpenStax, Organic Chemistry, 10.2 Preparing alkyl halides from alkanes: radical halogenation (https://openstax.org/books/organic-chemistry/pages/10-2-preparing-alkyl-halides-from-alkanes-radical-halogenation)"
+_LIBRE = (
+    "LibreTexts, Reusch, 13.5 Chlorination of Other Alkanes "
+    "(https://chem.libretexts.org/Bookshelves/Organic_Chemistry/"
+    "Map%3A_Organic_Chemistry_(Smith)/13%3A_Radical_Reactions/"
+    "13.05%3A_Chlorination_of_Other_Alkanes)"
+)
+_OPENSTAX = (
+    "OpenStax, Organic Chemistry, 10.2 Preparing alkyl halides from alkanes: radical "
+    "halogenation (https://openstax.org/books/organic-chemistry/pages/"
+    "10-2-preparing-alkyl-halides-from-alkanes-radical-halogenation)"
+)
 _NEUMAN = "Neuman, Organic Chemistry, ch. 11, 11.3C and Fig. 11.16 (https://chem.ucr.edu/media/2176/download)"
 
 
@@ -514,7 +524,7 @@ def counting_hydrogens_alone_is_far_from_every_measured_product_share():
 
 @theorem
 def the_more_uphill_step_is_the_more_choosy_one_and_choosiness_grows_as_it_cools():
-    """Bromine's step is +73 kJ/mol and chlorine's +8, and bromine tells a hydrogen from another better.
+    """Bromine's step is +73 kJ/mol and chlorine's +8, and bromine is the choosier.
 
     With the same prefactor for both kinds of hydrogen, the gap between their barriers is
     R T ln(secondary over primary). Chlorine on propane at 25 C gives 3.2 kJ/mol. Bromine gives
@@ -545,7 +555,7 @@ def _near(x):
 
 def _slopes(state, light, take, give, end_atom, end_alkyl, loss):
     """How fast each amount changes: atoms X, radicals R, alkane S, halogen Y, and product P."""
-    x, r, s, y, p = state
+    x, r, s, y, _made = state
     taking, giving = take * s * x, give * r * y
     meeting_x, meeting_r = end_atom * x * x, end_alkyl * r * r
     return [
@@ -632,9 +642,8 @@ def _atoms_and_radicals(light, take, give, end_atom, end_alkyl, alkane, halogen)
 
 
 def _steady(light, take, give, end_atom, end_alkyl, loss, alkane, halogen, time):
-    """Everything is above zero; chains are long and have settled; little is used; pairs end them."""
+    """Everything is above zero; chains are long and settled; little is used; pairs end them."""
     rates = (light, take, give, end_atom, end_alkyl, alkane, halogen, time)
-    zero = 0 * quantity("1 s")
     if not all(value > 0 * value for value in rates) or loss < 0 * loss:
         return False
     atoms, radicals = _atoms_and_radicals(light, take, give, end_atom, end_alkyl, alkane, halogen)
@@ -711,8 +720,8 @@ _LONG = (
 def four_times_the_light_gives_twice_the_product_and_half_as_long_a_chain():
     """Following every concentration, four times the light makes 1.99 times the product, not 4.
 
-    That is the root, because radicals end in pairs. The ratio is within 0.01 of 2, and the formula says exactly 2, so a rate that
-    went with the light itself (a ratio of 4) is far from it. Each radical leads to 20 molecules
+    That is the root, because radicals end in pairs. The ratio is within 0.01 of 2, and the formula
+    says exactly 2, so a rate that went with the light itself (a ratio of 4) is far from it. Each radical leads to 20 molecules
     at the light of 1e-6 mol/L/s and 10 at four times that: the chain gets shorter as it is lit.
     """
     low, high = quantity("1e-6 mol/L/s"), quantity("4e-6 mol/L/s")
@@ -731,7 +740,7 @@ def four_times_the_light_gives_twice_the_product_and_half_as_long_a_chain():
 
 @theorem
 def a_radical_trap_or_a_short_chain_is_outside_the_square_root_and_is_far_off_it():
-    """With oxygen or a wall ending radicals one by one, or a chain of 1.5, the formula is 19% (chain) to 190% (trap) off.
+    """Radicals lost one by one, or a chain of 1.5: the formula is off by 190% (trap) and 19%.
 
     Radicals lost alone make their number go with the light, not its root, so the product
     differs from the formula; and when each radical leads to only 1.5 molecules the steady
