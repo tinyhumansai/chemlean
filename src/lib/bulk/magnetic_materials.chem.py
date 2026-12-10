@@ -197,8 +197,8 @@ def manganese_and_gadolinium_salts_count_their_spins():
     The table gives only 'room temperature' (285 to 300 K), which is 2.5% each way, so we accept 3%.
     A table value is for a salt with some other ions around, which is also why it is not closer.
     """
-    mn = _table("14600(30)", _CRC)  # MnSO4 4 H2O
-    gd = _table("53280(10)", _CRC) / 2  # Gd2(SO4)3 8 H2O: two ions
+    mn = _table("14600(30)e-6", _CRC)  # MnSO4 4 H2O
+    gd = _table("53280(10)e-6", _CRC) / 2  # Gd2(SO4)3 8 H2O: two ions
     return (
         curie_law(mn, _avogadro, 2, exact("5/2"), _one_tesla, _room, exact("0.03"))
         and curie_law(gd, _avogadro, 2, exact("7/2"), _one_tesla, _room, exact("0.03"))
@@ -264,7 +264,7 @@ def gadolinium_above_its_curie_point_is_stronger_than_mean_field_says():
     The measured value needs a Weiss temperature of 307 K, 14 K above the Curie point.
     This is what the formula does not know about: the order does not vanish all at once.
     """
-    chi = _table("185000(300)", _CRC)
+    chi = _table("185000(300)e-6", _CRC)
     curie_point, spin, g = quantity("293.15 K"), exact("7/2"), 2
     warm = quantity("350 K")
     predicted = curie_constant(_avogadro, g, spin) / (warm - curie_point)
@@ -333,7 +333,7 @@ def water_pushes_a_field_out_and_oxygen_pulls_it_in():
 def a_paramagnetic_salt_outweighs_water_a_thousand_times():
     """Mn2+ in a salt has a molar susceptibility 1000 times the size of that of water."""
     water = measured("-1.298(1)e-5 cm^3/mol", _WIKI) * _CGS
-    mn = _table("14600(30)", _CRC)
+    mn = _table("14600(30)e-6", _CRC)
     return mn > 1000 * abs(water) and water < 0 * water
 
 
