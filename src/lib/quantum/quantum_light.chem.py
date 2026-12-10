@@ -83,7 +83,8 @@ def chances(state):
 def companions(number_chances):
     """How often two photons come together, next to chance alone: g2 = <n (n - 1)> / <n>^2."""
     given = number_chances.values()
-    if not agrees(sum(given), 1) or any(chance < 0 for chance in given):
+    # `warm` and `steady` leave out numbers that all together have a chance below 1e-30.
+    if not abs(sum(given) - 1) < exact("1e-25") or any(chance < 0 for chance in given):
         raise ChemError("these are not chances: none is below zero, and they add up to 1")
     mean = sum(n * chance for n, chance in number_chances.items())
     if agrees(mean, 0):

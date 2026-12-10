@@ -301,6 +301,7 @@ library tries every law here both inside its range and outside it.
 | Law | Program | Holds when |
 | --- | --- | --- |
 | `quarks_come_in_three_colors` | `strong_force` | The energy is between 5 and 40 GeV, well below the Z boson, so that only photons matter. |
+| `flips_travel` | `spin_chains` | The ring has at least three spins, so each has two neighbours. |
 | `box_levels` | `wells` | The particle's energy is below a thousandth of its rest energy. |
 | `liquid_drop` | `binding` | The nucleus has at least 40 protons and neutrons. |
 | `one_particle_sets_the_spin` | `shell_model` | One of the two numbers is magic, and the other is one more or one less than magic. |
