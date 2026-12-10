@@ -456,14 +456,11 @@ def test_wide_orbitals_and_pairs_agree_with_an_independent_program() -> None:
 def test_a_flat_molecule_has_the_same_energy_when_it_is_turned() -> None:
     """Standing in a plane, some functions never mix, and are skipped. Turned, none are."""
     orbitals = use("molecular_orbitals")
-    flat = [(0, 0, 0), (exact("1.5"), 0, 1), (exact("-1.5"), 0, 1)]
+    ends = [(0, 0), (15, 10), (-15, 10)]  # x and z, in tenths
+    flat = [(exact(x) / 10, exact(0), exact(z) / 10) for x, z in ends]
     tilted = [
-        (
-            (x * 12 - z * 9) / exact(25),
-            (x * 3 + z * 4) / exact(5),
-            (x * 16 - z * 12) / exact(25),
-        )
-        for x, _, z in flat
+        (exact(12 * x - 9 * z) / 250, exact(3 * x + 4 * z) / 50, exact(16 * x - 12 * z) / 250)
+        for x, z in ends
     ]
     water = [orbitals.Molecule(list(zip((O, H, H), p, strict=True))) for p in (flat, tilted)]
     assert len(water[0]._sides()) == 2
