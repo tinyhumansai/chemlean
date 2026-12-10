@@ -1,5 +1,6 @@
 """Proofs that are not finished: what may stand in for a step, and who hears about it."""
 
+from functools import partial
 from pathlib import Path
 from textwrap import dedent
 

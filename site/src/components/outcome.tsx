@@ -47,9 +47,11 @@ export function Outcome({
           <span className="font-bold">line {line}:</span> {message}
         </p>
       ))}
-      {unproved.map(({ line, claim, why }, i) => (
+      {unproved.map(({ line, claim, why, file }, i) => (
         <p key={i} className="mt-2 text-sm">
-          <span className="font-bold">line {line}:</span> {claim} still has to
+          <span className="font-bold">
+            {file && `${file}, `}line {line}:
+          </span> {claim} still has to
           show: {why}
         </p>
       ))}
