@@ -571,7 +571,7 @@ def a_diode_passes_ten_times_the_current_for_each_59_millivolts():
 
     return (
         abs(vt - quantity("25.852 mV")) < quantity("0.001 mV")
-        and abs(injected(0 * low) * acceptors / ni**2 - 1) < exact("1e-9")
+        and agrees(injected(0 * low) * acceptors, ni**2)
         and shockley(current(low), saturation, low, _room, built_in)
         and abs(current(low + vt * log(10)) / current(low) - 10) < exact("1e-5")
         and abs(current(quantity("-0.3 V")) + saturation) < saturation / 1000
