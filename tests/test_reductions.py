@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from chemlean import ChemError, Reduction, exact, quantity, reduction, sqrt, use
+from chemlean import C, ChemError, H, N, Reduction, exact, quantity, reduction, sqrt, use
 from chemlean.checker import check
 from chemlean.cli import main
 
@@ -193,3 +193,31 @@ def test_bodies_refuse_what_makes_no_sense() -> None:
     bodies = use("interacting_bodies")
     with pytest.raises(ChemError, match="same number of directions"):
         bodies.body(quantity("1 kg"), [quantity("1 m")], [])
+
+
+def test_a_case_is_shown_as_it_was_written() -> None:
+    def protons(pair: tuple[object, int], charge: int) -> int:
+        """Count nothing much."""
+        return 1
+
+    def wrong(pair: tuple[object, int], charge: int) -> int:
+        """Twice too much."""
+        return 2
+
+    with pytest.raises(ChemError, match=r"raw physics for \(\(H, 2\), 0\), and"):
+        reduction(of=protons, tried=[((H, 2), 0)], within=0)(wrong)
+
+
+def test_a_mixed_pair_of_isotopes_swings_as_the_formula_says() -> None:
+    """The raw swing of a pair that the library did not try: hydrogen with one heavy atom."""
+    nuclei = use("moving_nuclei")
+    assert nuclei.swing_time.gap((H, 1), (H, 2), 0) < exact("0.01")
+
+
+def test_a_bond_length_needs_atoms_that_have_a_size_here() -> None:
+    nuclei = use("moving_nuclei")
+    assert nuclei.bond_length(C, N, 3) == quantity("114 pm")
+    with pytest.raises(ChemError, match="is single, double, or triple"):
+        nuclei.bond_length(N, H, 2)
+    with pytest.raises(ChemError, match="its electrons pair up"):
+        nuclei.swing_time((N, 14), (H, 1), 1)

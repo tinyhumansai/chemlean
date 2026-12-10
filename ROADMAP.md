@@ -14,7 +14,8 @@
   exact derivatives from the `calculus` program
 - atoms up to calcium and small molecules solved from their electrons, and a proof that H2 is bound
 - formulas held against simulations of what they replace: light in a box for E = m c^2, colliding
-  molecules, orbits, pendulums, reacting molecules, electron levels, and tunnelling
+  molecules, orbits, pendulums, reacting molecules, electron levels, tunnelling, and the lengths and
+  swings of bonds
 - every known nuclide and 305 particles made of quarks, from the published tables
 - twelve experiments as programs, starting with the double slit
 - molecular shapes and bond energies around one central atom; states of matter; rates and

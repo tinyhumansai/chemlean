@@ -148,8 +148,15 @@ def reduction(
     return state
 
 
+def _shown(value: object) -> str:
+    """A case as a program would write it, without what Python prints inside a tuple."""
+    if isinstance(value, tuple):
+        return f"({', '.join(map(_shown, value))})"
+    return str(value)
+
+
 def _check(result: Reduction, case: tuple[object, ...]) -> None:
-    shown = f"({', '.join(map(str, case))})"
+    shown = _shown(case)
     if not result.applies(*case):
         raise ChemError(f"reduction '{result.name}' was tried on {shown}, outside its own range")
     trial = result._try(case)

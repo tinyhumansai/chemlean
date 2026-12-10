@@ -91,7 +91,7 @@ say. [`examples/`](https://github.com/tinyhumansai/chemlean/blob/main/examples) 
 
 ## The laws of nature
 
-[`src/lib/`](https://github.com/tinyhumansai/chemlean/blob/main/src/lib) describes the physical world in the language itself, in 81 programs:
+[`src/lib/`](https://github.com/tinyhumansai/chemlean/blob/main/src/lib) describes the physical world in the language itself, in 82 programs:
 particles, quantum mechanics, nuclei, atoms, chemistry, matter in bulk, fields, motion, and
 the cosmos. It goes down to the equations themselves:
 it differentiates a field and checks it against Maxwell's equations, or works out the curvature of
@@ -126,6 +126,16 @@ distance = exact("2.28")  # Bohr radii, as measured
 magnetic = orbitals.in_pairs(O, O, distance, unpaired=2)
 paired = orbitals.in_pairs(O, O, distance)
 assert magnetic.energy < paired.energy
+```
+
+Let go of two nuclei, and their electrons pull them into a bond that swings. Nothing about the bond
+goes in, and heavy hydrogen comes out slower by the measured factor:
+
+```python
+nuclei = use("moving_nuclei")
+light = nuclei.waves((H, 1), (H, 1))
+heavy = nuclei.waves((H, 2), (H, 2))
+assert abs(heavy / light - exact("0.7079")) < exact("0.001")
 ```
 
 A plain `assert` is a unit test. Every false line is reported:
