@@ -77,8 +77,11 @@ def body_of(function: object) -> CodeType | None:
 
 
 @contextmanager
-def gather(claim: str, body: CodeType | None) -> Iterator[Evidence]:
-    """Collect what is noted inside the `with` block as the evidence for a claim."""
+def gather(claim: str, body: CodeType | None = None) -> Iterator[Evidence]:
+    """Collect what is noted inside the `with` block as the evidence for a claim.
+
+    `body` is the code of the claim. Without it, no step can be left out.
+    """
     evidence = Evidence(claim)
     _open.append(_Claim(evidence, body))
     try:

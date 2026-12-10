@@ -227,7 +227,8 @@ def sorry(why: str = "") -> bool:
     """Stand in for a step of a proof that nobody has found yet, and say what it has to show.
 
     It counts as true, so that the rest of a proof can be written and checked before it is
-    complete. Write it in the claim itself, and not in a helper. The claim, and each one that uses it, then says that it rests on `sorry`:
+    complete. The claim, and each one that uses it, then says that it rests on `sorry`. Write it in
+    the claim itself, and not in a helper:
 
         @theorem
         def no_orbit_lasts():

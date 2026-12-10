@@ -394,8 +394,16 @@ def ten_carbons_hold_at_most_22():
     return carbon_holds_few_hydrogens() and 2 * 10 + 2 == 22
 ```
 
-The checker says `not finished` instead of `ok`, and that both theorems rest on sorry. `chemlean --sorries`
-lists each missing step and what waits for it. [Unfinished proofs](specs/sorry.md) has the rest.
+`chemlean --sorries carbon.chem.py` does not call it `ok`, and lists each missing step and what waits for it:
+
+```text
+carbon.chem.py: not finished (2 theorems; resting 2 on sorry)
+  carbon.chem.py:10: theorem 'carbon_holds_few_hydrogens'
+    to show: one more carbon makes room for at most two more hydrogens
+    waiting for it: theorem 'ten_carbons_hold_at_most_22'
+```
+
+ [Unfinished proofs](specs/sorry.md) has the rest.
 
 ## Where next
 

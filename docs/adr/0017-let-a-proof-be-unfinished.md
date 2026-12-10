@@ -18,7 +18,10 @@ Lean has `sorry` for this. It closes any goal, the compiler warns, and everythin
   from its type. Here nothing else would say what is missing.
 - It is a value and not a kind of theorem, so one claim can hold steps that are checked beside one that is not.
 - Calling a theorem inside another uses it, and passes on all that it rests on.
-- Both are errors outside a claim. A `True` in a variable would carry no mark.
+- Both must be written in the body of the claim, and are errors elsewhere. A `True` in a variable would carry no
+  mark. Neither would one from a helper that remembers its answer, as many in the library do: the step is
+  noted when it runs, and it runs once. We decided against blaming every claim of a program for each of its
+  gaps. That would be safe too, but the list of what waits for what would say nothing.
 - A program with a gap is `not finished`, and never `ok`. The command still exits with 0, as an unfinished plan
   is what `sorry` is for. `--no-sorry` makes it an error, and CI uses that for the library and the examples.
 
@@ -32,5 +35,5 @@ missing. We also decided against failing by default, as a plan that counts as br
   can replace an argument about every case and pass. The page on
   [unfinished proofs](../specs/sorry.md) says so. Checking such arguments would need a proof language, which
   [ADR 2](0002-embed-the-language-in-python.md) decided against.
-- A gap can be hidden on purpose, by a theorem that keeps its `True` in a list. The marks are there to
+- A gap can be hidden on purpose, by a claim that keeps a `True` in a list. The marks are there to
   keep honest work in order, and do not protect against a program that cheats.

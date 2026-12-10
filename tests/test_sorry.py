@@ -210,6 +210,7 @@ def test_a_program_with_a_gap_is_not_started_when_gaps_are_refused(
 def test_the_raw_side_of_a_reduction_has_no_gaps() -> None:
     body = """
         def raw(x):
+            "Let it run."
             return x if sorry("the simulation") else x
 
         @reduction(of=raw, tried=[1], within=exact("0.1"))
@@ -217,7 +218,7 @@ def test_the_raw_side_of_a_reduction_has_no_gaps() -> None:
             "It is itself."
             return x
         """
-    assert "missing step of a proof" in messages(body)[0]
+    assert HELPER in messages(body)[0]
 
 
 @pytest.mark.parametrize("why", ["", "  ", None, 3])
