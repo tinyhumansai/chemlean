@@ -451,10 +451,11 @@ _slowing = spin_slowing(
 def spin_pays_for_the_retreat(day_change, slowing):
     """What the Moon's orbit gains, the Earth's turning loses, so the day grows.
 
-    Approximate: the Moon's part is 75% to 100% of the whole. The retreat alone makes the day grow by 2.09 ms a century, 9% less than the
-    2.3 ms that tidal friction is calculated to cause. The Sun's tide slows the Earth without moving
-    the Moon, so it is the part that is missing. Its torque goes as the square of its wave, and the
-    Sun's wave is 0.46 of the Moon's, so it may add 21% by the ideal sea (0.46 squared; not worked out here).
+    Approximate: the Moon's part is 75% to 100% of the whole. The retreat alone makes the day
+    grow by 2.09 ms a century, 9% less than the 2.3 ms that tidal friction is calculated to cause.
+    The Sun's tide slows the Earth without moving the Moon, so it is the part that is missing. Its
+    torque goes as the square of its wave, and the Sun's wave is 0.46 of the Moon's, so it may add
+    21% (0.46 squared, by the ideal sea; not worked out here).
     """
     grown = _day * slowing / _spin * _century
     return exact("3/4") * day_change < grown < day_change
