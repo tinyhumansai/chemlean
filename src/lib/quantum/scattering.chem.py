@@ -350,6 +350,11 @@ def _watch_the_decay(link, spacing, states):
     1/50 of hbar / spacing is half a step of the real parts, a step of the imaginary parts, and
     half again. The rate is the slope of the log of the chance that the state is still there,
     between 70% and 20%.
+
+    The bounds of the answer do not cover the size of the steps. With the step halved, the rate
+    moves by 0.2% at most inside the range (3.3e-3 of `within` 0.03 is a tenth). With more than
+    about 200 states a step is longer than the fastest level allows and the sum blows up: the
+    range stops at 100.
     """
     v = round((link / spacing).value * _SCALE)
     levels = [round(exact(2 * j + 2 - states) / 2 * _SCALE) for j in range(states)]
@@ -382,7 +387,10 @@ def _watch_the_decay(link, spacing, states):
 
 
 def _crowd(link, spacing, states):
-    """The width 2 pi link^2 / spacing is over half a spacing and under a thirtieth of the band."""
+    """The width 2 pi link^2 / spacing is over half a spacing and under a thirtieth of the band,
+    which has at most 100 states."""
+    if not (_above_zero(link, spacing) and isinstance(states, int) and 0 < states <= 100):
+        return False
     width = 2 * pi * link**2 / spacing
     return spacing / 2 <= width and width * 30 <= states * spacing
 
@@ -415,6 +423,11 @@ def deuteron_binding(triplet_length, triplet_range, reduced_mass):
     The expansion k cot(delta) = -1/a + r k^2 / 2 has a pole at k = i kappa, so that
     kappa = (1 - sqrt(1 - 2 r / a)) / r, and the energy is hbar^2 kappa^2 / (2 m).
     """
+    _need(triplet_length=triplet_length, triplet_range=triplet_range, reduced_mass=reduced_mass)
+    if middle(2 * triplet_range) >= middle(triplet_length):
+        raise ChemError(
+            "no bound state: the scattering length must be more than twice the effective range"
+        )
     kappa = (1 - sqrt(1 - 2 * triplet_range / triplet_length)) / triplet_range
     return (_hbar * kappa) ** 2 / (2 * reduced_mass)
 
@@ -426,6 +439,7 @@ def spin_averaged_area(triplet_length, singlet_length):
 
 def slow_neutron_wavenumber(energy):
     """The relative wavenumber of a neutron of this energy that hits a proton at rest."""
+    _need(energy=energy)
     wavelength = _matter_waves.wavelength_at_energy(_neutron.mass, energy)
     return 2 * pi / wavelength * _proton.mass / (_proton.mass + _neutron.mass)
 
