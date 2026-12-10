@@ -1,4 +1,4 @@
-"""The map in `docs/specs/world.md` and the library must tell the same story."""
+"""The map in `docs/specs/` and the library must tell the same story."""
 
 import re
 from graphlib import TopologicalSorter
@@ -11,6 +11,7 @@ from chemlean.library import LIBRARY, check_once
 EXPERIMENT_PROGRAMS = Path(__file__).parent.parent / "examples/experiments"
 DOCS = Path(__file__).parent.parent / "docs"
 MAP = (DOCS / "specs/world.md").read_text(encoding="utf-8")
+CHECKED = (DOCS / "specs/ranges.md").read_text(encoding="utf-8")
 AUDIT = DOCS / "research/coverage"
 NAME = re.compile(r"`(\w+)`")
 USE = re.compile(r'use\("(\w+)"\)')
@@ -25,12 +26,8 @@ def table_rows(text: str) -> list[list[str]]:
     ]
 
 
-THEORIES, EXPERIMENTS, REDUCTIONS, RANGES = (
-    table_rows(part)
-    for part in re.split(
-        "## Experiments|## Shortcuts that were compared|## Ranges that are checked", MAP
-    )
-)
+THEORIES, EXPERIMENTS = (table_rows(part) for part in MAP.split("## Experiments"))
+REDUCTIONS, RANGES = (table_rows(part) for part in CHECKED.split("## Ranges that are checked"))
 STATUS = {row[0].strip("`"): row[-1] for row in THEORIES}
 
 

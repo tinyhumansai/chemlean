@@ -30,7 +30,8 @@ docs/
   proposals; only `specs/` says what the language does today.
 
 The language itself is specified in [`specs/language.md`](specs/language.md), and what its
-library covers in [`specs/world.md`](specs/world.md).
+library covers in [`specs/world.md`](specs/world.md), with the ranges it checks in
+[`specs/ranges.md`](specs/ranges.md).
 
 ## Conventions
 

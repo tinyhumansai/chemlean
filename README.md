@@ -220,6 +220,27 @@ assert later.ball.place[0] < quantity("0.4 m")
 assert later.before(quantity("2 s")) == start
 ```
 
+A magnet steers an electron round in a circle. After half a turn, which takes 18 billionths of a
+second, it comes straight back:
+
+```python
+from chemlean import *
+
+fields = use("charges_in_fields")
+electron, e = use("particles").electron, use("constants").elementary_charge
+still, off = quantity("0 m/s"), quantity("0 T")
+
+# It starts along x at a million metres per second. The magnetic field points along z.
+speed = [quantity("1e6 m/s"), still, still]
+fired = fields.charged_body(electron.mass, -e, [quantity("0 m")] * 3, speed)
+steered = fields.pushed_by(magnetic=(off, off, quantity("1 mT")))
+
+start = world(tick=quantity("100 ps")).add("electron", fired).let(fields.moves, steered)
+
+# Just as fast as before, and the other way.
+assert start.after(quantity("17.9 ns")).electron.velocity[0] < quantity("-0.999e6 m/s")
+```
+
 Fluids flow the same way, cell by cell, by the equations of Navier and Stokes. In
 [one example](https://github.com/tinyhumansai/chemlean/blob/main/examples/world_in_time.chem.py),
 sand sinks through whirling water. The flow around each grain is too fine to follow, so a formula

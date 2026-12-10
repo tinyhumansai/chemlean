@@ -30,10 +30,14 @@
   found again in the speeds of 1995
 - how stars burn, what their light tells, and how far away things are, up to exploding stars half way
   across the universe
+- magnetism: currents of any shape, coils, charges steered by fields, weak and strong magnets, and
+  why spins line up
+- turning bodies, strings and sound, flowing heat, drops and bubbles, and chaos
 - every known nuclide and 305 particles made of quarks, from the published tables
 - over two dozen famous experiments as programs, starting with the double slit
 - molecules drawn with bonds, charges, isotopes, and handedness, and compared as graphs; SMILES
   read and written, and InChI read
+- heats of a few reactions worked out from electrons, 15 to 51 kJ/mol off with the orbitals so far
 - molecular shapes and bond energies; states of matter; rates and equilibria
 
 ## Next
@@ -41,12 +45,17 @@
 - positions of the atoms in a drawn molecule, with exact coordinates
 - phases such as `(aq)` as part of a species, and hydrates
 - simulations over time that use reaction rates
+- f functions and more orbitals, so that heats of reactions from electrons come within 10 kJ/mol
 - the rest of astronomy: how galaxies turn, and the first minutes of the universe
 - more experiments, each named on the map first
 - raw physics for more laws on the map, so that fewer are taken as given
 - what the map lists as still missing, such as density functional theory for still
-  larger molecules. An [audit of coverage](docs/research/coverage/README.md) proposes an order,
-  with magnetism first
+  larger molecules. An [audit of coverage](docs/research/coverage/README.md) proposes an order
+
+Further out, and only proposed: let Chemlean search for things that nobody has found, with creativity first and
+scale second. [The study of competitors](docs/research/competitors/README.md) says why a strict judge is what
+such searches lack, and [ranks seven ideas](docs/research/competitors/directions.md). The first would be a record of every
+candidate and its fate, then conjectures about molecules as graphs, then worlds with invented forces.
 
 Where these go next is argued from the literature in
 [`docs/research/conclusions.md`](docs/research/conclusions.md), which proposes an order and
@@ -59,4 +68,5 @@ lists the decisions each step needs. Its recommendations are proposals, not comm
   invariants and deficiency — hold for every initial state and every rate constant and come
   from one finite exact computation, no kernel involved. See
   [`docs/research/reaction-networks/`](docs/research/reaction-networks/README.md).
-- predicting which reactions happen
+- predicting which reactions happen. Average bond energies get even the direction wrong at times, as
+  [an example](examples/strange_mixtures.chem.py) shows about itself
