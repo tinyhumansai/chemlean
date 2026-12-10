@@ -42,6 +42,13 @@ def _above_zero(**values):
             raise ChemError(f"the {name} must be above zero: it is {value}")
 
 
+def _not_below_zero(**values):
+    """Refuse a mean radius power that is less than none."""
+    for name, value in values.items():
+        if value < 0 * value:
+            raise ChemError(f"the {name} cannot be below zero: it is {value}")
+
+
 def _skip(n):
     return 1 if n <= 1 else n * _skip(n - 2)
 
@@ -106,7 +113,8 @@ def _add_up_the_charges(geometry, ligand_charge, distance, r2, r4):
     """
     if geometry not in _DIRECTIONS:
         raise ChemError(f"unknown arrangement {geometry!r}: use 'octahedral' or 'tetrahedral'")
-    _above_zero(distance=distance, mean_r2=r2, mean_r4=r4)
+    _above_zero(distance=distance)
+    _not_below_zero(mean_r2=r2, mean_r4=r4)
     scale = _k() * ligand_charge / distance
     radial = {2: r2 / distance**2, 4: r4 / distance**4}
     energy = {n: scale * len(_DIRECTIONS[geometry]) for n in _NAMES}
@@ -159,7 +167,8 @@ def field_splitting(geometry, ligand_charge, distance, r2, r4):
     """
     if geometry not in _DIRECTIONS:
         raise ChemError(f"unknown arrangement {geometry!r}: use 'octahedral' or 'tetrahedral'")
-    _above_zero(distance=distance, mean_r4=r4)
+    _above_zero(distance=distance)
+    _not_below_zero(mean_r4=r4)
     factor = exact("5/3") if geometry == "octahedral" else exact("-20/27")
     return factor * _k() * ligand_charge * r4 / distance**5
 
