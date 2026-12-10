@@ -151,7 +151,8 @@ def flies_apart(bodies, strength):
 
     Let I be the sum of m x^2, about the common centre. For gravity, I'' = 2 T + 2 E, where T is the
     energy of motion (Lagrange and Jacobi). If E is above zero, I'' stays above 2 E, so I grows
-    without end, unless bodies collide. All three can meet, if they have no spin. It does not say which body leaves.
+    without end, unless bodies collide. All three can meet, if they have no spin.
+    It does not say which body leaves.
     """
     return energy(bodies, strength).least > 0
 
@@ -163,8 +164,8 @@ def longest_reach(bodies, strength):
     around it, and a third on the axis that moves along it. `None` says that the start is not like
     this, or that it has too much energy for this argument.
 
-    **Why it is certain.** Let q be the arrow from the axis to one of the two, c = 2 m |q x q'| their
-    spin, d the distance of the third body from each, and E the energy seen from the common centre.
+    **Why it is certain.** Let q be the arrow from the axis to one of the two, c = 2 m |q x q'|
+    their spin, d the distance of the third body from each, and E the energy seen from the common centre.
 
     1. Gravity keeps the symmetry, and so c stays the same.
     2. The energy of the turning motion is at least c^2 / (4 m |q|^2), and the pull between the two
@@ -248,7 +249,7 @@ class _Series:
 class _Factor(_Series):
     """A series to multiply by others.
 
-    `sizes` holds each number once more, rounded up to a whole number of 2^drop. That is all that the
+    `sizes` holds each number once more, rounded up to a whole number of 2^drop. That is all the
     error of a product needs, if every error is below 2^drop. One that is not stops the run. `drop`
     leaves about 32 bits of the largest number, however small that is. A fixed one would let the
     rounding drown the numbers of bodies that are close, and more digits would not help.
@@ -345,7 +346,7 @@ class _Run:
     """
 
     def __init__(self, bodies, strength, bits, like=None):
-        """Take in an exact start. `like` is another run, to measure lengths and times as it does."""
+        """Take in an exact start. `like` is another run, to measure length and time as it does."""
         self.bits = self.unit = bits
         # Sizes of steps and distances are worked out to 2^-fine of the size of the start. It grows
         # with the bits, so that more of them help however close two bodies are.
@@ -387,7 +388,9 @@ class _Run:
         )
 
     def _plan(self, longest=None):
-        """How long the next step is, at most `longest` if that is given, and bounds on distances, speeds, and pulls over it.
+        """How long the next step is, and bounds on distances, speeds, and pulls over it.
+
+        The step is at most `longest`, if that is given.
 
         Let time be a complex number for a moment. While each arrow between two bodies has changed
         by at most a quarter of its length d, its square, the sum of the squares of its parts, is at
@@ -542,7 +545,7 @@ class _Run:
     def _shorten(self, near):
         """Drop the digits that the error has made worthless, as they only cost time.
 
-        Rounding adds an error to each step that grows with closeness, as d^-6.5, and with the spread
+        Rounding adds an error to each step that grows with closeness, as d^-6.5, and with the range
         of distances and masses. So digits for that are kept below the error as well. How many is a
         matter of time only: what is dropped is added to the bounds.
         """
@@ -669,8 +672,8 @@ def fate(bodies, strength, steps=2000, bits=256, most_bits=4096):
     "undecided". For a body that is thrown out, `leaver` is its number in the list, from 0, and
     `speed` is one at which it keeps leaving the centre of the other two for ever. For bodies that
     stay together, `within` is the furthest that one of them can be from each of the others' places.
-    `time` is when the fate became certain, or how far the motion was followed. `steps` and `bits` say
-    what it took, and `reason` says why in words.
+    `time` is when the fate became certain, or how far the motion was followed. `steps` and `bits`
+    say what it took, and `reason` says why in words.
 
     It starts over with half as many bits again when the bounds grow too wide. `bits` is where it
     begins, and a good guess saves time but never changes what is true.
@@ -752,6 +755,16 @@ def _start(*rows):
         )
         for m, x, y, u, v in rows
     ]
+
+
+def _refused(bodies, strength):
+    for ask in (lambda: fate(bodies, strength, 8), lambda: next(follow(bodies, strength, 8))):
+        try:
+            ask()
+        except ChemError:
+            continue
+        return False
+    return True
 
 
 # A pair that circles, with a light third body that comes in from the side and is flung out again.
@@ -865,16 +878,11 @@ def bodies_in_a_calm_orbit_are_left_undecided():
 
 
 @theorem
-def a_collision_stops_the_run():
-    """Two bodies at rest, 1 m apart with G m = 1 each, meet after pi / 4 s. It stops there."""
+def a_run_never_gets_past_a_collision():
+    """Two bodies at rest, 1 m apart with G m = 1 each, meet after pi / 4 s. It only comes closer."""
     falling = _start((1, 0, 0, 0, 0), (1, 1, 0, 0, 0), (1, 50, 0, 0, 0))
-    last = 0 * quantity("1 s")
-    try:
-        for step in follow(falling, _G, 400):
-            last = step[0]
-    except ChemError:
-        return quantity("0.785 s") < last < quantity("0.786 s")
-    return False
+    *_, (last, _) = follow(falling, _G, 400)
+    return quantity("0.785 s") < last < pi / 4 * quantity("1 s")
 
 
 @theorem
@@ -889,16 +897,6 @@ def wrong_units_are_refused():
     """A velocity in m/s^2 was once read as one in m/s."""
     odd = [body(b.mass, b.place, [v / quantity("1 s") for v in b.velocity]) for b in _visitor]
     return _refused(odd, _G) and _refused(_visitor, quantity("1 m^3 kg^-1"))
-
-
-def _refused(bodies, strength):
-    for ask in (lambda: fate(bodies, strength, 8), lambda: next(follow(bodies, strength, 8))):
-        try:
-            ask()
-        except ChemError:
-            continue
-        return False
-    return True
 
 
 @theorem
