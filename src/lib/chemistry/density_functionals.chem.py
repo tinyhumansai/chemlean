@@ -441,7 +441,6 @@ def alone(atom, functional):
 
 def _clear_choice(found, measured_, density):
     """The rule is `sloped`, with rich orbitals, for a molecule of H, N, and O near its rest.
-
     That is where, for each spin, the lowest empty orbital is over 6 eV above the highest full one.
     """
     rule = density.functional

@@ -289,29 +289,9 @@ assert apart - dodging.energy > 3 * (apart - nitrogen.energy)
 ```
 
 In benzene the electrons can be arranged in 24 million billion ways, so listing them is hopeless.
-But most are several separate events at once, and coupled clusters only need to know each event. For
-nitrogen, where both ways can be done, they agree:
-
-```python
-from chemlean import *
-
-orbitals = use("molecular_orbitals")
-correlation = use("electron_correlation")
-clusters = use("coupled_clusters")
-
-nitrogen = orbitals.in_pairs(N, N, exact("2.07"))
-
-# One way lists the arrangements of the electrons, and the other only single events.
-listed = correlation.correlated(nitrogen, cutoff=exact("1e-4")).energy
-from_events = clusters.estimate(clusters.Clusters(nitrogen))
-
-# In hartrees, the unit of energy in atoms. The bond in nitrogen is about a third of one.
-assert abs(from_events - listed) < exact("0.003")
-```
-
+But most are several separate events at once, and `coupled_clusters` only needs to know each event.
 [`examples/benzene.chem.py`](https://github.com/tinyhumansai/chemlean/blob/main/examples/benzene.chem.py)
-does this for benzene in about half a minute, and finds how much stronger it is than its bonds.
-
+takes about half a minute, and finds how much stronger benzene is than its bonds.
 [`examples/carbon_monoxide_and_steam.chem.py`](https://github.com/tinyhumansai/chemlean/blob/main/examples/carbon_monoxide_and_steam.chem.py)
 works out the heat of a reaction the same way. Average bond energies get its direction wrong, and the
 electrons get it right. Such heats were 15 to 51 kJ/mol off in five reactions, so a small one only
@@ -320,27 +300,11 @@ hints at the direction.
 Larger molecules need a cheaper way. The energy follows from the density of the electrons alone,
 which is how most computed chemistry is done today (density functional theory). Nobody knows the
 exact rule, but good guesses cost no more than leaving the dodging out, and get bonds nearly right:
-
-```python
-from chemlean import *
-
-orbitals = use("molecular_orbitals")
-functionals = use("density_functionals")
-
-nitrogen = orbitals.in_pairs(N, N, exact("2.07"), rich=True)
-
-# This rule looks at the density at each point, and at how fast it changes there.
-rule = functionals.sloped
-density = functionals.Density(nitrogen, rule)
-
-# Measured, the bond is 958 kJ/mol. With orbitals alone it comes out at 451.
-bond = (2 * functionals.alone(N, rule) - density.energy) * functionals.kilojoules
-assert abs(bond / quantity("958 kJ/mol") - 1) < exact("0.05")
-```
-
+994 kJ/mol for nitrogen, where 958 is measured and orbitals alone give 451.
 [`examples/bond_strengths.chem.py`](https://github.com/tinyhumansai/chemlean/blob/main/examples/bond_strengths.chem.py)
-compares three such rules for four molecules. They are guesses and not bounds: the bond of oxygen
-comes out a fifth too strong, and for bonds that are pulled apart the library refuses to use them.
+compares three such rules of `density_functionals` for four molecules. They are guesses and not
+bounds: the bond of oxygen comes out a fifth too strong, and for bonds that are pulled apart the
+library refuses to use them.
 
 Let go of two hydrogen nuclei, and their electrons pull them into a bond that swings. The program is
 told nothing about the bond, and still finds how much slower it swings in heavy hydrogen:
