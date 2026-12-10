@@ -477,9 +477,10 @@ def propane_sets_the_bromine_reactivity_and_butane_is_right_about_the_main_produ
     """From propane at 150 C (8:92) a secondary hydrogen is 34.5 times a primary one for bromine.
 
     Butane then gets 4.2% of its primary product, and Neuman measured 2% at the same temperature.
-    So the main product (98%) is right to a point, and the minor one is 2.1 times too large (at least 1.7 times, as 2% may be 2.5%). The formula is no better
-    than that, and the two alkanes carry a different factor (74 from butane alone). The same
-    factor, used at 25 C where 97% of propane's bromide is secondary, is outside the 20 K range.
+    So the main product (98%) is right to a point, and the minor one is 2.1 times too large (at
+    least 1.7 times, as 2% may be 2.5%). The formula is no better than that: the two alkanes carry
+    different factors (74 from butane alone). The same factor, used at 25 C where 97% of
+    propane's bromide is secondary, is outside the 20 K range and is 5 points off.
     """
     reactivity = to_tenths(reactivities_from(propane, _BR_PROPANE_HOT))
     guess = product_shares(butane, reactivity)
@@ -721,8 +722,9 @@ def four_times_the_light_gives_twice_the_product_and_half_as_long_a_chain():
     """Following every concentration, four times the light makes 1.99 times the product, not 4.
 
     That is the root, because radicals end in pairs. The ratio is within 0.01 of 2, and the formula
-    says exactly 2, so a rate that went with the light itself (a ratio of 4) is far from it. Each radical leads to 20 molecules
-    at the light of 1e-6 mol/L/s and 10 at four times that: the chain gets shorter as it is lit.
+    says exactly 2, so a rate that went with the light itself (a ratio of 4) is far from it. Each
+    radical leads to 20 molecules at the light of 1e-6 mol/L/s and 10 at four times that: the chain
+    gets shorter as it is lit.
     """
     low, high = quantity("1e-6 mol/L/s"), quantity("4e-6 mol/L/s")
     weak = _follow_the_chain(low, *_LONG)
