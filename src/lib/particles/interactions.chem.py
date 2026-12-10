@@ -61,10 +61,16 @@ def energy_released(before, after):
 
 
 def can_decay(particle, products):
-    """Whether the conservation laws let a particle at rest decay this way by itself."""
+    """Whether the conservation laws let a particle at rest decay this way by itself.
+
+    A decay has at least two products. One product alone would take all the energy and no
+    momentum, which only a particle at rest can do, and a particle that is the same
+    as the one that decayed is no decay. So fewer than two products is never a decay.
+    """
     before = [particle]
     return (
-        charge_is_conserved(before, products)
+        len(products) >= 2
+        and charge_is_conserved(before, products)
         and baryon_number_is_conserved(before, products)
         and lepton_families_are_conserved(before, products)
         and energy_released(before, products) > quantity("0 J")
@@ -72,7 +78,21 @@ def can_decay(particle, products):
 
 
 def momentum_of_two_products(particle, first, second):
-    """The momentum of each product when a particle at rest splits in two."""
+    """The momentum of each product when a particle at rest splits in two.
+
+    The particle must weigh at least as much as its two products together, or it cannot split
+    this way and `ChemError` says so. At exactly that weight the products are left at rest, and
+    the momentum is 0. Masses are measured, and when their errors leave open whether the
+    particle is heavy enough, `ChemError` is raised too, for the numbers cannot say.
+    A particle with no mass is never at rest, so it cannot be split here at all.
+    """
+    if particle.mass <= 0:
+        raise ChemError(f"{particle.name} has no mass, so it is never at rest and cannot split")
+    if particle.mass < first.mass + second.mass:
+        raise ChemError(
+            f"{particle.name} is lighter than {first.name} and {second.name} together, "
+            "so it cannot split into them at rest"
+        )
     whole, a, b = (p.mass * _c for p in (particle, first, second))
     return sqrt((whole**2 - (a + b) ** 2) * (whole**2 - (a - b) ** 2)) / (2 * whole)
 
