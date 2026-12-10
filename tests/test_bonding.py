@@ -286,3 +286,19 @@ def test_the_check_notices_the_wrong_hand_and_side() -> None:
 def test_charge_and_formula_rules_still_apply_to_drawings() -> None:
     assert charge(ion(O(H, charge=-1))) == -1
     assert str(molecule(Br - Br)) == "Br2"
+
+
+@pytest.mark.parametrize(
+    ("symbol", "count"), [("H", 1), ("C", 4), ("Sc", 3), ("Zn", 12), ("La", 3), ("Hf", 4), ("U", 6)]
+)
+def test_electrons_outside_the_core_leave_out_full_f_shells(symbol: str, count: int) -> None:
+    from chemlean.bonding import electrons_outside_the_core
+    from chemlean.elements import BY_SYMBOL
+
+    assert electrons_outside_the_core(BY_SYMBOL[symbol]) == count
+
+
+def test_hydrogen_holds_two_electrons_at_most() -> None:
+    """H with a charge of -1, a bond, and an unpaired electron has three, and was allowed."""
+    with pytest.raises(ChemError, match="cannot have 1 bonds"):
+        molecule(H(Cl, charge=-1, unpaired=1))

@@ -395,3 +395,49 @@ def test_a_metal_drawn_with_no_lone_electron_cannot_give_one() -> None:
     )
     with pytest.raises(ChemError, match="Fe has no unpaired electron"):
         share(ion(Fe, 2), molecule(O(H, unpaired=1)))
+
+
+@pytest.mark.parametrize("text", ["[Cl]", "[H]", "[Na]"])
+def test_a_lone_atom_with_an_odd_electron_must_say_so(text: str) -> None:
+    """It was read as having none, and then found no reaction, without a word."""
+    atom, hydrogen, carbon = site(Cl, H, Na, unpaired=1), site(H), site(C)
+    take = mechanism(
+        (atom, hydrogen - carbon),
+        arrow(atom, atom - hydrogen, electrons=1),
+        arrow(hydrogen - carbon, atom - hydrogen, electrons=1),
+        arrow(hydrogen - carbon, carbon, electrons=1),
+    )
+    with pytest.raises(ChemError, match=r"odd number of electrons.*unpaired=1"):
+        take(read_smiles(text), methane)
+
+
+def test_products_are_held_against_the_arrows_by_counting_again() -> None:
+    """Moving a bond to the wrong atom keeps every atom and charge, and must still be seen."""
+    coming, carbon, leaving = site(O, charge=-1), site(C, joined=4), site(Br)
+    swap = mechanism(
+        (coming, carbon - leaving),
+        arrow(coming, coming - carbon),
+        arrow(carbon - leaving, leaving),
+    )
+    before, owner = _together([_graph(HYDROXIDE.species), _graph(molecule(METHYL - Br))])
+    assert len(owner) == 7
+    where = next(iter(swap._ways(before, [])))[0]
+    good = swap._moved(before, where)
+    _check_moved(swap, before, where, good)
+    wrong = dict(good.orders)
+    ends = next(e for e in wrong if where[0] in e and where[1] in e)
+    del wrong[ends]
+    wrong[frozenset((where[0], where[2]))] = 1
+    with pytest.raises(AssertionError, match="does not match its arrows"):
+        _check_moved(swap, before, where, replace(good, orders=wrong))
+
+
+def test_a_mechanism_can_be_hashed() -> None:
+    assert len({substitution(), substitution()}) == 2
+
+
+def test_an_error_names_the_site_and_the_atom() -> None:
+    carbon, proton = site(C), site(H, charge=1)
+    lone = mechanism((carbon, proton), arrow(carbon, carbon - proton))
+    with pytest.raises(ChemError, match=r"site 1, C, was placed on C joined to H, H, H, H"):
+        lone(methane, PROTON)
