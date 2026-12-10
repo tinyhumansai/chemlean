@@ -229,8 +229,13 @@ def hold(molecule_, count, functional, **points):
     their spins in pairs, and no charge. Below zero means that they hold together. Each is also
     solved alone with the orbitals of both, so that neither gains from borrowing (`Molecule.part`).
     """
+    total = len(molecule_.atoms)
+    if not isinstance(count, int) or not 0 < count < total:
+        raise ChemError(f"the first molecule has from 1 to {total - 1} of the atoms, not {count!r}")
+    if len(set(molecule_.filled)) > 1 or sum(molecule_.filled) != sum(molecule_.protons):
+        raise ChemError("each molecule must have all its spins in pairs, and no charge")
     kept = range(count)
-    sides = [kept] if _alike(molecule_, kept) else [kept, range(count, len(molecule_.atoms))]
+    sides = [kept] if _alike(molecule_, kept) else [kept, range(count, total)]
     whole = _functionals.Density(molecule_, functional, **points)
     parts = [_functionals.Density(molecule_.part(side), functional, **points) for side in sides]
     times = 2 // len(sides)
@@ -389,6 +394,8 @@ def what_it_was_not_made_for_is_refused():
         lambda: Swaying(_functionals.Density(_orbitals.Molecule(_hydrogen), _functionals.sloped)),
         lambda: _pair.part([]),
         lambda: _pair.part([7]),
+        lambda: hold(_pair, 7, _functionals.sloped),
+        lambda: hold(_orbitals.in_pairs(H, H, exact(6), unpaired=2), 1, _functionals.sloped),
     ]
     refused = 0
     for case in cases:

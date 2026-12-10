@@ -3,7 +3,8 @@
 Two dipoles that turn with the heat, a dipole and an atom it bends, and two atoms whose electrons
 sway together all pull with an energy that falls as 1/r^6. This program writes each
 formula and holds it against what it replaces: charges added up one by one, dipoles turned in every
-direction, and two coupled oscillators. It compares argon's pair with the Lennard-Jones shape and
+direction, and two coupled oscillators. Three atoms pull a little differently than their three pairs
+do, which nine coupled swings show. It compares argon's pair with the Lennard-Jones shape and
 with the van der Waals constants of `gases`, and shows that a crude scaling of the weak pulls
 leaves water boiling about 100 K later than it does, a gap that hydrogen bonds are thought to fill
 (they are not computed here).
@@ -635,6 +636,55 @@ def london_gives_argon_85_percent_of_the_published_c6():
     ab initio value is 64.2295, so London's formula is about 15% low; it uses one sway only."""
     ratio = london_c6(_argon_i, _argon_i, _argon_a, _argon_a) / _c6_published
     return exact("0.8") < ratio < exact("0.9")
+
+
+def _argon_three(*places):
+    """Three argon atoms, with the sway of London's formula, at places in units of their contact."""
+    speed, contact = _argon_i / _hbar, quantity("0.3761 nm")
+    return [(_argon_a, speed, tuple(x * contact for x in place)) for place in places]
+
+
+@theorem
+def three_atoms_push_in_a_triangle_and_pull_in_a_line():
+    """Three pulls do not add up to the pull of three. In a line the third atom helps."""
+    triangle = [(_small, _fast, p) for p in _triangle(_near, height=_near * exact("0.8660254"))]
+    line = [(_small, _fast, p) for p in _triangle(_near, other=2 * _near)]
+    nothing = quantity("0 J")
+    return axilrod_teller(triangle) > nothing > axilrod_teller(line)
+
+
+@theorem
+def three_alike_have_nine_sixteenths():
+    """Their constant is 9/16 of hbar and the speed times the cube of the volume."""
+    one = _small, _fast
+    return agrees(three_constant(one, one, one), exact("9/16") * _hbar * _fast * _small**3)
+
+
+@theorem
+def three_argon_atoms_that_touch_lose_a_hundredth():
+    """The raw swings push them apart by 1.1% of the pulls between pairs. It adds up in a crystal,
+    where each atom is in many triangles.
+
+    They are too close for the formula, which is 9% off there, so its range refuses them.
+    """
+    three = _argon_three((0, 0, 0), (1, 0, 0), (exact("1/2"), exact("0.8660254"), 0))
+    contact = quantity("0.3761 nm")
+    pairs = 3 * london_c6(_argon_i, _argon_i, _argon_a, _argon_a) / contact**6
+    lost = axilrod_teller.raw(three) / pairs
+    return (
+        not axilrod_teller.applies(three)
+        and exact("0.009") < lost < exact("0.012")
+        and abs(axilrod_teller.formula(three) / axilrod_teller.raw(three) - 1) > exact("0.05")
+    )
+
+
+@theorem
+def at_117_degrees_three_atoms_have_no_first_term():
+    """There 1 + 3 cos a cos b cos c is zero, so what is left is the next term, which the formula
+    does not have. The range keeps away from such angles."""
+    bent = [(0, 0, 0), (2, 0, 0), (2 * exact("-0.454"), 2 * exact("0.891"), 0)]
+    three = _argon_three(*bent)
+    return not axilrod_teller.applies(three) and axilrod_teller.gap(three) > exact("0.5")
 
 
 @theorem
