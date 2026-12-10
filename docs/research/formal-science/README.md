@@ -18,7 +18,8 @@ prove, how they bound error, and what Chemlean should take from them.
   LeanLJ trusts a hand-written type class; VeriPhy uses machine-word intervals; Arb, Gappa,
   CoqInterval and Mathlib's `dyadic_interval` use proved interval enclosures.
 - **Chemlean's ball arithmetic is sound in its arithmetic.** I fuzzed `exp`, `log`, `sin`,
-  `cos`, `sqrt` and `pi` against 1200-bit mpmath on about 18,000 cases with no escapes. It
+  `cos`, `sqrt` and `pi` against 1200-bit mpmath on 3000 random arguments, each exact and
+  with an error, and found no escapes. It
   is about 30 times slower than Arb at the same precision, and its bounds are a little
   tighter. The soundness hole is elsewhere: plain Python `/` on two ints makes a float the
   checker never sees, so `assert 1 / 10 + 2 / 10 > 3 / 10` passes. See
