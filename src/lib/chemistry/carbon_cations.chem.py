@@ -620,15 +620,23 @@ def a_hydride_shift_goes_to_the_steadier_cation(before, after):
     """A hydrogen moves to the cation next to it if that leaves a cation of lower energy.
 
     The shift is possible if the arrows allow it; the law says which of two possible shifts goes.
+    It says the direction of the drop, not that the first cation lives long enough to shift: a
+    primary cation is not a minimum, and may reach the steadier one with no barrier at all.
     """
     return after in shifted(before) and energy_of(after) < energy_of(before)
 
 
 @theorem
-def primary_cations_shift_a_hydride_and_secondary_and_tertiary_ones_do_not_go_back():
-    """n-propyl to isopropyl gives off about 80 kJ/mol, isobutyl to tert-butyl 150; not back.
+def the_primary_ion_of_the_threshold_drops_to_secondary_or_tertiary_and_not_back():
+    """From the primary ions of the radicals' thresholds, a hydride shift drops 80 and 150 kJ/mol; not back.
 
-    The primary energies are those at the threshold of ionising the radicals: lower bounds.
+    n-propyl to isopropyl gives off about 80 kJ/mol, isobutyl to tert-butyl 146. These primary
+    ions are not minima: for propyl the closed primary shape is a transition state (Sandbeck,
+    Markewich and East, J. Org. Chem. 2016, 81, 5-? computed; nothing is computed here for
+    isobutyl). Their energies here are those at the ionisation threshold of the radical, which
+    is at or above the lowest ion the radical can make (bridged propyl lies far closer to
+    isopropyl, 7 kcal/mol in the paper's calculation of the C3H7+ surface), so the gaps are upper
+    bounds for that ion, and what this shows is the direction of the drop.
     """
     nprop, iprop = _CATIONS["n-propyl"], _CATIONS["isopropyl"]
     isobutyl, tbutyl = _CATIONS["isobutyl"], _CATIONS["tert-butyl"]
