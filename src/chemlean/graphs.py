@@ -183,7 +183,7 @@ def _search(a: Graph, b: Graph, mode: int) -> tuple[int, ...] | None:
                 return done
         return None
 
-    return solve(*colours)
+    return solve(colours[0], colours[1])
 
 
 def _start(graph: Graph, mode: int) -> Colours:
