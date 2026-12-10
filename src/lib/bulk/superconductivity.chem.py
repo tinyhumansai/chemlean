@@ -56,7 +56,7 @@ def warm_gap_sum(reach):
 
     start = exact("1/100")
     first = start * Quantity.bounded(exact("0.4995"), (0,) * 7, exact("0.0005"))
-    steps = [start, exact("1/10"), exact(1), exact(4), exact(reach)]
+    steps = [start, exact("1/10"), exact(1), *(exact(x) for x in range(3, reach + 1, 3))]
     return first + sum(
         _calculus.integral(part, steps[k], steps[k + 1], 12) for k in range(len(steps) - 1)
     )

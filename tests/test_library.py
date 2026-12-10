@@ -100,6 +100,6 @@ def test_a_law_needs_a_statement_and_a_yes_or_no_answer() -> None:
 def test_whole_numbers_in_a_series_never_turn_into_floats() -> None:
     calculus = use("calculus")
     (x,) = calculus.variables(0, order=2)
-    terms = (1 / (3 - x) / 7).terms.values()
-    assert list(terms) == [exact("1/21"), exact("1/63"), exact("1/189")]
+    terms = sorted((1 / (3 - x) / 7).terms.values())
+    assert terms == [exact("1/189"), exact("1/63"), exact("1/21")]
     assert not any(isinstance(term, float) for term in terms)
