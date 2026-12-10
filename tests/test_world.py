@@ -1,15 +1,11 @@
 """The map in `docs/specs/world.md` and the library must tell the same story."""
 
 import re
-from collections import defaultdict
 from graphlib import TopologicalSorter
 from pathlib import Path
 
-import pytest
-
-from chemlean import Law, Reduction
-from chemlean.checker import check_file
-from chemlean.library import LIBRARY
+from chemlean.library import LIBRARY, check_once
+from conftest import Tried
 
 EXPERIMENT_PROGRAMS = Path(__file__).parent.parent / "examples/experiments"
 MAP = (Path(__file__).parent.parent / "docs/specs/world.md").read_text(encoding="utf-8")
@@ -94,34 +90,26 @@ def test_each_experiment_is_a_program_that_uses_what_the_map_says() -> None:
 
 
 def test_each_range_is_on_the_map_and_is_seen_to_hold_and_to_stop(
-    monkeypatch: pytest.MonkeyPatch,
+    tried_by_the_library: Tried,
 ) -> None:
     """A range that is wrong, or never refuses anything, is worse than none.
 
     The words on the map must be those of the code, and the library must try each law that has
     a range on both sides of it.
     """
-    answers = defaultdict(set)
-    applies = Law.applies
-
-    def watched(self: Law, *case: object) -> bool:
-        answer = applies(self, *case)
-        answers[self.test.__code__.co_filename, self.name].add(answer)
-        return answer
-
-    monkeypatch.setattr(Law, "applies", watched)
     ranges = []
     for path in sorted(LIBRARY.rglob("*.chem.py")):
         if "@law(when=" not in path.read_text(encoding="utf-8"):
             continue
-        result = check_file(path)
+        result = check_once(path)
         assert result.ok, (path.name, result.problems)
         for law in result.laws:
-            if law.when is None or law.test.__code__.co_filename != str(path):
+            file = law.test.__code__.co_filename
+            if law.when is None or Path(file).resolve() != path.resolve():
                 continue
-            words = " ".join((law.when.__doc__ or "").split("\n\n")[0].split())
+            words = first_paragraph(law.when.__doc__)
             ranges.append([f"`{law.name}`", f"`{path.name.removesuffix('.chem.py')}`", words])
-            assert answers[str(path), law.name] == {True, False}, f"{path.name}: {law.name}"
+            assert tried_by_the_library[file, law.name] == {True, False}, f"{path.name}: {law.name}"
     assert sorted(ranges) == sorted(RANGES)
 
 
@@ -130,23 +118,14 @@ def first_paragraph(text: str | None) -> str:
 
 
 def test_each_reduction_is_on_the_map_and_is_seen_to_hold_and_to_stop(
-    monkeypatch: pytest.MonkeyPatch,
+    tried_by_the_library: Tried,
 ) -> None:
     """The map names the raw physics behind each formula, in the words of the code."""
-    answers = defaultdict(set)
-    applies = Reduction.applies
-
-    def watched(self: Reduction, *case: object) -> bool:
-        answer = applies(self, *case)
-        answers[self.formula.__code__.co_filename, self.name].add(answer)
-        return answer
-
-    monkeypatch.setattr(Reduction, "applies", watched)
     found = []
     for path in sorted(LIBRARY.rglob("*.chem.py")):
         if "@reduction(" not in path.read_text(encoding="utf-8"):
             continue
-        result = check_file(path)
+        result = check_once(path)
         assert result.ok, (path.name, result.problems)
         for one in result.reductions:
             found.append(
@@ -159,5 +138,6 @@ def test_each_reduction_is_on_the_map_and_is_seen_to_hold_and_to_stop(
                 ]
             )
             if one.when:
-                assert answers[str(path), one.name] == {True, False}, f"{path.name}: {one.name}"
+                answers = tried_by_the_library[one.formula.__code__.co_filename, one.name]
+                assert answers == {True, False}, f"{path.name}: {one.name}"
     assert sorted(found) == sorted(REDUCTIONS)

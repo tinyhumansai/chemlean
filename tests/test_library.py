@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from chemlean import ChemError, Fe, H, He, N, O, exact, law, use
+from chemlean import ChemError, Fe, H, He, N, O, exact, law, library, use
 from chemlean.checker import check_file
 from chemlean.cli import main
 from chemlean.library import LIBRARY, check_once
@@ -57,6 +57,30 @@ def test_each_run_looks_at_every_program_afresh(tmp_path: Path) -> None:
     assert main([str(tmp_path / "top.chem.py")]) == 1
     (tmp_path / "dep.chem.py").write_text("assert 1 == 1\n")
     assert main([str(tmp_path / "top.chem.py")]) == 0
+
+
+def test_a_run_checks_the_library_again_only_if_a_file_of_it_changed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(library, "LIBRARY", tmp_path / "lib")
+    monkeypatch.setattr(library, "_library_files", {})
+    monkeypatch.setattr(library, "_checked", {})
+    (tmp_path / "lib").mkdir()
+    (tmp_path / "lib/dep.chem.py").write_text("print('dep')\nassert 1 == 1\n")
+    (tmp_path / "lib/law.chem.py").write_text(HEADER + "print('law')\nuse('dep')\n")
+    (tmp_path / "top.chem.py").write_text(HEADER + "print('top')\nuse('law')\n")
+
+    def checked() -> list[str]:
+        main([str(tmp_path / "top.chem.py")])
+        return [line for line in capsys.readouterr().out.splitlines() if ":" not in line]
+
+    assert checked() == ["top", "law", "dep"]
+    assert checked() == ["top"]
+    # What uses a program that changed is checked again too, though its own file is the same.
+    (tmp_path / "lib/dep.chem.py").write_text("print('dep')\nassert 1 == 2\n")
+    assert checked() == ["top", "law", "dep"]
+    (tmp_path / "lib/dep.chem.py").unlink()
+    assert checked() == ["top", "law"]
 
 
 def test_a_program_that_cannot_be_read_does_not_stop_the_others(

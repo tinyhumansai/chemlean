@@ -14,8 +14,9 @@ def problems(body: str) -> list[tuple[int, str]]:
     return [(p.line, p.message) for p in check(HEADER + body).problems]
 
 
-def test_the_examples_check(capsys: pytest.CaptureFixture[str]) -> None:
-    assert main([str(EXAMPLES)]) == 0
+def test_the_command_checks_and_starts_examples(capsys: pytest.CaptureFixture[str]) -> None:
+    """The command, on two of them. Every one is checked and started in a test of its own below."""
+    assert main([str(EXAMPLES / f"{name}.chem.py") for name in ("combustion", "redox")]) == 0
     output = capsys.readouterr().out
     assert "combustion.chem.py: ok (3 assertions, 2 theorems)" in output
     assert "C3H8 + 5 O2 -> 3 CO2 + 4 H2O" in output
@@ -246,6 +247,7 @@ def test_claims_do_not_hide_in_main() -> None:
 def test_each_example_starts_from_its_main(path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     """Nothing is shown before it starts, so its `@main` is the one place to look."""
     result = check_file(path)
+    assert result.problems == []
     assert result.main is not None
     assert capsys.readouterr().out == ""
     assert run(result) == []

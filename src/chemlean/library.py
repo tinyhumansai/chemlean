@@ -14,6 +14,8 @@ LIBRARY = _HERE / "lib" if (_HERE / "lib").is_dir() else _HERE.parent / "lib"
 
 _checked: dict[Path, Result] = {}
 _loading: list[Path] = []
+_library_files: dict[Path, bytes] = {}
+"""What the library held when its programs were last looked at afresh."""
 
 
 def _name(path: Path) -> str:
@@ -40,8 +42,18 @@ def check_once(path: Path) -> Result:
 
 
 def forget() -> None:
-    """Drop every result, so that programs which have changed are checked again."""
+    """Drop every result that may be out of date, so that programs which changed are checked again.
+
+    The programs of the library use only each other. So while not one file of it has changed, been
+    added, or been removed, checking them again would only repeat the same work.
+    """
+    global _library_files
+    files = {path.resolve(): path.read_bytes() for path in LIBRARY.rglob(f"*{SUFFIX}")}
+    kept = _checked if files == _library_files else {}
+    _library_files = files
+    stay = {path: result for path, result in kept.items() if path in files}
     _checked.clear()
+    _checked.update(stay)
 
 
 def use(name: str) -> SimpleNamespace:
