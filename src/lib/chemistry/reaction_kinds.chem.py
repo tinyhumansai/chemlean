@@ -173,8 +173,15 @@ def _exchange_step_by_step(exchange, time):
 
 
 def _not_over(exchange, time):
-    """Both are above zero, and at most twice as many exchanges as molecules have happened."""
-    return exchange > 0 * exchange and time > 0 * time and exchange * time <= 2
+    """A rate above zero per second, a time above zero in seconds, and at most 2 exchanges a molecule."""
+    try:
+        return (
+            exchange > 0 * quantity("1 s^-1")
+            and time > 0 * quantity("1 s")
+            and exchange * time <= 2
+        )
+    except ChemError:  # a bare number, or the wrong unit
+        return False
 
 
 @reduction(
