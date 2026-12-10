@@ -508,10 +508,11 @@ def brighter_galaxies_spin_faster_by_a_fourth_power():
     The bounds, with the constant measured, overlap the factor of 3 and do not settle it. At their
     central values the masses over 47 V^4 are 0.93, 1.85, 0.67, 0.67, 1.05, 0.91, 0.65, 0.93 and
     1.07, in the order of the list. These nine are a sample, and not the hardest cases: of the 87
-    galaxies of best quality at 50 km/s or more, 69 are within a factor of 2 and 84 within a factor
-    of 3. The other three are UGC 11914 (0.24), UGC 7399 (0.30), and UGC 7125,
-    which is 8.8 times too heavy: the rule fails for it, even with all the bounds. The bounds include the errors of light and speed, and not that of
-    the distance. A tenfold mass, or a speed below the range, is refused.
+    galaxies of best quality at 50 km/s or more, 69 are within a factor of 2 and 84 within a
+    factor of 3. The other three are UGC 11914 (0.24), UGC 7399 (0.30), and UGC 7125, which is 8.8
+    times too heavy: the rule fails for it, even with all the bounds. The bounds include the
+    errors of light and speed, and not that of the distance. A tenfold mass, or a speed below the
+    range, is refused.
     """
     found = [_galaxy(light, gas, speed) for _, light, gas, speed in _GALAXIES]
     return (
