@@ -51,3 +51,14 @@ def test_rejects_floats() -> None:
 
 def test_is_exported_as_a_type() -> None:
     assert isinstance(I_UNIT, Amplitude)
+
+
+def test_a_quantity_may_come_before_an_amplitude() -> None:
+    half = quantity("0.5 m")
+    path = amplitude(quantity("1 m"), quantity("2 m"))
+    assert half + path == path + half == amplitude(quantity("1.5 m"), quantity("2 m"))
+    assert half - path == amplitude(quantity("-0.5 m"), quantity("-2 m"))
+    with pytest.raises(ChemError, match="cannot add"):
+        half + 0.5
+    with pytest.raises(ChemError, match="cannot subtract"):
+        half - "1 m"

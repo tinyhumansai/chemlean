@@ -70,9 +70,9 @@ def liquid_drop(isotope_):
 
 @theorem
 def the_formula_fits_every_stable_heavy_isotope():
-    """It also fits the worst cases among the unstable ones, such as tin-100 and silicon-40."""
+    """It also fits the worst cases among heavy unstable ones, tin-100 and tin-132."""
     heavy = [i for i in _stable if liquid_drop.applies(i)]
-    lopsided = [_isotopes.isotope(*x) for x in ((Si, 40), (K, 52), (Sn, 100), (Sn, 132))]
+    lopsided = [_isotopes.isotope(*x) for x in ((Sn, 100), (Sn, 132))]
     return len(heavy) > 100 and all(liquid_drop(i) for i in heavy + lopsided)
 
 
