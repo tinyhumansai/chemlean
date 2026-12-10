@@ -106,8 +106,10 @@ def ideal_transformer(
 ):
     """Volts go in proportion to turns, and amp-turns balance, so power in is power out.
 
-    Approximate: the current into the primary differs from the balanced one by the magnetising
-    current, and leakage of flux and the resistance of the wire change the volts a little.
+    This is the ideal transformer: the volts follow the turns exactly, with no leakage of flux
+    and no resistance in the wire. A real one drops some volts, and it is not tested here against
+    one. The amp-turns balance up to the magnetising amp-turns, which the range keeps under a
+    tenth of the primary's.
     """
     volts = agrees(primary_volts * secondary_turns, secondary_volts * primary_turns)
     drift = abs(primary_amps * primary_turns - secondary_amps * secondary_turns)
@@ -210,8 +212,8 @@ def _follow_alternating(voltage, resistance, inductance, capacitance, frequency)
 
     Kirchhoff's voltage law gives the push on the coil: the source less the resistor's drop and
     the capacitor's voltage. Faraday's law ties that push to the rate of change of current. Once
-    the start has died away (fifteen times its slowest time constant), the peak is read from the mean square current
-    over one more whole cycle.
+    the start has died away (fifteen times its slowest time constant), the peak is read from the
+    mean square current over one more whole cycle.
     """
     cut = 200
     while 1 / frequency / cut > min(sqrt(inductance * capacitance), inductance / resistance) / 20:
@@ -574,12 +576,12 @@ def the_lab_currents_follow_the_impedance_up_to_4200_hz():
 
 
 @theorem
-def the_lab_row_at_5400_hz_disagrees_with_the_circuit_in_three_runs():
+def the_lab_row_at_5400_hz_disagrees_with_the_circuit_in_the_runs_with_more_resistance():
     """At 5400 Hz the 20, 50 and 100 ohm runs read 8%, 6% and 4% above the circuit.
 
     The 6 ohm run is 1.6% off there, as at 4200 Hz. With the rounding of the table counted, the
-    20 and 50 ohm runs are off by 11% and 7%, over the 5% that holds elsewhere. In the table the 20 ohm run reads 11.2 mA,
-    above the 10.49 mA of the 6 ohm run, which no series circuit gives at one source voltage.
+    20 and 50 ohm runs are off by 11% and 7%, over the 5% that holds elsewhere.
+    In the table the 20 ohm run reads 11.2 mA, above the 10.49 mA of the 6 ohm run, which no series circuit gives at one source voltage.
     The rows above 5400 Hz, which are not listed here, show the same in those three columns, and
     the last row of the table repeats its first. So this is not one misprint. The table is not
     trusted there, and the disagreement is stated and left in.
