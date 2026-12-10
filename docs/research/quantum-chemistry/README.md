@@ -2,13 +2,13 @@
 
 This review covers the languages, compilers and input formats that people use to compute
 chemistry from first principles: electronic structure (solving for the electrons) and
-molecular dynamics (moving the atoms). It sits beside the other research folders and feeds the
-synthesis in [`docs/research/README.md`](../README.md).
+molecular dynamics (moving the atoms). Its conclusions feed
+[`conclusions.md`](../conclusions.md).
 
-Companion files: [methods and accuracy](methods-and-accuracy.md) (which method answers
-which question, at what cost and accuracy, including learned potentials);
+Companion files: [methods and accuracy](methods-and-accuracy.md) (which method answers which
+question, at what cost and accuracy, including learned potentials);
 [error bounds](error-bounds.md) (what rigorous bounds exist and how Chemlean could keep an
-honest account of error); [other systems](other-systems.md) (shorter accounts of the rest).
+honest account of error); [other systems](other-systems.md) (the rest, in brief).
 
 ## Summary
 
