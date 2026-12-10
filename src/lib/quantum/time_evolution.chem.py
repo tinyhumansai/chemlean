@@ -18,7 +18,11 @@ _half = exact("1/2")
 _NONE = (0,) * 7
 
 MOST_TURNING = 400
-"""The largest energy times time over hbar that is followed. More would take several seconds."""
+"""The most radians that a state is followed for. More would take several seconds.
+
+They are counted as the largest sum of sizes along a row of the energy matrix, times time over hbar.
+No level turns faster than that, and often all of them are slower.
+"""
 
 _LEFT_OUT = exact("1e-25")
 _ZERO = quantity("0")
@@ -42,22 +46,51 @@ def _size(x):
     return sum(abs(part).most for part in _parts(x))
 
 
-def _turning(energy, time, hbar):
-    """The entries of H t / hbar that are not zero, row by row, and a bound on its size.
+def _must_be_matrices(*given):
+    if not all(isinstance(one, _m.Matrix) for one in given):
+        raise ChemError("states and energies are each a `Matrix`, as made by `matrices`")
 
-    No state is made longer by a matrix that equals its own dagger than its largest sum of sizes
-    along a row.
+
+def _must_be_above_zero(hbar):
+    if not hbar > 0 * hbar:
+        raise ChemError(
+            f"hbar is above zero, not {hbar}; to go back in time, use a time below zero"
+        )
+
+
+def _turning(energy, time, hbar):
+    """The middle of what H t / hbar may be, row by row, then how large that is and how far off.
+
+    The middle is made to equal its own dagger, as the true one does. Both sizes are the largest
+    sum along a row: a matrix like these makes no state longer than by that factor. The last answer
+    says whether a measurement is behind any of it.
     """
+    _must_be_matrices(energy)
+    _must_be_above_zero(hbar)
     if not _m.observable(energy):
         raise ChemError("only a matrix equal to its own dagger can be an energy")
     by = time / hbar
-    rows = [
-        [(j, *_parts(x * by)) for j, x in enumerate(row) if not _m.is_zero(x)]
-        for row in energy.rows
-    ]
-    return rows, max(
-        sum((abs(re).most + abs(im).most for _, re, im in row), exact(0)) for row in rows
-    )
+    parts = {
+        (i, j): _parts(x * by)
+        for i, row in enumerate(energy.rows)
+        for j, x in enumerate(row)
+        if not _m.is_zero(x)
+    }
+    if any(x.dimension != _NONE for pair in parts.values() for x in pair):
+        raise ChemError(
+            "energy times time over hbar must be a plain number: with units, give the "
+            "`reduced_planck` of `constants` as hbar"
+        )
+    rows, sizes, gaps = ([[] for _ in energy.rows], *([exact(0)] * energy.shape[0] for _ in "ab"))
+    none = (_ZERO, _ZERO)
+    for i, j in {*parts, *((j, i) for i, j in parts)}:
+        (a, b), (c, d) = parts.get((i, j), none), parts.get((j, i), none)
+        re, im = (a.value + c.value) / 2, (b.value - d.value) / 2
+        rows[i].append((j, re * _ROUND, im * _ROUND))
+        sizes[i] += abs(re) + abs(im)
+        gaps[i] += (a.error + b.error + c.error + d.error) / 2
+    traced = any(x.measured for pair in parts.values() for x in pair)
+    return rows, max(sizes), max(gaps), traced
 
 
 def evolved(state, energy, time, hbar=1):
@@ -68,8 +101,14 @@ def evolved(state, energy, time, hbar=1):
     piece over n + 1. What rounding adds in a piece is known from the bounds of its sums. Errors of
     earlier pieces do not grow, as the true change keeps the length of every state, and so also of
     the gap between two. So all of them are simply added up, and given to each number at the end.
+
+    If the energy or the time has an error, the state is followed for the middle of both. Two
+    energies A and B, times time over hbar, lead to states that are at most as far apart as A - B is
+    large, and never further than twice their length. So an energy of 1.000(1) after 10 radians
+    adds 0.03 to the error, as its bounds are three times the stated uncertainty.
     """
-    rows, size = _turning(energy, time, hbar)
+    _must_be_matrices(state, energy)
+    rows, size, gap, traced = _turning(energy, time, hbar)
     if size > MOST_TURNING:
         raise ChemError(
             f"this state turns by up to {float(size):.4g} radians, and at most {MOST_TURNING} can "
@@ -80,7 +119,9 @@ def evolved(state, energy, time, hbar=1):
     pieces = int(size // 8) + 1
     each = size / pieces
     now = [_parts(x) for (x,) in state.rows]
-    off = sum(re.error + im.error for re, im in now)
+    traced = traced or any(x.measured for pair in now for x in pair)
+    length = sqrt(sum(abs(x).most ** 2 for pair in now for x in pair)).most
+    off = sum(re.error + im.error for re, im in now) + min(gap, 2) * length
     for _ in range(pieces):
         term = [(_centre(re), _centre(im)) for re, im in now]
         total, order = list(term), 0
@@ -97,9 +138,10 @@ def evolved(state, energy, time, hbar=1):
                 break
         off += 2 * ratio * bound + sum(re.error + im.error for re, im in total)
         now = total
-    traced = any(part.measured for row in rows for _, *entry in row for part in entry)
     unknown = Quantity(exact(0), _NONE, off, measured=traced)
-    return _m.column(*(Amplitude(_centre(re) + unknown, _centre(im) + unknown) for re, im in now))
+    after = ([Amplitude(_centre(re) + unknown, _centre(im) + unknown)] for re, im in now)
+    # The energy may link the parts of a system, but does not change which states belong to which.
+    return _m.Matrix(after, (_m.cuts_that_fit(state.cuts[0], energy.cuts[0]), ()))
 
 
 def _row_times(row, state):
@@ -116,6 +158,7 @@ def _row_times(row, state):
 
 def change(energy, time, hbar=1):
     """The matrix exp(-i H t / hbar), which takes every state to what it becomes."""
+    _must_be_matrices(energy)
     size = energy.shape[0]
     columns = [
         evolved(_m.column(*(int(i == k) for i in range(size))), energy, time, hbar)
@@ -131,6 +174,7 @@ def chances(state):
 
 def changing(observable, energy, hbar=1):
     """The observable whose average is the rate of change of this one: i [H, A] / hbar."""
+    _must_be_above_zero(hbar)
     return _m.commutator(energy, observable) * (amplitude(0, 1) / hbar)
 
 
@@ -141,13 +185,18 @@ def averages_change_by_commutators(observable, energy, state, time, hbar):
     The case is compared with the gap between a moment before and a moment after. Such a gap
     differs from the rate by at most a sixth of the moment squared times the third derivative.
     """
-    _, turning = _turning(energy, time, hbar)
+    return _moves_with(observable, changing(observable, energy, hbar), energy, state, time, hbar)
+
+
+def _moves_with(observable, rate_of_it, energy, state, time, hbar):
+    """Whether the average of one observable changes at the rate that another one says."""
+    _, turning, _, _ = _turning(energy, time, hbar)
     moment = exact("1e-8")
     before, now, after = (
         evolved(state, energy, time * (1 + sign * moment), hbar) for sign in (-1, 0, 1)
     )
     gap = _m.average(observable, after) - _m.average(observable, before)
-    rate = _m.average(changing(observable, energy, hbar), now) * time
+    rate = _m.average(rate_of_it, now) * time
     unit = max(sum(_size(x) for x in row) for row in observable.rows)
     missing = Quantity.bounded(exact(0), _NONE, moment**2 * (2 * turning) ** 3 * unit)
     return agrees(gap / (2 * moment) + missing, rate, within=exact("1e-3"))
@@ -183,6 +232,8 @@ _CROWD = 81
 
 def _short_enough(link, spacing, time):
     """At most two lifetimes, below pi / spacing, and over 20 / width; the width is 20 rates."""
+    if not spacing > 0:
+        return False
     width = _CROWD * spacing
     rate = 2 * pi * link**2 / spacing
     return rate * 20 < width and 20 / width < time < pi / spacing and rate * time < 2
@@ -273,6 +324,8 @@ def _sweep_two_levels(link, speed):
         (exact("1/4"), exact(1)),
         (exact("1/2"), exact(1)),
         (exact("1/2"), exact("1/2")),
+        # Next to the edge of the range, where it is furthest off.
+        (exact(1), exact("0.912")),
     ],
     within=exact("0.01"),
 )
@@ -349,6 +402,7 @@ def a_spin_turns_around_its_field():
     energy, time = _z * exact("3/2"), exact("2/3")
     return (
         all(averages_change_by_commutators(a, energy, _sideways, time, 1) for a in (_x, _y))
+        and not _moves_with(_x, _y * 3, energy, _sideways, time, 1)
         and _m.same(changing(_x, energy), _y * -3)
         and stays_the_same(_z, energy)
         and not stays_the_same(_x, energy)
@@ -369,7 +423,11 @@ def the_golden_rule_fails_when_the_crowd_answers():
 
 @theorem
 def the_decay_rate_is_fermis():
-    """`perturbation` states the rule with units. A state per 1 eV means a spacing of 1 eV."""
+    """`perturbation` states the rule with units. A state per 1 eV means a spacing of 1 eV.
+
+    This shows only that the two write the same rule. That the rule is right is what
+    `chance_to_stay` is held against Schroedinger's equation for.
+    """
     electronvolt, hbar = quantity("1 eV"), _constants.reduced_planck
     rate = _perturbation.golden_rule(electronvolt / 2, 1 / electronvolt)
     unit = hbar / electronvolt

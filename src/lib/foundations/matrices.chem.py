@@ -8,6 +8,7 @@ Entries may be exact, with `turn` and `root`, and then everything here is exact 
 """
 
 from functools import cache as _cache
+from itertools import pairwise as _pairwise
 from math import isqrt as _isqrt
 
 from chemlean import *
@@ -95,12 +96,29 @@ def is_zero(x):
     return not x.error and x.value == 0 if isinstance(x, Quantity) else x == 0
 
 
-class Matrix:
-    """A grid of numbers or amplitudes, written row by row."""
+def cuts_that_fit(one, other):
+    """The cuts of both, if they can be in one whole, and an error if not.
 
-    def __init__(self, rows):
+    A cut says how many states all parts before it have together. Each must divide the next.
+    """
+    both = tuple(sorted({*one, *other}))
+    if any(later % earlier for earlier, later in _pairwise(both)):
+        raise ChemError("these were put together from parts in another order, or of other sizes")
+    return both
+
+
+class Matrix:
+    """A grid of numbers or amplitudes, written row by row.
+
+    One made by `together` remembers where one part ends and the next begins, for its rows and for
+    its columns. These are its `cuts`. A system of two and three states and one of three and two
+    both have six, and nothing else could tell them apart. A matrix written by hand has no cuts, and
+    fits any.
+    """
+
+    def __init__(self, rows, cuts=((), ())):
         """Check that the rows are equally long."""
-        self.rows = tuple(tuple(row) for row in rows)
+        self.rows, self.cuts = tuple(tuple(row) for row in rows), cuts
         if not self.rows or len({len(row) for row in self.rows}) != 1:
             raise ChemError("a matrix needs rows of equal length")
 
@@ -113,14 +131,17 @@ class Matrix:
     def dagger(self):
         """Rows and columns swapped, and every phase reversed."""
         return Matrix(
-            [x.conjugate if isinstance(x, Amplitude | Algebraic) else x for x in column]
-            for column in zip(*self.rows, strict=True)
+            (
+                [x.conjugate if isinstance(x, Amplitude | Algebraic) else x for x in column]
+                for column in zip(*self.rows, strict=True)
+            ),
+            self.cuts[::-1],
         )
 
     @property
     def transpose(self):
         """Rows and columns swapped."""
-        return Matrix(zip(*self.rows, strict=True))
+        return Matrix(zip(*self.rows, strict=True), self.cuts[::-1])
 
     @property
     def trace(self):
@@ -131,7 +152,8 @@ class Matrix:
         if not isinstance(other, Matrix) or other.shape != self.shape:
             raise ChemError("only matrices of the same shape can be added")
         pairs = zip(self.rows, other.rows, strict=True)
-        return Matrix([combine(x, y) for x, y in zip(a, b, strict=True)] for a, b in pairs)
+        cuts = tuple(cuts_that_fit(a, b) for a, b in zip(self.cuts, other.cuts, strict=True))
+        return Matrix(([combine(x, y) for x, y in zip(a, b, strict=True)] for a, b in pairs), cuts)
 
     def __add__(self, other):
         return self._with(other, lambda x, y: x + y)
@@ -140,21 +162,25 @@ class Matrix:
         return self._with(other, lambda x, y: x - y)
 
     def __neg__(self):
-        return Matrix([-x for x in row] for row in self.rows)
+        return Matrix(([-x for x in row] for row in self.rows), self.cuts)
 
     def __mul__(self, number):
-        return Matrix([x * number for x in row] for row in self.rows)
+        return Matrix(([x * number for x in row] for row in self.rows), self.cuts)
 
     __rmul__ = __mul__
 
     def __truediv__(self, number):
-        return Matrix([x / number for x in row] for row in self.rows)
+        return Matrix(([x / number for x in row] for row in self.rows), self.cuts)
 
     def __matmul__(self, other):
         if self.shape[1] != other.shape[0]:
             raise ChemError(f"cannot multiply shapes {self.shape} and {other.shape}")
+        cuts_that_fit(self.cuts[1], other.cuts[0])
         columns = tuple(zip(*other.rows, strict=True))
-        return Matrix([_dot(row, column) for column in columns] for row in self.rows)
+        return Matrix(
+            ([_dot(row, column) for column in columns] for row in self.rows),
+            (self.cuts[0], other.cuts[1]),
+        )
 
 
 def _dot(row, column):
@@ -191,8 +217,22 @@ def anticommutator(a, b):
 
 
 def together(a, b):
-    """The same operators on two systems side by side (the tensor product)."""
-    return Matrix([x * y for x in row for y in other] for row in a.rows for other in b.rows)
+    """The same operators on two systems side by side (the tensor product).
+
+    The result remembers where the first system ends and the second begins.
+    """
+
+    def joined(size, before, other, after):
+        found = {*before, size, *(size * cut for cut in after)}
+        return tuple(sorted(found - {1, size * other}))
+
+    return Matrix(
+        ([x * y for x in row for y in other] for row in a.rows for other in b.rows),
+        tuple(
+            joined(size, before, other, after)
+            for size, before, other, after in zip(a.shape, a.cuts, b.shape, b.cuts, strict=True)
+        ),
+    )
 
 
 def _size(x):

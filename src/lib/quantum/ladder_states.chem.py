@@ -26,7 +26,7 @@ _ROUND = Quantity.bounded(exact(1), (0,) * 7, exact("1e-45"))
 
 def quanta(number):
     """The state with exactly this many quanta."""
-    if number < 0:
+    if number < 0 or number % 1:
         raise ChemError(f"there are no states with {number} quanta")
     return {number: turn(0)}
 
@@ -70,16 +70,26 @@ def pushed(state):
     return scaled(added(lowered(state), scaled(raised(state), -1)), -_i * _m.root(1 / 2))
 
 
+def _share_of(state, other, whole):
+    """The overlap of two states, next to the squared length of the one that they come from."""
+    length = (_superposition.overlap(whole, whole) * turn(0)).re
+    if _m.is_zero(length):
+        raise ChemError("nothing is in this state, so there is nothing to measure")
+    return (_superposition.overlap(state, other) * turn(0)).re / length
+
+
 def average(operator, state):
-    """The average result of measuring an operator of this program."""
-    return (_superposition.overlap(state, operator(state)) * turn(0)).re
+    """The average result of measuring an operator of this program.
+
+    The state may have any length, as only its direction says what is found.
+    """
+    return _share_of(state, operator(state), state)
 
 
 def spread_squared(operator, state):
     """The average squared distance of the results from their mean."""
     changed = operator(state)
-    square = (_superposition.overlap(changed, changed) * turn(0)).re
-    return square - average(operator, state) ** 2
+    return _share_of(changed, changed, state) - average(operator, state) ** 2
 
 
 def commuted(first, second, state):
@@ -191,8 +201,19 @@ def place_and_momentum_differ_by_i():
 def no_finite_matrix_can_do_that():
     """The trace of any commutator is zero, and that of the identity is not.
 
-    Cut off after six states, the rule holds for the first five, and the last one pays for it.
+    This is checked for every pair of matrices with a single 1, of up to 3 rows. A commutator treats
+    sums alike, so it holds for all matrices of these sizes. For larger ones the reason is the same
+    (both orders add up the same products), but it is not checked here. Cut off after six states,
+    the rule holds for the first five, and the last one pays for it.
     """
+
+    def single(size, i, j):
+        return _m.Matrix([int((a, b) == (i, j)) for b in range(size)] for a in range(size))
+
+    for size in (1, 2, 3):
+        units = [single(size, i, j) for i in range(size) for j in range(size)]
+        if any(_m.commutator(a, b).trace != 0 for a in units for b in units):
+            return False
     size = 6
     lower = _m.Matrix(
         [_m.root(j) if j == i + 1 else turn(0) * 0 for j in range(size)] for i in range(size)
