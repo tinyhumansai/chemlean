@@ -122,6 +122,12 @@ def cyclopentadiene_adds_to_itself_and_ethylene_alone_does_not():
 
 
 @theorem
+def two_ethylenes_make_cyclobutane_by_two_arrows():
+    """The mechanism lists it; the orbitals below say it is slow, and the measurements that it goes."""
+    return two_plus_two(ethylene, ethylene) == (2 * ethylene >> read_smiles("C1CCC1"),)
+
+
+@theorem
 def chains_close_and_rings_open_by_the_same_arrows():
     """Butadiene and cyclobutene, hexatriene and cyclohexadiene, each turned into the other."""
     return (
