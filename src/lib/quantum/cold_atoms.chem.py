@@ -168,8 +168,8 @@ def critical_temperature(number, frequency):
     0.73 N^(-1/3), which is 3.4% for ten thousand atoms (3.5% by counting).
 
     `within` is that gap at the edge of the range with a little room: 0.035 for 10,000 atoms, and
-    less for more (0.0015 at a hundred million). The counting halves its span ten times, so the answer is known to a part in a
-    thousand: with twice as many halvings it moves by less than 0.0005.
+    less for more (0.0015 at a hundred million). The counting halves its span ten times, so
+    the answer is known to 1 part in 2048: with more halvings it moves by 0.0005 at most.
     """
     _need(frequency=frequency)
     if not isinstance(number, int) or number < 1:
