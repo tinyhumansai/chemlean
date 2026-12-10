@@ -16,8 +16,7 @@ _particles = use("particles")
 _m_e, _m_p = _particles.electron.mass, _particles.proton.mass
 _hydrogen, _isotopes = use("hydrogen"), use("isotopes")
 _expansion, _calculus = use("expansion"), use("calculus")
-_electromagnetism = use("electromagnetism")
-_statistical = use("statistical_mechanics")
+_electromagnetism, _statistical = use("electromagnetism"), use("statistical_mechanics")
 
 _PLANCK = "Planck 2018 results VI, table 2, https://arxiv.org/abs/1807.06209"
 _JET = "Keilhacker et al., JET-P(98)36, https://scipub.euro-fusion.org/wp-content/uploads/2014/11/JETP98036.pdf"
@@ -68,15 +67,13 @@ def _pull_back_a_slab(density):
     place = [(r + gap * (1 + i) / 50) * _ROUND for i, r in enumerate(rest)]
 
     def pushes(place):
-        total = []
-        for i, x in enumerate(place):
-            left = _e * density * x - charge * i
-            right = _e * density * (length - x) - charge * (sheets - 1 - i)
-            total.append(-_e * (left - right) / (2 * _eps) / _m_e)
-        return total
+        left = [_e * density * x - charge * i for i, x in enumerate(place)]
+        right = [
+            _e * density * (length - x) - charge * (sheets - 1 - i) for i, x in enumerate(place)
+        ]
+        return [-_e * (a - b) / (2 * _eps) / _m_e for a, b in zip(left, right, strict=True)]
 
-    speed = [quantity("0 m/s")] * sheets
-    rate = pushes(place)
+    speed, rate = [quantity("0 m/s")] * sheets, pushes(place)
     step, passed = sqrt(gap / 50 / abs(rate[0])) / 40, 0
     while True:
         speed = [v + a * step / 2 for v, a in zip(speed, rate, strict=True)]
@@ -119,8 +116,6 @@ def thermal_density(temperature):
 
 ionization_energy = -_hydrogen.energy(1, _isotopes.isotope(H, 1))
 """What it takes to pull the electron off a hydrogen atom, which is 13.6 eV."""
-
-
 # A free electron has 2 states, a proton 1, and the atom in its ground state 2 (the electron's).
 _WEIGHT = 2 * 1 / len(_hydrogen.states(1))
 
@@ -144,8 +139,7 @@ def _enough_free_electrons(share, density, temperature):
 def saha_equation(share, density, temperature):
     """Electrons times ions over atoms is thermal density times exp(-energy / k T) (Saha).
 
-    Approximate: it holds in equilibrium, which a gas that cools quickly does not reach. The
-    ground state of hydrogen has two states and a free electron two, which cancel.
+    Approximate: it holds in equilibrium, which a gas that cools quickly does not reach.
     """
     ratio = share * share * density / (1 - share)
     return agrees(
@@ -154,16 +148,15 @@ def saha_equation(share, density, temperature):
 
 
 _BARYONS = measured("0.02237(15)", _PLANCK)  # Omega_b h^2, where h is the Hubble rate over 100.
-_BARYONS_MIDDLE = exact("0.02237")
 _HELIUM_SHARE = exact("0.2454")  # Planck 2018 VI: the helium mass fraction from nucleosynthesis.
 _FLAT_AT_UNIT_H = _expansion.critical_density(quantity("100 km/s") / _expansion.megaparsec)
 
 
-def early_hydrogen_density(temperature, baryons=_BARYONS_MIDDLE):
+def early_hydrogen_density(temperature, baryons=exact("0.02237")):
     """Hydrogen atoms and ions per volume when the background glow had this temperature.
 
-    The baryons of today (`baryons` is their share times h squared) thin out as the cube of
-    the size, and the glow cools as one over it. Helium is left out: it is neutral then.
+    Today's baryons (`baryons` is their share times h squared) thin out as the cube of the size,
+    and the glow cools as one over it. Helium is left out: it is neutral then.
     """
     today = (1 - _HELIUM_SHARE) * baryons * _FLAT_AT_UNIT_H / (_m_p + _m_e)
     return today * (temperature / _expansion.background_temperature) ** 3
@@ -173,7 +166,7 @@ def half_ionized_temperature(density_at):
     """The temperature at which Saha's equation leaves half the hydrogen ionized.
 
     `density_at(T)` gives the hydrogen per volume then. The range 2000 K to 6000 K is halved 18
-    times. The shares are taken at their middle values, so the doubt in constants is not carried.
+    times. Shares are taken at their middle values, so the doubt in constants is not carried.
     """
     low, high = quantity("2000 K"), quantity("6000 K")
     for _ in range(18):
@@ -258,8 +251,7 @@ def lawson_criterion(ignites, density, temperature, confinement, reactivity):
     return ignites == (density * temperature * confinement >= needed)
 
 
-# The middle of the JET deuterium-tritium discharge with the most fusion power, pulse 42976 at
-# 13.13 s (Table II). The paper gives some of these with a range and some without.
+# JET deuterium-tritium discharge with the most fusion power, pulse 42976 at 13.13 s (Table II).
 _JET_FIELD = quantity("3.6 T")
 _JET_ELECTRONS, _JET_ELECTRON_TEMPERATURE = quantity("4.1e19 m^-3"), quantity("14 keV")
 _JET_FUEL = measured("3.3(3)e19 m^-3", _JET)
@@ -279,7 +271,6 @@ def a_charge_is_shielded_within_a_seventh_of_a_millimetre_at_the_centre_of_jet()
     reach = debye_length(_JET_ELECTRONS, temperature)
     far, k_e = 3 * reach, _constants.coulomb * _e
     shielded = k_e / far * exp(-3)
-    dense, cold = quantity("1e28 m^-3"), quantity("1000 K")
 
     def cloud(r):
         return k_e * _calculus.exponential(-r / reach)
@@ -294,14 +285,16 @@ def a_charge_is_shielded_within_a_seventh_of_a_millimetre_at_the_centre_of_jet()
         and not debye_shielding(shielded * 20, _e, far, _JET_ELECTRONS, temperature)
         and agrees(_calculus.slope(cloud, far, 2), cloud(far) / reach**2)
         and not agrees(_calculus.slope(bare, far, 2), bare(far) / reach**2)
-        and not debye_shielding.applies(quantity("1 V"), _e, quantity("1 nm"), dense, cold)
+        and not debye_shielding.applies(
+            quantity("1 V"), _e, quantity("1 nm"), quantity("1e28 m^-3"), quantity("1000 K")
+        )
     )
 
 
 @theorem
 def electrons_swing_56_kilorad_per_second_for_each_root_of_a_million_per_cubic_metre():
-    """The NRL formulary has omega = 5.64e4 sqrt(n) per second for n in cm^-3 (Wikipedia, Plasma
-    parameters). That comes from the formula, so it checks constants and units only.
+    """The NRL formulary has omega = 5.64e4 sqrt(n) per second, n in cm^-3 (Wikipedia, Plasma
+    parameters). It comes from the formula, so it checks constants and units only.
 
     The slab pulled back and followed in time gives the same period within 0.01%.
     """
@@ -332,21 +325,21 @@ def waves_below_nine_megahertz_cannot_pass_a_layer_of_a_million_million_electron
 
 @theorem
 def hydrogen_is_a_quarter_ionized_at_20000_kelvin():
-    """Wikipedia (Saha ionization equation) has 0.35 for 2.69e25 atoms per cubic metre, and sets
-    the atom's weight equal to the ion's "as a simple example". That doubles the equation, and
-    gives 0.35 here. (Its 5e-115 at 300 K does not follow: it comes to 5.8e-115 or 4.1e-115.) The atom's ground state has two states, as
-    `hydrogen` counts, and then 0.26 follows. There the Debye sphere has 1.3 electrons: refused.
+    """Wikipedia (Saha ionization equation) has 0.35 for 2.69e25 atoms per cubic metre, with the
+    atom's weight set equal to the ion's "as a simple example". That doubles the equation, and
+    gives 0.35 here. The atom has two ground states, as `hydrogen` counts, and 0.26 follows.
 
-    The thermal wavelength of an electron at 298 K is 4.3179 nm (Wikipedia, Thermal de Broglie
-    wavelength). The Boltzmann factor is that of `statistical_mechanics`.
+    The Debye sphere has 1.3 electrons there: refused. The thermal wavelength of an electron at
+    298 K is 4.3179 nm (Wikipedia, Thermal de Broglie wavelength). The Boltzmann factor is that
+    of `statistical_mechanics`.
     """
     density, hot = quantity("2.69e25 m^-3"), quantity("20000 K")
-    wavelength = quantity("4.3179 nm")
     share = saha_share(density, hot)
     return (
         exact("0.345") < saha_share(density, hot, 2) < exact("0.355")
         and exact("0.26") < share < exact("0.27")
-        and abs(thermal_density(quantity("298 K")) * wavelength**3 - 1) < exact("0.001")
+        and abs(thermal_density(quantity("298 K")) * quantity("4.3179 nm") ** 3 - 1)
+        < exact("0.001")
         and agrees(
             _statistical.boltzmann_ratio(ionization_energy, hot),
             exp(-ionization_energy / (_k * hot)),
@@ -372,32 +365,25 @@ def the_sun_holds_one_atom_in_ten_thousand_ionized_at_its_surface():
 
 
 @theorem
-def hydrogen_in_the_early_universe_is_half_ionized_at_3730_kelvin():
-    """Saha puts half the hydrogen ionized at 3734 K, a redshift of 1369. Planck's baryon density
-    at 3 times its error moves that by under 0.3%."""
-    middle_, spread = _BARYONS.value, _BARYONS.error
-    low = half_ionized_temperature(lambda t: early_hydrogen_density(t, middle_ - spread))
-    mid = half_ionized_temperature(early_hydrogen_density)
-    high = half_ionized_temperature(lambda t: early_hydrogen_density(t, middle_ + spread))
-    return (
-        quantity("3700 K") < mid < quantity("3770 K")
-        and low < mid < high
-        and (high - low) / mid < exact("0.003")
-    )
-
-
-@theorem
 def saha_is_a_quarter_too_hot_for_when_the_universe_became_clear():
-    """Light last scattered at a redshift of 1089.92 +- 0.25 (Planck), or 2973 K, not 3734 K.
+    """Saha puts half the hydrogen ionized at 3734 K, a redshift of 1369, and Planck's baryons at
+    3 times their error move that by under 0.3%. But light last scattered at a redshift of
+    1089.92 +- 0.25 (Planck), or 2973 K.
 
     Saha is off by 26%, and not made to fit. It takes the gas to be in equilibrium, which it was
     not: it stayed ionized longer as it cooled (Peebles, 1968, not tested here). Also, last
     scattering comes with only some of the hydrogen free.
     """
-    cooler = _expansion.background_temperature * (1 + measured("1089.92(25)", _PLANCK))
+    middle_, spread = _BARYONS.value, _BARYONS.error
+    low = half_ionized_temperature(lambda t: early_hydrogen_density(t, middle_ - spread))
     saha = half_ionized_temperature(early_hydrogen_density)
+    high = half_ionized_temperature(lambda t: early_hydrogen_density(t, middle_ + spread))
+    cooler = _expansion.background_temperature * (1 + measured("1089.92(25)", _PLANCK))
     return (
-        quantity("2960 K") < cooler < quantity("2990 K")
+        quantity("3700 K") < saha < quantity("3770 K")
+        and low < saha < high
+        and (high - low) / saha < exact("0.003")
+        and quantity("2960 K") < cooler < quantity("2990 K")
         and exact("0.2") < saha / cooler - 1 < exact("0.3")
         and not agrees(saha, cooler, within=quantity("100 K"))
     )
