@@ -229,10 +229,9 @@ and proposes an order for filling the gaps:
   missing. So are molecules with atoms heavier than oxygen. Heavy atoms would also need
   relativity.
 - **Nuclear forces.** The shell model and the mass formula stand in for them.
-- **Magnets.** Fields, the force on a moving charge, and the magnetism of a spin are here. Magnetic
-  materials, the field of a current of any shape, the torque on a compass, coils in circuits, and
-  alternating current are missing. Nothing in a world with a clock has a charge, so no simulation has
-  an electric or a magnetic force.
+- **Magnets.** Magnets that remember, domains, and neighbours that point in opposite ways are missing.
+  Moving charges push each other only by Coulomb's law, as a magnetic force between two of them needs
+  a field that carries momentum, and no field is followed in time.
 - **Everyday mechanics.** Rubbing friction, and swings that are driven or damped, are missing.
 - **Heat that flows.** Heat carried away by a moving fluid is missing, and so is boiling. When a warmed
   layer starts to churn is a published number here, and not worked out.
@@ -240,9 +239,9 @@ and proposes an order for filling the gaps:
   oxidation numbers, catalysts, rates from barriers, metal complexes, and the spectra of molecules
   are missing. So are the kinds of reactions of organic chemistry.
 - **Quantum information.** Mixed states, lost coherence, and quantum gates are missing.
-- **Matter in bulk.** Electric conduction, bands from a crystal, waves of atoms, semiconductor
-  devices, plasma, glasses, polymers, and the Hall effects are missing, and so is the general theory
-  of phase transitions.
+- **Matter in bulk.** Bands from a crystal, waves of atoms, semiconductor devices, plasma, glasses, and
+  polymers are missing. Order is worked out for spins on a line and a flat sheet only, and not in
+  three dimensions.
 - **Fluids with depth.** Fluid is followed as a flat sheet, so there is no turbulence, and nothing
   that floats pushes back on it.
 - **The early universe.** The making of light nuclei, the background radiation's pattern,
