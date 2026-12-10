@@ -63,7 +63,16 @@ Both slits open, 3000 electrons
 
 ## Use it
 
-You need [uv](https://docs.astral.sh/uv/) and Python 3.11 or later.
+With [uv](https://docs.astral.sh/uv/), this checks a program without installing anything
+first:
+
+```sh
+uvx chemlean water.chem.py
+```
+
+Or install it into a Python 3.11 or later environment with `pip install chemlean`.
+
+To work from a clone of this repository:
 
 ```sh
 uv sync

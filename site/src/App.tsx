@@ -7,7 +7,7 @@ import { Reference } from "@/components/reference"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { headings, slug } from "@/lib/reference"
 
-const CHECK = "uvx --from git+https://github.com/tinyhumansai/chemlean chemlean"
+const CHECK = "uvx chemlean"
 
 const FIRST_PROGRAM = `from chemlean import *
 
