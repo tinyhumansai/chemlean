@@ -249,7 +249,7 @@ def _case(group):
 
 @theorem
 def phenol_gives_its_proton_to_ethoxide_in_dmso():
-    """Arrows make the transfer, and the pKa values put it far forward: 10^11.8, bound 0.6 in the log.
+    """Arrows make the transfer, and the table puts it far forward: 10^11.8, bound 0.6 in the log.
 
     This reads the table. It is not a test of the law, which has no second measurement in DMSO.
     """
@@ -261,7 +261,7 @@ def phenol_gives_its_proton_to_ethoxide_in_dmso():
 
 @theorem
 def ethoxide_takes_a_hydrogen_of_acetone_and_makes_an_enolate():
-    """The mechanism moves three pairs. The table gives 10^3.3, with a bound of 0.6 in the log: above 2, not above 4."""
+    """The mechanism moves three pairs. The table gives 10^3.3, bound 0.6 in the log: 2 to 4."""
     used, formed = in_dmso["acetone"], in_dmso["ethanol"]
     (found,) = transfers(acetone, ethoxide)
     enolate = ion(C(H * 2) - double - C(C(H * 3)) - O(charge=-1))
