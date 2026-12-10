@@ -1,6 +1,7 @@
 """What the programs on qubits and mixed states refuse, and drawing from them."""
 
 import re
+from collections.abc import Callable
 from fractions import Fraction
 from typing import Any
 
@@ -267,7 +268,12 @@ def test_matrices_on_parts_in_another_order_do_not_mix() -> None:
     m = use("matrices")
     *_, whole = two_and_three()
     other = m.together(m.identity(3), m.pauli_x)
-    for combine in (lambda: whole + other, lambda: whole - other, lambda: other @ whole):
+    mixes: list[Callable[[], Any]] = [
+        lambda: whole + other,
+        lambda: whole - other,
+        lambda: other @ whole,
+    ]
+    for combine in mixes:
         with pytest.raises(ChemError, match="in another order"):
             combine()
     # Nothing is known about how a plain matrix is made, so it fits everything.

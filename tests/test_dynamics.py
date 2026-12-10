@@ -1,5 +1,6 @@
 """What the programs on quantum states that change in time refuse, and the bounds they promise."""
 
+from collections.abc import Callable
 from typing import Any
 
 import pytest
@@ -179,16 +180,17 @@ def test_times_to_lose_energy_and_phase_are_above_zero() -> None:
     open_systems, mixed = use("open_systems"), use("mixed_states")
     rho = mixed.from_arrow(exact(1), exact(0), exact(0))
     one = exact(1)
+    calls: list[Callable[[Any], Any]] = [
+        lambda t: open_systems.times_fit(t, one),
+        lambda t: open_systems.times_fit(one, t),
+        lambda t: open_systems.times_fit(t, 5 * t),
+        lambda t: open_systems.phase_time(t, one),
+        lambda t: open_systems.phase_time(one, t),
+        lambda t: open_systems.relaxed(rho, one, t, one),
+        lambda t: open_systems.relaxed(rho, one, one, t),
+    ]
     for bad in (exact(0), exact(-1)):
-        for call in (
-            lambda t: open_systems.times_fit(t, one),
-            lambda t: open_systems.times_fit(one, t),
-            lambda t: open_systems.times_fit(t, 5 * t),
-            lambda t: open_systems.phase_time(t, one),
-            lambda t: open_systems.phase_time(one, t),
-            lambda t: open_systems.relaxed(rho, one, t, one),
-            lambda t: open_systems.relaxed(rho, one, one, t),
-        ):
+        for call in calls:
             with pytest.raises(ChemError, match="above zero"):
                 call(bad)
     with pytest.raises(ChemError, match="cannot run backwards"):
