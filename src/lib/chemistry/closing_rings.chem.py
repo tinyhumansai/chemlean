@@ -584,7 +584,7 @@ def the_turnover_from_heats_and_entropies_meets_the_one_from_two_measured_rates(
     """K = 1 at 1 bar near 850 K from NIST data, and 859 K from the two rates, which no one fitted together.
 
     With the heat capacity left out the first is 883 K, 24 K too high, so the 9 K that is left
-    is a better sign than 24. The ends of the bound on the enthalpy alone move it from 810 to 890,
+    is a better sign than 24. The ends of the bound on the enthalpy alone move it from 817 to 883,
     and the rates agree with that. Not independent in one respect: Benson picked this reverse
     rate partly because it agreed with his own thermodynamics (the page says only the last two of
     five do), and the entropy of butadiene is his.

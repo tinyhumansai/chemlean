@@ -251,10 +251,10 @@ def _swap_fast(first_barrier, second_barrier, difference, swap_barrier, share, t
 @reduction(
     of=_let_two_forms_swap,
     tried=[
-        (60 * _KJ, 60 * _KJ, 4 * _KJ, 50 * _KJ, exact("0.5"), _ROOM),
-        (60 * _KJ, 60 * _KJ, 4 * _KJ, 50 * _KJ, exact("0.99"), _ROOM),
-        (60 * _KJ, 60 * _KJ, 4 * _KJ, 50 * _KJ, exact("0.01"), _ROOM),
-        (60 * _KJ, 55 * _KJ, 3 * _KJ, 46 * _KJ, exact("0.9"), _ROOM),
+        (60 * _KJ, 60 * _KJ, 4 * _KJ, 55 * _KJ, exact("0.5"), _ROOM),
+        (60 * _KJ, 60 * _KJ, 4 * _KJ, 55 * _KJ, exact("0.99"), _ROOM),
+        (60 * _KJ, 60 * _KJ, 4 * _KJ, 55 * _KJ, exact("0.01"), _ROOM),
+        (60 * _KJ, 55 * _KJ, 3 * _KJ, 48 * _KJ, exact("0.9"), _ROOM),
         (60 * _KJ, 70 * _KJ, -2 * _KJ, 48 * _KJ, exact("0.1"), 330 * _K),
     ],
     within=exact("0.05"),
