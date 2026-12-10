@@ -41,7 +41,7 @@
 - over two dozen famous experiments as programs, starting with the double slit
 - molecules drawn with bonds, charges, isotopes, and handedness, and compared as graphs; SMILES
   read and written, and InChI read
-- heats of a few reactions worked out from electrons, 15 to 51 kJ/mol off with the orbitals so far
+- heats of a few reactions worked out from electrons, 4 to 14 kJ/mol off in five of them
 - molecular shapes and bond energies; states of matter; rates and equilibria
 
 ## Next
@@ -49,7 +49,8 @@
 - positions of the atoms in a drawn molecule, with exact coordinates
 - phases such as `(aq)` as part of a species, and hydrates
 - simulations over time that use reaction rates
-- f functions and more orbitals, so that heats of reactions from electrons come within 10 kJ/mol
+- more molecules whose heats of reaction are worked out from electrons, and shapes found instead of
+  measured
 - the rest of astronomy: how stars burn, galaxies and distances, and the first
   minutes of the universe
 - more experiments, each named on the map first

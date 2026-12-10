@@ -90,3 +90,30 @@ def with_more_orbitals(clusters, few, many):
     if few.atoms != many.atoms or few.filled != many.filled:
         raise ChemError("both must be the same molecule, with its atoms in the same places")
     return _clusters.estimate(clusters) + quick(many) - quick(few)
+
+
+_hydrogen = _orbitals.in_pairs(H, H, exact("1.4"), rich=True, leaning=True)
+_water = _orbitals.water("104.5", exact("1.81"))
+
+
+@theorem
+def most_of_the_gain_is_found():
+    """For the two electrons of H2, `coupled_clusters` leaves nothing out. This finds 3/4 to 4/5."""
+    all_of_it = _clusters.Clusters(_hydrogen).energy - _hydrogen.energy
+    return exact("0.75") < (gain(_hydrogen) / all_of_it).value < exact("0.8")
+
+
+@theorem
+def far_molecules_do_not_notice_each_other():
+    """Two molecules of water, 100 Bohr radii apart, gain twice as much as one."""
+    moved = [(atom, (x, y, z + 100)) for atom, (x, y, z) in _water.atoms]
+    both = _orbitals.Molecule([*_water.atoms, *moved])
+    return abs(gain(both) - 2 * gain(_water)) < exact("1e-6")
+
+
+@theorem
+def many_orbitals_that_are_the_same_add_nothing():
+    """The wide set has nothing new for hydrogen, so the careful energy stays as it was."""
+    careful = _clusters.Clusters(_hydrogen)
+    same = _orbitals.in_pairs(H, H, exact("1.4"), wide=True)
+    return agrees(with_more_orbitals(careful, _hydrogen, same), _clusters.estimate(careful))

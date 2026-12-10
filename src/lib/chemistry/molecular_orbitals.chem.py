@@ -165,7 +165,9 @@ class Molecule:
 
         `unpaired` is how many more electrons have spin up than down. `rich` gives each atom
         more orbitals to mix, which costs more time and gives a lower energy. `leaning` adds more
-        to hydrogen, which matters wherever hydrogen changes partners.
+        to hydrogen, which matters wherever hydrogen changes partners. `wide` has all of these and
+        more for carbon, nitrogen, and oxygen: a cloud that reaches far out, two sizes of d, and f.
+        That is 35 functions instead of 15 for each, so carbon dioxide takes over a minute.
 
         It is an error if the electrons do not settle within this many `rounds`. Most take about 10,
         and OH with its bond stretched by a third takes 95. Some never do: with the atoms of CO 3

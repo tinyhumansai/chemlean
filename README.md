@@ -313,9 +313,9 @@ assert abs(from_events - listed) < exact("0.003")
 does this for benzene in about half a minute, and finds how much stronger it is than its bonds.
 
 [`examples/carbon_monoxide_and_steam.chem.py`](https://github.com/tinyhumansai/chemlean/blob/main/examples/carbon_monoxide_and_steam.chem.py)
-works out the heat of a reaction the same way. Average bond energies get its direction wrong, and the
-electrons get it right. Such heats were 15 to 51 kJ/mol off in five reactions, so a small one only
-hints at the direction.
+works out the heat of a reaction the same way. Average bond energies get its direction wrong. The
+electrons find 45 kJ/mol given off, and 40 are measured. Such heats were 4 to 14 kJ/mol off in five
+reactions, so a smaller one only hints at the direction.
 
 Let go of two hydrogen nuclei, and their electrons pull them into a bond that swings. The program is
 told nothing about the bond, and still finds how much slower it swings in heavy hydrogen:

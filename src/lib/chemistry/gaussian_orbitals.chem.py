@@ -257,7 +257,7 @@ class _Pair:
         at most 2 p q / (p + q), or by 1 if that is less, and by the offset plus L. That sharpness
         is below 2 p and below 2 q. So each slope of a charge p can be given a factor 2 p of
         its own, and one of `far`, the offset plus the highest L. Rounding on the way adds less
-        than 30 steps in the same proportion, and the function is off by 256. Four times this
+        than 50 steps in the same proportion, at most 4 for each of up to 12 slopes, and the function is off by 256. Four times this
         bound covers both.
         """
         return sum(x * far**k for k, x in enumerate(self.weights)) >> _MORE - _BITS
@@ -695,6 +695,21 @@ def a_p_orbital_is_the_slope_of_an_s_orbital():
 
 
 @theorem
+def an_f_orbital_is_the_slope_of_a_d_orbital():
+    """Two functions x y e^(-k r^2) a little apart, subtracted, push like x y z, to a millionth."""
+    k, step = exact("0.9"), exact("0.001")
+    other = Shell((exact("0.5"), 1, 2), [exact("0.4")], [1])
+    ends = [Shell((0, 0, side * step), [k], d=[1]) for side in (1, -1)]
+    smooth = Integrals([Shell((0, 0, 0), [k], f=[1]), other], [])
+    rough = Integrals([*ends, other], [])
+    both, lean = _KINDS[3].index((1, 1, 1)), _KINDS[2].index((1, 1, 0))
+    found = smooth.pushes[smooth.pair[both][10]][smooth.pair[10][10]]
+    up, down = (rough.pushes[rough.pair[i + lean][12]][rough.pair[12][12]] for i in (0, 6))
+    slope = exact(up - down) / (2 * step) / sqrt(k)
+    return abs(slope / found - 1) < exact("1e-6")
+
+
+@theorem
 def far_charges_act_from_their_middle():
     """Two clouds 20 Bohr radii apart push each other by 1/20, as if each were a point."""
     k = exact(1)
@@ -706,12 +721,13 @@ def far_charges_act_from_their_middle():
 
 @theorem
 def the_whole_table_is_consistent():
-    """Three nuclei out of line, with s, p, and d functions."""
+    """Three nuclei out of line, with s, p, d, and f functions."""
     shells = [
         Shell((0, 0, 0), [exact("1.1"), exact("0.3")], [1, 1], [1, 2]),
         Shell((exact("1.5"), exact("0.2"), 0), [exact("0.8")], [1], [1]),
         Shell((exact("-0.4"), 1, exact("0.9")), [exact("5.5")], [1]),
         Shell((exact("0.6"), -1, exact("0.2")), [exact("0.8")], d=[1]),
+        Shell((exact("0.3"), exact("0.7"), -1), [exact("1.4")], f=[1]),
     ]
     table = Integrals(shells, [(8, (0, 0, 0)), (1, (1, 0, 0))])
     bound = _read(table, 0).error

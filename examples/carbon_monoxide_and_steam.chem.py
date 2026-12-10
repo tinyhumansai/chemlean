@@ -6,11 +6,10 @@ Carbon monoxide and steam make hydrogen, which is how most of it is produced:
 
 In `strange_mixtures`, bond energies say that this costs energy, so that nothing would happen. But
 carbon dioxide holds its oxygen more tightly than average. Solving the electrons of each molecule
-needs no average, and finds that heat is given off. It takes about two minutes.
+needs no average, and finds that heat is given off. It takes about three minutes.
 
-A caution: the answer is off by 15 kJ/mol here, but `reaction_heats` is off by 50 for ammonia. So
-if nobody had measured this heat of 40, the electrons would make its direction likely, and not
-certain. It also says nothing about speed: without a catalyst, the gases hardly react.
+A caution: the answer is off by 4 kJ/mol here, but `reaction_heats` is off by up to 14 elsewhere. That
+leaves the direction of this heat of 40 in no doubt, but not that of a much smaller one. It also says nothing about speed: without a catalyst, the gases hardly react.
 """
 
 from chemlean import *
@@ -35,16 +34,16 @@ def bonds_get_the_direction_wrong():
 
 @theorem
 def electrons_get_it_right():
-    """Within 17 kJ/mol. The bonds are off by 130."""
-    return from_electrons < none and abs(from_electrons - seen) < quantity("17 kJ/mol")
+    """Within 6 kJ/mol. The bonds are off by 130."""
+    return from_electrons < none and abs(from_electrons - seen) < quantity("6 kJ/mol")
 
 
 # Prints:
 #
 #     CO + H2O -> CO2 + H2
 #        90 kJ/mol  average bonds
-#       -20 kJ/mol  electrons that feel each other on average
-#       -55 kJ/mol  electrons that dodge each other
+#       -17 kJ/mol  electrons that feel each other on average
+#       -45 kJ/mol  electrons that dodge each other
 #       -40 kJ/mol  measured
 #
 @main
