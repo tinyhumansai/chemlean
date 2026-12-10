@@ -28,13 +28,13 @@ _H_AFFINITY = measured("0.754195(18) eV", _NIST) * _constants.avogadro
 
 # Heat of formation of the radical (Tsang 1996), its ionisation energy (photoelectron or
 # photoionisation, as NIST lists it), and the heat of formation of the molecule with one more H.
-# For tert-butyl NIST lists 6.70(3) eV and 6.58(1) eV; 6.64(9) covers both. NIST prints no
+# For tert-butyl NIST lists 6.70(3) eV and 6.58(1) eV; 6.64(4) lies between them, and its bound of three times 0.04 covers both. NIST prints no
 # uncertainty for methane and propene; 0.5 kJ/mol is the size it prints for propane.
 _RADICALS = {
     "methyl": ("147(1)", "9.84(1)", "-74.87(50)"),
     "ethyl": ("119(2)", "8.117(8)", "-84.0(4)"),
     "isopropyl": ("90(2)", "7.37(2)", "-104.7(5)"),
-    "tert-butyl": ("48(3)", "6.64(9)", "-134.2(6)"),
+    "tert-butyl": ("48(3)", "6.64(4)", "-134.2(6)"),
     "allyl": ("171(3)", "8.13(2)", "20.4(5)"),
     "benzyl": ("207(4)", "7.242(6)", "50.1(11)"),
     "tert-amyl": ("28(3)", "6.65(4)", None),
