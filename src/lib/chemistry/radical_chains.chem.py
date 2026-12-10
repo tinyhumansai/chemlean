@@ -352,13 +352,19 @@ def reactivities_from(alkane, shares):
     return {kind: value / each[1] for kind, value in each.items()}
 
 
+def _plain(x):
+    """The middle of a number's bounds, as a plain exact number."""
+    middle = _simulation.middle(x)
+    return getattr(middle, "value", middle)
+
+
 def to_tenths(reactivity):
     """Reactivities as exact numbers, each the middle of its bounds rounded to a tenth.
 
     The bounds of a measured share are not carried on: the law below has a tolerance of its own.
     """
     return {
-        kind: exact(round(_simulation.middle(value) * 10)) / 10
+        kind: exact(round(_plain(value) * 10)) / 10
         for kind, value in reactivity.items()
     }
 
@@ -415,7 +421,7 @@ def propane_and_isobutane_set_the_chlorine_reactivities_and_butane_comes_out_wit
     return (
         reactivity[2] == exact("3.7")
         and reactivity[3] == exact("4.8")
-        and abs(guess[1] - _simulation.middle(_CL_BUTANE[1])) < exact("0.02")
+        and abs(guess[1] - _plain(_CL_BUTANE[1])) < exact("0.02")
         and share_follows_count_times_reactivity(
             _CL_BUTANE[2], butane, 2, reactivity, _ROOM, _ROOM
         )
