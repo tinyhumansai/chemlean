@@ -110,7 +110,9 @@ def cycle_exponent(r, x, length):
     the cycle, and `length` is the number of steps back to it.
     """
     if not 0 < r <= 4:
-        raise ChemError(f"the map keeps its points in 0 to 1 only for r above 0 and up to 4: r is {r}")
+        raise ChemError(
+            f"the map keeps its points in 0 to 1 only for r above 0 and up to 4: r is {r}"
+        )
     if not 0 <= x <= 1:
         raise ChemError(f"a point of the map is from 0 to 1: it is {x}")
     if length < 1 or length != int(length):
@@ -120,7 +122,9 @@ def cycle_exponent(r, x, length):
         slope *= abs(r * (1 - 2 * x))
         x = r * x * (1 - x)
     if slope == 0:
-        raise ChemError("the cycle goes through the top of the map, where the slope is 0, so the log is endless")
+        raise ChemError(
+            "the cycle goes through the top of the map, where the slope is 0, so the log is endless"
+        )
     return log(slope) / length
 
 
@@ -262,7 +266,9 @@ def _state_after(state, time, step):
     if step <= 0:
         raise ChemError(f"the step must be above zero: it is {exact(step) / _P}")
     if step > _LARGEST_STEP:
-        raise ChemError(f"the step must be at most 1/20, or the path is lost: it is {exact(step) / _P}")
+        raise ChemError(
+            f"the step must be at most 1/20, or the path is lost: it is {exact(step) / _P}"
+        )
     if time < 0:
         raise ChemError(f"the time must not be negative: it is {exact(time) / _P}")
     if time // step > _MOST_STEPS:
@@ -288,8 +294,10 @@ def gap_history(first, second, nudge, every, count, step):
 
     The second starts from the same angles with the first larger by `nudge`.
     """
+    if count < 1 or count != int(count):
+        raise ChemError(f"ask for a whole number of times, 1 or more: it is {count}")
     one = (_fixed(first, _P), _fixed(second, _P), 0, 0)
-    other = (_fixed(first + nudge, _P), _fixed(second, _P), 0, 0)
+    other = (_fixed(first, _P) + _fixed(nudge, _P), _fixed(second, _P), 0, 0)
     size, gaps = _fixed(step, _P), []
     for _ in range(count):
         one = _state_after(one, _fixed(every, _P), size)
