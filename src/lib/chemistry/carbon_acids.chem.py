@@ -135,8 +135,7 @@ def _apart(candidates, chosen):
     solvents = {c.solvent for c in candidates}
     if len(solvents) != 1 or chosen not in candidates:
         return False
-    rest = sorted((c for c in candidates if c is not chosen), key=lambda c: c.pka.value)
-    return all(_clear(c.pka - chosen.pka, exact(2)) for c in rest[:1])
+    return all(_clear(c.pka - chosen.pka, exact(2)) for c in candidates if c is not chosen)
 
 
 @law(when=_apart)
@@ -159,8 +158,6 @@ _O_ANION = ion(_ring(C(double - O) - N(H) - O(charge=-1)))
 # Benzoic acids and phenols in water, from Williams's tables, as (meta, para). The first column
 # of each pair is the benzoic acid. Thermodynamic values, except that the table marks 3-CN and
 # 4-NH2 phenols as taken from another source.
-_BENZOIC = {"H": "4.20(1)"}
-_PHENOL = {"H": "9.95(1)"}
 _CASES = {  # substituent, position: (benzoic acid pKa, phenol pKa)
     ("NO2", "meta"): ("3.45", "8.35"),
     ("CN", "meta"): ("3.60", "8.61"),
@@ -182,8 +179,8 @@ _CASES = {  # substituent, position: (benzoic acid pKa, phenol pKa)
     ("Cl", "ortho"): ("2.94", "8.48"),
     ("NO2", "ortho"): ("2.17", "7.23"),
 }
-_BENZOIC_H = measured(_BENZOIC["H"], _WILLIAMS)
-_PHENOL_H = measured(_PHENOL["H"], _WILLIAMS)
+_BENZOIC_H = measured("4.20(1)", _WILLIAMS)
+_PHENOL_H = measured("9.95(1)", _WILLIAMS)
 
 
 def sigma(substituent, position):
@@ -223,3 +220,13 @@ def hammett(log_ratio, rho, sigma_, position, solvent="water"):
     oxygen directly (nitro, cyano, amino, methoxy) breaks it, and so does any ortho group.
     """
     return abs(log_ratio - rho * sigma_) < exact("0.4")
+
+
+@theorem
+def probe():
+    rho = fit_rho(_FIT)
+    print("rho", rho)
+    for k in _CASES:
+        g = abs(phenol_shift(*k) - rho * sigma(*k))
+        print(k, sigma(*k), phenol_shift(*k), g, hammett.applies(phenol_shift(*k), rho, sigma(*k), k[1]))
+    return True
