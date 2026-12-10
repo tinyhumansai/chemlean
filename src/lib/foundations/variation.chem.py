@@ -142,8 +142,17 @@ def mean(h, s, state):
     return summed(h) / summed(s)
 
 
+def _alike(x, y):
+    """Whether two numbers could be equal, given their errors."""
+    gap = x - y
+    return abs(gap.value) <= gap.error if isinstance(gap, Quantity) else not gap
+
+
 def lowest_energy(h, s):
     """The energy of the best mixture of these functions, computed anew for the state found."""
+    for table in (h, s):
+        if not all(_alike(table[i][j], table[j][i]) for i in range(len(h)) for j in range(i)):
+            raise ChemError("these tables must be symmetric: each pair has one energy and overlap")
     steps = [[[whole(x) for x in row] for row in table] for table in (h, s)]
     return mean(h, s, [as_fraction(x) for x in states(*steps)[0][1]])
 

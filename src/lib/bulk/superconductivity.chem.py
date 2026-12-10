@@ -113,6 +113,15 @@ def flow_between(first, second, coupling):
     return 2 * (first.conjugate * change).re
 
 
+def two_junction_current(flux):
+    """The largest current through two equal junctions side by side, as a share of the most.
+
+    The flux between them turns the phase of one against the other, so their currents are
+    sin(x) and sin(x + turn). Their sum is largest where it is 2 |cos(turn / 2)|.
+    """
+    return abs(cos(pi * flux / flux_quantum))
+
+
 _i = amplitude(0, 1)
 
 
@@ -203,13 +212,29 @@ def a_current_flows_without_any_voltage():
 
 @theorem
 def two_junctions_measure_tiny_fields():
-    """The currents of two paths add as amplitudes, so half a flux step stops them both."""
+    """Half a flux step stops the current of both, and a whole one brings it back.
 
-    def largest(flux):
-        turn = phase(2 * pi * flux / flux_quantum)
-        return _superposition.chance([amplitude(1) / 2, turn / 2])
+    The currents add like amplitudes: the square of the largest is the chance for two paths. No
+    start of the phase gives more than the formula, and the best one gives just that.
+    """
 
-    return agrees(largest(flux_quantum / 2), 0) and agrees(largest(flux_quantum), 1)
+    def both(flux, start):
+        return (sin(start) + sin(start + 2 * pi * flux / flux_quantum)) / 2
+
+    def holds(flux):
+        largest, turn = two_junction_current(flux), 2 * pi * flux / flux_quantum
+        starts = [pi * k / 8 + exact("1/100") for k in range(16)]
+        return (
+            agrees(largest**2, _superposition.chance([amplitude(1) / 2, phase(turn) / 2]))
+            and all(abs(both(flux, x)) < largest for x in starts)
+            and agrees(abs(both(flux, (pi - turn) / 2)), largest)
+        )
+
+    return (
+        all(holds(flux_quantum * exact(x)) for x in ("1/10", "1/4", "2/3"))
+        and agrees(two_junction_current(flux_quantum / 2), 0)
+        and agrees(two_junction_current(flux_quantum), 1)
+    )
 
 
 @theorem

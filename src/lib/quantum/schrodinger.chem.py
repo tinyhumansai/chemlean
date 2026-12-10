@@ -37,12 +37,20 @@ def energy_here(psi, potential):
 def stationary(wave, potential, energy, points):
     """A state of definite energy solves the equation at every point. The case names a few.
 
+    Solving it is not enough: the wave must also be zero at any hard wall, as `ends_at_walls`
+    checks, and fade far away where nothing holds it. Waves that do neither exist at any energy.
     `wave` takes one series for each coordinate, and `potential` takes plain numbers.
     """
     return all(
         agrees(energy_here(wave(*_calculus.variables(*at)), potential(*at)), energy)
         for at in points
     )
+
+
+@law
+def ends_at_walls(wave, walls):
+    """A wave is zero at a hard wall, as a particle is never found there. The case names each."""
+    return all(agrees(wave(*_calculus.variables(*at)).value, 0) for at in walls)
 
 
 @law
@@ -279,12 +287,23 @@ def the_harmonic_well_has_equal_steps():
 
 @theorem
 def a_box_holds_sines():
-    """Between walls at 0 and pi, the sine with n bumps has energy n^2 / 2."""
-    return all(
-        stationary(
-            lambda x, n=n: _calculus.sine(n * x), lambda x: 0, exact(n * n) / 2, [(exact("5/7"),)]
-        )
-        for n in (1, 2, 5)
+    """Between walls at 0 and pi, the sine with n bumps has energy n^2 / 2.
+
+    One and a half bumps solve the equation too, but they break off at the far wall.
+    """
+    walls = [(exact(0),), (pi,)]
+
+    def bumps(n):
+        return lambda x: _calculus.sine(n * x)
+
+    def solves(n):
+        return stationary(bumps(n), lambda x: 0, n * n / 2, [(exact("5/7"),)])
+
+    halfway = exact("3/2")
+    return (
+        all(solves(exact(n)) and ends_at_walls(bumps(n), walls) for n in (1, 2, 5))
+        and solves(halfway)
+        and not ends_at_walls(bumps(halfway), walls)
     )
 
 
