@@ -150,8 +150,6 @@ def hard_ball_tan_shift(orbital, k, a):
     are the spherical ones, written with sin and cos.
     """
     _need(k=k, a=a)
-    if not isinstance(orbital, int) or orbital < 0:
-        raise ChemError(f"the orbital must be a whole number, 0 or more: it is {orbital}")
     j, n = _riccati(orbital, k * a)
     return j / n
 

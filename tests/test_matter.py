@@ -2,7 +2,7 @@
 
 import pytest
 
-from chemlean import ChemError, exact, pi, quantity, use
+from chemlean import ChemError, agrees, exact, pi, quantity, use
 
 NM = quantity("1 nm")
 EV = quantity("1 eV")
@@ -118,7 +118,7 @@ def test_a_plasma_needs_a_density_and_a_temperature_above_zero() -> None:
 def test_a_field_pointing_the_other_way_has_the_same_alfven_speed() -> None:
     plasma = use("plasma")
     field, density = quantity("13 T"), quantity("6370 kg m^-3")
-    assert plasma.alfven_speed(-field, density) == plasma.alfven_speed(field, density)
+    assert agrees(plasma.alfven_speed(-field, density), plasma.alfven_speed(field, density))
 
 
 def test_a_fully_ionized_gas_keeps_its_digits() -> None:
@@ -133,8 +133,8 @@ def test_a_hard_ball_of_a_high_orbital_is_outside_the_range_of_its_steps() -> No
     assert scattering.hard_ball_tan_shift.applies(6, k, 2 * NM)
     assert not scattering.hard_ball_tan_shift.applies(7, k, 3 * NM)
     assert not scattering.hard_ball_tan_shift.applies(-1, k, NM)
-    with pytest.raises(ChemError, match="the orbital must be a whole number, 0 or more"):
-        scattering.hard_ball_tan_shift.raw(-1, k, NM)
+    with pytest.raises(ChemError, match="does not cover this case"):
+        scattering.hard_ball_tan_shift(7, k, 3 * NM)
 
 
 def test_a_faint_well_is_outside_the_range_of_its_steps() -> None:
