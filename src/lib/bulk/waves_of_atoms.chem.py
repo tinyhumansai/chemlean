@@ -696,6 +696,7 @@ def a_crystal_of_springs_holds_3r_when_warm_and_the_ranges_are_kept():
     return (
         abs(warm / (3 * _R) - 1) < exact("0.01")
         and not crystal_heat_capacity.applies(mass_, stiffness, spacing, quantity("100 K"))
+        and crystal_heat_capacity.gap(mass_, stiffness, spacing, quantity("100 K")) > exact("0.065")
         and not standing_wave_frequency.applies(quantity("1 g"), stiffness, spacing, 8, 0)
         and not standing_wave_frequency.applies(quantity("1 g"), stiffness, spacing, 8, 5)
         and not standing_wave_frequency.applies(quantity("1 g"), stiffness, spacing, 2, 1)
