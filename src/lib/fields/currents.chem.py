@@ -14,7 +14,7 @@ _mu = _constants.vacuum_permeability
 _magnetism = use("magnetism")
 _maxwell = use("maxwell")
 
-_METRE, _AMPERE, _TESLA = quantity("1 m"), quantity("1 A"), quantity("1 T")
+_AMPERE = quantity("1 A")
 
 
 def _size(v):
@@ -125,7 +125,7 @@ def _add_up_a_loop(current, radius, height):
         (_AMPERE, quantity("10 cm"), quantity("7 cm")),
         (quantity("3 A"), quantity("2 m"), quantity("5 m")),
     ],
-    within=exact("0.001"),
+    within=exact("1e-6"),
 )
 def field_on_loop_axis(current, radius, height):
     """On the axis of a loop the field points along it: mu I R^2 / (2 (R^2 + z^2)^(3/2))."""
@@ -221,7 +221,7 @@ def _add_up_forces_on_a_loop(current, radius, field):
             (quantity("0.5 T"), quantity("0.2 T"), quantity("-1 T")),
         ),
     ],
-    within=exact("0.001"),
+    within=exact("1e-6"),
 )
 def turning_of_loop_about_y(current, radius, field):
     """A flat loop in the xy plane turns about y as its moment crossed with the field says."""
@@ -360,7 +360,7 @@ def a_published_helmholtz_pair_gives_the_field_that_the_pieces_add_up_to():
 
 @theorem
 def the_field_between_helmholtz_coils_is_flat_and_not_for_other_gaps():
-    """A quarter radius off the middle it changes by under 0.5%; with a gap of two radii, over 5%."""
+    """A quarter radius off the middle it moves by under 0.5%; with a gap of two radii, by over 5%."""
     radius = quantity("10 cm")
     flat, dip = {}, {}
     for gap, seen in ((radius, flat), (2 * radius, dip)):
@@ -489,4 +489,18 @@ def a_moment_along_the_field_feels_no_torque():
     none = (quantity("0 N m"),) * 3
     return magnetic_torque(none, along, field) and not magnetic_torque(
         (quantity("0 N m"), quantity("0 N m"), quantity("3e-7 N m")), along, field
+    )
+
+
+@theorem
+def a_moment_opposed_to_the_field_has_the_most_energy():
+    size, field = quantity("0.01 A m^2"), quantity("30 uT")
+    zero = quantity("0 A m^2")
+    against = (-size, zero, zero)
+    push = (field, quantity("0 T"), quantity("0 T"))
+    high, low = size * field, -size * field
+    return (
+        magnetic_energy(high, against, push)
+        and not magnetic_energy(low, against, push)
+        and not magnetic_energy(2 * high, against, push)
     )

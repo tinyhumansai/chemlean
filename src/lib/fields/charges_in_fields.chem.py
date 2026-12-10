@@ -413,12 +413,11 @@ def at_low_speed_the_relativistic_period_is_the_slow_one():
 def a_charge_that_also_moves_along_the_field_winds_a_helix():
     """Along the field it keeps its speed. Across, it goes out one diameter and comes back."""
     field, across, along = quantity("1 T"), quantity("1e5 m/s"), quantity("5e4 m/s")
-    period = cyclotron_period(_proton, _e, field, across)
     tick = _proton / (_e * field) / 40
     pushed = pushed_by(magnetic=(_tesla0, _tesla0, field))
     here = _scene("q", _proton, _e, across, along, field, tick).let(moves, pushed)
-    widest, ticks = 0 * _metre, int(period / tick) + 1
-    for _ in range(ticks):
+    widest = 0 * _metre
+    for _ in range(260):
         here = here.after(tick)
         widest = max(
             widest, sqrt(here.q.place[0] ** 2 + here.q.place[1] ** 2), key=lambda x: x.value
