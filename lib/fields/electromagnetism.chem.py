@@ -82,7 +82,12 @@ _wave = plane_wave(quantity("100 V/m"), quantity("500 nm"))
 @theorem
 def light_is_a_wave_in_these_fields():
     """The measured strengths of electricity and magnetism give the speed of light."""
-    return wave_obeys_maxwell(_wave) and agrees(1 / sqrt(_eps * _mu), _c)
+    cycles = _wave.turning / (2 * pi)
+    return (
+        wave_obeys_maxwell(_wave)
+        and agrees(1 / sqrt(_eps * _mu), _c)
+        and agrees(cycles * quantity("500 nm"), _c)
+    )
 
 
 @theorem
@@ -123,4 +128,14 @@ def sunlight_pushes_with_under_5_micropascals():
 def a_growing_flux_drives_a_current_against_it():
     return faraday_law(quantity("-2 V"), quantity("2 Wb/s")) and no_magnetic_charge(
         quantity("3 Wb") - quantity("3 Wb")
+    )
+
+
+@theorem
+def a_filling_capacitor_acts_like_a_current():
+    """No charge crosses the gap, but its growing field makes the same magnetic field."""
+    current, none = quantity("1 A"), quantity("0 A")
+    around = _mu * current
+    return ampere_maxwell_law(around, current, quantity("0 V m/s")) and ampere_maxwell_law(
+        around, none, current / _eps
     )

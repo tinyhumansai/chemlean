@@ -120,3 +120,12 @@ def a_level_holds_twice_n_squared_electrons():
 @theorem
 def the_second_s_state_cannot_fall_by_one_photon():
     return allowed_transition((2, 1, 0), (1, 0, 0)) and not allowed_transition((2, 0, 0), (1, 0, 0))
+
+
+@theorem
+def a_helium_ion_holds_its_electron_four_times_as_tightly():
+    """Two protons count squared. Measured: 54.418 eV."""
+    helium = _isotopes.isotope(He, 4)
+    return abs(-energy(1, helium) - quantity("54.418 eV")) < quantity("0.003 eV") and agrees(
+        energy(2, helium) * 4, energy(1, helium)
+    )

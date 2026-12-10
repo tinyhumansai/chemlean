@@ -124,4 +124,13 @@ def no_fixed_answers_go_beyond_two():
 @theorem
 def entangled_spins_break_the_local_limit():
     total = chsh(lambda a, b: correlation(singlet, a, b), *_best)
-    return not local_limit(total) and quantum_limit(total)
+    return not local_limit(total) and quantum_limit(total) and agrees(abs(total), 2 * sqrt(2))
+
+
+@theorem
+def both_limits_are_sharp():
+    return (
+        local_limit(exact(-2))
+        and not local_limit(exact("2.001"))
+        and not quantum_limit(exact("2.829"))
+    )

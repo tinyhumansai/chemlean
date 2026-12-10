@@ -116,3 +116,14 @@ def leaving_earth_takes_about_11_2_kilometres_per_second():
 def kepler_does_not_cover_orbits_beside_a_black_hole():
     size = 10 * sun.pull / _c**2
     return not kepler_third.applies(orbit_period(size, sun.pull), size, sun.pull)
+
+
+@theorem
+def the_ellipse_has_the_right_ends():
+    path = mercury_orbit
+    near, far = distance_at(path, 0 * pi), distance_at(path, pi)
+    return (
+        agrees(near, path.half_length * (1 - path.eccentricity))
+        and agrees(near + far, 2 * path.half_length)
+        and near < distance_at(path, pi / 2) < far
+    )

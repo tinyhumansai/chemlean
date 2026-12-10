@@ -136,3 +136,14 @@ def nitrogen_cannot_be_liquid_in_a_room():
         critical,
         nitrogen,
     ) and abs(critical - quantity("126.2 K")) < quantity("0.1 K")
+
+
+@theorem
+def the_critical_point_follows_from_size_and_attraction():
+    """There, a mole fills three times the size of its molecules, at a pressure of a / 27 b^2."""
+    size, attraction = carbon_dioxide.size, carbon_dioxide.attraction
+    one = quantity("1 mol")
+    pressure = real_pressure(
+        3 * size * one, one, critical_temperature(carbon_dioxide), carbon_dioxide
+    )
+    return agrees(pressure, attraction / (27 * size**2))

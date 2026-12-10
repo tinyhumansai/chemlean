@@ -165,3 +165,14 @@ def boiling_takes_far_more_heat_than_warming():
     return latent_heat(boil, sample, quantity("40656 J/mol") / quantity("18.015 g/mol")) and (
         5 * warm < boil < 6 * warm
     )
+
+
+@theorem
+def fuels_and_solvents_are_what_we_know_them_as():
+    """Methane is a gas, and ethanol and benzene are liquids. Benzene freezes on a cold day."""
+    ethanol, benzene = C * 2 + H * 6 + O, C * 6 + H * 6
+    return (
+        state(C + H * 4) == gas
+        and state(ethanol) == state(benzene) == liquid
+        and state(benzene, quantity("273 K")) == solid
+    )

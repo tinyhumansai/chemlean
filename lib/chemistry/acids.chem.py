@@ -134,3 +134,14 @@ def a_buffer_resists_acid():
         and before - after < exact("0.1")
         and agrees(ph(added), 2)
     )
+
+
+@theorem
+def ten_times_more_base_adds_one_to_the_ph():
+    """At equal amounts, the pH is the pK of the acid, here 4.745."""
+    equal = buffer_ph(acetic_constant, _tenth, _tenth)
+    return (
+        agrees(buffer_ph(acetic_constant, _tenth, 10 * _tenth), equal + 1)
+        and abs(equal - exact("4.745")) < exact("0.001")
+        and agrees(ph(hydrogen_at(equal)), equal)
+    )

@@ -115,3 +115,22 @@ def tunnelling_falls_steeply_with_thickness():
     thin = tunnelling_chance(energy, height, quantity("0.5 nm"), _electron.mass)
     thick = tunnelling_chance(energy, height, quantity("0.6 nm"), _electron.mass)
     return 9 < thin / thick < 11
+
+
+@theorem
+def the_lowest_level_crowds_the_middle():
+    """The middle half of the box holds the particle 82% of the time: 1/2 + 1/pi."""
+    width = _nanometre
+    return agrees(chance_in_box(1, width, width / 4, 3 * width / 4), exact("1/2") + 1 / pi)
+
+
+@theorem
+def tunnelling_has_the_right_limits():
+    """No barrier stops nothing. A thick one lets through 16 (E/V) (1 - E/V) exp(-2 k d)."""
+    height, thick, mass_ = quantity("8 eV"), quantity("2 nm"), _electron.mass
+    low = height / 4
+    decay = sqrt(2 * mass_ * (height - low)) / _hbar
+    opaque = 3 * exp(-2 * decay * thick)
+    return agrees(tunnelling_chance(low, height, 0 * thick, mass_), 1) and (
+        abs(tunnelling_chance(low, height, thick, mass_) / opaque - 1) < exact("1e-9")
+    )

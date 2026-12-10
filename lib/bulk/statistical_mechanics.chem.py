@@ -156,3 +156,19 @@ def adding_up_all_wavelengths_gives_stefan_boltzmann():
     widths = [quantity("100 nm") * exp((i + exact("1/2")) * step) for i in range(slices)]
     total = sum(blackbody(wavelength, hot) * wavelength * step for wavelength in widths)
     return abs(total / (_constants.stefan_boltzmann * hot**4) - 1) < exact("0.0001")
+
+
+@theorem
+def the_speeds_add_up_and_average_out():
+    """Add slices of 10 m/s up to 4000 m/s, which hardly any molecule exceeds."""
+    step = quantity("10 m/s")
+    speeds = [(i + exact("1/2")) * step for i in range(400)]
+    chances = [speed_density(speed, _nitrogen, _room) * step for speed in speeds]
+    average = sum(s * c for s, c in zip(speeds, chances, strict=True))
+    square = sum(s**2 * c for s, c in zip(speeds, chances, strict=True))
+    tiny = exact("1e-6")
+    return (
+        abs(sum(chances) - 1) < tiny
+        and abs(average / mean_speed(_nitrogen, _room) - 1) < exact("0.0001")
+        and abs(square / mean_square_speed(_nitrogen, _room) - 1) < tiny
+    )

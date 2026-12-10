@@ -114,7 +114,7 @@ def a_turning_charge_obeys_newton():
 @theorem
 def a_coil_turns_motion_into_voltage():
     return induction(
-        quantity("-5 V"), 100, quantity("0 Wb"), quantity("0.01 Wb"), quantity("0.2 s")
+        quantity("-5 V"), 100, quantity("0.02 Wb"), quantity("0.03 Wb"), quantity("0.2 s")
     )
 
 

@@ -159,3 +159,42 @@ def noble_gases_have_full_shells():
 @theorem
 def carbon_has_four_outer_electrons_and_oxygen_six():
     return valence_electrons(C) == 4 and valence_electrons(O) == 6 and period(O) == 2
+
+
+def _written(atom):
+    """The subshells outside the last noble gas, such as "3d5 4s1"."""
+    filled = configuration(atom)
+    inner = [c for c in (Ar, Kr, Xe, Rn) if c.number < _isotopes.atomic_number(atom)][-1]
+    outside = {
+        shell: number for shell, number in filled.items() if shell not in configuration(inner)
+    }
+    return " ".join(f"{n}{'spdf'[k]}{number}" for (n, k), number in sorted(outside.items()))
+
+
+@theorem
+def every_exception_matches_the_published_table():
+    """Copied from the table at pubchem.ncbi.nlm.nih.gov/periodic-table."""
+    published = {
+        Cr: "3d5 4s1",
+        Cu: "3d10 4s1",
+        Nb: "4d4 5s1",
+        Mo: "4d5 5s1",
+        Ru: "4d7 5s1",
+        Rh: "4d8 5s1",
+        Pd: "4d10",
+        Ag: "4d10 5s1",
+        La: "5d1 6s2",
+        Ce: "4f1 5d1 6s2",
+        Gd: "4f7 5d1 6s2",
+        Pt: "4f14 5d9 6s1",
+        Au: "4f14 5d10 6s1",
+        Ac: "6d1 7s2",
+        Th: "6d2 7s2",
+        Pa: "5f2 6d1 7s2",
+        U: "5f3 6d1 7s2",
+        Np: "5f4 6d1 7s2",
+        Cm: "5f7 6d1 7s2",
+    }
+    return len(published) == len(_MOVED) and all(
+        _written(atom) == text and not filling_rule(atom) for atom, text in published.items()
+    )

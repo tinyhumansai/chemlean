@@ -120,7 +120,8 @@ def metals_have_the_density_their_crystals_imply():
 def bragg_comes_from_adding_amplitudes():
     """At the Bragg angle ten layers reflect a hundred times as strongly as one."""
     spacing = quantity("282 pm")
-    angle, wavelength = pi / 6, spacing
+    angle = pi / 4
+    wavelength = spacing * sqrt(2)
     beside = angle + exact("0.05")
     return (
         bragg(1, wavelength, spacing, angle)
@@ -178,4 +179,12 @@ def silicon_is_dark_and_diamond_is_clear():
 @theorem
 def warm_silicon_conducts_better():
     """Metals do the opposite."""
-    return carriers(_silicon_gap, quantity("400 K")) > 100 * carriers(_silicon_gap, _room)
+    cold, hot = carriers(_silicon_gap, _room), carriers(_silicon_gap, quantity("400 K"))
+    half_gap = exp(-_silicon_gap / (2 * _k * _room))
+    return hot > 100 * cold and abs(cold / half_gap - 1) < exact("1e-9")
+
+
+@theorem
+def table_salt_weighs_2_16_grams_per_cubic_centimetre():
+    density = crystal_density(Na + Cl, rock_salt, quantity("5.64e-10 m"))
+    return abs(density - quantity("2.16 g cm^-3")) < quantity("0.01 g cm^-3")

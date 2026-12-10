@@ -151,3 +151,15 @@ def two_slits_are_bright_and_dark_where_paths_agree_or_cancel():
 def a_good_eye_can_tell_apart_headlights_at_7_kilometres():
     """Headlights 1.5 m apart, and a pupil 4 mm wide."""
     return quantity("1.5 m") / quantity("7 km") > sharpest_angle(_green, quantity("4 mm"))
+
+
+@theorem
+def light_bends_towards_the_denser_side():
+    """From 45 to 30 degrees, when the index rises by the square root of two."""
+    return snell(_air, pi / 4, sqrt(2), pi / 6) and not snell(sqrt(2), pi / 4, _air, pi / 6)
+
+
+@theorem
+def one_slit_fades_to_four_over_pi_squared_halfway_to_dark():
+    brightness = one_slit_brightness(_green, pi / 6, _green)
+    return agrees(brightness, 4 / pi**2)

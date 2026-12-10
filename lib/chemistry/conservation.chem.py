@@ -65,3 +65,11 @@ def protons_and_electrons_only_change_places():
         and _interactions.baryon_number_is_conserved(before, after)
         and _interactions.lepton_number_is_conserved(before, after)
     )
+
+
+@theorem
+def neutralizing_an_acid_moves_charge_but_not_protons():
+    """H+ has no electron, and OH- has one more than its protons."""
+    join = reaction(ion(H, 1) + ion(O + H, -1) >> _water)
+    before, after = _pieces(join.reactants), _pieces(join.products)
+    return before == after and len(before) == 20

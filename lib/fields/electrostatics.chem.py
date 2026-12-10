@@ -117,3 +117,13 @@ def alpha_particles_stop_outside_the_gold_nucleus():
     from centre to edge."""
     nearest = closest_approach(2 * _e, 79 * _e, quantity("5 MeV"))
     return abs(nearest - quantity("45.5 fm")) < quantity("0.1 fm")
+
+
+@theorem
+def a_positive_charge_pushes_away_from_itself():
+    charge_at = (_nanometre, _nothing, _nothing)
+    beyond, before = (2 * _nanometre, _nothing, _nothing), (_nothing, _nothing, _nothing)
+    expected = force(_e, _e, _nanometre) / _e
+    return agrees(field([(_e, charge_at)], beyond)[0], expected) and agrees(
+        field([(_e, charge_at)], before)[0], -expected
+    )

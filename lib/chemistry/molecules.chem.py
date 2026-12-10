@@ -169,3 +169,31 @@ def carbon_dioxide_is_bound_more_tightly_than_average():
     broken = [(4, C, H, 1), (2, O, O, 2)]
     formed = [(2, C, O, 2), (4, O, H, 1)]
     return not bonds_give_the_heat(quantity("-802.6 kJ/mol"), broken, formed)
+
+
+@theorem
+def shapes_match_those_measured():
+    """Textbook examples, one for each number of bonds and lone pairs."""
+    examples = {
+        "trigonal planar": compound(B, F, F, F),
+        "bent": compound(S, (O, 2), (O, 2)),
+        "trigonal pyramidal": _ammonia,
+        "trigonal bipyramidal": compound(P, *[Cl] * 5),
+        "seesaw": compound(S, *[F] * 4),
+        "T-shaped": compound(Cl, *[F] * 3),
+        "linear": compound(Xe, F, F),
+        "octahedral": compound(S, *[F] * 6),
+        "square pyramidal": compound(Br, *[F] * 5),
+        "square planar": compound(Xe, *[F] * 4),
+    }
+    return all(shape(found) == name for name, found in examples.items())
+
+
+@theorem
+def making_ammonia_and_hydrogen_chloride_follows_from_bonds():
+    """Two molecules of each. Formation takes -45.94 and -92.31 kJ/mol (CODATA)."""
+    ammonia = [(1, N, N, 3), (3, H, H, 1)], [(6, N, H, 1)]
+    chloride = [(1, H, H, 1), (1, Cl, Cl, 1)], [(2, H, Cl, 1)]
+    return bonds_give_the_heat(2 * quantity("-45.94 kJ/mol"), *ammonia) and bonds_give_the_heat(
+        2 * quantity("-92.31 kJ/mol"), *chloride
+    )

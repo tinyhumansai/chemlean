@@ -94,7 +94,8 @@ def side_by_side_resistors_split_the_current():
 def resistors_spend_exactly_what_the_supply_gives():
     current, supply = quantity("2 A"), quantity("10 V")
     parts = [quantity("1 ohm"), quantity("4 ohm")]
-    return power(supply, current) == sum(power(current * r, current) for r in parts)
+    spent = sum(power(current * r, current) for r in parts)
+    return power(supply, current) == spent == quantity("20 W")
 
 
 @theorem

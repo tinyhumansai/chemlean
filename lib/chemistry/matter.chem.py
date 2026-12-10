@@ -45,3 +45,11 @@ def isotopes_give_the_mass_of_water():
     """Average the isotopes of each element, as `isotopes` does."""
     average = 2 * _isotopes.average_weight(H) + _isotopes.average_weight(O)
     return abs(average * quantity("1 g/mol") - molar_mass(_water)) < quantity("0.001 g/mol")
+
+
+@theorem
+def water_holds_twice_as_many_hydrogen_atoms_as_molecules():
+    """A mole of water holds 2.016 g of hydrogen, in 6.022e23 molecules."""
+    return definite_proportions(H, _water, quantity("2.016 g"), quantity("18.015 g")) and (
+        particles(moles(_water, quantity("18.015 g"))) == exact("6.02214076e23")
+    )

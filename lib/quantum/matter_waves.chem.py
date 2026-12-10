@@ -124,3 +124,39 @@ def an_electron_in_an_atom_cannot_sit_still():
 def a_free_electron_spreads_within_femtoseconds():
     start = quantity("0.1 nm")
     return spread_after(start, _electron.mass, quantity("1 fs")) > 5 * start
+
+
+@theorem
+def the_wavelength_undoes_the_momentum():
+    push = quantity("1e-24 kg m/s")
+    return de_broglie(wavelength(push), push) and not de_broglie(wavelength(push), 2 * push)
+
+
+@theorem
+def halfway_to_the_dark_line_an_opening_gives_four_over_pi_squared():
+    """That is what `optics` finds for light, where the waves are summed exactly.
+
+    Finer strips must agree with coarser ones, within the error that each one states.
+    """
+    size, width, distance = quantity("50 pm"), quantity("62 nm"), quantity("1 m")
+    place = (quantity("10 nm"), width, quantity("10 nm") + distance * size / (2 * width))
+    coarse = opening_amplitude(*place, distance, size)
+    fine = opening_amplitude(*place, distance, size, strips=160)
+    return (
+        agrees(coarse.re, fine.re)
+        and agrees(coarse.im, fine.im)
+        and abs(fine.probability - 4 / pi**2) < exact("0.001")
+    )
+
+
+@theorem
+def the_smoothest_packet_just_meets_the_limit():
+    """After a long time it is as wide as its spread in speed has carried it."""
+    start, time = quantity("0.1 nm"), quantity("1 ns")
+    push = _constants.reduced_planck / (2 * start)
+    carried = push / _electron.mass * time
+    return (
+        uncertainty(start, push)
+        and not uncertainty(start, push * exact("0.999"))
+        and abs(spread_after(start, _electron.mass, time) / carried - 1) < exact("1e-9")
+    )

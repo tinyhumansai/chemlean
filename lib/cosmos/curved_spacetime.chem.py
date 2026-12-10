@@ -160,8 +160,10 @@ def the_orbit_of_mercury_turns_43_arcseconds_per_century():
 def the_weak_formula_matches_the_exact_path():
     path = _orbits.mercury_orbit
     exact_turn = turn_from_geodesic(_sun.pull, path)
-    return orbits_turn(exact_turn, _sun.pull, path) and agrees(
-        turn_from_geodesic(0 * _sun.pull, path), 0
+    return (
+        orbits_turn(exact_turn, _sun.pull, path)
+        and abs(exact_turn / turn_per_orbit(_sun.pull, path) - 1) < exact("1e-6")
+        and agrees(turn_from_geodesic(0 * _sun.pull, path), 0)
     )
 
 
@@ -169,3 +171,24 @@ def the_weak_formula_matches_the_exact_path():
 def near_a_black_hole_the_weak_formulas_do_not_apply():
     close = 10 * schwarzschild_radius(_sun.pull)
     return not light_bends.applies(exact(0), _sun.pull, close)
+
+
+@theorem
+def light_seems_slower_near_a_mass():
+    """Light always has a zero interval. Seen from far away, its steps shrink near the mass."""
+    edge, time, none = schwarzschild_radius(_sun.pull), quantity("1 ns"), quantity("0 m")
+    step = _c * time
+    # At twice the radius of a black hole, the factor is a half.
+    outward = interval(_sun.pull, 2 * edge, time, step / 2, none)
+    sideways = interval(_sun.pull, 2 * edge, time, none, step / sqrt(2))
+    return agrees(outward, quantity("0 m^2")) and agrees(sideways, quantity("0 m^2"))
+
+
+@theorem
+def a_satellite_clock_feels_both_gravity_and_speed():
+    """In a circular orbit the two effects of `spacetime` and gravity combine."""
+    close = 10 * schwarzschild_radius(_sun.pull)
+    still = clock_rate(_sun.pull, close)
+    # The speed that someone standing still beside the orbit measures.
+    speed = sqrt(_sun.pull / close) / still
+    return agrees(orbiting_clock_rate(_sun.pull, close), still / _spacetime.gamma(speed))
