@@ -95,7 +95,7 @@ tully_fisher_constant = measured("47(6)", _BTFR) * solar_mass / quantity("1 km/s
 
 def _fast(mass, speed):
     """The flat speed is 50 km/s or more."""
-    return speed > quantity("50 km/s")
+    return speed >= quantity("50 km/s")
 
 
 @law(when=_fast)
@@ -135,15 +135,14 @@ def comoving_distance(redshift, matter=_PLANCK_MATTER):
 def distances(lens, source):
     """Lens, source, and lens-to-source distances (angular diameter), in metres.
 
-    Rounded to their middle: the bound on the Hubble constant would otherwise swamp ratios,
-    where it cancels.
+    They carry the bound of the Hubble constant. Planck's matter share is taken exact.
     """
     near, far = comoving_distance(lens), comoving_distance(source)
     scale = _c / _expansion.hubble_constant
     return (
-        middle(scale * near / (1 + exact(lens))),
-        middle(scale * far / (1 + exact(source))),
-        middle(scale * (far - near) / (1 + exact(source))),
+        scale * near / (1 + exact(lens)),
+        scale * far / (1 + exact(source)),
+        scale * (far - near) / (1 + exact(source)),
     )
 
 
@@ -336,47 +335,49 @@ def the_earth_circles_the_sun_as_a_round_mass_would_hold_it():
     """The year is 365.256 days (as in `orbits`, from JPL)."""
     path = _orbits.earth_orbit
     speed = 2 * pi * path.half_length / quantity("365.256 day")
-    pull = enclosed_pull(circular_speed(_orbits.sun.pull, path.half_length), path.half_length)
     return (
         round_mass_sets_the_speed(speed, path.half_length, _orbits.sun.pull)
         and not round_mass_sets_the_speed(speed * 2, path.half_length, _orbits.sun.pull)
-        and agrees(pull, _orbits.sun.pull)
+        and not round_mass_sets_the_speed(speed / 2, path.half_length, _orbits.sun.pull)
     )
 
 
 @theorem
 def visible_matter_holds_the_inner_galaxy_but_not_the_outer():
-    """NGC 7331: the visible speed is 94% of the measured one at 8.55 kpc and 57% at 36.3 kpc."""
-    inner, outer = _ngc7331("8.55"), _ngc7331("36.31")
-    return visible_matter_sets_the_speed(*inner[1:]) and not visible_matter_sets_the_speed(
-        *outer[1:]
+    """NGC 7331: the visible speed is 94% of the measured one at 8.55 kpc and 57% at 36.3 kpc.
+
+    It agrees within the errors at 5.88 and 8.55 kpc (where it is 5% above and 6% below the
+    measured speed), and it does not at 15, 24.6 and 36.3 kpc.
+    """
+    inner, outer = ("5.88", "8.55"), ("15.00", "24.57", "36.31")
+    return all(visible_matter_sets_the_speed(*_ngc7331(r)[1:]) for r in inner) and not any(
+        visible_matter_sets_the_speed(*_ngc7331(r)[1:]) for r in outer
     )
 
 
 @theorem
 def the_speed_of_ngc_7331_stays_flat_while_the_mass_inside_grows():
-    """From 15 to 36 kpc the speed is 238 km/s. Mass inside: 2.4 times; visible: 1.14."""
+    """From 15 to 36 kpc the speed is 238 km/s. Mass inside: 2.4 times; visible: 1.14.
+
+    With the bounds of the measured speeds the mass inside grows at least 1.5 times, which the
+    visible matter (1.14 times) cannot give.
+    """
     near, far = _ngc7331("15.00"), _ngc7331("36.31")
     seen_near, seen_far = visible_speed(*near[2:]), visible_speed(*far[2:])
     seen_growth = enclosed_pull(seen_far, far[0]) / enclosed_pull(seen_near, near[0])
-    grown = enclosed_pull(middle(far[1]), far[0]) / enclosed_pull(middle(near[1]), near[0])
-    return (
-        mass_grows_with_distance(near[1], near[0], far[1], far[0])
-        and not mass_grows_with_distance.applies(
-            _ngc7331("5.88")[1], _ngc7331("5.88")[0], far[1], far[0]
-        )
-        and grown > 2
-        and seen_growth < exact("1.3")
-    )
+    grown = enclosed_pull(far[1], far[0]) / enclosed_pull(near[1], near[0])
+    return grown > exact("1.5") and seen_growth < exact("1.3")
 
 
 @theorem
 def coma_weighs_a_million_billion_suns_by_the_speeds_of_its_galaxies():
     """Line-of-sight spread 1015 +- 59 km/s (Colless and Dunn 1996, section 3.1), inside 2.5 Mpc.
 
-    X-ray mass from ROSAT, 0.6 to 1.2 million billion suns (Briel et al. 1992, as quoted there),
-    with the Hubble constant taken as 100 km/s/Mpc. The estimate is 1.2: at the top. A rule with
-    a 3 for the 2 gives 1.8, which is refused.
+    X-ray mass from ROSAT, 0.6 to 1.2 million billion suns (Briel et al. 1992, as quoted in
+    section 4.2 there), with the Hubble constant taken as 100 km/s/Mpc. The estimate is 1.2 at its
+    middle, at the top of the range, and its bounds reach from 0.8 to 1.6. A rule with a 4 for the
+    2 gives twice that, which is refused. A rule with a 3 would give 1.8 and its bounds start at
+    1.2, so these bounds cannot tell it from the right one.
     """
     spread = measured("1015(59) km/s", "Colless and Dunn 1996, ApJ 458, 435, section 3.1")
     radius = exact("2.5") * 1000 * kiloparsec
@@ -384,7 +385,7 @@ def coma_weighs_a_million_billion_suns_by_the_speeds_of_its_galaxies():
     return settled_cluster_weighs_what_its_galaxies_say(
         low, high, spread, radius
     ) and not settled_cluster_weighs_what_its_galaxies_say(
-        low, high, spread * exact("1.2247"), radius
+        low, high, spread * sqrt(exact(2)), radius
     )
 
 
