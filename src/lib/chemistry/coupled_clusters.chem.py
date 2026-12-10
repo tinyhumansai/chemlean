@@ -27,7 +27,9 @@ from itertools import permutations as _permutations
 
 from chemlean import *
 
+_bonds = use("covalent_bonds")
 _correlation = use("electron_correlation")
+_molecules = use("molecules")
 _orbitals = use("molecular_orbitals")
 _tensors = use("tensors")
 _sums, _Table, _ONE = _tensors.sums, _tensors.Table, _tensors.ONE
@@ -74,7 +76,7 @@ class Clusters:
         o, v = self.full, self.empty
         self.singles = _Table((v, o), [0] * (v * o))
         self.doubles = _Table((v, o, v, o), [0] * (v * o) ** 2)
-        self._solve(rounds, round((close or exact("1e-8")) * _ONE))
+        self._solve(rounds, round((close or exact("1e-7")) * _ONE))
         self.energy = self.core + self._worth()
 
     def _ranges(self, kinds):
@@ -301,3 +303,186 @@ def _best(tried, changes):
     shares = _Table((len(tried),), [round(row[-1] / whole * _ONE) for row in rows])
     table = _Table((len(tried), len(tried[0])), [x for one in tried for x in one])
     return _sums("k, kx -> x", shares, table).entries
+
+
+def estimate(clusters):
+    """The energy with what three electrons gain at once. Not a bound."""
+    return clusters.energy + clusters.triples()
+
+
+def largest(clusters):
+    """The largest amount with which two electrons leave their orbitals."""
+    return exact(max(map(abs, clusters.doubles.entries))) / _ONE
+
+
+def _fair_start(clusters, plain, lowest):
+    """No two electrons leave their orbitals with an amount over 1/4, as in bonds at rest."""
+    return largest(clusters) <= exact("0.25")
+
+
+@law(when=_fair_start)
+def dodging_is_found(clusters, plain, lowest):
+    """Approximate: of the energy that electrons gain by dodging, all but 5% is found.
+
+    `plain` is the energy with one orbital for each pair, and `lowest` the one with every
+    arrangement, both from the same orbitals.
+    """
+    return abs(estimate(clusters) - lowest) < (plain - lowest) / 20
+
+
+_length = exact("2.074353")
+_nitrogen = _orbitals.in_pairs(N, N, _length)
+_water = _orbitals.water("104.478", exact("1.80998"))
+_water_clusters = Clusters(_water)
+
+
+def _moved(state, i, a):
+    """The state with one electron taken from i and put in a, for arrangements as whole numbers."""
+    found = {}
+    for arrangement, weight in state.items():
+        if arrangement >> i & 1 and not arrangement >> a & 1:
+            low, high = min(i, a), max(i, a)
+            passed = (arrangement >> low + 1 & (1 << high - low - 1) - 1).bit_count()
+            found[arrangement ^ 1 << i ^ 1 << a] = -weight if passed & 1 else weight
+    return found
+
+
+def _written_out(clusters):
+    """The state e^T of the first arrangement, as the weight of every arrangement in it."""
+    o, v = clusters.full, clusters.empty
+    n, first = o + v, (1 << o) - 1 | (1 << o) - 1 << o + v
+    moves = [
+        (v * o * (a * o + i) + b * o + j, i + s, o + a + s, j + r, o + b + r)
+        for a in range(v)
+        for i in range(o)
+        for b in range(v)
+        for j in range(o)
+        for s in (0, n)
+        for r in (0, n)
+    ]
+    state, term, power = {first: _ONE}, {first: _ONE}, 0
+    while term:
+        power, sums = power + 1, {}
+        for k, amount in enumerate(clusters.singles.entries):
+            for s in (0, n):
+                for new, x in _moved(term, k % o + s, o + k // o + s).items():
+                    sums[new] = sums.get(new, 0) + 2 * x * amount
+        for k, i, a, j, b in moves:
+            for new, x in _moved(_moved(term, j, b), i, a).items():
+                sums[new] = sums.get(new, 0) + x * clusters.doubles.entries[k]
+        term = {new: x // (2 * power * _ONE) for new, x in sums.items()}
+        term = {new: x for new, x in term.items() if x}
+        for new, x in term.items():
+            state[new] = state.get(new, 0) + x
+    return first, state
+
+
+@theorem
+def the_equations_are_those_of_the_state():
+    """For water, e^T is written out, and H applied to it with the rules for arrangements.
+
+    Seen from each arrangement with up to two electrons moved, the result is the energy times
+    e^T. This uses none of the equations that were solved.
+    """
+    first, state = _written_out(_water_clusters)
+    n = _water_clusters.full + _water_clusters.empty
+    rules = _correlation.Mixture(
+        _correlation.Orbitals(_water, 1), (_water_clusters.full,) * 2, exact(1)
+    )
+    energy = (_water_clusters.energy - _water_clusters.core).value
+    half, worst, seen = (1 << n) - 1, exact(0), 0
+    for one in state:
+        # The first arrangement, and those with one or two electrons moved.
+        if (one ^ first).bit_count() <= 4 and (one & half).bit_count() == first.bit_count() // 2:
+            pulled = sum(rules.between(one, two) * x for two, x in state.items())
+            off = exact(pulled) / 2**64 - energy * state[one]
+            worst, seen = max(worst, abs(off) / _ONE), seen + 1
+    return seen > 50 and worst < exact("1e-6")
+
+
+@theorem
+def two_electrons_are_solved_exactly():
+    """In H2 no more than two can dodge, so nothing is missing, and triples add nothing."""
+    distance = exact("1.4")
+    table = _bonds.integrals(distance)
+    model = thing("H2", integrals=table, fields=[table.energies] * 2, filled=(1, 1))
+    found = Clusters(model, inner=0)
+    return (
+        abs(found.energy - _bonds.two_electrons(distance)) < exact("1e-6") and found.triples() == 0
+    )
+
+
+@theorem
+def nearly_everything_is_found():
+    """In water and nitrogen, compared with every arrangement. Three at once matter in nitrogen."""
+    every = [_correlation.correlated(x, exact("1e-6")).energy for x in (_water, _nitrogen)]
+    nitrogen = Clusters(_nitrogen)
+    return (
+        dodging_is_found(_water_clusters, _water.energy, every[0])
+        and dodging_is_found(nitrogen, _nitrogen.energy, every[1])
+        and abs(estimate(nitrogen) - every[1]) < exact("0.6") * abs(nitrogen.energy - every[1])
+    )
+
+
+@theorem
+def far_molecules_do_not_notice_each_other():
+    """Two molecules of water, 200 Bohr radii apart, have twice the energy of one."""
+    here = _water.atoms
+    both = _orbitals.Molecule(here + [(atom, (x, y + 200, z)) for atom, (x, y, z) in here])
+    return abs(estimate(Clusters(both)) - 2 * estimate(_water_clusters)) < exact("1e-6")
+
+
+@theorem
+def it_is_no_bound_for_torn_molecules():
+    """Nitrogen at 3.5 Bohr radii: the energy is below that of every arrangement together.
+
+    Its bonds are half broken, so no one arrangement is a fair start, and the law says so.
+    `electron_correlation` pulls it apart correctly.
+    """
+    torn = _orbitals.in_pairs(N, N, exact("3.5"))
+    clusters, every = Clusters(torn), _correlation.correlated(torn, exact("1e-5"))
+    return clusters.energy < every.energy - exact("0.03") and (
+        not dodging_is_found.applies(clusters, torn.energy, every.energy)
+    )
+
+
+@theorem
+def both_ways_to_count_agree():
+    """With richer orbitals, the two estimates differ by less than 0.003 hartrees.
+
+    They leave out different things. The bonds of nitrogen and water come out within 15%, and
+    three electrons at once give over 25 kJ/mol of the one in nitrogen.
+    """
+    nitrogen, water_ = Clusters(_correlation.rich_nitrogen), Clusters(_correlation.rich_water)
+    found = [estimate(x) for x in (nitrogen, water_)]
+    mixed = [
+        _correlation.estimate(x) for x in (_correlation.mixed_nitrogen, _correlation.mixed_water)
+    ]
+    parts = [
+        2 * _correlation.nitrogen_atom,
+        _correlation.oxygen_atom + 2 * _correlation.hydrogen_atom,
+    ]
+    bonds = [(x - y) * _correlation.kilojoules for x, y in zip(parts, found, strict=True)]
+    return (
+        all(abs(x - y) < exact("0.003") for x, y in zip(found, mixed, strict=True))
+        and _correlation.gives_the_bond(bonds[0], _molecules.bond_energy(N, N, 3))
+        and _correlation.gives_the_bond(bonds[1], 2 * _molecules.bond_energy(O, H))
+        and (nitrogen.energy - found[0]) * _correlation.kilojoules > quantity("25 kJ/mol")
+    )
+
+
+@theorem
+def what_makes_no_sense_is_refused():
+    """Unpaired electrons, no empty orbitals, and equations that are given too few rounds."""
+    cases = [
+        lambda: Clusters(_orbitals.Molecule([(N, (0, 0, 0))], unpaired=3)),
+        lambda: Clusters(_orbitals.Molecule([(He, (0, 0, 0))])),
+        lambda: Clusters(_water, rounds=2),
+    ]
+    for case in cases:
+        try:
+            case()
+        except ChemError:
+            continue
+        return False
+    return True

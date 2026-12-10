@@ -236,6 +236,13 @@ class Mixture:
         after = one ^ (1 << i) ^ (1 << a)
         return value * self._sign(one, i, a) * self._sign(after, j, b)
 
+    def between(self, one, two):
+        """The energy between any two arrangements, in steps of 2^-64."""
+        apart = (one ^ two).bit_count()
+        if not apart:
+            return self._own(one)
+        return self._between(one, two) if apart <= 4 else 0
+
     # --- The search, which may be rough ---
 
     def _moves(self, i, j):
@@ -434,14 +441,14 @@ def gives_the_bond(found, measured_):
     return exact("0.85") < found / measured_ < 1
 
 
-_kilojoules = hartree * _constants.avogadro
+kilojoules = hartree * _constants.avogadro
 
 # Nitrogen and water at their measured shapes, as in `molecular_orbitals`.
 _length = exact("2.074353")
 _nitrogen = _orbitals.in_pairs(N, N, _length)
-_rich_nitrogen = _orbitals.in_pairs(N, N, _length, rich=True)
+rich_nitrogen = _orbitals.in_pairs(N, N, _length, rich=True)
 _side, _up = exact("1.430901"), exact("1.108351")
-_rich_water = _orbitals.Molecule(
+rich_water = _orbitals.Molecule(
     [(O, (0, 0, 0)), (H, (_side, 0, _up)), (H, (-_side, 0, _up))], rich=True
 )
 
@@ -452,9 +459,9 @@ def _alone(atom, unpaired, rich=True):
     return estimate(correlated(found, exact("0.001")))
 
 
-_hydrogen_atom, _nitrogen_atom, _oxygen_atom = _alone(H, 1), _alone(N, 3), _alone(O, 2)
-_mixed_nitrogen = correlated(_rich_nitrogen, exact("0.003"))
-_mixed_water = correlated(_rich_water, exact("0.003"))
+hydrogen_atom, nitrogen_atom, oxygen_atom = _alone(H, 1), _alone(N, 3), _alone(O, 2)
+mixed_nitrogen = correlated(rich_nitrogen, exact("0.003"))
+mixed_water = correlated(rich_water, exact("0.003"))
 
 
 @theorem
@@ -472,9 +479,7 @@ def dodging_triples_the_bond_of_nitrogen():
     """From the same few orbitals, the bond grows from under 1/5 to over 1/2 of what is measured."""
     mixture = correlated(_nitrogen, exact("1e-5"))
     parts = 2 * _orbitals.alone(N, 3)
-    before, after = (
-        (parts - energy) * _kilojoules for energy in (_nitrogen.energy, mixture.energy)
-    )
+    before, after = ((parts - energy) * kilojoules for energy in (_nitrogen.energy, mixture.energy))
     whole_bond = _molecules.bond_energy(N, N, 3)
     return (
         mixing_never_hurts(mixture, _nitrogen)
@@ -491,9 +496,9 @@ def more_orbitals_give_most_of_the_bond():
     Without counting how electrons dodge, the same orbitals give half of it for nitrogen.
     """
     atom = _orbitals.Molecule([(N, (0, 0, 0))], unpaired=3, rich=True)
-    plain = (2 * atom.energy - _rich_nitrogen.energy) * _kilojoules
-    nitrogen = (2 * _nitrogen_atom - estimate(_mixed_nitrogen)) * _kilojoules
-    water_ = (_oxygen_atom + 2 * _hydrogen_atom - estimate(_mixed_water)) * _kilojoules
+    plain = (2 * atom.energy - rich_nitrogen.energy) * kilojoules
+    nitrogen = (2 * nitrogen_atom - estimate(mixed_nitrogen)) * kilojoules
+    water_ = (oxygen_atom + 2 * hydrogen_atom - estimate(mixed_water)) * kilojoules
     return (
         plain < _molecules.bond_energy(N, N, 3) / 2
         and gives_the_bond(nitrogen, _molecules.bond_energy(N, N, 3))
@@ -505,15 +510,15 @@ def more_orbitals_give_most_of_the_bond():
 def few_arrangements_matter():
     """Nitrogen has ten billion ways to place its outer electrons. Under 3000 are used."""
     ways = _identical.arrangements(5, 28, fermions=True) ** 2
-    return ways > 9 * 10**9 and len(_mixed_nitrogen.arrangements) < 3000
+    return ways > 9 * 10**9 and len(mixed_nitrogen.arrangements) < 3000
 
 
 @theorem
 def what_is_left_out_is_found_again():
     """A finer search finds lower energies, and less is left out. The sum stays the same."""
-    finer = correlated(_rich_water, exact("0.0015"))
-    both = [estimate(x) for x in (_mixed_water, finer)]
-    return finer.energy < _mixed_water.energy and abs(both[0] - both[1]) < exact("0.001")
+    finer = correlated(rich_water, exact("0.0015"))
+    both = [estimate(x) for x in (mixed_water, finer)]
+    return finer.energy < mixed_water.energy and abs(both[0] - both[1]) < exact("0.001")
 
 
 @theorem
