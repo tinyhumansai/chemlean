@@ -424,14 +424,25 @@ def report():
     print("processor hours", sum(int(r["seconds"]) for r in rows) / 3600)
     kinds = Counter()
     for r in bound:
-        # Compare the two at the time when the answer was given, or the steps ran out.
-        early = r["guess_leaver"] != "" and float(r["guess_time"]) <= float(r["time"])
-        guess = r["guess_leaver"] if early else ""
-        kind = (r["verdict"], "same" if guess == r["leaver"] else "differs")
-        kinds[kind] += 1
-        if kind[1] == "differs":
+        kind = compare(r)
+        kinds[r["verdict"] + (" (endless)" if r["reason"] == ENDLESS else ""), kind] += 1
+        if kind == "differs":
             print("differs:", *(f"{k}={r[k]}" for k in COLUMNS if k not in ("reason", "seconds")))
-    print(kinds)
+    print("the proposal next to the answer, after the same steps", kinds)
+
+
+def compare(row):
+    """Whether the proposal says the same as the answer, after the same number of steps.
+
+    `fate` looks for a fate after every 8 steps only, and the proposal always, so up to 8 steps of
+    delay are not a difference.
+    """
+    guess, steps = row["guess_leaver"], int(row["steps"])
+    if row["verdict"] == "thrown out":
+        same = guess == row["leaver"] and abs(int(row["guess_steps"]) - steps) <= 8
+    else:
+        same = guess == "" or int(row["guess_steps"]) > steps - 8
+    return "same" if same else "differs"
 
 
 def main():
