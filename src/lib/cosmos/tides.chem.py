@@ -63,7 +63,7 @@ def _near_minus_far(pull, distance, radius):
         (sun.pull, _au, earth_radius),
         (earth.pull, moon_distance, middle(_moon_radius)),
         (_orbits.jupiter.pull, middle(_io_distance), middle(_io_radius)),
-        (earth.pull, 20 * earth_radius, earth_radius),
+        (earth.pull, 20 * middle(earth_radius), middle(earth_radius)),
     ],
     within=exact("0.01"),
 )
