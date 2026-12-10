@@ -38,6 +38,15 @@
     "flies_apart_or_collides"
    ]
   },
+  "Mirror.lean": {
+   "fingerprint": "a284583cb594fed8c537a3d43f810327d89fe67a96a46cc697b7bd1af0db98a1",
+   "theorems": [
+    "far_out_is_connected",
+    "inside_is_bounded",
+    "a_fence_holds",
+    "the_share_is_far_from_fractions"
+   ]
+  },
   "Stopping.lean": {
    "fingerprint": "fcbe65bd7c92a72575ba440429ce6b624e74c5f15f8a6f8914f1e942b0126c75",
    "theorems": [
@@ -74,7 +83,7 @@
    ]
   },
   "Together.lean": {
-   "fingerprint": "46971fc8ae40d0c782fa2a3aa19c430a2243f38f542f435a15f189082898a930",
+   "fingerprint": "42b04c4b4fda3e0ecd8680356bc554a4824cb7a678c8812e70db16ec08313ffc",
    "theorems": [
     "Newton.mono",
     "smooth_force_one_motion",
@@ -100,15 +109,40 @@
     "the_spin_stays",
     "turning_energy_has_a_floor",
     "areaSq_nonneg",
-    "Accepted.spin_pos",
+    "spinSq_pos",
     "the_energy_has_a_floor",
+    "the_energy_is_high_up_close",
     "Accepted.bounds",
     "Newton.accepted",
     "mirrored_bodies_stay_together",
     "never_gets_close",
+    "a_motion_goes_on",
+    "mirrored_bodies_keep_apart",
     "mirrored_bodies_move_for_ever",
+    "a_mirrored_pair_never_parts",
+    "a_third_at_rest_in_the_middle_stays",
     "stays_together_is_right",
-    "an_accepted_start"
+    "an_accepted_start",
+    "Newton.moved",
+    "Newton.later",
+    "Newton.backwards",
+    "same_shape_same_motion",
+    "a_motion_that_repeats_stays",
+    "a_swing_that_comes_to_rest_stays",
+    "a_row_that_comes_back_stays",
+    "two_zeros_at_once",
+    "motions_from_near_starts_are_near",
+    "some_swing_comes_to_rest",
+    "a_lively_swing_stays",
+    "the_spin_stays_in_every_plane",
+    "areaSq_is_sizeSq",
+    "a_pair_has_to_spin",
+    "the_energy_is_at_least_that_of_a_pair",
+    "one_is_near",
+    "none_is_too_near",
+    "held_bounds",
+    "held_bodies_stay_together",
+    "one_start_with_no_mirror_stays"
    ]
   }
  }
