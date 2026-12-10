@@ -24,7 +24,7 @@ def surface_energy(tension, area):
 
 
 def capillary_length(tension, density, gravity=_g):
-    """The size above which gravity beats surface tension: the square root of tension over weight."""
+    """The size above which gravity beats surface tension: sqrt(tension / (density g))."""
     return sqrt(tension / (density * gravity))
 
 
@@ -263,7 +263,7 @@ def _add_a_shell(tension, molar_volume, radius, temperature):
     within=exact("1/10000"),
 )
 def drop_vapour_ratio(tension, molar_volume, radius, temperature):
-    """The vapour pressure over a drop, against that over a plain surface: exp(2 tension Vm / (r R T)).
+    """The vapour pressure over a drop, against a plain surface: exp(2 tension Vm / (r R T)).
 
     Small drops have more vapour over them, so they lose to large ones.
     """
@@ -329,10 +329,12 @@ def stretching_a_film_takes_in_heat():
     area, work = quantity("1 m^2"), water_tension_20 * quantity("1 m^2")
     slope = (water_tension_100 - water_tension_20) / (_hot - _cold)
     heat = -_cold * slope * area
-    energy = work + heat
-    gained = _thermodynamics.first_law(energy, heat, work)
-    flows = _thermodynamics.second_law(heat / _cold, -heat / _cold)
-    return gained and flows and heat > quantity("0 J")
+    energy = (water_tension_20 - _cold * slope) * area
+    # The first law needs exact sums, so it is given the middle values of these bounded numbers
+    # (the bounds are checked below by `agrees`).
+    gained = _thermodynamics.first_law(energy.value, heat.value, work.value)
+    flows = _thermodynamics.second_law(heat.value / _cold, -heat.value / _cold)
+    return gained and flows and agrees(energy, work + heat) and heat > quantity("0 J")
 
 
 @theorem

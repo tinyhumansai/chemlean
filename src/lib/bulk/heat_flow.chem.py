@@ -140,9 +140,13 @@ def rod_middle(amplitude, length, rate, time):
     return amplitude * exp(-(pi**2) * rate * time / length**2)
 
 
-def _near(*case):
+def _near(now, start, surroundings, *rest):
     """The body is within a thirtieth of its surroundings' absolute temperature of them."""
-    start, surroundings = case[-5:-3] if len(case) == 5 else case[:2]
+    return abs(start - surroundings) * 30 <= surroundings
+
+
+def _close(start, surroundings, *rest):
+    """The lump is within a thirtieth of its surroundings' absolute temperature of them."""
     return abs(start - surroundings) * 30 <= surroundings
 
 
@@ -174,7 +178,7 @@ def _lump(start, time, capacity="100 J/K"):
 
 @reduction(
     of=_let_a_lump_glow,
-    when=_near,
+    when=_close,
     tried=[
         _lump(quantity("310 K"), quantity("600 s")),
         _lump(quantity("296 K"), quantity("5000 s"), "500 J/K"),
