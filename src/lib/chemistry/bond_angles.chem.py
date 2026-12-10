@@ -272,7 +272,7 @@ def crowded_lone_pairs_are_refused():
 
 @theorem
 def the_formula_gives_the_angles_of_perfect_shapes():
-    """A line, a flat triangle, and a tetrahedron, whose angle is twice that with tangent sqrt(2)."""
+    """A line, a flat triangle, and a tetrahedron, with twice the angle of tangent sqrt(2)."""
     tetrahedral = 2 * _calculus.arctangent(sqrt(exact(2))) / _degree
     return (
         bond_angle(C, ((O, 2), (O, 2))) == 180

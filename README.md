@@ -197,6 +197,17 @@ swing = nuclei.dodging_waves((O, 16), (H, 1), unpaired=1)
 assert abs(swing / measured_waves - 1) < exact("0.04")
 ```
 
+Molecules find their shape as well. Put the nuclei of ammonia down unevenly, and their electrons push
+them into a low pyramid. Chemists get nearly the same angle by counting pairs of electrons, and
+Chemlean holds that formula against the nuclei:
+
+```python
+shapes = use("bond_angles")
+simulated = shapes.bond_angle.raw(N, (H, H, H))  # 104 degrees, and 106.7 when measured
+counted = shapes.bond_angle(N, (H, H, H))  # 109.5 degrees, over 100 times faster
+assert abs(counted / simulated - 1) < exact("0.06")
+```
+
 A plain `assert` is a unit test. Every false line is reported:
 
 ```python

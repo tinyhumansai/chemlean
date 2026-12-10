@@ -255,3 +255,59 @@ def test_the_spacing_of_the_lengths_hardly_changes_a_bond() -> None:
         other = spring(H, H, spacing=exact(spacing))
         assert abs(other[0] / length - 1) < exact("0.002")
         assert abs(other[1] / stiffness - 1) < exact("0.01")
+
+
+def test_an_angle_is_refused_where_lone_pairs_are_crowded_or_nothing_is_known() -> None:
+    angles = use("bond_angles").bond_angle
+    for case in ((N, (H, (O, 2))), (N, (H, H), -1), (S, (H, H)), (O, (H, H, H, H), 2)):
+        with pytest.raises(ChemError, match="no lone pair is by a double bond"):
+            angles(*case)
+    with pytest.raises(ChemError, match="C cannot have 2 bonds and 0 unpaired electrons"):
+        angles(C, (H, H))
+
+
+def test_nuclei_settle_only_around_a_centre_with_an_angle() -> None:
+    settled = use("bond_angles").settled
+    for neighbours in ((H,), (H,) * 5):
+        with pytest.raises(ChemError, match="two to four neighbours"):
+            settled(C, neighbours)
+
+
+def test_angles_do_not_depend_on_how_the_neighbours_are_listed() -> None:
+    angles = use("bond_angles")
+    places = [(0, 0, 2), (exact("1.5"), 0, 0)]
+    assert agrees(angles.between(*places), 90)
+    assert agrees(angles.between(*reversed(places)), 90)
+    assert angles.between((0, 0, 1), (0, 0, -3)) == 180
+
+
+def test_integrals_of_shells_that_did_not_move_are_remembered_and_stay_right() -> None:
+    """After a hydrogen moves and comes back, every table is the same as one made from nothing."""
+    orbitals, gaussians = use("molecular_orbitals"), use("gaussian_orbitals")
+    names = gaussians.Integrals.__init__.__globals__
+
+    def water(side: str) -> object:
+        places = [(O, (0, 0, 0)), (H, (0, 0, exact("1.8"))), (H, (exact(side), 0, exact("-0.5")))]
+        return orbitals.Molecule(places).integrals
+
+    def forget() -> None:
+        orbitals.brought.cache_clear()
+        for cache in ("_pair", "_pushes"):
+            names[cache].cache_clear()
+
+    def worked_out() -> int:
+        count: int = names["_pushes"].cache_info().misses
+        return count
+
+    forget()
+    water("1.7")
+    every = worked_out()
+    water("1.8")
+    # Four shells make 10 pairs, and 55 pairs of those. Without the last shell it is 21.
+    assert (every, worked_out() - every) == (55, 55 - 21)
+    kept = water("1.7")
+    assert worked_out() == 55 + 34
+    forget()
+    fresh = water("1.7")
+    for table in ("pushes", "energies", "overlaps", "places", "off"):
+        assert getattr(kept, table) == getattr(fresh, table), table
