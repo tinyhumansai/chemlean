@@ -276,11 +276,13 @@ def a_charge_is_shielded_within_a_tenth_of_a_millimetre_at_the_centre_of_jet():
     the potential, written out below without `shielding_length`: a cut-off Coulomb potential obeys
     it, a bare one not. A strong potential and 1e28 at 1000 K are refused.
     """
-    hot = _JET_ELECTRON_TEMPERATURE
+    # The law's range asks whether a sphere holds ten electrons, which bounds this wide cannot
+    # settle: it is tried at the middle values, which are an estimate of the same size as the law.
+    density, hot = middle(_JET_ELECTRONS), middle(_JET_ELECTRON_TEMPERATURE)
     temperature, ions = hot / _k, 2 * hot / _k
-    each = _JET_ELECTRONS * _e**2 / _eps / _k  # n e² / (eps k), over a temperature
+    each = density * _e**2 / _eps / _k  # n e² / (eps k), over a temperature
     inverse_square = each / temperature + each / ions
-    reach = shielding_length(_JET_ELECTRONS, temperature, ions)
+    reach = shielding_length(density, temperature, ions)
     far, k_e = 3 * reach, _constants.coulomb * _e
     shielded = k_e / far * exp(-3)
 
@@ -291,15 +293,15 @@ def a_charge_is_shielded_within_a_tenth_of_a_millimetre_at_the_centre_of_jet():
         return k_e * (r / r)
 
     return (
-        quantity("0.09 mm") < debye_length(_JET_ELECTRONS, temperature) < quantity("0.18 mm")
+        quantity("0.09 mm") < debye_length(density, temperature) < quantity("0.18 mm")
         and quantity("0.04 mm") < reach < quantity("0.2 mm")
         and agrees(
             shielding_length(quantity("1e19 m^-3"), quantity("1e7 K"), quantity("1e7 K")) * sqrt(2),
             debye_length(quantity("1e19 m^-3"), quantity("1e7 K")),
         )
-        and debye_shielding(shielded, _e, far, _JET_ELECTRONS, temperature, ions)
-        and not debye_shielding(shielded * 20, _e, far, _JET_ELECTRONS, temperature, ions)
-        and not debye_shielding(shielded, _e, far, _JET_ELECTRONS, temperature, 1000000 * ions)
+        and debye_shielding(shielded, _e, far, density, temperature, ions)
+        and not debye_shielding(shielded * 20, _e, far, density, temperature, ions)
+        and not debye_shielding(shielded, _e, far, density, temperature, 1000000 * ions)
         and agrees(_calculus.slope(cloud, far, 2), cloud(far) * inverse_square)
         and not agrees(_calculus.slope(bare, far, 2), bare(far) * inverse_square)
         and not debye_shielding.applies(
@@ -311,7 +313,7 @@ def a_charge_is_shielded_within_a_tenth_of_a_millimetre_at_the_centre_of_jet():
             quantity("1000 K"),
         )
         and not debye_shielding.applies(
-            quantity("10 kV"), _e, far, _JET_ELECTRONS, temperature, ions
+            quantity("10 kV"), _e, far, density, temperature, ions
         )
     )
 
