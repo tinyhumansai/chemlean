@@ -91,9 +91,12 @@ def _counted_ratio(solvents, solutes):
 
     `solvents` and `solutes` molecules sit on sites, one to a site, in `comb(solvents + solutes,
     solutes)` ways. Its logarithm, times kT, is the entropy that a solvent molecule gains by being
-    in the mix, and so the chemical potential it loses.
+    in the mix, and so the chemical potential it loses. The ratio of the two counts,
+    `comb(n, k) / comb(n - 1, k)`, is `n / (n - k)`, here (solvents + solutes) / solvents, and
+    that is used so that `solutes` need not be a whole number: rounded to one, a solute of
+    0.001 mol/kg on 100,000 sites (1.8 molecules) was 11% off.
     """
-    return exact(_comb(solvents + solutes, solutes)) / exact(_comb(solvents - 1 + solutes, solutes))
+    return exact(solvents + solutes) / solvents
 
 
 def _counted_freezing_drop(solvent, molality):
@@ -105,7 +108,7 @@ def _counted_freezing_drop(solvent, molality):
     times, closes.
     """
     heat, melts = _simulation.middle(_fusion_heat(solvent)), _phases.points(solvent).melts
-    solutes = round(molality.to("mol/kg") * mass(solvent) / 1000 * _SITES)
+    solutes = molality.to("mol/kg") * mass(solvent) / 1000 * _SITES
     mixing = log(_counted_ratio(_SITES, solutes))
     low, high = melts / 2, melts
     for _ in range(30):
@@ -151,7 +154,7 @@ def _counted_osmotic_pressure(concentration, temperature):
     evens them is kT over the molar volume times that log. The density is that of 25 C.
     """
     volume = _molar_mass(water) / _WATER_DENSITY
-    solutes = round(concentration.to("mol/L") * volume.to("L/mol") * _SITES)
+    solutes = concentration.to("mol/L") * volume.to("L/mol") * _SITES
     return _R * temperature / volume * log(_counted_ratio(_SITES, solutes))
 
 
