@@ -46,6 +46,7 @@ _HBAR = _constants.reduced_planck / (_MEV * _SECOND)
 _PLANCK_MASS = sqrt(_constants.reduced_planck * _c / _constants.gravitational) * _c**2 / _MEV
 # The weak strength, fixed by how fast a free neutron decays (Fermi's rule in `beta_spectrum`).
 _STRENGTH = 1 / (_TAU * _beta.phase_space(_beta.neutron_limit) * _ME**5)
+_MOST = sqrt(_Q**2 - _ME**2)
 _SEVEN_120 = 7 * pi**4 / 120
 _ENERGY, _TIME, _NONE = _MEV, _SECOND, quantity("1")
 
@@ -109,10 +110,14 @@ def _plasma(t):
     """Electron pairs and neutrinos at a temperature of `t` MeV, worked out momentum by momentum.
 
     Returns the energy of the pairs as a share of what massless ones would hold, the temperature
-    of the neutrinos, and how fast a neutron turns into a proton. The pairs are a gas of
-    fermions. The neutrinos stopped meeting the rest, so their temperature follows from the
-    entropy that the pairs gave to the light. A neutron meets a neutrino or a positron, and an
-    electron or neutrino that would come out is blocked if one is already there.
+    of the neutrinos, and three rates: how fast a neutron turns into a proton by meeting a
+    neutrino or a positron, how fast it does so in any way, and how fast a proton turns back. The
+    pairs are a gas of fermions. The neutrinos stopped meeting the rest, so their temperature
+    follows from the entropy that the pairs gave to the light.
+
+    There are three ways from a neutron to a proton, as it also decays on its own. Each has its
+    reverse. What would come out is blocked if it is already there, and this slows the decay too.
+    Light and neutrinos have their own heat, so the two directions do not balance exactly later on.
     """
     z = _ME / t
     energy = [sqrt(p * p + z * z) for p in _GRID]
@@ -126,17 +131,38 @@ def _plasma(t):
     )
     entropy = 3 * heat / (4 * _SEVEN_120)
     neutrinos = t * exp(log((2 + exact("3.5") * entropy) / exact("5.5")) / 3)
-    absorbed = []
+    absorbed, given = [], []
     for u in _GRID:
         out = neutrinos * u + _Q
-        slot = 1 - _fermi(out / t)
-        absorbed.append(out * sqrt(out * out - _ME**2) * (neutrinos * u) ** 2 * _fermi(u) * slot)
-    meeting = []
+        often = out * sqrt(out * out - _ME**2) * (neutrinos * u) ** 2
+        there, met = _fermi(out / t), _fermi(u)
+        absorbed.append(often * met * (1 - there))
+        given.append(often * there * (1 - met))
+    meeting, parting = [], []
     for p, e, f in zip(_GRID, energy, seen, strict=True):
         out = t * e + _Q
-        meeting.append(p * p * out**2 * f * (1 - _fermi(out / neutrinos)))
+        there = _fermi(out / neutrinos)
+        meeting.append(p * p * out**2 * f * (1 - there))
+        parting.append(p * p * out**2 * there * (1 - f))
+    decays, joins = [], []
+    for u in _GRID:
+        # The electron that comes out has any momentum up to the most that the decay can give.
+        p = u / _REACH * _MOST
+        e = sqrt(p * p + _ME**2)
+        often = p * p * (_Q - e) ** 2
+        electrons, others = _fermi(e / t), _fermi((_Q - e) / neutrinos)
+        decays.append(often * (1 - electrons) * (1 - others))
+        joins.append(often * electrons * others)
+    part = _MOST / _REACH
     rate = neutrinos * _simpson(absorbed) + t**3 * _simpson(meeting)
-    return share / _SEVEN_120, neutrinos, _STRENGTH * rate
+    back = neutrinos * _simpson(given) + t**3 * _simpson(parting) + part * _simpson(joins)
+    return (
+        share / _SEVEN_120,
+        neutrinos,
+        _STRENGTH * rate,
+        _STRENGTH * (rate + part * _simpson(decays)),
+        _STRENGTH * back,
+    )
 
 
 def _growth(t, pairs, neutrinos, families):
@@ -154,7 +180,7 @@ def _every_mode_rate(temperature, families):
     that entropy leaves them. Then ask how fast space grows.
     """
     t = temperature / _MEV
-    pairs, neutrinos, _ = _plasma(t)
+    pairs, neutrinos, *_ = _plasma(t)
     return _growth(t, pairs, neutrinos, families) / _SECOND
 
 
@@ -268,10 +294,10 @@ def _march(families, stop):
 
     Each step takes the time that the expansion needs to cool the neutrinos by one step, and
     works out how far a neutron share moves toward its balance, if the weak rates stay at the
-    average of the two ends. A neutron decays too.
+    average of the two ends.
     """
     nodes = _nodes()
-    t, pairs, neutrinos, _ = nodes[0]
+    t, pairs, neutrinos, *_ = nodes[0]
     share = 1 / (1 + exp(_Q / t))
     seconds = 1 / (2 * _growth(t, pairs, neutrinos, families))
     here = nodes[0]
@@ -281,11 +307,10 @@ def _march(families, stop):
             last = True
         else:
             last = False
-        (t1, p1, n1, w1), (t2, p2, n2, w2) = here, there
+        (t1, p1, n1, _, out1, back1), (t2, p2, n2, _, out2, back2) = here, there
         slow = 1 / _growth(t1, p1, n1, families) + 1 / _growth(t2, p2, n2, families)
         seconds += log(n1 / n2) * slow / 2
-        out = (w1 + w2) / 2 + 1 / _TAU
-        back = (w1 * exp(-_Q / t1) + w2 * exp(-_Q / t2)) / 2
+        out, back = (out1 + out2) / 2, (back1 + back2) / 2
         target = back / (out + back)
         share = target + (share - target) * exp(-(out + back) * log(n1 / n2) * slow / 2)
         if last:
@@ -299,7 +324,8 @@ def neutron_share(temperature, families):
 
     Starts from the balance at 5 MeV and follows weak reactions, neutron decay, and expansion
     in 60 steps in time, with `families` kinds of neutrino. It is a plain number, because steps
-    in time have no bound on their error.
+    in time have no bound on their error. Four times as many steps take off 0.4% at 1 MeV, and
+    under 0.1% by 0.2 MeV.
     """
     _need_families(families)
     _need_cooler_than_start(temperature)
@@ -316,8 +342,10 @@ def age_at(temperature, families):
 def conditions(temperature, families):
     """What the plasma is like at this temperature, at any from 10 keV to 10 MeV.
 
-    Gives the temperature of the neutrinos, how fast space grows, and how fast one neutron turns
-    into a proton by meeting neutrinos and positrons. The decay of the neutron is not in the last.
+    Gives the temperature of the neutrinos, how fast space grows, how fast one neutron turns into a
+    proton, and how fast one proton turns back. `decays` is the part where a neutron decays with
+    nothing to meet. At 200 keV that is 11% slower than for a free one, as some of the room for
+    its electron and neutrino is taken.
     """
     _need_families(families)
     if not _MEV / 100 <= temperature <= 10 * _MEV:
@@ -325,12 +353,14 @@ def conditions(temperature, families):
             f"the temperature must be from 10 keV to 10 MeV: it is {temperature.show('MeV')}"
         )
     t = middle(temperature / _MEV)
-    pairs, neutrinos, rate = _plasma(t)
+    pairs, neutrinos, met, out, back = _plasma(t)
     return thing(
         "plasma",
         neutrinos=middle(neutrinos) * _MEV,
         growth=middle(_growth(t, pairs, neutrinos, families)) / _SECOND,
-        into_protons=middle(rate) / _SECOND,
+        into_protons=middle(out) / _SECOND,
+        into_neutrons=middle(back) / _SECOND,
+        decays=middle(out - met) / _SECOND,
     )
 
 

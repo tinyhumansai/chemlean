@@ -26,7 +26,6 @@ _minutes = use("first_minutes")
 _reactions = use("nuclear_reactions")
 _statistical = use("statistical_mechanics")
 _MEV, _SECOND, _CC = quantity("1 MeV"), quantity("1 s"), quantity("1 cm^3")
-_neutron_life = use("beta_spectrum").neutron_mean_life
 
 # Where the rates come from. They are fits to measured cross sections, for a gas of a given heat.
 _SERPICO = "Serpico et al., JCAP 12 (2004) 010, arXiv:astro-ph/0408076, appendix C"
@@ -237,6 +236,8 @@ def _table(families):
                         now.neutrinos / _MEV,
                         now.growth * _SECOND,
                         now.into_protons * _SECOND,
+                        # Without its steep part, which a line between two rows would miss.
+                        now.into_neutrons * _SECOND * exp(_gap / t),
                     )
                 )
             )
@@ -250,9 +251,9 @@ def _between(rows, cooled):
     i = min(int(at), _ROWS - 1)
     part = at - i
     here, there = rows[i], rows[i + 1]
-    neutrinos, growth, rate = (exp(a + part * (b - a)) for a, b in zip(here, there, strict=True))
+    neutrinos, *rates = (exp(a + part * (b - a)) for a, b in zip(here, there, strict=True))
     # Space grows as the neutrinos cool. The light is warmed a little by the last electron pairs.
-    return neutrinos, growth, rate, middle((here[0] - there[0]) / _STEP)
+    return neutrinos, *rates, middle((here[0] - there[0]) / _STEP)
 
 
 def _speeds(rows, cooled, ratio):
@@ -262,7 +263,7 @@ def _speeds(rows, cooled, ratio):
     Backwards follows from the balance that both would reach: more energy freed makes it rarer.
     """
     t = _HOT * exp(-cooled)
-    neutrinos, growth, weak, cooling = _between(rows, cooled)
+    neutrinos, growth, out, back, cooling = _between(rows, cooled)
     time = cooling / growth
     # The nucleons thin out with space, as the neutrinos do, and end at `ratio` for each photon. The
     # neutrinos then are cooler than the light by (4/11)^(1/3).
@@ -281,13 +282,10 @@ def _speeds(rows, cooled, ratio):
             parted = _statistical.parted(light, freed * _MEV, heat, states)
             backwards = meet * parted * _CC * time
         powers.append((before, after, forwards, backwards))
-    decays = weak + _decay
-    returns = weak * exp(-_gap / t)
-    return powers, decays * time, returns * time
+    return powers, out * time, back * exp(-_gap / t) * time
 
 
 _photons_at_one_mev = middle(_minutes.photon_crowd(_MEV) * _CC)
-_decay = middle(_SECOND / _neutron_life)
 _gap = middle(_minutes.mass_difference / _MEV)
 
 
