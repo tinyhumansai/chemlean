@@ -203,7 +203,7 @@ def _follow_swing(start, inductance, capacitance, time):
 
 
 def _early_swing(start, inductance, capacitance, time):
-    """The time is at most 8 radians of the swing, and the charge is at least half its start."""
+    """The time is from 0 to 8 radians of the swing, and the charge is at least half its start."""
     if not (
         _like(start, "1 C")
         and _like(inductance, "1 H")
@@ -278,7 +278,7 @@ def _follow_alternating(voltage, resistance, inductance, capacitance, frequency)
 
 def _steady_range(voltage, resistance, inductance, capacitance, frequency):
     """The resistance is between half and twice sqrt(L / C), and the frequency between half and
-    four times that of the swing."""
+    four times that of the swing, all in their units and above zero."""
     if not (
         _like(voltage, "1 V")
         and _like(resistance, "1 ohm")
@@ -469,16 +469,14 @@ def only_the_resistor_spends_power():
 def a_transformer_steps_volts_down_and_amps_up():
     """Mains of 230 V on 1000 turns, and 50 turns on the other side, with a 4 A load."""
     volts = (quantity("230 V"), quantity("11.5 V"), 1000, 50)
-    amps = lambda i, m: (quantity(i), quantity("4 A"), quantity(m))  # noqa: E731
+    amps = lambda i: (quantity(i), quantity("4 A"))  # noqa: E731
     return (
-        ideal_transformer(*volts, *amps("0.2 A", "0.01 A"))
-        and ideal_transformer(*volts, *amps("0.205 A", "0.01 A"))
+        ideal_transformer(*volts, *amps("0.2 A"))
+        and ideal_transformer(*volts, *amps("0.215 A"))
         and volts[0] * quantity("0.2 A") == quantity("46 W") == volts[1] * quantity("4 A")
-        and not ideal_transformer(
-            quantity("230 V"), quantity("23 V"), 1000, 50, *amps("0.2 A", "0.01 A")
-        )
-        and not ideal_transformer(*volts, *amps("0.3 A", "0.01 A"))
-        and not ideal_transformer.applies(*volts, *amps("0.2 A", "0.1 A"))
+        and not ideal_transformer(quantity("230 V"), quantity("23 V"), 1000, 50, *amps("0.2 A"))
+        and not ideal_transformer(*volts, *amps("0.3 A"))
+        and not ideal_transformer(*volts, *amps("0.1 A"))
     )
 
 
