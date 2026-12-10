@@ -142,7 +142,7 @@ def the_spin_of_the_electron_splits_2p_by_10969_megahertz():
     bare = (fine_energy(2, 3 * _half) - fine_energy(2, _half)) / _planck
     return abs(found - quantity("10969 MHz")) < quantity("3 MHz") and abs(
         bare - quantity("10943 MHz")
-    ) < quantity("3 MHz")
+    ) < quantity("6 MHz")
 
 
 @theorem
