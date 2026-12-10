@@ -57,8 +57,8 @@ Lower bounds are much harder, and rarely used.
 - **Semidefinite relaxations of N-representability** give rigorous lower bounds for whole
   molecules. Using verified semidefinite programming (VSDP, Rump's group), Chaykin et al.
   report bounds "lower than full CI energies reported with an accuracy of 0.1 to 0.01
-  mhartree" on two test libraries, and found violations of published values within one
-  mhartree for six molecules
+  mhartree" on two test libraries. The abstract also reports "violations within one
+  mhartree" for six molecules without saying more in the part read
   ([Chaykin et al. 2020](https://doi.org/10.1021/acs.jctc.0c00497), abstract only). These are
   bounds within a fixed basis, not on the true energy.
 - **Bounds on parts of DFT energies.** Gill and coworkers construct rigorous lower and upper
