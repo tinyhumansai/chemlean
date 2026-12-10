@@ -411,9 +411,12 @@ def strong_pi_groups_and_ortho_groups_are_outside_and_do_miss():
 
 
 @theorem
-def hammett_is_refused_in_another_solvent_or_for_an_anchor_that_is_too_weak():
+def hammett_is_refused_in_dmso_for_ortho_and_for_a_weak_anchor():
+    """Even an ortho group with a mild sigma is outside, as is an anchor with sigma near zero."""
     log_ratio, sigma_, anchor_log, anchor_sigma, position = _case(("Cl", "meta"))
     weak = _case(("CH3", "meta"))
-    return not hammett.applies(log_ratio, sigma_, anchor_log, anchor_sigma, position, "DMSO") and (
-        not hammett.applies(log_ratio, sigma_, weak[0], weak[1], position)
+    return (
+        not hammett.applies(log_ratio, sigma_, anchor_log, anchor_sigma, position, "DMSO")
+        and not hammett.applies(log_ratio, sigma_, anchor_log, anchor_sigma, "ortho")
+        and not hammett.applies(log_ratio, sigma_, weak[0], weak[1], position)
     )

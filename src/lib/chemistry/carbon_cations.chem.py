@@ -271,7 +271,6 @@ _split_carbon, _split_leaving = site(C, joined=4), site(Cl, Br, I)
 _ionise = mechanism(
     (_split_carbon - _split_leaving,), arrow(_split_carbon - _split_leaving, _split_leaving)
 )
-_take = mechanism(
     (site(O, charge=-1), site(C, charge=1)),
 )
 
