@@ -161,9 +161,9 @@ def the_real_dips_were_wider():
     """The dip of lithium-7 in figure 4 is 2.1 to 3.2 times as wide as this theory says.
 
     It was seen at 5.585 MHz. By eye, the beam is at half depth at 3370 and 3402 gauss, each to
-    about 3 gauss, which is the "1 percent" of the text. The wave was 4 cm long. The speed is that of the
-    paper's example, and slower molecules would make the theory's dip still narrower. The paper says
-    that its simple model cannot give the widths, as the nuclei in a molecule disturb each other.
+    about 3 gauss, which is the "1 percent" of the text. The wave was 4 cm long. The speed is that
+    of the paper's example, and slower molecules would make the theory's dip still narrower. The
+    paper says that its simple model cannot give the widths, as the nuclei in a molecule disturb each other.
     """
     low, high = measured("3370(1)", source), measured("3402(1)", source)
     seen = 2 * (high - low) / (high + low)
