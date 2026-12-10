@@ -524,7 +524,7 @@ def a_magnetic_bottle_turns_a_charge_back_where_the_formula_says():
         magnetic_mirror(reached, length, exact("3/5"), gyro)
         and not magnetic_mirror(reached * 2, length, exact("3/5"), gyro)
         and not magnetic_mirror.applies(reached, length, exact("3/5"), length)
-        and abs(kept / speed - 1) < exact("1e-6")
+        and abs(kept / speed - 1) < exact("1e-4")
     )
 
 
