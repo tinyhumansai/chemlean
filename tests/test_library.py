@@ -30,11 +30,13 @@ from chemlean.library import LIBRARY, check_once
 HEADER = "from chemlean import *\n"
 
 
+@pytest.mark.xdist_group("library")
 def test_the_whole_library_checks(capsys: pytest.CaptureFixture[str]) -> None:
     assert main([str(LIBRARY)]) == 0
     assert "conservation.chem.py: ok (3 laws, " in capsys.readouterr().out
 
 
+@pytest.mark.xdist_group("library")
 def test_every_library_program_is_tested_by_theorems() -> None:
     programs = sorted(LIBRARY.rglob("*.chem.py"))
     assert programs
@@ -328,6 +330,20 @@ def test_sums_over_indices_explain_what_is_wrong() -> None:
         tensors.sums("ik, jk -> ij", table.times(128), table)
     with pytest.raises(ChemError, match=r"2\^7 or more"):
         tensors.sums("ik, jk -> ij", table.times(100), table)
+
+
+def test_tables_multiply_alike_wherever_their_zeros_are() -> None:
+    """With only the last column empty, it was once left out of the result."""
+    tensors = use("tensors")
+    left = tensors.Table((2, 3), [(k + 1) * tensors.ONE for k in range(6)])
+    for pattern in range(2**9):
+        right = [pattern >> k & 1 for k in range(9)]
+        found = tensors.sums("ik, kj -> ij", left, tensors.Table((3, 3), right)).entries
+        assert found == [
+            sum((i * 3 + k + 1) * right[k * 3 + j] for k in range(3))
+            for i in range(2)
+            for j in range(3)
+        ]
 
 
 def test_the_bound_on_pushes_holds_without_inner_orbitals() -> None:

@@ -18,6 +18,7 @@ from chemlean import (
     double,
     exact,
     ion,
+    measured,
     molecule,
     quantity,
     read_smiles,
@@ -249,3 +250,20 @@ def test_zaitsev_speaks_only_of_the_base_that_was_measured() -> None:
     assert k.zaitsev.applies(bromide, ETHOXIDE, {})
     for base in ("CC(C)(C)C[O-]", "CC(C)(C)C(C)(C)C[O-]", "CCC[O-]", "C[O-]", "CC(C)[O-]"):
         assert not k.zaitsev.applies(bromide, read_smiles(base), {})
+
+
+def test_shares_of_alkenes_are_measured_and_named() -> None:
+    k = use("reaction_kinds")
+    bromide, inner, end = (read_smiles(text) for text in ("CCC(C)Br", "CC=CC", "CCC=C"))
+    _refused("a dictionary", lambda: k.zaitsev(bromide, ETHOXIDE, [inner, end]))
+    _refused("made with measured", lambda: k.zaitsev(bromide, ETHOXIDE, {inner: 81, end: 19}))
+    shares = {inner: measured("81(1)", "a test"), end: measured("19(1)", "a test")}
+    assert k.zaitsev(bromide, ETHOXIDE, shares)
+
+
+def test_hammett_takes_plain_numbers_and_not_energies() -> None:
+    a = use("carbon_acids")
+    plain, energy = exact("0.7"), quantity("0.7 kJ/mol")
+    for at in range(4):
+        case = [energy if i == at else plain for i in range(4)]
+        _refused("unit", lambda case=case: a.hammett.applies(*case, "meta"))  # type: ignore[misc]

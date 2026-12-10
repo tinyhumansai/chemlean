@@ -19,9 +19,9 @@ from chemlean.bonding import (
     single,
 )
 from chemlean.chemistry import Mixture, Reaction, Species, Structure
-from chemlean.drawings import Part, Way, drawn_as, standard
+from chemlean.drawings import MOST_WAYS, Part, Way, drawn_as, standard
 from chemlean.elements import Element
-from chemlean.errors import ChemError
+from chemlean.errors import ChemError, UnstatedError
 from chemlean.graphs import Atom, Ends, Graph, meaningless_mark
 
 
@@ -40,18 +40,20 @@ class Site:
 
     def fits(self, graph: Graph, i: int, atom: Atom) -> bool:
         """Whether atom `i` of a molecule, drawn as `atom`, is what this site asks for."""
-        around = graph.neighbours[i]
-        hydrogens = sum(graph.atoms[j].element.number == 1 for j in around)
-        return (
-            any(_is_a(atom.element, element) for element in self.elements)
-            and (atom.charge, atom.unpaired) == (self.charge, self.unpaired)
-            and self.joined in (None, len(around))
-            and self.hydrogens in (None, hydrogens)
+        return self.could_fit(graph, i) and (atom.charge, atom.unpaired) == (
+            self.charge,
+            self.unpaired,
         )
 
     def could_fit(self, graph: Graph, i: int) -> bool:
         """Whether this could fit atom `i` in some drawing, by what all drawings share."""
-        return any(_is_a(graph.atoms[i].element, element) for element in self.elements)
+        around = graph.neighbours[i]
+        hydrogens = sum(graph.atoms[j].element.number == 1 for j in around)
+        return (
+            any(_is_a(graph.atoms[i].element, element) for element in self.elements)
+            and self.joined in (None, len(around))
+            and self.hydrogens in (None, hydrogens)
+        )
 
     def __str__(self) -> str:
         return " or ".join(map(str, self.elements))
@@ -224,6 +226,7 @@ class Mechanism:
                 continue
             seen.add(key)
             drawn = drawn_as(whole, ways)
+            _check_placed(self, whole, drawn, where)
             after = self._after(drawn, where)
             _check_moved(self, drawn, where, after)
             products = _split(after)
@@ -231,7 +234,7 @@ class Mechanism:
             if result.imbalances:
                 raise AssertionError(f"a mechanism lost something: {result.imbalances}")
             alike = found[_looks(products)]
-            if all(result.products != known.products for known in alike):
+            if not any(_agree(result, known) for known in alike):
                 alike.append(result)
                 listed.append(result)
         return tuple(listed)
@@ -269,6 +272,13 @@ class Mechanism:
                 if i in chosen or not here.could_fit(graph, i):
                     continue
                 n = part_of.get(i, -1)
+                if n >= 0 and parts[n].too_many:
+                    raise ChemError(
+                        f"a molecule here can be drawn in over {MOST_WAYS} ways, and site "
+                        f"{len(chosen) + 1}, {here}, could be anywhere on it; leave out rings "
+                        "that take no part, or say more of that site, such as joined= or "
+                        "hydrogens="
+                    )
                 choices = (drawn[n],) if n in drawn else parts[n].ways if n >= 0 else (_AS_DRAWN,)
                 for way in choices:
                     joined = [_order(graph, way, frozenset((i, j))) for j in chosen]
@@ -539,6 +549,61 @@ def _split(whole: Graph) -> list[Species]:
     return found
 
 
+def _agree(one: Reaction, other: Reaction) -> bool:
+    """Whether two reactions of the same molecules make the same ones."""
+    try:
+        return one.products == other.products
+    except UnstatedError as error:
+        # A side is stated of a double bond. In another standard drawing that bond is single and
+        # the double one is elsewhere, with no side stated, so its product cannot have one.
+        marked = [s for s in one.reactants.amounts if s.graph is not None and s.graph.is_handed]
+        raise ChemError(
+            f"two ways to do this may both make {one.products}, but only one of them says the hand "
+            "of an atom or the side of a double bond; a side cannot be told where another "
+            "standard drawing has that double bond elsewhere, so "
+            f"draw {' and '.join(map(str, marked))} without its marks"
+        ) from error
+
+
+def _check_placed(mechanism: Mechanism, given: Graph, drawn: Graph, where: Sequence[int]) -> None:
+    """Raise `AssertionError` unless the sites are on atoms and bonds such as they describe.
+
+    This does not use how the search placed them. It also holds the drawing that was picked
+    against the one given: the same atoms, joined alike, with the same charge in all.
+    """
+    joined: dict[int, set[int]] = {i: set() for i in range(len(given.atoms))}
+    for ends in given.orders:
+        for i in ends:
+            joined[i] |= ends - {i}
+    kinds = [atom.element for atom in given.atoms]
+    fine = (
+        len(set(where)) == len(where) == len(mechanism.sites)
+        and kinds == [atom.element for atom in drawn.atoms]
+        and given.orders.keys() == drawn.orders.keys()
+        and (given.charge, given.unpaired) == (drawn.charge, drawn.unpaired)
+    )
+    for n, (wanted, i) in enumerate(zip(mechanism.sites, where, strict=False)):
+        atom, around = drawn.atoms[i], joined[i]
+        fine = (
+            fine
+            and any(_is_a(kinds[i], element) for element in wanted.elements)
+            and atom.charge == wanted.charge
+            and atom.unpaired == wanted.unpaired
+            and (wanted.joined is None or wanted.joined == len(around))
+            and (
+                wanted.hydrogens is None
+                or wanted.hydrogens == len([j for j in around if kinds[j].number == 1])
+            )
+            and all(
+                drawn.orders.get(frozenset((i, j)), 0)
+                == mechanism.bonds.get(frozenset((wanted, other)), 0)
+                for other, j in zip(mechanism.sites[:n], where[:n], strict=True)
+            )
+        )
+    if not fine:
+        raise AssertionError("a mechanism was placed where its sites do not fit")
+
+
 def _check_moved(mechanism: Mechanism, before: Graph, where: Sequence[int], after: Graph) -> None:
     """Raise `AssertionError` unless what changed between two drawings is what the arrows say.
 
@@ -595,6 +660,7 @@ def _moved_on(part: Part, shift: int) -> Part:
             )
             for way in part.ways
         ),
+        part.too_many,
     )
 
 

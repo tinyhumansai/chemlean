@@ -1,4 +1,4 @@
-"""Stripes that vanish when the path is marked, and come back when the mark is erased.
+"""Stripes that a marked path removes, and that sorting the photons by their partners brings back.
 
 Photons were made in pairs. One of each pair went through two slits, with a plate in front of each
 that shook its light in its own way. So the light told which slit it had passed, and the stripes

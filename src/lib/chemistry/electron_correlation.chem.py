@@ -33,6 +33,7 @@ _orbitals = use("molecular_orbitals")
 _tensors = use("tensors")
 _variation = use("variation")
 _BITS, _ONE = _variation.BITS, _variation.ONE
+_nearest = _tensors.nearest
 
 hartree = _orbitals.hartree
 
@@ -77,9 +78,9 @@ class Orbitals:
         # The pushes are many more, and are done in the coarser steps of `tensors`.
         coarse = _BITS - _tensors.BITS
         n, many = len(size), len(table.pushes)
-        rough = [x >> coarse for shape in shapes for x in shape]
+        rough = [_nearest(x, coarse) for shape in shapes for x in shape]
         mixed = _tensors.Table((n, n), rough)
-        push = [[x >> coarse for x in row] for row in table.pushes]
+        push = [[_nearest(x, coarse) for x in row] for row in table.pushes]
         for _ in range(2):
             # Two indices become those of orbitals, and then the other two come first.
             rows = [x for i in size for j in size for x in push[table.pair[i][j]]]
@@ -114,15 +115,20 @@ class Orbitals:
         self.count = len(rest)
         self.single = [
             [
-                single[pair[p][q]]
-                + sum(2 * push[pair[p][q]][pair[k][k]] - push[pair[p][k]][pair[q][k]] for k in full)
-                >> _BITS - _SMALL
+                _nearest(
+                    single[pair[p][q]]
+                    + sum(
+                        2 * push[pair[p][q]][pair[k][k]] - push[pair[p][k]][pair[q][k]]
+                        for k in full
+                    ),
+                    _BITS - _SMALL,
+                )
                 for q in rest
             ]
             for p in rest
         ]
         kept = [pair[p][q] for p in rest for q in rest if q <= p]
-        self.push = [[push[x][y] >> _BITS - _SMALL for y in kept] for x in kept]
+        self.push = [[_nearest(push[x][y], _BITS - _SMALL) for y in kept] for x in kept]
         self.pair = [row[: self.count] for row in pair[: self.count]]
         # `single` is off by the first of these, and `push` by the second, also if `inner` is 0.
         self.off = (max(alone + 3 * inner * off, off) >> _BITS - _SMALL) + 2
