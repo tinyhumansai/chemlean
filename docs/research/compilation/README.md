@@ -452,122 +452,101 @@ existing features.
 
 ## Sources
 
-Arithmetic and exactness
+**Arithmetic and exactness.** Fredrik Johansson, "Arb: Efficient Arbitrary-Precision
+Midpoint-Radius Interval Arithmetic", *IEEE Transactions on Computers* 66(8), 2017,
+1281–1292, DOI [10.1109/TC.2017.2690633](https://doi.org/10.1109/TC.2017.2690633) (preprint
+[arXiv:1611.02831](https://arxiv.org/abs/1611.02831)); FLINT, ["Ball
+arithmetic"](https://flintlib.org/doc/guide/types/ball-arithmetic.html); the archived [Arb
+repository](https://github.com/flintlib/arb) and its speed table; von zur Gathen and
+Gerhard, *Modern Computer Algebra*, 3rd ed., 2013, ch. 5, DOI
+[10.1017/CBO9781139856065.007](https://doi.org/10.1017/cbo9781139856065.007); Elizabeth
+Arnold, "Modular algorithms for computing Gröbner bases", 2003, DOI
+[10.1016/S0747-7171%2802%2900140-2](https://doi.org/10.1016/S0747-7171%2802%2900140-2);
+Daniel E. Steffy, "Exact solutions to linear systems … output sensitive lifting", 2011, DOI
+[10.1145/1940475.1940513](https://doi.org/10.1145/1940475.1940513); Oleg Lobachev,
+*Implementation and Evaluation of Algorithmic Skeletons*, 2011, DOI
+[10.17192/z2011.0650](https://doi.org/10.17192/z2011.0650);
+[python-flint](https://github.com/flintlib/python-flint),
+[gmpy2](https://github.com/aleaxit/gmpy), [mpmath](https://mpmath.org).
 
-- Fredrik Johansson, "Arb: Efficient Arbitrary-Precision Midpoint-Radius Interval
-  Arithmetic", *IEEE Transactions on Computers* 66(8), 2017, 1281–1292. DOI
-  [10.1109/TC.2017.2690633](https://doi.org/10.1109/TC.2017.2690633). Preprint:
-  [arXiv:1611.02831](https://arxiv.org/abs/1611.02831).
-- FLINT, ["Ball arithmetic"](https://flintlib.org/doc/guide/types/ball-arithmetic.html).
-- [Arb repository](https://github.com/flintlib/arb) (archived 2023, merged into FLINT) and
-  its speed comparison against mpmath and Mathematica.
-- Joachim von zur Gathen and Jürgen Gerhard, *Modern Computer Algebra*, 3rd ed., Cambridge,
-  2013; chapter 5 "Modular algorithms and interpolation", DOI
-  [10.1017/CBO9781139856065.007](https://doi.org/10.1017/cbo9781139856065.007).
-- Elizabeth Arnold, "Modular algorithms for computing Gröbner bases", *Journal of Symbolic
-  Computation*, 2003. DOI
-  [10.1016/S0747-7171%2802%2900140-2](https://doi.org/10.1016/S0747-7171%2802%2900140-2).
-- Daniel E. Steffy, "Exact solutions to linear systems of equations using output sensitive
-  lifting", 2011. DOI [10.1145/1940475.1940513](https://doi.org/10.1145/1940475.1940513).
-- Oleg Lobachev, *Implementation and Evaluation of Algorithmic Skeletons*, 2011. DOI
-  [10.17192/z2011.0650](https://doi.org/10.17192/z2011.0650).
-- [python-flint](https://github.com/flintlib/python-flint),
-  [gmpy2](https://github.com/aleaxit/gmpy), [mpmath](https://mpmath.org).
+**Compilation, caching and incrementality.** Rust Compiler Development Guide, ["Incremental
+compilation"](https://rustc-dev-guide.rust-lang.org/queries/incremental-compilation.html)
+and ["Queries"](https://rustc-dev-guide.rust-lang.org/query.html); Salsa book,
+["Algorithm"](https://salsa-rs.github.io/salsa/reference/algorithm.html) and
+["Fetch"](https://salsa-rs.github.io/salsa/plumbing/fetch.html); rust-analyzer, ["Durable
+Incrementality"](https://rust-analyzer.github.io/blog/2023/07/24/durable-incrementality.html)
+(24 July 2023) and the [contributor
+guide](https://rust-analyzer.github.io/book/contributing/guide.html); Unison, ["The big
+idea"](https://www.unison-lang.org/docs/the-big-idea/) and the
+[repository](https://github.com/unisonweb/unison/); Lean 4 — [PR
+8221](https://github.com/leanprover/lean4/pull/8221), [PR
+8664](https://github.com/leanprover/lean4/pull/8664), [PR
+14362](https://github.com/leanprover/lean4/pull/14362), [commit
+693e86e](https://github.com/leanprover/lean4/commit/693e86edcd), [4.32.0 release
+notes](https://lean-lang.org/doc/reference/latest/releases/v4.32.0/),
+[`Lean.Environment`](https://lean-lang.org/doc/api/Lean/Environment.html); Julio Merino,
+["Understanding Bazel remote caching"](https://jmmv.dev/2025/09/bazel-remote-caching.html)
+(5 September 2025) and Bazel, ["Debugging Remote Cache
+Hits"](https://bazel.build/remote/cache-remote); Zig
+[0.14.0](https://ziglang.org/download/0.14.0/release-notes.html) and
+[0.15.1](https://ziglang.org/download/0.15.1/release-notes.html) release notes and [issue
+21165](https://github.com/ziglang/zig/issues/21165); TypeScript — ["A 10x Faster
+TypeScript"](https://devblogs.microsoft.com/typescript/typescript-native-port/) (11 March
+2025), ["Native
+Previews"](https://devblogs.microsoft.com/typescript/announcing-typescript-native-previews/)
+(22 May 2025), ["TypeScript 7.0
+Beta"](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0-beta/) (21 April
+2026), ["Why Go?"](https://github.com/microsoft/typescript-go/discussions/411); Astral —
+["Python tooling could be much, much
+faster"](https://notes.crmarsh.com/python-tooling-could-be-much-much-faster) (30 August
+2022), [Ruff v0.4.0](https://astral.sh/blog/ruff-v0.4.0), [ty](https://astral.sh/blog/ty),
+Ruff [PR 13049](https://github.com/astral-sh/ruff/pull/13049) and [PR
+12566](https://github.com/astral-sh/ruff/pull/12566), plus [LWN on
+Ruff](https://lwn.net/Articles/930487/); [mypy
+changelog](https://mypy.readthedocs.io/en/stable/changelog.html) and [mypyc
+introduction](https://mypyc.readthedocs.io/en/stable/introduction.html).
 
-Compilation, caching and incrementality
+**Python levers.** [What's New in Python
+3.14](https://docs.python.org/3/whatsnew/3.14.html); [PEP
+779](https://peps.python.org/pep-0779/) (free-threaded Python supported, resolved 16 June
+2025); [PEP 734](https://peps.python.org/pep-0734/) and
+[`concurrent.interpreters`](https://docs.python.org/3/library/concurrent.interpreters.html);
+the [free-threading HOWTO](https://docs.python.org/3/howto/free-threading-python.html);
+[PyO3 features reference](https://pyo3.rs/main/features).
 
-- Rust Compiler Development Guide, ["Incremental
-  compilation"](https://rustc-dev-guide.rust-lang.org/queries/incremental-compilation.html)
-  and ["Queries: demand-driven
-  compilation"](https://rustc-dev-guide.rust-lang.org/query.html).
-- Salsa book, ["Algorithm"](https://salsa-rs.github.io/salsa/reference/algorithm.html) and
-  ["Fetch"](https://salsa-rs.github.io/salsa/plumbing/fetch.html).
-- rust-analyzer, ["Durable
-  Incrementality"](https://rust-analyzer.github.io/blog/2023/07/24/durable-incrementality.html),
-  24 July 2023, and the [contributor
-  guide](https://rust-analyzer.github.io/book/contributing/guide.html).
-- Unison, ["The big idea"](https://www.unison-lang.org/docs/the-big-idea/) and the
-  [repository](https://github.com/unisonweb/unison/).
-- Lean 4: [PR 8221](https://github.com/leanprover/lean4/pull/8221), [PR
-  8664](https://github.com/leanprover/lean4/pull/8664), [PR
-  14362](https://github.com/leanprover/lean4/pull/14362), [commit
-  693e86e](https://github.com/leanprover/lean4/commit/693e86edcd), [4.32.0 release
-  notes](https://lean-lang.org/doc/reference/latest/releases/v4.32.0/), and
-  [`Lean.Environment`](https://lean-lang.org/doc/api/Lean/Environment.html).
-- Julio Merino, ["Understanding Bazel remote
-  caching"](https://jmmv.dev/2025/09/bazel-remote-caching.html), 5 September 2025; Bazel,
-  ["Debugging Remote Cache Hits"](https://bazel.build/remote/cache-remote).
-- Zig [0.14.0](https://ziglang.org/download/0.14.0/release-notes.html) and
-  [0.15.1](https://ziglang.org/download/0.15.1/release-notes.html) release notes; [issue
-  21165](https://github.com/ziglang/zig/issues/21165).
-- Anders Hejlsberg, ["A 10x Faster
-  TypeScript"](https://devblogs.microsoft.com/typescript/typescript-native-port/), 11 March
-  2025; ["Announcing TypeScript Native
-  Previews"](https://devblogs.microsoft.com/typescript/announcing-typescript-native-previews/),
-  22 May 2025; ["Announcing TypeScript 7.0
-  Beta"](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0-beta/), 21 April
-  2026; ["Why Go?"](https://github.com/microsoft/typescript-go/discussions/411).
-- Charlie Marsh, ["Python tooling could be much, much
-  faster"](https://notes.crmarsh.com/python-tooling-could-be-much-much-faster), 30 August
-  2022; [Ruff v0.4.0](https://astral.sh/blog/ruff-v0.4.0); [ty](https://astral.sh/blog/ty);
-  Ruff [PR 13049](https://github.com/astral-sh/ruff/pull/13049) and [PR
-  12566](https://github.com/astral-sh/ruff/pull/12566); [LWN on
-  Ruff](https://lwn.net/Articles/930487/).
-- [mypy changelog](https://mypy.readthedocs.io/en/stable/changelog.html);
-  [mypyc introduction](https://mypyc.readthedocs.io/en/stable/introduction.html).
+**Embedded-DSL technique.** Taha and Sheard, "MetaML and multi-stage programming with
+explicit annotations", *TCS*, 2000, DOI
+[10.1016/S0304-3975%2800%2900053-0](https://doi.org/10.1016/S0304-3975%2800%2900053-0);
+Rompf and Odersky, ["Lightweight Modular
+Staging"](https://cacm.acm.org/research/lightweight-modular-staging/), *CACM*, 2012, DOI
+[10.1145/1942788.1868314](https://doi.org/10.1145/1942788.1868314); Frostig, Johnson and
+Leary, ["Compiling machine learning programs via high-level
+tracing"](https://cs.stanford.edu/~rfrostig/pubs/jax-mlsys2018.pdf), 2018, and
+[Autodidax](https://docs.jax.dev/en/latest/autodidax.html); Agrawal et al., "TensorFlow
+Eager", [arXiv:1903.01855](https://arxiv.org/abs/1903.01855); Filliâtre and Conchon,
+"Type-safe modular hash-consing", 2006, DOI
+[10.1145/1159876.1159880](https://doi.org/10.1145/1159876.1159880); Steindorfer and Vinju,
+["Performance Modeling of Maximal Sharing"](https://dl.acm.org/doi/10.1145/2851553.2851566),
+ICPE 2016; van den Brand et al., ["The ASF+SDF
+Compiler"](https://homepages.cwi.nl/~paulk/publications/TOPLAS02.pdf), *TOPLAS*, 2002; pint,
+["Optimizing
+Performance"](https://pint.readthedocs.io/en/develop/advanced/performance.html) and [issue
+778](https://github.com/hgrecco/pint/issues/778); astropy [issue
+14134](https://github.com/astropy/astropy/issues/14134);
+["impunity"](https://journals.open.tudelft.nl/joas/article/download/7071/5626?inline=1).
 
-Python levers
-
-- [What's New in Python 3.14](https://docs.python.org/3/whatsnew/3.14.html); [PEP
-  779](https://peps.python.org/pep-0779/) (free-threaded Python supported, resolved 16 June
-  2025); [PEP 734](https://peps.python.org/pep-0734/) and
-  [`concurrent.interpreters`](https://docs.python.org/3/library/concurrent.interpreters.html);
-  [free-threading HOWTO](https://docs.python.org/3/howto/free-threading-python.html).
-- [PyO3 features reference](https://pyo3.rs/main/features).
-
-Embedded-DSL technique
-
-- Walid Taha and Tim Sheard, "MetaML and multi-stage programming with explicit annotations",
-  *Theoretical Computer Science*, 2000. DOI
-  [10.1016/S0304-3975%2800%2900053-0](https://doi.org/10.1016/S0304-3975%2800%2900053-0).
-- Tiark Rompf and Martin Odersky, ["Lightweight Modular
-  Staging"](https://cacm.acm.org/research/lightweight-modular-staging/), *CACM*, 2012. DOI
-  [10.1145/1942788.1868314](https://doi.org/10.1145/1942788.1868314).
-- Roy Frostig, Matthew Johnson and Chris Leary, ["Compiling machine learning programs via
-  high-level tracing"](https://cs.stanford.edu/~rfrostig/pubs/jax-mlsys2018.pdf), 2018;
-  [Autodidax](https://docs.jax.dev/en/latest/autodidax.html).
-- Akshay Agrawal et al., "TensorFlow Eager: A Multi-Stage, Python-Embedded DSL for Machine
-  Learning", [arXiv:1903.01855](https://arxiv.org/abs/1903.01855).
-- Jean-Christophe Filliâtre and Sylvain Conchon, "Type-safe modular hash-consing", 2006. DOI
-  [10.1145/1159876.1159880](https://doi.org/10.1145/1159876.1159880).
-- Michael Steindorfer and Jurgen Vinju, ["Performance Modeling of Maximal
-  Sharing"](https://dl.acm.org/doi/10.1145/2851553.2851566), ICPE 2016.
-- Mark van den Brand et al., ["Compiling Language Definitions: The ASF+SDF
-  Compiler"](https://homepages.cwi.nl/~paulk/publications/TOPLAS02.pdf), *ACM TOPLAS*, 2002.
-- pint, ["Optimizing
-  Performance"](https://pint.readthedocs.io/en/develop/advanced/performance.html) and [issue
-  778](https://github.com/hgrecco/pint/issues/778); astropy [issue
-  14134](https://github.com/astropy/astropy/issues/14134); ["impunity: Enforcing Physical
-  Unit Consistency at Definition Time in
-  Python"](https://journals.open.tudelft.nl/joas/article/download/7071/5626?inline=1).
-
-Diagnostics and machine-readable output
-
-- Evan Czaplicki, ["Compiler Errors for
-  Humans"](https://elm-lang.org/news/compiler-errors-for-humans), 2015, and ["Compilers as
-  Assistants"](https://elm-lang.org/news/compilers-as-assistants), 2016.
-- Rust [RFC
-  1644](https://rust-lang.github.io/rfcs/1644-default-and-expanded-rustc-errors.html); Rust
-  Blog, ["Shape of errors to
-  come"](https://blog.rust-lang.org/2016/08/10/Shape-of-errors-to-come/), 10 August 2016;
-  rustc dev guide, ["Errors and
-  lints"](https://rustc-dev-guide.rust-lang.org/diagnostics).
-- [LSP
-  3.19 specification](https://microsoft.github.io/language-server-protocol/specifications/lsp/3.19/specification/).
-- OASIS, [SARIF 2.2 committee
-  draft](https://docs.oasis-open.org/sarif/sarif/v2.2/sarif-v2.2.html), 9 October 2026, and
-  [SARIF 2.1.0](https://www.oasis-open.org/standard/sarifv2-1-os/).
-- Jeremy Howard, [llms.txt](https://llmstxt.org/), 3 September 2024.
+**Diagnostics and machine-readable output.** Evan Czaplicki, ["Compiler Errors for
+Humans"](https://elm-lang.org/news/compiler-errors-for-humans) (2015) and ["Compilers as
+Assistants"](https://elm-lang.org/news/compilers-as-assistants) (2016); Rust [RFC
+1644](https://rust-lang.github.io/rfcs/1644-default-and-expanded-rustc-errors.html), ["Shape
+of errors to come"](https://blog.rust-lang.org/2016/08/10/Shape-of-errors-to-come/) (10
+August 2016), and the dev guide's ["Errors and
+lints"](https://rustc-dev-guide.rust-lang.org/diagnostics); [LSP 3.19
+specification](https://microsoft.github.io/language-server-protocol/specifications/lsp/3.19/specification/);
+OASIS [SARIF 2.2 committee
+draft](https://docs.oasis-open.org/sarif/sarif/v2.2/sarif-v2.2.html) (9 October 2026) and
+[SARIF 2.1.0](https://www.oasis-open.org/standard/sarifv2-1-os/); Jeremy Howard,
+[llms.txt](https://llmstxt.org/) (3 September 2024).
 
 Measurements in [`measurements.md`](measurements.md) and the microbenchmark figures quoted
 here are my own, taken in this worktree on 2026-12-10; the method is stated there so they
