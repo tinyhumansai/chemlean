@@ -104,7 +104,11 @@ def rotation_line(constant, stretch, j):
 
 @law
 def rotation_lines_are_two_b_apart(line, constant, stretch, j):
-    """The line from J to J + 1 lies at 2 B (J + 1) less 4 D (J + 1)^3, to a millionth."""
+    """The line from J to J + 1 lies at 2 B (J + 1) less 4 D (J + 1)^3, to a millionth.
+
+    The measured CO lines are 1.5e-7 from it, with B in the level v = 0. The centrifugal term is
+    6e-6 of the first line, so a millionth sees it, and 1e-4 of the fourth line.
+    """
     expected = 2 * constant * (j + 1) - 4 * stretch * (j + 1) ** 3
     return abs(line - expected) < expected / 10**6
 
@@ -211,7 +215,7 @@ def isotopes_scale_with_mass(wave_a, turn_a, mu_a, wave_b, turn_b, mu_b):
 
     The split between electrons and nuclei is not exact: the electrons follow a nucleus a
     little, by about the electron mass over the proton mass, 0.054%. The measured gaps (HCl and
-    DCl) are 0.07% for the swing and 0.002% for the turn. The centrifugal constant goes as
+    DCl) are 0.002% for the swing and 0.005% for the turn; the 0.1% allows for hydrogen. The centrifugal constant goes as
     1 / mu^2 and is not tested here.
     """
     swing, turn = sqrt(mu_a / mu_b), mu_a / mu_b

@@ -194,7 +194,7 @@ def heavier_swings_slower(light, heavy, light_mass, heavy_mass):
     The electrons, and so the spring, are alike. Approximate: to 0.1%. The split between
     electrons and nuclei is not exact, and the electrons follow a nucleus a little: the
     error is of the order of the electron mass over the proton mass, 0.054%. The measured
-    gaps are 0.07% (CH and CD), 0.03% (HCl and DCl) and under 0.01% (H2 and D2). Using the mass
+    gaps are 0.07% (H2 and D2), 0.03% (CH and CD) and 0.002% (HCl and DCl). Using the mass
     instead of its root is off by tens of percent.
     """
     return abs(heavy - light * sqrt(light_mass / heavy_mass)) < light / 1000
