@@ -295,64 +295,17 @@ rule [
 graphs may not have parallel edges or loops ([§2][mod]). It is GPL-3.0 C++ with a small user
 base (43 stars on GitHub).
 
-### Macromolecules: HELM, BigSMILES, CurlySMILES
+### Macromolecules, names, older notations and files
 
-HELM names monomers from a shared library and joins them hierarchically. The Java parser's
-README gives `PEPTIDE1{A.G.D.A'55'}$$$$V2.0` ([HELMNotationParser][helmparser]). HELM 2 adds
-repeats, unknown connection points, probabilities and mixtures ([Pistoia HELM][helmspec]).
-BigSMILES puts a polymer's repeat units inside `{...}` with bonding descriptors, describing an
-*ensemble* rather than one molecule ([Lin 2019][bigsmiles]). G-BigSMILES adds weight
-distributions such as `|flory_schulz(1e-3)|` ([Schneider 2024][gbig]). Canonicalizing
-BigSMILES was still "an open problem" in 2024. A thesis proposes tree automata for it, which
-cover every topology except ladders and macrocycles ([Leão 2024][bigcanon]). CurlySMILES adds
-`{...}` annotations to SMILES for surfaces and devices ([Drefahl 2011][curly], abstract only).
-**Lesson:** above about 100 atoms, practice moves from atoms to monomers with named attachment
-points, and from one molecule to a distribution.
+These matter less for Chemlean's core, so they are covered in
+[other-notations.md](other-notations.md). In short:
 
-### IUPAC names as a language (OPSIN)
-
-OPSIN parses systematic names with a regular grammar that guides tokenisation, then builds the
-structure step by step from a parse tree ([Lowe 2011][opsin]). It reported 99.8%+ precision
-and 98.7-99.2% recall on computer-generated names (abstract). Gaps remained: endo/exo,
-`r`/`s` pseudo-asymmetry, α/β on arbitrary rings, much natural-product vocabulary and some
-carbohydrate nomenclature ([Lowe 2012 thesis][lowethesis]). It is actively maintained (2.10.0,
-November 2026). **Lesson:** names *are* a programming language, with locants as variables. They
-are good for reading, not for computing.
-
-### Older line notations: WLN and SLN
-
-WLN (Wiswesser, 1949-1954; Smith's manual 1968) was a canonical notation designed to be
-written by hand. A 2024 parser reads all 421 examples in Smith's manual. It found that many
-WLN strings in PubChem and ChemSpider are OCR-damaged or wrong ([Blakey 2024][wln]).
-**Lesson:** canonical-by-rule notations die when people must apply the rules by hand. They
-also leave data that fails silently. SLN (Tripos) unified molecules, queries and Markush
-structures in one syntax ([Ash 1997][sln], abstract only). We found no current open
-implementation.
-
-### Files: molfile/SDF, CML, CDXML, PDBx/mmCIF, BinaryCIF, CIF, QCSchema
-
-- **Molfile/SDF (CTfile).** A connection table that lists atoms with 2D or 3D coordinates,
-  then bonds by atom index ([Dalby 1992][ctfile]). It is the input that InChI and TUCAN
-  consume. Stereo comes from wedges and coordinates, so the *drawing* decides the identity.
-  InChI's issue #135 is a sugar whose "unclean" drawing gives a different stereo layer
-  ([#135][in135]). V2000 cannot hold more than 999 atoms. InChI now switches to V3000 above
-  that ([CHANGELOG][inchicl]).
-- **CML** puts the same model into XML ([Murray-Rust 1999][cml]). We did not check its current
-  maintenance. **CDXML** is ChemDraw's XML. Toolkits read it, and RDKit was still fixing
-  atropisomer reads in 2026 ([#9330][rd9330]).
-- **PDBx/mmCIF** is a dictionary-defined tabular format. From 21 July 2027 new PDB entries get
-  12-character IDs and appear only in PDBx/mmCIF and PDBML. The legacy PDB format cannot
-  hold them ([wwPDB][pdbid]). **MMTF** was a compact binary format with its own schema. RCSB
-  stopped serving it on 2 July 2024 because it was not "metadata complete" ([RCSB][mmtfend];
-  [rcsb/mmtf#49][mmtf49]). **BinaryCIF** kept MMTF's column encodings but serialises the
-  standard CIF schema ([Sehnal 2020][bcif]). **Lesson:** a compact encoding survives only if it
-  keeps the community's schema.
-- **CIF** describes crystals by unit cell, space-group symmetry and atom sites ([Hall
-  1991][cif]). It does not describe bonds. Molecules in it must be perceived from distances.
-- **QCSchema** describes a calculation, not a molecule. Its molecule is `symbols` plus a flat
-  `geometry` array, and the format adds driver, model, keywords and provenance ([QCSchema
-  docs][qcs]). **Lesson:** keep the computational recipe separate from the structure, and
-  record provenance.
+- HELM and BigSMILES show that above about 100 atoms, practice moves from atoms to monomers
+  with named attachment points, and from one molecule to a distribution.
+- OPSIN shows that IUPAC names are a grammar, good for reading and poor for computing.
+- WLN shows that a notation which is canonical only by hand-applied rules leaves broken data.
+- MMTF was retired in 2024 and BinaryCIF survived because it kept the shared CIF schema. CIF
+  has no bonds, and QCSchema keeps the recipe of a calculation apart from the structure.
 
 ### De facto semantics: RDKit, Open Babel, CDK, TUCAN
 
