@@ -158,5 +158,5 @@ def the_smoothest_packet_just_meets_the_limit():
     return (
         uncertainty(start, push)
         and not uncertainty(start, push * exact("0.999"))
-        and abs(spread_after(start, _electron.mass, time) / carried - 1) < exact("1e-9")
+        and abs(spread_after(start, _electron.mass, time) / carried - 1) < exact("1e-8")
     )

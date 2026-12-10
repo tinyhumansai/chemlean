@@ -130,3 +130,11 @@ def an_electron_and_a_positron_make_two_photons():
     return energy_and_momentum_are_conserved(
         pair, two_photons
     ) and not energy_and_momentum_are_conserved(pair, one_photon)
+
+
+@theorem
+def a_lambda_gives_its_products_101_megaelectronvolts_of_momentum():
+    """The Particle Data Group lists 101 MeV/c for a proton and a pion."""
+    pion = _anti(_p.charged_pion)
+    found = momentum_of_two_products(_p.lambda_baryon, _p.proton, pion) * _c
+    return abs(found - quantity("101 MeV")) < quantity("1 MeV")

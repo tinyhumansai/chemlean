@@ -181,3 +181,19 @@ def a_free_neutron_lives_about_a_quarter_of_an_hour():
 @theorem
 def an_antiparticle_of_an_antiparticle_is_the_particle():
     return antiparticle(positron).charge == electron.charge and positron.charge == 1
+
+
+@theorem
+def the_three_families_repeat():
+    """Each family has the same charges and baryon numbers, and only the masses differ."""
+    return all(
+        (a.charge, a.baryon_number, a.spin) == (b.charge, b.baryon_number, b.spin)
+        for family in ((up, charm, top), (down, strange, bottom), (electron, muon, tau))
+        for a, b in zip(family, family[1:], strict=False)
+    )
+
+
+@theorem
+def three_strange_quarks_can_all_spin_the_same_way():
+    """The spin of the omega is three halves, which led physicists to the idea of color."""
+    return omega_baryon.spin == exact("3/2") and omega_baryon.quarks == (strange,) * 3
