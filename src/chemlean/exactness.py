@@ -111,9 +111,9 @@ class _Exact(ast.NodeTransformer):
 
     def visit_Compare(self, node: ast.Compare) -> ast.expr:
         self.generic_visit(node)
-        if len(node.ops) == 1 and isinstance(node.ops[0], ast.Is | ast.IsNot):
-            # `x is None` asks which object x is and not how large, so rounding cannot change it.
-            if isinstance(node.comparators[0], ast.Constant):
+        # `x is None` asks which object x is and not how large, so rounding cannot change it.
+        match node:
+            case ast.Compare(ops=[ast.Is() | ast.IsNot()], comparators=[ast.Constant()]):
                 return node
         node.left = _checked(node.left)
         node.comparators = [
