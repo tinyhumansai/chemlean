@@ -329,25 +329,21 @@ very much alive: Release 99 (2026-12-14) has 2,902 human pathways, 16,614 reacti
 ([reactome.org](https://release.reactome.org/)).
 
 Disease Maps are the field's answer to "work backwards from a disease to its mechanism". The
-COVID-19 Disease Map gathered 42 curated diagrams with 1,836 interactions among 5,499
-elements from 617 publications, encoded in SBML, SBGN-ML and GPML, then converted to SBML-qual
-with CaSQ so the diagrams could be simulated as Boolean networks
+COVID-19 Disease Map gathered 42 curated diagrams, 1,836 interactions among 5,499 elements
+from 617 publications, in SBML, SBGN-ML and GPML, then converted them to SBML-qual with CaSQ
+so they could be simulated as Boolean networks
 ([Ostaszewski et al. 2021](https://doi.org/10.15252/msb.202110387)). The pipeline is the
-contribution: a drawing with ontology-grounded nodes becomes an executable logical model by a
-documented translation. The limitation is stated in the same paper — mechanistic
-contextualisation with omics data "has a substantial computational complexity, limiting the
-size of the input diagrams".
-
-INDRA attacks the bottleneck from the other side: read mechanisms out of papers, normalise
-them into Statements, and assemble those into PySB or network models
+contribution: a drawing with ontology-grounded nodes becomes an executable model by a
+documented translation. INDRA attacks the same bottleneck from the other side, reading
+mechanisms out of papers into Statements and assembling those into PySB or network models
 ([Gyori et al. 2017](https://doi.org/10.15252/msb.20177651)). Its 2023 paper is the valuable
-one because it measures its own error: a curated corpus of 1,800 Statements with 6,022
-mentions showed that statements supported by many sentences can still be wrong due to
-systematic reader errors, so a simple binomial belief model fails; about 73% of curated
-statements were correct ([Bachman, Gyori & Sorger
-2023](https://doi.org/10.15252/msb.202211325)). INDRA's design conclusion is the right one
-for Chemlean: separate curation from assembly, and attach provenance and a belief score to
-every assertion rather than pretending extracted knowledge is knowledge.
+one because it measures its own error: across a curated corpus of 1,800 Statements with 6,022
+mentions, about 73% were correct, and statements supported by many sentences could still be
+wrong through systematic reader errors
+([Bachman, Gyori & Sorger 2023](https://doi.org/10.15252/msb.202211325)). INDRA's design
+conclusion is the right one: separate curation from assembly, and attach provenance and a
+belief score to every assertion rather than pretending extracted knowledge is knowledge.
+Both are discussed further in [`disease-mechanism.md`](disease-mechanism.md).
 
 ## Physiology, pharmacology, structure: brief
 
