@@ -321,7 +321,7 @@ def test_half_ionized_temperature_refuses_an_end_of_its_bracket_and_bounds_its_a
     with pytest.raises(ChemError, match="high end of the search"):
         plasma.half_ionized_temperature(lambda t: quantity("1e40 m^-3"))
     with pytest.raises(ChemError, match="low end of the search"):
-        plasma.half_ionized_temperature(lambda t: quantity("1e-5 m^-3"))
+        plasma.half_ionized_temperature(lambda t: quantity("1e-20 m^-3"))
     found = plasma.half_ionized_temperature(plasma.early_hydrogen_density)
     assert exact("0.001") < found.error < exact("0.01")
 
@@ -336,7 +336,7 @@ def test_wrong_kinds_of_input_are_refused_with_a_message_that_says_what_to_chang
         bands.chain_conducts(1, 1, 2)
     metre = quantity("1 m")
     with pytest.raises(ChemError, match="the donors must be a quantity in m"):
-        bands.doped_electrons(metre, 0 * metre, metre)
+        bands.doped_electrons(metre, 0 * metre, quantity("1e10 cm^-3"))
     with pytest.raises(ChemError, match="the hop must be a quantity in J"):
         bands.band_mass(metre, quantity("1 kg"))
     with pytest.raises(ChemError, match="the field must be a quantity in T"):

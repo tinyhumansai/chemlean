@@ -394,6 +394,30 @@ def a_half_wave_antenna_has_73_ohms():
 
 
 @theorem
+def a_current_that_leans_to_one_tip_radiates_the_sum_of_its_two_halves():
+    """An even current and an odd one send out fields a quarter turn apart, so powers add.
+
+    The cosine current of a half-wave dipole plus a current u times that, which is odd, radiates
+    the sum of what each radiates alone. A sum of only the cosine parts of the fields would give
+    42.26 ohm for the total where this gives 44.44.
+    """
+    wavelength = quantity("1 m")
+    half = wavelength / 2
+
+    def even(u):
+        return cos(pi * u / 2)
+
+    def odd(u):
+        return u * cos(pi * u / 2)
+
+    both = radiation_resistance(half, wavelength, lambda u: even(u) + odd(u))
+    each = radiation_resistance(half, wavelength, even) + radiation_resistance(
+        half, wavelength, odd
+    )
+    return agrees(both, each) and radiation_resistance(half, wavelength, odd) > quantity("1 ohm")
+
+
+@theorem
 def a_classical_atom_falls_in_16_picoseconds():
     """Olsen and McDonald, Classical Lifetime of a Bohr Atom, eq. 8: 1.6e-11 s for hydrogen.
 
