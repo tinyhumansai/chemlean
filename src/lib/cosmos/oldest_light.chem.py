@@ -101,7 +101,9 @@ def saha_factor(temperature, binding=_binding):
 def ionised_share(temperature, atoms):
     """The share of hydrogen that is split into protons and electrons, by the Saha balance."""
     factor = saha_factor(temperature) / atoms
-    return (sqrt(factor**2 + 4 * factor) - factor) / 2
+    # The root of x^2 / (1 - x) = factor is (sqrt(f^2 + 4 f) - f) / 2, which loses all its digits
+    # when f is large (a gas that is nearly all free), so it is written as 2 / (1 + sqrt(1 + 4 / f)).
+    return 2 / (1 + sqrt(1 + 4 / factor))
 
 
 def _helium_keeps_its_electrons(share, temperature, atoms):
