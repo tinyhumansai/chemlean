@@ -237,7 +237,9 @@ def chlorine_takes_a_hydrogen_a_little_uphill_and_each_chain_turn_gives_off_heat
 # Whytock, Lee, Michael, Payne, Stief, J. Chem. Phys. 66 (1977), abstract opened at
 # https://ntrs.nasa.gov/citations/19770044144 . Only the fit is given there, with no error bar
 # on it, so the uncertainty here is the last digit of each number.
-_WHYTOCK = "Whytock et al., J. Chem. Phys. 66 (1977), NTRS 19770044144: k = 5.44e-19 T^2.50 exp(-608/T)"
+_WHYTOCK = (
+    "Whytock et al., J. Chem. Phys. 66 (1977), NTRS 19770044144: k = 5.44e-19 T^2.50 exp(-608/T)"
+)
 
 
 def chlorine_atom_on_methane(temperature):
@@ -247,7 +249,9 @@ def chlorine_atom_on_methane(temperature):
             f"the fit covers 200 K to 500 K, and the temperature is {temperature}: ask for one in it"
         )
     t = temperature / quantity("1 K")
-    per_molecule = measured("5.44(1)e-19", _WHYTOCK) * t**2 * sqrt(t) * exp(-measured("608(1)", _WHYTOCK) / t)
+    per_molecule = (
+        measured("5.44(1)e-19", _WHYTOCK) * t**2 * sqrt(t) * exp(-measured("608(1)", _WHYTOCK) / t)
+    )
     return per_molecule * _constants.avogadro * quantity("1e-3 L/mol/s") / quantity("1 mol^-1")
 
 
@@ -305,7 +309,9 @@ def hydrogens_by_kind(alkane):
     """How many hydrogens are on primary, secondary, and tertiary carbons, as a dictionary."""
     graph = alkane.graph
     if graph is None:
-        raise ChemError(f"draw the bonds of {alkane}: a formula does not say which carbon each H is on")
+        raise ChemError(
+            f"draw the bonds of {alkane}: a formula does not say which carbon each H is on"
+        )
     counts = {}
     for i, atom in enumerate(graph.atoms):
         if atom.element.number == 1:
@@ -348,7 +354,9 @@ def reactivities_from(alkane, shares):
     counts = hydrogens_by_kind(alkane)
     each = {kind: share / counts[kind] for kind, share in shares.items()}
     if 1 not in each:
-        raise ChemError("the shares must include the primary kind, which the others are set against")
+        raise ChemError(
+            "the shares must include the primary kind, which the others are set against"
+        )
     return {kind: value / each[1] for kind, value in each.items()}
 
 
@@ -363,20 +371,23 @@ def to_tenths(reactivity):
 
     The bounds of a measured share are not carried on: the law below has a tolerance of its own.
     """
-    return {
-        kind: exact(round(_plain(value) * 10)) / 10
-        for kind, value in reactivity.items()
-    }
+    return {kind: exact(round(_plain(value) * 10)) / 10 for kind, value in reactivity.items()}
 
 
 def _same_temperature(share, alkane, kind, reactivity, temperature, calibrated_at):
     """The temperature is above zero, and within 20 K of the one the reactivities were set at."""
     zero = 0 * temperature
-    return temperature > zero and calibrated_at > zero and abs(temperature - calibrated_at) <= quantity("20 K")
+    return (
+        temperature > zero
+        and calibrated_at > zero
+        and abs(temperature - calibrated_at) <= quantity("20 K")
+    )
 
 
 @law(when=_same_temperature)
-def share_follows_count_times_reactivity(share, alkane, kind, reactivity, temperature, calibrated_at):
+def share_follows_count_times_reactivity(
+    share, alkane, kind, reactivity, temperature, calibrated_at
+):
     """A product's share is the number of its hydrogens times their reactivity, over the total.
 
     Approximate: to 3 percentage points of the share, for a chain in which the hydrogen step
@@ -398,7 +409,10 @@ def _share(percent, source):
     return measured(f"0.{percent:02d}00(17)", source)
 
 
-_CL_PROPANE = {1: _share(45, _LIBRE + ", light-induced at 25 C"), 2: _share(55, _LIBRE + ", light-induced at 25 C")}
+_CL_PROPANE = {
+    1: _share(45, _LIBRE + ", light-induced at 25 C"),
+    2: _share(55, _LIBRE + ", light-induced at 25 C"),
+}
 _CL_BUTANE = {1: _share(30, _OPENSTAX), 2: _share(70, _OPENSTAX)}
 _CL_ISOBUTANE = {1: _share(65, _OPENSTAX), 3: _share(35, _OPENSTAX)}
 _BR_PROPANE_HOT = {1: _share(8, _NEUMAN + ", 150 C"), 2: _share(92, _NEUMAN + ", 150 C")}
@@ -422,9 +436,7 @@ def propane_and_isobutane_set_the_chlorine_reactivities_and_butane_comes_out_wit
         reactivity[2] == exact("3.7")
         and reactivity[3] == exact("4.8")
         and abs(guess[1] - _plain(_CL_BUTANE[1])) < exact("0.02")
-        and share_follows_count_times_reactivity(
-            _CL_BUTANE[2], butane, 2, reactivity, _ROOM, _ROOM
-        )
+        and share_follows_count_times_reactivity(_CL_BUTANE[2], butane, 2, reactivity, _ROOM, _ROOM)
     )
 
 
@@ -463,8 +475,12 @@ def propane_sets_the_bromine_reactivity_and_butane_is_right_about_the_main_produ
     guess = product_shares(butane, reactivity)
     return (
         reactivity[2] == exact("34.5")
-        and share_follows_count_times_reactivity(_BR_BUTANE_HOT[2], butane, 2, reactivity, _HOT, _HOT)
-        and share_follows_count_times_reactivity(_BR_BUTANE_HOT[1], butane, 1, reactivity, _HOT, _HOT)
+        and share_follows_count_times_reactivity(
+            _BR_BUTANE_HOT[2], butane, 2, reactivity, _HOT, _HOT
+        )
+        and share_follows_count_times_reactivity(
+            _BR_BUTANE_HOT[1], butane, 1, reactivity, _HOT, _HOT
+        )
         and guess[1] > 3 * _BR_BUTANE_HOT[1] / 2
         and not share_follows_count_times_reactivity.applies(
             _BR_PROPANE_COLD[2], propane, 2, reactivity, _WARM, _HOT
@@ -551,6 +567,10 @@ def _follow_the_chain(light, take, give, end_atom, end_alkyl, loss, alkane, halo
     shortest time in which anything changes, rounded down to a power of a half. Halved or quartered,
     they move the answer by under 1e-6 of it, but the bounds of the numbers do not cover them.
     """
+    _positive(light=light, take=take, give=give, end_atom=end_atom, end_alkyl=end_alkyl)
+    _positive(alkane=alkane, halogen=halogen, time=time)
+    if loss < 0 * loss:
+        raise ChemError(f"the loss must not be below zero: it is {loss}")
     unit_rate, unit, second = quantity("1 L/mol/s"), quantity("1 mol/L"), quantity("1 s")
     k = [
         (light * second / unit).value,
@@ -591,12 +611,21 @@ def _step(state, size, k):
     ]
 
 
+def _positive(**amounts):
+    """Refuse an amount, rate, or time that is zero or below, and say which."""
+    for name, value in amounts.items():
+        if not value > 0 * value:
+            raise ChemError(f"the {name} must be above zero: it is {value}")
+
+
 def _atoms_and_radicals(light, take, give, end_atom, end_alkyl, alkane, halogen):
     """Amounts of atoms and radicals when they are made as fast as pairs of them end.
 
     Each radical turns into the other kind as fast as the carrying steps say, so there are `r`
     radicals for every atom, and what light makes must equal what pairs end.
     """
+    _positive(light=light, take=take, give=give, end_atom=end_atom, end_alkyl=end_alkyl)
+    _positive(alkane=alkane, halogen=halogen)
     ratio = take * alkane / (give * halogen)
     atoms = sqrt(light / (2 * end_atom + 2 * end_alkyl * ratio**2))
     return atoms, ratio * atoms
@@ -625,14 +654,26 @@ def _steady(light, take, give, end_atom, end_alkyl, loss, alkane, halogen, time)
     of=_follow_the_chain,
     tried=[
         (
-            quantity("1e-6 mol/L/s"), quantity("20 L/mol/s"), quantity("20 L/mol/s"),
-            quantity("1e6 L/mol/s"), quantity("1e6 L/mol/s"), quantity("0 s^-1"),
-            quantity("1 mol/L"), quantity("1 mol/L"), quantity("40 s"),
+            quantity("1e-6 mol/L/s"),
+            quantity("20 L/mol/s"),
+            quantity("20 L/mol/s"),
+            quantity("1e6 L/mol/s"),
+            quantity("1e6 L/mol/s"),
+            quantity("0 s^-1"),
+            quantity("1 mol/L"),
+            quantity("1 mol/L"),
+            quantity("40 s"),
         ),
         (
-            quantity("1e-6 mol/L/s"), quantity("40 L/mol/s"), quantity("20 L/mol/s"),
-            quantity("1e6 L/mol/s"), quantity("1e6 L/mol/s"), quantity("0.01 s^-1"),
-            quantity("1 mol/L"), quantity("1 mol/L"), quantity("40 s"),
+            quantity("1e-6 mol/L/s"),
+            quantity("40 L/mol/s"),
+            quantity("20 L/mol/s"),
+            quantity("1e6 L/mol/s"),
+            quantity("1e6 L/mol/s"),
+            quantity("0.01 s^-1"),
+            quantity("1 mol/L"),
+            quantity("1 mol/L"),
+            quantity("40 s"),
         ),
     ],
     within=exact("0.06"),
@@ -690,7 +731,7 @@ def four_times_the_light_gives_twice_the_product_and_half_as_long_a_chain():
 
 @theorem
 def a_radical_trap_or_a_short_chain_is_outside_the_square_root_and_is_far_off_it():
-    """With oxygen or a wall ending radicals one by one, or a chain of 1.5, the formula is 15 to 80% off.
+    """With oxygen or a wall ending radicals one by one, or a chain of 1.5, the formula is 19% (chain) to 190% (trap) off.
 
     Radicals lost alone make their number go with the light, not its root, so the product
     differs from the formula; and when each radical leads to only 1.5 molecules the steady
@@ -700,8 +741,13 @@ def a_radical_trap_or_a_short_chain_is_outside_the_square_root_and_is_far_off_it
     low = quantity("1e-6 mol/L/s")
     trapped = (low, *_LONG[:4], quantity("5 s^-1"), *_LONG[5:])
     short = (
-        low, quantity("3 L/mol/s"), quantity("3 L/mol/s"), *_LONG[2:4], _LONG[4],
-        *_LONG[5:7], quantity("30 s"),
+        low,
+        quantity("3 L/mol/s"),
+        quantity("3 L/mol/s"),
+        *_LONG[2:4],
+        _LONG[4],
+        *_LONG[5:7],
+        quantity("30 s"),
     )
     zero_light = (0 * low, *_LONG)
     backwards = (low, *_LONG[:7], -quantity("1 s"))
