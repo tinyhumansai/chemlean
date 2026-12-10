@@ -388,17 +388,18 @@ def to_tenths(reactivity):
     return {kind: exact(round(_plain(value) * 10)) / 10 for kind, value in reactivity.items()}
 
 
-def _same_temperature(share, alkane, kind, reactivity, temperature, calibrated_at):
-    """The temperature is above zero, and within 20 K of the one the reactivities were set at."""
+def _comparable(share, alkane, kind, reactivity, temperature, calibrated_at):
+    """The share is at least 10%, and the temperature is above zero and within 20 K of the one the reactivities were set at."""
     zero = 0 * temperature
     return (
-        temperature > zero
+        share >= exact("0.1")
+        and temperature > zero
         and calibrated_at > zero
         and abs(temperature - calibrated_at) <= quantity("20 K")
     )
 
 
-@law(when=_same_temperature)
+@law(when=_comparable)
 def share_follows_count_times_reactivity(
     share, alkane, kind, reactivity, temperature, calibrated_at
 ):
@@ -406,7 +407,11 @@ def share_follows_count_times_reactivity(
 
     Approximate: to 3 percentage points of the share, for a chain in which the hydrogen step
     decides the product and nothing else does, with reactivities set on another alkane at a
-    temperature within 20 K. For a minor product that can be a factor of two (see the theorems).
+    temperature within 20 K. Three points is a round number above the two disagreements that
+    were measured (1 point for chlorine on butane, 2.2 for bromine on butane), and it was not
+    worked out from anything else. It lets a factor of two through on a share of 5% or less
+    (bromine on butane: 4.2% for the 2% that was measured), so shares under 10% are outside the
+    range, and the theorems show the failure there.
     """
     shares = product_shares(alkane, reactivity)
     if kind not in shares:
@@ -439,8 +444,9 @@ _CL_PROPANE = {
     1: _share(45, _LIBRE + ", light-induced at 25 C"),
     2: _share(55, _LIBRE + ", light-induced at 25 C"),
 }
-_CL_BUTANE = {1: _share(30, _OPENSTAX), 2: _share(70, _OPENSTAX)}
-_CL_ISOBUTANE = {1: _share(65, _OPENSTAX), 3: _share(35, _OPENSTAX)}
+_NO_T = ", temperature not stated by the source: 298 K is assumed"
+_CL_BUTANE = {1: _share(30, _OPENSTAX + _NO_T), 2: _share(70, _OPENSTAX + _NO_T)}
+_CL_ISOBUTANE = {1: _share(65, _OPENSTAX + _NO_T), 3: _share(35, _OPENSTAX + _NO_T)}
 _BR_PROPANE_HOT = {1: _share(8, _NEUMAN + ", 150 C"), 2: _share(92, _NEUMAN + ", 150 C")}
 _BR_BUTANE_HOT = {1: _share(2, _NEUMAN + ", 150 C"), 2: _share(98, _NEUMAN + ", 150 C")}
 
@@ -451,8 +457,11 @@ def propane_and_isobutane_set_the_chlorine_reactivities_and_butane_comes_out_wit
 
     The factors are 3.7 for a secondary and 4.8 for a tertiary hydrogen, against a primary one.
     Butane was not used to set them, and the products and counts come from the mechanism and the
-    drawing. The two measurements are from different books and neither gives the temperature
-    of butane's: it is taken as 298 K, which is a guess.
+    drawing. Propane is from LibreTexts (25 C); butane and isobutane are both from OpenStax, which
+    gives no temperature for either: 298 K is assumed for both, a guess that the within-20-K range
+    cannot check. Bauld (UT Austin) puts the tertiary factor at 4.5, not 4.8; Neuman's table at
+    100 C gives 1100/250 = 4.4 for secondary and 1800/250 = 7.2 for tertiary, both against a
+    primary hydrogen. Those are other temperatures and averages, so they are not used.
     """
     secondary = reactivities_from(propane, _CL_PROPANE)[2]
     tertiary = reactivities_from(isobutane, _CL_ISOBUTANE)[3]
@@ -473,7 +482,10 @@ def with_chlorine_isobutane_gives_more_primary_than_tertiary_product_in_spite_of
     So 65% of isobutane's chloride is primary, as OpenStax gives it. The LibreTexts page
     (Reusch) says 65% tertiary for the same reaction; that cannot stand beside its own 3:1
     reactivity of secondary to primary, nor beside OpenStax, which works out 7.2% per primary
-    hydrogen. Its number is not used.
+    hydrogen. Its number is not used. OpenStax was chosen because Bauld agrees with it in kind
+    (primary product exceeds tertiary, factor 4.5 against OpenStax's 4.8), not because it fits
+    anything here: nothing else in the program is set on the isobutane shares except the
+    tertiary factor.
     """
     counts = hydrogens_by_kind(isobutane)
     reactivity = reactivities_from(isobutane, _CL_ISOBUTANE)
