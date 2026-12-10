@@ -30,6 +30,7 @@ from chemlean import (
     mechanism,
     methane,
     molecule,
+    nitrogen,
     propane,
     ring,
     site,
@@ -140,16 +141,13 @@ def test_sides_of_a_double_bond_stay_until_something_there_changes() -> None:
 
     far = METHYL - C(H) - double.cis - C(H) - C(H * 2) - C(H * 2)
     assert molecule(far - O - H) in made(far - Br)
-    hydrogen, oxygen, carbon, next_ = site(H, charge=1), site(O), site(C), site(C)
+    hydrogen, carbon, next_ = site(H, charge=1), site(C), site(C)
     add = mechanism(
         (hydrogen, carbon - double - next_),
         arrow(carbon - next_, carbon - hydrogen),
     )
     (found,) = add(PROTON, molecule(METHYL - C(H) - double.cis - C(H) - METHYL))
-    assert found.products == ion(METHYL - C(H * 2) - C(H, METHYL, charge=1)) + molecule(H - H) or (
-        ion(METHYL - C(H * 2) - C(H, METHYL, charge=1)) in found.products.amounts
-    )
-    assert oxygen.charge == 0
+    assert list(found.products.amounts) == [ion(METHYL - C(H * 2) - C(H, METHYL, charge=1))]
 
 
 def test_a_molecule_can_react_with_itself_and_close_a_ring() -> None:
@@ -178,7 +176,7 @@ def test_the_same_molecule_twice_reacts_in_pairs() -> None:
 
 
 def test_a_site_stands_for_every_isotope_unless_it_names_one() -> None:
-    labelled = ion(O(isotope=18)(H, charge=-1)) if False else ion(O(H, charge=-1, isotope=18))
+    labelled = ion(O(H, charge=-1, isotope=18))
     (found,) = substitution()(labelled, molecule(METHYL - Br))
     assert molecule(METHYL - O(H, isotope=18)) in found.products.amounts
     heavy = site(O(isotope=18), charge=-1)
@@ -208,8 +206,8 @@ def test_bonds_that_are_not_described_rule_a_place_out() -> None:
 
 
 def test_a_large_molecule_is_searched_quickly() -> None:
-    proton, nitrogen = site(H, charge=1), site(N)
-    take = mechanism((proton, nitrogen), arrow(nitrogen, nitrogen - proton))
+    proton, taking = site(H, charge=1), site(N)
+    take = mechanism((proton, taking), arrow(taking, taking - proton))
     assert len(take(PROTON, caffeine)) == 4
 
 
@@ -232,7 +230,7 @@ BREAK = arrow(A - B, B)
         (lambda: A - Br, "make a site of each atom"),
         (lambda: A - double - double - B, "two bonds follow each other"),
         (lambda: A - double.cis - B, "cannot say which side"),
-        (lambda: arrow(A, B), "through a bond"),
+        (lambda: arrow(A, B), "cannot go from C to C"),
         (lambda: arrow(A, K - B), "cannot go from"),
         (lambda: arrow(A - B, B - A), "cannot go from"),
         (lambda: arrow(A, A - B, electrons=3), "one electron or a pair"),
@@ -270,11 +268,10 @@ def test_a_bond_holds_whole_pairs_and_at_most_three() -> None:
     half = mechanism(one - other, arrow(one - other, one, electrons=1))
     with pytest.raises(ChemError, match="leaves 1 electrons in the bond between C and C"):
         half(propane)
-    oxygen, near, far = site(O, charge=-1), site(C), site(C)
-    crowded = mechanism(
-        (oxygen - near - triple - far,), arrow(oxygen, oxygen - near), arrow(oxygen - near, near)
-    )
-    assert crowded(molecule(METHYL - Br)) == ()
+    near, far = site(N), site(N)
+    crowded = mechanism(near - triple - far, arrow(near, near - far))
+    with pytest.raises(ChemError, match="leaves 8 electrons in the bond between N and N"):
+        crowded(nitrogen)
 
 
 def test_a_carbon_with_five_bonds_is_refused() -> None:
@@ -299,4 +296,3 @@ def test_metals_may_take_electrons_without_a_rule_for_their_bonds() -> None:
     hold = mechanism((iron, oxygen), arrow(oxygen, oxygen - iron))
     (found,) = hold(ion(Fe, 3), water)
     assert found.products.charge == 3
-    assert I is not Cl

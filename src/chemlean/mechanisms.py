@@ -145,8 +145,6 @@ def arrow(start: Site | Sites, end: Site | Sites, electrons: int = 2) -> Arrow:
             f"electrons cannot go from {start} to {end}; they move between an atom and one of its "
             "bonds, or between two bonds of the same atom"
         )
-    if all(isinstance(place, Site) for place in places):
-        raise ChemError("electrons move to an atom through a bond, such as arrow(a - b, b)")
     return Arrow(*places, electrons)
 
 
