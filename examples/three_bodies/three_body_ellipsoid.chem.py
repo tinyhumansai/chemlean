@@ -467,8 +467,8 @@ class _Run:
             except _Long:
                 log -= 160
                 continue
-            # Aim at 2.6 bits an order. Fewer make longer steps, and cost more digits.
-            self.next = log + max(min(-666 - rate, 256), -256)
+            # Aim at 2.3 bits an order. Fewer make longer steps, and cost more digits.
+            self.next = log + max(min(-600 - rate, 256), -256)
             return
         raise _Lost("no step is short enough with these bits")
 
@@ -523,7 +523,7 @@ class _Run:
         the polynomials themselves do not. This is a matter of time only.
         """
         self.later = max(self.later + (2 if pulls > 14 else -1), 0)
-        self.few = max(self.few + (2 if linear > -5 * self.thin // 8 else -1), 8)
+        self.few = max(self.few + (2 if linear > -self.thin // 2 else -1), 8)
 
     def _rescale(self, h):
         """Measure velocities by a new h, and give the sizes of the errors.
@@ -1156,13 +1156,8 @@ def more_digits_land_inside_the_bounds_of_fewer():
 def a_slightly_wrong_gravity_is_caught():
     """A change of one part in 10^36 takes the motion out of the bounds within a step."""
     run = _Run(_start(*_visitor), _G, 160)
-    return _used_after(run, _Run(run.bodies, _G * (1 + exact(10) ** -36), 320, like=run)) > 1
-
-
-def _used_after(run, true):
-    run.step()
-    true.step(run.h)
-    return _used(run, true)
+    stronger = _G * (1 + exact(10) ** -36)
+    return _most_used(run, _Run(run.bodies, stronger, 320, like=run), 1) > 1
 
 
 @theorem
