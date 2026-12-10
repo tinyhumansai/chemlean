@@ -108,7 +108,7 @@ def _pull_back_a_slab(density):
     sheets, gap = 6, quantity("1 mm")
     length, charge = sheets * gap, _e * density * gap
     rest = [(2 * i + 1) * gap / 2 for i in range(sheets)]
-    place = [(r + gap * (1 + i) / 50) * _ROUND for i, r in enumerate(rest)]
+    place = [(r + gap * (1 + i) / 50) for i, r in enumerate(rest)]
 
     def pushes(place):
         left = [_e * density * x - charge * i for i, x in enumerate(place)]
