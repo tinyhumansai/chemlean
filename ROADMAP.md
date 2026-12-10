@@ -44,6 +44,7 @@
 - the first helium, the oldest light with the spectrum that COBE saw, and how galaxies turn
 - bands and junctions, waves of atoms, plasma, cold atoms, light from charges that speed up, and waves
   that scatter
+- kinds of organic reactions, drawn with the arrows of chemists: every product that each can give
 - solutions, weak attractions, oxidation numbers, catalysts and barriers, salts, metal complexes, and
   the lines of turning molecules
 - every known nuclide and 305 particles made of quarks, from the published tables
@@ -82,5 +83,7 @@ lists the decisions each step needs. Its recommendations are proposals, not comm
   invariants and deficiency — hold for every initial state and every rate constant and come
   from one finite exact computation, no kernel involved. See
   [`docs/research/reaction-networks/`](docs/research/reaction-networks/README.md).
-- predicting which reactions happen. Average bond energies get even the direction wrong at times, as
-  [an example](examples/strange_mixtures.chem.py) shows about itself
+- saying what will happen in any flask, and how much a reaction yields in a laboratory. A kind of reaction
+  can be described, and a law can say which of its products wins where that was measured
+  ([ADR 15](docs/adr/0015-describe-kinds-of-reactions.md)). Average bond energies get even the direction
+  wrong at times, as [an example](examples/strange_mixtures.chem.py) shows about itself
