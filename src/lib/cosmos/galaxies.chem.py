@@ -418,7 +418,7 @@ def brighter_galaxies_spin_faster_by_a_fourth_power():
     At their central values the masses over 47 V^4 are 0.93, 1.85, 0.67, 0.67, 1.05, 0.91, 0.65,
     0.93 and 1.07 (of the 87 galaxies of best quality, 69 are within a factor of 2). The bounds
     include the errors of light and speed, and not that of the distance. Cubed speeds do not fit:
-    D631-7 and NGC 7331 differ by 4.1 times in mass over V^3, and by 0.93 and 0.91 in mass over 47 V^4.
+    D631-7 and NGC 7331 differ by 4.1 times in mass over V^3, but not in mass over 47 V^4.
     """
     found = [_galaxy(light, gas, speed) for _, light, gas, speed in _GALAXIES]
     (slow_mass, slow_speed), (fast_mass, fast_speed) = found[0], found[5]
@@ -451,8 +451,7 @@ def stars_moving_in_a_galaxy_predict_its_ring_of_light():
     The first five lenses of table 5 whose last column (a good spread) says Yes. The predicted
     ring angle, with the bounds of the spread and of the Hubble constant, overlaps the ring in
     each, and a prediction of half the angle does not for the lens with the smallest bounds. The
-    bounds are wide (the square of the spread), so this does not test a fifth: at the central
-    values the prediction over the ring is printed by `ring_ratios`.
+    bounds are wide (the square of the spread), so this does not test finer than a factor of 2.
     """
     for zl, zs, spread, ring in _LENSES:
         _, d_source, d_between = distances(zl, zs)
