@@ -333,7 +333,7 @@ def the_strongest_line_formula_refuses_cold_gas_and_holds_at_the_edge():
     """At 50 K, kT is 4.8 hcB for HCl and the formula is 16% off, so it is not offered.
 
     At 160 K, just inside the range (kT = 10.7 hcB), it is 4% off, under the 5% it claims.
-    The range is cautious: the formula is still within 6% down to 80 K.
+    The range is cautious: the formula is still within 9% down to 70 K.
     """
     cold, edge = quantity("50 K"), quantity("160 K")
     return (
