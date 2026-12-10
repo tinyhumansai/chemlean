@@ -7,6 +7,7 @@ edge of the visible universe.
 """
 
 from chemlean import *
+from chemlean.units import middle
 
 _calculus = use("calculus")
 _constants = use("constants")
@@ -165,8 +166,8 @@ def a_black_hole_in_the_next_galaxy_glows_as_hot_as_this_says():
     It has a turn of about 0.3, shines at 0.27(1) of its limit, and its light has the colour of
     1.09 keV (Majumder et al., arXiv:2309.06845). Electrons in the disc make it look
     hotter than it is, by about 1.7, a factor that is quoted and not derived here (Shimura and
-    Takahara, ApJ 445, 780, 1995). With Newton's gravity for the disc, this is 8% off, and within a
-    fifth with three times the errors of the mass and the power.
+    Takahara, ApJ 445, 780, 1995). With Newton's gravity for the disc, this comes out 8% too cool.
+    Three standard errors of the mass and the power allow for that, but only just.
     """
     suns = measured("6.98(56)", "Orosz et al., ApJ 794, 154 (2014)")
     share = measured("0.27(1)", "Majumder et al., arXiv:2309.06845")
@@ -174,7 +175,9 @@ def a_black_hole_in_the_next_galaxy_glows_as_hot_as_this_says():
     # fourth power of the heat goes as share / mass. Those powers are compared, and not their roots.
     for_one = _boltzmann * hottest(brightest(_solar), _last(_solar, "0.3"))
     ratio = (exact("1.7") * for_one / quantity("1.09 keV")) ** 4 * share / suns
-    return exact("0.8") ** 4 < ratio < exact("1.2") ** 4
+    return agrees(ratio, 1, within=exact("1/2")) and (
+        exact("0.91") ** 4 < middle(ratio) < exact("0.93") ** 4
+    )
 
 
 @theorem

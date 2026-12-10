@@ -198,7 +198,7 @@ def squeeze_the_sun():
 ```
 
 It would have to fit within 3 km. But when it has burned out, its electrons stop it at about 5,600
-km, as no two of them can share a state. A star that leaves over 1.4 suns behind has no such luck.
+km, as no two of them can share a state. A star that leaves over 1.46 suns behind has no such luck.
 
 ## Let time run
 
