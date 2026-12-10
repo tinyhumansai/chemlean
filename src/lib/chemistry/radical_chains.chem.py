@@ -588,3 +588,54 @@ def _step(state, size, k):
         _near(a + size * (b + 2 * c + 2 * d + e) / 6)
         for a, b, c, d, e in zip(state, k1, k2, k3, k4, strict=True)
     ]
+
+
+def _atoms_and_radicals(light, take, give, end_atom, end_alkyl, alkane, halogen):
+    """Amounts of atoms and radicals when they are made as fast as pairs of them end.
+
+    Each radical turns into the other kind as fast as the carrying steps say, so there are `r`
+    radicals for every atom, and what light makes must equal what pairs end.
+    """
+    ratio = take * alkane / (give * halogen)
+    atoms = sqrt(light / (2 * end_atom + 2 * end_alkyl * ratio**2))
+    return atoms, ratio * atoms
+
+
+def _steady(light, take, give, end_atom, end_alkyl, loss, alkane, halogen, time):
+    """Everything is above zero; the chain has settled; little is used; pairs do the ending."""
+    rates = (light, take, give, end_atom, end_alkyl, alkane, halogen, time)
+    zero = 0 * quantity("1 s")
+    if not all(value > 0 * value for value in rates) or loss < 0 * loss:
+        return False
+    atoms, radicals = _atoms_and_radicals(light, take, give, end_atom, end_alkyl, alkane, halogen)
+    lives = (atoms + radicals) / light
+    settled = max(lives, 1 / (take * alkane), 1 / (give * halogen))
+    made = take * alkane * atoms * time
+    by_pairs = 2 * end_atom * atoms**2 + 2 * end_alkyl * radicals**2
+    return (
+        time >= 20 * settled
+        and 20 * made <= min(alkane, halogen)
+        and 20 * loss * radicals <= by_pairs
+    )
+
+
+@reduction(
+    of=_follow_the_chain,
+    tried=[
+        (
+            quantity("1e-6 mol/L/s"), quantity("20 L/mol/s"), quantity("20 L/mol/s"),
+            quantity("1e6 L/mol/s"), quantity("1e6 L/mol/s"), quantity("0 s^-1"),
+            quantity("1 mol/L"), quantity("1 mol/L"), quantity("30 s"),
+        ),
+    ],
+    within=exact("0.03"),
+    when=_steady,
+)
+def chain_product(light, take, give, end_atom, end_alkyl, loss, alkane, halogen, time):
+    """The product after a time, from the amounts of atoms and radicals that stay level.
+
+    The chain makes `take * alkane * atoms` each second, where atoms and radicals are made by
+    light as fast as pairs of them end, so it goes with the square root of the light.
+    """
+    atoms, _ = _atoms_and_radicals(light, take, give, end_atom, end_alkyl, alkane, halogen)
+    return take * alkane * atoms * time
