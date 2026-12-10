@@ -95,7 +95,8 @@ def the_frequency_grows_with_the_field():
     """Any two of the 21 sound readings agree for one nucleus, at fields up to three times as high.
 
     A molecule that turns would have a frequency of its own. The limit is that each field may be off
-    by three times the 0.1% of the paper. The worst two, for fluorine in NaF and LiF, are 0.42% apart.
+    by three times the 0.1% of the paper. The worst two, for lithium-6, are 0.43% apart, which is
+    three spreads of such a difference.
     """
     return all(
         agrees(ratio(*one[:2]), ratio(*other[:2]))
@@ -163,10 +164,10 @@ def the_real_dips_were_wider():
 
     It was seen at 5.585 MHz. By eye, the beam is at half depth at 3370 and 3402 gauss, each to
     about 3 gauss, which is the "1 percent" of the text. The wave was 4 cm long. The speed is that
-    of the paper's example, and slower molecules would make the theory's dip still narrower. The wave
-    is taken to be just strong enough to turn a nucleus over once, and a stronger one would make the
-    dip wider. The paper says that its simple model cannot give the widths, as the nuclei in a molecule disturb
-    each other.
+    of the paper's example, and slower molecules would make the theory's dip still narrower. The
+    wave is taken to be just strong enough to turn a nucleus over once. A stronger one would make
+    the dip wider. The paper says that its simple model cannot give the widths, as the nuclei in a
+    molecule disturb each other.
     """
     low, high = measured("3370(1)", source), measured("3402(1)", source)
     seen = 2 * (high - low) / (high + low)
