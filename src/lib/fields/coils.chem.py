@@ -6,6 +6,7 @@ circuits followed step by step, with Kirchhoff's voltage law and Faraday's law a
 """
 
 from chemlean import *
+from chemlean.units import middle
 
 _magnetism = use("magnetism")
 _circuits = use("circuits")
