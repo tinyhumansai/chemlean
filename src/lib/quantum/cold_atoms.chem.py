@@ -34,6 +34,19 @@ def _need(**values):
             raise ChemError(f"the {name} must be above zero: it is {x}")
 
 
+def _in(unit, **values):
+    """Refuse a value that is not a quantity in `unit`, or in a unit of its kind."""
+    want = quantity(f"1 {unit}").dimension
+    for name, x in values.items():
+        if not (isinstance(x, Quantity) and x.dimension == want):
+            raise ChemError(f"the {name} must be a quantity in {unit} or a unit of its kind: {x!r}")
+
+
+def _like(x, unit):
+    """Whether x is a quantity in this unit. It never raises, so that a range can use it."""
+    return isinstance(x, Quantity) and x.dimension == quantity(f"1 {unit}").dimension
+
+
 def _above_zero(*values):
     """Whether every value is above zero. It never raises, so that a range can use it."""
     return all(x > 0 * x for x in values)
@@ -177,6 +190,19 @@ def critical_temperature(number, frequency):
     return _hbar * frequency / _k * _root(exact(number) / zeta_three, 1, 3)
 
 
+def transition_temperature(number, frequency):
+    """Where a trap of this many atoms starts to condense, counting its levels: the large-N value
+    of `critical_temperature` times (1 - 0.7275 N^(-1/3)) (Ketterle and van Druten, eq. 11).
+
+    It agrees with the counted temperature to 0.1% for 10,000 to 100,000 atoms.
+    """
+    _need(frequency=frequency)
+    if not isinstance(number, int) or number < 10_000:
+        raise ChemError(f"the formula needs at least 10,000 atoms, a whole number: it is {number}")
+    shift = (pi**2 / 6) / (2 * _root(zeta_three, 2, 3))
+    return critical_temperature(number, frequency) * (1 - shift / _root(exact(number), 1, 3))
+
+
 def condensed_share(temperature, critical):
     """The share of atoms in the lowest state of a trap: 1 - (T / Tc)^3, and 0 above Tc."""
     _need(critical=critical)
@@ -188,7 +214,13 @@ def condensed_share(temperature, critical):
 
 
 def _below_transition(share, number, temperature, critical):
-    """The temperature is at or below the critical one, and there are at least 10,000 atoms."""
+    """The temperature is at or below the transition temperature that counting gives, which is
+    `transition_temperature` and not the large-N `critical_temperature`, and there are at least
+    10,000 atoms.
+
+    With the large-N value the formula is off by 0.069 at 0.8 of it and 0.105 at 0.99, for 10,000
+    atoms and 100 Hz, which is the finite-size shift of 3.4% in the temperature.
+    """
     return (
         _above_zero(critical)
         and temperature >= 0 * temperature
@@ -199,10 +231,11 @@ def _below_transition(share, number, temperature, critical):
 
 @law(when=_below_transition)
 def trap_condensate_fraction(share, number, temperature, critical):
-    """Below the critical temperature the lowest state holds 1 - (T / Tc)^3 of the atoms.
+    """Below the transition temperature the lowest state holds 1 - (T / Tc)^3 of the atoms.
 
-    Approximate: to 0.02 of the atoms. Counted, the formula is off by at most 0.014 for 10,000
-    atoms, 0.009 for 30,000 and 0.006 for 100,000, most at 0.5 to 0.8 of Tc.
+    Tc is the counted one, as `transition_temperature` gives it (Ketterle and van Druten, eq. 9
+    and 11). Approximate: to 0.02 of the atoms. Counted, the formula is off by at most 0.0157 for
+    10,000 atoms, 0.0107 for 30,000 and 0.0071 for 100,000, most at 0.7 of Tc.
     """
     return abs(share - condensed_share(temperature, critical)) < exact("0.02")
 
