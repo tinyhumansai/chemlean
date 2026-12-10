@@ -1,0 +1,187 @@
+"""What the everyday programs of the library refuse, and where their formulas stop."""
+
+import pytest
+
+from chemlean import ChemError, exact, pi, quantity, use
+
+CM, MM = quantity("1 cm"), quantity("1 mm")
+G = quantity("9.80665 m s^-2")
+
+
+def test_one_centimetre_ripples_are_outside_the_deep_water_law() -> None:
+    """Gravity alone gives 0.125 m/s for 1 cm waves in 1 m of water; surface tension doubles it."""
+    waves = use("waves")
+    depth, gravity_only = quantity("1 m"), waves.water_wave_speed(CM, quantity("1 m"), G)
+    assert abs(gravity_only - quantity("0.125 m/s")) < quantity("0.001 m/s")
+    assert not waves.deep_water.applies(gravity_only, CM, depth, G)
+    assert not waves.deep_water.applies(quantity("0.248 m/s"), CM, depth, G)
+    with pytest.raises(ChemError, match="25 cm or longer"):
+        waves.deep_water(quantity("0.248 m/s"), CM, depth, G)
+
+
+def test_the_shallow_water_law_stops_below_25_cm_too() -> None:
+    waves = use("waves")
+    thin = quantity("0.4 mm")
+    speed = waves.water_wave_speed(CM, thin, G)
+    assert not waves.shallow_water.applies(speed, CM, thin, G)
+    long = quantity("30 cm")
+    assert waves.shallow_water.applies(
+        waves.water_wave_speed(long, quantity("1 cm"), G), long, CM, G
+    )
+
+
+@pytest.mark.parametrize(
+    ("wavelength", "depth", "gravity", "word"),
+    [
+        ("0 m", "1 m", "9.8 m/s^2", "wavelength"),
+        ("-1 m", "1 m", "9.8 m/s^2", "wavelength"),
+        ("1 m", "0 m", "9.8 m/s^2", "depth"),
+        ("1 m", "1 m", "0 m/s^2", "gravity"),
+    ],
+)
+def test_water_speed_refuses_what_has_no_wave(
+    wavelength: str, depth: str, gravity: str, word: str
+) -> None:
+    waves = use("waves")
+    with pytest.raises(ChemError, match=f"the {word} must be above zero"):
+        waves.water_wave_speed(quantity(wavelength), quantity(depth), quantity(gravity))
+
+
+def test_sound_needs_a_heat_ratio_above_one_and_a_real_gas() -> None:
+    waves = use("waves")
+    mass, kelvin = quantity("29 g/mol"), quantity("300 K")
+    assert not waves.sound_speed.applies(exact("1/2"), mass, kelvin)
+    assert not waves.sound_speed.applies(exact("7/5"), 0 * mass, kelvin)
+    assert not waves.sound_speed.applies(exact("7/5"), mass, 0 * kelvin)
+    with pytest.raises(ChemError, match="heat ratio is above 1"):
+        waves.sound_speed(exact("1/2"), mass, kelvin)
+    with pytest.raises(ChemError, match="bulk modulus must be above zero"):
+        waves.liquid_sound_speed(quantity("0 Pa"), quantity("1000 kg/m^3"))
+
+
+def test_sound_in_dry_air_is_not_called_agreement_with_a_measurement() -> None:
+    """The formula is 0.135 m/s below 331.45(1) m/s: 13 times the error, so `agrees` is False."""
+    waves = use("waves")
+    names = [t.name for t in use("waves").__dict__.get("theorems", [])] or []
+    assert not any("matches" in name for name in names)
+    assert waves.sound_speed.applies(exact("7/5"), quantity("28.96546 g/mol"), quantity("273.15 K"))
+
+
+def test_the_thin_tube_formula_is_within_its_claim_at_the_edge_of_its_range() -> None:
+    """At 0.99 of a quarter of the capillary length it was 1.03% off, past its 1%."""
+    s = use("surfaces")
+    tension, density = quantity("72.74 mN/m"), quantity("998.2 kg/m^3")
+    length = s.capillary_length(tension, density)
+    quarter = length * exact("0.2475")
+    assert s.jurin_height.gap(tension, density, quarter, 0 * pi) > exact("0.01")
+    assert not s.jurin_height.applies(tension, density, quarter, 0 * pi)
+    edge = length * exact("2/9") * exact("0.99")
+    assert s.jurin_height.applies(tension, density, edge, 0 * pi)
+    assert s.jurin_height.gap(tension, density, edge, 0 * pi) < exact("0.01")
+
+
+def test_mercury_is_out_of_the_range_of_jurin_and_does_not_raise() -> None:
+    s = use("surfaces")
+    tension, density = quantity("486 mN/m"), quantity("13534 kg/m^3")
+    case = (quantity("-1 cm"), tension, density, quantity("0.1 mm"), 7 * pi / 9)
+    assert not s.jurin.applies(*case)
+    with pytest.raises(ChemError, match="does not cover this case"):
+        s.jurin(*case)
+
+
+def test_a_ripple_is_only_compared_away_from_the_neutral_wavelength() -> None:
+    """For r/12 the gap is 1.0 at 2 pi r, 4.7% at 6 r, and 7.7% at 0.8 r."""
+    s = use("surfaces")
+    r = MM
+    for wavelength in (2 * pi * r, 6 * r, exact("0.8") * r):
+        case = (r, wavelength, r / 12)
+        assert not s.ripple_area_change.applies(*case)
+    assert s.ripple_area_change.gap(r, 2 * pi * r, r / 12) > exact("0.9")
+    assert s.ripple_area_change.gap(r, exact("0.8") * r, r / 12) > exact("0.05")
+    inside = (r, 2 * pi * r * exact("0.79"), r / 20)
+    assert s.ripple_area_change.applies(*inside)
+    assert s.ripple_area_change.gap(*inside) < exact("0.013")
+
+
+def test_the_glowing_lump_was_off_by_more_than_five_percent_at_its_old_edge() -> None:
+    heat = use("heat_flow")
+    old = (
+        quantity("310 K"),
+        quantity("300 K"),
+        quantity("100 J/K"),
+        quantity("0.02 m^2"),
+        exact("0.9"),
+        quantity("5000 s"),
+    )
+    assert heat.glowing_lump.gap(*old) > exact("0.05")
+    assert not heat.glowing_lump.applies(*old)
+    edge = (quantity("305 K"), *old[1:])
+    assert heat.glowing_lump.applies(*edge)
+    assert heat.glowing_lump.gap(*edge) < exact("0.05")
+
+
+def test_cooling_has_no_surroundings_at_absolute_zero() -> None:
+    heat = use("heat_flow")
+    zero, tau = quantity("0 K"), quantity("900 s")
+    assert not heat.newton_cooling.applies(zero, zero, zero, tau, tau)
+    with pytest.raises(ChemError, match="cold temperature must be above zero"):
+        heat.layered_flux([(quantity("1 mm"), quantity("1 W/m/K"))], quantity("300 K"), zero)
+    with pytest.raises(ChemError, match="viscosity must be above zero"):
+        heat.rayleigh(
+            CM, quantity("1 K"), quantity("2e-4 K^-1"), quantity("0 m^2/s"), quantity("1e-7 m^2/s")
+        )
+
+
+def test_the_double_pendulum_refuses_steps_and_times_that_make_no_sense() -> None:
+    chaos = use("chaos")
+    a, one = exact("0.1"), exact(1)
+    for step, time, message in [
+        (exact(0), one, "step must be above zero"),
+        (exact("-0.01"), one, "step must be above zero"),
+        (exact(50), one, "step must be at most 1/20"),
+        (exact("0.01"), -one, "time must not be negative"),
+    ]:
+        with pytest.raises(ChemError, match=message):
+            chaos.double_pendulum(a, a, time, step)
+    with pytest.raises(ChemError, match="without units"):
+        chaos.double_pendulum(quantity("0.1 rad"), a, one, exact("0.01"))
+    with pytest.raises(ChemError, match="whole number of times"):
+        chaos.gap_history(a, a, exact("1e-10"), 1, 0, exact("0.01"))
+
+
+def test_steps_to_part_needs_a_start_above_zero_and_a_hundred_times_more_room() -> None:
+    chaos = use("chaos")
+    limit = exact(1) / 64
+    assert not chaos.steps_to_part.applies(exact(0), limit)
+    assert not chaos.steps_to_part.applies(-exact(1) / 2**40, limit)
+    assert not chaos.steps_to_part.applies(limit / 5000, limit)
+    assert chaos.steps_to_part.applies(exact(1) / 2**40, limit)
+    with pytest.raises(ChemError, match="does not cover this case"):
+        chaos.steps_to_part(exact(0), limit)
+
+
+def test_the_cycle_exponent_refuses_points_off_the_map() -> None:
+    chaos = use("chaos")
+    with pytest.raises(ChemError, match="r above 0 and up to 4"):
+        chaos.cycle_exponent(exact(5), exact("0.3"), 2)
+    with pytest.raises(ChemError, match="slope is 0"):
+        chaos.cycle_exponent(exact(4), exact("1/2"), 1)
+
+
+def test_a_flat_frame_has_two_parts_of_velocity_and_bodies_have_mass() -> None:
+    bodies = use("turning_bodies")
+    spin = quantity("1 s^-1")
+    with pytest.raises(ChemError, match="needs two parts"):
+        bodies.coriolis((MM, MM, MM), spin)
+    with pytest.raises(ChemError, match="mass must be above zero"):
+        bodies.moment_of_inertia("rod", quantity("-1 kg"), quantity("1 m"))
+    top = (
+        quantity("1 kg"),
+        G,
+        quantity("0.05 m"),
+        quantity("4e-4 kg m^2"),
+        quantity("500 s^-1"),
+        quantity("5e-4 kg m^2"),
+    )
+    assert bodies.top_precession.applies(quantity("1 s^-1"), *top)
+    assert not bodies.top_precession.applies(quantity("1 s^-1"), top[0], G, -top[2], *top[3:])
