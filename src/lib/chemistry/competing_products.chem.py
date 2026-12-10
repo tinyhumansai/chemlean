@@ -209,11 +209,11 @@ _ROOM = quantity("298.15 K")
 @reduction(
     of=_let_both_run,
     tried=[
-        (70 * _KJ, 72 * _KJ, -4 * _KJ, -8 * _KJ, _ROOM, quantity("0.07 s")),
+        (70 * _KJ, 72 * _KJ, -4 * _KJ, -8 * _KJ, _ROOM, quantity("0.056 s")),
         (70 * _KJ, 72 * _KJ, -4 * _KJ, -8 * _KJ, _ROOM, quantity("0.001 s")),
-        (60 * _KJ, 58 * _KJ, -2 * _KJ, 3 * _KJ, 273 * _K, quantity("0.00029 s")),
-        (75 * _KJ, 75 * _KJ, -4 * _KJ, -8 * _KJ, _ROOM, quantity("0.55 s")),
-        (50 * _KJ, 60 * _KJ, -10 * _KJ, -5 * _KJ, _ROOM, quantity("0.00026 s")),
+        (60 * _KJ, 58 * _KJ, -2 * _KJ, 3 * _KJ, 273 * _K, quantity("0.000232 s")),
+        (75 * _KJ, 75 * _KJ, -4 * _KJ, -8 * _KJ, _ROOM, quantity("0.44 s")),
+        (50 * _KJ, 60 * _KJ, -10 * _KJ, -5 * _KJ, _ROOM, quantity("0.000208 s")),
     ],
     within=exact("0.05"),
     when=_before_they_turn_back,

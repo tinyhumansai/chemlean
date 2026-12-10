@@ -517,10 +517,15 @@ def propane_sets_the_bromine_reactivity_and_butane_is_right_about_the_main_produ
     """From propane at 150 C (8:92) a secondary hydrogen is 34.5 times a primary one for bromine.
 
     Butane then gets 4.2% of its primary product, and Neuman measured 2% at the same temperature.
-    So the main product (98%) is right to a point, and the minor one is 2.1 times too large (at
-    least 1.7 times, as 2% may be 2.5%). The formula is no better than that: the two alkanes carry
-    different factors (74 from butane alone). The same factor, used at 25 C where 97% of
-    propane's bromide is secondary, is outside the 20 K range and is 5 points off.
+    So the main product (98%) is right to 2.2 points, and the minor one is 2.1 times too large (at
+    least 1.7 times, as 2% may be 2.5%): inside the 3 points, but outside the range of the law,
+    which leaves out shares under 10% for that reason. The two alkanes carry different factors
+    (34.5 from propane, 73.5 from butane alone). Neuman's own Table 11.6 gives 40000/500 = 80 for
+    secondary over primary at 150 C, an average that is not used; it is near butane's factor, and
+    with it butane's primary share would be 1.8%. So it is the propane figure of 8% (3.6% with a
+    factor of 80) that does not fit the rest of that book, and nothing here says which is wrong.
+    The same factor, used at 25 C where 97% of propane's bromide is secondary, is outside the
+    20 K range and is 5 points off.
     """
     reactivity = to_tenths(reactivities_from(propane, _BR_PROPANE_HOT))
     guess = product_shares(butane, reactivity)
@@ -529,10 +534,11 @@ def propane_sets_the_bromine_reactivity_and_butane_is_right_about_the_main_produ
         and share_follows_count_times_reactivity(
             _BR_BUTANE_HOT[2], butane, 2, reactivity, _HOT, _HOT
         )
-        and share_follows_count_times_reactivity(
+        and not share_follows_count_times_reactivity.applies(
             _BR_BUTANE_HOT[1], butane, 1, reactivity, _HOT, _HOT
         )
         and guess[1] > 3 * _BR_BUTANE_HOT[1] / 2
+        and reactivities_from(butane, _BR_BUTANE_HOT)[2] > 2 * reactivity[2]
         and not share_follows_count_times_reactivity.applies(
             _BR_PROPANE_COLD[2], propane, 2, reactivity, _WARM, _HOT
         )
