@@ -186,7 +186,8 @@ class _Pair:
         self.functions = [(a, b) for a in first.kinds for b in second.kinds]
         self.order = max(map(sum, first.kinds)) + max(map(sum, second.kinds))
         parts = [[] for _ in self.functions]
-        self.weight = 0
+        # How much the slopes of each order can matter: see `worst`.
+        self.weights = [0] * (self.order + 1)
         apart = [b - a for a, b in zip(first.place, second.place, strict=True)]
         far = sum(x * x for x in apart)
         for i, a in enumerate(first.exponents):
@@ -210,7 +211,7 @@ class _Pair:
         # From each nucleus to the middle.
         ahead = [b * x * _ONE // (p * _GRID) for x in apart]
         behind = [-a * x * _ONE // (p * _GRID) for x in apart]
-        largest = slack = 0
+        largest, slack = [0] * (self.order + 1), 0
         for f, (m, n) in enumerate(self.functions):
             weight = self.first.weights[sum(m)][i] * self.second.weights[sum(n)][j]
             start = weight * fall // _WEIGHT**2
@@ -226,13 +227,31 @@ class _Pair:
                     if e
                 }
             parts[f] += [(number, _INDEX[slope], value) for slope, value in found.items()]
-            largest = max(largest, sum(map(abs, found.values())))
+            for k in range(self.order + 1):
+                size = sum(abs(value) for slope, value in found.items() if sum(slope) == k)
+                largest[k] = max(largest[k], size)
             slack = max(slack, abs(weight) // _WEIGHT**2 + 1)
         # Each factor x, y, or z multiplies by at most `size`, and adds up to 3 steps. With the
         # weight and `fall`, the result is off by at most the product of the sizes times 32 steps.
         size = (max(map(abs, ahead + behind)) + half) // _ONE + 2 + self.order
         slack *= (32 + missing) * (fall // _ONE + 2) * size**self.order
-        self.weight += largest + (slack * _ONE) // _BOYS_OFF + 1
+        largest[-1] += (slack * _ONE) // _BOYS_OFF + 1
+        sharp = 2 * p // _FINE + 1
+        self.weights = [
+            x + y * sharp**k for k, (x, y) in enumerate(zip(self.weights, largest, strict=True))
+        ]
+
+    def worst(self, far):
+        """A bound on how much an error in the function of Boys can grow, in steps.
+
+        The slope of order L between two charges p and q is made in L steps. Each multiplies by
+        at most 2 p q / (p + q), or by 1 if that is less, and by the offset plus L. That sharpness
+        is below 2 p and below 2 q. So each slope of a charge p can be given a factor 2 p of
+        its own, and one of `far`, the offset plus the highest L. Rounding on the way adds less
+        than 30 steps in the same proportion, and the function is off by 256. Four times this
+        bound covers both.
+        """
+        return sum(x * far**k for k, x in enumerate(self.weights))
 
     def gather(self, count, start):
         """For each two functions, which slopes to add up when the other charge has `start`."""
@@ -392,7 +411,7 @@ class Integrals:
         totals = [0] * len(pair.functions)
         missing = 0
         for z, place in self.nuclei:
-            values, worst = [], 0
+            values, furthest = [], 0
             for p, middle in pair.charges:
                 offset = [x - p * y for x, y in zip(middle, place, strict=True)]
                 far = sum(x * x for x in offset)
@@ -403,11 +422,12 @@ class Integrals:
                     scaled.append(value * factor >> _BITS)
                     factor = -factor * 2 * p // _FINE
                 values += _push(scaled, steps)
-                worst = max(worst, _bound(top, 2 * p, steps))
+                furthest = max(furthest, *map(abs, steps))
             for f, part in enumerate(pair.parts):
                 total = sum(v * values[k * count + i] for k, i, v in part)
                 totals[f] -= z * total >> _BITS
-            missing += z * (pair.weight * 7 * worst * 4 * _BOYS_OFF >> _BITS) + 8
+            worst = pair.worst(furthest // _ONE + 1 + top)
+            missing += z * (worst * 7 * 4 * _BOYS_OFF >> _BITS) + 8
         return totals, missing
 
     def _double(self, bra, spots, ket, others):
@@ -416,7 +436,7 @@ class Integrals:
         count, wide = _COUNTS[top], _COUNTS[bra.order]
         columns = [[] for _ in others]
         gathers = [ket.gather(count, start) for start in range(wide)]
-        furthest = [0, 0, 0]
+        furthest = 0
         for p, middle in bra.charges:
             values = []
             for q, other in ket.charges:
@@ -431,7 +451,7 @@ class Integrals:
                     scaled.append(value * factor >> _BITS)
                     factor = -factor * 2 * product // (both * _FINE)
                 values += _push(scaled, steps)
-                furthest = [max(x, abs(y)) for x, y in zip(furthest, steps, strict=True)]
+                furthest = max(furthest, *map(abs, steps))
             for gather in gathers:
                 for column, (getter, weights) in zip(columns, gather, strict=True):
                     column.append(sum(map(int.__mul__, getter(values), weights)) >> _BITS)
@@ -444,23 +464,12 @@ class Integrals:
                 value = sum(map(int.__mul__, getter(column), weights)) >> _BITS
                 row[self.pair[m][n]] = value
                 self.pushes[self.pair[m][n]][self.pair[i][j]] = value
-        # 2 p q / (p + q) is at most twice the smaller one, and 2 pi^(5/2) is below 35.
-        sharpest = 2 * min(max(p for p, _ in bra.charges), max(q for q, _ in ket.charges))
+        # Last, 2 pi^(5/2) / sqrt(p + q), where 2 pi^(5/2) is below 35.
+        far = furthest // _ONE + 1 + top
         both = min(p for p, _ in bra.charges) + min(q for q, _ in ket.charges)
-        error = bra.weight * ket.weight * _bound(top, sharpest, furthest) >> 2 * _BITS
+        error = bra.worst(far) * ket.worst(far) >> 2 * _BITS
         error = (error + 1) * 4 * 35 * _BOYS_OFF * _GRID // _isqrt(both * _GRID**2 // _FINE)
-        self.off = max(self.off, error + 1024 + 2 * (bra.weight >> _BITS))
-
-
-def _bound(top, sharpest, offset):
-    """How much larger than the function of Boys its slopes can get, and so can its errors.
-
-    Each of the `top` steps multiplies by at most 2 k, the sharpness, and adds an offset times
-    one value to at most `top` times another. All rounding on the way adds less than 30 steps,
-    in the same proportion, and the function itself is off by 256. Four times covers both.
-    """
-    grows = (sharpest // _FINE + 1) * (max(map(abs, offset)) // _ONE + 1 + top)
-    return grows**top
+        self.off = max(self.off, error + 1024 + 2 * (sum(bra.weights) >> _BITS))
 
 
 def _swapped(values, axis, other):
