@@ -335,7 +335,7 @@ def _root(x):
 class State:
     """The best state found with one orbital for each electron, and its energy with bounds."""
 
-    def __init__(self, protons, basis, filled, places=None, rounds=40):
+    def __init__(self, protons, basis, filled, places=None, rounds=30):
         """Search for the orbitals, and then compute the energy of what was found."""
         self.tables, self.groups = Tables(protons, basis), seats(filled, places)
         groups = self.groups
@@ -349,66 +349,65 @@ class State:
     def _search(self, rounds):
         """Let each orbital settle in the average field of the others, again and again."""
         tables, groups = self.tables, self.groups
-        # If every electron has a partner with the opposite spin, one of the two is enough.
-        seats_ = [(g.n, g.angular, g.parts) for g in groups]
-        paired = all(seats_.count(seat) == 2 for seat in seats_)
-        mine = [seats_.index(seat) if paired else i for i, seat in enumerate(seats_)]
-        fields = [tables.h[g.angular] for g in groups]
+        # Full subshells of the same l and spin feel the same field, so it is made once.
+        feels = [self._shares(i) for i in range(len(groups))]
+        kinds = {i: feels.index(feel) for i, feel in enumerate(feels)}
+        fields = {i: tables.h[groups[i].angular] for i in kinds.values()}
         before = None
         for turn in range(rounds):
+            kept = {i: _variation.states(f, tables.s[groups[i].angular]) for i, f in fields.items()}
             for i, g in enumerate(groups):
-                if mine[i] == i:
-                    kept = _variation.states(fields[i], tables.s[g.angular])
-                self.levels[i], g.shape = kept[g.n - g.angular - 1]
-            made = {i: self._field(i) for i in set(mine)}
-            new = [made[i] for i in mine]
+                self.levels[i], g.shape = kept[kinds[i]][g.n - g.angular - 1]
+            new = {i: self._field(groups[i].angular, feels[i]) for i in fields}
             if turn > 0:
-                new = [
-                    [
-                        [(3 * x + y) // 4 for x, y in zip(p, q, strict=True)]
-                        for p, q in zip(a, b, strict=True)
-                    ]
-                    for a, b in zip(new, fields, strict=True)
-                ]
+                new = {i: _mixed(table, fields[i]) for i, table in new.items()}
             fields = new
             total = sum(self.levels)
+            # The energy of the state is far closer than its levels: its error is squared.
             if before is not None and abs(total - before) < _ONE >> 13:
                 break
             before = total
 
-    def _field(self, i):
-        """The energy of one electron of a group among all others, between its functions."""
-        tables, g = self.tables, self.groups[i]
-        a, size = g.angular, len(g.shape)
-        field = [list(row) for row in tables.h[a]]
+    def _shares(self, i):
+        """How strongly one electron of a group feels each other group, as a list to compare."""
+        g, felt = self.groups[i], [self.groups[i].angular]
         for j, other in enumerate(self.groups):
-            push, exchange = self.links[i, j]
-            b, shape = other.angular, other.shape
-            both = [x * y >> _BITS for x in shape for y in shape]
-            for k, share in push.items():
-                share = round(share / len(g.parts) * _ONE)
-                values = [
-                    sum(map(int.__mul__, row, both)) >> _BITS for row in tables.push(k, a, a, b, b)
+            for way, parts in enumerate(self.links[i, j]):
+                felt += [
+                    (way, other.angular, k, j, share / len(g.parts)) for k, share in parts.items()
                 ]
-                for p in range(size):
-                    for q in range(size):
-                        field[p][q] += values[p * size + q] * share >> _BITS
-            for k, share in exchange.items():
-                share = round(share / len(g.parts) * _ONE)
-                table, wide = tables.push(k, a, b, a, b), len(shape)
-                # First the orbital goes in for the second electron, and then for the first.
-                half = [
-                    [
-                        sum(map(int.__mul__, row[q * wide : (q + 1) * wide], shape)) >> _BITS
-                        for q in range(size)
-                    ]
-                    for row in table
-                ]
-                for p in range(size):
-                    rows = half[p * wide : (p + 1) * wide]
-                    for q in range(size):
-                        part = sum(x * row[q] for x, row in zip(shape, rows, strict=True))
-                        field[p][q] -= (part >> _BITS) * share >> _BITS
+        return felt
+
+    def _field(self, a, shares):
+        """The energy of one electron with this l among all others, between its functions."""
+        tables, clouds = self.tables, {}
+        for way, b, k, j, share in shares[1:]:
+            shape = self.groups[j].shape
+            wide, share = range(len(shape)), round(share * _ONE)
+            cloud = clouds.setdefault((way, b, k), [[0] * len(shape) for _ in wide])
+            for p in wide:
+                part = shape[p] * share >> _BITS
+                for q in wide:
+                    cloud[p][q] += part * shape[q] >> _BITS
+        field = [list(row) for row in tables.h[a]]
+        size = range(len(field))
+        for (way, b, k), cloud in clouds.items():
+            wide = len(cloud)
+            if way == 0:
+                table, flat = tables.push(k, a, a, b, b), [x for row in cloud for x in row]
+                for p in size:
+                    for q in size:
+                        row = table[p * len(field) + q]
+                        field[p][q] += sum(map(int.__mul__, row, flat)) >> _BITS
+            else:
+                table = tables.push(k, a, b, a, b)
+                for p in size:
+                    for q in size:
+                        part = sum(
+                            sum(map(int.__mul__, table[p * wide + r][q * wide :], cloud[r]))
+                            for r in range(wide)
+                        )
+                        field[p][q] -= part >> _BITS
         return field
 
     def _orbitals(self):
@@ -420,7 +419,7 @@ class State:
         done = []
         for g in self.groups:
             table = self.tables.s[g.angular]
-            shape = [number(_variation.as_fraction(x, 80)) for x in g.shape]
+            shape = [_variation.as_fraction(x, 80) for x in g.shape]
             table = [[_near(x) for x in row] for row in table]
 
             def against(vector, table=table):
@@ -439,7 +438,6 @@ class State:
         """The energy of the state, with a bound that counts every rounding."""
         shapes, tables = self._orbitals(), self.tables
         total = exact(0)
-        self.single = []
         for g, shape in zip(self.groups, shapes, strict=True):
             alone = _squeezed(tables.h[g.angular], _products(shape, shape), len(shape))
             total = total + alone * len(g.parts)
@@ -457,9 +455,11 @@ class State:
         return total
 
 
-def number(x):
-    """A plain number, ready to carry a bound."""
-    return Quantity(x)
+def _mixed(new, old):
+    """Mostly the new table, with a little of the old one, so that the search settles."""
+    return [
+        [(3 * x + y) // 4 for x, y in zip(p, q, strict=True)] for p, q in zip(new, old, strict=True)
+    ]
 
 
 def _near(steps):
