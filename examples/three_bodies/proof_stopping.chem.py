@@ -40,7 +40,7 @@ def every_clean_escape_is_found():
 
 @theorem
 def a_limited_run_ends():
-    """With a limit on the steps, `fate` starts over only finitely often, even without `most_bits`."""
+    """With a limit on the steps, `fate` starts over finitely often, even without `most_bits`."""
     return sorry("a distance shrinks by at most 1/16 in a step, so closeness has a floor")
 
 

@@ -18,7 +18,7 @@ def the_mirror_stays():
 
 @theorem
 def the_spin_stays():
-    """c = 2 m |q x q'| does not change, as every force on the two lies in the plane of q and axis."""
+    """c = 2 m |q x q'| stays the same, as each force on the two lies in the plane of q and axis."""
     return sorry("the part of the force across the axis points along q, so q x q' stays the same")
 
 

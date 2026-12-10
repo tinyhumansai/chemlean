@@ -34,7 +34,7 @@ def what_is_cut_off_is_small():
 
 @theorem
 def the_pull_changes_slowly():
-    """The pull q / |q|^3 changes by at most 2 / r^3 for each unit of q, at distances of r or more."""
+    """The pull q / |q|^3 changes by at most 2 / r^3 per unit of q, at distances from r up."""
     return sorry("the derivative of q / |q|^3 has size 2 / |q|^3, along q")
 
 

@@ -1,9 +1,9 @@
 """Check the Lean proofs in `lean/`, and write down which theorems hold.
 
-    uv run python examples/three_bodies/check_lean.py PROJECT
+    uv run python examples/three_bodies/check_lean.py PROJECT [FILE ...]
 
 PROJECT is a folder with a built Lean project that has Mathlib. Nothing in it is changed. This takes
-about half a minute for each file. `lean/checked.json` then holds the fingerprint of each file and
+about half a minute for each file. Name files, such as `Together.lean`, to check only those again. `lean/checked.json` then holds the fingerprint of each file and
 the theorems that Lean accepted in it. `proofs_in_lean.chem.py` reads that, and refuses a file that
 has changed since.
 """
@@ -52,15 +52,22 @@ def check(project: Path, file: Path) -> dict[str, object]:
 
 def main() -> None:
     """Check every file, and write the record only if all of them are proofs."""
-    if len(sys.argv) != 2:
+    if len(sys.argv) < 2:
         raise SystemExit(__doc__)
     project = Path(sys.argv[1]).resolve()
-    files = sorted(HERE.glob("*.lean"))
+    every = sorted(HERE.glob("*.lean"))
+    files = [HERE / name for name in sys.argv[2:]] or every
     with ThreadPoolExecutor(4) as pool:
         found = list(pool.map(lambda file: check(project, file), files))
     lean = (project / "lean-toolchain").read_text(encoding="utf-8").strip()
-    record = {"lean": lean, "files": {f.name: r for f, r in zip(files, found, strict=True)}}
-    (HERE / "checked.json").write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8")
+    target = HERE / "checked.json"
+    before = json.loads(target.read_text(encoding="utf-8")) if target.exists() else {}
+    # Another version of Lean has to look at every file again.
+    known = before.get("files", {}) if before.get("lean") == lean else {}
+    known |= {f.name: r for f, r in zip(files, found, strict=True)}
+    kept = {f.name: known[f.name] for f in every if f.name in known}
+    record = {"lean": lean, "files": kept}
+    target.write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8")
     print(f"{sum(len(r['theorems']) for r in found)} theorems in {len(files)} files hold")
 
 
