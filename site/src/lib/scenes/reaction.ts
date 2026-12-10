@@ -224,7 +224,7 @@ export function reaction(): Drawing<Choice> {
       ...atoms.filter((atom) => !gone.has(atom)),
       ...open.map((seat) => ({ element: elementOf(seat), seat, time: 0 })),
     ]
-    if (balanced && moving.length) flash = 1
+    if (balanced && moving.length && !still) flash = 1
   }
 
   /** Where an atom is now, which while it moves is on a bowed path between two seats. */

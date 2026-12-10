@@ -1,6 +1,7 @@
 import { MenuIcon, XIcon } from "lucide-react"
 import { type ReactNode, useState } from "react"
 
+import { Logo } from "@/components/logo"
 import { Search } from "@/components/search"
 import { DISCORD, GITHUB, SECTIONS, to } from "@/lib/site"
 import { cn } from "@/lib/utils"
@@ -36,8 +37,11 @@ function Bar({ path }: { path: string }) {
   return (
     <header className="sticky top-0 z-30 border-b bg-background">
       <div className="flex h-14 items-center gap-6 px-5 sm:px-8">
-        <a href={to("/")} className="flex items-center gap-2 text-lg font-bold">
-          <img src={to("/favicon.svg")} alt="" className="size-6" />
+        <a
+          href={to("/")}
+          className="flex items-center gap-2 text-xl font-bold tracking-tight"
+        >
+          <Logo className="h-[1.6rem] text-violet" />
           Chemlean
         </a>
         <nav aria-label="Main" className="hidden flex-1 gap-5 md:flex">

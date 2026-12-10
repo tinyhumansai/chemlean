@@ -346,7 +346,7 @@ export function Hero({ children }: { children: ReactNode }) {
         </div>
         <div
           key={at}
-          className="h-72 max-lg:-mx-5 max-lg:mt-4 sm:h-96 lg:mr-[calc((min(100vw,80rem)-100vw)/2-2rem)] lg:h-[30rem]"
+          className="h-72 max-lg:-mx-5 max-lg:mt-4 sm:h-96 lg:mr-[calc((min(100vw,80rem)-100vw)/2-2rem)] lg:h-[26rem]"
         >
           {picture}
         </div>
