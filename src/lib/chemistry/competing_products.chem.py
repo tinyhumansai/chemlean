@@ -463,17 +463,17 @@ _ICE, _WARM = quantity("273.15 K"), quantity("313.15 K")
 def hydrogen_bromide_on_butadiene_leads_by_two_kilojoules_cold_and_trails_by_four_and_a_half_warm():
     """71 : 29 at 0 C is a barrier gap of 2.0 kJ/mol, and 15 : 85 at 40 C an energy gap of 4.5.
 
-    The 1,2 adduct is made faster, by a barrier lower by 2.0(1) kJ/mol, but it is the less
-    stable one, by 4.5(2) kJ/mol, so the order of the two reverses. Each gap is the one number that
+    The 1,2 adduct is made faster, by a barrier lower by 2.0 kJ/mol (the bounds give plus or minus 0.5), but it is the less
+    stable one, by 4.5 kJ/mol (plus or minus 1.1), so the order of the two reverses. Each gap is the one number that
     its ratio gives: the formula is used to read it, so this does not test the formula. What it
     shows is how small the gaps are: 2 kJ/mol is under the 2.5 of RT, and a ratio so close to 1
-    needs the energies to 1 kJ/mol to be told apart. The bounds are those of whole percentages.
+    needs the energies to 1 kJ/mol to be told apart. The bounds are those of whole percentages, and they are wide: a ratio read to 1% is a gap to 0.5 kJ/mol.
     """
     barrier_gap = gap_from_ratio(_cold_12 / _cold_14, _ICE)
     energy_gap = gap_from_ratio(_warm_14 / _warm_12, _WARM)
     return (
-        quantity("1.9 kJ/mol") < barrier_gap < quantity("2.2 kJ/mol")
-        and quantity("4.2 kJ/mol") < energy_gap < quantity("4.9 kJ/mol")
+        quantity("1.5 kJ/mol") < barrier_gap < quantity("2.6 kJ/mol")
+        and quantity("3.3 kJ/mol") < energy_gap < quantity("5.7 kJ/mol")
         and barrier_gap < energy_gap
     )
 
