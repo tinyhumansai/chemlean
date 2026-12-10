@@ -279,28 +279,36 @@ def _metropolis(u):
     """Let an 8 by 8 sheet that wraps around flip one random spin at a time, and average its order.
 
     A flip that lowers the energy is made. One that raises it by 2J n is made with chance u^n.
-    From a random start, 500 sweeps are dropped and 2,000 are averaged. The sheet is small: its
-    order is rounded off near the critical temperature. The dice are `simulation`'s.
+    From a random start, 1,000 sweeps are dropped and 12,000 are averaged. The sheet is small: its
+    order is rounded off near the critical temperature. The dice are `simulation`'s, and the seed
+    comes from the case, so that two cases do not share their luck.
     """
-    side, dice = 8, _simulation.Dice(1)
-    spins = [1 - 2 * dice.below(2) for _ in range(side * side)]
-    chances = {2: u**2, 4: u**4}
+    side = 8
+    dice = _simulation.Dice(1000 * u.numerator + u.denominator)
+    share, below = dice.share, dice.below
+    spins = [1 - 2 * below(2) for _ in range(side * side)]
+    around = [
+        (
+            (x + 1) % side + side * y,
+            (x - 1) % side + side * y,
+            x + side * ((y + 1) % side),
+            x + side * ((y - 1) % side),
+        )
+        for at in range(side * side)
+        for x, y in [(at % side, at // side)]
+    ]
+    chances = {2: middle(u**2), 4: middle(u**4)}
     total = 0
-    for sweep in range(2500):
+    for sweep in range(13000):
         for _ in range(side * side):
-            at = dice.below(side * side)
-            x, y = at % side, at // side
-            agree = spins[at] * (
-                spins[(x + 1) % side + side * y]
-                + spins[(x - 1) % side + side * y]
-                + spins[x + side * ((y + 1) % side)]
-                + spins[x + side * ((y - 1) % side)]
-            )
-            if agree <= 0 or dice.happens(chances[agree]):
+            at = below(side * side)
+            right, left, up, down = around[at]
+            agree = spins[at] * (spins[right] + spins[left] + spins[up] + spins[down])
+            if agree <= 0 or share() < chances[agree]:
                 spins[at] = -spins[at]
-        if sweep >= 500:
+        if sweep >= 1000:
             total += abs(sum(spins))
-    return exact(total) / (side * side * 2000)
+    return exact(total) / (side * side * 12000)
 
 
 @reduction(
