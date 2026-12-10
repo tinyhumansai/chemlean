@@ -184,7 +184,7 @@ def landau_speed(spectrum):
 
 
 def roton_spectrum(gap, wave_number, effective_mass, atom_mass, sound):
-    """Excitations of helium 4: sound waves, and the dip called the roton, listed by momentum.
+    """Excitations of helium 4: one sound wave, and the dip called the roton, listed by momentum.
 
     The roton energy is gap + hbar^2 (k - k0)^2 / (2 M*), with M* a share of the atom's mass.
     """
@@ -193,9 +193,8 @@ def roton_spectrum(gap, wave_number, effective_mass, atom_mass, sound):
         (p, gap + (p - _hbar * wave_number) ** 2 / (2 * effective_mass * atom_mass))
         for p in momenta
     ]
-    return [
-        (p, sound * p) for p in (_hbar * wave_number * (exact(j) / 20) for j in (1, 2, 4))
-    ] + rotons
+    phonon = _hbar * wave_number / 10
+    return [(phonon, sound * phonon)] + rotons
 
 
 def free_spectrum(atom_mass):
