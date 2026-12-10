@@ -639,14 +639,16 @@ def london_gives_argon_85_percent_of_the_published_c6():
 
 
 def _argon_three(*places):
-    """Three argon atoms, with the sway of London's formula, at places in units of their contact."""
-    speed, contact = _argon_i / _hbar, quantity("0.3761 nm")
-    return [(_argon_a, speed, tuple(x * contact for x in place)) for place in places]
+    """Three atoms that sway like argon, at places in units of the distance where two touch."""
+    return [(_small, _fast, tuple(x * _contact for x in place)) for place in places]
+
+
+_contact = quantity("0.3761 nm")
 
 
 @theorem
 def three_atoms_push_in_a_triangle_and_pull_in_a_line():
-    """Three pulls do not add up to the pull of three. In a line the third atom helps."""
+    """Three pulls do not add up to the energy of three. In a line the third atom helps."""
     triangle = [(_small, _fast, p) for p in _triangle(_near, height=_near * exact("0.8660254"))]
     line = [(_small, _fast, p) for p in _triangle(_near, other=2 * _near)]
     nothing = quantity("0 J")
@@ -662,14 +664,14 @@ def three_alike_have_nine_sixteenths():
 
 @theorem
 def three_argon_atoms_that_touch_lose_a_hundredth():
-    """The raw swings push them apart by 1.1% of the pulls between pairs. It adds up in a crystal,
+    """The raw swings push them apart by 1% of the pulls between pairs. It adds up in a crystal,
     where each atom is in many triangles.
 
     They are too close for the formula, which is 9% off there, so its range refuses them.
     """
     three = _argon_three((0, 0, 0), (1, 0, 0), (exact("1/2"), exact("0.8660254"), 0))
-    contact = quantity("0.3761 nm")
-    pairs = 3 * london_c6(_argon_i, _argon_i, _argon_a, _argon_a) / contact**6
+    sway = _hbar * _fast
+    pairs = 3 * london_c6(sway, sway, _small, _small) / _contact**6
     lost = axilrod_teller.raw(three) / pairs
     return (
         not axilrod_teller.applies(three)
