@@ -263,7 +263,7 @@ def activity_coefficient(ionic_strength, z_plus, z_minus):
 
 
 def _dilute_electrolyte(gamma, ionic_strength, z_plus, z_minus):
-    """The charges multiply to at most 2, and that times the ionic strength is at most 0.006 mol/kg."""
+    """Charges multiply to at most 2, and that times the ionic strength is at most 0.006 mol/kg."""
     product = abs(z_plus * z_minus)
     return product <= 2 and product * ionic_strength <= quantity("0.006 mol/kg")
 
