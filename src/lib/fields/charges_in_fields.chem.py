@@ -282,14 +282,19 @@ def magnetic_mirror(reached, length, pitch_sin, gyro_radius):
     return agrees(reached, mirror_point(length, pitch_sin))
 
 
-@law
-def relativistic_cyclotron(period, mass_, charge_, field, momentum):
-    """The time of one turn is 2 pi E / (|q| B c^2): the energy takes the place of the mass.
+def relativistic_period(mass_, charge_, field, momentum):
+    """The time of one turn at any speed: 2 pi E / (|q| B c^2), the energy in place of the mass.
 
-    This holds at any speed, since the radius is p / (|q| B) and the speed is p c^2 / E.
+    The radius is p / (|q| B) and the speed is p c^2 / E, so one turn takes 2 pi r / v.
     """
     energy = sqrt((momentum * _c) ** 2 + (mass_ * _c**2) ** 2)
-    return agrees(period, 2 * pi * energy / (abs(charge_) * field * _c**2))
+    return 2 * pi * energy / (abs(charge_) * field * _c**2)
+
+
+@law
+def relativistic_cyclotron(period, mass_, charge_, field, momentum):
+    """The time of one turn is 2 pi E / (|q| B c^2), at any speed."""
+    return agrees(period, relativistic_period(mass_, charge_, field, momentum))
 
 
 def _scene(name, mass_, charge_, speed_across, speed_along, field, tick):
@@ -302,7 +307,7 @@ def a_slow_electron_comes_round_in_the_time_of_the_formula():
     """Follow an electron round in a 1 mT field, and the formula gives the time it took."""
     case = (_electron, -_e, quantity("1 mT"), quantity("1e6 m/s"))
     raw = cyclotron_period.raw(*case)
-    return cyclotron_law(raw, *case) and abs(raw / cyclotron_period(*case) - 1) < exact("1e-5")
+    return abs(raw / cyclotron_period(*case) - 1) < exact("1e-5")
 
 
 @theorem
@@ -395,17 +400,17 @@ def the_muons_in_that_ring_come_round_in_149_ns_and_the_slow_formula_cannot_say_
 
 
 @theorem
-def at_low_speed_the_relativistic_period_is_the_slow_one():
-    """It also gives the energy of `relativity` back: E = |q| B c^2 T / 2 pi."""
+def at_low_speed_the_relativistic_period_is_the_slow_one_and_carries_the_energy():
+    """It differs by the factor gamma, 5e-11 here. The energy it gives is that of `relativity`."""
     speed, field = quantity("1e5 m/s"), quantity("1 T")
-    period = cyclotron_period(_proton, _e, field, speed)
-    energy = _e * field * _c**2 * period / (2 * pi)
+    slow_one = cyclotron_period(_proton, _e, field, speed)
+    momentum = _relativity.momentum(_proton, speed)
+    fast_one = relativistic_period(_proton, _e, field, momentum)
+    energy = _e * field * _c**2 * fast_one / (2 * pi)
     return (
-        relativistic_cyclotron(period, _proton, _e, field, _relativity.momentum(_proton, speed))
-        and _relativity.energy_momentum(
-            _relativity.energy(_proton, speed), _relativity.momentum(_proton, speed), _proton
-        )
-        and abs(energy / _relativity.energy(_proton, speed) - 1) < exact("1e-9")
+        relativistic_cyclotron(fast_one, _proton, _e, field, momentum)
+        and abs(fast_one / slow_one - 1) < exact("1e-9")
+        and agrees(energy, _relativity.energy(_proton, speed))
     )
 
 

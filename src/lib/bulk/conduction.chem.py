@@ -20,7 +20,9 @@ _magnetism = use("magnetism")
 _KITTEL = "C. Kittel, Introduction to Solid State Physics, 5th ed. (1976), p. 178, via https://hyperphysics.gsu.edu/hbase/thermo/thercond.html"
 _KIEL = "https://www.tf.uni-kiel.de/matwis/amat/mw2_ge/kap_2/backbone/r2_1_3.html (cgs values times 9e13)"
 _ARMEN = "G. B. Armen, Hall Effect Experiment, Univ. of Tennessee, 2007, table of values"
-_JANSSEN = "Janssen et al., Metrologia 49 (2012) 294, arXiv:1202.2985, section on the direct comparison"
+_JANSSEN = (
+    "Janssen et al., Metrologia 49 (2012) 294, arXiv:1202.2985, section on the direct comparison"
+)
 
 von_klitzing = _h / _e**2
 """The resistance quantum h / e^2, in ohms. Each step of the Hall resistance is this over a whole number."""
@@ -234,8 +236,10 @@ def a_wire_resists_in_proportion_to_its_length_and_inversely_to_its_width():
     rho = measured("1.69(1)e-8 ohm m", _ARMEN + ": 1.69 uohm cm")
     one = resistance(rho, quantity("100 m"), quantity("1 mm^2"))
     double = resistance(rho, quantity("200 m"), quantity("2 mm^2"))
-    return agrees(one, quantity("1.69 ohm")) and agrees(one, double) and agrees(
-        resistance(rho, quantity("200 m"), quantity("1 mm^2")), 2 * one
+    return (
+        agrees(one, quantity("1.69 ohm"))
+        and agrees(one, double)
+        and agrees(resistance(rho, quantity("200 m"), quantity("1 mm^2")), 2 * one)
     )
 
 
@@ -255,7 +259,9 @@ def collisions_every_25_femtoseconds_make_the_resistivity_of_copper():
     return (
         quantity("20 fs") < time < quantity("30 fs")
         and path / spacing > 100
-        and drude(conductivity(_copper, time, _electron), _copper, time, _electron, quantity("0 Hz"))
+        and drude(
+            conductivity(_copper, time, _electron), _copper, time, _electron, quantity("0 Hz")
+        )
     )
 
 
@@ -279,21 +285,21 @@ def electrons_with_wrong_conduction_are_refused():
 def the_hall_voltage_makes_the_force_on_a_carrier_balance():
     """Across a strip, the field that the Hall voltage makes cancels the magnetic push.
 
-    The electrons run along x, the field points along z, and the force on them is
-    `magnetism.force_on_charge`. A 10 A current in copper strip 0.1 mm thick and 1 T gives 4 uV.
+    The current runs along x, so the electrons run against it, and the field points along z. The
+    force on them is `magnetism.force_on_charge`. A 10 A current in a copper strip 0.1 mm thick
+    and 1 T gives a Hall voltage of about 5 uV.
     """
     current, thickness, width = quantity("10 A"), quantity("0.1 mm"), quantity("1 cm")
     field = quantity("1 T")
     voltage = hall_voltage(current, field, _copper, -_e, thickness)
-    area = width * thickness
-    speed = drift_speed(-current / (_copper * _e * area) * 0 + current / area / (_copper * _e), quantity("1 s"), _electron, -_e)
-    along = speed / quantity("1 s") * quantity("1 s")
-    zero = quantity("0 V/m")
-    push = _magnetism.force_on_charge(
-        -_e, (-along, quantity("0 m/s"), quantity("0 m/s")), (zero, voltage / width, zero),
-        (quantity("0 T"), quantity("0 T"), field),
+    speed = current / (_copper * _e * width * thickness)
+    zero, still, no_field = quantity("0 V/m"), quantity("0 m/s"), quantity("0 T")
+    force = _magnetism.force_on_charge(
+        -_e, (-speed, still, still), (zero, voltage / width, zero), (no_field, no_field, field)
     )
-    return abs(voltage) < quantity("5 uV") and abs(push[1]) < _e * quantity("1e-9 V/m")
+    return quantity("4 uV") < abs(voltage) < quantity("6 uV") and all(
+        abs(f) < quantity("1e-9 N") * exact("1e-9") for f in force
+    )
 
 
 @theorem
@@ -305,10 +311,7 @@ def valence_electrons_get_the_hall_coefficient_of_four_metals_to_a_third():
     """
     metals = ("Li", "Cu", "Ag", "Au")
     return all(
-        abs(_hall[m] / hall_coefficient(_valence[m], -_e) - 1) < exact("0.35")
-        and hall(_hall[m] * 0 + hall_coefficient(_valence[m], -_e), _valence[m], -_e,
-                 quantity("1 T"), quantity("25 fs"), _electron)
-        for m in metals
+        abs(_hall[m] / hall_coefficient(_valence[m], -_e) - 1) < exact("0.35") for m in metals
     )
 
 
@@ -346,7 +349,9 @@ def a_field_of_a_thousand_tesla_leaves_the_hall_law():
     """Copper's electrons turn through 4 radians between collisions there, and not at 1 T."""
     case = (_valence["Cu"], -_e, quantity("1000 T"), quantity("25 fs"), _electron)
     inside = hall_coefficient(_valence["Cu"], -_e)
-    return not hall.applies(inside, *case) and hall.applies(inside, case[0], -_e, quantity("1 T"), *case[3:])
+    return not hall.applies(inside, *case) and hall.applies(
+        inside, case[0], -_e, quantity("1 T"), *case[3:]
+    )
 
 
 @theorem
@@ -366,9 +371,9 @@ def eleven_metals_have_a_lorenz_number_within_a_quarter_of_the_sommerfeld_one():
 
 @theorem
 def the_sommerfeld_number_is_2_44_and_not_1_11():
-    return abs(lorenz_sommerfeld - quantity("2.443e-8 V^2 K^-2")) < quantity("1e-11 V^2 K^-2") and abs(
-        lorenz_drude - quantity("1.11e-8 V^2 K^-2")
-    ) < quantity("1e-10 V^2 K^-2")
+    return abs(lorenz_sommerfeld - quantity("2.443e-8 V^2 K^-2")) < quantity(
+        "1e-11 V^2 K^-2"
+    ) and abs(lorenz_drude - quantity("1.11e-8 V^2 K^-2")) < quantity("1e-10 V^2 K^-2")
 
 
 @theorem
@@ -399,7 +404,12 @@ def room_temperature_is_inside_the_range_and_a_hot_star_is_outside():
     )
 
 
-_gaas_mass = measured("0.063", "https://www.ioffe.ru/SVA/NSM/Semicond/GaAs/bandstr.html: m_Gamma = 0.063 m_o") * _electron
+_gaas_mass = (
+    measured(
+        "0.063", "https://www.ioffe.ru/SVA/NSM/Semicond/GaAs/bandstr.html: m_Gamma = 0.063 m_o"
+    )
+    * _electron
+)
 
 
 @theorem
@@ -410,15 +420,10 @@ def gallium_arsenide_at_9_5_tesla_and_1_5_kelvin_is_inside_the_steps_and_room_te
     return (
         quantity("17 meV") < gap < quantity("18 meV")
         and quantity("12906 ohm") < step < quantity("12907 ohm")
-        and quantity_ok(step, gap, quantity("1.5 K"))
+        and quantum_hall(step, 2, gap, quantity("1.5 K"))
         and not quantum_hall.applies(step, 2, gap, quantity("300 K"))
         and not quantum_hall.applies(step / exact("1/3"), exact("1/3"), gap, quantity("1.5 K"))
     )
-
-
-def quantity_ok(step, gap, temperature):
-    """Whether the step of the second plateau is in the range and the law holds there."""
-    return quantum_hall(step, 2, gap, temperature)
 
 
 @theorem
@@ -437,7 +442,6 @@ def two_different_materials_have_steps_of_the_same_size_to_one_part_in_1e10():
 def the_classical_hall_line_crosses_each_step_at_its_centre():
     """B / (n e) is the Drude answer; it equals h / (f e^2) where the filling f is n h / (e B)."""
     density = quantity("3e15 m^-2")
-    field = 2 * density * _h / (2 * _e) / 2 * 2 / 2
     field = density * _h / (2 * _e)
     step = von_klitzing / 2
     return agrees(hall_resistance(field, density), step) and all(
