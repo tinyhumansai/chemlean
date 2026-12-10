@@ -49,7 +49,7 @@ def test_rejects_energies_and_states_that_do_not_fit(m: Any, evolution: Any) -> 
 
 def test_units_must_cancel_in_energy_times_time(m: Any, evolution: Any) -> None:
     energy = m.diagonal(quantity("1 eV"), quantity("-1 eV"))
-    with pytest.raises(ChemError):
+    with pytest.raises(ChemError, match="give the `reduced_planck`"):
         evolution.evolved(m.column(1, 0), energy, quantity("1 fs"))
 
 
@@ -132,7 +132,7 @@ def test_an_uncertain_time_counts_like_an_uncertain_energy(m: Any, evolution: An
 
 def test_a_hopeless_energy_still_gives_a_number_of_the_right_size(m: Any, evolution: Any) -> None:
     """Whatever the energy is, no state is longer than it was, so no error exceeds twice that."""
-    strength = measured("1.0(1)", "a test")
+    strength = measured("1.00(1)", "a test")
     x = evolution.evolved(m.column(1, 0), m.pauli_x * strength, exact(300)).rows[0][0].re
     assert x.error < exact("2.001")
 

@@ -76,6 +76,11 @@ def _turning(energy, time, hbar):
         for j, x in enumerate(row)
         if not _m.is_zero(x)
     }
+    if any(x.dimension != _NONE for pair in parts.values() for x in pair):
+        raise ChemError(
+            "energy times time over hbar must be a plain number: with units, give the "
+            "`reduced_planck` of `constants` as hbar"
+        )
     rows, sizes, gaps = ([[] for _ in energy.rows], *([exact(0)] * energy.shape[0] for _ in "ab"))
     none = (_ZERO, _ZERO)
     for i, j in {*parts, *((j, i) for i, j in parts)}:
