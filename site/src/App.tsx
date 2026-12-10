@@ -148,7 +148,11 @@ export default function App() {
             <Tabs defaultValue={EXAMPLES[0].name}>
               <TabsList className="max-w-full flex-wrap justify-start group-data-horizontal/tabs:h-auto">
                 {EXAMPLES.map(({ name }) => (
-                  <TabsTrigger key={name} value={name} className="h-8 flex-none px-3">
+                  <TabsTrigger
+                    key={name}
+                    value={name}
+                    className="h-8 flex-none px-3"
+                  >
                     {name.replace(".chem.py", "").replaceAll("_", " ")}
                   </TabsTrigger>
                 ))}
