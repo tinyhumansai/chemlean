@@ -20,6 +20,7 @@ One file per area. Tests are deterministic and offline.
 | `test_molecules.py` | Common molecules that need no definition. |
 | `test_moving_results.py` | What the programs on errors and lost interference refuse. |
 | `test_notation.py` | Reading SMILES and InChI, and writing SMILES. |
+| `test_dynamics.py` | What the programs on states that change in time refuse, and the bounds that they promise. |
 | `test_quantum.py` | What the quantum programs refuse, rather than answer wrongly. |
 | `test_qubits.py` | What the programs on qubits and mixed states refuse, and drawing from them. |
 | `test_reductions.py` | Formulas that stand in for raw physics, and how they are held against it. |

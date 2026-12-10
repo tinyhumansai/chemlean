@@ -22,6 +22,7 @@
   fades, and the noise of heat and of counting
 - qubits, gates, and circuits; mixtures, measurements, and entanglement; and the proofs that no plan
   made in advance explains it
+- quantum states that change in time, with a proven error: leaks, lost phases, and phases from loops
 - worlds that move through time, forwards and back, by rules that add up
 - flat sheets of fluid followed cell by cell, with walls or without, and bodies that they carry
 - stars built shell by shell, white dwarfs and neutron stars up to the mass where they give in, and
