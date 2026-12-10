@@ -186,13 +186,19 @@ def _refuse_for_the_surface(sticking, leaving, pressures):
             "give one sticking constant, one leaving rate and one pressure for each gas, "
             f"and at least one gas: there are {len(sticking)}, {len(leaving)} and {len(pressures)}"
         )
-    for name, values in (("sticking", sticking), ("leaving rate", leaving), ("pressure", pressures)):
+    for name, values in (
+        ("sticking", sticking),
+        ("leaving rate", leaving),
+        ("pressure", pressures),
+    ):
         for value in values:
             if value < 0 * value:
                 raise ChemError(f"the {name} cannot be below zero: it is {value}")
     for value in leaving:
         if not value > 0 * value:
-            raise ChemError(f"the leaving rate must be above zero, or a gas never leaves: it is {value}")
+            raise ChemError(
+                f"the leaving rate must be above zero, or a gas never leaves: it is {value}"
+            )
 
 
 def shares_covered(sticking, leaving, pressures):
@@ -630,7 +636,7 @@ def carbonic_anhydrase_is_perfect_and_the_average_enzyme_is_not():
         kinetically_perfect(_ca_specificity)
         and not kinetically_perfect(_average_specificity)
         and not kinetically_perfect(quantity("5e7 L/mol/s"))
-        and no_faster_than_meeting(_ca_specificity, _floor, 0, 0)
+        and no_faster_than_meeting(_ca_specificity, _floor, 1, 0)  # carbon dioxide has no charge
         and not no_faster_than_meeting.applies(_ca_specificity, _floor, 2, -1)
     )
 
@@ -645,12 +651,14 @@ def yeast_tim_is_not_shown_to_be_perfect_by_these_numbers():
     reactive molecule would be 20 times more, from 7 x 10^7 to 3 x 10^8: the edge of perfect is
     inside it. So the numbers allow TIM to be perfect only if less than a sixth of the substrate
     is the free carbonyl, and they neither show it nor rule it out. Whether it is in these
-    conditions is not measured in the paper, so nothing more is claimed.
+    conditions is not measured in the paper, so nothing more is claimed. Its substrate carries
+    a phosphate group, charged at pH 7.5, so the meeting rate is not a limit that is asked of
+    it: a pull can raise it. The charges shown (-1 and -2) are to say that, not measured here.
     """
     needed = _tim_specificity / _PERFECT
     return (
         not kinetically_perfect(_tim_specificity)
-        and no_faster_than_meeting(_tim_specificity, _floor)
+        and not no_faster_than_meeting.applies(_tim_specificity, _floor, -1, -2)
         and needed < exact("1/5")
         and needed.least < exact("1/20") < needed.most
     )
