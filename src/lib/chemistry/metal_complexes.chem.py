@@ -72,10 +72,18 @@ def _legendre(order, direction):
     return out | {(0, 0, 0): out.get((0, 0, 0), 0) + exact("3/8")}
 
 
-def _angle(order, a, b, direction):
-    """The l-th push of one ligand between orbitals a and b, per unit of the orbital's size."""
-    value = _mean(_times(_times(_ORBITALS[a], _ORBITALS[b]), _legendre(order, direction)))
-    return value / _mean(_times(_ORBITALS[a], _ORBITALS[a]))
+_pushes = {}
+
+
+def _push(geometry, order, a, b):
+    """The l-th push of all ligands between orbitals a and b, per unit of the size of a."""
+    if (geometry, order, a, b) not in _pushes:
+        both = _times(_ORBITALS[a], _ORBITALS[b])
+        total = sum(
+            (_mean(_times(both, _legendre(order, d))) for d in _DIRECTIONS[geometry]), exact(0)
+        )
+        _pushes[geometry, order, a, b] = total / _mean(_times(_ORBITALS[a], _ORBITALS[a]))
+    return _pushes[geometry, order, a, b]
 
 
 def _k():
@@ -86,23 +94,21 @@ def _add_up_the_charges(geometry, ligand_charge, distance, r2, r4):
     """The gap between the e-type and t-type d orbitals, by adding up the push of each point charge.
 
     Each ligand carries -ligand_charge elementary charges. `r2` and `r4` are the mean r^2 and r^4
-    of the d electron. The l = 0, 2, 4 terms of every ligand go to every orbital, and an error
-    is raised unless the orbitals do not mix and fall into a set of three and a set of two.
+    of the d electron. The l = 0, 2, 4 terms of every ligand go to every orbital. An error is
+    raised unless the orbitals do not mix and fall into a set of three and a set of two.
     """
     if geometry not in _DIRECTIONS:
         raise ChemError(f"unknown arrangement {geometry!r}: use 'octahedral' or 'tetrahedral'")
     scale = _k() * ligand_charge / distance
     radial = {2: r2 / distance**2, 4: r4 / distance**4}
     energy = {n: scale * len(_DIRECTIONS[geometry]) for n in _NAMES}
-    for d in _DIRECTIONS[geometry]:
-        for n in _NAMES:
-            for order, share in radial.items():
-                energy[n] += scale * share * _angle(order, n, n, d)
+    for n in _NAMES:
+        for order, share in radial.items():
+            energy[n] += scale * share * _push(geometry, order, n, n)
     for i, a in enumerate(_NAMES):
         for b in _NAMES[i + 1 :]:
-            for order in radial:
-                if any(_angle(order, a, b, d) != 0 for d in _DIRECTIONS[geometry]):
-                    raise ChemError(f"{a} and {b} mix in this arrangement")
+            if any(_push(geometry, order, a, b) != 0 for order in radial):
+                raise ChemError(f"{a} and {b} mix in this arrangement")
     tiny = exact("1e-9")
     t, e = energy["xy"], energy["z2"]
     if (
