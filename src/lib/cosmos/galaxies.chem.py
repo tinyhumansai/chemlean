@@ -616,7 +616,7 @@ def a_cloud_falls_in_as_half_of_a_degenerate_orbit():
     density, start = quantity("1e-18 kg/m^3"), quantity("1 au")
     pull = _G * 4 * pi / 3 * density * start**3
     half_orbit = _orbits.orbit_period(start / 2, pull) / 2
-    return agrees(free_fall_time(density), half_orbit)
+    return agrees(free_fall_time(density), half_orbit) and not free_fall_time.applies(-density)
 
 
 @theorem
