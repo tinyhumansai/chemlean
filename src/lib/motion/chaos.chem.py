@@ -341,9 +341,9 @@ _BIFURCATIONS = [  # MathWorld, Logistic Map, table of cycles: 2 -> 4, 4 -> 8, 8
 
 def _smallest_return(r):
     """The number of steps before the middle of the map is back where it started, or 0."""
-    x = _pfixed(exact(1) / 2)
+    x = _fixed(exact(1) / 2)
     for count in range(1, 600):
-        x = _step(_pfixed(r), x)
+        x = _step(_fixed(r), x)
         if abs(x - _S // 2) < 10**20:
             return count
     return 0
@@ -367,8 +367,10 @@ def two_cycle_stops_being_stable_at_one_plus_root_six():
 
 @theorem
 def a_stable_two_cycle_has_a_negative_exponent():
-    first, _ = two_cycle(exact("3.2"))
-    return cycle_exponent(exact("3.2"), first, 2) < 0 < cycle_exponent(exact("3.7"), first, 2)
+    stable, shaky = two_cycle(exact("3.2")), two_cycle(exact("3.5"))
+    return (
+        cycle_exponent(exact("3.2"), stable[0], 2) < 0 < cycle_exponent(exact("3.5"), shaky[0], 2)
+    )
 
 
 @theorem
