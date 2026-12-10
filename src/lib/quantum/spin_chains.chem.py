@@ -8,7 +8,7 @@ link.
 from itertools import product as _product
 
 from chemlean import *
-from chemlean.units import middle
+from chemlean.units import as_quantity, middle
 
 _angular = use("angular_momentum")
 _ladder = use("ladder_states")
@@ -25,12 +25,21 @@ def _ring(size):
     return [(0, 1)] if size == 2 else [(k, (k + 1) % size) for k in range(size)]
 
 
+def _must_be_plain(x):
+    number = as_quantity(x)
+    if number is None or number.dimension != quantity("1").dimension:
+        raise ChemError(f"energies here are plain numbers, in units of the link, unlike {x}")
+
+
 def swapping(state, coupling=1):
     """The energy J S.S added over all neighbours, applied to a state (Heisenberg).
 
     For two spins one half, S.S is half of swapping them, less a quarter. With a positive
     coupling, neighbours would rather be opposite.
     """
+    _must_be_plain(coupling)
+    if len({len(spins) for spins in state}) > 1:
+        raise ChemError("the parts of this state do not all have the same number of spins")
     total = {}
     for spins, x in state.items():
         if not set(spins) <= {0, 1}:
@@ -46,7 +55,7 @@ def swapping(state, coupling=1):
 
 def one_flipped(size, waves):
     """One spin down among many up, spread out as a wave that fits the ring `waves` times."""
-    if waves % 1:
+    if not isinstance(waves, int):
         raise ChemError(f"only a whole number of waves fits into a ring, not {waves}")
     return {
         tuple(int(j == k) for j in range(size)): turn(exact(waves * k) / size) for k in range(size)
@@ -55,6 +64,7 @@ def one_flipped(size, waves):
 
 def _has_two_neighbours(size, waves, coupling):
     """The ring has at least three spins, so each has two neighbours."""
+    _must_be_plain(coupling)
     return size >= 3
 
 
@@ -79,15 +89,16 @@ def _wave_energy(share, field):
 
 
 def _cold_enough(size, field):
-    """The ring has from 3 to 7 spins, and the field is above a tenth."""
-    return isinstance(size, int) and 3 <= size <= 7 and field > 1 / 10
+    """The ring has from 3 to 7 spins, and the field is not below zero."""
+    return isinstance(size, int) and 3 <= size <= 7 and field >= 0
 
 
 def _cool_the_ring(size, field):
     """Start with every spin along the field, and take away what has more energy, step by step.
 
     Each step multiplies the state by a number less the energy. What is left in the end is the
-    state of least energy, and its average energy is the answer.
+    state of least energy, and its average energy is the answer. It is an estimate: the numbers are
+    rounded, and 60 steps leave an error of up to 1e-8, in a ring of 7 near a field of 1.
     """
     names = range(2**size)
     links = [bin(n ^ (n >> 1 | (n & 1) << size - 1)).count("1") for n in names]
@@ -116,7 +127,7 @@ def _cool_the_ring(size, field):
 @reduction(
     of=_cool_the_ring,
     when=_cold_enough,
-    tried=[(5, exact(1)), (4, exact("3/5")), (6, exact(2))],
+    tried=[(5, exact(1)), (4, exact("3/5")), (6, exact(2)), (3, exact(0))],
     within=exact("1e-6"),
 )
 def lowest_energy(size, field):
@@ -124,12 +135,19 @@ def lowest_energy(size, field):
 
     Written as fermions, the spins do not feel each other at all. Each wave that fits adds its own
     energy (Jordan and Wigner, Pfeuty).
+
+    The field has no direction below zero here. If it is reversed, a ring with an odd number of
+    spins has its lowest state among those with other waves, which this sum leaves out.
     """
     return -sum(_wave_energy(exact(2 * k + 1) / (2 * size), field) for k in range(size))
 
 
 def gap(field):
-    """The energy of the first step up in an endless chain. It vanishes where the field is 1."""
+    """The energy of the first step up in an endless chain. It vanishes where the field is 1.
+
+    It is the energy of the cheapest wave (Pfeuty, Ann. Phys. 57, 79, 1970).
+    """
+    _must_be_plain(field)
     return 2 * abs(1 - abs(field))
 
 
@@ -150,7 +168,8 @@ def two_spins_make_a_singlet_and_a_triplet():
 def four_spins_share_their_pairs():
     """The lowest state of a ring of four has energy -2, below the -3/2 of two separate pairs.
 
-    It is a superposition of both ways to pair them up.
+    It is a superposition of both ways to pair them up. Counting the levels of the whole ring of 16
+    states shows that none lies below it, and one at it.
     """
 
     def paired(a, b, c, d):
@@ -163,13 +182,20 @@ def four_spins_share_their_pairs():
 
     one, other = paired(0, 1, 2, 3), paired(0, 3, 2, 1)
     both = _ladder.added(one, other)
-    return swapping(both) == _ladder.scaled(both, -2) and swapping(one) != _ladder.scaled(
-        one, -3 / 2
+    names = list(_product((0, 1), repeat=4))
+    columns = [swapping({name: _one}) for name in names]
+    ring = _m.Matrix([column.get(name, _none) for column in columns] for name in names)
+    near = exact("1/1000")
+    return (
+        swapping(both) == _ladder.scaled(both, -2)
+        and swapping(one) != _ladder.scaled(one, -3 / 2)
+        and [_m.levels_below(ring, -2 + shift) for shift in (-near, near)] == [0, 1]
     )
 
 
 @theorem
 def a_flip_in_a_magnet_is_a_wave():
+    """Checked in rings of 4 to 8 spins, for waves that fit up to three times."""
     return all(
         flips_travel(size, waves, -1) for size, waves in ((4, 0), (4, 1), (5, 2), (6, 3), (8, 1))
     ) and not flips_travel.applies(2, 1, -1)
@@ -185,13 +211,27 @@ def opposite_neighbours_are_not_the_lowest_state():
 
 @theorem
 def the_order_is_lost_where_the_field_matches_the_link():
-    """The gap closes there, and nowhere else. This is a change of phase without any heat."""
-    return gap(exact(1)) == 0 and all(gap(exact(x)) > 0 for x in ("0", "9/10", "11/10", "3"))
+    """The gap closes there, and nowhere else. This is a change of phase without any heat.
+
+    `gap` is compared with the energy of each of 24 waves, and is that of the cheapest one. That
+    these waves are all there is rests on `lowest_energy`, which adds them up.
+    """
+    fields = [exact(x) for x in ("0", "9/10", "1", "11/10", "3")]
+    waves = {field: [2 * _wave_energy(exact(k) / 24, field) for k in range(24)] for field in fields}
+    return [field for field in fields if gap(field) == 0] == [1] and all(
+        agrees(energies[0], gap(field))
+        and all(agrees(energy, gap(field)) or energy > gap(field) for energy in energies)
+        for field, energies in waves.items()
+    )
 
 
 @theorem
 def at_that_point_each_spin_has_energy_minus_four_over_pi():
-    """In rings of 10 and of 40 spins the rest is about pi / (6 n^2), and so ever smaller."""
+    """In rings of 10 and of 40 spins the rest is about pi / (6 n^2), and so ever smaller.
+
+    At a field of 1, a wave has half the energy 2 |sin(pi s)| for a share s, and the mean of that
+    over a whole round is 4 / pi.
+    """
 
     def left(size):
         shares = [exact(2 * k + 1) / (2 * size) for k in range(size)]
@@ -203,4 +243,5 @@ def at_that_point_each_spin_has_energy_minus_four_over_pi():
 
 @theorem
 def a_ring_that_is_too_large_to_follow_is_refused():
-    return not lowest_energy.applies(40, exact(1)) and not lowest_energy.applies(5, exact("1/10"))
+    """The raw physics follows 2^n states, so the formula was only compared for up to 7 spins."""
+    return not lowest_energy.applies(40, exact(1)) and not lowest_energy.applies(5, exact(-1))

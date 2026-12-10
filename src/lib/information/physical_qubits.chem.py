@@ -7,7 +7,7 @@ superconducting circuit, as long as the wave leaves all other levels alone.
 """
 
 from chemlean import *
-from chemlean.units import middle
+from chemlean.units import as_quantity, middle
 
 _angular = use("angular_momentum")
 _constants = use("constants")
@@ -21,6 +21,11 @@ _statistical = use("statistical_mechanics")
 _chains = use("spin_chains")
 _h, _hbar = _constants.planck, _constants.reduced_planck
 _half = exact("1/2")
+
+
+def _has_units_of(x, unit):
+    number = as_quantity(x)
+    return number is not None and number.dimension == unit.dimension
 
 
 def levels(particle, g, field):
@@ -44,6 +49,8 @@ def frequency(particle, g, field):
     found = levels(particle, g, field)
     if len(found) != 2:
         raise ChemError(f"{particle.name} has {len(found)} levels in a field, and a qubit has 2")
+    if agrees(found[0], found[1]):
+        raise ChemError("without a field both levels are the same, and no frequency turns the spin")
     return abs(found[0] - found[1]) / _h
 
 
@@ -54,11 +61,15 @@ def turning_rate(g, unit, wave):
     of two fields that go around in opposite ways, and only the one that keeps up with the spin
     counts. It has half the size.
     """
+    if not (_has_units_of(wave, _tesla) and _has_units_of(unit, _magnetic.bohr_magneton)):
+        raise ChemError("a magnetic field in T turns a magnet, whose size `magneton` gives in J/T")
     return abs(g) * unit * wave / (2 * _hbar)
 
 
 def pulse_time(share, rate):
     """How long a wave must be on to turn a qubit by this share of a whole turn."""
+    if not _has_units_of(rate, 1 / quantity("1 s")):
+        raise ChemError("the rate of a pulse is an angle per time, such as `turning_rate` gives")
     if not (share > 0 and rate > 0 * rate):
         raise ChemError("a pulse turns by a share above zero, at a rate above zero")
     return 2 * pi * share / rate
@@ -72,7 +83,8 @@ def _weak_and_long(strength, share):
 def _shake_the_spin(strength, share):
     """Follow the spin in a field that shakes along one line, 40 steps for each of its rounds.
 
-    Nothing is left out here, and nothing turns along. Time is counted in radians of the spin.
+    Both halves of the wave are there, and nothing turns along. Time is counted in radians of the
+    spin. The answer is an estimate: twice as many steps change it by about 2e-5.
     """
     total = middle(2 * pi * share / strength).value
     steps = int(share / strength * 40) + 1
@@ -114,6 +126,10 @@ def chance_flipped(strength, share):
 
     `strength` is the rate of that turning next to the spin's own, which does not matter as long
     as it is small. This is what lets a pulse be read as a gate.
+
+    It is furthest off, by 1.7%, for pulses of just over 1/5 or under 4/5 of a turn that stop between
+    two rounds of the spin, at a strength near 1/40. Pulses closer to nothing or to a whole turn
+    hardly flip the spin, so that the same stray push is a larger share of it: 3.5% at 1/10.
     """
     return sin(pi * share) ** 2
 
@@ -141,7 +157,7 @@ def linked(rounds):
     The energy is h J / 4 for spins that are alike, and minus that for opposite ones. `rounds` is
     J times the time, a plain number, so the result is exact.
     """
-    ahead = turn(rounds / 4)
+    ahead = turn(exact(rounds) / 4)
     return _m.diagonal(ahead.conjugate, ahead, ahead, ahead.conjugate)
 
 
@@ -184,6 +200,9 @@ def circuit_gap(junction, charging):
 
     The junction acts as a spring that gets softer further out. So the second step is smaller than
     the first by about E_C, and a wave can be tuned to the first alone.
+
+    It is 0.3% off at a ratio of 50 and gets better with a stronger junction. It was compared up to
+    1000. Far above that the 33 charges that the raw physics counts are too few to say more.
     """
     return sqrt(8 * junction * charging) - charging
 
@@ -194,12 +213,16 @@ _electron, _proton = _particles.electron, _particles.proton
 
 @theorem
 def a_particle_says_at_which_frequency_it_is_a_qubit():
-    """In 1 T, electrons answer near 28.02 GHz, and protons near 42.58 MHz."""
+    """In 1 T, electrons answer at 28.025 GHz, and protons at 42.577 MHz.
+
+    CODATA gives both frequencies for each tesla. They are not independent of the g and the mass
+    used here, which come from the same adjustment, so this checks the way from one to the other.
+    """
     electron = frequency(_electron, _magnetic.electron_g, _tesla)
     proton = frequency(_proton, _magnetic.proton_g, _tesla)
     return (
-        abs(electron - quantity("28.02 GHz")) < quantity("0.01 GHz")
-        and abs(proton - quantity("42.58 MHz")) < quantity("0.01 MHz")
+        agrees(electron, measured("28024.9513861(87) MHz", "CODATA 2022"))
+        and agrees(proton, measured("42.577478461(18) MHz", "CODATA 2022"))
         and agrees(
             electron, _magnetic.resonance(_magnetic.electron_g, _magnetic.bohr_magneton, _tesla)
         )
@@ -216,17 +239,26 @@ def opposite_charges_have_opposite_levels():
 
 @theorem
 def a_stronger_wave_makes_a_faster_gate():
-    """A wave of 1 mT flips an electron in 36 ns, and a proton in 23 us."""
-    times = [
-        pulse_time(_half, turning_rate(g, unit, quantity("1 mT")))
-        for g, unit in (
-            (_magnetic.electron_g, _magnetic.bohr_magneton),
-            (_magnetic.proton_g, _magnetic.nuclear_magneton),
+    """A wave of 1 mT flips an electron in 36 ns, and a proton in 23 us. Twice the wave halves it."""
+
+    def times(wave):
+        return [
+            pulse_time(_half, turning_rate(g, unit, quantity(wave)))
+            for g, unit in (
+                (_magnetic.electron_g, _magnetic.bohr_magneton),
+                (_magnetic.proton_g, _magnetic.nuclear_magneton),
+            )
+        ]
+
+    electron, proton = times("1 mT")
+    return (
+        abs(electron - quantity("35.7 ns")) < quantity("0.1 ns")
+        and abs(proton - quantity("23.5 us")) < quantity("0.1 us")
+        and all(
+            agrees(slow, 2 * fast)
+            for slow, fast in zip((electron, proton), times("2 mT"), strict=True)
         )
-    ]
-    return abs(times[0] - quantity("35.7 ns")) < quantity("0.1 ns") and abs(
-        times[1] - quantity("23.5 us")
-    ) < quantity("0.1 us")
+    )
 
 
 @theorem
@@ -340,7 +372,9 @@ def qubits_must_be_cold():
 def an_atom_is_a_qubit_that_everyone_agrees_on():
     """Two levels of caesium are 9192631770 Hz apart, as that is what a second means.
 
-    Every caesium atom has the same ones, while each circuit has to be measured.
+    So the number is true by definition, and what is checked is only that the state comes back
+    after one round of it. Every caesium atom has the same levels, while each circuit has to be
+    measured.
     """
     round_ = 1 / quantity("9192631770 Hz")
     level = _evolution.change(_m.pauli_z * (_h / round_ / 2), round_, _hbar)

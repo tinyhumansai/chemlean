@@ -10,6 +10,7 @@ from chemlean import *
 
 _entanglement = use("entanglement")
 _m = use("matrices")
+_mixed = use("mixed_states")
 _q = use("qubits")
 _superposition = use("superposition")
 _one = turn(0)
@@ -211,17 +212,27 @@ def one_qubit_can_bring_two_bits():
 
 @theorem
 def states_that_overlap_cannot_be_told_apart_for_sure():
-    """Between 0 and an even mixture, one is right in 85% of cases at best, and that is reached."""
+    """Between 0 and an even mixture, one is right in 85% of cases at best, and that is reached.
+
+    Where the best chance comes from is checked too. The difference D of the two states, as
+    matrices, has the values d and -d with d^2 = 1 - overlap, and the best guess is (1 + d) / 2.
+    """
+
+    def apart(share):
+        sent = [_mixed.pure(_q.run(_q.start(1), _q.turned(0, x))) for x in (0, share)]
+        difference = sent[0] + sent[1] * -1
+        return difference @ difference
+
     alike = _superposition.overlap(_q.start(1), _q.run(_q.start(1), _q.hadamard(0))).probability
     best = best_guess(alike)
     # The best direction lies as far to one side of both states as they leave room for.
     return (
         best == (1 + _m.root(1 / 2)) / 2
+        and _m.same(apart(1 / 4), _m.identity(2) * (1 - alike))
+        and _m.same(apart(1 / 3), _m.identity(2) * (2 * best_guess(1 / 4) - 1) ** 2)
         and guess_at(1 / 4, -1 / 8) == best
         and all(no_guess_is_better(1 / 4, exact(k) / 12) for k in range(12))
         and all(no_guess_is_better(1 / 3, exact(k) / 12) for k in range(12))
-        and best_guess(0) == 1
-        and best_guess(1) == 1 / 2
     )
 
 

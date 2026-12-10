@@ -308,6 +308,8 @@ def test_tables_say_what_plain_vectors_say(tables: Any) -> None:
                 table = tables.apply(table, name, *places)
                 vector = after_step(vector, (name, *places), count)
             word = dice.choice(["", "-"]) + "".join(dice.choice("IXYZ") for _ in range(count))
+            if dice.random() < 1 / 3:  # A product of two checks, whose result is sure.
+                word = (table[0] @ table[-1]).word
             results = tables.measure(table, tables.pauli(word))
             moved = after_word(vector, word, count)
             left = {}

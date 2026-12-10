@@ -42,11 +42,15 @@ def basis(*bits):
 
 def start(count):
     """That many qubits, all 0."""
+    if not isinstance(count, int) or count < 1:
+        raise ChemError(f"a state is about a whole number of qubits from 1 up, not {count}")
     return basis(*[0] * count)
 
 
 def gate(name, matrix, *places):
     """A gate: what it does to the qubits at these places, as a matrix over their outcomes."""
+    if not all(isinstance(place, int) and place >= 0 for place in places):
+        raise ChemError(f"gate '{name}' acts on qubits that a whole number from 0 up names")
     size = 2 ** len(places)
     if matrix.shape != (size, size):
         raise ChemError(f"a gate on {len(places)} qubits needs a matrix of {size} rows")
@@ -139,14 +143,19 @@ def undone(*circuit):
 
 def count(state):
     """How many qubits a state has."""
+    if not state:
+        raise ChemError("nothing is in this state, so it has no qubits")
+    if len({len(bits) for bits in state}) != 1:
+        raise ChemError("the outcomes of this state are not all about the same number of qubits")
     return len(next(iter(state)))
 
 
 def apply(state, what):
     """The state after one gate."""
     places, columns = what.places, tuple(zip(*what.matrix.rows, strict=True))
-    if not all(0 <= place < count(state) for place in places):
-        raise ChemError(f"gate '{what.name}' needs qubits {places}, of {count(state)}")
+    size_ = count(state)
+    if not all(0 <= place < size_ for place in places):
+        raise ChemError(f"gate '{what.name}' needs qubits {places}, of {size_}")
     found = {}
     for bits, size in state.items():
         column = 0
@@ -179,8 +188,9 @@ def chances(state):
 
 def measure(state, *places):
     """Measure only these qubits: for each result, its chance and the state it leaves behind."""
-    if len(set(places)) != len(places) or not all(0 <= p < count(state) for p in places):
-        raise ChemError(f"cannot measure qubits {places}, of {count(state)}")
+    size_ = count(state)
+    if len(set(places)) != len(places) or not all(place in range(size_) for place in places):
+        raise ChemError(f"cannot measure qubits {places}, of {size_}")
     if not _superposition.state_is_complete(state):
         raise ChemError("the chances of this state do not add up to 1")
     kept = {}

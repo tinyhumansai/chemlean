@@ -7,7 +7,7 @@ commute, the two quantities cannot both be sharp.
 Entries may be exact, with `turn` and `root`, and then everything here is exact too.
 """
 
-from functools import cache as _cache
+from functools import lru_cache as _lru_cache
 from itertools import pairwise as _pairwise
 from math import isqrt as _isqrt
 
@@ -43,7 +43,7 @@ def _root_of_prime(p):
     return total if p % 4 == 1 else total * turn(-1 / 4)
 
 
-@_cache
+@_lru_cache(maxsize=1024)
 def _found_root(x):
     """The root of an exact number, kept for the next time, as a few are asked for often."""
     top, bottom = exact(x).numerator, exact(x).denominator
