@@ -14,10 +14,11 @@ test is not quite free of nuclei, as the fit to those spots takes its helium fro
 
 The rates are those of Serpico and others (2004). Their fit for deuterium with a proton has a plus
 where a minus must be, in exp(-1.29043 / T^(1/3)). With a plus the two would fuse more often the
-cooler it gets, though they push each other away. At a billion kelvin it would be 13 times what the
-paper gives as its upper and lower bounds, and those are printed with a minus. So a minus is used.
+cooler it gets, though they push each other away. The older fit of Caughlan and Fowler (1988) tells
+the two apart: from 0.1 to 1 billion kelvin a minus gives 11% to 21% less than it, and a plus gives
+12 to 207 times as much. So a minus is used. That older fit was not read in its own paper.
 
-Steps in time have no bound on their error. Steps half as long move helium by a part in 10,000, and
+Steps in time have no bound on their error. Steps half as long move helium by 2 parts in 10,000, and
 the traces by 1%.
 """
 
