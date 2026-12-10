@@ -50,10 +50,9 @@ def _return_to_the_top(r, doublings):
 def doubling_parameters(count):
     """The values of r where the cycle through the middle of the map has length 1, 2, 4, 8, ...
 
-    At the n-th, the middle point is on a cycle of length 2^n, which is as stable as a cycle gets.
-    Only the first two are known in closed form: r = 2 and r = 1 + sqrt(5). Each later one is
-    searched for in the interval where the earlier gaps, shrunk 3 to 8 times, say it is, and it is
-    an error if that interval does not hold exactly one (the sign of the return does not change).
+    At the n-th, the middle point is on a cycle of length 2^n, as stable as a cycle gets. The
+    first two are r = 2 and r = 1 + sqrt(5). Each later one is searched for 3 to 8 times closer
+    than the last gap says, and it is an error if that interval does not hold exactly one.
     """
     if count < 2:
         raise ChemError("ask for at least two values: the first two are known without searching")
@@ -189,7 +188,7 @@ def _sine_and_cosine(x):
 
 
 def _accelerations(one, two, speed_one, speed_two):
-    """How fast the two turning speeds change, from the Lagrangian of the two arms."""
+    """How fast the two turning speeds change, from the Lagrangian."""
     s1, c1 = _sine_and_cosine(one)
     s2, c2 = _sine_and_cosine(two)
     sine, cosine = (s1 * c2 - c1 * s2) // _P, (c1 * c2 + s1 * s2) // _P
@@ -231,9 +230,8 @@ def _state_after(state, time, step):
 def double_pendulum(first, second, time, step):
     """Both angles and both turning speeds after `time`, let go at rest from two angles.
 
-    `time` and `step` are in units of the square root of length over gravity. The path is that of
-    the Runge-Kutta method with this step, an estimate with no bound. A chaotic start leaves the
-    true path once its gap has grown to about 1.
+    The path is that of the Runge-Kutta method with this step, an estimate with no bound. A chaotic
+    start leaves the true path once its gap has grown to about 1.
     """
     start = (_fixed(first, _P), _fixed(second, _P), 0, 0)
     after = _state_after(start, _fixed(time, _P), _fixed(step, _P))
@@ -241,10 +239,9 @@ def double_pendulum(first, second, time, step):
 
 
 def gap_history(first, second, nudge, every, count, step):
-    """The gap between two double pendulums, `count` times, `every` apart in time.
+    """The larger difference of angle between two pendulums, `count` times, `every` apart.
 
-    The second is let go from the same angles with the first angle larger by `nudge`. The gap is
-    the larger of the two differences of angle. Both are followed together.
+    The second starts from the same angles with the first larger by `nudge`.
     """
     one = (_fixed(first, _P), _fixed(second, _P), 0, 0)
     other = (_fixed(first + nudge, _P), _fixed(second, _P), 0, 0)
@@ -257,7 +254,7 @@ def gap_history(first, second, nudge, every, count, step):
 
 
 def energy_of_pendulum(first, second, speed_one, speed_two):
-    """The energy of the double pendulum in these units: moving plus the height of the bobs."""
+    """The energy of the double pendulum: moving plus the height of the bobs."""
     s1, c1 = _sine_and_cosine(_fixed(first, _P))
     s2, c2 = _sine_and_cosine(_fixed(second, _P))
     cosine = (c1 * c2 + s1 * s2) // _P
@@ -395,11 +392,8 @@ def the_wide_swing_keeps_its_energy_while_chaotic():
 
 @theorem
 def small_swings_have_the_period_of_a_single_pendulum_over_a_root():
-    """In the slow mode the arms swing together and the lower goes root 2 times as far.
-
-    Its period is the single pendulum's over sqrt(2 - sqrt(2)), and `oscillations` gives that one.
-    A quarter of it on, the upper arm is straight down, and half of it on, it is on the other side.
-    """
+    """In the slow mode the lower arm goes root 2 times as far as the upper, and the period is the
+    single pendulum's over sqrt(2 - sqrt(2)). A quarter on, the upper arm is straight down."""
     length, g = quantity("1 m"), _constants.standard_gravity
     period = _oscillations.pendulum_period(length, g, exact("0.001")) / sqrt(2 - sqrt(exact(2)))
     quarter = (period / sqrt(length / g) / 4).value
