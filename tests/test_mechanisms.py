@@ -43,7 +43,7 @@ from chemlean import (
     water,
 )
 from chemlean.chemistry import Structure
-from chemlean.mechanisms import _check_moved, _graph, _together
+from chemlean.mechanisms import _check_moved, _check_placed, _graph, _together
 
 METHYL, ETHYL = C(H * 3), C(H * 2) - C(H * 3)
 HYDROXIDE, BROMIDE, PROTON = ion(O(H, charge=-1)), ion(Br, -1), ion(H, 1)
@@ -443,3 +443,22 @@ def test_an_error_names_the_site_and_the_atom() -> None:
     lone = mechanism((carbon, proton), arrow(carbon, carbon - proton))
     with pytest.raises(ChemError, match=r"site 1, C, was placed on C joined to H, H, H, H"):
         lone(methane, PROTON)
+
+
+def test_where_the_sites_are_is_checked_apart_from_the_search() -> None:
+    swap = substitution()
+    start, _ = _together([_graph(s) for s in (HYDROXIDE, molecule(METHYL - Br))])
+    (where,) = (w for w, _ in swap._ways(start, ()))
+    _check_placed(swap, start, start, where)
+    oxygen, middle, bromine = where
+    hydrogen = next(i for i, a in enumerate(start.atoms) if a.element.symbol == "H")
+    for wrong in (
+        (bromine, middle, oxygen),
+        (oxygen, middle, hydrogen),
+        (oxygen, oxygen, bromine),
+    ):
+        with pytest.raises(AssertionError, match="where its sites do not fit"):
+            _check_placed(swap, start, start, wrong)
+    other = replace(start, orders={**start.orders, frozenset((middle, bromine)): 2})
+    with pytest.raises(AssertionError, match="where its sites do not fit"):
+        _check_placed(swap, start, other, where)
