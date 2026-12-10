@@ -142,6 +142,8 @@ def keesom(p1, p2, temperature, r):
 
     Approximate: it keeps only the first term in (energy / kT), so it holds when the pull is
     small against heat. Colder or closer, dipoles lock in line and it fails.
+    At the edge of the range, whatever the dipoles or the heat, the grid of directions gives 0.5%
+    below the formula, so `within` is twice that.
     """
     _above_zero(distance=r)
     return -keesom_c6(p1, p2, temperature) / r**6
