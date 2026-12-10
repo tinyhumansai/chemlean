@@ -360,7 +360,7 @@ def a_published_helmholtz_pair_gives_the_field_that_the_pieces_add_up_to():
 
 @theorem
 def the_field_between_helmholtz_coils_is_flat_and_not_for_other_gaps():
-    """A quarter radius off the middle it moves by under 0.5%; with a gap of two radii, by over 5%."""
+    """A quarter radius off the middle it moves by under 0.5%; with gap two radii, over 5%."""
     radius = quantity("10 cm")
     flat, dip = {}, {}
     for gap, seen in ((radius, flat), (2 * radius, dip)):

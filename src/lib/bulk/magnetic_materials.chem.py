@@ -123,7 +123,10 @@ def _warm_enough(density, moment_, temperature, curie_temperature):
     within=exact("0.03"),
 )
 def curie_weiss_susceptibility(density, moment_, temperature, curie_temperature):
-    """Spins that pull on each other at a mean strength give mu0 n m^2 / (k (T - Tc)) (Weiss)."""
+    """Spins that pull on each other at a mean strength give mu0 n m^2 / (k (T - Tc)) (Weiss).
+
+    Approximate: 200 counted spins are within 3% of it from 3/2 of the Curie point upward.
+    """
     return _mu0 * density * moment_**2 / (_k * (temperature - curie_temperature))
 
 
@@ -238,6 +241,7 @@ def a_strong_field_lines_every_spin_up():
         1 - top < exact("0.001")
         and top < 1
         and agrees(brillouin(_half, x), tanh)
+        and not spin_moment.applies(_half, 2, quantity("0 T"), quantity("3 K"))
         and tanh - brillouin(exact(1), x) > exact("0.1")
     )
 

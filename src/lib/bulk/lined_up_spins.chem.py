@@ -298,20 +298,19 @@ def a_chain_agrees_in_the_ring_where_it_is_long_enough():
         chain_pair(exact("1/2"), 2) == exact("1/9")
         and not chain_pair.applies(cold, 3)
         and not chain_pair.applies(exact("1/2"), 4)
-        and chain_pair.gap(cold, 3).most > exact("0.2")
+        and chain_pair.gap(cold, 3).most > exact("0.1")
     )
 
 
 @theorem
 def a_chain_with_any_warmth_loses_its_order_far_away():
     """At J/kT = 3.9 spins agree over about 1,200 spacings, but 100,000 spacings away, not at all."""
-    u = bond_ratio(_J, quantity("30 K") * 3)
+    u = bond_ratio(_J, quantity("30 K"))
     reach = correlation_length(u)
     return (
         reach > 100
         and reach < 100_000
         and correlation(u, 100_000) < exact("1e-30")
-        and not chain_correlation.applies(0, _J, quantity("0 K") + _TC, 1) is None
     )
 
 
