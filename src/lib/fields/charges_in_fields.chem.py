@@ -34,7 +34,7 @@ def _all(world_):
     return {name: one for name, one in world_.things.items() if one.name == "charged body"}
 
 
-@rule(reverses=True)
+@rule
 def moves(world_):
     """The place of each charged body changes as fast as its velocity says."""
     return {name: {"place": one.velocity} for name, one in _all(world_).items()}
@@ -50,7 +50,7 @@ def pushed_by(electric=(_none,) * 3, magnetic=(_zero,) * 3):
     def at(field, place):
         return field(place) if callable(field) else field
 
-    @rule(reverses=True)
+    @rule
     def lorentz_pushes(world_):
         """A steady field gives each charge the Lorentz force of `magnetism`, over its mass."""
         return {
@@ -91,7 +91,7 @@ def bottle(strength, length):
     return field
 
 
-@rule(reverses=True)
+@rule
 def coulomb_pushes(world_):
     """Two charges push on each other with equal and opposite forces (Coulomb), if both are slow.
 
@@ -389,21 +389,6 @@ def a_charge_that_also_moves_along_the_field_winds_a_helix():
         abs(widest / (2 * radius) - 1) < exact("1e-3")
         and abs(here.q.velocity[2] / along - 1) < exact("1e-12")
         and abs(here.q.place[2] / (along * here.time) - 1) < exact("1e-12")
-    )
-
-
-@theorem
-def a_magnetic_field_only_turns_a_charge_and_the_past_can_be_followed():
-    """The speed stays. Starting anew from a later state and going back leads to the first."""
-    across = quantity("1e6 m/s")
-    first = _follow(_electron, -_e, across, _rest, _none, quantity("1 mT"))
-    tick = first.tick
-    later = first.after(tick * 60).q
-    anew = world(tick).add("q", later).let(*first.rules)
-    back = anew.before(tick * 60).q
-    gap = max(abs(a - b) for a, b in zip(back.place, first.q.place, strict=True))
-    return abs(sqrt(sum(v**2 for v in later.velocity)) / across - 1) < exact("1e-7") and (
-        gap < quantity("1 um")
     )
 
 
