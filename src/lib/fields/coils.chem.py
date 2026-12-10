@@ -15,6 +15,7 @@ _mu = use("constants").vacuum_permeability
 # One, give or take 1e-45. Exact fractions grow at every step, and a tiny error stops that.
 _ROUND = Quantity.bounded(exact(1), pi.dimension, exact("1e-45"))
 
+_TINY = Quantity.bounded(exact(1), pi.dimension, exact("1e-400"))
 _second, _ohm = quantity("1 s"), quantity("1 ohm")
 
 
@@ -192,14 +193,14 @@ def charge_on_swinging_capacitor(start, inductance, capacitance, time):
 
 
 def _follow_alternating(voltage, resistance, inductance, capacitance, frequency):
-    """Switch on a source of peak `voltage` and follow the loop in 100 steps per cycle.
+    """Switch on a source of peak `voltage` and follow the loop in 200 steps per cycle.
 
     Kirchhoff's voltage law gives the push on the coil: the source less the resistor's drop and
     the capacitor's voltage. Faraday's law ties that push to the rate of change of current. Once
-    the start has died away (twenty times 2L/R), the peak is read from the mean square current
+    the start has died away (fifteen times 2L/R), the peak is read from the mean square current
     over one more whole cycle.
     """
-    step = 1 / frequency / 100
+    step = 1 / frequency / 200
 
     def rates(time, charge, current):
         push = (
@@ -207,10 +208,10 @@ def _follow_alternating(voltage, resistance, inductance, capacitance, frequency)
         )
         return current, push / inductance
 
-    time, charge = 0 * _second * _ROUND, 0 * voltage / resistance * _second * _ROUND
-    current = 0 * voltage / resistance * _ROUND
-    settled, total, counted = 40 * inductance / resistance, 0 * current**2, 0
-    while counted < 100:
+    time, charge = 0 * _second * _TINY, 0 * voltage / resistance * _second * _TINY
+    current = 0 * voltage / resistance * _TINY
+    settled, total, counted = 30 * inductance / resistance, 0 * current**2, 0
+    while counted < 200:
         dq, di = rates(time, charge, current)
         dq2, di2 = rates(time + step, charge + dq * step, current + di * step)
         if time >= settled:
