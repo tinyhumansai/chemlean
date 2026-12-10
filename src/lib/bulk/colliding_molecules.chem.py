@@ -4,12 +4,12 @@ Nothing here knows about pressure, temperature, or the gas laws. Balls fly strai
 of them touch or one meets a wall. They bounce without losing energy. What a gas does comes out
 of many such bounces, and `gases` holds its formulas against that.
 
-The time of each bounce is worked out, and not cut into steps. But a tiny difference grows about a
-hundredfold at every collision, so after some twenty of them in a row no bounds could say where
-anything is. The same happens in a real gas, where the pull of a passing car is enough. So each
-ball is nudged as it bounces, by less than 1e-30 of the box and of a usual speed, to where they are known
-again. The path of one ball is then only one of many it might have taken, and means nothing by
-itself. Averages over many balls and bounces do not depend on it.
+The time of each bounce is worked out, and not cut into steps. But a tiny doubt grows manyfold at
+every collision, as it does in a real gas, until no bounds can say where anything is. So each ball
+is nudged as it bounces, by less than 1e-30 of the box and of a usual speed, to a place and a
+velocity that are known again. The bounds on a pressure therefore cover the arithmetic, and not
+the nudges. The path of one ball means nothing by itself. Averages over many balls and bounces
+are taken not to depend on the nudges, which is an assumption.
 """
 
 from itertools import product as _product

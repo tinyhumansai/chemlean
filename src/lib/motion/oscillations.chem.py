@@ -21,9 +21,9 @@ def _let_two_atoms_swing(first, second, stiffness):
         _bodies.body(second, (length * exact("1.1"),), (still,)),
     ]
     lighter = first if first < second else second
-    step, passed = sqrt(lighter / stiffness) / 200, 0
-    for one, other in _bodies.follow(pair, _bodies.spring(stiffness, length), step):
-        passed += 1
+    step = sqrt(lighter / stiffness) / 200
+    path = _bodies.follow(pair, _bodies.spring(stiffness, length), step)
+    for passed, (one, other) in enumerate(path, start=1):
         stretch = other.place[0] - one.place[0] - length
         if stretch < 0 * stretch:
             over = stretch / (other.velocity[0] - one.velocity[0])

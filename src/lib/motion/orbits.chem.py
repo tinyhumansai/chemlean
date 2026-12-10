@@ -85,9 +85,9 @@ def _follow_two_bodies(half_length, eccentricity, pull_a, pull_b):
         _bodies.body(pull_a, (0 * near, 0 * near), (still, still)),
         _bodies.body(pull_b, (near, 0 * near), (still, orbit_speed(near, half_length, both))),
     ]
-    step, passed = sqrt(half_length**3 / both) / 300, 0
-    for one, other in _bodies.follow(pair, _bodies.gravity(1), step):
-        passed += 1
+    step = sqrt(half_length**3 / both) / 300
+    path = _bodies.follow(pair, _bodies.gravity(1), step)
+    for passed, (one, other) in enumerate(path, start=1):
         height = other.place[1] - one.place[1]
         if height < 0 * height:
             # It crossed the line through both ends of the ellipse during the last step.

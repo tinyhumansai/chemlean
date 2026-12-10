@@ -1,0 +1,196 @@
+"""Formulas that stand in for raw physics, and how they are held against it."""
+
+from collections.abc import Callable
+from fractions import Fraction
+from pathlib import Path
+
+import pytest
+
+from chemlean import ChemError, Reduction, exact, quantity, reduction, sqrt, use
+from chemlean.checker import check
+from chemlean.cli import main
+
+PROGRAM = """from chemlean import *
+
+def small(n):
+    "n is below a hundred."
+    return n < 100
+
+def add_up(n):
+    "Add the numbers one by one."
+    return exact(sum(range(n + 1)))
+
+@reduction(of=add_up, when=small, tried=[3, 50], within={within})
+def sum_up_to(n):
+    "The numbers up to n add up to n (n + 1) / 2."
+    return exact(n * (n + {one}) / 2)
+
+@theorem
+def twelve():
+    return sum_up_to(12) == 78
+
+assert add_up(2) == 3
+"""
+
+
+def add_up(n: int) -> Fraction:
+    """Add the numbers one by one."""
+    return Fraction(sum(range(n + 1)))
+
+
+def halves(n: int) -> Fraction:
+    """Half of n times n + 1."""
+    return Fraction(n * (n + 1), 2)
+
+
+def small(n: int) -> bool:
+    """n is below a hundred."""
+    return n < 100
+
+
+def stated(**changes: object) -> Reduction:
+    options: dict[str, object] = {"of": add_up, "tried": [(3,), (50,)], "within": 0, **changes}
+    return reduction(**options)(halves)  # type: ignore[arg-type]
+
+
+def test_after_the_trials_only_the_formula_runs() -> None:
+    runs = []
+
+    def counted(n: int) -> Fraction:
+        """Add the numbers one by one."""
+        runs.append(n)
+        return add_up(n)
+
+    total = stated(of=counted)
+    assert runs == [3, 50]
+    assert [total(n) for n in range(10)] == [add_up(n) for n in range(10)]
+    assert runs == [3, 50]
+    assert [trial.case for trial in total.trials] == [(3,), (50,)]
+    assert total.speedup > 0
+
+
+def test_a_formula_that_misses_the_raw_physics_is_refused() -> None:
+    result = check(PROGRAM.format(one=2, within=0))
+    [problem] = result.problems
+    assert "'sum_up_to' is off by 0.25 of the raw physics for (3), and `within` allows 0" in (
+        problem.message
+    )
+    # Over 3 alone it is a quarter off, and over 50 it is a fiftieth off.
+    with pytest.raises(ChemError, match="off by 0.25"):
+        reduction(of=add_up, tried=[(50,), (3,)], within=exact("1/10"))(_too_high)
+
+
+def _too_high(n: int) -> Fraction:
+    """A bit more than the sum."""
+    return Fraction(n * (n + 2), 2)
+
+
+def test_a_gap_may_be_as_wide_as_stated_and_no_wider() -> None:
+    assert reduction(of=add_up, tried=[(50,)], within=exact("1/51"))(_too_high).trials
+    with pytest.raises(ChemError, match="off by"):
+        reduction(of=add_up, tried=[(50,)], within=exact("1/52"))(_too_high)
+
+
+def test_bounds_count_against_the_formula() -> None:
+    """A raw answer that is barely known cannot vouch for a formula."""
+
+    def vague(n: int) -> object:
+        """Add the numbers, and then doubt the result."""
+        total = add_up(n)
+        return use("calculus") and total * (1 + 0 * sqrt(2)) + (sqrt(2) ** 2 - 2)
+
+    assert stated(of=vague, within=exact("1e-30")).trials
+    with pytest.raises(ChemError, match="off by"):
+        stated(of=vague)
+
+
+def test_a_range_refuses_the_formula_but_not_the_comparison() -> None:
+    total = stated(when=small)
+    assert total.applies(99)
+    assert not total.applies(100)
+    with pytest.raises(ChemError, match="'halves' does not cover this case; .*: n is below a hun"):
+        total(100)
+    assert total.gap(100) == 0
+
+
+@pytest.mark.parametrize(
+    ("changes", "message"),
+    [
+        ({"tried": []}, "'halves' was never tried"),
+        ({"tried": [(200,)], "when": small}, r"tried on \(200\), outside its own range"),
+        ({"within": exact("1/5")}, "from 0 to 1/10"),
+        ({"within": -1}, "from 0 to 1/10"),
+        ({"within": 0.01}, "from 0 to 1/10"),
+        ({"tried": [(0,)]}, "which could be zero"),
+        ({"of": lambda n: n}, "the raw physics of 'halves' needs a docstring"),
+        ({"when": lambda n: True}, "the range of reduction 'halves' needs a docstring"),
+    ],
+)
+def test_a_reduction_must_be_stated_in_full(changes: dict[str, object], message: str) -> None:
+    with pytest.raises(ChemError, match=message):
+        stated(**changes)
+
+
+def test_both_sides_must_give_a_number_and_the_formula_a_statement() -> None:
+    def words(n: int) -> str:
+        """Not a number."""
+        return "many"
+
+    with pytest.raises(ChemError, match="needs a number from its raw physics, not 'many'"):
+        stated(of=words)
+
+    def silent(n: int) -> Fraction:
+        return add_up(n)
+
+    with pytest.raises(ChemError, match="'silent' needs a docstring"):
+        reduction(of=add_up, tried=[(3,)], within=0)(silent)
+
+
+def test_a_claim_that_uses_a_shortcut_says_so() -> None:
+    result = check(PROGRAM.format(one=1, within=0))
+    assert result.ok, result.problems
+    [direct, shortcut] = result.evidence
+    assert not direct.reduction
+    assert shortcut.reduction
+    assert str(shortcut) == "theorem 'twelve': rests on reductions"
+
+
+def test_the_command_reports_reductions(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    program = tmp_path / "sums.chem.py"
+    program.write_text(PROGRAM.format(one=1, within=0))
+    assert main(["--reductions", str(program)]) == 0
+    summary, details = capsys.readouterr().out.splitlines()
+    assert "ok (1 reductions, 1 assertions, 1 theorems; resting 1 on reductions)" in summary
+    assert details.startswith("  reduction 'sum_up_to': 2 cases tried, off by at most 0, about ")
+
+
+def test_energy_has_mass_whatever_holds_it() -> None:
+    """E = m c^2 from bouncing light alone, on cases that the library did not try."""
+    trapped = use("relativity").mass_of_trapped_energy
+    for energy, length, push in (("2 J", "3 m", "5 m s^-2"), ("1 GJ", "1 cm", "1e9 m s^-2")):
+        gap = trapped.gap(quantity(energy), quantity(length), quantity(push))
+        assert gap < exact("1e-6")
+
+
+def test_molecules_keep_the_doubt_about_a_measured_mass() -> None:
+    gases = use("gases")
+    raw = gases.pressure_of_molecules.raw(
+        12, quantity("20 nm"), quantity("1 nm"), quantity("300 K")
+    )
+    assert raw.measured
+    assert raw.error > 0
+
+
+@pytest.mark.parametrize("seed", [2, 3])
+def test_gas_pressure_does_not_hang_on_one_lucky_draw(seed: int) -> None:
+    gas = use("colliding_molecules").Gas(
+        27, quantity("1 m"), quantity("5 cm"), quantity("1 kg"), quantity("3 m^2 s^-2"), seed
+    )
+    ideal = 27 * quantity("1 Pa")
+    assert abs(gas.run(700).pressure / ideal - 1) < exact("0.02")
+
+
+def test_bodies_refuse_what_makes_no_sense() -> None:
+    bodies = use("interacting_bodies")
+    with pytest.raises(ChemError, match="same number of directions"):
+        bodies.body(quantity("1 kg"), [quantity("1 m")], [])

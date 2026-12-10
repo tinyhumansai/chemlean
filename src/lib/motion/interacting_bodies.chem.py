@@ -160,7 +160,10 @@ def smaller_steps_are_four_times_better_when_halved():
 
     def energy(bodies):
         stored = sum(
-            _G * a.mass * b.mass / sqrt(sum((x - y) ** 2 for x, y in zip(a.place, b.place)))
+            _G
+            * a.mass
+            * b.mass
+            / sqrt(sum((x - y) ** 2 for x, y in zip(a.place, b.place, strict=True)))
             for i, a in enumerate(bodies)
             for b in bodies[i + 1 :]
         )
