@@ -1,6 +1,7 @@
 """What the matter programs of the library refuse, and the cases that they used to get wrong."""
 
 import math
+from typing import Any
 
 import pytest
 
@@ -260,7 +261,7 @@ def test_the_classical_fall_range_does_not_raise_at_its_edge_and_refuses_a_negat
     assert not radiating.fall_time.applies(-radiating.classical_electron_radius)
 
 
-def _silicon():
+def _silicon() -> tuple[Any, Any, Any, Any]:
     """The intrinsic density and the states of silicon at room temperature, as `bands` has them."""
     bands, mass = use("bands"), use("particles").electron.mass
     heavy = bands.valley_mass(6, exact("0.98"), exact("0.19")) * mass
