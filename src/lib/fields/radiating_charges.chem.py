@@ -134,7 +134,7 @@ def _spiral_in(radius):
     while radius > stop:
         acceleration = pull / (_electron * radius**2)
         power = larmor_power(_e, acceleration)
-        time += energy / power / 200
+        time -= energy / power / 200
         energy += energy / 200
         radius = -pull / (2 * energy)
     return time
