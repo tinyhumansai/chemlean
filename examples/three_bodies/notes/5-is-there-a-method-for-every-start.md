@@ -138,10 +138,10 @@ What is settled:
 - **Escape with speed to spare** is always found in the end. This is the test that we have.
 - **Families with a formula**, such as Theorem 1 with rational v.
 
-So the question is decidable **exactly if** there is a method that stops for every rational start
-below zero energy that does *not* escape with speed to spare. If there is not, then for any fixed
-sound system of proof there is a rational start that does not escape in this way, and the system
-cannot prove it.
+Hence "does it escape with speed to spare?" is decidable for rational starts **exactly if** some method
+stops for every rational start that does *not* do so. If none does, then for any fixed sound system of
+proof there is such a start about which the system cannot prove it. "Does it stay together?" needs
+more: a method must also tell bounded motions from the other two kinds.
 
 **Why the known undecidable systems do not settle it.**
 
@@ -172,15 +172,16 @@ Guardia, Martín, Paradela, and Seara [proved][gmps] that three bodies in a plan
 equal, follow any sequence of whole numbers. A large number is a far excursion. Can this hold a
 computation? Yes, and it gives more than Theorem 3 in one respect: the start can be *fixed*.
 
-**Theorem 4.** *(Uses Theorems 1.4 and 6.3 of that paper.) There are rational masses and one computable
-start in the plane, with a bounded global motion, and two disjoint finite unions of rational boxes
-W0 and W1 in a surface that the motion keeps crossing, such that this cannot be decided: given n, does
-the motion ever pass W1 exactly n times running between two passes of W0?*
+**Theorem 4.** *(Uses Theorems 1.4 and 6.3 of that paper.) There are rational masses, one computable
+start in the plane with a bounded global motion, a surface with a map F that takes one crossing of it
+to a later one, and two disjoint finite unions W0 and W1 of rational boxes in the surface, such that
+F keeps the motion in W0 or W1 for ever, and this cannot be decided: given n, is the motion ever in W1
+exactly n times running between two times in W0?*
 
 **Proof.**
 
 1. Fix rational masses that are not all equal, and a large rational angular momentum. The paper gives
-   a surface and a return map F on it, once rotation is divided out and the energy is fixed, with a
+   a surface and such a map F on it, once rotation is divided out and the energy is fixed, with a
    hyperbolic set on which F is the shift on sequences of whole numbers. Keep only sequences of two
    symbols, 0 and 1. What is left is a compact hyperbolic set L, with F acting as the full shift. Move
    the surface slightly along the flow, so that rational formulas describe it.
@@ -195,15 +196,12 @@ the motion ever pass W1 exactly n times running between two passes of W0?*
    left over in this way from a compact box can be computed: rule out more and more until what is left
    is small. So the start for w is computable.
 5. Let f be a computable list of the machines that stop. Let w be 0 in the past, and from then on
-   `0 1^(f(0)+1) 0 1^(f(1)+1) 0 ...`. Then the motion passes W1 exactly n + 1 times running if and only
+   `0 1^(f(0)+1) 0 1^(f(1)+1) 0 ...`. Then the motion is in W1 exactly n + 1 times running if and only
    if machine n stops. ∎
 
-**What extra strength it has.**
-
-- As a "no" to a method that reads programs, it has *none*. Theorem 3 already says that much, with
-  less.
-- Theorem 3 needs many starts. Here there is one start, known once and for all. Its place at any one
-  time can be computed. What cannot be decided is what it *ever* does.
+**What extra strength it has.** As a "no" to a method that reads programs, it has *none*: Theorem 3
+says that much, with less. But Theorem 3 needs many starts. Here there is one, known once and for all,
+and its place at any one time can be computed. What cannot be decided is what it *ever* does.
 
 **Its limits.** The three bodies do not compute. We did the computing, and wrote the result into the
 digits of the start. Experts know this trick and do not count it. [Miranda and Ramos][billiards]
@@ -302,11 +300,11 @@ finite time. For rational starts we know no lower bound at all: every row might 
 size is at most N. The size at a time can be computed, so "for all" is one Π1 layer. That gives Σ2.
 
 "Escapes" would seem to need three layers: for all N there is a T such that for all t > T the size is at
-least N. Two are enough. Energy zero or more means escape, and that is Π1. Let E < 0. Let `P` be the sum
-of the products of two masses, M the sum of all three, and a = P / e with a rational e from 0 to |E|. Some
+least N. Two are enough. Energy zero or more means escape, and that is Π1. Let E < 0. Let P be the sum
+of the products of two masses, M the sum of all three, and a = P / e for a rational e with 0 < e <= |E|. Some
 pair is always within a, because U >= |E|. Let r be the distance in a pair, and R the distance from its
 centre to the third body. *Claim: one body escapes if and only if there are a pair and a T such that
-r <= a and R >= b for all t >= T*, where b is a number computed from the start.
+r <= a and R >= b for all t >= T*. Here b is a number computed from the start.
 
 - *Only if.* As the size grows past 4a, only one pair at a time can be within a. It cannot change
   without a moment when two pairs are, or none. So it is the same pair from then on, and R grows past b.
@@ -333,61 +331,41 @@ The same p shows the claim at the end of section 1. Near p no finite number of d
 motion is bounded, and near v = 1 none shows that it is not.
 
 **Likely, but not proved: the bounds are sharp.** Write into the symbols how many numbers a machine has
-listed so far. The motion is bounded if the list is finite, and oscillates if it is not. That would make
+listed so far. The motion is bounded if the list is finite, and oscillates if not. That would make
 "stays together" Σ2-complete and "oscillates" Π2-complete, for programs. It needs *infinitely many*
 symbols, with boxes that one program can find for all of them. We checked only two symbols.
 
 ## What would settle the main question
 
-- *For a method:* a way to prove "does not escape with speed to spare" that works for every rational
-  start of that kind.
-- *Against one:* three bodies that rewrite a tape, started from rationals.
-- *In between:* whether a rational start below zero energy can oscillate, or escape with no speed to spare.
+*For a method:* a way to prove "does not escape" that works for every rational start of that kind.
+*Against one:* three bodies that rewrite a tape, started from rationals. *In between:* whether a rational
+start below zero energy can oscillate, or escape with no speed to spare.
 
 ## The weakest points
 
-1. **Theorems 1 and 2** rest on the textbook fact about unique solutions, and on `least_speed`, which note 1
-   reviews. They are true, but say little.
-2. **Theorem 3** says nothing about fractions.
-3. **Theorem 4 and the lower bounds of Theorem 6** trust a long paper whose proofs we did not check. Its
-   text on motions that escape after a given past is a sketch. Step 3 of Theorem 4 is brief.
-4. **Theorem 5** depends on an open question. The finite volumes near collisions were estimated by
-   counting powers, not worked out in full.
-5. **Theorem 6** is for global motions. A motion that passes through collisions of two bodies needs a
-   rule for going on, which we did not treat.
-6. **The search** was one day's work. "Not found" means not found in the sources below.
+- **Theorems 1 and 2** rest on the textbook fact about unique solutions, and on `least_speed`, which
+  note 1 reviews. They say little. **Theorem 3** says nothing about fractions.
+- **Theorem 4 and half of the lower bounds of Theorem 6** trust a long paper whose proofs we did not
+  check. Its text on motions that escape after a given past is a sketch. Step 3 of Theorem 4 is brief.
+- **Theorem 5** depends on an open question. The volumes near collisions were estimated by counting
+  powers, and not worked out in full.
+- **Theorem 6** is for global motions. Going on through a collision of two bodies is not treated.
+- **The search** was one day's work. "Not found" means not found in the sources below.
 
 ## Sources
 
-Opened, and read in the parts used:
+**Opened, and read in the parts used:** [Guardia, Martín, Paradela, Seara][gmps] (2022), sections 1 and
+6; [Gorodetski, Kaloshin][gk] (2026), introduction; [Miranda, Ramos][billiards], first called "Classical
+billiards can compute", sections 1, 2, and 4; [Cardona, Miranda, Peralta-Salas, Presas][euler] (2021),
+sections 1 to 4; [MathOverflow 406367][mo]; [the page of Eva Miranda][miranda].
 
-- [Guardia, Martín, Paradela, Seara: Hyperbolic dynamics and oscillatory motions in the 3 body
-  problem][gmps] (2022): sections 1 and 6.
-- [Gorodetski, Kaloshin: On the Hausdorff dimension of oscillatory motions][gk] (2026): introduction.
-- [Miranda, Ramos: Two-dimensional billiards are Turing complete][billiards], first called "Classical
-  billiards can compute": sections 1, 2, and 4.
-- [Cardona, Miranda, Peralta-Salas, Presas: Constructing Turing complete Euler flows in dimension
-  3][euler]: sections 1 to 4, and Theorem 6.1.
-- [MathOverflow 406367: Decidability of 3 body problem][mo], and [the page of Eva Miranda][miranda].
+**Read only as extracts that a search returned, some of them long:** [Moore][moore] (1990);
+[Reif, Tygar, Yoshida][rty] (1994); [Reif, Tate][tate]; [Smith][smith] (2006); [Svozil][svozil];
+[Vasiliev, Pavlov][vp] (2017); [Parker][parker] (2003); [Graça, Buescu, Campagnolo][gbc] (2008);
+[Herman][herman] (1998), section 7; [Clarke, Féjoz, Guardia][cfg] (2024); [Féjoz][fejoz] (2004),
+Theorem 63; [Brattka][brattka]; [Araujo, Viana][av] (2008).
 
-Read only as extracts that a search returned, some of them long:
-
-- [Moore: Unpredictability and undecidability in dynamical systems][moore] (1990).
-- [Reif, Tygar, Yoshida: Computability and complexity of ray tracing][rty] (1994).
-- [Reif, Tate: The complexity of N-body simulation][tate].
-- [Smith: Church's thesis meets the N-body problem][smith] (2006).
-- [Vasiliev, Pavlov: The computational complexity of the initial value problem for the three body
-  problem][vp] (2017).
-- [Parker: Undecidability in R^n][parker] (2003).
-- [Graça, Buescu, Campagnolo: Boundedness of the domain of definition is undecidable for polynomial
-  ODEs][gbc] (2008).
-- [Herman: Some open problems in dynamical systems][herman] (1998), section 7.
-- [Clarke, Féjoz, Guardia: Why are inner planets not inclined?][cfg] (2024).
-- [Féjoz: Démonstration du théorème d'Arnold][fejoz] (2004), Theorem 63.
-- [Brattka: tutorial on computable analysis][brattka]; [Araujo, Viana: Hyperbolic dynamical systems][av];
-  [Svozil: Omega and the time evolution of the n-body problem][svozil].
-
-Known from memory or cited by the above, and not opened: Chazy (1922), and Saari on the measure of
+**Not opened, and known from memory or from the above:** Chazy (1922), and Saari on the measure of
 collisions.
 
 [av]: https://arxiv.org/abs/0804.3192
