@@ -437,7 +437,8 @@ def deuterium_waits_until_the_photons_are_few():
     crude = _B * _MEV / log(1 / ratio)
     return (
         quantity("0.080 MeV") < opens < quantity("0.085 MeV")
-        and agrees(photons_above_threshold(opens, ratio), 1)
+        and photons_above_threshold(opens * exact("0.98"), ratio) < 1
+        and photons_above_threshold(opens * exact("1.02"), ratio) > 1
         and agrees(crude, rough)
         and photons_above_threshold(rough, ratio) > 1
         and photons_above_threshold(quantity("0.05 MeV"), ratio) < 1
