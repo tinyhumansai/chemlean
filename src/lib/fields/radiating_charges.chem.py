@@ -20,8 +20,6 @@ _photon_scattering = use("photon_scattering")
 _spacetime = use("spacetime")
 _electron = _particles.electron.mass
 
-_CODATA = "CODATA 2022, https://physics.nist.gov/cuu/Constants"
-
 classical_electron_radius = _e**2 / (4 * pi * _eps * _electron * _c**2)
 impedance_of_space = sqrt(_mu / _eps)
 
@@ -223,7 +221,6 @@ _GEV = quantity("1 GeV")
 _push = quantity("1e20 m/s^2")
 _none, _no_push = quantity("0 m/s"), quantity("0 m/s^2")
 _ring = quantity("3026 m")  # The effective bending radius of LEP, CERN-PH-EP/2004-030, 2.1.
-_published = quantity("2.9 GeV")
 
 
 @theorem
@@ -329,7 +326,9 @@ def a_ring_of_electrons_radiates_2_9_gev_a_turn_at_100_gev():
     lost = energy_lost_per_turn(_e, 100 * _GEV, electron_, _ring)
     speed = _c * sqrt(1 - (electron_ * _c**2 / (100 * _GEV)) ** 2)
     power = lienard_power(_e, (speed, _none, _none), (_no_push, speed**2 / _ring, _no_push))
-    return agrees(lost, power * 2 * pi * _ring / speed) and abs(lost - _published) < _GEV / 20
+    return (
+        agrees(lost, power * 2 * pi * _ring / speed) and abs(lost - quantity("2.9 GeV")) < _GEV / 20
+    )
 
 
 @theorem
@@ -341,7 +340,9 @@ def a_shaken_electron_scatters_the_thomson_area():
     """
     here = thomson_area_from_radiation(quantity("100 V/m"), quantity("500 nm"))
     other = thomson_area_from_radiation(quantity("3 V/m"), quantity("2 um"))
-    published = measured("6.6524587051(62)e-29 m^2", _CODATA)
+    published = measured(
+        "6.6524587051(62)e-29 m^2", "CODATA 2022, https://physics.nist.gov/cuu/Constants"
+    )
     soft = _photon_scattering.scattering_area(quantity("6 keV")) / here
     hard = _photon_scattering.scattering_area(quantity("10 MeV")) / here
     return (
