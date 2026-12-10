@@ -188,6 +188,10 @@ I/O. Keep the float ban.
 
 ### Stage 3 — Molecules as structures (weeks; the big one)
 
+*Done, except for geometry: see [ADR 0010](../adr/0010-draw-molecules-with-bonds.md). Equality
+goes further than proposed, and also ignores where a drawing puts its charges. The text below
+describes the language as it was.*
+
 Today a species is an ordered atom list, so `H * 2 + O` and `O + H * 2` differ while
 `H * 2 + O * 2` is ambiguous between peroxide and a mixture. The proposal is a graph with
 bonds, charge, stereo parity and optional geometry, with equality by isomorphism returning a

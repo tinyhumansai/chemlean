@@ -129,7 +129,7 @@ A plain `assert` is a unit test. Every false line is reported:
 ```python
 phases = use("phases")
 
-assert water == H * 2 + O
+assert water == H - O - H
 assert phases.state(water) == phases.liquid
 assert phases.state(oxygen) == phases.gas
 ```

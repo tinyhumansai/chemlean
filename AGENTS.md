@@ -74,7 +74,7 @@ Never skip, ignore, or delete a failing test to make a command pass.
 - **Do not trust the solver.** `solve` checks its answer with `Reaction.imbalances`
   before returning it. Keep that check.
 - **Do not trust the search either.** `graphs.match` checks each pairing of atoms with `holds`,
-  which shares no code with the search. Keep it that way.
+  which does not rely on how the pairing was found. Keep it that way.
 - **Reject, do not guess.** Unreadable or unknown input raises `ChemError` with a
   message that says what to change.
 - **Laws belong in `src/lib/`,** not in `src/chemlean/`. Each has a docstring that says what it claims
