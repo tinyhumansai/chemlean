@@ -14,8 +14,9 @@ larger ions the closed primary shape is a transition state (Sandbeck and others,
 is listed for it is the energy at the ionisation threshold of the radical, which is at or above
 the lowest ion that the radical can make, so its gap to the steadier cation is an upper bound
 for that ion.
-The radical route puts tert-butyl about 20 kJ/mol below where proton affinities put it, so
-every hydride affinity here is 14 to 22 kJ/mol above those from the basicity of alkenes.
+The radical route puts tert-butyl about 17 kJ/mol below where proton affinities and NIST's own value
+for the ion put it, so the steps above it are 8 to 17 kJ/mol larger here than those from the
+basicity of alkenes.
 Nothing here says what a flask will do or how much it yields.
 """
 
@@ -25,7 +26,6 @@ from chemlean import *
 from chemlean.units import middle
 
 _constants = use("constants")
-_kinetics = use("kinetics")
 
 _NIST = "NIST Chemistry WebBook, SRD 69, webbook.nist.gov, gas phase pages of each species"
 # The hydrogen atom: 217.998(6) kJ/mol (CODATA, via NIST); electron affinity 0.754195(18) eV
@@ -35,8 +35,9 @@ _H_AFFINITY = measured("0.754195(18) eV", _NIST) * _constants.avogadro
 
 # Heat of formation of the radical (Tsang 1996), its ionisation energy (photoelectron or
 # photoionisation, as NIST lists it), and the heat of formation of the molecule with one more H.
-# For tert-butyl NIST lists 6.70(3) eV and 6.58(1) eV; 6.64(4) lies between them, and its bound
-# of three times 0.04 covers both. It is not a published number. NIST prints no
+# For tert-butyl NIST lists 6.70(3) eV (Houle and Beauchamp 1979, used here) and 6.58(1) eV (Dyke and
+# others 1977), which would put the cation 12 kJ/mol lower still. Its other two are for a vertical
+# ionisation (6.95) and by electron impact (6.93), and do not give the settled ion. NIST prints no
 # uncertainty for methane and propene; 0.5 kJ/mol is the size it prints for propane.
 # The values 147 to 70 kJ/mol are Tsang 1996; the ionisation energies are NIST's first listed
 # photoelectron or photoionisation values, and each page was opened again to check them.
@@ -44,7 +45,7 @@ _RADICALS = {
     "methyl": ("147(1)", "9.84(1)", "-74.87(50)"),
     "ethyl": ("119(2)", "8.117(8)", "-84.0(4)"),
     "isopropyl": ("90(2)", "7.37(2)", "-104.7(5)"),
-    "tert-butyl": ("48(3)", "6.64(4)", "-134.2(6)"),
+    "tert-butyl": ("48(3)", "6.70(3)", "-134.2(6)"),
     "allyl": ("171(3)", "8.13(2)", "20.4(5)"),
     "benzyl": ("207(4)", "7.242(6)", "50.1(11)"),
     "n-propyl": ("100(2)", "8.09(1)", None),
@@ -144,7 +145,7 @@ def hydride_affinities_follow_those_from_the_basicity_of_alkenes_but_sit_above_t
     """Above tert-butyl, isopropyl, ethyl and benzyl lie 14.5, 34.8 and 4.5 kcal/mol; here more.
 
     Another route, from gas basicities and not from radicals. The order is the same, and every
-    step here is larger than theirs, by 22, 18 and 14 kJ/mol (isopropyl, ethyl, benzyl). The
+    step here is larger than theirs, by 17, 12 and 8 kJ/mol (isopropyl, ethyl, benzyl). The
     bounds here (three times the printed uncertainty, 30 to 40 kJ/mol wide) are wider than
     that, so by the bounds alone the two routes cannot be told apart, and this theorem compares
     the middles of the bounds. All three differences are one way, which points to their shared
@@ -162,8 +163,8 @@ def hydride_affinities_follow_those_from_the_basicity_of_alkenes_but_sit_above_t
     steps = [middle(hydride_affinity(n) - base) for n in ("benzyl", "isopropyl", "ethyl")]
     return (
         steps[0] < steps[1] < steps[2]
-        and all(gap > quantity("10 kJ/mol") for gap in gaps.values())
-        and all(gap < quantity("25 kJ/mol") for gap in gaps.values())
+        and all(gap > quantity("5 kJ/mol") for gap in gaps.values())
+        and all(gap < quantity("20 kJ/mol") for gap in gaps.values())
     )
 
 
@@ -183,20 +184,25 @@ def _cation_by_proton_affinity(name):
     return measured(formation + " kJ/mol", _NIST) - measured(affinity + " kJ/mol", _NIST)
 
 
+# NIST WebBook, tert-butyl radical, heat of formation of the positive ion: 711 +- 4 kJ/mol, with no
+# method or reference named there.
+_ION = middle(measured("711(4) kJ/mol", _NIST))
+
+
 @theorem
 def tert_butyl_is_lower_by_the_radical_route_than_by_proton_affinities():
-    """Ethyl above isopropyl agrees by two routes; tert-butyl is 23 kJ/mol lower by radicals.
+    """Ethyl above isopropyl agrees by two routes; tert-butyl is 18 kJ/mol lower by radicals.
 
     The cation's energy is made two ways: radical plus ionisation energy, and alkene minus proton
     affinity (the proton's own energy cancels in a difference). For ethyl to isopropyl they
     give 101 and 103 kJ/mol. For isopropyl to tert-butyl they give -112 and -89: the radical
-    route puts tert-butyl 23 kJ/mol lower, which is the size of the excess in the hydride
+    route puts tert-butyl 18 kJ/mol lower, which is the size of the excess in the hydride
     affinities above. The inputs cannot say which of the radical's heat of formation (48(3)) and
     its ionisation energy (6.58 to 6.70 eV) is off; the gap is much more than either spread.
     """
     radical = {n: middle(cation_energy(n)) for n in _PROTON_ROUTE}
     proton = {n: middle(_cation_by_proton_affinity(n)) for n in _PROTON_ROUTE}
-    # Middles again: the bounds of the two routes (about 60 kJ/mol together) hide a gap of 23.
+    # Middles again: the bounds of the two routes (about 60 kJ/mol together) hide a gap of 18.
     ethyl = (radical["ethyl"] - radical["isopropyl"]) - (proton["ethyl"] - proton["isopropyl"])
     butyl = (radical["tert-butyl"] - radical["isopropyl"]) - (
         proton["tert-butyl"] - proton["isopropyl"]
@@ -204,8 +210,9 @@ def tert_butyl_is_lower_by_the_radical_route_than_by_proton_affinities():
     return (
         ethyl < quantity("5 kJ/mol")
         and ethyl > quantity("-5 kJ/mol")
-        and butyl < quantity("-15 kJ/mol")
-        and butyl > quantity("-35 kJ/mol")
+        and butyl < quantity("-10 kJ/mol")
+        and butyl > quantity("-25 kJ/mol")
+        and quantity("10 kJ/mol") < _ION - radical["tert-butyl"] < quantity("25 kJ/mol")
     )
 
 
@@ -282,7 +289,7 @@ _TRIFLUOROPROPENE = molecule(C(F * 3) - C(H) - double - C(H * 2))
 
 @theorem
 def a_proton_adds_to_make_the_steadier_cation_in_propene_and_isobutene():
-    """Propene gives isopropyl, 80 kJ/mol below the n-propyl ion; isobutene tert-butyl, 150 below.
+    """Propene gives isopropyl, 80 kJ/mol below the n-propyl ion; isobutene tert-butyl, 140 below.
 
     The primary energies are those at the ionisation thresholds of the radicals, not of minima.
     """
@@ -370,45 +377,10 @@ def through_a_cation(halide):
     return [_first(found) for found in _joined(_HYDROXIDE, cation)]
 
 
-# Table 1 of JoVE Core Organic Chemistry, "SN2 Reaction: Kinetics" (CH3Cl and HO- at 60 degrees
-# Celsius, after Hughes and Ingold): initial rates, printed to the digit shown. The source gives no
-# uncertainty, so each is taken as one unit in its last digit. The four rates are exactly in the
-# ratio 1 : 2 : 2 : 4, which a real measurement seldom is: this is a teaching table, perhaps
-# illustrative, and no primary paper for it was opened.
-_JOVE = "JoVE Core Organic Chemistry, SN2 Reaction: Kinetics, Table 1, jove.com/v/11748"
-_RATES = [
-    ("0.0010 mol/L", "1.0 mol/L", "4.9(1)e-7 mol/L/s"),
-    ("0.0020 mol/L", "1.0 mol/L", "9.8(1)e-7 mol/L/s"),
-    ("0.0010 mol/L", "2.0 mol/L", "9.8(1)e-7 mol/L/s"),
-    ("0.0020 mol/L", "2.0 mol/L", "19.6(1)e-7 mol/L/s"),
-]
-
-
-@theorem
-def one_step_substitution_is_first_order_in_both_halide_and_hydroxide():
-    """Chloromethane with hydroxide follows k[RX][HO-]; orders (1, 0) fail by up to a factor of 2.
-
-    The one-step road has to meet both molecules, so doubling either doubles the rate. The cation
-    road is the other case: JoVE ("SN1 Reaction: Kinetics") says that Hughes and Ingold found the
-    rate of tert-butyl chloride unchanged from 1e-7 to 0.05 mol/L of HO-, with water as the
-    nucleophile at the low end. That is a statement in words; there is no table of it to check,
-    so it is not tested here.
-    """
-    first = _RATES[0]
-    k = measured(first[2], _JOVE) / (quantity(first[0]) * quantity(first[1]))
-    once = measured(first[2], _JOVE) / quantity(first[0])
-
-    def follows(rate, constant, concentrations, orders):
-        # One unit in the last digit, at three times the bound, is 6 percent of a rate, so a rate
-        # and its prediction can differ by 12 percent through bounds alone: they are compared
-        # within 15 percent of the rate seen, and a missing factor of 2 is far outside that.
-        seen = measured(rate, _JOVE)
-        predicted = _kinetics.rate(constant, [quantity(c) for c in concentrations], orders)
-        return agrees(seen, predicted, within=quantity(rate.replace("(1)", "")) * exact("0.15"))
-
-    fits = all(follows(rate, k, [halide, base], [1, 1]) for halide, base, rate in _RATES)
-    wrong = follows(_RATES[3][2], once, [_RATES[3][0], _RATES[3][1]], [1, 0])
-    return fits and not wrong
+# The one-step road has to meet both molecules, so its rate should double with either. No theorem here
+# says so: the only table of rates that could be opened is a teaching one, whose four rates are exactly
+# 1 : 2 : 2 : 4, and fitting that proves nothing. The papers with measured rates could not be opened
+# (Moelwyn-Hughes, Proc. R. Soc. A 196, 540, 1949, on methyl halides and hydroxide, is one).
 
 
 def _butanol(turn):
@@ -637,9 +609,9 @@ def a_hydride_shift_goes_to_the_steadier_cation(before, after):
 
 @theorem
 def the_primary_ion_of_the_threshold_drops_to_secondary_or_tertiary_and_not_back():
-    """A hydride shift from the threshold primary ions drops 80 and 146 kJ/mol, not back.
+    """A hydride shift from the threshold primary ions drops 80 and 141 kJ/mol, not back.
 
-    n-propyl to isopropyl gives off about 80 kJ/mol, isobutyl to tert-butyl 146. These primary
+    n-propyl to isopropyl gives off about 80 kJ/mol, isobutyl to tert-butyl 141. These primary
     ions are not minima. In Sandbeck, Markewich and East (J. Org. Chem. 2016, 81, 1410, opened;
     hexyl ions, computed) the closed primary structures are transition states. A study of C3H7+
     (J. Chem. Soc. Perkin 2, 2002, b107756b) is reported to find no minimum for 1-propyl; that

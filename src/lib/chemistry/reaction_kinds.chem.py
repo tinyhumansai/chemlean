@@ -320,14 +320,26 @@ def esters_form_and_fall_apart_by_the_same_road():
 # Which double bond forms.
 
 
+def _drawn(molecule_):
+    """Refuse anything but a molecule with its bonds drawn."""
+    if getattr(molecule_, "graph", None) is None:
+        raise ChemError(
+            f"give a drawn molecule, such as molecule(C(H * 3) - Br), not {molecule_!r}"
+        )
+
+
 def carbons_around(alkene):
     """How many carbons are joined to the two of its double bond."""
+    _drawn(alkene)
     graph = alkene.graph
-    ((one, other),) = (
+    doubles = [
         tuple(ends)
         for ends, pairs in graph.orders.items()
         if pairs == 2 and all(graph.atoms[i].element.symbol == "C" for i in ends)
-    )
+    ]
+    if len(doubles) != 1:
+        raise ChemError(f"{alkene} must have one double bond between carbons, not {len(doubles)}")
+    ((one, other),) = doubles
     around = [*graph.neighbours[one], *graph.neighbours[other]]
     return sum(graph.atoms[i].element.symbol == "C" for i in around) - 2
 
@@ -346,26 +358,22 @@ def _carbons_at(graph, i):
     return sum(graph.atoms[j].element.symbol == "C" for j in graph.neighbours[i])
 
 
+_ethoxide = ion(O(_ethyl, charge=-1))
+
+
 def _room_for_the_base(bromide, base, shares):
-    """An open-chain bromide with one Br, and a base O- on a CH2, with no carbon joined to four."""
-    graph, ions = bromide.graph, base.graph
+    """An open-chain bromide with one Br and no carbon joined to four, and ethoxide as the base."""
+    for drawn in (bromide, base):
+        _drawn(drawn)
+    graph = bromide.graph
     symbols = [atom.element.symbol for atom in graph.atoms]
-    ends = [i for i, atom in enumerate(ions.atoms) if atom.charge == -1]
-    if (
-        not set(symbols) <= {"C", "H", "Br"}
-        or symbols.count("Br") != 1
-        or set(graph.orders.values()) != {1}
-        or len(graph.orders) >= len(graph.atoms)  # a chain of n atoms has n - 1 bonds
-        or len(ends) != 1
-        or ions.atoms[ends[0]].element.symbol != "O"
-        or len(ions.neighbours[ends[0]]) != 1
-    ):
-        return False
-    (beside,) = ions.neighbours[ends[0]]
     return (
-        ions.atoms[beside].element.symbol == "C"
-        and _carbons_at(ions, beside) == 1
+        set(symbols) <= {"C", "H", "Br"}
+        and symbols.count("Br") == 1
+        and set(graph.orders.values()) == {1}
+        and len(graph.orders) < len(graph.atoms)  # a chain of n atoms has n - 1 bonds
         and all(_carbons_at(graph, i) < 4 for i, symbol in enumerate(symbols) if symbol == "C")
+        and base == _ethoxide
     )
 
 
@@ -375,7 +383,8 @@ def zaitsev(bromide, base, shares):
 
     `shares` gives how much of each alkene was found; cis and trans are one alkene here, and their
     shares add. A tendency, as more carbons steady the double bond. The range is that of Brown's
-    table: bromides of open chains with only single bonds, and a base like ethoxide. Left out are
+    table: bromides of open chains with only single bonds, and ethoxide, the one
+    small base in it. Left out are
     rings, where a hydrogen must be opposite the leaving group (menthyl chloride gives the other
     alkene), double bonds in the bromide, where one that is conjugated wins, and fluorides, which
     lean the other way. It fails where the base or the bromide is crowded: the base then takes a
@@ -392,7 +401,6 @@ def zaitsev(bromide, base, shares):
 # Chemistry, "Comparison of olefin product distribution in elimination reactions". Per cent. The
 # table gives no errors. A standard error of half a per cent is assumed here.
 _BROWN = "Brown, Moritani, Okamoto 1956, table IV; the error is assumed"
-_ethoxide = ion(O(_ethyl, charge=-1))
 _tert_butoxide = ion(O(C(_methyl, _methyl, _methyl), charge=-1))
 _triethyl = ion(O(C(_ethyl, _ethyl, _ethyl), charge=-1))
 _END = C(H * 2)
