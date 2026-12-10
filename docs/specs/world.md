@@ -36,6 +36,7 @@ Names are unique across the library.
 | `probability` | outcomes and their chances | chances add to 1; independent chances multiply; mean and spread | always | - | defined |
 | `errors` | readings, each off by a scatter of its own and an offset that all share | independent errors add as squares; repeating shrinks the scatter and not the offset; errors pass through a formula by its slope, refused where the slope bends over the spread; the best mean; readings that disagree | the spreads are known, and say how errors are spread, not how far off one can be | `probability` | defined |
 | `calculus` | functions as series around a point | slopes and areas of any formula, with guaranteed bounds | smooth functions | - | defined |
+| `columns` | many numbers at once, one for each place, with the steps that led to them | any formula of them, and how fast its result changes with each number that went in | rounded to 2^-160, with no bound kept, so for searches and estimates | `calculus` | defined |
 | `simulation` | events picked by dice, and motion in small steps | fair dice; paths that follow any rule of change; means and how far luck moves them | estimates without a bound, so enough events and small enough steps | `oscillations` | defined |
 | `matrices` | square tables of amplitudes | observables, unitary changes, eigenstates, and energy levels; a whole that remembers the order of its parts | a finite number of states | - | defined |
 | `tensors` | tables of numbers with any number of indices | sums of products over shared indices, however they are grouped | entries stay below 2^7, and are rounded to 2^-56 | `matrices` | defined |
@@ -133,6 +134,8 @@ Names are unique across the library.
 | `molecular_orbitals` | molecules of H, He, Li, C, N, and O, as nuclei in places and electrons in shared orbitals | energy, shape, charges, dipole, and magnetism from nothing but the nuclei and electrons | electrons dodge each other only on average, so shapes are good and bonds too weak; nuclei stand still | `many_electrons`, `electron_correlation` | defined |
 | `electron_correlation` | electrons of a molecule in a mixture of thousands of arrangements | the energy from above, and an estimate of what is left out; most of the bond energy of nitrogen and water; molecules that come apart into atoms; singlet oxygen | small molecules of H, C, N, and O with the inner electrons in pairs; bonds still come out up to 15% too weak | `covalent_bonds` | defined |
 | `coupled_clusters` | pairs of electrons that dodge each other, several at once | energies of larger molecules such as benzene, with three electrons at once added approximately; far molecules add up | all electrons in pairs, and one arrangement is a fair start, so not for molecules pulled apart; the energy is not a bound | `electron_correlation` | defined |
+| `molecular_grids` | points all over a molecule, each standing for some space | integrals over space as sums over points; mirrors that save points | estimates without a bound, checked where a formula is known: overlaps to 0.001 | `gaussian_orbitals` | defined |
+| `density_functionals` | molecules as the density of their electrons, with three rules for its energy | energies, bonds, charges, and dipoles at the price of orbitals alone; a density gives its field away; limits that any exact rule has | the rules are guesses, so the energy is not a bound; bonds at rest, and oxygen comes out 22% too strong; no weak attraction between molecules; points cost 0.0001 hartrees, and 0.0007 in naphthalene | `electron_correlation` | defined |
 | `reaction_heats` | molecules of H, C, N, and O whose shapes were measured, before and after a reaction | the heat of a reaction at absolute zero, from nuclei and electrons, and the measured swings of cold molecules | H2, N2, CO, CO2, H2O, NH3, and CH4, as gases; 15 to 51 kJ/mol off in five reactions, as the electrons have few orbitals, and the bound on a heat does not include that | `coupled_clusters` | defined |
 | `moving_nuclei` | nuclei that their electrons push around, moment by moment | none of its own: a bond is the length where nothing pushes, and it swings; heavy isotopes swing slower | H, He, Li, C, N, and O; lengths good to 6%, and swings 10 to 35% too fast, or lengths to 2% and swings up to 4% too slow for H, C, N, and O with electrons that dodge each other; nuclei move without quantum mechanics | `electron_correlation` | defined |
 | `bond_angles` | a central atom and two to four nuclei that their electrons push until they rest | none of its own for the raw physics; groups of electrons spread evenly, with a cosine of -1 / (groups - 1) | C, N, or O in the centre and a charge of 0 or 1; angles settle to 0.3 degrees; the formula is good to 10%, and is refused where lone pairs are crowded; nuclei stand still at the end | `molecular_orbitals` | defined |
@@ -162,6 +165,7 @@ Names are unique across the library.
 | `superconductivity` | electrons in pairs that share one state | the gap against the critical temperature; fields stay outside; steps of flux; junctions | weak attraction between electrons; lead and mercury are refused | `superposition` | defined |
 | `phases` | solid, liquid, gas, and the lines between them | latent heat; Clausius-Clapeyron | a vapour near its boiling point, acting as an ideal gas | `thermodynamics` | defined |
 | `solids` | crystals, elastic bodies, and band gaps | density from the unit cell; Bragg's law; Hooke's law; heat capacity | small strains; the heat capacity is for warm solids | `identical_particles` | defined |
+| `electron_gas` | electrons with the same density everywhere, with spins in pairs or not | the energy of motion and of exchange, exactly; that of electrons that dodge each other, from a fit to simulations; why simple metals are no magnets | a smooth background in place of nuclei; up to 100 Bohr radii for each electron, where they settle into a crystal | `identical_particles` | defined |
 | `fluids` | pressure, density, speed, and viscosity | hydrostatics; buoyancy; continuity; Bernoulli; the Reynolds number | steady flow, with no friction for Bernoulli | `viscous_flow` | defined |
 | `blast_waves` | a ball of hot gas that grows into still air | the radius grows as time to the power 2/5; the energy from radius and time; the flow inside, checked against the equations of a moving gas | far more air swept up than the bomb or star weighed, far more pressure than outside, and no light lost | `mechanics` | defined |
 | `moving_gas` | an explosion as shells of gas that push each other | the second law of Newton for each shell, and heat from work; a front that forms by itself | round explosions; no light lost; an error from the width of the shells | `mechanics` | defined |
@@ -221,6 +225,9 @@ Names are unique across the library.
 | `compact_stars` | dead stars, as cold fermions under their own weight | white dwarfs shrink as they gain mass, up to a limit; neutron stars with Einstein's gravity; the smallest star that can stand | no heat and no electric forces; neutrons that do not repel each other, so real neutron stars are heavier | `identical_particles`, `curved_spacetime` | defined |
 | `solar_system` | the Sun, eight planets, and large moons, with their places at any time | planets on ellipses; how planets turn each other's orbits; moons that keep in step | pulls of other planets are left out of `place`, and added up step by step in a `sky` | `orbits`, `moving_bodies` | defined |
 | `tides` | a body that is pulled harder on its near side | stretching; how close a comet or moon can come; places where a third body balances, and when it stays there; days that grow as long as months | bodies of one density, far apart or at rest towards each other; no friction, and so no times | `solar_system`, `orbits` | defined |
+| `star_fusion` | nuclei in the hot gas of a star | how often they fuse; the chain of protons and the cycle of carbon; the power of a star; its neutrinos | gas that has burned for a while, and is not so dense that electrons change much | `nuclear_reactions`, `star_interiors` | defined |
+| `starlight` | light from a star, and the atoms it passed | magnitudes; colour and heat; how many atoms lose an electron (Saha), and which lines show | stars as black surfaces; thin gas in balance | `statistical_mechanics`, `hydrogen` | defined |
+| `distances` | stars and galaxies, and how far away they are | parallax; stars that pulse; light in a universe that grows; exploding stars | flat space with matter and dark energy, and no dust left in the light | `expansion`, `starlight` | defined |
 | `exoplanets` | a star and a planet that is not seen | how fast the star comes and goes; how much light the planet hides; its mass, size, and warmth | orbits that close, seen from their edge; stars as bright at the edge as in the middle | `stars`, `orbits` | defined |
 | `accretion` | gas that falls onto a black hole, through a disc | the limit of Eddington; the energy that falling frees; the heat and colour of a disc; how fast holes grow | a thin disc of hydrogen, with Newton's gravity for its heat | `rotating_black_holes`, `statistical_mechanics` | defined |
 
@@ -272,8 +279,16 @@ test keeps it that way.
 | Brownian motion | `diffusion`, `simulation` |
 | burning mercury | `conservation`, `gases`, `matter`, `simulation`, `equilibrium` |
 | first exoplanet | `exoplanets`, `orbits`, `simulation` |
+| galaxies that flee | `distances`, `expansion`, `simulation` |
+| star around our black hole | `curved_spacetime`, `orbits`, `expansion`, `simulation` |
 | picture of a black hole | `black_hole_paths`, `rotating_black_holes`, `curved_spacetime`, `expansion`, `orbits`, `simulation` |
 | glow of the universe | `oldest_light`, `expansion`, `errors` |
+| turning nuclei | `magnetic_moments`, `physical_qubits` |
+| two photons at a mirror | `quantum_light`, `constants` |
+| hidden magnet | `geometric_phase`, `superconductivity`, `constants` |
+| quantum eraser | `decoherence`, `matrices` |
+| three photons | `entanglement`, `mixed_states`, `matrices`, `errors` |
+| teleportation | `quantum_light`, `matrices`, `constants` |
 
 ## What is still missing
 
@@ -284,10 +299,12 @@ and proposes an order for filling the gaps:
 - **Quantum fields in general.** Electrodynamics has two processes at the lowest order and the
   magnetism of the electron, whose higher terms are quoted and not derived. The masses of
   hadrons are quoted too, as computing them takes a supercomputer.
-- **Larger molecules.** Coupled clusters reach about 30 outer electrons, as in benzene. Beyond that
-  takes density functional theory, or using that far electrons hardly notice each other. Both are
-  missing. So are coupled clusters with unpaired electrons, and molecules with atoms heavier than
-  oxygen. Heavy atoms would also need relativity.
+- **Larger molecules.** Coupled clusters reach about 30 outer electrons, as in benzene. Density
+  functionals reached 48, as in naphthalene, in a minute and a half. Most of that went into how each
+  two pairs of orbitals push each other. Going further takes a short cut there, or using that far
+  electrons hardly notice each other, and both are missing. So are the weak attraction between
+  molecules in density functionals, coupled clusters with unpaired electrons, and molecules with
+  atoms heavier than oxygen. Heavy atoms would also need relativity.
 - **Nuclear forces.** The shell model and the mass formula stand in for them.
 - **Magnets.** Magnets that remember, domains, and neighbours that point in opposite ways are missing.
   Moving charges push each other only by Coulomb's law, as a magnetic force between two of them needs
@@ -312,9 +329,10 @@ and proposes an order for filling the gaps:
 - **The early universe.** Helium comes out 5% too high, as nuclear reactions are not followed one by
   one, and the other light nuclei are missing. So are inflation and the heights of the peaks in the
   oldest light. Atoms are taken to form in balance, which puts the oldest light 18% too early.
-- **Stars that burn.** Stars are built from one rule between pressure and density. How heat gets
-  out, how gas is stirred, and how a star ages are missing, and so are the shape of the dark
-  matter around a galaxy, and how distances are measured.
+- **Stars that age.** Fusion gives the power of a layer, but stars are still built from one rule
+  between pressure and density. So a star like the Sun comes out with half its power. How heat gets
+  out, how gas is stirred, and how a star ages are missing, and so are dust between the stars and
+  the shape of the dark matter around a galaxy.
 - **How planets form and change.** They are given as they are today. Friction in moons, rings, and
   seas is missing, so tides say where things end and not how long it takes. So are air and weather.
 - **Matter of neutron stars.** Their neutrons repel each other, which takes nuclear forces. Without

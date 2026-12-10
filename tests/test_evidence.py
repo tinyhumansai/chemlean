@@ -139,7 +139,7 @@ def test_a_program_can_say_how_much_uncertainty_it_accepts() -> None:
 
 
 REPOSITORY = Path(__file__).parent.parent
-REST_ON_MEASURED_ENERGIES = {
+REST_ON_MEASURED_TABLES = {
     "src/lib/chemistry/molecules.chem.py": [
         "listed_bonds_add_up_to_measured_molecules",
         "fluorines_share_a_carbon_more_tightly",
@@ -151,14 +151,31 @@ REST_ON_MEASURED_ENERGIES = {
         "nothing_thinned_the_light_out",
         "others_found_the_same_temperature",
     ],
+    "src/lib/astronomy/distances.chem.py": [
+        "stars_that_pulse_more_slowly_are_brighter",
+        "pulsing_stars_and_eclipses_agree_on_the_next_galaxy",
+        "the_universe_grows_faster_and_faster",
+    ],
+    "examples/experiments/galaxies_that_flee.chem.py": [
+        "far_galaxies_flee_faster",
+        "the_slope_is_the_one_that_hubble_found",
+        "it_was_more_than_six_times_too_steep",
+        "the_universe_came_out_younger_than_the_earth",
+    ],
+    "examples/experiments/first_exoplanet.chem.py": [
+        "one_period_stands_out",
+        "chance_does_not_make_such_a_wave",
+        "the_planet_is_a_giant_next_to_its_star",
+        "the_wave_is_not_the_whole_story",
+    ],
 }
 
 
-@pytest.mark.parametrize(("program", "names"), REST_ON_MEASURED_ENERGIES.items())
-def test_claims_compared_with_reference_energies_say_they_rest_on_measurements(
+@pytest.mark.parametrize(("program", "names"), REST_ON_MEASURED_TABLES.items())
+def test_claims_compared_with_published_tables_say_they_rest_on_measurements(
     program: str, names: list[str]
 ) -> None:
-    """These energies were once entered as exact, which hid that they were measured."""
+    """These tables were once entered as exact, which hid that they were measured."""
     result = check_file(REPOSITORY / program)
     assert result.problems == []
     evidence = {theorem.name: theorem.evidence for theorem in result.theorems}
