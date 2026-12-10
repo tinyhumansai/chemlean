@@ -197,9 +197,10 @@ class Unknown(OwnArithmetic):
             return 1 / self**-power
         below = {key: n * power for key, n in self.below.items()} if power else {}
         dimension = tuple(d * power for d in self.dimension)
-        return Unknown(
-            _power(self.top, power), below, dimension, self.never_negative or power % 2 == 0
-        )
+        good = self.never_negative or power % 2 == 0
+        result = Unknown(_power(self.top, power), below, dimension, good)
+        result.made_of = (self, power) if power > 1 else None
+        return result
 
     def __truediv__(self, other: object) -> "Unknown":
         value = _formula(other)
