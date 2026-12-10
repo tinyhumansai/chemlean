@@ -368,7 +368,9 @@ def through_a_cation(halide):
 
 # Table 1 of JoVE Core Organic Chemistry, "SN2 Reaction: Kinetics" (CH3Cl and HO- at 60 degrees
 # Celsius, after Hughes and Ingold): initial rates, printed to the digit shown. The source gives no
-# uncertainty, so each is taken as one unit in its last digit.
+# uncertainty, so each is taken as one unit in its last digit. The four rates are exactly in the
+# ratio 1 : 2 : 2 : 4, which a real measurement seldom is: this is a teaching table, perhaps
+# illustrative, and no primary paper for it was opened.
 _JOVE = "JoVE Core Organic Chemistry, SN2 Reaction: Kinetics, Table 1, jove.com/v/11748"
 _RATES = [
     ("0.0010 mol/L", "1.0 mol/L", "4.9(1)e-7 mol/L/s"),
