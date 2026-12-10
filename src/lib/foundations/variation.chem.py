@@ -148,6 +148,36 @@ def lowest_energy(h, s):
     return mean(h, s, [as_fraction(x) for x in states(*steps)[0][1]])
 
 
+# Adding up many thousands of products with `Quantity` would be slow. These do the same with
+# pairs of whole numbers: a value and a bound on its error, both in steps of 2^-128.
+
+
+def span(x):
+    """Write a number as such a pair. Rounding either of the two costs at most one step."""
+    if not isinstance(x, Quantity):
+        return whole(x), 1
+    return whole(x), -(-x.error * ONE // 1) + 1
+
+
+def added_up(first, second):
+    """The sum of the products of two lists of pairs.
+
+    If x is within e of v, and y within f of w, then x y is within |v| f + |w| e + e f of v w.
+    Nothing is rounded until the end, where each of the two divisions drops under one step.
+    """
+    v, e = zip(*first, strict=True)
+    w, f = zip(*second, strict=True)
+    missing = sum(map(int.__mul__, map(abs, v), f)) + sum(map(int.__mul__, map(abs, w), e))
+    missing += sum(map(int.__mul__, e, f))
+    return sum(map(int.__mul__, v, w)) >> BITS, (missing >> BITS) + 2
+
+
+def number(pair):
+    """Read a pair as a number with its bound."""
+    value, error = pair
+    return Quantity.bounded(exact(value) / ONE, (0,) * 7, exact(error) / ONE)
+
+
 @law
 def no_state_is_below_the_lowest(h, s, state, lowest):
     """Whatever the state, its average energy is at least the lowest energy (Ritz)."""
@@ -200,3 +230,12 @@ def both_searches_agree():
     level = states(*steps)[0][0]
     other = [as_fraction(x) for x in lowest_state(*steps, level - ONE // 1000)]
     return abs(mean(_table, s, other) - lowest_energy(_table, s)) < exact("1e-15")
+
+
+@theorem
+def pairs_of_whole_numbers_keep_their_promise():
+    """Against the same sum with fractions and roots. The bound is small, and it holds."""
+    xs, ys = [exact(1) / k for k in range(1, 30)], [sqrt(k) for k in range(1, 30)]
+    direct = sum(x * y for x, y in zip(xs, ys, strict=True))
+    quick = number(added_up([span(x) for x in xs], [span(y) for y in ys]))
+    return agrees(direct, quick) and abs(quick - direct) < exact("1e-35")

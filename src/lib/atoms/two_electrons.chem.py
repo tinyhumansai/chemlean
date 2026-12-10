@@ -134,7 +134,7 @@ def helium_comes_out_to_four_decimals():
 @theorem
 def more_terms_never_raise_the_bound():
     bounds = [upper_bound(2, top, exact("1.8")) for top in range(4)]
-    return all(b <= a for a, b in zip(bounds[:-1], bounds[1:], strict=True))
+    return all(bounds[k + 1] <= bounds[k] for k in range(3))
 
 
 @theorem
