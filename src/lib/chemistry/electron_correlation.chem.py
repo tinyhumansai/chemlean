@@ -10,7 +10,7 @@ Few of them matter. So the search starts from one arrangement, adds those that a
 more than a cutoff, mixes them, and repeats (heat-bath configuration interaction: Holmes,
 Tubman, and Umrigar, J. Chem. Theory Comput. 12, 3674 (2016)). By the rule of Ritz any mixture
 has an energy above the true one, so the choice may be rough. What was found is then worked out
-with bounds.
+with bounds. `coupled_clusters` reaches larger molecules, but without a bound.
 
 The innermost electrons of each atom heavier than helium stay in pairs, as bonds hardly touch
 them. Nuclei stand still, and electrons are slow. Lengths are in Bohr radii and energies in
@@ -30,6 +30,7 @@ _constants = use("constants")
 _identical = use("identical_particles")
 _molecules = use("molecules")
 _orbitals = use("molecular_orbitals")
+_tensors = use("tensors")
 _variation = use("variation")
 _BITS, _ONE = _variation.BITS, _variation.ONE
 
@@ -73,17 +74,31 @@ class Orbitals:
             ]
 
         single = turned(table.energies)
-        spread = _itemgetter(*[table.pair[i][j] for i in size for j in size], 0)
-        squares = (spread(row) for row in table.pushes)
-        halfway = [turned(_square(flat, len(size))) for flat in squares]
-        push = [turned(_square(spread(column), len(size))) for column in zip(*halfway, strict=True)]
+        # The pushes are many more, and are done in the coarser steps of `tensors`.
+        coarse = _BITS - _tensors.BITS
+        n, many = len(size), len(table.pushes)
+        rough = [x >> coarse for shape in shapes for x in shape]
+        mixed = _tensors.Table((n, n), rough)
+        push = [[x >> coarse for x in row] for row in table.pushes]
+        for _ in range(2):
+            # Two indices become those of orbitals, and then the other two come first.
+            rows = [x for i in size for j in size for x in push[table.pair[i][j]]]
+            part = _tensors.sums("pi, ijx -> pjx", mixed, _tensors.Table((n, n, many), rows))
+            part = _tensors.sums("qj, pjx -> pqx", mixed, part).entries
+            kept = [(p * n + q) * many for p in size for q in range(p + 1)]
+            push = list(zip(*[part[k : k + many] for k in kept], strict=True))
+        push = [[x << coarse for x in row] for row in push]
         # Each of the four sums multiplies an error by at most `reach`, the most that the sizes
         # in an orbital add up to. An error in a shape counts once for each function in the sum.
-        reach = max(sum(map(abs, shape)) + len(size) * wrong for shape in shapes) // _ONE + 1
+        # Rounding to coarser steps is an error of one more step in the shapes and in the table,
+        # and each sum of products is off by two.
+        step = 1 << coarse
+        reach = max(sum(map(abs, shape)) + n * (wrong + step) for shape in shapes) // _ONE + 1
         largest = max(max(map(abs, row)) for row in table.pushes) // _ONE + 1
         strongest = max(max(map(abs, row)) for row in table.energies) // _ONE + 1
-        loose = len(size) * wrong
-        off = table.off * reach**4 + 4 * loose * reach**3 * largest + 4 * reach**3
+        loose = n * wrong
+        off = (table.off + step) * reach**4 + 4 * (loose + n * step) * reach**3 * largest
+        off += 4 * 2 * step * reach**3
         alone = table.off * reach**2 + 2 * loose * reach * strongest + 2 * reach
         self._without(inner, single, push, off, alone, table.pair, molecule_.integrals.repulsion())
 
@@ -109,11 +124,8 @@ class Orbitals:
         kept = [pair[p][q] for p in rest for q in rest if q <= p]
         self.push = [[push[x][y] >> _BITS - _SMALL for y in kept] for x in kept]
         self.pair = [row[: self.count] for row in pair[: self.count]]
-        self.off = (alone + 3 * inner * off >> _BITS - _SMALL) + 2
-
-
-def _square(flat, size):
-    return [flat[i * size : (i + 1) * size] for i in range(size)]
+        # `single` is off by the first of these, and `push` by the second, also if `inner` is 0.
+        self.off = (max(alone + 3 * inner * off, off) >> _BITS - _SMALL) + 2
 
 
 class Mixture:
@@ -224,6 +236,13 @@ class Mixture:
         value = self._two_move(i, j, a, b)
         after = one ^ (1 << i) ^ (1 << a)
         return value * self._sign(one, i, a) * self._sign(after, j, b)
+
+    def between(self, one, two):
+        """The energy between any two arrangements, in steps of 2^-64."""
+        apart = (one ^ two).bit_count()
+        if not apart:
+            return self._own(one)
+        return self._between(one, two) if apart <= 4 else 0
 
     # --- The search, which may be rough ---
 
@@ -423,14 +442,14 @@ def gives_the_bond(found, measured_):
     return exact("0.85") < found / measured_ < 1
 
 
-_kilojoules = hartree * _constants.avogadro
+kilojoules = hartree * _constants.avogadro
 
 # Nitrogen and water at their measured shapes, as in `molecular_orbitals`.
 _length = exact("2.074353")
 _nitrogen = _orbitals.in_pairs(N, N, _length)
-_rich_nitrogen = _orbitals.in_pairs(N, N, _length, rich=True)
+rich_nitrogen = _orbitals.in_pairs(N, N, _length, rich=True)
 _side, _up = exact("1.430901"), exact("1.108351")
-_rich_water = _orbitals.Molecule(
+rich_water = _orbitals.Molecule(
     [(O, (0, 0, 0)), (H, (_side, 0, _up)), (H, (-_side, 0, _up))], rich=True
 )
 
@@ -441,9 +460,9 @@ def _alone(atom, unpaired, rich=True):
     return estimate(correlated(found, exact("0.001")))
 
 
-_hydrogen_atom, _nitrogen_atom, _oxygen_atom = _alone(H, 1), _alone(N, 3), _alone(O, 2)
-_mixed_nitrogen = correlated(_rich_nitrogen, exact("0.003"))
-_mixed_water = correlated(_rich_water, exact("0.003"))
+hydrogen_atom, nitrogen_atom, oxygen_atom = _alone(H, 1), _alone(N, 3), _alone(O, 2)
+mixed_nitrogen = correlated(rich_nitrogen, exact("0.003"))
+mixed_water = correlated(rich_water, exact("0.003"))
 
 
 @theorem
@@ -461,9 +480,7 @@ def dodging_triples_the_bond_of_nitrogen():
     """From the same few orbitals, the bond grows from under 1/5 to over 1/2 of what is measured."""
     mixture = correlated(_nitrogen, exact("1e-5"))
     parts = 2 * _orbitals.alone(N, 3)
-    before, after = (
-        (parts - energy) * _kilojoules for energy in (_nitrogen.energy, mixture.energy)
-    )
+    before, after = ((parts - energy) * kilojoules for energy in (_nitrogen.energy, mixture.energy))
     whole_bond = _molecules.bond_energy(N, N, 3)
     return (
         mixing_never_hurts(mixture, _nitrogen)
@@ -480,9 +497,9 @@ def more_orbitals_give_most_of_the_bond():
     Without counting how electrons dodge, the same orbitals give half of it for nitrogen.
     """
     atom = _orbitals.Molecule([(N, (0, 0, 0))], unpaired=3, rich=True)
-    plain = (2 * atom.energy - _rich_nitrogen.energy) * _kilojoules
-    nitrogen = (2 * _nitrogen_atom - estimate(_mixed_nitrogen)) * _kilojoules
-    water_ = (_oxygen_atom + 2 * _hydrogen_atom - estimate(_mixed_water)) * _kilojoules
+    plain = (2 * atom.energy - rich_nitrogen.energy) * kilojoules
+    nitrogen = (2 * nitrogen_atom - estimate(mixed_nitrogen)) * kilojoules
+    water_ = (oxygen_atom + 2 * hydrogen_atom - estimate(mixed_water)) * kilojoules
     return (
         plain < _molecules.bond_energy(N, N, 3) / 2
         and gives_the_bond(nitrogen, _molecules.bond_energy(N, N, 3))
@@ -494,15 +511,15 @@ def more_orbitals_give_most_of_the_bond():
 def few_arrangements_matter():
     """Nitrogen has ten billion ways to place its outer electrons. Under 3000 are used."""
     ways = _identical.arrangements(5, 28, fermions=True) ** 2
-    return ways > 9 * 10**9 and len(_mixed_nitrogen.arrangements) < 3000
+    return ways > 9 * 10**9 and len(mixed_nitrogen.arrangements) < 3000
 
 
 @theorem
 def what_is_left_out_is_found_again():
     """A finer search finds lower energies, and less is left out. The sum stays the same."""
-    finer = correlated(_rich_water, exact("0.0015"))
-    both = [estimate(x) for x in (_mixed_water, finer)]
-    return finer.energy < _mixed_water.energy and abs(both[0] - both[1]) < exact("0.001")
+    finer = correlated(rich_water, exact("0.0015"))
+    both = [estimate(x) for x in (mixed_water, finer)]
+    return finer.energy < mixed_water.energy and abs(both[0] - both[1]) < exact("0.001")
 
 
 @theorem
