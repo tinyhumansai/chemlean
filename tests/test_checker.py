@@ -35,7 +35,7 @@ def test_reports_every_false_assertion() -> None:
         (2, "this is false: mass(O) == 16 (weigh it)"),
         (4, "this is false: H == O"),
     ]
-    assert result.assertions == 1
+    assert len(result.assertions) == 1
 
 
 def test_an_assertion_must_be_true_or_false() -> None:
