@@ -37,7 +37,7 @@ Names are unique across the library.
 | `errors` | readings, each off by a scatter of its own and an offset that all share | independent errors add as squares; repeating shrinks the scatter and not the offset; errors pass through a formula by its slope, refused where the slope bends over the spread; the best mean; readings that disagree | the spreads are known, and say how errors are spread, not how far off one can be | `probability` | defined |
 | `calculus` | functions as series around a point | slopes and areas of any formula, with guaranteed bounds | smooth functions | - | defined |
 | `simulation` | events picked by dice, and motion in small steps | fair dice; paths that follow any rule of change; means and how far luck moves them | estimates without a bound, so enough events and small enough steps | `oscillations` | defined |
-| `matrices` | square tables of amplitudes | observables, unitary changes, eigenstates, and energy levels | a finite number of states | - | defined |
+| `matrices` | square tables of amplitudes | observables, unitary changes, eigenstates, and energy levels; a whole that remembers the order of its parts | a finite number of states | - | defined |
 | `tensors` | tables of numbers with any number of indices | sums of products over shared indices, however they are grouped | entries stay below 2^7, and are rounded to 2^-56 | `matrices` | defined |
 | `variation` | a state as a mixture of chosen functions | every state has at least the lowest energy (Ritz); a search for the lowest one, whose result is computed again with bounds | the functions are not too much alike | `matrices` | defined |
 | `spacetime` | events, frames, and intervals | the interval is the same in every frame; time dilation, length contraction, and adding speeds | gravity is negligible | `curved_spacetime` | defined |
@@ -66,6 +66,10 @@ Names are unique across the library.
 | `wells` | a particle in a box, a harmonic well, or at a barrier | energy levels; tunnelling | much slower than light | `schrodinger` | defined |
 | `schrodinger` | a wave function of any shape in any potential | the equation itself, checked point by point; flow of probability | much slower than light | `dirac` | defined |
 | `perturbation` | states under a small disturbance | shifts of energy, linked levels that never cross, and bounds on the lowest level | the disturbance is small compared with the steps between levels | `schrodinger` | defined |
+| `time_evolution` | any finite number of states, and the matrix of their energy | the state at any time, with a proven bound on the error; averages change by commutators; leaking into a crowd of levels; two levels swept past each other | the energy does not change in time, or for two levels steadily; an error in the energy adds that error times the time | - | defined |
+| `ladder_states` | a swing, or light of one color, counted in quanta | adding and taking away a quantum do not commute, and so place and momentum do not; steady and squeezed states; forces as slopes | a spring that pulls evenly; at most 100 quanta on average | `superposition` | defined |
+| `geometric_phase` | a state led around a closed loop, and a charge that passes a hidden field | the phase of a loop (Berry); only the flux inside counts (Aharonov and Bohm) | the loop is slow compared with the gap between levels | `superposition` | defined |
+| `open_systems` | a qubit and surroundings that nobody looks at | loss, blur, and noise; which changes can happen at all; the equation of Lindblad; the phase lasts at most twice as long as the energy | surroundings that forget at once, or that stand still | `measurement` | defined |
 | `dirac` | an electron at any speed, with four amplitudes | the Dirac equation; spin, antiparticles, and g = 2 | the number of particles does not change | `quantum_electrodynamics` | defined |
 | `quantum_electrodynamics` | electrons, positrons, and photons | the magnetism of the electron to twelve digits; Compton scattering and muon pairs from diagrams; the running strength of light | energies where the weak force does not matter | `electroweak` | defined |
 | `spin` | spin-1/2 states, alone or in entangled pairs | measuring along an axis; the limit on local hidden variables (CHSH), and the quantum limit | always | `angular_momentum` | defined |
@@ -191,6 +195,9 @@ Names are unique across the library.
 | `stars` | mass, radius, brightness, and temperature | Stefan-Boltzmann; Wien; energy from fusion; the white-dwarf limit | a star acts as a blackbody | `star_interiors`, `statistical_mechanics` | defined |
 | `star_interiors` | the inside of a star, shell by shell | each layer holds up what lies above it; pressure, density, and heat in the middle; the energy that binds a star; how much light holds up | round stars that do not turn, with one rule between pressure and density throughout | `gases` | defined |
 | `compact_stars` | dead stars, as cold fermions under their own weight | white dwarfs shrink as they gain mass, up to a limit; neutron stars with Einstein's gravity; the smallest star that can stand | no heat and no electric forces; neutrons that do not repel each other, so real neutron stars are heavier | `identical_particles`, `curved_spacetime` | defined |
+| `solar_system` | the Sun, eight planets, and large moons, with their places at any time | planets on ellipses; how planets turn each other's orbits; moons that keep in step | pulls of other planets are left out of `place`, and added up step by step in a `sky` | `orbits`, `moving_bodies` | defined |
+| `tides` | a body that is pulled harder on its near side | stretching; how close a comet or moon can come; places where a third body balances, and when it stays there; days that grow as long as months | bodies of one density, far apart or at rest towards each other; no friction, and so no times | `solar_system`, `orbits` | defined |
+| `exoplanets` | a star and a planet that is not seen | how fast the star comes and goes; how much light the planet hides; its mass, size, and warmth | orbits that close, seen from their edge; stars as bright at the edge as in the middle | `stars`, `orbits` | defined |
 | `accretion` | gas that falls onto a black hole, through a disc | the limit of Eddington; the energy that falling frees; the heat and colour of a disc; how fast holes grow | a thin disc of hydrogen, with Newton's gravity for its heat | `rotating_black_holes`, `statistical_mechanics` | defined |
 
 ## The cosmos
@@ -237,6 +244,7 @@ test keeps it that way.
 | Franck Hertz | `light`, `hydrogen`, `simulation` |
 | Brownian motion | `diffusion`, `simulation` |
 | burning mercury | `conservation`, `gases`, `matter`, `simulation`, `equilibrium` |
+| first exoplanet | `exoplanets`, `orbits`, `simulation` |
 | picture of a black hole | `black_hole_paths`, `rotating_black_holes`, `curved_spacetime`, `expansion`, `orbits`, `simulation` |
 
 ## What is still missing
@@ -245,8 +253,6 @@ These are known to science and are not in the library yet, or only in part. An
 [audit](../research/coverage/README.md) compares the library with outside lists, subject by subject,
 and proposes an order for filling the gaps:
 
-- **Rates from first principles.** Fermi's golden rule is used in several programs, and is not
-  derived from the Schrodinger equation.
 - **Quantum fields in general.** Electrodynamics has two processes at the lowest order and the
   magnetism of the electron, whose higher terms are quoted and not derived. The masses of
   hadrons are quoted too, as computing them takes a supercomputer.
@@ -264,7 +270,7 @@ and proposes an order for filling the gaps:
 - **Chemistry in water and on surfaces.** Solubility, vapour above mixtures, osmosis, hydrogen bonds,
   oxidation numbers, catalysts, rates from barriers, metal complexes, and the spectra of molecules
   are missing. So are the kinds of reactions of organic chemistry.
-- **Quantum information.** Lost coherence, teleportation, why states cannot be copied, algorithms,
+- **Quantum information.** Teleportation, why states cannot be copied, algorithms,
   and the correction of errors are missing.
 - **Matter in bulk.** Bands from a crystal, waves of atoms, semiconductor devices, plasma, glasses, and
   polymers are missing. Order is worked out for spins on a line and a flat sheet only, and not in
@@ -278,8 +284,10 @@ and proposes an order for filling the gaps:
 - **The early universe.** The making of light nuclei, the background radiation's pattern,
   inflation, and the growth of galaxies are missing.
 - **Stars that burn.** Stars are built from one rule between pressure and density. How heat gets
-  out, how gas is stirred, and how a star ages are missing, and so are planets, galaxies, and how
-  distances are measured.
+  out, how gas is stirred, and how a star ages are missing, and so are galaxies, and how distances
+  are measured.
+- **How planets form and change.** They are given as they are today. Friction in moons, rings, and
+  seas is missing, so tides say where things end and not how long it takes. So are air and weather.
 - **Matter of neutron stars.** Their neutrons repel each other, which takes nuclear forces. Without
   them the heaviest comes out at 0.71 suns, and real ones reach 2.
 - **Strong gravity in motion.** Merging black holes and the collapse of a star need a supercomputer.
