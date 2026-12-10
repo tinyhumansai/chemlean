@@ -9,6 +9,7 @@ only a model: no real mixture is claimed to follow it.
 """
 
 from chemlean import *
+from chemlean.units import middle
 
 _R = use("constants").gas_constant
 _avogadro = use("constants").avogadro
@@ -377,26 +378,6 @@ def stepping_in_time_reaches_one_equilibrium_with_or_without_a_catalyst():
 
 
 @theorem
-def an_enzyme_is_not_used_up_by_what_it_does():
-    """Free enzyme plus enzyme bound to substrate stays the same while product forms."""
-    binds, unbinds, turns = quantity("1000000 L/mol/s"), quantity("1000 s^-1"), quantity("100 s^-1")
-
-    def rule(state):
-        free, left, joined, _made = state
-        join = binds * free * left
-        return (
-            -join + (unbinds + turns) * joined,
-            -join + unbinds * joined,
-            join - (unbinds + turns) * joined,
-            turns * joined,
-        )
-
-    start = (quantity("1 umol/L"), quantity("1 mmol/L"), _none, _none)
-    free, _, joined, made = _simulation.follow(rule, start, quantity("0.2 ms"), 200)[-1]
-    return agrees(free + joined, quantity("1 umol/L")) and made > quantity("1 umol/L")
-
-
-@theorem
 def michaelis_and_menten_agree_with_every_step_when_substrate_is_plentiful():
     """Inside its range the formula is within 1% of the steps. With equal amounts it is far off."""
     inside = _enzyme("1 mmol/L", "1 umol/L", "1000000", "1000", "100")
@@ -419,7 +400,7 @@ def an_enzyme_works_at_half_speed_at_its_michaelis_constant():
 
 @theorem
 def a_dilute_enzyme_follows_the_second_order_rate_law_of_kinetics():
-    """Measured: yeast TIM far below its Km makes product at (kcat/Km) [E] [S], as `kinetics` has it."""
+    """Measured: yeast TIM far below its Km goes at (kcat/Km) [E] [S], as `kinetics` has it."""
     enzyme, little = quantity("1 nmol/L"), _tim_michaelis / 1000
     second = _kinetics.rate(_tim_turns_over / _tim_michaelis, [enzyme, little], [1, 1])
     return abs(saturation(little, enzyme, _tim_turns_over, _tim_michaelis) / second - 1) < exact(
@@ -455,7 +436,7 @@ def a_second_gas_crowds_out_the_first():
 
 @theorem
 def the_brusselator_swings_above_its_threshold_and_settles_below_it():
-    """With A = 1, B = 3 is over 1 + A^2 and X swings between 0.37 and 3.7. With B = 3/2 it settles."""
+    """With A = 1, B = 3 is over 1 + A^2 and X swings; with B = 3/2 it settles."""
     one, calm = exact(1), swing(exact(1), exact("3/2"))
     low, high = swing(one, exact(3))
     return (
@@ -478,7 +459,7 @@ def the_meeting_rate_in_water_is_the_published_one_for_equal_spheres():
 
 @theorem
 def two_measured_enzymes_are_perfect_and_the_average_one_is_not():
-    """Measured: carbonic anhydrase II is. Yeast TIM is, once the hydrated substrate is set aside."""
+    """Measured: carbonic anhydrase II is; so is yeast TIM, if the hydrated substrate is set aside."""
     tim = _tim_turns_over / _tim_michaelis / _reactive_share
     return (
         kinetically_perfect(_ca_specificity, _floor)

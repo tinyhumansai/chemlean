@@ -329,10 +329,14 @@ def three_d_electrons_fill_t2g_and_gain_six_fifths_of_the_gap():
 
 @theorem
 def the_quadrupole_term_cancels_in_both_shapes():
-    """Without <r^4> nothing splits the d orbitals: the <r^2> term sums to zero over the ligands."""
+    """Without <r^4> nothing splits the d orbitals: the <r^2> term sums to zero over the ligands.
+
+    The remaining doubt is that of the constants; it is under 1% of the gap that <r^4> gives.
+    """
+    a, r2 = quantity("0.2 nm"), quantity("5e-21 m^2")
     return all(
-        abs(_add_up_the_charges(g, 1, quantity("0.2 nm"), quantity("5e-21 m^2"), quantity("0 m^4")))
-        < quantity("1e-40 J")
+        abs(_add_up_the_charges(g, 1, a, r2, quantity("0 m^4")))
+        < abs(_add_up_the_charges(g, 1, a, r2, quantity("4e-41 m^4"))) / 100
         for g in _DIRECTIONS
     )
 
