@@ -145,6 +145,36 @@ def test_a_helper_cannot_swallow_a_gap(cached: str) -> None:
     )
 
 
+PLAIN = "a theorem is a plain function, so take the other decorator away from "
+
+
+def test_a_claim_that_remembers_its_answer_is_refused() -> None:
+    """Its gap was marked once, and every other claim that called it looked finished."""
+    lemma = "from functools import lru_cache\n@lru_cache\ndef lemma():\n    return sorry('never')\n"
+    claim = "@theorem\ndef it():\n    return lemma()\n"
+    problems = messages(lemma + "theorem(lemma)\n" + claim)
+    assert problems[0] == PLAIN + "'lemma'"
+    assert PLAIN + "'lemma'" in messages(lemma.replace("@lru", "@theorem\n@lru"))[0]
+
+
+def test_a_claim_that_remembers_its_answer_cannot_be_used_elsewhere(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (tmp_path / "e.chem.py").write_text(
+        "from functools import lru_cache\n" + HEADER + "@lru_cache\ndef lemma():\n"
+        "    return sorry('never')\ntheorem(lemma)\n"
+    )
+    user = tmp_path / "user.chem.py"
+    user.write_text(HEADER + "e = use('e')\n@theorem\ndef it():\n    return e.lemma()\n")
+    assert main(["--no-sorry", str(user)]) == 1
+    assert PLAIN in capsys.readouterr().err
+
+
+def test_a_claim_with_some_of_its_inputs_filled_in_is_refused() -> None:
+    with pytest.raises(ChemError, match="a theorem is a plain function"):
+        theorem(partial(bool, 1))
+
+
 def test_a_cached_gap_in_another_program_is_refused(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
