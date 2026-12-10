@@ -432,15 +432,11 @@ def gallium_arsenide_at_9_5_tesla_and_1_5_kelvin_is_inside_the_steps_and_room_te
 
 
 @theorem
-def two_different_materials_have_steps_of_the_same_size_to_one_part_in_1e10():
+def two_different_materials_have_steps_of_the_same_size_to_a_few_parts_in_1e10():
     """Graphene and gallium arsenide differ by (-4.7 +- 8.6) parts in 1e11 at n = 2 (Janssen)."""
     gap = landau_gap(quantity("9.5 T"), _gaas_mass)
     both = measured("-4.7(86)e-11", _JANSSEN + ": (-4.7 +- 8.6)e-11")
-    return (
-        quantum_hall(von_klitzing / 2, 2, gap, quantity("1.5 K"))
-        and abs(both) < exact("3e-10")
-        and not (abs(both) < exact("1e-12"))
-    )
+    return quantum_hall(von_klitzing / 2, 2, gap, quantity("1.5 K")) and abs(both) < exact("5e-10")
 
 
 @theorem

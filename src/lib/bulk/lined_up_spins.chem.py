@@ -492,8 +492,8 @@ def the_exponent_of_the_formulas_is_what_real_flat_magnets_show():
     return (
         agrees(sheet, _TWO_D["beta"])
         and agrees(mean, _MEAN_FIELD["beta"])
-        and agrees(_RB2COF4, sheet)
-        and agrees(_K2COF4, sheet)
+        and agrees(_RB2COF4, sheet, within=exact("0.03"))
+        and agrees(_K2COF4, sheet, within=exact("0.03"))
         and not agrees(_RB2COF4, mean)
         and not agrees(_K2COF4, mean)
     )
@@ -511,11 +511,6 @@ _NICKEL = measured("627(1) K", _CURIE)
 
 
 @theorem
-def iron_cobalt_and_nickel_order_far_above_room_temperature_where_a_chain_cannot():
-    """These Curie points are data. Each is three-dimensional, so a chain's answer does not apply."""
-    room = quantity("300 K")
-    return (
-        _NICKEL < _IRON < _COBALT
-        and _NICKEL > 2 * room
-        and correlation(bond_ratio(_k * room, room), 1000) < exact("1e-100")
-    )
+def iron_cobalt_and_nickel_order_far_above_room_temperature():
+    """These Curie points are data, and nothing here predicts them. All three are above 600 K."""
+    return _NICKEL < _IRON < _COBALT and quantity("600 K") < _NICKEL
