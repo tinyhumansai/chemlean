@@ -173,7 +173,8 @@ def crowded_molecules_push_harder():
     share = number * 4 * pi / 6 * size**3 / side**3
     return (
         not pressure_of_molecules.applies(*case)
-        and exact("0.1") < pressure_of_molecules.raw(*case) / pressure_of_molecules.formula(*case) - 1
+        and exact("0.1")
+        < pressure_of_molecules.raw(*case) / pressure_of_molecules.formula(*case) - 1
         and pressure_of_molecules.raw(*case) < pressure_of_molecules.formula(*case) / (1 - share)
     )
 

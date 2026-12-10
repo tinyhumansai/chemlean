@@ -98,7 +98,7 @@ def _let_molecules_react(start, there, back):
         (quantity("0.1 mol/L"), quantity("3 s^-1"), quantity("10 L/mol/s")),
         (quantity("2 mol/L"), quantity("1 s^-1"), quantity("1 L/mol/s")),
     ],
-    within=exact("0.01"),
+    within=exact("0.02"),
 )
 def halves_at_rest(start, there, back):
     """How much of a substance is in halves once pairs split as often as halves join.

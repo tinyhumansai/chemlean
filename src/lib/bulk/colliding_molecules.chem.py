@@ -23,13 +23,10 @@ _mechanics = use("mechanics")
 _ROUND = Quantity.bounded(exact(1), pi.dimension, exact("1e-45"))
 
 
-def _nudged(numbers, scale):
-    """The same numbers without the doubt that has built up in them, as explained above.
-
-    `scale` is a typical size for them, which the nudge must be far smaller than.
-    """
-    tiny, most = exact("1e-45"), scale.value * exact("1e-30")
-    if any(x.error > most for x in numbers):
+def _nudged(numbers):
+    """The same numbers without the doubt that has built up in them, as explained above."""
+    tiny = exact("1e-45")
+    if any(x.error > exact("1e-30") for x in numbers):
         raise ChemError("these molecules bounce too wildly to be followed")
     return [Quantity(x.value, x.dimension, abs(x.value) * tiny, x.measured) for x in numbers]
 
@@ -41,6 +38,10 @@ def _dot(a, b):
 class Gas:
     """Equal balls in a cube. `place` and `velocity` hold three numbers for each of them.
 
+    Both are plain numbers: places count in sides of the cube, and speeds in the usual speed. So
+    what is known only roughly, such as a measured mass, stays out of the collisions, and the
+    doubt about it goes straight into the pressure.
+
     The walls stop the centre of a ball, so the whole cube is open to a ball on its own.
     """
 
@@ -49,20 +50,19 @@ class Gas:
 
         `size` is the width of a ball. The speeds are scaled to have this mean square.
         """
-        self.side, self.size, self.mass = side, size, mass_
+        self.side, self.mass, self.mean_square = side, mass_, mean_square
+        self.size = size / side
         rows = next(n for n in range(1, count_ + 1) if n**3 >= count_)
-        if not size * rows < side:
+        if not self.size * rows < 1:
             raise ChemError("these molecules do not fit in the box")
         draw = _Random(seed)
         spots = list(_product(range(rows), repeat=3))[:count_]
-        self.place = [[side * (2 * n + 1) / (2 * rows) * _ROUND for n in spot] for spot in spots]
+        self.place = [[exact(2 * n + 1) / (2 * rows) * _ROUND for n in spot] for spot in spots]
         picked = [[draw.randrange(-(10**9), 10**9) for _ in range(3)] for _ in spots]
         total = sum(_dot(v, v) for v in picked)
-        scale = sqrt(mean_square * count_ / total)
-        self.usual = sqrt(mean_square)
+        scale = sqrt(exact(count_) / total)
         self.velocity = [[scale * n for n in v] for v in picked]
-        self.time = 0 * side / scale
-        self.given = 0 * mass_ * scale
+        self.time = self.given = exact(0) * _ROUND
         self.meetings = 0
         self._due = {}
         for one in range(count_):
@@ -73,9 +73,9 @@ class Gas:
         place, velocity = self.place[one], self.velocity[one]
         walls = []
         for way, (x, v) in enumerate(zip(place, velocity, strict=True)):
-            if v > 0 * v:
-                walls.append(((self.side - x) / v, way))
-            elif v < 0 * v:
+            if v > 0:
+                walls.append(((1 - x) / v, way))
+            elif v < 0:
                 walls.append((-x / v, way))
         first = walls[0]
         for wall in walls[1:]:
@@ -94,11 +94,11 @@ class Gas:
         apart = [a - b for a, b in zip(self.place[one], self.place[other], strict=True)]
         speed = [a - b for a, b in zip(self.velocity[one], self.velocity[other], strict=True)]
         closing = _dot(apart, speed)
-        if closing >= 0 * closing:
+        if closing >= 0:
             return None
         fast, gap = _dot(speed, speed), _dot(apart, apart) - self.size**2
         inside = closing**2 - fast * gap
-        return gap / (sqrt(inside) - closing) if inside > 0 * inside else None
+        return gap / (sqrt(inside) - closing) if inside > 0 else None
 
     def bounce(self):
         """Go on to the next bounce, and let it happen."""
@@ -106,13 +106,13 @@ class Gas:
         for pair, (time, wall) in self._due.items():
             if when is None or time < when:
                 (one, other), (when, way) = pair, (time, wall)
-        self.time, before = _nudged([when], when)[0], self.time
+        self.time, before = _nudged([when])[0], self.time
         wait = self.time - before
         for place, velocity in zip(self.place, self.velocity, strict=True):
             for k in range(3):
                 place[k] += velocity[k] * wait
         if way is not None:
-            self.given += 2 * self.mass * abs(self.velocity[one][way])
+            self.given += 2 * abs(self.velocity[one][way])
             self.velocity[one][way] = -self.velocity[one][way]
             self._nudge(one)
             self._plan(one, [k for k in range(len(self.place)) if k != one])
@@ -132,8 +132,8 @@ class Gas:
         self._due.pop((max(one, other), min(one, other)), None)
 
     def _nudge(self, one):
-        self.place[one] = _nudged(self.place[one], self.side)
-        self.velocity[one] = _nudged(self.velocity[one], self.usual)
+        self.place[one] = _nudged(self.place[one])
+        self.velocity[one] = _nudged(self.velocity[one])
 
     def run(self, bounces):
         """Let this many bounces happen, and return the gas."""
@@ -144,12 +144,13 @@ class Gas:
     @property
     def energy(self):
         """The energy of motion of all the molecules."""
-        return sum(_mechanics.kinetic_energy(self.mass, sqrt(_dot(v, v))) for v in self.velocity)
+        speeds = (sqrt(_dot(v, v) * self.mean_square) for v in self.velocity)
+        return sum(_mechanics.kinetic_energy(self.mass, speed) for speed in speeds)
 
     @property
     def pressure(self):
         """What the walls were given so far, per unit of time and of area."""
-        return self.given / self.time / (6 * self.side**2)
+        return self.given / self.time / 6 * self.mass * self.mean_square / self.side**3
 
 
 _box = quantity("1 m"), quantity("10 cm"), quantity("1 kg"), quantity("3 m^2 s^-2")
@@ -167,8 +168,8 @@ def collisions_keep_the_energy():
 @theorem
 def nobody_leaves_the_box():
     gas = Gas(12, *_box).run(100)
-    edge = quantity("1e-29 m")
-    return all(-edge < x < gas.side + edge for place in gas.place for x in place)
+    edge = exact("1e-29")
+    return all(-edge < x < 1 + edge for place in gas.place for x in place)
 
 
 @theorem

@@ -141,7 +141,7 @@ def _search_for_a_level(n, angular, protons):
             count_ += before * wave < 0
         return count_
 
-    low, high = -exact(protons) ** 2, exact(0)
+    low, high = -(exact(protons) ** 2), exact(0)
     for _ in range(14):
         middle = (low + high) / 2
         if crossings(middle) > n - angular - 1:
@@ -169,7 +169,7 @@ def level_around_nucleus(n, angular, protons):
 
     The angular momentum makes no difference, which no one would guess from the equation.
     """
-    return -exact(protons) ** 2 / (2 * n**2)
+    return -(exact(protons) ** 2) / (2 * n**2)
 
 
 def hermite(n, x):

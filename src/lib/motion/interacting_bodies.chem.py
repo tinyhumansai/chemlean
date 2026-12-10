@@ -94,9 +94,7 @@ def follow(bodies, push, step):
                 "body",
                 mass=one.mass,
                 place=one.place,
-                velocity=tuple(
-                    v + a * step / 2 for v, a in zip(one.velocity, rate, strict=True)
-                ),
+                velocity=tuple(v + a * step / 2 for v, a in zip(one.velocity, rate, strict=True)),
             )
             for one, rate in zip(bodies, rates, strict=True)
         ]
