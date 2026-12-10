@@ -1,4 +1,9 @@
-import { MinusIcon, PlusIcon } from "lucide-react"
+import {
+  ArrowRightIcon,
+  type LucideIcon,
+  MinusIcon,
+  PlusIcon,
+} from "lucide-react"
 import { type ReactNode, useEffect, useRef, useState } from "react"
 
 import { Formula } from "@/components/formula"
@@ -84,7 +89,7 @@ function Stepper({
     "size-9 rounded-full border-current/35 bg-transparent hover:bg-current/10 hover:text-current dark:border-current/35 dark:bg-transparent dark:hover:bg-current/10"
   return (
     <div role="group" aria-label={label}>
-      <p className="text-3xl font-semibold whitespace-nowrap tabular-nums sm:text-5xl">
+      <p className="text-3xl font-semibold whitespace-nowrap sm:text-5xl">
         {children}
       </p>
       <div className="mt-3 flex gap-1.5">
@@ -113,10 +118,11 @@ function Stepper({
   )
 }
 
-function Sign({ children }: { children: string }) {
+/** A sign between two steppers, level with the middle of their capitals. */
+function Sign({ icon: Icon }: { icon: LucideIcon }) {
   return (
-    <span className="text-3xl opacity-60 sm:text-5xl" aria-hidden>
-      {children}
+    <span className="flex h-[1lh] items-center text-3xl opacity-60 sm:text-5xl">
+      <Icon className="size-[0.75em]" strokeWidth={1.75} aria-hidden />
     </span>
   )
 }
@@ -140,7 +146,7 @@ function useReaction(): Play {
         most={6}
         onChange={(value) => set(coefficients.with(i, value))}
       >
-        <span className="mr-[0.15em]">{coefficients[i]}</span>
+        <span className="mr-[0.25em]">{coefficients[i]}</span>
         <Formula>{formula}</Formula>
       </Stepper>
     )
@@ -164,13 +170,13 @@ function useReaction(): Play {
       <>
         <div className="flex gap-x-4 sm:gap-x-7">
           {term(0)}
-          <Sign>+</Sign>
+          <Sign icon={PlusIcon} />
           {term(1)}
         </div>
         <div className="flex gap-x-4 sm:gap-x-7">
-          <Sign>→</Sign>
+          <Sign icon={ArrowRightIcon} />
           {term(2)}
-          <Sign>+</Sign>
+          <Sign icon={PlusIcon} />
           {term(3)}
         </div>
       </>
@@ -217,7 +223,7 @@ function useGlow(): Play {
       />
     ),
     controls: (
-      <div className="flex flex-wrap gap-x-4 gap-y-5 sm:gap-x-7">
+      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-5 sm:gap-x-7">
         <Stepper
           label="Level it falls from"
           value={upper}
@@ -228,7 +234,7 @@ function useGlow(): Play {
           <span className="mr-[0.25em] font-normal opacity-70">level</span>
           {upper}
         </Stepper>
-        <Sign>→</Sign>
+        <Sign icon={ArrowRightIcon} />
         <Stepper
           label="Level it falls to"
           value={lower}
@@ -238,9 +244,8 @@ function useGlow(): Play {
         >
           {lower}
         </Stepper>
-        <p className="self-center text-lg leading-snug sm:ml-4">
-          {nanometres.toLocaleString("en")} nm
-          <br />
+        <p className="text-lg sm:ml-4">
+          {nanometres.toLocaleString("en")} nm{" "}
           <span className="opacity-75">{nameOf(nanometres)}</span>
         </p>
       </div>
@@ -273,7 +278,7 @@ function useOrbit(): Play {
       />
     ),
     controls: (
-      <div className="flex flex-wrap gap-x-7 gap-y-5">
+      <div className="flex flex-wrap items-baseline gap-x-7 gap-y-5">
         <Stepper
           label="Speed in kilometres per second"
           value={speed}
@@ -284,7 +289,7 @@ function useOrbit(): Play {
           {speed}
           <span className="ml-[0.25em] font-normal opacity-70">km/s</span>
         </Stepper>
-        <p className="self-center text-lg">{fate}</p>
+        <p className="text-lg">{fate}</p>
       </div>
     ),
     solve: "Put it in orbit",
@@ -321,20 +326,20 @@ export function Hero({ children }: { children: ReactNode }) {
 
   return (
     <section className="hero" data-clear={holds}>
-      <div className="mx-auto grid max-w-[80rem] px-5 pt-12 sm:px-8 lg:grid-cols-[minmax(0,10fr)_minmax(0,11fr)] lg:pt-8">
+      <div className="mx-auto grid max-w-[80rem] grid-cols-[minmax(0,1fr)] px-5 pt-12 sm:px-8 lg:grid-cols-[minmax(0,10fr)_minmax(0,11fr)] lg:pt-8">
         <div className="self-center">
           {children}
           <div
             role="group"
             aria-label="What to try"
-            className="mt-8 inline-flex rounded-full border border-current/30 p-1"
+            className="mt-8 flex max-w-[26rem] rounded-full border border-current/30 p-1"
           >
             {SCENES.map(({ title }, i) => (
               <button
                 key={title}
                 aria-pressed={i === at}
                 onClick={() => setAt(i)}
-                className="hero-choice rounded-full px-4 py-1.5 font-medium focus-visible:outline-2 focus-visible:outline-current"
+                className="hero-choice flex-1 rounded-full px-2 py-1.5 font-medium focus-visible:outline-2 focus-visible:outline-current sm:px-4"
               >
                 {title}
               </button>

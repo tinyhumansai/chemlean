@@ -7,7 +7,7 @@ be read before the next design decision, not a survey for its own sake.
 The thesis the project is built on is in [`narrative.md`](narrative.md): a result that
 cannot be executed is prose, so the laws of nature should be programs that a checker
 accepts or rejects. Read that first, then
-[`conclusions.md`](conclusions.md), which is what the nine reviews below agree on, where
+[`conclusions.md`](conclusions.md), which is what nine of the topics below agree on, where
 they disagree, and the order the work should be done in. The topic folders are the
 evidence behind it.
 
@@ -32,6 +32,7 @@ record what was tried, what worked, where it stopped, and why.
 | [`physics/`](physics/README.md) | Physics as a language: Modelica, UFL, units type systems, simulation DSLs |
 | [`quantum-computing/`](quantum-computing/README.md) | States, operators, measurement: QASM, Silq, verified quantum, exact amplitudes |
 | [`biology/`](biology/README.md) | Sequence to cell to phenotype: SBOL, SBML, whole-cell models, disease maps |
+| [`coverage/`](coverage/README.md) | What the library says against what is known: an audit, with the gaps in order |
 | [`formal-science/`](formal-science/README.md) | Proving it: PhysLean, Lean and Isabelle physics, verified numerics |
 | [`compilation/`](compilation/README.md) | Staying fast while staying exact: caching, exact arithmetic, embedded-DSL design |
 

@@ -11,7 +11,8 @@ float. Use `//` to count whole things.
 - [Learn it](https://tinyhumansai.github.io/chemlean/learn/) in fifteen minutes
 - [Try it in your browser](https://tinyhumansai.github.io/chemlean/play/), with nothing to install
 - [Read the documentation](https://tinyhumansai.github.io/chemlean/)
-- [Talk to us on Discord](https://discord.tinyhumans.ai/)
+- [Ask and share in the forum](https://github.com/tinyhumansai/chemlean/discussions), or
+  [talk to us on Discord](https://discord.tinyhumans.ai/)
 
 ```python
 from chemlean import *
@@ -184,6 +185,16 @@ nuclei = use("moving_nuclei")
 light = nuclei.waves((H, 1), (H, 1))
 heavy = nuclei.waves((H, 2), (H, 2))
 assert abs(heavy / light - exact("0.7079")) < exact("0.001")
+```
+
+Those bonds are too stiff. Let the electrons dodge each other here too, and OH, which is half of a
+molecule of water, swings within 4% of what is measured:
+
+```python
+measured_waves = quantity("373776.1 m^-1")  # Huber and Herzberg, in the NIST WebBook
+
+swing = nuclei.dodging_waves((O, 16), (H, 1), unpaired=1)
+assert abs(swing / measured_waves - 1) < exact("0.04")
 ```
 
 A plain `assert` is a unit test. Every false line is reported:

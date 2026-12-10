@@ -360,7 +360,11 @@ class Algebraic(OwnArithmetic):
             return str(self._fraction)
         if self.is_real:
             return f"{float(self):.10g}..."
-        return f"({self.re}) + i ({self.im})"
+        if self._steps % 4 == 0:
+            return f"({self.re}) + i ({self.im})"
+        # The imaginary part would need finer steps, perhaps too fine. It is no fraction: that
+        # times i would be a sum of these steps, and then i would be one too.
+        return f"({self.re}) + i ({float(self._part(1).value):.10g}...)"
 
     def __repr__(self) -> str:
         return f"Algebraic({self._steps}, {self._tops}, {self._bottom})"
