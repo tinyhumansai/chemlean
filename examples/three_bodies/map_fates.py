@@ -351,9 +351,10 @@ def control(processes, steps, count=12):
     are rounded differently, so only the error bounds, and not the digits, are the same.
     """
     rows = read()
-    known = [k for k in sorted(rows) if rows[k]["verdict"] != "flies apart"]
     known = [
-        k for k in known if int(rows[k]["steps"]) <= steps or rows[k]["verdict"] != "undecided"
+        k
+        for k in sorted(rows)
+        if rows[k]["verdict"] != "flies apart" and int(rows[k]["budget"]) <= steps
     ]
     settled = [k for k in known if rows[k]["verdict"] == "thrown out"]
     rest = [k for k in known if rows[k]["verdict"] == "undecided"]
