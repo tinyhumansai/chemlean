@@ -229,3 +229,63 @@ def chlorine_takes_a_hydrogen_a_little_uphill_and_each_chain_turn_gives_off_heat
         and heat_of_a_step(first["Cl"], _CH3_H, _H_X["Cl"])
         and not heat_of_a_step(-first["Cl"], _CH3_H, _H_X["Cl"])
     )
+
+
+# Cl + CH4 -> HCl + CH3, measured from 200 to 500 K by flash photolysis and resonance
+# fluorescence (14 temperatures), fitted to k = 5.44e-19 T^2.50 exp(-608/T) cm^3/molecule/s:
+# Whytock, Lee, Michael, Payne, Stief, J. Chem. Phys. 66 (1977), abstract opened at
+# https://ntrs.nasa.gov/citations/19770044144 . Only the fit is given there, with no error bar
+# on it, so the uncertainty here is the last digit of each number.
+_WHYTOCK = "Whytock et al., J. Chem. Phys. 66 (1977), NTRS 19770044144: k = 5.44e-19 T^2.50 exp(-608/T)"
+
+
+def chlorine_atom_on_methane(temperature):
+    """The measured rate constant of Cl + CH4, in L/mol/s, from the fit that covers 200 to 500 K."""
+    if not quantity("200 K") <= temperature <= quantity("500 K"):
+        raise ChemError(
+            f"the fit covers 200 K to 500 K, and the temperature is {temperature}: ask for one in it"
+        )
+    t = temperature / quantity("1 K")
+    per_molecule = measured("5.44(1)e-19", _WHYTOCK) * t**2 * sqrt(t) * exp(-measured("608(1)", _WHYTOCK) / t)
+    return per_molecule * _constants.avogadro * quantity("1e-3 L/mol/s") / quantity("1 mol^-1")
+
+
+def _ceiling(heat, temperature):
+    """The fastest a step can go: Eyring's rate for a barrier no lower than its heat."""
+    return _barriers.eyring_constant(heat, temperature, 2)
+
+
+@theorem
+def iodine_cannot_carry_the_chain_and_chlorine_runs_far_below_its_ceiling():
+    """Iodine takes a hydrogen no faster than once in 1e11 seconds at 1 mol/L, as measured for Cl is 1e8 times that.
+
+    The barrier of an uphill step is at least its heat (+141 kJ/mol for iodine). At 298 K that
+    caps the rate constant near 1e-12 L/mol/s. Chlorine, with a heat of +7.9, is capped at 2e11,
+    and is measured at 6.5e7 L/mol/s: well under its ceiling, as a barrier above the heat needs.
+    """
+    kj = quantity("1 kJ/mol")
+    iodine_cap = _ceiling(first_step_heat("I"), _ROOM)
+    chlorine_cap = _ceiling(first_step_heat("Cl"), _ROOM)
+    measured_chlorine = chlorine_atom_on_methane(_ROOM)
+    per_second = quantity("1 L/mol/s")
+    return (
+        iodine_cap < exact("1e-10") * per_second
+        and measured_chlorine < chlorine_cap
+        and iodine_cap < measured_chlorine / exact("1e15")
+        and a_step_climbs_at_least_its_heat(quantity("28 kJ/mol"), first_step_heat("Cl"))
+        and not a_step_climbs_at_least_its_heat(quantity("3 kJ/mol"), first_step_heat("Cl"))
+        and not a_step_climbs_at_least_its_heat(-1 * kj, first_step_heat("F"))
+    )
+
+
+@theorem
+def fluorine_gives_out_more_heat_in_one_turn_than_the_carbon_carbon_bond_of_ethane_holds():
+    """One turn of the chain with F gives out 432 kJ/mol; ethane's C-C bond holds 377.4 kJ/mol.
+
+    So the heat of one turn, kept in the molecule that it is made in, could break a bond between
+    carbons. For Cl it is 100 and for Br 27. It says nothing of how fast heat leaves. The
+    C-C energy is from the CRC Handbook, Table 3, CH3-CH3, 377.4(8) kJ/mol.
+    """
+    carbon_carbon = measured("377.4(8) kJ/mol", _CRC + ", Table 3, CH3-CH3")
+    turn = {s: -(first_step_heat(s) + second_step_heat(s)) for s in ("F", "Cl", "Br")}
+    return turn["F"] > carbon_carbon > turn["Cl"] > turn["Br"]
