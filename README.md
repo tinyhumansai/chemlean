@@ -67,6 +67,10 @@ volume = gases.ideal_gas_volume(quantity("1 bar"), quantity("1 mol"), quantity("
 Units are checked, so mixing up joules and kelvin is an error. Chemlean takes these laws
 as given; it tests cases against them and does not prove them.
 
+The library is growing to cover the physical world, from particles to the cosmos. The
+[map of the world](docs/specs/world.md) shows what is defined, what is planned, and what
+nobody knows.
+
 ## Use it with an agent
 
 - Problems are printed as `file:line: error: message`, and the exit code is 1.

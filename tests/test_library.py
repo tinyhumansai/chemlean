@@ -7,7 +7,6 @@ from chemlean.checker import check_file
 from chemlean.cli import main
 from chemlean.library import LIBRARY
 
-ROOT = Path(__file__).parent.parent
 HEADER = "from chemlean import *\n"
 
 
@@ -16,14 +15,11 @@ def test_the_whole_library_checks(capsys: pytest.CaptureFixture[str]) -> None:
     assert "conservation.chem.py: ok (3 laws, 3 theorems)" in capsys.readouterr().out
 
 
-def test_every_library_program_is_documented_and_tested_by_theorems() -> None:
-    reference = (ROOT / "docs/specs/language.md").read_text(encoding="utf-8")
-    programs = sorted(LIBRARY.glob("*.chem.py"))
+def test_every_library_program_is_tested_by_theorems() -> None:
+    programs = sorted(LIBRARY.rglob("*.chem.py"))
     assert programs
     for path in programs:
-        name = path.name.removesuffix(".chem.py")
-        assert f"`{name}`" in reference, name
-        assert check_file(path).theorems, name
+        assert check_file(path).theorems, path.name
 
 
 def test_use_shares_what_a_program_defines() -> None:

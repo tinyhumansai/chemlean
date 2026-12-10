@@ -3,9 +3,10 @@
 This file is the single source of truth for how humans and coding agents work in
 this repository. `CLAUDE.md` is a symlink to it.
 
-Chemlean is a simple, agent-friendly programming language for chemistry, embedded in
-Python. Programs are `*.chem.py` files. Read
-[`docs/specs/language.md`](docs/specs/language.md) before changing what they can say.
+Chemlean is a simple, agent-friendly programming language for chemistry and the physics
+under it, embedded in Python. Programs are `*.chem.py` files. Read
+[`docs/specs/language.md`](docs/specs/language.md) before changing what they can say, and
+[`docs/specs/world.md`](docs/specs/world.md) before changing what the library covers.
 
 ## Project Structure
 
@@ -61,8 +62,10 @@ Never skip, ignore, or delete a failing test to make a command pass.
   message that says what to change.
 - **Laws belong in `lib/`,** not in `src/`. Each has a docstring that says what it claims
   and, if it is an approximation, when it holds. Each program proves a theorem or two
-  against known values, says where measured numbers come from, and is listed in
-  `docs/specs/language.md`.
+  against known values, and says where measured numbers come from.
+- **Map first.** A library program has a row in `docs/specs/world.md` before it is written.
+  Update its status in the change that writes it. Experiments wait until every program they
+  need is `defined`.
 - **No runtime dependencies.** Adding one is a design decision that needs an ADR.
 - A new word in the language goes in `language.py`, `__init__.py`, and
   `docs/specs/language.md` in the same change, with tests.

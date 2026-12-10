@@ -21,7 +21,8 @@ docs/
   as the template. An accepted ADR is not edited; it is superseded by a later
   one.
 
-The language itself is specified in [`specs/language.md`](specs/language.md).
+The language itself is specified in [`specs/language.md`](specs/language.md), and what its
+library covers in [`specs/world.md`](specs/world.md).
 
 ## Conventions
 

@@ -77,19 +77,9 @@ def squeezing_a_gas():
 ```
 
 `use("gases")` looks for `gases.chem.py` beside your program first, then in the
-library. Names that start with `_` stay private. These programs are in the library:
-
-| Program | Holds |
-| --- | --- |
-| `constants` | the exact SI constants, the gas and Faraday constants, and gravity |
-| `matter` | moles, molar mass, particles, and definite proportions |
-| `conservation` | conservation of atoms, charge, and mass |
-| `gases` | the ideal gas law, Boyle, Charles, and Dalton |
-| `thermodynamics` | the first and second laws, Gibbs energy, and Hess's law |
-| `equilibrium` | the reaction quotient and the law of mass action |
-| `electrochemistry` | Faraday's law of electrolysis and cell energy |
-| `mechanics` | Newton's second and third laws, gravity, and energy of motion and mass |
-| `light` | wave speed, photon energy, and matter waves |
+library. Names that start with `_` stay private. The
+[map of the world](https://github.com/tinyhumansai/chemlean/blob/main/docs/specs/world.md)
+lists every program in the library, what it claims, and where it holds.
 
 ## Limits
 
@@ -97,7 +87,6 @@ library. Names that start with `_` stay private. These programs are in the libra
   obeys it, and several laws are approximations, as their docstrings say.
 - Everything is exact, so laws that need logarithms, exponentials, or roots cannot be
   stated yet. That leaves out the Nernst and Arrhenius equations.
-
 - `simulate` fires the first reaction in the list whose reactants are all present.
   It has no rates, temperatures, or equilibria.
 - Masses use the abridged IUPAC standard atomic weights and neglect the mass of
