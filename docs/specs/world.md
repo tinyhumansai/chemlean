@@ -141,7 +141,7 @@ Names are unique across the library.
 | `bond_angles` | a central atom and two to four nuclei that their electrons push until they rest | none of its own for the raw physics; groups of electrons spread evenly, with a cosine of -1 / (groups - 1) | C, N, or O in the centre and a charge of 0 or 1; angles settle to 0.3 degrees; the formula is good to 10%, and is refused where lone pairs are crowded; nuclei stand still at the end | `molecular_orbitals` | defined |
 | `molecule_vibrations` | a central atom and two to four nuclei that swing around their rest | none of its own for the raw physics; any small motion is a sum of steady swings | small swings of molecules with all electrons in pairs; water is 8 to 32% too fast, or within 6% with more orbitals and electrons that dodge, in one run that no check repeats; nuclei move without quantum mechanics | `bond_angles`, `coupled_clusters` | defined |
 | `covalent_bonds` | two protons with one or two electrons | a proof that they bind; the length, stiffness, and depth of the bond in hydrogen; why spins must be opposite | nuclei stand still, and electrons are slow | `schrodinger` | defined |
-| `conjugation` | electrons that step along a chain or around a ring of atoms | levels of chains and rings; the 4 k + 2 rule; bond orders | flat molecules with alternating bonds; the order of levels and not their energies | `molecular_orbitals` | defined |
+| `conjugation` | electrons that step along a chain or around a ring of atoms | levels of chains, rings, and any other links; the 4 k + 2 rule; bond orders | flat molecules with alternating bonds; the order of levels and not their energies | `molecular_orbitals` | defined |
 | `acids` | acids, bases, and water; concentrations | pH; the ionization of water; buffers | dilute solutions | `equilibrium` | defined |
 | `kinetics` | reactions with a rate | rate laws; half-life; the Arrhenius equation | the mechanism does not change with temperature | `statistical_mechanics` | defined |
 | `equilibrium` | reversible reactions and concentrations | the reaction quotient; mass action | dilute mixtures | `thermodynamics` | defined |
@@ -283,6 +283,7 @@ test keeps it that way.
 | galaxies that flee | `distances`, `expansion`, `simulation` |
 | star around our black hole | `curved_spacetime`, `orbits`, `expansion`, `simulation` |
 | picture of a black hole | `black_hole_paths`, `rotating_black_holes`, `curved_spacetime`, `expansion`, `orbits`, `simulation` |
+| glow of the universe | `oldest_light`, `expansion`, `errors` |
 | turning nuclei | `magnetic_moments`, `physical_qubits` |
 | two photons at a mirror | `quantum_light`, `constants` |
 | hidden magnet | `geometric_phase`, `superconductivity`, `constants` |

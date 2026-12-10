@@ -29,6 +29,7 @@ program and fails if that comment is out of date.
 | [`first_exoplanet.chem.py`](first_exoplanet.chem.py) | The first planet found around a star like the Sun: 51 Pegasi b (Mayor and Queloz, 1995). |
 | [`franck_hertz.chem.py`](franck_hertz.chem.py) | Atoms take energy in lumps, even from electrons (Franck and Hertz, 1914). |
 | [`galaxies_that_flee.chem.py`](galaxies_that_flee.chem.py) | Galaxies that flee: the further away, the faster (Hubble, 1929). |
+| [`glow_of_the_universe.chem.py`](glow_of_the_universe.chem.py) | The oldest light has the colours of a black body, as the COBE satellite found in 1990. |
 | [`hidden_magnet.chem.py`](hidden_magnet.chem.py) | Electrons notice a magnet that they never touch (Tonomura and others, 1986). |
 | [`hydrogen_spectrum.chem.py`](hydrogen_spectrum.chem.py) | The colours of glowing hydrogen, from the mass and charge of its electron. |
 | [`mass_and_energy.chem.py`](mass_and_energy.chem.py) | E = mc^2, from the argument of Einstein and from three experiments. |
