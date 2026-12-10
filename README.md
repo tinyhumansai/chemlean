@@ -89,7 +89,8 @@ first:
 uvx chemlean water.chem.py
 ```
 
-Or install it into a Python 3.11 or later environment with `pip install chemlean`.
+Or install the `chemlean` command with `uv tool install chemlean`, or with
+`pip install chemlean` into a Python 3.11 or later environment.
 
 To work from a clone of this repository:
 

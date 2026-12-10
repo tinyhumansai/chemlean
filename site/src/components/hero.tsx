@@ -359,9 +359,7 @@ export function Hero({ children }: { children: ReactNode }) {
         <Button
           className={cn(
             "h-12 px-6 text-base",
-            holds
-              ? "bg-[#4f1263] text-white hover:bg-[#4f1263]/85"
-              : "bg-white text-[#4f1263] hover:bg-white/85"
+            "border-current/40 bg-transparent text-current hover:border-current hover:bg-transparent"
           )}
           onClick={() => settle(!holds)}
         >
