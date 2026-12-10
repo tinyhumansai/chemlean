@@ -229,16 +229,33 @@ def early_hydrogen_density(temperature, baryons=_BARYONS_MIDDLE):
 def half_ionized_temperature(density_at):
     """The temperature at which Saha leaves half the hydrogen ionized, found by halving 2000-6000 K.
 
-    `density_at(T)` is the hydrogen per volume then. Shares are taken at their middle values.
+    `density_at(T)` is the hydrogen per volume then. Shares are taken at their middle values, so
+    the answer has the error of the halving only (0.008 K), and not that of the density. If the
+    share is already above a half at 2000 K, or still below it at 6000 K, there is no answer
+    in the bracket and it is refused.
     """
     low, high = quantity("2000 K"), quantity("6000 K")
+
+    def ionized(t):
+        return middle(saha_share(density_at(t), t)) >= exact("1/2")
+
+    if ionized(low):
+        raise ChemError(
+            f"hydrogen is already half ionized at {low}, the low end of the search (2000-6000 K): "
+            "the density is too low for an answer in it"
+        )
+    if not ionized(high):
+        raise ChemError(
+            f"hydrogen is still under half ionized at {high}, the high end of the search "
+            "(2000-6000 K): the density is too high for an answer in it"
+        )
     for _ in range(18):
         half = (low + high) / 2
-        if middle(saha_share(density_at(half), half)) < exact("1/2"):
-            low = half
-        else:
+        if ionized(half):
             high = half
-    return (low + high) / 2
+        else:
+            low = half
+    return (low + high) / 2 + (high - low) / 2 * Quantity.bounded(exact(0), (0,) * 7, exact(1))
 
 
 def magnetic_pressure(field):
