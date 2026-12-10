@@ -76,7 +76,8 @@ is possible on paper, and says nothing about whether it does.
 The side of a double bond is kept where the bond stays. In `C/C=C/[CH-]CC`, a proton at the marked end
 leaves hex-2-ene with its side. One at the other end gives hex-3-ene, whose double bond is a new one, so no
 side is stated. In `C/C=C/[CH-]C` both ends give pent-2-ene, once with its side and once without. Nothing
-says whether they are the same, so this is refused. Draw the ion without marks. An atom with a hand keeps
+says whether they are the same, so this is refused, and the error
+shows the ion to draw instead: `CC=C[CH-]C`, without the side. Marks that are not in the way stay. An atom with a hand keeps
 it whichever drawing is used, as the same atoms stay around it.
 
 ## Hands
