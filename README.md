@@ -30,8 +30,12 @@ def oxygen_runs_out():
     return amount(oxygen, after) == 0 and amount(methane, after) == 2
 
 
-print(balance(methane + oxygen >> carbon_dioxide + water))  # CH4 + 2 O2 -> CO2 + 2 H2O
+@main
+def burn_methane():
+    print(balance(methane + oxygen >> carbon_dioxide + water))  # CH4 + 2 O2 -> CO2 + 2 H2O
 ```
+
+`@main` marks where a program starts. It runs last, and only if every claim holds.
 
 Common molecules, these four included, are ready to use without defining them.
 

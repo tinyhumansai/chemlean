@@ -18,6 +18,36 @@ gives an exact fraction, so `1 / 10 + 2 / 10 == 3 / 10` is true, and so does a n
 such as `10**-1`. Comparing a float made any other way, such as by `math.sqrt(2)`, is an error.
 Printing one is fine.
 
+## Where a program starts
+
+Mark the function that a program starts from with `@main`:
+
+```python
+from chemlean import *
+
+burn = balance(methane + oxygen >> carbon_dioxide + water)
+
+
+@theorem
+def nothing_is_lost():
+    return mass(burn.reactants) == mass(burn.products)
+
+
+@main
+def burn_methane():
+    print(burn)
+```
+
+`chemlean FILE` first runs the file from top to bottom, checking each claim. Then, if there were
+no problems, it calls the `@main` function, wherever in the file that is. So what a program shows
+never rests on a claim that turned out false.
+
+- `use` checks a program but does not start it, so a program can be run by itself and also be
+  built on by others.
+- A program has at most one `@main`. It takes no arguments and is not inside anything else.
+- An `assert` inside it is an error, because `use` would skip it. Write claims outside.
+- It is optional. A program that only defines laws, or only tests claims, does not need one.
+
 ## Chemistry
 
 Chemistry is built from variables. Every element is one, named by its symbol, so a typo is an
@@ -95,6 +125,7 @@ Functions that take a substance or mixture also take joined atoms, as in `mass(H
 | `sqrt(x)` | square root; also of a quantity whose unit is a square |
 | `exp(x)`, `log(x)` | e to a power, and the natural logarithm |
 | `sin(x)`, `cos(x)`, `pi` | waves, with angles in radians |
+| `@main` | marks the function that the program starts from |
 | `@law` | states a rule of nature; call it with a concrete case to test it |
 | `@law(when=range)` | the same, for a law whose range can be computed |
 | `@reduction(of=raw, tried=cases, within=share)` | states a formula that replaces a simulation, after comparing the two |

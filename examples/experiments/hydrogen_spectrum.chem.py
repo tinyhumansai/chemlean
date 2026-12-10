@@ -60,5 +60,7 @@ def heavy_hydrogen_gives_itself_away():
     return abs(shift - quantity("0.18 nm")) < quantity("0.005 nm")
 
 
-for upper, wavelength in lines.items():
-    print(f"{upper} -> 2: {float(wavelength.value * 10**9):.2f} nm")
+@main
+def look_at_glowing_hydrogen():
+    for upper, wavelength in lines.items():
+        print(f"{upper} -> 2: {float(wavelength.value * 10**9):.2f} nm")

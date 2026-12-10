@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from decimal import ROUND_CEILING, Context, Decimal
 from pathlib import Path
 
-from chemlean.checker import SUFFIX, Result
+from chemlean.checker import SUFFIX, Result, run
 from chemlean.library import check_once, forget
 from chemlean.reductions import Reduction
 
@@ -15,7 +15,8 @@ def main(arguments: Sequence[str] | None = None) -> int:
     """Check programs, print what is wrong with them, and return 1 if anything is."""
     parser = argparse.ArgumentParser(
         prog="chemlean",
-        description=f"Check *{SUFFIX} programs. Checking a program runs it.",
+        description=f"Check *{SUFFIX} programs, and start each from its @main. "
+        "Checking a program runs it.",
     )
     parser.add_argument("paths", nargs="+", type=Path, help="programs, or folders of them")
     parser.add_argument(
@@ -34,9 +35,10 @@ def main(arguments: Sequence[str] | None = None) -> int:
             failed = True
         for file in files:
             result = check_once(file)
-            for problem in result.problems:
+            problems = result.problems or run(result)
+            for problem in problems:
                 print(f"{file}:{problem.line}: error: {problem.message}", file=sys.stderr)
-            if result.ok:
+            if not problems:
                 laws = f"{len(result.laws)} laws, " if result.laws else ""
                 n = len(result.reductions)
                 reductions = f"{n} reductions, " if n else ""
@@ -50,7 +52,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
                 if options.reductions:
                     for reduction in result.reductions:
                         print(f"  {_compared(reduction)}")
-            failed = failed or not result.ok
+            failed = failed or bool(problems)
     return int(failed)
 
 

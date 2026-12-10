@@ -60,5 +60,7 @@ def the_count_tells_the_age():
     return abs(found - 10 * step) < quantity("600 yr")
 
 
-for i in range(0, len(left), 2):
-    print(f"{i * 1000:>6} years: {left[i]:>5} " + "#" * (left[i] * 50 // START))
+@main
+def watch_carbon_decay():
+    for i in range(0, len(left), 2):
+        print(f"{i * 1000:>6} years: {left[i]:>5} " + "#" * (left[i] * 50 // START))

@@ -58,6 +58,8 @@ def the_muon_sees_a_shorter_mountain():
     )
 
 
-print(f"of {on_the_mountain} muons, {at_sea_level} were counted at sea level")
-print(f"simulated without relativity: {without_relativity}")
-print(f"simulated with relativity:    {with_relativity}")
+@main
+def count_muons_at_sea_level():
+    print(f"of {on_the_mountain} muons, {at_sea_level} were counted at sea level")
+    print(f"simulated without relativity: {without_relativity}")
+    print(f"simulated with relativity:    {with_relativity}")

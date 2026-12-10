@@ -30,10 +30,6 @@ questions = {
     ),
 }
 
-for question, (shortcut, case) in questions.items():
-    print(f"{question}: {shortcut(*case)}")
-    print(f"  the raw way differs by {float(shortcut.gap(*case).most):.1g} of that")
-
 
 @theorem
 def the_shortcuts_hold_for_new_cases():
@@ -59,3 +55,10 @@ def the_sun_loses_four_million_tonnes_a_second():
         orbits.sun.brightness * second, quantity("1 m"), quantity("1 m s^-2")
     )
     return abs(lost - quantity("4.26e9 kg")) < quantity("0.01e9 kg")
+
+
+@main
+def answer_each_question_both_ways():
+    for question, (shortcut, case) in questions.items():
+        print(f"{question}: {shortcut(*case)}")
+        print(f"  the raw way differs by {float(shortcut.gap(*case).most):.1g} of that")
