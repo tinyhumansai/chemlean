@@ -705,8 +705,8 @@ def _steady(light, take, give, end_atom, end_alkyl, loss, alkane, halogen, time)
     by_pairs = 2 * end_atom * atoms**2 + 2 * end_alkyl * radicals**2
     return (
         take * alkane * atoms >= 10 * light
-        and time >= 40 * settled
-        and 40 * made <= min(alkane, halogen)
+        and time >= 60 * settled
+        and 100 * made <= min(alkane, halogen)
         and 100 * loss * radicals <= by_pairs
     )
 
@@ -723,7 +723,7 @@ def _steady(light, take, give, end_atom, end_alkyl, loss, alkane, halogen, time)
             quantity("0 s^-1"),
             quantity("1 mol/L"),
             quantity("1 mol/L"),
-            quantity("40 s"),
+            quantity("60 s"),
         ),
         (
             quantity("1e-6 mol/L/s"),
@@ -734,7 +734,7 @@ def _steady(light, take, give, end_atom, end_alkyl, loss, alkane, halogen, time)
             quantity("0.01 s^-1"),
             quantity("1 mol/L"),
             quantity("1 mol/L"),
-            quantity("40 s"),
+            quantity("60 s"),
         ),
     ],
     within=exact("0.06"),
@@ -767,7 +767,7 @@ _LONG = (
     quantity("0 s^-1"),
     quantity("1 mol/L"),
     quantity("1 mol/L"),
-    quantity("40 s"),
+    quantity("60 s"),
 )
 
 
