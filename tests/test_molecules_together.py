@@ -51,10 +51,6 @@ def test_dipoles_that_keep_a_leading_term_stay_inside_the_range_and_inside_withi
 def test_the_d_electrons_of_second_and_third_row_ions_come_from_their_own_shells() -> None:
     """Rh(3+) gave 9 and Pd(2+) 10, for the 3d shell they do not have."""
     m = use("metal_complexes")
-    isotopes = use("isotopes")
-    del isotopes
-    atoms = use("atoms_by_name") if False else None
-    del atoms
     from chemlean import Mo, Pd, Rh, W
 
     assert m.d_count(Rh, 3) == 6
