@@ -236,7 +236,7 @@ library tries every law here both inside its range and outside it.
 | `eyring` | `barriers` | The barrier is over ten times the thermal energy, so few molecules are at the top. |
 | `diffusion_limit` | `barriers` | At least one of the two is uncharged, so nothing pulls them together or pushes them apart. |
 | `sustained_swing` | `catalysts` | B is at least 10% above 1 plus A squared, so a small push grows within the run. |
-| `born_lande` | `ionic_crystals` | The two elements differ in electronegativity by more than 1.7, so the bond is mostly ionic. |
+| `born_lande` | `ionic_crystals` | Both elements are listed, and differ in electronegativity by more than 1.7: mostly ionic. |
 | `spin_follows_the_gap` | `metal_complexes` | The ion is octahedral with 4 to 7 d electrons, the only counts that can fill either way. |
 | `spin_only` | `metal_complexes` | The ion is octahedral and its t_2g set is empty, half full, or full. |
 | `eighteen_electrons` | `metal_complexes` | Every ligand is a pi acid: carbon monoxide, cyclopentadienyl, or cyanide. |
