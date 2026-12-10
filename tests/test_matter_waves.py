@@ -1,6 +1,7 @@
 """Waves and cold atoms that the library once got wrong: scattering, condensates, and antennas."""
 
 import math
+from typing import Any
 
 import pytest
 
@@ -36,7 +37,7 @@ def test_two_identical_protons_are_outside_the_rutherford_range() -> None:
     assert _mott_over_rutherford(60, eta, -1) == pytest.approx(0.779, abs=0.002)
     assert _mott_over_rutherford(120, eta, -1) == pytest.approx(7.01, abs=0.02)
 
-    def case(angle, identical):
+    def case(angle: Any, identical: bool) -> tuple[Any, ...]:
         area = scattering.screened_charge_area(coupling, energy, reduced, angle, 100 / k)
         return area, coupling, energy, reduced, angle, 100 / k, identical
 
@@ -54,7 +55,7 @@ def test_the_fraction_of_a_trap_follows_the_counted_transition_and_not_the_large
     assert counted < large * exact("0.97")
     assert abs(cold.excited_atoms(frequency, counted) / number - 1) < exact("0.01")
 
-    def share(temperature):
+    def share(temperature: Any) -> Any:
         return 1 - cold.excited_atoms(frequency, temperature) / number
 
     at = large * exact("4/5")
@@ -138,10 +139,10 @@ def test_an_antenna_current_that_is_not_even_radiates_the_sum_of_its_parts() -> 
     wavelength = quantity("1 m")
     half = wavelength / 2
 
-    def even(u):
+    def even(u: Any) -> Any:
         return cos(pi * u / 2)
 
-    def odd(u):
+    def odd(u: Any) -> Any:
         return u * cos(pi * u / 2)
 
     both = radiating.radiation_resistance(half, wavelength, lambda u: even(u) + odd(u))

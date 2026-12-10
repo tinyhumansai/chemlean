@@ -499,7 +499,7 @@ def _swings_at_both_edges(a):
 
 @theorem
 def the_brusselator_swings_above_its_threshold_and_settles_below_it():
-    """With A = 1, B = 3 is over 1 + A^2 and X swings; with B = 3/2 it settles.
+    """With A = 1, B = 11/5 is over 1 + A^2 and X swings; with B = 3/2 it settles.
 
     Just above the threshold the run is too short for the push to grow: with A = 2, B = 5.1 the
     law is not asked, and its claim is false there. At both edges of B, for A of 1/2, 1, and 2,
