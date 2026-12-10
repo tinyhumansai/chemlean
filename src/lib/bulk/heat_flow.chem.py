@@ -217,10 +217,14 @@ def _modest(change, length, coefficient, temperature_change):
 def linear_expansion(change, length, coefficient, temperature_change):
     """A rod grows in proportion to its length and to the temperature change: dL = a L dT.
 
-    Approximate: to 5%, as the coefficient itself changes with temperature.
+    Approximate: to 5%, as the coefficient itself changes with temperature. A change that is
+    only known to a few percent counts as holding when its bounds reach the prediction, and
+    a bound wider than a fifth of the prediction is refused.
     """
     predicted = coefficient * length * temperature_change
-    return abs(change - predicted) <= abs(predicted) / 20
+    return agrees(change, predicted, within=abs(predicted) / 5) or (
+        abs(change - predicted) <= abs(predicted) / 20
+    )
 
 
 def _same_colour(emissivity, emitted, absorptivity, absorbed):
