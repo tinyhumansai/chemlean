@@ -1,0 +1,457 @@
+"""Reactions in which electrons go round a ring all at once: Diels and Alder, and rings that open and close.
+
+Three arrows in a ring turn butadiene and ethylene into cyclohexene, and the same arrows run
+backwards take it apart. A `mechanism` lists such ways; here the orbitals say which of them go in the
+dark (Woodward and Hoffmann). Along the way to a ring, the p orbitals that overlap make a ring of their
+own. With no sign change round it (Huckel) it is steady with 4n+2 electrons, and with one (Mobius) with
+4n. Steady is worked out from the levels of `conjugation`, not stated. Light swaps the rule. Last, the
+heat of the Diels-Alder reaction and its rates, and where entropy turns it round.
+
+Approximate: the rule says which way a ring-closing turns, and whether a concerted ring can form without
+a high barrier. It never says that a reaction does not happen: a forbidden one is slow, and the
+measured one below goes by another route. It says nothing of a yield, or of what any flask does.
+"""
+
+from chemlean import *
+
+_conjugation = use("conjugation")
+_constants = use("constants")
+_thermodynamics = use("thermodynamics")
+_barriers = use("barriers")
+
+_R = _constants.gas_constant
+_kcal = quantity("1 kcal/mol")
+
+
+# Kinds of reactions, as arrows. Each atom is a site; the arrows say where the pairs go.
+
+
+def _chain(atoms, doubles):
+    """Sites in a row, joined by single bonds except at the places (counted from 0) in `doubles`."""
+    chain = atoms[0]
+    for i, atom in enumerate(atoms[1:]):
+        chain = chain - double - atom if i in doubles else chain - atom
+    return chain
+
+
+def _sites(count):
+    return [site(C) for _ in range(count)]
+
+
+def _diels_alder():
+    """A diene and an alkene: the pair of the alkene reaches the diene, which moves along."""
+    c = _sites(4)
+    e = _sites(2)
+    return mechanism(
+        (_chain(c, {0, 2}), _chain(e, {0})),
+        arrow(e[0] - e[1], e[0] - c[0]),
+        arrow(c[0] - c[1], c[1] - c[2]),
+        arrow(c[2] - c[3], c[3] - e[1]),
+    )
+
+
+def _retro_diels_alder():
+    """The same arrows backwards: the ring comes apart into a diene and an alkene."""
+    a = _sites(6)
+    return mechanism(
+        (_chain(a, {3}), a[5] - a[0]),
+        arrow(a[3] - a[4], a[2] - a[3]),
+        arrow(a[1] - a[2], a[0] - a[1]),
+        arrow(a[5] - a[0], a[4] - a[5]),
+    )
+
+
+def _two_plus_two():
+    """Two alkenes close a ring of four."""
+    a, b = _sites(2), _sites(2)
+    return mechanism(
+        (_chain(a, {0}), _chain(b, {0})),
+        arrow(a[0] - a[1], a[0] - b[0]),
+        arrow(b[0] - b[1], a[1] - b[1]),
+    )
+
+
+def closing(count):
+    """A chain of `count` atoms with alternate double bonds joins its ends: butadiene to cyclobutene."""
+    if count < 4 or count % 2:
+        raise ChemError(f"a chain that closes has an even number of atoms, at least 4: {count}")
+    c = _sites(count)
+    steps = [arrow(c[i] - c[i + 1], c[i + 1] - c[(i + 2) % count]) for i in range(0, count - 2, 2)]
+    return mechanism(_chain(c, set(range(0, count, 2))), *steps, arrow(c[-2] - c[-1], c[-1] - c[0]))
+
+
+def opening(count):
+    """The reverse: the single bond between the ends of a ring of `count` atoms breaks."""
+    if count < 4 or count % 2:
+        raise ChemError(f"a ring that opens has an even number of atoms, at least 4: {count}")
+    a = _sites(count)
+    steps = [arrow(a[j] - a[j + 1], a[j + 1] - a[j + 2]) for j in range(1, count - 2, 2)]
+    return mechanism(
+        (_chain(a, set(range(1, count - 2, 2))), a[-1] - a[0]),
+        arrow(a[-1] - a[0], a[0] - a[1]),
+        *steps,
+    )
+
+
+diels_alder, retro_diels_alder, two_plus_two = _diels_alder(), _retro_diels_alder(), _two_plus_two()
+_butadiene, _cyclobutene = read_smiles("C=CC=C"), read_smiles("C1C=CC1")
+_hexatriene, _cyclohexadiene = read_smiles("C=CC=CC=C"), read_smiles("C1=CC=CCC1")
+_cyclohexene, _cyclopentadiene = read_smiles("C1CCC=CC1"), read_smiles("C1C=CC=C1")
+_dicyclopentadiene = read_smiles("C1C=CC2C1C3CC2C=C3")
+
+
+@theorem
+def three_arrows_make_cyclohexene_and_the_same_arrows_backwards_unmake_it():
+    """Butadiene and ethylene give cyclohexene, with nothing else; cyclohexene gives them back."""
+    forward = diels_alder(_butadiene, ethylene)
+    back = retro_diels_alder(_cyclohexene)
+    return (
+        forward == (_butadiene + ethylene >> _cyclohexene,)
+        and back == (_cyclohexene >> _butadiene + ethylene,)
+        and len(diels_alder.arrows) == 3
+    )
+
+
+@theorem
+def cyclopentadiene_adds_to_itself_and_ethylene_does_not_close_on_nothing():
+    """Two cyclopentadienes give dicyclopentadiene (its bonds, not endo or exo); one alone gives nothing."""
+    (found,) = diels_alder(_cyclopentadiene, _cyclopentadiene)
+    return list(found.products.amounts) == [_dicyclopentadiene] and diels_alder(ethylene) == ()
+
+
+@theorem
+def chains_close_and_rings_open_by_the_same_arrows():
+    """Butadiene and cyclobutene, hexatriene and cyclohexadiene, each turned into the other."""
+    return (
+        closing(4)(_butadiene) == (_butadiene >> _cyclobutene,)
+        and opening(4)(_cyclobutene) == (_cyclobutene >> _butadiene,)
+        and closing(6)(_hexatriene) == (_hexatriene >> _cyclohexadiene,)
+        and opening(6)(_cyclohexadiene) == (_cyclohexadiene >> _hexatriene,)
+    )
+
+
+# A ring of overlaps. `twists` is the number of sign changes: 0 for Huckel, 1 for Mobius.
+
+
+def _twisted_rows(count, twists):
+    rows = _conjugation.ring(count)
+    if twists == 1:
+        rows[0][count - 1] = rows[count - 1][0] = exact(1)
+    return rows
+
+
+def twisted_levels(count, twists):
+    """The energies of a ring of overlaps, lowest first, with no sign change or one.
+
+    Without a change the waves close on themselves: -2 cos(2 pi k / n), the levels of
+    `conjugation`. With one, a wave comes back upside down and must go round twice: the angles are
+    odd multiples of pi / n. Each level except the ends comes twice.
+    """
+    if not (isinstance(count, int) and count >= 3 and twists in (0, 1)):
+        raise ChemError(f"a ring has 3 or more atoms and 0 or 1 sign changes, not {count} and {twists}")
+    if twists == 0:
+        return _conjugation.ring_levels(count)
+    return [-2 * cos(pi * (2 * (k // 2) + 1) / count) for k in range(count)]
+
+
+def _closed(levels, filled):
+    """Whether `filled` electrons of one spin end between two levels that are not equal."""
+    return filled in (0, len(levels)) or not agrees(levels[filled] - levels[filled - 1], 0)
+
+
+def steady(count, electrons, twists=0, lit=False):
+    """Whether the electrons fill every level that they reach, so that no level is left half full.
+
+    Each level holds one electron of each spin. In the dark the two spins are equal in number. In
+    light one electron has moved up, and its spin is then free: one spin has two more than the other
+    electrons it left behind (a triplet), and both must close their levels.
+    """
+    if not (isinstance(electrons, int) and 2 <= electrons <= count and electrons % 2 == 0):
+        raise ChemError(f"an even number of electrons, at least 2 and at most the {count} atoms: {electrons}")
+    levels = twisted_levels(count, twists)
+    up, down = electrons // 2 + lit, electrons // 2 - lit
+    return _closed(levels, up) and _closed(levels, down)
+
+
+def counted(electrons, twists):
+    """The rule of Huckel and Mobius: 4n+2 electrons for no sign change, 4n for one."""
+    return electrons % 4 == (2 if twists == 0 else 0)
+
+
+def _ring_of_overlaps(count, electrons, twists):
+    """The ring has 3 or more atoms, and an even number of electrons, no more than the atoms."""
+    return (
+        all(isinstance(x, int) and not isinstance(x, bool) for x in (count, electrons, twists))
+        and count >= 3
+        and 2 <= electrons <= count
+        and electrons % 2 == 0
+        and twists in (0, 1)
+    )
+
+
+@law(when=_ring_of_overlaps)
+def huckel_and_mobius(count, electrons, twists):
+    """A ring of p orbitals is steady with 4n+2 electrons if its overlaps keep one sign, and 4n if one flips.
+
+    Steady means that the levels the electrons reach are full. The ring here is the one that p
+    orbitals make on the way to a new ring, so the levels are those of a flat ring, with every
+    overlap alike. Only for electrons that are in pairs.
+    """
+    return steady(count, electrons, twists) == counted(electrons, twists)
+
+
+@law(when=_ring_of_overlaps)
+def light_swaps_the_rule(count, electrons, twists):
+    """In light the ring is steady exactly where it was not in the dark.
+
+    The electron that light lifts leaves its partner, and the triplet fills the levels of each
+    spin on its own.
+    """
+    return steady(count, electrons, twists, lit=True) == (not steady(count, electrons, twists))
+
+
+def _two_systems(first, second):
+    """Two flat chains of pi electrons, each with a pair or more, in a ring of up to 16 atoms."""
+    return (
+        isinstance(first, int)
+        and isinstance(second, int)
+        and first >= 2
+        and second >= 2
+        and first % 2 == 0
+        and second % 2 == 0
+        and first + second <= 16
+    )
+
+
+@law(when=_two_systems)
+def suprafacial_cycloaddition(first, second):
+    """Two pi systems that meet face to face close a ring in the dark if their electrons are 4n+2.
+
+    4 and 2 go (Diels-Alder), and 2 and 2 do not. Each system has one electron for each atom.
+    """
+    return steady(first + second, first + second, 0) == ((first + second) % 4 == 2)
+
+
+def thermal_motion(count, lit=False):
+    """How the two ends of a chain turn to join: with no sign change `disrotatory`, with one `conrotatory`.
+
+    Whichever of the two makes a steady ring is the one that goes. If both or neither do, this
+    is an error.
+    """
+    flat, twisted = (steady(count, count, twists, lit) for twists in (0, 1))
+    if flat == twisted:
+        raise ChemError(f"neither or both turns are steady for {count} atoms")
+    return "disrotatory" if flat else "conrotatory"
+
+
+def _chain_that_closes(count, lit=False):
+    return isinstance(count, int) and 4 <= count <= 16 and count % 2 == 0
+
+
+@law(when=_chain_that_closes)
+def electrocyclic_closing(count, lit=False):
+    """A chain of alternating double bonds turns as many pairs as it has: even pairs conrotatory, odd disrotatory.
+
+    In light it is the other way. Conrotatory is when both ends turn the same way, and
+    disrotatory when they turn opposite ways.
+    """
+    pairs_even = (count // 2) % 2 == 0
+    expected = "conrotatory" if pairs_even != lit else "disrotatory"
+    return thermal_motion(count, lit) == expected
+
+
+def ring_of(m):
+    """The number of atoms a mechanism joins in a ring, and the electrons that its arrows move."""
+    atoms, electrons = len(m.sites), sum(move.electrons for move in m.arrows)
+    if electrons != atoms or any(
+        sum(s in ends for move in m.arrows for ends in _ends(move)) == 0 for s in m.sites
+    ):
+        raise ChemError(f"these arrows do not take one electron round each of {atoms} sites")
+    return atoms, electrons
+
+
+def _ends(move):
+    """The sites that an arrow touches."""
+    return {s for place in (move.start, move.end) for s in (place if isinstance(place, tuple) else (place,))}
+
+
+def allowed_in_the_dark(m, twists=0, lit=False):
+    """Whether the ring that the arrows of a mechanism make is steady."""
+    atoms, electrons = ring_of(m)
+    return steady(atoms, electrons, twists, lit)
+
+
+@theorem
+def the_levels_with_and_without_a_sign_change_are_those_of_the_table():
+    """For rings of 3 to 10 atoms, each list is checked against the table of steps itself."""
+    return all(
+        _conjugation.are_levels(_twisted_rows(n, t), twisted_levels(n, t))
+        for n in range(3, 11)
+        for t in (0, 1)
+    )
+
+
+@theorem
+def benzene_is_steady_flat_and_cyclobutadiene_with_a_twist():
+    """Six electrons are steady without a sign change and not with one; four are the other way."""
+    return (
+        steady(6, 6, 0)
+        and not steady(6, 6, 1)
+        and steady(4, 4, 1)
+        and not steady(4, 4, 0)
+        and steady(10, 10, 0)
+        and steady(8, 8, 1)
+    )
+
+
+@theorem
+def the_rule_holds_for_every_ring_of_up_to_14_atoms_and_is_refused_outside_its_range():
+    """Every even number of electrons up to the atoms, flat or twisted, and not odd ones or too many."""
+    return (
+        all(
+            huckel_and_mobius(n, e, t) and light_swaps_the_rule(n, e, t)
+            for n in range(3, 15)
+            for e in range(2, n + 1, 2)
+            for t in (0, 1)
+        )
+        and not huckel_and_mobius.applies(5, 5, 0)
+        and not huckel_and_mobius.applies(4, 6, 0)
+        and not huckel_and_mobius.applies(2, 2, 0)
+        and not huckel_and_mobius.applies(6, 6, 2)
+        and not light_swaps_the_rule.applies(6, 0, 0)
+        and huckel_and_mobius.applies(3, 2, 1)
+        and huckel_and_mobius.applies(14, 14, 1)
+    )
+
+
+@theorem
+def a_rule_with_the_parity_swapped_fails_on_benzene():
+    """Taking 4n for a flat ring is false: benzene has six, and its levels are full."""
+    return steady(6, 6, 0) and 6 % 4 != 0 and steady(4, 4, 0) == (4 % 4 == 2)
+
+
+@theorem
+def cycloadditions_of_two_and_four_go_and_two_and_two_do_not():
+    """The rule for each pair of pi systems up to 16 atoms, with ranges tried on both sides."""
+    return (
+        suprafacial_cycloaddition(4, 2)
+        and suprafacial_cycloaddition(2, 2)
+        and suprafacial_cycloaddition(6, 4)
+        and steady(6, 6)
+        and not steady(4, 4)
+        and not steady(8, 8)
+        and all(suprafacial_cycloaddition(a, b) for a in (2, 4, 6, 8) for b in (2, 4, 6, 8) if a + b <= 16)
+        and suprafacial_cycloaddition.applies(8, 8)
+        and not suprafacial_cycloaddition.applies(9, 2)
+        and not suprafacial_cycloaddition.applies(10, 8)
+        and not suprafacial_cycloaddition.applies(0, 2)
+        and not suprafacial_cycloaddition.applies(-4, 2)
+    )
+
+
+@theorem
+def each_mechanism_here_is_held_to_the_rule_by_its_own_arrows():
+    """Diels-Alder is steady; two and two is not, except in light or with one twist; closings turn by count."""
+    return (
+        allowed_in_the_dark(diels_alder)
+        and allowed_in_the_dark(retro_diels_alder)
+        and not allowed_in_the_dark(two_plus_two)
+        and allowed_in_the_dark(two_plus_two, lit=True)
+        and allowed_in_the_dark(two_plus_two, twists=1)
+        and not allowed_in_the_dark(closing(4))
+        and allowed_in_the_dark(closing(4), twists=1)
+        and allowed_in_the_dark(closing(6))
+        and not allowed_in_the_dark(closing(6), twists=1)
+        and allowed_in_the_dark(opening(4), twists=1)
+    )
+
+
+@theorem
+def arrows_that_do_not_go_round_a_ring_are_refused():
+    """A substitution moves four electrons round three atoms, so there is no ring to count."""
+    base, carbon, leaving = site(O, charge=-1), site(C), site(Br)
+    substitution = mechanism(
+        (base, carbon - leaving),
+        arrow(base, base - carbon),
+        arrow(carbon - leaving, leaving),
+    )
+    try:
+        ring_of(substitution)
+    except ChemError as problem:
+        return "do not take one electron round each" in str(problem)
+    return False
+
+
+# Documented facts. OpenStax, Organic Chemistry, sections 30.3 to 30.5, opened:
+# https://openstax.org/books/organic-chemistry/pages/30-3-stereochemistry-of-thermal-electrocyclic-reactions
+# https://openstax.org/books/organic-chemistry/pages/30-4-photochemical-electrocyclic-reactions
+# https://openstax.org/books/organic-chemistry/pages/30-5-cycloaddition-reactions
+
+
+def opened_dienes(arrangement, motion):
+    """The shapes of hexa-2,4-diene that 3,4-dimethylcyclobutene can open to, by one motion.
+
+    Each end turns its methyl `out` (E) or `in` (Z). Both ends turning the same way (conrotatory)
+    send one methyl out and one in if the methyls started on the same face (`cis`), and both the
+    same way if on opposite faces (`trans`). Opposite turns (disrotatory) do the reverse.
+    """
+    if arrangement not in ("cis", "trans") or motion not in ("conrotatory", "disrotatory"):
+        raise ChemError("say cis or trans, and conrotatory or disrotatory")
+    mixed = (arrangement == "cis") == (motion == "conrotatory")
+    return {"EZ"} if mixed else {"EE", "ZZ"}
+
+
+@theorem
+def cis_dimethylcyclobutene_opens_to_the_cis_trans_diene_so_the_turn_is_conrotatory():
+    """Observed (OpenStax 30.3): cis gives (2E,4Z)-hexadiene, trans gives (2E,4E). Four electrons turn that way.
+
+    The trans ring could also give (2Z,4Z); the book says only (2E,4E) is found, which is a matter
+    of crowding and not of orbitals. A disrotatory opening would have given a different diene
+    from the cis ring: both methyls out or both in, never one of each.
+    """
+    motion = thermal_motion(4)
+    return (
+        motion == "conrotatory"
+        and opened_dienes("cis", motion) == {"EZ"}
+        and "EE" in opened_dienes("trans", motion)
+        and opened_dienes("cis", "disrotatory") == {"EE", "ZZ"}
+        and "EZ" not in opened_dienes("cis", "disrotatory")
+    )
+
+
+@theorem
+def hexatriene_closes_disrotatory_in_the_dark_and_conrotatory_in_light():
+    """Observed (OpenStax 30.3, 30.4): octatriene closes disrotatory hot; in light, conrotatory.
+
+    The diene is the other way: conrotatory hot (above), disrotatory with (2E,4E)-hexadiene in
+    light. Table 30.1 there is the same rule, by pairs of electrons.
+    """
+    return (
+        thermal_motion(6) == "disrotatory"
+        and thermal_motion(6, lit=True) == "conrotatory"
+        and thermal_motion(4) == "conrotatory"
+        and thermal_motion(4, lit=True) == "disrotatory"
+        and electrocyclic_closing(8)
+        and electrocyclic_closing(8, True)
+        and not electrocyclic_closing.applies(5)
+        and not electrocyclic_closing.applies(18)
+    )
+
+
+# Energy. NIST Chemistry WebBook, opened: butadiene https://webbook.nist.gov/cgi/cbook.cgi?ID=C106990,
+# ethylene ...ID=C74851, cyclohexene ...ID=C110838 (gas, Units=SI). Rates and the entropy of
+# butadiene: S. W. Benson, Kinetic Data on Gas Phase Unimolecular Reactions, NSRDS-NBS 21 (1970),
+# pages 307 and 311, https://nvlpubs.nist.gov/nistpubs/Legacy/NSRDS/nbsnsrds21.pdf (opened).
+
+_NIST = "NIST Chemistry WebBook, gas phase thermochemistry, https://webbook.nist.gov/cgi/cbook.cgi"
+_BENSON = "Benson, NSRDS-NBS 21 (1970), https://nvlpubs.nist.gov/nistpubs/Legacy/NSRDS/nbsnsrds21.pdf"
+_formed = {
+    # The first of two values for butadiene (Prosen, Maron, et al., 1951); the other, 111.9(10), is 3 kJ/mol higher.
+    _butadiene: measured("108.8(8) kJ/mol", f"{_NIST}?ID=C106990, Prosen, Maron, et al., 1951"),
+    ethylene: measured("52.4(5) kJ/mol", f"{_NIST}?ID=C74851, Manion, 2002"),
+    _cyclohexene: measured("-4.32(98) kJ/mol", f"{_NIST}?ID=C110838, Steele, Chirico, et al., 1996"),
+}
+_ADDITION = _butadiene + ethylene >> _cyclohexene
+_s_cyclohexene = measured("310.45(1) J/mol/K", f"{_NIST}?ID=C110838, Beckett 1948")
+_s_ethylene = measured("219.32(1) J/mol/K", f"{_NIST}?ID=C74851, Chase 1998")
+_s_butadiene = 66.6 * 0  # replaced below

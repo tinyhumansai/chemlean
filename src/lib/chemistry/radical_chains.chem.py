@@ -50,6 +50,7 @@ def _radical_takes_halogen():
     return mechanism(
         (carbon, near - far),
         arrow(carbon, carbon - near, electrons=1),
+        arrow(near - far, carbon - near, electrons=1),
         arrow(near - far, far, electrons=1),
     )
 
@@ -102,10 +103,14 @@ def _radical_of(found):
 
 def net_of(first, second):
     """What two steps do together, with what the first makes and the second uses crossed out."""
-    start, end = Counter(first.reactants.amounts), Counter(first.products.amounts)
-    start.update(second.reactants.amounts)
-    end.update(second.products.amounts)
-    return start - end, end - start
+    start, end = {}, {}
+    for into, steps in ((start, "reactants"), (end, "products")):
+        for step in (first, second):
+            for species, n in getattr(step, steps).amounts.items():
+                into[species] = into.get(species, 0) + n
+    left = {s: n - end.get(s, 0) for s, n in start.items() if n > end.get(s, 0)}
+    right = {s: n - start.get(s, 0) for s, n in end.items() if n > start.get(s, 0)}
+    return left, right
 
 
 @theorem
