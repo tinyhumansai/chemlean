@@ -188,14 +188,23 @@ def rod_middle(amplitude, length, rate, time):
     return amplitude * exp(-(pi**2) * rate * time / length**2)
 
 
-def _near(now, start, surroundings, *rest):
-    """The body is within a thirtieth of its surroundings' absolute temperature of them."""
-    return abs(start - surroundings) * 30 <= surroundings
+def _within_a_sixtieth(start, surroundings):
+    """Both temperatures are above zero and differ by at most a sixtieth of the surroundings'."""
+    return (
+        start > 0 * start
+        and surroundings > 0 * surroundings
+        and abs(start - surroundings) * 60 <= surroundings
+    )
 
 
-def _close(start, surroundings, *rest):
-    """The lump is within a thirtieth of its surroundings' absolute temperature of them."""
-    return abs(start - surroundings) * 30 <= surroundings
+def _near(now, start, surroundings, time_constant, elapsed):
+    """The body is within a sixtieth of its surroundings' absolute temperature of them, and the
+    time constant is above zero and the time is not negative."""
+    return (
+        _within_a_sixtieth(start, surroundings)
+        and time_constant > 0 * time_constant
+        and elapsed >= 0 * elapsed
+    )
 
 
 @law(when=_near)
@@ -221,6 +230,7 @@ def _let_a_lump_glow(start, surroundings, capacity, area, emissivity, time):
 
 
 def _lump(start, time, capacity="100 J/K"):
+    """A lump of this heat capacity, 0.02 m^2 and an emissivity of 0.9, in surroundings at 300 K."""
     return (start, quantity("300 K"), quantity(capacity), quantity("0.02 m^2"), exact("0.9"), time)
 
 
@@ -228,7 +238,9 @@ def _lump(start, time, capacity="100 J/K"):
     of=_let_a_lump_glow,
     when=_close,
     tried=[
-        _lump(quantity("310 K"), quantity("600 s")),
+        _lump(quantity("305 K"), quantity("600 s")),
+        _lump(quantity("305 K"), quantity("5000 s")),
+        _lump(quantity("295 K"), quantity("2000 s")),
         _lump(quantity("296 K"), quantity("5000 s"), "500 J/K"),
     ],
     within=exact("0.05"),
