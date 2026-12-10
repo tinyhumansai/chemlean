@@ -94,12 +94,11 @@ operation returns a ball that contains all possible exact results for inputs in 
 balls" — so error reasoning lives in the library, not in each caller. And cost parity: the
 paper's Table II puts Arb's ball multiply at 0.99–1.23x an MPFR float multiply from 64 to
 32,768 bits, half MPFI's endpoint intervals, because only the midpoint needs precision.
-
 **Where it stopped, for Chemlean:** the midpoint is a binary float, so `1/3` is not exact —
 a real loss for a language whose molar masses are rationals. And the paper's own warning is
-the counterweight to all of this: cross-testing against MPFR 3.1.3 "revealed cases where
-MPFR 3.1.3 gave incorrect results for square roots, Bessel functions, and the Riemann zeta
-function". Automating error analysis does not make the error analysis correct.
+the counterweight: cross-testing against MPFR 3.1.3 "revealed cases where MPFR 3.1.3 gave
+incorrect results for square roots, Bessel functions, and the Riemann zeta function".
+Automating error analysis does not make the error analysis correct.
 
 ### Unison — content addressing, and why it cannot be copied wholesale
 
