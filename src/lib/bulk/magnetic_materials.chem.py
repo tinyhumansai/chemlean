@@ -121,8 +121,8 @@ def _field_on(spin, g, field, temperature):
         (exact("7/2"), 2, quantity("0.1 T"), quantity("4 K")),
         # the weakest field the range allows, with the spin that has the largest gap, and with
         # the series of the Brillouin function in use (x = 0.15), and at the strongest
-        (exact("7/2"), 2, quantity("0.00101 T"), quantity("300 K")),
-        (_half, 2, quantity("0.00045 T"), quantity("300 K")),
+        (exact("7/2"), 2, quantity("0.00065 T"), quantity("300 K")),
+        (_half, 2, quantity("0.0045 T"), quantity("300 K")),
         (_half, 2, quantity("100 T"), quantity("300 K")),
         (exact("5/2"), 2, quantity("30 T"), quantity("0.1 K")),
         (exact(1), 2, quantity("-1 T"), quantity("3 K")),
@@ -130,7 +130,11 @@ def _field_on(spin, g, field, temperature):
     within=exact("0.001"),
 )
 def spin_moment(spin, g, field, temperature):
-    """A spin in a field keeps the Brillouin share of its largest moment (Brillouin, 1927)."""
+    """A spin in a field keeps the Brillouin share of its largest moment (Brillouin, 1927).
+
+    The level sum agrees to 0.02% from g mu_B S B = 1e-5 k T up. Below that the sum loses its
+    digits and the formula, which uses a series, does not: the range stops where they were compared.
+    """
     return moment(spin, g, field, temperature)
 
 
