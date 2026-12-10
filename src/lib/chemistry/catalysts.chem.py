@@ -235,18 +235,18 @@ def _first_gas_has_half_of_the_events(sticking, leaving, pressures):
         _gases(("2", "1", "1"), ("1", "8", "2")),
         _gases(("2", "4", "1"), ("1", "2", "0.5")),
     ],
-    within=exact("0.03"),  # over three times the widest spread of the dice, see below
+    within=exact("0.03"),  # 3.6 times the widest spread of the dice, see below
     when=_first_gas_has_half_of_the_events,
 )
 def share_covered(sticking, leaving, pressures):
     """The share of sites that the first gas holds, from the formula of Langmuir.
 
     The dice are noisy, and `within` is above their noise and not a property of the formula.
-    Over 24 seeds with 120,000 events, the spread (standard deviation) was 0.5% of the share for
-    two like gases with half of the landings each. The widest found in the range was 1.0%, where
-    one of the two gases leaves a hundred times sooner or later than the other, and no seed was
-    more than 2.5% off. The wait is taken at its mean, and the bounds of the quantities do not
-    cover the dice.
+    Over 40 seeds with 120,000 events, the spread (standard deviation) was 0.6% of the share for
+    two like gases with half of the landings each. The widest found in the range was 0.84%, where
+    the first of two gases leaves 10 to 30 times sooner than the other, and no seed was more than
+    2.6% off, so `within` is 3.6 times that spread. The wait is taken at its mean, and the bounds
+    of the quantities do not cover the dice.
     """
     return shares_covered(sticking, leaving, pressures)[0]
 
@@ -324,21 +324,37 @@ def meeting_rate(viscosity, temperature, radius, other_radius):
     """The most molecules can react in a liquid if they react whenever they touch (Smoluchowski).
 
     Each moves by the spread of Einstein, and they react at the distance of their radii together.
-    The rate is per mole of each, in water-like units: 4 pi (D + D') R times Avogadro.
+    The rate is per mole of each, in water-like units: 4 pi (D + D') R times Avogadro. The
+    viscosity, temperature and radii must be above zero.
     """
+    for name, value in (
+        ("viscosity", viscosity),
+        ("temperature", temperature),
+        ("radius", radius),
+        ("other radius", other_radius),
+    ):
+        if not value > 0 * value:
+            raise ChemError(f"the {name} must be above zero: it is {value}")
     spread = _diffusion.spread_rate(
         temperature, _diffusion.friction(viscosity, radius)
     ) + _diffusion.spread_rate(temperature, _diffusion.friction(viscosity, other_radius))
     return 4 * pi * spread * (radius + other_radius) * _avogadro
 
 
-@law
-def no_faster_than_meeting(specificity, limit):
+def _neither_pulls(specificity, limit, charge, other_charge):
+    """At least one of the two is uncharged, so nothing pulls them together or pushes them apart."""
+    return charge * other_charge == 0
+
+
+@law(when=_neither_pulls)
+def no_faster_than_meeting(specificity, limit, charge, other_charge):
     """An enzyme's kcat/Km is no more than the rate at which it and its substrate meet.
 
     Approximate: the limit takes both as plain spheres. An electric pull between them can raise
-    the real limit above it. For equal spheres the limit is the least, since unequal ones meet
-    faster by (R + r)^2 / (4 R r), so an enzyme under the equal-sphere limit is under all of them.
+    the real limit above it, so the law is not asked of two charged molecules. For equal spheres
+    the limit is the least, since unequal ones meet faster by (R + r)^2 / (4 R r), so an enzyme
+    under the equal-sphere limit is under all of them. `charge` and `other_charge` are those of
+    the enzyme and the substrate.
     """
     if not specificity.value > 0:
         raise ChemError(f"the specificity must be above zero: it is {specificity}")
@@ -552,7 +568,7 @@ def _refused_for_zero_or_less():
     """Whether a specificity of zero or less is refused, with the reason."""
     for bad in (-_ca_specificity, 0 * _ca_specificity):
         try:
-            no_faster_than_meeting(bad, _floor)
+            no_faster_than_meeting(bad, _floor, 0, 0)
         except ChemError as error:
             if "above zero" not in str(error):
                 return False
@@ -614,7 +630,8 @@ def carbonic_anhydrase_is_perfect_and_the_average_enzyme_is_not():
         kinetically_perfect(_ca_specificity)
         and not kinetically_perfect(_average_specificity)
         and not kinetically_perfect(quantity("5e7 L/mol/s"))
-        and no_faster_than_meeting(_ca_specificity, _floor)
+        and no_faster_than_meeting(_ca_specificity, _floor, 0, 0)
+        and not no_faster_than_meeting.applies(_ca_specificity, _floor, 2, -1)
     )
 
 
