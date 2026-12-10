@@ -210,7 +210,7 @@ def kinetic_ratio(barrier_b, barrier_c, energy_b, energy_c, temperature, time):
         (60 * _KJ, 58 * _KJ, -2 * _KJ, 3 * _KJ, 273 * _K, quantity("2.6 s")),
         (75 * _KJ, 75 * _KJ, -4 * _KJ, -8 * _KJ, _ROOM, quantity("1120 s")),
     ],
-    within=exact("0.01"),
+    within=exact("0.0001"),
     when=_after_they_settle,
 )
 def thermodynamic_ratio(barrier_b, barrier_c, energy_b, energy_c, temperature, time):

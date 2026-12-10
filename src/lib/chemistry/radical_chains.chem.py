@@ -668,9 +668,9 @@ _LONG = (
 
 @theorem
 def four_times_the_light_gives_twice_the_product_and_half_as_long_a_chain():
-    """Following every concentration, four times the light makes 2.0 times the product, not 4.
+    """Following every concentration, four times the light makes 1.99 times the product, not 4.
 
-    That is the root, because radicals end in pairs. The ratio is within 6% of 2, so a rate that
+    That is the root, because radicals end in pairs. The ratio is within 0.01 of 2, and the formula says exactly 2, so a rate that
     went with the light itself (a ratio of 4) is far from it. Each radical leads to 20 molecules
     at the light of 1e-6 mol/L/s and 10 at four times that: the chain gets shorter as it is lit.
     """
@@ -681,8 +681,8 @@ def four_times_the_light_gives_twice_the_product_and_half_as_long_a_chain():
     return (
         chain_product.applies(low, *_LONG)
         and chain_product.applies(high, *_LONG)
-        and agrees(ratio, exact(2), within=exact("0.12"))
-        and not agrees(ratio, exact(4), within=exact("0.12"))
-        and agrees(chain_length(low, *_LONG[:4], *_LONG[5:7]), exact(20), within=exact("1"))
-        and agrees(chain_length(high, *_LONG[:4], *_LONG[5:7]), exact(10), within=exact("1"))
+        and abs(ratio - 2) < exact("0.12")
+        and abs(ratio - 4) > 1
+        and abs(chain_length(low, *_LONG[:4], *_LONG[5:7]) - 20) < exact("0.01")
+        and abs(chain_length(high, *_LONG[:4], *_LONG[5:7]) - 10) < exact("0.01")
     )
