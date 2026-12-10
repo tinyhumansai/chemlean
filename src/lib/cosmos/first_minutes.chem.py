@@ -530,3 +530,14 @@ def lithium_is_three_times_scarcer_than_the_other_abundances_say():
     """
     seen, expected = lithium_seen, lithium_expected
     return not agrees(seen, expected) and exact("2.8") < expected.value / seen.value < exact("3.2")
+
+
+@theorem
+def the_photon_count_above_the_threshold_is_the_tail_of_the_blackbody_curve():
+    """Adding up u^2 / (e^u - 1) from x outward, 400 steps, gives the same as the formula."""
+    x = _B * _MEV / quantity("0.1 MeV")
+    step = exact(40) / 400
+    values = [(x + i * step) ** 2 / (exp(x + i * step) - 1) for i in range(401)]
+    total = step / 3 * (values[0] + values[-1] + 4 * sum(values[1::2]) + 2 * sum(values[2:-1:2]))
+    counted = total / (2 * _ZETA3 * baryons_per_photon)
+    return agrees(counted, photons_above_threshold(quantity("0.1 MeV"), baryons_per_photon))
