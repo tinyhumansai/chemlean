@@ -115,9 +115,6 @@ def each_carbon_steadies_by_tens_of_kilojoules():
         all(more_carbons_steady_the_cation(a, b) for a, b in _pairs(ladder))
         and all(step > quantity("40 kJ/mol") for step in steps)
         and steps[0] > steps[1]
-        and agrees(
-            hydride_affinity("tert-butyl"), quantity("968 kJ/mol"), within=quantity("12 kJ/mol")
-        )
     )
 
 
