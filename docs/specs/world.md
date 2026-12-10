@@ -195,6 +195,9 @@ Names are unique across the library.
 | `stars` | mass, radius, brightness, and temperature | Stefan-Boltzmann; Wien; energy from fusion; the white-dwarf limit | a star acts as a blackbody | `star_interiors`, `statistical_mechanics` | defined |
 | `star_interiors` | the inside of a star, shell by shell | each layer holds up what lies above it; pressure, density, and heat in the middle; the energy that binds a star; how much light holds up | round stars that do not turn, with one rule between pressure and density throughout | `gases` | defined |
 | `compact_stars` | dead stars, as cold fermions under their own weight | white dwarfs shrink as they gain mass, up to a limit; neutron stars with Einstein's gravity; the smallest star that can stand | no heat and no electric forces; neutrons that do not repel each other, so real neutron stars are heavier | `identical_particles`, `curved_spacetime` | defined |
+| `solar_system` | the Sun, eight planets, and large moons, with their places at any time | planets on ellipses; how planets turn each other's orbits; moons that keep in step | pulls of other planets are left out of `place`, and added up step by step in a `sky` | `orbits`, `moving_bodies` | defined |
+| `tides` | a body that is pulled harder on its near side | stretching; how close a comet or moon can come; places where a third body balances, and when it stays there; days that grow as long as months | bodies of one density, far apart or at rest towards each other; no friction, and so no times | `solar_system`, `orbits` | defined |
+| `exoplanets` | a star and a planet that is not seen | how fast the star comes and goes; how much light the planet hides; its mass, size, and warmth | orbits that close, seen from their edge; stars as bright at the edge as in the middle | `stars`, `orbits` | defined |
 | `accretion` | gas that falls onto a black hole, through a disc | the limit of Eddington; the energy that falling frees; the heat and colour of a disc; how fast holes grow | a thin disc of hydrogen, with Newton's gravity for its heat | `rotating_black_holes`, `statistical_mechanics` | defined |
 
 ## The cosmos
@@ -241,6 +244,7 @@ test keeps it that way.
 | Franck Hertz | `light`, `hydrogen`, `simulation` |
 | Brownian motion | `diffusion`, `simulation` |
 | burning mercury | `conservation`, `gases`, `matter`, `simulation`, `equilibrium` |
+| first exoplanet | `exoplanets`, `orbits`, `simulation` |
 | picture of a black hole | `black_hole_paths`, `rotating_black_holes`, `curved_spacetime`, `expansion`, `orbits`, `simulation` |
 
 ## What is still missing
@@ -280,8 +284,10 @@ and proposes an order for filling the gaps:
 - **The early universe.** The making of light nuclei, the background radiation's pattern,
   inflation, and the growth of galaxies are missing.
 - **Stars that burn.** Stars are built from one rule between pressure and density. How heat gets
-  out, how gas is stirred, and how a star ages are missing, and so are planets, galaxies, and how
-  distances are measured.
+  out, how gas is stirred, and how a star ages are missing, and so are galaxies, and how distances
+  are measured.
+- **How planets form and change.** They are given as they are today. Friction in moons, rings, and
+  seas is missing, so tides say where things end and not how long it takes. So are air and weather.
 - **Matter of neutron stars.** Their neutrons repel each other, which takes nuclear forces. Without
   them the heaviest comes out at 0.71 suns, and real ones reach 2.
 - **Strong gravity in motion.** Merging black holes and the collapse of a star need a supercomputer.

@@ -49,7 +49,7 @@ entries. This audit asks what is missing. It did not check again that what is th
 
 | Subject | Now | What is there | What is missing |
 | --- | --- | --- | --- |
-| Motion and gravity | Part | `mechanics`, `turning_bodies`, `orbits`, `oscillations`, `chaos`, `least_action`, `moving_bodies` | rubbing friction; driven and damped swings; tides and Lagrange points; Hamilton's equations |
+| Motion and gravity | Part | `mechanics`, `turning_bodies`, `orbits`, `oscillations`, `chaos`, `least_action`, `moving_bodies`, `tides` | rubbing friction; driven and damped swings; Hamilton's equations |
 | Waves and sound | Part | `waves`: strings, sound and its speed, beats, the Doppler shift, waves on water | sound in solids with a measured speed, waves that spread in two or three dimensions, shock waves in front of a body |
 | Electricity | Part | `electrostatics`, `maxwell`, `circuits`, `coils` | insulators in a field, antennas |
 | Magnetism | Strong | `magnetism`, `currents`, `charges_in_fields`, `coils`, `magnetic_materials`, `lined_up_spins`, `magnetic_moments`, `superconductivity` | see [below](#magnetism) |
@@ -179,16 +179,14 @@ writes it.
 
 ### 3. The sky
 
-Since this audit, `inside_stars` was built as `star_interiors` and `compact_stars`, and the limit of
-brightness is in `accretion`.
+Two that were proposed here have been built since: the inside of stars, as `star_interiors`,
+`compact_stars`, and the limit of brightness in `accretion`, and `tides`.
 
 | Program | What it would say |
 | --- | --- |
-| `inside_stars` | balance of weight and pressure, layers, the brightest star, neutron stars |
 | `first_minutes` | neutrons and protons that freeze out, and the first helium |
 | `oldest_light` | when the universe became clear, and the size of spots in its oldest light |
 | `galaxies` | how fast they turn, what that says about dark matter, clouds that collapse |
-| `tides` | tides, Lagrange points, how close a moon can come |
 
 ## What needs a decision first
 
