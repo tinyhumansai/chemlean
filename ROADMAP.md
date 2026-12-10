@@ -21,7 +21,15 @@
 - simulations over time that use reaction rates
 - more experiments, each named on the map first
 
+Where these go next is argued from the literature in
+[`docs/research/conclusions.md`](docs/research/conclusions.md), which proposes an order and
+lists the decisions each step needs. Its recommendations are proposals, not commitments.
+
 ## Out of scope for now
 
-- proving statements for all reactions or all step counts, which needs a proof kernel
+- proving statements for all reactions or all step counts, which needs a proof kernel.
+  One exception is worth noting: structural results about reaction networks — conservation
+  invariants and deficiency — hold for every initial state and every rate constant and come
+  from one finite exact computation, no kernel involved. See
+  [`docs/research/reaction-networks/`](docs/research/reaction-networks/README.md).
 - predicting which reactions happen
