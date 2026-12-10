@@ -271,14 +271,21 @@ def ripple_area_change(radius, wavelength, amplitude):
     It is pi wavelength amplitude^2 (k^2 r^2 - 1) / (2 r), with k = 2 pi / wavelength.
     Approximate, for ripples at most a twentieth of the radius high, with a slope of at most 1/4,
     and a wavelength that is not within a fifth of 2 pi r, where this formula is near zero and
-    the true change is not. The gap to the raw sum is under 3% in that range (it is 2.8% at the
-    shortest wavelength, and about 0.5% at the edges near 2 pi r).
+    the true change is not. The raw sum is the area of the rippled jet, found by a bounded sum.
+    The gap to it is under 1.3% in that range: 1.2% for the highest ripple at the shortest
+    wavelength, and 0.43% at the edge near 2 pi r. Without the limits, the gap is 1.0 at 2 pi r,
+    5% at 6 r with a ripple of r/12, and 7.7% at 0.8 r.
     """
     k = 2 * pi / wavelength
     return pi * wavelength * amplitude**2 * (k**2 * radius**2 - 1) / (2 * radius)
 
 
-@law
+def _a_jet(radius, wavelength, grows):
+    """The radius and the wavelength are above zero."""
+    return radius > 0 * radius and wavelength > 0 * wavelength
+
+
+@law(when=_a_jet)
 def rayleigh_plateau(radius, wavelength, grows):
     """A ripple on a jet grows if it is longer than the jet is round, 2 pi times its radius.
 
@@ -288,8 +295,14 @@ def rayleigh_plateau(radius, wavelength, grows):
 
 
 def _large_enough(ratio, tension, molar_volume, temperature, radius, other=None):
-    """The smallest radius of the surface is at least 9 nm."""
-    return min(abs(radius), abs(radius if other is None else other)) >= quantity("9 nm")
+    """The smallest radius of the surface is at least 9 nm, and the rest are above zero."""
+    smaller = min(abs(radius), abs(radius if other is None else other))
+    return (
+        tension > 0 * tension
+        and molar_volume > 0 * molar_volume
+        and temperature > 0 * temperature
+        and smaller >= quantity("9 nm")
+    )
 
 
 def _radius_of(volume, bracket):
@@ -322,8 +335,13 @@ def _move_molecules(tension, molar_volume, radius, temperature):
 
 
 def _large_drop(tension, molar_volume, radius, temperature):
-    """The radius is at least 9 nm, as for Kelvin's law."""
-    return radius >= quantity("9 nm")
+    """The radius is at least 9 nm, as for Kelvin's law, and the rest are above zero."""
+    return (
+        tension > 0 * tension
+        and molar_volume > 0 * molar_volume
+        and temperature > 0 * temperature
+        and radius >= quantity("9 nm")
+    )
 
 
 @reduction(
