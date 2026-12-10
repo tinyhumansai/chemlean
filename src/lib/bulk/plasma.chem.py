@@ -374,7 +374,7 @@ def hydrogen_is_a_quarter_ionized_at_20000_kelvin_and_a_ten_thousandth_in_the_su
         and exact("0.26") < share < exact("0.27")
         and not saha_equation.applies(share, density, hot)
         and exact("6e-5") < sun_share < exact("2.4e-4")
-        and sun_share * 100 < _SUN_IONIZED
+        and sun_share * 100 < middle(_SUN_IONIZED)
         and saha_equation(sun_share, surface, sun)
         and not saha_equation(sun_share * 10, surface, sun)
         and abs(thermal_density(quantity("298 K")) * quantity("4.3179 nm") ** 3 - 1)
