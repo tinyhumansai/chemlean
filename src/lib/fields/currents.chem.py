@@ -296,6 +296,7 @@ def _far(current, radius, height):
     tried=[
         (_AMPERE, quantity("1 cm"), quantity("10 cm")),
         (quantity("5 A"), quantity("1 m"), quantity("40 m")),
+        (_AMPERE, quantity("1 cm"), quantity("-10 cm")),
     ],
     within=exact("0.02"),
 )
@@ -431,6 +432,13 @@ def a_long_wire_and_a_long_coil_hold_only_when_long():
     coil_ratio = field_in_long_coil.raw(*coil) / _magnetism.field_in_coil(coil[0], coil[1])
     return (
         not field_near_long_wire.applies(*wire)
+        and not field_near_long_wire.applies(_AMPERE, quantity("-5 cm"), quantity("1 m"))
+        and not field_in_long_coil.applies(
+            _AMPERE, quantity("500 m^-1"), quantity("-5 mm"), wire[2]
+        )
+        and not field_on_loop_axis.applies(_AMPERE, quantity("-10 cm"), quantity("5 cm"))
+        and not field_on_loop_axis.applies(0 * _AMPERE, quantity("10 cm"), quantity("5 cm"))
+        and not field_of_small_loop.applies(_AMPERE, quantity("-1 cm"), quantity("10 cm"))
         and not field_in_long_coil.applies(*coil)
         and not field_in_long_coil.applies(*sparse)
         and abs(field_in_long_coil.gap(*sparse)) > exact("0.2")
