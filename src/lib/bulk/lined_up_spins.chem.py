@@ -58,7 +58,9 @@ def _tanh_k(u):
 
 def _spacing(distance):
     if distance != int(distance) or distance < 0:
-        raise ChemError(f"the distance must be a whole number of spacings, 0 or more: it is {distance}")
+        raise ChemError(
+            f"the distance must be a whole number of spacings, 0 or more: it is {distance}"
+        )
 
 
 def correlation(u, distance):
@@ -132,7 +134,9 @@ def sheet_counts(width, height):
     The sheet has at least 1 by 1 spins and at most 20, since every state is visited.
     """
     if not (width == int(width) and height == int(height) and width >= 1 and height >= 1):
-        raise ChemError(f"the width and height must be whole numbers of 1 or more: {width}, {height}")
+        raise ChemError(
+            f"the width and height must be whole numbers of 1 or more: {width}, {height}"
+        )
     if width * height > 20:
         raise ChemError(f"{width} by {height} spins has too many states to go through: at most 20")
     spins = width * height
@@ -226,7 +230,12 @@ _RING = [_AROUND[n][0][0] if n in _AROUND else 0 for n in range(15)]  # a ring h
 
 def not_too_cold(u, distance):
     """The spacing is at most 3, and tanh(K) to the 8th is under 1/250."""
-    return 0 <= distance <= 3 and distance == int(distance) and 0 < u < 1 and _tanh_k(u) ** 8 < exact("1/250")
+    return (
+        0 <= distance <= 3
+        and distance == int(distance)
+        and 0 < u < 1
+        and _tanh_k(u) ** 8 < exact("1/250")
+    )
 
 
 @reduction(
