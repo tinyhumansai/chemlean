@@ -7,7 +7,7 @@ choose them.
 
 A heavier one may exist. J0952-0607 has 2.35(17) suns, weighed by the speed and the light of its
 partner, and 2.08 is the most that was found by timing radio pulses. It would ask for matter stiffer
-than nuclei allow here, though two of its errors cover the gap. The pulsars do not all lean one way:
+than the stiffest here, though two of its errors cover the gap. The pulsars do not all lean one way:
 the size of J0437-4715 fits the middle of the range best, and the masses fit its stiff end.
 
 Nuclei allow a range, from soft to stiff, and the middle of a heavy neutron star is up to ten times
@@ -157,7 +157,7 @@ _tops = {}
 def heaviest(made):
     """The heaviest star of this matter, over steps of one nuclear density in its middle.
 
-    It starts at twice that density, and stops where the mass falls again, or where sound would
+    It starts at that density, and stops where the mass falls again, or where sound would
     outrun light. Near the top the mass hardly changes with the density, so steps this coarse miss
     less than 1%. What the bounds of `build` leave out, they leave out here too.
     """
@@ -166,7 +166,7 @@ def heaviest(made):
         getattr(made, of) for of in ("density", "grows", "moving", "lone_pull", "lone_push")
     )
     if key not in _tops:
-        best, crowd = build(made, exact(2)), exact(3)
+        best, crowd = build(made, exact(1)), exact(2)
         while _matter.sound_is_slower_than_light(made, crowd):
             star = build(made, crowd)
             if _middle(star.mass) < _middle(best.mass):
@@ -241,7 +241,10 @@ def a_heavy_pulsar_rules_out_the_softest_matter():
 def a_heavier_pulsar_asks_for_still_stiffer_matter():
     """J0952-0607 has 2.35(17) suns. The stiffest matter here falls short by 1.9 of its errors.
 
-    That is no proof against it. But if the mass holds, the push grows faster than this says.
+    That alone is no proof against it. But its authors add other pulsars that eat their partners,
+    and find that the heaviest has over 2.09 suns, at three errors. With the usual stiffness nothing
+    here holds that up. So either nuclei are stiffer than 240 MeV, or far from them the push grows
+    faster than this formula says.
     """
     short = (_middle(heaviest_pulsar) - _middle(_stiffest.mass / _solar)) / _one_error(
         heaviest_pulsar

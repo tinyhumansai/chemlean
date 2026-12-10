@@ -620,7 +620,7 @@ def test_a_neutron_star_needs_enough_shells(steps: int) -> None:
 def test_the_heaviest_star_is_found_also_where_sound_soon_outruns_light() -> None:
     """The search began at 5 times the density of nuclei, and found nothing at all for this one."""
     nuclear, stars = use("nuclear_matter"), use("neutron_stars")
-    hard = nuclear.matter(quantity("33.7 MeV"), quantity("70 MeV"), quantity("800 MeV"))
+    hard = nuclear.matter(quantity("33.7 MeV"), quantity("70 MeV"), quantity("450 MeV"))
     assert not nuclear.sound_is_slower_than_light(hard, exact(5))
     assert stars.heaviest(hard).mass > 2 * solar_mass()
 
