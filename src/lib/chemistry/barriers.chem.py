@@ -408,28 +408,30 @@ def _step(state, flows, size):
 def _let_the_intermediate_come_and_go(first, back, second, time):
     """Follow a reactant, an intermediate that it makes and unmakes, and the product, in small steps.
 
-    Nothing is said of the intermediate staying small. Each step is an eighth of the time that
+    Nothing is said of the intermediate staying small. Each step is a quarter of the time that
     the intermediate lives for, and the answer is the share that has become product.
     """
-    scale = [exact(0)] * 3
     a, b, c = (first * time).value, (back * time).value, (second * time).value
-    steps = int(8 * (b + c)) + 1
+    steps = int(4 * (b + c)) + 1
     flows = [[(0, -a), (1, b)], [(0, a), (1, -b - c)], [(1, c)]]
-    state = [exact(1), exact(0), exact(0)] if scale else []
+    state = [exact(1), exact(0), exact(0)]
     for _ in range(steps):
         state = _step(state, flows, exact(1) / steps)
     return state[2]
 
 
 def _steady(first, back, second, time):
-    """The intermediate is short-lived and lasts only a small part of the time."""
-    return 20 * first <= back + second and 50 * time * (back + second) >= 50 * 50
+    """The intermediate is short-lived: it goes 20 times as fast as it comes, and the time is
+    over 50 times what it lives for."""
+    return 20 * first <= back + second and time * (back + second) >= 50
 
 
 @reduction(
     of=_let_the_intermediate_come_and_go,
     tried=[
-        (quantity("1 s^-1"), quantity("40 s^-1"), quantity("60 s^-1"), quantity("100 s")),
+        (quantity("0.5 s^-1"), quantity("4 s^-1"), quantity("6 s^-1"), quantity("5 s")),
+        (quantity("0.1 s^-1"), quantity("1 s^-1"), quantity("1 s^-1"), quantity("30 s")),
+        (quantity("1 s^-1"), quantity("30 s^-1"), quantity("10 s^-1"), quantity("2 s")),
     ],
     within=exact("0.05"),
     when=_steady,
