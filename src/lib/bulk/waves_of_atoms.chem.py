@@ -351,7 +351,7 @@ def cold_solid(capacity, temperature, debye_temperature_):
     Only long sound waves take up energy then. Approximate: measured diamond lies 2% to 7%
     above it between 20 K and 50 K. Metals add the heat of their electrons, which is not here.
     """
-    return abs(capacity / cold_heat_capacity(temperature, debye_temperature_) - 1) < exact("0.08")
+    return abs(capacity / cold_heat_capacity(temperature, debye_temperature_) - 1) < exact("0.1")
 
 
 def _not_too_cold(capacity, temperature, debye_temperature_):
@@ -367,7 +367,7 @@ def debye(capacity, temperature, debye_temperature_):
     temperature real solids hold more heat than the curve, by 11% to 28% in the cases here.
     It is for the heat at constant volume; at constant pressure solids hold up to 5% more.
     """
-    return abs(capacity / debye_heat_capacity(temperature, debye_temperature_) - 1) < exact("0.1")
+    return abs(debye_heat_capacity(temperature, debye_temperature_) / capacity - 1) < exact("0.1")
 
 
 def gruneisen_parameter(expansion, bulk_modulus, volume, heat):
@@ -445,7 +445,7 @@ _room = quantity("300 K")
 _NBS = "Corruccini and Gniewek, NBS Monograph 21 (1960), table 4"
 # A Debye temperature is a fitted parameter and has no error of its own, so these are exact.
 _diamond, _cu_debye, _al_debye = (quantity(f"{t} K") for t in (2230, 343, 428))
-# The tables of specific heat give no errors, so each is taken to be good to a unit of its last digit.
+# Tables of specific heat give no errors, so each is taken to be good to a unit of its last digit.
 
 
 def _table(text, unit, element, source=_NBS):

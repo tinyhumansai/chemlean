@@ -181,3 +181,118 @@ def states_of_a_box(side, temperature):
     Counting leaves the walls out of reach by half a wavelength, which costs 1.5% at the edge.
     """
     return side**3 * thermal_density(temperature)
+
+
+_HELIUM_SHARE = exact("0.2454")  # Planck 2018 VI, the helium mass fraction from nucleosynthesis.
+_BARYONS = measured("0.02237(15)", _PLANCK)  # Omega_b h^2, where h is the Hubble rate over 100.
+_FLAT_AT_UNIT_H = _expansion.critical_density(quantity("100 km/s") / _expansion.megaparsec)
+
+
+def early_hydrogen_density(temperature, baryons=_BARYONS):
+    """Hydrogen atoms and ions per volume when the background glow had this temperature.
+
+    The baryons of today (`baryons` is their share times h squared) dilute as the cube of the
+    size, and the glow cools as one over it. Helium is left out: it is neutral then.
+    """
+    today = (1 - _HELIUM_SHARE) * baryons * _FLAT_AT_UNIT_H / (_m_p + _m_e)
+    return today * (temperature / _expansion.background_temperature) ** 3
+
+
+def half_ionized_temperature(density_at):
+    """The temperature at which Saha's equation leaves half the hydrogen ionized.
+
+    `density_at(T)` gives the hydrogen per volume at that temperature. It is found by halving
+    the range from 2000 K to 6000 K, which leaves it to about 0.02 K.
+    """
+    low, high = quantity("2000 K"), quantity("6000 K")
+    for _ in range(18):
+        half = (low + high) / 2
+        if saha_share(density_at(half), half) < exact("1/2"):
+            low = half
+        else:
+            high = half
+    return (low + high) / 2
+
+
+def magnetic_pressure(field):
+    """The push of a magnetic field, which is also its energy per volume."""
+    return field**2 / (2 * _mu)
+
+
+def alfven_speed(field, mass_density):
+    """How fast a kink travels along a field line that is loaded with matter (Alfven)."""
+    return field / sqrt(_mu * mass_density)
+
+
+def plasma_beta(pressure, field):
+    """How the pressure of the plasma compares with that of the field."""
+    return pressure / magnetic_pressure(field)
+
+
+def magnetic_reynolds(conductivity, speed, length):
+    """How many times longer a field takes to seep through the matter than the matter to move."""
+    return _mu * conductivity * speed * length
+
+
+def _field_does_not_slip(before, after, reynolds):
+    """Seeping through takes at least 100 times longer than the flow, so the field is dragged."""
+    return reynolds >= 100
+
+
+@law(when=_field_does_not_slip)
+def frozen_in_field(before, after, reynolds):
+    """When matter is squeezed across a field, the field grows with the density (Alfven).
+
+    Each case is a pair of the field and the density of the matter that carries it. The field
+    over the density does not change. Approximate: the seep makes up about one part in the
+    Reynolds number.
+    """
+    (field_a, density_a), (field_b, density_b) = before, after
+    return agrees(field_a / density_a, field_b / density_b)
+
+
+@law
+def pressure_balance(inside_pressure, inside_field, outside_field):
+    """In a long column held by a field along it, pressure plus field pressure is the same.
+
+    The field must not change along the column, and the plasma does not flow.
+    """
+    return agrees(inside_pressure + magnetic_pressure(inside_field), magnetic_pressure(outside_field))
+
+
+def alpha_energy():
+    """The energy of the helium nucleus from deuterium and tritium, from their masses.
+
+    The neutron takes the rest of the energy, and they share it in inverse to their mass
+    (momentum is conserved).
+    """
+    deuteron, triton = _isotopes.isotope(H, 2).mass, _isotopes.isotope(H, 3).mass
+    helium, neutron = _isotopes.isotope(He, 4).mass, _particles.neutron.mass
+    freed = (deuteron + triton - helium - neutron) * _constants.speed_of_light**2
+    return freed * neutron / (neutron + helium)
+
+
+def ignition_product(temperature, reactivity):
+    """The density times confinement time that a deuterium-tritium plasma needs to ignite.
+
+    A fifth of the energy of each reaction heats the plasma (the helium nuclei), and the rest
+    escapes with the neutrons. Half the ions are deuterium and half tritium, and the heat of
+    the plasma is 3 n k T for ions and electrons together. `temperature` is an energy.
+    """
+    return 12 * temperature / (reactivity * alpha_energy())
+
+
+def _table_of_reactivities(ignites, density, temperature, confinement, reactivity):
+    """The temperature is between 1 and 100 keV, where the reactivity table reaches."""
+    return quantity("1 keV") <= temperature <= quantity("100 keV")
+
+
+@law(when=_table_of_reactivities)
+def lawson_criterion(ignites, density, temperature, confinement, reactivity):
+    """A deuterium-tritium plasma ignites exactly when n T tau is at least 12 T^2 / (<sigma v> E).
+
+    E is the energy of the helium nucleus. Approximate: light given off by the electrons is left
+    out, and it would make the condition harder to meet.
+    """
+    needed = ignition_product(temperature, reactivity) * temperature
+    return ignites == (density * temperature * confinement >= needed)

@@ -117,10 +117,8 @@ def _spiral_in(radius):
     formula sends out power. It loses 1/200 of its energy in the time that takes, and settles in
     the closer orbit that has the energy it still has. The times add up.
     """
-    pull = _constants.coulomb * _e**2
+    pull, stop, time = _constants.coulomb * _e**2, radius / 100, quantity("0 s")
     energy = -pull / (2 * radius)
-    stop = radius / 100
-    time = quantity("0 s")
     while radius > stop:
         acceleration = pull / (_electron * radius**2)
         power = larmor_power(_e, acceleration)
@@ -317,8 +315,8 @@ def a_classical_atom_falls_in_16_picoseconds():
 def a_ring_of_electrons_radiates_2_9_gev_a_turn_at_100_gev():
     """CERN-PH-EP/2004-030, section 2.1: LEP lost 2.9 GeV a turn at 100 GeV, in a ring of 3026 m.
 
-    That number was worked out with this same formula, and is not a measured loss. The check
-    here is that Lienard's power over one turn gives the same loss as the closed form.
+    That number was worked out with this formula, and is not a measured loss. Lienard's power
+    over one turn must give the same loss as the closed form.
     """
     electron_ = _particles.electron.mass
     lost = energy_lost_per_turn(_e, 100 * _GEV, electron_, _ring)
@@ -333,8 +331,8 @@ def a_ring_of_electrons_radiates_2_9_gev_a_turn_at_100_gev():
 def a_shaken_electron_scatters_the_thomson_area():
     """CODATA 2022 lists 6.6524587051(62)e-29 m^2, which it works out from the electron radius.
 
-    Light of any colour and strength gives the same area. For hard light it is too large:
-    `photon_scattering` has the smaller area of Klein and Nishina.
+    Any colour and strength gives the same area. For hard light that is too large: see the
+    smaller area of Klein and Nishina in `photon_scattering`.
     """
     here = thomson_area_from_radiation(quantity("100 V/m"), quantity("500 nm"))
     other = thomson_area_from_radiation(quantity("3 V/m"), quantity("2 um"))
