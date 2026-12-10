@@ -9,6 +9,9 @@ Very approximate: electrons do not push each other, and all links are alike. It 
 which states lie lower and which are equal, and poor for energies.
 """
 
+from fractions import Fraction
+from itertools import pairwise
+
 from chemlean import *
 
 _matrices = use("matrices")
@@ -64,15 +67,15 @@ def are_levels(rows, levels):
     )
 
 
-def levels(rows):
+def levels_of(rows):
     """Every level of a table of whole steps, lowest first. Use it where no formula is known.
 
     A whole level comes out exactly, and any other with a bound of 2^-40.
     """
     size = len(rows)
-    if any(entry != int(entry.value) for row in rows for entry in row):
+    if any(not isinstance(x, int | Fraction) or x.denominator != 1 for row in rows for x in row):
         raise ChemError("only a table of whole numbers can be solved in this way")
-    table = [[int(entry.value) for entry in row] for row in rows]
+    table = [[int(x) for x in row] for row in rows]
     if any(table[i][j] != table[j][i] for i in range(size) for j in range(i)):
         raise ChemError("a step must be as likely back as forth, so the table must be symmetric")
     polynomial = _polynomial(table)
@@ -109,7 +112,7 @@ def _below(polynomial, value):
         for i in range(1, end + 1):
             moved[i] += value * moved[i - 1]
     signs = [x > 0 for x in moved if x != 0]
-    above = sum(a != b for a, b in zip(signs, signs[1:], strict=False))
+    above = sum(a != b for a, b in pairwise(signs))
     at = next(i for i, x in enumerate(reversed(moved)) if x != 0)
     size = len(polynomial) - 1
     return size - above - at, size - above
@@ -197,8 +200,8 @@ def counting_roots_gives_the_same_levels():
     return all(
         agrees(one, other, within=exact("1e-9"))
         for rows, known in tables
-        for one, other in zip(levels(rows), known, strict=True)
-    ) and levels(ring(6)) == [-2, -1, -1, 1, 1, 2]
+        for one, other in zip(levels_of(rows), known, strict=True)
+    ) and levels_of(ring(6)) == [-2, -1, -1, 1, 1, 2]
 
 
 @theorem

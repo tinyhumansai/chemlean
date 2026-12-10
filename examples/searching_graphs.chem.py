@@ -39,7 +39,7 @@ def _grow(count, graphs):
 
 def _numbers(count, links):
     """What the guesses may speak of. The unit of energy is one step from atom to atom."""
-    levels = _electrons.levels(_electrons.linked(count, links))
+    levels = _electrons.levels_of(_electrons.linked(count, links))
     return {
         "atoms": count,
         "links": len(links),
@@ -47,7 +47,11 @@ def _numbers(count, links):
         # How far all electrons lie below atoms on their own, with one electron for each atom.
         "energy": -_electrons.total_energy(levels, count),
         # How far the middle of the levels is from zero, where a lone electron would be.
-        "middle": max(abs(levels[(count - 1) // 2]), abs(levels[count // 2])),
+        "middle": max(
+            # Where the bounds of the two overlap, the one that reaches higher holds the maximum.
+            (abs(levels[(count - 1) // 2]), abs(levels[count // 2])),
+            key=lambda level: level.most,
+        ),
     }
 
 
