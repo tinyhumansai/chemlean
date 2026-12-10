@@ -245,6 +245,7 @@ def thermal_motion(count, lit=False):
 
 
 def _chain_that_closes(count, lit=False):
+    """The chain has an even number of atoms, from 4 to 16."""
     return isinstance(count, int) and 4 <= count <= 16 and count % 2 == 0
 
 

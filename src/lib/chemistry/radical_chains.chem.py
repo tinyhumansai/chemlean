@@ -137,7 +137,7 @@ def light_and_meeting_make_and_end_two_radicals_and_chlorine_gives_two_atoms():
     return (
         _electrons_alone(split.reactants) == 0
         and _electrons_alone(split.products) == 2
-        and met.products == ethane + 0 * chlorine
+        and dict(met.products.amounts) == {ethane: 1}
         and _electrons_alone(met.reactants) == 2
         and _electrons_alone(met.products) == 0
     )
@@ -214,9 +214,7 @@ def chlorine_takes_a_hydrogen_a_little_uphill_and_each_chain_turn_gives_off_heat
     Cl -107.6, Br -100.2, I -86.7. A turn of the chain gives out 431.9 (F), 99.7 (Cl), 27.1 (Br),
     and takes in 54.3 (I).
     """
-    first = {s: first_step_heat(s) for s in "FClBrI" if False} or {
-        s: first_step_heat(s) for s in ("F", "Cl", "Br", "I")
-    }
+    first = {s: first_step_heat(s) for s in ("F", "Cl", "Br", "I")}
     second = {s: second_step_heat(s) for s in first}
     turn = {s: first[s] + second[s] for s in first}
     kj = quantity("1 kJ/mol")
