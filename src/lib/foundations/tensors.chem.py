@@ -58,12 +58,15 @@ class Table:
         return Table(self.sizes, [x >> 1 for x in self.entries])
 
     def part(self, *ranges):
-        """The block with each index in the given range, as a table of its own."""
-        starts = [range(size)[some].start for size, some in zip(self.sizes, ranges, strict=True)]
-        sizes = [len(range(size)[some]) for size, some in zip(self.sizes, ranges, strict=True)]
+        """The entries with each index in the given slice, as a table of its own."""
+        kept = [range(size)[some] for size, some in zip(self.sizes, ranges, strict=True)]
+        if any(some.step < 1 for some in kept):
+            raise ChemError("a part of a table takes its entries from low to high")
         strides = _strides(self.sizes)
-        base = sum(map(int.__mul__, starts, strides))
-        return Table(sizes, _picked(self.entries, base, sizes, strides))
+        base = sum(some.start * stride for some, stride in zip(kept, strides, strict=True))
+        apart = [some.step * stride for some, stride in zip(kept, strides, strict=True)]
+        sizes = [len(some) for some in kept]
+        return Table(sizes, _picked(self.entries, base, sizes, apart))
 
 
 def _strides(sizes):

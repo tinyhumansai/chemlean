@@ -124,7 +124,8 @@ class Orbitals:
         kept = [pair[p][q] for p in rest for q in rest if q <= p]
         self.push = [[push[x][y] >> _BITS - _SMALL for y in kept] for x in kept]
         self.pair = [row[: self.count] for row in pair[: self.count]]
-        self.off = (alone + 3 * inner * off >> _BITS - _SMALL) + 2
+        # `single` is off by the first of these, and `push` by the second, also if `inner` is 0.
+        self.off = (max(alone + 3 * inner * off, off) >> _BITS - _SMALL) + 2
 
 
 class Mixture:
