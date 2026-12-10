@@ -1,3 +1,4 @@
+import ast
 from pathlib import Path
 from textwrap import dedent
 
@@ -5,6 +6,7 @@ import pytest
 
 from chemlean.checker import check, check_file, run
 from chemlean.cli import main
+from chemlean.exactness import without_floats
 
 EXAMPLES = Path(__file__).parent.parent / "examples"
 HEADER = "from chemlean import *\n"
@@ -252,3 +254,16 @@ def test_each_example_starts_from_its_main(path: Path, capsys: pytest.CaptureFix
     assert capsys.readouterr().out == ""
     assert run(result) == []
     assert capsys.readouterr().out
+
+
+def test_asking_for_none_does_not_look_through_a_list() -> None:
+    """It ran for every number in a long table, in the middle of the busiest loops."""
+    assert "__comparable__" not in ast.unparse(without_floats(ast.parse("x is None").body[0]))
+    assert "__comparable__" in ast.unparse(without_floats(ast.parse("x is y").body[0]))
+    assert problems("import math\nassert (math.pi is None) == False") == []
+
+
+def test_floats_deep_in_a_collection_are_still_found() -> None:
+    for held in ("[1, [2, (3, math.pi)]]", "{1: [math.pi]}", "{math.pi: 1}", "[None, math.pi]"):
+        [(_, message)] = problems(f"import math\nassert {held} != 1")
+        assert "is a rounded float, so it cannot be compared" in message
