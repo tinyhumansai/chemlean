@@ -30,7 +30,7 @@ def power_from_shape(shape, at):
     middle = (xx + yy + zz) / 3
     squares = (xx - middle) ** 2 + (yy - middle) ** 2 + (zz - middle) ** 2
     squares = squares + 2 * (xy**2 + xz**2 + yz**2)
-    return _gravity * squares / (5 * _c**5)
+    return _gravity * squares.value / (5 * _c**5)
 
 
 def circle_power(mass_a, mass_b, distance):

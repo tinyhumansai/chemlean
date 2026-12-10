@@ -98,7 +98,7 @@ def _inverse(table):
 def _slope(x, *by):
     """A slope of one entry of the metric. Plain numbers in it are the same everywhere."""
     if hasattr(x, "order"):
-        return _calculus.derivative(x, *by)
+        return _calculus.derivative(x, *by).value
     return exact(0) if by else exact(1) * x
 
 
