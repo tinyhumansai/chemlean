@@ -96,12 +96,16 @@ def bond_order(rows, electrons, a, b):
 
 @law
 def aromatic(count):
-    """A ring with one electron for each atom beats the open chain if it has 4 k + 2 (Huckel).
+    """A ring with one electron for each atom is special if it has 4 k + 2 of them (Huckel).
 
-    The rule is for flat rings. Large ones bend or let their bonds alternate instead.
+    Its electrons then lie lower than in an endless chain, where each has -4 / pi, and they fill
+    their levels. Otherwise they lie higher, and the top two levels are only half full. The rule
+    is for flat rings. Large ones bend, or their bonds alternate.
     """
-    closed = total_energy(ring_levels(count), count) < total_energy(chain_levels(count), count)
-    return closed == (count % 4 == 2)
+    levels = ring_levels(count)
+    low = total_energy(levels, count) < -4 * count / pi
+    full = not agrees(gap(levels, count - 1), 0) if count % 4 == 0 else gap(levels, count) > 0
+    return low == full == (count % 4 == 2)
 
 
 @theorem
@@ -123,7 +127,7 @@ def six_is_special():
 
 @theorem
 def the_rule_of_huckel_holds_for_even_rings():
-    """6, 10, and 14 atoms gain by closing the ring, and 4, 8, and 12 lose."""
+    """Rings of 6, 10, and 14 atoms are special, and those of 4, 8, and 12 are not."""
     return all(aromatic(n) for n in range(4, 16, 2))
 
 
@@ -150,7 +154,7 @@ def all_bonds_in_benzene_are_alike():
 
 @theorem
 def longer_chains_absorb_redder_light():
-    """Short ones need ultraviolet. With 22 atoms, as in carotene, blue is enough: carrots."""
+    """The gap shrinks with the length. Carotene has 22 such atoms, and takes in blue light."""
     gaps = [gap(chain_levels(n), n) for n in (2, 4, 6, 10, 22)]
     return all(gaps[i + 1] < gaps[i] for i in range(4)) and agrees(gaps[0], 2)
 
