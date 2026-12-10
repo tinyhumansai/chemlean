@@ -82,22 +82,25 @@ def eigenvalues(rho):
 
 
 def entropy(rho):
-    """The von Neumann entropy of a qubit, -k Tr(rho ln rho), as `statistical_mechanics` counts it."""
-    chances = eigenvalues(rho)
-    if any(not _exactly_zero(p) and not p.error and p.value == 0 for p in chances):
-        raise ChemError("an eigenvalue is zero; write the state with exact numbers")
-    if any(p.error and p.value <= p.error for p in chances):
-        raise ChemError("cannot tell if an eigenvalue is zero; write the state with exact numbers")
-    return _statistical.entropy([p for p in chances if not _exactly_zero(p)])
+    """The von Neumann entropy of a qubit, -k Tr(rho ln rho), as `statistical_mechanics` counts it.
+
+    An eigenvalue that is exactly zero adds nothing. One that might be zero or negative, within
+    its error, is refused: write the state with exact numbers.
+    """
+    kept = []
+    for chance in eigenvalues(rho):
+        if _exactly_zero(chance):
+            continue
+        if not chance.value > chance.error:
+            raise ChemError("an eigenvalue may be zero or negative; write the state exactly")
+        kept.append(chance)
+    return _statistical.entropy(kept)
 
 
 def keep_first(rho):
     """The state of the first of two qubits alone: sum over the second (the partial trace)."""
     return _Matrix(
-        [rho.rows[2 * i + k][2 * j + k] for k in (0, 1)].__class__(
-            sum(rho.rows[2 * i + k][2 * j + k] for k in (0, 1)) for j in (0, 1)
-        )
-        for i in (0, 1)
+        [sum(rho.rows[2 * i + k][2 * j + k] for k in (0, 1)) for j in (0, 1)] for i in (0, 1)
     )
 
 
@@ -199,8 +202,9 @@ def visibility(joint):
 
 def distinguishability(joint):
     """How well the recorder tells the paths apart: the trace distance of its two states."""
-    quarter = [[joint.rows[2 * a + i][2 * b + j] for j in (0, 1)] for i in (0, 1) for a, b in ((0, 0),)]
-    first = _Matrix(quarter[0:1] + quarter[1:2]) * 2
-    second = _Matrix([[joint.rows[2 + i][2 + j] * 2 for j in (0, 1)] for i in (0, 1)])
-    one, two = bloch(first), bloch(second)
-    return sqrt(sum((p - q) ** 2 for p, q in zip(one, two, strict=True))) / 2
+    states = [
+        _Matrix([joint.rows[2 * path + i][2 * path + j] * 2 for j in (0, 1)] for i in (0, 1))
+        for path in (0, 1)
+    ]
+    first, second = (bloch(rho) for rho in states)
+    return sqrt(sum((p - q) ** 2 for p, q in zip(first, second, strict=True))) / 2
