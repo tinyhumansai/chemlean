@@ -204,6 +204,8 @@ Functions that take a substance or mixture also take a formula or drawing, as in
 | `sample(chances, n, seed)` | `n` random outcomes, the same every time for one seed |
 | `world(tick)` | an empty world with a clock, which ticks in 1 ms unless told otherwise |
 | `@rule`, `@rule(reverses=True)` | says how fast things in a world change |
+| `@question(holds=claims, fails=claims)` | lists cases that judge the guesses of a search, once it gives the known answers |
+| `record(question, file)` | keeps every guess of a search, and what became of it |
 | `use(name)` | checks another program and returns what it defines |
 
 A reaction also has `.reactants`, `.products`, and `.reverse()`.
@@ -395,6 +397,20 @@ If a case is further off than `within`, the program stops with an error. Afterwa
 
 `within` is not added to the error of an answer. It was seen in the cases tried and is not a
 guarantee for others, so a claim that uses a reduction says that it rests on one.
+
+## Searching
+
+A program can look for laws that nobody told it. `@question` lists the cases that decide, and
+`record` keeps each guess with its fate:
+
+```python
+tried = record(hydrocarbons, "hydrocarbons.jsonl")
+tried.try_claim("hydrogen <= 2 * carbon + 2")
+```
+
+A guess is text that compares two sums of products, and can never run code. It is `rejected` with the
+case that breaks it, `undecided` if bounds overlap, or `holds` in the cases listed.
+[Records of a search](records.md) specifies all of this.
 
 ## Worlds
 

@@ -1,0 +1,129 @@
+# Records of a search
+
+- **Status:** Implemented
+
+A program that looks for something makes many guesses. Most are wrong, some cannot be decided, and the
+few that are left may be known for a century. This page specifies how Chemlean keeps all of them:
+`@question` says what the guesses are about and judges them, and `record` writes down what became of
+each. [ADR 14](../adr/0014-keep-every-guess-and-believe-none.md) says why it works this way.
+
+```python
+from chemlean import *
+
+
+@question(holds=["hydrogen <= 4 * carbon"], fails=["hydrogen >= 2 * carbon"])
+def hydrocarbons():
+    """How many hydrogen atoms can carbon atoms hold?"""
+    known = {"methane": methane, "ethane": ethane, "ethylene": ethylene, "benzene": benzene}
+    return {name: {"carbon": count(C, m), "hydrogen": count(H, m)} for name, m in known.items()}
+
+
+tried = record(hydrocarbons, "hydrocarbons.jsonl")
+
+
+@main
+def guess():
+    print(tried.try_claim("hydrogen <= 2 * carbon"))
+    print(tried.try_claim("hydrogen <= 2 * carbon + 2"))
+    print(tried)
+```
+
+It prints:
+
+```text
+hydrogen <= 2 * carbon: rejected by methane, where carbon = 1, hydrogen = 4
+hydrogen <= 2 + 2 * carbon: holds in all 4 cases
+2 claims tried: 1 rejected, 0 undecided, 1 holds
+```
+
+[`searching_graphs`](../../examples/searching_graphs.chem.py) is a complete search. It makes 125 guesses
+about flat carbon molecules, and 33 are left.
+
+## Claims
+
+A guess is text, such as `energy**2 <= 2 * atoms * links`. It holds names, whole numbers, `+`, `-`, `*`,
+`/` by a number, powers from 0 to 12, and one of `<=`, `<`, `>=`, `>`, and `==`. Anything else is an
+error, and nothing in it is ever run. So guesses may come from other programs or from language models.
+
+- Each claim has one way to be written, and is counted once. `b >= a` becomes `a <= b`.
+- Dividing by a name is refused, since it could be zero or negative. Multiply both sides by it.
+- A claim has at most 500 characters, 200 products, and numbers of 512 bits, also once its brackets are
+  multiplied out. So a short text cannot ask for endless work.
+
+## Questions
+
+`@question` marks a function that returns the cases. Each has a name and the same numbers as the others,
+with the same units. The docstring is required, and asks the question.
+
+`holds` and `fails` are claims whose answer is known, at least one each. If one does not come out as
+known, the question is an error. A judge that has never said both yes and no shows nothing.
+
+`question.judge(claim)` gives a verdict with a `.fate`, the `.case` that decided it, and `.why`:
+
+| Fate | Means |
+| --- | --- |
+| `rejected` | it is false in this case, or its units do not fit |
+| `undecided` | no case breaks it, but in this one the bounds of the two sides overlap |
+| `holds` | it is true in every case listed, which is not a proof for others |
+
+`question.shuffled(seed)` is the same question with each number dealt out again among the cases. What
+holds there too says something about the numbers one by one, and nothing about how they go together.
+
+## Records
+
+`record(question, "name.jsonl")` opens a file beside the program, and makes it once something is tried.
+
+- `try_claim(claim)` judges a claim, and writes down its fate unless the file says it already.
+- `record[claim]` is what is known about a claim, with its `.verdict` and `.notes`.
+- `print(record)` says how many were tried, and what became of them. Quote this with any result.
+- `missed` lists claims that the question knows to hold and the search never tried.
+- `note(claim, kind, ...)` adds what someone found out. Only a claim that holds can have one:
+
+| Kind | Must tell | Means |
+| --- | --- | --- |
+| `"known"` | `where` | it was known already |
+| `"not found"` | `where`, `on` | we looked in these places on this day, and did not find it |
+| `"survived"` | `attempt` | someone tried to break it, and how hard |
+| `"confirmed"` | `by`, `how` | someone else found the same |
+
+There is no word for "new". A program cannot know that.
+
+**The file is never believed.** Each claim in it is judged again when it is opened, beginning with the
+case that broke it. If the file says something else, the program has a problem at the line that opened
+it, and does not start:
+
+```text
+search.chem.py:8: error: the record sums.jsonl is wrong: total <= 2 * count is recorded as 'holds', but now it is rejected by up to 4, where count = 4, total = 10; take out that line, or try the claim again
+```
+
+This also happens when a new case breaks a claim that used to hold. Trying it again above `@main` adds a
+line that corrects the record, and keeps the old one. Notes cannot be checked by a program, so they are
+only as good as whoever wrote them.
+
+**The file** has one JSON object on each line. Two records are joined by joining their files, so many
+machines can search at once. The last line about the fate of a claim counts.
+
+```json
+{"question": "sums", "claim": "total <= 2 * count", "fate": "rejected", "case": "up to 4"}
+{"question": "sums", "claim": "2 * total == count + count**2", "fate": "holds"}
+{"question": "sums", "claim": "2 * total == count + count**2", "note": "known", "where": "school"}
+```
+
+`chemlean --records FILE...` prints the claims that were not rejected, and those that were missed.
+
+A theorem that asks a question or looks at a record rests on whatever the numbers in its cases rest on,
+such as measurements.
+
+## Limits
+
+- It does not guess. A program writes its own guesses, in any way it likes.
+- A claim cannot have conditions, roots, or words such as "if". Put what is needed into the cases, as a
+  number, or ask about fewer cases.
+- Two equal claims can still be written in two ways if they need a step of thought, such as `a <= b` and
+  `a**3 <= b**3`. They are then counted twice.
+- An equation between numbers that are not exact can be rejected, and is otherwise undecided. It never holds.
+- If a name appears twice in a claim and is not exact, the bounds may come out wider than they need to be. A
+  claim can then be undecided for no good reason, but never wrongly decided.
+- Every case is worked out when the program is checked, and nothing stops one that takes too long.
+- Whether the cases are the right ones is for a person to say. A claim that holds for 48 small graphs broke on
+  the 49th, which was chosen because it is famous for that.

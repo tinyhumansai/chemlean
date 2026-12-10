@@ -38,7 +38,10 @@ def test_every_program_is_found() -> None:
     [(bool(fails), source) for _, fails, source in PROGRAMS],
     ids=[title for title, _, _ in PROGRAMS],
 )
-def test_the_programs_to_learn_from_pass_or_fail_as_marked(fails: bool, source: str) -> None:
+def test_the_programs_to_learn_from_pass_or_fail_as_marked(
+    fails: bool, source: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)  # One of them keeps a record beside itself.
     result = check(source)
     problems = result.problems or run(result)
     assert bool(problems) is fails, problems

@@ -469,6 +469,8 @@ reaction really happens. An
 explains why, and the [roadmap](https://github.com/tinyhumansai/chemlean/blob/main/ROADMAP.md) has
 what is missing.
 
+A program can also [search for laws](https://github.com/tinyhumansai/chemlean/blob/main/docs/learn.md#search-and-keep-every-guess), and keep every guess with the case that broke it.
+
 ## Use it with an agent
 
 The whole language fits on one page, which is published as plain text at

@@ -289,6 +289,44 @@ def a_ball_at_a_third_of_the_speed_of_light():
 
 Try `100 km/s`, which is slow enough. For the fast ball, use `relativity`, the deeper theory.
 
+## Search, and keep every guess
+
+To look for something nobody told you, let a program guess. Guesses are cheap, so what counts is a
+strict judge and a list of everything that was tried:
+
+```python
+from chemlean import *
+
+
+@question(holds=["hydrogen <= 4 * carbon"], fails=["hydrogen >= 2 * carbon"])
+def hydrocarbons():
+    """How many hydrogen atoms can carbon atoms hold?"""
+    known = {"methane": methane, "ethane": ethane, "ethylene": ethylene, "benzene": benzene}
+    return {name: {"carbon": count(C, m), "hydrogen": count(H, m)} for name, m in known.items()}
+
+
+tried = record(hydrocarbons, "hydrocarbons.jsonl")
+
+
+@main
+def guess():
+    for a in range(1, 5):
+        for b in range(3):
+            tried.try_claim(f"hydrogen <= {a} * carbon + {b}")
+    print(tried)
+    print(tried["hydrogen <= 2 * carbon + 1"])
+    print(tried["hydrogen <= 2 * carbon + 2"])
+```
+
+A question lists cases. One case that breaks a guess is enough to reject it, and is kept as the
+reason. What is left was true four times, which is no proof. Add `propane` to the cases, and see which
+guesses survive.
+
+The guesses and their fates are in `hydrocarbons.jsonl`, beside the program. They are judged again
+each time the file is read, so nobody can write a false one into it.
+[Records of a search](specs/records.md) has the details, and
+[an example](../examples/searching_graphs.chem.py) searches for laws about flat molecules.
+
 ## Where next
 
 - Read [the language reference](specs/language.md). It is one page.
