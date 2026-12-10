@@ -18,7 +18,9 @@ def test_tully_fisher_constant_is_measured_so_the_factor_of_three_is_only_ruled_
     assert g.tully_fisher(mass, speed)
     assert not g.tully_fisher(10 * mass, speed)
     with pytest.raises(ChemError, match="bounds overlap"):
-        g.tully_fisher_constant * speed**4 / 3 < mass < 3 * g.tully_fisher_constant * speed**4
+        assert (
+            g.tully_fisher_constant * speed**4 / 3 < mass < 3 * g.tully_fisher_constant * speed**4
+        )
 
 
 @pytest.mark.parametrize("speed", ["49 km/s", "30 km/s", "-100 km/s"])
