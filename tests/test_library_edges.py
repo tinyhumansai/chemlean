@@ -6,20 +6,24 @@ import pytest
 
 from chemlean import ChemError, agrees, exact, log, quantity, thing, use
 
-CURVED = use("curved_spacetime")
-GRAVITY = use("orbits").sun.pull
+
+def _setting() -> tuple[Any, Any]:
+    """The program and the Sun's pull, loaded when a test runs so that `conftest` sees the checks."""
+    return use("curved_spacetime"), use("orbits").sun.pull
 
 
 def _path(rounds: str, eccentricity: str) -> object:
-    radius = CURVED.schwarzschild_radius(GRAVITY)
+    curved, gravity = _setting()
+    radius = curved.schwarzschild_radius(gravity)
     return thing("a path", half_length=exact(rounds) * radius, eccentricity=exact(eccentricity))
 
 
 def test_geodesic_turns_with_different_step_counts_agree_in_strong_gravity() -> None:
     """The sum over steps leaves out a quadrature error, which the bound must include."""
+    curved, gravity = _setting()
     path = _path("5", "1/2")
-    coarse = CURVED.turn_from_geodesic(GRAVITY, path, 24)
-    fine = CURVED.turn_from_geodesic(GRAVITY, path, 96)
+    coarse = curved.turn_from_geodesic(gravity, path, 24)
+    fine = curved.turn_from_geodesic(gravity, path, 96)
     assert agrees(coarse, fine)
     # The two differ by about 2e-20 here, so a bound of rounding size would not do.
     assert abs(coarse.value - fine.value) > 10**-22
@@ -27,8 +31,9 @@ def test_geodesic_turns_with_different_step_counts_agree_in_strong_gravity() -> 
 
 
 def test_geodesic_turn_of_a_circle_has_no_quadrature_error() -> None:
+    curved, gravity = _setting()
     circle = _path("50", "0")
-    assert CURVED.turn_from_geodesic(GRAVITY, circle, 4).error < exact("1e-30")
+    assert curved.turn_from_geodesic(gravity, circle, 4).error < exact("1e-30")
 
 
 @pytest.mark.parametrize(("rounds", "eccentricity"), [("2", "1/2"), ("2.5", "0")])
@@ -36,8 +41,9 @@ def test_geodesic_turn_refuses_a_path_its_bound_cannot_cover(
     rounds: str, eccentricity: str
 ) -> None:
     """Comes within 1 radius; and a circle at 2.5 radii stays out yet has s (2 near + far) = 1.2."""
+    curved, gravity = _setting()
     with pytest.raises(ChemError, match="too close to the mass"):
-        CURVED.turn_from_geodesic(GRAVITY, _path(rounds, eccentricity))
+        curved.turn_from_geodesic(gravity, _path(rounds, eccentricity))
 
 
 def test_single_slit_brightness_straight_ahead_is_one() -> None:
