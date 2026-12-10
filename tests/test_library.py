@@ -228,3 +228,59 @@ def test_a_search_for_arrangements_explains_what_is_wrong() -> None:
         correlation.Mixture(found, (2, 0), exact(1), start=((0, 0), ()))
     with pytest.raises(ChemError, match="use a larger cutoff"):
         correlation.Mixture(found, (1, 1), exact("1e-6"), limit=1)
+
+
+def test_coupled_clusters_agree_with_an_independent_program() -> None:
+    """One and two electrons at a time, and then three, as computed once with PySCF 2.15."""
+    orbitals, clusters = use("molecular_orbitals"), use("coupled_clusters")
+    for molecule, pairs, triples in (
+        (orbitals.in_pairs(N, N, exact("2.074353")), "-107.6486464", "-0.00171271"),
+        (orbitals.water("104.478", exact("1.80998")), "-75.0123908", "-0.00006749"),
+    ):
+        found = clusters.Clusters(molecule)
+        assert abs(found.energy - exact(pairs)) < exact("3e-7")
+        assert abs(found.triples() - exact(triples)) < exact("1e-8")
+
+
+def test_coupled_clusters_explain_what_they_cannot_do() -> None:
+    orbitals, clusters = use("molecular_orbitals"), use("coupled_clusters")
+    hydrogen = orbitals.in_pairs(H, H, exact("1.4"))
+    with pytest.raises(ChemError, match="electrons that are all in pairs"):
+        clusters.Clusters(orbitals.Molecule([(H, (0, 0, 0))], unpaired=1))
+    with pytest.raises(ChemError, match="empty orbitals for them"):
+        clusters.Clusters(orbitals.Molecule([(He, (0, 0, 0))]))
+    with pytest.raises(ChemError, match="not solved after 1 rounds"):
+        clusters.Clusters(hydrogen, rounds=1)
+
+
+def test_mirrors_copy_integrals_without_changing_them(monkeypatch: pytest.MonkeyPatch) -> None:
+    """With p and d functions, which may change their sign in a mirror."""
+    orbitals = use("molecular_orbitals")
+    table = type(orbitals.in_pairs(H, H, exact("1.4")).integrals)
+    places = [(1, 0, exact("0.3")), (-1, 0, exact("0.3")), (0, exact("0.5"), exact("-1.2"))]
+    shells = [s for place in places for s in orbitals.brought(O, place, rich=True)[2:]]
+    copied, mirrors = table(shells, []), table._mirrors
+    assert len(mirrors(copied)) == 2
+    monkeypatch.setattr(table, "_mirrors", lambda self: mirrors(self)[:1])
+    direct = table(shells, [])
+    for row, other in zip(copied.pushes, direct.pushes, strict=True):
+        assert all(abs(x - y) <= 2 * copied.off for x, y in zip(row, other, strict=True))
+
+
+def test_sums_over_indices_explain_what_is_wrong() -> None:
+    tensors = use("tensors")
+    table = tensors.Table((2, 3), [tensors.ONE] * 6)
+    with pytest.raises(ChemError, match="do not fill"):
+        tensors.Table((2, 3), [0] * 5)
+    with pytest.raises(ChemError, match="cannot be added"):
+        table + tensors.sums("ij -> ji", table)
+    with pytest.raises(ChemError, match="does not name the 2 indices"):
+        tensors.sums("ijk -> kji", table)
+    with pytest.raises(ChemError, match="'k' has two sizes"):
+        tensors.sums("ik, kj -> ij", table, table)
+    with pytest.raises(ChemError, match="must keep the indices that it names once"):
+        tensors.sums("ik, jk -> ik", table, table)
+    with pytest.raises(ChemError, match="too large to multiply"):
+        tensors.sums("ik, jk -> ij", table.times(128), table)
+    with pytest.raises(ChemError, match=r"2\^7 or more"):
+        tensors.sums("ik, jk -> ij", table.times(100), tensors.sums("ji -> ij", table))

@@ -153,6 +153,18 @@ atoms = 2 * orbitals.alone(N, unpaired=3)
 assert atoms - mixture.energy > 3 * (atoms - nitrogen.energy)
 ```
 
+In benzene the electrons can be arranged in 24 million billion ways, so listing them is hopeless. But
+most are several separate events at once, and coupled clusters only need to know each event:
+
+```python
+clusters = use("coupled_clusters")
+solved = clusters.Clusters(nitrogen)
+assert abs(clusters.estimate(solved) - mixture.energy) < exact("0.003")
+```
+
+[`examples/benzene.chem.py`](https://github.com/tinyhumansai/chemlean/blob/main/examples/benzene.chem.py) does this for benzene in
+about half a minute, and finds how much stronger it is than its bonds.
+
 Let go of two nuclei, and their electrons pull them into a bond that swings. Nothing about the bond
 goes in, and heavy hydrogen comes out slower by the measured factor:
 
