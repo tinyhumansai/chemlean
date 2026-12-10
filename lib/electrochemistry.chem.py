@@ -24,7 +24,7 @@ def cell_gibbs_change(electrons, voltage):
 
 @theorem
 def two_moles_of_electrons_plate_a_mole_of_copper():
-    return electrolysis("Cu", quantity("63.546 g"), 2 * quantity("1 mol") * _faraday, 2)
+    return electrolysis(Cu, quantity("63.546 g"), 2 * quantity("1 mol") * _faraday, 2)
 
 
 @theorem

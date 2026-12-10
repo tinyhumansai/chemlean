@@ -39,7 +39,7 @@ def test_a_program_beside_the_caller_comes_first(tmp_path: Path) -> None:
 
 
 def test_use_explains_failure(tmp_path: Path) -> None:
-    (tmp_path / "bad.chem.py").write_text(HEADER + "species('Xx')\n")
+    (tmp_path / "bad.chem.py").write_text(HEADER + "Xx\n")
     (tmp_path / "a.chem.py").write_text(HEADER + "use('b')\n")
     (tmp_path / "b.chem.py").write_text(HEADER + "use('a')\n")
     program = tmp_path / "main.chem.py"
@@ -47,7 +47,7 @@ def test_use_explains_failure(tmp_path: Path) -> None:
     program.write_text(HEADER + "use('bad')\n")
     [problem] = check_file(program).problems
     assert problem.line == 2
-    assert "bad.chem.py:2: unknown element 'Xx'" in problem.message
+    assert "bad.chem.py:2: NameError: name 'Xx' is not defined" in problem.message
 
     program.write_text(HEADER + "use('a')\n")
     [problem] = check_file(program).problems

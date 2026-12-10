@@ -8,14 +8,14 @@ _STANDARD = quantity("1 mol/L")
 def reaction_quotient(r, concentrations):
     """Products over reactants, each raised to its coefficient.
 
-    `concentrations` maps each species, as written, to its concentration. Leave pure
+    `concentrations` maps each species to its concentration. Leave pure
     solids, pure liquids, and solvents out of the reaction you pass in.
     """
 
     def side(contents):
         result = exact(1)
         for s, n in contents.amounts.items():
-            result = (concentrations[str(s)] / _STANDARD) ** n * result
+            result = (concentrations[s] / _STANDARD) ** n * result
         return result
 
     return side(r.products) / side(r.reactants)
@@ -36,8 +36,9 @@ def moves_forward(r, concentrations, constant):
     return reaction_quotient(r, concentrations) < constant
 
 
-_split = reaction("N2O4 -> 2 NO2")
-_mixture = {"N2O4": quantity("0.5 mol/L"), "NO2": quantity("0.1 mol/L")}
+_pair, _single = molecule(N * 2 + O * 4), molecule(N + O * 2)
+_split = reaction(_pair >> 2 * _single)
+_mixture = {_pair: quantity("0.5 mol/L"), _single: quantity("0.1 mol/L")}
 
 
 @theorem

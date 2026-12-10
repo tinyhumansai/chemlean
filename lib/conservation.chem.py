@@ -25,8 +25,9 @@ def mass_is_conserved(r):
     return mass(r.reactants) == mass(r.products)
 
 
-_burn = reaction("CH4 + 2 O2 -> CO2 + 2 H2O")
-_lopsided = mixture("H2") >> mixture("H2O")
+_hydrogen, _oxygen, _water = molecule(H * 2), molecule(O * 2), molecule(H * 2 + O)
+_burn = reaction(molecule(C + H * 4) + 2 * _oxygen >> molecule(C + O * 2) + 2 * _water)
+_lopsided = _hydrogen >> _water
 
 
 @theorem
@@ -41,4 +42,4 @@ def atoms_cannot_appear():
 
 @theorem
 def charge_cannot_appear():
-    return not charge_is_conserved(species("Fe^2+") >> species("Fe^3+"))
+    return not charge_is_conserved(ion(Fe, +2) >> ion(Fe, +3))

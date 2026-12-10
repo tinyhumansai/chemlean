@@ -23,15 +23,17 @@ def particles(n):
 @law
 def definite_proportions(element, x, element_mass, total_mass):
     """A pure compound always holds each element in the same proportion by mass."""
-    atom = species(element)
-    return element_mass * mass(x) == total_mass * count(element, x) * mass(atom)
+    return element_mass * mass(x) == total_mass * count(element, x) * mass(element)
+
+
+_water = molecule(H * 2 + O)
 
 
 @theorem
 def a_mole_of_water():
-    return moles("H2O", quantity("18.015 g")) == quantity("1 mol")
+    return moles(_water, quantity("18.015 g")) == quantity("1 mol")
 
 
 @theorem
 def water_holds_oxygen():
-    return definite_proportions("O", "H2O", quantity("15.999 g"), quantity("18.015 g"))
+    return definite_proportions(O, _water, quantity("15.999 g"), quantity("18.015 g"))

@@ -33,23 +33,24 @@ def spontaneous(enthalpy_change, temperature, entropy_change):
 def reaction_enthalpy(r, formation):
     """The heat of a reaction, from the enthalpy of formation of each species (Hess's law).
 
-    `formation` maps each species, as written, to its enthalpy per mole. The values must
-    be for the phases you mean, because a species does not record its phase.
+    `formation` maps each species to its enthalpy per mole. The values must be for the phases you mean, because a species does not record its phase.
     """
 
     def side(contents):
-        return sum(n * formation[str(s)] for s, n in contents.amounts.items())
+        return sum(n * formation[s] for s, n in contents.amounts.items())
 
     return side(r.products) - side(r.reactants)
 
 
-_burn = reaction("CH4 + 2 O2 -> CO2 + 2 H2O")
+_methane, _oxygen = molecule(C + H * 4), molecule(O * 2)
+_carbon_dioxide, _water = molecule(C + O * 2), molecule(H * 2 + O)
+_burn = reaction(_methane + 2 * _oxygen >> _carbon_dioxide + 2 * _water)
 # Rounded standard values at 298.15 K, with liquid water.
 _formation = {
-    "CH4": quantity("-74.8 kJ/mol"),
-    "O2": quantity("0 kJ/mol"),
-    "CO2": quantity("-393.5 kJ/mol"),
-    "H2O": quantity("-285.8 kJ/mol"),
+    _methane: quantity("-74.8 kJ/mol"),
+    _oxygen: quantity("0 kJ/mol"),
+    _carbon_dioxide: quantity("-393.5 kJ/mol"),
+    _water: quantity("-285.8 kJ/mol"),
 }
 
 

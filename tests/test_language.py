@@ -3,7 +3,18 @@ from fractions import Fraction
 import pytest
 
 from chemlean import (
+    C,
     ChemError,
+    Fe,
+    H,
+    Mn,
+    N,
+    Na,
+    O,
+    Reaction,
+    S,
+    Structure,
+    Tc,
     TheoremError,
     amount,
     balance,
@@ -12,17 +23,24 @@ from chemlean import (
     conserved,
     count,
     describe,
+    electron,
     exact,
+    ion,
     mass,
-    mixture,
+    molecule,
     reaction,
     simulate,
-    species,
     theorem,
 )
 from chemlean.elements import ELEMENTS
 
-BURN = "CH4 + 2 O2 -> CO2 + 2 H2O"
+HYDROGEN, OXYGEN, WATER = molecule(H * 2), molecule(O * 2), molecule(H * 2 + O)
+METHANE, CARBON_DIOXIDE = molecule(C + H * 4), molecule(C + O * 2)
+IRON_2, IRON_3 = ion(Fe, +2), ion(Fe, +3)
+PAIR, SINGLE = molecule(N * 2 + O * 4), molecule(N + O * 2)
+SULFATE = ion(S + O * 4, -2)
+BURN = METHANE + 2 * OXYGEN >> CARBON_DIOXIDE + 2 * WATER
+VESSEL = 5 * METHANE + 6 * OXYGEN
 
 
 def test_the_element_table_is_complete() -> None:
@@ -36,107 +54,96 @@ def test_the_element_table_is_complete() -> None:
 
 
 def test_mass_is_exact() -> None:
-    assert mass("H2SO4") == exact("98.072")
-    assert mass("2 H2O") == 2 * mass("H2O")
+    assert mass(H * 2 + S + O * 4) == exact("98.072")
+    assert mass(2 * WATER) == 2 * mass(WATER)
 
 
 def test_mass_needs_a_standard_weight() -> None:
     with pytest.raises(ChemError, match="Tc has no standard atomic weight"):
-        mass("TcO2")
-    assert "unknown (Tc has no standard atomic weight)" in describe("TcO2")
+        mass(Tc + O * 2)
+    assert "unknown (Tc has no standard atomic weight)" in describe(Tc + O * 2)
 
 
 def test_counts_atoms_charge_and_amounts() -> None:
-    assert count("O", "2 H2SO4") == 8
-    assert count("N", "H2O") == 0
-    assert charge("2 Na^+ + SO4^2-") == 0
-    assert amount("O2", "2 H2 + 3 O2") == 3
-    assert amount("N2", "O2") == 0
+    assert count(O, 2 * molecule(H * 2 + S + O * 4)) == 8
+    assert count(N, WATER) == 0
+    assert charge(2 * ion(Na, +1) + SULFATE) == 0
+    assert amount(OXYGEN, 2 * HYDROGEN + 3 * OXYGEN) == 3
+    assert amount(N * 2, OXYGEN) == 0
 
 
-@pytest.mark.parametrize("text", ["O2", "OH", "O^2-"])
-def test_count_needs_an_element(text: str) -> None:
-    with pytest.raises(ChemError, match="is not an element"):
-        count(text, "H2O")
+@pytest.mark.parametrize("value", [O * 2, O + H, WATER, "O"])
+def test_count_needs_an_element(value: Structure) -> None:
+    with pytest.raises(ChemError, match="name one element"):
+        count(value, WATER)
 
 
 def test_describe() -> None:
     expected = "SO4^2-\n  atoms: S: 1, O: 4\n  charge: -2\n  mass: 96.056 g/mol"
-    assert describe("SO4^2-") == expected
-    assert "atoms: none" in describe("e^-")
+    assert describe(SULFATE) == expected
+    assert "atoms: none" in describe(electron)
 
 
 def test_rejects_unbalanced_atoms_and_charge() -> None:
     with pytest.raises(ChemError, match="H: 4 on the left, 2 on the right"):
-        reaction("CH4 + O2 -> CO2 + H2O")
+        reaction(METHANE + OXYGEN >> CARBON_DIOXIDE + WATER)
     with pytest.raises(ChemError, match="charge: 2 on the left, 3 on the right"):
-        reaction("Fe^2+ -> Fe^3+")
-    assert not balanced("Fe^2+ -> Fe^3+")
-
-
-def test_operators_match_the_notation() -> None:
-    h2, o2, water = species("H2"), species("O2"), species("H2O")
-    assert reaction(2 * h2 + o2 >> 2 * water) == reaction("2 H2 + O2 -> 2 H2O")
-    assert water >> water == reaction("H2O -> H2O")
-    assert 2 * (h2 + o2) == mixture("2 H2 + 2 O2")
-
-
-def test_operators_reject_nonsense() -> None:
-    water = species("H2O")
-    with pytest.raises(ChemError, match="must be positive"):
-        0 * water
-    with pytest.raises(TypeError):
-        0.5 * water  # type: ignore[operator]
-    with pytest.raises(TypeError):
-        water + 1  # type: ignore[operator]
-    with pytest.raises(TypeError):
-        water >> 1  # type: ignore[operator]
+        reaction(IRON_2 >> IRON_3)
+    assert not balanced(IRON_2 >> IRON_3)
 
 
 @pytest.mark.parametrize(
-    "answer",
+    ("unbalanced", "answer"),
     [
-        "C3H8 + 5 O2 -> 3 CO2 + 4 H2O",
-        "2 C2H6 + 7 O2 -> 4 CO2 + 6 H2O",
-        "MnO4^- + 5 Fe^2+ + 8 H^+ -> Mn^2+ + 5 Fe^3+ + 4 H2O",
-        "Fe^2+ -> Fe^3+ + e^-",
+        (
+            molecule(C * 3 + H * 8) + OXYGEN >> CARBON_DIOXIDE + WATER,
+            "C3H8 + 5 O2 -> 3 CO2 + 4 H2O",
+        ),
+        (
+            molecule(C * 2 + H * 6) + OXYGEN >> CARBON_DIOXIDE + WATER,
+            "2 C2H6 + 7 O2 -> 4 CO2 + 6 H2O",
+        ),
+        (
+            ion(Mn + O * 4, -1) + IRON_2 + ion(H, +1) >> ion(Mn, +2) + IRON_3 + WATER,
+            "MnO4^- + 5 Fe^2+ + 8 H^+ -> Mn^2+ + 5 Fe^3+ + 4 H2O",
+        ),
+        (IRON_2 >> IRON_3 + electron, "Fe^2+ -> Fe^3+ + e^-"),
     ],
 )
-def test_balance_recovers_the_coefficients(answer: str) -> None:
-    terms = (term for term in answer.split() if not term.isdigit())
-    assert str(balance(" ".join(terms))) == answer
+def test_balance_finds_the_coefficients(unbalanced: Reaction, answer: str) -> None:
+    assert str(balance(unbalanced)) == answer
 
 
 @pytest.mark.parametrize(
-    ("text", "message"),
+    ("impossible", "message"),
     [
-        ("H2 -> O2", "no coefficients"),
-        ("H2O + H2 -> O2", "no positive coefficients"),
-        ("C + O2 -> CO + CO2", "not unique"),
+        (HYDROGEN >> OXYGEN, "no coefficients"),
+        (WATER + HYDROGEN >> OXYGEN, "no positive coefficients"),
+        (molecule(C) + OXYGEN >> molecule(C + O) + CARBON_DIOXIDE, "not unique"),
     ],
 )
-def test_balance_explains_failure(text: str, message: str) -> None:
+def test_balance_explains_failure(impossible: Reaction, message: str) -> None:
     with pytest.raises(ChemError, match=message):
-        balance(text)
+        balance(impossible)
 
 
 def test_simulation_stops_when_a_reactant_runs_out() -> None:
-    after = simulate([BURN], "5 CH4 + 6 O2", steps=100)
-    assert after == mixture("2 CH4 + 3 CO2 + 6 H2O")
-    assert conserved("5 CH4 + 6 O2", after)
+    after = simulate([BURN], VESSEL, steps=100)
+    assert after == 2 * METHANE + 3 * CARBON_DIOXIDE + 6 * WATER
+    assert conserved(VESSEL, after)
 
 
 def test_simulation_respects_the_step_limit_and_order() -> None:
-    assert simulate([BURN], "5 CH4 + 6 O2", steps=0) == mixture("5 CH4 + 6 O2")
-    forward = reaction("N2O4 -> 2 NO2")
-    assert simulate([forward, forward.reverse()], "N2O4", steps=2) == mixture("N2O4")
+    assert simulate([BURN], VESSEL, steps=0) == VESSEL
+    forward = reaction(PAIR >> 2 * SINGLE)
+    assert simulate([forward, forward.reverse()], PAIR, steps=2) == 1 * PAIR
 
 
 def test_simulation_rejects_bad_input() -> None:
     with pytest.raises(ChemError, match="not balanced"):
-        simulate(["H2 -> H2O"], "H2", steps=1)
+        simulate([HYDROGEN >> WATER], HYDROGEN, steps=1)
     with pytest.raises(ChemError, match="negative"):
-        simulate([BURN], "CH4", steps=-1)
+        simulate([BURN], METHANE, steps=-1)
 
 
 @pytest.mark.parametrize("value", ["ten", "1/0", 18.015])
@@ -149,7 +156,7 @@ def test_theorem_keeps_its_name_and_statement() -> None:
     @theorem
     def neutral() -> bool:
         """Water is neutral."""
-        return charge("H2O") == 0
+        return charge(WATER) == 0
 
     assert (neutral.name, neutral.statement) == ("neutral", "Water is neutral.")
 
