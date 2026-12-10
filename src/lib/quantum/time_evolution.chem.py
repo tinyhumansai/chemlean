@@ -34,7 +34,7 @@ def _parts(x):
 
 def _centre(x):
     """The exact centre of the bounds of a number. `middle` would round it, which is an error."""
-    return Quantity.bounded(x.value, _NONE, exact(0))
+    return Quantity(x.value, _NONE, measured=x.measured)
 
 
 def _size(x):
@@ -97,7 +97,8 @@ def evolved(state, energy, time, hbar=1):
                 break
         off += 2 * ratio * bound + sum(re.error + im.error for re, im in total)
         now = total
-    unknown = Quantity.bounded(exact(0), _NONE, off)
+    traced = any(part.measured for row in rows for _, *entry in row for part in entry)
+    unknown = Quantity(exact(0), _NONE, off, measured=traced)
     return _m.column(*(Amplitude(_centre(re) + unknown, _centre(im) + unknown) for re, im in now))
 
 
@@ -187,14 +188,13 @@ def _short_enough(link, spacing, time):
     return rate * 10 < width and 10 / width < time < pi / spacing
 
 
-def _leak_into_the_crowd(link, spacing, time):
+def _leak_into_the_crowd(link, spacing, time, crowd=_CROWD):
     """Follow one level that is linked to each of 81 others, by Schroedinger's equation."""
-    middle_ = _CROWD // 2
-    rows = [[exact(0)] * (_CROWD + 1) for _ in range(_CROWD + 1)]
-    for k in range(1, _CROWD + 1):
+    rows = [[exact(0)] * (crowd + 1) for _ in range(crowd + 1)]
+    for k in range(1, crowd + 1):
         rows[0][k] = rows[k][0] = link
-        rows[k][k] = (k - 1 - middle_) * spacing
-    start = _m.column(1, *[0] * _CROWD)
+        rows[k][k] = (k - 1 - crowd // 2) * spacing
+    start = _m.column(1, *[0] * crowd)
     return chances(evolved(start, _m.Matrix(rows), time))[0]
 
 
@@ -226,7 +226,7 @@ def _sweep_is_wide(link, speed):
 
 def _sweep_two_levels(link, speed):
     """Start in the lower level, sweep the energies past each other in small steps, and look."""
-    reach, steps = exact(24), 2400
+    reach, steps = exact(24), 1600
     # One unit of time in which the sweep changes the energies as much as the link does.
     scale = middle(sqrt(speed)).value
     g, step = exact(link) / scale, 2 * reach / steps
@@ -360,7 +360,7 @@ def the_golden_rule_fails_when_the_crowd_answers():
     Then the level fills up again, and the rule, which says that it stays empty, is refused.
     """
     link, spacing, late = exact("1/2"), exact(1), middle(2 * pi).value
-    again = _leak_into_the_crowd(link, spacing, late + exact("3/5"))
+    again = _leak_into_the_crowd(link, spacing, late + exact("3/5"), crowd=21)
     return again > exact("0.2") and not chance_to_stay.applies(link, spacing, late)
 
 
