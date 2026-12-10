@@ -584,3 +584,35 @@ def the_earth_holds_its_mass_deeper_than_a_uniform_ball():
     earth = measured("0.3308(1)", _NASA)
     ball = moment_of_inertia("ball", _kg, _m) / (_kg * _m**2)
     return earth < ball and not earth < moment_of_inertia("rod", _kg, _m) / (_kg * _m**2)
+
+
+@theorem
+def a_body_with_no_sense_is_refused_with_a_message():
+    """A negative mass, a velocity with three parts in a flat frame, and a top with a negative arm.
+
+    Each is refused by an error that says what to change, or by being out of the range, and not
+    with a wrong answer or a bare Python error.
+    """
+    refused = 0
+    for call in (
+        lambda: moment_of_inertia("rod", -_kg, _m),
+        lambda: moment_of_inertia("ball", _kg, 0 * _m),
+        lambda: coriolis((_m, _m, _m), quantity("1 s^-1")),
+        lambda: equator_precession(1, _m, exact(2), 0, 1, 0, quantity("1 s^-1")),
+    ):
+        try:
+            call()
+        except ChemError:
+            refused += 1
+    top = (quantity("1 kg"), _G, quantity("0.05 m"), quantity("4e-4 kg m^2"), quantity("500 s^-1"))
+    sideways = quantity("5e-4 kg m^2")
+    arm = quantity("-0.05 m")
+    return (
+        refused == 4
+        and top_precession.applies(quantity("1 s^-1"), *top, sideways)
+        and not top_precession.applies(quantity("-1 s^-1"), top[0], _G, arm, *top[3:], sideways)
+        and not clairaut.applies(exact("0.0033"), exact("0.0053"), exact("-0.0035"))
+        and not foucault_turn.applies(
+            quantity("1 s^-1"), -_spin, _paris, exact("0.03"), exact("0"), quantity("0.4 s^-1")
+        )
+    )
