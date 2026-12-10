@@ -130,7 +130,7 @@ def test_mirror_images_differ_but_have_the_same_bonds() -> None:
 
 def test_a_hand_that_only_one_drawing_states_leaves_them_undecided() -> None:
     plain = molecule(C(METHYL, H, F, Cl))
-    with pytest.raises(ChemError, match="one says which way round.*same_bonds"):
+    with pytest.raises(ChemError, match=r"one says which way round.*same_bonds"):
         assert hands()[0] == plain
     assert same_bonds(hands()[0], plain)
 
@@ -160,9 +160,8 @@ def test_bonds_close_rings() -> None:
     a, b = bond(), bond()
     cyclopropane = C(H * 2, a) - C(H * 2) - C(H * 2, a)
     assert cyclopropane == ring(C(H * 2) - C(H * 2) - C(H * 2))
-    bicycle = C(H, a, b) - C(H * 2) - C(H, a, b)
     with pytest.raises(ChemError, match="or to an atom twice"):
-        molecule(bicycle)
+        C(H, a, b) - C(H * 2) - C(H, a, b)
     phenyl = ring(C - double - C(H) - C(H) - double - C(H) - C(H) - double - C(H))
     assert formula(phenyl - phenyl) == C * 12 + H * 10
 
@@ -225,7 +224,7 @@ mistakes: list[tuple[Callable[[], object], str]] = [
     (lambda: molecule(double - O), "leads nowhere"),
     (lambda: C(C - double), "leads nowhere"),
     (lambda: molecule(C(H * 2, bond()) - C(H * 3)), "hangs from only one atom"),
-    (lambda: (lambda a: C(a) - C(a) - C(a))(bond()), "hangs from more"),
+    (lambda: (lambda a: C(a) - C - C(a) - C(a))(bond()), "hangs from more"),
     (lambda: (lambda a: C(a, a))(bond()), "cannot join C to itself"),
     (lambda: bond(double.cis), "cannot say which side"),
     (lambda: bond(text), r"write bond\(\), or bond\(double\)"),

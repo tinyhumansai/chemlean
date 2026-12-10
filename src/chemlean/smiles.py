@@ -101,7 +101,10 @@ def read_smiles(text: str) -> Species:
         if missing is None or not draft.joined[i]:
             continue
         if missing < 0:
-            raise draft.fail(f"{atom.element} has too many bonds")
+            raise draft.fail(
+                f"{atom.element} has too many bonds"
+                + ("; give it a charge, as in C[N+](=O)[O-]" if atom.element.symbol == "N" else "")
+            )
         if missing > 1:
             raise draft.fail(
                 f"{atom.element} has {missing} electrons over, and SMILES does not say whether "

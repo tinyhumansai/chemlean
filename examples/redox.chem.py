@@ -18,8 +18,8 @@ def one_permanganate_oxidizes_five_iron():
 
 
 # Ethanol, which is ready to use, and dimethyl ether have the same atoms, joined differently.
-methyl = C + H * 3
-ether = molecule(methyl + O + methyl)
+methyl = C(H * 3)
+ether = molecule(methyl - O - methyl)
 
 assert conserved(ethanol, ether)
 assert ethanol != ether

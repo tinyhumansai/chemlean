@@ -51,9 +51,7 @@ def around(species, element):
 
 def _drawing(species):
     if species.graph is None:
-        raise ChemError(
-            f"the bonds of {species} are not known; draw it, such as molecule(H - O - H)"
-        )
+        raise ChemError(f"the bonds of {species} are not known; draw it, as in H - O - H")
     return species.graph
 
 
