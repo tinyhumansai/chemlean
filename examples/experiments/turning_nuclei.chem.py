@@ -76,22 +76,22 @@ moments = {name: moment(name) for name in readings}
 
 
 @theorem
-def four_rows_do_not_fit_themselves():
-    """Four rows for lithium-7 give 1641, where the table prints 1651 or 1652.
+def five_rows_do_not_fit_themselves():
+    """Four rows for lithium-7 give 1641, where the table prints 1651 or 1652. That is 0.6% off.
 
-    All others fit their printed ratio to the last digit. So in these four a frequency or a field
-    is printed wrong, or the ratio is, and nothing says which. All are used as printed. This
+    One for fluorine gives 4004 and prints 4001. The other 21 fit, if their numbers were rounded. So
+    in these five a number is printed wrong, and nothing says which. All are used as printed. This
     makes the moment of lithium-7 3.242 here, and not 3.250 as in table II.
     """
     odd = {
         name: [row[0] for row in rows if not fits_its_row(*row)] for name, rows in readings.items()
     }
-    return odd == {"Li-6": [], "Li-7": ["5.552", "3.056", "3.084", "3.129"], "F-19": []}
+    return odd == {"Li-6": [], "Li-7": ["5.552", "3.056", "3.084", "3.129"], "F-19": ["5.634"]}
 
 
 @theorem
 def the_frequency_grows_with_the_field():
-    """Any two readings of one nucleus agree, at fields that differ up to three times.
+    """Any two of the 21 sound readings agree for one nucleus, at fields up to three times as high.
 
     A molecule that turns would have a frequency of its own. The limit is that each field may be off
     by three times the 0.1% of the paper.
@@ -119,7 +119,7 @@ def three_magnets_were_weighed_within_half_a_percent():
 def isotopes_are_told_apart_by_their_magnets():
     """Lithium-7 is 3.96 times as strong a magnet as lithium-6. In a ratio the field cancels."""
     then, now = (found["Li-7"] / found["Li-6"] for found in (moments, today))
-    return agrees(then, now) and agrees(now, exact("3.96"))
+    return agrees(then, now) and abs(now - exact("3.96")) < exact("0.002")
 
 
 # How long must the wave be? The paper works out an example: a nucleus of 1 nuclear magneton and
@@ -158,17 +158,17 @@ def a_longer_wave_is_more_choosy():
 
 @theorem
 def the_real_dips_were_wider():
-    """The dip of lithium-7 in figure 4 is 2.5 to 3.5 times as wide as this theory says.
+    """The dip of lithium-7 in figure 4 is 2.1 to 3.2 times as wide as this theory says.
 
-    It was seen at 5.585 MHz. By eye, the beam is at half depth at 3370 and 3402 gauss, each to about
-    3 gauss, which is the "1 percent" of the text. The wave was 4 cm long. The speed is that of the
+    It was seen at 5.585 MHz. By eye, the beam is at half depth at 3370 and 3402 gauss, each to
+    about 3 gauss, which is the "1 percent" of the text. The wave was 4 cm long. The speed is that of the
     paper's example, and slower molecules would make the theory's dip still narrower. The paper says
     that its simple model cannot give the widths, as the nuclei in a molecule disturb each other.
     """
     low, high = measured("3370(1)", source), measured("3402(1)", source)
     seen = 2 * (high - low) / (high + low)
     expected = exact("0.8") * speed / quantity("4 cm") / quantity("5.585 MHz")
-    return exact("2") < seen / expected < exact("3.5") and abs(seen.value - 1 / 100) < exact(
+    return exact("2.1") < seen / expected < exact("3.2") and abs(seen.value - 1 / 100) < exact(
         "0.001"
     )
 

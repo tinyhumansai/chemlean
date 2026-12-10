@@ -24,6 +24,7 @@ source = "Hong, Ou, and Mandel, Phys. Rev. Lett. 59, 2044 (1987)"
 band = 2 * pi * quantity("5e12 Hz")
 # How much the mirror reflects for each part that it lets pass.
 reflected_for_passed = measured("0.95(1)", source)
+passed = 1 / (1 + exact("0.95"))  # A state needs an exact number. What that hides is shown below.
 # The dip is this wide at half height, in how far the mirror was moved.
 moved = measured("16(1) um", source)
 
@@ -44,9 +45,9 @@ def alike(late):
     return exp(-((band * late) ** 2) / 2)
 
 
-def chance_apart(late, reflected=exact("0.95")):
+def chance_apart(late):
     """The chance that the two leave on different sides, from adding photons to beams."""
-    return light.alike(alike(late), 1 / (1 + reflected))
+    return light.alike(alike(late), passed)
 
 
 def color_by_color(late, steps=60):
@@ -56,7 +57,6 @@ def color_by_color(late, steps=60):
     way in which both pass against that in which both are reflected, by twice that frequency times
     the delay.
     """
-    passed = 1 / (1 + exact("0.95"))
     total, weights = exact(0), exact(0)
     for k in range(-steps, steps + 1):
         bluer = band * 4 * k / steps  # Out to four widths of the band.
@@ -85,9 +85,15 @@ def photons_are_not_coins():
 
 @theorem
 def an_uneven_mirror_hardly_matters():
-    """One minus 2 R T / (R^2 + T^2) is left at the bottom: below 0.4%, whatever the error of 0.95."""
-    r = reflected_for_passed
-    return 1 - 2 * r / (1 + r**2) < exact("0.004")
+    """What is left at the bottom, next to far away, is (R - T)^2 / (R^2 + T^2).
+
+    It is below 0.4% even if 0.95 is off by three in the last digit. So the few percent that were
+    seen do not come from the mirror.
+    """
+    uneven = 1 - reflected_for_passed
+    return abs(uneven) < exact("0.081") and (exact("0.081") ** 2) / (1 + exact("0.919") ** 2) < exact(
+        "0.004"
+    )
 
 
 @theorem
