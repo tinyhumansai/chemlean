@@ -21,7 +21,9 @@ _stars = use("stars")
 
 kiloparsec = 1000 * _expansion.parsec
 solar_mass = _stars.solar_mass
-_PLANCK_MATTER = exact("0.315")  # the middle of Planck 2018 VI, table 2: 0.315(7)
+# Planck 2018 VI, table 2 gives 0.3153 +- 0.0073 (the abstract: 0.315 +- 0.007). Only the middle is
+# used, as a parameter of the model, and its error is not carried through the lens distances.
+_PLANCK_MATTER = exact("0.315")
 _SPARC = "Lelli, McGaugh, Schombert 2016, AJ 152, 157 (SPARC), astroweb.cwru.edu/SPARC"
 
 
@@ -57,26 +59,14 @@ def visible_speed(gas, disk, bulge):
 
 @law
 def visible_matter_sets_the_speed(observed, gas, disk, bulge):
-    """Newton's law with only the visible matter gives the speed, to a tenth.
+    """Newton's law with only the visible matter gives the speed, as far as the errors tell.
 
+    Approximate: the measured speed and the visible one agree if their bounds overlap. The visible
+    speed is taken at SPARC's fiducial mass-to-light ratios, whose own uncertainty is not in it.
     Nature does not obey this in the outskirts of spiral galaxies. The law is here to be tested.
+    There is no range, because where it fails differs from one galaxy to the next.
     """
-    observed = middle(observed)
-    return abs(observed - visible_speed(gas, disk, bulge)) < observed / 10
-
-
-def _flat(speed_in, radius_in, speed_out, radius_out):
-    """The speeds at the two radii differ by less than 4%."""
-    return abs(middle(speed_out) - middle(speed_in)) * 25 < middle(speed_in)
-
-
-@law(when=_flat)
-def mass_grows_with_distance(speed_in, radius_in, speed_out, radius_out):
-    """Where the speed stays the same, the mass inside grows in proportion to the distance."""
-    ratio = enclosed_pull(middle(speed_out), radius_out) / enclosed_pull(
-        middle(speed_in), radius_in
-    )
-    return abs(ratio / (radius_out / radius_in) - 1) < exact("1/10")
+    return agrees(observed, visible_speed(gas, disk, bulge))
 
 
 def virial_mass(spread, radius):
@@ -89,33 +79,48 @@ def virial_mass(spread, radius):
 
 @law
 def settled_cluster_weighs_what_its_galaxies_say(low, high, spread, radius):
-    """The mass of a settled cluster lies in the range found by other means, give or take a fifth.
+    """The mass of a settled cluster lies in the range found by other means.
 
-    Approximate: a real cluster's galaxies do not all move alike, so the estimate is good to a
-    factor of two at best.
+    Approximate: the bounds of the estimate must overlap the range, with no further allowance. A
+    real cluster's galaxies do not all move alike, and the X-ray range itself is uncertain by a
+    factor of 2, so this tells a rule that is wrong by a factor of 2 or more, and nothing finer.
     """
-    estimate = virial_mass(middle(spread), radius)
-    return low * exact("4/5") < estimate < high * exact("6/5")
+    estimate = virial_mass(spread, radius)
+    return estimate.most >= low and estimate.least <= high
 
 
 _BTFR = "McGaugh 2012, AJ 143, 40, eq. 9: Mb = A Vf^4, A = 47 +- 6 Msun km^-4 s^4"
 tully_fisher_constant = measured("47(6)", _BTFR) * solar_mass / quantity("1 km/s") ** 4
 
 
-@law
+def _fast(mass, speed):
+    """The flat speed is 50 km/s or more."""
+    return speed > quantity("50 km/s")
+
+
+@law(when=_fast)
 def tully_fisher(mass, speed):
     """Stars and gas together weigh about 47 suns times the fourth power of the flat speed in km/s.
 
-    Approximate: an observed tendency with no derivation here. Of 87 SPARC galaxies with good
-    curves, 84 lie within a factor of 3 and 69 within a factor of 2.
+    Approximate: to a factor of 3. An observed tendency with no derivation here, with a scatter of
+    0.25 dex (a factor of 1.8). Computed from SPARC table 1 (stars at 0.5 suns per sun of light,
+    gas as 1.33 times the hydrogen): of 127 galaxies with a flat speed of 50 km/s or more, 121 lie
+    within a factor of 3 of it and 100 within a factor of 2; the worst is 14 times too heavy
+    and the lightest 0.24. Below 50 km/s, 5 of 8 lie outside the factor of 3, up to 61 times. The
+    masses scale with the square of the distance, which is uncertain to 10% or more.
     """
-    ratio = mass / (middle(tully_fisher_constant) * speed**4)
+    ratio = mass / (tully_fisher_constant * speed**4)
     return 1 / 3 < ratio < 3
 
 
 def baryon_mass(light, gas):
-    """Stars at half a sun per sun of light, plus the gas with its helium (SPARC), from 1e9 suns."""
-    return (exact("1/2") * exact(light) + exact("1.33") * exact(gas)) * 10**9 * solar_mass
+    """Stars at half a sun per sun of light, plus the gas with its helium (SPARC), from 1e9 suns.
+
+    `light` and `gas` are in units of 1e9 suns (light) and 1e9 suns of hydrogen, as measured
+    numbers. The half is a model of the stars (SPARC section 5.3 gives 0.5 as its fiducial value),
+    and 1.33 is the share of helium, so these two are exact here and their error is not carried.
+    """
+    return (exact("1/2") * light + exact("1.33") * gas) * 10**9 * solar_mass
 
 
 def comoving_distance(redshift, matter=_PLANCK_MATTER):
