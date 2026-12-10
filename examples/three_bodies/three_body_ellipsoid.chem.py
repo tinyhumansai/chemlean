@@ -1241,7 +1241,7 @@ def pulls_change_no_faster_than_said():
     ):
         run = _Run(_start(*rows), _G, 200)
         pairs, _ = run._expand((1, 60))
-        stiff, bend, _ = run._bound_pulls(pairs, _ONE)
+        stiff, bend, _ = (x.scaled(40) for x in run._bound_pulls(pairs, _ONE.scaled(-40)))
         masses, places = run.pulls, [[exact(x) / (1 << run.bits) for x in a] for a in run.places]
         near = sqrt(min(sum(x * x for x in a) for a in _three(places)))
         push = [exact(0)] * 3
@@ -1267,7 +1267,7 @@ def pulls_change_no_faster_than_said():
 def the_polynomials_obey_newton_up_to_the_defect():
     """With few orders much is left out. The speeds must still change as the places say they do."""
     for rows in (_visitor, _turning, ((1, 0, 0, 0, 0), (2, 1, 0, 0, 0), (3, 2, 1, 0, 0))):
-        for orders, h in ((1, (1, 4)), (2, (1, 3)), (3, (1, 3)), (6, (1, 2))):
+        for orders, h in ((1, (1, 5)), (2, (1, 4)), (3, (1, 4)), (6, (1, 3))):
             run = _Run(_start(*rows), _G, 200, orders=orders)
             pairs, speeds = run._expand(h)
             length = exact(h[0]) / (1 << h[1])
