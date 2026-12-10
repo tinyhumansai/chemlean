@@ -582,3 +582,68 @@ def a_centimetre_of_water_churns_when_the_bottom_is_a_tenth_of_a_degree_warmer()
         and not convection_onset.applies(*case("0.13 K", True, width=gap))
         and not convection_onset.applies(*case("-0.13 K", False))
     )
+
+
+@theorem
+def the_glowing_lump_is_within_five_percent_at_the_edge_of_its_range():
+    """From 310 K to 300 K (100 J/K, 0.02 m^2, emissivity 0.9, 5000 s) the formula is 5.03% off
+    the raw lump, more than the 5% claimed, so the range is a sixtieth and not a thirtieth. At a
+    sixtieth, warming or cooling, the gap is 2.5%, however long the lump is watched."""
+    cooling = _lump(quantity("305 K"), quantity("5000 s"))
+    warming = _lump(quantity("295 K"), quantity("5000 s"))
+    old_edge = _lump(quantity("310 K"), quantity("5000 s"))
+    return (
+        glowing_lump.applies(*cooling)
+        and glowing_lump.applies(*warming)
+        and glowing_lump.gap(*cooling) < exact("0.026")
+        and glowing_lump.gap(*warming) < exact("0.026")
+        and glowing_lump.gap(*old_edge) > exact("0.05")
+        and not glowing_lump.applies(*old_edge)
+    )
+
+
+@theorem
+def heat_formulas_refuse_what_makes_no_sense():
+    """Surroundings at 0 K, a lump with no heat capacity, a time constant of 0, a negative
+    thickness or viscosity: each is out of range, or refused with a message."""
+    hot, cold = quantity("310 K"), quantity("300 K")
+    absolute_zero, tau = quantity("0 K"), quantity("900 s")
+    lump = _lump(quantity("305 K"), quantity("100 s"))
+    refused = 0
+    for call in (
+        lambda: resistance(quantity("-1 mm"), quantity("1 W/m/K")),
+        lambda: resistance(quantity("1 mm"), quantity("0 W/m/K")),
+        lambda: layered_flux([(quantity("1 mm"), quantity("1 W/m/K"))], hot, absolute_zero),
+        lambda: rayleigh(
+            quantity("1 cm"), quantity("1 K"), _expansion, quantity("0 m^2/s"), _water_spread
+        ),
+        lambda: diffusivity(quantity("1 W/m/K"), quantity("0 kg/m^3"), quantity("1 J/kg/K")),
+        lambda: hump(quantity("1 K"), quantity("0 m"), quantity("1e-4 m^2/s")),
+    ):
+        try:
+            call()
+        except ChemError:
+            refused += 1
+    return (
+        refused == 6
+        and not newton_cooling.applies(absolute_zero, absolute_zero, absolute_zero, tau, tau)
+        and not newton_cooling.applies(hot, hot, cold, 0 * tau, tau)
+        and not newton_cooling.applies(hot, hot, cold, tau, -tau)
+        and newton_cooling.applies(hot, quantity("305 K"), cold, tau, tau)
+        and not glowing_lump.applies(*lump[:2], 0 * quantity("1 J/K"), *lump[3:])
+        and not glowing_lump.applies(*lump[:4], 2 * exact(1), lump[5])
+        and not fourier.applies(
+            quantity("1 W/m^2"), -quantity("1 W/m/K"), quantity("1 mm"), hot, cold
+        )
+        and not rod_middle.applies(quantity("1 K"), quantity("1 m"), -quantity("1e-4 m^2/s"), tau)
+        and not rod_middle.applies(quantity("1 K"), quantity("1 m"), quantity("1e-4 m^2/s"), -tau)
+        and not convection_onset.applies(
+            True,
+            quantity("1 cm"),
+            quantity("20 cm"),
+            quantity("1 K"),
+            _expansion,
+            0 * _water_viscosity,
+            _water_spread,
+        )
+    )
