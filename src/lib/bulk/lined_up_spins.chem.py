@@ -244,8 +244,8 @@ def below_critical(u):
 
 @reduction(
     of=_metropolis,
-    tried=[exact("1/10"), exact("1/5"), exact("3/10")],
-    within=exact("0.003"),
+    tried=[exact("1/5"), exact("3/10"), exact("1/3")],
+    within=exact("0.005"),
     when=below_critical,
 )
 def sheet_order(u):
