@@ -64,6 +64,10 @@ def oxidation_numbers(species):
     Each bond gives its electrons to the more electronegative atom, and a bond between atoms of
     one element gives one to each. A lone atom or ion has its charge. Atoms that touch only their
     own kind keep the charge drawn, so ozone as O=O(+)-O(-) gives 0, +1, -1, not three zeros.
+
+    That is one Lewis form. The other, with the ends swapped, gives -1, +1, 0, so in the hybrid
+    the ends are -1/2 each and the middle atom is +1. Books that give ozone a plain 0 for every
+    atom are quoting the average, which is what the numbers always add up to.
     """
     if not species.atoms:
         return ()
@@ -361,10 +365,10 @@ def _chain(steps, whole):
 def gibbs_energy_adds(steps, whole):
     """Along a chain of steps, Gibbs energies add, not volts (Latimer).
 
-    Approximate, to 1 mV: tabulated potentials are rounded, and agree this well for copper and
-    chromium. The mercury rows are 7.6 mV apart, which is more than rounding.
+    Exact for the true values, so a table can only agree to the bounds of its numbers, which are
+    a few millivolts for the ones here.
     """
-    return abs(latimer_voltage(steps) - standard_potential(whole)) < quantity("1 mV")
+    return agrees(latimer_voltage(steps), standard_potential(whole))
 
 
 def _meets(species, producing, reducing):
@@ -509,7 +513,8 @@ def a_daniell_cell_agrees_with_electrochemistry():
 
 # Gibbs energy of formation of aqueous ions in kJ/mol, from OpenStax, Chemistry 2e, appendix G
 # (https://openstax.org/books/chemistry-2e/pages/g-standard-thermodynamic-properties-for-
-# selected-substances). They were found from heat and entropy, not from volts.
+# selected-substances). They were found from heat and entropy, not from volts. Measured, with one
+# unit in the last digit as the uncertainty, as for the potentials.
 _FORMATION = {
     "Cu2+/Cu": "65.49",
     "Cu+/Cu": "50.2",
@@ -525,7 +530,7 @@ _FORMATION = {
 def _from_heat(couple, electrons=None):
     """M^n+ + n/2 H2 -> M + n H+ has the formation energy of the ion, turned around."""
     return voltage_from_gibbs(
-        electrons or electrons_taken(couple), -quantity(f"{_FORMATION[couple]} kJ/mol")
+        electrons or electrons_taken(couple), -_book(_FORMATION[couple], "kJ/mol")
     )
 
 
