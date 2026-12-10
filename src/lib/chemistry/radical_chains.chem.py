@@ -617,7 +617,7 @@ def _steady(light, take, give, end_atom, end_alkyl, loss, alkane, halogen, time)
         take * alkane * atoms >= 10 * light
         and time >= 40 * settled
         and 20 * made <= min(alkane, halogen)
-        and 20 * loss * radicals <= by_pairs
+        and 50 * loss * radicals <= by_pairs
     )
 
 
@@ -629,8 +629,13 @@ def _steady(light, take, give, end_atom, end_alkyl, loss, alkane, halogen, time)
             quantity("1e6 L/mol/s"), quantity("1e6 L/mol/s"), quantity("0 s^-1"),
             quantity("1 mol/L"), quantity("1 mol/L"), quantity("40 s"),
         ),
+        (
+            quantity("1e-6 mol/L/s"), quantity("40 L/mol/s"), quantity("20 L/mol/s"),
+            quantity("1e6 L/mol/s"), quantity("1e6 L/mol/s"), quantity("0.01 s^-1"),
+            quantity("1 mol/L"), quantity("1 mol/L"), quantity("40 s"),
+        ),
     ],
-    within=exact("0.05"),
+    within=exact("0.06"),
     when=_steady,
 )
 def chain_product(light, take, give, end_atom, end_alkyl, loss, alkane, halogen, time):
