@@ -96,7 +96,7 @@ leaves out on purpose, and physics education, which is not about nature.
 | Nuclear chemistry | Strong | `decay`, `nuclides`, `isotopes` | dose |
 | Analysis | Missing | - | titration curves, separation, mass spectra |
 
-Kinds of organic reactions are in scope since [ADR 14](../../adr/0014-describe-kinds-of-reactions.md).
+Kinds of organic reactions are in scope since [ADR 15](../../adr/0015-describe-kinds-of-reactions.md).
 Saying what happens in any flask, or how much a reaction yields, is not.
 
 ## Magnetism
