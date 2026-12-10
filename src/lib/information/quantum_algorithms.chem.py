@@ -34,12 +34,18 @@ def _everywhere(count):
     return [_q.hadamard(k) for k in range(count)]
 
 
+def _must_be_asked(question):
+    if not callable(question):
+        raise ChemError(f"a question is a function that takes the bits, not {question!r}")
+
+
 def asked(state, question):
     """The state after a question, whose answer reverses the sign where it is 1 (an oracle).
 
     `question` takes the bits and answers 0 or 1. Any function will do, as a sign that depends on
     the outcome alone always leaves the chances as they are.
     """
+    _must_be_asked(question)
     return {bits: -x if question(bits) else x for bits, x in state.items()}
 
 
@@ -48,6 +54,7 @@ def added_into(state, inputs, function):
 
     Doing it twice undoes it, so it never sends two outcomes to the same one.
     """
+    _must_be_asked(function)
     size = _q.count(state)
     if inputs not in range(1, size):
         raise ChemError(f"the function reads from 1 to {size - 1} of the {size} qubits")
@@ -79,7 +86,8 @@ def hidden_bits(count, question):
 
 def _worth_it(count, steps):
     """There are 1 to 6 qubits, and at most 12 steps."""
-    return count in range(1, 7) and steps in range(13)
+    whole = isinstance(count, int) and isinstance(steps, int)
+    return whole and 1 <= count <= 6 and 0 <= steps <= 12
 
 
 def _run_the_search(count, steps):
@@ -149,6 +157,9 @@ def phase_found(share, count):
 
     Each qubit controls a gate that turns the phase by `share` of a turn, done 1, 2, 4, ... times.
     The number found, over 2^count, is close to the share.
+
+    The amplitudes are exact, so a share whose denominator is large, or has a large prime in it, is
+    refused as too slow. 1/200 works with up to 4 qubits and not with 5, and 1/127 never does.
     """
     state = _q.run(_q.start(count), *_everywhere(count))
     for k in range(count):
@@ -165,6 +176,11 @@ def _must_be_factored(number):
         raise ChemError(f"this factors whole numbers from 3 up, not {number}")
 
 
+def _must_be_count(count, most):
+    if not isinstance(count, int) or not 1 <= count <= most:
+        raise ChemError(f"`count` is from 1 to {most} qubits for the exponents here, not {count}")
+
+
 def rounds_found(base, number, count=4):
     """The chances for each number, when the powers of a base are looked at as a wave.
 
@@ -177,9 +193,14 @@ def rounds_found(base, number, count=4):
     2^count there. A state here may have 12 qubits in all, and so larger numbers are out of reach.
     """
     _must_be_factored(number)
+    if not isinstance(base, int):
+        raise ChemError(f"the base is a whole number, not {base}")
     if _gcd(base, number) != 1:
         raise ChemError(f"{base} and {number} share a factor, so no power comes back to 1")
     size = (number - 1).bit_length()
+    if size > 11:
+        raise ChemError(f"{number} takes {size} qubits to write, and a state here has at most 12")
+    _must_be_count(count, 12 - size)
     state = _q.run(_q.start(count + size), *_everywhere(count))
     state = added_into(state, count, lambda power: pow(base, power, number))
     state = _q.run(state, *_q.undone(*fourier(*range(count))))
@@ -194,10 +215,10 @@ def steps_to_repeat(base, number, found, count=4):
     """The number of steps after which the powers repeat, read off one result, or None.
 
     The result over 2^count is close to a fraction s / r, and the closest with r below `number` is
-    taken. The powers
-    themselves say whether r is right, so a wrong guess is never believed.
+    taken. The powers themselves say whether r is right, so a wrong guess is never believed.
     """
     _must_be_factored(number)
+    _must_be_count(count, 12)
     if found not in range(2**count):
         raise ChemError(f"a result is from 0 to {2**count - 1}, not {found}")
     r = (exact(found) / 2**count).limit_denominator(number - 1).denominator

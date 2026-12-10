@@ -17,13 +17,13 @@ One file per area. Tests are deterministic and offline.
 | `test_language.py` | The vocabulary of the language: elements, units, theorems, laws. |
 | `test_library.py` | `use`, and that the whole library of laws in `src/lib/` checks. |
 | `test_library_edges.py` | Library programs at the edges of their range: bounds that must hold, and where they stop. |
-| `test_many_particles.py` | What the programs on many particles, spins, light, and real qubits refuse. |
+| `test_many_particles.py` | What the programs on many particles, spins, light, and real qubits refuse, and that estimates carry no bound. |
 | `test_molecules.py` | Common molecules that need no definition. |
 | `test_moving_results.py` | What the programs on errors and lost interference refuse. |
 | `test_notation.py` | Reading SMILES and InChI, and writing SMILES. |
 | `test_dynamics.py` | What the programs on states that change in time refuse, and the bounds that they promise. |
 | `test_quantum.py` | What the quantum programs refuse, rather than answer wrongly. |
-| `test_quantum_computing.py` | What sending, searching, tables of checks, and codes refuse, and checks that share no code with them. |
+| `test_quantum_computing.py` | What sending, searching, tables of checks, and codes refuse. Random circuits and measurements against plain lists of complex numbers, which share no code with them. |
 | `test_qubits.py` | What the programs on qubits and mixed states refuse, and drawing from them. |
 | `test_reductions.py` | Formulas that stand in for raw physics, and how they are held against it. |
 | `test_things.py` | Things that exist, and drawing outcomes at random. |

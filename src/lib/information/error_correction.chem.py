@@ -25,6 +25,8 @@ class Code:
 
     def __init__(self, checks, flip, sign_flip):
         """Read the words, and refuse checks that cannot all be sure at once."""
+        if not isinstance(checks, tuple | list):
+            raise ChemError(f"the checks of a code are a list of words, not {checks!r}")
         self.checks = tuple(_pauli(word) for word in checks)
         self.flip, self.sign_flip = _pauli(flip), _pauli(sign_flip)
         self.count = self.flip.count
@@ -216,7 +218,12 @@ def three_qubits_mend_a_flip_and_not_a_sign():
 
 @theorem
 def four_codes_mend_any_error_on_one_qubit():
-    """Five qubits are the fewest that can. Steane's, Shor's, and the surface code take more."""
+    """Codes of 5, 7, 9, and 9 qubits. Each of the errors on one qubit is tried.
+
+    Five are the fewest that can. This is quoted and not shown here (Knill and Laflamme, Phys. Rev.
+    A 55, 900, 1997). What mends any one error also survives the loss of any two qubits whose places
+    are known. So with four, each half would hold the whole state, and that would be a copy.
+    """
     codes = (five_qubits, steane, shor, surface)
     return all(can_mend(code, errors_on(code.count, 1)) and distance(code) == 3 for code in codes)
 
