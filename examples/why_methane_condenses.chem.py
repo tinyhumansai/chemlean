@@ -74,16 +74,16 @@ def in_tiny_joules(energy):
 
 
 # Prints:
-#   Two molecules of methane, 0.37 nm apart:
-#     clouds alone      +0.11 kJ/mol
-#     swaying together  -4.18 kJ/mol
-#     both              -4.07 kJ/mol
-#     best calculation  -2.22 kJ/mol
-#   Two hydrogen atoms pull with C / R^6, and C is between
-#     6.499025 and 6.499039 atomic units
-#   Three atoms have an energy that no two of them have:
-#     in a triangle     +9.0e-27 J
-#     in a line         -1.6e-27 J
+# Two molecules of methane, 0.37 nm apart:
+#   clouds alone      +0.11 kJ/mol
+#   swaying together  -4.18 kJ/mol
+#   both              -4.07 kJ/mol
+#   best calculation  -2.22 kJ/mol
+# Two hydrogen atoms pull with C / R^6, and C is between
+#   6.499025 and 6.499039 atomic units
+# Three atoms have an energy that no two of them have:
+#   in a triangle     +9.0e-27 J
+#   in a line         -1.6e-27 J
 @main
 def what_holds_methane_together():
     """Print the energy of the pair with and without the pull."""
