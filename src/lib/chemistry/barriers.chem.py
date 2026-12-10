@@ -223,10 +223,11 @@ def heavier_swings_slower(light, heavy, light_mass, heavy_mass):
 def kinetic_isotope_ceiling(observed, light, heavy, temperature):
     """The light isotope reacts faster than the heavy one by at most exp(gap / RT).
 
-    The gap is the zero-point energy of the bond that breaks, taken as half a quantum of the
-    swing of the diatomic CH and CD (the anharmonic term, 1% of it, is left out). The ratio is
-    that when the bond is wholly loose at the top. Tunnelling, which this does not count, can
-    exceed it, and a bond in a bigger molecule swings at a slightly different wavenumber.
+    The gap is the zero-point energy of the bond that breaks, half a quantum of its swing, light
+    less heavy, per mole (the anharmonic term, 1% of it, is left out). The ratio is that when the
+    bond is wholly loose at the top. Tunnelling, which this does not count, can exceed it. Give
+    the wavenumbers of the bond in the molecule: the diatomic CH, at 2861 cm^-1, swings lower than
+    any alkyl C-H stretch, and its ceiling at 298 K, 6.25, is 7% under that of a methyl group.
     """
     return observed < isotope_ceiling(light, heavy, temperature)
 
