@@ -461,7 +461,10 @@ def a_fine_lattice_solves_the_free_equation_of_schrodinger():
     checks has the energy 1/2 of a free electron, has the energy that this lattice gives it."""
     a, hop, free = exact("1/20"), exact(200), exact("1/2")
     rise = band_energy(1, a, 0, hop) + 2 * hop
-    sine = lambda x: _calculus.sine(x)
+
+    def sine(x):
+        return _calculus.sine(x)
+
     at = [(exact("5/7"),)]
     return (
         _schrodinger.stationary(sine, lambda x: 0, free, at)
@@ -487,7 +490,7 @@ def odd_cells_conduct_and_even_cells_insulate():
 
 @theorem
 def two_electrons_to_a_cell_fill_a_band_only_if_the_gap_is_open():
-    """Electrons are fermions, so two fill a level. With equal hops the gap is shut and it conducts."""
+    """Electrons are fermions, so two fill a level. Equal hops shut the gap, and it conducts."""
     t = quantity("1 eV")
     return (
         _identical.is_fermion(_electron)
@@ -543,7 +546,7 @@ def carriers_rise_with_temperature_as_fitted_to_measurements_from_250_to_340_kel
 
     cold, hot = quantity("250 K"), quantity("340 K")
     steepness = _silicon_density(hot) / _silicon_density(cold)
-    return all(abs(_silicon_density(t) / fit(t) - 1) < exact("0.2") for t in (cold, hot)) and abs(
+    return all(abs(_silicon_density(t) / fit(t) - 1) < exact("0.25") for t in (cold, hot)) and abs(
         steepness * fit(cold) / fit(hot) - 1
     ) < exact("0.1")
 

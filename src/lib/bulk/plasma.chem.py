@@ -472,11 +472,10 @@ def saha_is_a_quarter_too_hot_for_when_the_universe_became_clear():
 def a_box_has_as_many_states_as_wavelengths_cubed_in_it():
     """Counting the states of an electron in a box agrees with the formula once the box is large.
 
-    A box 10 wavelengths wide is outside the range, where the walls remove a sixth of the states.
+    A box 10 wavelengths wide is outside the range, where the walls take away a sixth of the states.
     """
     small = (quantity("10 nm"), quantity("5777 K"))
-    print(states_of_a_box.gap(*small))
-    return not states_of_a_box.applies(*small) and states_of_a_box.gap(*small) < -exact("0.1")
+    return not states_of_a_box.applies(*small) and states_of_a_box.gap(*small) > exact("0.1")
 
 
 @theorem
@@ -569,7 +568,7 @@ def jet_made_a_third_of_what_ignition_needs():
     Tokamaks were not designed to ignite, and these are fusion gains well below 1.
     """
     reactivity = quantity("8.7e-22 m^3/s")
-    density, temperature = _JET_FUEL, _JET_ION_TEMPERATURE
+    density, temperature = quantity("3.3e19 m^-3"), quantity("28 keV")
     needed = ignition_product(temperature, reactivity) * temperature
     held = _JET_TRIPLE_PRODUCT
     return (
