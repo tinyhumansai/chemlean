@@ -24,6 +24,13 @@ _ZERO = quantity("0 J/mol")
 rock_salt_madelung = exact("1.747565")
 
 
+def _above_zero(**values):
+    """Refuse a distance, a constant, or a count that is zero or less, and say which."""
+    for name, value in values.items():
+        if not value > 0 * value:
+            raise ChemError(f"the {name} must be above zero: it is {value}")
+
+
 def _energy_of_a_cube(z, distance, cubes=5):
     """Build a crystal of rock salt as a cube of ions, and add up the push on its centre ion.
 
@@ -32,6 +39,7 @@ def _energy_of_a_cube(z, distance, cubes=5):
     electron's, and `distance` apart from its nearest neighbours. This gives the energy of one
     ion pair, which is the energy of the centre ion in the field of all the others.
     """
+    _above_zero(distance=distance)
     nothing, charges = 0 * distance, []
     for i in range(-cubes, cubes + 1):
         for j in range(-cubes, cubes + 1):
@@ -59,6 +67,7 @@ def coulomb_energy(z, distance):
     It is the Madelung constant times the energy of one pair, and it is the sum over all ions
     that the cube adds up, done once.
     """
+    _above_zero(distance=distance)
     return rock_salt_madelung * z**2 * _N * _k * _e**2 / distance
 
 
@@ -68,6 +77,10 @@ def naive_sum(radius_squared):
     This is the Madelung sum with full weights, cut off by a sphere. It never settles, because
     each new shell of ions carries a net charge that grows with its size.
     """
+    if radius_squared < 1:
+        raise ChemError(
+            f"the radius squared must be at least 1 (the nearest ion): it is {radius_squared}"
+        )
     total, reach = exact(0), 1
     while reach * reach <= radius_squared:
         reach += 1
@@ -87,12 +100,20 @@ def born_lande_energy(madelung, z_plus, z_minus, distance, exponent):
     power of minus `exponent`. The exponent is set by how stiff the crystal is, and the term
     `1 - 1/n` is what that push gives back.
     """
+    _above_zero(madelung=madelung, distance=distance)
+    if not exponent > 1:
+        raise ChemError(f"the Born exponent must be above 1: it is {exponent}")
     pair = _k * z_plus * z_minus * _e**2 / distance
     return _N * madelung * pair * (1 - 1 / exponent)
 
 
 def born_mayer_energy(madelung, z_plus, z_minus, distance, softness):
     """The same, if the push falls off as an exponential with a length `softness` (Born, Mayer)."""
+    _above_zero(madelung=madelung, distance=distance, softness=softness)
+    if not softness < distance:
+        raise ChemError(
+            f"the softness must be under the distance: it is {softness}, not under {distance}"
+        )
     pair = _k * z_plus * z_minus * _e**2 / distance
     return _N * madelung * pair * (1 - softness / distance)
 
@@ -106,11 +127,13 @@ _PAULING = {
 
 
 def _mostly_ionic(lattice, cation, anion, z_plus, z_minus, madelung, distance, exponent):
-    """The two elements differ in electronegativity by more than 1.7, so the bond is mostly ionic.
+    """Both elements are listed, and differ in electronegativity by more than 1.7: mostly ionic.
 
     Pauling put 50% ionic character at a difference of 1.7
     (https://en.wikipedia.org/wiki/Ionic_bonding).
     """
+    if cation not in _PAULING or anion not in _PAULING:
+        return False
     return exact(_PAULING[anion]) - exact(_PAULING[cation]) > exact("1.7")
 
 
@@ -127,9 +150,12 @@ def allowed_gap(exponent):
 
     It is the shortfall that the published values show (what the push-only model leaves out, such
     as the pull between the electron clouds), plus what a Born exponent that is one too large
-    would add: the formula `1 - 1/n` falls by `1/(n - 1)^2` of itself when n is one less. Neither
-    part is set from the salts tried below.
+    would add: the formula `1 - 1/n` falls by `1/(n - 1)^2` of itself when n is one less. The
+    shortfall is read off NaCl, LiF and CaCl2 in `_PUBLISHED`, so NaCl is both what sets it and a
+    case tried below; KCl, NaF, and MgO were not used to set it.
     """
+    if not exponent > 1:
+        raise ChemError(f"the Born exponent must be above 1: it is {exponent}")
     return _SHORTFALL + 1 / (exponent - 1) ** 2
 
 
@@ -250,11 +276,18 @@ def critical_ratio(neighbours):
 
     It follows from geometry: sqrt(12 / (12 - n)) - 1 for n of 3, 4, 6, or 8.
     """
+    if not 0 < neighbours < 12:
+        raise ChemError(f"the number of neighbours must be from 1 to 11: it is {neighbours}")
     return sqrt(exact(12) / (12 - neighbours)) - 1
 
 
 def radius_ratio_neighbours(cation, anion):
     """How many neighbours the radius-ratio rule gives each ion: the most that the ratio allows."""
+    for atom in (cation, anion):
+        if atom not in _RADII:
+            raise ChemError(
+                f"no ion radius is listed for {atom}: use one of {', '.join(map(str, _RADII))}"
+            )
     ratio = exact(_RADII[cation]) / _RADII[anion]
     allowed = [n for n in (3, 4, 6, 8) if critical_ratio(n) < ratio]
     return max(allowed) if allowed else 2
@@ -267,6 +300,8 @@ def radius_ratio_rule(name):
     Approximate, and often wrong: of the 14 salts tried here, it is right for 8. It treats ions as
     hard spheres, and does not know that a large cation can still sit among six anions.
     """
+    if name not in structures:
+        raise ChemError(f"{name} is not one of the salts tried: {', '.join(structures)}")
     cation, anion, real = structures[name]
     return radius_ratio_neighbours(cation, anion) == real
 
@@ -297,6 +332,29 @@ def a_crystal_binds_1_75_times_more_than_one_pair():
         abs(pair - quantity("492 kJ/mol")) < quantity("1 kJ/mol")
         and coulomb_energy(1, distance) > pair * exact("1.74")
         and coulomb_energy(1, distance) < pair * exact("1.75")
+    )
+
+
+@theorem
+def what_cannot_be_a_distance_an_exponent_or_a_salt_is_refused():
+    """A Born exponent of 1 divided by zero, and an unknown salt or ion was a bare lookup error."""
+    refused = 0
+    for ask in (
+        lambda: allowed_gap(1),
+        lambda: born_lande_energy(rock_salt_madelung, 1, 1, quantity("282 pm"), 0),
+        lambda: born_mayer_energy(rock_salt_madelung, 1, 1, quantity("282 pm"), quantity("300 pm")),
+        lambda: coulomb_energy(1, quantity("-282 pm")),
+        lambda: naive_sum(0),
+        lambda: critical_ratio(12),
+        lambda: radius_ratio_rule("NaI3"),
+        lambda: radius_ratio_neighbours(Au, Cl),
+    ):
+        try:
+            ask()
+        except ChemError:
+            refused += 1
+    return refused == 8 and not born_lande.applies(
+        quantity("700 kJ/mol"), Au, Cl, 1, 1, rock_salt_madelung, quantity("280 pm"), 8
     )
 
 
