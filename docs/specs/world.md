@@ -248,8 +248,9 @@ and proposes an order for filling the gaps:
 - **Chemistry in water and on surfaces.** Solubility, vapour above mixtures, osmosis, hydrogen bonds,
   oxidation numbers, catalysts, rates from barriers, metal complexes, and the spectra of molecules
   are missing. So are the kinds of reactions of organic chemistry.
-- **Quantum information.** Teleportation, why states cannot be copied, algorithms,
-  and the correction of errors are missing.
+- **Quantum computers that make mistakes.** Codes are shown to mend errors on the qubits, but not
+  errors of the gates and measurements that do the mending. How large a code must grow for a given
+  machine is missing, and so are programs sent to real hardware.
 - **Matter in bulk.** Electric conduction, bands from a crystal, waves of atoms, semiconductor
   devices, plasma, glasses, polymers, and the Hall effects are missing, and so is the general theory
   of phase transitions.
@@ -366,7 +367,11 @@ The library cannot define these, and does not guess:
 
 Known laws do not make everything computable. Describing many quantum particles exactly takes
 effort that grows exponentially with their number, so a glass of water cannot be simulated
-from its electrons. Turbulent and chaotic motion loses its predictability over time. Each
+from its electrons. A full state of qubits stops at 12 here if every outcome can happen, and only
+circuits without an eighth of a turn go further. Large magnets without a simple pattern, and the
+states behind the fractional quantum Hall effect, are out of reach for the same reason. A theorem
+about qubits is checked for the number of them that it names, and its docstring says why a finite
+check covers every state, where it does. Turbulent and chaotic motion loses its predictability over time. Each
 experiment uses the level of theory that suits it.
 
 ## Outside this map
