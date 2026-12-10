@@ -261,3 +261,66 @@ def below_critical(u):
 def sheet_order(u):
     """The share of spins in a large sheet that agree, below Tc (Yang)."""
     return magnetization(u)
+
+
+_J = quantity("10 meV")
+_TC = critical_temperature(_J)
+_ONE_OVER_FOUR = exact("1/4")
+_WHOLE_SHEET = 2 * 16
+
+
+@theorem
+def a_pair_of_spins_follows_the_boltzmann_distribution():
+    """Two spins, with energy -J if alike and +J if not, are unlike u times as often as alike."""
+    temperature = quantity("100 K")
+    chances = _statistical.populations(
+        {"alike": (-_J, 2), "unlike": (_J, 2)}, temperature
+    )
+    return _statistical.boltzmann_distribution(
+        chances["unlike"] / 2, chances["alike"] / 2, 2 * _J, temperature
+    ) and agrees(chances["unlike"] / chances["alike"], bond_ratio(_J, temperature))
+
+
+@theorem
+def counting_a_ring_gives_the_exact_partition_function():
+    """For a ring of n spins it is (1 + u)^n + (1 - u)^n, which the counts must also give."""
+    return all(
+        partition(_RING, u) == (1 + u) ** 10 + (1 - u) ** 10
+        for u in (exact("1/10"), exact("1/3"), exact("7/8"))
+    )
+
+
+@theorem
+def a_chain_agrees_in_the_ring_where_it_is_long_enough():
+    """Inside its range the formula is used. Outside, the ring's far side matters and it is out."""
+    cold = exact("1/10")
+    return (
+        chain_pair(exact("1/2"), 2) == exact("1/9")
+        and not chain_pair.applies(cold, 3)
+        and not chain_pair.applies(exact("1/2"), 4)
+        and chain_pair.gap(cold, 3).most > exact("0.2")
+    )
+
+
+@theorem
+def a_chain_with_any_warmth_loses_its_order_far_away():
+    """At J/kT = 3.9 spins agree over about 1,200 spacings, but 100,000 spacings away, not at all."""
+    u = bond_ratio(_J, quantity("30 K") * 3)
+    reach = correlation_length(u)
+    return (
+        reach > 100
+        and reach < 100_000
+        and correlation(u, 100_000) < exact("1e-30")
+        and not chain_correlation.applies(0, _J, quantity("0 K") + _TC, 1) is None
+    )
+
+
+@theorem
+def a_chain_follows_tanh_and_a_wrong_power_fails():
+    temperature = quantity("50 K")
+    t = correlation(bond_ratio(_J, temperature), 1)
+    return (
+        chain_correlation(t**3, _J, temperature, 3)
+        and not chain_correlation(t**2, _J, temperature, 3)
+        and not chain_correlation(t, _J, temperature, 3)
+    )

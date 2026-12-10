@@ -252,7 +252,7 @@ def _follow_alternating(voltage, resistance, inductance, capacitance, frequency)
         ),
         (
             quantity("5 V"),
-            quantity("20 ohm"),
+            quantity("100 ohm"),
             quantity("1 mH"),
             quantity("100 nF"),
             quantity("20 kHz"),
