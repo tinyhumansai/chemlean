@@ -432,14 +432,13 @@ def _galaxy(light, gas, speed):
 
 @theorem
 def brighter_galaxies_spin_faster_by_a_fourth_power():
-    """Eight SPARC galaxies of the best quality, from 57 to 239 km/s, are not ruled out of a factor of 3.
+    """Eight SPARC galaxies of the best quality, from 57 to 239 km/s, may lie within a factor of 3.
 
     The bounds, with the constant measured, overlap the factor of 3 and do not settle it. At their
     central values the masses over 47 V^4 are 0.93, 0.67, 0.67, 1.05, 0.91, 0.65, 0.93
     and 1.07 (of the 87 galaxies of best quality, 69 are within a factor of 2). The bounds include
-    the errors of light and speed, and not that of the distance. F574-1 (central value 1.85) is
-    left out of these eight: its central value is 1.85, which is not shown here.
-    A tenfold mass, or a speed below the range, is refused.
+    the errors of light and speed, and not that of the distance. F574-1 (central value 1.85)
+    is left out of these eight. A tenfold mass, or a speed below the range, is refused.
     """
     found = [_galaxy(light, gas, speed) for _, light, gas, speed in _GALAXIES]
     return (
