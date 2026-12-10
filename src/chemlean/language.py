@@ -249,8 +249,12 @@ def theorem(claim: Callable[[], bool]) -> Theorem:
         def water_is_neutral():
             return charge(H * 2 + O) == 0
     """
-    name = claim.__name__
-    with gather(f"theorem '{name}'", body_of(claim)) as evidence:
+    name, body = getattr(claim, "__name__", repr(claim)), body_of(claim)
+    if body is None:
+        raise ChemError(
+            f"a theorem is a plain function, so take the other decorator away from '{name}'"
+        )
+    with gather(f"theorem '{name}'", body) as evidence:
         result = claim()
         if isinstance(result, Claim):
             result = bool(result)

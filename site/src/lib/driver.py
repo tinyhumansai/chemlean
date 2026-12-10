@@ -5,6 +5,7 @@ import sys
 from contextlib import redirect_stderr, redirect_stdout
 from dataclasses import fields
 from io import StringIO
+from pathlib import PurePath
 
 sys.path.insert(0, "/chemlean/src")
 
@@ -41,7 +42,15 @@ def check_program(source):
         {
             "problems": [{"line": p.line, "message": p.message} for p in problems],
             "claims": claims,
-            "unproved": [{"line": g.line, "claim": g.claim, "why": g.why} for g in result.unproved],
+            "unproved": [
+                {
+                    "line": gap.line,
+                    "claim": gap.claim,
+                    "why": gap.why,
+                    "file": "" if gap.file == FILENAME else PurePath(gap.file).name,
+                }
+                for gap in result.unproved
+            ],
             "output": output.getvalue(),
         }
     )

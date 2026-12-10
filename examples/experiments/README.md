@@ -40,13 +40,13 @@ program and fails if that comment is out of date.
 | [`pendulum.chem.py`](pendulum.chem.py) | A pendulum, moved step by step under gravity, against the formulas for its period. |
 | [`photoelectric_effect.chem.py`](photoelectric_effect.chem.py) | The photoelectric effect: light frees electrons from metal, one photon at a time. |
 | [`picture_of_a_black_hole.chem.py`](picture_of_a_black_hole.chem.py) | The first pictures of black holes: a ring of light around a shadow (2019 and 2022). |
-| [`quantum_eraser.chem.py`](quantum_eraser.chem.py) | Stripes that vanish when the path is marked, and come back when the mark is erased. |
+| [`quantum_eraser.chem.py`](quantum_eraser.chem.py) | Stripes that a marked path removes, and that sorting the photons by their partners brings back. |
 | [`radioactive_decay.chem.py`](radioactive_decay.chem.py) | Radioactive decay: every nucleus decides alone, and together they keep time. |
 | [`rutherford_scattering.chem.py`](rutherford_scattering.chem.py) | Alpha particles fired at gold: how Rutherford found the nucleus. |
 | [`star_around_our_black_hole.chem.py`](star_around_our_black_hole.chem.py) | A star that circles the black hole in the middle of our galaxy (2002 to 2020). |
 | [`stern_gerlach.chem.py`](stern_gerlach.chem.py) | The Stern-Gerlach experiment: silver atoms in an uneven magnet take one of two paths. |
 | [`teleportation.chem.py`](teleportation.chem.py) | The first teleportation: how light shakes, moved from one photon to another (Innsbruck, 1997). |
-| [`three_photons.chem.py`](three_photons.chem.py) | Three photons that no plan can explain, from single answers and not from averages (GHZ, 2000). |
+| [`three_photons.chem.py`](three_photons.chem.py) | Three photons that no plan can explain: surely if they are perfect, and in shares if real (2000). |
 | [`trinity_test.chem.py`](trinity_test.chem.py) | The first atomic bomb, from one neutron to a ball of fire 260 metres wide. |
 | [`tunnelling.chem.py`](tunnelling.chem.py) | Electrons crossing a gap that they do not have the energy to cross. |
 | [`turning_nuclei.chem.py`](turning_nuclei.chem.py) | Nuclei turned over by a radio wave: the first magnetic resonance (Rabi and others, 1939). |

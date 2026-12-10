@@ -10,8 +10,7 @@ written in the program, though nothing here can tell whether those are right.
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from inspect import unwrap
-from types import CodeType
+from types import CodeType, FunctionType
 
 from chemlean.errors import ChemError
 
@@ -71,9 +70,14 @@ _left_out: list[list[Sorry]] = []
 
 
 def body_of(function: object) -> CodeType | None:
-    """The code that a function is written in, under any decorators."""
-    code = getattr(unwrap(function) if callable(function) else None, "__code__", None)
-    return code if isinstance(code, CodeType) else None
+    """The code that a plain function is written in, or `None` if it is wrapped in something.
+
+    What is wrapped may not run each time it is called, such as under `@lru_cache`. Its gaps would
+    then be noted for the first claim that calls it, and for no other.
+    """
+    if not isinstance(function, FunctionType) or hasattr(function, "__wrapped__"):
+        return None
+    return function.__code__
 
 
 @contextmanager

@@ -16,7 +16,7 @@ from functools import cached_property
 from itertools import combinations
 
 from chemlean.elements import Element
-from chemlean.errors import ChemError
+from chemlean.errors import ChemError, UnstatedError
 
 Ends = frozenset[int]
 """The two atoms of a bond, as positions in `Graph.atoms`."""
@@ -117,7 +117,7 @@ def match(a: Graph, b: Graph) -> tuple[int, ...] | None:
     # Same bonds, but no pairing agrees on the marks: it matters whether the drawings say the
     # same thing, so a plain "different" would be wrong when one of them is silent.
     if found is None and _search(a, b, _IGNORED) and not _search(a, b, _MARKED):
-        raise ChemError(
+        raise UnstatedError(
             "cannot tell whether these are the same molecule: their atoms are joined alike, "
             "but one says which way round some of them are, and the other does not; "
             "say it for both, or compare them with same_bonds"

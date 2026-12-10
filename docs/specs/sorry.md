@@ -51,9 +51,13 @@ plan.chem.py: not finished (2 theorems; resting 2 on sorry)
 - **What a claim rests on is passed on.** A theorem that uses another rests on its gaps, and also on its
   measurements, agreements, reductions, and steps in time.
 - **A gap belongs to a claim.** Write `sorry`, and the use of a theorem, in the body of the theorem or `assert`
-  itself. Elsewhere both are errors: in a helper function, at the top of a program, and in `@main`. A helper that
+  itself. A lambda, a comprehension, or a function written inside the body counts as the body. Elsewhere both
+  are errors: in a helper function, at the top of a program, and in `@main`. A helper that
   remembers its answer would run only for the first claim that calls it, and the next would look finished. If
-  several claims need one step, make the step a theorem, and let each call it.
+  several claims need one step, make the step a theorem, and let each call it. For the same reason a theorem has to
+  be a plain function, with no other decorator on it.
+- **It is no guard against cheating.** A function that is written inside one claim, remembers its answer, and is
+  handed to another claim through a list still hides its gap from the second.
 - **A gap still counts** if its theorem was replaced by another of the same name, or was made inside another claim.
   That other claim then rests on it too, whether or not it needed it.
 - **A gap that is not reached does not count.** `True or sorry("x")` never asks for it, and neither does a loop over
