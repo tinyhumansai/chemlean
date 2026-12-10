@@ -53,7 +53,7 @@ function Molecules({ formula, count }: { formula: string; count: number }) {
         <svg
           key={i}
           viewBox="0 0 40 40"
-          className="w-full animate-in duration-300 zoom-in-50 fade-in"
+          className="animate-in zoom-in-50 fade-in w-full duration-300"
         >
           {DRAWINGS[formula].map(([element, x, y, size], k) => (
             <circle
@@ -124,62 +124,62 @@ export function Balancer({ children }: { children: ReactNode }) {
   return (
     <section className="solution" data-clear={balanced}>
       <div className="mx-auto max-w-6xl px-5 pt-12 pb-10 sm:px-8 sm:pt-16">
-      {children}
-      {/* Two groups, so that a narrow screen breaks the line at the arrow. */}
-      <div className="mt-10 flex flex-wrap gap-x-4 gap-y-6 sm:gap-x-6">
-        {[REACTANTS, PRODUCTS].map((side, s) => (
-          <div key={s} className="flex items-start gap-x-4 sm:gap-x-6">
-            {side.map(({ formula }, t) => {
-              const i = s * REACTANTS.length + t
-              return (
-                <Fragment key={formula}>
-                  {i > 0 && (
-                    <span className="text-3xl sm:text-5xl" aria-hidden>
-                      {t === 0 ? "→" : "+"}
-                    </span>
-                  )}
-                  <Term
-                    formula={formula}
-                    value={coefficients[i]}
-                    onChange={(value) =>
-                      setCoefficients(coefficients.with(i, value))
-                    }
-                  />
-                </Fragment>
-              )
-            })}
-          </div>
-        ))}
-      </div>
-
-      <div className="mt-8 grid items-end gap-x-10 gap-y-5 border-t border-current/20 pt-5 lg:grid-cols-[minmax(0,1fr)_auto]">
-        <div className="font-mono text-sm leading-relaxed">
-          <p className="break-words opacity-80">burn = reaction({code})</p>
-          {/* Tall enough for three problems, so the page never jumps. */}
-          <p
-            aria-live="polite"
-            className="mt-2 min-h-[8em] whitespace-pre-wrap sm:min-h-[6.5em]"
-          >
-            {balanced
-              ? "burn.chem.py: ok (0 theorems)"
-              : [
-                  `burn.chem.py:3: error: not balanced: ${reaction}`,
-                  ...problems,
-                ].join("\n")}
-          </p>
+        {children}
+        {/* Two groups, so that a narrow screen breaks the line at the arrow. */}
+        <div className="mt-10 flex flex-wrap gap-x-4 gap-y-6 sm:gap-x-6">
+          {[REACTANTS, PRODUCTS].map((side, s) => (
+            <div key={s} className="flex items-start gap-x-4 sm:gap-x-6">
+              {side.map(({ formula }, t) => {
+                const i = s * REACTANTS.length + t
+                return (
+                  <Fragment key={formula}>
+                    {i > 0 && (
+                      <span className="text-3xl sm:text-5xl" aria-hidden>
+                        {t === 0 ? "→" : "+"}
+                      </span>
+                    )}
+                    <Term
+                      formula={formula}
+                      value={coefficients[i]}
+                      onChange={(value) =>
+                        setCoefficients(coefficients.with(i, value))
+                      }
+                    />
+                  </Fragment>
+                )
+              })}
+            </div>
+          ))}
         </div>
-        <Button
-          className={cn(
-            "h-10 justify-self-start px-4 text-base",
-            balanced
-              ? "bg-[#4f1263] text-white hover:bg-[#4f1263]/85"
-              : "bg-white text-[#4f1263] hover:bg-white/85"
-          )}
-          onClick={() => setCoefficients(balanced ? UNBALANCED : BALANCED)}
-        >
-          {balanced ? "Start again" : "Balance it for me"}
-        </Button>
-      </div>
+
+        <div className="mt-8 grid items-end gap-x-10 gap-y-5 border-t border-current/20 pt-5 lg:grid-cols-[minmax(0,1fr)_auto]">
+          <div className="font-mono text-sm leading-relaxed">
+            <p className="break-words opacity-80">burn = reaction({code})</p>
+            {/* Tall enough for three problems, so the page never jumps. */}
+            <p
+              aria-live="polite"
+              className="mt-2 min-h-[8em] whitespace-pre-wrap sm:min-h-[6.5em]"
+            >
+              {balanced
+                ? "burn.chem.py: ok (0 theorems)"
+                : [
+                    `burn.chem.py:3: error: not balanced: ${reaction}`,
+                    ...problems,
+                  ].join("\n")}
+            </p>
+          </div>
+          <Button
+            className={cn(
+              "h-10 justify-self-start px-4 text-base",
+              balanced
+                ? "bg-[#4f1263] text-white hover:bg-[#4f1263]/85"
+                : "bg-white text-[#4f1263] hover:bg-white/85"
+            )}
+            onClick={() => setCoefficients(balanced ? UNBALANCED : BALANCED)}
+          >
+            {balanced ? "Start again" : "Balance it for me"}
+          </Button>
+        </div>
       </div>
     </section>
   )

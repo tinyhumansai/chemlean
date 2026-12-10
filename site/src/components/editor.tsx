@@ -1,8 +1,4 @@
-import {
-  defaultKeymap,
-  history,
-  historyKeymap,
-} from "@codemirror/commands"
+import { defaultKeymap, history, historyKeymap } from "@codemirror/commands"
 import { python } from "@codemirror/lang-python"
 import {
   bracketMatching,
