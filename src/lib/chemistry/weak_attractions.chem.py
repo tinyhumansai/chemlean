@@ -667,7 +667,7 @@ def three_argon_atoms_that_touch_lose_a_hundredth():
     """The raw swings push them apart by 1% of the pulls between pairs. It adds up in a crystal,
     where each atom is in many triangles.
 
-    They are too close for the formula, which is 9% off there, so its range refuses them.
+    They are too close for the formula, which is 11% off there, so its range refuses them.
     """
     three = _argon_three((0, 0, 0), (1, 0, 0), (exact("1/2"), exact("0.8660254"), 0))
     sway = _hbar * _fast
