@@ -67,7 +67,9 @@ def _made(kind: Mechanism, *molecules: Species) -> list[Species]:
         ("c1ccsc1", 1),
         ("CS(C)=O", 1),
         ("[O-]c1ccccc1", 5),
-        ("C=[N+]=[N-]", 3),
+        ("C=[N+]=[N-]", 2),
+        ("NC(N)=[NH2+]", 3),
+        ("CC=[OH+]", 1),
         ("CC(=O)C", 1),
     ],
 )
@@ -75,7 +77,8 @@ def test_a_molecule_is_drawn_in_every_standard_way(text: str, ways: int) -> None
     """Counted by hand.
 
     Phenolate has two with O-, and C- at two ortho places and one para. Diazomethane has the minus
-    at N or at C, and a third with six electrons around C+.
+    at N or at C. Drawings with six electrons around a C+ do not count where others have eight, so
+    guanidinium has three, with the plus on a nitrogen.
     """
     assert _ways(text) == ways
 
@@ -116,7 +119,7 @@ def test_a_proton_joins_either_oxygen_of_a_carboxylate_once() -> None:
 def test_a_drawing_with_more_charges_than_needed_is_refused() -> None:
     coming, carbon = site(H, charge=1), site(C, charge=-1)
     join = mechanism((coming, carbon), arrow(carbon, carbon - coming))
-    with pytest.raises(ChemError, match="draw C2H4 with fewer charges"):
+    with pytest.raises(ChemError, match=r"draw C2H4 with fewer charges, such as C=C$"):
         join(PROTON, read_smiles("[CH2+][CH2-]"))
 
 
@@ -129,3 +132,79 @@ def test_the_drawings_of_large_molecules_are_found_quickly() -> None:
     add = mechanism((proton, near - double - far), arrow(near - far, near - proton))
     assert add(PROTON, read_smiles("C" + "C(c1ccccc1)" * 6))
     assert time.perf_counter() - start < 10
+
+
+@pytest.mark.parametrize(
+    ("given", "better"),
+    [
+        ("C[S+](C)[O-]", r"fewer charges, such as CS\(C\)=O"),
+        ("C[CH+]O", r"eight electrons.*=\[OH\+\]"),
+    ],
+)
+def test_a_refused_drawing_comes_with_one_to_use(given: str, better: str) -> None:
+    proton, carbon = site(H, charge=1), site(C)
+    join = mechanism((proton, carbon), arrow(carbon, carbon - proton))
+    with pytest.raises(ChemError, match=better):
+        join(PROTON, read_smiles(given))
+
+
+def test_a_bromide_does_not_find_a_plus_on_the_carbon_of_guanidinium() -> None:
+    coming, charged = site(Br, charge=-1), site(C, charge=1)
+    capture = mechanism((coming, charged), arrow(coming, coming - charged))
+    assert capture(BROMIDE, read_smiles("NC(N)=[NH2+]")) == ()
+
+
+@pytest.mark.parametrize("text", ["C/C=C/[CH-]C", "C/C=C\\[CH-]C", "C[CH-]/C=C/C", "C[CH-]/C=C\\C"])
+def test_a_side_that_the_other_drawing_cannot_state_is_refused_with_the_reason(text: str) -> None:
+    """One end gives E-pent-2-ene. The other gives pent-2-ene, and nothing says which."""
+    proton, carbon = site(H, charge=1), site(C, charge=-1)
+    join = mechanism((proton, carbon), arrow(carbon, carbon - proton))
+    with pytest.raises(ChemError, match="side of a double bond.*draw C5H9.* without its marks"):
+        join(PROTON, read_smiles(text))
+    plain = read_smiles("CC=C[CH-]C")
+    assert _made(join, PROTON, plain) == [read_smiles("CC=CCC")]
+
+
+def test_a_side_is_kept_where_the_double_bond_stays() -> None:
+    """The ends of this ion differ, so its two products do too, and each says what is known."""
+    proton, carbon = site(H, charge=1), site(C, charge=-1)
+    join = mechanism((proton, carbon), arrow(carbon, carbon - proton))
+    made = _made(join, PROTON, read_smiles("C/C=C/[CH-]CC"))
+    assert _same(made, [read_smiles("C/C=C/CCC"), read_smiles("CCC=CCC")])
+
+
+def test_a_hand_beside_a_charge_that_moves_is_kept() -> None:
+    """The minus of this ion is on either oxygen. Its sulfur keeps four things around it."""
+    proton, oxygen = site(H, charge=1), site(O, charge=-1)
+    join = mechanism((proton, oxygen), arrow(oxygen, oxygen - proton))
+    drawings = ["C[S@](=O)[18O-]", "C[S@]([O-])=[18O]"]
+    expected = [read_smiles("C[S@](=O)[18OH]"), read_smiles("C[S@](O)=[18O]")]
+    for text in drawings:
+        assert _same(_made(join, PROTON, read_smiles(text)), expected)
+    carbon_hand = "F[C@H](Cl)C=C[CH2-]"
+    grab = site(C, charge=-1)
+    take = mechanism((proton, grab), arrow(grab, grab - proton))
+    made = _made(take, PROTON, read_smiles(carbon_hand))
+    assert _same(made, [read_smiles("F[C@H](Cl)C=CC"), read_smiles("F[C@H](Cl)CC=C")])
+
+
+def test_a_sheet_with_too_many_drawings_is_refused_only_where_a_site_lands() -> None:
+    """Thirteen benzene rings in a row have two ways each, which is over 8000."""
+    sheet = _ladder(13)
+    leaving, carbon, coming = site(Br), site(C, joined=4), site(O, charge=-1)
+    swap = mechanism(
+        (coming, carbon - leaving),
+        arrow(coming, coming - carbon),
+        arrow(carbon - leaving, leaving),
+    )
+    assert len(swap(read_smiles("[OH-]"), read_smiles(sheet))) == 1
+    proton, any_carbon = site(H, charge=1), site(C)
+    far = site(C)
+    add = mechanism((proton, any_carbon - double - far), arrow(any_carbon - far, far - proton))
+    with pytest.raises(ChemError, match="over 4000 ways.*site 2, C"):
+        add(PROTON, read_smiles(sheet))
+
+
+def _ladder(rings: int) -> str:
+    """Benzene rings joined in a row by single bonds, with a CH2Br at the end."""
+    return "BrC" + "c1ccc(cc1)" * rings + "[H]"
