@@ -396,6 +396,8 @@ _NUMBER, _FREQUENCY = 30_000, 2 * pi * quantity("60 Hz")
 _critical = _add_up_levels_until_full(_NUMBER, _FREQUENCY)
 _half = 1 - excited_atoms(_FREQUENCY, _critical / 2) / _NUMBER
 _four_fifths = 1 - excited_atoms(_FREQUENCY, _critical * exact("4/5")) / _NUMBER
+_large = critical_temperature(_NUMBER, _FREQUENCY)
+_large_four_fifths = 1 - excited_atoms(_FREQUENCY, _large * exact("4/5")) / _NUMBER
 
 
 @theorem
@@ -419,9 +421,20 @@ def a_thousand_atoms_are_too_few_for_the_formula():
 
 @theorem
 def below_the_transition_the_lowest_state_fills_up():
-    """Counted at half and at 0.8 of the critical temperature, 1 - (T / Tc)^3 is right to 0.02."""
-    return trap_condensate_fraction(_half, _NUMBER, _critical / 2, _critical) and (
-        trap_condensate_fraction(_four_fifths, _NUMBER, _critical * exact("4/5"), _critical)
+    """Counted at half and at 0.8 of the transition temperature, 1 - (T / Tc)^3 is right to 0.02.
+
+    The transition temperature is the counted one, and `transition_temperature` gives it to 0.1%.
+    The large-N `critical_temperature` is 2.4% higher for 30,000 atoms. In its place the formula is
+    off by 0.047 at 0.8 of it, and the law refuses: that is the finite-size shift, which the
+    formula does not have. Ketterle and van Druten say to use the lower one.
+    """
+    transition = transition_temperature(_NUMBER, _FREQUENCY)
+    return (
+        trap_condensate_fraction(_half, _NUMBER, _critical / 2, _critical)
+        and trap_condensate_fraction(_four_fifths, _NUMBER, _critical * exact("4/5"), _critical)
+        and abs(transition - _critical) < _critical / 1000
+        and trap_condensate_fraction(_four_fifths, _NUMBER, transition * exact("4/5"), transition)
+        and not trap_condensate_fraction(_large_four_fifths, _NUMBER, _large * exact("4/5"), _large)
     )
 
 
@@ -440,7 +453,9 @@ def the_wrong_power_of_the_temperature_is_refused():
 def the_cloud_at_the_edge_of_the_first_condensate_had_a_ninth_of_the_ideal_phase_space_density():
     """Anderson et al. saw the cloud at 4.25 MHz, just above the transition at 4.23 MHz.
 
-    It held 2e4 rubidium 87 atoms at 2.6e12 per cm^3 and 170 nK. They give its phase-space
+    It held 2e4 rubidium 87 atoms at 2.6e12 per cm^3 and 170 nK. The text gives these to two or
+    three digits and no error, so 2.6(1)e12 and 170(1) nK are assumed: they are not the authors'
+    errors. They give its phase-space
     density as 0.3, well below 2.612, and say that modest errors in the size calibration, which
     counts to the sixth power, could explain much of this. The formula gives 0.24 from these
     rounded numbers. The ideal gas says there is no condensate here, so nature and the formula
@@ -560,7 +575,8 @@ def helium_flows_below_60_metres_a_second():
         and agrees(seen, speed)
         and 49 * metre < least < 50 * metre
         and 72 * metre < most < 73 * metre
-        and least < seen.least and seen.most < most
+        and least < seen.least
+        and seen.most < most
         and landau_criterion(quantity("30 m/s"), spectrum, False)
         and landau_criterion(quantity("70 m/s"), spectrum, True)
         and not landau_criterion(quantity("70 m/s"), spectrum, False)
@@ -585,6 +601,8 @@ def a_whirl_in_helium_carries_a_thousandth_of_a_square_centimetre_a_second():
         and quantized_whirls(2 * quantum, _helium, 2)
         and not quantized_whirls(quantum / 2, _helium, 1)
         and not quantized_whirls.applies(quantum / 2, _helium, exact("1/2"))
+        and not quantized_whirls.applies(quantum, _helium, quantity("1 m"))
+        and not quantized_whirls.applies(quantum, quantity("1 m"), 1)
     )
 
 
