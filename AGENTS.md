@@ -72,6 +72,9 @@ Never skip, ignore, or delete a failing test to make a command pass.
 - **Map first.** A library program has a row in `docs/specs/world.md` before it is written.
   Update its status in the change that writes it. Experiments wait until every program they
   need is `defined`.
+- **A range is never optional.** Give a law its range with `@law(when=...)` if it can be
+  computed. List it in `docs/specs/world.md` in the words of its docstring, and show the library
+  a case on each side of it. Never add a way to switch a range off or turn it into a warning.
 - **No runtime dependencies.** Adding one is a design decision that needs an ADR.
 - A new word in the language goes in `language.py`, `__init__.py`, and
   `docs/specs/language.md` in the same change, with tests.

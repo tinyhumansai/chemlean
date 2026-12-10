@@ -155,7 +155,7 @@ def a_pair_of_neutron_stars_loses_the_right_energy():
 
 @theorem
 def the_last_moments_of_a_merger_are_outside_the_rule():
-    """Two black holes of 30 suns that circle ten times a second move at a quarter of light speed."""
+    """Two holes of 30 suns, circling ten times a second, move at a quarter of light speed."""
     each, period = 30 * solar_mass, quantity("0.1 s")
     share_of_light = _power(2 * pi * _gravity * 2 * each / (_c**3 * period), 1, 3)
     return not orbits_shrink.applies(exact(0), each, each, period, exact(0)) and (
