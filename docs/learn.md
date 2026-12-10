@@ -1,0 +1,199 @@
+# Learn Chemlean
+
+This tour takes about fifteen minutes. Every program in it is complete. On the website, you can
+change each one and check it in your browser. A test runs them all, so they work as written.
+
+You need no chemistry beyond knowing that water is H2O, and only a little Python.
+
+## Balance a reaction
+
+A reaction moves atoms around. It never makes or destroys them, so both sides must have the same
+atoms. This one does not balance. Check it, read what is off, and fix the numbers:
+
+```python fails
+from chemlean import *
+
+burn = reaction(methane + oxygen >> carbon_dioxide + water)
+
+
+@main
+def burn_methane():
+    print(burn)
+```
+
+Methane needs two molecules of oxygen, and gives two of water. Write `2 * oxygen` and `2 * water`,
+and the error goes away.
+
+`methane` and `water` are ready to use, like other common molecules. `@main` marks where the
+program starts. It runs last, and only if everything else holds.
+
+## Let it find the numbers
+
+`balance` works out the smallest whole numbers for you:
+
+```python
+from chemlean import *
+
+
+@main
+def balance_some_reactions():
+    print(balance(propane + oxygen >> carbon_dioxide + water))
+    print(balance(glucose >> ethanol + carbon_dioxide))
+    print(balance(hydrogen_sulfide + sulfur_dioxide >> molecule(S * 8) + water))
+```
+
+`S` is an atom of sulfur, and every element is there under its symbol. Adding and multiplying atoms
+gives a formula, and `molecule` makes a substance of it.
+
+## Claim something
+
+An `assert` is a claim on one line. A theorem is a claim with a name, and can take several steps.
+The checker reports every claim that is false:
+
+```python fails
+from chemlean import *
+
+assert mass(water) == exact("18.015")
+assert mass(methane) < mass(water)
+assert mass(ethanol) < mass(water)
+
+
+@theorem
+def the_oxygen_runs_out():
+    burn = reaction(methane + 2 * oxygen >> carbon_dioxide + 2 * water)
+    after = simulate([burn], 5 * methane + 6 * oxygen, steps=100)
+    return amount(oxygen, after) == 0 and amount(methane, after) == 2
+```
+
+One of these is wrong, as ethanol is heavier than water. Turn its `<` around.
+
+Numbers are exact. `18.015` would be rounded by the computer, so write `exact("18.015")`, and
+`1 / 10 + 2 / 10 == 3 / 10` is simply true.
+
+## Draw a molecule
+
+Two molecules can have the same atoms and still differ in how these are joined. Draw the bonds with
+`-`, and hang atoms from others with brackets:
+
+```python
+from chemlean import *
+
+drinkable = molecule(C(H * 3) - C(H * 2) - O - H)
+anaesthetic = molecule(C(H * 3) - O - C(H * 3))
+
+assert formula(drinkable) == formula(anaesthetic)
+assert drinkable != anaesthetic
+assert drinkable == ethanol == read_smiles("CCO")
+
+
+@main
+def compare_them():
+    print(write_smiles(drinkable))
+    print(write_smiles(anaesthetic))
+```
+
+Leave out a hydrogen and the checker notices that an atom is missing a bond.
+
+## Use units
+
+A quantity is a number with a unit. Units follow along in every step, and adding joules to kelvin
+is an error:
+
+```python
+from chemlean import *
+
+tea = quantity("250 g")
+heat_for_water = quantity("4.184 J/g/K")
+kettle = quantity("2 kW")
+
+time = tea * heat_for_water * quantity("80 K") / kettle
+
+assert quantity("41 s") < time < quantity("42 s")
+
+
+@main
+def boil_water_for_tea():
+    print(time.show("s"))
+```
+
+## Use what was measured
+
+Measurements are never exact. `measured` keeps the error, and each later step carries it along.
+Where the errors leave a question open, the checker refuses to guess:
+
+```python
+from chemlean import *
+
+speed_of_light = quantity("299792458 m/s")
+electron_mass = measured("9.1093837139(28)e-31 kg", "CODATA 2022")
+
+energy = electron_mass * speed_of_light**2
+
+
+@theorem
+def an_electron_holds_511_kiloelectronvolts():
+    return abs(energy - quantity("511 keV")) < quantity("1 eV")
+
+
+@main
+def weigh_an_electron():
+    print(energy.show("keV"))
+```
+
+The result says that this theorem rests on a measurement. If the measurement is wrong, so may the
+theorem be.
+
+## Build on the laws of nature
+
+The library describes the physical world, from quarks to the expansion of the universe. `use` brings
+in one part of it:
+
+```python
+from chemlean import *
+
+hydrogen_atom = use("hydrogen")
+isotopes = use("isotopes")
+
+red = hydrogen_atom.wavelength(3, 2, isotopes.isotope(H, 1))
+
+
+@theorem
+def hydrogen_glows_red():
+    return quantity("620 nm") < red < quantity("750 nm")
+
+
+@main
+def look_at_a_hydrogen_lamp():
+    print(red.show("nm"))
+```
+
+The [map of the library](specs/world.md) shows every part and what it rests on.
+
+## Respect the limits of a law
+
+Most laws hold only within a range. Newton's rule for the energy of motion fails for fast things,
+and the checker does not let you use it there:
+
+```python fails
+from chemlean import *
+
+mechanics = use("mechanics")
+
+mass_of_ball = quantity("1 kg")
+speed = quantity("100000 km/s")
+energy = mass_of_ball * speed**2 / 2
+
+
+@theorem
+def a_ball_at_a_third_of_the_speed_of_light():
+    return mechanics.energy_of_motion(energy, mass_of_ball, speed)
+```
+
+Try `100 km/s`, which is slow enough. For the fast ball, use `relativity`, the deeper theory.
+
+## Where next
+
+- Read [the language reference](specs/language.md). It is one page.
+- Open an experiment, such as the
+  [double slit](../examples/experiments/double_slit.chem.py), and change it.
+- Ask on [Discord](https://discord.tinyhumans.ai/) when something is unclear.
