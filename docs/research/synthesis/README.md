@@ -163,8 +163,8 @@ happened.
 Antha embedded "physical entities ... in a type system alongside the more traditional
 computational types" ([Sadowski 2016 abstract](https://biosynsys2016.sciencesconf.org/113342/113342.pdf)).
 Its release repository is archived, and its Go package was last published in 2019.
-Emerald Cloud Lab's Symbolic Lab Language, built on Mathematica, resolves every option of an experiment before it runs and offers a
-`ValidExperiment...Q` function for each experiment type
+Emerald Cloud Lab's Symbolic Lab Language, built on Mathematica, resolves every option of
+an experiment before it runs and offers a `ValidExperiment...Q` function for each experiment type
 ([ECL guide](https://www.emeraldcloudlab.com/guides/validatingexperiments)). **Lesson:** "type
 system for physical things" was a slogan; resolve-and-validate before submission is the part
 that works.
@@ -275,8 +275,8 @@ reactions, not a procedure, and nothing in it is checked against hardware.
   [`molecules/`](../molecules/README.md) pages are the place to go deeper.
 
 An OPCW working group heard a case study in which six such tools proposed routes to
-scheduled precursors; of the routes tried in the lab, some worked and others failed "due to a lack of
-reproducibility, low technical standards, or incorrect AI suggestions"
+scheduled precursors; of the routes tried in the lab, some worked and others failed "due to
+a lack of reproducibility, low technical standards, or incorrect AI suggestions"
 ([SAB-40/WP.4](https://www.opcw.org/sites/default/files/documents/2025/12/sab-40-wp04%28e%29.pdf)).
 That is a fair summary of planner reliability in general. Predicting which reactions happen
 is out of scope for Chemlean ([ROADMAP](../../../ROADMAP.md)), so planners are inputs to
@@ -327,8 +327,8 @@ Each item points to its evidence. Syntax is a proposal, not a feature; see
    (`conserved`); extending it to inputs, products and waste of a procedure is the natural
    next step.
 6. **Print to other systems; depend on none.** XDL (values are unit strings, which Chemlean
-   can write exactly), Opentrons and PyLabRobot (Python source), ORD (Protocol Buffers text format), and
-   plain readable prose. Evidence: BioCoder's printed English was usable by a novice;
+   can write exactly), Opentrons and PyLabRobot (Python source), ORD (Protocol Buffers text
+   format), and plain readable prose. Evidence: BioCoder's printed English was usable by a novice;
    Autoprotocol died with its lab. The XDL library is AGPL-3.0 and could not be a
    dependency anyway.
 7. **Record what happened.** Bluesky's documents and LabOP's execution records show the

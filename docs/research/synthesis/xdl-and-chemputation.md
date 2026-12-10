@@ -277,8 +277,8 @@ finite chemputation program on reconfigurable hardware, given dynamic error corr
 The useful parts:
 
 - **Four primitives.** Their table writes liquid-liquid extraction as AM → AE → SM,
-  crystallisation as AE → SE → SM, and distillation as AE → SM → SE → AM. This is a small, checkable instruction
-  set below the level of `Add` and `Filter`.
+  crystallisation as AE → SE → SM, and distillation as AE → SM → SE → AM. This is a small, checkable
+  instruction set below the level of `Add` and `Filter`.
 - **Mass balance as an axiom.** "The implementation of the CSTM is designed such that it
   preserves mass balance ... When matter is subtracted, the contents are removed to another
   vessel and if waste, to the waste vessel." That is a checkable invariant, and the one
