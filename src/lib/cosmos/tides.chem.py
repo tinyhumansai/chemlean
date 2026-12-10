@@ -244,7 +244,7 @@ def _small_second_mass(distance, pull_a, pull_b, point):
     tried=[
         (_au, sun.pull, earth.pull, L1),
         (_au, sun.pull, earth.pull, L2),
-        (_au, sun.pull, quantity("4.2828e13 m^3 s^-2"), L1),
+        (_au, sun.pull, earth.pull / 10, L1),
         (quantity("1 km"), 10000 * _u, exact("0.9") * _u, L2),
         (quantity("1 m"), 10**8 * _u, _u, L1),
     ],

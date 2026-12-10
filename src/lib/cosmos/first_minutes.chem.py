@@ -482,7 +482,7 @@ def each_neutrino_family_adds_about_0_013_helium():
 
 @theorem
 def from_0_1_megaelectronvolts_to_the_bottleneck_neutrons_only_decay():
-    """The share falls as `decay` says for a neutron, and the bottleneck opens at about 3 minutes."""
+    """The share falls as `decay` says for a neutron, and the bottleneck is at about 3 minutes."""
     opens = bottleneck_temperature(baryons_per_photon)
     early = quantity("0.1 MeV")
     wait = age_at(opens, 3) - age_at(early, 3)
