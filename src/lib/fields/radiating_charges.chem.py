@@ -36,15 +36,18 @@ def _cross(a, b):
     )
 
 
-def _add_up_the_flow(charge_, acceleration):
-    """Fly 1 km out and add up the flow of energy through 128 patches of equal area of a sphere.
+def _add_up_the_flow(charge_, acceleration, speed):
+    """Fly 1 km out and add up the flow of energy through 128 patches of equal solid angle.
 
-    Each patch has the radiation field of an accelerating charge, E = q n x (n x a) / (4 pi eps0
-    c^2 r), and the magnetic field B = n x E / c. The energy flows at E x B / mu0. The sum never
-    uses the formula of Larmor, nor the pattern.
+    The charge moves along x and is pushed along z. Each patch has the radiation field of a moving,
+    accelerating charge, E = q n x ((n - b) x a) / (4 pi eps0 c^2 (1 - n . b)^3 r), with b = v / c,
+    and the magnetic field B = n x E / c. The energy flows at E x B / mu0. What reaches the sphere
+    in a time was sent in a time shorter by the factor 1 - n . b, so each patch counts that much.
+    The sum never uses the formula of Larmor, nor the pattern.
     """
     radius, rings, around = quantity("1 km"), 16, 8
     push = (0 * acceleration, 0 * acceleration, acceleration)
+    beta = (speed / _c, 0 * speed / _c, 0 * speed / _c)
     scale = charge_ / (4 * pi * _eps * _c**2 * radius)
     patch = 4 * pi * radius**2 / (rings * around)
     total = quantity("0 W")
@@ -54,32 +57,54 @@ def _add_up_the_flow(charge_, acceleration):
         for j in range(around):
             turn = 2 * pi * j / around
             n = (width * cos(turn), width * sin(turn), height)
-            electric = tuple(scale * x for x in _cross(n, _cross(n, push)))
+            slant = 1 - _dot(n, beta)
+            lean = tuple(x - y for x, y in zip(n, beta, strict=True))
+            electric = tuple(scale * x / slant**3 for x in _cross(n, _cross(lean, push)))
             magnetic = tuple(x / _c for x in _cross(n, electric))
             flow = tuple(x / _mu for x in _cross(electric, magnetic))
-            total += _dot(flow, n) * patch
+            total += _dot(flow, n) * patch * slant
     return total
+
+
+def _larmor(charge_, acceleration):
+    """Larmor's power, q^2 a^2 / (6 pi eps0 c^3), for a charge at rest or very slow."""
+    return charge_**2 * acceleration**2 / (6 * pi * _eps * _c**3)
+
+
+def _slow_charge(charge_, acceleration, speed):
+    """The charge moves at under a fortieth of the speed of light."""
+    return speed * 40 < _c
 
 
 @reduction(
     of=_add_up_the_flow,
-    tried=[(_e, quantity("1e20 m/s^2")), (-3 * _e, quantity("5e18 m/s^2"))],
+    when=_slow_charge,
+    tried=[
+        (_e, quantity("1e20 m/s^2"), quantity("0 m/s")),
+        (-3 * _e, quantity("5e18 m/s^2"), quantity("1e6 m/s")),
+        (_e, quantity("1e20 m/s^2"), quantity("7.4e6 m/s")),
+    ],
     within=exact("0.005"),
 )
-def larmor_power(charge_, acceleration):
-    """The power that a slow charge radiates while it accelerates, q^2 a^2 / (6 pi eps0 c^3)."""
-    return charge_**2 * acceleration**2 / (6 * pi * _eps * _c**3)
+def larmor_power(charge_, acceleration, speed):
+    """The power that a slow charge radiates while it accelerates, q^2 a^2 / (6 pi eps0 c^3).
+
+    The speed does not enter. It only sets the range: at a fortieth of c the power is already
+    0.2% above this (across the motion) or 0.4% (along it), and at c / 10 it is up to 3% or 6%.
+    """
+    return _larmor(charge_, acceleration)
 
 
 def _slow(power, charge_, acceleration, speed):
-    """The charge moves at under a tenth of the speed of light."""
-    return speed * 10 < _c
+    """The charge moves at under a fortieth of the speed of light."""
+    return speed * 40 < _c
 
 
 @law(when=_slow)
 def larmor(power, charge_, acceleration, speed):
-    """A slow charge radiates the power q^2 a^2 / (6 pi eps0 c^3), whichever way it is pushed."""
-    return agrees(power, larmor_power(charge_, acceleration))
+    """A slow charge radiates the power q^2 a^2 / (6 pi eps0 c^3), to 1%, however it is pushed."""
+    formula = larmor_power(charge_, acceleration, speed)
+    return abs(power - formula) < formula / 100
 
 
 def lienard_power(charge_, velocity, acceleration):
@@ -121,7 +146,7 @@ def _spiral_in(radius):
     energy = -pull / (2 * radius)
     while radius > stop:
         acceleration = pull / (_electron * radius**2)
-        power = larmor_power(_e, acceleration)
+        power = _larmor(_e, acceleration)
         time -= energy / power / 200
         energy += energy / 200
         radius = -pull / (2 * energy)
@@ -201,7 +226,8 @@ def thomson_area_from_radiation(field, wavelength):
     """
     shake = _e * field / _electron
     light = _electromagnetism.plane_wave(field, wavelength)
-    return larmor_power(_e, shake) / 2 / _electromagnetism.intensity(light)
+    speed = shake * wavelength / (2 * pi * _c)
+    return larmor_power(_e, shake, speed) / 2 / _electromagnetism.intensity(light)
 
 
 def energy_lost_per_turn(charge_, energy, mass_, radius):
@@ -212,7 +238,7 @@ def energy_lost_per_turn(charge_, energy, mass_, radius):
     """
     stretch = energy / (mass_ * _c**2)
     speed = _c * sqrt(1 - 1 / stretch**2)
-    return charge_**2 * stretch**4 * speed / (3 * _eps * radius * _c)
+    return charge_**2 * stretch**4 * speed**3 / (3 * _eps * radius * _c**3)
 
 
 _GEV = quantity("1 GeV")
