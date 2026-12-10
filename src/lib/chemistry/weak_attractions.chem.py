@@ -378,7 +378,7 @@ def _triangle(side, other=None, height=None):
 
 
 _small = quantity("1.664e-30 m^3")  # As argon.
-_near = quantity("0.4 nm")
+_near = quantity("0.5 nm")
 
 
 @reduction(
@@ -393,7 +393,7 @@ _near = quantity("0.4 nm")
                 for volume, speed, p in zip(
                     (_small, _small / 2, 2 * _small),
                     (_fast, _slow, _fast / 2),
-                    _triangle(_near, other=0 * _near, height=quantity("0.5 nm")),
+                    _triangle(_near, other=0 * _near, height=exact("6/5") * _near),
                     strict=True,
                 )
             ],
