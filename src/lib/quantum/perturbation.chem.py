@@ -162,8 +162,8 @@ def golden_rule(link, states_per_energy):
 def polarizability_bound():
     """How easily an electric field stretches hydrogen, from a trial state, in Bohr radii cubed.
 
-    The state (1 + a z) times the lowest one has the least energy at a = -2 times the field. This gives 4,
-    and no trial state can give more than the true 9/2.
+    The state (1 + a z) times the lowest one has the least energy at a = -2 times the field. This
+    gives 4, and no trial state can give more than the true 9/2.
     """
     spread = exact(1)  # The average of z^2 in the lowest state of hydrogen.
     stretch_cost = _half  # The added energy for each unit of a^2, all in the slope of z.

@@ -1,0 +1,275 @@
+"""The equation of the electron at any speed (Dirac).
+
+    i hbar d(psi)/dt = (c alpha . p + beta m c^2) psi
+
+It joins quantum mechanics with special relativity, and three things follow that had to be put
+in by hand before: the electron has spin one half, its magnetism is twice what its spin would
+suggest, and it has an antiparticle.
+
+Units here have hbar and c equal to 1, so energy, momentum, and mass are all the same kind.
+Directions are numbered 0 for time, and 1, 2, 3 for x, y, and z.
+"""
+
+from chemlean import *
+
+_calculus = use("calculus")
+_m = use("matrices")
+_relativity = use("relativity")
+_constants = use("constants")
+_half = exact("1/2")
+_i = amplitude(0, 1)
+_one, _zero = _m.identity(2) * amplitude(1), _m.identity(2) * amplitude(0)
+
+METRIC = (1, -1, -1, -1)
+"""The sign of each direction in a squared interval."""
+
+
+def _blocks(a, b, c, d):
+    """One matrix of four from four matrices of two."""
+    top = [x + y for x, y in zip(a.rows, b.rows, strict=True)]
+    return _m.Matrix(top + [x + y for x, y in zip(c.rows, d.rows, strict=True)])
+
+
+gamma = (
+    _blocks(_one, _zero, _zero, -_one),
+    *(_blocks(_zero, s, -s, _zero) for s in _m.pauli),
+)
+"""The four matrices of Dirac, one for time and one for each direction in space."""
+
+chirality = gamma[0] @ gamma[1] @ gamma[2] @ gamma[3] * _i
+"""Its eigenvalue tells left-handed from right-handed. The weak force acts on left only."""
+
+beta = gamma[0]
+alpha = tuple(gamma[0] @ g for g in gamma[1:])
+spin_parts = tuple(_blocks(s, _zero, _zero, s) / 2 for s in _m.pauli)
+
+_unit = _m.identity(4) * amplitude(1)
+_nothing = _unit * 0
+
+
+@law
+def clifford_rule(matrices):
+    """Any two of the four anticommute, and each squares to plus or minus one.
+
+    This is what makes the square of the equation give E^2 = p^2 + m^2.
+    """
+    return all(
+        _m.same(_m.anticommutator(a, b), _unit * (2 * METRIC[j] if j == k else 0))
+        for j, a in enumerate(matrices)
+        for k, b in enumerate(matrices)
+    )
+
+
+def hamiltonian(momentum, mass_):
+    """The matrix of the energy, for a free electron with this momentum in three directions."""
+    moving = [a * p for a, p in zip(alpha, momentum, strict=True)]
+    return moving[0] + moving[1] + moving[2] + beta * mass_
+
+
+def slash(vector):
+    """A vector of energy and momentum, written as a matrix: the sum of sign, matrix, and part."""
+    parts = [g * (s * x) for g, s, x in zip(gamma, METRIC, vector, strict=True)]
+    return parts[0] + parts[1] + parts[2] + parts[3]
+
+
+def electron_state(momentum, mass_, spin):
+    """A free electron, as a column. `spin` is a pair: the amplitudes for up and down.
+
+    Its squared size is twice its energy, which is the usual choice.
+    """
+    energy = sqrt(sum(p * p for p in momentum) + mass_ * mass_)
+    x, y, z = momentum
+    up, down = (s * amplitude(1) for s in spin)
+    across = amplitude(x, -y), amplitude(x, y)
+    low = (up * z + down * across[0], up * across[1] - down * z)
+    scale = energy + mass_
+    size = sqrt(scale)
+    return _m.column(up * size, down * size, low[0] * (size / scale), low[1] * (size / scale))
+
+
+@law
+def dirac_equation(state, energy, momentum, mass_):
+    """(gamma . p - m) psi = 0: the energy matrix gives back the same state, times its energy."""
+    return _m.same((slash((energy, *momentum)) - _unit * mass_) @ state, state * amplitude(0))
+
+
+def antiparticle_state(state):
+    """The same solution seen as an antiparticle: every phase reversed, then mixed by i gamma_2."""
+    reversed_ = _m.Matrix([x.conjugate for x in row] for row in state.rows)
+    return (gamma[2] * _i) @ reversed_
+
+
+def bound_energy(n, j, strength):
+    """The energy of one electron in the pull of a point charge, as a share of its m c^2.
+
+    `strength` is the fine-structure constant times the number of protons (Sommerfeld, Dirac).
+    """
+    step = j + _half
+    if step < 1 or step > n or step % 1:
+        raise ChemError("j is a half number below n")
+    if not strength < step:
+        raise ChemError("the pull is too strong: the equation has no lowest state for a point")
+    shrunk = n - step + sqrt(step**2 - strength**2)
+    return 1 / sqrt(1 + (strength / shrunk) ** 2)
+
+
+def _applied(spinor, field, charge_):
+    """Apply sigma . (p - q A) to a pair of series in x, y, and z, with a field along z."""
+
+    def push(f, i):
+        # p is -i times the slope, and A circles the z axis.
+        x, y, _ = _PLACE
+        potential = (-field * y / 2, field * x / 2, 0 * x)[i]
+        return _calculus.derivative(f, i) * (-_i) - potential * f * charge_
+
+    a, b = spinor
+    return (
+        push(b, 0) + push(b, 1) * (-_i) + push(a, 2),
+        push(a, 0) + push(a, 1) * _i - push(b, 2),
+    )
+
+
+_PLACE = _calculus.variables(exact("1/2"), exact("-2/3"), exact(1), order=4)
+
+
+@theorem
+def the_matrices_follow_the_rule():
+    return clifford_rule(gamma) and not clifford_rule((gamma[0], *alpha))
+
+
+@theorem
+def squaring_the_energy_gives_relativity():
+    """H^2 = p^2 + m^2, as in `relativity`, whatever the direction."""
+    momentum, mass_ = (exact(2), exact(3), exact(6)), exact(24)
+    h = hamiltonian(momentum, mass_)
+    c = _constants.speed_of_light
+    kilogram, push = quantity("24 kg"), quantity("7 kg") * c
+    return _m.same(h @ h, _unit * (49 + 576)) and _relativity.energy_momentum(
+        25 * quantity("1 kg") * c**2, push, kilogram
+    )
+
+
+@theorem
+def half_the_energies_are_negative():
+    """Two states of spin at each of +5 and -5. The negative ones led Dirac to the positron."""
+    h = hamiltonian((exact(0), exact(0), exact(3)), exact(4))
+    counts = [_m.levels_below(h, exact(e)) for e in ("-5.1", "-4.9", "0.1", "4.9", "5.1")]
+    return counts == [0, 2, 2, 2, 4]
+
+
+@theorem
+def moving_electrons_solve_the_equation():
+    momentum, mass_ = (exact(2), exact(3), exact(6)), exact(24)
+    states = [electron_state(momentum, mass_, s) for s in ((1, 0), (0, 1), (3, _i * 4))]
+    return all(dirac_equation(s, exact(25), momentum, mass_) for s in states) and not (
+        dirac_equation(states[0], exact(26), momentum, mass_)
+    )
+
+
+@theorem
+def the_equation_has_an_antiparticle():
+    """Reversing the phases turns a solution for an electron into one with -E and -p.
+
+    Read forwards in time, this is a particle of positive energy and opposite charge.
+    """
+    momentum, mass_ = (exact(2), exact(3), exact(6)), exact(24)
+    state = antiparticle_state(electron_state(momentum, mass_, (3, _i * 4)))
+    back = tuple(-p for p in momentum)
+    return dirac_equation(state, exact(-25), back, mass_)
+
+
+@theorem
+def spin_alone_is_not_kept_but_its_part_along_the_motion_is():
+    """The spin along z can turn into orbit. The spin along the momentum cannot."""
+    momentum = (exact(2), exact(3), exact(6))
+    h = hamiltonian(momentum, exact(24))
+    along = [s * p for s, p in zip(spin_parts, momentum, strict=True)]
+    forward = along[0] + along[1] + along[2]
+    return _m.same(_m.commutator(h, forward), _nothing) and not _m.same(
+        _m.commutator(h, spin_parts[2]), _nothing
+    )
+
+
+@theorem
+def the_spin_is_one_half():
+    """The square of the spin is s (s + 1) = 3/4, with nothing assumed."""
+    x, y, z = spin_parts
+    return _m.same(x @ x + y @ y + z @ z, _unit * exact("3/4"))
+
+
+@theorem
+def handedness_is_fixed_only_without_mass():
+    momentum = (exact(2), exact(3), exact(6))
+    free, heavy = hamiltonian(momentum, exact(0)), hamiltonian(momentum, exact(1))
+    return (
+        _m.same(chirality @ chirality, _unit)
+        and all(_m.same(_m.anticommutator(chirality, g), _nothing) for g in gamma)
+        and _m.same(_m.commutator(chirality, free), _nothing)
+        and not _m.same(_m.commutator(chirality, heavy), _nothing)
+    )
+
+
+@theorem
+def the_magnetism_of_the_electron_is_twice_what_its_spin_suggests():
+    """(sigma . (p - q A))^2 = (p - q A)^2 - q B sigma_z, checked on a wave of no special form.
+
+    The last term is the energy of a magnet with g = 2. An orbit of the same size has g = 1.
+    """
+    x, y, z = _PLACE
+    field, charge_ = exact(5), exact(-1)
+    a = x**3 * y + z**2 * x * (2 * _i) + 1
+    b = y**3 - x * y * z * _i + x * x
+    twice = _applied(_applied((a, b), field, charge_), field, charge_)
+
+    def plain(f):
+        def push(g, i):
+            potential = (-field * y / 2, field * x / 2, 0 * x)[i]
+            return _calculus.derivative(g, i) * (-_i) - potential * g * charge_
+
+        return push(push(f, 0), 0) + push(push(f, 1), 1) + push(push(f, 2), 2)
+
+    up = plain(a).value - a.value * (charge_ * field)
+    down = plain(b).value + b.value * (charge_ * field)
+    return twice[0].value == up and twice[1].value == down
+
+
+@theorem
+def the_lowest_state_in_a_strong_pull_solves_the_equation():
+    """With a strength of 3/5 everything is a fraction: the energy is 4/5 of m c^2.
+
+    The wave has two radial parts, r^(4/5) e^(-3r/5) times 1 and -1/3.
+    """
+    strength, energy = exact("3/5"), exact("4/5")
+
+    def holds(at):
+        (r,) = _calculus.variables(at)
+        large = _calculus.exponential(exact("4/5") * _calculus.logarithm(r) - strength * r)
+        small = -large / 3
+        pull = -strength / at
+        slopes = (_calculus.derivative(large, 0).value, _calculus.derivative(small, 0).value)
+        return agrees(slopes[0], large.value / at + (energy + 1 - pull) * small.value) and agrees(
+            slopes[1], -small.value / at - (energy - 1 - pull) * large.value
+        )
+
+    return bound_energy(1, _half, strength) == energy and all(
+        holds(exact(at)) for at in ("1/2", "1", "7/3")
+    )
+
+
+@theorem
+def weak_pulls_give_back_the_levels_of_schrodinger():
+    """The first correction is -(strength^2 / 2 n^2) (1 + strength^2 / n^2 (n / (j+1/2) - 3/4))."""
+    s = exact("1/137")
+
+    def close(n, j):
+        fine = s**2 / n**2 * (n / (j + _half) - exact("3/4"))
+        return abs(bound_energy(n, j, s) - 1 + s**2 / (2 * n**2) * (1 + fine)) < s**6
+
+    return close(1, _half) and close(2, _half) and close(2, 3 * _half) and close(3, 5 * _half)
+
+
+@theorem
+def too_many_protons_have_no_lowest_state():
+    """For a point charge the equation fails beyond 137 protons. Real nuclei have a size."""
+    s = _constants.fine_structure
+    return bound_energy(1, _half, 137 * s) > 0 and not 138 * s < 1
