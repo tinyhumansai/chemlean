@@ -8,7 +8,10 @@ state theorems. The checker rejects whatever does not hold. Programs are Python 
 names end in `.chem.py`. Dividing whole numbers is exact: `1 / 10` is one tenth, not a rounded
 float. Use `//` to count whole things.
 
-Documentation: <https://tinyhumansai.github.io/chemlean/>
+- [Learn it](https://tinyhumansai.github.io/chemlean/learn/) in fifteen minutes
+- [Try it in your browser](https://tinyhumansai.github.io/chemlean/play/), with nothing to install
+- [Read the documentation](https://tinyhumansai.github.io/chemlean/)
+- [Talk to us on Discord](https://discord.tinyhumans.ai/)
 
 ```python
 from chemlean import *
@@ -127,6 +130,20 @@ case = quantity("3 au"), exact("0.3"), sun.pull, sun.pull  # two stars on a stre
 
 year = orbits.two_body_period(*case)  # the formula
 assert orbits.two_body_period.gap(*case) < exact("0.0001")  # compared with the simulation
+```
+
+Where no formula will do, let time run. Put things into a world, say which rules act, and go to any
+millisecond, forwards or backwards:
+
+```python
+bodies = use("moving_bodies")
+ball = bodies.body(quantity("1 kg"), [quantity("20 m")], [quantity("0 m/s")])
+
+start = world().add("ball", ball).let(bodies.moves, bodies.falls)
+later = start.after(quantity("2 s"))
+
+assert later.ball.place[0] < quantity("0.4 m")
+assert later.before(quantity("2 s")) == start
 ```
 
 Put two atoms of oxygen side by side, and find that their electrons prefer equal spins, which is

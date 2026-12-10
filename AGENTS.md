@@ -28,11 +28,12 @@ src/chemlean/
 ├── checker.py      # runs a program and collects its problems
 ├── exactness.py    # keeps whole-number division exact, and floats out of comparisons
 ├── units.py        # quantities with units, and bounds on their error
-├── evidence.py     # what each claim rests on: measurements, agreement, or neither
+├── evidence.py     # what each claim rests on: measurements, agreement, steps in time, ...
 ├── balls.py        # whole-number arithmetic on those bounds
 ├── amplitudes.py   # complex quantum amplitudes
 ├── functions.py    # roots, exponentials, logarithms, and waves
 ├── reductions.py   # formulas that stand in for raw physics, once compared with it
+├── worlds.py       # things with state, rules for how it changes, and a clock
 ├── library.py      # `use`: one program building on another
 ├── cli.py          # the `chemlean` command
 └── errors.py       # ChemError and TheoremError
@@ -40,6 +41,7 @@ src/lib/            # the laws of nature, written in the language, one folder pe
 tests/              # one file per area
 examples/           # complete programs, checked in CI; experiments/ runs the library
                     # (each folder has a README.md that lists what is in it)
+docs/learn.md      # a tour for newcomers; a test runs each of its programs
 docs/specs/, docs/adr/, docs/research/
 site/               # the documentation site, deployed to GitHub Pages
 ```
@@ -56,8 +58,12 @@ uv run pytest --cov=chemlean
 uv run chemlean src/lib examples
 ```
 
-The site is a Vite app. It imports `docs/specs/language.md` and `examples/` directly,
-so edit those rather than copying them. Check it from `site/`:
+The site is a Vite app. It imports `docs/`, `examples/`, and `src/lib/` directly, so edit those
+rather than copying them. Pages for laws and theorems are made from their names and docstrings.
+Programs on the site are checked in the browser by Chemlean itself, on Pyodide. The build writes
+each page as HTML. The front page shows answers of the checker that
+`uv run python site/scripts/scenes.py` wrote down, and a test keeps them up to date. Check the
+site from `site/`:
 
 ```sh
 npm ci

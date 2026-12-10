@@ -1,0 +1,41 @@
+import repository from "virtual:repository"
+
+import { Docs } from "@/components/docs"
+import { addressOf } from "@/lib/site"
+
+function List({ folder }: { folder: "examples/" | "examples/experiments/" }) {
+  return (
+    <ul className="mt-6">
+      {repository.examples
+        .filter(({ file, name }) => file === `${folder}${name}.chem.py`)
+        .map(({ file, title, about }) => (
+          <li key={file} className="border-t py-4">
+            <a className="link text-lg font-semibold" href={addressOf(file)}>
+              {title}
+            </a>
+            <p className="mt-1 leading-relaxed text-muted-foreground">
+              {about.replace(/ Check this with .*/, "").replaceAll("`", "")}
+            </p>
+          </li>
+        ))}
+    </ul>
+  )
+}
+
+export default function Experiments({ path }: { path: string }) {
+  return (
+    <Docs path={path} title="Experiments">
+      <p className="text-lg leading-relaxed">
+        Famous experiments, done again as programs. Each one builds on the
+        library and compares what comes out with what was measured. The
+        measurement never goes into the formula that it tests. You can change
+        any of them and run it here.
+      </p>
+      <List folder="examples/experiments/" />
+      <h2 className="mt-14 text-2xl font-bold tracking-tight">
+        Shorter examples
+      </h2>
+      <List folder="examples/" />
+    </Docs>
+  )
+}
