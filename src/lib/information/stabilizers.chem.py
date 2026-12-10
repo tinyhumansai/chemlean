@@ -29,6 +29,10 @@ class Pauli:
 
     def __init__(self, count, x, z, power=0):
         """Keep the bits, and the power of i below 4."""
+        if not (isinstance(count, int) and count > 0 and x >> count == 0 and z >> count == 0):
+            raise ChemError(
+                f"x and z have one bit for each of the qubits, which {count} cannot fit"
+            )
         self.count, self.x, self.z, self.power = count, x, z, power % 4
 
     def __matmul__(self, other):
@@ -69,7 +73,7 @@ class Pauli:
 
 def pauli(word):
     """Read a product of Pauli matrices, such as "XZI" or "-YY". The first letter is qubit 0."""
-    letters = word.removeprefix("-")
+    letters = word.removeprefix("-") if isinstance(word, str) else ""
     if not letters or not set(letters) <= set("IXYZ"):
         raise ChemError(
             f"write a product with the letters I, X, Y, and Z, as in '-XZI', not {word!r}"
@@ -81,7 +85,9 @@ def pauli(word):
 
 def single(letter, place, count):
     """One Pauli matrix on one of so many qubits."""
-    if not 0 <= place < count:
+    if letter not in ("I", "X", "Y", "Z"):
+        raise ChemError(f"one Pauli matrix is one of the letters I, X, Y, and Z, not {letter!r}")
+    if place not in range(count):
         raise ChemError(f"there is no qubit {place} among {count}")
     return pauli("I" * place + letter + "I" * (count - place - 1))
 
@@ -101,7 +107,7 @@ def apply(table, name, *places):
     if not table:
         raise ChemError("a table is about at least one qubit")
     count_ = table[0].count
-    if not all(0 <= place < count_ for place in places) or len(set(places)) != len(places):
+    if not all(place in range(count_) for place in places) or len(set(places)) != len(places):
         raise ChemError(f"gate '{name}' cannot act on qubits {places}, of {count_}")
     if name not in _CHANGES:
         known = ", ".join(_CHANGES)
@@ -205,6 +211,8 @@ def product_of(checks, wanted):
 
 def measure(table, check):
     """Measure a product: for each result, 1 or -1, its chance and the checks that hold after it."""
+    if not isinstance(check, Pauli):
+        raise ChemError(f"{check!r} is not a product of Pauli matrices: read it with `pauli` first")
     if not check.is_real:
         raise ChemError(f"{check.word} cannot be measured: its results would not be real")
     against = [k for k, one in enumerate(table) if not one.commutes_with(check)]
@@ -235,6 +243,10 @@ def chances(table, *places):
 
 def done_to(state, check):
     """A product of Pauli matrices applied to a full state, as `qubits` writes it."""
+    if check.count != _q.count(state):
+        raise ChemError(
+            f"a product for {check.count} qubits cannot act on a state of {_q.count(state)}"
+        )
     found = {}
     for bits, size in state.items():
         signs = sum(bit for k, bit in enumerate(bits) if check.z >> k & 1)
@@ -275,7 +287,7 @@ def _any_circuit(dice, count, length):
 
 def _small_enough_to_write_out(count, steps):
     """There are at most 12 qubits, so that every amplitude can be written down."""
-    return count in range(1, 13)
+    return isinstance(count, int) and 1 <= count <= 12
 
 
 def _write_out_every_amplitude(count, steps):

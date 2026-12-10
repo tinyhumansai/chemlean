@@ -21,8 +21,16 @@ _one = quantity("1")
 
 
 def _short(x):
-    """A number to 24 digits, so that fractions do not grow. Only for estimates."""
+    """A number to 24 digits, so that fractions do not grow. Only for estimates.
+
+    What comes out is a plain fraction, but it is not exact: nothing keeps track of its error.
+    """
     return middle(_one * x).value
+
+
+def _must_be_slices(length):
+    if not isinstance(length, int) or length < 0:
+        raise ChemError(f"there is a whole number of slices, not {length}")
 
 
 def every_way(steps, start, length):
@@ -31,8 +39,7 @@ def every_way(steps, start, length):
     `steps` goes from each step, such as 1 or -1, to its amplitude. The number of ways grows
     quickly, so there may be at most 100,000.
     """
-    if length < 0 or length % 1:
-        raise ChemError(f"there is a whole number of slices, not {length}")
+    _must_be_slices(length)
     if len(steps) ** length > 100_000:
         raise ChemError(f"{len(steps)} steps in {length} slices make too many ways to add up")
     total = {}
@@ -47,6 +54,7 @@ def every_way(steps, start, length):
 
 def step_by_step(steps, start, length):
     """The same amplitudes, found by forgetting at each step how the particle came there."""
+    _must_be_slices(length)
     state = {start: turn(0)}
     for _ in range(length):
         moved = {}
@@ -63,6 +71,8 @@ def action(places, potential, slice_):
 
     The potential of each slice is the mean of those at both of its ends.
     """
+    if not slice_ > 0:
+        raise ChemError(f"a slice of time is above zero, not {slice_}")
     total = 0
     for a, b in _pairwise(places):
         total = total + (b - a) ** 2 / (2 * slice_) - (potential(a) + potential(b)) * slice_ / 2
@@ -71,11 +81,12 @@ def action(places, potential, slice_):
 
 @law
 def phase_stands_still(places, potential, slice_):
-    """Next to the path that Newton's law gives, all other paths have almost the same action.
+    """No small change of any place between the two ends changes the action, to first order.
 
-    So they add up, while those around any other path cancel. This is how a particle that takes
-    every way comes to look as if it took one. The case holds if no small change of any place in
-    between changes the action, to first order.
+    This is so for the path that Newton's law gives. Paths close to it thus have nearly the same
+    phase and add up, while those around any other path cancel. That is how a particle that takes
+    every way comes to look as if it took one. Checked here is the first order alone, and not how
+    much the paths further away cancel.
     """
     if len(places) < 3:
         raise ChemError("a path needs a place between its two ends")
@@ -110,6 +121,9 @@ def _add_every_path(time, slices=400):
     The integral over all x of exp(i (a x^2 + b x)) is sqrt(pi / a) exp(i (pi / 4 - b^2 / 4a)), if
     a is above zero (Fresnel). So after each slice the sum is again a wave of the same form, and
     its size shrinks by the root of 2 a times the slice.
+
+    The answer is an estimate: it is rounded to 24 digits at each slice, and 400 slices leave an
+    error of up to 1e-4.
     """
     e = exact(time) / slices
     # One slice from the start, with the potential x^2 / 2 of half a slice at its end.
@@ -147,7 +161,11 @@ def energy_from_paths(potential, reach, slice_):
     Each path has the weight exp(-energy * slice) for each slice of time. The places are 61 points
     from -reach to reach, which must be far outside the well. Once the start is forgotten, each
     further slice only multiplies the sum by exp(-E * slice), with E the lowest energy. Nothing here
-    asks for a wave. The answer is an estimate without a bound: shorter slices make it better.
+    asks for a wave.
+
+    The answer is an estimate, and no bound comes with it. Its error is that of the slices, and
+    half the slice leaves about a quarter of it. In the well x^4 the answer is 0.0017 too low with
+    slices of 1/10, and 0.0004 too low with slices of 1/20.
     """
     if not (reach > 0 and slice_ > 0):
         raise ChemError("the reach and the slice are above zero")
@@ -176,27 +194,35 @@ def energy_from_paths(potential, reach, slice_):
         raise ChemError("the paths do not settle in 400 slices: take a longer slice")
     if max(now[0], now[-1]) ** 2 * 10**6 > 1:  # The chance there, next to the largest.
         raise ChemError("the paths reach the edge, so the well is wider than this")
-    return -log(grown * _one) / slice_
+    return middle(-log(grown * _one) / slice_)  # Without the bound, which covers only the sums.
 
 
 def _spring_is_gentle(strength):
-    """The strength is from 1/2 to 2, so that slices of 1/10 are short next to a swing."""
-    return 1 / 2 <= strength <= 2
+    """The strength is from 1/4 to 2: slices of 1/10 are short, and 61 places close enough."""
+    return 1 / 4 <= strength <= 2
 
 
 def _let_paths_settle(strength):
-    """Add up every path with the weight exp(-energy * slice), until one slice is like the next."""
+    """Add up every path with the weight exp(-energy * slice), until one slice is like the next.
+
+    A weak spring lets the particle go far, and below a strength of 0.18 the 61 places that must
+    cover the way are too far apart. A strong one swings within a few slices.
+    """
     return energy_from_paths(lambda x: (strength * x) ** 2 / 2, 4 / sqrt(strength), exact("1/10"))
 
 
 @reduction(
     of=_let_paths_settle,
     when=_spring_is_gentle,
-    tried=[(exact("1/2"),), (exact(1),), (exact(2),)],
+    tried=[(exact("1/4"),), (exact(1),), (exact(2),)],
     within=exact("0.002"),
 )
 def lowest_swing(strength):
-    """The least energy of a particle on a spring: half of hbar times its turning rate."""
+    """The least energy of a particle on a spring: half of hbar times its turning rate.
+
+    The sum over paths is too low by the square of slice times strength, over 24. That is 0.0017 of
+    it at a strength of 2, just within what is allowed, and 0.0026 at 5/2.
+    """
     return strength / 2
 
 
@@ -246,12 +272,16 @@ def a_spring_gathers_every_path():
 
 @theorem
 def a_slice_must_be_short():
-    """A stiff spring swings through several slices, and the sum over paths is then too low."""
+    """A stiff spring swings within a few slices, and the sum over paths is then too low."""
     return not lowest_swing.applies(exact(10)) and lowest_swing.gap(exact(10)) > exact("0.02")
 
 
 @theorem
 def paths_and_waves_agree_on_a_well_without_a_formula():
-    """In the well x^4, the sum over paths gives 0.668, and so does the wave that fits."""
+    """In the well x^4 no formula is known. `wells` finds the energy at which a wave fits: 0.6680.
+
+    The sum over paths is told nothing of waves, and comes to 0.6675 with slices of 1/20.
+    """
     paths = energy_from_paths(lambda x: x**4, exact("5/2"), exact("1/20"))
-    return abs(paths - exact("0.668")) < exact("0.002")
+    wave = _wells.level_by_area.raw(0, 4)
+    return abs(paths / wave - 1) < exact("0.001")

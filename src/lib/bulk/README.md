@@ -1,6 +1,6 @@
 # bulk
 
-Matter in bulk: gases, fluids, solids, phases, thermodynamics, statistical mechanics, flowing heat, the surfaces of liquids, diffusion, magnets, the conduction of electricity, and superconductivity, and two programs that follow gas shell by shell. It builds on `foundations` (`calculus`, `constants`, `probability`, `simulation`), `quantum` (`angular_momentum`, `identical_particles`, `magnetic_moments`, `matter_waves`, `superposition`), `nuclei` (`isotopes`), `chemistry` (`matter`), `motion` (`mechanics`), `atoms` (`hydrogen`), `fields` (`light`, `magnetism`), and `particles` (`particles`). `chemistry`, `cosmos`, `fields`, and `quantum` in turn use `statistical_mechanics` or `thermodynamics` from here.
+Matter in bulk: gases, fluids, solids, phases, thermodynamics, statistical mechanics, flowing heat, the surfaces of liquids, diffusion, the electron gas, magnets, the conduction of electricity, and superconductivity, and two programs that follow gas shell by shell. It builds on `foundations` (`calculus`, `columns`, `constants`, `probability`, `simulation`), `quantum` (`angular_momentum`, `identical_particles`, `magnetic_moments`, `matter_waves`, `superposition`), `nuclei` (`isotopes`), `chemistry` (`matter`), `motion` (`mechanics`), `atoms` (`hydrogen`), `fields` (`light`, `magnetism`), and `particles` (`particles`). `chemistry`, `cosmos`, `fields`, and `quantum` in turn use `statistical_mechanics` or `thermodynamics` from here.
 
 | Program | What it claims |
 | --- | --- |
@@ -8,6 +8,7 @@ Matter in bulk: gases, fluids, solids, phases, thermodynamics, statistical mecha
 | [`colliding_molecules`](colliding_molecules.chem.py) | Molecules as hard balls in a box, followed from one collision to the next; energy is kept. |
 | [`conduction`](conduction.chem.py) | Electrons pushed by a field and stopped by collisions give conductivity, the Hall coefficient (with the wrong sign for beryllium and zinc), the Lorenz number pi^2/3 (k/e)^2, and Hall steps of h/(n e^2). |
 | [`diffusion`](diffusion.chem.py) | Brownian motion (Einstein, 1905) and the diffusion equation. |
+| [`electron_gas`](electron_gas.chem.py) | Electrons with the same density everywhere: their energy, against simulations, and why sodium is as dense as it is. |
 | [`fluids`](fluids.chem.py) | Liquids and gases at rest and in steady flow: hydrostatics, buoyancy, continuity, and Bernoulli. |
 | [`gases`](gases.chem.py) | Gas laws as approximations: ideal gas, Boyle, Charles, Dalton, and van der Waals. |
 | [`heat_flow`](heat_flow.chem.py) | Heat conduction (Fourier), the heat equation, cooling, expansion, Kirchhoff's law, and the onset of convection at a Rayleigh number of 1708. |

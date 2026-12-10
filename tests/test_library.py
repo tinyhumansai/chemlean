@@ -303,9 +303,9 @@ def test_mirrors_copy_integrals_without_changing_them(monkeypatch: pytest.Monkey
     table = type(orbitals.in_pairs(H, H, exact("1.4")).integrals)
     places = [(1, 0, exact("0.3")), (-1, 0, exact("0.3")), (0, exact("0.5"), exact("-1.2"))]
     shells = [s for place in places for s in orbitals.brought(O, place, rich=True)[2:]]
-    copied, mirrors = table(shells, []), table._mirrors
+    copied, mirrors = table(shells, []), table.mirrors
     assert len(mirrors(copied)) == 2
-    monkeypatch.setattr(table, "_mirrors", lambda self: mirrors(self)[:1])
+    monkeypatch.setattr(table, "mirrors", lambda self: mirrors(self)[:1])
     direct = table(shells, [])
     for row, other in zip(copied.pushes, direct.pushes, strict=True):
         assert all(abs(x - y) <= 2 * copied.off for x, y in zip(row, other, strict=True))
