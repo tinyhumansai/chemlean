@@ -146,7 +146,12 @@ def _wide(radius):
     return radius > 100 * classical_electron_radius
 
 
-@reduction(of=_spiral_in, when=_wide, tried=[_hydrogen.bohr_radius, 3 * _hydrogen.bohr_radius], within=exact("0.02"))
+@reduction(
+    of=_spiral_in,
+    when=_wide,
+    tried=[_hydrogen.bohr_radius, 3 * _hydrogen.bohr_radius],
+    within=exact("0.02"),
+)
 def fall_time(radius):
     """The time for a classical electron to spiral into the nucleus is r^3 / (4 r_e^2 c)."""
     return radius**3 / (4 * classical_electron_radius**2 * _c)
@@ -225,20 +230,137 @@ def energy_lost_per_turn(charge_, energy, mass_, radius):
 
 
 _GEV = quantity("1 GeV")
-_across = quantity("0 m/s")
-_LEP_RADIUS = quantity("3026 m")  # Effective bending radius, CERN-PH-EP/2004-030, section 2.1.
+_push = quantity("1e20 m/s^2")
+_none, _no_push = quantity("0 m/s"), quantity("0 m/s^2")
+_ring = quantity("3026 m")  # The effective bending radius of LEP, from CERN-PH-EP/2004-030.
 
 
 @theorem
-def a_slow_charge_obeys_larmor_and_a_fast_one_does_not():
-    """The same push on a 0.6 c charge radiates 4 times as much when it pushes across its path."""
-    slow = larmor_power(_e, quantity("1e20 m/s^2"))
+def only_a_slow_charge_obeys_larmor():
+    """At 0.6 c a push across the path radiates (5/4)^4 times Larmor's power, and along it (5/4)^6."""
+    slow = larmor_power(_e, _push)
     quick = _c * exact("3/5")
-    across = lienard_power(_e, (quick, _across, _across), (_across / quantity("1 s"),) * 0 + (
-        quantity("0 m/s^2"), quantity("1e20 m/s^2"), quantity("0 m/s^2")))
+    across = lienard_power(_e, (quick, _none, _none), (_no_push, _push, _no_push))
+    along = lienard_power(_e, (quick, _none, _none), (_push, _no_push, _no_push))
     return (
-        larmor(slow, _e, quantity("1e20 m/s^2"), quantity("1 m/s"))
-        and not larmor(2 * slow, _e, quantity("1e20 m/s^2"), quantity("1 m/s"))
-        and not larmor.applies(across, _e, quantity("1e20 m/s^2"), quick)
+        larmor(slow, _e, _push, quantity("1 m/s"))
+        and not larmor(2 * slow, _e, _push, quantity("1 m/s"))
+        and not larmor.applies(across, _e, _push, quick)
         and agrees(across / slow, exact("625/256"))
+        and agrees(along / slow, exact("15625/4096"))
+        and not lienard(slow, _e, (quick, _none, _none), (_no_push, _push, _no_push))
     )
+
+
+@theorem
+def a_charge_radiates_what_it_would_at_rest_with_its_proper_acceleration():
+    """In the frame that moves with the charge, Larmor's formula holds. Power is the same in all.
+
+    The acceleration in that frame is found from gamma^4 a^2 + gamma^6 (v . a)^2 / c^2.
+    """
+    velocity = (_c * exact("3/5"), _c * exact("1/5"), _none)
+    push = (quantity("3e19 m/s^2"), quantity("4e19 m/s^2"), _no_push)
+    stretch = _spacetime.gamma(sqrt(_dot(velocity, velocity)))
+    along = _dot(velocity, push)
+    proper = sqrt(stretch**4 * _dot(push, push) + stretch**6 * along**2 / _c**2)
+    return agrees(lienard_power(_e, velocity, push), larmor_power(_e, proper))
+
+
+@theorem
+def the_pattern_adds_up_to_larmors_power():
+    """Nothing goes along the push, and most goes across it, in a doughnut around it."""
+    wedge = _calculus.integral(lambda x: _calculus.sine(x) ** 3, exact(0), pi)
+    total = 2 * pi * wedge * pattern(_e, _push, pi / 2)
+    return (
+        agrees(wedge, exact("4/3"))
+        and agrees(total, larmor_power(_e, _push))
+        and agrees(pattern(_e, _push, exact(0)), quantity("0 W"))
+        and pattern(_e, _push, pi / 4) < pattern(_e, _push, pi / 2)
+    )
+
+
+@theorem
+def a_sum_over_a_sphere_gives_larmors_power():
+    """The raw sum is within 0.5% of the formula, which a wrong factor would miss by far more."""
+    raw = power_of_acceleration.raw(_e, _push)
+    return (
+        abs(raw / larmor_power(_e, _push) - 1) < exact("0.005")
+        and abs(raw / larmor_power(_e, _push) - 1) < exact("0.005")
+        and not abs(raw / (2 * larmor_power(_e, _push)) - 1) < exact("0.4")
+    )
+
+
+@theorem
+def the_far_field_of_a_swinging_dipole_is_a_light_wave():
+    """At right angles, at 1 m, the pattern gives the intensity of a wave of the field of Maxwell."""
+    moment, wavelength, far = _e * quantity("1 nm"), quantity("500 nm"), quantity("1 m")
+    turning = 2 * pi * _c / wavelength
+    shake = turning**2 * quantity("1 nm")
+    field = _e * shake / (4 * pi * _eps * _c**2 * far)
+    wave = _electromagnetism.plane_wave(field, wavelength)
+    return agrees(
+        pattern(_e, shake, pi / 2) / 2 / far**2, _electromagnetism.intensity(wave)
+    ) and agrees(dipole_power(moment, turning), larmor_power(_e, shake) / 2)
+
+
+@theorem
+def a_short_antenna_is_a_swinging_dipole():
+    """Its current is half the peak on average, and a current I over a time makes a charge."""
+    length, wavelength, current = quantity("10 cm"), quantity("1 m"), quantity("1 A")
+    turning = 2 * pi * _c / wavelength
+    moment = current / 2 * length / turning
+    made = 2 * dipole_power(moment, turning) / current**2
+    return agrees(made, short_dipole_resistance(length, wavelength)) and not (
+        short_dipole_resistance.applies(length * 5, wavelength)
+    )
+
+
+@theorem
+def a_half_wave_antenna_has_73_ohms():
+    """Wikipedia, Dipole antenna: 73.1 ohms, from the integral Cin(2 pi) with a cosine current.
+
+    The sum is done without it. The short-antenna formula fails here: it would give 49 ohms.
+    """
+    wavelength = quantity("1 m")
+    summed = radiation_resistance(wavelength / 2, wavelength, lambda u: cos(pi * u / 2))
+    short = impedance_of_space * pi / 6 / 4
+    return (
+        abs(summed - quantity("73.1 ohm")) < quantity("0.3 ohm")
+        and abs(short - quantity("49 ohm")) < quantity("0.5 ohm")
+        and not short_dipole_resistance.applies(wavelength / 2, wavelength)
+        and abs(short_dipole_resistance.gap(quantity("10 cm"), wavelength)) < exact("0.01")
+    )
+
+
+@theorem
+def a_classical_atom_falls_in_16_picoseconds():
+    """Olsen and McDonald, Classical Lifetime of a Bohr Atom, eq. 8: 1.6e-11 s for hydrogen.
+
+    Nature disagrees. Hydrogen lasts, so the electron is not a charge that circles and radiates.
+    """
+    radius = _hydrogen.bohr_radius
+    fall = fall_time(radius)
+    period = 2 * pi * radius / (_c * sqrt(classical_electron_radius / radius))
+    return (
+        abs(fall - quantity("1.6e-11 s")) < quantity("0.05e-11 s")
+        and fall / period > 50000
+        and not fall_time.applies(10 * classical_electron_radius)
+        and fall_time(3 * radius) / fall > 26
+        and fall_time(3 * radius) / fall < 28
+    )
+
+
+@theorem
+def a_ring_of_electrons_radiates_2_9_gev_a_turn_at_100_gev():
+    """CERN-PH-EP/2004-030, section 2.1: LEP lost 2.9 GeV a turn at 100 GeV, 3026 m.
+
+    That number comes from the same formula, and not from a measurement of the loss.
+    """
+    electron_ = _particles.electron.mass
+    lost = energy_lost_per_turn(_e, 100 * _GEV, electron_, _ring)
+    power = lienard_power(
+        _e,
+        (_c * sqrt(1 - (electron_ * _c**2 / (100 * _GEV)) ** 2), _none, _none),
+        (_no_push, quantity("1 m/s^2"), _no_push),
+    )
+    return quantity("2.85 GeV") < lost < quantity("2.95 GeV") and power > quantity("0 W")
