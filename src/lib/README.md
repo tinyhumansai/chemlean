@@ -1,9 +1,9 @@
 # The library
 
-These programs state the laws of nature in the chemlean language. Each one has `@law`
-functions that say what it claims, and `@theorem` functions that prove those claims against
-known values. The map of what the library covers, with each program's range and the deeper
-theory it should agree with, is [`docs/specs/world.md`](../../docs/specs/world.md).
+These programs state the laws of nature in the chemlean language. Each one has
+`@theorem` functions that prove its claims against known values, and most also have `@law`
+functions that say what they claim. The map of what the library covers, with each program's
+range and the deeper theory it should agree with, is [`docs/specs/world.md`](../../docs/specs/world.md).
 
 ## Layers
 

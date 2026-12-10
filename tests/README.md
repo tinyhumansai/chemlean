@@ -32,7 +32,7 @@ From the repository root:
 ```sh
 uv run pytest --cov=chemlean                                   # everything, with coverage
 uv run pytest tests/test_graphs.py                             # one file
-uv run pytest tests/test_graphs.py::test_name_of_the_test      # one test
+uv run pytest tests/test_graphs.py::test_the_order_of_atoms_never_matters  # one test
 ```
 
 ## Rules
