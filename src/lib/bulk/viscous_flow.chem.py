@@ -82,6 +82,19 @@ def slow_drag(viscosity, radius, speed):
     return 6 * pi * viscosity * radius * speed
 
 
+def slip(path_over_radius):
+    """How many times faster a tiny drop falls, as air slips past it (Cunningham and Millikan).
+
+    The drag of Stokes takes air to be smooth. But air is made of molecules, and a drop feels that
+    when they fly a good part of its radius between hits. Divide the drag by this number.
+    Approximate, and only for paths below a third of the radius. The factor 0.874 is measured, from
+    how drops of different sizes compare (Millikan, Phys. Rev. 2, 109, 1913).
+    """
+    if not 0 <= path_over_radius * 3 < 1:
+        raise ChemError("the molecules must fly less than a third of the radius between hits")
+    return 1 + exact("0.874") * path_over_radius
+
+
 def _creeping(force, density, viscosity, radius, speed):
     """The fluid must flow far more smoothly than in a tap: a Reynolds number below 0.1."""
     return _fluids.reynolds(density, speed, 2 * radius, viscosity) < exact("0.1")
@@ -198,3 +211,11 @@ def fog_hangs_in_the_air():
 def a_falling_stone_is_too_fast_for_this_drag():
     ball = (quantity("1 N"), quantity("1.2 kg/m^3"), quantity("1.81e-5 Pa s"), quantity("1 cm"))
     return not stokes_drag.applies(*ball, quantity("10 m/s"))
+
+
+@theorem
+def a_finer_fog_slips_through_the_air():
+    """Molecules of air fly about 66 nm. A drop 1 um wide falls an eighth faster for it."""
+    path = quantity("66 nm")
+    small, large = slip(path / quantity("0.5 um")), slip(path / quantity("0.1 mm"))
+    return abs(small - exact("1.115")) < exact("0.001") and large < exact("1.001")

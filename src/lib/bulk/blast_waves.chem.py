@@ -1,0 +1,307 @@
+"""A great explosion in air, from very little matter: the blast wave of Taylor and Sedov.
+
+Once the blast has swept up far more air than the bomb or star weighed, only three numbers
+still matter: the energy, the density of the air ahead, and the time. Just one length can be
+made from them, so the radius has to grow as (energy * time^2 / density)^(1/5). Taylor worked
+this out in 1941, and von Neumann and Sedov found the flow inside as an exact formula.
+
+This program does not take that formula on trust. It puts the flow into the equations of a
+moving gas, checks what happens at the front, and adds up the energy inside.
+
+A place inside is named by a number `x`: 0 in the middle and 1 at the front. `index` is the
+ratio of the two heat capacities of the gas, and 7/5 suits air that is not too hot.
+"""
+
+from chemlean import *
+
+_calculus = use("calculus")
+_mechanics = use("mechanics")
+_exp, _log = _calculus.exponential, _calculus.logarithm
+
+air_index = exact("7/5")
+
+
+class Blast:
+    """The exact flow inside a strong blast, for a gas with this ratio of heat capacities.
+
+    Sizes are compared with the front: radius 1, and density 1 for the air ahead of it. The
+    formula is from Landau and Lifshitz, Fluid Mechanics, section 106.
+    """
+
+    def __init__(self, index):
+        """Work out the powers in the formula."""
+        if not 1 < index < 2:
+            raise ChemError(f"the ratio of heat capacities must be between 1 and 2, not {index}")
+        g = self.index = index
+        first = -(13 * g**2 - 7 * g + 12) / ((3 * g - 1) * (2 * g + 1))
+        self._radius_powers = (exact(-2), first, 5 * (g - 1) / (2 * g + 1))
+        self._density_powers = (3 / (2 * g + 1), -first / (2 - g), -2 / (2 - g))
+        self._step = (g - 1) / (g + 1)
+
+    def pace(self, x):
+        """The speed of the gas, compared with a point that keeps its share of the radius."""
+        return (1 + self._step * x) / self.index
+
+    def _logs(self, x):
+        """Logarithms of three parts of the formula, each of them smooth and 0 at the front."""
+        g, pace = self.index, self.pace(x)
+        return (
+            _log((g + 1) / 2 * pace),
+            _log((g + 1) / (7 - g) * (5 - (3 * g - 1) * pace)),
+            _log((1 - pace) / self._step),
+        )
+
+    def log_radius(self, x):
+        """The logarithm of the distance from the middle, as a share of the radius."""
+        speed, spread, _ = self._logs(x)
+        a, b, c = self._radius_powers
+        return (a * speed + b * spread + c * _log(x)) / 5
+
+    def density(self, x):
+        """The density, compared with the air ahead."""
+        _, spread, rest = self._logs(x)
+        a, b, c = self._density_powers
+        return _exp(a * _log(x) + b * spread + c * rest) / self._step
+
+    def _heat_times_x(self, x):
+        pace = self.pace(x)
+        return (self.index - 1) * (1 - pace) * pace**2 / (2 * self._step)
+
+    def heat(self, x):
+        """Pressure over density, in units of the squared speed of a point that keeps its share."""
+        return self._heat_times_x(x) / x
+
+    def flow(self, x, time):
+        """Place, density, speed, and pressure, as series of place and time.
+
+        The radius of the front is time^(2/5) here. The formula gives the place for each x, so it
+        is turned around: one step of Newton's method is exact to first order.
+        """
+        (u,) = _calculus.variables(x, order=1)
+        place = self.log_radius(u)
+        front = exp(exact("2/5") * log(time))
+        r, t = _calculus.variables(front * exp(place.value), time, order=1)
+        off = _log(r) - exact("2/5") * _log(t) - place.value
+        there = x + off / _calculus.derivative(place, 0).value
+        keeps = exact("2/5") * r / t
+        density = self.density(there)
+        return r, density, keeps * self.pace(there), density * self.heat(there) * keeps**2
+
+    def _add_shells(self, radii, per_mass, hot=0):
+        """Add up density * radius^(radii - 1) * per_mass / x^hot over the whole radius.
+
+        Near the middle the sum goes as x to some power. That power is split off, because the
+        rest is smooth there, and `integral_from_zero` needs it so.
+        """
+        g = self.index
+        a, b, c = self._radius_powers
+        thin, spreading, thick = self._density_powers
+        share = exact(radii) / 5
+
+        def smooth(x):
+            pace = self.pace(x)
+            speed, spread, rest = self._logs(x)
+            # How fast radius^5 grows with x: its own slope, times x, divided by itself.
+            gain = self._step * x / g
+            widening = a * gain / pace - b * (3 * g - 1) * gain / (5 - (3 * g - 1) * pace) + c
+            logs = share * (a * speed + b * spread) + spreading * spread + thick * rest
+            return _exp(logs) / self._step * per_mass(x) * widening / 5
+
+        return _calculus.integral_from_zero(smooth, thin + share * c - hot, exact(1))
+
+    def mass(self):
+        """All the gas inside the front."""
+        return 4 * pi * self._add_shells(3, lambda x: 1)
+
+    def energy_number(self):
+        """The energy of the blast, divided by density * radius^5 / time^2.
+
+        It adds up the energy of motion and of heat over every shell. In the middle the gas is
+        endlessly hot, as 1 / x, so one power of x is taken out of the energy per mass.
+        """
+
+        def per_mass(x):
+            return x * self.pace(x) ** 2 / 2 + self._heat_times_x(x) / (self.index - 1)
+
+        return 16 * pi / 25 * self._add_shells(5, per_mass, hot=1)
+
+
+air = Blast(air_index)
+_air_number = air.energy_number()
+
+
+def blast_energy(density, radius, time, energy_number=_air_number):
+    """The energy of an explosion, from how far its front has come at one moment."""
+    return energy_number * density * radius**5 / time**2
+
+
+def front_speed(radius, time):
+    """How fast the front moves. It slows down, as it has ever more gas to push."""
+    return exact("2/5") * radius / time
+
+
+def front_pressure(density, radius, time, index=air_index):
+    """The pressure just behind the front."""
+    return 2 / (index + 1) * density * front_speed(radius, time) ** 2
+
+
+def _strong(energy, density, radius, time, outside):
+    """The pressure behind the front is over 10 times the pressure `outside`, ahead of it."""
+    return front_pressure(density, radius, time) > 10 * outside
+
+
+@law(when=_strong)
+def blast_wave(energy, density, radius, time, outside):
+    """The fifth power of the radius grows as energy * time^2 / density (Taylor and Sedov).
+
+    It holds for an explosion from a point that loses no light, in a gas whose ratio of heat
+    capacities is 7/5. Air at thousands of degrees is not quite like that.
+    """
+    return agrees(energy, blast_energy(density, radius, time))
+
+
+def _d(x, by):
+    """A slope as a number, by place (0) or by time (1)."""
+    return _calculus.derivative(x, by).value
+
+
+@law
+def gas_is_kept(flow):
+    """The gas in a shell changes only by what flows in and out.
+
+    For round flows: `flow` gives place, density, speed, and pressure as series of place and time.
+    """
+    r, density, speed, _ = flow
+    return agrees(_d(density, 1) + _d(r**2 * density * speed, 0) / r.value**2, 0)
+
+
+@law
+def pressure_moves_gas(flow):
+    """The second law of Newton for a small piece of gas, with no friction (Euler)."""
+    _, density, speed, pressure = flow
+    gaining = _d(speed, 1) + speed.value * _d(speed, 0)
+    return _mechanics.newton_second(-_d(pressure, 0), density.value, gaining)
+
+
+@law
+def no_heat_is_exchanged(flow, index):
+    """Behind the front, pressure / density^index stays the same for each piece of gas."""
+    _, density, speed, pressure = flow
+    mixed = _log(pressure) - index * _log(density)
+    return agrees(_d(mixed, 1) + speed.value * _d(mixed, 0), 0)
+
+
+@law
+def front_keeps_everything(index, density, speed, pressure):
+    """Gas that the front runs over keeps its mass, momentum, and energy (Rankine and Hugoniot).
+
+    The gas ahead is at rest, has density 1, and has no pressure to speak of. The front moves
+    at speed 1.
+    """
+    through = density * (1 - speed)
+    heat = index / (index - 1) * pressure / density
+    return (
+        agrees(through, 1)
+        and agrees(pressure + density * (1 - speed) ** 2, 1)
+        and agrees(heat + (1 - speed) ** 2 / 2, exact("1/2"))
+    )
+
+
+_indices = (exact("6/5"), air_index, exact("5/3"))
+
+
+@theorem
+def the_flow_obeys_the_equations_of_a_moving_gas():
+    """At places from the front to deep inside, for three different gases."""
+
+    def obeys(blast, x):
+        flow = blast.flow(exact(x), exact("3/2"))
+        return (
+            gas_is_kept(flow)
+            and pressure_moves_gas(flow)
+            and no_heat_is_exchanged(flow, blast.index)
+        )
+
+    return all(obeys(Blast(g), x) for g in _indices for x in ("9/10", "1/3", "1e-2", "1e-9"))
+
+
+@theorem
+def the_front_keeps_mass_momentum_and_energy():
+    """With numbers that are exact, so nothing hides in an error bound."""
+
+    def jump(g):
+        blast, front = Blast(g), exact(1)
+        pace, density = blast.pace(front), blast.density(front)
+        return density == (g + 1) / (g - 1) and front_keeps_everything(
+            g, density, pace, density * blast.heat(front)
+        )
+
+    return all(jump(g) for g in _indices)
+
+
+@theorem
+def a_slightly_different_flow_is_caught():
+    """Faster gas would not obey the equations, so the checks above mean something."""
+    r, density, speed, pressure = air.flow(exact("1/3"), exact("3/2"))
+    faster = r, density, speed * exact("1.001"), pressure
+    return not gas_is_kept(faster) and not pressure_moves_gas(faster)
+
+
+@theorem
+def the_energy_number_is_the_one_of_taylor():
+    """Step by step and by hand, he found 0.856 for 7/5, and 0.487 for a gas of single atoms.
+
+    The exact flow gives 0.851 and 0.493, so he was within 1.5% (Proc. R. Soc. A 201, 175, table 3).
+    """
+    return abs(_air_number - exact("0.8511")) < exact("0.0001") and all(
+        abs(Blast(exact(g)).energy_number() / exact(found) - 1) < exact("0.015")
+        for g, found in (("7/5", "0.856"), ("5/3", "0.487"))
+    )
+
+
+@theorem
+def all_the_gas_is_still_there():
+    """The formula does not say so, and one wrong power in it would show up here."""
+    return all(
+        agrees(found, 4 * pi / 3) and abs(found - 4 * pi / 3) < exact("1e-4")
+        for found in (Blast(g).mass() for g in _indices)
+    )
+
+
+@theorem
+def the_middle_is_thin_and_hot_but_keeps_its_pressure():
+    """Over the inner half of the ball the pressure hardly changes, while the gas thins out."""
+    outer, inner = exact("1e-3"), exact("1e-9")
+    pressures = [air.density(x) * air.heat(x) * exp(2 * air.log_radius(x)) for x in (outer, inner)]
+    return (
+        exp(air.log_radius(outer)) < exact("1/2")
+        and abs(pressures[0] / pressures[1] - 1) < exact("0.01")
+        and air.density(inner) < air.density(outer) / 1000
+        and air.heat(inner) > 1000 * air.heat(outer)
+    )
+
+
+@theorem
+def a_dead_star_spreads_the_same_way():
+    """An estimate for a supernova of 1e44 J in thin gas, with one hydrogen atom per cm^3.
+
+    It takes some 850 years to reach a radius of 5 parsecs, or 16.3 light-years.
+    """
+    atom = quantity("1.008 g/mol") / use("constants").avogadro
+    density, radius = atom / quantity("1 cm^3"), quantity("16.3 ly")
+    squared = Blast(exact("5/3")).energy_number() * density * radius**5 / quantity("1e44 J")
+    return quantity("800 yr") < sqrt(squared) < quantity("900 yr")
+
+
+@theorem
+def a_strong_blast_is_accepted_and_a_weak_one_refused():
+    """After the front has slowed to about the speed of sound, the air ahead pushes back."""
+    density, outside = quantity("1.2 kg m^-3"), quantity("1 atm")
+
+    def accepted(radius, time):
+        energy = blast_energy(density, radius, time)
+        return blast_wave.applies(energy, density, radius, time, outside)
+
+    return accepted(quantity("100 m"), quantity("10 ms")) and not accepted(
+        quantity("1 km"), quantity("2 s")
+    )

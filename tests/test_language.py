@@ -27,7 +27,9 @@ from chemlean import (
     exact,
     ion,
     mass,
+    measured,
     molecule,
+    quantity,
     reaction,
     simulate,
     theorem,
@@ -166,3 +168,18 @@ def test_theorem_rejects_false_and_non_boolean_claims() -> None:
         theorem(lambda: False)
     with pytest.raises(TheoremError, match="must return True or False"):
         theorem(lambda: 1)  # type: ignore[arg-type, return-value]
+
+
+def test_exact_keeps_a_number_that_is_already_exact() -> None:
+    third = exact("1/3")
+    assert exact(third) == third
+    assert exact(exact(90)) == 90
+
+
+def test_exact_asks_for_quotes_only_where_digits_could_be_lost() -> None:
+    with pytest.raises(ChemError, match=r'write exact\("0.5"\) with quotes'):
+        exact(0.5)  # type: ignore[arg-type]
+    for value in (quantity("3 m"), measured("1.0(1)", "a test"), None, True):
+        with pytest.raises(ChemError, match="is not an exact number") as caught:
+            exact(value)  # type: ignore[arg-type]
+        assert "quotes" not in str(caught.value)
