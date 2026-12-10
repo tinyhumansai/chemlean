@@ -489,7 +489,8 @@ given, and tests cases against them without proving them. It also cannot know wh
 reaction really happens. An
 [early decision](https://github.com/tinyhumansai/chemlean/blob/main/docs/adr/0002-embed-the-language-in-python.md)
 explains why, and the [roadmap](https://github.com/tinyhumansai/chemlean/blob/main/ROADMAP.md) has
-what is missing.
+what is missing. A program can also
+[search for laws](https://github.com/tinyhumansai/chemlean/blob/main/docs/learn.md#search-and-keep-every-guess), and keep each guess.
 
 ## Use it with an agent
 
