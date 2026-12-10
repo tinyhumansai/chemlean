@@ -14,6 +14,8 @@
   exact derivatives from the `calculus` program
 - atoms up to calcium and molecules up to benzene solved from their electrons, which may dodge
   each other, and a proof that H2 is bound
+- molecules up to naphthalene from the density of their electrons (density functional theory), and
+  the gas of electrons behind it
 - formulas held against simulations of what they replace: light in a box for E = m c^2, colliding
   molecules, orbits, pendulums, reacting molecules, electron levels, tunnelling, and the lengths and
   swings of bonds, to a few percent when electrons dodge each other

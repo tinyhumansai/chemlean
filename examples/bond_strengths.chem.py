@@ -53,6 +53,15 @@ def each_step_comes_closer():
     return errors == sorted(errors, reverse=True) and errors[0] > 5 * errors[3]
 
 
+# Prints:
+#
+#     kJ/mol  orbitals  as a gas  + slopes  + exchange  measured
+#     H2           342       474       439         435       456
+#     H2O          604      1060       927         899       971
+#     N2           451      1092       994         916       958
+#     O2           123       740       610         521       506
+#     error        343       118        50          37
+#
 @main
 def compare_four_ways():
     """Print the energy to take each molecule apart, next to what is measured."""

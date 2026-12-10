@@ -5,7 +5,7 @@
 
 Wikipedia lists scientific laws
 [named after people](https://en.wikipedia.org/wiki/List_of_scientific_laws_named_after_people). Of
-these, 101 entries are about physics or chemistry: **42 are covered, 13 in part, and 46 not at all**.
+these, 101 entries are about physics or chemistry: **42 are covered, 14 in part, and 45 not at all**.
 
 The list is a yardstick that nobody here chose, and not a fair one. It leaves out laws without a
 name on them, and counts Bernoulli and Umov alike. Left out of the count are mathematics, computing,
@@ -70,6 +70,7 @@ The program named holds the law or a theorem that shows it.
 | Fermi's golden rule | used, not derived |
 | Gay-Lussac's law | pressure against temperature only, not combining volumes |
 | Gibbs-Helmholtz equation | heat and entropy taken as fixed |
+| Hohenberg-Kohn theorem | shown for one electron and used for molecules, not proved |
 | Huygens-Fresnel principle | flat openings far away only |
 | Joule's laws | power from voltage and current only |
 | Kirchhoff's laws | circuits only, not heat radiation |
@@ -100,7 +101,6 @@ The program named holds the law or a theorem that shows it.
 - Hellmann-Feynman theorem
 - Helmholtz's theorems
 - Henry's law
-- Hohenberg-Kohn theorem
 - Hopkinson's law
 - Jurin's law
 - Kasha's rule

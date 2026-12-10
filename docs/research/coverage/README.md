@@ -14,8 +14,8 @@
    magnetism of a spin are there. Magnetic *materials* are not. Nor are coils in circuits, the
    force that turns a compass, or the field of a current of any shape. No simulation has an
    electric or a magnetic force in it. See [Magnetism](#magnetism).
-3. **Of 101 named laws of physics and chemistry on an outside list, 42 are covered, 13 in part, and
-   46 not at all.** See [Named laws](named-laws.md).
+3. **Of 101 named laws of physics and chemistry on an outside list, 42 are covered, 14 in part, and
+   45 not at all.** See [Named laws](named-laws.md).
 4. **"Every row is defined" must not be read as "everything is covered".** The map says so, but its
    list of what is missing left out most of the gaps found here. They are now on it.
 5. **Almost every gap is ordinary work.** The gaps in [the order below](#what-to-build-in-order)

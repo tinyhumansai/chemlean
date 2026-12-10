@@ -1,6 +1,6 @@
 # bulk
 
-Matter in bulk: gases, fluids, solids, phases, thermodynamics, statistical mechanics, diffusion, and superconductivity, and two programs that follow gas shell by shell. It builds on `foundations` (`calculus`, `constants`, `probability`, `simulation`), `quantum` (`identical_particles`, `matter_waves`, `superposition`), `nuclei` (`isotopes`), `chemistry` (`matter`), `motion` (`mechanics`), `fields` (`light`), and `particles` (`particles`). `chemistry`, `cosmos`, `fields`, and `quantum` in turn use `statistical_mechanics` or `thermodynamics` from here.
+Matter in bulk: gases, fluids, solids, phases, thermodynamics, statistical mechanics, diffusion, the electron gas, and superconductivity, and two programs that follow gas shell by shell. It builds on `foundations` (`calculus`, `columns`, `constants`, `probability`, `simulation`), `quantum` (`identical_particles`, `matter_waves`, `superposition`), `nuclei` (`isotopes`), `atoms` (`hydrogen`), `chemistry` (`matter`), `motion` (`mechanics`), `fields` (`light`), and `particles` (`particles`). `chemistry`, `cosmos`, `fields`, and `quantum` in turn use `statistical_mechanics` or `thermodynamics` from here.
 
 | Program | What it claims |
 | --- | --- |
