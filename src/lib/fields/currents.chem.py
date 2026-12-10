@@ -179,16 +179,18 @@ def _add_up_a_coil(current, turns_per_length, radius, length):
 
 
 def _long_coil(current, turns_per_length, radius, length):
-    """The coil is at least twenty times as long as its radius."""
-    return length >= 20 * radius
+    """The coil is at least twenty times as long as its radius, and its turns are at most half a
+    radius apart."""
+    return length >= 20 * radius and turns_per_length * radius >= 2
 
 
 @reduction(
     of=_add_up_a_coil,
     when=_long_coil,
     tried=[
-        (_AMPERE, quantity("300 m^-1"), quantity("5 mm"), quantity("10 cm")),
-        (quantity("2 A"), quantity("30 m^-1"), quantity("5 cm"), quantity("1 m")),
+        (_AMPERE, quantity("500 m^-1"), quantity("5 mm"), quantity("10 cm")),
+        (quantity("2 A"), quantity("60 m^-1"), quantity("5 cm"), quantity("1 m")),
+        (_AMPERE, quantity("400 m^-1"), quantity("5 mm"), quantity("10 cm")),
     ],
     within=exact("0.01"),
 )
@@ -196,7 +198,9 @@ def field_in_long_coil(current, turns_per_length, radius, length):
     """In the middle of a long coil the field is mu n I, of `magnetism`, whatever the radius.
 
     The raw sum has 8 pieces in each turn, which is exact on the axis. The range leaves out coils
-    so short that the field fades towards the ends.
+    so short that the field fades towards the ends (half a per cent too weak at twenty radii), and
+    coils whose turns are so far apart that the field ripples: at one radius apart it is 1.8% out,
+    and at two radii apart 26%.
     """
     return _magnetism.field_in_coil(current, turns_per_length)
 
@@ -267,14 +271,6 @@ def helmholtz_field(turns, current, radius):
     return exact(8) / (5 * sqrt(5)) * _mu * turns * current / radius
 
 
-def _pair(turns, current, radius, height):
-    """Two coils one radius apart, as loops on the same axis, with a place on it."""
-    first = ring_pieces(radius, 48, -radius / 2)
-    second = ring_pieces(radius, 48, radius / 2)
-    here = (0 * radius, 0 * radius, height)
-    return turns * field_of_pieces(current, first + second, here)[2]
-
-
 @theorem
 def a_piece_of_wire_obeys_biot_and_savart():
     """Close to a short piece the field circles it, and a field twice as strong is refused."""
@@ -331,7 +327,7 @@ _THREE_B = (
     '1000644-u191051-3b-scientific-teltron,p_661_9634.html: "320 each", "136 mm approx.", '
     '"k = 4.2 mT / A approx" (B = k I); the spacing is not given, only a Helmholtz setup'
 )
-_per_ampere = measured("4.20(3)e-3 T/A", _THREE_B)  # two digits, so rounded to 0.05 mT/A
+_per_ampere = measured("4.2(1)e-3 T/A", _THREE_B)  # the page gives two digits: one unit of the last
 
 
 @theorem
@@ -345,9 +341,10 @@ def a_pair_of_coils_one_radius_apart_has_the_helmholtz_field():
 
 @theorem
 def a_published_helmholtz_pair_gives_the_field_that_the_pieces_add_up_to():
-    """The maker's 4.2 mT/A is rounded and was probably worked out, not measured with a probe.
+    """The maker's 4.2 mT/A is rounded, with an "approx." diameter, and was probably worked out
+    rather than measured with a probe, so it checks the geometry and not the physics.
 
-    Coils too close (a single loop) or too far (two radii apart) would give 2.96 or 2.1 mT/A.
+    Coils on top of each other would give 5.9 mT/A, and coils two radii apart 2.1 mT/A.
     """
     radius = quantity("68 mm")
     pair = helmholtz_field(320, _AMPERE, radius) / _AMPERE
@@ -373,14 +370,18 @@ def the_field_between_helmholtz_coils_is_flat_and_not_for_other_gaps():
 
 @theorem
 def a_long_wire_and_a_long_coil_hold_only_when_long():
-    """A wire as long as twice its distance, and a coil as long as twice its radius, fall short."""
+    """A wire twice as long as its distance, a coil twice as long as its radius, or one with its
+    turns two radii apart, fall short."""
     wire = (_AMPERE, quantity("5 cm"), quantity("10 cm"))
     coil = (_AMPERE, quantity("1000 m^-1"), quantity("1 cm"), quantity("2 cm"))
+    sparse = (_AMPERE, quantity("100 m^-1"), quantity("5 mm"), quantity("10 cm"))
     wire_ratio = field_near_long_wire.raw(*wire) / _magnetism.field_of_wire(wire[0], wire[1])
     coil_ratio = field_in_long_coil.raw(*coil) / _magnetism.field_in_coil(coil[0], coil[1])
     return (
         not field_near_long_wire.applies(*wire)
         and not field_in_long_coil.applies(*coil)
+        and not field_in_long_coil.applies(*sparse)
+        and abs(field_in_long_coil.gap(*sparse)) > exact("0.2")
         and abs(wire_ratio - exact("0.707")) < exact("0.01")
         and abs(coil_ratio - exact("0.707")) < exact("0.01")
     )
@@ -410,21 +411,25 @@ def far_from_a_loop_it_is_the_small_magnet_of_maxwell():
 
 
 _IGRF = (
-    "IGRF-13, https://www.ngdc.noaa.gov/IAGA/vmod/coeffs/igrf13coeffs.txt: g 1 0 = -29404.8 nT "
-    "at 2020.0 (its dipole gives this field at the equator); reference radius 6371.2 km, in the "
-    "comments of that file"
+    "IGRF-13, https://www.ngdc.noaa.gov/IAGA/vmod/coeffs/igrf13coeffs.txt: g 1 0 = -29404.8, "
+    "g 1 1 = -1450.9, h 1 1 = 4652.5 nT at 2020.0; reference radius a = 6371.2 km, from "
+    'https://www.ngdc.noaa.gov/IAGA/vmod/igrf.html ("Here, a = 6371.2 km")'
 )
-_SURVEY = (
-    "Wikipedia, Earth's magnetic field, https://en.wikipedia.org/wiki/Earth%27s_magnetic_field: "
-    '"In a 2019 survey it ranged around 30,000 to 60,000 nT"'
+_NOAA = (
+    "NOAA NCEI, https://www.ngdc.noaa.gov/geomag/faqgeom.shtml: \"Earth's magnetic field "
+    'intensity is roughly between 25,000 - 65,000 nT"'
 )
-_dipole_term = measured("29404.8(1)e-9 T", _IGRF)
+# The three coefficients are fitted to measurements, and are the model's numbers, not measured
+# ones. Of the dipole they give the field at its equator, B0 = sqrt(g10^2 + g11^2 + h11^2).
+_g10, _g11, _h11 = quantity("29404.8 nT"), quantity("1450.9 nT"), quantity("4652.5 nT")
+_dipole_term = sqrt(_g10**2 + _g11**2 + _h11**2)
 _earth_radius = quantity("6371.2 km")
-_weakest, _strongest = measured("30000(500)e-9 T", _SURVEY), measured("60000(500)e-9 T", _SURVEY)
+# The page gives no uncertainty: one unit of the last digit, which is 1000 nT.
+_weakest, _strongest = measured("25000(1000)e-9 T", _NOAA), measured("65000(1000)e-9 T", _NOAA)
 
 
 def _earth_as_a_loop(size):
-    """A small loop whose moment is Earth's dipole, as the field at the equator says (g10).
+    """A small loop whose moment is Earth's dipole, as the field at its equator says (B0).
 
     Its radius is `size`, and the current follows from the moment m = 4 pi a^3 B / mu.
     Returns the field on its axis and in its plane, at the Earth's radius.
@@ -439,18 +444,21 @@ def _earth_as_a_loop(size):
 
 
 @theorem
-def a_loop_with_the_moment_of_the_earth_has_its_range_of_field():
-    """Its field is 29 uT in its plane and twice that on its axis, as at the Earth's surface.
+def a_loop_with_the_moment_of_the_earth_has_a_field_in_the_range_of_the_surface():
+    """Its field is 29.8 uT in its plane and twice that on its axis, inside 25 to 65 uT.
 
-    The measured range is rounded to 1 uT, and g10 was fitted to the same measurements, so the
-    two are not fully independent. The ratio of two to one is the point.
+    The 25 to 65 uT is NOAA's rough range of the field over the surface, which has more than the
+    dipole in it, and the dipole's B0 is fitted to measurements. So the match is loose by
+    construction. What it rules out is a moment twice or half the real one, which would leave
+    the range at the poles or at the equator. The ratio of two to one is held by `maxwell` above.
     """
     pole, equator = _earth_as_a_loop(quantity("100 km"))
     return (
-        agrees(pole, _strongest)
-        and agrees(equator, _weakest)
-        and not agrees(2 * pole, _strongest)
-        and not agrees(equator / 2, _weakest)
+        pole < _strongest
+        and equator > _weakest
+        and 2 * pole > _strongest
+        and equator / 2 < _weakest
+        and abs(pole / equator - 2) < exact("0.001")
     )
 
 
