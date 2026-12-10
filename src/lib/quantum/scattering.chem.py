@@ -484,7 +484,7 @@ def the_centrifugal_barrier_keeps_high_orbitals_out():
         abs(t[0]) > abs(t[1]) * 10
         and abs(t[1]) > abs(t[2]) * 30
         and abs(slow[0] + exact("1/3000")) < abs(slow[0]) * exact("0.01")
-        and abs(slow[1] + exact("1/4.5e6")) < abs(slow[1]) * exact("0.01")
+        and abs(slow[1] + exact("1/4500000")) < abs(slow[1]) * exact("0.01")
     )
 
 
@@ -516,36 +516,54 @@ def the_scattering_length_is_minus_the_slope_of_the_well_shift_at_zero_energy():
 
 
 @theorem
-def the_steps_are_not_trusted_near_a_resonance_or_very_close_to_a_big_orbital():
-    """Near a resonance, or very close to a big orbital, steps and formula differ by over 1e-5.
+def the_steps_are_not_trusted_near_a_resonance_a_pole_a_zero_or_a_small_ball():
+    """Near a resonance, a pole or zero of tan(delta), or a small ball, steps and formula differ.
 
     A well with K a = 3 pi / 2 binds a state at zero energy, and tan(delta) is infinite there. A
     ball much smaller than the orbital's reach has a wave that is almost zero where the steps start.
+    The s-wave of a ball has tan(delta) = -tan(ka), which is infinite at ka = pi/2 and zero at
+    ka = pi. There the gap is 3.5e-5 and 1.8e-5, above 1e-5, so the range leaves them out.
     """
     k, depth = quantity("0.01 nm^-1"), quantity("4.7124 nm^-1")
     ball = (3, _one_per_nm, _nm / 10)
+    pole, zero = (0, _one_per_nm, quantity("1.5708 nm")), (0, _one_per_nm, quantity("3.1416 nm"))
     return (
         not square_well_tan_shift.applies(k, depth, _nm)
         and square_well_tan_shift.gap(k, depth, _nm) > exact("1e-5")
         and not hard_ball_tan_shift.applies(*ball)
         and hard_ball_tan_shift.gap(*ball) > exact("1e-5")
+        and not hard_ball_tan_shift.applies(*pole)
+        and hard_ball_tan_shift.gap(*pole) > exact("1e-5")
+        and not hard_ball_tan_shift.applies(*zero)
+        and hard_ball_tan_shift.gap(*zero) > exact("1e-5")
         and square_well_tan_shift.applies(k, 2 * _one_per_nm, _nm)
         and hard_ball_tan_shift.applies(3, _one_per_nm, _nm)
+        and hard_ball_tan_shift.applies(0, _one_per_nm, quantity("1.4 nm"))
     )
 
 
 @theorem
 def a_slow_wave_sees_the_area_four_pi_a_squared():
-    """A hard ball and a well, both at k a = 1/50, give 4 pi a^2 to 2%."""
+    """A hard ball and a well, both at k a = 1/50, give 4 pi a^2 to 2%.
+
+    A well that has almost no scattering length (k0 a = 4.4961, the length is 0.012 nm) is outside
+    the range: its area is 1.07 times 4 pi a^2 at k a = 0.05 from the shape of the force, and 105
+    times at a length of 4.5e-5 nm.
+    """
     k = quantity("0.02 nm^-1")
     ball = area_of_partial_waves([hard_ball_tan_shift(0, k, _nm)], k)
     well = area_of_partial_waves([square_well_tan_shift(k, _one_per_nm, _nm)], k)
     length = scattering_length(_one_per_nm, _nm)
+    wide, zero = quantity("0.05 nm^-1"), quantity("4.4934 nm^-1")
+    faint = scattering_length(zero + quantity("1e-5 nm^-1"), _nm)
+    faint_area = area_of_partial_waves([square_well_tan_shift.formula(wide, zero, _nm)], wide)
     return (
         low_energy_area.applies(ball, k, _nm, _nm)
         and low_energy_area(ball, k, _nm, _nm)
         and low_energy_area(well, k, length, _nm)
         and not low_energy_area(well, k, length * 2, _nm)
+        and not low_energy_area.applies(faint_area, wide, faint, _nm)
+        and faint_area > 4 * pi * faint**2 * 10
     )
 
 

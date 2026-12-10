@@ -254,7 +254,7 @@ def _dilute_ions(r, concentrations, ksp):
     """Concentrations stand in for activities to a fifth, by the law of Debye and Hueckel.
 
     That needs the ionic strength, counted with the charges, to be small, and the more so for
-    the ions of the salt that has a charge above one: it is under 0.006 mol/L for silver chloride.
+    the ions of the salt that has a charge above one: it is under 0.006 mol/L for silver chloride, less for charges above one.
     """
     strength, weight = _strength_and_weight(r, concentrations)
     return strength >= 0 * _STANDARD and _simulation.middle(_off_by(strength, weight)) < exact(
@@ -329,7 +329,7 @@ def _dilute_salt(dissolved, ksp, cations, anions, added, cation_charge, anion_ch
     """The ions of the salt and the added salt, which has a single charge on its other ion, are few.
 
     That is a tenth, by the law of Debye and Hueckel: for silver chloride the ionic strength is
-    under 0.003 mol/L, less for charges above one.
+    under 0.0017 mol/L, less for charges above one.
     """
     strength = (
         cations * dissolved * cation_charge**2
@@ -655,13 +655,13 @@ def a_salt_in_the_water_sets_the_range_of_the_solubility_product():
 
 @theorem
 def salt_already_in_the_water_cuts_the_solubility():
-    """With 0.002 mol/L of chloride, silver chloride dissolves 150 times less.
+    """With 0.001 mol/L of chloride, silver chloride dissolves about 80 times less.
 
     The closed form of the quadratic is compared with the halving of `solubility`, which is a check
-    of one by the other and not of nature. At 0.003 mol/L the law is not offered: by
-    `activity_coefficient` the concentrations are 13.7% from the activities, over its tenth.
+    of one by the other and not of nature. At 0.002 mol/L the law is not offered: by
+    `activity_coefficient` the concentrations are 11% from the activities, over its tenth.
     """
-    ksp, salt = _simulation.middle(_AG_KSP), quantity("0.002 mol/L")
+    ksp, salt = _simulation.middle(_AG_KSP), quantity("0.001 mol/L")
     closed_form = (sqrt(salt**2 + 4 * ksp * _STANDARD**2) - salt) / 2
     pure = _simulation.middle(solubility(_AG_KSP, 1, 1))
     found = _simulation.middle(solubility(_AG_KSP, 1, 1, salt))
@@ -669,10 +669,10 @@ def salt_already_in_the_water_cuts_the_solubility():
         abs(found - closed_form) < quantity("1e-12 mol/L")
         and common_ion_effect(closed_form, ksp, 1, 1, salt, 1, 1)
         and not common_ion_effect(pure, ksp, 1, 1, salt, 1, 1)
-        and not common_ion_effect.applies(closed_form, ksp, 1, 1, quantity("0.003 mol/L"), 1, 1)
+        and not common_ion_effect.applies(closed_form, ksp, 1, 1, quantity("0.002 mol/L"), 1, 1)
         and not common_ion_effect.applies(closed_form, ksp, 1, 1, quantity("0.1 mol/L"), 1, 1)
         and not common_ion_effect.applies(closed_form, ksp, 1, 1, salt, 2, 2)
-        and pure / closed_form > 100
+        and 70 < pure / closed_form < 90
     )
 
 
