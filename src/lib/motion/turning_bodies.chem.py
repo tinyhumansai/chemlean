@@ -329,7 +329,7 @@ def the_fictitious_forces_match_the_turned_path_of_a_straight_one():
     return all(abs(a - p) < exact("1e-4") for a, p in zip(accel, predicted, strict=True))
 
 
-_day = measured("23.9345 h", _NASA + " (sidereal rotation period)")
+_day = measured("23.9345(1) h", _NASA + " (sidereal rotation period)")
 _spin = 2 * pi / _day
 _paris = (48 + exact(52) / 60) * pi / 180
 
@@ -356,7 +356,7 @@ def foucaults_pendulum_in_paris_turned_once_in_about_31_point_8_hours():
     return (
         foucault_turn(rate, _spin, _paris, swing)
         and abs(period - quantity("31.8 h")) < quantity("0.1 h")
-        and abs(degrees - quantity("11.3 s^0") * exact(1)) < quantity("0.1 s^0")
+        and abs(degrees - exact("11.3")) < exact("0.1")
         and not foucault_turn(_spin * cos(_paris), _spin, _paris, swing)
         and not foucault_turn.applies(rate, _spin, _paris, exact("0.5"))
     )
@@ -424,12 +424,12 @@ def the_sun_and_moon_turn_the_earths_axis_once_in_25800_years():
         _spin,
     )
     year = quantity("365.25 day")
-    arcsec = quantity("1 s^0") * 180 * 3600 / pi
+    arcsec = 180 * 3600 / pi
     total = (sun + moon) * year * arcsec
     return (
-        agrees(total, quantity("50.40657 s^0"), within=quantity("0.2 s^0"))
-        and not agrees(total * 2, quantity("50.40657 s^0"), within=quantity("0.2 s^0"))
-        and not agrees(sun * year * arcsec, quantity("50.40657 s^0"), within=quantity("0.2 s^0"))
+        agrees(total, exact("50.40657"), within=exact("0.2"))
+        and not agrees(total * 2, exact("50.40657"), within=exact("0.2"))
+        and not agrees(sun * year * arcsec, exact("50.40657"), within=exact("0.2"))
     )
 
 
