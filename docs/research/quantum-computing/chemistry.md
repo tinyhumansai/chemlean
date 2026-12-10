@@ -128,7 +128,7 @@ speedups remain possible
 ([Lee et al. 2023](https://doi.org/10.1038/s41467-023-37587-6)). Resource tables rarely
 include this cost.
 
-A 2025 cost model from MIT and collaborators reaches a mixed verdict: classical methods
+A 2025 cost model reaches a mixed verdict: classical methods
 "will likely remain superior" in many cases for at least the next couple of decades, but
 phase estimation could overtake full configuration interaction and high-order coupled
 cluster for tens to hundreds of atoms within about a decade, and moderately accurate
@@ -147,7 +147,7 @@ methods in ten to fifteen years if hardware progress is favourable
   ([arXiv:2505.09133v3](https://arxiv.org/abs/2505.09133v3)). The circuits used 22 qubits
   and a code that corrects one error. This is the first end-to-end error-corrected chemistry
   pipeline by the authors' account, and the molecule has two electrons.
-- **Sample-based quantum diagonalization, iron-sulfur clusters.** IBM and RIKEN used a Heron
+- **Sample-based quantum diagonalization, iron-sulfur clusters.** IBM researchers and collaborators used a Heron
   processor with up to 77 qubits and 10,570 gates, plus up to 6,400 nodes of the Fugaku
   supercomputer, for N2, [2Fe-2S] and [4Fe-4S] clusters. The quantum device samples
   configurations; the classical computer diagonalizes in their span. For [4Fe-4S] the
@@ -204,7 +204,7 @@ system.
 - Reiher et al., Elucidating reaction mechanisms on quantum computers, PNAS 114, 7555, 2017.
   https://doi.org/10.1073/pnas.1619152114 (abstract only)
 - Li et al., The electronic complexity of the ground-state of the FeMo cofactor, J. Chem.
-  Phys. 150, 024302, 2019. https://doi.org/10.1063/1.5063376 (abstract only)
+  Phys., 2019. https://doi.org/10.1063/1.5063376 (abstract only)
 - Lee et al., Even more efficient quantum computations of chemistry through tensor
   hypercontraction, PRX Quantum 2, 030305, 2021. https://doi.org/10.1103/PRXQuantum.2.030305
 - Goings et al., Reliably assessing the electronic structure of cytochrome P450, PNAS, 2022.
