@@ -52,12 +52,12 @@ uv run chemlean examples/combustion.chem.py      # one program
 
 Checking a program runs it as Python, so only check programs you trust.
 
-The [language reference](docs/specs/language.md) lists everything a program can
-say. [`examples/`](examples) has complete programs.
+The [language reference](https://github.com/tinyhumansai/chemlean/blob/main/docs/specs/language.md) lists everything a program can
+say. [`examples/`](https://github.com/tinyhumansai/chemlean/blob/main/examples) has complete programs.
 
 ## The laws of nature
 
-[`lib/`](lib) states rules the world runs on, in the language itself: conservation,
+[`lib/`](https://github.com/tinyhumansai/chemlean/blob/main/lib) states rules the world runs on, in the language itself: conservation,
 gases, thermodynamics, equilibrium, electrochemistry, mechanics, and light. Build on them
 with `use`:
 
@@ -81,9 +81,9 @@ as given; it tests cases against them and does not prove them.
 A theorem is checked by computing it exactly, with no rounding. So it is a fact
 about the specific species, mixtures, and step counts it names. Chemlean cannot
 prove a statement about *every* reaction or *every* number of steps. Nor does it know whether a balanced reaction really
-happens. See [`docs/adr/0002`](docs/adr/0002-embed-the-language-in-python.md) for
-why, and [`ROADMAP.md`](ROADMAP.md) for what is missing.
+happens. See [`docs/adr/0002`](https://github.com/tinyhumansai/chemlean/blob/main/docs/adr/0002-embed-the-language-in-python.md) for
+why, and [`ROADMAP.md`](https://github.com/tinyhumansai/chemlean/blob/main/ROADMAP.md) for what is missing.
 
 ## License
 
-GPL-3.0-only. See [LICENSE](LICENSE).
+GPL-3.0-only. See [LICENSE](https://github.com/tinyhumansai/chemlean/blob/main/LICENSE).

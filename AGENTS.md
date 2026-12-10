@@ -89,8 +89,18 @@ Never skip, ignore, or delete a failing test to make a command pass.
   the language, and list the checks you ran.
 - Never commit secrets, force-push a shared branch, or bypass hooks.
 
+## Releases
+
+Pushing a tag such as `v0.2.0` runs `.github/workflows/release.yml`, which checks,
+builds, publishes to PyPI, and creates a GitHub release. The publish step waits for
+approval. A version can never be replaced on PyPI, so:
+
+1. Set the version with `uv version 0.2.0` and merge that to `main`.
+2. Tag that commit and push the tag.
+
 ## Documentation
 
 - Update `README.md`, `docs/`, and examples in the commit that changes behavior.
 - Record decisions that are hard to reverse in `docs/adr/`.
+- Links in `README.md` are absolute, because PyPI shows that file too.
 - Keep every Markdown file at 500 lines or fewer.
