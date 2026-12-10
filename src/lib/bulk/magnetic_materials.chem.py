@@ -156,7 +156,7 @@ def _above(chi, density, g, spin, temperature, weiss):
 
 @law(when=_above)
 def curie_weiss(chi, density, g, spin, temperature, weiss):
-    """Spins that pull on each other give C / (T - theta) (Weiss), theta being the Weiss temperature.
+    """Spins that pull on each other give C / (T - theta) (Weiss), with theta the Weiss point.
 
     Approximate: to 1%, as for Curie's law. Mean field puts theta at the Curie point. Real magnets
     do not: in gadolinium theta is 14 K above it, which is 25% at 350 K (see the theorems).
