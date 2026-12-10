@@ -59,7 +59,9 @@ def movement(numbers):
     drift = (numbers[16] - numbers[0]) / 16
     steady = [numbers[k] - drift * k for k in range(16)]
     turns = [pi * k / 4 for k in range(16)]
-    waves = [sum(y * wave(a) for y, a in zip(steady, turns, strict=True)) / 8 for wave in (cos, sin)]
+    waves = [
+        sum(y * wave(a) for y, a in zip(steady, turns, strict=True)) / 8 for wave in (cos, sin)
+    ]
     return 2 * sqrt(waves[0] ** 2 + waves[1] ** 2) / 50
 
 

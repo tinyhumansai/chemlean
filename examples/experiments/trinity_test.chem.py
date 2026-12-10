@@ -19,7 +19,9 @@ reactions = use("nuclear_reactions")
 
 # Taylor's table 1: milliseconds after the explosion, and the radius of the ball in metres.
 photographs = [
-    tuple(quantity(f"{number} {unit}") for number, unit in zip(row.split(), ("ms", "m"), strict=True))
+    tuple(
+        quantity(f"{number} {unit}") for number, unit in zip(row.split(), ("ms", "m"), strict=True)
+    )
     for row in """
     0.10 11.1; 0.24 19.9; 0.38 25.4; 0.52 28.8; 0.66 31.9; 0.80 34.2; 0.94 36.3; 1.08 38.9;
     1.22 41.0; 1.36 42.8; 1.50 44.4; 1.65 46.0; 1.79 46.9; 1.93 48.7; 3.26 59.0; 3.53 61.1;
@@ -94,7 +96,11 @@ splits = whole / per_split
 
 @theorem
 def one_split_frees_about_200_megaelectronvolts():
-    """Burning one atom of carbon frees about 4 eV, so this is fifty million times as much."""
+    """Burning one atom of carbon frees about 4 eV, so this is fifty million times as much.
+
+    Neutrinos carry off a few percent of it, and some comes out only later, so the real need for
+    plutonium is a little larger than what follows.
+    """
     nucleons = sum(x.mass_number for x in before[:1]) + 1
     kept = sum(x.mass_number for x in after[:2]) + 4
     return kept == nucleons and quantity("190 MeV") < per_split < quantity("215 MeV")
@@ -121,5 +127,7 @@ def eighty_one_doublings_lead_from_one_split_to_all_of_them():
 
 for time, radius in late[::6]:
     energy = blast_waves.blast_energy(air_density, radius, time)
-    print(f"{float(time.value * 1000):5.2f} ms: {float(radius.value):5.1f} m, {float(energy / kiloton):.1f} kilotons")
+    print(
+        f"{float(time.value * 1000):5.2f} ms: {float(radius.value):5.1f} m, {float(energy / kiloton):.1f} kilotons"
+    )
 print(f"blast: {float(blast / kiloton):.1f} kilotons")

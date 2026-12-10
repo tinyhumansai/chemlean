@@ -85,7 +85,9 @@ def energy_given_off(wavelengths, atom):
     The kick is tiny, and follows from the momentum of light alone, without E = mc^2.
     """
     waves = [measured(f"{text}e-12 m", _WAVES) for text in wavelengths]
-    return sum(light.photon_energy(w) + light.photon_momentum(w) ** 2 / (2 * atom.mass) for w in waves)
+    return sum(
+        light.photon_energy(w) + light.photon_momentum(w) ** 2 / (2 * atom.mass) for w in waves
+    )
 
 
 hydrogen = energy_given_off(["0.557671328(99)"], isotope(H, 2))

@@ -110,7 +110,9 @@ Names are unique across the library.
 | `phases` | solid, liquid, gas, and the lines between them | latent heat; Clausius-Clapeyron | a vapour near its boiling point, acting as an ideal gas | `thermodynamics` | defined |
 | `solids` | crystals, elastic bodies, and band gaps | density from the unit cell; Bragg's law; Hooke's law; heat capacity | small strains; the heat capacity is for warm solids | `identical_particles` | defined |
 | `fluids` | pressure, density, speed, and viscosity | hydrostatics; buoyancy; continuity; Bernoulli; the Reynolds number | steady flow, with no friction for Bernoulli | `viscous_flow` | defined |
-| `viscous_flow` | pressure and velocity at each point of a fluid with friction | the equations of Navier and Stokes, checked against known flows; pipes; creeping drag | the fluid is not squeezed; exact flows are few | `mechanics` | defined |
+| `blast_waves` | a ball of hot gas that grows into still air | the radius grows as time to the power 2/5; the energy from radius and time; the flow inside, checked against the equations of a moving gas | far more air swept up than the bomb or star weighed, far more pressure than outside, and no light lost | `mechanics` | defined |
+| `diffusion` | small grains in a liquid, kicked by its molecules | the spread from temperature and friction (Einstein); the diffusion equation; blind steps | times far longer than a grain remembers a push; grains on their own | `statistical_mechanics` | defined |
+| `viscous_flow` | pressure and velocity at each point of a fluid with friction | the equations of Navier and Stokes, checked against known flows; pipes; creeping drag, and how air slips past tiny drops | the fluid is not squeezed; exact flows are few | `mechanics` | defined |
 
 ## Fields
 
@@ -168,6 +170,18 @@ test keeps it that way.
 | muon lifetime | `particles`, `spacetime`, `decay` |
 | orbit of Mercury | `orbits`, `curved_spacetime` |
 | pendulum | `oscillations`, `mechanics` |
+| mass and energy | `binding`, `relativity`, `isotopes`, `light`, `calculus` |
+| Trinity test | `blast_waves`, `binding`, `nuclear_reactions` |
+| Michelson Morley | `spacetime`, `orbits` |
+| oil drop | `viscous_flow`, `fluids` |
+| weighing the Earth | `mechanics`, `oscillations`, `orbits` |
+| eclipse of 1919 | `curved_spacetime`, `einstein_equations`, `orbits` |
+| falling light | `curved_spacetime`, `light`, `relativity` |
+| Compton scattering | `photon_scattering`, `light`, `particles` |
+| electron diffraction | `matter_waves`, `solids`, `optics`, `superposition` |
+| Franck Hertz | `light`, `hydrogen` |
+| Brownian motion | `diffusion` |
+| burning mercury | `conservation`, `gases`, `matter` |
 
 ## What is still missing
 

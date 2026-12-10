@@ -6,6 +6,7 @@ As in `orbits`, gravity is written as `pull`: the gravitational constant times t
 from chemlean import *
 
 _c = use("constants").speed_of_light
+_calculus = use("calculus")
 _orbits = use("orbits")
 _spacetime = use("spacetime")
 
@@ -65,6 +66,27 @@ def _weak_turn(angle, pull, path):
 def bend_of_light(pull, distance):
     """The angle by which a mass turns light that passes at a distance."""
     return 4 * pull / (_c**2 * distance)
+
+
+def bend_from_path(pull, closest):
+    """The same angle, by following the exact path of light past its closest point.
+
+    With u as the closest distance over the distance, the path turns by du / sqrt(1 - s - u^2 + s u^3),
+    where s is the Schwarzschild radius over the closest distance. Setting u to the sine of an angle
+    removes the endless slope at the closest point. A straight line turns by half a circle, and
+    taking that away inside the integral leaves the small angle without any cancelling.
+    """
+    small = schwarzschild_radius(pull) / closest
+    if not small * 3 < 2:
+        raise ChemError("light that comes this close to a black hole does not get away")
+
+    def extra(angle):
+        sine = _calculus.sine(angle)
+        x = small * (1 + sine + sine**2) / (1 + sine)
+        left = _calculus.root(1 - x)
+        return x / (left * (1 + left))
+
+    return 2 * _calculus.integral(extra, exact(0), pi / 2)
 
 
 @law(when=_weak_bend)
@@ -145,6 +167,19 @@ def the_sun_turns_starlight_by_1_75_arcseconds():
     return light_bends(angle, _sun.pull, _sun.radius) and abs(
         angle / arcsecond - exact("1.751")
     ) < exact("0.001")
+
+
+@theorem
+def light_on_the_exact_path_bends_as_the_weak_formula_says():
+    """Near the Sun they agree to four parts in a million. Near a black hole light bends far more."""
+    weak = bend_of_light(_sun.pull, _sun.radius)
+    near = 3 * schwarzschild_radius(_sun.pull)
+    return (
+        light_bends.applies(weak, _sun.pull, _sun.radius)
+        and abs(bend_from_path(_sun.pull, _sun.radius) / weak - 1) < exact("4e-6")
+        and agrees(bend_from_path(0 * _sun.pull, _sun.radius), 0)
+        and bend_from_path(_sun.pull, near) > exact("1.3") * bend_of_light(_sun.pull, near)
+    )
 
 
 @theorem

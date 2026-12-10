@@ -108,9 +108,7 @@ def the_earth_is_about_5_and_a_half_times_as_dense_as_water():
     earth = orbits.earth
     today = earth.pull / constants.gravitational / (4 * pi / 3 * quantity("6371.0 km") ** 3) / water
     chance = spread / sqrt(len(printed))
-    return abs(today - exact("5.513")) < exact("0.002") and (
-        abs(mean_density - today) < 2 * chance
-    )
+    return abs(today - exact("5.513")) < exact("0.002") and (abs(mean_density - today) < 2 * chance)
 
 
 @theorem
