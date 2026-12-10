@@ -313,12 +313,6 @@ def two_cations_of_the_same_kind_leave_pentene_without_a_choice():
     )
 
 
-_HENNE = (
-    "Henne and Kaye, J. Am. Chem. Soc. 72, 3369 (1950), as described in US patent 5,962,754, "
-    "patents.google.com/patent/US5962754A (HBr and CF3CH=CH2 at 100 C with AlBr3: CF3CH2CH2Br, 35%)"
-)
-
-
 @theorem
 def trifluoropropene_adds_bromide_against_the_hydrogen_rule():
     """The rule puts H+ on the end with more hydrogens; CF3CH=CH2 gives CF3CH2CH2Br instead.
