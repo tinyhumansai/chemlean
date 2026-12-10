@@ -72,7 +72,11 @@ of mass 1 at rest a distance d apart, and a third of mass 1 at distance 1:
 | 2^-31 to 2^-35 | "a step came out too long", for every number of bits |
 
 A simple case: the circling pair of line 616, 1 m apart, and a body of mass 1 at (10^6, 0) that leaves
-at 1 m/s. `fate` gave no answer in 100 s. It should answer at once. Nor is a strange start needed: see the last row of the attacks.
+at 1 m/s. `fate` gave no answer in 100 s. It should answer at once.
+
+Ordinary starts hit this too. Of 100 random ones, with all three bodies within a box, two gave no answer
+in 100 s. Both have a pair that comes within 2.9e-5. One stops at step 452 with 288 bits and again with
+648 bits. The other stops at step 198 with 648 bits.
 
 *Cause.* `_Series.sizes` is rounded up to units of 2^-32 of the start. The square of a distance of
 2^-20 is 2^-40, so its size is taken as 2^-32, which is 256 times too large. Its later coefficients
@@ -270,5 +274,5 @@ formula and the same steps. Only rounding differs.
 - `least_speed` was tested in numbers only for some time after the answer, never "for ever".
 - The attacks on `least_speed` used ordinary floating point.
 - No theorem proposed above was written. The fixes for defect 4 were tried on a few starts only.
-- Runs of more than 600 steps, and more than one close pass in a run, were not looked at on purpose.
+- Runs of more than 600 steps, and runs with more than one close pass, were not sought out.
 - Python, its whole numbers, and `sqrt` from the standard library are trusted.

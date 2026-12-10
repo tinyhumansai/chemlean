@@ -3,7 +3,7 @@
 Every mass is 1 and gravity has strength 1. The bodies start in a line, at (-1, 0), (1, 0), and
 (0, 0). The first two move with velocity (a, b), and the third with (-2a, -2b). The starts are the
 middles of the cells of a square grid, with a and b between 0 and 1, so each start stands for the
-same area and no start lies on an edge, where bodies are sure to collide. `a` and `b` are fractions.
+same area. No start has a = 0 or b = 0, where bodies are sure to collide. `a` and `b` are fractions.
 
 For each start there are two answers:
 
@@ -18,6 +18,7 @@ Run it from the root of the repository. It first gives every start the same numb
 Then it can give more steps to the starts that the proposal says need no more than that, and report:
 
     nice -n 10 uv run python examples/three_bodies/map_fates.py deepen --steps 4000
+    nice -n 10 uv run python examples/three_bodies/map_fates.py deepen --steps 6000
     uv run python examples/three_bodies/map_fates.py control
     uv run python examples/three_bodies/map_fates.py report
 
@@ -351,9 +352,10 @@ def control(processes, steps, count=12):
     are rounded differently, so only the error bounds, and not the digits, are the same.
     """
     rows = read()
-    known = [k for k in sorted(rows) if rows[k]["verdict"] != "flies apart"]
     known = [
-        k for k in known if int(rows[k]["steps"]) <= steps or rows[k]["verdict"] != "undecided"
+        k
+        for k in sorted(rows)
+        if rows[k]["verdict"] != "flies apart" and int(rows[k]["budget"]) <= steps
     ]
     settled = [k for k in known if rows[k]["verdict"] == "thrown out"]
     rest = [k for k in known if rows[k]["verdict"] == "undecided"]
@@ -424,14 +426,25 @@ def report():
     print("processor hours", sum(int(r["seconds"]) for r in rows) / 3600)
     kinds = Counter()
     for r in bound:
-        # Compare the two at the time when the answer was given, or the steps ran out.
-        early = r["guess_leaver"] != "" and float(r["guess_time"]) <= float(r["time"])
-        guess = r["guess_leaver"] if early else ""
-        kind = (r["verdict"], "same" if guess == r["leaver"] else "differs")
-        kinds[kind] += 1
-        if kind[1] == "differs":
+        kind = compare(r)
+        kinds[r["verdict"] + (" (endless)" if r["reason"] == ENDLESS else ""), kind] += 1
+        if kind == "differs":
             print("differs:", *(f"{k}={r[k]}" for k in COLUMNS if k not in ("reason", "seconds")))
-    print(kinds)
+    print("the proposal next to the answer, after the same steps", kinds)
+
+
+def compare(row):
+    """Whether the proposal says the same as the answer, after the same number of steps.
+
+    `fate` looks for a fate after every 8 steps only, and the proposal always, so up to 8 steps of
+    delay are not a difference.
+    """
+    guess, steps = row["guess_leaver"], int(row["steps"])
+    if row["verdict"] == "thrown out":
+        same = guess == row["leaver"] and abs(int(row["guess_steps"]) - steps) <= 8
+    else:
+        same = guess == "" or int(row["guess_steps"]) > steps - 8
+    return "same" if same else "differs"
 
 
 def main():
@@ -452,6 +465,7 @@ def main():
             (a, b, given.steps)
             for (a, b), r in rows.items()
             if r["verdict"] == "undecided"
+            and r["reason"] != ENDLESS
             and r["guess_leaver"] != ""
             and int(r["budget"]) < given.steps
             and int(r["guess_steps"]) <= given.steps
