@@ -374,3 +374,28 @@ def test_measured_angles_say_that_they_are_measured() -> None:
         "hydrogen_cyanide_is_straight",
     ):
         assert rests[name].measured, name
+
+
+def test_a_search_for_electrons_that_never_settles_is_an_error() -> None:
+    """Stretched CO flips between two clouds. It gave an energy 8 hartrees too high, and no word."""
+    orbitals = use("molecular_orbitals")
+    with pytest.raises(ChemError, match="did not settle in 200 rounds.*bring its atoms closer"):
+        orbitals.in_pairs(C, O, exact(5))
+    with pytest.raises(ChemError, match="did not settle in 60 rounds"):
+        orbitals.in_pairs(C, O, exact("2.8"), rounds=60)
+    # That one is only slow, so the usual number of rounds is enough.
+    assert -112 < orbitals.in_pairs(C, O, exact("2.8")).energy < -111
+
+
+def test_the_other_searches_say_so_too_when_they_stop_early() -> None:
+    atoms, orbitals = use("many_electrons"), use("molecular_orbitals")
+    with pytest.raises(ChemError, match="this atom did not settle in 2 rounds"):
+        atoms.State(2, {0: [(1, 10000), (1, 20000), (1, 35000)]}, {(1, 0): 2}, rounds=2)
+    mixture = use("electron_correlation").correlated(
+        orbitals.in_pairs(H, H, exact("1.4"), rich=True), exact("0.003")
+    )
+    with pytest.raises(ChemError, match="the mixture did not settle in 0 rounds"):
+        mixture._mix(rounds=0)
+    angles = use("bond_angles")
+    with pytest.raises(ChemError, match="a start needs 1 number for the first"):
+        angles.settled(O, (H, H), start=((2,), (2,)))
