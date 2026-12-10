@@ -143,6 +143,39 @@ def weigh_an_electron():
 The result says that this theorem rests on a measurement. If the measurement is wrong, so may the
 theorem be.
 
+## Repeat a measurement
+
+A bound is the worst case, so repeating a measurement does not shrink it. What chance does is
+another question, and `errors` answers it. Some errors differ each time and average out. Others, such
+as a ruler that is too short, are the same every time:
+
+```python
+from chemlean import *
+
+errors = use("errors")
+
+scatter, ruler = quantity("3 mm"), quantity("1 mm")
+
+
+@theorem
+def repeating_helps():
+    return errors.spread_of_mean(scatter, ruler, 100) < scatter / 2
+
+
+@theorem
+def repeating_never_mends_the_ruler():
+    return errors.spread_of_mean(scatter, ruler, 1000000) > ruler
+
+
+@main
+def measure_again_and_again():
+    for times in (1, 10, 100, 1000):
+        print(times, errors.spread_of_mean(scatter, ruler, times).show("mm"))
+```
+
+Interference and noise move results too. `decoherence` says how stripes fade as something learns the
+path, and `noise` how much a reading trembles from heat and from counting.
+
 ## Build on the laws of nature
 
 The library describes the physical world, from quarks to the expansion of the universe. `use` brings
@@ -168,6 +201,37 @@ def look_at_a_hydrogen_lamp():
 ```
 
 The [map of the library](specs/world.md) shows every part and what it rests on.
+
+## Make a black hole
+
+Squeeze anything enough, and light can no longer leave it. How small would the Sun have to be, and
+what stops it from getting there?
+
+```python
+from chemlean import *
+
+curved = use("curved_spacetime")
+dead = use("compact_stars")
+sun = use("orbits").sun
+solar_mass = use("stars").solar_mass
+
+edge = curved.schwarzschild_radius(sun.pull)
+dwarf = dead.white_dwarf_of(solar_mass)
+
+
+@theorem
+def the_sun_will_not_become_a_black_hole():
+    return solar_mass < dead.heaviest_white_dwarf(2) and dwarf.radius > 1000 * edge
+
+
+@main
+def squeeze_the_sun():
+    print(f"a black hole: {float(edge.value) / 1000:.1f} km")
+    print(f"a white dwarf: {float(dwarf.radius.value) / 1000:.0f} km")
+```
+
+It would have to fit within 3 km. But when it has burned out, its electrons stop it at about 5,700
+km, as no two of them can share a state. A star that leaves over 1.46 suns behind has no such luck.
 
 ## Let time run
 

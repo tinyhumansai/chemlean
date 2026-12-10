@@ -1,6 +1,6 @@
 # fields
 
-Electric and magnetic fields and light: Maxwell's equations, static fields, the fields of currents, charges that fields steer, circuits, coils, optics, polarization, lasers, and photon scattering. It builds on `foundations` (`calculus`, `constants`, `matrices`), `quantum` (`angular_momentum`, `matter_waves`, `quantum_electrodynamics`, `spin`), `particles` (`interactions`, `particles`), `motion` (`mechanics`, `relativity`), `atoms` (`hydrogen`), `nuclei` (`isotopes`), and `bulk` (`statistical_mechanics`). `bulk`, `nuclei`, and `quantum` in turn use `light` or `electromagnetism` from here.
+Electric and magnetic fields and light: Maxwell's equations, static fields, the fields of currents, charges that fields steer, circuits, coils, optics, polarization, lasers, photon scattering, and noise. It builds on `foundations` (`calculus`, `constants`, `errors`, `matrices`, `probability`, `simulation`), `quantum` (`angular_momentum`, `matter_waves`, `quantum_electrodynamics`, `spin`), `particles` (`interactions`, `particles`), `motion` (`mechanics`, `relativity`), `atoms` (`hydrogen`), `nuclei` (`isotopes`), and `bulk` (`diffusion`, `statistical_mechanics`). `bulk`, `nuclei`, and `quantum` in turn use `light` or `electromagnetism` from here.
 
 | Program | What it claims |
 | --- | --- |
@@ -14,6 +14,7 @@ Electric and magnetic fields and light: Maxwell's equations, static fields, the 
 | [`light`](light.chem.py) | Light and its energy: wave speed, and the photoelectric effect. |
 | [`magnetism`](magnetism.chem.py) | Steady currents and their magnetic fields: the Lorentz force and induction. |
 | [`maxwell`](maxwell.chem.py) | All of Maxwell's equations, checked by differentiating fields at points in space and time. |
+| [`noise`](noise.chem.py) | What makes readings tremble: thermal noise, shot noise, the luck of counting, and hum, which is not noise. |
 | [`optics`](optics.chem.py) | Light at surfaces, lenses, slits, and gratings: reflection, Snell's law, the thin lens, and gratings. |
 | [`photon_scattering`](photon_scattering.chem.py) | A photon meets matter: Compton and Rayleigh scattering. |
 | [`polarization`](polarization.chem.py) | Which way light shakes, and how filters and crystals change it: Malus's law, and filters only take away. |

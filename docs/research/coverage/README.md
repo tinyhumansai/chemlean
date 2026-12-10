@@ -180,6 +180,9 @@ writes it.
 
 ### 3. The sky
 
+Since this audit, `inside_stars` was built as `star_interiors` and `compact_stars`, and the limit of
+brightness is in `accretion`.
+
 | Program | What it would say |
 | --- | --- |
 | `inside_stars` | balance of weight and pressure, layers, the brightest star, neutron stars |
