@@ -264,8 +264,8 @@ follow how fast the coefficients really fall. The program aims at 2.3 bits an or
 The prototype of all this, with floats, stopped at a pass at `2^-27.6`, with any number of bits. **The cause** was
 the range of `S`. It was worked out with every coefficient cut to `2^-60` of the *unit*. At a distance of
 `2^-25.4`, where it stopped, `S` is `2^-51`, so 9 bits were left. The bound then said that `S` might reach 0, and no
-step was ever short enough. With that one line mended it passes. This is the mistake of `_COARSE` again, and the
-64 bits of `Y` had it too.
+step was ever short enough. With that line mended, and 160 bits for `Y` in place of 64, it passes. The 64 bits of
+`Y` had the same fault, as bits of the unit. Both are the mistake of `_COARSE` again.
 
 So the ellipsoid program measures each pair in a power of 2 near its own distance `d`. `S` and `W` are then
 near 1. A rounding in the pull is `2^-B / d^3` large, but the step has `h^2` of order `d^3`. So it moves the bodies
@@ -273,12 +273,12 @@ by about `2^-B`, at any `d`, and the cost of closeness is gone from the rounding
 
 ### What was gained
 
-CPU seconds to the same proven fate, on a shared and busy machine, so each is a range, or good to about a third. The same body leaves
-in each case. `speed` is one that it keeps for ever. It depends on when the test is made.
+CPU seconds to the same proven fate, on a shared and busy machine, so each is a range, or good to about a third.
+The same body leaves in each case. `speed` is one that it keeps for ever. It depends on when the test is made.
 
 | start | program | ellipsoid program | faster |
 | --- | --- | --- | --- |
-| masses 3, 4, 5 | 7016 steps, 800 bits, 806 s: at 61.31 s, speed over 1.095 | 1652 steps, 160 bits, 8 to 14 s: at 61.44 s, speed over 1.893 | **60 times or more** |
+| masses 3, 4, 5 | 7016 steps, 800 bits, 806 s: at 61.31 s, speed over 1.095 | 1652 steps, 160 bits, 8 to 14 s: at 61.44 s, speed over 1.893 | **about 60 to 100 times** |
 | the same, 128 bits | | 1568 steps, 6 to 10 s: at 61.41 s, speed over 1.890 | |
 | light visitor | 264 steps, 192 bits, 3.1 to 5.4 s: at 4.26 s, speed over 1.260 | 44 steps, 160 bits, 0.3 to 0.4 s: at 4.52 s, speed over 1.320 | 10 to 14 times |
 
@@ -300,8 +300,8 @@ nothing to spare there. The bounds within a step are held against the laws of Ne
 few bits, where they matter. Each bound was also broken on purpose. Among those that no theorem notices are small
 roundings, and single parts of the error of the tides (`_tides`), which the others cover.
 
-**Limits.** The choice of the step, of the orders, and of the bits for `Y` is by trial, and only costs time. That more bits always help is argued in
-the docstring of `fate`, and not proved in detail.
+**Limits.** The choice of the step, of the orders, and of the bits for `Y` is by trial, and only costs time.
+That more bits always help is argued in the docstring of `fate`, and not proved in detail.
 
 ## What to do
 
