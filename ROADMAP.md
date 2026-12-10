@@ -17,6 +17,7 @@
 - formulas held against simulations of what they replace: light in a box for E = m c^2, colliding
   molecules, orbits, pendulums, reacting molecules, electron levels, tunnelling, and the lengths and
   swings of bonds
+- exact quantum amplitudes, so that facts such as "never found here" are equalities
 - worlds that move through time, forwards and back, by rules that add up
 - flat sheets of fluid followed cell by cell, with walls or without, and bodies that they carry
 - every known nuclide and 305 particles made of quarks, from the published tables

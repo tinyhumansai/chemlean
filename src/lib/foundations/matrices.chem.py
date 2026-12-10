@@ -305,7 +305,7 @@ def eigenvalues_are_found_within_bounds():
 def roots_are_exact():
     """The root of 2 times itself is 2, and not only close to it."""
     tried = [exact(x) for x in ("0", "1", "2", "1/2", "3", "5/7", "12", "2/9", "30")]
-    return all(root(x) ** 2 == x and agrees(root(x) + 0 * pi, sqrt(x)) for x in tried)
+    return all(root(x) ** 2 == x and agrees(root(x), sqrt(x)) for x in tried)
 
 
 @theorem
