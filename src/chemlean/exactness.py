@@ -12,6 +12,9 @@ from typing import Any
 
 from chemlean.errors import ChemError
 
+_ROUNDED = (float, complex)
+"""A tuple, because `isinstance` is much slower with `float | complex`, and runs very often."""
+
 
 def divide(a: Any, b: Any) -> Any:
     """`a / b`, as a fraction if both are whole numbers."""
@@ -29,7 +32,7 @@ def power(a: Any, b: Any) -> Any:
             raise ChemError("division by zero")
         return Fraction(a) ** b
     result = a**b
-    if isinstance(result, float | complex) and not isinstance(a, float | complex):
+    if isinstance(result, _ROUNDED) and not isinstance(a, _ROUNDED):
         raise ChemError(
             f"{a} to the power {b} is not exact; use sqrt(x), or exp(y * log(x)) for x ** y"
         )
@@ -38,7 +41,7 @@ def power(a: Any, b: Any) -> Any:
 
 def comparable(value: Any) -> Any:
     """Return `value`, raising `ChemError` if it is a float."""
-    if isinstance(value, float | complex):
+    if isinstance(value, _ROUNDED):
         raise ChemError(
             f"{value!r} is a rounded float, so it cannot be compared; "
             "use exact(...), or the functions that come with Chemlean"
