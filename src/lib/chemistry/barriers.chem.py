@@ -21,6 +21,20 @@ _simulation = use("simulation")
 _STANDARD = quantity("1 mol/L")
 
 
+def _above_zero(**values):
+    """Refuse a temperature, a rate constant, a time, a radius, or a mass that is zero or less."""
+    for name, value in values.items():
+        if not value > 0 * value:
+            raise ChemError(f"the {name} must be above zero: it is {value}")
+
+
+def _not_below_zero(**values):
+    """Refuse a rate or a wavenumber that is less than none."""
+    for name, value in values.items():
+        if value < 0 * value:
+            raise ChemError(f"the {name} cannot be below zero: it is {value}")
+
+
 def barrier_energy(enthalpy, entropy, temperature):
     """The free energy of the barrier per mole, from its enthalpy and entropy."""
     return enthalpy - temperature * entropy
@@ -31,13 +45,21 @@ def eyring_constant(barrier, temperature, molecularity=1):
 
     Molecules at the top roll over at kT/h each second. `molecularity` is how many molecules
     meet to climb it, and sets the unit: per second for one, litre per mole per second for two.
+    The temperature must be above zero.
     """
+    _above_zero(temperature=temperature)
     scale = _k * temperature / _h * _STANDARD ** (1 - molecularity)
     return scale * exp(-barrier / (_R * temperature))
 
 
 def eyring_fit(cold, cold_constant, hot, hot_constant, molecularity=1):
-    """The enthalpy and entropy of a barrier, from rate constants at two temperatures."""
+    """The enthalpy and entropy of a barrier, from rate constants at two temperatures.
+
+    The cold temperature must be below the hot one, and both, with both constants, above zero.
+    """
+    _above_zero(cold=cold, hot=hot, cold_constant=cold_constant, hot_constant=hot_constant)
+    if not hot > cold:
+        raise ChemError(f"the hot temperature must be above the cold one: they are {hot} and {cold}")
     slope = log(hot_constant * cold / (cold_constant * hot)) / (1 / cold - 1 / hot)
     scaled = cold_constant * _STANDARD ** (molecularity - 1)
     barrier = -_R * cold * log(scaled * _h / (_k * cold))
@@ -46,6 +68,8 @@ def eyring_fit(cold, cold_constant, hot, hot_constant, molecularity=1):
 
 def _rare(rate, enthalpy, entropy, temperature, molecularity):
     """The barrier is over ten times the thermal energy, so few molecules are at the top."""
+    if not temperature > 0 * temperature:
+        return False
     return barrier_energy(enthalpy, entropy, temperature) > 10 * _R * temperature
 
 
@@ -165,6 +189,7 @@ _CD = "Zachwieja et al. 2012, Table 2, https://arxiv.org/abs/1501.01141"
 
 def joined_mass(first, second):
     """The mass that a bond swings with, when one end moves against the other."""
+    _above_zero(first=first, second=second)
     return first * second / (first + second)
 
 
@@ -175,6 +200,8 @@ def zero_point_energy(wavenumber):
 
 def isotope_ceiling(light, heavy, temperature):
     """How much faster the light isotope reacts, if the whole bond is loose at the top."""
+    _not_below_zero(light=light, heavy=heavy)
+    _above_zero(temperature=temperature)
     gap = (zero_point_energy(light) - zero_point_energy(heavy)) / _avogadro
     return 1 / _statistical.boltzmann_ratio(gap, temperature)
 
