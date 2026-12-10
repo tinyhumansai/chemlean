@@ -116,7 +116,7 @@ def test_charges_of_the_wrong_sign_do_not_give_a_negative_lattice_energy() -> No
 
 
 def test_a_spectrum_that_makes_no_sense_is_refused_and_the_rotor_law_has_a_range() -> None:
-    """J = 30 raised that bounds overlap, a negative temperature gave a level, and v = 200 a B < 0."""
+    """J = 30 raised that bounds overlap, T < 0 gave a level, and v = 200 a B below zero."""
     s = use("molecular_spectra")
     b = s.level_constant(s.co_turn, s.co_turn_loss)
     line = s.rotation_line(b, s.co_stretch, 20)
