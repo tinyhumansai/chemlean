@@ -190,8 +190,10 @@ def kinetic_ratio(barrier_b, barrier_c, energy_b, energy_c, temperature, time):
 
     Two ways from one start run side by side, and each takes molecules at its own rate constant.
     This holds only while few molecules have come back, which is under a twentieth of the life
-    of the faster way back. At that edge the formula is 2 to 3.5% off in the cases tried, so `within` is 5%. The steps are a quarter of the fastest life, and the answer stays the same to
-    1e-9 when they are halved. The energies of the products do not matter in this range.
+    of the faster way back. At that edge the formula is 2 to 3.5% off in the cases tried, so
+    `within` is 5%. The steps are a quarter of the fastest life, and the answer stays the same to
+    1e-5 when they are halved (the bounds do not cover the steps). The energies of the products
+    do not matter in this range.
     """
     return ratio_from_gap(barrier_c - barrier_b, temperature)
 
@@ -431,7 +433,8 @@ def the_arrows_give_both_adducts_from_one_cation_and_a_proton_at_the_other_end_g
     3-bromobut-1-ene (1,2) and 1-bromobut-2-ene (1,4, without its cis or trans side). They say
     what is possible and not what happens. The better cation has its charge beside a double
     bond, so the charge is shared over three carbons, which Huckel's levels count: the two
-    carbons that bromide may take get the same share of a bond to the middle one (0.71 of a double bond, to 1e-6 here), and sharing gains energy that a lone charge on a carbon does not have.
+    carbons that bromide may take get the same share of a bond to the middle one (0.71 of a
+    double bond, equal to 1e-6 here), and sharing gains energy that a lone charge does not have.
     """
     cations = _made(_protonate(_proton, _butadiene))
     chain, electrons = _conjugation.chain(3), 2
@@ -468,11 +471,12 @@ _ICE, _WARM = quantity("273.15 K"), quantity("313.15 K")
 def hydrogen_bromide_on_butadiene_leads_by_two_kilojoules_cold_and_trails_by_four_and_a_half_warm():
     """71 : 29 at 0 C is a barrier gap of 2.0 kJ/mol, and 15 : 85 at 40 C an energy gap of 4.5.
 
-    The 1,2 adduct is made faster, by a barrier lower by 2.0 kJ/mol (the bounds give plus or minus 0.5), but it is the less
-    stable one, by 4.5 kJ/mol (plus or minus 1.1), so the order of the two reverses. Each gap is the one number that
-    its ratio gives: the formula is used to read it, so this does not test the formula. What it
-    shows is how small the gaps are: 2 kJ/mol is under the 2.5 of RT, and a ratio so close to 1
-    needs the energies to 1 kJ/mol to be told apart. The bounds are those of whole percentages, and they are wide: a ratio read to 1% is a gap to 0.5 kJ/mol.
+    The 1,2 adduct is made faster, by a barrier lower by 2.0 kJ/mol (the bounds give plus or
+    minus 0.5), but it is the less stable one, by 4.5 kJ/mol (plus or minus 1.1), so the order of
+    the two reverses. Each gap is read from its ratio with the formula, so this does not test the
+    formula. It shows how small the gaps are: 2 kJ/mol is under the 2.5 of RT, and to tell such
+    a ratio apart the energies must be known to 1 kJ/mol. The bounds are those of whole
+    percentages, and they are wide.
     """
     barrier_gap = gap_from_ratio(_cold_12 / _cold_14, _ICE)
     energy_gap = gap_from_ratio(_warm_14 / _warm_12, _WARM)
@@ -490,7 +494,8 @@ def raw_steps_with_those_gaps_make_71_to_29_early_and_15_to_85_late_and_say_how_
     Only the two gaps are measured (see above). The barrier of 70 kJ/mol and the energies of the
     adducts (-0.5 and -5 kJ/mol from the cation) are assumed, so the times set by them are not
     measured: they scale as exp(barrier / RT). What does not depend on that: the ratio of the
-    settling time to the time that the first ratio lasts, which is about 5,000 at 40 C (4 ms and 22 s here).
+    settling time to the time that the first ratio lasts, which is about 5,000 at 40 C
+    (4 ms and 22 s here).
     Reading the gaps from the middle of the bounds, a lead for 1,2 of 71 : 29 shows at 0 C
     within the window, and at 40 C the same window gives 69 : 31, not yet 15 : 85.
     """
