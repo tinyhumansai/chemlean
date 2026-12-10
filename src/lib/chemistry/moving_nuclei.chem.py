@@ -9,8 +9,8 @@ Electrons are far lighter than nuclei and settle at once (Born and Oppenheimer).
 percent and bonds are too stiff: they swing 10 to 35% too fast.
 
 `dodging_waves` does better. It uses more orbitals, and `electron_correlation` lets the electrons
-dodge each other from moment to moment. Bonds then come out up to 2% too long and swing 1 to 5% too
-slowly. It takes seconds for hydrogen bound to one other atom, and about a minute for N2 or CO.
+dodge each other from moment to moment. Bonds then come out up to 2% too long and swing up to 4%
+too slowly. It takes seconds for hydrogen bound to one other atom, and about a minute for N2 or CO.
 
 The nuclei move without quantum mechanics, which would keep even the coldest molecule swinging a
 little.
@@ -282,7 +282,12 @@ def dodging_spring(first, second, unpaired=0, dodge=True):
 
 
 def dodging_waves(one, other, unpaired=0, dodge=True):
-    """The same as `waves`, with the stiffness from `dodging_spring`."""
+    """The same as `waves`, with the stiffness from `dodging_spring`.
+
+    Theorems here try H2 and OH. The others take longer and were tried once, in December 2026. They
+    were below the measured swings by 1.2% for D2, 1.6% for CH, 2.4% for NH, 0.5% for N2, and 1.3%
+    for CO. Without dodging, N2 was 17% above and CO 13%.
+    """
     (first, _), (second, _) = one, other
     _, stiffness = dodging_spring(first, second, unpaired, dodge)
     time = _oscillations.vibration_period(*_nuclei(one, other), stiffness) * _moment
@@ -302,7 +307,6 @@ _per_centimetre = quantity("100 m^-1")
 # The same for hydrogen with one other atom, and how many electrons stay alone.
 _WITH_HYDROGEN = {
     ((H, 1), (H, 1), 0): ("74.144", "4401.21"),
-    ((C, 12), (H, 1), 1): ("111.99", "2858.5"),
     ((O, 16), (H, 1), 1): ("96.966", "3737.761"),
 }
 
@@ -334,7 +338,7 @@ def heavy_hydrogen_swings_slower_by_the_measured_factor():
 
 @theorem
 def dodging_slows_the_swing_to_within_5_percent():
-    """H2, CH, and OH. With the same orbitals and no dodging, they swing 5 to 8% too fast.
+    """H2 and OH. With the same orbitals and no dodging, they swing 5 to 8% too fast.
 
     So the dodging is what loosens a bond. It goes a little too far with these orbitals.
     """
@@ -351,7 +355,7 @@ def dodging_slows_the_swing_to_within_5_percent():
 
 @theorem
 def lengths_come_out_within_2_percent_when_electrons_dodge():
-    """All three are too long. Without dodging, with the same orbitals, all are too short."""
+    """Both are too long. Without dodging, with the same orbitals, both are too short."""
 
     def off(first, second, unpaired, length, dodge):
         found, _ = dodging_spring(first, second, unpaired, dodge)

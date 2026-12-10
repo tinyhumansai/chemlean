@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from chemlean import C, ChemError, H, He, N, Reduction, exact, quantity, reduction, sqrt, use
+from chemlean import C, ChemError, H, He, Li, N, O, Reduction, exact, quantity, reduction, sqrt, use
 from chemlean.checker import check
 from chemlean.cli import main
 
@@ -232,3 +232,13 @@ def test_a_bond_that_two_bare_atoms_do_not_form_is_not_solved() -> None:
 def test_atoms_that_only_repel_have_no_spring() -> None:
     with pytest.raises(ChemError, match="never settle"):
         use("moving_nuclei").spring(He, He)
+
+
+def test_bonds_whose_electrons_dodge_need_atoms_that_settle_and_have_the_orbitals() -> None:
+    nuclei = use("moving_nuclei")
+    with pytest.raises(ChemError, match="never settle"):
+        nuclei.dodging_spring(H, H, unpaired=2)
+    with pytest.raises(ChemError, match="there are no orbitals here for Li"):
+        nuclei.dodging_waves((Li, 7), (H, 1))
+    with pytest.raises(ChemError, match="9 electrons cannot leave 0 unpaired"):
+        nuclei.dodging_waves((O, 16), (H, 1))
