@@ -149,7 +149,9 @@ def _brought_wide(atom, place):
         *shells[:-1],
         _gaussians.Shell(place, [exact(far)], [1], [1]),
         *(_gaussians.Shell(place, [exact(size)], d=[1]) for size in sizes),
-        _gaussians.Shell(place, [exact(turned)], f=[1]),
+        # A function may have any size, as the state decides how much of it to take. With 1 here,
+        # x^3 would have size 15, and pushes would be too large for `tensors`.
+        _gaussians.Shell(place, [exact(turned)], f=[exact("0.25")]),
     ]
 
 
