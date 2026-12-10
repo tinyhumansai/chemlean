@@ -37,6 +37,7 @@ Names are unique across the library.
 | `calculus` | functions as series around a point | slopes and areas of any formula, with guaranteed bounds | smooth functions | - | defined |
 | `simulation` | events picked by dice, and motion in small steps | fair dice; paths that follow any rule of change; means and how far luck moves them | estimates without a bound, so enough events and small enough steps | `oscillations` | defined |
 | `matrices` | square tables of amplitudes | observables, unitary changes, eigenstates, and energy levels | a finite number of states | - | defined |
+| `tensors` | tables of numbers with any number of indices | sums of products over shared indices, however they are grouped | entries stay below 2^7, and are rounded to 2^-56 | `matrices` | defined |
 | `variation` | a state as a mixture of chosen functions | every state has at least the lowest energy (Ritz); a search for the lowest one, whose result is computed again with bounds | the functions are not too much alike | `matrices` | defined |
 | `spacetime` | events, frames, and intervals | the interval is the same in every frame; time dilation, length contraction, and adding speeds | gravity is negligible | `curved_spacetime` | defined |
 
@@ -57,6 +58,8 @@ Names are unique across the library.
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
 | `superposition` | alternatives, each with a complex amplitude | amplitudes add when nothing records the alternative; the Born rule; chances add when something does | always | - | defined |
+| `mixed_states` | a system that is not fully known, as a matrix of chances and phases | what makes a matrix a state; what is left when a part is out of reach; entropy of a whole and its parts | a finite number of states, up to 16 | `superposition` | defined |
+| `measurement` | a measurement, as a matrix for each result | the chance of each result and the state it leaves; uncertainty for any two observables; watched spins turn more slowly | a finite number of states, up to 16; it says what happens and not why | `mixed_states` | defined |
 | `matter_waves` | a free particle with a momentum | de Broglie waves; amplitude along a path; the uncertainty principle | particles are not created or destroyed | `schrodinger` | defined |
 | `wells` | a particle in a box, a harmonic well, or at a barrier | energy levels; tunnelling | much slower than light | `schrodinger` | defined |
 | `schrodinger` | a wave function of any shape in any potential | the equation itself, checked point by point; flow of probability | much slower than light | `dirac` | defined |
@@ -67,10 +70,16 @@ Names are unique across the library.
 | `angular_momentum` | spins of any size, alone or added | the turning algebra; adding spins; selection by direction | always | - | defined |
 | `magnetic_moments` | the magnetism of electrons, protons, neutrons, and nuclei | splitting in a field; resonance; turning of a spin | weak and steady fields | `quantum_electrodynamics` | defined |
 | `identical_particles` | fermions and bosons; how many fill each state | exclusion; the Fermi-Dirac and Bose-Einstein distributions | the particles do not interact | `superposition` | defined |
-| `mixed_states` | density matrices of one or two qubits, a path recorder, T1 and T2 | average by trace; entropy of a mixture; half of an entangled pair is mixed; V^2 + D^2 at most 1; T2 at most 2 T1; Lindblad dephasing | qubits; equally likely paths; T2 at most 2 T1 and time at most 40 T2 for the stepped equation; phase kicks of at most 1/4 rad with steps x kick^2 at most 1 | `matrices` | defined |
-| `quantum_gates` | qubits as amplitude columns; gates as unitary matrices | gates and the Bell pair, teleportation, no cloning, Deutsch-Jozsa, Grover search, three-copy bit-flip code, BB84 with an eavesdropper, dense coding | any state; the bit-flip code mends one flip, no cloning is for gates that copy 0 and 1 | `matrices` | defined |
-| `scattering` | waves bent by a hard ball, a square well, or a screened charge; one state linked to many | phase shifts by partial wave; the area 4 pi a^2 at low energy; the optical theorem; Born; Rutherford; the golden rule; neutron-proton lengths | the wave is slow, the well is shallow, or the screen is wide, as each law says | `schrodinger` | defined |
+| `scattering` | waves bent by a hard ball, a square well, or a screened charge | phase shifts by partial wave; the area 4 pi a^2 at low energy; the optical theorem; Born; Rutherford; neutron-proton lengths | the wave is slow, the well is shallow, or the screen is wide, as each law says | `schrodinger` | defined |
 | `cold_atoms` | a trap or box of cold bosons, and the excitations of a superfluid | `critical_temperature` (ideal Bose gas in a trap), `trap_condensate_fraction`, `degenerate_gas_condenses`, `doppler_floor`, `landau_criterion`, `quantized_whirls` | at least 10,000 atoms in a trap; at or below the transition, with at least 10,000 atoms, for the fraction; whole turns for whirls | `identical_particles`, `lasers` | defined |
+
+## Quantum information
+
+| Program | Things and state | Laws | Holds when | Deeper theory | Status |
+| --- | --- | --- | --- | --- | --- |
+| `qubits` | any number of systems with two states, and circuits of gates that turn them | gates keep the chances; when two circuits do the same; measuring some of the qubits | up to 4096 outcomes with an amplitude, or 8 qubits as a matrix, and no noise | `spin` | defined |
+| `entanglement` | qubits whose whole is known better than its parts | how much a part shares with the rest; when a noisy pair is entangled; one partner at a time | mixtures of two qubits, or any number if the whole is fully known | `mixed_states` | defined |
+| `nonlocality` | results of measurements far apart | the quantum limit for every state; plans made in advance fail even without averages; no message can be sent | always | `entanglement` | defined |
 
 ## Nuclei
 
@@ -104,10 +113,11 @@ Names are unique across the library.
 | --- | --- | --- | --- | --- | --- |
 | `matter` | moles, molar mass, and particles | definite proportions | the isotope mix is the usual one | `isotopes` | defined |
 | `conservation` | reactions | conservation of atoms, charge, and mass | chemical reactions; nuclear ones change atoms | `interactions` | defined |
-| `molecules` | atoms joined by bonds, with lone pairs | valence and the octet rule; shape from electron pairs; energy from bonds | main-group elements | `shells`, `isotopes`, `molecular_orbitals` | defined |
+| `molecules` | atoms joined by bonds, with lone pairs | valence and the octet rule; shape from electron pairs; energy from bonds | main-group elements; energies from 67 average bonds, whose totals are up to 17% off in the 28 small molecules compared | `shells`, `isotopes`, `molecular_orbitals` | defined |
 | `gaussian_orbitals` | functions on several nuclei, and clouds of charge | every integral for s, p, and d functions, with one bound on the error | s, p, and d functions | `variation` | defined |
 | `molecular_orbitals` | molecules of H, He, Li, C, N, and O, as nuclei in places and electrons in shared orbitals | energy, shape, charges, dipole, and magnetism from nothing but the nuclei and electrons | electrons dodge each other only on average, so shapes are good and bonds too weak; nuclei stand still | `many_electrons`, `electron_correlation` | defined |
 | `electron_correlation` | electrons of a molecule in a mixture of thousands of arrangements | the energy from above, and an estimate of what is left out; most of the bond energy of nitrogen and water; molecules that come apart into atoms; singlet oxygen | small molecules of H, C, N, and O with the inner electrons in pairs; bonds still come out up to 15% too weak | `covalent_bonds` | defined |
+| `coupled_clusters` | pairs of electrons that dodge each other, several at once | energies of larger molecules such as benzene, with three electrons at once added approximately; far molecules add up | all electrons in pairs, and one arrangement is a fair start, so not for molecules pulled apart; the energy is not a bound | `electron_correlation` | defined |
 | `moving_nuclei` | nuclei that their electrons push around, moment by moment | none of its own: a bond is the length where nothing pushes, and it swings; heavy isotopes swing slower | H, He, Li, C, N, and O; lengths good to 6%, and swings 10 to 35% too fast, or lengths to 2% and swings up to 4% too slow for H, C, N, and O with electrons that dodge each other; nuclei move without quantum mechanics | `electron_correlation` | defined |
 | `covalent_bonds` | two protons with one or two electrons | a proof that they bind; the length, stiffness, and depth of the bond in hydrogen; why spins must be opposite | nuclei stand still, and electrons are slow | `schrodinger` | defined |
 | `conjugation` | electrons that step along a chain or around a ring of atoms | levels of chains and rings; the 4 k + 2 rule; bond orders | flat molecules with alternating bonds; the order of levels and not their energies | `molecular_orbitals` | defined |
@@ -141,11 +151,11 @@ Names are unique across the library.
 | `diffusion` | small grains in a liquid, kicked by its molecules | the spread from temperature and friction (Einstein); the diffusion equation; blind steps | times far longer than a grain remembers a push; grains on their own | `statistical_mechanics` | defined |
 | `flowing_fluid` | a flat sheet of fluid in square cells, in a world with a clock, with walls or without | none of its own: each cell follows Navier and Stokes; whirls that fade, flow between plates, and a box under a sliding lid come out | slower than sound, the same at every depth, so without real turbulence; no whirl smaller than a few cells | `viscous_flow` | defined |
 | `viscous_flow` | pressure and velocity at each point of a fluid with friction | the equations of Navier and Stokes, checked against known flows; pipes; creeping drag, and how air slips past tiny drops | the fluid is not squeezed; exact flows are few | `mechanics` | defined |
-| `heat_flow` | slabs, rods, and layers with a temperature; warm bodies; a fluid layer | Fourier; the heat equation; layers in a row; Newton cooling; linear expansion; Wiedemann-Franz (a check); Kirchhoff; Rayleigh onset 1708 | the slab is thick, the body is near its surroundings, the change is under 30 K, the layer is wide | `thermodynamics` | defined |
-| `surfaces` | the surface of a liquid, as energy per area; drops, bubbles, tubes, and jets | surface tension as energy per area; Young and Laplace; Jurin; the capillary length; Plateau and Rayleigh; Kelvin | drops over 1 nm; tubes under a quarter of the capillary length; vapour over radii of at least 9 nm; wetting liquids for the held formula | - | defined |
-| `magnetic_materials` | spins and electron orbits in matter, and the field they add | Curie's law; the Brillouin function; Curie-Weiss; Langevin diamagnetism; B = mu0 (H + M) | weak field and warm for Curie; above the Curie point for Curie-Weiss; no net angular momentum for Langevin | `statistical_mechanics` | defined |
-| `lined_up_spins` | spins of +1 or -1 on a chain or a square sheet, with a coupling J | the exact chain; counting a 4 by 4 sheet; Onsager's critical point; Yang's order; mean field and why it is off | a chain: always; a sheet: order colder than Tc, formulas checked to u of 1/3; mean field: zJ above kT | `statistical_mechanics` | defined |
-| `conduction` | electrons that collide; field; temperature | Drude conductivity; Hall coefficient 1/(nq); Wiedemann-Franz pi^2/3 (k/e)^2; quantum Hall h/(n e^2) | field slow against collisions; weak field; kT under a tenth of Fermi energy; whole filling and Landau gap over 10 kT | `identical_particles` | defined |
+| `heat_flow` | slabs, rods, and layers with a temperature; warm bodies; a fluid layer | Fourier; the heat equation; layers in a row; Newton cooling; linear expansion; Wiedemann-Franz (a check); Kirchhoff; Rayleigh onset 1708 | the slab is thick, the body is within a sixtieth of its surroundings' temperature, the change is under 30 K, the layer is wide and between rigid plates | `thermodynamics` | defined |
+| `surfaces` | the surface of a liquid, as energy per area; drops, bubbles, tubes, and jets | surface tension as energy per area; Young and Laplace; Jurin; the capillary length; Plateau and Rayleigh; Kelvin | drops over 1 nm; tubes under two ninths of the capillary length, with liquids that wet at up to 60 degrees; small ripples that are not near the neutral wavelength; vapour over radii of at least 9 nm | - | defined |
+| `magnetic_materials` | spins and electron orbits in matter, and the field they add | Curie's law; the Brillouin function; Curie-Weiss; Langevin diamagnetism; B = mu0 (H + M) | weak field and warm for Curie (the level sum is compared from g mu_B S B = 1e-5 k T; the Brillouin series covers below); from 3/2 of the Weiss temperature up for Curie-Weiss; no net angular momentum for Langevin | `statistical_mechanics` | defined |
+| `lined_up_spins` | spins of +1 or -1 on a chain or a square sheet, with a coupling J | the exact chain; counting a 4 by 4 sheet; Onsager's critical point; Yang's order; mean field and why it is off | a chain: always; a sheet: order colder than Tc, the energy checked to u of 1/3 and the order (dice) to u of 3/10; mean field: zJ above kT | `statistical_mechanics` | defined |
+| `conduction` | electrons that collide; field; temperature | Drude conductivity; Hall coefficient 1/(nq); Wiedemann-Franz pi^2/3 (k/e)^2; quantum Hall h/(n e^2) | field slow against collisions; weak field; Wiedemann-Franz at 273 K only, the one temperature of its table, with kT under a tenth of Fermi energy; whole filling and Landau gap over 10 kT | `identical_particles` | defined |
 | `bands` | bands of a crystal, carriers in silicon, a p-n junction | Bloch's theorem; tight-binding band; effective mass; counting electrons; mass action; built-in step; Shockley's diode equation | nearest-atom hops, wave number inside the first zone and below a quarter of 1/a; carriers below a twentieth of the band's states; doping above 500 n_i; forward voltage below the built-in step | `schrodinger` | defined |
 | `waves_of_atoms` | a chain, ring, or cubic crystal of masses on springs; waves, heat, and a bond that is not symmetric | dispersion of a chain; the speed of sound; the gap of two kinds of atoms; Debye heat capacity and its T^3 limit; expansion from a lopsided bond | waves in the first zone; long waves; unequal masses; T^3 below a fortieth of the Debye temperature; Debye above a quarter of it; small lopsidedness | `oscillations` | defined |
 | `plasma` | electrons and ions freed from atoms; density, temperature, field | Debye shielding (electrons and ions); plasma frequency; radio reflection; Saha ionization; frozen-in field; Alfven speed; magnetic pressure and beta; Lawson's condition | many electrons in a shielding sphere and weak potential; field seeps slowly; bremsstrahlung under a fifth of alpha heat, up to 100 keV | `electromagnetism` | defined |
@@ -165,8 +175,8 @@ Names are unique across the library.
 | `lasers` | atoms that give out and take in light | glow rates; light that makes more light; gain and width of a line | one strong transition | `light` | defined |
 | `optics` | rays, lenses, slits, and gratings | reflection; Snell's law; the thin lens; interference and diffraction | rays need openings much wider than the wavelength | `electromagnetism` | defined |
 | `currents` | steady currents of any shape, as short pieces of wire; wires and loops in a field | Biot-Savart for a piece; the push on a wire; torque and energy of a moment; the long wire, long coil, and loop on the axis against many pieces; Helmholtz coils; Earth as a loop | steady currents; a piece short against its distance; a long wire (20 lengths) and a long coil (20 radii, turns under half a radius apart); far from a loop (10 radii) | `maxwell` | defined |
-| `charges_in_fields` | charged bodies: mass, charge, place, velocity, in steady fields | turning at 2 pi m / (q B); E x B drift and the depth of its cycloid; velocity filter; magnetic mirror; Coulomb push of slow charges | charges slower than a tenth of light's speed (the run is Newtonian; the drift itself stays E / B up to c); the mirror needs a turning circle under a twentieth of the bottle (0.9% short there) | `magnetism` | defined |
-| `coils` | coils with resistors, capacitors, alternating sources, and a second coil | inductance from flux; energy L I^2/2; rising current; swing of a coil and capacitor; impedance, resonance, power; ideal transformer | ideal lumped parts; long coil (10 widths, about 5% high there) for L = mu0 N^2 A/l; rise within 400 L/R; swing within 8 radians; Q between 1/2 and 2 for alternating current; magnetising current under a tenth for the transformer | `electromagnetism` | defined |
+| `charges_in_fields` | charged bodies: mass, charge, place, velocity, in steady fields | turning at 2 pi m / (q B); E x B drift and the depth of its cycloid; velocity filter; magnetic mirror; Coulomb push of slow charges | charges slower than a tenth of light's speed (the run is Newtonian; the drift itself stays E / B up to c); the mirror needs a turning circle under a twentieth of the bottle and a pitch sine of 3/5 or more (0.9% short there, more at a smaller pitch) | `magnetism` | defined |
+| `coils` | coils with resistors, capacitors, alternating sources, and a second coil | inductance from flux; energy L I^2/2; rising current; swing of a coil and capacitor; impedance, resonance, power; ideal transformer | ideal lumped parts; long coil (10 widths, about 5% high there) for L = mu0 N^2 A/l; rise within 400 L/R; swing within 8 radians; Q between 1/2 and 2 for alternating current; amp-turns balancing to a tenth for the transformer | `electromagnetism` | defined |
 | `radiating_charges` | an accelerating charge and the light it sends out | Larmor and Lienard power; the pattern; dipole antennas; synchrotron loss; Thomson scattering | charge under a fortieth of c for the simple form; antennas under a tenth of a wavelength | `electromagnetism` | defined |
 
 ## Motion
@@ -181,8 +191,8 @@ Names are unique across the library.
 | `orbits` | two bodies bound by gravity | Kepler's laws; escape speed; the turning of an ellipse | weak gravity | `curved_spacetime` | defined |
 | `relativity` | bodies at any speed, with energy and momentum | energy and momentum; mass and energy; the Doppler shift | gravity is negligible | `spacetime` | defined |
 | `turning_bodies` | rods, discs, balls, tops, turning frames, the Earth's turn | moment of inertia; torque; kept spin; parallel axes; rolling; top precession; centrifugal and Coriolis; Foucault; Clairaut; lunisolar precession | the top spins over 100 times faster than it precesses, with small sideways inertia; swing under 0.1 radians and its own (Airy) turn under 1%; the equator's outward pull under a two-hundredth of gravity; no slipping | `mechanics` | defined |
-| `waves` | a string, a gas, or water that carries a wave | wave speed on a string; overtones; beats; sound speed in gas and liquid; Doppler shift; Mach cone; water waves by depth | Doppler: source slower than sound; Mach cone: faster; shallow water: depth under a twentieth of the wavelength; deep: over half | `oscillations` | defined |
-| `chaos` | logistic map, doubling cycles, double pendulum, nearby paths | Feigenbaum scaling, exponent log 2 at r = 4, exponential growth of gaps | last gap below 0.005; r = 4 on a cycle; gaps below 0.01 | `oscillations` | defined |
+| `waves` | a string, a gas, or water that carries a wave | wave speed on a string; overtones; beats; sound speed in gas and liquid; Doppler shift; Mach cone; water waves by depth | Doppler: source slower than sound; Mach cone: faster; shallow water: depth under a twentieth of the wavelength; deep: over half; both only for waves of 25 cm or more, as shorter ones belong to surface tension | `oscillations` | defined |
+| `chaos` | logistic map, doubling cycles, double pendulum, nearby paths | Feigenbaum scaling, exponent log 2 at r = 4, exponential growth of gaps | last gap below 0.005; r = 4 on a cycle; starts of 2^-30 of the limit or less; gaps below 0.01; a double pendulum step of at most 1/20 | `oscillations` | defined |
 
 ## The cosmos
 
@@ -194,11 +204,9 @@ Names are unique across the library.
 | `gravitational_waves` | two masses that circle each other | power from a changing shape; the chirp; shrinking orbits | slow masses in weak gravity, so not the last moment of a merger | `einstein_equations` | defined |
 | `stars` | mass, radius, brightness, and temperature | Stefan-Boltzmann; Wien; energy from fusion; the white-dwarf limit | a star acts as a blackbody | `statistical_mechanics` | defined |
 | `expansion` | the universe on average, with its density and expansion rate | Hubble's law; the Friedmann equation; redshift | the same everywhere on the largest scales | `curved_spacetime` | defined |
-| `inside_stars` | a star with pressure, density, and gravity from the centre out | weight balanced by pressure; a floor under central pressure; Lane-Emden and the virial theorem; the Eddington limit; mass and luminosity; constant density to Buchdahl's limit | gravity is weak for Newton's balance; light is soft for Eddington; 0.8 to 6 suns for mass and luminosity | `stars` | defined |
 | `first_minutes` | neutrons and protons cooling with light, electron pairs, and neutrinos, from 5 MeV to 50 keV | the Boltzmann balance of neutrons and protons; the weak rate against the expansion; neutron decay; why deuterium waits for fewer photons; helium as 2n/(n+p); more neutrino families give more helium | the weak rate is 20 times the expansion for the balance; steps in time give 5% too much helium; lithium is not explained | `expansion` | defined |
 | `oldest_light` | the glow of the sky, hydrogen atoms forming, sound in the early gas | the Saha balance; photon counting; the blackbody spectrum; three measures of the dipole; the sound horizon and the angle of the spots; the first peak; flatness | the gas is in equilibrium; the sky is blackbody; small angles | `statistical_mechanics` | defined |
 | `galaxies` | rotation speeds of stars and gas, clusters, gas clouds, lumps, lenses | circular speed from enclosed mass; visible matter against measured speed; mass inside grows in a flat curve; cluster mass from galaxy speeds; Tully-Fisher; Einstein ring; Jeans collapse; free fall; growth of lumps | round mass; Tully-Fisher above 50 km/s; Jeans ripples are linear and 1.1 Jeans lengths or more; growth is in the matter era; rings are small angles | `curved_spacetime` | defined |
-| `tides` | a body and what pulls it, two masses that circle each other, a speck near them | tidal stretch as the difference of two pulls; the equilibrium tide; Roche's limits against Saturn's rings; Lagrange points L1 to L5 and Routh's 24.96; the Moon's retreat slowing the Earth; locked rotation | bodies far apart compared with their size, round, in Newton's gravity; the pulls of a small second mass | `mechanics` | defined |
 
 ## Experiments
 
@@ -240,13 +248,15 @@ These are known to science and are not in the library yet, or only in part. An
 [audit](../research/coverage/README.md) compares the library with outside lists, subject by subject,
 and proposes an order for filling the gaps:
 
+- **Rates from first principles.** Fermi's golden rule is used in several programs, and is not
+  derived from the Schrodinger equation.
 - **Quantum fields in general.** Electrodynamics has two processes at the lowest order and the
   magnetism of the electron, whose higher terms are quoted and not derived. The masses of
   hadrons are quoted too, as computing them takes a supercomputer.
-- **Larger molecules.** Counting how electrons dodge each other is done for about 14 electrons and
-  30 orbitals. Beyond that takes coupled clusters or density functional theory, which are
-  missing. So are molecules with atoms heavier than oxygen. Heavy atoms would also need
-  relativity.
+- **Larger molecules.** Coupled clusters reach about 30 outer electrons, as in benzene. Beyond that
+  takes density functional theory, or using that far electrons hardly notice each other. Both are
+  missing. So are coupled clusters with unpaired electrons, and molecules with atoms heavier than
+  oxygen. Heavy atoms would also need relativity.
 - **Nuclear forces.** The shell model and the mass formula stand in for them.
 - **Magnets.** Magnets that remember, domains, and neighbours that point in opposite ways are missing.
   Moving charges push each other only by Coulomb's law, as a magnetic force between two of them needs
@@ -257,7 +267,8 @@ and proposes an order for filling the gaps:
 - **Chemistry in water and on surfaces.** Strong solutions, several balances at once, reactions on metals,
   soaps, and the strength of a hydrogen bond are missing. So are the swings of molecules with more than
   two atoms, and the kinds of reactions of organic chemistry.
-- **Quantum information.** Codes that mend every kind of error, and gates that make errors, are missing.
+- **Quantum information.** Lost coherence, teleportation, why states cannot be copied, algorithms,
+  and the correction of errors are missing.
 - **Matter in bulk.** Bands in three dimensions, transistors, glasses, and polymers are missing. No
   plasma is followed charge by charge. Order is worked out for spins on a line and a flat sheet only,
   and not in three dimensions.
@@ -266,8 +277,9 @@ and proposes an order for filling the gaps:
 - **The early universe.** Helium comes out 5% too high, as nuclear reactions are not followed one by
   one, and the other light nuclei are missing. So are inflation and the heights of the peaks in the
   oldest light. Atoms are taken to form in balance, which puts the oldest light 18% too early.
-- **Stars and galaxies.** How heat gets out of a star, where the elements come from, and what a neutron
-  star is made of are missing. So is the shape of the dark matter around a galaxy.
+- **Stars and galaxies.** Stars have no layers. How heat gets out of a star, where the elements come
+  from, and what a neutron star is made of are missing. So is the shape of the dark matter around a
+  galaxy.
 - **Strong gravity in motion.** Merging black holes need a supercomputer.
 
 ## What nobody knows

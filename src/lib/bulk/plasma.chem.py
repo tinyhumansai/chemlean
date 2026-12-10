@@ -24,12 +24,31 @@ _JET = "Keilhacker et al., JET-P(98)36, https://scipub.euro-fusion.org/wp-conten
 _ROUND = Quantity.bounded(exact(1), pi.dimension, exact("1e-45"))
 
 
+def _need(**values):
+    """Refuse a value that is not above zero, saying which it was."""
+    for name, x in values.items():
+        try:
+            fine = x > 0 * x
+        except (TypeError, ChemError):
+            raise ChemError(
+                f"the {name} must be a number or a quantity above zero: {x!r}"
+            ) from None
+        if not fine:
+            raise ChemError(f"the {name} must be above zero: it is {x}")
+
+
+def _above_zero(*values):
+    """Whether every value is above zero. It never raises, so that a range can use it."""
+    return all(x > 0 * x for x in values)
+
+
 def debye_length(density, temperature):
     """The Debye length of the electrons alone, which counts the ions as standing still.
 
     This is the usual measure of a plasma (the number of electrons in its sphere). The ions shield
     too, if they have time to move: `shielding_length` has both.
     """
+    _need(density=density, temperature=temperature)
     return sqrt(_eps * _k * temperature / (density * _e**2))
 
 
@@ -39,6 +58,9 @@ def shielding_length(density, electron_temperature, ion_temperature):
 
     With ions as hot as the electrons it is the electron Debye length over the root of 2.
     """
+    _need(
+        density=density, electron_temperature=electron_temperature, ion_temperature=ion_temperature
+    )
     return sqrt(_eps * _k / (density * _e**2 * (1 / electron_temperature + 1 / ion_temperature)))
 
 
@@ -50,6 +72,8 @@ def debye_number(density, temperature):
 def _many_in_the_sphere(potential, charge_, distance, density, temperature, ion_temperature):
     """The shielding sphere holds at least ten electrons, and an electron in the potential has
     less energy than k T."""
+    if not _above_zero(density, temperature, ion_temperature, distance):
+        return False
     reach = shielding_length(density, temperature, ion_temperature)
     cold = min(temperature, ion_temperature)
     return 4 * pi / 3 * density * reach**3 >= 10 and abs(potential) * _e < _k * cold
@@ -70,6 +94,7 @@ def debye_shielding(potential, charge_, distance, density, temperature, ion_temp
 
 def plasma_frequency(density):
     """How many radians a second the electrons swing, when pulled back from the ions."""
+    _need(density=density)
     return sqrt(density * _e**2 / (_eps * _m_e))
 
 
@@ -105,8 +130,14 @@ def _pull_back_a_slab(density):
             return 4 * (passed * step - away / (sum(speed) / sheets))
 
 
+def _a_density(density):
+    """The density is above zero."""
+    return _above_zero(density)
+
+
 @reduction(
     of=_pull_back_a_slab,
+    when=_a_density,
     tried=[quantity("1e10 m^-3"), quantity("1e12 m^-3"), quantity("3e17 m^-3")],
     within=exact("1e-4"),
 )
@@ -114,6 +145,10 @@ def plasma_period(density):
     """Electrons pulled back from the ions swing at the plasma frequency, whatever the size.
 
     Cold electrons: warm ones also carry the swing along as a wave, which this leaves out.
+
+    The raw sum has 40 steps for each 1/50 of a gap of fall, in units of the swing itself, so
+    its error does not depend on the density. Its bounds do not cover the steps: halving them
+    moves the period by 2.0e-5, a fifth of `within`.
     """
     return 2 * pi / plasma_frequency(density)
 
@@ -124,11 +159,13 @@ def radio_reflection(reflected, frequency, peak_density):
 
     Approximate: it leaves out the Earth's field and collisions, which absorb waves.
     """
+    _need(frequency=frequency)
     return reflected == (2 * pi * frequency < plasma_frequency(peak_density))
 
 
 def thermal_density(temperature):
     """The density at which one electron fits in the room that heat gives it (de Broglie)."""
+    _need(temperature=temperature)
     base = 2 * pi * _m_e * _k * temperature / _h**2
     return base * sqrt(base)
 
@@ -144,13 +181,16 @@ def saha_share(density, temperature, weight=_WEIGHT):
 
     `weight` is the states of a free electron and an ion over those of the atom, which is 1.
     """
+    _need(density=density, temperature=temperature, weight=weight)
     ratio = weight * thermal_density(temperature) * exp(-ionization_energy / (_k * temperature))
     ratio /= density
-    return (sqrt(ratio**2 + 4 * ratio) - ratio) / 2
+    return 2 / (sqrt(1 + 4 / ratio) + 1)
 
 
 def _enough_free_electrons(share, density, temperature):
     """The Debye sphere of the freed electrons holds at least ten of them."""
+    if not (_above_zero(share, density, temperature) and share < 1):
+        return False
     return debye_number(share * density, temperature) >= 10
 
 
@@ -182,6 +222,7 @@ def early_hydrogen_density(temperature, baryons=_BARYONS_MIDDLE):
 
     Today's baryons (`baryons` is their share times h squared) thin out as the cube of the size.
     """
+    _need(temperature=temperature, baryons=baryons)
     today = (1 - _HELIUM_SHARE) * baryons * _FLAT_AT_UNIT_H / (_m_p + _m_e)
     return today * (temperature / _expansion.background_temperature) ** 3
 
@@ -202,18 +243,19 @@ def half_ionized_temperature(density_at):
 
 
 def magnetic_pressure(field):
-    """The push of a magnetic field, which is also its energy per volume."""
+    """The push of a magnetic field, which is also its energy per volume. The sign is no matter."""
     return field**2 / (2 * _mu)
 
 
 def alfven_speed(field, mass_density):
     """How fast a kink travels along a field line that is loaded with matter (Alfven)."""
-    return field / sqrt(_mu * mass_density)
+    _need(mass_density=mass_density)
+    return abs(field) / sqrt(_mu * mass_density)
 
 
 def _field_does_not_slip(before, after, reynolds):
     """The field takes 100 times longer to seep through the matter than the matter to move."""
-    return reynolds >= 100
+    return _above_zero(before[1], after[1]) and reynolds >= 100
 
 
 @law(when=_field_does_not_slip)
@@ -242,6 +284,7 @@ def ignition_product(temperature, reactivity):
     Reactions come at n^2 / 4 times `reactivity`, each warming the plasma by the helium nucleus.
     The heat held, 3 n T, leaves in the confinement time.
     """
+    _need(temperature=temperature, reactivity=reactivity)
     return 12 * temperature / (reactivity * alpha_energy())
 
 
@@ -257,6 +300,7 @@ def bremsstrahlung_share(temperature, reactivity):
     Both come with n² (n electrons and n deuterium and tritium nuclei together): the light as
     C_B n² sqrt(T / keV), the heat as n² / 4 times the reactivity and the helium energy.
     """
+    _need(temperature=temperature, reactivity=reactivity)
     light = 4 * _BREMSSTRAHLUNG * sqrt(temperature / quantity("1 keV"))
     return light / (reactivity * alpha_energy())
 
@@ -264,6 +308,8 @@ def bremsstrahlung_share(temperature, reactivity):
 def _little_light_and_a_table(ignites, density, temperature, confinement, reactivity):
     """Bremsstrahlung is under a fifth of the helium heat, and the temperature is at most 100 keV,
     where the table of reactivities ends."""
+    if not _above_zero(density, temperature, confinement, reactivity):
+        return False
     return bremsstrahlung_share(temperature, reactivity) <= exact(
         "1/5"
     ) and temperature <= quantity("100 keV")
@@ -283,12 +329,16 @@ def lawson_criterion(ignites, density, temperature, confinement, reactivity):
 
 
 # JET deuterium-tritium discharge with the most fusion power, pulse 42976 at 13.13 s (Table II).
+# The toroidal field is a setting of the magnet current that the paper quotes, and not a
+# measurement of the plasma, so it is a plain quantity.
 _JET_FIELD = quantity("3.6 T")
 # Table II gives no uncertainty for these two: one unit in the last digit.
 _JET_ELECTRONS = measured("4.1(1)e19 m^-3", _JET)
 _JET_ELECTRON_TEMPERATURE = measured("14(1) keV", _JET)
 _JET_FUEL = measured("3.3(3)e19 m^-3", _JET)
 _JET_ION_TEMPERATURE = measured("28(2) keV", _JET)
+# The text gives the energy confinement time without an error, so one unit in its last digit.
+_JET_CONFINEMENT = measured("0.94(1) s", _JET)
 _JET_TRIPLE_PRODUCT = measured("8.7(17)e20 keV s m^-3", _JET)  # The paper says +-20%.
 
 
@@ -489,7 +539,8 @@ def jet_made_less_than_a_third_of_what_ignition_needs():
     temperature, which the one-temperature sum does not allow for.
     """
     unit, reactivity = quantity("1 keV s m^-3"), quantity("8.7e-22 m^3/s")
-    density, temperature, time = quantity("3.3e19 m^-3"), quantity("28 keV"), quantity("0.94 s")
+    density, temperature = middle(_JET_FUEL), middle(_JET_ION_TEMPERATURE)
+    time = middle(_JET_CONFINEMENT)
 
     def table(text):  # one unit in the last digit, which the table does not give
         return middle(measured(text, _NRL))
@@ -526,5 +577,34 @@ def jet_made_less_than_a_third_of_what_ignition_needs():
         )
         and not lawson_criterion.applies(
             True, density, quantity("150 keV"), time, quantity("8.5e-22 m^3/s")
+        )
+    )
+
+
+@theorem
+def a_density_or_temperature_that_is_not_above_zero_is_outside_every_range():
+    """The ranges are False, and do not raise, for a density or a temperature of zero or below, a
+    reactivity of zero, and a share of the atoms that is not between 0 and 1."""
+    density, hot, ions = quantity("1e19 m^-3"), quantity("1e8 K"), quantity("2e8 K")
+    first = (_e, quantity("1 mm"))
+    return (
+        plasma_period.applies(density)
+        and not plasma_period.applies(-density)
+        and not plasma_period.applies(0 * density)
+        and not debye_shielding.applies(quantity("1 V"), first[0], first[1], 0 * density, hot, ions)
+        and not debye_shielding.applies(quantity("1 V"), first[0], -first[1], density, hot, ions)
+        and not saha_equation.applies(exact("1/2"), -density, hot)
+        and not saha_equation.applies(exact(1), density, hot)
+        and not saha_equation.applies(0, density, hot)
+        and not frozen_in_field.applies(
+            (quantity("1 T"), quantity("1 g/cm^3")),
+            (quantity("2 T"), 0 * quantity("1 g/cm^3")),
+            1000,
+        )
+        and not lawson_criterion.applies(
+            True, density, hot * 0, quantity("1 s"), quantity("1e-22 m^3/s")
+        )
+        and not lawson_criterion.applies(
+            True, density, quantity("10 keV"), quantity("1 s"), 0 * quantity("1 m^3/s")
         )
     )

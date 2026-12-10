@@ -6,6 +6,9 @@ ways for something to happen can cancel out.
 
 from chemlean import *
 
+_matrices = use("matrices")
+_root = _matrices.root
+
 
 def chance(amplitudes):
     """The chance of an outcome that can happen in several ways, if nothing records which."""
@@ -31,7 +34,8 @@ def recorded_chances_add(probability, amplitudes):
 
 def chances(state):
     """What a measurement may find, and how likely each outcome is (Born rule)."""
-    return {outcome: amplitude_.probability for outcome, amplitude_ in state.items()}
+    # Times the turn that changes nothing, so that plain numbers may stand for amplitudes too.
+    return {outcome: (amplitude_ * turn(0)).probability for outcome, amplitude_ in state.items()}
 
 
 @law
@@ -42,26 +46,45 @@ def state_is_complete(state):
 
 def normalized(state):
     """The same state, scaled so that its chances add up to 1."""
-    size = sqrt(sum(chances(state).values()))
+    size = _matrices.best_root(sum(chances(state).values()))
     return {outcome: amplitude_ / size for outcome, amplitude_ in state.items()}
 
 
 def overlap(first, second):
-    """The amplitude to find the state `first` when the system is in the state `second`."""
-    return sum(first[outcome].conjugate * second[outcome] for outcome in first)
+    """The amplitude to find the state `first` when the system is in the state `second`.
+
+    An outcome that a state does not name has the amplitude zero in it.
+    """
+    shared = [outcome for outcome in first if outcome in second]
+    if not shared:
+        return turn(0) * 0
+    return sum((first[x] * turn(0)).conjugate * second[x] for x in shared)
+
+
+def as_column(state, outcomes):
+    """The state as a column for `matrices`, with one row for each of these outcomes in order."""
+    if not set(state) <= set(outcomes):
+        raise ChemError("the state has an outcome that is not in the list")
+    return _matrices.column(*(state.get(outcome, turn(0) * 0) for outcome in outcomes))
+
+
+def as_state(column, outcomes):
+    """A column for `matrices` as a state again, with a name for each row."""
+    return {outcome: x for outcome, (x,) in zip(outcomes, column.rows, strict=True)}
 
 
 # A half-silvered mirror passes or reflects light with equal chance, and turns the phase of
 # what it reflects by a quarter turn. In an interferometer, light meets two of them.
-_pass = amplitude(1 / sqrt(2))
-_reflect = amplitude(quantity("0"), 1 / sqrt(2))
+_pass = _root(1 / 2)
+_reflect = _root(1 / 2) * turn(1 / 4)
 _to_first_detector = [_pass * _pass, _reflect * _reflect]
 _to_second_detector = [_pass * _reflect, _reflect * _pass]
 
 
 @theorem
 def one_detector_of_an_interferometer_stays_dark():
-    return amplitudes_add(0, _to_first_detector) and amplitudes_add(1, _to_second_detector)
+    """The amplitudes are exact, so the chance is zero and not only close to it."""
+    return chance(_to_first_detector) == 0 and chance(_to_second_detector) == 1
 
 
 @theorem
@@ -81,4 +104,14 @@ def a_scaled_state_is_complete():
 @theorem
 def a_state_surely_is_itself():
     state = normalized({"left": amplitude(1, 2), "right": amplitude(2)})
-    return agrees(overlap(state, state).probability, 1)
+    return overlap(state, state).probability == 1
+
+
+@theorem
+def a_state_and_its_column_say_the_same():
+    """The overlap of two states is the product of one column, reversed, with the other."""
+    first, second = {"a": turn(1 / 8), "b": turn(0)}, {"a": turn(1 / 3)}
+    (row, column_) = (as_column(x, "ab") for x in (first, second))
+    return (row.dagger @ column_).rows == ((overlap(first, second),),) and as_state(
+        row, "ab"
+    ) == first

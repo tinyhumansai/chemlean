@@ -19,7 +19,7 @@ Matter in bulk: gases, fluids, solids, phases, thermodynamics, statistical mecha
 | [`plasma`](plasma.chem.py) | Free charges shield each other, swing at the plasma frequency, turn back radio waves, and ionize by Saha's equation, and a fusion plasma ignites by Lawson's condition. |
 | [`solids`](solids.chem.py) | Crystals and how solids stretch, warm up, and diffract: Bragg, Hooke, and Dulong-Petit. |
 | [`statistical_mechanics`](statistical_mechanics.chem.py) | Many particles in thermal equilibrium: the Boltzmann distribution and the Stefan-Boltzmann law. |
-| [`superconductivity`](superconductivity.chem.py) | Metals that carry current without loss: the energy gap, flux quanta, and one ratio for all metals. |
+| [`superconductivity`](superconductivity.chem.py) | Metals that carry current without loss: the energy gap, flux quanta, and one ratio for all metals, to 5%, when the attraction is weak (lead and mercury are left out). |
 | [`surfaces`](surfaces.chem.py) | A surface costs tension times area of energy, which sets the pressure in a drop, the climb in a thin tube, the break-up of a jet, and the vapour over a small drop. |
 | [`thermodynamics`](thermodynamics.chem.py) | Energy, entropy, and direction: the first and second laws, spontaneity, and the Carnot limit. |
 | [`viscous_flow`](viscous_flow.chem.py) | Flow with friction: the Navier-Stokes equations checked at points, and Stokes drag. |

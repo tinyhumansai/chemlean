@@ -8,6 +8,7 @@ springs; sums over their waves and a bond that is not symmetric are held against
 """
 
 from chemlean import *
+from chemlean.units import middle
 
 _constants = use("constants")
 _R, _k, _hbar = _constants.gas_constant, _constants.boltzmann, _constants.reduced_planck
@@ -20,6 +21,24 @@ _solids = use("solids")
 _metre, _kelvin = quantity("1 m"), quantity("1 K")
 
 
+def _need(**values):
+    """Refuse a value that is not above zero, saying which it was."""
+    for name, x in values.items():
+        try:
+            fine = x > 0 * x
+        except (TypeError, ChemError):
+            raise ChemError(
+                f"the {name} must be a number or a quantity above zero: {x!r}"
+            ) from None
+        if not fine:
+            raise ChemError(f"the {name} must be above zero: it is {x}")
+
+
+def _above_zero(*values):
+    """Whether every value is above zero. It never raises, so that a range can use it."""
+    return all(x > 0 * x for x in values)
+
+
 # Waves on a chain of equal atoms.
 
 
@@ -30,11 +49,14 @@ def chain_frequency(mass_, stiffness, spacing, wavenumber):
     its neighbours' displacements. The result is twice the swing of one atom on one spring,
     times the sine of half the phase shift between neighbours.
     """
+    _need(mass_=mass_, stiffness=stiffness, spacing=spacing)
     return 2 * sqrt(stiffness / mass_) * abs(sin(wavenumber * spacing / 2))
 
 
 def _first_zone(frequency, mass_, stiffness, spacing, wavenumber):
     """The wave is longer than two spacings: the wavenumber is at most pi over the spacing."""
+    if not _above_zero(mass_, stiffness, spacing):
+        return False
     phase = abs(wavenumber) * spacing
     return agrees(phase, pi) or phase < pi
 
@@ -50,7 +72,9 @@ def dispersion(frequency, mass_, stiffness, spacing, wavenumber):
 
 def _long_wave(frequency, wavenumber, speed, spacing):
     """The wave is more than 60 spacings long: the wavenumber times the spacing is below 1/10."""
-    return abs(wavenumber) * spacing < exact("1/10")
+    return _above_zero(speed, spacing, wavenumber * wavenumber) and abs(
+        wavenumber
+    ) * spacing < exact("1/10")
 
 
 @law(when=_long_wave)
@@ -65,6 +89,7 @@ def sound_speed(frequency, wavenumber, speed, spacing):
 
 def chain_speed_of_sound(mass_, stiffness, spacing):
     """The slow limit of the dispersion: the spacing times the square root of spring over mass."""
+    _need(mass_=mass_, stiffness=stiffness, spacing=spacing)
     return spacing * sqrt(stiffness / mass_)
 
 
@@ -78,6 +103,7 @@ def diatomic_frequency(light, heavy, stiffness, cell, wavenumber, optical):
     optical one above it. The acoustic one is found from the product of the two roots, so
     that nothing is subtracted from nearly itself.
     """
+    _need(light=light, heavy=heavy, stiffness=stiffness, cell=cell)
     together = stiffness * (1 / light + 1 / heavy)
     shared = 4 * stiffness**2 * sin(wavenumber * cell / 2) ** 2 / (light * heavy)
     top = sqrt(together + sqrt(together**2 - shared))
@@ -88,7 +114,7 @@ def diatomic_frequency(light, heavy, stiffness, cell, wavenumber, optical):
 
 def _unequal(top_of_acoustic, bottom_of_optical, light, heavy, stiffness):
     """The two masses differ."""
-    return light < heavy
+    return _above_zero(light, stiffness) and light < heavy
 
 
 @law(when=_unequal)
@@ -126,6 +152,10 @@ def _swing_of_a_ring(masses, stiffness, bond, shifts):
 
     The pattern of `shifts` must be a pure standing wave, so that every atom swings alike. The
     answer is the angular frequency.
+
+    A step is 1/120 of the shortest swing of one atom on one spring. The bounds of the answer do
+    not cover that size: with half the step it moves by 1.1e-5 at most, a third of the least
+    `within` below and a tenth of it above.
     """
     ring = bond * len(masses)
     atoms = [
@@ -133,7 +163,7 @@ def _swing_of_a_ring(masses, stiffness, bond, shifts):
         for i, (m, u) in enumerate(zip(masses, shifts, strict=True))
     ]
     watched = next(i for i, u in enumerate(shifts) if u > 0 * u)
-    step = sqrt(min(masses) / stiffness) / 60
+    step = sqrt(min(masses) / stiffness) / 120
     path = _bodies.follow(atoms, _ring_spring(stiffness, bond, ring), step)
     for passed, state in enumerate(path, start=1):
         off = state[watched].place[0] - watched * bond
@@ -154,7 +184,14 @@ def _follow_a_standing_wave(mass_, stiffness, spacing, atoms, mode):
 
 def _whole_waves(mass_, stiffness, spacing, atoms, mode):
     """The ring has 3 atoms or more, and the wave number is from 1 to half the number of atoms."""
-    return atoms >= 3 and mode >= 1 and 2 * mode <= atoms
+    return (
+        _above_zero(mass_, stiffness, spacing)
+        and isinstance(atoms, int)
+        and isinstance(mode, int)
+        and atoms >= 3
+        and mode >= 1
+        and 2 * mode <= atoms
+    )
 
 
 @reduction(
@@ -194,7 +231,7 @@ def _follow_a_band_edge(light, heavy, stiffness, edge):
 
 def _two_kinds(light, heavy, stiffness, edge):
     """The atoms differ, and the heavy one is at most 30 times the light one."""
-    return light < heavy <= 30 * light
+    return _above_zero(stiffness) and edge in (0, 1, 2) and light < heavy <= 30 * light
 
 
 @reduction(
@@ -251,6 +288,7 @@ def debye_heat_capacity(temperature, debye_temperature):
     Sound waves of every length add quanta, up to the shortest that the atoms allow, which sets
     the Debye temperature. Its coefficient is 9R, from three directions of swing.
     """
+    _need(temperature=temperature, debye_temperature=debye_temperature)
     ratio = debye_temperature / temperature
     return 9 * _R / ratio**3 * _debye_integral(ratio)
 
@@ -260,12 +298,14 @@ def mean_speed_of_sound(along, across):
 
     It is the cube root of 3 over (1 / along^3 + 2 / across^3).
     """
+    _need(along=along, across=across)
     unit = quantity("1 m/s")
     return exp(log(3 / (unit**3 / along**3 + 2 * unit**3 / across**3)) / 3) * unit
 
 
 def debye_temperature(speed, atoms_per_volume):
     """The temperature at which the shortest wave that atoms allow takes up a quantum."""
+    _need(speed=speed, atoms_per_volume=atoms_per_volume)
     wave = exp(log(6 * pi**2 * atoms_per_volume * quantity("1 m^3")) / 3) / quantity("1 m")
     return _hbar * speed * wave / _k
 
@@ -280,6 +320,10 @@ def _add_up_the_waves(mass_, stiffness, spacing, temperature):
 
     Each wave has the frequency of a chain, with the squares added over three directions, and
     swings in three ways. It gives the heat capacity of a mole of atoms.
+
+    A crystal of 8 atoms a side has 512 waves, which is few: the sum is the raw physics and its
+    bounds do not cover that size. It sits 0.060 from Debye's curve at half the Debye
+    temperature, 0.015 at the Debye temperature and 0.002 from twice it up to 1000 times.
     """
     size = 8
     total = exact(0)
@@ -305,7 +349,9 @@ def _add_up_the_waves(mass_, stiffness, spacing, temperature):
 
 def _warm(mass_, stiffness, spacing, temperature):
     """The temperature is at least half the Debye temperature of the crystal."""
-    return temperature * 2 >= _lattice_temperature(mass_, stiffness, spacing)
+    if not _above_zero(mass_, stiffness, spacing, temperature):
+        return False
+    return middle(temperature * 2) >= middle(_lattice_temperature(mass_, stiffness, spacing))
 
 
 @reduction(
@@ -348,12 +394,13 @@ def cold_heat_capacity(temperature, debye_temperature_):
 
     It grows as the cube of the temperature: 12 pi^4 R / 5 times (T / Debye temperature)^3.
     """
+    _need(temperature=temperature, debye_temperature_=debye_temperature_)
     return 12 * pi**4 * _R / 5 * (temperature / debye_temperature_) ** 3
 
 
 def _very_cold(capacity, temperature, debye_temperature_):
     """The temperature is below a fortieth of the Debye temperature."""
-    return temperature * 40 < debye_temperature_
+    return _above_zero(temperature, debye_temperature_) and temperature * 40 < debye_temperature_
 
 
 @law(when=_very_cold)
@@ -368,7 +415,7 @@ def cold_solid(capacity, temperature, debye_temperature_):
 
 def _not_too_cold(capacity, temperature, debye_temperature_):
     """The temperature is at least a quarter of the Debye temperature."""
-    return temperature * 4 >= debye_temperature_
+    return _above_zero(temperature, debye_temperature_) and temperature * 4 >= debye_temperature_
 
 
 @law(when=_not_too_cold)
@@ -389,6 +436,7 @@ def gruneisen_parameter(expansion, bulk_modulus, volume, heat):
     `expansion` is the linear coefficient, `volume` and `heat` are per mole, at constant volume.
     A chain of symmetric springs has 0, because its waves do not care how far apart atoms are.
     """
+    _need(bulk_modulus=bulk_modulus, volume=volume, heat=heat)
     return 3 * expansion * bulk_modulus * volume / heat
 
 
@@ -399,6 +447,11 @@ def _follow_a_lopsided_bond(mass_, stiffness, cubic, release):
     `cubic` times the stretch cubed. The atoms start still, `release` beyond their rest length,
     and the answer is the stretch averaged over time between the two turning points. A swing
     is the same on the way back, so a half swing is enough.
+
+    A step is 1/150 of the time that a spring of twice the stiffness takes to swing. The bounds
+    of the answer do not cover the steps: their error is about the size of the release squared
+    over 150 squared, so it is small only next to a shift of at least a ten-thousandth of the
+    release, which is why the range stops there (at ten-millionth it was 7%).
     """
     bond = quantity("1 m")
     pair = [
@@ -425,8 +478,13 @@ def _follow_a_lopsided_bond(mass_, stiffness, cubic, release):
 
 
 def _gentle(mass_, stiffness, cubic, release):
-    """The lopsided part of the pull at the release point is under a tenth of the spring's."""
-    return cubic * release * 10 <= stiffness
+    """The lopsided part of the pull at the release point is between a ten-thousandth and a tenth
+    of the spring's."""
+    return (
+        _above_zero(mass_, stiffness, release, cubic)
+        and cubic * release * 10000 >= stiffness
+        and cubic * release * 10 <= stiffness
+    )
 
 
 @reduction(
@@ -676,14 +734,19 @@ def a_symmetric_bond_does_not_expand_and_a_lopsided_one_does():
         debye_heat_capacity(_room, _al_debye),
     )
     mass_, stiffness = quantity("1 g"), quantity("10 N/m")
-    flat = lopsided_stretch(mass_, stiffness, quantity("0 N/m^2"), quantity("0.1 m"))
+    flat = lopsided_stretch.raw(mass_, stiffness, quantity("0 N/m^2"), quantity("0.1 m"))
     bent = lopsided_stretch(mass_, stiffness, quantity("2 N/m^2"), quantity("0.1 m"))
     return (
         exact("1.6") < cu < exact("2.8")
         and exact("1.6") < al < exact("2.8")
-        and flat == 0 * flat
+        and abs(flat) < bent / 1000
         and bent > quantity("1e-4 m")
         and not lopsided_stretch.applies(mass_, stiffness, quantity("50 N/m^2"), quantity("0.1 m"))
+        and not lopsided_stretch.applies(mass_, stiffness, quantity("0 N/m^2"), quantity("0.1 m"))
+        and not lopsided_stretch.applies(
+            mass_, stiffness, quantity("1e-3 N/m^2"), quantity("1e-3 m")
+        )
+        and lopsided_stretch.applies(mass_, stiffness, quantity("1e-2 N/m^2"), quantity("1 m"))
     )
 
 
@@ -700,4 +763,35 @@ def a_crystal_of_springs_holds_3r_when_warm_and_the_ranges_are_kept():
         and not standing_wave_frequency.applies(quantity("1 g"), stiffness, spacing, 8, 0)
         and not standing_wave_frequency.applies(quantity("1 g"), stiffness, spacing, 8, 5)
         and not standing_wave_frequency.applies(quantity("1 g"), stiffness, spacing, 2, 1)
+    )
+
+
+@theorem
+def sizes_that_are_not_above_zero_are_outside_every_range():
+    """A mass, spring or spacing of zero or below, a wave that is not a whole number of turns,
+    an edge that is not 0, 1 or 2, and a temperature below zero are all refused by the ranges,
+    which do not raise."""
+    one_g, spring, spacing = quantity("1 g"), quantity("10 N/m"), quantity("1 m")
+    zero_k = quantity("0 K")
+    return (
+        not dispersion.applies(zero_k * 0, -one_g, spring, spacing, 1 / spacing)
+        and not dispersion.applies(quantity("1 s^-1"), one_g, 0 * spring, spacing, 1 / spacing)
+        and not sound_speed.applies(
+            quantity("1 s^-1"), 0 / spacing, spacing / quantity("1 s"), spacing
+        )
+        and not sound_speed.applies(
+            quantity("1 s^-1"), 1 / spacing / 100, -spacing / quantity("1 s"), spacing
+        )
+        and not gap_between_branches.applies(zero_k * 0, zero_k * 0, one_g, 2 * one_g, -spring)
+        and not standing_wave_frequency.applies(-one_g, spring, spacing, 8, 1)
+        and not standing_wave_frequency.applies(one_g, spring, spacing, 8, exact("1/2"))
+        and not band_edge.applies(one_g, 2 * one_g, spring, 3)
+        and not band_edge.applies(one_g, 2 * one_g, 0 * spring, 1)
+        and band_edge.applies(one_g, 2 * one_g, spring, 1)
+        and not crystal_heat_capacity.applies(
+            one_g / _avogadro, spring, spacing, -quantity("500 K")
+        )
+        and not cold_solid.applies(_R, zero_k, _diamond)
+        and not cold_solid.applies(_R, quantity("1 K"), -_diamond)
+        and not debye.applies(_R, -quantity("300 K"), _cu_debye)
     )

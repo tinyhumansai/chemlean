@@ -31,6 +31,7 @@ src/chemlean/
 ├── evidence.py     # what each claim rests on: measurements, agreement, steps in time, ...
 ├── balls.py        # whole-number arithmetic on those bounds
 ├── amplitudes.py   # complex quantum amplitudes
+├── turns.py        # exact amplitudes, made of turns around a circle
 ├── functions.py    # roots, exponentials, logarithms, and waves
 ├── reductions.py   # formulas that stand in for raw physics, once compared with it
 ├── worlds.py       # things with state, rules for how it changes, and a clock
@@ -186,7 +187,8 @@ someone who has never seen the code can read what it does, how to use it, and wh
 **How to write it.**
 
 - Start with what it is for, then show the shortest program that does it, then explain.
-- Run every program you show, and copy output from a real run. A test runs those in `docs/learn.md`.
+- Run every program you show, and copy output from a real run. A test runs those in `README.md` and
+  `docs/learn.md`.
 - Say what it does not do. Give the range, the size of the error, and what is refused, with numbers
   that you measured.
 - Say why in an ADR or a docstring, and not only what. Give the source of every number and claim.

@@ -1,22 +1,22 @@
-"""Waves that bounce off a force: partial waves, phase shifts, and the rates that follow.
+"""Waves that bounce off a force: partial waves, phase shifts, and the areas that follow.
 
 A slow particle meets a force and leaves as a spherical wave, shifted in phase by the force. Each
 orbital turns by its own phase shift. Here they are found for a hard ball and a square well by
 stepping the radial equation outward, and then written as formulas. The same shifts give the area
-4 pi a^2 at low energy, the optical theorem, the Born approximation, Rutherford's area from a
-screened charge, and the golden rule, which is held against a state that leaks into many.
+4 pi a^2 at low energy, the optical theorem, the Born approximation, and Rutherford's area from a
+screened charge.
 
 A phase shift is given as its tangent. The raw steps are exact arithmetic cut into steps, so
 their bounds do not cover the size of the steps.
 """
 
 from chemlean import *
+from chemlean.units import middle
 
 _constants = use("constants")
 _hbar = _constants.reduced_planck
 _particles = use("particles")
 _matter_waves = use("matter_waves")
-_perturbation = use("perturbation")
 _electrostatics = use("electrostatics")
 _schrodinger, _calculus = use("schrodinger"), use("calculus")
 _neutron, _proton = _particles.neutron, _particles.proton
@@ -29,6 +29,30 @@ _barn = quantity("1e-28 m^2")
 _nm = quantity("1 nm")
 _one_per_nm = quantity("1 nm^-1")
 _tenth = exact("1/10")
+
+
+def _need(**values):
+    """Refuse a value that is not above zero, saying which it was."""
+    for name, x in values.items():
+        try:
+            fine = x > 0 * x
+        except (TypeError, ChemError):
+            raise ChemError(
+                f"the {name} must be a number or a quantity above zero: {x!r}"
+            ) from None
+        if not fine:
+            raise ChemError(f"the {name} must be above zero: it is {x}")
+
+
+def _above_zero(*values):
+    """Whether every value is above zero. It never raises, so that a range can use it."""
+    return all(x > 0 * x for x in values)
+
+
+def _a_direction(angle):
+    """Refuse an angle that is not between 0 and pi, where nothing is scattered or it is missing."""
+    if not 0 < middle(angle) <= middle(pi):
+        raise ChemError(f"the angle must be above 0 and at most pi, in radians: it is {angle}")
 
 
 def _round(x):
@@ -77,6 +101,10 @@ def _follow_hard_ball(orbital, k, a):
 
     In units of 1 / k the equation is u'' = (l (l + 1) / x^2 - 1) u. After six radians the wave is
     compared with the free waves at its last two points, which gives tan(delta).
+
+    The bounds of the answer do not cover the 600 steps. With twice as many the answer moves by
+    2.3e-6 for orbital 6 at the edge k a = 2, about a fourth of `within`; from orbital 8 up the
+    steps are off by more than `within` (2.4e-5), which is why the range stops at 6.
     """
     x0, count = (k * a).value, 600
     h = exact(6) / count
@@ -91,8 +119,14 @@ def _follow_hard_ball(orbital, k, a):
 
 
 def _not_too_close(orbital, k, a):
-    """The ball is not too small for the steps: k a is at least a third of the orbital number."""
-    return k * a * 3 >= orbital
+    """The orbital is from 0 to 6, and the ball is not too small for the steps: k a is at least a
+    third of the orbital number."""
+    return (
+        isinstance(orbital, int)
+        and 0 <= orbital <= 6
+        and _above_zero(k, a)
+        and k * a * 3 >= orbital
+    )
 
 
 @reduction(
@@ -114,6 +148,7 @@ def hard_ball_tan_shift(orbital, k, a):
     The wave must vanish at the surface. For the s-wave this is delta = -ka. The free waves j and n
     are the spherical ones, written with sin and cos.
     """
+    _need(k=k, a=a)
     j, n = _riccati(orbital, k * a)
     return j / n
 
@@ -123,8 +158,12 @@ def _follow_well(k, k0, a):
 
     The wave starts at the centre as zero with slope 1. Inside, u'' = -(1 + (k0/k)^2) u. At the
     edge its slope is found from the last five points. Outside, u'' = -u.
+
+    The bounds of the answer do not cover the steps: 600 inside and 1200 outside. With twice as
+    many, the answer moves by 2e-7 at most in the range (it moved by 2e-6 with half as many,
+    and by far more for a faint well, which is why the range has a lower limit).
     """
-    edge, inside, outside = (k * a).value, 300, 600
+    edge, inside, outside = (k * a).value, 600, 1200
     deep = 1 + ((k0 / k) ** 2).value
     h = edge / inside
     u = _march(lambda x: -deep, exact(0), h, exact(0), _round(_slide(0, 1, deep, h)), inside)
@@ -140,9 +179,18 @@ def _resolved(k, k0, a):
 
     Nor may the wave's slope at the edge be nearly zero, as it is at a resonance, where tan(delta)
     blows up and the slope found from the steps is too uncertain: cos(K a) is above 1/20.
+    And the shift may not be so small that the steps' own error is as big: k k0^2 a^3 is at
+    least 2e-5, since the shift of a faint well is k0^2 / k times a length.
     """
+    if not _above_zero(k, k0, a):
+        return False
     big = sqrt(k**2 + k0**2) * a
-    return k * a < 3 and big < 6 and abs(cos(big)) > exact("1/20")
+    return (
+        k * a < 3
+        and big < 6
+        and abs(cos(big)) > exact("1/20")
+        and k * k0**2 * a**3 >= exact("2e-5")
+    )
 
 
 @reduction(
@@ -163,6 +211,7 @@ def square_well_tan_shift(k, k0, a):
     Inside the wave is sin(K r), with K^2 = k^2 + k0^2, and outside it is sin(k r + delta). Their
     slopes must meet at the edge, which gives tan(delta).
     """
+    _need(k=k, k0=k0, a=a)
     big = sqrt(k**2 + k0**2)
     inner, outer = sin(big * a) / cos(big * a), sin(k * a) / cos(k * a)
     return (k * inner - big * outer) / (big + k * inner * outer)
@@ -170,6 +219,7 @@ def square_well_tan_shift(k, k0, a):
 
 def scattering_length(k0, a):
     """Minus the slope of the s-wave shift at zero energy: a (1 - tan(k0 a) / (k0 a)) for a well."""
+    _need(k0=k0, a=a)
     return a * (1 - sin(k0 * a) / cos(k0 * a) / (k0 * a))
 
 
@@ -179,11 +229,13 @@ def _sin_squared(t):
 
 def area_of_partial_waves(shifts, k):
     """The total area: 4 pi / k^2 times the sum of (2 l + 1) sin^2(delta), from each tan(delta)."""
+    _need(k=k)
     return 4 * pi / k**2 * sum((2 * m + 1) * _sin_squared(t) for m, t in enumerate(shifts))
 
 
 def forward_part_in_step(shifts, k):
     """Im f(0), the part of the forward wave that is in step with the beam: the same sum over k."""
+    _need(k=k)
     return sum((2 * m + 1) * _sin_squared(t) for m, t in enumerate(shifts)) / k
 
 
@@ -198,7 +250,19 @@ def area_by_angle(shifts, k, slices=60):
     """Add up |f|^2 over every direction, by Simpson's rule in cos(theta), with f from the shifts.
 
     f(theta) = (1 / k) times the sum of (2 l + 1) e^(i delta) sin(delta) P_l(cos theta).
+
+    The bounds do not cover the size of the slices. At 15 slices for each partial wave the sum is
+    off from the optical theorem by 1.9e-5 at most (hard balls, k a from 1 to 5, 4 to 16 waves),
+    and 1.2e-6 at 30 slices for each, so fewer slices are refused.
     """
+    _need(k=k)
+    if not isinstance(slices, int) or slices < 2 or slices % 2:
+        raise ChemError(f"Simpson's rule needs an even number of slices, 2 or more: it is {slices}")
+    if slices < 15 * len(shifts):
+        raise ChemError(
+            f"{len(shifts)} partial waves need at least {15 * len(shifts)} slices, 15 for each: "
+            f"it is {slices}"
+        )
 
     def size(x):
         parts = [(2 * m + 1) * _legendre(m, x) / (1 + t**2) for m, t in enumerate(shifts)]
@@ -214,17 +278,21 @@ def area_by_angle(shifts, k, slices=60):
 @law
 def optical_theorem(area, k, forward):
     """The total area is (4 pi / k) Im f(0): what leaves the beam is shown by the forward wave."""
+    _need(k=k)
     return abs(area - 4 * pi / k * forward) < area / 10**4
 
 
 def _slow_and_short(area, k, length, reach):
     """The wave is slow: k times the scattering length and k times the reach are both below 1/10."""
-    return k * abs(length) < _tenth and k * reach < _tenth
+    return _above_zero(k, reach) and k * abs(length) < _tenth and k * reach < _tenth
 
 
 @law(when=_slow_and_short)
 def low_energy_area(area, k, length, reach):
     """At low energy only the s-wave is scattered, and the area is 4 pi a^2 (to 2%).
+
+    The next terms are (k a)^2 / 3 and k^2 a r, at most 0.3% and 1% where k a and k r are below
+    1/10, so 2% leaves room.
 
     A hard ball of radius a has scattering length a, so its area is four times its shadow.
     """
@@ -233,18 +301,23 @@ def low_energy_area(area, k, length, reach):
 
 def born_tan_shift(k, k0, a):
     """The first-order shift of a shallow square well: (k0^2 / k) (a / 2 - sin(2 k a) / (4 k))."""
+    _need(k=k, k0=k0, a=a)
     return k0**2 / k * (a / 2 - sin(2 * k * a) / (4 * k))
 
 
 def _shallow(shift, k, k0, a):
     """The well is shallow: k0 a is below 1/2."""
-    return k0 * a < exact("1/2")
+    return _above_zero(k, k0, a) and k0 * a < exact("1/2")
 
 
 @law(when=_shallow)
 def born_shift(shift, k, k0, a):
-    """For a shallow well the shift is the first-order one, to 15% (Born)."""
-    return abs(shift - born_tan_shift(k, k0, a)) < abs(shift) * exact("0.15")
+    """For a shallow well the shift is the first-order one, to 11% (Born).
+
+    The next term of the series is the gap: at the edge, k0 a = 1/2, the first-order shift is
+    10.0% off for slow waves (k a below 0.1) and less for faster ones.
+    """
+    return abs(shift - born_tan_shift(k, k0, a)) < abs(shift) * exact("0.11")
 
 
 def screened_charge_area(coupling, energy, reduced_mass, angle, screening):
@@ -253,6 +326,8 @@ def screened_charge_area(coupling, energy, reduced_mass, angle, screening):
     It is (2 m C / hbar^2)^2 / (q^2 + 1 / L^2)^2, where C = Z1 Z2 e^2 / (4 pi eps0) and
     q = 2 k sin(angle / 2) says how much the wave is bent.
     """
+    _need(energy=energy, reduced_mass=reduced_mass, screening=screening)
+    _a_direction(angle)
     k = sqrt(2 * reduced_mass * energy) / _hbar
     q = 2 * k * sin(angle / 2)
     return (2 * reduced_mass * coupling / _hbar**2) ** 2 / (q**2 + 1 / screening**2) ** 2
@@ -260,87 +335,27 @@ def screened_charge_area(coupling, energy, reduced_mass, angle, screening):
 
 def rutherford_area(coupling, energy, angle):
     """Rutherford's area per solid angle: (C / (4 E))^2 / sin^4(angle / 2)."""
+    _need(energy=energy)
+    _a_direction(angle)
     return (coupling / (4 * energy)) ** 2 / sin(angle / 2) ** 4
 
 
 def _far_and_weak(area, coupling, energy, reduced_mass, angle, screening):
     """The screen is wide, q L above 20, and Born holds: C / (hbar v) is below 1/10."""
+    if not _above_zero(energy, reduced_mass, screening) or not 0 < middle(angle) <= middle(pi):
+        return False
     k = sqrt(2 * reduced_mass * energy) / _hbar
-    sommerfeld = coupling * sqrt(reduced_mass / (2 * energy)) / _hbar
+    sommerfeld = abs(coupling) * sqrt(reduced_mass / (2 * energy)) / _hbar
     return 2 * k * sin(angle / 2) * screening > 20 and sommerfeld < _tenth
 
 
 @law(when=_far_and_weak)
 def rutherford(area, coupling, energy, reduced_mass, angle, screening):
-    """A screened charge, seen from well inside its screen, scatters as Rutherford says (to 1%)."""
+    """A screened charge, seen from well inside its screen, scatters as Rutherford says (to 1%).
+
+    The screen costs a factor (1 + 1 / (q L)^2)^-2, which is 0.5% at the edge q L = 20.
+    """
     return abs(area / rutherford_area(coupling, energy, angle) - 1) < exact("1/100")
-
-
-def _watch_the_decay(link, spacing, states):
-    """Follow one state linked to many by Schroedinger's equation, until it has mostly gone.
-
-    The crowd is evenly spaced states around zero energy, each linked to the one by `link`.
-    Amplitudes are whole numbers over 10^30, in a list that starts with the one state. A step of
-    1/50 of hbar / spacing is half a step of the real parts, a step of the imaginary parts, and
-    half again. The rate is the slope of the log of the chance that the state is still there,
-    between 70% and 20%.
-    """
-    v = round((link / spacing).value * _SCALE)
-    levels = [round(exact(2 * j + 2 - states) / 2 * _SCALE) for j in range(states)]
-
-    def hamiltonian(x):
-        rest = zip(levels, x[1:], strict=True)
-        return [v * sum(x[1:]) // _SCALE] + [(e * y + v * x[0]) // _SCALE for e, y in rest]
-
-    real, imaginary, seen = [_SCALE] + [0] * states, [0] * (states + 1), []
-    for n in range(1, 1001):
-        for by, change in ((_SCALE // 100, 1), (_SCALE // 50, -1), (_SCALE // 100, 1)):
-            if change > 0:
-                real = [
-                    x + by * y // _SCALE for x, y in zip(real, hamiltonian(imaginary), strict=True)
-                ]
-            else:
-                imaginary = [
-                    x - by * y // _SCALE for x, y in zip(imaginary, hamiltonian(real), strict=True)
-                ]
-        chance = (real[0] ** 2 + imaginary[0] ** 2) // _SCALE
-        if not seen and chance < _SCALE * 7 // 10:
-            seen.append((n, chance))
-        if chance < _SCALE // 5:
-            seen.append((n, chance))
-            break
-    if len(seen) < 2:
-        raise ChemError("the state did not fade within 20 units of hbar / spacing: link too weak")
-    (n1, p1), (n2, p2) = seen
-    return log(exact(p1) / p2) / (exact(n2 - n1) / 50) * spacing / _hbar
-
-
-def _crowd(link, spacing, states):
-    """The width 2 pi link^2 / spacing is over half a spacing and under a thirtieth of the band."""
-    width = 2 * pi * link**2 / spacing
-    return spacing / 2 <= width and width * 30 <= states * spacing
-
-
-@reduction(
-    of=_watch_the_decay,
-    when=_crowd,
-    tried=[
-        (quantity("0.3 meV"), quantity("1 meV"), 61),
-        (quantity("0.55 meV"), quantity("1 meV"), 61),
-    ],
-    within=exact("0.03"),
-)
-def golden_rate(link, spacing, states):
-    """A state linked weakly to evenly spaced states decays at 2 pi link^2 / (hbar spacing).
-
-    This is Fermi's golden rule: 2 pi / hbar times the link squared, times the states per energy.
-    It needs the decay to be quicker than the time 2 pi hbar / spacing, when the crowd gives the
-    state back, and slower than the band allows.
-
-    The stepped rate is below the formula by 0.5% at the bottom of the range and 2% at the top,
-    where the width nears the edge of the band.
-    """
-    return 2 * pi * link**2 / (_hbar * spacing)
 
 
 def deuteron_binding(triplet_length, triplet_range, reduced_mass):
@@ -349,6 +364,11 @@ def deuteron_binding(triplet_length, triplet_range, reduced_mass):
     The expansion k cot(delta) = -1/a + r k^2 / 2 has a pole at k = i kappa, so that
     kappa = (1 - sqrt(1 - 2 r / a)) / r, and the energy is hbar^2 kappa^2 / (2 m).
     """
+    _need(triplet_length=triplet_length, triplet_range=triplet_range, reduced_mass=reduced_mass)
+    if middle(2 * triplet_range) >= middle(triplet_length):
+        raise ChemError(
+            "no bound state: the scattering length must be more than twice the effective range"
+        )
     kappa = (1 - sqrt(1 - 2 * triplet_range / triplet_length)) / triplet_range
     return (_hbar * kappa) ** 2 / (2 * reduced_mass)
 
@@ -360,6 +380,7 @@ def spin_averaged_area(triplet_length, singlet_length):
 
 def slow_neutron_wavenumber(energy):
     """The relative wavenumber of a neutron of this energy that hits a proton at rest."""
+    _need(energy=energy)
     wavelength = _matter_waves.wavelength_at_energy(_neutron.mass, energy)
     return 2 * pi / wavelength * _proton.mass / (_proton.mass + _neutron.mass)
 
@@ -527,28 +548,6 @@ def rutherford_head_on_is_a_sixteenth_of_the_closest_approach_squared():
 
 
 @theorem
-def a_state_in_a_crowd_decays_at_fermis_golden_rate():
-    """`perturbation` gives the rate that stepping the equation gives, within its range."""
-    link, spacing = quantity("0.4 meV"), quantity("1 meV")
-    steady = _perturbation.golden_rule(link, 1 / spacing)
-    return (
-        agrees(golden_rate(link, spacing, 61), steady)
-        and abs(golden_rate.raw(link, spacing, 61) / steady - 1) < exact("0.03")
-        and not golden_rate.applies(quantity("0.1 meV"), spacing, 61)
-        and not golden_rate.applies(quantity("2 meV"), spacing, 61)
-    )
-
-
-@theorem
-def a_link_outside_the_range_decays_faster_than_the_golden_rule_says():
-    """With link = spacing, stepping the equation gives a rate over 4% above the formula."""
-    link, spacing = quantity("1 meV"), quantity("1 meV")
-    return golden_rate.raw(link, spacing, 61) / _perturbation.golden_rule(
-        link, 1 / spacing
-    ) > exact("1.04")
-
-
-@theorem
 def neutron_proton_scattering_at_rest_gives_20_4_barns():
     """pi (3 a_t^2 + a_s^2) agrees with the cross section measured near zero energy.
 
@@ -623,4 +622,33 @@ def the_shifted_wave_of_a_well_solves_the_schrodinger_equation():
         and not _schrodinger.stationary(outside, lambda r: exact(-8), energy, [(exact(1),)])
         and agrees(steepness(inside), steepness(outside))
         and not agrees(steepness(inside), steepness(lambda r: outside(r, 2 * shift)))
+    )
+
+
+@theorem
+def a_size_that_is_not_above_zero_is_outside_every_range():
+    """A wavenumber, radius or energy of zero or below, an orbital past 6, and a faint well are all
+    outside the ranges, which do not raise."""
+    k = _one_per_nm
+    angle, mass, energy, coupling = (
+        pi / 3,
+        _proton.mass / 2,
+        quantity("2.5 MeV"),
+        _nm * quantity("1 J"),
+    )
+    return (
+        hard_ball_tan_shift.applies(6, k, 2 * _nm)
+        and not hard_ball_tan_shift.applies(7, k, 3 * _nm)
+        and not hard_ball_tan_shift.applies(-1, k, _nm)
+        and not hard_ball_tan_shift.applies(0, k, -_nm)
+        and not hard_ball_tan_shift.applies(0, 0 * k, _nm)
+        and not square_well_tan_shift.applies(-k, k, _nm)
+        and not square_well_tan_shift.applies(k, 0 * k, _nm)
+        and not square_well_tan_shift.applies(quantity("1e-3 nm^-1"), quantity("1e-2 nm^-1"), _nm)
+        and square_well_tan_shift.applies(quantity("1e-2 nm^-1"), quantity("1e-1 nm^-1"), _nm)
+        and not low_energy_area.applies(0 * _nm**2, -k / 100, _nm, _nm)
+        and not born_shift.applies(0, k, -k / 4, _nm)
+        and not rutherford.applies(0, coupling, energy, mass, angle, _nm)
+        and not rutherford.applies(0, coupling, -energy, mass, angle, _nm)
+        and not rutherford.applies(0, coupling, energy, mass, 0 * angle, _nm)
     )

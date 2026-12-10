@@ -8,15 +8,15 @@
 
 1. **No, it does not cover everything, and it is still uneven.** The library is strong on particles,
    quantum mechanics, nuclei, relativity, magnetism, and electrons in atoms and small molecules. It was
-   weak on ordinary matter. The 32 programs that this audit proposed for that are built now. What
-   remains thinnest is soft matter, polymers, the analysis of mixtures, organic reactions, and fluids
-   with depth.
+   weak on ordinary matter, and most of the programs that this audit proposed for that are built now.
+   What remains thinnest is soft matter, polymers, the analysis of mixtures, organic reactions, and
+   fluids with depth.
 2. **Magnetism was half covered, and is now mostly covered.** Fields, the force on a moving charge,
    induction, and the magnetism of a spin were there. Magnetic materials, currents of any shape, the
    torque on a compass, coils in circuits, and charges that a field steers were not, and have been
    built since. Magnets that remember are still missing. See [Magnetism](#magnetism).
-3. **Of 101 named laws of physics and chemistry on an outside list, 59 are covered, 9 in part, and
-   33 not at all.** See [Named laws](named-laws.md).
+3. **Of 101 named laws of physics and chemistry on an outside list, 57 are covered, 10 in part, and
+   34 not at all.** See [Named laws](named-laws.md).
 4. **"Every row is defined" must not be read as "everything is covered".** The map says so, but its
    list of what is missing left out most of the gaps found here. They are now on it.
 5. **Almost every gap is ordinary work.** The gaps in [the order below](#what-to-build-in-order)
@@ -50,14 +50,14 @@ entries. This audit asks what is missing. It did not check again that what is th
 
 | Subject | Now | What is there | What is missing |
 | --- | --- | --- | --- |
-| Motion and gravity | Part | `mechanics`, `turning_bodies`, `orbits`, `tides`, `oscillations`, `chaos`, `least_action`, `moving_bodies` | rubbing friction; driven and damped swings; Hamilton's equations |
+| Motion and gravity | Part | `mechanics`, `turning_bodies`, `orbits`, `oscillations`, `chaos`, `least_action`, `moving_bodies` | rubbing friction; driven and damped swings; tides and Lagrange points; Hamilton's equations |
 | Waves and sound | Part | `waves`: strings, sound and its speed, beats, the Doppler shift, waves on water | sound in solids with a measured speed, waves that spread in two or three dimensions, shock waves in front of a body |
 | Electricity | Part | `electrostatics`, `maxwell`, `circuits`, `coils`, `radiating_charges` | insulators in a field, what an antenna does to the circuit that feeds it |
 | Magnetism | Strong | `magnetism`, `currents`, `charges_in_fields`, `coils`, `magnetic_materials`, `lined_up_spins`, `magnetic_moments`, `superconductivity` | see [below](#magnetism) |
 | Light | Strong | `light`, `optics`, `polarization`, `lasers`, `photon_scattering` | how a prism spreads color, fibers, light that changes its own color in a crystal |
 | Relativity and gravity | Strong | `spacetime`, `relativity`, `curved_spacetime`, `einstein_equations`, `rotating_black_holes`, `gravitational_waves` | mergers, which need a supercomputer |
-| Quantum mechanics | Strong | `schrodinger`, `dirac`, `perturbation`, `scattering`, `spin`, `angular_momentum` | resonances, phases from a closed path (Aharonov and Bohm) |
-| Quantum information | Part | `mixed_states`, `quantum_gates`, entangled pairs in `spin` | codes that mend every kind of error, noisy gates, more than a few qubits |
+| Quantum mechanics | Strong | `schrodinger`, `dirac`, `perturbation`, `scattering`, `spin`, `angular_momentum` | resonances, changes over time that lead to the golden rule, phases from a closed path (Aharonov and Bohm) |
+| Quantum information | Part | `qubits`, `entanglement`, `nonlocality`, `mixed_states`, `measurement` | lost coherence, teleportation, why states cannot be copied, algorithms, correcting errors |
 | Cold atoms and quantum light | Part | `cold_atoms`, `identical_particles` | condensates whose atoms push each other, single modes of light |
 | Particles | Strong | `particles`, `hadrons`, `strong_force`, `weak_force`, `electroweak`, `neutrino_oscillation` | decays of the Higgs boson, quarks seen inside the proton, quantum fields in general |
 | Nuclei | Strong | `nuclides`, `binding`, `shell_model`, `decay`, `fission`, `nuclear_reactions` | the force between nucleons, nuclei that turn and ring as a whole, how radiation slows in matter, and dose |
@@ -68,7 +68,7 @@ entries. This audit asks what is missing. It did not check again that what is th
 | Solids | Part | `solids`, `bands`, `waves_of_atoms`, `conduction`, `superconductivity` | bands in three dimensions, the fractional Hall effect, transistors, bending and breaking |
 | Soft matter | Missing | - | polymers, liquid crystals, gels, glasses, foams |
 | Plasma | Part | `plasma` | a plasma followed charge by charge, fluids that carry current in motion, the balance of forces in a fusion machine |
-| Stars and galaxies | Part | `stars`, `inside_stars`, `galaxies`, `expansion` | how heat gets out of a star, how stars make elements, the matter inside a neutron star, the shape of the dark matter around a galaxy |
+| Stars and galaxies | Part | `stars`, `galaxies`, `expansion` | layers of a star, how heat gets out of it, how stars make elements, the matter inside a neutron star, the shape of the dark matter around a galaxy |
 | The early universe | Part | `first_minutes`, `oldest_light`, and the growth of lumps in `galaxies` | light nuclei other than helium, how atoms formed out of balance, the heights of the peaks in the oldest light, inflation |
 | Complex systems | Part | `chaos` | a pendulum that is driven, the Lorenz system, patterns that form by themselves, networks, oscillators that fall into step |
 
@@ -154,8 +154,10 @@ compared with raw physics, as [ADR 0010](../../adr/0010-hold-formulas-against-ra
 As [`AGENTS.md`](../../../AGENTS.md) says, each gets its row on the map first, in the change that
 writes it.
 
-All 32 programs of the first list are built. These are the largest gaps that remain and need no decision
-first:
+Of the first list, only lost coherence, quantum information, the layers of a star, and tides are not on
+the map yet. These are the largest gaps that remain and need no decision first.
+
+### 1. Ordinary matter
 
 | Program | What it would say | Check against |
 | --- | --- | --- |
@@ -165,6 +167,13 @@ first:
 | `light_nuclei` | the reactions that make deuterium, helium, and lithium, one by one | `first_minutes`, which gets 5% too much helium without them |
 | `rubbing` | friction, and swings that are driven or damped, with resonance | energy lost, step by step |
 | `heat_and_pressure` | how a balance or a heat of reaction shifts with both (Le Chatelier, Gibbs and Helmholtz) | measured equilibria at several temperatures |
+
+### 2. Quantum information
+
+| Program | What it would say |
+| --- | --- |
+| `open_systems` | how coherence is lost |
+| `quantum_information` | teleportation, why states cannot be copied |
 
 ## What needs a decision first
 

@@ -62,3 +62,16 @@ def test_a_quantity_may_come_before_an_amplitude() -> None:
         half + 0.5
     with pytest.raises(ChemError, match="cannot subtract"):
         half - "1 m"
+
+
+def test_a_quantity_is_an_amplitude_without_an_imaginary_part() -> None:
+    real = quantity("-3 m")
+    assert (real.re, real.im, real.conjugate) == (real, quantity("0 m"), real)
+    assert real.probability == amplitude(real).probability == quantity("9 m^2")
+
+
+def test_an_amplitude_without_an_imaginary_part_hashes_like_the_number_it_equals() -> None:
+    metre = quantity("2 m")
+    assert amplitude(2) == 2 and hash(amplitude(2)) == hash(2)
+    assert amplitude(metre) == metre and hash(amplitude(metre)) == hash(metre)
+    assert len({amplitude(1, 2), amplitude(1, -2), amplitude(1)}) == 3

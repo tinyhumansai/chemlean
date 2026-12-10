@@ -24,16 +24,31 @@ solar_mass = _stars.solar_mass
 # Planck 2018 VI, table 2 gives 0.3153 +- 0.0073 (the abstract: 0.315 +- 0.007). Only the middle is
 # used, as a parameter of the model, and its error is not carried through the lens distances.
 _PLANCK_MATTER = exact("0.315")
+_m, _kms, _kg, _rho = (quantity(x) for x in ("1 m", "1 km/s", "1 kg", "1 kg m^-3"))
+_PULL = quantity("1 m^3 s^-2")
+
+
+def _need_positive(unit, **named):
+    """Refuse a length, speed, pull, or density that is zero or negative, or in the wrong unit."""
+    for name, value in named.items():
+        if not value > 0 * unit:
+            raise ChemError(f"the {name.replace('_', ' ')} must be above zero: it is {value}")
+
+
 _SPARC = "Lelli, McGaugh, Schombert 2016, AJ 152, 157 (SPARC), astroweb.cwru.edu/SPARC"
 
 
 def circular_speed(pull, radius):
     """The speed of a circular orbit round a round mass, where `pull` is G times the mass inside."""
+    _need_positive(_PULL, pull=pull)
+    _need_positive(_m, radius=radius)
     return _orbits.orbit_speed(radius, radius, pull)
 
 
 def enclosed_pull(speed, radius):
     """G times the mass inside a circular orbit, from its speed. Round mass only."""
+    _need_positive(_kms, speed=speed)
+    _need_positive(_m, radius=radius)
     return speed**2 * radius
 
 
@@ -41,7 +56,9 @@ def enclosed_pull(speed, radius):
 def round_mass_sets_the_speed(speed, radius, pull):
     """A star circling a round mass moves at the speed that the mass inside gives it, to 2%.
 
-    Approximate: the 2% allows for orbits that are a little oval.
+    Approximate: the 2% allows for orbits that are a little oval. At the ends of an orbit of
+    eccentricity e the speed is about e off the circular one, so 2% allows e up to 0.02. The
+    Earth's is 0.017.
     """
     return abs(speed / circular_speed(pull, radius) - 1) < exact("1/50")
 
@@ -74,6 +91,8 @@ def virial_mass(spread, radius):
 
     `spread` is the spread of speeds along the line of sight (isothermal sphere, Jeans equation).
     """
+    _need_positive(_kms, spread=spread)
+    _need_positive(_m, radius=radius)
     return 2 * spread**2 * radius / _G
 
 
@@ -90,47 +109,54 @@ def settled_cluster_weighs_what_its_galaxies_say(low, high, spread, radius):
 
 
 _BTFR = "McGaugh 2012, AJ 143, 40, eq. 9: Mb = A Vf^4, A = 47 +- 6 Msun km^-4 s^4"
-# 47 is a fit to data (+- 6, so 13%). It is the constant of the law, and is taken exact here: with
-# the bounds of `measured` (3 times 6) the factor of 3 could not be decided for the slowest
-# galaxies, whose speeds are known to 14% at those bounds. The law says "about", to a factor of 3.
-tully_fisher_constant = 47 * solar_mass / quantity("1 km/s") ** 4
+# 47 is a fit to data (+- 6, so 13%), so it is measured, with the bounds that `measured` gives it.
+tully_fisher_constant = measured("47(6)", _BTFR) * solar_mass / quantity("1 km/s") ** 4
 
 
 def _fast(mass, speed):
-    """The flat speed is 50 km/s or more, or its bounds reach that far."""
-    return speed.most >= quantity("50 km/s").value
+    """The mass is above zero, and the flat speed is 50 km/s or more, or its bounds reach it."""
+    return (mass - 0 * solar_mass).most > 0 and (speed - 50 * _kms).most >= 0
 
 
 @law(when=_fast)
 def tully_fisher(mass, speed):
     """Stars and gas together weigh about 47 suns times the fourth power of the flat speed in km/s.
 
-    Approximate: to a factor of 3. An observed tendency with no derivation here, with a scatter of
-    0.25 dex (a factor of 1.8). Computed from SPARC table 1 (stars at 0.5 suns per sun of light,
+    Approximate: to a factor of 3, and the claim is only that the bounds do not rule that out. The
+    constant, 47 +- 6 (McGaugh 2012), is measured, so its bound is 38% and, with the speed to the
+    fourth power, the bounds of a galaxy are wide: for all eight galaxies in the theorem below they
+    reach from a factor of 3 on one side to a factor of 3 on the other, so "within a factor of 3"
+    cannot be decided for any of them, only "not outside it". An observed tendency with no
+    derivation here, with a scatter of 0.25 dex (a factor of 1.8). Computed at the central values
+    from SPARC table 1 (stars at 0.5 suns per sun of light,
     gas as 1.33 times the hydrogen): of 127 galaxies with a flat speed of 50 km/s or more, 121 lie
     within a factor of 3 of it and 100 within a factor of 2; the worst is 14 times too heavy
     and the lightest 0.24. Below 50 km/s, 5 of 8 lie outside the factor of 3, up to 61 times. The
     masses scale with the square of the distance, which is uncertain to 10% or more.
     """
-    # A factor of 3 in mass is the fourth root of 3 in speed. Comparing speeds keeps the bounds
-    # of the measured speed from being raised to the fourth power.
-    ratio = speed / sqrt(sqrt(mass / tully_fisher_constant))
-    spread = sqrt(sqrt(exact(3)))
-    return 1 / spread < ratio < spread
+    expected = tully_fisher_constant * speed**4
+    return mass.most >= expected.least / 3 and mass.least <= 3 * expected.most
 
 
 def baryon_mass(light, gas):
     """Stars at half a sun per sun of light, plus the gas with its helium (SPARC), from 1e9 suns.
 
     `light` and `gas` are in units of 1e9 suns (light) and 1e9 suns of hydrogen, as measured
-    numbers. The half is a model of the stars (SPARC section 5.3 gives 0.5 as its fiducial value),
-    and 1.33 is the share of helium, so these two are exact here and their error is not carried.
+    numbers, and not below zero. The half is a model of the stars (SPARC section 5.3 gives 0.5 as
+    its fiducial value), and 1.33 is the share of helium, so these two are exact here and their
+    error is not carried.
     """
+    if not (light >= 0 and gas >= 0):
+        raise ChemError(f"the light and the gas must not be below zero: they are {light} and {gas}")
     return (exact("1/2") * light + exact("1.33") * gas) * 10**9 * solar_mass
 
 
 def comoving_distance(redshift, matter=_PLANCK_MATTER):
     """How far light has come, in units of c over the Hubble constant (flat universe)."""
+    if not exact(redshift) >= 0:
+        raise ChemError(f"the redshift must not be below zero: it is {redshift}")
+    if not 0 < matter <= 1:
+        raise ChemError(f"the share of matter must be above 0 and at most 1: it is {matter}")
 
     def slope(z):
         return 1 / _calculus.root(matter * (1 + z) ** 3 + 1 - matter)
@@ -146,6 +172,8 @@ def distances(lens, source):
     constant cancels in it. Carrying its bound would count it twice. Planck's matter share is
     taken exact.
     """
+    if not 0 <= exact(lens) < exact(source):
+        raise ChemError(f"the lens must be nearer than the source: redshifts {lens} and {source}")
     near, far = comoving_distance(lens), comoving_distance(source)
     scale = _c / middle(_expansion.hubble_constant)
     return (
@@ -157,12 +185,21 @@ def distances(lens, source):
 
 def ring_pull(angle, d_lens, d_source, d_between):
     """G times the mass inside a ring of this angle."""
+    _need_positive(quantity("1"), angle=angle)
+    _need_positive(_m, d_lens=d_lens, d_source=d_source, d_between=d_between)
     return _c**2 * angle**2 * d_lens * d_source / (4 * d_between)
 
 
 def _small(angle, pull, d_lens, d_source, d_between):
-    """The ring is under a hundredth of a radian across from its centre."""
-    return angle < exact("1/100")
+    """The angle and the distances are above zero, and the ring is under a hundredth of a radian
+    across from its centre."""
+    return (
+        angle > 0
+        and d_lens > 0 * _m
+        and d_source > 0 * _m
+        and d_between > 0 * _m
+        and angle < exact("1/100")
+    )
 
 
 @law(when=_small)
@@ -174,11 +211,15 @@ def einstein_ring(angle, pull, d_lens, d_source, d_between):
 
 def isothermal_ring_angle(spread, d_source, d_between):
     """The ring angle of a galaxy whose stars move with this spread (isothermal sphere)."""
+    _need_positive(_kms, spread=spread)
+    _need_positive(_m, d_source=d_source, d_between=d_between)
     return 4 * pi * spread**2 * d_between / (_c**2 * d_source)
 
 
 def jeans_length(sound_speed, density):
     """The size beyond which a lump of gas pulls itself in faster than pressure can push back."""
+    _need_positive(_kms, sound_speed=sound_speed)
+    _need_positive(_rho, density=density)
     return sound_speed * sqrt(pi / (_G * density))
 
 
@@ -198,7 +239,7 @@ def _ripple_doubles(sound_speed, density, wavelength):
     peak to double, or `None` if that takes over 8 of those units. Nothing here knows the Jeans
     length.
     """
-    cells = 32
+    cells = 64
     unit = 1 / sqrt(4 * pi * _G * density)
     stiff = middle(sound_speed * cells * unit / wavelength).value ** 2
 
@@ -227,7 +268,10 @@ def _ripple_doubles(sound_speed, density, wavelength):
 
 
 def _longer_than_jeans(sound_speed, density, wavelength):
-    """The wave is at least 1.1 times the Jeans length."""
+    """The sound speed, density, and wavelength are above zero, and the wave is at least 1.1 times
+    the Jeans length."""
+    if not (sound_speed > 0 * _kms and density > 0 * _rho and wavelength > 0 * _m):
+        return False
     return wavelength > exact("1.1") * jeans_length(sound_speed, density)
 
 
@@ -239,14 +283,18 @@ def _longer_than_jeans(sound_speed, density, wavelength):
         (quantity("0.5 km/s"), quantity("1e-20 kg/m^3"), quantity("1e19 m")),
         (quantity("0.2 km/s"), quantity("1e-18 kg/m^3"), quantity("2e17 m")),
         (quantity("0.2 km/s"), quantity("1e-18 kg/m^3"), quantity("1.51e17 m")),
+        (quantity("0.2 km/s"), quantity("1e-18 kg/m^3"), quantity("4.78e16 m")),
     ],
-    within=exact("0.01"),
+    within=exact("0.003"),
 )
 def doubling_time(sound_speed, density, wavelength):
     """A ripple longer than the Jeans length, starting at rest, doubles in this time.
 
-    Closer to the Jeans length than 1.1 times, the grid of the raw physics is 1% off or more
-    (1.07% at 1.05 times), so the range stops there.
+    Approximate: the gap is at most 0.11% in the range (0.07% at 1.1 times the Jeans length, with
+    its own bound of 0.11% from the measured G). The grid of the raw physics is 64 cells, and its
+    error falls as the square of the cell: with 32 cells the gap was up to 0.47%, and with 128 it is
+    under 0.03%. The bounds do not cover it. Closer to the Jeans length than 1.1 times the grid
+    is worse (with 32 cells 1.07% at 1.05 times), and the range is left at 1.1 times.
     """
     wave = 2 * pi / wavelength
     return log(2 + sqrt(3)) / sqrt(4 * pi * _G * density - (sound_speed * wave) ** 2)
@@ -268,16 +316,26 @@ def _shell_falls(density):
     return time * unit
 
 
+def _dense(density):
+    """The density is above zero."""
+    return density > 0 * _rho
+
+
 @reduction(
     of=_shell_falls,
+    when=_dense,
     tried=[quantity("1e-18 kg/m^3"), quantity("1000 kg/m^3")],
-    within=exact("0.001"),
+    within=exact("0.0003"),
 )
 def free_fall_time(density):
     """A cloud with no pressure falls in on itself in this time (Newton).
 
     A uniform cloud that does not spin. The raw physics and the formula both scale as one over
     the square root of the density, so the gap does not depend on the density.
+
+    Approximate: the gap is 1e-5, and its bound 1.3e-4 comes from the measured G. It does not
+    move with 2 or 4 times as many steps. Stopping at a thousandth of the start leaves it at
+    that size.
     """
     return sqrt(3 * pi / (32 * _G * density))
 
@@ -306,8 +364,11 @@ def _grow(matter, first, last):
 
 
 def _grow_in_matter_era(first, last):
-    """The start is after the size passed a hundredth, and dark energy is under 2% of matter."""
-    return first > exact("1/100") and last**3 * (1 - _PLANCK_MATTER) < _PLANCK_MATTER / 50
+    """The start is after the size passed a hundredth, the end is above zero, and dark energy is
+    under 2% of matter."""
+    return (
+        first > exact("1/100") and last > 0 and last**3 * (1 - _PLANCK_MATTER) < _PLANCK_MATTER / 50
+    )
 
 
 def _planck_growth(first, last):
@@ -318,11 +379,20 @@ def _planck_growth(first, last):
 @reduction(
     of=_planck_growth,
     when=_grow_in_matter_era,
-    tried=[(exact("1/90"), exact("1/10")), (exact("1/40"), exact("1/5"))],
-    within=exact("0.01"),
+    tried=[
+        (exact("1/90"), exact("1/10")),
+        (exact("1/40"), exact("1/5")),
+        (exact("1/99"), exact("2095/10000")),
+    ],
+    within=exact("0.005"),
 )
 def growth_factor(first, last):
-    """In a universe of matter, small lumps grow in proportion to the size of the universe."""
+    """In a universe of matter, small lumps grow in proportion to the size of the universe.
+
+    Approximate: the gap is 0.4% at the widest case of the range, from a hundredth to 0.21 (the
+    edge of the dark energy limit), 0.05% from a fifth to 0.21, and 0.08% from 1/99 to 1/90. It
+    does not move with 2 or 4 times as many steps.
+    """
     return last / first
 
 
@@ -432,19 +502,24 @@ def _galaxy(light, gas, speed):
 
 @theorem
 def brighter_galaxies_spin_faster_by_a_fourth_power():
-    """Eight SPARC galaxies of the best quality, from 57 to 239 km/s, are within a factor of 3.
+    """Eight SPARC galaxies of the best quality, from 57 to 239 km/s, may lie within a factor of 3.
 
-    At their central values the masses over 47 V^4 are 0.93, 0.67, 0.67, 1.05, 0.91, 0.65, 0.93
+    The bounds, with the constant measured, overlap the factor of 3 and do not settle it. At their
+    central values the masses over 47 V^4 are 0.93, 0.67, 0.67, 1.05, 0.91, 0.65, 0.93
     and 1.07 (of the 87 galaxies of best quality, 69 are within a factor of 2). The bounds include
-    the errors of light and speed, and not that of the distance. F574-1 (central value 1.85) is
-    left out of these eight: its bounds, from a light error of 9%, do not decide the factor of 3.
-    A tenfold mass, or a speed below the range, is refused.
+    the errors of light and speed, and not that of the distance. F574-1 (central value 1.85)
+    is left out of these eight. A tenfold mass, or a speed below the range, is refused.
     """
     found = [_galaxy(light, gas, speed) for _, light, gas, speed in _GALAXIES]
     return (
         all(tully_fisher(m, v) for m, v in found)
         and not tully_fisher(10 * found[0][0], found[0][1])
         and not tully_fisher.applies(found[0][0], quantity("30 km/s"))
+        and not tully_fisher.applies(found[0][0], quantity("49 km/s"))
+        and tully_fisher.applies(found[0][0], quantity("51 km/s"))
+        and tully_fisher.applies(found[0][0], measured("45(2) km/s", _SPARC))
+        and not tully_fisher.applies(found[0][0], measured("40(2) km/s", _SPARC))
+        and not tully_fisher.applies(-found[0][0], found[0][1])
     )
 
 
@@ -467,9 +542,11 @@ def stars_moving_in_a_galaxy_predict_its_ring_of_light():
     """Bolton et al. 2008, ApJ 682, 964. Spread from the spectrum, ring from the HST image.
 
     The first five lenses of table 5 whose last column (a good spread) says Yes. The predicted
-    ring angle, with the bounds of the spread and of the Hubble constant, overlaps the ring in
-    each, and a prediction of half the angle does not for the lens with the smallest bounds. The
-    bounds are wide (the square of the spread), so this does not test finer than a factor of 2.
+    ring angle, with the bounds of the spread, overlaps the ring in each (the Hubble constant
+    cancels in it, and Planck's matter share, taken exact, moves it by at most 0.12% for one
+    standard error, in three of the lenses), and a prediction of half the angle does not for the
+    lens with the smallest bounds. The bounds are wide (the square of the spread), so this does
+    not test finer than a factor of 2.
     """
     for zl, zs, spread, ring in _LENSES:
         _, d_source, d_between = distances(zl, zs)
@@ -485,7 +562,12 @@ def stars_moving_in_a_galaxy_predict_its_ring_of_light():
 
 @theorem
 def the_mass_inside_a_ring_follows_from_its_angle_and_agrees_with_the_stars():
-    """SDSS J0037-0942: the ring gives G M, the isothermal sphere gives pi spread^2 r."""
+    """SDSS J0037-0942: the ring gives G M, the isothermal sphere gives pi spread^2 r.
+
+    The ring's G M is worked out with the same lens equation that `einstein_ring` then checks, so
+    the first two lines of the claim cannot fail, and show only that the range and the signs are
+    right. The stars are the independent part: their G M overlaps it and not twice it.
+    """
     d_lens, d_source, d_between = distances("0.1955", "0.6322")
     angle = exact("1.53") * _curved.arcsecond
     pull = ring_pull(angle, d_lens, d_source, d_between)
@@ -520,6 +602,11 @@ def a_gas_cloud_collapses_only_beyond_the_jeans_length():
         and not jeans_collapse(True, speed, density, short)
         and doubling_time.applies(speed, density, long_)
         and not doubling_time.applies(speed, density, short)
+        and not doubling_time.applies(speed, density, exact("1.099") * jeans)
+        and doubling_time.applies(speed, density, exact("1.101") * jeans)
+        and not doubling_time.applies(-speed, density, long_)
+        and not doubling_time.applies(speed, -density, long_)
+        and not doubling_time.applies(speed, density, -long_)
     )
 
 
@@ -529,7 +616,7 @@ def a_cloud_falls_in_as_half_of_a_degenerate_orbit():
     density, start = quantity("1e-18 kg/m^3"), quantity("1 au")
     pull = _G * 4 * pi / 3 * density * start**3
     half_orbit = _orbits.orbit_period(start / 2, pull) / 2
-    return agrees(free_fall_time(density), half_orbit)
+    return agrees(free_fall_time(density), half_orbit) and not free_fall_time.applies(-density)
 
 
 @theorem
@@ -538,6 +625,11 @@ def dark_energy_slows_the_growth_of_lumps_after_the_size_passes_a_half():
     grown = growth_factor.raw(exact("1/2"), exact(1))
     return (
         not growth_factor.applies(exact("1/2"), exact(1))
+        and not growth_factor.applies(exact("1/100"), exact("1/10"))
+        and growth_factor.applies(exact("101/10000"), exact("1/10"))
+        and not growth_factor.applies(exact("1/20"), exact("2096/10000"))
+        and not growth_factor.applies(exact("1/20"), exact(0))
+        and not growth_factor.applies(exact("1/20"), -exact("1/10"))
         and grown < exact("19/10")
         and growth_factor(exact("1/20"), exact("1/5")) == 4
     )

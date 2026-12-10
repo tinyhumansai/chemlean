@@ -8,6 +8,9 @@ but climbs in steps of h / (n e^2), which von Klitzing found in 1980. A simple c
 electrons gets the sign of the Hall voltage wrong for some metals, such as beryllium and zinc.
 """
 
+from bisect import bisect_right as _bisect
+from zlib import crc32 as _crc
+
 from chemlean import *
 
 _constants = use("constants")
@@ -33,8 +36,17 @@ von_klitzing = _h / _e**2
 lorenz_sommerfeld = pi**2 / 3 * (_k / _e) ** 2
 """The number that heat conduction over (electric conduction times temperature) comes to."""
 
-lorenz_drude = exact("3/2") * (_k / _e) ** 2
-"""What Drude got, treating the electrons as a classical gas. It is far too small."""
+lorenz_classical = exact("3/2") * (_k / _e) ** 2
+"""What a classical gas of electrons gives. It is far too small. Drude himself printed twice this,
+3 (k/e)^2 = 2.2e-8, by a slip of a factor of 2 in the time between collisions, and so seemed to
+agree (Singh, arXiv:2403.19682)."""
+
+
+def _above_zero(**parts):
+    """Refuse a part that is not above zero, naming it: the mass must be above zero."""
+    for name, value in parts.items():
+        if not value > 0 * value:
+            raise ChemError(f"the {name} must be above zero: it is {value}")
 
 
 def drift_speed(field, time, mass_, charge_):
@@ -43,42 +55,57 @@ def drift_speed(field, time, mass_, charge_):
     A collision leaves an electron going in a random direction, so on average it starts again
     from rest. The speed gained meanwhile is charge * field / mass * time.
     """
+    _above_zero(mass=mass_, time=time)
     return charge_ * field / mass_ * time
 
 
 def conductivity(density, time, mass_):
     """The current per field of electrons that collide every `time`: n e^2 time / mass."""
+    _above_zero(mass=mass_, time=time, density=density)
     return density * _e**2 * time / mass_
 
 
 def resistivity_time(density, resistivity):
     """The time between collisions that gives a measured resistivity: mass / (n e^2 rho)."""
+    _above_zero(density=density, resistivity=resistivity)
     return _electron / (density * _e**2 * resistivity)
 
 
 def hall_coefficient(density, charge_):
     """The transverse field per current density and magnetic field: 1 / (n q)."""
+    _above_zero(density=density)
+    if not abs(charge_) > 0 * charge_:
+        raise ChemError("the charge of a carrier must not be zero: give its sign and size")
     return 1 / (density * charge_)
 
 
 def hall_voltage(current, field, density, charge_, thickness):
     """The voltage across a strip that carries a current, with the field at right angles to both."""
+    _above_zero(thickness=thickness)
     return current * field * hall_coefficient(density, charge_) / thickness
 
 
 def hall_resistance(field, sheet_density):
     """The Hall voltage over the current in a flat sheet of electrons: B / (n e)."""
+    _above_zero(sheet_density=sheet_density)
     return field / (sheet_density * _e)
 
 
 def landau_gap(field, mass_):
     """The spacing of the energy levels that a field forces on electrons: hbar e B / mass."""
+    _above_zero(field=field, mass=mass_)
     return _hbar * _e * field / mass_
 
 
 def _slow(conductivity_, density, time, mass_, frequency):
     """The field changes less than once in a tenth of a turn per collision: 2 pi f time < 1/10."""
-    return 2 * pi * frequency * time < exact("1/10")
+    return (
+        density > 0 * density
+        and mass_ > 0 * mass_
+        and time > 0 * time
+        and 0 * frequency <= frequency
+        and 2 * pi * frequency * time < exact("1/10")
+    )
 
 
 @law(when=_slow)
@@ -93,7 +120,13 @@ def drude(conductivity_, density, time, mass_, frequency):
 
 def _weak(coefficient, density, charge_, field, time, mass_):
     """An electron turns by less than a tenth of a radian between collisions: e B time / mass."""
-    return abs(charge_) * field * time / mass_ < exact("1/10")
+    return (
+        density > 0 * density
+        and abs(charge_) > 0 * charge_
+        and mass_ > 0 * mass_
+        and time > 0 * time
+        and abs(charge_ * field) * time / mass_ < exact("1/10")
+    )
 
 
 @law(when=_weak)
@@ -108,8 +141,12 @@ def hall(coefficient, density, charge_, field, time, mass_):
 
 
 def _degenerate(lorenz, temperature, fermi):
-    """The thermal energy k T is under a tenth of the highest filled electron energy."""
-    return _k * temperature * 10 < fermi
+    """The temperature is 273 K to 1 K, as in the table, and k T < E_Fermi / 10."""
+    return (
+        quantity("272 K") <= temperature <= quantity("274 K")
+        and fermi > 0 * fermi
+        and _k * temperature * 10 < fermi
+    )
 
 
 @law(when=_degenerate)
@@ -118,15 +155,21 @@ def wiedemann_franz(lorenz, temperature, fermi):
 
     Approximate: to 30% for the metals of Kittel's table at 273 K, where the measured numbers
     run from 9% under (copper) to 24% over (tungsten). It rests on collisions that change an
-    electron's energy little. The 30% is the spread of that table, not a derived limit, and it
-    was tried at no other temperature.
+    electron's energy little. The 30% is the spread of that table, not a derived limit. The table
+    has no other temperature, so the range is that one, and the law is not claimed at 20 K or
+    5000 K, where the collisions that matter are different.
     """
     return abs(lorenz / lorenz_sommerfeld - 1) < exact("3/10")
 
 
 def _resolved(resistance_, filling, gap, temperature):
     """The filling is a whole number, and the level spacing is over ten times k T."""
-    return isinstance(filling, int) and filling > 0 and gap > 10 * _k * temperature
+    return (
+        isinstance(filling, int)
+        and filling > 0
+        and temperature > 0 * temperature
+        and gap > 10 * _k * temperature
+    )
 
 
 @law(when=_resolved)
@@ -211,27 +254,57 @@ def _lorenz(metal):
     return measured(f"{_kittel[metal].replace('.', '')}(1)e-10 V^2 K^-2", _KITTEL)
 
 
-_electrons, _ticks, _dice_seed = 20, 12000, 7
+_THROWS = 1000  # a die is thrown this many times in `time`
+_RUNS = 800_000
+_simulation = use("simulation")
+_SPAN = 1 << 32  # the dice give whole numbers below this
+
+
+def _run_ends():
+    """For each length j of a run, the share of 2^32 under which a throw ends it at j or sooner.
+
+    A run is j throws if the first j - 1 do not collide and the j-th does, so it ends by throw j
+    with chance 1 - (1 - 1/1000)^j. The only thing used is the chance of a collision in one throw.
+    """
+    survive, ends = exact(1), []
+    while not ends or ends[-1] < _SPAN - 1:
+        survive *= 1 - exact(1) / _THROWS
+        ends.append(int(_SPAN * (1 - survive)))
+    return ends
+
+
+_RUN_ENDS = _run_ends()
 
 
 def _bumped_by_dice(field, time, mass_, charge_):
-    """Push electrons with a field, and throw a die every hundredth of `time` for a collision.
+    """Push electrons with a field, and throw a die a thousand times in `time` for a collision.
 
-    On a throw of 1 in 100 an electron collides and starts again from rest. Twenty electrons
-    are followed for 12000 throws each, and their speed is averaged over all but the first 300.
-    Each gains charge * field / mass * (time / 100) per throw. The mean is about 1% under the
-    formula's, because a die that ends a run leaves no time to gain speed.
+    On a throw of 1 in 1000 an electron collides and starts again from rest. Each throw gains
+    charge * field / mass * (time / 1000) of speed. Throwing a die at every step is the same as
+    drawing once how many throws pass before the next collision, from a table of their chances,
+    so that 800,000 runs, which are 800 million throws, take a quarter of a second. The speed is
+    averaged over all the throws. The dice scatter it by 0.15% (the spread of 20 seeds, of which
+    the worst was 0.30%), and the mean is 0.1% under the formula's, because the throw that ends
+    a run leaves no time to gain speed.
+    The seed comes from the case, so that two cases do not share their luck. The dice are
+    `simulation`'s.
     """
-    chance = exact(1) / 100
-    throws = sample({True: chance, False: 1 - chance}, _electrons * _ticks, _dice_seed)
-    total, kept = 0, 0
-    for electron in range(_electrons):
-        since = 0
-        for step, collided in enumerate(throws[electron * _ticks : (electron + 1) * _ticks]):
-            since = 0 if collided else since + 1
-            if step >= 300:
-                total, kept = total + since, kept + 1
-    return charge_ * field / mass_ * time / 100 * (exact(total) / kept)
+    dice = _simulation.Dice(_crc(f"{field} {time} {mass_} {charge_}".encode()))
+    below, ends, total, kept = dice.below, _RUN_ENDS, 0, 0
+    for _ in range(_RUNS):
+        length = _bisect(ends, below(_SPAN)) + 1
+        total, kept = total + length * (length - 1) // 2, kept + length
+    return charge_ * field / mass_ * time / _THROWS * (exact(total) / kept)
+
+
+def _electrons_in_a_field(field, time, mass_, charge_):
+    """The mass and the time are above zero, and the field and the charge are not zero."""
+    return (
+        mass_ > 0 * mass_
+        and time > 0 * time
+        and abs(field) > 0 * field
+        and abs(charge_) > 0 * charge_
+    )
 
 
 @reduction(
@@ -241,10 +314,15 @@ def _bumped_by_dice(field, time, mass_, charge_):
         (quantity("30 V/m"), quantity("2 fs"), _electron, -_e),
         (quantity("1 V/m"), quantity("1 ps"), 2 * _electron, _e),
     ],
-    within=exact("0.02"),
+    within=exact("0.01"),
+    when=_electrons_in_a_field,
 )
 def dice_drift_speed(field, time, mass_, charge_):
-    """The speed that a crowd of electrons drifts along a field, from `drift_speed`."""
+    """The speed that a crowd of electrons drifts along a field, from `drift_speed`.
+
+    Approximate: the dice agree with it to 0.3% in 20 seeds of the first case, 0.1% of which is
+    the throw that ends a run. The bounds do not cover the dice.
+    """
     return drift_speed(field, time, mass_, charge_)
 
 
@@ -287,7 +365,13 @@ def a_conductivity_20_percent_too_high_is_false():
     """Copper with a 25 fs collision time is what the law says, and not 20% over."""
     time = quantity("25 fs")
     sigma = conductivity(_copper, time, _electron)
-    return not drude(sigma * exact("1.2"), _copper, time, _electron, quantity("0 Hz"))
+    return (
+        not drude(sigma * exact("1.2"), _copper, time, _electron, quantity("0 Hz"))
+        and not drude.applies(sigma, _copper, time, -_electron, quantity("0 Hz"))
+        and not drude.applies(sigma, _copper, time, _electron, quantity("-1 Hz"))
+        and not dice_drift_speed.applies(quantity("1 V/m"), quantity("0 fs"), _electron, -_e)
+        and not dice_drift_speed.applies(quantity("0 V/m"), time, _electron, -_e)
+    )
 
 
 @theorem
@@ -397,22 +481,25 @@ def a_field_of_a_thousand_tesla_leaves_the_hall_law():
 def eleven_metals_have_a_lorenz_number_within_30_percent_of_the_sommerfeld_one():
     """The numbers are at 273 K (Kittel). Tungsten is the furthest: 24% over.
 
-    Drude's classical number, 3/2 (k/e)^2, is 1.11e-8 V^2/K^2 and is far from all of them,
+    The classical number, 3/2 (k/e)^2, is 1.11e-8 V^2/K^2 and is far from all of them,
     which the 30% fails on. Copper: 9% under. At 1e5 K, a plasma and no metal, kT rivals the
     Fermi energy and the law is refused.
     """
     fermi = _identical.fermi_energy(_copper, _electron)
     return (
         all(wiedemann_franz(_lorenz(m), _hot, fermi) for m in _kittel)
-        and not wiedemann_franz(lorenz_drude, _hot, fermi)
+        and not wiedemann_franz(lorenz_classical, _hot, fermi)
         and not wiedemann_franz.applies(lorenz_sommerfeld, quantity("1e5 K"), fermi)
-        and all(_lorenz(m) > exact("3/2") * lorenz_drude for m in _kittel)
+        and not wiedemann_franz.applies(lorenz_sommerfeld, quantity("20 K"), fermi)
+        and not wiedemann_franz.applies(lorenz_sommerfeld, quantity("5000 K"), fermi)
+        and not wiedemann_franz.applies(lorenz_sommerfeld, -_hot, fermi)
+        and all(_lorenz(m) > exact("3/2") * lorenz_classical for m in _kittel)
     )
 
 
 @theorem
 def fermi_electrons_carry_less_heat_but_move_faster_and_their_number_stays_the_same():
-    """Why Drude's 3/2 was a lucky mistake: his heat capacity and speed were both wrong.
+    """Why 3/2 is wrong and pi^2/3 right: the classical heat capacity and speed were both wrong.
 
     Heat is carried like k = (1/3) C v^2 time. Fermi electrons hold pi^2/2 * n k * (k T / E_F)
     each instead of 3/2 n k, but move at the Fermi speed v^2 = 2 E_F / m instead of 3 k T / m.
@@ -425,7 +512,7 @@ def fermi_electrons_carry_less_heat_but_move_faster_and_their_number_stays_the_s
     classical = exact("3/2") * _copper * _k * (3 * _k * _hot / _electron) * time / 3
     sigma = conductivity(_copper, time, _electron)
     return agrees(thermal / (sigma * _hot), lorenz_sommerfeld) and agrees(
-        classical / (sigma * _hot), lorenz_drude
+        classical / (sigma * _hot), lorenz_classical
     )
 
 
@@ -452,11 +539,19 @@ def gallium_arsenide_at_9_5_tesla_and_1_5_kelvin_is_inside_the_steps_and_room_te
 
 
 @theorem
-def two_different_materials_have_steps_of_the_same_size_to_a_few_parts_in_1e10():
-    """Graphene and gallium arsenide differ by (-4.7 +- 8.6) parts in 1e11 at n = 2 (Janssen)."""
-    gap = landau_gap(quantity("9.5 T"), _gaas_mass)
+def graphene_and_gallium_arsenide_have_steps_that_differ_by_under_a_part_in_1e9():
+    """The two differ by (-4.7 +- 8.6) parts in 1e11 at n = 2 (Janssen), which is no difference.
+
+    This compares one material's step with the other's, so it does not compare either with
+    h / (2 e^2). It rules out that a step depends on the material by 1e-9 or more.
+    """
     both = measured("-4.7(86)e-11", _JANSSEN + ": (-4.7 +- 8.6)e-11")
-    return quantum_hall(von_klitzing / 2, 2, gap, quantity("1.5 K")) and abs(both) < exact("5e-10")
+    return (
+        agrees(both, 0)
+        and abs(both) < exact("5e-10")
+        and not agrees(both, exact("1e-9"))
+        and not agrees(both, exact("-1e-9"))
+    )
 
 
 @theorem

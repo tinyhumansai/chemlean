@@ -1,6 +1,6 @@
 # chemistry
 
-Chemistry: matter and conservation, bonds and molecules (from simple rules down to the Schroedinger equation), then thermodynamic chemistry (equilibrium, acids, solutions, kinetics, barriers, catalysts, electrochemistry), weak attractions, salts, metal complexes, and spectra. It builds on `foundations` (`constants`, `matrices`, `simulation`, `variation`), `quantum` (`angular_momentum`, `identical_particles`, `magnetic_moments`, `schrodinger`), `atoms` (`hydrogen`, `many_electrons`, `periodic_trends`, `shells`), `bulk` (`diffusion`, `gases`, `phases`, `solids`, `statistical_mechanics`, `thermodynamics`), `fields` (`electrostatics`), `nuclei` (`isotopes`), `motion` (`interacting_bodies`, `oscillations`), and `particles` (`interactions`, `particles`). `bulk` in turn uses `matter` from here.
+Chemistry: matter and conservation, bonds and molecules (from simple rules down to the Schroedinger equation), then thermodynamic chemistry (equilibrium, acids, solutions, kinetics, barriers, catalysts, electrochemistry), weak attractions, salts, metal complexes, and spectra. It builds on `foundations` (`constants`, `matrices`, `simulation`, `tensors`, `variation`), `quantum` (`angular_momentum`, `identical_particles`, `magnetic_moments`, `schrodinger`), `atoms` (`hydrogen`, `many_electrons`, `periodic_trends`, `shells`), `bulk` (`diffusion`, `gases`, `phases`, `solids`, `statistical_mechanics`, `thermodynamics`), `fields` (`electrostatics`), `nuclei` (`isotopes`), `motion` (`interacting_bodies`, `oscillations`), and `particles` (`interactions`, `particles`). `bulk` in turn uses `conjugation` and `matter` from here.
 
 | Program | What it claims |
 | --- | --- |
@@ -9,6 +9,7 @@ Chemistry: matter and conservation, bonds and molecules (from simple rules down 
 | [`catalysts`](catalysts.chem.py) | A catalyst changes rates and never the balance or the equilibrium; Michaelis and Menten and Langmuir held against stepping and dice; carbonic anhydrase II against the meeting limit, and why yeast TIM is not shown to be perfect. |
 | [`conjugation`](conjugation.chem.py) | Electrons shared along a chain or ring: Hueckel's rule, why benzene is stable, and the color of longer chains. |
 | [`conservation`](conservation.chem.py) | What a reaction cannot change: atoms, charge, and mass. |
+| [`coupled_clusters`](coupled_clusters.chem.py) | Electrons that dodge each other in larger molecules, such as benzene, and where that method fails. |
 | [`covalent_bonds`](covalent_bonds.chem.py) | Why two hydrogen atoms bond, proved from the Schroedinger equation: bond length, vibration, and bond energy. |
 | [`electrochemistry`](electrochemistry.chem.py) | Chemistry driven by charge: electrolysis and the Nernst equation. |
 | [`electron_correlation`](electron_correlation.chem.py) | How electrons in molecules dodge each other, and how that adds to the bond (nitrogen, oxygen). |

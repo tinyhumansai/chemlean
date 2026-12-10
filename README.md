@@ -3,10 +3,15 @@
 **A simple, agent-friendly programming language to understand our world.**
 Specialized for chemistry, physics, and quantum mechanics.
 
-You define things such as reactions and quantities, build on the laws of nature, and
-state theorems. The checker rejects whatever does not hold. Programs are Python files whose
-names end in `.chem.py`. Dividing whole numbers is exact: `1 / 10` is one tenth, not a rounded
-float. Use `//` to count whole things.
+In Chemlean you write down something you believe about the physical world, and the computer checks
+it. You can say that a reaction balances, that a satellite at 9 km/s stays in orbit, or that liquid
+oxygen sticks to a magnet. If a claim is false, the checker names the line and says what is wrong.
+
+It comes with a library of about 90 programs that describe nature, from quarks to the expansion of
+the universe. Your own programs can build on any of them.
+
+Chemlean is written inside Python, so if you can read a little Python you can read it. Programs are
+files whose names end in `.chem.py`.
 
 - [Learn it](https://tinyhumansai.github.io/chemlean/learn/) in fifteen minutes
 - [Try it in your browser](https://tinyhumansai.github.io/chemlean/play/), with nothing to install
@@ -14,62 +19,373 @@ float. Use `//` to count whole things.
 - [Ask and share in the forum](https://github.com/tinyhumansai/chemlean/discussions), or
   [talk to us on Discord](https://discord.tinyhumans.ai/)
 
+## A first program
+
+This one burns methane, the main part of natural gas. Save it as `burn.chem.py`:
+
 ```python
 from chemlean import *
 
+# Build molecules from atoms. `H * 4` is four hydrogen atoms.
 methane = molecule(C + H * 4)
 oxygen = molecule(O * 2)
 carbon_dioxide = molecule(C + O * 2)
 water = molecule(H * 2 + O)
 
-# Rejected unless it conserves every element and the charge.
+# `>>` is the arrow of a reaction. This line is an error unless both sides have
+# the same atoms and the same charge.
 burn = reaction(methane + 2 * oxygen >> carbon_dioxide + 2 * water)
 
+# An assert is a claim on one line. `exact` keeps 18.015 from being rounded.
 assert mass(water) == exact("18.015")
 
 
+# A theorem is a claim with a name, and can take several steps.
 @theorem
 def oxygen_runs_out():
+    # Start with 5 methane and 6 oxygen, and let the reaction happen until it stops.
     after = simulate([burn], 5 * methane + 6 * oxygen, steps=100)
+    # Each methane uses two oxygen, so three burn and two are left over.
     return amount(oxygen, after) == 0 and amount(methane, after) == 2
 
 
+# The program starts here, but only if every claim above is true.
 @main
 def burn_methane():
+    # `balance` finds the numbers for you.
     print(balance(methane + oxygen >> carbon_dioxide + water))  # CH4 + 2 O2 -> CO2 + 2 H2O
 ```
 
-`@main` marks where a program starts. It runs last, and only if every claim holds.
+Then check it. With [uv](https://docs.astral.sh/uv/) there is nothing to install first:
 
-Common molecules, these four included, are ready to use without defining them.
-
-A formula is enough to balance and weigh. Draw the bonds with `-` to tell isomers apart:
-
-```python
-ethanol = molecule(C(H * 3) - C(H * 2) - O - H)
-
-assert ethanol == read_smiles("OCC")
-assert ethanol != C(H * 3) - O - C(H * 3)
+```sh
+uvx chemlean burn.chem.py
 ```
 
-Leave out a coefficient and the check fails:
+```text
+CH4 + 2 O2 -> CO2 + 2 H2O
+burn.chem.py: ok (1 assertions, 1 theorems)
+```
+
+Now forget the two numbers in the reaction, and write
+`burn = reaction(methane + oxygen >> carbon_dioxide + water)`. The checker counts the atoms and
+tells you which ones do not add up:
 
 ```text
-bad.chem.py:9: error: not balanced: CH4 + O2 -> CO2 + H2O
+burn.chem.py:11: error: not balanced: CH4 + O2 -> CO2 + H2O
   H: 4 on the left, 2 on the right
   O: 2 on the left, 3 on the right
 ```
 
-It reaches from quantum mechanics to the cosmos. This is the heart of the
-[double slit experiment](https://github.com/tinyhumansai/chemlean/blob/main/examples/experiments/double_slit.chem.py), which fires
-electrons at two slits one at a time:
+Common molecules, these four included, are already defined, so from here on the examples just use
+them.
+
+## Install it
+
+```sh
+uv tool install chemlean   # the `chemlean` command, on its own
+pip install chemlean       # or into a Python 3.11 or later environment
+```
+
+It has no other dependencies. Give it a file or a folder:
+
+```sh
+chemlean burn.chem.py
+chemlean my_programs
+```
+
+Checking a program runs it as Python, so only check programs you trust.
+
+## What you can write
+
+### Molecules with bonds
+
+A formula is enough to balance a reaction or weigh something. But drinking alcohol and an old
+anaesthetic have the same formula, and only their bonds tell them apart. Draw bonds with `-`:
 
 ```python
-through = [through_left_slit(spot), through_right_slit(spot)]
+from chemlean import *
 
-superposition.chance(through)  # nothing records the path: stripes
-superposition.chance_if_recorded(through)  # something does: no stripes
+# Brackets hang atoms from another atom, so `C(H * 3)` is a carbon with three hydrogens.
+drinking_alcohol = molecule(C(H * 3) - C(H * 2) - O - H)
+anaesthetic = molecule(C(H * 3) - O - C(H * 3))
+
+# The same atoms, joined differently.
+assert formula(drinking_alcohol) == formula(anaesthetic)
+assert drinking_alcohol != anaesthetic
+
+# SMILES is how chemists write molecules as text. It can be read too.
+assert drinking_alcohol == read_smiles("OCC")
 ```
+
+### Numbers with units
+
+Units follow along in every step. Adding joules to kelvin is an error. Dividing whole numbers is
+exact: `1 / 10` is one tenth, and not the nearest number a computer can store. Use `//` to count
+whole things.
+
+```python
+from chemlean import *
+
+# How long does a kettle take to heat a mug of water from 20 to 100 degrees?
+water_in_mug = quantity("250 g")
+heat_needed = quantity("4.184 J/g/K")  # to warm one gram by one degree
+kettle = quantity("2 kW")
+
+time = water_in_mug * heat_needed * quantity("80 K") / kettle
+
+# Grams and degrees cancel, and watts are joules per second, so a time is left.
+assert quantity("41 s") < time < quantity("42 s")
+```
+
+Measured numbers carry their error with them. If the error is too large to decide a claim, the
+checker says so and does not guess.
+
+## The laws of nature
+
+[`src/lib/`](https://github.com/tinyhumansai/chemlean/blob/main/src/lib) describes the physical
+world in the language itself. There is a folder each for particles, quantum mechanics, nuclei,
+atoms, chemistry, matter in bulk, fields, motion, and the cosmos. `use` brings in one program by
+name:
+
+```python
+from chemlean import *
+
+gases = use("gases")
+phases = use("phases")
+
+# How much room does a mole of gas take, at freezing point and normal pressure?
+volume = gases.ideal_gas_volume(quantity("1 bar"), quantity("1 mol"), quantity("273.15 K"))
+assert quantity("22.7 L") < volume < quantity("22.8 L")
+
+# Is it a liquid or a gas in an ordinary room?
+assert phases.state(water) == phases.liquid
+assert phases.state(oxygen) == phases.gas
+```
+
+Most laws only work within a range. Where that range can be computed, using a law outside it is an
+error. The [map of the world](https://github.com/tinyhumansai/chemlean/blob/main/docs/specs/world.md)
+lists every program, where its laws stop holding, and which deeper theory takes over there. It also
+lists what is still missing, and what nobody knows.
+
+Some programs go down to the equations themselves. One differentiates a field and checks it against
+Maxwell's equations. Another works out the curvature of spacetime around a black hole, and finds
+that Einstein's equation holds exactly.
+
+### Formulas, compared with the real thing
+
+A formula is a shortcut for something that happens step by step. The library checks its shortcuts
+against a simulation: light bounces between two mirrors that are pushed, molecules collide in a box,
+two stars pull on each other. The results must match E = m c^2, the ideal gas law, and Kepler's law.
+After that the formula answers alone, often thousands of times faster.
+
+```python
+from chemlean import *
+
+orbits = use("orbits")
+sun = orbits.sun
+
+# Two stars as heavy as the Sun, three times as far apart as the Earth and the Sun,
+# on an orbit that is stretched a little (0.3, where 0 is a circle).
+stars = quantity("3 au"), exact("0.3"), sun.pull, sun.pull
+
+# How long one round takes, by the formula.
+year = orbits.two_body_period(*stars)
+
+# `gap` also moves the stars step by step, and says how far the formula is off.
+assert orbits.two_body_period.gap(*stars) < exact("0.0001")
+```
+
+### Let time run
+
+Some things have no formula. Put them into a world, say which rules act on them, and go to any
+moment, forwards or backwards:
+
+```python
+from chemlean import *
+
+bodies = use("moving_bodies")
+
+# A ball of 1 kg, 20 metres up, not moving yet.
+ball = bodies.body(quantity("1 kg"), [quantity("20 m")], [quantity("0 m/s")])
+
+# Two rules act on it: it moves, and it falls.
+start = world().add("ball", ball).let(bodies.moves, bodies.falls)
+
+# Two seconds later it has almost reached the ground.
+later = start.after(quantity("2 s"))
+assert later.ball.place[0] < quantity("0.4 m")
+
+# Run time backwards, and everything is where it was.
+assert later.before(quantity("2 s")) == start
+```
+
+A magnet steers an electron round in a circle. After half a turn, which takes 18 billionths of a
+second, it comes straight back:
+
+```python
+from chemlean import *
+
+fields = use("charges_in_fields")
+electron, e = use("particles").electron, use("constants").elementary_charge
+still, off = quantity("0 m/s"), quantity("0 T")
+
+# It starts along x at a million metres per second. The magnetic field points along z.
+speed = [quantity("1e6 m/s"), still, still]
+fired = fields.charged_body(electron.mass, -e, [quantity("0 m")] * 3, speed)
+steered = fields.pushed_by(magnetic=(off, off, quantity("1 mT")))
+
+start = world(tick=quantity("100 ps")).add("electron", fired).let(fields.moves, steered)
+
+# Just as fast as before, and the other way.
+assert start.after(quantity("17.9 ns")).electron.velocity[0] < quantity("-0.999e6 m/s")
+```
+
+Fluids flow the same way, cell by cell, by the equations of Navier and Stokes. In
+[one example](https://github.com/tinyhumansai/chemlean/blob/main/examples/world_in_time.chem.py),
+sand sinks through whirling water. The flow around each grain is too fine to follow, so a formula
+for its drag stands in for it, and the program checks that this makes no difference.
+
+### Molecules from nothing but nuclei and electrons
+
+The library can solve atoms and small molecules from quantum mechanics. You give it the nuclei, how
+far apart they are, and how many electrons are unpaired. Here it finds out why liquid oxygen sticks
+to a magnet:
+
+```python
+from chemlean import *
+
+orbitals = use("molecular_orbitals")
+
+# Two oxygen atoms, as far apart as measured. The unit is the size of a hydrogen atom.
+distance = exact("2.28")
+
+# Electrons are small magnets. In pairs they cancel, and two unpaired ones do not.
+magnetic = orbitals.in_pairs(O, O, distance, unpaired=2)
+all_paired = orbitals.in_pairs(O, O, distance)
+
+# Nature takes the lower energy, so oxygen is magnetic.
+assert magnetic.energy < all_paired.energy
+```
+
+Electrons also dodge each other, and that helps to hold molecules together. In nitrogen, taking it
+into account makes the bond more than three times stronger:
+
+```python
+from chemlean import *
+
+orbitals = use("molecular_orbitals")
+correlation = use("electron_correlation")
+
+# First let each electron feel only the average of the others.
+nitrogen = orbitals.in_pairs(N, N, exact("2.07"))
+
+# Then let them dodge. The cutoff leaves out arrangements that hardly matter.
+dodging = correlation.correlated(nitrogen, cutoff=exact("1e-4"))
+
+# The strength of a bond is the energy it takes to pull the atoms apart.
+apart = 2 * orbitals.alone(N, unpaired=3)
+assert apart - dodging.energy > 3 * (apart - nitrogen.energy)
+```
+
+In benzene the electrons can be arranged in 24 million billion ways, so listing them is hopeless.
+But most are several separate events at once, and coupled clusters only need to know each event. For
+nitrogen, where both ways can be done, they agree:
+
+```python
+from chemlean import *
+
+orbitals = use("molecular_orbitals")
+correlation = use("electron_correlation")
+clusters = use("coupled_clusters")
+
+nitrogen = orbitals.in_pairs(N, N, exact("2.07"))
+
+# One way lists the arrangements of the electrons, and the other only single events.
+listed = correlation.correlated(nitrogen, cutoff=exact("1e-4")).energy
+from_events = clusters.estimate(clusters.Clusters(nitrogen))
+
+# In hartrees, the unit of energy in atoms. The bond in nitrogen is about a third of one.
+assert abs(from_events - listed) < exact("0.003")
+```
+
+[`examples/benzene.chem.py`](https://github.com/tinyhumansai/chemlean/blob/main/examples/benzene.chem.py)
+does this for benzene in about half a minute, and finds how much stronger it is than its bonds.
+
+Let go of two hydrogen nuclei, and their electrons pull them into a bond that swings. The program is
+told nothing about the bond, and still finds how much slower it swings in heavy hydrogen:
+
+```python
+from chemlean import *
+
+nuclei = use("moving_nuclei")
+
+# How fast the bond swings. The second number counts the protons and neutrons.
+light = nuclei.waves((H, 1), (H, 1))
+heavy = nuclei.waves((H, 2), (H, 2))  # heavy hydrogen, or deuterium
+
+# Measured, heavy hydrogen swings 0.7079 times as fast.
+assert abs(heavy / light - exact("0.7079")) < exact("0.001")
+```
+
+That compares two bonds with each other. Each one alone comes out too stiff, because the electrons
+only feel each other's average here too. Let them dodge, and the bond in OH, which is half of a
+molecule of water, swings within 4% of what is measured:
+
+```python
+from chemlean import *
+
+nuclei = use("moving_nuclei")
+
+# From Huber and Herzberg, in the NIST WebBook. The unit counts waves of light per metre.
+measured_waves = quantity("373776.1 m^-1")
+
+# Oxygen has 8 protons and 8 neutrons here. One electron of OH has no partner.
+swing = nuclei.dodging_waves((O, 16), (H, 1), unpaired=1)
+assert abs(swing / measured_waves - 1) < exact("0.04")
+```
+
+## Famous experiments
+
+[`examples/experiments/`](https://github.com/tinyhumansai/chemlean/blob/main/examples/experiments)
+repeats experiments that changed physics and chemistry, such as the eclipse that made Einstein
+famous and the first chain reaction. Each compares the library with a published measurement or a
+step-by-step simulation, and says where they disagree.
+
+In the [double slit](https://github.com/tinyhumansai/chemlean/blob/main/examples/experiments/double_slit.chem.py),
+electrons are fired one at a time at a wall with two slits. This is the heart of it:
+
+```python
+from chemlean import *
+
+matter_waves = use("matter_waves")
+superposition = use("superposition")
+electron = use("particles").electron
+
+# Electrons are also waves. This is the length of theirs, at the energy of the real experiment.
+wavelength = matter_waves.wavelength_at_energy(electron.mass, quantity("600 eV"))
+slit_width, screen_distance = quantity("62.3 nm"), quantity("240 mm")
+
+
+def through(slit_position, spot):
+    """The amplitude to reach a spot through one slit. Squared, it is a chance."""
+    return matter_waves.opening_amplitude(
+        slit_position, slit_width, spot, screen_distance, wavelength, strips=24
+    )
+
+
+# Look at one spot, 20 micrometres from the middle of the screen. There are two ways to it.
+spot = quantity("20 um")
+ways = [through(quantity("-136.3 nm"), spot), through(quantity("136.3 nm"), spot)]
+
+# If nothing records which slit the electron took, the two ways almost cancel: a dark stripe.
+unseen = superposition.chance(ways)
+# If something does record it, the chances add, and the stripe is gone.
+seen = superposition.chance_if_recorded(ways)
+assert unseen < seen / 4
+```
+
+The full program fires 3000 of them and draws where they land:
 
 ```text
 Both slits open, 3000 electrons
@@ -81,172 +397,41 @@ Both slits open, 3000 electrons
      ######### ###########################################  ########## ########
 ```
 
-## Use it
+## What a checked claim means
 
-With [uv](https://docs.astral.sh/uv/), this checks a program without installing anything
-first:
+Claims are checked by exact computation, or with guaranteed bounds on the error of measured numbers,
+roots, and waves. Hidden rounding never decides one.
 
-```sh
-uvx chemlean water.chem.py
-```
-
-Or install the `chemlean` command with `uv tool install chemlean`, or with
-`pip install chemlean` into a Python 3.11 or later environment.
-
-To work from a clone of this repository:
-
-```sh
-uv sync
-uv run chemlean examples                         # every program in a folder
-uv run chemlean examples/combustion.chem.py      # one program
-uv run chemlean examples/experiments             # the double slit, E = mc^2, and 23 more
-```
-
-Checking a program runs it as Python, so only check programs you trust.
-
-The [language reference](https://github.com/tinyhumansai/chemlean/blob/main/docs/specs/language.md) lists everything a program can
-say. [`examples/`](https://github.com/tinyhumansai/chemlean/blob/main/examples) has complete programs.
-
-## The laws of nature
-
-[`src/lib/`](https://github.com/tinyhumansai/chemlean/blob/main/src/lib) describes the physical world in the language itself, one program for each part of it:
-particles, quantum mechanics, nuclei, atoms, chemistry, matter in bulk, fields, motion, and
-the cosmos. It goes down to the equations themselves:
-it differentiates a field and checks it against Maxwell's equations, or works out the curvature of
-a black hole's spacetime and finds that Einstein's equation holds exactly. It also solves atoms and
-small molecules from their nuclei and electrons alone. Build on it with `use`:
-
-```python
-gases = use("gases")
-volume = gases.ideal_gas_volume(quantity("1 bar"), quantity("1 mol"), quantity("273.15 K"))
-```
-
-Its formulas are shortcuts for simulations, and it holds them against the real thing. Light bounces
-between two mirrors that are pushed, molecules collide in a box, and two stars pull on each other,
-all step by step. What comes out must match E = m c^2, the ideal gas law, and Kepler's law. From then
-on the formula answers alone, often thousands of times faster:
-
-```python
-orbits, sun = use("orbits"), use("orbits").sun
-case = quantity("3 au"), exact("0.3"), sun.pull, sun.pull  # two stars on a stretched orbit
-
-year = orbits.two_body_period(*case)  # the formula
-assert orbits.two_body_period.gap(*case) < exact("0.0001")  # compared with the simulation
-```
-
-Where no formula will do, let time run. Put things into a world, say which rules act, and go to any
-millisecond, forwards or backwards:
-
-```python
-bodies = use("moving_bodies")
-ball = bodies.body(quantity("1 kg"), [quantity("20 m")], [quantity("0 m/s")])
-
-start = world().add("ball", ball).let(bodies.moves, bodies.falls)
-later = start.after(quantity("2 s"))
-
-assert later.ball.place[0] < quantity("0.4 m")
-assert later.before(quantity("2 s")) == start
-```
-
-A magnet steers an electron round in a circle. After half a turn, which takes 18 billionths of a
-second, it comes straight back:
-
-```python
-fields = use("charges_in_fields")
-electron, e = use("particles").electron, use("constants").elementary_charge
-still, off = quantity("0 m/s"), quantity("0 T")
-
-speed = [quantity("1e6 m/s"), still, still]
-fired = fields.charged_body(electron.mass, -e, [quantity("0 m")] * 3, speed)
-steered = fields.pushed_by(magnetic=(off, off, quantity("1 mT")))
-
-start = world(tick=quantity("100 ps")).add("electron", fired).let(fields.moves, steered)
-assert start.after(quantity("17.9 ns")).electron.velocity[0] < quantity("-0.999e6 m/s")
-```
-
-Fluids flow the same way, cell by cell, by the equations of Navier and Stokes. In
-[one example](https://github.com/tinyhumansai/chemlean/blob/main/examples/world_in_time.chem.py),
-sand sinks through whirling water. The flow around each grain is too fine to follow, so the drag of
-Stokes stands in for it, and the program checks that this makes no difference.
-
-Put two atoms of oxygen side by side, and find that their electrons prefer equal spins, which is
-why liquid oxygen sticks to a magnet:
-
-```python
-orbitals = use("molecular_orbitals")
-distance = exact("2.28")  # Bohr radii, as measured
-
-magnetic = orbitals.in_pairs(O, O, distance, unpaired=2)
-paired = orbitals.in_pairs(O, O, distance)
-assert magnetic.energy < paired.energy
-```
-
-Electrons also dodge each other, which holds molecules together. Let them, and the bond in nitrogen
-grows more than three times stronger:
-
-```python
-correlation = use("electron_correlation")
-nitrogen = orbitals.in_pairs(N, N, exact("2.07"))
-mixture = correlation.correlated(nitrogen, cutoff=exact("1e-4"))
-
-atoms = 2 * orbitals.alone(N, unpaired=3)
-assert atoms - mixture.energy > 3 * (atoms - nitrogen.energy)
-```
-
-Let go of two nuclei, and their electrons pull them into a bond that swings. Nothing about the bond
-goes in, and heavy hydrogen comes out slower by the measured factor:
-
-```python
-nuclei = use("moving_nuclei")
-light = nuclei.waves((H, 1), (H, 1))
-heavy = nuclei.waves((H, 2), (H, 2))
-assert abs(heavy / light - exact("0.7079")) < exact("0.001")
-```
-
-Those bonds are too stiff. Let the electrons dodge each other here too, and OH, which is half of a
-molecule of water, swings within 4% of what is measured:
-
-```python
-measured_waves = quantity("373776.1 m^-1")  # Huber and Herzberg, in the NIST WebBook
-
-swing = nuclei.dodging_waves((O, 16), (H, 1), unpaired=1)
-assert abs(swing / measured_waves - 1) < exact("0.04")
-```
-
-A plain `assert` is a unit test. Every false line is reported:
-
-```python
-phases = use("phases")
-
-assert water == H - O - H
-assert phases.state(water) == phases.liquid
-assert phases.state(oxygen) == phases.gas
-```
-
-[`examples/common_molecules.chem.py`](https://github.com/tinyhumansai/chemlean/blob/main/examples/common_molecules.chem.py)
-tests the common molecules this way.
-
-Units are checked, so mixing up joules and kelvin is an error. Chemlean takes these laws
-as given; it tests cases against them and does not prove them.
-
-The [map of the world](https://github.com/tinyhumansai/chemlean/blob/main/docs/specs/world.md) lists every program, where its laws
-stop holding, which deeper theory takes over there, what is still missing, and what nobody knows.
+There are limits. A theorem is a fact about the molecules, mixtures, and numbers of steps that it
+names. Chemlean cannot prove something about every reaction at once. It takes the laws of nature as
+given, and tests cases against them without proving them. It also cannot know whether a balanced
+reaction really happens. An
+[early decision](https://github.com/tinyhumansai/chemlean/blob/main/docs/adr/0002-embed-the-language-in-python.md)
+explains why, and the [roadmap](https://github.com/tinyhumansai/chemlean/blob/main/ROADMAP.md) has
+what is missing.
 
 ## Use it with an agent
 
-- Problems are printed as `file:line: error: message`, and the exit code is 1.
-- Every false theorem is reported in one run, and messages say what is out of balance.
-- The whole language fits in one page, published as plain text at
-  [`llms.txt`](https://tinyhumansai.github.io/chemlean/llms.txt).
+The whole language fits on one page, which is published as plain text at
+[`llms.txt`](https://tinyhumansai.github.io/chemlean/llms.txt). Give that to your agent. The checker
+prints problems as `file:line: error: message` and exits with code 1. It reports every false claim
+in one run, so an agent can fix them all before it tries again.
 
-## What a checked theorem means
+## Work on Chemlean
 
-A theorem is checked by exact computation, or with guaranteed bounds on the error of
-measured numbers, roots, and waves. It never depends on hidden rounding. So it is a fact
-about the specific species, mixtures, and step counts it names. Chemlean cannot
-prove a statement about *every* reaction or *every* number of steps. Nor does it know whether a balanced reaction really
-happens. See [`docs/adr/0002`](https://github.com/tinyhumansai/chemlean/blob/main/docs/adr/0002-embed-the-language-in-python.md) for
-why, and [`ROADMAP.md`](https://github.com/tinyhumansai/chemlean/blob/main/ROADMAP.md) for what is missing.
+```sh
+git clone https://github.com/tinyhumansai/chemlean
+cd chemlean
+uv sync
+uv run chemlean examples                      # every program in a folder
+uv run chemlean examples/combustion.chem.py   # one program
+```
+
+The [language reference](https://github.com/tinyhumansai/chemlean/blob/main/docs/specs/language.md)
+lists everything a program can say, and
+[`examples/`](https://github.com/tinyhumansai/chemlean/blob/main/examples) has complete programs.
+[CONTRIBUTING.md](https://github.com/tinyhumansai/chemlean/blob/main/CONTRIBUTING.md) explains how to
+send a change.
 
 ## License
 

@@ -10,12 +10,20 @@ measurements. Sound speed in a liquid and the Doppler shift are here too.
 from chemlean import *
 
 _constants = use("constants")
+_fluids = use("fluids")
 _oscillations = use("oscillations")
+_surfaces = use("surfaces")
 _statistical = use("statistical_mechanics")
 _R = _constants.gas_constant
 
 # One, give or take 1e-45. Exact fractions grow at every step, and a tiny error stops that.
 _ROUND = Quantity.bounded(exact(1), pi.dimension, exact("1e-45"))
+
+
+def _above_zero(name, value):
+    """Refuse a number that is not above zero, and say which one it was."""
+    if not value > 0 * value:
+        raise ChemError(f"the {name} must be above zero: it is {value}")
 
 
 def _quarter_swing(accelerations, shape, size, step):
@@ -63,7 +71,9 @@ def _let_a_string_of_beads_swing(tension, density, length, mode, count=24):
 
 def _few_modes(tension, density, length, mode):
     """The mode is a whole number from 1 to 3, so each wave spans many of the 24 beads."""
-    return 1 <= mode <= 3
+    return (
+        1 <= mode <= 3 and tension > 0 * tension and density > 0 * density and length > 0 * length
+    )
 
 
 @reduction(
@@ -106,8 +116,14 @@ def _let_gas_cells_swing(ratio, molar_mass, temperature):
     return tube / (2 * _quarter_swing(push, shape, width / 1000, step))
 
 
+def _a_gas(ratio, molar_mass, temperature):
+    """The heat ratio is above 1, and the molar mass and the temperature are above zero."""
+    return ratio > 1 and molar_mass > 0 * molar_mass and temperature > 0 * temperature
+
+
 @reduction(
     of=_let_gas_cells_swing,
+    when=_a_gas,
     tried=[
         (exact("7/5"), quantity("28.96546 g/mol"), quantity("273.15 K")),
         (exact("5/3"), quantity("4.0026 g/mol"), quantity("300 K")),
@@ -118,14 +134,16 @@ def sound_speed(ratio, molar_mass, temperature):
     """Sound in an ideal gas goes at the square root of ratio * R * T / molar mass (Laplace).
 
     The ratio is the heat capacity at constant pressure over that at constant volume: 5/3 for
-    atoms, 7/5 for two-atom molecules at room temperature. It holds for sound of small
-    amplitude, whose squeezing is too quick for heat to flow out of it.
+    atoms, 7/5 for two-atom molecules at room temperature, and never below 1, as a gas that is
+    heated at constant pressure takes in more than one at constant volume. It holds for sound of
+    small amplitude, whose squeezing is too quick for heat to flow out of it.
 
     It is exact for an ideal gas, which is what the raw cells are, and a real gas departs from it
     as it gets dense or close to condensing. With the ratio taken from NIST, nitrogen at 300 K is
     0.02% off at 0.1 MPa and 0.16% off at 1.1 MPa, and carbon dioxide is 0.5% off at 0.1 MPa and
-    6% off at 1.1 MPa. No range is given, because it depends on the gas, through its virial
-    coefficients, which are not an argument here.
+    6% off at 1.1 MPa. The range keeps only what makes sense at all. How far the gas is dense
+    enough to depart from the formula is not in it, because it depends on the gas, through its
+    virial coefficients, which are not an argument here.
     """
     return sqrt(ratio * _R * temperature / molar_mass)
 
@@ -135,12 +153,14 @@ def liquid_sound_speed(bulk_modulus, density):
 
     Use the adiabatic bulk modulus. The isothermal one is smaller by the heat capacity ratio.
     """
+    _above_zero("bulk modulus", bulk_modulus)
+    _above_zero("density", density)
     return sqrt(bulk_modulus / density)
 
 
 def _lower_than_sound(heard, frequency, sound, source, listener):
     """The source is slower than sound, and the listener does not run away faster than sound."""
-    return source < sound and listener > -sound
+    return sound > 0 * sound and frequency > 0 * frequency and source < sound and listener > -sound
 
 
 @law(when=_lower_than_sound)
@@ -173,8 +193,8 @@ def _follow_the_crests(frequency, sound, source, listener):
 
 
 def _faster_than_sound(angle, source, sound):
-    """The source moves faster than sound."""
-    return source > sound
+    """The source moves faster than sound, which is above zero."""
+    return sound > 0 * sound and source > sound
 
 
 @law(when=_faster_than_sound)
@@ -183,13 +203,18 @@ def mach_cone(angle, source, sound):
     return agrees(sin(angle), sound / source)
 
 
-@law
+def _a_whole_mode(frequency, lowest, mode):
+    """The mode is a whole number from 1 up, and the lowest note is above zero."""
+    return mode >= 1 and mode % 1 == 0 and lowest > 0 * lowest
+
+
+@law(when=_a_whole_mode)
 def harmonic(frequency, lowest, mode):
     """The overtones of a string or an open pipe are whole multiples of its lowest note."""
     return agrees(frequency, mode * lowest)
 
 
-@law
+@law(when=_a_whole_mode)
 def closed_pipe_harmonic(frequency, lowest, mode):
     """A pipe closed at one end has only odd multiples of its lowest note."""
     return mode % 2 == 1 and agrees(frequency, mode * lowest)
@@ -201,37 +226,72 @@ def beats(beat, first, second):
     return beat == abs(first - second)
 
 
+_SHORTEST_WAVE = quantity("25 cm")
+
+
+def _gravity_waves(wavelength, depth, gravity):
+    """The wavelength is at least 25 cm, and the depth and gravity are above zero."""
+    return wavelength >= _SHORTEST_WAVE and depth > 0 * depth and gravity > 0 * gravity
+
+
 def _thin(speed, wavelength, depth, gravity):
-    """The water is shallower than a twentieth of a wavelength."""
-    return depth * 20 < wavelength
+    """The water is under a twentieth of a wavelength deep, and the waves are 25 cm or longer."""
+    return _gravity_waves(wavelength, depth, gravity) and depth * 20 < wavelength
 
 
 def _thick(speed, wavelength, depth, gravity):
-    """The water is deeper than half a wavelength."""
-    return depth * 2 > wavelength
+    """The water is deeper than half a wavelength, and the waves are 25 cm or longer."""
+    return _gravity_waves(wavelength, depth, gravity) and depth * 2 > wavelength
 
 
 def water_wave_speed(wavelength, depth, gravity):
-    """Speed of waves on water: sqrt(g L / 2 pi * tanh(2 pi depth / L))."""
-    x = 2 * pi * depth / wavelength
-    tanh_x = (1 - exp(-2 * x)) / (1 + exp(-2 * x))
-    return sqrt(gravity * wavelength / (2 * pi) * tanh_x)
+    """Speed of gravity waves on water: sqrt(g L / 2 pi * tanh(2 pi depth / L)).
+
+    Surface tension is left out. It lifts the speed of real water by 0.23% at a wavelength of 25 cm,
+    1.5% at 10 cm, 5.7% at 5 cm, and by 98% (to twice the speed) at 1 cm, where the formula is no
+    good, so use it for waves that are 25 cm or longer.
+    """
+    _above_zero("wavelength", wavelength)
+    _above_zero("depth", depth)
+    _above_zero("gravity", gravity)
+    return sqrt(gravity * wavelength / (2 * pi) * _tanh(2 * pi * depth / wavelength))
+
+
+def _tanh(x):
+    """The hyperbolic tangent, from exponentials."""
+    return (1 - exp(-2 * x)) / (1 + exp(-2 * x))
+
+
+def _speed_with_surface_tension(wavelength, depth, gravity, tension, density):
+    """Speed of waves on water that pulls itself flat as well as falling: gravity and tension.
+
+    The speed squared is (g / k + tension k / density) tanh(k depth), with k = 2 pi / wavelength.
+    The second term is what makes ripples faster the shorter they are.
+    """
+    k = 2 * pi / wavelength
+    return sqrt((gravity / k + tension * k / density) * _tanh(k * depth))
 
 
 @law(when=_thin)
 def shallow_water(speed, wavelength, depth, gravity):
     """Long waves in shallow water go at the square root of g times depth, whatever their length.
 
-    Approximate: to 2% of the full formula in this range. A tsunami in the ocean is such a wave.
+    Approximate: to 2% of the full formula for gravity waves in this range (it is 1.6% low at the
+    edge of a twentieth), and to 1.4% of water with surface tension, at the shortest wave allowed,
+    25 cm. A tsunami in the ocean is such a wave. It is not for ripples shorter than 25 cm, which
+    surface tension speeds up.
     """
     return abs(speed - sqrt(gravity * depth)) < speed * exact("0.02")
 
 
 @law(when=_thick)
 def deep_water(speed, wavelength, depth, gravity):
-    """In deep water, longer waves go faster, at sqrt(g wavelength / 2 pi), whatever the depth.
+    """In deep water, waves of 25 cm or more go at sqrt(g wavelength / 2 pi), whatever the depth.
 
-    Approximate: to 0.3% of the full formula in this range.
+    Longer ones go faster. Approximate: to 0.3% of the full formula for gravity waves in this
+    range (it is 0.19% low at the edge of half a wavelength deep). Surface tension, which the
+    formula leaves out, adds another 0.23% for water at 25 cm. Below that it grows fast, and
+    shorter ripples go faster again, so the range stops at 25 cm.
     """
     return abs(speed - sqrt(gravity * wavelength / (2 * pi))) < speed * exact("0.003")
 
@@ -245,14 +305,19 @@ _zero = quantity("273.15 K")
 
 
 @theorem
-def sound_in_dry_air_at_freezing_matches_a_measurement():
+def sound_in_dry_air_at_freezing_is_0_04_percent_below_a_measurement():
     """Smith and Harlow (1963), as cited in Wikipedia, Speed of sound: 331.45 +- 0.01 m/s.
 
-    The formula with 7/5 gives 331.32, which is 0.13 m/s (0.04%) low. That is more than the
-    measurement's error, so the formula is not exact for real air. The rounded ratio 7/5 and the
-    ideal gas both play a part. The test allows 0.2 m/s, which is the gap and its error bound."""
+    The formula with 7/5 gives 331.315, which is 0.135 m/s (0.04%) low. That is about 13 times the
+    measurement's error. It is also 3.7 times the bounds of the measurement and of the molar mass
+    of air added up (0.036 m/s). So `agrees` is false, and the test checks that: the formula is
+    not exact for real air. The rounded ratio 7/5 and the ideal gas both play a part. The test
+    allows 0.2 m/s, which is the gap and a little more."""
     measured_speed = measured("331.45(1) m/s", "Smith and Harlow 1963, via Wikipedia")
-    return abs(sound_speed(exact("7/5"), _air_mass, _zero) - measured_speed) < quantity("0.2 m/s")
+    formula = sound_speed(exact("7/5"), _air_mass, _zero)
+    return abs(formula - measured_speed) < quantity("0.2 m/s") and not agrees(
+        formula, measured_speed
+    )
 
 
 @theorem
@@ -454,6 +519,69 @@ def a_wrong_water_speed_fails_both_limits():
 
 @theorem
 def a_tsunami_crosses_a_four_kilometre_ocean_at_jet_speed():
-    """The wave is shallow in this depth: about 198 m/s, which is 713 km/h."""
+    """The wave is shallow in this depth: about 198 m/s, which is about 710 km/h.
+
+    Both come from formulas, and not from a measured tsunami: sqrt(g depth) is 198.1 m/s and the
+    full formula 197.5 m/s (711 km/h). So this checks the arithmetic and the range, and not
+    nature."""
     speed = water_wave_speed(quantity("200 km"), quantity("4 km"), _g)
     return abs(speed - quantity("198 m/s")) < quantity("1 m/s")
+
+
+@theorem
+def one_centimetre_ripples_are_beyond_the_gravity_formulas():
+    """In 1 m of water, a 1 cm ripple goes at 0.248 m/s. The gravity formula gives 0.125 m/s.
+
+    The speed of 0.248 is that of the capillary-gravity formula with the surface tension and
+    density of water at 20 C. It is a formula and not a measurement. It is twice what gravity
+    alone gives, so the deep law refuses to answer at 1 cm. At 25 cm, its shortest wavelength, the
+    two differ by 0.23%, and the law holds for the speed with tension.
+    """
+    tension, density, depth = _surfaces.water_tension_20, _fluids.water_density, quantity("1 m")
+    ripple, wave = quantity("1 cm"), _SHORTEST_WAVE
+    real = _speed_with_surface_tension(ripple, depth, _g, tension, density)
+    gravity_only = water_wave_speed(ripple, depth, _g)
+    real_wave = _speed_with_surface_tension(wave, depth, _g, tension, density)
+    shallow = _speed_with_surface_tension(wave, quantity("1 cm"), _g, tension, density)
+    return (
+        abs(real - quantity("0.248 m/s")) < quantity("0.01 m/s")
+        and abs(gravity_only - quantity("0.125 m/s")) < quantity("0.001 m/s")
+        and real > exact("1.9") * gravity_only
+        and not deep_water.applies(gravity_only, ripple, depth, _g)
+        and not deep_water.applies(real, ripple, depth, _g)
+        and deep_water.applies(real_wave, wave, depth, _g)
+        and deep_water(real_wave, wave, depth, _g)
+        and shallow_water(shallow, wave, quantity("1 cm"), _g)
+        and not shallow_water.applies(shallow, ripple, quantity("0.4 mm"), _g)
+    )
+
+
+@theorem
+def the_water_formulas_refuse_what_makes_no_sense():
+    """A zero or negative wavelength, depth or gravity has no wave, and no range covers it."""
+    g, wave, deep = _g, quantity("100 m"), quantity("1000 m")
+    speed = quantity("30 m/s")
+    refused = 0
+    for case in ((0 * wave, deep, g), (-wave, deep, g), (wave, 0 * deep, g), (wave, deep, 0 * g)):
+        try:
+            water_wave_speed(*case)
+        except ChemError:
+            refused += 1
+    return (
+        refused == 4
+        and not deep_water.applies(speed, -wave, deep, g)
+        and not deep_water.applies(speed, wave, -deep, g)
+        and not shallow_water.applies(speed, wave, -quantity("1 m"), g)
+        and not sound_speed.applies(exact("1/2"), quantity("29 g/mol"), quantity("300 K"))
+        and not sound_speed.applies(exact("7/5"), 0 * quantity("29 g/mol"), quantity("300 K"))
+        and not sound_speed.applies(exact("7/5"), quantity("29 g/mol"), 0 * quantity("1 K"))
+        and sound_speed.applies(exact("7/5"), quantity("29 g/mol"), quantity("300 K"))
+        and not string_frequency.applies(-quantity("70 N"), quantity("3 g/m"), quantity("1 m"), 1)
+        and not harmonic.applies(quantity("300 Hz"), quantity("100 Hz"), 0)
+        and not harmonic.applies(quantity("300 Hz"), quantity("100 Hz"), exact("1.5"))
+        and harmonic.applies(quantity("300 Hz"), quantity("100 Hz"), 3)
+        and not closed_pipe_harmonic.applies(quantity("300 Hz"), -quantity("100 Hz"), -3)
+        and not doppler.applies(
+            quantity("440 Hz"), quantity("440 Hz"), -quantity("343 m/s"), 0 * speed, 0 * speed
+        )
+    )
