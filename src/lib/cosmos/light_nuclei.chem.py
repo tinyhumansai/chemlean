@@ -485,14 +485,19 @@ def shorter_steps_hardly_change_anything():
 
 @theorem
 def hot_deuterium_is_in_balance():
-    """At 100 keV it is as rare as `first_minutes` says from that balance alone, to 2%.
+    """At 100 keV it is as rare as `first_minutes` says from that balance alone, to 1%.
 
-    Photons split it as fast as it forms, and the two programs work that out on their own.
+    Photons split it as fast as it forms, and the two programs work that out on their own. The last
+    electron pairs had not yet given all their heat to the light. So there were fewer photons than
+    later, and 1.22 times as many nucleons for each as today.
     """
     t = quantity("100 keV")
     made = burn(until=t)
-    expected = _minutes.deuterium_per_neutron(t, nucleons_per_photon, made.protons)
-    return abs(made.deuterium / made.neutrons / middle(expected) - 1) < exact("0.02")
+    then = nucleons_per_photon * (_minutes.conditions(t, 3).neutrinos / t) ** 3 * 11 / 4
+    expected = _minutes.deuterium_per_neutron(t, then, made.protons)
+    return abs(made.deuterium / made.neutrons / middle(expected) - 1) < exact("0.01") and (
+        exact("1.2") < middle(then / nucleons_per_photon) < exact("1.25")
+    )
 
 
 @theorem
