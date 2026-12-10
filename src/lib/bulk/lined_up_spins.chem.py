@@ -164,7 +164,7 @@ _SHEET = sheet_counts(4, 4)
 
 
 def well_below_critical(u):
-    """The sheet is well below its critical temperature: u is above 0 and at most 1/3, so kT is under 1.82 J."""
+    """The sheet is well below its critical temperature: u is above 0 and at most 1/3, so kT < 1.82 J."""
     return 0 < u <= exact("1/3")
 
 
@@ -312,7 +312,7 @@ def _metropolis(u):
 
 
 def cold_for_the_dice(u):
-    """The sheet is colder than kT = 1.66 J: u is above 0 and at most 3/10, where the dice scatter little."""
+    """The sheet is well below its critical temperature: u is above 0 and at most 3/10, so kT < 1.66 J."""
     return 0 < u <= exact("3/10")
 
 
@@ -325,8 +325,8 @@ def cold_for_the_dice(u):
 def sheet_order(u):
     """The share of spins in a large sheet that agree, well below Tc (Yang).
 
-    Approximate: to 0.5% where u is at most 3/10. The dice scatter by 0.08% there (one in 20 seeds
-    gave 0.17%), and 1,000 sweeps more or fewer move it by less. At u = 1/3 the scatter is 0.16%,
+    Approximate: to 0.5% where u is at most 3/10. The dice scatter by 0.08% there (the worst of
+    20 seeds was 0.17%). The bounds do not cover that scatter. At u = 1/3 the scatter is 0.16%,
     too much for 0.5%, so the range stops short of it. Nearer to Tc the 8 by 8 sheet is rounded off,
     and its order is too large (12% at u = 0.41): see the theorems.
     """
