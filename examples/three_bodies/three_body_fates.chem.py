@@ -4,24 +4,25 @@ No formula gives the motion of three bodies. This program follows them instead, 
 is known exactly, and keeps a proven bound on how far the true motion can be from the one it
 worked out. It stops as soon as the fate is certain:
 
-- *flies apart*: the energy is above zero, so the three cannot stay together;
+- *flies apart*: the energy is above zero, so the three part, unless they collide first;
 - *thrown out*: one body is so far out, and leaves so fast, that the other two can never pull it
   back (`keeps_leaving`);
-- *undecided*: neither was shown in the steps allowed. This is not a claim that they stay together.
+- *stays together*: the start has a symmetry, and too little energy to part (`longest_reach`);
+- *undecided*: none was shown in the steps allowed. This is not a claim that they stay together.
 
-**What it costs.** The bound on the error grows by less than half a bit a step, because a step is
-short where bodies are close. So `n` steps need a number of bits that grows as `n`, and a time that
-grows as a power of `n`. That is the only sense in which it is fast: nobody knows a limit, from the
-start alone, on how many steps a fate takes.
+**What it costs.** Moving on by a step costs at most 0.31 bits, and about 0.1 in the runs we looked
+at, because a step is short where bodies are close. So `n` steps need a number of bits that grows as
+`n`, plus a part that depends on how close the bodies come, and a time that grows as a power of `n`.
+That is the only sense in which it is fast. A start that takes `k` digits to write can need over
+10^k steps. The file `notes/3-what-it-costs.md` has the proofs.
 
 **What it leaves out.** Bodies are points in the gravity of Newton. A thrown-out body is certain
-until the other two collide, if they ever do. Motion that stays together for ever is never
-recognised, and neither is a body that leaves with no speed to spare.
+until the other two collide, if they ever do. Motion that stays together is recognised only with the
+symmetry above, and a body that leaves with no speed to spare never is.
 """
 
 from chemlean import *
 
-_FINE = 96  # Sizes of steps and distances are worked out to 2^-96 of the size of the start.
 _COARSE = 32  # How many bits of a number are kept to work out the error of a product.
 _PAIRS = ((0, 1), (0, 2), (1, 2))
 
@@ -146,13 +147,66 @@ def keeps_leaving(bodies, strength, leaver, time, later):
 
 
 def flies_apart(bodies, strength):
-    """Whether the energy is surely above zero, so that the three cannot stay together.
+    """Whether the energy is surely above zero, so that the three part, unless they collide.
 
     Let I be the sum of m x^2, about the common centre. For gravity, I'' = 2 T + 2 E, where T is the
     energy of motion (Lagrange and Jacobi). If E is above zero, I'' stays above 2 E, so I grows
-    without end, unless bodies collide. It does not say which body leaves.
+    without end, unless bodies collide. All three can meet, if they have no spin. It does not say which body leaves.
     """
     return energy(bodies, strength).least > 0
+
+
+def longest_reach(bodies, strength):
+    """The furthest that a body between two equal ones can ever be from each, or `None`.
+
+    It needs two bodies of equal mass m that mirror each other through an axis, as after half a turn
+    around it, and a third on the axis that moves along it. `None` says that the start is not like
+    this, or that it has too much energy for this argument.
+
+    **Why it is certain.** Let q be the arrow from the axis to one of the two, c = 2 m |q x q'| their
+    spin, d the distance of the third body from each, and E the energy seen from the common centre.
+
+    1. Gravity keeps the symmetry, and so c stays the same.
+    2. The energy of the turning motion is at least c^2 / (4 m |q|^2), and the pull between the two
+       is G m^2 / (2 |q|). Together they are at least -G^2 m^5 / (4 c^2), whatever |q| is.
+    3. The rest of the energy is at least the pull of the third body, -2 G m m3 / d. So
+       E >= -G^2 m^5 / (4 c^2) - 2 G m m3 / d.
+    4. If E is below -G^2 m^5 / (4 c^2), then d is at most 2 G m m3 over the difference, for ever.
+
+    No two can collide either. The spin keeps q away from 0, and d is never less than |q|.
+    """
+    for k in range(3):
+        one, other = (b for i, b in enumerate(bodies) if i != k)
+        if one.mass != other.mass:
+            continue
+        out, turn = _between(one.place, other.place), _between(one.velocity, other.velocity)
+        rise = [2 * z - x - y for x, y, z in zip(one.place, other.place, bodies[k].place, strict=True)]
+        lift = [
+            2 * z - x - y
+            for x, y, z in zip(one.velocity, other.velocity, bodies[k].velocity, strict=True)
+        ]
+        # `out` is 2 q, `turn` is 2 q', and the other two are twice the place and speed on the axis.
+        square = _area_squared(out, turn)
+        across = (_along(a, b) for a in (rise, lift) for b in (out, turn))
+        if any(x != 0 * x for x in across) or _area_squared(rise, lift) != 0 * square:
+            continue
+        if square == 0 * square:
+            continue
+        mass_ = one.mass
+        spin = mass_**2 * square / 4  # c^2
+        room = -energy(bodies, strength) - strength**2 * mass_**5 / (4 * spin)
+        if room.least > 0:
+            return 2 * strength * mass_ * bodies[k].mass / room
+    return None
+
+
+def _along(one, other):
+    return sum(x * y for x, y in zip(one, other, strict=True))
+
+
+def _area_squared(one, other):
+    """The square of the area that two arrows span. It is 0 if they lie on one line."""
+    return _along(one, one) * _along(other, other) - _along(one, other) ** 2
 
 
 # --- Following the bodies. Numbers here are whole numbers of 2^-bits, in units of the start. ---
@@ -178,29 +232,51 @@ def _up(top, bottom):
 class _Series:
     """The Taylor coefficients of one number over a step, each with a bound on its error.
 
-    Coefficient k is multiplied by the step to the power k. `sizes` holds each one once more,
-    rounded up to a few bits, which is all that the error of a product needs. That rests on every
-    error being smaller than the last of those bits, so an error that is not stops the run.
+    Coefficient k is multiplied by the step to the power k.
     """
 
-    def __init__(self, drop):
-        self.drop, self.numbers, self.sizes, self.errors = drop, [], [], []
+    def __init__(self):
+        self.numbers, self.errors = [], []
 
     def add(self, number, error):
-        if error >> self.drop:
-            raise _Lost("the numbers are too short for bodies this close")
         self.numbers.append(number)
-        self.sizes.append((abs(number) >> self.drop) + 1)
         self.errors.append(error)
 
 
+class _Factor(_Series):
+    """A series to multiply by others.
+
+    `sizes` holds each number once more, rounded up to a whole number of 2^drop. That is all that the
+    error of a product needs, if every error is below 2^drop. One that is not stops the run. `drop`
+    leaves about 32 bits of the largest number, however small that is. A fixed one would let the
+    rounding drown the numbers of bodies that are close, and more digits would not help.
+    """
+
+    def __init__(self):
+        super().__init__()
+        self.sizes, self.drop = [], None
+
+    def scale(self, largest):
+        """Say how large the numbers get. Any answer is safe, and a wrong one wastes bits."""
+        self.drop = max(largest.bit_length() - _COARSE, 0)
+
+    def add(self, number, error):
+        if self.drop is None:
+            self.scale(number)
+        if error >> self.drop:
+            raise _Lost("the numbers are too short for bodies this close")
+        super().add(number, error)
+        self.sizes.append((abs(number) >> self.drop) + 1)
+
+
 def _dot(one, other, count):
-    """Coefficient `count - 1` of a product, times 2^bits, with its error in units of 2^-32."""
+    """Coefficient `count - 1` of a product, times 2^bits, and half of a bound on its error."""
     back = slice(count - 1, None, -1)
     middle = sum(map(int.__mul__, one.numbers, other.numbers[back]))
-    # |(x + s)(y + t) - x y| <= |x||t| + |y||s| + |s||t|. The caller doubles this for the last term.
-    error = sum(map(int.__mul__, one.sizes, other.errors[back]))
-    error += sum(map(int.__mul__, one.errors, other.sizes[back]))
+    # |(x + s)(y + t) - x y| <= |x||t| + |y||s| + |s||t|. An error is below 2^drop, and a size is at
+    # least 1 of those. So the last term is at most what the others count, and doubling covers it.
+    error = sum(map(int.__mul__, one.sizes, other.errors[back])) << one.drop
+    error += sum(map(int.__mul__, one.errors, other.sizes[back])) << other.drop
     return middle, error
 
 
@@ -208,25 +284,28 @@ class _Pull:
     """The arrow between two bodies over its length cubed, coefficient by coefficient."""
 
     def __init__(self, bits, directions):
-        self.bits, self.drop = bits, bits - _COARSE
-        self.away = [_Series(self.drop) for _ in range(directions)]
-        self.square, self.cube = _Series(self.drop), _Series(self.drop)
+        self.bits = bits
+        self.away = [_Factor() for _ in range(directions)]
+        self.square, self.cube = _Factor(), _Factor()
 
     def next(self, parts):
         """Take in the next coefficient of the arrow, and give that of the pull, with errors."""
         bits, count = self.bits, len(self.square.numbers) + 1
+        if count == 1:
+            # One part of the arrow can be 0 now and not later, so all are measured by the longest.
+            longest = max((number for number, _ in parts), key=abs)
+            for series in self.away:
+                series.scale(longest)
         for series, (number, error) in zip(self.away, parts, strict=True):
             series.add(number, error)
         found = [_dot(s, s, count) for s in self.away]
         spread = sum(e for _, e in found)
-        # An error is below 2^drop, and a size is at least 1 of those. So the product of two errors
-        # is at most what is already counted, and doubling covers it.
-        self.square.add(sum(m for m, _ in found) >> bits, (2 * spread >> _COARSE) + 2)
+        self.square.add(sum(m for m, _ in found) >> bits, (2 * spread >> bits) + 2)
         self.cube.add(*(self._first() if count == 1 else self._later(count - 1)))
         pulls = []
         for series in self.away:
             middle, error = _dot(series, self.cube, count)
-            pulls.append((middle >> bits, (2 * error >> _COARSE) + 2))
+            pulls.append((middle >> bits, (2 * error >> bits) + 2))
         return pulls
 
     def _first(self):
@@ -234,7 +313,7 @@ class _Pull:
         bits, square, error = self.bits, self.square.numbers[0], self.square.errors[0]
         low, high = square - error, square + error
         if low <= 0:
-            raise ChemError("two bodies are too close to tell apart")
+            raise _Lost("two bodies are too close to tell apart")
         most = _up(1 << (3 * bits), low * _root(low << bits))
         least = (1 << (3 * bits)) // (high * (_root(high << bits) + 1))
         return (most + least) // 2, (most - least) // 2 + 1
@@ -246,13 +325,12 @@ class _Pull:
         squares, cubes = self.square, self.cube
         scaled = list(map(int.__mul__, factors, cubes.numbers))
         middle = sum(map(int.__mul__, squares.numbers[back], scaled))
-        sizes = [3 * k * e for e in cubes.errors]
-        error = sum(map(int.__mul__, squares.sizes[back], sizes))
-        sizes = [3 * k * s for s in cubes.sizes]
-        error += sum(map(int.__mul__, squares.errors[back], sizes))
+        # As in `_dot`, with a factor of at most 3 k.
+        error = sum(map(int.__mul__, squares.sizes[back], cubes.errors)) << squares.drop
+        error += sum(map(int.__mul__, squares.errors[back], cubes.sizes)) << cubes.drop
         first, doubt = squares.numbers[0], squares.errors[0]
         result = middle // (2 * k * first)
-        spread = _up(2 * error << self.drop, 2 * k * (first - doubt))
+        spread = _up(6 * k * error, 2 * k * (first - doubt))
         return result, spread + _up((abs(result) + 1) * doubt, first - doubt) + 2
 
 
@@ -266,6 +344,9 @@ class _Run:
 
     def __init__(self, bodies, strength, bits):
         self.bits = self.unit = bits
+        # Sizes of steps and distances are worked out to 2^-fine of the size of the start. It grows
+        # with the bits, so that more of them help however close two bodies are.
+        self.fine = max(96, bits // 4)
         # A length, and a time with a short exact value, that make the numbers close to 1.
         self.length = max(
             (abs(x) for i, j in _PAIRS for x in _between(bodies[i].place, bodies[j].place)),
@@ -281,12 +362,13 @@ class _Run:
         self.places = [[self._whole((x / self.length).value) for x in b.place] for b in bodies]
         self.speeds = [[self._whole((v / pace).value) for v in b.velocity] for b in bodies]
         self.bodies, self.passed, self.steps = bodies, 0, 0
-        heavy = [_up(p.numerator << 64, p.denominator) for p in self.pulls]
-        self.weights = [_root(p << 64) + 1 for p in heavy]  # sqrt(G m), rounded up, over 2^64
-        light = [(p.numerator << 64) // p.denominator for p in self.pulls]
+        fine, mass_ = self.fine, [(p.numerator, p.denominator) for p in self.pulls]
+        light = [(top << 2 * fine) // bottom for top, bottom in mass_]
         if not all(light):
-            raise ChemError("one of the bodies is too light next to the others")
-        self.lightness = [_up(1 << 128, _root(p << 64)) for p in light]  # 1 / sqrt(G m), up
+            raise _Lost("one of the bodies is too light next to the others")
+        # sqrt(G m) and 1 / sqrt(G m), both rounded up, in units of 2^-fine.
+        self.weights = [_root(_up(top << 2 * fine, bottom)) + 1 for top, bottom in mass_]
+        self.lightness = [_up(1 << 2 * fine, _root(p)) for p in light]
         # Rounding the start down is off by less than one unit in each direction.
         self.off = self.slip = self._together([len(b.place) for b in bodies])
 
@@ -295,7 +377,7 @@ class _Run:
 
     def _together(self, errors):
         """The weighted size of these errors, one for each body. A sum is at least a root."""
-        return sum(_up(e * w, 1 << 64) for e, w in zip(errors, self.weights, strict=True)) + 1
+        return sum(_up(e * w, 1 << self.fine) for e, w in zip(errors, self.weights, strict=True)) + 1
 
     def _plan(self):
         """How long the next step is, and bounds on distances, speeds, and pulls over it.
@@ -308,21 +390,21 @@ class _Run:
         changed by more within it. So the motion is a power series that converges there, and by
         Cauchy its k-th coefficient is at most its greatest change over reach^k.
         """
-        down = self.bits - _FINE
+        fine, down = self.fine, self.bits - self.fine
         near, pace = {}, {}
         for i, j in _PAIRS:
             apart = _between(self.places[i], self.places[j])
             near[i, j] = near[j, i] = _root(sum(x * x for x in apart)) >> down
             past = _between(self.speeds[i], self.speeds[j])
             pace[i, j] = (_root(sum(v * v for v in past)) >> down) + 2
-        if min(near.values()) < 1 << (_FINE // 2):
-            raise ChemError("two bodies are too close to follow")
+        if min(near.values()) < 1 << (fine // 2):
+            raise _Lost("two bodies are too close to follow")
         pulls = []
         for i in range(3):
             total = 0
             for j in range(3):
                 if i != j:
-                    top = self.pulls[j].numerator * 432 << (3 * _FINE)
+                    top = self.pulls[j].numerator * 432 << (3 * fine)
                     total += _up(top, self.pulls[j].denominator * 100 * near[i, j] ** 2)
             pulls.append(total)
         reach = None
@@ -330,14 +412,14 @@ class _Run:
             # The positive root of v t + a t^2 / 2 = d / 4, written so that rounding makes it
             # smaller.
             v, a, d = pace[i, j], pulls[i] + pulls[j], near[i, j]
-            top = d << _FINE
+            top = d << fine
             bottom = 2 * (v + _root(v * v + _up(a * d, 2)) + 1)
             reach = top // bottom if reach is None else min(reach, top // bottom)
         step = reach // 4
         spare = max(step.bit_length() - 24, 0)  # A short number is quicker to multiply by.
         step = step >> spare << spare
         if step < 1 << 24:
-            raise ChemError("two bodies are too close to follow")
+            raise _Lost("two bodies are too close to follow")
         return near, pulls, reach, step
 
     def _grow(self, near, step):
@@ -354,19 +436,20 @@ class _Run:
         differ by at most 1/256 of it, or the run is given up. So r is at least 239/256 of the
         distance now, all the way between the two motions.
         """
-        one = 1 << _FINE
+        fine = self.fine
+        one = 1 << fine
         stiff = 0
         for i in range(3):
             total = 0
             for j in range(3):
                 if i != j:
                     both = self.pulls[i] + self.pulls[j]
-                    top = 2 * both.numerator * 256**3 << (4 * _FINE)
+                    top = 2 * both.numerator * 256**3 << (4 * fine)
                     total += _up(top, both.denominator * 239**3 * near[i, j] ** 3)
             stiff = max(stiff, total)
-        angle = _up(stiff * _up(step * step, one), one)  # s t^2, which is at most 1/25
+        angle = _up(stiff * step * step, one * one)  # s t^2, which is at most 1/25
         if angle * 25 > one:
-            raise ChemError("a step came out too long")  # `_plan` makes this impossible
+            raise _Lost("a step came out too long")  # it is at most 0.0356, before rounding
         squared = _up(angle * angle, one)
         # cosh x <= 1 + x^2/2 + x^4/23, and sinh x <= x (1 + x^2/6 + x^4/117), for x up to 1.
         even = one + _up(angle, 2) + _up(squared, 23)
@@ -375,8 +458,8 @@ class _Run:
         off = _up(self.off * even + self.slip * wait, one)
         slip = _up(self.slip * even + self.off * _up(stiff * wait, one), one)
         for i, j in _PAIRS:
-            gap = _up(off * (self.lightness[i] + self.lightness[j]), 1 << 64)
-            if gap * 256 > near[i, j] << (self.unit - _FINE):
+            gap = _up(off * (self.lightness[i] + self.lightness[j]), one)
+            if gap * 256 > near[i, j] << (self.unit - fine):
                 raise _Lost("the bounds grew too wide")
         return off, slip
 
@@ -384,15 +467,15 @@ class _Run:
         """Move on by one step, and bound the error of everything that was cut off or rounded."""
         near, pulls, reach, step = self._plan()
         off, slip = self._grow(near, step)
-        bits, down = self.bits, self.bits - _FINE
+        bits, fine, down = self.bits, self.fine, self.bits - self.fine
         order = bits // 2 + 2
         places, speeds = self._series(step, order)
         place_errors, speed_errors = [], []
         for i in range(3):
             # What is cut off is at most (greatest change) (1/4)^(order + 1) / (1 - 1/4).
             pace = (_root(sum(v * v for v in self.speeds[i])) >> down) + 2
-            turn = _up(pulls[i] * reach, 1 << _FINE)
-            moved = _up((pace + turn) * reach, 1 << _FINE)
+            turn = _up(pulls[i] * reach, 1 << fine)
+            moved = _up((pace + turn) * reach, 1 << fine)
             cut = [(2 * (x + 1) << down >> (2 * order + 2)) + 1 for x in (moved, turn)]
             place_errors.append(cut[0] + sum(sum(s.errors) + 1 for s in places[i]))
             speed_errors.append(cut[1] + sum(sum(s.errors) + 1 for s in speeds[i]))
@@ -403,13 +486,16 @@ class _Run:
         self.slip = slip + (self._together(speed_errors) << scale)
         self.passed += step
         self.steps += 1
-        self._shorten()
+        self._shorten(near)
 
     def _series(self, step, order):
         """The Taylor coefficients of every place and speed, up to `order`."""
-        bits, drop, directions = self.bits, self.bits - _COARSE, len(self.places[0])
-        places = [[_Series(drop) for _ in range(directions)] for _ in range(3)]
-        speeds = [[_Series(drop) for _ in range(directions)] for _ in range(3)]
+        bits, directions = self.bits, len(self.places[0])
+        # The step has few digits before its zeros, so it is used without them.
+        zeros = min((step & -step).bit_length() - 1, self.fine)
+        step, shift = step >> zeros, self.fine - zeros
+        places = [[_Series() for _ in range(directions)] for _ in range(3)]
+        speeds = [[_Series() for _ in range(directions)] for _ in range(3)]
         for i in range(3):
             for k in range(directions):
                 places[i][k].add(self.places[i][k], 0)
@@ -428,8 +514,8 @@ class _Run:
             for i in range(3):
                 for k in range(directions):
                     speed = speeds[i][k]
-                    number = speed.numbers[n] * step // ((n + 1) << _FINE)
-                    error = _up(speed.errors[n] * step, (n + 1) << _FINE) + 1
+                    number = speed.numbers[n] * step // ((n + 1) << shift)
+                    error = _up(speed.errors[n] * step, (n + 1) << shift) + 1
                     places[i][k].add(number, error)
                     total = doubt = 0
                     for j in range(3):
@@ -439,15 +525,24 @@ class _Run:
                             total += (size if i < j else -size) * top // bottom
                             doubt += _up(spread * top, bottom) + 1
                     speed.add(
-                        total * step // ((n + 1) << _FINE),
-                        _up(doubt * step, (n + 1) << _FINE) + 1,
+                        total * step // ((n + 1) << shift),
+                        _up(doubt * step, (n + 1) << shift) + 1,
                     )
         return places, speeds
 
-    def _shorten(self):
-        """Drop the digits that the error has made worthless, as they only cost time."""
-        worth = self.unit - min(self.off, self.slip).bit_length() + _COARSE
-        bits = min(self.bits, max(worth, 2 * _FINE))
+    def _shorten(self, near):
+        """Drop the digits that the error has made worthless, as they only cost time.
+
+        Rounding adds an error to each step that grows with closeness, as d^-6.5, and with the spread
+        of distances and masses. So digits for that are kept below the error as well. How many is a
+        matter of time only: what is dropped is added to the bounds.
+        """
+        close = max(self.fine + 1 - min(near.values()).bit_length(), 0)
+        wide = max(max(near.values()).bit_length() - self.fine, 0)
+        light = max(max(self.lightness).bit_length() - self.fine, 0)
+        spare = _COARSE + 7 * close + 5 * wide + 4 * light + self.unit.bit_length()
+        worth = self.unit - min(self.off, self.slip).bit_length() + spare
+        bits = min(self.bits, max(worth, 2 * self.fine))
         if bits < self.bits:
             less = self.bits - bits
             self.places = [[x >> less for x in place] for place in self.places]
@@ -457,7 +552,10 @@ class _Run:
             self.off, self.slip = self.off + lost, self.slip + lost
 
     def now(self):
-        """The three bodies as they are now, with bounds that surely hold the true ones."""
+        """The three bodies as they are now, with bounds that surely hold the true ones.
+
+        Call it inside `with digits(...)`, or 48 digits are kept.
+        """
         pace, bodies = self.length / self.time, []
         for i, one in enumerate(self.bodies):
             parts = []
@@ -465,7 +563,7 @@ class _Run:
                 (self.places[i], self.off, self.length),
                 (self.speeds[i], self.slip, pace),
             ):
-                error = exact(_up(gap * self.lightness[i], 1 << 64)) / (1 << self.unit)
+                error = exact(_up(gap * self.lightness[i], 1 << self.fine)) / (1 << self.unit)
                 parts.append(
                     tuple(
                         Quantity.bounded(
@@ -481,7 +579,7 @@ class _Run:
 
     def clock(self):
         """How much time has passed."""
-        return exact(self.passed) / (1 << _FINE) * self.time
+        return exact(self.passed) / (1 << self.fine) * self.time
 
     def loner(self):
         """The body that is far from the other two, if the sizes suggest that one is."""
@@ -513,10 +611,12 @@ def follow(bodies, strength, steps, bits=256):
     start at 2^-bits.
     """
     _check(bodies, strength, steps)
-    run = _Run(bodies, strength, max(bits, 2 * _FINE))
+    run = _Run(bodies, strength, max(bits, 2 * 96))
     for _ in range(steps):
         run.step()
-        yield run.clock(), run.now()
+        with digits(_enough(bits)):
+            now = run.now()
+        yield run.clock(), now
 
 
 def _check(bodies, strength, steps):
@@ -525,53 +625,83 @@ def _check(bodies, strength, steps):
         raise ChemError(f"this is about three bodies, not {len(bodies)}")
     if len({len(one.place) for one in bodies}) != 1:
         raise ChemError("every body needs the same number of directions")
+    for one in bodies:
+        # A body that came from a run has bounds on its place, and the middle of them is not exact.
+        body(one.mass, one.place, one.velocity)
     if strength.error:
         raise ChemError(f"the strength of gravity must be exact here, and {strength} is not")
     if not strength > 0 * strength:
         raise ChemError(f"gravity must pull, so its strength is above zero, not {strength}")
-    if not isinstance(steps, int) or steps < 1:
+    first = bodies[0]
+    for one in bodies:
+        alike = (x.dimension == first.place[0].dimension for x in one.place)
+        paced = (v.dimension == first.velocity[0].dimension for v in one.velocity)
+        fits = (strength * one.mass).dimension == (one.place[0] * one.velocity[0] ** 2).dimension
+        if not (fits and all(alike) and all(paced)):
+            raise ChemError("gravity times a mass needs the unit of a place times a velocity squared")
+    if steps is not None and (not isinstance(steps, int) or steps < 1):
         raise ChemError(f"the number of steps is a whole number from 1 up, not {steps}")
     for i, j in _PAIRS:
         if bodies[i].place == bodies[j].place:
             raise ChemError("two of the bodies start in the same place")
 
 
-def fate(bodies, strength, steps=2000, bits=256):
+def _enough(bits):
+    """How many digits keep all that a run with these bits knows, as far as `digits` goes."""
+    return min(max(bits * 302 // 1000 + 10, 48), 3000)
+
+
+def fate(bodies, strength, steps=2000, bits=256, most_bits=4096):
     """What becomes of three bodies, as far as `steps` steps can show it.
 
-    The answer has a `verdict`, which is "flies apart", "thrown out", or "undecided". For a body
-    that is thrown out, `leaver` is its number in the list, from 0, and `speed` is one that it keeps
-    for ever. `time` is when the fate became certain, or how far the motion was followed. `steps`
-    and `bits` say what it took, and `reason` says why in words.
+    The answer has a `verdict`, which is "flies apart", "thrown out", "stays together", or
+    "undecided". For a body that is thrown out, `leaver` is its number in the list, from 0, and
+    `speed` is one at which it keeps leaving the centre of the other two for ever. For bodies that
+    stay together, `within` is the furthest that one of them can be from each of the others' places.
+    `time` is when the fate became certain, or how far the motion was followed. `steps` and `bits` say
+    what it took, and `reason` says why in words.
 
-    It starts over with more digits when the bounds grow too wide. `bits` is where it begins, and a
-    good guess saves time but never changes what is true: about 150, and one more for every 10
-    steps.
+    It starts over with half as many bits again when the bounds grow too wide. `bits` is where it
+    begins, and a good guess saves time but never changes what is true.
+
+    **Why it ends.** A distance changes by at most 1/16 in a step. So in `steps` steps no two bodies
+    can come closer than a fixed share of where they began, and some number of bits is enough for
+    that. It can be a large number, so a run that needs over `most_bits` is left undecided. Both
+    limits can be `None`. It then goes on until it finds a fate, which may be never.
     """
     _check(bodies, strength, steps)
-    if flies_apart(bodies, strength):
-        return _answer("flies apart", "the energy is above zero", 0 * _beat(bodies, strength))
-    total, bits = energy(bodies, strength), max(bits, 2 * _FINE)
+    still = 0 * _beat(bodies, strength)
+    within = longest_reach(bodies, strength)
+    if within is not None:
+        why = "they mirror each other, and have too little energy to part"
+        return _answer("stays together", why, still, within=within)
+    bits, reason = max(bits, 2 * 96), "the steps ran out"
     while True:
-        run = _Run(bodies, strength, bits)
-        try:
-            while run.steps < steps:
-                run.step()
-                if run.steps % 8 and run.steps != steps:
-                    continue
-                leaver = run.loner()
-                if leaver is not None:
-                    speed = least_speed(run.now(), strength, leaver, total)
-                    if speed is not None:
-                        why = "it is too far and too fast to be pulled back"
-                        return _answer(
-                            "thrown out", why, run.clock(), run.steps, bits, leaver, speed
-                        )
-            return _answer("undecided", "the steps ran out", run.clock(), run.steps, bits)
-        except _Lost:
-            bits = bits * 3 // 2  # Half a bit a step is enough, so this ends.
-        except ChemError as problem:
-            return _answer("undecided", str(problem), run.clock(), run.steps, bits)
+        with digits(_enough(bits)):
+            total = energy(bodies, strength)
+            if total.least > 0:
+                why = "the energy is above zero, so they part unless they collide"
+                return _answer("flies apart", why, still)
+            try:
+                run = _Run(bodies, strength, bits)
+                while steps is None or run.steps < steps:
+                    run.step()
+                    if run.steps % 8 and run.steps != steps:
+                        continue
+                    leaver = run.loner()
+                    if leaver is not None:
+                        speed = least_speed(run.now(), strength, leaver, total)
+                        if speed is not None:
+                            why = "it is too far and too fast to be pulled back"
+                            return _answer(
+                                "thrown out", why, run.clock(), run.steps, bits, leaver, speed
+                            )
+                return _answer("undecided", reason, run.clock(), run.steps, bits)
+            except _Lost as problem:
+                if most_bits is not None and bits * 3 // 2 > most_bits:
+                    why = f"{problem}, and more than {most_bits} bits are needed"
+                    return _answer("undecided", why, still, 0, bits)
+        bits = bits * 3 // 2
 
 
 def _beat(bodies, strength):
@@ -580,7 +710,7 @@ def _beat(bodies, strength):
     return sqrt(size**3 / (strength * bodies[0].mass))
 
 
-def _answer(verdict, reason, time, steps=0, bits=0, leaver=None, speed=None):
+def _answer(verdict, reason, time, steps=0, bits=0, leaver=None, speed=None, within=None):
     return thing(
         "fate",
         verdict=verdict,
@@ -590,6 +720,7 @@ def _answer(verdict, reason, time, steps=0, bits=0, leaver=None, speed=None):
         bits=bits,
         leaver=leaver,
         speed=speed,
+        within=within,
     )
 
 
@@ -733,3 +864,125 @@ def a_collision_stops_the_run():
     except ChemError:
         return quantity("0.785 s") < last < quantity("0.786 s")
     return False
+
+
+@theorem
+def a_start_that_is_not_exact_is_refused():
+    """The state after some steps has bounds. Its middle was once taken as exact, without a word."""
+    _, later = list(follow(_visitor, _G, 8))[-1]
+    return _refused(later, _G) and _refused(_visitor, _G * sqrt(2))
+
+
+@theorem
+def wrong_units_are_refused():
+    """A velocity in m/s^2 was once read as one in m/s."""
+    odd = [body(b.mass, b.place, [v / quantity("1 s") for v in b.velocity]) for b in _visitor]
+    return _refused(odd, _G) and _refused(_visitor, quantity("1 m^3 kg^-1"))
+
+
+def _refused(bodies, strength):
+    for ask in (lambda: fate(bodies, strength, 8), lambda: next(follow(bodies, strength, 8))):
+        try:
+            ask()
+        except ChemError:
+            continue
+        return False
+    return True
+
+
+@theorem
+def a_close_pair_next_to_a_far_body_gets_an_answer():
+    """These once started over for ever, as sizes were rounded to a share of the whole start."""
+    tiny = exact(2) ** -21
+    close = _start((1, tiny, 0, 0, 700), (1, -tiny, 0, 0, -700), (1, 1, 0, 10, 0))
+    far = _start((1, "-1/2", 0, 0, "-7/10"), (1, "1/2", 0, 0, "7/10"), (1, 10**6, 0, 1, 0))
+    answers = [fate(close, _G, 200), fate(far, _G, 200)]
+    return all(a.verdict == "thrown out" and a.leaver == 2 and a.bits <= 432 for a in answers)
+
+
+@theorem
+def a_fall_into_a_collision_ends_undecided():
+    """More bits follow the fall further, and it still ends when the steps run out."""
+    falling = _start((1, 0, 0, 0, 0), (1, 1, 0, 0, 0), (1, 50, 0, 0, 0))
+    answer = fate(falling, _G, 200)
+    return answer.verdict == "undecided" and quantity("0.785 s") < answer.time < quantity("0.786 s")
+
+
+@theorem
+def a_known_offset_stays_inside_the_bounds():
+    """One start is moved by a known bit, and the bounds of the other are told so and must hold it.
+
+    Rounding is far below this offset, so only the rule for how an error grows can keep it inside.
+    """
+    for rows, shift in (
+        (((1, 0, 0, 0, 0), (1, 1, 0, 0, 0), (1, 50, 0, 0, 0)), exact(10) ** -20),
+        (((1, "-1/2", 0, 0, "-7/10"), (1, "1/2", 0, 0, "7/10"), (1, 3, 1, -1, 0)), exact(10) ** -12),
+    ):
+        one, other = _start(*rows), _start(*rows)
+        x, y = other[0].place
+        other[0] = body(other[0].mass, (x + shift * _m, y), other[0].velocity)
+        run, true = _Run(one, _G, 256), _Run(other, _G, 384)
+        true.time, true.length, true.pulls = run.time, run.length, run.pulls
+        true.places = [[true._whole((x / run.length).value) for x in b.place] for b in other]
+        offset = (shift * _m / run.length).value
+        errors = [_up(offset.numerator << run.unit, offset.denominator), 0, 0]
+        run.off += run._together(errors)
+        for _ in range(40):
+            near, _, _, step = run._plan()
+            true._plan = lambda near=near, step=step: _same_step(run, true, step)
+            run.step()
+            true.step()
+            for i in range(3):
+                for mine, its, gap in (
+                    (run.places[i], true.places[i], run.off + true.off),
+                    (run.speeds[i], true.speeds[i], run.slip + true.slip),
+                ):
+                    allowed = exact(gap * run.lightness[i]) / (1 << (run.fine + run.unit))
+                    for a, b in zip(mine, its, strict=True):
+                        if abs(exact(a) / (1 << run.bits) - exact(b) / (1 << true.bits)) > allowed:
+                            return False
+    return True
+
+
+# Two that circle, and a third that swings up and down through the middle of them.
+_mirrored = [
+    body(_kg, [x * _m for x in place], [v * _speed for v in velocity])
+    for place, velocity in (
+        ((1, 0, 0), (0, 1, 0)),
+        ((-1, 0, 0), (0, -1, 0)),
+        ((0, 0, 0), (0, 0, exact("1/2"))),
+    )
+]
+
+
+@theorem
+def bodies_that_mirror_each_other_stay_together():
+    """Here E = -17/12 and c = 2, so the third is never further than 96/65 m from the others.
+
+    Followed for 200 steps, it stays inside that, and gets over two thirds as far.
+    """
+    answer = fate(_mirrored, _G)
+    furthest = 0 * _m
+    for _, (one, _, third) in follow(_mirrored, _G, 200):
+        away = _length(_between(one.place, third.place))
+        if not away < answer.within:
+            return False
+        furthest = away if furthest < away else furthest
+    return (
+        answer.verdict == "stays together"
+        and agrees(answer.within, exact("96/65") * _m)
+        and furthest > exact("2/3") * answer.within
+    )
+
+
+@theorem
+def nearly_mirrored_or_too_lively_bodies_are_not_called_together():
+    """A nudge of one part in 10^30 breaks the mirror, and at 3 m/s the third one has too much."""
+    one, other, third = _mirrored
+    nudged = body(_kg, [_m * (1 + exact(10) ** -30), 0 * _m, 0 * _m], one.velocity)
+    fast = body(_kg, third.place, [0 * _speed, 0 * _speed, 3 * _speed])
+    still = body(_kg, one.place, [0 * _speed] * 3), body(_kg, other.place, [0 * _speed] * 3)
+    return all(
+        longest_reach(start, _G) is None
+        for start in ([nudged, other, third], [one, other, fast], [*still, third])
+    )
