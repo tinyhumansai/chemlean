@@ -1,6 +1,6 @@
 """Unit tests for common molecules, one claim per line.
 
-Run them with `uv run chemlean examples/molecules.chem.py`. Every false line is reported.
+Run them with `uv run chemlean examples/common_molecules.chem.py`. Every false line is reported.
 """
 
 from chemlean import *
@@ -9,12 +9,12 @@ molecules = use("molecules")
 phases = use("phases")
 
 # Each name means the atoms you would expect.
-assert H * 2 + O == water
-assert O * 2 == oxygen
-assert C + O * 2 == carbon_dioxide
-assert N + H * 3 == ammonia
-assert C + H * 4 == methane
-assert C * 6 + H * 12 + O * 6 == glucose
+assert water == H * 2 + O
+assert oxygen == O * 2
+assert carbon_dioxide == C + O * 2
+assert ammonia == N + H * 3
+assert methane == C + H * 4
+assert glucose == C * 6 + H * 12 + O * 6
 
 # A molecule of oxygen is not an atom of oxygen.
 assert oxygen != O

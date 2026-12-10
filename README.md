@@ -104,12 +104,12 @@ A plain `assert` is a unit test. Every false line is reported:
 ```python
 phases = use("phases")
 
-assert H * 2 + O == water
+assert water == H * 2 + O
 assert phases.state(water) == phases.liquid
 assert phases.state(oxygen) == phases.gas
 ```
 
-[`examples/molecules.chem.py`](https://github.com/tinyhumansai/chemlean/blob/main/examples/molecules.chem.py)
+[`examples/common_molecules.chem.py`](https://github.com/tinyhumansai/chemlean/blob/main/examples/common_molecules.chem.py)
 tests the common molecules this way.
 
 Units are checked, so mixing up joules and kelvin is an error. Chemlean takes these laws

@@ -108,7 +108,7 @@ from chemlean import *
 
 phases = use("phases")
 
-assert H * 2 + O == water
+assert water == H * 2 + O
 assert mass(water) == exact("18.015")
 assert phases.state(water) == phases.liquid
 assert phases.state(oxygen) == phases.liquid, "oxygen is a gas in a room"
@@ -125,7 +125,7 @@ Use `@theorem` instead when a claim needs a name or takes several steps.
 
 An `assert` outside a function must be `True` or `False`, like a theorem. Python alone would
 also accept `assert mass(water)`, because a number counts as true, but Chemlean does not.
-[`examples/molecules.chem.py`](https://github.com/tinyhumansai/chemlean/blob/main/examples/molecules.chem.py)
+[`examples/common_molecules.chem.py`](https://github.com/tinyhumansai/chemlean/blob/main/examples/common_molecules.chem.py)
 is a longer example.
 
 ## Quantities
