@@ -16,6 +16,7 @@ _k = _constants.coulomb
 _kt = _constants.boltzmann
 _hbar = _constants.reduced_planck
 _electrostatics = use("electrostatics")
+_simulation = use("simulation")
 _gases = use("gases")
 
 # One debye is 1e-21 / c coulomb metres.
@@ -37,9 +38,16 @@ def _dot(a, b):
 
 
 def _direction(name, u):
-    """Refuse a direction that does not have three components, and say which one."""
+    """Refuse a direction without three components, or not one unit long, and say which one."""
     if not isinstance(u, (tuple, list)) or len(u) != 3:
         raise ChemError(f"the {name} must have 3 components, x, y and z: it is {u}")
+    if not _one_unit_long(u):
+        raise ChemError(f"the {name} must be one unit long: divide {u} by its length")
+
+
+def _one_unit_long(u):
+    """Whether a direction has length 1, to a thousandth, so that rounded components will do."""
+    return abs(_simulation.middle(_dot(u, u)) - 1) < exact("1/500")
 
 
 def _leading_term(u1, u2):
@@ -79,11 +87,12 @@ def _far_apart(q, d, u1, u2, r):
     The point formula is the first term of a sum, wrong by about (d / r)^2 of the size of a pair
     at its strongest. Where that first term nearly vanishes, as for two parallel dipoles at 54.7
     degrees from the line between them, the next term is all that is left and the formula fails:
-    there the gap was 1.0, and 3 degrees away 1.15%. A half keeps the gap under 0.4%:
-    0.37% was the most over 1800 directions at 20 lengths.
+    there the gap was 1.0, and 3 degrees away 1.15%. A half keeps the gap under 0.42%: 0.41% was
+    the most in a scan of 400,000 directions at 20 lengths, with both dipoles in one plane near 45
+    degrees. A direction that is not one unit long is out of the range.
     """
     for u in (u1, u2):
-        if not isinstance(u, (tuple, list)) or len(u) != 3:
+        if not isinstance(u, (tuple, list)) or len(u) != 3 or not _one_unit_long(u):
             return False
     return d > 0 * d and r > 20 * d and abs(_leading_term(u1, u2)) >= exact("1/2")
 
@@ -107,6 +116,14 @@ def _far_apart(q, d, u1, u2, r):
             quantity("0.1 nm"),
             (exact("12/13"), 0, exact("5/13")),
             (exact("12/13"), 0, exact("5/13")),
+            quantity("2.0001 nm"),
+        ),
+        # The worst that was found: 45 degrees, where the leading term is -0.502.
+        (
+            quantity("1.6e-19 C"),
+            quantity("0.1 nm"),
+            (exact("696/985"), 0, exact("697/985")),
+            (exact("696/985"), 0, exact("697/985")),
             quantity("2.0001 nm"),
         ),
     ],

@@ -114,8 +114,16 @@ tully_fisher_constant = measured("47(6)", _BTFR) * solar_mass / quantity("1 km/s
 
 
 def _fast(mass, speed):
-    """The mass is above zero, and the flat speed is 50 km/s or more, or its bounds reach it."""
-    return (mass - 0 * solar_mass).most > 0 and (speed - 50 * _kms).most >= 0
+    """The mass is above zero, the flat speed is 50 km/s or more, or its bounds reach it, and those
+    bounds stay above zero.
+
+    If they reach zero, the rule has no lower side, and any light mass would pass.
+    """
+    return (
+        (mass - 0 * solar_mass).most > 0
+        and (speed - 50 * _kms).most >= 0
+        and (speed - 0 * _kms).least > 0
+    )
 
 
 @law(when=_fast)

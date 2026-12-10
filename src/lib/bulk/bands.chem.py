@@ -596,7 +596,8 @@ def carriers_rise_with_temperature_as_fitted_to_measurements_from_250_to_340_kel
     prefactor is my reading of 'within experimental error', not theirs.
 
     Approximate: the steepness is 7% off, and the size 12% (250 K) to 18% (340 K) low, for the
-    hole mass again.
+    hole mass again. The windows, 8% for the steepness and 8% to 22% for the size, were set around
+    these results after they were seen. They notice a change, and are no measure of agreement.
     """
 
     def shape(t):

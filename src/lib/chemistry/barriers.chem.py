@@ -202,9 +202,17 @@ def zero_point_energy(wavenumber):
 
 
 def isotope_ceiling(light, heavy, temperature):
-    """How much faster the light isotope reacts, if the whole bond is loose at the top."""
+    """How much faster the light isotope reacts, if the whole bond is loose at the top.
+
+    The light bond comes first, and its wavenumber is not below that of the heavy one.
+    """
     _not_below_zero(light=light, heavy=heavy)
     _above_zero(temperature=temperature)
+    if _simulation.middle(light) < _simulation.middle(heavy):
+        raise ChemError(
+            f"give the light bond first: it swings faster than the heavy one, but they are "
+            f"{light} and {heavy}"
+        )
     gap = (zero_point_energy(light) - zero_point_energy(heavy)) / _avogadro
     return 1 / _statistical.boltzmann_ratio(gap, temperature)
 

@@ -20,11 +20,16 @@ _angular = use("angular_momentum")
 _constants = use("constants")
 _isotopes = use("isotopes")
 _moments = use("magnetic_moments")
+_simulation = use("simulation")
 _statistical = use("statistical_mechanics")
 _h, _c, _k = _constants.planck, _constants.speed_of_light, _constants.boltzmann
 _per_cm = quantity("1 cm^-1")
 
 _CO = "Huber and Herzberg (1979), https://webbook.nist.gov/cgi/cbook.cgi?ID=C630080&Mask=1000"
+_CO_NIST = (
+    "NIST Diatomic Spectral Database, 12C16O, H0, read in the archived copy of 2022 of "
+    "https://www.physics.nist.gov/PhysRefData/MolSpec/Diatomic/Html/Tables/CO.html"
+)
 _HCL = "Huber and Herzberg (1979), https://webbook.nist.gov/cgi/cbook.cgi?ID=C7647010&Mask=1000"
 _DCL = "Huber and Herzberg (1979), https://webbook.nist.gov/cgi/cbook.cgi?ID=C7698057&Mask=1000"
 
@@ -34,6 +39,8 @@ co_anharmonic = measured("13.28831(1) cm^-1", _CO)
 co_turn = measured("1.93128087(1) cm^-1", _CO)
 co_turn_loss = measured("0.01750441(1) cm^-1", _CO)
 co_stretch = measured("6.12147(1)e-6 cm^-1", _CO)
+# The next term of the turning, H (J (J + 1))^3, which the law leaves out.
+_co_next = measured("0.17178(11) Hz", _CO_NIST) / _c
 hcl_length = measured("1.27455(1)e-10 m", _HCL)
 hcl_swing = measured("2990.946(1) cm^-1", _HCL)
 hcl_anharmonic = measured("52.8186(1) cm^-1", _HCL)
@@ -137,13 +144,19 @@ def rotation_line(constant, stretch, j):
 
 
 def _resolved(line, constant, stretch, j):
-    """J is a whole number from 0 to 20, where the bounds of the constants still tell the line.
+    """J is a whole number from 0, and the next term of the turning is under a millionth of the line.
 
-    At J = 27 the bounds of the measured constants for CO are wider than a millionth of the line, so
-    the law cannot say yes or no (it raised that its bounds overlap); at 26 it can, and 20 keeps a
-    margin. The raw formula keeps two terms and leaves the next one out.
+    The law keeps two terms, and the next one is H (J (J + 1))^3. H is not given, so D^2 / B stands
+    in for it. In Dunham's series H is that times 3 + a1, where a1 is -2.7 for carbon monoxide and -2.4 for
+    hydrogen chloride (from we, B and ae), so this is on the safe side: for carbon monoxide it is
+    3.4 times the measured H. It lets
+    carbon monoxide go up to J = 12. A light molecule stretches more, and stops sooner.
     """
-    return isinstance(j, int) and not isinstance(j, bool) and 0 <= j <= 20
+    if not isinstance(j, int) or isinstance(j, bool) or j < 0 or not constant > 0 * constant:
+        return False
+    b, d = _simulation.middle(constant), _simulation.middle(stretch)
+    next_term = d**2 / b * (((j + 1) * (j + 2)) ** 3 - (j * (j + 1)) ** 3)
+    return next_term * 10**6 < abs(rotation_line(b, d, j))
 
 
 @law(when=_resolved)
@@ -310,6 +323,34 @@ def carbon_monoxide_turns_at_the_measured_microwave_lines():
         rotation_lines_are_two_b_apart(line / _c, _B0, co_stretch, j)
         and rotation_lines_are_two_b_apart(rotation_line(_B0, co_stretch, j), _B0, co_stretch, j)
         for j, line in enumerate(co_lines)
+    )
+
+
+@theorem
+def the_next_term_of_the_turning_is_small_where_the_law_is_asked():
+    """With the measured next constant of carbon monoxide it is a quarter of a millionth of the
+    line at J = 12, the last that the range lets in, and 1.7 millionths at J = 20.
+
+    The four measured lines reach only J = 3. Hydrogen chloride, with D near 5.3e-4 per centimetre
+    (4 B^3 / we^2, the rule of Kratzer), is out of the range from J = 3.
+    """
+
+    def share(j):
+        next_term = _co_next * (((j + 1) * (j + 2)) ** 3 - (j * (j + 1)) ** 3)
+        return next_term / rotation_line(_B0, co_stretch, j) * 10**6
+
+    def asked(b, d, j):
+        return rotation_lines_are_two_b_apart.applies(rotation_line(b, d, j), b, d, j)
+
+    hcl_stretch = 4 * _hcl_B0**3 / hcl_swing**2
+    return (
+        asked(_B0, co_stretch, 12)
+        and not asked(_B0, co_stretch, 13)
+        and share(12) < exact("0.3")
+        and exact("1.6") < share(20) < exact("1.9")
+        and 3 * _co_next < co_stretch**2 / _B0 < 4 * _co_next
+        and asked(_hcl_B0, hcl_stretch, 2)
+        and not asked(_hcl_B0, hcl_stretch, 3)
     )
 
 

@@ -94,7 +94,7 @@ def _many_in_the_sphere(potential, charge_, distance, density, temperature, ion_
         return False
     reach = shielding_length(density, temperature, ion_temperature)
     cold = min(middle(temperature), middle(ion_temperature))
-    return 4 * pi / 3 * density * reach**3 >= 10 and abs(middle(potential)) * _e < _k * cold
+    return middle(4 * pi / 3 * density * reach**3) >= 10 and abs(middle(potential)) * _e < _k * cold
 
 
 @law(when=_many_in_the_sphere)
@@ -209,9 +209,9 @@ def saha_share(density, temperature, weight=_WEIGHT):
 
 def _enough_free_electrons(share, density, temperature):
     """The Debye sphere of the freed electrons holds at least ten of them."""
-    if not (_above_zero(share, density, temperature) and share < 1):
+    if not (_above_zero(share, density, temperature) and middle(share) < 1):
         return False
-    return debye_number(share * density, temperature) >= 10
+    return middle(debye_number(share * density, temperature)) >= 10
 
 
 @law(when=_enough_free_electrons)
@@ -301,7 +301,7 @@ def _field_does_not_slip(before, after, reynolds):
         _in("T", field=case[0])
         _in("kg m^-3", density=case[1])
     _in(None, reynolds=reynolds)
-    return _above_zero(before[1], after[1]) and reynolds >= 100
+    return _above_zero(before[1], after[1]) and middle(reynolds) >= 100
 
 
 @law(when=_field_does_not_slip)
@@ -358,9 +358,8 @@ def _little_light_and_a_table(ignites, density, temperature, confinement, reacti
     where the table of reactivities ends."""
     if not _above_zero(density, temperature, confinement, reactivity):
         return False
-    return bremsstrahlung_share(temperature, reactivity) <= exact(
-        "1/5"
-    ) and temperature <= quantity("100 keV")
+    light = middle(bremsstrahlung_share(temperature, reactivity))
+    return light <= exact("1/5") and middle(temperature) <= quantity("100 keV")
 
 
 @law(when=_little_light_and_a_table)

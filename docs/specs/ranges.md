@@ -215,7 +215,7 @@ library tries every law here both inside its range and outside it.
 | `neutrons_end_up_in_helium` | `first_minutes` | The temperature and baryons per photon are above zero, neutrons per proton are not negative, and fewer than one photon per baryon can split a deuteron. |
 | `saha` | `oldest_light` | The share is between 0 and 1, the temperature and atoms are above zero, and helium is under a hundredth ionised, so hydrogen gives nearly all the electrons. |
 | `acoustic_angle` | `oldest_light` | The angle, horizon, and distance are above zero, and the angle is under a tenth of a radian, where an angle and its sine agree. |
-| `tully_fisher` | `galaxies` | The mass is above zero, and the flat speed is 50 km/s or more, or its bounds reach it. |
+| `tully_fisher` | `galaxies` | The mass is above zero, the flat speed is 50 km/s or more, or its bounds reach it, and those bounds stay above zero. |
 | `einstein_ring` | `galaxies` | The angle and the distances are above zero, and the ring is under a hundredth of a radian across from its centre. |
 | `tight_binding` | `bands` | The wave number is within pi / a of zero, where each state is listed once. |
 | `effective_mass` | `bands` | The wave number is less than a quarter of one over the spacing. |
@@ -259,4 +259,4 @@ library tries every law here both inside its range and outside it.
 | `spin_follows_the_gap` | `metal_complexes` | The ion is octahedral with 4 to 7 d electrons, the only counts that can fill either way, and its gap is not within 10% of the pairing energy, which is no test. |
 | `spin_only` | `metal_complexes` | The ion is octahedral and its t_2g set is empty, half full, or full. |
 | `eighteen_electrons` | `metal_complexes` | Every ligand is a pi acid, carbon monoxide, cyclopentadienyl, or cyanide, around a d-block metal: the rule is a tendency, and V(CO)6, ferrocenium and flat [Ni(CN)4]2- break it. |
-| `rotation_lines_are_two_b_apart` | `molecular_spectra` | J is a whole number from 0 to 20, where the bounds of the constants still tell the line. |
+| `rotation_lines_are_two_b_apart` | `molecular_spectra` | J is a whole number from 0, and the next term of the turning is under a millionth of the line. |

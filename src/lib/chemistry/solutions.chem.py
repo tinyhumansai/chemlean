@@ -320,8 +320,13 @@ def solubility(ksp, cations, anions, added=_NONE):
     so the answer is good to 1e-12 of itself for any constant above zero, such as 1e-38 (1e-19
     mol/L). If `ksp` has bounds, each of them is carried: the answer is found at the middle and
     moved by the slope between the two ends of the bound, which holds if the slope is steady
-    across it.
+    across it. The constant has no unit, since each concentration in it is taken over 1 mol/L.
     """
+    if isinstance(ksp, Quantity) and ksp.dimension != pi.dimension:
+        raise ChemError(
+            f"the solubility constant must have no unit: it is {ksp}; "
+            "divide each concentration in it by 1 mol/L"
+        )
     _above_zero(ksp=ksp, cations=cations, anions=anions)
     _not_below_zero(added=added)
     extra = added / _STANDARD
@@ -341,8 +346,12 @@ def _dilute_salt(dissolved, ksp, cations, anions, added, cation_charge, anion_ch
 
     That counts the ions of the salt and those of the added salt, which has a single charge on its
     other ion. For silver chloride the ionic strength must be under 0.0017 mol/L, and it is less
-    for charges above one.
+    for charges above one. A charge may be given with its sign or as a size. Neither may be zero,
+    and those of one formula unit must cancel.
     """
+    cation_charge, anion_charge = abs(cation_charge), abs(anion_charge)
+    if cation_charge == 0 or cations * cation_charge != anions * anion_charge:
+        return False
     strength = (
         cations * dissolved * cation_charge**2
         + anions * dissolved * anion_charge**2
