@@ -106,3 +106,15 @@ def test_the_current_of_two_junctions_falls_as_a_cosine() -> None:
     step = metals.flux_quantum
     assert agrees(metals.two_junction_current(step / 4), 1 / sqrt(2))
     assert agrees(metals.two_junction_current(step * 0), 1)
+
+
+def test_a_level_is_found_even_if_the_search_lands_right_on_it() -> None:
+    """Halving -1 to 1 starts at 0, which is a level here, and an entry that hides one."""
+    m = use("matrices")
+    for matrix, levels in (
+        (m.diagonal(exact("-1/2"), 0, HALF), (-HALF, 0, HALF)),
+        (m.Matrix([[0, HALF], [HALF, 0]]), (-HALF, HALF)),
+    ):
+        for k, level in enumerate(levels):
+            found = m.eigenvalue(matrix, k, exact(-1), exact(1))
+            assert abs(found - level) < exact("1e-6")
