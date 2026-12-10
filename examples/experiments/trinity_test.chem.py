@@ -18,15 +18,14 @@ neutron = use("particles").neutron
 reactions = use("nuclear_reactions")
 
 # Taylor's table 1: milliseconds after the explosion, and the radius of the ball in metres.
+table = """
+0.10 11.1; 0.24 19.9; 0.38 25.4; 0.52 28.8; 0.66 31.9; 0.80 34.2; 0.94 36.3; 1.08 38.9; 1.22 41.0;
+1.36 42.8; 1.50 44.4; 1.65 46.0; 1.79 46.9; 1.93 48.7; 3.26 59.0; 3.53 61.1; 3.80 62.9; 4.07 64.3;
+4.34 65.6; 4.61 67.3; 15.0 106.5; 25.0 130.0; 34.0 145.0; 53.0 175.0; 62.0 185.0
+"""
 photographs = [
-    tuple(
-        quantity(f"{number} {unit}") for number, unit in zip(row.split(), ("ms", "m"), strict=True)
-    )
-    for row in """
-    0.10 11.1; 0.24 19.9; 0.38 25.4; 0.52 28.8; 0.66 31.9; 0.80 34.2; 0.94 36.3; 1.08 38.9;
-    1.22 41.0; 1.36 42.8; 1.50 44.4; 1.65 46.0; 1.79 46.9; 1.93 48.7; 3.26 59.0; 3.53 61.1;
-    3.80 62.9; 4.07 64.3; 4.34 65.6; 4.61 67.3; 15.0 106.5; 25.0 130.0; 34.0 145.0;
-    53.0 175.0; 62.0 185.0""".split(";")
+    (quantity(f"{time} ms"), quantity(f"{radius} m"))
+    for time, radius in (row.split() for row in table.split(";"))
 ]
 air_density, air_pressure = quantity("1.25 kg m^-3"), quantity("1 atm")  # The density Taylor used.
 kiloton = quantity("4.184 TJ")  # By convention, 1000 tonnes of TNT.
@@ -35,7 +34,8 @@ kiloton = quantity("4.184 TJ")  # By convention, 1000 tonnes of TNT.
 # far more than the bomb and its tower weighed, and he trusts it from a radius of 20 m.
 early, *late = photographs
 energies = [blast_waves.blast_energy(air_density, radius, time) for time, radius in late]
-# The best line of the known slope through their logarithms is the mean of those, as Taylor drew it.
+# Taylor drew a line with the slope of the formula through the logarithms. The best such line gives the
+# mean of the logarithms of the energies.
 blast = exp(sum(log(energy / kiloton) for energy in energies) / len(energies)) * kiloton
 
 whole = exact("24.8") * kiloton  # Light and heat rays too, as found in 2021.
@@ -73,8 +73,16 @@ def every_photograph_gives_nearly_the_same_energy():
 
 @theorem
 def taylor_found_17_kilotons():
-    """He gave 16,800 tons, by hand, with a slightly different number and a ton 1.6% larger."""
-    return abs(blast - exact("16.8") * kiloton) < kiloton
+    """He drew his line by eye, at R^5 / t^2 = 6.67e23 cm^5 s^-2, and got 7.14e20 erg.
+
+    His line gives the same energy here to 1%: he did the sum over the gas inside by hand and found
+    0.856, where it is 0.851. The best line through the points is 1.5% higher than his.
+    """
+    his_line, his_energy = quantity("6.67e13 m^5 s^-2"), quantity("71.4 TJ")
+    same_line = blast_waves.energy_number * air_density * his_line
+    return abs(same_line / his_energy - 1) < exact("0.01") and (
+        abs(blast / his_energy - 1) < exact("0.02")
+    )
 
 
 @theorem
@@ -89,8 +97,8 @@ def the_whole_energy_was_larger_because_the_ball_also_shone():
     )
 
 
-# One common way for plutonium to split. The two parts throw out electrons until they are stable, and
-# these are the atoms at the end.
+# One common way for plutonium to split. The two parts throw out electrons until they are stable,
+# and these are the atoms at the end.
 before = [isotope(Pu, 239), neutron]
 after = [isotope(Xe, 134), isotope(Ru, 102), *[neutron] * 4]
 per_split = binding.energy_released(before, after)

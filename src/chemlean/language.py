@@ -75,7 +75,7 @@ def balance(value: Reaction) -> Reaction:
 
 
 def exact(text: str | int | Fraction) -> Fraction:
-    """Write an exact number, such as `exact("18.015")`. One that is exact already stays as it is."""
+    """Write an exact number, such as `exact("18.015")`. Exact values stay as they are."""
     if isinstance(text, float):
         raise ChemError(f'write exact("{text}") with quotes, so that no digits are lost')
     if isinstance(text, bool) or not isinstance(text, str | int | Fraction):

@@ -40,13 +40,11 @@ fall_time = average(
     "11.860 11.846 11.912 11.910 11.918 11.870 11.888 11.894 11.878 11.880"
 )
 # One entry for each charge that the drop had in turn.
-rise_times = [
-    average(row)
-    for row in (
-        "80.708; 22.366 22.390 22.368; 140.565; 79.600; 34.748 34.762 34.846; 29.286 29.236; "
-        "137.308; 34.638; 22.104 22.268; 500.1; 19.704 19.668; 77.630 77.806; 42.302"
-    ).split(";")
-]
+rises = """
+80.708; 22.366 22.390 22.368; 140.565; 79.600; 34.748 34.762 34.846; 29.286 29.236; 137.308;
+34.638; 22.104 22.268; 500.1; 19.704 19.668; 77.630 77.806; 42.302
+"""
+rise_times = [average(row) for row in rises.split(";")]
 
 # Drag grows with speed. So the charge goes as the speed up plus the speed down, whatever the drop
 # weighs and whatever air is like.

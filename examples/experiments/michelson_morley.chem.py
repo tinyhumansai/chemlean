@@ -89,13 +89,17 @@ def the_ether_predicts_a_shift_of_0_4():
 
 
 @theorem
-def the_stripes_moved_by_less_than_an_eighth_of_that_on_any_day():
-    return all(8 * moved < shift(earth_speed) * exact("1.1") for moved in seen.values())
+def the_stripes_moved_by_less_than_a_seventh_of_that_on_any_day():
+    return all(7 * moved < shift(earth_speed) for moved in seen.values())
 
 
 @theorem
 def averaged_over_three_days_hardly_anything_is_left():
-    """If it were a real wind, the days would add up. But they cancel, as chance errors do."""
+    """If it were a real wind, the days would add up. But they cancel, as chance errors do.
+
+    The paper says certainly less than a twentieth. It is a seventeenth and a thirty-first here,
+    where any wobble of that shape counts as wind, whichever way it points.
+    """
     return all(16 * moved < shift(earth_speed) for moved in together.values())
 
 

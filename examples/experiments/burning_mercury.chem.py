@@ -1,9 +1,9 @@
 """Air is not an element, and nothing is lost when things burn (Lavoisier, 1789).
 
 Lavoisier kept mercury near its boiling point for twelve days, under a bell of air. Red flakes
-formed, and a part of the air was gone. Then he heated the flakes harder, and got back mercury and a gas in
-which a candle burns brightly. He called it oxygen, and so ended the theory that burning things give
-something off (Elements of Chemistry, translated by Robert Kerr, part I, chapter 3).
+formed, and a part of the air was gone. Then he heated the flakes harder, and got back mercury and
+a gas in which a candle burns brightly. He called it oxygen, and so ended the theory that burning
+things give something off (Elements of Chemistry, translated by Robert Kerr, part I, chapter 3).
 
 His balance is tested here against weights of atoms that nobody knew for another century.
 """
@@ -85,7 +85,5 @@ def not_all_the_oxygen_was_used():
 
 print(f"to make the flakes: {burn}")
 print(f"to undo it:         {undo}")
-share = float(mass(mercury) / mass(red_flakes))
-print(
-    f"mercury in the flakes: {float((mercury_back / flakes).value):.1%} measured, {share:.1%} from atoms"
-)
+weighed, from_atoms = (mercury_back / flakes).value, mass(mercury) / mass(red_flakes)
+print(f"mercury in the flakes: {float(weighed):.1%} weighed, {float(from_atoms):.1%} from atoms")

@@ -84,7 +84,7 @@ def radio_waves_have_settled_it_since():
     return agrees(radio, 1) and radio - newton / bend > 1000 * exact("0.00023")
 
 
-print(f"Newton:    {float(newton):.2f} arcseconds")
-print(f"Einstein:  {float(bend):.2f}")
+print(f"Newton:    {float(newton.value):.2f} arcseconds")
+print(f"Einstein:  {float(bend.value):.2f}")
 print(f"Sobral:    {sobral}")
 print(f"Principe:  {principe}")

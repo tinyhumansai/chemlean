@@ -23,8 +23,9 @@ ground, top = earth.radius, earth.radius + tower
 # Light keeps the number of waves it was sent with. It is the clocks beside it that differ.
 gain = curved.clock_rate(earth.pull, top) / curved.clock_rate(earth.pull, ground) - 1
 
-# Up and down were compared, which doubles the effect. The result was 0.9990(76) times 4.905e-15.
-both_ways = measured("0.9990(76)", "Pound and Snider 1965") * exact("4.905e-15")
+# Up and down were compared, which doubles the effect. The result was 0.9990 times 4.905e-15, with an
+# error of 0.0076 from counting and of up to 0.010 from everything else: 0.0126 together.
+both_ways = measured("0.9990(126)", "Pound and Snider 1965") * exact("4.905e-15")
 
 
 @theorem
@@ -34,7 +35,7 @@ def the_measured_change_is_the_one_from_curved_spacetime():
 
 @theorem
 def no_change_at_all_is_ruled_out():
-    return not agrees(both_ways, 0) and both_ways > 40 * exact("0.0076") * exact("4.905e-15")
+    return not agrees(both_ways, 0) and both_ways > 70 * exact("0.0126") * exact("4.905e-15")
 
 
 @theorem
@@ -60,7 +61,7 @@ def moving_the_source_at_under_a_micrometre_a_second_undoes_it():
     )
 
 
-print(f"change over the tower: {float(gain):.3e}")
+print(f"change over the tower: {float(gain.value):.3e}")
 print(f"measured, both ways:   {both_ways}")
-print(f"computed, both ways:   {float(2 * gain):.3e}")
+print(f"computed, both ways:   {float(2 * gain.value):.3e}")
 print(f"wavelength of the ray: {float((constants.planck * c / gamma_ray).value * 10**12):.1f} pm")
