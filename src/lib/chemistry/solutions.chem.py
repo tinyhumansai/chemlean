@@ -152,6 +152,9 @@ def _dilute_solute(solvent, molality):
         (water, quantity("1 mol/kg")),
         (benzene, quantity("0.1 mol/kg")),
         (benzene, quantity("0.25 mol/kg")),
+        (water, quantity("1.11 mol/kg")),  # the edge
+        (benzene, quantity("0.255 mol/kg")),  # the edge
+        (water, quantity("0.001 mol/kg")),
     ],
     within=exact("0.03"),
     when=_dilute_solute,
@@ -191,6 +194,8 @@ def _dilute_in_water(concentration, temperature):
         (quantity("0.1 mol/L"), quantity("273.15 K")),
         (quantity("0.5 mol/L"), quantity("310 K")),
         (quantity("1 mol/L"), quantity("298.15 K")),
+        (quantity("1.099 mol/L"), quantity("273.15 K")),  # the edge
+        (quantity("0.001 mol/L"), quantity("350 K")),
     ],
     within=exact("0.012"),
     when=_dilute_in_water,
@@ -200,7 +205,7 @@ def osmotic_pressure(concentration, temperature):
 
     This is van 't Hoff's c R T, with c per litre of solvent. Approximate: the count gives less,
     by 0.09% for 0.1 mol/L and 0.9% for 1 mol/L, and 1.0% at the edge of the range, whatever
-    the temperature, so `within` is a little over a bare margin on that.
+    the temperature, so `within` is 1.2 times that.
     """
     _not_below_zero(concentration=concentration)
     _above_zero(temperature=temperature)
@@ -327,6 +332,32 @@ def a_solute_lowers_the_vapour_pressure_by_its_share():
         and not raoult(_PURE_VAPOUR, _PURE_VAPOUR, share)
         and not raoult.applies(_PURE_VAPOUR / 2, _PURE_VAPOUR, exact("1/2"))
     )
+
+
+@theorem
+def the_count_of_arrangements_has_the_ratio_the_reductions_use():
+    """For whole numbers the ratio of the two counts is (solvents + solutes) / solvents."""
+    return all(
+        _counted_ratio(n, k) == exact(_comb(n + k, k)) / _comb(n - 1 + k, k)
+        for n, k in ((10, 3), (100, 7), (1000, 1))
+    )
+
+
+@theorem
+def solute_below_zero_and_a_solvent_fraction_above_one_are_refused():
+    """A negative molality gave a freezing rise, and a fraction over one passed Raoult's range."""
+    refused = 0
+    for ask in (
+        lambda: freezing_constant(water) * 1 and freezing_drop.formula(water, quantity("-1 mol/kg")),
+        lambda: osmotic_pressure.formula(quantity("1 mol/L"), quantity("-300 K")),
+        lambda: solubility(quantity("0"), 1, 1),
+        lambda: activity_coefficient(quantity("-0.001 mol/kg"), 1, 1),
+    ):
+        try:
+            ask()
+        except ChemError as error:
+            refused += "below zero" in str(error) or "above zero" in str(error)
+    return refused == 4 and not raoult.applies(_PURE_VAPOUR, _PURE_VAPOUR, exact("11/10"))
 
 
 @theorem
