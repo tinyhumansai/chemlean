@@ -1,0 +1,193 @@
+"""Nuclei that meet: fusion in stars, fission in reactors, and neutrons slowing down."""
+
+from chemlean import *
+
+_binding = use("binding")
+_constants = use("constants")
+_boltzmann, _c = _constants.boltzmann, _constants.speed_of_light
+_hbar = _constants.reduced_planck
+_interactions = use("interactions")
+_isotopes = use("isotopes")
+_particles = use("particles")
+_tunnelling = use("alpha_tunnelling")
+
+
+def energy_freed(before, after):
+    """The energy a reaction gives off, or takes in if it is negative.
+
+    Each side is a list of isotopes, neutrons, and other particles, with the same electrons.
+    """
+    return _binding.energy_released(before, after)
+
+
+@law
+def nucleons_are_kept(before, after):
+    """Protons and neutrons together are never lost, and nor is charge. Use isotopes only."""
+    return all(
+        sum(getattr(i, number) for i in before) == sum(getattr(i, number) for i in after)
+        for number in ("mass_number", "protons")
+    )
+
+
+def threshold(beam, target, after):
+    """The least energy of motion that starts a reaction which takes in energy.
+
+    It is more than the energy taken in, because the products cannot all stand still.
+    """
+    missing = -energy_freed([beam, target], after)
+    if not missing > 0 * missing:
+        raise ChemError("this reaction gives off energy, so it has no threshold")
+    total = beam.mass + target.mass + sum(x.mass for x in after)
+    return missing * total / (2 * target.mass)
+
+
+def reduced_mass(a, b):
+    """The mass that matters when two bodies move about each other."""
+    return a.mass * b.mass / (a.mass + b.mass)
+
+
+def gamow_energy(a, b):
+    """The energy scale of the repulsion between two nuclei.
+
+    Nuclei that start far apart tunnel together with a chance near e^-sqrt(this / energy).
+    """
+    strength = pi * _constants.fine_structure * a.protons * b.protons
+    return 2 * reduced_mass(a, b) * _c**2 * strength**2
+
+
+def burning_energy(a, b, temperature):
+    """The energy at which most fusion happens in a hot gas (the Gamow peak).
+
+    Few nuclei are much faster than average, and slow ones cannot tunnel. The product of the
+    two chances peaks in between.
+    """
+    heat = _boltzmann * temperature
+    return _cube_root(gamow_energy(a, b) / (4 * heat)) * heat
+
+
+def _cube_root(x):
+    return exp(log(x) / 3)
+
+
+def slowing_per_hit(mass_number):
+    """How much the logarithm of a neutron's energy falls, on average, with each collision."""
+    if mass_number == 1:
+        return exact(1)
+    a = mass_number
+    return 1 + exact((a - 1) ** 2) / (2 * a) * log(exact(a - 1) / (a + 1))
+
+
+def hits_to_slow(mass_number, fast, slow):
+    """How many collisions with nuclei of one kind bring a neutron down to a lower energy."""
+    return log(fast / slow) / slowing_per_hit(mass_number)
+
+
+def neutrons_after(generations, factor):
+    """How many neutrons one neutron becomes, if each gives rise to `factor` others."""
+    return factor**generations
+
+
+_MEV = quantity("1 MeV")
+_proton_atom, _deuterium = _isotopes.isotope(H, 1), _isotopes.isotope(H, 2)
+_tritium, _helium_3 = _isotopes.isotope(H, 3), _isotopes.isotope(He, 3)
+_helium = _isotopes.isotope(He, 4)
+_sun_core = quantity("15.7 MK")
+
+
+@theorem
+def the_sun_frees_26_7_megaelectronvolts_for_each_helium():
+    """The steps of the proton-proton chain add up to four hydrogen atoms making one helium.
+
+    The first step is counted with neutral atoms, so it includes the positron finding an
+    electron. It and the second each happen twice.
+    """
+    first = energy_freed([_proton_atom] * 2, [_deuterium])
+    second = energy_freed([_deuterium, _proton_atom], [_helium_3])
+    third = energy_freed([_helium_3] * 2, [_helium, _proton_atom, _proton_atom])
+    whole = energy_freed([_proton_atom] * 4, [_helium])
+    return agrees(2 * first + 2 * second + third, whole) and abs(
+        whole - 26 * _MEV - quantity("731 keV")
+    ) < quantity("1 keV")
+
+
+@theorem
+def carbon_helps_hydrogen_burn_and_comes_back():
+    """The carbon-nitrogen-oxygen cycle frees the same energy, because it ends where it began."""
+    carbon, n13, c13 = (_isotopes.isotope(*x) for x in ((C, 12), (N, 13), (C, 13)))
+    n14, o15, n15 = (_isotopes.isotope(*x) for x in ((N, 14), (O, 15), (N, 15)))
+    p = _proton_atom
+    steps = [
+        ([carbon, p], [n13]),
+        ([n13], [c13]),
+        ([c13, p], [n14]),
+        ([n14, p], [o15]),
+        ([o15], [n15]),
+        ([n15, p], [carbon, _helium]),
+    ]
+    freed = [energy_freed(*step) for step in steps]
+    return all(x > 0 * _MEV for x in freed) and agrees(sum(freed), energy_freed([p] * 4, [_helium]))
+
+
+@theorem
+def three_heliums_just_make_carbon():
+    """Beryllium-8 falls apart, so three must meet almost at once. This frees 7.27 MeV."""
+    beryllium, carbon = _isotopes.isotope(Be, 8), _isotopes.isotope(C, 12)
+    falls_apart = energy_freed([beryllium], [_helium] * 2)
+    made = energy_freed([_helium] * 3, [carbon])
+    return falls_apart > 0 * _MEV and abs(made - quantity("7.275 MeV")) < quantity("0.001 MeV")
+
+
+@theorem
+def the_sun_is_too_cold_to_fuse_without_tunnelling():
+    """Protons would need 1 MeV or so to touch, and have about 1 keV. Most fusion is near 6 keV."""
+    typical = _boltzmann * _sun_core
+    touching = _tunnelling.coulomb_barrier(1, 1, quantity("1.7 fm"))
+    peak = burning_energy(_proton_atom, _proton_atom, _sun_core)
+    return touching > 500 * typical and quantity("5.8 keV") < peak < quantity("6.2 keV")
+
+
+@theorem
+def the_peak_is_where_the_two_chances_balance():
+    """At the peak, the slope of the exponent E / kT + sqrt(G / E) is zero."""
+    calculus = use("calculus")
+    heat = _boltzmann * _sun_core
+    scale = gamow_energy(_proton_atom, _proton_atom)
+    peak = burning_energy(_proton_atom, _proton_atom, _sun_core)
+
+    def exponent(energy):
+        return energy * (1 / heat) + calculus.root(scale / energy)
+
+    return agrees(calculus.slope(exponent, peak) * heat, 0)
+
+
+@theorem
+def breaking_deuterium_takes_2_2_megaelectronvolts():
+    """A photon of this energy can split it into a proton and a neutron."""
+    taken = -energy_freed([_deuterium], [_proton_atom, _particles.neutron])
+    return abs(taken - quantity("2.2246 MeV")) < quantity("0.0002 MeV")
+
+
+@theorem
+def rutherford_needed_fast_alphas_to_change_nitrogen():
+    """The first nucleus changed on purpose, in 1919: alpha + N-14 -> O-17 + p, from 1.53 MeV."""
+    nitrogen, oxygen = _isotopes.isotope(N, 14), _isotopes.isotope(O, 17)
+    after = [oxygen, _proton_atom]
+    least = threshold(_helium, nitrogen, after)
+    return nucleons_are_kept([_helium, nitrogen], after) and abs(
+        least - quantity("1.533 MeV")
+    ) < quantity("0.002 MeV")
+
+
+@theorem
+def water_slows_neutrons_in_18_hits_and_carbon_in_115():
+    """From 2 MeV, as in fission, to 0.025 eV, as in a gas at room temperature."""
+    fast, slow = 2 * _MEV, quantity("0.025 eV")
+    hydrogen, carbon = (hits_to_slow(a, fast, slow) for a in (1, 12))
+    return 18 < hydrogen < 19 and 115 < carbon < 116
+
+
+@theorem
+def a_chain_reaction_turns_on_one_number():
+    """Just above 1 it grows without limit, just below it dies out."""
+    up, down = exact("1.01"), exact("0.99")
+    return neutrons_after(1000, up) > 20_000 and neutrons_after(1000, down) < exact("0.0001")

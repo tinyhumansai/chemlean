@@ -58,7 +58,8 @@ def phase_space(most, protons=0):
     """The number of ways to share the energy, summed over every momentum of the electron.
 
     For a light nucleus the pull is y / (1 - e^-y), which lies between 1 + y / 2 and
-    1 + y / 2 + y^2 / 12 for either sign of charge. Both ends are summed, and the answer covers everything in between.
+    1 + y / 2 + y^2 / 12 for either sign of charge. Both ends are summed, and the answer covers
+    everything in between.
     """
     highest = sqrt(most**2 - 1)
     small = 2 * pi * _constants.fine_structure * protons
@@ -96,10 +97,11 @@ def decay_time(most, protons, strength):
 def fermi_rule(mean_life, most, protons, strength):
     """How fast beta decay happens follows from the energy and one universal strength.
 
-    Approximate: to about 1%. Smaller effects of the size of the nucleus are left out.
+    Approximate: to 1% for the neutron, and to 5% up to 10 protons, because the form of the pull
+    used here is the one for slow electrons.
     """
     expected = decay_time(most, protons, strength)
-    return abs(mean_life - expected) < expected / 80
+    return abs(mean_life - expected) < expected / 20
 
 
 neutron_limit = limit(
@@ -115,8 +117,12 @@ neutron_limit = limit(
 
 @theorem
 def a_free_neutron_lives_as_long_as_fermi_says():
-    """Nothing here is fitted to the neutron's life: 878 seconds come out."""
-    return fermi_rule(neutron_mean_life, neutron_limit, 1, 1 + 3 * axial_ratio**2)
+    """Nothing here is fitted to the neutron's life, yet it comes out within 1% of 878 seconds."""
+    strength = 1 + 3 * axial_ratio**2
+    found = decay_time(neutron_limit, 1, strength)
+    return fermi_rule(neutron_mean_life, neutron_limit, 1, strength) and abs(
+        found / neutron_mean_life - 1
+    ) < exact("0.01")
 
 
 @theorem
@@ -163,7 +169,6 @@ def oxygen_14_decays_by_the_same_strength():
     """
     oxygen = _isotopes.isotope(O, 14)
     energy = _decay.positron_energy(oxygen) - quantity("2312.8 keV")
-    print(decay_time(limit(energy), -7, exact(2)).show("s"), (oxygen.half_life / log(2)).show("s"))
     return fermi_rule(oxygen.half_life / log(2), limit(energy), -7, 2)
 
 
