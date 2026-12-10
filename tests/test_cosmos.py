@@ -205,3 +205,11 @@ def test_a_negative_deviation_is_judged_by_its_size() -> None:
     assert not o.perfect_blackbody(-peak / 100, peak)
     with pytest.raises(ChemError, match="the peak must be above zero"):
         o.perfect_blackbody(peak / 20000, -peak)
+
+
+def test_the_sample_of_galaxies_keeps_the_one_that_fits_worst() -> None:
+    """F574-1, 1.85 times too heavy, was once left out of the list without a reason."""
+    galaxies = use("galaxies")
+    names = [name for name, *_ in galaxies._GALAXIES]
+    assert "F574-1" in names
+    assert len(names) == 9
