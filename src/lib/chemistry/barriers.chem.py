@@ -1,0 +1,560 @@
+"""Rates from the top of a barrier: how fast reactions cross it, and what slows them.
+
+Eyring counts the molecules at the top of a barrier and how fast they roll over it. A heavy
+isotope has less zero-point energy to lose on the way up, so it reacts more slowly. Reactions in
+steps run at the pace of the slowest, and the fastest are limited only by how fast molecules find
+each other (Smoluchowski). `kinetics` has the Arrhenius equation that these refine, and
+`statistical_mechanics` the counting that they use.
+"""
+
+from chemlean import *
+
+_constants = use("constants")
+_R, _k, _h = _constants.gas_constant, _constants.boltzmann, _constants.planck
+_c, _avogadro = _constants.speed_of_light, _constants.avogadro
+_kinetics = use("kinetics")
+_statistical = use("statistical_mechanics")
+_diffusion = use("diffusion")
+_isotopes = use("isotopes")
+_simulation = use("simulation")
+
+_STANDARD = quantity("1 mol/L")
+
+
+def barrier_energy(enthalpy, entropy, temperature):
+    """The free energy of the barrier per mole, from its enthalpy and entropy."""
+    return enthalpy - temperature * entropy
+
+
+def eyring_constant(barrier, temperature, molecularity=1):
+    """The rate constant for crossing a barrier of this free energy (Eyring).
+
+    Molecules at the top roll over at kT/h each second. `molecularity` is how many molecules
+    meet to climb it, and sets the unit: per second for one, litre per mole per second for two.
+    """
+    scale = _k * temperature / _h * _STANDARD ** (1 - molecularity)
+    return scale * exp(-barrier / (_R * temperature))
+
+
+def eyring_fit(cold, cold_constant, hot, hot_constant, molecularity=1):
+    """The enthalpy and entropy of a barrier, from rate constants at two temperatures."""
+    slope = log(hot_constant * cold / (cold_constant * hot)) / (1 / cold - 1 / hot)
+    scaled = cold_constant * _STANDARD ** (molecularity - 1)
+    barrier = -_R * cold * log(scaled * _h / (_k * cold))
+    return _R * slope, (_R * slope - barrier) / cold
+
+
+def _rare(rate, enthalpy, entropy, temperature, molecularity):
+    """The barrier is over ten times the thermal energy, so few molecules are at the top."""
+    return barrier_energy(enthalpy, entropy, temperature) > 10 * _R * temperature
+
+
+@law(when=_rare)
+def eyring(rate, enthalpy, entropy, temperature, molecularity):
+    """Molecules at the top of a barrier are in balance with those below, and cross at kT/h.
+
+    Approximate: to a third, for reactions that cross once and do not tunnel. The standard
+    concentration is 1 mol/L, so `entropy` is the entropy of activation at that standard state.
+    Between the ends that fix its enthalpy and entropy, the hydrogen iodide data lie 10 to 24%
+    below this form (see the theorem below). A third is wider than that, and it is a limit on
+    how far a transmission coefficient of one can be wrong, not a fit: a factor of two fails.
+    """
+    barrier = barrier_energy(enthalpy, entropy, temperature)
+    expected = eyring_constant(barrier, temperature, molecularity)
+    return abs(rate - expected) < expected / 3
+
+
+@law
+def arrhenius_from_eyring(arrhenius_energy, enthalpy, temperature):
+    """The Arrhenius energy is the enthalpy of the barrier plus RT, in concentration units.
+
+    This is an identity of the algebra, not a finding about nature: put k = (kT/h) exp(-dG/RT)
+    into Ea = RT^2 d ln k / dT, and the T in front of the exponential adds one RT to dH. It
+    holds for any molecularity when dH is taken with a concentration standard state (with
+    a pressure standard state a gas reaction gains one RT for each molecule that meets).
+    Between two temperatures, `temperature` is the one where the slopes of ln k and ln(k/T)
+    meet: T1 T2 ln(T2/T1) / (T2 - T1).
+    """
+    return agrees(arrhenius_energy, enthalpy + _R * temperature)
+
+
+# Hydrogen iodide coming apart, 2 HI -> H2 + I2: OpenStax, Chemistry 2e, example 12.13,
+# https://openstax.org/books/chemistry-2e/pages/12-5-collision-theory (opened; the table gives
+# three digits and no error, so one unit in the last digit is assumed). The temperatures are
+# those set in the experiment and are taken as exact.
+_HI = "OpenStax, Chemistry 2e, example 12.13, https://openstax.org/books/chemistry-2e/pages/12-5-collision-theory"
+_iodide = {
+    quantity("555 K"): measured("3.52(1)e-7 L/mol/s", _HI),
+    quantity("575 K"): measured("1.22(1)e-6 L/mol/s", _HI),
+    quantity("645 K"): measured("8.59(1)e-5 L/mol/s", _HI),
+    quantity("700 K"): measured("1.16(1)e-3 L/mol/s", _HI),
+    quantity("781 K"): measured("3.95(1)e-2 L/mol/s", _HI),
+}
+_cold, _hot = min(_iodide), max(_iodide)
+_enthalpy, _entropy = eyring_fit(_cold, _iodide[_cold], _hot, _iodide[_hot], 2)
+
+
+@theorem
+def the_middle_rates_of_hydrogen_iodide_are_10_to_24_percent_under_the_eyring_form():
+    """The ends give the barrier; the formula is 16, 10 and 24% above the three rates between.
+
+    Only the size of each gap is compared, taken from the middle of each bound: the bounds
+    themselves do not decide it (see below), so this is not a proof that the form holds.
+
+    The ends fix both numbers, so only the middle tests the form. Its gaps are real: a
+    straight line of ln(k/T) against 1/T through the ends passes above the middle points. The
+    data may curve (the enthalpy of the barrier changes with temperature) or scatter; one
+    table cannot say which. The enthalpy found, 180 kJ/mol, is a fit and not an independent value.
+
+    The bounds on the middle rates and on the fitted barrier are not independent (the barrier
+    comes from the ends), and interval arithmetic cannot know that: it gives the first gap as 16%
+    plus or minus 19, and the law cannot be asked at 700 K at all, since its bounds overlap
+    with the formula's. So the gaps are taken from the middle of each bound, as a size.
+    """
+    enthalpy, entropy = _simulation.middle(_enthalpy), _simulation.middle(_entropy)
+
+    def gap(t):
+        barrier = barrier_energy(enthalpy, entropy, t)
+        return eyring_constant(barrier, t, 2) / _simulation.middle(_iodide[t]) - 1
+
+    return all(
+        eyring(_simulation.middle(_iodide[t]), enthalpy, entropy, t, 2)
+        and exact("0.05") < gap(t) < exact("0.25")
+        for t in _iodide
+        if _cold < t < _hot
+    ) and abs(_enthalpy - quantity("180 kJ/mol")) < quantity("1 kJ/mol")
+
+
+@theorem
+def a_rate_ten_times_too_fast_is_refused_and_a_low_barrier_is_outside_the_range():
+    """A barrier of 2 kJ/mol is under one thermal energy: nothing waits at the top."""
+    t, low = quantity("645 K"), quantity("2 kJ/mol")
+    nothing = quantity("0 J/mol/K")
+    return (
+        not eyring(10 * _iodide[t], _enthalpy, _entropy, t, 2)
+        and not eyring(2 * _iodide[t], _enthalpy, _entropy, t, 2)
+        and not eyring.applies(quantity("1e12 s^-1"), low, nothing, quantity("300 K"), 1)
+        and eyring.applies(_iodide[t], _enthalpy, _entropy, t, 2)
+    )
+
+
+@theorem
+def the_two_slopes_of_hydrogen_iodide_differ_by_rt():
+    """Arrhenius uses ln k and Eyring ln(k/T), both against 1/T, between the ends.
+
+    The two differ by R T1 T2 ln(T2/T1) / (T2 - T1), which is R times 655 K here.
+    """
+    energy = _kinetics.activation_energy(_cold, _iodide[_cold], _hot, _iodide[_hot])
+    meeting = _cold * _hot * log(_hot / _cold) / (_hot - _cold)
+    return (
+        arrhenius_from_eyring(energy, _enthalpy, meeting)
+        and quantity("650 K") < meeting < quantity("660 K")
+        and not arrhenius_from_eyring(energy, _enthalpy + 2 * _R * meeting, meeting)
+        and not arrhenius_from_eyring(energy, _enthalpy, 3 * meeting)
+    )
+
+
+# Swings of a bond with a light and a heavy hydrogen: omega_e in cm^-1, from NIST CCCBDB,
+# "Experimental Diatomic Data", https://cccbdb.nist.gov/expdiatomicsx.asp (H2 4401.213, D2 3115.5,
+# HCl 2990.925, DCl 2145.133, CH 2860.751). CD, 2101.05, is from Zachwieja et al. 2012, in
+# Table 2 of https://arxiv.org/abs/1501.01141. The tables give no error: one unit in the last
+# digit is assumed. (The NIST page is that of CCCBDB, which lists them as experimental data.)
+_NIST = "NIST CCCBDB, Experimental Diatomic Data, https://cccbdb.nist.gov/expdiatomicsx.asp"
+_CD = "Zachwieja et al. 2012, Table 2, https://arxiv.org/abs/1501.01141"
+
+
+def joined_mass(first, second):
+    """The mass that a bond swings with, when one end moves against the other."""
+    return first * second / (first + second)
+
+
+def zero_point_energy(wavenumber):
+    """The energy per mole that a bond keeps at absolute zero: half a quantum of its swing."""
+    return _avogadro * _h * _c * wavenumber / 2
+
+
+def isotope_ceiling(light, heavy, temperature):
+    """How much faster the light isotope reacts, if the whole bond is loose at the top."""
+    gap = (zero_point_energy(light) - zero_point_energy(heavy)) / _avogadro
+    return 1 / _statistical.boltzmann_ratio(gap, temperature)
+
+
+@law
+def heavier_swings_slower(light, heavy, light_mass, heavy_mass):
+    """The same bond swings at a wavenumber that goes as one over the root of its mass.
+
+    The electrons, and so the spring, are alike. Approximate: to 0.1%. The split between
+    electrons and nuclei is not exact, and the electrons follow a nucleus a little: the
+    error is of the order of the electron mass over the proton mass, 0.054%. The measured
+    gaps are 0.07% (H2 and D2), 0.03% (CH and CD) and 0.002% (HCl and DCl). Using the mass
+    instead of its root is off by tens of percent.
+    """
+    return abs(heavy - light * sqrt(light_mass / heavy_mass)) < light / 1000
+
+
+@law
+def kinetic_isotope_ceiling(observed, light, heavy, temperature):
+    """The light isotope reacts faster than the heavy one by at most exp(gap / RT).
+
+    The gap is the zero-point energy of the bond that breaks, taken as half a quantum of the
+    swing of the diatomic CH and CD (the anharmonic term, 1% of it, is left out). The ratio is
+    that when the bond is wholly loose at the top. Tunnelling, which this does not count, can
+    exceed it, and a bond in a bigger molecule swings at a slightly different wavenumber.
+    """
+    return observed < isotope_ceiling(light, heavy, temperature)
+
+
+_h1, _d = _isotopes.isotope(H, 1).mass, _isotopes.isotope(H, 2).mass
+_c12, _cl = _isotopes.isotope(C, 12).mass, _isotopes.isotope(Cl, 35).mass
+_ch, _cd = measured("2860.751(1) cm^-1", _NIST), measured("2101.05(1) cm^-1", _CD)
+
+
+@theorem
+def heavy_isotopes_swing_as_the_root_of_the_mass():
+    """H2 and D2, HCl and DCl, and CH and CD, all measured."""
+    swings = [
+        ("4401.213", "3115.5", joined_mass(_h1, _h1), joined_mass(_d, _d)),
+        ("2990.925", "2145.133", joined_mass(_h1, _cl), joined_mass(_d, _cl)),
+    ]
+    return (
+        all(
+            heavier_swings_slower(
+                measured(a + "(1) cm^-1", _NIST),
+                measured(b + "(1) cm^-1", _NIST),
+                x,
+                y,
+            )
+            for a, b, x, y in swings
+        )
+        and heavier_swings_slower(_ch, _cd, joined_mass(_c12, _h1), joined_mass(_c12, _d))
+        and not heavier_swings_slower(_ch, _cd, _c12 * _h1, _c12 * _d)
+    )
+
+
+_room, _warm, _ice = quantity("298.15 K"), quantity("313.15 K"), quantity("273.15 K")
+
+
+# Hydrogen against deuterium, as kH/kD, from https://en.wikipedia.org/wiki/Kinetic_isotope_effect
+# (opened). The page gives two digits for the first, three for the others, and no error: one unit
+# in the last digit is assumed.
+# - 4.86: "PhCH3 brominates 4.86x faster than PhCD3", with N-bromosuccinimide. No temperature.
+# - 5.56: bromine and sodium hydroxide on a ketone. No temperature.
+# - 3.2: "a hydrogen KIE of 3.2 at the leaving hydrogen" of 2-phenylethyltrimethylammonium with
+#   ethoxide in ethanol, at 40 C.
+# - 25: deprotonation of nitropropane by a hindered pyridine base, "a reported KIE of 25 at 25 C".
+_KIE = "Wikipedia, Kinetic isotope effect, https://en.wikipedia.org/wiki/Kinetic_isotope_effect"
+_toluene, _ketone = measured("4.86(1)", _KIE), measured("5.56(1)", _KIE)
+_elimination, _nitropropane = measured("3.2(1)", _KIE), measured("25(1)", _KIE)
+
+
+@theorem
+def an_elimination_at_forty_degrees_is_under_the_ceiling_of_its_temperature():
+    """The 2-phenylethylammonium elimination at 40 C gives 3.2, under a ceiling of 5.7.
+
+    The ceiling uses the CH and CD swings, and a wrong gap (no isotope effect) refuses it.
+    """
+    return (
+        kinetic_isotope_ceiling(_elimination, _ch, _cd, _warm)
+        and quantity("5.6") < isotope_ceiling(_ch, _cd, _warm) < quantity("5.9")
+        and not kinetic_isotope_ceiling(_elimination, _ch, _ch, _warm)
+    )
+
+
+@theorem
+def two_isotope_effects_without_a_temperature_set_only_a_limit_on_it():
+    """For 4.86 and 5.56 the source gives no temperature, so there is nothing to test.
+
+    The ceiling falls as it gets warmer. 5.56 is under it at 25 C, and over it at 50 C, so
+    the value is consistent with the ceiling only for a run colder than about 45 C. That is
+    all this says: it does not show that the ceiling holds.
+    """
+    hot = quantity("323.15 K")
+    return (
+        kinetic_isotope_ceiling(_ketone, _ch, _cd, _room)
+        and kinetic_isotope_ceiling(_toluene, _ch, _cd, _room)
+        and not kinetic_isotope_ceiling(_ketone, _ch, _cd, hot)
+        and kinetic_isotope_ceiling(_toluene, _ch, _cd, hot)
+    )
+
+
+@theorem
+def a_proton_that_tunnels_goes_past_the_ceiling():
+    """Nitropropane at 25 C gives 25, four times the ceiling: the proton tunnels.
+
+    Wikipedia, in the same place, says that this is a case of proton tunnelling.
+    """
+    return not kinetic_isotope_ceiling(_nitropropane, _ch, _cd, _room) and (
+        _nitropropane > 3 * isotope_ceiling(_ch, _cd, _room)
+    )
+
+
+def meeting_rate(rate_a, rate_b, radius_a, radius_b):
+    """How often, per mole and litre, molecules that spread at these rates come within reach.
+
+    `rate_a` and `rate_b` are their diffusion coefficients, and the radii add up to how close
+    they must come (Smoluchowski).
+    """
+    return 4 * pi * (rate_a + rate_b) * (radius_a + radius_b) * _avogadro
+
+
+def _unattracted(rate, rate_a, rate_b, radius_a, radius_b, charge_a, charge_b):
+    """At least one of the two is uncharged, so nothing pulls them together or pushes them apart."""
+    return charge_a * charge_b == 0
+
+
+@law(when=_unattracted)
+def diffusion_limit(rate, rate_a, rate_b, radius_a, radius_b, charge_a, charge_b):
+    """Molecules that react at every meeting go as fast as they can find each other.
+
+    Approximate: to a factor of three, for molecules in a liquid that are much bigger than its own.
+
+    The width is what the inputs allow: a factor of two cannot be told apart from the measured
+    hydroxyl pair with their bounds, and three can. The sum of the radii and the diffusion
+    coefficients are known to the digits that Buxton gives (the electron radius is a range, 2.5
+    to 3.0, and the hydroxyl coefficient is 2.0 to 2.3 in other studies), and with those bounds
+    the meeting rate is itself uncertain by up to 30%. A tighter claim cannot be tested. The two
+    measured cases below are 0.72 (two hydroxyls) and 1.06 (an electron and a hydroxyl) of the
+    limit. The hydroxyl pair is 28% short, which is as large as the bounds, and its cause is not
+    settled here: the usual reading is that not every meeting reacts. A rate ten times higher
+    or lower is refused.
+    """
+    expected = meeting_rate(rate_a, rate_b, radius_a, radius_b)
+    return expected / 3 < rate < expected * 3
+
+
+# Buxton et al., J. Phys. Chem. Ref. Data 17, 513 (1988), https://srd.nist.gov/jpcrdreprint/1.555805.pdf.
+# Table 1: radius of OH 2.2e-8 cm, of the hydrated electron 2.98e-8 cm; diffusion coefficient of OH
+# 2.3e-5 cm^2/s, of the hydrated electron 4.90e-5 cm^2/s. Table 2, in water: OH + OH -> H2O2 at
+# 2k = 1.1e10 L/mol/s, and e_aq + OH -> OH- at 3.0e10 L/mol/s.
+# Each is the first value of its row in Table 1. The paper gives them to the digits shown and no
+# error, so one unit in the last digit is assumed. Table 2 gives the rate constants to two digits.
+_BUXTON = "Buxton et al., J. Phys. Chem. Ref. Data 17, 513 (1988), Tables 1 and 2, https://srd.nist.gov/jpcrdreprint/1.555805.pdf"
+_d_oh, _d_e = measured("2.3(1)e-5 cm^2/s", _BUXTON), measured("4.90(1)e-5 cm^2/s", _BUXTON)
+_r_oh, _r_e = measured("2.2(1)e-8 cm", _BUXTON), measured("2.98(1)e-8 cm", _BUXTON)
+_k_oh_oh = measured("1.1(1)e10 L/mol/s", _BUXTON)  # 2k, for the loss of OH
+_k_e_oh = measured("3.0(1)e10 L/mol/s", _BUXTON)
+
+
+@theorem
+def hydroxyl_radicals_react_at_the_diffusion_limit_and_ten_times_that_is_refused():
+    """For two hydroxyls, the rate of loss, 2k, is 1.1e10 and the rate of meeting 1.5e10.
+
+    That is 28% short of the limit. Only that size is compared, from the middles of the bounds,
+    which are wide: the bounds cannot tell the rate from the limit itself.
+    """
+    both = (_d_oh, _d_oh, _r_oh, _r_oh)
+    limit = meeting_rate(*both)
+    return (
+        diffusion_limit(_k_oh_oh, *both, 0, 0)
+        and not diffusion_limit(10 * _k_oh_oh, *both, 0, 0)
+        and not diffusion_limit(_k_oh_oh / 10, *both, 0, 0)
+        and quantity("1.5e10 L/mol/s") < _simulation.middle(limit) < quantity("1.56e10 L/mol/s")
+    )
+
+
+@theorem
+def a_hydrated_electron_finds_a_hydroxyl_as_fast_as_diffusion_allows():
+    """The electron and the hydroxyl give 3.0e10 against a meeting rate of 2.8e10: 6% above.
+
+    A rate above the limit is not a contradiction here: the electron is not a ball of radius
+    2.98e-8 cm, and it can react from further away (Buxton gives its radius as 2.5 to 3.0
+    and no reaction radius). The 6% is the size from the middles of the bounds, which are wide
+    (the bounds of the two rates overlap); only the size is compared. Pairs that pull on each
+    other leave the range, which is for pairs where one is neutral.
+    """
+    args = (_d_e, _d_oh, _r_e, _r_oh)
+    return (
+        diffusion_limit(_k_e_oh, *args, -1, 0)
+        and quantity("2.8e10 L/mol/s")
+        < _simulation.middle(meeting_rate(*args))
+        < quantity("2.85e10 L/mol/s")
+        and not diffusion_limit(4 * _k_e_oh, *args, -1, 0)
+        and not diffusion_limit(_k_e_oh / 4, *args, -1, 0)
+        and not diffusion_limit.applies(_k_e_oh, *args, -1, 1)
+    )
+
+
+# Water at 25 C is "about 0.89 mPa s", https://en.wikipedia.org/wiki/Viscosity, to two digits.
+_water = measured("0.89(1) mPa s", "Wikipedia, Viscosity: about 0.89 mPa s at 25 C")
+
+
+def stokes_einstein(radius, temperature, viscosity):
+    """How fast a ball spreads in a liquid, from the drag on it (see `diffusion`)."""
+    return _diffusion.spread_rate(temperature, _diffusion.friction(viscosity, radius))
+
+
+@theorem
+def balls_meet_at_two_rt_over_three_viscosity_times_a_plus_b_squared_over_ab():
+    """For balls of one size this is 8RT/3 viscosity, whatever the size."""
+    small, big = quantity("0.2 nm"), quantity("2 nm")
+    spreads = {r: stokes_einstein(r, _room, _water) for r in (small, big)}
+
+    def meet(a, b):
+        return meeting_rate(spreads[a], spreads[b], a, b)
+
+    unit = 2 * _R * _room / (3 * _water)
+    return (
+        agrees(meet(small, big), unit * (small + big) ** 2 / (small * big))
+        and agrees(meet(small, small), 4 * unit)
+        and agrees(meet(big, big), 4 * unit)
+        and quantity("7e9 L/mol/s") < 4 * unit < quantity("7.8e9 L/mol/s")
+    )
+
+
+@theorem
+def stokes_and_einstein_are_too_slow_for_a_small_radical():
+    """For hydroxyl, drag on a ball gives about half of the measured spread.
+
+    The size is 48%, from the middles of the bounds, and only the size is compared: the bounds
+    decide that the spread is less, and not by how much.
+    With it the meeting rate is 7.4e9, against the measured loss of hydroxyl, 1.1e10; the bounds
+    do not separate the two, so that is not claimed.
+    """
+    spread = stokes_einstein(_r_oh, _room, _water)
+    return spread < _d_oh and exact("0.4") < _simulation.middle(spread / _d_oh) < exact("0.55")
+
+
+def _near(x):
+    """A number rounded to 1e-20, which keeps the fractions of a long run short."""
+    return exact(round(x * 10**20)) / 10**20
+
+
+def _step(state, flows, size):
+    """One step of Runge and Kutta, for amounts that move as `flows` says."""
+
+    def slope(at):
+        return [sum(rate * at[i] for i, rate in row) for row in flows]
+
+    def shift(by, k):
+        return [a + b * by for a, b in zip(state, k, strict=True)]
+
+    k1 = slope(state)
+    k2 = slope(shift(size / 2, k1))
+    k3 = slope(shift(size / 2, k2))
+    k4 = slope(shift(size, k3))
+    return [
+        _near(a + size * (b + 2 * c + 2 * d + e) / 6)
+        for a, b, c, d, e in zip(state, k1, k2, k3, k4, strict=True)
+    ]
+
+
+def _let_the_intermediate_come_and_go(first, back, second, time):
+    """Follow a reactant, an intermediate that it makes and unmakes, and the product.
+
+    Nothing is said of the intermediate staying small. Each step is a quarter of the time that
+    the intermediate lives for, and the answer is the share that has become product.
+    """
+    a, b, c = (first * time).value, (back * time).value, (second * time).value
+    steps = int(4 * max(a, b + c)) + 1
+    flows = [[(0, -a), (1, b)], [(0, a), (1, -b - c)], [(1, c)]]
+    state = [exact(1), exact(0), exact(0)]
+    for _ in range(steps):
+        state = _step(state, flows, exact(1) / steps)
+    return state[2]
+
+
+def _steady(first, back, second, time):
+    """The intermediate goes 50 times as fast as it comes, and the time is 200 times its life."""
+    return 50 * first <= back + second and time * (back + second) >= 200
+
+
+@reduction(
+    of=_let_the_intermediate_come_and_go,
+    tried=[
+        (quantity("0.5 s^-1"), quantity("20 s^-1"), quantity("30 s^-1"), quantity("5 s")),
+        (quantity("0.1 s^-1"), quantity("3 s^-1"), quantity("2 s^-1"), quantity("60 s")),
+        (quantity("1 s^-1"), quantity("60 s^-1"), quantity("20 s^-1"), quantity("3 s")),
+    ],
+    within=exact("0.03"),
+    when=_steady,
+)
+def steady_state_product(first, back, second, time):
+    """The share that has become product after a time, if the intermediate is at steady state.
+
+    Bodenstein: the intermediate is made as fast as it goes, so it is a fixed share of what is
+    left, and the reactant fades at `first * second / (back + second)` each second.
+
+    At the edge of the range the formula is 2.5% off (it is the share of the first rate over the
+    sum of the other two that the steady state leaves out), so `within` is that and a little more.
+    The steps are of a quarter of the intermediate's life, and the answer stays the same to 1e-12
+    when they are halved or quartered; the bounds of the quantities do not cover them.
+    """
+    return 1 - exp(-first * second / (back + second) * time)
+
+
+def _let_two_steps_follow_each_other(first, second, time):
+    """Follow a reactant through one intermediate to the product, each step going one way."""
+    return _let_the_intermediate_come_and_go(first, 0 * first, second, time)
+
+
+def _one_is_far_slower(first, second, time):
+    """One step is 50 times slower than the other, and the time is 100 times what that takes."""
+    return 50 * min(first, second) <= max(first, second) and time * max(first, second) >= 100
+
+
+@reduction(
+    of=_let_two_steps_follow_each_other,
+    tried=[
+        (quantity("1 s^-1"), quantity("50 s^-1"), quantity("3 s")),
+        (quantity("60 s^-1"), quantity("1 s^-1"), quantity("2 s")),
+        (quantity("0.2 s^-1"), quantity("20 s^-1"), quantity("10 s")),
+    ],
+    within=exact("0.01"),
+    when=_one_is_far_slower,
+)
+def slowest_step_product(first, second, time):
+    """The share that has become product after a time, if one step is far the slowest.
+
+    The intermediate is passed on, or made, so fast that the slow step alone sets the pace: the
+    reactant becomes product as a first-order reaction with that step's rate constant.
+
+    At the edge of the range the formula is 0.3% off, whichever step is the slow one.
+    """
+    return 1 - exp(-min(first, second) * time)
+
+
+@theorem
+def an_intermediate_that_piles_up_or_has_not_yet_formed_is_outside_the_steady_state():
+    """Made ten times faster than it goes, or looked at too soon, the formula is far off."""
+    piles = (quantity("10 s^-1"), quantity("1 s^-1"), quantity("1 s^-1"), quantity("0.3 s"))
+    early = (quantity("0.5 s^-1"), quantity("4 s^-1"), quantity("6 s^-1"), quantity("0.2 s"))
+    return all(
+        not steady_state_product.applies(*case) and steady_state_product.gap(*case) > exact("0.3")
+        for case in (piles, early)
+    )
+
+
+@theorem
+def equal_steps_are_outside_the_slowest_step_rule_and_a_slow_one_sets_the_pace():
+    """With no step slower than the other, the raw product lags far behind the formula.
+
+    With one far slower, the formula is a first-order reaction of `kinetics` at its rate.
+    """
+    equal = (quantity("1 s^-1"), quantity("1 s^-1"), quantity("1 s"))
+    slow = (quantity("1 s^-1"), quantity("60 s^-1"), quantity("3 s"))
+    return (
+        not slowest_step_product.applies(*equal)
+        and slowest_step_product.gap(*equal) > exact("0.3")
+        and agrees(
+            slowest_step_product(*slow),
+            1 - _kinetics.left_first_order(exact(1), slow[0], slow[2]),
+        )
+    )
+
+
+@theorem
+def both_formulas_hold_within_their_limits_at_the_edge_of_their_ranges():
+    """Just inside each range, with the slow step as slow as allowed, the raw product is within.
+
+    The error is largest when the second step is very slow, so one case of that is included.
+    """
+    steady = (quantity("1 s^-1"), quantity("49.99 s^-1"), quantity("0.01 s^-1"), quantity("4 s"))
+    middle_steady = (quantity("1 s^-1"), quantity("25 s^-1"), quantity("25 s^-1"), quantity("4 s"))
+    slow = (quantity("1 s^-1"), quantity("50 s^-1"), quantity("2 s"))
+    slow_first = (quantity("50 s^-1"), quantity("1 s^-1"), quantity("2 s"))
+    return (
+        all(steady_state_product.applies(*c) for c in (steady, middle_steady))
+        and all(slowest_step_product.applies(*c) for c in (slow, slow_first))
+        and all(steady_state_product.gap(*c) < exact("0.03") for c in (steady, middle_steady))
+        and all(slowest_step_product.gap(*c) < exact("0.01") for c in (slow, slow_first))
+    )

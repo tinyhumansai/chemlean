@@ -1,0 +1,586 @@
+"""Things dissolved in water: Henry, Raoult, solubility products, and the colligative properties.
+
+A solute lowers the chemical potential of its solvent, and that one fact gives the lowered vapour
+pressure, the raised boiling point, the lowered freezing point, and osmotic pressure. The formulas
+for the last two are held against a count of the ways to arrange solute and solvent. Ions shield one
+another, which the Debye-Hueckel law says only in the dilute limit.
+"""
+
+from math import comb as _comb
+
+from chemlean import *
+
+_constants = use("constants")
+_equilibrium = use("equilibrium")
+_phases = use("phases")
+_simulation = use("simulation")
+_thermodynamics = use("thermodynamics")
+
+_R = _constants.gas_constant
+_ROOM = quantity("298.15 K")
+_ATMOSPHERE = quantity("1 atm")
+_STANDARD = quantity("1 mol/L")
+_NONE = quantity("0 mol/L")
+_SITES = 100_000
+
+# Water at 25 C. Density: NISTIR 5078 (IAPWS-95), table 1. Relative permittivity: Fernandez et al.,
+# J. Phys. Chem. Ref. Data 26, 1125 (1997), table 7, 78.41 at 298.14 K; four earlier formulations
+# gave 78.38 to 78.47, and the bound covers that spread.
+_WATER_DENSITY = quantity("997.00 kg/m^3")
+_PERMITTIVITY = measured("78.41(3)", "Fernandez et al. 1997, table 7")
+# Heats of fusion: water from OpenStax, Chemistry 2e, section 10.3; benzene from the NIST
+# Chemistry WebBook (Domalski and Hearing 1996). Both are measured and give no uncertainty, so each
+# is taken as one unit in its last digit.
+_FUSION = {
+    water: measured("6.01(1) kJ/mol", "OpenStax Chemistry 2e, section 10.3"),
+    benzene: measured("9.87(1) kJ/mol", "NIST WebBook, benzene, Domalski and Hearing 1996"),
+}
+
+
+def _above_zero(**values):
+    """Refuse a temperature, a count, or a solubility product that is zero or less."""
+    for name, value in values.items():
+        if not value > 0 * value:
+            raise ChemError(f"the {name} must be above zero: it is {value}")
+
+
+def _not_below_zero(**values):
+    """Refuse an amount of solute, or an ionic strength, that is less than none."""
+    for name, value in values.items():
+        if value < 0 * value:
+            raise ChemError(f"the {name} cannot be below zero: it is {value}")
+
+
+def _fusion_heat(solvent):
+    for known, heat in _FUSION.items():
+        if known == solvent:
+            return heat
+    raise ChemError(f"the heat of fusion of {solvent} is not listed: use water or benzene")
+
+
+def _molar_mass(solvent):
+    return mass(solvent) * quantity("1 g/mol")
+
+
+def _mostly_solvent(solution_pressure, pure_pressure, solvent_fraction):
+    """The solvent is more than nine tenths of the molecules, and at most all of them."""
+    return exact("9/10") < solvent_fraction <= 1
+
+
+@law(when=_mostly_solvent)
+def raoult(solution_pressure, pure_pressure, solvent_fraction):
+    """A solvent's vapour pressure falls in proportion to its share of the molecules.
+
+    Approximate: the lowering is right to a fifth. It treats solute and solvent as alike in how
+    they pull on each other, so it fails for strongly interacting mixtures.
+    """
+    lowering = pure_pressure - solvent_fraction * pure_pressure
+    return abs(pure_pressure - solution_pressure - lowering) < lowering / 5
+
+
+def _share_of_water(solute_per_kg):
+    _not_below_zero(solute_per_kg=solute_per_kg)
+    moles = 1 / _molar_mass(water).to("kg/mol")
+    return moles / (moles + solute_per_kg.to("mol/kg"))
+
+
+def boiling_point_of_solution(solute_per_kg):
+    """Where a solution of a nonvolatile solute in water boils: its vapour pressure meets 1 atm."""
+    return _phases.boiling_point(_ATMOSPHERE / _share_of_water(solute_per_kg), water)
+
+
+def boiling_constant():
+    """The rise in the boiling point of water per mol/kg of solute: R T^2 M / (heat of boiling)."""
+    known = _phases.points(water)
+    return _R * known.boils**2 * _molar_mass(water) / known.boiling_heat
+
+
+def freezing_constant(solvent):
+    """The drop in a freezing point per mol/kg of solute: R T^2 M / (heat of fusion)."""
+    melts = _phases.points(solvent).melts
+    return _R * melts**2 * _molar_mass(solvent) / _fusion_heat(solvent)
+
+
+def _counted_ratio(solvents, solutes):
+    """How many more arrangements there are with one more solvent molecule on the lattice.
+
+    `solvents` and `solutes` molecules sit on sites, one to a site, in `comb(solvents + solutes,
+    solutes)` ways. Its logarithm, times kT, is the entropy that a solvent molecule gains by being
+    in the mix, and so the chemical potential it loses. The ratio of the two counts,
+    `comb(n, k) / comb(n - 1, k)`, is `n / (n - k)`, here (solvents + solutes) / solvents, and
+    that is used so that `solutes` need not be a whole number: rounded to one, a solute of
+    0.001 mol/kg on 100,000 sites (1.8 molecules) was 11% off.
+    """
+    return exact(solvents + solutes) / solvents
+
+
+def _counted_freezing_drop(solvent, molality):
+    """Find where ice and a counted solution have the same chemical potential.
+
+    Ice and the pure liquid differ in Gibbs energy by the heat of fusion less T times its
+    entropy, as `thermodynamics` gives it. The liquid in a lattice of 100,000 solvent molecules is
+    lower by kT times the log of the count ratio. The two meet where an interval, halved 30
+    times, closes.
+
+    The heat of fusion is taken at the middle of its bounds, so the bounds do not cover the
+    gap between this and the formula. The count is exact for any number of solute molecules.
+    """
+    _not_below_zero(molality=molality)
+    heat, melts = _simulation.middle(_fusion_heat(solvent)), _phases.points(solvent).melts
+    solutes = molality.to("mol/kg") * mass(solvent) / 1000 * _SITES
+    mixing = log(_counted_ratio(_SITES, solutes))
+    low, high = melts / 2, melts
+    for _ in range(30):
+        halfway = (low + high) / 2
+        ice_to_liquid = _thermodynamics.gibbs_change(heat, halfway, heat / melts)
+        if ice_to_liquid - _R * halfway * mixing > 0 * heat:
+            low = halfway
+        else:
+            high = halfway
+    return melts - (low + high) / 2
+
+
+def _dilute_solute(solvent, molality):
+    """The solute is under 2% of the molecules."""
+    return molality.to("mol/kg") * mass(solvent) < 20
+
+
+@reduction(
+    of=_counted_freezing_drop,
+    tried=[
+        (water, quantity("0.1 mol/kg")),
+        (water, quantity("1 mol/kg")),
+        (benzene, quantity("0.1 mol/kg")),
+        (benzene, quantity("0.25 mol/kg")),
+        (water, quantity("1.11 mol/kg")),  # the edge
+        (benzene, quantity("0.255 mol/kg")),  # the edge
+        (water, quantity("0.001 mol/kg")),
+    ],
+    within=exact("0.03"),
+    when=_dilute_solute,
+)
+def freezing_drop(solvent, molality):
+    """A solute lowers the freezing point in proportion to its molality.
+
+    Approximate: the count gives less, by 0.2% for 0.1 mol/kg in water, 1.6% for 1 mol/kg, and
+    8% for 5 mol/kg, which is outside the range.
+    """
+    _not_below_zero(molality=molality)
+    return freezing_constant(solvent) * molality
+
+
+def _counted_osmotic_pressure(concentration, temperature):
+    """Push pure water until its chemical potential matches the counted solution's.
+
+    Pure water gains its molar volume times the pressure. The solution is lower by kT times the
+    log of the count ratio on 100,000 sites, with the solute per litre of water. The pressure that
+    evens them is kT over the molar volume times that log. The density is that of 25 C.
+    """
+    _not_below_zero(concentration=concentration)
+    _above_zero(temperature=temperature)
+    volume = _molar_mass(water) / _WATER_DENSITY
+    solutes = concentration.to("mol/L") * volume.to("L/mol") * _SITES
+    return _R * temperature / volume * log(_counted_ratio(_SITES, solutes))
+
+
+def _dilute_in_water(concentration, temperature):
+    """The solute is under 2% of the molecules: under 1.1 mol per litre of water."""
+    return concentration.to("mol/L") < exact("1.1")
+
+
+@reduction(
+    of=_counted_osmotic_pressure,
+    tried=[
+        (quantity("0.1 mol/L"), quantity("273.15 K")),
+        (quantity("0.5 mol/L"), quantity("310 K")),
+        (quantity("1 mol/L"), quantity("298.15 K")),
+        (quantity("1.099 mol/L"), quantity("273.15 K")),  # the edge
+        (quantity("0.001 mol/L"), quantity("350 K")),
+    ],
+    within=exact("0.012"),
+    when=_dilute_in_water,
+)
+def osmotic_pressure(concentration, temperature):
+    """The pressure that stops water crossing a membrane is the solute's, as if it were a gas.
+
+    This is van 't Hoff's c R T, with c per litre of solvent. Approximate: the count gives less,
+    by 0.09% for 0.1 mol/L and 0.9% for 1 mol/L, and 1.0% at the edge of the range, whatever
+    the temperature, so `within` is 1.2 times that.
+    """
+    _not_below_zero(concentration=concentration)
+    _above_zero(temperature=temperature)
+    return concentration * _R * temperature
+
+
+def _dilute_gas(concentration, pressure, constant):
+    """The dissolved gas is under 0.1 mol/L, which is under 0.2% of the molecules."""
+    return concentration < quantity("0.1 mol/L")
+
+
+@law(when=_dilute_gas)
+def henry(concentration, pressure, constant):
+    """The amount of a gas that dissolves is in proportion to its pressure above the liquid.
+
+    Approximate: to a twentieth, about as close as the data here can test, since a table that
+    gives 9.1 mg/L is good to 1% at best. It fails if the gas reacts with the solvent, as
+    ammonia does.
+    """
+    return abs(concentration - constant * pressure) < concentration / 20
+
+
+def _dilute_ions(r, concentrations, ksp):
+    """The ionic strength is under 0.01 mol/L, where concentrations stand in for activities."""
+    return sum(c * charge(s) ** 2 for s, c in concentrations.items()) / 2 < quantity("0.01 mol/L")
+
+
+@law(when=_dilute_ions)
+def solubility_product(r, concentrations, ksp):
+    """In a saturated solution, the ion product of a sparingly soluble salt is its constant.
+
+    Pass the salt dissolving, with the solid at 1 mol/L, since a pure solid has no say.
+    Approximate: to a fifth, because it uses concentrations and not activities.
+    """
+    quotient = _equilibrium.reaction_quotient(r, concentrations)
+    return abs(quotient / ksp - 1) < exact("1/5")
+
+
+def solubility(ksp, cations, anions, added=_NONE):
+    """How much of a salt dissolves, in mol/L, when some of its anion is already there.
+
+    Each formula unit gives `cations` and `anions` ions. This halves an interval 40 times to
+    solve (cations s)^cations (anions s + added)^anions = ksp.
+    """
+    _above_zero(ksp=ksp, cations=cations, anions=anions)
+    _not_below_zero(added=added)
+    extra, low, high = added.to("mol/L"), exact(0), exact(1)
+    for _ in range(40):
+        middle = (low + high) / 2
+        if (cations * middle) ** cations * (anions * middle + extra) ** anions < ksp:
+            low = middle
+        else:
+            high = middle
+    return (low + high) / 2 * _STANDARD
+
+
+def _dilute_salt(dissolved, ksp, cations, anions, added):
+    """The ionic strength, with the added salt and its partner ion, is under 0.01 mol/L."""
+    return (cations * dissolved + anions * dissolved + 2 * added) / 2 < quantity("0.01 mol/L")
+
+
+@law(when=_dilute_salt)
+def common_ion_effect(dissolved, ksp, cations, anions, added):
+    """A salt dissolves less in water that already holds one of its ions.
+
+    The ion product still equals the constant, so the new ions must come out of the old ones.
+    Approximate: to a tenth.
+    """
+    expected = solubility(ksp, cations, anions, added)
+    return abs(dissolved - expected) < expected / 10
+
+
+def _bjerrum_length():
+    """How near two charges can come before their repulsion equals the thermal energy."""
+    return _constants.elementary_charge**2 / (
+        4 * pi * _constants.vacuum_permittivity * _PERMITTIVITY * _constants.boltzmann * _ROOM
+    )
+
+
+def activity_coefficient(ionic_strength, z_plus, z_minus):
+    """The mean activity coefficient of a salt in water at 25 C (Debye-Hueckel).
+
+    Each ion gathers a cloud of opposite charge, of thickness 1/kappa, with kappa^2 = 8 pi
+    (Bjerrum length) N_A (density) (ionic strength). The cloud lowers the ion's energy by
+    (charge product) (Bjerrum length) kappa / 2, in units of kT.
+    """
+    _not_below_zero(ionic_strength=ionic_strength)
+    length = _bjerrum_length()
+    kappa = sqrt(8 * pi * length * _constants.avogadro * _WATER_DENSITY * ionic_strength)
+    return exp(-abs(z_plus * z_minus) * length * kappa / 2)
+
+
+def _dilute_electrolyte(gamma, ionic_strength, z_plus, z_minus):
+    """Charges multiply to at most 2, and that times the ionic strength is at most 0.006 mol/kg."""
+    product = abs(z_plus * z_minus)
+    return product <= 2 and product * ionic_strength <= quantity("0.006 mol/kg")
+
+
+@law(when=_dilute_electrolyte)
+def debye_hueckel(gamma, ionic_strength, z_plus, z_minus):
+    """Ions in a very dilute solution are less active than their concentration says.
+
+    Approximate: to 2%, for salts of one charge on each ion up to 0.006 mol/kg, and for salts with
+    a charge of two on one ion up to 0.003 mol/kg (CRC Handbook data for 1:1, 2:1 and 1:2 salts
+    differ from it by at most 1.5% there). The error grows with the charges and the strength: at
+    0.01 mol/kg it is 1.5% for sodium chloride and 2.2% for hydroiodic acid, and the law reads 11%
+    low for sodium chloride at 0.1 mol/kg. Salts with a charge of two on both ions were not checked.
+    """
+    expected = activity_coefficient(ionic_strength, z_plus, z_minus)
+    return abs(gamma - expected) < expected / 50
+
+
+_PURE_VAPOUR = quantity("3169.9 Pa")  # water at 25 C, NISTIR 5078, table 1
+
+
+@theorem
+def a_solute_lowers_the_vapour_pressure_by_its_share():
+    """One mole in a kilogram of water leaves 98.2% of the molecules, so 56 Pa less at 25 C."""
+    share = _share_of_water(quantity("1 mol/kg"))
+    right = _PURE_VAPOUR * share
+    return (
+        quantity("55 Pa") < _PURE_VAPOUR - right < quantity("57 Pa")
+        and not raoult(_PURE_VAPOUR - 2 * (_PURE_VAPOUR - right), _PURE_VAPOUR, share)
+        and not raoult(_PURE_VAPOUR, _PURE_VAPOUR, share)
+        and not raoult.applies(_PURE_VAPOUR / 2, _PURE_VAPOUR, exact("1/2"))
+    )
+
+
+@theorem
+def the_count_of_arrangements_has_the_ratio_the_reductions_use():
+    """For whole numbers the ratio of the two counts is (solvents + solutes) / solvents."""
+    return all(
+        _counted_ratio(n, k) == exact(_comb(n + k, k)) / _comb(n - 1 + k, k)
+        for n, k in ((10, 3), (100, 7), (1000, 1))
+    )
+
+
+@theorem
+def solute_below_zero_and_a_solvent_fraction_above_one_are_refused():
+    """A negative molality gave a freezing rise, and a fraction over one passed Raoult's range."""
+    refused = 0
+    for ask in (
+        lambda: freezing_drop.formula(water, quantity("-1 mol/kg")),
+        lambda: osmotic_pressure.formula(quantity("1 mol/L"), quantity("-300 K")),
+        lambda: solubility(quantity("0"), 1, 1),
+        lambda: activity_coefficient(quantity("-0.001 mol/kg"), 1, 1),
+    ):
+        try:
+            ask()
+        except ChemError as error:
+            refused += "below zero" in str(error) or "above zero" in str(error)
+    return refused == 4 and not raoult.applies(_PURE_VAPOUR, _PURE_VAPOUR, exact("11/10"))
+
+
+@theorem
+def water_boils_half_a_degree_higher_per_mole_per_kilogram():
+    """With `phases`, a solution boils where Raoult's law gives it one atmosphere.
+
+    Measured: Kb = 0.512 K kg/mol, OpenStax, Chemistry 2e, table 11.2.
+    """
+    molal = quantity("1 mol/kg")
+    hotter = boiling_point_of_solution(molal)
+    pure = quantity("373.15 K")
+    table = measured("512(1)e-3 K kg mol^-1", "OpenStax Chemistry 2e, table 11.2")
+    share = _share_of_water(molal)
+    return (
+        raoult(_ATMOSPHERE, _phases.vapour_pressure(hotter, water), share)
+        and not raoult(_ATMOSPHERE, _phases.vapour_pressure(pure, water), share)
+        and abs(hotter - pure - table * molal) < quantity("0.01 K")
+        and abs(boiling_constant() - table) < quantity("0.01 K kg mol^-1")
+    )
+
+
+@theorem
+def freezing_constants_follow_from_the_heat_of_fusion():
+    """Measured: Kf is 1.86 for water and 5.12 for benzene, OpenStax, Chemistry 2e, table 11.2.
+
+    The heats of fusion are from calorimetry, so the constants are not worked backwards.
+    """
+    water_kf = measured("186(1)e-2 K kg mol^-1", "OpenStax Chemistry 2e, table 11.2")
+    benzene_kf = measured("512(1)e-2 K kg mol^-1", "OpenStax Chemistry 2e, table 11.2")
+    return (
+        agrees(freezing_constant(water), water_kf)
+        and agrees(freezing_constant(benzene), benzene_kf)
+        and abs(freezing_drop(water, quantity("0.1 mol/kg")) - quantity("0.186 K"))
+        < quantity("0.001 K")
+        and freezing_drop.gap(water, quantity("5 mol/kg")) > exact("1/20")
+        and not freezing_drop.applies(water, quantity("5 mol/kg"))
+    )
+
+
+@theorem
+def seawater_freezes_a_tenth_less_than_ideal():
+    """Counting every dissolved particle gives a drop of 2.12 K.
+
+    The count is 1.160581 mol/kg for seawater of practical salinity 35 (IAPWS R13-08, 2008). That is
+    its Reference Composition, whose sea salt weighs 31.404 g/mol on average, counted as ions and
+    the two neutral molecules B(OH)3 and CO2, with no ion pairs. It is a stoichiometric count, not a
+    measurement.
+
+    Measured: 1.922 K at practical salinity 35, UNESCO technical paper 44, 1983, p. 29, which
+    is Millero's fit to the measurements of Doherty and Kester (1974), good to 3 mK. Ions pull
+    on one another, and the ionic strength is at least half the molality, far above the range of
+    the Debye-Hueckel law.
+    """
+    molal = quantity("1.160581 mol/kg")
+    ideal = freezing_drop.raw(water, molal)
+    drop = measured("1922(3)e-3 K", "UNESCO technical paper 44, 1983, p. 29 (Millero's fit)")
+    return (
+        exact("1.05") * drop < ideal < exact("1.15") * drop
+        and not freezing_drop.applies(water, molal)
+        and not debye_hueckel.applies(exact("0.9"), quantity("0.58 mol/kg"), 1, 1)
+    )
+
+
+def _sugar(grams_per_100g, atmospheres):
+    """A measured pressure, and the solute per litre of water, for sucrose at 0 C."""
+    molality = exact(grams_per_100g) * 10 / mass(sucrose) * quantity("1 mol/kg")
+    pressure = measured(atmospheres, "Berkeley and Hartley 1916, table III")
+    return pressure, molality * quantity("999.79 kg/m^3")  # water, NISTIR 5078, table 1
+
+
+@theorem
+def sugar_water_follows_van_t_hoff_when_dilute_and_then_departs():
+    """Measured by Berkeley and Hartley, Proc. R. Soc. A 92, 477 (1916), table III.
+
+    Sucrose is 3.39 to 34 g per 100 g of water, and the pressures are in atmospheres. The 1916
+    paper does not say 0 C beside that table. It gives the densities of its solutions at 0 C and
+    sets up its later experiments in ice, and Berkeley, Hartley and Burton, Phil. Trans. A 218, 295
+    (1919), table XIII, list these same direct pressures as the ones at 0 C. So 0 C is taken from
+    those papers. Van 't Hoff's pressure is 0.4% below the measured one at the first point
+    and 10% below at the last. The molar volume of water that the count uses is the one at 25 C,
+    0.3% from that at 0 C, much less than the 1.2% that the reduction is held to.
+    """
+    cold = quantity("273.15 K")
+    pairs = [
+        _sugar("3.3927", "223(1)e-2 atm"),
+        _sugar("10.184", "685(1)e-2 atm"),
+        _sugar("20.525", "1421(1)e-2 atm"),
+        _sugar("30.608", "2187(1)e-2 atm"),
+        _sugar("33.945", "2455(1)e-2 atm"),
+    ]
+    first, last = (p / osmotic_pressure(c, cold) for p, c in (pairs[0], pairs[-1]))
+    return (
+        abs(first - 1) < exact("3/100")
+        and exact("21/20") < last < exact("23/20")
+        and osmotic_pressure.applies(pairs[0][1], cold)
+        and not osmotic_pressure.applies(2 * _STANDARD, cold)
+    )
+
+
+@theorem
+def oxygen_in_water_follows_henry_and_dalton():
+    """Air-saturated water at 20 C and one atmosphere holds 9.1 mg/L of oxygen.
+
+    Measured: USGS TWRI 9-A6, table 6.2-6 (Weiss 1970), 9.1 mg/L at 760 mm of mercury. Henry's
+    constant is 1.38 mmol/L at 101.3 kPa of oxygen at 20 C (OpenStax, Chemistry 2e, example 11.1).
+    Dry air is 20.946(6)% oxygen (Machta and Hughes, Science 168, 1582 (1970), also in Jones, NIST
+    1978) and the vapour above the water is 2.3393 kPa (NISTIR 5078, table 1). The book gives no
+    uncertainty for its constant or the table for its 9.1, so each is one unit in its last digit.
+    """
+    source = "OpenStax Chemistry 2e, example 11.1"
+    constant = measured("1.38(1)e-3 mol/L", source) / quantity("101.3 kPa")
+    air = measured("20946(6)e-5", "Machta and Hughes 1970, oxygen in dry air")
+    pressure = air * (quantity("101.325 kPa") - quantity("2.3393 kPa"))
+    dissolved = constant * pressure
+    saturated = measured("91(1)e-1 mg/L", "USGS TWRI 9-A6, table 6.2-6")
+    return (
+        agrees(dissolved * _molar_mass(oxygen), saturated)
+        and not henry(2 * dissolved, pressure, constant)
+        and not henry.applies(quantity("0.5 mol/L"), quantity("1 atm"), constant)
+    )
+
+
+_chloride, _silver, _lead = ion(Cl, -1), ion(Ag, 1), ion(Pb, 2)
+_silver_chloride, _lead_chloride = molecule(Ag + Cl), molecule(Pb + Cl * 2)
+_dissolve_silver = reaction(_silver_chloride >> _silver + _chloride)
+_dissolve_lead = reaction(_lead_chloride >> _lead + 2 * _chloride)
+_AG_KSP = exact("16/100000000000")
+# Standard Gibbs energies of formation at 25 C, OpenStax, Chemistry 2e, appendix G
+# (https://openstax.org/books/chemistry-2e/pages/g-standard-thermodynamic-properties-for-selected-
+# substances). They are measured and the book gives no uncertainty, so each is taken as one unit in
+# its last digit.
+_FORMATION = {
+    _silver_chloride: measured("-109.8(1) kJ/mol", "OpenStax Chemistry 2e, appendix G"),
+    _silver: measured("77.11(1) kJ/mol", "OpenStax Chemistry 2e, appendix G"),
+    _chloride: measured("-131.2(1) kJ/mol", "OpenStax Chemistry 2e, appendix G"),
+    _lead_chloride: measured("-314.1(1) kJ/mol", "OpenStax Chemistry 2e, appendix G"),
+    _lead: measured("-24.43(1) kJ/mol", "OpenStax Chemistry 2e, appendix G"),
+}
+
+
+def _constant_from_gibbs(r):
+    energy = _thermodynamics.reaction_enthalpy(r, _FORMATION)  # Hess's law works for any energy
+    return _thermodynamics.equilibrium_constant(energy, _ROOM)
+
+
+@theorem
+def thermochemistry_gives_the_solubility_products_to_within_their_bounds():
+    """Measured: Ksp of AgCl is 1.6e-10 and of PbCl2 is 1.6e-5, OpenStax, Chemistry 2e, appendix J.
+
+    Gibbs energies of formation give 1.74e-10 and 1.67e-5, which are 9% and 4% above. Their bounds
+    are about 30% and 45%, since an error of 2.5 kJ/mol is a factor of 2.7 in a constant, so
+    this tells a factor of 10 from the table's value and no closer. Other tables list silver
+    chloride near 1.8e-10.
+    """
+    silver = measured("160(2)e-12", "OpenStax Chemistry 2e, appendix J")
+    lead = measured("160(2)e-7", "OpenStax Chemistry 2e, appendix J")
+    k_silver, k_lead = _constant_from_gibbs(_dissolve_silver), _constant_from_gibbs(_dissolve_lead)
+    return (
+        agrees(k_silver, silver, within=silver)
+        and agrees(k_lead, lead, within=lead)
+        and not agrees(k_silver, 10 * silver, within=10 * silver)
+        and not agrees(k_lead, lead / 10, within=lead / 10)
+    )
+
+
+@theorem
+def saturated_silver_chloride_obeys_its_product_and_lead_chloride_is_too_strong():
+    """Silver chloride holds 1.3e-5 mol/L of each ion. Saturated PbCl2 has strength near 0.05."""
+    root = solubility(_AG_KSP, 1, 1)
+    full = {_silver_chloride: _STANDARD, _silver: root, _chloride: root}
+    rich = {_silver_chloride: _STANDARD, _silver: 10 * root, _chloride: root}
+    lead = solubility(exact("16/100000"), 1, 2)
+    heavy = {_lead_chloride: _STANDARD, _lead: lead, _chloride: 2 * lead}
+    return (
+        solubility_product(_dissolve_silver, full, _AG_KSP)
+        and not solubility_product(_dissolve_silver, rich, _AG_KSP)
+        and abs(root - quantity("1.265e-5 mol/L")) < quantity("0.001e-5 mol/L")
+        and not solubility_product.applies(_dissolve_lead, heavy, exact("16/100000"))
+    )
+
+
+@theorem
+def salt_already_in_the_water_cuts_the_solubility():
+    """With 0.005 mol/L of chloride, silver chloride dissolves 400 times less."""
+    salt = quantity("0.005 mol/L")
+    closed_form = (sqrt(salt**2 + 4 * _AG_KSP * _STANDARD**2) - salt) / 2
+    pure = solubility(_AG_KSP, 1, 1)
+    return (
+        common_ion_effect(closed_form, _AG_KSP, 1, 1, salt)
+        and not common_ion_effect(pure, _AG_KSP, 1, 1, salt)
+        and not common_ion_effect.applies(closed_form, _AG_KSP, 1, 1, quantity("0.1 mol/L"))
+        and pure / closed_form > 300
+    )
+
+
+@theorem
+def ions_in_dilute_salts_follow_the_limiting_law():
+    """Measured mean activity coefficients at 25 C, CRC Handbook, 93rd ed., after Hamer and Wu.
+
+    That is J. Phys. Chem. Ref. Data 1, 1047 (1972). NaCl is within 1% from 0.001 to 0.005 mol/kg;
+    at 0.01 it is 1.5% off, but the law stops at 0.006, and at 0.1 it is 11% off. Na2SO4 at
+    0.001 mol/kg has ionic strength 0.003 and gamma 0.886. One charge on each ion would give 0.938,
+    so the charges matter. CaCl2 at 0.002 mol/kg (gamma 0.851, ionic strength 0.006) is 2% off,
+    and the charges make that too strong for the law.
+    """
+    rows = {"0.001": "965(1)e-3", "0.005": "928(1)e-3"}
+    source = "CRC Handbook, activity coefficients"
+    edge = measured("903(1)e-3", source)
+    tenth = measured("779(1)e-3", source)
+    sulfate = measured("886(1)e-3", source)
+    calcium = measured("851(1)e-3", source)
+    strength = quantity("0.003 mol/kg")
+    return (
+        all(
+            debye_hueckel(measured(gamma, source), quantity(f"{m} mol/kg"), 1, 1)
+            for m, gamma in rows.items()
+        )
+        and not debye_hueckel.applies(edge, quantity("0.01 mol/kg"), 1, 1)
+        and not debye_hueckel.applies(calcium, quantity("0.006 mol/kg"), 1, 2)
+        and not debye_hueckel.applies(sulfate, strength, 2, 2)
+        and not debye_hueckel.applies(tenth, quantity("0.1 mol/kg"), 1, 1)
+        and exact("0.10") < 1 - activity_coefficient(quantity("0.1 mol/kg"), 1, 1) / tenth
+        and not debye_hueckel(exact("0.85"), quantity("0.001 mol/kg"), 1, 1)
+        and debye_hueckel(sulfate, strength, 1, 2)
+        and not debye_hueckel(sulfate, strength, 1, 1)
+    )
