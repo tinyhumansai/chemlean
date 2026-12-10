@@ -66,7 +66,7 @@ def test_sound_in_dry_air_is_not_called_agreement_with_a_measurement() -> None:
     formula = waves.sound_speed(exact("7/5"), air, quantity("273.15 K"))
     reading = measured("331.45(1) m/s", "Smith and Harlow 1963")
     assert not agrees(formula, reading)
-    assert quantity("0.1 m/s") < abs(formula.value - reading.value) < quantity("0.2 m/s")
+    assert quantity("0.1 m/s") < abs(formula - reading) < quantity("0.2 m/s")
 
 
 def test_the_thin_tube_formula_is_within_its_claim_at_the_edge_of_its_range() -> None:
