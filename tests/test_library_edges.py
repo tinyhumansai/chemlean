@@ -157,3 +157,30 @@ def test_no_laws_about_a_molecule_without_atoms() -> None:
     flat = use("flat_molecules")
     with pytest.raises(ChemError):
         flat.one_high_level_takes_three_links(0, [])
+
+
+@pytest.mark.parametrize(
+    ("count", "links"),
+    [
+        (2, [("a", "b")]),
+        (3, [(0, 1, 2)]),
+        (2, [(0,)]),
+        (2, [0]),
+        (2, 5),
+        (2, [(0, 1.0)]),
+        (2, [(False, True)]),
+        (2, [(1, 1)]),
+        (2, [(0, -1)]),
+    ],
+)
+def test_links_must_be_pairs_of_numbered_atoms(count: int, links: object) -> None:
+    for build in (use("conjugation").linked, use("flat_molecules").high_levels):
+        with pytest.raises(ChemError, match="pair of atoms|two different atoms"):
+            build(count, links)
+
+
+@pytest.mark.parametrize("count", [2.0, "2", True, -1, None])
+def test_the_number_of_atoms_is_a_whole_number(count: object) -> None:
+    for build in (use("conjugation").linked, use("flat_molecules").high_levels):
+        with pytest.raises(ChemError, match="number of atoms"):
+            build(count, [])
