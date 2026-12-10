@@ -146,7 +146,7 @@ def raman_stokes_shift(shift, constant, j):
 
 
 def _hot(constant, temperature):
-    """The thermal energy is 10 to 2000 times the gap hcB, so many levels are filled and the 61 hold the peak."""
+    """The thermal energy is 10 to 2000 times the gap hcB, so many levels are filled and 61 hold the peak."""
     gap = _h * _c * constant
     return gap > 0 * gap and 10 * gap <= _k * temperature <= 2000 * gap
 
@@ -184,6 +184,8 @@ def _fill_the_levels(constant, temperature):
         (co_turn - co_turn_loss / 2, quantity("300 K")),
         (co_turn - co_turn_loss / 2, quantity("1000 K")),
         (hcl_turn - hcl_turn_loss / 2, quantity("1000 K")),
+        (quantity("60 cm^-1"), 1999 * _h * _c * quantity("60 cm^-1") / _k),  # the hot edge
+        (hcl_turn - hcl_turn_loss / 2, exact("10.5") * _h * _c * (hcl_turn - hcl_turn_loss / 2) / _k),
     ],
     within=exact("0.05"),
 )
@@ -352,6 +354,18 @@ def the_strongest_line_formula_refuses_cold_gas_and_holds_at_the_edge():
         and strongest_line.gap(_hcl_B0, cold) > exact("0.1")
         and strongest_line.applies(_hcl_B0, edge)
         and strongest_line.gap(_hcl_B0, edge) < exact("0.05")
+    )
+
+
+@theorem
+def too_hot_a_gas_and_a_turn_constant_of_zero_or_less_are_outside_the_range():
+    """At 8000 hcB the peak is at J = 63, past the 61 levels, and the range stops before it."""
+    hot = 8000 * _h * _c * _B0 / _k
+    return (
+        not strongest_line.applies(_B0, hot)
+        and not strongest_line.applies(0 * _B0, quantity("300 K"))
+        and not strongest_line.applies(-_B0, quantity("300 K"))
+        and not strongest_line.applies(_B0, quantity("-300 K"))
     )
 
 
