@@ -166,7 +166,9 @@ def saha_equation(share, density, temperature):
 
 
 _BARYONS = measured("0.02237(15)", _PLANCK)  # Omega_b h^2, where h is the Hubble rate over 100.
-_HELIUM_SHARE = exact("0.2454")  # Planck 2018 VI: the helium mass fraction (nucleosynthesis).
+# Planck 2018 VI: the helium mass fraction, which they calculate from nucleosynthesis (PArthENoPE)
+# and do not measure, so it is no `measured` number.
+_HELIUM_SHARE = exact("0.2454")
 _FLAT_AT_UNIT_H = _expansion.critical_density(quantity("100 km/s") / _expansion.megaparsec)
 
 
@@ -216,8 +218,9 @@ def _field_does_not_slip(before, after, reynolds):
 def frozen_in_field(before, after, reynolds):
     """Matter squeezed across a field carries it along: the field over the density stays put.
 
-    A case is a pair of the field and the density. Approximate: the seep is 1 part in `reynolds`,
-    which is mu times the conductivity, speed, and length.
+    A case is a pair of the field and the density. Approximate: the field seeps through by 1 part
+    in `reynolds`, which is mu times the conductivity, speed, and length, so by 1% at the edge of
+    the range.
     """
     (field_a, density_a), (field_b, density_b) = before, after
     return agrees(field_a / density_a, field_b / density_b)
