@@ -315,8 +315,7 @@ assert abs(counted / simulated - 1) < exact("0.06")
 
 Water then swings in three ways, the colors of infrared light that it takes in. The program moves
 each nucleus a little, and asks the electrons how the energy rises. Each swing alone is 8 to 32% too
-fast. Electrons that dodge each other brought that to 6%, in one run. Two compared are closer.
-For molecules of only two atoms, `moving_nuclei` finds the length of the bond and how fast it swings.
+fast. Electrons that dodge each other brought that to 6%, in one run. Two compared are closer:
 
 ```python
 from chemlean import *
@@ -329,6 +328,8 @@ heavy = vibrations.swings((O, 16), ((H, 2), (H, 2)))
 # The slowest is the angle that opens and closes. Heavy water has 0.730 of it here, and 0.739 measured.
 assert abs(heavy[0] / light[0] - exact("0.739")) < exact("0.01")
 ```
+
+For molecules of two atoms, `moving_nuclei` finds the length of the bond and how fast it swings.
 
 ### Stars, planets, and black holes
 
