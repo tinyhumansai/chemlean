@@ -43,17 +43,17 @@ function Bar({ path }: { path: string }) {
           <Logo className="h-[1.6rem] text-violet" />
           Chemlean
         </a>
-        <nav aria-label="Main" className="hidden flex-1 gap-5 md:flex">
+        <nav aria-label="Main" className="hidden flex-1 gap-5 lg:flex">
           {links.slice(0, MAIN.length)}
           <span className="ml-auto">{links.slice(MAIN.length)}</span>
         </nav>
-        <div className="flex items-center gap-2 max-md:ml-auto">
+        <div className="flex items-center gap-2 max-lg:ml-auto">
           <Search />
-          <Discord className="h-9 px-3 text-[0.9375rem] max-md:hidden">
+          <Discord className="h-9 px-3 text-[0.9375rem] max-sm:hidden">
             Discord
           </Discord>
           <button
-            className="rounded-lg border p-2 md:hidden"
+            className="rounded-lg border p-2 lg:hidden"
             aria-expanded={open}
             aria-label={open ? "Close the menu" : "Open the menu"}
             onClick={() => setOpen(!open)}
@@ -69,10 +69,12 @@ function Bar({ path }: { path: string }) {
       {open && (
         <nav
           aria-label="Main"
-          className="grid gap-3 border-t px-5 py-4 text-lg md:hidden"
+          className="grid gap-3 border-t px-5 py-4 text-lg lg:hidden"
         >
           {links}
-          <Discord className="mt-1 h-11 text-base">Join the Discord</Discord>
+          <Discord className="mt-1 h-11 text-base sm:hidden">
+            Join the Discord
+          </Discord>
         </nav>
       )}
     </header>

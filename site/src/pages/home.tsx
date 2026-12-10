@@ -87,7 +87,7 @@ export default function Home() {
           Write down chemistry, physics, or quantum mechanics, and Chemlean
           checks whether it holds.
         </p>
-        <Discord className="hero-join mt-6 h-12 gap-2.5 px-6 text-base [&_svg]:size-5">
+        <Discord className="hero-join mt-6 flex h-12 w-fit gap-2.5 px-6 text-base [&_svg]:size-5">
           Join the Discord
         </Discord>
       </Hero>
