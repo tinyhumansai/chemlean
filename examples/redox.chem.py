@@ -25,6 +25,10 @@ assert conserved(ethanol, ether)
 assert ethanol != ether
 
 
+# Prints:
+#
+#     MnO4^- + 5 Fe^2+ + 8 H^+ -> Mn^2+ + 5 Fe^3+ + 4 H2O
+#
 @main
 def oxidize_iron():
     print(overall)

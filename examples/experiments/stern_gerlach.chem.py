@@ -61,6 +61,13 @@ def chances_add_up_at_any_angle():
     return all(probability.chances_add_to_one(spin.measure(spin.up, a)) for a in (0, 1, 2))
 
 
+# Prints:
+#
+#     first magnet, upright: 5028 up, 4972 down
+#     the 5028 that went up, upright again: 5028 up, 0 down
+#     the same 5028, sideways: 2587 right, 2441 left
+#     the 2587 that went right, upright: 1262 up, 1325 down
+#
 @main
 def send_silver_through_magnets():
     print(f"first magnet, upright: {first_up} up, {first_down} down")

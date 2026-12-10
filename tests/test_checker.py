@@ -250,3 +250,26 @@ def test_each_example_starts_from_its_main(path: Path, capsys: pytest.CaptureFix
     assert capsys.readouterr().out == ""
     assert run(result) == []
     assert capsys.readouterr().out
+
+
+def _printed_in_comment(path: Path) -> str:
+    """The output a program's comment says it prints, from the line `# Prints:` on."""
+    lines = path.read_text().splitlines()
+    start = lines.index("# Prints:") + 1
+    comment = []
+    for line in lines[start:]:
+        if not line.startswith("#"):
+            break
+        comment.append(line.removeprefix("#").removeprefix("     ").rstrip())
+    while comment and not comment[-1]:
+        comment.pop()
+    return "\n".join(comment[1:] if comment and not comment[0] else comment) + "\n"
+
+
+@pytest.mark.parametrize("path", sorted(EXAMPLES.rglob("*.chem.py")), ids=lambda path: path.name)
+def test_each_example_shows_what_it_prints(path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """The `# Prints:` comment above `@main` is the real output, so a reader need not run it."""
+    result = check_file(path)
+    capsys.readouterr()
+    assert run(result) == []
+    assert capsys.readouterr().out == _printed_in_comment(path)

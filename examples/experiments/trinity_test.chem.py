@@ -201,6 +201,31 @@ def with_that_energy_the_front_follows_the_photographs():
     )
 
 
+# Prints:
+#
+#     neutrons in each generation:
+#         0:         1 neutrons,    2e-25 of the energy
+#         3:        17 neutrons,  5.5e-24 of the energy
+#         6:        94 neutrons,  4.1e-23 of the energy
+#         9:       791 neutrons,  3.2e-22 of the energy
+#        12:  6.19e+03 neutrons,  2.5e-21 of the energy
+#        15:  2.23e+04 neutrons,  1.8e-20 of the energy
+#        20:  5.79e+05 neutrons,  4.6e-19 of the energy
+#        40:  2.65e+11 neutrons,  2.1e-13 of the energy
+#        60:  1.22e+17 neutrons,  9.6e-08 of the energy
+#        80:  5.57e+22 neutrons,    0.044 of the energy
+#        86:  2.78e+24 neutrons,        1 of the energy
+#     3.4e+24 nuclei split, 191 MeV each
+#     the ball of fire, in metres:   all 24.8 kt   17.3 kt   photograph
+#         0.24 ms         23.1         21.4         19.9
+#         0.66 ms         34.3         32.1         31.9
+#         1.08 ms         41.9         39.0         38.9
+#         1.50 ms         47.4         44.2         44.4
+#         1.93 ms         52.3         49.0         48.7
+#         3.80 ms         68.4         64.0         62.9
+#         4.61 ms         74.1         69.0         67.3
+#        34.00 ms        164.2        153.0        145.0
+#
 @main
 def follow_the_chain_and_the_fireball():
     print("neutrons in each generation:")
