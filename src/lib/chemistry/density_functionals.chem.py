@@ -410,7 +410,7 @@ def many_places_at_once_have_the_right_slopes():
 # --- Molecules, against measurements ----------------------------------------------------------
 
 _hydrogen = _orbitals.Molecule([(H, (0, 0, 0))], unpaired=1, rich=True)
-_atoms = {
+rich_atoms = {
     H: _hydrogen,
     N: _orbitals.Molecule([(N, (0, 0, 0))], unpaired=3, rich=True),
     O: _orbitals.Molecule([(O, (0, 0, 0))], unpaired=2, rich=True),
@@ -422,10 +422,10 @@ _known = {}
 
 def alone(atom, functional):
     """The energy of an atom by itself, with the richer orbitals. Hydrogen, nitrogen, oxygen."""
-    if atom not in _atoms:
+    if atom not in rich_atoms:
         raise ChemError(f"there is no atom of {atom} here; use Density with a Molecule of it")
     if (atom, functional) not in _known:
-        _known[atom, functional] = Density(_atoms[atom], functional).energy
+        _known[atom, functional] = Density(rich_atoms[atom], functional).energy
     return _known[atom, functional]
 
 
@@ -464,7 +464,7 @@ def bonds_come_out_where_orbitals_alone_fail():
     ]
     for density, plain, parts, known in cases:
         found = (sum(alone(x, sloped) for x in parts) - density.energy) * kilojoules
-        before = (sum(_atoms[x].energy for x in parts) - plain.energy) * kilojoules
+        before = (sum(rich_atoms[x].energy for x in parts) - plain.energy) * kilojoules
         if not gives_the_bond(found, known, density):
             return False
         if not abs(found - known) < abs(before - known):
