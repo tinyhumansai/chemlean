@@ -12,6 +12,7 @@ is computed in whole numbers of steps of 2^-128, and each table comes with one b
 error of all its entries. Lengths are in Bohr radii and energies in hartrees.
 """
 
+from copy import copy as _copied
 from functools import lru_cache as _remembered
 from itertools import product as _product
 from math import isqrt as _isqrt
@@ -354,8 +355,26 @@ class Integrals:
                 else:
                     self._double(bra, spots, ket, others)
 
+    def around(self, nuclei):
+        """The same shells around other nuclei, such as only some of those that they belong to.
+
+        How functions overlap and push each other does not depend on nuclei. That takes most of
+        the time, so it is used again.
+        """
+        found = _copied(self)
+        found.nuclei = [(z, tuple(round(x * GRID) for x in place)) for z, place in nuclei]
+        size = range(self.count)
+        found.overlaps = [[0] * self.count for _ in size]
+        found.energies = [[0] * self.count for _ in size]
+        found.places = [[[0] * self.count for _ in size] for _ in range(3)]
+        for pair, spots in self._pairs:
+            found._single(pair, spots)
+        return found
+
     def mirrors(self):
         """Every way to turn left into right, along some axes, that gives the same shells again.
+
+        The nuclei must be the same again too.
 
         The mirrors stand in the middle of the molecule, and places are whole numbers, so the
         shells are exactly the same or they do not count. Each mirror comes as the axes it flips,
@@ -367,8 +386,14 @@ class Integrals:
         known = {
             (s.place, same): a for a, (s, same) in enumerate(zip(self.shells, alike, strict=True))
         }
+        charges = {place: z for z, place in self.nuclei if z}
         found = []
         for flips in _product((0, 1), repeat=3):
+            if charges != {
+                tuple(e - x if flip else x for x, e, flip in zip(place, ends, flips, strict=True)): z
+                for place, z in charges.items()
+            }:
+                continue
             partners = []
             for shell, same in zip(self.shells, alike, strict=True):
                 spot = zip(shell.place, ends, flips, strict=True)
