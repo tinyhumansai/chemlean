@@ -1,4 +1,4 @@
-"""How matter answers a magnetic field: it adds a magnetisation M to the field H, so B = mu0 (H + M).
+"""How matter answers a magnetic field: it adds a magnetisation M, so that B = mu0 (H + M).
 
 Atoms with unpaired electrons are small magnets that heat turns about, and they add up to Curie's
 law, with the Brillouin function when the field is strong. Exchange between neighbours moves
@@ -164,7 +164,7 @@ def _closed_shell(chi, size_sum, angular_momentum, share):
 
 @law(when=_closed_shell)
 def langevin_diamagnetism(chi, size_sum, angular_momentum, share):
-    """Electrons circling in a field weaken it: chi = -mu0 N_A e^2 (sum of r^2) / (6 m) (Langevin)."""
+    """Electrons circling in a field weaken it: chi = -mu0 N_A e^2 sum(r^2) / (6 m) (Langevin)."""
     predicted = -_mu0 * _avogadro * _e**2 * size_sum / (6 * _electron_mass)
     return abs(chi - predicted) < abs(predicted) * share
 
@@ -181,7 +181,7 @@ def _table(text, source):
 @theorem
 def oxygen_gas_is_two_unpaired_spins():
     """Oxygen has two unpaired electrons (S = 1) and follows Curie's law to 1%. Dimmer fails."""
-    chi = _table("3.42(1)e-3", _WIKI)
+    chi = _table("3.420(3)e-3", _WIKI)
     n = _avogadro
     return (
         curie_law(chi, n, 2, exact(1), _one_tesla, quantity("293.15 K"), exact("0.01"))
@@ -197,7 +197,7 @@ def manganese_and_gadolinium_salts_count_their_spins():
     The table gives only 'room temperature' (285 to 300 K), which is 2.5% each way, so we accept 3%.
     A table value is for a salt with some other ions around, which is also why it is not closer.
     """
-    mn = _table("14600(10)", _CRC)  # MnSO4 4 H2O
+    mn = _table("14600(30)", _CRC)  # MnSO4 4 H2O
     gd = _table("53280(10)", _CRC) / 2  # Gd2(SO4)3 8 H2O: two ions
     return (
         curie_law(mn, _avogadro, 2, exact("5/2"), _one_tesla, _room, exact("0.03"))
@@ -212,10 +212,7 @@ def a_strong_field_leaves_curies_law_behind():
     """At 5 T and 2 K the spins of Gd3+ are nearly lined up, and the Curie law is far too large."""
     spin, g = exact("7/2"), 2
     cold = quantity("2 K")
-    chi = (
-        _mu0 * _avogadro * moment(spin, g, quantity("5 T"), cold) / quantity("5 T") * 1 / _avogadro
-    )
-    chi_mole = chi * _avogadro
+    chi_mole = _mu0 * _avogadro * moment(spin, g, quantity("5 T"), cold) / quantity("5 T")
     warm_chi = _mu0 * _avogadro * moment(spin, g, quantity("0.01 T"), _room) / quantity("0.01 T")
     return (
         not curie_law.applies(chi_mole, _avogadro, g, spin, quantity("5 T"), cold, exact("0.1"))
@@ -267,7 +264,7 @@ def gadolinium_above_its_curie_point_is_stronger_than_mean_field_says():
     The measured value needs a Weiss temperature of 307 K, 14 K above the Curie point.
     This is what the formula does not know about: the order does not vanish all at once.
     """
-    chi = _table("185000(100)e-6", _CRC)
+    chi = _table("185000(300)", _CRC)
     curie_point, spin, g = quantity("293.15 K"), exact("7/2"), 2
     warm = quantity("350 K")
     predicted = curie_constant(_avogadro, g, spin) / (warm - curie_point)
@@ -286,10 +283,10 @@ def gadolinium_above_its_curie_point_is_stronger_than_mean_field_says():
 def helium_is_diamagnetic_as_langevin_says():
     """Two electrons with the exact (r1^2 + r2^2) = 2.38697 a0^2 give -2.38e-11 m^3/mol.
 
-    The gas measures -2.38e-11 (Glick, 1961). The sum is from Puchalski, Lesiuk, and Jeziorski, 2023.
+    The gas measures -2.38e-11 (Glick, 1961). The sum is from Puchalski et al., 2023.
     """
     sizes = measured("2.3869659900379(1)", "Puchalski et al., arXiv 2308.04907, Table 1") * _bohr2
-    chi = measured("-2.38(1)e-11 m^3/mol", _WIKI)
+    chi = measured("-2.380(3)e-11 m^3/mol", _WIKI)
     return (
         langevin_diamagnetism(chi, sizes, 0, exact("0.02"))
         and not langevin_diamagnetism(chi, sizes * 2, 0, exact("0.2"))
@@ -305,7 +302,10 @@ def a_guess_with_screened_hydrogen_is_a_fifth_too_small():
     That leaves each electron too close in, and the diamagnetism 18% too small.
     """
     z = exact("27/16")
-    energy = lambda zz: zz**2 - 4 * zz + exact("5/8") * zz  # hartree, for the trial function
+
+    def energy(zz):
+        return zz**2 - 4 * zz + exact("5/8") * zz  # in hartree, for the trial function
+
     rough = 2 * 3 / z**2 * _bohr2
     exact_sum = measured("2.3869659900379(1)", "Puchalski et al., arXiv 2308.04907") * _bohr2
     return (
@@ -318,8 +318,8 @@ def a_guess_with_screened_hydrogen_is_a_fifth_too_small():
 @theorem
 def water_pushes_a_field_out_and_oxygen_pulls_it_in():
     """In a field H, B = mu0 (H + M), with M = chi H. Water has chi = -9.035e-6, as a volume."""
-    water = measured("-9.035e-6", _WIKI)
-    oxygen = measured("3.73e-7", _WIKI)
+    water = measured("-9.035(1)e-6", _WIKI)
+    oxygen = measured("3.73(1)e-7", _WIKI)
     h = quantity("1e5 A/m")
     b_water, b_oxygen, b_empty = (_mu0 * (h + chi * h) for chi in (water, oxygen, 0))
     return (
@@ -330,10 +330,10 @@ def water_pushes_a_field_out_and_oxygen_pulls_it_in():
 
 
 @theorem
-def a_paramagnet_is_a_hundred_times_stronger_than_water_pushes_back():
+def a_paramagnetic_salt_outweighs_water_a_thousand_times():
     """Mn2+ in a salt has a molar susceptibility 1000 times the size of that of water."""
-    water = measured("-1.298e-5 cm^3/mol", _WIKI) * _CGS
-    mn = _table("14600(10)", _CRC)
+    water = measured("-1.298(1)e-5 cm^3/mol", _WIKI) * _CGS
+    mn = _table("14600(30)", _CRC)
     return mn > 1000 * abs(water) and water < 0 * water
 
 
