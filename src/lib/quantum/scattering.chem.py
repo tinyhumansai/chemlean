@@ -38,7 +38,9 @@ def _need(**values):
         try:
             fine = x > 0 * x
         except (TypeError, ChemError):
-            raise ChemError(f"the {name} must be a number or a quantity above zero: {x!r}") from None
+            raise ChemError(
+                f"the {name} must be a number or a quantity above zero: {x!r}"
+            ) from None
         if not fine:
             raise ChemError(f"the {name} must be above zero: it is {x}")
 
@@ -159,8 +161,12 @@ def _follow_well(k, k0, a):
 
     The wave starts at the centre as zero with slope 1. Inside, u'' = -(1 + (k0/k)^2) u. At the
     edge its slope is found from the last five points. Outside, u'' = -u.
+
+    The bounds of the answer do not cover the steps: 600 inside and 1200 outside. With twice as
+    many, the answer moves by 2e-7 at most in the range (it moved by 2e-6 with half as many,
+    and by far more for a faint well, which is why the range has a lower limit).
     """
-    edge, inside, outside = (k * a).value, 300, 600
+    edge, inside, outside = (k * a).value, 600, 1200
     deep = 1 + ((k0 / k) ** 2).value
     h = edge / inside
     u = _march(lambda x: -deep, exact(0), h, exact(0), _round(_slide(0, 1, deep, h)), inside)
@@ -208,6 +214,7 @@ def square_well_tan_shift(k, k0, a):
     Inside the wave is sin(K r), with K^2 = k^2 + k0^2, and outside it is sin(k r + delta). Their
     slopes must meet at the edge, which gives tan(delta).
     """
+    _need(k=k, k0=k0, a=a)
     big = sqrt(k**2 + k0**2)
     inner, outer = sin(big * a) / cos(big * a), sin(k * a) / cos(k * a)
     return (k * inner - big * outer) / (big + k * inner * outer)
@@ -215,6 +222,7 @@ def square_well_tan_shift(k, k0, a):
 
 def scattering_length(k0, a):
     """Minus the slope of the s-wave shift at zero energy: a (1 - tan(k0 a) / (k0 a)) for a well."""
+    _need(k0=k0, a=a)
     return a * (1 - sin(k0 * a) / cos(k0 * a) / (k0 * a))
 
 
@@ -224,11 +232,13 @@ def _sin_squared(t):
 
 def area_of_partial_waves(shifts, k):
     """The total area: 4 pi / k^2 times the sum of (2 l + 1) sin^2(delta), from each tan(delta)."""
+    _need(k=k)
     return 4 * pi / k**2 * sum((2 * m + 1) * _sin_squared(t) for m, t in enumerate(shifts))
 
 
 def forward_part_in_step(shifts, k):
     """Im f(0), the part of the forward wave that is in step with the beam: the same sum over k."""
+    _need(k=k)
     return sum((2 * m + 1) * _sin_squared(t) for m, t in enumerate(shifts)) / k
 
 
@@ -244,6 +254,9 @@ def area_by_angle(shifts, k, slices=60):
 
     f(theta) = (1 / k) times the sum of (2 l + 1) e^(i delta) sin(delta) P_l(cos theta).
     """
+    _need(k=k)
+    if not isinstance(slices, int) or slices < 2 or slices % 2:
+        raise ChemError(f"Simpson's rule needs an even number of slices, 2 or more: it is {slices}")
 
     def size(x):
         parts = [(2 * m + 1) * _legendre(m, x) / (1 + t**2) for m, t in enumerate(shifts)]
@@ -259,12 +272,13 @@ def area_by_angle(shifts, k, slices=60):
 @law
 def optical_theorem(area, k, forward):
     """The total area is (4 pi / k) Im f(0): what leaves the beam is shown by the forward wave."""
+    _need(k=k)
     return abs(area - 4 * pi / k * forward) < area / 10**4
 
 
 def _slow_and_short(area, k, length, reach):
     """The wave is slow: k times the scattering length and k times the reach are both below 1/10."""
-    return k * abs(length) < _tenth and k * reach < _tenth
+    return _above_zero(k, reach) and k * abs(length) < _tenth and k * reach < _tenth
 
 
 @law(when=_slow_and_short)
@@ -278,12 +292,13 @@ def low_energy_area(area, k, length, reach):
 
 def born_tan_shift(k, k0, a):
     """The first-order shift of a shallow square well: (k0^2 / k) (a / 2 - sin(2 k a) / (4 k))."""
+    _need(k=k, k0=k0, a=a)
     return k0**2 / k * (a / 2 - sin(2 * k * a) / (4 * k))
 
 
 def _shallow(shift, k, k0, a):
     """The well is shallow: k0 a is below 1/2."""
-    return k0 * a < exact("1/2")
+    return _above_zero(k, k0, a) and k0 * a < exact("1/2")
 
 
 @law(when=_shallow)
@@ -298,6 +313,8 @@ def screened_charge_area(coupling, energy, reduced_mass, angle, screening):
     It is (2 m C / hbar^2)^2 / (q^2 + 1 / L^2)^2, where C = Z1 Z2 e^2 / (4 pi eps0) and
     q = 2 k sin(angle / 2) says how much the wave is bent.
     """
+    _need(energy=energy, reduced_mass=reduced_mass, screening=screening)
+    _a_direction(angle)
     k = sqrt(2 * reduced_mass * energy) / _hbar
     q = 2 * k * sin(angle / 2)
     return (2 * reduced_mass * coupling / _hbar**2) ** 2 / (q**2 + 1 / screening**2) ** 2
@@ -305,13 +322,17 @@ def screened_charge_area(coupling, energy, reduced_mass, angle, screening):
 
 def rutherford_area(coupling, energy, angle):
     """Rutherford's area per solid angle: (C / (4 E))^2 / sin^4(angle / 2)."""
+    _need(energy=energy)
+    _a_direction(angle)
     return (coupling / (4 * energy)) ** 2 / sin(angle / 2) ** 4
 
 
 def _far_and_weak(area, coupling, energy, reduced_mass, angle, screening):
     """The screen is wide, q L above 20, and Born holds: C / (hbar v) is below 1/10."""
+    if not _above_zero(energy, reduced_mass, screening) or not 0 < middle(angle) <= middle(pi):
+        return False
     k = sqrt(2 * reduced_mass * energy) / _hbar
-    sommerfeld = coupling * sqrt(reduced_mass / (2 * energy)) / _hbar
+    sommerfeld = abs(coupling) * sqrt(reduced_mass / (2 * energy)) / _hbar
     return 2 * k * sin(angle / 2) * screening > 20 and sommerfeld < _tenth
 
 
