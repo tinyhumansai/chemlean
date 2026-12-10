@@ -148,15 +148,21 @@ def hydride_affinities_follow_those_from_the_basicity_of_alkenes_but_sit_above_t
     """
     kcal = quantity("4.184 kJ/mol")
     base = hydride_affinity("tert-butyl")
+    # The middles of the bounds are compared, as the bounds themselves overlap: this states the
+    # size of a one-way difference, which they cannot exclude, and does not prove it.
     gaps = {
-        name: (hydride_affinity(name) - base) - measured(above, _KEEFFE) * kcal
+        name: middle(hydride_affinity(name) - base) - middle(measured(above, _KEEFFE) * kcal)
         for name, above in _ABOVE_TERT_BUTYL.items()
     }
-    steps = [hydride_affinity(n) - base for n in ("benzyl", "isopropyl", "ethyl")]
+    steps = [middle(hydride_affinity(n) - base) for n in ("benzyl", "isopropyl", "ethyl")]
     return (
         steps[0] < steps[1] < steps[2]
         and all(gap > quantity("10 kJ/mol") for gap in gaps.values())
         and all(gap < quantity("25 kJ/mol") for gap in gaps.values())
+        and all(
+            agrees(hydride_affinity(name) - base, measured(above, _KEEFFE) * kcal, within=quantity("45 kJ/mol"))
+            for name, above in _ABOVE_TERT_BUTYL.items()
+        )
     )
 
 
@@ -187,8 +193,9 @@ def tert_butyl_is_lower_by_the_radical_route_than_by_proton_affinities():
     affinities above. The inputs cannot say which of the radical's heat of formation (48(3)) and
     its ionisation energy (6.58 to 6.70 eV) is off; the gap is much more than either spread.
     """
-    radical = {n: cation_energy(n) for n in _PROTON_ROUTE}
-    proton = {n: _cation_by_proton_affinity(n) for n in _PROTON_ROUTE}
+    radical = {n: middle(cation_energy(n)) for n in _PROTON_ROUTE}
+    proton = {n: middle(_cation_by_proton_affinity(n)) for n in _PROTON_ROUTE}
+    # Middles again: the bounds of the two routes (about 60 kJ/mol together) hide a gap of 23.
     ethyl = (radical["ethyl"] - radical["isopropyl"]) - (proton["ethyl"] - proton["isopropyl"])
     butyl = (radical["tert-butyl"] - radical["isopropyl"]) - (
         proton["tert-butyl"] - proton["isopropyl"]
