@@ -12,6 +12,7 @@ is computed in whole numbers of steps of 2^-128, and each table comes with one b
 error of all its entries. Lengths are in Bohr radii and energies in hartrees.
 """
 
+from functools import lru_cache as _remembered
 from math import isqrt as _isqrt
 from operator import itemgetter as _itemgetter
 
@@ -355,9 +356,11 @@ class Integrals:
         return total
 
     def _single(self, pair, spots):
+        if not hasattr(pair, "moments"):
+            pair.moments = [self._moments(pair, f) for f in range(len(spots))]
         pulls = self._pulls(pair)
         for f, (i, j) in enumerate(spots):
-            overlap, motion, *places = self._moments(pair, f)
+            overlap, motion, *places = pair.moments[f]
             (shared, e), (moving, g) = _variation.span(overlap), _variation.span(motion)
             self.off = max(self.off, e, g + pulls[1])
             self.overlaps[i][j] = self.overlaps[j][i] = shared
@@ -509,9 +512,7 @@ def _pushes(bra, ket):
     for part in bra.parts:
         getter = _itemgetter(*[k * wide + slope for k, slope, _ in part], 0)
         weights = [*(v for _, _, v in part), 0]
-        rows.append(
-            [sum(map(int.__mul__, getter(column), weights)) >> _MORE for column in columns]
-        )
+        rows.append([sum(map(int.__mul__, getter(column), weights)) >> _MORE for column in columns])
     # Last, 2 pi^(5/2) / sqrt(p + q), where 2 pi^(5/2) is below 35.
     far = furthest // _ONE + 1 + top
     both = min(p for p, _ in bra.charges) + min(q for q, _ in ket.charges)

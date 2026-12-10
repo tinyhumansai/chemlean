@@ -13,6 +13,7 @@ come out, and nothing about a molecule goes in except its nuclei and its number 
 Lengths are in Bohr radii and energies in hartrees.
 """
 
+from functools import lru_cache as _remembered
 from operator import itemgetter as _itemgetter
 
 from chemlean import *
@@ -94,8 +95,13 @@ _RICH = {
 _LEANING = exact("0.8")  # The exponent of the d functions of carbon, nitrogen, and oxygen.
 
 
+@_remembered(maxsize=256)
 def brought(atom, place, rich=False):
-    """The orbitals that an atom brings: those of its filled and its outer shells, or more."""
+    """The orbitals that an atom brings: those of its filled and its outer shells, or more.
+
+    An atom that stays where it was brings the very same ones again. `gaussian_orbitals` then
+    remembers what it worked out for them.
+    """
     if atom not in (_RICH if rich else _EXPONENTS):
         raise ChemError(f"there are no orbitals here for {atom}")
     if rich:
