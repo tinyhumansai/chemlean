@@ -58,13 +58,13 @@ def warm_gap_sum(reach):
     first = start * Quantity.bounded(exact("0.4995"), (0,) * 7, exact("0.0005"))
     steps = [start, exact("1/10"), exact(1), *(exact(x) for x in range(3, reach + 1, 3))]
     return first + sum(
-        _calculus.integral(part, steps[k], steps[k + 1], 12) for k in range(len(steps) - 1)
+        _calculus.integral(part, steps[k], steps[k + 1], 6) for k in range(len(steps) - 1)
     )
 
 
 # Both sums must equal the same number, which is one over the strength of the attraction. With
 # far-reaching attraction, the gap at zero is then a fixed multiple of the critical temperature.
-_REACH = 24
+_REACH = 15
 gap_ratio = 2 * _REACH * exp(-warm_gap_sum(_REACH))
 """The gap at zero temperature divided by k T_c: 1.764, the same for every metal."""
 
@@ -79,6 +79,18 @@ def one_ratio_for_all(gap, critical_temperature):
     """The gap is 1.764 k T_c. Approximate: to 5%, if the attraction is weak."""
     ratio = gap / (_boltzmann * critical_temperature)
     return abs(ratio / gap_ratio - 1) < exact("0.05")
+
+
+# The gap divided by k T_c, from the table in Schmueser's lectures (DESY).
+_RATIOS = {
+    "tin": "1.75",
+    "indium": "1.8",
+    "thallium": "1.8",
+    "tantalum": "1.75",
+    "niobium": "1.75",
+    "mercury": "2.3",
+    "lead": "2.15",
+}
 
 
 def gap_of(strength, top_energy):
@@ -112,18 +124,6 @@ def five_metals_share_the_ratio():
     metals = {name: exact(x) for name, x in _RATIOS.items()}
     good = [x * _boltzmann * temperature for x in metals.values() if x < 2]
     return len(good) == 5 and all(one_ratio_for_all(gap, temperature) for gap in good)
-
-
-# The gap divided by k T_c, from the table in Schmueser's lectures (DESY).
-_RATIOS = {
-    "tin": "1.75",
-    "indium": "1.8",
-    "thallium": "1.8",
-    "tantalum": "1.75",
-    "niobium": "1.75",
-    "mercury": "2.3",
-    "lead": "2.15",
-}
 
 
 @theorem
