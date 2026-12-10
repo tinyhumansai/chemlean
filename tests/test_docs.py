@@ -8,7 +8,10 @@ import pytest
 from chemlean.checker import check, run
 
 LEARN = (Path(__file__).parent.parent / "docs/learn.md").read_text(encoding="utf-8")
-PROGRAMS = re.findall(r"^## ([^\n]+)\n(?:(?!^## ).)*?^```python( fails)?\n(.*?)^```", LEARN, re.M | re.S)
+# The title of each section, whether its program is marked as failing, and the program.
+PROGRAMS = re.findall(
+    r"^## ([^\n]+)\n(?:(?!^## ).)*?^```python( fails)?\n(.*?)^```", LEARN, re.M | re.S
+)
 
 
 def test_every_program_is_found() -> None:
@@ -24,7 +27,6 @@ def test_the_programs_to_learn_from_pass_or_fail_as_marked(fails: bool, source: 
     result = check(source)
     problems = result.problems or run(result)
     assert bool(problems) is fails, problems
-    print([problem.message for problem in problems])
 
 
 # What the text tells the reader to change in each program that fails.

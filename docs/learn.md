@@ -131,8 +131,8 @@ energy = electron_mass * speed_of_light**2
 
 
 @theorem
-def an_electron_holds_511_kiloelectronvolts():
-    return abs(energy - quantity("511 keV")) < quantity("1 eV")
+def an_electron_holds_almost_511_kiloelectronvolts():
+    return abs(energy - quantity("510.999 keV")) < quantity("1 eV")
 
 
 @main
