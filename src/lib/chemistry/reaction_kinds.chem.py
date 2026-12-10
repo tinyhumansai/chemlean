@@ -362,7 +362,7 @@ _ethoxide = ion(O(_ethyl, charge=-1))
 
 
 def _room_for_the_base(bromide, base, shares):
-    """An open-chain bromide with one Br and no carbon joined to four, and ethoxide as the base."""
+    """An open-chain bromide with one Br, no carbon joined to four others, and ethoxide."""
     for drawn in (bromide, base):
         _drawn(drawn)
     graph = bromide.graph
@@ -384,8 +384,8 @@ def zaitsev(bromide, base, shares):
     `shares` gives how much of each alkene was found; cis and trans are one alkene here, and their
     shares add. A tendency, as more carbons steady the double bond. The range is that of Brown's
     table: bromides of open chains with only single bonds, and ethoxide, the one
-    small base in it. Left out are
-    rings, where a hydrogen must be opposite the leaving group (menthyl chloride gives the other
+    small base in it. Other small bases may well do the same, and were not measured there. Left out
+    are rings, where a hydrogen must be opposite the leaving group (menthyl chloride gives the other
     alkene), double bonds in the bromide, where one that is conjugated wins, and fluorides, which
     lean the other way. It fails where the base or the bromide is crowded: the base then takes a
     hydrogen that sticks out. It says which alkene wins, and not by how much.

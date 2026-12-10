@@ -14,9 +14,9 @@ larger ions the closed primary shape is a transition state (Sandbeck and others,
 is listed for it is the energy at the ionisation threshold of the radical, which is at or above
 the lowest ion that the radical can make, so its gap to the steadier cation is an upper bound
 for that ion.
-The radical route puts tert-butyl about 17 kJ/mol below where proton affinities and NIST's own value
-for the ion put it, so the steps above it are 8 to 17 kJ/mol larger here than those from the
-basicity of alkenes.
+The radical route puts tert-butyl about 17 kJ/mol below where proton affinities and NIST's own
+value for the ion put it, so the steps above it are 8 to 17 kJ/mol larger here than those from
+the basicity of alkenes.
 Nothing here says what a flask will do or how much it yields.
 """
 
@@ -35,8 +35,8 @@ _H_AFFINITY = measured("0.754195(18) eV", _NIST) * _constants.avogadro
 
 # Heat of formation of the radical (Tsang 1996), its ionisation energy (photoelectron or
 # photoionisation, as NIST lists it), and the heat of formation of the molecule with one more H.
-# For tert-butyl NIST lists 6.70(3) eV (Houle and Beauchamp 1979, used here) and 6.58(1) eV (Dyke and
-# others 1977), which would put the cation 12 kJ/mol lower still. Its other two are for a vertical
+# For tert-butyl NIST lists 6.70(3) eV (Houle and Beauchamp 1979, used here) and 6.58(1) eV (Dyke
+# and others 1977), which would put the cation 12 kJ/mol lower still. Its other two are for a vertical
 # ionisation (6.95) and by electron impact (6.93), and do not give the settled ion. NIST prints no
 # uncertainty for methane and propene; 0.5 kJ/mol is the size it prints for propane.
 # The values 147 to 70 kJ/mol are Tsang 1996; the ionisation energies are NIST's first listed
@@ -195,10 +195,11 @@ def tert_butyl_is_lower_by_the_radical_route_than_by_proton_affinities():
 
     The cation's energy is made two ways: radical plus ionisation energy, and alkene minus proton
     affinity (the proton's own energy cancels in a difference). For ethyl to isopropyl they
-    give 101 and 103 kJ/mol. For isopropyl to tert-butyl they give -112 and -89: the radical
+    give 101 and 103 kJ/mol. For isopropyl to tert-butyl they give -107 and -89: the radical
     route puts tert-butyl 18 kJ/mol lower, which is the size of the excess in the hydride
     affinities above. The inputs cannot say which of the radical's heat of formation (48(3)) and
-    its ionisation energy (6.58 to 6.70 eV) is off; the gap is much more than either spread.
+    its ionisation energy (6.70(3) eV) is off. NIST prints 711(4) kJ/mol for the ion itself, without
+    saying how it was found. That is 17 above the 694 here, and so on the side of the proton route.
     """
     radical = {n: middle(cation_energy(n)) for n in _PROTON_ROUTE}
     proton = {n: middle(_cation_by_proton_affinity(n)) for n in _PROTON_ROUTE}
@@ -377,10 +378,10 @@ def through_a_cation(halide):
     return [_first(found) for found in _joined(_HYDROXIDE, cation)]
 
 
-# The one-step road has to meet both molecules, so its rate should double with either. No theorem here
-# says so: the only table of rates that could be opened is a teaching one, whose four rates are exactly
-# 1 : 2 : 2 : 4, and fitting that proves nothing. The papers with measured rates could not be opened
-# (Moelwyn-Hughes, Proc. R. Soc. A 196, 540, 1949, on methyl halides and hydroxide, is one).
+# The one-step road has to meet both molecules, so its rate should double with either. No theorem
+# here says so: the only table of rates that could be opened is a teaching one, whose four rates
+# are exactly 1 : 2 : 2 : 4, and fitting that proves nothing. The papers with measured rates could
+# not be opened (one is Moelwyn-Hughes, Proc. R. Soc. A 196, 540, 1949, on methyl halides).
 
 
 def _butanol(turn):

@@ -18,6 +18,7 @@ src/chemlean/
 ├── chemistry.py    # Structure, Species, Mixture, Reaction, and what they conserve
 ├── bonding.py      # drawing molecules with bonds, and which bonds atoms can form
 ├── graphs.py       # molecules as graphs, and when two are the same
+├── drawings.py     # every standard way to draw one molecule, for mechanisms to look at
 ├── mechanisms.py   # kinds of reactions: which atoms take part, and where electrons go
 ├── matching.py     # pairs up atoms, to place double bonds
 ├── smiles.py       # reading and writing SMILES

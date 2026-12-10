@@ -48,8 +48,12 @@ the yield of a reaction in a laboratory.
 ## Consequences
 
 - A mechanism is one step. Several steps are several mechanisms, each fed with what the last made.
-- It sees double bonds where they are drawn. The two drawings of a ring such as benzene are equal, but a
-  mechanism that needs a double bond between two atoms finds it in only one of them.
+- Equal molecules react alike. Equality leaves out where double bonds and charges are drawn, so a
+  mechanism goes through every standard drawing (`drawings.py`). Reading only the one that was typed
+  came first. It made a theorem hold for one drawing of toluene and fail for another that is equal to
+  it. Refusing such molecules was the other choice, and would have refused every benzene ring.
+- A drawing with more charges than needed is refused, such as S+ and O- in place of S=O. To read it as the
+  standard one would find nothing for a site that asks for the charge that was drawn.
 - It cannot yet say from which side something adds to a double bond, or which side the groups of a new
   double bond are on. The products then say nothing about it.
 - Every joined group of sites must be reached by an arrow, and the bonds that are left must be whole pairs.

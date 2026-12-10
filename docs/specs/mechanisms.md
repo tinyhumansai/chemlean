@@ -53,6 +53,20 @@ of its bonds, or between two bonds of one atom:
 
 Each atom counts as having half of what it shares, which decides its charge.
 
+## One molecule, many drawings
+
+A benzene ring can be drawn with its double bonds in two places, and the charge of an allyl cation at
+either end. Such drawings are equal, so they must react alike. A mechanism goes through every standard
+drawing: those with the fewest charges, and among them the fewest bonds beyond the eight electrons around
+an atom. So a bromide joins `C[CH+]C=C` at both ends, whichever end you drew the charge at:
+
+| Drawing | What else it finds |
+| --- | --- |
+| `Cc1ccccc1C` | both sets of double bonds |
+| `CC(=O)[O-]` | a minus on either O |
+| `[O-]c1ccccc1` | a minus on O, or on three of the carbons |
+| `C=CC=C` | nothing: the double bond in the middle would need two charges |
+
 ## Hands
 
 An atom with a [hand](language.md#bonds) that has one neighbour replaced loses it, since the
@@ -61,7 +75,8 @@ opposite to the old one, or in `keeps` if it takes the same place.
 
 ## What comes back
 
-A tuple of reactions, all different and balanced. It is empty if the molecules do not have the sites.
+A tuple of reactions, all different and balanced. Every product is counted again: the electrons on each
+atom and in each bond must be those of the start, moved as the arrows say. It is empty if the molecules do not have the sites.
 Each molecule that you give takes part in each of the reactions. Several steps are several mechanisms,
 each fed with what the last one made.
 
@@ -71,20 +86,24 @@ When the mechanism is written:
 
 - arrows that cancel, so that nothing changes;
 - joined sites that no arrow reaches, as their molecule would take no part;
-- a bond left with anything but one, two, or three pairs.
+- a bond left with part of a pair, or with more than three pairs.
 
 When it is given molecules:
 
 - a formula without drawn bonds, unless it is a single atom;
-- an atom that gives electrons that it does not have;
+- a lone atom with an odd electron that is not stated, such as `Cl` for `Cl(unpaired=1)`;
+- a drawing with more charges than the molecule needs, such as `[CH2+][CH2-]` for ethylene;
+- an atom that gives electrons that it does not have. One such place in a molecule stops the whole call,
+  even if other places are fine. The error names the site, so that you can say more of it;
 - a product whose atoms cannot form their bonds.
 
 ## Limits
 
 - It says what is possible, and not what happens. Which product wins is for laws with measurements, such
   as those of `reaction_kinds` and `competing_products` in the library.
-- It sees double bonds where they are drawn. The two drawings of a ring such as a benzene are equal, but
-  a mechanism that asks for a double bond between two atoms finds it in only one of them.
+- A molecule that can be drawn in over 4,000 ways, as large sheets of carbon rings can, is refused. Rings
+  kept apart by a CH2 are counted apart, so many of them are no trouble.
+- A metal, its charge, and its bonds are taken as drawn, as no rule says how else they could be.
 - It does not say from which side something adds to a double bond, or on which side the groups of a new
   double bond are.
 - Which electrons of a metal bond is not known, so all outside its noble gas core count as its own. It may
