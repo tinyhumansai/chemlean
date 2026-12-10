@@ -1,4 +1,5 @@
 from pathlib import Path
+from textwrap import dedent
 
 import pytest
 
@@ -64,6 +65,57 @@ def test_rejects_floats_before_running_anything() -> None:
     [(line, message)] = problems("undefined\nmass(H * 2 + O) == 18.015")
     assert line == 3
     assert message == '18.015 is a rounded float; write exact("18.015") instead'
+
+
+def test_dividing_whole_numbers_is_exact() -> None:
+    """Python would round each of these to a float, and then give the wrong answer."""
+    body = """
+        assert 1 / 10 + 2 / 10 == 3 / 10
+        assert mass(water) == 18015 / 1000
+        assert 10**-1 + 2 * 10**-1 == 3 * 10**-1
+        tenth = 1
+        tenth /= 10
+        small = 10
+        small **= -1
+        assert tenth + 2 * small == exact("0.3")
+        shares = [n / 10 for n in (1, 2)]
+        assert sum(shares) == 3 / 10
+    """
+    assert problems(dedent(body)) == []
+    assert problems("assert 1 / 10 + 2 / 10 > 3 / 10") == [
+        (2, "this is false: 1 / 10 + 2 / 10 > 3 / 10")
+    ]
+
+
+def test_division_by_zero_says_so() -> None:
+    assert problems("x = 1\nx / 0") == [(3, "division by zero")]
+    assert problems("0 ** -1") == [(2, "division by zero")]
+
+
+def test_a_root_must_be_asked_for_by_name() -> None:
+    [(line, message)] = problems("assert 2 ** (1 / 2) > 1")
+    assert line == 2
+    assert message == "2 ** 1/2 is not exact; use sqrt(x), or exp(y * log(x)) for other powers"
+
+
+@pytest.mark.parametrize(
+    "claim",
+    [
+        'float("0.1") + float("0.2") > float("0.3")',
+        "0 < math.sqrt(2) < 2",
+        "mass(water) * math.pi != 1",
+        "1j * 1j == -1",
+    ],
+)
+def test_a_float_from_anywhere_cannot_be_compared(claim: str) -> None:
+    for body in (f"assert {claim}", f"@theorem\ndef t():\n    return {claim}"):
+        [(_, message)] = problems(f"import math\n{body}")
+        assert "is a rounded float, so it cannot be compared" in message
+
+
+def test_floats_may_still_be_printed(capsys: pytest.CaptureFixture[str]) -> None:
+    assert problems("print(float(mass(water)) / 2)") == []
+    assert capsys.readouterr().out == "9.0075\n"
 
 
 def test_command_reports_location_and_fails(
