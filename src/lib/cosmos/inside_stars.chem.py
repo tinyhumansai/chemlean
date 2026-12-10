@@ -257,13 +257,14 @@ def _later_pressure(p, y):
     return -(1 + p) * (1 + 3 * p) / (2 * (1 - 2 * y))
 
 
-def _follow_pressure(density, central_pressure):
+def _follow_pressure(gravity_density, central_ratio):
     """Step the relativistic balance outward from the centre until the pressure is gone.
 
     With y = 4 pi G rho r^2 / (3 c^2) and p = P / (rho c^2) it reads dp/dy = -(1 + p)(1 + 3p) /
     (2 (1 - 2y)). Gravity itself is made of pressure and energy here, so the pressure weighs.
+    `gravity_density` is G times the density, which is known better than either.
     """
-    p = _middle(central_pressure / (density * _c**2)).value
+    p = _middle(central_ratio).value
     y, step = _Fraction(0), _Fraction(1, 1000)
     while True:
         k1 = _later_pressure(p, y)
@@ -278,33 +279,32 @@ def _follow_pressure(density, central_pressure):
         s = -p / _later_pressure(p, y)
         p = _snap(p + s * _later_pressure(p + s / 2 * _later_pressure(p, y), y + s / 2))
         y += s
-    return _c * sqrt(3 * exact(y) / (4 * pi * _gravitational * density))
+    return _c * sqrt(3 * exact(y) / (4 * pi * gravity_density))
 
 
-def _positive(density, central_pressure):
+def _positive(gravity_density, central_ratio):
     """The central pressure is above zero and under a hundred times density times c^2."""
-    return 0 * central_pressure < central_pressure < 100 * density * _c**2
+    return 0 < central_ratio < 100
 
 
 @reduction(
     of=_follow_pressure,
     when=_positive,
     tried=[
-        (quantity("5e17 kg/m^3"), exact("1/10") * quantity("5e17 kg/m^3") * _c**2),
-        (quantity("5e17 kg/m^3"), exact("1/3") * quantity("5e17 kg/m^3") * _c**2),
-        (quantity("2e17 kg/m^3"), 2 * quantity("2e17 kg/m^3") * _c**2),
+        (quantity("3.3e7 s^-2"), exact("1/10")),
+        (quantity("3.3e7 s^-2"), exact("1/3")),
+        (quantity("1.3e7 s^-2"), exact(2)),
     ],
     within=exact("0.0001"),
 )
-def radius_for_central_pressure(density, central_pressure):
+def radius_for_central_pressure(gravity_density, central_ratio):
     """A star of constant density ends at the radius that its central pressure sets.
 
-    From the pressure over rho c^2, called p, the compactness 2 G M / (R c^2) is 1 - s^2 with
-    s = (1 + p) / (1 + 3p), which is exact.
+    From the central pressure over rho c^2, called p, the compactness 2 G M / (R c^2) is 1 - s^2
+    with s = (1 + p) / (1 + 3p), which is exact.
     """
-    p = central_pressure / (density * _c**2)
-    s = (1 + p) / (1 + 3 * p)
-    return _c * sqrt(3 * (1 - s**2) / (8 * pi * _gravitational * density))
+    s = (1 + central_ratio) / (1 + 3 * central_ratio)
+    return _c * sqrt(3 * (1 - s**2) / (8 * pi * gravity_density))
 
 
 def compactness(central_ratio):
