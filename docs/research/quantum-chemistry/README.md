@@ -465,45 +465,32 @@ Method error does not fit ADR 4's "three standard uncertainties" and needs its o
 
 ## Sources
 
-Primary sources opened for this review. Abstract-only reads are marked.
+Primary sources opened for this review. Abstract-only or title-only reads are marked.
 
 - Waldrop, de Jong, Valeev, Windus, Richard. Chemist: A domain-specific language by chemists
-  for chemists. J. Phys. Chem. A 129, 7964 (2025).
-  [10.1021/acs.jpca.5c02993](https://doi.org/10.1021/acs.jpca.5c02993)
-- Richard et al. PluginPlay. J. Chem. Phys. 158, 184801 (2023).
-  [10.1063/5.0147903](https://doi.org/10.1063/5.0147903)
-- Chemist repository and design notes. <https://github.com/NWChemEx/Chemist>; NWChemEx
-  <https://github.com/NWChemEx/NWChemEx>
+  for chemists. J. Phys. Chem. A 129, 7964 (2025). [10.1021/acs.jpca.5c02993](https://doi.org/10.1021/acs.jpca.5c02993)
+- Richard et al. PluginPlay. J. Chem. Phys. 158, 184801 (2023). [10.1063/5.0147903](https://doi.org/10.1063/5.0147903)
+- Repositories: [Chemist](https://github.com/NWChemEx/Chemist), [NWChemEx](https://github.com/NWChemEx/NWChemEx),
+  [Libint](https://github.com/evaleev/libint), [QCEngine](https://github.com/MolSSI/QCEngine)
 - Hirata. Tensor Contraction Engine. J. Phys. Chem. A 107, 9887 (2003).
   [10.1021/jp034596z](https://doi.org/10.1021/jp034596z) (abstract)
 - Baumgartner et al. Synthesis of high-performance parallel programs for a class of ab initio
-  quantum chemistry models. Proc. IEEE (2005).
-  [10.1109/jproc.2004.840311](https://doi.org/10.1109/jproc.2004.840311) (abstract)
+  quantum chemistry models. Proc. IEEE (2005). [10.1109/jproc.2004.840311](https://doi.org/10.1109/jproc.2004.840311) (abstract)
 - Gaudel et al. SeQuant framework for symbolic and numerical tensor algebra. I. J. Chem. Phys.
   164, 142502 (2026). [10.1063/5.0311913](https://doi.org/10.1063/5.0311913)
-- Calvin, Lewis, Valeev. Scalable task-based algorithm for multiplication of block-rank-sparse
-  matrices (TiledArray). IA3 2015. [10.1145/2833179.2833186](https://doi.org/10.1145/2833179.2833186)
-  (title only)
-- Lehtola, Steigemann, Oliveira, Marques. Recent developments in libxc. SoftwareX 7, 1 (2018).
-  [10.1016/j.softx.2017.11.002](https://doi.org/10.1016/j.softx.2017.11.002); Libxc changelog
-  <https://libxc.gitlab.io/changes/changelog/>
-- Sun. Libcint. J. Comput. Chem. (2015).
-  [10.1002/jcc.23981](https://doi.org/10.1002/jcc.23981) (title only); Libint
-  <https://github.com/evaleev/libint>
-- Smith et al. Psi4 1.4. J. Chem. Phys. (2020).
-  [10.1063/5.0006002](https://doi.org/10.1063/5.0006002) (title only); Smith et al. Psi4NumPy.
-  J. Chem. Theory Comput. (2018).
-  [10.1021/acs.jctc.8b00286](https://doi.org/10.1021/acs.jctc.8b00286) (title only)
-- Sun et al. Recent developments in the PySCF program package. J. Chem. Phys.
-  (2020). [10.1063/5.0006074](https://doi.org/10.1063/5.0006074) (title only)
-- Li, Sun, Zhang, Chan. Introducing GPU acceleration into PySCF. J. Phys. Chem. A 129, 1459
-  (2025). [10.1021/acs.jpca.4c05876](https://doi.org/10.1021/acs.jpca.4c05876); Wu et al.
-  WIREs Comput. Mol. Sci. (2025). [10.1002/wcms.70008](https://doi.org/10.1002/wcms.70008)
-  (abstract); Pu, Sun. APL Comput. Phys. 1, 016101 (2025).
-  <https://pubs.aip.org/aip/aco/article/1/1/016101/3362107>
+- Calvin, Lewis, Valeev. TiledArray block-sparse multiplication. IA3 (2015).
+  [10.1145/2833179.2833186](https://doi.org/10.1145/2833179.2833186) (title only)
+- Lehtola et al. Recent developments in libxc. SoftwareX 7, 1 (2018).
+  [10.1016/j.softx.2017.11.002](https://doi.org/10.1016/j.softx.2017.11.002); [changelog](https://libxc.gitlab.io/changes/changelog/)
+- Sun. Libcint. J. Comput. Chem. (2015). [10.1002/jcc.23981](https://doi.org/10.1002/jcc.23981) (title only)
+- Smith et al. Psi4 1.4. J. Chem. Phys. (2020). [10.1063/5.0006002](https://doi.org/10.1063/5.0006002)
+  (title only); Smith et al. Psi4NumPy. JCTC (2018). [10.1021/acs.jctc.8b00286](https://doi.org/10.1021/acs.jctc.8b00286) (title only)
+- Sun et al. Recent developments in the PySCF program package. J. Chem. Phys. (2020).
+  [10.1063/5.0006074](https://doi.org/10.1063/5.0006074) (title only)
+- Li, Sun, Zhang, Chan. GPU acceleration in PySCF. J. Phys. Chem. A 129, 1459 (2025).
+  [10.1021/acs.jpca.4c05876](https://doi.org/10.1021/acs.jpca.4c05876); Wu et al. WIREs (2025).
+  [10.1002/wcms.70008](https://doi.org/10.1002/wcms.70008) (abstract)
 - Herbst, Levitt, Cancès. DFTK: a Julian approach. JuliaCon Proc. (2021).
   [10.21105/jcon.00069](https://doi.org/10.21105/jcon.00069) (abstract)
-- Smith et al. The MolSSI QCArchive project. WIREs Comput. Mol. Sci. (2021).
-  [10.1002/wcms.1491](https://doi.org/10.1002/wcms.1491) (title only); QCEngine
-  <https://github.com/MolSSI/QCEngine>
-- Further sources for the companion files are listed in each of them.
+- Smith et al. The MolSSI QCArchive project. WIREs (2021). [10.1002/wcms.1491](https://doi.org/10.1002/wcms.1491) (title only)
+- Sources for the companion files are listed in each of them.
