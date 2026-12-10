@@ -312,7 +312,7 @@ def _a_share(share):
 @reduction(
     of=_error_on_the_sifted_key,
     when=_a_share,
-    tried=[exact(0), exact("1/3"), exact(1)],
+    tried=[exact("1/3"), exact("1/2"), exact(1)],
     within=exact("1/1000000"),
 )
 def error_rate(share):
