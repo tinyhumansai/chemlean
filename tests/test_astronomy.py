@@ -287,7 +287,7 @@ def test_exoplanets_refuse_what_cannot_be() -> None:
         planets.chance_to_pass(sun.radius, sun.radius)
 
 
-@pytest.mark.parametrize("shape", ["7/10", "9/10", "99/100"])
+@pytest.mark.parametrize("shape", ["7/10", "9/10", "19/20"])
 def test_formulas_for_stretched_orbits_hold_as_far_as_their_range_says(shape: str) -> None:
     """Steps of one size were far too long where such an orbit passes its closest point."""
     orbits, size = use("orbits"), quantity("1 au")

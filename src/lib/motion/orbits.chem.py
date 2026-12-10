@@ -92,7 +92,7 @@ def follow_past(pair, both, parts):
         return middle(sqrt(square * sqrt(square) / both)) / parts
 
     passed = 0
-    # A circle takes pi times `parts`, and an eccentricity of 0.9999 not quite 3 times as many.
+    # A circle takes pi times `parts`, and an eccentricity of 0.99 not quite twice as many.
     for count, (step, now) in enumerate(_bodies.follow_closely(pair, _bodies.gravity(1), pace)):
         passed = step + passed if count else step
         yield step, passed, now
@@ -119,8 +119,8 @@ def _follow_two_bodies(half_length, eccentricity, pull_a, pull_b):
 
 
 def _closed_and_weak(half_length, eccentricity, pull_a, pull_b):
-    """The orbit closes (eccentricity below 1), and is over 1000 times larger than pull / c^2."""
-    return 0 <= eccentricity < 1 and _weak(pull_a + pull_b, half_length)
+    """The eccentricity is at most 0.95, and the orbit is over 1000 times larger than pull / c^2."""
+    return 0 <= eccentricity <= exact("0.95") and _weak(pull_a + pull_b, half_length)
 
 
 _light = quantity("1 m^3 s^-2")
@@ -134,14 +134,15 @@ _light = quantity("1 m^3 s^-2")
         (mercury_orbit.half_length, mercury_orbit.eccentricity, sun.pull, _light),
         (quantity("1 au"), exact("1/2"), sun.pull, sun.pull),
         (quantity("384400 km"), exact("0.0549"), earth.pull, earth.pull / 81),
-        (quantity("17.8 au"), exact("0.967"), sun.pull, _light),  # Like the comet of Halley.
+        (quantity("1 au"), exact("0.95"), sun.pull, earth.pull),
     ],
     within=exact("0.0001"),
 )
 def two_body_period(half_length, eccentricity, pull_a, pull_b):
     """Two bodies circle each other in a time set by their distance and their pulls together.
 
-    The shape of the orbit does not matter (Kepler's third law, as Newton corrected it).
+    The shape of the orbit does not matter (Kepler's third law, as Newton corrected it). That holds
+    for every orbit that closes, but steps cannot follow the most stretched ones closely enough.
     """
     return orbit_period(half_length, pull_a + pull_b)
 

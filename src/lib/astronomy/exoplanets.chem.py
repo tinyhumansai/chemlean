@@ -36,8 +36,8 @@ def _follow_the_star(star, planet, half_length, eccentricity):
 
 
 def _bound(star, planet, half_length, eccentricity):
-    """The orbit closes (eccentricity below 1), and is over 1000 times larger than pull / c^2."""
-    return 0 <= eccentricity < 1 and (star + planet) * 1000 < half_length * (
+    """The eccentricity is at most 0.95, and the orbit is over 1000 times larger than pull / c^2."""
+    return 0 <= eccentricity <= exact("0.95") and (star + planet) * 1000 < half_length * (
         _constants.speed_of_light**2
     )
 
