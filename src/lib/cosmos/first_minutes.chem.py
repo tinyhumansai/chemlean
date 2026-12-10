@@ -188,9 +188,9 @@ def radiation_rate(temperature, families):
     cooler than the light by (4/11)^(1/3).
 
     Approximate: the gap is at most 0.5% at the edges of the range (0.47% at 1.54 MeV with 10
-    families), and 0.0003 to 0.0004 less than that with 4 times as many momenta in the raw sum.
-    It stops at 10 MeV because muons (106 MeV) are not in the raw physics or in nature's count
-    below it, and would add to it above.
+    families), and 0.0002 less with 4 times as many momenta in the raw sum.
+    It stops at 10 MeV because muons (106 MeV) are in nature's count and not in the raw physics,
+    so past it the comparison would no longer be one with nature.
     """
     hot = temperature > _rest
     pairs = exact("7/2") if hot else 0
@@ -236,7 +236,7 @@ def weak_rate(temperature):
 
     At 1 MeV the gap is 8.3% (8.7% with its own bound), under the 9% allowed; it falls to 5.6%
     by 10 MeV. The momentum sum of the raw physics moves it by under 0.05% with 4 times as many
-    steps. It stops at 10 MeV because muons (106 MeV) would add to it, and the raw physics has none.
+    steps. It stops at 10 MeV for the same reason as `radiation_rate`: muons.
     """
     t = temperature / _MEV
     return 4 * _STRENGTH * t**3 * (12 * t**2 + 6 * _Q * t + _Q**2) / _SECOND
@@ -415,14 +415,22 @@ def balance_of_neutrons_and_protons(ratio, temperature, families):
 
     Q is the mass difference of the neutron and proton. Approximate: to 3% where the weak rate
     is 20 times the expansion, and worse closer to freeze-out, as the ratio then lags behind.
+    The steps in time deviate by 2.4% to 2.6% at the edge of the range for 2, 3, 4, and 10
+    families, and by 1.3% at 3 MeV. The 3% is set above the first of these, not above a theory.
     """
     expected = exp(-mass_difference / temperature)
     return abs(ratio - expected) < expected * 3 / 100
 
 
 def _nucleons_are_slow(deuterons, temperature, ratio):
-    """The temperature is under a tenth of the rest energy of a nucleon."""
-    return temperature * 10 < _NUCLEON * _MEV
+    """The temperature and baryons per photon are above zero, the deuterons are not negative,
+    and the temperature is under a tenth of the rest energy of a nucleon."""
+    return (
+        deuterons >= 0
+        and ratio > 0
+        and temperature > 0 * _MEV
+        and temperature * 10 < _NUCLEON * _MEV
+    )
 
 
 @law(when=_nucleons_are_slow)
@@ -436,8 +444,14 @@ def photons_hold_deuterium_back(deuterons, temperature, ratio):
 
 
 def _deuterium_survives(helium, neutrons_per_proton, temperature, ratio):
-    """Fewer than one photon per baryon can split a deuteron."""
-    return photons_above_threshold(temperature, ratio) < 1
+    """The temperature and baryons per photon are above zero, neutrons per proton are not
+    negative, and fewer than one photon per baryon can split a deuteron."""
+    return (
+        neutrons_per_proton >= 0
+        and ratio > 0
+        and temperature > 0 * _MEV
+        and photons_above_threshold(temperature, ratio) < 1
+    )
 
 
 @law(when=_deuterium_survives)
@@ -445,7 +459,9 @@ def neutrons_end_up_in_helium(helium, neutrons_per_proton, temperature, ratio):
     """Nearly every neutron ends in helium-4, so its share of baryons is 2 n / (n + p).
 
     Left over are deuterium, helium-3, and lithium, together a few parts in 100,000 by number
-    of baryons. The mass fraction is a little less than this baryon fraction, by the binding.
+    of baryons. The mass fraction is a little less than this baryon fraction, by the binding:
+    28.3 MeV of the 3756 MeV of four free nucleons, 0.75%. The 1% allowed covers that, and the
+    measured helium's own bound is added to it by `agrees`.
     """
     return agrees(helium, 2 * neutrons_per_proton / (1 + neutrons_per_proton), within=exact("0.01"))
 
