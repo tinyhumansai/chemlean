@@ -403,7 +403,10 @@ def water_is_lifted_as_far_as_measured_in_a_thin_tube():
     microscope). Distilled water rose 28.7 +- 0.2 mm. A lab temperature is not stated, so the
     tension at 20 degrees is used, with its uncertainty. Source: Barozzi, J. Phys.: Conf. Ser.
     796, 012001 (2017), https://iris.unimore.it/retrieve/d94c2006-2832-47bc-a039-d6634ade9b18/Barozzi_2017_J._Phys.__Conf._Ser._796_012001.pdf,
-    section on L-shaped capillaries. Clean glass is wet by water, so the angle is 0.
+    section on L-shaped capillaries. Here the angle is taken as 0, for clean glass. The paper itself
+    quotes a mean contact angle of about 15 degrees "corresponding to" this rise, which it must have
+    got from the rise, so it is not independent. An angle of 15 degrees would lower the prediction
+    by 3.4%, which is inside the bounds below.
     """
     radius = measured("0.525(8) mm", "Barozzi 2017, Phi = 1.05 +- 0.05 mm")
     rise = measured("28.7(2) mm", "Barozzi 2017, H0 = 28.7 +- 0.2 mm")
