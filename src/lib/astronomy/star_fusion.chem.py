@@ -248,7 +248,7 @@ def a_kilogram_of_the_sun_gives_less_heat_than_one_of_you():
 
 @theorem
 def a_proton_in_the_sun_waits_for_billions_of_years():
-    """That is why the Sun lasts. Helium-3, once made, needs no weak force, and fuses much faster."""
+    """That is why the Sun lasts. Helium-3 needs no weak force, and fuses far more readily."""
     others = sun_middle.density * sun_middle.hydrogen / _proton.mass
     wait = 1 / (others * fusion_rate(protons, sun_middle.temperature))
     faster = fusion_rate(heliums, sun_middle.temperature) / fusion_rate(
@@ -305,8 +305,9 @@ def sixty_five_billion_neutrinos_cross_each_square_centimetre_every_second():
     """
     per_area = quantity("1e10 cm^-2 s^-1")
     seen = measured("6.1(10)", "Borexino (2019)") + measured("0.499(19)", "Borexino (2019)")
-    return agrees(
-        neutrinos_at(_orbits.sun.brightness, quantity("1 au")), seen * per_area, within=exact("0.5")
+    expected = neutrinos_at(_orbits.sun.brightness, quantity("1 au")) / per_area
+    return agrees(expected, seen, within=exact(4)) and (
+        _simulation.middle(abs(expected - seen)) < exact("0.5")
     )
 
 
@@ -320,7 +321,9 @@ def two_of_three_fast_neutrinos_change_on_the_way():
     """
     arrived = measured("1.76(14)", "SNO (2002)") / measured("5.09(89)", "SNO (2002)")
     expected = _oscillation.share_12 * (1 - _oscillation.share_13)
-    return agrees(arrived, expected, within=exact("0.3"))
+    return agrees(arrived, expected, within=exact("0.4")) and (
+        _simulation.middle(abs(arrived - expected)) < exact("0.06")
+    )
 
 
 @theorem
