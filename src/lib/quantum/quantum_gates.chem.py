@@ -420,7 +420,7 @@ def a_copying_gate_for_zero_and_one_cannot_copy_the_sum():
         and entangled(_cnot @ _matrices.together(_plus, state(1, 0)))
         and no_cloning(_cnot)
         and no_cloning(_other_copier)
-        and not no_cloning.applies(identity2 * 0 + _matrices.identity(4))
+        and not no_cloning.applies(reversible(2, lambda b: b))
     )
 
 
