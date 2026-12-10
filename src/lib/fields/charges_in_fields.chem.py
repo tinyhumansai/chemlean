@@ -377,6 +377,9 @@ def the_period_is_refused_for_a_fast_charge_and_a_wrong_one_is_false():
     return (
         not cyclotron_law.applies(right, *fast)
         and not cyclotron_period.applies(*fast)
+        and not cyclotron_period.applies(_proton, _e, quantity("-1 T"), quantity("1e5 m/s"))
+        and not cyclotron_period.applies(_proton, _e, quantity("1 T"), quantity("0 m/s"))
+        and not cyclotron_period.applies(-_proton, _e, quantity("1 T"), quantity("1e5 m/s"))
         and cyclotron_law(right, *case)
         and not cyclotron_law(right / 2, *case)
         and not cyclotron_law(right * 2, *case)
@@ -471,6 +474,8 @@ def crossed_fields_carry_every_charge_the_same_way_at_the_same_speed():
         and not drift_law(reversed_, *fields)
         and not drift_law.applies(drift, along, fields[1])
         and not drift_speed.applies(_proton, _e, quantity("1e8 V/m"), field, _rest)
+        and not drift_speed.applies(_proton, _e, _none, field, _rest)
+        and not drift_speed.applies(_proton, _e, electric, -field, _rest)
         and abs(drift_speed(_proton, _e, electric, field, _rest) - drift[0]) < quantity("1e-9 m/s")
         and all(abs(x / t - drift[0]) < quantity("0.1 m/s") for t, x in sides)
     )
@@ -541,6 +546,9 @@ def a_magnetic_bottle_turns_a_charge_back_where_the_formula_says():
         magnetic_mirror(reached, length, exact("3/5"), gyro)
         and not magnetic_mirror(reached * 2, length, exact("3/5"), gyro)
         and not magnetic_mirror.applies(reached, length, exact("3/5"), length)
+        and not magnetic_mirror.applies(reached, length, exact("2/5"), gyro)
+        and not magnetic_mirror.applies(reached, length, 1, gyro)
+        and not magnetic_mirror.applies(reached, length, exact("3/5"), -gyro)
         and abs(kept / speed - 1) < exact("1e-4")
     )
 
