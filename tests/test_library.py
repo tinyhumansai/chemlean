@@ -478,3 +478,18 @@ def test_pairs_explain_what_they_cannot_do() -> None:
         pairs.gain(near, inner=1)
     with pytest.raises(ChemError, match="with its atoms in the same places"):
         pairs.with_more_orbitals(clusters.Clusters(near), near, far)
+
+
+def test_pairs_refuse_orbitals_with_no_gap_in_energy() -> None:
+    """The estimate divides by the gap. Without one it has no meaning."""
+    orbitals, pairs = use("molecular_orbitals"), use("dodging_pairs")
+    near = orbitals.in_pairs(H, H, exact("1.4"))
+    # In this field every orbital has the same energy.
+    flat = SimpleNamespace(
+        integrals=near.integrals,
+        filled=near.filled,
+        protons=near.protons,
+        fields=[near.integrals.overlaps] * 2,
+    )
+    with pytest.raises(ChemError, match="no clear gap in energy"):
+        pairs.gain(flat)
