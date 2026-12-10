@@ -21,7 +21,8 @@ row below is one program in the library, and has:
   but lacks some of it, and `planned` if it does not exist.
 
 Each approximate theory has a theorem that builds on its deeper theory, where the library
-has both. A test checks that the two programs are linked. Where a range can be computed, using a law outside it is an error.
+has both. A test checks that the two programs are linked. Where a range can be computed, using a law outside it is an error; see
+[the ranges](#ranges-that-are-checked).
 
 Each section is a folder in `src/lib/`. Bring a program in by name alone, as in `use("gases")`.
 Names are unique across the library.
@@ -186,6 +187,47 @@ These are known to science and are not in the library yet, or only in part:
 - **The early universe.** The making of light nuclei, the background radiation's pattern,
   inflation, and the growth of galaxies are missing. Stars have no layers.
 - **Strong gravity in motion.** Merging black holes need a supercomputer.
+
+## Ranges that are checked
+
+"Holds when" above describes a whole program. These laws also compute their own range, and refuse
+any case outside it. A test keeps each line the same as the one in the code, and checks that the
+library tries every law here both inside its range and outside it.
+
+| Law | Program | Holds when |
+| --- | --- | --- |
+| `quarks_come_in_three_colors` | `strong_force` | The energy is between 5 and 40 GeV, well below the Z boson, so that only photons matter. |
+| `box_levels` | `wells` | The particle's energy is below a thousandth of its rest energy. |
+| `liquid_drop` | `binding` | The nucleus has at least 40 protons and neutrons. |
+| `one_particle_sets_the_spin` | `shell_model` | One of the two numbers is magic, and the other is one more or one less than magic. |
+| `decay_goes_downhill` | `decay` | This way to decay was measured, and so were the masses before and after. |
+| `geiger_nuttall` | `alpha_tunnelling` | The numbers of protons and neutrons are both even, and it nearly always emits alphas. |
+| `fermi_rule` | `beta_spectrum` | The nucleus has at most 10 protons, so that its pull on the electron is gentle. |
+| `weisskopf_estimate` | `gamma_decay` | The photon has over 10 keV; below that, electrons of the atom take the energy. |
+| `fine_structure_rule` | `fine_structure` | The nucleus has at most 10 protons. |
+| `harder_to_ionize_to_the_right` | `periodic_trends` | The two atoms are in the same row of the table. |
+| `smaller_to_the_right` | `periodic_trends` | The two atoms are in the same row of the table. |
+| `larger_and_looser_below` | `periodic_trends` | The two atoms have the same number of outer electrons, in different rows. |
+| `weak_acid` | `acids` | The acid makes at least a hundred times more H+ than water does. |
+| `buffer` | `acids` | Both forms are at least a hundred times more common than H+ and OH-. |
+| `one_ratio_for_all` | `superconductivity` | The attraction is weak: the gap is below 2 k T_c, which leaves out lead and mercury. |
+| `clausius_clapeyron` | `phases` | The temperature is within 5% of the boiling point at one atmosphere. |
+| `hooke` | `solids` | The solid stretches by less than a thousandth. |
+| `dulong_petit` | `solids` | The solid is warmer than its Einstein temperature. |
+| `stokes_drag` | `viscous_flow` | The fluid must flow far more smoothly than in a tap: a Reynolds number below 0.1. |
+| `currents_balance` | `circuits` | The circuit is at most a tenth as long as the waves its signals would make. |
+| `voltages_balance` | `circuits` | The circuit is at most a tenth as long as the waves its signals would make. |
+| `rayleigh` | `photon_scattering` | The particle is at most a tenth of a wavelength across. |
+| `thin_lens` | `optics` | The opening is over 100 wavelengths wide, so light can be drawn as rays. |
+| `momentum_is_conserved` | `mechanics` | Every speed is below a tenth of the speed of light. |
+| `energy_of_motion` | `mechanics` | The speed is below a tenth of the speed of light. |
+| `small_pendulum` | `oscillations` | The pendulum swings less than 0.1 radians, about 6 degrees, to each side. |
+| `kepler_third` | `orbits` | Gravity is weak: the orbit is over 1000 times larger than pull / c^2. |
+| `light_bends` | `curved_spacetime` | Light passes over 1000 times further out than pull / c^2. |
+| `orbits_turn` | `curved_spacetime` | The closest point of the orbit is over 1000 times further out than pull / c^2. |
+| `orbits_shrink` | `gravitational_waves` | The masses move slowly: one orbit takes over 10,000 times G M / c^3. |
+| `friedmann` | `expansion` | Distances were over a hundredth of what they are today. |
+| `hubble_law` | `expansion` | The galaxy moves away at less than a tenth of the speed of light. |
 
 ## What nobody knows
 

@@ -101,7 +101,8 @@ def resistors_spend_exactly_what_the_supply_gives():
 @theorem
 def radio_waves_need_more_than_circuit_rules():
     """At 3 GHz a wave is 10 cm long, so `electromagnetism` must take over on a desk."""
-    return not currents_balance.applies(_desk, quantity("3 GHz"), [])
+    laws = (currents_balance, voltages_balance)
+    return not any(law_.applies(_desk, quantity("3 GHz"), []) for law_ in laws)
 
 
 @theorem

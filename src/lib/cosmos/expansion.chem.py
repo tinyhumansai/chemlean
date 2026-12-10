@@ -101,6 +101,12 @@ def the_age_adds_up_from_the_expansion():
 
 
 @theorem
+def the_early_universe_needs_its_light_counted():
+    """When atoms formed, distances were 1100 times smaller, and light still weighed a lot."""
+    return not friedmann.applies(hubble_constant, exact("1/1100"))
+
+
+@theorem
 def a_galaxy_at_100_megaparsecs_leaves_at_6740_kilometres_per_second():
     speed, away = quantity("6740 km/s"), 100 * megaparsec
     return hubble_law(speed, away) and not hubble_law.applies(quantity("1e5 km/s"), away)

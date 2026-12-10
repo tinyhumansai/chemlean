@@ -124,6 +124,13 @@ def very_dilute_acid_is_outside_the_rule():
 
 
 @theorem
+def a_very_dilute_buffer_is_outside_the_rule():
+    """At pH 4.8 there would be more free H+ than acid to hold it."""
+    dilute = quantity("1e-5 mol/L")
+    return not buffer.applies(exact("4.8"), acetic_constant, dilute, dilute)
+
+
+@theorem
 def a_buffer_resists_acid():
     """The same acid that takes pure water to pH 2 moves this buffer by less than 0.1."""
     added = quantity("0.01 mol/L")

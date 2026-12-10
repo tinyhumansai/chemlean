@@ -75,7 +75,7 @@ gap_ratio = 2 * _REACH * exp(-warm_gap_sum(_REACH))
 
 
 def _weak_coupling(gap, critical_temperature):
-    """Lead and mercury attract too strongly: there the ratio is above 2."""
+    """The attraction is weak: the gap is below 2 k T_c, which leaves out lead and mercury."""
     return gap / (_boltzmann * critical_temperature) < 2
 
 
@@ -128,7 +128,12 @@ def five_metals_share_the_ratio():
     temperature = quantity("5 K")  # It cancels out.
     metals = {name: exact(x) for name, x in _RATIOS.items()}
     good = [x * _boltzmann * temperature for x in metals.values() if x < 2]
-    return len(good) == 5 and all(one_ratio_for_all(gap, temperature) for gap in good)
+    strong = [x * _boltzmann * temperature for x in metals.values() if x >= 2]
+    return (
+        len(good) == 5
+        and all(one_ratio_for_all(gap, temperature) for gap in good)
+        and not any(one_ratio_for_all.applies(gap, temperature) for gap in strong)
+    )
 
 
 @theorem
