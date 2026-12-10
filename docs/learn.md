@@ -197,7 +197,7 @@ def squeeze_the_sun():
     print(f"a white dwarf: {float(dwarf.radius.value) / 1000:.0f} km")
 ```
 
-It would have to fit within 3 km. But when it has burned out, its electrons stop it at about 5,600
+It would have to fit within 3 km. But when it has burned out, its electrons stop it at about 5,700
 km, as no two of them can share a state. A star that leaves over 1.46 suns behind has no such luck.
 
 ## Let time run
