@@ -551,25 +551,23 @@ def _follow_the_chain(light, take, give, end_atom, end_alkyl, loss, alkane, halo
     of the shortest time in which anything changes, and the bounds of the numbers do not cover
     them.
     """
-    unit_rate, unit = quantity("1 L/mol/s"), quantity("1 mol/L")
-    values = [light / (unit / quantity("1 s")), take / unit_rate, give / unit_rate]
-    k = [v.value for v in values] + [
+    unit_rate, unit, second = quantity("1 L/mol/s"), quantity("1 mol/L"), quantity("1 s")
+    k = [
+        (light * second / unit).value,
+        (take / unit_rate).value,
+        (give / unit_rate).value,
         (end_atom / unit_rate).value,
         (end_alkyl / unit_rate).value,
-        (loss * quantity("1 s")).value,
+        (loss * second).value,
     ]
-    s0, y0 = (alkane / unit).value, (halogen / unit).value
-    t = (time / quantity("1 s")).value
-    fastest = max(k[1] * s0, k[2] * y0, 2 * k[3] * 10**-3, 2 * k[4] * 10**-3, k[5])
-    # Radical amounts are about sqrt(light / ends); they set the fastest loss rate.
-    ends = min(k[3], k[4])
-    radicals = sqrt(k[0] / ends).value if ends > 0 else exact(1)
-    fastest = max(fastest, 4 * max(k[3], k[4]) * radicals)
-    steps = int(8 * fastest * t) + 1
-    size = t / steps
-    state = [exact(0), exact(0), s0, y0, exact(0)]
-    for _ in range(steps):
+    time_left = (time / second).value
+    state = [exact(0), exact(0), (alkane / unit).value, (halogen / unit).value, exact(0)]
+    while time_left > 0:
+        x, r, s, y, _ = state
+        quickest = max(k[1] * s, k[2] * y, k[5], 2 * k[3] * x, 2 * k[4] * r)
+        size = min(time_left, 1 / (8 * quickest))
         state = _step(state, size, k)
+        time_left -= size
     return state[4] * unit
 
 
