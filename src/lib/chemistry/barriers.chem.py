@@ -227,7 +227,7 @@ def kinetic_isotope_ceiling(observed, light, heavy, temperature):
     less heavy, per mole (the anharmonic term, 1% of it, is left out). The ratio is that when the
     bond is wholly loose at the top. Tunnelling, which this does not count, can exceed it. Give
     the wavenumbers of the bond in the molecule: the diatomic CH, at 2861 cm^-1, swings lower than
-    any alkyl C-H stretch, and its ceiling at 298 K, 6.25, is 7% under that of a methyl group.
+    any alkyl C-H stretch, and its ceiling at 298 K, 6.25, is 6% under that of a methyl group.
     """
     return observed < isotope_ceiling(light, heavy, temperature)
 
@@ -285,14 +285,16 @@ _elimination, _nitropropane = measured("3.2(1)", _KIE), measured("25(1)", _KIE)
 
 @theorem
 def an_elimination_at_forty_degrees_is_under_the_ceiling_of_its_temperature():
-    """The 2-phenylethylammonium elimination at 40 C gives 3.2, under a ceiling of 5.7.
+    """The 2-phenylethylammonium elimination at 40 C gives 3.2, under a ceiling of 6.1.
 
-    The ceiling uses the CH and CD swings, and a wrong gap (no isotope effect) refuses it.
+    The ceiling uses the methyl C-H stretch and its C-D partner, and a wrong gap (no isotope
+    effect) refuses it. The diatomic CH, which swings lower, gives 5.7 at 40 C.
     """
     return (
-        kinetic_isotope_ceiling(_elimination, _ch, _cd, _warm)
-        and quantity("5.6") < isotope_ceiling(_ch, _cd, _warm) < quantity("5.9")
-        and not kinetic_isotope_ceiling(_elimination, _ch, _ch, _warm)
+        kinetic_isotope_ceiling(_elimination, _methyl, _methyl_d, _warm)
+        and quantity("6.0") < isotope_ceiling(_methyl, _methyl_d, _warm) < quantity("6.2")
+        and not kinetic_isotope_ceiling(_elimination, _methyl, _methyl, _warm)
+        and isotope_ceiling(_ch, _cd, _warm) < isotope_ceiling(_methyl, _methyl_d, _warm)
     )
 
 
@@ -300,27 +302,29 @@ def an_elimination_at_forty_degrees_is_under_the_ceiling_of_its_temperature():
 def two_isotope_effects_without_a_temperature_set_only_a_limit_on_it():
     """For 4.86 and 5.56 the source gives no temperature, so there is nothing to test.
 
-    The ceiling falls as it gets warmer. 5.56 is under it at 25 C, and over it at 50 C, so
-    the value is consistent with the ceiling only for a run colder than about 45 C. That is
-    all this says: it does not show that the ceiling holds.
+    The ceiling falls as it gets warmer. 5.56 is under it at 25 C, and over it at 75 C, so the
+    value is consistent with the ceiling only for a run colder than about 57 C. That is all this
+    says: it does not show that the ceiling holds. With the diatomic CH, which swings lower, the
+    limit would have been about 45 C, and so a run at 50 C would have been refused wrongly.
     """
-    hot = quantity("323.15 K")
+    hot = quantity("348.15 K")
     return (
-        kinetic_isotope_ceiling(_ketone, _ch, _cd, _room)
-        and kinetic_isotope_ceiling(_toluene, _ch, _cd, _room)
-        and not kinetic_isotope_ceiling(_ketone, _ch, _cd, hot)
-        and kinetic_isotope_ceiling(_toluene, _ch, _cd, hot)
+        kinetic_isotope_ceiling(_ketone, _methyl, _methyl_d, _room)
+        and kinetic_isotope_ceiling(_toluene, _methyl, _methyl_d, _room)
+        and not kinetic_isotope_ceiling(_ketone, _methyl, _methyl_d, hot)
+        and kinetic_isotope_ceiling(_toluene, _methyl, _methyl_d, hot)
+        and not kinetic_isotope_ceiling(_ketone, _ch, _cd, quantity("323.15 K"))
     )
 
 
 @theorem
 def a_proton_that_tunnels_goes_past_the_ceiling():
-    """Nitropropane at 25 C gives 25, four times the ceiling: the proton tunnels.
+    """Nitropropane at 25 C gives 25, nearly four times the ceiling of 6.7: the proton tunnels.
 
     Wikipedia, in the same place, says that this is a case of proton tunnelling.
     """
-    return not kinetic_isotope_ceiling(_nitropropane, _ch, _cd, _room) and (
-        _nitropropane > 3 * isotope_ceiling(_ch, _cd, _room)
+    return not kinetic_isotope_ceiling(_nitropropane, _methyl, _methyl_d, _room) and (
+        _nitropropane > 3 * isotope_ceiling(_methyl, _methyl_d, _room)
     )
 
 
