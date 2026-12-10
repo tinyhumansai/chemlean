@@ -1,0 +1,286 @@
+"""All of Maxwell's equations, checked by differentiating fields at points in space and time.
+
+Electric and magnetic fields both come from one potential with four parts. Two of the four
+equations then hold by themselves, and the other two say how charges and currents make fields.
+Units are chosen so that c = 1 and the electric constant is 1, which leaves plain numbers.
+"""
+
+from chemlean import *
+
+_calculus = use("calculus")
+_electromagnetism = use("electromagnetism")
+
+_SPACE = (1, 2, 3)
+
+
+def _d(x, *by):
+    """A derivative as a number, by time (0) or by x, y, or z (1, 2, or 3)."""
+    return _calculus.derivative(x, *by).value
+
+
+class Fields:
+    """The fields of a potential at one event, with the slopes that Maxwell's equations need.
+
+    `potential` gives four functions of t, x, y, and z: the voltage, and the three parts of the
+    magnetic potential.
+    """
+
+    def __init__(self, potential, event):
+        """Differentiate the potential up to three times."""
+        event = [exact(x) if isinstance(x, int | str) else x for x in event]
+        voltage, *vector = potential(*_calculus.variables(*event, order=3))
+        zero = 0 * voltage
+        vector = [zero + a for a in vector]
+        slope = _calculus.derivative
+        self._electric = [-slope(voltage, i) - slope(vector[i - 1], 0) for i in _SPACE]
+        self._magnetic = [
+            slope(vector[k - 1], j) - slope(vector[j - 1], k) for j, k in ((2, 3), (3, 1), (1, 2))
+        ]
+
+    @property
+    def electric(self):
+        """The electric field."""
+        return tuple(x.value for x in self._electric)
+
+    @property
+    def magnetic(self):
+        """The magnetic field."""
+        return tuple(x.value for x in self._magnetic)
+
+    @property
+    def charge(self):
+        """The charge per volume that this field needs: how much it spreads out (Gauss)."""
+        return sum(_d(self._electric[i - 1], i) for i in _SPACE)
+
+    @property
+    def poles(self):
+        """How much the magnetic field spreads out."""
+        return sum(_d(self._magnetic[i - 1], i) for i in _SPACE)
+
+    @staticmethod
+    def _curl(field):
+        return tuple(_d(field[k - 1], j) - _d(field[j - 1], k) for j, k in ((2, 3), (3, 1), (1, 2)))
+
+    @property
+    def current(self):
+        """The current per area that this field needs (Ampere, with Maxwell's own term)."""
+        turning = self._curl(self._magnetic)
+        return tuple(c - _d(e, 0) for c, e in zip(turning, self._electric, strict=True))
+
+    @property
+    def induction_left_over(self):
+        """The turning of the electric field, plus the change of the magnetic one (Faraday)."""
+        turning = self._curl(self._electric)
+        return tuple(c + _d(b, 0) for c, b in zip(turning, self._magnetic, strict=True))
+
+    @property
+    def energy_balance(self):
+        """The change of energy, plus what flows out (Poynting)."""
+        e, b = self._electric, self._magnetic
+        energy = sum(x * x for x in (*e, *b)) / 2
+        flow = [e[j] * b[k] - e[k] * b[j] for j, k in ((1, 2), (2, 0), (0, 1))]
+        return _d(energy, 0) + sum(_d(flow[i - 1], i) for i in _SPACE)
+
+    @property
+    def invariants(self):
+        """E^2 - B^2 and E . B, which are the same for everyone who looks."""
+        e, b = self.electric, self.magnetic
+        return (
+            sum(x * x for x in e) - sum(x * x for x in b),
+            sum(x * y for x, y in zip(e, b, strict=True)),
+        )
+
+
+def _zero(numbers):
+    return all(agrees(x, 0) for x in numbers)
+
+
+@law
+def no_magnetic_poles(fields):
+    """Magnetic field lines never start or end."""
+    return agrees(fields.poles, 0)
+
+
+@law
+def faraday(fields):
+    """A changing magnetic field makes an electric one that goes round it."""
+    return _zero(fields.induction_left_over)
+
+
+@law
+def empty_space(fields):
+    """Where there are no charges or currents, neither kind of field needs any."""
+    return agrees(fields.charge, 0) and _zero(fields.current)
+
+
+@law
+def energy_is_conserved(fields):
+    """Without charges, energy in one place changes only by flowing (Poynting)."""
+    return agrees(fields.energy_balance, 0)
+
+
+def still_charge(t, x, y, z):
+    """The potential of a charge of 4 pi that does not move."""
+    return 1 / _calculus.root(x**2 + y**2 + z**2), 0, 0, 0
+
+
+_SPEED = exact("3/5")
+
+
+def moving_charge(t, x, y, z, speed=_SPEED):
+    """The same charge moving along x (Lienard and Wiechert, for a steady speed)."""
+    squeeze = 1 - speed**2
+    apart = _calculus.root((x - speed * t) ** 2 + squeeze * (y**2 + z**2))
+    return 1 / apart, speed / apart, 0, 0
+
+
+def light_wave(t, x, y, z):
+    """Light that moves along z and shakes along x."""
+    return 0 * t, _calculus.sine(z - t), 0, 0
+
+
+def small_magnet(t, x, y, z):
+    """The potential of a small magnet that points along z."""
+    far = _calculus.root(x**2 + y**2 + z**2) ** 3
+    return 0 * t, -y / far, x / far, 0
+
+
+_event = (exact("1/2"), 2, 3, 6)
+
+
+@theorem
+def any_potential_obeys_two_of_the_equations():
+    """Here a potential without any meaning. It does need charges and currents somewhere."""
+
+    def odd(t, x, y, z):
+        return x**2 * y - t * z**2, t**3 * x, x * y * z, y**3 - t * x
+
+    fields = Fields(odd, _event)
+    return no_magnetic_poles(fields) and faraday(fields) and not empty_space(fields)
+
+
+@theorem
+def charge_cannot_appear_from_nothing():
+    """The charge and the current that any potential needs are always in balance.
+
+    Without the term that Maxwell added, this would fail. Third slopes are needed, so it is
+    checked with a potential whose sources are simple: voltage t x^2, and nothing else.
+    """
+    before, after = (Fields(lambda t, x, y, z: (t * x**2, 0, 0, 0), (t, 2, 3, 6)) for t in (1, 2))
+    right, left = (Fields(lambda t, x, y, z: (t * x**2, 0, 0, 0), (1, x, 3, 6)) for x in (3, 2))
+    change = after.charge - before.charge
+    flowing_out = right.current[0] - left.current[0]
+    return change + flowing_out == 0 and change != 0
+
+
+@theorem
+def a_still_charge_obeys_gauss_and_coulomb():
+    """At a distance of 7 its field is 1 / 49."""
+    fields = Fields(still_charge, _event)
+    size = sum(x**2 for x in fields.electric)
+    return empty_space(fields) and _zero(fields.magnetic) and agrees(size, exact("1/2401"))
+
+
+@theorem
+def a_moving_charge_makes_a_magnetic_field():
+    """Its field is still a solution, and the magnetic part is v x E. So magnetism is
+    electricity, seen by someone who moves past it.
+    """
+    fields = Fields(moving_charge, _event)
+    e, speed = fields.electric, exact("3/5")
+    turned = (0, -speed * e[2], speed * e[1])
+    return empty_space(fields) and all(
+        agrees(a, b) for a, b in zip(fields.magnetic, turned, strict=True)
+    )
+
+
+@theorem
+def the_field_of_a_fast_charge_is_flattened():
+    """Straight ahead it is weaker by 1 - v^2, and to the side it is stronger by gamma."""
+    ahead = Fields(moving_charge, (0, 2, 0, 0)).electric[0]
+    side = Fields(moving_charge, (0, 0, 2, 0)).electric[1]
+    still = exact("1/4")
+    return agrees(ahead / still, exact("16/25")) and agrees(side / still, exact("5/4"))
+
+
+@theorem
+def light_needs_nothing_to_travel_in():
+    """Changing fields make each other, so a wave goes on by itself at the speed c = 1."""
+    fields = Fields(light_wave, _event)
+
+    def slower(t, x, y, z):
+        return 0 * t, _calculus.sine(z - t / 2), 0, 0
+
+    return (
+        empty_space(fields)
+        and energy_is_conserved(fields)
+        and not empty_space(Fields(slower, _event))
+    )
+
+
+@theorem
+def in_light_both_fields_are_equal_and_at_right_angles():
+    """Everyone agrees on that, at any speed. The wave of `electromagnetism` does the same."""
+    plain = _electromagnetism.plane_wave(quantity("1 V/m"), quantity("500 nm"))
+    return _zero(Fields(light_wave, _event).invariants) and (
+        _electromagnetism.wave_obeys_maxwell(plain)
+    )
+
+
+@theorem
+def two_waves_pass_through_each_other():
+    """The equations are linear, so fields simply add. Here light meets light at a right angle."""
+
+    def both(t, x, y, z):
+        return 0 * t, _calculus.sine(z - t), 2 * _calculus.cosine(x - t), 0
+
+    fields = Fields(both, _event)
+    return empty_space(fields) and energy_is_conserved(fields)
+
+
+@theorem
+def a_small_magnet_fades_with_the_cube_of_distance():
+    """Above its pole the field is 2 / r^3, and beside it, half as strong and the other way."""
+    above, beside = (Fields(small_magnet, x).magnetic[2] for x in ((0, 0, 0, 2), (0, 2, 0, 0)))
+    return (
+        empty_space(Fields(small_magnet, _event))
+        and agrees(above, exact("1/4"))
+        and agrees(beside, exact("-1/8"))
+    )
+
+
+@theorem
+def a_change_of_potential_may_change_nothing():
+    """Adding slopes of any function leaves the fields as they are (gauge symmetry)."""
+
+    def moved(t, x, y, z):
+        # The function is t x y^2. The voltage loses its slope in time, and the rest gains.
+        v, a, b, c = moving_charge(t, x, y, z)
+        return v - x * y**2, a + t * y**2, b + 2 * t * x * y, c
+
+    one, other = Fields(moving_charge, _event), Fields(moved, _event)
+    return all(
+        agrees(a, b)
+        for a, b in zip(one.electric + one.magnetic, other.electric + other.magnetic, strict=True)
+    )
+
+
+@theorem
+def the_speed_of_light_follows_from_two_measured_numbers():
+    """1 / sqrt(e0 m0), measured with charges and with wires, is c."""
+    constants = use("constants")
+    speed = 1 / sqrt(constants.vacuum_permittivity * constants.vacuum_permeability)
+    return agrees(speed, constants.speed_of_light)
+
+
+@theorem
+def the_strongest_lasers_still_obey_these_equations():
+    """Quantum theory ends them at 1.3e18 V/m, where empty space makes electron pairs.
+
+    The strongest laser so far reached 1.1e23 W/cm^2 (Yoon et al., Optica 2021), and its field is
+    under a thousandth of that.
+    """
+    constants, electric = use("constants"), use("quantum_electrodynamics")
+    light = quantity("1.1e23 W cm^-2")
+    field = sqrt(2 * light / (constants.vacuum_permittivity * constants.speed_of_light))
+    return field / electric.breaking_field() < exact("1/1000")

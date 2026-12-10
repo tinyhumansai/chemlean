@@ -1,0 +1,211 @@
+"""Which way light shakes, and how filters and crystals change it.
+
+Light that moves along z shakes across it. Its state has two amplitudes, for x and y, and a
+filter or a crystal is a matrix of two by two (Jones). The same numbers describe a bright beam
+and a single photon: for a photon, the squared sizes are chances.
+"""
+
+from chemlean import *
+
+_calculus = use("calculus")
+_m = use("matrices")
+_momentum = use("angular_momentum")
+_optics = use("optics")
+_spin = use("spin")
+_half = exact("1/2")
+_i = amplitude(0, 1)
+
+horizontal = _m.column(amplitude(1), amplitude(0))
+vertical = _m.column(amplitude(0), amplitude(1))
+
+
+def linear(angle):
+    """Light that shakes along one line, at an angle from the x axis."""
+    return _m.column(cos(angle) * amplitude(1), sin(angle) * amplitude(1))
+
+
+def circular(turn):
+    """Light whose shaking goes round: `turn` is +1 or -1 for the two ways."""
+    return _m.column(amplitude(1) / sqrt(2), _i * turn / sqrt(2))
+
+
+def filter_at(angle):
+    """A filter that passes only light shaking along one line."""
+    state = linear(angle)
+    return state @ state.dagger
+
+
+def retarder(angle, delay):
+    """A crystal plate that holds back the shaking across its axis by a part of a turn.
+
+    `delay` is in radians: pi / 2 for a quarter-wave plate, and pi for a half-wave plate.
+    """
+    along, across = filter_at(angle), filter_at(angle + pi / 2)
+    return along + across * phase(delay)
+
+
+def brightness(state):
+    """The share of the light that is left, or the chance that a photon is still there."""
+    return _m.average(_m.identity(2) * amplitude(1), state)
+
+
+@law
+def malus(share, angle):
+    """A filter passes cos^2 of the angle between it and the light (Malus)."""
+    return agrees(share, cos(angle) ** 2)
+
+
+def stokes(state):
+    """Three numbers that can be measured with filters: the light's place on a sphere.
+
+    They are the averages of the Pauli matrices: along x against y, along the two diagonals,
+    and round one way against the other (Stokes and Poincare).
+    """
+    x, y, z = _m.pauli
+    return tuple(_m.average(s, state) for s in (z, x, y))
+
+
+@law
+def filters_only_take_away(filter_, state):
+    """No filter makes light brighter."""
+    left, before = brightness(filter_ @ state), brightness(state)
+    return agrees(left, before) or left < before
+
+
+# Turning the light about its own path, as a matrix. Its eigenvalues are the photon's spin.
+helicity = _m.pauli_y
+
+
+def glare_angle_tangent(index_a, index_b):
+    """The tangent of the angle at which reflected light shakes in one direction (Brewster)."""
+    return index_b / index_a
+
+
+def reflected(index_a, index_b, cosine_in, cosine_out):
+    """The shares reflected, for shaking across the plane of the rays and within it (Fresnel)."""
+    across = (index_a * cosine_in - index_b * cosine_out) / (
+        index_a * cosine_in + index_b * cosine_out
+    )
+    within = (index_b * cosine_in - index_a * cosine_out) / (
+        index_b * cosine_in + index_a * cosine_out
+    )
+    return across**2, within**2
+
+
+_angles = tuple(exact(x) for x in ("0", "1/3", "1", "2"))
+
+
+@theorem
+def filters_follow_malus():
+    return all(malus(brightness(filter_at(a) @ horizontal), a) for a in _angles) and not malus(
+        brightness(filter_at(exact(1)) @ horizontal), exact("1.1")
+    )
+
+
+@theorem
+def a_filter_between_two_crossed_ones_lets_light_through():
+    """Two crossed filters pass nothing. Put a third between them, and a quarter comes out.
+
+    Looking changes the light, so adding a filter can leave more.
+    """
+    crossed = filter_at(pi / 2) @ horizontal
+    through = filter_at(pi / 2) @ filter_at(pi / 4) @ horizontal
+    return agrees(brightness(crossed), 0) and agrees(brightness(through), exact("1/4"))
+
+
+@theorem
+def many_small_steps_turn_light_without_loss():
+    """With 20 filters, each turned a little more, 88% arrives shaking at a right angle."""
+    state = horizontal
+    for k in range(1, 21):
+        state = filter_at(k * pi / 40) @ state
+    return exact("0.88") < brightness(state) < exact("0.89")
+
+
+@theorem
+def a_filter_twice_is_a_filter_once():
+    once = filter_at(exact(1))
+    return (
+        _m.same(once @ once, once)
+        and _m.observable(once)
+        and filters_only_take_away(once, circular(1))
+    )
+
+
+@theorem
+def a_quarter_wave_plate_makes_light_go_round():
+    """At 45 degrees it turns a straight shake into a circle, and a second one turns it back."""
+    plate = retarder(pi / 4, pi / 2)
+    once = plate @ horizontal
+    return agrees(abs(stokes(once)[2]), 1) and agrees(stokes(plate @ once)[0], -1)
+
+
+@theorem
+def a_half_wave_plate_mirrors_the_direction():
+    """Light at 0 comes out at twice the angle of the plate."""
+    angle = exact("1/3")
+    made = retarder(angle, pi) @ horizontal
+    share = brightness(filter_at(2 * angle) @ made)
+    return _m.unitary(retarder(angle, pi)) and agrees(share, 1)
+
+
+@theorem
+def a_photon_has_one_unit_of_spin_along_its_path():
+    """Going round one way carries +1 and the other -1, in units of hbar. Never 0.
+
+    A massive particle of spin 1 has all three. A photon has no mass, and lacks the middle one.
+    """
+    massive = _momentum.directions(exact(1))
+    return (
+        _m.is_eigenstate(helicity, circular(1), 1)
+        and _m.is_eigenstate(helicity, circular(-1), -1)
+        and massive == [1, 0, -1]
+    )
+
+
+@theorem
+def straight_light_is_an_even_mixture_of_both_turns():
+    """The chance to find either turn is one half, and the average spin is zero."""
+    shares = [(circular(t).dagger @ horizontal).rows[0][0].probability for t in (1, -1)]
+    return all(agrees(x, _half) for x in shares) and agrees(_m.average(helicity, horizontal), 0)
+
+
+@theorem
+def pure_light_lies_on_a_sphere():
+    """The three Stokes numbers, squared, add up to 1."""
+    states = (linear(exact("1/3")), circular(-1), retarder(exact(1), exact(2)) @ horizontal)
+    return all(agrees(sum(x**2 for x in stokes(s)), 1) for s in states)
+
+
+@theorem
+def photons_turn_twice_as_fast_as_electrons():
+    """Filters at a right angle are opposites for light. For an electron, it takes half a turn."""
+    electron = _spin.measure(_spin.up, pi)["up"]
+    photon = brightness(filter_at(pi / 2) @ horizontal)
+    halfway = _spin.measure(_spin.up, exact(2))["up"]
+    return (
+        agrees(electron, 0)
+        and agrees(photon, 0)
+        and agrees(halfway, brightness(filter_at(exact(1)) @ horizontal))
+    )
+
+
+@theorem
+def at_one_angle_glare_shakes_only_one_way():
+    """For glass of index 4/3 the tangent is 4/3, so every number is a fraction.
+
+    This is why sunglasses with a filter cut the glare from water.
+    """
+    tangent = glare_angle_tangent(exact(1), exact("4/3"))
+    cosine, sine = exact("3/5"), exact("4/5")
+    after = _optics.sine_after(exact(1), _calculus.arctangent(tangent), exact("4/3"))
+    across, within = reflected(exact(1), exact("4/3"), cosine, sine)
+    return sine / cosine == tangent and agrees(after, exact("3/5")) and within == 0 < across
+
+
+@theorem
+def straight_on_the_two_shares_are_equal():
+    """Then they are the 4% of window glass, as in `optics`."""
+    one, glass = exact(1), exact("3/2")
+    across, within = reflected(one, glass, one, one)
+    return across == within == _optics.reflected_share(one, glass) == exact("1/25")

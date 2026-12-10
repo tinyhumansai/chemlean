@@ -1,6 +1,7 @@
 # The world
 
-- **Status:** Accepted. Every row is defined.
+- **Status:** Accepted. Every row is defined. That does not make the map complete: see
+  [What is still missing](#what-is-still-missing).
 
 This is the map of the physical world that [`src/lib/`](../../src/lib) describes. It says what
 exists, what each theory claims, where each theory stops working, and which deeper theory
@@ -31,6 +32,8 @@ Names are unique across the library.
 | --- | --- | --- | --- | --- | --- |
 | `constants` | the exact SI constants, the gas and Faraday constants, gravity, and measured constants such as the fine-structure constant | how the constants fix one another | always | - | defined |
 | `probability` | outcomes and their chances | chances add to 1; independent chances multiply; mean and spread | always | - | defined |
+| `calculus` | functions as series around a point | slopes and areas of any formula, with guaranteed bounds | smooth functions | - | defined |
+| `matrices` | square tables of amplitudes | observables, unitary changes, eigenstates, and energy levels | a finite number of states | - | defined |
 | `spacetime` | events, frames, and intervals | the interval is the same in every frame; time dilation, length contraction, and adding speeds | gravity is negligible | `curved_spacetime` | defined |
 
 ## Particles
@@ -39,30 +42,48 @@ Names are unique across the library.
 | --- | --- | --- | --- | --- | --- |
 | `particles` | quarks, leptons, force carriers, the Higgs boson, antiparticles, and common hadrons; mass, charge, spin, and lifetime | a hadron's charge and baryon number come from its quarks | always | - | defined |
 | `interactions` | decays and collisions, as particles in and particles out | conservation of energy, momentum, charge, baryon number, and lepton number | always, as far as anyone has seen; each lepton family alone is not conserved by neutrinos | - | defined |
+| `hadrons` | all 305 well established particles made of quarks, with masses and widths | charge, spin, and baryon number from quarks; the mass rules of Gell-Mann | well established particles only | `strong_force` | defined |
+| `strong_force` | quarks and gluons in three colors | the algebra of color; the strength at each energy; counting colors; confinement as a string | two loops, so energies well above 1 GeV | - | defined |
+| `weak_force` | left-handed particles, and how quarks mix | lifetimes of the muon and tau; the rare decay of the pion; a broken mirror; matter against antimatter | energies far below the mass of the W | `electroweak` | defined |
+| `electroweak` | the W, Z, photon, and the Higgs field | masses from the Higgs field; widths of the W and Z; charges that cancel | tree level, with the largest corrections | - | defined |
+| `neutrino_oscillation` | three kinds of neutrino and three masses | change on the way, in empty space and in the Sun | they move at nearly the speed of light, as every neutrino seen so far did | `weak_force` | defined |
 
 ## Quantum
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
 | `superposition` | alternatives, each with a complex amplitude | amplitudes add when nothing records the alternative; the Born rule; chances add when something does | always | - | defined |
-| `matter_waves` | a free particle with a momentum | de Broglie waves; amplitude along a path; the uncertainty principle | particles are not created or destroyed | `superposition` | defined |
-| `wells` | a particle in a box, a harmonic well, or at a barrier | energy levels; tunnelling | much slower than light | `matter_waves` | defined |
-| `spin` | spin-1/2 states, alone or in entangled pairs | measuring along an axis; the limit on local hidden variables (CHSH), and the quantum limit | always | `superposition` | defined |
+| `matter_waves` | a free particle with a momentum | de Broglie waves; amplitude along a path; the uncertainty principle | particles are not created or destroyed | `schrodinger` | defined |
+| `wells` | a particle in a box, a harmonic well, or at a barrier | energy levels; tunnelling | much slower than light | `schrodinger` | defined |
+| `schrodinger` | a wave function of any shape in any potential | the equation itself, checked point by point; flow of probability | much slower than light | `dirac` | defined |
+| `perturbation` | states under a small disturbance | shifts of energy, mixing of states, and bounds on the lowest level | the disturbance is small compared with the steps between levels | `schrodinger` | defined |
+| `dirac` | an electron at any speed, with four amplitudes | the Dirac equation; spin, antiparticles, and g = 2 | the number of particles does not change | `quantum_electrodynamics` | defined |
+| `quantum_electrodynamics` | electrons, positrons, and photons | the magnetism of the electron to twelve digits; Compton scattering and muon pairs from diagrams; the running strength of light | energies where the weak force does not matter | `electroweak` | defined |
+| `spin` | spin-1/2 states, alone or in entangled pairs | measuring along an axis; the limit on local hidden variables (CHSH), and the quantum limit | always | `angular_momentum` | defined |
+| `angular_momentum` | spins of any size, alone or added | the turning algebra; adding spins; selection by direction | always | - | defined |
+| `magnetic_moments` | the magnetism of electrons, protons, neutrons, and nuclei | splitting in a field; resonance; turning of a spin | weak and steady fields | `quantum_electrodynamics` | defined |
 | `identical_particles` | fermions and bosons; how many fill each state | exclusion; the Fermi-Dirac and Bose-Einstein distributions | the particles do not interact | `superposition` | defined |
 
 ## Nuclei
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
-| `isotopes` | nuclei, as protons, neutrons, and atomic mass | mass number; average atomic weight from abundance | always | - | defined |
-| `binding` | the energy that holds a nucleus together | mass defect; the semi-empirical mass formula; energy of fission and fusion | the formula suits nuclei heavier than about 20 nucleons | `isotopes` | defined |
-| `decay` | unstable nuclei and particles, with a half-life | exponential decay; alpha and beta decay; energy released | there are many nuclei, or the answer is a chance | `interactions` | defined |
+| `isotopes` | nuclei, as protons, neutrons, and atomic mass | mass number; average atomic weight from abundance | always | `nuclides` | defined |
+| `binding` | the energy that holds a nucleus together | mass defect; the semi-empirical mass formula; energy of fission and fusion | the formula suits nuclei of 40 nucleons and more, to 2% | `isotopes` | defined |
+| `nuclides` | all 3340 known kinds of nuclei, with mass, half-life, spin, and decays | spins of paired nuclei; which elements have a stable form | as measured up to 2020 | - | defined |
+| `shell_model` | protons and neutrons on levels of their own | the magic numbers; spin and parity of a nucleus | one nucleon outside a closed or nearly closed shell | `wells` | defined |
+| `decay` | unstable nuclei and particles, with a half-life | exponential decay; alpha, beta, positron, capture, and double beta decay; energy released; chains | there are many nuclei, or the answer is a chance | `interactions` | defined |
+| `alpha_tunnelling` | an alpha particle behind a wall of charge | half-life from the energy | heavy nuclei, to a factor of about 100 | `wells` | defined |
+| `beta_spectrum` | an electron and a neutrino that share energy | the shape of the spectrum; the lifetime of the neutron | allowed decays, with slow-electron corrections | `weak_force` | defined |
+| `gamma_decay` | excited nuclei that give out light | which waves are allowed; rates for each kind; recoil | one nucleon moves; real rates can differ greatly | `light` | defined |
+| `nuclear_reactions` | nuclei that collide | thresholds; fusion through the barrier; chain reactions | energies near the Gamow peak | `alpha_tunnelling` | defined |
 
 ## Atoms
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
-| `hydrogen` | one electron around a nucleus, with quantum numbers n, l, and m | energy levels; the Rydberg formula; allowed transitions | one electron and at most 13 protons, ignoring fine structure | `matter_waves` | defined |
+| `hydrogen` | one electron around a nucleus, with quantum numbers n, l, and m | energy levels; the Rydberg formula; allowed transitions | one electron and at most 13 protons, ignoring fine structure | `schrodinger` | defined |
+| `fine_structure` | the small splittings of hydrogen | spin and orbit; the Lamb shift; the 21 cm line; splitting in a field | light atoms with one electron | `dirac` | defined |
 | `shells` | the electron configuration of each element | exclusion; filling order; Hund's rule | neutral atoms in their lowest state, with listed exceptions | `identical_particles` | defined |
 | `periodic_trends` | ionization energy, electronegativity, and radius | trends along periods and groups | as a tendency, with exceptions | `shells` | defined |
 
@@ -85,9 +106,11 @@ Names are unique across the library.
 | `gases` | pressure, volume, amount, and temperature | the ideal gas law, Boyle, Charles, and Dalton; the van der Waals correction | low pressure and high temperature | `statistical_mechanics` | defined |
 | `thermodynamics` | heat, work, energy, and entropy | the first and second laws; Gibbs energy; Hess's law; the Carnot limit | there are many particles | `statistical_mechanics` | defined |
 | `statistical_mechanics` | energy levels and how likely each is | the Boltzmann distribution; entropy from counting; molecular speeds; blackbody radiation | thermal equilibrium | `identical_particles` | defined |
+| `superconductivity` | electrons in pairs that share one state | the gap against the critical temperature; fields stay outside; steps of flux; junctions | weak attraction between electrons; lead and mercury are refused | `superposition` | defined |
 | `phases` | solid, liquid, gas, and the lines between them | latent heat; Clausius-Clapeyron | a vapour near its boiling point, acting as an ideal gas | `thermodynamics` | defined |
 | `solids` | crystals, elastic bodies, and band gaps | density from the unit cell; Bragg's law; Hooke's law; heat capacity | small strains; the heat capacity is for warm solids | `identical_particles` | defined |
-| `fluids` | pressure, density, speed, and viscosity | hydrostatics; buoyancy; continuity; Bernoulli; the Reynolds number | steady flow, with no friction for Bernoulli | `mechanics` | defined |
+| `fluids` | pressure, density, speed, and viscosity | hydrostatics; buoyancy; continuity; Bernoulli; the Reynolds number | steady flow, with no friction for Bernoulli | `viscous_flow` | defined |
+| `viscous_flow` | pressure and velocity at each point of a fluid with friction | the equations of Navier and Stokes, checked against known flows; pipes; creeping drag | the fluid is not squeezed; exact flows are few | `mechanics` | defined |
 
 ## Fields
 
@@ -96,8 +119,12 @@ Names are unique across the library.
 | `electrostatics` | charges at rest, fields, and potentials | Coulomb's law; superposition; Gauss's law for a sphere | charges at rest | `electromagnetism` | defined |
 | `magnetism` | currents and magnetic fields | the field of a wire; the Lorentz force; induction | steady or slowly changing currents | `electromagnetism` | defined |
 | `circuits` | voltage, current, resistance, and capacitance | Ohm's law; Kirchhoff's laws; power | a circuit much smaller than the wavelength of its signals | `electromagnetism` | defined |
-| `electromagnetism` | electric and magnetic fields in space | Maxwell's equations for plane waves; the energy and pressure of light | many photons | - | defined |
+| `electromagnetism` | electric and magnetic fields in space | Maxwell's equations for plane waves; the energy and pressure of light | many photons | `maxwell` | defined |
+| `maxwell` | fields from any potential, at any event | all four equations by differentiating; moving charges; flow of energy; gauge symmetry | fields far weaker than 1.3e18 V/m, and many photons | `quantum_electrodynamics` | defined |
 | `light` | waves and photons | wave speed; photon energy; matter waves; the photoelectric effect | in a vacuum | `electromagnetism` | defined |
+| `polarization` | which way light shakes, and filters and plates | Malus; wave plates; glare; the spin of a photon | light that does not change its color | `angular_momentum` | defined |
+| `photon_scattering` | photons that bounce off electrons and atoms | the Compton shift; Klein and Nishina; Rayleigh; making pairs | free electrons, or particles far smaller than the wavelength | `quantum_electrodynamics` | defined |
+| `lasers` | atoms that give out and take in light | glow rates; light that makes more light; gain and width of a line | one strong transition | `light` | defined |
 | `optics` | rays, lenses, slits, and gratings | reflection; Snell's law; the thin lens; interference and diffraction | rays need openings much wider than the wavelength | `electromagnetism` | defined |
 
 ## Motion
@@ -105,6 +132,7 @@ Names are unique across the library.
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
 | `mechanics` | bodies with mass, position, and velocity | Newton's laws; gravity; energy and momentum | much slower than light, in weak gravity, and far larger than an atom | `relativity` | defined |
+| `least_action` | any system with places and speeds | the rule of Euler and Lagrange; conservation from symmetry | no friction | `relativity` | defined |
 | `oscillations` | springs and pendulums | simple harmonic motion; the period of a pendulum | small swings | `mechanics` | defined |
 | `orbits` | two bodies bound by gravity | Kepler's laws; escape speed; the turning of an ellipse | weak gravity | `curved_spacetime` | defined |
 | `relativity` | bodies at any speed, with energy and momentum | energy and momentum; mass and energy; the Doppler shift | gravity is negligible | `spacetime` | defined |
@@ -113,7 +141,10 @@ Names are unique across the library.
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
-| `curved_spacetime` | the space around one round, still mass | the Schwarzschild radius; gravitational time dilation; bending of light; precession | outside the mass; the bending and precession formulas need weak gravity | - | defined |
+| `curved_spacetime` | the space around one round, still mass | the Schwarzschild radius; gravitational time dilation; bending of light; precession | outside the mass; the bending and precession formulas need weak gravity | `einstein_equations` | defined |
+| `einstein_equations` | any metric, with its curvature at an event | R = 0 in empty space; matter sets curvature; the metrics of Schwarzschild, Kerr, and Friedmann, exactly | gravity where quantum effects do not matter | - | defined |
+| `rotating_black_holes` | black holes with mass and turn | the last orbit; dragging of space; area never shrinks; temperature and entropy | the hole is far larger than a Planck length | `einstein_equations` | defined |
+| `gravitational_waves` | two masses that circle each other | power from a changing shape; the chirp; shrinking orbits | slow masses in weak gravity, so not the last moment of a merger | `einstein_equations` | defined |
 | `stars` | mass, radius, brightness, and temperature | Stefan-Boltzmann; Wien; energy from fusion; the white-dwarf limit | a star acts as a blackbody | `statistical_mechanics` | defined |
 | `expansion` | the universe on average, with its density and expansion rate | Hubble's law; the Friedmann equation; redshift | the same everywhere on the largest scales | `curved_spacetime` | defined |
 
@@ -137,6 +168,24 @@ test keeps it that way.
 | muon lifetime | `particles`, `spacetime`, `decay` |
 | orbit of Mercury | `orbits`, `curved_spacetime` |
 | pendulum | `oscillations`, `mechanics` |
+
+## What is still missing
+
+These are known to science and are not in the library yet, or only in part:
+
+- **Rates from first principles.** Fermi's golden rule is used in several programs, and is not
+  derived from the Schrodinger equation.
+- **Quantum fields in general.** Electrodynamics has two processes at the lowest order and the
+  magnetism of the electron, whose higher terms are quoted and not derived. The masses of
+  hadrons are quoted too, as computing them takes a supercomputer.
+- **Many electrons.** Atoms beyond hydrogen use filling rules. There is no Hartree-Fock, no
+  density functional theory, and no bond computed from quantum mechanics.
+- **Nuclear forces.** The shell model and the mass formula stand in for them.
+- **Matter in bulk.** Magnets, semiconductor devices, plasma, glasses, polymers, and the quantum
+  Hall effects are missing, and so is the general theory of phase transitions.
+- **The early universe.** The making of light nuclei, the background radiation's pattern,
+  inflation, and the growth of galaxies are missing. Stars have no layers.
+- **Strong gravity in motion.** Merging black holes need a supercomputer.
 
 ## What nobody knows
 

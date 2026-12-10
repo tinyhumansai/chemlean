@@ -90,9 +90,11 @@ say. [`examples/`](https://github.com/tinyhumansai/chemlean/blob/main/examples) 
 
 ## The laws of nature
 
-[`src/lib/`](https://github.com/tinyhumansai/chemlean/blob/main/src/lib) describes the physical world in the language itself, in 42 programs:
+[`src/lib/`](https://github.com/tinyhumansai/chemlean/blob/main/src/lib) describes the physical world in the language itself, in 72 programs:
 particles, quantum mechanics, nuclei, atoms, chemistry, matter in bulk, fields, motion, and
-the cosmos. Build on them with `use`:
+the cosmos. It goes down to the equations themselves:
+it differentiates a field and checks it against Maxwell's equations, or works out the curvature of
+a black hole's spacetime and finds that Einstein's equation holds exactly. Build on it with `use`:
 
 ```python
 gases = use("gases")
@@ -116,7 +118,7 @@ Units are checked, so mixing up joules and kelvin is an error. Chemlean takes th
 as given; it tests cases against them and does not prove them.
 
 The [map of the world](https://github.com/tinyhumansai/chemlean/blob/main/docs/specs/world.md) lists every program, where its laws
-stop holding, which deeper theory takes over there, and what nobody knows.
+stop holding, which deeper theory takes over there, what is still missing, and what nobody knows.
 
 ## Use it with an agent
 

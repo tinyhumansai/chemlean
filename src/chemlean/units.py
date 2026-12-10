@@ -159,6 +159,8 @@ class Quantity:
         return value
 
     def __add__(self, other: object) -> "Quantity":
+        if _has_own_sum(other):
+            return NotImplemented
         value = self._matching(other, "add")
         return Quantity.bounded(self.value + value.value, self.dimension, self.error + value.error)
 
@@ -167,6 +169,8 @@ class Quantity:
         return self if isinstance(other, int) and other == 0 else self + other
 
     def __sub__(self, other: object) -> "Quantity":
+        if _has_own_sum(other):
+            return NotImplemented
         return self + -self._matching(other, "subtract")
 
     def __rsub__(self, other: object) -> "Quantity":
@@ -279,6 +283,12 @@ def as_quantity(value: object) -> Quantity | None:
     if isinstance(value, int | Fraction) and not isinstance(value, bool):
         return Quantity(Fraction(value))
     return None
+
+
+def _has_own_sum(value: object) -> bool:
+    """Whether `value` is of a kind, such as an amplitude, that knows how to add a quantity."""
+    known = as_quantity(value) is not None or isinstance(value, float | complex)
+    return not known and hasattr(value, "__radd__")
 
 
 def _unit_name(dimension: Dimension) -> str:

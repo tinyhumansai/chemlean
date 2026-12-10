@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from chemlean import ChemError, law, use
+from chemlean import ChemError, exact, law, use
 from chemlean.checker import check_file
 from chemlean.cli import main
 from chemlean.library import LIBRARY
@@ -95,3 +95,11 @@ def test_a_law_needs_a_statement_and_a_yes_or_no_answer() -> None:
     assert vague.statement == "Something about numbers."
     with pytest.raises(ChemError, match="must return True or False"):
         vague(1)
+
+
+def test_whole_numbers_in_a_series_never_turn_into_floats() -> None:
+    calculus = use("calculus")
+    (x,) = calculus.variables(0, order=2)
+    terms = sorted((1 / (3 - x) / 7).terms.values())
+    assert terms == [exact("1/189"), exact("1/63"), exact("1/21")]
+    assert not any(isinstance(term, float) for term in terms)
