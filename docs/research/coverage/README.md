@@ -9,7 +9,7 @@
 1. **No, it does not cover everything, and it is still uneven.** The library is strong on particles,
    quantum mechanics, nuclei, relativity, magnetism, and electrons in atoms and small molecules. It was
    weak on ordinary matter, and most of the programs that this audit proposed for that are built now.
-   What remains thinnest is soft matter, polymers, the analysis of mixtures, organic reactions, and
+   What remains thinnest is soft matter, polymers, the analysis of mixtures, and
    fluids with depth.
 2. **Magnetism was half covered, and is now mostly covered.** Fields, the force on a moving charge,
    induction, and the magnetism of a spin were there. Magnetic materials, currents of any shape, the
@@ -92,13 +92,13 @@ leaves out on purpose, and physics education, which is not about nature.
 | Light and molecules | Part | `molecular_spectra`, and swings of two-atom molecules in `moving_nuclei` | swings of larger molecules, color of dissolved dyes, glow, light that starts reactions |
 | Ionic and metal solids | Part | `ionic_crystals`, and density from the unit cell in `solids` | salts that are not built like rock salt, alloys, phase diagrams |
 | Metal complexes | Part | `metal_complexes` | the size of the splitting from the electrons, flat and stretched shapes |
-| Organic chemistry | Missing | drawing and comparing molecules, with handedness | kinds of reactions, why one product wins, acids and bases among carbon compounds |
+| Organic chemistry | Part | `reaction_kinds`, `carbon_acids`, `carbon_cations`, `competing_products`, `radical_chains`, `closing_rings` | which side a group adds from, sulfur and nitrogen compounds in general, metals that join carbon atoms, planning a synthesis |
 | Polymers | Missing | - | chain length, size of a coil, rubber |
 | Nuclear chemistry | Strong | `decay`, `nuclides`, `isotopes` | dose |
 | Analysis | Missing | - | titration curves, separation, mass spectra |
 
-"Predicting which reactions happen" is out of scope in [`ROADMAP.md`](../../../ROADMAP.md). Organic
-chemistry beyond named, measured cases runs into that, so it needs a decision before a program.
+Kinds of organic reactions are in scope since [ADR 14](../../adr/0014-describe-kinds-of-reactions.md).
+Saying what happens in any flask, or how much a reaction yields, is not.
 
 ## Magnetism
 
@@ -195,7 +195,6 @@ brightness is in `accretion`.
   [conclusions](../conclusions.md) proposed kinds of quantities for this.
 - **Fields in space.** Two-way magnetic forces, plasma, and antennas need a field on a grid with a
   clock. `flowing_fluid` shows that a grid works for a flat sheet.
-- **Predicting reactions,** as said above.
 - **Living things, the Earth, and weather** stay outside the map.
 
 ## What will stay missing

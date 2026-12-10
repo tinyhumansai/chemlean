@@ -118,6 +118,23 @@ assert drinking_alcohol != anaesthetic
 assert drinking_alcohol == read_smiles("OCC")
 ```
 
+Say where the electrons go, as chemists do with curly arrows, and the products follow:
+
+```python
+from chemlean import *
+
+# The atoms that take part: an oxygen with a spare pair, a carbon, and a bromine.
+oxygen, carbon, bromine_atom = site(O, charge=-1), site(C, joined=4), site(Br)
+
+swap = mechanism(
+    (oxygen, carbon - bromine_atom),
+    arrow(oxygen, oxygen - carbon),  # the spare pair makes a bond
+    arrow(carbon - bromine_atom, bromine_atom),  # bromine leaves with the old one
+)
+(found,) = swap(ion(O(H, charge=-1)), molecule(C(H * 3) - Br))
+assert found.products == methanol + ion(Br, -1)
+```
+
 ### Numbers with units
 
 Units follow along in every step. Adding joules to kelvin is an error. Dividing whole numbers is
