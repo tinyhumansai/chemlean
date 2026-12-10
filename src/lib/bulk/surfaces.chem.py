@@ -65,15 +65,6 @@ def _hollow(height, tension, density, radius, angle):
     return radius * 5 < capillary_length(tension, density)
 
 
-def jurin_height(tension, density, radius, angle):
-    """How far a liquid climbs a thin tube, above the pool: 2 tension cos(angle) / (density g r).
-
-    A liquid that wets the glass has a small angle and climbs. One with an angle over a quarter
-    turn is pushed down, and the height is negative.
-    """
-    return 2 * tension * cos(angle) / (density * _g * radius)
-
-
 @law(when=_hollow)
 def jurin(height, tension, density, radius, angle):
     """A liquid climbs a thin tube until the weight of the column equals the pull of the wall.
@@ -148,7 +139,7 @@ def _lift_by_energy(tension, density, radius, angle):
             low = middle
         else:
             high = middle
-    return (low + high) / 2 + sag * 0
+    return (low + high) / 2
 
 
 def _wets_and_is_thin(tension, density, radius, angle):
@@ -162,13 +153,15 @@ def _wets_and_is_thin(tension, density, radius, angle):
     tried=[
         (quantity("72.74 mN/m"), quantity("998.2 kg/m^3"), quantity("0.5 mm"), 0 * pi),
         (quantity("72.74 mN/m"), quantity("998.2 kg/m^3"), quantity("0.2 mm"), pi / 3),
-        (quantity("22.657 mN/m"), quantity("766.25 kg/m^3"), quantity("0.5 mm"), pi / 18),
+        (quantity("22.657 mN/m"), quantity("766.25 kg/m^3"), quantity("0.3 mm"), pi / 18),
     ],
     within=exact("1/100"),
 )
-def jurin_by_formula(tension, density, radius, angle):
-    """The height of the meniscus follows Jurin's formula, with its pull and weight.
+def jurin_height(tension, density, radius, angle):
+    """How far a liquid climbs a thin tube, above the pool: 2 tension cos(angle) / (density g r).
 
-    Approximate, to 1%, for a wetting liquid in a tube under a fifth of the capillary length wide.
+    A liquid that wets the glass has a small angle and climbs. One with an angle over a quarter
+    turn is pushed down, and the height is negative. The reduction was tried on wetting liquids,
+    in tubes under a fifth of the capillary length wide.
     """
-    return jurin_height(tension, density, radius, angle)
+    return 2 * tension * cos(angle) / (density * _g * radius)
