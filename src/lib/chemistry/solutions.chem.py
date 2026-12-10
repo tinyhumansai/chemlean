@@ -44,6 +44,15 @@ def _above_zero(**values):
             raise ChemError(f"the {name} must be above zero: it is {value}")
 
 
+def _quantity_in(unit, **values):
+    """Refuse a plain number, or a quantity of another kind, where a quantity in `unit` is due."""
+    for name, value in values.items():
+        try:
+            value + 0 * quantity(unit)
+        except (ChemError, TypeError):
+            raise ChemError(f"the {name} must be a quantity in {unit}: it is {value}") from None
+
+
 def _not_below_zero(**values):
     """Refuse an amount of solute, or an ionic strength, that is less than none."""
     for name, value in values.items():
@@ -142,6 +151,7 @@ def _counted_freezing_drop(solvent, molality):
 
 def _dilute_solute(solvent, molality):
     """The solute is under 2% of the molecules."""
+    _quantity_in("mol/kg", molality=molality)
     return molality.to("mol/kg") * mass(solvent) < 20
 
 
@@ -185,6 +195,7 @@ def _counted_osmotic_pressure(concentration, temperature):
 
 def _dilute_in_water(concentration, temperature):
     """The solute is under 2% of the molecules: under 1.1 mol per litre of water."""
+    _quantity_in("mol/L", concentration=concentration)
     return concentration.to("mol/L") < exact("1.1")
 
 
