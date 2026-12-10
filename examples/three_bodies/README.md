@@ -67,4 +67,4 @@ The goal is a method that decides the fate of *every* exact start. Each question
 | [3](notes/3-what-it-costs.md) | What does it cost? | A power of the number of steps. The steps can grow exponentially with the digits of the start. |
 | [4](notes/4-can-staying-together-be-proved.md) | Can a finite proof show that three bodies stay together for ever? | Yes for some starts with a mirror. Open for ordinary ones. |
 | [5](notes/5-is-there-a-method-for-every-start.md) | Is there a method for every start? | Open for exact starts. Impossible if a start is known only by approximations. |
-| [6](notes/6-how-many-starts-are-settled.md) | How many starts does it settle in practice? | Of 1,600 starts at rest with equal masses, 44% within 2,000 steps. Measured with the program as it was before its faults were mended. |
+| [6](notes/6-how-many-starts-are-settled.md) | How many starts does it settle in practice? | Of 1,600 starts with equal masses and no spin, 44% within 2,000 steps. Measured with the program as it was before its faults were mended. |
