@@ -148,3 +148,134 @@ def between(one, other):
     size = sqrt(sum(x**2 for x in one) * sum(x**2 for x in other))
     level = _near(sum(x * y for x, y in zip(one, other, strict=True)) / size)
     return 180 if level <= -1 else _calculus.arccosine(level) / _degree
+
+
+def _atoms_of(neighbours):
+    """The atoms alone, from a list like that of `compound`, where bonds may have an order."""
+    return tuple(n[0] if isinstance(n, tuple) else n for n in neighbours)
+
+
+def _let_the_nuclei_rest(centre, neighbours, charge=0):
+    """Put the nuclei down unevenly, and let their electrons push them until they rest."""
+    first, second, *_ = settled(centre, _atoms_of(neighbours), charge)
+    return between(first, second)
+
+
+def _pairs_spread_evenly(centre, neighbours, charge=0):
+    """The centre is C, N, or O with a charge of 0 or 1, and no lone pair is by a double bond."""
+    if centre not in (C, N, O) or charge not in (0, 1):
+        return False
+    if not set(_atoms_of(neighbours)) <= {H, C, N, O}:
+        return False
+    drawn = _molecules.compound(centre, *neighbours, charge=charge)
+    return not drawn.lone_pairs or all(order == 1 for _, order in drawn.bonds)
+
+
+@reduction(
+    of=_let_the_nuclei_rest,
+    when=_pairs_spread_evenly,
+    tried=[(O, (H, H)), (N, (H, H, H)), (C, (H, H, H), 1)],
+    within=exact("0.1"),
+)
+def bond_angle(centre, neighbours, charge=0):
+    """Groups of electrons keep as far apart as they can, so the cosine is -1 / (groups - 1).
+
+    It gives the angle between the first two bonds, in degrees. A group is a bond of any order, or a
+    lone pair. Write neighbours as for `compound`, so `(H, (N, 3))` around C is hydrogen cyanide.
+
+    Approximate: lone pairs take more room than bonds, which makes water 5 degrees narrower than
+    this and ammonia 3. Beside a double bond, or with a charge of -1, they take more still.
+    """
+    drawn = _molecules.compound(centre, *neighbours, charge=charge)
+    groups = len(drawn.bonds) + drawn.lone_pairs
+    return exact(180) if groups == 2 else _calculus.arccosine(-exact(1) / (groups - 1)) / _degree
+
+
+# Measured angles, in degrees, from NIST CCCBDB, release 22: Hoy and Bunker (1979) for water, at
+# rest, and Herzberg (1966) for ammonia.
+_WATER, _AMMONIA = exact("104.4776"), exact("106.67")
+
+
+@theorem
+def lone_pairs_squeeze_the_bonds():
+    """Methane has none, ammonia one, and water two. Each makes the bonds close up a little more."""
+    water_, ammonia_ = bond_angle.raw(O, (H, H)), bond_angle.raw(N, (H, H, H))
+    return water_ + 3 < ammonia_ < bond_angle(C, (H, H, H, H)) - 3
+
+
+@theorem
+def few_orbitals_squeeze_too_much():
+    """Water comes out 4.5 degrees too narrow, and ammonia 2.5."""
+    water_, ammonia_ = bond_angle.raw(O, (H, H)), bond_angle.raw(N, (H, H, H))
+    return 4 < _WATER - water_ < 5 and 2 < _AMMONIA - ammonia_ < 3
+
+
+@theorem
+def more_orbitals_bring_water_within_a_degree():
+    """With its bonds as long as measured, the energy is lowest near 105 degrees.
+
+    Tried once, in December 2026: ammonia comes out 0.2 degrees too wide this way. When electrons
+    dodge each other too, as in `electron_correlation`, water is 0.9 and ammonia 0.3 too narrow.
+    """
+    length = _orbitals.steps(exact("0.9578") * _orbitals.angstrom)
+
+    def energy(angle):
+        places = placed([length, length, angle])
+        atoms = [(O, (0, 0, 0)), *((H, place) for place in places)]
+        return _orbitals.Molecule(atoms, rich=True).energy
+
+    found = _orbitals.lowest_point([(exact(a), energy(exact(a))) for a in (98, 104, 110)])
+    return abs(found - _WATER) < 1
+
+
+@theorem
+def symmetry_is_found_and_not_assumed():
+    """The nuclei start at uneven lengths and angles, and end with all bonds alike."""
+    places = settled(N, (H, H, H))
+    lengths = [sqrt(sum(x**2 for x in place)) for place in places]
+    angles = [between(places[i], places[j]) for i, j in ((0, 1), (0, 2), (1, 2))]
+    return max(lengths) - min(lengths) < exact("0.01") and max(angles) - min(angles) < 1
+
+
+@theorem
+def without_lone_pairs_three_bonds_lie_flat():
+    """CH3+ has two electrons less than ammonia. Its three angles add up to a full turn."""
+    places = settled(C, (H, H, H), 1)
+    angles = [between(places[i], places[j]) for i, j in ((0, 1), (0, 2), (1, 2))]
+    return abs(sum(angles) - 360) < 1
+
+
+@theorem
+def hydrogen_cyanide_is_straight():
+    """Bending it costs energy, and bending it more costs more. Lengths are from Herzberg (1966).
+
+    Tried once, in December 2026, with all nuclei free: it settles at 179.7 degrees, and carbon
+    dioxide at 179.1. Methane settles with all six angles within 0.3 degrees of the formula.
+    """
+    lengths = [_orbitals.steps(exact(x) * _orbitals.angstrom) for x in ("1.064", "1.156")]
+
+    def energy(angle):
+        first, second = placed([*lengths, angle])
+        return _orbitals.Molecule([(C, (0, 0, 0)), (H, first), (N, second)]).energy
+
+    return energy(180) < energy(165) < energy(150) and bond_angle(C, (H, (N, 3))) == 180
+
+
+@theorem
+def crowded_lone_pairs_are_refused():
+    """Nuclei that settle give 95 degrees for NH2-, and HNO 108, where the formula has 109 and 120.
+
+    Those two were worked out once with PySCF, with the same few orbitals.
+    """
+    return not bond_angle.applies(N, (H, H), -1) and not bond_angle.applies(N, (H, (O, 2)))
+
+
+@theorem
+def the_formula_gives_the_angles_of_perfect_shapes():
+    """A line, a flat triangle, and a tetrahedron, whose angle is twice that with tangent sqrt(2)."""
+    tetrahedral = 2 * _calculus.arctangent(sqrt(exact(2))) / _degree
+    return (
+        bond_angle(C, ((O, 2), (O, 2))) == 180
+        and agrees(bond_angle(C, (H, H, (O, 2))), 120)
+        and agrees(bond_angle(C, (H, H, H, H)), tetrahedral)
+    )
