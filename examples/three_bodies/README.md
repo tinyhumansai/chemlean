@@ -15,22 +15,48 @@ error, and stops when their fate is certain:
 
 | Answer | What is proved |
 | --- | --- |
-| flies apart | The energy is above zero, so the three cannot stay together. |
+| flies apart | The energy is above zero, so the three part, unless they collide first. |
 | thrown out | One body is so far and so fast that the others can never pull it back. |
-| undecided | Nothing. It says only that the steps ran out, or that two bodies came too close. |
+| stays together | Two equal bodies mirror each other, and there is too little energy for any to leave. |
+| undecided | Nothing. It says only that the steps or the bits ran out. |
 
-The proofs are in the docstrings. They are written by hand, and not checked by a proof assistant.
+The start has to be exact. One with an error, such as a state that `follow` gave, is refused.
 
-## The problem in pieces
+## The proof, in open steps
 
-The goal is a method that decides the fate of *every* exact start. That splits into these questions.
-Each has a note of its own in [`notes/`](notes/).
+[`the_plan.chem.py`](the_plan.chem.py) states the goal, and splits it into parts and steps. A step that nobody
+has shown yet is a [`sorry`](../../docs/specs/sorry.md). To see what is left, and what waits for it:
 
-| # | Question | Status |
+```sh
+uv run chemlean --sorries examples/three_bodies/the_plan.chem.py
+```
+
+| Part | What it is about |
+| --- | --- |
+| [`proof_bounds`](proof_bounds.chem.py) | why the bounds of a run hold the true motion |
+| [`proof_leaving`](proof_leaving.chem.py) | why "thrown out" and "flies apart" are right |
+| [`proof_together`](proof_together.chem.py) | why "stays together" is right, and what could go beyond it |
+| [`proof_stopping`](proof_stopping.chem.py) | which fates are always found |
+
+A step about every case is closed only by a proof that [Lean](https://lean-lang.org/) has checked, in
+[`lean/`](lean/). [`proofs_in_lean.chem.py`](proofs_in_lean.chem.py) says what that trusts. After changing a
+Lean file, check it again in a built project that has Mathlib:
+
+```sh
+uv run python examples/three_bodies/check_lean.py PATH_TO_THAT_PROJECT Together.lean
+```
+
+The other steps are argued by hand, in docstrings and in the notes.
+
+## The questions
+
+The goal is a method that decides the fate of *every* exact start. Each question has a note.
+
+| # | Question | Answer so far |
 | --- | --- | --- |
-| 1 | Is every "thrown out" and "flies apart" answer right? | being reviewed |
-| 2 | Does the method stop for *every* start from which a body is thrown out with speed to spare? | being worked on |
-| 3 | What does it cost, in terms of the steps followed? | being worked on |
-| 4 | Can a finite proof ever show that three bodies stay together for ever? | being worked on |
-| 5 | Is there a method for every start at all, or can that be ruled out? | being worked on |
-| 6 | How many starts does the method settle in practice? | being worked on |
+| [1](notes/1-are-the-answers-right.md) | Is every answer right? | No wrong one was found for exact starts. The faults that the note lists are mended. |
+| [2](notes/2-every-escape-is-found.md) | Does it stop for *every* start from which a body is thrown out with speed to spare? | Yes for an ideal version, by a proof on paper. |
+| [3](notes/3-what-it-costs.md) | What does it cost? | A power of the number of steps. The steps can grow exponentially with the digits of the start. |
+| [4](notes/4-can-staying-together-be-proved.md) | Can a finite proof show that three bodies stay together for ever? | Yes for some starts with a mirror. Open for ordinary ones. |
+| [5](notes/5-is-there-a-method-for-every-start.md) | Is there a method for every start? | Open for exact starts. Impossible if a start is known only by approximations. |
+| 6 | How many starts does it settle in practice? | Being measured. |
