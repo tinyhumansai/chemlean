@@ -242,9 +242,9 @@ def _bumped_by_dice(field, time, mass_, charge_):
     On a throw of 1 in 1000 an electron collides and starts again from rest. Each throw gains
     charge * field / mass * (time / 1000) of speed. Throwing a die at every step is the same as
     drawing once how many throws pass before the next collision, from a table of their chances,
-    so that 400,000 runs, which are 400 million throws, take a second. The speed is averaged
-    over all the throws. Dice give a scatter of 0.2% (the spread of 20 seeds), and the mean is
-    0.1% under the formula's, because the throw that ends a run leaves no time to gain speed.
+    so that 800,000 runs, which are 800 million throws, take a quarter of a second. The speed is
+    averaged over all the throws. The dice scatter it by 0.15% (the spread of 20 seeds, of which
+    the worst was 0.30%), and the mean is 0.1% under the formula's, because the throw that ends a run leaves no time to gain speed.
     The seed comes from the case, so that two cases do not share their luck. The dice are
     `simulation`'s.
     """
@@ -263,10 +263,14 @@ def _bumped_by_dice(field, time, mass_, charge_):
         (quantity("30 V/m"), quantity("2 fs"), _electron, -_e),
         (quantity("1 V/m"), quantity("1 ps"), 2 * _electron, _e),
     ],
-    within=exact("0.02"),
+    within=exact("0.01"),
 )
 def dice_drift_speed(field, time, mass_, charge_):
-    """The speed that a crowd of electrons drifts along a field, from `drift_speed`."""
+    """The speed that a crowd of electrons drifts along a field, from `drift_speed`.
+
+    Approximate: the dice agree with it to 0.3% in 20 seeds of the first case, 0.1% of which is
+    the throw that ends a run. The bounds do not cover the dice.
+    """
     return drift_speed(field, time, mass_, charge_)
 
 
