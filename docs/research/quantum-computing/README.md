@@ -196,26 +196,14 @@ physics. Collections of linear values need unsafe escape hatches for indexing.
 
 ### Verified languages: SQIR and VOQC, Giallar, CoqQ
 
-SQIR is a small circuit language deeply embedded in Coq; VOQC is an optimizer whose every
-pass is proved to preserve the circuit's matrix. On 28 benchmark circuits VOQC cut gate
-count by 17.8% on average against 10.1% for Qiskit and 10.6% for t|ket> at the time, and
-T-count by 41.4% against 42.6% for PyZX
-([Hietala et al. 2021](https://doi.org/10.1145/3434318)). Giallar takes the opposite route:
-no manual proofs, only loop templates and symbolic rewriting with an SMT solver. It verified
-44 of 56 Qiskit passes across 13 versions; the 12 it could not handle involve pulses,
-external solvers, randomness, or approximate synthesis
-([Tao et al. 2022](https://doi.org/10.1145/3519939.3523431)). CoqQ adds a program logic with
-Dirac-notation assertions, proved sound against MathComp
-([Zhou et al. 2023](https://doi.org/10.1145/3571222)). Details and the older Quantum Hoare
-logic are in [`history-and-types.md`](history-and-types.md).
-
-**Right.** Correctness is a theorem about the semantics, not a test suite. Giallar's bug
-list (a pass that merged gates without noticing they were classically conditioned; a pass
-that assumed commutation is transitive) shows what testing missed.
-
-**Stopped.** Every one of these needs a proof assistant or SMT solver. Giallar could not
-verify "a pass that produces an approximated circuit within a given error bound", because
-nothing specified the bound. Chemlean's bounded quantities are exactly that missing piece.
+VOQC is a circuit optimizer whose every pass is proved in Coq to preserve the circuit's
+matrix, and it still matched unverified optimizers of its day
+([Hietala et al. 2021](https://doi.org/10.1145/3434318)). Giallar verified 44 of 56 Qiskit
+passes with no manual proofs and found three real bugs; it could not verify approximate
+synthesis, because nothing specified the error bound
+([Tao et al. 2022](https://doi.org/10.1145/3519939.3523431)). Chemlean's bounded quantities
+are that missing specification. All of these need Coq or an SMT solver. Details, CoqQ,
+Qbricks and Quantum Hoare logic are in [`history-and-types.md`](history-and-types.md).
 
 ### Compilers and rewriting: TKET, Quartz, QUESO, Quasar, PyZX
 
