@@ -157,14 +157,6 @@ writes it.
 
 | Program | What it would say |
 | --- | --- |
-| `weak_attractions` | dipoles, hydrogen bonds, the pull between all atoms |
-| `solutions` | solubility, gas in water, vapour above mixtures, freezing and boiling points, osmosis |
-| `oxidation` | oxidation numbers, half reactions, standard voltages |
-| `barriers` | rates from the top of a barrier (Eyring), reactions in steps |
-| `catalysts` | catalysts, enzymes, gas on a surface |
-| `molecular_spectra` | how molecules turn, swing, take in light, and answer in a magnet |
-| `ionic_crystals` | the energy of a salt, from adding up its ions |
-| `metal_complexes` | ligands, color, and magnetism of transition metals |
 
 ## What needs a decision first
 
