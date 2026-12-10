@@ -2,7 +2,7 @@
 
 import pytest
 
-from chemlean import ChemError, exact, measured, quantity, use
+from chemlean import ChemError, exact, quantity, use
 
 K = quantity("1 K")
 
@@ -175,7 +175,7 @@ def test_the_solubility_product_is_not_offered_where_activities_are_over_a_fifth
     """By the program's own activity coefficient, AgCl is 18% off at 0.005 and 26% at 0.0099."""
     s = use("solutions")
     r, salt, silver, chloride, others, one = _silver_chloride_in_salt(strength)
-    ksp = measured("160(2)e-12", "test")
+    ksp = exact("16/100000000000")
     root = s.solubility(exact("16/100000000000") * exact("1.26"), 1, 1)
     concentrations = {salt: one, silver: root, chloride: root, **others}
     assert not s.solubility_product.applies(r, concentrations, ksp)
@@ -184,7 +184,7 @@ def test_the_solubility_product_is_not_offered_where_activities_are_over_a_fifth
 def test_the_solubility_product_holds_to_a_fifth_where_it_is_offered() -> None:
     s = use("solutions")
     r, salt, silver, chloride, others, one = _silver_chloride_in_salt("0.005")
-    ksp = measured("160(2)e-12", "test")
+    ksp = exact("16/100000000000")
     # Saturated at activity: the ion product is Ksp over gamma squared, 1.18 times Ksp here.
     root = s.solubility(exact("16/100000000000") * exact("1.18"), 1, 1)
     concentrations = {salt: one, silver: root, chloride: root, **others}

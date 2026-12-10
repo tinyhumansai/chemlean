@@ -1,4 +1,4 @@
-"""What the crystal, complex, spectrum, and weak-pull programs refuse, and the cases that were wrong."""
+"""What the crystal, complex, spectrum, and weak-pull programs refuse, and what was wrong."""
 
 import math
 from fractions import Fraction

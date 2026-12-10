@@ -221,7 +221,9 @@ def test_tully_fisher_takes_a_heavy_galaxy_and_refuses_one_nine_times_too_heavy(
     assert not holds("2.712(80)", "4.629(1)", "65.2(21)")
 
 
-@pytest.mark.parametrize(("first", "last"), [("1/10", "1/40"), ("1/10", "1/100"), ("1/5", "1/1000")])
+@pytest.mark.parametrize(
+    ("first", "last"), [("1/10", "1/40"), ("1/10", "1/100"), ("1/5", "1/1000")]
+)
 def test_growth_of_lumps_is_refused_for_an_end_before_the_start(first: str, last: str) -> None:
     """Steps run backwards missed the formula by 1.2%, 10% and 99% there, and were still allowed."""
     g = use("galaxies")
