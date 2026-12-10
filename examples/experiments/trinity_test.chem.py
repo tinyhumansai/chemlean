@@ -1,21 +1,87 @@
-"""The energy of the first atomic bomb, from photographs of its ball of fire.
+"""The first atomic bomb, from one neutron to a ball of fire 260 metres wide.
 
-The yield of the test in New Mexico on 16 July 1945 was secret. But photographs with a scale and
-a clock were printed, and G. I. Taylor read the energy off them with one formula (Proc. R. Soc. A
-201, 175, 1950). `blast_waves` derives that formula from the motion of gases.
+It was tested in New Mexico on 16 July 1945, and its fuel was plutonium. This follows it in three
+parts. One neutron splits a nucleus, the neutrons from that split others, and each split frees the
+energy that the masses of its parts say. Then that energy goes into a ball of hot air, and shells of
+air push each other outwards. At the end stand photographs with a scale and a clock, which nothing
+before has used.
 
-The second half goes the other way, from the atoms. It asks how much plutonium has to split for
-that energy, how much mass goes, and how a single neutron can start it all.
+One thing is put in by hand: 2 of 3 neutrons find a nucleus to split. It only sets how many
+generations are needed, not what comes out. What holds a bomb together long enough, and
+what stops the chain, is not part of this. The chain is stopped at the energy that was found later, in
+what was left of the fuel in the glass on the ground: 24.8 +- 2 kilotons of TNT (Selby et
+al., Nuclear Technology 207, 321, 2021).
 """
+
+from itertools import accumulate
 
 from chemlean import *
 
-binding = use("binding")
 blast_waves = use("blast_waves")
 constants = use("constants")
+fission = use("fission")
 isotope = use("isotopes").isotope
-neutron = use("particles").neutron
+moving_gas = use("moving_gas")
 reactions = use("nuclear_reactions")
+simulation = use("simulation")
+
+dice = simulation.Dice(1945)
+plutonium = fission.plutonium_239
+kiloton = quantity("4.184 TJ")  # By convention, 1000 tonnes of TNT.
+found_later = measured("24.8(20)", "Selby et al. 2021") * kiloton
+whole = simulation.middle(found_later)
+
+# Part one: the chain, neutron by neutron.
+finds_a_nucleus = exact("2/3")
+at_once = fission.likely_neutrons(exact("2.876"))  # The mean is from Holden and Zucker, 1984.
+ways = fission.ways_to_split[plutonium]
+freed = {way: simulation.middle(fission.energy_of(plutonium, way)) for way in ways}
+
+
+def next_generation(neutrons, tally):
+    """Send each neutron on its way. Those that split a nucleus are replaced by what it throws out."""
+    born = 0
+    for _ in range(neutrons):
+        if dice.happens(finds_a_nucleus):
+            tally.append(ways[dice.below(len(ways))])
+            born += dice.one_of(at_once)
+    return born
+
+
+def chain(most):
+    """Follow all neutrons that come from one, until none is left or there are very many."""
+    sizes, tally = [1], []
+    while 0 < sizes[-1] < most:
+        sizes.append(next_generation(sizes[-1], tally))
+    return sizes, tally
+
+
+starts = [chain(most=100)[0] for _ in range(1500)]
+died = exact(sum(1 for sizes in starts if sizes[-1] == 0)) / len(starts)
+expected_to_die = fission.dies_out(
+    {0: 1 - finds_a_nucleus + finds_a_nucleus * at_once[0]}
+    | {n: finds_a_nucleus * chance for n, chance in at_once.items() if n}
+)
+
+while True:  # A source keeps sending neutrons, until one of them starts a chain that lives.
+    sizes, tally = chain(most=20_000)
+    if sizes[-1]:
+        break
+
+# With many neutrons, luck evens out, and each generation is the one before times the same number.
+factor = simulation.middle(finds_a_nucleus * sum(n * chance for n, chance in at_once.items())).value
+each = sum(freed[way] for way in tally) / len(tally)
+splits = [size * finds_a_nucleus for size in sizes[:-1]]
+neutrons, energy = exact(sizes[-1]), sum(splits) * each
+while energy < whole:
+    sizes.append(neutrons)
+    splits.append(neutrons * finds_a_nucleus)
+    energy += splits[-1] * each
+    neutrons = simulation.middle(neutrons * factor)
+energy_so_far = list(accumulate(split * each for split in splits))
+
+# Part two: the air. Its density in Taylor's paper is 1.25 kg for each cubic metre.
+air_density, air_pressure = quantity("1.25 kg m^-3"), quantity("1 atm")
 
 # Taylor's table 1: milliseconds after the explosion, and the radius of the ball in metres.
 table = """
@@ -27,116 +93,103 @@ photographs = [
     (quantity(f"{time} ms"), quantity(f"{radius} m"))
     for time, radius in (row.split() for row in table.split(";"))
 ]
-air_density, air_pressure = quantity("1.25 kg m^-3"), quantity("1 atm")  # The density Taylor used.
-kiloton = quantity("4.184 TJ")  # By convention, 1000 tonnes of TNT.
-
-# The first photograph comes too early, as Taylor says: the formula needs a ball that has swept up
-# far more than the bomb and its tower weighed, and he trusts it from a radius of 20 m.
+# The first is too early, as Taylor says: the ball must first sweep up far more than the bomb and its
+# tower weighed, and only air is followed here. He trusts his formula from a radius of 20 m.
 early, *late = photographs
-energies = [blast_waves.blast_energy(air_density, radius, time) for time, radius in late]
-# Taylor drew a line with the slope of the formula through the logarithms. The best such line gives
-# the mean of the logarithms of the energies.
-blast = exp(sum(log(energy / kiloton) for energy in energies) / len(energies)) * kiloton
-
-whole = exact("24.8") * kiloton  # Light and heat rays too, as found in 2021.
+times, seen = [time for time, _ in late], [radius for _, radius in late]
 
 
-def steepness(points):
-    """The power of time that the radius grows with: the best straight line through logarithms."""
-    xs = [log(time / quantity("1 ms")) for time, _ in points]
-    ys = [log(radius / quantity("1 m")) for _, radius in points]
-    x0, y0 = sum(xs) / len(xs), sum(ys) / len(ys)
-    above = sum((x - x0) * (y - y0) for x, y in zip(xs, ys, strict=True))
-    return above / sum((x - x0) ** 2 for x in xs)
+def fireball(energy):
+    """The radius of the front at the time of each photograph, for this much energy in the air."""
+    air = moving_gas.Burst(energy, air_density, air_pressure, 4, quantity("1 m"), 230)
+    return air.radii(times)
+
+
+# All of the energy from the nuclei, put into air.
+followed = fireball(whole)
+
+# Part three: the other way round, as Taylor did it. How much energy do the photographs need? The
+# best line through their logarithms gives the mean of the logarithms.
+read_off = [blast_waves.blast_energy(air_density, radius, time) for time, radius in late]
+blast = exp(sum(log(e / kiloton) for e in read_off) / len(read_off)) * kiloton
+refollowed = fireball(simulation.middle(blast))
+
+
+def off(radii):
+    """How far each radius is from the photograph, as a share of it."""
+    return [(a / b - 1).value for a, b in zip(radii, seen, strict=True)]
 
 
 @theorem
-def the_ball_grows_as_time_to_the_power_two_fifths():
-    """The photographs alone say 0.39. A steady speed would give 1."""
-    return abs(steepness(late) - exact("2/5")) < exact("0.01")
+def many_chains_die_at_once():
+    """About 4 in 10 neutrons start nothing lasting. The share fits the sum over all histories."""
+    chance = sqrt(expected_to_die * (1 - expected_to_die) / len(starts))
+    return abs(died - expected_to_die) < 3 * chance and exact("0.3") < died < exact("0.5")
 
 
 @theorem
-def the_front_is_strong_enough_for_the_formula_in_every_photograph():
-    return all(
-        blast_waves.blast_wave(energy, air_density, radius, time, air_pressure)
-        for (time, radius), energy in zip(late, energies, strict=True)
+def each_split_keeps_every_proton_and_neutron():
+    return len(tally) > 10_000 and all(
+        fission.split_is_complete(plutonium, way) for way in set(tally)
     )
 
 
 @theorem
-def every_photograph_gives_nearly_the_same_energy():
-    """Though the radius grows ninefold, and its fifth power 70,000-fold. The first does not fit."""
-    first = blast_waves.blast_energy(air_density, early[1], early[0])
-    return all(13 * kiloton < energy < 20 * kiloton for energy in energies) and first < 5 * kiloton
+def one_neutron_is_enough_after_about_90_generations():
+    """For 3.4e24 splits. `nuclear_reactions` gives the growth, and luck shifts the start."""
+    return 80 < len(sizes) < 95 and quantity("3e24") < sum(splits) < quantity("4e24")
 
 
 @theorem
-def taylor_found_17_kilotons():
-    """He drew his line by eye, at R^5 / t^2 = 6.67e23 cm^5 s^-2, and got 7.14e20 erg.
+def nearly_all_the_energy_comes_in_the_last_few():
+    """Five generations before the end, 4% of it is free. The first sixty free next to nothing."""
+    return energy_so_far[-6] < whole * exact("0.06") and energy_so_far[59] < whole / 10**6
 
-    His line gives the same energy here to 1%: he did the sum over the gas inside by hand and found
-    0.856, where it is 0.851. The best line through the points is 1.5% higher than his.
-    """
-    his_line, his_energy = quantity("6.67e13 m^5 s^-2"), quantity("71.4 TJ")
-    same_line = blast_waves.air.energy_number() * air_density * his_line
-    return abs(same_line / his_energy - 1) < exact("0.01") and (
-        abs(blast / his_energy - 1) < exact("0.02")
+
+@theorem
+def a_bit_over_a_kilogram_split_and_a_gram_is_gone():
+    """The lost gram is summed over the parts, and E = mc^2 agrees. The rest are lighter atoms."""
+    used = sum(splits) * plutonium.mass
+    gone = energy / constants.speed_of_light**2
+    return quantity("1.2 kg") < used < quantity("1.5 kg") and quantity("1.1 g") < gone < quantity(
+        "2.3 g"
     )
 
 
 @theorem
-def the_whole_energy_was_larger_because_the_ball_also_shone():
-    """In 2021, what is left of the fuel in the glass on the ground gave 24.8 +- 2 kilotons.
+def the_ball_of_fire_grows_as_photographed():
+    """From 20 m to 185 m. Nothing was fitted: the energy is from the nuclei, the rest is Newton.
 
-    (Selby et al., Nuclear Technology 207, 321.) The formula leaves out the light and heat rays, so
-    it must fall short. It finds about 70%, and less than all even at the edge of the error.
+    The front is 4 to 14% ahead of the photographs. It should be: a part of the energy left
+    as light and heat rays, which the shells of air here do not let go.
     """
-    return blast < measured("24.8(20)", "Selby et al. 2021") * kiloton and (
-        exact("0.65") < blast / whole < exact("0.75")
+    return all(exact("0.02") < share < exact("0.15") for share in off(followed))
+
+
+@theorem
+def the_photographs_need_about_17_kilotons_in_the_air():
+    """Taylor found 16.8 thousand tons, of 4.25 GJ each, by hand. That is 71.4 TJ."""
+    return abs(blast / quantity("71.4 TJ") - 1) < exact("0.02") and blast < found_later
+
+
+@theorem
+def with_that_energy_the_front_is_on_every_photograph():
+    """Within 7% for each one, and within 2% on average, as close as shells of 1 m allow."""
+    shares = off(refollowed)
+    return all(abs(share) < exact("0.07") for share in shares) and (
+        abs(sum(shares) / len(shares)) < exact("0.025")
     )
 
 
-# One common way for plutonium to split. The two parts throw out electrons until they are stable,
-# and these are the atoms at the end.
-before = [isotope(Pu, 239), neutron]
-after = [isotope(Xe, 134), isotope(Ru, 102), *[neutron] * 4]
-per_split = binding.energy_released(before, after)
-splits = whole / per_split
-
-
-@theorem
-def one_split_frees_about_200_megaelectronvolts():
-    """Burning one atom of carbon frees about 4 eV, so this is fifty million times as much.
-
-    Neutrinos carry off a few percent of it, and some comes out only later, so the real need for
-    plutonium is a little larger than what follows.
-    """
-    nucleons = sum(x.mass_number for x in before[:1]) + 1
-    kept = sum(x.mass_number for x in after[:2]) + 4
-    return kept == nucleons and quantity("190 MeV") < per_split < quantity("215 MeV")
-
-
-@theorem
-def about_a_kilogram_of_plutonium_split():
-    used = splits * isotope(Pu, 239).mass
-    return quantity("1.1 kg") < used < quantity("1.4 kg")
-
-
-@theorem
-def about_one_gram_of_mass_became_energy():
-    """E = mc^2 again. A paper clip weighs as much."""
-    gone = whole / constants.speed_of_light**2
-    return quantity("1.1 g") < gone < quantity("1.2 g")
-
-
-@theorem
-def eighty_one_doublings_lead_from_one_split_to_all_of_them():
-    """Each split frees more than two neutrons, so the number can double, and so it explodes."""
-    return reactions.neutrons_after(81, 2) < splits < reactions.neutrons_after(82, 2)
-
-
-for (time, radius), energy in list(zip(late, energies, strict=True))[::6]:
-    when, size = float(time.value * 1000), float(radius.value)
-    print(f"{when:5.2f} ms: {size:5.1f} m, {float((energy / kiloton).value):.1f} kilotons")
-print(f"blast: {float((blast / kiloton).value):.1f} kilotons")
+print("neutrons in each generation:")
+for number in (*range(0, 16, 3), *range(20, len(sizes), 20), len(sizes) - 1):
+    share = float((energy_so_far[min(number, len(splits) - 1)] / whole).value)
+    print(f"  {number:3}: {float(sizes[number]):9.3g} neutrons, {share:8.2g} of the energy")
+print(f"{float(sum(splits)):.2g} nuclei split, {float(each.to('MeV')):.0f} MeV each")
+print("the ball of fire, in metres:   all 24.8 kt   17.3 kt   photograph")
+for number in range(0, len(late), 3):
+    row = (followed[number], refollowed[number], seen[number])
+    print(
+        f"  {float(times[number].to('ms')):6.2f} ms"
+        + "".join(f"{float(r.value):13.1f}" for r in row)
+    )

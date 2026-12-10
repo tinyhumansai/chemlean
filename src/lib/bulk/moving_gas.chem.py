@@ -9,20 +9,21 @@ Richtmyer (J. Appl. Phys. 21, 232, 1950) showed what to do: give shells that run
 some friction. It turns motion into heat as a real front does, spread over a few shells.
 
 This is a simulation, so its numbers are estimates. They are kept to 28 digits, and the error comes
-from the width of the shells: about 2% here. It leaves out light, and takes the two heat
+from the width of the shells: 2% of the radius for shells of 1 m around a 70 TJ explosion. It leaves out light, and takes the two heat
 capacities of air to have a fixed ratio, which very hot air does not.
 """
 
 from decimal import Decimal as _Decimal
+from itertools import pairwise as _pairwise
 
 from chemlean import *
 
 _blast_waves = use("blast_waves")
-_gases = use("gases")
 _mechanics = use("mechanics")
 _simulation = use("simulation")
 
 _METRE, _SECOND = quantity("1 m"), quantity("1 s")
+_AIR = exact("7/5")
 _FRICTION = _Decimal(2)
 _PACE = _Decimal(1) / 4
 
@@ -36,7 +37,7 @@ def _plain(x, unit):
 class Burst:
     """A ball of hot gas in still air, and what becomes of it."""
 
-    def __init__(self, energy, density, pressure, hot, width, shells, index=exact("7/5")):
+    def __init__(self, energy, density, pressure, hot, width, shells, index=_AIR):
         """Put `energy` into the innermost `hot` shells. All shells start out equally thick."""
         self._extra = _Decimal(index.numerator) / index.denominator - 1
         self._edges = [_plain(width, _METRE) * i for i in range(shells + 1)]
@@ -44,7 +45,7 @@ class Burst:
         rho = _plain(density, quantity("1 kg m^-3"))
         cubes = [edge**3 for edge in self._edges]
         # All amounts are for one unit of solid angle, so that 4 pi is left out until the end.
-        self._masses = [rho * (b - a) / 3 for a, b in zip(cubes, cubes[1:], strict=False)]
+        self._masses = [rho * (b - a) / 3 for a, b in _pairwise(cubes)]
         cold = _plain(pressure, quantity("1 Pa")) / (rho * self._extra)
         added = _plain(energy / (4 * pi), quantity("1 J")) / sum(self._masses[:hot])
         self._heats = [cold + added if i < hot else cold for i in range(shells)]
@@ -123,24 +124,42 @@ class Burst:
 
 _energy, _density = quantity("70 TJ"), quantity("1.25 kg m^-3")
 _thin = quantity("100 Pa")  # Next to no pressure ahead, as in the formula of Taylor.
-_burst = Burst(_energy, _density, _thin, 4, quantity("1 m"), 110)
-_times = [quantity(f"{t} ms") for t in (1, 2, 4, 8, 12)]
-_radii = _burst.radii(_times)
+_times = [quantity(f"{t} ms") for t in (1, 2, 4)]
+
+
+def _too_far(width):
+    """How much further than in the formula of Taylor the front is, on average over some times."""
+    burst = Burst(_energy, _density, _thin, 4, width, round((80 * _METRE / width).value))
+    shares = [
+        # The energy goes as the fifth power of the radius.
+        exp(log(_blast_waves.blast_energy(_density, radius, time) / _energy) / 5) - 1
+        for radius, time in zip(burst.radii(_times), _times, strict=True)
+    ]
+    return sum(shares) / len(shares), burst
+
+
+_coarse, _ = _too_far(quantity("1 m"))
+_fine, _burst = _too_far(quantity("0.5 m"))
 
 
 @theorem
 def the_front_grows_as_taylor_said():
-    """The shells know nothing of his formula, and meet it to 2%, from 1 to 12 milliseconds."""
-    return all(
-        abs(_blast_waves.blast_energy(_density, radius, time) / _energy - 1) < exact("0.1")
-        for radius, time in zip(_radii, _times, strict=True)
+    """The shells know nothing of his formula, and come within 1.2% of it with half a metre each."""
+    return 0 < _fine < exact("0.012")
+
+
+@theorem
+def thinner_shells_come_closer():
+    """Half the thickness leaves about half the gap, so none would be left for endlessly thin ones."""
+    return exact("0.4") < _fine / _coarse < exact("0.6") and abs(2 * _fine - _coarse) < exact(
+        "0.004"
     )
 
 
 @theorem
 def the_energy_is_still_there():
-    """Over a thousand steps it changes by less than 2%. Nothing in the rules forces it to."""
-    return abs(_burst.energy / _energy - 1) < exact("0.02")
+    """It changes by less than 1% on the way, though nothing in the rules forces it to."""
+    return abs(_burst.energy / _energy - 1) < exact("0.01")
 
 
 @theorem
