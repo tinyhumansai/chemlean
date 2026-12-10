@@ -29,10 +29,10 @@ from chemlean import (
     mass,
     measured,
     molecule,
+    quantity,
     reaction,
     simulate,
     theorem,
-    quantity,
 )
 from chemlean.elements import ELEMENTS
 
