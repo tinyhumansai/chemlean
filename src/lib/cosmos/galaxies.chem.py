@@ -290,10 +290,11 @@ def _longer_than_jeans(sound_speed, density, wavelength):
 def doubling_time(sound_speed, density, wavelength):
     """A ripple longer than the Jeans length, starting at rest, doubles in this time.
 
-    Approximate: the gap is under 0.3% in the range, at most 0.2% at 1.1 times the Jeans length and
-    0.1% from 1.5 times on. The grid of the raw physics is 64 cells, and its error falls as the
-    square of the cell: with 32 cells the gap was up to 0.5% and with 128 it is under 0.03%, and
-    the bounds do not cover it. Closer to the Jeans length than 1.1 times, the grid is worse, so
+    Approximate: the gap is at most 0.11% in the range (0.07% at 1.1 times the Jeans length, with
+    its own bound of 0.11% from the measured G). The grid of the raw physics is 64 cells, and its
+    error falls as the square of the cell: with 32 cells the gap was up to 0.47%, and with 128 it is
+    under 0.03%. The bounds do not cover it. Closer to the Jeans length than 1.1 times, the grid is
+    worse (with 32 cells 1.07% at 1.05 times), so
     the range stops there.
     """
     wave = 2 * pi / wavelength
