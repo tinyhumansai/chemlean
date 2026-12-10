@@ -427,27 +427,22 @@ class State:
         Orbitals with the same l and spin must not overlap. From each, what it shares with the
         ones before is taken away (Gram and Schmidt).
         """
-        done = []
-        for g in self.groups:
-            # A shape is made of whole numbers, so it is exact until something is subtracted.
-            shape = [(x, 0) for x in g.shape]
-            table = [[(x, 1) for x in row] for row in self.tables.s[g.angular]]
-            for other, finished, spread in done:
-                if (other.angular, other.spin) == (g.angular, g.spin):
-                    v, e = _variation.added_up(shape, spread)
-                    taken = _products([(-v, e)], finished)
-                    shape = [(x + y, e + f) for (x, e), (y, f) in zip(shape, taken, strict=True)]
-            squared = _variation.added_up(shape, [_variation.added_up(row, shape) for row in table])
-            shape = _products([_variation.span(1 / sqrt(_variation.number(squared)))], shape)
-            done.append((g, shape, [_variation.added_up(row, shape) for row in table]))
-        return [shape for _, shape, _ in done]
+        kinds = [(g.angular, g.spin) for g in self.groups]
+        shapes = [[] for _ in kinds]
+        for kind in set(kinds):
+            mine = [i for i, other in enumerate(kinds) if other == kind]
+            table = self.tables.s[kind[0]]
+            turned = _variation.independent([self.groups[i].shape for i in mine], table)
+            for i, shape in zip(mine, turned, strict=True):
+                shapes[i] = shape
+        return shapes
 
     def _energy(self):
         """The energy of the state, with a bound that counts every rounding."""
         shapes, tables = self._orbitals(), self.tables
         total = exact(0)
         for g, shape in zip(self.groups, shapes, strict=True):
-            alone = _squeezed(tables.h[g.angular], _products(shape, shape), len(shape))
+            alone = _squeezed(tables.h[g.angular], _variation.products(shape, shape), len(shape))
             total = total + alone * len(g.parts)
         for (i, j), (push, exchange) in self.links.items():
             if j > i:
@@ -455,11 +450,19 @@ class State:
             a, b = self.groups[i].angular, self.groups[j].angular
             times = exact("1/2") if i == j else exact(1)
             for k, share in push.items():
-                one, two = _products(shapes[i], shapes[i]), _products(shapes[j], shapes[j])
-                total = total + _between(tables.push(k, a, a, b, b), one, two) * share * times
+                one, two = (
+                    _variation.products(shapes[i], shapes[i]),
+                    _variation.products(shapes[j], shapes[j]),
+                )
+                total = (
+                    total + _variation.between(tables.push(k, a, a, b, b), one, two) * share * times
+                )
             for k, share in exchange.items():
-                mixed = _products(shapes[i], shapes[j])
-                total = total - _between(tables.push(k, a, b, a, b), mixed, mixed) * share * times
+                mixed = _variation.products(shapes[i], shapes[j])
+                total = (
+                    total
+                    - _variation.between(tables.push(k, a, b, a, b), mixed, mixed) * share * times
+                )
         return total
 
 
@@ -470,33 +473,9 @@ def _mixed(new, old):
     ]
 
 
-def _products(first, second):
-    """Each number of one orbital times each of the other, as pairs with bounds."""
-    return [
-        (v * w >> _BITS, (abs(v) * f + abs(w) * e + e * f >> _BITS) + 2)
-        for v, e in first
-        for w, f in second
-    ]
-
-
-def _between(table, one, two):
-    """one . table . two, where each entry of the table is off by at most two steps."""
-    v, e = zip(*one, strict=True)
-    w, f = zip(*two, strict=True)
-    sizes, sizes2 = [abs(x) + y for x, y in one], [abs(x) + y for x, y in two]
-    halfway = [sum(map(int.__mul__, row, w)) for row in table]
-    value = sum(map(int.__mul__, halfway, v))
-    # The table's own error, and then the errors of the two lists.
-    error = 2 * sum(sizes) * sum(sizes2)
-    largest = [max(map(abs, row)) for row in table]
-    error += sum(map(int.__mul__, largest, sizes)) * sum(f)
-    error += sum(map(int.__mul__, largest, e)) * sum(map(abs, w))
-    return _variation.number((value >> 2 * _BITS, (error >> 2 * _BITS) + 2))
-
-
 def _squeezed(table, both, size):
     flat = [x for row in table for x in row]
-    return _between([flat], [(_ONE, 0)], both)
+    return _variation.between([flat], [(_ONE, 0)], both)
 
 
 _made = {}

@@ -178,6 +178,51 @@ def number(pair):
     return Quantity.bounded(exact(value) / ONE, (0,) * 7, exact(error) / ONE)
 
 
+def products(first, second):
+    """Each number of one list times each of the other, as pairs."""
+    return [
+        (v * w >> BITS, (abs(v) * f + abs(w) * e + e * f >> BITS) + 2)
+        for v, e in first
+        for w, f in second
+    ]
+
+
+def between(table, one, two, off=2):
+    """one . table . two, for a table of whole numbers that are each off by `off` at most."""
+    v, e = zip(*one, strict=True)
+    w, f = zip(*two, strict=True)
+    sizes, others = [abs(x) + y for x, y in one], [abs(x) + y for x, y in two]
+    halfway = [sum(map(int.__mul__, row, w)) for row in table]
+    value = sum(map(int.__mul__, halfway, v))
+    # The table's own error, and then the errors of the two lists.
+    error = off * sum(sizes) * sum(others)
+    largest = [max(map(abs, row)) for row in table]
+    error += sum(map(int.__mul__, largest, sizes)) * sum(f)
+    error += sum(map(int.__mul__, largest, e)) * sum(map(abs, w))
+    return number((value >> 2 * BITS, (error >> 2 * BITS) + 2))
+
+
+def independent(states, s, off=1):
+    """The states as pairs, turned until none overlaps with another and each has size 1.
+
+    From each, what it shares with the ones before is taken away (Gram and Schmidt). The states
+    are whole numbers, and so exact, until something is taken away. Entries of `s` are off by
+    `off` at most.
+    """
+    done = []
+    table = [[(x, off) for x in row] for row in s]
+    for state in states:
+        kept = [(x, 0) for x in state]
+        for finished, spread in done:
+            v, e = added_up(kept, spread)
+            taken = products([(-v, e)], finished)
+            kept = [(x + y, e + f) for (x, e), (y, f) in zip(kept, taken, strict=True)]
+        squared = added_up(kept, [added_up(row, kept) for row in table])
+        kept = products([span(1 / sqrt(number(squared)))], kept)
+        done.append((kept, [added_up(row, kept) for row in table]))
+    return [kept for kept, _ in done]
+
+
 @law
 def no_state_is_below_the_lowest(h, s, state, lowest):
     """Whatever the state, its average energy is at least the lowest energy (Ritz)."""
