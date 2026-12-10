@@ -7,6 +7,7 @@ Rayleigh number passes a published value. Heat never moves by itself from cold t
 """
 
 from chemlean import *
+from chemlean.units import middle
 
 _constants = use("constants")
 _calculus = use("calculus")
