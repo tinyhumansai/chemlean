@@ -9,6 +9,7 @@ anything down (Landau), and its whirls come in steps of h / m.
 """
 
 from chemlean import *
+from chemlean.units import middle
 
 _constants = use("constants")
 _h, _hbar, _k = _constants.planck, _constants.reduced_planck, _constants.boltzmann
@@ -18,6 +19,22 @@ _lasers = use("lasers")
 _STECK = "Steck, Rubidium 87 D Line Data, https://steck.us/alkalidata/rubidium87numbers.pdf"
 _STECK_NA = "Steck, Sodium D Line Data, https://steck.us/alkalidata/sodiumnumbers.pdf"
 _ANDERSON = "Anderson et al., Science 269, 198 (1995), https://homepages.physik.uni-muenchen.de/~vondelft/Lehre/09qm/lec15-16-BoseEinsteinCondensation/Anderson1995.pdf"
+
+
+def _need(**values):
+    """Refuse a value that is not above zero, saying which it was."""
+    for name, x in values.items():
+        try:
+            fine = x > 0 * x
+        except (TypeError, ChemError):
+            raise ChemError(f"the {name} must be a number or a quantity above zero: {x!r}") from None
+        if not fine:
+            raise ChemError(f"the {name} must be above zero: it is {x}")
+
+
+def _above_zero(*values):
+    """Whether every value is above zero. It never raises, so that a range can use it."""
+    return all(x > 0 * x for x in values)
 
 
 def _root(x, up, down):
@@ -51,11 +68,17 @@ zeta_three_halves = _zeta_three_halves()
 
 def atom_is_boson(protons, neutrons):
     """Whether an atom is a boson: it has an even number of protons, neutrons, and electrons."""
+    if not (isinstance(protons, int) and isinstance(neutrons, int) and protons >= 1 >= 0 <= neutrons):
+        raise ChemError(
+            f"an atom has a whole number of protons, 1 or more, and of neutrons, 0 or more: "
+            f"it has {protons} and {neutrons}"
+        )
     return not _identical.is_fermion(thing("atom", spin=exact(2 * protons + neutrons) / 2))
 
 
 def thermal_wavelength(mass_, temperature):
     """The de Broglie wavelength of an atom with the thermal momentum: h / sqrt(2 pi m k T)."""
+    _need(mass_=mass_, temperature=temperature)
     return _h / sqrt(2 * pi * mass_ * _k * temperature)
 
 
@@ -75,6 +98,7 @@ def degenerate_gas_condenses(condensed, density, mass_, temperature):
 
 def box_critical_temperature(density, mass_):
     """Where a uniform ideal Bose gas starts to condense: 2 pi hbar^2 / (m k) (n / 2.612)^(2/3)."""
+    _need(density=density, mass_=mass_)
     spacing = _root(density * quantity("1 m^3") / zeta_three_halves, 2, 3) / quantity("1 m^2")
     return 2 * pi * _hbar**2 / (mass_ * _k) * spacing
 
@@ -87,6 +111,7 @@ def excited_atoms(frequency, temperature):
     level. Levels are added up until one state holds less than 1e-14 of an atom. The rest hold
     under a millionth of an atom together.
     """
+    _need(frequency=frequency, temperature=temperature)
     quantum = _hbar * frequency
     total, n = exact(0), 1
     while True:
@@ -117,8 +142,9 @@ def _add_up_levels_until_full(number, frequency):
 
 
 def _many_atoms(number, frequency):
-    """There are at least ten thousand atoms, so that levels lie close enough for a smooth sum."""
-    return number >= 10_000
+    """There are from ten thousand to a hundred million atoms, so that levels lie close enough for
+    a smooth sum, and the sum over levels is short enough to run."""
+    return isinstance(number, int) and 10_000 <= number <= 100_000_000 and _above_zero(frequency)
 
 
 @reduction(
@@ -136,12 +162,22 @@ def critical_temperature(number, frequency):
     `frequency` is the angular frequency of the trap, the same in all directions or the
     geometric mean. Approximate: a finite number of levels lowers the true value by
     0.73 N^(-1/3), which is 3.4% for ten thousand atoms (3.6% by counting).
+
+    `within` is that gap at the edge of the range with a little room: 0.036 for 10,000 atoms, and
+    less for more. The counting halves its span ten times, so the answer is known to a part in a
+    thousand: with twice as many halvings it moves by less than 0.0005.
     """
+    _need(frequency=frequency)
+    if not isinstance(number, int) or number < 1:
+        raise ChemError(f"the number of atoms must be a whole number, 1 or more: it is {number}")
     return _hbar * frequency / _k * _root(exact(number) / zeta_three, 1, 3)
 
 
 def condensed_share(temperature, critical):
     """The share of atoms in the lowest state of a trap: 1 - (T / Tc)^3, and 0 above Tc."""
+    _need(critical=critical)
+    if temperature < 0 * temperature:
+        raise ChemError(f"the temperature cannot be below zero: it is {temperature}")
     if temperature >= critical:
         return exact(0)
     return 1 - (temperature / critical) ** 3
@@ -149,7 +185,12 @@ def condensed_share(temperature, critical):
 
 def _below_transition(share, number, temperature, critical):
     """The temperature is at or below the critical one, and there are at least 10,000 atoms."""
-    return temperature <= critical and number >= 10_000
+    return (
+        _above_zero(critical)
+        and temperature >= 0 * temperature
+        and temperature <= critical
+        and number >= 10_000
+    )
 
 
 @law(when=_below_transition)
@@ -169,11 +210,19 @@ def landau_criterion(speed, spectrum, loses_energy):
     `spectrum` lists the momentum and energy of excitations. At lower speeds, energy and
     momentum cannot both be kept, so the flow is free of friction (Landau).
     """
+    if not spectrum:
+        raise ChemError("a spectrum needs at least one excitation")
+    if speed < 0 * speed:
+        raise ChemError(f"the speed cannot be below zero: it is {speed}")
     return loses_energy == any(speed * p >= energy for p, energy in spectrum)
 
 
 def landau_speed(spectrum):
     """The speed below which nothing is slowed: the least energy over momentum."""
+    if not spectrum:
+        raise ChemError("a spectrum needs at least one excitation")
+    for p, energy in spectrum:
+        _need(momentum=p, energy=energy)
     return min(energy / p for p, energy in spectrum)
 
 
@@ -182,6 +231,13 @@ def roton_spectrum(gap, wave_number, effective_mass, atom_mass, sound):
 
     The roton energy is gap + hbar^2 (k - k0)^2 / (2 M*), with M* a share of the atom's mass.
     """
+    _need(
+        gap=gap,
+        wave_number=wave_number,
+        effective_mass=effective_mass,
+        atom_mass=atom_mass,
+        sound=sound,
+    )
     momenta = [_hbar * wave_number * (exact(j) / 20) for j in range(10, 31)]
     rotons = [
         (p, gap + (p - _hbar * wave_number) ** 2 / (2 * effective_mass * atom_mass))
@@ -193,18 +249,20 @@ def roton_spectrum(gap, wave_number, effective_mass, atom_mass, sound):
 
 def free_spectrum(atom_mass):
     """Excitations of a gas without interactions: single atoms, with energy p^2 / 2 m."""
+    _need(atom_mass=atom_mass)
     momenta = [_h / (quantity("1 m") * 2**j) for j in range(0, 4)]
     return [(p, p**2 / (2 * atom_mass)) for p in momenta]
 
 
 def circulation_quantum(atom_mass):
     """The circulation of a superfluid around a whirl: h / m, once."""
+    _need(atom_mass=atom_mass)
     return _h / atom_mass
 
 
 def _whole_turns(circulation, atom_mass, turns):
     """The phase of the condensate turns a whole number of times around the loop."""
-    return turns == int(turns)
+    return _above_zero(atom_mass) and turns == int(turns)
 
 
 @law(when=_whole_turns)
@@ -218,11 +276,13 @@ def quantized_whirls(circulation, atom_mass, turns):
 
 def doppler_limit(lifetime):
     """The lowest temperature of two-level atoms cooled by light: hbar / (2 k tau)."""
+    _need(lifetime=lifetime)
     return _h * _lasers.natural_width(lifetime) / (2 * _k)
 
 
 def recoil_limit(wavelength, atom_mass):
     """The temperature at which atoms have the momentum of one photon: h^2 / (lambda^2 m k)."""
+    _need(wavelength=wavelength, atom_mass=atom_mass)
     return _h**2 / (wavelength**2 * atom_mass * _k)
 
 
