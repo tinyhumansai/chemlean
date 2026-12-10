@@ -451,25 +451,25 @@ def the_brusselator_swings_above_its_threshold_and_settles_below_it():
 def the_meeting_rate_in_water_is_the_published_one_for_equal_spheres():
     """With equal sizes it is 8 kT / 3 eta, which is 7.4 x 10^9 L/mol/s in water at 0.89 mPa s."""
     published = quantity("7.42e9 L/mol/s")
-    return agrees(_floor, published, within=published / 100)
+    return abs(_floor - published) < published / 100
 
 
 @theorem
 def two_measured_enzymes_are_perfect_and_the_average_one_is_not():
     """Measured: carbonic anhydrase II is; so is yeast TIM, but only by its free carbonyl."""
-    tim = _tim_turns_over / _tim_michaelis / _reactive_share
+    tim = middle(_tim_turns_over) / middle(_tim_michaelis) / _reactive_share
     return (
         kinetically_perfect(_ca_specificity, _floor)
         and kinetically_perfect(tim, _floor)
         and not kinetically_perfect(_average_specificity, _floor)
-        and agrees(_tim_turns_over / _tim_michaelis, quantity("6.6e6 L/mol/s"))
+        and abs(tim * _reactive_share / quantity("6.6e6 L/mol/s") - 1) < exact("0.01")
     )
 
 
 @theorem
 def no_measured_enzyme_beats_meeting_and_a_made_up_one_is_refused():
     """The measured specificities are below the limit for a protein and a small molecule."""
-    tim = _tim_turns_over / _tim_michaelis / _reactive_share
+    tim = middle(_tim_turns_over) / middle(_tim_michaelis) / _reactive_share
     return (
         no_faster_than_meeting(_ca_specificity, _limit)
         and no_faster_than_meeting(tim, _limit)

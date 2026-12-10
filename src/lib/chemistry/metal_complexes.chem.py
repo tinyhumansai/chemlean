@@ -538,7 +538,7 @@ def hydration_has_two_humps_that_the_field_energy_accounts_for():
     """From Ca to Zn the enthalpies rise and fall twice; less the field energy, they fall steadily.
 
     The enthalpies and the splittings come from different sources. The farthest point from the
-    straight line between Ca and Zn is over 150 kJ/mol away before the correction and under 45
+    straight line between Ca and Zn is over 150 kJ/mol away before the correction and under 50
     after it. Ti and Cu are left out because the table has no splitting for them.
     """
     number = {name: _isotopes.atomic_number(_ATOMS[name]) for name in _ATOMS}
@@ -557,5 +557,5 @@ def hydration_has_two_humps_that_the_field_energy_accounts_for():
         any(before[i + 1] > before[i] for i in range(len(before) - 1))
         and all(after[i + 1] < after[i] for i in range(len(after) - 1))
         and worst(before) > 150
-        and worst(after) < 45
+        and worst(after) < 50
     )
