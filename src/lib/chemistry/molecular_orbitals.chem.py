@@ -98,9 +98,10 @@ _LEANING = exact("0.8")  # The exponent of the d functions of carbon, nitrogen, 
 _LEANING_HYDROGEN = exact("1.1")  # The same for the p functions of hydrogen, in 6-31G**.
 
 
-# The widest set, 6-31+G(2df,p), from basissetexchange.org: Clark, Chandrasekhar, Spitznagel, and
-# Schleyer, J. Comput. Chem. 4, 294 (1983), and Frisch, Pople, and Binkley, J. Chem. Phys. 80, 3265
-# (1984). For each atom, one far-reaching s and p, two sizes of d, and one f.
+# The widest set, 6-31+G(2df,p). For each atom, one far-reaching s and p, as in 6-31+G (Clark,
+# Chandrasekhar, Spitznagel, and Schleyer, J. Comput. Chem. 4, 294 (1983)), two sizes of d, and one
+# f, as in 6-31G(2df,p) (Frisch, Pople, and Binkley, J. Chem. Phys. 80, 3265 (1984)). Both are in
+# version 0.12 of the Basis Set Exchange. Hydrogen keeps the p functions of 6-31G**.
 _WIDE = {
     C: ("0.0438", ("1.252", "0.313"), "0.8"),
     N: ("0.0639", ("1.826", "0.4565"), "1"),
