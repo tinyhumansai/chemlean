@@ -123,7 +123,7 @@ def _follow_well(k, k0, a):
     The wave starts at the centre as zero with slope 1. Inside, u'' = -(1 + (k0/k)^2) u. At the
     edge its slope is found from the last five points. Outside, u'' = -u.
     """
-    edge, inside, outside = (k * a).value, 100, 300
+    edge, inside, outside = (k * a).value, 300, 600
     deep = 1 + ((k0 / k) ** 2).value
     h = edge / inside
     u = _march(lambda x: -deep, exact(0), h, exact(0), _round(_slide(0, 1, deep, h)), inside)
