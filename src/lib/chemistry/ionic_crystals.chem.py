@@ -44,7 +44,7 @@ def _energy_of_a_cube(z, distance, cubes=5):
                 sign = 1 if (i + j + k) % 2 else -1
                 charges.append((sign * share * z * _e, (i * distance, j * distance, k * distance)))
     centre = _electrostatics.potential(charges, (nothing, nothing, nothing))
-    return z * _e * centre * -1 * _N
+    return z * _e * centre * _N
 
 
 @reduction(
@@ -115,7 +115,7 @@ def _mostly_ionic(lattice, cation, anion, z_plus, z_minus, madelung, distance, e
 
 @law(when=_mostly_ionic)
 def born_lande(lattice, cation, anion, z_plus, z_minus, madelung, distance, exponent):
-    """The energy of a salt is that of its ions as points, less what the push at short range gives back.
+    """The energy of a salt is that of point ions, less what the push at short range gives back.
 
     Approximate: within 5% for the salts tried here, which the formula underestimates by
     about 4% for the alkali halides. It is for bonds that are mostly ionic. Where the atoms are
@@ -186,7 +186,8 @@ salts = {
     "NaF": (Na, F, measured("-575.38(20) kJ/mol", _NIST), _atom_Na, _ionization_Na,
             _atom_F, _affinity_F, measured("231.0(5) pm", "Wikipedia: edge 462 pm"), 7),
     "AgCl": (Ag, Cl, measured("-127.01(5) kJ/mol", _NIST), _atom_Ag, _ionization_Ag,
-             _atom_Cl, _affinity_Cl, measured("277.5(5) pm", "Wikipedia: edge 555 pm"), exact("9.5")),
+             _atom_Cl, _affinity_Cl, measured("277.5(5) pm", "Wikipedia: edge 555 pm"),
+             exact("9.5")),
 }  # fmt: skip
 # The Born exponent is 7 for ions like neon, 9 like argon, and 10 like krypton, and the average
 # of the two for a salt of two kinds (https://wiredchemist.com/chemistry/data/born-exponent,
