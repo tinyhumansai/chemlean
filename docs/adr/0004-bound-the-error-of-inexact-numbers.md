@@ -1,6 +1,7 @@
 # 4. Bound the error of inexact numbers
 
-- **Status:** Accepted
+- **Status:** Accepted. [ADR 0007](0007-hold-inexact-numbers-as-balls.md) changes how
+  inexact values are stored.
 - **Date:** 2026-12-10
 
 ## Context

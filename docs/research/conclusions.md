@@ -156,6 +156,10 @@ This is a bug fix and ships with a regression test written first.
 
 ### Stage 2 — Make it fast without giving up exactness (1–2 weeks)
 
+*The first two items are done: see
+[ADR 0007](../adr/0007-hold-inexact-numbers-as-balls.md). `exp` no longer makes the oversized
+fractions that the third describes, though a program's own exact values can still grow.*
+
 The cost is the representation, not Python and not exactness. In measured order of value
 ([compilation/measurements.md](compilation/measurements.md), [compilation/caching-plan.md](compilation/caching-plan.md)):
 

@@ -22,6 +22,7 @@ src/chemlean/
 ├── elements.py     # the periodic table
 ├── checker.py      # runs a program and collects its problems
 ├── units.py        # quantities with units, and bounds on their error
+├── balls.py        # whole-number arithmetic on those bounds
 ├── amplitudes.py   # complex quantum amplitudes
 ├── functions.py    # roots, exponentials, logarithms, and waves
 ├── library.py      # `use`: one program building on another

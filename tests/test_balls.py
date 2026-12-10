@@ -1,0 +1,103 @@
+"""The bounds of inexact arithmetic, checked against exact fractions of wildly different sizes."""
+
+import operator
+import random
+from collections.abc import Callable
+from fractions import Fraction
+
+import pytest
+
+from chemlean import ChemError, Quantity
+from chemlean.balls import PRECISION, Ball, rounded
+
+NONE = (0,) * 7
+Case = tuple[Quantity, list[Fraction]]
+
+
+def cases(seed: int, n: int) -> list[Case]:
+    """Quantities, each with some values its true value could have. Every third is exact."""
+    numbers = random.Random(seed)
+
+    def number() -> Fraction:
+        top = numbers.getrandbits(numbers.choice([2, 60, 160, 300])) + 1
+        bottom = numbers.choice([1, 2**40, numbers.getrandbits(70) + 1])
+        size = Fraction(2) ** numbers.choice([-900, -330, -170, -20, 0, 0, 20, 170, 330])
+        return numbers.choice([-1, 1]) * size * Fraction(top, bottom)
+
+    def case(i: int) -> Case:
+        value = number()
+        if i % 3 == 0:
+            return Quantity(value), [value]
+        error = abs(value) * Fraction(
+            numbers.randint(1, 99), 2 ** numbers.choice([7, 60, 161, 300])
+        )
+        if i % 10 == 1:
+            value = Fraction(0)
+        return Quantity(value, NONE, error), [value - error, value, value + error]
+
+    return [case(i) for i in range(n)]
+
+
+@pytest.mark.parametrize("operation", [operator.add, operator.sub, operator.mul, operator.truediv])
+def test_no_difference_in_size_loses_the_true_value(
+    operation: Callable[[object, object], Quantity],
+) -> None:
+    for (a, inside_a), (b, inside_b) in zip(cases(1, 3000), cases(2, 3001)[1:], strict=True):
+        if operation is operator.truediv and b.least <= 0 <= b.most:
+            continue
+        result = operation(a, b)
+        for x in inside_a:
+            for y in inside_b:
+                assert result.least <= operation(x, y) <= result.most, (a, b)
+
+
+def test_powers_and_rounding_never_lose_the_true_value() -> None:
+    for a, inside in cases(3, 500):
+        for n in (1, 2, 3, 7, 12):
+            result = a**n
+            assert all(result.least <= x**n <= result.most for x in inside)
+
+
+def test_comparisons_never_contradict_the_true_values() -> None:
+    answered = 0
+    for (a, inside_a), (b, inside_b) in zip(cases(4, 2000), cases(5, 2000), strict=True):
+        for compare in (operator.lt, operator.le, operator.eq):
+            try:
+                answer = compare(a, b)
+            except ChemError:
+                continue
+            answered += 1
+            assert all(compare(x, y) == answer for x in inside_a for y in inside_b)
+    assert answered > 3000
+
+
+def test_bounds_are_hardly_wider_than_they_must_be() -> None:
+    """A sound bound is no use if it is far too wide."""
+    third = Fraction(1, 3)
+    x = Quantity(third, NONE, Fraction(1, 10**9))
+    allowed = 1 + Fraction(1, 10**9)
+    assert x.error <= Fraction(1, 10**9) * allowed
+    assert (x + third).error <= Fraction(1, 10**9) * allowed
+    assert (x * 7 / 11).error <= Fraction(7, 11 * 10**9) * allowed
+    assert (1 / x).error <= Fraction(9, 10**9) * (1 + Fraction(1, 10**8))
+
+
+def test_rounding_keeps_the_precision_it_promises() -> None:
+    balls: list[Ball] = [(3, 1, 0), (2**500 + 1, 1, -7), (1, 2**400 - 1, 3), (-(2**161) + 1, 5, 0)]
+    for middle, radius, exponent in balls:
+        kept, reach, scale = rounded(middle, radius, exponent)
+        assert PRECISION <= max(kept.bit_length(), reach.bit_length()) <= PRECISION + 1
+        size = Fraction(2) ** (scale - exponent)
+        assert (kept - reach) * size <= middle - radius
+        assert middle + radius <= (kept + reach) * size
+
+
+def test_an_error_cannot_be_negative() -> None:
+    with pytest.raises(ChemError, match="an error cannot be negative"):
+        Quantity(Fraction(1), NONE, Fraction(-1))
+
+
+def test_a_quantity_shows_how_it_was_made() -> None:
+    assert repr(Quantity(Fraction(1, 2), NONE, Fraction(1, 4))) == (
+        "Quantity(Fraction(1, 2), (0, 0, 0, 0, 0, 0, 0), Fraction(1, 4))"
+    )
