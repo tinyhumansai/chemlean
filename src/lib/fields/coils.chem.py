@@ -20,6 +20,18 @@ _TINY = Quantity.bounded(exact(1), pi.dimension, exact("1e-400"))
 _second, _ohm = quantity("1 s"), quantity("1 ohm")
 
 
+def _like(value, unit):
+    """Whether `value` is a quantity in this unit, such as "1 s", and not a bare number."""
+    return isinstance(value, Quantity) and value.dimension == quantity(unit).dimension
+
+
+def _above_zero(**parts):
+    """Refuse a part that is not above zero, naming it: the inductance must be above zero."""
+    for name, value in parts.items():
+        if not value > 0 * value:
+            raise ChemError(f"the {name} must be above zero: it is {value}")
+
+
 def _tried(*cases):
     """Cases for a reduction, written as one text per quantity."""
     return [tuple(quantity(text) for text in case) for case in cases]
@@ -28,6 +40,7 @@ def _tried(*cases):
 def solenoid_inductance(turns, area, length):
     """The inductance of a long coil: turns squared, times the vacuum permeability and the
     area, over the length."""
+    _above_zero(turns=turns, area=area, length=length)
     return _mu * turns**2 * area / length
 
 
@@ -38,23 +51,30 @@ def energy_in_coil(inductance, current):
 
 def resonant_frequency(inductance, capacitance):
     """The frequency at which a coil and capacitor swing by themselves."""
+    _above_zero(inductance=inductance, capacitance=capacitance)
     return 1 / (2 * pi * sqrt(inductance * capacitance))
 
 
 def reactance(inductance, capacitance, frequency):
     """What the coil and capacitor in series hold back: the coil's part less the capacitor's."""
+    _above_zero(inductance=inductance, capacitance=capacitance, frequency=frequency)
     omega = 2 * pi * frequency
     return omega * inductance - 1 / (omega * capacitance)
 
 
 def impedance(resistance, inductance, capacitance, frequency):
     """How strongly a resistor, coil, and capacitor in series hold back an alternating current."""
+    if resistance < 0 * resistance:
+        raise ChemError(f"the resistance must not be below zero: it is {resistance}")
     return sqrt(resistance**2 + reactance(inductance, capacitance, frequency) ** 2)
 
 
 def power_factor(resistance, inductance, capacitance, frequency):
     """The share of volts times amps that is really spent: resistance over impedance."""
-    return resistance / impedance(resistance, inductance, capacitance, frequency)
+    total = impedance(resistance, inductance, capacitance, frequency)
+    if not total > 0 * total:
+        raise ChemError("the impedance is zero, so there is no share to give: add some resistance")
+    return resistance / total
 
 
 # Laws
@@ -68,7 +88,7 @@ def inductance_from_flux(inductance, turns, flux_per_turn, current):
 
 def _long(inductance, turns, area, length):
     """The coil is at least ten times as long as it is wide."""
-    return length**2 * pi >= 400 * area
+    return area > 0 * area and length > 0 * length and length**2 * pi >= 400 * area
 
 
 @law(when=_long)
@@ -89,31 +109,25 @@ def coil_energy(energy, inductance, current):
     return agrees(energy, energy_in_coil(inductance, current))
 
 
-def _lightly_magnetised(*case):
-    """The current that magnetises the core is at most a tenth of the current into the primary."""
-    return case[6] * 10 <= case[4]
-
-
-@law(when=_lightly_magnetised)
+@law
 def ideal_transformer(
-    primary_volts,
-    secondary_volts,
-    primary_turns,
-    secondary_turns,
-    primary_amps,
-    secondary_amps,
-    magnetising_amps,
+    primary_volts, secondary_volts, primary_turns, secondary_turns, primary_amps, secondary_amps
 ):
     """Volts go in proportion to turns, and amp-turns balance, so power in is power out.
 
     This is the ideal transformer: the volts follow the turns exactly, with no leakage of flux
     and no resistance in the wire. A real one drops some volts, and it is not tested here against
-    one. The amp-turns balance up to the magnetising amp-turns, which the range keeps under a
-    tenth of the primary's.
+    one. The amp-turns balance up to what magnetises the core, which is at most a tenth of the
+    primary's amp-turns for a transformer under load; the law holds them to that tenth, a share
+    set here and not by the caller.
     """
+    if not (primary_turns > 0 and secondary_turns > 0):
+        raise ChemError(
+            f"the turns must be above zero: they are {primary_turns} and {secondary_turns}"
+        )
     volts = agrees(primary_volts * secondary_turns, secondary_volts * primary_turns)
-    drift = abs(primary_amps * primary_turns - secondary_amps * secondary_turns)
-    return volts and drift <= magnetising_amps * primary_turns
+    sent = primary_amps * primary_turns
+    return volts and abs(sent - secondary_amps * secondary_turns) <= abs(sent) / 10
 
 
 @law
@@ -141,8 +155,17 @@ def _follow_rise(voltage, resistance, inductance, time):
 
 
 def _gentle(voltage, resistance, inductance, time):
-    """The time is at most 400 times L / R, so that each of the 400 steps is shorter than L / R."""
-    return time * resistance <= 400 * inductance
+    """The time is from 0 to 400 times L / R, so that each of the 400 steps is shorter than L / R."""
+    return (
+        _like(voltage, "1 V")
+        and _like(resistance, "1 ohm")
+        and _like(inductance, "1 H")
+        and _like(time, "1 s")
+        and resistance > 0 * resistance
+        and inductance > 0 * inductance
+        and 0 * time <= time
+        and time * resistance <= 400 * inductance
+    )
 
 
 @reduction(
@@ -181,6 +204,16 @@ def _follow_swing(start, inductance, capacitance, time):
 
 def _early_swing(start, inductance, capacitance, time):
     """The time is at most 8 radians of the swing, and the charge is at least half its start."""
+    if not (
+        _like(start, "1 C")
+        and _like(inductance, "1 H")
+        and _like(capacitance, "1 F")
+        and _like(time, "1 s")
+        and inductance > 0 * inductance
+        and capacitance > 0 * capacitance
+        and 0 * time <= time
+    ):
+        return False
     turned = time / sqrt(inductance * capacitance)
     return turned <= 8 and abs(cos(turned)) >= exact("1/2")
 
@@ -246,6 +279,18 @@ def _follow_alternating(voltage, resistance, inductance, capacitance, frequency)
 def _steady_range(voltage, resistance, inductance, capacitance, frequency):
     """The resistance is between half and twice sqrt(L / C), and the frequency between half and
     four times that of the swing."""
+    if not (
+        _like(voltage, "1 V")
+        and _like(resistance, "1 ohm")
+        and _like(inductance, "1 H")
+        and _like(capacitance, "1 F")
+        and _like(frequency, "1 Hz")
+        and resistance > 0 * resistance
+        and inductance > 0 * inductance
+        and capacitance > 0 * capacitance
+        and frequency > 0 * frequency
+    ):
+        return False
     swing = resonant_frequency(inductance, capacitance)
     return (
         4 * resistance**2 * capacitance >= inductance
