@@ -172,7 +172,7 @@ def _one_turn_time(mass_, charge_, field, speed):
 
 
 def _slow_charge(mass_, charge_, field, speed):
-    """The speed is above zero and below a tenth of the speed of light, with mass and field above zero."""
+    """The speed is above zero and below a tenth of light's, and mass and field are above zero."""
     return _real(mass_, charge_, field) and speed > 0 * speed and slow(speed)
 
 
@@ -195,7 +195,7 @@ def cyclotron_period(mass_, charge_, field, speed):
 
 
 def _slow_turn(period, mass_, charge_, field, speed):
-    """The speed is above zero and below a tenth of the speed of light, with mass and field above zero."""
+    """The speed is above zero and below a tenth of light's, and mass and field are above zero."""
     return _slow_charge(mass_, charge_, field, speed)
 
 
@@ -308,7 +308,7 @@ def mirror_point(length, pitch_sin):
 
 
 def _smooth(reached, length, pitch_sin, gyro_radius):
-    """The circle is under a twentieth of the bottle, and the pitch has a sine of 3/5 or more, below 1."""
+    """The circle is under a twentieth of the bottle, and the pitch sine is from 3/5 up to below 1."""
     return (
         length > 0 * length
         and gyro_radius > 0 * gyro_radius
