@@ -1,0 +1,50 @@
+name: Cut a release
+
+# Raises the version, commits that to `main`, tags it, and starts the Release workflow on the tag.
+# That one checks, builds, publishes to PyPI, and creates the GitHub release. If a run stops half
+# way, run this again: .github/scripts/cut_release.py does only what is missing.
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Which part of the version to raise
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+
+# One at a time, so that two runs never reach for the same version.
+concurrency:
+  group: cut-release
+
+permissions:
+  contents: read
+
+jobs:
+  cut:
+    name: Raise the version and tag it
+    runs-on: ubuntu-latest
+    permissions:
+      # To push the commit and the tag.
+      contents: write
+      # To see whether CI passed, and to start the Release workflow.
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          # The commit before the last one tells whether the last one is a version commit
+          # that an earlier run left behind.
+          fetch-depth: 2
+
+      - name: Install uv
+        run: pipx install uv
+
+      # A tag is hard to take back, so nothing is tagged before its checks have passed. A run that
+      # stopped after pushing is picked up where it stopped, and nothing is bumped or tagged twice.
+      - name: Raise the version, tag it, and start the release
+        env:
+          BUMP: ${{ inputs.bump }}
+        run: python3 .github/scripts/cut_release.py
