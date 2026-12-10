@@ -1,19 +1,24 @@
 # bulk
 
-Matter in bulk: gases, fluids, solids, phases, thermodynamics, statistical mechanics, diffusion, and superconductivity, and two programs that follow gas shell by shell. It builds on `foundations` (`calculus`, `constants`, `probability`, `simulation`), `quantum` (`identical_particles`, `matter_waves`, `superposition`), `nuclei` (`isotopes`), `chemistry` (`matter`), `motion` (`mechanics`), `fields` (`light`), and `particles` (`particles`). `chemistry`, `cosmos`, `fields`, and `quantum` in turn use `statistical_mechanics` or `thermodynamics` from here.
+Matter in bulk: gases, fluids, solids, phases, thermodynamics, statistical mechanics, flowing heat, the surfaces of liquids, diffusion, magnets, the conduction of electricity, and superconductivity, and two programs that follow gas shell by shell. It builds on `foundations` (`calculus`, `constants`, `probability`, `simulation`), `quantum` (`angular_momentum`, `identical_particles`, `magnetic_moments`, `matter_waves`, `superposition`), `nuclei` (`isotopes`), `chemistry` (`matter`), `motion` (`mechanics`), `atoms` (`hydrogen`), `fields` (`light`, `magnetism`), and `particles` (`particles`). `chemistry`, `cosmos`, `fields`, and `quantum` in turn use `statistical_mechanics` or `thermodynamics` from here.
 
 | Program | What it claims |
 | --- | --- |
 | [`blast_waves`](blast_waves.chem.py) | A great explosion in air from little matter (Taylor and Sedov): the flow is checked against the gas equations. |
 | [`colliding_molecules`](colliding_molecules.chem.py) | Molecules as hard balls in a box, followed from one collision to the next; energy is kept. |
+| [`conduction`](conduction.chem.py) | Electrons pushed by a field and stopped by collisions give conductivity, the Hall coefficient (with the wrong sign for beryllium and zinc), the Lorenz number pi^2/3 (k/e)^2, and Hall steps of h/(n e^2). |
 | [`diffusion`](diffusion.chem.py) | Brownian motion (Einstein, 1905) and the diffusion equation. |
 | [`fluids`](fluids.chem.py) | Liquids and gases at rest and in steady flow: hydrostatics, buoyancy, continuity, and Bernoulli. |
 | [`gases`](gases.chem.py) | Gas laws as approximations: ideal gas, Boyle, Charles, Dalton, and van der Waals. |
+| [`heat_flow`](heat_flow.chem.py) | Heat conduction (Fourier), the heat equation, cooling, expansion, Kirchhoff's law, and the onset of convection at a Rayleigh number of 1708. |
+| [`lined_up_spins`](lined_up_spins.chem.py) | The Ising model: a chain never orders, a square sheet orders below Onsager's critical point with Yang's magnetization, and mean field gets both wrong. |
+| [`magnetic_materials`](magnetic_materials.chem.py) | Curie's law, the Brillouin function, Curie-Weiss, and Langevin diamagnetism, checked against measured susceptibilities of oxygen, Mn and Gd salts, gadolinium, and helium. |
 | [`moving_gas`](moving_gas.chem.py) | Gas pushing gas, followed shell by shell from Newton's laws alone, compared with the blast wave. |
 | [`phases`](phases.chem.py) | Solids, liquids, and gases, and the heat to change between them: Clausius-Clapeyron and latent heat. |
 | [`solids`](solids.chem.py) | Crystals and how solids stretch, warm up, and diffract: Bragg, Hooke, and Dulong-Petit. |
 | [`statistical_mechanics`](statistical_mechanics.chem.py) | Many particles in thermal equilibrium: the Boltzmann distribution and the Stefan-Boltzmann law. |
 | [`superconductivity`](superconductivity.chem.py) | Metals that carry current without loss: the energy gap, flux quanta, and one ratio for all metals, to 5%, when the attraction is weak (lead and mercury are left out). |
+| [`surfaces`](surfaces.chem.py) | A surface costs tension times area of energy, which sets the pressure in a drop, the climb in a thin tube, the break-up of a jet, and the vapour over a small drop. |
 | [`thermodynamics`](thermodynamics.chem.py) | Energy, entropy, and direction: the first and second laws, spontaneity, and the Carnot limit. |
 | [`viscous_flow`](viscous_flow.chem.py) | Flow with friction: the Navier-Stokes equations checked at points, and Stokes drag. |
 

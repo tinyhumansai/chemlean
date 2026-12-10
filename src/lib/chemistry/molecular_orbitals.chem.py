@@ -94,8 +94,16 @@ _RICH = {
 _LEANING = exact("0.8")  # The exponent of the d functions of carbon, nitrogen, and oxygen.
 
 
-def brought(atom, place, rich=False):
-    """The orbitals that an atom brings: those of its filled and its outer shells, or more."""
+_LEANING_HYDROGEN = exact("1.1")  # The same for the p functions of hydrogen, in 6-31G**.
+
+
+def brought(atom, place, rich=False, leaning=False):
+    """The orbitals that an atom brings: those of its filled and its outer shells, or more.
+
+    `leaning` adds p functions to the rich orbitals of hydrogen, so that its cloud can lean too.
+    """
+    if leaning and not rich:
+        raise ChemError("only the rich orbitals have functions that lean")
     if atom not in (_RICH if rich else _EXPONENTS):
         raise ChemError(f"there are no orbitals here for {atom}")
     if rich:
@@ -104,7 +112,9 @@ def brought(atom, place, rich=False):
             for row in _RICH[atom]
         ]
         heavy = len(_RICH[atom]) > 2
-        return shells + ([_gaussians.Shell(place, [_LEANING], d=[1])] if heavy else [])
+        if heavy:
+            return [*shells, _gaussians.Shell(place, [_LEANING], d=[1])]
+        return shells + ([_gaussians.Shell(place, [_LEANING_HYDROGEN], p=[1])] if leaning else [])
     inner, outer = ([exact(x) for x in text.split()] for text in _EXPONENTS[atom])
     shells = [_gaussians.Shell(place, inner, _INNER)]
     if outer:
@@ -115,11 +125,12 @@ def brought(atom, place, rich=False):
 class Molecule:
     """The best state found for electrons around nuclei that stand still."""
 
-    def __init__(self, atoms, charge=0, unpaired=0, rich=False, rounds=60):
+    def __init__(self, atoms, charge=0, unpaired=0, rich=False, leaning=False, rounds=60):
         """`atoms` lists pairs of an element and its place (x, y, z).
 
         `unpaired` is how many more electrons have spin up than down. `rich` gives each atom
-        more orbitals to mix, which costs more time and gives a lower energy.
+        more orbitals to mix, which costs more time and gives a lower energy. `leaning` adds more
+        to hydrogen, which matters wherever hydrogen changes partners.
         """
         self.atoms = list(atoms)
         self.protons = [_isotopes.atomic_number(atom) for atom, _ in atoms]
@@ -127,7 +138,7 @@ class Molecule:
         if (electrons - unpaired) % 2 or not 0 <= unpaired <= electrons:
             raise ChemError(f"{electrons} electrons cannot leave {unpaired} unpaired")
         self.filled = ((electrons + unpaired) // 2, (electrons - unpaired) // 2)
-        shells = [brought(atom, place, rich) for atom, place in self.atoms]
+        shells = [brought(atom, place, rich, leaning) for atom, place in self.atoms]
         self.owner = [i for i, some in enumerate(shells) for shell in some for _ in shell.kinds]
         nuclei = [(z, place) for z, (_, place) in zip(self.protons, self.atoms, strict=True)]
         self.integrals = _gaussians.Integrals([x for some in shells for x in some], nuclei)
@@ -208,27 +219,30 @@ class Molecule:
         """The energy, the charges, and the dipole of the state found, with bounds."""
         table, size = self.integrals, range(self.integrals.count)
         off = table.off
-        kept = [_variation.independent(some, table.overlaps, off) for some in self.shapes]
-        cloud = [[(0, 0)] * len(size) for _ in size]
-        for shape in kept[0] + kept[1]:
-            for i, row in enumerate(cloud):
-                more = _variation.products([shape[i]], shape)
-                cloud[i] = [(x + y, e + f) for (x, e), (y, f) in zip(row, more, strict=True)]
-        flat = [x for row in cloud for x in row]
+        clouds = []
+        for shapes in self.shapes:
+            cloud = [(0, 0)] * len(size) ** 2
+            for shape in _variation.independent(shapes, table.overlaps, off):
+                more = _variation.products(shape, shape)
+                cloud = [(x + y, e + f) for (x, e), (y, f) in zip(cloud, more, strict=True)]
+            clouds.append(cloud)
+        flat = [(x + y, e + f) for (x, e), (y, f) in zip(*clouds, strict=True)]
 
         def mean(entries):
             return _variation.between([[x for row in entries for x in row]], _WHOLE, flat, off)
 
-        full = self._paired(cloud)
+        full = self._paired(flat)
         energy = mean(table.energies)
         energy = energy + _variation.between(table.pushes, full, full, off) / 2
-        for shapes in kept:
-            for a, one in enumerate(shapes):
-                for b, two in enumerate(shapes[: a + 1]):
-                    rows = [_variation.products([x], two) for x in one]
-                    both = self._paired(rows)
-                    push = _variation.between(table.pushes, both, both, off)
-                    energy = energy - (push / 2 if a == b else push)
+        # Electrons with equal spins keep apart. That takes off half of the push between their
+        # cloud and itself, with the second place of one side and the first of the other swapped.
+        spots = [_itemgetter(*row, 0) for row in table.pair]
+        swapped = []
+        for i in size:
+            rows = [table.pushes[table.pair[i][k]] for k in size]
+            swapped += [[x for row in rows for x in spots[j](row)[:-1]] for j in size]
+        for cloud in clouds:
+            energy = energy - _variation.between(swapped, cloud, cloud, off) / 2
         self.energy = energy + table.repulsion()
         self.charges = []
         for atom, z in enumerate(self.protons):
@@ -243,14 +257,15 @@ class Molecule:
             for k in range(3)
         )
 
-    def _paired(self, rows):
-        """A table between functions as a list over pairs of them."""
-        flat = [(0, 0)] * len(self.integrals.pushes)
-        for i, row in enumerate(rows):
-            for j, (x, e) in enumerate(row):
-                y, f = flat[self.integrals.pair[i][j]]
-                flat[self.integrals.pair[i][j]] = x + y, e + f
-        return flat
+    def _paired(self, flat):
+        """A table between functions, given row by row, as a list over pairs of them."""
+        sums = [(0, 0)] * len(self.integrals.pushes)
+        for place, (x, e) in zip(
+            (p for row in self.integrals.pair for p in row), flat, strict=True
+        ):
+            y, f = sums[place]
+            sums[place] = x + y, e + f
+        return sums
 
     def level(self, number, spin=0):
         """The energy of an orbital, counted from 1. This is a guess, and not a bound."""

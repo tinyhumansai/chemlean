@@ -18,6 +18,7 @@ const ART: Record<string, Art> = {
   nuclei: "cloud",
   atoms: "cloud",
   motion: "orbit",
+  astronomy: "orbit",
   cosmos: "orbit",
 }
 
