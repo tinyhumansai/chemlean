@@ -33,7 +33,8 @@ def spontaneous(enthalpy_change, temperature, entropy_change):
 def reaction_enthalpy(r, formation):
     """The heat of a reaction, from the enthalpy of formation of each species (Hess's law).
 
-    `formation` maps each species to its enthalpy per mole. The values must be for the phases you mean, because a species does not record its phase.
+    `formation` maps each species to its enthalpy per mole. The values must
+    be for the phases you mean, because a species does not record its phase.
     """
 
     def side(contents):

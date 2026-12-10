@@ -14,9 +14,9 @@ programs are `*.chem.py` files. Read
 ```text
 src/chemlean/
 ├── __init__.py     # everything `from chemlean import *` gives a program
-├── language.py     # that vocabulary: species, reaction, theorem, mass, ...
-├── notation.py     # reads strings such as "2 H2 + O2 -> 2 H2O"
-├── chemistry.py    # Species, Mixture, Reaction, and what they conserve
+├── language.py     # that vocabulary: molecule, reaction, theorem, mass, ...
+├── chemistry.py    # Structure, Species, Mixture, Reaction, and what they conserve
+├── atoms.py        # one variable for each element: H, He, Li, ...
 ├── solver.py       # finds balancing coefficients
 ├── elements.py     # the periodic table
 ├── checker.py      # runs a program and collects its problems

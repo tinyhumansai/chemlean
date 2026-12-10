@@ -12,30 +12,30 @@ Documentation: <https://tinyhumansai.github.io/chemlean/>
 ```python
 from chemlean import *
 
-# Rejected unless it conserves every element and the charge.
-burn = reaction("CH4 + 2 O2 -> CO2 + 2 H2O")
+methane = molecule(C + H * 4)
+oxygen = molecule(O * 2)
+carbon_dioxide = molecule(C + O * 2)
+water = molecule(H * 2 + O)
 
-vessel = mixture("5 CH4 + 6 O2")
-after = simulate([burn], vessel, steps=100)
+# Rejected unless it conserves every element and the charge.
+burn = reaction(methane + 2 * oxygen >> carbon_dioxide + 2 * water)
+
+assert mass(water) == exact("18.015")
 
 
 @theorem
 def oxygen_runs_out():
-    return amount("O2", after) == 0 and amount("CH4", after) == 2
+    after = simulate([burn], 5 * methane + 6 * oxygen, steps=100)
+    return amount(oxygen, after) == 0 and amount(methane, after) == 2
 
 
-@theorem
-def water_mass():
-    return mass("H2O") == exact("18.015")
-
-
-print(balance("C3H8 + O2 -> CO2 + H2O"))  # C3H8 + 5 O2 -> 3 CO2 + 4 H2O
+print(balance(methane + oxygen >> carbon_dioxide + water))  # CH4 + 2 O2 -> CO2 + 2 H2O
 ```
 
 Leave out a coefficient and the check fails:
 
 ```text
-bad.chem.py:4: error: not balanced: CH4 + O2 -> CO2 + H2O
+bad.chem.py:9: error: not balanced: CH4 + O2 -> CO2 + H2O
   H: 4 on the left, 2 on the right
   O: 2 on the left, 3 on the right
 ```

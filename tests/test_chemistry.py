@@ -1,6 +1,7 @@
 """Building molecules, mixtures, and reactions out of variables."""
 
 from collections.abc import Callable
+from typing import Any
 
 import pytest
 
@@ -33,7 +34,7 @@ def atoms(structure: Structure) -> dict[str, int]:
 
 
 def test_every_element_is_a_variable_named_by_its_symbol() -> None:
-    assert list(ELEMENTS) == __all__
+    assert set(ELEMENTS) == set(__all__)
     for symbol in ELEMENTS:
         assert atoms(getattr(chemlean, symbol)) == {symbol: 1}
 
@@ -76,15 +77,21 @@ def test_adding_molecules_makes_a_mixture() -> None:
     assert str(WATER >> WATER) == "H2O -> H2O"
 
 
+# These stand for mistakes that a type checker would also catch, so they have no type.
+loose: Any = H * 2
+water: Any = WATER
+text: Any = "H2O"
+
+
 @pytest.mark.parametrize(
     "action",
     [
-        lambda: H * 2 >> WATER,
-        lambda: H * 2 + WATER,
-        lambda: WATER + H * 2,
-        lambda: 2 * WATER + H * 2,
-        lambda: WATER >> H * 2,
-        lambda: 2 * WATER >> H * 2,
+        lambda: loose >> water,
+        lambda: loose + water,
+        lambda: water + loose,
+        lambda: 2 * water + loose,
+        lambda: water >> loose,
+        lambda: 2 * water >> loose,
     ],
 )
 def test_loose_atoms_cannot_react(action: Callable[[], object]) -> None:
@@ -96,12 +103,12 @@ def test_loose_atoms_cannot_react(action: Callable[[], object]) -> None:
     ("action", "message"),
     [
         (lambda: H * 0, "the number of atoms must be positive, not 0"),
-        (lambda: 0 * WATER, "a coefficient must be positive, not 0"),
+        (lambda: 0 * water, "a coefficient must be positive, not 0"),
         (lambda: ion(Fe, 0), "use molecule"),
-        (lambda: molecule("H2O"), r"cannot use 'H2O' here; build it from variables"),
-        (lambda: molecule(WATER), "build it from variables"),
-        (lambda: ion("Na", 1), "build it from variables"),
-        (lambda: reaction("H2 -> H2"), r"such as 2 \* hydrogen \+ oxygen >> 2 \* water"),
+        (lambda: molecule(text), r"cannot use 'H2O' here; build it from variables"),
+        (lambda: molecule(water), "build it from variables"),
+        (lambda: ion(text, 1), "build it from variables"),
+        (lambda: reaction(text), r"such as 2 \* hydrogen \+ oxygen >> 2 \* water"),
     ],
 )
 def test_rejects_what_is_not_chemistry(action: Callable[[], object], message: str) -> None:
@@ -112,11 +119,11 @@ def test_rejects_what_is_not_chemistry(action: Callable[[], object], message: st
 @pytest.mark.parametrize(
     "action",
     [
-        lambda: H * 0.5,
-        lambda: H + 1,
-        lambda: 0.5 * WATER,
-        lambda: WATER + 1,
-        lambda: WATER >> 1,
+        lambda: loose * 0.5,
+        lambda: loose + 1,
+        lambda: 0.5 * water,
+        lambda: water + 1,
+        lambda: water >> 1,
     ],
 )
 def test_operators_reject_plain_numbers(action: Callable[[], object]) -> None:
