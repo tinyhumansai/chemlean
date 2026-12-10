@@ -1,6 +1,6 @@
 # quantum
 
-Quantum mechanics: amplitudes, matter waves, the Schroedinger and Dirac equations, spin and angular momentum, identical particles, photons, and how all of these change in time. It builds on `foundations` (`calculus`, `constants`, `matrices`), `particles` (`particles`), `motion` (`relativity`), `atoms` (`hydrogen`), `bulk` (`statistical_mechanics`), and `fields` (`electromagnetism`).
+Quantum mechanics: amplitudes, matter waves, the Schroedinger and Dirac equations, spin and angular momentum, identical particles, photons, and how all of these change in time. It builds on `foundations` (`calculus`, `constants`, `matrices`, `simulation`), `particles` (`particles`), `motion` (`oscillations`, `relativity`), `atoms` (`hydrogen`), `bulk` (`statistical_mechanics`, `superconductivity`), and `fields` (`electromagnetism`).
 
 | Program | What it claims |
 | --- | --- |
@@ -16,7 +16,6 @@ Quantum mechanics: amplitudes, matter waves, the Schroedinger and Dirac equation
 | [`mixed_states`](mixed_states.chem.py) | Systems that are not fully known: mixtures, parts of something larger, and entropy in bits. |
 | [`open_systems`](open_systems.chem.py) | Qubits touched by their surroundings: loss, blur, noise, how long energy and phase last, and the echo. |
 | [`perturbation`](perturbation.chem.py) | Systems that cannot be solved exactly: small changes, and guaranteed bounds on the lowest level. |
-| [`physical_qubits`](physical_qubits.chem.py) | Real things as qubits: levels from spin, charge, mass, and g, and the pulses that make each gate. |
 | [`quantum_electrodynamics`](quantum_electrodynamics.chem.py) | Light and charges as photon exchange: the magnetism of the electron, Klein-Nishina scattering, and muon pairs. |
 | [`quantum_light`](quantum_light.chem.py) | Photons counted one by one: pairs at a mirror, three kinds of light, and an atom alone with light. |
 | [`schrodinger`](schrodinger.chem.py) | The equation for slow quantum particles, checked point by point: stationary states, motion, and the flow of probability. |

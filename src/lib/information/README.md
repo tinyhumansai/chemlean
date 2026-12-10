@@ -1,13 +1,15 @@
 # information
 
-Quantum information: qubits, the gates and circuits that turn them, entanglement, and what no plan
-made in advance can explain. It builds on `foundations` (`matrices`) and `quantum` (`mixed_states`,
-`spin`, `superposition`).
+Quantum information: qubits, the gates and circuits that turn them, the real things that can be
+qubits, entanglement, and what no plan made in advance can explain. It builds on `foundations`
+(`constants`, `matrices`), `particles` (`particles`), `bulk` (`statistical_mechanics`), and `fields`
+(`polarization`).
 
 | Program | What it claims |
 | --- | --- |
 | [`entanglement`](entanglement.chem.py) | When a whole is known and its parts are not: shared bits, noisy pairs, cats, and swapping. |
 | [`nonlocality`](nonlocality.chem.py) | The quantum limit on correlations, two proofs that answers are not waiting to be found, and why no message gets through. |
+| [`physical_qubits`](physical_qubits.chem.py) | Real things as qubits: levels from spin, charge, mass, and g, and the pulses that make each gate. |
 | [`qubits`](qubits.chem.py) | Systems with two states: gates, circuits and how to undo them, and measuring some of the qubits. |
 
 ## Writing a circuit
