@@ -354,7 +354,8 @@ def helium_share(families, ratio):
     one photon per baryon can split it, but then deuterium is only 0.2% of the neutrons (Saha
     balance), and neutrons are captured over the next minute as it builds up. At 75 keV the share
     would be 0.2455, and at 70 keV 0.2353. Steigman (arXiv:0712.1100) has element building start
-    only once it is cooler than about 80 keV. The rule is not tuned to that: it is the one in the review.
+    only once it is cooler than about 80 keV. The rule is not tuned to that: it is the one in the
+    review.
     Corrections to the weak rates, from radiation, the recoil of nucleons, and neutrinos that are
     still warmed a little, are left out. They would not help, as together they raise the helium, by
     1.84% (Pitrou et al., arXiv:1909.12046, Table 2).
