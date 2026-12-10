@@ -465,8 +465,8 @@ def forms_that_swap_fast_give_the_same_products_from_any_start_and_slow_ones_do_
 
 
 # Hydrogen bromide on 1,3-butadiene, drawn by arrows. A proton takes one end of the diene, which
-# leaves a cation. A bromide then takes the carbon that has the charge (the 1,2 product), or the
-# far end of the double bond next to it, which moves the double bond over (the 1,4 product).
+# leaves a cation. Its charge is shared by two carbons, so it can be drawn at either, and a bromide can
+# take either: the one next to the new hydrogen (the 1,2 product), or the far one (the 1,4 product).
 _proton, _bromide = ion(H, 1), ion(Br, -1)
 _butadiene = molecule(C(H * 2) - double - C(H) - C(H) - double - C(H * 2))
 _METHYL = C(H * 3)
@@ -474,13 +474,8 @@ _hydrogen, _first, _second = site(H, charge=1), site(C), site(C)
 _protonate = mechanism(
     (_hydrogen, _first - double - _second), arrow(_first - _second, _first - _hydrogen)
 )
-_bromine, _charged, _middle, _far = site(Br, charge=-1), site(C, charge=1), site(C), site(C)
+_bromine, _charged = site(Br, charge=-1), site(C, charge=1)
 _add_to_charge = mechanism((_bromine, _charged), arrow(_bromine, _bromine - _charged))
-_add_to_far_end = mechanism(
-    (_bromine, _charged - _middle - double - _far),
-    arrow(_bromine, _bromine - _far),
-    arrow(_middle - _far, _charged - _middle),
-)
 _conjugated = ion(_METHYL - C(H, charge=1) - C(H) - double - C(H * 2))
 _end = ion(C(H * 2, charge=1) - C(H * 2) - C(H) - double - C(H * 2))
 _adduct_12 = molecule(_METHYL - C(H, Br) - C(H) - double - C(H * 2))
@@ -496,7 +491,8 @@ def _made(found):
 def the_arrows_give_both_adducts_from_one_cation_and_a_proton_at_the_other_end_gives_a_worse_one():
     """A proton can take either end of the diene, and bromide can take either end of the cation.
 
-    The arrows alone make these: two cations, and from the better one exactly two adducts,
+    The arrows alone make these: two cations, and from the better one exactly two adducts, as its
+    charge can be drawn at either of two carbons:
     3-bromobut-1-ene (1,2) and 1-bromobut-2-ene (1,4, without its cis or trans side). They say
     what is possible and not what happens. The better cation has its charge beside a double
     bond, so the charge is shared over three carbons, which Huckel's levels count: the two
@@ -504,14 +500,16 @@ def the_arrows_give_both_adducts_from_one_cation_and_a_proton_at_the_other_end_g
     double bond, equal to 1e-6 here), and sharing gains energy that a lone charge does not have.
     """
     cations = _made(_protonate(_proton, _butadiene))
+    adducts = _made(_add_to_charge(_bromide, _conjugated))
     chain, electrons = _conjugation.chain(3), 2
     levels = _conjugation.chain_levels(3)
     return (
         sorted(map(len, cations)) == [1, 1]
         and [_conjugated] in cations
         and [_end] in cations
-        and _made(_add_to_charge(_bromide, _conjugated)) == [[_adduct_12]]
-        and _made(_add_to_far_end(_bromide, _conjugated)) == [[_adduct_14]]
+        and len(adducts) == 2
+        and [_adduct_12] in adducts
+        and [_adduct_14] in adducts
         and abs(
             _conjugation.bond_order(chain, electrons, 0, 1)
             - _conjugation.bond_order(chain, electrons, 1, 2)
@@ -599,6 +597,7 @@ def raw_steps_with_those_gaps_make_71_to_29_early_and_15_to_85_late_and_say_how_
 # The paper's absolute values at 298 K, 6.14e-11 and 7.43e-11 cm^3/molecule/s, give 45% at the
 # primary site, which it gives too. Each is a channel (six primary hydrogens, two secondary). The
 # temperatures are taken as exact. The gap is set from 298 K alone; the other two were not used.
+_HOT = quantity("387 K")
 _FOJCIK = "Fojcik et al., Molecules 30, 4406 (2025), Table 1, https://pmc.ncbi.nlm.nih.gov/articles/PMC12654972/"
 _propane = {
     quantity("298 K"): (measured("1.090(15)", _FOJCIK), measured("1.320(20)", _FOJCIK)),
@@ -611,6 +610,10 @@ _propane = {
 def chlorine_atoms_pick_the_secondary_site_of_propane_by_half_a_kilojoule_at_three_temperatures():
     """The gap from 298 K gives the ratio at 334 K and 387 K to 2% and 0.5%, and not if wrong.
 
+    This gap is between the two sites as wholes, with the six hydrogens of one and the two of the
+    other counted in it. For one hydrogen against one, three times as many are taken from the
+    secondary site, and the gap is 3.2 kJ/mol, as `radical_chains` finds from another source. That
+    one is not the same at 387 K, where it is 4.0, since the count adds RT ln 3.
     Secondary over primary is 1.21 at 298 K, a gap of 0.47 kJ/mol. With that one gap, assumed the
     same at the others, the formula gives 1.19 and 1.16, and the measured ratios are 1.16 and 1.15.
     A gap of twice that, of nothing, or of the other sign is refused. The measured ratios are 6%
@@ -631,6 +634,8 @@ def chlorine_atoms_pick_the_secondary_site_of_propane_by_half_a_kilojoule_at_thr
         and not any(product_ratio(ratio[t], 2 * gap, t) for t in others)
         and not any(product_ratio(ratio[t], 0 * gap, t) for t in others)
         and not any(product_ratio(ratio[t], -gap, t) for t in others)
+        and quantity("3.1 kJ/mol") < gap_from_ratio(3 * ratio[base], base) < quantity("3.3 kJ/mol")
+        and quantity("3.9 kJ/mol") < gap_from_ratio(3 * ratio[_HOT], _HOT) < quantity("4.1 kJ/mol")
     )
 
 

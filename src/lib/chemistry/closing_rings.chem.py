@@ -182,7 +182,10 @@ def steady(count, electrons, twists=0, lit=False):
     same answer for every ring here. Whether a given reaction goes by a singlet or a triplet is
     not decided.
     """
-    if not (isinstance(electrons, int) and 2 <= electrons <= count and electrons % 2 == 0):
+    for name, value in (("atoms", count), ("electrons", electrons)):
+        if not isinstance(value, int) or isinstance(value, bool):
+            raise ChemError(f"count the {name} as a whole number, not {value!r}")
+    if not (2 <= electrons <= count and electrons % 2 == 0):
         raise ChemError(
             f"an even number of electrons, at least 2 and at most the {count} atoms: {electrons}"
         )
@@ -281,6 +284,8 @@ def electrocyclic_closing(count, lit=False):
 
 def ring_of(m):
     """The number of atoms a mechanism joins in a ring, and the electrons that its arrows move."""
+    if not isinstance(m, Mechanism):
+        raise ChemError(f"give the `mechanism` whose arrows make the ring, not {m!r}")
     atoms, electrons = len(m.sites), sum(move.electrons for move in m.arrows)
     if electrons != atoms or any(all(s not in _ends(move) for move in m.arrows) for s in m.sites):
         raise ChemError(f"these arrows do not take one electron round each of {atoms} sites")
@@ -559,8 +564,8 @@ def arrhenius_rate(log_a, energy, temperature, unit):
 # (per second), the preferred line there, which is Uchiyama, Tomioka, and Amano (1964), flow, 858 K.
 # Each is given to the last digit printed, and nothing is said of its scatter.
 _forward = (
-    measured("7.19(1)", f"{_BENSON}, page 307, k back, Rowley and Steiner 1951"),
-    measured("27.5(1) kcal/mol", f"{_BENSON}, page 307, k back, Rowley and Steiner 1951"),
+    measured("7.19(1)", f"{_BENSON}, page 307, the addition, Rowley and Steiner 1951"),
+    measured("27.5(1) kcal/mol", f"{_BENSON}, page 307, the addition, Rowley and Steiner 1951"),
 )
 _backward = (
     measured("15.18(1)", f"{_BENSON}, page 307, preferred"),

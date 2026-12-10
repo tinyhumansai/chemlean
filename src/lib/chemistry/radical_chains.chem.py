@@ -177,13 +177,21 @@ def step_heat(broken, formed):
     return broken - formed
 
 
+def _known_halogen(symbol):
+    """Refuse a halogen whose bond energies are not listed here."""
+    if symbol not in _H_X:
+        raise ChemError(f"no bond energies are listed for {symbol!r}: choose from {sorted(_H_X)}")
+
+
 def first_step_heat(symbol):
     """X + CH4 -> HX + CH3: breaks C-H and makes H-X."""
+    _known_halogen(symbol)
     return step_heat(_CH3_H, _H_X[symbol])
 
 
 def second_step_heat(symbol):
     """CH3 + X2 -> CH3X + X: breaks X-X and makes C-X."""
+    _known_halogen(symbol)
     return step_heat(_X_X[symbol], _CH3_X[symbol])
 
 
@@ -361,19 +369,38 @@ def product_shares(alkane, reactivity):
     missing = [kind for kind in kinds if kind not in reactivity]
     if missing:
         raise ChemError(f"give a reactivity for the kinds {missing}")
+    _none_below_zero("reactivity", reactivity)
     weights = {kind: counts[kind] * reactivity[kind] for kind in kinds}
     total = sum(weights.values())
+    if not total > 0:
+        raise ChemError("at least one kind of hydrogen must react: every reactivity here is zero")
     return {kind: weight / total for kind, weight in weights.items()}
+
+
+def _none_below_zero(what, by_kind):
+    """Refuse a share or reactivity below zero, as nothing can react less than not at all."""
+    for kind, value in by_kind.items():
+        if value < 0:
+            raise ChemError(f"the {what} of kind {kind} must not be below zero: it is {value}")
 
 
 def reactivities_from(alkane, shares):
     """The reactivity of each kind of hydrogen, relative to a primary one, from measured shares."""
     counts = hydrogens_by_kind(alkane)
+    if unknown := [kind for kind in shares if kind not in counts]:
+        raise ChemError(f"{alkane} has no hydrogens of the kinds {unknown}, only {sorted(counts)}")
+    if missing := [kind for kind in counts if kind not in shares and 1 in shares]:
+        raise ChemError(f"give the share of the kinds {missing} too, so that they add up to 1")
+    _none_below_zero("share", shares)
     each = {kind: share / counts[kind] for kind, share in shares.items()}
     if 1 not in each:
         raise ChemError(
             "the shares must include the primary kind, which the others are set against"
         )
+    if not each[1] > 0:
+        raise ChemError("the primary share must be above zero, as the others are set against it")
+    if abs(_plain(sum(shares.values())) - 1) > exact("0.02"):
+        raise ChemError(f"the shares must add up to 1, not {sum(shares.values())}")
     return {kind: value / each[1] for kind, value in each.items()}
 
 
@@ -577,23 +604,24 @@ def counting_hydrogens_alone_is_far_from_every_measured_product_share():
 def the_more_uphill_step_is_the_more_choosy_one_and_choosiness_grows_as_it_cools():
     """Bromine's step is +73 kJ/mol and chlorine's +8, and bromine is the choosier.
 
-    With the same prefactor for both kinds of hydrogen, the gap between their barriers is
-    R T ln(secondary over primary). Chlorine on propane at 25 C gives 3.2 kJ/mol. Bromine gives
-    8.7 from the two temperatures of propane (97:3 at 25 C, 92:8 at 150 C), between 5 and 12 with
-    the bounds of the percents (whole percents, to half a percent). That is what the data say, and
-    the equal prefactors are assumed.
-    Chlorine's is smaller. For both, the gap is below the 11.7 kJ/mol by which the C-H bonds of
-    propane differ (422.2 and 410.5, CRC Handbook, Table 3), but the bounds of those bond
-    energies are too wide to show it.
+    Choosiness is how many times faster a secondary hydrogen of propane is taken than a primary
+    one, as a gap of free energy, RT ln of it. At 25 C it is 97 times for bromine and 3.7 for
+    chlorine, so the gaps are 11.3 and 3.2 kJ/mol. Both are from the shares of one temperature, so
+    like is compared with like. The shares are whole percents: the 3% of bromine is 2.5 to 3.5.
+
+    At 150 C bromine is less choosy: 34 times. That rests on the 8% of propane, which does not fit
+    butane well (see above); a share that does, 4%, gives 72 times, which is still less than 97. No
+    heat is worked out from the two temperatures, as the percents are too rough for it.
     """
     cold = reactivities_from(propane, _BR_PROPANE_COLD)[2]
     hot = reactivities_from(propane, _BR_PROPANE_HOT)[2]
-    chlorine_gap = _R * _ROOM * log(reactivities_from(propane, _CL_PROPANE)[2])
-    bromine_gap = _R * log(cold / hot) / (1 / _WARM - 1 / _HOT)
+    chlorine = reactivities_from(propane, _CL_PROPANE)[2]
+    bromine_gap, chlorine_gap = (_R * _ROOM * log(times) for times in (cold, chlorine))
     return (
-        0 * chlorine_gap < chlorine_gap
-        and chlorine_gap < bromine_gap
-        and first_step_heat("Cl") < first_step_heat("Br")
+        first_step_heat("Cl") < first_step_heat("Br")
+        and quantity("10.5 kJ/mol") < bromine_gap < quantity("12 kJ/mol")
+        and quantity("3 kJ/mol") < chlorine_gap < quantity("3.4 kJ/mol")
+        and hot < exact(72) < cold
     )
 
 

@@ -103,13 +103,22 @@ def transfers(acid, base):
     return tuple(different)
 
 
+def _acids(*given):
+    """Refuse anything but an `Acid`, as a bare pKa does not say its solvent."""
+    for acid in given:
+        if not isinstance(acid, Acid):
+            raise ChemError(f"give an Acid(species, pKa, solvent), not {acid!r}")
+
+
 def transfer_log(used, formed):
     """The log of the constant of acid + base -> their conjugates: a difference of two pKa."""
+    _acids(used, formed)
     return formed.pka - used.pka
 
 
 def _one_solvent(log_constant, used, formed):
     """Both acids were measured in one solvent, water or DMSO, where their pKa share a scale."""
+    _acids(used, formed)
     return used.solvent == formed.solvent and used.solvent in ("water", "DMSO")
 
 
@@ -135,6 +144,7 @@ def _clear(gap, least):
 
 def _apart(candidates, chosen):
     """All were measured in one solvent, and one has a pKa at least two units below every other."""
+    _acids(chosen, *candidates)
     if len({c.solvent for c in candidates}) != 1 or chosen not in candidates:
         return False
     return any(
@@ -200,6 +210,8 @@ def sigma(substituent, position):
 
 def phenol_shift(substituent, position):
     """How far a group lowers the pKa of phenol, the log of K over K0, measured."""
+    if (substituent, position) not in _CASES:
+        raise ChemError(f"no phenol with {position}-{substituent} is listed: see _CASES")
     return _PHENOL_H - measured(_CASES[substituent, position][1] + "(1)", _WILLIAMS)
 
 
@@ -210,6 +222,8 @@ def hammett_miss(log_ratio, sigma_, anchor_log_ratio, anchor_sigma):
 
 def _through_the_ring(log_ratio, sigma_, anchor_log_ratio, anchor_sigma, position, solvent="water"):
     """A meta group, or para with sigma from -0.25 to 0.3, in water, with an anchor above 0.3."""
+    for value in (log_ratio, sigma_, anchor_log_ratio, anchor_sigma):
+        exact(value)  # which refuses a float
     if (
         solvent != "water"
         or position not in ("meta", "para")
@@ -391,7 +405,12 @@ def rho_of_phenols_from_one_group_is_within_its_bound_of_hammetts_2_008():
 
 @theorem
 def sigma_from_benzoic_acids_predicts_phenols_for_groups_it_was_not_fitted_on():
-    """Eleven groups other than the anchor, meta and para, each within half a unit in the log."""
+    """Eleven groups other than the anchor, meta and para, each within half a unit in the log.
+
+    This says less than it seems to. With half a unit allowed, four of the eleven would pass even if
+    groups did nothing at all (meta and para methyl, meta methoxy, para fluoro), as their own shifts
+    are smaller than that. The other seven would not, and they carry the test.
+    """
     tested = [g for g in _CASES if g != _ANCHOR and hammett.applies(*_case(g))]
     return len(tested) == 11 and all(hammett(*_case(g)) for g in tested)
 
