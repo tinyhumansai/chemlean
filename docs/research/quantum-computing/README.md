@@ -358,27 +358,10 @@ floating point. Nothing records where a coefficient came from or how accurate it
 
 ### Briefly
 
-- **Qiskit, Cirq, Braket, Quil.** Circuit SDKs with floating-point matrices. Qiskit's
-  `SparsePauliOp` and Quil's quantum abstract machine
-  ([Smith et al. 2016](https://arxiv.org/abs/1608.03355)) are worth reading for operator and
-  machine models; none keeps amplitudes exact.
-- **Q#.** Adjoint and controlled variants derived by the compiler; QRAM-style qubit
-  allocation. Its own design paper shows `let q2 = q1; CNOT(q1, q2);` passes the type checker
-  and says "Q# cannot prevent this issue statically"
-  ([arXiv:2206.03532](https://arxiv.org/abs/2206.03532)).
-- **QIR, Catalyst, CUDA-Q.** QIR expresses quantum programs as LLVM IR; Catalyst and
-  CUDA-Q build MLIR dialects in which quantum operations consume and produce qubit values,
-  so circuit data flow is visible to ordinary SSA passes
-  ([Catalyst docs](https://docs.pennylane.ai/projects/catalyst/en/stable/modules/mlir.html);
-  [Ittah et al. 2024](https://doi.org/10.21105/joss.06720)). Relevant to Chemlean only if
-  it someday compiles to hardware.
-- **Tower.** A language for pointer-based data structures in superposition; its type system
-  bounds recursion by classical parameters so every program is a finite circuit
-  ([Yuan and Carbin 2022](https://doi.org/10.1145/3563297)).
-- **Decision diagrams and tensor networks, QuTiP.** See
-  [`simulation-and-exactness.md`](simulation-and-exactness.md).
-- **History: Knill, QCL, QPL, Quipper, LIQUi|>.** See
-  [`history-and-types.md`](history-and-types.md).
+Qiskit, Cirq, Braket, Quil, Q#, QIR, Catalyst, CUDA-Q and Tower are covered in
+[`history-and-types.md`](history-and-types.md), with the early languages (Knill's
+pseudocode, QCL, QPL, Quipper, LIQUi|>). Decision diagrams, tensor networks and QuTiP are in
+[`simulation-and-exactness.md`](simulation-and-exactness.md).
 
 ## What Chemlean should take
 
