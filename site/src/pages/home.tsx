@@ -96,7 +96,7 @@ export default function Home() {
             <>
               <p>
                 A theorem is a claim that the checker works out, exactly or with
-                guaranteed bounds on the error. A false one stops the program.
+                guaranteed bounds on the error. A false one is an error.
               </p>
               <p>
                 One of these is false, as a mole of gas needs more room than
@@ -118,8 +118,7 @@ export default function Home() {
           title="From quarks to the cosmos"
           text={
             <p>
-              The library holds {repository.library.length} theories, each
-              written as a program that knows where it stops working. The lines
+              The library holds {repository.library.length} programs, each a theory that says where it stops working. The lines
               lead to the deeper theory that takes over there.
             </p>
           }

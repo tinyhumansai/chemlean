@@ -77,20 +77,17 @@ export function WorldMap({ initial }: { initial: string }) {
           height={size.height}
           aria-hidden
         >
-          {EDGES.map(([from], i) => {
-            const lit = from === active || below.has(from)
-            return (
-              <path
-                key={i}
-                d={paths[i]}
-                className={cn(
-                  "transition-[stroke,opacity] duration-200",
-                  lit ? "stroke-ring" : "stroke-border opacity-60"
-                )}
-                strokeWidth={lit ? 1.75 : 1}
-              />
-            )
-          })}
+          {EDGES.map(
+            ([from], i) =>
+              (from === active || below.has(from)) && (
+                <path
+                  key={i}
+                  d={paths[i]}
+                  className="stroke-ring"
+                  strokeWidth={1.75}
+                />
+              )
+          )}
         </svg>
         {layers.map((layer) => (
           <section
@@ -121,7 +118,7 @@ export function WorldMap({ initial }: { initial: string }) {
                         ? "bg-violet text-background"
                         : below.has(name)
                           ? "bg-[color-mix(in_srgb,var(--ring)_20%,var(--background))] text-foreground"
-                          : "bg-background text-foreground/75"
+                          : "text-foreground/75 [text-shadow:0_0_3px_var(--background),0_0_3px_var(--background),0_0_5px_var(--background)] hover:text-foreground"
                     )}
                   >
                     {words(name)}

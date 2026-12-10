@@ -1,5 +1,5 @@
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands"
-import { python } from "@codemirror/lang-python"
+import { pythonLanguage } from "@codemirror/lang-python"
 import {
   bracketMatching,
   indentOnInput,
@@ -15,7 +15,7 @@ import {
   keymap,
   lineNumbers,
 } from "@codemirror/view"
-import { tagHighlighter, tags } from "@lezer/highlight"
+import { styleTags, tagHighlighter, tags } from "@lezer/highlight"
 import { useEffect, useRef } from "react"
 
 const highlighter = tagHighlighter([
@@ -25,6 +25,11 @@ const highlighter = tagHighlighter([
   { tag: tags.meta, class: "tok-mark" },
   { tag: [tags.keyword, tags.bool, tags.null], class: "tok-word" },
 ])
+
+/** Python, with the name of a decorator such as `@theorem` in the colour of its `@`. */
+const program = pythonLanguage.configure({
+  props: [styleTags({ "Decorator/VariableName": tags.meta })],
+})
 
 const markLines = StateEffect.define<number[]>()
 
@@ -95,7 +100,7 @@ export default function Editor({
           indentOnInput(),
           bracketMatching(),
           indentUnit.of("    "),
-          python(),
+          program,
           syntaxHighlighting(highlighter),
           marked,
           numbered ? lineNumbers() : [],

@@ -1,5 +1,5 @@
 declare module "virtual:repository" {
-  type Program = { file: string; name: string; about: string }
+  type Program = { file: string; name: string; title: string; about: string }
   const repository: {
     documents: { file: string; path: string; title: string; about: string }[]
     library: Program[]

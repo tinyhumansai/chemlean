@@ -84,12 +84,30 @@ function documents() {
   })
 }
 
+/** The names of the experiments as the map writes them, such as "Michelson Morley". */
+function experimentTitles(): Map<string, string> {
+  const section = read("docs/specs/world.md")
+    .split("\n## Experiments\n")[1]
+    .split("\n## ")[0]
+  return new Map(
+    [...section.matchAll(/^\| (\w[^|]*) \| `/gm)].map(([, title]) => [
+      title.toLowerCase().replace(/\W/g, "_"),
+      title,
+    ])
+  )
+}
+
 function programs(folder: string) {
-  return files(folder, SUFFIX).map((file) => ({
+  const titles = experimentTitles()
+  return files(folder, SUFFIX).map((file) => {
+    const name = basename(file, SUFFIX)
+    const title = titles.get(name) ?? name.replaceAll("_", " ")
+    return {
     file,
-    name: basename(file, SUFFIX),
+    name,
+    title: title[0].toUpperCase() + title.slice(1),
     about: docstring(read(file)).split("\n\n")[0].replace(/\s+/g, " "),
-  }))
+  }})
 }
 
 function headings(source: string): string[] {
