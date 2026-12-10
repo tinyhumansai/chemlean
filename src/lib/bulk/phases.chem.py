@@ -101,7 +101,7 @@ def latent_heat(heat, sample_mass, heat_per_mass):
 
 @theorem
 def water_is_liquid_in_a_room():
-    return state(H * 2 + O) == liquid and state(Fe) == solid and state(O * 2) == gas
+    return state(H - O - H) == liquid and state(Fe) == solid and state(oxygen) == gas
 
 
 @theorem
