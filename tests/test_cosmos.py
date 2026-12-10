@@ -207,9 +207,13 @@ def test_a_negative_deviation_is_judged_by_its_size() -> None:
         o.perfect_blackbody(peak / 20000, -peak)
 
 
-def test_the_sample_of_galaxies_keeps_the_one_that_fits_worst() -> None:
-    """F574-1, 1.85 times too heavy, was once left out of the list without a reason."""
+def test_tully_fisher_takes_a_heavy_galaxy_and_refuses_one_nine_times_too_heavy() -> None:
+    """SPARC table 1: F574-1 is 1.85 times the rule, and UGC 7125 is 8.8 times."""
     galaxies = use("galaxies")
-    names = [name for name, *_ in galaxies._GALAXIES]
-    assert "F574-1" in names
-    assert len(names) == 9
+
+    def holds(light: str, gas: str, speed: str) -> Any:
+        mass_ = galaxies.baryon_mass(measured(light, "SPARC"), measured(gas, "SPARC"))
+        return galaxies.tully_fisher(mass_, measured(f"{speed} km/s", "SPARC"))
+
+    assert holds("6.537(596)", "3.524(1)", "97.8(41)")
+    assert not holds("2.712(112)", "4.629(1)", "65.2(22)")
