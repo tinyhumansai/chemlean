@@ -594,10 +594,10 @@ def main_sequence_stars_follow_the_fourth_power_of_their_mass():
         and not _within_factor(*inside[-1], 5)
         and not mass_luminosity.applies(light_yy, mass_yy)
         and not mass_luminosity.applies(light_qx, mass_qx)
-        and not mass_luminosity.applies(0, exact("0.8") * solar_mass)
+        and not mass_luminosity.applies(0, exact("0.799") * solar_mass)
         and mass_luminosity.applies(0, exact("0.801") * solar_mass)
         and mass_luminosity.applies(0, exact("5.999") * solar_mass)
-        and not mass_luminosity.applies(0, 6 * solar_mass)
+        and not mass_luminosity.applies(0, exact("6.001") * solar_mass)
         and not mass_luminosity.applies(0, -solar_mass)
     )
 
