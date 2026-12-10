@@ -103,7 +103,7 @@ def _shake_the_spin(strength, share):
         # A pulse that ends after whole rounds of the spin is nearly perfect, so these do not.
         (exact("1/41"), _half),
         (exact("1/41"), 4 / 5),
-        (exact("1/67"), 3 / 10),
+        (exact("1/43"), 1 / 5),
     ],
     within=exact("0.02"),
 )
