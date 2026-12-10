@@ -192,3 +192,140 @@ sun_middle = thing(
     # Grevesse and Sauval (1998): log(C/H) + 12 = 8.52 and log(N/H) + 12 = 7.92, at 71% hydrogen.
     helpers=exact("0.71") * (exact("3.31e-4") + exact("0.83e-4")),
 )
+
+
+def whole_star(mass_, radius, hydrogen, helium, helpers, every=4):
+    """The power of a star that is built from its weight alone, layer by layer.
+
+    Its layers come from `star_interiors`, with index 3, and one mix of gas throughout. Only every
+    fourth of them is used here, and half as many change the power by less than 1%. Beyond the
+    layer with 0.3 of the heat of the middle, hardly anything burns.
+    """
+    shape = _interiors.ball(3)
+    middle_ = _interiors.central_density(3, mass_, radius)
+    hot = _interiors.central_temperature(
+        3, mass_, radius, _interiors.particle_mass(hydrogen, helium)
+    )
+    total, before, inside = quantity("0 W"), quantity("0 W/m"), 0 * radius
+    for depth, square, _ in shape.layers[::every]:
+        if depth < exact("0.3"):
+            break
+        away = _simulation.middle(radius * sqrt(square) / shape.radius)
+        gas = _simulation.middle(middle_ * depth**3), _simulation.middle(hot * depth)
+        burns = power_of_protons(*gas, hydrogen) + power_of_carbon(*gas, hydrogen, helpers)
+        shell = _simulation.middle(4 * pi * away**2 * gas[0]) * burns
+        total += (shell + before) / 2 * (away - inside)
+        before, inside = shell, away
+    return total
+
+
+@theorem
+def a_star_built_from_its_weight_shines_with_half_the_power_of_the_sun():
+    """Only the mass and size of the Sun go in, and the mix of gas that it was born with.
+
+    It falls short because its middle comes out at 12 million kelvin, and the real one is at 15.7.
+    The Sun has made helium there since, so that it has to be hotter to hold up the same weight.
+    """
+    mix = exact("0.71"), exact("0.27"), sun_middle.helpers
+    share = whole_star(_stars.solar_mass, _orbits.sun.radius, *mix) / _orbits.sun.brightness
+    return exact("0.4") < share < exact("0.5")
+
+
+def _at_the_middle(power, *more):
+    return power(sun_middle.density, sun_middle.temperature, sun_middle.hydrogen, *more)
+
+
+@theorem
+def a_kilogram_of_the_sun_gives_less_heat_than_one_of_you():
+    """Its middle gives about a thousandth of a watt per kilogram, and you give over one.
+
+    You turn about 2,000 kcal of food a day into heat, with 70 kg. The Sun wins by its size.
+    """
+    sun_ = _at_the_middle(power_of_protons) + _at_the_middle(power_of_carbon, sun_middle.helpers)
+    you = quantity("2000 kcal") / quantity("1 day") / quantity("70 kg")
+    return quantity("0.001 W/kg") < sun_ < quantity("0.0014 W/kg") and you > 1000 * sun_
+
+
+@theorem
+def a_proton_in_the_sun_waits_for_billions_of_years():
+    """That is why the Sun lasts. Helium-3, once made, needs no weak force, and fuses much faster."""
+    others = sun_middle.density * sun_middle.hydrogen / _proton.mass
+    wait = 1 / (others * fusion_rate(protons, sun_middle.temperature))
+    faster = fusion_rate(heliums, sun_middle.temperature) / fusion_rate(
+        protons, sun_middle.temperature
+    )
+    return quantity("5e9 yr") < wait < quantity("2e10 yr") and faster > 10**9
+
+
+@theorem
+def protons_win_in_the_sun_and_carbon_in_hotter_stars():
+    """With the gas of the Sun's middle they are equal at a little under 19 million kelvin."""
+
+    def ratio(temperature):
+        gas = sun_middle.density, quantity(temperature), sun_middle.hydrogen
+        return power_of_carbon(*gas, sun_middle.helpers) / power_of_protons(*gas)
+
+    return ratio("15.7e6 K") < exact("0.1") and ratio("18e6 K") < 1 < ratio("19.5e6 K")
+
+
+@theorem
+def carbon_burning_grows_with_the_18th_power_of_the_heat():
+    """For protons it is the 4th power. Both are compared with the rate itself, 0.1% hotter."""
+
+    def grows(pair, temperature):
+        hotter = temperature * exact("1.001")
+        rates = [_simulation.middle(fusion_rate(pair, t)) for t in (temperature, hotter)]
+        return _simulation.middle(log(rates[1] / rates[0]) / log(exact("1.001")))
+
+    found = []
+    for pair, heat, power in ((protons, "15.7e6 K", 4), (nitrogen, "20e6 K", 18)):
+        temperature = quantity(heat)
+        found.append(abs(grows(pair, temperature) - steepness(pair, temperature)) < exact("0.2"))
+        found.append(abs(steepness(pair, temperature) - power) < exact("0.2"))
+    return all(found)
+
+
+@theorem
+def the_sun_does_not_blow_up():
+    """If it burned too fast it would swell, and the same weight then needs less heat.
+
+    Twice as large, its middle is half as hot and an eighth as dense. It then burns over 100 times
+    slower per kilogram, so it shrinks back.
+    """
+    half = sun_middle.density / 8, sun_middle.temperature / 2, sun_middle.hydrogen
+    return 100 * power_of_protons(*half) < _at_the_middle(power_of_protons)
+
+
+@theorem
+def sixty_five_billion_neutrinos_cross_each_square_centimetre_every_second():
+    """The power of sunlight says 64 billion. Borexino counted 61(6) of one kind, and 5 of another.
+
+    They are those of protons and of beryllium-7, from Phys. Rev. D 100, 082004 (2019), table II.
+    The larger side of each error is used, and both sorts of error are added.
+    """
+    per_area = quantity("1e10 cm^-2 s^-1")
+    seen = measured("6.1(10)", "Borexino (2019)") + measured("0.499(19)", "Borexino (2019)")
+    return agrees(
+        neutrinos_at(_orbits.sun.brightness, quantity("1 au")), seen * per_area, within=exact("0.5")
+    )
+
+
+@theorem
+def two_of_three_fast_neutrinos_change_on_the_way():
+    """Of the fastest, 5.09 million arrive, but only 1.76 million as electron neutrinos (SNO, 2002).
+
+    The Sun makes only that kind. Nobody found the rest for over thirty years. Dense matter in the
+    Sun turns them into one of the three sorts with a definite mass, which is an electron neutrino
+    for 0.30 of the time. From Phys. Rev. Lett. 89, 011301, with both sorts of error added.
+    """
+    arrived = measured("1.76(14)", "SNO (2002)") / measured("5.09(89)", "SNO (2002)")
+    expected = _oscillation.share_12 * (1 - _oscillation.share_13)
+    return agrees(arrived, expected, within=exact("0.3"))
+
+
+@theorem
+def where_the_formula_for_tunnelling_stops():
+    """Far hotter, protons hardly need to tunnel. Dense and cool gas changes what electrons do."""
+    return tunnelling_rate.applies(protons, quantity("15.7e6 K")) and not (
+        tunnelling_rate.applies(protons, quantity("100e6 K"))
+    )
