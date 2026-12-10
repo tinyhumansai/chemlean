@@ -581,7 +581,8 @@ def the_lab_row_at_5400_hz_disagrees_with_the_circuit_in_the_runs_with_more_resi
 
     The 6 ohm run is 1.6% off there, as at 4200 Hz. With the rounding of the table counted, the
     20 and 50 ohm runs are off by 11% and 7%, over the 5% that holds elsewhere.
-    In the table the 20 ohm run reads 11.2 mA, above the 10.49 mA of the 6 ohm run, which no series circuit gives at one source voltage.
+    In the table the 20 ohm run reads 11.2 mA, above the 10.49 mA of the 6 ohm run, which no
+    series circuit gives at one source voltage.
     The rows above 5400 Hz, which are not listed here, show the same in those three columns, and
     the last row of the table repeats its first. So this is not one misprint. The table is not
     trusted there, and the disagreement is stated and left in.
