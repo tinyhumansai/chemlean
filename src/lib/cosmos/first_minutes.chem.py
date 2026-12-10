@@ -232,8 +232,8 @@ def _march(families, stop):
         seconds += log(n1 / n2) * slow / 2
         out = (w1 + w2) / 2 + 1 / _TAU
         back = (w1 * exp(-_Q / t1) + w2 * exp(-_Q / t2)) / 2
-        balance = back / (out + back)
-        share = balance + (share - balance) * exp(-(out + back) * log(n1 / n2) * slow / 2)
+        target = back / (out + back)
+        share = target + (share - target) * exp(-(out + back) * log(n1 / n2) * slow / 2)
         if last:
             return share, seconds
         here = there
@@ -244,14 +244,15 @@ def neutron_share(temperature, families):
     """The share of baryons that are neutrons when the plasma has cooled to this temperature.
 
     Starts from the balance at 5 MeV and follows weak reactions, neutron decay, and expansion
-    in 60 steps in time, with `families` kinds of neutrino. There is no bound on its error.
+    in 60 steps in time, with `families` kinds of neutrino. It is a plain number, because steps
+    in time have no bound on their error.
     """
-    return _march(families, middle(temperature / _MEV))[0]
+    return middle(_march(families, middle(temperature / _MEV))[0])
 
 
 def age_at(temperature, families):
     """The seconds since the start that it takes to cool to this temperature."""
-    return _march(families, middle(temperature / _MEV))[1] * _SECOND
+    return middle(_march(families, middle(temperature / _MEV))[1]) * _SECOND
 
 
 def photons_above_threshold(temperature, ratio):
@@ -291,18 +292,79 @@ def freeze_out_temperature(families):
     """The temperature where the weak rate of the steps in time falls to the expansion rate."""
     nodes = _nodes()
 
-    def balance(node):
+    def margin(node):
         t, pairs, neutrinos, rate = node
         return middle(log(rate / _growth(t, pairs, neutrinos, families)))
 
     for here, there in zip(nodes, nodes[1:], strict=False):
-        a, b = balance(here), balance(there)
+        a, b = margin(here), margin(there)
         if b < 0:
             return here[0] * exp(log(there[0] / here[0]) * a / (a - b)) * _MEV
     raise ChemError("the weak rate never fell behind the expansion in the table")
-import time as _tt
-_s=_tt.time()
-for n in (2,3,4):
-    print(n, helium_share(n, exact("6.143e-10")), age_at(quantity("0.1 MeV"),n), freeze_out_temperature(n))
-print(bottleneck_temperature(exact("6.143e-10")), _tt.time()-_s)
-print(neutron_share(quantity("3 MeV"),3), 1/(1+exp(_Q/3)))
+
+
+def deuterium_per_neutron(temperature, ratio, protons):
+    """How many deuterons there are for each neutron if deuterium were in balance (Saha).
+
+    `protons` is the share of baryons that are protons, and `ratio` is baryons per photon.
+    Neutron, proton, and deuteron share one chemical balance, which weighs spin states (3 for
+    the deuteron, 2 each for the others) and the energy B that binds it, against the room
+    that free ones have.
+    """
+    t = temperature / _MEV
+    room = 4 * pi / (_NUCLEON * t)
+    baryons = ratio * 2 * _ZETA3 / pi**2 * t**3
+    return protons * baryons * exact("3/4") * room * sqrt(room) * exp(_B / t)
+
+
+def _in_touch(ratio, temperature, families):
+    """The weak reactions are at least 20 times faster than the expansion.
+
+    Only asked where both of their formulas hold: above 2 MeV, with the electron pairs all there.
+    """
+    return (
+        radiation_rate.applies(temperature, families)
+        and weak_rate.applies(temperature)
+        and weak_rate(temperature) > 20 * radiation_rate(temperature, families)
+    )
+
+
+@law(when=_in_touch)
+def balance_of_neutrons_and_protons(ratio, temperature, families):
+    """While weak reactions win over the expansion, neutrons per proton is e^(-Q / kT) (Boltzmann).
+
+    Q is the mass difference of the neutron and proton. Approximate: to 3% where the weak rate
+    is 20 times the expansion, and worse closer to freeze-out, as the ratio then lags behind.
+    """
+    expected = exp(-mass_difference / temperature)
+    return abs(ratio - expected) < expected * 3 / 100
+
+
+def _nucleons_are_slow(deuterons, temperature, ratio):
+    """The temperature is under a tenth of the rest energy of a nucleon."""
+    return temperature * 10 < _NUCLEON * _MEV
+
+
+@law(when=_nucleons_are_slow)
+def photons_hold_deuterium_back(deuterons, temperature, ratio):
+    """While a photon per baryon can split a deuteron, it has under a hundredth as many as neutrons.
+
+    `deuterons` is the number per neutron that `deuterium_per_neutron` gives for the
+    temperature and baryons per photon in `ratio`.
+    """
+    return photons_above_threshold(temperature, ratio) < 1 or deuterons < exact("1/100")
+
+
+def _deuterium_survives(helium, neutrons_per_proton, temperature, ratio):
+    """Fewer than one photon per baryon can split a deuteron."""
+    return photons_above_threshold(temperature, ratio) < 1
+
+
+@law(when=_deuterium_survives)
+def neutrons_end_up_in_helium(helium, neutrons_per_proton, temperature, ratio):
+    """Nearly every neutron ends in helium-4, so its share of baryons is 2 n / (n + p).
+
+    Left over are deuterium, helium-3, and lithium, together a few parts in 100,000 by number
+    of baryons. The mass fraction is a little less than this baryon fraction, by the binding.
+    """
+    return agrees(helium, 2 * neutrons_per_proton / (1 + neutrons_per_proton), within=exact("0.01"))
