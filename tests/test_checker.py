@@ -84,3 +84,16 @@ def test_command_rejects_wrong_names_missing_files_and_empty_folders(
     assert "must end in '.chem.py'" in errors
     assert "cannot read this file" in errors
     assert "no *.chem.py programs here" in errors
+
+
+def test_the_documented_unit_test_reports_what_the_docs_say(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    guide = (EXAMPLES.parent / "docs/specs/language.md").read_text(encoding="utf-8")
+    section = guide.split("## Unit tests")[1].split("\n## ")[0]
+    program = section.split("```python\n")[1].split("```")[0]
+    expected = section.split("```text\n")[1].split("```")[0]
+    (tmp_path / "water.chem.py").write_text(program, encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    assert main(["water.chem.py"]) == 1
+    assert capsys.readouterr().err == expected

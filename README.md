@@ -99,13 +99,18 @@ gases = use("gases")
 volume = gases.ideal_gas_volume(quantity("1 bar"), quantity("1 mol"), quantity("273.15 K"))
 ```
 
-A plain `assert` works like a unit test:
+A plain `assert` is a unit test. Every false line is reported:
 
 ```python
 phases = use("phases")
 
-assert phases.state(H * 2 + O) == phases.liquid
+assert H * 2 + O == water
+assert phases.state(water) == phases.liquid
+assert phases.state(oxygen) == phases.gas
 ```
+
+[`examples/molecules.chem.py`](https://github.com/tinyhumansai/chemlean/blob/main/examples/molecules.chem.py)
+tests the common molecules this way.
 
 Units are checked, so mixing up joules and kelvin is an error. Chemlean takes these laws
 as given; it tests cases against them and does not prove them.

@@ -99,8 +99,34 @@ Functions that take a substance or mixture also take joined atoms, as in `mass(H
 
 A reaction also has `.reactants`, `.products`, and `.reverse()`.
 
+## Unit tests
+
+Write a plain `assert` for each thing that should be true. There is nothing to import or set up:
+
+```python
+from chemlean import *
+
+phases = use("phases")
+
+assert H * 2 + O == water
+assert mass(water) == exact("18.015")
+assert phases.state(water) == phases.liquid
+assert phases.state(oxygen) == phases.liquid, "oxygen is a gas in a room"
+```
+
+Run the file with `chemlean`. Every false line is reported, not only the first, with the reason
+after the comma if you gave one:
+
+```text
+water.chem.py:8: error: this is false: phases.state(oxygen) == phases.liquid (oxygen is a gas in a room)
+```
+
+Use `@theorem` instead when a claim needs a name or takes several steps.
+
 An `assert` outside a function must be `True` or `False`, like a theorem. Python alone would
 also accept `assert mass(water)`, because a number counts as true, but Chemlean does not.
+[`examples/molecules.chem.py`](https://github.com/tinyhumansai/chemlean/blob/main/examples/molecules.chem.py)
+is a longer example.
 
 ## Quantities
 
