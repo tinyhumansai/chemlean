@@ -25,6 +25,8 @@
 - the insides of stars, the first helium, the oldest light, how galaxies turn, and tides
 - bands and junctions, waves of atoms, plasma, cold atoms, light from charges that speed up, waves
   that scatter, mixed states, and quantum gates
+- solutions, weak attractions, oxidation numbers, catalysts and barriers, salts, metal complexes, and
+  the lines of turning molecules
 - every known nuclide and 305 particles made of quarks, from the published tables
 - twelve experiments as programs, starting with the double slit
 - molecules drawn with bonds, charges, isotopes, and handedness, and compared as graphs; SMILES
@@ -39,7 +41,7 @@
 - more experiments, each named on the map first
 - raw physics for more laws on the map, so that fewer are taken as given
 - what the map lists as still missing, starting with coupled clusters for larger molecules. An
-  [audit of coverage](docs/research/coverage/README.md) proposes an order
+  [audit of coverage](docs/research/coverage/README.md) lists the largest gaps
 
 Where these go next is argued from the literature in
 [`docs/research/conclusions.md`](docs/research/conclusions.md), which proposes an order and

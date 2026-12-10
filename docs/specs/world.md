@@ -254,9 +254,9 @@ and proposes an order for filling the gaps:
 - **Everyday mechanics.** Rubbing friction, and swings that are driven or damped, are missing.
 - **Heat that flows.** Heat carried away by a moving fluid is missing, and so is boiling. When a warmed
   layer starts to churn is a published number here, and not worked out.
-- **Chemistry in water and on surfaces.** Solubility, vapour above mixtures, osmosis, hydrogen bonds,
-  oxidation numbers, catalysts, rates from barriers, metal complexes, and the spectra of molecules
-  are missing. So are the kinds of reactions of organic chemistry.
+- **Chemistry in water and on surfaces.** Strong solutions, several balances at once, reactions on metals,
+  soaps, and the strength of a hydrogen bond are missing. So are the swings of molecules with more than
+  two atoms, and the kinds of reactions of organic chemistry.
 - **Quantum information.** Codes that mend every kind of error, and gates that make errors, are missing.
 - **Matter in bulk.** Bands in three dimensions, transistors, glasses, and polymers are missing. No
   plasma is followed charge by charge. Order is worked out for spins on a line and a flat sheet only,

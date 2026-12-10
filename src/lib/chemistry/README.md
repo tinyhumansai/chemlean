@@ -1,6 +1,6 @@
 # chemistry
 
-Chemistry: matter and conservation, bonds and molecules (from simple rules down to the Schroedinger equation), then thermodynamic chemistry (equilibrium, acids, kinetics, electrochemistry). It builds on `foundations` (`constants`, `matrices`, `variation`), `quantum` (`identical_particles`, `schrodinger`), `atoms` (`hydrogen`, `many_electrons`, `shells`), `bulk` (`statistical_mechanics`, `thermodynamics`), `nuclei` (`isotopes`), `motion` (`interacting_bodies`, `oscillations`), and `particles` (`interactions`, `particles`). `bulk` in turn uses `matter` from here.
+Chemistry: matter and conservation, bonds and molecules (from simple rules down to the Schroedinger equation), then thermodynamic chemistry (equilibrium, acids, solutions, kinetics, barriers, catalysts, electrochemistry), weak attractions, salts, metal complexes, and spectra. It builds on `foundations` (`constants`, `matrices`, `simulation`, `variation`), `quantum` (`angular_momentum`, `identical_particles`, `magnetic_moments`, `schrodinger`), `atoms` (`hydrogen`, `many_electrons`, `periodic_trends`, `shells`), `bulk` (`diffusion`, `gases`, `phases`, `solids`, `statistical_mechanics`, `thermodynamics`), `fields` (`electrostatics`), `nuclei` (`isotopes`), `motion` (`interacting_bodies`, `oscillations`), and `particles` (`interactions`, `particles`). `bulk` in turn uses `matter` from here.
 
 | Program | What it claims |
 | --- | --- |
