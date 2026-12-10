@@ -18,8 +18,8 @@ So **a method for every exact rational start has not been ruled out, and has not
 impossibility in rows 1 and 2a is weak. It comes from how the start is written down, not from the motion. It
 would also forbid deciding whether a number is above zero.
 
-The proofs here are written by hand. No expert and no proof assistant has checked them. "Proved here" does
-not mean new. It means that the proof is below.
+The proofs are written by hand, and not checked by an expert or a proof assistant. "Proved here" means that
+the proof is below, and not that it is new.
 
 ## Words used
 
@@ -40,8 +40,9 @@ The method may ask for each number of the start to any precision. It is a Type-2
 
 ### Theorem 1 (a flip with a formula)
 
-*Put masses 2/5 at (-1, 0), (0, 0), and (1, 0), with velocities (0, -v), (0, 0), and (0, v), where 0 < v <=
-1. No method that reads v by approximations always stops and says rightly whether the three stay together.*
+*Put masses 2/5 at (-1, 0), (0, 0), and (1, 0), with velocities (0, -v), (0, 0), and (0, v). Let v be
+above 0 and at most 1. No method that reads v by approximations always stops and says rightly whether the
+three stay together.*
 
 **Proof.** Try the motion where the outer bodies are at -p(t) and p(t) and the middle one rests at 0. The
 pulls on the middle one cancel. On the body at p the pull is `(2/5 + (2/5)/4) / p^2 = 1 / (2 p^2)`, towards
@@ -58,8 +59,6 @@ too. So it says "no" there as well, and that is wrong. ∎
 
 ### Theorem 2 (below zero energy, with no collision)
 
-In Theorem 1 the flip is where the energy reaches zero. That is not what makes the problem hard. So:
-
 *Take three masses of 1. Put two at (-1/2, 0, 0) and (1/2, 0, 0), with velocities (0, -7/10, 0) and (0,
 7/10, 0). Put the third at height 100 s above the middle, with upward speed s relative to the middle of the
 pair, where 0 <= s <= 1. Then for each s the energy is below zero and no collision ever happens. At s = 0
@@ -74,18 +73,14 @@ the height of the third above their middle, and `d^2 = r^2/4 + z^2`. Then
     E   = |u'|^2 / 4 + z'^2 / 3 - 1/r - 2/d
 
 *Energy.* At the start `E <= 49/100 - 1 + s^2/3 < 0`.
-
 *No collision.* The pull on u points along u, so `c = |u x u'| = 7/5` never changes. Hence the energy of
-motion is at least `c^2 / (4 r^2)`. As E < 0 and d >= r/2, it is at most `1/r + 2/d <= 5/r`. So `r >=
-c^2/20` always, and d >= r/2. All distances have a fixed lower bound, so the motion goes on for ever.
-
+motion is at least `c^2 / (4 r^2)`. As E < 0 and d >= r/2, it is at most `1/r + 2/d <= 5/r`. So
+`r >= c^2/20` always, and d is at least r/2. All distances have a fixed lower bound, so the motion goes on for ever.
 *s = 0.* Then z = 0 always, and `u'' = -10 u / r^3`. Its energy `49/50 - 10` is below zero, so it is an
 ellipse.
-
 *s = 1.* Use the test in `least_speed`, with A = 50. Here R = 100, and `w^2 = 1 - 6/50 = 0.88`. With E below
 -0.196, K is at least `0.88/3 - 2/50 + 0.196 > 0.44`. So the pair stays within `1/K < 2.3`, which is below
 A. The third body escapes and keeps a speed of at least `sqrt(0.88)`.
-
 *The flip.* Suppose a method decides one of these questions for every s. As in Theorem 1, its answer near
 any s is the same as at s. So the set of s with "yes" is open, and so is the set with "no". They are
 disjoint and cover the interval from 0 to 1. An interval is connected, so one of them is empty. But s = 0
@@ -96,8 +91,8 @@ are the empty set and everything ([Brattka's tutorial][brattka], Corollary 34). 
 with two answers on a connected set of starts. [Vasiliev and Pavlov][vp] made the same kind of remark about
 deciding whether two bodies collide.
 
-**What is left.** "Yes, it escapes with speed to spare" can still be found by a method that may run for
-ever. "Yes, it stays together" cannot, and neither can "no, it does not": see Theorem 6.
+**What is left.** "It escapes with speed to spare" can still be confirmed by a method that may run for ever.
+"It stays together" cannot, and neither can "it does not": see Theorem 6.
 
 ## 2. A start given exactly
 
@@ -153,7 +148,7 @@ must also tell bounded motions from the other two kinds.
 | [Charged particles that repel][tate] (Reif and Tate) | the number of particles, for a *hard* problem | It shows hardness, not undecidability. |
 | N bodies as [balls that collide][svozil] (Svozil) | the number of bodies | It is a sketch, and not about three points. |
 
-With three bodies the builder has three masses and at most 18 numbers, and no walls. Two things are missing:
+With three bodies there are three masses, at most 18 other numbers, and no walls. Two things are missing:
 
 1. **A machine, and not only a tape.** Known motions of three bodies follow a *shift*: they read out a
    sequence that is stored in the digits of the start. A machine must also *rewrite* it, as the "generalized
@@ -176,24 +171,23 @@ between two times in W0?*
 
 **Proof.**
 
-1. Fix rational masses that are not all equal, and a large rational angular momentum. The paper gives
-   a surface and such a map F on it, once rotation is divided out and the energy is fixed, with a
-   hyperbolic set on which F is the shift on sequences of whole numbers. Keep only sequences of two
-   symbols, 0 and 1. What is left is a compact hyperbolic set L, with F acting as the full shift. Move
-   the surface slightly along the flow, so that rational formulas describe it.
-2. L is all that stays near L for ever. A hyperbolic set has this property exactly if it has a [local
-   product structure][av]: for near x and y in L, the point that follows x in future and y in the past is
-   in L. Here that point is the one whose sequence has the future of x and the past of y.
-3. So there are disjoint finite unions W0 and W1 of rational boxes, around the two halves of L, such
-   that a point whose whole orbit stays in them is in L. As L is compact, they can be chosen so small
-   that no collision happens, and F can be computed on them.
-4. Let w be a computable two-sided sequence. The points whose k-th image is in `W_{w(k)}`, for every k,
-   are exactly one point. Every other point can be ruled out in finite time. A single point that is
-   left over in this way from a compact box can be computed: rule out more and more until what is left
-   is small. So the start for w is computable.
+1. Fix rational masses, not all equal, and a large rational angular momentum. The paper gives a surface and
+   such a map F on it, once rotation is divided out and the energy is fixed, with a hyperbolic set on which F
+   is the shift on sequences of whole numbers. Keep only sequences of two symbols, 0 and 1. What is left is a
+   compact hyperbolic set L, with F acting as the full shift. Move the surface slightly along the flow, so
+   that rational formulas describe it.
+2. L is all that stays near L for ever. A hyperbolic set has this property exactly if it has a [local product
+   structure][av]: for near x and y in L, the point that follows x in future and y in the past is in L. Here
+   that point is the one whose sequence has the future of x and the past of y.
+3. So there are disjoint finite unions W0 and W1 of rational boxes, around the two halves of L, such that a
+   point whose whole orbit stays in them is in L. As L is compact, they can be chosen so small that no
+   collision happens, and F can be computed on them.
+4. Let w be a computable two-sided sequence. Exactly one point has its k-th image in `W_{w(k)}` for every k.
+   Every other point can be ruled out in finite time. So rule out more and more of the boxes, until what is
+   left is as small as you like. This computes the start for w.
 5. Let f be a computable list of the machines that stop. Let w be 0 in the past, and from then on
-   `0 1^(f(0)+1) 0 1^(f(1)+1) 0 ...`. Then the motion is in W1 exactly n + 1 times running if and only
-   if machine n stops. ∎
+   `0 1^(f(0)+1) 0 1^(f(1)+1) 0 ...`. Then the motion is in W1 exactly n + 1 times running if and only if
+   machine n stops. ∎
 
 **What extra strength it has.** As a "no" to a method that reads programs, it has *none*: Theorem 3 says
 that much, with less. But Theorem 3 needs many starts. Here there is one, known once and for all, and its
@@ -215,13 +209,10 @@ no harm.
 the same on a whole open set. So almost every bounded start would have to be inside an open set on which
 *almost all* starts are bounded.
 
-Two facts stand against that:
-
-- For two small planets and a sun, bounded motions have [positive measure][fejoz]. They are found on a set
-  full of holes.
-- [Herman asked][herman] in 1998 whether, at every energy, the motions that come back near themselves (the
-  *non-wandering set*) are nowhere dense. He called it the oldest open question in dynamical systems.
-  Clarke, Féjoz, and Guardia call it ["wide open"][cfg].
+Two facts stand against that. For two small planets and a sun, bounded motions have [positive
+measure][fejoz], on a set full of holes. And [Herman asked][herman] in 1998 whether, at every energy, the
+motions that come back near themselves (the *non-wandering set*) are nowhere dense. He called it the oldest
+open question in dynamical systems. Clarke, Féjoz, and Guardia call it ["wide open"][cfg].
 
 **Theorem 5.** *Let the masses be a sun and two small enough planets, in space, as in the theorem of Arnold,
 Herman, and Féjoz. If the answer to Herman's question is yes, then no method reading approximations decides,
@@ -283,8 +274,8 @@ Here starts are global, and given by rationals or by programs.
 | escapes with no speed to spare | Σ2 | not settled here |
 | oscillates | Π2 | not settled here |
 
-*So for programs, neither "stays together" nor "does not stay together" can always be confirmed in finite
-time. For rational starts we know no lower bound at all: every row might be decidable.*
+*So for programs, neither "stays together" nor its opposite can always be confirmed in finite time. For
+rational starts we know no lower bound at all: every row might be decidable.*
 
 **Proof of the upper bounds.** "Stays together" says: there is an N such that at all rational times the size
 is at most N. The size at a time can be computed, so "for all" is one Π1 layer. That gives Σ2.
@@ -300,8 +291,8 @@ and R >= b for all t >= T*. Here b is a number computed from the start.
   moment when two pairs are, or none. So it is the same pair from then on, and R grows past b.
 - *If.* Let b >= 4a. The third body pulls back with at least `M (R - a) / (R + a)^3 >= 0.38 M / R^2`. The
   turning of the outer orbit pushes out with `l^2 / R^3`, where l is at most a number h: the total angular
-  momentum is fixed, and the share of the pair is at most `sqrt(2 m a P)`, with m its reduced mass. Take b
-  >= 10 h^2 / M as well. Then `R'' <= -M / (4 R^2)` for all t >= T. So R bends down for ever and stays
+  momentum is fixed, and the share of the pair is at most `sqrt(2 m a P)`, with m its reduced mass. Let b
+  be at least 10 h^2 / M as well. Then `R'' <= -M / (4 R^2)` for all t >= T. So R bends down for ever and stays
   positive, so it can never fall. If it had a limit, R'' would stay below a fixed number under zero, which
   is impossible. So R grows without limit.
 
@@ -315,7 +306,6 @@ has motions with any bounded past that then escape with speed to spare. Take one
 4. So starts that escape with speed to spare lie as near p as we like. Such starts form an open set, so some
 are rational, and our test finds them. Now use p if M never stops, and one of these within `2^-n` if M stops
 at step n. ∎
-
 The same p shows the claim at the end of section 1: near p no finite number of digits shows that the motion
 is bounded, and near v = 1 none shows that it is not.
 
@@ -324,20 +314,13 @@ listed so far. The motion is bounded if the list is finite, and oscillates if no
 together" Σ2-complete and "oscillates" Π2-complete, for programs. It needs *infinitely many* symbols, with
 boxes that one program can find for all of them. We checked only two symbols.
 
-## What would settle the main question
-
-*For a method:* a way to prove "does not escape" that works for every rational start of that kind. *Against
-one:* three bodies that rewrite a tape, started from rationals. *In between:* whether a rational start below
-zero energy can oscillate, or escape with no speed to spare.
-
 ## The weakest points
 
-- **Theorems 1 and 2** rest on the textbook fact about unique solutions, and on `least_speed`, which note 1
-  reviews. They say little. **Theorem 3** says nothing about fractions.
+- **Theorems 1 to 3** say little, and nothing about fractions. Theorem 2 rests on `least_speed`, which note 1
+  reviews.
 - **Theorem 4 and half of the lower bounds of Theorem 6** trust a long paper whose proofs we did not check.
   Its text on motions that escape after a given past is a sketch. Step 3 of Theorem 4 is brief.
-- **Theorem 5** depends on an open question. The volumes near collisions were estimated by counting powers,
-  and not worked out in full.
+- **Theorem 5** depends on an open question. The volumes near collisions were estimated by counting powers.
 - **Theorem 6** is for global motions. Going on through a collision of two bodies is not treated.
 - **The search** was one day's work. "Not found" means not found in the sources below.
 
@@ -353,9 +336,7 @@ Yoshida][rty] (1994); [Reif, Tate][tate]; [Smith][smith] (2006); [Svozil][svozil
 (2017); [Parker][parker] (2003); [Graça, Buescu, Campagnolo][gbc] (2008); [Herman][herman] (1998), section
 7; [Clarke, Féjoz, Guardia][cfg] (2024); [Féjoz][fejoz] (2004), Theorem 63; [Brattka][brattka]; [Araujo,
 Viana][av] (2008).
-
-**Not opened, and known from memory or from the above:** Chazy (1922), and Saari on the measure of
-collisions.
+Not opened at all: Chazy (1922), and Saari on the measure of collisions.
 
 [av]: https://arxiv.org/abs/0804.3192
 [billiards]: https://arxiv.org/abs/2512.19156
