@@ -445,8 +445,11 @@ _table = {
 
 
 def _row(resistance):
-    """What the lab measured at each frequency, in milliamps, with the last digit rounded."""
-    return [measured(f"{text}0(2) mA", _LAB) for text in _table[resistance].split()]
+    """What the lab measured at each frequency, in milliamps.
+
+    The table gives no uncertainty, so each is one unit of its last printed digit.
+    """
+    return [measured(f"{text}(1) mA", _LAB) for text in _table[resistance].split()]
 
 
 def _at(number):
@@ -454,21 +457,27 @@ def _at(number):
 
 
 @theorem
-def the_lab_current_peaks_where_the_coil_and_capacitor_swing():
-    """In each of four runs the current is higher at 1044 Hz than at 800 or 1800 Hz."""
+def the_lab_current_peaks_near_where_the_coil_and_capacitor_swing():
+    """In each of four runs the current is higher at 1044 Hz than at 800 or 1800 Hz.
+
+    The paper reads the peak at 1044 Hz. The swing of the coil and capacitor is at 1056 Hz, so the
+    peak is 1.2% below it. A series circuit peaks at the swing whatever the resistance, so the
+    real coil or capacitor differs a little from its label.
+    """
     spot = _frequencies.index(1044)
     peaks = True
     for resistance in _table:
         row = _row(resistance)
         peaks = peaks and row[spot] > row[spot - 3] and row[spot] > row[spot + 2]
     swing = resonant_frequency(_coil, _capacitor)
-    return peaks and _at(800) < swing < _at(1800)
+    return peaks and abs(swing / _at(1044) - 1) < exact("0.02") and swing > _at(1044)
 
 
-def _worst_misfit(coil):
-    """Fit the source's volts, and the resistance beyond the dial (the source and the coil), to
-    the first run alone, at 100 Hz and 1044 Hz. Then predict the other runs and the rest of the
-    first. Give the biggest share by which a prediction misses its measured current.
+def _fit(coil):
+    """The source's volts and the whole resistance of the first run, from it alone.
+
+    They are not given. Two points of the first run, at 100 Hz and 1044 Hz, fix them: the ratio of
+    those two currents gives the resistance, and the current at 1044 Hz then gives the volts.
     """
     first = _row(6)
     low, top = first[0], first[_frequencies.index(1044)]
@@ -476,30 +485,72 @@ def _worst_misfit(coil):
     at_low = reactance(coil, _capacitor, _at(100)) ** 2
     at_top = reactance(coil, _capacitor, _at(1044)) ** 2
     total = sqrt((at_low - ratio**2 * at_top) / (ratio**2 - 1))
-    volts = top * impedance(total, coil, _capacitor, _at(1044))
-    worst = exact(0)
+    return top * impedance(total, coil, _capacitor, _at(1044)), total
+
+
+def _misfits(coil, spots):
+    """Predict the currents at some frequencies, in all four runs, from the fit to the first.
+
+    The other runs differ only in the dial, so their resistance is the first run's with the
+    change of dial added. Gives, for each run, the biggest share by which a prediction misses
+    its measured current, counting the rounding of the table against the formula.
+    """
+    volts, total = _fit(coil)
+    result = {}
     for resistance in _table:
+        ohms = resistance * _ohm + total - quantity("6 ohm")
+        worst = exact(0)
         for number, seen in zip(_frequencies, _row(resistance), strict=True):
-            ohms = resistance * _ohm + total - quantity("6 ohm")
-            drive = current_peak(volts, ohms, coil, _capacitor, _at(number))
-            worst = max(worst, abs(drive - seen).most / seen.least)
-    return worst
+            if number in spots:
+                drive = volts / impedance(ohms, coil, _capacitor, _at(number))
+                worst = max(worst, abs(drive - seen).most / seen.least)
+        result[resistance] = worst
+    return result
+
+
+_BELOW_5400 = [number for number in _frequencies if number < 5400]
 
 
 @theorem
-def the_lab_currents_follow_the_impedance():
-    """Predict every current in the lab's table from the circuit, to within a tenth.
+def the_lab_currents_follow_the_impedance_up_to_4200_hz():
+    """Predict the lab's currents from the circuit, from 100 to 4200 Hz, to within 3%.
 
-    The source's volts and the resistance beyond the dial are not given, so they are found from
-    the first run alone. That fixes the other three runs, which change nothing but the dial.
-    Approximate: the worst prediction is off by 8%. It is for 11.2 mA at 5400 Hz and 20 ohm,
-    which is above the next row's entry and looks misprinted; the rest are within about 5%.
+    The source's volts and the resistance beyond the dial are not given, so they are fitted to
+    two points of the first run. That leaves 16 of its currents, and all 17 of each other run,
+    as predictions. The fit finds about 59 ohm beyond the 6 ohm dial, which is what a
+    50 ohm signal generator and the wire of the coil would give; the paper does not say.
+    Approximate: the misfit is under 0.5% to 1 kHz and grows with the frequency, to 1.5% at
+    4200 Hz, with the rounding of the table counted in. The cause is not known; the coil's
+    resistance and capacitance change with frequency. A tolerance of 3% is a round number above
+    that, and wrong inductances fail it below.
     """
-    return _worst_misfit(_coil) < exact("0.1")
+    return all(share < exact("0.03") for share in _misfits(_coil, _BELOW_5400).values())
+
+
+@theorem
+def the_lab_row_at_5400_hz_disagrees_with_the_circuit_in_three_runs():
+    """At 5400 Hz the 20, 50 and 100 ohm runs read 8%, 6% and 4% above the circuit.
+
+    The 6 ohm run is 1.6% off there, as at 4200 Hz. In the table the 20 ohm run reads 11.2 mA,
+    above the 10.49 mA of the 6 ohm run, which no series circuit gives at one source voltage.
+    The rows above 5400 Hz, which are not listed here, show the same in those three columns, and
+    the last row of the table repeats its first. So this is not one misprint. The table is not
+    trusted there, and the disagreement is stated and left in.
+    """
+    row_6, row_20 = _row(6), _row(20)
+    last = _frequencies.index(5400)
+    misses = _misfits(_coil, [5400])
+    return (
+        row_20[last] > row_6[last]
+        and misses[6] < exact("0.03")
+        and all(misses[r] > exact("0.03") for r in (20, 50, 100))
+    )
 
 
 @theorem
 def a_coil_with_the_wrong_inductance_does_not_fit_the_lab_currents():
-    return _worst_misfit(_coil * exact("1.1")) > exact("0.1") and (
-        _worst_misfit(_coil / 2) > exact("0.1")
+    """A coil 10% too big, or half as big, fails the 3% that the real one passes."""
+    return all(
+        any(share > exact("0.03") for share in _misfits(_coil * factor, _BELOW_5400).values())
+        for factor in (exact("1.1"), exact("1/2"))
     )
