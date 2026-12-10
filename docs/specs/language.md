@@ -268,7 +268,7 @@ bound as needed, and printing shows it, as in `1.414213562 ± 3.8e-10`.
 - Bounds assume the worst and never cancel, so `x - x` is not exactly zero if `x` is inexact.
 - A quantity prints ten digits, and an error prints two, rounded up, with the digits left out
   added to it. This is done on the exact fraction, not on a float, so `exp(-1000)` prints
-  `5.075958897e-435 ± 1.1e-444` and not `0 ± 0`, and a number past 1e308 prints in full.
+  `5.075958898e-435 ± 4.6e-445` and not `0 ± 0`, and a number past 1e308 prints in full.
 
 ## Exact amplitudes
 
