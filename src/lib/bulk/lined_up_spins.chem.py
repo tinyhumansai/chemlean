@@ -392,9 +392,9 @@ _K2COF4 = measured("0.123(8)", _MAGNETS)
 
 @theorem
 def the_exponent_of_the_formulas_is_what_real_flat_magnets_show():
-    """Yang's order grows as the power 1/8 (Wikipedia, Ising critical exponents), mean field's as 1/2.
+    """Yang's order grows as the power 1/8, and mean field's as 1/2. Two layered magnets give 0.12.
 
-    Two layered magnets give 0.12.
+    The 2D value 1/8 is exact (Wikipedia, Ising critical exponents).
     """
     near = exact("1e-9")
     sheet = log(_order(1 + 256 * near) / _order(1 + near)) / log(256)

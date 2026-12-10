@@ -17,7 +17,7 @@ _relativity = use("relativity")
 _particles = use("particles")
 
 _metre, _rest, _none, _zero = quantity("1 m"), quantity("0 m/s"), quantity("0 V/m"), quantity("0 T")
-_TICKS = 24  # ticks in the time that a field takes to turn a charge by one radian
+_TICKS = 24
 _electron, _proton = quantity("9.1093837139e-31 kg"), quantity("1.67262192595e-27 kg")
 
 
@@ -136,7 +136,7 @@ def _follow(mass_, charge_, speed, along, electric, magnetic, tick=None):
 
 
 def _turn(mass_, charge_, electric, field, speed):
-    """Follow a charge until it has gone round once, found by the sideways speed changing sign twice.
+    """Follow a charge round once, to where its sideways speed has changed sign twice.
 
     It gives the time of one turn, and how far the charge has gone along x by then. Numbers must
     be exact.
@@ -343,22 +343,17 @@ def a_single_electron_in_a_penning_trap_turns_at_150_ghz():
 
 
 @theorem
-def the_muon_ring_has_the_radius_of_its_momentum_over_its_field():
-    """Momentum 3.094 GeV/c in 1.4513 T gives the 7.112 m of the Brookhaven ring, at any speed."""
-    momentum = measured("3.094(1) GeV", _RING) / _c
-    radius = _magnetism.circle_radius(momentum, _e, measured("1.4513(1) T", _RING))
-    return agrees(radius, measured("7.112(1) m", _RING))
-
-
-@theorem
 def muons_in_that_ring_turn_in_149_ns_where_the_slow_formula_gives_5():
-    """The relativistic period fits the measured 149 ns, and the slow one is far out of range."""
+    """Momentum 3.094 GeV/c in 1.4513 T gives the 7.112 m radius of the Brookhaven ring, at any
+    speed. The relativistic period fits the measured 149 ns, and the slow one is far out of range.
+    """
     mass_, field = _particles.muon.mass, measured("1.4513(1) T", _RING)
     momentum = measured("3.094(1) GeV", _RING) / _c
     seen = measured("149(1) ns", _RING)
     slow_one = cyclotron_period(mass_, _e, field, quantity("1e5 m/s"))
     return (
-        relativistic_cyclotron(seen, mass_, _e, field, momentum)
+        agrees(_magnetism.circle_radius(momentum, _e, field), measured("7.112(1) m", _RING))
+        and relativistic_cyclotron(seen, mass_, _e, field, momentum)
         and not cyclotron_law.applies(seen, mass_, _e, field, _c * exact("0.9994"))
         and seen / slow_one > 25
     )
@@ -425,18 +420,9 @@ def crossed_fields_carry_every_charge_the_same_way_at_the_same_speed():
         drift_law(drift, *fields)
         and not drift_law(reversed_, *fields)
         and not drift_law.applies(drift, along, fields[1])
-        and not drift_law.applies(drift, (quantity("1e9 V/m"), _none, _none), fields[1])
+        and not drift_speed.applies(_proton, _e, quantity("1e8 V/m"), field)
+        and abs(drift_speed(_proton, _e, electric, field) - drift[0]) < quantity("1e-9 m/s")
         and all(abs(x / t - drift[0]) < quantity("0.1 m/s") for t, x in sides)
-    )
-
-
-@theorem
-def the_drift_formula_is_refused_near_light_speed():
-    """E / B of 1e8 m/s is a third of light's speed, so the range says no."""
-    mild = (_proton, _e, quantity("1e3 V/m"), quantity("1 T"))
-    near = (_proton, _e, quantity("1e8 V/m"), quantity("1 T"))
-    return abs(drift_speed(*mild) - quantity("1e3 m/s")) < quantity("1e-9 m/s") and not (
-        drift_speed.applies(*near)
     )
 
 
