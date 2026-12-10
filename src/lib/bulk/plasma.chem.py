@@ -24,8 +24,23 @@ _ROUND = Quantity.bounded(exact(1), pi.dimension, exact("1e-45"))
 
 
 def debye_length(density, temperature):
-    """How far a charge is felt in electrons that move, against ions that stay put."""
+    """The Debye length of the electrons alone, which counts the ions as standing still.
+
+    This is the usual measure of a plasma (the number of electrons in its sphere). The ions shield
+    too, if they have time to move: `shielding_length` has both.
+    """
     return sqrt(_eps * _k * temperature / (density * _e**2))
+
+
+def shielding_length(density, electron_temperature, ion_temperature):
+    """How far a charge is felt when the electrons and the ions, once charged and as many as the
+    electrons, both settle in its field: 1 / L² = 1 / L_electrons² + 1 / L_ions².
+
+    With ions as hot as the electrons it is the electron Debye length over the root of 2.
+    """
+    return sqrt(
+        _eps * _k / (density * _e**2 * (1 / electron_temperature + 1 / ion_temperature))
+    )
 
 
 def debye_number(density, temperature):
@@ -33,19 +48,24 @@ def debye_number(density, temperature):
     return 4 * pi / 3 * density * debye_length(density, temperature) ** 3
 
 
-def _many_in_the_sphere(potential, charge_, distance, density, temperature):
-    """The Debye sphere holds at least ten electrons, so charges feel a smooth cloud."""
-    return debye_number(density, temperature) >= 10
+def _many_in_the_sphere(potential, charge_, distance, density, temperature, ion_temperature):
+    """The shielding sphere holds at least ten electrons, and an electron in the potential has
+    less energy than k T."""
+    reach = shielding_length(density, temperature, ion_temperature)
+    cold = min(temperature, ion_temperature)
+    return 4 * pi / 3 * density * reach**3 >= 10 and abs(potential) * _e < _k * cold
 
 
 @law(when=_many_in_the_sphere)
-def debye_shielding(potential, charge_, distance, density, temperature):
-    """A charge has the Coulomb potential times exp(-distance / Debye length) in a plasma.
+def debye_shielding(potential, charge_, distance, density, temperature, ion_temperature):
+    """A charge has the Coulomb potential times exp(-distance / L) in a plasma, where L is the
+    `shielding_length` of its electrons and its ions (Debye and Hueckel).
 
-    Approximate: it takes e times the potential to be below k T, and leaves out a correction of
-    the order of one over the electrons in the sphere.
+    Approximate: the electrons and ions are laid out by the potential with Boltzmann's factors
+    cut after the first term, which holds while an electron's energy in it is below k T, and a
+    correction of the order of one over the electrons in the sphere is left out.
     """
-    reach = debye_length(density, temperature)
+    reach = shielding_length(density, temperature, ion_temperature)
     return agrees(potential, _constants.coulomb * charge_ / distance * exp(-distance / reach))
 
 
