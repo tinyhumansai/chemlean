@@ -302,31 +302,26 @@ pointer equality for a memo table, not otherwise.
 Elm set the standard with ["Compiler Errors for
 Humans"](https://elm-lang.org/news/compiler-errors-for-humans) (2015) and ["Compilers as
 Assistants"](https://elm-lang.org/news/compilers-as-assistants) (2016): "A compiler should
-not just detect bugs, it should then help you understand why there is a bug." Rust's RFC
-1644 adopted the approach and named its source — "Draw inspiration from Elm as well as
-Dybuk" — and settled on a structure Chemlean's `Problem(line, message)` cannot express: a
-header with a code, a line-number column separated by a wall, primary labels for the *what*
-and secondary labels for the *why* ([RFC
-1644](https://rust-lang.github.io/rfcs/1644-default-and-expanded-rustc-errors.html)). The
-rustc dev guide's style rules are directly usable as-is: lowercase, no trailing
-punctuation, "the word 'illegal' is illegal", backticks around identifiers, and "reduce the
-span to the smallest amount possible that still signifies the issue"
-([diagnostics](https://rustc-dev-guide.rust-lang.org/diagnostics)).
+not just detect bugs, it should then help you understand why there is a bug." Rust's [RFC
+1644](https://rust-lang.github.io/rfcs/1644-default-and-expanded-rustc-errors.html) adopted
+the approach, named its source ("Draw inspiration from Elm as well as Dybuk"), and settled
+on a structure Chemlean's `Problem(line, message)` cannot express: a header with a code, a
+line-number column, primary labels for the *what* and secondary labels for the *why*. The
+rustc dev guide's style rules are usable as-is — lowercase, no trailing punctuation, "the
+word 'illegal' is illegal", backticks around identifiers, "reduce the span to the smallest
+amount possible that still signifies the issue"
+([diagnostics](https://rustc-dev-guide.rust-lang.org/diagnostics)). For machines, LSP's
+`Diagnostic` carries range, severity, code, source, message, tags and `relatedInformation`;
+SARIF 2.1.0 is the OASIS standard for tool output as JSON (2.2 in committee draft as of 9
+October 2026); and `llms.txt` (Jeremy Howard, 3 September 2024) is a Markdown convention for
+pointing an agent at a site's own documentation.
 
-For machines: LSP's `Diagnostic` carries range, severity, code, source, message, tags, and
-`relatedInformation`
-([LSP 3.19](https://microsoft.github.io/language-server-protocol/specifications/lsp/3.19/specification/));
-SARIF 2.1.0 is the OASIS standard for tool output as JSON, with 2.2 in committee draft as of
-9 October 2026 ([OASIS](https://docs.oasis-open.org/sarif/sarif/v2.2/sarif-v2.2.html)).
-`llms.txt`, proposed by Jeremy Howard on 3 September 2024, is a Markdown convention for
-pointing an agent at a site's own documentation ([llmstxt.org](https://llmstxt.org/)).
-
-Chemlean already has an advantage worth protecting. Because it is embedded in Python, a
-source position comes for free: `ast` nodes carry `lineno`, `col_offset`, `end_lineno` and
-`end_col_offset`, and `checker._line_of` already walks a traceback to find the innermost
-line in the program. The hard part of source positions in an embedded DSL — knowing where in
-the user's text an overloaded operator was written — is solved by executing statement by
-statement, which `check` already does.
+Chemlean has an advantage here worth protecting. Because it is embedded in Python, source
+positions come free: `ast` nodes carry `lineno`, `col_offset`, `end_lineno` and
+`end_col_offset`, and `checker._line_of` already walks a traceback for the innermost line in
+the program. The hard part for an embedded DSL — knowing where in the user's text an
+overloaded operator was written — is solved by executing statement by statement, which
+`check` already does.
 
 ## What Chemlean should take
 
