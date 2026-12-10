@@ -265,8 +265,6 @@ def sheet_order(u):
 
 _J = quantity("10 meV")
 _TC = critical_temperature(_J)
-_ONE_OVER_FOUR = exact("1/4")
-_WHOLE_SHEET = 2 * 16
 
 
 @theorem
@@ -322,4 +320,118 @@ def a_chain_follows_tanh_and_a_wrong_power_fails():
         chain_correlation(t**3, _J, temperature, 3)
         and not chain_correlation(t**2, _J, temperature, 3)
         and not chain_correlation(t, _J, temperature, 3)
+    )
+
+
+@theorem
+def counting_a_small_sheet_finds_the_ground_state_and_its_first_excitations():
+    """Two ground states. Turning one of 16 spins costs 4 unlike pairs, and two neighbours, 6."""
+    return (
+        sum(_SHEET) == 2**16
+        and _SHEET[0] == 2
+        and _SHEET[4] == 2 * 16
+        and _SHEET[6] == 2 * 32
+        and all(_SHEET[k] == _SHEET[32 - k] for k in range(33))
+    )
+
+
+@theorem
+def the_sheet_is_critical_where_onsager_says():
+    """kTc / J is 2.269185 to its published digits, and sinh(2J / kTc) is 1."""
+    ratio = _k * _TC / _J
+    return (
+        abs(ratio - quantity("2.269185")) < quantity("1e-6")
+        and critical_point(_J, _TC)
+        and not critical_point(_J, _TC * exact("1.1"))
+        and not critical_point(_J, _TC * exact("0.9"))
+    )
+
+
+@theorem
+def a_sheet_has_order_below_tc_and_the_formula_stops_there():
+    cold, warm = _TC * exact("0.8"), _TC * exact("1.1")
+    value = magnetization(bond_ratio(_J, cold))
+    return (
+        spontaneous_magnetization(value, _J, cold)
+        and not spontaneous_magnetization(value * exact("0.9"), _J, cold)
+        and not spontaneous_magnetization.applies(value, _J, warm)
+        and sheet_order(exact("1/5")) == magnetization(exact("1/5"))
+        and not sheet_order.applies(exact("1/2"))
+    )
+
+
+@theorem
+def the_order_grows_as_the_eighth_root_of_the_distance_from_tc():
+    """Near Tc, M to the 8th is 4 (s - 1) where s = sinh(2K). Moving 256 times further doubles M."""
+    near = exact("1e-9")
+    return abs(_order(1 + 256 * near) / _order(1 + near) - 2) < exact("1e-6")
+
+
+@theorem
+def a_small_sheet_is_too_round_near_tc_to_stand_for_a_large_one():
+    """Just under Tc, the 8 by 8 sheet is 12% too ordered. Above it, a 4 by 4 sheet is 20% off."""
+    return sheet_order.gap(exact("0.41")) > exact("0.1") and sheet_energy.gap(
+        exact("0.45")
+    ) > exact("0.15")
+
+
+@theorem
+def the_energy_at_tc_is_minus_root_two_times_j():
+    """Close to the critical point, the energy per spin is -sqrt(2) J, and below it is lower."""
+    nearly = exact("29/70")
+    return (
+        abs(energy(nearly) + sqrt(2)) < exact("0.005")
+        and energy(exact("1/5")) < -sqrt(2) < energy(exact("1/2"))
+    )
+
+
+def _slope(order, neighbours):
+    """How far below its critical temperature mean field is, as a share of it."""
+    return 1 - mean_field_temperature(order, _J, neighbours) / (neighbours * _J / _k)
+
+
+@theorem
+def mean_field_puts_the_critical_point_far_too_high():
+    """A square sheet has z = 4: mean field says zJ/k, 76% above Onsager's 2.269 J/k."""
+    mean = 4 * _J / _k
+    return mean / _TC > exact("1.7") and mean / _TC < exact("1.8")
+
+
+@theorem
+def mean_field_finds_order_in_the_sheet_at_tc_where_there_is_none():
+    """At Onsager's Tc, mean field still has more than 90% of spins agreeing, and Yang has none."""
+    return (
+        mean_field_temperature(exact("0.9"), _J, 4) > _TC
+        and mean_field_temperature(exact("0.95"), _J, 4) < _TC
+        and mean_field_magnetization(exact("0.93"), _J, _TC * exact("0.99"), 4) is not None
+    )
+
+
+@theorem
+def mean_field_is_a_law_only_for_what_it_solves():
+    """The temperature above gives the order that satisfies the law, and a wrong one does not."""
+    temperature = mean_field_temperature(exact("0.8"), _J, 4)
+    return (
+        mean_field_magnetization(exact("0.8"), _J, temperature, 4)
+        and not mean_field_magnetization(exact("0.5"), _J, temperature, 4)
+        and not mean_field_magnetization.applies(exact("0.1"), _J, 5 * temperature, 4)
+    )
+
+
+@theorem
+def mean_field_grows_as_the_square_root_where_the_sheet_grows_as_the_eighth():
+    """For m = 1/100 and 1/200 the distance from Tc is in the ratio 4: the exponent is 1/2."""
+    ratio = _slope(exact("1/100"), 4) / _slope(exact("1/200"), 4)
+    return abs(ratio - 4) < exact("0.001")
+
+
+@theorem
+def mean_field_finds_order_in_a_chain_that_has_none():
+    """At J/kT = 1, z = 2 has 96% of spins agree. In the chain they are strangers 4 spacings on."""
+    temperature = _J / _k
+    chain = correlation(bond_ratio(_J, temperature), 20)
+    return (
+        mean_field_temperature(exact("0.96"), _J, 2) > temperature * exact("0.9")
+        and mean_field_magnetization(exact("0.9"), _J, temperature / 3, 2) is not None
+        and chain < exact("0.001")
     )
