@@ -185,7 +185,7 @@ class Law:
 
     def applies(self, *case: object) -> bool:
         """Whether a concrete case is inside the range of this law."""
-        return self.when is None or _yes_or_no(self.name, self.when(*case))
+        return in_range(self.name, self.when, case)
 
     def __call__(self, *case: object) -> bool:
         """Whether a concrete case obeys this law. It is an error outside the law's range."""
@@ -195,9 +195,14 @@ class Law:
         return _yes_or_no(self.name, self.test(*case))
 
 
+def in_range(name: str, when: Callable[..., bool] | None, case: tuple[object, ...]) -> bool:
+    """Whether a case is inside a range, which is everything if there is none."""
+    return when is None or _yes_or_no(name, when(*case))
+
+
 def _yes_or_no(name: str, answer: object) -> bool:
     if not isinstance(answer, bool):
-        raise ChemError(f"law '{name}' must return True or False, not {answer!r}")
+        raise ChemError(f"'{name}' must return True or False, not {answer!r}")
     return answer
 
 
