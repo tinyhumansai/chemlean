@@ -547,7 +547,7 @@ def _follow_the_chain(light, take, give, end_atom, end_alkyl, loss, alkane, halo
     Atoms X are made by light at `light` mol/L/s (each split makes two), take a hydrogen from the
     alkane at `take`, and the radicals R that this makes take a halogen from X2 at `give`. Two X
     end as X2 at `end_atom`, two R end at `end_alkyl`, and R is also lost at `loss` per second,
-    as by oxygen or a wall. Atoms and radicals do not end each other here. The steps are a quarter
+    as by oxygen or a wall. Atoms and radicals do not end each other here. The steps are the whole
     of the shortest time in which anything changes, rounded down to a power of a half, and the bounds of the numbers do not cover
     them.
     """
@@ -566,7 +566,7 @@ def _follow_the_chain(light, take, give, end_atom, end_alkyl, loss, alkane, halo
         x, r, s, y, _ = state
         quickest = max(k[1] * s, k[2] * y, k[5], 2 * k[3] * x, 2 * k[4] * r)
         # A power of a half, so that the time left stays a simple fraction.
-        size = min(time_left, exact(1) / 2 ** int(4 * quickest + 1).bit_length())
+        size = min(time_left, exact(1) / 2 ** int(quickest + 1).bit_length())
         state = _step(state, size, k)
         time_left -= size
     return state[4] * unit
