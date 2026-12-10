@@ -353,7 +353,7 @@ measurement.
    should be reported as "consistent", not "true". Proposal, not a feature:
 
    ```python
-   @theorem(consistent=True)   # proposal: the checker labels this result "consistent with"
+   @theorem(consistent=True)  # proposal: the checker labels this result "consistent with"
    def the_bohr_radius_follows():
        return agrees(bohr_radius, measured("5.29177210544(82)e-11 m", "CODATA 2022"))
    ```

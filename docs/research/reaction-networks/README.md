@@ -241,10 +241,11 @@ Covered in depth in [simulation and verification](simulation-and-verification.md
   ([crnt-gym](https://github.com/marpaia/crnt-gym)):
 
 ```python
-crn = cg.CRN(species=["A", "B"],
-             reactions=[cg.Reaction({"A": 1}, {"B": 1}), cg.Reaction({"B": 1}, {"A": 1})])
+crn = cg.CRN(
+    species=["A", "B"], reactions=[cg.Reaction({"A": 1}, {"B": 1}), cg.Reaction({"B": 1}, {"A": 1})]
+)
 v = cg.diagnose(crn, "bistability", backend=backend)
-v.verdict                  # "excluded"
+v.verdict  # "excluded"
 ```
 
 - CRN bisimulation ([Johnson, Dong and Winfree 2019](https://doi.org/10.1016/j.tcs.2018.01.002))
@@ -291,7 +292,7 @@ existing feature.
    ```python
    # Proposal, not an existing feature.
    burn = network(reaction(2 * hydrogen + oxygen >> 2 * water))
-   reachable(burn, start, steps=10)         # today's simulate: exact, rate-free
+   reachable(burn, start, steps=10)  # today's simulate: exact, rate-free
    stochastic(burn, start, until=quantity("1 s"), seed=1)
    deterministic(burn, start, until=quantity("1 s"))  # an enclosure, never a float
    ```

@@ -137,8 +137,7 @@ A JSON format for plate operations run in a remote robotic lab. The Python libra
 ```python
 p = Protocol()
 plate = p.ref("test pcr plate", id=None, cont_type="96-pcr", discard=True)
-p.seal(ref=plate, type="foil", mode="thermal",
-       temperature="165:celsius", duration="1.5:seconds")
+p.seal(ref=plate, type="foil", mode="thermal", temperature="165:celsius", duration="1.5:seconds")
 ```
 
 Source: [autoprotocol-python README](https://github.com/autoprotocol/autoprotocol-python).

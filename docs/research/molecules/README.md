@@ -192,7 +192,7 @@ The SELFIES README shows the price of guaranteed validity. In its own example, o
 acid comes back from the decoder as a different molecule:
 
 ```python
-hypervalent_sf = sf.encoder('O=I(O)(O)(O)(O)O', strict=False)  # orthoperiodic acid
+hypervalent_sf = sf.encoder("O=I(O)(O)(O)(O)O", strict=False)  # orthoperiodic acid
 standard_derived_smi = sf.decoder(hypervalent_sf)
 # OI (the default constraints for I allows for only 1 bond)
 ```

@@ -122,8 +122,9 @@ pathways = use("pathways")
 energy = use("bioenergetics")
 
 assert pathways.atp_yield(pathways.glycolysis) == 2
-assert conserved(pathways.net(pathways.glycolysis).reactants,
-                 pathways.net(pathways.glycolysis).products)
+assert conserved(
+    pathways.net(pathways.glycolysis).reactants, pathways.net(pathways.glycolysis).products
+)
 assert energy.atp_hydrolysis_physiological < energy.atp_hydrolysis_standard
 ```
 

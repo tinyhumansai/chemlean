@@ -173,9 +173,9 @@ silently becomes a `float` when multiplied by one. Reproduction, run with
 ```python
 from chemlean import *
 
-assert 1 / 10 + 2 / 10 > 3 / 10                            # passes: false for rationals
-assert mass(water) * (1 / 1000) > mass(water) / 1000       # fails: true for rationals
-assert 10 ** -1 + 2 * 10 ** -1 != 3 * 10 ** -1             # fails: false for rationals
+assert 1 / 10 + 2 / 10 > 3 / 10  # passes: false for rationals
+assert mass(water) * (1 / 1000) > mass(water) / 1000  # fails: true for rationals
+assert 10**-1 + 2 * 10**-1 != 3 * 10**-1  # fails: false for rationals
 ```
 
 Output:

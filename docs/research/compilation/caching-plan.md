@@ -204,11 +204,11 @@ Cache the *verdict* of checking a program, not its values.
 # PROPOSAL -- chemlean/cache.py does not exist
 Key = blake2b(
     b"chemlean-cache-v1",
-    chemlean.__version__,          # the checker that produced it
-    f"{sys.version_info[:2]}",     # the interpreter it ran on
-    str(units.PRECISION),          # the arithmetic it ran under
-    source_bytes_of(program),      # the program itself
-    *sorted(key_of(d) for d in direct_uses),   # recursively, its dependencies
+    chemlean.__version__,  # the checker that produced it
+    f"{sys.version_info[:2]}",  # the interpreter it ran on
+    str(units.PRECISION),  # the arithmetic it ran under
+    source_bytes_of(program),  # the program itself
+    *sorted(key_of(d) for d in direct_uses),  # recursively, its dependencies
 )
 Value = {"ok": bool, "problems": [(line, message)], "theorems": int, "assertions": int}
 ```

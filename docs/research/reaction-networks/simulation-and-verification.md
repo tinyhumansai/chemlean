@@ -34,8 +34,8 @@ against GillesPy2 ([Doty and Severson 2021](https://arxiv.org/abs/2105.04702)). 
 [README](https://github.com/UC-Davis-molecular-computing/ppsim):
 
 ```python
-a, b, c, d = species('A B C D')
-crn = [(a+b | 2*c).k(0.5).r(4), (c >> d).k(5)]
+a, b, c, d = species("A B C D")
+crn = [(a + b | 2 * c).k(0.5).r(4), (c >> d).k(5)]
 sim = Simulation({a: 2000, b: 1000}, crn)
 ```
 
@@ -261,10 +261,12 @@ A sketch of how a program might read, as a **proposal only**:
 # Proposal, not an existing feature. Species without formulas are also a proposal.
 binding = network(E + S >> ES, ES >> E + S, ES >> E + P)
 
+
 @theorem
 def enzyme_is_never_used_up():
     """For every start and every rate law, free plus bound enzyme stays the same."""
     return invariant(binding, E + ES)
+
 
 @theorem
 def substrate_is_never_at_rest():

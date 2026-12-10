@@ -339,10 +339,10 @@ Each item is tied to the evidence above. Code sketches are **proposals**, not fe
    class Problem:
        line: int
        message: str
-       code: str                      # "overlapping-bounds", stable, searchable
+       code: str  # "overlapping-bounds", stable, searchable
        end_line: int | None = None
        column: tuple[int, int] | None = None
-       related: tuple[tuple[int, str], ...] = ()   # the *why*, at its own position
+       related: tuple[tuple[int, str], ...] = ()  # the *why*, at its own position
    ```
 
 10. **Add `--output json`, one object per problem.** Agents are a named audience for this

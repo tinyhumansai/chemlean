@@ -114,7 +114,7 @@ from chemist.qm_operator import Coulomb, Kinetic
 
 self.t_e = Kinetic(Electron())
 self.v_ee = Coulomb(Electron(), Electron())
-self.t = BraKet(self.aos, self.t_e, self.aos)          # kinetic-energy matrix
+self.t = BraKet(self.aos, self.t_e, self.aos)  # kinetic-energy matrix
 eri4 = BraKet((self.aos, self.aos), self.v_ee, (self.aos, self.aos))
 ```
 
@@ -269,9 +269,9 @@ PySCF ([examples/scf/00-simple_hf.py](https://github.com/pyscf/pyscf/blob/master
 import pyscf
 
 mol = pyscf.M(
-    atom = 'H 0 0 0; F 0 0 1.1',  # in Angstrom
-    basis = 'ccpvdz',
-    symmetry = True,
+    atom="H 0 0 0; F 0 0 1.1",  # in Angstrom
+    basis="ccpvdz",
+    symmetry=True,
 )
 myhf = mol.HF()
 myhf.kernel()
@@ -339,11 +339,12 @@ inp = qcel.models.v2.AtomicInput(  # QCSchema v2
     specification={
         "driver": "energy",
         "model": {"method": "SCF", "basis": "sto-3g"},
-        "keywords": {"scf_type": "df"}
-    })
+        "keywords": {"scf_type": "df"},
+    },
+)
 ret = qcng.compute(inp, "psi4")
-ret.return_result        # -74.45994963230625
-ret.provenance.cpu       # Intel(R) Core(TM) i7-7820HQ CPU @ 2.90GHz
+ret.return_result  # -74.45994963230625
+ret.provenance.cpu  # Intel(R) Core(TM) i7-7820HQ CPU @ 2.90GHz
 ```
 
 **Got right.** This is the cleanest existing answer to "state the problem, delegate to an
@@ -371,8 +372,12 @@ existing feature.
 
    ```python
    # Proposal. Needs geometry, which a species does not have today.
-   H = kinetic(electrons) + coulomb(electrons, nuclei) \
-       + coulomb(electrons, electrons) + coulomb(nuclei, nuclei)
+   H = (
+       kinetic(electrons)
+       + coulomb(electrons, nuclei)
+       + coulomb(electrons, electrons)
+       + coulomb(nuclei, nuclei)
+   )
    problem = ground_state(H, system=water_at(geometry), basis=cc_pvdz)
    answer = computed(problem, method=ccsd_t, record=load("water-ccsdt.json"))
    ```

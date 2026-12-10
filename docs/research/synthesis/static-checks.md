@@ -123,11 +123,10 @@ in today's style, where chemistry is built from variables and quantities are tex
 ```python
 from chemlean import *
 
-rig = use("my_rig")                      # a program that describes one hardware graph
+rig = use("my_rig")  # a program that describes one hardware graph
 
 reactor = vessel("reactor", capacity=quantity("100 mL"), heats_to=quantity("423 K"))
-thf = reagent(molecule(C * 4 + H * 8 + O),
-              density=measured("0.889(1) g/mL", "supplier sheet"))
+thf = reagent(molecule(C * 4 + H * 8 + O), density=measured("0.889(1) g/mL", "supplier sheet"))
 
 make = procedure(
     add(thf, reactor, quantity("20 mL")),
@@ -136,8 +135,8 @@ make = procedure(
     repeat_until(ph_below(reactor, 3), add(acid, reactor, quantity("1 mL")), at_most=20),
 )
 
-assert fits(make, rig)          # every step has a module and a path
-assert never_overfills(make)    # worst case over all paths, with error bounds
+assert fits(make, rig)  # every step has a module and a path
+assert never_overfills(make)  # worst case over all paths, with error bounds
 assert conserved(inputs(make), outputs(make) + waste(make))
 ```
 

@@ -86,14 +86,15 @@ floating point, so its speed for Chemlean is an open question.
 
 ```python
 # Proposal, not a feature: exact amplitudes for the CHSH theorem in spin.chem.py.
-w = root_of_unity(1, 16)                # e^(i pi/8)
-sqrt2 = w**2 + w**14                    # exactly sqrt(2)
+w = root_of_unity(1, 16)  # e^(i pi/8)
+sqrt2 = w**2 + w**14  # exactly sqrt(2)
 singlet = {("up", "down"): 1 / sqrt2, ("down", "up"): -1 / sqrt2}
+
 
 @theorem
 def entangled_spins_reach_the_quantum_limit():
     total = chsh(lambda a, b: correlation(singlet, a, b), (0, 2), (1, 3))  # eighth turns
-    return abs(total) == 2 * sqrt2      # equality, where today the program needs agrees
+    return abs(total) == 2 * sqrt2  # equality, where today the program needs agrees
 ```
 
 Angles are given in eighths of a turn. The CHSH total only needs √2, but `pointing` uses

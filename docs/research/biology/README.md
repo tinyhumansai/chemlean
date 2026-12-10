@@ -185,8 +185,8 @@ generating it. PySB puts this in Python, close in spirit to a Chemlean program:
 from pysb import *
 
 Model()
-Monomer('Raf', ['s', 'k'], {'s': ['u', 'p']})
-Monomer('MEK', ['s218', 's222', 'k'], {'s218': ['u', 'p'], 's222': ['u', 'p']})
+Monomer("Raf", ["s", "k"], {"s": ["u", "p"]})
+Monomer("MEK", ["s218", "s222", "k"], {"s218": ["u", "p"], "s222": ["u", "p"]})
 ```
 
 (from the [PySB tutorial](https://pysb.readthedocs.io/en/stable/tutorial.html)). What PySB

@@ -165,7 +165,7 @@ Shape of the compromise, as a proposal, not a feature:
 
 ```python
 # chemlean/accelerate.py  -- PROPOSAL, does not exist
-try:                                   # optional, never required
+try:  # optional, never required
     from gmpy2 import mpq as _Rational
 except ImportError:
     from fractions import Fraction as _Rational

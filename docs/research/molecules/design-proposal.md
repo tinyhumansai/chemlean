@@ -35,30 +35,33 @@ byte-identical standard InChI generation.
 @dataclass(frozen=True)
 class Atom:
     element: Element
-    charge: int = 0            # formal charge
-    hydrogens: int = 0         # attached H not drawn as atoms
-    isotope: int | None = None # None means natural abundance, distinct from any mass number
-    unpaired: int = 0          # radical electrons, stated, never inferred
+    charge: int = 0  # formal charge
+    hydrogens: int = 0  # attached H not drawn as atoms
+    isotope: int | None = None  # None means natural abundance, distinct from any mass number
+    unpaired: int = 0  # radical electrons, stated, never inferred
+
 
 @dataclass(frozen=True)
 class Bond:
-    ends: frozenset[int]       # two atom indices
-    order: int                 # 1, 2, 3 (4 for metal-metal quadruple bonds)
+    ends: frozenset[int]  # two atom indices
+    order: int  # 1, 2, 3 (4 for metal-metal quadruple bonds)
+
 
 @dataclass(frozen=True)
-class Parity:                  # tetrahedral: like SMILES @ / @@
+class Parity:  # tetrahedral: like SMILES @ / @@
     centre: int
-    around: tuple[int, ...]    # neighbour indices in a stated order
-    anticlockwise: bool        # looking from around[0]
+    around: tuple[int, ...]  # neighbour indices in a stated order
+    anticlockwise: bool  # looking from around[0]
+
 
 @dataclass(frozen=True)
 class Graph:
     atoms: tuple[Atom, ...]
     bonds: frozenset[Bond]
     parities: frozenset[Parity] = frozenset()
-    double_bond_stereo: frozenset[...] = frozenset()   # cis/trans, same idea
-    systems: tuple[BondingSystem, ...] = ()            # optional Dietz layer, later
-    geometry: tuple[Point, ...] | None = None          # exact, optional
+    double_bond_stereo: frozenset[...] = frozenset()  # cis/trans, same idea
+    systems: tuple[BondingSystem, ...] = ()  # optional Dietz layer, later
+    geometry: tuple[Point, ...] | None = None  # exact, optional
 ```
 
 `Species` keeps its role and its `charge`. A species can then hold either a `Structure`, the
@@ -80,10 +83,10 @@ valence tables differ ([OpenSMILES §3.1.5][osmi]).
 ethanol = molecule(C(H, H, H) - C(H, H) - O - H)
 dimethyl_ether = molecule(C(H, H, H) - O - C(H, H, H))
 assert ethanol != dimethyl_ether
-assert formula(ethanol) == formula(dimethyl_ether)        # C2H6O
+assert formula(ethanol) == formula(dimethyl_ether)  # C2H6O
 
 water = molecule(H - O - H)
-assert water == molecule(O(H, H))                          # same graph, written differently
+assert water == molecule(O(H, H))  # same graph, written differently
 
 acetic_acid = molecule(C(H, H, H) - C(double - O) - O - H)
 ethylene = molecule(C(H, H) - double - C(H, H))
@@ -100,7 +103,7 @@ Charges, isotopes and radicals are keywords on the atom:
 
 ```python
 # Proposal.
-ammonium = ion(N(H, H, H, H, charge=1))                    # net charge is derived and checked
+ammonium = ion(N(H, H, H, H, charge=1))  # net charge is derived and checked
 nitro_methane = molecule(C(H, H, H) - N(double - O, O(charge=-1), charge=1))
 heavy_water = molecule(H(isotope=2) - O - H(isotope=2))
 methyl = molecule(C(H, H, H, unpaired=1))

@@ -77,8 +77,11 @@ on:
 
 ```python
 if volume > (target_max_volume - target_volume):
-    self.logger.warning("Warning! MOVE instruction ({0}mL) overfills the target ({1}mL left)!"
-                        .format(volume, (target_max_volume - target_volume)))
+    self.logger.warning(
+        "Warning! MOVE instruction ({0}mL) overfills the target ({1}mL left)!".format(
+            volume, (target_max_volume - target_volume)
+        )
+    )
 ```
 
 Source: `platform_server/tools/module_execution/pump_execution.py` in

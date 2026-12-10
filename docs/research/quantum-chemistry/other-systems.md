@@ -79,10 +79,10 @@ as small libraries with Python interfaces. p†q (DePrince group) from
 
 ```python
 pq = pdaggerq.pq_helper("fermi")
-pq.set_left_operators([['1']])
-pq.add_operator_product(1.0,['f'])
-pq.add_commutator(1.0,['f'],['t1'])
-pq.add_double_commutator(0.5, ['v'],['t1'],['t1'])
+pq.set_left_operators([["1"]])
+pq.add_operator_product(1.0, ["f"])
+pq.add_commutator(1.0, ["f"], ["t1"])
+pq.add_double_commutator(0.5, ["v"], ["t1"], ["t1"])
 pq.simplify()
 terms = pq.strings()
 ```
@@ -191,7 +191,9 @@ compilation to generate machine code"
 [CustomNonbondedForce header](https://github.com/openmm/openmm/blob/master/openmmapi/include/openmm/CustomNonbondedForce.h):
 
 ```python
-force = CustomNonbondedForce("4*epsilon*((sigma/r)^12-(sigma/r)^6); sigma=0.5*(sigma1+sigma2); epsilon=sqrt(epsilon1*epsilon2)")
+force = CustomNonbondedForce(
+    "4*epsilon*((sigma/r)^12-(sigma/r)^6); sigma=0.5*(sigma1+sigma2); epsilon=sqrt(epsilon1*epsilon2)"
+)
 ```
 
 This is the closest thing in the field to "write the law, compile to the hardware". The

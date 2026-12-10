@@ -193,8 +193,8 @@ terms separately:
 ```python
 # Proposal.
 e = computed(
-    record=load("water-ccsdt-ccpvtz.json"),     # QCSchema-like record with provenance
-    numerical=bounded(...),                      # guaranteed, or absent
+    record=load("water-ccsdt-ccpvtz.json"),  # QCSchema-like record with provenance
+    numerical=bounded(...),  # guaranteed, or absent
     method=benchmarked("0.743 kcal/mol", statistic="RMSD", source="W4-11, Karton 2011"),
     model=assumes(born_oppenheimer, nonrelativistic),
 )

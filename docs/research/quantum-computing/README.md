@@ -307,7 +307,7 @@ operators by the Jordan-Wigner or Bravyi-Kitaev mappings
 [introductory tutorial](https://github.com/quantumlib/OpenFermion/blob/master/docs/tutorials/intro_to_openfermion.ipynb):
 
 ```python
-fermion_operator = FermionOperator('2^ 0', 3.17)
+fermion_operator = FermionOperator("2^ 0", 3.17)
 fermion_operator += hermitian_conjugated(fermion_operator)
 jw_operator = jordan_wigner(fermion_operator)
 jw_spectrum = eigenspectrum(jw_operator)
@@ -341,10 +341,10 @@ turns:
 
 ```python
 # Proposal, not a feature.
-eighth = root_of_unity(1, 8)          # e^(i pi/4), exact
-half = (1 + eighth**2) / 2            # (1 + i)/2, exact
-assert eighth**8 == 1                 # an equality, not an agreement
-assert chsh_total == 2 * sqrt2        # sqrt2 = eighth + eighth**7, exact
+eighth = root_of_unity(1, 8)  # e^(i pi/4), exact
+half = (1 + eighth**2) / 2  # (1 + i)/2, exact
+assert eighth**8 == 1  # an equality, not an agreement
+assert chsh_total == 2 * sqrt2  # sqrt2 = eighth + eighth**7, exact
 ```
 
 Spin states at these angles use half angles and need n = 16. `Amplitude` keeps `Quantity`
@@ -362,11 +362,11 @@ Proposal, in `src/lib/` before `src/chemlean/` (as the project rules ask):
 ```python
 # Proposal, not a feature.
 up, down = basis("up", "down")
-plus = (up + down) / sqrt2            # a State over named outcomes
-pair = up @ down - down @ up          # tensor product, labels ("up", "down")
+plus = (up + down) / sqrt2  # a State over named outcomes
+pair = up @ down - down @ up  # tensor product, labels ("up", "down")
 X = operator({("up", "down"): 1, ("down", "up"): 1})
-assert measure(plus, X) == {+1: 1, -1: 0}    # Born rule, exact
-chances = measure(pair / sqrt2, Z @ Z)       # feeds `sample` as it is
+assert measure(plus, X) == {+1: 1, -1: 0}  # Born rule, exact
+chances = measure(pair / sqrt2, Z @ Z)  # feeds `sample` as it is
 ```
 
 Measurement returns the chances map `sample` already takes. Collapse (the state after) is a
