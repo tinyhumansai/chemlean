@@ -2,7 +2,7 @@
 
 import operator
 from fractions import Fraction
-from itertools import product
+from itertools import pairwise, product
 from random import Random
 from typing import Any
 
@@ -46,12 +46,6 @@ def some(count: int, seed: int = 1) -> list[Any]:
     return found
 
 
-def close(exact: Any, bounded: Any) -> bool:
-    """Whether bounded arithmetic, which shares no code with this, finds the same number."""
-    gap = exact * amplitude(1 / sqrt(1)) - bounded
-    return agrees(gap.re, 0) and agrees(gap.im, 0) and gap.re.error < Fraction(1, 10**30)
-
-
 def test_a_turn_is_where_the_waves_say_it_is() -> None:
     for steps in (*STEPS, 7, 60, 105):
         for k in range(-1, steps + 2):
@@ -67,8 +61,8 @@ def test_arithmetic_matches_bounded_arithmetic() -> None:
     numbers = some(60)
     rounded = [x * amplitude(sqrt(2) / sqrt(2)) for x in numbers]
     for (x, y), (a, b) in zip(
-        zip(numbers, numbers[1:], strict=False),
-        zip(rounded, rounded[1:], strict=False),
+        pairwise(numbers),
+        pairwise(rounded),
         strict=True,
     ):
         for act in (operator.add, operator.sub, operator.mul):
@@ -99,7 +93,7 @@ def test_the_equation_of_each_turn_is_its_own() -> None:
     assert min(_equation(105)) == -2
     for n in range(1, 120):
         assert len(_equation(n)) == _degree(n) + 1
-        assert sum(turn(Fraction(k, n)) for k in range(n)) == (n == 1)
+        assert sum(turn(Fraction(k, n)) for k in range(n)) == int(n == 1)
 
 
 def test_equal_numbers_are_equal_and_hash_alike_however_they_are_written() -> None:
@@ -145,7 +139,7 @@ def test_a_unit_or_an_error_gives_a_number_with_a_bound() -> None:
     assert isinstance(I + root, Amplitude) and isinstance(root + I, Amplitude)
     assert agrees((root - ROOT_2), 0) and agrees(ROOT_2 - root, 0)
     assert agrees(cos(ROOT_2), cos(root)) and agrees(sqrt(ROOT_2), sqrt(root))
-    assert root < 2 * ROOT_2 and not 2 * ROOT_2 <= root and sqrt(3) > ROOT_2 >= 1
+    assert root < 2 * ROOT_2 and not root >= 2 * ROOT_2 and sqrt(3) > ROOT_2 >= 1
     with pytest.raises(ChemError, match="bounds overlap"):
         assert root == ROOT_2
     mass = measured("1.5(1)", "a scale")

@@ -312,7 +312,7 @@ class Algebraic(OwnArithmetic):
     def __eq__(self, other: object) -> bool:
         value = _exact(other)
         if value is None:
-            return NotImplemented if _unknown(other) else self.rounded() == _inexact(other)
+            return self.rounded() == _inexact(other)
         a, b = self._shared(value)
         return a._tops == b._tops and a._bottom == b._bottom
 
