@@ -3,7 +3,7 @@
 `searching_graphs` guesses at energies. This program counts instead: levels above 1, between -1 and
 1, and at zero. Counts are whole numbers, so every guess is decided and none is left open.
 
-The guesses are tried on every way to link up to 6 atoms, and on seven larger molecules that were
+The guesses are tried on every way to link up to 6 atoms, and on six larger molecules that were
 found by hunting for trouble. Seven that are left were proved, as the six laws of `flat_molecules`.
 Others held through a long hunt, and nobody here could prove them. The story is told in
 `docs/research/flat-molecules`.
@@ -40,7 +40,6 @@ _hunted = {
     "a ring of seven": _flat.ring(7),
     "nine atoms": _molecule("0-6 0-7 1-6 2-7 3-7 4-8 5-8 6-8"),
     "ten atoms": _molecule("0-5 0-6 1-6 1-7 2-7 2-9 3-8 3-9 4-8 5-9"),
-    "ten others": _molecule("0-5 0-7 1-6 1-8 2-7 2-9 3-8 3-9 4-9"),
     # One of only three with 16 atoms that break `links <= zero + 3 * bonds + 1`. All 1,375,630
     # with 2 to 15 atoms obey it.
     "sixteen atoms": _molecule(
@@ -113,7 +112,7 @@ def the_hunt_was_needed():
     broken_by = {
         "3 * low <= links + 1": "a ring of seven",
         "weak <= bonds + 1": "nine atoms",
-        "low + 2 * bonds <= links + 3": "ten others",
+        "low + 2 * bonds <= links + 3": "ten atoms",
         "links <= zero + 3 * bonds + 1": "sixteen atoms",
         "links <= zero + 3 * bonds + 2": "22 atoms",
     }

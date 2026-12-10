@@ -134,6 +134,8 @@ def one_high_level_takes_three_links(count, links):
     Why: walk from atom to atom as deep as possible. Near the end there is always an atom whose
     removal takes three links away and leaves the rest in one piece, or three atoms in a row that
     can be swapped for one link. Either lowers the number of high levels by one at most.
+
+    The same is not true of the levels below -1: a ring of seven has three, and only seven links.
     """
     return 3 * high_levels(count, links) <= len(links) + 1
 
@@ -142,8 +144,8 @@ def one_high_level_takes_three_links(count, links):
 def weak_levels_and_double_bonds_share_the_links(count, links):
     """Weak levels and double bonds together are at most one more than the links.
 
-    Why: while there is a ring, some atom in it can go without breaking the molecule apart. It
-    takes away two links or more, and at most one weak level and one double bond.
+    Why: an atom in a ring can go with at most one weak level and one double bond. It takes more
+    links along than the number of pieces it leaves. Trees are counted from their ends.
     """
     return weak_levels(count, links) + double_bonds(count, links) <= len(links) + 1
 
@@ -188,7 +190,9 @@ def row(count):
 
 
 def ring(count):
-    """Atoms in a ring."""
+    """Atoms in a ring, three or more."""
+    if count < 3:
+        raise ChemError("a ring needs at least 3 atoms")
     return count, [(a, (a + 1) % count) for a in range(count)]
 
 
@@ -253,6 +257,12 @@ def three_atoms_inside_a_link_add_one_high_level():
         for count, links in [*skeletons(5), three_to_three]
         for which in range(len(links))
     )
+
+
+@theorem
+def an_odd_ring_tells_high_from_low():
+    """A ring of seven has two levels above 1, and three below -1, which is one too many."""
+    return high_levels(*ring(7)) == 2 and low_levels(*ring(7)) == 3 and 3 * 3 > 7 + 1
 
 
 @theorem

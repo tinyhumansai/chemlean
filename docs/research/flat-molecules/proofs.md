@@ -51,9 +51,9 @@ one link between them have none either.
 The last step is `three_atoms_inside_a_link_add_one_high_level` in `flat_molecules`. Run the other way, it shows that the bound is
 reached at endless sizes: start from three atoms in a row, and put three more into any link.
 
-Levels over 1 can break this bound. A triangle with a leaf on one corner and a longer ring are examples of what must be
-looked at one by one. But in a molecule with no odd ring the levels lie evenly around zero, so there it holds for both
-sides. For a tree it says that **at most a third of the atoms** is the number of levels over 1.
+Levels over 1 can break this bound. A ring of seven has three of them, and only seven links. Of the 358,890
+molecules with 2 to 14 atoms, 11 break it. But in a molecule with no odd ring the levels lie evenly around zero, so there
+it holds for both sides. For a tree it says that **at most a third of the atoms** is the number of levels over 1.
 
 ## 2. `weak + bonds <= m + 1`, for every molecule in one piece
 
@@ -137,7 +137,7 @@ times). So 29 lie over 1, and there are only 25 double bonds. We do not know whe
 | Law 3, and that it needs the limit | the same; 2 break it at each of 6, 7, and 8 atoms without the limit | 0 |
 | A leaf that grows an atom and a fork adds two weak levels | 2,991 at random, with floats | 0 |
 | Combs | 1 to 39 teeth, with floats | 0 |
-| `bonds <= 2 * s` for trees | all 32,508 trees with 3 to 16 atoms, with floats | 0 |
+| `bonds <= 2 * s` for trees | all 32,506 trees with 3 to 16 atoms, with floats | 0 |
 | All six | every way to link 2 to 17 atoms with at most three links each | 0 |
 
 The first version of the proofs of laws 2 and 3 was wrong, although both laws are true and passed every test. It said that a
