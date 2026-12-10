@@ -1,0 +1,128 @@
+# Shortcuts and ranges
+
+- **Status:** Accepted. A test keeps every line here the same as the code.
+
+The [map of the world](world.md) says what each program of the library claims. This page says how far
+two kinds of claims can be trusted: formulas that were compared with the physics they replace, and laws
+that refuse to be used where they do not hold.
+
+## Shortcuts that were compared
+
+A formula is worth having because it spares us the simulation. Each of these was compared with the
+raw physics that it replaces, in which things interact one by one, and differed by at most the
+share under "Within". The comparison runs again whenever the library is checked. A test keeps each
+line the same as the one in the code.
+
+| Reduction | Program | Raw physics it replaces | Within | Holds when |
+| --- | --- | --- | --- | --- |
+| `pressure_of_molecules` | `gases` | Let molecules fly, collide, and bounce off the walls, and add up what the walls are given. | 0.02 | The molecules fill less than 1/500 of the box. |
+| `front_radius` | `moving_gas` | Cut the air into shells of 1 m, heat the innermost, and let them push each other. | 0.03 | The pressure behind the front is over 10 times the pressure `outside`, ahead of it. |
+| `flow_between_plates` | `flowing_fluid` | Push still fluid between two plates, cell by cell, until its speed stops growing. | 0.01 | The flow stays smooth: a Reynolds number below 1000, from the mean speed and the gap. |
+| `spread_of_mean` | `errors` | Draw 4000 sets of readings, average each set, and see how far the averages scatter. | 0.05 | Always. |
+| `spread_after` | `errors` | Draw 4000 readings, put each into the formula, and see how far the results scatter. | 0.05 | The slope changes by less than a tenth anywhere within one spread of the value. |
+| `visibility_left` | `decoherence` | Let 4000 waves meet, each with a phase of its own, and compare bright with dark stripes. | 0.05 | The phase trembles by at most 1 radian, beyond which chance swamps what is left. |
+| `spread_of_counts` | `noise` | Let events happen at random times, and count them in 2000 stretches of time. | 0.07 | Always. |
+| `chance_of_quanta` | `statistical_mechanics` | Give 500 particles the same energy, let them trade it at random, and count who has what. | 0.03 | Always. |
+| `halves_at_rest` | `kinetics` | Follow 1000 pairs of molecules that fall apart, while halves that meet join up again. | 0.02 | Always. |
+| `bond_length` | `moving_nuclei` | Solve the electrons for one length after another, until the nuclei are not pushed. | 0.06 | The bond joins C, N, or O to another of them or to H, and is single, double, or triple. |
+| `swing_time` | `moving_nuclei` | Pull two nuclei apart, let go, and move them as their electrons push, until they turn back. | 0.01 | The atoms are H, He, Li, C, N, or O, and the molecule is not O2, so its electrons pair up. |
+| `bond_angle` | `bond_angles` | Put the nuclei down unevenly, and let their electrons push them until they rest. | 0.1 | C, N, or O has two or more bonds, a charge of 0 or 1, and no lone pair near a double bond. |
+| `field_of_shell` | `electrostatics` | Cut a charged shell into 1600 equal pieces, and add up the push of every one. | 0.001 | The place is further from the centre than twice the radius of the shell. |
+| `two_body_period` | `orbits` | Let two bodies pull on each other, step by step, and time them from closest to furthest. | 0.0001 | The orbit closes (eccentricity below 1), and is over 1000 times larger than pull / c^2. |
+| `vibration_period` | `oscillations` | Join two bodies by a spring, stretch it by a tenth, let go, and time a quarter swing. | 1e-05 | Always. |
+| `pendulum_period` | `oscillations` | Let go of the bob and follow it along its arc, step by step, until it hangs straight down. | 1e-05 | The pendulum swings to each side, by less than half a turn. |
+| `mass_of_trapped_energy` | `relativity` | Push a box with a pulse of light bouncing in it, and see how hard it resists. | 1e-06 | The box picks up less than a millionth of light speed while light crosses it. |
+| `level_around_nucleus` | `schrodinger` | Find the energy at which a wave around a nucleus fades away instead of growing. | 0.002 | The numbers are whole, with protons from 1 up and n > l >= 0. |
+| `tunnelling_chance` | `wells` | Follow the wave of a particle through the barrier, one thin slice at a time. | 0.0001 | The energy is above zero and below the barrier, which is far below the rest energy. |
+| `shadow_edge` | `black_hole_paths` | Fire light past the hole, closer and closer, until one ray falls in. | 0.0001 | The turn is from 0 up to, but not including, 1, and the way is 1 or -1. |
+| `last_orbit` | `black_hole_paths` | Put bodies on circles, nudge each inwards, and find the smallest circle that holds. | 0.005 | The turn is from 0 up to, but not including, 1, and the way is 1 or -1. |
+| `binding_number` | `star_interiors` | Build the star shell by shell, and add up the pull on each from all that lies inside it. | 0.0001 | The index is from 0 up to, but not including, 5. |
+| `heaviest_white_dwarf` | `compact_stars` | Build a star of cold electrons that move at 0.9998 of the speed of light in its middle. | 0.003 | Always. |
+| `light_white_dwarf_radius` | `compact_stars` | Build cold stars of carbon, shell by shell, until one has this mass, and measure it. | 0.02 | The star weighs less than a tenth of the Sun, so its electrons are slow. |
+| `moment_of_inertia` | `turning_bodies` | Cut the body into many equal pieces and add mass times distance squared for each. | 0.001 | Always. |
+| `string_frequency` | `waves` | Hang `count` equal beads (24 unless said) on a thread, pull them into a wave, let go. | 0.01 | The mode is a whole number from 1 to 3, so each wave spans many of the 24 beads. |
+| `sound_speed` | `waves` | Cut a 1 m tube of gas, closed at both ends, into 16 cells, and let it slosh once. | 0.005 | The heat ratio is above 1, and the molar mass and the temperature are above zero. |
+| `steps_to_part` | `chaos` | Follow two paths of the map at r = 4 that start `start` apart until they are `limit` apart. | 0.1 | The start is from 2^-160 up, and below 2^-30 of the limit, and the limit is below a tenth. |
+| `rod_middle` | `heat_flow` | Cut a rod into 21 cells that pass heat to their neighbours, and follow them in small steps. | 0.01 | The rod is watched for at most a quarter of L^2 / D, so that the hump has not faded far. |
+| `glowing_lump` | `heat_flow` | A lump loses heat only by glowing, at e * sigma * A * (T^4 - T_s^4), and gains none back. | 0.05 | The lump is within a sixtieth of its surroundings' absolute temperature of them, and the time is at most 20 time constants. The capacity and area are above zero, the emissivity is above zero and at most 1, and the time is not negative. |
+| `drop_excess_pressure` | `surfaces` | Blow up a drop a little and down a little, and find the pressure that balances the energy. | 1e-06 | The radius is at least 1 nm, as for Laplace's law, and the tension is above zero. |
+| `jurin_height` | `surfaces` | Lift a liquid in a tube and find the height of least energy, by halving. | 0.01 | The tube is under two ninths of the capillary length wide, and the liquid wets it at an angle of at most 60 degrees. |
+| `ripple_area_change` | `surfaces` | Ripple a jet with the same volume and add up its area, piece by piece along its length. | 0.05 | The ripple is at most a twentieth of the radius high, gentle, and not near the neutral one. |
+| `drop_vapour_ratio` | `surfaces` | Take a thousandth of a drop's moles away and put as many back, and read off the vapour. | 0.0001 | The radius is at least 9 nm, as for Kelvin's law, and the rest are above zero. |
+
+The raw physics is a model too, and starts from the laws of a deeper program. Hard balls obey
+Newton, and the wave in a well obeys Schrodinger. Most laws on the [map](world.md) have no raw physics behind
+them yet, and are taken as given or checked against another formula. Nothing is simulated for
+particles, nuclei, or the universe as a whole. Molecules find their lengths and angles, but
+only molecules of two atoms swing. The next ones to add are those whose raw physics is
+already in the library.
+
+## Ranges that are checked
+
+"Holds when" on the [map](world.md) describes a whole program. These laws also compute their own range, and refuse
+any case outside it. A test keeps each line the same as the one in the code, and checks that the
+library tries every law here both inside its range and outside it.
+
+| Law | Program | Holds when |
+| --- | --- | --- |
+| `quarks_come_in_three_colors` | `strong_force` | The energy is between 5 and 40 GeV, well below the Z boson, so that only photons matter. |
+| `box_levels` | `wells` | The particle's energy is below a thousandth of its rest energy. |
+| `liquid_drop` | `binding` | The nucleus has at least 40 protons and neutrons. |
+| `one_particle_sets_the_spin` | `shell_model` | One of the two numbers is magic, and the other is one more or one less than magic. |
+| `decay_goes_downhill` | `decay` | This way to decay was measured, and so were the masses before and after. |
+| `geiger_nuttall` | `alpha_tunnelling` | The numbers of protons and neutrons are both even, and it nearly always emits alphas. |
+| `fermi_rule` | `beta_spectrum` | The nucleus has at most 10 protons, so that its pull on the electron is gentle. |
+| `weisskopf_estimate` | `gamma_decay` | The photon has over 10 keV; below that, electrons of the atom take the energy. |
+| `fine_structure_rule` | `fine_structure` | The nucleus has at most 10 protons. |
+| `harder_to_ionize_to_the_right` | `periodic_trends` | The two atoms are in the same row of the table. |
+| `smaller_to_the_right` | `periodic_trends` | The two atoms are in the same row of the table. |
+| `larger_and_looser_below` | `periodic_trends` | The two atoms have the same number of outer electrons, in different rows. |
+| `weak_acid` | `acids` | The acid makes at least a hundred times more H+ than water does. |
+| `buffer` | `acids` | Both forms are at least a hundred times more common than H+ and OH-. |
+| `dodging_is_found` | `coupled_clusters` | No two electrons leave their orbitals with an amount over 1/4, as in bonds at rest. |
+| `aromatic` | `conjugation` | The ring has an even number of atoms, so each electron can have a partner. |
+| `one_ratio_for_all` | `superconductivity` | The attraction is weak: the gap is below 2 k T_c, which leaves out lead and mercury. |
+| `clausius_clapeyron` | `phases` | The temperature is within 5% of the boiling point at one atmosphere. |
+| `hooke` | `solids` | The solid stretches by less than a thousandth. |
+| `dulong_petit` | `solids` | The solid is warmer than its Einstein temperature. |
+| `stokes_drag` | `viscous_flow` | The fluid must flow far more smoothly than in a tap: a Reynolds number below 0.1. |
+| `brownian_motion` | `diffusion` | The time is over a thousand times as long as a grain remembers its last push. |
+| `blast_wave` | `blast_waves` | The pressure behind the front is over 10 times the pressure `outside`, ahead of it. |
+| `currents_balance` | `circuits` | The circuit is at most a tenth as long as the waves its signals would make. |
+| `voltages_balance` | `circuits` | The circuit is at most a tenth as long as the waves its signals would make. |
+| `johnson_nyquist` | `noise` | The highest frequency is so low that h f is below a fiftieth of k T. |
+| `rayleigh` | `photon_scattering` | The particle is at most a tenth of a wavelength across. |
+| `thin_lens` | `optics` | The opening is over 100 wavelengths wide, so light can be drawn as rays. |
+| `momentum_is_conserved` | `mechanics` | Every speed is below a tenth of the speed of light. |
+| `energy_of_motion` | `mechanics` | The speed is below a tenth of the speed of light. |
+| `small_pendulum` | `oscillations` | The pendulum swings less than 0.1 radians, about 6 degrees, to each side. |
+| `kepler_third` | `orbits` | Gravity is weak: the orbit is over 1000 times larger than pull / c^2. |
+| `pressure_holds_the_weight` | `star_interiors` | Gravity is weak: the layer is over 1000 times further out than G M / c^2. |
+| `light_bends` | `curved_spacetime` | Light passes over 1000 times further out than pull / c^2. |
+| `orbits_turn` | `curved_spacetime` | The closest point of the orbit is over 1000 times further out than pull / c^2. |
+| `orbits_shrink` | `gravitational_waves` | The masses move slowly: one orbit takes over 10,000 times G M / c^3. |
+| `friedmann` | `expansion` | Distances were over a hundredth of what they are today. |
+| `hubble_law` | `expansion` | The galaxy moves away at less than a tenth of the speed of light. |
+| `rolling_acceleration` | `turning_bodies` | The friction needed to keep the body from slipping is no more than the ground can give. |
+| `top_precession` | `turning_bodies` | The top spins over 100 times faster than it precesses, and its sideways inertia is small. |
+| `foucault_turn` | `turning_bodies` | The pendulum swings less than 0.1 radians, and its own turn is under 1% of the Earth's. |
+| `clairaut` | `turning_bodies` | The outward acceleration at the equator is above zero, under a two-hundredth of gravity. |
+| `doppler` | `waves` | The source is slower than sound, and the listener does not run away faster than sound. |
+| `mach_cone` | `waves` | The source moves faster than sound, which is above zero. |
+| `shallow_water` | `waves` | The water is under a twentieth of a wavelength deep, and the waves are 25 cm or longer. |
+| `deep_water` | `waves` | The water is deeper than half a wavelength, and the waves are 25 cm or longer. |
+| `harmonic` | `waves` | The mode is a whole number from 1 up, and the lowest note is above zero. |
+| `closed_pipe_harmonic` | `waves` | The mode is a whole number from 1 up, and the lowest note is above zero. |
+| `feigenbaum_scaling` | `chaos` | The last gap, between the second and third values, is below a two-hundredth. |
+| `full_map_exponent` | `chaos` | r is 4, and k is between 0 and 2^length - 1. |
+| `grows_exponentially` | `chaos` | The first gap is above zero, the later one below a hundredth of a radian, and time is not negative. |
+| `fourier` | `heat_flow` | The slab is at least a micrometre thick: in a thinner film heat can fly across unhindered. |
+| `newton_cooling` | `heat_flow` | The body is within a sixtieth of its surroundings' absolute temperature of them, and the time constant is above zero and the time is not negative. |
+| `linear_expansion` | `heat_flow` | The temperature changes by at most 30 K: a metal's coefficient then moves by under 5%. |
+| `kirchhoff` | `heat_flow` | Both are for the same wavelength of light (and the same direction and polarization). |
+| `convection_onset` | `heat_flow` | The layer is warmer below and at least ten times wider than deep, so sides hardly matter. |
+| `laplace` | `surfaces` | The smaller radius of the surface is at least 1 nm, and the tension is above zero. |
+| `jurin` | `surfaces` | The tube is under two ninths of the capillary length wide, and the liquid wets it at an angle of at most 60 degrees. |
+| `kelvin` | `surfaces` | The smallest radius of the surface is at least 9 nm, and the rest are above zero. |
+| `film_pull` | `surfaces` | The tension and the length are above zero. |
+| `rayleigh_plateau` | `surfaces` | The radius and the wavelength are above zero. |

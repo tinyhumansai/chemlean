@@ -21,8 +21,9 @@ row below is one program in the library, and has:
   but lacks some of it, and `planned` if it does not exist.
 
 Each approximate theory has a theorem that builds on its deeper theory, where the library
-has both. A test checks that the two programs are linked. Where a range can be computed, using a law outside it is an error; see
-[the ranges](#ranges-that-are-checked).
+has both. A test checks that the two programs are linked. Where a range can be computed, using a
+law outside it is an error. [Shortcuts and ranges](ranges.md) lists those ranges, and the formulas
+that were compared with raw physics.
 
 Each section is a folder in `src/lib/`. Bring a program in by name alone, as in `use("gases")`.
 Names are unique across the library.
@@ -143,6 +144,8 @@ Names are unique across the library.
 | `diffusion` | small grains in a liquid, kicked by its molecules | the spread from temperature and friction (Einstein); the diffusion equation; blind steps | times far longer than a grain remembers a push; grains on their own | `statistical_mechanics` | defined |
 | `flowing_fluid` | a flat sheet of fluid in square cells, in a world with a clock, with walls or without | none of its own: each cell follows Navier and Stokes; whirls that fade, flow between plates, and a box under a sliding lid come out | slower than sound, the same at every depth, so without real turbulence; no whirl smaller than a few cells | `viscous_flow` | defined |
 | `viscous_flow` | pressure and velocity at each point of a fluid with friction | the equations of Navier and Stokes, checked against known flows; pipes; creeping drag, and how air slips past tiny drops | the fluid is not squeezed; exact flows are few | `mechanics` | defined |
+| `heat_flow` | slabs, rods, and layers with a temperature; warm bodies; a fluid layer | Fourier; the heat equation; layers in a row; Newton cooling; linear expansion; Wiedemann-Franz (a check); Kirchhoff; Rayleigh onset 1708 | the slab is thick, the body is within a sixtieth of its surroundings' temperature, the change is under 30 K, the layer is wide and between rigid plates | `thermodynamics` | defined |
+| `surfaces` | the surface of a liquid, as energy per area; drops, bubbles, tubes, and jets | surface tension as energy per area; Young and Laplace; Jurin; the capillary length; Plateau and Rayleigh; Kelvin | drops over 1 nm; tubes under two ninths of the capillary length, with liquids that wet at up to 60 degrees; small ripples that are not near the neutral wavelength; vapour over radii of at least 9 nm | - | defined |
 
 ## Fields
 
@@ -171,6 +174,9 @@ Names are unique across the library.
 | `oscillations` | springs and pendulums | simple harmonic motion; the period of a pendulum | small swings | `mechanics` | defined |
 | `orbits` | two bodies bound by gravity | Kepler's laws; escape speed; the turning of an ellipse | weak gravity | `curved_spacetime` | defined |
 | `relativity` | bodies at any speed, with energy and momentum | energy and momentum; mass and energy; the Doppler shift | gravity is negligible | `spacetime` | defined |
+| `turning_bodies` | rods, discs, balls, tops, turning frames, the Earth's turn | moment of inertia; torque; kept spin; parallel axes; rolling; top precession; centrifugal and Coriolis; Foucault; Clairaut; lunisolar precession | the top spins over 100 times faster than it precesses, with small sideways inertia; swing under 0.1 radians and its own (Airy) turn under 1%; the equator's outward pull under a two-hundredth of gravity; no slipping | `mechanics` | defined |
+| `waves` | a string, a gas, or water that carries a wave | wave speed on a string; overtones; beats; sound speed in gas and liquid; Doppler shift; Mach cone; water waves by depth | Doppler: source slower than sound; Mach cone: faster; shallow water: depth under a twentieth of the wavelength; deep: over half; both only for waves of 25 cm or more, as shorter ones belong to surface tension | `oscillations` | defined |
+| `chaos` | logistic map, doubling cycles, double pendulum, nearby paths | Feigenbaum scaling, exponent log 2 at r = 4, exponential growth of gaps | last gap below 0.005; r = 4 on a cycle; starts of 2^-30 of the limit or less; gaps below 0.01; a double pendulum step of at most 1/20 | `oscillations` | defined |
 
 ## Astronomy
 
@@ -247,9 +253,9 @@ and proposes an order for filling the gaps:
   materials, the field of a current of any shape, the torque on a compass, coils in circuits, and
   alternating current are missing. Nothing in a world with a clock has a charge, so no simulation has
   an electric or a magnetic force.
-- **Everyday mechanics.** Bodies that turn, torque, rubbing friction, strings, sound, and chaos are
-  missing.
-- **Heat that flows.** Conduction, rising warm fluid, and expansion when warm are missing.
+- **Everyday mechanics.** Rubbing friction, and swings that are driven or damped, are missing.
+- **Heat that flows.** Heat carried away by a moving fluid is missing, and so is boiling. When a warmed
+  layer starts to churn is a published number here, and not worked out.
 - **Chemistry in water and on surfaces.** Solubility, vapour above mixtures, osmosis, hydrogen bonds,
   oxidation numbers, catalysts, rates from barriers, metal complexes, and the spectra of molecules
   are missing. So are the kinds of reactions of organic chemistry.
@@ -258,8 +264,8 @@ and proposes an order for filling the gaps:
 - **Matter in bulk.** Electric conduction, bands from a crystal, waves of atoms, semiconductor
   devices, plasma, glasses, polymers, and the Hall effects are missing, and so is the general theory
   of phase transitions.
-- **Fluids with depth.** Fluid is followed as a flat sheet, so there is no turbulence, no surface
-  with waves, and nothing that floats pushes back on it.
+- **Fluids with depth.** Fluid is followed as a flat sheet, so there is no turbulence, and nothing
+  that floats pushes back on it.
 - **Slow noise.** Flicker noise, which grows towards low frequencies (1/f), has no program, and a
   world follows no random kicks. Nor can a `Quantity` know that two errors have the same cause;
   `errors` takes that from the program.
@@ -273,94 +279,6 @@ and proposes an order for filling the gaps:
   them the heaviest comes out at 0.71 suns, and real ones reach 2.
 - **Strong gravity in motion.** Merging black holes and the collapse of a star need a supercomputer.
   So do the jets of black holes, which need magnetic fields in moving gas.
-
-## Shortcuts that were compared
-
-A formula is worth having because it spares us the simulation. Each of these was compared with the
-raw physics that it replaces, in which things interact one by one, and differed by at most the
-share under "Within". The comparison runs again whenever the library is checked. A test keeps each
-line the same as the one in the code.
-
-| Reduction | Program | Raw physics it replaces | Within | Holds when |
-| --- | --- | --- | --- | --- |
-| `pressure_of_molecules` | `gases` | Let molecules fly, collide, and bounce off the walls, and add up what the walls are given. | 0.02 | The molecules fill less than 1/500 of the box. |
-| `front_radius` | `moving_gas` | Cut the air into shells of 1 m, heat the innermost, and let them push each other. | 0.03 | The pressure behind the front is over 10 times the pressure `outside`, ahead of it. |
-| `flow_between_plates` | `flowing_fluid` | Push still fluid between two plates, cell by cell, until its speed stops growing. | 0.01 | The flow stays smooth: a Reynolds number below 1000, from the mean speed and the gap. |
-| `spread_of_mean` | `errors` | Draw 4000 sets of readings, average each set, and see how far the averages scatter. | 0.05 | Always. |
-| `spread_after` | `errors` | Draw 4000 readings, put each into the formula, and see how far the results scatter. | 0.05 | The slope changes by less than a tenth anywhere within one spread of the value. |
-| `visibility_left` | `decoherence` | Let 4000 waves meet, each with a phase of its own, and compare bright with dark stripes. | 0.05 | The phase trembles by at most 1 radian, beyond which chance swamps what is left. |
-| `spread_of_counts` | `noise` | Let events happen at random times, and count them in 2000 stretches of time. | 0.07 | Always. |
-| `chance_of_quanta` | `statistical_mechanics` | Give 500 particles the same energy, let them trade it at random, and count who has what. | 0.03 | Always. |
-| `halves_at_rest` | `kinetics` | Follow 1000 pairs of molecules that fall apart, while halves that meet join up again. | 0.02 | Always. |
-| `bond_length` | `moving_nuclei` | Solve the electrons for one length after another, until the nuclei are not pushed. | 0.06 | The bond joins C, N, or O to another of them or to H, and is single, double, or triple. |
-| `swing_time` | `moving_nuclei` | Pull two nuclei apart, let go, and move them as their electrons push, until they turn back. | 0.01 | The atoms are H, He, Li, C, N, or O, and the molecule is not O2, so its electrons pair up. |
-| `bond_angle` | `bond_angles` | Put the nuclei down unevenly, and let their electrons push them until they rest. | 0.1 | C, N, or O has two or more bonds, a charge of 0 or 1, and no lone pair near a double bond. |
-| `field_of_shell` | `electrostatics` | Cut a charged shell into 1600 equal pieces, and add up the push of every one. | 0.001 | The place is further from the centre than twice the radius of the shell. |
-| `two_body_period` | `orbits` | Let two bodies pull on each other, step by step, and time them from closest to furthest. | 0.0001 | The orbit closes (eccentricity below 1), and is over 1000 times larger than pull / c^2. |
-| `vibration_period` | `oscillations` | Join two bodies by a spring, stretch it by a tenth, let go, and time a quarter swing. | 1e-05 | Always. |
-| `pendulum_period` | `oscillations` | Let go of the bob and follow it along its arc, step by step, until it hangs straight down. | 1e-05 | The pendulum swings to each side, by less than half a turn. |
-| `mass_of_trapped_energy` | `relativity` | Push a box with a pulse of light bouncing in it, and see how hard it resists. | 1e-06 | The box picks up less than a millionth of light speed while light crosses it. |
-| `level_around_nucleus` | `schrodinger` | Find the energy at which a wave around a nucleus fades away instead of growing. | 0.002 | The numbers are whole, with protons from 1 up and n > l >= 0. |
-| `tunnelling_chance` | `wells` | Follow the wave of a particle through the barrier, one thin slice at a time. | 0.0001 | The energy is above zero and below the barrier, which is far below the rest energy. |
-| `shadow_edge` | `black_hole_paths` | Fire light past the hole, closer and closer, until one ray falls in. | 0.0001 | The turn is from 0 up to, but not including, 1, and the way is 1 or -1. |
-| `last_orbit` | `black_hole_paths` | Put bodies on circles, nudge each inwards, and find the smallest circle that holds. | 0.005 | The turn is from 0 up to, but not including, 1, and the way is 1 or -1. |
-| `binding_number` | `star_interiors` | Build the star shell by shell, and add up the pull on each from all that lies inside it. | 0.0001 | The index is from 0 up to, but not including, 5. |
-| `heaviest_white_dwarf` | `compact_stars` | Build a star of cold electrons that move at 0.9998 of the speed of light in its middle. | 0.003 | Always. |
-| `light_white_dwarf_radius` | `compact_stars` | Build cold stars of carbon, shell by shell, until one has this mass, and measure it. | 0.02 | The star weighs less than a tenth of the Sun, so its electrons are slow. |
-
-The raw physics is a model too, and starts from the laws of a deeper program. Hard balls obey
-Newton, and the wave in a well obeys Schrodinger. Most laws on this map have no raw physics behind
-them yet, and are taken as given or checked against another formula. Nothing is simulated for
-particles, nuclei, or the universe as a whole. Molecules find their lengths and
-angles, but only molecules of two atoms swing. The next ones to add are those whose raw physics is
-already in the library.
-
-## Ranges that are checked
-
-"Holds when" above describes a whole program. These laws also compute their own range, and refuse
-any case outside it. A test keeps each line the same as the one in the code, and checks that the
-library tries every law here both inside its range and outside it.
-
-| Law | Program | Holds when |
-| --- | --- | --- |
-| `quarks_come_in_three_colors` | `strong_force` | The energy is between 5 and 40 GeV, well below the Z boson, so that only photons matter. |
-| `box_levels` | `wells` | The particle's energy is below a thousandth of its rest energy. |
-| `liquid_drop` | `binding` | The nucleus has at least 40 protons and neutrons. |
-| `one_particle_sets_the_spin` | `shell_model` | One of the two numbers is magic, and the other is one more or one less than magic. |
-| `decay_goes_downhill` | `decay` | This way to decay was measured, and so were the masses before and after. |
-| `geiger_nuttall` | `alpha_tunnelling` | The numbers of protons and neutrons are both even, and it nearly always emits alphas. |
-| `fermi_rule` | `beta_spectrum` | The nucleus has at most 10 protons, so that its pull on the electron is gentle. |
-| `weisskopf_estimate` | `gamma_decay` | The photon has over 10 keV; below that, electrons of the atom take the energy. |
-| `fine_structure_rule` | `fine_structure` | The nucleus has at most 10 protons. |
-| `harder_to_ionize_to_the_right` | `periodic_trends` | The two atoms are in the same row of the table. |
-| `smaller_to_the_right` | `periodic_trends` | The two atoms are in the same row of the table. |
-| `larger_and_looser_below` | `periodic_trends` | The two atoms have the same number of outer electrons, in different rows. |
-| `weak_acid` | `acids` | The acid makes at least a hundred times more H+ than water does. |
-| `buffer` | `acids` | Both forms are at least a hundred times more common than H+ and OH-. |
-| `dodging_is_found` | `coupled_clusters` | No two electrons leave their orbitals with an amount over 1/4, as in bonds at rest. |
-| `aromatic` | `conjugation` | The ring has an even number of atoms, so each electron can have a partner. |
-| `one_ratio_for_all` | `superconductivity` | The attraction is weak: the gap is below 2 k T_c, which leaves out lead and mercury. |
-| `clausius_clapeyron` | `phases` | The temperature is within 5% of the boiling point at one atmosphere. |
-| `hooke` | `solids` | The solid stretches by less than a thousandth. |
-| `dulong_petit` | `solids` | The solid is warmer than its Einstein temperature. |
-| `stokes_drag` | `viscous_flow` | The fluid must flow far more smoothly than in a tap: a Reynolds number below 0.1. |
-| `brownian_motion` | `diffusion` | The time is over a thousand times as long as a grain remembers its last push. |
-| `blast_wave` | `blast_waves` | The pressure behind the front is over 10 times the pressure `outside`, ahead of it. |
-| `currents_balance` | `circuits` | The circuit is at most a tenth as long as the waves its signals would make. |
-| `voltages_balance` | `circuits` | The circuit is at most a tenth as long as the waves its signals would make. |
-| `johnson_nyquist` | `noise` | The highest frequency is so low that h f is below a fiftieth of k T. |
-| `rayleigh` | `photon_scattering` | The particle is at most a tenth of a wavelength across. |
-| `thin_lens` | `optics` | The opening is over 100 wavelengths wide, so light can be drawn as rays. |
-| `momentum_is_conserved` | `mechanics` | Every speed is below a tenth of the speed of light. |
-| `energy_of_motion` | `mechanics` | The speed is below a tenth of the speed of light. |
-| `small_pendulum` | `oscillations` | The pendulum swings less than 0.1 radians, about 6 degrees, to each side. |
-| `kepler_third` | `orbits` | Gravity is weak: the orbit is over 1000 times larger than pull / c^2. |
-| `pressure_holds_the_weight` | `star_interiors` | Gravity is weak: the layer is over 1000 times further out than G M / c^2. |
-| `light_bends` | `curved_spacetime` | Light passes over 1000 times further out than pull / c^2. |
-| `orbits_turn` | `curved_spacetime` | The closest point of the orbit is over 1000 times further out than pull / c^2. |
-| `orbits_shrink` | `gravitational_waves` | The masses move slowly: one orbit takes over 10,000 times G M / c^3. |
-| `friedmann` | `expansion` | Distances were over a hundredth of what they are today. |
-| `hubble_law` | `expansion` | The galaxy moves away at less than a tenth of the speed of light. |
 
 ## What nobody knows
 
