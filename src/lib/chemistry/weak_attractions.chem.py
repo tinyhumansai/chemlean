@@ -419,8 +419,8 @@ def axilrod_teller(atoms):
     The three angles and sides are those of their triangle. Give each atom as its polarizability
     volume, the speed of its sway, and its place. In a triangle of equal sides the atoms are pushed
     apart, and in a line they are pulled together.
-    Approximate: it keeps the first term in the volumes over the cubes of the distances. The next one
-    is as large as 11% for three argon atoms that touch, and 25% if they stand in a line.
+    Approximate: it keeps the first term in the volumes over the cubes of the distances. The next
+    one is as large as 11% for three argon atoms that touch, and 25% if they stand in a line.
     """
     squares, turned = _corners(atoms)
     product = squares[0] * squares[1] * squares[2]
