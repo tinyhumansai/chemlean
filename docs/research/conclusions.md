@@ -188,7 +188,7 @@ I/O. Keep the float ban.
 
 ### Stage 3 — Molecules as structures (weeks; the big one)
 
-*Done, except for geometry: see [ADR 0010](../adr/0010-draw-molecules-with-bonds.md). Equality
+*Done, except for geometry: see [ADR 0011](../adr/0011-draw-molecules-with-bonds.md). Equality
 goes further than proposed, and also ignores where a drawing puts its charges. The text below
 describes the language as it was.*
 
