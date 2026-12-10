@@ -610,9 +610,10 @@ def _positron_and_proton():
 
 @theorem
 def a_screened_charge_scatters_as_rutherford_well_inside_its_screen():
-    """A positron and a proton at 10 keV, with a screen 100 wavelengths wide: 1 / sin^4 to 1%, 9 to 1.
+    """A positron and a proton at 10 keV, with a screen 100 wavelengths wide: 1 / sin^4 to 1%.
 
-    The two differ. Two protons would not do, since for identical particles the area is not this one.
+    The ratio of the areas at 60 and 120 degrees is 9 to 1. The two particles differ. Two protons
+    would not do: for identical ones the area is Mott's, which is not this one.
     """
     _, coupling, energy, reduced = _positron_and_proton()
     k = sqrt(2 * reduced * energy) / _hbar
