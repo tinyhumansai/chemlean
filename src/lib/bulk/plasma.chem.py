@@ -38,9 +38,7 @@ def shielding_length(density, electron_temperature, ion_temperature):
 
     With ions as hot as the electrons it is the electron Debye length over the root of 2.
     """
-    return sqrt(
-        _eps * _k / (density * _e**2 * (1 / electron_temperature + 1 / ion_temperature))
-    )
+    return sqrt(_eps * _k / (density * _e**2 * (1 / electron_temperature + 1 / ion_temperature)))
 
 
 def debye_number(density, temperature):
@@ -298,14 +296,16 @@ def a_charge_is_shielded_within_a_tenth_of_a_millimetre_at_the_centre_of_jet():
         and exact("2e8") < debye_number(_JET_ELECTRONS, temperature) < exact("8e8")
         and debye_shielding(shielded, _e, far, _JET_ELECTRONS, temperature, ions)
         and not debye_shielding(shielded * 20, _e, far, _JET_ELECTRONS, temperature, ions)
-        and not debye_shielding(
-            shielded, _e, far, _JET_ELECTRONS, temperature, 1000000 * ions
-        )
+        and not debye_shielding(shielded, _e, far, _JET_ELECTRONS, temperature, 1000000 * ions)
         and agrees(_calculus.slope(cloud, far, 2), cloud(far) * inverse_square)
         and not agrees(_calculus.slope(bare, far, 2), bare(far) * inverse_square)
         and not debye_shielding.applies(
-            shielded * 1e9 if False else quantity("1 V"), _e, quantity("1 nm"),
-            quantity("1e28 m^-3"), quantity("1000 K"), quantity("1000 K"),
+            quantity("1 V"),
+            _e,
+            quantity("1 nm"),
+            quantity("1e28 m^-3"),
+            quantity("1000 K"),
+            quantity("1000 K"),
         )
         and not debye_shielding.applies(
             quantity("10 kV"), _e, far, _JET_ELECTRONS, temperature, ions
