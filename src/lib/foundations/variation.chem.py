@@ -91,7 +91,7 @@ def states(h, s):
     The tables and the results are whole numbers of steps of 2^-128.
     """
     found = []
-    for some in _apart(h, s):
+    for some in _groups(h, s):
         back = _factor([[s[i][j] for j in some] for i in some])
         across = [list(row) for row in zip(*back, strict=True)]
         near = [[h[i][j] for j in some] for i in some]
@@ -104,7 +104,7 @@ def states(h, s):
     return sorted(found)
 
 
-def _apart(h, s):
+def _groups(h, s):
     """Groups of functions without any energy or overlap between one group and another.
 
     A state never needs functions of two groups, so each group can be solved on its own.
