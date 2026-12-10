@@ -56,32 +56,25 @@ _given: list["Claim"] = []
 
 
 def _multiply(a: Polynomial, b: Polynomial) -> Polynomial:
-    """The product, with the square of each root written out."""
+    """The product. Squares of roots stay as they are, as written out they are long."""
     total: dict[Monomial, Fraction] = {}
-    squares: list[tuple[Monomial, Fraction]] = []
     for (one, p), (two, q) in itertools.product(a.items(), b.items()):
         monomial = times(one, two)
-        into = squares if any(n > 1 and _names[x].square for x, n in monomial) else None
-        if into is not None:
-            into.append((monomial, p * q))
-        elif found := total.get(monomial, Fraction(0)) + p * q:
-            total[monomial] = found
-        else:
-            total.pop(monomial, None)
-    result: Polynomial = total
-    for monomial, number in squares:
-        result = add(result, _without_squares(monomial), number)
-    return result
+        total[monomial] = total.get(monomial, Fraction(0)) + p * q
+    return {monomial: number for monomial, number in total.items() if number}
 
 
-def _without_squares(monomial: Monomial) -> Polynomial:
-    kept = [(x, n % 2 if _names[x].square else n) for x, n in monomial]
-    result: Polynomial = {tuple((x, n) for x, n in kept if n): Fraction(1)}
-    for x, n in monomial:
-        square = _names[x].square
-        for _ in range(n // 2 if square else 0):
-            assert square is not None
-            result = _multiply(result, square)
+def _written_out(a: Polynomial) -> Polynomial:
+    """The same, with the square of each root replaced by what it is the root of."""
+    result: Polynomial = {}
+    for monomial, number in a.items():
+        kept = [(x, n % 2 if _names[x].square is not None else n) for x, n in monomial]
+        part: Polynomial = {tuple((x, n) for x, n in kept if n): number}
+        for x, n in monomial:
+            square = _names[x].square
+            if square is not None and n > 1:
+                part = _written_out(_multiply(part, _power(square, n // 2)))
+        result = add(result, part)
     return result
 
 
@@ -148,12 +141,8 @@ class Unknown(OwnArithmetic):
             for key, power in below.items():
                 top = _multiply(top, _power(dict(key), power - one.below.get(key, 0)))
             tops.append(top)
-        return Unknown(
-            add(tops[0], tops[1]),
-            below,
-            value.dimension,
-            self.never_negative and value.never_negative,
-        )
+        both = self.never_negative and value.never_negative
+        return Unknown(add(tops[0], tops[1]), below, value.dimension, both)
 
     __radd__ = __add__
 
@@ -257,6 +246,7 @@ class Unknown(OwnArithmetic):
             exact = Fraction(isqrt(number.numerator), isqrt(number.denominator))
             if exact**2 == number:
                 return Unknown(constant(exact), below, half, True)
+        top = _written_out(top)
         root = _roots.get(_key(top))
         if root is None:
             inside = tuple(power // 2 for power in _dimension(top))
@@ -447,7 +437,7 @@ def _expanded(part: _Part) -> Polynomial:
         total = _multiply(total, fact.of)
     for one in squares:
         total = _multiply(total, _multiply(one, one))
-    return total
+    return _written_out(total)
 
 
 def _adds_up(goal: Polynomial, strict: bool, parts: Sequence[_Part], known: list[_Fact]) -> bool:
@@ -480,6 +470,7 @@ def _known(*about: Polynomial) -> list[_Fact]:
 
 def _shown(goal: Polynomial, strict: bool, hints: Sequence[Polynomial] = ()) -> bool:
     """Whether a proof was found that the goal is above zero, or at least not below it."""
+    goal, hints = _written_out(goal), [_written_out(hint) for hint in hints]
     if set(goal) <= {ONE}:
         number = goal.get(ONE, Fraction(0))
         return number > 0 or (not number and not strict)
@@ -584,12 +575,13 @@ def _sign(a: Polynomial) -> int:
 
 def _is_not_zero(a: Polynomial) -> bool:
     """Whether it is shown not to be zero, which is less than to know its sign."""
+    a = _written_out(a)
     if not a:
         return False
     if _sign(a):
         return True
     for claim in _given:
-        same = claim.kind == "!=" and set(claim.of.top) == set(a)
+        same = claim.kind == "!=" and set(_written_out(claim.of.top)) == set(a)
         if same and len({claim.of.top[m] / a[m] for m in a}) == 1:
             return True
     if len(a) > 1:
@@ -632,9 +624,10 @@ class Claim:
         """What follows for the top of the formula, if this is given."""
         if self.kind == "!=":
             return []
-        facts = [_Fact(self.of.top, self.kind == ">")]
+        top = _written_out(self.of.top)
+        facts = [_Fact(top, self.kind == ">")]
         if self.kind == "==":
-            facts.append(_Fact(add({}, self.of.top, -1), False))
+            facts.append(_Fact(add({}, top, -1), False))
         return facts
 
     def opposite(self) -> "Claim":
@@ -648,9 +641,10 @@ class Claim:
         if not _is_defined(self.of):
             raise ChemError(
                 f"'{self}' divides by what could be zero, or takes a root of what could be below "
-                "it; what was given where it was made is no longer given here"
+                "it. If that was ruled out in a `with given(...):` block, ask for the proof inside "
+                "the block, as in `return show(...)`"
             )
-        top = self.of.top
+        top = _written_out(self.of.top)
         if self.kind == "!=":
             return _is_not_zero(top)
         if self.kind == "==":
