@@ -423,7 +423,7 @@ def things_that_make_no_sense_are_refused():
         and _refused(lambda: end_with_more_hydrogens("two", 1), "whole numbers from 0 up")
         and not inverted_share.applies(0)
         and not inverted_share.applies(-2)
-        and not inverted_share.applies(2.5)
+        and not inverted_share.applies(exact("5/2"))
     )
 
 
