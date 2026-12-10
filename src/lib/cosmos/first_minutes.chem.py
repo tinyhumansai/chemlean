@@ -53,7 +53,8 @@ def _need_positive(unit, **named):
     """Refuse a temperature or a ratio that is zero or negative, or in the wrong unit."""
     for name, value in named.items():
         if not value > 0 * unit:
-            raise ChemError(f"the {name.replace('_', ' ')} must be above zero: it is {value}")
+            shown = value.show("MeV") if unit is _ENERGY else value
+            raise ChemError(f"the {name.replace('_', ' ')} must be above zero: it is {shown}")
 
 
 def _is_families(families):
@@ -72,7 +73,7 @@ def _need_cooler_than_start(temperature):
     if not temperature <= _START * _MEV:
         raise ChemError(
             f"the steps in time start at {_START} MeV, so the temperature must be at most that: "
-            f"it is {temperature}"
+            f"it is {temperature.show('MeV')}"
         )
 
 
@@ -327,7 +328,7 @@ def bottleneck_temperature(ratio):
     """The temperature where photons that can split a deuteron fall to one per baryon.
 
     It is found for the middle of the bounds on `ratio` and has none of its own. A ratio that is
-    9% off, as the measured one may be, moves it by 0.3%.
+    9% off, as the measured one may be, moves it by 0.4% (82.08 to 82.69 keV).
     """
     _need_positive(_NONE, baryons_per_photon=ratio)
     low, high = exact(10), exact(40)
