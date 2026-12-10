@@ -61,3 +61,11 @@ def test_a_program_that_exits_is_a_problem_and_not_the_end(
         {"line": 1, "message": "SystemExit: 3"}
     ]
     assert check_program("assert 1 == 1\n")["problems"] == []
+
+
+def test_the_front_page_repeats_what_the_checker_says() -> None:
+    scenes = Path(__file__).parent.parent / "site/scripts/scenes.py"
+    answers = scenes.parent.parent / "src/lib/scenes.json"
+    assert answers.read_text(encoding="utf-8") == run_path(str(scenes))["text"](), (
+        "run `uv run python site/scripts/scenes.py`"
+    )
