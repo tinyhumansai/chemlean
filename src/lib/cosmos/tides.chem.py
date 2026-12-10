@@ -40,11 +40,19 @@ saturn_radius = measured("60268(1) km", _NASA + "saturnfact.html, equatorial rad
 saturn_density = measured("687(1) kg m^-3", _NASA + "saturnfact.html, mean density")
 ice_density = measured("916.7(1) kg m^-3", "CRC Handbook, quoted at en.wikipedia.org/wiki/Ice")
 _au, _u = quantity("1 au"), quantity("1 m^3 s^-2")
+_m, _g, _rho = quantity("1 m"), quantity("1 m s^-2"), quantity("1 kg m^-3")
+
+
+def _need_positive(unit, **named):
+    """Refuse a length, pull, or density that is zero or negative, or in the wrong unit."""
+    for name, value in named.items():
+        if not value > 0 * unit:
+            raise ChemError(f"the {name.replace('_', ' ')} must be above zero: it is {value}")
 
 
 def _far_enough(pull, distance, radius):
-    """The body is at least 20 times its own radius away from what pulls it."""
-    return distance >= 20 * radius
+    """The pull, the distance, and the radius are above zero, and the body is at least 20 times its own radius away."""
+    return pull > 0 * _u and radius > 0 * _m and distance >= 20 * radius
 
 
 def _near_minus_far(pull, distance, radius):
@@ -81,12 +89,15 @@ def equilibrium_range(pull, distance, radius, gravity):
 
     The sea rises under the body by pull R^2 / (g d^3) and sinks half as far round the sides.
     """
+    _need_positive(_u, pull=pull)
+    _need_positive(_m, distance=distance, radius=radius)
+    _need_positive(_g, gravity=gravity)
     return 3 * pull * radius**2 / (2 * gravity * distance**3)
 
 
 def _body_is_far(height, pull, distance, radius, gravity):
-    """The body is at least 20 times the radius of the sphere it pulls away."""
-    return _far_enough(pull, distance, radius)
+    """The gravity is above zero, and the body is at least 20 times the radius of the sphere it pulls away."""
+    return gravity > 0 * _g and _far_enough(pull, distance, radius)
 
 
 @law(when=_body_is_far)
@@ -177,11 +188,15 @@ def rigid_roche_limit(radius, density, own_density):
     Where half the tidal stretch across it equals the pull at its own surface:
     d^3 = 2 (density / own_density) radius^3.
     """
+    _need_positive(_m, radius=radius)
+    _need_positive(_rho, density=density, own_density=own_density)
     return radius * exp(log(2 * density / own_density) / 3)
 
 
 def fluid_roche_limit(radius, density, own_density):
     """The same for a ball of fluid, which sags into a long egg. Roche's number is 2.44."""
+    _need_positive(_m, radius=radius)
+    _need_positive(_rho, density=density, own_density=own_density)
     return exact("2.44") * radius * exp(log(density / own_density) / 3)
 
 
@@ -189,10 +204,12 @@ def fluid_roche_limit(radius, density, own_density):
 def rings_end_at_the_fluid_limit(edge, radius, density, own_density):
     """Loose pieces form a ring inside the fluid limit, and a moon outside it.
 
-    Approximate: for pieces of solid ice, the main rings of Saturn end 2.4% beyond it, so this
-    holds to 3%. Real pieces are fluffier, which moves the limit outward. Small moons inside the
+    Approximate: for pieces of solid ice, the main rings of Saturn end 2.4% beyond it. The 3% is
+    set from that one case, so it is a bound on what Saturn shows and not an independent test.
+    Real pieces are fluffier, which moves the limit outward. Small moons inside the
     rings are held by their strength, which this does not count.
     """
+    _need_positive(_m, edge=edge)
     limit = fluid_roche_limit(radius, density, own_density)
     return abs(edge - limit) < exact("0.03") * edge
 
@@ -256,8 +273,8 @@ def _bisect(distance, pull_a, pull_b, point):
 
 
 def _small_second_mass(distance, pull_a, pull_b, point):
-    """The second body weighs under a ten-thousandth of the first."""
-    return pull_a > 10000 * pull_b
+    """The pulls and the distance are above zero, and the second body weighs under a ten-thousandth of the first."""
+    return point in (L1, L2) and distance > 0 * _m and pull_b > 0 * _u and pull_a > 10000 * pull_b
 
 
 @reduction(
@@ -276,7 +293,8 @@ def hill_distance(distance, pull_a, pull_b, point):
     """How far from a small body the pulls cancel on the line through it and the big one.
 
     The same for both points, to first order: (small / (3 big))^(1/3) of the separation.
-    Approximate: the next term makes L1 shorter and L2 longer by a third of that share.
+    Approximate: the next term makes L1 shorter and L2 longer by a third of that share. At the
+    edge of the range, a ten-thousandth, the gap is 1.1% for both points, under the 1.2% allowed.
     """
     return distance * exp(log(pull_b / (3 * pull_a)) / 3)
 
@@ -287,8 +305,13 @@ def net_pull(place, distance, pull_a, pull_b):
     The first body sits at (-share, 0) and the second at (1 - share, 0), in units of `distance`,
     so that the middle of their mass is the origin; `place` is a pair of lengths.
     """
+    _need_positive(_m, distance=distance)
+    _need_positive(_u, pull_a=pull_a, pull_b=pull_b)
+    try:
+        x, y = place
+    except (TypeError, ValueError):
+        raise ChemError("the place must be a pair of lengths, (x, y)") from None
     share = pull_b / (pull_a + pull_b)
-    x, y = place
     one, two = x + share * distance, x - (1 - share) * distance
     a = pull_a / sqrt(one**2 + y**2) ** 3
     b = pull_b / sqrt(two**2 + y**2) ** 3
@@ -298,14 +321,21 @@ def net_pull(place, distance, pull_a, pull_b):
 
 def triangle_point(distance, pull_a, pull_b, side):
     """The point that makes an equal triangle with both bodies, on side +1 (L4) or -1 (L5)."""
+    _need_positive(_m, distance=distance)
+    _need_positive(_u, pull_a=pull_a, pull_b=pull_b)
     share = pull_b / (pull_a + pull_b)
     return ((exact("1/2") - share) * distance, side * sqrt(3) / 2 * distance)
 
 
 @law
-def point_of_rest(net, scale):
-    """A body that sits still in the turning frame has no net pull on it there."""
-    return all(abs(part) < scale * exact("1e-9") for part in net)
+def point_of_rest(net, pull, distance):
+    """A body that sits still in the turning frame has no net pull on it there.
+
+    "No pull" means under a billionth of the pull of a body of weight `pull`, at `distance`.
+    """
+    _need_positive(_m, distance=distance)
+    _need_positive(_u, pull=pull)
+    return all(abs(part) < pull / distance**2 * exact("1e-9") for part in net)
 
 
 def _wandering_near_l4(pull_a, pull_b, turns):
@@ -371,11 +401,10 @@ def nasa_puts_the_sun_earth_points_one_and_a_half_million_kilometres_out():
 def the_points_found_by_halving_are_where_the_vector_pull_vanishes():
     """`net_pull` works with vectors in the plane. A point 1% off feels a net pull."""
     share = earth.pull / (sun.pull + earth.pull)
-    scale = sun.pull / _au**2
 
     def rests(shift):
         place = ((1 + shift - share) * _au, 0 * _au)
-        return point_of_rest(net_pull(place, _au, sun.pull, earth.pull), scale)
+        return point_of_rest(net_pull(place, _au, sun.pull, earth.pull), sun.pull, _au)
 
     near = hill_distance.raw(_au, sun.pull, earth.pull, L1) / _au
     far = hill_distance.raw(_au, sun.pull, earth.pull, L2) / _au
@@ -386,12 +415,11 @@ def the_points_found_by_halving_are_where_the_vector_pull_vanishes():
 def l4_and_l5_make_equal_triangles_with_both_bodies():
     """Both distances equal the separation and the net pull vanishes, for any two masses."""
     pairs = [(sun.pull, earth.pull), (sun.pull, _orbits.jupiter.pull), (10 * _u, 3 * _u), (_u, _u)]
-    scale = _au**2
     return all(
         agrees(sqrt((x + share * _au) ** 2 + y**2), _au)
         and agrees(sqrt((x - (1 - share) * _au) ** 2 + y**2), _au)
-        and point_of_rest(net_pull((x, y), _au, a, b), a / scale)
-        and not point_of_rest(net_pull((x, y + _au / 100), _au, a, b), a / scale)
+        and point_of_rest(net_pull((x, y), _au, a, b), a, _au)
+        and not point_of_rest(net_pull((x, y + _au / 100), _au, a, b), a, _au)
         for a, b in pairs
         for side in (1, -1)
         for share in [b / (a + b)]
@@ -431,6 +459,9 @@ def spin_slowing(retreat_, distance, pull_planet, pull_moon, inertia, radius):
     The Moon's angular momentum is m sqrt(G M a), and the planet's is I times its spin; Newton's G
     cancels from their sum. `inertia` is I as a share of mass times radius squared.
     """
+    _need_positive(_m, distance=distance, radius=radius)
+    _need_positive(_u, pull_planet=pull_planet, pull_moon=pull_moon)
+    _need_positive(quantity("1"), inertia=inertia)
     both = pull_planet + pull_moon
     lost = pull_moon / both * sqrt(both * distance) / (2 * distance) * retreat_
     return lost / (inertia * radius**2)
