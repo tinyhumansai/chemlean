@@ -64,6 +64,14 @@ def test_the_repairs_in_the_text_work() -> None:
         assert not run(result), title
 
 
+def test_the_program_that_specifies_mechanisms_proves_its_theorem() -> None:
+    page = (DOCS / "specs/mechanisms.md").read_text(encoding="utf-8")
+    (source,) = re.findall(r"^```python\n(.*?)^```", page, re.M | re.S)
+    result = check(source)
+    assert not result.problems, result.problems
+    assert len(result.theorems) == 1
+
+
 @pytest.mark.parametrize("source", README_PROGRAMS)
 def test_each_program_in_the_readme_works_on_its_own(source: str) -> None:
     result = check(source, "burn.chem.py")

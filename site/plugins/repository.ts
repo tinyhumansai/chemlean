@@ -44,6 +44,7 @@ function documentPath(file: string): string {
     "docs/learn.md": "/learn/",
     "docs/specs/language.md": "/reference/",
     "docs/specs/ranges.md": "/ranges/",
+    "docs/specs/mechanisms.md": "/mechanisms/",
     "docs/specs/records.md": "/records/",
     "ROADMAP.md": "/roadmap/",
     "CONTRIBUTING.md": "/contributing/",
@@ -75,6 +76,7 @@ function documents() {
     "docs/learn.md",
     "docs/specs/language.md",
     "docs/specs/ranges.md",
+    "docs/specs/mechanisms.md",
     "docs/specs/records.md",
     "ROADMAP.md",
     "CONTRIBUTING.md",
@@ -170,6 +172,7 @@ function llms(): string {
     "# The library\n",
     world.slice(map),
     read("docs/specs/ranges.md"),
+    read("docs/specs/mechanisms.md"),
     read("docs/specs/records.md"),
     "## Examples\n",
     ...files("examples", SUFFIX).map(

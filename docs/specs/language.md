@@ -143,24 +143,8 @@ substances in one line. One molecule has many SMILES, so compare molecules and n
 
 ## Kinds of reactions
 
-A `mechanism` says which atoms take part in a kind of reaction, and where their electrons go:
-
-```python
-hydroxide, carbon, leaving = site(O, charge=-1), site(C, joined=4), site(Cl, Br, I)
-substitution = mechanism(
-    (hydroxide, carbon - leaving),
-    arrow(hydroxide, hydroxide - carbon),  # a pair of O makes a bond
-    arrow(carbon - leaving, leaving),  # the old bond leaves with its pair
-    flips=carbon,
-)
-(found,) = substitution(ion(O(H, charge=-1)), molecule(C(H * 3) - Br))
-assert found.products == methanol + ion(Br, -1)
-```
-
-Calling it gives every balanced reaction in which each molecule takes part, or none: what is possible,
-not what happens. Arrows run between neighbours. Sites not joined here must not be joined in the molecule.
-An atom that swaps a neighbour loses its hand, unless named in `flips` or `keeps`
-([ADR 15](../adr/0015-describe-kinds-of-reactions.md)).
+A `mechanism` says which atoms take part and where their electrons go. Given molecules, it finds the
+products. [Kinds of reactions](mechanisms.md) specifies it.
 
 ## Ready-made molecules
 
@@ -502,14 +486,14 @@ time, unless they kept only a number from it outside the claim.
   obeys it, and several laws are approximations, as their docstrings say.
 - The raw physics behind a reduction is itself a model, such as molecules as hard balls. It may cut
   time or space into steps, and its bounds then do not cover the size of the steps.
-- `simulate` fires the first reaction in the list that can go. It has no rates, temperatures, or equilibria.
+- `simulate` fires the first reaction in the list whose reactants are all present.
+  It has no rates, temperatures, or equilibria.
 - A world knows no events, such as a collision, other than what its rules do at each tick.
 - `turn` refuses numbers that would need over 256 fractions to write, such as a 1009th of a turn,
   or a 101st plus a 103rd. They would be too slow.
 - A drawing has no distances or angles. It cannot show a bond shared by three atoms, as in
   diborane, or handedness other than at an atom with four neighbours or three and a lone pair.
-- Two molecules that differ only in where their double bonds are count as one. A `mechanism` sees them
-  only where they are drawn. It does not say which side a new neighbour comes from at a double bond.
+- Two molecules that differ only in where their double bonds are count as one.
 - InChI gives an amino acid and its form with a charge at each end the same text, so
   `read_inchi` gives the one with the fewest charges.
 - Masses use the abridged IUPAC standard atomic weights and neglect the mass of
