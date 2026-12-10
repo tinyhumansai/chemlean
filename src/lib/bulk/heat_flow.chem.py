@@ -285,15 +285,33 @@ def heat_never_flows_from_cold_to_hot():
 
 @theorem
 def metals_carry_heat_with_the_electrons_that_carry_charge():
-    """Wiedemann and Franz: k * rho / T is (pi^2/3) (k_B / e)^2 for every metal, to 12% here.
+    """Wiedemann and Franz: k * rho / T is about (pi^2/3) (k_B / e)^2 for every metal, not exactly.
 
-    The measured conductivities and resistivities come from two tables (see above). Aluminium
-    and iron are furthest off. A factor of 2 or 3 in the constant would fail for every metal.
+    The measured conductivities and resistivities come from two tables (see above). At 300 K the
+    ratio to the law's constant is off by: copper 5.6% low, aluminium 11.6% low, silver 4.6% low,
+    gold 1.5% low, iron 9.5% high (each good to about 1%, from the tables' last digit). Each is
+    checked against its own range below. The law is not exact at this temperature, and this program
+    does not show why. A factor of 2 or 3 in the constant would be off by far more for every metal.
     """
     lorenz = pi**2 / 3 * (_constants.boltzmann / _constants.elementary_charge) ** 2
-    ratios = [k * rho / quantity("300 K") / lorenz for k, rho in _metals.values()]
-    return all(abs(r - 1) < exact("0.12") for r in ratios) and not any(
-        abs(r * f - 1) < exact("0.12") for r in ratios for f in (exact("1/2"), exact("1/3"), 3)
+    r = {name: k * rho / quantity("300 K") / lorenz for name, (k, rho) in _metals.items()}
+    one, ranges = (
+        exact("1"),
+        {
+            "copper": (exact("0.04"), exact("0.07")),
+            "aluminium": (exact("0.10"), exact("0.13")),
+            "silver": (exact("0.03"), exact("0.06")),
+        },
+    )
+    return (
+        all(lo < one - r[name] < hi for name, (lo, hi) in ranges.items())
+        and abs(r["gold"] - one) < exact("0.03")
+        and exact("0.08") < r["iron"] - one < exact("0.11")
+        and all(
+            abs(x * f - one) > exact("0.3")
+            for x in r.values()
+            for f in (exact("1/2"), exact("1/3"), 2, 3)
+        )
     )
 
 
