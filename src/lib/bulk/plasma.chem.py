@@ -318,18 +318,21 @@ def hydrogen_is_a_quarter_ionized_at_20000_kelvin_and_a_ten_thousandth_in_the_su
     wavelength). The Boltzmann factor is that of `statistical_mechanics`.
     """
     density, hot = quantity("2.69e25 m^-3"), quantity("20000 K")
-    share, sun = saha_share(density, hot), saha_share(quantity("1e23 m^-3"), quantity("5777 K"))
+    surface, sun = quantity("1e23 m^-3"), quantity("5777 K")
+    share, sun_share = saha_share(density, hot), saha_share(surface, sun)
     return (
-        exact("6e-5") < sun < exact("2.4e-4")
-        and exact("0.345") < saha_share(density, hot, 2) < exact("0.355")
+        exact("0.345") < saha_share(density, hot, 2) < exact("0.355")
         and exact("0.26") < share < exact("0.27")
+        and not saha_equation.applies(share, density, hot)
+        and exact("6e-5") < sun_share < exact("2.4e-4")
+        and saha_equation(sun_share, surface, sun)
+        and not saha_equation(sun_share * 10, surface, sun)
         and abs(thermal_density(quantity("298 K")) * quantity("4.3179 nm") ** 3 - 1)
         < exact("0.001")
         and agrees(
             _statistical.boltzmann_ratio(ionization_energy, hot),
             exp(-ionization_energy / (_k * hot)),
         )
-        and not saha_equation.applies(share, density, hot)
     )
 
 
