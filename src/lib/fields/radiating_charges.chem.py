@@ -54,7 +54,7 @@ def _slow(power, charge_, acceleration, speed):
 
 @law(when=_slow)
 def larmor(power, charge_, acceleration, speed):
-    """A slow charge radiates the power q^2 a^2 / (6 pi eps0 c^3), in whichever direction it is pushed."""
+    """A slow charge radiates the power q^2 a^2 / (6 pi eps0 c^3), whichever way it is pushed."""
     return agrees(power, larmor_power(charge_, acceleration))
 
 
@@ -198,7 +198,7 @@ def _add_up_a_short_wire(length, wavelength):
     within=exact("0.01"),
 )
 def short_dipole_resistance(length, wavelength):
-    """A short antenna, fed in the middle, radiates like a resistance of 20 pi^2 (l / wavelength)^2."""
+    """A short antenna, fed in the middle, has the resistance 20 pi^2 (length / wavelength)^2."""
     return impedance_of_space * pi / 6 * (length / wavelength) ** 2
 
 
@@ -237,7 +237,7 @@ _ring = quantity("3026 m")  # The effective bending radius of LEP, from CERN-PH-
 
 @theorem
 def only_a_slow_charge_obeys_larmor():
-    """At 0.6 c a push across the path radiates (5/4)^4 times Larmor's power, and along it (5/4)^6."""
+    """At 0.6 c a push across the path radiates (5/4)^4 times Larmor's power, along it (5/4)^6."""
     slow = larmor_power(_e, _push)
     quick = _c * exact("3/5")
     across = lienard_power(_e, (quick, _none, _none), (_no_push, _push, _no_push))
@@ -283,16 +283,14 @@ def the_pattern_adds_up_to_larmors_power():
 def a_sum_over_a_sphere_gives_larmors_power():
     """The raw sum is within 0.5% of the formula, which a wrong factor would miss by far more."""
     raw = power_of_acceleration.raw(_e, _push)
-    return (
-        abs(raw / larmor_power(_e, _push) - 1) < exact("0.005")
-        and abs(raw / larmor_power(_e, _push) - 1) < exact("0.005")
-        and not abs(raw / (2 * larmor_power(_e, _push)) - 1) < exact("0.4")
-    )
+    return abs(raw / larmor_power(_e, _push) - 1) < exact("0.005") and not abs(
+        raw / (2 * larmor_power(_e, _push)) - 1
+    ) < exact("0.4")
 
 
 @theorem
 def the_far_field_of_a_swinging_dipole_is_a_light_wave():
-    """At right angles, at 1 m, the pattern gives the intensity of a wave of the field of Maxwell."""
+    """At right angles and 1 m away, the pattern gives the intensity of a plane wave."""
     moment, wavelength, far = _e * quantity("1 nm"), quantity("500 nm"), quantity("1 m")
     turning = 2 * pi * _c / wavelength
     shake = turning**2 * quantity("1 nm")
@@ -352,15 +350,47 @@ def a_classical_atom_falls_in_16_picoseconds():
 
 @theorem
 def a_ring_of_electrons_radiates_2_9_gev_a_turn_at_100_gev():
-    """CERN-PH-EP/2004-030, section 2.1: LEP lost 2.9 GeV a turn at 100 GeV, 3026 m.
+    """CERN-PH-EP/2004-030, section 2.1: LEP lost 2.9 GeV a turn at 100 GeV, in a ring of 3026 m.
 
-    That number comes from the same formula, and not from a measurement of the loss.
+    That number was worked out with this same formula, and is not a measured loss. The check
+    here is that Lienard's power over one turn gives the same loss as the closed form.
     """
     electron_ = _particles.electron.mass
     lost = energy_lost_per_turn(_e, 100 * _GEV, electron_, _ring)
-    power = lienard_power(
-        _e,
-        (_c * sqrt(1 - (electron_ * _c**2 / (100 * _GEV)) ** 2), _none, _none),
-        (_no_push, quantity("1 m/s^2"), _no_push),
+    speed = _c * sqrt(1 - (electron_ * _c**2 / (100 * _GEV)) ** 2)
+    power = lienard_power(_e, (speed, _none, _none), (_no_push, speed**2 / _ring, _no_push))
+    return agrees(lost, power * 2 * pi * _ring / speed) and abs(lost - quantity("2.9 GeV")) < (
+        quantity("0.05 GeV")
     )
-    return quantity("2.85 GeV") < lost < quantity("2.95 GeV") and power > quantity("0 W")
+
+
+@theorem
+def the_loss_grows_as_the_fourth_power_of_the_energy_and_falls_as_the_fourth_of_the_mass():
+    """A muon of the same energy loses about a billionth of an electron's energy."""
+    electron_, muon = _particles.electron.mass, _particles.muon.mass
+    lost = [energy_lost_per_turn(_e, x * _GEV, electron_, _ring) for x in (50, 100)]
+    muon_lost = energy_lost_per_turn(_e, 100 * _GEV, muon, _ring)
+    return abs(lost[1] / lost[0] - 16) < exact("1e-9") and abs(
+        muon_lost / lost[1] * (muon / electron_) ** 4 - 1
+    ) < exact("1e-6")
+
+
+@theorem
+def a_shaken_electron_scatters_the_thomson_area():
+    """CODATA 2022 lists 6.6524587051(62)e-29 m^2, which it works out from the electron radius.
+
+    Light of any colour and strength gives the same area. For hard light it is too large:
+    `photon_scattering` has the smaller area of Klein and Nishina.
+    """
+    here = thomson_area_from_radiation(quantity("100 V/m"), quantity("500 nm"))
+    other = thomson_area_from_radiation(quantity("3 V/m"), quantity("2 um"))
+    published = measured("6.6524587051(62)e-29 m^2", _CODATA)
+    soft = _photon_scattering.scattering_area(quantity("6 keV")) / here
+    hard = _photon_scattering.scattering_area(quantity("10 MeV")) / here
+    return (
+        agrees(here, other)
+        and agrees(here, published)
+        and agrees(here, _electrodynamics.thomson_area)
+        and exact("0.97") < soft < exact("0.98")
+        and hard < exact("0.08")
+    )
