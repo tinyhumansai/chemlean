@@ -531,4 +531,5 @@ def small_swings_go_round_with_the_period_of_a_single_pendulum_over_a_root():
     swing, root = exact("0.001"), exact(_isqrt(2 * _P * _P)) / _P
     one, _, _, _ = double_pendulum(swing, swing * root, quarter, exact("0.01"))
     wrong, _, _, _ = double_pendulum(swing, swing * root, quarter * 2, exact("0.01"))
-    return abs(one) < swing / 1000 and abs(wrong + swing) > swing / 10
+    print(float(one), float(wrong), quarter)
+    return abs(one) < swing / 1000 and abs(wrong) > swing / 2
