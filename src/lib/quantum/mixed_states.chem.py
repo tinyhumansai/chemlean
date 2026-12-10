@@ -138,12 +138,23 @@ def part(rho, sizes, keep):
             if all(a[k] == b[k] for k in gone):
                 row, column = where[tuple(a[k] for k in keep)], where[tuple(b[k] for k in keep)]
                 table[row][column] = table[row][column] + rho.rows[i][j]
+    return _m.Matrix(table, tuple(_cuts_left(known, sizes, keep) for known in rho.cuts))
+
+
+def _cuts_left(known, sizes, keep):
+    """Where the parts end in what is kept, in the order in which `keep` names them.
+
+    One size may stand for several parts, so the cuts that were known inside it stay too.
+    """
     left, kept = 1, set()
-    for k in keep:  # What stays is put in the order in which it is named here.
+    for k in keep:
+        before = 1
+        for size in sizes[:k]:
+            before *= size
+        kept |= {left * cut // before for cut in known if before < cut < before * sizes[k]}
         left *= sizes[k]
         kept.add(left)
-    cuts = tuple(sorted(kept - {1, left}))
-    return _m.Matrix(table, (cuts, cuts))
+    return tuple(sorted(kept - {1, left}))
 
 
 def purity(rho):
