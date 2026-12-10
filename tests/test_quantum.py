@@ -106,3 +106,23 @@ def test_the_current_of_two_junctions_falls_as_a_cosine() -> None:
     step = metals.flux_quantum
     assert agrees(metals.two_junction_current(step / 4), 1 / sqrt(2))
     assert agrees(metals.two_junction_current(step * 0), 1)
+
+
+@pytest.mark.parametrize("number", [263, 10**18 + 9, 2 * (10**9 + 7) * (10**9 + 9)])
+def test_an_exact_root_of_a_large_prime_is_refused_at_once(number: int) -> None:
+    with pytest.raises(ChemError, match="has a prime over 257 in it, .* use sqrt"):
+        use("matrices").root(number)
+
+
+def test_an_exact_root_is_found_however_large_the_square_in_it() -> None:
+    root = use("matrices").root
+    assert root(257) ** 2 == 257
+    assert root(2 * (10**9 + 7) ** 2) == (10**9 + 7) * root(2)
+
+
+def test_states_whose_amplitudes_have_units_overlap() -> None:
+    """The amplitude of a particle in a place is one over the root of a length."""
+    state = {"left": amplitude(0, quantity("3 m")), "right": amplitude(quantity("4 m"))}
+    superposition = use("superposition")
+    assert superposition.overlap(state, state) == quantity("25 m^2")
+    assert superposition.overlap(state, {"elsewhere": turn(0)}).probability == 0

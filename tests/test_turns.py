@@ -119,6 +119,19 @@ def test_the_finest_steps_can_still_be_printed_and_named_in_messages() -> None:
         assert finest < 1
 
 
+def test_complex_numbers_have_no_order_even_if_their_gap_is_real() -> None:
+    for act in (operator.lt, operator.le, operator.gt, operator.ge):
+        for a, b in ((I + 1, I + 2), (I, I), (I, 1), (1, I), (I, amplitude(1, 1))):
+            with pytest.raises(ChemError, match="is complex"):
+                act(a, b)
+
+
+def test_refuses_a_step_that_is_far_too_fine_at_once() -> None:
+    """Looking for the primes of such a number would take minutes."""
+    with pytest.raises(ChemError, match="too slow"):
+        turn(Fraction(1, 10**18 + 9))
+
+
 def test_equal_numbers_are_equal_and_hash_alike_however_they_are_written() -> None:
     also: Any = turn(Fraction(1, 24)) + ROOT_2 - turn(Fraction(1, 24))
     assert also == ROOT_2 and hash(also) == hash(ROOT_2)

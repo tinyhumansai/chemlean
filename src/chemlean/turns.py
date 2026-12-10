@@ -335,7 +335,12 @@ class Algebraic(OwnArithmetic):
     def _side(self, other: object) -> int | None:
         """The sign of the gap to another number, or `None` if bounds have to settle it."""
         value = _exact(other)
-        return None if value is None else self._plus(-value)._sign()
+        if value is None:
+            return None
+        for x in (self, value):
+            if not x.is_real:
+                raise ChemError(f"{x} is complex, so it is not more or less than anything")
+        return self._plus(-value)._sign()
 
     def __lt__(self, other: object) -> bool:
         side = self._side(other)
@@ -371,7 +376,9 @@ class Algebraic(OwnArithmetic):
 
 
 def _must_be_small(steps: int) -> None:
-    if _degree(steps) > _LARGEST_DEGREE:
+    # The degree for n steps is never below the root of n / 2. So very fine steps are refused
+    # without a search for their primes, which could take forever.
+    if steps > 2 * _LARGEST_DEGREE**2 or _degree(steps) > _LARGEST_DEGREE:
         raise ChemError(
             f"an exact amplitude cannot hold {steps} steps around the circle, "
             "as it would be too slow; use phase(angle), which has a bound on its error"

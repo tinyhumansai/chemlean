@@ -7,22 +7,27 @@ commute, the two quantities cannot both be sharp.
 Entries may be exact, with `turn` and `root`, and then everything here is exact too.
 """
 
+from math import isqrt as _isqrt
+
 from chemlean import *
+
+_LARGEST_PRIME = 257  # The root of a larger one needs more steps around the circle than fit.
 
 
 def _primes(n):
-    """The primes whose product is the part of `n` left after taking out squares, and the rest."""
-    left, outside, p = [], 1, 2
-    while n > 1:
-        if p * p > n:
-            p = n
+    """The primes whose product is the part of `n` left after taking out squares, and the rest.
+
+    It gives `None` for them if one is too large, and does not go on to look for it.
+    """
+    left, outside = [], 1
+    for p in range(2, _LARGEST_PRIME + 1):
         power = 0
         while n % p == 0:
             n, power = n // p, power + 1
         outside *= p ** (power // 2)
         left += [p] * (power % 2)
-        p += 1
-    return left, outside
+    rest = _isqrt(n)
+    return (left if rest * rest == n else None), outside * rest
 
 
 def _root_of_prime(p):
@@ -45,6 +50,11 @@ def root(x):
         raise ChemError(f"cannot take the root of {x}: it is below zero")
     top, bottom = exact(x).numerator, exact(x).denominator
     primes, outside = _primes(top * bottom) if x else ([], 0)
+    if primes is None:
+        raise ChemError(
+            f"the root of {x} has a prime over {_LARGEST_PRIME} in it, which is too slow to write "
+            "exactly; use sqrt(x), which has a bound on its error"
+        )
     found = turn(0) * outside / bottom
     for p in primes:
         found *= _root_of_prime(p)
