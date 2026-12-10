@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from chemlean.errors import ChemError, TheoremError
+from chemlean.exactness import FUNCTIONS, without_floats
 from chemlean.language import Law, Theorem
 
 SUFFIX = ".chem.py"
@@ -69,8 +70,13 @@ def check(source: str, filename: str = "<chem>") -> Result:
             result.problems.append(Problem(node.lineno, message))
     if result.problems:
         return result
+    try:
+        tree = without_floats(tree)
+    except SyntaxError as error:
+        result.problems.append(Problem(error.lineno or 1, error.msg))
+        return result
 
-    namespace = result.names = {"__name__": "__main__", "__file__": filename}
+    namespace = result.names = {"__name__": "__main__", "__file__": filename, **FUNCTIONS}
     for statement in tree.body:
         try:
             if isinstance(statement, ast.Assert):

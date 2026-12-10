@@ -1,6 +1,6 @@
 # Conclusions: what the literature tells Chemlean to do
 
-- **Status:** Draft. Nothing here is implemented, and nothing here overrides an ADR.
+- **Status:** Draft. Stages marked done are implemented. Nothing here overrides an ADR.
 - **Date:** 2026-12-10
 
 Nine reviews, about ten thousand lines, roughly three hundred sources. This page is what
@@ -129,6 +129,9 @@ the gap. For [`docs/specs/world.md`](../specs/world.md):
 Each stage is useful alone, and earlier stages do not depend on later ones. Costs are rough.
 
 ### Stage 0 — Fix the soundness hole (hours)
+
+*Done: see [ADR 0006](../adr/0006-keep-division-exact.md). The text below describes the bug as
+it was found.*
 
 The checker rejects float *literals*, but `int / int` still produces a float at runtime.
 `assert 1 / 10 + 2 / 10 > 3 / 10` passes though it is false of rationals, and

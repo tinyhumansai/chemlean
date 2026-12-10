@@ -87,6 +87,12 @@ def test_dividing_whole_numbers_is_exact() -> None:
     ]
 
 
+def test_dividing_part_of_something_in_place_is_spelled_out() -> None:
+    [(line, message)] = problems("x = [1]\nx[0] /= 2")
+    assert line == 3
+    assert message == "write x = x / y in full, because /= works only on a plain name"
+
+
 def test_division_by_zero_says_so() -> None:
     assert problems("x = 1\nx / 0") == [(3, "division by zero")]
     assert problems("0 ** -1") == [(2, "division by zero")]
@@ -95,7 +101,7 @@ def test_division_by_zero_says_so() -> None:
 def test_a_root_must_be_asked_for_by_name() -> None:
     [(line, message)] = problems("assert 2 ** (1 / 2) > 1")
     assert line == 2
-    assert message == "2 ** 1/2 is not exact; use sqrt(x), or exp(y * log(x)) for other powers"
+    assert message == "2 to the power 1/2 is not exact; use sqrt(x), or exp(y * log(x)) for x ** y"
 
 
 @pytest.mark.parametrize(
