@@ -518,13 +518,19 @@ def a_loop_with_the_moment_of_the_earth_has_a_field_in_the_range_of_the_surface(
     The ratio of two to one is held by `maxwell` below, and here to half a per cent, as a loop of
     100 km radius is not a point (it is off by 0.07%).
     """
-    pole, equator = _earth_as_a_loop(quantity("100 km"))
+    size = quantity("100 km")
+    pole, equator = _earth_as_a_loop(size)
+    # The ratio does not depend on the current, so it is worked out with 1 A, and the error of
+    # the coefficients, which is in `pole` and `equator` alike, does not blur it.
+    nothing, pieces = 0 * size, ring_pieces(size, 48)
+    up = field_of_pieces(_AMPERE, pieces, (nothing, nothing, _earth_radius))[2]
+    side = abs(field_of_pieces(_AMPERE, pieces, (_earth_radius, nothing, nothing))[2])
     return (
         pole < _strongest
         and equator > _weakest
         and 2 * pole > _strongest
         and equator / 2 < _weakest
-        and abs(pole / equator - 2) < exact("0.005")
+        and abs(up / side - 2) < exact("0.005")
     )
 
 
