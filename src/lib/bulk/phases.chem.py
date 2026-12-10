@@ -106,7 +106,7 @@ def water_is_liquid_in_a_room():
 
 @theorem
 def mercury_and_bromine_are_the_liquid_elements():
-    elements = (H * 2, He, N * 2, O * 2, Cl * 2, Br * 2, Na, Al, Fe, Cu, Au, Hg, Pb)
+    elements = (hydrogen, He, nitrogen, oxygen, chlorine, bromine, Na, Al, Fe, Cu, Au, Hg, Pb)
     return [str(x) for x in elements if state(x) == liquid] == ["Br2", "Hg"]
 
 

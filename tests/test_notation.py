@@ -42,13 +42,14 @@ SAME = [
     ["N[C@@H](C)C(=O)O", "C[C@H](N)C(=O)O", "OC(=O)[C@@H](N)C", "[C@@H](C)(N)C(=O)O"],
     ["F/C=C/F", "F\\C=C\\F", "C(\\F)=C/F", "[H]/C(F)=C(\\F)[H]"],
     ["C/C=C\\C=C\\C", "C\\C=C/C=C/C"],
-    ["C/1=C/CCCCCC1", "C\\1=C\\CCCCCC1", "C/1=C/CCCCCC\\1", "C1=C/CCCCCC/1"],
+    ["C/1=C/CCCCCC1", "C\\1=C\\CCCCCC1", "C/1=C/CCCCCC\\1", "C1=C/CCCCCC\\1"],
     ["[2H]C", "C[2H]", "[CH3][2H]"],
     ["CS(C)=O", "C[S+](C)[O-]"],
     ["O=S(=O)(O)O", "OS(O)(=O)=O"],
     ["[CH3]", "[H][C]([H])[H]"],
 ]
 DIFFERENT = [
+    ("C1=C/CCCCCC/1", "C1=C/CCCCCC\\1"),
     ("CCO", "COC"),
     ("N[C@@H](C)C(=O)O", "N[C@H](C)C(=O)O"),
     ("F/C=C/F", "F/C=C\\F"),
