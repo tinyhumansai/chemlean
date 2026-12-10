@@ -229,7 +229,7 @@ def test_growth_of_lumps_is_refused_for_an_end_before_the_start(first: str, last
     g = use("galaxies")
     assert not g.growth_factor.applies(exact(first), exact(last))
     assert g.growth_factor.applies(exact(first), exact(first))
-    assert g.growth_factor.applies(exact(first), exact(first) * exact("21/20"))
+    assert g.growth_factor.applies(exact(first), exact(first) * exact("26/25"))
 
 
 def test_tully_fisher_refuses_a_mass_far_too_light_as_well_as_one_too_heavy() -> None:
