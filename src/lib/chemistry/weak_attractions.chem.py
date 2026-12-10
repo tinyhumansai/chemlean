@@ -89,8 +89,8 @@ def keesom_c6(p1, p2, temperature):
 
 
 def _turn_in_every_direction(p1, p2, temperature, r):
-    """Average the energy of two dipoles over all their directions, each weighted by its Boltzmann
-    factor. Directions are 8 slices of equal area for each polar angle and 8 turns about the axis."""
+    """Average the energy of two dipoles over all their directions, each weighted by its
+    Boltzmann factor. Directions: 8 slices of equal area for each polar angle, 8 turns about the axis."""
     n = 8
     coupling = _k * p1 * p2 / r**3
     turns = [cos(2 * pi * j / n) for j in range(n)]
@@ -313,7 +313,7 @@ def weak_pull(molecule_, temperature):
 
 
 @theorem
-def charges_in_a_line_pull_and_charges_side_by_side_push():
+def dipoles_in_a_line_pull_and_dipoles_side_by_side_push():
     """Head to tail dipoles attract, and parallel ones side by side repel, by half as much."""
     q, d, r = quantity("1e-19 C"), quantity("0.1 nm"), quantity("3 nm")
     z, x = (0, 0, 1), (1, 0, 0)
@@ -359,7 +359,8 @@ def two_waters_in_contact_are_too_close_for_turning_dipoles():
 
 @theorem
 def a_dipole_bends_an_atom_and_pulls_it_with_no_heat_needed():
-    """The pull on a polarizable atom is the same at 100 K and at 400 K, and it is an attraction."""
+    """The pull on a polarizable atom is an attraction that falls 64 times when the distance doubles. It
+    takes no temperature."""
     p, a = 2 * _debye, quantity("1.6e-30 m^3")
     near, far = quantity("0.4 nm"), quantity("0.8 nm")
     pull = debye_induction(p, a, near)
@@ -445,7 +446,7 @@ def argons_van_der_waals_constants_give_its_critical_temperature():
 
 @theorem
 def the_pair_pull_gives_argons_van_der_waals_a_about_a_third_too_big():
-    """Count the pull -C6 / r^6 outside a hard ball whose size is fixed by b: a = 4 pi^2 N^3 C6 / 9 b.
+    """Count the pull -C6 / r^6 outside a hard ball whose size b fixes: a = 4 pi^2 N^3 C6 / 9 b.
 
     It gives 1.84 against the measured 1.355 (L^2 bar / mol^2): the atoms are not hard, and
     some pairs are further apart than the ball. The size of `a` is right to within 40%, and
