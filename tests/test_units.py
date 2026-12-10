@@ -20,6 +20,14 @@ def test_prefixes_do_not_clash_with_units() -> None:
     assert quantity("1 Pa") == quantity("1 N m^-2")
 
 
+def test_derived_units_fit_together() -> None:
+    assert quantity("1 Wb") == quantity("1 V s") == quantity("1 T m^2")
+    assert quantity("1 ohm") * quantity("1 F") == quantity("1 s")
+    assert quantity("1 H") / quantity("1 ohm") == quantity("1 s")
+    assert quantity("1 ly") == quantity("299792458 m/s") * quantity("1 yr")
+    assert quantity("1 TeV") == quantity("1000 GeV")
+
+
 def test_arithmetic_tracks_units() -> None:
     assert quantity("2 kg") * quantity("3 m") / quantity("1 s") ** 2 == quantity("6 N")
     assert 1 / quantity("2 s") == quantity("0.5 Hz")

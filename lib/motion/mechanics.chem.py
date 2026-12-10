@@ -5,16 +5,60 @@ from chemlean import *
 _constants = use("constants")
 
 
+def _slow(speed):
+    return abs(speed) * 10 < _constants.speed_of_light
+
+
 @law
 def newton_second(force, mass_, acceleration):
     """Force equals mass times acceleration."""
-    return force == mass_ * acceleration
+    return agrees(force, mass_ * acceleration)
 
 
 @law
 def newton_third(force_on_a, force_on_b):
     """When two things push on each other, the forces are equal and opposite."""
-    return force_on_a == -force_on_b
+    return agrees(force_on_a, -force_on_b)
+
+
+def momentum(mass_, speed):
+    """The momentum of a slow body."""
+    return mass_ * speed
+
+
+def _all_slow(before, after):
+    """Every speed is below a tenth of the speed of light."""
+    return all(_slow(speed) for _, speed in (*before, *after))
+
+
+@law(when=_all_slow)
+def momentum_is_conserved(before, after):
+    """Bodies that only push on each other keep their total momentum.
+
+    Each side is a list of pairs: the mass and the speed of one body along a line.
+    """
+    return agrees(sum(momentum(*body) for body in before), sum(momentum(*body) for body in after))
+
+
+def _slow_body(energy, mass_, speed):
+    """The speed is below a tenth of the speed of light."""
+    return _slow(speed)
+
+
+@law(when=_slow_body)
+def energy_of_motion(energy, mass_, speed):
+    """The energy of motion is half the mass times the speed squared.
+
+    Approximate: at a tenth of the speed of light it is already 0.8% too low.
+    """
+    return agrees(energy, kinetic_energy(mass_, speed))
+
+
+def kinetic_energy(mass_, speed):
+    """The energy of motion of a slow body. For fast ones, see the `relativity` program."""
+    if not _slow(speed):
+        raise ChemError(f"{speed} is too fast for Newton; use relativity.kinetic_energy")
+    return mass_ * speed**2 / 2
 
 
 def gravity(mass_a, mass_b, distance):
@@ -22,9 +66,14 @@ def gravity(mass_a, mass_b, distance):
     return _constants.gravitational * mass_a * mass_b / distance**2
 
 
-def kinetic_energy(mass_, speed):
-    """The energy of motion."""
-    return mass_ * speed**2 / 2
+def work(force, distance):
+    """The energy a force gives to what it moves by this distance along itself."""
+    return force * distance
+
+
+def fall_time(height, acceleration):
+    """How long something dropped from rest takes to fall, without air."""
+    return sqrt(2 * height / acceleration)
 
 
 def rest_energy(mass_):
@@ -43,14 +92,32 @@ def pushes_come_in_pairs():
 
 
 @theorem
+def equal_balls_swap_speeds_when_they_bounce():
+    ball, fast, still = quantity("1 kg"), quantity("2 m/s"), quantity("0 m/s")
+    return momentum_is_conserved([(ball, fast), (ball, still)], [(ball, still), (ball, fast)])
+
+
+@theorem
 def earth_pulls_with_about_9_8_newtons_per_kilogram():
     pull = gravity(quantity("5.972e24 kg"), quantity("1 kg"), quantity("6371 km"))
     return abs(pull - quantity("9.82 N")) < quantity("0.01 N")
 
 
 @theorem
+def falling_turns_work_into_motion():
+    mass_, height, g = quantity("2 kg"), quantity("5 m"), _constants.standard_gravity
+    speed = g * fall_time(height, g)
+    return energy_of_motion(work(mass_ * g, height), mass_, speed)
+
+
+@theorem
 def kinetic_energy_is_an_energy():
     return kinetic_energy(quantity("2 kg"), quantity("3 m/s")) == quantity("9 J")
+
+
+@theorem
+def newton_does_not_cover_fast_bodies():
+    return not energy_of_motion.applies(quantity("1 J"), quantity("1 kg"), quantity("1e8 m/s"))
 
 
 @theorem

@@ -1,0 +1,183 @@
+"""The particles of the Standard Model, and some made of quarks.
+
+Each has a mass, a charge in units of the elementary charge, a spin in units of the reduced
+Planck constant, and the numbers that reactions conserve: the baryon number, and one lepton
+number for each family. An unstable one has a lifetime, worked out from its measured width.
+
+Quarks are never found alone, so their masses depend on how they are defined. These are the
+values that the Particle Data Group lists.
+"""
+
+from chemlean import *
+
+_constants = use("constants")
+_c = _constants.speed_of_light
+_CODATA = "CODATA 2022, https://physics.nist.gov/cuu/Constants"
+_PDG = "Particle Data Group 2025, https://pdg.lbl.gov/2025/mcdata/mass_width_2025.txt"
+
+
+def _particle(name, mass_, charge_, spin, width=None, **numbers):
+    known = {"baryon_number": 0, "electron_number": 0, "muon_number": 0, "tau_number": 0}
+    known |= numbers
+    if width is not None:
+        known["lifetime"] = _constants.reduced_planck / measured(width, _PDG)
+    return thing(name, mass=mass_, charge=charge_, spin=spin, **known)
+
+
+def _pdg(energy):
+    return measured(energy, _PDG) / _c**2
+
+
+_half, _third = exact("1/2"), exact("1/3")
+_massless = quantity("0 kg")
+
+# Leptons.
+electron = _particle(
+    "electron", measured("9.1093837139(28)e-31 kg", _CODATA), -1, _half, electron_number=1
+)
+muon = _particle(
+    "muon",
+    measured("1.883531627(42)e-28 kg", _CODATA),
+    -1,
+    _half,
+    "2.9959836(30)e-19 GeV",
+    muon_number=1,
+)
+tau = _particle("tau", _pdg("1.77693(9) GeV"), -1, _half, "2.267(4)e-12 GeV", tau_number=1)
+
+# Nobody knows these masses. KATRIN (Science 388, 180, 2025) puts them below 0.45 eV at 90%
+# confidence, so the mass is written as anything from zero to that.
+_neutrino_mass = quantity("0.225 eV") * Quantity.bounded(exact(1), (0,) * 7, exact(1)) / _c**2
+electron_neutrino = _particle("electron neutrino", _neutrino_mass, 0, _half, electron_number=1)
+muon_neutrino = _particle("muon neutrino", _neutrino_mass, 0, _half, muon_number=1)
+tau_neutrino = _particle("tau neutrino", _neutrino_mass, 0, _half, tau_number=1)
+
+# Quarks.
+up = _particle("up quark", _pdg("2.16(7) MeV"), 2 * _third, _half, baryon_number=_third)
+down = _particle("down quark", _pdg("4.70(7) MeV"), -_third, _half, baryon_number=_third)
+strange = _particle("strange quark", _pdg("93.5(8) MeV"), -_third, _half, baryon_number=_third)
+charm = _particle("charm quark", _pdg("1.273(5) GeV"), 2 * _third, _half, baryon_number=_third)
+bottom = _particle("bottom quark", _pdg("4.183(7) GeV"), -_third, _half, baryon_number=_third)
+top = _particle(
+    "top quark", _pdg("172.56(31) GeV"), 2 * _third, _half, "1.42(19) GeV", baryon_number=_third
+)
+
+# Force carriers and the Higgs boson.
+photon = _particle("photon", _massless, 0, 1)
+gluon = _particle("gluon", _massless, 0, 1)
+w_boson = _particle("W boson", _pdg("80.369(13) GeV"), 1, 1, "2.14(5) GeV")
+z_boson = _particle("Z boson", _pdg("91.1880(20) GeV"), 0, 1, "2.4955(23) GeV")
+higgs = _particle("Higgs boson", _pdg("125.20(11) GeV"), 0, 0)
+
+
+def antiparticle(particle):
+    """The antiparticle: the same mass, spin, and lifetime, with every charge reversed."""
+    reversed_ = {"charge", "baryon_number", "electron_number", "muon_number", "tau_number"}
+    properties = {
+        key: -value if key in reversed_ else value for key, value in particle.properties.items()
+    }
+    if "quarks" in properties:
+        properties["quarks"] = tuple(antiparticle(quark) for quark in particle.quarks)
+    name = particle.name
+    name = name.removeprefix("anti-") if name.startswith("anti-") else f"anti-{name}"
+    return thing(name, **properties)
+
+
+positron = antiparticle(electron)
+
+
+def _hadron(name, mass_, charge_, spin, quarks, width=None):
+    baryon_number = 1 if len(quarks) == 3 else 0
+    made_of = {"quarks": quarks, "baryon_number": baryon_number}
+    return _particle(name, mass_, charge_, spin, width, **made_of)
+
+
+_anti_up, _anti_down, _anti_strange = (antiparticle(q) for q in (up, down, strange))
+
+proton = _hadron("proton", measured("1.67262192595(52)e-27 kg", _CODATA), 1, _half, (up, up, down))
+neutron = _hadron(
+    "neutron",
+    measured("1.67492750056(85)e-27 kg", _CODATA),
+    0,
+    _half,
+    (up, down, down),
+    "7.493(4)e-28 GeV",
+)
+lambda_baryon = _hadron(
+    "lambda", _pdg("1.115683(6) GeV"), 0, _half, (up, down, strange), "2.515(10)e-15 GeV"
+)
+omega_baryon = _hadron(
+    "omega", _pdg("1.67245(29) GeV"), -1, 3 * _half, (strange,) * 3, "8.02(10)e-15 GeV"
+)
+charged_pion = _hadron(
+    "charged pion", _pdg("139.57039(18) MeV"), 1, 0, (up, _anti_down), "2.5284(5)e-17 GeV"
+)
+# A mixture of up with anti-up and down with anti-down; either pair gives its numbers.
+neutral_pion = _hadron(
+    "neutral pion", _pdg("134.9768(5) MeV"), 0, 0, (up, _anti_up), "7.81(12)e-9 GeV"
+)
+charged_kaon = _hadron(
+    "charged kaon", _pdg("493.677(15) MeV"), 1, 0, (up, _anti_strange), "5.317(9)e-17 GeV"
+)
+
+hadrons = (
+    proton,
+    neutron,
+    lambda_baryon,
+    omega_baryon,
+    charged_pion,
+    neutral_pion,
+    charged_kaon,
+)
+
+
+@law
+def quarks_give_a_hadron_its_charge(hadron):
+    """The charge of a hadron is the sum of the charges of its quarks."""
+    return sum(quark.charge for quark in hadron.quarks) == hadron.charge
+
+
+@law
+def quarks_give_a_hadron_its_baryon_number(hadron):
+    """The baryon number of a hadron is the sum over its quarks, a third for each."""
+    return sum(quark.baryon_number for quark in hadron.quarks) == hadron.baryon_number
+
+
+@theorem
+def every_hadron_matches_its_quarks():
+    return all(
+        quarks_give_a_hadron_its_charge(h) and quarks_give_a_hadron_its_baryon_number(h)
+        for h in (*hadrons, *(antiparticle(h) for h in hadrons))
+    )
+
+
+@theorem
+def atoms_are_neutral():
+    return proton.charge + electron.charge == 0
+
+
+@theorem
+def a_proton_outweighs_1836_electrons():
+    """Compared with the ratio that CODATA 2022 lists."""
+    return agrees(proton.mass / electron.mass, exact("1836.152673426"))
+
+
+@theorem
+def most_of_a_protons_mass_is_not_in_its_quarks():
+    """The rest is the energy that binds them."""
+    return sum(quark.mass for quark in proton.quarks) * 50 < proton.mass
+
+
+@theorem
+def a_muon_lives_about_2_2_microseconds():
+    return abs(muon.lifetime - quantity("2.197 us")) < quantity("0.001 us")
+
+
+@theorem
+def a_free_neutron_lives_about_a_quarter_of_an_hour():
+    return abs(neutron.lifetime - quantity("878 s")) < quantity("2 s")
+
+
+@theorem
+def an_antiparticle_of_an_antiparticle_is_the_particle():
+    return antiparticle(positron).charge == electron.charge and positron.charge == 1

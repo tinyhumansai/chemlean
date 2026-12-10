@@ -94,8 +94,8 @@ Quantities keep their units through arithmetic. Adding or comparing different ki
 such as metres and seconds, is an error. `energy.to("kJ/mol")` gives the plain number,
 and `energy.show("kJ/mol")` prints it.
 
-Units are SI, plus `g`, `L`, `bar`, `atm`, `cal`, `eV`, `min`, and `h`, with the usual
-prefixes. Write one unit after each `/`: `J/mol/K`, or `J mol^-1 K^-1`.
+Units are SI, plus `g`, `L`, `bar`, `atm`, `cal`, `eV`, `min`, `h`, `day`, `yr` (365.25 days),
+`au`, and `ly`, with the usual prefixes from `a` to `T`. The ohm is written `ohm`. Write one unit after each `/`: `J/mol/K`, or `J mol^-1 K^-1`.
 
 ## Error bounds
 
