@@ -510,7 +510,8 @@ def hydrogen_is_a_quarter_ionized_at_20000_kelvin_and_a_ten_thousandth_in_the_su
 def saha_is_half_ionized_at_3700_kelvin_but_last_scattering_is_not_that_moment():
     """Saha gives hydrogen half ionized at 3734 K (redshift 1369; Planck's baryons at 3 sigma move
     it by 0.05% each way, 0.099% from end to end). A published Saha calculation has 0.321 eV, or
-    3725 K (Tsallis, arXiv 2201.07922, the ordinary case): the two are worked out from the same equation, so this checks the sum.
+    3725 K (Tsallis, arXiv 2201.07922, the ordinary case): the two are worked out from the same
+    equation, so this checks the sum.
 
     Light last scattered at a redshift of 1089.92 +- 0.25 (Planck), or 2973 K. That is when the
     chance for a photon to scatter again falls to one, which is not when the gas is half ionized,
@@ -584,10 +585,9 @@ def jet_made_less_than_a_third_of_what_ignition_needs():
     the plasma still heating up; Wurzel and Hsu's Table VI gives 4.7e20 for it, with 0.51 s). At
     28 keV the NRL table has no row: its 20 keV row is 4.2e-22 m^3/s and its 50 keV row 8.7e-22,
     the larger being generous to JET. The Bosch and Hale fit (the coefficients of Table 5 in the
-    same report, with three digits) gives 6.3e-22 at 28 keV, which is used; at 20 keV it gives 4.3e-22
-    against NRL's 4.2e-22. The need is then 4.2e21 and JET reached a
-    fifth of it; with the generous 8.7e-22 it is 3.0e21 and JET reached under a third. Its
-    electrons were at half the ion temperature, which the one-temperature sum does not allow for.
+    same report, with three digits) gives 6.3e-22 at 28 keV, which is used; at 20 keV it gives
+    4.3e-22 against NRL's 4.2e-22. The need is then 4.2e21 and JET reached a fifth of it; with the
+    generous 8.7e-22 it is 3.0e21 and JET reached under a third. Its electrons were at half the ion temperature, which the one-temperature sum does not allow for.
     """
     unit = quantity("1 keV s m^-3")
     generous = quantity("8.7e-22 m^3/s")
