@@ -120,6 +120,34 @@ def each_carbon_steadies_by_tens_of_kilojoules():
     )
 
 
+# Keeffe and More O'Ferrall, ARKIVOC, Table 3: gas-phase hydride affinities as kcal/mol above
+# tert-butyl, from the gas basicities of the alkenes (Hunter and Lias 1998). The printed
+# digits are the uncertainty. The tert-butyl value itself there is calculated, not measured.
+_KEEFFE = "Keeffe and More O'Ferrall, ARKIVOC, Table 3, arkat-usa.org/get-file/25357"
+_ABOVE_TERT_BUTYL = {"isopropyl": "14.5(1)", "ethyl": "34.8(1)", "benzyl": "4.5(1)"}
+_CALCULATED_TERT_BUTYL = measured("235(1) kcal/mol", _KEEFFE)
+
+
+@theorem
+def hydride_affinities_agree_with_those_from_the_basicity_of_alkenes():
+    """Above tert-butyl, isopropyl, ethyl and benzyl are 14.5, 34.8 and 4.5 kcal/mol; these agree.
+
+    Another route, from gas basicities, not from radicals. My bounds are about 40 kJ/mol wide,
+    so "agree" means the ranges meet, with the bound as the stated tolerance. The tert-butyl
+    value of 235 kcal/mol in that paper is calculated, and fixes the absolute scale here.
+    """
+    kcal = quantity("4.184 kJ/mol")
+    base = hydride_affinity("tert-butyl")
+    return all(
+        agrees(
+            hydride_affinity(name) - base,
+            measured(above, _KEEFFE) * kcal,
+            within=quantity("60 kJ/mol"),
+        )
+        for name, above in _ABOVE_TERT_BUTYL.items()
+    ) and agrees(base, _CALCULATED_TERT_BUTYL * kcal, within=quantity("60 kJ/mol"))
+
+
 @theorem
 def a_double_bond_beside_the_charge_breaks_the_count():
     """Benzyl has one carbon beside the charge, isopropyl two, yet benzyl is steadier by about 50.

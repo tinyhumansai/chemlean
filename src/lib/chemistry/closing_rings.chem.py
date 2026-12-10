@@ -415,8 +415,8 @@ def opened_dienes(arrangement, motion):
 
 
 # Seen (OpenStax 30.3 and 30.4): thermal openings of 3,4-dimethylcyclobutene give (2E,4Z)-hexadiene
-# from the cis ring and (2E,4E) from the trans. Ring closings by chains of 4 atoms (hexadiene) and of
-# 6 (octatriene), in the dark and in light, by the number of atoms and whether light fell.
+# from the cis ring and (2E,4E) from the trans. Ring closings by chains of 4 atoms (hexadiene), and
+# of 6 (octatriene), in the dark and in light, by the number of atoms and whether light fell.
 _seen_opening = {"cis": {"EZ"}, "trans": {"EE"}}
 _seen_motion = {
     (4, False): "conrotatory",
@@ -467,7 +467,7 @@ _BENSON = (
     "Benson, NSRDS-NBS 21 (1970), https://nvlpubs.nist.gov/nistpubs/Legacy/NSRDS/nbsnsrds21.pdf"
 )
 _formed = {
-    # The first of two values for butadiene; the other, 111.9(10) (Prosen and Rossini, 1945), is higher.
+    # The first of two values for butadiene; the other, 111.9(10), is 3 kJ/mol higher.
     _butadiene: measured("108.8(8) kJ/mol", f"{_NIST}?ID=C106990, Prosen, Maron, et al., 1951"),
     ethylene: measured("52.4(5) kJ/mol", f"{_NIST}?ID=C74851, Manion, 2002"),
     _cyclohexene: measured(
@@ -485,7 +485,7 @@ _ROOM = quantity("298.15 K")
 
 
 def addition_enthalpy():
-    """The heat of butadiene + ethylene -> cyclohexene, as gases at 298 K, from heats of formation."""
+    """The heat of butadiene + ethylene -> cyclohexene as gases at 298 K, from heats of formation."""
     return _thermodynamics.reaction_enthalpy(_ADDITION, _formed)
 
 
@@ -495,7 +495,7 @@ def addition_entropy():
 
 
 def gibbs_change_at(temperature, enthalpy, entropy, heat_capacity):
-    """The Gibbs energy change at a temperature, with the heat capacity change held at its 298 K value."""
+    """The Gibbs energy change at a temperature, with the heat capacity change held at 298 K."""
     return (
         enthalpy
         + heat_capacity * (temperature - _ROOM)
@@ -638,7 +638,7 @@ _studies = {
 
 
 def carried_rate(known_temperature, known_rate, energy, temperature):
-    """The rate of a one-molecule step at another temperature, from one rate and its energy (Eyring).
+    """The rate of a one-molecule step at another temperature, from a rate and its energy (Eyring).
 
     The enthalpy of the barrier is the energy less RT, and the entropy of it is what the known rate
     leaves, so the Eyring form of `barriers` runs through the known point.
