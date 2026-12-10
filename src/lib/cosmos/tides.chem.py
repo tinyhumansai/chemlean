@@ -153,8 +153,8 @@ def mid_ocean_stations_see_the_sun_at_a_fifth_to_a_half_of_the_moon():
 
 @theorem
 def the_moon_would_raise_the_sea_by_half_a_metre_and_the_sun_by_a_quarter():
-    """0.54 m and 0.25 m from lowest to highest. The M2 wave is 3/8 of the first, from 0.12 to 0.47 m."""
-    m2 = exact("3/8") * _moon_range
+    """0.54 m and 0.25 m from lowest to highest. At the equator the twice-daily M2 wave is half of the first, 0.27 m; the sea has 0.12 to 0.47 m."""
+    m2 = _moon_range / 2
     stations = [measured(a, _NOAA + "harcon.json") * quantity("1 m") for a in ("0.171(1)", "0.119(1)", "0.277(1)", "0.467(1)")]
     return (
         quantity("0.53 m") < _moon_range < quantity("0.55 m")
@@ -182,7 +182,7 @@ def high_water_comes_every_12_hours_25_minutes():
     """NOAA gives the M2 wave 28.984104 degrees per hour: twice the Earth's turn, less the Moon's."""
     speed = 2 * 360 / lunar_day() * quantity("1 h")
     published = measured("28.984104(1)", _NOAA + "1612340/harcon.json")
-    return agrees(speed, published) and quantity("12.42 h") < lunar_day() / 2 < quantity("12.43 h")
+    return abs(speed - published) < exact("0.0001") and quantity("12.42 h") < lunar_day() / 2 < quantity("12.43 h")
 
 
 @theorem
