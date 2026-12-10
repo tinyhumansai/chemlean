@@ -8,7 +8,7 @@ The answer is where the atoms would like to end up, and not what you would see:
 
 - It says nothing about speed. Hydrogen and oxygen wait for years until there is a spark.
 - It leaves out entropy, and takes everything as a gas. Both matter when little heat is at stake.
-- It only finds molecules that are on the shelf.
+- It only finds molecules that are on the shelf, and cannot warn you of one that is not.
 - Bond energies are averages, so it can be wrong, even about the direction. Two of the theorems
   below show that, against measured heats.
 
@@ -23,7 +23,11 @@ bonds = use("molecules")
 heats = use("thermodynamics")
 
 helium = molecule(He)
+noble_gases = {molecule(atom) for atom in (He, Ne, Ar, Kr, Xe)}
 hydrazine = molecule(N(H * 2) - N(H * 2))
+chloromethane = molecule(C(H * 3) - Cl)
+hypochlorous_acid = molecule(H - O - Cl)
+nitrogen_trifluoride, nitrogen_trichloride = molecule(N(F * 3)), molecule(N(Cl * 3))
 cubane = read_smiles("C12C3C4C1C5C2C3C45")  # eight carbons at the corners of a cube
 
 shelf = [
@@ -32,12 +36,17 @@ shelf = [
     *(carbon_monoxide, carbon_dioxide, nitric_oxide, nitrogen_dioxide, nitrous_oxide),
     *(methane, ethane, ethylene, acetylene, benzene, cubane),
     *(methanol, ethanol, formaldehyde, acetone, acetic_acid),
+    *(chloromethane, hypochlorous_acid, nitrogen_trifluoride, nitrogen_trichloride),
 ]
 
 
 def strength(species):
-    """The energy to pull a molecule apart into atoms, in kJ/mol. An atom alone has no bonds."""
-    if sum((1 * species).atoms.values()) == 1:
+    """The energy to pull a molecule apart into atoms, in kJ/mol.
+
+    Noble gases are single atoms already. Metals are not, so they are refused: what holds a lump of
+    sodium together is not listed.
+    """
+    if species in noble_gases:
         return 0
     parts = bonds.bonds_in(1 * species)
     return sum(n * bonds.bond_energy(a, b, order).to("kJ/mol") for n, a, b, order in parts)
@@ -150,7 +159,7 @@ def strange_fuels_are_predicted_within_5_percent():
 
 
 @theorem
-def chlorine_leaves_water_alone_but_fluorine_does_not():
+def fluorine_burns_water_but_chlorine_does_not():
     """The heats have the measured signs: the first would cost energy, the second gives it."""
     calm, wild = 2 * water + 2 * chlorine, 2 * water + 2 * fluorine
     burnt = oxygen + 4 * hydrogen_fluoride
@@ -195,6 +204,22 @@ def it_names_what_it_cannot_weigh():
 
 
 @theorem
+def chlorine_on_methane_is_left_open():
+    """In light they make chloromethane. Its C-Cl bond is not listed, and it says so."""
+    return chloromethane in mix(methane + chlorine).unknown
+
+
+@theorem
+def a_metal_is_refused():
+    """Sodium bursts into flame on water, so "nothing happens" would be a bad guess."""
+    try:
+        mix(2 * molecule(Na) + 2 * water)
+    except ChemError:
+        return True
+    return False
+
+
+@theorem
 def a_balanced_reaction_need_not_happen():
     """`simulate` takes water apart if told to. Only the bonds say that this goes uphill."""
     apart = balance(water >> hydrogen + oxygen)
@@ -209,7 +234,7 @@ def show(start):
     """Print what `mix` predicts, and the measured heat if it is known."""
     found = mix(start)
     if found.end == start:
-        print(f"{start}: nothing better found")
+        print(f"{start}: nothing better on the shelf")
     else:
         print(f"{found}\n    heat: {found.heat.to('kJ/mol')} kJ", end="")
         known = all(s in formation for side in (start, found.end) for s in side.amounts)
@@ -223,21 +248,26 @@ def show(start):
 #
 #     N2H4 + 2 F2 -> N2 + 4 HF
 #         heat: -1182 kJ, measured: -1189
+#         could not weigh NF3
 #     N2H4 + O3 + F2 -> N2 + O2 + H2O + 2 HF
 #         heat: -992 kJ, measured: -1026
 #         could not weigh NO, NO2, N2O
 #     8 NH3 + 3 Cl2 -> 6 NH3 + N2 + 6 HCl
 #         heat: -469 kJ, measured: -462
+#         could not weigh NCl3
 #     C8H8 + 10 O2 -> 4 H2O + 8 CO2
 #         heat: -3128 kJ, measured: -4712
 #         could not weigh CO
 #     CH4 + CO2 -> C2H4O2
 #         heat: -3 kJ, measured: 35
 #         could not weigh CO
-#     C8H8: nothing better found
-#     2 H2O + 2 Cl2: nothing better found
-#     He + H2O: nothing better found
-#     N2 + O2: nothing better found
+#     C8H8: nothing better on the shelf
+#     2 H2O + 2 Cl2: nothing better on the shelf
+#         could not weigh HClO
+#     CH4 + Cl2: nothing better on the shelf
+#         could not weigh CH3Cl
+#     He + H2O: nothing better on the shelf
+#     N2 + O2: nothing better on the shelf
 #         could not weigh NO, NO2, N2O
 #
 @main
@@ -249,5 +279,6 @@ def try_strange_mixtures():
     show(two_gases)  # wrong: see the theorem above
     show(1 * cubane)  # wrong too
     show(2 * water + 2 * chlorine)
+    show(methane + chlorine)
     show(helium + water)
     show(nitrogen + oxygen)
