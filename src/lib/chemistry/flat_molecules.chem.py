@@ -1,0 +1,283 @@
+"""How the links of a flat molecule limit where the levels of its shared electrons can lie.
+
+`conjugation` finds the levels of one molecule at a time. The laws here hold for all of them at
+once: they count levels, and bound the count by the number of links or of double bonds. The unit is
+the step from atom to atom, so a lone atom has its level at 0 and a double bond has -1 and +1. A
+level above 1 is high, one between -1 and 1 is weak, and one at 0 holds an electron with no partner.
+
+A search guessed these laws, on every way to link up to 14 atoms. Then each was proved by hand. The
+proofs, and what the search got wrong, are in `docs/research/flat-molecules`. They are theorems
+about the model of Huckel, so they are as approximate about real molecules as `conjugation` is.
+"""
+
+from itertools import combinations, permutations
+
+from chemlean import *
+
+_electrons = use("conjugation")
+
+
+def _links(count, links):
+    """The links as pairs in order, each once."""
+    found = sorted(tuple(sorted(link)) for link in links)
+    if len(set(found)) < len(found):
+        raise ChemError("two atoms are linked twice; a link is listed once, however strong it is")
+    _electrons.linked(count, found)  # refuses atoms that are not there
+    return found
+
+
+def _neighbours(count, links):
+    beside = [set() for _ in range(count)]
+    for a, b in _links(count, links):
+        beside[a].add(b)
+        beside[b].add(a)
+    return beside
+
+
+def _in_one_piece(count, links):
+    """Every atom can be reached from every other along links."""
+    if count < 1:
+        return False
+    beside, seen, to_visit = _neighbours(count, links), {0}, [0]
+    while to_visit:
+        found = beside[to_visit.pop()] - seen
+        seen |= found
+        to_visit.extend(found)
+    return len(seen) == count
+
+
+def _few_links(count, links):
+    """No atom has more than three links, as for carbon in a flat molecule."""
+    return count >= 1 and all(len(beside) <= 3 for beside in _neighbours(count, links))
+
+
+def _skeleton(count, links):
+    """Every atom can be reached from every other along links, and has at most three."""
+    return _few_links(count, links) and _in_one_piece(count, links)
+
+
+def _around(count, links, value):
+    return _electrons.levels_around(_electrons.linked(count, _links(count, links)), value)
+
+
+def high_levels(count, links):
+    """How many levels lie above 1, higher than the empty level of a double bond."""
+    return _around(count, links, 1)[2]
+
+
+def low_levels(count, links):
+    """How many levels lie below -1, lower than the full level of a double bond."""
+    return _around(count, links, -1)[0]
+
+
+def weak_levels(count, links):
+    """How many levels lie between -1 and 1, where electrons are held less than in a double bond."""
+    return _around(count, links, 1)[0] - sum(_around(count, links, -1)[:2])
+
+
+def levels_at_zero(count, links):
+    """How many levels lie exactly where that of a lone atom does."""
+    return _around(count, links, 0)[1]
+
+
+def double_bonds(count, links):
+    """The most double bonds that can be drawn, with no atom in two of them."""
+    beside, known = _neighbours(count, links), {}
+
+    def most(left):
+        if left not in known:
+            # An atom with one neighbour left may as well be bonded to it. Otherwise try each way.
+            atom = min(left, key=lambda a: (len(beside[a] & left), a), default=None)
+            near = sorted(beside[atom] & left) if left else []
+            ways = [1 + most(left - {atom, b}) for b in near]
+            if len(near) != 1 and left:
+                ways.append(most(left - {atom}))
+            known[left] = max(ways, default=0)
+        return known[left]
+
+    return most(frozenset(range(count)))
+
+
+def _one_way_to_write(count, links):
+    """The same for two graphs if they differ only in how their atoms are numbered."""
+    return min(
+        tuple(sorted(tuple(sorted((order[a], order[b]))) for a, b in links))
+        for order in permutations(range(count))
+    )
+
+
+def skeletons(most):
+    """Every way to link up to this many atoms in one piece, with at most three links for each.
+
+    Each is a number of atoms and its links, smallest first. There are 49 with up to 6 atoms. It
+    tries all ways to number them, so it is slow from 8 on.
+    """
+    graphs = [()]
+    yield 1, ()
+    for count in range(1, most):
+        found = set()
+        for links in graphs:
+            # Some atom can always be taken off again, so it is enough to add one.
+            free = [a for a in range(count) if sum(a in link for link in links) < 3]
+            for n in (1, 2, 3):
+                for chosen in combinations(free, n):
+                    grown = [*links, *((a, count) for a in chosen)]
+                    found.add(_one_way_to_write(count + 1, grown))
+        graphs = sorted(found)
+        yield from ((count + 1, links) for links in graphs)
+
+
+@law(when=_in_one_piece)
+def one_high_level_takes_three_links(count, links):
+    """At most a third of the links, and one more, is the number of levels above 1.
+
+    Why: walk from atom to atom as deep as possible. Near the end there is always an atom whose
+    removal takes three links away and leaves the rest in one piece, or three atoms in a row that
+    can be swapped for one link. Either lowers the number of high levels by one at most.
+    """
+    return 3 * high_levels(count, links) <= len(links) + 1
+
+
+@law(when=_in_one_piece)
+def weak_levels_and_double_bonds_share_the_links(count, links):
+    """Weak levels and double bonds together are at most one more than the links.
+
+    Why: while there is a ring, some atom in it can go without breaking the molecule apart. It
+    takes away two links or more, and at most one weak level and one double bond.
+    """
+    return weak_levels(count, links) + double_bonds(count, links) <= len(links) + 1
+
+
+@law(when=_skeleton)
+def weak_levels_take_two_links(count, links):
+    """At most half the links, and one more, is the number of levels between -1 and 1."""
+    return 2 * weak_levels(count, links) <= len(links) + 2
+
+
+@law(when=_skeleton)
+def levels_at_zero_take_three_links(count, links):
+    """At most a third of the links, and one more, is the number of levels at zero."""
+    return 3 * levels_at_zero(count, links) <= len(links) + 3
+
+
+@law(when=_skeleton)
+def levels_at_zero_cost_double_bonds(count, links):
+    """Twice the levels at zero and the double bonds are together at most the links and two more."""
+    return 2 * levels_at_zero(count, links) + double_bonds(count, links) <= len(links) + 2
+
+
+@law(when=_few_links)
+def outer_levels_need_double_bonds(count, links):
+    """No more levels lie above 1, or below -1, than double bonds can be drawn.
+
+    This one rests on a theorem of 2025 about the levels in the middle of such molecules, which is
+    taken as given: https://arxiv.org/abs/2502.13139
+    """
+    most = double_bonds(count, links)
+    return high_levels(count, links) <= most and low_levels(count, links) <= most
+
+
+def star(ends):
+    """One atom in the middle, linked to this many others that have no other link."""
+    return ends + 1, [(0, a) for a in range(1, ends + 1)]
+
+
+def row(count):
+    """Atoms in a row."""
+    return count, [(a, a + 1) for a in range(count - 1)]
+
+
+def ring(count):
+    """Atoms in a ring."""
+    return count, [(a, (a + 1) % count) for a in range(count)]
+
+
+# Heawood's graph: a ring of 14 atoms, and every second one is also linked to the fifth after it.
+heawood = (14, ring(14)[1] + [(i, (i + 5) % 14) for i in range(0, 14, 2)])
+
+# Three atoms, each linked to each of three others.
+three_to_three = (6, [(a, b) for a in range(3) for b in range(3, 6)])
+
+
+def _with_longer_link(count, links, which):
+    """The same molecule with three more atoms inside one of its links."""
+    a, b = links[which]
+    new = [(a, count), (count, count + 1), (count + 1, count + 2), (count + 2, b)]
+    return count + 3, [*links[:which], *links[which + 1 :], *new]
+
+
+_laws = (
+    one_high_level_takes_three_links,
+    weak_levels_and_double_bonds_share_the_links,
+    weak_levels_take_two_links,
+    levels_at_zero_take_three_links,
+    levels_at_zero_cost_double_bonds,
+    outer_levels_need_double_bonds,
+)
+
+
+@theorem
+def every_small_molecule_obeys():
+    """All six laws, for each of the 49 ways to link up to 6 atoms in one piece."""
+    small = list(skeletons(6))
+    return len(small) == 49 and all(law(*molecule) for molecule in small for law in _laws)
+
+
+@theorem
+def the_molecule_that_breaks_other_rules_obeys():
+    """Heawood's graph is the only one whose middle levels lie further out than 1."""
+    weak, high, low = weak_levels(*heawood), high_levels(*heawood), low_levels(*heawood)
+    return all(law(*heawood) for law in _laws) and weak == 0 and high == low == 7
+
+
+@theorem
+def no_bound_can_be_lowered():
+    """Each is reached by some molecule, so none holds with a smaller number in it."""
+    return (
+        3 * high_levels(*row(3)) == 2 + 1
+        and weak_levels(*row(2)) + double_bonds(*row(2)) < 1 + 1
+        and weak_levels(*row(4)) + double_bonds(*row(4)) == 3 + 1
+        and 2 * weak_levels(*three_to_three) < 9 + 2
+        and 3 * levels_at_zero(*three_to_three) == 9 + 3
+        and 2 * levels_at_zero(*three_to_three) + double_bonds(*three_to_three) == 9 + 2
+        and high_levels(*row(3)) == double_bonds(*row(3))
+    )
+
+
+@theorem
+def three_atoms_inside_a_link_add_one_high_level():
+    """The step of the proof that is not obvious: the levels above 1 go up by exactly one."""
+    return all(
+        high_levels(*_with_longer_link(count, links, which)) == high_levels(count, links) + 1
+        for count, links in [*skeletons(5), three_to_three, heawood]
+        for which in range(len(links))
+    )
+
+
+@theorem
+def two_molecules_are_not_one():
+    """Two rows of three atoms have two high levels and only four links, so they must be joined."""
+    apart = (6, [(0, 1), (1, 2), (3, 4), (4, 5)])
+    return (
+        not one_high_level_takes_three_links.applies(*apart)
+        and not weak_levels_and_double_bonds_share_the_links.applies(*apart)
+        and 3 * high_levels(*apart) > 4 + 1
+    )
+
+
+@theorem
+def three_links_are_the_limit():
+    """An atom with five others on it has four levels at zero, which breaks three of the laws.
+
+    The two laws without that limit still hold.
+    """
+    five = star(5)
+    zero, weak = levels_at_zero(*five), weak_levels(*five)
+    return (
+        not any(law.applies(*five) for law in _laws[2:])
+        and zero == weak == 4
+        and 2 * weak > 5 + 2
+        and 3 * zero > 5 + 3
+        and 2 * zero + double_bonds(*five) > 5 + 2
+        and all(law(*five) for law in _laws[:2])
+    )
