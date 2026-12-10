@@ -38,6 +38,7 @@ def _augment(neighbours: Mapping[int, Sequence[int]], partner: dict[int, int], s
             if a == start:
                 break
             a = parent[partner[a]]
+        # `a`'s side is on the list, so `b` climbs until it joins it: that atom is the blossom base.
         while base[b] not in seen:
             b = parent[partner[base[b]]]
         return base[b]
@@ -63,6 +64,7 @@ def _augment(neighbours: Mapping[int, Sequence[int]], partner: dict[int, int], s
                 mark(atom, root, other, ring)
                 mark(other, root, atom, ring)
                 for i in neighbours:
+                    # The whole blossom now acts as one atom, so the odd ring cannot trap the search.
                     if base[i] in ring:
                         base[i] = root
                         if i not in outer:
@@ -74,6 +76,7 @@ def _augment(neighbours: Mapping[int, Sequence[int]], partner: dict[int, int], s
                     outer.add(partner[other])
                     queue.append(partner[other])
                     continue
+                # `other` is free: flip the pairing along the alternating path back to the start.
                 end: int | None = other
                 while end is not None:
                     before = parent[end]
