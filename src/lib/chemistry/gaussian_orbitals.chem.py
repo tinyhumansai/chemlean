@@ -474,3 +474,96 @@ def _slopes(table, m, n, a, b):
     if m and n:
         total += m * n * table[m - 1][n - 1]
     return total
+
+
+@law
+def clouds_push_themselves_the_most(table):
+    """Two clouds of charge never push each other more than they push themselves (Schwarz).
+
+    For every two pairs of functions, the square of the push between them is at most the
+    product of what each does to itself.
+    """
+    push, size = table.pushes, range(len(table.pushes))
+    return all(push[i][i] >= -table.off for i in size) and all(
+        push[i][j] ** 2
+        <= (push[i][i] + table.off) * (push[j][j] + table.off) + 2 * table.off * abs(push[i][j])
+        for i in size
+        for j in size
+    )
+
+
+def _read(table, steps):
+    """An entry of one of the tables, with its bound."""
+    return _variation.number((steps, table.off))
+
+
+@theorem
+def the_function_of_boys_obeys_its_own_rule():
+    """(2m + 1) F_m = 2T F_(m+1) + e^-T, inside, between the steps, and beyond the last one."""
+    return all(
+        agrees((2 * m + 1) * boys(m, t), 2 * t * boys(m + 1, t) + exp(-t))
+        for t in map(exact, ("0", "0.03", "1", "7.77", "63.98", "64", "300"))
+        for m in range(4)
+    )
+
+
+@theorem
+def its_bounds_are_tight():
+    """F_m(0) = 1 / (2m + 1), and the error is never more than 2^-96."""
+    return all(
+        agrees(boys(m, exact(0)), exact(1) / (2 * m + 1))
+        and boys(m, exact("12.3")).error < exact(1) / 2**96
+        for m in range(5)
+    )
+
+
+@theorem
+def one_gaussian_gives_what_paper_gives():
+    """For e^(-k r^2) of size 1: motion, pull, and push.
+
+    They are 3k/2, -2 sqrt(2k/pi) near a proton, and 2 sqrt(k/pi) for two such electrons.
+    """
+    k = exact("0.7")
+    table = Integrals([Shell((0, 0, 0), [k], [1])], [(1, (0, 0, 0))])
+    size = _read(table, table.overlaps[0][0])
+    return agrees(
+        _read(table, table.energies[0][0]) / size, 3 * k / 2 - 2 * sqrt(2 * k / pi)
+    ) and agrees(_read(table, table.pushes[0][0]) / size**2, 2 * sqrt(k / pi))
+
+
+@theorem
+def a_p_orbital_is_the_slope_of_an_s_orbital():
+    """Two s functions a little apart, subtracted, push like one p function, to a millionth."""
+    k, step = exact("0.9"), exact("0.001")
+    other = Shell((exact("0.5"), 1, 2), [exact("0.4")], [1])
+    ends = [Shell((0, 0, side * step), [k], [1]) for side in (1, -1)]
+    smooth = Integrals([Shell((0, 0, 0), [k], None, [1]), other], [])
+    rough = Integrals([*ends, other], [])
+    p = smooth.pushes[smooth.pair[2][3]][smooth.pair[3][3]]
+    up, down = (rough.pushes[rough.pair[i][2]][rough.pair[2][2]] for i in (0, 1))
+    # The slope of e^(-k z^2) is 2 k z e^(-k z^2), and the p function has size 2 sqrt(k) more.
+    slope = exact(up - down) / (2 * step) / sqrt(k)
+    return abs(slope / p - 1) < exact("1e-6")
+
+
+@theorem
+def far_charges_act_from_their_middle():
+    """Two clouds 20 Bohr radii apart push each other by 1/20, as if each were a point."""
+    k = exact(1)
+    table = Integrals([Shell((0, 0, z), [k], [1]) for z in (0, 20)], [])
+    sizes = [_read(table, table.overlaps[i][i]) for i in (0, 1)]
+    push = _read(table, table.pushes[table.pair[0][0]][table.pair[1][1]])
+    return abs(push / sizes[0] / sizes[1] - exact("1/20")) < exact("1e-15")
+
+
+@theorem
+def the_whole_table_is_consistent():
+    """Three nuclei out of line, with s and p functions on two of them."""
+    shells = [
+        Shell((0, 0, 0), [exact("1.1"), exact("0.3")], [1, 1], [1, 2]),
+        Shell((exact("1.5"), exact("0.2"), 0), [exact("0.8")], [1], [1]),
+        Shell((exact("-0.4"), 1, exact("0.9")), [exact("5.5")], [1]),
+    ]
+    table = Integrals(shells, [(8, (0, 0, 0)), (1, (1, 0, 0))])
+    bound = _read(table, 0).error
+    return clouds_push_themselves_the_most(table) and bound < exact("1e-20")

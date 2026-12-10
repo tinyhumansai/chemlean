@@ -94,7 +94,12 @@ def bond_order(rows, electrons, a, b):
     )
 
 
-@law
+def _even_ring(count):
+    """The ring has an even number of atoms, so each electron can have a partner."""
+    return count >= 4 and count % 2 == 0
+
+
+@law(when=_even_ring)
 def aromatic(count):
     """A ring with one electron for each atom is special if it has 4 k + 2 of them (Huckel).
 
@@ -104,7 +109,7 @@ def aromatic(count):
     """
     levels = ring_levels(count)
     low = total_energy(levels, count) < -4 * count / pi
-    full = not agrees(gap(levels, count - 1), 0) if count % 4 == 0 else gap(levels, count) > 0
+    full = not agrees(gap(levels, count), 0)
     return low == full == (count % 4 == 2)
 
 

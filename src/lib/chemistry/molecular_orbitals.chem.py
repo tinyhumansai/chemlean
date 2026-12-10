@@ -363,3 +363,26 @@ def bonds_come_out_too_weak():
 def more_freedom_only_lowers_the_energy():
     """Three Gaussians give helium -2.808, and the many functions of `many_electrons` -2.862."""
     return alone(He, 0) > _atoms.lowest(He).energy > exact("-2.8617")
+
+
+@theorem
+def turning_a_molecule_changes_nothing():
+    """Lithium hydride along an axis, and along a slanted line of the same length.
+
+    This tests every integral with p orbitals, as they mix when the molecule turns.
+    """
+    straight = in_pairs(Li, H, exact(3))
+    slanted = Molecule([(Li, (0, 0, 0)), (H, (1, 2, 2))])
+    return abs(straight.energy - slanted.energy) < exact("1e-7")
+
+
+@theorem
+def electrons_must_fit():
+    """Three electrons cannot all be in pairs, and two cannot leave one alone."""
+    for options in ({"charge": -1}, {"unpaired": 1}):
+        try:
+            in_pairs(H, H, exact("1.4"), **options)
+        except ChemError:
+            continue
+        return False
+    return True
