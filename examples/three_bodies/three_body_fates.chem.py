@@ -180,7 +180,9 @@ def longest_reach(bodies, strength):
         if one.mass != other.mass:
             continue
         out, turn = _between(one.place, other.place), _between(one.velocity, other.velocity)
-        rise = [2 * z - x - y for x, y, z in zip(one.place, other.place, bodies[k].place, strict=True)]
+        rise = [
+            2 * z - x - y for x, y, z in zip(one.place, other.place, bodies[k].place, strict=True)
+        ]
         lift = [
             2 * z - x - y
             for x, y, z in zip(one.velocity, other.velocity, bodies[k].velocity, strict=True)
@@ -342,7 +344,8 @@ class _Run:
     the sum of G m |difference|^2, over places and over velocities.
     """
 
-    def __init__(self, bodies, strength, bits):
+    def __init__(self, bodies, strength, bits, like=None):
+        """Take in an exact start. `like` is another run, to measure lengths and times as it does."""
         self.bits = self.unit = bits
         # Sizes of steps and distances are worked out to 2^-fine of the size of the start. It grows
         # with the bits, so that more of them help however close two bodies are.
@@ -354,6 +357,8 @@ class _Run:
         )
         if not self.length.value > 0:
             raise ChemError("all the bodies are in one place")
+        if like is not None:
+            self.length = like.length
         every = strength * sum(b.mass for b in bodies)
         beat = sqrt(self.length**3 / every)
         self.time = Quantity(_short(beat.value), beat.dimension)
@@ -377,10 +382,12 @@ class _Run:
 
     def _together(self, errors):
         """The weighted size of these errors, one for each body. A sum is at least a root."""
-        return sum(_up(e * w, 1 << self.fine) for e, w in zip(errors, self.weights, strict=True)) + 1
+        return (
+            sum(_up(e * w, 1 << self.fine) for e, w in zip(errors, self.weights, strict=True)) + 1
+        )
 
-    def _plan(self):
-        """How long the next step is, and bounds on distances, speeds, and pulls over it.
+    def _plan(self, longest=None):
+        """How long the next step is, at most `longest` if that is given, and bounds on distances, speeds, and pulls over it.
 
         Let time be a complex number for a moment. While each arrow between two bodies has changed
         by at most a quarter of its length d, its square, the sum of the squares of its parts, is at
@@ -416,6 +423,8 @@ class _Run:
             bottom = 2 * (v + _root(v * v + _up(a * d, 2)) + 1)
             reach = top // bottom if reach is None else min(reach, top // bottom)
         step = reach // 4
+        if longest is not None:
+            step = min(step, longest.numerator * (1 << fine) // longest.denominator)
         spare = max(step.bit_length() - 24, 0)  # A short number is quicker to multiply by.
         step = step >> spare << spare
         if step < 1 << 24:
@@ -463,9 +472,9 @@ class _Run:
                 raise _Lost("the bounds grew too wide")
         return off, slip
 
-    def step(self):
+    def step(self, longest=None):
         """Move on by one step, and bound the error of everything that was cut off or rounded."""
-        near, pulls, reach, step = self._plan()
+        near, pulls, reach, step = self._plan(longest)
         off, slip = self._grow(near, step)
         bits, fine, down = self.bits, self.fine, self.bits - self.fine
         order = bits // 2 + 2
@@ -638,7 +647,9 @@ def _check(bodies, strength, steps):
         paced = (v.dimension == first.velocity[0].dimension for v in one.velocity)
         fits = (strength * one.mass).dimension == (one.place[0] * one.velocity[0] ** 2).dimension
         if not (fits and all(alike) and all(paced)):
-            raise ChemError("gravity times a mass needs the unit of a place times a velocity squared")
+            raise ChemError(
+                "gravity times a mass needs the unit of a place times a velocity squared"
+            )
     if steps is not None and (not isinstance(steps, int) or steps < 1):
         raise ChemError(f"the number of steps is a whole number from 1 up, not {steps}")
     for i, j in _PAIRS:
@@ -916,22 +927,26 @@ def a_known_offset_stays_inside_the_bounds():
     """
     for rows, shift in (
         (((1, 0, 0, 0, 0), (1, 1, 0, 0, 0), (1, 50, 0, 0, 0)), exact(10) ** -20),
-        (((1, "-1/2", 0, 0, "-7/10"), (1, "1/2", 0, 0, "7/10"), (1, 3, 1, -1, 0)), exact(10) ** -12),
+        (
+            ((1, "-1/2", 0, 0, "-7/10"), (1, "1/2", 0, 0, "7/10"), (1, 3, 1, -1, 0)),
+            exact(10) ** -12,
+        ),
     ):
         one, other = _start(*rows), _start(*rows)
         x, y = other[0].place
         other[0] = body(other[0].mass, (x + shift * _m, y), other[0].velocity)
-        run, true = _Run(one, _G, 256), _Run(other, _G, 384)
-        true.time, true.length, true.pulls = run.time, run.length, run.pulls
-        true.places = [[true._whole((x / run.length).value) for x in b.place] for b in other]
+        run = _Run(one, _G, 256)
+        true = _Run(other, _G, 384, like=run)
         offset = (shift * _m / run.length).value
-        errors = [_up(offset.numerator << run.unit, offset.denominator), 0, 0]
-        run.off += run._together(errors)
+        run.off += run._together([_up(offset.numerator << run.unit, offset.denominator), 0, 0])
         for _ in range(40):
-            near, _, _, step = run._plan()
-            true._plan = lambda near=near, step=step: _same_step(run, true, step)
-            run.step()
-            true.step()
+            # Both take the same step, which is short enough for each and has few digits.
+            longest = min(exact(r._plan()[3]) / (1 << r.fine) for r in (run, true))
+            longest = _short(longest * exact("0.99"))
+            run.step(longest)
+            true.step(longest)
+            if run.clock() != true.clock():
+                return False
             for i in range(3):
                 for mine, its, gap in (
                     (run.places[i], true.places[i], run.off + true.off),
