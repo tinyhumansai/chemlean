@@ -35,6 +35,7 @@ program and fails if that comment is out of date.
 | [`orbit_of_mercury.chem.py`](orbit_of_mercury.chem.py) | The orbit of Mercury, whose last 43 arcseconds per century Newton could not explain. |
 | [`pendulum.chem.py`](pendulum.chem.py) | A pendulum, moved step by step under gravity, against the formulas for its period. |
 | [`photoelectric_effect.chem.py`](photoelectric_effect.chem.py) | The photoelectric effect: light frees electrons from metal, one photon at a time. |
+| [`picture_of_a_black_hole.chem.py`](picture_of_a_black_hole.chem.py) | The first pictures of black holes: a ring of light around a shadow (2019 and 2022). |
 | [`radioactive_decay.chem.py`](radioactive_decay.chem.py) | Radioactive decay: every nucleus decides alone, and together they keep time. |
 | [`rutherford_scattering.chem.py`](rutherford_scattering.chem.py) | Alpha particles fired at gold: how Rutherford found the nucleus. |
 | [`stern_gerlach.chem.py`](stern_gerlach.chem.py) | The Stern-Gerlach experiment: silver atoms in an uneven magnet take one of two paths. |

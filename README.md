@@ -110,8 +110,8 @@ say. [`examples/`](https://github.com/tinyhumansai/chemlean/blob/main/examples) 
 ## The laws of nature
 
 [`src/lib/`](https://github.com/tinyhumansai/chemlean/blob/main/src/lib) describes the physical world in the language itself, one program for each part of it:
-particles, quantum mechanics, nuclei, atoms, chemistry, matter in bulk, fields, motion, and
-the cosmos. It goes down to the equations themselves:
+particles, quantum mechanics, nuclei, atoms, chemistry, matter in bulk, fields, motion, astronomy,
+and the cosmos. It goes down to the equations themselves:
 it differentiates a field and checks it against Maxwell's equations, or works out the curvature of
 a black hole's spacetime and finds that Einstein's equation holds exactly. It also solves atoms and
 small molecules from their nuclei and electrons alone. Build on it with `use`:
@@ -186,6 +186,22 @@ light = nuclei.waves((H, 1), (H, 1))
 heavy = nuclei.waves((H, 2), (H, 2))
 assert abs(heavy / light - exact("0.7079")) < exact("0.001")
 ```
+
+The same laws reach the sky. A white dwarf is built shell by shell from nothing but electrons that
+refuse to share a state, and comes out as large as the Earth. Light is sent past a black hole until
+it is caught, which gives the size of the shadow in the pictures of 2019 and 2022:
+
+```python
+dead, paths = use("compact_stars"), use("black_hole_paths")
+dwarf = dead.white_dwarf_of(exact("0.573") * use("stars").solar_mass)
+
+assert abs(dwarf.radius / use("orbits").sun.radius - exact("0.0130")) < exact("0.0003")
+assert paths.is_caught(exact("5.19")) and not paths.is_caught(exact("5.20"))
+```
+
+[One experiment](https://github.com/tinyhumansai/chemlean/blob/main/examples/experiments/picture_of_a_black_hole.chem.py)
+draws the black hole itself. Real neutron stars are heavier than this library can explain, since it
+lacks the forces between neutrons, and it says so.
 
 A plain `assert` is a unit test. Every false line is reported:
 
