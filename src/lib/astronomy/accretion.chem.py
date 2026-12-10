@@ -75,19 +75,19 @@ def disc_heat(mass_, fed, inner, distance):
     """
     if not distance > inner:
         raise ChemError("the disc ends there, so it has no heat further in")
-    return sqrt(sqrt(_shone(mass_, fed, inner, distance) / _sigma))
+    return sqrt(sqrt(_shone(mass_, fed, inner, distance / inner) / _sigma))
 
 
-def _shone(mass_, fed, inner, distance):
-    """The power that each side of the disc gives off per area."""
-    left = 1 - _calculus.root(inner / distance)
-    return 3 * _gravity * mass_ * fed / (8 * pi * distance**3) * left
+def _shone(mass_, fed, inner, ratio):
+    """The power that each side of the disc gives off per area, at `ratio` times its inner edge."""
+    left = 1 - _calculus.root(1 / ratio)
+    return 3 * _gravity * mass_ * fed / (8 * pi * inner**3 * ratio**3) * left
 
 
 def hottest(mass_, power, inner):
     """The highest heat of a disc that shines with this power. It is at 49/36 of its inner edge."""
     fed = 2 * power * inner / (_gravity * mass_)
-    return disc_heat(mass_, fed, inner, inner * exact("49/36"))
+    return sqrt(sqrt(_shone(mass_, fed, inner, exact("49/36")) / _sigma))
 
 
 def _last(mass_, turn=0):
@@ -129,7 +129,7 @@ def the_disc_gives_off_half_of_the_energy_of_falling():
     # The same ring from the formula: 2 sides, each 2 pi r dr, with r = inner / x^2.
     x = exact("1/2")
     distance = inner / x**2
-    again = 2 * _shone(mass_, fed, inner, distance) * 2 * pi * distance * 2 * inner / x**3
+    again = 2 * _shone(mass_, fed, inner, 1 / x**2) * 2 * pi * distance * 2 * inner / x**3
     whole = _calculus.integral(ring, exact(0), exact(1))
     return agrees(again / ring(x), 1) and agrees(whole / (_gravity * mass_ * fed / (2 * inner)), 1)
 
@@ -141,9 +141,9 @@ def the_hottest_place_is_just_outside_the_inner_edge():
     def shone(x):
         return _shone(mass_, fed, inner, x)
 
-    peak = inner * exact("49/36")
-    rises = _calculus.slope(shone, inner * exact("1.3"))
-    falls = _calculus.slope(shone, inner * exact("1.4"))
+    peak = exact("49/36")
+    rises = _calculus.slope(shone, exact("1.3"))
+    falls = _calculus.slope(shone, exact("1.4"))
     flat = _calculus.slope(shone, peak)
     nothing = 0 * rises
     return rises > nothing and falls < nothing and agrees(flat / rises, 0)

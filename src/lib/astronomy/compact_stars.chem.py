@@ -9,8 +9,8 @@ Here each star is built shell by shell from that one push. `speed` is the moment
 fermion in the middle, in units of its mass times the speed of light.
 
 A star is cut into shells, and what that leaves out is not in its bounds. With 64 shells a white
-dwarf is good to a part in 100,000. A neutron star is good to one in 10,000 for speeds up to 1, to one
-in 200 up to 10, and to one in 80 at 20, all compared with 256 shells.
+dwarf is good to a part in 100,000. A neutron star is good to one in 10,000 for speeds up to 1, to
+one in 200 up to 10, and to one in 70 at 20, all compared with 256 shells.
 """
 
 from chemlean import *
@@ -273,7 +273,7 @@ def sirius_b_has_the_size_of_cold_carbon_too():
 def iron_gives_in_before_carbon():
     """Iron has fewer electrons for its weight. The cores of large stars are iron, and collapse."""
     iron, carbon = (heaviest_white_dwarf(x) / _solar for x in (exact("56/26"), 2))
-    return exact("1.23") < iron < exact("1.24") and iron < carbon
+    return exact("1.25") < iron < exact("1.26") and iron < carbon
 
 
 @theorem

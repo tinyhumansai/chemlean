@@ -70,8 +70,8 @@ def ball(index):
 
     The index is a whole number or a half, from 0 up to 4.5. At 5 the body would have no surface.
     What cutting it into shells leaves out is not in the bounds. Compared with eight times as many
-    shells, the radius and mass are good to a part in 100,000. Only the mass for 1/2 is worse, at one
-    in 13,000.
+    shells, the radius and mass are good to a part in 100,000. Only the mass for 1/2 is worse, at
+    one in 13,000.
     """
     index = exact(index)
     if not (0 <= index < 5 and (2 * index).denominator == 1):
