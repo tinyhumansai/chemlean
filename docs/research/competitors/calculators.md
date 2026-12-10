@@ -35,13 +35,16 @@ and everything else may be wrong. Psi4
 PySCF measures
 [how far it is from settled](https://github.com/pyscf/pyscf/blob/fa7a19080e779dd9f0a6d9e325211e094861738d/pyscf/scf/hf.py#L1216).
 
-**Chemlean does this in one place only.** `coupled_clusters` raises an error when its equations are not solved. `Molecule` in
-[`molecular_orbitals`](../../../src/lib/chemistry/molecular_orbitals.chem.py) runs a set number of rounds and answers.
-We measured on 2026-12-10 how far its equation is from being met at the end. The molecules that the library uses
-settle well: the largest remainder is about 0.0001. Others do not. For carbon monoxide with its atoms 5 bohr apart, the remainder is 0.51 after 60 rounds, and still
-0.51 after 400. Two nitrogen atoms 8 bohr apart come out at −106.36 hartree, and two single atoms at −107.44, so the
-search had found a poor state. These energies are true upper bounds, but nothing warns the reader. The fix is to raise
-an error, as Psi4 does.
+**Chemlean now raises an error too.** Until December 2026 only `coupled_clusters` did. `Molecule` in
+[`molecular_orbitals`](../../../src/lib/chemistry/molecular_orbitals.chem.py) ran 60 rounds and answered.
+For carbon monoxide with its atoms 5 bohr apart, the search flips between two clouds for good, and the answer was about
+8 hartree too high. Now it stops with an error after 200 rounds, and so do the searches in `many_electrons` and
+`electron_correlation`. One molecule of the library had not settled either: OH, with its bond stretched by a third,
+needs 95 rounds. Its energy was off by a millionth of a hartree, which changes none of the claims.
+
+An error does not catch everything. Two nitrogen atoms 8 bohr apart settle at −106.36 hartree, and two single atoms at
+−107.44. Electrons that are forced into pairs cannot describe a torn bond. With six electrons left alone, the same two
+atoms come out at −107.44.
 
 ## Hold one thing in several forms
 
@@ -101,7 +104,7 @@ In order of value for a judge. Size is our guess: S is days, M is weeks.
 
 | Take | From | Size |
 | --- | --- | --- |
-| Raise an error when a search for electrons does not settle | Psi4 | S |
+| Raise an error when a search for electrons does not settle (done) | Psi4 | S |
 | Compare whole values between two routes, zero included | Stim, Cirq, PennyLane | M |
 | Name what a world must keep, and stop when it drifts | against QuTiP | M |
 | Matrices that remember their parts, by name | QuTiP, ITensor | M |

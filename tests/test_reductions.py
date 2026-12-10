@@ -277,7 +277,7 @@ def test_the_spacing_of_the_lengths_hardly_changes_a_bond() -> None:
 def test_an_angle_is_refused_where_lone_pairs_are_crowded_or_nothing_is_known() -> None:
     angles = use("bond_angles").bond_angle
     for case in ((N, (H, (O, 2))), (N, (H, H), -1), (S, (H, H)), (O, (H, H, H, H), 2)):
-        with pytest.raises(ChemError, match="no lone pair is by a double bond"):
+        with pytest.raises(ChemError, match="no lone pair near a double bond"):
             angles(*case)
     with pytest.raises(ChemError, match="C cannot have 2 bonds and 0 unpaired electrons"):
         angles(C, (H, H))
