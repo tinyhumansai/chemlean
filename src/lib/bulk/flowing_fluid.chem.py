@@ -103,7 +103,9 @@ def fluid(
         for i in range(columns)
     ]
     # Cosines and sines are off by a little, so one side may miss the other by that much.
-    tiny = _Decimal("1e-20") * (1 + max(abs(a) for part in (along, up) for row in part for a in row))
+    tiny = _Decimal("1e-20") * (
+        1 + max(abs(a) for part in (along, up) for row in part for a in row)
+    )
     for start, end, wall in (
         (along[0], along[-1], walls[0]),
         ([row[0] for row in up], [row[-1] for row in up], walls[1]),
@@ -111,7 +113,9 @@ def fluid(
         if any(abs(a - b) > tiny for a, b in zip(start, end, strict=True)):
             raise ChemError("the swirl must be the same on opposite sides of the fluid")
         if wall and any(abs(a) > tiny for a in start):
-            raise ChemError("the swirl must not change along a wall, or fluid would pass through it")
+            raise ChemError(
+                "the swirl must not change along a wall, or fluid would pass through it"
+            )
     if walls[0]:
         along[0] = [_NONE] * rows
     if walls[1]:
@@ -241,9 +245,7 @@ def _changes(here):
         p, before = pressure[i], pressure[i - 1]
         if not (closed_x and i == 0):
             du[i] = [a - (b - c) for a, b, c in zip(du[i], p, before, strict=True)]
-        dv[i] = [
-            a if closed_y and j == 0 else a - (p[j] - p[j - 1]) for j, a in enumerate(dv[i])
-        ]
+        dv[i] = [a if closed_y and j == 0 else a - (p[j] - p[j - 1]) for j, a in enumerate(dv[i])]
     found = Grid(du, dv, _GAIN)
     _check_piles(found)
     return found
@@ -252,7 +254,9 @@ def _changes(here):
 def _check_piles(grid):
     """Do not trust the pressure: add up again what enters and leaves each cell."""
     largest = max(abs(a) for part in (grid.along, grid.up) for row in part for a in row)
-    if any(abs(a) > largest * _Decimal("1e-18") for row in _piles(grid.along, grid.up) for a in row):
+    if any(
+        abs(a) > largest * _Decimal("1e-18") for row in _piles(grid.along, grid.up) for a in row
+    ):
         raise ChemError("the pressure does not keep the fluid from piling up")
 
 
@@ -331,3 +335,186 @@ def mean_speed(here):
     """The speed along x, on average over the whole fluid."""
     numbers = [a for row in here.flow.along for a in row]
     return exact(str(sum(numbers) / len(numbers))) * _SPEED
+
+
+def _push_between_plates(gap, drop, density, viscosity):
+    """Push still fluid between two plates, cell by cell, until its speed stops growing."""
+    size = gap / 12
+    here = fluid((1, 12), size, density, viscosity, walls=(False, True), push=(drop, 0 * drop))
+    # Friction needs about this long to cross the gap, and a tick that is fine enough for it.
+    across = _simulation.middle(density * gap**2 / viscosity)
+    now = world(across / 500).add("water", here).let(flows)
+    before = 0 * _SPEED
+    while True:
+        now = now.after(across / 10)
+        speed = mean_speed(now.water)
+        if speed - before < speed / 10_000:
+            return speed
+        before = speed
+
+
+def _smooth(gap, drop, density, viscosity):
+    """The flow stays smooth: a Reynolds number below 1000, from the mean speed and the gap."""
+    speed = drop * gap**2 / (12 * viscosity)
+    return _fluids.reynolds(density, speed, gap, viscosity) < 1000
+
+
+_water = (_fluids.water_density, _fluids.water_viscosity)
+_honey = (quantity("1400 kg/m^3"), quantity("10 Pa s"))
+
+
+@reduction(
+    of=_push_between_plates,
+    when=_smooth,
+    tried=[
+        (quantity("1 mm"), quantity("100 Pa/m"), *_water),
+        (quantity("0.1 mm"), quantity("5 kPa/m"), *_water),
+        (quantity("2 cm"), quantity("10 kPa/m"), *_honey),
+    ],
+    within=exact("0.01"),
+)
+def flow_between_plates(gap, drop, density, viscosity):
+    """The mean speed between two still plates, when pressure drops evenly along them.
+
+    Twice the gap lets the fluid flow four times as fast. Its density makes no difference in the end,
+    and only sets how long it takes to get there.
+    """
+    return drop * gap**2 / (12 * viscosity)
+
+
+@theorem
+def a_fast_flow_between_plates_is_refused():
+    """Two centimetres of water would be turbulent, and the formula would be far too high."""
+    return not flow_between_plates.applies(quantity("2 cm"), quantity("100 Pa/m"), *_water)
+
+
+_thick = (quantity("1 kg/m^3"), quantity("0.1 Pa s"))
+
+
+def _whirls(count):
+    """Whirls that fill a square, turning left and right in turns, in a world that ticks slowly."""
+    side = 2 * pi * _METRE
+
+    def swirl(x, y):
+        return -cos(x / _METRE) * cos(y / _METRE) * _SPEED * _METRE
+
+    return (
+        world(quantity("100 ms"))
+        .add("sea", fluid((count, count), side / count, *_thick, swirl=swirl))
+        .let(flows)
+    )
+
+
+def _too_fast(count, time):
+    """How much more speed is left in the whirls than in those of Taylor and Green."""
+    start = _whirls(count)
+    left = start.after(time).sea.flow.fastest / start.sea.flow.fastest
+    return left / exp(-2 * exact("0.1") * time / quantity("1 s")) - 1
+
+
+@theorem
+def whirls_die_away_as_taylor_and_green_said():
+    """Their flow obeys the equations of `viscous_flow`. The cells know nothing of it, come within
+    0.6%, and with half the size four times closer.
+    """
+    calculus, friction = use("calculus"), exact("0.1")
+
+    def known(t, x, y, z):
+        left = calculus.exponential(-2 * friction * t)
+        u, v = calculus.cosine(x) * calculus.sine(y), -calculus.sine(x) * calculus.cosine(y)
+        p = -(calculus.cosine(2 * x) + calculus.cosine(2 * y)) * left**2 / 4
+        return p, u * left, v * left, 0
+
+    event = (quantity("2 s") / quantity("1 s"), exact("1/3"), exact("1/4"), 1)
+    coarse, fine = (_too_fast(count, quantity("2 s")) for count in (8, 16))
+    return (
+        _viscous.navier_stokes(_viscous.Flow(known, friction, event))
+        and 0 < fine < exact("0.006")
+        and exact("3.5") < coarse / fine < exact("4.5")
+    )
+
+
+def _gaps_in_a_box(count):
+    """How far a box of fluid under a sliding lid is from the numbers of Ghia, Ghia, and Shin.
+
+    They are speeds along the line up through the middle, as a share of that of the lid, for a
+    Reynolds number of 100 (J. Comput. Phys. 48, 387, 1982, table I). They used 129 cells each way.
+    """
+    known = {
+        "0.9531": "0.68717",
+        "0.8516": "0.23151",
+        "0.7344": "0.00332",
+        "0.6172": "-0.13641",
+        "0.5000": "-0.20581",
+        "0.4531": "-0.21090",
+        "0.2813": "-0.15662",
+        "0.1719": "-0.10150",
+        "0.1016": "-0.06434",
+        "0.0547": "-0.03717",
+    }
+    thick = (quantity("100 kg/m^3"), quantity("1 Pa s"))
+    box = fluid((count, count), _METRE / count, *thick, walls=(True, True), slide=_SPEED)
+    last = world(quantity("50 ms")).add("box", box).let(flows).after(quantity("12 s")).box
+    gaps = [
+        abs(speed_at(last, (_METRE / 2, exact(height) * _METRE))[0] / _SPEED - exact(speed))
+        for height, speed in known.items()
+    ]
+    return max(gaps), sum(gaps) / len(gaps), last
+
+
+_worst_coarse, _mean_coarse, _ = _gaps_in_a_box(8)
+_worst, _mean, _box = _gaps_in_a_box(12)
+
+
+@theorem
+def a_lid_drags_the_fluid_around_as_others_found():
+    """No formula is known here. Cells of a twelfth are off by at most 4% of the lid's speed."""
+    return _worst < exact("0.04") and _worst < _worst_coarse
+
+
+@theorem
+def finer_cells_come_closer_to_what_others_found():
+    """The error goes as the square of the size, so from 8 cells to 12 it should halve."""
+    return exact("1.7") < _mean_coarse / _mean < exact("2.8")
+
+
+@theorem
+def nothing_piles_up_after_many_ticks():
+    flow = _box.flow
+    return all(
+        abs(exact(str(a))) < exact("1e-18") for row in _piles(flow.along, flow.up) for a in row
+    )
+
+
+@theorem
+def fluid_sticks_to_the_walls():
+    at_floor = speed_at(_box, (_METRE / 3, 0 * _METRE))
+    at_lid = speed_at(_box, (_METRE / 3, _METRE))
+    return (
+        abs(at_floor[0]) < _SPEED / 10**20
+        and abs(at_lid[0] - _SPEED) < _SPEED / 10**20
+        and at_floor[1] == at_lid[1] == 0 * _SPEED
+    )
+
+
+@theorem
+def still_fluid_stays_still():
+    """Even if it is pushed, as by its weight, as long as a wall is in the way."""
+    weight = quantity("-9.8 N/m^3")
+    pool = fluid((4, 4), _METRE, *_thick, walls=(True, True), push=(0 * weight, weight))
+    later = world().add("pool", pool).let(flows).after(quantity("20 ms")).pool
+    return later.flow.fastest < _SPEED / 10**20
+
+
+@theorem
+def a_tick_that_is_too_long_is_refused():
+    """Both when friction is too quick for it, and when the fluid crosses a cell."""
+    thick = fluid((4, 4), quantity("1 cm"), quantity("1 kg/m^3"), quantity("1 Pa s"))
+    quick = _whirls(8).sea
+    refused = 0
+    for here, tick in ((thick, quantity("1 ms")), (quick, quantity("1 s"))):
+        try:
+            world(tick).add("sea", here).let(flows).after(tick)
+        except ChemError:
+            refused += 1
+    return refused == 2 and longest_tick(thick) > quantity("10 us")
