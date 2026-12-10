@@ -155,7 +155,7 @@ def _sensible(barrier_b, barrier_c, energy_b, energy_c, temperature, time):
 
 
 def kinetic_lasts(barrier_b, barrier_c, energy_b, energy_c, temperature):
-    """How long the ratio of kinetic control lasts: a twenty-fifth of the life of the faster way back.
+    """How long kinetic control lasts: a twenty-fifth of the life of the faster way back.
 
     After that the products start to return, and the ratio drifts towards the one of their energies.
     """
@@ -183,7 +183,8 @@ def settles_after(barrier_b, barrier_c, energy_b, energy_c, temperature):
 
 
 def _before_they_turn_back(barrier_b, barrier_c, energy_b, energy_c, temperature, time):
-    """Time is above zero, under a twenty-fifth of the life of the faster way back, at least a millionth of the start has gone to each product, and the raw run takes at most 20,000 steps.
+    """Time is above zero, under a twenty-fifth of the life of the faster way back, at least a
+    millionth of the start has gone to each product, and the raw run takes at most 20,000 steps.
 
     Each way back must be a climb. Shorter times, which the raw run cannot count, and cases that
     need more steps than that were never compared.
@@ -197,7 +198,8 @@ def _before_they_turn_back(barrier_b, barrier_c, energy_b, energy_c, temperature
 
 
 def _after_they_settle(barrier_b, barrier_c, energy_b, energy_c, temperature, time):
-    """Time is above zero, over twenty lives of the slowest of the four rates, and the raw run takes at most 20,000 steps.
+    """Time is above zero, over twenty lives of the slowest of the four rates, and the raw run
+    takes at most 20,000 steps.
 
     Each way back must be a climb. Cases that need more steps than that were never compared.
     """
@@ -229,7 +231,7 @@ def kinetic_ratio(barrier_b, barrier_c, energy_b, energy_c, temperature, time):
     """The ratio of B to C is exp(gap / RT) for the gap between the tops of their barriers.
 
     Two ways from one start run side by side, and each takes molecules at its own rate constant.
-    This holds only while few molecules have come back, which is under a twentieth of the life
+    This holds only while few molecules have come back, which is under a twenty-fifth of the life
     of the faster way back. At that edge the formula is 2 to 4.2% off over the cases tried, so
     `within` is 5%. The steps are a quarter of the fastest life, and the answer stays the same to
     1e-5 when they are halved (the bounds do not cover the steps). The energies of the products
@@ -271,7 +273,7 @@ def _swap_rates(first_barrier, second_barrier, difference, swap_barrier, tempera
 
 
 def _swap_plan(first_barrier, second_barrier, difference, swap_barrier, temperature):
-    """The four rates in units of the fastest, how long the run lasts in those units, and its steps."""
+    """The four rates in units of the fastest, how long the run lasts in those, and its steps."""
     rates = _swap_rates(first_barrier, second_barrier, difference, swap_barrier, temperature)
     fastest = max(_simulation.middle(r) for r in rates)
     kf, kg, to_g, to_f = (_simulation.middle(r / fastest).value for r in rates)
@@ -307,9 +309,11 @@ def _let_two_forms_swap(
 
 
 def _swap_fast(first_barrier, second_barrier, difference, swap_barrier, share, temperature):
-    """The temperature is above zero, each form swaps out 100 times as fast as it reacts, and the raw run takes at most 20,000 steps.
+    """The temperature is above zero, each form swaps out 100 times as fast as it reacts, and the
+    raw run takes at most 20,000 steps.
 
-    The swap must climb from each form, and `share` is from 0 to 1. Cases that need more steps than that were never compared.
+    The swap must climb from each form, and `share` is from 0 to 1. Cases that need more steps than
+    that were never compared.
     """
     if not (temperature > 0 * temperature and first_barrier > 0 * first_barrier):
         return False
