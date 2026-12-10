@@ -394,7 +394,7 @@ CHANGELOG][inchicl], [wwPDB extended IDs][pdbid], [RCSB MMTF to BCIF][mmtfend].
 
 Papers (DOIs checked against Crossref unless noted):
 
-- Weininger D. 1988, SMILES 1. [10.1021/ci00057a005][smiles]. Weininger D. et al. 1989, SMILES 2.
+- Weininger D. 1988, SMILES 1 [10.1021/ci00057a005][smiles]; 1989, SMILES 2
   [10.1021/ci00062a008][canon]
 - O'Boyle N. 2012, Universal SMILES. [10.1186/1758-2946-4-22][usmiles]
 - Schneider N., Sayle R., Landrum G. 2015, canonicalization. [10.1021/acs.jcim.5b00543][schn]
@@ -455,7 +455,6 @@ Repositories: [RDKit][rdkit], [Open Babel][obabel], [CDK][cdk], [InChI][inchigh]
 [gbig]: https://doi.org/10.1039/d3dd00147d
 [curly]: https://doi.org/10.1186/1758-2946-3-1
 [helm]: https://doi.org/10.1021/ci3001925
-[helmspec]: https://pistoiaalliance.atlassian.net/wiki/spaces/PUB/pages/13795362/HELM%2BNotation
 [helmparser]: https://github.com/PistoiaHELM/HELMNotationParser
 [opsin]: https://doi.org/10.1021/ci100384d
 [wln]: https://doi.org/10.1186/s13321-024-00831-2
