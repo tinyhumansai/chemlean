@@ -272,7 +272,7 @@ def debye_hueckel(gamma, ionic_strength, z_plus, z_minus):
 
     Approximate: to 2%, for salts of one charge on each ion up to 0.006 mol/kg, and for salts with
     a charge of two on one ion up to 0.003 mol/kg (CRC Handbook data for 1:1, 2:1 and 1:2 salts
-    differ from it by under 1.5% there). The error grows with the charges and the strength: at
+    differ from it by at most 1.5% there). The error grows with the charges and the strength: at
     0.01 mol/kg it is 1.5% for sodium chloride and 2.2% for hydroiodic acid, and the law reads 11%
     low for sodium chloride at 0.1 mol/kg. Salts with a charge of two on both ions were not checked.
     """
@@ -335,15 +335,21 @@ def freezing_constants_follow_from_the_heat_of_fusion():
 
 @theorem
 def seawater_freezes_a_tenth_less_than_ideal():
-    """Counting every ion (1.160581 mol/kg, IAPWS 2008, table 1) gives a drop of 2.12 K.
+    """Counting every dissolved particle gives a drop of 2.12 K.
 
-    Measured: 1.922 K at practical salinity 35 (UNESCO technical paper 44, 1983, p. 29). Ions pull
+    The count is 1.160581 mol/kg for seawater of practical salinity 35 (IAPWS R13-08, 2008). That is
+    its Reference Composition, whose sea salt weighs 31.404 g/mol on average, counted as ions and
+    the two neutral molecules B(OH)3 and CO2, with no ion pairs. It is a stoichiometric count, not a
+    measurement.
+
+    Measured: 1.922 K at practical salinity 35, UNESCO technical paper 44, 1983, p. 29, which
+    is Millero's fit to the measurements of Doherty and Kester (1974), good to 3 mK. Ions pull
     on one another, and the ionic strength is at least half the molality, far above the range of
     the Debye-Hueckel law.
     """
     molal = quantity("1.160581 mol/kg")
     ideal = freezing_drop.raw(water, molal)
-    drop = measured("1922(1)e-3 K", "UNESCO technical paper 44, 1983, p. 29")
+    drop = measured("1922(3)e-3 K", "UNESCO technical paper 44, 1983, p. 29 (Millero's fit)")
     return (
         exact("1.05") * drop < ideal < exact("1.15") * drop
         and not freezing_drop.applies(water, molal)
@@ -360,10 +366,15 @@ def _sugar(grams_per_100g, atmospheres):
 
 @theorem
 def sugar_water_follows_van_t_hoff_when_dilute_and_then_departs():
-    """Measured at 0 C by Berkeley and Hartley, Proc. R. Soc. A 92, 477 (1916), table III.
+    """Measured by Berkeley and Hartley, Proc. R. Soc. A 92, 477 (1916), table III.
 
-    The apparatus was kept in ice. Sucrose is 3.39 to 34 g per 100 g of water. The ideal pressure
-    is 0.4% low at the first point and 10% low at the last,
+    Sucrose is 3.39 to 34 g per 100 g of water, and the pressures are in atmospheres. The 1916
+    paper does not say 0 C beside that table. It gives the densities of its solutions at 0 C and
+    sets up its later experiments in ice, and Berkeley, Hartley and Burton, Phil. Trans. A 218, 295
+    (1919), table XIII, list these same direct pressures as the ones at 0 C. So 0 C is taken from
+    those papers. Van 't Hoff's pressure is 0.4% below the measured one at the first point
+    and 10% below at the last. The molar volume of water that the count uses is the one at 25 C,
+    0.3% from that at 0 C, much less than the 3% that the reduction is held to.
     """
     cold = quantity("273.15 K")
     pairs = [
