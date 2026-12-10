@@ -421,9 +421,6 @@ def things_that_make_no_sense_are_refused():
         and _refused(lambda: hydride_affinity("n-propyl"), "no parent molecule")
         and _refused(lambda: end_with_more_hydrogens(-1, 2), "whole numbers from 0 up")
         and _refused(lambda: end_with_more_hydrogens("two", 1), "whole numbers from 0 up")
-        and not inverted_share.applies(0)
-        and not inverted_share.applies(-2)
-        and not inverted_share.applies(exact("5/2"))
     )
 
 
@@ -496,7 +493,7 @@ def a_cation_that_waits_in_a_pair_gives_a_little_more_inversion_than_half():
         and all(share < exact("0.56") for share in shares)
         and not agrees(shares[0], inverted_share(2), within=exact("0.01"))
         and inverted_share.applies(2)
-        and not inverted_share.applies(1)
+        and not any(inverted_share.applies(r) for r in (0, 1, -2, 4, exact("5/2")))
     )
 
 
