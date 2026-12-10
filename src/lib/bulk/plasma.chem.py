@@ -93,8 +93,8 @@ def _many_in_the_sphere(potential, charge_, distance, density, temperature, ion_
     if not _above_zero(density, temperature, ion_temperature, distance):
         return False
     reach = shielding_length(density, temperature, ion_temperature)
-    cold = min(temperature, ion_temperature)
-    return 4 * pi / 3 * density * reach**3 >= 10 and abs(potential) * _e < _k * cold
+    cold = min(middle(temperature), middle(ion_temperature))
+    return 4 * pi / 3 * density * reach**3 >= 10 and abs(middle(potential)) * _e < _k * cold
 
 
 @law(when=_many_in_the_sphere)
