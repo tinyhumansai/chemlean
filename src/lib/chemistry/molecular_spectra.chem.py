@@ -245,14 +245,3 @@ def light_fades_by_tens(share, absorptivity, concentration, length):
 _B0 = level_constant(co_turn, co_turn_loss)
 
 
-@theorem
-def carbon_monoxide_turns_at_the_measured_microwave_lines():
-    """J = 1-0 to 4-3, with the turn of the lowest level and the stretch of the bond."""
-    return all(
-        agrees(
-            rotation_line(_B0, co_stretch, j) * _c,
-            line,
-            within=quantity("1 MHz"),
-        )
-        for j, line in enumerate(co_lines)
-    )

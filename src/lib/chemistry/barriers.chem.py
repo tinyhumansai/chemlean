@@ -481,7 +481,7 @@ def _one_is_far_slower(first, second, third):
     tried=[
         (quantity("1 s^-1"), quantity("100 s^-1"), quantity("100 s^-1")),
         (quantity("300 s^-1"), quantity("2 s^-1"), quantity("300 s^-1")),
-        (quantity("200 s^-1"), quantity("300 s^-1"), quantity("3 s^-1")),
+        (quantity("400 s^-1"), quantity("300 s^-1"), quantity("3 s^-1")),
     ],
     within=exact("0.05"),
     when=_one_is_far_slower,
