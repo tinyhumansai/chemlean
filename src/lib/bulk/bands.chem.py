@@ -436,3 +436,130 @@ def odd_cells_conduct_and_even_cells_insulate():
         and chain_conducts(2, near, near)
         and not counting.applies(2, near, near, True)
     )
+
+
+@theorem
+def silicon_has_about_ten_billion_carriers_per_cubic_centimetre():
+    """Altermatt et al. (2003) measured 9.65e9 at 300 K, as printed by PVEducation, and the Ioffe
+    archive gives 1e10. Masses 0.98 and 0.19 for six valleys, and 0.81 for holes, are its too; its
+    1.18 for counting states does not follow from them, and 1.08 does. With the filling level
+    mid-gap, `solids` gives the same filling of the lowest band states.
+
+    Approximate: the model is 15% low.
+    """
+    found, model, gap = (
+        measured("9.65(12)e9 cm^-3", _PV),
+        _silicon_density(_room),
+        silicon_gap(_room),
+    )
+    nc, nv = _silicon_states(_room)
+    return (
+        abs(gap - quantity("1.12 eV")) < quantity("0.01 eV")
+        and abs(model / found - 1) < exact("0.2")
+        and abs(2 * model / found - 1) > exact("0.2")
+        and abs(valley_mass(6, _ml, _mt) - exact("1.08")) < exact("0.01")
+        and abs(3 / (1 / _ml + 2 / _mt) - exact("0.26")) < exact("0.005")
+        and abs(model / (sqrt(nc * nv) * _solids.carriers(gap, _room)) - 1) < exact("1e-8")
+    )
+
+
+@theorem
+def carriers_rise_with_temperature_as_fitted_to_measurements_from_250_to_340_kelvin():
+    """Misiakos and Tsamakis (1993) fitted measurements from 78 to 340 K with
+    5.29e19 (T/300)^2.54 e^(-6726/T) cm^-3, as printed by PVEducation. The 1% uncertainty of the
+    prefactor is my reading of 'within experimental error', not theirs.
+
+    Approximate: the steepness is 7% off, and the size 18% low at 340 K.
+    """
+
+    def shape(t):
+        return exp(exact("2.54") * log(t / _room) - 6726 * quantity("1 K") / t)
+
+    cold, hot = quantity("250 K"), quantity("340 K")
+    scale = measured("5.29(5)e19 cm^-3", _PV)
+    steepness = _silicon_density(hot) / _silicon_density(cold) * shape(cold) / shape(hot)
+    return abs(steepness - 1) < exact("0.1") and all(
+        abs(_silicon_density(t) / (scale * shape(t)) - 1) < exact("0.25") for t in (cold, hot)
+    )
+
+
+@theorem
+def doping_sets_one_carrier_and_the_mass_action_law_the_other():
+    ni, states = _silicon_density(_room), _silicon_states(_room)[1]
+    donors, acceptors, heavy = (
+        quantity("1e16 cm^-3"),
+        quantity("1e17 cm^-3"),
+        quantity("1e20 cm^-3"),
+    )
+    electrons = doped_electrons(donors, 0 * donors, ni)
+    return (
+        abs(electrons / donors - 1) < exact("1e-9")
+        and mass_action(electrons, ni**2 / electrons, ni, states)
+        and ni**2 / electrons < ni / 1000
+        and doped_electrons(donors, acceptors, ni) < ni / 1000
+        and not mass_action(electrons, ni, ni, states)
+        and not mass_action.applies(heavy, ni**2 / heavy, ni, states)
+    )
+
+
+@theorem
+def the_step_across_a_silicon_junction_is_below_the_gap():
+    ni, (nc, nv), gap = _silicon_density(_room), _silicon_states(_room), silicon_gap(_room)
+    step = junction_step.raw(_room, _P, _N, nc, nv, gap)
+    return (
+        junction_voltage(step, _room, _P, _N, ni, nv)
+        and not junction_voltage(gap / _e, _room, _P, _N, ni, nv)
+        and not junction_voltage.applies(step, _room, 1000 * _P, _N, ni, nv)
+        and not junction_voltage.applies(step, _room, _N / 100000, _N, ni, nv)
+        and quantity("0.6 V") < step < gap / _e
+        and junction_step.applies(_room, _P, _N, nc, nv, gap)
+        and not junction_step.applies(_room, _N / 1000000, _N, nc, nv, gap)
+        and alternating_gap.applies(2 * _hop, _hop)
+        and not alternating_gap.applies(_hop, _hop)
+        and band_states.applies(_electron.mass, _room)
+        and not band_states.applies(_electron.mass, quantity("1 K"))
+    )
+
+
+@theorem
+def a_diode_passes_ten_times_the_current_for_each_59_millivolts():
+    """The thermal voltage is 25.852 mV at 300 K (Wikipedia, Shockley diode equation)."""
+    saturation, built_in, low = quantity("1 pA"), quantity("0.7 V"), quantity("0.45 V")
+    vt = thermal_voltage(_room)
+
+    def current(volts):
+        return saturation * (exp(volts / vt) - 1)
+
+    return (
+        abs(vt - quantity("25.852 mV")) < quantity("0.001 mV")
+        and shockley(current(low), saturation, low, _room, built_in)
+        and abs(current(low + vt * log(10)) / current(low) - 10) < exact("1e-6")
+        and abs(current(quantity("-0.3 V")) + saturation) < saturation / 1000
+        and not shockley(low / quantity("500 ohm"), saturation, low, _room, built_in)
+        and not shockley.applies(
+            current((3 * built_in / 2)), saturation, (3 * built_in / 2), _room, built_in
+        )
+    )
+
+
+@theorem
+def a_silicon_diode_loses_about_2_millivolts_per_kelvin_at_a_steady_current():
+    """Wikipedia, Diode: 'typically -2 mV/°C for silicon diodes'. The saturation current is taken
+    to follow n_i², which leaves out how mobility and lifetime change.
+
+    Approximate: within 0.3 mV/K, for 0.6 V to 0.7 V at 300 K.
+    """
+    current = quantity("1 mA")
+
+    def at(t, room):
+        return forward_voltage(
+            current, room * (_silicon_density(t) / _silicon_density(_room)) ** 2, t
+        )
+
+    def slope(volts):
+        room = current / (exp(quantity(volts) / thermal_voltage(_room)) - 1)
+        return (at(quantity("305 K"), room) - at(quantity("295 K"), room)) / quantity("10 K")
+
+    return all(
+        abs(slope(v) + quantity("2 mV/K")) < quantity("0.3 mV/K") for v in ("0.6 V", "0.7 V")
+    )
