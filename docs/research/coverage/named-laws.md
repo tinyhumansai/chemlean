@@ -5,7 +5,7 @@
 
 Wikipedia lists scientific laws
 [named after people](https://en.wikipedia.org/wiki/List_of_scientific_laws_named_after_people). Of
-these, 101 entries are about physics or chemistry: **42 are covered, 13 in part, and 46 not at all**.
+these, 101 entries are about physics or chemistry: **44 are covered, 13 in part, and 44 not at all**.
 
 The list is a yardstick that nobody here chose, and not a fair one. It leaves out laws without a
 name on them, and counts Bernoulli and Umov alike. Left out of the count are mathematics, computing,
@@ -43,6 +43,7 @@ The program named holds the law or a theorem that shows it.
 | Hubble's law | `expansion` |
 | Hund's rules | `many_electrons` |
 | Kepler's laws | `orbits` |
+| Lagrangian points | `tides` |
 | Lenz's law | `electromagnetism` |
 | MSW effect | `neutrino_oscillation` |
 | Nernst equation | `electrochemistry` |
@@ -52,6 +53,7 @@ The program named holds the law or a theorem that shows it.
 | Pauli exclusion principle | `identical_particles` |
 | Planck's law | `statistical_mechanics` |
 | Poiseuille's law | `viscous_flow` |
+| Saha equation | `starlight` |
 | Schrödinger equation | `schrodinger` |
 | Snell's law | `optics` |
 | Stefan-Boltzmann law | `statistical_mechanics` |
@@ -105,7 +107,6 @@ The program named holds the law or a theorem that shows it.
 - Jurin's law
 - Kasha's rule
 - Kopp's law
-- Lagrangian points
 - Lambert's cosine law
 - Lamm equation
 - Langmuir equation
@@ -116,7 +117,6 @@ The program named holds the law or a theorem that shows it.
 - Mitscherlich's law
 - Raman scattering
 - Raoult's law
-- Saha equation
 - Seebeck effect
 - Sérsic's law
 - Sokolov-Ternov effect

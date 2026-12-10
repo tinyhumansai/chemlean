@@ -28,6 +28,7 @@ program and fails if that comment is out of date.
 | [`falling_light.chem.py`](falling_light.chem.py) | Light that falls down a tower gains energy (Pound and Rebka, 1960). |
 | [`first_exoplanet.chem.py`](first_exoplanet.chem.py) | The first planet found around a star like the Sun: 51 Pegasi b (Mayor and Queloz, 1995). |
 | [`franck_hertz.chem.py`](franck_hertz.chem.py) | Atoms take energy in lumps, even from electrons (Franck and Hertz, 1914). |
+| [`galaxies_that_flee.chem.py`](galaxies_that_flee.chem.py) | Galaxies that flee: the further away, the faster (Hubble, 1929). |
 | [`hydrogen_spectrum.chem.py`](hydrogen_spectrum.chem.py) | The colours of glowing hydrogen, from the mass and charge of its electron. |
 | [`mass_and_energy.chem.py`](mass_and_energy.chem.py) | E = mc^2, from the argument of Einstein and from three experiments. |
 | [`michelson_morley.chem.py`](michelson_morley.chem.py) | The search for the wind of the ether, and the most famous nothing in physics. |
@@ -39,6 +40,7 @@ program and fails if that comment is out of date.
 | [`picture_of_a_black_hole.chem.py`](picture_of_a_black_hole.chem.py) | The first pictures of black holes: a ring of light around a shadow (2019 and 2022). |
 | [`radioactive_decay.chem.py`](radioactive_decay.chem.py) | Radioactive decay: every nucleus decides alone, and together they keep time. |
 | [`rutherford_scattering.chem.py`](rutherford_scattering.chem.py) | Alpha particles fired at gold: how Rutherford found the nucleus. |
+| [`star_around_our_black_hole.chem.py`](star_around_our_black_hole.chem.py) | A star that circles the black hole in the middle of our galaxy (2002 to 2020). |
 | [`stern_gerlach.chem.py`](stern_gerlach.chem.py) | The Stern-Gerlach experiment: silver atoms in an uneven magnet take one of two paths. |
 | [`trinity_test.chem.py`](trinity_test.chem.py) | The first atomic bomb, from one neutron to a ball of fire 260 metres wide. |
 | [`tunnelling.chem.py`](tunnelling.chem.py) | Electrons crossing a gap that they do not have the energy to cross. |

@@ -376,7 +376,10 @@ assert 532 < turned < 533
 
 The star 51 Pegasi comes and goes by 59 metres a second, because of a planet that nobody sees.
 [One experiment](https://github.com/tinyhumansai/chemlean/blob/main/examples/experiments/first_exoplanet.chem.py)
-finds it in the numbers of 1995, without being told where to look.
+finds it in the numbers of 1995, without being told where to look. Others follow
+[a star around the black hole in our galaxy](https://github.com/tinyhumansai/chemlean/blob/main/examples/experiments/star_around_our_black_hole.chem.py)
+and [the galaxies of 1929](https://github.com/tinyhumansai/chemlean/blob/main/examples/experiments/galaxies_that_flee.chem.py),
+which showed that the universe grows.
 
 ## Famous experiments
 

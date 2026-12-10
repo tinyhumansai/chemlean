@@ -285,3 +285,62 @@ def test_exoplanets_refuse_what_cannot_be() -> None:
         planets.hidden_share(sun.radius, sun.radius)
     with pytest.raises(ChemError, match="inside the star"):
         planets.chance_to_pass(sun.radius, sun.radius)
+
+
+def test_the_tunnelling_formula_holds_for_cases_that_were_not_tried() -> None:
+    fusion = use("star_fusion")
+    for pair, heat in ((fusion.protons, "5e6 K"), (fusion.heliums, "25e6 K")):
+        assert fusion.tunnelling_rate.gap(pair, quantity(heat)) < exact("0.005")
+
+
+def test_the_strength_of_a_reaction_keeps_its_published_error() -> None:
+    """It is 0.7% for two protons in the Sun, and a measured number carries three times that."""
+    fusion = use("star_fusion")
+    rate = fusion.fusion_rate(fusion.protons, quantity("15.7e6 K"))
+    assert exact("0.020") < rate.error / rate.value < exact("0.023")
+
+
+def test_fusion_refuses_what_cannot_be() -> None:
+    fusion = use("star_fusion")
+    dense, hot = quantity("150 g/cm^3"), quantity("15e6 K")
+    for gas in ((dense, hot, exact(2)), (dense, 0 * hot, exact(1)), (0 * dense, hot, exact(1))):
+        with pytest.raises(ChemError, match="a star needs a density, a temperature"):
+            fusion.power_of_protons(*gas)
+    with pytest.raises(ChemError, match="too dense or too cool"):
+        fusion.helped_by_electrons(fusion.nitrogen, 10**6 * dense, hot, exact("0.7"))
+
+
+def test_starlight_matches_tables() -> None:
+    """Sirius gives 24.74 suns, which is 3.483 magnitudes brighter, worked out by hand."""
+    light, sun = use("starlight"), use("orbits").sun
+    apart = light.magnitudes_apart(exact("24.74") * sun.brightness, sun.brightness)
+    assert abs(apart - exact("3.483")) < exact("0.001")
+    assert light.places.gap(quantity("50000 K")) < exact("1e-6")
+
+
+def test_starlight_refuses_what_cannot_be() -> None:
+    light = use("starlight")
+    with pytest.raises(ChemError, match="both must be above zero"):
+        light.magnitudes_apart(exact(0), exact(1))
+    with pytest.raises(ChemError, match="too crowded"):
+        light.ions_for_each_atom(quantity("13.6 eV"), quantity("5000 K"), quantity("1e28 m^-3"))
+
+
+def test_light_crosses_the_universe_the_same_in_finer_steps() -> None:
+    distances = use("distances")
+    for redshift in (exact("0.1"), exact(2)):
+        rough, fine = (distances.way_of_light(redshift, steps=n) for n in (32, 128))
+        assert close(rough, fine, "0.0001")
+
+
+def test_a_universe_of_matter_is_known_exactly() -> None:
+    """The way is 2 - 2 / sqrt(1 + z), which is 4/3 at a redshift of 8."""
+    assert close(use("distances").way_of_light(exact(8), exact(1), 128), exact(4) / 3, "0.0005")
+
+
+def test_distances_refuse_what_cannot_be() -> None:
+    distances = use("distances")
+    with pytest.raises(ChemError, match="too far away to tell"):
+        distances.distance_from_parallax(exact(0))
+    with pytest.raises(ChemError, match="light that is squeezed"):
+        distances.way_of_light(exact("-0.1"))

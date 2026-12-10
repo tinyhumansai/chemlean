@@ -123,7 +123,8 @@ def the_distances_were_wrong_and_not_the_speeds():
 def the_universe_came_out_younger_than_the_earth():
     """It would be 2.3 billion years old. The Earth is 4.54 billion (Dalrymple, 2001).
 
-    With the slope of today it is 14.5. Both are the age if it had always grown at the same pace. The real one is 13.8 (`expansion`).
+    With the slope of today it is 14.5. Both are the age if it had always grown at the same pace.
+    The real one is 13.8 (`expansion`).
     """
     return then < quantity("2.5e9 yr") < quantity("4.54e9 yr") < now
 

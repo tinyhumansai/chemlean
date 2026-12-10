@@ -66,7 +66,7 @@ entries. This audit asks what is missing. It did not check again that what is th
 | Fluids | Part | `fluids`, `viscous_flow`, `flowing_fluid`, `blast_waves`, `moving_gas` | surfaces and drops, waves, sound, rising warm fluid, lift, flow through sand, turbulence |
 | Solids | Part | `solids`, `superconductivity` | bands from a crystal, waves of atoms, conduction, the Hall effects, semiconductor devices, bending and breaking |
 | Soft matter | Missing | - | polymers, liquid crystals, gels, glasses, foams |
-| Plasma | Missing | - | shielding, plasma waves, which atoms are ionized when hot (Saha), fluids that carry current, fusion in a machine |
+| Plasma | Part | `starlight`, `star_fusion` | shielding, plasma waves, fluids that carry current, fusion in a machine |
 | Stars and galaxies | Part | `stars`, `expansion` | layers of a star, how stars make elements, the brightest a star can be, galaxies that turn too fast, lenses of gravity |
 | The early universe | Missing | a hot glowing gas in `expansion` | the first light nuclei, the pattern of the oldest light, growth of galaxies, inflation |
 | Complex systems | Missing | - | chaos, patterns that form by themselves, networks, oscillators that fall into step |
@@ -195,7 +195,7 @@ writes it.
 | --- | --- |
 | `bands` | levels of a crystal, metals and insulators, junctions and transistors |
 | `waves_of_atoms` | sound in crystals, heat capacity when cold (Debye), expansion |
-| `plasma` | shielding, plasma waves, ionization when hot, fluids that carry current, fusion in a machine |
+| `plasma` | shielding, plasma waves, fluids that carry current, fusion in a machine |
 | `open_systems` | how coherence is lost |
 | `quantum_information` | teleportation, why states cannot be copied |
 | `scattering` | waves that bounce off a force, and the golden rule from the Schrodinger equation |
