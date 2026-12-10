@@ -243,8 +243,7 @@ def lennard_jones(energy, epsilon, sigma, r):
 
     Approximate: the 1/r^12 is chosen for easy sums and has no basis in theory.
     """
-    x = (sigma / r) ** 6
-    return agrees(energy, 4 * epsilon * (x * x - x))
+    return agrees(energy, lennard_jones_energy(epsilon, sigma, r))
 
 
 def lennard_jones_energy(epsilon, sigma, r):
@@ -407,6 +406,7 @@ def lennard_jones_is_lowest_at_the_sixth_root_of_two_sigma():
     return (
         lennard_jones(-eps, eps, sigma, there)
         and lennard_jones(quantity("0 J"), eps, sigma, sigma)
+        and agrees(lennard_jones_energy(eps, sigma, there), -eps)
         and lennard_jones_energy(eps, sigma, there * exact("0.97")) > -eps
         and lennard_jones_energy(eps, sigma, there * exact("1.03")) > -eps
     )
