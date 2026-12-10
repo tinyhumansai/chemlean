@@ -1,14 +1,16 @@
-"""Reactions in which electrons go round a ring all at once: Diels and Alder, and rings that open and close.
+"""Reactions in which electrons go round a ring all at once: Diels and Alder, and rings that
+open and close.
 
 Three arrows in a ring turn butadiene and ethylene into cyclohexene, and the same arrows run
-backwards take it apart. A `mechanism` lists such ways; here the orbitals say which of them go in the
-dark (Woodward and Hoffmann). Along the way to a ring, the p orbitals that overlap make a ring of their
-own. With no sign change round it (Huckel) it is steady with 4n+2 electrons, and with one (Mobius) with
-4n. Steady is worked out from the levels of `conjugation`, not stated. Light swaps the rule. Last, the
-heat of the Diels-Alder reaction and its rates, and where entropy turns it round.
+backwards take it apart. A `mechanism` lists such ways; here the orbitals say which of them go in
+the dark (Woodward and Hoffmann). On the way to a ring, the p orbitals that overlap make a ring of
+their own. With no sign change round it (Huckel) it is steady with 4n+2 electrons, and with one
+(Mobius) with 4n. Steady is worked out from the levels of `conjugation`, not stated, and light
+swaps the rule. Last come the heat and the rates of the Diels-Alder reaction, and where entropy
+turns it round.
 
-Approximate: the rule says which way a ring-closing turns, and whether a concerted ring can form without
-a high barrier. It never says that a reaction does not happen: a forbidden one is slow, and the
+Approximate: the rule says which way a ring closes, and whether a ring of overlaps is steady. It
+never says that a reaction does not happen: a forbidden one has a higher barrier, and the
 measured one below goes by another route. It says nothing of a yield, or of what any flask does.
 """
 
@@ -72,7 +74,7 @@ def _two_plus_two():
 
 
 def closing(count):
-    """A chain of `count` atoms with alternate double bonds joins its ends: butadiene to cyclobutene."""
+    """A chain of alternate double bonds joins its ends: butadiene to cyclobutene."""
     if count < 4 or count % 2:
         raise ChemError(f"a chain that closes has an even number of atoms, at least 4: {count}")
     c = _sites(count)
@@ -113,8 +115,8 @@ def three_arrows_make_cyclohexene_and_the_same_arrows_backwards_unmake_it():
 
 
 @theorem
-def cyclopentadiene_adds_to_itself_and_ethylene_does_not_close_on_nothing():
-    """Two cyclopentadienes give dicyclopentadiene (its bonds, not endo or exo); one alone gives nothing."""
+def cyclopentadiene_adds_to_itself_and_ethylene_alone_does_not():
+    """Two cyclopentadienes give dicyclopentadiene (its bonds, not endo or exo)."""
     (found,) = diels_alder(_cyclopentadiene, _cyclopentadiene)
     return list(found.products.amounts) == [_dicyclopentadiene] and diels_alder(ethylene) == ()
 
@@ -195,7 +197,7 @@ def _ring_of_overlaps(count, electrons, twists):
 
 @law(when=_ring_of_overlaps)
 def huckel_and_mobius(count, electrons, twists):
-    """A ring of p orbitals is steady with 4n+2 electrons if its overlaps keep one sign, and 4n if one flips.
+    """A ring of p orbitals is steady with 4n+2 electrons if its sign holds, 4n if it flips once.
 
     Steady means that the levels the electrons reach are full. The ring here is the one that p
     orbitals make on the way to a new ring, so the levels are those of a flat ring, with every
@@ -237,7 +239,7 @@ def suprafacial_cycloaddition(first, second):
 
 
 def thermal_motion(count, lit=False):
-    """How the two ends of a chain turn to join: with no sign change `disrotatory`, with one `conrotatory`.
+    """How the ends of a chain turn to join: `disrotatory` has no sign change, `conrotatory` one.
 
     Whichever of the two makes a steady ring is the one that goes. If both or neither do, this
     is an error.
@@ -255,7 +257,7 @@ def _chain_that_closes(count, lit=False):
 
 @law(when=_chain_that_closes)
 def electrocyclic_closing(count, lit=False):
-    """A chain of alternating double bonds turns as many pairs as it has: even pairs conrotatory, odd disrotatory.
+    """A chain with an even number of pairs closes conrotatory, and with an odd number disrotatory.
 
     In light it is the other way. Conrotatory is when both ends turn the same way, and
     disrotatory when they turn opposite ways.
@@ -313,7 +315,7 @@ def benzene_is_steady_flat_and_cyclobutadiene_with_a_twist():
 
 @theorem
 def the_rule_holds_for_every_ring_of_up_to_14_atoms_and_is_refused_outside_its_range():
-    """Every even number of electrons up to the atoms, flat or twisted, and not odd ones or too many."""
+    """Every even number of electrons up to the atoms, flat or twisted; odd or too many refused."""
     return (
         all(
             huckel_and_mobius(n, e, t) and light_swaps_the_rule(n, e, t)
@@ -363,7 +365,7 @@ def cycloadditions_of_two_and_four_go_and_two_and_two_do_not():
 
 @theorem
 def each_mechanism_here_is_held_to_the_rule_by_its_own_arrows():
-    """Diels-Alder is steady; two and two is not, except in light or with one twist; closings turn by count."""
+    """Diels-Alder is steady; two and two is not, except in light or with a twist."""
     return (
         allowed_in_the_dark(diels_alder)
         and allowed_in_the_dark(retro_diels_alder)
@@ -396,8 +398,7 @@ def arrows_that_do_not_go_round_a_ring_are_refused():
 
 # Documented facts. OpenStax, Organic Chemistry, sections 30.3 to 30.5, opened:
 # https://openstax.org/books/organic-chemistry/pages/30-3-stereochemistry-of-thermal-electrocyclic-reactions
-# https://openstax.org/books/organic-chemistry/pages/30-4-photochemical-electrocyclic-reactions
-# https://openstax.org/books/organic-chemistry/pages/30-5-cycloaddition-reactions
+# .../30-4-photochemical-electrocyclic-reactions and .../30-5-cycloaddition-reactions
 
 
 def opened_dienes(arrangement, motion):
