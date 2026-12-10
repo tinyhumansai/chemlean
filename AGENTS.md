@@ -31,6 +31,7 @@ src/chemlean/
 ├── evidence.py     # what each claim rests on: measurements, agreement, steps in time, ...
 ├── balls.py        # whole-number arithmetic on those bounds
 ├── amplitudes.py   # complex quantum amplitudes
+├── turns.py        # exact amplitudes, made of turns around a circle
 ├── functions.py    # roots, exponentials, logarithms, and waves
 ├── reductions.py   # formulas that stand in for raw physics, once compared with it
 ├── worlds.py       # things with state, rules for how it changes, and a clock
