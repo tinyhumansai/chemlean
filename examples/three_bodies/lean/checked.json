@@ -2,7 +2,7 @@
  "lean": "leanprover/lean4:v4.37.0-rc1",
  "files": {
   "Leaving.lean": {
-   "fingerprint": "9bb0b47e7c7a4e864ecca448870ab7205d01062a4180f30cfb01be9b9ef586c4",
+   "fingerprint": "0651c6c2aea9511dfc1c85056737053f765502449853106a01d8e25dc60f0a18",
    "theorems": [
     "growth_is_the_change_of_length",
     "change_of_one_over_length",
@@ -20,7 +20,22 @@
     "size_by_pairs",
     "the_size_bends_up",
     "the_size_outgrows_a_parabola",
-    "flies_apart"
+    "flies_apart",
+    "a_curve_of_bounded_speed_arrives",
+    "newton_iff_flow",
+    "pull_is_smooth",
+    "flow_is_smooth",
+    "bodies_apart_go_on",
+    "an_arrow_with_no_time_to_grow_back",
+    "short_times_fast_is_bounded",
+    "the_size_settles",
+    "only_a_collision_ends_the_motion",
+    "only_the_pair_can_end_it",
+    "one_start_has_one_motion",
+    "each_start_has_a_longest_motion",
+    "every_start_has_a_motion",
+    "thrown_out_for_ever",
+    "flies_apart_or_collides"
    ]
   },
   "Together.lean": {
