@@ -187,8 +187,8 @@ code is derived. Coefficients such as 1/2 and 1/4 are exact in the symbolic stag
 **Stopped.** The output is a pile of generated Fortran 77 committed to the repository:
 `src/tce` holds more than 11,000 `.F` files (GitHub tree count, 2026-12-10; a few may be
 hand-written). Changing the generator means regenerating and recommitting. The generator
-(`tce.py`) is in the NWChem tree but is not developed as a product. TAMM is its successor
-([other systems](other-systems.md#tamm)).
+(`tce.py`) is in the NWChem tree but is not developed as a product. PNNL's later tensor
+framework is TAMM ([other systems](other-systems.md#tamm)).
 
 ### SeQuant: exact symbolic algebra that can also run
 

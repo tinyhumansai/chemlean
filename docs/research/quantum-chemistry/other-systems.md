@@ -33,7 +33,7 @@ The public successor, [aces4](https://github.com/UFParLab/aces4), was last pushe
 
 ## TAMM
 
-TAMM, from PNNL, is the C++ successor to the TCE's runtime: an embedded DSL in which tiled
+TAMM, from PNNL, is an embedded C++ DSL in which tiled
 index spaces, tensors and operations are declared, queued on a scheduler, and executed on CPUs,
 GPUs or both ([Mutlu et al. 2023](https://doi.org/10.1063/5.0142433),
 [arXiv:2201.01257](https://arxiv.org/abs/2201.01257)). From the paper's Figure 5:
@@ -46,8 +46,9 @@ sch.allocate(A, B, C)
   .execute();
 ```
 
-It powers the coupled-cluster codes of the NWChemEx project and reached its first tagged
-release, v0.1.0, on 2026-04-12. Unlike TCE it does not derive equations; that is left to a
+Kowalski et al. describe it as infrastructure for NWChemEx's scalable methods
+([2021](https://doi.org/10.1021/acs.chemrev.0c00998), abstract). Its first tagged release,
+v0.1.0, came on 2026-04-12. Unlike TCE it does not derive equations; that is left to a
 symbolic tool upstream.
 
 ## TiledArray and Cyclops
@@ -120,8 +121,9 @@ molecules.
 
 Every commercial and most academic codes read a text file of keywords. Four real examples:
 
-Gaussian 16, from its [input documentation](https://gaussian.com/input/): a route line, a
-title, then charge, multiplicity and coordinates.
+Gaussian 16, from its [input documentation](https://gaussian.com/input/), laid out with the
+blank lines the page describes: a route line, a title, then charge, multiplicity and
+coordinates.
 
 ```text
 # HF/6-31G(d)
@@ -154,8 +156,8 @@ the INCAR file are the main source of errors and false results"
 ([VASP wiki](https://www.vasp.at/wiki/index.php/INCAR)).
 
 Gaussian's rules show the cost of this style: keywords may be shortened "to their shortest
-unique abbreviation within the entire Gaussian 16 system", so adding a keyword can break an
-old abbreviation ([Gaussian input](https://gaussian.com/input/)). Defaults are invisible in
+unique abbreviation within the entire Gaussian 16 system"; by that rule a new keyword can
+make an old abbreviation ambiguous ([Gaussian input](https://gaussian.com/input/)). Defaults are invisible in
 the file. The method is a word, and its meaning depends on the program and version. The
 Chemist paper notes that the field has been moving from these "external DSLs" to embedded
 Python ([Waldrop et al. 2025](https://doi.org/10.1021/acs.jpca.5c02993)).
