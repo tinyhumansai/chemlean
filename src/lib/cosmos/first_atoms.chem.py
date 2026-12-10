@@ -1,0 +1,171 @@
+"""When the first atoms formed, and why it took them so long.
+
+Hydrogen is torn apart by 13.6 eV, and yet the gas had to cool to 0.26 eV before it held together
+and let its light go. `oldest_light` finds half of the reason: there were over a billion photons for
+each atom, so a few hot ones were enough. But it takes every moment to be in balance, and so gets
+the light out 18% too early.
+
+The other half is that atoms could not form fast enough (Peebles, 1968). An electron that falls
+straight to the bottom sends out light that tears the next atom apart. If it stops at the second
+level first, the light of its last jump lifts the next atom, and nothing is won. Only two slow ways
+are left: light that loses its pitch as space grows, and a rare jump that gives off two photons at
+once. Here the share of free electrons is followed as the universe cools, with those two ways out.
+
+Only the first two levels and the free electrons are told apart. The higher levels are taken to be
+in balance with the second, and the gas to be as warm as the light. Helium is left out, as it had
+caught all of its electrons before.
+"""
+
+from chemlean import *
+from chemlean.units import middle
+
+_constants = use("constants")
+_c, _h = _constants.speed_of_light, _constants.planck
+_hydrogen = use("hydrogen")
+_isotopes = use("isotopes")
+_oldest = use("oldest_light")
+_electron = use("particles").electron
+_qed = use("quantum_electrodynamics")
+_statistical = use("statistical_mechanics")
+
+_SEAGER = "Seager, Sasselov, and Scott, ApJ 523, L1 (1999), arXiv:astro-ph/9909275"
+_SECOND, _CUBE = quantity("1 s"), quantity("1 m^3")
+
+# How often an atom in the second level falls by giving off two photons at once (Goldman, 1989), and
+# a fit to how often a proton catches an electron in any level but the first, worked out from
+# quantum mechanics (Hummer, 1994; Pequignot and others, 1991). Both are as that paper lists them.
+two_photons = exact("8.22458") / _SECOND
+_CATCH = [exact(x) for x in ("4.309", "0.6166", "0.6703", "0.5300")]
+
+_atom = _isotopes.isotope(H, 1)
+_loose = middle(-_hydrogen.energy(1, _atom))
+_second = middle(-_hydrogen.energy(2, _atom))
+_jump = _loose - _second
+_wave = middle(_h * _c / _jump)
+_warm = middle(_oldest.temperature_today)
+
+
+def catch_rate(temperature):
+    """How often an electron is caught in any level but the first, per proton and per electron."""
+    high, power, width, other = _CATCH
+    warmth = log(temperature / quantity("10000 K"))
+    return (exact("1e-19") * high * exp(-power * warmth) / (1 + width * exp(other * warmth))) * (
+        _CUBE / _SECOND
+    )
+
+
+def _balance(redshift, faster):
+    """Everything about the gas at a redshift that does not depend on how much of it is free."""
+    temperature = _warm * (1 + redshift)
+    atoms = _oldest.hydrogen_atoms(redshift)
+    catches = catch_rate(temperature) * faster
+    # Light tears atoms out of the second level as often as it must for a balance.
+    torn = catches * _statistical.parted(_electron.mass, _second, temperature)
+    lifted = _statistical.boltzmann_ratio(_jump, temperature)
+    growth = _oldest.expansion_rate(redshift)
+    # How often the light of the last jump gets away, as its pitch drops while space grows.
+    escapes = 8 * pi * growth / _wave**3
+    return [
+        middle(x)
+        for x in (
+            catches * atoms / growth,
+            torn * lifted / growth,
+            escapes / atoms / two_photons,
+            torn / two_photons,
+        )
+    ]
+
+
+def _loss(share, gas):
+    """The share of free electrons that is caught for good, for each doubling by e of distances."""
+    catches, torn, escapes, tears = gas
+    bound = 1 - share
+    # Of the atoms in the second level, some get down before the light tears them apart again.
+    if bound > 0:
+        down = escapes / bound + 1
+        kept = down / (down + tears)
+    else:
+        kept = exact(1)
+    return kept * (catches * share**2 - torn * bound)
+
+
+def ways_down(redshift, share):
+    """How atoms in the second level leave it: by a single photon, by two, and torn apart again.
+
+    Each is how often that happens for each atom in that level. `share` is that of free electrons.
+    """
+    if not 0 <= share < 1:
+        raise ChemError(f"the share of free electrons must be from 0 to below 1, not {share}")
+    _, _, escapes, tears = _balance(redshift, 1)
+    return thing(
+        "ways out of the second level",
+        one_photon=escapes / (1 - share) * two_photons,
+        two_photons=two_photons,
+        torn_apart=tears * two_photons,
+    )
+
+
+def follow(start=1700, end=400, steps=240, faster=1):
+    """Follow the share of free electrons from one redshift down to a later one.
+
+    It starts in balance, which still holds at 1700. Each step is right on average at its two ends,
+    so it stays steady where electrons come and go quickly. `faster` speeds up the catching.
+
+    Gives a list of redshifts, each with its share.
+    """
+    if not 1800 >= start > end >= 200:
+        raise ChemError(
+            f"the redshifts must fall from at most 1800 to at least 200, not {start} to {end}"
+        )
+    start, end = exact(start), exact(end)
+    width = log((1 + start) / (1 + end)) / steps
+    share = middle(_oldest.ionised_share(_warm * (1 + start), _oldest.hydrogen_atoms(start))).value
+    path = [(start, share)]
+    before = _loss(share, _balance(start, faster))
+    for i in range(1, steps + 1):
+        redshift = middle((1 + start) * exp(-width * i) - 1).value
+        gas = _balance(redshift, faster)
+        guess = share
+        # Newton's way to find where the step ends. The slope leaves out how `kept` changes.
+        for _ in range(4):
+            loss = _loss(guess, gas)
+            off = guess - share + width / 2 * (before + loss)
+            near = exact("1e-8")
+            slope = 1 + width / 2 * (_loss(guess + near, gas) - loss) / near
+            guess = middle(guess - off / slope).value
+        share, before = guess, middle(_loss(guess, gas))
+        path.append((redshift, share))
+    return path
+
+
+def light_set_free(path):
+    """The redshift from which light reaches us if it is stopped once on average after that.
+
+    That is how Planck defines it, and it leaves out the electrons that stars tore loose again much
+    later. Below the end of the path the share of free electrons is taken to stay as it is.
+    """
+
+    def stopped(redshift, share):
+        # How often a photon meets a free electron, for each doubling by e of distances.
+        electrons = share * _oldest.hydrogen_atoms(redshift)
+        return middle(electrons * _qed.thomson_area * _c / _oldest.expansion_rate(redshift))
+
+    last, left = path[-1]
+    slices = 60
+    width = log(1 + last) / slices
+    total = sum(stopped(exp(width * (i + exact("1/2"))) - 1, left) * width for i in range(slices))
+    for (high, more), (low, less) in zip(reversed(path[:-1]), reversed(path), strict=False):
+        reach = log((1 + high) / (1 + low))
+        part = (stopped(high, more) + stopped(low, less)) / 2 * reach
+        if total + part > 1:
+            return middle((1 + low) * exp(reach * (1 - total) / part) - 1).value
+        total += part
+    raise ChemError("the light was never stopped along this path, so start it earlier")
+
+
+def share_at(path, redshift):
+    """The share of free electrons on a path at a redshift, on a line between two steps."""
+    for (high, more), (low, less) in zip(path, path[1:], strict=False):
+        if low <= redshift <= high:
+            return less + (more - less) * (redshift - low) / (high - low)
+    raise ChemError(f"the path does not reach redshift {redshift}")

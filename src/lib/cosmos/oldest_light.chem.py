@@ -200,6 +200,12 @@ def radiation_share(temperature=_background, hubble=_hubble):
     return light * (1 + _neutrino_share) / _expansion.critical_density(hubble)
 
 
+def expansion_rate(redshift):
+    """How fast space grew at this redshift, with the matter, light, and dark energy of Planck."""
+    _need_redshift(redshift)
+    return _hubble * _rate_ratio(1 + redshift, _matter, radiation_share(), 0)
+
+
 def _slices(top, count):
     """Midpoints of equal slices of the logarithm of one plus the redshift."""
     width = top / count
