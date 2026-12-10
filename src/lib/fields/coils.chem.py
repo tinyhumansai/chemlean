@@ -316,16 +316,23 @@ def the_energy_of_a_coil_is_the_energy_of_its_field():
 
 @theorem
 def a_rising_current_obeys_kirchhoff_and_faraday():
-    """At every moment the source's volts are split between the resistor and the coil."""
+    """At every moment the source's volts are split between the resistor and the coil.
+
+    The rate of change of the current is taken from the formula a microsecond either side. The
+    coil's flux is L I, and Faraday's law gives its push as L dI/dt, which with the resistor's
+    drop must make the source's volts, to a millionth. A wrong sign for the push is refused.
+    """
     volts, ohms, henries = quantity("12 V"), quantity("10 ohm"), quantity("0.2 H")
-    time = quantity("15 ms")
+    time, nudge = quantity("15 ms"), quantity("1 us")
     current = rising_current(volts, ohms, henries, time)
-    drop = henries * volts / henries * exp(-time * ohms / henries)
-    around = [volts, -current * ohms, -drop]
+    before = rising_current(volts, ohms, henries, time - nudge)
+    after = rising_current(volts, ohms, henries, time + nudge)
+    push = henries * (after - before) / (2 * nudge)
+    close = volts * exact("1e-6")
     return (
-        _circuits.voltages_balance(_metre, _hertz, around)
-        and _electromagnetism.faraday_law(-drop, drop)
-        and not _circuits.voltages_balance(_metre, _hertz, [volts, -current * ohms, drop])
+        agrees(volts - current * ohms, push, within=close)
+        and not agrees(volts - current * ohms, -push, within=close)
+        and not agrees(volts - current * ohms, 2 * push, within=close)
     )
 
 
