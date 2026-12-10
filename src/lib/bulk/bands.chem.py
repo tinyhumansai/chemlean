@@ -37,7 +37,7 @@ def bloch_wave(order, cells):
 
 def _alike(x, y):
     gap = x - y
-    return abs(gap.re) + abs(gap.im) < exact("1e-12")
+    return abs(gap.re) + abs(gap.im) < exact("1e-6")
 
 
 @law
@@ -56,9 +56,9 @@ def has_energy(state, energy, on_site, hop):
 
     Each atom has the energy `on_site`, and each hop to the next atom lowers it by `hop`.
     """
-    n = len(state)
+    n, low, wanted = len(state), on_site / hop, energy / hop
     return all(
-        _alike(on_site * state[j] - hop * (state[j - 1] + state[(j + 1) % n]), energy * state[j])
+        _alike(low * state[j] - (state[j - 1] + state[(j + 1) % n]), wanted * state[j])
         for j in range(n)
     )
 

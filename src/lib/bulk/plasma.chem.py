@@ -188,11 +188,12 @@ _BARYONS = measured("0.02237(15)", _PLANCK)  # Omega_b h^2, where h is the Hubbl
 _FLAT_AT_UNIT_H = _expansion.critical_density(quantity("100 km/s") / _expansion.megaparsec)
 
 
-def early_hydrogen_density(temperature, baryons=_BARYONS):
+def early_hydrogen_density(temperature, baryons=exact("0.02237")):
     """Hydrogen atoms and ions per volume when the background glow had this temperature.
 
-    The baryons of today (`baryons` is their share times h squared) dilute as the cube of the
-    size, and the glow cools as one over it. Helium is left out: it is neutral then.
+    The baryons of today (`baryons` is their share times h squared, Planck's 0.02237 unless
+    told) dilute as the cube of the size, and the glow cools as one over it. Helium is left out:
+    it is neutral then.
     """
     today = (1 - _HELIUM_SHARE) * baryons * _FLAT_AT_UNIT_H / (_m_p + _m_e)
     return today * (temperature / _expansion.background_temperature) ** 3
