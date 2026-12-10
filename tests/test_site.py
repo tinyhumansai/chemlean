@@ -101,9 +101,7 @@ def test_a_gap_in_another_program_says_which(
     check_program: Callable[[str], dict[str, Any]], tmp_path: Path
 ) -> None:
     other = tmp_path / "plan.chem.py"
-    other.write_text(
-        "from chemlean import *\n\n@theorem\ndef step():\n    return sorry('later')\n"
-    )
+    other.write_text("from chemlean import *\n\n@theorem\ndef step():\n    return sorry('later')\n")
     found = check_program(
         f"plan = use({str(other.with_name('plan'))!r})\n"
         "@theorem\ndef whole():\n    return plan.step()\n"

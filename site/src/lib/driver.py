@@ -5,6 +5,7 @@ import sys
 from contextlib import redirect_stderr, redirect_stdout
 from dataclasses import fields
 from io import StringIO
+from pathlib import PurePath
 
 sys.path.insert(0, "/chemlean/src")
 

@@ -238,6 +238,13 @@ def test_a_program_with_a_gap_is_not_started_when_gaps_are_refused(
     assert "still to show: late" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize("cached", ["", "@lru_cache\n"])
+def test_a_law_has_no_gaps(cached: str) -> None:
+    law = f"from functools import lru_cache\n@law\n{cached}def holds():\n    'It holds.'\n"
+    problems = messages(law + "    return sorry('never')\nassert holds()\n")
+    assert HELPER in problems[0]
+
+
 def test_the_raw_side_of_a_reduction_has_no_gaps() -> None:
     body = """
         def raw(x):
