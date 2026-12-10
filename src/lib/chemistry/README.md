@@ -24,6 +24,7 @@ Chemistry: matter and conservation, bonds and molecules (from simple rules down 
 | [`molecules`](molecules.chem.py) | Atoms joined by bonds: the octet rule, shape, and heat of reaction from bond strengths. |
 | [`moving_nuclei`](moving_nuclei.chem.py) | Molecules that find their own bond length and vibration from electrons alone, compared with measurements. |
 | [`oxidation`](oxidation.chem.py) | Oxidation numbers worked out from drawn molecules, half-reactions that add up to whole ones, and standard potentials that say which metal dissolves in which acid and which species disproportionates. |
+| [`reaction_heats`](reaction_heats.chem.py) | The heat of a reaction from nuclei and electrons, and how far off it is: 15 to 51 kJ/mol in five reactions. |
 | [`solutions`](solutions.chem.py) | Solutes lower the chemical potential of water, which gives Raoult's law, boiling and freezing constants and osmotic pressure; gases follow Henry's law, sparingly soluble salts their solubility product, and dilute ions the Debye-Hueckel law. |
 | [`weak_attractions`](weak_attractions.chem.py) | The weak pulls between molecules (dipole-dipole, Keesom, Debye, London) held against raw sums, with argon's pair, the Lennard-Jones shape, and a crude comparison that leaves water boiling 100 K later than its weak pulls suggest. |
 
