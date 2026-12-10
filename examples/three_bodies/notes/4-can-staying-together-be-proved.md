@@ -153,16 +153,14 @@ a tiny box, once ([Kapela and Zgliczyński 2003][kz]). It does not say which poi
 
 KAM theory shows that near many orderly motions, most starts lie on tori. A start on a torus is bounded.
 
-**Known results for three full bodies**
-
 - Arnold 1963 in the plane, and Robutel, Féjoz and Herman, Chierchia and Pinzari later: if two masses are
   small enough, the starts on tori have positive volume ([history by Celletti and Chierchia][cc06],
   [Chierchia and Pinzari][cp]). "Small enough" is severe. [Castan's thesis][castan] makes an explicit
   proof work near a ratio of `10^-85`. Jupiter is about `10^-3` of the Sun.
 - [Kapela and Simó][ks] prove that the figure eight is *KAM stable*. Their certificate has four parts:
   a periodic point by interval Newton; its multipliers on the unit circle; no resonance up to order
-  4; and a twist that is not 0. They worked with 200 bits. It shows many tori near the eight, at fixed
-  energy and zero spin. It names none of them.
+  4; and a twist that is not 0. It shows many tori near the eight, at fixed energy and
+  zero spin. It names none of them.
 
 **Can a named start be shown to lie on a torus?** Not by computing alone. The tori form a set full of gaps,
 without inner points. [Pöschel][poschel] writes that it is "impossible to tell with finite precision
@@ -173,12 +171,13 @@ number) and proves that *its* torus exists. Then the torus is known, and not you
 
 **Do tori fence in their neighbours?** Only with two degrees of freedom. A torus has dimension `n`, and a
 level of energy has `2n - 1`. A fence needs one less, so `n = 2`. The plane problem, after using the spin,
-has `n = 3`: tori of dimension 3 in a space of dimension 5 block nothing. That motions really drift past
-them has been proved in examples:
+has `n = 3`: tori of dimension 3 in a space of dimension 5 block nothing. Slow drift of the
+kind that can go round tori (Arnold diffusion) has been proved in examples:
 
 - [Capiński and Gidea][cg] prove it, by computer, for the full plane problem with Neptune, Triton and an
   asteroid of up to `10^6` kg. Energy is passed between parts by an amount that does not shrink with
-  the asteroid's mass. They show drift, and not that the asteroid leaves.
+  the asteroid's mass. Their orbits start in a
+  chaotic region, and they do not show that it leaves.
 - [Clarke, Féjoz, Guàrdia][cfg] prove it for four bodies in space.
 
 **What is believed, and what follows.** Herman (1998) asks whether the motions that return near their start
@@ -199,11 +198,10 @@ to Herman's question is no ([AD20][ad20]).
 | **Isosceles and spinning** | **yes, after spin** | **No collisions at all, as spin keeps the pair apart.** |
 
 (The first three verdicts are **routine**: `r'' < 0`, and bounded away from 0 if all stay near, so `r`
-reaches 0.) The first three make sense only with a rule for what happens after a collision, usually a
-perfect bounce. With that rule, there is good numerical evidence for bounded islands on a line, around
-Schubart's orbit ([Hietarinta and Mikkola][hm]). The program stops at a collision, so for it these motions
-are not "for ever". The fourth problem is the only one that is free of this. The guess that an isosceles
-problem is the likeliest place was right, and at low energy it is far easier than KAM.
+reaches 0.) They make sense only with a rule for what happens after a collision, usually a perfect bounce.
+With that rule, there is good numerical evidence for bounded islands on a line, around Schubart's orbit
+([Hietarinta and Mikkola][hm]). The program stops at a collision, so for it these motions are not "for
+ever". An isosceles problem is the right place to look, and at low energy it is far easier than KAM.
 
 ## Theorem B: above the threshold, fenced in by a torus
 
@@ -257,10 +255,8 @@ says "leaves": the program's other tests do that.
 **How near the published work is.** In the restricted problem, where one mass is 0,
 [Celletti and Chierchia][cc06] fenced in the asteroid Victoria between two tori, at the true mass of
 Jupiter, by computer. But their model cuts the pull to a short series, and they call that "rather
-unsatisfactory". Proofs of single tori in simplified planet models took [52
-hours](https://link.springer.com/article/10.1007/s10569-023-10132-9) and [75
-days](https://arxiv.org/html/2311.01938) of computing. So B2 could fail through bad constants, even if it
-is true.
+unsatisfactory". Proofs of single tori in simplified planet models took [52 hours][hd] and [75 days][ua] of
+computing. So B2 could fail through bad constants, even if it is true.
 
 ## A quick look in floating point
 
@@ -302,16 +298,14 @@ that is what this folder asks.
 
 ## What to do next
 
-1. Add Theorem A to the program as a new answer, *stays together*, with `D` and the least distance. Check
-   the symmetry with exact equality, and the inequality with bounds. Add the Euler and Lagrange test.
-2. Prove B1. It needs the return map to third order along a known ellipse.
-3. Try B2, and expect part 4 of its certificate to decide it.
+1. Add Theorem A to the program as a new answer, *stays together*, with `D` and the least distance. Check the
+   symmetry with exact equality, and the inequality with bounds. Add the Euler and Lagrange test.
+2. Prove B1: the return map to third order along a known ellipse. Then try B2; part 4 should decide it.
 
 ## What is impossible, and what is only unknown
 
 - **Impossible:** a proof from energy and spin alone, in two or three directions, without a special
-  symmetry; and showing by finite
-  precision alone that a start lies on a KAM torus or a periodic orbit.
+  symmetry; and showing by finite precision alone that a start lies on a KAM torus or a periodic orbit.
 - **Impossible if Herman's answer is yes:** any proof that also covers a box of starts in three directions.
 - **Unknown:** whether even one rational start outside these special families can be proved bounded.
 
@@ -349,4 +343,6 @@ were read only as excerpts that a search gave.
 [fhl]: https://doi.org/10.1007/s10208-016-9339-3
 [fh]: https://arxiv.org/abs/2304.10205
 [nied]: https://doi.org/10.1088/0951-7715/9/6/017
+[hd]: https://link.springer.com/article/10.1007/s10569-023-10132-9
+[ua]: https://arxiv.org/abs/2311.01938
 [gls]: https://doi.org/10.1007/s10569-009-9192-7
