@@ -2,7 +2,7 @@
 
 Functions like e^(-k r) have no simple integrals when they sit on different nuclei. But a
 Gaussian, e^(-k r^2), times a Gaussian elsewhere is one Gaussian in between. So orbitals are
-built from Gaussians, alone (s), times x, y, or z (p), or times two of these (d). All their
+built from Gaussians, alone (s), times x, y, or z (p), or times two or three of these (d, f). All their
 integrals reduce to one function of one number, named after Boys:
 
     F_m(T) = the integral over t from 0 to 1 of t^(2m) e^(-T t^2).
@@ -29,10 +29,10 @@ _FINE, _GRID, _WEIGHT = 10**10, 10**6, 1 << 40
 
 # Its values are within 2^8 steps, or 2^-120. There are three parts.
 #
-# At T = j / 16, up to 100, the series e^-T (1/(2m+1) + 2T/((2m+1)(2m+3)) + ...) gives m = 27.
+# At T = j / 16, up to 100, the series e^-T (1/(2m+1) + 2T/((2m+1)(2m+3)) + ...) gives m = 31.
 # All its terms are positive. Lower m follow from F_(m-1) = (2T F_m + e^-T) / (2m - 1). Going
-# down 27 steps can enlarge an error at most 200^27 < 2^207 times, so this part is done in
-# steps of 2^-480. Its start is certainly good to 2^-450, and so the rest is to 2^-243.
+# down 31 steps can enlarge an error at most 200^31 < 2^237 times, so this part is done in
+# steps of 2^-480. Its start is certainly good to 2^-450, and so the rest is to 2^-213.
 #
 # In between, the slope of F_m is -F_(m+1), so a Taylor series with 20 terms needs nothing new.
 # With a distance of at most 1/32, what is left out is below (1/32)^20 / 20! < 2^-160. Rounding
@@ -41,12 +41,12 @@ _FINE, _GRID, _WEIGHT = 10**10, 10**6, 1 << 40
 # Beyond 100, the integral to infinity is sqrt(pi / T) / 2 and its slopes. The part from 1 on is
 # then too much, which is at most e^-T / T < 2^-150.
 _BOYS_OFF = 1 << 8
-_TOP, _TERMS, _DEEP, _FAR = 8, 20, 480, 100
+_TOP, _TERMS, _DEEP, _FAR = 12, 20, 480, 100
 _known = {}
 
 
 def _row(j):
-    """F_m(j / 16) for m from 0 to 27."""
+    """F_m(j / 16) for m from 0 to 31."""
     one = 1 << _DEEP
     grown, term, i = one, one, 0
     while term:
@@ -101,10 +101,10 @@ def boys(m, t):
 
 
 class Shell:
-    """Functions on one nucleus that share their Gaussians: s, p in 3 directions, and d in 6."""
+    """Functions on one nucleus that share their Gaussians: s, p in 3 directions, d in 6, f in 10."""
 
-    def __init__(self, place, exponents, s=None, p=None, d=None):
-        """`s`, `p`, and `d` give the weight of each Gaussian, when each has size 1.
+    def __init__(self, place, exponents, s=None, p=None, d=None, f=None):
+        """`s`, `p`, `d`, and `f` give the weight of each Gaussian, when each has size 1.
 
         The scale that gives them size 1 is rounded, and so are the weights. That only makes
         them slightly different functions, which are then used exactly as they are.
@@ -115,7 +115,7 @@ class Shell:
         scales = [sqrt(sqrt((2 * k / pi) ** 3)) for k in exponents]
         # Each factor x, y, or z needs 2 sqrt(k) more.
         self.weights, self.kinds = [], []
-        for factors, part in enumerate((s, p, d)):
+        for factors, part in enumerate((s, p, d, f)):
             self.weights.append(
                 [
                     _short(w * n * (2 * sqrt(k)) ** factors)
@@ -125,11 +125,12 @@ class Shell:
             self.kinds += _KINDS[factors] if part else []
 
 
-# The powers of x, y, and z in s, p, and d functions.
+# The powers of x, y, and z in s, p, d, and f functions.
 _KINDS = [
     [(0, 0, 0)],
     [(1, 0, 0), (0, 1, 0), (0, 0, 1)],
     [(2, 0, 0), (0, 2, 0), (0, 0, 2), (1, 1, 0), (1, 0, 1), (0, 1, 1)],
+    [(x, y, 3 - x - y) for x in range(4) for y in range(4 - x)],
 ]
 
 

@@ -98,14 +98,27 @@ _LEANING = exact("0.8")  # The exponent of the d functions of carbon, nitrogen, 
 _LEANING_HYDROGEN = exact("1.1")  # The same for the p functions of hydrogen, in 6-31G**.
 
 
+# The widest set, 6-31+G(2df,p), from basissetexchange.org: Clark, Chandrasekhar, Spitznagel, and
+# Schleyer, J. Comput. Chem. 4, 294 (1983), and Frisch, Pople, and Binkley, J. Chem. Phys. 80, 3265
+# (1984). For each atom, one far-reaching s and p, two sizes of d, and one f.
+_WIDE = {
+    C: ("0.0438", ("1.252", "0.313"), "0.8"),
+    N: ("0.0639", ("1.826", "0.4565"), "1"),
+    O: ("0.0845", ("2.584", "0.646"), "1.4"),
+}
+
+
 @_remembered(maxsize=256)
-def brought(atom, place, rich=False, leaning=False):
+def brought(atom, place, rich=False, leaning=False, wide=False):
     """The orbitals that an atom brings: those of its filled and its outer shells, or more.
 
-    `leaning` adds p functions to the rich orbitals of hydrogen, so that its cloud can lean too. An
+    `leaning` adds p functions to the rich orbitals of hydrogen, so that its cloud can lean too.
+    `wide` is for carbon, nitrogen, and oxygen more than twice as many as `rich`. An
     atom that stays where it was brings the very same ones again. `gaussian_orbitals` then remembers
     what it worked out for them.
     """
+    if wide:
+        return _brought_wide(atom, place)
     if leaning and not rich:
         raise ChemError("only the rich orbitals have functions that lean")
     if atom not in (_RICH if rich else _EXPONENTS):
@@ -126,10 +139,26 @@ def brought(atom, place, rich=False, leaning=False):
     return shells
 
 
+def _brought_wide(atom, place):
+    """The rich orbitals, with others in place of the d functions, and leaning hydrogen."""
+    shells = brought(atom, place, rich=True, leaning=True)
+    if atom not in _WIDE:
+        return shells
+    far, sizes, turned = _WIDE[atom]
+    return [
+        *shells[:-1],
+        _gaussians.Shell(place, [exact(far)], [1], [1]),
+        *(_gaussians.Shell(place, [exact(size)], d=[1]) for size in sizes),
+        _gaussians.Shell(place, [exact(turned)], f=[1]),
+    ]
+
+
 class Molecule:
     """The best state found for electrons around nuclei that stand still."""
 
-    def __init__(self, atoms, charge=0, unpaired=0, rich=False, leaning=False, rounds=200):
+    def __init__(
+        self, atoms, charge=0, unpaired=0, rich=False, leaning=False, wide=False, rounds=200
+    ):
         """`atoms` lists pairs of an element and its place (x, y, z).
 
         `unpaired` is how many more electrons have spin up than down. `rich` gives each atom
@@ -148,7 +177,7 @@ class Molecule:
         if (electrons - unpaired) % 2 or not 0 <= unpaired <= electrons:
             raise ChemError(f"{electrons} electrons cannot leave {unpaired} unpaired")
         self.filled = ((electrons + unpaired) // 2, (electrons - unpaired) // 2)
-        shells = [brought(atom, place, rich, leaning) for atom, place in self.atoms]
+        shells = [brought(atom, place, rich, leaning, wide) for atom, place in self.atoms]
         self.owner = [i for i, some in enumerate(shells) for shell in some for _ in shell.kinds]
         nuclei = [(z, place) for z, (_, place) in zip(self.protons, self.atoms, strict=True)]
         self.integrals = _gaussians.Integrals([x for some in shells for x in some], nuclei)
