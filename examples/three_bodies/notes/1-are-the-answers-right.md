@@ -72,7 +72,7 @@ of mass 1 at rest a distance d apart, and a third of mass 1 at distance 1:
 | 2^-31 to 2^-35 | "a step came out too long", for every number of bits |
 
 A simple case: the circling pair of line 616, 1 m apart, and a body of mass 1 at (10^6, 0) that leaves
-at 1 m/s. `fate` gave no answer in 100 s. It should answer at once.
+at 1 m/s. `fate` gave no answer in 100 s. It should answer at once. Nor is a strange start needed: see the last row of the attacks.
 
 *Cause.* `_Series.sizes` is rounded up to units of 2^-32 of the start. The square of a distance of
 2^-20 is 2^-40, so its size is taken as 2^-32, which is 256 times too large. Its later coefficients
@@ -200,12 +200,12 @@ it agrees with `cos` and `sin` to 2^-341.
 
 | Attack | Size | Result |
 | --- | --- | --- |
-| True motion against `off` and `slip` after every step | @A@ | none outside; the error reached @B@ of the bound |
+| True motion against `off` and `slip` after every step | 2,400 starts, 223,790 steps | none outside; the error reached 43% of the bound |
 | A known offset is added to the start, and to `off` and `slip` | 400 starts, 3,635 steps | none outside; the first step used 100% of the growth allowed for U, and 90% for V |
 | One step with 600 more bits, each error of each coefficient | 683 states | none outside; 57% for 1/length^3 and its square, 100% for places, 55% for speeds |
 | Each coefficient against the Cauchy bound | the same | none outside; 100% for places, 23% for speeds |
 | The slowest, or the nearest, start that `least_speed` accepts | 175 starts, floating point | R' stayed above w, by as little as 0.02% |
-| Whole answers of `fate`, followed for up to 20 times as long | @C@ | all right |
+| Whole answers of `fate` in at most 600 steps, each "thrown out" followed well after it | 100 starts: 71 undecided, 20 apart, 7 thrown out, 2 with no answer in 100 s | all 7 right |
 
 The starts of the first row have 1, 2, or 3 directions. The masses differ by up to 10^17 times. The
 drift is up to 10^12 times the speeds. The units are between 10^-40 and 10^40. Pairs start as close as
@@ -224,16 +224,18 @@ means that the true motion, or a longer calculation, left the bounds in the atta
 | gap limit 1/256 becomes 1 | yes, once, with large offsets | **no** |
 | `_first` claims error 1 | yes, by 10^22 | **no** |
 | `_later` claims error 2 | yes, by 10^44 | **no** |
-| rounding of speeds not counted | yes, @D@ | **no** |
+| rounding of speeds not counted | yes, 52 of 60 starts | **no** |
 | rounding of places not counted | yes, 53 of 60 starts | yes |
 | `slip` left out of `off`, or `off` out of `slip` | yes, 184 and 222 starts | yes |
 | step = `reach`/2, or quarter taken as half | yes, the coefficients and the arrows | by luck: a collision time moved |
 | step = `reach` | not tried | yes |
 | 4.32 becomes 1 | no: there is slack | by luck, as above |
-| cut-off tail, `_shorten`, or start not counted | no, or not tried | **no** |
+| rounding of the start not counted | yes, 21 of 60 starts | **no** |
+| cut-off tail, or `_shorten`, not counted | no, in 60 starts each: there is slack | **no** |
 | doubling in `_dot`, 3k in `_later`, its `doubt` part, `+2` on speed | no: there is slack | **no** |
 | `least_speed`: 2 G M becomes G M | yes, 26 of 95 starts | yes |
-| `least_speed`: pull on the pair left out, or r < A not asked | no wrong answer, but r grew past A | yes |
+| `least_speed`: pull on the pair left out | no, in 98 starts | yes |
+| `least_speed`: r < A not asked | no wrong speed, but r grew far past A, so the proof is gone | yes |
 | energy: half the pull, or twice the motion | not tried | yes |
 
 So the theorems guard `least_speed` and the energy well. They barely guard `_grow` and the rounding.
