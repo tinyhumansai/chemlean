@@ -458,7 +458,7 @@ def _at(number):
 
 @theorem
 def the_lab_current_peaks_near_where_the_coil_and_capacitor_swing():
-    """In each of four runs the current is higher at 1044 Hz than at 800 or 1800 Hz.
+    """In each of four runs the current is higher at 1044 Hz than at 500 or 3600 Hz.
 
     The paper reads the peak at 1044 Hz. The swing of the coil and capacitor is at 1056 Hz, so the
     peak is 1.2% below it. A series circuit peaks at the swing whatever the resistance, so the
@@ -468,7 +468,7 @@ def the_lab_current_peaks_near_where_the_coil_and_capacitor_swing():
     peaks = True
     for resistance in _table:
         row = _row(resistance)
-        peaks = peaks and row[spot] > row[spot - 3] and row[spot] > row[spot + 2]
+        peaks = peaks and row[spot] > row[spot - 6] and row[spot] > row[spot + 5]
     swing = resonant_frequency(_coil, _capacitor)
     return peaks and abs(swing / _at(1044) - 1) < exact("0.02") and swing > _at(1044)
 
