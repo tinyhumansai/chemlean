@@ -21,7 +21,6 @@ _electromagnetism, _statistical = use("electromagnetism"), use("statistical_mech
 _NRL = "NRL Plasma Formulary, as tabulated in UWFDM-1268, https://fti.neep.wisc.edu/fti.neep.wisc.edu/pdf/fdm1268.pdf"
 _PLANCK = "Planck 2018 results VI, table 2, https://arxiv.org/abs/1807.06209"
 _JET = "Keilhacker et al., JET-P(98)36, https://scipub.euro-fusion.org/wp-content/uploads/2014/11/JETP98036.pdf"
-_ROUND = Quantity.bounded(exact(1), pi.dimension, exact("1e-45"))
 
 
 def _need(**values):
@@ -108,7 +107,7 @@ def _pull_back_a_slab(density):
     sheets, gap = 6, quantity("1 mm")
     length, charge = sheets * gap, _e * density * gap
     rest = [(2 * i + 1) * gap / 2 for i in range(sheets)]
-    place = [(r + gap * (1 + i) / 50) * _ROUND for i, r in enumerate(rest)]
+    place = [r + gap * (1 + i) / 50 for i, r in enumerate(rest)]
 
     def pushes(place):
         left = [_e * density * x - charge * i for i, x in enumerate(place)]
