@@ -140,7 +140,7 @@ def hall(coefficient, density, charge_, field, time, mass_):
 
 
 def _degenerate(lorenz, temperature, fermi):
-    """The temperature is 273 K to 1 K, as in the table, and k T is under a tenth of E_F."""
+    """The temperature is 273 K to 1 K, as in the table, and k T is under 1/10 of the Fermi energy."""
     return (
         quantity("272 K") <= temperature <= quantity("274 K")
         and fermi > 0 * fermi
