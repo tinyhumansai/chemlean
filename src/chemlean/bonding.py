@@ -250,14 +250,18 @@ def centre(
 
 
 def ring(chain: Fragment, order: Order = single) -> Fragment:
-    """Join the last atom of a chain to its first."""
+    """Join the last atom of a chain to its first.
+
+    Other atoms join the ring at its first atom, from either side, so with
+    `phenyl = ring(C - double - C(H) - ...)`, biphenyl is `phenyl - phenyl`.
+    """
     if not isinstance(chain, Fragment):
         raise ChemError("ring closes a chain of atoms, such as ring(C(H * 2) - C(H * 2) - O)")
     link = bond(order)
     slots = list(chain.slots)
     slots[0] = (link, *slots[0])
     slots[chain.tail] = (*slots[chain.tail], link)
-    return replace(chain, slots=tuple(slots)).close_links()
+    return replace(chain, slots=tuple(slots), tail=0).close_links()
 
 
 def _outer_electrons(element: Element) -> int | None:

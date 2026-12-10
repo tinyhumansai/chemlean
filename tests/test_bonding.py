@@ -34,6 +34,7 @@ from chemlean import (
     mass,
     molecule,
     reaction,
+    read_smiles,
     ring,
     same_bonds,
     simulate,
@@ -163,7 +164,8 @@ def test_bonds_close_rings() -> None:
     with pytest.raises(ChemError, match="or to an atom twice"):
         C(H, a, b) - C(H * 2) - C(H, a, b)
     phenyl = ring(C - double - C(H) - C(H) - double - C(H) - C(H) - double - C(H))
-    assert formula(phenyl - phenyl) == C * 12 + H * 10
+    assert phenyl - phenyl == read_smiles("c1ccccc1-c1ccccc1")
+    assert METHYL - phenyl == phenyl - METHYL == read_smiles("Cc1ccccc1")
 
 
 def test_isotopes_are_their_own_kind_of_atom() -> None:

@@ -125,7 +125,7 @@ SMILES = {
     "ozone": "[O-][O+]=O",
     "phosphoric_acid": "OP(=O)(O)O",
     "propane": "CCC",
-    "sucrose": "C([C@@H]1[C@H]([C@@H]([C@H]([C@H](O1)O[C@]2([C@H]([C@@H]([C@H](O2)CO)O)O)CO)O)O)O)O",
+    "sucrose": "OC[C@H]1O[C@H](O[C@]2(CO)O[C@H](CO)[C@@H](O)[C@@H]2O)[C@H](O)[C@@H](O)[C@@H]1O",
     "sulfur_dioxide": "O=S=O",
     "sulfur_trioxide": "O=S(=O)=O",
     "sulfuric_acid": "OS(=O)(=O)O",
