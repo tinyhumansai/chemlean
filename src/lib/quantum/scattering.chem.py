@@ -151,6 +151,8 @@ def _resolved(k, k0, a):
         (_one_per_nm, _one_per_nm, _nm),
         (_one_per_nm, quantity("1.5 nm^-1"), quantity("2 nm")),
         (quantity("0.05 nm^-1"), _one_per_nm, _nm),
+        (quantity("2.9 nm^-1"), quantity("5 nm^-1"), _nm),
+        (quantity("0.1 nm^-1"), quantity("1.63 nm^-1"), _nm),
     ],
     within=exact("1e-5"),
 )
@@ -409,7 +411,7 @@ def the_scattering_length_changes_sign_when_the_well_binds():
 
 @theorem
 def the_scattering_length_is_minus_the_slope_of_the_well_shift_at_zero_energy():
-    """For a well, -tan(delta) / k at k a = 1/1000 is a (1 - tan(k0 a) / (k0 a)), for k0 a of 1 and 2."""
+    """For a well, -tan(delta) / k at k a = 1/1000 is a (1 - tan(k0 a) / (k0 a)), to 1%."""
     k = quantity("0.001 nm^-1")
     return all(
         abs(-square_well_tan_shift(k, depth, _nm) / k - scattering_length(depth, _nm))
@@ -420,7 +422,7 @@ def the_scattering_length_is_minus_the_slope_of_the_well_shift_at_zero_energy():
 
 @theorem
 def the_steps_are_not_trusted_near_a_resonance_or_very_close_to_a_big_orbital():
-    """Where tan(delta) blows up, or the wave is tiny, the steps differ from the formula by over 1e-5.
+    """Near a resonance, or very close to a big orbital, the steps and the formula differ by over 1e-5.
 
     A well with K a = 3 pi / 2 binds a state at zero energy, and tan(delta) is infinite there. A
     ball much smaller than the orbital's reach has a wave that is almost zero where the steps start.
@@ -576,8 +578,8 @@ def the_triplet_length_and_range_give_the_deuteron_binding_energy():
     """kappa from a_t and r_t gives 2.22 MeV, and m_p + m_n - m_d lies inside its bounds.
 
     The 3-sigma bounds on a_t and r_t make the implied energy uncertain by 11%, about 0.25 MeV,
-    while the mass defect (CODATA 2022) is known to a millionth. So this shows that the two are consistent to
-    11%, and no more. The effective-range form is itself an approximation, so a finer check would
+    while the mass defect (CODATA 2022) is known to a millionth. So this shows that the two are
+    consistent to 11%, and no more. The effective-range form is itself an approximation, so a finer check would
     say little. The triplet range was fitted with the deuteron in mind, so this checks the form.
     Using the proton mass in place of the reduced mass doubles the energy, which is refused.
     """
