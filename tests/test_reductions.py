@@ -335,7 +335,7 @@ def test_an_angle_needs_two_bonds() -> None:
     angles = use("bond_angles").bond_angle
     for case in ((O, ()), (C, ()), (O, (H,), 1), (C, ((N, 3),))):
         assert not angles.applies(*case), case
-    with pytest.raises(ChemError, match="two or more neighbours"):
+    with pytest.raises(ChemError, match="two or more bonds"):
         angles(O, ())
 
 
@@ -379,7 +379,7 @@ def test_measured_angles_say_that_they_are_measured() -> None:
 def test_a_search_for_electrons_that_never_settles_is_an_error() -> None:
     """Stretched CO flips between two clouds. It gave an energy 8 hartrees too high, and no word."""
     orbitals = use("molecular_orbitals")
-    with pytest.raises(ChemError, match="did not settle in 200 rounds.*bring its atoms closer"):
+    with pytest.raises(ChemError, match=r"did not settle in 200 rounds.*bring its atoms closer"):
         orbitals.in_pairs(C, O, exact(5))
     with pytest.raises(ChemError, match="did not settle in 60 rounds"):
         orbitals.in_pairs(C, O, exact("2.8"), rounds=60)

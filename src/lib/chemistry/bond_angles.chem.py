@@ -14,8 +14,9 @@ orbitals they are within about 1 degree. The nuclei are followed only to where t
 the swinging that quantum mechanics never lets stop.
 
 They stop where the next step would be under 0.15 degrees. From three different starts, angles came
-out within 0.1 degrees of each other for water and ammonia, and 0.3 for CH3+ and H3O+. Lengths are in Bohr radii, energies in
-hartrees, and angles in degrees.
+out within 0.1 degrees of each other for water and ammonia, and 0.3 for CH3+ and H3O+.
+
+Lengths are in Bohr radii, energies in hartrees, and angles in degrees.
 """
 
 from functools import cache as _cache
@@ -178,7 +179,7 @@ def _let_the_nuclei_rest(centre, neighbours, charge=0):
 
 
 def _pairs_spread_evenly(centre, neighbours, charge=0):
-    """C, N, or O has two or more neighbours, a charge of 0 or 1, and no lone pair near a double bond."""
+    """C, N, or O has two or more bonds, a charge of 0 or 1, and no lone pair near a double bond."""
     if centre not in (C, N, O) or charge not in (0, 1) or len(neighbours) < 2:
         return False
     if not set(_atoms_of(neighbours)) <= {H, C, N, O}:
@@ -215,8 +216,8 @@ def bond_angle(centre, neighbours, charge=0):
 _HOY = "Hoy and Bunker (1979), in NIST CCCBDB"
 _HERZBERG = "Herzberg (1966), in NIST CCCBDB"
 _WATER = measured("104.4776(19)", _HOY)  # At rest, without any swinging.
-# CCCBDB states no error for the numbers of Herzberg, and gives that of the length in water as 0.000.
-# One in the last digit is an assumption for these, and not from the source.
+# CCCBDB states no error for the numbers of Herzberg, and 0.000 for the length in water. One in the
+# last digit is an assumption for these, and not from the source.
 _AMMONIA = measured("106.67(1)", _HERZBERG)
 _WATER_LENGTH = measured("0.9578(1)", _HOY)
 _CYANIDE_LENGTHS = measured("1.064(1)", _HERZBERG), measured("1.156(1)", _HERZBERG)

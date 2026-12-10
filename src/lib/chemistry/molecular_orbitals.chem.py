@@ -149,7 +149,7 @@ class Molecule:
         self._settle()
 
     def _search(self, rounds):
-        """Let the orbitals settle in the field of all electrons. How they got there is only a guess."""
+        """Let the orbitals settle in the field of all electrons. The result is only a guess."""
         table = self.integrals
         fields, before = self._fields([self._start()] * 2), None
         for _ in range(rounds):
@@ -168,9 +168,9 @@ class Molecule:
                 return
             before = total
         raise ChemError(
-            f"the electrons of this molecule did not settle in {rounds} rounds, so its energy would "
-            "mean little; bring its atoms closer together, leave more electrons `unpaired`, or "
-            "allow more `rounds`"
+            f"the electrons of this molecule did not settle in {rounds} rounds, so its energy "
+            "would mean little; bring its atoms closer together, leave more electrons `unpaired`, "
+            "or allow more `rounds`"
         )
 
     def _start(self):

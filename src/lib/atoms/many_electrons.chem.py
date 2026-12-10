@@ -379,8 +379,8 @@ class State:
                 return
             before = total
         raise ChemError(
-            f"the electrons of this atom did not settle in {rounds} rounds, so its energy would mean "
-            "little; allow more `rounds`, or fill other orbitals"
+            f"the electrons of this atom did not settle in {rounds} rounds, so its energy "
+            "would mean little; allow more `rounds`, or fill other orbitals"
         )
 
     def _shares(self, i):

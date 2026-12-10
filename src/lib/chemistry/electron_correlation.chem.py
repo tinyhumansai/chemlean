@@ -346,8 +346,8 @@ class Mixture:
             state = _scaled(_joined(shares, span))
             pulled = applied(state)
         raise ChemError(
-            f"the mixture did not settle in {rounds} rounds, so its energy would mean little; use a "
-            "larger `cutoff`, or a molecule that is less stretched"
+            f"the mixture did not settle in {rounds} rounds, so its energy would mean little; use "
+            "a larger `cutoff`, or a molecule that is less stretched"
         )
 
     # --- What the state is worth ---
