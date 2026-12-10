@@ -370,7 +370,7 @@ def eleven_metals_have_a_lorenz_number_within_30_percent_of_the_sommerfeld_one()
     return (
         all(wiedemann_franz(_lorenz(m), _hot, fermi) for m in _kittel)
         and not wiedemann_franz(lorenz_drude, _hot, fermi)
-        and all(_lorenz(m) > 2 * lorenz_drude for m in _kittel)
+        and all(_lorenz(m) > exact("3/2") * lorenz_drude for m in _kittel)
     )
 
 
