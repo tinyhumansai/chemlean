@@ -34,8 +34,8 @@ _PLAIN = pi.dimension  # the dimension of a number with no unit
 
 def _in(unit, **values):
     """Refuse a value that is not a number, or not in `unit` or one of its kind. `None` as the
-    unit asks for a plain number."""
-    want = _PLAIN if unit is None else quantity(f"1 {unit}").dimension
+    unit asks for a plain number, and "?" for any number or quantity (a program in atomic units)."""
+    want = _PLAIN if unit in (None, "?") else quantity(f"1 {unit}").dimension
     for name, x in values.items():
         exact_number = isinstance(x, int | type(exact(1))) and not isinstance(x, bool)
         if not (exact_number and want == _PLAIN or isinstance(x, Quantity) and x.dimension == want):
@@ -97,10 +97,7 @@ def has_energy(state, energy, on_site, hop):
 
 def band_energy(wave_number, spacing, on_site, hop):
     """The energy of the Bloch wave with this wave number: a cosine, 4 hops wide."""
-    _need("J", hop=hop)
-    _need("m", spacing=spacing)
-    _in("J", on_site=on_site)
-    _in("m^-1", wave_number=wave_number)
+    _need("?", hop=hop, spacing=spacing)
     return on_site - 2 * hop * cos(wave_number * spacing)
 
 
