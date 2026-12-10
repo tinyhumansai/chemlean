@@ -208,3 +208,76 @@ def distinguishability(joint):
     ]
     first, second = (bloch(rho) for rho in states)
     return sqrt(sum((p - q) ** 2 for p, q in zip(first, second, strict=True))) / 2
+
+
+# --- Loss of coherence: T1, T2, and the master equation ----------------------------------------
+
+# Level 0 is the ground state and level 1 the excited one. Lowering takes 1 to 0.
+_lowering = _square([0, 1], [0, 0])
+_sigma_z = _pauli[2]
+_equator = pure(_matrices.column(_one, _one))
+
+
+def _physical(t1, t2, time):
+    """T2 is at most twice T1, so that dephasing has a rate that is not negative."""
+    return coherence_time_limit(t1, t2)
+
+
+def relax(rho, t1, t2, time):
+    """The qubit state after `time` of decay: the excited share falls with T1, coherence with T2.
+
+    Population that leaves the excited level goes to the ground level. This only describes
+    a state if T2 is at most 2 T1: see `coherence_time_limit`.
+    """
+    stay, keep = exp(-time / t1), exp(-time / t2)
+    return _square(
+        [rho.rows[0][0] + rho.rows[1][1] * (1 - stay), rho.rows[0][1] * keep],
+        [rho.rows[1][0] * keep, rho.rows[1][1] * stay],
+    )
+
+
+def _rate_of_change(rho, decay, dephasing):
+    """The Lindblad terms for a lowering jump and a sigma_z jump, each rate times time step."""
+    total = None
+    for jump, rate in ((_lowering, decay), (_sigma_z, dephasing)):
+        after = jump.dagger @ jump
+        term = (jump @ rho @ jump.dagger - (after @ rho + rho @ after) / 2) * rate
+        total = term if total is None else total + term
+    return total
+
+
+def _follow_master_equation(t1, t2, time):
+    """Follow the Lindblad master equation of a qubit in 100 steps, from an equal superposition.
+
+    Decay is a lowering jump at rate 1/T1, and dephasing a sigma_z jump at half the rate
+    1/T2 - 1/(2 T1). Each step is second order (Heun). Return the purity at the end.
+    """
+    decay = 1 / t1
+    dephasing = (1 / t2 - decay / 2) / 2
+    if dephasing < 0 * decay:
+        raise ChemError("T2 cannot be more than 2 T1: dephasing would need a negative rate")
+    step, rho = time / 100, _equator
+    for _ in range(100):
+        slope = _rate_of_change(rho, decay * step, dephasing * step)
+        guess = rho + slope
+        rho = rho + (slope + _rate_of_change(guess, decay * step, dephasing * step)) / 2
+    return purity(rho)
+
+
+@reduction(
+    of=_follow_master_equation,
+    tried=[
+        (quantity("1 ms"), quantity("2 ms"), quantity("1 ms")),
+        (quantity("1 ms"), quantity("1 ms"), quantity("1 ms")),
+        (quantity("2 ms"), quantity("0.5 ms"), quantity("0.6 ms")),
+        (quantity("1 ms"), quantity("1.2 ms"), quantity("3 ms")),
+    ],
+    when=_physical,
+    within=exact("1e-3"),
+)
+def purity_after(t1, t2, time):
+    """The purity of an equal superposition after `time`, from T1 and T2 alone.
+
+    It is the purity of `relax` applied to that state, which holds if T2 is at most 2 T1.
+    """
+    return purity(relax(_equator, t1, t2, time))

@@ -91,20 +91,17 @@ def excited_atoms(frequency, temperature):
 
     The level n has energy n hbar w above the lowest, and (n+1)(n+2)/2 states. Bosons fill each
     state as `identical_particles.mean_occupation` says, with the lowest state as filling
-    level. Levels are added up to 40.3 kT. What lies above holds under 1e-12 of an atom.
+    level. Levels are added up until one state holds less than 1e-14 of an atom. The rest hold under a
+    millionth of an atom together.
     """
     quantum = _hbar * frequency
-    reach = _k * temperature / quantum
     total, n = exact(0), 1
-    while n < exact("40.3") * reach:
-        total += (
-            (n + 1)
-            * (n + 2)
-            // 2
-            * _identical.mean_occupation(n * quantum, 0 * quantum, temperature, fermions=False)
-        )
+    while True:
+        each = _identical.mean_occupation(n * quantum, 0 * quantum, temperature, fermions=False)
+        if each < exact("1e-14"):
+            return total
+        total += (n + 1) * (n + 2) // 2 * each
         n += 1
-    return total
 
 
 def _add_up_levels_until_full(number, frequency):
