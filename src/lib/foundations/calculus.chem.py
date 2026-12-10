@@ -226,7 +226,12 @@ _unknown_sign = Quantity.bounded(exact(0), (0,) * 7, exact(1))
 
 
 def arctangent(x):
-    """The angle, between -pi/2 and pi/2, whose tangent is this number."""
+    """The angle, between -pi/2 and pi/2, whose tangent is this number or series."""
+    if isinstance(x, Series):
+        (t,) = variables(x.value, order=max(x.order - 1, 0))
+        slopes = 1 / (1 + t * t)
+        rest = [slopes.terms.get((k,), exact(0)) / (k + 1) for k in range(x.order)]
+        return _compose(x, [arctangent(x.value), *rest])
     if abs(x) > 1:
         # The angles whose tangents are x and 1/x add up to a right angle.
         return (pi / 2 if x > 0 else -pi / 2) - arctangent(1 / x)
@@ -331,6 +336,15 @@ def angles_can_be_found_from_their_tangents_and_cosines():
         and agrees(arctangent(exact(-3)), -arctangent(exact(3)))
         and agrees(arccosine(exact("1/2")), pi / 3)
         and agrees(cos(arccosine(exact("-3/5"))), exact("-3/5"))
+    )
+
+
+@theorem
+def the_slope_of_the_arctangent_is_algebraic():
+    """Its derivative is 1 / (1 + x^2), and its second is -2x / (1 + x^2)^2."""
+    at = exact("3/4")
+    return agrees(slope(arctangent, at), exact("16/25")) and agrees(
+        slope(arctangent, at, times=2), -exact("3/2") * exact("16/25") ** 2
     )
 
 

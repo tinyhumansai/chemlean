@@ -1,0 +1,275 @@
+"""The equation that slow quantum particles obey (Schroedinger).
+
+A wave function gives an amplitude for each place. It changes by
+
+    i hbar d(psi)/dt = -hbar^2 / (2 m) (d2/dx2 + d2/dy2 + d2/dz2) psi + V psi
+
+and a state of definite energy E keeps its shape, so that the right side is E psi. Here a
+solution is checked by taking its derivatives and comparing the two sides at chosen points.
+
+Lengths are in Bohr radii and energies in hartrees, so hbar, the mass of the electron, and the
+strength of its pull are all 1. `hydrogen` gives the same energies in ordinary units.
+"""
+
+from math import factorial as _factorial
+
+from chemlean import *
+
+_calculus = use("calculus")
+_d = _calculus.derivative
+_constants = use("constants")
+_hydrogen = use("hydrogen")
+_matter_waves = use("matter_waves")
+_wells = use("wells")
+
+
+def laplacian(psi):
+    """The sum of the second derivatives in every direction: how far psi is from its average."""
+    return sum(_d(psi, i, i) for i in range(psi.count))
+
+
+def energy_here(psi, potential):
+    """(H psi) / psi at a point. For a state of definite energy it is the same everywhere."""
+    return potential - laplacian(psi).value / (2 * psi.value)
+
+
+@law
+def stationary(wave, potential, energy, points):
+    """A state of definite energy solves the equation at every point. The case names a few.
+
+    `wave` takes one series for each coordinate, and `potential` takes plain numbers.
+    """
+    return all(
+        agrees(energy_here(wave(*_calculus.variables(*at)), potential(*at)), energy)
+        for at in points
+    )
+
+
+@law
+def moves_as_schrodinger_says(real, imaginary, potential, points):
+    """The equation for a wave that changes in time, split into its two parts.
+
+    If psi = a + i b, then da/dt = H b and db/dt = -H a. The last coordinate is the time.
+    """
+
+    def holds(at):
+        space_time = _calculus.variables(*at)
+        a, b = real(*space_time), imaginary(*space_time)
+        time = len(at) - 1
+
+        def h(f):
+            bending = sum(_d(f, i, i).value for i in range(time))
+            return potential(*at[:time]) * f.value - bending / 2
+
+        return agrees(_d(a, time).value, h(b)) and agrees(_d(b, time).value, -h(a))
+
+    return all(holds(at) for at in points)
+
+
+@law
+def probability_flows(real, imaginary, points):
+    """Chance is never lost. Where it falls, it has flowed away (the continuity equation).
+
+    In one dimension, with the second coordinate as the time.
+    """
+
+    def holds(at):
+        x_t = _calculus.variables(*at)
+        a, b = real(*x_t), imaginary(*x_t)
+        density = a * a + b * b
+        flow = a * _d(b, 0) - b * _d(a, 0)
+        return agrees(_d(density, 1).value + _d(flow, 0).value, 0)
+
+    return all(holds(at) for at in points)
+
+
+def laguerre(n, extra, x):
+    """The polynomials that make the radial nodes of hydrogen (associated Laguerre)."""
+    return sum(
+        exact((-1) ** k * _choose(n + extra, n - k)) / _factorial(k) * x**k for k in range(n + 1)
+    )
+
+
+def _choose(n, k):
+    return _factorial(n) // (_factorial(k) * _factorial(n - k))
+
+
+def hydrogen_wave(n, angular, solid, protons=1):
+    """A state of one electron around a nucleus, not yet scaled to a total chance of 1.
+
+    `solid` gives the direction: a polynomial such as z, or x y, of degree `angular`.
+    """
+
+    def wave(x, y, z):
+        r = _calculus.root(x * x + y * y + z * z)
+        size = 2 * protons * r / n
+        radial = laguerre(n - angular - 1, 2 * angular + 1, size)
+        return solid(x, y, z) * radial * _calculus.exponential(-size / 2)
+
+    return wave
+
+
+def pull_of(protons):
+    """The potential energy of an electron near a nucleus."""
+    return lambda x, y, z: -protons / sqrt(x * x + y * y + z * z)
+
+
+def hermite(n, x):
+    """The polynomials that make the nodes of a harmonic well."""
+    before, now = 0 * x, 0 * x + 1
+    for k in range(n):
+        before, now = now, 2 * x * now - 2 * k * before
+    return now
+
+
+def oscillator_wave(n):
+    """A state of the harmonic well x^2 / 2, whose frequency is 1 in these units."""
+    return lambda x: hermite(n, x) * _calculus.exponential(-x * x / 2)
+
+
+def packet(speed):
+    """A free wave packet that starts with a spread of sqrt(1/2) and moves at this speed.
+
+    This gives the real and the imaginary part of the amplitude, as functions of x and t.
+    """
+    c = _calculus
+
+    def parts(wave):
+        def part(x, t):
+            wide = 1 + t * t
+            away = x - speed * t
+            size = c.exponential(-away * away / (2 * wide) - c.logarithm(wide) / 4)
+            turn = speed * x - speed**2 * t / 2 + away * away * t / (2 * wide)
+            return size * wave(turn - c.arctangent(t) / 2)
+
+        return part
+
+    return parts(c.cosine), parts(c.sine)
+
+
+_half = exact("1/2")
+# Points whose distance from the middle is a whole number: 7, 9, and 13.
+_PLACES = [tuple(exact(x) for x in at) for at in ((2, 3, 6), (-4, 1, 8), (3, -12, 4))]
+_LINE = [(exact(x),) for x in ("1/3", "-5/4", "2")]
+_EVENTS = [(exact(x), exact(t)) for x, t in (("1/2", "1/3"), ("-1", "2"), ("3", "1"))]
+
+
+@theorem
+def the_states_of_hydrogen_solve_the_equation():
+    """Every shape up to n = 3, and one with n = 4: the energies are -1 / (2 n^2)."""
+    shapes = [
+        (1, 0, lambda x, y, z: 1),
+        (2, 0, lambda x, y, z: 1),
+        (2, 1, lambda x, y, z: z),
+        (3, 0, lambda x, y, z: 1),
+        (3, 1, lambda x, y, z: x),
+        (3, 2, lambda x, y, z: x * y),
+        (3, 2, lambda x, y, z: 2 * z * z - x * x - y * y),
+        (4, 3, lambda x, y, z: x * y * z),
+    ]
+    return all(
+        stationary(hydrogen_wave(*shape), pull_of(1), exact(-1) / (2 * shape[0] ** 2), _PLACES)
+        for shape in shapes
+    )
+
+
+@theorem
+def a_stronger_nucleus_binds_by_the_square_of_its_charge():
+    wave = hydrogen_wave(2, 1, lambda x, y, z: z, protons=3)
+    return stationary(wave, pull_of(3), -9 * exact("1/8"), _PLACES)
+
+
+@theorem
+def these_are_the_energies_of_the_hydrogen_program():
+    """A hartree is twice the Rydberg energy."""
+    hartree = 2 * _hydrogen.rydberg_energy
+    return agrees(hartree, measured("4.3597447222060(48)e-18 J", "CODATA 2022"))
+
+
+@theorem
+def a_shape_with_the_wrong_energy_is_refused():
+    return not stationary(
+        hydrogen_wave(1, 0, lambda x, y, z: 1), pull_of(1), exact("-0.49"), _PLACES
+    ) and not stationary(
+        # x^2 alone is a mixture of two angular momenta, so it has no definite energy.
+        hydrogen_wave(3, 2, lambda x, y, z: x * x),
+        pull_of(1),
+        exact("-1/18"),
+        _PLACES,
+    )
+
+
+@theorem
+def the_harmonic_well_has_equal_steps():
+    """The levels are n + 1/2 steps, as `wells` says."""
+    frequency = quantity("1 Hz")
+    step = _constants.planck * frequency
+    return all(
+        _wells.harmonic_energy(n, frequency) == (n + _half) * step for n in range(7)
+    ) and all(
+        stationary(oscillator_wave(n), lambda x: x * x / 2, n + _half, _LINE) for n in range(7)
+    )
+
+
+@theorem
+def a_box_holds_sines():
+    """Between walls at 0 and pi, the sine with n bumps has energy n^2 / 2."""
+    return all(
+        stationary(
+            lambda x, n=n: _calculus.sine(n * x), lambda x: 0, exact(n * n) / 2, [(exact("5/7"),)]
+        )
+        for n in (1, 2, 5)
+    )
+
+
+@theorem
+def a_free_packet_moves_and_spreads():
+    """The exact solution. Its middle moves at the speed given while its width grows."""
+    return all(moves_as_schrodinger_says(*packet(exact(v)), lambda x: 0, _EVENTS) for v in (0, 2))
+
+
+@theorem
+def the_packet_spreads_as_matter_waves_says():
+    """Its density falls off as e^(-x^2 / (1 + t^2)), so the spread grows by sqrt(1 + t^2).
+
+    In ordinary units, one unit of time is the mass times the length squared over hbar.
+    """
+    length = quantity("1 nm")
+    mass_ = quantity("9.109e-31 kg")
+    unit = mass_ * length**2 / _constants.reduced_planck
+    start = length / sqrt(2)
+    spread = _matter_waves.spread_after(start, mass_, 3 * unit)
+    return agrees(spread / start, sqrt(1 + exact(3) ** 2))
+
+
+@theorem
+def a_mixture_of_two_levels_sloshes_and_keeps_its_chance():
+    """Two levels of the well together: each turns at its own rate, so the sum moves."""
+    c = _calculus
+
+    def part(wave):
+        def whole(x, t):
+            low = oscillator_wave(0)(x) * wave(-t / 2)
+            high = oscillator_wave(1)(x) * wave(-3 * t / 2)
+            return low + high
+
+        return whole
+
+    return moves_as_schrodinger_says(
+        part(c.cosine), part(c.sine), lambda x: x * x / 2, _EVENTS
+    ) and probability_flows(part(c.cosine), part(c.sine), _EVENTS)
+
+
+@theorem
+def a_wave_that_turns_the_wrong_way_is_refused():
+    real, imaginary = packet(exact(2))
+    return not moves_as_schrodinger_says(real, lambda x, t: -imaginary(x, t), lambda x: 0, _EVENTS)
+
+
+@theorem
+def a_barrier_wave_matches_inside_and_outside():
+    """Inside a barrier the wave fades as e^(-k x), with k^2 / 2 the energy it lacks."""
+    k = exact("3/2")
+    return stationary(
+        lambda x: _calculus.exponential(-k * x), lambda x: exact(2), 2 - k**2 / 2, _LINE
+    )
