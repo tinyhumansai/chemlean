@@ -235,10 +235,10 @@ def a_strong_field_lines_every_spin_up():
     x = exact("0.7")
     tanh = (exp(x) - exp(-x)) / (exp(x) + exp(-x))
     return (
-        agrees(top, 1, within=exact("0.001"))
+        1 - top < exact("0.001")
         and top < 1
         and agrees(brillouin(_half, x), tanh)
-        and not agrees(brillouin(exact(1), x), tanh, within=exact("0.01"))
+        and tanh - brillouin(exact(1), x) > exact("0.1")
     )
 
 
