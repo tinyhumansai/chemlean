@@ -479,10 +479,14 @@ def more_orbitals_give_most_of_the_bond():
 
     Without counting how electrons dodge, the same orbitals give half of it for nitrogen.
     """
+    atom = _orbitals.Molecule([(N, (0, 0, 0))], unpaired=3, rich=True)
+    plain = (2 * atom.energy - _rich_nitrogen.energy) * _kilojoules
     nitrogen = (2 * _nitrogen_atom - estimate(_mixed_nitrogen)) * _kilojoules
     water_ = (_oxygen_atom + 2 * _hydrogen_atom - estimate(_mixed_water)) * _kilojoules
-    return gives_the_bond(nitrogen, _molecules.bond_energy(N, N, 3)) and gives_the_bond(
-        water_, 2 * _molecules.bond_energy(O, H)
+    return (
+        plain < _molecules.bond_energy(N, N, 3) / 2
+        and gives_the_bond(nitrogen, _molecules.bond_energy(N, N, 3))
+        and gives_the_bond(water_, 2 * _molecules.bond_energy(O, H))
     )
 
 
