@@ -59,17 +59,20 @@ def lifetime(mass_, power, burned_share):
 def white_dwarf_limit(nucleons_per_electron=2):
     """The largest mass that cold electrons can hold up (Chandrasekhar).
 
+    `nucleons_per_electron` is the mass of an atom in daltons for each of its electrons. It is 2 for
+    carbon, exactly, and close to that for helium and oxygen.
+
     Exclusion keeps electrons apart, until they move near the speed of light. Their pressure then
     grows as density to the power 4/3, and `star_interiors` builds such a star.
     """
     planck_mass = sqrt(_constants.reduced_planck * _c / _gravitational)
-    nucleon = nucleons_per_electron * _isotopes.isotope(H, 1).mass
-    return _interiors.ball(3).mass * sqrt(3 * pi) / 2 * planck_mass**3 / nucleon**2
+    per_electron = nucleons_per_electron * _constants.dalton
+    return _interiors.ball(3).mass * sqrt(3 * pi) / 2 * planck_mass**3 / per_electron**2
 
 
 @law
 def white_dwarfs_stay_below_the_limit(mass_):
-    """A white dwarf of helium, carbon, or oxygen is lighter than about 1.4 suns.
+    """A white dwarf of helium, carbon, or oxygen is lighter than about 1.46 suns.
 
     Above that it collapses or explodes. Fast spin can shift the limit a little.
     """
@@ -124,10 +127,10 @@ def the_sun_lasts_about_ten_billion_years():
 
 
 @theorem
-def white_dwarfs_end_at_about_1_43_suns():
+def white_dwarfs_end_at_about_1_46_suns():
     """Sirius B, the nearest one, has 1.018 solar masses."""
     limit = white_dwarf_limit() / solar_mass
-    return abs(limit - exact("1.43")) < exact("0.01") and white_dwarfs_stay_below_the_limit(
+    return abs(limit - exact("1.456")) < exact("0.001") and white_dwarfs_stay_below_the_limit(
         exact("1.018") * solar_mass
     )
 

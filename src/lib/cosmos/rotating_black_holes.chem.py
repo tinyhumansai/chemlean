@@ -8,6 +8,7 @@ Where no units are given, G = c = 1 and lengths are in units of the mass.
 """
 
 from chemlean import *
+from chemlean.units import middle
 
 _calculus = use("calculus")
 _constants = use("constants")
@@ -235,14 +236,18 @@ def light_can_circle_at_one_and_a_half_radii():
 
 @theorem
 def the_picture_of_m87_has_the_right_size():
-    """Stars that circle it say 6.2 billion suns, with an error of 1.1, at 16.8 megaparsecs.
+    """Stars that circle it say 6.2 billion suns (+1.1, -0.6), at 16.8(8) megaparsecs.
 
-    That makes a ring of 38 millionths of an arcsecond, give or take 6. Seen: 42(3). The better
-    known 6.5 billion suns come from the picture, so they cannot be used to test it.
+    That makes a shadow of 38 millionths of an arcsecond, give or take 10. Seen: a ring of 42(3).
+    The gap is less than one standard error. The better known 6.5 billion suns come from the
+    picture, so they cannot be used to test it.
     """
-    per_sun = 2 * sqrt(27) * _gravity * _solar / (_c**2 * 168 * _expansion.megaparsec / 10)
-    across, error = (exact(x) * 10**9 * per_sun / _mas * 1000 for x in ("6.2", "1.1"))
-    return 37 < across < 39 and abs(across - 42) < error
+    mass_ = measured("6.2(11)e9", _EHT) * _solar  # The larger of the two errors.
+    distance = measured("16.8(8)", _EHT) * _expansion.megaparsec
+    across = 2 * sqrt(27) * _gravity * mass_ / (_c**2 * distance) / _mas * 1000
+    seen = measured("42(3)", _EHT)
+    # What is measured carries three standard errors.
+    return 37 < middle(across) < 39 and abs(middle(across - seen)) < across.error / 3
 
 
 @theorem

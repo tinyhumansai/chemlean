@@ -49,7 +49,7 @@ def test_a_white_dwarf_weighs_what_was_asked_for() -> None:
 
 def test_electrons_cannot_hold_more_than_their_limit() -> None:
     with pytest.raises(ChemError, match="cannot hold up this much mass"):
-        use("compact_stars").white_dwarf_of(exact("1.43") * solar_mass())
+        use("compact_stars").white_dwarf_of(exact("1.45") * solar_mass())
     with pytest.raises(ChemError, match="weighs less than a tenth of the Sun"):
         use("compact_stars").light_white_dwarf_radius(solar_mass())
 
@@ -112,10 +112,7 @@ def test_a_body_that_stays_put_is_not_moved_by_symmetry() -> None:
 
 def test_a_disc_is_four_times_hotter_for_256_times_the_power() -> None:
     size = quantity("100 km")
-    low, high = (
-        use("accretion").hottest(10 * solar_mass(), power * quantity("1e30 W"), size)
-        for power in (1, 256)
-    )
+    low, high = (use("accretion").hottest(power * quantity("1e30 W"), size) for power in (1, 256))
     assert close(high / low, 4, "1e-9")
     with pytest.raises(ChemError, match="no heat further in"):
         use("accretion").disc_heat(solar_mass(), quantity("1 kg/s"), size, size)
@@ -128,3 +125,77 @@ def test_stars_are_found_by_name_wherever_they_are_kept() -> None:
         "@theorem\ndef it_shines():\n    return stars.sun.brightness > quantity('1 W')\n"
     )
     assert result.ok, result.problems
+
+
+def test_the_weight_of_each_electron_is_that_of_real_carbon() -> None:
+    """Hydrogen weighs 0.8% more per nucleon than carbon, and used to stand in for it.
+
+    That made every white dwarf of carbon too small, and Sirius B seemed 4% too large.
+    """
+    # 2.018236 * sqrt(3 pi) / 2 * (hbar c / G)^(3/2) / (2 u)^2, with the constants of CODATA 2022.
+    by_hand = quantity("2.8957e30 kg")
+    assert close(use("stars").white_dwarf_limit(), by_hand, "0.0001")
+    found = use("compact_stars").white_dwarf_of(exact("1.018") * solar_mass()).radius
+    assert close(exact("0.008098") * use("stars").sun.radius / found, 1, "0.015")
+
+
+@pytest.mark.parametrize("speed", ["3", "10"])
+def test_dense_neutron_stars_have_settled(speed: str) -> None:
+    """Equal steps in energy were too coarse in the steep middle, and gave 5% too little at 10."""
+    rough, fine = (use("compact_stars").neutron_star(exact(speed), steps) for steps in (64, 256))
+    assert close(rough.mass, fine.mass, "0.005")
+    assert close(rough.radius, fine.radius, "0.005")
+
+
+def test_the_binding_formula_holds_at_the_end_of_what_can_be_built() -> None:
+    assert use("star_interiors").binding_number.gap(exact("9/2")) < exact("0.0001")
+
+
+def test_an_angle_is_as_good_as_its_docstring_says() -> None:
+    """The error of the steps is not in the bounds, so the text has to give it, and be right."""
+    angle = use("black_hole_paths").bend(exact("5.25"))
+    assert close(angle, exact("4.194799712"), "1e-6")
+
+
+@pytest.mark.parametrize("mass", [0, -1])
+def test_a_star_has_a_mass(mass: int) -> None:
+    with pytest.raises(ChemError, match="a star needs a mass above zero"):
+        use("compact_stars").white_dwarf_of(mass * solar_mass())
+
+
+@pytest.mark.parametrize("build", ["white_dwarf", "neutron_star"])
+@pytest.mark.parametrize("speed", [0, -1])
+def test_what_holds_up_a_dead_star_must_move(build: str, speed: int) -> None:
+    with pytest.raises(ChemError, match="must be above zero"):
+        getattr(use("compact_stars"), build)(exact(speed))
+
+
+@pytest.mark.parametrize(("distance", "turn"), [(0, 0), (3, 0), ("5/2", 0), (-6, 0), (1, "1/2")])
+def test_nothing_circles_where_light_does_or_further_in(distance: object, turn: object) -> None:
+    with pytest.raises(ChemError, match="no body can circle there"):
+        use("black_hole_paths").circle(exact(str(distance)), exact(str(turn)))
+
+
+@pytest.mark.parametrize("turn", [1, 2, -1])
+def test_no_hole_turns_faster_than_the_limit(turn: int) -> None:
+    with pytest.raises(ChemError, match="between -1 and 1"):
+        use("black_hole_paths").circle(exact(10), exact(turn))
+
+
+@pytest.mark.parametrize("share", ["0", "1", "-1/2", "2"])
+def test_a_hole_grows_only_if_it_keeps_a_part(share: str) -> None:
+    with pytest.raises(ChemError, match="between 0 and 1"):
+        use("accretion").growth_time(exact(share))
+
+
+def test_no_last_orbit_is_inside_the_edge_of_the_fastest_hole() -> None:
+    with pytest.raises(ChemError, match="no last orbit is closer than 1"):
+        use("accretion").share_freed(exact("1/2"))
+
+
+def test_the_weight_law_is_for_weak_gravity() -> None:
+    law = use("star_interiors").pressure_holds_the_weight
+    sun = use("stars").sun
+    case = (quantity("1 Pa/m"), quantity("1 kg/m^3"), solar_mass())
+    assert law.applies(*case, sun.radius)
+    assert not law.applies(*case, quantity("12 km"))

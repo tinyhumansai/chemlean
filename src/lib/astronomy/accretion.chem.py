@@ -7,6 +7,7 @@ edge of the visible universe.
 """
 
 from chemlean import *
+from chemlean.units import middle
 
 _calculus = use("calculus")
 _constants = use("constants")
@@ -48,6 +49,10 @@ def share_freed(inner):
 
     The distance is in units of G M / c^2. From there it falls in, and gives off nothing more.
     """
+    if not inner >= 1:
+        raise ChemError(
+            "no last orbit is closer than 1, not even at a hole that turns as fast as can be"
+        )
     return 1 - sqrt(1 - 2 / (3 * exact(inner)))
 
 
@@ -56,6 +61,8 @@ def growth_time(share):
 
     `share` of what falls towards it turns into light, and the rest falls in.
     """
+    if not 0 < share < 1:
+        raise ChemError(f"the share that turns into light is between 0 and 1, and not {share}")
     mass_ = quantity("1 kg")
     return share / (1 - share) * mass_ * _c**2 / brightest(mass_)
 
@@ -69,19 +76,23 @@ def disc_heat(mass_, fed, inner, distance):
     """
     if not distance > inner:
         raise ChemError("the disc ends there, so it has no heat further in")
-    return sqrt(sqrt(_shone(mass_, fed, inner, distance) / _sigma))
+    return sqrt(sqrt(_shone(mass_, fed, inner, distance / inner) / _sigma))
 
 
-def _shone(mass_, fed, inner, distance):
-    """The power that each side of the disc gives off per area."""
-    left = 1 - _calculus.root(inner / distance)
-    return 3 * _gravity * mass_ * fed / (8 * pi * distance**3) * left
+def _shone(mass_, fed, inner, ratio):
+    """The power that each side of the disc gives off per area, at `ratio` times its inner edge."""
+    left = 1 - _calculus.root(1 / ratio)
+    return 3 * _gravity * mass_ * fed / (8 * pi * inner**3 * ratio**3) * left
 
 
-def hottest(mass_, power, inner):
-    """The highest heat of a disc that shines with this power. It is at 49/36 of its inner edge."""
-    fed = 2 * power * inner / (_gravity * mass_)
-    return disc_heat(mass_, fed, inner, inner * exact("49/36"))
+def hottest(power, inner):
+    """The highest heat of a disc that shines with this power. It is at 49/36 of its inner edge.
+
+    The mass does not matter by itself. It sets how much gas has to fall in for this power.
+    """
+    ratio = exact("49/36")
+    shone = 3 * power / (4 * pi * inner**2 * ratio**3) * (1 - 1 / sqrt(ratio))
+    return sqrt(sqrt(shone / _sigma))
 
 
 def _last(mass_, turn=0):
@@ -123,7 +134,7 @@ def the_disc_gives_off_half_of_the_energy_of_falling():
     # The same ring from the formula: 2 sides, each 2 pi r dr, with r = inner / x^2.
     x = exact("1/2")
     distance = inner / x**2
-    again = 2 * _shone(mass_, fed, inner, distance) * 2 * pi * distance * 2 * inner / x**3
+    again = 2 * _shone(mass_, fed, inner, 1 / x**2) * 2 * pi * distance * 2 * inner / x**3
     whole = _calculus.integral(ring, exact(0), exact(1))
     return agrees(again / ring(x), 1) and agrees(whole / (_gravity * mass_ * fed / (2 * inner)), 1)
 
@@ -135,11 +146,17 @@ def the_hottest_place_is_just_outside_the_inner_edge():
     def shone(x):
         return _shone(mass_, fed, inner, x)
 
-    peak = inner * exact("49/36")
-    rises = _calculus.slope(shone, inner * exact("1.3"))
-    falls = _calculus.slope(shone, inner * exact("1.4"))
+    peak = exact("49/36")
+    # `hottest` goes by the power, and has to agree with the disc.
+    power = _gravity * mass_ * fed / (2 * inner)
+    again = disc_heat(mass_, fed, inner, inner * peak)
+    rises = _calculus.slope(shone, exact("1.3"))
+    falls = _calculus.slope(shone, exact("1.4"))
     flat = _calculus.slope(shone, peak)
-    return rises > 0 * rises > falls and agrees(flat / rises, 0)
+    nothing = 0 * rises
+    return (
+        rises > nothing > falls and agrees(flat / rises, 0) and agrees(hottest(power, inner), again)
+    )
 
 
 @theorem
@@ -149,13 +166,18 @@ def a_black_hole_in_the_next_galaxy_glows_as_hot_as_this_says():
     It has a turn of about 0.3, shines at 0.27(1) of its limit, and its light has the colour of
     1.09 keV (Majumder et al., arXiv:2309.06845). Electrons in the disc make it look
     hotter than it is, by about 1.7, a factor that is quoted and not derived here (Shimura and
-    Takahara, ApJ 445, 780, 1995). With Newton's gravity for the disc, this comes to within a fifth.
+    Takahara, ApJ 445, 780, 1995). With Newton's gravity for the disc, this comes out 8% too cool.
+    Three standard errors of the mass and the power allow for that, but only just.
     """
-    mass_ = exact("6.98") * _solar
-    power = exact("0.27") * brightest(mass_)
-    heat = _boltzmann * hottest(mass_, power, _last(mass_, "0.3"))
-    seen = quantity("1.09 keV")
-    return abs(exact("1.7") * heat / seen - 1) < exact("0.2")
+    suns = measured("6.98(56)", "Orosz et al., ApJ 794, 154 (2014)")
+    share = measured("0.27(1)", "Majumder et al., arXiv:2309.06845")
+    # At the same share of the limit, power grows with the mass and the area with its square. So the
+    # fourth power of the heat goes as share / mass. Those powers are compared, and not their roots.
+    for_one = _boltzmann * hottest(brightest(_solar), _last(_solar, "0.3"))
+    ratio = (exact("1.7") * for_one / quantity("1.09 keV")) ** 4 * share / suns
+    return agrees(ratio, 1, within=exact("1/2")) and (
+        exact("0.91") ** 4 < middle(ratio) < exact("0.93") ** 4
+    )
 
 
 @theorem
@@ -164,7 +186,7 @@ def small_holes_shine_in_x_rays_and_large_ones_in_ultraviolet():
 
     def colour(suns):
         mass_ = suns * _solar
-        return _statistical.peak_wavelength(hottest(mass_, brightest(mass_) / 10, _last(mass_)))
+        return _statistical.peak_wavelength(hottest(brightest(mass_) / 10, _last(mass_)))
 
     return colour(10) < quantity("1 nm") and (
         quantity("10 nm") < colour(10**8) < quantity("100 nm")
@@ -172,7 +194,7 @@ def small_holes_shine_in_x_rays_and_large_ones_in_ultraviolet():
 
 
 @theorem
-def a_quasar_eats_a_few_suns_a_year():
+def a_quasar_eats_forty_suns_a_year():
     """One with a billion suns at its limit outshines a galaxy of 100 billion stars like ours."""
     power = brightest(10**9 * _solar)
     fed = power / (share_freed(6) * _c**2) * quantity("1 yr") / _solar
