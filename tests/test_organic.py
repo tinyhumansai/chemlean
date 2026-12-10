@@ -235,10 +235,11 @@ def test_bad_numbers_and_names_are_refused_with_a_reason() -> None:
     _refused("give an Acid", lambda: a.proton_transfer(5, 4, 9))
     _refused("give an Acid", lambda: a.lowest_pka_leaves([4, 9], 4))
     _refused("digits are lost", lambda: a.hammett(0.1, 0.1, 1.5, 0.7, "meta"))
-    for drawn in ("C=CC=C", "CC"):
-        _refused("one double bond", lambda drawn=drawn: k.carbons_around(read_smiles(drawn)))
-    for wrong in ([], None, "CBr"):
-        _refused("drawn molecule", lambda wrong=wrong: k.zaitsev(wrong, ETHOXIDE, {}))
+    _refused("one double bond", lambda: k.carbons_around(read_smiles("C=CC=C")))
+    _refused("one double bond", lambda: k.carbons_around(read_smiles("CC")))
+    _refused("drawn molecule", lambda: k.zaitsev([], ETHOXIDE, {}))
+    _refused("drawn molecule", lambda: k.zaitsev(None, ETHOXIDE, {}))
+    _refused("drawn molecule", lambda: k.zaitsev("CBr", ETHOXIDE, {}))
 
 
 def test_zaitsev_speaks_only_of_the_base_that_was_measured() -> None:
