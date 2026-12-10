@@ -60,6 +60,11 @@ _CATIONS = {
 }
 
 
+def _pairs(items):
+    """Each item with the next."""
+    return [(items[i], items[i + 1]) for i in range(len(items) - 1)]
+
+
 def _first(found):
     """The first thing that a reaction makes."""
     return next(iter(found.products.amounts))
@@ -105,9 +110,9 @@ def more_carbons_steady_the_cation(fewer, more):
 def each_carbon_steadies_by_tens_of_kilojoules():
     """From methyl to tert-butyl each step gives off 40 kJ/mol less, and the first is the largest."""
     ladder = ["methyl", "ethyl", "isopropyl", "tert-butyl"]
-    steps = [hydride_affinity(a) - hydride_affinity(b) for a, b in zip(ladder, ladder[1:])]
+    steps = [hydride_affinity(a) - hydride_affinity(b) for a, b in _pairs(ladder)]
     return (
-        all(more_carbons_steady_the_cation(a, b) for a, b in zip(ladder, ladder[1:]))
+        all(more_carbons_steady_the_cation(a, b) for a, b in _pairs(ladder))
         and all(step > quantity("40 kJ/mol") for step in steps)
         and steps[0] > steps[1]
         and agrees(
@@ -279,7 +284,7 @@ def _joined(nucleophile, cation):
 def through_a_cation(halide):
     """The other road: the halide leaves with its pair, then hydroxide joins the cation."""
     (split,) = _ionise(halide)
-    cation = [s for s in split.products.amounts if charge(s) == 1][0]
+    cation = next(s for s in split.products.amounts if charge(s) == 1)
     return [_first(found) for found in _joined(_HYDROXIDE, cation)]
 
 
@@ -320,14 +325,18 @@ def one_step_substitution_is_first_order_in_both_and_the_cation_road_in_one():
     return fits and not wrong and same and high / low == 500_000
 
 
+def _butanol(turn):
+    """2-butanol with its hand, if any."""
+    return molecule(C(H, _CH3, C(H * 2) - _CH3, O - H, turn=turn))
+
+
 @theorem
 def the_two_roads_treat_a_hand_differently():
     """One step flips the hand on the carbon; through a cation it is lost, and nothing says which side."""
     start = molecule(C(H, _CH3, C(H * 2) - _CH3, Br, turn=clockwise))
     (flipped,) = one_step(_HYDROXIDE, start)
     (lost,) = through_a_cation(start)
-    alcohol = lambda turn: molecule(C(H, _CH3, C(H * 2) - _CH3, O - H, turn=turn))
-    return _first(flipped) == alcohol(anticlockwise) and lost == alcohol(None)
+    return _first(flipped) == _butanol(anticlockwise) and lost == _butanol(None)
 
 
 # Relative rates, ethyl bromide = 1. March, Advanced Organic Chemistry, 7th ed., section 10.G.i:

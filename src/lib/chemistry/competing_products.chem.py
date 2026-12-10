@@ -196,3 +196,76 @@ def thermodynamic_ratio(barrier_b, barrier_c, energy_b, energy_c, temperature, t
     constants. The barriers of the ways forward do not matter in this range.
     """
     return ratio_from_gap(energy_c - energy_b, temperature)
+
+
+def _swap_rates(first_barrier, second_barrier, difference, swap_barrier, temperature):
+    """Rate constants of the two reactions, and of the swap there and back."""
+    eyring = _barriers.eyring_constant
+    return (
+        eyring(first_barrier, temperature),
+        eyring(second_barrier, temperature),
+        eyring(swap_barrier, temperature),
+        eyring(swap_barrier - difference, temperature),
+    )
+
+
+def _let_two_forms_swap(first_barrier, second_barrier, difference, swap_barrier, share, temperature):
+    """Follow forms F and G that swap, and each turn to its own product, until all has reacted.
+
+    G lies `difference` above F. F climbs `first_barrier` to make P, and G climbs
+    `second_barrier` to make Q, each measured from its own form. The swap climbs `swap_barrier`
+    from F, and so `swap_barrier - difference` from G. `share` of the start is F. Rates are those
+    of `barriers`. Each step is half the life of the fastest rate, and the run lasts 15 lives of
+    the reaction at the pace that the forms would settle to. The answer is Q over P.
+    """
+    rates = _swap_rates(first_barrier, second_barrier, difference, swap_barrier, temperature)
+    fastest = max(_simulation.middle(r) for r in rates)
+    kf, kg, to_g, to_f = (_near(_simulation.middle(r / fastest).value) for r in rates)
+    in_g = to_g / (to_g + to_f)  # the share of G once the forms have settled
+    pace = kf * (1 - in_g) + kg * in_g
+    lasts = 15 / pace
+    steps = int(2 * lasts) + 1
+    flows = [
+        [(0, -(kf + to_g)), (1, to_f)],
+        [(0, to_g), (1, -(kg + to_f))],
+        [(0, kf)],
+        [(1, kg)],
+    ]
+    start = [exact(share), exact(1) - exact(share), exact(0), exact(0)]
+    *_, p, q = _run(flows, start, steps, lasts / steps)
+    return q / p
+
+
+def _swap_fast(first_barrier, second_barrier, difference, swap_barrier, share, temperature):
+    """The temperature is above zero, and the forms swap 30 times as fast as either reacts."""
+    if not (temperature > 0 * temperature and first_barrier > 0 * first_barrier):
+        return False
+    if not (second_barrier > 0 * second_barrier and 0 <= share <= 1):
+        return False
+    kf, kg, to_g, to_f = _swap_rates(
+        first_barrier, second_barrier, difference, swap_barrier, temperature
+    )
+    return _simulation.middle(to_g + to_f) >= 30 * _simulation.middle(_bigger(kf, kg))
+
+
+@reduction(
+    of=_let_two_forms_swap,
+    tried=[
+        (60 * _KJ, 60 * _KJ, 4 * _KJ, 40 * _KJ, exact("0.5"), _ROOM),
+        (60 * _KJ, 60 * _KJ, 4 * _KJ, 40 * _KJ, exact("0.99"), _ROOM),
+        (60 * _KJ, 60 * _KJ, 4 * _KJ, 40 * _KJ, exact("0.01"), _ROOM),
+        (60 * _KJ, 55 * _KJ, 3 * _KJ, 45 * _KJ, exact("0.9"), _ROOM),
+        (60 * _KJ, 70 * _KJ, -2 * _KJ, 50 * _KJ, exact("0.1"), 330 * _K),
+    ],
+    within=exact("0.05"),
+    when=_swap_fast,
+)
+def curtin_hammett_ratio(first_barrier, second_barrier, difference, swap_barrier, share, temperature):
+    """The ratio of Q to P is exp(-gap / RT), the gap between the tops of the two reactions.
+
+    The tops are measured from one zero: the top for P is `first_barrier` above F, and the top for
+    Q is `difference + second_barrier` above F. It does not depend on `share`, the amount of each
+    form at the start, nor on the swap, if the forms swap at least 30 times as fast as either
+    reacts. The steps of the raw run are half the life of the fastest rate.
+    """
+    return ratio_from_gap(first_barrier - difference - second_barrier, temperature)

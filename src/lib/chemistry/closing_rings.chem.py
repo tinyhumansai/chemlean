@@ -264,9 +264,7 @@ def electrocyclic_closing(count, lit=False):
 def ring_of(m):
     """The number of atoms a mechanism joins in a ring, and the electrons that its arrows move."""
     atoms, electrons = len(m.sites), sum(move.electrons for move in m.arrows)
-    if electrons != atoms or any(
-        sum(s in ends for move in m.arrows for ends in _ends(move)) == 0 for s in m.sites
-    ):
+    if electrons != atoms or any(all(s not in _ends(move) for move in m.arrows) for s in m.sites):
         raise ChemError(f"these arrows do not take one electron round each of {atoms} sites")
     return atoms, electrons
 
