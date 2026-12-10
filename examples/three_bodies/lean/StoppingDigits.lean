@@ -21,7 +21,8 @@ structure ErrorRules (α β γ θ κ φ u : ℝ) (N : ℕ) (x v s c p : ℕ → 
   square : ∀ n < N, s n ≤ α * ∑ j ∈ Finset.range (n + 1), ((1 / 4) ^ (n - j) + φ) * x j + κ * u
   cube : ∀ n < N, c n ≤ ∑ j ∈ Finset.range n, (1.7 * (1 / 4) ^ (n - j) + φ) * c j
     + γ * ∑ j ∈ Finset.range (n + 1), ((1 / 4) ^ (n - j) + φ) * s j + κ * u
-  pull : ∀ n < N, p n ≤ β * ∑ j ∈ Finset.range (n + 1), ((1 / 4) ^ (n - j) + φ) * (c j + x j) + κ * u
+  pull : ∀ n < N, p n ≤ β * ∑ j ∈ Finset.range (n + 1), ((1 / 4) ^ (n - j) + φ) * (c j + x j)
+    + κ * u
   speed : ∀ n < N, v (n + 1) ≤ θ / (n + 1) * p n + κ * u
   place : ∀ n < N, x (n + 1) ≤ θ / (n + 1) * v n + κ * u
 
@@ -183,7 +184,8 @@ lemma coefficients_stay_good (α β γ θ κ : ℝ) (hα : 0 ≤ α) (hβ : 0 �
           fun i hi => (before i hi).1).2.2
         have speeds := (before n le_rfl).2
         have t0 : 0 ≤ θ / ((n : ℝ) + 1) := by positivity
-        have t1 : θ / ((n : ℝ) + 1) ≤ θ := div_le_self hθ (by linarith [(n.cast_nonneg : (0:ℝ) ≤ n)])
+        have t1 : θ / ((n : ℝ) + 1) ≤ θ :=
+          div_le_self hθ (by linarith [(n.cast_nonneg : (0 : ℝ) ≤ n)])
         have pw : (1 : ℝ) ≤ 2 ^ n := one_le_pow₀ (by norm_num)
         have pw' : (2 : ℝ) ^ (n + 1) = 2 * 2 ^ n := by ring
         have nx := next n

@@ -39,7 +39,7 @@
    ]
   },
   "Stopping.lean": {
-   "fingerprint": "0b907225a45ba82b42faad3cd1db60f9b6771d5aa55b0383f2d2a854a2e1c0aa",
+   "fingerprint": "fcbe65bd7c92a72575ba440429ce6b624e74c5f15f8a6f8914f1e942b0126c75",
    "theorems": [
     "energy_stays_the_same",
     "the_pair_ends_up_bound",
@@ -48,7 +48,7 @@
    ]
   },
   "StoppingBounds.lean": {
-   "fingerprint": "5f32d6f0598d16e2bdbb9a14de8f42c3038d574443d03ec3393b203871412d17",
+   "fingerprint": "07c6fa010876fdf463ac931996e76741320299185b6a21cc3cb3a6b256ddb751",
    "theorems": [
     "a_strict_test_passes_on_tight_bounds"
    ]

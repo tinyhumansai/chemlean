@@ -245,7 +245,8 @@ theorem a_strict_test_passes_on_tight_bounds [Finite ν] (x : ℝ → ν → ℝ
     obtain ⟨δ, δ0, h⟩ := tight_in_tight_out (x t) a (ok t ht) (a.value (x t) / 2)
       (by linarith [holds t ht])
     refine ⟨δ / 2, by positivity, ?_⟩
-    filter_upwards [Metric.tendsto_nhds.1 (moves t ht) (δ / 2) (by positivity)] with s hs u b u0 hu hb
+    filter_upwards [Metric.tendsto_nhds.1 (moves t ht) (δ / 2) (by positivity)]
+      with s hs u b u0 hu hb
     have near : Tight δ (x t) b := fun i => by
       have c := (dist_le_pi_dist (x s) (x t) i).trans_lt hs
       rw [Real.dist_eq] at c

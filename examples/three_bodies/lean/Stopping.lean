@@ -11,7 +11,8 @@ open scoped RealInnerProductSpace
 
 variable {S : Type*} [NormedAddCommGroup S] [InnerProductSpace ℝ S]
 
-/-- The pull at `x` of a body at `y`, for `G m = 1`: towards `y`, and one over the distance squared. -/
+/-- The pull at `x` of a body at `y`, for `G m = 1`: towards `y`, and one over the squared
+distance. -/
 noncomputable def pull (x y : S) : S := (‖y - x‖ ^ 3)⁻¹ • (y - x)
 
 /-- Three bodies that move by Newton's law from time 0 on, and never collide. `q` are the places and
@@ -535,7 +536,8 @@ theorem the_test_holds_from_some_time_on [CompleteSpace S]
 other side, by as much as we like. This is what `loner` asks. -/
 theorem the_leaver_stands_out (w : Motion G m₁ m₂ m₃ q₁ q₂ q₃ v₁ v₂ v₃)
     (e : Escape m₁ m₂ q₁ q₂ q₃ v₁ v₂ v₃ most v) (c : ℝ) :
-    ∃ T, ∀ t ≥ T, 2 * ‖q₂ t - q₁ t‖ + c ≤ ‖q₃ t - q₁ t‖ ∧ 2 * ‖q₂ t - q₁ t‖ + c ≤ ‖q₃ t - q₂ t‖ := by
+    ∃ T, ∀ t ≥ T, 2 * ‖q₂ t - q₁ t‖ + c ≤ ‖q₃ t - q₁ t‖ ∧
+      2 * ‖q₂ t - q₁ t‖ + c ≤ ‖q₃ t - q₂ t‖ := by
   obtain ⟨a, b⟩ := distances_grow w e
   refine eventually_atTop.1 ?_
   filter_upwards [eventually_ge_atTop 0, a.eventually_ge_atTop (2 * most + c),
