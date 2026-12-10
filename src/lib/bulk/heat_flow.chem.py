@@ -234,6 +234,19 @@ def _lump(start, time, capacity="100 J/K"):
     return (start, quantity("300 K"), quantity(capacity), quantity("0.02 m^2"), exact("0.9"), time)
 
 
+def _close(start, surroundings, capacity, area, emissivity, time):
+    """The lump is within a sixtieth of its surroundings' absolute temperature of them, and the
+    time is at most 20 time constants, with all else sensible (above zero, an emissivity of 1 or less).
+    """
+    if not _within_a_sixtieth(start, surroundings):
+        return False
+    if not (capacity > 0 * capacity and area > 0 * area and time >= 0 * time):
+        return False
+    if not 0 < emissivity <= 1:
+        return False
+    return time * 4 * emissivity * _sigma * area * surroundings**3 <= 20 * capacity
+
+
 @reduction(
     of=_let_a_lump_glow,
     when=_close,
@@ -249,7 +262,10 @@ def glowing_lump(start, surroundings, capacity, area, emissivity, time):
     """A lump that glows towards its surroundings follows Newton's law, with 4 e sigma A T^3 / C.
 
     Approximate: the rate is taken at the temperature of the surroundings, so a warmer lump cools
-    a little faster than this says.
+    a little faster than this says, and a cooler one warms a little slower. The gap, as a share of
+    what is left of the difference, is about 1.5 times the difference over the temperature of the
+    surroundings, and stays there however long it is watched: 2.5% at the edge of the range. At
+    the old edge of a thirtieth it was 5.05%, more than the 5% claimed.
     """
     rate = 4 * emissivity * _sigma * area * surroundings**3 / capacity
     return (start - surroundings) * exp(-rate * time)
