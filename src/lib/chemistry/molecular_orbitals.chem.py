@@ -94,8 +94,16 @@ _RICH = {
 _LEANING = exact("0.8")  # The exponent of the d functions of carbon, nitrogen, and oxygen.
 
 
-def brought(atom, place, rich=False):
-    """The orbitals that an atom brings: those of its filled and its outer shells, or more."""
+_LEANING_HYDROGEN = exact("1.1")  # The same for the p functions of hydrogen, in 6-31G**.
+
+
+def brought(atom, place, rich=False, leaning=False):
+    """The orbitals that an atom brings: those of its filled and its outer shells, or more.
+
+    `leaning` adds p functions to the rich orbitals of hydrogen, so that its cloud can lean too.
+    """
+    if leaning and not rich:
+        raise ChemError("only the rich orbitals have functions that lean")
     if atom not in (_RICH if rich else _EXPONENTS):
         raise ChemError(f"there are no orbitals here for {atom}")
     if rich:
@@ -104,7 +112,9 @@ def brought(atom, place, rich=False):
             for row in _RICH[atom]
         ]
         heavy = len(_RICH[atom]) > 2
-        return shells + ([_gaussians.Shell(place, [_LEANING], d=[1])] if heavy else [])
+        if heavy:
+            return [*shells, _gaussians.Shell(place, [_LEANING], d=[1])]
+        return shells + ([_gaussians.Shell(place, [_LEANING_HYDROGEN], p=[1])] if leaning else [])
     inner, outer = ([exact(x) for x in text.split()] for text in _EXPONENTS[atom])
     shells = [_gaussians.Shell(place, inner, _INNER)]
     if outer:
@@ -115,11 +125,12 @@ def brought(atom, place, rich=False):
 class Molecule:
     """The best state found for electrons around nuclei that stand still."""
 
-    def __init__(self, atoms, charge=0, unpaired=0, rich=False, rounds=60):
+    def __init__(self, atoms, charge=0, unpaired=0, rich=False, leaning=False, rounds=60):
         """`atoms` lists pairs of an element and its place (x, y, z).
 
         `unpaired` is how many more electrons have spin up than down. `rich` gives each atom
-        more orbitals to mix, which costs more time and gives a lower energy.
+        more orbitals to mix, which costs more time and gives a lower energy. `leaning` adds more
+        to hydrogen, which matters wherever hydrogen changes partners.
         """
         self.atoms = list(atoms)
         self.protons = [_isotopes.atomic_number(atom) for atom, _ in atoms]
@@ -127,7 +138,7 @@ class Molecule:
         if (electrons - unpaired) % 2 or not 0 <= unpaired <= electrons:
             raise ChemError(f"{electrons} electrons cannot leave {unpaired} unpaired")
         self.filled = ((electrons + unpaired) // 2, (electrons - unpaired) // 2)
-        shells = [brought(atom, place, rich) for atom, place in self.atoms]
+        shells = [brought(atom, place, rich, leaning) for atom, place in self.atoms]
         self.owner = [i for i, some in enumerate(shells) for shell in some for _ in shell.kinds]
         nuclei = [(z, place) for z, (_, place) in zip(self.protons, self.atoms, strict=True)]
         self.integrals = _gaussians.Integrals([x for some in shells for x in some], nuclei)

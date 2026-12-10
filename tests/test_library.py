@@ -376,3 +376,18 @@ def test_masses_too_close_to_tell_apart_are_refused_not_guessed() -> None:
     particles, interactions = use("particles"), use("interactions")
     with pytest.raises(ChemError, match=r"cannot tell .* their bounds overlap"):
         interactions.momentum_of_two_products(particles.muon, particles.muon, particles.photon)
+
+
+def test_leaning_orbitals_for_hydrogen_need_the_rich_set() -> None:
+    """They belong to the richer set, and only hydrogen gets more of them."""
+    orbitals = use("molecular_orbitals")
+    place = (0, 0, 0)
+    with pytest.raises(ChemError, match="only the rich orbitals have functions that lean"):
+        orbitals.brought(H, place, leaning=True)
+    count = {
+        (atom, leaning): len(orbitals.brought(atom, place, rich=True, leaning=leaning))
+        for atom in (H, O)
+        for leaning in (False, True)
+    }
+    assert count[H, True] == count[H, False] + 1
+    assert count[O, True] == count[O, False]
