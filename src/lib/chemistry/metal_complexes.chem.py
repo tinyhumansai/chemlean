@@ -330,14 +330,15 @@ def titanium_in_water_absorbs_where_the_gap_says():
 
     That is 243 kJ/mol, as printed in
     https://home.iitk.ac.in/~madhavr/CHM102/Notes_on_Coordination_Compounds.pdf, which also says
-    the ion is purple. The wavelength is 493 nm, blue-green, so green is taken out and the rest
-    passes. The model explains the absorption; it does not predict the exact hue.
+    the ion is purple. The conversion is checked with the number as printed. The band, with its
+    error, is at a wavelength of 450 to 570 nm, between blue and green, so the ion takes out
+    that light. The model explains the absorption; it does not predict the exact hue.
     """
-    wavenumber = quantity("20300 cm^-1")
+    printed = quantity("20300 cm^-1")
     return (
         d_count(Ti, 3) == 1
-        and abs(_per_mole * wavenumber - quantity("243 kJ/mol")) < quantity("0.5 kJ/mol")
-        and quantity("490 nm") < 1 / wavenumber < quantity("495 nm")
+        and abs(_per_mole * printed - quantity("243 kJ/mol")) < quantity("0.5 kJ/mol")
+        and quantity("450 nm") < 1 / _OTHER["TiH2O6"] < quantity("570 nm")
     )
 
 
@@ -345,17 +346,16 @@ def titanium_in_water_absorbs_where_the_gap_says():
 def ligands_rank_the_same_on_two_metals_but_cyanide_breaks_a_product_rule():
     """Cl, water, ammonia, cyanide rise alike on Cr(III) and Rh(III): the spectrochemical series.
 
-    Rh over Cr is the same to 2% for chloride, water and ammonia, and 10% higher for cyanide, so
-    a gap is not a metal factor times a ligand factor.
+    Rh over Cr is the same for chloride, water and ammonia (within their errors, about 3% each),
+    and 9% higher for cyanide, beyond them, so a gap is not a metal factor times a ligand factor.
     """
     order = ("Cl", "H2O", "NH3", "CN")
-    cr, rh = [_CR[x] for x in order], [_RH[x] for x in order]
-    ratios = [exact(b) / a for a, b in zip(cr, rh, strict=True)]
+    ratio = {x: _RH[x] / _CR[x] for x in order}
     return (
-        cr == sorted(cr)
-        and rh == sorted(rh)
-        and max(ratios[:3]) / min(ratios[:3]) < exact("1.02")
-        and ratios[3] / ratios[0] > exact("1.08")
+        all(_CR[a] < _CR[b] and _RH[a] < _RH[b] for a, b in zip(order, order[1:], strict=False))
+        and agrees(ratio["H2O"], ratio["Cl"])
+        and agrees(ratio["NH3"], ratio["Cl"])
+        and not agrees(ratio["CN"], ratio["Cl"])
     )
 
 
@@ -400,44 +400,46 @@ def a_tetrahedron_splits_by_four_ninths_and_upside_down():
 def tetrahedral_cobalt_is_high_spin_because_its_gap_is_small():
     """[CoCl4]2- (3300 cm^-1), [CoBr4]2- (2900) and [CoI4]2- (2700) lie far under P = 22500.
 
-    The gaps are from the table above. All three have 3 unpaired electrons, and the gaps fall in
-    the order of the halides in the series.
+    The gaps are from the table above. All three have 3 unpaired electrons. They fall in the
+    order of the halides in the series, but with errors of 300 cm^-1 each, the table cannot
+    tell bromide from iodide, so no order is claimed.
     """
-    d, pairing = d_count(Co, 2), quantity("22500 cm^-1")
-    gaps = [3300, 2900, 2700]
-    spins = {unpaired_electrons("tetrahedral", d, g * _cm, pairing) for g in gaps}
-    return spins == {3} and gaps == sorted(gaps, reverse=True)
+    d, pairing = d_count(Co, 2), _PAIRING["Co"]
+    gaps = [_OTHER["CoCl4"], _OTHER["CoBr4"], _OTHER["CoI4"]]
+    return {unpaired_electrons("tetrahedral", d, g, pairing) for g in gaps} == {3}
 
 
 @theorem
 def water_leaves_iron_high_spin_and_cyanide_makes_it_low_spin():
     """Fe(II) is d6 with P = 17600 cm^-1. Water (10400) leaves 4 unpaired, cyanide (32800) none.
 
-    [Fe(H2O)6]2+ has 4 unpaired electrons and K4[Fe(CN)6] has none, as stated in
-    https://chemistry2u.com/units/CU-207/L18.html. A claim of 0 for the water ion is false.
+    [Fe(H2O)6]2+ has 4 unpaired electrons, as in https://en.wikipedia.org/wiki/Spin_states_(d_electrons),
+    and [Fe(CN)6]4- is diamagnetic with low-spin iron(II), as in
+    https://en.wikipedia.org/wiki/Ferrocyanide. A claim of 0 for the water ion is false.
     """
-    d, pairing = d_count(Fe, 2), quantity("17600 cm^-1")
+    d, pairing = d_count(Fe, 2), _PAIRING["Fe"]
     return (
-        spin_follows_the_gap("octahedral", d, 10400 * _cm, pairing, 4)
-        and spin_follows_the_gap("octahedral", d, 32800 * _cm, pairing, 0)
-        and not spin_follows_the_gap("octahedral", d, 10400 * _cm, pairing, 0)
+        spin_follows_the_gap("octahedral", d, _DELTA["Fe"], pairing, 4)
+        and spin_follows_the_gap("octahedral", d, _OTHER["FeCN6"], pairing, 0)
+        and not spin_follows_the_gap("octahedral", d, _DELTA["Fe"], pairing, 0)
     )
 
 
 @theorem
-def manganese_in_water_and_cobalt_fluoride_are_high_spin_and_cobalt_cyanide_is_not():
-    """Mn(II) (8500 against P 25500) has 5 unpaired; Co(III) has 4 with fluoride, 0 with cyanide.
+def manganese_in_water_and_cobalt_fluoride_are_high_spin():
+    """Mn(II) (8500 against P 25500) has 5 unpaired; Co(III) fluoride has 4.
 
-    [CoF6]3- is called one of the few high-spin Co(III) complexes in the page above; its gap
-    is 13000 cm^-1 against P = 21000, and [Co(CN)6]3- has 34800.
+    [Mn(H2O)6]2+ is called high spin in the LibreTexts page 10.3.02 above, and [CoF6]3- is a
+    high-spin d6 example in https://en.wikipedia.org/wiki/Spin_states_(d_electrons). Its gap is
+    13000 cm^-1 against P = 21000. No sourced low-spin Co(III) case is used: the one that has
+    a gap and a pairing energy here, [Co(NH3)6]3+, is within 10% of P, which is no test.
     """
     mn, co = d_count(Mn, 2), d_count(Co, 3)
-    pairing = quantity("21000 cm^-1")
     return (
         (mn, co) == (5, 6)
-        and spin_follows_the_gap("octahedral", mn, 8500 * _cm, quantity("25500 cm^-1"), 5)
-        and spin_follows_the_gap("octahedral", co, 13000 * _cm, pairing, 4)
-        and spin_follows_the_gap("octahedral", co, 34800 * _cm, pairing, 0)
+        and spin_follows_the_gap("octahedral", mn, _DELTA["Mn"], _PAIRING["Mn"], 5)
+        and spin_follows_the_gap("octahedral", co, _OTHER["CoF6"], _PAIRING["Co3"], 4)
+        and not spin_follows_the_gap("octahedral", co, _OTHER["CoF6"], _PAIRING["Co3"], 0)
     )
 
 
@@ -455,22 +457,26 @@ def the_spin_law_is_silent_where_there_is_no_choice():
 # Moments seen, in Bohr magnetons (ranges over several compounds): Housecroft, Inorganic
 # Chemistry, table in
 # https://chem.libretexts.org/Bookshelves/Inorganic_Chemistry/Map%3A_Inorganic_Chemistry_(Housecroft)/20%3A_d-Block_Metal_Chemistry_-_Coordination_Complexes/20.10%3A_Magnetic_Properties/20.10A%3A_Magnetic_Susceptibility_and_the_Spin-only_Formula
-# Each is (t2g electrons, eg electrons, least, most).
+# A range is not an error, so each is written as its middle, with a bound that covers the whole
+# range (the standard uncertainty is a third of the half-width, rounded up). Each is
+# (t2g electrons, eg electrons, moment seen).
+_HOUSECROFT = "Housecroft, Inorganic Chemistry, range of moments seen over compounds"
 _SEEN = {
-    "Cr3+": (3, 0, exact("3.70"), exact("3.90")),
-    "Mn2+": (3, 2, exact("5.65"), exact("6.10")),
-    "Fe3+": (3, 2, exact("5.7"), exact("6.0")),
-    "Ni2+": (6, 2, exact("2.8"), exact("3.5")),
-    "Cu2+": (6, 3, exact("1.70"), exact("2.20")),
-    "Co2+": (5, 2, exact("4.3"), exact("5.0")),
-    "Fe2+": (4, 2, exact("5.1"), exact("5.7")),
+    "Cr3+": (3, 0, measured("3.80(4)", _HOUSECROFT)),  # 3.70 to 3.90
+    "Mn2+": (3, 2, measured("5.875(75)", _HOUSECROFT)),  # 5.65 to 6.10
+    "Fe3+": (3, 2, measured("5.85(5)", _HOUSECROFT)),  # 5.7 to 6.0
+    "Ni2+": (6, 2, measured("3.15(12)", _HOUSECROFT)),  # 2.8 to 3.5
+    "Cu2+": (6, 3, measured("1.95(9)", _HOUSECROFT)),  # 1.70 to 2.20
+    "Co2+": (5, 2, measured("4.65(12)", _HOUSECROFT)),  # 4.3 to 5.0
+    "Fe2+": (4, 2, measured("5.40(10)", _HOUSECROFT)),  # 5.1 to 5.7
+    "Cr2+": (3, 1, measured("4.825(25)", _HOUSECROFT)),  # 4.75 to 4.90
 }
 
 
 @theorem
 def spin_only_moments_match_where_the_orbit_is_quenched():
-    """Cr3+, Mn2+, Fe3+, Ni2+, and Cu2+ have the spin-only value inside the range seen."""
-    return all(spin_only(*_SEEN[i]) for i in ("Cr3+", "Mn2+", "Fe3+", "Ni2+", "Cu2+"))
+    """Cr3+, Cr2+, Mn2+, Fe3+, Ni2+, and Cu2+ agree with the spin-only value, within errors."""
+    return all(spin_only(*_SEEN[i]) for i in ("Cr3+", "Cr2+", "Mn2+", "Fe3+", "Ni2+", "Cu2+"))
 
 
 @theorem
@@ -480,32 +486,36 @@ def cobalt_two_and_iron_two_are_above_the_spin_only_value():
     Their orbits are not quenched, so the law is not asked. Adding the orbit, with L = 3 for the
     4F ground term of Co2+, gives sqrt(4 S (S + 1) + L (L + 1)) = 5.20, above everything seen.
     """
-    least, most = _SEEN["Co2+"][2:]
+    cobalt, iron = _SEEN["Co2+"][2], _SEEN["Fe2+"][2]
     with_orbit = sqrt(4 * exact("3/2") * exact("5/2") + 3 * 4)
     return (
         not spin_only.applies(*_SEEN["Co2+"])
         and not spin_only.applies(*_SEEN["Fe2+"])
-        and spin_only_moment(3) < least
-        and most < with_orbit
-        and spin_only_moment(4) < _SEEN["Fe2+"][2]
+        and spin_only_moment(3) < cobalt < with_orbit
+        and spin_only_moment(4) < iron
     )
 
 
 @theorem
 def a_wrong_count_of_unpaired_electrons_misses_the_moment():
-    """Two unpaired electrons for Mn(II) gives 2.83, far under the 5.65 seen: the law is false."""
-    return not spin_only(3, 2, *_SEEN["Ni2+"][2:]) and spin_only(6, 2, *_SEEN["Ni2+"][2:])
+    """Two unpaired electrons for Mn(II) gives 2.83, far under the 5.65 to 6.10 seen: false."""
+    return (
+        not spin_only(6, 2, _SEEN["Mn2+"][2])
+        and spin_only(3, 2, _SEEN["Mn2+"][2])
+        and not spin_only(3, 2, _SEEN["Ni2+"][2])
+        and spin_only(6, 2, _SEEN["Ni2+"][2])
+    )
 
 
 @theorem
 def the_free_electron_g_changes_the_spin_only_moment_by_a_tenth_of_a_percent():
-    """`magnetic_moments` has g = 2.0023, 0.12% over the 2 of the formula: far under the ranges."""
+    """`magnetic_moments` has g = 2.0023, 0.12% over the 2 of the formula: far under the errors."""
     five = spin_only_moment(5)
     with_g = _magnetic.electron_g / 2 * five
     return (
         with_g > five
         and with_g / five - 1 < exact("0.0012")
-        and (with_g - five) / (exact("6.10") - exact("5.65")) < exact("0.02")
+        and (with_g - five) < _SEEN["Mn2+"][2].error / 20
     )
 
 
@@ -557,37 +567,56 @@ def aqua_ions_are_not_under_the_rule():
 
 
 def _without_the_field(name):
-    """A hydration enthalpy in kJ/mol with the crystal field energy of the aqua ion taken out."""
+    """A hydration enthalpy with the crystal field energy of the aqua ion taken out.
+
+    The filling comes from the gap and the pairing energy. Chromium has no pairing energy in
+    the tables used, so its filling is the one that its moment gives: [Cr(H2O)6]2+ agrees with
+    4 unpaired electrons, t_2g^3 e_g^1 (see `_SEEN`).
+    """
     d = d_count(_ATOMS[name], 2)
     if d in (0, 10):
-        return exact(_HYDRATION[name])
-    gap, pairing = _DELTA[name] * _cm, _PAIRING.get(name, 0) * _cm
-    return _HYDRATION[name] - (_per_mole * field_energy("octahedral", d, gap, pairing)).to("kJ/mol")
+        return _HYDRATION[name]
+    gap = _DELTA[name]
+    if name == "Cr":
+        assert spin_only(*_SEEN["Cr2+"]) and d == 4
+        field = filling_energy("octahedral", 3, 1, gap)
+    else:
+        field = field_energy("octahedral", d, gap, _PAIRING.get(name, 0 * _cm))
+    return _HYDRATION[name] - (_per_mole * field).to("kJ/mol")
 
 
 @theorem
 def hydration_has_two_humps_that_the_field_energy_accounts_for():
     """From Ca to Zn the enthalpies rise and fall twice; less the field energy, they fall steadily.
 
-    The enthalpies and the splittings come from different sources. The farthest point from the
-    straight line between Ca and Zn is over 150 kJ/mol away before the correction and under 50
-    after it. Ti and Cu are left out because the table has no splitting for them.
+    The enthalpies and the splittings come from different sources. Before the correction, Mn is
+    above both Cr and Fe and Zn is above Ni, which are the two humps. After it, each metal is
+    below the one before. The farthest point from the straight line between Ca and Zn is 200
+    kJ/mol away before and 46 kJ/mol after, with errors of a few kJ/mol: the correction removes
+    the humps and most of the distance, and not all of it. The rest is not explained here. A
+    straight line is only a guide, and nothing says that the other terms, such as the shrinking of
+    the ions across the row, fall on one. Ti and Cu are left out because the table has no
+    splitting for them.
     """
     number = {name: _isotopes.atomic_number(_ATOMS[name]) for name in _ATOMS}
     names = list(_ATOMS)
-    before = [exact(_HYDRATION[n]) for n in names]
+    before = [_HYDRATION[n] for n in names]
     after = [_without_the_field(n) for n in names]
 
     def worst(values):
         low, high = values[0], values[-1]
-        return max(
-            abs(v - low - (high - low) * (number[n] - 20) / 10)
-            for n, v in zip(names, values, strict=True)
-        )
+        farthest = None
+        for n, v in zip(names, values, strict=True):
+            away = abs(v - low - (high - low) * (number[n] - 20) / 10)
+            if farthest is None or away > farthest:
+                farthest = away
+        return farthest
 
+    at = names.index
     return (
-        any(before[i + 1] > before[i] for i in range(len(before) - 1))
+        before[at("Mn")] > before[at("Cr")]
+        and before[at("Mn")] > before[at("Fe")]
+        and before[at("Zn")] > before[at("Ni")]
         and all(after[i + 1] < after[i] for i in range(len(after) - 1))
-        and worst(before) > 150
-        and worst(after) < 50
+        and worst(after) < worst(before)
     )
