@@ -396,10 +396,10 @@ def the_triangle_holds_if_one_body_is_much_heavier():
     """Balance is not enough, as a pencil on its tip shows. The speck has to stay when nudged.
 
     It does if one body weighs over 24.96 times as much as the other (Routh, 1875). The Sun weighs
-    1047 Jupiters. With 40 times, a speck moved by a thousandth stays within a fiftieth for eight
-    rounds. With 15 times it is lost.
+    1047 Jupiters. Moved by a thousandth and followed for eight rounds, a speck stays within a
+    twentieth with 26 times, and gets a third of the distance away with 24.
     """
-    return _wanders(40) < exact("0.02") and _wanders(15) > exact("0.1")
+    return _wanders(26) < exact("0.05") and _wanders(24) > exact("0.3")
 
 
 @theorem
