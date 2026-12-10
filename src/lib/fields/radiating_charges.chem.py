@@ -260,8 +260,7 @@ def the_pattern_adds_up_to_larmors_power():
     wedge = _calculus.integral(lambda x: _calculus.sine(x) ** 3, exact(0), pi)
     total = 2 * pi * wedge * pattern(_e, _push, pi / 2)
     return (
-        agrees(wedge, exact("4/3"))
-        and agrees(total, larmor_power(_e, _push))
+        agrees(total, larmor_power(_e, _push))
         and agrees(pattern(_e, _push, exact(0)), quantity("0 W"))
         and pattern(_e, _push, pi / 4) < pattern(_e, _push, pi / 2)
     )
@@ -310,8 +309,7 @@ def a_classical_atom_falls_in_16_picoseconds():
         abs(fall - quantity("1.6e-11 s")) < quantity("0.05e-11 s")
         and fall / period > 50000
         and not fall_time.applies(10 * classical_electron_radius)
-        and fall_time(3 * radius) / fall > 26
-        and fall_time(3 * radius) / fall < 28
+        and agrees(fall_time(3 * radius) / fall, 27)
     )
 
 

@@ -441,10 +441,11 @@ def lopsided_stretch(mass_, stiffness, cubic, release):
 # Numbers from tables, and what they say.
 
 _room = quantity("300 K")
-_KITTEL = "Wikipedia, Debye model, table of Debye temperatures (from Kittel)"
+# Debye temperatures: Wikipedia, "Debye model", table of Debye temperatures (from Kittel)
 _NBS = "Corruccini and Gniewek, NBS Monograph 21 (1960), table 4"
-# The tables give no errors, so each is taken to be good to a unit of its last digit.
-_diamond, _cu_debye, _al_debye = (measured(f"{t}(1) K", _KITTEL) for t in (2230, 343, 428))
+# A Debye temperature is a fitted parameter and has no error of its own, so these are exact.
+_diamond, _cu_debye, _al_debye = (quantity(f"{t} K") for t in (2230, 343, 428))
+# The tables of specific heat give no errors, so each is taken to be good to a unit of its last digit.
 
 
 def _table(text, unit, element, source=_NBS):
@@ -541,7 +542,7 @@ def sound_speeds_give_the_debye_temperature_of_copper():
     along = measured("4664(32) m/s", "Wikipedia, Speed of sound, copper")
     across = measured("2356(6) m/s", "Wikipedia, Speed of sound, copper")
     found = _debye_from_sound(along, across, quantity("8924 kg m^-3"), Cu)
-    return agrees(found, _cu_debye) and abs(found.value / _cu_debye.value - 1) < exact("0.02")
+    return agrees(found, _cu_debye) and abs(found.value / 343 - 1) < exact("0.02")
 
 
 @theorem
@@ -554,7 +555,7 @@ def sound_speeds_give_aluminium_a_debye_temperature_5_percent_low():
     along = measured("6313(32) m/s", "Wikipedia, Speed of sound, aluminium 1100")
     across = measured("3115(3) m/s", "Wikipedia, Speed of sound, aluminium 1100")
     found = _debye_from_sound(along, across, quantity("2693 kg m^-3"), Al)
-    gap = abs(found.value / _al_debye.value - 1)
+    gap = abs(found.value / 428 - 1)
     return exact("0.03") < gap < exact("0.06")
 
 

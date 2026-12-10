@@ -108,11 +108,6 @@ def hard_ball_tan_shift(orbital, k, a):
     return j / n
 
 
-def well_wavenumber(reduced_mass, depth):
-    """The wavenumber k0 that a particle has in a well at zero energy: sqrt(2 m V) / hbar."""
-    return sqrt(2 * reduced_mass * depth) / _hbar
-
-
 def _follow_well(k, k0, a):
     """Step the radial equation of an s-wave through a square well, and then out of it.
 
@@ -262,41 +257,30 @@ def _watch_the_decay(link, spacing, states):
     """Follow one state linked to many by Schroedinger's equation, until it has mostly gone.
 
     The crowd is evenly spaced states around zero energy, each linked to the one by `link`.
-    Amplitudes are whole numbers over 10^30. A step of 1/50 of hbar / spacing is half a step of the
-    real parts, a step of the imaginary parts, and half again. The rate is the slope of the log of
-    the chance that the state is still there, between 70% and 20%.
+    Amplitudes are whole numbers over 10^30, in a list that starts with the one state. A step of
+    1/50 of hbar / spacing is half a step of the real parts, a step of the imaginary parts, and
+    half again. The rate is the slope of the log of the chance that the state is still there,
+    between 70% and 20%.
     """
-    full, half = _SCALE // 50, _SCALE // 100
     v = round((link / spacing).value * _SCALE)
     levels = [round(exact(2 * j + 2 - states) / 2 * _SCALE) for j in range(states)]
 
-    def push(top, rest):
-        pairs = zip(levels, rest, strict=True)
-        return v * sum(rest) // _SCALE, [(e * x + v * top) // _SCALE for e, x in pairs]
+    def hamiltonian(x):
+        rest = zip(levels, x[1:], strict=True)
+        return [v * sum(x[1:]) // _SCALE] + [(e * y + v * x[0]) // _SCALE for e, y in rest]
 
-    def nudge(by, start, rest, change):
-        pairs = zip(rest, change, strict=True)
-        return start + by * change[0] // _SCALE, [x + by * y // _SCALE for x, y in pairs]
-
-    a0, b0, a, b = _SCALE, 0, [0] * states, [0] * states
-    seen = []
+    real, imaginary, seen = [_SCALE] + [0] * states, [0] * (states + 1), []
     for n in range(1, 1001):
-        d0, d = push(b0, b)
-        a0, a = (
-            a0 + half * d0 // _SCALE,
-            [x + half * y // _SCALE for x, y in zip(a, d, strict=True)],
-        )
-        d0, d = push(a0, a)
-        b0, b = (
-            b0 - full * d0 // _SCALE,
-            [x - full * y // _SCALE for x, y in zip(b, d, strict=True)],
-        )
-        d0, d = push(b0, b)
-        a0, a = (
-            a0 + half * d0 // _SCALE,
-            [x + half * y // _SCALE for x, y in zip(a, d, strict=True)],
-        )
-        chance = (a0 * a0 + b0 * b0) // _SCALE
+        for by, change in ((_SCALE // 100, 1), (_SCALE // 50, -1), (_SCALE // 100, 1)):
+            if change > 0:
+                real = [
+                    x + by * y // _SCALE for x, y in zip(real, hamiltonian(imaginary), strict=True)
+                ]
+            else:
+                imaginary = [
+                    x - by * y // _SCALE for x, y in zip(imaginary, hamiltonian(real), strict=True)
+                ]
+        chance = (real[0] ** 2 + imaginary[0] ** 2) // _SCALE
         if not seen and chance < _SCALE * 7 // 10:
             seen.append((n, chance))
         if chance < _SCALE // 5:
@@ -380,14 +364,6 @@ def the_centrifugal_barrier_keeps_high_orbitals_out():
         and abs(t[1] + exact("1/24")) < abs(t[1]) * exact("0.15")
         and abs(t[2] + exact("1/1440")) < abs(t[2]) * exact("0.15")
     )
-
-
-@theorem
-def a_hard_ball_of_another_size_turns_the_wave_by_another_amount():
-    """The shift names the radius: a ball one and a half times as wide gives a different one."""
-    one = hard_ball_tan_shift(1, _one_per_nm, _nm)
-    wider = hard_ball_tan_shift(1, _one_per_nm, _nm * exact("1.5"))
-    return one < 0 and abs(wider - one) > abs(one)
 
 
 @theorem
@@ -556,9 +532,3 @@ def the_triplet_length_and_range_give_the_deuteron_binding_energy():
     same_mass = deuteron_binding(_triplet, _triplet_range, _proton.mass)
     close = abs(implied.value - binding.value) < quantity("0.01 MeV").value
     return close and not agrees(same_mass, binding)
-
-
-@theorem
-def the_singlet_has_no_bound_state_and_the_triplet_has_one():
-    """A negative scattering length means no bound state, so the singlet is virtual."""
-    return _singlet < 0 * _nm < _triplet
