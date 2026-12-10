@@ -512,6 +512,8 @@ def doping_sets_one_carrier_and_the_mass_action_law_the_other():
         and mass_action(electrons, ni**2 / electrons, ni, states)
         and ni**2 / electrons < ni / 1000
         and doped_electrons(donors, acceptors, ni) < ni / 1000
+        and agrees(doped_electrons(ni, 0 * ni, ni) - ni**2 / doped_electrons(ni, 0 * ni, ni), ni)
+        and agrees(doped_electrons(ni, 0 * ni, ni), ni * (1 + sqrt(5)) / 2)
         and not mass_action(electrons, ni, ni, states)
         and not mass_action.applies(heavy, ni**2 / heavy, ni, states)
     )
