@@ -101,7 +101,7 @@ def ionised_share(temperature, atoms):
 
 
 def _helium_keeps_its_electrons(share, temperature, atoms):
-    """Helium is under a hundredth ionised, which it is below about 4500 K."""
+    """Helium is under a hundredth ionised, so hydrogen gives nearly all the electrons."""
     ratio = 4 * saha_factor(temperature, _helium_binding) / (share * atoms)
     return ratio * 100 < 1
 
