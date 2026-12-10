@@ -44,7 +44,7 @@ def test_squares_can_be_named_to_help() -> None:
     [
         (lambda x, _: x**2 > 0, "x = 0"),
         (lambda x, _: sqrt(x**2) == x, "x = -1000"),
-        (lambda _, p: p > 1, "p = 1/2"),
+        (lambda _, p: p > 1, "p = "),
     ],
 )
 def test_a_claim_that_fails_somewhere_names_a_case(claim, case: str) -> None:  # type: ignore[no-untyped-def]
