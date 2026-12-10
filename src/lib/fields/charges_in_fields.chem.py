@@ -25,6 +25,8 @@ def charged_body(mass_, charge_, place, velocity):
     """Something with a mass, a charge, a place, and a velocity, the last two as three numbers."""
     if len(place) != 3 or len(velocity) != 3:
         raise ChemError("a place and a velocity need three directions: x, y, and z")
+    if not mass_ > 0 * mass_:
+        raise ChemError(f"the mass must be above zero: it is {mass_}")
     return thing(
         "charged body", mass=mass_, charge=charge_, place=tuple(place), velocity=tuple(velocity)
     )
@@ -71,6 +73,11 @@ def pushed_by(electric=(_none,) * 3, magnetic=(_zero,) * 3):
 def slow(speed):
     """The speed is below a tenth of the speed of light."""
     return speed * 10 < _c
+
+
+def _real(mass_, charge_, field):
+    """Whether the mass and the field are above zero and the charge is not zero."""
+    return mass_ > 0 * mass_ and field > 0 * field and abs(charge_) > 0 * charge_
 
 
 def bottle(strength, length):
@@ -165,8 +172,8 @@ def _one_turn_time(mass_, charge_, field, speed):
 
 
 def _slow_charge(mass_, charge_, field, speed):
-    """The speed is below a tenth of the speed of light."""
-    return slow(speed)
+    """The speed is above zero and below a tenth of the speed of light, with mass and field above zero."""
+    return _real(mass_, charge_, field) and speed > 0 * speed and slow(speed)
 
 
 @reduction(
@@ -188,8 +195,8 @@ def cyclotron_period(mass_, charge_, field, speed):
 
 
 def _slow_turn(period, mass_, charge_, field, speed):
-    """The speed is below a tenth of the speed of light."""
-    return slow(speed)
+    """The speed is above zero and below a tenth of the speed of light, with mass and field above zero."""
+    return _slow_charge(mass_, charge_, field, speed)
 
 
 @law(when=_slow_turn)
@@ -212,8 +219,13 @@ def _drift_by_following(mass_, charge_, electric, field, start):
 
 
 def _slow_drift(mass_, charge_, electric, field, start):
-    """Twice E / B, and the speed of the start, together are below a tenth of the speed of light."""
-    return slow(2 * electric / field + abs(start))
+    """Twice E / B, and the speed of the start, together are below a tenth of the speed of light.
+
+    The electric field is not zero, and the mass and the magnetic field are above zero.
+    """
+    if not (_real(mass_, charge_, field) and abs(electric) > 0 * electric):
+        return False
+    return slow(2 * abs(electric) / field + abs(start))
 
 
 @reduction(
@@ -241,9 +253,15 @@ def drift_speed(mass_, charge_, electric, field, start):
 
 def _crossed_and_slow(drift, electric, magnetic):
     """The electric field is across the magnetic one, and E / B is below a tenth of light's."""
+    if len(electric) != 3 or len(magnetic) != 3 or len(drift) != 3:
+        return False
     across = sum(e * b for e, b in zip(electric, magnetic, strict=True))
     size = lambda v: sqrt(sum(x**2 for x in v))  # noqa: E731
-    return agrees(across, 0 * across) and slow(size(electric) / size(magnetic))
+    return (
+        size(magnetic) > 0 * size(magnetic)
+        and agrees(across, 0 * across)
+        and slow(size(electric) / size(magnetic))
+    )
 
 
 @law(when=_crossed_and_slow)
@@ -259,12 +277,14 @@ def drift_law(drift, electric, magnetic):
 
 def filter_speed(electric, field):
     """The one speed that goes straight through crossed electric and magnetic fields: E / B."""
+    if not abs(field) > 0 * field:
+        raise ChemError(f"the magnetic field must not be zero: it is {field}")
     return electric / field
 
 
 def _slow_filter(speed, electric, field):
-    """The speed is below a tenth of the speed of light."""
-    return slow(speed)
+    """The speed is below a tenth of the speed of light, and the magnetic field is not zero."""
+    return abs(field) > 0 * field and slow(abs(speed))
 
 
 @law(when=_slow_filter)
@@ -278,13 +298,23 @@ def mirror_point(length, pitch_sin):
 
     At the middle it moves at an angle with sine `pitch_sin` to the field. The field grows as
     1 + z^2 / L^2, so the charge turns where that equals 1 / sin^2, at z = L cot(angle).
+    The sine must be above 0 and at most 1, and the length above zero.
     """
+    if not 0 < pitch_sin <= 1:
+        raise ChemError(f"the sine of the pitch must be above 0 and at most 1: it is {pitch_sin}")
+    if not length > 0 * length:
+        raise ChemError(f"the length of the bottle must be above zero: it is {length}")
     return length * sqrt(1 / pitch_sin**2 - 1)
 
 
 def _smooth(reached, length, pitch_sin, gyro_radius):
-    """The circle that the charge turns in is under a twentieth of the length of the bottle."""
-    return gyro_radius * 20 < length
+    """The circle is under a twentieth of the bottle, and the pitch has a sine of 3/5 or more, below 1."""
+    return (
+        length > 0 * length
+        and gyro_radius > 0 * gyro_radius
+        and gyro_radius * 20 < length
+        and exact("3/5") <= pitch_sin < 1
+    )
 
 
 @law(when=_smooth)
@@ -294,9 +324,11 @@ def magnetic_mirror(reached, length, pitch_sin, gyro_radius):
     The energy across the field over the field stays the same while the field changes slowly
     (the magnetic moment is conserved), and a magnetic field does no work.
 
-    Approximate: to a hundredth of the length, if the circle is a twentieth of it or less. The
-    charge turns short of the point by the share (circle / length)^2 times 3.5 to 4: 0.9% at a
-    twentieth, 0.2% at a fortieth, and 4% at a tenth, where the range stops it.
+    Approximate: to 1%, if the circle is a twentieth of the length or less and the sine of the pitch
+    is 3/5 or more. The charge turns short of the point by the share (circle / length)^2 times 3.5
+    to 4 when the sine is 3/5 or more: 0.9% at a twentieth, 0.2% at a fortieth. At a smaller pitch
+    it goes further out, and turns shorter: with the circle at a twentieth, 1.3% at a sine of 1/2,
+    2.1% at 2/5 and 6.1% at 1/5, so the range stops at 3/5. At a sine of 1 it turns at the middle.
     """
     return abs(reached / mirror_point(length, pitch_sin) - 1) < exact("1/100")
 
@@ -305,7 +337,13 @@ def relativistic_period(mass_, charge_, field, momentum):
     """The time of one turn at any speed: 2 pi E / (|q| B c^2), the energy in place of the mass.
 
     The radius is p / (|q| B) and the speed is p c^2 / E, so one turn takes 2 pi r / v.
+    The mass and the field must be above zero, the charge not zero.
     """
+    if not _real(mass_, charge_, field):
+        raise ChemError(
+            "the mass and the field must be above zero and the charge not zero: "
+            f"they are {mass_}, {field}, {charge_}"
+        )
     energy = sqrt((momentum * _c) ** 2 + (mass_ * _c**2) ** 2)
     return 2 * pi * energy / (abs(charge_) * field * _c**2)
 
