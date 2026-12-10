@@ -475,6 +475,7 @@ def a_box_has_as_many_states_as_wavelengths_cubed_in_it():
     A box 10 wavelengths wide is outside the range, where the walls remove a sixth of the states.
     """
     small = (quantity("10 nm"), quantity("5777 K"))
+    print(states_of_a_box.gap(*small))
     return not states_of_a_box.applies(*small) and states_of_a_box.gap(*small) < -exact("0.1")
 
 
@@ -567,8 +568,7 @@ def jet_made_a_third_of_what_ignition_needs():
     m^3/s, and the need is at least 3e21 even with the larger. Both machines are below it.
     Tokamaks were not designed to ignite, and these are fusion gains well below 1.
     """
-    unit = quantity("1 m^3/s")
-    reactivity = Quantity.bounded(exact("6.45e-22") * unit.value, unit.dimension, exact("2.25e-22"))
+    reactivity = quantity("8.7e-22 m^3/s")
     density, temperature = _JET_FUEL, _JET_ION_TEMPERATURE
     needed = ignition_product(temperature, reactivity) * temperature
     held = _JET_TRIPLE_PRODUCT
