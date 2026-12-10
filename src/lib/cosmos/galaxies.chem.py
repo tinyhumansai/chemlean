@@ -1,4 +1,4 @@
-"""Galaxies: how fast stars circle, what clouds and lumps do under their own weight, and how a mass bends light.
+"""Galaxies: how fast stars circle, how clouds and lumps fall in, and how a mass bends light.
 
 Stars in a galaxy's outskirts move faster than the matter we see can hold. Here that is stated
 as a measurement, with Newton's law and the visible mass on one side and the speeds on the other.
@@ -61,6 +61,7 @@ def visible_matter_sets_the_speed(observed, gas, disk, bulge):
 
     Nature does not obey this in the outskirts of spiral galaxies. The law is here to be tested.
     """
+    observed = middle(observed)
     return abs(observed - visible_speed(gas, disk, bulge)) < observed / 10
 
 
@@ -340,7 +341,7 @@ def visible_matter_holds_the_inner_galaxy_but_not_the_outer():
 
 @theorem
 def the_speed_of_ngc_7331_stays_flat_while_the_mass_inside_grows():
-    """From 15 to 36 kpc the speed is 238 km/s. The mass inside grows 2.4 times, the visible 1.14."""
+    """From 15 to 36 kpc the speed is 238 km/s. Mass inside: 2.4 times; visible: 1.14."""
     near, far = _ngc7331("15.00"), _ngc7331("36.31")
     seen_near, seen_far = visible_speed(*near[2:]), visible_speed(*far[2:])
     seen_growth = enclosed_pull(seen_far, far[0]) / enclosed_pull(seen_near, near[0])
@@ -348,7 +349,7 @@ def the_speed_of_ngc_7331_stays_flat_while_the_mass_inside_grows():
     return (
         mass_grows_with_distance(near[1], near[0], far[1], far[0])
         and not mass_grows_with_distance.applies(
-            _ngc7331("5.88")[1], near[0] * 0 + _ngc7331("5.88")[0], far[1], far[0]
+            _ngc7331("5.88")[1], _ngc7331("5.88")[0], far[1], far[0]
         )
         and grown > 2
         and seen_growth < exact("1.3")
@@ -455,7 +456,6 @@ def the_mass_inside_a_ring_follows_from_its_angle_and_agrees_with_the_stars():
         and not einstein_ring(angle, 2 * pull, d_lens, d_source, d_between)
         and not einstein_ring.applies(exact("1/2"), pull, d_lens, d_source, d_between)
         and abs(pull / stars_say - 1) < exact("1/4")
-        and quantity("1e11 kg") * solar_mass.value * 0 < pull
     )
 
 
@@ -488,7 +488,7 @@ def a_cloud_falls_in_as_half_of_a_degenerate_orbit():
 
 @theorem
 def dark_energy_slows_the_growth_of_lumps_after_the_size_passes_a_half():
-    """In matter alone the size doubles from 1/2 to 1 and lumps grow twice. With dark energy, less."""
+    """In matter alone lumps would double from size 1/2 to 1. With dark energy, less."""
     grown = growth_factor.raw(exact("1/2"), exact(1))
     return (
         not growth_factor.applies(exact("1/2"), exact(1))
@@ -499,7 +499,7 @@ def dark_energy_slows_the_growth_of_lumps_after_the_size_passes_a_half():
 
 @theorem
 def the_share_of_matter_in_the_growth_equation_is_the_friedmann_one():
-    """The share w = matter / (matter + dark energy a^3) is the matter term over the rate squared."""
+    """The share of matter, w, is the matter term over the squared rate of expansion."""
     size = exact("1/3")
     rate = _expansion.expansion_rate(size, exact(1), _PLANCK_MATTER)
     w = _PLANCK_MATTER / (_PLANCK_MATTER + (1 - _PLANCK_MATTER) * size**3)

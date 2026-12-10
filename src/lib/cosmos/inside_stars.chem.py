@@ -323,9 +323,9 @@ def buchdahl_limit(pull, radius):
 
 
 # Numbers that were measured, and what the polytropes say about them.
+# Solar model: Bahcall, Pinsonneault, Basu 2001, ApJ 555, 990, table 5, Standard model.
+# Polytrope constants: Tohline, LSU ASTR 7741 Polytropes, table of x1, -x^2 dQ/dx, rho_c/rho_mean.
 
-_BP = "Bahcall, Pinsonneault, Basu 2001, ApJ 555, 990, table 5, Standard model"
-_TOHLINE = "Tohline, LSU ASTR 7741 Polytropes: the table of x1, -x^2 dQ/dx and rho_c/rho_mean"
 _RILEY = "Riley et al. 2021, ApJL 918 L27"
 _FONSECA = "Fonseca et al. 2021, ApJL 915 L12"
 _KUULKERS = "Kuulkers et al. 2003, A&A 399, 663"
@@ -554,6 +554,8 @@ def the_pressure_of_a_dense_star_runs_away_at_buchdahl_limit():
         abs(near - exact("8/9")) < exact("0.00001")
         and compactness(exact("1/3")) < exact("8/9")
         and not buchdahl_limit(sun.pull, 2 * sun.pull / _c**2)
+        and buchdahl_limit(sun.pull, exact("2.3") * sun.pull / _c**2)
+        and not buchdahl_limit(sun.pull, exact("2.2") * sun.pull / _c**2)
         and buchdahl_limit(sun.pull, sun.radius)
     )
 

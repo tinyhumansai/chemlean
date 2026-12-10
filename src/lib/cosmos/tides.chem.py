@@ -12,6 +12,7 @@ from chemlean import *
 _bodies = use("interacting_bodies")
 _mechanics = use("mechanics")
 _orbits = use("orbits")
+_simulation = use("simulation")
 _G = use("constants").gravitational
 
 _JPL = "Williams, Boggs, Folkner, DE430 lunar orbit, JPL IOM 335-JW,DB,WF-20080314-001 (2013)"
@@ -386,7 +387,7 @@ def _stays_near_the_triangle_point(pull_a, pull_b, turns):
         one, two, speck = next(path)
         for other in (one, two):
             gap = sqrt(sum((a - b) ** 2 for a, b in zip(speck.place, other.place, strict=True)))
-            off = middle(abs(gap - size) / size)
+            off = _simulation.middle(abs(gap - size) / size)
             if off > worst:
                 worst = off
         if worst > exact("1/2"):
