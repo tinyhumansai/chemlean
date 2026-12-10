@@ -73,7 +73,8 @@ solved = {
     shape.__name__: clusters.Clusters(orbitals.Molecule(shape()), close=exact("1e-5"))
     for shape in (benzene, methane, ethane, ethylene)
 }
-energies = {name: clusters.estimate(found) for name, found in solved.items()}
+at_once = {name: found.triples() for name, found in solved.items()}
+energies = {name: found.energy + at_once[name] for name, found in solved.items()}
 
 # The energy to make each from graphite and hydrogen. The source gives errors for 95% of cases, so
 # half of that is the standard uncertainty.
@@ -107,10 +108,15 @@ def listing_every_arrangement_is_hopeless():
     return identical.arrangements(found.full, places, fermions=True) ** 2 > 2 * 10**16
 
 
+def in_kilojoules(energy):
+    """For printing. Digits after the first few mean nothing here, whatever the bound on rounding."""
+    return f"{float((energy / quantity('1 kJ/mol')).value):.1f} kJ/mol"
+
+
 @main
 def take_benzene_apart():
     for name, energy in energies.items():
-        three = (solved[name].triples() * correlation.kilojoules).show("kJ/mol")
-        print(f"{name}: {energy} hartrees, of which three electrons at once give {three}")
-    print(f"C6H6 + 6 CH4 -> 3 C2H6 + 3 C2H4 takes {extra.show('kJ/mol')}")
-    print(f"measured: {cost(measured_).show('kJ/mol')}")
+        three = in_kilojoules(at_once[name] * correlation.kilojoules)
+        print(f"{name}: {float(energy.value):.5f} hartrees, with {three} from three at once")
+    print(f"C6H6 + 6 CH4 -> 3 C2H6 + 3 C2H4 takes {in_kilojoules(extra)}")
+    print(f"measured: {in_kilojoules(cost(measured_))}")

@@ -10,7 +10,7 @@ Few of them matter. So the search starts from one arrangement, adds those that a
 more than a cutoff, mixes them, and repeats (heat-bath configuration interaction: Holmes,
 Tubman, and Umrigar, J. Chem. Theory Comput. 12, 3674 (2016)). By the rule of Ritz any mixture
 has an energy above the true one, so the choice may be rough. What was found is then worked out
-with bounds.
+with bounds. `coupled_clusters` reaches larger molecules, but without a bound.
 
 The innermost electrons of each atom heavier than helium stay in pairs, as bonds hardly touch
 them. Nuclei stand still, and electrons are slow. Lengths are in Bohr radii and energies in
