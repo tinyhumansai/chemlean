@@ -113,7 +113,7 @@ def the_hunt_was_needed():
     broken_by = {
         "3 * low <= links + 1": "a ring of seven",
         "weak <= bonds + 1": "nine atoms",
-        "low + 2 * bonds <= links + 2 + 1": "ten others",
+        "low + 2 * bonds <= links + 3": "ten others",
         "links <= zero + 3 * bonds + 1": "sixteen atoms",
         "links <= zero + 3 * bonds + 2": "22 atoms",
     }
@@ -125,7 +125,7 @@ def search_and_say_what_is_left():
     for guess in guesses():
         tried.try_claim(guess)
     for claim in _PROVED:
-        tried.note(claim, "not found", where="arXiv, Crossref, and the web", on="2026-12-10")
+        tried.note(claim, "not found", where="two web search engines", on="2026-12-10")
     for claim in _OPEN:
         tried.note(claim, "survived", attempt=_HUNT)
     print(tried)
