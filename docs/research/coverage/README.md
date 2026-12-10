@@ -14,8 +14,8 @@
    induction, and the magnetism of a spin were there. Magnetic materials, currents of any shape, the
    torque on a compass, coils in circuits, and charges that a field steers were not, and have been
    built since. Magnets that remember are still missing. See [Magnetism](#magnetism).
-3. **Of 101 named laws of physics and chemistry on an outside list, 50 are covered, 10 in part, and
-   41 not at all.** See [Named laws](named-laws.md).
+3. **Of 101 named laws of physics and chemistry on an outside list, 52 are covered, 10 in part, and
+   39 not at all.** See [Named laws](named-laws.md).
 4. **"Every row is defined" must not be read as "everything is covered".** The map says so, but its
    list of what is missing left out most of the gaps found here. They are now on it.
 5. **Almost every gap is ordinary work.** The gaps in [the order below](#what-to-build-in-order)
@@ -49,12 +49,12 @@ entries. This audit asks what is missing. It did not check again that what is th
 
 | Subject | Now | What is there | What is missing |
 | --- | --- | --- | --- |
-| Motion and gravity | Part | `mechanics`, `turning_bodies`, `orbits`, `oscillations`, `chaos`, `least_action`, `moving_bodies` | rubbing friction; driven and damped swings; tides and Lagrange points; Hamilton's equations |
+| Motion and gravity | Part | `mechanics`, `turning_bodies`, `orbits`, `tides`, `oscillations`, `chaos`, `least_action`, `moving_bodies` | rubbing friction; driven and damped swings; Hamilton's equations |
 | Waves and sound | Part | `waves`: strings, sound and its speed, beats, the Doppler shift, waves on water | sound in solids with a measured speed, waves that spread in two or three dimensions, shock waves in front of a body |
 | Electricity | Part | `electrostatics`, `maxwell`, `circuits`, `coils` | insulators in a field, antennas |
 | Magnetism | Strong | `magnetism`, `currents`, `charges_in_fields`, `coils`, `magnetic_materials`, `lined_up_spins`, `magnetic_moments`, `superconductivity` | see [below](#magnetism) |
 | Light | Strong | `light`, `optics`, `polarization`, `lasers`, `photon_scattering` | how a prism spreads color, fibers, light that changes its own color in a crystal |
-| Relativity and gravity | Strong | `spacetime`, `relativity`, `curved_spacetime`, `einstein_equations`, `rotating_black_holes`, `gravitational_waves` | mergers, which need a supercomputer; neutron stars from inside |
+| Relativity and gravity | Strong | `spacetime`, `relativity`, `curved_spacetime`, `einstein_equations`, `rotating_black_holes`, `gravitational_waves` | mergers, which need a supercomputer |
 | Quantum mechanics | Strong | `schrodinger`, `dirac`, `perturbation`, `spin`, `angular_momentum` | scattering, changes over time that lead to the golden rule, phases from a closed path (Aharonov and Bohm) |
 | Quantum information | Missing | entangled pairs in `spin` | mixed states, lost coherence, gates, teleportation, why states cannot be copied |
 | Cold atoms and quantum light | Missing | how bosons fill states, in `identical_particles` | condensates, cooling by lasers, single modes of light, superfluids |
@@ -67,8 +67,8 @@ entries. This audit asks what is missing. It did not check again that what is th
 | Solids | Part | `solids`, `conduction`, `superconductivity` | bands from a crystal, waves of atoms, the fractional Hall effect, semiconductor devices, bending and breaking |
 | Soft matter | Missing | - | polymers, liquid crystals, gels, glasses, foams |
 | Plasma | Missing | - | shielding, plasma waves, which atoms are ionized when hot (Saha), fluids that carry current, fusion in a machine |
-| Stars and galaxies | Part | `stars`, `expansion` | layers of a star, how stars make elements, the brightest a star can be, galaxies that turn too fast, lenses of gravity |
-| The early universe | Missing | a hot glowing gas in `expansion` | the first light nuclei, the pattern of the oldest light, growth of galaxies, inflation |
+| Stars and galaxies | Part | `stars`, `inside_stars`, `galaxies`, `expansion` | how heat gets out of a star, how stars make elements, the matter inside a neutron star, the shape of the dark matter around a galaxy |
+| The early universe | Part | `first_minutes`, `oldest_light`, and the growth of lumps in `galaxies` | light nuclei other than helium, how atoms formed out of balance, the heights of the peaks in the oldest light, inflation |
 | Complex systems | Part | `chaos` | a pendulum that is driven, the Lorenz system, patterns that form by themselves, networks, oscillators that fall into step |
 
 PhySH also lists accelerators, energy technology, and the physics of living things, which the map
@@ -177,11 +177,6 @@ writes it.
 | `scattering` | waves that bounce off a force, and the golden rule from the Schrodinger equation |
 | `cold_atoms` | condensates, cooling by lasers, superfluids |
 | `radiating_charges` | light from charges that speed up, antennas, synchrotrons |
-
-### 3. The sky
-
-| Program | What it would say |
-| --- | --- |
 
 ## What needs a decision first
 
