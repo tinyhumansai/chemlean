@@ -157,9 +157,10 @@ def _gap_of_a_ring_of_eight(hop_inside, hop_between):
 
 
 def _unequal_positive_hops(hop_inside, hop_between):
-    """Both hops are positive and differ, so that there is a gap."""
+    """Both hops are positive and differ by more than 2%, so that the gap is wider than the search
+    for the levels can tell (1 in 1e6 is lost for a difference of 0.1%)."""
     positive = hop_inside > 0 * hop_inside and hop_between > 0 * hop_between
-    return positive and hop_inside != hop_between
+    return positive and abs(hop_inside - hop_between) > min(hop_inside, hop_between) / 50
 
 
 @reduction(
@@ -530,6 +531,7 @@ def the_step_across_a_silicon_junction_is_below_the_gap():
         and not junction_step.applies(_room, _N / 1000000, _N, nc, nv, gap)
         and alternating_gap.applies(2 * _hop, _hop)
         and not alternating_gap.applies(_hop, _hop)
+        and not alternating_gap.applies(_hop, _hop * exact("1.001"))
         and band_states.applies(_electron.mass, _room)
         and not band_states.applies(_electron.mass, quantity("1 K"))
     )
