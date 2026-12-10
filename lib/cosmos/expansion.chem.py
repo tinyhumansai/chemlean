@@ -24,7 +24,8 @@ background_temperature = measured("2.7255(6) K", "Fixsen, ApJ 707, 916 (2009)")
 def expansion_rate(size, now=hubble_constant, matter=matter_share):
     """The rate at which distances grow, when the universe had this size (Friedmann).
 
-    What is not matter is dark energy, which does not thin out as space grows. The formula leaves out radiation, which mattered only when `size` was below about 1/1000.
+    What is not matter is dark energy, which does not thin out as space grows. The formula
+    leaves out radiation, which mattered only when `size` was below about 1/1000.
     """
     return now * sqrt(matter / size**3 + 1 - matter)
 
@@ -71,7 +72,7 @@ def critical_density(rate):
 
 def age(size=1, now=hubble_constant, matter=matter_share):
     """The time since the beginning, when the universe had this size."""
-    ratio = sqrt((1 - matter) / matter * exact(size) ** 3)
+    ratio = sqrt((1 - matter) / matter * size**3)
     return 2 * log(ratio + sqrt(ratio**2 + 1)) / (3 * now * sqrt(1 - matter))
 
 
