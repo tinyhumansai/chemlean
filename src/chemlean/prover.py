@@ -602,16 +602,17 @@ def _found(
     known = _with_signs(_known(goal, *hints, split=split))
     if _searched(goal, strict, hints, known, sorted(goal), quick=True):
         return True
-    if quick:
-        return False
     # Suppose that it is not so. If what is known then adds up to 0 > 0, it is.
     against = _Fact(add({}, goal, -1), not strict)
+    start = sorted(set(goal).union(*(fact.of for fact in known)))
+    if quick:
+        return _searched({}, True, hints, [against, *known], start, quick=True)
     for near in _nearest_first(goal, known):
         if _searched(goal, strict, hints, near, sorted(goal)):
             return True
-        start = set(goal).union(*(fact.of for fact in near))
-        start |= {times(a, b) for a in goal for b in start}
-        if _searched({}, True, hints, [*near, against], sorted(start)):
+        wider = set(goal).union(*(fact.of for fact in near))
+        wider |= {times(a, b) for a in goal for b in wider}
+        if _searched({}, True, hints, [against, *near], sorted(wider)):
             return True
     return False
 
