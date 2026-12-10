@@ -44,27 +44,27 @@ Names are unique across the library.
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
-| `superposition` | alternatives, each with a complex amplitude | amplitudes add when nothing records the alternative; the Born rule; chances add when something does | always | - | planned |
-| `matter_waves` | a free particle with a momentum | de Broglie waves; amplitude along a path; the uncertainty principle | particles are not created or destroyed | `superposition` | planned |
-| `wells` | a particle in a box, a harmonic well, or at a barrier | energy levels; tunnelling | much slower than light | `matter_waves` | planned |
-| `spin` | spin-1/2 states, alone or in entangled pairs | measuring along an axis; the limit on local hidden variables (CHSH), and the quantum limit | always | `superposition` | planned |
-| `identical_particles` | fermions and bosons; how many fill each state | exclusion; the Fermi-Dirac and Bose-Einstein distributions | the particles do not interact | `superposition` | planned |
+| `superposition` | alternatives, each with a complex amplitude | amplitudes add when nothing records the alternative; the Born rule; chances add when something does | always | - | defined |
+| `matter_waves` | a free particle with a momentum | de Broglie waves; amplitude along a path; the uncertainty principle | particles are not created or destroyed | `superposition` | defined |
+| `wells` | a particle in a box, a harmonic well, or at a barrier | energy levels; tunnelling | much slower than light | `matter_waves` | defined |
+| `spin` | spin-1/2 states, alone or in entangled pairs | measuring along an axis; the limit on local hidden variables (CHSH), and the quantum limit | always | `superposition` | defined |
+| `identical_particles` | fermions and bosons; how many fill each state | exclusion; the Fermi-Dirac and Bose-Einstein distributions | the particles do not interact | `superposition` | defined |
 
 ## Nuclei
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
-| `isotopes` | nuclei, as protons, neutrons, and atomic mass | mass number; average atomic weight from abundance | always | - | planned |
-| `binding` | the energy that holds a nucleus together | mass defect; the semi-empirical mass formula; energy of fission and fusion | the formula suits nuclei heavier than about 20 nucleons | `isotopes` | planned |
-| `decay` | unstable nuclei and particles, with a half-life | exponential decay; alpha and beta decay; energy released | there are many nuclei, or the answer is a chance | `interactions` | planned |
+| `isotopes` | nuclei, as protons, neutrons, and atomic mass | mass number; average atomic weight from abundance | always | - | defined |
+| `binding` | the energy that holds a nucleus together | mass defect; the semi-empirical mass formula; energy of fission and fusion | the formula suits nuclei heavier than about 20 nucleons | `isotopes` | defined |
+| `decay` | unstable nuclei and particles, with a half-life | exponential decay; alpha and beta decay; energy released | there are many nuclei, or the answer is a chance | `interactions` | defined |
 
 ## Atoms
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
-| `hydrogen` | one electron around a nucleus, with quantum numbers n, l, and m | energy levels; the Rydberg formula; allowed transitions | one electron, ignoring fine structure | `wells` | planned |
-| `shells` | the electron configuration of each element | exclusion; filling order; Hund's rule | neutral atoms in their lowest state, with listed exceptions | `identical_particles` | planned |
-| `periodic_trends` | ionization energy, electronegativity, and radius | trends along periods and groups | as a tendency, with exceptions | `shells` | planned |
+| `hydrogen` | one electron around a nucleus, with quantum numbers n, l, and m | energy levels; the Rydberg formula; allowed transitions | one electron and at most 13 protons, ignoring fine structure | `matter_waves` | defined |
+| `shells` | the electron configuration of each element | exclusion; filling order; Hund's rule | neutral atoms in their lowest state, with listed exceptions | `identical_particles` | defined |
+| `periodic_trends` | ionization energy, electronegativity, and radius | trends along periods and groups | as a tendency, with exceptions | `shells` | defined |
 
 ## Chemistry
 
