@@ -351,6 +351,8 @@ class _Run:
         self.bits, self.orders = bits, orders
         # These grow with the bits too. Otherwise more bits would not help in the end.
         self.thin, self.guard = thin or max(64, 2 * bits // 5), bits // 4
+        # Orders to work out past the last one that counts, and those of the linear part (`_tune`).
+        self.later, self.few = 0, self.thin // 4 + 4
         if like is None:
             pairs = ((bodies[i].place, bodies[j].place) for i, j in _PAIRS)
             spread = (abs(b - a) for x, y in pairs for a, b in zip(x, y, strict=True))
@@ -505,12 +507,23 @@ class _Run:
         matrix, linear_place, linear_pace = self._linear(pairs, h)
         in_place += linear_place * start
         in_pace += linear_pace * start + bend * reach * reach
+        self._tune(pull_gap.bits() - unit.bits(), (linear_place + linear_pace).bits())
         self._push(matrix, *_grown(in_place, in_pace, stiff))
         self.places = [[sum(x) for x in pair.arrow] for pair in pairs[:2]]
         self.speeds = [[sum(x) for x in speed] for speed in speeds]
         self.passed += exact(h[0]) / (1 << h[1])
         self.steps += 1
         return _rate([pair.arrow for pair in pairs], count + 1)
+
+    def _tune(self, pulls, linear):
+        """Choose how many orders the next step works out, from what this one left out.
+
+        `pulls` says by how many bits the defect is above the rounding, and `linear` how large the
+        gap of the linear part is. A product of two long polynomials can still count at orders where
+        the polynomials themselves do not. This is a matter of time only.
+        """
+        self.later = max(self.later + (2 if pulls > 14 else -1), 0)
+        self.few = max(self.few + (2 if linear > -5 * self.thin // 8 else -1), 8)
 
     def _rescale(self, h):
         """Measure velocities by a new h, and give the sizes of the errors.
@@ -584,7 +597,7 @@ class _Run:
                 pairs[2].arrow[d].append(found[1] - found[0])
             quiet = 0 if loud >= 4 else quiet + 1
             if self.orders is None:
-                if quiet == 2:  # One could be 0 because of a symmetry.
+                if quiet == 2 + self.later:  # One could be 0 because of a symmetry.
                     break
                 if k in (10, 20) and _rate([pair.arrow for pair in pairs], k + 2) > -300:
                     raise _Long
@@ -674,8 +687,7 @@ class _Run:
         thin, step, down = self.thin, *h
         directions = range(self.directions)
         n = 2 * self.directions
-        # Enough orders for 5/8 of the bits. `_solve` adds what is left out to the bound.
-        count = min(len(pairs[0].square), thin * 160 // 666 + 4)
+        count = min(len(pairs[0].square), self.few)  # `_solve` adds what is left out to the bound.
         unit = _Most(1, -thin)
         floors = unit * count
         matrix = [[[0] * count for _ in range(n)] for _ in range(n)]

@@ -10,6 +10,8 @@ the program, its docstring says which rules the program has to follow. That it f
 step of its own, `the_program_follows_the_rules`.
 """
 
+from math import isqrt as _isqrt
+
 from chemlean import *
 
 _lean = use("proofs_in_lean")
@@ -148,35 +150,30 @@ def every_run_of_an_escape_ends():
 _TINY = exact(1) / 10**3100
 
 
+def _root_below(x):
+    """A fraction below the square root of x, by at most 10^-3205."""
+    return exact(_isqrt(x.numerator * 10**6410 // x.denominator)) / 10**3205
+
+
 def _loose_pair():
     """Three bodies of mass 1, with G = 1: a pair that is barely bound, and a slow third far away.
 
-    The pair is sqrt(2) apart, and its speed is chosen so that H is between -1.01 and -0.99 times
-    `_TINY`. Returned with a whole-number bound above the energy of all three.
+    The two are sqrt(2) m apart and pass each other at sqrt(2) a, at right angles to the line
+    between them. So H = a^2 / 2 - 1 / sqrt(2), and a is chosen to make that about -10^-3100. Also
+    given are H and the energy of all three, both a little too high.
     """
     m, speed, kg = quantity("1 m"), quantity("1 m/s"), quantity("1 kg")
+    half = _root_below(exact(1) / 2)
+    a = _root_below(2 * (half - _TINY))
+    pair = a**2 / 2 - half
     far, slow = exact(10) ** 3102, exact(8) / 10**1551
-    # H = a^2 / 2 - 1 / sqrt(2), as the pair passes at (-a, a), and 1 / sqrt(2) = sqrt(1 / 2).
-    root = exact(_floor_root(5 * 10**6409)) / 10**3205  # below sqrt(1 / 2), by at most 10^-3205
-    a = exact(
-        _floor_root((2 * (root - _TINY)).numerator * 10**6410 // (2 * (root - _TINY)).denominator)
-    )
-    a = a / 10**3205
-    pair = a**2 / 2 - root
-    place = ((-1, -1), (1, 1))
     bodies = [
-        _fates.body(
-            kg, [exact(x) / 2 * m, exact(y) / 2 * m], [-y * a / 2 * speed, x * a / 2 * speed]
-        )
-        for x, y in place
+        _fates.body(kg, [side * m / 2, side * m / 2], [-side * a * speed / 2, side * a * speed / 2])
+        for side in (-1, 1)
     ]
     bodies.append(_fates.body(kg, [far * m, 0 * m], [slow * speed, 0 * speed]))
-    # The third is further than `far` - 1 from each, so leaving out its pull puts the bound above E.
-    return bodies, (pair + slow**2 / 3) * kg * speed**2, pair
-
-
-def _floor_root(n):
-    return _fates._root(n)
+    # The energy of all three is less than this by the pull of the third.
+    return bodies, pair, (pair + slow**2 / 3) * kg * speed**2
 
 
 @theorem
@@ -189,7 +186,7 @@ def three_thousand_digits_can_be_too_few():
     worked out to 3000 digits, as `fate` does, the test fails, and even the sign of the energy stays
     open.
     """
-    bodies, above, pair = _loose_pair()
+    bodies, pair, above = _loose_pair()
     strength = quantity("1 m^3 kg^-1 s^-2")
     with digits(3000):
         seen = _fates.energy(bodies, strength)
