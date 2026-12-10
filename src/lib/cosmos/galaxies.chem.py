@@ -518,4 +518,4 @@ def the_share_of_matter_in_the_growth_equation_is_the_friedmann_one():
 @theorem
 def sparc_counts_gas_with_a_third_more_for_helium():
     """SPARC, table 2 note 2: the gas speeds include a factor 1.33 for cosmological helium."""
-    return baryon_mass(0, 1) == exact("1.33e9") * solar_mass
+    return agrees(baryon_mass(0, 1), exact("1.33e9") * solar_mass)
