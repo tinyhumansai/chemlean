@@ -108,5 +108,8 @@ def test_charges_of_the_wrong_sign_do_not_give_a_negative_lattice_energy() -> No
     distance = quantity("282 pm")
     _refused("charge", lambda: c.born_lande_energy(c.rock_salt_madelung, 1, -1, distance, 8))
     _refused("charge", lambda: c.born_lande_energy(c.rock_salt_madelung, -1, -1, distance, 8))
-    _refused("charge", lambda: c.born_mayer_energy(c.rock_salt_madelung, 1, -1, distance, 1 * distance / 10))
+    _refused(
+        "charge",
+        lambda: c.born_mayer_energy(c.rock_salt_madelung, 1, -1, distance, 1 * distance / 10),
+    )
     _refused("charge", lambda: c.coulomb_energy(0, distance))

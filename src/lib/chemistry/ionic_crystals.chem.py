@@ -150,12 +150,21 @@ _PAULING = {
 }  # fmt: skip
 
 
+# Born exponents run from 5 for ions like helium to 12 for ions like xenon (table in
+# https://en.wikipedia.org/wiki/Born%E2%80%93Land%C3%A9_equation: He 5, Ne 7, Ar 9, Kr 10, Xe 12).
+_BORN_LEAST, _BORN_MOST = 5, 12
+
+
 def _mostly_ionic(lattice, cation, anion, z_plus, z_minus, madelung, distance, exponent):
-    """Both elements are listed, and differ in electronegativity by more than 1.7: mostly ionic.
+    """Both elements are listed and differ in electronegativity by more than 1.7, mostly ionic.
 
     Pauling put 50% ionic character at a difference of 1.7
-    (https://en.wikipedia.org/wiki/Ionic_bonding).
+    (https://en.wikipedia.org/wiki/Ionic_bonding). The Born exponent is from 5 to 12, as listed
+    for ions like helium to ions like xenon: with an exponent near 1 the allowed gap is
+    larger than the energy and anything would pass.
     """
+    if isinstance(exponent, Quantity) or not _BORN_LEAST <= exponent <= _BORN_MOST:
+        return False
     if cation not in _PAULING or anion not in _PAULING:
         return False
     return exact(_PAULING[anion]) - exact(_PAULING[cation]) > exact("1.7")
@@ -178,8 +187,11 @@ def allowed_gap(exponent):
     shortfall is read off NaCl, LiF and CaCl2 in `_PUBLISHED`, so NaCl is both what sets it and a
     case tried below; KCl, NaF, and MgO were not used to set it.
     """
-    if not exponent > 1:
-        raise ChemError(f"the Born exponent must be above 1: it is {exponent}")
+    if not _BORN_LEAST <= exponent <= _BORN_MOST:
+        raise ChemError(
+            f"the Born exponent must be from {_BORN_LEAST} (helium-like ions) to {_BORN_MOST} "
+            f"(xenon-like): it is {exponent}"
+        )
     return _SHORTFALL + 1 / (exponent - 1) ** 2
 
 
@@ -265,8 +277,15 @@ salts = {
 # after Huheey): NaCl is 8, NaF 7, KCl 9, and AgCl 9.5.
 
 
+def _known(name):
+    """Refuse a salt that has no heats listed here, and name the ones that have."""
+    if name not in salts:
+        raise ChemError(f"{name} has no heats listed: use one of {', '.join(salts)}")
+
+
 def measured_lattice_energy(name):
     """The energy that ions release on forming a salt, from its measured heats (Born-Haber)."""
+    _known(name)
     cation, anion, formation, atoms_m, ionization, atoms_x, affinity, _, _ = salts[name]
     return lattice_energy(
         cation, anion, formation, atoms_m, _per_mole(ionization),
@@ -276,6 +295,7 @@ def measured_lattice_energy(name):
 
 def model_lattice_energy(name):
     """The Born-Lande energy of a rock-salt crystal of one of the salts, with charge one."""
+    _known(name)
     *_, distance, exponent = salts[name]
     return born_lande_energy(rock_salt_madelung, 1, 1, distance, exponent)
 
@@ -364,6 +384,11 @@ def what_cannot_be_a_distance_an_exponent_or_a_salt_is_refused():
     refused = 0
     for ask in (
         lambda: allowed_gap(1),
+        lambda: allowed_gap(exact("1.1")),
+        lambda: measured_lattice_energy("KBr"),
+        lambda: model_lattice_energy("KBr"),
+        lambda: coulomb_energy(1, quantity("282 s")),
+        lambda: born_lande_energy(rock_salt_madelung, 1, -1, quantity("282 pm"), 8),
         lambda: born_lande_energy(rock_salt_madelung, 1, 1, quantity("282 pm"), 0),
         lambda: born_mayer_energy(rock_salt_madelung, 1, 1, quantity("282 pm"), quantity("300 pm")),
         lambda: coulomb_energy(1, quantity("-282 pm")),
@@ -376,8 +401,21 @@ def what_cannot_be_a_distance_an_exponent_or_a_salt_is_refused():
             ask()
         except ChemError:
             refused += 1
-    return refused == 8 and not born_lande.applies(
-        quantity("700 kJ/mol"), Au, Cl, 1, 1, rock_salt_madelung, quantity("280 pm"), 8
+    return (
+        refused == 13
+        and not born_lande.applies(
+            quantity("700 kJ/mol"), Au, Cl, 1, 1, rock_salt_madelung, quantity("280 pm"), 8
+        )
+        and not born_lande.applies(
+            quantity("787 kJ/mol"),
+            Na,
+            Cl,
+            1,
+            1,
+            rock_salt_madelung,
+            quantity("282 pm"),
+            exact("1.1"),
+        )
     )
 
 
@@ -494,7 +532,9 @@ def a_missing_push_or_a_wrong_constant_is_caught():
     """Without the `1 - 1/n` term (9.6% over the cycle), or with half the Madelung constant, NaCl
     is refused."""
     cycle, distance = measured_lattice_energy("NaCl"), salts["NaCl"][7]
-    no_push = born_lande(cycle, Na, Cl, 1, 1, rock_salt_madelung, distance, 10**6)
+    no_push = abs(
+        cycle - born_lande_energy(rock_salt_madelung, 1, 1, distance, 10**6)
+    ) < cycle * allowed_gap(8)
     half = born_lande(cycle, Na, Cl, 1, 1, rock_salt_madelung / 2, distance, 8)
     return not no_push and not half
 
