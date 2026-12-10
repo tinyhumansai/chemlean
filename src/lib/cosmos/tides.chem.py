@@ -7,6 +7,7 @@ pulls, with the push of a turning frame, balance at five points (Lagrange). It i
 """
 
 from chemlean import *
+from chemlean.units import middle
 
 _bodies = use("interacting_bodies")
 _mechanics = use("mechanics")
@@ -27,9 +28,13 @@ earth_pull = measured("398600.4354(5) km^3 s^-2", _JPL)
 moon_distance = measured("384399(1) km", _JPL + ", semimajor axis 384399.014 km")
 # The memo lists "Dissipation da/dt 38.08+-0.04 mm/yr", derived from its fit to lunar laser ranging.
 retreat = measured("38.08(4) mm/yr", _JPL + ", Dissipation da/dt, 38.08+-0.04 mm/yr")
-# One unit in the last digit, as NASA gives no allowance (it is the WGS 84 value, fixed by definition).
+# One unit in the last digit, as NASA gives no allowance (the WGS 84 value, fixed by definition).
 earth_radius = measured("6378.137(1) km", _NASA + "earthfact.html, equatorial radius")
 _sidereal_day = measured("23.9345(1) h", _NASA + "earthfact.html, sidereal rotation period")
+_moon_radius = measured("1737.4(1) km", _NASA + "moonfact.html, volumetric mean radius")
+# Io, as a test case for the reduction below; a bound on a small difference would swamp it.
+_io_distance = measured("421800(100) km", _NASA + "joviansatfact.html, Io semi-major axis")
+_io_radius = measured("1821.5(1) km", _NASA + "joviansatfact.html, Io radius")
 _revolution = measured("27.3217(1) day", _NASA + "moonfact.html, revolution period")
 saturn_radius = measured("60268(1) km", _NASA + "saturnfact.html, equatorial radius")
 saturn_density = measured("687(1) kg m^-3", _NASA + "saturnfact.html, mean density")
@@ -56,12 +61,8 @@ def _near_minus_far(pull, distance, radius):
     tried=[
         (moon_pull, moon_distance, earth_radius),
         (sun.pull, _au, earth_radius),
-        (earth.pull, moon_distance, measured("1737.4(1) km", _NASA + "moonfact.html, mean radius")),
-        (
-            _orbits.jupiter.pull,
-            measured("421800(100) km", _NASA + "joviansatfact.html, Io semi-major axis"),
-            measured("1821.5(1) km", _NASA + "joviansatfact.html, Io radius"),
-        ),
+        (earth.pull, moon_distance, middle(_moon_radius)),
+        (_orbits.jupiter.pull, middle(_io_distance), middle(_io_radius)),
         (earth.pull, 20 * earth_radius, earth_radius),
     ],
     within=exact("0.01"),
