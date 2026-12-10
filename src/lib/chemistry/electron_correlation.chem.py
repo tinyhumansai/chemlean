@@ -30,6 +30,7 @@ _constants = use("constants")
 _identical = use("identical_particles")
 _molecules = use("molecules")
 _orbitals = use("molecular_orbitals")
+_tensors = use("tensors")
 _variation = use("variation")
 _BITS, _ONE = _variation.BITS, _variation.ONE
 
@@ -73,17 +74,31 @@ class Orbitals:
             ]
 
         single = turned(table.energies)
-        spread = _itemgetter(*[table.pair[i][j] for i in size for j in size], 0)
-        squares = (spread(row) for row in table.pushes)
-        halfway = [turned(_square(flat, len(size))) for flat in squares]
-        push = [turned(_square(spread(column), len(size))) for column in zip(*halfway, strict=True)]
+        # The pushes are many more, and are done in the coarser steps of `tensors`.
+        coarse = _BITS - _tensors.BITS
+        n, many = len(size), len(table.pushes)
+        rough = [x >> coarse for shape in shapes for x in shape]
+        mixed = _tensors.Table((n, n), rough)
+        push = [[x >> coarse for x in row] for row in table.pushes]
+        for _ in range(2):
+            # Two indices become those of orbitals, and then the other two come first.
+            rows = [x for i in size for j in size for x in push[table.pair[i][j]]]
+            part = _tensors.sums("pi, ijx -> pjx", mixed, _tensors.Table((n, n, many), rows))
+            part = _tensors.sums("qj, pjx -> pqx", mixed, part).entries
+            kept = [(p * n + q) * many for p in size for q in range(p + 1)]
+            push = list(zip(*[part[k : k + many] for k in kept], strict=True))
+        push = [[x << coarse for x in row] for row in push]
         # Each of the four sums multiplies an error by at most `reach`, the most that the sizes
         # in an orbital add up to. An error in a shape counts once for each function in the sum.
-        reach = max(sum(map(abs, shape)) + len(size) * wrong for shape in shapes) // _ONE + 1
+        # Rounding to coarser steps is an error of one more step in the shapes and in the table,
+        # and each sum of products is off by two.
+        step = 1 << coarse
+        reach = max(sum(map(abs, shape)) + n * (wrong + step) for shape in shapes) // _ONE + 1
         largest = max(max(map(abs, row)) for row in table.pushes) // _ONE + 1
         strongest = max(max(map(abs, row)) for row in table.energies) // _ONE + 1
-        loose = len(size) * wrong
-        off = table.off * reach**4 + 4 * loose * reach**3 * largest + 4 * reach**3
+        loose = n * wrong
+        off = (table.off + step) * reach**4 + 4 * (loose + n * step) * reach**3 * largest
+        off += 4 * 2 * step * reach**3
         alone = table.off * reach**2 + 2 * loose * reach * strongest + 2 * reach
         self._without(inner, single, push, off, alone, table.pair, molecule_.integrals.repulsion())
 
@@ -110,10 +125,6 @@ class Orbitals:
         self.push = [[push[x][y] >> _BITS - _SMALL for y in kept] for x in kept]
         self.pair = [row[: self.count] for row in pair[: self.count]]
         self.off = (alone + 3 * inner * off >> _BITS - _SMALL) + 2
-
-
-def _square(flat, size):
-    return [flat[i * size : (i + 1) * size] for i in range(size)]
 
 
 class Mixture:
