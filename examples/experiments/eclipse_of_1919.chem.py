@@ -190,6 +190,5 @@ print(f"Sobral:    {sobral}")
 print(f"Principe:  {principe}")
 print(f"seven stars at Sobral: {float(read_off):.2f}")
 for name, found in worlds.items():
-    print(
-        f"plates made in the world of {name + ':':9} {float(min(found)):.2f} to {float(max(found)):.2f}"
-    )
+    low, high = float(min(found)), float(max(found))
+    print(f"plates made in the world of {name + ':':9} {low:.2f} to {high:.2f}")

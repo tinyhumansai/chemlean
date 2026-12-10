@@ -58,6 +58,7 @@ dice = simulation.Dice(1914)
 # Flights of random length, as a share of the tube.
 waits = [simulation.middle(-log(dice.share()) / hops).value for _ in range(512)]
 
+
 def current(volts):
     """The share of the electrons that can still climb half a volt and reach the plate."""
     ends = [send(volts, dice, waits)[0] for _ in range(electrons)]
@@ -71,14 +72,14 @@ lit = {volts: sum(send(volts, dice, waits)[1] for _ in range(50)) for volts in (
 def dips(curve):
     """The voltages with the least current, between one rise and the next.
 
-    A dip counts if luck cannot make it: 10 times the most that the share of this many electrons
-    scatters by.
+    A dip counts if luck cannot make it: it is 5 times as deep as the share of this many
+    electrons can scatter.
     """
     volts, luck = list(curve), 1 / (2 * sqrt(electrons)).value
     return [
         here
         for k, here in enumerate(volts)
-        if 1 - curve[here] > 8 * luck
+        if 1 - curve[here] > 5 * luck
         and curve[here] == min(curve[v] for v in volts[max(0, k - 6) : k + 7])
     ]
 
