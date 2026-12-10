@@ -23,6 +23,10 @@ _variation = use("variation")
 _sums, _Table, _ONE = _tensors.sums, _tensors.Table, _tensors.ONE
 _COARSE = _variation.BITS - _tensors.BITS
 
+# The least gap between full and empty orbitals, in steps: 2^-10, or a thousandth of a hartree. The
+# energies of orbitals are only guesses, good to about 2^-17, so a smaller gap might be none at all.
+_GAP = _variation.ONE >> 10
+
 
 def _pushes(table, full, empty):
     """(ia|jb) for full orbitals i and j, and empty a and b, as a table over "jbia"."""
@@ -51,6 +55,9 @@ def _pushes(table, full, empty):
 def gain(molecule_, inner=None):
     """What the electrons of a molecule gain, pair by pair. It is below zero, and not a bound.
 
+    The number carries no error of its own, as nobody knows how far off the estimate is. It is an
+    error if the full and the empty orbitals have nearly the same energy.
+
     The lowest `inner` orbitals stay as they are: by default, one for each atom beyond helium.
     """
     if molecule_.filled[0] != molecule_.filled[1]:
@@ -62,6 +69,11 @@ def gain(molecule_, inner=None):
         raise ChemError("there must be active electrons, and empty orbitals for them")
     states = _variation.states(molecule_.fields[0], table.overlaps)
     full, empty = states[inner:filled], states[filled:]
+    if empty[0][0] - full[-1][0] < _GAP:
+        raise ChemError(
+            "there is no clear gap in energy between the full orbitals and the empty ones, so this "
+            "estimate would mean nothing; use `electron_correlation` for such a molecule"
+        )
     push = _pushes(table, [x for _, x in full], [x for _, x in empty])
     swapped = _sums("jbia -> jaib", push)
     o, v = len(full), len(empty)

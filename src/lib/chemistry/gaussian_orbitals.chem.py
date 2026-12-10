@@ -743,7 +743,8 @@ def the_whole_table_is_consistent():
 def with_f_functions_the_bound_is_wider():
     """The table is as consistent, but up to 12 slopes instead of 8 can each enlarge an error.
 
-    The bound takes the worst case for each. It is still below 1e-16.
+    The bound takes the worst case for each. It is 5.5e-17 here, which is where the 1e-16 comes from,
+    and it depends on the shells and their places. The errors themselves are far smaller.
     """
     table, bound = _out_of_line(Shell((exact("0.3"), exact("0.7"), -1), [exact("1.4")], f=[1]))
     return clouds_push_themselves_the_most(table) and bound < exact("1e-16")

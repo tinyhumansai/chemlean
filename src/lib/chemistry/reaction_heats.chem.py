@@ -30,7 +30,10 @@ formaldehyde, methane from formaldehyde, and methane and ammonia from hydrogen c
 
 The bound printed after a heat, as in -71.3 ± 0.5, does not include any of this. It covers rounding
 and the measured swings only. So `<` and `agrees` settle what this model says, and not what nature
-does.
+does. The energies of the electrons are estimates without any bound.
+
+Some theorems below say how far off a heat is. Their limits were set after the results were seen. So
+they keep the results from changing unnoticed, and do not predict anything.
 """
 
 from functools import cache as _cache
@@ -223,7 +226,11 @@ def few_orbitals_miss_most_of_the_heat_of_ammonia():
 
 @theorem
 def many_orbitals_find_it():
-    """Then 7 kJ/mol are missing. What was measured leaves 3 of them open, so it is less than 10."""
+    """Then 6.7 kJ/mol are missing, with a bound of 2.6, so it is less than 10.
+
+    The bound is three times the stated errors of the measured heat and swings. The limit of 10 was
+    set after this was seen.
+    """
     missing = heat(_make_ammonia) - measured_heat(_make_ammonia)
     return abs(missing) < quantity("10 kJ/mol")
 
