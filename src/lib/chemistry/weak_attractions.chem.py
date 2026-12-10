@@ -63,7 +63,7 @@ def _far_apart(q, d, u1, u2, r):
         (quantity("1.6e-19 C"), quantity("0.1 nm"), (0, 0, 1), (0, 0, 1), quantity("2.5 nm")),
         (quantity("1.6e-19 C"), quantity("0.1 nm"), (1, 0, 0), (1, 0, 0), quantity("2.5 nm")),
         (quantity("1.6e-19 C"), quantity("0.1 nm"), (exact("3/5"), 0, exact("4/5")),
-         (0, 1, 0), quantity("3.5 nm")),
+         (0, exact("3/5"), exact("4/5")), quantity("3.5 nm")),
     ],
     within=exact("0.005"),
 )
