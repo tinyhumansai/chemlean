@@ -421,6 +421,8 @@ def a_film_pulls_with_the_energy_it_gains():
         film_pull(force, tension, length)
         and agrees(force * distance, surface_energy(tension, new_area))
         and not film_pull(tension * length, tension, length)
+        and not film_pull.applies(force, tension, -length)
+        and not film_pull.applies(force, -tension, length)
     )
 
 
@@ -585,6 +587,8 @@ def a_jet_breaks_up_for_ripples_longer_than_its_girth():
         rayleigh_plateau(radius, longer, True)
         and rayleigh_plateau(radius, shorter, False)
         and not rayleigh_plateau(radius, shorter, True)
+        and not rayleigh_plateau.applies(-radius, longer, True)
+        and not rayleigh_plateau.applies(radius, -longer, True)
         and slow < quantity("0 m^2") < fast
         and not ripple_area_change.applies(radius, longer, radius / 2)
     )
