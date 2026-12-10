@@ -130,8 +130,10 @@ def the_detector_sees_what_compton_saw():
 
 @theorem
 def the_shot_light_follows_the_formula_that_it_was_never_told():
+    """`photon_scattering` has it with the angle. At 90 degrees, 1 less the cosine is 1."""
+    most = scattering.longer_by(pi / 2)
     return all(
-        abs((before * angstrom + scattering.longer_by(angle_of(level))) / wave - 1) < exact("1e-9")
+        abs((before * angstrom + most * (1 - level)) / wave - 1) < exact("1e-9")
         for before, shots in ((exact("0.708"), x_rays), (exact("0.022"), gamma_rays))
         for level, wave in shots[:100]
     )

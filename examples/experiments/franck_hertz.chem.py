@@ -42,7 +42,7 @@ need = simulation.middle(step / (e * volt)).value  # The step of an atom, in vol
 
 
 def send(volts, dice, waits):
-    """Send one electron through the tube. Give its energy at the mesh, and how many atoms it hit."""
+    """Send one electron through the tube. Give its energy at the end, and how many atoms lit."""
     way, energy, taken = exact(0), dice.share() / 4, 0  # The hot wire gives it a little at first.
     while True:
         further = waits[dice.below(len(waits))]
@@ -57,6 +57,8 @@ def send(volts, dice, waits):
 dice = simulation.Dice(1914)
 # Flights of random length, as a share of the tube.
 waits = [simulation.middle(-log(dice.share()) / hops).value for _ in range(512)]
+settings = [exact(tenth) / 10 for tenth in range(5, 160, 3)]
+electrons = 250
 
 
 def current(volts):

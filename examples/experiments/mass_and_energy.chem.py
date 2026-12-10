@@ -8,6 +8,9 @@ below repeats this.
 An argument is not a test. The sharpest test so far weighs atoms that catch a neutron, and
 measures the light that they give off. Masses come from atoms circling in a magnet, and energies
 from wavelengths, so neither number was worked out from the other.
+
+Both experiments are also played out here, one nucleus at a time. The flashes leave in any direction,
+the atom is kicked, and the next flash comes from a moving atom. Then what is left is weighed.
 """
 
 from chemlean import *
@@ -19,6 +22,7 @@ isotope = use("isotopes").isotope
 light = use("light")
 mechanics = use("mechanics")
 relativity = use("relativity")
+simulation = use("simulation")
 sun = use("orbits").sun
 
 c, h = constants.speed_of_light, constants.planck
@@ -102,6 +106,51 @@ caught = {
         measured("0.00688901053(50)", _MASSES) * constants.dalton,
     ),
 }
+
+
+middle = simulation.middle
+dice = simulation.Dice(1905)
+kev = quantity("1 keV")
+
+
+def plain(energy):
+    """An energy in keV, as a plain number."""
+    return middle(energy / kev).value
+
+
+def give_off(body, rest_flash):
+    """Let a body send out a flash in any direction. Its energy in the frame of the body is given.
+
+    `body` is its energy and its momentum times c, along three lines. Both are kept in all.
+    Gives the flash as the detector sees it, and the body after it.
+    """
+    energy, *push = body
+    weight = middle(sqrt(energy**2 - sum(p**2 for p in push))).value
+    way = dice.direction()
+    # The Doppler shift of a source that moves: energies are as `rest_flash` to the body at rest.
+    ahead = energy - sum(p * w for p, w in zip(push, way, strict=True))
+    flash = middle(rest_flash * weight / ahead)
+    return flash, (
+        energy - flash,
+        *(middle(p - flash * w) for p, w in zip(push, way, strict=True)),
+    )
+
+
+def catch_neutrons(atom, flashes, times):
+    """Let atoms catch a slow neutron, one by one. Give the energies that the detector saw.
+
+    Also gives what the last atom weighs less than at first, times c^2, and how fast it goes.
+    """
+    start = plain(atom.mass * c**2 + use("particles").neutron.mass * c**2)
+    seen_ = [[] for _ in flashes]
+    for _ in range(times):
+        body = (start, exact(0), exact(0), exact(0))
+        for number, energy in enumerate(flashes):
+            flash, body = give_off(body, energy)
+            seen_[number].append(flash)
+    energy, *push = body
+    weight = middle(sqrt(energy**2 - sum(p**2 for p in push))).value
+    return [simulation.average(x) for x in seen_], start - weight
 
 
 @theorem

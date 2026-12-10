@@ -7,12 +7,19 @@ under a microscope and noted where each was every 30 seconds. After this, few st
 
 The number of molecules comes out about a sixth too high. The eight rows also differ from one
 another by about that much.
+
+Both halves of the story are played out here. First a heavy speck is hit by light molecules, one
+at a time, with nothing but the rule for two balls that bounce. Then specks are watched through a
+microscope every 30 seconds, as Chaudesaigues did, in worlds with different numbers of molecules.
 """
+
+from itertools import pairwise
 
 from chemlean import *
 
 constants = use("constants")
 diffusion = use("diffusion")
+simulation = use("simulation")
 
 radius = quantity("0.212 um")
 
@@ -52,6 +59,90 @@ def molecules_per_mole(time, square, temperature, friction):
 
 found = [molecules_per_mole(time, square, *rest) for time, _, square, *rest in rows]
 mean_found = sum(found) / len(found)
+
+
+# A speck among molecules, along one line. A molecule weighs 1, has a mean squared speed of 1, and the
+# time between two chances to hit is 1. The speck weighs 20. Neither friction nor heat is given to it.
+speck = 20
+fastest = 8  # Twice as fast relative to the speck means hit twice as often, up to this speed.
+fine = 2**30
+
+
+def kick(speed, molecule_speed):
+    """The speed of the speck after a molecule bounced off it. Energy and momentum are kept."""
+    return speed + 2 * (molecule_speed - speed) / (speck + 1)
+
+
+def tremble(steps, dice):
+    """Let molecules hit the speck, and note where it is and how fast after each moment."""
+    place, speed, places, speeds = exact(0), exact(0), [], []
+    for _ in range(steps):
+        other = dice.scatter()
+        if dice.share() * fastest < abs(other - speed):
+            speed = round(kick(speed, other) * fine) / fine
+        place += speed
+        places.append(place)
+        speeds.append(speed)
+    return places, speeds
+
+
+def drag(speed, parts=400):
+    """The mean push of molecules on a speck that is held at a steady speed, over all of theirs."""
+    total = weights = exact(0)
+    for k in range(-parts, parts + 1):
+        other = exact(6 * k) / parts
+        weight = simulation.middle(exp(-(other**2) / 2))
+        often = abs(other - speed) / fastest
+        total += weight * often * speck * (kick(speed, other) - speed)
+        weights += weight
+    return -total / weights
+
+
+places, speeds = tremble(250_000, simulation.Dice(1905))
+warmth = speck * sum(v**2 for v in speeds) / len(speeds)  # Twice its mean energy, as for molecules.
+slowing = drag(exact("0.02")) / exact("0.02")
+apart = round(10 * speck / slowing)  # Long enough to forget how it moved.
+spread, spread_chance = simulation.average((b - a) ** 2 for a, b in pairwise(places[apart::apart]))
+
+
+def watch(avogadro, dice, specks=400):
+    """Note where specks are after each 30 seconds, in a world with this number of molecules.
+
+    Each gives how far it got along two lines. Then their mean square gives the number back.
+    """
+    time, temperature, rubbing = rows[0][0], rows[0][3], rows[0][4]
+    heat = constants.gas_constant / avogadro * temperature
+    usual = simulation.middle(sqrt(2 * heat / rubbing * time))
+    squares = [(usual * dice.scatter()) ** 2 for _ in range(2 * specks)]
+    square = sum(squares) / len(squares)
+    return molecules_per_mole(time, square, temperature, rubbing)
+
+
+dice = simulation.Dice(1909)
+worlds = [quantity("3e23 mol^-1"), constants.avogadro, quantity("12e23 mol^-1")]
+counted = [watch(world, dice) for world in worlds]
+
+
+@theorem
+def the_speck_gets_as_warm_as_the_molecules():
+    """Nobody told it how fast to move. Its mean energy comes to theirs, within 5%."""
+    return abs(warmth - 1) < exact("0.05")
+
+
+@theorem
+def single_hits_spread_the_speck_as_einstein_said():
+    """The mean square is 2 kT * time / friction, with the friction that the same hits make."""
+    expected = 2 * apart / slowing
+    return abs(spread - expected) < 3 * spread_chance and spread_chance < expected / 10
+
+
+@theorem
+def watching_specks_counts_the_molecules_of_any_world():
+    """400 specks find the number to 15%, also where it is half or twice as large as ours."""
+    return all(
+        abs(found_ / world - 1) < exact("0.15")
+        for found_, world in zip(counted, worlds, strict=True)
+    )
 
 
 @theorem
@@ -104,3 +195,6 @@ for (time, distance, *_), number in zip(rows, found, strict=True):
         f"{seconds:4.0f} s: {micrometres:4.1f} um, so {float(number.value):.1e} molecules per mole"
     )
 print(f"mean: {float(mean_found.value):.1e}")
+print(f"hit by {len(places)} molecules, a speck has {float(warmth):.2f} times their energy")
+for world, number in zip(worlds, counted, strict=True):
+    print(f"a world with {float(world.value):.1e} molecules: {float(number.value):.1e} counted")
