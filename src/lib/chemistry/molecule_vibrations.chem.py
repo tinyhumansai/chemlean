@@ -177,8 +177,9 @@ def swings(centre, neighbours, charge=0, orbitals="few"):
     return [speed for speed, _ in motions(centre, neighbours, charge, orbitals)]
 
 
-_PULL = exact("0.02")
-_femtosecond = quantity("1 fs")
+# How far one nucleus is pulled out, and the longest step in time. Even the fastest swing of hydrogen
+# takes over 7 femtoseconds.
+_PULL, _STEP = exact("0.02"), quantity("0.35 fs")
 
 
 def _pulled(places):
@@ -225,7 +226,7 @@ def _follow_the_nuclei(centre, neighbours, time):
             for p, q in zip(places, changes, strict=True)
         ]
 
-    count = -(-time / (exact("0.35") * _femtosecond)).value // 1 * -1
+    count = int((time / _STEP).value) + 1
     step = _near(time / _moment / count)
     places = _pulled(rest)
     speeds = after([[exact(0)] * 3] * len(atoms), rates(places), step / 2)
@@ -234,3 +235,36 @@ def _follow_the_nuclei(centre, neighbours, time):
         if passed < count - 1:
             speeds = after(speeds, rates(places), step)
     return (_apart(places) - _apart(rest)) * _orbitals.bohr
+
+
+def _three_light_nuclei(centre, neighbours, time):
+    """C, N, or O has two neighbours with a known angle, and at most 20 femtoseconds pass."""
+    if len(neighbours) != 2 or not 0 * _STEP < time <= quantity("20 fs"):
+        return False
+    return _angles.bond_angle.applies(centre[0], tuple(atom for atom, _ in neighbours))
+
+
+@reduction(
+    of=_follow_the_nuclei,
+    when=_three_light_nuclei,
+    tried=[
+        ((O, 16), ((H, 1), (H, 1)), quantity("3 fs")),
+        ((O, 16), ((H, 1), (H, 2)), quantity("6 fs")),
+    ],
+    within=exact("0.05"),
+)
+def spread_after(centre, neighbours, time):
+    """Any small motion of a molecule is a sum of steady swings, each with a speed of its own."""
+    kinds, masses = _split(centre, neighbours)
+    places, table = _at_rest(*kinds, 0, "few")
+    roots = [sqrt(m).value for m in masses for _ in range(3)]
+    flat = [x for place in places for x in place]
+    start = [x - y for x, y in zip((x for p in _pulled(places) for x in p), flat, strict=True)]
+    now = time / _moment
+    for stiffness, way in _inner(_steady(table, masses), places):
+        share = sum(x * y * root for x, y, root in zip(way, start, roots, strict=True))
+        # It starts at its widest, and has gone this much of the way back.
+        back = share * (cos(sqrt(stiffness) * now) - 1)
+        start = [x + back * y / root for x, y, root in zip(start, way, roots, strict=True)]
+    ends = [[x + y for x, y in zip(flat, start, strict=True)][3 * a : 3 * a + 3] for a in range(3)]
+    return (_apart(ends) - _apart(places)) * _orbitals.bohr
