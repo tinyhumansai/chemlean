@@ -513,11 +513,16 @@ def _known(*about: Polynomial, split: bool = False) -> list[_Fact]:
 
 
 def _shown(
-    goal: Polynomial, strict: bool, hints: Sequence[Polynomial] = (), split: bool = False
+    goal: Polynomial,
+    strict: bool,
+    hints: Sequence[Polynomial] = (),
+    split: bool = False,
+    quick: bool = False,
 ) -> bool:
     """Whether a proof was found that the goal is above zero, or at least not below it.
 
-    With `split`, what is given is used as `_in_parts` writes it.
+    With `split`, what is given is used as `_in_parts` writes it. A `quick` search tries only sums
+    of facts, each times a product of names.
     """
     goal, hints = _written_out(goal), [_written_out(hint) for hint in hints]
     if set(goal) <= {ONE}:
@@ -525,9 +530,9 @@ def _shown(
         return number > 0 or (not number and not strict)
     if len(goal) > 1 and _fails_somewhere(goal):
         return False  # Nothing can show it, and a search that fails takes the longest.
-    if _found(goal, strict, hints, split):
+    if _found(goal, strict, hints, split, quick):
         return True
-    if split:
+    if split or quick:
         return False
     for root in _names_in(goal):
         # A goal a + b r, with r a root. If a >= 0 and a^2 > b^2 r^2, then a > |b r|. If b >= 0 and
@@ -544,13 +549,21 @@ def _shown(
 
 
 def _found(
-    goal: Polynomial, strict: bool, hints: Sequence[Polynomial], split: bool = False
+    goal: Polynomial,
+    strict: bool,
+    hints: Sequence[Polynomial],
+    split: bool = False,
+    quick: bool = False,
 ) -> bool:
     """Whether the search found facts and squares that add up to the goal."""
     if set(goal) <= {ONE}:
         number = goal.get(ONE, Fraction(0))
         return number > 0 or (not number and not strict)
     known = _with_signs(_known(goal, *hints, split=split))
+    if _searched(goal, strict, hints, known, sorted(goal), 1):
+        return True
+    if quick:
+        return False
     if _searched(goal, strict, hints, known, sorted(goal)):
         return True
     # Suppose that it is not so. If what is known then adds up to 0 > 0, it is.
@@ -573,7 +586,7 @@ def _with_signs(known: list[_Fact]) -> list[_Fact]:
                 alone = len(monomial) == 1 and monomial[0][1] == 1 and number > 0
                 if alone and len(fact.of) > 1 and monomial not in signed:
                     goal = {monomial: Fraction(1)}
-                    if _searched(goal, True, (), found, [monomial]):
+                    if _searched(goal, True, (), found, [monomial], 1):
                         signed.add(monomial)
                         found.append(_Fact(goal, True))
     return found
@@ -585,6 +598,7 @@ def _searched(
     hints: Sequence[Polynomial],
     known: list[_Fact],
     wanted: list[Monomial],
+    rounds: int = 3,
 ) -> bool:
     """Look for parts that add up to the goal, starting from products that have `wanted` in them."""
     signs: dict[int, _Fact] = {}
@@ -627,7 +641,7 @@ def _searched(
             parts.append(part)
             columns.append(column)
 
-    for attempt in range(3):
+    for attempt in range(rounds):
         for left, right in itertools.combinations(wanted, 2):
             for one in _squares_between(left, right, goal, signs):
                 found = share(one[0])
@@ -786,10 +800,14 @@ class Claim:
         if self.kind == "==":
             return not top or (_shown(top, False, hints) and _shown(add({}, top, -1), False, hints))
         strict = self.kind == ">"
+        forms = [(top, False)]
         if self.of.below or any(claim.of.below for claim in _given):
-            if _shown(self.parts(), strict, hints, split=True):
-                return True
-        return _shown(top, strict, hints)
+            forms.insert(0, (self.parts(), True))
+        return any(
+            _shown(form, strict, hints, split, quick)
+            for quick in (True, False)
+            for form, split in forms
+        )
 
     def __bool__(self) -> bool:
         if self.holds():
@@ -1054,6 +1072,7 @@ def lasts(
     always: Sequence[object],
     never_falls: Sequence[object] = (),
     throughout: Sequence[object] = (),
+    using: Sequence[object] = (),
     example: Sequence[object] = (),
 ) -> bool:
     """Show that something true at the start stays true for as long as the motion goes on.
@@ -1075,6 +1094,8 @@ def lasts(
     assumed, and not shown. An unknown that moves in a way nobody knows needs a rate too, such as
     `(width, unknown("width'", "m/s"))`, and is taken to change without a jump.
 
+    `using` holds claims that help. Each is shown first, wherever it can be, from those before it.
+
     At least one state has to meet all of these at once, or they would show anything. It is looked
     for, and `example` names one as it does for `given`.
 
@@ -1084,7 +1105,7 @@ def lasts(
     strict, weak = _as_claims(always, "always"), _as_claims(never_falls, "never_falls")
     if any(c.kind != ">" for c in strict) or any(c.kind != ">=" for c in weak):
         raise ChemError("`always` takes claims with > or <, and `never_falls` those with >= or <=")
-    nature = _as_claims(throughout, "throughout")
+    nature, helpers = _as_claims(throughout, "throughout"), _as_claims(using, "using")
     before = _given[:]
     _given[:] = [
         claim
@@ -1107,6 +1128,7 @@ def lasts(
         if not all(_is_defined(claim.of) for claim in strict):
             raise ChemError("a claim in `always` may divide by zero, so multiply it out")
         _use_if_defined(nature)
+        _use_if_shown(helpers)
         for claim in weak:
             rate = Claim(claim.of.change(changing), ">=")
             if not _is_defined(claim.of) or not rate.holds():
@@ -1115,11 +1137,13 @@ def lasts(
                 )
             _given.append(claim)
             _use_if_defined(nature)
+            _use_if_shown(helpers)
         _given[:] = fixed + [Claim(claim.of, ">=") for claim in strict]
         waiting = [*weak, *strict]
         while waiting:
             # At that one time, a formula may divide by what has just become zero.
             _use_if_defined(nature)
+            _use_if_shown(helpers)
             settled = [
                 claim
                 for claim in waiting
@@ -1138,4 +1162,11 @@ def _use_if_defined(claims: Sequence[Claim]) -> None:
     """Take as given those that have a value in every case that is open now."""
     for claim in claims:
         if not any(claim is one for one in _given) and _is_defined(claim.of):
+            _given.append(claim)
+
+
+def _use_if_shown(claims: Sequence[Claim]) -> None:
+    """Take as given those that follow from what is given now."""
+    for claim in claims:
+        if not any(claim is one for one in _given) and _is_defined(claim.of) and claim.holds():
             _given.append(claim)
