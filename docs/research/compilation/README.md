@@ -414,33 +414,28 @@ existing features.
 
 ## Open questions
 
-- **What does "fast enough" mean here?** Nothing in the literature gives a target for a
-  checker whose programs are simulations. Ruff's "~300-500ms is real-time feedback" is about
-  linting. 4.75 s for 58 programs may already be fine; 4.75 s for 580 will not be. The
-  benchmark harness answers this empirically; no source does.
+- **What does "fast enough" mean here?** No source gives a target for a checker whose
+  programs are simulations; Ruff's "~300-500ms is real-time feedback" is about linting.
+  4.75 s for 58 programs may be fine; for 580 it will not be. The harness answers this
+  empirically; no source does.
 - **Can early cutoff work at all here?** rustc and Salsa get their biggest wins by keying on
   a derived value rather than the source. Chemlean's derived value is a namespace of live
-  Python objects, which has no stable hash. Is there a hashable summary of a library
-  program's exports — names, types, and the `Fraction`s among them — that is cheap to compute
-  and genuinely captures what a dependant can observe? Unresolved.
+  Python objects, with no stable hash. Is there a hashable summary of a library program's
+  exports that is cheap to compute and captures what a dependant can observe? Unresolved.
 - **How much of the slow programs is irreducible?** `double_slit` sums amplitudes over paths
-  and `rutherford_scattering` integrates a trajectory. Both are O(steps) by construction.
-  ADR 0004 already says experiments "prefer direct sums and closed forms to long
-  step-by-step simulations"; nobody has measured how much of the 1.57 s and 1.37 s survives
-  a careful rewrite, so the attribution between "slow arithmetic" and "many operations" is
-  unknown.
-- **Where should the error bound live when the midpoint is dyadic?** Arb keeps the radius at
-  30 bits and the midpoint at full precision. Chemlean rounds the error to 32 bits. Nobody
-  has shown whether the *existing* bound proofs in `functions.py` survive the change of
-  midpoint representation unchanged, or need new guard-bit arguments.
+  and `rutherford_scattering` integrates a trajectory; both are O(steps) by construction.
+  Nobody has measured how much of the 1.57 s and 1.37 s survives a careful rewrite, so the
+  split between "slow arithmetic" and "many operations" is unknown.
+- **Do the existing bound proofs survive a dyadic midpoint?** Arb keeps the radius at 30
+  bits and the midpoint at full precision; Chemlean rounds the error to 32 bits. Whether the
+  arguments in `functions.py` carry over unchanged, or need new guard-bit reasoning, has not
+  been shown.
 - **Can a verdict cache be made sound without changing the language?** Items 5–7 make it
   honest, not sound. Unison needed a type system; F# needed units in types. Whether a
-  Python-embedded DSL can get a *guarantee* of purity by any means short of sandboxing the
-  interpreter is not settled by anything read here.
-- **Is there precedent for a checker that caches results of running arbitrary code?** Build
-  systems cache process outputs (Bazel) and languages cache pure evaluation (Unison). A tool
-  that caches "I ran your arbitrary program and it was fine" appears to be unexplored
-  territory, which is a reason for caution rather than for invention.
+  Python-embedded DSL can get a *guarantee* of purity short of sandboxing the interpreter is
+  not settled by anything read here — and a tool that caches "I ran your arbitrary program
+  and it was fine" appears to be unexplored territory, which is a reason for caution rather
+  than for invention.
 
 ## Sources
 
