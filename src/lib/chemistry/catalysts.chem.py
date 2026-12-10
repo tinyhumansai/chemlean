@@ -136,31 +136,39 @@ def turnover_rate(substrate, enzyme, binds, unbinds, turns_over):
     return saturation(substrate, enzyme, turns_over, michaelis)
 
 
-def _share_held(sticking, leaving, pressures):
+def _share_held(sticking, leaving, pressures, seed=1):
     """Let 200 sites catch and let go of gas molecules, one chance event at a time.
 
     An empty site takes a molecule of kind i at the rate of its sticking constant times that gas's
     pressure. A held molecule leaves at its own rate. Each event is drawn at random by those
     rates, and waits are taken at their means. After 3,000 events to settle, the share of sites
-    that hold the first kind is averaged over the time that 17,000 more take.
+    that hold the first kind is averaged over the time that 57,000 more take.
+
+    The rates are scaled to whole numbers, so that each event is drawn and each wait is summed
+    in whole numbers. A wait is the mean 1 / total, kept as a whole number of parts of 10^-30
+    (each rounded down). The bounds of the quantities do not cover the dice or the settling.
     """
-    dice, sites = _simulation.Dice(1), 200
+    dice, sites, settle, events, fine = _simulation.Dice(seed), 200, 3_000, 60_000, 10**30
     land = [(a * p / _per_second).value for a, p in zip(sticking, pressures, strict=True)]
     go = [(d / _per_second).value for d in leaving]
+    scale = math.lcm(*(r.denominator for r in (*land, *go)))
+    land, go = [int(r * scale) for r in land], [int(r * scale) for r in go]
     held, waited, seen = [0] * len(land), 0, 0
-    for event in range(20_000):
+    for event in range(events):
         free = sites - sum(held)
-        chances = {}
-        for kind, (on, off) in enumerate(zip(land, go, strict=True)):
-            chances[(1, kind)] = free * on
-            chances[(-1, kind)] = held[kind] * off
-        if event >= 3_000:
-            total = sum(chances.values())
-            waited += 1 / total
-            seen += held[0] / total
-        change, kind = dice.one_of(chances)
+        chances = [(1, kind, free * on) for kind, on in enumerate(land)]
+        chances += [(-1, kind, held[kind] * off) for kind, off in enumerate(go)]
+        total = sum(weight for _, _, weight in chances)
+        if event >= settle:
+            waited += fine // total
+            seen += held[0] * fine // total
+        mark = dice.below(total)
+        for change, kind, weight in chances:
+            if mark < weight:
+                break
+            mark -= weight
         held[kind] += change
-    return seen / waited / sites
+    return exact(seen, waited * sites)
 
 
 def shares_covered(sticking, leaving, pressures):
