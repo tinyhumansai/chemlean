@@ -678,7 +678,6 @@ def four_times_the_light_gives_twice_the_product_and_half_as_long_a_chain():
     weak = _follow_the_chain(low, *_LONG)
     strong = _follow_the_chain(high, *_LONG)
     ratio = strong / weak
-    plain = _LONG[:5] + _LONG[6:7]
     return (
         chain_product.applies(low, *_LONG)
         and chain_product.applies(high, *_LONG)
@@ -686,5 +685,4 @@ def four_times_the_light_gives_twice_the_product_and_half_as_long_a_chain():
         and not agrees(ratio, exact(4), within=exact("0.12"))
         and agrees(chain_length(low, *_LONG[:4], *_LONG[5:7]), exact(20), within=exact("1"))
         and agrees(chain_length(high, *_LONG[:4], *_LONG[5:7]), exact(10), within=exact("1"))
-        and plain is not None
     )
