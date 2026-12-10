@@ -18,6 +18,12 @@ _R = _constants.gas_constant
 _ROUND = Quantity.bounded(exact(1), pi.dimension, exact("1e-45"))
 
 
+def _above_zero(name, value):
+    """Refuse a number that is not above zero, and say which one it was."""
+    if not value > 0 * value:
+        raise ChemError(f"the {name} must be above zero: it is {value}")
+
+
 def _quarter_swing(accelerations, shape, size, step):
     """Release a pattern of displacements from rest, and time its way to zero by leapfrog steps.
 
@@ -63,7 +69,7 @@ def _let_a_string_of_beads_swing(tension, density, length, mode, count=24):
 
 def _few_modes(tension, density, length, mode):
     """The mode is a whole number from 1 to 3, so each wave spans many of the 24 beads."""
-    return 1 <= mode <= 3
+    return 1 <= mode <= 3 and tension > 0 * tension and density > 0 * density and length > 0 * length
 
 
 @reduction(
@@ -106,8 +112,14 @@ def _let_gas_cells_swing(ratio, molar_mass, temperature):
     return tube / (2 * _quarter_swing(push, shape, width / 1000, step))
 
 
+def _a_gas(ratio, molar_mass, temperature):
+    """The heat ratio is above 1, and the molar mass and the temperature are above zero."""
+    return ratio > 1 and molar_mass > 0 * molar_mass and temperature > 0 * temperature
+
+
 @reduction(
     of=_let_gas_cells_swing,
+    when=_a_gas,
     tried=[
         (exact("7/5"), quantity("28.96546 g/mol"), quantity("273.15 K")),
         (exact("5/3"), quantity("4.0026 g/mol"), quantity("300 K")),
@@ -118,14 +130,16 @@ def sound_speed(ratio, molar_mass, temperature):
     """Sound in an ideal gas goes at the square root of ratio * R * T / molar mass (Laplace).
 
     The ratio is the heat capacity at constant pressure over that at constant volume: 5/3 for
-    atoms, 7/5 for two-atom molecules at room temperature. It holds for sound of small
-    amplitude, whose squeezing is too quick for heat to flow out of it.
+    atoms, 7/5 for two-atom molecules at room temperature, and never below 1, as a gas that is
+    heated at constant pressure takes in more than one at constant volume. It holds for sound of
+    small amplitude, whose squeezing is too quick for heat to flow out of it.
 
     It is exact for an ideal gas, which is what the raw cells are, and a real gas departs from it
     as it gets dense or close to condensing. With the ratio taken from NIST, nitrogen at 300 K is
     0.02% off at 0.1 MPa and 0.16% off at 1.1 MPa, and carbon dioxide is 0.5% off at 0.1 MPa and
-    6% off at 1.1 MPa. No range is given, because it depends on the gas, through its virial
-    coefficients, which are not an argument here.
+    6% off at 1.1 MPa. The range keeps only what makes sense at all. How far the gas is dense
+    enough to depart from the formula is not in it, because it depends on the gas, through its
+    virial coefficients, which are not an argument here.
     """
     return sqrt(ratio * _R * temperature / molar_mass)
 
@@ -135,12 +149,14 @@ def liquid_sound_speed(bulk_modulus, density):
 
     Use the adiabatic bulk modulus. The isothermal one is smaller by the heat capacity ratio.
     """
+    _above_zero("bulk modulus", bulk_modulus)
+    _above_zero("density", density)
     return sqrt(bulk_modulus / density)
 
 
 def _lower_than_sound(heard, frequency, sound, source, listener):
     """The source is slower than sound, and the listener does not run away faster than sound."""
-    return source < sound and listener > -sound
+    return sound > 0 * sound and frequency > 0 * frequency and source < sound and listener > -sound
 
 
 @law(when=_lower_than_sound)
@@ -173,8 +189,8 @@ def _follow_the_crests(frequency, sound, source, listener):
 
 
 def _faster_than_sound(angle, source, sound):
-    """The source moves faster than sound."""
-    return source > sound
+    """The source moves faster than sound, which is above zero."""
+    return sound > 0 * sound and source > sound
 
 
 @law(when=_faster_than_sound)
@@ -183,13 +199,18 @@ def mach_cone(angle, source, sound):
     return agrees(sin(angle), sound / source)
 
 
-@law
+def _a_whole_mode(frequency, lowest, mode):
+    """The mode is a whole number from 1 up, and the lowest note is above zero."""
+    return mode >= 1 and lowest > 0 * lowest
+
+
+@law(when=_a_whole_mode)
 def harmonic(frequency, lowest, mode):
     """The overtones of a string or an open pipe are whole multiples of its lowest note."""
     return agrees(frequency, mode * lowest)
 
 
-@law
+@law(when=_a_whole_mode)
 def closed_pipe_harmonic(frequency, lowest, mode):
     """A pipe closed at one end has only odd multiples of its lowest note."""
     return mode % 2 == 1 and agrees(frequency, mode * lowest)
