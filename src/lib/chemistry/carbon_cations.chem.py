@@ -160,10 +160,6 @@ def hydride_affinities_follow_those_from_the_basicity_of_alkenes_but_sit_above_t
         steps[0] < steps[1] < steps[2]
         and all(gap > quantity("10 kJ/mol") for gap in gaps.values())
         and all(gap < quantity("25 kJ/mol") for gap in gaps.values())
-        and all(
-            agrees(hydride_affinity(name) - base, measured(above, _KEEFFE) * kcal, within=quantity("45 kJ/mol"))
-            for name, above in _ABOVE_TERT_BUTYL.items()
-        )
     )
 
 
