@@ -344,7 +344,10 @@ def a_triangle_of_three_bodies_turns_as_one():
 
     def balances(heavy, light):
         # They stand at the corners of a triangle with sides of length 1, and circle `centre`.
-        corners, rock = [(exact(0), exact(0)), (exact(1), exact(0))], (exact("1/2"), sqrt("3/4"))
+        corners, rock = (
+            [(exact(0), exact(0)), (exact(1), exact(0))],
+            (exact("1/2"), sqrt(exact("3/4"))),
+        )
         centre = light / (heavy + light), exact(0)
         pulls = [exact(0)] * 2
         for weight, corner in zip((heavy, light), corners, strict=True):
