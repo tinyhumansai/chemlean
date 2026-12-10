@@ -38,9 +38,9 @@ larger than the input or the answer. The computer-algebra literature calls this
 **intermediate expression swell**. The standard reference is von zur Gathen and Gerhard,
 *Modern Computer Algebra*, chapter 5 ([DOI
 10.1017/CBO9781139856065.007](https://doi.org/10.1017/CBO9781139856065.007)). Arnold's
-modular Gröbner-basis paper ([DOI
-10.1016/S0747-7171(02)00140-2](https://doi.org/10.1016/s0747-7171-02-00140-2)) gives the
-cleanest illustration: for a system whose reduced Gröbner basis is `x`, `y^3 + 1/4`, `z^2`,
+modular Gröbner-basis paper (DOI
+[10.1016/S0747-7171%2802%2900140-2](https://doi.org/10.1016/S0747-7171%2802%2900140-2))
+gives the cleanest illustration: for a system whose reduced Gröbner basis is `x`, `y^3 + 1/4`, `z^2`,
 an intermediate polynomial carries a coefficient with "roughly 80,000 digits" in both the
 numerator and the denominator. Lobachev's thesis ([DOI
 10.17192/z2011.0650](https://doi.org/10.17192/z2011.0650)) states the underlying point
