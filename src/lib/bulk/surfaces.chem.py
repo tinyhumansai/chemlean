@@ -379,9 +379,9 @@ def drop_vapour_ratio(tension, molar_volume, radius, temperature):
     of at least 9 nm, the range of Kelvin's law. The raw drop is a smooth sphere and tells nothing
     about a drop of a few molecules. The gap to the raw drop is under 1e-8 for water at 9 nm,
     and 2e-6 at its worst, with an exponent of 27 (a large molar volume and a low temperature),
-    and it shrinks with the square of the raw step. Both the formula and the raw drop rest on the same physics,
-    that moving matter to a smaller drop costs surface energy; the raw one finds it from the
-    areas of spheres, not from the formula's curvature.
+    and it shrinks with the square of the raw step. Both the formula and the raw drop rest on
+    the same physics, that moving matter to a smaller drop costs surface energy; the raw one
+    finds it from the areas of spheres, not from the formula's curvature.
     """
     return exp(2 * tension * molar_volume / (radius * _R * temperature))
 
