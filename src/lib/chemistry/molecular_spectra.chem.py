@@ -329,18 +329,29 @@ def carbon_monoxide_is_strongest_at_seven_and_hydrogen_chloride_at_three():
 
 
 @theorem
-def the_strongest_line_formula_refuses_cold_gas():
-    """At 100 K only a few levels are filled, and the formula is 30% off, so it is not offered."""
-    cold = quantity("100 K")
-    return not strongest_line.applies(_hcl_B0, cold) and strongest_line.gap(_hcl_B0, cold) > exact(
-        "0.2"
+def the_strongest_line_formula_refuses_cold_gas_and_holds_at_the_edge():
+    """At 50 K, kT is 4.8 hcB for HCl and the formula is 16% off, so it is not offered.
+
+    At 160 K, just inside the range (kT = 10.7 hcB), it is 4% off, under the 5% it claims.
+    The range is cautious: the formula is still within 6% down to 80 K.
+    """
+    cold, edge = quantity("50 K"), quantity("160 K")
+    return (
+        not strongest_line.applies(_hcl_B0, cold)
+        and strongest_line.gap(_hcl_B0, cold) > exact("0.1")
+        and strongest_line.applies(_hcl_B0, edge)
+        and strongest_line.gap(_hcl_B0, edge) < exact("0.05")
     )
 
 
 @theorem
 def the_morse_curve_gets_carbon_monoxide_to_two_percent_and_hydrogen_chloride_to_fourteen():
     """Dissociation from we and wexe, against heats of formation. The Morse curve is too deep for
-    HCl by 14%, because H-X bonds are not Morse curves far from their minimum."""
+    HCl by 14% (2.3% too shallow for CO), because bonds are not Morse curves far from their minimum.
+
+    The well depth De = we^2 / (4 wexe) is from the bottom of the curve. The measured energy is
+    from the lowest level, D0, so the zero-point energy we/2 - wexe/4 is taken off first (it
+    is 13 kJ/mol for CO and 18 for HCl: comparing De would be wrong by more than the claim)."""
     co = morse_dissociation(co_swing, co_anharmonic) / co_dissociation
     hcl = morse_dissociation(hcl_swing, hcl_anharmonic) / hcl_dissociation
     return exact("0.97") < co < exact("0.98") and exact("1.13") < hcl < exact("1.15")
