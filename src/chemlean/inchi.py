@@ -89,7 +89,7 @@ def read_inchi(text: str) -> Species:
 
 _FORMULA = re.compile(r"([A-Z][a-z]?)(\d*)")
 _NUMBERS = r"\d+(?:-\d+)?(?:,\d+(?:-\d+)?)*"
-_HUNG = re.compile(rf"({_NUMBERS})H(\d*)(?:,|$)|\(H(\d*),([\d,]+)\)(?:,|$)")
+_HUNG = re.compile(rf"({_NUMBERS})H(\d*)(?:,|$)|\(H(\d*),([\d,]+)\),?")
 
 
 def _read_layers(text: str) -> _Layers:
@@ -390,7 +390,8 @@ def _build(
             orders[frozenset((i, at))] = 1
     turns = [0] * len(atoms)
     for i, mark in layers.turns.items():
-        turns[i] = 1 if mark == "+" else -1
+        # A lone pair counts as the lowest neighbour here, but as the second one in a `Graph`.
+        turns[i] = 1 if (mark == "+") == (len(neighbours[i]) == 4) else -1
     sides = {}
     for (i, j), mark in layers.sides.items():
         # The mark is about the neighbour with the highest number at each end.
