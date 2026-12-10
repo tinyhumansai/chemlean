@@ -16,7 +16,8 @@
   and a proof that H2 is bound
 - formulas held against simulations of what they replace: light in a box for E = m c^2, colliding
   molecules, orbits, pendulums, reacting molecules, electron levels, tunnelling, and the lengths and
-  swings of bonds
+  swings of bonds, to a few percent when electrons dodge each other
+- exact quantum amplitudes, so that facts such as "never found here" are equalities
 - worlds that move through time, forwards and back, by rules that add up
 - flat sheets of fluid followed cell by cell, with walls or without, and bodies that they carry
 - every known nuclide and 305 particles made of quarks, from the published tables
@@ -32,7 +33,8 @@
 - simulations over time that use reaction rates
 - more experiments, each named on the map first
 - raw physics for more laws on the map, so that fewer are taken as given
-- what the map lists as still missing, starting with coupled clusters for larger molecules
+- what the map lists as still missing, starting with coupled clusters for larger molecules. An
+  [audit of coverage](docs/research/coverage/README.md) proposes an order, with magnetism first
 
 Where these go next is argued from the literature in
 [`docs/research/conclusions.md`](docs/research/conclusions.md), which proposes an order and

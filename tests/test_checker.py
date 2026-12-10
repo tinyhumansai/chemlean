@@ -1,4 +1,7 @@
 import ast
+import os
+import subprocess
+import sys
 from pathlib import Path
 from textwrap import dedent
 
@@ -245,17 +248,6 @@ def test_claims_do_not_hide_in_main() -> None:
     ]
 
 
-@pytest.mark.parametrize("path", sorted(EXAMPLES.rglob("*.chem.py")), ids=lambda path: path.name)
-def test_each_example_starts_from_its_main(path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    """Nothing is shown before it starts, so its `@main` is the one place to look."""
-    result = check_file(path)
-    assert result.problems == []
-    assert result.main is not None
-    assert capsys.readouterr().out == ""
-    assert run(result) == []
-    assert capsys.readouterr().out
-
-
 def test_asking_for_none_does_not_look_through_a_list() -> None:
     """It ran for every number in a long table, in the middle of the busiest loops."""
     assert "__comparable__" not in ast.unparse(without_floats(ast.parse("x is None").body[0]))
@@ -271,7 +263,7 @@ def test_floats_deep_in_a_collection_are_still_found() -> None:
 
 def _printed_in_comment(path: Path) -> str:
     """The output a program's comment says it prints, from the line `# Prints:` on."""
-    lines = path.read_text().splitlines()
+    lines = path.read_text(encoding="utf-8").splitlines()
     start = lines.index("# Prints:") + 1
     comment = []
     for line in lines[start:]:
@@ -283,13 +275,46 @@ def _printed_in_comment(path: Path) -> str:
     return "\n".join(comment[1:] if comment and not comment[0] else comment) + "\n"
 
 
+def test_the_printed_comment_is_read_as_utf8_whatever_the_locale() -> None:
+    """Without an encoding, a machine set to ASCII could not read the non-ASCII comments."""
+    ascii_locale = {**os.environ, "LC_ALL": "C", "PYTHONUTF8": "0", "PYTHONCOERCECLOCALE": "0"}
+    code = (
+        "import sys; sys.path.insert(0, sys.argv[1]); from pathlib import Path;"
+        "from test_checker import _printed_in_comment;"
+        "print(len(_printed_in_comment(Path(sys.argv[2]))))"
+    )
+    done = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            code,
+            str(Path(__file__).parent),
+            str(EXAMPLES / "shortcuts.chem.py"),
+        ],
+        env=ascii_locale,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+    assert done.returncode == 0, done.stderr
+
+
 @pytest.mark.parametrize("path", sorted(EXAMPLES.rglob("*.chem.py")), ids=lambda path: path.name)
-def test_each_example_shows_what_it_prints(path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    """The `# Prints:` comment above `@main` is the real output, so a reader need not run it."""
+def test_each_example_starts_from_its_main_and_shows_what_it_prints(
+    path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Nothing is shown before it starts, so its `@main` is the one place to look.
+
+    The `# Prints:` comment above `@main` is the real output, so a reader need not run it. Some
+    examples take seconds, so each runs only once for all of this.
+    """
     result = check_file(path)
-    capsys.readouterr()
+    assert result.problems == []
+    assert result.main is not None
+    assert capsys.readouterr().out == ""
     assert run(result) == []
     printed = capsys.readouterr().out
+    assert printed
     # The comment cannot keep spaces at the end of a line, so neither side compares them.
     assert [line.rstrip() for line in printed.splitlines()] == _printed_in_comment(
         path

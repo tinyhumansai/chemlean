@@ -31,6 +31,7 @@ src/chemlean/
 ├── evidence.py     # what each claim rests on: measurements, agreement, steps in time, ...
 ├── balls.py        # whole-number arithmetic on those bounds
 ├── amplitudes.py   # complex quantum amplitudes
+├── turns.py        # exact amplitudes, made of turns around a circle
 ├── functions.py    # roots, exponentials, logarithms, and waves
 ├── reductions.py   # formulas that stand in for raw physics, once compared with it
 ├── worlds.py       # things with state, rules for how it changes, and a clock
@@ -146,12 +147,25 @@ Do not hack things up, here or in the library. No hot fixes and no shortcuts.
 
 ## Releases
 
-Pushing a tag such as `v0.2.0` runs `.github/workflows/release.yml`, which checks,
-builds, publishes to PyPI, and creates a GitHub release. The publish step waits for
-approval. A version can never be replaced on PyPI, so:
+Run the workflow "Cut a release" from the Actions tab, or:
 
-1. Set the version with `uv version 0.2.0` and merge that to `main`.
-2. Tag that commit and push the tag.
+```sh
+gh workflow run cut-release.yml -f bump=minor   # or patch, or major
+```
+
+It needs CI to have passed on the last commit of `main`. It raises the version, commits that to
+`main`, and tags it. This is the one commit that does not come from a pull request. Then
+`.github/workflows/release.yml` runs on the tag: it checks, builds, publishes to PyPI, and creates
+a GitHub release. The publish step waits for approval. A version can never be replaced on PyPI.
+
+If "Cut a release" stops half way, run it again with the same bump. The commit it pushes gets no CI
+of its own, so a run that finds its own version commit last on `main` does not bump again: it asks
+for CI on the commit before it, then makes the tag and starts the Release workflow, whichever of the
+two is missing. It never moves a tag or starts a second Release run on one tag. The logic is in
+`.github/scripts/cut_release.py`, with its tests in `tests/test_cut_release.py`.
+
+If the release fails after the tag is made, fix the cause and cut a new patch. If the cause was not
+in the code, run the failed jobs again instead.
 
 ## Documentation
 
@@ -173,7 +187,8 @@ someone who has never seen the code can read what it does, how to use it, and wh
 **How to write it.**
 
 - Start with what it is for, then show the shortest program that does it, then explain.
-- Run every program you show, and copy output from a real run. A test runs those in `docs/learn.md`.
+- Run every program you show, and copy output from a real run. A test runs those in `README.md` and
+  `docs/learn.md`.
 - Say what it does not do. Give the range, the size of the error, and what is refused, with numbers
   that you measured.
 - Say why in an ADR or a docstring, and not only what. Give the source of every number and claim.
