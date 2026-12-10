@@ -105,7 +105,8 @@ def hydrogen_iodide_crosses_its_barrier_as_eyring_says():
 
     The bounds on the middle rates and on the fitted barrier are not independent (the barrier
     comes from the ends), and interval arithmetic cannot know that: it gives the first gap as 16%
-    plus or minus 19. So the gaps are taken from the middle of each bound, as a size and not a proof.
+    plus or minus 19. So the gaps are taken from the middle of each bound, as a size and not
+    a proof.
     """
     enthalpy, entropy = _simulation.middle(_enthalpy), _simulation.middle(_entropy)
 

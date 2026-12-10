@@ -215,8 +215,8 @@ def isotopes_scale_with_mass(wave_a, turn_a, mu_a, wave_b, turn_b, mu_b):
 
     The split between electrons and nuclei is not exact: the electrons follow a nucleus a
     little, by about the electron mass over the proton mass, 0.054%. The measured gaps (HCl and
-    DCl) are 0.002% for the swing and 0.005% for the turn; the 0.1% allows for hydrogen. The centrifugal constant goes as
-    1 / mu^2 and is not tested here.
+    DCl) are 0.002% for the swing and 0.005% for the turn; the 0.1% allows for hydrogen. The
+    centrifugal constant goes as 1 / mu^2 and is not tested here.
     """
     swing, turn = sqrt(mu_a / mu_b), mu_a / mu_b
     return abs(wave_b / wave_a - swing) < swing / 1000 and abs(turn_b / turn_a - turn) < turn / 1000
