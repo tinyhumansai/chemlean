@@ -22,6 +22,11 @@ error, and stops when their fate is certain:
 
 The start has to be exact. One with an error, such as a state that `follow` gave, is refused.
 
+[`three_body_ellipsoid.chem.py`](three_body_ellipsoid.chem.py) gives the same kinds of answers much faster. It
+follows the shape of the error, and not only its size. Masses of 3, 4, and 5 at rest, a well-known hard start,
+took it 8 to 14 seconds, where the first program took 806. Its bounds are argued in its docstrings, and Lean has
+not checked them yet. Use the first program where that matters.
+
 ## The proof, in open steps
 
 [`the_plan.chem.py`](the_plan.chem.py) states the goal, and splits it into parts and steps. A step that nobody
@@ -62,4 +67,4 @@ The goal is a method that decides the fate of *every* exact start. Each question
 | [3](notes/3-what-it-costs.md) | What does it cost? | A power of the number of steps. The steps can grow exponentially with the digits of the start. |
 | [4](notes/4-can-staying-together-be-proved.md) | Can a finite proof show that three bodies stay together for ever? | Yes for some starts with a mirror. Open for ordinary ones. |
 | [5](notes/5-is-there-a-method-for-every-start.md) | Is there a method for every start? | Open for exact starts. Impossible if a start is known only by approximations. |
-| 6 | How many starts does it settle in practice? | Being measured. |
+| [6](notes/6-how-many-starts-are-settled.md) | How many starts does it settle in practice? | Of 1,600 starts at rest with equal masses, 44% within 2,000 steps. Measured with the program as it was before its faults were mended. |
