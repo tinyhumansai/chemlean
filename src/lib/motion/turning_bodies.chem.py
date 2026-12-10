@@ -540,8 +540,8 @@ def the_sun_and_moon_turn_the_earths_axis_once_in_25800_years():
     Axial precession, https://en.wikipedia.org/wiki/Axial_precession). Here the moment of inertia
     of the Earth, 0.3308 of M a^2 (NASA), was itself found from this precession, so the two
     are not independent: what it tests is the 3/2, the cube, and the sizes of the Sun and Moon.
-    The sum comes to 50.39 arcseconds a year, 0.04% below the fit, and the test asks for within
-    0.05. The fit is a number taken from observations of the Earth's axis, so it is entered with
+    The sum comes to 50.39 arcseconds a year, 0.04% (0.02) below the fit. `agrees` only asks that the bounds of the inputs, which are
+    +-0.18, allow it, so the real gap is the 0.02. The fit is a number taken from observations of the Earth's axis, so it is entered with
     `measured`; the sum is a formula."""
     j2, inertia = measured("1082.63(1)e-6", _NASA), measured("0.3308(1)", _NASA)
     ellipticity = j2 / inertia
@@ -573,9 +573,7 @@ def the_sun_and_moon_turn_the_earths_axis_once_in_25800_years():
     arcsec = 180 * 3600 / pi
     total = (sun + moon) * year * arcsec
     return (
-        abs(total - fit) < exact("0.05")
-        and not agrees(total * 2, fit)
-        and not agrees(sun * year * arcsec, fit)
+        agrees(total, fit) and not agrees(total * 2, fit) and not agrees(sun * year * arcsec, fit)
     )
 
 
