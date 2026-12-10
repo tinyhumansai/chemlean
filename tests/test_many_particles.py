@@ -69,3 +69,104 @@ def test_large_rings_have_a_formula_only_where_it_was_compared() -> None:
     for case in ((8, exact(1)), (2, exact(1)), (5, exact("1/20")), (HALF, exact(1))):
         with pytest.raises(ChemError, match="does not cover this case"):
             chains.lowest_energy(*case)
+
+
+def test_operators_for_fermions_refuse_a_place_with_two() -> None:
+    """Such a state belongs to bosons, and used to lose both particles at once."""
+    many = use("many_particles")
+    for make in (many.add_fermion, many.remove_fermion):
+        for place in (0, 1):
+            with pytest.raises(ChemError, match="at most one fermion"):
+                make(place)({(2, 0): turn(0)})
+
+
+def test_places_and_particles_are_counted_from_zero() -> None:
+    many, light = use("many_particles"), use("quantum_light")
+    for places in (-1, HALF):
+        with pytest.raises(ChemError, match="whole number of places"):
+            many.empty(places)
+        with pytest.raises(ChemError, match="whole number of places"):
+            many.fillings(places, 1)
+    with pytest.raises(ChemError, match="no beams with"):
+        light.photons(HALF)
+
+
+def test_a_determinant_needs_as_many_rows_as_columns() -> None:
+    many = use("many_particles")
+    with pytest.raises(ChemError, match="as many rows as columns"):
+        many.determinant([[1, 2, 3], [4, 5, 6]])
+    with pytest.raises(ChemError, match="at most 7 rows"):
+        many.determinant([[1] * 8] * 8)
+    assert many.determinant([[1, 2], [3, 4]]) == -2
+
+
+def test_a_ring_has_at_least_two_spins_one_half() -> None:
+    chains = use("spin_chains")
+    with pytest.raises(ChemError, match="at least two spins"):
+        chains.swapping({(0,): turn(0)})
+    with pytest.raises(ChemError, match="0 for up or 1 for down"):
+        chains.swapping({(0, 2): turn(0)})
+
+
+def test_only_whole_waves_fit_a_ring() -> None:
+    chains = use("spin_chains")
+    with pytest.raises(ChemError, match="whole number of waves"):
+        chains.one_flipped(4, HALF)
+    assert not chains.flips_travel.applies(2, 1, -1)
+    assert chains.flips_travel.applies(3, 1, -1)
+
+
+def test_the_gap_does_not_depend_on_which_way_the_field_points() -> None:
+    chains = use("spin_chains")
+    assert chains.gap(exact(-1)) == 0
+    assert chains.gap(exact(-3)) == chains.gap(exact(3)) == 4
+
+
+def test_a_mirror_joins_two_beams_that_are_there() -> None:
+    light = use("quantum_light")
+    pair = light.photons(1, 0)
+    for first, second in ((0, 0), (0, -1), (0, 2)):
+        with pytest.raises(ChemError, match="two different beams"):
+            light.mirror(pair, HALF, first, second)
+    for beam in (-1, 2):
+        with pytest.raises(ChemError, match="no beam"):
+            light.delayed(pair, HALF, beam)
+    with pytest.raises(ChemError, match="nothing is in this state"):
+        light.mirror({}, HALF)
+
+
+def test_chances_of_light_are_chances() -> None:
+    light = use("quantum_light")
+    for wrong in ({1: exact(3)}, {1: exact(2), 2: exact(-1)}, {}):
+        with pytest.raises(ChemError, match="chances"):
+            light.companions(wrong)
+
+
+def test_warm_light_leaves_out_no_more_than_it_says() -> None:
+    """The first 200 numbers hold only 86% of all chances if the mean is 100."""
+    light = use("quantum_light")
+    assert abs(sum(light.warm(exact(2)).values()) - 1) < exact("1e-25")
+    assert abs(sum(light.warm(exact(20)).values()) - 1) < exact("1e-25")
+    assert light.warm(exact(0)) == {0: 1}
+    with pytest.raises(ChemError, match="at most 20"):
+        light.warm(exact(100))
+    with pytest.raises(ChemError, match="at most 20"):
+        light.warm(-HALF)
+
+
+def test_two_photons_cannot_be_more_than_alike() -> None:
+    with pytest.raises(ChemError, match="from 0 to 1"):
+        use("quantum_light").alike(2)
+
+
+def test_a_box_holds_at_least_one_quantum() -> None:
+    with pytest.raises(ChemError, match="at least one"):
+        use("quantum_light").atom_in_a_box(exact(1), exact(0), 0)
+
+
+def test_a_pulse_needs_a_wave_and_a_share() -> None:
+    physical = use("physical_qubits")
+    for share, rate in ((HALF, exact(0)), (-HALF, exact(1)), (HALF, quantity("-1 s^-1"))):
+        with pytest.raises(ChemError, match="above zero"):
+            physical.pulse_time(share, rate)
+    assert not physical.circuit_gap.applies(exact(0), exact(0))
