@@ -51,8 +51,8 @@ export function Outcome({
         <p key={i} className="mt-2 text-sm">
           <span className="font-bold">
             {file && `${file}, `}line {line}:
-          </span> {claim} still has to
-          show: {why}
+          </span>{" "}
+          {claim} still has to show: {why}
         </p>
       ))}
       {output && (
