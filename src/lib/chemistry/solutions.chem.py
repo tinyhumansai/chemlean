@@ -261,16 +261,20 @@ def activity_coefficient(ionic_strength, z_plus, z_minus):
 
 
 def _dilute_electrolyte(gamma, ionic_strength, z_plus, z_minus):
-    """The ionic strength is at most 0.01 mol/kg."""
-    return ionic_strength <= quantity("0.01 mol/kg")
+    """The charges multiply to at most 2, and that times the ionic strength is under 0.006 mol/kg."""
+    product = abs(z_plus * z_minus)
+    return product <= 2 and product * ionic_strength <= quantity("0.006 mol/kg")
 
 
 @law(when=_dilute_electrolyte)
 def debye_hueckel(gamma, ionic_strength, z_plus, z_minus):
     """Ions in a very dilute solution are less active than their concentration says.
 
-    Approximate: to 2% up to 0.01 mol/kg. Above that the cloud is no longer thin next to the
-    ion, and the law reads 11% low for sodium chloride at 0.1 mol/kg.
+    Approximate: to 2%, for salts of one charge on each ion up to 0.006 mol/kg, and for salts with
+    a charge of two on one ion up to 0.003 mol/kg (CRC Handbook data for 1:1, 2:1 and 1:2 salts
+    differ from it by under 1.5% there). The error grows with the charges and the strength: at
+    0.01 mol/kg it is 1.5% for sodium chloride and 2.2% for hydroiodic acid, and the law reads 11%
+    low for sodium chloride at 0.1 mol/kg. Salts with a charge of two on both ions were not checked.
     """
     expected = activity_coefficient(ionic_strength, z_plus, z_minus)
     return abs(gamma - expected) < expected / 50
@@ -426,7 +430,7 @@ def _constant_from_gibbs(r):
 def thermochemistry_gives_the_solubility_products_to_within_their_bounds():
     """Measured: Ksp of AgCl is 1.6e-10 and of PbCl2 is 1.6e-5, OpenStax, Chemistry 2e, appendix J.
 
-    Gibbs energies of formation give 1.75e-10 and 1.67e-5, which are 9% and 4% above. Their bounds
+    Gibbs energies of formation give 1.74e-10 and 1.67e-5, which are 9% and 4% above. Their bounds
     are about 30% and 45%, since an error of 2.5 kJ/mol is a factor of 2.7 in a constant, so
     this tells a factor of 10 from the table's value and no closer. Other tables list silver
     chloride near 1.8e-10.
@@ -434,7 +438,6 @@ def thermochemistry_gives_the_solubility_products_to_within_their_bounds():
     silver = measured("160(2)e-12", "OpenStax Chemistry 2e, appendix J")
     lead = measured("160(2)e-7", "OpenStax Chemistry 2e, appendix J")
     k_silver, k_lead = _constant_from_gibbs(_dissolve_silver), _constant_from_gibbs(_dissolve_lead)
-    print(k_silver, k_lead)
     return (
         agrees(k_silver, silver, within=silver)
         and agrees(k_lead, lead, within=lead)
@@ -477,20 +480,27 @@ def salt_already_in_the_water_cuts_the_solubility():
 def ions_in_dilute_salts_follow_the_limiting_law():
     """Measured mean activity coefficients at 25 C, CRC Handbook, 93rd ed., after Hamer and Wu.
 
-    That is J. Phys. Chem. Ref. Data 1, 1047 (1972). NaCl is within 2% from 0.001 to 0.01 mol/kg,
-    and 11% off at 0.1, which the law refuses. Na2SO4 at 0.001 mol/kg has ionic strength 0.003 and
-    gamma 0.886. One charge on each ion would give 0.963, so the charges matter.
+    That is J. Phys. Chem. Ref. Data 1, 1047 (1972). NaCl is within 1% from 0.001 to 0.005 mol/kg;
+    at 0.01 it is 1.5% off, but the law stops at 0.006, and at 0.1 it is 11% off. Na2SO4 at
+    0.001 mol/kg has ionic strength 0.003 and gamma 0.886. One charge on each ion would give 0.938,
+    so the charges matter. CaCl2 at 0.002 mol/kg (gamma 0.851, ionic strength 0.006) is 2% off,
+    and the charges make that too strong for the law.
     """
-    rows = {"0.001": "965(1)e-3", "0.005": "928(1)e-3", "0.01": "903(1)e-3"}
+    rows = {"0.001": "965(1)e-3", "0.005": "928(1)e-3"}
     source = "CRC Handbook, activity coefficients"
+    edge = measured("903(1)e-3", source)
     tenth = measured("779(1)e-3", source)
     sulfate = measured("886(1)e-3", source)
+    calcium = measured("851(1)e-3", source)
     strength = quantity("0.003 mol/kg")
     return (
         all(
             debye_hueckel(measured(gamma, source), quantity(f"{m} mol/kg"), 1, 1)
             for m, gamma in rows.items()
         )
+        and not debye_hueckel.applies(edge, quantity("0.01 mol/kg"), 1, 1)
+        and not debye_hueckel.applies(calcium, quantity("0.006 mol/kg"), 1, 2)
+        and not debye_hueckel.applies(sulfate, strength, 2, 2)
         and not debye_hueckel.applies(tenth, quantity("0.1 mol/kg"), 1, 1)
         and exact("0.10") < 1 - activity_coefficient(quantity("0.1 mol/kg"), 1, 1) / tenth
         and not debye_hueckel(exact("0.85"), quantity("0.001 mol/kg"), 1, 1)
