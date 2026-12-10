@@ -624,7 +624,7 @@ def _steady(light, take, give, end_atom, end_alkyl, loss, alkane, halogen, time)
     of=_follow_the_chain,
     tried=[
         (
-            quantity("1e-6 mol/L/s"), quantity("20 L/mol/s"), quantity("20 L/mol/s"),
+            quantity("1e-6 mol/L/s"), quantity("3 L/mol/s"), quantity("3 L/mol/s"),
             quantity("1e6 L/mol/s"), quantity("1e6 L/mol/s"), quantity("0 s^-1"),
             quantity("1 mol/L"), quantity("1 mol/L"), quantity("30 s"),
         ),
