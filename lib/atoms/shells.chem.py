@@ -164,7 +164,9 @@ def carbon_has_four_outer_electrons_and_oxygen_six():
 def _written(atom):
     """The subshells outside the last noble gas, such as "3d5 4s1"."""
     filled = configuration(atom)
-    inner = [c for c in (Ar, Kr, Xe, Rn) if c.number < _isotopes.atomic_number(atom)][-1]
+    inner = [
+        c for c in (Ar, Kr, Xe, Rn) if _isotopes.atomic_number(c) < _isotopes.atomic_number(atom)
+    ][-1]
     outside = {
         shell: number for shell, number in filled.items() if shell not in configuration(inner)
     }

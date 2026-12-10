@@ -122,7 +122,7 @@ def bragg_comes_from_adding_amplitudes():
     spacing = quantity("282 pm")
     angle = pi / 4
     wavelength = spacing * sqrt(2)
-    beside = angle + exact("0.05")
+    beside = angle + exact("0.1")
     return (
         bragg(1, wavelength, spacing, angle)
         and agrees(reflected(10, wavelength, spacing, angle), 100)

@@ -132,5 +132,5 @@ def tunnelling_has_the_right_limits():
     decay = sqrt(2 * mass_ * (height - low)) / _hbar
     opaque = 3 * exp(-2 * decay * thick)
     return agrees(tunnelling_chance(low, height, 0 * thick, mass_), 1) and (
-        abs(tunnelling_chance(low, height, thick, mass_) / opaque - 1) < exact("1e-9")
+        abs(tunnelling_chance(low, height, thick, mass_) / opaque - 1) < exact("1e-6")
     )

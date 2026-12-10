@@ -8,6 +8,8 @@ Quarks are never found alone, so their masses depend on how they are defined. Th
 values that the Particle Data Group lists.
 """
 
+from itertools import pairwise as _pairwise
+
 from chemlean import *
 
 _constants = use("constants")
@@ -189,7 +191,7 @@ def the_three_families_repeat():
     return all(
         (a.charge, a.baryon_number, a.spin) == (b.charge, b.baryon_number, b.spin)
         for family in ((up, charm, top), (down, strange, bottom), (electron, muon, tau))
-        for a, b in zip(family, family[1:], strict=False)
+        for a, b in _pairwise(family)
     )
 
 
