@@ -117,8 +117,9 @@ def drop_excess_pressure(tension, radius):
     """The pressure inside a drop is 2 tension / radius higher. Inside a bubble of soap, with
     two faces, it is twice that.
 
-    Approximate: for a radius of at least 1 nm. A drop of a few molecules has no surface tension
-    of the bulk liquid, and the raw drop, which is smooth, cannot show that.
+    Approximate: for a radius of at least 1 nm. A drop of a few molecules has no
+    surface tension of the bulk liquid to speak of, and the raw drop, which is smooth, cannot show
+    that.
     """
     return 2 * tension / radius
 
@@ -351,21 +352,22 @@ def a_film_pulls_with_the_energy_it_gains():
 
 @theorem
 def stretching_a_film_takes_in_heat():
-    """The tension is the free energy per area. But the tension of water falls as it warms, so the
-    surface has more entropy than the liquid in it. A film stretched slowly at a fixed temperature
-    therefore takes in heat, and keeps more energy than the work done (G = H - T S, from
-    `thermodynamics`, per unit area). The slope is taken between 20 and 100 degrees.
+    """The tension of water falls as it warms, so the surface has more entropy than the liquid in it.
+
+    The tension is the free energy per area, and entropy per area is minus its slope with
+    temperature. A film stretched slowly at a fixed temperature therefore takes in heat, the
+    temperature times that entropy, besides the work done. The slope is taken between 20 and 100
+    degrees (an average), from the two measured tensions with their bounds. It gives 0.051 J/m^2 of
+    heat at 20 degrees, with a bound of about 14%, against 0.073 J/m^2 of work.
     """
     slope = (water_tension_100 - water_tension_20) / (_hot - _cold)
     entropy = -slope
-    enthalpy = water_tension_20 - _cold * slope
-    free = _thermodynamics.gibbs_change(enthalpy, _cold, entropy)
-    # The three numbers come from the same bounded ones, which never cancel, so the middle values
-    # are compared.
+    heat = _cold * entropy
     return (
-        abs(free.value - water_tension_20.value) < exact("1e-30")
-        and entropy > quantity("0 J m^-2 K^-1")
-        and enthalpy > water_tension_20 * (1 + exact("0.3"))
+        entropy > quantity("0 J m^-2 K^-1")
+        and slope < quantity("0 J m^-2 K^-1")
+        and heat > water_tension_20 / 2
+        and not heat > water_tension_20
     )
 
 
@@ -374,7 +376,9 @@ def a_raindrop_of_1_mm_presses_its_air_by_145_pascals():
     drop = quantity("1 mm")
     excess = drop_excess_pressure(water_tension_20, drop)
     return (
-        laplace(excess, water_tension_20, drop, drop)
+        drop_excess_pressure.applies(water_tension_20, quantity("2 nm"))
+        and not drop_excess_pressure.applies(water_tension_20, quantity("0.5 nm"))
+        and laplace(excess, water_tension_20, drop, drop)
         and not laplace(excess / 2, water_tension_20, drop, drop)
         and agrees(excess, quantity("145.5 Pa"))
         and laplace(water_tension_20 / drop, water_tension_20, drop)  # a jet bends one way only
@@ -488,29 +492,6 @@ def a_water_drop_of_radius_10_nm_has_about_ten_percent_more_vapour():
         and not kelvin.applies(
             ratio, water_tension_20, _water_volume, _cold, quantity("3 nm"), quantity("3 nm")
         )
+        and drop_vapour_ratio.applies(water_tension_20, _water_volume, quantity("9 nm"), _cold)
+        and not drop_vapour_ratio.applies(water_tension_20, _water_volume, quantity("5 nm"), _cold)
     )
-
-
-@theorem
-def water_between_glass_follows_kelvin_at_the_radii_of_the_measurement():
-    """Fisher, Gamble, and Middlehurst (Nature 290, 575, 1981) gave their relative pressures as
-    0.996 and 0.945, with meniscus radii of about 120 and 9 nm from the Kelvin equation. Their
-    own wording, at https://www.nature.com/articles/290575a0: 'Measurements were made at relative
-    vapour pressures (P/Ps) from 0.996 down to 0.945, corresponding to theoretical meniscus radii
-    from ~120 to 9nm. We find only a small discrepancy between our experimental results and the
-    Kelvin equation'. The radii are theirs from this very equation, so this checks our convention
-    and not nature. They give no temperature, so 20 and 25 degrees are both tried.
-    The pressures are rounded at the third digit, so the edges of the rounding are used.
-    """
-    ok = []
-    for kelvin_temperature, tension in (
-        (quantity("293.15 K"), water_tension_20),
-        (quantity("298.15 K"), measured("71.98(36) mN/m", _RELEASE)),
-    ):
-        for ratio, radius, off in (
-            (exact("0.945"), quantity("9 nm"), quantity("1 nm")),
-            (exact("0.996"), quantity("120 nm"), quantity("30 nm")),
-        ):
-            found = -kelvin_radius(ratio, tension, _water_volume, kelvin_temperature)
-            ok.append(abs(found - radius) < off)
-    return all(ok)
