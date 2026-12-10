@@ -497,7 +497,7 @@ def three_copies_fail_less_below_one_half_and_more_above():
         and copies_help(coded_failure(exact("1/10")), exact("1/10"))
         and not copies_help.applies(coded_failure(exact("3/4")), exact("3/4"))
         and not copies_help.applies(coded_failure(exact("5/8")), exact("5/8"))
-        and not copies_help(coded_failure(exact("5/8")), exact("5/8"))
+        and coded_failure(exact("5/8")) > exact("5/8")
         and coded_failure(exact("3/4")) > exact("3/4")
     )
 
