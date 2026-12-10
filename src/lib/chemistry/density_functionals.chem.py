@@ -515,7 +515,7 @@ def pulled_apart_they_fail_and_are_refused():
     )
 
 
-_slanted = _orbitals.Molecule([(Li, (0, 0, 0)), (H, (1, 2, 2))])
+_slanted = Density(_orbitals.Molecule([(Li, (0, 0, 0)), (H, (1, 2, 2))]), sloped)
 
 
 @theorem
@@ -526,11 +526,10 @@ def points_cost_little_accuracy():
     """
     finer = Density(_correlation.rich_nitrogen, sloped, radii=40, angles=194)
     straight = Density(_orbitals.in_pairs(Li, H, exact(3)), sloped)
-    slanted = Density(_slanted, sloped)
     return (
         abs(finer.energy - nitrogen.energy) < exact("0.0001")
         and abs(nitrogen.counted - 14) < exact("0.001")
-        and abs(straight.energy - slanted.energy) < exact("0.0002")
+        and abs(straight.energy - _slanted.energy) < exact("0.0002")
     )
 
 
@@ -540,10 +539,10 @@ def fields_are_the_slopes_of_the_energy():
 
     If this failed, the search would settle in a state that is not the lowest.
     """
-    for molecule_ in (_slanted, _orbitals.in_pairs(Li, H, exact(3), charge=1, unpaired=1)):
-        density = Density(molecule_, sloped)
+    charged = _orbitals.in_pairs(Li, H, exact(3), charge=1, unpaired=1)
+    for density in (_slanted, Density(charged, sloped)):
         clouds = [density._cloud(shapes) for shapes in density.shapes]
-        n, step = len(clouds[0]), _variation.ONE // 10**5
+        n, step = len(clouds[0]), _variation.ONE // 10**7
         change = [[((i * j + i + j) % 5 - 2) * step for j in range(n)] for i in range(n)]
         same = density.filled[0] == density.filled[1]
         _, fields = density._added_up(clouds)
