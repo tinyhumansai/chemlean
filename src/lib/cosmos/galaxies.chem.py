@@ -103,15 +103,20 @@ def _fast(mass, speed):
 def tully_fisher(mass, speed):
     """Stars and gas together weigh about 47 suns times the fourth power of the flat speed in km/s.
 
-    Approximate: to a factor of 3. An observed tendency with no derivation here, with a scatter of
-    0.25 dex (a factor of 1.8). Computed from SPARC table 1 (stars at 0.5 suns per sun of light,
+    Approximate: to a factor of 3, and the claim is only that the bounds do not rule that out. The
+    constant, 47 +- 6 (McGaugh 2012), is measured, so its bound is 38% and, with the speed to the
+    fourth power, the bounds of a galaxy are wide: for all eight galaxies in the theorem below they
+    reach from a factor of 3 on one side to a factor of 3 on the other, so "within a factor of 3"
+    cannot be decided for any of them, only "not outside it". An observed tendency with no
+    derivation here, with a scatter of 0.25 dex (a factor of 1.8). Computed at the central values
+    from SPARC table 1 (stars at 0.5 suns per sun of light,
     gas as 1.33 times the hydrogen): of 127 galaxies with a flat speed of 50 km/s or more, 121 lie
     within a factor of 3 of it and 100 within a factor of 2; the worst is 14 times too heavy
     and the lightest 0.24. Below 50 km/s, 5 of 8 lie outside the factor of 3, up to 61 times. The
     masses scale with the square of the distance, which is uncertain to 10% or more.
     """
     expected = tully_fisher_constant * speed**4
-    return expected / 3 < mass < 3 * expected
+    return mass.most >= expected.least / 3 and mass.least <= 3 * expected.most
 
 
 def baryon_mass(light, gas):
@@ -427,12 +432,13 @@ def _galaxy(light, gas, speed):
 
 @theorem
 def brighter_galaxies_spin_faster_by_a_fourth_power():
-    """Eight SPARC galaxies of the best quality, from 57 to 239 km/s, are within a factor of 3.
+    """Eight SPARC galaxies of the best quality, from 57 to 239 km/s, are not ruled out of a factor of 3.
 
-    At their central values the masses over 47 V^4 are 0.93, 0.67, 0.67, 1.05, 0.91, 0.65, 0.93
+    The bounds, with the constant measured, overlap the factor of 3 and do not settle it. At their
+    central values the masses over 47 V^4 are 0.93, 0.67, 0.67, 1.05, 0.91, 0.65, 0.93
     and 1.07 (of the 87 galaxies of best quality, 69 are within a factor of 2). The bounds include
     the errors of light and speed, and not that of the distance. F574-1 (central value 1.85) is
-    left out of these eight: its bounds, from a light error of 9%, do not decide the factor of 3.
+    left out of these eight: its central value is 1.85, which is not shown here.
     A tenfold mass, or a speed below the range, is refused.
     """
     found = [_galaxy(light, gas, speed) for _, light, gas, speed in _GALAXIES]
