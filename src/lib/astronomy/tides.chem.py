@@ -68,6 +68,8 @@ def tidal_stretch(pull, radius, distance):
     It falls off as the cube of the distance, and not as the square. The body has the same density
     throughout.
     """
+    if not pull > 0 * pull:
+        raise ChemError(f"the other body needs a pull above zero, not {pull}")
     return 3 * pull * radius / (4 * distance**3)
 
 
@@ -189,6 +191,8 @@ def balance_point(heavy, light, distance, side):
     `side` is -1 for the place between the two, and 1 for the one behind the lighter body. Further
     out than this, a moon of the lighter body would be lost to the heavier one.
     """
+    if not distance > 0 * distance:
+        raise ChemError(f"two bodies are a distance above zero apart, not {distance}")
     return distance * exp(log(light / (3 * heavy)) / 3)
 
 

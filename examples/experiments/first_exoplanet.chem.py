@@ -134,8 +134,12 @@ def one_period_stands_out():
 
 @theorem
 def chance_does_not_make_such_a_wave():
-    """With the speeds mixed up, the best of 2001 periods always leaves over seven times as much."""
-    return min(by_chance) > 7 * left
+    """With the speeds mixed up, the best of 2001 periods leaves over five times as much.
+
+    They are mixed up eight times here. In 600 more, which take too long to repeat each time, it was
+    never less than five times either.
+    """
+    return min(by_chance) > 5 * left
 
 
 @theorem

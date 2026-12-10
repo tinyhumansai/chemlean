@@ -30,18 +30,14 @@ def _follow_the_star(star, planet, half_length, eccentricity):
         _bodies.body(star, (-near * planet / both, 0 * near), (still, -fast * planet / both)),
         _bodies.body(planet, (near * star / both, 0 * near), (still, fast * star / both)),
     ]
-    step = sqrt(half_length**3 / both) / 100
-    slowest = quickest = middle(pair[0].velocity[1])
-    for sun_, other in _bodies.follow(pair, _bodies.gravity(1), step):
-        speed = middle(sun_.velocity[1])
-        slowest, quickest = min(slowest, speed), max(quickest, speed)
-        if other.place[1] < 0 * near:
-            return (quickest - slowest) / 2
+    speeds = [middle(pair[0].velocity[1])]
+    speeds += [middle(now[0].velocity[1]) for _, _, now in _orbits.follow_past(pair, both, 100)]
+    return (max(speeds) - min(speeds)) / 2
 
 
 def _bound(star, planet, half_length, eccentricity):
-    """The orbit closes (eccentricity below 1), and is over 1000 times larger than pull / c^2."""
-    return 0 <= eccentricity < 1 and (star + planet) * 1000 < half_length * (
+    """The eccentricity is at most 0.9, and the orbit is over 1000 times larger than pull / c^2."""
+    return 0 <= eccentricity <= exact("0.9") and (star + planet) * 1000 < half_length * (
         _constants.speed_of_light**2
     )
 
@@ -56,6 +52,7 @@ _hd = quantity("0.04707 au")
         (_sun.pull, _jupiter.pull, _orbits.jupiter_orbit.half_length, exact("0.04838624")),
         (_sun.pull, _earth.pull, quantity("1 au"), exact(0)),
         (_sun.pull, _jupiter.pull, _hd, exact("1/2")),
+        (_sun.pull, 4 * _jupiter.pull, quantity("0.45 au"), exact("0.9")),
     ],
     within=exact("0.001"),
 )
@@ -86,11 +83,19 @@ def planet_from_wobble(star, speed, year, eccentricity=0):
     """
     if not 0 <= eccentricity < 1:
         raise ChemError(f"a closed orbit has an eccentricity from 0 to below 1, not {eccentricity}")
+    if not (star > 0 * star and speed > 0 * speed):
+        raise ChemError("this needs a star with a pull above zero, and a speed above zero")
     planet = 0 * star
-    for _ in range(6):  # The planet pulls on the star too, which changes the answer a little.
+    # The planet pulls on the star too, so its own pull is needed to find it. Each round leaves at
+    # most two thirds of the error, and far less if the planet is light.
+    for _ in range(200):
         size = orbit_size(star, year, planet)
-        planet = speed * sqrt((star + planet) * size * (1 - exact(eccentricity) ** 2))
-    return planet
+        found = speed * sqrt((star + planet) * size * (1 - exact(eccentricity) ** 2))
+        settled = abs(middle(found - planet)) < middle(found) / 10**15
+        planet = found
+        if settled:
+            return planet
+    raise ChemError("the planet would be far heavier than the star, so they have swapped roles")
 
 
 def _in_front(dip, planet_radius, star_radius):
@@ -108,8 +113,14 @@ def a_planet_hides_its_share_of_the_star(dip, planet_radius, star_radius):
     return agrees(dip, hidden_share(planet_radius, star_radius))
 
 
+def _has_size(radius):
+    if not radius > 0 * radius:
+        raise ChemError(f"a body needs a radius above zero, not {radius}")
+
+
 def hidden_share(planet_radius, star_radius):
     """The share of the light of a star that a planet in front of it hides."""
+    _has_size(planet_radius)
     if not planet_radius < star_radius:
         raise ChemError("this is for a planet that is smaller than its star")
     return (planet_radius / star_radius) ** 2
@@ -117,6 +128,7 @@ def hidden_share(planet_radius, star_radius):
 
 def chance_to_pass(star_radius, half_length):
     """The chance that a planet on a circle passes in front of its star, as seen from here."""
+    _has_size(star_radius)
     if not star_radius < half_length:
         raise ChemError("the planet would be inside the star")
     return star_radius / half_length
@@ -124,6 +136,9 @@ def chance_to_pass(star_radius, half_length):
 
 def warmth(star_temperature, star_radius, half_length, reflected_share=0):
     """How warm a planet is on average, without air that keeps heat in."""
+    if not star_temperature > 0 * star_temperature:
+        raise ChemError(f"a star needs a temperature above zero, not {star_temperature}")
+    _has_size(star_radius)
     star = thing("star", brightness=_stars.brightness(star_radius, star_temperature))
     return _stars.planet_temperature(star, half_length, reflected_share)
 

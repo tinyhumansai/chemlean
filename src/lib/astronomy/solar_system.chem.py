@@ -197,6 +197,8 @@ def turned_by(planet, other, places=(16, 24)):
     """
     if other == planet:
         raise ChemError("a planet does not turn its own orbit")
+    if min(places) < 8:
+        raise ChemError(f"it takes at least 8 places along each orbit, not {places}")
     size, e = planet.path.half_length, planet.path.eccentricity
     near, side = _ways(planet)
     ring = _spread(other, places[1])
@@ -234,13 +236,16 @@ def the_planets_keep_the_years_that_kepler_gives():
 
 @theorem
 def the_inner_planets_are_rock_and_the_outer_ones_are_not():
-    """Rock weighs about 3 times as much as water, and more when it is squeezed or holds iron."""
+    """Rock weighs about 3 times as much as water, and more when it is squeezed or holds iron.
+
+    So the rocky planets are heavier than that for their size, and the others lighter.
+    """
     water = quantity("1 g/cm^3")
     inner = [density(planets[name]) for name in ("mercury", "venus", "earth", "mars")]
     outer = [density(planets[name]) for name in ("jupiter", "saturn", "uranus", "neptune")]
     return (
-        all(one > exact("3.9") * water for one in inner)
-        and all(one < exact("1.7") * water for one in outer)
+        all(one > 3 * water for one in inner)
+        and all(one < 3 * water for one in outer)
         and density(planets["saturn"]) < water
     )
 
@@ -249,7 +254,7 @@ def the_inner_planets_are_rock_and_the_outer_ones_are_not():
 def on_the_moon_a_hammer_falls_six_times_slower():
     """There, in 1971, David Scott of Apollo 15 dropped one together with a feather."""
     earth = surface_gravity(_orbits.earth)
-    return 5 < earth / surface_gravity(moon) < exact("6.1")
+    return exact("5.5") < earth / surface_gravity(moon) < exact("6.5")
 
 
 @theorem
@@ -274,15 +279,20 @@ def three_moons_of_jupiter_keep_in_step():
     """Io goes around about four times while Europa goes twice and Ganymede once (Laplace).
 
     The pace of Io, less 3 times that of Europa, plus twice that of Ganymede, is nothing, to a part
-    in a million. Callisto does not take part.
+    in a million. Callisto does not take part: put it in the place of any of the three, take any
+    whole numbers up to 4 that add up to nothing, and at least 6% of the fastest pace is left.
     """
 
-    def left(one, two, three):
-        return (1 / one.month - 3 / two.month + 2 / three.month) * one.month
+    def left(moons, numbers):
+        paces = [n / one.month for n, one in zip(numbers, moons, strict=True)]
+        return abs(sum(paces)) * moons[0].month
 
-    return abs(left(io, europa, ganymede)) < exact("1e-6") and abs(
-        left(europa, ganymede, callisto)
-    ) > exact("0.01")
+    upto = range(-4, 5)
+    numbers = [(a, b, -a - b) for a in upto for b in upto if a + b in upto and (a, b) != (0, 0)]
+    with_callisto = [(io, europa, callisto), (io, ganymede, callisto), (europa, ganymede, callisto)]
+    return left((io, europa, ganymede), (1, -3, 2)) < exact("1e-6") and all(
+        left(moons, n) > exact("0.06") for moons in with_callisto for n in numbers
+    )
 
 
 @theorem
@@ -307,7 +317,9 @@ def mars_came_closest_in_august_2003():
     """Let the Sun, Earth, Mars, and Jupiter pull on each other for over three and a half years.
 
     Then Mars is 55.758 million km away at 9:46 on 27 August 2003, and further off both before and
-    after (JPL Horizons). This comes out to a part in a thousand, and within three hours.
+    after (JPL Horizons). This comes out to a part in a thousand, and within three hours. Steps of
+    a quarter as long change the time by 6 minutes and the distance by 110 km, so the steps are not
+    what is left.
     """
     side, seen = 4 * _day, quantity("1333.907 day")
     start = 333 * side
@@ -345,11 +357,16 @@ def jupiter_moves_the_sun_by_more_than_its_own_radius():
 
 
 @theorem
-def newton_leaves_43_arcseconds_of_mercury_unexplained():
-    """Radio ranging to the MESSENGER spacecraft found a turn of 575.31 arcseconds per century.
+def newton_leaves_42_arcseconds_of_mercury_unexplained():
+    """Two centuries of sightings gave 574.1(6) arcseconds per century, and planets give 532.
 
-    That is from Park et al., AJ 153, 121 (2017). The pulls of the other planets come to 532, half
-    of it from Venus. What is left is what the curved spacetime around the Sun gives.
+    The sightings are from Clemence (Rev. Mod. Phys. 19, 361, 1947): 5599.74(41) as seen from here,
+    of which 5025.645(500) come from the slow turning of the Earth's axis. No relativity went into
+    either number. Half of the 532 is from Venus. Curved spacetime gives 43 more, which is 1.7
+    standard errors from what is left. Some later authors think that those errors are too small.
+
+    Spacecraft know the total far better, as 575.3100(15) (Park et al., AJ 153, 121, 2017). But that
+    is a sum which has Einstein's 42.98 in it already, so it cannot show that something is missing.
     """
     mercury = planets["mercury"]
     by = {
@@ -357,14 +374,14 @@ def newton_leaves_43_arcseconds_of_mercury_unexplained():
         for name, other in planets.items()
         if name != "mercury"
     }
-    left = measured("575.3100(15)", "Park et al., AJ 153, 121 (2017)") - sum(by.values())
-    path = mercury.path
-    each = _curved.turn_per_orbit(_sun.pull, path)
-    einstein = each * _century / mercury.year / _arcsecond
+    clemence = "Clemence, Rev. Mod. Phys. 19, 361 (1947)"
+    turn = measured("5599.74(41)", clemence) - measured("5025.645(500)", clemence)
+    left = turn - sum(by.values())
+    einstein = _curved.turn_per_orbit(_sun.pull, mercury.path) * _century / mercury.year
     return (
         max(by, key=lambda name: by[name].value) == "venus"
-        and abs(left - 43) < exact("0.5")
-        and abs(left - einstein) < exact("0.5")
+        and left > 35
+        and agrees(left, einstein / _arcsecond, within=3)
     )
 
 

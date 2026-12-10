@@ -344,3 +344,111 @@ def test_distances_refuse_what_cannot_be() -> None:
         distances.distance_from_parallax(exact(0))
     with pytest.raises(ChemError, match="light that is squeezed"):
         distances.way_of_light(exact("-0.1"))
+
+
+@pytest.mark.parametrize("shape", ["7/10", "4/5", "9/10"])
+def test_formulas_for_stretched_orbits_hold_as_far_as_their_range_says(shape: str) -> None:
+    """Steps of one size were far too long where such an orbit passes its closest point."""
+    orbits, size = use("orbits"), quantity("1 au")
+    sun, jupiter = orbits.sun.pull, orbits.jupiter.pull
+    assert use("exoplanets").wobble_speed.gap(sun, jupiter, size, exact(shape)) < exact("0.001")
+    assert orbits.two_body_period.gap(size, exact(shape), sun, jupiter) < exact("0.0001")
+
+
+def test_steps_that_follow_the_bodies_must_lead_somewhere() -> None:
+    bodies = use("interacting_bodies")
+    one = bodies.body(quantity("1 kg"), (quantity("0 m"),), (quantity("0 m/s"),))
+    two = bodies.body(quantity("1 kg"), (quantity("1 m"),), (quantity("0 m/s"),))
+    push = bodies.gravity(quantity("1 m^3 kg^-1 s^-2"))
+    with pytest.raises(ChemError, match="a step has to take some time"):
+        next(bodies.follow_closely([one, two], push, lambda _: quantity("0 s")))
+
+
+def test_planets_refuse_bodies_and_places_that_cannot_be() -> None:
+    tides, planets, sun = use("tides"), use("exoplanets"), use("orbits").sun
+    earth, au = use("orbits").earth, quantity("1 au")
+    for distance in (0 * au, -au):
+        with pytest.raises(ChemError, match="a distance above zero"):
+            tides.balance_point(sun.pull, earth.pull, distance, 1)
+    with pytest.raises(ChemError, match="a pull above zero"):
+        tides.tidal_stretch(-sun.pull, earth.radius, au)
+    with pytest.raises(ChemError, match="a speed above zero"):
+        planets.planet_from_wobble(sun.pull, quantity("-1 m/s"), quantity("1 day"))
+    with pytest.raises(ChemError, match="a radius above zero"):
+        planets.hidden_share(-sun.radius, sun.radius)
+    with pytest.raises(ChemError, match="a radius above zero"):
+        planets.chance_to_pass(-sun.radius, au)
+    with pytest.raises(ChemError, match="a temperature above zero"):
+        planets.warmth(quantity("-5 K"), sun.radius, au)
+
+
+@pytest.mark.parametrize("places", [(0, 0), (-3, 5), (1, 1), (16, 4)])
+def test_an_orbit_needs_enough_places_to_be_followed(places: tuple[int, int]) -> None:
+    system = use("solar_system")
+    mercury, venus = (system.planets[name] for name in ("mercury", "venus"))
+    with pytest.raises(ChemError, match="at least 8 places along each orbit"):
+        system.turned_by(mercury, venus, places)
+
+
+def test_a_planet_as_heavy_as_its_star_is_found_from_the_wobble() -> None:
+    planets, orbits = use("exoplanets"), use("orbits")
+    sun, size = orbits.sun.pull, quantity("1 au")
+    for planet in (sun, 10 * sun):
+        year = orbits.two_body_period(size, exact(0), sun, planet)
+        speed = planets.wobble_speed(sun, planet, size, exact(0))
+        assert close(planets.planet_from_wobble(sun, speed, year), planet, "1e-12")
+
+
+def test_the_most_stretched_orbits_are_outside_the_range() -> None:
+    orbits, size = use("orbits"), quantity("1 au")
+    with pytest.raises(ChemError, match="eccentricity is at most 0"):
+        orbits.two_body_period(size, exact("0.91"), orbits.sun.pull, orbits.earth.pull)
+    with pytest.raises(ChemError, match="eccentricity is at most 0"):
+        use("exoplanets").wobble_speed(orbits.sun.pull, orbits.earth.pull, size, exact("0.91"))
+
+
+def test_fusion_stops_where_the_strength_is_no_longer_known() -> None:
+    """The straight line for nitrogen falls below nothing at 500 keV, far beyond its range."""
+    fusion = use("star_fusion")
+    assert not fusion.tunnelling_rate.applies(fusion.nitrogen, quantity("1e9 K"))
+    for pair, hottest in ((fusion.protons, "27e6 K"), (fusion.nitrogen, "37e6 K")):
+        assert fusion.tunnelling_rate.applies(pair, quantity(hottest))
+        assert fusion.tunnelling_rate.gap(pair, quantity(hottest)) < exact("0.005")
+
+
+def test_stars_refuse_gas_that_cannot_be() -> None:
+    fusion, sun = use("star_fusion"), use("orbits").sun
+    here, mass = fusion.sun_middle, use("stars").solar_mass
+    with pytest.raises(ChemError, match="a share of hydrogen up to 1"):
+        fusion.helped_by_electrons(fusion.protons, here.density, here.temperature, exact(3))
+    with pytest.raises(ChemError, match="helpers cannot be fewer than none"):
+        fusion.power_of_carbon(here.density, here.temperature, here.hydrogen, exact(-1))
+    with pytest.raises(ChemError, match="a power above zero"):
+        fusion.neutrinos_at(-sun.brightness, quantity("1 au"))
+    with pytest.raises(ChemError, match="add up to more than all of the gas"):
+        fusion.whole_star(mass, sun.radius, exact("0.8"), exact("0.5"), here.helpers)
+    for every in (0, 200):
+        with pytest.raises(ChemError, match="from every layer to every 8th"):
+            fusion.whole_star(mass, sun.radius, exact("0.7"), exact("0.28"), here.helpers, every)
+
+
+def test_atoms_refuse_light_and_gas_that_cannot_be() -> None:
+    light, heat = use("starlight"), quantity("5000 K")
+    some = quantity("1e20 m^-3")
+    for energy, electrons in (("-5 eV", some), ("5 eV", -some), ("5 eV", 0 * some)):
+        with pytest.raises(ChemError, match="an energy and a number of electrons above zero"):
+            light.ions_for_each_atom(quantity(energy), heat, electrons)
+    with pytest.raises(ChemError, match="a pressure and a temperature above zero"):
+        light.hydrogen_ready_for_lines(heat, quantity("-1 Pa"))
+
+
+def test_light_crosses_only_a_universe_that_can_be() -> None:
+    distances = use("distances")
+    for matter in (exact(2), exact(-1)):
+        assert not distances.way_nearby.applies(exact("0.1"), matter)
+        with pytest.raises(ChemError, match="a share of matter from 0 to 1"):
+            distances.way_of_light(exact(1), matter)
+    with pytest.raises(ChemError, match="light itself weighed too much"):
+        distances.way_of_light(exact(1500))
+    with pytest.raises(ChemError, match="at least one step"):
+        distances.way_of_light(exact(1), steps=0)
