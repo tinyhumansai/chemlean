@@ -25,10 +25,10 @@ def _cold_is_above_zero(temperature):
         raise ChemError(f"the temperature must be above zero: it is {temperature}")
 
 
-def _chance_ratio(u, top=exact(1)):
+def _chance_ratio(u, top=exact(1), words="1"):
     """Refuse a ratio u that is not above zero and, for a sheet, below 1 (`top`)."""
     if not 0 < u < top:
-        raise ChemError(f"u = e^(-2J/kT) must be above 0 and below {top}: it is {u}")
+        raise ChemError(f"u = e^(-2J/kT) must be above 0 and below {words}: it is {u}")
 
 
 def strength(coupling, temperature):
@@ -107,7 +107,7 @@ def magnetization(u):
 
     It needs u above 0 and below sqrt 2 - 1 = 0.4142, the critical value.
     """
-    _chance_ratio(u, sqrt(2) - 1)
+    _chance_ratio(u, sqrt(2) - 1, "the critical value sqrt(2) - 1 = 0.4142")
     return _order(_sinh_2k(u))
 
 
