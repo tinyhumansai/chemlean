@@ -845,8 +845,8 @@ class Claim:
             return Claim(self.of, "!=" if self.kind == "==" else "==")
         return Claim(-self.of, ">=" if self.kind == ">" else ">")
 
-    def holds(self, hints: Sequence[Polynomial] = ()) -> bool:
-        """Whether a proof was found that covers every case."""
+    def holds(self, hints: Sequence[Polynomial] = (), quickly: bool = False) -> bool:
+        """Whether a proof was found that covers every case. `quickly` skips the long searches."""
         if not _is_defined(self.of):
             raise ChemError(
                 f"'{self}' divides by what could be zero, or takes a root of what could be below "
@@ -866,7 +866,7 @@ class Claim:
             forms.insert(0, (self.parts(), True))
         return any(
             _shown(form, strict, hints, split, quick)
-            for quick in (True, False)
+            for quick in ((True,) if quickly else (True, False))
             for form, split in forms
         )
 
@@ -1189,24 +1189,22 @@ def lasts(
         if not all(_is_defined(claim.of) for claim in strict):
             raise ChemError("a claim in `always` may divide by zero, so multiply it out")
         _use_if_defined(nature)
-        _use_if_shown(helpers)
         for claim in weak:
             rate = Claim(claim.of.change(changing), ">=")
-            if not _is_defined(claim.of) or not rate.holds():
+            if not _is_defined(claim.of) or not _holds_with(rate, helpers):
                 raise ChemError(
                     f"cannot show that '{claim}' does not fall: its change is {rate.of}"
                 )
             _given.append(claim)
             _use_if_defined(nature)
-            _use_if_shown(helpers)
         _given[:] = fixed + [Claim(claim.of, ">=") for claim in strict]
         # At that one time, a formula may divide by what has just become zero.
         for _ in range(len(weak) + len(nature) + 1):
             _use_if_defined([*weak, *nature])
         waiting = [*strict]
         while waiting:
-            _use_if_shown(helpers)
-            settled = [claim for claim in waiting if claim.holds()]
+            settled = [claim for claim in waiting if claim.holds(quickly=True)]
+            settled = settled or [claim for claim in waiting if _holds_with(claim, helpers)]
             if not settled:
                 raise ChemError(f"cannot show that '{waiting[0]}' lasts")
             _given.extend(settled)
@@ -1223,8 +1221,19 @@ def _use_if_defined(claims: Sequence[Claim]) -> None:
             _given.append(claim)
 
 
-def _use_if_shown(claims: Sequence[Claim]) -> None:
+def _use_if_shown(claims: Sequence[Claim], quickly: bool = True) -> None:
     """Take as given those that follow from what is given now."""
     for claim in claims:
-        if not any(claim is one for one in _given) and _is_defined(claim.of) and claim.holds():
+        if any(claim is one for one in _given) or not _is_defined(claim.of):
+            continue
+        if claim.holds(quickly=quickly):
             _given.append(claim)
+
+
+def _holds_with(claim: Claim, helpers: Sequence[Claim]) -> bool:
+    """Whether a claim is shown, with a long search for what helps only if it is needed."""
+    _use_if_shown(helpers)
+    if claim.holds(quickly=True):
+        return True
+    _use_if_shown(helpers, quickly=False)
+    return claim.holds()
