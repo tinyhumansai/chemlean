@@ -44,12 +44,13 @@ today = {
 gauss, megahertz = quantity("1e-4 T"), quantity("1 MHz")
 # All fields may be off together by this factor, as they were found with the same coil.
 true_size = measured("1.000(5)", source)
+# And each may be off by this factor next to the others.
+set_again = measured("1.000(1)", source)
 
 
 def ratio(f, field):
     """Frequency over field. The field is good to 0.1%, next to the others."""
-    tenth_of_a_percent = round(exact(field) / 1000)
-    return exact(f) * megahertz / (measured(f"{field}({tenth_of_a_percent})", source) * gauss)
+    return exact(f) * megahertz / (exact(field) * set_again * gauss)
 
 
 def fits_its_row(f, field, printed):
@@ -94,7 +95,7 @@ def the_frequency_grows_with_the_field():
     """Any two of the 21 sound readings agree for one nucleus, at fields up to three times as high.
 
     A molecule that turns would have a frequency of its own. The limit is that each field may be off
-    by three times the 0.1% of the paper.
+    by three times the 0.1% of the paper. The worst two, for fluorine in NaF and LiF, are 0.42% apart.
     """
     return all(
         agrees(ratio(*one[:2]), ratio(*other[:2]))
@@ -162,8 +163,9 @@ def the_real_dips_were_wider():
 
     It was seen at 5.585 MHz. By eye, the beam is at half depth at 3370 and 3402 gauss, each to
     about 3 gauss, which is the "1 percent" of the text. The wave was 4 cm long. The speed is that
-    of the paper's example, and slower molecules would make the theory's dip still narrower. The
-    paper says that its simple model cannot give the widths, as the nuclei in a molecule disturb
+    of the paper's example, and slower molecules would make the theory's dip still narrower. The wave
+    is taken to be just strong enough to turn a nucleus over once, and a stronger one would make the
+    dip wider. The paper says that its simple model cannot give the widths, as the nuclei in a molecule disturb
     each other.
     """
     low, high = measured("3370(1)", source), measured("3402(1)", source)

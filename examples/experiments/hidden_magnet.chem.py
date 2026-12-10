@@ -88,7 +88,7 @@ def the_shift_follows_the_flux_when_it_is_not_held():
     """The paper says that the ring holds "approximately 5" h / e when warm. Its size gives 4.6.
 
     Both come from the size and the field of the magnet, so this only checks that they mean the
-    same: 4.6 rounds to 5. Cooling to 15 K makes the magnet 5% stronger. So the stripes should move
+    same. With the error assumed for the field it is 4.4 to 4.8, which is about 5. Cooling to 15 K makes the magnet 5% stronger. So the stripes should move
     by 0.23 of their spacing. The paper says a quarter.
     """
     held = shift(warm_flux)

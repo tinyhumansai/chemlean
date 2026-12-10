@@ -50,13 +50,18 @@ def chance_apart(late):
     return light.alike(alike(late), passed)
 
 
-def color_by_color(late, steps=60):
+def color_by_color(late):
     """The same, for one pair of colors at a time, where only the two ways are added.
 
     If one photon is bluer by some frequency, the other is redder by as much. Coming later turns the
     way in which both pass against that in which both are reflected, by twice that frequency times
     the delay.
+
+    From one color to the next, that may turn by half a turn at most. With wider steps the colors
+    would fall into step again after some delay, and photons far apart would seem to meet.
     """
+    half_turns = 8 * band * abs(late) / pi  # From the middle to the edge, at four widths.
+    steps = max(60, int(half_turns.value) + 1)
     total, weights = exact(0), exact(0)
     for k in range(-steps, steps + 1):
         bluer = band * 4 * k / steps  # Out to four widths of the band.
@@ -99,7 +104,7 @@ def two_ways_that_cancel_are_enough():
     """For every pair of colors only two amplitudes are added. `quantum_light` counts photons."""
     return all(
         abs(color_by_color(x * femtosecond) - chance_apart(x * femtosecond)) < exact("1e-6")
-        for x in (0, 13, 27, 50)
+        for x in (0, 13, 27, 50, 1500)
     )
 
 
