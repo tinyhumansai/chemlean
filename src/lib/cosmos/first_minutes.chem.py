@@ -439,7 +439,7 @@ def deuterium_waits_until_the_photons_are_few():
         quantity("0.080 MeV") < opens < quantity("0.085 MeV")
         and photons_above_threshold(opens * exact("0.98"), ratio) < 1
         and photons_above_threshold(opens * exact("1.02"), ratio) > 1
-        and agrees(crude, rough)
+        and abs(crude - rough) < quantity("0.007 MeV")
         and photons_above_threshold(rough, ratio) > 1
         and photons_above_threshold(quantity("0.05 MeV"), ratio) < 1
     )
