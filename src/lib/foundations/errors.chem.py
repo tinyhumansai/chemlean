@@ -114,8 +114,8 @@ def spread_through(formula, values, spreads, alike=None):
             )
     found = formula(*_calculus.variables(*values, order=1))
     parts = [_calculus.derivative(found, i).value * spread for i, spread in enumerate(spreads)]
-    crossed = sum(2 * link * parts[i] * parts[j] for (i, j), link in alike.items())
-    return sqrt(sum(part**2 for part in parts) + crossed)
+    crossed = [2 * link * parts[i] * parts[j] for (i, j), link in alike.items()]
+    return sqrt(sum([part**2 for part in parts] + crossed))
 
 
 def best_mean(readings):

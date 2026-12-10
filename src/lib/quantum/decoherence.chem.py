@@ -141,7 +141,7 @@ def what_the_surroundings_recorded_sets_the_interference():
             for ways in (_bright, _dark)
         )
 
-    return all(holds(angle) for angle in (exact(0), exact(1), exact(2), pi))
+    return all(holds(angle) for angle in (exact("1/2"), exact(1), exact(2), pi))
 
 
 @theorem
