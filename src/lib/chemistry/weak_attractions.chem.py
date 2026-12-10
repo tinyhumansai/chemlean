@@ -114,7 +114,7 @@ def _warm(p1, p2, temperature, r):
     of=_turn_in_every_direction,
     when=_warm,
     tried=[
-        (quantity("1 D") * 0 + 2 * _debye, 2 * _debye, quantity("300 K"), quantity("0.8 nm")),
+        (2 * _debye, 2 * _debye, quantity("300 K"), quantity("0.8 nm")),
         (_debye, 3 * _debye, quantity("150 K"), quantity("0.6 nm")),
     ],
     within=exact("0.05"),
@@ -131,63 +131,143 @@ def keesom(p1, p2, temperature, r):
 # An atom bent by a dipole: Debye.
 
 
-def debye_induction(energy, p, polarizability_volume, r):
-    """A dipole p bends an atom of polarizability volume a' and pulls it: -k a' p^2 / r^6.
-
-    This is the average over all directions of the dipole, and it needs no heat.
-    Approximate: the atom is bent in proportion to the field, which fails for very strong ones.
-    """
-    return agrees(energy, -_k * polarizability_volume * p**2 / r**6)
-
-
 def _field_energy(p, polarizability_volume, r):
-    """Bend an atom by the field of a dipole made of two charges, in 3 directions of the dipole,
-    and add -1/2 a E^2 (a is the polarizability, a' times 4 pi eps0)."""
+    """Bend an atom by the field of a dipole, made of two charges 0.01 nm apart and found with
+    `electrostatics`, with the dipole along each of the 3 axes in turn. The energy of the bent
+    atom is -1/2 a E^2, where the polarizability a is a' over k. Average the 3 turns."""
     d = quantity("0.01 nm")
     q = p / d
     zero = quantity("0 m")
     here = (zero, zero, r)
     total = quantity("0 J")
     for axis in range(3):
-        where = [zero, zero, zero]
-        away = [zero, zero, zero]
-        where[axis], away[axis] = d / 2, -d / 2
-        field = _electrostatics.field([(q, tuple(where)), (-q, tuple(away))], here)
+        up, down = [zero, zero, zero], [zero, zero, zero]
+        up[axis], down[axis] = d / 2, -d / 2
+        field = _electrostatics.field([(q, tuple(up)), (-q, tuple(down))], here)
         total += -polarizability_volume / (2 * _k) * sum(e**2 for e in field)
     return total / 3
+
+
+def _beyond_the_charges(p, polarizability_volume, r):
+    """The atom is further than 0.2 nm from the dipole, 20 times the gap between its charges."""
+    return r > quantity("0.2 nm")
+
+
+@reduction(
+    of=_field_energy,
+    when=_beyond_the_charges,
+    tried=[
+        (2 * _debye, quantity("1.5e-30 m^3"), quantity("0.5 nm")),
+        (_debye, quantity("3.6e-30 m^3"), quantity("0.3 nm")),
+    ],
+    within=exact("0.001"),
+)
+def debye_induction(p, polarizability_volume, r):
+    """A dipole p bends an atom of polarizability volume a' and pulls it: energy -k a' p^2 / r^6.
+
+    This is the average over the directions of the dipole, and it needs no heat.
+    Approximate: the atom is bent in proportion to the field, which fails for very strong ones.
+    """
+    return -_k * polarizability_volume * p**2 / r**6
 
 
 # The pull between all atoms: London.
 
 
 def london_c6(i1, i2, a1, a2):
-    """London's constant in -C / r^6: (3/2) I1 I2 / (I1 + I2) a1' a2', with ionization energies
-    I and polarizability volumes a' (the polarizability over 4 pi eps0)."""
-    return exact("3/2") * i1 * i2 / (i1 + i2) * a1 * a2 * _k**0
+    """London's constant C in the energy -C / r^6: (3/2) I1 I2 / (I1 + I2) a1' a2'.
 
-
-def london(i1, i2, a1, a2, r):
-    """The pull between two atoms with no dipole of their own: -C / r^6, C from `london_c6`."""
-    return -london_c6(i1, i2, a1, a2) / r**6
+    I are ionization energies and a' polarizability volumes, the polarizability over 4 pi eps0.
+    """
+    return exact("3/2") * i1 * i2 / (i1 + i2) * a1 * a2
 
 
 def _volume(q, m, w):
+    """The polarizability volume of a charge q and mass m on a spring of angular frequency w."""
     return _k * q**2 / (m * w**2)
 
 
 def _swaying_electrons(q1, m1, w1, q2, m2, w2, r):
-    """Two charges on springs, one in each atom. Their pull on each other is the dipole-dipole
-    energy. Find the 3 pairs of normal modes exactly, and take the drop in zero-point energy."""
+    """Two charges on springs, one in each atom, pull on each other as dipoles do. Find the normal
+    modes exactly, 3 pairs, and take the drop of the zero-point energy, a half hbar w a mode."""
     g = _k * q1 * q2 / (r**3 * sqrt(m1 * m2))
-    a, b = w1**2, w2**2
-    middle, half = (a + b) / 2, (a - b) / 2
-    total = quantity("0 J s^-1") * _hbar / quantity("1 s^-1") * 0
+    middle, half = (w1**2 + w2**2) / 2, (w1**2 - w2**2) / 2
+    shift = quantity("0 J")
     for strength in (2, 1, 1):
         root = sqrt(half**2 + (strength * g) ** 2)
-        total += _hbar / 2 * (sqrt(middle + root) + sqrt(middle - root))
-    return total - _hbar / 2 * 3 * (w1 + w2) / 2 * 0 - _hbar / 2 * 3 * (w1 + w2)
+        shift += _hbar / 2 * (sqrt(middle + root) + sqrt(middle - root) - w1 - w2)
+    return shift
 
 
 def _loose(q1, m1, w1, q2, m2, w2, r):
-    """The atoms are far enough apart that 100 a1' a2' is less than r^6."""
+    """The atoms are so far apart that 100 times the product of their polarizability volumes is
+    less than r^6."""
     return 100 * _volume(q1, m1, w1) * _volume(q2, m2, w2) < r**6
+
+
+_e, _me = _constants.elementary_charge, quantity("9.1093837139e-31 kg")
+_fast, _slow = quantity("2.4e16 s^-1"), quantity("1.0e16 s^-1")
+
+
+@reduction(
+    of=_swaying_electrons,
+    when=_loose,
+    tried=[
+        (_e, _me / 4, _fast, _e, _me / 4, _fast, quantity("0.5 nm")),
+        (_e, _me / 4, _fast, _e, _me / 2, _slow, quantity("0.7 nm")),
+    ],
+    within=exact("0.05"),
+)
+def london_of_oscillators(q1, m1, w1, q2, m2, w2, r):
+    """The pull between two atoms is London's -(3/2) I1 I2 / (I1 + I2) a1' a2' / r^6, with
+    I = hbar w for each atom's one swaying charge.
+
+    Approximate: it keeps the first term in a1' a2' / r^6. Light takes time to cross, which
+    weakens the pull beyond about 10 nm; that is not in this model.
+    """
+    i1, i2 = _hbar * w1, _hbar * w2
+    return -london_c6(i1, i2, _volume(q1, m1, w1), _volume(q2, m2, w2)) / r**6
+
+
+# The shape of the whole pair: Lennard-Jones.
+
+
+@law
+def lennard_jones(energy, epsilon, sigma, r):
+    """The energy of two atoms is 4 e ((s/r)^12 - (s/r)^6): the pull falls as 1/r^6, and a wall
+    that rises as 1/r^12 stops them. It is zero at r = s and lowest, -e, at 2^(1/6) s.
+
+    Approximate: the 1/r^12 is chosen for easy sums and has no basis in theory.
+    """
+    x = (sigma / r) ** 6
+    return agrees(energy, 4 * epsilon * (x * x - x))
+
+
+def lennard_jones_energy(epsilon, sigma, r):
+    """The Lennard-Jones energy of a pair."""
+    x = (sigma / r) ** 6
+    return 4 * epsilon * (x * x - x)
+
+
+def lowest_point(sigma):
+    """The distance where the Lennard-Jones pair has the least energy."""
+    return sigma * exp(log(2) / 6)
+
+
+# Measured. Argon pair, from a spectrum of the dimer: depth 99.2(10) per cm and distance 3.761(3) A,
+# Herman et al., quoted in arXiv:2304.14719, section 1. Its C6 of 64.2295 atomic units is a
+# calculation (same paper, section 3), not a measurement.
+_depth = measured("99.2(10)", "Herman et al., via arXiv:2304.14719") * _cm_inverse
+_distance = measured("3.761(3) m", "Herman et al., via arXiv:2304.14719") * _angstrom / quantity("1 m")
+_c6_published = exact("64.2295") * _hartree * _bohr**6
+
+# Argon: ionization energy NIST WebBook, polarizability volume CCCBDB (1997Oln/Can).
+_argon_i = measured("15.759(1) eV", "NIST Chemistry WebBook, argon, IE evaluated")
+_argon_a = measured("1.664 m", "NIST CCCBDB experimental polarizabilities") * quantity("1e-30 m^3") / quantity("1 m")
+
+# Argon's van der Waals constants, Wikipedia "Van der Waals constants (data page)".
+argon = thing(
+    "argon",
+    attraction=exact("1.355") * quantity("1 L^2 bar mol^-2"),
+    size=exact("0.03201") * quantity("1 L/mol"),
+)
