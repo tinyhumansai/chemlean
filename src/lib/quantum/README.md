@@ -1,6 +1,6 @@
 # quantum
 
-Quantum mechanics: amplitudes, matter waves, the Schroedinger and Dirac equations, spin and angular momentum, identical particles, photons, and how all of these change in time. It builds on `foundations` (`calculus`, `constants`, `matrices`, `simulation`), `particles` (`particles`), `motion` (`oscillations`, `relativity`), `atoms` (`hydrogen`), `bulk` (`statistical_mechanics`, `superconductivity`), and `fields` (`electromagnetism`).
+Quantum mechanics: amplitudes, matter waves, the Schroedinger and Dirac equations, spin and angular momentum, identical particles, many particles, light counted in photons, sums over paths, and how all of these change in time. It builds on `foundations` (`calculus`, `constants`, `matrices`, `simulation`), `particles` (`particles`), `motion` (`oscillations`, `relativity`), `atoms` (`hydrogen`), `bulk` (`statistical_mechanics`, `superconductivity`), and `fields` (`electromagnetism`).
 
 | Program | What it claims |
 | --- | --- |

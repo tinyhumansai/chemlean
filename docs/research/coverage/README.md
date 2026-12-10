@@ -55,7 +55,7 @@ entries. This audit asks what is missing. It did not check again that what is th
 | Magnetism | Part | `magnetism`, `magnetic_moments`, `superconductivity` | see [below](#magnetism) |
 | Light | Strong | `light`, `optics`, `polarization`, `lasers`, `photon_scattering` | how a prism spreads color, fibers, light that changes its own color in a crystal |
 | Relativity and gravity | Strong | `spacetime`, `relativity`, `curved_spacetime`, `einstein_equations`, `rotating_black_holes`, `gravitational_waves` | mergers, which need a supercomputer; neutron stars from inside |
-| Quantum mechanics | Strong | `schrodinger`, `dirac`, `perturbation`, `spin`, `angular_momentum`, `time_evolution`, `geometric_phase` | scattering |
+| Quantum mechanics | Strong | `schrodinger`, `dirac`, `perturbation`, `spin`, `angular_momentum`, `time_evolution`, `geometric_phase`, `path_integrals`, `many_particles` | scattering |
 | Quantum information | Part | `qubits`, `physical_qubits`, `entanglement`, `nonlocality`, `mixed_states`, `measurement`, `open_systems` | teleportation, why states cannot be copied, algorithms, correcting errors |
 | Cold atoms and quantum light | Part | how bosons fill states, in `identical_particles`; single photons and an atom in a box, in `quantum_light` | condensates, cooling by lasers, superfluids |
 | Particles | Strong | `particles`, `hadrons`, `strong_force`, `weak_force`, `electroweak`, `neutrino_oscillation` | decays of the Higgs boson, quarks seen inside the proton, quantum fields in general |
