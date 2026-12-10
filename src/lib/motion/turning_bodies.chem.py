@@ -17,6 +17,14 @@ _NASA = "NASA Earth Fact Sheet, https://nssdc.gsfc.nasa.gov/planetary/factsheet/
 _G = _constants.standard_gravity
 _NASA_MOON = "NASA Moon Fact Sheet, https://nssdc.gsfc.nasa.gov/planetary/factsheet/moonfact.html"
 
+
+
+def _above_zero(name, value):
+    """Refuse a number that is not above zero, and say which one it was."""
+    if not value > 0 * value:
+        raise ChemError(f"the {name} must be above zero: it is {value}")
+
+
 # ---- Adding up many small masses -----------------------------------------------------------
 
 
@@ -82,6 +90,8 @@ def moment_of_inertia(shape, mass_, size):
     """
     if shape not in ("rod", "disc", "ball"):
         raise ChemError(f"{shape!r} is not a shape here; use 'rod', 'disc', or 'ball'")
+    _above_zero("mass", mass_)
+    _above_zero("size", size)
     return (
         mass_ * size**2 * {"rod": exact(1) / 12, "disc": exact(1) / 2, "ball": exact(2) / 5}[shape]
     )
@@ -112,8 +122,21 @@ def parallel_axes(about_the_axis, about_the_middle, mass_, apart):
 
 
 def _holds_without_slipping(acceleration, gravity, sine, cosine, shape_factor, friction):
-    """The friction needed to keep the body from slipping is no more than the ground can give."""
-    return friction * cosine * (1 + shape_factor) >= shape_factor * sine
+    """The friction needed to keep the body from slipping is no more than the ground can give.
+
+    The slope is a real one, uphill from level to straight up (the sine is from 0 up to 1, the
+    cosine is not negative, and their squares add to 1), gravity is above zero, and the shape
+    factor and the friction are not negative.
+    """
+    return (
+        gravity > 0 * gravity
+        and 0 <= sine <= 1
+        and 0 <= cosine <= 1
+        and sine**2 + cosine**2 == 1
+        and shape_factor >= 0
+        and friction >= 0
+        and friction * cosine * (1 + shape_factor) >= shape_factor * sine
+    )
 
 
 @law(when=_holds_without_slipping)
