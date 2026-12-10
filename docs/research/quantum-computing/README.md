@@ -347,8 +347,8 @@ assert eighth**8 == 1                 # an equality, not an agreement
 assert chsh_total == 2 * sqrt2        # sqrt2 = eighth + eighth**7, exact
 ```
 
-`Amplitude` would keep its `Quantity` parts for everything else. This fits ADR 0004: it adds
-a new kind of exact number and keeps floats banned. Details and cost in
+Spin states at these angles use half angles and need n = 16. `Amplitude` keeps `Quantity`
+parts for everything else. This fits ADR 0004: a new exact kind, floats still banned. Details and cost in
 [`simulation-and-exactness.md`](simulation-and-exactness.md).
 
 ### 2. States, operators and measurement as values, in the library first

@@ -36,9 +36,10 @@ Write ω = e^(iπ/4). The ring Z[1/√2, i], also written D[ω], consists of the
   ring, and one ancilla always suffices. Without ancillas the determinant must also be a
   particular root of unity. They note the circuits they synthesize are "very far from
   optimal" ([Giles and Selinger 2013](https://doi.org/10.1103/PhysRevA.87.032332)).
-- Smaller rings give smaller gate sets. Over Z[1/2] the exact circuits are those of
-  {X, CX, CCX, H}, so Toffoli plus Hadamard, a universal set, needs only rational numbers
-  of the form m / √2^q with integer matrices; adding S gives Z[1/2, i]
+- Subrings give smaller gate sets. A unitary has an exact circuit (with one ancilla) over
+  {X, CX, CCX, H}, the universal Toffoli-Hadamard set, if and only if it equals W / √2^q for
+  an integer matrix W; adding S allows Gaussian-integer W. The same paper characterizes
+  the subrings Z[1/2], Z[1/√2], Z[1/(i√2)] and Z[1/2, i]
   ([Amy, Glaudell and Ross 2020](https://doi.org/10.22331/q-2020-04-06-252)).
 - Angles outside the ring are approximated, not represented. Ross and Selinger's gridsynth
   finds the shortest Clifford+T approximation of a z-rotation to within ε, typically with
@@ -85,8 +86,8 @@ floating point, so its speed for Chemlean is an open question.
 
 ```python
 # Proposal, not a feature: exact amplitudes for the CHSH theorem in spin.chem.py.
-w = root_of_unity(1, 8)                 # e^(i pi/4)
-sqrt2 = w + w**7                        # exactly sqrt(2)
+w = root_of_unity(1, 16)                # e^(i pi/8)
+sqrt2 = w**2 + w**14                    # exactly sqrt(2)
 singlet = {("up", "down"): 1 / sqrt2, ("down", "up"): -1 / sqrt2}
 
 @theorem
@@ -95,7 +96,10 @@ def entangled_spins_reach_the_quantum_limit():
     return abs(total) == 2 * sqrt2      # equality, where today the program needs agrees
 ```
 
-Angles would be given in eighths of a turn so that `pointing` stays in the ring.
+Angles are given in eighths of a turn. The CHSH total only needs √2, but `pointing` uses
+half angles, so a spin state at π/4 needs cos(π/8) = √(2 + √2)/2, which is not in
+Z[1/√2, i]. The spin program would need the sixteenth roots of unity. Choosing the field
+is therefore part of writing an exact program.
 
 ## When is classical simulation efficient?
 
