@@ -76,12 +76,15 @@ def kick(speed, molecule_speed):
 
 
 def tremble(steps, dice):
-    """Let molecules hit the speck, and note where it is and how fast after each moment."""
-    place, speed, places, speeds = exact(0), exact(0), [], []
+    """Let molecules hit the speck, and note where it is and how fast after each moment.
+
+    Both are noted as whole numbers of `fine` parts.
+    """
+    place, speed, places, speeds = 0, 0, [], []
     for _ in range(steps):
         other = dice.scatter()
-        if dice.share() * fastest < abs(other - speed):
-            speed = round(kick(speed, other) * fine) / fine
+        if dice.share() * fastest < abs(other - exact(speed) / fine):
+            speed = round(kick(speed, other * fine))
         place += speed
         places.append(place)
         speeds.append(speed)
@@ -101,14 +104,16 @@ def drag(speed, parts=400):
 
 
 places, speeds = tremble(600_000, simulation.Dice(1905))
-warmth = speck * sum(v**2 for v in speeds) / len(speeds)  # Twice its mean energy, as for molecules.
+warmth = (
+    speck * sum(v**2 for v in speeds) / len(speeds) / fine**2
+)  # Twice its mean energy, as for molecules.
 slowing = middle(drag(exact("0.02")) / exact("0.02")).value
 memory = speck / slowing  # How long it keeps going the way that it was pushed.
 
 
 def spread_over(time):
     """The mean square of how far the speck gets in this time, and how far luck may move that."""
-    return simulation.average((b - a) ** 2 for a, b in pairwise(places[time::time]))
+    return simulation.average(((b - a) / fine) ** 2 for a, b in pairwise(places[time::time]))
 
 
 def expected_over(time):

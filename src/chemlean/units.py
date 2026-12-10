@@ -487,8 +487,12 @@ def middle(x: int | Fraction | Quantity) -> Fraction | Quantity:
     value = number.value
     above, below = value.numerator.bit_length(), value.denominator.bit_length()
     if max(above, below) > 80:
-        scale = Fraction(2) ** (80 - above + below)
-        value = round(value * scale) / scale
+        # In whole numbers, which takes far less work than rounding a fraction times a fraction.
+        up = 80 - above + below
+        top, bottom = value.numerator << max(up, 0), value.denominator << max(-up, 0)
+        whole, rest = divmod(top, bottom)
+        whole += 2 * rest > bottom or (2 * rest == bottom and whole % 2)
+        value = Fraction(whole << max(-up, 0), 1 << max(up, 0))
     if not isinstance(x, Quantity):
         return value
     return Quantity(value, number.dimension, measured=number.measured)
