@@ -172,9 +172,9 @@ def rounds_found(base, number, count=4):
     first `count` qubits hold every exponent at once. After the Fourier circuit only numbers near
     multiples of 2^count / r are left.
 
-    With twice as many of these qubits as the number has bits, r can be read off about half of the
-    results. With fewer it works only by luck, as for 15, where r divides 2^count. All in all there
-    may be 12 qubits, so 15 is the one number for which this is sure to work here.
+    With twice as many of these qubits as the number has bits, r can be read off every result whose
+    fraction s / r cannot be shortened. With fewer it may fail, but not for 15, as each r divides
+    2^count there. A state here may have 12 qubits in all, and so larger numbers are out of reach.
     """
     _must_be_factored(number)
     if _gcd(base, number) != 1:
