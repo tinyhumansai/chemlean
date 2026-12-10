@@ -59,7 +59,7 @@ def _worth(h, s, off, state, distance):
         _variation.between([[x for row in table for x in row]], [(_ONE, 0)], both, off)
         for table in (h, s)
     )
-    return above / below + 1 / exact(distance)
+    return above / below + 1 / distance
 
 
 def one_electron(distance, odd=False):
@@ -176,7 +176,7 @@ bond_depth = (2 * atom - _curve[1][1]) * hartree
 
 def vibration():
     """The angular frequency of two protons on that spring."""
-    return _oscillations.spring_frequency(_spring, _particles.proton.mass / 2)
+    return 2 * pi / _oscillations.spring_period(_particles.proton.mass / 2, _spring)
 
 
 @theorem
