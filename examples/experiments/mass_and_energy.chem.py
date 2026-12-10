@@ -240,7 +240,8 @@ def two_tracks_leave_in_opposite_directions():
         return sum(a * b for a, b in zip(one[1:], other[1:], strict=True)) < 0
 
     both = [one[0] + other[0] for one, other in tracks]
-    freed = binding.energy_released([isotope(Li, 7), isotope(H, 1)], [isotope(He, 4)] * 2)
+    masses = [isotope(Li, 7), isotope(H, 1)], [isotope(He, 4)] * 2
+    freed = middle(binding.energy_released(*masses))  # The tracks used the middles too.
     return all(
         opposite(*pair) and all(7800 < track[0] < 10_000 for track in pair) for pair in tracks
     ) and all(abs((total - 500) * kev / freed - 1) < exact("1e-6") for total in both)
