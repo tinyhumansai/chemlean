@@ -23,6 +23,8 @@ not a bound. It fails where one arrangement is no longer a fair start, such as i
 are pulled apart. Lengths are in Bohr radii and energies in hartrees.
 """
 
+from itertools import permutations as _permutations
+
 from chemlean import *
 
 _correlation = use("electron_correlation")
@@ -63,6 +65,7 @@ class Clusters:
             raise ChemError("there must be active electrons, and empty orbitals for them")
         self.core, n = orbitals.core, orbitals.count
         shift = 64 - _tensors.BITS
+        self._off = (orbitals.off >> shift) + 2
         self._single = _Table((n, n), [x >> shift for row in orbitals.single for x in row])
         pairs = [k for row in orbitals.pair for k in row]
         short = [[x >> shift for x in row] for row in orbitals.push]
@@ -189,4 +192,112 @@ class Clusters:
             some = len(gaps)
             self.singles = _Table(self.singles.sizes, found[:some])
             self.doubles = _Table(self.doubles.sizes, found[some:])
-        raise ChemError(f"the equations are still off by {show(self.missed)} after {rounds} rounds")
+        raise ChemError(f"the equations are not solved after {rounds} rounds")
+
+    # --- What the amounts are worth ---
+
+    def _worth(self):
+        """The energy of the active electrons for these amounts, with a bound on the rounding.
+
+        The amounts are used exactly as they are, so only the tables of energies are off. This
+        says nothing about how far the amounts are from the right ones: see `missed`.
+        """
+        full, n, flat = range(self.full), self._single.sizes[0], self._push.entries
+        total = 2 * sum(self._single.entries[i * n + i] for i in full) * _ONE
+        for i in full:
+            for j in full:
+                both, apart = ((i * n + i) * n + j) * n + j, ((i * n + j) * n + i) * n + j
+                total += (2 * flat[both] - flat[apart]) * _ONE
+        field = self._levels.part(*self._ranges("ov"))
+        singles = _sums("ai -> ia", self.singles)
+        total += 2 * sum(map(int.__mul__, field.entries, singles.entries))
+        push = _swapped(self._push.part(*self._ranges("ovov")), "iajb", "ibja")
+        pairs = self.doubles + _sums("ai, bj -> aibj", self.singles, self.singles)
+        pairs = _sums("aibj -> iajb", pairs)
+        total += sum(map(int.__mul__, push.entries, pairs.entries))
+        # An entry of `push` counts up to three times for each two electron pairs and for each
+        # amount, and one of `field` holds three for each pair. Amounts were rounded by 2 steps.
+        reach = 2 * self.full + 3 * self.full**2
+        reach += 2 * (1 + 3 * self.full) * (sum(map(abs, singles.entries)) // _ONE + 1)
+        reach += 3 * (sum(map(abs, pairs.entries)) // _ONE + 1)
+        missing = reach * self._off + 2 * (sum(map(abs, push.entries)) // _ONE + 1)
+        return Quantity.bounded(exact(total) / _ONE**2, (0,) * 7, exact(missing) / _ONE)
+
+    def triples(self):
+        """About what three electrons gain by dodging each other at once. Not a bound.
+
+        This is the correction known as (T), in the form of Rendell, Lee, and Komornicki, Chem.
+        Phys. Lett. 178, 462 (1991).
+        """
+        o, v = range(self.full), self.empty
+        n = self._levels.sizes[0]
+        level = self._levels.entries[:: n + 1]
+        each, every = [slice(i, i + 1) for i in o], slice(None)
+
+        def cut(table, *ranges):
+            """The part of a table with some indices held fixed, which are then left out."""
+            found = table.part(*ranges)
+            kept = [len(range(m)[r]) for m, r in zip(table.sizes, ranges, strict=True)]
+            fixed = [r in each for r in ranges]
+            return _Table([m for m, x in zip(kept, fixed, strict=True) if not x], found.entries)
+
+        push = {k: self._push.part(*self._ranges(k)) for k in ("vvvo", "vooo", "vovo")}
+        t = self.doubles
+        # With i, or j and k, held fixed.
+        rise = [cut(push["vvvo"], every, every, every, i) for i in each]
+        fall = [[cut(push["vooo"], every, k, j, every) for j in each] for k in each]
+        near = [[cut(push["vovo"], every, j, every, k) for k in each] for j in each]
+        pair = [[cut(t, every, k, every, j) for j in each] for k in each]
+        some = [cut(t, every, i, every, every) for i in each]
+        alone = [cut(self.singles, every, i) for i in each]
+        high = [a + b + c for a in level[-v:] for b in level[-v:] for c in level[-v:]]
+        total = 0
+        for i, j, k in _triples(o):
+            joined = apart = _Table((v,) * 3, [0] * v**3)
+            for (p, x), (q, y), (r, z) in _permutations(zip((i, j, k), "abc", strict=True)):
+                # p takes x, and so on. One of three pushes another on to y, or is pushed back.
+                back = f"{x}{y}{z} -> abc"
+                part = _sums(f"{y}d{x}, {z}d -> {x}{y}{z}", rise[p], pair[r][q])
+                part -= _sums(f"{z}l, {x}{y}l -> {x}{y}{z}", fall[r][q], some[p])
+                joined += _sums(back, part)
+                if y < z:
+                    apart += _sums(f"{x}, {y}{z} -> abc", alone[p], near[q][r])
+            apart += joined
+            one = joined.times(4) + _sums("bca -> abc", joined) + _sums("cab -> abc", joined)
+            two = apart.times(3) - _sums("cba -> abc", apart)
+            two = two - _sums("bac -> abc", apart) - _sums("acb -> abc", apart)
+            low = level[i] + level[j] + level[k]
+            share = sum(
+                x * y // (low - top)
+                for x, y, top in zip(one.entries, two.entries, high, strict=True)
+            )
+            total += share * (1 if i == k else 6 if i < j < k else 3)
+        return exact(total) / (9 * _ONE)
+
+
+def _triples(places):
+    return [(i, j, k) for i in places for j in places[i:] for k in places[j:] if i <= j <= k]
+
+
+def _best(tried, changes):
+    """The mixture of tries whose changes cancel as well as possible."""
+    size = range(len(tried))
+    products = [[sum(map(int.__mul__, x, y)) for y in changes] for x in changes]
+    # A little more for using each, which also helps where two are alike.
+    rows = [
+        [
+            exact(products[i][j] + (products[i][i] >> 30) + 1 if i == j else products[i][j])
+            for j in size
+        ]
+        + [exact(1)]
+        for i in size
+    ]
+    for i in size:
+        rows[i] = [x / rows[i][i] for x in rows[i]]
+        for k in size:
+            if k != i:
+                rows[k] = [x - rows[k][i] * y for x, y in zip(rows[k], rows[i], strict=True)]
+    whole = sum(row[-1] for row in rows)
+    shares = _Table((len(tried),), [round(row[-1] / whole * _ONE) for row in rows])
+    table = _Table((len(tried), len(tried[0])), [x for one in tried for x in one])
+    return _sums("k, kx -> x", shares, table).entries
