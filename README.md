@@ -90,15 +90,28 @@ say. [`examples/`](https://github.com/tinyhumansai/chemlean/blob/main/examples) 
 
 ## The laws of nature
 
-[`src/lib/`](https://github.com/tinyhumansai/chemlean/blob/main/src/lib) describes the physical world in the language itself, in 72 programs:
+[`src/lib/`](https://github.com/tinyhumansai/chemlean/blob/main/src/lib) describes the physical world in the language itself, in 79 programs:
 particles, quantum mechanics, nuclei, atoms, chemistry, matter in bulk, fields, motion, and
 the cosmos. It goes down to the equations themselves:
 it differentiates a field and checks it against Maxwell's equations, or works out the curvature of
-a black hole's spacetime and finds that Einstein's equation holds exactly. Build on it with `use`:
+a black hole's spacetime and finds that Einstein's equation holds exactly. It also solves atoms and
+small molecules from their nuclei and electrons alone. Build on it with `use`:
 
 ```python
 gases = use("gases")
 volume = gases.ideal_gas_volume(quantity("1 bar"), quantity("1 mol"), quantity("273.15 K"))
+```
+
+Put two atoms of oxygen side by side, and find that their electrons prefer equal spins, which is
+why liquid oxygen sticks to a magnet:
+
+```python
+orbitals = use("molecular_orbitals")
+distance = exact("2.28")  # Bohr radii, as measured
+
+magnetic = orbitals.in_pairs(O, O, distance, unpaired=2)
+paired = orbitals.in_pairs(O, O, distance)
+assert magnetic.energy < paired.energy
 ```
 
 A plain `assert` is a unit test. Every false line is reported:

@@ -34,6 +34,7 @@ Names are unique across the library.
 | `probability` | outcomes and their chances | chances add to 1; independent chances multiply; mean and spread | always | - | defined |
 | `calculus` | functions as series around a point | slopes and areas of any formula, with guaranteed bounds | smooth functions | - | defined |
 | `matrices` | square tables of amplitudes | observables, unitary changes, eigenstates, and energy levels | a finite number of states | - | defined |
+| `variation` | a state as a mixture of chosen functions | every state has at least the lowest energy (Ritz); a search for the lowest one, whose result is computed again with bounds | the functions are not too much alike | `matrices` | defined |
 | `spacetime` | events, frames, and intervals | the interval is the same in every frame; time dilation, length contraction, and adding speeds | gravity is negligible | `curved_spacetime` | defined |
 
 ## Particles
@@ -84,8 +85,10 @@ Names are unique across the library.
 | --- | --- | --- | --- | --- | --- |
 | `hydrogen` | one electron around a nucleus, with quantum numbers n, l, and m | energy levels; the Rydberg formula; allowed transitions | one electron and at most 13 protons, ignoring fine structure | `schrodinger` | defined |
 | `fine_structure` | the small splittings of hydrogen | spin and orbit; the Lamb shift; the 21 cm line; splitting in a field | light atoms with one electron | `dirac` | defined |
-| `shells` | the electron configuration of each element | exclusion; filling order; Hund's rule | neutral atoms in their lowest state, with listed exceptions | `identical_particles` | defined |
-| `periodic_trends` | ionization energy, electronegativity, and radius | trends along periods and groups | as a tendency, with exceptions | `shells` | defined |
+| `shells` | the electron configuration of each element | exclusion; filling order; Hund's rule | neutral atoms in their lowest state, with listed exceptions | `identical_particles`, `many_electrons` | defined |
+| `periodic_trends` | ionization energy, electronegativity, and radius | trends along periods and groups | as a tendency, with exceptions | `shells`, `many_electrons` | defined |
+| `two_electrons` | helium and the hydride ion, with the distance between the two electrons | the energy from above, to a part in 100,000 for helium | a still nucleus, and electrons much slower than light | `identical_particles` | defined |
+| `many_electrons` | an orbital for each electron of an atom or ion, up to calcium, and of chromium and copper | the best energy with one orbital each (Hartree and Fock); ionization energies; Hund's rule; why 4s fills before 3d | electrons dodge each other only on average, which leaves out about 1 eV for each pair; light atoms, as electrons are slow | `schrodinger` | defined |
 
 ## Chemistry
 
@@ -93,7 +96,11 @@ Names are unique across the library.
 | --- | --- | --- | --- | --- | --- |
 | `matter` | moles, molar mass, and particles | definite proportions | the isotope mix is the usual one | `isotopes` | defined |
 | `conservation` | reactions | conservation of atoms, charge, and mass | chemical reactions; nuclear ones change atoms | `interactions` | defined |
-| `molecules` | atoms joined by bonds, with lone pairs | valence and the octet rule; shape from electron pairs; energy from bonds | main-group elements | `shells` | defined |
+| `molecules` | atoms joined by bonds, with lone pairs | valence and the octet rule; shape from electron pairs; energy from bonds | main-group elements | `shells`, `molecular_orbitals` | defined |
+| `gaussian_orbitals` | functions on several nuclei, and clouds of charge | every integral for s and p functions, with one bound on the error | s and p functions | `variation` | defined |
+| `molecular_orbitals` | molecules of H, He, Li, C, N, and O, as nuclei in places and electrons in shared orbitals | energy, shape, charges, dipole, and magnetism from nothing but the nuclei and electrons | few functions for each atom, so shapes are good and bonds too weak; nuclei stand still | `many_electrons` | defined |
+| `covalent_bonds` | two protons with one or two electrons | a proof that they bind; the length, stiffness, and depth of the bond in hydrogen; why spins must be opposite | nuclei stand still, and electrons are slow | `schrodinger` | defined |
+| `conjugation` | electrons that step along a chain or around a ring of atoms | levels of chains and rings; the 4 k + 2 rule; bond orders | flat molecules with alternating bonds; the order of levels and not their energies | `molecular_orbitals` | defined |
 | `acids` | acids, bases, and water; concentrations | pH; the ionization of water; buffers | dilute solutions | `equilibrium` | defined |
 | `kinetics` | reactions with a rate | rate laws; half-life; the Arrhenius equation | the mechanism does not change with temperature | `statistical_mechanics` | defined |
 | `equilibrium` | reversible reactions and concentrations | the reaction quotient; mass action | dilute mixtures | `thermodynamics` | defined |
@@ -178,8 +185,10 @@ These are known to science and are not in the library yet, or only in part:
 - **Quantum fields in general.** Electrodynamics has two processes at the lowest order and the
   magnetism of the electron, whose higher terms are quoted and not derived. The masses of
   hadrons are quoted too, as computing them takes a supercomputer.
-- **Many electrons.** Atoms beyond hydrogen use filling rules. There is no Hartree-Fock, no
-  density functional theory, and no bond computed from quantum mechanics.
+- **How electrons dodge each other.** Only helium, the hydride ion, and H2 count it. Other atoms
+  and molecules have one orbital for each electron, so their bonds come out too weak. There is
+  no density functional theory, no perturbation or coupled-cluster correction, and no molecule
+  with atoms heavier than oxygen. Heavy atoms would also need relativity.
 - **Nuclear forces.** The shell model and the mass formula stand in for them.
 - **Matter in bulk.** Magnets, semiconductor devices, plasma, glasses, polymers, and the quantum
   Hall effects are missing, and so is the general theory of phase transitions.
