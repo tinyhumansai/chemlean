@@ -27,7 +27,9 @@ def _need(**values):
         try:
             fine = x > 0 * x
         except (TypeError, ChemError):
-            raise ChemError(f"the {name} must be a number or a quantity above zero: {x!r}") from None
+            raise ChemError(
+                f"the {name} must be a number or a quantity above zero: {x!r}"
+            ) from None
         if not fine:
             raise ChemError(f"the {name} must be above zero: it is {x}")
 
@@ -68,7 +70,9 @@ zeta_three_halves = _zeta_three_halves()
 
 def atom_is_boson(protons, neutrons):
     """Whether an atom is a boson: it has an even number of protons, neutrons, and electrons."""
-    if not (isinstance(protons, int) and isinstance(neutrons, int) and protons >= 1 and neutrons >= 0):
+    if not (
+        isinstance(protons, int) and isinstance(neutrons, int) and protons >= 1 and neutrons >= 0
+    ):
         raise ChemError(
             f"an atom has a whole number of protons, 1 or more, and of neutrons, 0 or more: "
             f"it has {protons} and {neutrons}"
@@ -447,6 +451,11 @@ def helium_flows_below_60_metres_a_second():
 
     Fetter writes 50 m/s for the Landau speed, but his numbers give 59 m/s, as Varoquaux
     (arXiv:cond-mat/0611405) writes: 60 m/s, seen for ions at low pressure.
+
+    Fetter's numbers are measured, each to one unit of its last digit. They are taken at their
+    middle here, because the bounds of k0 alone (1.9 plus or minus 0.3) would make the speed
+    uncertain by 16%, too wide to settle a comparison with 60 m/s: so this checks the arithmetic
+    on Fetter's numbers, and the comparison with the measured 60(1) m/s is as good as they are.
     """
     spectrum = roton_spectrum(
         middle(_roton_gap),
@@ -486,4 +495,21 @@ def a_whirl_in_helium_carries_a_thousandth_of_a_square_centimetre_a_second():
         and quantized_whirls(2 * quantum, _helium, 2)
         and not quantized_whirls(quantum / 2, _helium, 1)
         and not quantized_whirls.applies(quantum / 2, _helium, exact("1/2"))
+    )
+
+
+@theorem
+def a_size_that_is_not_above_zero_is_outside_every_range_and_refused_by_the_formula():
+    """A trap of 1,000 atoms or a thousand million, a temperature below zero, a mass of zero or
+    a spectrum with nothing in it are outside the ranges, which do not raise."""
+    mass, frequency = _helium, 2 * pi * quantity("60 Hz")
+    return (
+        critical_temperature.applies(100_000_000, frequency)
+        and not critical_temperature.applies(100_000_001, frequency)
+        and not critical_temperature.applies(30_000, -frequency)
+        and not critical_temperature.applies(30_000, 0 * frequency)
+        and not trap_condensate_fraction.applies(0, 30_000, -quantity("1 nK"), quantity("1 uK"))
+        and not trap_condensate_fraction.applies(0, 30_000, quantity("1 nK"), 0 * quantity("1 uK"))
+        and not quantized_whirls.applies(0 * _constants.planck / mass, -mass, 1)
+        and quantized_whirls.applies(0 * _constants.planck / mass, mass, 1)
     )
