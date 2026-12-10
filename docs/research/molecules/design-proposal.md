@@ -107,12 +107,13 @@ methyl = molecule(C(H, H, H, unpaired=1))
 ```
 
 Stereo follows SMILES. `@` is "looking from the first neighbour, the rest go anticlockwise".
+The alanine line is our own illustration, mirroring the SMILES `N[C@@H](C)C(=O)O`.
 The first neighbour is the atom the centre is chained from. Cis and trans are properties of the
 double bond, relative to the chain neighbours on each side:
 
 ```python
 # Proposal.
-alanine_l = molecule(N(H, H) - C(H, C(H, H, H), turn="@") - C(double - O) - O - H)
+alanine_l = molecule(N(H, H) - C(H, C(H, H, H), turn="@@") - C(double - O) - O - H)
 trans_difluoroethene = molecule(F - C(H) - double.trans - C(H) - F)
 ```
 
@@ -138,8 +139,8 @@ bonds; compare formula(water) instead". If the comparison fell back to formulas,
 transitivity, and with it every `dict` and `set` of species. The language.md example
 `assert water == H * 2 + O` would become an error under this rule, and that is deliberate.
 
-**Kekulé equivalence without aromaticity.** Take the atoms that carry exactly one double bond
-(not triple bonds, not cumulated double bonds). The double bonds form a perfect matching on
+**Kekulé equivalence without aromaticity.** Take the atoms that carry exactly one double bond.
+Triple bonds and cumulated double bonds stay as fixed labels on their skeleton edges. The double bonds form a perfect matching on
 those atoms. Two perfect matchings on the same atoms differ only by alternating cycles, so they
 are Kekulé forms of each other. So two structures are equal modulo Kekulé form exactly when
 there is an isomorphism of the single-bond skeletons that preserves atom labels and the flag
@@ -157,10 +158,11 @@ exactly.
 `g` maps `around` to `g(around)`, the parity flips with the sign of the permutation needed to
 reorder them. Equality is "there is an isomorphism that preserves every parity". This avoids
 CIP rules entirely. R/S labels become a separate, derived, printable property, and CIP's
-pseudo-asymmetry cases ([rdkit#9701][rd9701]) cannot make equality wrong. Centres that turn
-out not to be stereogenic, such as a "chiral" carbon with two identical substituents, have
-parities that every isomorphism can satisfy either way. The search should detect this and
-reject the parity with a message, rather than silently drop it.
+pseudo-asymmetry cases ([rdkit#9701][rd9701]) cannot make equality wrong. Some stated centres are not
+stereogenic, such as a carbon with two identical substituents. There, an automorphism swaps
+the two identical groups and flips the parity, so `@` and `@@` give equal molecules. The
+search can find such an automorphism and reject the parity with a message, rather than
+silently drop it.
 
 ## Algorithms and their cost
 
