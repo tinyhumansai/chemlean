@@ -484,9 +484,9 @@ def clouds_push_themselves_the_most(table):
     product of what each does to itself.
     """
     push, size = table.pushes, range(len(table.pushes))
-    return all(push[i][i] >= -table.off for i in size) and all(
-        push[i][j] ** 2
-        <= (push[i][i] + table.off) * (push[j][j] + table.off) + 2 * table.off * abs(push[i][j])
+    own = [push[i][i] + table.off for i in size]
+    return all(
+        own[i] >= 0 and max(abs(push[i][j]) - table.off, 0) ** 2 <= own[i] * own[j]
         for i in size
         for j in size
     )
