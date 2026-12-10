@@ -165,7 +165,8 @@ def longest_reach(bodies, strength):
     this, or that it has too much energy for this argument.
 
     **Why it is certain.** Let q be the arrow from the axis to one of the two, c = 2 m |q x q'|
-    their spin, d the distance of the third body from each, and E the energy seen from the common centre.
+    their spin, d the distance of the third body from each, and E the energy seen from the common
+    centre.
 
     1. Gravity keeps the symmetry, and so c stays the same.
     2. The energy of the turning motion is at least c^2 / (4 m |q|^2), and the pull between the two
@@ -879,10 +880,13 @@ def bodies_in_a_calm_orbit_are_left_undecided():
 
 @theorem
 def a_run_never_gets_past_a_collision():
-    """Two bodies at rest, 1 m apart with G m = 1 each, meet after pi / 4 s. It only comes closer."""
+    """Two at rest, 1 m apart with G m = 1 each, meet after pi / 4 s, or a little later here.
+
+    The third body, 50 m away, pulls them apart by a few parts in a million.
+    """
     falling = _start((1, 0, 0, 0, 0), (1, 1, 0, 0, 0), (1, 50, 0, 0, 0))
     *_, (last, _) = follow(falling, _G, 400)
-    return quantity("0.785 s") < last < pi / 4 * quantity("1 s")
+    return quantity("0.785 s") < last < quantity("0.7855 s")
 
 
 @theorem

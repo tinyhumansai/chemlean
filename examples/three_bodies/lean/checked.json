@@ -1,0 +1,11 @@
+{
+ "lean": "leanprover/lean4:v4.37.0-rc1",
+ "files": {
+  "Together.lean": {
+   "fingerprint": "8529bfae691e2c4441cdadd83360116c1ffc6cc9e3d4429b87623ad2e5ba7fdc",
+   "theorems": [
+    "turning_energy_has_a_floor"
+   ]
+  }
+ }
+}
