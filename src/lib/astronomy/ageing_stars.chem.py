@@ -247,8 +247,8 @@ def _better(star):
         for k in range(4):
             off = states[i + 1][k] - states[i][k] - half * (here.change[k] + there.change[k])
             block.append(
-                [-(k == j) - half * here.by[k][j] for j in range(4)]
-                + [(k == j) - half * there.by[k][j] for j in range(4)]
+                [-int(k == j) - half * here.by[k][j] for j in range(4)]
+                + [int(k == j) - half * there.by[k][j] for j in range(4)]
                 + [-off]
             )
         done, left = _cleared(block, 4)
