@@ -7,6 +7,10 @@ mass, as fermions near light speed push back too little.
 
 Here each star is built shell by shell from that one push. `speed` is the momentum of the fastest
 fermion in the middle, in units of its mass times the speed of light.
+
+A star is cut into shells, and what that leaves out is not in its bounds. With 64 shells a white
+dwarf is good to a part in 100,000. A neutron star is good to one in 10,000 for speeds up to 1, to one
+in 200 up to 10, and to one in 80 at 20, all compared with 256 shells.
 """
 
 from chemlean import *
@@ -17,17 +21,14 @@ _hbar = _constants.reduced_planck
 _curved = use("curved_spacetime")
 _identical = use("identical_particles")
 _interiors = use("star_interiors")
-_isotopes = use("isotopes")
 _orbits = use("orbits")
 _particles = use("particles")
 _simulation = use("simulation")
 _stars = use("stars")
 _electron, _neutron = _particles.electron, _particles.neutron
 _solar, _sun = _stars.solar_mass, _stars.sun
-_nucleon = _isotopes.isotope(H, 1).mass
-"""The same mass per nucleon as in `stars`. Binding makes it 0.8% less in carbon."""
+_dalton = _constants.dalton
 
-_OV = "Oppenheimer and Volkoff, Phys. Rev. 55, 374 (1939), table I"
 _BOND = "Bond et al., ApJ 840, 70 (2017)"
 _ERI = "Bond, Bergeron, and Bedard, ApJ 848, 16 (2017); Mason et al. (2017)"
 _FONSECA = "Fonseca et al., ApJL 915, L12 (2021)"
@@ -60,13 +61,22 @@ def pressure(speed, mass_):
     return _push_scale(mass_) * _push_and_energy(speed)[0]
 
 
+def _speed(speed):
+    """The middle of a speed, if something can be built on it."""
+    if not speed > 0:
+        raise ChemError(f"the speed in the middle of a dead star must be above zero, not {speed}")
+    return _simulation.middle(speed)
+
+
 def white_dwarf(speed, nucleons_per_electron=2, steps=64):
     """Build a star held up by cold electrons, shell by shell, with the gravity of Newton.
 
+    `nucleons_per_electron` is as in `stars.white_dwarf_limit`.
+
     Approximate: electric forces are left out, and so is what heat remains.
     """
-    per_electron = nucleons_per_electron * _nucleon
-    speed = _simulation.middle(speed)
+    per_electron = nucleons_per_electron * _dalton
+    speed = _speed(speed)
     centre = _simulation.middle(sqrt(1 + speed**2) - 1)
 
     def dense(depth):
@@ -91,9 +101,6 @@ def neutron_star(speed, steps=64):
     push each other in no other way here. Real ones do, so this is not what real stars are like.
     """
 
-    if not speed > 0:
-        raise ChemError(f"the fastest neutron in the middle must move, and {speed} is no speed")
-
     # Outwards, the logarithm of the energy of the fastest neutron falls as clocks run faster. Equal
     # steps along it suit both the steep middle of a dense star and its surface.
     def outwards(state):
@@ -102,7 +109,7 @@ def neutron_star(speed, steps=64):
         further = -2 * (1 - 2 * square * packed) / (packed + push)
         return exact(1), further, (dense - 3 * packed) / (2 * square) * further
 
-    speed = _simulation.middle(speed)
+    speed = _speed(speed)
     depth = _simulation.middle(log(1 + speed**2) / 2)
     first = depth / steps
 
@@ -124,6 +131,8 @@ def neutron_star(speed, steps=64):
 
 def white_dwarf_of(mass_, nucleons_per_electron=2):
     """Find the cold white dwarf that has this mass."""
+    if not mass_ > 0 * _solar:
+        raise ChemError("a star needs a mass above zero")
     if not mass_ < _stars.white_dwarf_limit(nucleons_per_electron) * exact("0.99"):
         raise ChemError("cold electrons cannot hold up this much mass, or only just")
     # The search compares middle values only. The star that it returns keeps its bounds.
@@ -154,7 +163,7 @@ def _build_one_of_this_mass(mass_):
 
 def _light(mass_):
     """The star weighs less than a tenth of the Sun, so its electrons are slow."""
-    return mass_ * 10 < _solar
+    return 0 * _solar < mass_ and mass_ * 10 < _solar
 
 
 @reduction(
@@ -166,7 +175,7 @@ def _light(mass_):
 def light_white_dwarf_radius(mass_):
     """A white dwarf gets smaller as it gains mass: its radius goes as 1 / mass^(1/3)."""
     shape = _interiors.ball(exact("3/2"))
-    per_electron = 2 * _nucleon
+    per_electron = 2 * _dalton
     # Slow fermions push with this times their number per volume to the power 5/3.
     stiffness = 2 * _identical.fermi_energy(quantity("1 m^-3"), _electron.mass) / 5
     stars_per = mass_ / (4 * pi * shape.mass * per_electron) * shape.radius**3
@@ -246,14 +255,16 @@ def a_nearby_white_dwarf_has_the_size_of_cold_carbon():
 
 
 @theorem
-def sirius_b_is_4_percent_larger_than_cold_carbon():
-    """It is at 25,369 K, and its atmosphere and outer layers are not cold. The gap is real.
+def sirius_b_has_the_size_of_cold_carbon_too():
+    """It has 1.018(11) suns and 0.008098(46) of the Sun's radius, which is 0.9% over this.
 
-    The measured radius is 0.008098(46), so three errors do not close it.
+    That says little about what is left out. The doubt about its mass alone moves the radius by
+    more. It is at 25,369 K and has outer layers that are not cold, which makes it larger, and
+    electric forces make it smaller.
     """
-    found = white_dwarf_of(exact("1.018") * _solar).radius
+    low, found, high = (white_dwarf_of(exact(m) * _solar).radius for m in ("1.029", "1.018", "1.007"))
     ratio = measured("0.008098(46)", _BOND) * _sun.radius / found
-    return exact("1.02") < ratio < exact("1.06")
+    return agrees(ratio, 1) and (high - low) / found / 2 > exact("0.009")
 
 
 @theorem
@@ -267,7 +278,8 @@ def iron_gives_in_before_carbon():
 def free_neutrons_hold_what_was_found_in_1939():
     """Five cores were worked out by hand, for a parameter t from 1 to endless. Here are four.
 
-    Their masses and radii come out again to 3%.
+    Their masses and radii come out again to 3% (Oppenheimer and Volkoff, Phys. Rev. 55, 374, 1939,
+    table I).
     """
     table = {1: ("0.30", "21.1 km"), 2: ("0.60", "13.3 km"), 3: ("0.71", "9.5 km")}
     table[4] = ("0.64", "6.8 km")

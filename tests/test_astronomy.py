@@ -49,7 +49,7 @@ def test_a_white_dwarf_weighs_what_was_asked_for() -> None:
 
 def test_electrons_cannot_hold_more_than_their_limit() -> None:
     with pytest.raises(ChemError, match="cannot hold up this much mass"):
-        use("compact_stars").white_dwarf_of(exact("1.43") * solar_mass())
+        use("compact_stars").white_dwarf_of(exact("1.45") * solar_mass())
     with pytest.raises(ChemError, match="weighs less than a tenth of the Sun"):
         use("compact_stars").light_white_dwarf_radius(solar_mass())
 
@@ -135,8 +135,9 @@ def test_the_weight_of_each_electron_is_that_of_real_carbon() -> None:
 
     That made every white dwarf of carbon too small, and Sirius B seemed 4% too large.
     """
-    textbook = exact("1.456")  # 5.824 / 2^2 suns, in Shapiro and Teukolsky, equation 3.3.17.
-    assert close(use("stars").white_dwarf_limit() / solar_mass(), textbook, "0.002")
+    # 2.018236 * sqrt(3 pi) / 2 * (hbar c / G)^(3/2) / (2 u)^2, with the constants of CODATA 2022.
+    by_hand = quantity("2.8957e30 kg")
+    assert close(use("stars").white_dwarf_limit(), by_hand, "0.0001")
     found = use("compact_stars").white_dwarf_of(exact("1.018") * solar_mass()).radius
     assert close(exact("0.008098") * use("stars").sun.radius / found, 1, "0.015")
 

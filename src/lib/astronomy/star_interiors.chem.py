@@ -69,8 +69,8 @@ def ball(index):
     """The body whose pressure grows as density to the power 1 + 1 / index, with 1 in the middle.
 
     The index is a whole number or a half, from 0 up to 4.5. At 5 the body would have no surface.
-    Compared with eight times as many shells, the radius and mass are good to a part in a million
-    for an index from 1 to 3, and to one in 4000 at worst, for 9/2.
+    What cutting it into shells leaves out is not in the bounds. Compared with eight times as many
+    shells, the radius and mass are good to BALLS.
     """
     index = exact(index)
     if not (0 <= index < 5 and (2 * index).denominator == 1):
@@ -81,7 +81,8 @@ def ball(index):
             whole = depth ** int(index)
             return whole if index.denominator == 1 else whole * sqrt(depth)
 
-        _built[index] = build(dense, exact(1))
+        # Near 5 a star is nearly all outskirts, and takes more shells.
+        _built[index] = build(dense, exact(1), 128 if index <= 4 else 512)
     return _built[index]
 
 
@@ -131,18 +132,23 @@ def share_held_by_light(mass_, particle):
     return (low + high) / 2
 
 
-@law
+def _weak_pull(drop, density, mass_inside, distance):
+    """Gravity is weak: the layer is over 1000 times further out than G M / c^2."""
+    return 1000 * _gravity * mass_inside < distance * _constants.speed_of_light**2
+
+
+@law(when=_weak_pull)
 def pressure_holds_the_weight(drop, density, mass_inside, distance):
     """Going outwards, pressure drops by the weight of each layer. Otherwise the layer would move.
 
-    `drop` is the loss of pressure per distance. This is Newton's gravity, so it does not hold for
-    stars that are nearly black holes, which `compact_stars` builds.
+    `drop` is the loss of pressure per distance. This is Newton's gravity. For neutron stars, see
+    `compact_stars`.
     """
     return agrees(drop, _gravity * mass_inside * density / distance**2)
 
 
 def _add_up_the_shells(index):
-    """Build the star from 128 shells, and add up the pull on each from all that lies inside it."""
+    """Build the star shell by shell, and add up the pull on each from all that lies inside it."""
     shape = ball(index)
     return shape.bound * shape.radius / shape.mass**2
 
@@ -155,11 +161,14 @@ def _has_a_surface(index):
 @reduction(
     of=_add_up_the_shells,
     when=_has_a_surface,
-    tried=[(exact(n),) for n in ("0", "1", "3/2", "3", "4")],
+    tried=[(exact(n),) for n in ("0", "1", "3/2", "3", "4", "9/2")],
     within=exact("0.0001"),
 )
 def binding_number(index):
-    """The energy that holds a star together is this number times G M^2 / R (Betti and Ritter)."""
+    """The energy that holds a star together is this number times G M^2 / R (Betti and Ritter).
+
+    It can be proved for any index below 5. Whole and half ones are those that can be built here.
+    """
     return 3 / (5 - exact(index))
 
 
@@ -271,3 +280,13 @@ def a_star_without_fusion_would_last_24_million_years():
 @theorem
 def a_star_of_index_5_has_no_surface():
     return not binding_number.applies(exact(5)) and binding_number.applies(exact("4.5"))
+
+
+@theorem
+def a_neutron_star_needs_more_than_newton():
+    """At its surface G M / (r c^2) is about 1/6. At that of the Sun it is two in a million."""
+    layer = quantity("1 Pa/m"), quantity("1 g/cm^3")
+    law = pressure_holds_the_weight
+    return law.applies(*layer, _solar, _sun.radius) and (
+        not law.applies(*layer, exact("1.4") * _solar, quantity("12 km"))
+    )

@@ -48,6 +48,8 @@ def share_freed(inner):
 
     The distance is in units of G M / c^2. From there it falls in, and gives off nothing more.
     """
+    if not inner >= 1:
+        raise ChemError("no last orbit is closer than 1, not even at a hole that turns as fast as can be")
     return 1 - sqrt(1 - 2 / (3 * exact(inner)))
 
 
@@ -56,6 +58,8 @@ def growth_time(share):
 
     `share` of what falls towards it turns into light, and the rest falls in.
     """
+    if not 0 < share < 1:
+        raise ChemError(f"the share that turns into light is between 0 and 1, and not {share}")
     mass_ = quantity("1 kg")
     return share / (1 - share) * mass_ * _c**2 / brightest(mass_)
 
@@ -139,7 +143,8 @@ def the_hottest_place_is_just_outside_the_inner_edge():
     rises = _calculus.slope(shone, inner * exact("1.3"))
     falls = _calculus.slope(shone, inner * exact("1.4"))
     flat = _calculus.slope(shone, peak)
-    return rises > 0 * rises > falls and agrees(flat / rises, 0)
+    nothing = 0 * rises
+    return rises > nothing and falls < nothing and agrees(flat / rises, 0)
 
 
 @theorem
@@ -149,10 +154,11 @@ def a_black_hole_in_the_next_galaxy_glows_as_hot_as_this_says():
     It has a turn of about 0.3, shines at 0.27(1) of its limit, and its light has the colour of
     1.09 keV (Majumder et al., arXiv:2309.06845). Electrons in the disc make it look
     hotter than it is, by about 1.7, a factor that is quoted and not derived here (Shimura and
-    Takahara, ApJ 445, 780, 1995). With Newton's gravity for the disc, this comes to within a fifth.
+    Takahara, ApJ 445, 780, 1995). With Newton's gravity for the disc, this is 8% off, and within a
+    fifth with three times the errors of the mass and the power.
     """
-    mass_ = exact("6.98") * _solar
-    power = exact("0.27") * brightest(mass_)
+    mass_ = measured("6.98(56)", "Orosz et al., ApJ 794, 154 (2014)") * _solar
+    power = measured("0.27(1)", "Majumder et al., arXiv:2309.06845") * brightest(mass_)
     heat = _boltzmann * hottest(mass_, power, _last(mass_, "0.3"))
     seen = quantity("1.09 keV")
     return abs(exact("1.7") * heat / seen - 1) < exact("0.2")
@@ -172,7 +178,7 @@ def small_holes_shine_in_x_rays_and_large_ones_in_ultraviolet():
 
 
 @theorem
-def a_quasar_eats_a_few_suns_a_year():
+def a_quasar_eats_forty_suns_a_year():
     """One with a billion suns at its limit outshines a galaxy of 100 billion stars like ours."""
     power = brightest(10**9 * _solar)
     fed = power / (share_freed(6) * _c**2) * quantity("1 yr") / _solar
