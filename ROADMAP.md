@@ -59,8 +59,9 @@
 
 Further out, and only proposed: let Chemlean search for things that nobody has found, with creativity first and
 scale second. [The study of competitors](docs/research/competitors/README.md) says why a strict judge is what
-such searches lack, and [ranks seven ideas](docs/research/competitors/directions.md). The first would be a record of every
-candidate and its fate, then conjectures about molecules as graphs, then worlds with invented forces.
+such searches lack, and [ranks seven ideas](docs/research/competitors/directions.md). The first is done: a
+[record](docs/specs/records.md) of every guess and its fate. Next would be conjectures about molecules as
+graphs, of which there is [a small example](examples/searching_graphs.chem.py), then worlds with invented forces.
 
 Where these go next is argued from the literature in
 [`docs/research/conclusions.md`](docs/research/conclusions.md), which proposes an order and
