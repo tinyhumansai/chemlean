@@ -5,6 +5,7 @@ Quantum mechanics: amplitudes, matter waves, the Schroedinger and Dirac equation
 | Program | What it claims |
 | --- | --- |
 | [`angular_momentum`](angular_momentum.chem.py) | Angular momentum in steps: the turning algebra for spins of any size, and how two of them add. |
+| [`decoherence`](decoherence.chem.py) | Interference that fades: records in the surroundings, stripes against knowledge of the path, and a trembling phase. |
 | [`dirac`](dirac.chem.py) | The electron at any speed: the Clifford rule, the Dirac equation, antiparticles, and spin. |
 | [`geometric_phase`](geometric_phase.chem.py) | Phases that depend on the way taken: a spin led around a loop (Berry), and a charge that passes a hidden field (Aharonov and Bohm). |
 | [`identical_particles`](identical_particles.chem.py) | Fermions and bosons: exclusion, and how many particles fill each state. |
@@ -24,7 +25,7 @@ Quantum mechanics: amplitudes, matter waves, the Schroedinger and Dirac equation
 | [`spin_chains`](spin_chains.chem.py) | Small magnets solved: flips that travel, and the order that is lost in a strong field. |
 | [`superposition`](superposition.chem.py) | The central rule: amplitudes add unless something records the alternative, then chances add. |
 | [`time_evolution`](time_evolution.chem.py) | States that change in time, with a proven error: commutators as rates, the golden rule, and levels swept past each other. |
-| [`wells`](wells.chem.py) | A particle in a box, a harmonic well, or at a barrier in one dimension: energy levels and tunnelling. |
+| [`wells`](wells.chem.py) | A particle in a box, a harmonic well, or at a barrier in one dimension: energy levels, tunnelling, and levels from the area that a swing goes around. |
 
 ## How to check
 

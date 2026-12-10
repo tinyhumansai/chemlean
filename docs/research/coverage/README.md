@@ -1,21 +1,21 @@
 # Coverage: what the library says, against what is known
 
-- **Status:** Audit. Nothing here is built. What the library covers today is only in
-  [`docs/specs/world.md`](../../specs/world.md).
+- **Status:** Audit, kept up to date. Each program that it proposes leaves this page for the
+  [map of the world](../../specs/world.md) when it is built. Only the map says what the library covers.
 - **Date:** 2026-12-10
 
 ## Conclusions
 
 1. **No, it does not cover everything, and it is uneven.** The library is strong on particles,
    quantum mechanics, nuclei, relativity, and electrons in atoms and small molecules. It is weak
-   on ordinary matter: magnets, plasma, sound, turning bodies, flowing heat, surfaces, solutions,
-   catalysts, and most reactions that chemists run.
-2. **Magnetism is half covered.** Fields, the force on a moving charge, induction, and the
-   magnetism of a spin are there. Magnetic *materials* are not. Nor are coils in circuits, the
-   force that turns a compass, or the field of a current of any shape. No simulation has an
-   electric or a magnetic force in it. See [Magnetism](#magnetism).
-3. **Of 101 named laws of physics and chemistry on an outside list, 44 are covered, 12 in part, and
-   45 not at all.** See [Named laws](named-laws.md).
+   on ordinary matter: plasma, solutions, catalysts, and most reactions that chemists run.
+   Magnets, sound, turning bodies, flowing heat, and surfaces were missing too, and were the first to be built.
+2. **Magnetism was half covered, and is now mostly covered.** Fields, the force on a moving charge,
+   induction, and the magnetism of a spin were there. Magnetic materials, currents of any shape, the
+   torque on a compass, coils in circuits, and charges that a field steers were not, and have been
+   built since. Magnets that remember are still missing. See [Magnetism](#magnetism).
+3. **Of 101 named laws of physics and chemistry on an outside list, 53 are covered, 9 in part, and
+   39 not at all.** See [Named laws](named-laws.md).
 4. **"Every row is defined" must not be read as "everything is covered".** The map says so, but its
    list of what is missing left out most of the gaps found here. They are now on it.
 5. **Almost every gap is ordinary work.** The gaps in [the order below](#what-to-build-in-order)
@@ -24,7 +24,7 @@
 
 ## How this was done
 
-Every law, formula, and theorem in `src/lib/` was listed from its code: 90 programs, with 168
+Every law, formula, and theorem in `src/lib/` was listed from its code on that day: 90 programs, with 168
 laws, 14 reductions, and 769 theorems. That list was compared with three others, made by people who
 did not know of Chemlean:
 
@@ -49,10 +49,10 @@ entries. This audit asks what is missing. It did not check again that what is th
 
 | Subject | Now | What is there | What is missing |
 | --- | --- | --- | --- |
-| Motion and gravity | Part | `mechanics`, `orbits`, `oscillations`, `least_action`, `moving_bodies` | turning bodies, torque, and tops; rubbing friction; turning frames (Coriolis); driven and damped swings; chaos; tides and Lagrange points; Hamilton's equations |
-| Waves and sound | Missing | light and matter waves only | strings, sound and its speed, standing waves, beats, the Doppler shift of sound, waves on water |
-| Electricity | Part | `electrostatics`, `maxwell`, `circuits` | insulators in a field, alternating current, antennas |
-| Magnetism | Part | `magnetism`, `magnetic_moments`, `superconductivity` | see [below](#magnetism) |
+| Motion and gravity | Part | `mechanics`, `turning_bodies`, `orbits`, `oscillations`, `chaos`, `least_action`, `moving_bodies` | rubbing friction; driven and damped swings; tides and Lagrange points; Hamilton's equations |
+| Waves and sound | Part | `waves`: strings, sound and its speed, beats, the Doppler shift, waves on water | sound in solids with a measured speed, waves that spread in two or three dimensions, shock waves in front of a body |
+| Electricity | Part | `electrostatics`, `maxwell`, `circuits`, `coils` | insulators in a field, antennas |
+| Magnetism | Strong | `magnetism`, `currents`, `charges_in_fields`, `coils`, `magnetic_materials`, `lined_up_spins`, `magnetic_moments`, `superconductivity` | see [below](#magnetism) |
 | Light | Strong | `light`, `optics`, `polarization`, `lasers`, `photon_scattering` | how a prism spreads color, fibers, light that changes its own color in a crystal |
 | Relativity and gravity | Strong | `spacetime`, `relativity`, `curved_spacetime`, `einstein_equations`, `rotating_black_holes`, `gravitational_waves` | mergers, which need a supercomputer; neutron stars from inside |
 | Quantum mechanics | Strong | `schrodinger`, `dirac`, `perturbation`, `spin`, `angular_momentum`, `time_evolution`, `geometric_phase`, `path_integrals`, `many_particles` | scattering |
@@ -60,16 +60,16 @@ entries. This audit asks what is missing. It did not check again that what is th
 | Cold atoms and quantum light | Part | how bosons fill states, in `identical_particles`; single photons and an atom in a box, in `quantum_light` | condensates, cooling by lasers, superfluids |
 | Particles | Strong | `particles`, `hadrons`, `strong_force`, `weak_force`, `electroweak`, `neutrino_oscillation` | decays of the Higgs boson, quarks seen inside the proton, quantum fields in general |
 | Nuclei | Strong | `nuclides`, `binding`, `shell_model`, `decay`, `fission`, `nuclear_reactions` | the force between nucleons, nuclei that turn and ring as a whole, how radiation slows in matter, and dose |
-| Heat | Part | `thermodynamics`, `statistical_mechanics`, `gases`, `phases` | flow of heat, expansion when warm, the free energy of Helmholtz and Maxwell's relations, the third law, entropy as information |
+| Heat | Part | `thermodynamics`, `statistical_mechanics`, `gases`, `phases`, `heat_flow` | heat carried away by a moving fluid, boiling, the free energy of Helmholtz and Maxwell's relations, the third law, entropy as information |
 | Heat out of balance | Part | `diffusion`, `colliding_molecules` | mean free path, the Boltzmann equation, friction and heat flow of a gas, noise |
-| Phase transitions | Missing | boiling and melting in `phases`, and a ring of cold spins in `spin_chains` | order, critical points and their exponents, the Ising model |
-| Fluids | Part | `fluids`, `viscous_flow`, `flowing_fluid`, `blast_waves`, `moving_gas` | surfaces and drops, waves, sound, rising warm fluid, lift, flow through sand, turbulence |
-| Solids | Part | `solids`, `superconductivity` | bands from a crystal, waves of atoms, conduction, the Hall effects, semiconductor devices, bending and breaking |
+| Phase transitions | Part | `phases`, `lined_up_spins`, `spin_chains` | critical points in three dimensions, most exponents, why unlike materials share them |
+| Fluids | Part | `fluids`, `viscous_flow`, `flowing_fluid`, `surfaces`, `blast_waves`, `moving_gas` | liquids that do not wet, the flow of rising warm fluid past its onset, lift, flow through sand, turbulence |
+| Solids | Part | `solids`, `conduction`, `superconductivity` | bands from a crystal, waves of atoms, the fractional Hall effect, semiconductor devices, bending and breaking |
 | Soft matter | Missing | - | polymers, liquid crystals, gels, glasses, foams |
 | Plasma | Missing | - | shielding, plasma waves, which atoms are ionized when hot (Saha), fluids that carry current, fusion in a machine |
 | Stars and galaxies | Part | `stars`, `expansion` | layers of a star, how stars make elements, the brightest a star can be, galaxies that turn too fast, lenses of gravity |
 | The early universe | Missing | a hot glowing gas in `expansion` | the first light nuclei, the pattern of the oldest light, growth of galaxies, inflation |
-| Complex systems | Missing | - | chaos, patterns that form by themselves, networks, oscillators that fall into step |
+| Complex systems | Part | `chaos` | a pendulum that is driven, the Lorenz system, patterns that form by themselves, networks, oscillators that fall into step |
 
 PhySH also lists accelerators, energy technology, and the physics of living things, which the map
 leaves out on purpose, and physics education, which is not about nature.
@@ -87,7 +87,7 @@ leaves out on purpose, and physics education, which is not about nature.
 | Solutions | Missing | - | solubility, gas in water, vapour above a mixture, freezing and boiling points, osmosis, ions that shield one another |
 | Rates | Part | `kinetics` | rates from barriers (Eyring), reactions in steps, catalysts, enzymes, chains, reactions that swing |
 | Electrochemistry | Part | `electrochemistry` | oxidation numbers, half reactions, a table of voltages, currents and what they cost, corrosion |
-| Surfaces | Missing | - | gas that sticks to a surface (Langmuir), soaps, catalysis on metals |
+| Surfaces | Part | `surfaces`, for liquids | gas that sticks to a surface (Langmuir), soaps, catalysis on metals |
 | Light and molecules | Part | swings of two-atom molecules in `moving_nuclei` | turning molecules, swings of larger ones, Raman, color, glow, chemical shifts, light that starts reactions |
 | Ionic and metal solids | Missing | density from the unit cell in `solids` | energy of a salt crystal, alloys, phase diagrams |
 | Metal complexes | Missing | - | ligands, color and magnetism of transition metals |
@@ -113,6 +113,12 @@ chemistry beyond named, measured cases runs into that, so it needs a decision be
 | Magnetism as electricity seen while moving; the far field of a small magnet | `maxwell` |
 | The magnetism of electrons, protons, and nuclei; resonance, as in a hospital scanner | `magnetic_moments` |
 | The force on a small magnet in an uneven field | `push` in `magnetic_moments` |
+| The field of a current of any shape (Biot and Savart); the force on a wire; the torque on a loop or a compass | `currents` |
+| Charges that fields steer: circles, drifts across crossed fields, magnetic bottles | `charges_in_fields` |
+| Coils in circuits, energy in a field, transformers, alternating current, resonance | `coils` |
+| Weak magnets (Curie), magnets above their Curie point (Curie and Weiss), and matter that pushes back | `magnetic_materials` |
+| Why spins line up, and at which temperature they stop | `lined_up_spins` |
+| The sideways voltage in a conductor (Hall), and its quantum steps | `conduction` |
 | Splitting of spectral lines in a field (Zeeman) | `fine_structure` |
 | Why the electron has g = 2, and the small extra | `dirac` and `quantum_electrodynamics` |
 | Fields kept out of superconductors, flux in steps | `superconductivity` |
@@ -123,30 +129,21 @@ chemistry beyond named, measured cases runs into that, so it needs a decision be
 
 | What | Why it matters |
 | --- | --- |
-| The field of a current of any shape (Biot and Savart), such as a loop | only two ideal shapes are there, and they are not compared with pieces of current added up |
-| The force on a wire in a field, and the torque on a loop or a compass | every motor and every compass |
-| Coils in circuits, energy in a magnetic field, transformers, alternating current | half of electrical engineering |
-| Magnetic materials: weak ones (Curie), strong ones (Curie and Weiss), and those that push back | why iron sticks to a magnet |
-| Why spins line up at all, the Curie point, magnets that remember | the best understood phase transition |
-| The sideways voltage in a conductor (Hall), and its quantum steps | how charge carriers are counted |
+| Magnets that remember, and the domains inside them | every permanent magnet and every hard disk |
+| Neighbours that point in opposite ways, and the magnetism of free electrons | most magnetic crystals, and most metals |
 | Light from charges that turn (Larmor, synchrotron) | antennas, and why atoms need quantum mechanics |
 | Fluids that carry current, plasma held by fields | the Sun, auroras, fusion machines |
 
 ### Magnetic forces in a world with a clock
 
-The bodies of `moving_bodies` have a mass, a place, and a velocity, but no charge. `pushes` comes with
-gravity and springs. So nothing that moves in the library feels a magnet, and `circle_radius` is not
-held against a charge that is followed round.
+A steady field steers charges in `charges_in_fields`, whose rule `pushed_by` needed no new words. It is
+how `circle_radius` came to be held against a charge that is followed round.
 
-Two things were tried for this audit, and neither is part of the library:
-
-- **A charge in a steady field needs no new words.** A `@rule` that calls `force_on_charge` moved an
-  electron through 0.56 of a turn in a field of 1 mT. With 100 ticks of 200 ps, it came within
-  0.00002 of the exact circle, as a share of the radius and of the speed.
-- **Two moving charges cannot use `pushes`.** It gives each pair equal and opposite forces, as Newton's
-  third law says. Let one charge move towards a second one that moves across its path. The magnetic
-  force on one is zero, and on the other it is not. The fields carry the missing momentum, so a
-  simulation needs the fields too, and not only the bodies.
+Two moving charges cannot use `pushes` for their magnetic forces. It gives each pair equal and opposite
+forces, as Newton's third law says. Let one charge move towards a second one that moves across its
+path. The magnetic force on one is zero, and on the other it is not. The fields carry the missing
+momentum, so a simulation needs the fields too, and not only the bodies. `charges_in_fields` therefore
+lets charges push each other only by Coulomb's law, and only when they are slow.
 
 ## What to build, in order
 
@@ -155,28 +152,7 @@ compared with raw physics, as [ADR 0010](../../adr/0010-hold-formulas-against-ra
 As [`AGENTS.md`](../../../AGENTS.md) says, each gets its row on the map first, in the change that
 writes it.
 
-### 1. Magnetism
-
-| Program | What it would say | Check against |
-| --- | --- | --- |
-| `currents` | the field of any shape of current; the force on a wire; the torque on a loop | `field_of_wire` and `field_in_coil`, as reductions from many short pieces |
-| `charges_in_fields` | a world in which steady fields steer charges: circles, drifts, magnetic mirrors | `circle_radius`, as a reduction |
-| `coils` | inductance, energy in a field, transformers, alternating current, resonance | Faraday's law, step by step |
-| `magnetic_materials` | Curie and Curie-Weiss, materials that push back, how much a field lines up | measured susceptibilities |
-| `lined_up_spins` | the Ising model: order, the critical point, and what is left of it in a small sample | Onsager's exact point in two dimensions |
-| `conduction` | resistance from collisions (Drude), the Hall voltage, heat and charge carried together | measured Hall coefficients |
-
-### 2. The everyday world
-
-| Program | What it would say |
-| --- | --- |
-| `turning_bodies` | torque, moments of inertia, tops, rolling, turning frames |
-| `waves` | strings, sound, standing waves, beats, the Doppler shift, waves on water |
-| `heat_flow` | conduction (Fourier), cooling, rising warm air, expansion when warm |
-| `surfaces` | surface tension, drops and bubbles, rise in thin tubes |
-| `chaos` | driven swings, the double pendulum, how fast small errors grow |
-
-### 3. Chemistry in water and on surfaces
+### 1. Chemistry in water and on surfaces
 
 | Program | What it would say |
 | --- | --- |
@@ -189,7 +165,7 @@ writes it.
 | `ionic_crystals` | the energy of a salt, from adding up its ions |
 | `metal_complexes` | ligands, color, and magnetism of transition metals |
 
-### 4. Deeper into matter
+### 2. Deeper into matter
 
 | Program | What it would say |
 | --- | --- |
@@ -200,7 +176,10 @@ writes it.
 | `cold_atoms` | condensates, cooling by lasers, superfluids |
 | `radiating_charges` | light from charges that speed up, antennas, synchrotrons |
 
-### 5. The sky
+### 3. The sky
+
+Since this audit, `inside_stars` was built as `star_interiors` and `compact_stars`, and the limit of
+brightness is in `accretion`.
 
 | Program | What it would say |
 | --- | --- |
