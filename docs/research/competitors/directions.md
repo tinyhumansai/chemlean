@@ -188,7 +188,7 @@ coincidences. It is useful as the shuffled control for the others.
 1. **Propose anywhere.** Many machines and agents, with any tool and with floats. Each gets its own odd constraint.
 2. **Decide in one way.** Chemlean checks every candidate. It is slow, and it sees only what passed a quick filter.
 3. **Write to one record**, with failures, so that no one repeats them.
-4. **Try to break it.** A second group of machines gets paid only for counterexamples, so to speak.
+4. **Try to break it.** Other machines do nothing but look for counterexamples to what was accepted.
 5. **Look it up last.** Searching the literature was the [hardest part](https://math.berkeley.edu/~fengt/Erdos.pdf) for
    others. Do it for the few that survive, and name what was searched.
 
@@ -211,5 +211,5 @@ Each needs its own decision, and a new word of the language needs a row in
 
 Orbits: [Šuvakov and Dmitrašinović](https://arxiv.org/abs/1303.0181), [Li and Liao](https://arxiv.org/abs/1705.00527),
 [Li, Jing, and Liao](https://arxiv.org/abs/1709.04775), and [Chenciner and Montgomery](https://arxiv.org/abs/math/0011268).
-We read these as abstracts. Graphs: [the theorem on middle levels](https://arxiv.org/html/2502.13139v2). The three trials
-ran on 2026-12-10.
+We read these as abstracts. Graphs: [the theorem on middle levels](https://arxiv.org/html/2502.13139v2). The trials ran
+on 2026-12-10, and only the figure-eight is a Chemlean program.

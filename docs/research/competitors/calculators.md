@@ -37,8 +37,8 @@ PySCF measures
 
 **Chemlean does neither.** `Molecule` in
 [`molecular_orbitals`](../../../src/lib/chemistry/molecular_orbitals.chem.py) runs a set number of rounds and answers.
-We measured it on 2026-12-10. The molecules that the library uses settle well: their largest remainder is 0.0001.
-Others do not. For carbon monoxide with its atoms 5 bohr apart, the remainder is 0.51 after 60 rounds, and still
+We measured on 2026-12-10 how far its equation is from being met at the end. The molecules that the library uses
+settle well: the largest remainder is about 0.0001. Others do not. For carbon monoxide with its atoms 5 bohr apart, the remainder is 0.51 after 60 rounds, and still
 0.51 after 400. Two nitrogen atoms 8 bohr apart come out at −106.36 hartree, and two single atoms at −107.44, so the
 search had found a poor state. These energies are true upper bounds, but nothing warns the reader. The fix is to raise
 an error, as Psi4 does.
@@ -113,7 +113,7 @@ In order of value for a judge. Size is our guess: S is days, M is weeks.
 
 **What we leave,** with the reason:
 
-- **One tolerance for everything.** It goes against [ADR 0004](../../adr/README.md).
+- **One tolerance for everything.** It goes against [ADR 0004](../../adr/0004-bound-the-error-of-inexact-numbers.md).
 - **Tests that compare with a stored number.** They show that nothing changed, and not that it was right.
 - **Switches that turn checks off.**
 - **Contexts** in which [`==` means something else](https://github.com/hgrecco/pint/blob/072281c5f1b3d5fe30d097cbb0791be03ee24d45/pint/facets/context/objects.py#L58-L79).

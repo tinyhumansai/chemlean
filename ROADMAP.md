@@ -36,6 +36,11 @@
 - what the map lists as still missing, starting with coupled clusters for larger molecules. An
   [audit of coverage](docs/research/coverage/README.md) proposes an order, with magnetism first
 
+Further out, and only proposed: let Chemlean search for things that nobody has found, with creativity first and
+scale second. [The study of competitors](docs/research/competitors/README.md) says why a strict judge is what
+such searches lack, and [ranks seven ideas](docs/research/competitors/directions.md). The first would be a record of every
+candidate and its fate, then conjectures about molecules as graphs, then worlds with invented forces.
+
 Where these go next is argued from the literature in
 [`docs/research/conclusions.md`](docs/research/conclusions.md), which proposes an order and
 lists the decisions each step needs. Its recommendations are proposals, not commitments.
@@ -47,4 +52,5 @@ lists the decisions each step needs. Its recommendations are proposals, not comm
   invariants and deficiency — hold for every initial state and every rate constant and come
   from one finite exact computation, no kernel involved. See
   [`docs/research/reaction-networks/`](docs/research/reaction-networks/README.md).
-- predicting which reactions happen
+- predicting which reactions happen. Average bond energies get even the direction wrong at times, as
+  [an example](examples/strange_mixtures.chem.py) shows about itself
