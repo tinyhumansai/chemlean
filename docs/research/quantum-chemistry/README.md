@@ -34,7 +34,8 @@ honest account of error); [other systems](other-systems.md) (shorter accounts of
   is known only statistically from benchmarks: about 0.1 kcal/mol for W4 theory, under 1
   kcal/mol for CCSD(T)/CBS on well-behaved molecules, about 1 to 5 kcal/mol for good
   functionals (Wiggle150 MAE), 15 kcal/mol for tight binding and 27 kcal/mol for a
-  classical force field on strained conformers. Chemlean's bound type (ADR 4) fits the first kind and not the second.
+  classical force field on strained conformers. Chemlean's bound type (ADR 4) fits the
+  first kind and not the second.
 - **Learned potentials are now as accurate as the DFT they were trained on, and no more.**
   The best 2025 to 2026 models (UMA, MACE-OMol, Orb-v3) reach under 1 kcal/mol against their
   training functional on independent tests, but their error against coupled cluster has a
