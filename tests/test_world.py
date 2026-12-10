@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from chemlean import Law
+from chemlean import Law, Reduction
 from chemlean.checker import check_file
 from chemlean.library import LIBRARY
 
@@ -21,11 +21,16 @@ def table_rows(text: str) -> list[list[str]]:
     """The cells of every table row, without headings and rulers."""
     lines = [line for line in text.splitlines() if line.startswith("| ")]
     rows = [[cell.strip() for cell in line.strip("|").split("|")] for line in lines]
-    return [row for row in rows if row[0] not in {"Program", "Experiment", "Law", "---"}]
+    return [
+        row for row in rows if row[0] not in {"Program", "Experiment", "Law", "Reduction", "---"}
+    ]
 
 
-THEORIES, EXPERIMENTS, RANGES = (
-    table_rows(part) for part in re.split("## Experiments|## Ranges that are checked", MAP)
+THEORIES, EXPERIMENTS, REDUCTIONS, RANGES = (
+    table_rows(part)
+    for part in re.split(
+        "## Experiments|## Shortcuts that were compared|## Ranges that are checked", MAP
+    )
 )
 STATUS = {row[0].strip("`"): row[-1] for row in THEORIES}
 
@@ -118,3 +123,41 @@ def test_each_range_is_on_the_map_and_is_seen_to_hold_and_to_stop(
             ranges.append([f"`{law.name}`", f"`{path.name.removesuffix('.chem.py')}`", words])
             assert answers[str(path), law.name] == {True, False}, f"{path.name}: {law.name}"
     assert sorted(ranges) == sorted(RANGES)
+
+
+def first_paragraph(text: str | None) -> str:
+    return " ".join((text or "").split("\n\n")[0].split())
+
+
+def test_each_reduction_is_on_the_map_and_is_seen_to_hold_and_to_stop(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The map names the raw physics behind each formula, in the words of the code."""
+    answers = defaultdict(set)
+    applies = Reduction.applies
+
+    def watched(self: Reduction, *case: object) -> bool:
+        answer = applies(self, *case)
+        answers[self.formula.__code__.co_filename, self.name].add(answer)
+        return answer
+
+    monkeypatch.setattr(Reduction, "applies", watched)
+    found = []
+    for path in sorted(LIBRARY.rglob("*.chem.py")):
+        if "@reduction(" not in path.read_text(encoding="utf-8"):
+            continue
+        result = check_file(path)
+        assert result.ok, (path.name, result.problems)
+        for one in result.reductions:
+            found.append(
+                [
+                    f"`{one.name}`",
+                    f"`{path.name.removesuffix('.chem.py')}`",
+                    first_paragraph(one.raw.__doc__),
+                    f"{float(one.within):g}",
+                    first_paragraph(one.when.__doc__) if one.when else "Always.",
+                ]
+            )
+            if one.when:
+                assert answers[str(path), one.name] == {True, False}, f"{path.name}: {one.name}"
+    assert sorted(found) == sorted(REDUCTIONS)

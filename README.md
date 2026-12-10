@@ -91,7 +91,7 @@ say. [`examples/`](https://github.com/tinyhumansai/chemlean/blob/main/examples) 
 
 ## The laws of nature
 
-[`src/lib/`](https://github.com/tinyhumansai/chemlean/blob/main/src/lib) describes the physical world in the language itself, in 80 programs:
+[`src/lib/`](https://github.com/tinyhumansai/chemlean/blob/main/src/lib) describes the physical world in the language itself, in 82 programs:
 particles, quantum mechanics, nuclei, atoms, chemistry, matter in bulk, fields, motion, and
 the cosmos. It goes down to the equations themselves:
 it differentiates a field and checks it against Maxwell's equations, or works out the curvature of
@@ -101,6 +101,19 @@ small molecules from their nuclei and electrons alone. Build on it with `use`:
 ```python
 gases = use("gases")
 volume = gases.ideal_gas_volume(quantity("1 bar"), quantity("1 mol"), quantity("273.15 K"))
+```
+
+Its formulas are shortcuts for simulations, and it holds them against the real thing. Light bounces
+between two mirrors that are pushed, molecules collide in a box, and two stars pull on each other,
+all step by step. What comes out must match E = m c^2, the ideal gas law, and Kepler's law. From then
+on the formula answers alone, often thousands of times faster:
+
+```python
+orbits, sun = use("orbits"), use("orbits").sun
+case = quantity("3 au"), exact("0.3"), sun.pull, sun.pull  # two stars on a stretched orbit
+
+year = orbits.two_body_period(*case)  # the formula
+assert orbits.two_body_period.gap(*case) < exact("0.0001")  # compared with the simulation
 ```
 
 Put two atoms of oxygen side by side, and find that their electrons prefer equal spins, which is

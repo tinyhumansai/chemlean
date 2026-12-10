@@ -14,6 +14,8 @@
   exact derivatives from the `calculus` program
 - atoms up to calcium and small molecules solved from their electrons, which may dodge each other,
   and a proof that H2 is bound
+- formulas held against simulations of what they replace: light in a box for E = m c^2, colliding
+  molecules, orbits, pendulums, reacting molecules, electron levels, and tunnelling
 - every known nuclide and 305 particles made of quarks, from the published tables
 - twelve experiments as programs, starting with the double slit
 - molecular shapes and bond energies around one central atom; states of matter; rates and
@@ -25,6 +27,7 @@
 - phases such as `(aq)` as part of a species, and hydrates
 - simulations over time that use reaction rates
 - more experiments, each named on the map first
+- raw physics for more laws on the map, so that fewer are taken as given
 - what the map lists as still missing, starting with coupled clusters for larger molecules
 
 Where these go next is argued from the literature in
