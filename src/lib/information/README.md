@@ -1,0 +1,36 @@
+# information
+
+Quantum information: qubits, the gates and circuits that turn them, entanglement, and what no plan
+made in advance can explain. It builds on `foundations` (`matrices`) and `quantum` (`mixed_states`,
+`spin`, `superposition`).
+
+| Program | What it claims |
+| --- | --- |
+| [`entanglement`](entanglement.chem.py) | When a whole is known and its parts are not: shared bits, noisy pairs, cats, and swapping. |
+| [`nonlocality`](nonlocality.chem.py) | The quantum limit on correlations, two proofs that answers are not waiting to be found, and why no message gets through. |
+| [`qubits`](qubits.chem.py) | Systems with two states: gates, circuits and how to undo them, and measuring some of the qubits. |
+
+## Writing a circuit
+
+```python
+from chemlean import *
+
+q = use("qubits")
+pair = q.run(q.start(2), q.hadamard(0), q.controlled_not(0, 1))
+
+assert q.chances(pair) == {(0, 0): 1 / 2, (1, 1): 1 / 2}
+print(sample(q.chances(pair), 5, seed=1))  # five times, what both qubits show
+```
+
+A state is a dictionary from each outcome to its amplitude, and lists only those that can happen.
+All gates are exact, so the chances above are equal to a half, and not only close to it. `turned`
+takes a share of a whole turn. A state may have at most 4096 outcomes, which 12 qubits can fill.
+
+## How to check
+
+```sh
+uv run chemlean src/lib/information
+```
+
+Library programs print nothing and have no `@main`. They are used by other programs with
+`use("name")`, not run.
