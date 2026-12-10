@@ -294,9 +294,11 @@ def _yes_or_no(name: str, answer: object) -> bool:
 def law(test: Callable[..., bool], /) -> Law:
     """Used bare, `@law` turns a test function into a `Law` with no range."""
 
+
 @overload
 def law(*, when: Callable[..., bool]) -> Callable[[Callable[..., bool]], Law]:
     """Used as `@law(when=...)`, gives the range in which the law holds."""
+
 
 def law(
     test: Callable[..., bool] | None = None, /, *, when: Callable[..., bool] | None = None
