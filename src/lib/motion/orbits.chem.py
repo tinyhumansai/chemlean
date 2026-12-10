@@ -32,6 +32,9 @@ venus_orbit = _path("orbit of Venus", "0.72333566 au", "0.00677672")
 earth_orbit = _path("orbit of Earth", "1.00000261 au", "0.01671123")
 mars_orbit = _path("orbit of Mars", "1.52371034 au", "0.09339410")
 jupiter_orbit = _path("orbit of Jupiter", "5.20288700 au", "0.04838624")
+saturn_orbit = _path("orbit of Saturn", "9.53667594 au", "0.05386179")
+uranus_orbit = _path("orbit of Uranus", "19.18916464 au", "0.04725744")
+neptune_orbit = _path("orbit of Neptune", "30.06992276 au", "0.00859048")
 
 
 def _weak(pull, distance):
