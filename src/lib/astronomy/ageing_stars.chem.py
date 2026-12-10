@@ -372,11 +372,10 @@ def new_star(suns, hydrogen=None, layers=60):
     key = suns, middle(hydrogen * exact(1)), layers
     if key not in _new:
         shares = _masses(layers)
-        boils = suns < exact("1.3")
-        start = suns if boils else exact("1.5")
+        start = min(suns, exact("1.2"))
         star = _Star(
             start,
-            boiling if boils else None,
+            boiling,
             [share * start for share in shares],
             [hydrogen] * layers,
             _first_guess(start, shares),
@@ -384,13 +383,16 @@ def new_star(suns, hydrogen=None, layers=60):
         ).settled()
         # Heavier stars are grown from lighter ones, as a guess far off finds nothing.
         while star.suns < suns:
-            star = _grown(star, min(suns, star.suns * exact("1.4")))
+            star = _grown(star, min(suns, star.suns * exact("1.3")))
         _new[key] = star
     return _new[key]
 
 
 def _grown(star, suns):
-    """The same star with more mass. It starts from how such stars usually compare."""
+    """The same star with more mass, and a skin that light gets through.
+
+    The search starts from how such stars usually compare.
+    """
     more = suns / star.suns
     step = middle(log(more))
     states = [
@@ -406,7 +408,7 @@ def _grown(star, suns):
         for away, push, heat, power in star.states
     ]
     inside = [x * more for x in star.inside]
-    return _Star(suns, star.boiling, inside, star.hydrogen, states, star.age).settled()
+    return _Star(suns, None, inside, star.hydrogen, states, star.age).settled()
 
 
 def _stirred(hydrogen, layers, inside):
