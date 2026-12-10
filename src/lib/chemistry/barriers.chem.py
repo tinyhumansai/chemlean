@@ -347,7 +347,8 @@ _k_e_oh = measured("3.0(1)e10 L/mol/s", _BUXTON)
 def hydroxyl_radicals_react_at_the_diffusion_limit_and_ten_times_that_is_refused():
     """For two hydroxyls, the rate of loss, 2k, is 1.1e10 and the rate of meeting 1.5e10.
 
-    That is 28% short of the limit; the bounds cannot tell it from the limit itself.
+    That is 28% short of the limit (the sizes are of the middles of the bounds, which are wide:
+    the bounds cannot tell it from the limit itself).
     """
     both = (_d_oh, _d_oh, _r_oh, _r_oh)
     limit = meeting_rate(*both)
@@ -355,7 +356,7 @@ def hydroxyl_radicals_react_at_the_diffusion_limit_and_ten_times_that_is_refused
         diffusion_limit(_k_oh_oh, *both, 0, 0)
         and not diffusion_limit(10 * _k_oh_oh, *both, 0, 0)
         and not diffusion_limit(_k_oh_oh / 10, *both, 0, 0)
-        and agrees(limit, quantity("1.53e10 L/mol/s"))
+        and quantity("1.5e10 L/mol/s") < _simulation.middle(limit) < quantity("1.56e10 L/mol/s")
     )
 
 
@@ -371,7 +372,9 @@ def a_hydrated_electron_finds_a_hydroxyl_as_fast_as_diffusion_allows():
     args = (_d_e, _d_oh, _r_e, _r_oh)
     return (
         diffusion_limit(_k_e_oh, *args, -1, 0)
-        and agrees(meeting_rate(*args), quantity("2.82e10 L/mol/s"))
+        and quantity("2.8e10 L/mol/s")
+        < _simulation.middle(meeting_rate(*args))
+        < quantity("2.85e10 L/mol/s")
         and not diffusion_limit(4 * _k_e_oh, *args, -1, 0)
         and not diffusion_limit(_k_e_oh / 4, *args, -1, 0)
         and not diffusion_limit.applies(_k_e_oh, *args, -1, 1)
