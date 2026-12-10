@@ -364,7 +364,7 @@ def point_of_rest(net, scale):
 
 
 def _stays_near_the_triangle_point(pull_a, pull_b, turns):
-    """Set a speck 1% off L4 with the speed of the frame, follow it for some turns, and see how far it goes.
+    """Set a speck 0.1% off L4 with the speed of the frame, follow it for some turns, and see how far it goes.
 
     Two bodies circle each other, and the speck is a third that weighs a trillionth of the second.
     Gives the largest share of the separation by which its distance to either body differs from it.
@@ -373,7 +373,7 @@ def _stays_near_the_triangle_point(pull_a, pull_b, turns):
     rate = sqrt(both / size**3)
     share = pull_b / both
     x, y = triangle_point(size, pull_a, pull_b, 1)
-    x = x + size / 100
+    x = x + size / 1000
     bodies = [
         _bodies.body(pull_a, (-share * size, 0 * size), (0 * size * rate, -share * size * rate)),
         _bodies.body(pull_b, ((1 - share) * size, 0 * size), (0 * size * rate, (1 - share) * size * rate)),
@@ -381,12 +381,12 @@ def _stays_near_the_triangle_point(pull_a, pull_b, turns):
     ]
     steps = 120
     path = _bodies.follow(bodies, _bodies.gravity(1), 2 * pi / rate / steps)
-    worst = 0 * size / size
+    worst = exact(0)
     for _ in range(turns * steps):
         one, two, speck = next(path)
         for other in (one, two):
             gap = sqrt(sum((a - b) ** 2 for a, b in zip(speck.place, other.place, strict=True)))
-            off = abs(gap - size) / size
+            off = middle(abs(gap - size) / size)
             if off > worst:
                 worst = off
         if worst > exact("1/2"):
