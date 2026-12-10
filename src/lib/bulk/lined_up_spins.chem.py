@@ -76,7 +76,7 @@ def _order(s):
 
 
 def magnetization(u):
-    """The share of spins that agree in an endless sheet below Tc (Yang): (1 - sinh(2K)^-4)^(1/8)."""
+    """The order of an endless sheet below Tc (Yang): (1 - sinh(2K)^-4)^(1/8)."""
     return _order(_sinh_2k(u))
 
 
@@ -175,7 +175,7 @@ _RING = [sum(_AROUND[k][0][0] + _AROUND[k][1][0] for k in [n] if k in _AROUND) f
 
 
 def not_too_cold(u, distance):
-    """The ring's far side is hidden: the spacing is under 3 and tanh(K) to the 8th is under 1/100."""
+    """The spacing is at most 3 and tanh(K) to the 8th is under 1/100, so the ring's far side hides."""
     return distance <= 3 and _tanh_k(u) ** 8 < exact("1/100")
 
 
@@ -256,14 +256,13 @@ def sheet_order(u):
 
 _J = quantity("10 meV")
 _TC = critical_temperature(_J)
-_pairs = {"alike": (-_J, 2), "unlike": (_J, 2)}
 
 
 @theorem
 def a_pair_of_spins_follows_the_boltzmann_distribution():
     """Two spins are unlike u times as often as alike, as `statistical_mechanics` says."""
     temperature = quantity("100 K")
-    chances = _statistical.populations(_pairs, temperature)
+    chances = _statistical.populations({"alike": (-_J, 2), "unlike": (_J, 2)}, temperature)
     return _statistical.boltzmann_distribution(
         chances["unlike"] / 2, chances["alike"] / 2, 2 * _J, temperature
     ) and agrees(chances["unlike"] / chances["alike"], bond_ratio(_J, temperature))
@@ -360,7 +359,7 @@ def _slope(order, neighbours):
 
 @theorem
 def mean_field_puts_the_critical_point_far_too_high_and_finds_order_that_is_not_there():
-    """For z = 4 it says 1.76 times Onsager's Tc. At that Tc it still has over 90% of spins agree."""
+    """For z = 4 it says 1.76 times Onsager's Tc, where it still has over 90% agree."""
     return (
         exact("1.7") < 4 * _J / _k / _TC < exact("1.8")
         and mean_field_temperature(exact("0.9"), _J, 4) > _TC
@@ -388,26 +387,17 @@ def mean_field_finds_order_in_a_chain_that_has_none():
     ) < exact("0.01")
 
 
-_EXPONENTS = ("alpha", "beta", "gamma", "delta", "nu", "eta")
-_TWO_D = dict(zip(_EXPONENTS, map(exact, ("0", "1/8", "7/4", "15", "1", "1/4")), strict=True))
-_MEAN_FIELD = dict(zip(_EXPONENTS, map(exact, ("0", "1/2", "1", "3", "1/2", "0")), strict=True))
-_THREE_D = dict(
-    zip(
-        _EXPONENTS,
-        (
-            measured(v, _EXPONENT_TABLE)
-            for v in (
-                "0.11008708(35)",
-                "0.32641871(75)",
-                "1.23707551(26)",
-                "4.78984254(27)",
-                "0.62997097(12)",
-                "0.036297612(48)",
-            )
-        ),
+_NAMES = "alpha beta gamma delta nu eta".split()
+_TWO_D = dict(zip(_NAMES, map(exact, "0 1/8 7/4 15 1 1/4".split()), strict=True))
+_MEAN_FIELD = dict(zip(_NAMES, map(exact, "0 1/2 1 3 1/2 0".split()), strict=True))
+_THREE_D = {
+    name: measured(value, _EXPONENT_TABLE)
+    for name, value in zip(
+        _NAMES,
+        "0.11008708(35) 0.32641871(75) 1.23707551(26) 4.78984254(27) 0.62997097(12) 0.036297612(48)".split(),
         strict=True,
     )
-)
+}
 _RB2COF4 = measured("0.119(8)", _MAGNETS)
 _K2COF4 = measured("0.123(8)", _MAGNETS)
 
@@ -438,7 +428,7 @@ def the_exponents_obey_the_scaling_relations_in_the_right_dimension_only():
 
 @theorem
 def the_exponent_of_the_formulas_is_what_real_flat_magnets_show():
-    """Yang's order grows with the power 1/8 and mean field's with 1/2. Layered magnets give 0.12."""
+    """Yang's order grows as the power 1/8, mean field's as 1/2. Layered magnets give 0.12."""
     near = exact("1e-9")
     sheet = log(_order(1 + 256 * near) / _order(1 + near)) / log(256)
     mean = log(2) / log(_slope(exact("1/100"), 4) / _slope(exact("1/200"), 4))
