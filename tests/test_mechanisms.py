@@ -13,10 +13,13 @@ from chemlean import (
     H,
     I,
     Mechanism,
+    Mg,
     N,
     O,
     Reaction,
+    Sc,
     Species,
+    Ti,
     acetic_acid,
     anticlockwise,
     arrow,
@@ -37,6 +40,7 @@ from chemlean import (
     triple,
     water,
 )
+from chemlean.chemistry import Structure
 
 METHYL, ETHYL = C(H * 3), C(H * 2) - C(H * 3)
 HYDROXIDE, BROMIDE, PROTON = ion(O(H, charge=-1)), ion(Br, -1), ion(H, 1)
@@ -376,5 +380,17 @@ def test_a_mechanism_says_when_its_sites_are_missing_or_no_sites() -> None:
 def test_an_arrow_from_a_bond_that_is_not_there_is_refused_at_once() -> None:
     """It was taken, and then found nothing in any molecule."""
     a, b = site(C), site(Br)
-    with pytest.raises(ChemError, match="leave -2 electrons in the bond between C and Br"):
+    with pytest.raises(ChemError, match="leaves -2 electrons in the bond between C and Br"):
         mechanism((a, b), arrow(a - b, b))
+
+
+def test_a_metal_drawn_with_no_lone_electron_cannot_give_one() -> None:
+    """It was left with -1 unpaired electrons."""
+    iron, oxygen = site(Fe, charge=2), site(O, unpaired=1)
+    share = mechanism(
+        (iron, oxygen),
+        arrow(iron, iron - oxygen, electrons=1),
+        arrow(oxygen, iron - oxygen, electrons=1),
+    )
+    with pytest.raises(ChemError, match="Fe has no unpaired electron"):
+        share(ion(Fe, 2), molecule(O(H, unpaired=1)))
