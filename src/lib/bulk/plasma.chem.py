@@ -20,6 +20,10 @@ _electromagnetism, _statistical = use("electromagnetism"), use("statistical_mech
 
 _NRL = "NRL Plasma Formulary, as tabulated in UWFDM-1268, https://fti.neep.wisc.edu/fti.neep.wisc.edu/pdf/fdm1268.pdf"
 _PLANCK = "Planck 2018 results VI, table 2, https://arxiv.org/abs/1807.06209"
+_BOSCH_HALE = (
+    "Bosch-Hale fit of D-T reactivity, coefficients in Table 5 of UWFDM-1268 "
+    "(https://fti.neep.wisc.edu/fti.neep.wisc.edu/pdf/fdm1268.pdf), evaluated by hand at 28 keV"
+)
 _JET = "Keilhacker et al., JET-P(98)36, https://scipub.euro-fusion.org/wp-content/uploads/2014/11/JETP98036.pdf"
 
 
@@ -573,11 +577,18 @@ def jet_made_less_than_a_third_of_what_ignition_needs():
 
     JET's pulse 42976 had 8.7e20 (the paper, with a confinement time of 0.94 s that allows for
     the plasma still heating up; Wurzel and Hsu's Table VI gives 4.7e20 for it, with 0.51 s). At
-    28 keV the table has 4.2e-22 to 8.7e-22 m^3/s; the larger is generous to JET, and the need
-    is above 3e21, so JET reached less than a third. Its electrons were at half the ion
-    temperature, which the one-temperature sum does not allow for.
+    28 keV the NRL table has no row: its 20 keV row is 4.2e-22 m^3/s and its 50 keV row 8.7e-22,
+    the larger being generous to JET. The Bosch and Hale fit (the coefficients of Table 5 in the
+    same report, which are printed with three digits and give 4.33e-22 at 20 keV, where NRL has
+    4.2e-22) gives 6.3e-22 at 28 keV, which is used. The need is then 4.2e21 and JET reached a
+    fifth of it; with the generous 8.7e-22 it is 3.0e21 and JET reached under a third. Its
+    electrons were at half the ion temperature, which the one-temperature sum does not allow for.
     """
-    unit, reactivity = quantity("1 keV s m^-3"), quantity("8.7e-22 m^3/s")
+    unit = quantity("1 keV s m^-3")
+    generous = quantity("8.7e-22 m^3/s")
+    # The fit evaluated at 28 keV is 6.28e-22. The coefficients have 3 digits and the report gives
+    # no error, so one unit in the last digit of the result is assumed.
+    reactivity = middle(measured("6.3(1)e-22 m^3/s", _BOSCH_HALE))
     density, temperature = middle(_JET_FUEL), middle(_JET_ION_TEMPERATURE)
     time = middle(_JET_CONFINEMENT)
 
