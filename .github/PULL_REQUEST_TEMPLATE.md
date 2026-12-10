@@ -14,10 +14,11 @@
 
 Commands actually run, with their outcome:
 
-- [ ] `cargo fmt --all -- --check`
-- [ ] `cargo clippy --all-targets --all-features -- -D warnings`
-- [ ] `cargo build --all-targets --all-features`
-- [ ] `cargo test --all-features`
+- [ ] `uv run ruff format --check .`
+- [ ] `uv run ruff check .`
+- [ ] `uv run mypy`
+- [ ] `uv run pytest --cov=chemlean`
+- [ ] `uv run chemlean examples`
 
 ## Tests
 
@@ -30,5 +31,5 @@ Commands actually run, with their outcome:
 ## Checklist
 
 - [ ] The change is focused on one logical change
-- [ ] No new `#[allow(...)]`, `#[ignore]`, or relaxed lints
+- [ ] No skipped tests, new ignores, or relaxed lints
 - [ ] No secrets, tokens, or `.env` contents in the diff or the description

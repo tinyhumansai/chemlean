@@ -1,26 +1,20 @@
 # Roadmap
 
-Replace this file with the real plan for the crate generated from this
-template, or delete it if the project does not need a public roadmap.
+## Works today
 
-Keep it short and honest: what exists, what is next, and what is deliberately
-out of scope. A roadmap that lists everything is a roadmap nobody trusts.
-
-## Shipped
-
-- module layout, crate-wide error type, and the public re-export surface
-- lint configuration in `[lints]`, enforced identically locally and in CI
-- CI: format, clippy, build, test, per-file coverage, rustdoc, MSRV, and
-  supply-chain checks
-- a manual release workflow that versions, tags, publishes to crates.io, and
-  creates a GitHub release with crate and TinyBus runtime/module assets
+- formulas, ions, and electrons; exact molar masses; atom and charge counts
+- reactions checked for balance, and a solver that finds coefficients
+- stoichiometric simulation
+- theorems checked by exact computation
 
 ## Next
 
-- the first real feature area, replacing the placeholder `greeting` module
-- module-level `README.md` and `docs/spec/` entries as modules grow
+- molecular structure: atoms, bonds, and valence checks (species are only formulas now)
+- phases such as `(aq)`, hydrates, isotopes, and `[ ]` in formulas
+- one program importing another
+- rates, equilibria, and energies
 
-## Out Of Scope
+## Out of scope for now
 
-- anything that cannot be tested deterministically
-- convenience wrappers that hide the crate's error taxonomy from callers
+- proving statements for all reactions or all step counts, which needs a proof kernel
+- predicting which reactions happen

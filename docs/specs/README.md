@@ -16,8 +16,4 @@ should contain:
 6. **Acceptance criteria** — externally observable pass/fail conditions.
 7. **Open questions** — unresolved decisions that block acceptance.
 
-After the specification is accepted, create a linked implementation plan in
-[`../plans/`](../plans/README.md). Keep code snippets small enough to clarify
-the contract; production code still belongs under `src/`.
-
-See [`example-retry-policy.md`](example-retry-policy.md) for a complete sample.
+See [`language.md`](language.md) for the specification of the language.

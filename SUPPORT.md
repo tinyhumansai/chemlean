@@ -12,12 +12,11 @@
 
 ## Before Opening An Issue
 
-Search existing issues first, then check the API documentation
-(`cargo doc --open`) and the notes in [`docs/`](docs/README.md).
+Search existing issues first, then check the
+[language reference](docs/specs/language.md).
 
-A good report includes the crate version or commit, the output of
-`rustc --version`, a minimal reproduction, the expected and actual behavior, and
-the commands you ran.
+A good report includes the commit, the output of `python --version`, a minimal
+`.chem.py` program, and the expected and actual behavior.
 
 ## Response Expectations
 

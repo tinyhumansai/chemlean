@@ -2,16 +2,10 @@
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
   "permissions": {
     "allow": [
-      "Bash(cargo fmt:*)",
-      "Bash(cargo clippy:*)",
-      "Bash(cargo build:*)",
-      "Bash(cargo check:*)",
-      "Bash(cargo test:*)",
-      "Bash(cargo doc:*)",
-      "Bash(cargo run:*)",
-      "Bash(cargo tree:*)",
-      "Bash(cargo metadata:*)",
-      "Bash(cargo deny check:*)",
+      "Bash(uv sync:*)",
+      "Bash(uv run ruff:*)",
+      "Bash(uv run mypy:*)",
+      "Bash(uv run pytest:*)",
       "Bash(git status:*)",
       "Bash(git diff:*)",
       "Bash(git log:*)",
@@ -25,7 +19,7 @@
     "deny": [
       "Read(./.env)",
       "Read(./.env.local)",
-      "Bash(cargo publish:*)",
+      "Bash(uv publish:*)",
       "Bash(git push --force:*)"
     ]
   }

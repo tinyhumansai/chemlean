@@ -11,10 +11,10 @@ body:
     validations:
       required: true
   - type: input
-    id: rust
+    id: python
     attributes:
-      label: Rust toolchain
-      placeholder: "rustc --version"
+      label: Python version
+      placeholder: "python --version"
     validations:
       required: true
   - type: textarea
