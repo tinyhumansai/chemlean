@@ -706,8 +706,8 @@ def _steady(light, take, give, end_atom, end_alkyl, loss, alkane, halogen, time)
     return (
         take * alkane * atoms >= 10 * light
         and time >= 40 * settled
-        and 20 * made <= min(alkane, halogen)
-        and 50 * loss * radicals <= by_pairs
+        and 40 * made <= min(alkane, halogen)
+        and 100 * loss * radicals <= by_pairs
     )
 
 
