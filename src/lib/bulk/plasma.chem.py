@@ -286,6 +286,12 @@ def alfven_speed(field, mass_density):
 
 def _field_does_not_slip(before, after, reynolds):
     """The field takes 100 times longer to seep through the matter than the matter to move."""
+    for name, case in (("before", before), ("after", after)):
+        if not isinstance(case, tuple | list) or len(case) != 2:
+            raise ChemError(f"the {name} must be a pair of the field and the density: {case!r}")
+        _in("T", field=case[0])
+        _in("kg m^-3", density=case[1])
+    _in(None, reynolds=reynolds)
     return _above_zero(before[1], after[1]) and reynolds >= 100
 
 
