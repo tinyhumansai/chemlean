@@ -151,7 +151,7 @@ def freezing_drop(solvent, molality):
     The constant is R T^2 M / (heat of fusion), so it needs only the solvent. Approximate: the
     counted answer is lower by about 1% in the first 1% of solute, and by a tenth at 12%.
     """
-    return freezing_constant(solvent) * molality.to("mol/kg")
+    return freezing_constant(solvent) * molality
 
 
 def _counted_osmotic_pressure(concentration, temperature):
@@ -287,16 +287,7 @@ def activity_coefficient(ionic_strength, z_plus, z_minus):
     kappa^2 = 8 pi (Bjerrum length) N_A (density) (ionic strength). The cloud lowers the ion's
     energy by (charge product) (Bjerrum length) kappa / 2, in units of kT.
     """
-    kappa = sqrt(
-        8
-        * pi
-        * _bjerrum_length()
-        * _constants.avogadro
-        * _WATER_DENSITY
-        * ionic_strength.to("mol/kg")
-        * quantity("1 mol/kg")
-        / quantity("1 mol/kg")
-    )
+    kappa = sqrt(8 * pi * _bjerrum_length() * _constants.avogadro * _WATER_DENSITY * ionic_strength)
     return exp(-abs(z_plus * z_minus) * _bjerrum_length() * kappa / 2)
 
 
