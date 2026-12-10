@@ -366,9 +366,9 @@ def saha_makes_atoms_too_early_by_about_a_fifth():
 def light_let_go_when_distances_were_1090_times_smaller_has_cooled_to_2972_kelvin():
     """The redshift at last scattering is 1089.92; the temperature then was 2972 K."""
     size = 1 / (1 + last_scattering)
-    return agrees(_expansion.redshift(size), last_scattering) and abs(
-        _expansion.temperature_at(size) - quantity("2972 K")
-    ) < quantity("3 K")
+    return agrees(_expansion.redshift(size), last_scattering) and agrees(
+        _expansion.temperature_at(size), quantity("2972 K")
+    )
 
 
 @theorem

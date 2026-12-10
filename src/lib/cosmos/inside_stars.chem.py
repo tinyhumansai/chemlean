@@ -330,7 +330,7 @@ _RILEY = "Riley et al. 2021, ApJL 918 L27"
 _FONSECA = "Fonseca et al. 2021, ApJL 915 L12"
 _KUULKERS = "Kuulkers et al. 2003, A&A 399, 663"
 _core_density = quantity("152.7 g/cm^3")
-_core_pressure = quantity("2.342e17 erg/cm^3")  # BP 2001; 1 erg/cm^3 is 0.1 Pa
+_core_pressure = quantity("2.342e16 Pa")  # BP 2001 give 2.342e17 erg/cm^3; 1 erg/cm^3 is 0.1 Pa
 _tiny = exact("0.00001")
 
 
