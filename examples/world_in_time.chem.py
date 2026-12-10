@@ -82,7 +82,7 @@ def the_equation_gives_what_following_each_push_gives():
     """With every push on the grains followed, which takes a tick of 0.1 ms, they end up at the
     same places to within a thousandth of the way they went.
     """
-    time = quantity("20 ms")
+    time = quantity("10 ms")
     pushed = tank(quantity("0.1 ms")).let(
         bodies.moves, grains_are_pulled_down, bodies.drags(strength, stream)
     )

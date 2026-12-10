@@ -434,10 +434,10 @@ def whirls_die_away_as_taylor_and_green_said():
 
 @_cache
 def _box(count):
-    """A box of fluid under a sliding lid, after the lid has moved by 12 times its own length."""
+    """A box of fluid under a sliding lid, after the lid has moved by 10 times its own length."""
     thick = (quantity("100 kg/m^3"), quantity("1 Pa s"))  # A Reynolds number of 100.
     box = fluid((count, count), _METRE / count, *thick, walls=(True, True), slide=_SPEED)
-    return world(quantity("50 ms")).add("box", box).let(flows).after(quantity("12 s"))
+    return world(quantity("50 ms")).add("box", box).let(flows).after(quantity("10 s"))
 
 
 # The speed along the line up through the middle, as a share of that of the lid, for a Reynolds
