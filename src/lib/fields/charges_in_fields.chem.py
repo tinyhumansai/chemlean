@@ -198,31 +198,44 @@ def cyclotron_law(period, mass_, charge_, field, speed):
     return agrees(period, cyclotron_period(mass_, charge_, field, speed))
 
 
-def _drift_by_following(mass_, charge_, electric, field):
-    """Start a charge at rest in crossed fields and follow it one turn. Give its mean speed."""
-    time, along = _turn(mass_, charge_, electric, field, _rest)
+def _drift_by_following(mass_, charge_, electric, field, start):
+    """Start a charge in crossed fields, moving at `start` along x, and follow it one turn.
+
+    Give its mean speed along x over the turn. At rest it goes round a cycloid; at another speed
+    it goes round a curtate or a prolate one. The mean over a turn is a fixed point of the push
+    (the electric and magnetic pushes cancel at that speed, so a charge moving at it keeps on), and
+    any steps of any size give it. So this checks the sign and size of the pushes the world gives,
+    and not the stepping; the period and the depth of the cycloid check that.
+    """
+    time, along = _turn(mass_, charge_, electric, field, start)
     return along / time
 
 
-def _slow_drift(mass_, charge_, electric, field):
-    """The drift speed E / B is below a tenth of the speed of light."""
-    return slow(electric / field)
+def _slow_drift(mass_, charge_, electric, field, start):
+    """The charge, which goes at most twice E / B faster than the start, is slower than a tenth
+    of the speed of light."""
+    return slow(2 * electric / field + abs(start))
 
 
 @reduction(
     of=_drift_by_following,
     when=_slow_drift,
     tried=[
-        (_electron, -_e, quantity("1 V/m"), quantity("1 mT")),
-        (_proton, _e, quantity("1e3 V/m"), quantity("1 T")),
-        (4 * _proton, 2 * _e, quantity("1e5 V/m"), quantity("0.1 T")),
+        (_electron, -_e, quantity("1 V/m"), quantity("1 mT"), quantity("0 m/s")),
+        (_proton, _e, quantity("1e3 V/m"), quantity("1 T"), quantity("3e3 m/s")),
+        (4 * _proton, 2 * _e, quantity("1e5 V/m"), quantity("0.1 T"), quantity("-2e6 m/s")),
+        (_proton, _e, quantity("1.4e7 V/m"), quantity("1 T"), quantity("0 m/s")),
+        (_electron, -_e, quantity("1e4 V/m"), quantity("0.1 T"), quantity("5e5 m/s")),
     ],
     within=exact("1e-4"),
 )
-def drift_speed(mass_, charge_, electric, field):
-    """Crossed fields carry any charge sideways at E / B, whatever its mass and charge.
+def drift_speed(mass_, charge_, electric, field, start):
+    """Crossed fields carry any charge sideways at E / B, whatever its mass, charge, and start.
 
-    Approximate: it is 0.5% off at a tenth of the speed of light, and more beyond it.
+    The start is the speed along x at which it is let go, which is not E / B. The range is that of
+    the Newtonian raw run. In nature the drift stays E / B up to the speed of light, as the
+    push on a charge going at E / B is nothing at any speed, but the charge itself, in a turn
+    round it, goes faster than that and is not followed by Newton's second law.
     """
     return electric / field
 
@@ -236,7 +249,11 @@ def _crossed_and_slow(drift, electric, magnetic):
 
 @law(when=_crossed_and_slow)
 def drift_law(drift, electric, magnetic):
-    """Crossed fields carry a charge at E x B / B^2, the same way for every charge and mass."""
+    """Crossed fields carry a charge at E x B / B^2, the same way for every charge and mass.
+
+    In nature this holds for any E under cB. The range stops at a tenth of the speed of light, as
+    far as the Newtonian run that follows charges here goes.
+    """
     by, size = _magnetism.cross(electric, magnetic), sum(b**2 for b in magnetic)
     return all(agrees(d, x / size) for d, x in zip(drift, by, strict=True))
 
