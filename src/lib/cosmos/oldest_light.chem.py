@@ -318,11 +318,14 @@ def the_zeta_series_gives_apery_s_constant():
 def hydrogen_is_half_free_at_3700_kelvin_by_the_saha_balance():
     """Saha puts half the hydrogen in atoms at 3737 K, which is 1370 times the temperature now."""
     half = half_ionised_temperature()
-    share = ionised_share(half, hydrogen_atoms(half / _background - 1))
+    atoms = hydrogen_atoms(half / _background - 1)
+    share = ionised_share(half, atoms)
     return (
         quantity("3700 K") < half < quantity("3780 K")
         and abs(share - exact("1/2")) < exact("1e-3")
-        and saha(share, half, hydrogen_atoms(half / _background - 1))
+        and saha(share, half, atoms)
+        and not saha(exact("1/2"), quantity("3000 K"), hydrogen_atoms(1089))
+        and not saha.applies(share, quantity("10000 K"), hydrogen_atoms(3667))
     )
 
 
@@ -349,9 +352,8 @@ def atoms_form_when_light_is_one_fortieth_of_13_6_electronvolts():
 def saha_makes_atoms_too_early_by_about_a_fifth():
     """Saha's light is stopped to redshift 1291 (3550 K), but Planck's is 1089.92 (2970 K).
 
-    The balance of ions and electrons needs the gas to give up its energy as fast as it is made,
-    and in hydrogen this is held back: each atom made in its ground state sends a photon that
-    ionises another, and only the slow two-photon decay and the stretching of light get ahead.
+    Saha assumes that atoms form as fast as they split. The usual explanation of the gap is that
+    hydrogen could not keep up: this program does not compute that, and only measures the gap.
     """
     z = saha_last_scattering()
     gap = abs(z / last_scattering - 1)
