@@ -151,7 +151,7 @@ def square_well_tan_shift(k, k0, a):
 
 
 def scattering_length(k0, a):
-    """Minus the slope of the s-wave shift at zero energy, for a well: a (1 - tan(k0 a) / (k0 a))."""
+    """Minus the slope of the s-wave shift at zero energy: a (1 - tan(k0 a) / (k0 a)) for a well."""
     return a * (1 - sin(k0 * a) / cos(k0 * a) / (k0 * a))
 
 
@@ -544,7 +544,8 @@ def thermal_neutrons_see_the_low_energy_area_but_fast_ones_do_not():
 def the_triplet_length_and_range_give_the_deuteron_binding_energy():
     """kappa from a_t and r_t gives 2.22 MeV, as m_p + m_n - m_d does (CODATA 2022).
 
-    Analyses fit the triplet range with the deuteron, so this checks the form, not new data.
+    The 3-sigma bounds on a_t and r_t make the implied energy uncertain by 11%, so the middles are
+    compared. Analyses fit the triplet range with the deuteron, so this checks the form, not new data.
     """
     proton = measured("938.27208943(29) MeV", _NIST + "mpc2mev")
     neutron = measured("939.56542194(48) MeV", _NIST + "mnc2mev")
@@ -553,7 +554,8 @@ def the_triplet_length_and_range_give_the_deuteron_binding_energy():
     reduced = _proton.mass * _neutron.mass / (_proton.mass + _neutron.mass)
     implied = deuteron_binding(_triplet, _triplet_range, reduced)
     same_mass = deuteron_binding(_triplet, _triplet_range, _proton.mass)
-    return agrees(implied, binding, within=quantity("0.01 MeV")) and not agrees(same_mass, binding)
+    close = abs(middle(implied) - middle(binding)) < quantity("0.01 MeV")
+    return close and not agrees(same_mass, binding)
 
 
 @theorem
