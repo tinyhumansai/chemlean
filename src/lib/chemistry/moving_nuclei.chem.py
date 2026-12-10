@@ -254,8 +254,6 @@ def _bottom(energies):
     for _ in range(8):
         level = slope + place * (bend + place * (third / 2 + place * fourth / 6))
         rise = bend + place * (third + place * fourth / 2)
-        if rise <= 0 or abs(place) > 2:
-            raise ChemError("these energies have no lowest point between them")
         place = _near(place - level / rise)
     return place, bend + place * (third + place * fourth / 2)
 
@@ -272,13 +270,19 @@ def dodging_spring(first, second, unpaired=0, dodge=True):
     near, _ = _valley(
         lambda x: _two_atoms(first, second, _near(x), unpaired=unpaired), exact("0.2")
     )
-    middle = exact(round(_plain(near) * 20)) / 20
-    energies = [
-        _rich_energies(first, second, unpaired, middle + k * _SPACING)[int(dodge)]
-        for k in range(-2, 3)
-    ]
-    place, rise = _bottom(energies)
-    return middle + place * _SPACING, rise / _SPACING**2
+
+    def energy(step):
+        return _rich_energies(first, second, unpaired, step * _SPACING)[int(dodge)]
+
+    # But it can be off by more than a step. A curve is only good between its points, so the
+    # lowest of the five must be the middle one.
+    middle = round(_plain(near) / _SPACING)
+    while energy(middle - 1) < energy(middle):
+        middle -= 1
+    while energy(middle + 1) < energy(middle):
+        middle += 1
+    place, rise = _bottom([energy(middle + k) for k in range(-2, 3)])
+    return (middle + place) * _SPACING, rise / _SPACING**2
 
 
 def dodging_waves(one, other, unpaired=0, dodge=True):
