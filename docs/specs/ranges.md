@@ -90,7 +90,7 @@ line the same as the one in the code.
 | `debye_induction` | `weak_attractions` | Bend an atom by the field of a dipole, made of two charges 0.01 nm apart and found with `electrostatics`, with the dipole along each of the 3 axes in turn. The energy of the bent atom is -1/2 a E^2, where the polarizability a is a' over k. Average the 3 turns. | 0.001 | The atom is further than 0.25 nm from the dipole, 25 times the gap between its charges. |
 | `london_of_oscillators` | `weak_attractions` | Two charges on springs, one in each atom, pull on each other as dipoles do. Find the normal modes exactly, 3 pairs, and take the drop of the zero-point energy, a half hbar w a mode. | 0.05 | The atoms are so far apart that 25 times the product of their polarizability volumes is less than r^6. |
 | `freezing_drop` | `solutions` | Find where ice and a counted solution have the same chemical potential. | 0.03 | The solute is under 2% of the molecules. |
-| `osmotic_pressure` | `solutions` | Push pure water until its chemical potential matches the counted solution's. | 0.03 | The solute is under 2% of the molecules: under 1.1 mol per litre of water. |
+| `osmotic_pressure` | `solutions` | Push pure water until its chemical potential matches the counted solution's. | 0.012 | The solute is under 2% of the molecules: under 1.1 mol per litre of water. |
 | `steady_state_product` | `barriers` | Follow a reactant, an intermediate that it makes and unmakes, and the product. | 0.03 | The intermediate goes 50 times as fast as it comes, and the time is 200 times its life. |
 | `slowest_step_product` | `barriers` | Follow a reactant through one intermediate to the product, each step going one way. | 0.01 | One step is 50 times slower than the other, and the time is 100 times what that takes. |
 | `turnover_rate` | `catalysts` | Follow enzyme, substrate, the two bound together, and product, in small steps in time. | 0.005 | The enzyme is under a thousandth of the substrate plus the Michaelis constant. |
@@ -221,7 +221,7 @@ library tries every law here both inside its range and outside it.
 | `trap_condensate_fraction` | `cold_atoms` | The temperature is at or below the critical one, and there are at least 10,000 atoms. |
 | `quantized_whirls` | `cold_atoms` | The phase of the condensate turns a whole number of times around the loop. |
 | `larmor` | `radiating_charges` | The charge moves at under a fortieth of the speed of light. |
-| `raoult` | `solutions` | The solvent is more than nine tenths of the molecules. |
+| `raoult` | `solutions` | The solvent is more than nine tenths of the molecules, and at most all of them. |
 | `henry` | `solutions` | The dissolved gas is under 0.1 mol/L, which is under 0.2% of the molecules. |
 | `solubility_product` | `solutions` | The ionic strength is under 0.01 mol/L, where concentrations stand in for activities. |
 | `common_ion_effect` | `solutions` | The ionic strength, with the added salt and its partner ion, is under 0.01 mol/L. |

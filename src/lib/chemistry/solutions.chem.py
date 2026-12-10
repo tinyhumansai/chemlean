@@ -37,6 +37,20 @@ _FUSION = {
 }
 
 
+def _above_zero(**values):
+    """Refuse a temperature, a count, or a solubility product that is zero or less."""
+    for name, value in values.items():
+        if not value > 0 * value:
+            raise ChemError(f"the {name} must be above zero: it is {value}")
+
+
+def _not_below_zero(**values):
+    """Refuse an amount of solute, or an ionic strength, that is less than none."""
+    for name, value in values.items():
+        if value < 0 * value:
+            raise ChemError(f"the {name} cannot be below zero: it is {value}")
+
+
 def _fusion_heat(solvent):
     for known, heat in _FUSION.items():
         if known == solvent:
@@ -49,8 +63,8 @@ def _molar_mass(solvent):
 
 
 def _mostly_solvent(solution_pressure, pure_pressure, solvent_fraction):
-    """The solvent is more than nine tenths of the molecules."""
-    return solvent_fraction > exact("9/10")
+    """The solvent is more than nine tenths of the molecules, and at most all of them."""
+    return exact("9/10") < solvent_fraction <= 1
 
 
 @law(when=_mostly_solvent)
@@ -65,6 +79,7 @@ def raoult(solution_pressure, pure_pressure, solvent_fraction):
 
 
 def _share_of_water(solute_per_kg):
+    _not_below_zero(solute_per_kg=solute_per_kg)
     moles = 1 / _molar_mass(water).to("kg/mol")
     return moles / (moles + solute_per_kg.to("mol/kg"))
 
@@ -106,7 +121,11 @@ def _counted_freezing_drop(solvent, molality):
     entropy, as `thermodynamics` gives it. The liquid in a lattice of 100,000 solvent molecules is
     lower by kT times the log of the count ratio. The two meet where an interval, halved 30
     times, closes.
+
+    The heat of fusion is taken at the middle of its bounds, so the bounds do not cover the
+    gap between this and the formula. The count is exact for any number of solute molecules.
     """
+    _not_below_zero(molality=molality)
     heat, melts = _simulation.middle(_fusion_heat(solvent)), _phases.points(solvent).melts
     solutes = molality.to("mol/kg") * mass(solvent) / 1000 * _SITES
     mixing = log(_counted_ratio(_SITES, solutes))
@@ -143,6 +162,7 @@ def freezing_drop(solvent, molality):
     Approximate: the count gives less, by 0.2% for 0.1 mol/kg in water, 1.6% for 1 mol/kg, and
     8% for 5 mol/kg, which is outside the range.
     """
+    _not_below_zero(molality=molality)
     return freezing_constant(solvent) * molality
 
 
@@ -153,6 +173,8 @@ def _counted_osmotic_pressure(concentration, temperature):
     log of the count ratio on 100,000 sites, with the solute per litre of water. The pressure that
     evens them is kT over the molar volume times that log. The density is that of 25 C.
     """
+    _not_below_zero(concentration=concentration)
+    _above_zero(temperature=temperature)
     volume = _molar_mass(water) / _WATER_DENSITY
     solutes = concentration.to("mol/L") * volume.to("L/mol") * _SITES
     return _R * temperature / volume * log(_counted_ratio(_SITES, solutes))
@@ -170,15 +192,18 @@ def _dilute_in_water(concentration, temperature):
         (quantity("0.5 mol/L"), quantity("310 K")),
         (quantity("1 mol/L"), quantity("298.15 K")),
     ],
-    within=exact("0.03"),
+    within=exact("0.012"),
     when=_dilute_in_water,
 )
 def osmotic_pressure(concentration, temperature):
     """The pressure that stops water crossing a membrane is the solute's, as if it were a gas.
 
     This is van 't Hoff's c R T, with c per litre of solvent. Approximate: the count gives less,
-    by 0.08% for 0.1 mol/L and 0.9% for 1 mol/L.
+    by 0.09% for 0.1 mol/L and 0.9% for 1 mol/L, and 1.0% at the edge of the range, whatever
+    the temperature, so `within` is a little over a bare margin on that.
     """
+    _not_below_zero(concentration=concentration)
+    _above_zero(temperature=temperature)
     return concentration * _R * temperature
 
 
@@ -220,6 +245,8 @@ def solubility(ksp, cations, anions, added=_NONE):
     Each formula unit gives `cations` and `anions` ions. This halves an interval 40 times to
     solve (cations s)^cations (anions s + added)^anions = ksp.
     """
+    _above_zero(ksp=ksp, cations=cations, anions=anions)
+    _not_below_zero(added=added)
     extra, low, high = added.to("mol/L"), exact(0), exact(1)
     for _ in range(40):
         middle = (low + high) / 2
@@ -260,6 +287,7 @@ def activity_coefficient(ionic_strength, z_plus, z_minus):
     (Bjerrum length) N_A (density) (ionic strength). The cloud lowers the ion's energy by
     (charge product) (Bjerrum length) kappa / 2, in units of kT.
     """
+    _not_below_zero(ionic_strength=ionic_strength)
     length = _bjerrum_length()
     kappa = sqrt(8 * pi * length * _constants.avogadro * _WATER_DENSITY * ionic_strength)
     return exp(-abs(z_plus * z_minus) * length * kappa / 2)
@@ -379,7 +407,7 @@ def sugar_water_follows_van_t_hoff_when_dilute_and_then_departs():
     (1919), table XIII, list these same direct pressures as the ones at 0 C. So 0 C is taken from
     those papers. Van 't Hoff's pressure is 0.4% below the measured one at the first point
     and 10% below at the last. The molar volume of water that the count uses is the one at 25 C,
-    0.3% from that at 0 C, much less than the 3% that the reduction is held to.
+    0.3% from that at 0 C, much less than the 1.2% that the reduction is held to.
     """
     cold = quantity("273.15 K")
     pairs = [
