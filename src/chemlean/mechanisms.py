@@ -10,7 +10,14 @@ from collections import Counter
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
 
-from chemlean.bonding import Fragment, Order, checked, outer_electrons, single
+from chemlean.bonding import (
+    Fragment,
+    Order,
+    checked,
+    electrons_outside_the_core,
+    outer_electrons,
+    single,
+)
 from chemlean.chemistry import Mixture, Reaction, Species, Structure
 from chemlean.elements import Element
 from chemlean.errors import ChemError
@@ -97,6 +104,11 @@ def site(
     It stands for an atom of one of these elements with this charge and these unpaired electrons.
     `joined` says how many atoms it is joined to, and `hydrogens` how many of them are hydrogen.
     """
+    for name, count in (("charge", charge), ("unpaired", unpaired)):
+        _whole(name, count, negative=name == "charge")
+    for name, limit in (("joined", joined), ("hydrogens", hydrogens)):
+        if limit is not None:
+            _whole(name, limit)
     found = []
     for wanted in elements:
         if isinstance(wanted, Fragment) and len(wanted.atoms) == 1:
@@ -114,6 +126,13 @@ def site(
     if not found:
         raise ChemError("say which element a site is, such as site(C)")
     return Site(tuple(found), charge, unpaired, joined, hydrogens)
+
+
+def _whole(name: str, count: object, negative: bool = False) -> None:
+    """Raise `ChemError` unless this is an `int`, as anything else would match no atom, or spread."""
+    if not isinstance(count, int) or isinstance(count, bool) or (count < 0 and not negative):
+        least = "" if negative else ", 0 or more"
+        raise ChemError(f"the {name} of a site is a whole number{least}, not {count!r}")
 
 
 Place = Site | tuple[Site, Site]
@@ -136,7 +155,7 @@ def arrow(start: Site | Sites, end: Site | Sites, electrons: int = 2) -> Arrow:
     `arrow(a, a - b)` makes a bond with a pair of `a`, `arrow(a - b, b)` breaks one and leaves the
     pair on `b`, and `arrow(a - b, b - c)` moves a bond along.
     """
-    if isinstance(electrons, bool) or electrons not in (1, 2):
+    if type(electrons) is not int or electrons not in (1, 2):
         raise ChemError(f"an arrow moves one electron or a pair, not {electrons!r}")
     places = _place(start), _place(end)
     first, last = (set(_ends(place)) for place in places)
@@ -242,16 +261,11 @@ class Mechanism:
                 unpaired[i] = (unpaired[i] + change) if change % 2 else unpaired[i]
                 continue
             ends = frozenset(at[s] for s in place)
+            # `_check_changes` saw that this leaves whole pairs, as the bond is the one described.
             shared[ends] = shared.get(ends, 0) + change
             for i in ends:
                 # Each atom counts as having half of what it shares.
                 charges[i] -= change // 2
-            if shared[ends] % 2 or not 0 <= shared[ends] <= 6:
-                raise ChemError(
-                    f"this leaves {shared[ends]} electrons in the bond between "
-                    f"{' and '.join(str(graph.atoms[i].element) for i in sorted(ends))}; "
-                    "a bond takes one, two, or three pairs"
-                )
         return _split(
             [
                 Atom(atom.element, charge, alone)
@@ -265,15 +279,18 @@ class Mechanism:
 
     def _check_own(self, graph: Graph, i: int, change: int) -> None:
         """Raise `ChemError` if an atom gives away electrons that it does not have."""
-        atom = graph.atoms[i]
-        outer = outer_electrons(atom.element)
-        if outer is None or change >= 0:
+        if change >= 0:
             return
+        atom = graph.atoms[i]
+        if change % 2 and not atom.unpaired:
+            raise ChemError(f"{atom.element} has no unpaired electron to give in this mechanism")
+        # Which electrons of a metal bond is not known, so all that it has count as its own.
+        outer = outer_electrons(atom.element)
+        if outer is None:
+            outer = electrons_outside_the_core(atom.element)
         own = (
             outer - atom.charge - sum(graph.orders[frozenset((i, j))] for j in graph.neighbours[i])
         )
-        if change % 2 and not atom.unpaired:
-            raise ChemError(f"{atom.element} has no unpaired electron to give in this mechanism")
         if own - atom.unpaired < -change - change % 2:
             raise ChemError(f"{atom.element} has no pair of its own to give in this mechanism")
 
@@ -298,7 +315,9 @@ def mechanism(
     with a hand that has one neighbour replaced loses it, unless `flips` says that the new one
     comes from the other side, or `keeps` that it takes the same place.
     """
-    chains = [sites] if isinstance(sites, Site | Sites) else list(sites)
+    chains = [sites] if isinstance(sites, Site | Sites) else sites
+    if not isinstance(chains, Iterable) or not (chains := list(chains)):
+        raise ChemError(f"a mechanism is about sites, such as site(C) - site(Br), not {sites}")
     named: list[Site] = []
     bonds: dict[frozenset[Site], int] = {}
     for chain in chains:
@@ -319,9 +338,7 @@ def mechanism(
         raise ChemError("say how the electrons move, such as arrow(a - b, b)")
     if any(not isinstance(move, Arrow) for move in arrows):
         raise ChemError("after the sites come arrows, such as arrow(a - b, b)")
-    flipped, kept = (
-        frozenset([value] if isinstance(value, Site) else value) for value in (flips, keeps)
-    )
+    flipped, kept = _named(flips), _named(keeps)
     used = {s for move in arrows for place in (move.start, move.end) for s in _ends(place)}
     if unknown := (used | flipped | kept) - set(named):
         raise ChemError(
@@ -330,7 +347,51 @@ def mechanism(
         )
     if flipped & kept:
         raise ChemError("a site cannot both flip its hand and keep it")
-    return Mechanism(tuple(named), bonds, arrows, flipped, kept)
+    described = Mechanism(tuple(named), bonds, arrows, flipped, kept)
+    _check_changes(described)
+    return described
+
+
+def _named(value: object) -> frozenset[Site]:
+    """The sites given to `flips` or `keeps`: one, or several."""
+    listed = [value] if isinstance(value, Site) else value
+    if isinstance(listed, Iterable):
+        found = list(listed)
+        if all(isinstance(s, Site) for s in found):
+            return frozenset(found)
+    raise ChemError(f"flips and keeps name sites of the mechanism, not {value}")
+
+
+def _check_changes(described: Mechanism) -> None:
+    """Raise `ChemError` if the arrows leave a bond that cannot be, or reach too few of the sites.
+
+    The sites say which bonds there are, so this is known before there is a molecule.
+    """
+    changes = {place: n for place, n in described._changes().items() if n}
+    if not changes:
+        raise ChemError("the arrows cancel, so nothing changes; leave out those that go back")
+    for place, change in changes.items():
+        if isinstance(place, Site):
+            continue
+        left = 2 * described.bonds.get(frozenset(place), 0) + change
+        if left % 2 or not 0 <= left <= 6:
+            raise ChemError(
+                f"this leaves {left} electrons in the bond between {place[0]} and {place[1]}, and "
+                "a bond takes one, two, or three pairs; join the sites as they are in the "
+                "molecule, or change the arrows"
+            )
+    # Sites that are joined are in one molecule. If nothing in it changes, it takes no part.
+    reached = {s for place in changes for s in _ends(place)}
+    waiting = [s for s in described.sites if s not in reached]
+    while near := [
+        s for s in waiting if any(frozenset((s, t)) in described.bonds for t in reached)
+    ]:
+        reached.update(near)
+        waiting = [s for s in waiting if s not in near]
+    if waiting:
+        raise ChemError(
+            f"no arrow reaches {' - '.join(map(str, waiting))}, so it takes no part; leave it out"
+        )
 
 
 def _species(value: object) -> Species:

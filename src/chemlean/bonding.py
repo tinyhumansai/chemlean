@@ -277,6 +277,17 @@ def outer_electrons(element: Element) -> int | None:
     raise AssertionError(element)
 
 
+def electrons_outside_the_core(element: Element) -> int:
+    """How many electrons a neutral atom has beyond the last noble gas and any full f shell.
+
+    An atom can never give away more than these. For metals they include the inner d electrons, so
+    it is a limit, and not a count of those that bond.
+    """
+    core = max((z for z in (2, 10, 18, 36, 54, 86) if z < element.number), default=0)
+    beyond = element.number - core
+    return beyond - 14 if core >= 54 and beyond > 16 else beyond
+
+
 def bonds_missing(element: Element, charge: int, bonds: int) -> int | None:
     """How many more bonds an atom needs, or a negative number if it has too many.
 
