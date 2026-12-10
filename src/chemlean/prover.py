@@ -718,6 +718,8 @@ class Claim:
                 "it. If that was ruled out in a `with given(...):` block, ask for the proof inside "
                 "the block, as in `return show(...)`"
             )
+        if self.of.top and _a_case([*_given, self.opposite()], 20) is not None:
+            return False  # Before the squares of roots are written out, which can take long.
         top = _written_out(self.of.top)
         if self.kind == "!=":
             return _is_not_zero(top)
