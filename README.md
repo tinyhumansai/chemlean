@@ -187,6 +187,16 @@ heavy = nuclei.waves((H, 2), (H, 2))
 assert abs(heavy / light - exact("0.7079")) < exact("0.001")
 ```
 
+Those bonds are too stiff. Let the electrons dodge each other here too, and OH, which is half of a
+molecule of water, swings within 4% of what is measured:
+
+```python
+measured_waves = quantity("373776.1 m^-1")  # Huber and Herzberg, in the NIST WebBook
+
+swing = nuclei.dodging_waves((O, 16), (H, 1), unpaired=1)
+assert abs(swing / measured_waves - 1) < exact("0.04")
+```
+
 The same laws reach the sky. A white dwarf is built shell by shell from nothing but electrons that
 refuse to share a state, and comes out as large as the Earth. Light is sent past a black hole until
 it is caught, which gives the size of the shadow in the pictures of 2019 and 2022:

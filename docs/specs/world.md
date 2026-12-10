@@ -59,7 +59,7 @@ Names are unique across the library.
 | `matter_waves` | a free particle with a momentum | de Broglie waves; amplitude along a path; the uncertainty principle | particles are not created or destroyed | `schrodinger` | defined |
 | `wells` | a particle in a box, a harmonic well, or at a barrier | energy levels; tunnelling | much slower than light | `schrodinger` | defined |
 | `schrodinger` | a wave function of any shape in any potential | the equation itself, checked point by point; flow of probability | much slower than light | `dirac` | defined |
-| `perturbation` | states under a small disturbance | shifts of energy, mixing of states, and bounds on the lowest level | the disturbance is small compared with the steps between levels | `schrodinger` | defined |
+| `perturbation` | states under a small disturbance | shifts of energy, linked levels that never cross, and bounds on the lowest level | the disturbance is small compared with the steps between levels | `schrodinger` | defined |
 | `dirac` | an electron at any speed, with four amplitudes | the Dirac equation; spin, antiparticles, and g = 2 | the number of particles does not change | `quantum_electrodynamics` | defined |
 | `quantum_electrodynamics` | electrons, positrons, and photons | the magnetism of the electron to twelve digits; Compton scattering and muon pairs from diagrams; the running strength of light | energies where the weak force does not matter | `electroweak` | defined |
 | `spin` | spin-1/2 states, alone or in entangled pairs | measuring along an axis; the limit on local hidden variables (CHSH), and the quantum limit | always | `angular_momentum` | defined |
@@ -103,7 +103,7 @@ Names are unique across the library.
 | `gaussian_orbitals` | functions on several nuclei, and clouds of charge | every integral for s, p, and d functions, with one bound on the error | s, p, and d functions | `variation` | defined |
 | `molecular_orbitals` | molecules of H, He, Li, C, N, and O, as nuclei in places and electrons in shared orbitals | energy, shape, charges, dipole, and magnetism from nothing but the nuclei and electrons | electrons dodge each other only on average, so shapes are good and bonds too weak; nuclei stand still | `many_electrons`, `electron_correlation` | defined |
 | `electron_correlation` | electrons of a molecule in a mixture of thousands of arrangements | the energy from above, and an estimate of what is left out; most of the bond energy of nitrogen and water; molecules that come apart into atoms; singlet oxygen | small molecules of H, C, N, and O with the inner electrons in pairs; bonds still come out up to 15% too weak | `covalent_bonds` | defined |
-| `moving_nuclei` | nuclei that their electrons push around, moment by moment | none of its own: a bond is the length where nothing pushes, and it swings; heavy isotopes swing slower | H, He, Li, C, N, and O; lengths good to 6%, and swings 10 to 35% too fast; nuclei move without quantum mechanics | `molecular_orbitals` | defined |
+| `moving_nuclei` | nuclei that their electrons push around, moment by moment | none of its own: a bond is the length where nothing pushes, and it swings; heavy isotopes swing slower | H, He, Li, C, N, and O; lengths good to 6%, and swings 10 to 35% too fast, or lengths to 2% and swings up to 4% too slow for H, C, N, and O with electrons that dodge each other; nuclei move without quantum mechanics | `electron_correlation` | defined |
 | `covalent_bonds` | two protons with one or two electrons | a proof that they bind; the length, stiffness, and depth of the bond in hydrogen; why spins must be opposite | nuclei stand still, and electrons are slow | `schrodinger` | defined |
 | `conjugation` | electrons that step along a chain or around a ring of atoms | levels of chains and rings; the 4 k + 2 rule; bond orders | flat molecules with alternating bonds; the order of levels and not their energies | `molecular_orbitals` | defined |
 | `acids` | acids, bases, and water; concentrations | pH; the ionization of water; buffers | dilute solutions | `equilibrium` | defined |
@@ -213,7 +213,9 @@ test keeps it that way.
 
 ## What is still missing
 
-These are known to science and are not in the library yet, or only in part:
+These are known to science and are not in the library yet, or only in part. An
+[audit](../research/coverage/README.md) compares the library with outside lists, subject by subject,
+and proposes an order for filling the gaps:
 
 - **Rates from first principles.** Fermi's golden rule is used in several programs, and is not
   derived from the Schrodinger equation.
@@ -225,8 +227,20 @@ These are known to science and are not in the library yet, or only in part:
   missing. So are molecules with atoms heavier than oxygen. Heavy atoms would also need
   relativity.
 - **Nuclear forces.** The shell model and the mass formula stand in for them.
-- **Matter in bulk.** Magnets, semiconductor devices, plasma, glasses, polymers, and the quantum
-  Hall effects are missing, and so is the general theory of phase transitions.
+- **Magnets.** Fields, the force on a moving charge, and the magnetism of a spin are here. Magnetic
+  materials, the field of a current of any shape, the torque on a compass, coils in circuits, and
+  alternating current are missing. Nothing in a world with a clock has a charge, so no simulation has
+  an electric or a magnetic force.
+- **Everyday mechanics.** Bodies that turn, torque, rubbing friction, strings, sound, and chaos are
+  missing.
+- **Heat that flows.** Conduction, rising warm fluid, and expansion when warm are missing.
+- **Chemistry in water and on surfaces.** Solubility, vapour above mixtures, osmosis, hydrogen bonds,
+  oxidation numbers, catalysts, rates from barriers, metal complexes, and the spectra of molecules
+  are missing. So are the kinds of reactions of organic chemistry.
+- **Quantum information.** Mixed states, lost coherence, and quantum gates are missing.
+- **Matter in bulk.** Electric conduction, bands from a crystal, waves of atoms, semiconductor
+  devices, plasma, glasses, polymers, and the Hall effects are missing, and so is the general theory
+  of phase transitions.
 - **Fluids with depth.** Fluid is followed as a flat sheet, so there is no turbulence, no surface
   with waves, and nothing that floats pushes back on it.
 - **The early universe.** The making of light nuclei, the background radiation's pattern,
@@ -271,9 +285,9 @@ line the same as the one in the code.
 The raw physics is a model too, and starts from the laws of a deeper program. Hard balls obey
 Newton, and the wave in a well obeys Schrodinger. Most laws on this map have no raw physics behind
 them yet, and are taken as given or checked against another formula. Nothing is simulated for
-particles, nuclei, or the universe as a whole. Molecules find their lengths, but not yet their angles, and only
-molecules of two atoms swing. The next ones to add are those whose raw physics is already in the
-library.
+particles, nuclei, or the universe as a whole. Molecules find their lengths, but not yet their
+angles, and only molecules of two atoms swing. The next ones to add are those whose raw physics is
+already in the library.
 
 ## Ranges that are checked
 

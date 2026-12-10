@@ -42,8 +42,12 @@ def scaled(state, by):
 
 
 def overlap(a, b):
-    """The inner product of two states."""
-    return sum((x * b[n] * _factorial(n) for n, x in a.items() if n in b), exact(0))
+    """The inner product of two states. The phases of the first one are reversed."""
+
+    def turned_back(x):
+        return x.conjugate if isinstance(x, Amplitude) else x
+
+    return sum((turned_back(x) * b[n] * _factorial(n) for n, x in a.items() if n in b), exact(0))
 
 
 def position_squared(state):
@@ -93,8 +97,11 @@ def lowest_energy(strength, size=14, rounds=3):
 
     The upper bound is the average energy of a good state. The lower one is Temple's: the
     average, less the spread of the energy over the gap to the next level. The next level must
-    lie above that of the plain well, because x^4 only adds energy.
+    lie above that of the plain well, because x^4 only adds energy. So the strength cannot be
+    negative: x^4 would then pull outwards without end, and there is no lowest level.
     """
+    if strength < 0:
+        raise ChemError(f"a well with {strength} x^4 falls forever, so it has no lowest level")
     levels = range(0, 2 * size, 2)
     guess = mean_energy({0: exact(1)}, strength) * exact("9/10")
     state = {0: exact(1)}
