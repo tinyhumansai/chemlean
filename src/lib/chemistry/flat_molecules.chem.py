@@ -118,6 +118,8 @@ def skeletons(most):
     Each is a number of atoms and its links, smallest first. There are 49 with up to 6 atoms. It
     tries all ways to number them, so it is slow from 8 on.
     """
+    if type(most) is not int or most < 1:
+        raise ChemError(f"ask for molecules of at least 1 atom, and not {most!r}")
     graphs = [()]
     yield 1, ()
     for count in range(1, most):

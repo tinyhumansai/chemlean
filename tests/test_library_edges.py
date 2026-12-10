@@ -175,8 +175,16 @@ def test_most_double_bonds_are_found_where_a_hasty_choice_fails() -> None:
 
 def test_no_laws_about_a_molecule_without_atoms() -> None:
     flat = use("flat_molecules")
-    with pytest.raises(ChemError):
+    with pytest.raises(ChemError, match="does not cover this case"):
         flat.one_high_level_takes_three_links(0, [])
+
+
+@pytest.mark.parametrize("most", [0, -1, 2.0, True])
+def test_skeletons_need_at_least_one_atom(most: object) -> None:
+    flat = use("flat_molecules")
+    assert list(flat.skeletons(1)) == [(1, ())]
+    with pytest.raises(ChemError, match="at least 1 atom"):
+        list(flat.skeletons(most))
 
 
 @pytest.mark.parametrize(

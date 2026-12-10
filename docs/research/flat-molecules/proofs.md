@@ -69,10 +69,15 @@ most `d - 1` pieces, so `weak + bonds <= 2 + (m - d) + (d - 1) = m + 1`.
 
 **Without a ring** there are `m + 1` atoms, and levels lie evenly around zero. Let `s` be the number of levels at or over 1. Then
 `weak = m + 1 - 2 * s`, so the claim is `bonds <= 2 * s`. A single atom has no bonds, and a star has one bond and `s >= 1`. Otherwise
-take a deepest leaf, and the atom `v` two above it. Take `v` away. Below it there were stars, `k >= 1` of them with a link, and single
-atoms. Each star has a level at or over 1 and one bond. So `bonds` fell by at most `k + 1 <= 2 * k`, and `s` by at least `k`. ∎
+take a deepest leaf, and the atom `v` two above it. Take `v` away. That leaves the part above `v`, which we call `T` and which may be empty, and what was below `v`:
+single atoms, and `k >= 1` stars with a link. Each such star has one bond and a level at or over 1. Compare the whole with `T` alone:
 
-## 3. `2 * weak <= m + 2`, with at most three links for each atom
+- `bonds` is at most that of `T` plus `k + 1`, since `v` is in one bond at most.
+- `s` is at least that of `T` plus `k`. The pieces together have that many levels at or over 1, and by interlacing the whole has no fewer.
+
+For `T` the claim holds. So `bonds <= 2 * s(T) + k + 1 <= 2 * (s(T) + k) <= 2 * s`. ∎
+
+## 3. `2 * weak <= m + 2`, in one piece with at most three links for each atom
 
 Taking an atom away is enough if `g` links are lost, `c` pieces that matter are left, and the other pieces have `e` weak levels, with
 `2 * (1 + e) + 2 * c <= g + 2`. Links inside the other pieces count as lost.
@@ -99,7 +104,7 @@ perhaps one, is a single atom, a pair, or a fork.
   the row has at or under 0. Together these are `n` plus the number of levels of the row at zero, which is 1 if `n` is odd and 0 if not. The rest are weak: `n`, or
   `n - 1` if `n` is odd. So `weak` is at most `k` more than in the part, and `2 * k` links went. ∎
 
-## 4. `3 * zero <= m + 3`, with at most three links for each atom
+## 4. `3 * zero <= m + 3`, in one piece with at most three links for each atom
 
 - **One atom:** 1 level at zero.
 - **There is a leaf** on an atom `y` with `d` links. Eliminate both. `zero` stays the same. There are `c <= d - 1 <= 2` pieces left, with `m - d` links. So
@@ -116,7 +121,7 @@ perhaps one, is a single atom, a pair, or a fork.
 No atom has more than three links, so `m <= 3 * atoms / 2`, and this gives `zero <= atoms / 2 + 1`. That was
 [known](README.md#what-was-known), and this law says more when enough atoms have fewer than three links. For trees it was known too.
 
-## 5. `2 * zero + bonds <= m + 2`, with at most three links for each atom
+## 5. `2 * zero + bonds <= m + 2`, in one piece with at most three links for each atom
 
 The cases are those of law 4. Each time, count what the left side loses and how many links go. A piece with `m'` links has at most `m' + 2` on the
 left side.

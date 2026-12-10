@@ -34,9 +34,9 @@ numbers, so each guess is decided exactly, where a guess about energies can depe
 | --- | --- | --- | --- |
 | `3 * high <= links + 1` | any molecule in one piece | [1](proofs.md#1-3--high--m--1-for-every-molecule-in-one-piece) | no |
 | `weak + bonds <= links + 1` | any molecule in one piece | [2](proofs.md#2-weak--bonds--m--1-for-every-molecule-in-one-piece) | no |
-| `2 * weak <= links + 2` | in one piece, at most 3 links each | [3](proofs.md#3-2--weak--m--2-with-at-most-three-links-for-each-atom) | no |
-| `3 * zero <= links + 3` | in one piece, at most 3 links each | [4](proofs.md#4-3--zero--m--3-with-at-most-three-links-for-each-atom) | for trees, and a weaker one for all |
-| `2 * zero + bonds <= links + 2` | in one piece, at most 3 links each | [5](proofs.md#5-2--zero--bonds--m--2-with-at-most-three-links-for-each-atom) | for trees |
+| `2 * weak <= links + 2` | in one piece, at most 3 links each | [3](proofs.md#3-2--weak--m--2-in-one-piece-with-at-most-three-links-for-each-atom) | no |
+| `3 * zero <= links + 3` | in one piece, at most 3 links each | [4](proofs.md#4-3--zero--m--3-in-one-piece-with-at-most-three-links-for-each-atom) | for trees, and a weaker one for all |
+| `2 * zero + bonds <= links + 2` | in one piece, at most 3 links each | [5](proofs.md#5-2--zero--bonds--m--2-in-one-piece-with-at-most-three-links-for-each-atom) | for trees |
 | `high <= bonds`, `low <= bonds` | at most 3 links each | [6](proofs.md#6-high--bonds-and-low--bonds-with-at-most-three-links-for-each-atom), from a theorem of 2025 | no |
 
 Each bound is reached by some molecule, so no number in it can be lowered. "No" means that about ten searches with two web search engines on
