@@ -489,8 +489,8 @@ def laplace_is_refused_for_a_drop_of_a_few_atoms():
 def water_is_lifted_as_far_as_measured_in_a_thin_tube():
     """The tube has an inside diameter of 1.05 +- 0.05 mm (maker's data, confirmed by electron
     microscope), so a radius of 0.525 mm. It is entered as 0.525(9): a bound is three times the
-    number in brackets, so the whole of the maker's +- 0.025 mm on the radius is the bound, and
-    not less. Distilled water rose 28.7 +- 0.2 mm. A lab temperature is not stated, so the
+    number in brackets, so it is 0.027 mm here, and the maker's +- 0.025 mm on the radius is
+    inside it. Distilled water rose 28.7 +- 0.2 mm. A lab temperature is not stated, so the
     tension at 20 degrees is used, with its uncertainty. Source: Barozzi, J. Phys.: Conf. Ser.
     796, 012001 (2017), https://iris.unimore.it/retrieve/d94c2006-2832-47bc-a039-d6634ade9b18/Barozzi_2017_J._Phys.__Conf._Ser._796_012001.pdf,
     section on L-shaped capillaries. Here the angle is taken as 0, for clean glass. The paper itself
