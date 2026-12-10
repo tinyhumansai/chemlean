@@ -41,9 +41,9 @@ suns = pull / orbits.sun.pull
 closest = half_length * (1 - eccentricity)
 fastest = sqrt(pull / half_length * (1 + eccentricity) / (1 - eccentricity))
 
-# The path in curved spacetime with the same closest and furthest points, and how far it turns. That is
-# followed without errors. The mass comes from the size and the period, so the turn grows with the
-# size squared over the period squared, and with 1 / (1 - eccentricity^2). Its error is put in after.
+# The path in curved spacetime with the same closest and furthest points, and how far it turns. That
+# is followed without errors, and they are put in after. The mass comes from the size and the
+# period, so the turn grows with size^2 / period^2 / (1 - eccentricity^2).
 path = thing("orbit of S2", half_length=middle(half_length), eccentricity=middle(eccentricity))
 grows = half_length**2 / period**2 / (1 - eccentricity**2)
 turn = curved.turn_from_geodesic(middle(pull), path) / degree * 60 * (grows / middle(grows))
@@ -109,9 +109,9 @@ def it_fits_between_the_planets():
 
 @theorem
 def its_light_is_redder_than_its_speed_explains():
-    """By 200 km/s, to within a tenth. The strength that the star itself asked for is 0.90, where Einstein says 1.
+    """By 200 km/s, to within a tenth.
 
-    Its errors are 0.09 by chance and 0.15 by method, and are combined here (GRAVITY Collaboration,
+    The strength that the star itself asked for is 0.90, where Einstein says 1. Its errors are 0.09 by chance and 0.15 by method, and are combined here (GRAVITY Collaboration,
     A&A 615, L15, 2018). Newton says 0, which is five errors away.
     """
     strength = measured("0.90(17)", "GRAVITY Collaboration, A&A 615, L15 (2018)")
