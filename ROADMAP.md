@@ -32,7 +32,9 @@
 - simulations over time that use reaction rates
 - more experiments, each named on the map first
 - raw physics for more laws on the map, so that fewer are taken as given
-- what the map lists as still missing, starting with density functional theory for still larger molecules
+- what the map lists as still missing, such as density functional theory for still
+  larger molecules. An [audit of coverage](docs/research/coverage/README.md) proposes an order,
+  with magnetism first
 
 Where these go next is argued from the literature in
 [`docs/research/conclusions.md`](docs/research/conclusions.md), which proposes an order and
