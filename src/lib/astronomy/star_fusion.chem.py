@@ -198,8 +198,8 @@ def whole_star(mass_, radius, hydrogen, helium, helpers, every=4):
     """The power of a star that is built from its weight alone, layer by layer.
 
     Its layers come from `star_interiors`, with index 3, and one mix of gas throughout. Only every
-    fourth of them is used here, and half as many change the power by less than 1%. Beyond the
-    layer with 0.3 of the heat of the middle, hardly anything burns.
+    fourth of them is used here. Half as many change the power by 2%, and all of them by 0.4%.
+    Beyond the layer with 0.3 of the heat of the middle, hardly anything burns.
     """
     shape = _interiors.ball(3)
     middle_ = _interiors.central_density(3, mass_, radius)
@@ -298,15 +298,16 @@ def the_sun_does_not_blow_up():
 
 @theorem
 def sixty_five_billion_neutrinos_cross_each_square_centimetre_every_second():
-    """The power of sunlight says 64 billion. Borexino counted 61(6) of one kind, and 5 of another.
+    """The power of sunlight says 64 billion. Borexino counted 61(7) of one kind, and 5 of another.
 
     They are those of protons and of beryllium-7, from Phys. Rev. D 100, 082004 (2019), table II.
-    The larger side of each error is used, and both sorts of error are added.
+    The larger side of each error is used, and as chance and method err on
+    their own, the squares of both errors are added.
     """
     per_area = quantity("1e10 cm^-2 s^-1")
-    seen = measured("6.1(10)", "Borexino (2019)") + measured("0.499(19)", "Borexino (2019)")
+    seen = measured("6.1(7)", "Borexino (2019)") + measured("0.499(14)", "Borexino (2019)")
     expected = neutrinos_at(_orbits.sun.brightness, quantity("1 au")) / per_area
-    return agrees(expected, seen, within=exact(4)) and (
+    return agrees(expected, seen, within=exact(3)) and (
         _simulation.middle(abs(expected - seen)) < exact("0.5")
     )
 
@@ -317,9 +318,10 @@ def two_of_three_fast_neutrinos_change_on_the_way():
 
     The Sun makes only that kind. Nobody found the rest for over thirty years. Dense matter in the
     Sun turns them into one of the three sorts with a definite mass, which is an electron neutrino
-    for 0.30 of the time. From Phys. Rev. Lett. 89, 011301, with both sorts of error added.
+    for 0.30 of the time. From Phys. Rev. Lett. 89, 011301, adding
+    the squares of both sorts of error.
     """
-    arrived = measured("1.76(14)", "SNO (2002)") / measured("5.09(89)", "SNO (2002)")
+    arrived = measured("1.76(10)", "SNO (2002)") / measured("5.09(64)", "SNO (2002)")
     expected = _oscillation.share_12 * (1 - _oscillation.share_13)
     return agrees(arrived, expected, within=exact("0.4")) and (
         _simulation.middle(abs(arrived - expected)) < exact("0.06")
