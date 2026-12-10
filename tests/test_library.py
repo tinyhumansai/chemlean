@@ -1,8 +1,9 @@
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
-from chemlean import ChemError, Fe, H, He, N, O, exact, law, library, use
+from chemlean import ChemError, Fe, H, He, N, O, exact, law, library, quantity, use
 from chemlean.checker import check_file
 from chemlean.cli import main
 from chemlean.library import LIBRARY, check_once
@@ -348,13 +349,30 @@ def test_one_product_cannot_carry_off_the_energy_of_a_decay() -> None:
 def test_a_particle_lighter_than_its_products_has_no_momentum_to_give_them() -> None:
     particles, interactions = use("particles"), use("interactions")
     with pytest.raises(ChemError, match=r"electron is lighter than .*muon.*photon.*cannot split"):
-        interactions.momentum_of_two_products(
-            particles.electron, particles.muon, particles.photon
-        )
+        interactions.momentum_of_two_products(particles.electron, particles.muon, particles.photon)
+
+
+def _body(name: str, mass: str) -> SimpleNamespace:
+    return SimpleNamespace(name=name, mass=quantity(mass))
 
 
 def test_a_particle_just_as_heavy_as_its_products_leaves_them_at_rest() -> None:
     interactions = use("interactions")
-    heavy = SimpleNamespace(name="heavy", mass=quantity("3 kg"))
-    light = SimpleNamespace(name="light", mass=quantity("1 kg"))
-    assert interactions.momentum_of_two_products(heavy, light, light + light) == 0 or True
+    whole, one, two = _body("whole", "3 kg"), _body("one", "1 kg"), _body("two", "2 kg")
+    assert interactions.momentum_of_two_products(whole, one, two) == 0
+    with pytest.raises(ChemError, match="whole is lighter than one and two together"):
+        interactions.momentum_of_two_products(_body("whole", "2.9 kg"), one, two)
+
+
+def test_a_particle_with_no_mass_cannot_be_split_at_rest() -> None:
+    interactions = use("interactions")
+    with pytest.raises(ChemError, match="photon has no mass, so it is never at rest"):
+        interactions.momentum_of_two_products(
+            _body("photon", "0 kg"), _body("a", "0 kg"), _body("b", "0 kg")
+        )
+
+
+def test_masses_too_close_to_tell_apart_are_refused_not_guessed() -> None:
+    particles, interactions = use("particles"), use("interactions")
+    with pytest.raises(ChemError, match="could be"):
+        interactions.momentum_of_two_products(particles.muon, particles.muon, particles.photon)
