@@ -383,26 +383,27 @@ def weak_pull(molecule_, temperature):
 def a_distance_or_a_temperature_of_zero_or_less_is_refused():
     """A negative distance gave an energy; zero or less is refused with what to change.
 
-    Outside their ranges, the reductions refuse a case in their own words, and a range that
-    holds for a negative distance (`keesom`) meets the same refusal from the formula.
+    A reduction is silent outside its range, so a negative distance is outside the range of
+    `keesom` and it is the formula that refuses it. A direction with two components is refused too.
     """
     p, r = 2 * _debye, quantity("1 nm")
     sigma, eps = quantity("0.335 nm"), quantity("2e-21 J")
     nothing = quantity("0 K")
     refusals = (
         lambda: keesom_c6(p, p, nothing),
-        lambda: keesom(p, p, _room, -r),
+        lambda: keesom.formula(p, p, _room, -r),
         lambda: point_dipoles(_e, quantity("0.1 nm"), (0, 0, 1), (0, 0, 1), -r),
         lambda: lennard_jones_energy(eps, sigma, -sigma),
         lambda: lennard_jones_energy(eps, 0 * sigma, sigma),
+        lambda: point_dipoles(_e, quantity("0.1 nm"), (0, 1), (0, 0, 1), r),
     )
     refused = 0
     for ask in refusals:
         try:
             ask()
         except ChemError as error:
-            refused += "must be above zero" in str(error)
-    return refused == len(refusals)
+            refused += "must be above zero" in str(error) or "3 components" in str(error)
+    return refused == len(refusals) and not keesom.applies(p, p, _room, -r)
 
 
 @theorem
