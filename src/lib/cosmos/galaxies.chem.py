@@ -141,10 +141,13 @@ def comoving_distance(redshift, matter=_PLANCK_MATTER):
 def distances(lens, source):
     """Lens, source, and lens-to-source distances (angular diameter), in metres.
 
-    They carry the bound of the Hubble constant. Planck's matter share is taken exact.
+    The Hubble constant is taken at its middle (it still counts as measured), because every
+    claim here is a ratio of two of these distances, such as the angle of a ring, and the
+    constant cancels in it. Carrying its bound would count it twice. Planck's matter share is
+    taken exact.
     """
     near, far = comoving_distance(lens), comoving_distance(source)
-    scale = _c / _expansion.hubble_constant
+    scale = _c / middle(_expansion.hubble_constant)
     return (
         scale * near / (1 + exact(lens)),
         scale * far / (1 + exact(source)),
