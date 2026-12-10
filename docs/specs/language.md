@@ -158,9 +158,9 @@ assert found.products == methanol + ion(Br, -1)
 ```
 
 Calling it gives every balanced reaction in which each molecule takes part, or none: what is possible,
-not what happens. An arrow runs from an atom or bond to one next to it. Sites not joined here must not be
-joined in the molecule. An atom with a hand that swaps a neighbour loses the hand, unless named in
-`flips` or `keeps`. See [ADR 15](../adr/0015-describe-kinds-of-reactions.md).
+not what happens. Arrows run between neighbours. Sites not joined here must not be joined in the molecule.
+An atom that swaps a neighbour loses its hand, unless named in `flips` or `keeps`
+([ADR 15](../adr/0015-describe-kinds-of-reactions.md)).
 
 ## Ready-made molecules
 
@@ -485,8 +485,7 @@ time, unless they kept only a number from it outside the claim.
   obeys it, and several laws are approximations, as their docstrings say.
 - The raw physics behind a reduction is itself a model, such as molecules as hard balls. It may cut
   time or space into steps, and its bounds then do not cover the size of the steps.
-- `simulate` fires the first reaction in the list whose reactants are all present.
-  It has no rates, temperatures, or equilibria.
+- `simulate` fires the first reaction in the list whose reactants are all there. It has no rates.
 - A world knows no events, such as a collision, other than what its rules do at each tick.
 - `turn` refuses numbers that would need over 256 fractions to write, such as a 1009th of a turn,
   or a 101st plus a 103rd. They would be too slow.
