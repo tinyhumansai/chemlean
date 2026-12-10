@@ -163,8 +163,8 @@ def _field_energy(p, polarizability_volume, r):
 
 
 def _beyond_the_charges(p, polarizability_volume, r):
-    """The atom is further than 0.2 nm from the dipole, 20 times the gap between its charges."""
-    return r > quantity("0.2 nm")
+    """The atom is further than 0.25 nm from the dipole, 25 times the gap between its charges."""
+    return r > quantity("0.25 nm")
 
 
 @reduction(
@@ -173,6 +173,7 @@ def _beyond_the_charges(p, polarizability_volume, r):
     tried=[
         (2 * _debye, quantity("1.5e-30 m^3"), quantity("0.5 nm")),
         (_debye, quantity("3.6e-30 m^3"), quantity("0.3 nm")),
+        (4 * _debye, quantity("0.1e-30 m^3"), quantity("0.2501 nm")),  # the edge
     ],
     within=exact("0.001"),
 )
@@ -181,6 +182,8 @@ def debye_induction(p, polarizability_volume, r):
 
     This is the average over the directions of the dipole, and it needs no heat.
     Approximate: the atom is bent in proportion to the field, which fails for very strong ones.
+    The raw side has charges 0.01 nm apart, so its pull differs from the formula by 1e-3 at
+    0.2 nm and 6.7e-4 at 0.25 nm, the edge of the range; the bounds do not cover that gap.
     """
     _above_zero(polarizability_volume=polarizability_volume, distance=r)
     return -_k * polarizability_volume * p**2 / r**6
@@ -414,7 +417,7 @@ def a_dipole_bends_an_atom_and_pulls_it_with_no_heat_needed():
 
 
 @theorem
-def inside_the_range_of_0_2_nm_the_bent_atom_formula_is_refused():
+def inside_the_range_of_0_25_nm_the_bent_atom_formula_is_refused():
     case = _water.dipole, _argon_a, quantity("0.05 nm")
     return not debye_induction.applies(*case)
 
