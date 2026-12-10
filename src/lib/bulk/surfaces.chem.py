@@ -332,8 +332,9 @@ def stretching_a_film_takes_in_heat():
     energy = (water_tension_20 - _cold * slope) * area
     # The first law needs exact sums, so it is given the middle values of these bounded numbers
     # (the bounds are checked below by `agrees`).
-    gained = _thermodynamics.first_law(energy.value, heat.value, work.value)
-    flows = _thermodynamics.second_law(heat.value / _cold, -heat.value / _cold)
+    joule = quantity("1 J")
+    gained = _thermodynamics.first_law(energy.value * joule, heat.value * joule, work.value * joule)
+    flows = _thermodynamics.second_law(heat.value * joule / _cold, -heat.value * joule / _cold)
     return gained and flows and agrees(energy, work + heat) and heat > quantity("0 J")
 
 
