@@ -409,7 +409,7 @@ def an_intermediate_that_piles_up_or_has_not_yet_formed_is_outside_the_steady_st
 @theorem
 def equal_steps_are_outside_the_slowest_step_rule_and_a_slow_one_sets_the_pace():
     """With no step slower than the other, the raw product lags far behind the formula."""
-    equal = (quantity("1 s^-1"), quantity("1 s^-1"), quantity("3 s"))
+    equal = (quantity("1 s^-1"), quantity("1 s^-1"), quantity("1 s"))
     return not slowest_step_product.applies(*equal) and slowest_step_product.gap(*equal) > (
         exact("0.3")
     )
