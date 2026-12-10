@@ -175,7 +175,8 @@ def ground_filling(geometry, d, gap, pairing):
     """The electrons in the lower and upper set at lowest energy.
 
     An electron costs its level, a share of the gap, and each pair in one orbital costs `pairing`.
-    Fillings of equal energy are an error: nothing says which is real.
+    Fillings that the bounds of `gap` and `pairing` cannot tell apart are an error: nothing says
+    which is real.
     """
     few, down, many, up = _LEVELS[geometry]
     found = []
@@ -183,10 +184,14 @@ def ground_filling(geometry, d, gap, pairing):
         upper = d - lower
         pairs = max(0, lower - few) + max(0, upper - many)
         found.append((gap * (lower * down + upper * up) + pairing * pairs, lower, upper))
-    found.sort(key=lambda item: item[0].value)
-    if found[0][0] == found[1][0]:
-        raise ChemError("two fillings have the same energy, so the spin is not decided")
-    return found[0][1:]
+    best = found[0]
+    for item in found[1:]:
+        if item[0] < best[0]:
+            best = item
+    for item in found:
+        if item is not best and not item[0] > best[0]:
+            raise ChemError("two fillings have the same energy, so the spin is not decided")
+    return best[1:]
 
 
 def unpaired_electrons(geometry, d, gap, pairing):
@@ -195,11 +200,15 @@ def unpaired_electrons(geometry, d, gap, pairing):
     return _unpaired(_LEVELS[geometry][0], lower) + _unpaired(_LEVELS[geometry][2], upper)
 
 
-def field_energy(geometry, d, gap, pairing):
-    """The energy of the electrons from the field alone, without pairs (the 'stabilisation')."""
-    lower, upper = ground_filling(geometry, d, gap, pairing)
+def filling_energy(geometry, lower, upper, gap):
+    """The energy of `lower` electrons in the lower set and `upper` in the upper, from the field."""
     _, down, _, up = _LEVELS[geometry]
     return gap * (lower * down + upper * up)
+
+
+def field_energy(geometry, d, gap, pairing):
+    """The energy of the electrons from the field alone, without pairs (the 'stabilisation')."""
+    return filling_energy(geometry, *ground_filling(geometry, d, gap, pairing), gap)
 
 
 def _there_is_a_choice(geometry, d, gap, pairing, seen):
@@ -222,7 +231,7 @@ def spin_only_moment(unpaired):
     return sqrt(unpaired * (unpaired + 2))
 
 
-def _orbit_is_quenched(low, high, least, most):
+def _orbit_is_quenched(low, high, seen):
     """The ion is octahedral and its t_2g set is empty, half full, or full.
 
     Then the electrons cannot circle the metal and no orbital moment is left; in e_g they cannot
@@ -231,13 +240,23 @@ def _orbit_is_quenched(low, high, least, most):
     return low in (0, 3, 6)
 
 
+# Neighbouring spin-only moments are at least 1.02 apart up to 5 unpaired electrons (sqrt(35) -
+# sqrt(24)). Half of that is the most that the two errors together may add up to, so a wrong count
+# of unpaired electrons cannot pass.
+_NEIGHBOURS = exact("1/2")
+
+
 @law(when=_orbit_is_quenched)
-def spin_only(low, high, least, most):
-    """The moment seen, from `least` to `most` Bohr magnetons, includes the spin-only moment.
+def spin_only(low, high, seen):
+    """The moment seen, in Bohr magnetons, agrees with the spin-only moment.
 
     The filling is t_2g^low e_g^high, and its unpaired electrons give the spin-only value.
+    Approximate: the errors of the two together may add up to at most half a Bohr magneton, which
+    is half of the least step between neighbouring spin-only moments, so a moment seen with a
+    wider spread says nothing about the count.
     """
-    return least <= spin_only_moment(_unpaired(3, low) + _unpaired(2, high)) <= most
+    unpaired = _unpaired(3, low) + _unpaired(2, high)
+    return agrees(spin_only_moment(unpaired), seen, within=_NEIGHBOURS)
 
 
 # Electrons around a metal, by the neutral method: a ligand gives what it has as a free atom or
@@ -268,19 +287,39 @@ def eighteen_electrons(metal, ligands, charge, metal_bonds):
 
 # Splittings, cm^-1: Shriver, Atkins and Langford, Inorganic Chemistry, 2nd ed., Table 1 of
 # https://chem.libretexts.org/Courses/Lafayette_College/CHEM_212_213%3A_Inorganic_Chemistry_(Nataro)/05%3A_Coordination_Chemistry/5.06%3A_Crystal_Field_Theory/5.6.04%3A_Factors_That_Affect_the_Magnitude_of_o
-# They have no errors there, so they are exact quantities and compared with margins.
+# The table gives no errors and rounds to hundreds, so each has a standard uncertainty of 100
+# cm^-1 (one unit in its last place), which is an assumption. Another page (Table 1 of
+# https://chem.libretexts.org/Bookshelves/Inorganic_Chemistry/Inorganic_Chemistry_(LibreTexts)/10%3A_Coordination_Chemistry_II_-_Bonding/10.03%3A_Ligand_Field_Theory/10.3.02%3A_Orbital_Splitting_and_Electron_Spin)
+# lists 7500 for [Mn(H2O)6]2+ where this one has 8500, so the real spread is larger than that.
+_SHRIVER = "Shriver, Atkins and Langford, via LibreTexts 5.6.04, table of splittings"
 _cm = quantity("1 cm^-1")
-_DELTA = {"V": 12600, "Cr": 13900, "Mn": 8500, "Fe": 10400, "Co": 9300, "Ni": 8500}  # M2+ water
-_CR = {"Cl": 13000, "H2O": 17400, "NH3": 21500, "CN": 26600}  # [CrL6]
-_RH = {"Cl": 20400, "H2O": 27000, "NH3": 34000, "CN": 45500}  # [RhL6]
-# Pairing energies of free ions, cm^-1: Table 4 of
+
+
+def _cm_table(source, **numbers):
+    return {k: measured(f"{v}(100) cm^-1", source) for k, v in numbers.items()}
+
+
+_DELTA = _cm_table(_SHRIVER, V=12600, Cr=13900, Mn=8500, Fe=10400, Co=9300, Ni=8500)  # M2+ water
+_CR = _cm_table(_SHRIVER, Cl=13000, H2O=17400, NH3=21500, CN=26600)  # [CrL6]
+_RH = _cm_table(_SHRIVER, Cl=20400, H2O=27000, NH3=34000, CN=45500)  # [RhL6]
+_OTHER = _cm_table(  # [Fe(CN)6]4-, [CoF6]3-, tetrahedral [CoX4]2-, and [Ti(H2O)6]3+
+    _SHRIVER, FeCN6=32800, CoF6=13000, CoCl4=3300, CoBr4=2900, CoI4=2700, TiH2O6=20300
+)
+# Pairing energies of free ions, cm^-1, the same rounding: Table 4 of
 # https://chem.libretexts.org/Bookshelves/Inorganic_Chemistry/Inorganic_Chemistry_(LibreTexts)/10%3A_Coordination_Chemistry_II_-_Bonding/10.03%3A_Ligand_Field_Theory/10.3.02%3A_Orbital_Splitting_and_Electron_Spin
-# and for Cr2+, roughly, https://chemistry2u.com/units/CU-207/L18.html
-_PAIRING = {"Mn": 25500, "Fe": 17600, "Co": 22500, "Cr": 23500}
-# Hydration enthalpies of M2+, kJ/mol: Lancashire, in
+_PAIRING = _cm_table(
+    "LibreTexts 10.3.02, pairing energies", Mn=25500, Fe=17600, Co=22500, Co3=21000
+)
+# Hydration enthalpies of M2+, kJ/mol: Lancashire, Table 3 of
 # https://chem.libretexts.org/Courses/University_of_California_Davis/Chem_124A%3A_Fundamentals_of_Inorganic_Chemistry/09%3A_Crystal_Field_Theory/9.02%3A_Crystal_Field_Stabilization_Energy
-_HYDRATION = {"Ca": -2469, "V": -2777, "Cr": -2792, "Mn": -2733, "Fe": -2840, "Co": -2910,
-              "Ni": -2993, "Zn": -2928}  # fmt: skip
+# Whole kJ/mol are given without errors, so 1 kJ/mol is taken as the standard uncertainty. Such
+# values come from cycles that use other measured numbers, and are not direct measurements.
+_HYDRATION = {
+    name: measured(f"{v}(1) kJ/mol", "Lancashire, UC Davis Chem 124A, table of M2+ hydration")
+    for name, v in dict(
+        Ca=-2469, V=-2777, Cr=-2792, Mn=-2733, Fe=-2840, Co=-2910, Ni=-2993, Zn=-2928
+    ).items()
+}  # fmt: skip
 _ATOMS = {"Ca": Ca, "V": V, "Cr": Cr, "Mn": Mn, "Fe": Fe, "Co": Co, "Ni": Ni, "Zn": Zn}
 _per_mole = _constants.planck * _constants.speed_of_light * _constants.avogadro
 
