@@ -41,11 +41,10 @@ cached results, and say in the documentation that a cached "ok" is a claim about
 
 **Do the algorithm before the compiler.** Lean's 2026 import work and mypy's cache rewrites
 each bought single digits to 2x, while one `DiscrTree` fix bought 10% of `import Mathlib` by
-removing a non-linearity. Rewriting the tool in a fast language is what bought Ruff and
-`tsc` their order of magnitude, and neither case transfers: Chemlean's hot loop is a `for`
-statement in a user's `.chem.py` file, not in the checker. And the ban on floats costs
-almost nothing, so it should stay — everything expensive here is the *representation* of
-exactness, not exactness itself.
+removing a non-linearity. Rewriting the tool in a fast language is what bought Ruff and `tsc`
+their order of magnitude, and neither case transfers: Chemlean's hot loop is a `for` statement
+in a user's `.chem.py` file, not in the checker. And the float ban costs almost nothing, so it
+should stay — everything expensive here is the *representation* of exactness, not exactness.
 
 ## The systems
 
