@@ -4,7 +4,7 @@ import operator
 
 import pytest
 
-from chemlean import ChemError, H, He, Li, N, O, Quantity, exact, quantity, use
+from chemlean import ChemError, H, He, Li, N, O, exact, quantity, use
 
 
 def test_functionals_agree_with_an_independent_program() -> None:
@@ -119,16 +119,22 @@ def test_lithium_hydride_leans_less_with_functionals() -> None:
 
 
 def test_slopes_are_right_where_hardly_any_electrons_are() -> None:
-    """Steps of 2^-96 were too coarse there: the slope by the density came out as 0.012."""
+    """Steps of 2^-96 were too coarse there: the slope by the density came out as 0.012.
+
+    The slope by the steepness pulls at an electron too, with the steepness over the density. Both
+    must be right to a millionth of the whole pull.
+    """
     calculus, columns = use("calculus"), use("columns")
     rule = use("density_functionals").sloped.paired
-    for case in (("1e-13", "3"), ("1e-13", "1000"), ("1e-10", "3"), ("0.01", "1000")):
-        inputs = [columns.Column([exact(x)]) for x in case]
-        known = rule(*calculus.variables(*map(exact, case), order=1))
-        for k, found in enumerate(columns.slopes(rule(*inputs), *inputs)):
-            right = calculus.derivative(known, k).value
-            right = right.value if isinstance(right, Quantity) else right
-            assert abs(found.numbers()[0] / right - 1) < exact("1e-6"), (case, k)
+    for density, steep in (("1e-13", "3"), ("1e-13", "1000"), ("1e-10", "3"), ("0.01", "1000")):
+        case = exact(density), exact(steep)
+        inputs = [columns.Column([x]) for x in case]
+        known = rule(*calculus.variables(*case, order=1))
+        right = [calculus.derivative(known, k).value.value for k in range(2)]
+        found = [x.numbers()[0] for x in columns.slopes(rule(*inputs), *inputs)]
+        least = abs(right[0]) / 10**6
+        assert abs(found[0] - right[0]) < least, case
+        assert abs(found[1] - right[1]) * case[1] / case[0] < least, case
 
 
 def test_bonds_are_claimed_only_where_the_rule_was_found_to_hold() -> None:
