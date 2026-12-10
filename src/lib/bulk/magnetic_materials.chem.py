@@ -302,10 +302,10 @@ def helium_is_diamagnetic_as_langevin_says():
 
 
 @theorem
-def a_guess_with_screened_hydrogen_is_a_fifth_too_small():
+def a_guess_with_screened_hydrogen_is_an_eighth_too_small():
     """One electron in exp(-Z r) has r^2 = 3 / Z^2. The best Z for helium is 27/16 (the variation).
 
-    That leaves each electron too close in, and the diamagnetism 18% too small.
+    That leaves each electron too close in, and the diamagnetism 12% too small.
     """
     z = exact("27/16")
 
@@ -317,7 +317,7 @@ def a_guess_with_screened_hydrogen_is_a_fifth_too_small():
     return (
         energy(z) < energy(z + exact("1/10"))
         and energy(z) < energy(z - exact("1/10"))
-        and exact("0.80") < rough / exact_sum < exact("0.84")
+        and exact("0.87") < rough / exact_sum < exact("0.90")
     )
 
 
