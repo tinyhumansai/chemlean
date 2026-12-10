@@ -462,8 +462,8 @@ def gives_the_bond(found, measured_, density):
     and 1.21 times its bond, and at 2.5 Bohr radii 5.5 eV and just over 1.25 times. That is against
     a curve through its measured strength and stiffness (Morse). Others hold on for longer, against
     better methods in PySCF 2.15: hydrogen has 0.83 of its bond at 4.4 eV and 0.69 at 3.7, and
-    nitrogen stays within a quarter down to 2. Some good answers are refused too: OH at rest has a gap of 0.8, as one of two equal
-    orbitals is half empty, and its bond is still right to a tenth.
+    nitrogen stays within a quarter down to 2. Some good answers are refused too: OH at rest has a
+    gap of 0.8, as one of two equal orbitals is half empty, and its bond is still right to a tenth.
     """
     return exact("0.75") < found / measured_ < exact("1.25")
 
