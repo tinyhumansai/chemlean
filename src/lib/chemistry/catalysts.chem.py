@@ -107,14 +107,20 @@ def _enzyme(substrate, enzyme, binds="1000000", unbinds="1000", turns_over="100"
 
 
 def _plenty(substrate, enzyme, binds, unbinds, turns_over):
-    """The enzyme is under a thousandth of the substrate plus the Michaelis constant.
+    """The enzyme is under a thousandth of the substrate plus the Michaelis constant, and uses under 0.4% of the substrate while the rate is measured.
 
     The formula takes the bound pair to hold steady, and the substrate that the enzyme itself
-    holds to be none. Both fail when enzyme is not small next to `Km + [S]`. With 100 times more
-    substrate than enzyme alone, steps and formula were off by 1.5% (Km equal to the substrate,
-    fast turnover), more than `within`.
+    holds to be none. Both fail when enzyme is not small next to `Km + [S]`. The steps also run
+    for 24 / (binds (Km + [S]) + unbinds + turns over) seconds before the rate is read, and the
+    substrate runs down meanwhile, while the formula is for the substrate at the start. That loss
+    is about (turns over) [E] times that time over `Km + [S]`. With kon 1e6, koff 1, kcat 1000,
+    1 umol/L of enzyme and 10 umol/L of substrate it was 1.2% and the steps were 0.82% from the
+    formula, more than `within`: the formula was right for the substrate that was left, and the
+    steps were read after some was gone.
     """
-    return 1000 * enzyme <= substrate + michaelis_constant(binds, unbinds, turns_over)
+    reach = substrate + michaelis_constant(binds, unbinds, turns_over)
+    quick = binds * reach + unbinds
+    return 1000 * enzyme <= reach and 6000 * turns_over * enzyme <= reach * (quick + turns_over)
 
 
 @reduction(
