@@ -38,6 +38,41 @@
     "flies_apart_or_collides"
    ]
   },
+  "Stopping.lean": {
+   "fingerprint": "0b907225a45ba82b42faad3cd1db60f9b6771d5aa55b0383f2d2a854a2e1c0aa",
+   "theorems": [
+    "energy_stays_the_same",
+    "the_pair_ends_up_bound",
+    "the_test_holds_from_some_time_on",
+    "the_leaver_stands_out"
+   ]
+  },
+  "StoppingBounds.lean": {
+   "fingerprint": "5f32d6f0598d16e2bdbb9a14de8f42c3038d574443d03ec3393b203871412d17",
+   "theorems": [
+    "a_strict_test_passes_on_tight_bounds"
+   ]
+  },
+  "StoppingDigits.lean": {
+   "fingerprint": "b1b6862b4ce6f0c4e123ec90918ade02ece2bfdcf14c5cb0c4ddd7d9a72d91eb",
+   "theorems": [
+    "the_new_error_of_a_step_vanishes",
+    "steps_have_a_least_length",
+    "steps_have_a_greatest_length",
+    "errors_vanish",
+    "enough_bits_reach_a_late_try",
+    "distances_have_a_floor",
+    "speeds_have_a_ceiling",
+    "every_run_ends"
+   ]
+  },
+  "StoppingStep.lean": {
+   "fingerprint": "44e8c0c6d961e1406bcf43c52fa5926042807c2dabb4f4e1fe336922afb7721e",
+   "theorems": [
+    "the_worst_shares_cost_a_third_of_a_bit",
+    "a_step_costs_a_third_of_a_bit"
+   ]
+  },
   "Together.lean": {
    "fingerprint": "46971fc8ae40d0c782fa2a3aa19c430a2243f38f542f435a15f189082898a930",
    "theorems": [
