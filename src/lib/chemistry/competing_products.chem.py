@@ -41,45 +41,46 @@ def gap_from_ratio(ratio, temperature):
     return _R * temperature * log(ratio)
 
 
-def _near(x):
-    """A number rounded to 1e-12, which keeps the fractions of a long run short."""
-    return exact(round(x * 10**12)) / 10**12
+_FINE = 10**18
 
 
 def _count(rate_times_time):
     """A rate times a time, as a plain number."""
-    return _near(_simulation.middle(rate_times_time).value)
-
-
-def _step(state, flows, size):
-    """One step of Runge and Kutta, for amounts that change as `flows` says."""
-
-    def slope(at):
-        return [sum(rate * at[i] for i, rate in row) for row in flows]
-
-    def shift(by, k):
-        return [a + b * by for a, b in zip(state, k, strict=True)]
-
-    k1 = slope(state)
-    k2 = slope(shift(size / 2, k1))
-    k3 = slope(shift(size / 2, k2))
-    k4 = slope(shift(size, k3))
-    return [
-        _near(a + size * (b + 2 * c + 2 * d + e) / 6)
-        for a, b, c, d, e in zip(state, k1, k2, k3, k4, strict=True)
-    ]
+    return _simulation.middle(rate_times_time).value
 
 
 def _run(flows, state, steps, size):
-    """Follow amounts for `steps` steps of one `size`, refusing runs that are too long."""
+    """Follow amounts through `steps` steps of one `size`, by Runge and Kutta, in whole numbers.
+
+    `flows` says how each amount changes: row i holds pairs (j, rate) that add rate times amount j.
+    Amounts and rates are kept in units of 1e-18, and every division is rounded down, so a long
+    run stays short and exact in what it does. Runs over 20,000 steps are refused.
+    """
     if steps > _MOST_STEPS:
         raise ChemError(
             f"this run needs {steps} steps and at most {_MOST_STEPS} are taken: "
             "bring the rates closer together or look for a shorter time"
         )
+    rows = [[(j, round(rate * _FINE)) for j, rate in row] for row in flows]
+    now = [round(amount * _FINE) for amount in state]
+    top, bottom = size.numerator, size.denominator
+
+    def slope(at):
+        return [sum(rate * at[j] for j, rate in row) // _FINE for row in rows]
+
+    def shift(k, share):
+        return [a + b * top // (share * bottom) for a, b in zip(now, k, strict=True)]
+
     for _ in range(steps):
-        state = _step(state, flows, size)
-    return state
+        k1 = slope(now)
+        k2 = slope(shift(k1, 2))
+        k3 = slope(shift(k2, 2))
+        k4 = slope(shift(k3, 1))
+        now = [
+            a + (b + 2 * c + 2 * d + e) * top // (6 * bottom)
+            for a, b, c, d, e in zip(now, k1, k2, k3, k4, strict=True)
+        ]
+    return [exact(amount) / _FINE for amount in now]
 
 
 def _fast_ones(barrier_b, barrier_c, energy_b, energy_c, temperature):
@@ -241,7 +242,7 @@ def _let_two_forms_swap(
     """
     rates = _swap_rates(first_barrier, second_barrier, difference, swap_barrier, temperature)
     fastest = max(_simulation.middle(r) for r in rates)
-    kf, kg, to_g, to_f = (_near(_simulation.middle(r / fastest).value) for r in rates)
+    kf, kg, to_g, to_f = (_simulation.middle(r / fastest).value for r in rates)
     in_g = to_g / (to_g + to_f)  # the share of G once the forms have settled
     pace = kf * (1 - in_g) + kg * in_g
     lasts = 10 / pace
