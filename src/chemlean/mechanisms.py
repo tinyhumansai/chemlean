@@ -174,10 +174,10 @@ class Mechanism:
 
     def __call__(self, *molecules: Species | Fragment) -> tuple[Reaction, ...]:
         """Every different reaction of this kind in which each of these molecules takes part."""
-        species = [_drawn(value) for value in molecules]
+        species = [_species(value) for value in molecules]
         if not species:
             raise ChemError("say which molecules react, such as substitution(hydroxide, bromide)")
-        whole, owner = _together([s.graph for s in species if s.graph is not None])
+        whole, owner = _together([_graph(s) for s in species])
         start = Mixture.of((s, 1) for s in species)
         found: list[Reaction] = []
         seen = set()
@@ -333,23 +333,25 @@ def mechanism(
     return Mechanism(tuple(named), bonds, arrows, flipped, kept)
 
 
-def _drawn(value: object) -> Species:
-    """A molecule with a drawing, since a formula does not say what is joined to what."""
+def _species(value: object) -> Species:
     if isinstance(value, Fragment):
-        value = Species.drawn(value.graph())
-    if not isinstance(value, Species):
-        raise ChemError(
-            f"a mechanism needs molecules, such as molecule(C(H * 3) - Br), not {value}"
-        )
-    if value.graph is not None:
+        return Species.drawn(value.graph())
+    if isinstance(value, Species):
         return value
-    if sum(value.atoms.values()) != 1:
+    raise ChemError(f"a mechanism needs molecules, such as molecule(C(H * 3) - Br), not {value}")
+
+
+def _graph(species: Species) -> Graph:
+    """The drawing of a molecule, since a formula does not say what is joined to what."""
+    if species.graph is not None:
+        return species.graph
+    if sum(species.atoms.values()) != 1:
         raise ChemError(
-            f"{value} is only a formula; draw its bonds, so that its sites can be found"
+            f"{species} is only a formula; draw its bonds, so that its sites can be found"
         )
     # A single atom has no bonds to draw.
-    (element,) = value.atoms
-    return replace(value, graph=Graph((Atom(element, value.charge),), ((),), {}, (0,), {}))
+    (element,) = species.atoms
+    return Graph((Atom(element, species.charge),), ((),), {}, (0,), {})
 
 
 def _together(graphs: Sequence[Graph]) -> tuple[Graph, list[int]]:

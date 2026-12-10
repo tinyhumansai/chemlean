@@ -296,3 +296,12 @@ def test_metals_may_take_electrons_without_a_rule_for_their_bonds() -> None:
     hold = mechanism((iron, oxygen), arrow(oxygen, oxygen - iron))
     (found,) = hold(ion(Fe, 3), water)
     assert found.products.charge == 3
+
+
+def test_a_lone_ion_is_the_same_before_and_after() -> None:
+    """The ion that one step makes and the next uses up could not be compared with itself."""
+    coming, carbon = site(Br, charge=-1), site(C, charge=1)
+    capture = mechanism((coming, carbon), arrow(coming, coming - carbon))
+    (found,) = capture(BROMIDE, ion(C(H * 3, charge=1)))
+    assert found.reactants == BROMIDE + ion(C(H * 3, charge=1))
+    assert BROMIDE in found.reactants.amounts

@@ -210,8 +210,8 @@ def each_iodide_that_comes_in_flips_the_hand():
     """Radioactive iodide took the place of iodide in 2-iodooctane, and its turning of light faded.
 
     If each exchange flips the hand, it fades twice as fast as atoms exchange. Measured: 1.93 times,
-    and 1.46 to 2.6 within the bounds. If the hand were lost half of the time, as when the iodide leaves
-    first, both would be equally fast. That is ruled out.
+    and 1.5 to 2.6 within the bounds. If the iodide left first, the new one could come from either
+    side, and both would be equally fast. That is ruled out.
     """
     return (
         _hand_after(_right) == _left
@@ -263,8 +263,8 @@ def the_water_of_an_ester_comes_from_the_acid():
     """Methanol with heavy oxygen gives methyl benzoate with all of it, and water with none.
 
     Roberts and Urey measured it in 1938 (J. Am. Chem. Soc. 60, 2391). The result is taken from the
-    lecture "Derivatives of carboxylic acids" (Newton, Chy 253). So the oxygen of methanol joins the acid. If
-    the acid took the methyl group from methanol, the heavy oxygen would be in the water.
+    lecture "Derivatives of carboxylic acids" (Newton, Chy 253). So the oxygen of methanol joins the
+    acid. If the acid took the methyl group from methanol, the water would have the heavy oxygen.
     """
     heavy_ester = molecule(_PHENYL - C(double - O) - O(isotope=18) - _methyl)
     light_ester = molecule(_PHENYL - C(double - O) - O - _methyl)
@@ -283,8 +283,9 @@ def the_water_of_an_ester_comes_from_the_acid():
 def heavy_water_labels_both_oxygens_of_an_acid():
     """Benzoic acid in heavy water takes up the heavy oxygen in both of its places.
 
-    The same lecture reports half in each, found with a mass spectrometer. If water only took the place
-    of O-H, all of it would be there. The mechanism gives both places. It does not say how much is in each.
+    The same lecture reports half in each, found with a mass spectrometer. If water only took the
+    place of O-H, all of it would be there. The mechanism gives both places. It does not say how
+    much is in each.
     """
     steps = by_way_of_four(benzoic_acid, _heavy_water)
     return _makes(steps, molecule(_PHENYL - C(double - O) - O(H, isotope=18))) and _makes(
