@@ -2,7 +2,7 @@
 
 import pytest
 
-from chemlean import ChemError, exact, pi, quantity, use
+from chemlean import ChemError, agrees, exact, measured, pi, quantity, use
 
 CM, MM = quantity("1 cm"), quantity("1 mm")
 G = quantity("9.80665 m s^-2")
@@ -62,9 +62,11 @@ def test_sound_needs_a_heat_ratio_above_one_and_a_real_gas() -> None:
 def test_sound_in_dry_air_is_not_called_agreement_with_a_measurement() -> None:
     """The formula is 0.135 m/s below 331.45(1) m/s: 13 times the error, so `agrees` is False."""
     waves = use("waves")
-    names = [t.name for t in use("waves").__dict__.get("theorems", [])] or []
-    assert not any("matches" in name for name in names)
-    assert waves.sound_speed.applies(exact("7/5"), quantity("28.96546 g/mol"), quantity("273.15 K"))
+    air = measured("28.96546(17) g/mol", "ISO TR 29922:2017")
+    formula = waves.sound_speed(exact("7/5"), air, quantity("273.15 K"))
+    reading = measured("331.45(1) m/s", "Smith and Harlow 1963")
+    assert not agrees(formula, reading)
+    assert quantity("0.1 m/s") < abs(formula.value - reading.value) < quantity("0.2 m/s")
 
 
 def test_the_thin_tube_formula_is_within_its_claim_at_the_edge_of_its_range() -> None:
@@ -144,7 +146,7 @@ def test_the_double_pendulum_refuses_steps_and_times_that_make_no_sense() -> Non
         with pytest.raises(ChemError, match=message):
             chaos.double_pendulum(a, a, time, step)
     with pytest.raises(ChemError, match="without units"):
-        chaos.double_pendulum(quantity("0.1 rad"), a, one, exact("0.01"))
+        chaos.double_pendulum(quantity("0.1 m"), a, one, exact("0.01"))
     with pytest.raises(ChemError, match="whole number of times"):
         chaos.gap_history(a, a, exact("1e-10"), 1, 0, exact("0.01"))
 
