@@ -390,3 +390,57 @@ def forms_that_swap_fast_give_the_same_products_from_any_start_and_slow_ones_do_
         and curtin_hammett_ratio.gap(*slow, cold, _ROOM) > exact("0.9")
         and apart[0] / apart[1] > 20
     )
+
+
+# Hydrogen bromide on 1,3-butadiene, drawn by arrows. A proton takes one end of the diene, which
+# leaves a cation. A bromide then takes the carbon that has the charge (the 1,2 product), or the
+# far end of the double bond next to it, which moves the double bond over (the 1,4 product).
+_proton, _bromide = ion(H, 1), ion(Br, -1)
+_butadiene = molecule(C(H * 2) - double - C(H) - C(H) - double - C(H * 2))
+_METHYL = C(H * 3)
+_hydrogen, _first, _second = site(H, charge=1), site(C), site(C)
+_protonate = mechanism((_hydrogen, _first - double - _second), arrow(_first - _second, _first - _hydrogen))
+_bromine, _charged, _middle, _far = site(Br, charge=-1), site(C, charge=1), site(C), site(C)
+_add_to_charge = mechanism((_bromine, _charged), arrow(_bromine, _bromine - _charged))
+_add_to_far_end = mechanism(
+    (_bromine, _charged - _middle - double - _far),
+    arrow(_bromine, _bromine - _far),
+    arrow(_middle - _far, _charged - _middle),
+)
+_conjugated = ion(_METHYL - C(H, charge=1) - C(H) - double - C(H * 2))
+_end = ion(C(H * 2, charge=1) - C(H * 2) - C(H) - double - C(H * 2))
+_adduct_12 = molecule(_METHYL - C(H, Br) - C(H) - double - C(H * 2))
+_adduct_14 = molecule(Br - C(H * 2) - C(H) - double - C(H) - _METHYL)
+
+
+def _made(found):
+    """What each reaction in a list made, as lists of species."""
+    return [list(r.products.amounts) for r in found]
+
+
+@theorem
+def the_arrows_give_both_adducts_from_one_cation_and_a_proton_at_the_other_end_gives_a_worse_one():
+    """A proton can take either end of the diene, and bromide can take either end of the cation.
+
+    The arrows alone make these: two cations, and from the better one exactly two adducts,
+    3-bromobut-1-ene (1,2) and 1-bromobut-2-ene (1,4, without its cis or trans side). They say
+    what is possible and not what happens. The better cation has its charge beside a double
+    bond, so the charge is shared over three carbons, which Huckel's levels count: the two
+    carbons that bromide may take get the same share of the double bond between them and the
+    third, and sharing gains energy that a lone charge on a carbon does not have.
+    """
+    cations = _made(_protonate(_proton, _butadiene))
+    chain, electrons = _conjugation.chain(3), 2
+    levels = _conjugation.chain_levels(3)
+    return (
+        sorted(map(len, cations)) == [1, 1]
+        and [_conjugated] in cations
+        and [_end] in cations
+        and _made(_add_to_charge(_bromide, _conjugated)) == [[_adduct_12]]
+        and _made(_add_to_far_end(_bromide, _conjugated)) == [[_adduct_14]]
+        and agrees(
+            _conjugation.bond_order(chain, electrons, 0, 1),
+            _conjugation.bond_order(chain, electrons, 1, 2),
+        )
+        and _conjugation.shared_energy(levels, electrons) > 0
+    )
