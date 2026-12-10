@@ -545,7 +545,8 @@ def stars_moving_in_a_galaxy_predict_its_ring_of_light():
     ring angle, with the bounds of the spread, overlaps the ring in each (the Hubble constant
     cancels in it, and Planck's matter share, taken exact, moves it by at most 0.12% for one
     standard error, in three of the lenses), and a prediction of half the angle does not for the
-    lens with the smallest bounds. The bounds are wide (the square of the spread), so this does not test finer than a factor of 2.
+    lens with the smallest bounds. The bounds are wide (the square of the spread), so this does
+    not test finer than a factor of 2.
     """
     for zl, zs, spread, ring in _LENSES:
         _, d_source, d_between = distances(zl, zs)
