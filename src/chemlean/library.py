@@ -8,8 +8,8 @@ from chemlean.checker import SUFFIX, check_file
 from chemlean.errors import ChemError
 
 _HERE = Path(__file__).parent
-# An installed package carries the library inside it; a checkout keeps it beside `src`.
-LIBRARY = _HERE / "lib" if (_HERE / "lib").is_dir() else _HERE.parent.parent / "lib"
+# An installed package carries the library inside it; a checkout keeps it beside the package.
+LIBRARY = _HERE / "lib" if (_HERE / "lib").is_dir() else _HERE.parent / "lib"
 """The folder that holds the library of natural laws."""
 
 _loaded: dict[Path, SimpleNamespace] = {}
