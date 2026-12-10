@@ -1,0 +1,122 @@
+"""Electric circuits: voltage, current, resistance, and capacitance."""
+
+from chemlean import *
+
+_constants = use("constants")
+_c, _eps = _constants.speed_of_light, _constants.vacuum_permittivity
+_electromagnetism = use("electromagnetism")
+
+
+@law
+def ohm(voltage, current, resistance):
+    """The current through a resistor is proportional to the voltage across it.
+
+    This suits metals at a steady temperature, but not diodes or lamps that heat up.
+    """
+    return agrees(voltage, current * resistance)
+
+
+def _small(size, frequency, currents):
+    """The circuit is at most a tenth as long as the waves its signals would make."""
+    return size * frequency * 10 <= _c
+
+
+@law(when=_small)
+def currents_balance(size, frequency, currents):
+    """As much current flows into a junction as out of it (Kirchhoff).
+
+    Currents that flow in are positive, and those that flow out are negative.
+    """
+    return agrees(sum(currents), quantity("0 A"))
+
+
+@law(when=_small)
+def voltages_balance(size, frequency, voltages):
+    """Around any closed loop the voltages add up to zero (Kirchhoff).
+
+    This needs no changing magnetic flux through the loop.
+    """
+    return agrees(sum(voltages), quantity("0 V"))
+
+
+def in_series(*resistances):
+    """The resistance of resistors one after another."""
+    return sum(resistances)
+
+
+def in_parallel(*resistances):
+    """The resistance of resistors side by side."""
+    return 1 / sum(1 / r for r in resistances)
+
+
+def power(voltage, current):
+    """The energy per time that a part takes from the circuit."""
+    return voltage * current
+
+
+def plate_capacitance(area, gap):
+    """The capacitance of two wide plates that are close together, in a vacuum."""
+    return _eps * area / gap
+
+
+def stored_energy(capacitance, voltage):
+    """The energy in a charged capacitor."""
+    return capacitance * voltage**2 / 2
+
+
+def discharging(start_voltage, resistance, capacitance, time):
+    """The voltage of a capacitor that empties through a resistor."""
+    return start_voltage * exp(-time / (resistance * capacitance))
+
+
+_desk, _mains = quantity("1 m"), quantity("50 Hz")
+
+
+@theorem
+def a_divider_shares_its_voltage():
+    """Two resistors in series across 12 V, carrying the same current."""
+    first, second, supply = quantity("100 ohm"), quantity("200 ohm"), quantity("12 V")
+    current = supply / in_series(first, second)
+    drops = [supply, -current * first, -current * second]
+    return ohm(quantity("4 V"), current, first) and voltages_balance(_desk, _mains, drops)
+
+
+@theorem
+def side_by_side_resistors_split_the_current():
+    first, second, supply = quantity("3 ohm"), quantity("6 ohm"), quantity("6 V")
+    total = supply / in_parallel(first, second)
+    return total == quantity("3 A") and currents_balance(
+        _desk, _mains, [total, -supply / first, -supply / second]
+    )
+
+
+@theorem
+def resistors_spend_exactly_what_the_supply_gives():
+    current, supply = quantity("2 A"), quantity("10 V")
+    parts = [quantity("1 ohm"), quantity("4 ohm")]
+    return power(supply, current) == sum(power(current * r, current) for r in parts)
+
+
+@theorem
+def radio_waves_need_more_than_circuit_rules():
+    """At 3 GHz a wave is 10 cm long, so `electromagnetism` must take over on a desk."""
+    return not currents_balance.applies(_desk, quantity("3 GHz"), [])
+
+
+@theorem
+def a_capacitor_follows_from_gauss():
+    """The field between the plates follows from the charge, and the energy from the field."""
+    area, gap, voltage = quantity("1 cm^2"), quantity("0.1 mm"), quantity("10 V")
+    capacitance, between = plate_capacitance(area, gap), voltage / gap
+    held = _electromagnetism.energy_density(between, quantity("0 T")) * area * gap
+    return (
+        _electromagnetism.gauss_law(between * area, capacitance * voltage)
+        and agrees(held, stored_energy(capacitance, voltage))
+        and quantity("8.85 pF") < capacitance < quantity("8.86 pF")
+    )
+
+
+@theorem
+def a_capacitor_is_almost_empty_after_five_time_constants():
+    left = discharging(quantity("5 V"), quantity("1 kohm"), quantity("1 uF"), quantity("5 ms"))
+    return left < quantity("5 V") / 100

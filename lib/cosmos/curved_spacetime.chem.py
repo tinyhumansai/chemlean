@@ -1,0 +1,171 @@
+"""Space and time around one round, still mass (Einstein and Schwarzschild).
+
+As in `orbits`, gravity is written as `pull`: the gravitational constant times the mass.
+"""
+
+from chemlean import *
+
+_c = use("constants").speed_of_light
+_orbits = use("orbits")
+_spacetime = use("spacetime")
+
+arcsecond = pi / 648000
+
+
+def schwarzschild_radius(pull):
+    """The radius inside which nothing can leave. Only a black hole is this small."""
+    return 2 * pull / _c**2
+
+
+def clock_rate(pull, distance):
+    """How fast a still clock runs at a distance, compared with one far away."""
+    ratio = schwarzschild_radius(pull) / distance
+    if not ratio < 1:
+        raise ChemError("nothing can stand still inside the Schwarzschild radius")
+    return sqrt(1 - ratio)
+
+
+def orbiting_clock_rate(pull, distance):
+    """How fast a clock in a circular orbit runs, compared with a still one far away."""
+    ratio = schwarzschild_radius(pull) / distance
+    if not ratio * 3 < 2:
+        raise ChemError("there is no circular orbit this close to the mass")
+    return sqrt(1 - ratio * 3 / 2)
+
+
+def interval(pull, distance, time, outward, sideways):
+    """The squared interval between two nearby events, at a distance from the mass.
+
+    `time` and `outward` are steps on the clocks and rulers of someone far away.
+    """
+    slowing = 1 - schwarzschild_radius(pull) / distance
+    return slowing * (_c * time) ** 2 - outward**2 / slowing - sideways**2
+
+
+@law
+def gravity_slows_time(shown, far_away, pull, distance):
+    """A clock runs slower the deeper it sits in gravity."""
+    return agrees(shown, far_away * clock_rate(pull, distance))
+
+
+def _weak(pull, distance):
+    return pull * 1000 < distance * _c**2
+
+
+def _weak_bend(angle, pull, distance):
+    """Light passes over 1000 times further out than pull / c^2."""
+    return _weak(pull, distance)
+
+
+def _weak_turn(angle, pull, path):
+    """The closest point of the orbit is over 1000 times further out than pull / c^2."""
+    return _weak(pull, path.half_length * (1 - path.eccentricity))
+
+
+def bend_of_light(pull, distance):
+    """The angle by which a mass turns light that passes at a distance."""
+    return 4 * pull / (_c**2 * distance)
+
+
+@law(when=_weak_bend)
+def light_bends(angle, pull, distance):
+    """Gravity turns light twice as much as Newton's laws would suggest."""
+    return agrees(angle, bend_of_light(pull, distance))
+
+
+def turn_per_orbit(pull, path):
+    """How far the closest point of an orbit moves on with each orbit, in weak gravity."""
+    return 6 * pi * pull / (_c**2 * path.half_length * (1 - path.eccentricity**2))
+
+
+@law(when=_weak_turn)
+def orbits_turn(angle, pull, path):
+    """An orbit is not quite a closed ellipse: it turns a little with every lap.
+
+    Approximate: the error is about as small as pull / c^2 is next to the orbit.
+    """
+    expected = turn_per_orbit(pull, path)
+    return abs(angle - expected) < expected / 100
+
+
+def turn_from_geodesic(pull, path, steps=24):
+    """The same turn, by following the exact curved path from the closest point and back.
+
+    The path has the same closest and furthest points as the ellipse. The sum is over a smooth
+    periodic function, for which equal steps converge faster than any power of their size.
+    """
+    small = schwarzschild_radius(pull)
+    far = 1 / (path.half_length * (1 + path.eccentricity))
+    near = 1 / (path.half_length * (1 - path.eccentricity))
+    total = exact(0)
+    for i in range(steps):
+        inverse = (near + far) / 2 - (near - far) / 2 * cos(pi * (2 * i + 1) / (2 * steps))
+        total = total + 1 / sqrt(1 - small * (near + far + inverse))
+    return 2 * pi * (total / steps - 1)
+
+
+_sun, _earth = _orbits.sun, _orbits.earth
+_century = 36525 * quantity("1 day")
+
+
+@theorem
+def the_sun_would_have_to_shrink_to_3_kilometres():
+    return abs(schwarzschild_radius(_sun.pull) - quantity("2.953 km")) < quantity("0.001 km")
+
+
+@theorem
+def even_newton_lets_no_light_out_of_a_black_hole():
+    """At this radius, the escape speed of `orbits` is the speed of light."""
+    edge = schwarzschild_radius(_sun.pull)
+    return agrees(_orbits.escape_speed(_sun.pull, edge), _c)
+
+
+@theorem
+def without_mass_this_is_flat_spacetime():
+    """The interval becomes the one in `spacetime`."""
+    time, outward, none = quantity("1 us"), quantity("100 m"), quantity("0 m")
+    empty = interval(0 * _sun.pull, quantity("1 km"), time, outward, none)
+    return agrees(empty, _spacetime.interval((time, outward)))
+
+
+@theorem
+def satellite_clocks_gain_38_microseconds_a_day():
+    """GPS orbits at 26,562 km would fail within minutes without this correction."""
+    day, ground = quantity("1 day"), clock_rate(_earth.pull, _earth.radius)
+    gain = day * (orbiting_clock_rate(_earth.pull, quantity("26562 km")) / ground - 1)
+    return gravity_slows_time(day * ground, day, _earth.pull, _earth.radius) and abs(
+        gain - quantity("38.5 us")
+    ) < quantity("0.2 us")
+
+
+@theorem
+def the_sun_turns_starlight_by_1_75_arcseconds():
+    """Eddington's team tested this during the eclipse of 1919."""
+    angle = bend_of_light(_sun.pull, _sun.radius)
+    return light_bends(angle, _sun.pull, _sun.radius) and abs(
+        angle / arcsecond - exact("1.751")
+    ) < exact("0.001")
+
+
+@theorem
+def the_orbit_of_mercury_turns_43_arcseconds_per_century():
+    """Newton's laws could not explain this part of its motion."""
+    path = _orbits.mercury_orbit
+    turn = turn_per_orbit(_sun.pull, path)
+    laps = _century / _orbits.orbit_period(path.half_length, _sun.pull)
+    return abs(turn * laps / arcsecond - exact("42.98")) < exact("0.01")
+
+
+@theorem
+def the_weak_formula_matches_the_exact_path():
+    path = _orbits.mercury_orbit
+    exact_turn = turn_from_geodesic(_sun.pull, path)
+    return orbits_turn(exact_turn, _sun.pull, path) and agrees(
+        turn_from_geodesic(0 * _sun.pull, path), 0
+    )
+
+
+@theorem
+def near_a_black_hole_the_weak_formulas_do_not_apply():
+    close = 10 * schwarzschild_radius(_sun.pull)
+    return not light_bends.applies(exact(0), _sun.pull, close)

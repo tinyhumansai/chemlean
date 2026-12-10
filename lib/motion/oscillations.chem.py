@@ -3,6 +3,7 @@
 from chemlean import *
 
 _g = use("constants").standard_gravity
+_mechanics = use("mechanics")
 
 
 def spring_period(mass_, stiffness):
@@ -84,3 +85,15 @@ def a_spring_trades_energy_back_and_forth():
     stored = stiffness * position(reach, period, time) ** 2 / 2
     moving = mass_ * speed(reach, period, time) ** 2 / 2
     return agrees(stored + moving, stiffness * reach**2 / 2)
+
+
+@theorem
+def a_spring_obeys_newton():
+    """Follow the swing over a short time, and compare its force with `mechanics`."""
+    mass_, stiffness, reach = quantity("2 kg"), quantity("50 N/m"), quantity("10 cm")
+    period, time, step = spring_period(mass_, stiffness), quantity("0.123 s"), quantity("1 us")
+    before, after = (speed(reach, period, time + way * step) for way in (-1, 1))
+    pull = -stiffness * position(reach, period, time)
+    push = mass_ * (after - before) / (2 * step)
+    near = abs(push - pull) < abs(pull) * exact("1e-9")
+    return near and _mechanics.newton_second(stiffness * reach, mass_, stiffness * reach / mass_)
