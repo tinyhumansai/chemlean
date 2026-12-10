@@ -341,7 +341,7 @@ def stretching_a_film_takes_in_heat():
 
 
 @theorem
-def a_raindrop_squeezes_its_air_by_a_tenth_of_a_percent_of_an_atmosphere():
+def a_raindrop_of_1_mm_presses_its_air_by_145_pascals():
     drop = quantity("1 mm")
     excess = drop_excess_pressure(water_tension_20, drop)
     return (
@@ -429,7 +429,13 @@ def a_wide_tube_is_outside_jurins_law_and_a_thin_one_is_inside():
     density = _fluids.water_density
     wide = (quantity("1 mm"), water_tension_20, density, quantity("2 cm"), 0 * pi)
     thin = (quantity("1 mm"), water_tension_20, density, quantity("0.2 mm"), 0 * pi)
-    return jurin.applies(*thin) and not jurin.applies(*wide)
+    return (
+        jurin.applies(*thin)
+        and not jurin.applies(*wide)
+        and jurin_height.applies(water_tension_20, density, quantity("0.2 mm"), pi / 6)
+        and not jurin_height.applies(water_tension_20, density, quantity("0.2 mm"), 7 * pi / 9)
+        and not jurin_height.applies(water_tension_20, density, quantity("2 cm"), 0 * pi)
+    )
 
 
 @theorem
@@ -464,6 +470,14 @@ def a_water_drop_of_radius_10_nm_has_about_ten_percent_more_vapour():
         kelvin(ratio, water_tension_20, _water_volume, _cold, quantity("10 nm"), quantity("10 nm"))
         and exact("1.09") < ratio < exact("1.13")
         and drop_vapour_ratio(water_tension_20, _water_volume, quantity("100 nm"), _cold) < ratio
+        and not kelvin(
+            1 + (ratio - 1) / 2,
+            water_tension_20,
+            _water_volume,
+            _cold,
+            quantity("10 nm"),
+            quantity("10 nm"),
+        )
         and not kelvin.applies(
             ratio, water_tension_20, _water_volume, _cold, quantity("3 nm"), quantity("3 nm")
         )
