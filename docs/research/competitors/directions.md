@@ -105,8 +105,8 @@ wide. Those ends were rounded to whole steps, so part of each miss is the time a
 
 ## 2. Conjectures about molecules as graphs
 
-**This was done once,** for counts of levels: see [a search for laws about flat molecules](../flat-molecules/README.md). Six laws
-were proved, and five claims are open. What follows is the plan from before.
+**This was done once,** for counts of levels: see [a search for laws about flat molecules](../flat-molecules/README.md). An AI wrote
+proofs of six laws, which no mathematician has checked, and five claims are open. What follows is the plan from before.
 
 - **Space.** All connected graphs in which each atom has at most three links. These are the skeletons of flat
   carbon molecules, and `conjugation` gives their electron levels. A candidate is an inequality between two or three

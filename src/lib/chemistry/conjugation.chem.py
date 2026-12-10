@@ -20,9 +20,18 @@ _variation = use("variation")
 
 
 def linked(count, links):
-    """The table of steps between atoms, for a list of pairs of linked atoms."""
+    """The table of steps between atoms, for a list of pairs of linked atoms, counted from 0."""
+    if type(count) is not int or count < 0:
+        raise ChemError(f"the number of atoms is a whole number, not {count!r}")
+    try:
+        pairs = [tuple(link) for link in links]
+    except TypeError:
+        raise ChemError("links are a list, and each is a pair of atoms, such as (0, 1)") from None
     rows = [[exact(0)] * count for _ in range(count)]
-    for a, b in links:
+    for pair in pairs:
+        if len(pair) != 2 or any(type(atom) is not int for atom in pair):
+            raise ChemError(f"a link is a pair of atoms, such as (0, 1), and not {pair}")
+        a, b = pair
         if a == b or not (0 <= a < count and 0 <= b < count):
             raise ChemError(f"{a} and {b} are not two different atoms out of {count}")
         rows[a][b] = rows[b][a] = exact(-1)

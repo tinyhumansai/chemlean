@@ -4,9 +4,9 @@
 1, and at zero. Counts are whole numbers, so every guess is decided and none is left open.
 
 The guesses are tried on every way to link up to 6 atoms, and on six larger molecules that were
-found by hunting for trouble. Seven that are left were proved, as the six laws of `flat_molecules`.
-Others held through a long hunt, and nobody here could prove them. The story is told in
-`docs/research/flat-molecules`.
+found by hunting for trouble. For seven that are left an AI wrote proofs, which no mathematician has
+checked. They are the six laws of `flat_molecules`. Others held through a long hunt and have no
+proof. The story is told in `docs/research/flat-molecules`.
 """
 
 from chemlean import *
@@ -92,9 +92,9 @@ _PROVED = (
     "2 * weak <= links + 2",
     "3 * zero <= links + 3",
     "2 * zero + bonds <= links + 2",
-    "high <= bonds",
-    "low <= bonds",
 )
+# These follow too, but only if a theorem of 2025 is right: https://arxiv.org/abs/2502.13139
+_PROVED_FROM_A_THEOREM = ("high <= bonds", "low <= bonds")
 _OPEN = (
     "zero <= bonds + 1",
     "3 * weak <= atoms + 2 * bonds",
@@ -134,12 +134,14 @@ def the_hunt_was_needed():
 #       links <= 1 + 3 * bonds + zero: sixteen atoms
 #       links <= 2 + 3 * bonds + zero: 22 atoms
 #
-#     Proved:
+#     Proved by an AI, and not checked by a mathematician:
 #       3 * high <= links + 1
 #       weak + bonds <= links + 1
 #       2 * weak <= links + 2
 #       3 * zero <= links + 3
 #       2 * zero + bonds <= links + 2
+#
+#     The same, and resting on the theorem of arXiv 2502.13139, which is taken as given:
 #       high <= bonds
 #       low <= bonds
 #
@@ -154,7 +156,7 @@ def the_hunt_was_needed():
 def search_and_say_what_is_left():
     for guess in guesses():
         tried.try_claim(guess)
-    for claim in _PROVED:
+    for claim in _PROVED + _PROVED_FROM_A_THEOREM:
         where = "two web search engines"
         if claim in _KNOWN_FOR_TREES:
             where += ", except for trees: https://doi.org/10.1016/j.laa.2004.10.024"
@@ -168,8 +170,12 @@ def search_and_say_what_is_left():
         if entry.verdict.case in _hunted:
             print(f"  {entry.verdict.claim}: {entry.verdict.case}")
     print()
-    print("Proved:")
+    print("Proved by an AI, and not checked by a mathematician:")
     for claim in _PROVED:
+        print(f"  {claim}")
+    print()
+    print("The same, and resting on the theorem of arXiv 2502.13139, which is taken as given:")
+    for claim in _PROVED_FROM_A_THEOREM:
         print(f"  {claim}")
     print()
     print("Open:")

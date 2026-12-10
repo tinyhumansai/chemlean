@@ -10,14 +10,15 @@ let a program guess laws about flat carbon molecules, hunt for what breaks them,
 
 ## Conclusions
 
-1. **It found laws that we could prove and did not find anywhere.** The clearest one: in a molecule in one piece with `m` links, at
+1. **It found laws that have proofs, and that we did not find anywhere.** An AI agent, Claude, ran the search and wrote the proofs. No mathematician
+   has read them, and no proof checker has. The clearest one: in a molecule in one piece with `m` links, at
    most `(m + 1) / 3` levels lie above 1, beyond the empty level of a double bond. It holds for any number of links to each
    atom. We cannot say that it is new, only where we looked.
 2. **Small molecules mislead, again.** Guesses that held for more than a million molecules were false.
 3. **The hunt decides more than the guessing.** Of 2,687 guesses that were true up to 14 atoms, 714 fell in the first
    forty seconds, to molecules that were larger or chosen for being odd.
-4. **Our own proofs needed a second look.** Two were wrong at first, for laws that are true. An agent that was told to find faults
-   then read them all. It found none that fail, and corrected what we had said about earlier work.
+4. **Our own proofs needed a second look.** Two were wrong at first, for laws that are true. Two more AI agents
+   then looked for faults. They found no step that fails, and corrected reasons and what we had said about earlier work.
 
 ## What is counted
 
@@ -69,9 +70,11 @@ These five held through all of the hunt. They may be false.
    random. This broke 714.
 5. **Drop what follows.** A linear program dropped each law that is a sum of known ones and of simpler survivors. That left 716.
 6. **Break again.** All 4,101,318 molecules with 16 atoms and all with 20 atoms and three links each, then three climbs for each law: programs that change one link at a time
-   and keep what comes closer to breaking it. This broke 97. The 215 shortest of the rest went on to 17 atoms, to trees of 21, and to 30 more
-   climbs. The five open claims were tried on trees of 22 and in 150 more.
-7. **Prove.** We tried the shortest, and stopped after six laws. About 200 others are left. Nobody tried to prove them, or looked them
+   and keep what comes closer to breaking it. This broke 97. The 215 shortest of the rest went on to all 16,996,157 molecules with 17 atoms, all with 22 atoms and three
+   links each, trees of 21, and 30 more
+   climbs. The five open claims had a run of their own: the same molecules, all 7,319,447 with 22 atoms and three links
+   each, trees of 22, and 150 climbs.
+7. **Prove.** The agent tried the shortest, and stopped after six laws. About 200 others are left. Nobody tried to prove them, or looked them
    up, and some follow from the six.
 
 The first four steps used floats, and they only propose. Chemlean counts levels exactly, on 54 molecules in the record and 50 in the
@@ -112,7 +115,7 @@ should be read as not broken yet.**
 
 ## What to do next
 
-- Have someone who works on the levels of graphs read the [proofs](proofs.md), or write them in Lean.
+- Have a mathematician who works on the levels of graphs read the [proofs](proofs.md), or write them in Lean. Until then, trust the laws as far as they were tested.
 - Try the five open claims, `zero <= bonds + 1` first.
 - The record has no word for "proved". It says `not found` for these laws, and this page has the proofs. If more searches end in proofs, it
   should have one.

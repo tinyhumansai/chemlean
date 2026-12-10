@@ -5,9 +5,10 @@ once: they count levels, and bound the count by the number of links or of double
 the step from atom to atom, so a lone atom has its level at 0 and a double bond has -1 and +1. A
 level above 1 is high, one between -1 and 1 is weak, and one at 0 holds an electron with no partner.
 
-A search guessed these laws, on every way to link up to 14 atoms. Then each was proved by hand. The
-proofs, and what the search got wrong, are in `docs/research/flat-molecules`. They are theorems
-about the model of Huckel, so they are as approximate about real molecules as `conjugation` is.
+A search guessed these laws, on every way to link up to 14 atoms. Then an AI wrote a proof of each,
+which no mathematician and no proof checker has checked. The proofs, and what the search got wrong,
+are in `docs/research/flat-molecules`. They are about the model of Huckel, so they are as
+approximate about real molecules as `conjugation` is.
 """
 
 from itertools import combinations, permutations
@@ -19,16 +20,17 @@ _electrons = use("conjugation")
 
 def _links(count, links):
     """The links as pairs in order, each once."""
-    found = sorted(tuple(sorted(link)) for link in links)
-    if len(set(found)) < len(found):
+    rows = _electrons.linked(count, links)  # refuses what is not a pair of atoms
+    found = [(a, b) for b in range(count) for a in range(b) if rows[a][b] != 0]
+    if len(found) < len(list(links)):
         raise ChemError("two atoms are linked twice; a link is listed once, however strong it is")
-    _electrons.linked(count, found)  # refuses atoms that are not there
     return found
 
 
 def _neighbours(count, links):
+    links = _links(count, links)
     beside = [set() for _ in range(count)]
-    for a, b in _links(count, links):
+    for a, b in links:
         beside[a].add(b)
         beside[b].add(a)
     return beside
@@ -36,9 +38,9 @@ def _neighbours(count, links):
 
 def _in_one_piece(count, links):
     """Every atom can be reached from every other along links."""
-    if count < 1:
-        return False
     beside, seen, to_visit = _neighbours(count, links), {0}, [0]
+    if not beside:
+        return False
     while to_visit:
         found = beside[to_visit.pop()] - seen
         seen |= found
@@ -48,7 +50,8 @@ def _in_one_piece(count, links):
 
 def _few_links(count, links):
     """No atom has more than three links, as for carbon in a flat molecule."""
-    return count >= 1 and all(len(beside) <= 3 for beside in _neighbours(count, links))
+    neighbours = _neighbours(count, links)
+    return bool(neighbours) and all(len(beside) <= 3 for beside in neighbours)
 
 
 def _skeleton(count, links):
@@ -129,7 +132,7 @@ def skeletons(most):
 
 @law(when=_in_one_piece)
 def one_high_level_takes_three_links(count, links):
-    """At most a third of the links, and one more, is the number of levels above 1.
+    """Three times the number of levels above 1 is at most the number of links and one more.
 
     Why: walk from atom to atom as deep as possible. Near the end there is always an atom whose
     removal takes three links away and leaves the rest in one piece, or three atoms in a row that

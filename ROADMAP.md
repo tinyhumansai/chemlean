@@ -71,8 +71,8 @@ Further out, and only proposed: let Chemlean search for things that nobody has f
 scale second. [The study of competitors](docs/research/competitors/README.md) says why a strict judge is what
 such searches lack, and [ranks seven ideas](docs/research/competitors/directions.md). The first is done: a
 [record](docs/specs/records.md) of every guess and its fate. The second was tried once: a
-[search for laws about flat molecules](docs/research/flat-molecules/README.md) led to six laws with proofs and five
-open claims. Next would be worlds with invented forces.
+[search for laws about flat molecules](docs/research/flat-molecules/README.md) led to five open claims, and
+to six laws with proofs by an AI that no mathematician has checked. Next would be worlds with invented forces.
 
 Where these go next is argued from the literature in
 [`docs/research/conclusions.md`](docs/research/conclusions.md), which proposes an order and

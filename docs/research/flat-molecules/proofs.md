@@ -1,8 +1,13 @@
 # Proofs of six laws about flat molecules
 
-Part of [the search for laws about flat molecules](README.md). These are proofs by hand. A second AI
-agent was asked to find faults in them, and found steps to spell out but none that fail. No mathematician has read them, and no proof checker
-has. Steps that a machine can test were tested, as said below.
+Part of [the search for laws about flat molecules](README.md).
+
+**Who wrote and read these.** An AI agent, Claude, wrote them. Two more AI agents were asked to find faults in them, and found steps to spell
+out and reasons to correct, but no step that fails. **No mathematician has read them, and no proof checker has.** Steps that a machine can test on examples were
+tested, as said [below](#what-was-tested).
+
+**Mind the signs.** The program counts energies, and these proofs count eigenvalues, which have the opposite sign. So `high` is the number of
+levels *above* 1 in the program, and of eigenvalues *under* -1 here.
 
 ## Words and tools
 
@@ -89,9 +94,10 @@ perhaps one, is a single atom, a pair, or a fork.
 - **A pair:** take the ring atom away. `c = 1`, `e = 0`, and `g = 4`.
 - **A fork:** the same, with `e = 1` and `g = 5`.
 - **All are single atoms.** The ring has `k` atoms. Take away the one that may have more on it, or any if none has. It leaves its own part, and a
-  **comb**: a row of `k - 1` atoms with one more on each. A comb with `n` teeth has at most `n` weak levels, since eliminating the teeth at 1 and
-  at -1 leaves the plain row, with its levels compared with zero, and that has at least `(n - 1) / 2` levels on each side and one at zero if `n` is odd.
-  So `weak` is at most `k` more than in the part, and `2 * k` links went. ∎
+  **comb**: a row of `k - 1` atoms with one more on each, the teeth. A comb with `n` teeth has `2 * n` levels. Eliminate the teeth at 1, and at -1. Each time
+  the plain row of `n` atoms is left, with its levels compared with zero. So the comb has as many levels at or over 1 as the row has at or over 0, and as many at or under -1 as
+  the row has at or under 0. Together these are `n` plus the number of levels of the row at zero, which is 1 if `n` is odd and 0 if not. The rest are weak: `n`, or
+  `n - 1` if `n` is odd. So `weak` is at most `k` more than in the part, and `2 * k` links went. ∎
 
 ## 4. `3 * zero <= m + 3`, with at most three links for each atom
 
@@ -112,10 +118,23 @@ No atom has more than three links, so `m <= 3 * atoms / 2`, and this gives `zero
 
 ## 5. `2 * zero + bonds <= m + 2`, with at most three links for each atom
 
-The same steps. One atom has 2 on both sides. With a leaf, `bonds` falls by exactly one: `2 * c + 1 <= d + 2`, as `c <= d - 1 <= 2`. With an atom that has three links and can go, the left side falls by
-at most 3. A ring of `k` has `2 * 2 + k / 2 <= k + 2` if 4 divides `k`, and otherwise no level at zero. For a ring at the end with `k` odd, `2 + (k + 1) / 2 <= k + 1`. With `k >= 6` and
-even, `4 + k / 2 <= k + 1`. With `k = 4`, `zero` falls by 1 and `bonds` by at most 3, as each link that is lost meets `y`, `z`, or the atom across the ring from `y`. So `5 + 2 * c <= d + 4 + 2`, as
-`c <= d - 1` and `d <= 3`. ∎
+The cases are those of law 4. Each time, count what the left side loses and how many links go. A piece with `m'` links has at most `m' + 2` on the
+left side.
+
+- **One atom:** both sides are 2.
+- **There is a leaf** on an atom `y` with `d` links. Eliminate both. `zero` stays the same, and `bonds` falls by exactly 1, as some best drawing has a double
+  bond between them. There are `c <= d - 1` pieces left, with `m - d` links. So the left side is at most `1 + (m - d) + 2 * c <= m + d - 1 <= m + 2`.
+- **Some atom with three links can go without leaving more than one piece.** `zero` and `bonds` each fall by at most 1. So the left side is at most `3 + (m - 3) + 2`.
+- **A ring alone, of `k` atoms.** `bonds <= k / 2`. If 4 divides `k`, then `zero` is 2, and `4 + k / 2 <= k + 2`. Otherwise `zero` is 0.
+- **A ring of `k` atoms at the end,** held by `y`, whose third link leads to `z` in the rest, `H`.
+  - `k` odd: take `y` away, which costs at most 1 of `zero` and 1 of `bonds`. The row of `k - 1` atoms has no level at zero and `(k - 1) / 2` bonds. `k + 1` links went.
+    The left side is at most `2 + 1 + (k - 1) / 2 + (m - k - 1) + 2 <= m + 2`, as `k >= 3`.
+  - `k >= 6` and even: the same, but the row has one level at zero and `(k - 2) / 2` bonds. The left side is at most
+    `2 + 1 + 2 + (k - 2) / 2 + (m - k - 1) + 2 = m + 5 - k / 2 <= m + 2`.
+  - `k = 4`: compare the molecule with `H` without `z`. Let `z` have `d` links, one of them to `y`. Then `H` without `z` has `c <= d - 1` pieces and `m - 4 - d` links: four
+    went with the ring and `d` with `z`. By law 4, `zero` is exactly 1 more than there. And `bonds` is at most 3 more, since each link that went meets `y`, `z`, or the atom across
+    the ring from `y`, and each of those three is in one double bond at most. So the left side is at most
+    `2 + 3 + (m - 4 - d) + 2 * c <= m - 1 + d <= m + 2`. ∎
 
 ## 6. `high <= bonds` and `low <= bonds`, with at most three links for each atom
 
