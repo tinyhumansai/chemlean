@@ -411,7 +411,7 @@ def a_road_with_no_rate_is_refused():
 
 
 def _land_on_a_face(reach):
-    """Release 2500 nucleophiles on a box round a flat cation and see which face they reach.
+    """Release 5000 nucleophiles on a box round a flat cation and see which face they reach.
 
     The carbon sits at the middle of a cubic lattice, with its groups on the four sites beside it
     in the plane. A nucleophile steps at random, and stays where it is when a step would take it
@@ -419,7 +419,7 @@ def _land_on_a_face(reach):
     on the site above or below the carbon. The share that end below is returned. Four groups
     stand for three, so this says how access works, not how a real cation is built.
     """
-    draw, walkers, below = _Random(11), 2500, 0
+    draw, walkers, below = _Random(11), 5000, 0
     blocked = {(0, 0, 0), (1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0)}
     moves = [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)]
     for _ in range(walkers):
@@ -437,11 +437,11 @@ def _land_on_a_face(reach):
 
 
 def _open_on_both_faces(reach):
-    """The box is at least two sites each way, so the nucleophile starts away from the faces."""
-    return isinstance(reach, int) and reach >= 2
+    """The box is two or three sites each way: the walkers start away from the faces, and it is run."""
+    return isinstance(reach, int) and not isinstance(reach, bool) and 2 <= reach <= 3
 
 
-@reduction(of=_land_on_a_face, tried=[2, 3], within=exact("0.08"), when=_open_on_both_faces)
+@reduction(of=_land_on_a_face, tried=[2, 3], within=exact("0.04"), when=_open_on_both_faces)
 def inverted_share(reach):
     """A flat cation open on both faces is taken from each side as often: the share is a half."""
     return exact(1) / 2
