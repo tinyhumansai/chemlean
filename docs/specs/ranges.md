@@ -84,8 +84,8 @@ line the same as the one in the code.
 | `larmor_power` | `radiating_charges` | Fly 1 km out and add up the flow of energy through 128 patches of equal solid angle. | 0.005 | The charge moves at under a fortieth of the speed of light. |
 | `fall_time` | `radiating_charges` | Follow a classical hydrogen electron as it radiates, until it is a hundredth as far out. | 0.02 | The orbit is over 100 classical electron radii wide, so the electron moves under 0.1 c. |
 | `short_dipole_resistance` | `radiating_charges` | Add up a wire whose current falls in a straight line from the feed point to each tip. | 0.01 | The antenna is at most a tenth of a wavelength long. |
-| `dipole_dipole` | `weak_attractions` | Place the four charges in space and add up the Coulomb energy of the four pairs across. | 0.005 | The dipoles are at least 20 times further apart than the length of each one. |
-| `keesom` | `weak_attractions` | Average the energy of two dipoles over all their directions, each weighted by its Boltzmann factor. Directions: 24 slices of equal area for each polar angle, and 24 turns. | 0.01 | The energy of two dipoles side by side is under a fifth of kT. |
+| `dipole_dipole` | `weak_attractions` | Place the four charges in space and add up the Coulomb energy of the four pairs across. | 0.005 | The dipoles are more than 20 lengths apart, and u1.u2 - 3 u1z u2z is at least a half. |
+| `keesom` | `weak_attractions` | Average the energy of two dipoles over all their directions, each weighted by its Boltzmann factor. Directions: 24 slices of equal area for each polar angle, and 24 turns. | 0.01 | The distance and the temperature are above zero, and the energy of two dipoles side by side is under a fifth of kT. |
 | `debye_induction` | `weak_attractions` | Bend an atom by the field of a dipole, made of two charges 0.01 nm apart and found with `electrostatics`, with the dipole along each of the 3 axes in turn. The energy of the bent atom is -1/2 a E^2, where the polarizability a is a' over k. Average the 3 turns. | 0.001 | The atom is further than 0.25 nm from the dipole, 25 times the gap between its charges. |
 | `london_of_oscillators` | `weak_attractions` | Two charges on springs, one in each atom, pull on each other as dipoles do. Find the normal modes exactly, 3 pairs, and take the drop of the zero-point energy, a half hbar w a mode. | 0.05 | The atoms are so far apart that 25 times the product of their polarizability volumes is less than r^6. |
 | `freezing_drop` | `solutions` | Find where ice and a counted solution have the same chemical potential. | 0.03 | The solute is under 2% of the molecules. |
@@ -96,7 +96,7 @@ line the same as the one in the code.
 | `share_covered` | `catalysts` | Let 200 sites catch and let go of gas molecules, one chance event at a time. | 0.03 | The first gas lands on at least half of the occasions on which any gas lands. |
 | `strongest_line` | `molecular_spectra` | Give each J its Boltzmann weight with 2J + 1 states, up to J = 60, and find the peak. | 0.05 | The thermal energy is 10 to 2000 times the gap hcB, so many levels are filled. |
 | `coulomb_energy` | `ionic_crystals` | Build a crystal of rock salt as a cube of ions, and add up the push on its centre ion. | 0.0003 | Always. |
-| `field_splitting` | `metal_complexes` | The gap between the e-type and t-type d orbitals, by adding up the push of each point charge. | 1e-06 | The d electron stays inside the ligands: its mean r^4 is below distance^4. |
+| `field_splitting` | `metal_complexes` | The gap between the e-type and t-type d orbitals, by adding up the push of each point charge. | 1e-06 | The d electron stays inside the ligands: its mean r^4 is below distance^4, and the numbers are those of an electron, with a ligand charge above zero and mean r^2 squared under mean r^4. |
 
 The raw physics is a model too, and starts from the laws of a deeper program. Hard balls obey
 Newton, and the wave in a well obeys Schrodinger. Most laws on the [map](world.md) have no raw physics behind
@@ -232,7 +232,7 @@ library tries every law here both inside its range and outside it.
 | `eyring` | `barriers` | The barrier is over ten times the thermal energy, so few molecules are at the top. |
 | `diffusion_limit` | `barriers` | At least one of the two is uncharged, so nothing pulls them together or pushes them apart. |
 | `sustained_swing` | `catalysts` | A is above zero and B is at least 10% above 1 plus A squared, so a small push grows. |
-| `born_lande` | `ionic_crystals` | Both elements are listed, and differ in electronegativity by more than 1.7: mostly ionic. |
-| `spin_follows_the_gap` | `metal_complexes` | The ion is octahedral with 4 to 7 d electrons, the only counts that can fill either way. |
+| `born_lande` | `ionic_crystals` | Both elements are listed and differ in electronegativity by more than 1.7, and the Born exponent is from 5 to 12. |
+| `spin_follows_the_gap` | `metal_complexes` | The ion is octahedral with 4 to 7 d electrons, the only counts that can fill either way, and its gap is not within 10% of the pairing energy, which is no test. |
 | `spin_only` | `metal_complexes` | The ion is octahedral and its t_2g set is empty, half full, or full. |
-| `eighteen_electrons` | `metal_complexes` | Every ligand is a pi acid: carbon monoxide, cyclopentadienyl, or cyanide. |
+| `eighteen_electrons` | `metal_complexes` | Every ligand is a pi acid, carbon monoxide, cyclopentadienyl, or cyanide, around a d-block metal: the rule is a tendency, and V(CO)6, ferrocenium and flat [Ni(CN)4]2- break it. |
