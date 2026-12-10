@@ -486,12 +486,17 @@ def the_spots_hold_the_sky_flat_to_two_thousandths():
 
 
 @theorem
-def a_closed_universe_would_change_the_angle_by_a_tenth_of_its_size():
-    """Close space to -0.044 with the rest fixed, and distance shrinks: the angle grows.
+def a_closed_universe_would_make_the_spots_6_percent_larger():
+    """Close space to -0.044 with the rest fixed, and distance shrinks by 6%: the angle grows.
 
     Only the angle is held against: other changes to the matter and expansion would undo it,
     which is why the CMB alone cannot fix the curvature.
     """
     z = exact("1089.92")
     flat, closed = comoving_distance(z), comoving_distance(z, exact("-0.044"))
-    return closed < flat * exact("0.9") and not flat_space(exact("-0.044"))
+    slight = comoving_distance(z, exact("-0.01"))
+    return (
+        exact("0.92") * flat < closed < exact("0.95") * flat
+        and slight < exact("0.99") * flat  # 1.5% off, where the angle is known to 0.03%
+        and not flat_space(exact("-0.044"))
+    )
