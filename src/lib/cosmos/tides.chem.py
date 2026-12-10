@@ -467,8 +467,8 @@ def the_moon_goes_away_by_3_8_centimetres_a_year_and_slows_the_day_by_2_ms_a_cen
     1.78 ms; the paper blames post-glacial rebound and coupling of the core and mantle, which
     this does not work out. Neither a retreat twice as fast nor half as fast fits the 2.3 ms.
     """
-    # Calculated by the paper, not measured: "the calculated change is +2.3+-0.1 ms/cy".
-    tides = quantity("2.3(1) ms")
+    # Calculated by the paper, not measured: "the calculated change is +2.3+-0.1 ms/cy"; the +-0.1 is not used.
+    tides = quantity("2.3 ms")
     seen = measured("1.78(3) ms", _STEPHENSON + ", average rate of change of the day, ms/cy")
     grown = _day * _slowing / _spin * _century
     return (
