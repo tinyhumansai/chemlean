@@ -210,6 +210,22 @@ def the_formula_holds_for_specks_this_small():
     return all(holds(time, *rest) for time, _, _, *rest in rows)
 
 
+# Prints:
+#
+#       30 s:  8.9 um, so 6.6e+23 molecules per mole
+#       60 s: 13.4 um, so 5.8e+23 molecules per mole
+#       90 s: 14.2 um, so 7.7e+23 molecules per mole
+#      120 s: 15.2 um, so 9.1e+23 molecules per mole
+#       30 s:  8.4 um, so 6.6e+23 molecules per mole
+#       60 s: 11.6 um, so 6.9e+23 molecules per mole
+#       90 s: 14.8 um, so 6.4e+23 molecules per mole
+#      120 s: 17.5 um, so 6.1e+23 molecules per mole
+#     mean: 6.9e+23
+#     after 600000 chances to be hit, a speck has 1.02 times their energy
+#     a world with 3.0e+23 molecules: 2.9e+23 counted
+#     a world with 6.0e+23 molecules: 6.3e+23 counted
+#     a world with 1.2e+24 molecules: 1.2e+24 counted
+#
 @main
 def count_molecules():
     for (time, distance, *_), number in zip(rows, found, strict=True):
