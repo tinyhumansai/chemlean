@@ -257,8 +257,7 @@ from chemlean import *
 
 orbitals = use("molecular_orbitals")
 
-# Two oxygen atoms, as far apart as measured. The unit is the size of a hydrogen atom.
-distance = exact("2.28")
+distance = exact("2.28")  # As measured. The unit is the size of a hydrogen atom.
 
 # Electrons are small magnets. In pairs they cancel, and two unpaired ones do not.
 magnetic = orbitals.in_pairs(O, O, distance, unpaired=2)
@@ -280,7 +279,6 @@ correlation = use("electron_correlation")
 # First each electron feels only the average of the others. Then they dodge each other.
 nitrogen = orbitals.in_pairs(N, N, exact("2.07"))
 dodging = correlation.correlated(nitrogen, cutoff=exact("1e-4"))
-
 # The strength of a bond is the energy it takes to pull the atoms apart.
 apart = 2 * orbitals.alone(N, unpaired=3)
 assert apart - dodging.energy > 3 * (apart - nitrogen.energy)
@@ -289,14 +287,13 @@ assert apart - dodging.energy > 3 * (apart - nitrogen.energy)
 In benzene the electrons can be arranged in 24 million billion ways, so listing them is hopeless.
 But most are several separate events at once, and `coupled_clusters` only needs to know each event.
 [`examples/benzene.chem.py`](https://github.com/tinyhumansai/chemlean/blob/main/examples/benzene.chem.py)
-takes about half a minute, and finds how much stronger benzene is than its bonds.
+finds how much stronger benzene is than its bonds.
 [`examples/carbon_monoxide_and_steam.chem.py`](https://github.com/tinyhumansai/chemlean/blob/main/examples/carbon_monoxide_and_steam.chem.py)
-works out the heat of a reaction the same way. Average bond energies get its direction wrong, and the
-electrons get it right. Such heats were 15 to 51 kJ/mol off in five reactions, so a small one only
-hints at the direction.
+works out the heat of a reaction the same way, and gets its direction right where average bond
+energies do not. But such heats were 15 to 51 kJ/mol off in five reactions, so do not trust small ones.
 
-Most computed chemistry today needs only the density of the electrons (density functional theory).
-Nobody knows the exact rule for its energy, but good guesses cost little and get bonds nearly right.
+Most computed chemistry uses only the density of the electrons (density functional theory). Nobody
+knows the exact rule for its energy, but good guesses cost little and get bonds nearly right.
 [`examples/bond_strengths.chem.py`](https://github.com/tinyhumansai/chemlean/blob/main/examples/bond_strengths.chem.py)
 compares three of them. Nitrogen comes out at 994 kJ/mol, where 958 is measured. Oxygen is a fifth too
 strong, and for bonds that are pulled apart the library refuses to use them.
