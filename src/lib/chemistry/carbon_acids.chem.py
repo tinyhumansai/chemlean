@@ -12,7 +12,7 @@ from chemlean import *
 _acids = use("acids")
 _equilibrium = use("equilibrium")
 
-_REICH = "Reich, pKa tables, organicchemistrydata.org/hansreich/resources/pka (DMSO, page 7; water, page 9)"
+_REICH = "Reich, pKa tables, organicchemistrydata.org/hansreich/resources/pka (DMSO p.7, water p.9)"
 _WILLIAMS = "Williams, pKa Data, organicchemistrydata.org/hansreich/resources/pka, pages 7 and 9"
 _MOLAR = quantity("1 mol/L")
 # The sources give each pKa to its last digit and no uncertainty. One unit of that digit is taken
@@ -96,7 +96,7 @@ def transfers(acid, base):
 
     This says what is possible on paper. The laws below say which way it goes.
     """
-    found = [r for step in _by_atom + [_enolize] for r in step(acid, base)]
+    found = [r for step in [*_by_atom, _enolize] for r in step(acid, base)]
     different = []
     for r in found:
         if r not in different:
@@ -105,7 +105,7 @@ def transfers(acid, base):
 
 
 def transfer_log(used, formed):
-    """The log of the constant of acid + base -> conjugate acid + conjugate base: a difference of pKa."""
+    """The log of the constant of acid + base -> their conjugates: a difference of two pKa."""
     return formed.pka - used.pka
 
 
@@ -121,7 +121,7 @@ def _one_solvent(log_constant, used, formed):
 
 @law(when=_one_solvent)
 def proton_transfer(log_constant, used, formed):
-    """The log of the constant for giving up a proton is the pKa of the acid formed less that of the acid used.
+    """The log of the constant of a proton transfer is the pKa of the acid formed less that used.
 
     Approximate: it uses concentrations in place of activities, so it suits dilute solutions.
     The sum of the two bounds, up to two units, is the most it can be off.
@@ -193,7 +193,7 @@ _PHENOL_H = measured("9.95(1)", _WILLIAMS)
 
 
 def sigma(substituent, position):
-    """The constant of a group, by definition: pKa of benzoic acid less that of the substituted one."""
+    """The constant of a group, by definition: pKa of benzoic acid less that with the group."""
     if (substituent, position) not in _CASES:
         raise ChemError(f"no benzoic acid with {position}-{substituent} is listed: see _CASES")
     return _BENZOIC_H - measured(_CASES[substituent, position][0] + "(1)", _WILLIAMS)
@@ -210,7 +210,7 @@ def hammett_miss(log_ratio, sigma_, anchor_log_ratio, anchor_sigma):
 
 
 def _through_the_ring(log_ratio, sigma_, anchor_log_ratio, anchor_sigma, position, solvent="water"):
-    """The group is meta, or para with sigma between -0.25 and 0.3, in water, and the anchor is above 0.3."""
+    """The group is meta, or para with sigma from -0.25 to 0.3, in water; the anchor is above 0.3."""
     if (
         solvent != "water"
         or position not in ("meta", "para")
@@ -229,8 +229,8 @@ def hammett(log_ratio, sigma_, anchor_log_ratio, anchor_sigma, position, solvent
     Rho is the reaction's own number, found from one group, the anchor: the anchor's log of K over
     K0 divided by its sigma. Approximate: to half a unit in the log, which is the scatter seen
     (up to 0.2) with the bounds of the measurements on top. Para-methoxy, at the edge of the range,
-    misses by 0.33 with a bound of 0.29, so it is neither settled as holding nor as failing. A para group that gives or takes a
-    pair of electrons straight through the ring to the oxygen (nitro, cyano, amino, hydroxy) breaks
+    misses by 0.33 with a bound of 0.29, so it is neither settled as holding nor as failing. A para group that gives or
+    takes a pair of electrons straight through the ring to the oxygen (nitro, cyano, amino, hydroxy) breaks
     it, and so does any ortho group.
     """
     return hammett_miss(log_ratio, sigma_, anchor_log_ratio, anchor_sigma) < exact("0.5")
@@ -241,14 +241,6 @@ _ANCHOR = ("NO2", "meta")
 
 def _case(group):
     return (phenol_shift(*group), sigma(*group), phenol_shift(*_ANCHOR), sigma(*_ANCHOR), group[1])
-
-
-_ROOM = "water"
-_ethanol, _water_d = in_dmso["ethanol"], in_dmso["water"]
-
-
-def _forward(r, quantities):
-    return _equilibrium.moves_forward(r, quantities, 1)
 
 
 @theorem
@@ -280,7 +272,7 @@ def ethoxide_takes_a_hydrogen_of_acetone_and_makes_an_enolate():
 
 @theorem
 def a_terminal_alkyne_goes_to_ethoxide_only_about_tenfold():
-    """Phenylacetylene is 1.0 below ethanol in the log, with a bound of 0.6: above 0, and not above 2."""
+    """Phenylacetylene is 1.0 from ethanol in the log, with a bound of 0.6: above 0, not above 2."""
     used, formed = in_dmso["phenylacetylene"], in_dmso["ethanol"]
     constant = transfer_log(used, formed)
     (found,) = transfers(phenylacetylene, ethoxide)
@@ -354,15 +346,15 @@ def the_mechanism_lists_two_hydrogens_of_hydroxamic_acid_and_the_lower_pka_wins(
 
 @theorem
 def the_whole_molecule_sits_near_its_nitrogen_model_and_far_from_its_oxygen_model():
-    """The parent, 13.7, is 0.7 below the N-H model, which has a group on O, and 4.3 below the O-H one."""
+    """The parent, 13.7, is 0.7 below the N-H model and 4.3 below the O-H model."""
     return (
-        abs(_WHOLE - _N_H.pka) < exact("1.5") and _O_H.pka - _WHOLE > exact(3) and _WHOLE < _N_H.pka
+        abs(_WHOLE - _N_H.pka) < exact("1.5") and _O_H.pka - _WHOLE > exact(3) and _N_H.pka > _WHOLE
     )
 
 
 @theorem
 def two_hydrogens_two_and_a_half_units_apart_are_outside_the_rule():
-    """In acetohydroxamic acid the models give 17.1 and 19.6: the gap of 2.5 is within its bounds of 2."""
+    """In acetohydroxamic acid the models give 17.1 and 19.6: a gap of 2.5, too near 2 to settle."""
     nitrogen = Acid(None, measured("17.1(1)", _REICH), "DMSO")
     oxygen = Acid(None, measured("19.6(1)", _REICH), "DMSO")
     return not lowest_pka_leaves.applies(
@@ -405,7 +397,11 @@ def a_wrong_sigma_is_false():
 
 @theorem
 def strong_pi_groups_and_ortho_groups_are_outside_and_do_miss():
-    """Para nitro and amino, and ortho methyl, chloro and nitro, miss by 0.9 to 1.6, and are outside. Para cyano (0.61 with a bound of 0.5) and hydroxy (0.80, 0.32) are outside too, but their bounds do not settle a miss above 0.5."""
+    """Para nitro and amino, and ortho methyl, chloro, and nitro, miss by 0.9 to 1.6.
+
+    Para cyano (0.61, bound 0.5) and hydroxy (0.80, bound 0.32) are outside too, but their bounds
+    do not settle a miss above 0.5.
+    """
     out = [("NO2", "para"), ("NH2", "para")]
     out += [("CH3", "ortho"), ("Cl", "ortho"), ("NO2", "ortho")]
     return all(

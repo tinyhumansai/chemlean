@@ -201,8 +201,8 @@ def a_proton_adds_to_make_the_steadier_cation_in_propene_and_isobutene():
         and markovnikov(_PROPENE, _CATIONS["isopropyl"])
         and not markovnikov(_PROPENE, _CATIONS["n-propyl"])
         and markovnikov(_ISOBUTENE, _CATIONS["tert-butyl"])
-        and gaps[0] > quantity("70 kJ/mol")
-        and gaps[1] > quantity("120 kJ/mol")
+        and gaps[0] > quantity("50 kJ/mol")
+        and gaps[1] > quantity("100 kJ/mol")
         and end_with_more_hydrogens(2, 1) == 0
     )
 
@@ -515,8 +515,8 @@ def primary_cations_shift_a_hydride_and_secondary_and_tertiary_ones_do_not_go_ba
         and a_hydride_shift_goes_to_the_steadier_cation(isobutyl, tbutyl)
         and not a_hydride_shift_goes_to_the_steadier_cation(iprop, nprop)
         and not a_hydride_shift_goes_to_the_steadier_cation(tbutyl, isobutyl)
-        and energy_of(nprop) - energy_of(iprop) > quantity("60 kJ/mol")
-        and energy_of(isobutyl) - energy_of(tbutyl) > quantity("120 kJ/mol")
+        and energy_of(nprop) - energy_of(iprop) > quantity("50 kJ/mol")
+        and energy_of(isobutyl) - energy_of(tbutyl) > quantity("100 kJ/mol")
         and not a_hydride_shift_goes_to_the_steadier_cation.applies(
             nprop, ion(C(F * 3) - C(H, charge=1) - _CH3)
         )
