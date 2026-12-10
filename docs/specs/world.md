@@ -56,9 +56,9 @@ Names are unique across the library.
 | `matter_waves` | a free particle with a momentum | de Broglie waves; amplitude along a path; the uncertainty principle | particles are not created or destroyed | `schrodinger` | defined |
 | `wells` | a particle in a box, a harmonic well, or at a barrier | energy levels; tunnelling | much slower than light | `schrodinger` | defined |
 | `schrodinger` | a wave function of any shape in any potential | the equation itself, checked point by point; flow of probability | much slower than light | `dirac` | defined |
-| `perturbation` | states under a small disturbance | shifts of energy, mixing of states, and Fermi's golden rule | the disturbance is small compared with the steps between levels | `schrodinger` | defined |
+| `perturbation` | states under a small disturbance | shifts of energy, mixing of states, and bounds on the lowest level | the disturbance is small compared with the steps between levels | `schrodinger` | defined |
 | `dirac` | an electron at any speed, with four amplitudes | the Dirac equation; spin, antiparticles, and g = 2 | the number of particles does not change | `quantum_electrodynamics` | defined |
-| `quantum_electrodynamics` | electrons, positrons, and photons | the magnetism of the electron to twelve digits; Compton scattering and pair production from diagrams; the running strength of light | energies where the weak force does not matter | `electroweak` | defined |
+| `quantum_electrodynamics` | electrons, positrons, and photons | the magnetism of the electron to twelve digits; Compton scattering and muon pairs from diagrams; the running strength of light | energies where the weak force does not matter | `electroweak` | defined |
 | `spin` | spin-1/2 states, alone or in entangled pairs | measuring along an axis; the limit on local hidden variables (CHSH), and the quantum limit | always | `angular_momentum` | defined |
 | `angular_momentum` | spins of any size, alone or added | the turning algebra; adding spins; selection by direction | always | - | defined |
 | `magnetic_moments` | the magnetism of electrons, protons, neutrons, and nuclei | splitting in a field; resonance; turning of a spin | weak and steady fields | `quantum_electrodynamics` | defined |
@@ -70,12 +70,12 @@ Names are unique across the library.
 | --- | --- | --- | --- | --- | --- |
 | `isotopes` | nuclei, as protons, neutrons, and atomic mass | mass number; average atomic weight from abundance | always | `nuclides` | defined |
 | `binding` | the energy that holds a nucleus together | mass defect; the semi-empirical mass formula; energy of fission and fusion | the formula suits nuclei of 40 nucleons and more, to 2% | `isotopes` | defined |
-| `nuclides` | all 3340 known kinds of nuclei, with mass, half-life, spin, and decays | stable kinds last; nothing decays uphill | as measured up to 2020 | - | defined |
+| `nuclides` | all 3340 known kinds of nuclei, with mass, half-life, spin, and decays | spins of paired nuclei; which elements have a stable form | as measured up to 2020 | - | defined |
 | `shell_model` | protons and neutrons on levels of their own | the magic numbers; spin and parity of a nucleus | one nucleon outside a closed or nearly closed shell | `wells` | defined |
 | `decay` | unstable nuclei and particles, with a half-life | exponential decay; alpha, beta, positron, capture, and double beta decay; energy released; chains | there are many nuclei, or the answer is a chance | `interactions` | defined |
 | `alpha_tunnelling` | an alpha particle behind a wall of charge | half-life from the energy | heavy nuclei, to a factor of about 100 | `wells` | defined |
 | `beta_spectrum` | an electron and a neutrino that share energy | the shape of the spectrum; the lifetime of the neutron | allowed decays, with slow-electron corrections | `weak_force` | defined |
-| `gamma_decay` | excited nuclei that give out light | rates for each kind of wave; recoil; the Mossbauer effect | one nucleon moves; real rates can differ greatly | `light` | defined |
+| `gamma_decay` | excited nuclei that give out light | which waves are allowed; rates for each kind; recoil | one nucleon moves; real rates can differ greatly | `light` | defined |
 | `nuclear_reactions` | nuclei that collide | thresholds; fusion through the barrier; chain reactions | energies near the Gamow peak | `alpha_tunnelling` | defined |
 
 ## Atoms
@@ -173,6 +173,8 @@ test keeps it that way.
 
 These are known to science and are not in the library yet, or only in part:
 
+- **Rates from first principles.** Fermi's golden rule is used in several programs, and is not
+  derived from the Schrodinger equation.
 - **Quantum fields in general.** Electrodynamics has two processes at the lowest order and the
   magnetism of the electron, whose higher terms are quoted and not derived. The masses of
   hadrons are quoted too, as computing them takes a supercomputer.
