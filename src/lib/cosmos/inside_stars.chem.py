@@ -463,15 +463,17 @@ def a_light_gas_can_hold_a_star_up_but_not_without_a_limit():
 
 
 @theorem
-def light_at_a_hundred_million_degrees_scatters_less_than_the_formula_says():
-    """Past the range, Klein and Nishina's area is below Thomson's, so the limit is higher."""
-    hot = quantity("1e9 K")
-    rest = _electron_rest
-    shy = _scattering.scattering_area(_constants.boltzmann * hot * 3)
+def hotter_light_scatters_less_than_thomson_says():
+    """At the edge of the range Klein and Nishina's area is within 2% of Thomson's; at 1e9 K, 23% less.
+
+    So past the edge the Eddington limit is higher than the formula gives, and the law is refused.
+    """
+    edge, hot = exact("1.0001") * _electron_rest / 100, quantity("1e9 K")
+    thomson = _qed.thomson_area
     return (
-        not eddington_limit.applies(sun.brightness, sun.pull, hot, hydrogen_gas)
-        and shy < _qed.thomson_area * exact("0.5")
-        and rest > 0 * rest
+        _scattering.scattering_area(edge) > thomson * exact("0.98")
+        and _scattering.scattering_area(_constants.boltzmann * hot) < thomson * exact("0.8")
+        and not eddington_limit.applies(sun.brightness, sun.pull, hot, hydrogen_gas)
     )
 
 

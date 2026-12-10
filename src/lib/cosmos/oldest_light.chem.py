@@ -436,7 +436,7 @@ def light_and_neutrinos_make_matter_equal_light_at_redshift_3400():
 def sound_travelled_144_megaparsecs_before_the_light_was_let_go():
     """Planck's 144.43 +- 0.26 Mpc; here it is 144.3, off by 0.1% from the middle value."""
     horizon = sound_horizon(exact("1089.92"))
-    return abs(horizon - 144.43 * megaparsec) < megaparsec * exact("0.6") and agrees(
+    return abs(horizon - exact("144.43") * megaparsec) < megaparsec * exact("0.6") and agrees(
         horizon, sound_horizon_measured
     )
 
