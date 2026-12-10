@@ -140,152 +140,116 @@ such lever by construction. It can borrow the key and must not borrow the confid
 ### rustc, Salsa and rust-analyzer — invalidation done carefully
 
 rustc saves query results and the query DAG and colours nodes red or green on the next run.
-Two refinements are worth having at Chemlean's scale.
+Two refinements matter at Chemlean's scale. **Early cutoff**: "even if some inputs to a
+query changes, it may be that it still produces the same result … If it did, we can still
+mark the query as green" — so edit a comment in a library program and nothing that `use`s it
+needs rechecking, *if* the key is over the exported names rather than the source text.
+**Durability**: group inputs by how often they change. Before durabilities, "any change to
+`src/lib.rs` necessitates checking all queries related to standard library (which adds up to
+about 300ms)"; ty marks third-party and vendored files HIGH durability for the same reason.
+Chemlean's split is free — `src/lib/` is durable, the user's program is not.
 
-**Early cutoff.** "Even if some inputs to a query changes, it may be that it still produces
-the same result as the previous compilation. … after executing a query, we always check
-whether it produced the same result as the previous time. If it did, we can still mark the
-query as green." Salsa calls it backdating. For Chemlean: edit a comment in a library
-program and nothing that `use`s it needs rechecking — if the key is over the *exported
-names*, not the source text.
-
-**Durability.** Group inputs by how often they change. The rust-analyzer post reports that
-before durabilities, "any change to `src/lib.rs` necessitates checking all queries related
-to standard library (which adds up to about 300ms)". ty marks third-party and vendored files
-HIGH durability for the same reason. Chemlean's split is free: `src/lib/` is durable, the
-user's program is not.
-
-**Where it stopped:** the warning in the same post is the one to carry forward — the real
-work is "introducing effective early cutoff shields and preventing volatile details like
-positions from accidentally sneaking in". Any Chemlean key that contains a line number
-invalidates on every keystroke.
+**Where it stopped:** the same post warns that the real work is "introducing effective early
+cutoff shields and preventing volatile details like positions from accidentally sneaking
+in". Any Chemlean cache key containing a line number invalidates on every keystroke.
 
 ### Lean 4 — separate compilation for a checker
 
 The closest relative: a checker whose cost is elaboration, with a persistent import format.
-Its 2025–2026 work is all about not paying for imports.
+Its 2025–2026 work is all about not paying for imports. Bodies of `def`s stopped being
+exported unless marked `@[expose]`, and imported IR was cut to signatures: `.olean.server`
+size −99.5%, `import Lean` instructions −7.1% ([PR
+8221](https://github.com/leanprover/lean4/pull/8221), [PR
+8664](https://github.com/leanprover/lean4/pull/8664)). Per-module constant prefix trees in
+the `.olean`, merged lazily, cut the Mathlib build 3.0% in wall time and the "time spent
+importing during the build" by 36%, for 1.1% larger files and a 2.4% instruction regression
+on the core library ([PR 14362](https://github.com/leanprover/lean4/pull/14362), merged 23
+October 2026). Lean 4.32.0 (13 July 2026) added experimental `--incr-save` / `--incr-load`
+snapshots of post-import state, and a loader fix took warm load of an `import Mathlib`
+snapshot "from ~30 s to ~0.8 s". And the lesson that outranks all of them: one `DiscrTree`
+insertion fix cut `import Mathlib` "by approximately 10% by eliminating a non-linearity in
+the insertion algorithm".
 
-- Stop exporting `def` bodies unless marked `@[expose]`
-  ([PR 8221](https://github.com/leanprover/lean4/pull/8221), 15 May 2025) and restrict
-  imported IR to signatures ([PR 8664](https://github.com/leanprover/lean4/pull/8664), 27
-  June 2025): `.olean.server` size −99.5%, `import Lean` instructions −7.1%.
-- Write per-module constant prefix trees into the `.olean` and merge them lazily
-  ([PR 14362](https://github.com/leanprover/lean4/pull/14362), merged 23 October 2026):
-  Mathlib build −3.0% wall, importing all of Mathlib −3.4% CPU and −128 MB, "time spent
-  importing during the build drops by 36%", files +1.1%. The PR also lists its own
-  regressions: core-library instructions +2.4%, lint +15% CPU.
-- Snapshot post-import elaboration state across runs: `--incr-save` / `--incr-load`,
-  experimental in 4.32.0 (13 July 2026); a loader fix took warm load of an `import Mathlib`
-  snapshot "from ~30 s to ~0.8 s".
-- And the lesson that outranks all of them: one `DiscrTree` insertion fix cut `import
-  Mathlib` "by approximately 10% by eliminating a non-linearity in the insertion
-  algorithm".
-
-**Where it stopped:** the import-state snapshot is still behind experimental flags after
-years of work, and the module system that makes the export restrictions possible is itself
-labelled experimental. This is the hardest part of the problem for the best-resourced team
-in the field. Chemlean should take the cheap half (hash-keyed verdicts, an export-shaped
-cache) and not attempt the expensive half.
-
-**Non-linearity, in Chemlean:** `use` calls `LIBRARY.rglob("*.chem.py")` and sorts the
-result on every import, to resolve one name. 212 calls over 46 files today; it does not show
-in the profile and it will.
+**Where it stopped:** after years of work, both the snapshot flags and the module system
+they rely on are still experimental. This is the hardest part of the problem for the
+best-resourced team in the field; Chemlean should take the cheap half (hash-keyed verdicts)
+and not attempt the expensive half. The non-linearity lesson applies today: `use` calls
+`LIBRARY.rglob("*.chem.py")` and sorts it on every import to resolve one name — 212 calls
+over 46 files. It does not show in the profile and it will.
 
 ### TypeScript's Go port — where 10x actually came from
 
 Reported 10x across six codebases, VS Code 77.8 s to 7.5 s ([11 March
-2025](https://devblogs.microsoft.com/typescript/typescript-native-port/)); project load in
-the editor 9.6 s to 1.2 s; memory roughly halved. In the launch talk Hejlsberg splits it:
-"about half of the performance gain comes from moving to native code, the other half comes
-from our ability to use concurrency", and demonstrates it — old compiler 7 s, new one forced
+2025](https://devblogs.microsoft.com/typescript/typescript-native-port/)); editor project
+load 9.6 s to 1.2 s; memory roughly halved. In the launch talk Hejlsberg splits it: "about
+half of the performance gain comes from moving to native code, the other half comes from our
+ability to use concurrency", and demonstrates it — old compiler 7 s, new one forced
 single-threaded 2 s, concurrent under 1 s. Parsing and binding are "embarrassingly
 parallelizable"; type checking is not, so four type checkers each take a quarter of the
 files, "at the cost of maybe consuming 20 to 25% more memory".
 
-**Right:** the thing that made the concurrency possible was a decade-old design decision —
-immutable ASTs after parse and bind. Hejlsberg: "it was like a compiler that was actually
-very well suited for concurrency but was sort of locked in a box". Chemlean's values are
-frozen dataclasses; the equivalent decision is already made.
+**Right:** what made the concurrency possible was a decade-old decision — immutable ASTs
+after parse and bind. Hejlsberg: "it was like a compiler that was actually very well suited
+for concurrency but was sort of locked in a box". Chemlean's values are frozen dataclasses;
+that decision is already made.
 
-**Where it stopped, as evidence:** these are vendor measurements, consistently reported
-with the method described, and I found no independent reproduction. And the port is a port:
-the team chose Go explicitly for a "structurally similar codebase", not for the fastest
-possible design. Rewriting Chemlean's checker in Rust would speed up the checker, which is
-not where the time is.
+**Where it stopped, as evidence:** these are vendor measurements, consistently reported with
+the method described, and I found no independent reproduction. Rewriting Chemlean's checker
+in Rust or Go would speed up the checker, which is not where the time is.
 
-### Ruff and ty — what fast Python tooling actually did
+### Ruff, ty and mypy — what fast Python tooling actually did
 
 Ruff's first post measured "~150x faster than Flake8 on macOS (~25x faster if you hack
 Flake8 to enable multiprocessing)" ([30 August
-2022](https://notes.crmarsh.com/python-tooling-could-be-much-much-faster)); the current
-claim is 10–100x. Notice how much of the headline is Flake8 being single-process, and that
-two of the three stated reasons are not Rust: a per-file cache ("if you edit a single file
-in CPython and re-run `ruff`, it's 60ms total") and a single pass that reads and parses each
-file exactly once instead of once per wrapped tool. A later change — replacing the generated
-parser with a hand-written recursive-descent one — gave ">2x faster" parsing and "a 20-40%
-speedup for all linting and formatting invocations" ([Ruff
-v0.4.0](https://astral.sh/blog/ruff-v0.4.0), 18 April 2024). Concurrency alone took a cold
-check of `black` from 125.2 ms to 36.1 ms on 12 cores ([PR
-13049](https://github.com/astral-sh/ruff/pull/13049)).
+2022](https://notes.crmarsh.com/python-tooling-could-be-much-much-faster)); the current claim
+is 10–100x. Notice how much of the headline is Flake8 being single-process, and that two of
+the three stated reasons are not Rust: a per-file cache ("if you edit a single file in
+CPython and re-run `ruff`, it's 60ms total") and a single pass that reads and parses each
+file exactly once instead of once per wrapped tool. Later, a hand-written recursive-descent
+parser gave ">2x faster" parsing and "a 20-40% speedup for all linting and formatting
+invocations" ([Ruff v0.4.0](https://astral.sh/blog/ruff-v0.4.0)); concurrency alone took a
+cold check of `black` from 125.2 ms to 36.1 ms on 12 cores ([PR
+13049](https://github.com/astral-sh/ruff/pull/13049)). ty, built on Salsa, claims "between
+10x and 60x faster than mypy and Pyright" without caching and, after editing a load-bearing
+PyTorch file, "recomputes diagnostics in 4.7ms: 80x faster than Pyright (386ms)"
+([astral.sh/blog/ty](https://astral.sh/blog/ty)). Vendor claims throughout.
 
-ty claims "between 10x and 60x faster than mypy and Pyright" without caching and, in an
-editor after editing a load-bearing PyTorch file, "recomputes diagnostics in 4.7ms: 80x
-faster than Pyright (386ms) and 500x faster than Pyrefly (2.38 seconds)"
-([astral.sh/blog/ty](https://astral.sh/blog/ty)). Vendor claims; the architecture is Salsa.
+mypy is the closer relative, and gives both of Chemlean's options. Caching: a binary
+fixed-format cache "makes incremental builds up to twice as fast", and `--sqlite-cache` is
+on by default because "slow file system operations used to be a bottleneck". Compilation:
+mypyc compiles mypy itself and "makes mypy 3-5x faster than when interpreted with pure
+Python", with annotated code "often 1.5x to 5x faster when compiled"
+([mypyc](https://mypyc.readthedocs.io/en/stable/introduction.html)). Its precondition —
+annotated, strictly typed code — `src/chemlean/` already meets.
 
-**Where it stopped:** nothing here addresses the cost of running a user's program. These are
-static analysers; Chemlean is an interpreter with a verdict.
+**Where they stopped:** Ruff and ty are static analysers, and nothing in either addresses
+the cost of *running* a user's program. And mypyc's own docs call it "alpha software … only
+recommended for production use cases with careful testing", whose output "is to be compiled
+for each major Python release" — a wheel matrix against a project whose `pyproject.toml`
+says "Keep this empty: the checker is easier to trust when it is all in this repository."
 
-### mypy and mypyc — the in-family comparison
+### Zig and Bazel — the prize, and the trap
 
-mypy is the same shape as Chemlean: a Python tool whose cost is proportional to the code it
-reads. Two of its answers are directly relevant. First, caching: a binary fixed-format cache
-that "makes incremental builds up to twice as fast", and `--sqlite-cache` on by default
-because "slow file system operations used to be a bottleneck". Second, compilation: mypyc
-compiles mypy itself and "makes mypy 3-5x faster than when interpreted with pure Python",
-with annotated code "often 1.5x to 5x faster when compiled"
-([mypyc](https://mypyc.readthedocs.io/en/stable/introduction.html)).
-
-**Right for Chemlean:** mypyc's precondition is annotated, strictly typed code, which
-`src/chemlean/` already is. The 3–5x range is the realistic upper bound on compiling
-`units.py` and `functions.py`.
-
-**Where it stopped:** mypyc's own docs say it "is currently alpha software … only
-recommended for production use cases with careful testing", and generated code "is to be
-compiled for each major Python release". That is a wheel matrix and a build pipeline against
-a project whose `pyproject.toml` says "Keep this empty: the checker is easier to trust when
-it is all in this repository."
-
-### Zig — check-only, incremental, watched
-
-The most useful single data point in this whole review: with `-Dno-bin -fincremental
+Zig has the most useful single data point in this review: with `-Dno-bin -fincremental
 --watch`, a half-million-line codebase takes "14s to generate (no) compile errors" cold and
 "only 63ms to perform reanalysis of only the changed code" ([0.14.0 release
-notes](https://ziglang.org/download/0.14.0/release-notes.html)). Separately, the self-hosted
-x86_64 backend gave "around a 5x decrease compared to LLVM in most cases" and let the core
-team build the compiler "in just a few seconds rather than 1-2 minutes" ([0.15.1 release
-notes](https://ziglang.org/download/0.15.1/release-notes.html)).
+notes](https://ziglang.org/download/0.14.0/release-notes.html)). Separately the self-hosted
+x86_64 backend gave "around a 5x decrease compared to LLVM in most cases" ([0.15.1 release
+notes](https://ziglang.org/download/0.15.1/release-notes.html)). **Right:** the combination,
+not any piece — check-only removes the back end, incrementality removes unchanged work, the
+watcher removes process startup. Chemlean is already check-only by nature. **Where it
+stopped, and it is a warning:** after years of work incremental compilation is "still
+experimental … has known bugs and can lead to miscompilations or incorrect compile errors".
+An incremental checker that reports a wrong verdict is worse than a slow one.
 
-**Right:** the combination, not any one piece. Check-only mode removes the back end;
-incrementality removes unchanged work; the watcher removes process startup. Chemlean is
-already check-only by nature.
-
-**Where it stopped, and it is a warning:** after years of work incremental compilation is
-still experimental and "has known bugs and can lead to miscompilations or incorrect compile
-errors". An incremental checker that reports a wrong verdict is worse than a slow one, which
-is the whole argument for conservative cache keys and a documented `--no-cache`.
-
-### Bazel — how to get a content-addressed cache wrong
-
-The failure mode, from Merino's walkthrough ([5 September
-2025](https://jmmv.dev/2025/09/bazel-remote-caching.html)): "if the cache keys fail to
-capture some detail of the execution environment … we can end up with object files that are
-incompatible across machines because the glibc version is not part of the cache key." And
-the trust conclusion: write access to the Action Cache must be restricted to trusted CI,
-because "the content of the AC is precious".
-
-**What Chemlean must put in its key, by analogy:** the Chemlean version, the CPython minor
-version, and `units.PRECISION`. Omit any one and the cache is correct until an upgrade.
+Bazel supplies the failure mode for content-addressed caches, from Merino's walkthrough ([5
+September 2025](https://jmmv.dev/2025/09/bazel-remote-caching.html)): "if the cache keys
+fail to capture some detail of the execution environment … we can end up with object files
+that are incompatible across machines because the glibc version is not part of the cache
+key." Plus the trust conclusion: write access to the Action Cache must be restricted to
+trusted CI, because "the content of the AC is precious". By analogy, Chemlean's key must
+carry the Chemlean version, the CPython minor version, and `units.PRECISION`. Omit any one
+and the cache is correct right up until an upgrade.
 
 ### Embedded-DSL technique — staging, and what Python can and cannot check
 
