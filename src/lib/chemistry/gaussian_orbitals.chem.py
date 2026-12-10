@@ -2,7 +2,7 @@
 
 Functions like e^(-k r) have no simple integrals when they sit on different nuclei. But a
 Gaussian, e^(-k r^2), times a Gaussian elsewhere is one Gaussian in between. So orbitals are
-built from Gaussians, alone (s) or times x, y, or z (p), and all their integrals reduce to one
+built from Gaussians, alone (s), times x, y, or z (p), or times two of them (d), and all their integrals reduce to one
 function of one number, named after Boys:
 
     F_m(T) = the integral over t from 0 to 1 of t^(2m) e^(-T t^2).
@@ -25,25 +25,26 @@ _FINE, _GRID, _WEIGHT = 10**10, 10**6, 1 << 40
 
 # --- The function of Boys ---------------------------------------------------------------------
 
-# Its values are within 2^31 steps, or 2^-97. There are three parts.
+# Its values are within 2^8 steps, or 2^-120. There are three parts.
 #
-# At T = j / 16, up to 64, the series e^-T (1/(2m+1) + 2T/((2m+1)(2m+3)) + ...) gives m = 18.
+# At T = j / 16, up to 100, the series e^-T (1/(2m+1) + 2T/((2m+1)(2m+3)) + ...) gives m = 27.
 # All its terms are positive. Lower m follow from F_(m-1) = (2T F_m + e^-T) / (2m - 1). Going
-# down 18 steps can enlarge an error at most 128^18 = 2^126 times, so this part is done in
-# steps of 2^-320. Its start is certainly good to 2^-250, and so the rest is to 2^-120.
+# down 27 steps can enlarge an error at most 200^27 < 2^207 times, so this part is done in
+# steps of 2^-480. Its start is certainly good to 2^-450, and so the rest is to 2^-243.
 #
-# In between, the slope of F_m is -F_(m+1), so a Taylor series with 15 terms needs nothing new.
-# With a distance of at most 1/32, what is left out is below (1/32)^15 / 15! < 2^-115.
+# In between, the slope of F_m is -F_(m+1), so a Taylor series with 20 terms needs nothing new.
+# With a distance of at most 1/32, what is left out is below (1/32)^20 / 20! < 2^-160. Rounding
+# costs at most 3 steps for each term.
 #
-# Beyond 64, the integral to infinity is sqrt(pi / T) / 2 and its slopes. The part from 1 on is
-# then too much, which is at most e^-T / T < 2^-98.
-_BOYS_OFF = 1 << 31
-_TOP, _TERMS, _DEEP = 4, 15, 320
+# Beyond 100, the integral to infinity is sqrt(pi / T) / 2 and its slopes. The part from 1 on is
+# then too much, which is at most e^-T / T < 2^-150.
+_BOYS_OFF = 1 << 8
+_TOP, _TERMS, _DEEP, _FAR = 8, 20, 480, 100
 _known = {}
 
 
 def _row(j):
-    """F_m(j / 16) for m from 0 to 18."""
+    """F_m(j / 16) for m from 0 to 27."""
     one = 1 << _DEEP
     grown, term, i = one, one, 0
     while term:
@@ -69,7 +70,7 @@ _pi = _variation.whole(pi)
 
 def _boys(t, top):
     """F_0 to F_top at a number of steps `t`."""
-    if t >= 64 * _ONE:
+    if t >= _FAR * _ONE:
         values = [_isqrt((_pi << 2 * _BITS) // t) >> 1]
         for m in range(1, top + 1):
             values.append((2 * m - 1) * values[-1] * _ONE // (2 * t))
@@ -98,23 +99,36 @@ def boys(m, t):
 
 
 class Shell:
-    """Functions on one nucleus that share their Gaussians: s, and perhaps p in 3 directions."""
+    """Functions on one nucleus that share their Gaussians: s, p in 3 directions, and d in 6."""
 
-    def __init__(self, place, exponents, s, p=None):
-        """`s` and `p` give the weight of each Gaussian, when each has size 1.
+    def __init__(self, place, exponents, s=None, p=None, d=None):
+        """`s`, `p`, and `d` give the weight of each Gaussian, when each has size 1.
 
         The scale that gives them size 1 is rounded, and so are the weights. That only makes
         them slightly different functions, which are then used exactly as they are.
         """
         self.place = tuple(round(x * _GRID) for x in place)
         self.exponents = [round(k * _FINE) for k in exponents]
-        # (2 k / pi)^(3/4), and for p times 2 sqrt(k).
+        # (2 k / pi)^(3/4) for s.
         scales = [sqrt(sqrt((2 * k / pi) ** 3)) for k in exponents]
-        self.weights = [[_short(w * n) for w, n in zip(s, scales, strict=True)]] if s else [None]
-        if p:
-            tilted = [2 * n * sqrt(k) for n, k in zip(scales, exponents, strict=True)]
-            self.weights.append([_short(w * n) for w, n in zip(p, tilted, strict=True)])
-        self.kinds = ([(0, 0, 0)] if s else []) + ([(1, 0, 0), (0, 1, 0), (0, 0, 1)] if p else [])
+        # Each factor x, y, or z needs 2 sqrt(k) more.
+        self.weights, self.kinds = [], []
+        for factors, part in enumerate((s, p, d)):
+            self.weights.append(
+                [
+                    _short(w * n * (2 * sqrt(k)) ** factors)
+                    for w, n, k in zip(part or [], scales, exponents if part else [], strict=False)
+                ]
+            )
+            self.kinds += _KINDS[factors] if part else []
+
+
+# The powers of x, y, and z in s, p, and d functions.
+_KINDS = [
+    [(0, 0, 0)],
+    [(1, 0, 0), (0, 1, 0), (0, 0, 1)],
+    [(2, 0, 0), (0, 2, 0), (0, 0, 2), (1, 1, 0), (1, 0, 1), (0, 1, 1)],
+]
 
 
 def _short(x):
@@ -123,10 +137,16 @@ def _short(x):
 
 # The slopes (t, u, v) of a round charge, those with fewer in all first.
 _SLOPES = sorted(
-    ((t, u, v) for t in range(5) for u in range(5 - t) for v in range(5 - t - u)), key=sum
+    (
+        (t, u, v)
+        for t in range(_TOP + 1)
+        for u in range(_TOP + 1 - t)
+        for v in range(_TOP + 1 - t - u)
+    ),
+    key=sum,
 )
 _INDEX = {slope: i for i, slope in enumerate(_SLOPES)}
-_COUNTS = [sum(1 for s in _SLOPES if sum(s) <= top) for top in range(5)]
+_COUNTS = [sum(1 for s in _SLOPES if sum(s) <= top) for top in range(_TOP + 1)]
 
 
 def _step(slope):
@@ -197,7 +217,7 @@ class _Pair:
             found = {(0, 0, 0): start}
             for axis in range(3):
                 line = _along(m[axis], n[axis], ahead[axis], behind[axis], half)
-                if len(line) == 1 and line[0] == _ONE:
+                if len(line) == 1:
                     continue
                 found = {
                     tuple(x + (k == axis) * t for k, x in enumerate(slope)): value * e >> _BITS
@@ -208,10 +228,10 @@ class _Pair:
             parts[f] += [(number, _INDEX[slope], value) for slope, value in found.items()]
             largest = max(largest, sum(map(abs, found.values())))
             slack = max(slack, abs(weight) // _WEIGHT**2 + 1)
-        # Up to four numbers are multiplied, each off by a step or two. The product is then off
-        # by at most the product of their sizes, each plus one, times 16 (and more for `fall`).
-        size = (max(map(abs, ahead + behind)) + half) // _ONE + 2
-        slack *= (16 + missing) * (fall // _ONE + 2) * size * size
+        # Each factor x, y, or z multiplies by at most `size`, and adds up to 3 steps. With the
+        # weight and `fall`, the result is off by at most the product of the sizes times 32 steps.
+        size = (max(map(abs, ahead + behind)) + half) // _ONE + 2 + self.order
+        slack *= (32 + missing) * (fall // _ONE + 2) * size**self.order
         self.weight += largest + (slack * _ONE) // _BOYS_OFF + 1
 
     def gather(self, count, start):
@@ -234,16 +254,19 @@ class _Pair:
 
 
 def _along(m, n, ahead, behind, half):
-    """The product of x^m and x^n about two places, as slopes of the round charge between."""
-    if m and n:
-        return [
-            (ahead * behind >> _BITS) + half,
-            (ahead + behind) * half >> _BITS,
-            half * half >> _BITS,
+    """The product of x^m and x^n about two places, as slopes of the round charge between.
+
+    Each factor x takes a slope to `half` of the next one, and to its own number of the last.
+    """
+    line = [_ONE]
+    for shift in [ahead] * m + [behind] * n:
+        longer = [*line, 0, 0]
+        line = [
+            (longer[t] * shift + (longer[t - 1] * half if t else 0) >> _BITS)
+            + (t + 1) * longer[t + 1]
+            for t in range(len(line) + 1)
         ]
-    if m or n:
-        return [ahead if m else behind, half]
-    return [_ONE]
+    return line
 
 
 # --- Tables -----------------------------------------------------------------------------------
@@ -426,15 +449,15 @@ class Integrals:
         both = min(p for p, _ in bra.charges) + min(q for q, _ in ket.charges)
         error = bra.weight * ket.weight * _bound(top, sharpest, furthest) >> 2 * _BITS
         error = (error + 1) * 4 * 35 * _BOYS_OFF * _GRID // _isqrt(both * _GRID**2 // _FINE)
-        self.off = max(self.off, error + 1024)
+        self.off = max(self.off, error + 1024 + 2 * (bra.weight >> _BITS))
 
 
 def _bound(top, sharpest, offset):
     """How much larger than the function of Boys its slopes can get, and so can its errors.
 
     Each of the `top` steps multiplies by at most 2 k, the sharpness, and adds an offset times
-    one value to at most `top` times another. The rounding adds a step each time, which is far
-    less than the error of the function itself. Four times this bound covers both.
+    one value to at most `top` times another. All rounding on the way adds less than 30 steps,
+    in the same proportion, and the function itself is off by 256. Four times covers both.
     """
     grows = (sharpest // _FINE + 1) * (max(map(abs, offset)) // _ONE + 1 + top)
     return grows**top
@@ -450,10 +473,10 @@ def _swapped(values, axis, other):
 
 
 def _line(ahead, behind, half):
-    """The mean of x^m x^n about two places, for m and n up to 2, over a Gaussian between."""
-    table = [[exact(1)] + [exact(0)] * 2 for _ in range(3)]
-    for m in range(3):
-        for n in range(3):
+    """The mean of x^m x^n about two places, for m and n up to 3, over a Gaussian between."""
+    table = [[exact(1)] + [exact(0)] * 3 for _ in range(4)]
+    for m in range(4):
+        for n in range(4):
             if m:
                 value = ahead * table[m - 1][n]
                 value += half * (m - 1) * table[m - 2][n] if m > 1 else 0
@@ -502,18 +525,18 @@ def the_function_of_boys_obeys_its_own_rule():
     """(2m + 1) F_m = 2T F_(m+1) + e^-T, inside, between the steps, and beyond the last one."""
     return all(
         agrees((2 * m + 1) * boys(m, t), 2 * t * boys(m + 1, t) + exp(-t))
-        for t in map(exact, ("0", "0.03", "1", "7.77", "63.98", "64", "300"))
-        for m in range(4)
+        for t in map(exact, ("0", "0.03", "1", "7.77", "99.98", "100", "300"))
+        for m in range(_TOP)
     )
 
 
 @theorem
 def its_bounds_are_tight():
-    """F_m(0) = 1 / (2m + 1), and the error is never more than 2^-96."""
+    """F_m(0) = 1 / (2m + 1), and the error is never more than 2^-119."""
     return all(
         agrees(boys(m, exact(0)), exact(1) / (2 * m + 1))
-        and boys(m, exact("12.3")).error < exact(1) / 2**96
-        for m in range(5)
+        and boys(m, exact("12.3")).error < exact(1) / 2**119
+        for m in range(_TOP + 1)
     )
 
 
@@ -537,7 +560,7 @@ def a_p_orbital_is_the_slope_of_an_s_orbital():
     k, step = exact("0.9"), exact("0.001")
     other = Shell((exact("0.5"), 1, 2), [exact("0.4")], [1])
     ends = [Shell((0, 0, side * step), [k], [1]) for side in (1, -1)]
-    smooth = Integrals([Shell((0, 0, 0), [k], None, [1]), other], [])
+    smooth = Integrals([Shell((0, 0, 0), [k], p=[1]), other], [])
     rough = Integrals([*ends, other], [])
     p = smooth.pushes[smooth.pair[2][3]][smooth.pair[3][3]]
     up, down = (rough.pushes[rough.pair[i][2]][rough.pair[2][2]] for i in (0, 1))
@@ -558,11 +581,12 @@ def far_charges_act_from_their_middle():
 
 @theorem
 def the_whole_table_is_consistent():
-    """Three nuclei out of line, with s and p functions on two of them."""
+    """Three nuclei out of line, with s, p, and d functions."""
     shells = [
         Shell((0, 0, 0), [exact("1.1"), exact("0.3")], [1, 1], [1, 2]),
         Shell((exact("1.5"), exact("0.2"), 0), [exact("0.8")], [1], [1]),
         Shell((exact("-0.4"), 1, exact("0.9")), [exact("5.5")], [1]),
+        Shell((exact("0.6"), -1, exact("0.2")), [exact("0.8")], d=[1]),
     ]
     table = Integrals(shells, [(8, (0, 0, 0)), (1, (1, 0, 0))])
     bound = _read(table, 0).error

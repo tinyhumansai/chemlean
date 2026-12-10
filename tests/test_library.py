@@ -187,8 +187,8 @@ def test_the_bound_on_molecular_integrals_is_honest() -> None:
 
 def test_the_function_of_boys_refuses_what_it_cannot_bound() -> None:
     gaussians = use("gaussian_orbitals")
-    for m, t in ((5, 1), (0, -1)):
-        with pytest.raises(ChemError, match="boys needs m from 0 to 4"):
+    for m, t in ((9, 1), (0, -1)):
+        with pytest.raises(ChemError, match="boys needs m from 0 to 8"):
             gaussians.boys(m, exact(t))
 
 
