@@ -37,11 +37,9 @@ Chazy, a global motion with energy E below zero is one of four kinds:
 
 The method may ask for each number of the start to any precision. It is a Type-2 Turing machine.
 
-### Theorem 1 (a flip with a formula)
-
-*Put masses 2/5 at (-1, 0), (0, 0), and (1, 0), with velocities (0, -v), (0, 0), and (0, v). Let v be
-above 0 and at most 1. No method that reads v by approximations always stops and says rightly whether the
-three stay together.*
+**Theorem 1 (a flip with a formula).** *Put masses 2/5 at (-1, 0), (0, 0), and (1, 0), with velocities (0,
+-v), (0, 0), and (0, v). Let v be above 0 and at most 1. No method that reads v by approximations always
+stops and says rightly whether the three stay together.*
 
 **Proof.** Try the motion where the outer bodies are at -p(t) and p(t) and the middle one rests at 0. The
 pulls on the middle one cancel. On the body at p the pull is `(2/5 + (2/5)/4) / p^2 = 1 / (2 p^2)`, towards
@@ -56,14 +54,12 @@ Now run the method on v = 1 and answer each request with exactly 1. It stops and
 finitely many approximations, to within `2^-k` at best. For v = `1 - 2^-k` the same answers were allowed
 too. So it says "no" there as well, and that is wrong. ∎
 
-### Theorem 2 (below zero energy, with no collision)
-
-*Take three masses of 1. Put two at (-1/2, 0, 0) and (1/2, 0, 0), with velocities (0, -7/10, 0) and (0,
-7/10, 0). Put the third at height 100 s above the middle, with upward speed s relative to the middle of the
-pair, where 0 <= s <= 1. Then for each s the energy is below zero and no collision ever happens. At s = 0
-the three stay together. At s = 1 the third escapes with speed to spare. So no method that reads s by
-approximations can decide whether they stay together, whether one escapes, or whether one escapes with speed
-to spare.*
+**Theorem 2 (below zero energy, with no collision).** *Take three masses of 1. Put two at (-1/2, 0, 0) and
+(1/2, 0, 0), with velocities (0, -7/10, 0) and (0, 7/10, 0). Put the third at height 100 s above the
+middle, with upward speed s relative to the middle of the pair, where 0 <= s <= 1. Then for each s the
+energy is below zero and no collision ever happens. At s = 0 the three stay together. At s = 1 the third
+escapes with speed to spare. So no method that reads s by approximations can decide whether they stay
+together, whether one escapes, or whether one escapes with speed to spare.*
 
 **Proof.** The motion stays symmetric about the axis. Let u be the arrow between the pair, r its length, z
 the height of the third above their middle, and `d^2 = r^2/4 + z^2`. Then
@@ -232,8 +228,9 @@ escape". Almost all of O is in N. N has positive measure, and so do the bounded 
 So on some energy level, O holds an open piece in which non-wandering motions are dense. The non-wandering
 set is closed, so it contains that piece. Then it is not nowhere dense. ∎
 
-This sharpens [Parker][parker] (2003). He showed that a set of positive measure that is full of holes cannot
-be decided in this sense, and left the solar system open, because other orbits near the holes might stay.
+This goes a step past [Parker][parker] (2003). He showed that a set of positive measure that is full of
+holes cannot be decided in this sense, and left the solar system open, because motions in the holes might
+stay too.
 
 **And oscillating motions?** Whether they have measure zero is [open too][gk] (Kolmogorov, Alekseev,
 Arnold). Theorem 5 does not need it. But if they have measure zero, "bounded" and "does not escape" are the
@@ -294,14 +291,13 @@ This is Σ2. "Oscillates" is what is left, so it is Π2. "No speed to spare" is 
 to spare", so it is Σ2. ∎
 
 **Proof of the lower bounds.** In Theorem 1, with the v made from M, they stay together if and only if M
-stops, and escape if and only if it does not. For the other side, the [paper][gmps] (after its Theorem 6.3)
-has motions with any bounded past that then escape with speed to spare. Take one whose past has the sequence
-... 1, 1, 1. Going back in time, it tends to a bounded periodic motion p, which is computable as
-in Theorem 4. So starts that escape with speed to spare lie as near p as we like. Such starts form an open set, so some
-are rational, and our test finds them. Now use p if M never stops, and one of these within `2^-n` if M stops
-at step n. ∎
-The same p shows the claim at the end of section 1: near p no finite number of digits shows that the motion
-is bounded, and near v = 1 none shows that it is not.
+stops, and escape if and only if it does not. For the other side, the [paper][gmps] (after its Theorem
+6.3) has motions with any bounded past that then escape with speed to spare. Take one whose past has the
+sequence ... 1, 1, 1. Going back in time, it tends to a bounded periodic motion p, which is computable as
+in Theorem 4. So starts that escape with speed to spare lie as near p as we like. Such starts form an open
+set, so some are rational, and our test finds them. Now use p if M never stops, and one of these within
+`2^-n` if M stops at step n. ∎ The same p shows the claim at the end of section 1: near p no finite number
+of digits shows that the motion is bounded, and near v = 1 none shows that it is not.
 
 **Likely, but not proved: the bounds are sharp.** Write into the symbols how many numbers a machine has
 listed so far. The motion is bounded if the list is finite, and oscillates if not. That would make "stays
