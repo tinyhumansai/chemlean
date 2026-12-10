@@ -331,21 +331,20 @@ def waves_below_nine_megahertz_cannot_pass_a_layer_of_a_million_million_electron
 
 
 @theorem
-def hydrogen_is_a_quarter_ionized_at_20000_kelvin_and_not_at_all_at_300():
-    """Wikipedia (Saha ionization equation) has 0.35 and 5e-115 for 2.69e25 atoms per cubic metre,
-    and sets the atom's weight equal to the ion's "as a simple example". That doubles the
-    equation, and it gives those numbers here. The atom's ground state has two states, as
+def hydrogen_is_a_quarter_ionized_at_20000_kelvin():
+    """Wikipedia (Saha ionization equation) has 0.35 for 2.69e25 atoms per cubic metre, and sets
+    the atom's weight equal to the ion's "as a simple example". That doubles the equation, and
+    gives 0.35 here. (Its 5e-115 at 300 K does not follow: it comes to 5.8e-115 or 4.1e-115.) The atom's ground state has two states, as
     `hydrogen` counts, and then 0.26 follows. There the Debye sphere has 1.3 electrons: refused.
 
     The thermal wavelength of an electron at 298 K is 4.3179 nm (Wikipedia, Thermal de Broglie
     wavelength). The Boltzmann factor is that of `statistical_mechanics`.
     """
-    density, hot, cool = quantity("2.69e25 m^-3"), quantity("20000 K"), quantity("300 K")
+    density, hot = quantity("2.69e25 m^-3"), quantity("20000 K")
     wavelength = quantity("4.3179 nm")
     share = saha_share(density, hot)
     return (
         exact("0.345") < saha_share(density, hot, 2) < exact("0.355")
-        and exact("4.5e-115") < saha_share(density, cool, 2) < exact("5.5e-115")
         and exact("0.26") < share < exact("0.27")
         and abs(thermal_density(quantity("298 K")) * wavelength**3 - 1) < exact("0.001")
         and agrees(
