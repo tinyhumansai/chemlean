@@ -428,7 +428,7 @@ def odd_cells_conduct_and_even_cells_insulate():
         and agrees(alternating_gap(near, far), quantity("2 eV"))
         and _identical.is_fermion(_electron)
         and not _identical.exclusion([2])
-        and conducts(_levels(4, near, far), 5)
+        and conducts(_levels(4, near, far), 3)
         and chain_conducts(2, near, near)
         and not counting.applies(2, near, near, True)
     )
