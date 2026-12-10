@@ -72,7 +72,7 @@ Names are unique across the library.
 | `angular_momentum` | spins of any size, alone or added | the turning algebra; adding spins; selection by direction | always | - | defined |
 | `magnetic_moments` | the magnetism of electrons, protons, neutrons, and nuclei | splitting in a field; resonance; turning of a spin | weak and steady fields | `quantum_electrodynamics` | defined |
 | `identical_particles` | fermions and bosons; how many fill each state | exclusion; the Fermi-Dirac and Bose-Einstein distributions | the particles do not interact | `superposition` | defined |
-| `scattering` | waves bent by a hard ball, a square well, or a screened charge | phase shifts by partial wave; the area 4 pi a^2 at low energy; the optical theorem; Born; Rutherford; neutron-proton lengths | the wave is slow, the well is shallow, or the screen is wide, as each law says | `schrodinger` | defined |
+| `scattering` | waves bent by a hard ball, a square well, or a screened charge | phase shifts by partial wave; the area 4 pi a^2 at low energy; the optical theorem; Born; Rutherford for two particles that differ; neutron-proton lengths | the wave is slow, the well is shallow, or the screen is wide, as each law says; two identical particles (Mott) are not covered and are refused | `schrodinger` | defined |
 | `cold_atoms` | a trap or box of cold bosons, and the excitations of a superfluid | `critical_temperature` (ideal Bose gas in a trap), `trap_condensate_fraction`, `degenerate_gas_condenses`, `doppler_floor`, `landau_criterion`, `quantized_whirls` | at least 10,000 atoms in a trap; at or below the transition, with at least 10,000 atoms, for the fraction; whole turns for whirls | `identical_particles`, `lasers` | defined |
 
 ## Quantum information
