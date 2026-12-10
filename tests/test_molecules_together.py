@@ -73,8 +73,8 @@ def test_an_element_without_a_d_shell_or_an_ion_that_cannot_exist_is_refused() -
     from chemlean import Fe, O, Zn
 
     m = use("metal_complexes")
-    _refused("d-block", lambda: m.d_count(O, 2))
-    _refused("d-block", lambda: m.count_electrons(O, ("CO",)))
+    _refused("d block", lambda: m.d_count(O, 2))
+    _refused("d block", lambda: m.count_electrons(O, ("CO",)))
     _refused("charge", lambda: m.d_count(Zn, 4))
     _refused("charge", lambda: m.d_count(Fe, 9))
     _refused("charge", lambda: m.d_count(Fe, -3))
