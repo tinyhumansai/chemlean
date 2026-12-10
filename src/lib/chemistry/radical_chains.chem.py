@@ -494,3 +494,26 @@ def counting_hydrogens_alone_is_far_from_every_measured_product_share():
         )
         and refused
     )
+
+
+@theorem
+def the_more_uphill_step_is_the_more_choosy_one_and_choosiness_grows_as_it_cools():
+    """Bromine's step is +73 kJ/mol and chlorine's +8, and bromine tells a hydrogen from another better.
+
+    With the same prefactor for both kinds of hydrogen, the gap between their barriers is
+    R T ln(secondary over primary). Chlorine on propane at 25 C gives 3.2 kJ/mol. Bromine gives
+    8.7 from the two temperatures of propane (97:3 at 25 C, 92:8 at 150 C), between 6 and 11 with
+    the roundings. That is the bounds of what the data say, and the equal prefactors are assumed.
+    Chlorine's is smaller: the sources set both measured gaps against the same C-H energies,
+    422.2(21) and 410.5(29) kJ/mol for propane (CRC Handbook, Table 3), which differ by 11.7.
+    """
+    cold = reactivities_from(propane, _BR_PROPANE_COLD)[2]
+    hot = reactivities_from(propane, _BR_PROPANE_HOT)[2]
+    chlorine_gap = _R * _ROOM * log(reactivities_from(propane, _CL_PROPANE)[2])
+    bromine_gap = _R * log(cold / hot) / (1 / _WARM - 1 / _HOT)
+    return (
+        0 * chlorine_gap < chlorine_gap
+        and chlorine_gap < bromine_gap
+        and bromine_gap < measured("11.7(50) kJ/mol", _CRC + ", Table 3, propane C-H 422.2(21) less 410.5(29)")
+        and first_step_heat("Cl") < first_step_heat("Br")
+    )
