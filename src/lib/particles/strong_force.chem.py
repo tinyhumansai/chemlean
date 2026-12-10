@@ -93,6 +93,8 @@ def strength(energy, start=strength_at_z, at=z_energy, flavors=5):
         low, high = exact("0.01"), exact("1.5")
         if not clock(high) < target:
             raise ChemError("the force is too strong here for this method")
+        if not clock(low) > target:
+            raise ChemError("the force is too weak here for this method: it is below 0.01")
         for _ in range(24):
             middle = (low + high) / 2
             found = clock(middle)
@@ -100,8 +102,13 @@ def strength(energy, start=strength_at_z, at=z_energy, flavors=5):
                 low = middle
             else:
                 high = middle
-        # The clock runs at least as fast as 1 / s^2, which turns its error into one for s.
-        miss = abs(clock(middle) - target).most * high**2
+        # The clock falls from above the target at `low` to below it at `high`, so the answer
+        # lies in between, and so does `middle`, which is one of the two. Between them the
+        # clock has the slope -1 / (s^2 (1 + r s)), by the derivative of each term. Its size is
+        # at least 1 / (high^2 (1 + max(r, 0) high)), so the distance from `middle` to the
+        # answer is at most the miss of the clock times that factor.
+        steepest = high**2 * (1 + max(ratio.most, exact(0)) * high)
+        miss = abs(clock(middle) - target).most * steepest
         return middle * Quantity.bounded(exact(1), (0,) * 7, miss / middle)
 
     span = log(energy / at) * 2

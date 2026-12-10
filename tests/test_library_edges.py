@@ -30,7 +30,7 @@ def test_geodesic_turn_of_a_circle_has_no_quadrature_error() -> None:
 
 
 def test_geodesic_turn_refuses_a_path_that_reaches_the_horizon() -> None:
-    with pytest.raises(ChemError, match="too close"):
+    with pytest.raises(ChemError, match="this close to a black hole"):
         CURVED.turn_from_geodesic(GRAVITY, _path("2", "1/2"))
 
 
