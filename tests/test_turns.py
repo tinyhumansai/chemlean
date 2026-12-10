@@ -96,6 +96,19 @@ def test_the_equation_of_each_turn_is_its_own() -> None:
         assert sum(turn(Fraction(k, n)) for k in range(n)) == int(n == 1)
 
 
+def test_equal_amplitudes_of_either_kind_hash_alike() -> None:
+    """Otherwise a dictionary would not find one that was stored under the other."""
+    for exact_one, written in (
+        (3 + 4 * I, amplitude(3, 4)),
+        (I / 2, amplitude(0, Fraction(1, 2))),
+        (turn(Fraction(1, 2)), amplitude(-1)),
+        (ROOT_2 * ROOT_2 * I + turn(Fraction(1, 12)) - turn(Fraction(1, 12)), amplitude(0, 2)),
+    ):
+        assert exact_one == written and hash(exact_one) == hash(written)
+    # 257 steps are as many as fit, so the hash must not need smaller ones.
+    assert hash(turn(Fraction(1, 257))) != hash(turn(0))
+
+
 def test_equal_numbers_are_equal_and_hash_alike_however_they_are_written() -> None:
     also: Any = turn(Fraction(1, 24)) + ROOT_2 - turn(Fraction(1, 24))
     assert also == ROOT_2 and hash(also) == hash(ROOT_2)

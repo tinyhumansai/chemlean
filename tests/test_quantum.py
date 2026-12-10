@@ -2,7 +2,7 @@
 
 import pytest
 
-from chemlean import ChemError, agrees, amplitude, exact, pi, quantity, sqrt, use
+from chemlean import ChemError, agrees, amplitude, exact, pi, quantity, sqrt, turn, use
 
 HALF = exact("1/2")
 NM = quantity("1 nm")
@@ -62,6 +62,13 @@ def test_a_well_without_a_bottom_has_no_lowest_level() -> None:
 def test_a_complex_state_overlaps_itself_with_a_positive_size() -> None:
     state = {0: amplitude(0, 1), 1: amplitude(1, 2)}
     assert use("perturbation").overlap(state, state) == 6
+
+
+def test_an_exact_complex_state_overlaps_itself_with_a_positive_size() -> None:
+    p = use("perturbation")
+    state = {0: turn(exact("1/4")), 1: turn(0)}
+    assert p.overlap(state, state) == 2
+    assert p.mean_energy(state, 0) == 1
 
 
 def test_the_tables_of_a_search_must_be_symmetric() -> None:
