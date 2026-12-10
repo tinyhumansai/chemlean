@@ -29,7 +29,7 @@ def _above_zero(what, value):
 
 
 def ratio_from_gap(gap, temperature):
-    """The ratio of two products when a gap of free energy `gap` lies between their ways: exp(gap / RT)."""
+    """The ratio of two products for a gap of free energy between their ways: exp(gap / RT)."""
     _above_zero("the temperature", temperature)
     return exp(gap / (_R * temperature))
 
@@ -373,7 +373,7 @@ _SWAPS = (60 * _KJ, 60 * _KJ, 4 * _KJ, 52 * _KJ)
 
 @theorem
 def forms_that_swap_fast_give_the_same_products_from_any_start_and_slow_ones_do_not():
-    """Curtin and Hammett: the products follow the tops of the two barriers, not the share of each form.
+    """Curtin and Hammett: products follow the tops of the two barriers, not the start.
 
     F and G lie 4 kJ/mol apart and each reacts over 60 kJ/mol from its own level. The swap is over
     52 kJ/mol, which is fast enough, and then starting with 1% or 99% of F gives the same ratio of
@@ -528,7 +528,7 @@ _propane = {
 
 
 @theorem
-def a_chlorine_atom_picks_the_secondary_site_of_propane_by_half_a_kilojoule_at_any_of_three_temperatures():
+def chlorine_atoms_pick_the_secondary_site_of_propane_by_half_a_kilojoule_at_three_temperatures():
     """The gap from 298 K gives the ratio at 334 K and 387 K to 2% and 0.5%, and not if wrong.
 
     Secondary over primary is 1.21 at 298 K, a gap of 0.47 kJ/mol. With that one gap, assumed the
