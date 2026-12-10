@@ -495,7 +495,7 @@ def _found(goal: Polynomial, strict: bool, hints: Sequence[Polynomial]) -> bool:
     if set(goal) <= {ONE}:
         number = goal.get(ONE, Fraction(0))
         return number > 0 or (not number and not strict)
-    known = _known(goal, *hints)
+    known = _with_signs(_known(goal, *hints))
     if _searched(goal, strict, hints, known, sorted(goal)):
         return True
     # Suppose that it is not so. If what is known then adds up to 0 > 0, it is.
@@ -503,6 +503,25 @@ def _found(goal: Polynomial, strict: bool, hints: Sequence[Polynomial]) -> bool:
     start = set(goal).union(*(fact.of for fact in known))
     start |= {times(a, b) for a in goal for b in start}
     return _searched({}, True, hints, known, sorted(start))
+
+
+def _with_signs(known: list[_Fact]) -> list[_Fact]:
+    """The same facts, and that a name is above zero where that follows, as from x > y and y > 0.
+
+    A product of names can then be multiplied into any fact, which is what most proofs need.
+    """
+    signed = {next(iter(fact.of)) for fact in known if len(fact.of) == 1 and fact.strict}
+    found = list(known)
+    for _ in range(2):  # What follows for one name can be what another one needs.
+        for fact in known:
+            for monomial, number in fact.of.items():
+                alone = len(monomial) == 1 and monomial[0][1] == 1 and number > 0
+                if alone and len(fact.of) > 1 and monomial not in signed:
+                    goal = {monomial: Fraction(1)}
+                    if _searched(goal, True, (), found, [monomial]):
+                        signed.add(monomial)
+                        found.append(_Fact(goal, True))
+    return found
 
 
 def _searched(
