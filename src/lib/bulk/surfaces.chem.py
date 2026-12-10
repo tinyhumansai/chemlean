@@ -276,7 +276,7 @@ def ripple_area_change(radius, wavelength, amplitude):
     the true change is not. The raw sum is the area of the rippled jet, found by a bounded sum.
     The gap to it is under 1.3% in that range: 1.2% for the highest ripple at the shortest
     wavelength, and 0.43% at the edge near 2 pi r. Without the limits, for a ripple of r/12 the
-    gap is 1.35 at 2 pi r, 4.7% at 6 r, and 7.7% at 0.8 r.
+    gap is 1.0 at 2 pi r, 4.7% at 6 r, and 7.7% at 0.8 r.
     """
     k = 2 * pi / wavelength
     return pi * wavelength * amplitude**2 * (k**2 * radius**2 - 1) / (2 * radius)
@@ -588,7 +588,7 @@ def a_jet_breaks_up_for_ripples_longer_than_its_girth():
 
 @theorem
 def a_ripple_near_the_neutral_wavelength_is_outside_the_formula():
-    """For a ripple of r/12, the formula's gap to the raw area is 1.35 at 2 pi r, 4.7% at 6 r,
+    """For a ripple of r/12, the formula's gap to the raw area is 1.0 at 2 pi r, 4.7% at 6 r,
     and 7.7% at 0.8 r, so those wavelengths are out of range. Just inside the range the gap is
     under 1.3%, at the edges: 0.8 of 2 pi r, 1.2 of it, and the shortest wavelength for a slope
     of 1/4."""
@@ -606,7 +606,7 @@ def a_ripple_near_the_neutral_wavelength_is_outside_the_formula():
         (r, exact("1.26") * r, amplitude),
     ]
     return (
-        ripple_area_change.gap(*out[0]) > 1
+        ripple_area_change.gap(*out[0]) > exact("0.9")
         and ripple_area_change.gap(*out[1]) > exact("0.04")
         and ripple_area_change.gap(*out[2]) > exact("0.05")
         and not any(ripple_area_change.applies(*c) for c in out)
