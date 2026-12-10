@@ -38,7 +38,8 @@ def test_single_slit_brightness_straight_ahead_is_one() -> None:
     optics = use("optics")
     width, light = quantity("1 um"), quantity("550 nm")
     assert optics.one_slit_brightness(width, 0, light) == 1
-    assert agrees(optics.one_slit_brightness(width, exact("1e-9"), light), 1)
+    nearly = optics.one_slit_brightness(width, exact("1e-9"), light)
+    assert exact("0.999999") < nearly < 1
 
 
 def test_strong_coupling_interval_holds_the_true_solution() -> None:
