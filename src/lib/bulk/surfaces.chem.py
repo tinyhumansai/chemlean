@@ -11,7 +11,6 @@ from chemlean import *
 
 _constants = use("constants")
 _fluids = use("fluids")
-_thermodynamics = use("thermodynamics")
 _calculus = use("calculus")
 
 _R = _constants.gas_constant
@@ -318,14 +317,6 @@ def kelvin(ratio, tension, molar_volume, temperature, radius, other=None):
     return agrees(ratio, exp(molar_volume * tension * curve / (_R * temperature)))
 
 
-def kelvin_radius(ratio, tension, molar_volume, temperature):
-    """The radius of a meniscus that is curved in one direction only, at this relative pressure.
-
-    It is hollow, so the radius is negative below saturation: tension Vm / (R T ln ratio).
-    """
-    return tension * molar_volume / (_R * temperature * log(ratio))
-
-
 # Water at 20 and 100 degrees Celsius, the experimental values with the uncertainties of
 # Table 1 in the IAPWS Revised Release on the Surface Tension of Ordinary Water Substance,
 # R1-76(2014), https://iapws.org/documents/release/Surf-H2O.download. Table 1 gives 72.74 +- 0.36
@@ -352,7 +343,7 @@ def a_film_pulls_with_the_energy_it_gains():
 
 @theorem
 def stretching_a_film_takes_in_heat():
-    """The tension of water falls as it warms, so the surface has more entropy than the liquid in it.
+    """The tension of water falls as it warms, so its surface has more entropy than the liquid.
 
     The tension is the free energy per area, and entropy per area is minus its slope with
     temperature. A film stretched slowly at a fixed temperature therefore takes in heat, the
