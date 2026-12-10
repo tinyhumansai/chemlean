@@ -155,7 +155,7 @@ def _follow_rise(voltage, resistance, inductance, time):
 
 
 def _gentle(voltage, resistance, inductance, time):
-    """The time is from 0 to 400 times L / R, so that each of the 400 steps is shorter than L / R."""
+    """The time is from 0 to 400 times L / R, so each of the 400 steps is shorter than L / R."""
     return (
         _like(voltage, "1 V")
         and _like(resistance, "1 ohm")
