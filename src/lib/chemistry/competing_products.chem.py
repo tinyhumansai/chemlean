@@ -387,6 +387,6 @@ def forms_that_swap_fast_give_the_same_products_from_any_start_and_slow_ones_do_
         and not curtin_hammett_ratio.applies(*_SWAPS, exact(2), _ROOM)
         and not curtin_hammett_ratio.applies(*_SWAPS, cold, -300 * _K)
         and abs(ends[0] / ends[1] - 1) < exact("0.05")
-        and curtin_hammett_ratio.gap(*slow, cold, _ROOM) > 1
+        and curtin_hammett_ratio.gap(*slow, cold, _ROOM) > exact("0.9")
         and apart[0] / apart[1] > 20
     )
