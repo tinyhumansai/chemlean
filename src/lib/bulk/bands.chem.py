@@ -714,8 +714,11 @@ def a_silicon_diode_loses_about_2_millivolts_per_kelvin_at_a_steady_current():
     to follow n_i², which leaves out how mobility and lifetime change.
 
     Approximate: -2.26 mV/K at 0.6 V and -1.93 mV/K at 0.7 V at 300 K, so within 0.3 mV/K of the
-    round number that Wikipedia gives ("typically"). The model's own spread over that range
-    is the reason for 0.3.
+    round number that Wikipedia gives ("typically"). The window of 0.3 mV/K is not a measured
+    error. It was chosen after seeing these two slopes: it is the model's own spread between 0.6 V
+    and 0.7 V (0.33 mV/K), and it grows with the voltage (-2.59 mV/K at 0.5 V, -1.59 mV/K at 0.8 V).
+    Wikipedia gives no error for its number, so this only shows that the slope is of the right
+    size and sign.
     """
     current = quantity("1 mA")
 
