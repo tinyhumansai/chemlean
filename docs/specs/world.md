@@ -227,9 +227,9 @@ and proposes an order for filling the gaps:
   materials, the field of a current of any shape, the torque on a compass, coils in circuits, and
   alternating current are missing. Nothing in a world with a clock has a charge, so no simulation has
   an electric or a magnetic force.
-- **Everyday mechanics.** Bodies that turn, torque, rubbing friction, strings, sound, and chaos are
-  missing.
-- **Heat that flows.** Conduction, rising warm fluid, and expansion when warm are missing.
+- **Everyday mechanics.** Rubbing friction, and swings that are driven or damped, are missing.
+- **Heat that flows.** Heat carried away by a moving fluid is missing, and so is boiling. When a warmed
+  layer starts to churn is a published number here, and not worked out.
 - **Chemistry in water and on surfaces.** Solubility, vapour above mixtures, osmosis, hydrogen bonds,
   oxidation numbers, catalysts, rates from barriers, metal complexes, and the spectra of molecules
   are missing. So are the kinds of reactions of organic chemistry.
@@ -237,8 +237,7 @@ and proposes an order for filling the gaps:
 - **Matter in bulk.** Electric conduction, bands from a crystal, waves of atoms, semiconductor
   devices, plasma, glasses, polymers, and the Hall effects are missing, and so is the general theory
   of phase transitions.
-- **Fluids with depth.** Fluid is followed as a flat sheet, so there is no turbulence, no surface
-  with waves, and nothing that floats pushes back on it.
+- **Fluids with depth.** Fluid is followed as a flat sheet, so there is no turbulence, and nothing that floats pushes back on it.
 - **The early universe.** The making of light nuclei, the background radiation's pattern,
   inflation, and the growth of galaxies are missing. Stars have no layers.
 - **Strong gravity in motion.** Merging black holes need a supercomputer.

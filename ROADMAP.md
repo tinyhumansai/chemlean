@@ -19,6 +19,7 @@
   swings of bonds, to a few percent when electrons dodge each other
 - worlds that move through time, forwards and back, by rules that add up
 - flat sheets of fluid followed cell by cell, with walls or without, and bodies that they carry
+- turning bodies, strings and sound, flowing heat, drops and bubbles, and chaos
 - every known nuclide and 305 particles made of quarks, from the published tables
 - twelve experiments as programs, starting with the double slit
 - molecules drawn with bonds, charges, isotopes, and handedness, and compared as graphs; SMILES
