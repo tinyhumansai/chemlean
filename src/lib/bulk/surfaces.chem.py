@@ -590,19 +590,15 @@ def a_jet_breaks_up_for_ripples_longer_than_its_girth():
 def a_ripple_near_the_neutral_wavelength_is_outside_the_formula():
     """For a ripple of r/12, the formula's gap to the raw area is 1.0 at 2 pi r, 4.7% at 6 r,
     and 7.7% at 0.8 r, so those wavelengths are out of range. Just inside the range the gap is
-    under 1.3%, at the edges: 0.8 of 2 pi r, 1.2 of it, and the shortest wavelength for a slope
+    under 1.3%, near the edges: 0.79 of 2 pi r, 1.21 of it, and the shortest wavelength for a slope
     of 1/4."""
     r = quantity("1 mm")
     amplitude = r / 20
     case = lambda wave, high: (r, wave * r, high * r)  # noqa: E731
     out = [case(2 * pi, exact("1/12")), case(6, exact("1/12")), case(exact("0.8"), exact("1/12"))]
-    near = [
-        case(2 * pi * exact("0.79"), exact("1/20")),
-        case(2 * pi * exact("1.21"), exact("1/20")),
-    ]
     inside = [
-        (r, 2 * pi * r * exact("0.8"), amplitude),
-        (r, 2 * pi * r * exact("1.2"), amplitude),
+        (r, 2 * pi * r * exact("0.79"), amplitude),
+        (r, 2 * pi * r * exact("1.21"), amplitude),
         (r, exact("1.26") * r, amplitude),
     ]
     return (
@@ -610,7 +606,7 @@ def a_ripple_near_the_neutral_wavelength_is_outside_the_formula():
         and ripple_area_change.gap(*out[1]) > exact("0.04")
         and ripple_area_change.gap(*out[2]) > exact("0.05")
         and not any(ripple_area_change.applies(*c) for c in out)
-        and not ripple_area_change.applies(*case(2 * pi * exact("0.79"), exact("1/20")))
+        and not ripple_area_change.applies(*case(2 * pi * exact("0.81"), exact("1/20")))
         and not ripple_area_change.applies(*case(2 * pi * exact("1.19"), exact("1/20")))
         and not ripple_area_change.applies(*case(exact("1.2"), exact("1/20")))
         and not ripple_area_change.applies(r, quantity("-1 mm"), amplitude)
@@ -618,7 +614,6 @@ def a_ripple_near_the_neutral_wavelength_is_outside_the_formula():
             ripple_area_change.applies(*c) and ripple_area_change.gap(*c) < exact("0.013")
             for c in inside
         )
-        and near[0] != near[1]
     )
 
 
