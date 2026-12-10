@@ -31,7 +31,7 @@ comparisons were between two formulas. Nothing let things interact and looked at
 
 ## Consequences
 
-- Checking the library takes about 7 s longer on one machine, so raw physics must stay small: a
+- Checking the library takes about 6 s longer on one machine, so raw physics must stay small: a
   few dozen molecules, or a few orbits. What uses a reduction costs nothing extra.
 - The raw physics of a chaotic system cannot carry a bound on its path, as any doubt grows at each
   collision. `colliding_molecules` nudges each ball by a tiny amount instead, and says so. A
