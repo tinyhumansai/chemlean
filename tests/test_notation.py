@@ -141,6 +141,16 @@ def test_writes_only_what_has_bonds(value: Any) -> None:
         write_smiles(value)
 
 
+def test_what_smiles_would_change_is_not_written() -> None:
+    """Between two double bonds with sides, SMILES would give the middle one sides as well."""
+    half = F - C(H) - double.trans - C(H)
+    unclear = molecule(half - C(H) - double - C(H) - C(H) - double.trans - C(H) - F)
+    with pytest.raises(ChemError, match="would not say exactly what is known"):
+        write_smiles(unclear)
+    with pytest.raises(ChemError, match="as SMILES"):
+        write_smiles(molecule(O - double - S(unpaired=2)))
+
+
 # InChI and SMILES as PubChem and the official InChI program write them.
 INCHI = {
     "InChI=1S/H2O/h1H2": "O",
@@ -150,6 +160,8 @@ INCHI = {
     "InChI=1S/CO/c1-2": "[C-]#[O+]",
     "InChI=1S/O3/c1-3-2": "[O-][O+]=O",
     "InChI=1S/C2H4O2/c1-2(3)4/h1H3,(H,3,4)": "CC(=O)O",
+    "InChI=1S/H3O4P/c1-5(2,3)4/h(H3,1,2,3,4)": "OP(=O)(O)O",
+    "InChI=1S/H2O4S/c1-5(2,3)4/h(H2,1,2,3,4)": "OS(=O)(=O)O",
     "InChI=1S/C2H4O2/c1-2(3)4/h1H3,(H,3,4)/p-1": "CC(=O)[O-]",
     "InChI=1S/C2H7N/c1-2-3/h2-3H2,1H3/p+1": "CC[NH3+]",
     "InChI=1S/CH3NO2/c1-2(3)4/h1H3": "C[N+](=O)[O-]",

@@ -269,8 +269,14 @@ def write_smiles(value: Species) -> str:
         graph = Graph((Atom(element, value.charge),), ((),), {}, (0,), {})
         return f"[{_atom_text(graph, 0, 0, 0).strip('[]')}]"
     text = _write(graph)
-    if read_smiles(text) != value:
-        raise ChemError(f"SMILES cannot hold everything that is known about {value}")
+    try:
+        same = read_smiles(text) == value
+    except ChemError:
+        same = False
+    if not same:
+        raise ChemError(
+            f"cannot write {value} as SMILES, which would not say exactly what is known"
+        )
     return text
 
 

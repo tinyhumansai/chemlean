@@ -97,6 +97,8 @@ def test_a_formula_and_a_drawing_with_the_same_atoms_cannot_be_compared() -> Non
 def test_a_single_atom_is_the_same_with_or_without_a_drawing() -> None:
     assert ion(Na(charge=1)) == ion(Na, 1)
     assert hash(ion(Na(charge=1))) == hash(ion(Na, 1))
+    with pytest.raises(ChemError, match="cannot tell"):
+        assert molecule(Cl(unpaired=1)) == molecule(Cl)
 
 
 def test_formula_keeps_the_charge() -> None:
@@ -260,6 +262,11 @@ def test_a_match_says_which_atom_became_which() -> None:
     assert holds(a, b, found)
     assert [a.atoms[i].element for i in range(9)] == [b.atoms[j].element for j in found]
     # The check does not trust the search, so a wrong answer is refused.
+    ether, peroxide = graph(ETHER), graph(molecule(H - O - O - H))
+    assert not any(holds(a, ether, order) for order in (range(9), found))
+    assert not holds(peroxide, graph(molecule(H - S - S - H)), range(4))
+    same_atoms = [graph(molecule(x)) for x in (H - O - O - H, O(H * 2, charge=0))]
+    assert not holds(*same_atoms, range(4))
     wrong = list(found)
     wrong[0], wrong[1] = wrong[1], wrong[0]
     assert not holds(a, b, wrong)
