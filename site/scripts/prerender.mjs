@@ -26,7 +26,11 @@ function fill(html, from, to) {
 for (const { path, title, about, render } of pages) {
   let html = fill(template, "%TITLE%", escape(title))
   html = fill(html, "%ABOUT%", escape(about))
-  html = fill(html, '<div id="root"></div>', `<div id="root">${await render()}</div>`)
+  html = fill(
+    html,
+    '<div id="root"></div>',
+    `<div id="root">${await render()}</div>`
+  )
   const file = resolve(
     dist,
     `.${path.endsWith("/") ? `${path}index.html` : path}`

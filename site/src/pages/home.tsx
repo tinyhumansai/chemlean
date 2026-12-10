@@ -1,9 +1,9 @@
 import type { ReactNode } from "react"
 import repository from "virtual:repository"
 
-import { Balancer } from "@/components/balancer"
 import { Code } from "@/components/code"
 import { DoubleSlit } from "@/components/double-slit"
+import { Hero } from "@/components/hero"
 import { Button } from "@/components/ui/button"
 import { Workbench } from "@/components/workbench"
 import { WorldMap } from "@/components/world-map"
@@ -78,16 +78,15 @@ function Part({
 export default function Home() {
   return (
     <>
-      <Balancer>
+      <Hero>
         <h1 className="text-[2.75rem] leading-[1.02] font-bold tracking-[-0.03em] text-balance sm:text-6xl xl:text-[4.5rem]">
           A programming language to understand our world
         </h1>
         <p className="mt-6 max-w-[34rem] text-lg leading-relaxed">
           Write down chemistry, physics, or quantum mechanics, and Chemlean
-          checks whether it holds. Burn some methane: change the numbers until
-          both sides have the same atoms.
+          checks whether it holds.
         </p>
-      </Balancer>
+      </Hero>
 
       <div className="mx-auto w-full max-w-6xl px-5 sm:px-8">
         <Part

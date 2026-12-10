@@ -100,7 +100,7 @@
       60rem 38rem at 74% 34%,
       #ffffff 0%,
       #fbeef9 45%,
-      #efd6ee 100%
+      #f0dbf1 100%
     );
     clip-path: circle(0% at 74% 34%);
     transition: clip-path 1.3s cubic-bezier(0.6, 0, 0.3, 1);
@@ -112,13 +112,22 @@
     clip-path: circle(140% at 74% 34%);
   }
 }
+.hero-choice[aria-pressed="true"] {
+  background: #fff;
+  color: #4f1263;
+
+  .hero[data-clear="true"] & {
+    background: #4f1263;
+    color: #fff;
+  }
+}
 /* What the checker says, as a strip along the bottom of the vessel. */
 .hero-says {
   background: color-mix(in srgb, #1e0529 32%, transparent);
   transition: background-color 0.6s 0.35s;
 
   .hero[data-clear="true"] & {
-    background: color-mix(in srgb, #4f1263 9%, transparent);
+    background: color-mix(in srgb, #ffffff 45%, transparent);
   }
 }
 

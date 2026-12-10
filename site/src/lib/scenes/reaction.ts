@@ -6,8 +6,15 @@
  */
 
 import { type Element, PRODUCTS, REACTANTS } from "@/lib/balance"
+import {
+  ball,
+  type Drawing,
+  type Moment,
+  rotate,
+  stamp,
+  type Vector,
+} from "@/lib/scenes/scene"
 
-type Vector = [number, number, number]
 type Shape = { element: Element; at: Vector }[]
 
 const SIZE: Record<Element, number> = { C: 1, H: 0.66, O: 0.94 }
@@ -80,80 +87,19 @@ const MOVE = 1.5
 /** The same wobble every time, so that a molecule keeps its place when others come and go. */
 function scatter(key: string, salt: number): number {
   let hash = salt * 2654435761
-  for (const letter of key) hash = Math.imul(hash ^ letter.charCodeAt(0), 16777619)
+  for (const letter of key)
+    hash = Math.imul(hash ^ letter.charCodeAt(0), 16777619)
   return ((hash >>> 0) % 1000) / 500 - 1
 }
 
-function rotate([x, y, z]: Vector, [a, b, c]: Vector): Vector {
-  const y1 = y * Math.cos(a) - z * Math.sin(a)
-  const z1 = y * Math.sin(a) + z * Math.cos(a)
-  const x2 = x * Math.cos(b) + z1 * Math.sin(b)
-  const z2 = z1 * Math.cos(b) - x * Math.sin(b)
-  return [
-    x2 * Math.cos(c) - y1 * Math.sin(c),
-    x2 * Math.sin(c) + y1 * Math.cos(c),
-    z2,
-  ]
-}
+export type Choice = { coefficients: number[]; balanced: boolean }
 
-/** A lit ball, drawn once and then stamped wherever it is needed. */
-function ball(element: Element): HTMLCanvasElement {
-  const side = 256
-  const canvas = document.createElement("canvas")
-  canvas.width = canvas.height = side
-  const pen = canvas.getContext("2d")!
-  const r = side / 2 - 1
-  const [light, body, shade] = PAINT[element]
-  const fill = pen.createRadialGradient(
-    r * 0.68,
-    r * 0.58,
-    r * 0.05,
-    r * 0.9,
-    r * 0.85,
-    r * 1.18
-  )
-  fill.addColorStop(0, light)
-  fill.addColorStop(0.38, body)
-  fill.addColorStop(1, shade)
-  pen.beginPath()
-  pen.arc(side / 2, side / 2, r, 0, Math.PI * 2)
-  pen.fillStyle = fill
-  pen.fill()
-  // Light that comes back from the solution, along the lower edge.
-  pen.clip()
-  const rim = pen.createRadialGradient(
-    r * 0.82,
-    r * 0.78,
-    r * 0.95,
-    r,
-    r,
-    r * 1.08
-  )
-  rim.addColorStop(0, "rgba(224,140,245,0)")
-  rim.addColorStop(1, "rgba(224,140,245,0.55)")
-  pen.fillStyle = rim
-  pen.fillRect(0, 0, side, side)
-  return canvas
-}
-
-export type Stage = {
-  set(coefficients: number[], balanced: boolean): void
-  close(): void
-}
-
-export function openStage(canvas: HTMLCanvasElement): Stage {
-  const pen = canvas.getContext("2d")!
-  const still = matchMedia("(prefers-reduced-motion: reduce)").matches
-  const balls = { C: ball("C"), H: ball("H"), O: ball("O") }
+export function reaction(): Drawing<Choice> {
+  const balls = { C: ball(PAINT.C), H: ball(PAINT.H), O: ball(PAINT.O) }
   let molecules: Molecule[] = []
   let atoms: Atom[] = []
-  let wanted: [number[], boolean] | undefined
   let width = 0
   let height = 0
-  let frame = 0
-  let before = 0
-  let visible = false
-  let pointer: [number, number] | undefined
   let flash = 0
 
   /** Share out one half of the stage among the molecules on that side. */
@@ -169,7 +115,7 @@ export function openStage(canvas: HTMLCanvasElement): Stage {
       const row = Math.floor(i / columns)
       const inRow = Math.min(columns, side.length - row * columns)
       const shift = (i % columns) - (inRow - 1) / 2
-      molecule.full = Math.min(cell / 4.3, 62)
+      molecule.full = Math.min(cell / 5, 58)
       molecule.home = [
         left +
           half / 2 +
@@ -208,7 +154,7 @@ export function openStage(canvas: HTMLCanvasElement): Stage {
     }
   }
 
-  function apply(coefficients: number[], balanced: boolean) {
+  function apply({ coefficients, balanced }: Choice, still: boolean) {
     const old = new Map(molecules.map((molecule) => [molecule.key, molecule]))
     const sides = [REACTANTS, PRODUCTS].map((terms, s) =>
       terms.flatMap(({ formula }, t) =>
@@ -288,18 +234,20 @@ export function openStage(canvas: HTMLCanvasElement): Stage {
     const { at, size, bow, wait } = atom.from
     const share = Math.max(0, Math.min(1, (atom.time - wait) / (MOVE - 0.35)))
     const s = share ** 2 * (3 - 2 * share)
+    const edge = Math.max(size, goal.size)
+    const inside = (y: number) => Math.max(edge, Math.min(height - edge, y))
     const mix = (a: number, b: number) => a + (b - a) * s
     return {
       at: [
         mix(at[0], goal.at[0]),
-        mix(at[1], goal.at[1]) + Math.sin(s * Math.PI) * bow,
+        inside(mix(at[1], goal.at[1]) + Math.sin(s * Math.PI) * bow),
         mix(at[2], goal.at[2]),
       ],
       size: mix(size, goal.size),
     }
   }
 
-  function step(seconds: number, now: number) {
+  function step({ passed: seconds, now, pointer, still }: Moment) {
     const ease = still ? 1 : 1 - Math.exp(-seconds * 5)
     for (const molecule of molecules) {
       const bob = still ? 0 : molecule.full * 0.16
@@ -334,7 +282,11 @@ export function openStage(canvas: HTMLCanvasElement): Stage {
   }
 
   /** The joint outline of a molecule that has no atoms yet. */
-  function outline(molecule: Molecule, ink: string) {
+  function outline(
+    pen: CanvasRenderingContext2D,
+    molecule: Molecule,
+    ink: string
+  ) {
     const circles = molecule.shape.map((_, index) =>
       positionOf({ molecule, index })
     )
@@ -357,16 +309,15 @@ export function openStage(canvas: HTMLCanvasElement): Stage {
     pen.globalAlpha = 1
   }
 
-  function draw() {
-    pen.clearRect(0, 0, width, height)
-    const ink = getComputedStyle(canvas).color
+  function paint({ pen, ink }: Moment) {
     const full = new Set(atoms.map((atom) => atom.seat.molecule))
     for (const molecule of molecules)
       if (!full.has(molecule) || atoms.some((a) => a.from))
-        outline(molecule, ink)
+        outline(pen, molecule, ink)
 
     if (flash > 0) {
-      const size = width * (0.25 + 0.5 * (1 - flash))
+      // It ends before the edges of the canvas, which would otherwise show.
+      const size = (Math.min(width, height) / 2) * (1 - 0.5 * flash)
       const fire = pen.createRadialGradient(
         width / 2,
         height / 2,
@@ -386,69 +337,19 @@ export function openStage(canvas: HTMLCanvasElement): Stage {
       .map((atom) => ({ element: atom.element, ...drawn(atom) }))
       .sort((a, b) => a.at[2] - b.at[2])
       .forEach(({ element, at, size }) => {
-        if (size > 0.5)
-          pen.drawImage(
-            balls[element],
-            at[0] - size,
-            at[1] - size,
-            size * 2,
-            size * 2
-          )
+        if (size > 0.5) stamp(pen, balls[element], at[0], at[1], size)
       })
   }
 
-  function tick(time: number) {
-    const seconds = Math.min(0.05, (time - before) / 1000)
-    before = time
-    step(seconds, time / 1000)
-    draw()
-    frame = visible && !still ? requestAnimationFrame(tick) : 0
-  }
-
-  function wake() {
-    if (frame || !visible || !width) return
-    before = performance.now()
-    frame = requestAnimationFrame(tick)
-  }
-
-  const resized = new ResizeObserver(([entry]) => {
-    const scale = Math.min(devicePixelRatio, 2)
-    ;({ width, height } = entry.contentRect)
-    canvas.width = width * scale
-    canvas.height = height * scale
-    pen.setTransform(scale, 0, 0, scale, 0, 0)
-    if (wanted && width) apply(...wanted)
-    wake()
-  })
-  resized.observe(canvas)
-  const seen = new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting
-    wake()
-  })
-  seen.observe(canvas)
-
-  function follow(event: PointerEvent) {
-    const box = canvas.getBoundingClientRect()
-    pointer = [event.clientX - box.left, event.clientY - box.top]
-  }
-  function forget() {
-    pointer = undefined
-  }
-  canvas.addEventListener("pointermove", follow)
-  canvas.addEventListener("pointerleave", forget)
-
   return {
-    set(coefficients, balanced) {
-      wanted = [coefficients, balanced]
-      if (width) apply(coefficients, balanced)
-      wake()
+    set(choice, newWidth, newHeight, still) {
+      width = newWidth
+      height = newHeight
+      apply(choice, still)
     },
-    close() {
-      cancelAnimationFrame(frame)
-      resized.disconnect()
-      seen.disconnect()
-      canvas.removeEventListener("pointermove", follow)
-      canvas.removeEventListener("pointerleave", forget)
+    draw(moment) {
+      step(moment)
+      paint(moment)
     },
   }
 }

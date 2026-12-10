@@ -59,7 +59,9 @@ uv run chemlean src/lib examples
 The site is a Vite app. It imports `docs/`, `examples/`, and `src/lib/` directly, so edit those
 rather than copying them. Pages for laws and theorems are made from their names and docstrings.
 Programs on the site are checked in the browser by Chemlean itself, on Pyodide. The build writes
-each page as HTML. Check it from `site/`:
+each page as HTML. The front page shows answers of the checker that
+`uv run python site/scripts/scenes.py` wrote down, and a test keeps them up to date. Check the
+site from `site/`:
 
 ```sh
 npm ci

@@ -13,7 +13,7 @@ from tempfile import TemporaryDirectory
 from chemlean.checker import check
 from chemlean.cli import main
 
-ANSWERS = Path(__file__).parent.parent / "src/lib/scenes.json"
+ANSWERS = Path(__file__).parent.parent / "src/lib/scenes/answers.json"
 
 GLOW = """\
 from chemlean import *
