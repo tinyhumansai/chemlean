@@ -215,6 +215,29 @@ class Quantity:
         """The highest the true value can be, in SI base units."""
         return self.value + self.error
 
+    # A quantity is also an amplitude whose imaginary part is zero. So what is worked out from
+    # amplitudes can be asked the same questions, whether or not it came out real.
+
+    @property
+    def re(self) -> "Quantity":
+        """The real part, which is all of it."""
+        return self
+
+    @property
+    def im(self) -> "Quantity":
+        """The imaginary part, which is zero."""
+        return self * 0
+
+    @property
+    def conjugate(self) -> "Quantity":
+        """The same number, as it has no phase to reverse."""
+        return self
+
+    @property
+    def probability(self) -> "Quantity":
+        """The square: the chance of the outcome that this amplitude is for (Born rule)."""
+        return self**2
+
     def __repr__(self) -> str:
         return f"Quantity({self.value!r}, {self._dimension!r}, {self.error!r})"
 

@@ -310,11 +310,11 @@ def _fitting(where: str, value: Any, rate: Any) -> Any:
     if isinstance(value, float | complex) or isinstance(rate, float | complex):
         raise ChemError(f"{where} with a rounded float; use exact numbers or quantities")
     if isinstance(value, _COMPLEX) or isinstance(rate, _COMPLEX):
-        now, speed = _as_amplitude(value), _as_amplitude(rate)
-        if now is None or speed is None:
+        now, turning = _as_amplitude(value), _as_amplitude(rate)
+        if now is None or turning is None:
             raise ChemError(f"{where} by {rate!r}, which is not a number or quantity")
-        _fitting(where, now.re, speed.re)
-        return speed
+        _fitting(where, now.re, turning.re)
+        return turning
     number = as_quantity(value)
     if number is None:
         return rate  # Something with arithmetic of its own, such as a grid.
