@@ -1,0 +1,67 @@
+"""Library programs at the edges of their range: bounds that must hold, and where they stop."""
+
+import pytest
+
+from chemlean import ChemError, agrees, exact, quantity, thing, use
+
+CURVED = use("curved_spacetime")
+GRAVITY = use("orbits").sun.pull
+
+
+def _path(rounds: str, eccentricity: str) -> object:
+    radius = CURVED.schwarzschild_radius(GRAVITY)
+    return thing("a path", half_length=exact(rounds) * radius, eccentricity=exact(eccentricity))
+
+
+def test_geodesic_turns_with_different_step_counts_agree_in_strong_gravity() -> None:
+    """The sum over steps leaves out a quadrature error, which the bound must include."""
+    path = _path("5", "1/2")
+    coarse = CURVED.turn_from_geodesic(GRAVITY, path, 24)
+    fine = CURVED.turn_from_geodesic(GRAVITY, path, 96)
+    assert agrees(coarse, fine)
+    # The two differ by about 2e-20 here, so a bound of rounding size would not do.
+    assert abs(coarse.value - fine.value) > 10 ** -22
+    assert coarse.error > abs(coarse.value - fine.value)
+
+
+def test_geodesic_turn_of_a_circle_has_no_quadrature_error() -> None:
+    circle = _path("50", "0")
+    assert CURVED.turn_from_geodesic(GRAVITY, circle, 4).error < exact("1e-30")
+
+
+def test_geodesic_turn_refuses_a_path_that_reaches_the_horizon() -> None:
+    with pytest.raises(ChemError, match="too close"):
+        CURVED.turn_from_geodesic(GRAVITY, _path("2", "1/2"))
+
+
+def test_single_slit_brightness_straight_ahead_is_one() -> None:
+    optics = use("optics")
+    width, light = quantity("1 um"), quantity("550 nm")
+    assert optics.one_slit_brightness(width, 0, light) == 1
+    assert agrees(optics.one_slit_brightness(width, exact("1e-9"), light), 1)
+
+
+def test_strong_coupling_interval_holds_the_true_solution() -> None:
+    """The clock falls with the coupling, so the answer lies where it passes the target."""
+    force = use("strong_force")
+    start, at, energy = quantity("0.118"), quantity("100 GeV"), quantity("10 GeV")
+    found = force.strength(energy, start=start, at=at)
+    first, second = force.slope_terms(5)
+    ratio = second / first
+
+    def clock(s):  # type: ignore[no-untyped-def]
+        from chemlean import log
+
+        return 1 / s + ratio * log(ratio * s / (1 + ratio * s))
+
+    from chemlean import log
+
+    target = clock(start) + first * (log(energy / at) * 2)
+    # clock(true) == target, and clock decreases, so these must straddle it.
+    assert clock(found.least).least <= target.most
+    assert clock(found.most).most >= target.least
+
+
+def test_strong_coupling_refuses_energies_beyond_the_searched_range() -> None:
+    with pytest.raises(ChemError, match="too strong|too weak"):
+        use("strong_force").strength(quantity("1e40 GeV"), start=quantity("0.118"), at=quantity("100 GeV"))
