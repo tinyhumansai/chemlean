@@ -5,10 +5,10 @@ Neutrons that only avoid each other's states hold up 0.71 suns (`compact_stars`)
 experiments on nuclei alone, so the masses and radii here are predictions, and no star was used to
 choose them.
 
-A heavier one may exist. J0952-0607 has 2.35(17) suns, weighed by the light of the star that it is
-eating, and 2.08 is the most that was found by timing radio pulses. It would ask for matter stiffer
-than nuclei allow here, though two of its errors cover the gap. The pulsars do not all lean one way
-either: the size of J0437-4715 is closest to the middle of the range, and the masses to its stiff end.
+A heavier one may exist. J0952-0607 has 2.35(17) suns, weighed by the speed and the light of its
+partner, and 2.08 is the most that was found by timing radio pulses. It would ask for matter stiffer
+than nuclei allow here, though two of its errors cover the gap. The pulsars do not all lean one way:
+the size of J0437-4715 fits the middle of the range best, and the masses fit its stiff end.
 
 Nuclei allow a range, from soft to stiff, and the middle of a heavy neutron star is up to ten times
 denser than any of them. So this gives a range as well: the heaviest has between 1.5 and 2.1 suns.
@@ -63,9 +63,10 @@ def build(made, crowd, steps=48):
 
     With 48 shells, mass and radius are good to a part in 1000, compared with 192.
 
-    The bounds of the result hold only the errors of constants such as that of gravity, about 2 parts
-    in 10,000. They leave out the shells, and above all the doubt about the matter. The stiffness of
-    nuclei alone moves the heaviest mass by 0.1 suns, and soft and stiff matter are 0.5 apart.
+    The bounds of the result hold only the errors of constants such as that of gravity, about 2
+    parts in 10,000. They leave out the shells, and above all the doubt about the matter. The
+    stiffness of nuclei alone moves the heaviest mass by 0.1 suns, and soft and stiff matter are
+    almost 0.5 apart.
     """
     _check(made)
     if steps not in range(12, 1001):
@@ -123,7 +124,7 @@ def build(made, crowd, steps=48):
 
 
 def star_of(made, mass_):
-    """Find the star of this matter that has this mass, with a middle at least as dense as a nucleus.
+    """Find the star of this matter that has this mass, if its middle is as dense as a nucleus.
 
     Past the heaviest star, more density gives less mass, and such a star would collapse. So it is
     looked for only below that. What the bounds of `build` leave out, they leave out here too.
@@ -240,7 +241,7 @@ def a_heavy_pulsar_rules_out_the_softest_matter():
 def a_heavier_pulsar_asks_for_still_stiffer_matter():
     """J0952-0607 has 2.35(17) suns. The stiffest matter here falls short by 1.9 of its errors.
 
-    That is no proof against it, but if the mass holds, the push grows faster than this formula says.
+    That is no proof against it. But if the mass holds, the push grows faster than this says.
     """
     short = (_middle(heaviest_pulsar) - _middle(_stiffest.mass / _solar)) / _one_error(
         heaviest_pulsar
@@ -253,7 +254,8 @@ def a_pulsar_nearby_has_the_size_that_nuclei_foretell():
     """J0437-4715 has 1.418 suns, and a radius from 10.73 to 12.31 km (one standard error).
 
     The telescope NICER found that from how its hot spots brighten and fade as it turns. Matter in
-    the middle of what nuclei allow gives 11.2 km. Soft matter gives 9.2 km, over three errors too small.
+    the middle of what nuclei allow gives 11.2 km. Soft matter gives 9.2 km, over three
+    errors too small.
     """
     found, small = (
         star_of(made, exact("1.418") * _solar).radius for made in (_matter.usual, _matter.soft)

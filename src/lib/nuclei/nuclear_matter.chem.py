@@ -73,7 +73,8 @@ def matter(neutron_cost, neutron_slope, stiffness=usual_stiffness):
     lone_push = (slope / 3 - lone + whole / 3) / (grows - 1)
     if not lone_push > 0:
         raise ChemError(
-            "neutrons alone would fall together in this matter, so use a higher slope or a lower cost"
+            "neutrons alone would fall together in this matter, so use a higher slope or a "
+            "lower cost"
         )
     return thing(
         "nuclear matter",
@@ -109,9 +110,9 @@ def energy(made, crowd, protons=0):
     """The energy of each nucleon in MeV, without that of its mass. `protons` is their share.
 
     Approximate: the nucleons are slow. The fastest reach half the speed of light at 6 times the
-    density of nuclei, and 0.55 to 0.65 of it at 7 to 12 times. The energy of their motion is then too
-    high by a tenth or less, and nothing here makes up for that. Any density is taken, also where
-    the formula means nothing: `sound_is_slower_than_light` says where that begins.
+    density of nuclei, and 0.55 to 0.65 of it at 7 to 12 times. There the energy of their motion is
+    up to about a tenth too high, and nothing here makes up for that. Any density is taken, also
+    where the formula means nothing: `sound_is_slower_than_light` says where that begins.
     """
     _check(made, crowd)
     if not 0 <= protons <= 1:
@@ -219,7 +220,7 @@ def equal_numbers_rest_at_the_density_of_nuclei():
 
 @theorem
 def neutrons_cost_what_nuclei_say():
-    """This is all that sets soft, usual, and stiff matter apart, so each is held to its own numbers.
+    """This alone sets soft, usual, and stiff matter apart, so each is held to its own numbers.
 
     The cost is the energy with neutrons only, less that with equal numbers. Its slope is taken by
     `calculus`, which does not know how `matter` found the pull and the push.
