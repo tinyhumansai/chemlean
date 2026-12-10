@@ -16,7 +16,7 @@ def _refused(match: str, ask: object) -> None:
 def test_the_dice_of_langmuir_stay_within_three_percent_of_the_formula_at_the_edge(
     seed: int,
 ) -> None:
-    """The first gas has half of the landings; 57,000 events keep every seed inside `within`."""
+    """The first gas has half of the landings; 117,000 events keep every seed inside `within`."""
     c = use("catalysts")
     ads = [quantity("2 bar^-1 s^-1")] * 2
     off = [quantity("4 s^-1")] * 2

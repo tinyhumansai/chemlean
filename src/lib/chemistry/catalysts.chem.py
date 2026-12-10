@@ -216,10 +216,11 @@ def share_covered(sticking, leaving, pressures):
     """The share of sites that the first gas holds, from the formula of Langmuir.
 
     The dice are noisy, and `within` is above their noise and not a property of the formula.
-    Over 24 seeds with 60,000 events, the spread (standard deviation) was 0.9% of the share where
-    the first gas has half of the landings, and 1.4% where it has a quarter, which is outside the
-    range. Three times 0.9% is 2.7%, under `within`. The wait is taken at its mean, and the bounds
-    of the quantities do not cover the dice.
+    Over 24 seeds with 120,000 events, the spread (standard deviation) was 0.5% of the share for
+    two like gases with half of the landings each. The widest found in the range was 1.0%, where
+    one of the two gases leaves a hundred times sooner or later than the other, and no seed was
+    more than 2.5% off. The wait is taken at its mean, and the bounds of the quantities do not
+    cover the dice.
     """
     return shares_covered(sticking, leaving, pressures)[0]
 
