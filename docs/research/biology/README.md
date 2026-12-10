@@ -149,13 +149,11 @@ constraint-based models, `qual` for logical networks, `multi` for structured spe
 `spatial`, `comp` for model composition, `distrib`, `layout`, `render`, `groups` — released;
 `arrays` and `dyn` still drafts; extended `math` never started
 ([package table](https://sbml.org/documents/specifications/level-3/packages/)). That list is
-the honest shape of the problem. A single language could not hold the semantics of a
-Boolean network and a stoichiometric linear program at once, so it did not try.
-
-What SBML got right: a tiny core, versioned packages that declare themselves so a tool can
-refuse a model it cannot interpret, mandatory units, and annotation to resolvable
-identifiers. What it got wrong: humans cannot write it. That gap produced Antimony, which is
-the same model as text:
+the honest shape of the problem: one language could not hold the semantics of a Boolean
+network and a stoichiometric linear program at once, so it did not try. What SBML got right:
+a tiny core, versioned packages that declare themselves so a tool can refuse a model it
+cannot interpret, mandatory units, annotation to resolvable identifiers. What it got wrong:
+humans cannot write it. That gap produced Antimony, the same model as text:
 
 ```text
 # Simple UniUni reaction with first-order mass-action kinetics
@@ -167,17 +165,14 @@ model example1
 end
 ```
 
-(from the [Antimony reference](https://tellurium.readthedocs.io/en/latest/antimony.html)).
-Antimony's own release notes make the strongest claim in this review about round-tripping:
-the whole SBML Test Suite, except deprecated `fast` reactions, converts to Antimony and back
-without loss of information, verified by comparing simulations
-([same page](https://tellurium.readthedocs.io/en/latest/antimony.html)). A readable surface
-syntax with a checked mapping to a verbose interchange format is a solved problem, and the
-check is a simulation comparison, not a schema validation.
-
-Where it stopped: Antimony is a *notation* for an SBML model. It has no theorems, no
-declared range of validity, and no way to say that a rate law is an approximation that holds
-below some concentration. The semantics are "whatever libRoadRunner integrates".
+(from the [Antimony reference](https://tellurium.readthedocs.io/en/latest/antimony.html),
+whose release notes make the strongest round-tripping claim in this review: the whole SBML
+Test Suite, except deprecated `fast` reactions, converts to Antimony and back without loss
+of information, verified by comparing simulations.) A readable surface syntax with a checked
+mapping to a verbose interchange format is a solved problem, and the check is a simulation
+comparison, not schema validation. Where it stopped: Antimony is a *notation* for an SBML
+model, with no theorems, no declared range of validity, and no way to say a rate law is an
+approximation. Its semantics are "whatever libRoadRunner integrates".
 
 ## Rules over species: BioNetGen and PySB
 
