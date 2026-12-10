@@ -143,8 +143,7 @@ substances in one line. One molecule has many SMILES, so compare molecules and n
 
 ## Kinds of reactions
 
-A `mechanism` says which atoms take part and where their electrons go. Given molecules, it finds the
-products. [Kinds of reactions](mechanisms.md) specifies it.
+A [`mechanism`](mechanisms.md) says which atoms react and where their electrons go, and finds the products.
 
 ## Ready-made molecules
 
