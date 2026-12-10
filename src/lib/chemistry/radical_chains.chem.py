@@ -517,3 +517,76 @@ def the_more_uphill_step_is_the_more_choosy_one_and_choosiness_grows_as_it_cools
         and chlorine_gap < bromine_gap
         and first_step_heat("Cl") < first_step_heat("Br")
     )
+
+
+# ---- The speed of the chain, from following every concentration.
+
+
+def _near(x):
+    """A number rounded to 1e-24, which keeps the fractions of a long run short."""
+    return exact(round(x * 10**24)) / 10**24
+
+
+def _slopes(state, light, take, give, end_atom, end_alkyl, loss):
+    """How fast each amount changes: atoms X, radicals R, alkane S, halogen Y, and product P."""
+    x, r, s, y, p = state
+    taking, giving = take * s * x, give * r * y
+    meeting_x, meeting_r = end_atom * x * x, end_alkyl * r * r
+    return [
+        light - taking + giving - 2 * meeting_x,
+        taking - giving - 2 * meeting_r - loss * r,
+        -taking,
+        -light / 2 - giving + meeting_x,
+        giving,
+    ]
+
+
+def _follow_the_chain(light, take, give, end_atom, end_alkyl, loss, alkane, halogen, time):
+    """Follow every amount in a chain, step by step, and say how much product was made.
+
+    Atoms X are made by light at `light` mol/L/s (each split makes two), take a hydrogen from the
+    alkane at `take`, and the radicals R that this makes take a halogen from X2 at `give`. Two X
+    end as X2 at `end_atom`, two R end at `end_alkyl`, and R is also lost at `loss` per second,
+    as by oxygen or a wall. Atoms and radicals do not end each other here. The steps are an eighth
+    of the shortest time in which anything changes, and the bounds of the numbers do not cover
+    them.
+    """
+    unit_rate, unit = quantity("1 L/mol/s"), quantity("1 mol/L")
+    values = [light / (unit / quantity("1 s")), take / unit_rate, give / unit_rate]
+    k = [v.value for v in values] + [
+        (end_atom / unit_rate).value,
+        (end_alkyl / unit_rate).value,
+        (loss * quantity("1 s")).value,
+    ]
+    s0, y0 = (alkane / unit).value, (halogen / unit).value
+    t = (time / quantity("1 s")).value
+    fastest = max(k[1] * s0, k[2] * y0, 2 * k[3] * 10**-3, 2 * k[4] * 10**-3, k[5])
+    # Radical amounts are about sqrt(light / ends); they set the fastest loss rate.
+    ends = min(k[3], k[4])
+    radicals = sqrt(k[0] / ends).value if ends > 0 else exact(1)
+    fastest = max(fastest, 4 * max(k[3], k[4]) * radicals)
+    steps = int(8 * fastest * t) + 1
+    size = t / steps
+    state = [exact(0), exact(0), s0, y0, exact(0)]
+    for _ in range(steps):
+        state = _step(state, size, k)
+    return state[4] * unit
+
+
+def _step(state, size, k):
+    """One step of Runge and Kutta."""
+
+    def slope(at):
+        return _slopes(at, k[0], k[1], k[2], k[3], k[4], k[5])
+
+    def shift(by, move):
+        return [a + b * by for a, b in zip(state, move, strict=True)]
+
+    k1 = slope(state)
+    k2 = slope(shift(size / 2, k1))
+    k3 = slope(shift(size / 2, k2))
+    k4 = slope(shift(size, k3))
+    return [
+        _near(a + size * (b + 2 * c + 2 * d + e) / 6)
+        for a, b, c, d, e in zip(state, k1, k2, k3, k4, strict=True)
+    ]
