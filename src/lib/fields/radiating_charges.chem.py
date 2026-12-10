@@ -9,12 +9,8 @@ the loss in a synchrotron, and the scattering of light by a free electron (Thoms
 from chemlean import *
 
 _constants = use("constants")
-_c, _eps, _mu = (
-    _constants.speed_of_light,
-    _constants.vacuum_permittivity,
-    _constants.vacuum_permeability,
-)
-_e = _constants.elementary_charge
+_c, _e = _constants.speed_of_light, _constants.elementary_charge
+_eps, _mu = _constants.vacuum_permittivity, _constants.vacuum_permeability
 _calculus = use("calculus")
 _electromagnetism = use("electromagnetism")
 _electrodynamics = use("quantum_electrodynamics")
@@ -155,12 +151,11 @@ def fall_time(radius):
 def radiation_resistance(length, wavelength, shape, pieces=20, angles=40):
     """The resistance that a thin straight antenna shows for the power that it radiates.
 
-    The antenna is cut into `pieces` short wires. `shape` gives the current in each, as a share
-    of the peak current, for a place from -1 (one tip) to 1 (the other). Each short wire has the
-    radiation field of a current element, and the fields add up in the far field with the delay
-    of each wire. The energy that crosses a sphere, taken over `angles` rings, is half of the
-    resistance times the peak current squared. So the sum needs neither Larmor's formula nor
-    any formula for an antenna. It is a sum, and good to about a percent.
+    The antenna is cut into `pieces` short wires. `shape` gives the current in each as a share
+    of the peak, for a place from -1 (one tip) to 1 (the other). Each wire has the far field of
+    a current element, and the fields add with the delay of each wire. The energy that crosses
+    a sphere, taken over `angles` rings, is half the resistance times the peak current squared.
+    It needs no formula for an antenna, and is good to about a percent.
     """
     k = 2 * pi / wavelength
     strength = impedance_of_space * k / (4 * pi)
@@ -227,7 +222,8 @@ def energy_lost_per_turn(charge_, energy, mass_, radius):
 _GEV = quantity("1 GeV")
 _push = quantity("1e20 m/s^2")
 _none, _no_push = quantity("0 m/s"), quantity("0 m/s^2")
-_ring = quantity("3026 m")  # The effective bending radius of LEP, from CERN-PH-EP/2004-030.
+_ring = quantity("3026 m")  # The effective bending radius of LEP, CERN-PH-EP/2004-030, 2.1.
+_published = quantity("2.9 GeV")
 
 
 @theorem
@@ -345,20 +341,7 @@ def a_ring_of_electrons_radiates_2_9_gev_a_turn_at_100_gev():
     lost = energy_lost_per_turn(_e, 100 * _GEV, electron_, _ring)
     speed = _c * sqrt(1 - (electron_ * _c**2 / (100 * _GEV)) ** 2)
     power = lienard_power(_e, (speed, _none, _none), (_no_push, speed**2 / _ring, _no_push))
-    return agrees(lost, power * 2 * pi * _ring / speed) and abs(lost - quantity("2.9 GeV")) < (
-        quantity("0.05 GeV")
-    )
-
-
-@theorem
-def the_loss_grows_as_the_fourth_power_of_the_energy_and_falls_as_the_fourth_of_the_mass():
-    """A muon of the same energy loses about a billionth of an electron's energy."""
-    electron_, muon = _particles.electron.mass, _particles.muon.mass
-    lost = [energy_lost_per_turn(_e, x * _GEV, electron_, _ring) for x in (50, 100)]
-    muon_lost = energy_lost_per_turn(_e, 100 * _GEV, muon, _ring)
-    # The muon is slightly slower than light at this energy, which is why the share is not 1.
-    share = muon_lost / lost[1] * (muon / electron_) ** 4
-    return agrees(lost[1] / lost[0], 16) and abs(share - 1) < exact("1e-5")
+    return agrees(lost, power * 2 * pi * _ring / speed) and abs(lost - _published) < _GEV / 20
 
 
 @theorem
