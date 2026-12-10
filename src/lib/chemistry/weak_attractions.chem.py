@@ -425,6 +425,18 @@ def dipoles_closer_than_20_lengths_are_not_points():
 
 
 @theorem
+def dipoles_whose_leading_term_vanishes_are_not_points():
+    """Two parallel dipoles at 54.7 degrees from the line between them have no first term, so the
+    point formula says 0 and the charges do not: the range refuses them."""
+    z = exact("0.5773502692")  # cos of the angle where tan^2 = 2, to ten digits
+    x = sqrt(1 - z**2)
+    middle = x - x + exact("0.8164965809")
+    case = quantity("1.6e-19 C"), quantity("0.1 nm"), (middle, 0, z), (middle, 0, z)
+    case += (quantity("2.0001 nm"),)
+    return not dipole_dipole.applies(*case) and dipole_dipole.gap(*case) > exact("0.5")
+
+
+@theorem
 def dipoles_that_turn_attract_as_1_over_r_6_and_1_over_t():
     """Double the distance, and the pull falls 64 times. Double the heat, and it halves."""
     p, r = 2 * _debye, quantity("1 nm")
