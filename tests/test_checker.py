@@ -110,13 +110,32 @@ def test_a_root_must_be_asked_for_by_name() -> None:
         'float("0.1") + float("0.2") > float("0.3")',
         "0 < math.sqrt(2) < 2",
         "mass(water) * math.pi != 1",
-        "1j * 1j == -1",
+        "complex(0, 1) ** 2 == -1",
+        '[float("0.1") + float("0.2")] > [float("0.3")]',
+        '(1, (float("0.1"), 2)) != (1, (2, 2))',
+        '{float("0.1"): 1} == {1: float("0.1")}',
+        'exact("0.3") not in [float("0.3")]',
+        "math.pi in {1: 2}",
     ],
 )
 def test_a_float_from_anywhere_cannot_be_compared(claim: str) -> None:
     for body in (f"assert {claim}", f"@theorem\ndef t():\n    return {claim}"):
         [(_, message)] = problems(f"import math\n{body}")
         assert "is a rounded float, so it cannot be compared" in message
+
+
+def test_rejects_imaginary_numbers_before_running_anything() -> None:
+    """Python rounds these two to the same number."""
+    assert problems("assert 9007199254740992j == 9007199254740993j") == [
+        (2, "9007199254740992j is a rounded complex number; write amplitude(0, ...) instead"),
+        (2, "9007199254740993j is a rounded complex number; write amplitude(0, ...) instead"),
+    ]
+
+
+def test_a_line_nested_too_deeply_is_reported_at_its_line() -> None:
+    [(line, message)] = problems("x = 1\nassert " + " + ".join(["1"] * 3000) + " == 3000")
+    assert line == 3
+    assert message == "this is nested too deeply to check; split it into shorter steps"
 
 
 def test_floats_may_still_be_printed(capsys: pytest.CaptureFixture[str]) -> None:
