@@ -290,3 +290,60 @@ def test_the_tables_of_the_glow_leave_out_no_frequency() -> None:
     assert len(o.monopole_table) == 43
     assert o.monopole_table[-1] == (exact("21.33"), -432, 282)
     assert o.dipole_table[-1] == (exact("21.33"), 45, 139)
+
+
+def test_a_moment_out_of_reach_has_no_plasma() -> None:
+    f = use("first_minutes")
+    assert f.conditions(quantity("100 keV"), 3).growth > quantity("0 Hz")
+    for t in ("5 keV", "20 MeV"):
+        with pytest.raises(ChemError):
+            f.conditions(quantity(t), 3)
+
+
+def test_light_nuclei_are_followed_only_where_they_burn() -> None:
+    n = use("light_nuclei")
+    for t in ("5 keV", "200 keV", "1 MeV"):
+        with pytest.raises(ChemError, match="from 200 keV down to 10 keV"):
+            n.burn(until=quantity(t))
+    for ratio in (0, -1):
+        with pytest.raises(ChemError, match="must be above zero"):
+            n.burn(ratio=exact(ratio))
+
+
+def test_light_nuclei_do_not_depend_on_where_the_steps_fall() -> None:
+    """A run that stops on its way, and one with finer steps, see the same nuclei."""
+    n = use("light_nuclei")
+    halfway = quantity("60 keV")
+    rough, fine = n.burn(until=halfway), n.burn(until=halfway, careful="0.1")
+    assert fine.steps > 2 * rough.steps
+    assert abs(rough.helium_share / fine.helium_share - 1) < exact("0.005")
+    assert abs(rough.deuterium / fine.deuterium - 1) < exact("0.02")
+
+
+def test_more_nucleons_leave_less_deuterium_and_more_lithium() -> None:
+    n = use("light_nuclei")
+    few, many = (n.burn(ratio=exact(x)) for x in ("5e-10", "8e-10"))
+    assert few.deuterium > many.deuterium
+    assert few.helium_4 < many.helium_4
+    assert few.beryllium < many.beryllium
+
+
+def test_first_atoms_refuse_a_path_or_a_share_that_makes_no_sense() -> None:
+    a = use("first_atoms")
+    for start, end in ((1900, 400), (1000, 1000), (400, 1000), (1700, 100)):
+        with pytest.raises(ChemError, match="the redshifts must fall"):
+            a.follow(start=start, end=end)
+    for share in (-1, 1):
+        with pytest.raises(ChemError, match="share of free electrons"):
+            a.ways_down(exact(1100), exact(share))
+    path = a.follow(start=1300, end=1200, steps=10)
+    with pytest.raises(ChemError, match="does not reach"):
+        a.share_at(path, exact(1100))
+    with pytest.raises(ChemError, match="start it earlier"):
+        a.light_set_free(a.follow(start=700, end=400, steps=40))
+
+
+def test_the_share_of_free_electrons_only_falls() -> None:
+    a = use("first_atoms")
+    shares = [share for _, share in a.follow(steps=60)]
+    assert all(0 < later < earlier < 1 for earlier, later in pairwise(shares))

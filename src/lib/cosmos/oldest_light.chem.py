@@ -453,8 +453,8 @@ def atoms_form_when_light_is_one_fortieth_of_13_6_electronvolts():
 def saha_makes_atoms_too_early_by_about_a_fifth():
     """Saha's light is stopped at redshift 1291 (3522 K), but Planck's is 1089.92 (2973 K).
 
-    Saha assumes that atoms form as fast as they split. The usual explanation of the gap is that
-    hydrogen could not keep up: this program does not compute that, and only measures the gap.
+    Saha assumes that atoms form as fast as they split. Hydrogen could not keep up, and this
+    program only measures the gap. `first_atoms` computes how fast atoms form, and closes it.
     The windows, 1250 to 1330 and a gap of 15% to 22%, were set around the program's own result
     (1291, 18.4%), to notice if the integral changes. They are not outside figures; the only
     outside number is Planck's 1089.92, which the result is far from.
