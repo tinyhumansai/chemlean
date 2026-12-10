@@ -51,7 +51,7 @@ def _need_positive(unit, **named):
 
 
 def _far_enough(pull, distance, radius):
-    """The pull, the distance, and the radius are above zero, and the body is at least 20 times its own radius away."""
+    """The pull and radius are above zero, and the body is at least 20 times its radius away."""
     return pull > 0 * _u and radius > 0 * _m and distance >= 20 * radius
 
 
@@ -96,7 +96,7 @@ def equilibrium_range(pull, distance, radius, gravity):
 
 
 def _body_is_far(height, pull, distance, radius, gravity):
-    """The gravity is above zero, and the body is at least 20 times the radius of the sphere it pulls away."""
+    """The gravity is above zero, and the body is at least 20 times the radius it pulls away."""
     return gravity > 0 * _g and _far_enough(pull, distance, radius)
 
 
@@ -273,7 +273,7 @@ def _bisect(distance, pull_a, pull_b, point):
 
 
 def _small_second_mass(distance, pull_a, pull_b, point):
-    """The pulls and the distance are above zero, and the second body weighs under a ten-thousandth of the first."""
+    """The distance is above zero, and the second body weighs under a ten-thousandth of the first."""
     return point in (L1, L2) and distance > 0 * _m and pull_b > 0 * _u and pull_a > 10000 * pull_b
 
 
