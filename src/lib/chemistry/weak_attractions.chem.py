@@ -18,6 +18,7 @@ _hbar = _constants.reduced_planck
 _electrostatics = use("electrostatics")
 _simulation = use("simulation")
 _gases = use("gases")
+_variation = use("variation")
 
 # One debye is 1e-21 / c coulomb metres.
 _debye = exact("1e-21") / 299792458 * quantity("1 C m")
@@ -310,6 +311,112 @@ def london_of_oscillators(q1, m1, w1, q2, m2, w2, r):
     _above_zero(distance=r)
     i1, i2 = _hbar * w1, _hbar * w2
     return -london_c6(i1, i2, _volume(q1, m1, w1), _volume(q2, m2, w2)) / r**6
+
+
+# Three atoms at once: Axilrod and Teller.
+
+
+def _apart(a, b):
+    return [x - y for x, y in zip(a, b, strict=True)]
+
+
+def _swaying_three(atoms):
+    """A charge on a spring in each of three atoms, 9 swings in all, coupled as dipoles are. Find
+    their speeds, and take the drop of the zero-point energy that no two atoms by themselves have.
+    """
+
+    def zero_point(some):
+        rows = []
+        for a, (volume, speed, place) in enumerate(some):
+            for i in range(3):
+                row = []
+                for b, (other, its_speed, its_place) in enumerate(some):
+                    if a == b:
+                        row += [(speed / some[0][1]) ** 2 if i == j else exact(0) for j in range(3)]
+                        continue
+                    away = _apart(place, its_place)
+                    far = sqrt(_dot(away, away))
+                    link = sqrt(volume * other) / far**3 * speed * its_speed / some[0][1] ** 2
+                    row += [link * ((i == j) - 3 * away[i] * away[j] / far**2) for j in range(3)]
+                rows.append([_variation.whole(x) for x in row])
+        alone = [[_variation.ONE * (i == j) for j in range(len(rows))] for i in range(len(rows))]
+        squares = [exact(x) / _variation.ONE for x, _ in _variation.states(rows, alone)]
+        return _hbar * some[0][1] / 2 * sum(sqrt(x) for x in squares)
+
+    pairs = [[atoms[0], atoms[1]], [atoms[0], atoms[2]], [atoms[1], atoms[2]]]
+    single = sum(3 * _hbar * speed / 2 for _, speed, _ in atoms)
+    # Three pairs count each atom twice, and it is there only once.
+    return zero_point(atoms) - sum(map(zero_point, pairs)) + single
+
+
+def _three_loose(atoms):
+    """For each two of the three atoms, the product of their polarizability volumes is at most
+    1/1600 of the sixth power of their distance, as it is for argon atoms in contact."""
+    gaps = []
+    for i, j in ((0, 1), (0, 2), (1, 2)):
+        away = _apart(atoms[i][2], atoms[j][2])
+        gaps.append(1600 * atoms[i][0] * atoms[j][0] <= _dot(away, away) ** 3)
+    return all(gaps)
+
+
+def three_constant(one, two, three):
+    """The constant of the pull of three atoms, from a volume and a speed of sway for each.
+
+    For three alike it is 9/16 of the cube of the volume times hbar and the speed.
+    """
+    (a, u), (b, v), (c, w) = one, two, three
+    _above_zero(first_speed=u, second_speed=v, third_speed=w)
+    speeds = u * v * w * (u + v + w) / ((u + v) * (v + w) * (w + u))
+    return exact("3/2") * _hbar * speeds * a * b * c
+
+
+def _triangle(side, other=None, height=None):
+    """Two atoms at a distance, and a third one beside the first."""
+    zero = 0 * side
+    return (zero, zero, zero), (side, zero, zero), (other or side / 2, height or zero, zero)
+
+
+_small = quantity("1.664e-30 m^3")  # As argon.
+_near = quantity("0.4 nm")
+
+
+@reduction(
+    of=_swaying_three,
+    when=_three_loose,
+    tried=[
+        ([(_small, _fast, p) for p in _triangle(_near, height=_near * exact("0.8660254"))],),
+        ([(_small, _fast, p) for p in _triangle(_near, other=2 * _near)],),
+        (
+            [
+                (volume, speed, p)
+                for volume, speed, p in zip(
+                    (_small, _small / 2, 2 * _small),
+                    (_fast, _slow, _fast / 2),
+                    _triangle(_near, other=0 * _near, height=quantity("0.5 nm")),
+                    strict=True,
+                )
+            ],
+        ),
+    ],
+    within=exact("0.05"),
+)
+def axilrod_teller(atoms):
+    """Three atoms have an energy that no two of them have: C (1 + 3 cos a cos b cos c) / (r s t)^3.
+
+    The three angles and sides are those of their triangle. Give each atom as its polarizability
+    volume, the speed of its sway, and its place. In a triangle of equal sides the atoms are pushed
+    apart, and in a line they are pulled together.
+    Approximate: it keeps the first term in the volumes over the cubes of the distances.
+    """
+    places = [place for _, _, place in atoms]
+    sides = [_apart(places[j], places[i]) for i, j in ((0, 1), (1, 2), (2, 0))]
+    squares = [_dot(side, side) for side in sides]
+    # At each corner, the angle between two sides that both start there.
+    bends = [-_dot(sides[k], sides[k - 1]) for k in range(3)]
+    product = squares[0] * squares[1] * squares[2]
+    constant = three_constant(*((volume, speed) for volume, speed, _ in atoms))
+    turned = 1 + 3 * bends[0] * bends[1] * bends[2] / product
+    return constant * turned / (product * sqrt(product))
 
 
 # The shape of the whole pair: Lennard-Jones.

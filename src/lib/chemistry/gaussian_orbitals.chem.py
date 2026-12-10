@@ -390,7 +390,9 @@ class Integrals:
         found = []
         for flips in _product((0, 1), repeat=3):
             if charges != {
-                tuple(e - x if flip else x for x, e, flip in zip(place, ends, flips, strict=True)): z
+                tuple(
+                    e - x if flip else x for x, e, flip in zip(place, ends, flips, strict=True)
+                ): z
                 for place, z in charges.items()
             }:
                 continue

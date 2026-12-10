@@ -25,6 +25,7 @@ Polder, 1948).
 """
 
 from functools import cache as _cache
+from itertools import pairwise as _pairwise
 from itertools import product as _product
 from math import factorial as _factorial
 
@@ -236,10 +237,7 @@ def the_constant_is_caught_between_two_fractions():
 def more_terms_close_the_gap():
     """Each step raises the lower bound and lowers the upper one."""
     bounds = [london_constant(terms) for terms in range(1, 5)]
-    return all(
-        low < more and less < high
-        for (low, high), (more, less) in zip(bounds, bounds[1:], strict=False)
-    )
+    return all(low < more and less < high for (low, high), (more, less) in _pairwise(bounds))
 
 
 @theorem
