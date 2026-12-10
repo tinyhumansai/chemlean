@@ -320,7 +320,13 @@ class Algebraic(OwnArithmetic):
         # Equal numbers can be written with different steps. The average over all that solve the
         # same equation does not depend on that, and nor does the average of the squared size.
         whole = self._fraction
-        return hash((self._average(), self.probability._average()) if whole is None else whole)
+        if whole is not None:
+            return hash(whole)
+        if self._steps % 4 == 0:  # Only then can it be a + b i, which may equal an `Amplitude`.
+            re, im = self.re._fraction, self.im._fraction
+            if re is not None and im is not None:
+                return hash((re, im))
+        return hash((self._average(), self.probability._average()))
 
     def _average(self) -> Fraction:
         sizes = ((x, self._steps // gcd(k, self._steps)) for k, x in enumerate(self._tops) if x)
