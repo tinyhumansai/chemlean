@@ -110,7 +110,7 @@ class Unknown(OwnArithmetic):
         dimension: Dimension,
         never_negative: bool = False,
     ) -> None:
-        """Make a formula. `never_negative` says that it was built as such, as a sum of squares is."""
+        """Make a formula. `never_negative` is for what was built so, as squares are."""
         self.top, self.below, self.dimension = top, below, dimension
         self.never_negative = never_negative
 
@@ -142,14 +142,17 @@ class Unknown(OwnArithmetic):
         below = dict(self.below)
         for key, power in value.below.items():
             below[key] = max(below.get(key, 0), power)
-        tops = []
+        tops: list[Polynomial] = []
         for one in (self, value):
             top = one.top
             for key, power in below.items():
                 top = _multiply(top, _power(dict(key), power - one.below.get(key, 0)))
             tops.append(top)
         return Unknown(
-            add(*tops), below, value.dimension, self.never_negative and value.never_negative
+            add(tops[0], tops[1]),
+            below,
+            value.dimension,
+            self.never_negative and value.never_negative,
         )
 
     __radd__ = __add__
@@ -208,18 +211,25 @@ class Unknown(OwnArithmetic):
         for key, power in self.below.items():
             top = _multiply(top, _power(dict(key), power))
         dimension = tuple(-d for d in self.dimension)
-        if set(self.top) == {ONE}:
-            return Unknown(_multiply(top, constant(1 / self.top[ONE])), {}, dimension)
-        sign = _sign(self.top)
-        if sign:
-            base = self.top if sign > 0 else add({}, self.top, -1)
-            return Unknown(add({}, top, sign), {_key(base): 1}, dimension)
-        if not _is_not_zero(self.top):
-            raise ChemError(
-                f"division by {self}, which could be zero; say when it is not, "
-                "as in `with given(x > 0):`"
-            )
-        return Unknown(_multiply(top, self.top), {_key(self.top): 2}, dimension)
+        if not self.top:
+            raise ChemError("division by zero")
+        number, factors = _factors(self.top)
+        top = _multiply(top, constant(1 / number))
+        below: dict[_Key, int] = {}
+        for base, power in factors:
+            sign = _sign(base)
+            if sign:
+                top = _multiply(top, constant(sign**power))
+                base = base if sign > 0 else add({}, base, -1)
+            elif not _is_not_zero(base):
+                raise ChemError(
+                    f"division by {_text(base)}, which could be zero; say when it is not, "
+                    "as in `with given(x > 0):`"
+                )
+            elif power % 2:  # 1 / D is D / D^2, where D^2 is above zero.
+                top, power = _multiply(top, base), power + 1
+            below[_key(base)] = below.get(_key(base), 0) + power
+        return Unknown(top, below, dimension, self.never_negative)
 
     def __abs__(self) -> "Unknown":
         return (self**2).square_root()
@@ -386,6 +396,35 @@ def _formula(value: object) -> Unknown | None:
     return Unknown(constant(number.value), {}, number.dimension, number.value >= 0)
 
 
+def _factors(a: Polynomial) -> tuple[Fraction, list[tuple[Polynomial, int]]]:
+    """A number, and polynomials with their powers, whose product is `a`.
+
+    Only what is easy to see is taken out: names that are in every term, and the square of a root.
+    """
+    shared = dict(next(iter(a)))
+    for monomial in a:
+        powers = dict(monomial)
+        shared = {x: min(n, powers.get(x, 0)) for x, n in shared.items()}
+    common = tuple((x, n) for x, n in shared.items() if n)
+    rest = {}
+    for monomial, number in a.items():
+        left = over(monomial, common)
+        assert left is not None
+        rest[left] = number
+    size = abs(rest[min(rest)])
+    rest = {monomial: number / size for monomial, number in rest.items()}
+    factors: list[tuple[Polynomial, int]] = [({((x, 1),): Fraction(1)}, n) for x, n in common]
+    if set(rest) == {ONE}:
+        return size * rest[ONE], factors
+    for root in _roots.values():
+        square = root.square
+        if square and set(square) == set(rest):
+            share = square[min(square)] / rest[min(rest)]
+            if share > 0 and all(square[m] == share * rest[m] for m in rest):
+                return size / share, [*factors, ({((root.number, 1),): Fraction(1)}, 2)]
+    return size, [*factors, (rest, 1)]
+
+
 # --- Proofs. ---
 
 
@@ -550,9 +589,9 @@ def _is_not_zero(a: Polynomial) -> bool:
     if _sign(a):
         return True
     for claim in _given:
-        if claim.kind == "!=" and set(claim.of.top) == set(a):
-            if len({claim.of.top[m] / a[m] for m in a}) == 1:
-                return True
+        same = claim.kind == "!=" and set(claim.of.top) == set(a)
+        if same and len({claim.of.top[m] / a[m] for m in a}) == 1:
+            return True
     if len(a) > 1:
         return False
     [monomial] = a
@@ -760,8 +799,9 @@ def given(*claims: object, example: Sequence[object] = ()) -> Iterator[None]:
     _given.extend(added)
     try:
         if not _has_a_case(_as_claims(example, "example")):
+            everything = " and ".join(f"'{claim}'" for claim in _given)
             raise ChemError(
-                f"no case was found in which {' and '.join(f"'{c}'" for c in _given)}. If there is "
+                f"no case was found in which {everything}. If there is "
                 "one, name it with example=[x == 2, ...], with a number for each unknown"
             )
         yield
@@ -864,8 +904,8 @@ def lasts(rates: object, always: Sequence[object], never_falls: Sequence[object]
 
     1. While every claim in `always` is true, what is in `never_falls` does not fall: its change is
        at least zero. Each may build on those before it.
-    2. If every claim in `always` were only just true, with `>=` for `>`, then those in `never_falls`
-       would make it true with room to spare.
+    2. If every claim in `always` were only just true, with `>=` for `>`, then those in
+       `never_falls` would make it true with room to spare.
 
     **Why that is enough.** Take the first time at which a claim in `always` is not true. Until
     then nothing in `never_falls` fell, so each is still true at that time, as it changes without a

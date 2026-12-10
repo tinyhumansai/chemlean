@@ -16,6 +16,7 @@ from chemlean.errors import ChemError, TheoremError
 from chemlean.evidence import Evidence, Sorry, gather, left_out
 from chemlean.exactness import FUNCTIONS, without_floats
 from chemlean.language import Law, Main, Theorem
+from chemlean.prover import Claim
 from chemlean.questions import Question
 from chemlean.records import Record, opened
 from chemlean.reductions import Reduction
