@@ -17,7 +17,6 @@ _constants = use("constants")
 _hbar = _constants.reduced_planck
 _particles = use("particles")
 _matter_waves = use("matter_waves")
-_perturbation = use("perturbation")
 _electrostatics = use("electrostatics")
 _schrodinger, _calculus = use("schrodinger"), use("calculus")
 _neutron, _proton = _particles.neutron, _particles.proton
