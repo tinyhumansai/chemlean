@@ -202,13 +202,16 @@ def the_formula_for_index_1_holds_itself_up():
 
 
 @theorem
-def half_the_step_changes_nothing_that_matters():
-    """For index 3 the numbers are 6.896849 and 2.018236 (Chandrasekhar, 1939)."""
-    rough, fine = (build(lambda depth: depth**3, exact(1), steps) for steps in (64, 128))
+def half_the_step_leaves_about_a_sixteenth_of_the_error():
+    """For index 3 the radius is 6.896849 and the mass 2.018236 (Chandrasekhar, 1939)."""
+    rough, middling, fine = (
+        build(lambda depth: depth**3, exact(1), steps).mass for steps in (32, 64, 128)
+    )
+    made = ball(3)
     return (
-        abs(rough.mass / fine.mass - 1) < exact("1e-6")
-        and abs(fine.mass - exact("2.018236")) < exact("1e-6")
-        and abs(fine.radius - exact("6.896849")) < exact("2e-6")
+        10 < abs(rough - middling) / abs(middling - fine) < 25
+        and abs(made.mass - exact("2.018236")) < exact("1e-6")
+        and abs(made.radius - exact("6.896849")) < exact("2e-6")
     )
 
 
@@ -230,12 +233,13 @@ def the_middle_of_the_sun_is_at_12_million_kelvin_or_more():
     particle = particle_mass(exact("0.71"), exact("0.27"))
     heat = central_temperature(3, _solar, _sun.radius, particle)
     density = central_density(3, _solar, _sun.radius)
+    litre = quantity("1 L")
     per_volume = density / particle / _constants.avogadro  # Moles of particles.
     return (
         quantity("11.5 MK") < heat < quantity("12.5 MK")
         and heat < quantity("15.7 MK") < heat * exact("1.4")
         and _gases.ideal_gas(
-            central_pressure(3, _solar, _sun.radius), 1 / per_volume, quantity("1 mol"), heat
+            central_pressure(3, _solar, _sun.radius), litre, per_volume * litre, heat
         )
     )
 
@@ -252,14 +256,14 @@ def light_holds_up_the_heaviest_stars():
 
 
 @theorem
-def a_star_without_fusion_would_last_30_million_years():
+def a_star_without_fusion_would_last_24_million_years():
     """Half of the energy freed by shrinking shines away, and half heats the star.
 
     So this is how long the Sun could have shone by shrinking alone (Kelvin and Helmholtz).
     Rocks are far older, so something else had to keep it going.
     """
     shone = binding_energy(3, _solar, _sun.radius) / 2 / _sun.brightness
-    return quantity("2e7 yr") < shone < quantity("3e7 yr")
+    return quantity("2.3e7 yr") < shone < quantity("2.4e7 yr")
 
 
 @theorem

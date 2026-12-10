@@ -5,6 +5,7 @@ from chemlean import *
 _constants = use("constants")
 _c, _gravitational = _constants.speed_of_light, _constants.gravitational
 _binding = use("binding")
+_interiors = use("star_interiors")
 _isotopes = use("isotopes")
 _orbits = use("orbits")
 _particles = use("particles")
@@ -58,12 +59,12 @@ def lifetime(mass_, power, burned_share):
 def white_dwarf_limit(nucleons_per_electron=2):
     """The largest mass that cold electrons can hold up (Chandrasekhar).
 
-    Exclusion keeps electrons apart, until they move near the speed of light. The number
-    2.018236 is a property of the equation for a star in balance (Lane-Emden, n = 3).
+    Exclusion keeps electrons apart, until they move near the speed of light. Their pressure then
+    grows as density to the power 4/3, and `star_interiors` builds such a star.
     """
     planck_mass = sqrt(_constants.reduced_planck * _c / _gravitational)
     nucleon = nucleons_per_electron * _isotopes.isotope(H, 1).mass
-    return exact("2.018236") * sqrt(3 * pi) / 2 * planck_mass**3 / nucleon**2
+    return _interiors.ball(3).mass * sqrt(3 * pi) / 2 * planck_mass**3 / nucleon**2
 
 
 @law
