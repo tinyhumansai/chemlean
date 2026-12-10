@@ -9,8 +9,10 @@ entry. Multiplying that by a number multiplies the whole row at once. Each entry
 rounded to the nearest step after adding up, so it is off by at most 2 steps, and by what the
 tables were off.
 
-Most entries for a symmetric molecule are zero, and those are skipped. Rounding down would lose
-them: a product that should be zero, and is a hair below it, would become -1.
+Most entries for a symmetric molecule are zero, and its tables fall apart into blocks that have
+nothing to do with each other. Each block is multiplied on its own, which gives the same numbers
+sooner. Rounding down would lose the blocks: a product that should be zero, and is a hair below it,
+would become -1.
 """
 
 from array import array as _array
@@ -138,6 +140,25 @@ def _unpacked(long, width):
     return data.cast("q")[::2].tolist()
 
 
+def _blocks(rows, width):
+    """Groups of columns that no row joins: which columns each has, and which rows reach it.
+
+    A row with entries in two groups makes them one. Outside of its group, a row is zero.
+    """
+    marks = [int.from_bytes(bytes(map(bool, row)), "big") for row in rows]
+    groups = []
+    for mark in marks:
+        if mark:
+            apart = []
+            for group in groups:
+                if group & mark:
+                    mark |= group
+                else:
+                    apart.append(group)
+            groups = [*apart, mark]
+    return [(group.to_bytes(width, "big"), [bool(m & group) for m in marks]) for group in groups]
+
+
 def _multiplied(left, right, shared, width):
     """The product of two matrices, whose rows have `shared` and `width` entries."""
     most = [max(max(entries), -min(entries)) for entries in (left, right)]
@@ -149,13 +170,30 @@ def _multiplied(left, right, shared, width):
             nearest(sum(map(int.__mul__, left[k : k + shared], right)), BITS)
             for k in range(0, len(left), shared)
         ]
-    rows = _packed((right[k : k + width] for k in range(0, len(right), width)), width)
-    found, nothing = [], [0] * width
+    rows = [right[k : k + width] for k in range(0, len(right), width)]
+    blocks, places = [], []
+    for columns, reached in _blocks(rows, width):
+        size = sum(columns)
+        places += _compress(range(width), columns)
+        some = (list(_compress(row, columns)) for row in _compress(rows, reached))
+        blocks.append((reached, _packed(some, size), size, [0] * size))
+    # Where each column is, once the blocks stand one after another with a zero at the end.
+    where = [len(places)] * width
+    for k, place in enumerate(places):
+        where[place] = k
+    mixed = where != list(range(width))
+    found = []
     for k in range(0, len(left), shared):
-        row = left[k : k + shared]
-        # What is multiplied by zero adds nothing.
-        long = sum(map(int.__mul__, filter(None, row), _compress(rows, row)))
-        found += _unpacked(long, width) if long else nothing
+        row, made = left[k : k + shared], []
+        for reached, packed, size, nothing in blocks:
+            amounts = list(_compress(row, reached))
+            # What is multiplied by zero adds nothing.
+            long = sum(map(int.__mul__, filter(None, amounts), _compress(packed, amounts)))
+            made += _unpacked(long, size) if long else nothing
+        if mixed:
+            made.append(0)
+            made = map(made.__getitem__, where)
+        found += made
     return found
 
 
@@ -224,6 +262,25 @@ def packing_gives_the_same_sums():
     return found.sizes == (6, 3, 2) and all(
         abs(x * ONE - y) <= 2 * ONE for x, y in zip(found.entries, slowly, strict=True)
     )
+
+
+@theorem
+def blocks_give_the_same_sums():
+    """Half of the entries of b are zero, in two blocks that are mixed up, and one column is empty."""
+    a, b = _made_up((5, 6), 8), _made_up((6, 7), 9)
+    kept = [
+        b.entries[k * 7 + j] if (k + j) % 2 == 0 and j != 3 else 0
+        for k in range(6)
+        for j in range(7)
+    ]
+    slowly = [
+        sum(a.entries[i * 6 + k] * kept[k * 7 + j] for k in range(6))
+        for i in range(5)
+        for j in range(7)
+    ]
+    rows = [kept[k : k + 7] for k in range(0, 42, 7)]
+    found = sums("ik, kj -> ij", a, Table((6, 7), kept)).entries
+    return len(_blocks(rows, 7)) == 2 and found == [nearest(x, BITS) for x in slowly]
 
 
 @theorem
