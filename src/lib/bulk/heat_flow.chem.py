@@ -335,8 +335,8 @@ def convection_onset(churning, gap, width, drop, expansion, viscosity, rate):
 
     "Exactly" is for plates that hold the fluid still at both faces (rigid, no slip): that gives
     the published number 1708 (Koschmieder, quoted by Wikipedia, "Rayleigh-Benard convection").
-    A free surface, as on an open pan, has no such plate on top and starts at 1101, and two free
-    faces at 657.5 (the same page), so this is not for them.
+    A free surface, as on an open pan, holds the fluid less, and the number is lower there, so
+    this is not for it; the program has no value for it.
     """
     return churning == (rayleigh(gap, drop, expansion, viscosity, rate) > _CRITICAL)
 
