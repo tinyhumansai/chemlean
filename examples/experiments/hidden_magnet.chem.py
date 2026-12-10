@@ -41,8 +41,8 @@ def brightness(flux, place):
 def the_way_does_not_matter_but_the_flux_does():
     """Any loop through the hole has the same phase, and a loop that misses the ring has none.
 
-    This takes one step of flux, at 0, and corners in any unit of length. Seen from close by, the part of the
-    ring that the two ways enclose is a long thin magnet.
+    This takes one step of flux, at 0, and corners in any unit of length. Seen from close
+    by, the part of the ring that the two ways enclose is a long thin magnet.
     """
     near = [(exact(x), exact(y)) for x, y in ((1, 1), (-1, 1), (-1, -1), (1, -1))]
     wide = [(5 * x, 2 * y) for x, y in near]
