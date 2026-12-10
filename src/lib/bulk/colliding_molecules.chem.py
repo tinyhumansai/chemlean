@@ -4,9 +4,12 @@ Nothing here knows about pressure, temperature, or the gas laws. Balls fly strai
 of them touch or one meets a wall. They bounce without losing energy. What a gas does comes out
 of many such bounces, and `gases` holds its formulas against that.
 
-The time of each bounce is worked out, and not cut into steps, so a path is exact up to the bounds
-on its arithmetic. Those grow at every collision, as tiny differences do in a real gas. If they
-ever grew too large to tell which bounce comes first, the program would stop with an error.
+The time of each bounce is worked out, and not cut into steps. But a tiny difference grows about a
+hundredfold at every collision, so after some twenty of them in a row no bounds could say where
+anything is. The same happens in a real gas, where the pull of a passing car is enough. So each
+ball is nudged as it bounces, by less than 1e-30 of the box and of a usual speed, to where they are known
+again. The path of one ball is then only one of many it might have taken, and means nothing by
+itself. Averages over many balls and bounces do not depend on it.
 """
 
 from itertools import product as _product
@@ -18,6 +21,17 @@ _mechanics = use("mechanics")
 
 # One, give or take 1e-45. Exact fractions grow at every step, and a tiny error stops that.
 _ROUND = Quantity.bounded(exact(1), pi.dimension, exact("1e-45"))
+
+
+def _nudged(numbers, scale):
+    """The same numbers without the doubt that has built up in them, as explained above.
+
+    `scale` is a typical size for them, which the nudge must be far smaller than.
+    """
+    tiny, most = exact("1e-45"), scale.value * exact("1e-30")
+    if any(x.error > most for x in numbers):
+        raise ChemError("these molecules bounce too wildly to be followed")
+    return [Quantity(x.value, x.dimension, abs(x.value) * tiny, x.measured) for x in numbers]
 
 
 def _dot(a, b):
@@ -42,9 +56,10 @@ class Gas:
         draw = _Random(seed)
         spots = list(_product(range(rows), repeat=3))[:count_]
         self.place = [[side * (2 * n + 1) / (2 * rows) * _ROUND for n in spot] for spot in spots]
-        picked = [[draw.randrange(-1000, 1001) for _ in range(3)] for _ in spots]
+        picked = [[draw.randrange(-(10**9), 10**9) for _ in range(3)] for _ in spots]
         total = sum(_dot(v, v) for v in picked)
         scale = sqrt(mean_square * count_ / total)
+        self.usual = sqrt(mean_square)
         self.velocity = [[scale * n for n in v] for v in picked]
         self.time = 0 * side / scale
         self.given = 0 * mass_ * scale
@@ -91,13 +106,15 @@ class Gas:
         for pair, (time, wall) in self._due.items():
             if when is None or time < when:
                 (one, other), (when, way) = pair, (time, wall)
-        wait, self.time = when - self.time, when
+        self.time, before = _nudged([when], when)[0], self.time
+        wait = self.time - before
         for place, velocity in zip(self.place, self.velocity, strict=True):
             for k in range(3):
                 place[k] += velocity[k] * wait
         if way is not None:
             self.given += 2 * self.mass * abs(self.velocity[one][way])
             self.velocity[one][way] = -self.velocity[one][way]
+            self._nudge(one)
             self._plan(one, [k for k in range(len(self.place)) if k != one])
             return
         # Equal balls swap the part of their velocity that points from one to the other.
@@ -108,9 +125,15 @@ class Gas:
         for k in range(3):
             self.velocity[one][k] -= share * line[k]
             self.velocity[other][k] += share * line[k]
+        self._nudge(one)
+        self._nudge(other)
         self._plan(one, [k for k in range(len(self.place)) if k not in (one, other)])
         self._plan(other, [k for k in range(len(self.place)) if k not in (one, other)])
         self._due.pop((max(one, other), min(one, other)), None)
+
+    def _nudge(self, one):
+        self.place[one] = _nudged(self.place[one], self.side)
+        self.velocity[one] = _nudged(self.velocity[one], self.usual)
 
     def run(self, bounces):
         """Let this many bounces happen, and return the gas."""
