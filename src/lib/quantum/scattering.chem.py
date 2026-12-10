@@ -10,6 +10,8 @@ A phase shift is given as its tangent. The raw steps are exact arithmetic cut in
 their bounds do not cover the size of the steps.
 """
 
+from fractions import Fraction
+
 from chemlean import *
 from chemlean.units import middle
 
@@ -44,9 +46,30 @@ def _need(**values):
             raise ChemError(f"the {name} must be above zero: it is {x}")
 
 
+def _in(unit, **values):
+    """Refuse a value that is not a quantity in `unit`, or in a unit of its kind."""
+    want = quantity(f"1 {unit}").dimension
+    for name, x in values.items():
+        if not (isinstance(x, Quantity) and x.dimension == want):
+            raise ChemError(f"the {name} must be a quantity in {unit} or a unit of its kind: {x!r}")
+
+
+def _waves(shifts):
+    """Refuse a list of shifts that has nothing in it, since no wave means no area."""
+    if not shifts:
+        raise ChemError("the shifts need at least one partial wave: the list is empty")
+
+
 def _above_zero(*values):
     """Whether every value is above zero. It never raises, so that a range can use it."""
     return all(x > 0 * x for x in values)
+
+
+def _plain(x):
+    """Whether x is a number with no unit. It never raises, so that a range can use it."""
+    return isinstance(x, int | Fraction) and not isinstance(x, bool) or (
+        isinstance(x, Quantity) and x.dimension == pi.dimension
+    )
 
 
 def _a_direction(angle):
@@ -119,14 +142,22 @@ def _follow_hard_ball(orbital, k, a):
 
 
 def _not_too_close(orbital, k, a):
-    """The orbital is from 0 to 6, and the ball is not too small for the steps: k a is at least a
-    third of the orbital number."""
-    return (
-        isinstance(orbital, int)
-        and 0 <= orbital <= 6
-        and _above_zero(k, a)
-        and k * a * 3 >= orbital
-    )
+    """The orbital is from 0 to 6, the ball is not too small for the steps (k a is at least a third
+    of the orbital number), and tan(delta) is not nearly 0 or infinite: past k a = orbital + 1 the
+    free waves j and n must both be above 1/20 in size.
+
+    Where j or n is zero, the shift is zero or infinite, and the steps' own error is a large share
+    of it. At 1e-5 from such a point the gap is 1.3e-5.
+    """
+    if not (isinstance(orbital, int) and 0 <= orbital <= 6 and _above_zero(k, a)):
+        return False
+    x = k * a
+    if not _plain(x) or x * 3 < orbital:
+        return False
+    if x <= orbital + 1:
+        return True
+    j, n = _riccati(orbital, x)
+    return abs(j) > exact("1/20") and abs(n) > exact("1/20")
 
 
 @reduction(
