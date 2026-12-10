@@ -513,6 +513,7 @@ def _galaxy(light, gas, speed):
     )
 
 
+@theorem
 def brighter_galaxies_spin_faster_by_a_fourth_power():
     """Nine SPARC galaxies of the best quality, from 57 to 239 km/s, may lie within a factor of 3.
 
