@@ -160,7 +160,7 @@ def clones(gate, psi):
 
 
 def _copies_zero_and_one(gate):
-    """The gate copies both |0> and |1> correctly."""
+    """The gate copies both basis states, 0 and 1, correctly."""
     return clones(gate, state(1, 0)) and clones(gate, state(0, 1))
 
 
