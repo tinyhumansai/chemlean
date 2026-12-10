@@ -242,3 +242,16 @@ def test_bonds_whose_electrons_dodge_need_atoms_that_settle_and_have_the_orbital
         nuclei.dodging_waves((Li, 7), (H, 1))
     with pytest.raises(ChemError, match="9 electrons cannot leave 0 unpaired"):
         nuclei.dodging_waves((O, 16), (H, 1))
+
+
+def test_the_spacing_of_the_lengths_hardly_changes_a_bond() -> None:
+    """A curve in the length itself, or one away from the lowest point, moved by up to 5%.
+
+    Two electrons have few arrangements, and all are found, so here only the curve can be wrong.
+    """
+    spring = use("moving_nuclei").dodging_spring
+    length, stiffness = spring(H, H)
+    for spacing in ("0.1", "0.3"):
+        other = spring(H, H, spacing=exact(spacing))
+        assert abs(other[0] / length - 1) < exact("0.001")
+        assert abs(other[1] / stiffness - 1) < exact("0.01")

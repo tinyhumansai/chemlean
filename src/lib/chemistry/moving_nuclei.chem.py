@@ -223,9 +223,9 @@ def waves(one, other, charge=0):
     return 1 / (swing_time(one, other, charge) * _constants.speed_of_light)
 
 
-# How far apart the five lengths are, and how hard an arrangement must pull to be counted. Half the
-# spacing, or a finer search, changes the swings below by up to 2%.
-_SPACING, _CUTOFF = exact("0.1"), exact("0.003")
+# How hard an arrangement must pull to be counted. The search picks slightly different ones at each
+# length, which shakes the energies a little. Points close together would magnify that.
+_CUTOFF = exact("0.003")
 
 
 def _plain(energy):
@@ -243,8 +243,8 @@ def _rich_energies(first, second, unpaired, length):
 def _bottom(energies):
     """Where the curve through five energies at equal steps is lowest, and how fast it rises there.
 
-    Places are counted in steps from the middle one. The curve has powers up to the fourth, since
-    a bond is harder to squeeze than to stretch. Newton's method finds where it is level.
+    Places are counted in steps from the middle one, and the curve has powers up to the fourth.
+    Newton's method finds where it is level.
     """
     a, b, c, d, e = energies
     slope = (a - 8 * b + 8 * d - e) / 12
@@ -259,30 +259,39 @@ def _bottom(energies):
 
 
 @_cache
-def dodging_spring(first, second, unpaired=0, dodge=True):
+def dodging_spring(first, second, unpaired=0, dodge=True, spacing=exact("0.2")):
     """The same as `spring`, with more orbitals and with electrons that dodge each other.
 
     For H, C, N, and O. `unpaired` electrons stay alone, such as one in OH and two in NH. With
     `dodge=False` the orbitals are the same, but electrons feel each other only on average. This is
     an estimate without a bound, since no search finds every arrangement.
+
+    Five energies, at lengths about `spacing` apart, give a curve in 1 / length. A bond is harder to
+    squeeze than to stretch, and such a curve fits that far better than one in the length itself
+    (Simons, Parr, and Finlan, J. Chem. Phys. 59, 3229 (1973)).
     """
     # The quick way is good enough to say where to look.
     near, _ = _valley(
         lambda x: _two_atoms(first, second, _near(x), unpaired=unpaired), exact("0.2")
     )
 
-    def energy(step):
-        return _rich_energies(first, second, unpaired, step * _SPACING)[int(dodge)]
+    near = _plain(near)
+    start, step = _near(1 / near), _near(spacing / near**2)
+
+    def energy(k):
+        return _rich_energies(first, second, unpaired, _near(1 / (start + k * step)))[int(dodge)]
 
     # But it can be off by more than a step. A curve is only good between its points, so the
     # lowest of the five must be the middle one.
-    middle = round(_plain(near) / _SPACING)
+    middle = 0
     while energy(middle - 1) < energy(middle):
         middle -= 1
     while energy(middle + 1) < energy(middle):
         middle += 1
     place, rise = _bottom([energy(middle + k) for k in range(-2, 3)])
-    return (middle + place) * _SPACING, rise / _SPACING**2
+    inverse = start + (middle + place) * step
+    # The slope of 1 / x is -1 / x^2, and where the curve is level only its square counts.
+    return 1 / inverse, rise / step**2 * inverse**4
 
 
 def dodging_waves(one, other, unpaired=0, dodge=True):
