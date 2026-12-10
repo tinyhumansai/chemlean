@@ -134,13 +134,10 @@ def a_filter_twice_is_a_filter_once():
 
 @theorem
 def a_quarter_wave_plate_makes_light_go_round():
-    """At 45 degrees it turns a straight shake into a circle, up to an overall phase."""
-    made = retarder(pi / 4, pi / 2) @ horizontal
-    return any(
-        agrees(brightness(_m.Matrix([[amplitude(1), amplitude(0)]]) @ made * sqrt(2)), 1)
-        and agrees(abs(stokes(made)[2]), 1)
-        for _ in (0,)
-    )
+    """At 45 degrees it turns a straight shake into a circle, and a second one turns it back."""
+    plate = retarder(pi / 4, pi / 2)
+    once = plate @ horizontal
+    return agrees(abs(stokes(once)[2]), 1) and agrees(stokes(plate @ once)[0], -1)
 
 
 @theorem
