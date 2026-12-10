@@ -51,8 +51,10 @@ turn = curved.turn_from_geodesic(middle(pull), path) / degree * 60 * (grows / mi
 # Clocks run slow deep in the gravity of the hole, and slow if they move fast. Light is a clock.
 deep = 1 - middle(curved.clock_rate(pull, closest))
 moving = 1 - middle(sqrt(1 - (fastest / c) ** 2))
-# Both grow with the square of the speed at the closest point, and so does their error.
-redder = (deep + moving) * c * (fastest**2 / middle(fastest**2))
+# Both grow with the square of the speed at the closest point, and so does their error. Written with
+# the size and the period, so that no error counts twice.
+squared = half_length**2 / period**2 * (1 + eccentricity) / (1 - eccentricity)
+redder = (deep + moving) * c * (squared / middle(squared))
 
 
 def plain(x):
@@ -111,8 +113,9 @@ def it_fits_between_the_planets():
 def its_light_is_redder_than_its_speed_explains():
     """By 200 km/s, to within a tenth.
 
-    The strength that the star itself asked for is 0.90, where Einstein says 1. Its errors are 0.09 by chance and 0.15 by method, and are combined here (GRAVITY Collaboration,
-    A&A 615, L15, 2018). Newton says 0, which is five errors away.
+    The strength that the star itself asked for is 0.90, where Einstein says 1. Its errors
+    are 0.09 by chance and 0.15 by method, and are combined here (GRAVITY Collaboration, A&A 615,
+    L15, 2018). Newton says 0, which is five errors away.
     """
     strength = measured("0.90(17)", "GRAVITY Collaboration, A&A 615, L15 (2018)")
     return (
@@ -124,7 +127,7 @@ def its_light_is_redder_than_its_speed_explains():
 
 @theorem
 def its_orbit_turns_by_a_fifth_of_a_degree_each_time():
-    """It is 12.2 arcminutes, and the errors of the orbit allow for a tenth more or less.
+    """It is 12.2 arcminutes, and the errors of the orbit allow for 0.14 more or less.
 
     The same paper works out 12.10 for Einstein. The strength that they found is 1.10(21) of that,
     and Newton says 0.
