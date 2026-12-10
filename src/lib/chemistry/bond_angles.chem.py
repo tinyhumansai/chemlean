@@ -59,7 +59,7 @@ _START = [
     (exact("2.2"), 85, 230),
 ]
 # How far each number is moved to feel the push. Below that, nuclei count as settled.
-_NUDGES = (exact("0.01"), exact("0.5"), exact("0.5"))
+_NUDGES = (exact("0.001"), exact("0.05"), exact("0.05"))
 _STILL = (exact("0.003"), exact("0.15"), exact("0.15"))
 _LEAPS = (exact("0.3"), 15, 15)  # The furthest that one step may go.
 
@@ -134,7 +134,8 @@ def settled(centre, neighbours, charge=0):
         now = [x + y for x, y in zip(now, step, strict=True)]
         before, level, slopes = slopes, energy(now), []
         for i, kind in enumerate(kinds):
-            # The stiffness is known by now, so one side is enough.
+            # One side is enough now. The stiffness at the start corrects for most of the rest, and
+            # what remains is a small part of a nudge.
             nudge = _NUDGES[kind]
             slopes.append((nudged(i, 1) - level) / nudge - bends[i] * nudge / 2)
         change = [x - y for x, y in zip(slopes, before, strict=True)]
