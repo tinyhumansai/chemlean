@@ -357,24 +357,22 @@ def _slopes(graph: Graph) -> dict[tuple[int, int], bool]:
             if ends in done:
                 continue
             done.add(ends)
-            (i, at_i, flip_i), (j, at_j, flip_j) = (_slope_beside(graph, ends, e) for e in ends)
-            same = graph.sides[ends][2] ^ flip_i ^ flip_j
-            up = slopes.get((i, at_i))
+            x, y, same = graph.sides[ends]
+            (i,), (j,) = (
+                ends.intersection(graph.neighbours[x]),
+                ends.intersection(graph.neighbours[y]),
+            )
+            up = slopes.get((i, x))
             if up is None:
-                other = slopes.get((j, at_j), True)
-                up = other if same else not other
-            for end, at, value in ((i, at_i, up), (j, at_j, up if same else not up)):
-                # `write_smiles` reads its answer back, so a clash here cannot go unnoticed.
-                slopes[end, at], slopes[at, end] = value, not value
-                queue += ends_at.get(at, [])
+                up = slopes.get((j, y), True) == same
+            for end, named, value in ((i, x, up), (j, y, up == same)):
+                for other in graph.neighbours[end]:
+                    if other not in ends:
+                        # `write_smiles` reads its answer back, so a clash here would be noticed.
+                        slopes[end, other] = value == (other == named)
+                        slopes[other, end] = not slopes[end, other]
+                        queue += ends_at.get(other, [])
     return slopes
-
-
-def _slope_beside(graph: Graph, ends: Ends, end: int) -> tuple[int, int, bool]:
-    """The neighbour to slope at one end, and if it is across from the one that was named."""
-    rest = [j for j in graph.neighbours[end] if j not in ends]
-    best = max(rest, key=lambda j: (graph.atoms[j].element.number > 1, len(graph.neighbours[j])))
-    return end, best, best not in graph.sides[ends][:2]
 
 
 def _mark(graph: Graph, slopes: dict[tuple[int, int], bool], i: int, j: int) -> str:

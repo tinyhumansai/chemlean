@@ -297,10 +297,16 @@ def checked(graph: Graph, where: str) -> Graph:
     for i, joined in enumerate(graph.neighbours):
         atom = graph.atoms[i]
         _check_bonds(atom, [graph.orders[frozenset((i, j))] for j in joined], where)
-        if graph.turns[i] and len(joined) != 4:
+        # With a lone pair in place of the fourth, atoms such as N flip freely from hand to hand.
+        # Those from the third row on keep the one they have.
+        if (
+            graph.turns[i]
+            and len(joined) != 4
+            and not (len(joined) == 3 and atom.element.number > 10)
+        ):
             raise ChemError(
-                f"only an atom with four neighbours has a hand, "
-                f"but {atom.element} has {len(joined)} in {where}"
+                f"{atom.element} with {len(joined)} neighbours does not keep a hand, in {where}; "
+                "it takes four, or three and a lone pair on an atom such as S or P"
             )
     found = meaningless_mark(graph)
     if found is not None:
