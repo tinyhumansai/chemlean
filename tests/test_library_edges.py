@@ -42,22 +42,24 @@ def test_single_slit_brightness_straight_ahead_is_one() -> None:
     assert exact("0.999999") < nearly < 1
 
 
-def test_strong_coupling_interval_holds_the_true_solution() -> None:
-    """The clock falls with the coupling, so the answer lies where it passes the target."""
+def test_strong_coupling_error_holds_the_true_solution() -> None:
+    """Solve the same equation to 60 halvings, far past the 24 of `strength`, and compare."""
     force = use("strong_force")
     start, at, energy = quantity("0.118"), quantity("100 GeV"), quantity("10 GeV")
     found = force.strength(energy, start=start, at=at)
     first, second = force.slope_terms(5)
     ratio = second / first
 
-    def clock(s: object) -> Quantity:
-        return 1 / s + ratio * log(ratio * s / (1 + ratio * s))  # type: ignore[operator]
+    def clock(s: Quantity) -> Quantity:
+        return 1 / s + ratio * log(ratio * s / (1 + ratio * s))
 
     target = clock(start) + first * (log(energy / at) * 2)
-    # clock(true) == target and the clock falls, so it is above the target at the low end of the
-    # answer and below it at the high end, if the answer holds the true coupling.
-    assert clock(found.least).most >= target.least
-    assert clock(found.most).least <= target.most
+    low, high = exact("0.01"), exact("1.5")
+    for _ in range(60):
+        middle = (low + high) / 2
+        low, high = (middle, high) if clock(middle).value > target.value else (low, middle)
+    # The clock falls with the coupling, so the true answer is between `low` and `high`.
+    assert found.least <= low and high <= found.most
 
 
 def test_strong_coupling_refuses_energies_beyond_the_searched_range() -> None:
