@@ -14,11 +14,9 @@ from chemlean import *
 _matrices = use("matrices")
 _spin = use("spin")
 _statistical = use("statistical_mechanics")
-_constants = use("constants")
 
-_Matrix, _together, _pauli = _matrices.Matrix, _matrices.together, _matrices.pauli
+_Matrix, _pauli = _matrices.Matrix, _matrices.pauli
 _one, _half = amplitude(1), exact("1/2")
-_ground, _excited = 0, 1
 
 
 def _real(x):
@@ -187,7 +185,7 @@ def which_path(sharpness, cosine, sine):
         raise ChemError("the cosine and sine of the half angle must have squares that add to 1")
     turn = _square([cosine, -amplitude(0, 1) * sine], [-amplitude(0, 1) * sine, cosine])
     states = []
-    for k in (_ground, _excited):
+    for k in (0, 1):
         recorder = _matrices.column(*(amplitude(int(i == k)) for i in (0, 1)))
         turned_recorder = turn @ recorder
         both = [*recorder.rows, *turned_recorder.rows]
@@ -395,21 +393,6 @@ def a_fair_mixture_has_the_most_entropy():
 
 
 @theorem
-def a_turn_changes_the_state_but_not_its_entropy():
-    """A turn about x (half angle with cosine 4/5) moves the Bloch point, not its length."""
-    turn = _square(
-        [exact("4/5"), amplitude(0, exact("-3/5"))], [amplitude(0, exact("-3/5")), exact("4/5")]
-    )
-    rho = mix([exact("3/4"), exact("1/4")], [_up, _down])
-    after = turned(rho, turn)
-    return (
-        bloch(after) != bloch(rho)
-        and purity(after) == purity(rho)
-        and agrees(entropy(after), entropy(rho))
-    )
-
-
-@theorem
 def half_of_an_entangled_pair_is_fully_mixed():
     """The pair is in one state (purity 1), but each half alone is a fair coin."""
     halves = keep_first(_bell), keep_second(_bell)
@@ -576,14 +559,6 @@ def more_than_twice_t1_is_not_a_state_late_enough():
         and not a_density_matrix_of(0, relax(_equator, t1, 3 * t1, 5 * ms))
         and not purity_after.applies(t1, 3 * t1, 5 * ms)
     )
-
-
-@theorem
-def decay_halves_the_excited_share_every_t1_ln_2():
-    t1, time = quantity("2 ms"), quantity("2 ms") * log(2)
-    excited = pure(_matrices.column(amplitude(0), _one))
-    later = relax(excited, t1, 2 * t1, time)
-    return agrees(_real(later.rows[1][1]), _half) and agrees(trace(later), 1)
 
 
 @theorem

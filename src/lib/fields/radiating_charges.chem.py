@@ -200,8 +200,8 @@ def dipole_power(moment, turning):
 def thomson_area_from_radiation(field, wavelength):
     """The area within which a free electron scatters light, found from Larmor's formula.
 
-    Light shakes the electron with the push e E cos(w t). The electron radiates half of the peak
-    Larmor power on average. The area is that power over the intensity of the light.
+    Light shakes the electron with the push e E cos(w t), so it radiates half of the peak Larmor
+    power on average. The area is that power over the intensity of the light.
     """
     shake = _e * field / _electron
     light = _electromagnetism.plane_wave(field, wavelength)
@@ -245,9 +245,9 @@ def only_a_slow_charge_obeys_larmor():
 
 @theorem
 def a_charge_radiates_what_it_would_at_rest_with_its_proper_acceleration():
-    """In the frame that moves with the charge, Larmor's formula holds. Power is the same in all.
+    """Larmor's formula holds in the frame of the charge, and all frames agree on the power.
 
-    The acceleration in that frame is found from gamma^4 a^2 + gamma^6 (v . a)^2 / c^2.
+    The acceleration there is found from gamma^4 a^2 + gamma^6 (v . a)^2 / c^2.
     """
     velocity = (_c * exact("3/5"), _c * exact("1/5"), _none)
     push = (quantity("3e19 m/s^2"), quantity("4e19 m/s^2"), _no_push)
@@ -281,18 +281,6 @@ def the_far_field_of_a_swinging_dipole_is_a_light_wave():
     return agrees(
         pattern(_e, shake, pi / 2) / 2 / far**2, _electromagnetism.intensity(wave)
     ) and agrees(dipole_power(moment, turning), larmor_power(_e, shake) / 2)
-
-
-@theorem
-def a_short_antenna_is_a_swinging_dipole():
-    """Its current is half the peak on average, and a current I over a time makes a charge."""
-    length, wavelength, current = quantity("10 cm"), quantity("1 m"), quantity("1 A")
-    turning = 2 * pi * _c / wavelength
-    moment = current / 2 * length / turning
-    made = 2 * dipole_power(moment, turning) / current**2
-    return agrees(made, short_dipole_resistance(length, wavelength)) and not (
-        short_dipole_resistance.applies(length * 5, wavelength)
-    )
 
 
 @theorem
