@@ -71,6 +71,8 @@ def wobble_speed(star, planet, half_length, eccentricity):
 
 def orbit_size(star, year, planet=None):
     """The size of an orbit, from the mass of the star and the time that one round takes."""
+    if not year > 0 * year:
+        raise ChemError(f"a year has to last longer than nothing, not {year}")
     both = star if planet is None else star + planet
     cube = both * (year / (2 * pi)) ** 2
     return quantity("1 m") * exp(log(cube / quantity("1 m^3")) / 3)
@@ -82,6 +84,8 @@ def planet_from_wobble(star, speed, year, eccentricity=0):
     Speed shows only the part of the motion that is towards us. So this is the least that the planet
     can have, and it is the true value if the orbit is seen edge-on.
     """
+    if not 0 <= eccentricity < 1:
+        raise ChemError(f"a closed orbit has an eccentricity from 0 to below 1, not {eccentricity}")
     planet = 0 * star
     for _ in range(6):  # The planet pulls on the star too, which changes the answer a little.
         size = orbit_size(star, year, planet)
@@ -106,11 +110,15 @@ def a_planet_hides_its_share_of_the_star(dip, planet_radius, star_radius):
 
 def hidden_share(planet_radius, star_radius):
     """The share of the light of a star that a planet in front of it hides."""
+    if not planet_radius < star_radius:
+        raise ChemError("this is for a planet that is smaller than its star")
     return (planet_radius / star_radius) ** 2
 
 
 def chance_to_pass(star_radius, half_length):
     """The chance that a planet on a circle passes in front of its star, as seen from here."""
+    if not star_radius < half_length:
+        raise ChemError("the planet would be inside the star")
     return star_radius / half_length
 
 
@@ -206,9 +214,9 @@ def a_year_of_three_days_is_hot():
     size = orbit_size(star.pull, star.year)
     found = warmth(star.temperature, size / star.orbit_over_star, size)
     seen = measured("1130(150) K", "Deming et al., Nature 434, 740 (2005)")
-    return quantity("1400 K") < found < quantity("1500 K") and middle(found) / middle(seen) < exact(
-        "4/3"
-    )
+    return quantity("1430 K") < middle(found) < quantity("1470 K") and middle(found) / middle(
+        seen
+    ) < exact("4/3")
 
 
 @theorem

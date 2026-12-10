@@ -195,6 +195,8 @@ def turned_by(planet, other, places=(16, 24)):
     Approximate: this is the steady part of the turning, to first order in the other mass. It is
     meant for planets that do not keep in step with each other.
     """
+    if other == planet:
+        raise ChemError("a planet does not turn its own orbit")
     size, e = planet.path.half_length, planet.path.eccentricity
     near, side = _ways(planet)
     ring = _spread(other, places[1])

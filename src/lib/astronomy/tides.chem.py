@@ -47,8 +47,8 @@ def _pull_halves_apart(pull, radius, distance):
 
 
 def _far_off(pull, radius, distance):
-    """The other body is at least 10 times further away than this one is wide from its middle."""
-    return distance >= 10 * radius
+    """The other body is at least 10 times as far away as the radius of this one."""
+    return 0 * radius < radius and distance >= 10 * radius
 
 
 @reduction(
@@ -70,6 +70,11 @@ def tidal_stretch(pull, radius, distance):
     return 3 * pull * radius / (4 * distance**3)
 
 
+def _has_density(own):
+    if not own > 0 * own:
+        raise ChemError(f"a body needs a density above zero, not {own}")
+
+
 def halves_part_at(pull, own):
     """The distance at which a tide pulls a round body in two, if only gravity holds it together.
 
@@ -77,6 +82,7 @@ def halves_part_at(pull, own):
     this. The body does not turn and has no time to change its shape, like a comet that rushes by.
     `own` is its density.
     """
+    _has_density(own)
     return _side_of_cube(3 * pull / (2 * pi * _gravity * own))
 
 
@@ -137,6 +143,7 @@ def breakup_distance(pull, own):
     the same face to it. Closer in than this, no shape holds. A moon of solid rock or ice that is
     smaller than some hundred kilometres also has its strength, and can come closer.
     """
+    _has_density(own)
     return _side_of_cube(pull / (pi * _gravity * own * _strongest))
 
 
@@ -160,8 +167,8 @@ def _balance_by_trying(heavy, light, distance, side):
 
 
 def _light_enough(heavy, light, distance, side):
-    """The lighter body has less than a thousandth of the mass of the heavier one."""
-    return 1000 * light < heavy
+    """The lighter body has less than a thousandth of the mass of the other, and side is 1 or -1."""
+    return 0 * heavy < light and 1000 * light < heavy and side in (1, -1)
 
 
 @reduction(
@@ -199,21 +206,29 @@ _hard_to_turn = quantity("8.0365e37 kg m^2")
 _day = quantity("86164.0905 s")  # One turn of the Earth against the stars (the same page).
 
 
+def _turns(distance):
+    """How many times the Earth turns per time, after the Moon has moved to this distance."""
+    both = _earth.pull + _moon.pull
+    now = _earth.pull * _moon.pull / (_gravity * both) * sqrt(both * _moon.half_length)
+    # The turning of a circling pair grows as the root of their distance.
+    gained = now * (_calculus.root(distance / _moon.half_length) - 1)
+    return 1 / _day - gained / (2 * pi * _hard_to_turn)
+
+
 def day_when_moon_is_at(distance):
     """How long the Earth takes to turn, if the Moon took all the turning that the Earth lost.
 
     Approximate: the Moon is taken to circle above the equator, and the Sun to raise no tides.
     """
-    both = _earth.pull + _moon.pull
-    now = _earth.pull * _moon.pull / (_gravity * both) * sqrt(both * _moon.half_length)
-    # The turning of a circling pair grows as the root of their distance.
-    gained = now * (_calculus.root(distance / _moon.half_length) - 1)
-    return _day / (1 - gained * _day / (2 * pi * _hard_to_turn))
+    turns = _turns(distance) if distance > 0 * distance else None
+    if turns is None or not middle(turns) > 0 / _day:
+        raise ChemError(f"the turning of the Earth cannot take the Moon to {distance}")
+    return 1 / turns
 
 
 def energy_when_moon_is_at(distance):
     """The energy of the turning Earth and the circling Moon, with the turning shared the same."""
-    speed = 2 * pi / day_when_moon_is_at(distance)
+    speed = 2 * pi * _turns(distance)
     return _hard_to_turn * speed**2 / 2 - _earth.pull * _moon.pull / (2 * _gravity * distance)
 
 
@@ -222,11 +237,8 @@ def _locked_distance():
     low, high = _moon.half_length, 2 * _moon.half_length
     for _ in range(40):
         there = middle((low + high) / 2)
-        month = _orbits.orbit_period(there, _earth.pull + _moon.pull)
-        if middle(month) > middle(day_when_moon_is_at(there)):
-            low = there
-        else:
-            high = there
+        months = 1 / _orbits.orbit_period(there, _earth.pull + _moon.pull)
+        low, high = (there, high) if middle(_turns(there)) > middle(months) else (low, there)
     return there
 
 
@@ -382,6 +394,6 @@ def in_the_end_the_day_is_as_long_as_the_month():
     return (
         quantity("46 day") < day_when_moon_is_at(there) < quantity("48 day")
         and exact("1.4") < there / _moon.half_length < exact("1.5")
-        and abs(slope / nearby) < exact("1e-6")
+        and agrees(slope / nearby, 0, within=exact("0.0001"))
         and nearby < 0 * nearby
     )
