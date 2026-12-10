@@ -21,3 +21,4 @@ See [`language.md`](language.md) for the specification of the language, and
 its laws check, and the shortcuts that were compared with raw physics.
 [`records.md`](records.md) says how a search keeps its guesses, and [`sorry.md`](sorry.md) how to leave a
 step of a proof open.
+[`mechanisms.md`](mechanisms.md) says how to describe a kind of reaction.

@@ -141,6 +141,10 @@ Two comparisons are errors, because the answer is not known:
 `write_smiles(x)` writes one. They refuse what they cannot read exactly, such as several
 substances in one line. One molecule has many SMILES, so compare molecules and not their text.
 
+## Kinds of reactions
+
+A [`mechanism`](mechanisms.md) says which atoms react and where their electrons go, and finds the products.
+
 ## Ready-made molecules
 
 Common molecules are ready to use, such as `water`, `methane`, and `glucose`:
@@ -181,6 +185,9 @@ Functions that take a substance or mixture also take a formula or drawing, as in
 | `count(element, x)` | number of atoms of an element, whatever their isotopes |
 | `amount(species, x)` | how much of a species a mixture holds |
 | `conserved(x, y)` | whether two mixtures have the same atoms and charge |
+| `site(C, joined=4)`, `site(Cl, Br, I)` | an atom that takes part in a kind of reaction; `charge`, `unpaired`, `joined`, and `hydrogens` narrow it |
+| `arrow(a, a - b)`, `arrow(a - b, b, electrons=1)` | a pair of electrons, or one, that moves |
+| `mechanism(sites, *arrows)` | a kind of reaction; call it with molecules for all it can do to them |
 | `simulate(reactions, start, steps)` | the mixture after up to `steps` firings |
 | `describe(x)` | a printable summary |
 | `exact(text)` | an exact number; a whole number or fraction stays as it is |
