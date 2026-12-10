@@ -23,6 +23,7 @@ not a bound. It fails where one arrangement is no longer a fair start, such as i
 are pulled apart. Lengths are in Bohr radii and energies in hartrees.
 """
 
+from itertools import combinations as _combinations
 from itertools import permutations as _permutations
 
 from chemlean import *
@@ -33,6 +34,7 @@ _molecules = use("molecules")
 _orbitals = use("molecular_orbitals")
 _tensors = use("tensors")
 _sums, _Table, _ONE = _tensors.sums, _tensors.Table, _tensors.ONE
+_nearest = _tensors.nearest
 
 hartree = _orbitals.hartree
 
@@ -68,9 +70,9 @@ class Clusters:
         self.core, n = orbitals.core, orbitals.count
         shift = 64 - _tensors.BITS
         self._off = (orbitals.off >> shift) + 2
-        self._single = _Table((n, n), [x >> shift for row in orbitals.single for x in row])
+        self._single = _Table((n, n), [_nearest(x, shift) for row in orbitals.single for x in row])
         pairs = [k for row in orbitals.pair for k in row]
-        short = [[x >> shift for x in row] for row in orbitals.push]
+        short = [[_nearest(x, shift) for x in row] for row in orbitals.push]
         self._push = _Table((n,) * 4, [short[k][m] for k in pairs for m in pairs])
         self._levels = self._field(self._single, self._push)
         o, v = self.full, self.empty
@@ -382,21 +384,25 @@ def the_equations_are_those_of_the_state():
     """For water, e^T is written out, and H applied to it with the rules for arrangements.
 
     Seen from each arrangement with up to two electrons moved, the result is the energy times
-    e^T. This uses none of the equations that were solved.
+    e^T. That must hold for all 93, and 62 of them have no weight in the state, since water is
+    symmetric. This uses none of the equations that were solved.
     """
     first, state = _written_out(_water_clusters)
     rules = _correlation.Mixture(
         _correlation.Orbitals(_water, 1), (_water_clusters.full,) * 2, exact(1)
     )
     energy = (_water_clusters.energy - _water_clusters.core).value
-    worst, seen = exact(0), 0
-    for one in state:
-        # The first arrangement, and those with one or two electrons moved.
-        if (one ^ first).bit_count() <= 4:
-            pulled = sum(rules.between(one, two) * x for two, x in state.items())
-            off = exact(pulled) / 2**64 - energy * state[one]
-            worst, seen = max(worst, abs(off) / _ONE), seen + 1
-    return seen > 50 and worst < exact("1e-6")
+    places, full = _water_clusters.full + _water_clusters.empty, _water_clusters.full
+    each = [sum(1 << k for k in some) for some in _combinations(range(places), full)]
+    # The first arrangement, and those with one or two electrons moved.
+    near = [up | down << places for up in each for down in each]
+    near = [one for one in near if (one ^ first).bit_count() <= 4]
+    worst = exact(0)
+    for one in near:
+        pulled = sum(rules.between(one, two) * x for two, x in state.items())
+        off = exact(pulled) / 2**64 - energy * state.get(one, 0)
+        worst = max(worst, abs(off) / _ONE)
+    return len(near) == 93 and worst < exact("1e-6")
 
 
 @theorem
