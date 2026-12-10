@@ -9,7 +9,9 @@ from conftest import Tried
 from chemlean.library import LIBRARY, check_once
 
 EXPERIMENT_PROGRAMS = Path(__file__).parent.parent / "examples/experiments"
-MAP = (Path(__file__).parent.parent / "docs/specs/world.md").read_text(encoding="utf-8")
+DOCS = Path(__file__).parent.parent / "docs"
+MAP = (DOCS / "specs/world.md").read_text(encoding="utf-8")
+AUDIT = DOCS / "research/coverage"
 NAME = re.compile(r"`(\w+)`")
 USE = re.compile(r'use\("(\w+)"\)')
 
@@ -142,3 +144,41 @@ def test_each_reduction_is_on_the_map_and_is_seen_to_hold_and_to_stop(
                 answers = tried_by_the_library[one.formula.__code__.co_filename, one.name]
                 assert answers == {True, False}, f"{path.name}: {one.name}"
     assert sorted(found) == sorted(REDUCTIONS)
+
+
+def test_the_audit_proposes_only_what_is_missing() -> None:
+    """Once a proposed program is written, it must leave the list of proposals."""
+    text = (AUDIT / "README.md").read_text(encoding="utf-8")
+    section = text.split("## What to build, in order")[1].split("\n## ")[0]
+    rows = [line.split("|")[1] for line in section.splitlines() if line.startswith("| `")]
+    proposed = [name for cell in rows for name in NAME.findall(cell)]
+    assert proposed
+    assert len(proposed) == len(set(proposed))
+    assert not set(proposed) & set(STATUS)
+
+
+def test_the_audit_names_programs_that_exist() -> None:
+    subjects = (AUDIT / "README.md").read_text(encoding="utf-8").split("## Magnetism")[0]
+    tables = subjects.split("## Subject by subject")[1]
+    cells = [line.split("|")[3] for line in tables.splitlines() if line.startswith("| ")]
+    laws = (AUDIT / "named-laws.md").read_text(encoding="utf-8")
+    covered = laws.split("## Covered")[1].split("\n## ")[0]
+    named = {name for text in [*cells, covered] for name in NAME.findall(text)}
+    assert named
+    assert named <= set(STATUS)
+
+
+def test_the_audit_counts_the_laws_it_lists() -> None:
+    laws = (AUDIT / "named-laws.md").read_text(encoding="utf-8")
+    covered, part, missing = (
+        re.split(r"\n## ", laws.split(f"## {title}\n")[1])[0]
+        for title in ("Covered", "In part", "Missing")
+    )
+    counts = (
+        covered.count("\n| ") - 2,
+        part.count("\n| ") - 2,
+        missing.count("\n- "),
+    )
+    stated = re.search(r"\*\*(\d+) are covered, (\d+) in part, and (\d+) not at all", laws)
+    assert stated
+    assert counts == tuple(int(count) for count in stated.groups())
