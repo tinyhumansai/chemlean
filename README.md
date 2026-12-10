@@ -362,7 +362,7 @@ counted = bond_angle(N, (H, H, H))  # 109.5 degrees
 assert abs(counted / simulated - 1) < exact("0.06")
 ```
 
-### Stars and black holes
+### Stars, planets, and black holes
 
 The same laws reach the sky. A white dwarf is what is left of a star like the Sun. Nothing holds it
 up but electrons that refuse to share a state, and built from them shell by shell, it comes out about
@@ -390,34 +390,15 @@ assert not paths.is_caught(exact("5.20"))
 draws the black hole itself. Real neutron stars are heavier than this library can explain, since it
 lacks the forces between neutrons, and it says so.
 
-### Planets that pull on each other
-
-Planets go around the Sun on ellipses, and turn each other's ellipses a little. For Mercury, Newton's
-laws give 532 arcseconds a century. Two centuries of sightings gave 574, and the rest is Einstein's:
-
-```python
-from chemlean import *
-
-solar_system = use("solar_system")
-planets = solar_system.planets
-century = quantity("36525 day")
-arcsecond = pi / 180 / 3600
-
-# How far the pulls of the seven other planets turn the orbit of Mercury.
-turned = sum(
-    solar_system.turned_by(planets["mercury"], other) * century / arcsecond
-    for name, other in planets.items()
-    if name != "mercury"
-)
-assert 532 < turned < 533
-```
-
-The star 51 Pegasi comes and goes by 59 metres a second, because of a planet that nobody sees.
-[One experiment](https://github.com/tinyhumansai/chemlean/blob/main/examples/experiments/first_exoplanet.chem.py)
-finds it in the numbers of 1995, without being told where to look. Others follow
-[a star around the black hole in our galaxy](https://github.com/tinyhumansai/chemlean/blob/main/examples/experiments/star_around_our_black_hole.chem.py)
-and [the galaxies of 1929](https://github.com/tinyhumansai/chemlean/blob/main/examples/experiments/galaxies_that_flee.chem.py),
-which showed that the universe grows.
+The [planets](https://github.com/tinyhumansai/chemlean/blob/main/src/lib/astronomy/solar_system.chem.py)
+turn each other's orbits a little. For Mercury, Newton's laws give 532 arcseconds a century. Two
+centuries of sightings gave 574, and the rest is Einstein's. Other experiments find the
+[first planet of another star](https://github.com/tinyhumansai/chemlean/blob/main/examples/experiments/first_exoplanet.chem.py)
+in the speeds of 1995, follow
+[a star around the black hole in our galaxy](https://github.com/tinyhumansai/chemlean/blob/main/examples/experiments/star_around_our_black_hole.chem.py),
+and read from
+[the galaxies of 1929](https://github.com/tinyhumansai/chemlean/blob/main/examples/experiments/galaxies_that_flee.chem.py)
+that the universe grows.
 
 ## Famous experiments
 
