@@ -75,7 +75,8 @@ def multiply(a: Ball, b: Ball) -> Ball:
 def scale(a: Ball, top: int, bottom: int) -> Ball:
     """The product of a ball and an exact fraction."""
     middle, radius, exponent = a[0] * top, a[1] * abs(top), a[2]
-    # A power of two only moves the exponent, so nothing is rounded.
+    # Dividing by a power of two only moves the exponent, so the division itself rounds nothing.
+    # `rounded` can still round the product, and widens the radius when it does.
     if bottom & (bottom - 1) == 0:
         return rounded(middle, radius, exponent - bottom.bit_length() + 1)
     size = max(middle.bit_length(), radius.bit_length()) - bottom.bit_length()
