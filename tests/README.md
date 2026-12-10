@@ -5,7 +5,7 @@ One file per area. Tests are deterministic and offline.
 | File | Covers |
 | --- | --- |
 | `test_amplitudes.py` | Complex quantum amplitudes: arithmetic, phases, comparison. |
-| `test_astronomy.py` | Stars, dead stars, and black holes, on cases that the library does not try itself. |
+| `test_astronomy.py` | Planets, tides, stars, dead stars, and black holes, on cases that the library does not try itself. |
 | `test_balls.py` | The bounds of inexact arithmetic, checked against exact fractions. |
 | `test_bonding.py` | Drawing molecules with bonds, and telling them apart. |
 | `test_checker.py` | Checking programs: problems found, examples, `@main`, exactness rewriting. |

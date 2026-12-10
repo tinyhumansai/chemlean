@@ -156,7 +156,7 @@ def the_years_since_kept_the_period():
 
 @theorem
 def the_planet_is_a_giant_next_to_its_star():
-    """It has at least 0.47 times the mass of Jupiter, if we see the orbit from its edge.
+    """It has at least half of the mass of Jupiter. Speeds of later years gave 0.46.
 
     The more the orbit is tilted, the heavier it is. At 0.05 au it is over seven times closer than
     Mercury is to the Sun, and at some 1300 K.
@@ -181,7 +181,23 @@ def the_wave_is_not_the_whole_story():
 
 # Prints:
 #
-#     OUT
+#     best of 2001 periods: 4.2283 days
+#     left over: 79, and with the nights mixed up at least 667
+#     the star swings by 60 m/s, so something circles it that has at least
+#     0.50 times the mass of Jupiter, 0.052 au away
+#
+#     speed away from us, over one turn (* a night, . the wave)
+#       75 m/s
+#       60 m/s               *...**..*.
+#       45 m/s           *...    *     *..
+#       30 m/s        .*.                 **.*  *
+#       15 m/s      *.          *            ...
+#        0 m/s   ****                           *.
+#      -15 m/s  **                                **                     **.
+#      -30 m/s                                    **...                 ...
+#      -45 m/s                                         ....*        *..*
+#      -60 m/s                                             ..*...**..
+#      -75 m/s                                                    *
 #
 @main
 def find_the_planet():

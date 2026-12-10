@@ -26,6 +26,8 @@
 - flat sheets of fluid followed cell by cell, with walls or without, and bodies that they carry
 - stars built shell by shell, white dwarfs and neutron stars up to the mass where they give in, and
   light and bodies followed to the edge of a black hole, with a picture of one
+- the Sun and planets as they pull on each other, tides, and planets of other stars, with the first one
+  found again in the speeds of 1995
 - every known nuclide and 305 particles made of quarks, from the published tables
 - over two dozen famous experiments as programs, starting with the double slit
 - molecules drawn with bonds, charges, isotopes, and handedness, and compared as graphs; SMILES
@@ -37,7 +39,7 @@
 - positions of the atoms in a drawn molecule, with exact coordinates
 - phases such as `(aq)` as part of a species, and hydrates
 - simulations over time that use reaction rates
-- the rest of astronomy: planets and tides, how stars burn, galaxies and distances, and the first
+- the rest of astronomy: how stars burn, galaxies and distances, and the first
   minutes of the universe
 - more experiments, each named on the map first
 - raw physics for more laws on the map, so that fewer are taken as given

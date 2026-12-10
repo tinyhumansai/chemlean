@@ -199,3 +199,86 @@ def test_the_weight_law_is_for_weak_gravity() -> None:
     case = (quantity("1 Pa/m"), quantity("1 kg/m^3"), solar_mass())
     assert law.applies(*case, sun.radius)
     assert not law.applies(*case, quantity("12 km"))
+
+
+def test_planets_are_where_jpl_says() -> None:
+    """The place of Mars on 27 August 2003, seen from the Sun, from JPL Horizons."""
+    system = use("solar_system")
+    there, _ = system.place(system.planets["mars"], quantity("1333.5 day"))
+    seen = MARS
+    assert all(
+        abs(a.value - b.value) < 10**9 for a, b in zip(there, seen, strict=True)
+    ), [float(a.value) for a in there]
+
+
+def test_mercury_turns_the_same_for_more_places_along_each_orbit() -> None:
+    system = use("solar_system")
+    mercury, venus = (system.planets[name] for name in ("mercury", "venus"))
+    rough, fine = (system.turned_by(mercury, venus, places) for places in ((16, 24), (32, 64)))
+    assert close(rough, fine, "0.0002")
+
+
+def test_half_the_tick_finds_mars_in_the_same_place() -> None:
+    system = use("solar_system")
+    when = quantity("400 day")
+    rough, fine = (
+        system.sky("earth", "mars", tick=quantity(tick)).after(when) for tick in ("4 day", "2 day")
+    )
+    assert close(system.apart(rough.earth, rough.mars), system.apart(fine.earth, fine.mars), "1e-5")
+
+
+def test_there_is_no_planet_that_we_do_not_know() -> None:
+    with pytest.raises(ChemError, match="no planet called 'pluto'; use one of mercury, venus"):
+        use("solar_system").sky("pluto")
+    earth = use("solar_system").planets["earth"]
+    with pytest.raises(ChemError, match="does not turn its own orbit"):
+        use("solar_system").turned_by(earth, earth)
+
+
+def test_tidal_formulas_hold_for_cases_that_were_not_tried() -> None:
+    tides, orbits = use("tides"), use("orbits")
+    titan = use("solar_system").titan
+    saturn = use("solar_system").planets["saturn"].pull
+    assert tides.tidal_stretch.gap(saturn, titan.radius, titan.half_length) < exact("0.01")
+    mars = quantity("42828.375816e9 m^3 s^-2")
+    far = orbits.mars_orbit.half_length
+    assert tides.balance_point.gap(orbits.sun.pull, mars, far, 1) < exact("0.03")
+
+
+def test_a_round_moon_is_torn_further_out_if_it_can_flow() -> None:
+    """Two halves part at 1.26 planet radii for equal densities, the cube root of 2."""
+    tides, earth = use("tides"), use("orbits").earth
+    own = use("solar_system").density(earth)
+    assert close(tides.halves_part_at(earth.pull, own) / earth.radius, exact("1.259921"), "1e-6")
+    assert tides.breakup_distance(earth.pull, own) > tides.halves_part_at(earth.pull, own)
+
+
+def test_tides_refuse_what_cannot_be() -> None:
+    tides, sun = use("tides"), use("orbits").sun
+    for call in (tides.halves_part_at, tides.breakup_distance):
+        with pytest.raises(ChemError, match="a density above zero"):
+            call(sun.pull, quantity("0 kg/m^3"))
+    for distance in ("-1 m", "0 m", "3e9 m"):
+        with pytest.raises(ChemError, match="cannot take the Moon to"):
+            tides.day_when_moon_is_at(quantity(distance))
+    with pytest.raises(ChemError, match="side is 1 or -1"):
+        tides.balance_point(sun.pull, use("orbits").earth.pull, quantity("1 au"), 2)
+
+
+def test_the_wobble_formula_holds_for_a_case_that_was_not_tried() -> None:
+    orbits = use("orbits")
+    case = orbits.sun.pull, 10 * orbits.jupiter.pull, quantity("1 au"), exact("7/10")
+    assert use("exoplanets").wobble_speed.gap(*case) < exact("0.001")
+
+
+def test_exoplanets_refuse_what_cannot_be() -> None:
+    planets, sun = use("exoplanets"), use("orbits").sun
+    speed, year = quantity("1 m/s"), quantity("1 day")
+    with pytest.raises(ChemError, match="from 0 to below 1"):
+        planets.planet_from_wobble(sun.pull, speed, year, exact(1))
+    with pytest.raises(ChemError, match="longer than nothing"):
+        planets.orbit_size(sun.pull, -year)
+    with pytest.raises(ChemError, match="smaller than its star"):
+        planets.hidden_share(sun.radius, sun.radius)
+    with pytest.raises(ChemError, match="inside the star"):
+        planets.chance_to_pass(sun.radius, sun.radius)
