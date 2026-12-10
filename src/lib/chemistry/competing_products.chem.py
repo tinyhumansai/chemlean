@@ -405,16 +405,16 @@ def the_product_that_forms_first_is_not_the_one_that_lasts():
 
 
 @theorem
-def kinetic_control_lasts_half_a_second_here_and_settling_takes_two_thousand_times_longer():
-    """For barriers of 75 kJ/mol and products 4 and 8 kJ/mol down: 0.56 s, and 1,120 s.
+def kinetic_control_lasts_under_half_a_second_here_and_settling_takes_two_thousand_times_longer():
+    """For barriers of 75 kJ/mol and products 4 and 8 kJ/mol down: 0.45 s, and 1,120 s.
 
-    Control by barriers lasts until a twentieth of the life of the faster way back, and the
+    Control by barriers lasts until a twenty-fifth of the life of the faster way back, and the
     ratio of energies is there after twenty lives of the slowest rate. The first window ends at the
     time where the raw ratio is 2.4% off, and the formula is refused just past it.
     """
     lasts, settles = kinetic_lasts(*_EQUAL), settles_after(*_EQUAL)
     return (
-        quantity("0.55 s") < lasts < quantity("0.56 s")
+        quantity("0.44 s") < lasts < quantity("0.45 s")
         and quantity("1110 s") < settles < quantity("1130 s")
         and settles > 1000 * lasts
         and kinetic_ratio.applies(*_EQUAL, lasts * exact("0.99"))

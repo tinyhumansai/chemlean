@@ -275,7 +275,7 @@ def iodine_cannot_carry_the_chain_and_chlorine_runs_far_below_its_ceiling():
 
     The barrier of an uphill step is at least its heat (+141 kJ/mol for iodine). The heat is an
     enthalpy and Eyring's barrier a free energy, so the cap holds only if T times the entropy of
-    the step does not take 85 kJ/mol off the heat (a gain of 290 J/mol/K), which is the room that
+    activation does not take 85 kJ/mol off the heat (a gain of 290 J/mol/K), which is the room that
     the factor of 1e15 below leaves. At 298 K that
     caps the rate constant at 1.2e-12 L/mol/s: one hydrogen in 1e12 seconds at 1 mol/L. Chlorine,
     with a heat of +7.9, is capped at 2.5e11, and is measured at 6.5e7 L/mol/s (to 2%, as the
@@ -578,7 +578,8 @@ def the_more_uphill_step_is_the_more_choosy_one_and_choosiness_grows_as_it_cools
     With the same prefactor for both kinds of hydrogen, the gap between their barriers is
     R T ln(secondary over primary). Chlorine on propane at 25 C gives 3.2 kJ/mol. Bromine gives
     8.7 from the two temperatures of propane (97:3 at 25 C, 92:8 at 150 C), between 5 and 12 with
-    the bounds of the percents (a whole percent, to half a percent, three times over). That is the bounds of what the data say, and the equal prefactors are assumed.
+    the bounds of the percents (whole percents, to half a percent). That is what the data say, and
+    the equal prefactors are assumed.
     Chlorine's is smaller. For both, the gap is below the 11.7 kJ/mol by which the C-H bonds of
     propane differ (422.2 and 410.5, CRC Handbook, Table 3), but the bounds of those bond
     energies are too wide to show it.
