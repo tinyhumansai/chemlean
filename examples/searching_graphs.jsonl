@@ -123,3 +123,4 @@
 {"question": "shared_electrons", "claim": "1 + 2 * ends <= energy", "fate": "rejected", "case": "0-1"}
 {"question": "shared_electrons", "claim": "energy <= 2 + 2 * ends", "fate": "rejected", "case": "0-1 0-2 1-2"}
 {"question": "shared_electrons", "claim": "2 + 2 * ends <= energy", "fate": "rejected", "case": "0-1"}
+{"question": "shared_electrons", "claim": "energy <= 2 * links", "note": "known", "where": "Caporossi and others 1999, https://doi.org/10.1021/ci9801419"}

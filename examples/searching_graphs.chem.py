@@ -109,8 +109,31 @@ def small_graphs_can_mislead():
     )
 
 
+def _is_tight(claim):
+    """Whether the two sides are equal in some case, so that no smaller number would do."""
+    return shared_electrons.judge(str(claim).replace("<=", "<")).fate == "rejected"
+
+
+# Prints:
+#
 @main
-def search():
+def search_and_say_what_is_left():
     for guess in guesses():
         tried.try_claim(guess)
+    tried.note(
+        "energy <= 2 * links",
+        "known",
+        where="Caporossi and others 1999, https://doi.org/10.1021/ci9801419",
+    )
     print(tried)
+    left = [entry for entry in tried if entry.verdict.fate == "holds"]
+    by_chance = shared_electrons.shuffled(seed=1)
+    print(len([e for e in left if by_chance.judge(e.verdict.claim).fate == "holds"]), end=" ")
+    print("of those hold even when the numbers are dealt out at random")
+    print()
+    print("middle <= 1:", tried["middle <= 1"].verdict.why)
+    print()
+    print("These hold, and are exact for some molecule:")
+    for entry in left:
+        if _is_tight(entry.verdict.claim):
+            print(f"  {entry}")
