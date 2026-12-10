@@ -1,0 +1,323 @@
+"""Molecules as graphs: which atoms are joined to which, and when two are the same.
+
+Two drawings show the same molecule if their atoms can be paired up so that the same ones are
+joined, and if they have the same charge, unpaired electrons, and handedness. Single and double
+bonds are left out of this on purpose. They say how a drawing shares out electrons, and one
+molecule often has several drawings: benzene has two, and a nitro group has three in use.
+
+`match` finds such a pairing by search, and `_holds` checks it. A wrong pairing can therefore
+never make two molecules equal, whatever mistake the search might make.
+"""
+
+from collections import Counter
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from dataclasses import dataclass, replace
+from functools import cached_property
+from itertools import combinations
+
+from chemlean.elements import Element
+from chemlean.errors import ChemError
+
+Ends = frozenset[int]
+"""The two atoms of a bond, as positions in `Graph.atoms`."""
+
+
+@dataclass(frozen=True)
+class Atom:
+    """An atom as it is drawn in a molecule."""
+
+    element: Element
+    charge: int = 0
+    unpaired: int = 0
+    """Electrons that are in neither a bond nor a lone pair."""
+
+
+@dataclass(frozen=True, eq=False)
+class Graph:
+    """Atoms and the bonds between them. Only `match` says whether two are the same."""
+
+    atoms: tuple[Atom, ...]
+    neighbours: tuple[tuple[int, ...], ...]
+    """For each atom, the atoms joined to it, in the order they were written."""
+    orders: Mapping[Ends, int]
+    """How many pairs of electrons each bond shares."""
+    turns: tuple[int, ...]
+    """Seen from the first neighbour of an atom, the others turn clockwise (1) or
+    anticlockwise (-1) in the order they were written. Zero if the drawing does not say."""
+    sides: Mapping[Ends, tuple[int, int, bool]]
+    """For a double bond that says so: a neighbour of each end, and if they share a side."""
+
+    @cached_property
+    def elements(self) -> Mapping[Element, int]:
+        """How many atoms there are of each element, in the order formulas list them."""
+        counts = Counter(atom.element for atom in self.atoms)
+        return {element: counts[element] for element in sorted(counts, key=_order_in(counts))}
+
+    @cached_property
+    def charge(self) -> int:
+        """The net charge."""
+        return sum(atom.charge for atom in self.atoms)
+
+    @cached_property
+    def unpaired(self) -> int:
+        """The number of unpaired electrons."""
+        return sum(atom.unpaired for atom in self.atoms)
+
+    @property
+    def is_handed(self) -> bool:
+        """Whether the drawing says anything about handedness, or the sides of double bonds."""
+        return any(self.turns) or bool(self.sides)
+
+    @cached_property
+    def marked(self) -> frozenset[int]:
+        """The atoms whose handedness or side is stated."""
+        turned = (i for i, turn in enumerate(self.turns) if turn)
+        return frozenset(turned).union(*self.sides)
+
+
+# Without carbon, formulas follow this order, but hydrogen comes first if there is oxygen.
+_USUAL = "Si C Sb As P N H Te Se S At I Br Cl O F".split()
+
+
+def _order_in(found: Iterable[Element]) -> Callable[[Element], tuple[int, int | str, int]]:
+    symbols = {element.symbol for element in found}
+    first = ["C", "H"] if "C" in symbols else ["H"] if "O" in symbols else []
+
+    def key(element: Element) -> tuple[int, int | str, int]:
+        symbol, isotope = element.symbol, element.isotope or 0
+        if symbol in first:
+            return 0, first.index(symbol), isotope
+        if first == ["C", "H"]:
+            return 3, symbol, isotope
+        if symbol in _USUAL:
+            return 2, _USUAL.index(symbol), isotope
+        return 1, element.number, isotope
+
+    return key
+
+
+# How much of the handedness a search takes into account.
+_IGNORED, _MARKED, _FULL = range(3)
+_UNSETTLED = 2
+Colours = list[int]
+
+
+def match(a: Graph, b: Graph) -> tuple[int, ...] | None:
+    """For each atom of `a`, the atom of `b` it becomes if they are the same molecule.
+
+    Returns `None` if they differ, and raises `ChemError` if only one drawing says which hand
+    or side an atom has, because then they may or may not be the same.
+    """
+    if a.charge != b.charge or a.unpaired != b.unpaired or a.elements != b.elements:
+        return None
+    if not a.is_handed and not b.is_handed:
+        return _search(a, b, _IGNORED)
+    found = _search(a, b, _FULL)
+    if found is None and _search(a, b, _IGNORED) and not _search(a, b, _MARKED):
+        raise ChemError(
+            "cannot tell whether these are the same molecule: their atoms are joined alike, "
+            "but one says which way round some of them are, and the other does not"
+        )
+    return found
+
+
+def meaningless_mark(graph: Graph) -> int | None:
+    """An atom whose stated hand or side makes no difference to the molecule, if any."""
+    if not graph.is_handed:
+        return None
+    colours = [_start(graph, _FULL)]
+    _refine([graph], colours, _FULL)
+    for i, turn in enumerate(graph.turns):
+        if turn and _hand(graph, colours[0], i)[0] == _UNSETTLED:
+            turns = tuple(-t if j == i else t for j, t in enumerate(graph.turns))
+            if _search(graph, replace(graph, turns=turns), _FULL):
+                return i
+    for ends, (x, y, same) in graph.sides.items():
+        if _side(graph, colours[0], ends) == _UNSETTLED:
+            sides = {**graph.sides, ends: (x, y, not same)}
+            if _search(graph, replace(graph, sides=sides), _FULL):
+                return min(ends)
+    return None
+
+
+def _search(a: Graph, b: Graph, mode: int) -> tuple[int, ...] | None:
+    """Pair up the atoms by giving those that look alike the same colour.
+
+    The colour of an atom comes from its element and the colours of its neighbours, so atoms
+    that could be paired always have the same one. When several share a colour, one of them is
+    picked out, and each choice for its partner is tried in turn.
+    """
+    if len(a.atoms) != len(b.atoms):
+        return None
+    graphs, colours = [a, b], [_start(a, mode), _start(b, mode)]
+    if not _refine(graphs, colours, mode):
+        return None
+    _split_twins(graphs, colours)
+    tries = [20_000 // len(a.atoms) + 100]
+
+    def solve(left: Colours, right: Colours) -> tuple[int, ...] | None:
+        pair = [left, right]
+        if not _refine(graphs, pair, mode):
+            return None
+        left, right = pair
+        cell = _widest_choice(a, left, mode)
+        if not cell:
+            partner = {colour: j for j, colour in enumerate(right)}
+            found = tuple(partner[colour] for colour in left)
+            return found if _holds(a, b, found, mode) else None
+        first, colour, new = cell[0], left[cell[0]], len(left)
+        for j in (j for j, c in enumerate(right) if c == colour):
+            if not tries[0]:
+                raise ChemError("these molecules are too symmetric to compare")
+            tries[0] -= 1
+            picked_left, picked_right = left.copy(), right.copy()
+            picked_left[first] = picked_right[j] = new
+            if found := solve(picked_left, picked_right):
+                return found
+        return None
+
+    return solve(*colours)
+
+
+def _start(graph: Graph, mode: int) -> Colours:
+    """Colours from each atom alone. They are whole numbers that any two graphs can share."""
+    return [
+        ((atom.element.number * 1000 + (atom.element.isotope or 0)) * 100 + len(joined)) * 2
+        + (mode != _IGNORED and i in graph.marked)
+        for i, (atom, joined) in enumerate(zip(graph.atoms, graph.neighbours, strict=True))
+    ]
+
+
+def _refine(graphs: Sequence[Graph], colours: list[Colours], mode: int) -> bool:
+    """Split colours by those of the neighbours until nothing changes, in place.
+
+    Returns whether the graphs still have as many atoms of each colour as each other.
+    """
+    count = 0
+    while True:
+        looks = [
+            [
+                (own[i], sorted(own[j] for j in joined), _hand(graph, own, i, mode))
+                for i, joined in enumerate(graph.neighbours)
+            ]
+            for graph, own in zip(graphs, colours, strict=True)
+        ]
+        # The old colour comes first, so colours keep their order as they split.
+        ranks = {look: n for n, look in enumerate(sorted({_key(x) for own in looks for x in own}))}
+        colours[:] = [[ranks[_key(x)] for x in own] for own in looks]
+        if any(sorted(own) != sorted(colours[0]) for own in colours[1:]):
+            return False
+        if len(ranks) == count:
+            return True
+        count = len(ranks)
+
+
+Look = tuple[int, list[int], tuple[int, ...]]
+
+
+def _key(look: Look) -> tuple[int, tuple[int, ...], tuple[int, ...]]:
+    return look[0], tuple(look[1]), look[2]
+
+
+def _hand(graph: Graph, colours: Colours, i: int, mode: int = _FULL) -> tuple[int, ...]:
+    """The hand or sides stated at an atom, told by colours instead of by the order written.
+
+    Atoms of the same colour cannot be told apart, so while two neighbours share one, the hand
+    is `_UNSETTLED`.
+    """
+    if mode != _FULL or i not in graph.marked:
+        return ()
+    found = []
+    if turn := graph.turns[i]:
+        around = [colours[j] for j in graph.neighbours[i]]
+        distinct = len(set(around)) == len(around)
+        found.append(turn * _parity(around) if distinct else _UNSETTLED)
+    found += (_side(graph, colours, ends) for ends in graph.sides if i in ends)
+    return tuple(found)
+
+
+def _side(graph: Graph, colours: Colours, ends: Ends) -> int:
+    """Whether the neighbours with the highest colours at each end of a bond share a side."""
+    *marked, same = graph.sides[ends]
+    for end, (other,) in ((end, ends - {end}) for end in ends):
+        rest = [j for j in graph.neighbours[end] if j != other]
+        if len({colours[j] for j in rest}) < len(rest):
+            return _UNSETTLED
+        same ^= max(rest, key=colours.__getitem__) not in marked
+    return int(same)
+
+
+def _parity(values: Sequence[int]) -> int:
+    """1 if it takes an even number of swaps to sort these values, and -1 if odd."""
+    return -1 if sum(x > y for x, y in combinations(values, 2)) % 2 else 1
+
+
+def _split_twins(graphs: Sequence[Graph], colours: list[Colours]) -> None:
+    """Tell apart atoms that hang from the same atom and look alike, such as H in CH4.
+
+    Swapping two of them changes nothing unless the atom they hang from has a stated hand, so
+    any order will do, and the search need not try the others.
+    """
+    size = max((len(joined) for joined in graphs[0].neighbours), default=0) + 1
+    for graph, own in zip(graphs, colours, strict=True):
+        split = [colour * size for colour in own]
+        for i, joined in enumerate(graph.neighbours):
+            seen: Counter[int] = Counter()
+            for j in joined:
+                if len(graph.neighbours[j]) == 1 and i not in graph.marked:
+                    split[j] += seen[own[j]]
+                    seen[own[j]] += 1
+        own[:] = split
+
+
+def _widest_choice(graph: Graph, colours: Colours, mode: int) -> list[int]:
+    """Atoms that share a colour, or nothing if each has its own.
+
+    Neighbours of an atom with an unsettled hand come first: if the hands cannot be made to
+    agree, this finds out before trying everything else.
+    """
+    cells: dict[int, list[int]] = {}
+    for i, colour in enumerate(colours):
+        cells.setdefault(colour, []).append(i)
+    shared = [cell for cell in cells.values() if len(cell) > 1]
+    if not shared or mode != _FULL:
+        return min(shared, key=len, default=[])
+    near = {
+        j
+        for i in graph.marked
+        if _UNSETTLED in _hand(graph, colours, i)
+        for j in (i, *graph.neighbours[i])
+    }
+    return min(shared, key=lambda cell: (near.isdisjoint(cell), len(cell)))
+
+
+def _holds(a: Graph, b: Graph, found: Sequence[int], mode: int = _FULL) -> bool:
+    """Whether pairing atom `i` of `a` with atom `found[i]` of `b` shows they are the same.
+
+    This does not rely on how the pairing was found.
+    """
+    if sorted(found) != list(range(len(b.atoms))) or len(a.atoms) != len(b.atoms):
+        return False
+    for i, j in enumerate(found):
+        if a.atoms[i].element != b.atoms[j].element:
+            return False
+        if {found[k] for k in a.neighbours[i]} != set(b.neighbours[j]):
+            return False
+        if mode == _IGNORED:
+            continue
+        if bool(a.turns[i]) != bool(b.turns[j]):
+            return False
+        if mode == _FULL and a.turns[i]:
+            place = {k: n for n, k in enumerate(b.neighbours[j])}
+            if a.turns[i] * _parity([place[found[k]] for k in a.neighbours[i]]) != b.turns[j]:
+                return False
+    moved = {frozenset(found[i] for i in ends): side for ends, side in a.sides.items()}
+    if mode != _IGNORED and moved.keys() != b.sides.keys():
+        return False
+    if mode == _FULL:
+        for ends, (x, y, same) in moved.items():
+            *marked, expected = b.sides[ends]
+            # Each end has at most one other neighbour, on the opposite side.
+            if same ^ (found[x] not in marked) ^ (found[y] not in marked) != expected:
+                return False
+    return True
