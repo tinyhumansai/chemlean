@@ -10,6 +10,7 @@ import pytest
 from chemlean.checker import check, check_file, run
 from chemlean.cli import main
 from chemlean.exactness import without_floats
+from chemlean.records import frozen
 
 EXAMPLES = Path(__file__).parent.parent / "examples"
 HEADER = "from chemlean import *\n"
