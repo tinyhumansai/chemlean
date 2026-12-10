@@ -39,7 +39,7 @@ A `Quantity` is a midpoint `value` (a `Fraction`), a dimension, and a radius `er
 | `log(a)` | `r / (1 − r)` with `r = ea / a`, plus loss | steepest at the lower end | sound |
 | `sqrt(a)` | `ea / root` plus 2⁻ˢʰⁱᶠᵗ | `ea / √a`; `root` is rounded down, so this is larger | sound |
 | `sin`, `cos` | `ea` plus series loss; `0 ± 1` once that reaches 1 | 1-Lipschitz | sound |
-| comparisons | answer only when the balls are disjoint, else `ChemError` | IEEE 1788 "certainly" relations | sound |
+| comparisons | answer only when the balls are disjoint, else `ChemError` | "certainly" relations on intervals | sound |
 
 The series code in `functions.py` uses the same expansions Mathlib proves bounds for:
 `Real.exp_bound` for the Taylor series of `exp`, `Real.sin_bound` and `Real.cos_bound`, and
