@@ -370,6 +370,9 @@ def a_ring_of_electrons_radiates_2_9_gev_a_turn_at_100_gev():
 def a_shaken_electron_scatters_the_thomson_area():
     """CODATA 2022 lists 6.6524587051(62)e-29 m^2, which it works out from the electron radius.
 
+    That is a calculated value and not a measurement, so it checks the arithmetic and the
+    constants, and not nature. A measured Thomson area is not used here.
+
     Any colour and strength gives the same area. For hard light that is too large: see the
     smaller area of Klein and Nishina in `photon_scattering`.
     """
