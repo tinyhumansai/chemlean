@@ -410,24 +410,24 @@ def a_bond_made_of_two_sizes_is_close_to_the_turn_of_carbon_monoxide():
 
 @theorem
 def shifts_are_shares_that_stay_the_same_in_a_bigger_magnet():
-    """Each proton is shielded by its own electrons. The offset in hertz doubles with the field."""
-    reference = exact("1/100000")
-    offsets = []
-    for tesla in ("4.7 T", "9.4 T"):
-        base = _moments.resonance(_moments.proton_g, _moments.nuclear_magneton, quantity(tesla))
-        top = base * (1 - reference)
-        found = []
-        for name, shift in shifts.items():
-            shielded = reference - shift * (1 - reference) / 10**6
-            found.append(
-                agrees(shift_in_ppm(base * (1 - shielded), top), shift, within=exact("0.02"))
-            )
+    """Each proton is shielded by its own electrons. The offset in hertz doubles with the field.
+
+    The magnets are 4.7 T and 9.4 T, where protons turn near 200 and 400 MHz (magnetic_moments).
+    """
+    reference, offsets = exact("1/100000"), []
+    for tesla, megahertz in (("4.7 T", "200 MHz"), ("9.4 T", "400 MHz")):
+        field = quantity(tesla)
+        base = _moments.resonance(_moments.proton_g, _moments.nuclear_magneton, field)
+        if not abs(base - quantity(megahertz)) < quantity("1 MHz"):
+            return False
+        base, found = quantity(megahertz), []
+        for shift in shifts.values():
+            shielded = reference - shift.value * (1 - reference) / 10**6
+            found.append(agrees(shift_in_ppm(base * (1 - shielded), base * (1 - reference)), shift))
             found.append(shift_follows_shielding(shift, shielded, reference))
-        offsets.append(
-            base * (1 - (reference - shifts["chloroform"] * (1 - reference) / 10**6)) - top
-        )
         if not all(found):
             return False
+        offsets.append(base * (reference - shifts["chloroform"].value * (1 - reference) / 10**6))
     return agrees(offsets[1] / offsets[0], 2)
 
 
@@ -435,9 +435,10 @@ def shifts_are_shares_that_stay_the_same_in_a_bigger_magnet():
 def a_wrong_sign_or_a_wrong_share_is_refused():
     """Chloroform seen as shielded rather than bare, or as 7.26 percent, fails the law."""
     reference = exact("1/100000")
-    shielded = reference - shifts["chloroform"] * (1 - reference) / 10**6
-    return not shift_follows_shielding(-shifts["chloroform"], shielded, reference) and (
-        not shift_follows_shielding(shifts["chloroform"] * 10**4, shielded, reference)
+    shift = shifts["chloroform"]
+    shielded = reference - shift.value * (1 - reference) / 10**6
+    return not shift_follows_shielding(-shift, shielded, reference) and (
+        not shift_follows_shielding(shift * 10**4, shielded, reference)
     )
 
 
