@@ -326,6 +326,9 @@ Every syntax sketch below is a proposal, not a feature. None exists today.
 
 ### 1. An exact number type for amplitudes
 
+*Done: see [ADR 0013](../../adr/0013-hold-quantum-amplitudes-exactly.md), where the word is `turn`.
+The text below is the proposal as it was made.*
+
 Evidence: Clifford+T unitaries are exactly the unitaries over Z[1/√2, i]
 ([Giles and Selinger 2013](https://doi.org/10.1103/PhysRevA.87.032332)); the π/4 fragment
 of ZX represents exactly the matrices over a finite extension of the dyadic rationals
