@@ -82,6 +82,9 @@ class Amplitude:
         return self.re == value.re and self.im == value.im
 
     def __hash__(self) -> int:
+        # Without an imaginary part it equals its real part, so it must hash like that.
+        if not self.im.value and not self.im.error:
+            return hash(self.re)
         return hash((self.re, self.im))
 
     def __str__(self) -> str:
