@@ -52,7 +52,11 @@ def _rare(rate, enthalpy, entropy, temperature, molecularity):
 def eyring(rate, enthalpy, entropy, temperature, molecularity):
     """Molecules at the top of a barrier are in balance with those below, and cross at kT/h.
 
-    Approximate: to a third, for reactions that cross once and do not tunnel.
+    Approximate: to a third, for reactions that cross once and do not tunnel. The standard
+    concentration is 1 mol/L, so `entropy` is the entropy of activation at that standard state.
+    Between the ends that fix its enthalpy and entropy, the hydrogen iodide data lie 10 to 24%
+    from this form (see the theorem below). A third is wider than that, and it is a limit on
+    how far a transmission coefficient of one can be wrong, not a fit: a factor of two fails.
     """
     barrier = barrier_energy(enthalpy, entropy, temperature)
     expected = eyring_constant(barrier, temperature, molecularity)
@@ -63,21 +67,27 @@ def eyring(rate, enthalpy, entropy, temperature, molecularity):
 def arrhenius_from_eyring(arrhenius_energy, enthalpy, temperature):
     """The Arrhenius energy is the enthalpy of the barrier plus RT, in concentration units.
 
-    The enthalpy is the slope of ln(k/T) against 1/T, and must not change with temperature.
-    The sum is good to a tenth of RT.
+    This is an identity of the algebra, not a finding about nature: put k = (kT/h) exp(-dG/RT)
+    into Ea = RT^2 d ln k / dT, and the T in front of the exponential adds one RT to dH. It
+    holds for any molecularity when dH is taken with a concentration standard state (with
+    a pressure standard state a gas reaction gains one RT for each molecule that meets).
+    Between two temperatures, `temperature` is the one where the slopes of ln k and ln(k/T)
+    meet: T1 T2 ln(T2/T1) / (T2 - T1).
     """
-    return abs(arrhenius_energy - enthalpy - _R * temperature) < _R * temperature / 10
+    return agrees(arrhenius_energy, enthalpy + _R * temperature)
 
 
 # Hydrogen iodide coming apart, 2 HI -> H2 + I2: OpenStax, Chemistry 2e, example 12.13,
-# https://openstax.org/books/chemistry-2e/pages/12-5-collision-theory
-_unit = quantity("1 L/mol/s")
+# https://openstax.org/books/chemistry-2e/pages/12-5-collision-theory (opened; the table gives
+# three digits and no error, so one unit in the last digit is assumed). The temperatures are
+# those set in the experiment and are taken as exact.
+_HI = "OpenStax, Chemistry 2e, example 12.13, https://openstax.org/books/chemistry-2e/pages/12-5-collision-theory"
 _iodide = {
-    quantity("555 K"): exact("3.52e-7") * _unit,
-    quantity("575 K"): exact("1.22e-6") * _unit,
-    quantity("645 K"): exact("8.59e-5") * _unit,
-    quantity("700 K"): exact("1.16e-3") * _unit,
-    quantity("781 K"): exact("3.95e-2") * _unit,
+    quantity("555 K"): measured("3.52(1)e-7 L/mol/s", _HI),
+    quantity("575 K"): measured("1.22(1)e-6 L/mol/s", _HI),
+    quantity("645 K"): measured("8.59(1)e-5 L/mol/s", _HI),
+    quantity("700 K"): measured("1.16(1)e-3 L/mol/s", _HI),
+    quantity("781 K"): measured("3.95(1)e-2 L/mol/s", _HI),
 }
 _cold, _hot = min(_iodide), max(_iodide)
 _enthalpy, _entropy = eyring_fit(_cold, _iodide[_cold], _hot, _iodide[_hot], 2)
@@ -85,14 +95,20 @@ _enthalpy, _entropy = eyring_fit(_cold, _iodide[_cold], _hot, _iodide[_hot], 2)
 
 @theorem
 def hydrogen_iodide_crosses_its_barrier_as_eyring_says():
-    """The ends give the barrier, and the three rates between fall within a quarter of it."""
+    """The ends give the barrier; the three rates between are 16, 10 and 24% above it.
+
+    The ends fix both numbers, so only the middle tests the form. Its gaps are real: a
+    straight line of ln(k/T) against 1/T through the ends passes below the middle points. The
+    data may curve (the enthalpy of the barrier changes with temperature) or scatter; one
+    table cannot say which. The enthalpy found, 180 kJ/mol, is a fit and not an independent value.
+    """
 
     def predicted(t):
         return eyring_constant(barrier_energy(_enthalpy, _entropy, t), t, 2)
 
     return all(
         eyring(_iodide[t], _enthalpy, _entropy, t, 2)
-        and abs(predicted(t) / _iodide[t] - 1) < exact("1/4")
+        and exact("0.05") < predicted(t) / _iodide[t] - 1 < exact("0.25")
         for t in _iodide
         if _cold < t < _hot
     ) and abs(_enthalpy - quantity("180 kJ/mol")) < quantity("1 kJ/mol")
@@ -112,13 +128,17 @@ def a_rate_ten_times_too_fast_is_refused_and_a_low_barrier_is_outside_the_range(
 
 @theorem
 def the_two_slopes_of_hydrogen_iodide_differ_by_rt():
-    """Arrhenius uses ln k and Eyring ln(k/T), both against 1/T, between the ends."""
+    """Arrhenius uses ln k and Eyring ln(k/T), both against 1/T, between the ends.
+
+    The two differ by R T1 T2 ln(T2/T1) / (T2 - T1), which is R times 655 K here.
+    """
     energy = _kinetics.activation_energy(_cold, _iodide[_cold], _hot, _iodide[_hot])
-    middle = (_cold + _hot) / 2
+    meeting = _cold * _hot * log(_hot / _cold) / (_hot - _cold)
     return (
-        arrhenius_from_eyring(energy, _enthalpy, middle)
-        and not arrhenius_from_eyring(energy, _enthalpy + 2 * _R * middle, middle)
-        and not arrhenius_from_eyring(energy, _enthalpy, 3 * middle)
+        arrhenius_from_eyring(energy, _enthalpy, meeting)
+        and quantity("650 K") < meeting < quantity("660 K")
+        and not arrhenius_from_eyring(energy, _enthalpy + 2 * _R * meeting, meeting)
+        and not arrhenius_from_eyring(energy, _enthalpy, 3 * meeting)
     )
 
 
