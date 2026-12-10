@@ -235,7 +235,7 @@ def _gravity_waves(wavelength, depth, gravity):
 
 
 def _thin(speed, wavelength, depth, gravity):
-    """The water is shallower than a twentieth of a wavelength, and the waves are 25 cm or longer."""
+    """The water is under a twentieth of a wavelength deep, and the waves are 25 cm or longer."""
     return _gravity_waves(wavelength, depth, gravity) and depth * 20 < wavelength
 
 

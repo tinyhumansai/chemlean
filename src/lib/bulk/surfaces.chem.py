@@ -17,13 +17,24 @@ _R = _constants.gas_constant
 _g = _constants.standard_gravity
 
 
+def _above_zero(name, value):
+    """Refuse a number that is not above zero, and say which one it was."""
+    if not value > 0 * value:
+        raise ChemError(f"the {name} must be above zero: it is {value}")
+
+
 def surface_energy(tension, area):
     """The energy that a surface of this area holds, above the same liquid inside."""
+    _above_zero("tension", tension)
+    _above_zero("area", area)
     return tension * area
 
 
 def capillary_length(tension, density, gravity=_g):
     """The size above which gravity beats surface tension: sqrt(tension / (density g))."""
+    _above_zero("tension", tension)
+    _above_zero("density", density)
+    _above_zero("gravity", gravity)
     return sqrt(tension / (density * gravity))
 
 
@@ -31,10 +42,18 @@ def curvature(radius, other=None):
     """How much a surface bends: one over each radius, added. A radius is negative if the surface
     is hollow, as in a meniscus that climbs the wall. `other` is None for a surface that is
     straight in the other direction, as along a jet."""
+    for value in (radius, other):
+        if value is not None and not abs(value) > 0 * value:
+            raise ChemError("a radius of curvature cannot be zero: a flat surface has none to give")
     return 1 / radius + (0 * (1 / radius) if other is None else 1 / other)
 
 
-@law
+def _a_film(force, tension, length):
+    """The tension and the length are above zero."""
+    return tension > 0 * tension and length > 0 * length
+
+
+@law(when=_a_film)
 def film_pull(force, tension, length):
     """A film with two faces pulls on a bar of this length with twice the tension times the length.
 
@@ -44,8 +63,9 @@ def film_pull(force, tension, length):
 
 
 def _smooth(excess, tension, radius, other=None):
-    """The smaller radius of the surface is at least 1 nm."""
-    return min(abs(radius), abs(radius if other is None else other)) >= quantity("1 nm")
+    """The smaller radius of the surface is at least 1 nm, and the tension is above zero."""
+    smaller = min(abs(radius), abs(radius if other is None else other))
+    return tension > 0 * tension and smaller >= quantity("1 nm")
 
 
 @law(when=_smooth)
@@ -59,19 +79,9 @@ def laplace(excess, tension, radius, other=None):
     return agrees(excess, tension * curvature(radius, other))
 
 
-def _hollow(height, tension, density, radius, angle):
-    """The radius of the tube is below a quarter of the capillary length."""
-    return radius * 4 < capillary_length(tension, density)
-
-
-@law(when=_hollow)
-def jurin(height, tension, density, radius, angle):
-    """A liquid climbs a thin tube until the weight of the column equals the pull of the wall.
-
-    Approximate: to about 1% when the tube is under a quarter of the capillary length wide, as the
-    meniscus is then a part of a sphere and holds a little liquid more than the column does.
-    The height is that of the lowest point of the meniscus.
-    """
+def _wets_and_is_thin(height_or_tension, *case):
+    """Not used: see below."""
+    raise NotImplementedError
     return agrees(height, jurin_height(tension, density, radius, angle))
 
 
