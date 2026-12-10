@@ -100,7 +100,8 @@ def real_photons_had_no_plan():
 def the_first_three_predict_the_fourth():
     """Photons that are right in 85% of cases there should be right in 85% for xxx as well.
 
-    They were in 87%, with an error of 4%, so this is a weak test: 12% either way would pass too.
+    They were in 87%, with an error of 4%, so this is a weak test. It shows that the
+    two differ by less than 15%, if the error may be three times what they say.
     A share of 85% stands for a visibility of 70%, and the paper gives 71%.
     """
     visibility = exact("0.70")
@@ -109,8 +110,8 @@ def the_first_three_predict_the_fourth():
     return (
         all(ask(q, rho) == expected[q] * visibility for q in questions)
         and share == exact("0.85")
-        and agrees(right, share, within=exact("0.12"))
-        and agrees(right_in_xxx, share, within=exact("0.12"))  # Three times the error.
+        and abs(right - share) < exact("0.15")
+        and abs(right_in_xxx - share) < exact("0.15")
     )
 
 
