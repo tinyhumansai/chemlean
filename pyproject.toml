@@ -13,6 +13,9 @@ license-files = ["LICENSE"]
 # Keep this empty: the checker is easier to trust when it is all in this repository.
 dependencies = []
 
+[tool.hatch.build.targets.wheel.force-include]
+"lib" = "chemlean/lib"
+
 [project.scripts]
 chemlean = "chemlean.cli:main"
 

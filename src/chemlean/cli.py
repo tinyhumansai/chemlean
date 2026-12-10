@@ -26,6 +26,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
             for problem in result.problems:
                 print(f"{file}:{problem.line}: error: {problem.message}", file=sys.stderr)
             if result.ok:
-                print(f"{file}: ok ({len(result.theorems)} theorems)")
+                laws = f"{len(result.laws)} laws, " if result.laws else ""
+                print(f"{file}: ok ({laws}{len(result.theorems)} theorems)")
             failed = failed or not result.ok
     return int(failed)

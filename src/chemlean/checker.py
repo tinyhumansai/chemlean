@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from chemlean.errors import ChemError, TheoremError
-from chemlean.language import Theorem
+from chemlean.language import Law, Theorem
 
 SUFFIX = ".chem.py"
 """What the name of every program ends with."""
@@ -29,7 +29,9 @@ class Result:
     """The outcome of checking a program."""
 
     theorems: list[Theorem] = field(default_factory=list)
+    laws: list[Law] = field(default_factory=list)
     problems: list[Problem] = field(default_factory=list)
+    names: dict[str, Any] = field(default_factory=dict)
 
     @property
     def ok(self) -> bool:
@@ -67,7 +69,7 @@ def check(source: str, filename: str = "<chem>") -> Result:
     if result.problems:
         return result
 
-    namespace: dict[str, Any] = {"__name__": "__main__", "__file__": filename}
+    namespace = result.names = {"__name__": "__main__", "__file__": filename}
     for statement in tree.body:
         code = compile(ast.Module([statement], type_ignores=[]), filename, "exec")
         try:
@@ -81,6 +83,7 @@ def check(source: str, filename: str = "<chem>") -> Result:
             result.problems.append(Problem(_line_of(error, filename), text))
             break
     result.theorems = [value for value in namespace.values() if isinstance(value, Theorem)]
+    result.laws = [value for value in namespace.values() if isinstance(value, Law)]
     return result
 
 

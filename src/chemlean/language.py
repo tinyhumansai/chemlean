@@ -144,3 +144,35 @@ def theorem(claim: Callable[[], bool]) -> Theorem:
     if not result:
         raise TheoremError(f"theorem '{name}' is false")
     return Theorem(name, (claim.__doc__ or "").strip())
+
+
+@dataclass(frozen=True)
+class Law:
+    """A rule of nature, stated as a test that a concrete case passes or fails."""
+
+    name: str
+    statement: str
+    test: Callable[..., bool]
+
+    def __call__(self, *case: object) -> bool:
+        """Whether a concrete case obeys this law."""
+        result = self.test(*case)
+        if not isinstance(result, bool):
+            raise ChemError(f"law '{self.name}' must return True or False, not {result!r}")
+        return result
+
+
+def law(test: Callable[..., bool]) -> Law:
+    """State a law of nature. Its docstring says what it claims and when it applies.
+
+    Chemlean takes a law as given: defining one does not show that nature obeys it.
+
+        @law
+        def charge_is_conserved(r):
+            "A reaction neither creates nor destroys net charge."
+            return charge(r.reactants) == charge(r.products)
+    """
+    statement = (test.__doc__ or "").strip()
+    if not statement:
+        raise ChemError(f"law '{test.__name__}' needs a docstring saying what it claims")
+    return Law(test.__name__, statement, test)
