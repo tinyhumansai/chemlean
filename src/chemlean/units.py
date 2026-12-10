@@ -452,10 +452,12 @@ def _digits(value: Fraction, digits: int, *, up: bool) -> tuple[str, Fraction]:
     sign = -1 if value < 0 else 1
     size = abs(value)
     # The exponent of the leading digit: 10**power <= size < 10**(power + 1).
-    power = len(str(size.numerator)) - len(str(size.denominator))
-    if size < Fraction(10) ** power:
+    # It is guessed from the number of bits, as Python does not write very long numbers as text, and
+    # 0.30103 is the logarithm of 2. Then it is corrected until it is right.
+    power = (size.numerator.bit_length() - size.denominator.bit_length()) * 30103 // 100000
+    while size < Fraction(10) ** power:
         power -= 1
-    elif size >= Fraction(10) ** (power + 1):
+    while size >= Fraction(10) ** (power + 1):
         power += 1
     scaled = size / Fraction(10) ** (power - digits + 1)
     whole = -(-scaled.numerator // scaled.denominator) if up else round(scaled)
