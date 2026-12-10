@@ -28,9 +28,9 @@ against 12,725 ns per bounded multiply on a prototype — a bound on the win, no
 
 **Two programs are 61% of the run.** `double_slit` (1.57 s) and `rutherford_scattering`
 (1.37 s); the median program is 6 ms. That is why a 96-core parallel run only reached 2.4x,
-and why any plan that reports one number for "compile time" will mislead. Separately, about
-19% of a cold run is pure waste: the CLI calls `check_file` directly while `use` keeps its
-own memo, so 58 files cause 89 executions. One shared cache fixes that.
+and why any plan reporting one number for "compile time" will mislead. Separately, about 19%
+of a cold run is waste: the CLI calls `check_file` directly while `use` keeps its own memo,
+so 58 files cause 89 executions. One shared cache fixes that.
 
 **Caching a verdict is sound only to the extent programs are pure, and Chemlean cannot
 enforce purity.** Unison's never-invalidated cache works because its type system forbids
@@ -369,7 +369,7 @@ Each item is tied to the evidence above. Code sketches are **proposals**, not fe
   `functions.py` and also make `Fraction(1, 3)` inexact. A language should not have two
   meanings of "exact".
 - **Do not hash-cons `Quantity` for speed** — 91.5 s → 195 s in the original paper's own
-  benchmark, before memoisation. Interning dimension tuples is safe and separate.
+  benchmark, before memoisation. Interning dimension tuples is safe, and separate.
 - **Do not trace or stage programs, and do not chase CPython versions.** Tracing cannot
   express data-dependent control flow, which Chemlean's experiments use; and 3.14 measured
   4.98 s here against 3.12's 4.75 s.
