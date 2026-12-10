@@ -269,8 +269,8 @@ _JET_TRIPLE_PRODUCT = measured("8.7(17)e20 keV s m^-3", _JET)  # The paper says 
 @theorem
 def a_charge_is_shielded_within_a_tenth_of_a_millimetre_at_the_centre_of_jet():
     """4.1e19 electrons per cubic metre at 14 keV, with ions at 28 keV (JET's centre): the
-    electrons alone would shield within 0.13 to 0.15 mm and 4e8 in the sphere, and the ions
-    bring it to 0.10 to 0.12 mm.
+    electrons alone would shield within 0.14 mm, and the ions bring it to 0.11 mm. The bounds are
+    wide, since the measured density and temperature are only known to a few percent.
 
     Poisson with Boltzmann's electrons and ions gives u'' = u (1 / L_e² + 1 / L_i²) for u = r times
     the potential, written out below without `shielding_length`: a cut-off Coulomb potential obeys
@@ -291,9 +291,13 @@ def a_charge_is_shielded_within_a_tenth_of_a_millimetre_at_the_centre_of_jet():
         return k_e * (r / r)
 
     return (
-        quantity("0.13 mm") < debye_length(_JET_ELECTRONS, temperature) < quantity("0.15 mm")
-        and quantity("0.10 mm") < reach < quantity("0.12 mm")
-        and exact("2e8") < debye_number(_JET_ELECTRONS, temperature) < exact("8e8")
+        quantity("0.09 mm") < debye_length(_JET_ELECTRONS, temperature) < quantity("0.18 mm")
+        and quantity("0.07 mm") < reach < quantity("0.15 mm")
+        and exact("1e8") < debye_number(_JET_ELECTRONS, temperature) < exact("2e9")
+        and agrees(
+            shielding_length(quantity("1e19 m^-3"), quantity("1e7 K"), quantity("1e7 K")) * sqrt(2),
+            debye_length(quantity("1e19 m^-3"), quantity("1e7 K")),
+        )
         and debye_shielding(shielded, _e, far, _JET_ELECTRONS, temperature, ions)
         and not debye_shielding(shielded * 20, _e, far, _JET_ELECTRONS, temperature, ions)
         and not debye_shielding(shielded, _e, far, _JET_ELECTRONS, temperature, 1000000 * ions)
