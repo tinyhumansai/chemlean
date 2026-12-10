@@ -8,6 +8,7 @@ springs; sums over their waves and a bond that is not symmetric are held against
 """
 
 from chemlean import *
+from chemlean.units import middle
 
 _constants = use("constants")
 _R, _k, _hbar = _constants.gas_constant, _constants.boltzmann, _constants.reduced_planck
@@ -346,7 +347,7 @@ def _warm(mass_, stiffness, spacing, temperature):
     """The temperature is at least half the Debye temperature of the crystal."""
     if not _above_zero(mass_, stiffness, spacing, temperature):
         return False
-    return temperature * 2 >= _lattice_temperature(mass_, stiffness, spacing)
+    return middle(temperature * 2) >= middle(_lattice_temperature(mass_, stiffness, spacing))
 
 
 @reduction(
@@ -446,7 +447,7 @@ def _follow_a_lopsided_bond(mass_, stiffness, cubic, release):
     A step is 1/150 of the time that a spring of twice the stiffness takes to swing. The bounds
     of the answer do not cover the steps: their error is about the size of the release squared
     over 150 squared, so it is small only next to a shift of at least a ten-thousandth of the
-    release, which is why the range stops there (at a millionth it was 7%).
+    release, which is why the range stops there (at ten-millionth it was 7%).
     """
     bond = quantity("1 m")
     pair = [
@@ -738,7 +739,9 @@ def a_symmetric_bond_does_not_expand_and_a_lopsided_one_does():
         and bent > quantity("1e-4 m")
         and not lopsided_stretch.applies(mass_, stiffness, quantity("50 N/m^2"), quantity("0.1 m"))
         and not lopsided_stretch.applies(mass_, stiffness, quantity("0 N/m^2"), quantity("0.1 m"))
-        and not lopsided_stretch.applies(mass_, stiffness, quantity("1e-3 N/m^2"), quantity("1e-3 m"))
+        and not lopsided_stretch.applies(
+            mass_, stiffness, quantity("1e-3 N/m^2"), quantity("1e-3 m")
+        )
         and lopsided_stretch.applies(mass_, stiffness, quantity("1e-2 N/m^2"), quantity("1 m"))
     )
 

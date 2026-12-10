@@ -14,6 +14,7 @@ off would change them by a fifth, so the gap is not the cause: the fit has it ri
 """
 
 from chemlean import *
+from chemlean.units import middle
 
 _constants = use("constants")
 _k, _h, _hbar = _constants.boltzmann, _constants.planck, _constants.reduced_planck
@@ -91,7 +92,7 @@ def band_energy(wave_number, spacing, on_site, hop):
 
 def _in_first_zone(energy, wave_number, spacing, on_site, hop):
     """The wave number is within pi / a of zero, where each state is listed once."""
-    return _above_zero(spacing, hop) and abs(wave_number * spacing) < pi
+    return _above_zero(spacing, hop) and middle(abs(wave_number * spacing)) < middle(pi)
 
 
 @law(when=_in_first_zone)
