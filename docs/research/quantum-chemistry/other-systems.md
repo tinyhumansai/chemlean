@@ -257,3 +257,37 @@ CUDA for GPU kernels, and Python as the layer people write in. Julia (DFTK) is t
 exception and is where the error-bound work happens, because generic number types are easy
 there. For Chemlean this is an argument for staying embedded in Python and treating the engines
 as external programs, which is what ADR 2 already chose.
+
+## Sources
+
+All are linked inline above; the papers are listed here. Repositories and documentation pages
+are cited where used.
+
+- Lotrich et al. Parallel implementation of electronic structure energy, gradient, and
+  Hessian calculations (ACES III). J. Chem. Phys. (2008).
+  [10.1063/1.2920482](https://doi.org/10.1063/1.2920482) (abstract); Sanders et al. A
+  block-oriented language and runtime system for tensor algebra. SC10.
+  [10.1109/sc.2010.3](https://doi.org/10.1109/sc.2010.3) (abstract)
+- Mutlu et al. TAMM. J. Chem. Phys. 159, 024801 (2023).
+  [10.1063/5.0142433](https://doi.org/10.1063/5.0142433); Kowalski et al. From NWChem to
+  NWChemEx. Chem. Rev. (2021). [10.1021/acs.chemrev.0c00998](https://doi.org/10.1021/acs.chemrev.0c00998) (abstract)
+- Solomonik et al. A massively parallel tensor contraction framework for coupled-cluster
+  computations. J. Parallel Distrib. Comput. 74, 3176 (2014).
+  [10.1016/j.jpdc.2014.06.002](https://doi.org/10.1016/j.jpdc.2014.06.002) (abstract)
+- Rubin, DePrince. p†q. Mol. Phys. (2021). [10.1080/00268976.2021.1954709](https://doi.org/10.1080/00268976.2021.1954709);
+  Evangelista. wick&d. J. Chem. Phys. (2022). [10.1063/5.0097858](https://doi.org/10.1063/5.0097858) (titles only)
+- Kasim, Lehtola, Vinko. DQC. J. Chem. Phys. (2022). [10.1063/5.0076202](https://doi.org/10.1063/5.0076202);
+  Zhang, Chan. PySCFAD. J. Chem. Phys. (2022). [10.1063/5.0118200](https://doi.org/10.1063/5.0118200) (titles only)
+- Huber et al. AiiDA 1.0. Sci. Data (2020). [10.1038/s41597-020-00638-4](https://doi.org/10.1038/s41597-020-00638-4);
+  Larsen et al. ASE. J. Phys.: Condens. Matter (2017). [10.1088/1361-648X/aa680e](https://doi.org/10.1088/1361-648X/aa680e);
+  Ganose et al. atomate2. Digital Discovery (2025). [10.1039/D5DD00019J](https://doi.org/10.1039/D5DD00019J) (titles only)
+- Eastman et al. OpenMM 7. PLoS Comput. Biol. (2017).
+  [10.1371/journal.pcbi.1005659](https://doi.org/10.1371/journal.pcbi.1005659); Mobley et al.
+  SMIRNOFF. J. Chem. Theory Comput. (2018). [10.1021/acs.jctc.8b00640](https://doi.org/10.1021/acs.jctc.8b00640) (title only)
+- Thompson et al. LAMMPS. Comput. Phys. Commun. (2022); Abraham et al. GROMACS. SoftwareX
+  (2015); Tribello et al. PLUMED 2. Comput. Phys. Commun. (2014); PLUMED consortium. Nat.
+  Methods (2019); Anderson et al. HOOMD-blue. Comput. Mater. Sci. (2020); Doerr et al.
+  TorchMD. J. Chem. Theory Comput. (2021); Klein et al. foyer. Comput. Mater. Sci. (2019)
+  (titles only; DOIs in the table above)
+- Shaw et al. Anton 3. SC21. [10.1145/3458817.3487397](https://doi.org/10.1145/3458817.3487397);
+  Bowers et al. Desmond algorithms. SC06. [10.1145/1188455.1188544](https://doi.org/10.1145/1188455.1188544) (title only)
