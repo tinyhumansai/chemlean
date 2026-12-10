@@ -475,6 +475,25 @@ def measured(text: str, source: str) -> Quantity:
     return Quantity(Fraction(number), _NONE, error, measured=True) * scale
 
 
+def middle(x: int | Fraction | Quantity) -> Fraction | Quantity:
+    """The middle of a number's bound, to 24 digits. This is where the error is left behind.
+
+    Only for estimates that say they are. A short fraction stays as it is, and a quantity that
+    rests on a measurement still says so.
+    """
+    number = as_quantity(x)
+    if number is None:
+        raise ChemError(f"{x!r} is not an exact number or quantity")
+    value = number.value
+    above, below = value.numerator.bit_length(), value.denominator.bit_length()
+    if max(above, below) > 80:
+        scale = Fraction(2) ** (80 - above + below)
+        value = round(value * scale) / scale
+    if not isinstance(x, Quantity):
+        return value
+    return Quantity(value, number.dimension, measured=number.measured)
+
+
 def agrees(a: object, b: object, *, within: object = None) -> bool:
     """Whether two quantities could be equal, given their errors.
 

@@ -12,6 +12,7 @@ that were measured go in without their errors, as in `sample`.
 from random import Random as _Random
 
 from chemlean import *
+from chemlean.units import middle
 
 _oscillations = use("oscillations")
 _FINE = 2**32
@@ -58,22 +59,6 @@ class Dice:
         up, turn = 2 * self.share() - 1, 2 * pi * self.share()
         flat = sqrt(1 - up**2)
         return middle(flat * cos(turn)).value, middle(flat * sin(turn)).value, up
-
-
-def middle(x):
-    """The middle of a number's bound, to 24 digits. This is where the error is left behind.
-
-    A short fraction stays as it is. A quantity that rests on a measurement still says so.
-    """
-    if isinstance(x, int):
-        return exact(x)
-    plain = not hasattr(x, "dimension")
-    value = x if plain else x.value
-    above, below = value.numerator.bit_length(), value.denominator.bit_length()
-    if max(above, below) > 80:
-        scale = exact(2) ** (80 - above + below)
-        value = round(value * scale) / scale
-    return value if plain else type(x)(value, x.dimension, measured=x.measured)
 
 
 # Each length stands for an equal share of all arrows, and is the one in the middle of its share.

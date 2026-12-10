@@ -28,11 +28,12 @@ src/chemlean/
 ├── checker.py      # runs a program and collects its problems
 ├── exactness.py    # keeps whole-number division exact, and floats out of comparisons
 ├── units.py        # quantities with units, and bounds on their error
-├── evidence.py     # what each claim rests on: measurements, agreement, or neither
+├── evidence.py     # what each claim rests on: measurements, agreement, steps in time, ...
 ├── balls.py        # whole-number arithmetic on those bounds
 ├── amplitudes.py   # complex quantum amplitudes
 ├── functions.py    # roots, exponentials, logarithms, and waves
 ├── reductions.py   # formulas that stand in for raw physics, once compared with it
+├── worlds.py       # things with state, rules for how it changes, and a clock
 ├── library.py      # `use`: one program building on another
 ├── cli.py          # the `chemlean` command
 └── errors.py       # ChemError and TheoremError
