@@ -182,11 +182,6 @@ writes it.
 
 | Program | What it would say |
 | --- | --- |
-| `inside_stars` | balance of weight and pressure, layers, the brightest star, neutron stars |
-| `first_minutes` | neutrons and protons that freeze out, and the first helium |
-| `oldest_light` | when the universe became clear, and the size of spots in its oldest light |
-| `galaxies` | how fast they turn, what that says about dark matter, clouds that collapse |
-| `tides` | tides, Lagrange points, how close a moon can come |
 
 ## What needs a decision first
 
