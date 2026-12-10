@@ -1,7 +1,7 @@
 """How electrons fill an atom, for neutral atoms in their lowest state.
 
-A configuration is a dictionary from each subshell, written (n, angular), to its electrons. The
-letters s, p, d, and f stand for angular = 0, 1, 2, and 3.
+A configuration is a dictionary from each subshell, written (n, l), to its electrons. The
+letters s, p, d, and f stand for l = 0, 1, 2, and 3.
 """
 
 from chemlean import *
@@ -10,7 +10,7 @@ _hydrogen = use("hydrogen")
 _identical = use("identical_particles")
 _isotopes = use("isotopes")
 
-# Subshells fill in order of n + angular, and then of n (Madelung's rule).
+# Subshells fill in order of n + l, and then of n (Madelung's rule).
 _ORDER = sorted(
     ((n, angular) for n in range(1, 9) for angular in range(min(n, 4))),
     key=lambda s: (s[0] + s[1], s[0]),
@@ -113,7 +113,7 @@ def respects_exclusion(filled):
 
 @law
 def filling_rule(atom):
-    """Subshells fill in order of n + angular, and then of n.
+    """Subshells fill in order of n + l, and then of n.
 
     Approximate: 19 elements depart from it, because nearby subshells have similar energies.
     """

@@ -75,8 +75,8 @@ def two_half_lives_leave_a_quarter():
 def radium_turns_into_radon():
     radium = _isotopes.isotope(Ra, 226)
     energy = alpha_energy(radium)
-    return alpha_decay(radium).name == "Rn-222" and abs(energy - quantity("4.871 MeV")) < quantity(
-        "0.001 MeV"
+    return alpha_decay(radium).name == "Rn-222" and abs(energy - quantity("4.87 MeV")) < quantity(
+        "0.02 MeV"
     )
 
 

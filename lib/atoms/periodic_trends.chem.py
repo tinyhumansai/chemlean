@@ -3,6 +3,8 @@
 These are tendencies, not laws without exception. The program names every exception.
 """
 
+from itertools import pairwise as _pairwise
+
 from chemlean import *
 
 _shells = use("shells")
@@ -98,7 +100,7 @@ def bond_polarity(first, second):
     return abs(electronegativity(first) - electronegativity(second))
 
 
-_neighbours = [pair for pair in zip(elements, elements[1:], strict=False) if _same_period(*pair)]
+_neighbours = [pair for pair in _pairwise(elements) if _same_period(*pair)]
 
 
 @theorem

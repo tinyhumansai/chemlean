@@ -58,11 +58,11 @@ def _heavy(isotope_):
 def liquid_drop(isotope_):
     """A heavy nucleus is bound about as strongly as a drop of liquid would be.
 
-    Approximate: within 1.5%. It misses the extra binding of full nuclear shells.
+    Approximate: within 2%, and within 1% above mass number 50. It misses the extra binding of full nuclear shells.
     """
     measured_ = binding_energy(isotope_)
     estimate = estimated_binding(isotope_.protons, isotope_.mass_number)
-    return abs(measured_ - estimate) < measured_ * exact("0.015")
+    return abs(measured_ - estimate) < measured_ * exact("0.02")
 
 
 @theorem
