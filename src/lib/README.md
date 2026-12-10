@@ -7,13 +7,14 @@ theory it should agree with, is [`docs/specs/world.md`](../../docs/specs/world.m
 
 ## Layers
 
-The programs are sorted into ten folders, in the order of the map, from the most basic up.
+The programs are sorted into eleven folders, in the order of the map, from the most basic up.
 
 | Layer | What it covers |
 | --- | --- |
 | [`foundations`](foundations/README.md) | Constants, calculus, probability, matrices, variational search, simulation, and special relativity. |
 | [`particles`](particles/README.md) | The Standard Model, what particles may turn into, and the three forces. |
 | [`quantum`](quantum/README.md) | Amplitudes, matter waves, the Schroedinger and Dirac equations, spin, and identical particles. |
+| [`information`](information/README.md) | Qubits, gates and circuits, entanglement, and what no plan made in advance can explain. |
 | [`nuclei`](nuclei/README.md) | Isotopes, binding, decay, fission, and fusion. |
 | [`atoms`](atoms/README.md) | Hydrogen, electron shells, periodic trends, and atoms with several electrons. |
 | [`chemistry`](chemistry/README.md) | Bonds, molecules, equilibrium, acids, kinetics, and electrochemistry. |
