@@ -7,6 +7,7 @@ commute, the two quantities cannot both be sharp.
 Entries may be exact, with `turn` and `root`, and then everything here is exact too.
 """
 
+from itertools import pairwise as _pairwise
 from math import isqrt as _isqrt
 
 from chemlean import *

@@ -139,7 +139,7 @@ def part(rho, sizes, keep):
                 row, column = where[tuple(a[k] for k in keep)], where[tuple(b[k] for k in keep)]
                 table[row][column] = table[row][column] + rho.rows[i][j]
     left, kept = 1, set()
-    for k in sorted(keep):
+    for k in keep:  # What stays is put in the order in which it is named here.
         left *= sizes[k]
         kept.add(left)
     cuts = tuple(sorted(kept - {1, left}))

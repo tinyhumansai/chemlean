@@ -241,7 +241,7 @@ def test_a_state_made_from_a_column_remembers_its_parts_too() -> None:
 
 def test_neighbouring_parts_may_be_taken_as_one_or_split_further() -> None:
     m, mixed = use("matrices"), use("mixed_states")
-    two, three, whole = two_and_three()
+    _, three, whole = two_and_three()
     larger = m.together(m.identity(4) / 4, whole)
     for sizes, keep in (((4, 2, 3), (1,)), ((2, 2, 2, 3), (2,)), ((8, 3), (1,)), ((4, 6), (1,))):
         assert mixed.is_state(mixed.part(larger, sizes, keep))
@@ -251,6 +251,16 @@ def test_neighbouring_parts_may_be_taken_as_one_or_split_further() -> None:
     assert m.same(mixed.part(left, (4, 3), (1,)), three)
     with pytest.raises(ChemError, match="in another order"):
         mixed.part(left, (3, 4), (0,))
+
+
+def test_parts_that_are_kept_in_another_order_are_remembered_in_that_order() -> None:
+    m, mixed = use("matrices"), use("mixed_states")
+    two, three, whole = two_and_three()
+    swapped = mixed.part(whole, (2, 3), (1, 0))
+    assert m.same(swapped, m.together(three, two))
+    assert m.same(mixed.part(swapped, (3, 2), (1,)), two)
+    with pytest.raises(ChemError, match="in another order"):
+        mixed.part(swapped, (2, 3), (1,))
 
 
 def test_matrices_on_parts_in_another_order_do_not_mix() -> None:
