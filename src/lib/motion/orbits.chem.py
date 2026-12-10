@@ -95,11 +95,17 @@ def _follow_two_bodies(half_length, eccentricity, pull_a, pull_b):
             return 2 * (passed * step - over)
 
 
+def _closed_and_weak(half_length, eccentricity, pull_a, pull_b):
+    """The orbit closes (eccentricity below 1), and is over 1000 times larger than pull / c^2."""
+    return 0 <= eccentricity < 1 and _weak(pull_a + pull_b, half_length)
+
+
 _light = quantity("1 m^3 s^-2")
 
 
 @reduction(
     of=_follow_two_bodies,
+    when=_closed_and_weak,
     tried=[
         (earth_orbit.half_length, earth_orbit.eccentricity, sun.pull, earth.pull),
         (mercury_orbit.half_length, mercury_orbit.eccentricity, sun.pull, _light),
@@ -147,6 +153,11 @@ def two_equal_stars_circle_faster_than_kepler_said():
     return agrees(kepler / two_body_period(size, shape, sun.pull, sun.pull), sqrt(2)) and abs(
         kepler / two_body_period(size, shape, sun.pull, earth.pull) - 1
     ) < exact("1e-5")
+
+
+@theorem
+def a_body_that_leaves_for_good_has_no_period():
+    return not two_body_period.applies(quantity("1 au"), exact(1), sun.pull, earth.pull)
 
 
 @theorem
