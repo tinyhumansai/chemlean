@@ -197,7 +197,9 @@ def describe(value: Matter) -> str:
     atoms = ", ".join(f"{element}: {n}" for element, n in subject.atoms.items())
     try:
         # Standard weights have at most four decimal places, so this loses nothing.
-        weight = f"{float(subject.mass):.4f}".rstrip("0").rstrip(".") + " g/mol"
+        tenthousandths = round(subject.mass * 10_000)
+        sign, whole, part = "-" * (tenthousandths < 0), *divmod(abs(tenthousandths), 10_000)
+        weight = f"{sign}{whole}.{part:04d}".rstrip("0").rstrip(".") + " g/mol"
     except ChemError as error:
         weight = f"unknown ({error})"
     return f"{subject}\n  atoms: {atoms or 'none'}\n  charge: {subject.charge}\n  mass: {weight}"

@@ -14,7 +14,7 @@ from time import perf_counter
 from chemlean.errors import ChemError
 from chemlean.evidence import gather, note
 from chemlean.language import in_range
-from chemlean.units import Quantity, as_quantity
+from chemlean.units import Quantity, as_quantity, printed
 
 _LOOSEST = Fraction(1, 10)
 """The largest `within` there can be. A formula further off than this replaces nothing."""
@@ -168,6 +168,6 @@ def _check(result: Reduction, case: tuple[object, ...]) -> None:
     if trial.gap.most > result.within:
         raise ChemError(
             f"reduction '{result.name}' is off by {trial.gap} of the raw physics for {shown}, "
-            f"and `within` allows {float(result.within):.2g}"
+            f"and `within` allows {printed(result.within, 2)}"
         )
     result.trials.append(trial)

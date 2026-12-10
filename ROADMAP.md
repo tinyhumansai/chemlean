@@ -16,13 +16,18 @@
   each other, and a proof that H2 is bound
 - formulas held against simulations of what they replace: light in a box for E = m c^2, colliding
   molecules, orbits, pendulums, reacting molecules, electron levels, tunnelling, and the lengths and
-  swings of bonds, to a few percent when electrons dodge each other
+  swings of bonds, to a few percent when electrons dodge each other, and the angles between them
 - exact quantum amplitudes, so that facts such as "never found here" are equalities
 - what moves a result: errors that shrink when repeated and errors that do not, interference that
   fades, and the noise of heat and of counting
 - qubits, gates, and circuits; mixtures, measurements, and entanglement; and the proofs that no plan
   made in advance explains it
 - quantum states that change in time, with a proven error: leaks, lost phases, and phases from loops
+- many particles of one kind, rings of spins, light counted photon by photon, sums over every path,
+  and the real things that can be qubits, from the spin, charge, mass, and g of a particle to the
+  pulse for each gate
+- teleportation, keys that show who listened, searching and factoring with qubits, and codes that
+  mend them
 - worlds that move through time, forwards and back, by rules that add up
 - flat sheets of fluid followed cell by cell, with walls or without, and bodies that they carry
 - stars built shell by shell, white dwarfs and neutron stars up to the mass where they give in, and
