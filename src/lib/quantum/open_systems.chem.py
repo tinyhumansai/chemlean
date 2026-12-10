@@ -10,6 +10,7 @@ States are matrices, as in `mixed_states`, and 0 is the state of lower energy.
 from itertools import product as _product
 
 from chemlean import *
+from chemlean.units import middle
 
 _m = use("matrices")
 _measurement = use("measurement")
@@ -251,6 +252,17 @@ def a_phase_that_outlasts_the_energy_would_give_chances_below_zero():
         and times_fit(exact(1), exact(2))
         and _mixed.is_state(limit)
         and times_fit(exact(1), phase_time(exact(1), exact(5)))
+    )
+
+
+@theorem
+def a_single_spin_gives_the_phase_back():
+    """With one link the phase fades and returns, so there is no bell curve, and it is refused."""
+    links, round_trip = (exact(1),), middle(2 * pi)
+    return (
+        abs(_let_spins_record_the_phase(links, round_trip / 4)) < exact("1e-12")
+        and abs(_let_spins_record_the_phase(links, round_trip) - 1) < exact("1e-12")
+        and not phase_left.applies(links, round_trip)
     )
 
 

@@ -101,15 +101,15 @@ def steady(size):
     forever, and are cut off where all the rest together has a chance below 1e-30.
     """
     expected = (size * turn(0)).probability
-    most = (expected * _ROUND).most
-    if most > 100:
+    bounds = expected * _ROUND
+    if bounds.least > 100:
         raise ChemError("a steady state with over 100 quanta on average needs too many states")
     found, n = {0: exp(-expected / 2) * turn(0)}, 0
     while True:
         n += 1
         found[n] = found[n - 1] * size / sqrt(n)
         # Each further chance is below half of the one before it, from here on.
-        if n > 2 * most and found[n].probability < _NEGLIGIBLE / 2:
+        if n > 2 * bounds.most and found[n].probability < _NEGLIGIBLE / 2:
             return found
 
 
