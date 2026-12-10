@@ -24,7 +24,7 @@ def as_number(bits):
 
 def as_bits(number, count):
     """A number written in so many bits."""
-    if not 0 <= number < 2**count:
+    if number % 1 or not 0 <= number < 2**count:
         raise ChemError(f"{number} does not fit into {count} bits")
     return tuple(number >> k & 1 for k in reversed(range(count)))
 
@@ -48,6 +48,9 @@ def added_into(state, inputs, function):
 
     Doing it twice undoes it, so it never sends two outcomes to the same one.
     """
+    size = _q.count(state)
+    if inputs not in range(1, size):
+        raise ChemError(f"the function reads from 1 to {size - 1} of the {size} qubits")
     found = {}
     for bits, x in state.items():
         rest = bits[inputs:]
@@ -157,6 +160,11 @@ def phase_found(share, count):
 # Factoring (Shor).
 
 
+def _must_be_factored(number):
+    if not isinstance(number, int) or number < 3:
+        raise ChemError(f"this factors whole numbers from 3 up, not {number}")
+
+
 def rounds_found(base, number, count=4):
     """The chances for each number, when the powers of a base are looked at as a wave.
 
@@ -164,6 +172,7 @@ def rounds_found(base, number, count=4):
     first `count` qubits hold every exponent at once. After the Fourier circuit only numbers near
     multiples of 2^count / r are left.
     """
+    _must_be_factored(number)
     if _gcd(base, number) != 1:
         raise ChemError(f"{base} and {number} share a factor, so no power comes back to 1")
     size = (number - 1).bit_length()
@@ -184,6 +193,9 @@ def steps_to_repeat(base, number, found, count=4):
     taken. The powers
     themselves say whether r is right, so a wrong guess is never believed.
     """
+    _must_be_factored(number)
+    if found not in range(2**count):
+        raise ChemError(f"a result is from 0 to {2**count - 1}, not {found}")
     r = (exact(found) / 2**count).limit_denominator(number - 1).denominator
     return r if pow(base, r, number) == 1 else None
 

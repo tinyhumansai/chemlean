@@ -17,6 +17,8 @@ _one = turn(0)
 
 def copied(circuit, state):
     """Whether a circuit on two qubits turns a state and a fresh 0 into two copies of the state."""
+    if _q.count(state) != 1:
+        raise ChemError("this copies the state of one qubit")
     made = _q.run(_q.beside(state, _q.start(1)), *circuit)
     alike = _superposition.overlap(_q.beside(state, state), made)
     return alike.probability == 1
@@ -61,6 +63,8 @@ def teleported(state):
 
 def packed(first, second):
     """Two bits sent with one qubit, whose partner is there already (dense coding)."""
+    if not {first, second} <= {0, 1}:
+        raise ChemError(f"a bit is 0 or 1, unlike {first} and {second}")
     pair = _entanglement.bell_states[0, 0]
     sent = _q.run(pair, *[_q.flip(0)] * second, *[_q.sign_flip(0)] * first)
     return _q.chances(_q.run(sent, _q.controlled_not(0, 1), _q.hadamard(0)))

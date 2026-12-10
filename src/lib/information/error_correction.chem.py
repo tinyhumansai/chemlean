@@ -35,6 +35,10 @@ class Code:
             raise ChemError(
                 "the checks of a code must commute with each other and with what it keeps"
             )
+        if len(self.checks) != self.count - 1:
+            raise ChemError(f"to keep one qubit in {self.count} takes {self.count - 1} checks")
+        if not _stabilizers.are_independent(self.checks):
+            raise ChemError("one of the checks follows from the others, so it says nothing new")
         if self.flip.commutes_with(self.sign_flip):
             raise ChemError("the flip and the sign flip of what is kept must not commute")
 
@@ -86,6 +90,8 @@ surface = Code(
 
 def errors_on(count, most, letters="XYZ"):
     """Every error on at most so many of the qubits, also none at all."""
+    if not 0 <= most <= count:
+        raise ChemError(f"there are errors on from 0 to {count} qubits, not {most}")
     for many in range(most + 1):
         for places in _combinations(range(count), many):
             for kinds in _product(letters, repeat=many):
@@ -130,8 +136,14 @@ def _table_of(code, bit):
 # Three copies on the full state, where one can see what happens.
 
 
+def _must_have(state, count):
+    if _q.count(state) != count:
+        raise ChemError(f"this needs a state of {count} qubits, not {_q.count(state)}")
+
+
 def spread(state):
     """One qubit spread over three: a|0> + b|1> becomes a|000> + b|111>. It is no copy."""
+    _must_have(state, 1)
     return _q.run(_q.beside(state, _q.start(2)), _q.controlled_not(0, 1), _q.controlled_not(0, 2))
 
 
@@ -140,6 +152,7 @@ def looked_after(state):
 
     The answer has, for each result of the two, its chance and the state of the three after that.
     """
+    _must_have(state, 3)
     compare = [_q.controlled_not(a, b) for a, b in ((0, 3), (1, 3), (1, 4), (2, 4))]
     wrong = {(0, 0): None, (1, 0): 0, (1, 1): 1, (0, 1): 2}
     found = {}

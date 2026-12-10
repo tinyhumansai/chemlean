@@ -10,6 +10,8 @@ A product of Pauli matrices is written as a word, such as "XZI" or "-YY", with o
 qubit.
 """
 
+from itertools import combinations as _combinations
+
 from chemlean import *
 
 _entanglement = use("entanglement")
@@ -40,6 +42,8 @@ class Pauli:
 
     def commutes_with(self, other):
         """Whether both can be measured together. Two of them commute, or else the sign turns."""
+        if self.count != other.count:
+            raise ChemError("these are about different numbers of qubits")
         return not ((self.x & other.z).bit_count() + (self.z & other.x).bit_count()) % 2
 
     @property
@@ -94,6 +98,8 @@ def apply(table, name, *places):
 
     What was surely the result of a check P is afterwards that of G P G-dagger.
     """
+    if not table:
+        raise ChemError("a table is about at least one qubit")
     count_ = table[0].count
     if not all(0 <= place < count_ for place in places) or len(set(places)) != len(places):
         raise ChemError(f"gate '{name}' cannot act on qubits {places}, of {count_}")
@@ -102,7 +108,9 @@ def apply(table, name, *places):
         raise ChemError(f"a table can follow {known}, and not '{name}'; use `qubits` for others")
     needed = 2 if name == "controlled_not" else 1
     if len(places) != needed:
-        raise ChemError(f"gate '{name}' acts on {needed} qubits, not {len(places)}")
+        raise ChemError(
+            f"gate '{name}' acts on {needed} qubit{'s' * (needed > 1)}, not {len(places)}"
+        )
     return tuple(_CHANGES[name](check, *places) for check in table)
 
 
@@ -148,6 +156,32 @@ def run(table, *steps):
     return table
 
 
+def are_independent(checks):
+    """Whether none of these checks is the product of others, apart from its sign."""
+    left = [check.x | check.z << check.count for check in checks]
+    while left:
+        row = left.pop()
+        if not row:
+            return False
+        lowest = row & -row
+        left = [other ^ row if other & lowest else other for other in left]
+    return True
+
+
+def _must_fix_a_state(table, count):
+    """Refuse checks that are not as many as qubits, that clash, or that repeat each other."""
+    if not (
+        len(table) == count
+        and all(check.count == count and check.is_real for check in table)
+        and all(a.commutes_with(b) for a, b in _combinations(table, 2))
+        and are_independent(table)
+    ):
+        raise ChemError(
+            f"these checks do not fix a state of {count} qubits: it takes {count} that commute, "
+            "none of which follows from the others"
+        )
+
+
 def product_of(checks, wanted):
     """The product of some of these checks that has the letters of `wanted`, or None.
 
@@ -173,11 +207,10 @@ def measure(table, check):
     """Measure a product: for each result, 1 or -1, its chance and the checks that hold after it."""
     if not check.is_real:
         raise ChemError(f"{check.word} cannot be measured: its results would not be real")
+    _must_fix_a_state(table, check.count)
     against = [k for k, one in enumerate(table) if not one.commutes_with(check)]
     if not against:
         found = product_of(table, check)
-        if found is None:
-            raise ChemError("these checks do not fix a state: one is needed for each qubit")
         return {1 if found.power == check.power else -1: (exact(1), table)}
     first = table[against[0]]
     after = [one @ first if k in against else one for k, one in enumerate(table)]
@@ -216,6 +249,7 @@ def describes(table, state):
 
     With a check for each qubit, none of which follows from the others, no other state passes.
     """
+    _must_fix_a_state(table, _q.count(state))
     return all(done_to(state, check) == state for check in table)
 
 
