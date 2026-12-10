@@ -71,6 +71,11 @@ def neither_side_can_send_a_message():
     )
 
 
+# Prints:
+#
+#     best plan made in advance: 2
+#     8000 entangled pairs:    2.866
+#
 @main
 def measure_entangled_pairs():
     print(f"best plan made in advance: {max(planned(plan) for plan in plans)}")
