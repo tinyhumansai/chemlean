@@ -43,14 +43,15 @@ def spin_orbit_gap(n, angular):
     """The gap between j = l + 1/2 and j = l - 1/2, from the spin feeling its own orbit.
 
     Seen from the electron, the proton circles it and makes a magnetic field. The gap includes
-    the extra magnetism of the electron, which the Dirac equation lacks.
+    the extra magnetism of the electron, which the Dirac equation lacks. One unit is taken off,
+    because the electron's own frame turns as it goes around (Thomas).
     """
     if angular < 1:
         raise ChemError("a level with l = 0 has no orbit for the spin to feel")
     # <1 / r^3> in units of the Bohr radius, and the change in l . s between the two.
     closeness = 1 / (n**3 * angular * (angular + _half) * (angular + 1))
     links = [_angular.dot(exact(angular), _half, angular + side) for side in (_half, -_half)]
-    boost = _moments.electron_g - 1
+    boost = _moments.electron_g / _reduced - 1
     return _rest * _alpha**4 / 2 * closeness * (links[0] - links[1]) * boost * _reduced**3
 
 

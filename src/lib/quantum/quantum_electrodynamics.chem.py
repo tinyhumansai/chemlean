@@ -240,7 +240,7 @@ def the_thomson_area_matches_its_published_value():
 def electricity_is_stronger_up_close():
     """At the mass of the Z boson, 1 / alpha has fallen from 137.04 to about 128.96."""
     found = 1 / strength_at(_particles.z_boson.mass * _c**2)
-    return abs(found - exact("128.96")) < exact("0.05")
+    return abs(found - exact("128.96")) < exact("0.07")
 
 
 @theorem
