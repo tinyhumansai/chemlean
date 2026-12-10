@@ -68,8 +68,8 @@ def _wave_energy(share, field):
 
 
 def _cold_enough(size, field):
-    """The ring has from 3 to 7 spins, and the field is above a half."""
-    return isinstance(size, int) and 3 <= size <= 7 and field > _half
+    """The ring has from 3 to 7 spins, and the field is above a tenth."""
+    return isinstance(size, int) and 3 <= size <= 7 and field > 1 / 10
 
 
 def _cool_the_ring(size, field):
@@ -106,7 +106,7 @@ def _cool_the_ring(size, field):
     of=_cool_the_ring,
     when=_cold_enough,
     tried=[(5, exact(1)), (4, exact("3/5")), (6, exact(2))],
-    within=exact("0.001"),
+    within=exact("1e-6"),
 )
 def lowest_energy(size, field):
     """The least energy of a ring of spins that want to be equal, in a field across them.
