@@ -2,12 +2,14 @@ import type { ReactNode } from "react"
 import repository from "virtual:repository"
 
 import { Code } from "@/components/code"
+import { Install } from "@/components/install"
+import { Discord, GitHub } from "@/components/join"
 import { DoubleSlit } from "@/components/double-slit"
 import { Hero } from "@/components/hero"
 import { Button } from "@/components/ui/button"
 import { Workbench } from "@/components/workbench"
 import { WorldMap } from "@/components/world-map"
-import { addressOf, DISCORD, GITHUB, to } from "@/lib/site"
+import { addressOf, GITHUB, to } from "@/lib/site"
 
 const PROGRAM = `from chemlean import *
 
@@ -86,6 +88,17 @@ export default function Home() {
           Write down chemistry, physics, or quantum mechanics, and Chemlean
           checks whether it holds.
         </p>
+        <div className="mt-6">
+          <Install />
+        </div>
+        <div className="mt-5 flex flex-wrap gap-3">
+          <Discord className="hero-filled h-11 gap-2.5 px-5 text-base [&_svg:not([class*=size-])]:size-5">
+            Join the Discord
+          </Discord>
+          <GitHub className="h-11 gap-2.5 border-current/40 bg-transparent px-5 text-base text-current hover:border-current hover:bg-transparent [&_svg:not([class*=size-])]:size-5">
+            Star on GitHub
+          </GitHub>
+        </div>
       </Hero>
 
       <div className="mx-auto w-full max-w-6xl px-5 sm:px-8">
@@ -234,9 +247,9 @@ export default function Home() {
           }
         >
           <div className="flex flex-wrap gap-3 lg:pt-1">
-            <Button asChild className="h-11 px-5 text-base">
-              <a href={DISCORD}>Join the TinyHumans Discord</a>
-            </Button>
+            <Discord className="h-11 gap-2 px-5 text-base">
+              Join the Discord
+            </Discord>
             <Button asChild variant="outline" className="h-11 px-5 text-base">
               <a href={GITHUB}>Read the code on GitHub</a>
             </Button>

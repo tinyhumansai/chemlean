@@ -1,9 +1,10 @@
 import { MenuIcon, XIcon } from "lucide-react"
 import { type ReactNode, useState } from "react"
 
+import { Discord, GitHub } from "@/components/join"
 import { Logo } from "@/components/logo"
 import { Search } from "@/components/search"
-import { DISCORD, GITHUB, SECTIONS, to } from "@/lib/site"
+import { SECTIONS, to } from "@/lib/site"
 import { cn } from "@/lib/utils"
 
 const MAIN = [
@@ -17,13 +18,16 @@ const MAIN = [
 const quiet =
   "rounded-sm text-muted-foreground hover:text-foreground aria-[current=page]:font-medium aria-[current=page]:text-foreground"
 
+/** How the links to GitHub and the Discord look in the bar: only their marks. */
+const icon = {
+  variant: "ghost",
+  size: "icon-lg",
+  className: "text-muted-foreground [&_svg:not([class*=size-])]:size-5",
+} as const
+
 function Bar({ path }: { path: string }) {
   const [open, setOpen] = useState(false)
-  const links = [
-    ...MAIN,
-    { title: "Discord", href: DISCORD },
-    { title: "GitHub", href: GITHUB },
-  ].map(({ title, href }) => (
+  const links = MAIN.map(({ title, href }) => (
     <a
       key={title}
       href={href}
@@ -44,14 +48,17 @@ function Bar({ path }: { path: string }) {
           <Logo className="h-[1.6rem] text-violet" />
           Chemlean
         </a>
-        <nav aria-label="Main" className="hidden flex-1 gap-5 md:flex">
-          {links.slice(0, MAIN.length)}
-          <span className="ml-auto flex gap-5">{links.slice(MAIN.length)}</span>
+        <nav aria-label="Main" className="hidden flex-1 gap-5 lg:flex">
+          {links}
         </nav>
-        <div className="flex items-center gap-2 max-md:ml-auto">
+        <div className="flex items-center gap-2 max-lg:ml-auto">
           <Search />
+          <span className="flex max-sm:hidden">
+            <GitHub {...icon} aria-label="GitHub" />
+            <Discord {...icon} aria-label="Discord" />
+          </span>
           <button
-            className="rounded-lg border p-2 md:hidden"
+            className="rounded-lg border p-2 lg:hidden"
             aria-expanded={open}
             aria-label={open ? "Close the menu" : "Open the menu"}
             onClick={() => setOpen(!open)}
@@ -67,9 +74,13 @@ function Bar({ path }: { path: string }) {
       {open && (
         <nav
           aria-label="Main"
-          className="grid gap-3 border-t px-5 py-4 text-lg md:hidden"
+          className="grid gap-3 border-t px-5 py-4 text-lg lg:hidden"
         >
           {links}
+          <span className="-ml-2 flex sm:hidden">
+            <GitHub {...icon} aria-label="GitHub" />
+            <Discord {...icon} aria-label="Discord" />
+          </span>
         </nav>
       )}
     </header>

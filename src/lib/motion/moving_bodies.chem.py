@@ -81,20 +81,28 @@ def pushes(push, *names):
     return pushes_in_pairs
 
 
-def drags(strength):
-    """A rule by which still air or water holds bodies back. `strength` is force per speed.
+def drags(strength, stream=None):
+    """A rule by which air or water holds bodies back. `strength` is force per speed.
 
-    For a small ball that creeps, it is 6 pi times the viscosity and the radius (Stokes).
+    For a small ball that creeps, it is 6 pi times the viscosity and the radius (Stokes). What
+    surrounds the bodies is still, unless `stream(world, place)` gives its velocity at a place.
     """
 
     @rule
     def drag_slows(world_):
-        """A slow body is held back by a force that grows with its speed.
+        """A slow body is held back by a force that grows with its speed through what is around it.
 
         The motion turns into heat and cannot be followed back.
         """
+
+        def through(one):
+            if stream is None:
+                return one.velocity
+            around = stream(world_, one.place)
+            return [v - w for v, w in zip(one.velocity, around, strict=True)]
+
         return {
-            name: {"velocity": [-strength * v / one.mass for v in one.velocity]}
+            name: {"velocity": [-strength * v / one.mass for v in through(one)]}
             for name, one in _all(world_).items()
         }
 
@@ -252,3 +260,16 @@ def what_drag_has_slowed_cannot_be_followed_back():
     except ChemError:
         return True
     return False
+
+
+@theorem
+def a_stream_takes_a_body_along():
+    """In wind, drag ends at the speed of the wind and not at rest."""
+    wind = quantity("3 m/s")
+    blown = (
+        world(quantity("5 ms"))
+        .add("leaf", body(quantity("1 g"), (0 * _metre,), (_rest,)))
+        .let(moves, drags(quantity("10 g/s"), lambda world_, place: (wind,)))
+    )
+    speed = blown.after(_second).leaf.velocity[0]
+    return abs(speed / wind - (1 - exp(-10))) < exact("1e-9")
