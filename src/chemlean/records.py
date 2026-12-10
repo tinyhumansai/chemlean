@@ -13,7 +13,9 @@ It never says that something is new. It says who was asked, and when.
 
 import json
 import sys
+from collections import Counter
 from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
@@ -29,6 +31,38 @@ _NOTES = {
     "confirmed": ("by", "how"),
 }
 """What can be said about a claim that holds, and what must be told with it."""
+
+_frozen = False
+_written: Counter[str] = Counter()
+_opened: list[list["Record"]] = []
+
+
+@contextmanager
+def frozen() -> Iterator[None]:
+    """Refuse to change any record inside the `with` block, so that each must be complete."""
+    global _frozen
+    before, _frozen = _frozen, True
+    try:
+        yield
+    finally:
+        _frozen = before
+
+
+@contextmanager
+def opened() -> Iterator[list["Record"]]:
+    """Collect the records that are opened inside the `with` block, wherever they are kept."""
+    _opened.append([])
+    try:
+        yield _opened[-1]
+    finally:
+        _opened.pop()
+
+
+def take_written() -> Counter[str]:
+    """How many entries were added to each record since this was last asked."""
+    found = _written.copy()
+    _written.clear()
+    return found
 
 
 @dataclass(frozen=True)
@@ -77,22 +111,30 @@ class Entry:
 
 
 class Record:
-    """What was tried for one question, kept in a file."""
+    """What was tried for one question, kept in a file, or only in memory without one."""
 
-    def __init__(self, question: Question, path: Path, line: int = 1) -> None:
+    def __init__(self, question: Question, path: Path | None, line: int = 1) -> None:
         """Read the file, if there is one, and judge every claim in it again."""
         self.question, self.path, self.line = question, path, line
+        self.name = path.name if path else f"of '{question.name}'"
         self._entries: dict[Claim, Entry] = {}
-        text = _read_text(path)
+        text = _read_text(path) if path else ""
         self._ends_well = not text or text.endswith("\n")
         said: dict[Claim, tuple[str | None, str | None]] = {}
         notes: dict[Claim, list[Note]] = {}
-        for number, written in enumerate(text.split("\n"), 1):
+        lines = text.split("\n")
+        for number, written in enumerate(lines, 1):
             if written.strip():
                 try:
                     claim, told = self._understand(written)
                 except ChemError as error:
-                    raise ChemError(f"{path}:{number}: {error}") from error
+                    repair = "correct this line or take it out"
+                    if number == len(lines):  # Every entry ends its line, and this has no end.
+                        repair = (
+                            "it may have been cut off while it was written; take it out and run "
+                            "the search again"
+                        )
+                    raise ChemError(f"{path}:{number}: {error}; {repair}") from error
                 said.setdefault(claim, (None, None))
                 if isinstance(told, Note):
                     notes.setdefault(claim, []).append(told)
@@ -192,6 +234,13 @@ class Record:
 
     def _write(self, entry: dict[str, str]) -> None:
         line = json.dumps({"question": self.question.name, **entry}, ensure_ascii=False) + "\n"
+        if self.path is None:
+            return
+        if _frozen:
+            raise ChemError(
+                f"the record {self.name} would change, as it does not have this: {line.strip()}; "
+                "run the program without --frozen, and keep the file that it writes"
+            )
         try:
             # One write at the end of the file, so that lines of two programs do not mix.
             with self.path.open("a", encoding="utf-8", newline="\n") as file:
@@ -199,10 +248,14 @@ class Record:
         except OSError as error:
             raise ChemError(f"cannot write the record {self.path}: {error}") from error
         self._ends_well = True
+        _written[self.name] += 1
 
 
 def record(question: Question, name: str) -> Record:
     """Open the record of a question: a file beside the program, which is made when needed.
+
+    A program that is not in a file itself has nothing to keep one beside, so its record is only in
+    memory.
 
     tried = record(sums, "sums.jsonl")
     tried.try_claim("sum <= count**2")
@@ -213,9 +266,12 @@ def record(question: Question, name: str) -> Record:
         raise ChemError("a record belongs to a question, so give it what `@question` made")
     if not name.endswith(".jsonl") or Path(name).name != name:
         raise ChemError(f"a record is a file beside the program, such as 'tried.jsonl': {name!r}")
-    program = caller.f_globals.get("__file__")
-    folder = Path(program).resolve().parent if program else Path()
-    return Record(question, folder / name, caller.f_lineno)
+    program = Path(caller.f_globals.get("__file__") or "")
+    path = program.resolve().parent / name if program.is_file() else None
+    found = Record(question, path, caller.f_lineno)
+    if _opened:
+        _opened[-1].append(found)
+    return found
 
 
 def _read_text(path: Path) -> str:

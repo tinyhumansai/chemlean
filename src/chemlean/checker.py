@@ -16,7 +16,7 @@ from chemlean.evidence import Evidence, gather
 from chemlean.exactness import FUNCTIONS, without_floats
 from chemlean.language import Law, Main, Theorem
 from chemlean.questions import Question
-from chemlean.records import Record
+from chemlean.records import Record, opened
 from chemlean.reductions import Reduction
 
 SUFFIX = ".chem.py"
@@ -106,21 +106,25 @@ def check(source: str, filename: str = "<chem>") -> Result:
         return result
 
     namespace = result.names = {"__name__": "__main__", "__file__": filename, **FUNCTIONS}
-    for statement in tree.body:
-        try:
-            if isinstance(statement, ast.Assert):
-                result.assertions.append(_check_assertion(statement, source, filename, namespace))
-            else:
-                code = compile(ast.Module([statement], type_ignores=[]), filename, "exec")
-                exec(code, namespace)
-                if statement is start and isinstance(found := namespace[start.name], Main):
-                    result.main = found
-        except TheoremError as error:
-            result.problems.append(Problem(statement.lineno, str(error)))
-        except Exception as error:
-            result.problems.append(_problem(error, filename))
-            # Later statements may need what this one failed to define, so more errors mislead.
-            break
+    with opened() as records:
+        for statement in tree.body:
+            try:
+                if isinstance(statement, ast.Assert):
+                    result.assertions.append(
+                        _check_assertion(statement, source, filename, namespace)
+                    )
+                else:
+                    code = compile(ast.Module([statement], type_ignores=[]), filename, "exec")
+                    exec(code, namespace)
+                    if statement is start and isinstance(found := namespace[start.name], Main):
+                        result.main = found
+            except TheoremError as error:
+                result.problems.append(Problem(statement.lineno, str(error)))
+            except Exception as error:
+                result.problems.append(_problem(error, filename))
+                # Later statements may need what this one failed to define, so more errors mislead.
+                break
+    result.records = records
     result.theorems = [value for value in namespace.values() if isinstance(value, Theorem)]
     result.laws = [value for value in namespace.values() if isinstance(value, Law)]
     result.questions = [
@@ -128,21 +132,7 @@ def check(source: str, filename: str = "<chem>") -> Result:
         for value in namespace.values()
         if isinstance(value, Question) and value.made_in == filename
     ]
-    result.records = [
-        value
-        for value in namespace.values()
-        if isinstance(value, Record) and value.question in result.questions
-    ]
-    # Asked last, because trying a claim again corrects what its record says of it.
-    for kept in result.records:
-        result.problems += [
-            Problem(
-                kept.line,
-                f"the record {kept.path.name} is wrong: {problem}; "
-                "take out that line, or try the claim again",
-            )
-            for problem in kept.problems
-        ]
+    result.problems += _wrong(records)
     # Programs give the reductions of others names of their own, and those were tried there.
     result.reductions = [
         value
@@ -155,15 +145,31 @@ def check(source: str, filename: str = "<chem>") -> Result:
 def run(result: Result) -> list[Problem]:
     """Start a checked program from its `@main`, if it has one, and return what went wrong.
 
-    The result stays as it was, so other programs can still use this one if its `@main` fails.
+    The result only learns which records were opened. It has no new problems, so other programs can
+    still use this one if its `@main` fails.
     """
     if result.main is None or not result.ok:
         return []
-    try:
-        result.main.start()
-    except Exception as error:
-        return [_problem(error, result.names["__file__"])]
-    return []
+    with opened() as records:
+        try:
+            result.main.start()
+        except Exception as error:
+            return [_problem(error, result.names["__file__"])]
+    result.records += records
+    return _wrong(records)
+
+
+def _wrong(records: list[Record]) -> list[Problem]:
+    """What records still say that does not hold up, after the program could try it again."""
+    return [
+        Problem(
+            kept.line,
+            f"the record {kept.name} is wrong: {problem}; "
+            "take out that line, or try the claim again",
+        )
+        for kept in records
+        for problem in kept.problems
+    ]
 
 
 def _find_main(tree: ast.Module) -> tuple[ast.FunctionDef | None, list[Problem]]:

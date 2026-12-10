@@ -308,11 +308,13 @@ def test_each_example_starts_from_its_main_and_shows_what_it_prints(
     The `# Prints:` comment above `@main` is the real output, so a reader need not run it. Some
     examples take seconds, so each runs only once for all of this.
     """
-    result = check_file(path)
+    with frozen():
+        result = check_file(path)
     assert result.problems == []
     assert result.main is not None
     assert capsys.readouterr().out == ""
-    assert run(result) == []
+    with frozen():  # A record beside an example must already say all that the example finds.
+        assert run(result) == []
     printed = capsys.readouterr().out
     assert printed
     # The comment cannot keep spaces at the end of a line, so neither side compares them.
