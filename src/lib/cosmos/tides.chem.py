@@ -273,7 +273,7 @@ def _bisect(distance, pull_a, pull_b, point):
 
 
 def _small_second_mass(distance, pull_a, pull_b, point):
-    """The distance is above zero, and the second body weighs under a ten-thousandth of the first."""
+    """The distance is above zero, and the second weighs under a ten-thousandth of the first."""
     return point in (L1, L2) and distance > 0 * _m and pull_b > 0 * _u and pull_a > 10000 * pull_b
 
 
@@ -338,7 +338,7 @@ def point_of_rest(net, pull, distance):
     return all(abs(part) < pull / distance**2 * exact("1e-9") for part in net)
 
 
-def _wandering_near_l4(pull_a, pull_b, turns):
+def _wandering_near_l4(pull_a, pull_b, turns, per_turn=120):
     """Set a speck 0.1% off L4, moving with the frame, and follow it for some turns.
 
     Two bodies circle each other and the speck is a third, a trillionth of the second one's mass.
@@ -353,9 +353,9 @@ def _wandering_near_l4(pull_a, pull_b, turns):
         for m, (a, b) in zip((pull_a, pull_b), circle, strict=True)
     ]
     bodies.append(_bodies.body(pull_b / 10**12, (x + size / 1000, y), (-rate * y, rate * x)))
-    path = _bodies.follow(bodies, _bodies.gravity(1), 2 * pi / rate / 120)
+    path = _bodies.follow(bodies, _bodies.gravity(1), 2 * pi / rate / per_turn)
     worst = exact(0)
-    for _ in range(turns * 120):
+    for _ in range(turns * per_turn):
         one, two, speck = next(path)
         for other in (one, two):
             apart = sqrt(sum((a - b) ** 2 for a, b in zip(speck.place, other.place, strict=True)))
