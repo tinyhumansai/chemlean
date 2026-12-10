@@ -93,7 +93,7 @@ def _ordered(table, old, new):
 @_cache
 def _everywhere(bit, width):
     """This bit in every slot."""
-    return sum(1 << _SLOT * k + bit for k in range(width))
+    return int.from_bytes((1 << bit).to_bytes(_SLOT // 8, "little") * width, "little")
 
 
 def _packed(rows, width):
