@@ -396,7 +396,8 @@ def a_true_curve_is_near():
 def the_start_is_inside():
     """The start, h = 0 and h' = 1/2, is inside that curve, with over 1/20 to spare."""
     return a_curve_nearly_closes() and sorry(
-        "K goes round (0, 1/2) once and stays over 1/20 from it (we measured 0.068), by bounds on short arcs"
+        "K goes round (0, 1/2) once and stays over 1/20 from it, by bounds on K over short arcs"
+        " (we measured 0.068)"
     )
 
 
