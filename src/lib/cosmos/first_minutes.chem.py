@@ -415,8 +415,8 @@ def balance_of_neutrons_and_protons(ratio, temperature, families):
 
     Q is the mass difference of the neutron and proton. Approximate: to 3% where the weak rate
     is 20 times the expansion, and worse closer to freeze-out, as the ratio then lags behind.
-    The steps in time deviate by 2.4% to 2.6% at the edge of the range for 2, 3, 4, and 10
-    families, and by 1.3% at 3 MeV. The 3% is set above the first of these, not above a theory.
+    The steps in time deviate by 2.3% to 2.6% at the edge of the range for 2, 3, 4, and 10
+    families, and by 1.3% to 1.4% at 3 MeV. The 3% is set above the first of these, not above a theory.
     """
     expected = exp(-mass_difference / temperature)
     return abs(ratio - expected) < expected * 3 / 100
@@ -675,7 +675,7 @@ def the_photon_count_above_the_threshold_is_the_tail_of_the_blackbody_curve():
 
     One baryon per photon is used, so that the bound of the measured ratio, which would be in both
     sides, does not swamp the comparison of the two sums. The 1e-4 is the gap that the 400 steps
-    leave, 1.6e-7 here, with room for the second digit.
+    leave, which is about 4e-7 here (400 and 800 steps differ by that), with room.
     """
     ratio = exact(1)
     temperature = quantity("0.1 MeV")
