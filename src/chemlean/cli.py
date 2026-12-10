@@ -3,12 +3,12 @@
 import argparse
 import sys
 from collections.abc import Sequence
-from decimal import ROUND_CEILING, Context, Decimal
 from pathlib import Path
 
 from chemlean.checker import SUFFIX, Result, run
 from chemlean.library import check_once, forget
 from chemlean.reductions import Reduction
+from chemlean.units import printed
 
 
 def main(arguments: Sequence[str] | None = None) -> int:
@@ -60,11 +60,10 @@ def _compared(reduction: Reduction) -> str:
     """How far a formula was from the raw physics at worst, and how much work it saves."""
     worst = max(trial.gap.most for trial in reduction.trials)
     # Round up, so that "at most" stays true.
-    up = Context(prec=2, rounding=ROUND_CEILING)
-    shown = float(up.divide(Decimal(worst.numerator), Decimal(worst.denominator)))
+    shown = printed(worst, 2, up=True)
     return (
         f"reduction '{reduction.name}': {len(reduction.trials)} cases tried, off by at most "
-        f"{shown:.2g}, about {float(f'{reduction.speedup:.1g}'):,.0f} times faster"
+        f"{shown}, about {float(f'{reduction.speedup:.1g}'):,.0f} times faster"
     )
 
 
