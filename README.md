@@ -310,7 +310,7 @@ heavy = nuclei.waves((H, 2), (H, 2))  # heavy hydrogen, or deuterium
 assert abs(heavy / light - exact("0.7079")) < exact("0.001")
 ```
 
-Each bond alone comes out too stiff, unless the electrons dodge. Then OH swings within 4%.
+Each bond alone comes out too stiff, unless the electrons dodge. Then OH swings within 4% of what is measured.
 
 Molecules find their shape as well. Put the nuclei of ammonia down at uneven places, and their
 electrons push them into a low pyramid. Chemists get nearly the same angle by counting: groups of
@@ -344,9 +344,8 @@ links = [(a, (a + 1) % 10) for a in range(10)] + [(0, 5)]  # two rings that shar
 assert flat.one_high_level_takes_three_links(10, links)
 ```
 
-We did not find them elsewhere, which does not show that they are new.
-[The story](https://github.com/tinyhumansai/chemlean/blob/main/docs/research/flat-molecules/README.md)
-has the proofs, what is still open, and how the search fooled us.
+They may not be new. [The story](https://github.com/tinyhumansai/chemlean/blob/main/docs/research/flat-molecules/README.md)
+says where we looked, what is still open, and how the search fooled us.
 
 ### Stars and black holes
 
