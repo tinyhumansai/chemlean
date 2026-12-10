@@ -14,7 +14,7 @@ Matter in bulk: gases, fluids, solids, phases, thermodynamics, statistical mecha
 | [`phases`](phases.chem.py) | Solids, liquids, and gases, and the heat to change between them: Clausius-Clapeyron and latent heat. |
 | [`solids`](solids.chem.py) | Crystals and how solids stretch, warm up, and diffract: Bragg, Hooke, and Dulong-Petit. |
 | [`statistical_mechanics`](statistical_mechanics.chem.py) | Many particles in thermal equilibrium: the Boltzmann distribution and the Stefan-Boltzmann law. |
-| [`superconductivity`](superconductivity.chem.py) | Metals that carry current without loss: the energy gap, flux quanta, and one ratio for all metals. |
+| [`superconductivity`](superconductivity.chem.py) | Metals that carry current without loss: the energy gap, flux quanta, and one ratio for all metals, to 5%, when the attraction is weak (lead and mercury are left out). |
 | [`surfaces`](surfaces.chem.py) | A surface costs tension times area of energy, which sets the pressure in a drop, the climb in a thin tube, the break-up of a jet, and the vapour over a small drop. |
 | [`thermodynamics`](thermodynamics.chem.py) | Energy, entropy, and direction: the first and second laws, spontaneity, and the Carnot limit. |
 | [`viscous_flow`](viscous_flow.chem.py) | Flow with friction: the Navier-Stokes equations checked at points, and Stokes drag. |

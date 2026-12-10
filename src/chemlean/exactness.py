@@ -96,7 +96,7 @@ class _Exact(ast.NodeTransformer):
         return _call(name, [node.left, node.right], node) if name else node
 
     def visit_AugAssign(self, node: ast.AugAssign) -> ast.stmt:
-        """Turn `x /= y` and `x **= y` into `x = x / y` as exact calls.
+        """Turn `x /= y` into `x = __divide__(x, y)` and `x **= y` into `x = __power__(x, y)`.
 
         Raises `SyntaxError` if the target is not a plain name, since it would be evaluated twice.
         """
