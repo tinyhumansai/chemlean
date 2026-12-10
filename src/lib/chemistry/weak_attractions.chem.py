@@ -4,8 +4,9 @@ Two dipoles that turn with the heat, a dipole and an atom it bends, and two atom
 sway together all pull with an energy that falls as 1/r^6. This program writes each
 formula and holds it against what it replaces: charges added up one by one, dipoles turned in every
 direction, and two coupled oscillators. It compares argon's pair with the Lennard-Jones shape and
-with the van der Waals constants of `gases`, and shows that water boils far later than the weak
-pulls alone allow.
+with the van der Waals constants of `gases`, and shows that a crude scaling of the weak pulls
+leaves water boiling about 100 K later than it does, a gap that hydrogen bonds are thought to fill
+(they are not computed here).
 """
 
 from chemlean import *
@@ -120,7 +121,7 @@ def _warm(p1, p2, temperature, r):
         (2 * _debye, 2 * _debye, quantity("300 K"), quantity("0.8 nm")),
         (_debye, 3 * _debye, quantity("150 K"), quantity("1 nm")),
     ],
-    within=exact("0.05"),
+    within=exact("0.025"),
 )
 def keesom(p1, p2, temperature, r):
     """Dipoles that turn freely with the heat attract with energy -2 (k p1 p2)^2 / 3 kT r^6.
@@ -289,26 +290,30 @@ _boil = {
     "hydrogen telluride": measured("270.9(10) K", "Wikipedia, hydrogen telluride, 270.9 K"),
 }
 # Ionization energy: NIST WebBook. Polarizability volume: NIST CCCBDB list of experimental
-# polarizabilities. Dipole moment: NIST CCCBDB list of experimental dipole moments.
+# polarizabilities. Dipole moment: NIST CCCBDB list of experimental dipole moments, which gives no
+# uncertainty, so one unit in the last digit is taken (the bound is three of them).
 _water = thing(
     "water",
     ionization=measured("12.621(2) eV", "NIST WebBook, water, IE evaluated"),
     volume=measured("1.501(1)e-30 m^3", "NIST CCCBDB, water, 1997Oln/Can"),
-    dipole=measured("1.857(3)", "NIST CCCBDB, water, 1991Sho/Ebe") * _debye,
+    dipole=measured("1.857(1)", "NIST CCCBDB, water, 1991Sho/Ebe") * _debye,
 )
 _sulfide = thing(
     "hydrogen sulfide",
     ionization=measured("10.457(12) eV", "NIST WebBook, hydrogen sulfide, IE evaluated"),
     volume=measured("3.631(1)e-30 m^3", "NIST CCCBDB, hydrogen sulfide, 1997Oln/Can"),
-    dipole=measured("0.977(3)", "NIST CCCBDB, hydrogen sulfide, 1984Vis/Dyk") * _debye,
+    dipole=measured("0.977(1)", "NIST CCCBDB, hydrogen sulfide, 1984Vis/Dyk") * _debye,
 )
 
 
 def weak_pull(molecule_, temperature):
-    """The constant of -C / r^6 for two alike molecules: London's plus Keesom's."""
-    return london_c6(
-        molecule_.ionization, molecule_.ionization, molecule_.volume, molecule_.volume
-    ) + keesom_c6(molecule_.dipole, molecule_.dipole, temperature)
+    """The constant of -C / r^6 for two alike molecules: London's, Keesom's, and Debye's, which
+    is twice k a' p^2 since each molecule bends the other."""
+    return (
+        london_c6(molecule_.ionization, molecule_.ionization, molecule_.volume, molecule_.volume)
+        + keesom_c6(molecule_.dipole, molecule_.dipole, temperature)
+        + 2 * _k * molecule_.volume * molecule_.dipole**2
+    )
 
 
 @theorem
@@ -460,12 +465,15 @@ def the_pair_pull_gives_argons_van_der_waals_a_about_a_third_too_big():
 
 
 @theorem
-def water_boils_far_later_than_its_weak_pull_alone_would_let_it():
-    """At 300 K water's pull -C / r^6 is only 25% above that of hydrogen sulfide, whose boiling
-    point is 212.87 K. If the boiling point followed the pull at equal spacing, water would boil
-    near 266 K. It boils at 373.17 K, over 80 K later (107 K): the rest is hydrogen bonding.
+def at_equal_spacing_water_pulls_only_a_quarter_harder_than_hydrogen_sulfide():
+    """At 300 K, with London's, Keesom's, and Debye's parts, water's pull -C / r^6 is 25% above
+    that of hydrogen sulfide, whose boiling point is 212.87 K. If the boiling point followed the
+    pull, water would boil near 266 K. It boils at 373.17 K, 107 K later.
 
-    The scaling is a crude assumption, not a law.
+    This is a crude comparison, not a law, and it does not show that hydrogen bonds are the
+    reason. It holds the spacing equal, but a water molecule is smaller than one of hydrogen
+    sulfide, so at contact its pull would be larger. It shows only that water is not much more
+    polar or polarizable per molecule than its neighbour.
     """
     ratio = weak_pull(_water, _room) / weak_pull(_sulfide, _room)
     guess = ratio * _boil["hydrogen sulfide"]
@@ -477,7 +485,8 @@ def the_heavier_hydrides_boil_later_as_their_polarizability_grows():
     """H2S, H2Se, H2Te: London's pull grows with size, and so does the boiling point.
 
     Water breaks the trend: from H2S and H2Se, a straight line in polarizability volume gives
-    about 177 K at water's 1.501, and water boils almost 200 K above it.
+    about 177 K at water's 1.501, and water boils almost 200 K above it. A line through two points
+    is crude, and polarizability stands for size here; the usual reading is hydrogen bonding.
     """
     s, se = _boil["hydrogen sulfide"], _boil["hydrogen selenide"]
     te = _boil["hydrogen telluride"]

@@ -16,6 +16,7 @@ _kinetics = use("kinetics")
 _statistical = use("statistical_mechanics")
 _diffusion = use("diffusion")
 _isotopes = use("isotopes")
+_simulation = use("simulation")
 
 _STANDARD = quantity("1 mol/L")
 
@@ -106,14 +107,14 @@ def hydrogen_iodide_crosses_its_barrier_as_eyring_says():
     comes from the ends), and interval arithmetic cannot know that: it gives the gap as 16% plus
     or minus 19. So the gaps are taken from the middle of each bound, as a size and not a proof.
     """
-    enthalpy, entropy = middle(_enthalpy), middle(_entropy)
+    enthalpy, entropy = _simulation.middle(_enthalpy), _simulation.middle(_entropy)
 
     def gap(t):
         barrier = barrier_energy(enthalpy, entropy, t)
-        return eyring_constant(barrier, t, 2) / middle(_iodide[t]) - 1
+        return eyring_constant(barrier, t, 2) / _simulation.middle(_iodide[t]) - 1
 
     return all(
-        eyring(middle(_iodide[t]), enthalpy, entropy, t, 2)
+        eyring(_simulation.middle(_iodide[t]), enthalpy, entropy, t, 2)
         and exact("0.05") < gap(t) < exact("0.25")
         for t in _iodide
         if _cold < t < _hot
@@ -126,8 +127,20 @@ def a_rate_ten_times_too_fast_is_refused_and_a_low_barrier_is_outside_the_range(
     t, low = quantity("645 K"), quantity("2 kJ/mol")
     nothing = quantity("0 J/mol/K")
     return (
-        not eyring(10 * middle(_iodide[t]), middle(_enthalpy), middle(_entropy), t, 2)
-        and not eyring(2 * middle(_iodide[t]), middle(_enthalpy), middle(_entropy), t, 2)
+        not eyring(
+            10 * _simulation.middle(_iodide[t]),
+            _simulation.middle(_enthalpy),
+            _simulation.middle(_entropy),
+            t,
+            2,
+        )
+        and not eyring(
+            2 * _simulation.middle(_iodide[t]),
+            _simulation.middle(_enthalpy),
+            _simulation.middle(_entropy),
+            t,
+            2,
+        )
         and not eyring.applies(quantity("1e12 s^-1"), low, nothing, quantity("300 K"), 1)
         and eyring.applies(_iodide[t], _enthalpy, _entropy, t, 2)
     )
