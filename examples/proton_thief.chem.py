@@ -8,7 +8,8 @@ Only two things about the molecules go in: which atom is joined to which, and th
 atoms, which set the lengths of the bonds. No angle, length, or energy of these molecules does.
 
 The energies are for nuclei that stand still in empty space. Real ones swing even when cold, which
-takes back some of the energy. Electrons also feel each other only on average here. So trust the order more than the numbers, and neither for molecules in water.
+takes back some of the energy. Electrons also feel each other only on average here. So trust the
+order more than the numbers, and neither for molecules in water.
 """
 
 from functools import cache
@@ -20,8 +21,8 @@ orbitals = use("molecular_orbitals")
 per_mole = use("constants").avogadro * orbitals.hartree
 
 
-# The usual lengths of bonds in picometres: sums of the sizes of atoms, from Pyykko and Atsumi, Chem.
-# Eur. J. 15, 186 (2009), and Pyykko, Riedel, and Patzschke, ibid. 11, 3511 (2005).
+# The usual lengths of bonds in picometres: sums of the sizes of atoms, from Pyykko and Atsumi,
+# Chem. Eur. J. 15, 186 (2009), and Pyykko, Riedel, and Patzschke, ibid. 11, 3511 (2005).
 _LENGTHS = {(C, H): 75 + 32, (N, H): 71 + 32, (O, H): 63 + 32, (C, N): 60 + 54}
 
 
