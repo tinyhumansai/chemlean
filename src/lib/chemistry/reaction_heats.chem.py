@@ -125,7 +125,7 @@ def still(species, dodging=True):
 
     Without `dodging`, electrons feel each other only on average. That is much faster. With so few
     orbitals it even lands closer in three of the five reactions above, but only because its errors
-    happen to cancel: with more orbitals it does not get better, and dodging does.
+    happen to cancel. With the many orbitals of the other program it is still up to 28 off.
     """
     if not dodging:
         return _solved(species).energy

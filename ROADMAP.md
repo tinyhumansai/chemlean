@@ -26,6 +26,7 @@
 - twelve experiments as programs, starting with the double slit
 - molecules drawn with bonds, charges, isotopes, and handedness, and compared as graphs; SMILES
   read and written, and InChI read
+- heats of a few reactions worked out from electrons, 15 to 51 kJ/mol off with the orbitals so far
 - molecular shapes and bond energies; states of matter; rates and equilibria
 
 ## Next
@@ -33,6 +34,7 @@
 - positions of the atoms in a drawn molecule, with exact coordinates
 - phases such as `(aq)` as part of a species, and hydrates
 - simulations over time that use reaction rates
+- f functions and more orbitals, so that heats of reactions from electrons come within 10 kJ/mol
 - more experiments, each named on the map first
 - raw physics for more laws on the map, so that fewer are taken as given
 - what the map lists as still missing, such as density functional theory for still
