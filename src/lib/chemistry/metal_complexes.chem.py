@@ -143,6 +143,8 @@ def _inside(geometry, ligand_charge, distance, r2, r4):
         ("octahedral", 2, quantity("0.25 nm"), quantity("8e-21 m^2"), quantity("1e-40 m^4")),
         ("tetrahedral", 1, quantity("0.23 nm"), quantity("5e-21 m^2"), quantity("4e-41 m^4")),
         ("tetrahedral", 3, quantity("0.2 nm"), quantity("2e-21 m^2"), quantity("2e-41 m^4")),
+        ("octahedral", 1, quantity("0.2 nm"), quantity("2e-20 m^2"), quantity("1.59e-39 m^4")),
+        ("tetrahedral", 2, quantity("0.2 nm"), quantity("2e-20 m^2"), quantity("1.59e-39 m^4")),
     ],
     within=exact("1e-6"),  # both sides use the permittivity, good to 1.5e-7
 )
@@ -286,7 +288,9 @@ def count_electrons(metal, ligands, charge=0, metal_bonds=0):
     """The electrons around a first-row metal: its own, the ligands', and one per metal bond."""
     for name in ligands:
         if name not in _GIVES:
-            raise ChemError(f"no electron count for the ligand {name}: use one of {', '.join(_GIVES)}")
+            raise ChemError(
+                f"no electron count for the ligand {name}: use one of {', '.join(_GIVES)}"
+            )
     if metal_bonds < 0:
         raise ChemError(f"metal_bonds cannot be below zero: it is {metal_bonds}")
     own = _shells.configuration(metal)
@@ -345,6 +349,29 @@ _HYDRATION = {
 }  # fmt: skip
 _ATOMS = {"Ca": Ca, "V": V, "Cr": Cr, "Mn": Mn, "Fe": Fe, "Co": Co, "Ni": Ni, "Zn": Zn}
 _per_mole = _constants.planck * _constants.speed_of_light * _constants.avogadro
+
+
+@theorem
+def counts_and_sizes_that_make_no_sense_are_refused():
+    """Eleven d electrons, a negative distance, or an unknown ligand were a lookup or a number."""
+    nanometre = quantity("0.2 nm")
+    r2, r4 = quantity("5e-21 m^2"), quantity("4e-41 m^4")
+    gap, pairing = quantity("20000 m^-1"), quantity("15000 m^-1")
+    refused = 0
+    for ask in (
+        lambda: ground_filling("octahedral", 11, gap, pairing),
+        lambda: ground_filling("octahedral", -1, gap, pairing),
+        lambda: ground_filling("octahedral", 5, -gap, pairing),
+        lambda: field_splitting.formula("octahedral", 1, -nanometre, r2, r4),
+        lambda: field_splitting.formula("cubic", 1, nanometre, r2, r4),
+        lambda: count_electrons(Fe, ["CO", "NH3"]),
+        lambda: spin_only_moment(0) and _unpaired(3, 7),
+    ):
+        try:
+            ask()
+        except ChemError:
+            refused += 1
+    return refused == 7
 
 
 @theorem
