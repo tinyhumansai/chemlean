@@ -161,24 +161,24 @@ def _search(a: Graph, b: Graph, mode: int) -> tuple[int, ...] | None:
     _split_twins(graphs, colours)
     tries = [20_000 // len(a.atoms) + 100]
 
-    def solve(left: Colours, right: Colours) -> tuple[int, ...] | None:
-        pair = [left, right]
-        if not _refine(graphs, pair, mode):
+    def solve(
+        left: Colours, right: Colours, changed: Sequence[Iterable[int]] | None = None
+    ) -> tuple[int, ...] | None:
+        if not _refine(graphs, [left, right], mode, changed):
             return None
-        left, right = pair
         cell = _widest_choice(a, left, mode)
         if not cell:
             partner = {colour: j for j, colour in enumerate(right)}
             found = tuple(partner[colour] for colour in left)
             return found if holds(a, b, found, mode) else None
-        first, colour, new = cell[0], left[cell[0]], len(left)
+        first, colour, new = cell[0], left[cell[0]], max(left) + 1
         for j in (j for j, c in enumerate(right) if c == colour):
             if not tries[0]:
                 raise ChemError("these molecules are too symmetric to compare")
             tries[0] -= 1
             picked_left, picked_right = left.copy(), right.copy()
             picked_left[first] = picked_right[j] = new
-            done = solve(picked_left, picked_right)
+            done = solve(picked_left, picked_right, [(first,), (j,)])
             if done is not None:
                 return done
         return None
@@ -195,35 +195,70 @@ def _start(graph: Graph, mode: int) -> Colours:
     ]
 
 
-def _refine(graphs: Sequence[Graph], colours: list[Colours], mode: int) -> bool:
+def _refine(
+    graphs: Sequence[Graph],
+    colours: list[Colours],
+    mode: int,
+    changed: Sequence[Iterable[int]] | None = None,
+) -> bool:
     """Split colours by those of the neighbours until nothing changes, in place.
 
-    Returns whether the graphs still have as many atoms of each colour as each other.
+    Returns whether the graphs still have as many atoms of each colour as each other. Only the
+    atoms beside a `changed` one can look different, so the rest are not looked at again. Which
+    ones those are depends on how atoms are joined and not on how they are listed, so atoms that
+    could be paired are always treated alike.
     """
-    count = 0
-    while True:
-        looks = [
-            [
-                (own[i], sorted(own[j] for j in joined), _hand(graph, own, i, mode))
-                for i, joined in enumerate(graph.neighbours)
-            ]
-            for graph, own in zip(graphs, colours, strict=True)
-        ]
-        # The old colour comes first, so colours keep their order as they split.
-        ranks = {look: n for n, look in enumerate(sorted({_key(x) for own in looks for x in own}))}
-        colours[:] = [[ranks[_key(x)] for x in own] for own in looks]
-        if any(sorted(own) != sorted(colours[0]) for own in colours[1:]):
-            return False
-        if len(ranks) == count:
-            return True
-        count = len(ranks)
+    cells: dict[int, list[set[int]]] = {}
+    for n, own in enumerate(colours):
+        for i, colour in enumerate(own):
+            cells.setdefault(colour, [set() for _ in graphs])[n].add(i)
+    if any(len(members) != len(cell[0]) for cell in cells.values() for members in cell):
+        return False
+    fresh = max(cells, default=0) + 1
+    if changed is None:
+        stale = [set(range(len(graph.atoms))) for graph in graphs]
+    else:
+        stale = [_beside(graph, some, mode) for graph, some in zip(graphs, changed, strict=True)]
+    while any(stale):
+        looks: dict[int, dict[Look, list[set[int]]]] = {}
+        for n, (graph, own) in enumerate(zip(graphs, colours, strict=True)):
+            for i in stale[n]:
+                around = tuple(sorted(own[j] for j in graph.neighbours[i]))
+                groups = looks.setdefault(own[i], {})
+                look = around, _hand(graph, own, i, mode)
+                groups.setdefault(look, [set() for _ in graphs])[n].add(i)
+        moved: list[set[int]] = [set() for _ in graphs]
+        for colour in sorted(looks):
+            groups = looks[colour]
+            for parts in groups.values():
+                if any(len(part) != len(parts[0]) for part in parts):
+                    return False
+            order = sorted(groups)
+            if sum(len(parts[0]) for parts in groups.values()) == len(cells[colour][0]):
+                # Every atom of this colour was looked at, so the first group can keep it.
+                del order[0]
+            for look in order:
+                cells[fresh] = groups[look]
+                for n, part in enumerate(groups[look]):
+                    cells[colour][n] -= part
+                    moved[n] |= part
+                    for i in part:
+                        colours[n][i] = fresh
+                fresh += 1
+        stale = [_beside(graph, some, mode) for graph, some in zip(graphs, moved, strict=True)]
+    return True
 
 
-Look = tuple[int, list[int], tuple[int, ...]]
+Look = tuple[tuple[int, ...], tuple[int, ...]]
 
 
-def _key(look: Look) -> tuple[int, tuple[int, ...], tuple[int, ...]]:
-    return look[0], tuple(look[1]), look[2]
+def _beside(graph: Graph, changed: Iterable[int], mode: int) -> set[int]:
+    """The atoms that may look different once these have changed colour."""
+    found = {j for i in changed for j in graph.neighbours[i]}
+    if mode == _FULL and graph.sides:
+        # The side stated at one end of a double bond also depends on what is at the other.
+        found.update(*(ends for ends in graph.sides if not ends.isdisjoint(found)))
+    return found
 
 
 def _hand(graph: Graph, colours: Colours, i: int, mode: int = _FULL) -> tuple[int, ...]:
