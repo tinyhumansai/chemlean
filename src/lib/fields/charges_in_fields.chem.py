@@ -439,7 +439,6 @@ def a_charge_let_go_in_crossed_fields_dips_along_the_electric_field_by_two_m_e_o
     electric, field = quantity("1e3 V/m"), quantity("1 T")
     result = []
     for mass_, charge_ in ((_proton, _e), (_electron, -_e)):
-        here = _follow(mass_, charge_, _rest, _rest, _none, field)
         here = _follow(mass_, charge_, _rest, _rest, electric, field)
         deepest = 0 * _metre
         for _ in range(160):
