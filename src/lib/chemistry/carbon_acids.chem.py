@@ -97,7 +97,11 @@ def transfers(acid, base):
     This says what is possible on paper. The laws below say which way it goes.
     """
     found = [r for step in _by_atom + [_enolize] for r in step(acid, base)]
-    return tuple(dict.fromkeys(found))
+    different = []
+    for r in found:
+        if r not in different:
+            different.append(r)
+    return tuple(different)
 
 
 def transfer_constant(used, formed):

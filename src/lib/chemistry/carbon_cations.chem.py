@@ -21,7 +21,6 @@ _conjugation = use("conjugation")
 _kinetics = use("kinetics")
 
 _NIST = "NIST Chemistry WebBook, SRD 69, webbook.nist.gov, gas phase pages of each species"
-_PER_EV = quantity("1 eV") * _constants.avogadro
 # The hydrogen atom: 217.998(6) kJ/mol (CODATA, via NIST); electron affinity 0.754195(18) eV
 # (Lykke and others 1991, via NIST).
 _H_ATOM = measured("217.998(6) kJ/mol", _NIST)
@@ -66,7 +65,7 @@ def cation_energy(name):
     if name not in _RADICALS:
         raise ChemError(f"no radical is listed for {name}: choose from {sorted(_RADICALS)}")
     formation, ionisation, _ = _RADICALS[name]
-    return measured(formation + " kJ/mol", _NIST) + measured(ionisation + " eV", _NIST) * _PER_EV
+    return measured(formation + " kJ/mol", _NIST) + measured(ionisation + " eV", _NIST) * _constants.avogadro
 
 
 def hydride_affinity(name):

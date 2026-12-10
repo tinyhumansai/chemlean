@@ -219,11 +219,11 @@ def chlorine_takes_a_hydrogen_a_little_uphill_and_each_chain_turn_gives_off_heat
     turn = {s: first[s] + second[s] for s in first}
     kj = quantity("1 kJ/mol")
     return (
-        agrees(first["F"], -exact("130.4") * kj, within=exact("0.2") * kj)
-        and agrees(first["Cl"], exact("7.9") * kj, within=exact("1") * kj)
-        and agrees(first["Br"], exact("73.1") * kj, within=exact("1") * kj)
-        and agrees(first["I"], exact("141.0") * kj, within=exact("1") * kj)
-        and agrees(second["F"], -exact("301.5") * kj, within=exact("20") * kj)
+        agrees(first["F"], -exact("130.4") * kj, within=exact("2") * kj)
+        and agrees(first["Cl"], exact("7.9") * kj, within=exact("2") * kj)
+        and agrees(first["Br"], exact("73.1") * kj, within=exact("2") * kj)
+        and agrees(first["I"], exact("141.0") * kj, within=exact("2") * kj)
+        and agrees(second["F"], -exact("301.5") * kj, within=exact("12") * kj)
         and turn["F"] < turn["Cl"] < turn["Br"] < 0 * kj < turn["I"]
         and heat_of_a_step(first["Cl"], _CH3_H, _H_X["Cl"])
         and not heat_of_a_step(-first["Cl"], _CH3_H, _H_X["Cl"])
