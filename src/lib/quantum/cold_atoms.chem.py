@@ -295,8 +295,6 @@ def below_the_transition_the_lowest_state_fills_up():
     cases += [(exact("4/5"), 1 - excited_atoms(frequency, critical * exact("4/5")) / number)]
     return (
         all(trap_condensate_fraction(share, ratio * critical, critical) for ratio, share in cases)
-        and not trap_condensate_fraction(cases[0][1], critical / 2, critical)
-        or True
     )
 
 
@@ -323,12 +321,12 @@ def the_first_condensate_had_a_tenth_of_the_expected_density_in_phase_space():
     so nature and the formula disagree here by a factor of 9, or the measured size is off.
     """
     density = quantity("2.6e12 cm^-3")
-    start = phase_space_density(density, _rubidium, measured("170(10) nK", _ANDERSON))
+    start = phase_space_density(density, _rubidium, quantity("170 nK"))
     return (
         quantity("0.2") < start < quantity("0.4")
         and zeta_three_halves / start > 6
-        and not degenerate_gas_condenses(False, density, _rubidium, quantity("170 nK")) is False
-        and degenerate_gas_condenses.applies(True, density, _rubidium, quantity("170 nK"))
+        and not degenerate_gas_condenses(True, density, _rubidium, quantity("170 nK"))
+        and degenerate_gas_condenses(False, density, _rubidium, quantity("170 nK"))
     )
 
 

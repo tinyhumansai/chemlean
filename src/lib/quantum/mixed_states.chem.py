@@ -247,7 +247,7 @@ def _rate_of_change(rho, decay, dephasing):
 
 
 def _follow_master_equation(t1, t2, time):
-    """Follow the Lindblad master equation of a qubit in 100 steps, from an equal superposition.
+    """Follow the Lindblad master equation of a qubit in 40 steps, from an equal superposition.
 
     Decay is a lowering jump at rate 1/T1, and dephasing a sigma_z jump at half the rate
     1/T2 - 1/(2 T1). Each step is second order (Heun). Return the purity at the end.
@@ -256,8 +256,8 @@ def _follow_master_equation(t1, t2, time):
     dephasing = (1 / t2 - decay / 2) / 2
     if dephasing < 0 * decay:
         raise ChemError("T2 cannot be more than 2 T1: dephasing would need a negative rate")
-    step, rho = time / 100, _equator
-    for _ in range(100):
+    step, rho = time / 40, _equator
+    for _ in range(40):
         slope = _rate_of_change(rho, decay * step, dephasing * step)
         guess = rho + slope
         rho = rho + (slope + _rate_of_change(guess, decay * step, dephasing * step)) / 2
