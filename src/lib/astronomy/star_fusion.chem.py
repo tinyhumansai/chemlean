@@ -79,7 +79,7 @@ def _add_up_all_speeds(pair, temperature):
 
 
 def _hard_to_meet(pair, temperature):
-    """Most pairs fuse at 3.5 to 40 times kT, where their strength is within a tenth of that at rest.
+    """Most pairs fuse at 3.5 to 40 times kT, where the strength is within a tenth of that at rest.
 
     The strength is taken as a straight line, which is good only for low energies.
     """

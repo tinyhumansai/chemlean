@@ -99,7 +99,7 @@ def way_of_light(redshift, matter=_MATTER, steps=32):
     The unit is the speed of light over the rate of expansion today, 14.5 billion light years. The
     light is followed home in steps. What it crossed early has grown since, so that counts for more.
     What the steps leave out is not in the bounds. With 32 it is under a part in 10,000 up to a
-    redshift of 2, and STEP at 20, which is as far as this goes. Light and other fast particles
+    redshift of 2, and a part in 800 at 20, which is as far as this goes. Light and other fast particles
     weigh less than a hundredth of matter until then, and are left out.
     """
     if not redshift >= 0:
