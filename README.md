@@ -277,10 +277,8 @@ from chemlean import *
 orbitals = use("molecular_orbitals")
 correlation = use("electron_correlation")
 
-# First let each electron feel only the average of the others.
+# First each electron feels only the average of the others. Then they dodge each other.
 nitrogen = orbitals.in_pairs(N, N, exact("2.07"))
-
-# Then let them dodge. The cutoff leaves out arrangements that hardly matter.
 dodging = correlation.correlated(nitrogen, cutoff=exact("1e-4"))
 
 # The strength of a bond is the energy it takes to pull the atoms apart.
@@ -297,14 +295,11 @@ works out the heat of a reaction the same way. Average bond energies get its dir
 electrons get it right. Such heats were 15 to 51 kJ/mol off in five reactions, so a small one only
 hints at the direction.
 
-Larger molecules need a cheaper way. The energy follows from the density of the electrons alone,
-which is how most computed chemistry is done today (density functional theory). Nobody knows the
-exact rule, but good guesses cost no more than leaving the dodging out, and get bonds nearly right:
-994 kJ/mol for nitrogen, where 958 is measured and orbitals alone give 451.
+Most computed chemistry today needs only the density of the electrons (density functional theory).
+Nobody knows the exact rule for its energy, but good guesses cost little and get bonds nearly right.
 [`examples/bond_strengths.chem.py`](https://github.com/tinyhumansai/chemlean/blob/main/examples/bond_strengths.chem.py)
-compares three such rules of `density_functionals` for four molecules. They are guesses and not
-bounds: the bond of oxygen comes out a fifth too strong, and for bonds that are pulled apart the
-library refuses to use them.
+compares three of them. Nitrogen comes out at 994 kJ/mol, where 958 is measured. Oxygen is a fifth too
+strong, and for bonds that are pulled apart the library refuses to use them.
 
 Let go of two hydrogen nuclei, and their electrons pull them into a bond that swings. The program is
 told nothing about the bond, and still finds how much slower it swings in heavy hydrogen:
