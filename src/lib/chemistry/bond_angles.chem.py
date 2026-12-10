@@ -60,7 +60,7 @@ _START = [
 ]
 # How far each number is moved to feel the push. Below that, nuclei count as settled.
 _NUDGES = (exact("0.001"), exact("0.05"), exact("0.05"))
-_STILL = (exact("0.01"), exact("0.5"), exact("0.5"))
+_STILL = (exact("0.003"), exact("0.15"), exact("0.15"))
 _LEAPS = (exact("0.3"), 15, 15)  # The furthest that one step may go.
 
 
