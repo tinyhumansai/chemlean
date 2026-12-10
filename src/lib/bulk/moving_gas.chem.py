@@ -143,6 +143,54 @@ _coarse, _ = _too_far(quantity("1 m"))
 _fine, _burst = _too_far(quantity("0.5 m"))
 
 
+def _radius(energy, density, time):
+    """Where the energy that `blast_waves` reads off a front is this one. It goes as radius^5."""
+    one = quantity("1 m")
+    return exp(log(energy / _blast_waves.blast_energy(density, one, time)) / 5) * one
+
+
+def _push_shells(energy, density, time, outside):
+    """Cut the air into shells of 1 m, heat the innermost, and let them push each other.
+
+    The front must not get further than 90 m.
+    """
+    return Burst(energy, density, outside, 4, quantity("1 m"), 110).radii([time])[0]
+
+
+def _still_strong(energy, density, time, outside):
+    """The pressure behind the front is over 10 times the pressure `outside`, ahead of it."""
+    radius = _radius(energy, density, time)
+    return _blast_waves.front_pressure(density, radius, time) > 10 * outside
+
+
+_air_now = quantity("1 atm")
+
+
+@reduction(
+    of=_push_shells,
+    when=_still_strong,
+    tried=[
+        (_energy, _density, quantity("1 ms"), _air_now),
+        (_energy, _density, quantity("4 ms"), _air_now),
+        (_energy / 10, _density, quantity("4 ms"), _air_now),
+        (_energy, _density / 4, quantity("2 ms"), _air_now),
+    ],
+    within=exact("0.03"),
+)
+def front_radius(energy, density, time, outside):
+    """How far the front of an explosion has come, from the law of Taylor and Sedov.
+
+    Most of the difference from the shells is their thickness, as two theorems below show.
+    """
+    return _radius(energy, density, time)
+
+
+@theorem
+def a_tired_front_is_refused():
+    """After two seconds the front of this explosion is a loud bang, with air pushing back."""
+    return not front_radius.applies(_energy, _density, quantity("2 s"), _air_now)
+
+
 @theorem
 def the_front_grows_as_taylor_said():
     """The shells know nothing of his formula, and come within 1.2% of it with half a metre each."""
