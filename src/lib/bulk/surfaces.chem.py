@@ -80,22 +80,23 @@ def laplace(excess, tension, radius, other=None):
 
 
 def _thin_and_wetted(tension, density, radius, angle):
-    """Whether a tube is under a fifth of the capillary length wide, and the liquid wets it.
+    """Whether a tube is under two ninths of the capillary length wide, and the liquid wets it.
 
-    A tube of a fifth leaves the meniscus 0.7% off the energy search; at a quarter it was 1.05%.
+    A tube of two ninths leaves the formula 0.82% off the energy search; at a quarter it was 1.05%,
+    which is more than the 1% that the reduction claims.
     The angle is at most 60 degrees, with a hundredth of a radian for the rounding of pi.
     """
     return (
         tension > 0 * tension
         and density > 0 * density
         and radius > 0 * radius
-        and radius * 5 < capillary_length(tension, density)
+        and radius * 9 < 2 * capillary_length(tension, density)
         and 0 <= angle < pi / 3 + exact("0.01")
     )
 
 
 def _wets_and_is_thin_tube(height, tension, density, radius, angle):
-    """The tube is under a fifth of the capillary length wide, and the liquid wets it at an angle
+    """The tube is under two ninths of the capillary length wide, and the liquid wets it at an angle
     of at most 60 degrees."""
     return _thin_and_wetted(tension, density, radius, angle)
 
@@ -104,7 +105,7 @@ def _wets_and_is_thin_tube(height, tension, density, radius, angle):
 def jurin(height, tension, density, radius, angle):
     """A liquid climbs a thin tube until the weight of the column equals the pull of the wall.
 
-    Approximate: to about 0.7% when the tube is under a fifth of the capillary length wide, as the
+    Approximate: to about 0.8% when the tube is under two ninths of the capillary length wide, as the
     meniscus is then a part of a sphere and holds a little liquid more than the column does.
     The height is that of the lowest point of the meniscus. It covers liquids that wet the wall,
     at angles up to 60 degrees; mercury on glass, at about 140 degrees, is outside it, because the
@@ -191,7 +192,7 @@ def _lift_by_energy(tension, density, radius, angle):
 
 
 def _wets_and_is_thin(tension, density, radius, angle):
-    """The tube is under a fifth of the capillary length wide, and the liquid wets it at an angle
+    """The tube is under two ninths of the capillary length wide, and the liquid wets it at an angle
     of at most 60 degrees."""
     return _thin_and_wetted(tension, density, radius, angle)
 
@@ -212,7 +213,7 @@ def jurin_height(tension, density, radius, angle):
     A liquid that wets the glass has a small angle and climbs. One with an angle over a quarter
     turn, like mercury on glass, is pushed down and the height is negative, but the energy search
     only lifts, so the formula is held against it only for angles up to 60 degrees, in tubes
-    under a fifth of the capillary length wide.
+    under two ninths of the capillary length wide.
     """
     return 2 * tension * cos(angle) / (density * _g * radius)
 
@@ -236,7 +237,7 @@ def _ripple_area(radius, wavelength, amplitude):
 
 
 def _small_ripple(radius, wavelength, amplitude):
-    """The ripple is under a twentieth of the radius high and gentle, and not near the neutral one.
+    """The ripple is at most a twentieth of the radius high and gentle, and not near the neutral one.
 
     Gentle is a slope of 1/4 at most, which is a wavelength of at least 8 pi times the height.
     Near the wavelength 2 pi r the area hardly changes, and the formula's small answer is wrong in
@@ -246,7 +247,7 @@ def _small_ripple(radius, wavelength, amplitude):
     return (
         radius > 0 * radius
         and wavelength > 0 * wavelength
-        and abs(amplitude) * 20 < radius
+        and abs(amplitude) * 20 <= radius
         and abs(amplitude) * 8 * pi < wavelength
         and abs(wavelength - neutral) * 5 >= neutral
     )
@@ -260,7 +261,7 @@ def _small_ripple(radius, wavelength, amplitude):
         (quantity("1 mm"), pi * quantity("1 mm"), quantity("0.05 mm")),
         (quantity("1 mm"), 8 * quantity("1 mm"), quantity("0.049 mm")),
         (quantity("1 mm"), 5 * quantity("1 mm"), quantity("0.049 mm")),
-        (quantity("1 mm"), 1.26 * quantity("1 mm"), quantity("0.049 mm")),
+        (quantity("1 mm"), exact("1.26") * quantity("1 mm"), quantity("0.049 mm")),
     ],
     within=exact("1/20"),
 )
@@ -268,7 +269,7 @@ def ripple_area_change(radius, wavelength, amplitude):
     """The area of a jet with a small ripple, less the area of a plain jet of the same volume.
 
     It is pi wavelength amplitude^2 (k^2 r^2 - 1) / (2 r), with k = 2 pi / wavelength.
-    Approximate, for ripples under a twentieth of the radius high, with a slope of at most 1/4,
+    Approximate, for ripples at most a twentieth of the radius high, with a slope of at most 1/4,
     and a wavelength that is not within a fifth of 2 pi r, where this formula is near zero and
     the true change is not. The gap to the raw sum is under 3% in that range (it is 2.8% at the
     shortest wavelength, and about 0.5% at the edges near 2 pi r).
