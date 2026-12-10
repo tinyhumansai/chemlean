@@ -130,15 +130,17 @@ Names are unique across the library.
 | `matter` | moles, molar mass, and particles | definite proportions | the isotope mix is the usual one | `isotopes` | defined |
 | `conservation` | reactions | conservation of atoms, charge, and mass | chemical reactions; nuclear ones change atoms | `interactions` | defined |
 | `molecules` | atoms joined by bonds, with lone pairs | valence and the octet rule; shape from electron pairs; energy from bonds | main-group elements; energies from 67 average bonds, whose totals are up to 17% off in the 28 small molecules compared | `shells`, `isotopes`, `molecular_orbitals` | defined |
-| `gaussian_orbitals` | functions on several nuclei, and clouds of charge | every integral for s, p, and d functions, with one bound on the error | s, p, and d functions | `variation` | defined |
+| `gaussian_orbitals` | functions on several nuclei, and clouds of charge | every integral for s, p, d, and f functions, with one bound on the error | s, p, d, and f functions | `variation` | defined |
 | `molecular_orbitals` | molecules of H, He, Li, C, N, and O, as nuclei in places and electrons in shared orbitals | energy, shape, charges, dipole, and magnetism from nothing but the nuclei and electrons | electrons dodge each other only on average, so shapes are good and bonds too weak; nuclei stand still | `many_electrons`, `electron_correlation` | defined |
 | `electron_correlation` | electrons of a molecule in a mixture of thousands of arrangements | the energy from above, and an estimate of what is left out; most of the bond energy of nitrogen and water; molecules that come apart into atoms; singlet oxygen | small molecules of H, C, N, and O with the inner electrons in pairs; bonds still come out up to 15% too weak | `covalent_bonds` | defined |
 | `coupled_clusters` | pairs of electrons that dodge each other, several at once | energies of larger molecules such as benzene, with three electrons at once added approximately; far molecules add up | all electrons in pairs, and one arrangement is a fair start, so not for molecules pulled apart; the energy is not a bound | `electron_correlation` | defined |
+| `dodging_pairs` | pairs of electrons that dodge each other, each blind to the others | a quick estimate of what electrons gain by dodging, and what many orbitals add to a careful one in few | all electrons in pairs, at rest; alone it finds about 3/4 of the gain in H2; the energy is not a bound | `coupled_clusters` | defined |
 | `molecular_grids` | points all over a molecule, each standing for some space | integrals over space as sums over points; mirrors that save points | estimates without a bound, checked where a formula is known: overlaps to 0.001 | `gaussian_orbitals` | defined |
 | `density_functionals` | molecules as the density of their electrons, with three rules for its energy | energies, bonds, charges, and dipoles at the price of orbitals alone; a density gives its field away; limits that any exact rule has | the rules are guesses, so the energy is not a bound; bonds at rest, and oxygen comes out 22% too strong; no weak attraction between molecules; points cost 0.0001 hartrees, and 0.0007 in naphthalene | `electron_correlation` | defined |
-| `reaction_heats` | molecules of H, C, N, and O whose shapes were measured, before and after a reaction | the heat of a reaction at absolute zero, from nuclei and electrons, and the measured swings of cold molecules | H2, N2, CO, CO2, H2O, NH3, and CH4, as gases; 15 to 51 kJ/mol off in five reactions, as the electrons have few orbitals, and the bound on a heat does not include that | `coupled_clusters` | defined |
+| `reaction_heats` | molecules of H, C, N, and O whose shapes were measured, before and after a reaction | the heat of a reaction at absolute zero, from nuclei and electrons, and the measured swings of cold molecules | H2, N2, CO, CO2, H2O, NH3, and CH4, as gases; 4 to 14 kJ/mol off in five reactions, and the bound on a heat does not include that | `dodging_pairs` | defined |
 | `moving_nuclei` | nuclei that their electrons push around, moment by moment | none of its own: a bond is the length where nothing pushes, and it swings; heavy isotopes swing slower | H, He, Li, C, N, and O; lengths good to 6%, and swings 10 to 35% too fast, or lengths to 2% and swings up to 4% too slow for H, C, N, and O with electrons that dodge each other; nuclei move without quantum mechanics | `electron_correlation` | defined |
 | `bond_angles` | a central atom and two to four nuclei that their electrons push until they rest | none of its own for the raw physics; groups of electrons spread evenly, with a cosine of -1 / (groups - 1) | C, N, or O in the centre and a charge of 0 or 1; angles settle to 0.3 degrees; the formula is good to 10%, and is refused where lone pairs are crowded; nuclei stand still at the end | `molecular_orbitals` | defined |
+| `molecule_vibrations` | a central atom and two to four nuclei that swing around their rest | none of its own for the raw physics; any small motion is a sum of steady swings | small swings of molecules with all electrons in pairs; water is 8 to 32% too fast, or within 6% with more orbitals and electrons that dodge, in one run that no check repeats; nuclei move without quantum mechanics | `bond_angles`, `coupled_clusters` | defined |
 | `covalent_bonds` | two protons with one or two electrons | a proof that they bind; the length, stiffness, and depth of the bond in hydrogen; why spins must be opposite | nuclei stand still, and electrons are slow | `schrodinger` | defined |
 | `conjugation` | electrons that step along a chain or around a ring of atoms | levels of chains, rings, and any other links; the 4 k + 2 rule; bond orders | flat molecules with alternating bonds; the order of levels and not their energies | `molecular_orbitals` | defined |
 | `acids` | acids, bases, and water; concentrations | pH; the ionization of water; buffers | dilute solutions | `equilibrium` | defined |
@@ -153,6 +155,12 @@ Names are unique across the library.
 | `molecular_spectra` | diatomic molecules: turn (J), swing (v), isotopes, protons in a magnet | rotor lines, branches with a missing middle line, selection rules, Raman shifts, strongest line, isotope scaling, Morse break, chemical shift | strongest line: kT from 10 to 2000 hcB; rotor lines: the next term is under a millionth of the line, J up to 12 for CO | `angular_momentum` | defined |
 | `ionic_crystals` | a salt as a crystal of point ions | Madelung sum for rock salt; Born-Lande energy; Born-Haber cycle by Hess's law; radius-ratio rule | Born-Lande: the bond is mostly ionic (electronegativity difference above 1.7) and the Born exponent is from 5 to 12 | `thermodynamics` | defined |
 | `metal_complexes` | a metal ion with point-charge ligands (octahedral or tetrahedral), its d electrons | splitting of the d orbitals (10 Dq, tetrahedral -4/9 of octahedral); high and low spin by gap against pairing energy; spin-only moment sqrt(n(n+2)); 18-electron count | point charges with the d electron inside the ligands, a ligand charge above zero and mean r^2 squared under mean r^4; spin from 4 to 7 d electrons, octahedral, with a gap not within 10% of the pairing energy; spin-only where t2g is empty, half or full; 18 electrons with pi-acid ligands only, a tendency, for Ca to Zn, Sr to Cd and Hf to Hg | `magnetic_moments` | defined |
+| `reaction_kinds` | molecules, the atoms that take part, and the electrons that move | substitution that flips the hand; elimination; addition to C=C and to C=O; steps add up; the alkene with more carbons around it wins (Zaitsev) | one step at a time; Zaitsev only for open-chain bromides with single bonds and a base that is not crowded; says what is possible, and not how much forms | `kinetics` | defined |
+| `carbon_acids` | acids with measured pKa, proton transfers as arrows, groups on benzene rings | proton_transfer, lowest_pka_leaves, hammett | one solvent; hydrogens clearly apart; meta or mild para groups in water | `acids` | defined |
+| `carbon_cations` | carbocations, alkenes, alkyl halides, hydride shifts | cation steadiness by carbons, Markovnikov by cation energy, the two roads of substitution, the hydride shift | gas-phase energies listed, where those of primary cations are thresholds and not minima; rates for ethyl and isopropyl | - | defined |
+| `closing_rings` | Diels-Alder and ring-closing arrows; rings of overlapping p orbitals; heat and rates of butadiene + ethylene | huckel_and_mobius, light_swaps_the_rule, suprafacial_cycloaddition, electrocyclic_closing, a_rate_carries_to_another_temperature | a ring of 3 or more atoms with an even number of electrons, no more than the atoms; chains of 4 to 16 atoms; pi systems that add up to 16 atoms; a step that keeps its route | `conjugation` | defined |
+| `radical_chains` | halogen atoms, alkyl radicals, alkanes, halogen molecules; steady radical amounts | `heat_of_a_step`, `a_step_climbs_at_least_its_heat`, `share_follows_count_times_reactivity`; `chain_product` (reduction) | shares of 10% or more, hydrogens taken within 20 K of where the reactivities were set; chains of 10 or more, settled for 60 lifetimes, under 1% used, radicals ending in pairs | `barriers` | defined |
+| `competing_products` | one start with two ways out, products that can go back or not, and two forms that swap | ratio of products from the barrier gap (kinetic) or the energy gap (thermodynamic); Curtin and Hammett; error in energy to error in ratio | few products have turned back; or the time is twenty lives of the slowest way; or each form swaps out 100 times as fast as it reacts; temperature above zero | `barriers`, `conjugation` | defined |
 
 ## Matter in bulk
 
@@ -225,6 +233,9 @@ Names are unique across the library.
 | `compact_stars` | dead stars, as cold fermions under their own weight | white dwarfs shrink as they gain mass, up to a limit; neutron stars with Einstein's gravity; the smallest star that can stand | no heat and no electric forces; neutrons that do not repel each other, so real neutron stars are heavier | `identical_particles`, `curved_spacetime` | defined |
 | `solar_system` | the Sun, eight planets, and large moons, with their places at any time | planets on ellipses; how planets turn each other's orbits; moons that keep in step | pulls of other planets are left out of `place`, and added up step by step in a `sky` | `orbits`, `moving_bodies` | defined |
 | `tides` | a body that is pulled harder on its near side | stretching; how close a comet or moon can come; places where a third body balances, and when it stays there; days that grow as long as months | bodies of one density, far apart or at rest towards each other; no friction, and so no times | `solar_system`, `orbits` | defined |
+| `star_fusion` | nuclei in the hot gas of a star | how often they fuse; the chain of protons and the cycle of carbon; the power of a star; its neutrinos | gas that has burned for a while, and is not so dense that electrons change much | `nuclear_reactions`, `star_interiors` | defined |
+| `starlight` | light from a star, and the atoms it passed | magnitudes; colour and heat; how many atoms lose an electron (Saha), and which lines show | stars as black surfaces; thin gas in balance | `statistical_mechanics`, `hydrogen` | defined |
+| `distances` | stars and galaxies, and how far away they are | parallax; stars that pulse; light in a universe that grows; exploding stars | flat space with matter and dark energy, and no dust left in the light | `expansion`, `starlight` | defined |
 | `exoplanets` | a star and a planet that is not seen | how fast the star comes and goes; how much light the planet hides; its mass, size, and warmth | orbits that close, seen from their edge; stars as bright at the edge as in the middle | `stars`, `orbits` | defined |
 | `accretion` | gas that falls onto a black hole, through a disc | the limit of Eddington; the energy that falling frees; the heat and colour of a disc; how fast holes grow | a thin disc of hydrogen, with Newton's gravity for its heat | `rotating_black_holes`, `statistical_mechanics` | defined |
 
@@ -276,7 +287,16 @@ test keeps it that way.
 | Brownian motion | `diffusion`, `simulation` |
 | burning mercury | `conservation`, `gases`, `matter`, `simulation`, `equilibrium` |
 | first exoplanet | `exoplanets`, `orbits`, `simulation` |
+| galaxies that flee | `distances`, `expansion`, `simulation` |
+| star around our black hole | `curved_spacetime`, `orbits`, `expansion`, `simulation` |
 | picture of a black hole | `black_hole_paths`, `rotating_black_holes`, `curved_spacetime`, `expansion`, `orbits`, `simulation` |
+| glow of the universe | `oldest_light`, `expansion`, `errors` |
+| turning nuclei | `magnetic_moments`, `physical_qubits` |
+| two photons at a mirror | `quantum_light`, `constants` |
+| hidden magnet | `geometric_phase`, `superconductivity`, `constants` |
+| quantum eraser | `decoherence`, `matrices` |
+| three photons | `entanglement`, `mixed_states`, `matrices`, `errors` |
+| teleportation | `quantum_light`, `matrices`, `constants` |
 
 ## What is still missing
 
@@ -302,7 +322,10 @@ and proposes an order for filling the gaps:
   layer starts to churn is a published number here, and not worked out.
 - **Chemistry in water and on surfaces.** Strong solutions, several balances at once, reactions on metals,
   soaps, and the strength of a hydrogen bond are missing. So are the swings of molecules with more than
-  two atoms, and the kinds of reactions of organic chemistry.
+  two atoms.
+- **Organic reactions.** Named kinds of reactions are covered, and which product wins where that was
+  measured. What happens in any flask, and how much a reaction yields, are not. Missing too are the side
+  that a group adds from, metals that join carbon atoms, and the planning of a synthesis.
 - **Quantum computers that make mistakes.** Codes are shown to mend errors on the qubits, but not
   errors of the gates and measurements that do the mending. How large a code must grow for a given
   machine is missing, and so are programs sent to real hardware.
@@ -317,9 +340,10 @@ and proposes an order for filling the gaps:
 - **The early universe.** Helium comes out 5% too high, as nuclear reactions are not followed one by
   one, and the other light nuclei are missing. So are inflation and the heights of the peaks in the
   oldest light. Atoms are taken to form in balance, which puts the oldest light 18% too early.
-- **Stars that burn.** Stars are built from one rule between pressure and density. How heat gets
-  out, how gas is stirred, and how a star ages are missing, and so are the shape of the dark
-  matter around a galaxy, and how distances are measured.
+- **Stars that age.** Fusion gives the power of a layer, but stars are still built from one rule
+  between pressure and density. So a star like the Sun comes out with half its power. How heat gets
+  out, how gas is stirred, and how a star ages are missing, and so are dust between the stars and
+  the shape of the dark matter around a galaxy.
 - **How planets form and change.** They are given as they are today. Friction in moons, rings, and
   seas is missing, so tides say where things end and not how long it takes. So are air and weather.
 - **Matter of neutron stars.** Their neutrons repel each other, which takes nuclear forces. Without

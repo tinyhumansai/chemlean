@@ -2,8 +2,8 @@
 
 Functions like e^(-k r) have no simple integrals when they sit on different nuclei. But a
 Gaussian, e^(-k r^2), times a Gaussian elsewhere is one Gaussian in between. So orbitals are
-built from Gaussians, alone (s), times x, y, or z (p), or times two of these (d). All their
-integrals reduce to one function of one number, named after Boys:
+built from Gaussians, alone (s), times x, y, or z (p), or times two or three of these (d, f). All
+their integrals reduce to one function of one number, named after Boys:
 
     F_m(T) = the integral over t from 0 to 1 of t^(2m) e^(-T t^2).
 
@@ -30,10 +30,10 @@ FINE, GRID, WEIGHT = 10**10, 10**6, 1 << 40
 
 # Its values are within 2^8 steps, or 2^-120. There are three parts.
 #
-# At T = j / 16, up to 100, the series e^-T (1/(2m+1) + 2T/((2m+1)(2m+3)) + ...) gives m = 27.
+# At T = j / 16, up to 100, the series e^-T (1/(2m+1) + 2T/((2m+1)(2m+3)) + ...) gives m = 31.
 # All its terms are positive. Lower m follow from F_(m-1) = (2T F_m + e^-T) / (2m - 1). Going
-# down 27 steps can enlarge an error at most 200^27 < 2^207 times, so this part is done in
-# steps of 2^-480. Its start is certainly good to 2^-450, and so the rest is to 2^-243.
+# down 31 steps can enlarge an error at most 200^31 < 2^237 times, so this part is done in
+# steps of 2^-480. Its start is certainly good to 2^-450, and so the rest is to 2^-213.
 #
 # In between, the slope of F_m is -F_(m+1), so a Taylor series with 20 terms needs nothing new.
 # With a distance of at most 1/32, what is left out is below (1/32)^20 / 20! < 2^-160. Rounding
@@ -42,12 +42,12 @@ FINE, GRID, WEIGHT = 10**10, 10**6, 1 << 40
 # Beyond 100, the integral to infinity is sqrt(pi / T) / 2 and its slopes. The part from 1 on is
 # then too much, which is at most e^-T / T < 2^-150.
 _BOYS_OFF = 1 << 8
-_TOP, _TERMS, _DEEP, _FAR = 8, 20, 480, 100
+_TOP, _TERMS, _DEEP, _FAR = 12, 20, 480, 100
 _known = {}
 
 
 def _row(j):
-    """F_m(j / 16) for m from 0 to 27."""
+    """F_m(j / 16) for m from 0 to 31."""
     one = 1 << _DEEP
     grown, term, i = one, one, 0
     while term:
@@ -102,10 +102,10 @@ def boys(m, t):
 
 
 class Shell:
-    """Functions on one nucleus that share their Gaussians: s, p in 3 directions, and d in 6."""
+    """Functions on one nucleus that share their Gaussians: 1 for s, 3 for p, 6 for d, 10 for f."""
 
-    def __init__(self, place, exponents, s=None, p=None, d=None):
-        """`s`, `p`, and `d` give the weight of each Gaussian, when each has size 1.
+    def __init__(self, place, exponents, s=None, p=None, d=None, f=None):
+        """`s`, `p`, `d`, and `f` give the weight of each Gaussian, when each has size 1.
 
         The scale that gives them size 1 is rounded, and so are the weights. That only makes
         them slightly different functions, which are then used exactly as they are.
@@ -116,7 +116,7 @@ class Shell:
         scales = [sqrt(sqrt((2 * k / pi) ** 3)) for k in exponents]
         # Each factor x, y, or z needs 2 sqrt(k) more.
         self.weights, self.kinds = [], []
-        for factors, part in enumerate((s, p, d)):
+        for factors, part in enumerate((s, p, d, f)):
             self.weights.append(
                 [
                     _short(w * n * (2 * sqrt(k)) ** factors)
@@ -126,11 +126,12 @@ class Shell:
             self.kinds += _KINDS[factors] if part else []
 
 
-# The powers of x, y, and z in s, p, and d functions.
+# The powers of x, y, and z in s, p, d, and f functions.
 _KINDS = [
     [(0, 0, 0)],
     [(1, 0, 0), (0, 1, 0), (0, 0, 1)],
     [(2, 0, 0), (0, 2, 0), (0, 0, 2), (1, 1, 0), (1, 0, 1), (0, 1, 1)],
+    [(x, y, 3 - x - y) for x in range(4) for y in range(4 - x)],
 ]
 
 
@@ -257,8 +258,8 @@ class _Pair:
         at most 2 p q / (p + q), or by 1 if that is less, and by the offset plus L. That sharpness
         is below 2 p and below 2 q. So each slope of a charge p can be given a factor 2 p of
         its own, and one of `far`, the offset plus the highest L. Rounding on the way adds less
-        than 30 steps in the same proportion, and the function is off by 256. Four times this
-        bound covers both.
+        than 50 steps in the same proportion, at most 4 for each of up to 12 slopes, and the
+        function is off by 256. Four times this bound covers both.
         """
         return sum(x * far**k for k, x in enumerate(self.weights)) >> _MORE - _BITS
 
@@ -722,6 +723,21 @@ def a_p_orbital_is_the_slope_of_an_s_orbital():
 
 
 @theorem
+def an_f_orbital_is_the_slope_of_a_d_orbital():
+    """Two functions x y e^(-k r^2) a little apart, subtracted, push like x y z, to a millionth."""
+    k, step = exact("0.9"), exact("0.001")
+    other = Shell((exact("0.5"), 1, 2), [exact("0.4")], [1])
+    ends = [Shell((0, 0, side * step), [k], d=[1]) for side in (1, -1)]
+    smooth = Integrals([Shell((0, 0, 0), [k], f=[1]), other], [])
+    rough = Integrals([*ends, other], [])
+    both, lean = _KINDS[3].index((1, 1, 1)), _KINDS[2].index((1, 1, 0))
+    found = smooth.pushes[smooth.pair[both][10]][smooth.pair[10][10]]
+    up, down = (rough.pushes[rough.pair[i + lean][12]][rough.pair[12][12]] for i in (0, 6))
+    slope = exact(up - down) / (2 * step) / sqrt(k)
+    return abs(slope / found - 1) < exact("1e-6")
+
+
+@theorem
 def far_charges_act_from_their_middle():
     """Two clouds 20 Bohr radii apart push each other by 1/20, as if each were a point."""
     k = exact(1)
@@ -731,15 +747,31 @@ def far_charges_act_from_their_middle():
     return abs(push / sizes[0] / sizes[1] - exact("1/20")) < exact("1e-15")
 
 
-@theorem
-def the_whole_table_is_consistent():
-    """Three nuclei out of line, with s, p, and d functions."""
+def _out_of_line(*more):
+    """Integrals for shells on nuclei that share no line, and the bound on their error."""
     shells = [
         Shell((0, 0, 0), [exact("1.1"), exact("0.3")], [1, 1], [1, 2]),
         Shell((exact("1.5"), exact("0.2"), 0), [exact("0.8")], [1], [1]),
         Shell((exact("-0.4"), 1, exact("0.9")), [exact("5.5")], [1]),
         Shell((exact("0.6"), -1, exact("0.2")), [exact("0.8")], d=[1]),
     ]
-    table = Integrals(shells, [(8, (0, 0, 0)), (1, (1, 0, 0))])
-    bound = _read(table, 0).error
+    table = Integrals([*shells, *more], [(8, (0, 0, 0)), (1, (1, 0, 0))])
+    return table, _read(table, 0).error
+
+
+@theorem
+def the_whole_table_is_consistent():
+    """Four nuclei out of line, with s, p, and d functions."""
+    table, bound = _out_of_line()
     return clouds_push_themselves_the_most(table) and bound < exact("1e-20")
+
+
+@theorem
+def with_f_functions_the_bound_is_wider():
+    """The table is as consistent, but up to 12 slopes instead of 8 can each enlarge an error.
+
+    The bound takes the worst case for each. It is 3.6e-17 here, and 1e-16 is the next power of ten.
+    It depends on the shells and their places. The errors themselves are far smaller.
+    """
+    table, bound = _out_of_line(Shell((exact("0.3"), exact("0.7"), -1), [exact("1.4")], f=[1]))
+    return clouds_push_themselves_the_most(table) and bound < exact("1e-16")

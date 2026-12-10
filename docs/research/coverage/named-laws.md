@@ -5,7 +5,7 @@
 
 Wikipedia lists scientific laws
 [named after people](https://en.wikipedia.org/wiki/List_of_scientific_laws_named_after_people). Of
-these, 101 entries are about physics or chemistry: **59 are covered, 10 in part, and 32 not at all**.
+these, 101 entries are about physics or chemistry: **60 are covered, 11 in part, and 30 not at all**.
 
 The list is a yardstick that nobody here chose, and not a fair one. It leaves out laws without a
 name on them, and counts Bernoulli and Umov alike. Left out of the count are mathematics, computing,
@@ -53,6 +53,7 @@ The program named holds the law or a theorem that shows it.
 | Jurin's law | `surfaces` |
 | Kepler's laws | `orbits` |
 | Kirchhoff's laws | `circuits`, `heat_flow` |
+| Lagrangian points | `tides` |
 | Langmuir equation | `catalysts` |
 | Larmor formula | `radiating_charges` |
 | Lenz's law | `electromagnetism` |
@@ -67,7 +68,7 @@ The program named holds the law or a theorem that shows it.
 | Poiseuille's law | `viscous_flow` |
 | Raman scattering | `molecular_spectra` |
 | Raoult's law | `solutions` |
-| Saha equation | `plasma`, `oldest_light` |
+| Saha equation | `starlight`, `plasma`, `oldest_light` |
 | Schrödinger equation | `schrodinger` |
 | Snell's law | `optics` |
 | Stefan-Boltzmann law | `statistical_mechanics` |
@@ -89,6 +90,7 @@ The program named holds the law or a theorem that shows it.
 | Huygens-Fresnel principle | flat openings far away only |
 | Joule's laws | power from voltage and current only |
 | Le Chatelier's principle | amounts only, not heat or pressure |
+| Markovnikov's rule | propene and isobutene only, by the energies of cations and not by measured products |
 | Maupertuis's principle | in the form of Euler and Lagrange |
 | Maxwell's equations and relations | the equations, not the relations of heat |
 | Pascal's law | only as pressure that grows with depth |
@@ -112,12 +114,10 @@ The program named holds the law or a theorem that shows it.
 - Hopkinson's law
 - Kasha's rule
 - Kopp's law
-- Lagrangian points
 - Lambert's cosine law
 - Lamm equation
 - Leidenfrost effect
 - Mach reflection
-- Markovnikov's rule
 - Mitscherlich's law
 - Seebeck effect
 - Sokolov-Ternov effect

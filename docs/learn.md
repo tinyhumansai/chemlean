@@ -94,6 +94,40 @@ def compare_them():
 
 Leave out a hydrogen and the checker notices that an atom is missing a bond.
 
+## Let a molecule react
+
+Chemists draw reactions with curly arrows, which show where electrons go. A `site` is an atom that takes
+part, an `arrow` moves a pair of electrons, and a `mechanism` is the two together. Here a base takes a
+hydrogen, bromine leaves, and a double bond forms between two carbons:
+
+```python
+from chemlean import *
+
+base, hydrogen, near, far, leaving = site(O, charge=-1), site(H), site(C), site(C), site(Br)
+elimination = mechanism(
+    (base, hydrogen - near - far - leaving),
+    arrow(base, base - hydrogen),
+    arrow(hydrogen - near, near - far),
+    arrow(far - leaving, leaving),
+)
+
+hydroxide = ion(O(H, charge=-1))
+bromide = molecule(C(H * 3) - C(H, Br) - C(H * 2) - C(H * 3))
+ways = elimination(hydroxide, bromide)
+
+assert len(ways) == 2
+
+
+@main
+def see_where_the_double_bond_can_go():
+    for way in ways:
+        for product in way.products.amounts:
+            print(write_smiles(product))
+```
+
+Nothing says what comes out. The charges and bonds follow from the arrows. It finds both places for the
+double bond, and not which one forms more. That depends on energy, which the library has laws for.
+
 ## Use units
 
 A quantity is a number with a unit. Units follow along in every step, and adding joules to kelvin
@@ -232,6 +266,64 @@ def squeeze_the_sun():
 
 It would have to fit within 3 km. But when it has burned out, its electrons stop it at about 5,700
 km, as no two of them can share a state. A star that leaves over 1.46 suns behind has no such luck.
+
+## Entangle two qubits
+
+A qubit is anything with two states, called 0 and 1, such as a spin that points up or down. It can
+also be in a *superposition*: both at once, each with an amplitude. A *gate* changes it. `qubits` has the gates:
+
+```python
+from chemlean import *
+
+q = use("qubits")
+
+# Two qubits, both 0. A Hadamard gate puts the first one in an even superposition of 0 and 1.
+# The other gate flips the second one wherever the first is 1.
+pair = q.run(q.start(2), q.hadamard(0), q.controlled_not(0, 1))
+
+
+@theorem
+def they_always_agree():
+    """Each is 0 or 1 by chance, but never one of each."""
+    return q.chances(pair) == {(0, 0): 1 / 2, (1, 1): 1 / 2}
+
+
+@theorem
+def one_answer_settles_the_other():
+    """Once the first is found to be 1, the second surely is 1 too."""
+    chance, after = q.measure(pair, 0)[(1,)]
+    return chance == 1 / 2 and q.chances(after) == {(1, 1): 1}
+
+
+@theorem
+def it_is_more_than_two_coins_that_match():
+    """Coins glued together also agree, so ask a second question: a Hadamard gate on each first.
+
+    The pair still always agrees. Two qubits that are surely 00, or surely 11, then give all four
+    outcomes equally often, and so does any mixture of the two. So the pair is entangled.
+    """
+    look = (q.hadamard(0), q.hadamard(1))
+    coins = [q.chances(q.run(q.basis(side, side), *look)) for side in (0, 1)]
+    return q.chances(q.run(pair, *look)) == q.chances(pair) and all(
+        set(chances.values()) == {1 / 4} and len(chances) == 4 for chances in coins
+    )
+
+
+@main
+def show_the_pair():
+    for outcome, chance in q.chances(pair).items():
+        print(outcome, float(chance))  # (0, 0) 0.5, and (1, 1) 0.5
+```
+
+The claims say `==` and not "nearly", because the square root of 1/2 inside the Hadamard gate is kept
+exactly. A state may have at most 4096 outcomes, which is 12 qubits if all of them can happen.
+
+From here, [`quantum_information`](../src/lib/information/quantum_information.chem.py) moves a state
+without sending it, [`quantum_algorithms`](../src/lib/information/quantum_algorithms.chem.py) finds
+the factors of 15, and [`physical_qubits`](../src/lib/information/physical_qubits.chem.py) works out
+which pulse makes a gate on a real electron. The
+[first teleportation](../examples/experiments/teleportation.chem.py) compares all this with a
+laboratory.
 
 ## Let time run
 

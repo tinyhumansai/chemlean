@@ -281,3 +281,12 @@ def test_a_speed_whose_bounds_reach_zero_is_no_test_of_tully_and_fisher() -> Non
     narrow = measured("55(5) km/s", "made up for this test")
     assert g.tully_fisher.applies(quantity("1e24 kg"), narrow)
     assert not g.tully_fisher(quantity("1e24 kg"), narrow)
+
+
+def test_the_tables_of_the_glow_leave_out_no_frequency() -> None:
+    """Both tables of Fixsen 1996 have 43 rows. Once the last one was missing from each."""
+    o = use("oldest_light")
+    assert [row[0] for row in o.monopole_table] == [row[0] for row in o.dipole_table]
+    assert len(o.monopole_table) == 43
+    assert o.monopole_table[-1] == (exact("21.33"), -432, 282)
+    assert o.dipole_table[-1] == (exact("21.33"), 45, 139)

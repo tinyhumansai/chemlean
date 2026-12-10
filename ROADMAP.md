@@ -18,7 +18,8 @@
   the gas of electrons behind it
 - formulas held against simulations of what they replace: light in a box for E = m c^2, colliding
   molecules, orbits, pendulums, reacting molecules, electron levels, tunnelling, and the lengths and
-  swings of bonds, to a few percent when electrons dodge each other, and the angles between them
+  swings of bonds, to a few percent when electrons dodge each other, the angles between them, and
+  how molecules such as water swing as a whole
 - exact quantum amplitudes, so that facts such as "never found here" are equalities
 - what moves a result: errors that shrink when repeated and errors that do not, interference that
   fades, and the noise of heat and of counting
@@ -36,19 +37,22 @@
   light and bodies followed to the edge of a black hole, with a picture of one
 - the Sun and planets as they pull on each other, tides, and planets of other stars, with the first one
   found again in the speeds of 1995
+- how stars burn, what their light tells, and how far away things are, up to exploding stars half way
+  across the universe
 - magnetism: currents of any shape, coils, charges steered by fields, weak and strong magnets, and
   why spins line up
 - turning bodies, strings and sound, flowing heat, drops and bubbles, and chaos
-- the first helium, the oldest light, and how galaxies turn
+- the first helium, the oldest light with the spectrum that COBE saw, and how galaxies turn
 - bands and junctions, waves of atoms, plasma, cold atoms, light from charges that speed up, and waves
   that scatter
+- kinds of organic reactions, drawn with the arrows of chemists: every product that each can give
 - solutions, weak attractions, oxidation numbers, catalysts and barriers, salts, metal complexes, and
   the lines of turning molecules
 - every known nuclide and 305 particles made of quarks, from the published tables
-- over two dozen famous experiments as programs, starting with the double slit
+- over thirty famous experiments as programs, from the double slit to the first teleportation
 - molecules drawn with bonds, charges, isotopes, and handedness, and compared as graphs; SMILES
   read and written, and InChI read
-- heats of a few reactions worked out from electrons, 15 to 51 kJ/mol off with the orbitals so far
+- heats of a few reactions worked out from electrons, 4 to 14 kJ/mol off in five of them
 - molecular shapes and bond energies; states of matter; rates and equilibria
 
 ## Next
@@ -56,9 +60,9 @@
 - positions of the atoms in a drawn molecule, with exact coordinates
 - phases such as `(aq)` as part of a species, and hydrates
 - simulations over time that use reaction rates
-- f functions and more orbitals, so that heats of reactions from electrons come within 10 kJ/mol
-- the rest of astronomy: how stars burn, galaxies and distances, and the first
-  minutes of the universe
+- more molecules whose heats of reaction are worked out from electrons, and shapes found instead of
+  measured
+- the rest of astronomy: how galaxies turn, and the first minutes of the universe
 - more experiments, each named on the map first
 - raw physics for more laws on the map, so that fewer are taken as given
 - what the map lists as still missing, such as atoms heavier than oxygen in computed
@@ -81,5 +85,7 @@ lists the decisions each step needs. Its recommendations are proposals, not comm
   invariants and deficiency — hold for every initial state and every rate constant and come
   from one finite exact computation, no kernel involved. See
   [`docs/research/reaction-networks/`](docs/research/reaction-networks/README.md).
-- predicting which reactions happen. Average bond energies get even the direction wrong at times, as
-  [an example](examples/strange_mixtures.chem.py) shows about itself
+- saying what will happen in any flask, and how much a reaction yields in a laboratory. A kind of reaction
+  can be described, and a law can say which of its products wins where that was measured
+  ([ADR 15](docs/adr/0015-describe-kinds-of-reactions.md)). Average bond energies get even the direction
+  wrong at times, as [an example](examples/strange_mixtures.chem.py) shows about itself

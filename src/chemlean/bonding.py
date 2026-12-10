@@ -264,7 +264,7 @@ def ring(chain: Fragment, order: Order = single) -> Fragment:
     return replace(chain, slots=tuple(slots), tail=0).close_links()
 
 
-def _outer_electrons(element: Element) -> int | None:
+def outer_electrons(element: Element) -> int | None:
     """How many electrons an atom can bond with, or `None` for metals with inner ones too."""
     # Each row ends in a noble gas. The long rows have 10 or 24 metals before their last six.
     for before, last in ((0, 2), (2, 10), (10, 18), (18, 36), (36, 54), (54, 86), (86, 118)):
@@ -277,6 +277,17 @@ def _outer_electrons(element: Element) -> int | None:
     raise AssertionError(element)
 
 
+def electrons_outside_the_core(element: Element) -> int:
+    """How many electrons a neutral atom has beyond the last noble gas and any full f shell.
+
+    An atom can never give away more than these. For metals they include the inner d electrons, so
+    it is a limit, and not a count of those that bond.
+    """
+    core = max((z for z in (2, 10, 18, 36, 54, 86) if z < element.number), default=0)
+    beyond = element.number - core
+    return beyond - 14 if core >= 54 and beyond > 16 else beyond
+
+
 def bonds_missing(element: Element, charge: int, bonds: int) -> int | None:
     """How many more bonds an atom needs, or a negative number if it has too many.
 
@@ -285,10 +296,12 @@ def bonds_missing(element: Element, charge: int, bonds: int) -> int | None:
     fewer, such as boron, use all they have. From the third row on, atoms can hold more than
     eight, as long as the electrons they keep to themselves are in pairs.
     """
-    total = _outer_electrons(element)
+    total = outer_electrons(element)
     if total is None:
         return None
     own = total - charge
+    if element.number <= 2:
+        return min(own, 2 - own) - bonds
     if own <= 3:
         return own - bonds
     if own + bonds <= 8 or element.number <= 10:
