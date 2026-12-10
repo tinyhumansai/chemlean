@@ -183,6 +183,10 @@ def _slow_charge(mass_, charge_, field, speed):
         (_electron, -_e, quantity("1 mT"), quantity("1e6 m/s")),
         (_proton, _e, quantity("1 T"), quantity("1e5 m/s")),
         (4 * _proton, 2 * _e, quantity("0.1 T"), quantity("3e6 m/s")),
+        # at the edges: the fastest, the slowest and the strongest and weakest field
+        (_electron, -_e, quantity("100 T"), quantity("2.99e7 m/s")),
+        (_proton, _e, quantity("1e-3 T"), quantity("2.99e7 m/s")),
+        (_proton, _e, quantity("10 T"), quantity("1e-3 m/s")),
     ],
     within=exact("1e-6"),
 )
@@ -237,6 +241,10 @@ def _slow_drift(mass_, charge_, electric, field, start):
         (4 * _proton, 2 * _e, quantity("1e5 V/m"), quantity("0.1 T"), quantity("-2e6 m/s")),
         (_proton, _e, quantity("1.4e7 V/m"), quantity("1 T"), quantity("0 m/s")),
         (_electron, -_e, quantity("1e4 V/m"), quantity("0.1 T"), quantity("5e5 m/s")),
+        # at the edges: 2 E / B + |start| just under a tenth of light's speed, and a reversed E
+        (_proton, _e, quantity("1e7 V/m"), quantity("1 T"), quantity("-9.9e6 m/s")),
+        (_electron, -_e, quantity("-1e4 V/m"), quantity("0.1 T"), quantity("5e5 m/s")),
+        (_proton, _e, quantity("1e-9 V/m"), quantity("1 T"), quantity("1e6 m/s")),
     ],
     within=exact("1e-6"),
 )
