@@ -75,7 +75,7 @@ def place(year):
     return middle(x * cos(node) - y * sin(node)), middle(x * sin(node) + y * cos(node))
 
 
-def drawing(width=47, height=17):
+def drawing(width=40, height=15):
     """The sky around the hole, north up and east left. Digits are the years from 2009 to 2018."""
     marks = [(place(exact(2003) + exact(n) / 6), ".") for n in range(96)]
     marks += [(place(exact(year)), str(year % 10)) for year in range(2009, 2019)]
@@ -83,7 +83,7 @@ def drawing(width=47, height=17):
     rows = [[" "] * width for _ in range(height)]
     for (north, east), mark in marks:
         row = round(plain((exact("0.2") - north) / exact("0.015")))
-        column = round(plain((exact("0.11") - east) / exact("0.0045")))
+        column = round(plain((exact("0.06") - east) / exact("0.0045")))
         rows[row][column] = mark
     return ["".join(row).rstrip() for row in rows]
 
