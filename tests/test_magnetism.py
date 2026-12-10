@@ -1,5 +1,7 @@
 """What the magnetism programs of the library refuse, and the cases that they used to get wrong."""
 
+from typing import Any
+
 import pytest
 
 from chemlean import ChemError, agrees, exact, exp, quantity, use
@@ -13,9 +15,9 @@ def test_a_ratio_of_unlike_pairs_must_be_above_zero_and_below_one() -> None:
     for u in (exact(0), exact(-1), exact(1), exact(2)):
         with pytest.raises(ChemError, match="must be above 0 and below 1: it is"):
             ising.energy(u)
-    for u in (0, -1, exact("1/2")):
+    for u in (exact(0), exact(-1), exact("1/2")):
         with pytest.raises(ChemError, match="must be above 0 and below the critical value"):
-            ising.magnetization(exact(u))
+            ising.magnetization(u)
     with pytest.raises(ChemError, match="must be above 0 and below 1: it is 0"):
         ising.correlation_length(exact(0))
 
@@ -337,7 +339,7 @@ def test_the_dice_of_a_drift_depend_on_the_case_and_stay_within_half_the_toleran
     first = (quantity("1 V/m"), quantity("25 fs"), mass_, charge_)
     other = (quantity("30 V/m"), quantity("2 fs"), mass_, charge_)
 
-    def ratio(case: tuple[object, ...]) -> object:
+    def ratio(case: tuple[object, ...]) -> Any:
         return solid.dice_drift_speed.raw(*case) / solid.dice_drift_speed.formula(*case)
 
     assert ratio(first) != ratio(other)
