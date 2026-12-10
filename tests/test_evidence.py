@@ -146,6 +146,11 @@ REST_ON_MEASURED_TABLES = {
         "silicon_and_hydrogen_are_refused",
     ],
     "examples/strange_mixtures.chem.py": ["wrong_about_the_cube", "wrong_about_vinegar"],
+    "examples/experiments/glow_of_the_universe.chem.py": [
+        "the_sky_has_the_colours_of_a_black_body",
+        "nothing_thinned_the_light_out",
+        "others_found_the_same_temperature",
+    ],
     "src/lib/astronomy/distances.chem.py": [
         "stars_that_pulse_more_slowly_are_brighter",
         "pulsing_stars_and_eclipses_agree_on_the_next_galaxy",
