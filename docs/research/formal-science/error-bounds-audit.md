@@ -100,7 +100,8 @@ old and unavoidable without symbols. Today:
   so ([language.md](../../specs/language.md#error-bounds)).
 - `G / G` gives `1 ± 1.3e-4`: twice the relative 3σ error of G, where the truth is exactly 1.
 - In `hydrogen.chem.py`, `_reduced_mass` computes `me·M / (me + M)` with `me` on both sides,
-  so its error is overcounted. It still passes, because the theorems use `agrees`.
+  so its error is overcounted. The library still checks clean, so the overcount is harmless
+  there today.
 - The 200-step chain above grew the radius from 10⁻⁴⁹ to 10⁻¹⁶, a factor of about 1.45 per
   step. A rate simulation with thousands of steps would lose every digit. ADR 4 predicted this
   and steers experiments to closed forms.
