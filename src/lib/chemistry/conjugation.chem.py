@@ -1,0 +1,178 @@
+"""Electrons that belong to a whole chain or ring of atoms, and why benzene is so stable.
+
+In molecules with alternating double bonds, each carbon has one electron left in a p orbital
+that stands up from the plane. Huckel (1931) let these electrons step from each atom to its
+neighbours and left out everything else. Then one number is left, the energy of a step, which is
+the unit here, and the rest follows from how the atoms are linked.
+
+Very approximate: electrons do not push each other, and all links are alike. It is right about
+which states lie lower and which are equal, and poor for energies.
+"""
+
+from chemlean import *
+
+_matrices = use("matrices")
+_orbitals = use("molecular_orbitals")
+_variation = use("variation")
+
+
+def linked(count, links):
+    """The table of steps between atoms, for a list of pairs of linked atoms."""
+    rows = [[exact(0)] * count for _ in range(count)]
+    for a, b in links:
+        if a == b or not (0 <= a < count and 0 <= b < count):
+            raise ChemError(f"{a} and {b} are not two different atoms out of {count}")
+        rows[a][b] = rows[b][a] = exact(-1)
+    return rows
+
+
+def chain(count):
+    """Atoms in a row, such as 4 for butadiene."""
+    return linked(count, [(i, i + 1) for i in range(count - 1)])
+
+
+def ring(count):
+    """Atoms in a ring, such as 6 for benzene."""
+    if count < 3:
+        raise ChemError("a ring needs at least 3 atoms")
+    return linked(count, [(i, (i + 1) % count) for i in range(count)])
+
+
+def chain_levels(count):
+    """The energies in a chain, lowest first: waves that end just beyond both ends."""
+    return [-2 * cos(pi * k / (count + 1)) for k in range(1, count + 1)]
+
+
+def ring_levels(count):
+    """The energies in a ring, lowest first: waves that close on themselves.
+
+    All but the lowest come in pairs, one for each way around. If the number of atoms is even,
+    the highest is single too.
+    """
+    return [-2 * cos(2 * pi * ((k + 1) // 2) / count) for k in range(count)]
+
+
+@law
+def are_levels(rows, levels):
+    """The list has exactly the energies of this table, as `matrices` counts them."""
+    matrix, close = _matrices.Matrix(rows), exact("1e-12")
+    return len(rows) == len(levels) and all(
+        _matrices.levels_below(matrix, level.value - close)
+        <= k
+        < _matrices.levels_below(matrix, level.value + close)
+        for k, level in enumerate(levels)
+    )
+
+
+def total_energy(levels, electrons):
+    """The energy of electrons that fill the lowest levels, two in each."""
+    if not 0 <= electrons <= 2 * len(levels):
+        raise ChemError(f"{len(levels)} levels cannot hold {electrons} electrons")
+    return sum((levels[i // 2] for i in range(electrons)), exact(0) * levels[0])
+
+
+def shared_energy(levels, electrons):
+    """How much lower the energy is than with each pair in a double bond of its own."""
+    return -electrons - total_energy(levels, electrons)
+
+
+def gap(levels, electrons):
+    """The energy to lift one electron to the next level, which light can do."""
+    return levels[(electrons - 1) // 2 + 1] - levels[(electrons - 1) // 2]
+
+
+def bond_order(rows, electrons, a, b):
+    """How much of a double bond there is between two atoms: 1 in ethylene. This is a guess.
+
+    It is only meant for full levels, as equal ones could be filled in many ways.
+    """
+    steps = [[_variation.whole(x) for x in row] for row in rows]
+    apart = [[_variation.ONE if i == j else 0 for j in range(len(rows))] for i in range(len(rows))]
+    states = [state for _, state in _variation.states(steps, apart)[: electrons // 2]]
+    return 2 * sum(
+        _variation.as_fraction(state[a]) * _variation.as_fraction(state[b]) for state in states
+    )
+
+
+@law
+def aromatic(count):
+    """A ring with one electron for each atom beats the open chain if it has 4 k + 2 (Huckel).
+
+    The rule is for flat rings. Large ones bend or let their bonds alternate instead.
+    """
+    closed = total_energy(ring_levels(count), count) < total_energy(chain_levels(count), count)
+    return closed == (count % 4 == 2)
+
+
+@theorem
+def waves_give_every_level():
+    """For chains and rings of up to 10 atoms, checked against the table of steps itself."""
+    return all(are_levels(chain(n), chain_levels(n)) for n in range(2, 11)) and all(
+        are_levels(ring(n), ring_levels(n)) for n in range(3, 11)
+    )
+
+
+@theorem
+def six_is_special():
+    """Benzene has 6 electrons, 2 steps lower than three double bonds. Butadiene gains 0.47."""
+    benzene, butadiene = ring_levels(6), chain_levels(4)
+    return agrees(shared_energy(benzene, 6), 2) and agrees(
+        shared_energy(butadiene, 4), 2 * sqrt(5) - 4
+    )
+
+
+@theorem
+def the_rule_of_huckel_holds_for_even_rings():
+    """6, 10, and 14 atoms gain by closing the ring, and 4, 8, and 12 lose."""
+    return all(aromatic(n) for n in range(4, 16, 2))
+
+
+@theorem
+def a_square_gains_nothing():
+    """Cyclobutadiene is no better than two double bonds, and its top level is half full."""
+    levels = ring_levels(4)
+    return agrees(shared_energy(levels, 4), 0) and agrees(levels[1], levels[2])
+
+
+@theorem
+def all_bonds_in_benzene_are_alike():
+    """Each is two thirds of a double bond. In butadiene the outer ones are stronger."""
+    rows = ring(6)
+    orders = [bond_order(rows, 6, i, (i + 1) % 6) for i in range(6)]
+    outer, middle, last = (bond_order(chain(4), 4, i, i + 1) for i in range(3))
+    tiny = exact("1e-10")
+    return (
+        all(abs(order - exact("2/3")) < tiny for order in orders)
+        and abs(outer - last) < tiny
+        and outer > exact("0.89") > exact("0.45") > middle
+    )
+
+
+@theorem
+def longer_chains_absorb_redder_light():
+    """Short ones need ultraviolet. With 22 atoms, as in carotene, blue is enough: carrots."""
+    gaps = [gap(chain_levels(n), n) for n in (2, 4, 6, 10, 22)]
+    return all(gaps[i + 1] < gaps[i] for i in range(4)) and agrees(gaps[0], 2)
+
+
+@theorem
+def charged_rings_follow_the_same_rule():
+    """Five atoms want a sixth electron, and seven want to lose one. Both ions are stable."""
+    five, seven = ring_levels(5), ring_levels(7)
+    return gap(five, 6) > 1 and gap(seven, 6) > 1 and agrees(gap(five, 4), 0)
+
+
+@theorem
+def real_orbitals_come_in_the_same_pattern():
+    """Six hydrogen atoms in a ring, with every push counted by `molecular_orbitals`.
+
+    Their levels are single, double, double, and single too, so the pattern is due to the ring.
+    """
+    side = exact("1.8")
+    tall = exact(round((side * sqrt(3) / 2).value * 10**6)) / 10**6
+    corners = [(2, 0), (1, 1), (-1, 1), (-2, 0), (-1, -1), (1, -1)]
+    atoms = [(H, (x * side / 2, y * tall, 0)) for x, y in corners]
+    found = _orbitals.Molecule(atoms)
+    levels = [found.level(k) for k in range(1, 7)]
+    same = [levels[k + 1] - levels[k] < exact("1e-5") for k in range(5)]
+    return same == [False, True, False, True, False]

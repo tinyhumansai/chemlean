@@ -158,9 +158,9 @@ def surely_bound(energy, atoms):
     return energy < atoms * atom
 
 
-# The best energies known: Scott, Aubert-Frecon, and Grotendorst, Chem. Phys. 324, 323 (2006) for
-# one electron at 2 Bohr radii, and Sims and Hagstrom, J. Chem. Phys. 124, 094101 (2006) for two
-# at 1.4. Measured: Huber and Herzberg (1979) in NIST CCCBDB, release 22.
+# The best energies known: Scott, Aubert-Frecon, and Grotendorst (2006), doi
+# 10.1016/j.chemphys.2005.10.031, for one electron at 2 Bohr radii, and Sims and Hagstrom, J. Chem.
+# Phys. 124, 094101 (2006) for two at 1.4. Measured: Huber and Herzberg (1979) in NIST CCCBDB.
 _ONE_ELECTRON, _TWO_ELECTRONS = exact("-0.6026342144949"), exact("-1.1744757142")
 _LENGTH, _WAVES = quantity("0.7414e-10 m"), exact("4401.21")
 
@@ -181,7 +181,7 @@ def vibration():
 
 @theorem
 def one_electron_binds_two_protons():
-    """It finds -0.6022 hartrees, where the best is -0.6026 and an atom apart has -0.5."""
+    """It finds -0.6020 hartrees, where the best is -0.6026 and an atom apart has -0.5."""
     energy = one_electron(exact(2))
     return surely_bound(energy, 1) and 0 < energy - _ONE_ELECTRON < exact("0.001")
 
