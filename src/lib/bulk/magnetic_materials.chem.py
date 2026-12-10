@@ -173,7 +173,7 @@ def _warm_enough(density, moment_, temperature, curie_temperature):
         (quantity("1e28 m^-3"), _mu_b, quantity("450 K"), quantity("300 K")),
         (quantity("5e27 m^-3"), _mu_b, quantity("1000 K"), quantity("200 K")),
     ],
-    within=exact("0.03"),
+    within=exact("0.01"),
 )
 def curie_weiss_susceptibility(density, moment_, temperature, curie_temperature):
     """Spins that pull on each other at a mean strength give mu0 n m^2 / (k (T - Tc)) (Weiss).
