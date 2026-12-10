@@ -12,6 +12,7 @@ Quantum mechanics: amplitudes, matter waves, the Schroedinger and Dirac equation
 | [`mixed_states`](mixed_states.chem.py) | A state can be a mixture as well as a superposition: averages are traces, half of an entangled pair is fully mixed, fringes and path knowledge trade off (V^2 + D^2 at most 1), and T2 is at most 2 T1. |
 | [`perturbation`](perturbation.chem.py) | Systems that cannot be solved exactly: small changes, and guaranteed bounds on the lowest level. |
 | [`quantum_electrodynamics`](quantum_electrodynamics.chem.py) | Light and charges as photon exchange: the magnetism of the electron, Klein-Nishina scattering, and muon pairs. |
+| [`quantum_gates`](quantum_gates.chem.py) | Qubits and unitary gates, with exact chances for teleportation, search, error correction, BB84 eavesdropping and dense coding. |
 | [`schrodinger`](schrodinger.chem.py) | The equation for slow quantum particles, checked point by point: stationary states, motion, and the flow of probability. |
 | [`spin`](spin.chem.py) | Spin one half: measuring along any axis, the half-angle rule, and the local limit (CHSH) against the quantum limit. |
 | [`superposition`](superposition.chem.py) | The central rule: amplitudes add unless something records the alternative, then chances add. |
