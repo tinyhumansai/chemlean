@@ -473,6 +473,11 @@ def steady_state_product(first, back, second, time):
 
     Bodenstein: the intermediate is made as fast as it goes, so it is a fixed share of what is
     left, and the reactant fades at `first * second / (back + second)` each second.
+
+    At the edge of the range the formula is 2.5% off (it is the share of the first rate over the
+    sum of the other two that the steady state leaves out), so `within` is that and a little more.
+    The steps are of a quarter of the intermediate's life, and the answer stays the same to 1e-12 when
+    they are halved or quartered; the bounds of the quantities do not cover them.
     """
     return 1 - exp(-first * second / (back + second) * time)
 
@@ -502,6 +507,8 @@ def slowest_step_product(first, second, time):
 
     The intermediate is passed on, or made, so fast that the slow step alone sets the pace: the
     reactant becomes product as a first-order reaction with that step's rate constant.
+
+    At the edge of the range the formula is 0.3% off, whichever step is the slow one.
     """
     return 1 - exp(-min(first, second) * time)
 
