@@ -112,6 +112,11 @@ def partition(counts, u):
 _SHEET = sheet_counts(4, 4)
 
 
+def well_below_critical(u):
+    """The sheet is well below its critical temperature: u is at most 1/3, so kT is under 1.82 J."""
+    return u <= exact("1/3")
+
+
 @law
 def chain_correlation(value, coupling, temperature, distance):
     """In an endless chain, spins this far apart agree by tanh(J/kT) to that power."""
@@ -119,7 +124,7 @@ def chain_correlation(value, coupling, temperature, distance):
 
 
 def critical_range(value, coupling, temperature):
-    """The sheet is colder than its critical temperature, so that sinh(2J/kT) is above 1."""
+    """Yang's formula needs a temperature below the critical one: sinh(2J/kT) above 1."""
     return _sinh_2k(bond_ratio(coupling, temperature)) > 1
 
 
@@ -169,12 +174,12 @@ def _around_ring():
 
 
 _AROUND = _around_ring()
-_RING = [sum(_AROUND[k][0][0] + _AROUND[k][1][0] for k in [n] if k in _AROUND) for n in range(15)]
+_RING = [_AROUND[n][0][0] if n in _AROUND else 0 for n in range(15)]  # a ring has only even n
 
 
 def not_too_cold(u, distance):
-    """The spacing is at most 3, and tanh(K) to the 8th is under 1/100."""
-    return distance <= 3 and _tanh_k(u) ** 8 < exact("1/100")
+    """The spacing is at most 3, and tanh(K) to the 8th is under 1/250."""
+    return distance <= 3 and _tanh_k(u) ** 8 < exact("1/250")
 
 
 @reduction(
@@ -198,12 +203,14 @@ def _sheet_energy(u):
     of=_sheet_energy,
     tried=[exact("1/5"), exact("3/10"), exact("1/3")],
     within=exact("0.002"),
+    when=well_below_critical,
 )
 def sheet_energy(u):
     """The energy per spin of a large square sheet, in units of J (Onsager).
 
-    Below the critical temperature a 4 by 4 sheet stands in for it to within the share given. Above
-    it, loops that run around the small sheet matter and it does not: see the theorems.
+    Approximate: to 0.2% when well below the critical temperature, where a 4 by 4 sheet that
+    wraps around stands in for it. Nearer to Tc and above it, loops that run around the small
+    sheet matter (20% off at u = 0.45): see the theorems.
     """
     return energy(u)
 
@@ -236,19 +243,18 @@ def _metropolis(u):
     return exact(total) / (side * side * 2000)
 
 
-def below_critical(u):
-    """The sheet is colder than its critical temperature: sinh(2K) is above 1."""
-    return _sinh_2k(u) > 1
-
-
 @reduction(
     of=_metropolis,
     tried=[exact("1/5"), exact("3/10"), exact("1/3")],
     within=exact("0.005"),
-    when=below_critical,
+    when=well_below_critical,
 )
 def sheet_order(u):
-    """The share of spins in a large sheet that agree, below Tc (Yang)."""
+    """The share of spins in a large sheet that agree, well below Tc (Yang).
+
+    Approximate: to 0.5% when well below the critical temperature. Nearer to Tc the 8 by 8 sheet
+    is rounded off, and its order is too large (12% at u = 0.41): see the theorems.
+    """
     return magnetization(u)
 
 
@@ -295,6 +301,9 @@ def a_chain_agrees_in_the_ring_where_it_is_long_enough():
         and not chain_pair.applies(cold, 3)
         and not chain_pair.applies(exact("1/2"), 4)
         and chain_pair.gap(cold, 3).most > exact("0.1")
+        and chain_pair.applies(exact("0.28"), 3)
+        and chain_pair.gap(exact("0.28"), 3).most < exact("0.005")
+        and not chain_pair.applies(exact("0.26"), 3)
     )
 
 
@@ -338,20 +347,30 @@ def a_sheet_has_order_below_tc_and_the_formula_stops_there():
         and not spontaneous_magnetization(value * exact("0.9"), _J, cold)
         and not spontaneous_magnetization.applies(value, _J, warm)
         and sheet_order.applies(exact("1/5"))
+        and not sheet_order.applies(exact("0.4"))
         and not sheet_order.applies(exact("1/2"))
     )
 
 
 @theorem
 def a_small_sheet_is_too_round_near_tc_to_stand_for_a_large_one():
-    """Just under Tc the 8 by 8 sheet is 12% too ordered, and above it a 4 by 4 one is 20% off."""
-    return sheet_order.gap(exact("0.41")) > exact("0.1") and sheet_energy.gap(
-        exact("0.45")
-    ) > exact("0.15")
+    """Just under Tc the 8 by 8 sheet is 12% too ordered, and above it a 4 by 4 one is 20% off.
+
+    The formulas of both are kept to u of 1/3, where they are within their shares.
+    """
+    edge = exact("1/3")
+    return (
+        sheet_order.gap(exact("0.41")) > exact("0.1")
+        and sheet_energy.gap(exact("0.45")) > exact("0.15")
+        and sheet_order.gap(edge) < exact("0.005")
+        and sheet_energy.gap(edge) < exact("0.002")
+        and not sheet_order.applies(exact("0.41"))
+        and not sheet_energy.applies(exact("0.45"))
+    )
 
 
 def _slope(order, neighbours):
-    """How far below its critical temperature mean field is, as a share of it."""
+    """How far below its own critical temperature, zJ/k, mean field is at this order, as a share."""
     return 1 - mean_field_temperature(order, _J, neighbours) / (neighbours * _J / _k)
 
 
