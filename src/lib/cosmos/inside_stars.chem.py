@@ -31,7 +31,7 @@ _electron_rest = _particles.electron.mass * _c**2
 # What a star must give: pressure that grows inward fast enough to carry the weight above.
 
 
-def _weak(pull_inside, radius):
+def _weak(gradient, pull_inside, density, radius):
     """The star is over 100 times larger than pull / c^2, so gravity is weak."""
     return pull_inside * 100 < radius * _c**2
 
@@ -119,7 +119,7 @@ class Polytrope:
     edge: object  # xi where the density ends
     mass_integral: object  # -xi^2 theta' there; the mass in the natural unit
     binding: object  # minus the gravitational energy, in units of G M^2 / R
-    work: object  # three times the pressure times the volume, in the same unit
+    work: object  # the pressure integrated over the volume, in the same unit
 
     @property
     def density_ratio(self):
@@ -151,7 +151,7 @@ def polytrope(n):
         xi,
         mass_integral,
         xi * y[2] / mass_integral**2,
-        3 * xi * y[3] / ((n + 1) * mass_integral**2),
+        xi * y[3] / ((n + 1) * mass_integral**2),
     )
 
 
