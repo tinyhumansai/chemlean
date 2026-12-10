@@ -219,3 +219,24 @@ def test_tully_fisher_takes_a_heavy_galaxy_and_refuses_one_nine_times_too_heavy(
 
     assert holds("6.537(596)", "3.524(1)", "97.8(41)")
     assert not holds("2.712(80)", "4.629(1)", "65.2(21)")
+
+
+@pytest.mark.parametrize(("first", "last"), [("1/10", "1/40"), ("1/10", "1/100"), ("1/5", "1/1000")])
+def test_growth_of_lumps_is_refused_for_an_end_before_the_start(first: str, last: str) -> None:
+    """Steps run backwards missed the formula by 1.2%, 10% and 99% there, and were still allowed."""
+    g = use("galaxies")
+    assert not g.growth_factor.applies(exact(first), exact(last))
+    assert g.growth_factor.applies(exact(first), exact(first))
+    assert g.growth_factor.applies(exact(first), 2 * exact(first))
+
+
+def test_tully_fisher_refuses_a_mass_far_too_light_as_well_as_one_too_heavy() -> None:
+    """The low end of the rule went below zero for six of nine galaxies, so any light mass passed."""
+    galaxies = use("galaxies")
+    mass = galaxies.baryon_mass(measured("10.041(28)", SOURCE), measured("3.199(1)", SOURCE))
+    speed = measured("131.2(49) km/s", SOURCE)  # NGC 2403
+    assert galaxies.tully_fisher(mass, speed)
+    assert galaxies.tully_fisher(mass / 5, speed)
+    assert not galaxies.tully_fisher(mass / 20, speed)
+    assert not galaxies.tully_fisher(mass / 1000000, speed)
+    assert not galaxies.tully_fisher(10 * mass, speed)
