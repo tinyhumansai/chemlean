@@ -9,7 +9,6 @@ from chemlean import *
 
 _calculus = use("calculus")
 _electromagnetism = use("electromagnetism")
-_electrostatics = use("electrostatics")
 
 _SPACE = (1, 2, 3)
 
@@ -218,8 +217,11 @@ def light_needs_nothing_to_travel_in():
 
 @theorem
 def in_light_both_fields_are_equal_and_at_right_angles():
-    """Everyone agrees on that, at any speed."""
-    return _zero(Fields(light_wave, _event).invariants)
+    """Everyone agrees on that, at any speed. The wave of `electromagnetism` does the same."""
+    plain = _electromagnetism.plane_wave(quantity("1 V/m"), quantity("500 nm"))
+    return _zero(Fields(light_wave, _event).invariants) and (
+        _electromagnetism.wave_obeys_maxwell(plain)
+    )
 
 
 @theorem

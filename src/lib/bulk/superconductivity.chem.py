@@ -110,7 +110,7 @@ def flow_between(first, second, coupling):
     Each side is an amplitude. The Schrodinger equation for the two sides, i hbar a' = K b,
     gives the change of the chance to be on the first side.
     """
-    change = second * coupling / (_i * _hbar)
+    change = -_i * second * coupling / _hbar  # Dividing by i is the same as times -i.
     return 2 * (first.conjugate * change).re
 
 

@@ -121,7 +121,13 @@ def planet(x, y, u, v):
 def newton_follows():
     """A stone falls at g whatever it weighs, and a spring pulls back by k x / m."""
     (fall,), (back,) = accelerations(falling, (3,), (4,)), accelerations(spring, (3,), (4,))
-    return fall == -_pull and back == exact("-15/2")
+    stone = quantity("2 kg")
+    pace = quantity("1 m s^-2")
+    return (
+        fall == -_pull
+        and back == exact("-15/2")
+        and _mechanics.newton_second(quantity("-15 N"), stone, back * pace)
+    )
 
 
 @theorem
@@ -206,8 +212,11 @@ def einsteins_energy_follows_from_his_lagrangian():
     at = ((exact(0),), (exact("3/5"),))
     (push,) = momenta(free, *at)
     whole = energy(free, *at)
+    mass_, light = quantity("2 kg"), use("constants").speed_of_light
+    direct = _relativity.energy(mass_, exact("3/5") * light) / (mass_ * light**2)
     return (
-        agrees(whole, _mass * exact("5/4"))
+        agrees(whole, _mass * direct)
+        and agrees(direct, exact("5/4"))
         and agrees(push, _mass * exact("3/4"))
         and agrees(whole**2 - push**2, _mass**2)
     )
