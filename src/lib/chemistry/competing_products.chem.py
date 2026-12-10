@@ -502,5 +502,71 @@ def raw_steps_with_those_gaps_make_71_to_29_early_and_15_to_85_late_and_say_how_
         and thermodynamic_ratio.applies(*warm, settled)
         and abs(first - exact(71) / 29) < exact("0.05") * first
         and abs(last - exact(15) / 85) < exact("0.02") * last
+        and exact("2.1") < ratio_from_gap(barrier_gap, _WARM) < exact("2.3")
         and settles_after(*warm) > 500 * kinetic_lasts(*warm)
+    )
+
+
+# Chlorine atoms on propane, Fojcik, Mierzwa, Latajka and Sarzynski, Molecules 30 (2025) 4406,
+# Table 1, https://pmc.ncbi.nlm.nih.gov/articles/PMC12654972/ (opened): rate constants of the
+# primary and secondary sites, as relative rates (each over a reference reaction, with 2 sigma):
+# primary 1.09(3), 1.06(6), 0.98(3) and secondary 1.32(4), 1.23(5), 1.13(5), at 298, 334 and 387 K.
+# The paper's absolute values at 298 K, 6.14e-11 and 7.43e-11 cm^3/molecule/s, give 45% at the
+# primary site, which it gives too. Each is a channel (six primary hydrogens, two secondary). The
+# temperatures are taken as exact. The gap is set from 298 K alone; the other two were not used.
+_FOJCIK = "Fojcik et al., Molecules 30, 4406 (2025), Table 1, https://pmc.ncbi.nlm.nih.gov/articles/PMC12654972/"
+_propane = {
+    quantity("298 K"): (measured("1.09(3)", _FOJCIK), measured("1.32(4)", _FOJCIK)),
+    quantity("334 K"): (measured("1.06(6)", _FOJCIK), measured("1.23(5)", _FOJCIK)),
+    quantity("387 K"): (measured("0.98(3)", _FOJCIK), measured("1.13(5)", _FOJCIK)),
+}
+
+
+@theorem
+def a_chlorine_atom_picks_the_secondary_site_of_propane_by_half_a_kilojoule_at_any_of_three_temperatures():
+    """The gap from 298 K gives the ratio at 334 K and 387 K to 3% and 1%, and not if wrong.
+
+    Secondary over primary is 1.21 at 298 K, a gap of 0.47 kJ/mol. With that one gap, assumed the
+    same at the others, the formula gives 1.19 and 1.16, and the measured ratios are 1.16 and 1.15.
+    A gap of twice that, of nothing, or of the other sign is refused. The measured ratios are 7%
+    to 9% wide, and from 298 K to 387 K the formula changes the ratio by 4.6%, so the three
+    temperatures cannot tell a gap in energy from one that does not move with temperature, and
+    nothing here says whether the entropy of the two sites differs. The bound on each rate is
+    that of its table value; the paper's other rates, of the reference, are common to both.
+    """
+    ratio = {t: _simulation.middle(s / p) for t, (p, s) in _propane.items()}
+    base = quantity("298 K")
+    gap = gap_from_ratio(ratio[base], base)
+    others = [t for t in ratio if t != base]
+    return (
+        quantity("0.4 kJ/mol") < gap < quantity("0.55 kJ/mol")
+        and all(product_ratio(ratio[t], gap, t) for t in others)
+        and not any(product_ratio(ratio[t], 2 * gap, t) for t in others)
+        and not any(product_ratio(ratio[t], 0 * gap, t) for t in others)
+        and not any(product_ratio(ratio[t], -gap, t) for t in others)
+    )
+
+
+@theorem
+def an_energy_error_of_six_kilojoules_is_a_factor_of_ten_and_hides_the_butadiene_leader():
+    """At 298 K the ratio moves 10-fold for each 5.7 kJ/mol, so computed energies rarely decide.
+
+    A gap of 1 kcal/mol (4.184 kJ/mol, one kilocalorie as chemists define it) in the energy of
+    either barrier moves a ratio by 5.5, far more than the 2.4 that hydrogen bromide gives
+    between its two adducts at 0 C (a gap of 2.0 kJ/mol): an error that size cannot even say which
+    adduct is first. Each 1 kJ/mol of error is a factor of 1.5. And a ratio is refused for a
+    temperature that is not above zero, so a confused unit does not give a plausible one.
+    """
+    kcal = quantity("4.184 kJ/mol")
+    cold = gap_from_ratio(_simulation.middle(_cold_12 / _cold_14), _ICE)
+    try:
+        ratio_from_gap(kcal, 0 * _K)
+        refused = False
+    except ChemError:
+        refused = True
+    return (
+        exact("5.4") < ratio_from_gap(kcal, _ROOM) < exact("5.6")
+        and ratio_from_gap(kcal, _ICE) > ratio_from_gap(cold, _ICE)
+        and abs(gap_from_ratio(exact(10), _ROOM) - quantity("5.7 kJ/mol")) < quantity("0.02 kJ/mol")
+        and refused
     )
