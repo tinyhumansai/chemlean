@@ -258,8 +258,12 @@ def landau_speed(spectrum):
     """The speed below which nothing is slowed: the least energy over momentum."""
     if not spectrum:
         raise ChemError("a spectrum needs at least one excitation")
-    for p, energy in spectrum:
-        _need(momentum=p, energy=energy)
+    for pair in spectrum:
+        if not isinstance(pair, tuple | list) or len(pair) != 2:
+            raise ChemError(f"each excitation is a pair (momentum, energy): it is {pair!r}")
+        _in("kg m/s", momentum=pair[0])
+        _in("J", energy=pair[1])
+        _need(momentum=pair[0], energy=pair[1])
     return min(energy / p for p, energy in spectrum)
 
 
@@ -299,7 +303,10 @@ def circulation_quantum(atom_mass):
 
 def _whole_turns(circulation, atom_mass, turns):
     """The phase of the condensate turns a whole number of times around the loop."""
-    return _above_zero(atom_mass) and turns == int(turns)
+    if not _like(atom_mass, "kg") or not _like(circulation, "m^2/s"):
+        return False
+    plain = isinstance(turns, int | type(exact(1))) and not isinstance(turns, bool)
+    return _above_zero(atom_mass) and plain and turns == int(turns)
 
 
 @law(when=_whole_turns)
@@ -307,6 +314,7 @@ def quantized_whirls(circulation, atom_mass, turns):
     """Around any loop the circulation is a whole number of h / m (Onsager, Feynman).
 
     The speed is hbar / m times the slope of the phase, and the phase must come back to itself.
+    The circulation is in m^2/s, the mass in kg, and the turns are a plain whole number.
     """
     return agrees(circulation, turns * circulation_quantum(atom_mass))
 
@@ -323,11 +331,20 @@ def recoil_limit(wavelength, atom_mass):
     return _h**2 / (wavelength**2 * atom_mass * _k)
 
 
-@law
-def doppler_floor(temperature, lifetime):
+def _two_levels(temperature, lifetime, ground_sublevels):
+    """The atom has two levels: one ground state, so that `ground_sublevels` is 1.
+
+    An atom with several ground sublevels can also be cooled by the polarization of the light, which
+    takes it below this floor: sodium reached 40 uK, six times lower (Lett, NIST SP 958).
+    """
+    return ground_sublevels == 1 and not isinstance(ground_sublevels, bool)
+
+
+@law(when=_two_levels)
+def doppler_floor(temperature, lifetime, ground_sublevels):
     """Light cannot cool two-level atoms below hbar / (2 k tau) (Doppler cooling).
 
-    Approximate: atoms with several sublevels can be cooled further by other means.
+    Approximate: atoms with several sublevels can be cooled further, and the range leaves them out.
     """
     return temperature >= doppler_limit(lifetime)
 
