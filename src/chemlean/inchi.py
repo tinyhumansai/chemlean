@@ -352,8 +352,11 @@ def _draw_with(
         return False
 
     start = {i: ways(i) for i in range(size)}
-    if not all(start.values()) or not solve(start):
-        return None
+    try:
+        if not all(start.values()) or not solve(start):
+            return None
+    except RecursionError:
+        raise layers.fail("it is too large to work out its double bonds") from None
     return {e: 1 + more for e, more in extra.items()}, tuple(charges[i] for i in range(size))
 
 

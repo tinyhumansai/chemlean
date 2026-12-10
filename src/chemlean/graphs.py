@@ -10,7 +10,7 @@ never make two molecules equal, whatever mistake the search might make.
 """
 
 from collections import Counter
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
 from functools import cached_property
 from itertools import combinations
@@ -159,31 +159,41 @@ def _search(a: Graph, b: Graph, mode: int) -> tuple[int, ...] | None:
     if not _refine(graphs, colours, mode):
         return None
     _split_twins(graphs, colours)
-    tries = [20_000 // len(a.atoms) + 100]
-
-    def solve(
-        left: Colours, right: Colours, changed: Sequence[Iterable[int]] | None = None
-    ) -> tuple[int, ...] | None:
-        if not _refine(graphs, [left, right], mode, changed):
-            return None
-        cell = _widest_choice(a, left, mode)
-        if not cell:
-            partner = {colour: j for j, colour in enumerate(right)}
-            found = tuple(partner[colour] for colour in left)
-            return found if holds(a, b, found, mode) else None
-        first, colour, new = cell[0], left[cell[0]], max(left) + 1
-        for j in (j for j, c in enumerate(right) if c == colour):
-            if not tries[0]:
+    dead_ends = _MOST_DEAD_ENDS
+    # What is left to try: which atom was picked out, its possible partners, and the colours then.
+    waiting: list[tuple[int, Iterator[int], Colours, Colours]] = []
+    left, right = colours
+    changed: Sequence[Iterable[int]] | None = None
+    while True:
+        if _refine(graphs, [left, right], mode, changed):
+            cell = _widest_choice(a, left, mode)
+            if cell:
+                colour = left[cell[0]]
+                partners = iter([j for j, c in enumerate(right) if c == colour])
+                waiting.append((cell[0], partners, left, right))
+            else:
+                partner = {colour: j for j, colour in enumerate(right)}
+                found = tuple(partner[colour] for colour in left)
+                if holds(a, b, found, mode):
+                    return found
+        else:
+            dead_ends -= 1
+            if not dead_ends:
                 raise ChemError("these molecules are too symmetric to compare")
-            tries[0] -= 1
-            picked_left, picked_right = left.copy(), right.copy()
-            picked_left[first] = picked_right[j] = new
-            done = solve(picked_left, picked_right, [(first,), (j,)])
-            if done is not None:
-                return done
-        return None
+        while waiting:
+            first, partners, left, right = waiting[-1]
+            j = next(partners, None)
+            if j is not None:
+                break
+            waiting.pop()
+        else:
+            return None
+        left, right = left.copy(), right.copy()
+        left[first] = right[j] = max(left) + 1
+        changed = [(first,), (j,)]
 
-    return solve(colours[0], colours[1])
+
+_MOST_DEAD_ENDS = 2_000
 
 
 def _start(graph: Graph, mode: int) -> Colours:

@@ -232,3 +232,17 @@ def test_refuses_inchi_it_cannot_read_exactly(text: str, message: str) -> None:
 def test_a_long_chain_is_compared_quickly() -> None:
     assert read_smiles("C" * 600 + "O") == read_smiles("O" + "C" * 600)
     assert formula(caffeine) == C * 8 + H * 10 + N * 4 + O * 2
+
+
+def test_many_groups_that_could_be_swapped_are_no_obstacle() -> None:
+    """Each valine has two alike methyl groups, so there are 2 ** 150 ways to pair them up."""
+    protein = "N[C@@H](C(C)C)C(=O)" * 150 + "O"
+    mirrored = protein.replace("@@", "@", 1)
+    assert read_smiles(protein) == read_smiles(protein)
+    assert read_smiles(protein) != read_smiles(mirrored)
+
+
+def test_an_inchi_too_large_to_work_out_is_refused() -> None:
+    order = "-".join(map(str, [*range(1, 1001, 2), *range(1000, 0, -2)]))
+    with pytest.raises(ChemError, match="too large"):
+        read_inchi(f"InChI=1S/C1000H2002/c{order}/h3-1000H2,1-2H3")
