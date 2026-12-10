@@ -240,3 +240,32 @@ def test_tully_fisher_refuses_a_mass_far_too_light_as_well_as_one_too_heavy() ->
     assert not galaxies.tully_fisher(mass / 20, speed)
     assert not galaxies.tully_fisher(mass / 1000000, speed)
     assert not galaxies.tully_fisher(10 * mass, speed)
+
+
+def test_a_closed_space_is_refused_where_its_sine_wraps_round() -> None:
+    """A curvature of -1 at redshift 1089.92 used to give a distance of -6.7e25 m."""
+    o = use("oldest_light")
+    with pytest.raises(ChemError, match="wraps round"):
+        o.comoving_distance(exact("1089.92"), -1)
+    with pytest.raises(ChemError, match="expansion stops"):
+        o.comoving_distance(exact(10), -5)
+    assert o.comoving_distance(exact("1089.92"), exact("-0.5")) > 0 * quantity("1 m")
+    assert o.comoving_distance(exact("1089.92"), exact("0.9")) > 0 * quantity("1 m")
+
+
+@pytest.mark.parametrize("shift", ["-2", "-1/2", "1", "3/2"])
+def test_the_first_peak_shift_is_a_share_from_0_to_1(shift: str) -> None:
+    o = use("oldest_light")
+    with pytest.raises(ChemError, match="share from 0 to 1"):
+        o.first_peak(o.first_peak_measured, o.angle_measured, exact(shift))
+
+
+def test_the_radiation_rate_edges_are_the_ones_in_the_code() -> None:
+    """The edges are 3 electron masses (1.533 MeV), a tenth of one (51.1 keV), and 100 eV."""
+    f = use("first_minutes")
+    assert f.radiation_rate.applies(quantity("1.534 MeV"), 3)
+    assert not f.radiation_rate.applies(quantity("1.51 MeV"), 3)
+    assert f.radiation_rate.applies(quantity("51 keV"), 3)
+    assert not f.radiation_rate.applies(quantity("51.2 keV"), 3)
+    assert f.radiation_rate.applies(quantity("100 eV"), 3)
+    assert not f.radiation_rate.applies(quantity("50 eV"), 3)

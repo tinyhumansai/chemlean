@@ -238,7 +238,7 @@ def _off_by(strength, weight):
     so this is the exponential's inverse less one. The law is itself a limit, good to 2% only
     where `debye_hueckel` says so, and the share is read from it as a measure and not as a fact.
     """
-    molal = strength.to("mol/m^3") * quantity("1 mol/m^3") / _WATER_DENSITY
+    molal = strength / _STANDARD * quantity("1000 mol/m^3") / _WATER_DENSITY
     return 1 / activity_coefficient(molal, weight, 1) - 1
 
 
@@ -311,7 +311,7 @@ def solubility(ksp, cations, anions, added=_NONE):
     """
     _above_zero(ksp=ksp, cations=cations, anions=anions)
     _not_below_zero(added=added)
-    extra = added.to("mol/L")
+    extra = added / _STANDARD
     centre = _simulation.middle(ksp)
     answer = _root(centre.value if hasattr(centre, "value") else centre, cations, anions, extra)
     spread = getattr(ksp, "error", 0)

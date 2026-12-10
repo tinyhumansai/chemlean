@@ -470,15 +470,21 @@ def a_hard_ball_turns_an_s_wave_back_by_ka():
 
 @theorem
 def the_centrifugal_barrier_keeps_high_orbitals_out():
-    """At ka = 1/2, tan(delta) of orbital l is about -(ka)^(2l+1) / ((2l+1)!! (2l-1)!!)."""
+    """At ka = 1/2, tan(delta) of orbital l falls by more than 10 and then 30 times as l goes up.
+
+    The leading term, -(ka)^(2l+1) / ((2l+1)!! (2l-1)!!), is the start of a series in (ka)^2. At
+    ka = 1/10 it is 0.60% off for orbital 1 and 0.26% for orbital 2, and the check allows 1%. At
+    ka = 1/2 it is 14.6% off for orbital 1 and 6.3% for orbital 2, so it is not used there.
+    """
     # The orbital 2 case is too close to the ball for the formula's range, so its steps are used.
     t = [hard_ball_tan_shift(m, _one_per_nm, _nm / 2) for m in range(2)]
     t.append(hard_ball_tan_shift.raw(2, _one_per_nm, _nm / 2))
+    slow = [hard_ball_tan_shift.raw(m, _one_per_nm, _nm / 10) for m in (1, 2)]
     return (
         abs(t[0]) > abs(t[1]) * 10
         and abs(t[1]) > abs(t[2]) * 30
-        and abs(t[1] + exact("1/24")) < abs(t[1]) * exact("0.15")
-        and abs(t[2] + exact("1/1440")) < abs(t[2]) * exact("0.15")
+        and abs(slow[0] + exact("1/3000")) < abs(slow[0]) * exact("0.01")
+        and abs(slow[1] + exact("1/4.5e6")) < abs(slow[1]) * exact("0.01")
     )
 
 

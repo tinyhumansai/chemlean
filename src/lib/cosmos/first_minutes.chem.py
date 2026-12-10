@@ -5,8 +5,9 @@ grew, so the two stayed in the balance of a Boltzmann factor. Then the reactions
 the expansion, and neutrons mostly decayed, until photons were too few to break deuterium
 apart. Nearly every neutron left was then locked into helium-4. The steps in time follow
 neutrons and protons against light, electron pairs, and neutrinos, and put no helium share in
-by hand. They give about 5% more helium than is seen. The cause is the crude rule for when
-deuterium starts to form, as `helium_share` says; the weak rates and the clock are not at fault.
+by hand. They give about 5% more helium than is seen. The likely cause is the crude rule for
+when deuterium starts to form, as `helium_share` says; the weak rates and the clock are not
+tested against an independent integral here.
 """
 
 from itertools import pairwise
@@ -588,7 +589,7 @@ def the_steps_in_time_give_5_percent_more_helium_than_is_seen():
     The 5% is the size of the gap between the found share and the middle of the measured one (the
     bound of 3 standard errors is 3.7%, and the bound of the measured baryons per photon is not
     carried through the search for the bottleneck). Only that size is meant by `over`. The window
-    of 3% to 7% was set around the program's own result (5.1%) after it was known, to notice if
+    of 3% to 7% was set around the program's own result (5.3%) after it was known, to notice if
     the steps change; it is not an outside figure.
     The steps in time give 0.25795 with 60 steps, 0.25805 with 120, and 0.25807 with 240.
     """
