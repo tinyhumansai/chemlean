@@ -775,10 +775,10 @@ _LONG = (
 def four_times_the_light_gives_twice_the_product_and_half_as_long_a_chain():
     """Following every concentration, four times the light makes 1.99 times the product, not 4.
 
-    That is the root, because radicals end in pairs. The ratio is within 0.02 of 2 (it is 1.986, and the two products are each 2.5% and 3.2% below the formula), and the formula
-    says exactly 2, so a rate that went with the light itself (a ratio of 4) is far from it. Each
-    radical leads to 20 molecules at the light of 1e-6 mol/L/s and 10 at four times that: the chain
-    gets shorter as it is lit.
+    That is the root, because radicals end in pairs. The ratio is 1.986, within 0.02 of 2 (the two
+    products are off the formula by 2.5% and 3.2%), and the formula says exactly 2, so a rate that
+    went with the light itself (a ratio of 4) is far from it. Each radical leads to 20 molecules at
+    the light of 1e-6 mol/L/s and 10 at four times that: the chain gets shorter as it is lit.
     """
     low, high = quantity("1e-6 mol/L/s"), quantity("4e-6 mol/L/s")
     weak = _follow_the_chain(low, *_LONG)
