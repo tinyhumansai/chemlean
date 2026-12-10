@@ -68,10 +68,14 @@ def check(source: str, filename: str = "<chem>") -> Result:
             text = ast.get_source_segment(source, node)
             message = f'{text} is a rounded float; write exact("{text}") instead'
             result.problems.append(Problem(node.lineno, message))
+        elif isinstance(node, ast.Constant) and isinstance(node.value, complex):
+            text = ast.get_source_segment(source, node)
+            message = f"{text} is a rounded complex number; write amplitude(0, ...) instead"
+            result.problems.append(Problem(node.lineno, message))
     if result.problems:
         return result
     try:
-        tree = without_floats(tree)
+        tree.body = [without_floats(statement) for statement in tree.body]
     except SyntaxError as error:
         result.problems.append(Problem(error.lineno or 1, error.msg))
         return result

@@ -21,7 +21,7 @@ src/chemlean/
 ├── solver.py       # finds balancing coefficients
 ├── elements.py     # the periodic table
 ├── checker.py      # runs a program and collects its problems
-├── exactness.py    # rewrites a program so that its arithmetic never makes a float
+├── exactness.py    # keeps whole-number division exact, and floats out of comparisons
 ├── units.py        # quantities with units, and bounds on their error
 ├── amplitudes.py   # complex quantum amplitudes
 ├── functions.py    # roots, exponentials, logarithms, and waves

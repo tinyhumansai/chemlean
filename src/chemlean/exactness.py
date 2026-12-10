@@ -14,6 +14,7 @@ from chemlean.errors import ChemError
 
 _ROUNDED = (float, complex)
 """A tuple, because `isinstance` is much slower with `float | complex`, and runs very often."""
+_COLLECTIONS = {list, tuple, set, frozenset, dict}
 
 
 def divide(a: Any, b: Any) -> Any:
@@ -40,8 +41,13 @@ def power(a: Any, b: Any) -> Any:
 
 
 def comparable(value: Any) -> Any:
-    """Return `value`, raising `ChemError` if it is a float."""
-    if isinstance(value, _ROUNDED):
+    """Return `value`, raising `ChemError` if it is a float or a collection that holds one."""
+    if type(value) in _COLLECTIONS:
+        for item in value:
+            comparable(item)
+        if type(value) is dict:
+            comparable(list(value.values()))
+    elif isinstance(value, _ROUNDED):
         raise ChemError(
             f"{value!r} is a rounded float, so it cannot be compared; "
             "use exact(...), or the functions that come with Chemlean"
@@ -49,8 +55,18 @@ def comparable(value: Any) -> Any:
     return value
 
 
+def searchable(value: Any) -> Any:
+    """Return what `in` looks through, checking it only if `in` would look at every item."""
+    return comparable(value) if type(value) in (list, tuple) else value
+
+
 # These are the names that a rewritten program calls the functions above by.
-FUNCTIONS = {"__divide__": divide, "__power__": power, "__comparable__": comparable}
+FUNCTIONS = {
+    "__divide__": divide,
+    "__power__": power,
+    "__comparable__": comparable,
+    "__searchable__": searchable,
+}
 _OPERATORS: dict[type[ast.operator], str] = {ast.Div: "__divide__", ast.Pow: "__power__"}
 
 
@@ -59,9 +75,9 @@ def _call(name: str, arguments: list[ast.expr], at: ast.expr | ast.stmt) -> ast.
     return ast.fix_missing_locations(ast.copy_location(call, at))
 
 
-def _checked(value: ast.expr) -> ast.expr:
-    """An operand of a comparison. Constants were already checked when they were read."""
-    return value if isinstance(value, ast.Constant) else _call("__comparable__", [value], value)
+def _checked(value: ast.expr, name: str = "__comparable__") -> ast.expr:
+    """An operand of a comparison. The checker already refused constants that are floats."""
+    return value if isinstance(value, ast.Constant) else _call(name, [value], value)
 
 
 class _Exact(ast.NodeTransformer):
@@ -90,12 +106,21 @@ class _Exact(ast.NodeTransformer):
     def visit_Compare(self, node: ast.Compare) -> ast.expr:
         self.generic_visit(node)
         node.left = _checked(node.left)
-        node.comparators = [_checked(x) for x in node.comparators]
+        node.comparators = [
+            _checked(
+                x, "__searchable__" if isinstance(op, ast.In | ast.NotIn) else "__comparable__"
+            )
+            for op, x in zip(node.ops, node.comparators, strict=True)
+        ]
         return node
 
 
-def without_floats(tree: ast.Module) -> ast.Module:
-    """Rewrite a program, in place, so that it stays exact. It needs `FUNCTIONS` to run."""
-    result = _Exact().visit(tree)
-    assert isinstance(result, ast.Module)
+def without_floats(statement: ast.stmt) -> ast.stmt:
+    """Rewrite part of a program, in place, to stay exact. It needs `FUNCTIONS` to run."""
+    try:
+        result = _Exact().visit(statement)
+    except RecursionError as error:
+        message = "this is nested too deeply to check; split it into shorter steps"
+        raise SyntaxError(message, ("", statement.lineno, None, None)) from error
+    assert isinstance(result, ast.stmt)
     return result

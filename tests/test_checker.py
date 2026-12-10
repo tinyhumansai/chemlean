@@ -133,7 +133,7 @@ def test_rejects_imaginary_numbers_before_running_anything() -> None:
 
 
 def test_a_line_nested_too_deeply_is_reported_at_its_line() -> None:
-    [(line, message)] = problems("x = 1\nassert " + " + ".join(["1"] * 3000) + " == 3000")
+    [(line, message)] = problems("x = 1\nassert " + " + ".join(["1"] * 900) + " == 900")
     assert line == 3
     assert message == "this is nested too deeply to check; split it into shorter steps"
 
