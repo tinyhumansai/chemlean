@@ -8,6 +8,7 @@ condition when a fusion plasma holds its own heat.
 """
 
 from chemlean import *
+from chemlean.units import middle
 
 _constants = use("constants")
 _e, _k, _h = _constants.elementary_charge, _constants.boltzmann, _constants.planck
@@ -203,12 +204,14 @@ def half_ionized_temperature(density_at):
     """The temperature at which Saha's equation leaves half the hydrogen ionized.
 
     `density_at(T)` gives the hydrogen per volume at that temperature. It is found by halving
-    the range from 2000 K to 6000 K, which leaves it to about 0.02 K.
+    the range from 2000 K to 6000 K, which leaves it to about 0.02 K. The shares are taken at
+    their middle values, so the doubt in the constants is not carried: try other inputs to see
+    how much it matters.
     """
     low, high = quantity("2000 K"), quantity("6000 K")
     for _ in range(18):
         half = (low + high) / 2
-        if saha_share(density_at(half), half) < exact("1/2"):
+        if middle(saha_share(density_at(half), half)) < exact("1/2"):
             low = half
         else:
             high = half
