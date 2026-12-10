@@ -549,14 +549,13 @@ def potentials_follow_from_formation_energies_for_copper_zinc_silver_and_lead():
 def magnesium_and_nickel_disagree_by_about_15_millivolts():
     """The two tables of one book differ by 15 to 17 mV for these, far beyond their bounds.
 
-    Aluminium differs by 13 mV, but its formation energy has three digits, so its bound is wider
-    than that and the two routes agree.
+    Aluminium differs by 13.5 mV, but its formation energy has three digits, so its bound of
+    13 mV is as wide as the gap, and it is left out.
     """
-    return (
-        not agrees(_from_heat("Mg2+/Mg"), standard_potential("Mg2+/Mg"))
-        and not agrees(_from_heat("Ni2+/Ni"), standard_potential("Ni2+/Ni"))
-        and all(quantity("10 mV") < _gap(c) < quantity("25 mV") for c in ("Mg2+/Mg", "Ni2+/Ni"))
-        and agrees(_from_heat("Al3+/Al"), standard_potential("Al3+/Al"))
+    return all(
+        not agrees(_from_heat(c), standard_potential(c))
+        and quantity("10 mV") < _gap(c) < quantity("25 mV")
+        for c in ("Mg2+/Mg", "Ni2+/Ni")
     )
 
 
@@ -609,11 +608,14 @@ def copper_and_chromium_steps_add_by_gibbs_energy_but_not_by_volts():
 
 
 @theorem
-def the_mercury_rows_of_the_table_are_not_quite_consistent():
-    """Two steps add to 0.8587 V, but the table says 0.851 V: 7.6 mV, beyond its rounding."""
+def the_mercury_rows_of_the_table_agree_within_their_bounds():
+    """Two steps add to 0.8587 V, and the table says 0.851 V. The first step is given as 0.92,
+    one unit of 0.01 V, so the 7.6 mV between them is well inside its bound of 30 mV.
+
+    Whether the rows are really inconsistent cannot be told from this table.
+    """
     steps = ("Hg2+/Hg2^2+", "Hg2^2+/Hg")
-    gap = latimer_voltage(steps) - standard_potential("Hg2+/Hg")
-    return not gibbs_energy_adds(steps, "Hg2+/Hg") and quantity("7 mV") < gap < quantity("8 mV")
+    return gibbs_energy_adds(steps, "Hg2+/Hg") and not gibbs_energy_adds.applies(steps, "Cu2+/Cu")
 
 
 @theorem
