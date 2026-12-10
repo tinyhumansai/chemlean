@@ -4,10 +4,9 @@
 
 ## Programs
 
-A program is a Python file named `*.chem.py` that starts with
-`from chemlean import *`. `chemlean FILE...` runs each one and reports problems as
-`file:line: error: message`. It exits with 1 if there were any. Given a folder, it
-checks every program inside.
+A program is a Python file named `*.chem.py` that starts with `from chemlean import *`. `chemlean FILE...` runs
+each one and reports problems as `file:line: error: message`. It exits with 1 if there were any. Given a folder,
+it checks every program inside.
 
 Every false theorem or assertion is reported. Any other error stops that program, because later
 lines may depend on the one that failed. Float literals are rejected before the
@@ -26,7 +25,10 @@ from chemlean import *
 
 burn = balance(methane + oxygen >> carbon_dioxide + water)
 
- @theorem def nothing_is_lost():     return mass(burn.reactants) == mass(burn.products)
+
+@theorem
+def nothing_is_lost():
+    return mass(burn.reactants) == mass(burn.products)
 
 
 @main
@@ -240,9 +242,8 @@ is a longer example.
 
 ## Quantities
 
-Quantities keep their units through arithmetic. Adding or comparing different kinds,
-such as metres and seconds, is an error. `energy.to("kJ/mol")` gives the plain number,
-and `energy.show("kJ/mol")` prints it.
+Quantities keep their units through arithmetic. Adding or comparing different kinds, such as metres and seconds,
+is an error. `energy.to("kJ/mol")` gives the plain number, and `energy.show("kJ/mol")` prints it.
 
 Units are SI, plus `g`, `L`, `bar`, `atm`, `cal`, `eV`, `min`, `h`, `day`, `yr` (365.25 days),
 `au`, and `ly`, with the usual prefixes from `a` to `T`. The ohm is written `ohm`. Write one unit after each `/`: `J/mol/K`, or `J mol^-1 K^-1`.
@@ -362,9 +363,8 @@ lists every program in the library, what it claims, and where it holds.
 
 ## Reductions
 
-Much of science is compression. Nobody follows the light inside a body to learn what it weighs,
-because E = m c^2 gives the same answer in one line. A reduction is such a formula, tied to the
-raw physics that it replaces:
+Much of science is compression. Nobody follows the light inside a body to learn what it weighs, because E = m
+c^2 gives the same answer in one line. A reduction is such a formula, tied to the raw physics that it replaces:
 
 ```python
 def let_it_fall(height):
@@ -389,10 +389,9 @@ def fall_time(height):
 - `within` is the most the two may differ, as a share of the raw answer, and at most `1 / 10`.
 - `when` gives the range, as for a law.
 
-If a case is further off than `within`, the program stops with an error. Afterwards
-`fall_time(height)` uses the formula alone, and is an error outside its range.
-`fall_time.gap(height)` compares the two for another case, even outside the range, and
-`fall_time.raw(height)` runs the raw physics.
+If a case is further off than `within`, the program stops with an error. Afterwards `fall_time(height)` uses the
+formula alone, and is an error outside its range. `fall_time.gap(height)` compares the two for another case,
+even outside the range, and `fall_time.raw(height)` runs the raw physics.
 
 `chemlean --reductions FILE...` says how far off each formula was, and how much time it saves:
 
