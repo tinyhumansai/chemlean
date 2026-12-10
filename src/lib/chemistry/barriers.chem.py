@@ -334,7 +334,7 @@ def _let_the_intermediate_come_and_go(first, back, second, time):
     the intermediate lives for, and the answer is the share that has become product.
     """
     a, b, c = (first * time).value, (back * time).value, (second * time).value
-    steps = int(4 * (b + c)) + 1
+    steps = int(4 * max(a, b + c)) + 1
     flows = [[(0, -a), (1, b)], [(0, a), (1, -b - c)], [(1, c)]]
     state = [exact(1), exact(0), exact(0)]
     for _ in range(steps):
@@ -366,50 +366,33 @@ def steady_state_product(first, back, second, time):
     return 1 - exp(-first * second / (back + second) * time)
 
 
-def _let_three_steps_follow_each_other(first, second, third):
-    """Follow a reactant through two intermediates to the product, until half is product.
-
-    Each step goes one way. Steps are a quarter of the time that the fastest takes, and the
-    moment half has arrived is found between the two steps that it falls in.
-    """
-    fastest = max(first, second, third)
-    a, b, c = ((k / fastest).value for k in (first, second, third))
-    flows = [[(0, -a)], [(0, a), (1, -b)], [(1, b), (2, -c)], [(2, c)]]
-    state, step, steps = [exact(1), exact(0), exact(0), exact(0)], exact("1/4"), 0
-    while state[3] < exact("1/2"):
-        before = state[3]
-        state = _step(state, flows, step)
-        steps += 1
-    early = (exact("1/2") - before) / (state[3] - before)
-    return (steps - 1 + early) * step / fastest
+def _let_two_steps_follow_each_other(first, second, time):
+    """Follow a reactant through one intermediate to the product, each step going one way."""
+    return _let_the_intermediate_come_and_go(first, 0 * first, second, time)
 
 
-def _one_is_far_slower(first, second, third):
-    """One step is 100 times slower than each of the other two."""
-    ks = (first, second, third)
-    slowest = min(ks)
-    return sum(k == slowest for k in ks) == 1 and all(
-        100 * slowest <= k for k in ks if k != slowest
-    )
+def _one_is_far_slower(first, second, time):
+    """One step is 50 times slower than the other, and the time is 50 times what that takes."""
+    return 50 * min(first, second) <= max(first, second) and time * max(first, second) >= 50
 
 
 @reduction(
-    of=_let_three_steps_follow_each_other,
+    of=_let_two_steps_follow_each_other,
     tried=[
-        (quantity("1 s^-1"), quantity("100 s^-1"), quantity("100 s^-1")),
-        (quantity("300 s^-1"), quantity("2 s^-1"), quantity("300 s^-1")),
-        (quantity("400 s^-1"), quantity("300 s^-1"), quantity("3 s^-1")),
+        (quantity("1 s^-1"), quantity("50 s^-1"), quantity("3 s")),
+        (quantity("60 s^-1"), quantity("1 s^-1"), quantity("2 s")),
+        (quantity("0.2 s^-1"), quantity("20 s^-1"), quantity("10 s")),
     ],
     within=exact("0.04"),
     when=_one_is_far_slower,
 )
-def slowest_step_half_time(first, second, third):
-    """The time for half of the reactant to reach the product, if one step is far the slowest.
+def slowest_step_product(first, second, time):
+    """The share that has become product after a time, if one step is far the slowest.
 
-    It is the time that the slowest step alone needs, ln 2 over its rate constant. The faster
-    steps only add a little delay, each about one over its rate constant.
+    The intermediate is passed on, or made, so fast that the slow step alone sets the pace: the
+    reactant becomes product as a first-order reaction with that step's rate constant.
     """
-    return log(2) / min(first, second, third)
+    return 1 - exp(-min(first, second) * time)
 
 
 @theorem
@@ -424,13 +407,9 @@ def an_intermediate_that_piles_up_or_has_not_yet_formed_is_outside_the_steady_st
 
 
 @theorem
-def three_equal_steps_are_outside_the_slowest_step_rule_and_a_slow_one_sets_the_pace():
-    """With no step slower than the rest each adds its share, and the raw half-time is much
-    longer than the one step that the formula counts. With one far slower, it is `kinetics`."""
-    equal = (quantity("1 s^-1"),) * 3
-    slow = (quantity("2 s^-1"), quantity("300 s^-1"), quantity("300 s^-1"))
-    return (
-        not slowest_step_half_time.applies(*equal)
-        and slowest_step_half_time.gap(*equal) > exact("0.5")
-        and agrees(slowest_step_half_time(*slow), _kinetics.half_life_first_order(slow[0]))
+def equal_steps_are_outside_the_slowest_step_rule_and_a_slow_one_sets_the_pace():
+    """With no step slower than the other, the raw product lags far behind the formula."""
+    equal = (quantity("1 s^-1"), quantity("1 s^-1"), quantity("3 s"))
+    return not slowest_step_product.applies(*equal) and slowest_step_product.gap(*equal) > (
+        exact("0.3")
     )

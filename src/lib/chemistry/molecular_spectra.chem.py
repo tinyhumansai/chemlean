@@ -97,7 +97,7 @@ def length_from_constant(mu, constant):
 
 
 def level_constant(turn, turn_loss, v=0):
-    """B in the level v: the molecule is longer when it swings higher, so B falls by ae each step."""
+    """B in the level v: a higher swing is longer, so B falls by ae at each step."""
     return turn - turn_loss * (v + exact("1/2"))
 
 
@@ -145,7 +145,7 @@ def raman_allowed(j, j_after):
 
 @law
 def raman_stokes_shift(shift, constant, j):
-    """The turn from J to J + 2 shifts scattered light by B (4 J + 6), ignoring centrifugal stretch."""
+    """The turn from J to J + 2 shifts scattered light by B (4 J + 6), without the stretch."""
     return agrees(shift, constant * (4 * j + 6))
 
 
@@ -172,7 +172,9 @@ def _fill_the_levels(constant, temperature):
     within=exact("0.06"),
 )
 def strongest_line(constant, temperature):
-    """The likeliest J is where more states (2J + 1) balance a falling weight: sqrt(kT / 2hcB) - 1/2.
+    """The likeliest J is where more states (2J + 1) balance a falling weight.
+
+    It is sqrt(kT / 2hcB) - 1/2.
 
     Approximate: to 6%, since J is whole and the formula gives a real number.
     """
@@ -220,7 +222,7 @@ def shift_in_ppm(frequency, reference):
 
 @law
 def shift_follows_shielding(shift, shielded, bare):
-    """Electrons shield a nucleus, so it feels (1 - s) of the field: the shift is (s0 - s) / (1 - s0)."""
+    """A nucleus feels (1 - s) of the field, so the shift in millionths is (s0 - s) / (1 - s0)."""
     return agrees(shift, (bare - shielded) / (1 - bare) * 10**6)
 
 
@@ -230,7 +232,7 @@ def beer_lambert(absorptivity, concentration, length):
 
 
 def _dilute(share, absorptivity, concentration, length):
-    """The solution holds under 0.01 mol/L, a common rule of thumb for where molecules keep apart."""
+    """The solution holds under 0.01 mol/L, a rule of thumb for molecules that keep apart."""
     return concentration < quantity("0.01 mol/L")
 
 
@@ -316,13 +318,13 @@ def a_photon_joins_turn_levels_that_differ_by_one():
 
 @theorem
 def a_molecule_without_a_dipole_takes_in_no_pure_turn_or_swing():
-    """Nitrogen has no dipole moment, so no line, but its turn still shifts scattered light by two."""
+    """Nitrogen has no dipole, so no line, but its turn still shifts scattered light by two."""
     return not infrared_allowed(0, 0, 1) and raman_allowed(0, 2) and not raman_allowed(0, 1)
 
 
 @theorem
 def scattered_light_shifts_by_two_steps_of_turn():
-    """Raman: J to J + 2 and J + 2 to J, never J + 1 and never an unshifted one (that is Rayleigh)."""
+    """Raman: J to J + 2 and back, never J + 1, and never unshifted (that is Rayleigh)."""
     return all(raman_allowed(j, j2) == (abs(j - j2) == 2) for j in range(6) for j2 in range(6))
 
 
@@ -393,7 +395,7 @@ def levels_are_harmonic_only_near_the_bottom():
 
 @theorem
 def a_swing_is_a_spring_with_the_stiffness_that_the_wavenumber_gives():
-    """CO: k = mu (2 pi c we)^2 is about 1900 N/m, and oscillations then gives the same wavenumber."""
+    """CO: k = mu (2 pi c we)^2 is about 1900 N/m, and oscillations gives back the wavenumber."""
     stiffness = _mu_co * (2 * pi * _c * co_swing) ** 2
     period = _oscillations.vibration_period(atom_mass(_CARBON), atom_mass(_OXYGEN), stiffness)
     return agrees(period * _c * co_swing, 1) and quantity("1800 N/m") < stiffness < quantity(
