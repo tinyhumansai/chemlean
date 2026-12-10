@@ -279,15 +279,20 @@ def three_moons_of_jupiter_keep_in_step():
     """Io goes around about four times while Europa goes twice and Ganymede once (Laplace).
 
     The pace of Io, less 3 times that of Europa, plus twice that of Ganymede, is nothing, to a part
-    in a million. Callisto does not take part.
+    in a million. Callisto does not take part: put it in the place of any of the three, take any
+    whole numbers up to 4 that add up to nothing, and at least 6% of the fastest pace is left.
     """
 
-    def left(one, two, three):
-        return (1 / one.month - 3 / two.month + 2 / three.month) * one.month
+    def left(moons, numbers):
+        paces = [n / one.month for n, one in zip(numbers, moons, strict=True)]
+        return abs(sum(paces)) * moons[0].month
 
-    return abs(left(io, europa, ganymede)) < exact("1e-6") and abs(
-        left(europa, ganymede, callisto)
-    ) > exact("0.01")
+    upto = range(-4, 5)
+    numbers = [(a, b, -a - b) for a in upto for b in upto if a + b in upto and (a, b) != (0, 0)]
+    with_callisto = [(io, europa, callisto), (io, ganymede, callisto), (europa, ganymede, callisto)]
+    return left((io, europa, ganymede), (1, -3, 2)) < exact("1e-6") and all(
+        left(moons, n) > exact("0.06") for moons in with_callisto for n in numbers
+    )
 
 
 @theorem
@@ -312,7 +317,9 @@ def mars_came_closest_in_august_2003():
     """Let the Sun, Earth, Mars, and Jupiter pull on each other for over three and a half years.
 
     Then Mars is 55.758 million km away at 9:46 on 27 August 2003, and further off both before and
-    after (JPL Horizons). This comes out to a part in a thousand, and within three hours.
+    after (JPL Horizons). This comes out to a part in a thousand, and within three hours. Steps of
+    a quarter as long change the time by 6 minutes and the distance by 110 km, so most of what is
+    left comes from the planets that are not here and from where the orbits were on average.
     """
     side, seen = 4 * _day, quantity("1333.907 day")
     start = 333 * side
