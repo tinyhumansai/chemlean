@@ -482,16 +482,28 @@ def with_chlorine_isobutane_gives_more_primary_than_tertiary_product_in_spite_of
     So 65% of isobutane's chloride is primary, as OpenStax gives it. The LibreTexts page
     (Reusch) says 65% tertiary for the same reaction; that cannot stand beside its own 3:1
     reactivity of secondary to primary, nor beside OpenStax, which works out 7.2% per primary
-    hydrogen. Its number is not used. OpenStax was chosen because Bauld agrees with it in kind
-    (primary product exceeds tertiary, factor 4.5 against OpenStax's 4.8), not because it fits
-    anything here: nothing else in the program is set on the isobutane shares except the
-    tertiary factor.
+    hydrogen. Its number is not used. OpenStax was chosen for that reason, and not because
+    it fits something here. The shares are the input of the reactivity, so that the primary share
+    is the larger is only the count of nine (from the drawing) against a factor below nine. The
+    independent side is Bauld's factor of 4.5, measured apart from OpenStax's shares: it agrees
+    with 4.86 from them only to their bounds, and the two differ by 7%.
     """
     counts = hydrogens_by_kind(isobutane)
     reactivity = reactivities_from(isobutane, _CL_ISOBUTANE)
     guess = product_shares(isobutane, reactivity)
-    return counts == {1: 9, 3: 1} and guess[1] > guess[3] and reactivity[3] < counts[1]
+    return (
+        counts == {1: 9, 3: 1}
+        and guess[1] > guess[3]
+        and reactivity[3] < counts[1]
+        and agrees(reactivity[3], _BAULD_TERTIARY)
+    )
 
+
+# Bauld, "Statistical Effects Can Be Important in Unselective Reactions Like Chlorination",
+# https://research.cm.utexas.edu/nbauld/statistics.htm: "tertiary hydrogens are, per hydrogen, more
+# reactive than the primary hydrogens ... by a factor of 4.5". No uncertainty or temperature is
+# given, so the bound is one unit of the last digit.
+_BAULD_TERTIARY = measured("4.5(1)", "Bauld, UT Austin, statistics.htm: chlorination of isobutane")
 
 _BR_PROPANE_COLD = {
     1: _share(3, _LIBRE + ", light-induced bromination at 25 C"),
