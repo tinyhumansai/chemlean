@@ -166,13 +166,13 @@ def rising_current(voltage, resistance, inductance, time):
 
 
 def _follow_swing(start, inductance, capacitance, time):
-    """Let a charged capacitor push current through a coil, and follow it in 1000 steps.
+    """Let a charged capacitor push current through a coil, and follow it in 2000 steps.
 
     The capacitor's voltage is its charge over C, and Faraday's law says that voltage drives the
     coil's current. Each step moves the current half a step, then the charge, then the current.
     """
-    step, charge, current = time / 1000, start * _ROUND, 0 * start / sqrt(inductance * capacitance)
-    for _ in range(1000):
+    step, charge, current = time / 2000, start * _ROUND, 0 * start / sqrt(inductance * capacitance)
+    for _ in range(2000):
         current -= charge / (inductance * capacitance) * step / 2
         charge += current * step
         current -= charge / (inductance * capacitance) * step / 2
