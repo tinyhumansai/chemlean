@@ -63,7 +63,7 @@ def test_strong_coupling_error_holds_the_true_solution() -> None:
 
 
 def test_strong_coupling_refuses_energies_beyond_the_searched_range() -> None:
-    with pytest.raises(ChemError, match="too strong|too weak"):
+    with pytest.raises(ChemError, match=r"too weak here"):
         use("strong_force").strength(
             quantity("1e40 GeV"), start=quantity("0.118"), at=quantity("100 GeV")
         )
