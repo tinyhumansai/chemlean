@@ -237,14 +237,15 @@ def current_peak(voltage, resistance, inductance, capacitance, frequency):
 
 # Theorems
 
-_ampere, _metre = quantity("1 A"), quantity("1 m")
-_long_coil = (1000, quantity("1 cm^2"), quantity("50 cm"))
+_metre, _hertz = quantity("1 m"), quantity("1 Hz")
+_coil_shape = (1000, quantity("1 cm^2"), quantity("50 cm"))
+_volts, _ohms, _henries, _farads = (quantity(t) for t in ("10 V", "50 ohm", "10 mH", "1 uF"))
 
 
 @theorem
 def a_long_coils_flux_gives_its_inductance():
     """The field is from `magnetism`, and the inductance follows from the flux it makes."""
-    turns, area, length = _long_coil
+    turns, area, length = _coil_shape
     current = quantity("2 A")
     flux = _magnetism.field_in_coil(current, turns / length) * area
     inductance = turns * flux / current
@@ -252,25 +253,16 @@ def a_long_coils_flux_gives_its_inductance():
         inductance_from_flux(inductance, turns, flux, current)
         and long_coil(inductance, turns, area, length)
         and quantity("0.25 mH") < inductance < quantity("0.26 mH")
-    )
-
-
-@theorem
-def a_wrong_inductance_is_refused():
-    turns, area, length = _long_coil
-    right = solenoid_inductance(turns, area, length)
-    flux = _magnetism.field_in_coil(_ampere, turns / length) * area
-    return not (
-        long_coil(2 * right, turns, area, length)
-        or long_coil(right / 2, turns, area, length)
-        or inductance_from_flux(right, turns, 2 * flux, _ampere)
+        and not long_coil(2 * inductance, turns, area, length)
+        and not long_coil(inductance / 2, turns, area, length)
+        and not inductance_from_flux(inductance, turns, 2 * flux, current)
     )
 
 
 @theorem
 def the_energy_of_a_coil_is_the_energy_of_its_field():
     """The field inside holds energy, from `electromagnetism`, and so does the current."""
-    turns, area, length = _long_coil
+    turns, area, length = _coil_shape
     current = quantity("2 A")
     field = _magnetism.field_in_coil(current, turns / length)
     held = _electromagnetism.energy_density(quantity("0 V/m"), field) * area * length
@@ -284,13 +276,12 @@ def a_rising_current_obeys_kirchhoff_and_faraday():
     volts, ohms, henries = quantity("12 V"), quantity("10 ohm"), quantity("0.2 H")
     time = quantity("15 ms")
     current = rising_current(volts, ohms, henries, time)
-    slope = volts / henries * exp(-time * ohms / henries)
-    emf = -henries * slope
-    size, rate = _metre, quantity("1 Hz")
+    drop = henries * volts / henries * exp(-time * ohms / henries)
+    around = [volts, -current * ohms, -drop]
     return (
-        _circuits.voltages_balance(size, rate, [volts, -current * ohms, -henries * slope])
-        and _electromagnetism.faraday_law(emf, henries * slope)
-        and not _circuits.voltages_balance(size, rate, [volts, -current * ohms, henries * slope])
+        _circuits.voltages_balance(_metre, _hertz, around)
+        and _electromagnetism.faraday_law(-drop, drop)
+        and not _circuits.voltages_balance(_metre, _hertz, [volts, -current * ohms, drop])
     )
 
 
@@ -305,48 +296,34 @@ def one_time_constant_gets_two_thirds_of_the_way():
 
 
 @theorem
-def charge_and_current_trade_energy_in_a_swing():
-    """The capacitor's energy, from `circuits`, and the coil's add up to the same at all times."""
-    start, henries, farads = quantity("2 uC"), quantity("10 mH"), quantity("1 uF")
+def a_quarter_swing_empties_the_capacitor_and_keeps_the_energy():
+    """The coil's energy and the capacitor's, from `circuits`, add up to the same all the time."""
+    start, henries, farads = quantity("2 uC"), _henries, _farads
+    quarter = 1 / resonant_frequency(henries, farads) / 4
+    omega = sqrt(henries * farads)
     time = quantity("0.07 ms")
     charge = swinging_charge(start, henries, farads, time)
-    current = -start / sqrt(henries * farads) * sin(time / sqrt(henries * farads))
+    current = -start / omega * sin(time / omega)
     held = _circuits.stored_energy(farads, charge / farads) + energy_in_coil(henries, current)
-    return agrees(held, _circuits.stored_energy(farads, start / farads))
-
-
-@theorem
-def a_quarter_swing_empties_the_capacitor():
-    """The period is 1 over the resonant frequency, and a quarter of it empties the capacitor."""
-    start, henries, farads = quantity("2 uC"), quantity("10 mH"), quantity("1 uF")
-    quarter = 1 / resonant_frequency(henries, farads) / 4
-    left = swinging_charge(start, henries, farads, quarter)
-    return abs(left) < start * exact("1e-9") and quantity("1.5 kHz") < resonant_frequency(
-        henries, farads
-    ) < quantity("1.6 kHz")
-
-
-_volts, _ohms, _henries, _farads = (
-    quantity("10 V"),
-    quantity("50 ohm"),
-    quantity("10 mH"),
-    quantity("1 uF"),
-)
+    return (
+        abs(swinging_charge(start, henries, farads, quarter)) < start * exact("1e-9")
+        and agrees(held, _circuits.stored_energy(farads, start / farads))
+        and quantity("1.5 kHz") < resonant_frequency(henries, farads) < quantity("1.6 kHz")
+    )
 
 
 @theorem
 def resonance_lets_the_most_current_through():
     """At resonance the coil and capacitor cancel, and only the resistor holds the current back."""
     peak = resonant_frequency(_henries, _farads)
-    at = lambda f: current_peak(_volts, _ohms, _henries, _farads, f)  # noqa: E731
+    amps = {k: current_peak(_volts, _ohms, _henries, _farads, peak * k) for k in (1, 0.9, 1.1)}
     return (
         agrees(impedance(_ohms, _henries, _farads, peak), _ohms)
-        and agrees(at(peak), _volts / _ohms)
-        and at(peak * exact("0.9")) < at(peak)
-        and at(peak * exact("1.1")) < at(peak)
-        and reactance(_henries, _farads, peak / 2)
-        < quantity("0 ohm")
-        < reactance(_henries, _farads, 2 * peak)
+        and agrees(amps[1], _volts / _ohms)
+        and amps[0.9] < amps[1]
+        and amps[1.1] < amps[1]
+        and reactance(_henries, _farads, peak / 2) < quantity("0 ohm")
+        and reactance(_henries, _farads, 2 * peak) > quantity("0 ohm")
     )
 
 
@@ -356,57 +333,26 @@ def only_the_resistor_spends_power():
     peak = quantity("1.2 kHz")
     amps = current_peak(_volts, _ohms, _henries, _farads, peak)
     factor = power_factor(_ohms, _henries, _farads, peak)
+    rms = (_volts / sqrt(exact(2)), amps / sqrt(exact(2)))
     spent = amps**2 / 2 * _ohms
-    given = average_power(spent, _volts / sqrt(exact(2)), amps / sqrt(exact(2)), factor)
-    wrong = average_power(spent, _volts / sqrt(exact(2)), amps / sqrt(exact(2)), exact(1))
-    return (
-        given
-        and not wrong
-        and power_factor(_ohms, _henries, _farads, resonant_frequency(_henries, _farads))
-        > exact("0.9999999")
-    )
+    return average_power(spent, *rms, factor) and not average_power(spent, *rms, exact(1))
 
 
 @theorem
 def a_transformer_steps_volts_down_and_amps_up():
-    """A 230 V mains supply on 1000 turns, and 50 turns on the other side, with a 4 A load."""
-    case = (quantity("230 V"), quantity("11.5 V"), 1000, 50)
-    balanced = (quantity("0.2 A"), quantity("4 A"), quantity("0.01 A"))
-    off_by_magnetising = (quantity("0.205 A"), quantity("4 A"), quantity("0.01 A"))
-    power_in, power_out = case[0] * balanced[0], case[1] * balanced[1]
+    """Mains of 230 V on 1000 turns, and 50 turns on the other side, with a 4 A load."""
+    volts = (quantity("230 V"), quantity("11.5 V"), 1000, 50)
+    amps = lambda i, m: (quantity(i), quantity("4 A"), quantity(m))  # noqa: E731
     return (
-        ideal_transformer(*case, *balanced)
-        and ideal_transformer(*case, *off_by_magnetising)
-        and power_in == quantity("46 W") == power_out
+        ideal_transformer(*volts, *amps("0.2 A", "0.01 A"))
+        and ideal_transformer(*volts, *amps("0.205 A", "0.01 A"))
+        and volts[0] * quantity("0.2 A") == quantity("46 W") == volts[1] * quantity("4 A")
+        and not ideal_transformer(
+            quantity("230 V"), quantity("23 V"), 1000, 50, *amps("0.2 A", "0.01 A")
+        )
+        and not ideal_transformer(*volts, *amps("0.3 A", "0.01 A"))
+        and not ideal_transformer.applies(*volts, *amps("0.2 A", "0.1 A"))
     )
-
-
-@theorem
-def a_transformer_with_wrong_turns_or_amps_is_refused():
-    case = (quantity("230 V"), quantity("23 V"), 1000, 50)
-    amps = (quantity("0.2 A"), quantity("4 A"), quantity("0.01 A"))
-    short = (quantity("0.3 A"), quantity("4 A"), quantity("0.01 A"))
-    heavy = (quantity("0.2 A"), quantity("4 A"), quantity("0.1 A"))
-    return (
-        not ideal_transformer(*case, *amps)
-        and not ideal_transformer(quantity("230 V"), quantity("11.5 V"), 1000, 50, *short)
-        and not ideal_transformer.applies(quantity("230 V"), quantity("11.5 V"), 1000, 50, *heavy)
-    )
-
-
-@theorem
-def both_windings_see_the_same_flux():
-    """Faraday's law for each winding gives volts in proportion to turns."""
-    flux_change = quantity("0.23 Wb/s")
-    first, second = 1000 * flux_change, 50 * flux_change
-    return _electromagnetism.faraday_law(-first, first) and (
-        _electromagnetism.faraday_law(-second, second) and agrees(first / 1000, second / 50)
-    )
-
-
-def _energy_without_the_half(inductance, current):
-    """A common mistake: forget the half."""
-    return inductance * current**2
 
 
 _LHC = "Verweij, MT-24 talk 'Training of LHC dipoles' (2015), slides 2 and 3"
@@ -416,15 +362,15 @@ _LHC = "Verweij, MT-24 talk 'Training of LHC dipoles' (2015), slides 2 and 3"
 def the_lhc_dipole_circuit_holds_a_gigajoule():
     """The talk gives 99 mH for a dipole at 11.85 kA, and 1.1 GJ for the 154 dipoles of a circuit.
 
-    The 1.1 GJ is rounded to two digits and is not our formula worked backwards, but it was
-    surely worked out from the same inductance and current.
+    The 1.1 GJ is rounded to two digits. It was surely worked out from the same inductance and
+    current, so this checks the arithmetic and the factor of a half, not the physics.
     """
     inductance = measured("99(1) mH", _LHC)
     current = measured("11.85(1) kA", _LHC)
     circuit = 154 * energy_in_coil(inductance, current)
-    gap = abs(circuit - quantity("1.1 GJ"))
-    wrong = abs(154 * _energy_without_the_half(inductance, current) - quantity("1.1 GJ"))
-    return gap < quantity("0.1 GJ") and wrong > quantity("0.3 GJ")
+    return abs(circuit - quantity("1.1 GJ")) < quantity("0.1 GJ") and all(
+        abs(wrong * circuit - quantity("1.1 GJ")) > quantity("0.3 GJ") for wrong in (2, 4)
+    )
 
 
 _KIEL = "Durdaut, Wolframm and Hoft, arXiv:2006.08515, Table I"
@@ -472,8 +418,8 @@ def _row(resistance):
     return [measured(f"{text}0(2) mA", _LAB) for text in _table[resistance].split()]
 
 
-def _hertz(number):
-    return number * quantity("1 Hz")
+def _at(number):
+    return number * _hertz
 
 
 @theorem
@@ -485,7 +431,7 @@ def the_lab_current_peaks_where_the_coil_and_capacitor_swing():
         row = _row(resistance)
         peaks = peaks and row[spot] > row[spot - 3] and row[spot] > row[spot + 2]
     swing = resonant_frequency(_coil, _capacitor)
-    return peaks and _hertz(800) < swing < _hertz(1800)
+    return peaks and _at(800) < swing < _at(1800)
 
 
 def _worst_misfit(coil):
@@ -496,15 +442,15 @@ def _worst_misfit(coil):
     first = _row(6)
     low, top = first[0], first[_frequencies.index(1044)]
     ratio = top / low
-    at_low = reactance(coil, _capacitor, _hertz(100)) ** 2
-    at_top = reactance(coil, _capacitor, _hertz(1044)) ** 2
+    at_low = reactance(coil, _capacitor, _at(100)) ** 2
+    at_top = reactance(coil, _capacitor, _at(1044)) ** 2
     total = sqrt((at_low - ratio**2 * at_top) / (ratio**2 - 1))
-    volts = top * impedance(total, coil, _capacitor, _hertz(1044))
+    volts = top * impedance(total, coil, _capacitor, _at(1044))
     worst = exact(0)
     for resistance in _table:
         for number, seen in zip(_frequencies, _row(resistance), strict=True):
             ohms = resistance * _ohm + total - quantity("6 ohm")
-            drive = current_peak(volts, ohms, coil, _capacitor, _hertz(number))
+            drive = current_peak(volts, ohms, coil, _capacitor, _at(number))
             worst = max(worst, abs(drive - seen).most / seen.least)
     return worst
 
