@@ -48,16 +48,16 @@ def _rules(energy, turning, weight, turn):
     return speeding, rounding
 
 
-def _steps(rule, state, turning, energy, weight, turn):
+def _steps(rule, state, turning, energy, weight, turn, steps=_STEPS):
     size = sqrt((turning - turn * energy) ** 2 + weight)
-    step = _simulation.middle(1 / (size * _STEPS)).value
+    step = _simulation.middle(1 / (size * steps)).value
     state = tuple(_simulation.middle(x) for x in state)
     while True:
         yield state
         state = _simulation.follow(rule, state, step, 1)[-1]
 
 
-def approach(near, pace, energy, turning, weight, turn=0):
+def approach(near, pace, energy, turning, weight, turn=0, steps=_STEPS):
     """How near a thing gets to a black hole, step by step, for as long as it is asked for.
 
     A state is `(near, pace)`. `near` is 1 / distance, so 0 is endlessly far away, and `pace` is
@@ -68,7 +68,7 @@ def approach(near, pace, energy, turning, weight, turn=0):
     def rule(state):
         return state[1], speeding(state[0])
 
-    return _steps(rule, (near, pace), turning, energy, weight, turn)
+    return _steps(rule, (near, pace), turning, energy, weight, turn, steps)
 
 
 def follow(near, pace, energy, turning, weight, turn=0):
@@ -158,17 +158,20 @@ def shadow_edge(turn, way):
 
 
 def circle(distance, turn=0):
-    """The energy and turning, per mass, of a body on a circle. With a negative turn it goes against."""
+    """The energy and turning, per mass, of a body on a circle.
+
+    With a negative turn, it goes round against the hole.
+    """
     root = sqrt(distance)
     below = sqrt(1 - 3 / distance + 2 * turn / root**3)
     turning = root * (1 - 2 * turn / root**3 + turn**2 / distance**2) / below
     return _holes.orbit_energy(distance, turn), turning
 
 
-def holds(distance, turn=0, nudge=exact("1/1000")):
+def holds(distance, turn=0):
     """Put a body on a circle, nudge it inwards, and see whether it comes back or falls in."""
     near = 1 / distance
-    for now, pace in approach(near, near * nudge, *circle(distance, turn), 1, turn):
+    for now, pace in approach(near, near / 1000, *circle(distance, turn), 1, turn, 10):
         if pace < 0:
             return True
         if now > near * exact("1.3"):
@@ -180,7 +183,7 @@ def _nudge_circles(turn, way):
     # No body can circle where light does, so the search starts just outside of that.
     light = 2 * (1 + cos(2 * _calculus.arccosine(-way * turn) / 3))
     start = _simulation.middle(light * exact("1.05"))
-    return _between(start, exact(10), lambda distance: not holds(distance, way * turn), rounds=11)
+    return _between(start, exact(10), lambda distance: not holds(distance, way * turn), rounds=9)
 
 
 def _cube_root(x):
@@ -217,22 +220,14 @@ def _drop_it(start, end):
         before = state
 
 
-def _from_outside(start, end):
-    """It starts at rest outside the edge, so further out than 2, and ends before the middle."""
-    return start > 2 and 0 < end < start
-
-
-@reduction(
-    of=_drop_it,
-    when=_from_outside,
-    tried=[(10, 2), (10, 1), (6, exact("1/4")), (40, 2)],
-    within=exact("0.001"),
-)
 def time_to_fall(start, end):
     """By its own watch a body falls from rest in the time that Newton would give.
 
-    Einstein changes what the watches of others show, and not this.
+    Einstein changes what the watches of others show, and not this. It starts outside the edge and
+    ends before the middle.
     """
+    if not (start > 2 and 0 < end < start):
+        raise ChemError("the fall must start outside the edge, at 2, and end further in")
     angle = _calculus.arccosine(2 * exact(end) / start - 1)
     return sqrt(exact(start) ** 3 / 8) * (angle + sin(angle))
 
@@ -333,6 +328,13 @@ def a_circle_stays_a_circle():
 
 
 @theorem
+def a_body_that_is_followed_falls_for_that_long():
+    """Past the edge too. The steps know the curvature, and the formula is the one of Newton."""
+    cases = ((10, 2), (10, 1), (6, exact("1/4")), (40, 2))
+    return all(abs(_drop_it(*x) / time_to_fall(*x) - 1) < exact("0.001") for x in cases)
+
+
+@theorem
 def nothing_happens_at_the_edge():
     """A body that falls passes it at 2 and goes on. The middle is a short time away."""
     edge_at, inside = time_to_fall(10, 2), time_to_fall(10, exact("1/1000"))
@@ -344,20 +346,20 @@ def every_way_leads_in():
     """Once past the edge, nearness can only grow, even for light that tries to go round."""
     caught = [state[0] for state in light_path(exact(5))]
     return is_caught(exact(5)) and all(
-        later > now for now, later in zip(caught, caught[1:], strict=False)
+        later > now for now, later in zip(caught[:-1], caught[1:], strict=True)
     )
 
 
 @theorem
 def you_would_last_longer_in_a_larger_hole():
-    """At the edge of a hole of one sun, your feet are pulled a billion g more than your head.
+    """At the edge of a hole of one sun, your feet are pulled two billion g more than your head.
 
     At that of M87, with 6.5 billion suns, you would feel nothing.
     """
     tall, g = quantity("2 m"), _constants.standard_gravity
     small = stretch_at_edge(_orbits.sun.pull) * tall / g
     large = stretch_at_edge(exact("6.5e9") * _orbits.sun.pull) * tall / g
-    return small > 10**9 and large < exact("1e-9")
+    return small > 2 * 10**9 and large < exact("1e-9")
 
 
 @theorem
@@ -382,8 +384,4 @@ def the_hole_in_our_galaxy_casts_the_shadow_that_was_seen():
 
 @theorem
 def a_hole_that_turns_at_full_speed_is_not_covered():
-    return not (
-        shadow_edge.applies(exact(1), 1)
-        or last_orbit.applies(exact("1/2"), 0)
-        or time_to_fall.applies(exact("3/2"), 1)
-    )
+    return not (shadow_edge.applies(exact(1), 1) or last_orbit.applies(exact("1/2"), 0))
