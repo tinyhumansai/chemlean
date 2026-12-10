@@ -137,7 +137,7 @@ def _add_up_a_long_wire(current, distance, length):
 
     The place is level with the middle of the wire, `distance` from it.
     """
-    count = 8 * int(length / distance)
+    count = 8 * int((length / distance).value)
     half = length / 2
     nothing = 0 * distance
     pieces = straight_pieces((nothing, nothing, -half), (nothing, nothing, half), count)
@@ -169,7 +169,7 @@ def field_near_long_wire(current, distance, length):
 
 def _add_up_a_coil(current, turns_per_length, radius, length):
     """Stack one loop of 8 pieces for every turn of a coil, and add the field at its middle."""
-    turns = int(turns_per_length * length)
+    turns = int((turns_per_length * length).value)
     pieces = []
     for i in range(turns):
         height = length * (2 * i + 1 - turns) / (2 * turns)

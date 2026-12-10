@@ -181,7 +181,7 @@ def _follow_swing(start, inductance, capacitance, time):
     of=_follow_swing,
     tried=[
         (quantity("1 uC"), quantity("10 mH"), quantity("1 uF"), quantity("0.1 ms")),
-        (quantity("3 mC"), quantity("2 H"), quantity("50 uF"), quantity("0.7 s")),
+        (quantity("3 mC"), quantity("2 H"), quantity("50 uF"), quantity("70 ms")),
         (quantity("1 nC"), quantity("1 uH"), quantity("100 pF"), quantity("2 ns")),
     ],
     within=exact("1e-4"),
