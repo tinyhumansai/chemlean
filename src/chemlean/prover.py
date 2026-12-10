@@ -477,12 +477,15 @@ def _shown(goal: Polynomial, strict: bool, hints: Sequence[Polynomial] = ()) -> 
     if _found(goal, strict, hints):
         return True
     for root in _names_in(goal):
-        # A goal a - b r, with r a root: if a >= 0 and a^2 > b^2 r^2, then a > |b| r >= b r.
-        rest = {m: number for m, number in goal.items() if root.number not in dict(m)}
-        if root.square is not None and rest and len(rest) < len(goal):
-            part = add(goal, rest, -1)
-            gap = add(_multiply(rest, rest), _multiply(part, part), -1)
-            if _found(rest, False, hints) and _found(_written_out(gap), strict, hints):
+        # A goal a + b r, with r a root. If a >= 0 and a^2 > b^2 r^2, then a > |b r|. If b >= 0 and
+        # b^2 r^2 > a^2, then b r > |a|. The goal is above zero in either case.
+        part = {m: number for m, number in goal.items() if root.number in dict(m)}
+        if root.square is None or len(part) == len(goal):
+            continue
+        rest = add(goal, part, -1)
+        gap = _written_out(add(_multiply(rest, rest), _multiply(part, part), -1))
+        for larger, by in ((rest, gap), (part, add({}, gap, -1))):
+            if _found(larger, False, hints) and _found(by, strict, hints):
                 return True
     return False
 
@@ -493,6 +496,23 @@ def _found(goal: Polynomial, strict: bool, hints: Sequence[Polynomial]) -> bool:
         number = goal.get(ONE, Fraction(0))
         return number > 0 or (not number and not strict)
     known = _known(goal, *hints)
+    if _searched(goal, strict, hints, known, sorted(goal)):
+        return True
+    # Suppose that it is not so. If what is known then adds up to 0 > 0, it is.
+    known.append(_Fact(add({}, goal, -1), not strict))
+    start = set(goal).union(*(fact.of for fact in known))
+    start |= {times(a, b) for a in goal for b in start}
+    return _searched({}, True, hints, known, sorted(start))
+
+
+def _searched(
+    goal: Polynomial,
+    strict: bool,
+    hints: Sequence[Polynomial],
+    known: list[_Fact],
+    wanted: list[Monomial],
+) -> bool:
+    """Look for parts that add up to the goal, starting from products that have `wanted` in them."""
     signs: dict[int, _Fact] = {}
     others = []
     for fact in known:
@@ -533,7 +553,6 @@ def _found(goal: Polynomial, strict: bool, hints: Sequence[Polynomial]) -> bool:
             parts.append(part)
             columns.append(column)
 
-    wanted: list[Monomial] = sorted(goal)
     for attempt in range(3):
         for left, right in itertools.combinations(wanted, 2):
             for one in _squares_between(left, right, goal, signs):
@@ -548,7 +567,7 @@ def _found(goal: Polynomial, strict: bool, hints: Sequence[Polynomial]) -> bool:
                 if found:
                     offer((Fraction(1), facts + found[0], squares + found[1]))
         strictly = [not part[2] and all(fact.strict for fact in part[1]) for part in parts]
-        shares = solve_nonnegative(columns, goal, strictly if strict else [False] * len(parts))
+        shares = _shares(columns, goal, strictly if strict else [False] * len(parts))
         if shares is not None:
             proof = [(c * p[0], p[1], p[2]) for c, p in zip(shares, parts, strict=True) if c]
             if _adds_up(goal, strict, proof, known):
@@ -558,6 +577,21 @@ def _found(goal: Polynomial, strict: bool, hints: Sequence[Polynomial]) -> bool:
             return False
         wanted = more
     return False
+
+
+def _shares(
+    columns: list[Polynomial], goal: Polynomial, strictly: list[bool]
+) -> list[Fraction] | None:
+    """How much of each column adds up to the goal, with some of what is above zero if asked."""
+    if goal:
+        return solve_nonnegative(columns, goal, strictly)
+    # Nothing at all adds up to nothing, so ask for one in all of what is above zero.
+    count: Monomial = ((-1, 1),)
+    marked = [
+        {**column, count: Fraction(1)} if above else column
+        for column, above in zip(columns, strictly, strict=True)
+    ]
+    return solve_nonnegative(marked, {count: Fraction(1)}, [False] * len(columns))
 
 
 def _squares_between(
