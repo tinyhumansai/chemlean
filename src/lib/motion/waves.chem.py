@@ -400,8 +400,8 @@ def a_wrong_water_speed_fails_both_limits():
     ocean, puddle = quantity("1000 m"), quantity("4 m")
     deep = water_wave_speed(wavelength, ocean, g)
     thin = water_wave_speed(wavelength, puddle, g)
-    return not deep_water(deep * 2, wavelength, ocean, g) and not shallow_water(
-        thin * exact("1.1"), wavelength, puddle, g
+    return not deep_water(deep * exact("1.01"), wavelength, ocean, g) and not shallow_water(
+        thin * exact("1.03"), wavelength, puddle, g
     )
 
 
