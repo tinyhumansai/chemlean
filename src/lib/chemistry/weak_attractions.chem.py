@@ -269,3 +269,215 @@ argon = thing(
     attraction=exact("1.355") * quantity("1 L^2 bar mol^-2"),
     size=exact("0.03201") * quantity("1 L/mol"),
 )
+
+_sigma = _distance / exp(log(2) / 6)
+_au = _hartree * _bohr**6
+_n_a = _constants.avogadro
+_room = quantity("300 K")
+
+# Boiling points. Water and hydrogen sulfide: NIST WebBook, "Tboil" and "T boil" (Goodwin, 1983).
+# Hydrogen selenide and telluride: Wikipedia chemboxes, -41.25 C and -2.2 C. It gives no error, so
+# the last digit is taken as good to one unit, and H2Te decomposes above -2 C.
+_boil = {
+    "water": measured("373.17(4) K", "NIST WebBook, water, Tboil, average of 7 values"),
+    "hydrogen sulfide": measured("212.87(7) K", "NIST WebBook, hydrogen sulfide, Goodwin 1983"),
+    "hydrogen selenide": measured("231.90(10) K", "Wikipedia, hydrogen selenide, 231.90 K"),
+    "hydrogen telluride": measured("270.9(10) K", "Wikipedia, hydrogen telluride, 270.9 K"),
+}
+# Ionization energy: NIST WebBook. Polarizability volume: NIST CCCBDB list of experimental
+# polarizabilities. Dipole moment: NIST CCCBDB list of experimental dipole moments.
+_water = thing(
+    "water",
+    ionization=measured("12.621(2) eV", "NIST WebBook, water, IE evaluated"),
+    volume=measured("1.501(1)e-30 m^3", "NIST CCCBDB, water, 1997Oln/Can"),
+    dipole=measured("1.857(3)", "NIST CCCBDB, water, 1991Sho/Ebe") * _debye,
+)
+_sulfide = thing(
+    "hydrogen sulfide",
+    ionization=measured("10.457(12) eV", "NIST WebBook, hydrogen sulfide, IE evaluated"),
+    volume=measured("3.631(1)e-30 m^3", "NIST CCCBDB, hydrogen sulfide, 1997Oln/Can"),
+    dipole=measured("0.977(3)", "NIST CCCBDB, hydrogen sulfide, 1984Vis/Dyk") * _debye,
+)
+
+
+def weak_pull(molecule_, temperature):
+    """The constant of -C / r^6 for two alike molecules: London's plus Keesom's."""
+    return london_c6(
+        molecule_.ionization, molecule_.ionization, molecule_.volume, molecule_.volume
+    ) + keesom_c6(molecule_.dipole, molecule_.dipole, temperature)
+
+
+@theorem
+def charges_in_a_line_pull_and_charges_side_by_side_push():
+    """Head to tail dipoles attract, and parallel ones side by side repel, by half as much."""
+    q, d, r = quantity("1e-19 C"), quantity("0.1 nm"), quantity("3 nm")
+    z, x = (0, 0, 1), (1, 0, 0)
+    line, side = point_dipoles(q, d, z, z, r), point_dipoles(q, d, x, x, r)
+    return line < 0 * line and side > 0 * side and agrees(line, -2 * side)
+
+
+@theorem
+def dipoles_closer_than_20_lengths_are_not_points():
+    """At 3 lengths the point formula is 5% or more off, and the range says so."""
+    case = quantity("1.6e-19 C"), quantity("0.1 nm"), (0, 0, 1), (0, 0, 1), quantity("0.3 nm")
+    return not dipole_dipole.applies(*case) and abs(
+        dipole_dipole.raw(*case) / dipole_dipole.formula(*case) - 1
+    ) > exact("0.05")
+
+
+@theorem
+def dipoles_that_turn_attract_as_1_over_r_6_and_1_over_t():
+    """Double the distance, and the pull falls 64 times. Double the heat, and it halves."""
+    p, r = 2 * _debye, quantity("1 nm")
+    base = keesom(p, p, _room, r)
+    return (
+        base < 0 * base
+        and agrees(keesom(p, p, _room, 2 * r), base / 64)
+        and agrees(keesom(p, p, 2 * _room, r), base / 2)
+    )
+
+
+@theorem
+def two_waters_in_contact_are_too_close_for_turning_dipoles():
+    """At 0.28 nm, the contact of a hydrogen bond, the energy is 3 kT and the dipoles lock.
+
+    The free-turning formula fails: the true average, found by weighing every direction, is
+    several times lower than it says.
+    """
+    case = _water.dipole, _water.dipole, quantity("373 K"), quantity("0.28 nm")
+    return (
+        not keesom.applies(*case)
+        and keesom.raw(*case) < exact("3") * keesom.formula(*case)
+        and keesom.raw(*case) < 0 * keesom.formula(*case)
+    )
+
+
+@theorem
+def a_dipole_bends_an_atom_and_pulls_it_with_no_heat_needed():
+    """The pull on a polarizable atom is the same at 100 K and at 400 K, and it is an attraction."""
+    near, far = quantity("0.4 nm"), quantity("0.8 nm")
+    pull = debye_induction(_water.dipole, _argon_a, near)
+    return pull < 0 * pull and agrees(debye_induction(_water.dipole, _argon_a, far), pull / 64)
+
+
+@theorem
+def very_near_a_dipole_the_atom_is_not_far_from_its_charges():
+    case = _water.dipole, _argon_a, quantity("0.05 nm")
+    return not debye_induction.applies(*case)
+
+
+@theorem
+def london_pulls_atoms_with_no_dipole_and_falls_as_1_over_r_6():
+    q, m = _e, _me / 4
+    near, far = quantity("0.6 nm"), quantity("1.2 nm")
+    pull = london_of_oscillators(q, m, _fast, q, m, _fast, near)
+    return pull < 0 * pull and agrees(
+        london_of_oscillators(q, m, _fast, q, m, _fast, far), pull / 64
+    )
+
+
+@theorem
+def london_needs_the_atoms_apart_and_fails_when_they_nearly_overlap():
+    """Pressed to 0.25 nm, the swaying charges lock together and the series in 1/r^6 breaks."""
+    case = _e, _me / 4, _fast, _e, _me / 4, _fast, quantity("0.25 nm")
+    return not london_of_oscillators.applies(*case) and abs(
+        london_of_oscillators.raw(*case) / london_of_oscillators.formula(*case) - 1
+    ) > exact("0.05")
+
+
+@theorem
+def london_gives_argon_85_percent_of_the_published_c6():
+    """Measured ionization energy and polarizability give 54.8 atomic units. The published
+    ab initio value is 64.2295, so London's formula is about 15% low; it uses one sway only."""
+    ratio = london_c6(_argon_i, _argon_i, _argon_a, _argon_a) / _c6_published
+    return exact("0.8") < ratio < exact("0.9")
+
+
+@theorem
+def lennard_jones_is_lowest_at_the_sixth_root_of_two_sigma():
+    sigma, eps = _sigma, _depth
+    there = lowest_point(sigma)
+    return (
+        lennard_jones(-eps, eps, sigma, there)
+        and lennard_jones(quantity("0 J"), eps, sigma, sigma)
+        and lennard_jones_energy(eps, sigma, there * exact("0.97")) > -eps
+        and lennard_jones_energy(eps, sigma, there * exact("1.03")) > -eps
+    )
+
+
+@theorem
+def lennard_jones_refuses_a_wrong_depth_and_a_wrong_power():
+    eps, sigma = _depth, _sigma
+    x = (sigma / (2 * sigma)) ** 3
+    return not lennard_jones(-2 * eps, eps, sigma, lowest_point(sigma)) and not lennard_jones(
+        -4 * eps * (x - x * x), eps, sigma, 2 * sigma
+    )
+
+
+@theorem
+def one_lennard_jones_shape_cannot_fit_argon_depth_and_c6():
+    """With argon's measured depth and distance, Lennard-Jones has a C6 of 2 e Rm^6, 1.8 times
+    the published one. Fit to the pull, it would be too shallow. The 1/r^12 wall is to blame."""
+    c6_shape = 2 * _depth * _distance**6
+    return exact("1.7") < c6_shape / _c6_published < exact("1.9")
+
+
+@theorem
+def argons_pull_alone_at_the_minimum_is_about_its_depth():
+    """-C6 / Rm^6 is 1.10 times the depth; the wall and the next terms take up the difference."""
+    return exact("1.0") < _c6_published / _distance**6 / _depth < exact("1.2")
+
+
+@theorem
+def argons_van_der_waals_constants_give_its_critical_temperature():
+    """The gas of `gases` has Tc = 8 a / 27 R b = 150.9 K, and the measured is 150.86(10) K
+    (NIST WebBook, argon, Tc, TRC 0.1 K)."""
+    return agrees(
+        _gases.critical_temperature(argon), measured("150.86(10) K", "NIST WebBook, argon, Tc")
+    )
+
+
+@theorem
+def the_pair_pull_gives_argons_van_der_waals_a_about_a_third_too_big():
+    """Count the pull -C6 / r^6 outside a hard ball whose size is fixed by b: a = 4 pi^2 N^3 C6 / 9 b.
+
+    It gives 1.84 against the measured 1.355 (L^2 bar / mol^2): the atoms are not hard, and
+    some pairs are further apart than the ball. The size of `a` is right to within 40%, and
+    the critical temperature that goes with it, too high by a third, shows the error.
+    """
+    a = 4 * pi**2 * _n_a**3 * _c6_published / (9 * argon.size)
+    pair = thing("pair", attraction=a, size=argon.size)
+    return (
+        exact("1.2") < a / argon.attraction < exact("1.5")
+        and _gases.critical_temperature(pair) > quantity("190 K")
+    )
+
+
+@theorem
+def water_boils_far_later_than_its_weak_pull_alone_would_let_it():
+    """At 300 K water's pull -C / r^6 is only 25% above that of hydrogen sulfide, whose boiling
+    point is 212.87 K. If the boiling point followed the pull at equal spacing, water would boil
+    near 266 K. It boils at 373.17 K, over 100 K later: the rest is hydrogen bonding.
+
+    The scaling is a crude assumption, not a law.
+    """
+    ratio = weak_pull(_water, _room) / weak_pull(_sulfide, _room)
+    guess = ratio * _boil["hydrogen sulfide"]
+    return (
+        exact("1.15") < ratio < exact("1.35")
+        and guess + quantity("100 K") < _boil["water"]
+    )
+
+
+@theorem
+def the_heavier_hydrides_boil_later_as_their_polarizability_grows():
+    """H2S, H2Se, H2Te: London's pull grows with size, and so does the boiling point.
+
+    Water breaks the trend: from H2S and H2Se, a straight line in polarizability volume gives
+    about 177 K at water's 1.501, and water boils almost 200 K above it.
+    """
+    s, se = _boil["hydrogen sulfide"], _boil["hydrogen selenide"]
+    te = _boil["hydrogen telluride"]
+    a_s, a_se = _sulfide.volume, measured("4.770(1)e-30 m^3", "NIST CCCBDB, hydrogen selenide")
+    line = s + (se - s) * (_water.volume - a_s) / (a_se - a_s)
+    return s < se < te and a_s < a_se and _boil["water"] - line > quantity("150 K")
