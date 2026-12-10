@@ -260,39 +260,55 @@ def lawson_criterion(ignites, density, temperature, confinement, reactivity):
 
 # JET deuterium-tritium discharge with the most fusion power, pulse 42976 at 13.13 s (Table II).
 _JET_FIELD = quantity("3.6 T")
-_JET_ELECTRONS, _JET_ELECTRON_TEMPERATURE = quantity("4.1e19 m^-3"), quantity("14 keV")
+# Table II gives no uncertainty for these two: one unit in the last digit.
+_JET_ELECTRONS = measured("4.1(1)e19 m^-3", _JET)
+_JET_ELECTRON_TEMPERATURE = measured("14(1) keV", _JET)
 _JET_FUEL = measured("3.3(3)e19 m^-3", _JET)
 _JET_ION_TEMPERATURE = measured("28(2) keV", _JET)
 _JET_TRIPLE_PRODUCT = measured("8.7(17)e20 keV s m^-3", _JET)  # The paper says +-20%.
 
 
 @theorem
-def a_charge_is_shielded_within_a_seventh_of_a_millimetre_at_the_centre_of_jet():
-    """4.1e19 electrons per cubic metre at 14 keV: Debye length 0.137 mm, 4.5e8 in the sphere.
+def a_charge_is_shielded_within_a_tenth_of_a_millimetre_at_the_centre_of_jet():
+    """4.1e19 electrons per cubic metre at 14 keV, with ions at 28 keV (JET's centre): the
+    electrons alone would shield within 0.13 to 0.15 mm and 4e8 in the sphere, and the ions
+    bring it to 0.10 to 0.12 mm.
 
-    Poisson with Boltzmann's electrons gives u'' = u / length^2 for u = r times the potential:
-    a cut-off Coulomb potential obeys it, a bare one not. 1e28 at 1000 K is refused.
+    Poisson with Boltzmann's electrons and ions gives u'' = u (1 / L_e² + 1 / L_i²) for u = r times
+    the potential, written out below without `shielding_length`: a cut-off Coulomb potential obeys
+    it, a bare one not. A strong potential and 1e28 at 1000 K are refused.
     """
-    temperature = _JET_ELECTRON_TEMPERATURE / _k
-    reach = debye_length(_JET_ELECTRONS, temperature)
+    hot = _JET_ELECTRON_TEMPERATURE
+    temperature, ions = hot / _k, 2 * hot / _k
+    each = _JET_ELECTRONS * _e**2 / _eps / _k  # n e² / (eps k), over a temperature
+    inverse_square = each / temperature + each / ions
+    reach = shielding_length(_JET_ELECTRONS, temperature, ions)
     far, k_e = 3 * reach, _constants.coulomb * _e
     shielded = k_e / far * exp(-3)
 
     def cloud(r):
-        return k_e * _calculus.exponential(-r / reach)
+        return k_e * _calculus.exponential(-r * sqrt(inverse_square))
 
     def bare(r):
         return k_e * (r / r)
 
     return (
-        quantity("0.137 mm") < reach < quantity("0.138 mm")
-        and exact("4.4e8") < debye_number(_JET_ELECTRONS, temperature) < exact("4.5e8")
-        and debye_shielding(shielded, _e, far, _JET_ELECTRONS, temperature)
-        and not debye_shielding(shielded * 20, _e, far, _JET_ELECTRONS, temperature)
-        and agrees(_calculus.slope(cloud, far, 2), cloud(far) / reach**2)
-        and not agrees(_calculus.slope(bare, far, 2), bare(far) / reach**2)
+        quantity("0.13 mm") < debye_length(_JET_ELECTRONS, temperature) < quantity("0.15 mm")
+        and quantity("0.10 mm") < reach < quantity("0.12 mm")
+        and exact("2e8") < debye_number(_JET_ELECTRONS, temperature) < exact("8e8")
+        and debye_shielding(shielded, _e, far, _JET_ELECTRONS, temperature, ions)
+        and not debye_shielding(shielded * 20, _e, far, _JET_ELECTRONS, temperature, ions)
+        and not debye_shielding(
+            shielded, _e, far, _JET_ELECTRONS, temperature, 1000000 * ions
+        )
+        and agrees(_calculus.slope(cloud, far, 2), cloud(far) * inverse_square)
+        and not agrees(_calculus.slope(bare, far, 2), bare(far) * inverse_square)
         and not debye_shielding.applies(
-            quantity("1 V"), _e, quantity("1 nm"), quantity("1e28 m^-3"), quantity("1000 K")
+            shielded * 1e9 if False else quantity("1 V"), _e, quantity("1 nm"),
+            quantity("1e28 m^-3"), quantity("1000 K"), quantity("1000 K"),
+        )
+        and not debye_shielding.applies(
+            quantity("10 kV"), _e, far, _JET_ELECTRONS, temperature, ions
         )
     )
 
