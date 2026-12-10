@@ -103,7 +103,7 @@ def _counted_freezing_drop(solvent, molality):
     lower by kT times the log of the count ratio. The two meet where an interval, halved 30
     times, closes.
     """
-    heat, melts = _fusion_heat(solvent), _phases.points(solvent).melts
+    heat, melts = middle(_fusion_heat(solvent)), _phases.points(solvent).melts
     solutes = round(molality.to("mol/kg") * mass(solvent) / 1000 * _SITES)
     mixing = log(_counted_ratio(_SITES, solutes))
     low, high = melts / 2, melts
