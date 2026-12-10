@@ -455,8 +455,7 @@ def propane_sets_the_bromine_reactivity_and_butane_is_right_about_the_main_produ
     """From propane at 150 C (8:92) a secondary hydrogen is 34.5 times a primary one for bromine.
 
     Butane then gets 4.2% of its primary product, and Neuman measured 2% at the same temperature.
-    So the main product (98%) is right to a point, and the minor one is 2.1 times too large,
-    which is more than the half percent that each whole percent leaves. The formula is no better
+    So the main product (98%) is right to a point, and the minor one is 2.1 times too large (at least 1.7 times, as 2% may be 2.5%). The formula is no better
     than that, and the two alkanes carry a different factor (74 from butane alone). The same
     factor, used at 25 C where 97% of propane's bromide is secondary, is outside the 20 K range.
     """
@@ -466,7 +465,7 @@ def propane_sets_the_bromine_reactivity_and_butane_is_right_about_the_main_produ
         reactivity[2] == exact("34.5")
         and share_follows_count_times_reactivity(_BR_BUTANE_HOT[2], butane, 2, reactivity, _HOT, _HOT)
         and share_follows_count_times_reactivity(_BR_BUTANE_HOT[1], butane, 1, reactivity, _HOT, _HOT)
-        and guess[1] > 2 * _BR_BUTANE_HOT[1]
+        and guess[1] > 3 * _BR_BUTANE_HOT[1] / 2
         and not share_follows_count_times_reactivity.applies(
             _BR_PROPANE_COLD[2], propane, 2, reactivity, _WARM, _HOT
         )
