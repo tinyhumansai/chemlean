@@ -225,6 +225,8 @@ def _through_the_ring(log_ratio, sigma_, anchor_log_ratio, anchor_sigma, positio
     for value in (log_ratio, sigma_, anchor_log_ratio, anchor_sigma):
         if not isinstance(value, Quantity):
             exact(value)  # which refuses a float
+        elif value.dimension != Quantity(1).dimension:
+            raise ChemError(f"a log of K and a sigma are plain numbers without a unit, not {value}")
     if (
         solvent != "water"
         or position not in ("meta", "para")
