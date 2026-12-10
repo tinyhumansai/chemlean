@@ -18,6 +18,7 @@ _hydrogen, _isotopes = use("hydrogen"), use("isotopes")
 _expansion, _calculus = use("expansion"), use("calculus")
 _electromagnetism, _statistical = use("electromagnetism"), use("statistical_mechanics")
 
+_NRL = "NRL Plasma Formulary, as tabulated in UWFDM-1268, https://fti.neep.wisc.edu/fti.neep.wisc.edu/pdf/fdm1268.pdf"
 _PLANCK = "Planck 2018 results VI, table 2, https://arxiv.org/abs/1807.06209"
 _JET = "Keilhacker et al., JET-P(98)36, https://scipub.euro-fusion.org/wp-content/uploads/2014/11/JETP98036.pdf"
 _ROUND = Quantity.bounded(exact(1), pi.dimension, exact("1e-45"))
@@ -244,17 +245,38 @@ def ignition_product(temperature, reactivity):
     return 12 * temperature / (reactivity * alpha_energy())
 
 
-def _table_of_reactivities(ignites, density, temperature, confinement, reactivity):
-    """The temperature is between 1 and 100 keV, where the table of reactivities reaches."""
-    return quantity("1 keV") <= temperature <= quantity("100 keV")
+# Wurzel and Hsu (arXiv 2105.10954): the power lost to bremsstrahlung is C_B n_e² sqrt(T / keV), with
+# C_B = 5.34e-37 W m³ for a plasma of hydrogen isotopes. The constant is worked out from theory
+# (Born approximation), not measured.
+_BREMSSTRAHLUNG = quantity("5.34e-37 W m^3")
 
 
-@law(when=_table_of_reactivities)
+def bremsstrahlung_share(temperature, reactivity):
+    """The light that electrons give off, over the heat that the helium nuclei bring.
+
+    Both come with n² (n electrons and n deuterium and tritium nuclei together): the light as
+    C_B n² sqrt(T / keV), the heat as n² / 4 times the reactivity and the helium energy.
+    """
+    light = 4 * _BREMSSTRAHLUNG * sqrt(temperature / quantity("1 keV"))
+    return light / (reactivity * alpha_energy())
+
+
+def _little_light_and_a_table(ignites, density, temperature, confinement, reactivity):
+    """Bremsstrahlung is under a fifth of the helium heat, and the temperature is at most 100 keV,
+    where the table of reactivities ends."""
+    return bremsstrahlung_share(temperature, reactivity) <= exact(
+        "1/5"
+    ) and temperature <= quantity("100 keV")
+
+
+@law(when=_little_light_and_a_table)
 def lawson_criterion(ignites, density, temperature, confinement, reactivity):
     """A deuterium-tritium plasma ignites exactly when n T tau is at least 12 T^2 / (<sigma v> E).
 
     E is the energy of the helium nucleus. Approximate: light given off by the electrons is left
-    out, and would make the condition harder to meet.
+    out. Heat that leaves as light too makes the product needed larger by 1 / (1 - share), so in
+    the range, where the share is under a fifth, the answer is at most 25% too low. Ions and
+    electrons are taken to have one temperature.
     """
     needed = ignition_product(temperature, reactivity) * temperature
     return ignites == (density * temperature * confinement >= needed)
@@ -450,30 +472,59 @@ def a_kink_in_galinstan_at_13_tesla_runs_at_145_metres_a_second():
 
 
 @theorem
-def jet_made_a_third_of_what_ignition_needs():
-    """NRL Plasma Formulary (in UWFDM-1268): 1.1e-16 and 4.2e-16 cm^3/s at 10 and 20 keV give
-    3.08e21 and 3.23e21 keV s/m^3. Wikipedia (Lawson criterion) has 3e21 at 14 keV.
+def jet_made_less_than_a_third_of_what_ignition_needs():
+    """NRL Plasma Formulary (in UWFDM-1268, evaluated data and not our measurement, with no
+    uncertainty given): 1.1e-16 and 4.2e-16 cm^3/s at 10 and 20 keV give 3.08e21 and 3.23e21
+    keV s/m^3. Wikipedia (Lawson criterion) has 3e21 at 14 keV, worked out from the same formula
+    with a fit of the reactivity: that checks the sum, and not nature.
 
-    JET's record had 8.7e20 (the paper), JT-60 1.53e21 (Wikipedia). At 28 keV the table has
-    4.2e-22 to 8.7e-22 m^3/s; the larger is generous to JET, and the need is above 3e21.
+    Wurzel and Hsu (arXiv 2105.10954) work out that below 4.3 keV bremsstrahlung outweighs the
+    helium heat in D-T whatever the density: the table has a share above 1 at 2 keV and below 1
+    at 5 keV, as it must. At 10 keV the share is 0.11, and at 5 keV 0.65, outside the range.
+
+    JET's pulse 42976 had 8.7e20 (the paper, with a confinement time of 0.94 s that allows for
+    the plasma still heating up; Wurzel and Hsu's Table VI gives 4.7e20 for it, with 0.51 s). At
+    28 keV the table has 4.2e-22 to 8.7e-22 m^3/s; the larger is generous to JET, and the need
+    is above 3e21, so JET reached less than a third. Its electrons were at half the ion
+    temperature, which the one-temperature sum does not allow for.
     """
     unit, reactivity = quantity("1 keV s m^-3"), quantity("8.7e-22 m^3/s")
     density, temperature, time = quantity("3.3e19 m^-3"), quantity("28 keV"), quantity("0.94 s")
+
+    def table(text):  # one unit in the last digit, which the table does not give
+        return middle(measured(text, _NRL))
+
     needs = [
-        ignition_product(quantity(t), quantity(r)) * quantity(t)
-        for t, r in (("10 keV", "1.1e-16 cm^3/s"), ("20 keV", "4.2e-16 cm^3/s"))
+        ignition_product(quantity(t), table(r)) * quantity(t)
+        for t, r in (("10 keV", "1.1(1)e-16 cm^3/s"), ("20 keV", "4.2(1)e-16 cm^3/s"))
     ]
     needed = ignition_product(temperature, reactivity) * temperature
+    shares = [
+        bremsstrahlung_share(quantity(t), table(r))
+        for t, r in (
+            ("2 keV", "2.6(1)e-19 cm^3/s"),
+            ("5 keV", "1.3(1)e-17 cm^3/s"),
+            ("10 keV", "1.1(1)e-16 cm^3/s"),
+        )
+    ]
+    five, ten = quantity("5 keV"), quantity("10 keV")
     return (
         all(abs(x / (exact("3e21") * unit) - 1) < exact("0.1") for x in needs)
         and quantity("3.53 MeV") < alpha_energy() < quantity("3.55 MeV")
+        and shares[0] > 1 > shares[1]
+        and exact("0.10") < shares[2] < exact("0.12")
         and exact("3e21") * unit < needed
         and needed / 2 > _JET_TRIPLE_PRODUCT
-        and quantity("1.53e21 keV s m^-3") < needed
+        and needed / 2 > 4 * quantity("4.7e20") * unit
         and lawson_criterion(False, density, temperature, time, reactivity)
         and not lawson_criterion(True, density, temperature, time, reactivity)
         and lawson_criterion(
-            True, quantity("1e20 m^-3"), quantity("10 keV"), quantity("5 s"), reactivity
+            True, quantity("1e20 m^-3"), ten, quantity("5 s"), table("1.1(1)e-16 cm^3/s")
         )
-        and not lawson_criterion.applies(True, density, quantity("500 eV"), time, reactivity)
+        and not lawson_criterion.applies(
+            True, quantity("1e20 m^-3"), five, quantity("5 s"), table("1.3(1)e-17 cm^3/s")
+        )
+        and not lawson_criterion.applies(
+            True, density, quantity("150 keV"), time, quantity("8.5e-22 m^3/s")
+        )
     )
