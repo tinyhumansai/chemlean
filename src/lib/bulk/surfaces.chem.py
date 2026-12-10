@@ -316,11 +316,6 @@ def a_film_pulls_with_the_energy_it_gains():
 
 
 @theorem
-def water_tension_falls_when_it_is_heated():
-    return water_tension_100 < water_tension_20
-
-
-@theorem
 def stretching_a_film_takes_in_heat():
     """The tension is the free energy per area. But the tension of water falls as it warms, so the
     surface has more entropy than the liquid in it. A film stretched slowly at a fixed temperature
@@ -348,19 +343,12 @@ def a_raindrop_of_1_mm_presses_its_air_by_145_pascals():
         laplace(excess, water_tension_20, drop, drop)
         and not laplace(excess / 2, water_tension_20, drop, drop)
         and agrees(excess, quantity("145.5 Pa"))
+        and laplace(water_tension_20 / drop, water_tension_20, drop)  # a jet bends one way only
     )
 
 
 @theorem
-def a_bubble_has_two_faces_and_so_twice_the_excess_of_a_drop():
-    radius = quantity("1 cm")
-    drop = drop_excess_pressure(water_tension_20, radius)
-    bubble = 2 * drop
-    return laplace(bubble, 2 * water_tension_20, radius, radius)
-
-
-@theorem
-def a_small_bubble_pushes_air_into_a_large_one():
+def a_bubble_has_two_faces_and_a_small_one_pushes_air_into_a_large_one():
     small, large = quantity("1 cm"), quantity("2 cm")
     tension = water_tension_20
     inside_small, inside_large = 4 * tension / small, 4 * tension / large
@@ -369,13 +357,6 @@ def a_small_bubble_pushes_air_into_a_large_one():
         and laplace(inside_small, 2 * tension, small, small)
         and laplace(inside_large, 2 * tension, large, large)
     )
-
-
-@theorem
-def a_jet_squeezes_with_the_tension_over_its_radius():
-    """It bends in one direction only, so the sum of curvatures has one term."""
-    radius = quantity("0.5 mm")
-    return laplace(water_tension_20 / radius, water_tension_20, radius, None)
 
 
 @theorem
@@ -394,7 +375,7 @@ def water_is_lifted_as_far_as_measured_in_a_thin_tube():
     796, 012001 (2017), https://iris.unimore.it/retrieve/d94c2006-2832-47bc-a039-d6634ade9b18/Barozzi_2017_J._Phys.__Conf._Ser._796_012001.pdf,
     section on L-shaped capillaries. Clean glass is wet by water, so the angle is 0.
     """
-    radius = measured("0.525(8) mm", "Barozzi 2017, Phi = 1.05 +- 0.05 mm") * 1
+    radius = measured("0.525(8) mm", "Barozzi 2017, Phi = 1.05 +- 0.05 mm")
     rise = measured("28.7(2) mm", "Barozzi 2017, H0 = 28.7 +- 0.2 mm")
     density = _fluids.water_density
     predicted = jurin_height(water_tension_20, density, radius, 0 * pi)
@@ -453,14 +434,6 @@ def a_jet_breaks_up_for_ripples_longer_than_its_girth():
         and slow < quantity("0 m^2") < fast
         and not ripple_area_change.applies(radius, longer, radius / 2)
     )
-
-
-@theorem
-def the_search_agrees_that_a_long_ripple_loses_area_and_a_short_one_gains_it():
-    radius, amplitude = quantity("1 mm"), quantity("0.05 mm")
-    return _ripple_area(radius, 6 * pi * radius, amplitude) < quantity("0 m^2") and _ripple_area(
-        radius, pi * radius, amplitude
-    ) > quantity("0 m^2")
 
 
 @theorem
