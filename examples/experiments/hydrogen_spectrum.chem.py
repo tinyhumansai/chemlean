@@ -60,6 +60,13 @@ def heavy_hydrogen_gives_itself_away():
     return abs(shift - quantity("0.18 nm")) < quantity("0.005 nm")
 
 
+# Prints:
+#
+#     3 -> 2: 656.47 nm
+#     4 -> 2: 486.27 nm
+#     5 -> 2: 434.17 nm
+#     6 -> 2: 410.29 nm
+#
 @main
 def look_at_glowing_hydrogen():
     for upper, wavelength in lines.items():
