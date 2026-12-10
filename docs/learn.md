@@ -200,8 +200,8 @@ def watch_it_fall():
         print(time, start.at(quantity(time)).ball.place[0].show("m"))
 ```
 
-The first theorem rests on steps in time: the world moved tick by tick, which is close to the truth but
-has no bound on its error.
+The first theorem rests on steps in time: the world moved tick by tick, which is close to the truth
+but has no bound on its error. The second does not, because the world remembers where it started.
 
 ## Respect the limits of a law
 
