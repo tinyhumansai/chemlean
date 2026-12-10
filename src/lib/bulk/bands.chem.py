@@ -331,17 +331,18 @@ def doped_electrons(donors, acceptors, intrinsic):
     return net + sqrt(net**2 + intrinsic**2)
 
 
-def _sparse(electrons, holes, intrinsic, states):
-    """Both carriers are fewer than a twentieth of the states of their band."""
+def _sparse(electrons, holes, intrinsic, electron_states, hole_states):
+    """Electrons are fewer than a twentieth of the states of the conduction band, and holes fewer
+    than a twentieth of those of the valence band."""
     return (
-        _above_zero(electrons, holes, intrinsic, states)
-        and electrons * 20 < states
-        and holes * 20 < states
+        _above_zero(electrons, holes, intrinsic, electron_states, hole_states)
+        and middle(electrons) * 20 < middle(electron_states)
+        and middle(holes) * 20 < middle(hole_states)
     )
 
 
 @law(when=_sparse)
-def mass_action(electrons, holes, intrinsic, states):
+def mass_action(electrons, holes, intrinsic, electron_states, hole_states):
     """Electrons times holes make one number that doping cannot change: n p = n_i².
 
     More of one means fewer of the other. Where carriers crowd, Pauli's exclusion changes it: at
@@ -362,21 +363,31 @@ def built_in_voltage(temperature, acceptors, donors, intrinsic):
     return thermal_voltage(temperature) * log(acceptors * donors / intrinsic**2)
 
 
-def _doped_but_not_crowded(voltage, temperature, acceptors, donors, intrinsic, states):
-    """Both sides hold more than 500 n_i dopants, and fewer than a twentieth of the states."""
+def _doped_but_not_crowded(
+    voltage, temperature, acceptors, donors, intrinsic, electron_states, hole_states
+):
+    """Both sides hold more than 500 n_i dopants, and the donors are fewer than a twentieth of the
+    states of the conduction band and the acceptors of the valence band."""
+    if not _above_zero(
+        temperature, intrinsic, electron_states, hole_states, acceptors, donors
+    ):
+        return False
     return (
-        _above_zero(temperature, intrinsic, states, acceptors, donors)
-        and min(acceptors, donors) > 500 * intrinsic
-        and max(acceptors, donors) * 20 < states
+        min(middle(acceptors), middle(donors)) > 500 * middle(intrinsic)
+        and middle(donors) * 20 < middle(electron_states)
+        and middle(acceptors) * 20 < middle(hole_states)
     )
 
 
 @law(when=_doped_but_not_crowded)
-def junction_voltage(voltage, temperature, acceptors, donors, intrinsic, states):
+def junction_voltage(
+    voltage, temperature, acceptors, donors, intrinsic, electron_states, hole_states
+):
     """Both sides settle to one filling level, so a step of kT ln(N_A N_D / n_i²) divides them.
 
     Approximate: carriers are taken as sparse, which the range guards, and the carriers that heat
-    makes are left out beside the dopants, which the range keeps below 1 part in a million.
+    makes are left out beside the dopants. At 500 n_i they change a carrier density by 4 parts in a
+    million (n_i² / N² at that edge) and the step by 6e-7 of itself, which the range allows.
     """
     return agrees(voltage, built_in_voltage(temperature, acceptors, donors, intrinsic))
 
@@ -406,7 +417,7 @@ def _both_sides_doped(temperature, acceptors, donors, electron_states, hole_stat
     if not _above_zero(temperature, acceptors, donors, electron_states, hole_states, gap):
         return False
     present = intrinsic_density(temperature, gap, electron_states, hole_states)
-    return min(acceptors, donors) > 500 * present
+    return min(middle(acceptors), middle(donors)) > 500 * middle(present)
 
 
 _SI = (quantity("2.8e25 m^-3"), quantity("1e25 m^-3"), quantity("1.12 eV"))
@@ -427,7 +438,7 @@ def junction_step(temperature, acceptors, donors, electron_states, hole_states, 
 
 def _below_the_built_in_step(current, saturation, voltage, temperature, built_in):
     """The forward voltage is below the built-in step, so a barrier is left."""
-    return _above_zero(temperature, saturation, built_in) and voltage < built_in
+    return _above_zero(temperature, saturation, built_in) and middle(voltage) < middle(built_in)
 
 
 @law(when=_below_the_built_in_step)
