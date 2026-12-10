@@ -371,12 +371,20 @@ def the_zeta_series_gives_apery_s_constant():
     return abs(_zeta3 - exact("1.2020569031595942")) < exact("1e-15")
 
 
+def _saha_edge(temperature):
+    """Whether Saha's law covers the hydrogen of the glow's gas at this temperature."""
+    atoms = hydrogen_atoms(temperature / _background - 1)
+    return saha.applies(ionised_share(temperature, atoms), temperature, atoms)
+
+
 @theorem
 def hydrogen_is_half_free_at_3700_kelvin_by_the_saha_balance():
     """Saha puts half the hydrogen in atoms at 3734 K, which is 1370 times the temperature now.
 
     The half is found by solving the balance, so the balance holds there by construction. What is
     tested is where that is, and that the balance is refused in the wrong case and out of range.
+    Helium stays under 1% ionised up to somewhere between 6000 K and 6500 K, where the range ends,
+    and the law is refused for a share, temperature, or count of atoms that is zero or negative.
     """
     half = half_ionised_temperature()
     atoms = hydrogen_atoms(half / _background - 1)
@@ -386,6 +394,11 @@ def hydrogen_is_half_free_at_3700_kelvin_by_the_saha_balance():
         and abs(share - exact("1/2")) < exact("1e-3")
         and not saha(exact("1/2"), quantity("3000 K"), hydrogen_atoms(1089))
         and not saha.applies(share, quantity("10000 K"), hydrogen_atoms(3667))
+        and _saha_edge(quantity("6000 K"))
+        and not _saha_edge(quantity("6500 K"))
+        and not saha.applies(share, -half, atoms)
+        and not saha.applies(-share, half, atoms)
+        and not saha.applies(share, half, -atoms)
     )
 
 
@@ -418,7 +431,8 @@ def saha_makes_atoms_too_early_by_about_a_fifth():
     z = saha_last_scattering()
     gap = abs(z / last_scattering - 1)
     return (
-        1250 < z < 1330
+        not photon_density.applies(-quantity("1 K"))
+        and 1250 < z < 1330
         and exact("0.15") < gap < exact("0.22")
         and not agrees(z, last_scattering, within=exact("100"))
     )
@@ -520,6 +534,8 @@ def sound_horizon_over_distance_is_the_angle_of_1_04_hundredths_of_a_radian():
         and acoustic_angle(angle_measured, sound_horizon_measured, distance)
         and not acoustic_angle(2 * angle_measured, sound_horizon_measured, distance)
         and not acoustic_angle.applies(exact("1/2"), sound_horizon_measured, distance)
+        and not acoustic_angle.applies(-angle_measured, sound_horizon_measured, distance)
+        and not acoustic_angle.applies(angle_measured, sound_horizon_measured, -distance)
     )
 
 
