@@ -94,8 +94,8 @@ tully_fisher_constant = measured("47(6)", _BTFR) * solar_mass / quantity("1 km/s
 
 
 def _fast(mass, speed):
-    """The flat speed is 50 km/s or more."""
-    return speed >= quantity("50 km/s")
+    """The flat speed is 50 km/s or more, or its bounds reach that far."""
+    return speed.most >= quantity("50 km/s").value
 
 
 @law(when=_fast)
