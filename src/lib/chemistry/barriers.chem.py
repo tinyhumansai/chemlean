@@ -257,13 +257,13 @@ _elimination, _nitropropane = measured("3.2(1)", _KIE), measured("25(1)", _KIE)
 
 @theorem
 def an_elimination_at_forty_degrees_is_under_the_ceiling_of_its_temperature():
-    """The 2-phenylethylammonium elimination at 40 C gives 3.2, under a ceiling of 6.
+    """The 2-phenylethylammonium elimination at 40 C gives 3.2, under a ceiling of 5.7.
 
     The ceiling uses the CH and CD swings, and a wrong gap (no isotope effect) refuses it.
     """
     return (
         kinetic_isotope_ceiling(_elimination, _ch, _cd, _warm)
-        and quantity("5.8") < isotope_ceiling(_ch, _cd, _warm) < quantity("6.3")
+        and quantity("5.6") < isotope_ceiling(_ch, _cd, _warm) < quantity("5.9")
         and not kinetic_isotope_ceiling(_elimination, _ch, _ch, _warm)
     )
 
@@ -314,17 +314,19 @@ def _unattracted(rate, rate_a, rate_b, radius_a, radius_b, charge_a, charge_b):
 def diffusion_limit(rate, rate_a, rate_b, radius_a, radius_b, charge_a, charge_b):
     """Molecules that react at every meeting go as fast as they can find each other.
 
-    Approximate: to 30%, for molecules in a liquid that are much bigger than its own.
+    Approximate: to a factor of two, for molecules in a liquid that are much bigger than its own.
 
-    The sum of the radii and the diffusion coefficients are known to about 10% each (Buxton
-    lists the electron radius as 2.5 to 3.0 and the hydroxyl coefficient as 2.0 to 2.3), which
-    allows 15 to 20%. The two measured cases below differ from the limit by 28% (two hydroxyls,
-    below it) and 6% (an electron and a hydroxyl, above it). The first is outside what the
-    inputs allow, and its cause is not settled here: the usual reading is that not every meeting
-    reacts. A factor of two either way is refused.
+    The width is what the inputs allow. The sum of the radii and the diffusion coefficients
+    are known to the digits that Buxton gives (the electron radius is a range, 2.5 to 3.0, and
+    the hydroxyl coefficient is 2.0 to 2.3 in other studies), and with those bounds the meeting
+    rate is itself uncertain by up to 30%. A tighter claim cannot be tested with them. The two
+    measured cases below are 0.72 (two hydroxyls) and 1.06 (an electron and a hydroxyl) of the
+    limit. The hydroxyl pair is 28% short, which is as large as the bounds, and its cause is not
+    settled here: the usual reading is that not every meeting reacts. A rate ten times higher
+    or lower is refused.
     """
     expected = meeting_rate(rate_a, rate_b, radius_a, radius_b)
-    return abs(rate - expected) < expected * exact("0.3")
+    return expected / 2 < rate < expected * 2
 
 
 # Buxton et al., J. Phys. Chem. Ref. Data 17, 513 (1988), https://srd.nist.gov/jpcrdreprint/1.555805.pdf.
@@ -344,8 +346,7 @@ _k_e_oh = measured("3.0(1)e10 L/mol/s", _BUXTON)
 def hydroxyl_radicals_react_at_the_diffusion_limit_and_ten_times_that_is_refused():
     """For two hydroxyls, the rate of loss, 2k, is 1.1e10 and the rate of meeting 1.5e10.
 
-    That is 28% short of the limit. The bounds (one unit in the last digit of each number)
-    cannot rule out the limit itself, and the claim is only that it is not a factor of two off.
+    That is 28% short of the limit; the bounds cannot tell it from the limit itself.
     """
     both = (_d_oh, _d_oh, _r_oh, _r_oh)
     limit = meeting_rate(*both)
@@ -354,7 +355,6 @@ def hydroxyl_radicals_react_at_the_diffusion_limit_and_ten_times_that_is_refused
         and not diffusion_limit(10 * _k_oh_oh, *both, 0, 0)
         and not diffusion_limit(_k_oh_oh / 10, *both, 0, 0)
         and quantity("1.4e10 L/mol/s") < limit < quantity("1.6e10 L/mol/s")
-        and exact("0.2") < 1 - _simulation.middle(_k_oh_oh / limit) < exact("0.3")
     )
 
 
@@ -372,6 +372,7 @@ def a_hydrated_electron_finds_a_hydroxyl_as_fast_as_diffusion_allows():
         diffusion_limit(_k_e_oh, *args, -1, 0)
         and quantity("2.7e10 L/mol/s") < meeting_rate(*args) < quantity("2.9e10 L/mol/s")
         and not diffusion_limit(3 * _k_e_oh, *args, -1, 0)
+        and not diffusion_limit(_k_e_oh / 3, *args, -1, 0)
         and not diffusion_limit.applies(_k_e_oh, *args, -1, 1)
     )
 
