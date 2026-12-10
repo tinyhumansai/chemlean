@@ -151,6 +151,10 @@ def hydride_affinities_follow_those_from_the_basicity_of_alkenes_but_sit_above_t
     the middles of the bounds. All three differences are one way, which points to their shared
     base, tert-butyl:
     `tert_butyl_is_lower_by_the_radical_route_than_by_proton_affinities`.
+
+    The gaps are held between 5 and 20 kJ/mol. These limits were set around the gaps found, to
+    notice a change, and test nothing about nature. They were 10 and 25 while tert-butyl had an
+    ionisation energy of 6.64 eV, which nobody published. With NIST's 6.70 each gap is 5.8 smaller.
     """
     kcal = quantity("4.184 kJ/mol")
     base = hydride_affinity("tert-butyl")
@@ -200,6 +204,9 @@ def tert_butyl_is_lower_by_the_radical_route_than_by_proton_affinities():
     affinities above. The inputs cannot say which of the radical's heat of formation (48(3)) and
     its ionisation energy (6.70(3) eV) is off. NIST prints 711(4) kJ/mol for the ion itself, without
     saying how it was found. That is 17 above the 694 here, and so on the side of the proton route.
+
+    The limits on both gaps, 10 to 25 kJ/mol, were set around what was found, to notice a change.
+    The first was 15 to 35 while 6.64 eV, a value that nobody published, stood in for 6.70.
     """
     radical = {n: middle(cation_energy(n)) for n in _PROTON_ROUTE}
     proton = {n: middle(_cation_by_proton_affinity(n)) for n in _PROTON_ROUTE}
