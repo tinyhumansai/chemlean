@@ -181,7 +181,7 @@ class Mixture:
         n, halves = self.orbitals.count, []
         for bits in (arrangement & (1 << n) - 1, arrangement >> n):
             half = self._halves.get(bits)
-            if half is None:
+            if not half:
                 half = self._halves[bits] = self._half(bits)
             halves.append(half)
         (energy, field, _), (other, _, places) = halves
@@ -228,20 +228,22 @@ class Mixture:
     # --- The search, which may be rough ---
 
     def _moves(self, i, j):
-        """Where two electrons can go from i and j, the strongest pull first."""
+        """Where two electrons can go from i and j, and how hard that pulls, the hardest first."""
         if (i, j) not in self._lists:
-            n = self.orbitals.count
-            if (i < n) == (j < n):
-                first = n * (i // n)
-                goals = _combinations(range(first, first + n), 2)
-            else:
-                goals = ((a, b) for a in range(n) for b in range(n, 2 * n))
-            found = [
-                (self._two_move(i, j, a, b), 1 << a | 1 << b, a, b)
-                for a, b in goals
-                if a != i and a != j and b != i and b != j
+            n, push, pair = self.orbitals.count, self.orbitals.push, self.orbitals.pair
+            x, y, alike = i % n, j % n, (i < n) == (j < n)
+            found = []
+            for u in range(n):
+                row, swapped = push[pair[x][u]], push[pair[y][u]]
+                for v in range(u + 1 if alike else 0, n):
+                    value = row[pair[y][v]] - (swapped[pair[x][v]] if alike else 0)
+                    found.append((-abs(value), u + i - x, v + j - y, value))
+            kept = [
+                (size, 1 << a | 1 << b, a, b, value)
+                for size, a, b, value in found
+                if size and not {a, b} & {i, j}
             ]
-            kept = sorted((-abs(v), bits, a, b, v) for v, bits, a, b in found)
+            kept.sort()
             self._lists[i, j] = [size for size, *_ in kept], kept
         return self._lists[i, j]
 
