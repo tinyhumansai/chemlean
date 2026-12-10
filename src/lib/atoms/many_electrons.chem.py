@@ -376,8 +376,12 @@ class State:
             total = sum(self.levels)
             # The energy of the state is far closer than its levels: its error is squared.
             if before is not None and abs(total - before) < _ONE >> 13:
-                break
+                return
             before = total
+        raise ChemError(
+            f"the electrons of this atom did not settle in {rounds} rounds, so its energy would mean "
+            "little; allow more `rounds`, or fill other orbitals"
+        )
 
     def _shares(self, i):
         """How strongly one electron of a group feels each other group, as a list to compare."""

@@ -161,8 +161,13 @@ class Molecule:
             self.fields = fields
             total = sum(sum(some[:n]) for some, n in zip(self.levels, self.filled, strict=True))
             if before is not None and abs(total - before) < _ONE >> 17:
-                break
+                return
             before = total
+        raise ChemError(
+            f"the electrons of this molecule did not settle in {rounds} rounds, so its energy would "
+            "mean little; bring its atoms closer together, leave more electrons `unpaired`, or "
+            "allow more `rounds`"
+        )
 
     def _start(self):
         """The clouds of the separate atoms, for half of the electrons.
