@@ -1,0 +1,202 @@
+"""Finding the lowest state: guess freely, and then compute what the guess is worth.
+
+The average energy of any state is at least the lowest energy (Ritz). So the search for a good
+state needs no care at all. Here it uses plain whole numbers, which stand for binary fractions
+and are rounded at every step, and its result is only ever a guess. The energy of the guess is
+then worked out again from the start, exactly or with bounds that are certain.
+
+States are lists of numbers: how much of each member of a set of functions they hold. `h` is
+the table of the energy between each two functions, and `s` the table of their overlaps.
+"""
+
+from math import isqrt as _isqrt
+
+from chemlean import *
+
+_matrices = use("matrices")
+_fraction = type(exact(1))
+
+BITS = 128
+ONE = 1 << BITS
+
+
+def whole(x):
+    """The nearest whole number of steps of 2^-128. This is for guesses only."""
+    return round((x.value if isinstance(x, Quantity) else x) * ONE)
+
+
+def _times(a, b):
+    return a * b >> BITS
+
+
+def _factor(s):
+    """The triangle whose square is `s` (Cholesky), and its inverse."""
+    n = len(s)
+    low = [[0] * n for _ in range(n)]
+    for i in range(n):
+        for j in range(i + 1):
+            left = (s[i][j] << BITS) - sum(low[i][k] * low[j][k] for k in range(j))
+            if i == j:
+                if left <= 0:
+                    raise ChemError("two of these functions are too much alike")
+                low[i][i] = _isqrt(left)
+            else:
+                low[i][j] = left // low[j][j]
+    back = [[0] * n for _ in range(n)]
+    for j in range(n):
+        back[j][j] = ONE * ONE // low[j][j]
+        for i in range(j + 1, n):
+            back[i][j] = -sum(low[i][k] * back[k][j] for k in range(j, i)) // low[i][i]
+    return back
+
+
+def _product(a, b):
+    columns = list(zip(*b, strict=True))
+    return [[sum(map(int.__mul__, row, c)) >> BITS for c in columns] for row in a]
+
+
+def _turned(a, rounds=12):
+    """Turn a symmetric table until nothing is left off its diagonal (Jacobi)."""
+    n = len(a)
+    a = [list(row) for row in a]
+    turns = [[ONE if i == j else 0 for j in range(n)] for i in range(n)]
+    for _ in range(rounds):
+        if sum(abs(a[i][j]) for i in range(n) for j in range(i)) < ONE >> 100:
+            break
+        for p in range(n):
+            for q in range(p + 1, n):
+                if not a[p][q]:
+                    continue
+                tilt = (a[q][q] - a[p][p]) * ONE // (2 * a[p][q])
+                size = abs(tilt) + _isqrt(tilt * tilt + ONE * ONE)
+                tangent = (ONE if tilt >= 0 else -ONE) * ONE // size
+                cosine = ONE * ONE // _isqrt(tangent * tangent + ONE * ONE)
+                sine = tangent * cosine >> BITS
+                for row in a:
+                    x, y = row[p], row[q]
+                    row[p], row[q] = cosine * x - sine * y >> BITS, sine * x + cosine * y >> BITS
+                up, down = a[p], a[q]
+                a[p] = [cosine * x - sine * y >> BITS for x, y in zip(up, down, strict=True)]
+                a[q] = [sine * x + cosine * y >> BITS for x, y in zip(up, down, strict=True)]
+                for row in turns:
+                    x, y = row[p], row[q]
+                    row[p], row[q] = cosine * x - sine * y >> BITS, sine * x + cosine * y >> BITS
+    return [a[i][i] for i in range(n)], turns
+
+
+def states(h, s):
+    """Every state that keeps its energy, lowest first, as (energy, list). Only a guess.
+
+    The tables and the results are whole numbers of steps of 2^-128.
+    """
+    back = _factor(s)
+    across = [list(row) for row in zip(*back, strict=True)]
+    levels, turns = _turned(_product(_product(back, h), across))
+    found = zip(*_product(across, turns), strict=True)
+    return sorted(zip(levels, (list(x) for x in found), strict=True))
+
+
+def lowest_state(h, s, near, rounds=4):
+    """The state whose energy is closest to `near`, for large tables. Only a guess.
+
+    Solving (h - near s) x = s y again and again brings it out.
+    """
+    n = len(h)
+    low = [[h[i][j] - _times(near, s[i][j]) for j in range(i + 1)] for i in range(n)]
+    for i in range(n):  # low = L D L^T, with D on the diagonal.
+        row = low[i]
+        for j in range(i):
+            above = low[j]
+            row[j] -= sum(map(int.__mul__, row[:j], above[:j])) >> BITS
+        for j in range(i):
+            shared = row[j]
+            row[j] = shared * ONE // low[j][j]
+            row[i] -= _times(shared, row[j])
+    state = [ONE] * n
+    for _ in range(rounds):
+        right = [sum(map(int.__mul__, row, state)) >> BITS for row in s]
+        for i in range(n):
+            right[i] -= sum(map(int.__mul__, low[i][:i], right[:i])) >> BITS
+        right = [x * ONE // low[i][i] for i, x in enumerate(right)]
+        for i in reversed(range(n)):
+            for j in range(i):
+                right[j] -= _times(low[i][j], right[i])
+        size = max(map(abs, right))
+        state = [x * ONE // size for x in right]
+    return state
+
+
+def as_fraction(steps, digits=40):
+    """A guess as a short fraction, which is exact from here on."""
+    return exact(steps >> BITS - digits) / 2**digits
+
+
+def mean(h, s, state):
+    """The average energy of a state: exact for exact tables, and with bounds otherwise."""
+    size = range(len(state))
+
+    def summed(table):
+        rows = (sum(table[i][j] * state[j] for j in size) * state[i] for i in size)
+        return sum(rows)
+
+    return summed(h) / summed(s)
+
+
+def lowest_energy(h, s):
+    """The energy of the best mixture of these functions, computed anew for the state found."""
+    steps = [[[whole(x) for x in row] for row in table] for table in (h, s)]
+    return mean(h, s, [as_fraction(x) for x in states(*steps)[0][1]])
+
+
+@law
+def no_state_is_below_the_lowest(h, s, state, lowest):
+    """Whatever the state, its average energy is at least the lowest energy (Ritz)."""
+    found = mean(h, s, state)
+    return agrees(found, lowest) or found > lowest
+
+
+_table = [
+    [exact(x) for x in row]
+    for row in ((2, -1, 0, 0), (-1, 2, -1, 0), (0, -1, 2, -1), (0, 0, -1, 2))
+]
+_apart = [[exact(int(i == j)) for j in range(4)] for i in range(4)]
+
+
+@theorem
+def the_search_finds_the_lowest_level():
+    """Four linked sites have levels 2 - 2 cos(k pi / 5), and the guess is good to 20 digits."""
+    true = 2 - 2 * cos(pi / 5)
+    return abs(lowest_energy(_table, _apart) - true) < exact("1e-20") and (
+        lowest_energy(_table, _apart) > true - exact("1e-40")
+    )
+
+
+@theorem
+def every_level_is_found():
+    """The program `matrices` counts levels with certainty, and it agrees."""
+    steps = [[[whole(x) for x in row] for row in t] for t in (_table, _apart)]
+    matrix = _matrices.Matrix(_table)
+    return all(
+        _matrices.levels_below(matrix, as_fraction(level) - exact("1e-9")) == k
+        and _matrices.levels_below(matrix, as_fraction(level) + exact("1e-9")) == k + 1
+        for k, (level, _) in enumerate(states(*steps))
+    )
+
+
+@theorem
+def a_bad_guess_is_only_too_high():
+    true = 2 - 2 * cos(pi / 5)
+    guesses = ([1, 1, 1, 1], [1, 2, 2, 1], [1, 0, 0, 0], [1, -1, 1, -1])
+    return all(
+        no_state_is_below_the_lowest(_table, _apart, [exact(x) for x in g], true) for g in guesses
+    )
+
+
+@theorem
+def both_searches_agree():
+    """Also when the functions overlap."""
+    s = [[exact(1) if i == j else exact("1/5") ** abs(i - j) for j in range(4)] for i in range(4)]
+    steps = [[[whole(x) for x in row] for row in t] for t in (_table, s)]
+    level = states(*steps)[0][0]
+    other = [as_fraction(x) for x in lowest_state(*steps, level - ONE // 1000)]
+    return abs(mean(_table, s, other) - lowest_energy(_table, s)) < exact("1e-15")
