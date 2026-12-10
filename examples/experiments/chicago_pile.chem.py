@@ -246,13 +246,17 @@ def it_was_less_than_a_thousandth_above_one():
 
 @theorem
 def without_late_neutrons_nobody_could_have_steered_it():
-    """The same pile would have grown 67-fold in ten seconds, instead of by under a half.
+    """The same pile would have grown 69-fold in ten seconds, instead of by 37%.
 
     With no late ones, each generation simply multiplies the one before it.
     """
     generations = round((quantity("10 s") / generation).value)
     law = reactions.neutrons_after(generations, middle(strips_out))
-    return abs(all_at_once[10] / law - 1) < exact("0.01") and all_at_once[10] > 60 * history[10] / 2
+    return (
+        abs(all_at_once[10] / law - 1) < exact("0.01")
+        and 65 < all_at_once[10] < 75
+        and exact("1.3") < history[10] < exact("1.4")
+    )
 
 
 print(f"one block: {side.show('cm')} wide, with a lump {(2 * lump_radius).show('cm')} across")
