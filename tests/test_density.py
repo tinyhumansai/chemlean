@@ -124,7 +124,7 @@ def test_slopes_are_right_where_hardly_any_electrons_are() -> None:
         inputs = [columns.Column([exact(x)]) for x in case]
         known = rule(*calculus.variables(*map(exact, case), order=1))
         for k, found in enumerate(columns.slopes(rule(*inputs), *inputs)):
-            right = calculus.derivative(known, k)
+            right = calculus.derivative(known, k).value
             right = right.value if isinstance(right, Quantity) else right
             assert abs(found.numbers()[0] / right - 1) < exact("1e-6"), (case, k)
 
@@ -219,9 +219,9 @@ def test_columns_hold_plain_numbers() -> None:
         columns.Column([])
     with pytest.raises(ChemError, match="too small to tell from zero"):
         columns.logarithm(columns.Column([exact("1e-60")]))
-    for wrong in (lambda: columns.slopes(5, x), lambda: columns.slopes(x, 5)):
+    for pair in ((5, x), (x, 5)):
         with pytest.raises(ChemError, match="slopes are of a column, by columns"):
-            wrong()
+            columns.slopes(*pair)
 
 
 def test_a_gas_of_electrons_explains_what_is_wrong() -> None:
