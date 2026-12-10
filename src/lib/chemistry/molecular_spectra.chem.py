@@ -203,7 +203,10 @@ def _fill_the_levels(constant, temperature):
         (co_turn - co_turn_loss / 2, quantity("1000 K")),
         (hcl_turn - hcl_turn_loss / 2, quantity("1000 K")),
         (quantity("60 cm^-1"), 1999 * _h * _c * quantity("60 cm^-1") / _k),  # the hot edge
-        (hcl_turn - hcl_turn_loss / 2, exact("10.5") * _h * _c * (hcl_turn - hcl_turn_loss / 2) / _k),
+        (
+            hcl_turn - hcl_turn_loss / 2,
+            exact("10.5") * _h * _c * (hcl_turn - hcl_turn_loss / 2) / _k,
+        ),
     ],
     within=exact("0.05"),
 )

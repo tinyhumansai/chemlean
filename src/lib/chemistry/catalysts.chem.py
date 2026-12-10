@@ -246,6 +246,8 @@ def swing(a, b, steps=600):
         x, y = state
         return (a - (b + 1) * x + x * x * y, b * x - x * x * y)
 
+    if not a > 0 or not b > 0:
+        raise ChemError(f"A and B must be above zero: they are {a} and {b}")
     path = _simulation.follow(rule, (a, b / a + 1), exact("1/10"), steps)
     late = [x for x, _ in path[steps // 2 :]]
     return min(late), max(late)
@@ -253,17 +255,19 @@ def swing(a, b, steps=600):
 
 def steady_point(a, b):
     """Where the Brusselator stands still: X at A, and Y at B over A."""
+    if not a > 0 or not b > 0:
+        raise ChemError(f"A and B must be above zero: they are {a} and {b}")
     return a, b / a
 
 
 def _unstable(a, b, low, high):
-    """B is at least 10% above 1 plus A squared, so a small push grows within the run.
+    """A is above zero and B is at least 10% above 1 plus A squared, so a small push grows.
 
     Above 1 plus A squared the steady point is unstable. Just above it the push grows too slowly:
     with A = 2 and B = 5.1 (2% above) the run of 60 time units ends with the highest X under
     twice the lowest.
     """
-    return b >= exact("11/10") * (1 + a * a)
+    return a > 0 and b >= exact("11/10") * (1 + a * a)
 
 
 @law(when=_unstable)
@@ -273,7 +277,7 @@ def sustained_swing(a, b, low, high):
     Approximate: for the run of 60 time units in steps of a tenth, from a start a little off the
     steady point. It was tried for A of 1/2, 1, and 2.
     """
-    return high > 2 * low
+    return low > 0 and high > 2 * low
 
 
 # Water at 25 C, "about 0.89 mPa s" (https://en.wikipedia.org/wiki/Viscosity, the section on
@@ -302,6 +306,8 @@ def no_faster_than_meeting(specificity, limit):
     the real limit above it. For equal spheres the limit is the least, since unequal ones meet
     faster by (R + r)^2 / (4 R r), so an enzyme under the equal-sphere limit is under all of them.
     """
+    if not specificity.value > 0:
+        raise ChemError(f"the specificity must be above zero: it is {specificity}")
     return specificity < limit
 
 
@@ -491,6 +497,36 @@ def the_brusselator_swings_above_its_threshold_and_settles_below_it():
         and sustained_swing(exact(2), exact("11/2"), *big)
         and sustained_swing(exact("1/2"), exact("7/5"), *small)
     )
+
+
+def _refused_for_zero_or_less():
+    """Whether a specificity of zero or less is refused, with the reason."""
+    for bad in (-_ca_specificity, 0 * _ca_specificity):
+        try:
+            no_faster_than_meeting(bad, _floor)
+        except ChemError as error:
+            if "above zero" not in str(error):
+                return False
+        else:
+            return False
+    return True
+
+
+@theorem
+def a_brusselator_without_its_feed_and_a_rate_of_zero_or_less_are_refused():
+    """A of zero divided by zero, and a negative A or rate passed the laws; now each is refused."""
+    refused = 0
+    for ask in (lambda: steady_point(exact(0), exact(1)), lambda: swing(exact(-1), exact(3))):
+        try:
+            ask()
+        except ChemError as error:
+            refused += "above zero" in str(error)
+    one, three = exact(1), exact(3)
+    return (
+        refused == 2
+        and not sustained_swing.applies(-one, three, one, 3 * one)
+        and not sustained_swing(one, three, -one, one)
+    ) and _refused_for_zero_or_less()
 
 
 @theorem
