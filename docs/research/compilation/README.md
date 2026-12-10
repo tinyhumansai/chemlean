@@ -2,14 +2,12 @@
 
 What it costs to check a Chemlean program, what other languages did about the same problem,
 and what to do here. The companion pages carry the detail:
-
-- [`measurements.md`](measurements.md) — the measured baseline, the profile, the
-  microbenchmarks, and a benchmark harness for CI.
-- [`exact-arithmetic.md`](exact-arithmetic.md) — exact and bounded arithmetic: `Fraction`,
-  denominator growth, GMP, Arb and ball arithmetic, and the three representations Chemlean
-  could use.
-- [`caching-plan.md`](caching-plan.md) — content-addressed caching, query memoisation,
-  separate compilation, the staged plan, and what an ADR would have to say.
+[`measurements.md`](measurements.md) is the measured baseline, the profile, the
+microbenchmarks and a benchmark harness for CI; [`exact-arithmetic.md`](exact-arithmetic.md)
+covers exact and bounded arithmetic — `Fraction`, denominator growth, GMP, Arb and ball
+arithmetic, and the three representations Chemlean could use;
+[`caching-plan.md`](caching-plan.md) covers content-addressed caching, query memoisation,
+separate compilation, the staged plan, and what an ADR would have to say.
 
 ## Conclusions
 
@@ -291,8 +289,8 @@ Humans"](https://elm-lang.org/news/compiler-errors-for-humans) (2015) and ["Comp
 Assistants"](https://elm-lang.org/news/compilers-as-assistants) (2016): "A compiler should
 not just detect bugs, it should then help you understand why there is a bug." Rust's [RFC
 1644](https://rust-lang.github.io/rfcs/1644-default-and-expanded-rustc-errors.html) adopted
-the approach, named its source ("Draw inspiration from Elm as well as Dybuk"), and settled
-on a structure Chemlean's `Problem(line, message)` cannot express: a header with a code, a
+the approach, named its source ("Draw inspiration from Elm as well as Dybuk"), and settled on
+a structure Chemlean's `Problem(line, message)` cannot express: a header with a code, a
 line-number column, primary labels for the *what* and secondary labels for the *why*. The
 rustc dev guide's style rules are usable as-is — lowercase, no trailing punctuation, "the
 word 'illegal' is illegal", backticks around identifiers, "reduce the span to the smallest
@@ -300,11 +298,11 @@ amount possible that still signifies the issue"
 ([diagnostics](https://rustc-dev-guide.rust-lang.org/diagnostics)). For machines, LSP's
 `Diagnostic` carries range, severity, code, source, message, tags and `relatedInformation`;
 SARIF 2.1.0 is the OASIS standard for tool output as JSON (2.2 in committee draft as of 9
-October 2026); and `llms.txt` (Jeremy Howard, 3 September 2024) is a Markdown convention for
-pointing an agent at a site's own documentation.
+October 2026); `llms.txt` (Jeremy Howard, 3 September 2024) is a Markdown convention for
+pointing an agent at a site's documentation.
 
-Chemlean has an advantage here worth protecting. Because it is embedded in Python, source
-positions come free: `ast` nodes carry `lineno`, `col_offset`, `end_lineno` and
+Chemlean has an advantage worth protecting here: because it is embedded in Python, source
+positions come free. `ast` nodes carry `lineno`, `col_offset`, `end_lineno` and
 `end_col_offset`, and `checker._line_of` already walks a traceback for the innermost line in
 the program. The hard part for an embedded DSL — knowing where in the user's text an
 overloaded operator was written — is solved by executing statement by statement, which
