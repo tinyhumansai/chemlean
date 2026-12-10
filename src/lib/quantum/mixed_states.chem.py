@@ -75,7 +75,7 @@ def from_bloch(x, y, z):
 
 
 def eigenvalues(rho):
-    """The two eigenvalues of a qubit state, (1 - r) / 2 and (1 + r) / 2, r being its Bloch length."""
+    """The two eigenvalues of a qubit state: (1 - r) / 2 and (1 + r) / 2, for Bloch length r."""
     x, y, z = bloch(rho)
     length = sqrt(x**2 + y**2 + z**2)
     return (1 - length) / 2, (1 + length) / 2
@@ -392,7 +392,7 @@ def a_fair_mixture_has_the_most_entropy():
 
 @theorem
 def a_turn_changes_the_state_but_not_its_entropy():
-    """Turning about x by an angle whose half has cosine 4/5 moves the Bloch point, not its length."""
+    """A turn about x (half angle with cosine 4/5) moves the Bloch point, not its length."""
     turn = _square(
         [exact("4/5"), amplitude(0, exact("-3/5"))], [amplitude(0, exact("-3/5")), exact("4/5")]
     )
@@ -418,7 +418,7 @@ def half_of_an_entangled_pair_is_fully_mixed():
 
 @theorem
 def a_spin_of_the_singlet_alone_is_a_fair_coin_along_any_axis():
-    """The singlet is from `spin`. The chance of up from its first spin is Tr(rho P) for each axis."""
+    """The singlet is from `spin`. Its first spin is up along an axis with chance Tr(rho P)."""
     keys = [("up", "up"), ("up", "down"), ("down", "up"), ("down", "down")]
     pair = pure(_matrices.column(*(_spin.singlet.get(key, amplitude(0)) for key in keys)))
     alone = keep_first(pair)
@@ -508,7 +508,7 @@ def recording_the_path_trades_fringes_for_knowledge():
 
 @theorem
 def a_recorder_that_turns_fully_has_the_purity_of_the_paper():
-    """With the paths told apart as far as possible, V^2 + D^2 = 2 Tr(rho^2) - 1 for the recorder."""
+    """Paths told apart as far as possible: V^2 + D^2 = 2 Tr(rho^2) - 1 for the recorder."""
     for sharpness in (1, exact("2/3"), exact("1/2"), 0):
         joint = which_path(exact(sharpness), 0, 1)
         recorder = from_bloch(0, 0, exact(sharpness))
