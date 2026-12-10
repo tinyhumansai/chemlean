@@ -6,8 +6,9 @@ out: a length at which nothing pushes, and a swing around it.
 
 Electrons are far lighter than nuclei and settle at once (Born and Oppenheimer). They come from
 `molecular_orbitals`, so lengths are good to a few percent, and bonds are too stiff: they swing 10
-to 35% too fast. `covalent_bonds` does better for hydrogen. The nuclei move here without quantum
-mechanics, which would keep even the coldest molecule swinging a little.
+to 35% too fast. `covalent_bonds` does better for hydrogen. `electron_correlation` lets electrons
+dodge each other, and is not used here. The nuclei move without quantum mechanics, which would keep
+even the coldest molecule swinging a little.
 
 Lengths are in Bohr radii, energies in hartrees, and masses in electron masses, unless an answer
 has a unit.
