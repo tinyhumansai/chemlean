@@ -172,7 +172,21 @@ def swings(centre, neighbours, charge=0, orbitals="few", start=None):
     """How fast a molecule swings in each way, slowest first, as waves of light per length.
 
     Each atom is a pair of an element and its mass number: `swings((O, 16), ((H, 1), (H, 1)))`.
-    The centre has two to four neighbours, and all electrons are in pairs.
+    The centre has two to four neighbours, and all electrons are in pairs. `start` says where the
+    neighbours begin their way to rest, as in `settled` of `bond_angles`.
+
+    `orbitals` is "few", or "rich" for more of them, or "dodging" for electrons that also dodge each
+    other, as in `coupled_clusters`. For water, tried once in December 2026, the swings were off by
+
+        few        +32%    +8%   +11%     in 5 seconds
+        rich       +11%    +6%    +6%     in 2 minutes
+        dodging     +6%    -3%    -2%     in 5 minutes
+
+    Also tried once, with few orbitals, in waves per centimetre: ammonia 1413, 2077 (twice), 3833,
+    and 4106 to 4109 (twice). Hydrogen cyanide 952 (twice), 2541, and 3918. Carbon dioxide 567
+    (twice), 1435, and 2536, where `start` was ((2.3,), (2.1, 130)). Swings listed twice are the same
+    one in two directions. CCCBDB has 712, 2041, and 3369 for cyanide, and 672, 1351, and 2396 for
+    carbon dioxide, so a bend can be a third too fast or a sixth too slow.
     """
     return [speed for speed, _ in motions(centre, neighbours, charge, orbitals, start)]
 
@@ -257,7 +271,8 @@ def _water_for_two_turns(centre, neighbours, turns):
 @reduction(
     of=_follow_the_nuclei,
     when=_water_for_two_turns,
-    tried=[((O, 16), ((H, 1), (H, 1)), 2), ((O, 16), ((H, 1), (H, 2)), 1)],
+    # With two different hydrogens, all three swings take part. Two turns include the first.
+    tried=[((O, 16), ((H, 1), (H, 2)), 2)],
     within=exact("0.02"),
 )
 def turning_time(centre, neighbours, turns):
@@ -292,3 +307,95 @@ def turning_time(centre, neighbours, turns):
             passed += 1
 
     return _when_it_turns(distances(), _STEP, turns)
+
+
+_WATER = (O, 16), ((H, 1), (H, 1))
+_HEAVY_WATER = (O, 16), ((H, 2), (H, 2))
+
+# In waves per centimetre, from NIST CCCBDB, release 22. First water as if its swings were tiny, as
+# they are here, and then both as they are. It states no errors there. One in the last digit is an
+# assumption, and not from the source.
+_CCCBDB = "NIST CCCBDB, release 22"
+_TINY = [measured(text, _CCCBDB) for text in ("1649(1)", "3832(1)", "3943(1)")]
+_LIGHT = [measured(text, _CCCBDB) for text in ("1595(1)", "3657(1)", "3756(1)")]
+_HEAVY = [measured(text, _CCCBDB) for text in ("1178(1)", "2671(1)", "2788(1)")]
+_per_centimetre = quantity("100 m^-1")
+
+
+@theorem
+def water_swings_in_three_ways_5_to_35_percent_too_fast():
+    """Bonds are too stiff with few orbitals, and electrons that feel each other only on average.
+
+    The bend is 32% too fast, and the two stretches 8 and 11%.
+    """
+    found = swings(*_WATER)
+    return len(found) == 3 and all(
+        exact("1.05") < speed / _per_centimetre / seen < exact("1.35")
+        for speed, seen in zip(found, _TINY, strict=True)
+    )
+
+
+@theorem
+def heavy_water_swings_slower_by_the_measured_factors():
+    """The same electrons, and nuclei twice as heavy. Most of the error above drops out."""
+    ratios = [x / y for x, y in zip(swings(*_HEAVY_WATER), swings(*_WATER), strict=True)]
+    seen = [x / y for x, y in zip(_HEAVY, _LIGHT, strict=True)]
+    return all(abs(x / y - 1) < exact("0.02") for x, y in zip(ratios, seen, strict=True))
+
+
+@theorem
+def water_bends_and_its_bonds_stretch_together_or_in_turn():
+    """Slowest is the angle. Then both bonds stretch at once, and fastest is one after the other."""
+    places, _ = _at_rest(O, (H, H))
+
+    def stretches(way):
+        size = sqrt(sum(x**2 for x in places[1]))
+        return [
+            sum((x - y) * z for x, y, z in zip(way[a], way[0], places[a], strict=True)) / size
+            for a in (1, 2)
+        ]
+
+    def moved(way):
+        return sqrt(sum(x**2 for x in way[1]))
+
+    bend, even, odd = (way for _, way in motions(*_WATER))
+    (a, b), (c, d) = stretches(even), stretches(odd)
+    along = max(abs(x) for x in stretches(bend))
+    return along < moved(bend) / 5 and a * b > 0 > c * d
+
+
+@theorem
+def flying_and_turning_cost_nothing():
+    """Nine numbers place three nuclei. Six of the nine motions are no swings, which is found here.
+
+    The energy hardly changes along those six: as swings they would be below 2% of the slowest.
+    """
+    _, table = _at_rest(O, (H, H))
+    costs = sorted(abs(cost) for cost, _ in _steady(table, _split(*_WATER)[1]))
+    return len(costs) == 9 and costs[5] < costs[6] * exact("0.02") ** 2
+
+
+@theorem
+def carbon_dioxide_takes_in_light_only_when_it_is_lopsided():
+    """Light pulls on charge. When both bonds stretch together, the charges stay balanced.
+
+    When the molecule bends, or one bond is longer than the other, they do not. Those swings take in
+    infrared light, which is how this gas keeps the Earth warm.
+    """
+    long, short = exact("2.3"), exact("2.2")
+
+    def lopsided(one, other):
+        dipole = _molecule((C, O, O), [_CENTRE, one, other], 0).dipole
+        return sqrt(sum(x**2 for x in dipole))
+
+    both = lopsided((0, 0, long), (0, 0, -long))
+    turn = lopsided((0, 0, long), (0, 0, -short))
+    bent = lopsided((exact("0.2"), 0, short), (exact("0.2"), 0, -short))
+    return both < exact("1e-6") and turn > exact("0.01") and bent > exact("0.01")
+
+
+@theorem
+def only_water_is_followed_here():
+    return not turning_time.applies((N, 14), ((H, 1),) * 3, 1) and not turning_time.applies(
+        *_WATER, 3
+    )
