@@ -105,18 +105,30 @@ def a_filter_halfway_leaves_the_mark():
     )
 
 
+def partner_first(place, filter_):
+    """The same chance in two steps: the partner is found, and only then does the first pass."""
+    left = {"a": half * turn(filter_).im, "b": half * turn(filter_).re}  # What that leaves of it.
+    chance = sum(x.probability for x in left.values())
+    one = {kind: x / m.root(chance) for kind, x in left.items()}
+    after = [
+        (x * half * delays[1][kind] + x * half * turn(place) * delays[2][kind]).probability
+        for kind, x in one.items()
+    ]
+    return chance * sum(after)
+
+
 @theorem
 def it_does_not_matter_which_photon_is_found_first():
-    """The chance of both clicks is one number. Finding the partner first only sorts them sooner.
+    """Finding the partner first leaves the other in a state of its own, which then meets the slits.
 
-    Half of the partners pass either filter, at whatever place the first photon is found. So the
-    places alone never say which filter was used.
+    The chances are the same as for both at once. The paper moved the partner's detector further
+    away, so that it was found later, and saw the same stripes.
     """
     return all(
-        clicks(place, True, f) * 2 == clicks(place, True, f, f)
+        partner_first(place, f) == clicks(place, True, f)
         for place in everywhere
-        for f in both
-    ) and sum(pattern(True, 0)) == sum(pattern(True, 1 / 4))
+        for f in (*both, 1 / 8, 1 / 12)
+    )
 
 
 # Prints:

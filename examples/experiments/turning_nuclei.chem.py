@@ -57,11 +57,11 @@ moments = {name: moment(name) for name in readings}
 
 @theorem
 def the_frequency_grows_with_the_field():
-    """Over three times the field, each nucleus keeps its ratio within 0.6%. A molecule would not.
+    """Lithium-7 keeps its ratio within 0.6% over three times the field. A molecule would not.
 
-    The paper says 0.1%, and its readings agree that well for lithium-6 and fluorine. Three of those
-    for lithium-7, in Li2, do not: 3.056 over 1862 is 1641, where the table prints 1651. One of the
-    printed numbers must be wrong, and nothing says which. They are kept as printed.
+    For the other two it is 0.3%. The worst readings are three for lithium-7 in Li2: 3.056 over 1862
+    is 1641, where the table prints 1651. One of the printed numbers must be wrong, and nothing says
+    which. They are kept as printed, so the moment here is 3.242, and not 3.250 as in the paper.
     """
     spread = {name: max(abs(r / mean(ratios(name)) - 1) for r in ratios(name)) for name in readings}
     return spread["Li-6"] < exact("0.003") > spread["F-19"] and spread["Li-7"] < exact("0.006")
@@ -81,7 +81,7 @@ def isotopes_are_told_apart_by_their_magnets():
     return abs(then / now - 1) < exact("0.003")
 
 
-# How long must the wave be? The paper works out an example: a proton-like magnet of 1 magneton and
+# How long must the wave be? The paper works out an example: a nucleus of 1 nuclear magneton and
 # spin 1/2, in 1000 gauss, with a wave of 10 gauss, flying at 1 km/s. It finds 6.6 cm.
 
 field, wave, speed = 1000 * gauss, 10 * gauss, quantity("1000 m/s")
