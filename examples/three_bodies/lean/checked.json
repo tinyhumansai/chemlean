@@ -54,7 +54,7 @@
    ]
   },
   "StoppingDigits.lean": {
-   "fingerprint": "b1b6862b4ce6f0c4e123ec90918ade02ece2bfdcf14c5cb0c4ddd7d9a72d91eb",
+   "fingerprint": "9b6f631a75f7c459fb3d9c46b6fef41d61eb0f32ca0ee9033bc6f0544116381b",
    "theorems": [
     "the_new_error_of_a_step_vanishes",
     "steps_have_a_least_length",
