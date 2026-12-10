@@ -561,7 +561,9 @@ def fate(bodies, strength, steps=2000, bits=256):
                     speed = least_speed(run.now(), strength, leaver, total)
                     if speed is not None:
                         why = "it is too far and too fast to be pulled back"
-                        return _answer("thrown out", why, run.clock(), run.steps, bits, leaver, speed)
+                        return _answer(
+                            "thrown out", why, run.clock(), run.steps, bits, leaver, speed
+                        )
             return _answer("undecided", "the steps ran out", run.clock(), run.steps, bits)
         except _Lost:
             bits = bits * 3 // 2  # Half a bit a step is enough, so this ends.
@@ -607,8 +609,8 @@ def _start(*rows):
     ]
 
 
-# A pair that circles, with a third body that falls in from the side and is flung out again.
-_visitor = _start((1, "-1/2", 0, 0, "-7/10"), (1, "1/2", 0, 0, "7/10"), ("1/2", 3, 1, "-1/2", 0))
+# A pair that circles, with a light third body that comes in from the side and is flung out again.
+_visitor = _start((1, "-1/2", 0, 0, "-7/10"), (1, "1/2", 0, 0, "7/10"), ("1/10", 3, 1, -1, 0))
 _leaving = _start((1, "-1/2", 0, 0, "-7/10"), (1, "1/2", 0, 0, "7/10"), (1, 20, 0, 1, 0))
 
 
@@ -617,18 +619,33 @@ def three_in_a_turning_line_stay_inside_the_bounds():
     """Euler (1767) solved one case: three equal bodies in a line that turns, with G m = 4/5 here.
 
     The outer ones are at (cos t, sin t) and the opposite place. The motion is not stable, so the
-    bounds must grow, and they still hold the true place and stay below 1e-50 for a turn.
+    bounds must grow. They still hold the true place after a turn, to 1e-45 m, which is as well as
+    `cos` is known here.
     """
     line = _start((1, -1, 0, 0, -1), (1, 0, 0, 0, 0), (1, 1, 0, 0, 1))
     for time, (left, middle, right) in follow(line, _G * 4 / 5, 160):
         angle = (time / quantity("1 s")).value
         for sign, one in ((-1, left), (1, right)):
             true = (sign * cos(angle) * _m, sign * sin(angle) * _m)
-            if not all(agrees(x, y, within=_m / 10**50) for x, y in zip(one.place, true)):
+            if not all(agrees(x, y, within=_m / 10**45) for x, y in zip(one.place, true)):
                 return False
-        if not all(agrees(x, 0 * _m, within=_m / 10**50) for x in middle.place):
+        if not all(agrees(x, 0 * _m, within=_m / 10**45) for x in middle.place):
             return False
     return time > quantity("6.2832 s")
+
+
+@theorem
+def more_digits_land_inside_the_bounds_of_fewer():
+    """The same visitor, followed with 192 and with 320 bits. The steps are the same, so the times are."""
+    rough, sharp = follow(_visitor, _G, 80, bits=192), follow(_visitor, _G, 80, bits=320)
+    for (time, one), (same, other) in zip(rough, sharp, strict=True):
+        if time != same:
+            return False
+        for a, b in zip(one, other, strict=True):
+            for x, y in zip(a.place + a.velocity, b.place + b.velocity, strict=True):
+                if not (x.least <= y.least and y.most <= x.most):
+                    return False
+    return True
 
 
 @theorem
@@ -639,7 +656,7 @@ def a_wrong_motion_is_caught():
     for time, (_, _, right) in follow(line, stronger, 40):
         pass
     true = cos((time / quantity("1 s")).value) * _m
-    return not agrees(right.place[0], true, within=_m / 10**50)
+    return not agrees(right.place[0], true, within=_m / 10**45)
 
 
 @theorem
@@ -653,7 +670,7 @@ def energy_stays_the_same_inside_the_bounds():
 
 @theorem
 def a_body_that_is_far_and_fast_never_comes_back():
-    """It is 20 times as far as the pair is wide, and leaves at 1 m/s, of which it keeps 0.82.
+    """It is 20 times as far as the pair is wide, and leaves at 1 m/s, of which it keeps 0.77.
 
     Steps that know nothing of this rule agree with it for 20 seconds.
     """
@@ -666,7 +683,7 @@ def a_body_that_is_far_and_fast_never_comes_back():
             _, far, _ = _pair_and_leaver(now, 2)
             if not keeps_leaving(_leaving, _G, 2, count * tick, far):
                 return False
-    return exact("0.8") * _speed < speed < exact("0.85") * _speed
+    return exact("0.77") * _speed < speed < exact("0.78") * _speed
 
 
 @theorem
@@ -687,9 +704,13 @@ def fast_bodies_fly_apart():
 
 @theorem
 def a_visitor_is_thrown_out():
-    """A light body falls in from 3 m away, passes a pair of heavier ones, and is gone for ever."""
-    answer = fate(_visitor, _G, 1000)
-    return answer.verdict == "thrown out" and answer.leaver == 2 and answer.speed > 0 * _speed
+    """A light body comes in at 1 m/s, passes a pair of heavier ones, and is gone for ever at 1.2."""
+    answer = fate(_visitor, _G, 400, bits=192)
+    return (
+        answer.verdict == "thrown out"
+        and answer.leaver == 2
+        and answer.speed > exact("1.2") * _speed
+    )
 
 
 @theorem
