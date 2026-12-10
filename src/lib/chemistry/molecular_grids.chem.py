@@ -242,6 +242,17 @@ class Grid:
                 found = [x * y >> FINE for x, y in zip(found, away[k], strict=True)]
         return found
 
+    def suits(self, clouds):
+        """Whether these clouds, as tables between functions, look the same in the mirrors too."""
+        most = max(abs(x) for cloud in clouds for row in cloud for x in row) >> 30
+        for cloud in clouds:
+            pairs = [x for i, row in enumerate(cloud) for x in row[: i + 1]]
+            for some in self._turns:
+                for x, (there, odd) in zip(pairs, some, strict=True):
+                    if abs(x + pairs[there] if odd else x - pairs[there]) > most:
+                        return False
+        return True
+
     def total(self, amounts):
         """The integral of something over space, from its value at each point, as a fraction."""
         return exact(sum(map(int.__mul__, amounts, self.weights))) / _ONE**2
