@@ -140,7 +140,7 @@ def hall(coefficient, density, charge_, field, time, mass_):
 
 
 def _degenerate(lorenz, temperature, fermi):
-    """The temperature is 273 K to 1 K, as in the table, and k T is under a tenth of the Fermi energy."""
+    """The temperature is 273 K to 1 K, as in the table, and k T is under a tenth of Fermi's energy."""
     return (
         quantity("272 K") <= temperature <= quantity("274 K")
         and fermi > 0 * fermi
@@ -283,7 +283,8 @@ def _bumped_by_dice(field, time, mass_, charge_):
     drawing once how many throws pass before the next collision, from a table of their chances,
     so that 800,000 runs, which are 800 million throws, take a quarter of a second. The speed is
     averaged over all the throws. The dice scatter it by 0.15% (the spread of 20 seeds, of which
-    the worst was 0.30%), and the mean is 0.1% under the formula's, because the throw that ends a run leaves no time to gain speed.
+    the worst was 0.30%), and the mean is 0.1% under the formula's, because the throw that ends
+    a run leaves no time to gain speed.
     The seed comes from the case, so that two cases do not share their luck. The dice are
     `simulation`'s.
     """
@@ -531,11 +532,19 @@ def gallium_arsenide_at_9_5_tesla_and_1_5_kelvin_is_inside_the_steps_and_room_te
 
 
 @theorem
-def two_different_materials_have_steps_of_the_same_size_to_a_few_parts_in_1e10():
-    """Graphene and gallium arsenide differ by (-4.7 +- 8.6) parts in 1e11 at n = 2 (Janssen)."""
-    gap = landau_gap(quantity("9.5 T"), _gaas_mass)
+def graphene_and_gallium_arsenide_have_steps_that_differ_by_under_a_part_in_1e9():
+    """The two differ by (-4.7 +- 8.6) parts in 1e11 at n = 2 (Janssen), which is no difference.
+
+    This compares one material's step with the other's, so it does not compare either with
+    h / (2 e^2). It rules out that a step depends on the material by 1e-9 or more.
+    """
     both = measured("-4.7(86)e-11", _JANSSEN + ": (-4.7 +- 8.6)e-11")
-    return quantum_hall(von_klitzing / 2, 2, gap, quantity("1.5 K")) and abs(both) < exact("5e-10")
+    return (
+        agrees(both, 0)
+        and abs(both) < exact("5e-10")
+        and not agrees(both, exact("1e-9"))
+        and not agrees(both, exact("-1e-9"))
+    )
 
 
 @theorem
