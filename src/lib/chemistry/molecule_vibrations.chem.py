@@ -177,16 +177,15 @@ def swings(centre, neighbours, charge=0, orbitals="few"):
     return [speed for speed, _ in motions(centre, neighbours, charge, orbitals)]
 
 
-# How far one nucleus is pulled out, and the longest step in time. Even the fastest swing of hydrogen
-# takes over 7 femtoseconds.
-_PULL, _STEP = exact("0.02"), quantity("0.35 fs")
+# How far one nucleus is pulled out, and the steps in time for following it. The fastest swing of
+# hydrogen takes over 7 femtoseconds.
+_PULL, _STEP = exact("0.02"), _near(quantity("0.5 fs") / _moment)
 
 
 def _pulled(places):
     """The nuclei with the first neighbour a little further out than where it rests."""
     size = sqrt(sum(x**2 for x in places[1])).value
-    out = tuple(_near(x * (1 + _PULL / size)) for x in places[1])
-    return [places[0], out, *places[2:]]
+    return [places[0], tuple(_near(x * (1 + _PULL / size)) for x in places[1]), *places[2:]]
 
 
 def _apart(places):
@@ -194,77 +193,102 @@ def _apart(places):
     return sqrt(sum((x - y) ** 2 for x, y in zip(places[1], places[2], strict=True)))
 
 
-def _follow_the_nuclei(centre, neighbours, time):
-    """Pull one nucleus out, let go, and move all of them as their electrons push, step by step.
+def _when_it_turns(distances, step, turns):
+    """The moment at which a distance stops growing or shrinking, for the first time or a later one.
+
+    `distances` gives it at equal steps in time. A parabola through three says when it turned.
+    """
+    before, now = next(distances), next(distances)
+    for passed, after in enumerate(distances, start=1):
+        if (now - before) * (after - now) < 0:
+            turns -= 1
+            if turns == 0:
+                return (passed + (before - after) / (before - 2 * now + after) / 2) * step * _moment
+        before, now = now, after
+
+
+def _follow_the_nuclei(centre, neighbours, turns):
+    """Pull one nucleus out, let go, and move all as their electrons push, until they turn back.
 
     At each step the electrons are solved with each neighbour moved a little to both sides, and the
     difference in energy is the push. The centre is pushed the other way.
     """
     kinds, masses = _split(centre, neighbours)
-    atoms = (kinds[0], *kinds[1])
+    atoms, aside = (kinds[0], *kinds[1]), _PULL / 2
     rest, _ = _at_rest(*kinds, 0, "few")
-    # Three nuclei lie in a plane, here that of x and z, and nothing pushes them out of it.
-    ways = (0, 2) if len(atoms) == 3 else (0, 1, 2)
-    aside = _PULL / 2
 
     def rates(places):
         pushes = [[exact(0)] * 3 for _ in atoms]
         for a in range(1, len(atoms)):
-            for k in ways:
-                sides = []
-                for way in (1, -1):
-                    moved = [list(place) for place in places]
-                    moved[a][k] += way * aside
-                    sides.append(_energy(atoms, moved, 0))
-                pushes[a][k] = (sides[1] - sides[0]) / (2 * aside)
-                pushes[0][k] -= pushes[a][k]
+            # Three nuclei lie in a plane, here that of x and z, and nothing pushes them out of it.
+            for k in (0, 2):
+                ahead, behind = ([list(place) for place in places] for _ in range(2))
+                ahead[a][k] += aside
+                behind[a][k] -= aside
+                push = (_energy(atoms, behind, 0) - _energy(atoms, ahead, 0)) / (2 * aside)
+                pushes[a][k] = push
+                pushes[0][k] -= push
         return [[_near(x / m) for x in push] for push, m in zip(pushes, masses, strict=True)]
 
-    def after(places, changes, share):
+    def after(old, changes, time):
         return [
-            [_near(x + share * y) for x, y in zip(p, q, strict=True)]
-            for p, q in zip(places, changes, strict=True)
+            [_near(x + time * y) for x, y in zip(p, q, strict=True)]
+            for p, q in zip(old, changes, strict=True)
         ]
 
-    count = int((time / _STEP).value) + 1
-    step = _near(time / _moment / count)
-    places = _pulled(rest)
-    speeds = after([[exact(0)] * 3] * len(atoms), rates(places), step / 2)
-    for passed in range(count):
-        places = after(places, speeds, step)
-        if passed < count - 1:
-            speeds = after(speeds, rates(places), step)
-    return (_apart(places) - _apart(rest)) * _orbitals.bohr
+    def distances():
+        places = _pulled(rest)
+        yield _apart(places)
+        speeds = after([[exact(0)] * 3] * len(atoms), rates(places), _STEP / 2)
+        while True:
+            places = after(places, speeds, _STEP)
+            yield _apart(places)
+            speeds = after(speeds, rates(places), _STEP)
+
+    return _when_it_turns(distances(), _STEP, turns)
 
 
-def _three_light_nuclei(centre, neighbours, time):
-    """C, N, or O has two neighbours with a known angle, and at most 20 femtoseconds pass."""
-    if len(neighbours) != 2 or not 0 * _STEP < time <= quantity("20 fs"):
-        return False
-    return _angles.bond_angle.applies(centre[0], tuple(atom for atom, _ in neighbours))
+def _water_for_two_turns(centre, neighbours, turns):
+    """The molecule is water, of any isotopes, and the hydrogens turn back once or twice."""
+    kinds = centre[0], tuple(atom for atom, _ in neighbours)
+    return kinds == (O, (H, H)) and turns in (1, 2)
 
 
 @reduction(
     of=_follow_the_nuclei,
-    when=_three_light_nuclei,
-    tried=[
-        ((O, 16), ((H, 1), (H, 1)), quantity("3 fs")),
-        ((O, 16), ((H, 1), (H, 2)), quantity("6 fs")),
-    ],
-    within=exact("0.05"),
+    when=_water_for_two_turns,
+    tried=[((O, 16), ((H, 1), (H, 1)), 2), ((O, 16), ((H, 1), (H, 2)), 1)],
+    within=exact("0.02"),
 )
-def spread_after(centre, neighbours, time):
-    """Any small motion of a molecule is a sum of steady swings, each with a speed of its own."""
+def turning_time(centre, neighbours, turns):
+    """Any small motion of a molecule is a sum of steady swings, each with a speed of its own.
+
+    So the swings say where the nuclei are at any moment. Here one hydrogen is pulled out, and the
+    answer is when the two hydrogens are closest, after one turn, or furthest again, after two.
+    Approximate: a wide swing is slower.
+    """
     kinds, masses = _split(centre, neighbours)
     places, table = _at_rest(*kinds, 0, "few")
     roots = [sqrt(m).value for m in masses for _ in range(3)]
     flat = [x for place in places for x in place]
     start = [x - y for x, y in zip((x for p in _pulled(places) for x in p), flat, strict=True)]
-    now = time / _moment
+    parts = []
     for stiffness, way in _inner(_steady(table, masses), places):
         share = sum(x * y * root for x, y, root in zip(way, start, roots, strict=True))
-        # It starts at its widest, and has gone this much of the way back.
-        back = share * (cos(sqrt(stiffness) * now) - 1)
-        start = [x + back * y / root for x, y, root in zip(start, way, roots, strict=True)]
-    ends = [[x + y for x, y in zip(flat, start, strict=True)][3 * a : 3 * a + 3] for a in range(3)]
-    return (_apart(ends) - _apart(places)) * _orbitals.bohr
+        parts.append(
+            (sqrt(stiffness), [share * x / root for x, root in zip(way, roots, strict=True)])
+        )
+
+    def distances():
+        # What is no swing stays as it was put: nothing pushes on the molecule as a whole.
+        still = [x + y for x, y in zip(flat, start, strict=True)]
+        passed = 0
+        while True:
+            now = still
+            for speed, way in parts:
+                back = cos(speed * passed * _STEP) - 1
+                now = [x + back * y for x, y in zip(now, way, strict=True)]
+            yield _apart([now[k : k + 3] for k in range(0, len(now), 3)])
+            passed += 1
+
+    return _when_it_turns(distances(), _STEP, turns)
