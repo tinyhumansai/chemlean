@@ -29,6 +29,7 @@ The vocabulary is defined in `language.py` and exported from `__init__.py`, whic
 | `evidence.py` | What each claim rests on: measurements, agreement, or neither. |
 | `balls.py` | Whole-number arithmetic on those bounds. |
 | `amplitudes.py` | Complex quantum amplitudes. |
+| `turns.py` | Exact amplitudes, made of turns around a circle. |
 | `functions.py` | Roots, exponentials, logarithms, and waves. |
 | `reductions.py` | Formulas that stand in for raw physics, once compared with it. |
 | `library.py` | `use`: one program building on another, and the library of laws in `src/lib/`. |
@@ -41,6 +42,6 @@ The vocabulary is defined in `language.py` and exported from `__init__.py`, whic
 2. `units.py`, then `balls.py` and `evidence.py`: exact quantities and the bounds on them.
 3. `chemistry.py`, `bonding.py`, `graphs.py`, `matching.py`, `smiles.py`, `inchi.py`, `solver.py`:
    molecules and reactions.
-4. `amplitudes.py`, `functions.py`, `reductions.py`: quantum amplitudes and functions.
+4. `amplitudes.py`, `functions.py`, `turns.py`, `reductions.py`: quantum amplitudes and functions.
 5. `language.py` and `__init__.py`: how the above becomes the vocabulary of a program.
 6. `exactness.py`, `checker.py`, `library.py`, `cli.py`: running a program.

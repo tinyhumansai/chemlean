@@ -48,10 +48,12 @@ from chemlean.library import use
 from chemlean.molecules import *
 from chemlean.reductions import Reduction, reduction
 from chemlean.smiles import read_smiles, write_smiles
+from chemlean.turns import Algebraic, turn
 from chemlean.units import Quantity, agrees, measured, quantity
 from chemlean.worlds import Rule, World, rule, world
 
 __all__ = [
+    "Algebraic",
     "Amplitude",
     "ChemError",
     "Law",
@@ -110,6 +112,7 @@ __all__ = [
     "theorem",
     "thing",
     "triple",
+    "turn",
     "use",
     "world",
     "write_smiles",
