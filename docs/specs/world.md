@@ -46,7 +46,7 @@ Names are unique across the library.
 | `strong_force` | quarks and gluons in three colors | the algebra of color; the strength at each energy; counting colors; confinement as a string | two loops, so energies well above 1 GeV | - | defined |
 | `weak_force` | left-handed particles, and how quarks mix | lifetimes of the muon and tau; the rare decay of the pion; a broken mirror; matter against antimatter | energies far below the mass of the W | `electroweak` | defined |
 | `electroweak` | the W, Z, photon, and the Higgs field | masses from the Higgs field; widths of the W and Z; charges that cancel | tree level, with the largest corrections | - | defined |
-| `neutrino_oscillation` | three kinds of neutrino and three masses | change on the way, in empty space and in the Sun | faster than about 1 MeV per eV of mass, which is always so far | `weak_force` | defined |
+| `neutrino_oscillation` | three kinds of neutrino and three masses | change on the way, in empty space and in the Sun | they move at nearly the speed of light, as every neutrino seen so far did | `weak_force` | defined |
 
 ## Quantum
 
