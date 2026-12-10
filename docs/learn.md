@@ -202,6 +202,37 @@ def look_at_a_hydrogen_lamp():
 
 The [map of the library](specs/world.md) shows every part and what it rests on.
 
+## Make a black hole
+
+Squeeze anything enough, and light can no longer leave it. How small would the Sun have to be, and
+what stops it from getting there?
+
+```python
+from chemlean import *
+
+curved = use("curved_spacetime")
+dead = use("compact_stars")
+sun = use("orbits").sun
+solar_mass = use("stars").solar_mass
+
+edge = curved.schwarzschild_radius(sun.pull)
+dwarf = dead.white_dwarf_of(solar_mass)
+
+
+@theorem
+def the_sun_will_not_become_a_black_hole():
+    return solar_mass < dead.heaviest_white_dwarf(2) and dwarf.radius > 1000 * edge
+
+
+@main
+def squeeze_the_sun():
+    print(f"a black hole: {float(edge.value) / 1000:.1f} km")
+    print(f"a white dwarf: {float(dwarf.radius.value) / 1000:.0f} km")
+```
+
+It would have to fit within 3 km. But when it has burned out, its electrons stop it at about 5,700
+km, as no two of them can share a state. A star that leaves over 1.46 suns behind has no such luck.
+
 ## Let time run
 
 Laws say what holds. To see what happens, put things into a world and say which rules act. Its clock
