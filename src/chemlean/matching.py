@@ -64,7 +64,7 @@ def _augment(neighbours: Mapping[int, Sequence[int]], partner: dict[int, int], s
                 mark(atom, root, other, ring)
                 mark(other, root, atom, ring)
                 for i in neighbours:
-                    # The whole blossom now acts as one atom, so the odd ring cannot trap the search.
+                    # The whole blossom now acts as one atom, so the odd ring cannot trap us.
                     if base[i] in ring:
                         base[i] = root
                         if i not in outer:

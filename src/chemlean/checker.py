@@ -115,7 +115,7 @@ def check(source: str, filename: str = "<chem>") -> Result:
             result.problems.append(Problem(statement.lineno, str(error)))
         except Exception as error:
             result.problems.append(_problem(error, filename))
-            # Later statements may need what this one failed to define, so more errors would mislead.
+            # Later statements may need what this one failed to define, so more errors mislead.
             break
     result.theorems = [value for value in namespace.values() if isinstance(value, Theorem)]
     result.laws = [value for value in namespace.values() if isinstance(value, Law)]
