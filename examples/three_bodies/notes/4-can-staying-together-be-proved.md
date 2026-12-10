@@ -79,8 +79,8 @@ motions below this energy fill a closed, bounded surface (a 3-sphere) is in
 says that collisions do not occur. We did not see the explicit `D` written down.
 
 **The threshold cannot be raised by energy alone.** Above it the surface is open at both ends, and there
-are infinitely many motions whose third body goes to infinity ([Hu and others 2026][hu26], Theorem 1.3
-of the arXiv text). At exact equality, `gap = 0` and the proof says nothing.
+are infinitely many motions whose third body goes to infinity ([Hu and others 2026][hu26], Theorem
+1.8). At exact equality, `gap = 0` and the proof says nothing.
 
 ### A2: four directions of space, any masses
 
@@ -267,9 +267,9 @@ never says "leaves": the program's other tests do that.
 Jupiter, by computer. But their model cuts the pull to a short series, and they call that
 "rather unsatisfactory". Proofs of single tori in simplified planet models took
 [52 hours](https://link.springer.com/article/10.1007/s10569-023-10132-9) and
-[75 days](https://arxiv.org/html/2311.01938) of computing. A [2026 preprint][maeda] records an
-attempt to measure tori near an Earth-Moon orbit with the theorem for flows. It missed by over a
-hundred orders of magnitude. So B2 could fail through bad constants, even if true.
+[75 days](https://arxiv.org/html/2311.01938) of computing. A [2026 preprint][maeda]
+tried the theorem for flows near an Earth-Moon orbit, and missed by over a hundred orders of
+magnitude. So B2 could fail through bad constants, even if it is true.
 
 ## A quick look in floating point
 
@@ -294,9 +294,6 @@ and turns by 0.28975. Its Fourier coefficients fall by about 25 for each odd ord
 2e-5, 1e-6, 5e-8, ...), so about 20 of them reach `10^-27`. Curves were still seen at speed 4.5. At 5 the
 third body left after 78 returns. So there is much room between the start and the edge.
 
-Over all starts in another section (third body crossing the middle), the share that lasted 1500 returns
-was 31% for `m3 = 1/10, c^2 = 0.2`, and 18% for equal masses at `c^2 = 0.2`.
-
 **The catch.** The fence works inside the family only. Off the family, Euler's motion is always unstable
 ([Moeckel][cc]). We moved the third body of the B2 start off the axis by `10^-9`. By time 300 the
 symmetry was gone, and distances had grown from 3.5 to 25. Moved by `10^-3`, it had left by time 3000,
@@ -309,31 +306,22 @@ start is exact. They are about the exact problem, and that is what this folder a
   distance exceeded D before T" at no extra cost. This works for every start without a near-collision.
 - **For very long times (Nekhoroshev).** Near orderly motions, drift is bounded for times that grow
   exponentially. For Sun, Jupiter and Saturn, [Niederman][nied] gets six billion years if the mass
-  ratio is below `10^-13`, and [Barbieri and Niederman][bn] up to about a hundred times that. The true ratio
-  is `10^-3`. [Giorgilli, Locatelli, Sansottera][gls] reach the age of the universe at true masses,
-  but "with some strong truncations". None of these is a proof for our starts.
-- **Positive volume.** Lower bounds on how much is filled by tori have been proved for a simple map of
-  the circle ([Figueras, Haro, Luque][fhl2]). "A random start in this box is bounded with chance at
-  least p" would be an honest answer for three bodies. Nobody has it at realistic masses.
+  ratio is below `10^-13`. The true ratio is `10^-3`. [Giorgilli, Locatelli, Sansottera][gls] reach
+  the age of the universe at true masses, but "with some strong truncations".
 
 ## What to do next
 
-1. Add Theorem A to the program as a new answer, *stays together*, with `D` and the least distance. Check the
-   symmetry with exact equality, and the inequality with bounds. Show a case on each side of the
-   threshold. This is small, and the proof above fits in a docstring.
-2. Add the Euler and Lagrange test. It is a few equalities.
-3. Prove B1. It needs the return map to third order along a known ellipse.
-4. Try B2, and expect step 4 of the certificate to decide it.
+1. Add Theorem A to the program as a new answer, *stays together*, with `D` and the least distance. Check
+   the symmetry with exact equality, and the inequality with bounds. Add the Euler and Lagrange test.
+2. Prove B1. It needs the return map to third order along a known ellipse.
+3. Try B2, and expect part 4 of its certificate to decide it.
 
 ## What is impossible, and what is only unknown
 
-- **Impossible (proved above):** a proof from energy and spin alone, in two or three directions, for a
-  start with no special symmetry.
-- **Impossible:** showing by finite precision alone that a start is on a KAM torus or a periodic orbit.
-- **Impossible if Herman's question has the answer yes:** any proof that also covers a small box of
-  starts in three directions.
-- **Unknown:** whether even one rational start outside these special families can be proved bounded. We
-  found no example.
+- **Impossible:** a proof from energy and spin alone, in two or three directions; and showing by finite
+  precision alone that a start lies on a KAM torus or a periodic orbit.
+- **Impossible if Herman's answer is yes:** any proof that also covers a box of starts in three directions.
+- **Unknown:** whether even one rational start outside these special families can be proved bounded.
 
 ## Sources
 
@@ -341,15 +329,11 @@ start is exact. They are about the exact problem, and that is what this folder a
 (introduction), [Albouy and Dullin 2024][ad24], [Hu and others 2023][hu23] (introduction),
 [Hu and others 2026][hu26] (first sections), [Celletti and Chierchia 2006][cc06] (sections 2 and 3).
 
-**Read only as long excerpts from a search:** [Albouy and Dullin 2020][ad20], [Albouy 1993][albouy93],
-[Herman 1998][herman], [Clarke, Féjoz, Guàrdia][cfg], [Castan][castan], [Pöschel][poschel],
-[Chierchia and Pinzari][cp], [Figueras and Haro][fh], [Hietarinta and Mikkola][hm], [Georgakarakos][geo],
-[Moeckel, Scholarpedia][cc], [Kapela and Zgliczyński][kz], [Niederman][nied], [Barbieri and Niederman][bn],
-[CAPD][capd], [Maeda][maeda], [Figueras, Haro, Luque 2018][fhl2], and the two planet models.
+**Seen only as an abstract:** [Moeckel 1984][moeckel84], [Marchal and Bozis][mb82],
+[Wilczak and Barrio][wb], [Giorgilli and others][gls], [Figueras, Haro, Luque][fhl]. **Not seen:**
+Shibayama, Siegel and Moser, Arnold, Robutel, Féjoz; they are named as others cite them.
 
-**Seen only as an abstract:** [Moeckel 1984][moeckel84], [Marchal and Bozis][mb82], [Wilczak and Barrio][wb],
-[Giorgilli and others][gls], [Figueras, Haro, Luque 2017][fhl]. **Not seen:** Shibayama 2009, Siegel and
-Moser, Arnold 1963, Robutel 1995, Féjoz 2004. They are named here as others cite them.
+**All the others** were read only as excerpts that a search gave.
 
 [moeckel84]: https://doi.org/10.1137/0515065
 [albouy93]: https://perso.imcce.fr/alain-albouy/Albouy_inventiones93.pdf
@@ -373,9 +357,7 @@ Moser, Arnold 1963, Robutel 1995, Féjoz 2004. They are named here as others cit
 [wb]: https://doi.org/10.1137/17m1113254
 [capd]: https://ww2.ii.uj.edu.pl/~wilczak/papers/capd-review.pdf
 [fhl]: https://doi.org/10.1007/s10208-016-9339-3
-[fhl2]: https://arxiv.org/abs/1806.05517
 [fh]: https://arxiv.org/abs/2304.10205
 [maeda]: https://doi.org/10.5281/zenodo.24106010
 [nied]: https://doi.org/10.1088/0951-7715/9/6/017
-[bn]: https://doi.org/10.1016/j.jde.2019.10.013
 [gls]: https://doi.org/10.1007/s10569-009-9192-7
