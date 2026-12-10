@@ -123,6 +123,10 @@ def _unpacked(long, width):
 
 def _multiplied(left, right, shared, width):
     """The product of two matrices, whose rows have `shared` and `width` entries."""
+    most = [max(max(entries), -min(entries)) for entries in (left, right)]
+    # Below this, no entry of the result can reach the next slot, where it would go unnoticed.
+    if max(most) >= ONE << 7 or most[0] * most[1] * shared >= 1 << _SLOT - 1:
+        raise ChemError("the entries of these tables are too large to multiply")
     if width == 1:
         return [
             sum(map(int.__mul__, left[k : k + shared], right)) >> BITS
