@@ -252,24 +252,20 @@ def show(start):
 #
 #     N2H4 + 2 F2 -> N2 + 4 HF
 #         heat: -1182 kJ, measured: -1189
-#         could not weigh NF3
 #     N2H4 + O3 + F2 -> N2 + O2 + H2O + 2 HF
 #         heat: -992 kJ, measured: -1026
 #         could not weigh NO, NO2, N2O
 #     8 NH3 + 3 Cl2 -> 6 NH3 + N2 + 6 HCl
 #         heat: -469 kJ, measured: -462
-#         could not weigh NCl3
 #     C8H8 + 10 O2 -> 4 H2O + 8 CO2
 #         heat: -3128 kJ, measured: -4712
-#         could not weigh CO
 #     CH4 + CO2 -> C2H4O2
 #         heat: -3 kJ, measured: 35
-#         could not weigh CO
 #     C8H8: nothing better on the shelf
+#     CO + H2O: nothing better on the shelf
 #     2 H2O + 2 Cl2: nothing better on the shelf
-#         could not weigh HClO
-#     CH4 + Cl2: nothing better on the shelf
-#         could not weigh CH3Cl
+#     CH4 + Cl2 -> HCl + CH3Cl
+#         heat: -104 kJ, measured: -99
 #     He + H2O: nothing better on the shelf
 #     N2 + O2: nothing better on the shelf
 #         could not weigh NO, NO2, N2O
