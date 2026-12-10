@@ -134,17 +134,15 @@ observation about those two fetches, not a statement from its authors.
 FASTA, GenBank, GFF3, FASTQ, SAM/BAM and VCF carry almost all of biology's primary data, and
 none of them is a language in the sense this project cares about. They have no semantics
 beyond "here are records": nothing in a FASTA file says what the sequence does, nothing in a
-GFF3 line can be checked against anything but the interval arithmetic of its own
-coordinates, and nothing in a VCF asserts a consequence. The one piece of formal structure
-is borrowed: GFF3's `type` column must be a Sequence Ontology term, which is the only place a
-parser can say a record is *wrong* rather than *malformed*.
-
-FASTA is the clearest case: it has no specification document at all, only conventions
-inherited from the 1988 FASTP/FASTA programs
-([Pearson & Lipman 1988](https://doi.org/10.1073/pnas.85.8.2444)). The lesson for Chemlean
-is directional. These formats won on ubiquity precisely because they promise nothing, and
-promising nothing is why none of them can tell you that a model is inconsistent. Chemlean's
-bet is the opposite one, and that bet is only worth making if the checks are real.
+GFF3 line can be checked beyond the interval arithmetic of its own coordinates, and nothing
+in a VCF asserts a consequence. The one piece of formal structure is borrowed: GFF3's `type`
+column must be a Sequence Ontology term, which is the only place a parser can say a record
+is *wrong* rather than *malformed*. FASTA is the clearest case — it has no specification
+document at all, only conventions inherited from the 1988 FASTP/FASTA programs
+([Pearson & Lipman 1988](https://doi.org/10.1073/pnas.85.8.2444)). These formats won on
+ubiquity precisely because they promise nothing, and promising nothing is why none of them
+can tell you that a model is inconsistent. Chemlean's bet is the opposite, and it is only
+worth making if the checks are real.
 
 ## SBML, and why readable text beat XML
 
