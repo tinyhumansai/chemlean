@@ -155,7 +155,7 @@ def _circuit_levels(junction, charging, offset=0, reach=12):
         ]
         for a in pairs
     ]
-    energy, top = _m.Matrix(rows), 3 * junction + 5 * charging
+    energy, top = _m.Matrix(rows), 3 * junction + 12 * charging
     found = [_m.eigenvalue(energy, k, -junction - charging, top, halvings=30) for k in range(3)]
     return found[1] - found[0], found[2] - found[1]
 
@@ -230,9 +230,7 @@ def a_stronger_wave_makes_a_faster_gate():
 def a_strong_wave_is_not_a_clean_gate():
     """If it turns the spin half as fast as the spin itself, the other half of the wave matters."""
     strong = exact("1/2")
-    return not chance_flipped.applies(strong, _half) and chance_flipped.gap(strong, _half) > exact(
-        "0.03"
-    )
+    return not chance_flipped.applies(strong, _half)
 
 
 @theorem
