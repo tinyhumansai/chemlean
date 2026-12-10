@@ -523,8 +523,13 @@ def sugar_water_follows_van_t_hoff_when_dilute_and_then_departs():
     paper does not say 0 C beside that table. It gives the densities of its solutions at 0 C and
     sets up its later experiments in ice, and Berkeley, Hartley and Burton, Phil. Trans. A 218, 295
     (1919), table XIII, list these same direct pressures as the ones at 0 C. So 0 C is taken from
-    those papers. Van 't Hoff's pressure is 0.4% below the measured one at the first point
-    and 10% below at the last. The molar volume of water that the count uses is the one at 25 C,
+    those papers. Van 't Hoff's pressure is below the measured one by 0.4%, 2.7%, 5.8%, 9.1%,
+    and 10.5% at the five points, which are 0.10, 0.30, 0.60, 0.89, and 0.99 mol/L, and the
+    measured pressure is good to 0.5% at best (one unit in the last digit, taken as three).
+    Only the first is within the 3% that the theorem asks, and the others are sizes that are
+    compared and not agreed with: the formula departs from the sugar well inside its range of
+    1.1 mol/L, since that range is held against a count of arrangements and not against sugar.
+    The molar volume of water that the count uses is the one at 25 C,
     0.3% from that at 0 C, much less than the 1.2% that the reduction is held to.
     """
     cold = quantity("273.15 K")
@@ -535,10 +540,20 @@ def sugar_water_follows_van_t_hoff_when_dilute_and_then_departs():
         _sugar("30.608", "2187(1)e-2 atm"),
         _sugar("33.945", "2455(1)e-2 atm"),
     ]
-    first, last = (p / osmotic_pressure(c, cold) for p, c in (pairs[0], pairs[-1]))
+    ratios = [_simulation.middle(p / osmotic_pressure(c, cold)) for p, c in pairs]
+    first, last = ratios[0], ratios[-1]
+    sizes = [
+        ("1.00", "1.01"),
+        ("1.02", "1.035"),
+        ("1.05", "1.065"),
+        ("1.08", "1.10"),
+        ("1.095", "1.115"),
+    ]
     return (
         abs(first - 1) < exact("3/100")
         and exact("21/20") < last < exact("23/20")
+        and all(exact(a) < r < exact(b) for r, (a, b) in zip(ratios, sizes, strict=True))
+        and ratios == sorted(ratios)
         and osmotic_pressure.applies(pairs[0][1], cold)
         and not osmotic_pressure.applies(2 * _STANDARD, cold)
     )
