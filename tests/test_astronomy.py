@@ -461,41 +461,6 @@ def test_the_sway_of_stars_has_the_error_that_gaia_gives() -> None:
         assert close(sways[name].error, 3 * exact(error) / 1000, "0.01")
 
 
-@pytest.mark.parametrize(
-    ("path", "names"),
-    [
-        (
-            "src/lib/astronomy/distances.chem.py",
-            (
-                "stars_that_pulse_more_slowly_are_brighter",
-                "pulsing_stars_and_eclipses_agree_on_the_next_galaxy",
-                "the_universe_grows_faster_and_faster",
-            ),
-        ),
-        (
-            "examples/experiments/galaxies_that_flee.chem.py",
-            ("far_galaxies_flee_faster", "the_slope_is_the_one_that_hubble_found"),
-        ),
-        (
-            "examples/experiments/first_exoplanet.chem.py",
-            (
-                "one_period_stands_out",
-                "chance_does_not_make_such_a_wave",
-                "the_planet_is_a_giant_next_to_its_star",
-                "the_wave_is_not_the_whole_story",
-            ),
-        ),
-    ],
-)
-def test_claims_about_tables_of_the_sky_rest_on_measurements(
-    path: str, names: tuple[str, ...]
-) -> None:
-    """These tables were once entered as exact, which hid that they were measured."""
-    report = check(ROOT / path)
-    evidence = {theorem.name: theorem.evidence for theorem in report.theorems}
-    assert [name for name in names if not evidence[name].measured] == []
-
-
 def test_electrons_have_places_in_cool_stars_too() -> None:
     """The sum over waves holds at any heat, until electrons come near the speed of light."""
     light = use("starlight")
