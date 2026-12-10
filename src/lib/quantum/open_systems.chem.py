@@ -53,9 +53,12 @@ def through(ways, rho):
     return _measurement.after_unread(ways, rho)
 
 
-def on_first(ways):
-    """The same happening to the first of two qubits."""
-    return [_m.together(way, _m.identity(2)) for way in ways]
+def sum_of(ways, rho):
+    """K rho K-dagger added over all ways. Unlike `through`, it takes any matrix."""
+    first, *rest = (way @ rho @ way.dagger for way in ways)
+    for other in rest:
+        first = first + other
+    return first
 
 
 # Two qubits that always match, as a matrix.
@@ -134,14 +137,19 @@ def _many_weak_links(links, time):
 def _let_spins_record_the_phase(links, time):
     """Link a qubit to spins that are each up and down at once, and look at the qubit alone.
 
-    Every set of directions turns the phase of 1 against 0 by its own angle. Nobody looks at the
-    spins, so the qubit is left in a mixture of all these.
+    The whole has one amplitude for each value of the qubit and all directions of the spins. Its
+    energy for these turns the phase. What is left of the phase of the qubit is the sum over
+    everything the spins may show, as nobody looks at them (the partial trace).
     """
-    total, sets = 0, list(_product((1, -1), repeat=len(links)))
-    for directions in sets:
-        angle = sum(link * way for link, way in zip(links, directions, strict=True)) * time
-        total = total + cos(angle)
-    return total / len(sets)
+    sets = list(_product((1, -1), repeat=len(links)))
+    size = sqrt(exact(1) / (2 * len(sets)))
+
+    def whole(bit, directions):
+        energy = sum(link * way for link, way in zip(links, directions, strict=True)) / 2
+        return phase((energy if bit else -energy) * time) * size
+
+    shared = sum(whole(0, d) * whole(1, d).conjugate for d in sets)
+    return 2 * shared.re
 
 
 @reduction(
@@ -150,7 +158,7 @@ def _let_spins_record_the_phase(links, time):
     tried=[
         ((exact("1/10"),) * 10, exact(2)),
         ((exact("1/10"),) * 10, exact("3.1")),
-        (tuple(exact(k) / 50 for k in range(1, 11)), exact(2)),
+        (tuple(exact(k) / 100 for k in range(6, 16)), exact(2)),
     ],
     within=exact("0.01"),
 )
@@ -171,21 +179,12 @@ _tilted = _mixed.from_arrow(exact("2/3"), exact("1/3"), exact("-2/3"))
 @theorem
 def every_leak_keeps_a_state_a_state():
     """Nothing is lost in all, and half of an entangled pair may be touched as well."""
+
+    def fine(ways):
+        return _measurement.results_are_complete(ways) and can_happen(lambda rho: sum_of(ways, rho))
+
     shares = (exact(0), exact("1/3"), exact("3/4"), exact(1))
-    return all(
-        _measurement.results_are_complete(make(share))
-        and can_happen(lambda rho, ways=make(share): sum_of(ways, rho))
-        for make in (loss, blur, scramble)
-        for share in shares
-    )
-
-
-def sum_of(ways, rho):
-    """K rho K-dagger added over all ways. Unlike `through`, it takes any matrix."""
-    first, *rest = (way @ rho @ way.dagger for way in ways)
-    for other in rest:
-        first = first + other
-    return first
+    return all(fine(make(share)) for make in (loss, blur, scramble) for share in shares)
 
 
 @theorem
@@ -202,7 +201,7 @@ def a_mirror_for_one_qubit_cannot_be_built():
 
 @theorem
 def loss_empties_and_blur_does_not():
-    """A qubit that lost its energy for sure is in 0. Blur leaves the energy, and takes the phase."""
+    """Having lost its energy for sure, a qubit is in 0. Blur takes the phase alone."""
     return (
         _m.same(through(loss(exact(1)), _tilted), _ground)
         and _mixed.arrow(through(blur(exact(1)), _tilted)) == (0, 0, -2 / 3)
@@ -257,18 +256,25 @@ def a_phase_that_outlasts_the_energy_would_give_chances_below_zero():
 
 @theorem
 def an_echo_brings_the_phase_back():
-    """Flip the qubit halfway, and each still spin undoes what it did (Hahn)."""
-    links, time = (exact("1/10"), exact("1/3"), exact("1/4")), exact(5)
+    """Flip the qubit halfway, and each still spin undoes what it did (Hahn).
 
-    def angle(directions, echo):
-        first = sum(link * way for link, way in zip(links, directions, strict=True)) * time / 2
-        return first - first if echo else first + first
+    The qubit is followed for every set of directions of three spins, each of which turns its
+    phase by a share of a whole turn in half the time.
+    """
+    links = (exact("1/10"), exact("1/3"), exact("1/4"))
 
-    left = {
-        echo: sum(cos(angle(d, echo)) for d in _product((1, -1), repeat=3)) / 8
-        for echo in (True, False)
-    }
-    return left[True] == 1 and left[False] < exact("1/2")
+    def left(*between):
+        total = _sideways * 0
+        for directions in _product((1, -1), repeat=len(links)):
+            share = sum(link * way for link, way in zip(links, directions, strict=True))
+            rho = _sideways
+            for step in (_m.diagonal(_one, turn(share)), *between):
+                rho = step @ rho @ step.dagger
+            rho = _m.diagonal(_one, turn(share)) @ rho @ _m.diagonal(_one, turn(-share))
+            total = total + rho / 8
+        return _mixed.arrow(total)[0]
+
+    return left(_m.pauli_x) == 1 and abs(left()) < exact("1/2")
 
 
 @theorem

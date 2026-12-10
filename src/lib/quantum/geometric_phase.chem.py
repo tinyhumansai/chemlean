@@ -50,12 +50,18 @@ def _narrow(tilt):
     return 0 < tilt < 1 / 6
 
 
+# The directions of the field, in steps around the circle.
+_places = [
+    (middle(cos(pi * k / 1000)).value, middle(sin(pi * k / 1000)).value) for k in range(2000)
+]
+
+
 def _turn_the_field_around(tilt):
     """Lead a spin by a slowly turning field, once each way, and compare the two phases.
 
     The energy turns the phase as well, by the same amount both ways, so the gap is the loop's.
     """
-    slow, steps = 20, 1000
+    slow, steps = 20, len(_places) // 2
     step = middle(2 * pi * slow / steps)
     lean = 2 * pi * tilt
     c, s = middle(cos(step / 2)), middle(sin(step / 2))
@@ -65,11 +71,7 @@ def _turn_the_field_around(tilt):
     def led(way):
         ar, ai, br, bi = start
         for k in range(steps):
-            at = turn(exact(way * (2 * k + 1)) / (2 * steps)) * 1
-            x, y = (
-                flat * _places[(way * (2 * k + 1)) % (2 * steps)][0],
-                (flat * _places[(way * (2 * k + 1)) % (2 * steps)][1]),
-            )
+            x, y = (flat * part for part in _places[way * (2 * k + 1) % (2 * steps)])
             # The spin turns around the field by a small angle: cos - i sin (n . sigma).
             ar, ai, br, bi = (
                 middle(value)
@@ -80,15 +82,9 @@ def _turn_the_field_around(tilt):
                     c * bi - s * (x * ar - y * ai - z * br),
                 )
             )
-            del at
         return amplitude(start[0] * ar + start[2] * br, start[0] * ai + start[2] * bi)
 
     return _angle(led(1).conjugate * led(-1)) / 2
-
-
-_places = [
-    (middle(cos(pi * k / 1000)).value, middle(sin(pi * k / 1000)).value) for k in range(2000)
-]
 
 
 @reduction(
