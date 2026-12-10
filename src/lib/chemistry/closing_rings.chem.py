@@ -20,7 +20,6 @@ _thermodynamics = use("thermodynamics")
 _barriers = use("barriers")
 
 _R = _constants.gas_constant
-_kcal = quantity("1 kcal/mol")
 
 
 # Kinds of reactions, as arrows. Each atom is a site; the arrows say where the pairs go.
@@ -148,7 +147,9 @@ def twisted_levels(count, twists):
     odd multiples of pi / n. Each level except the ends comes twice.
     """
     if not (isinstance(count, int) and count >= 3 and twists in (0, 1)):
-        raise ChemError(f"a ring has 3 or more atoms and 0 or 1 sign changes, not {count} and {twists}")
+        raise ChemError(
+            f"a ring has 3 or more atoms and 0 or 1 sign changes, not {count} and {twists}"
+        )
     if twists == 0:
         return _conjugation.ring_levels(count)
     return [-2 * cos(pi * (2 * (k // 2) + 1) / count) for k in range(count)]
@@ -167,7 +168,9 @@ def steady(count, electrons, twists=0, lit=False):
     electrons it left behind (a triplet), and both must close their levels.
     """
     if not (isinstance(electrons, int) and 2 <= electrons <= count and electrons % 2 == 0):
-        raise ChemError(f"an even number of electrons, at least 2 and at most the {count} atoms: {electrons}")
+        raise ChemError(
+            f"an even number of electrons, at least 2 and at most the {count} atoms: {electrons}"
+        )
     levels = twisted_levels(count, twists)
     up, down = electrons // 2 + lit, electrons // 2 - lit
     return _closed(levels, up) and _closed(levels, down)
@@ -271,7 +274,11 @@ def ring_of(m):
 
 def _ends(move):
     """The sites that an arrow touches."""
-    return {s for place in (move.start, move.end) for s in (place if isinstance(place, tuple) else (place,))}
+    return {
+        s
+        for place in (move.start, move.end)
+        for s in (place if isinstance(place, tuple) else (place,))
+    }
 
 
 def allowed_in_the_dark(m, twists=0, lit=False):
@@ -339,7 +346,12 @@ def cycloadditions_of_two_and_four_go_and_two_and_two_do_not():
         and steady(6, 6)
         and not steady(4, 4)
         and not steady(8, 8)
-        and all(suprafacial_cycloaddition(a, b) for a in (2, 4, 6, 8) for b in (2, 4, 6, 8) if a + b <= 16)
+        and all(
+            suprafacial_cycloaddition(a, b)
+            for a in (2, 4, 6, 8)
+            for b in (2, 4, 6, 8)
+            if a + b <= 16
+        )
         and suprafacial_cycloaddition.applies(8, 8)
         and not suprafacial_cycloaddition.applies(9, 2)
         and not suprafacial_cycloaddition.applies(10, 8)
@@ -443,13 +455,268 @@ def hexatriene_closes_disrotatory_in_the_dark_and_conrotatory_in_light():
 # pages 307 and 311, https://nvlpubs.nist.gov/nistpubs/Legacy/NSRDS/nbsnsrds21.pdf (opened).
 
 _NIST = "NIST Chemistry WebBook, gas phase thermochemistry, https://webbook.nist.gov/cgi/cbook.cgi"
-_BENSON = "Benson, NSRDS-NBS 21 (1970), https://nvlpubs.nist.gov/nistpubs/Legacy/NSRDS/nbsnsrds21.pdf"
+_BENSON = (
+    "Benson, NSRDS-NBS 21 (1970), https://nvlpubs.nist.gov/nistpubs/Legacy/NSRDS/nbsnsrds21.pdf"
+)
 _formed = {
     # The first of two values for butadiene (Prosen, Maron, et al., 1951); the other, 111.9(10), is 3 kJ/mol higher.
     _butadiene: measured("108.8(8) kJ/mol", f"{_NIST}?ID=C106990, Prosen, Maron, et al., 1951"),
     ethylene: measured("52.4(5) kJ/mol", f"{_NIST}?ID=C74851, Manion, 2002"),
-    _cyclohexene: measured("-4.32(98) kJ/mol", f"{_NIST}?ID=C110838, Steele, Chirico, et al., 1996"),
+    _cyclohexene: measured(
+        "-4.32(98) kJ/mol", f"{_NIST}?ID=C110838, Steele, Chirico, et al., 1996"
+    ),
 }
 _ADDITION = _butadiene + ethylene >> _cyclohexene
-_s_cyclohexene = measured("310.45(1) J/mol/K", f"{_NIST}?ID=C110838, Beckett 1948")
-_s_ethylene = measured("219.32(1) J/mol/K", f"{_NIST}?ID=C74851, Chase 1998")
+_s_cyclohexene = measured("310.45(1) J/mol/K", f"{_NIST}?ID=C110838, Beckett, 1948")
+_s_ethylene = measured("219.32(1) J/mol/K", f"{_NIST}?ID=C74851, Chase, 1998")
+_s_butadiene = measured("66.6(1) cal/mol/K", f"{_BENSON}, page 307, S(298) of butadiene")
+_cooling = measured(
+    "-4.3(1) cal/mol/K", f"{_BENSON}, page 307, heat capacity change, sign reversed"
+)
+_ROOM = quantity("298.15 K")
+
+
+def addition_enthalpy():
+    """The heat of butadiene + ethylene -> cyclohexene, as gases at 298 K, from the heats of formation."""
+    return _thermodynamics.reaction_enthalpy(_ADDITION, _formed)
+
+
+def addition_entropy():
+    """The entropy change of the same, at 1 bar: three moles of freedom become one."""
+    return _s_cyclohexene - _s_ethylene - _s_butadiene
+
+
+def gibbs_change_at(temperature, enthalpy, entropy, heat_capacity):
+    """The Gibbs energy change at a temperature, if the heat capacity change stays what it is at 298 K."""
+    return (
+        enthalpy
+        + heat_capacity * (temperature - _ROOM)
+        - temperature * (entropy + heat_capacity * log(temperature / _ROOM))
+    )
+
+
+def _find(above, low="300 K", high="3000 K"):
+    """The temperature between two where `above` turns from false to true, by halving 30 times."""
+    cold, hot = quantity(low), quantity(high)
+    if above(cold) or not above(hot):
+        raise ChemError(f"the answer is not between {low} and {high}")
+    for _ in range(30):
+        middle_ = (cold + hot) / 2
+        cold, hot = (cold, middle_) if above(middle_) else (middle_, hot)
+    return (cold + hot) / 2
+
+
+def turnover(enthalpy, entropy, heat_capacity):
+    """The temperature at which K is 1 (at 1 bar), so that the ring falls apart above it.
+
+    Only the middle of each number is used, so no bound is carried through the halving. Ask again
+    with the enthalpy at either end of its bound to see how far the answer can move.
+    """
+    h, s, c = middle(enthalpy), middle(entropy), middle(heat_capacity)
+    return _find(lambda t: gibbs_change_at(t, h, s, c) > quantity("0 J/mol"))
+
+
+def arrhenius_rate(log_a, energy, temperature, unit):
+    """A rate constant of the form A exp(-E / RT), with A given as a power of ten."""
+    return unit * exp(log(10) * log_a - energy / (_R * temperature))
+
+
+# Rates. Forward is the addition (litres per mole per second), from Rowley and Steiner, Discussions
+# of the Faraday Society 10, 198 (1951), as quoted by Benson on page 307; back is the ring breaking
+# (per second), the preferred line there, which is Uchiyama, Tomioka, and Amano (1964), flow, 858 K.
+# Each is given to the last digit printed, and nothing is said of its scatter.
+_forward = (
+    measured("7.19(1)", f"{_BENSON}, page 307, k back, Rowley and Steiner 1951"),
+    measured("27.5(1) kcal/mol", f"{_BENSON}, page 307, k back, Rowley and Steiner 1951"),
+)
+_backward = (
+    measured("15.18(1)", f"{_BENSON}, page 307, preferred"),
+    measured("66.2(1) kcal/mol", f"{_BENSON}, page 307, preferred"),
+)
+_PER_SECOND, _LITRE = quantity("1 s^-1"), quantity("1 L/mol/s")
+
+
+def standard_constant(temperature):
+    """K at 1 bar from the two measured rates: the addition's over the ring's, as a pressure ratio."""
+    forward = arrhenius_rate(_forward[0], _forward[1], temperature, _LITRE)
+    backward = arrhenius_rate(_backward[0], _backward[1], temperature, _PER_SECOND)
+    return forward / backward * quantity("1 bar") / (_R * temperature)
+
+
+def turnover_from_rates():
+    """The temperature at which the measured rates give K = 1 at 1 bar."""
+    return _find(lambda t: middle(standard_constant(t)) < 1)
+
+
+@theorem
+def the_addition_gives_off_about_165_kilojoules_and_loses_187_of_entropy():
+    """From NIST: -4.32 less 108.8 less 52.4. Benson's own table gives -169.5 (-40.5 kcal).
+
+    The gap to Benson is 4 kJ/mol, inside the bound of 7 that three measured heats leave.
+    The other value for butadiene in NIST (111.9) gives -168.6, so they cannot decide between
+    the two. The entropy is -187.5 J/mol/K, and Benson's table gives -187.4.
+    """
+    heat, entropy = addition_enthalpy(), addition_entropy()
+    return (
+        agrees(heat, quantity("-169.5 kJ/mol"))
+        and abs(middle(heat) + quantity("165.5 kJ/mol")) < quantity("0.1 kJ/mol")
+        and abs(middle(entropy) + quantity("187.5 J/mol/K")) < quantity("0.1 J/mol/K")
+        and agrees(entropy, quantity("-44.8 cal/mol/K"), within=quantity("2 J/mol/K"))
+    )
+
+
+@theorem
+def the_ring_forms_when_cool_and_falls_apart_when_hot():
+    """Gibbs energy goes from about -85 kJ/mol at 400 K to +40 at 1000 K: the entropy turns it round."""
+    heat, entropy = addition_enthalpy(), addition_entropy()
+    cool = gibbs_change_at(quantity("400 K"), heat, entropy, _cooling)
+    hot = gibbs_change_at(quantity("1000 K"), heat, entropy, _cooling)
+    return cool < quantity("-70 kJ/mol") and hot > quantity("20 kJ/mol")
+
+
+@theorem
+def the_turnover_from_heats_and_entropies_meets_the_one_from_two_measured_rates():
+    """K = 1 at 1 bar near 850 K from NIST data, and 859 K from the two rates, which no one fitted together.
+
+    With the heat capacity left out the first is 883 K, 24 K too high, so the 9 K that is left
+    is a better sign than 24. The ends of the bound on the enthalpy alone move it from 810 to 890,
+    and the rates agree with that. Not independent in one respect: Benson picked this reverse
+    rate partly because it agreed with his own thermodynamics (the page says only the last two of
+    five do), and the entropy of butadiene is his.
+    """
+    heat, entropy = addition_enthalpy(), addition_entropy()
+    one = quantity("1 J/mol")
+    least, most = (middle(heat) + sign * heat.error * one for sign in (-1, 1))
+    low, high = (turnover(h, entropy, _cooling) for h in (least, most))
+    meant, flat = turnover(heat, entropy, _cooling), turnover(heat, entropy, 0 * _cooling)
+    seen = turnover_from_rates()
+    return (
+        low < seen < high
+        and abs(meant - seen) < quantity("20 K")
+        and abs(flat - seen) > quantity("20 K")
+        and quantity("840 K") < meant < quantity("860 K")
+        and quantity("855 K") < seen < quantity("865 K")
+    )
+
+
+# Which way each temperature carries a rate. Studies of the ring breaking (page 307), as the
+# Arrhenius line each one reports and the middle of the temperatures it covered.
+_studies = {
+    "Kuchler 1939, static": (
+        measured("12.95(1)", _BENSON),
+        measured("57.5(1) kcal/mol", _BENSON),
+        quantity("798 K"),
+    ),
+    "Smith and Gordon 1961, static": (
+        measured("17.15(1)", _BENSON),
+        measured("72.7(1) kcal/mol", _BENSON),
+        quantity("753 K"),
+    ),
+    "Kraus et al. 1957, flow": (
+        measured("12.13(1)", _BENSON),
+        measured("55.1(1) kcal/mol", _BENSON),
+        quantity("978 K"),
+    ),
+    "Tsang 1965, shock tube": (
+        measured("15.02(1)", _BENSON),
+        measured("66.7(1) kcal/mol", _BENSON),
+        quantity("1025 K"),
+    ),
+}
+
+
+def carried_rate(known_temperature, known_rate, energy, temperature):
+    """The rate of a one-molecule step at another temperature, from one rate and the Arrhenius energy (Eyring).
+
+    The enthalpy of the barrier is the energy less RT, and the entropy of it is what the known rate
+    leaves, so the Eyring form of `barriers` runs through the known point.
+    """
+    free = (
+        -_R
+        * known_temperature
+        * log(known_rate * _constants.planck / (_constants.boltzmann * known_temperature))
+    )
+    enthalpy = energy - _R * known_temperature
+    entropy = (enthalpy - free) / known_temperature
+    return _barriers.eyring_constant(enthalpy - temperature * entropy, temperature, 1)
+
+
+@law
+def a_rate_carries_to_another_temperature(
+    observed, known_temperature, known_rate, energy, temperature
+):
+    """One rate and a barrier give the rate at another temperature to a factor of two (Eyring).
+
+    Approximate: to a factor of two, for a step that does not change its route. Four studies of
+    the same ring breaking, between 750 and 1025 K, are 0.7, 0.8, 1.9, and 3.7 times what one
+    of them predicts. A factor of two is no tighter than their scatter; a barrier that is wrong
+    by 10 percent is out by a factor of 1000 or more.
+    """
+    expected = carried_rate(known_temperature, known_rate, energy, temperature)
+    return expected / 2 < observed < expected * 2
+
+
+@theorem
+def one_flow_study_of_cyclohexene_predicts_two_others_and_misses_a_third_by_nearly_four():
+    """From 858 K (Uchiyama) to 798 K (Kuchler), 753 K (Smith), 1025 K (Tsang); not 978 K (Kraus, a factor of 3.7).
+
+    Nature disagrees here with a single Arrhenius line: Benson says the parameters of these studies
+    differ widely, while the rates at the middle of each range agree. A barrier made 10 percent
+    too small fails at each temperature.
+    """
+    start = quantity("860 K")
+    known = arrhenius_rate(_backward[0], _backward[1], start, _PER_SECOND)
+    seen = {name: arrhenius_rate(a, e, t, _PER_SECOND) for name, (a, e, t) in _studies.items()}
+    carry = a_rate_carries_to_another_temperature
+    fits = {
+        name: carry(seen[name], start, known, _backward[1], t)
+        for name, (_, _, t) in _studies.items()
+    }
+    wrong = _backward[1] * exact("0.9")
+    return (
+        fits["Kuchler 1939, static"]
+        and fits["Smith and Gordon 1961, static"]
+        and fits["Tsang 1965, shock tube"]
+        and not fits["Kraus et al. 1957, flow"]
+        and not any(
+            carry(seen[name], start, known, wrong, t) for name, (_, _, t) in _studies.items()
+        )
+    )
+
+
+# Forbidden is not never. Benson, page 269, Cyclobutane -> 2 C2H4: log A = 15.6, E = 62.5 kcal/mol,
+# static, 717 K, Genaux, Kern, and Walters, J. Am. Chem. Soc. 75, 6196 (1953); log k = -3.45 at 717 K.
+_cyclobutane = (
+    measured("15.6(1)", f"{_BENSON}, page 269, Genaux, Kern, and Walters 1953"),
+    measured("62.5(1) kcal/mol", f"{_BENSON}, page 269, Genaux, Kern, and Walters 1953"),
+)
+_splitting_heat = measured(
+    "18.7(1) kcal/mol", f"{_BENSON}, page 269, cyclobutane -> 2 ethylene at 298 K"
+)
+_splitting_cooling = measured("3.4(1) cal/mol/K", f"{_BENSON}, page 269, heat capacity change")
+
+
+@theorem
+def two_ethylenes_do_join_but_over_a_barrier_eighteen_kilocalories_above_the_allowed_one():
+    """The ring of four splits at 717 K at the measured speed; running that backwards, the joining costs 45 kcal/mol.
+
+    The barrier of the splitting less its internal energy change (the enthalpy at 717 K less RT,
+    for one molecule making two) is the barrier of the joining, 45.3 kcal/mol against 27.5 for
+    butadiene and ethylene (Rowley and Steiner). So thermal 2 + 2 goes, and 18 kcal/mol harder; the
+    book's sentence that it "does not occur thermally" (OpenStax 30.5) means too slow to meet.
+    Benson puts it down to a biradical, an estimate of 63.2 against 62.5 measured, so not a
+    ring of overlaps. One pair of numbers each, from two different pairs of molecules.
+    """
+    t = quantity("717 K")
+    seen = arrhenius_rate(_cyclobutane[0], _cyclobutane[1], t, _PER_SECOND)
+    heat = _splitting_heat + _splitting_cooling * (t - _ROOM)
+    joining = _cyclobutane[1] - (heat - _R * t)
+    allowed = _forward[1]
+    return (
+        abs(log(seen) / log(10) + exact("3.45")) < exact("0.05")
+        and agrees(joining, quantity("45.3 kcal/mol"), within=quantity("1 kcal/mol"))
+        and joining - allowed > quantity("15 kcal/mol")
+        and joining - allowed < quantity("21 kcal/mol")
+        and not allowed_in_the_dark(two_plus_two)
+        and allowed_in_the_dark(diels_alder)
+    )

@@ -13,6 +13,7 @@ from chemlean import *
 
 _constants = use("constants")
 _barriers = use("barriers")
+_simulation = use("simulation")
 _R, _k, _h = _constants.gas_constant, _constants.boltzmann, _constants.planck
 _ROOM = quantity("298 K")
 
@@ -351,6 +352,17 @@ def reactivities_from(alkane, shares):
     return {kind: value / each[1] for kind, value in each.items()}
 
 
+def to_tenths(reactivity):
+    """Reactivities as exact numbers, each the middle of its bounds rounded to a tenth.
+
+    The bounds of a measured share are not carried on: the law below has a tolerance of its own.
+    """
+    return {
+        kind: exact(round(_simulation.middle(value).value * 10)) / 10
+        for kind, value in reactivity.items()
+    }
+
+
 def _same_temperature(share, alkane, kind, reactivity, temperature, calibrated_at):
     """The temperature is above zero, and within 20 K of the one the reactivities were set at."""
     zero = 0 * temperature
@@ -398,14 +410,12 @@ def propane_and_isobutane_set_the_chlorine_reactivities_and_butane_comes_out_wit
     """
     secondary = reactivities_from(propane, _CL_PROPANE)[2]
     tertiary = reactivities_from(isobutane, _CL_ISOBUTANE)[3]
-    reactivity = {1: exact(1), 2: secondary, 3: tertiary}
+    reactivity = to_tenths({1: exact(1), 2: secondary, 3: tertiary})
     guess = product_shares(butane, reactivity)
     return (
-        secondary > exact("3.3")
-        and secondary < exact("4.1")
-        and tertiary > exact("4.3")
-        and tertiary < exact("5.4")
-        and abs(guess[1] - _CL_BUTANE[1]) < exact("0.02")
+        reactivity[2] == exact("3.7")
+        and reactivity[3] == exact("4.8")
+        and abs(guess[1] - _CL_BUTANE[1].value) < exact("0.02")
         and share_follows_count_times_reactivity(
             _CL_BUTANE[2], butane, 2, reactivity, _ROOM, _ROOM
         )
