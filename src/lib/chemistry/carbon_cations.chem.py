@@ -89,7 +89,7 @@ def hydride_affinity(name):
 
 
 def _a_step_of_the_ladder(fewer, more):
-    """Both are plain alkyl cations (no double bond beside the charge), and `more` has more carbons."""
+    """Both are plain alkyl cations (no double bond beside the charge); `more` has more carbons."""
     return (
         fewer in _CROWD
         and more in _CROWD
@@ -216,8 +216,8 @@ def two_cations_of_the_same_kind_leave_pentene_without_a_choice():
 
     Measured: Kharasch and others (1939) found 2- and 3-bromopentane in equal amounts within 3
     percent, and Lucas and Moyse (in acetic acid, as quoted there) 22 percent and 78 percent, so
-    the method matters more than the cations. This program has no energy for either cation, so the law
-    keeps out of it.
+    the method matters more than the cations. This program has no energy for either cation, so
+    the law keeps out of it.
     """
     both = cations(_PENTENE)
     # "Within the limit of error (3%)": the bound is taken as that limit, so (1) at three times.
@@ -239,8 +239,8 @@ def trifluoropropene_adds_chloride_against_the_hydrogen_rule():
 
     The CF3 group pulls electrons from the carbon next to it, so the cation there is the worse one.
     Measured: hydrochlorination of 3,3,3-trifluoropropene gives CF3CH2CH2Cl (Sergeev and others,
-    Russ. Chem. Rev. 52, 1983, with aluminium halides). No energy of either cation is listed here, so
-    only the outcome is held against the rule, and the law keeps out of it.
+    Russ. Chem. Rev. 52, 1983, with aluminium halides). No energy of either cation is listed
+    here, so only the outcome is held against the rule, and the law keeps out of it.
     """
     next_to_cf3 = ion(C(F * 3) - C(H, charge=1) - _CH3)
     away = ion(C(F * 3) - C(H * 2) - C(H * 2, charge=1))
@@ -341,8 +341,8 @@ def the_two_roads_treat_a_hand_differently():
 
 # Relative rates, ethyl bromide = 1. March, Advanced Organic Chemistry, 7th ed., section 10.G.i:
 # one step, "methyl halide reacts 30 times faster than ethyl, whereas isopropyl halides react
-# 40 times slower"; through a cation, "isopropyl bromide reacts 11.6 times faster than bromoethane in
-# water at 50 degrees Celsius, and tert-butyl bromide 1.2e6 times faster". The one-step numbers
+# 40 times slower"; through a cation, "isopropyl bromide reacts 11.6 times faster than
+# bromoethane in water at 50 degrees Celsius, and tert-butyl bromide 1.2e6 times faster". The one-step numbers
 # are not tied to a solvent there, and the other are for water, so the columns need not share
 # one. The digits are as printed, taken as the uncertainty.
 _MARCH = (
@@ -356,14 +356,13 @@ def relative_rate(road, name):
     """The measured speed of a bromide or iodide of this alkyl group, ethyl being 1."""
     table = {"one step": _ONE_STEP, "cation": _THROUGH_CATION}.get(road)
     if table is None or name not in table:
-        raise ChemError(
-            f"no rate for {name} by '{road}' (one step: {sorted(_ONE_STEP)}, cation: {sorted(_THROUGH_CATION)})"
-        )
+        listed = f"one step: {sorted(_ONE_STEP)}, cation: {sorted(_THROUGH_CATION)}"
+        raise ChemError(f"no rate for {name} by '{road}' ({listed})")
     return measured(table[name], _MARCH)
 
 
 def _measured_on_both_roads(fewer, more):
-    """Both alkyl groups have a rate on both roads, and `more` has more carbons beside the carbon."""
+    """Both alkyl groups have a rate on both roads, and `more` has more carbons by the carbon."""
     return (
         fewer in _ONE_STEP
         and more in _ONE_STEP
@@ -383,7 +382,7 @@ def the_roads_run_in_opposite_orders(fewer, more):
 
 @theorem
 def ethyl_and_isopropyl_run_opposite_and_the_cation_road_follows_the_cation():
-    """Ethyl to isopropyl: 40 times slower in one step, 11 times faster by a cation; then tert-butyl.
+    """Ethyl to isopropyl: 40 times slower in one step, 11 times faster by a cation.
 
     The rate through a cation rises in the order of the cations' steadiness (ethyl, isopropyl,
     tert-butyl), while the one-step rate falls from methyl to isopropyl. The two columns come from
@@ -415,8 +414,8 @@ def _land_on_a_face(reach):
     """Release 2500 nucleophiles on a box round a flat cation and see which face they reach.
 
     The carbon sits at the middle of a cubic lattice, with its groups on the four sites beside it
-    in the plane. A nucleophile steps at random, and stays where it is when a step would take it into the
-    carbon, a group, or out of a box `reach` sites each way. It ends on the site above or below the
+    in the plane. A nucleophile steps at random, and stays where it is when a step would take it
+    into the carbon, a group, or out of a box `reach` sites each way. It ends on the site above or below the
     carbon. The share that end below is returned. Four groups stand for three, so this
     says how access works, not how a real cation is built.
     """
@@ -512,7 +511,7 @@ def a_hydride_shift_goes_to_the_steadier_cation(before, after):
 
 @theorem
 def primary_cations_shift_a_hydride_and_secondary_and_tertiary_ones_do_not_go_back():
-    """n-propyl to isopropyl gives off about 80 kJ/mol, isobutyl to tert-butyl 150; the reverse fails.
+    """n-propyl to isopropyl gives off about 80 kJ/mol, isobutyl to tert-butyl 150; not back.
 
     The primary energies are those at the threshold of ionising the radicals: lower bounds.
     """
