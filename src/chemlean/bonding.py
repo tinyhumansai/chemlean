@@ -300,6 +300,8 @@ def bonds_missing(element: Element, charge: int, bonds: int) -> int | None:
     if total is None:
         return None
     own = total - charge
+    if element.number <= 2:
+        return min(own, 2 - own) - bonds
     if own <= 3:
         return own - bonds
     if own + bonds <= 8 or element.number <= 10:
