@@ -13,7 +13,6 @@ from fractions import Fraction as _Fraction
 from functools import cache as _cache
 
 from chemlean import *
-from chemlean.units import middle as _middle
 
 _constants = use("constants")
 _c, _gravitational = _constants.speed_of_light, _constants.gravitational
@@ -264,7 +263,7 @@ def _follow_pressure(gravity_density, central_ratio):
     (2 (1 - 2y)). Gravity itself is made of pressure and energy here, so the pressure weighs.
     `gravity_density` is G times the density, which is known better than either.
     """
-    p = _middle(central_ratio).value
+    p = _Fraction(central_ratio)
     y, step = _Fraction(0), _Fraction(1, 1000)
     while True:
         k1 = _later_pressure(p, y)

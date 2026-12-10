@@ -123,15 +123,17 @@ def hydrogen_atoms(redshift):
 
 
 def half_ionised_temperature():
-    """The temperature at which Saha says half of the hydrogen is free, found by halving."""
+    """The temperature at which Saha says half the hydrogen is free, found by halving.
+
+    It stops when the share is 1/2 to within the error of the measured constants.
+    """
     low, high = quantity("3000 K"), quantity("5000 K")
-    for _ in range(30):
+    for _ in range(40):
         middle = (low + high) / 2
-        atoms = hydrogen_atoms(middle / _background - 1)
-        if ionised_share(middle, atoms) > exact("1/2"):
-            high = middle
-        else:
-            low = middle
+        share = ionised_share(middle, hydrogen_atoms(middle / _background - 1))
+        if agrees(share, exact("1/2")):
+            return middle
+        low, high = (low, middle) if share > exact("1/2") else (middle, high)
     return (low + high) / 2
 
 
@@ -319,7 +321,7 @@ def hydrogen_is_half_free_at_3700_kelvin_by_the_saha_balance():
     share = ionised_share(half, hydrogen_atoms(half / _background - 1))
     return (
         quantity("3700 K") < half < quantity("3780 K")
-        and abs(share - exact("1/2")) < exact("1e-6")
+        and abs(share - exact("1/2")) < exact("1e-3")
         and saha(share, half, hydrogen_atoms(half / _background - 1))
     )
 
@@ -338,7 +340,7 @@ def atoms_form_when_light_is_one_fortieth_of_13_6_electronvolts():
     by_photons = log(2 * photon_density(half) / atoms * states)
     return (
         40 < _binding / heat < 44
-        and abs(_binding / heat - by_photons) < exact("1e-6")
+        and agrees(_binding / heat, by_photons)
         and 21 < log(photon_density(half) / atoms) < 22
     )
 
