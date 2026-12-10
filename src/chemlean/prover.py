@@ -977,6 +977,7 @@ def lasts(
     always: Sequence[object],
     never_falls: Sequence[object] = (),
     throughout: Sequence[object] = (),
+    example: Sequence[object] = (),
 ) -> bool:
     """Show that something true at the start stays true for as long as the motion goes on.
 
@@ -997,6 +998,9 @@ def lasts(
     assumed, and not shown. An unknown that moves in a way nobody knows needs a rate too, such as
     `(width, unknown("width'", "m/s"))`, and is taken to change without a jump.
 
+    At least one state has to meet all of these at once, or they would show anything. It is looked
+    for, and `example` names one as it does for `given`.
+
     What is given and has an unknown that changes is not used, as it may be true only at the start.
     """
     changing = _rates(rates)
@@ -1015,6 +1019,13 @@ def lasts(
     ]
     fixed = _given[:]
     try:
+        _given.extend([*nature, *strict, *weak])
+        if not _has_a_case(_as_claims(example, "example")):
+            raise ChemError(
+                "no state was found that meets all claims of `always`, `never_falls`, and "
+                "`throughout`. If there is one, name it with example=[x == 2, ...]"
+            )
+        _given[:] = fixed
         _given.extend(strict)
         _use_if_defined(nature)
         for claim in weak:
