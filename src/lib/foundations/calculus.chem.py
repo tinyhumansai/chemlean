@@ -1,0 +1,318 @@
+"""Derivatives and integrals, with no step size and no unbounded error.
+
+Near a point, a smooth function is a sum of powers of the distance from it (Taylor). A
+`Series` holds the first of those terms, for one variable or several. Arithmetic on series is
+exact, so the derivatives that come out are the true ones, to the last digit if the numbers
+are exact and within bounds if they are not. Units are carried along.
+
+This is how the library checks that something solves an equation: write the solution, take its
+derivatives, and see whether the two sides are equal.
+
+    x, t = variables(3, 2)
+    wave = sine(x - 5 * t)
+    derivative(wave, 1, 1) and 25 * derivative(wave, 0, 0)  # the same
+"""
+
+from math import factorial as _factorial
+
+from chemlean import *
+
+_fraction = type(exact(1))
+
+
+def _simple(x):
+    """A plain fraction where possible, because arithmetic on those is fastest."""
+    plain = isinstance(x, Quantity) and not x.error and not any(x.dimension)
+    return x.value if plain else x
+
+
+def _is_nothing(x):
+    return isinstance(x, int | _fraction) and x == 0
+
+
+class Series:
+    """The first terms of a function around a point, up to the power `order`.
+
+    `terms` goes from the power of each variable, such as (2, 0, 1), to its coefficient.
+    """
+
+    def __init__(self, terms, count, order):
+        """Keep the terms that are within the order and not zero."""
+        self.count, self.order = count, order
+        self.terms = {
+            powers: _simple(x)
+            for powers, x in terms.items()
+            if sum(powers) <= order and not _is_nothing(_simple(x))
+        }
+
+    @property
+    def value(self):
+        """The function at the point itself."""
+        return self.terms.get((0,) * self.count, exact(0))
+
+    def _read(self, other):
+        if not isinstance(other, Series):
+            return Series({(0,) * self.count: other}, self.count, self.order)
+        if other.count != self.count:
+            raise ChemError("these series have different variables")
+        return other
+
+    def __add__(self, other):
+        other = self._read(other)
+        terms = dict(self.terms)
+        for powers, x in other.terms.items():
+            terms[powers] = terms[powers] + x if powers in terms else x
+        return Series(terms, self.count, min(self.order, other.order))
+
+    __radd__ = __add__
+
+    def __neg__(self):
+        return Series({p: -x for p, x in self.terms.items()}, self.count, self.order)
+
+    def __sub__(self, other):
+        return self + -self._read(other)
+
+    def __rsub__(self, other):
+        return -self + other
+
+    def __mul__(self, other):
+        other = self._read(other)
+        order = min(self.order, other.order)
+        terms = {}
+        for p, x in self.terms.items():
+            for q, y in other.terms.items():
+                if sum(p) + sum(q) <= order:
+                    powers = tuple(a + b for a, b in zip(p, q, strict=True))
+                    found = x * y
+                    terms[powers] = terms[powers] + found if powers in terms else found
+        return Series(terms, self.count, order)
+
+    __rmul__ = __mul__
+
+    def __pow__(self, power):
+        if not isinstance(power, int):
+            raise ChemError("write other powers of a series with exponential and logarithm")
+        if power < 0:
+            return _reciprocal(self) ** -power
+        result = self._read(exact(1))
+        for _ in range(power):
+            result = result * self
+        return result
+
+    def __truediv__(self, other):
+        return self * (_reciprocal(other) if isinstance(other, Series) else exact(1) / other)
+
+    def __rtruediv__(self, other):
+        return _reciprocal(self) * other
+
+
+def variables(*point, order=2):
+    """One series for each coordinate of a point, ready to build functions from.
+
+    Keep `order` at least as high as the number of derivatives you will take.
+    """
+    count_ = len(point)
+    zero = (0,) * count_
+    steps = [tuple(int(i == j) for j in range(count_)) for i in range(count_)]
+    return tuple(
+        Series({zero: start, step: exact(1)}, count_, order)
+        for start, step in zip(point, steps, strict=True)
+    )
+
+
+def _compose(x, coefficients):
+    """Put a series into a function whose own Taylor coefficients are known at its value."""
+    rest = Series({p: y for p, y in x.terms.items() if any(p)}, x.count, x.order)
+    result = x._read(coefficients[-1])
+    for coefficient in reversed(coefficients[:-1]):
+        result = result * rest + coefficient
+    return result
+
+
+def _reciprocal(x):
+    first = 1 / _simple(x.value) if not _is_nothing(x.value) else None
+    if first is None:
+        raise ChemError("this series is zero at its point, so it has no reciprocal there")
+    return _compose(x, [(-1) ** k * first ** (k + 1) for k in range(x.order + 1)])
+
+
+def exponential(x):
+    """The number e to a power, for a number or a series."""
+    if not isinstance(x, Series):
+        return exp(x)
+    start = exp(x.value)
+    return _compose(x, [start / _factorial(k) for k in range(x.order + 1)])
+
+
+def sine(x):
+    """The sine of an angle in radians, for a number or a series."""
+    return sin(x) if not isinstance(x, Series) else _wave(x, 0)
+
+
+def cosine(x):
+    """The cosine of an angle in radians, for a number or a series."""
+    return cos(x) if not isinstance(x, Series) else _wave(x, 1)
+
+
+def _wave(x, turns):
+    """Each derivative of a sine is the same wave, a quarter turn further on."""
+    s, c = sin(x.value), cos(x.value)
+    cycle = (s, c, -s, -c)
+    return _compose(x, [cycle[(k + turns) % 4] / _factorial(k) for k in range(x.order + 1)])
+
+
+def logarithm(x):
+    """The natural logarithm of a number or a series."""
+    if not isinstance(x, Series):
+        return log(x)
+    start = _simple(x.value)
+    return _compose(x, [log(start)] + [-((-1 / start) ** k) / k for k in range(1, x.order + 1)])
+
+
+def root(x):
+    """The square root of a number or a series."""
+    if not isinstance(x, Series):
+        return sqrt(x)
+    start = _simple(x.value)
+    coefficients = [_simple(sqrt(start))]
+    for k in range(x.order):
+        # Each binomial coefficient of one half follows from the one before it.
+        coefficients.append(coefficients[-1] * (exact("1/2") - k) / ((k + 1) * start))
+    return _compose(x, coefficients)
+
+
+def derivative(f, *by):
+    """Differentiate a series by each variable named, counting from 0.
+
+    `derivative(f, 0, 0, 1)` differentiates twice by the first variable and once by the
+    second. The result is a series of a lower order, so its own derivatives can follow.
+    """
+    for i in by:
+        if f.order < 1:
+            raise ChemError("this series has too few terms; ask variables for a higher order")
+        terms = {(*p[:i], p[i] - 1, *p[i + 1 :]): x * p[i] for p, x in f.terms.items() if p[i] > 0}
+        f = Series(terms, f.count, f.order - 1)
+    return f
+
+
+def slope(f, at, times=1):
+    """The derivative of a function of one variable at a point, taken once or more."""
+    (x,) = variables(at, order=times)
+    return derivative(x._read(f(x)), *[0] * times).value
+
+
+def integral(f, start, end, pieces=8, order=12):
+    """The area under a function between two points, with a guaranteed bound on its error.
+
+    Each piece is summed from the series at its centre. What the series leaves out is at most
+    the next coefficient, taken over the whole piece at once, times the next power.
+    """
+    half = (end - start) / (2 * pieces)
+    total = exact(0)
+    for i in range(pieces):
+        centre = start + (2 * i + 1) * half
+        (x,) = variables(centre, order=order - 1)
+        (anywhere,) = variables(centre + half * _unknown_sign, order=order)
+        near, over = x._read(f(x)), anywhere._read(f(anywhere))
+        for k in range(0, order, 2):
+            total = near.terms.get((k,), exact(0)) * 2 * half ** (k + 1) / (k + 1) + total
+        left_out = over.terms.get((order,), exact(0)) * 2 * half ** (order + 1) / (order + 1)
+        total = total + left_out * _unknown_sign
+    return total
+
+
+# Any number from -1 to 1.
+_unknown_sign = Quantity.bounded(exact(0), (0,) * 7, exact(1))
+
+
+@law
+def product_rule(f, g, at):
+    """The derivative of a product is f' g + f g'."""
+    together = slope(lambda x: f(x) * g(x), at)
+    (x,) = variables(at, order=0)
+    apart = slope(f, at) * x._read(g(x)).value + x._read(f(x)).value * slope(g, at)
+    return agrees(together, apart)
+
+
+@law
+def fundamental_theorem(f, start, end):
+    """Adding up every small change of a function gives its whole change."""
+    total = integral(lambda x: _derived(f, x), start, end)
+    return agrees(total, f(end) - f(start))
+
+
+def _derived(f, x):
+    """The series of f', around the same point as the series `x`."""
+    (wider,) = variables(x.value, order=x.order + 1)
+    return derivative(wider._read(f(wider)), 0)
+
+
+@theorem
+def powers_have_exact_slopes():
+    return slope(lambda x: x**5, exact(2)) == 80 and slope(lambda x: 1 / x, exact(2)) == exact(
+        "-1/4"
+    )
+
+
+@theorem
+def the_exponential_is_its_own_slope():
+    at = exact("7/5")
+    return all(agrees(slope(exponential, at, times=n), exp(at)) for n in (1, 2, 5))
+
+
+@theorem
+def mixed_derivatives_do_not_depend_on_the_order():
+    x, y = variables(exact(2), exact(3), order=3)
+    f = x**3 * y**2 + 1 / (x + y)
+    one, other = derivative(f, 0, 1, 0).value, derivative(f, 1, 0, 0).value
+    return one == other == 6 * 2 * 2 * 3 - exact("6/625")
+
+
+@theorem
+def a_sine_obeys_the_wave_equation():
+    x, t = variables(exact(3), exact(2))
+    wave = sine(x - 5 * t)
+    return agrees(derivative(wave, 1, 1).value, 25 * derivative(wave, 0, 0).value)
+
+
+@theorem
+def products_and_compositions_follow_the_rules():
+    return product_rule(sine, lambda x: x**2, exact("1/3")) and product_rule(
+        root, logarithm, exact("9/4")
+    )
+
+
+@theorem
+def the_root_undoes_the_square():
+    (x,) = variables(exact(9), order=4)
+    back = root(x) ** 2 - x
+    return not back.terms
+
+
+@theorem
+def integrals_undo_derivatives():
+    return (
+        fundamental_theorem(sine, exact(0), exact(2))
+        and fundamental_theorem(logarithm, exact(1), exact(3))
+        and fundamental_theorem(lambda x: x**7, exact(-1), exact(2))
+    )
+
+
+@theorem
+def the_area_under_one_over_x_is_a_logarithm():
+    """The bound is tight: the answer is known to within a hundred-millionth."""
+    area = integral(lambda x: 1 / x, exact(1), exact(2))
+    return agrees(area, log(2)) and abs(area - log(2)) < exact("1e-8")
+
+
+@theorem
+def a_quarter_circle_gives_pi():
+    area = integral(lambda x: 1 / (1 + x * x), exact(0), exact(1))
+    return agrees(4 * area, pi) and abs(4 * area - pi) < exact("1e-8")
+
+
+@theorem
+def units_are_carried_along():
+    """Speed is how fast position changes, and acceleration is how fast speed changes."""
+    pull = quantity("9.8 m s^-2")
+    return slope(lambda t: pull * t**2 / 2, quantity("3 s")) == quantity("29.4 m/s")
