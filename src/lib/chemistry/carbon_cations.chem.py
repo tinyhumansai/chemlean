@@ -366,26 +366,27 @@ def through_a_cation(halide):
     return [_first(found) for found in _joined(_HYDROXIDE, cation)]
 
 
-# Hughes and Ingold, Table 1 of JoVE Core Organic Chemistry, "SN2 Reaction: Kinetics" (CH3Cl and
-# HO- at 60 degrees Celsius); the last digit of each rate is the uncertainty. The SN1 side is their
-# finding for tert-butyl chloride, "irrespective of the concentration and nature of the
-# nucleophiles" (JoVE, "SN1 Reaction: Kinetics"), from 1e-7 to 0.05 mol/L of HO-.
+# Table 1 of JoVE Core Organic Chemistry, "SN2 Reaction: Kinetics" (CH3Cl and HO- at 60 degrees
+# Celsius, after Hughes and Ingold): initial rates, printed to the digit shown. The source gives no
+# uncertainty, so each is taken as one unit in its last digit.
 _JOVE = "JoVE Core Organic Chemistry, SN2 Reaction: Kinetics, Table 1, jove.com/v/11748"
 _RATES = [
-    ("0.0010 mol/L", "1.0 mol/L", "4.90(2)e-7 mol/L/s"),
-    ("0.0020 mol/L", "1.0 mol/L", "9.80(3)e-7 mol/L/s"),
-    ("0.0010 mol/L", "2.0 mol/L", "9.80(3)e-7 mol/L/s"),
-    ("0.0020 mol/L", "2.0 mol/L", "19.60(6)e-7 mol/L/s"),
+    ("0.0010 mol/L", "1.0 mol/L", "4.9(1)e-7 mol/L/s"),
+    ("0.0020 mol/L", "1.0 mol/L", "9.8(1)e-7 mol/L/s"),
+    ("0.0010 mol/L", "2.0 mol/L", "9.8(1)e-7 mol/L/s"),
+    ("0.0020 mol/L", "2.0 mol/L", "19.6(1)e-7 mol/L/s"),
 ]
 
 
 @theorem
-def one_step_substitution_is_first_order_in_both_and_the_cation_road_in_one():
+def one_step_substitution_is_first_order_in_both_halide_and_hydroxide():
     """Chloromethane with hydroxide follows k[RX][HO-]; orders (1, 0) fail by up to a factor of 2.
 
     The one-step road has to meet both molecules, so doubling either doubles the rate. The cation
-    road waits only for the halide to split, so the rate would stay when hydroxide goes from
-    1e-7 to 0.05 mol/L (a factor of 500,000), as Hughes and Ingold found for tert-butyl chloride.
+    road is the other case: JoVE ("SN1 Reaction: Kinetics") says that Hughes and Ingold found the
+    rate of tert-butyl chloride unchanged from 1e-7 to 0.05 mol/L of HO-, with water as the
+    nucleophile at the low end. That is a statement in words; there is no table of it to check,
+    so it is not tested here.
     """
     first = _RATES[0]
     k = measured(first[2], _JOVE) / (quantity(first[0]) * quantity(first[1]))
@@ -400,12 +401,7 @@ def one_step_substitution_is_first_order_in_both_and_the_cation_road_in_one():
         [quantity(_RATES[3][0]), quantity(_RATES[3][1])],
         [1, 0],
     )
-    low, high = quantity("1e-7 mol/L"), quantity("0.05 mol/L")
-    halide = quantity("1 mol/L")
-    same = agrees(
-        _kinetics.rate(once, [halide, low], [1, 0]), _kinetics.rate(once, [halide, high], [1, 0])
-    )
-    return fits and not wrong and same and high / low == 500_000
+    return fits and not wrong
 
 
 def _butanol(turn):
