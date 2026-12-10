@@ -184,6 +184,8 @@ class Density(_orbitals.Molecule):
         self._size = radii, angles
         self._grid = _grids.Grid(self.integrals, radii, angles)
         self._search(rounds)
+        if not self.settled:
+            raise ChemError(f"the electrons did not settle in {rounds} rounds; give more")
         self._settle()
 
     def _start(self):
@@ -307,3 +309,268 @@ def _by_slopes(density, steep, by_steep):
     per = [(y << _columns.BITS) // n for y, n in zip(by_steep, density, strict=True)]
     lost = [-2 * x * y >> _columns.BITS for x, y in zip(steep, per, strict=True)]
     return lost, [(2 * y << _columns.BITS) // n for y, n in zip(per, density, strict=True)]
+
+
+# --- What the rules keep to -------------------------------------------------------------------
+
+
+def _slopes_of(formula, *numbers):
+    """Slopes by the exact rules for series, to compare with those of columns."""
+    found = formula(*_calculus.variables(*map(exact, numbers), order=1))
+    return [_calculus.derivative(found, k).value for k in range(len(numbers))]
+
+
+@theorem
+def a_density_gives_its_field_away():
+    """Hohenberg and Kohn for one electron, where the rule is known.
+
+    The root of the density obeys the equation of Schrodinger, so its curvature tells the field.
+    From the density e^(-2 r) alone come the pull of a proton, -1/r, and the energy, -1/2.
+    """
+
+    def field(*place):
+        point = _calculus.variables(*map(exact, place))
+        far = _calculus.root(sum(x * x for x in point))
+        cloud = _calculus.root(_exp(-2 * far))
+        bent = sum(_calculus.derivative(cloud, k, k).value for k in range(3))
+        return bent / (2 * cloud.value)
+
+    return agrees(field(1, 2, 2) - exact("1/2"), -exact("1/3")) and (
+        agrees(field(2, 3, 6) - exact("1/2"), -exact("1/7"))
+    )
+
+
+@theorem
+def motion_is_why_orbitals_are_kept():
+    """Motion as in a gas of the same density misses a twelfth in hydrogen, or 1.1 eV.
+
+    Bonds are a few electronvolts, so this rule (Thomas, 1927, and Fermi) is not good enough for
+    them. It takes the density to the power 5/3, whose integral is known for e^(-2 r) / pi.
+    """
+    total = 4 * pi / exp(5 * log(pi) / 3) * 2 / (exact("10/3")) ** 3
+    found = _gas.motion(_SPACING, 2, 0) * total
+    return quantity("1 eV") < (exact("1/2") - found) * hartree < quantity("1.2 eV")
+
+
+@theorem
+def where_nothing_changes_it_is_the_gas():
+    """Without slopes, and in a spin of which there is hardly any, the rules give the same."""
+    density = exact("0.2")
+    gas = local.paired(density)
+    return (
+        agrees(sloped.paired(density, 0), gas)
+        and agrees(sloped.unpaired(density / 2, density / 2, 0, 0, 0), gas)
+        and agrees(local.unpaired(density / 2, density / 2), gas)
+    )
+
+
+@theorem
+def steep_clouds_keep_to_exact_limits():
+    """Correlation vanishes where the density changes fast, and exchange stays within a bound.
+
+    The bound of Lieb and Oxford (1981) allows no more than 1.804 times the exchange of the gas.
+    Slow changes of exchange and correlation cancel, as they do in the gas.
+    """
+    spacing, steep = exact(2), exact(10) ** 9
+    gas = _gas.correlation(spacing)
+    tiny = exact("1e-8")
+    more = _gas.exchange(spacing) * (enhancement(tiny, spacing) - 1)
+    return (
+        abs(gas + less_dodging(steep, spacing, gas)) < exact("1e-6")
+        and exact("1.8") < enhancement(steep, spacing) < exact("1.804")
+        and abs(more + less_dodging(tiny, spacing, gas)) < abs(more) / 10**6
+    )
+
+
+@theorem
+def squeezed_clouds_gain_in_proportion():
+    """In a cloud made twice as small, every two electrons are twice as close.
+
+    So exchange doubles. A piece has 8 times the density in 1/8 of the space, and is 4 times as
+    steep. This holds for any exact rule, and for these.
+    """
+    density, steep = exact("0.3"), exact("1.7")
+    return agrees(2 * sloped._apart(density, steep), sloped._apart(8 * density, 4 * steep) / 8)
+
+
+@theorem
+def many_places_at_once_have_the_right_slopes():
+    """Of the energy by each density and slope: columns against the exact rules for series."""
+    at = [("0.3", "0.1", "2", "7", "2.5"), ("0.002", "0.0015", "9", "4", "5")]
+    inputs = [_Column([exact(x) for x in some]) for some in zip(*at, strict=True)]
+    found = _columns.slopes(sloped.unpaired(*inputs), *inputs)
+    known = [_slopes_of(sloped.unpaired, *some) for some in at]
+    return all(
+        abs(found[k].numbers()[row] - known[row][k]) < exact("1e-15")
+        for row in range(len(at))
+        for k in range(5)
+    )
+
+
+# --- Molecules, against measurements ----------------------------------------------------------
+
+_hydrogen = _orbitals.Molecule([(H, (0, 0, 0))], unpaired=1, rich=True)
+_atoms = {
+    H: _hydrogen,
+    N: _orbitals.Molecule([(N, (0, 0, 0))], unpaired=3, rich=True),
+    O: _orbitals.Molecule([(O, (0, 0, 0))], unpaired=2, rich=True),
+}
+# At its measured length of 1.2075 angstroms, as in `molecular_orbitals`.
+rich_oxygen = _orbitals.in_pairs(O, O, exact("2.281844"), unpaired=2, rich=True)
+_known = {}
+
+
+def alone(atom, functional):
+    """The energy of an atom by itself, with the richer orbitals. Hydrogen, nitrogen, oxygen."""
+    if atom not in _atoms:
+        raise ChemError(f"there is no atom of {atom} here; use Density with a Molecule of it")
+    if (atom, functional) not in _known:
+        _known[atom, functional] = Density(_atoms[atom], functional).energy
+    return _known[atom, functional]
+
+
+def _clear_choice(found, measured_, density):
+    """The lowest empty orbital is over 3 eV above the highest full one, for each spin."""
+    return density.gap() * hartree > quantity("3 eV")
+
+
+@law(when=_clear_choice)
+def gives_the_bond(found, measured_, density):
+    """Approximate: the energy to take a molecule apart is within a quarter of what is measured.
+
+    With the functional `sloped` and the richer orbitals, for small molecules of H, N, and O.
+    Most are within a tenth, and oxygen is the worst. In 20 molecules its authors found 33 kJ/mol
+    of error on average, and 131 without slopes (with more orbitals than here).
+    """
+    return exact("0.75") < found / measured_ < exact("1.25")
+
+
+nitrogen = Density(_correlation.rich_nitrogen, sloped)
+water_ = Density(_correlation.rich_water, sloped)
+oxygen = Density(rich_oxygen, sloped)
+kilojoules = hartree * _constants.avogadro
+
+
+@theorem
+def bonds_come_out_where_orbitals_alone_fail():
+    """Nitrogen: 994 of 946 kJ/mol. Water: 927 of 927. Oxygen: 610 of 498, which is far too much.
+
+    Orbitals alone give 451, 604, and 123. Both cost about the same.
+    """
+    cases = [
+        (nitrogen, _correlation.rich_nitrogen, (N, N), _molecules.bond_energy(N, N, 3)),
+        (water_, _correlation.rich_water, (O, H, H), 2 * _molecules.bond_energy(O, H)),
+        (oxygen, rich_oxygen, (O, O), _molecules.bond_energy(O, O, 2)),
+    ]
+    for density, plain, parts, known in cases:
+        found = (sum(alone(x, sloped) for x in parts) - density.energy) * kilojoules
+        before = (sum(_atoms[x].energy for x in parts) - plain.energy) * kilojoules
+        if not gives_the_bond(found, known, density):
+            return False
+        if not abs(found - known) < abs(before - known):
+            return False
+    return True
+
+
+@theorem
+def some_exchange_of_orbitals_helps_oxygen():
+    """With a quarter of it, the bond of oxygen is 521 kJ/mol instead of 610, and 498 is right."""
+    bond = (2 * alone(O, mixed) - Density(rich_oxygen, mixed).energy) * kilojoules
+    return abs(bond / _molecules.bond_energy(O, O, 2) - 1) < exact("0.06")
+
+
+@theorem
+def an_electron_pushes_itself():
+    """In hydrogen there is nothing to dodge, so orbitals alone are right and the rules are not.
+
+    The gas is off by 0.6 eV. The others are within 0.03 eV, but one is below the lowest energy
+    that these orbitals can have: such an energy is no bound.
+    """
+    exactly = _hydrogen.energy
+    errors = [(alone(H, f) - exactly) * hartree for f in (local, sloped, mixed)]
+    return (
+        quantity("0.5 eV") < errors[0] < quantity("0.7 eV")
+        and all(abs(x) < quantity("0.03 eV") for x in errors[1:])
+        and errors[2] < quantity("0 eV")
+    )
+
+
+@theorem
+def pulled_apart_they_fail_and_are_refused():
+    """Two protons and one electron, 6 Bohr radii apart, hold together with 0.2 eV.
+
+    For one electron, orbitals alone are right. The functional says 2.5 eV, as it lets half an
+    electron on each side push itself less than a whole one. The gap shows the trouble.
+    """
+    far = _orbitals.in_pairs(H, H, exact(6), charge=1, unpaired=1)
+    atom = _orbitals.Molecule([(H, (0, 0, 0))], unpaired=1)
+    right = (atom.energy - far.energy) * hartree
+    density = Density(far, sloped)
+    found = (Density(atom, sloped).energy - density.energy) * hartree
+    return (
+        right < quantity("0.2 eV")
+        and found > quantity("2 eV")
+        and not gives_the_bond.applies(found, right, density)
+        and gives_the_bond.applies(found, right, nitrogen)
+    )
+
+
+_slanted = _orbitals.Molecule([(Li, (0, 0, 0)), (H, (1, 2, 2))])
+
+
+@theorem
+def points_cost_little_accuracy():
+    """More points move nitrogen by less than 0.0001 hartrees, and the electrons are all counted.
+
+    Turning lithium hydride, which changes where the points are, costs less than 0.0002.
+    """
+    finer = Density(_correlation.rich_nitrogen, sloped, radii=40, angles=194)
+    straight = Density(_orbitals.in_pairs(Li, H, exact(3)), sloped)
+    slanted = Density(_slanted, sloped)
+    return (
+        abs(finer.energy - nitrogen.energy) < exact("0.0001")
+        and abs(nitrogen.counted - 14) < exact("0.001")
+        and abs(straight.energy - slanted.energy) < exact("0.0002")
+    )
+
+
+@theorem
+def fields_are_the_slopes_of_the_energy():
+    """Changing the clouds a little changes the energy as the fields say, for each spin.
+
+    If this failed, the search would settle in a state that is not the lowest.
+    """
+    for molecule_ in (_slanted, _orbitals.in_pairs(Li, H, exact(3), charge=1, unpaired=1)):
+        density = Density(molecule_, sloped)
+        clouds = [density._cloud(shapes) for shapes in density.shapes]
+        n, step = len(clouds[0]), _variation.ONE // 10**5
+        change = [[((i * j + i + j) % 5 - 2) * step for j in range(n)] for i in range(n)]
+        same = density.filled[0] == density.filled[1]
+        _, fields = density._added_up(clouds)
+        for spin in (0,) if same else (0, 1):
+            sides = []
+            for sign in (1, -1):
+                moved = [
+                    [
+                        [x + sign * y * (same or s == spin) for x, y in zip(*rows, strict=True)]
+                        for rows in zip(cloud, change, strict=True)
+                    ]
+                    for s, cloud in enumerate(clouds)
+                ]
+                sides.append(density._added_up(moved)[0])
+            flat = [x for row in change for x in row]
+            said = sum(map(int.__mul__, fields[spin].entries, flat)) * (2 if same else 1)
+            said = exact(said) / (_variation.ONE * _tensors.ONE)
+            if not abs((sides[0] - sides[1]) / 2 - said) < abs(said) / 10**5:
+                return False
+    return True
+
+
+@theorem
+def what_does_not_settle_is_refused():
+    """One round is not enough for water, and the energy of a half-done search means nothing."""
+    try:
+        Density(_correlation.rich_water, sloped, rounds=1)
+    except ChemError:
+        return True
+    return False
