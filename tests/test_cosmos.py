@@ -1,5 +1,6 @@
 """What the sky programs of the library refuse, and what they used to get wrong."""
 
+from itertools import pairwise
 from typing import Any
 
 import pytest
