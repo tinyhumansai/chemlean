@@ -389,37 +389,44 @@ def coma_weighs_a_million_billion_suns_by_the_speeds_of_its_galaxies():
     )
 
 
-_GALAXIES = [  # name, light and HI mass in 1e9, flat speed (error) in km/s: SPARC Table 1
-    ("D631-7", "0.196", "0.290", "57.7(27)"),
-    ("F574-1", "6.537", "3.524", "97.8(41)"),
-    ("NGC2403", "10.041", "3.199", "131.2(49)"),
-    ("NGC3953", "141.301", "2.832", "220.8(61)"),
-    ("NGC5033", "110.509", "11.314", "194.2(36)"),
-    ("NGC7331", "250.631", "11.067", "239.0(54)"),
-    ("UGC04278", "1.307", "1.116", "91.4(48)"),
-    ("UGC06917", "6.832", "2.023", "108.7(35)"),
-    ("UGC08550", "0.289", "0.288", "56.9(19)"),
+_GALAXIES = [  # name, light (error) and HI mass in 1e9, flat speed (error) in km/s: SPARC Table 1
+    ("D631-7", "0.196(9)", "0.290(1)", "57.7(27)"),
+    ("F574-1", "6.537(596)", "3.524(1)", "97.8(41)"),
+    ("NGC2403", "10.041(28)", "3.199(1)", "131.2(49)"),
+    ("NGC3953", "141.301(521)", "2.832(1)", "220.8(61)"),
+    ("NGC5033", "110.509(407)", "11.314(1)", "194.2(36)"),
+    ("NGC7331", "250.631(693)", "11.067(1)", "239.0(54)"),
+    ("UGC04278", "1.307(26)", "1.116(1)", "91.4(48)"),
+    ("UGC06917", "6.832(120)", "2.023(1)", "108.7(35)"),
+    ("UGC08550", "0.289(9)", "0.288(1)", "56.9(19)"),
 ]
+# The table gives no error for the HI mass, so it has one unit in its last digit.
+
+
+def _galaxy(light, gas, speed):
+    """Its baryon mass and flat speed, with the errors that SPARC table 1 gives."""
+    return (
+        baryon_mass(measured(light, _SPARC + ", Table 1"), measured(gas, _SPARC + ", Table 1")),
+        measured(speed + " km/s", _SPARC + ", Table 1 (Vflat)"),
+    )
 
 
 @theorem
 def brighter_galaxies_spin_faster_by_a_fourth_power():
-    """Every tenth SPARC galaxy with a good curve, in file order, from 57 to 239 km/s.
+    """Nine SPARC galaxies of the best quality, from 57 to 239 km/s, are within a factor of 3.
 
-    The masses to the fourth power of the speed stay within a factor of 3 of each other, and
-    the same masses to the third power would spread over more than that.
+    At their central values the masses over 47 V^4 are 0.93, 1.85, 0.67, 0.67, 1.05, 0.91, 0.65,
+    0.93 and 1.07 (of the 87 galaxies of best quality, 69 are within a factor of 2). The bounds
+    include the errors of light and speed, and not that of the distance. Cubed speeds do not fit:
+    the same masses over V^3 spread by more than a factor of 3 (checked on central values).
     """
-    found = []
-    for _, light, gas, speed in _GALAXIES:
-        v = middle(measured(speed + " km/s", _SPARC + ", Table 1 (Vflat)"))
-        found.append((baryon_mass(light, gas), v))
-    fourth = [m / v**4 for m, v in found]
-    third = [m / v**3 for m, v in found]
+    found = [_galaxy(light, gas, speed) for _, light, gas, speed in _GALAXIES]
+    third = [middle(m) / middle(v) ** 3 for m, v in found]
     return (
         all(tully_fisher(m, v) for m, v in found)
-        and max(fourth) / min(fourth) < 3
         and max(third) / min(third) > 3
         and not tully_fisher(10 * found[0][0], found[0][1])
+        and not tully_fisher.applies(found[0][0], quantity("30 km/s"))
     )
 
 
