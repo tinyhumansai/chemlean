@@ -162,3 +162,12 @@ def test_printing_ordinary_numbers_keeps_every_character() -> None:
 
 def test_inexact_quantities_can_be_dictionary_keys() -> None:
     assert {ELECTRON: "electron"}[ELECTRON] == "electron"
+
+
+def test_a_plain_number_prints_however_long_its_exact_fraction_is() -> None:
+    """Python refuses to write a whole number of over 4300 digits as text, and this has 4401."""
+    assert str(quantity("1.0001") ** 1100) == "1.116271931"
+    assert str(1 / quantity("1.0001") ** 1100) == "0.8958390543"
+    assert str(Quantity(Fraction(10) ** 5000)) == "1e+5000"
+    assert str(Quantity(Fraction(1, 10**5000))) == "1e-5000"
+    assert str(Quantity(Fraction(10**5000 - 1))) == "1e+5000"
