@@ -443,3 +443,52 @@ def steady_state_product(first, back, second, time):
     left, and the reactant fades at `first * second / (back + second)` each second.
     """
     return 1 - exp(-first * second / (back + second) * time)
+
+
+def _let_three_steps_follow_each_other(first, second, third):
+    """Follow a reactant through two intermediates to the product, until half is product.
+
+    Each step goes one way. Steps are a quarter of the time that the fastest takes, and the
+    moment half has arrived is found between the two steps that it falls in.
+    """
+    fastest = max(first, second, third)
+    flows = [
+        [(0, -(first / fastest))],
+        [(0, first / fastest), (1, -(second / fastest))],
+        [(1, second / fastest), (2, -(third / fastest))],
+        [(2, third / fastest)],
+    ]
+    state, step, steps = [exact(1), exact(0), exact(0), exact(0)], exact("1/4"), 0
+    while state[3] < exact("1/2"):
+        before = state[3]
+        state = _step(state, flows, step)
+        steps += 1
+    early = (exact("1/2") - before) / (state[3] - before)
+    return (steps - 1 + early) * step / fastest
+
+
+def _one_is_far_slower(first, second, third):
+    """One step is 100 times slower than each of the other two."""
+    slowest = min(first, second, third)
+    return all(100 * slowest <= k for k in (first, second, third) if k != slowest) and (
+        sum(k == slowest for k in (first, second, third)) == 1
+    )
+
+
+@reduction(
+    of=_let_three_steps_follow_each_other,
+    tried=[
+        (quantity("1 s^-1"), quantity("100 s^-1"), quantity("100 s^-1")),
+        (quantity("300 s^-1"), quantity("2 s^-1"), quantity("300 s^-1")),
+        (quantity("200 s^-1"), quantity("300 s^-1"), quantity("3 s^-1")),
+    ],
+    within=exact("0.05"),
+    when=_one_is_far_slower,
+)
+def slowest_step_half_time(first, second, third):
+    """The time for half of the reactant to reach the product, if one step is far the slowest.
+
+    It is the time that the slowest step alone needs, ln 2 over its rate constant. The faster
+    steps only add a little delay, each about one over its rate constant.
+    """
+    return log(2) / min(first, second, third)
