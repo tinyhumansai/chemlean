@@ -68,7 +68,7 @@ _TEN = middle(log(exact(10)))
 _CLEAR = exact("4/17")
 # In gas that boils, T^2.5 / P stays the same. This is P / T^2.5 in the skin of the Sun, in the
 # units above. It is the one number that was chosen, to give the Sun its size today.
-boiling = exact("6.3e-5")
+boiling = exact("6.87e-5")
 
 
 def _burning_table():
@@ -224,7 +224,7 @@ def _cleared(rows, count):
         best = max(range(len(rows)), key=lambda k: abs(middle(rows[k][i] * exact(1))))
         pivot = rows.pop(best)
         for row in rows:
-            if row[i] != 0:
+            if middle(row[i] * exact(1)) != 0:
                 part = row[i] / pivot[i]
                 for j in range(i + 1, len(row)):
                     row[j] -= part * pivot[j]
