@@ -43,7 +43,12 @@ _RADICALS = {
     "isobutyl": ("70(2)", "7.93(3)", None),
 }
 # How many carbons stand next to the charged one, and whether a double bond or ring is there too.
-_CROWD = {"methyl": (0, False), "ethyl": (1, False), "isopropyl": (2, False), "tert-butyl": (3, False)}
+_CROWD = {
+    "methyl": (0, False),
+    "ethyl": (1, False),
+    "isopropyl": (2, False),
+    "tert-butyl": (3, False),
+}
 _CROWD |= {"allyl": (1, True), "benzyl": (1, True)}
 
 _PROTON, _CHLORIDE, _HYDROXIDE = ion(H, 1), ion(Cl, -1), ion(O(H, charge=-1))
@@ -101,7 +106,9 @@ def each_carbon_steadies_by_tens_of_kilojoules():
         all(more_carbons_steady_the_cation(a, b) for a, b in zip(ladder, ladder[1:]))
         and all(step > quantity("40 kJ/mol") for step in steps)
         and steps[0] > steps[1]
-        and agrees(hydride_affinity("tert-butyl"), quantity("968 kJ/mol"), within=quantity("12 kJ/mol"))
+        and agrees(
+            hydride_affinity("tert-butyl"), quantity("968 kJ/mol"), within=quantity("12 kJ/mol")
+        )
     )
 
 
@@ -204,13 +211,18 @@ def two_cations_of_the_same_kind_leave_pentene_without_a_choice():
     keeps out of it.
     """
     both = cations(_PENTENE)
-    equal = measured("0.50(3)", "Kharasch and others, J. Am. Chem. Soc. 61, 1559 (1939), as quoted on chemistry.stackexchange.com/questions/116340")
+    equal = measured(
+        "0.50(3)",
+        "Kharasch and others, J. Am. Chem. Soc. 61, 1559 (1939), as quoted on chemistry.stackexchange.com/questions/116340",
+    )
     return (
         len(both) == 2
         and end_with_more_hydrogens(1, 1) is None
         and not markovnikov.applies(_PENTENE, both[0])
         and agrees(equal, exact("1/2"))
-        and not agrees(measured("0.22(5)", "Lucas and Moyse 1925, as quoted at the same page"), exact("1/2"))
+        and not agrees(
+            measured("0.22(5)", "Lucas and Moyse 1925, as quoted at the same page"), exact("1/2")
+        )
     )
 
 
@@ -229,9 +241,7 @@ def trifluoropropene_adds_chloride_against_the_hydrogen_rule():
     rule_makes = [list(f.products.amounts)[0] for f in _add_halide(_CHLORIDE, next_to_cf3)]
     both = cations(_TRIFLUOROPROPENE)
     made = [list(f.products.amounts)[0] for f in _add_halide(_CHLORIDE, away)]
-    return (
-        both == [next_to_cf3, away] or both == [away, next_to_cf3]
-    ) and (
+    return (both == [next_to_cf3, away] or both == [away, next_to_cf3]) and (
         end_with_more_hydrogens(1, 2) == 1
         and rule_makes != made
         and made == [seen]
@@ -248,8 +258,12 @@ one_step = mechanism(
     flips=_carbon,
 )
 _split_carbon, _split_leaving = site(C, joined=4), site(Cl, Br, I)
-_ionise = mechanism((_split_carbon - _split_leaving,), arrow(_split_carbon - _split_leaving, _split_leaving))
-_take = mechanism((site(O, charge=-1), site(C, charge=1)),)
+_ionise = mechanism(
+    (_split_carbon - _split_leaving,), arrow(_split_carbon - _split_leaving, _split_leaving)
+)
+_take = mechanism(
+    (site(O, charge=-1), site(C, charge=1)),
+)
 
 
 def _joined(nucleophile, cation):
@@ -289,9 +303,7 @@ def one_step_substitution_is_first_order_in_both_and_the_cation_road_in_one():
     first = _RATES[0]
     k = measured(first[2], _JOVE) / (quantity(first[0]) * quantity(first[1]))
     fits = all(
-        _kinetics.rate_law(
-            measured(rate, _JOVE), k, [quantity(halide), quantity(base)], [1, 1]
-        )
+        _kinetics.rate_law(measured(rate, _JOVE), k, [quantity(halide), quantity(base)], [1, 1])
         for halide, base, rate in _RATES
     )
     wrong = _kinetics.rate_law(
@@ -329,7 +341,9 @@ def relative_rate(road, name):
     """The measured speed of a bromide or iodide of this alkyl group, ethyl being 1."""
     table = {"one step": _ONE_STEP, "cation": _THROUGH_CATION}.get(road)
     if table is None or name not in table:
-        raise ChemError(f"no rate for {name} by '{road}' (one step: {sorted(_ONE_STEP)}, cation: {sorted(_THROUGH_CATION)})")
+        raise ChemError(
+            f"no rate for {name} by '{road}' (one step: {sorted(_ONE_STEP)}, cation: {sorted(_THROUGH_CATION)})"
+        )
     return measured(table[name], _MARCH)
 
 
@@ -452,7 +466,9 @@ def a_cation_that_waits_in_a_pair_gives_a_little_more_inversion_than_half():
 
 # A hydride shifts to the next carbon when the cation there is steadier.
 _hydrogen, _beside, _charged = site(H), site(C), site(C, charge=1)
-_shift = mechanism((_hydrogen - _beside - _charged,), arrow(_hydrogen - _beside, _hydrogen - _charged))
+_shift = mechanism(
+    (_hydrogen - _beside - _charged,), arrow(_hydrogen - _beside, _hydrogen - _charged)
+)
 
 
 def shifted(cation):
@@ -491,5 +507,7 @@ def primary_cations_shift_a_hydride_and_secondary_and_tertiary_ones_do_not_go_ba
         and not a_hydride_shift_goes_to_the_steadier_cation(tbutyl, isobutyl)
         and energy_of(nprop) - energy_of(iprop) > quantity("60 kJ/mol")
         and energy_of(isobutyl) - energy_of(tbutyl) > quantity("120 kJ/mol")
-        and not a_hydride_shift_goes_to_the_steadier_cation.applies(nprop, ion(C(F * 3) - C(H, charge=1) - _CH3))
+        and not a_hydride_shift_goes_to_the_steadier_cation.applies(
+            nprop, ion(C(F * 3) - C(H, charge=1) - _CH3)
+        )
     )

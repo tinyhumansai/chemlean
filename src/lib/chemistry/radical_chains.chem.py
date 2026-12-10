@@ -126,3 +126,107 @@ def the_two_carrying_steps_add_up_to_the_whole_reaction_and_keep_the_radicals():
         and _electrons_alone(first.reactants) == _electrons_alone(first.products) == 1
         and _electrons_alone(second.reactants) == _electrons_alone(second.products) == 1
     )
+
+
+@theorem
+def light_and_meeting_make_and_end_two_radicals_and_chlorine_gives_two_atoms():
+    """Splitting Cl2 makes two atoms with an odd electron each, and two methyls meeting end both."""
+    (split,) = light_splits(chlorine)
+    methyl = molecule(C(H * 3, unpaired=1))
+    (met,) = radicals_meet(methyl, methyl)
+    return (
+        _electrons_alone(split.reactants) == 0
+        and _electrons_alone(split.products) == 2
+        and met.products == ethane + 0 * chlorine
+        and _electrons_alone(met.reactants) == 2
+        and _electrons_alone(met.products) == 0
+    )
+
+
+# ---- Heats of the carrying steps, from bond energies.
+
+# CRC Handbook of Chemistry and Physics, "Bond Dissociation Energies" (Yu-Ran Luo), D(298 K) in
+# kJ/mol, read from the copy at https://wiki.ch.ic.ac.uk/images/5/54/CCbonddiss.pdf. Table 1 has
+# the diatomics, Table 3 the polyatomic ones. Cl-Cl is twice the enthalpy of formation of a gas
+# Cl atom in its Table 2, 121.301(8), because the Cl-Cl row of the copy that was read is garbled.
+_CRC = "CRC Handbook, Bond Dissociation Energies (Luo): copy at wiki.ch.ic.ac.uk CCbonddiss.pdf"
+_H_X = {  # D(H-X), Table 1
+    "F": measured("569.680(11) kJ/mol", _CRC + ", Table 1, F-H"),
+    "Cl": measured("431.361(13) kJ/mol", _CRC + ", Table 1, Cl-H"),
+    "Br": measured("366.16(20) kJ/mol", _CRC + ", Table 1, Br-H"),
+    "I": measured("298.26(10) kJ/mol", _CRC + ", Table 1, H-I"),
+}
+_X_X = {  # D(X-X), Table 1, and Table 2 for chlorine
+    "F": measured("158.670(96) kJ/mol", _CRC + ", Table 1, F-F"),
+    "Cl": measured("242.602(16) kJ/mol", _CRC + ", Table 2, 2 x 121.301(8) for Cl"),
+    "Br": measured("193.859(120) kJ/mol", _CRC + ", Table 1, Br-Br"),
+    "I": measured("152.25(57) kJ/mol", _CRC + ", Table 1, I-I"),
+}
+_CH3_X = {  # D(CH3-X), Table 3
+    "F": measured("460.2(84) kJ/mol", _CRC + ", Table 3, F-CH3"),
+    "Cl": measured("350.2(17) kJ/mol", _CRC + ", Table 3, Cl-CH3"),
+    "Br": measured("294.1(21) kJ/mol", _CRC + ", Table 3, Br-CH3"),
+    "I": measured("238.9(21) kJ/mol", _CRC + ", Table 3, I-CH3"),
+}
+_CH3_H = measured("439.3(4) kJ/mol", _CRC + ", Table 3, CH3-H")
+
+
+def step_heat(broken, formed):
+    """The heat taken in by a step: the bond that it breaks less the bond that it makes."""
+    return broken - formed
+
+
+def first_step_heat(symbol):
+    """X + CH4 -> HX + CH3: breaks C-H and makes H-X."""
+    return step_heat(_CH3_H, _H_X[symbol])
+
+
+def second_step_heat(symbol):
+    """CH3 + X2 -> CH3X + X: breaks X-X and makes C-X."""
+    return step_heat(_X_X[symbol], _CH3_X[symbol])
+
+
+@law
+def heat_of_a_step(heat, broken, formed):
+    """A step takes in the energy of the bond that it breaks and gives out that of the one it makes.
+
+    This holds for bonds measured in the same state, as these are (gases at 298 K); the heats are
+    as exact as the bond energies, so a heat of a few kJ/mol is not told from zero.
+    """
+    return agrees(heat, step_heat(broken, formed))
+
+
+@law
+def a_step_climbs_at_least_its_heat(barrier, heat):
+    """The barrier of a step is no lower than its heat, and no lower than zero.
+
+    An uphill step must climb to its end, so its barrier is at least what it takes in. Nothing
+    is said of how much higher.
+    """
+    return barrier >= heat and barrier >= 0 * heat
+
+
+@theorem
+def chlorine_takes_a_hydrogen_a_little_uphill_and_each_chain_turn_gives_off_heat():
+    """The heats of both steps of each halogen, from the bond energies of the CRC Handbook.
+
+    First step, in kJ/mol: F -130.4, Cl +7.9, Br +73.1, I +141.0. Second step: F -301.5,
+    Cl -107.6, Br -100.2, I -86.7. A turn of the chain gives out 431.9 (F), 99.7 (Cl), 27.1 (Br),
+    and takes in 54.3 (I).
+    """
+    first = {s: first_step_heat(s) for s in "FClBrI" if False} or {
+        s: first_step_heat(s) for s in ("F", "Cl", "Br", "I")
+    }
+    second = {s: second_step_heat(s) for s in first}
+    turn = {s: first[s] + second[s] for s in first}
+    kj = quantity("1 kJ/mol")
+    return (
+        agrees(first["F"], -exact("130.4") * kj, within=exact("0.2") * kj)
+        and agrees(first["Cl"], exact("7.9") * kj, within=exact("1") * kj)
+        and agrees(first["Br"], exact("73.1") * kj, within=exact("1") * kj)
+        and agrees(first["I"], exact("141.0") * kj, within=exact("1") * kj)
+        and agrees(second["F"], -exact("301.5") * kj, within=exact("20") * kj)
+        and turn["F"] < turn["Cl"] < turn["Br"] < 0 * kj < turn["I"]
+        and heat_of_a_step(first["Cl"], _CH3_H, _H_X["Cl"])
+        and not heat_of_a_step(-first["Cl"], _CH3_H, _H_X["Cl"])
+    )
