@@ -261,20 +261,20 @@ def phenol_gives_its_proton_to_ethoxide_in_dmso():
 
 @theorem
 def ethoxide_takes_a_hydrogen_of_acetone_and_makes_an_enolate():
-    """The mechanism moves three pairs. The table gives 10^3.3, with a bound of 0.6 in the log."""
+    """The mechanism moves three pairs. The table gives 10^3.3, with a bound of 0.6 in the log: above 2, not above 4."""
     used, formed = in_dmso["acetone"], in_dmso["ethanol"]
     (found,) = transfers(acetone, ethoxide)
     enolate = ion(C(H * 2) - double - C(C(H * 3)) - O(charge=-1))
     return (
         found == acetone + ethoxide >> enolate + ethanol
-        and _clear(transfer_log(used, formed), 3)
+        and _clear(transfer_log(used, formed), 2)
         and not _clear(transfer_log(used, formed), 4)
     )
 
 
 @theorem
 def a_terminal_alkyne_goes_to_ethoxide_only_about_tenfold():
-    """The table puts phenylacetylene 1.0 below ethanol in the log, bound 0.6: above 0, not above 2."""
+    """The table puts phenylacetylene 1.0 from ethanol in the log, bound 0.6: above 0, not above 2."""
     used, formed = in_dmso["phenylacetylene"], in_dmso["ethanol"]
     constant = transfer_log(used, formed)
     (found,) = transfers(phenylacetylene, ethoxide)
