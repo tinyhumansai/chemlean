@@ -111,14 +111,14 @@ Do not hack things up, here or in the library. No hot fixes and no shortcuts.
   Update its status in the change that writes it. Experiments wait until every program they
   need is `defined`.
 - **A range is never optional.** Give a law its range with `@law(when=...)` if it can be
-  computed. List it in `docs/specs/world.md` in the words of its docstring, and show the library
+  computed. List it in `docs/specs/ranges.md` in the words of its docstring, and show the library
   a case on each side of it. Never add a way to switch a range off or turn it into a warning.
 - **Examples start from `@main`.** Each program in `examples/` has one, named for what it does,
   prints nothing outside it, and shows what it prints in a `# Prints:` comment just above
   `@main`, which a test keeps true. Library programs do not need one.
 - **Hold a shortcut against what it replaces.** If a formula stands in for things that interact, and
   they can be simulated in about a second, state it with `@reduction`. The raw physics must not use
-  the formula it checks. List it in `docs/specs/world.md` in the words of the code.
+  the formula it checks. List it in `docs/specs/ranges.md` in the words of the code.
 - **No runtime dependencies.** Adding one is a design decision that needs an ADR.
 - A new word in the language goes in `language.py`, `__init__.py`, and
   `docs/specs/language.md` in the same change, with tests.
@@ -163,7 +163,7 @@ someone who has never seen the code can read what it does, how to use it, and wh
 | When you change | Update |
 | --- | --- |
 | a word of the language, or what one does | `docs/specs/language.md`: its row under Vocabulary, its section, and Limits |
-| a program in `src/lib/` | its docstrings, which are its page on the site, and its row in `docs/specs/world.md` |
+| a program in `src/lib/` | its docstrings, which are its page on the site, its row in `docs/specs/world.md`, and its ranges and reductions in `docs/specs/ranges.md` |
 | something a newcomer should meet early | a section with a program in `docs/learn.md` |
 | what the project can do | `README.md`, with a short example, and `ROADMAP.md` |
 | a kind of claim, or what claims rest on | how the site shows it, in `site/src/`; look at its pages and its playground |

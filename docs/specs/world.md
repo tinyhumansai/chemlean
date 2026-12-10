@@ -21,9 +21,9 @@ row below is one program in the library, and has:
   but lacks some of it, and `planned` if it does not exist.
 
 Each approximate theory has a theorem that builds on its deeper theory, where the library
-has both. A test checks that the two programs are linked. Where a range can be computed, using a law outside it is an error.
-[Shortcuts and ranges](ranges.md) lists those ranges, and the formulas that were compared with raw
-physics.
+has both. A test checks that the two programs are linked. Where a range can be computed, using a
+law outside it is an error. [Shortcuts and ranges](ranges.md) lists those ranges, and the formulas
+that were compared with raw physics.
 
 Each section is a folder in `src/lib/`. Bring a program in by name alone, as in `use("gases")`.
 Names are unique across the library.
