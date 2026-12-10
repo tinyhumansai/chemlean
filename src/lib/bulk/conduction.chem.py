@@ -411,7 +411,7 @@ def room_temperature_is_inside_the_range_and_a_hot_star_is_outside():
 
 _gaas_mass = (
     measured(
-        "0.063", "https://www.ioffe.ru/SVA/NSM/Semicond/GaAs/bandstr.html: m_Gamma = 0.063 m_o"
+        "0.063(1)", "https://www.ioffe.ru/SVA/NSM/Semicond/GaAs/bandstr.html: m_Gamma = 0.063 m_o"
     )
     * _electron
 )
