@@ -1,0 +1,101 @@
+"""What the quantum programs of the library refuse, rather than answer wrongly."""
+
+import pytest
+
+from chemlean import ChemError, agrees, amplitude, exact, pi, quantity, sqrt, use
+
+HALF = exact("1/2")
+NM = quantity("1 nm")
+
+
+def test_only_a_square_matrix_can_keep_chances() -> None:
+    """One row of a unitary matrix times its own dagger is also 1, though it loses a state."""
+    m = use("matrices")
+    assert not m.unitary(m.Matrix([[1, 0]]))
+    assert not m.unitary(m.column(1, 0))
+    assert m.unitary(m.identity(2))
+
+
+@pytest.mark.parametrize("rows", [[[0, -1], [1, 0]], [[0, 1], [0, 0]], [[1, 2]]])
+def test_only_what_can_be_measured_has_levels_and_an_average(rows: list[list[int]]) -> None:
+    """The first has the values i and -i, and used to be given one near 0 with a tight bound."""
+    m = use("matrices")
+    matrix = m.Matrix(rows)
+    refused = "equal to its own dagger"
+    with pytest.raises(ChemError, match=refused):
+        m.eigenvalue(matrix, 0, exact("-1/3"), HALF)
+    with pytest.raises(ChemError, match=refused):
+        m.levels_below(matrix, HALF)
+    with pytest.raises(ChemError, match=refused):
+        m.average(matrix, m.column(1, 0))
+
+
+def test_the_average_of_a_beam_counts_how_much_of_it_there_is() -> None:
+    """States need not be normalized here: `polarization` follows how much light is left."""
+    m = use("matrices")
+    assert m.average(m.identity(2), m.column(2, 0)) == 4
+
+
+def test_a_spin_that_is_not_normalized_has_no_chances() -> None:
+    spin, superposition = use("spin"), use("superposition")
+    three = {"up": amplitude(3), "down": amplitude(0)}
+    with pytest.raises(ChemError, match="chances add up to 9, not 1"):
+        spin.measure(three, 0)
+    pair = {("up", "down"): amplitude(2), ("down", "up"): amplitude(0)}
+    with pytest.raises(ChemError, match="use normalized"):
+        spin.correlation(pair, 0, 0)
+    assert agrees(spin.measure(superposition.normalized(three), 0)["up"], 1)
+
+
+@pytest.mark.parametrize(("start", "end"), [(0, 2), (1, 0), (-1, 1)])
+def test_a_box_has_no_chances_outside_its_walls(start: int, end: int) -> None:
+    with pytest.raises(ChemError, match="between 0 and the width"):
+        use("wells").chance_in_box(1, NM, start * NM, end * NM)
+
+
+def test_a_well_without_a_bottom_has_no_lowest_level() -> None:
+    """With x^4 pulling outwards the energy falls forever, so no bound can be proven."""
+    with pytest.raises(ChemError, match="no lowest level"):
+        use("perturbation").lowest_energy(exact("-1/100"))
+
+
+def test_a_complex_state_overlaps_itself_with_a_positive_size() -> None:
+    state = {0: amplitude(0, 1), 1: amplitude(1, 2)}
+    assert use("perturbation").overlap(state, state) == 6
+
+
+def test_the_tables_of_a_search_must_be_symmetric() -> None:
+    variation, one = use("variation"), [[exact(1), exact(0)], [exact(0), exact(1)]]
+    with pytest.raises(ChemError, match="must be symmetric"):
+        variation.lowest_energy([[exact(0), exact(2)], [exact(0), exact(0)]], one)
+    root = sqrt(2)
+    found = variation.lowest_energy([[exact(0), root], [root * 1, exact(0)]], one)
+    assert abs(found + root) < exact("1e-9")
+
+
+def test_a_wave_in_a_box_must_end_at_the_walls() -> None:
+    """One and a half bumps solve the equation inside, but break off at the far wall."""
+    schrodinger, calculus = use("schrodinger"), use("calculus")
+
+    def broken(x: object) -> object:
+        return calculus.sine(3 * x / 2)  # type: ignore[operator]
+
+    assert schrodinger.stationary(broken, lambda x: 0, exact("9/8"), [(exact("5/7"),)])
+    assert not schrodinger.ends_at_walls(broken, [(exact(0),), (pi,)])
+
+
+def test_a_lone_electron_makes_half_a_bond() -> None:
+    conjugation = use("conjugation")
+    rows = conjugation.chain(2)
+    assert abs(conjugation.bond_order(rows, 1, 0, 1) - HALF) < exact("1e-9")
+    assert abs(conjugation.bond_order(rows, 3, 0, 1) - HALF) < exact("1e-9")
+    with pytest.raises(ChemError, match="cannot hold 5 electrons"):
+        conjugation.bond_order(rows, 5, 0, 1)
+
+
+def test_the_current_of_two_junctions_falls_as_a_cosine() -> None:
+    """A quarter of a step leaves 1 / sqrt(2) of the current, and not its square, a half."""
+    metals = use("superconductivity")
+    step = metals.flux_quantum
+    assert agrees(metals.two_junction_current(step / 4), 1 / sqrt(2))
+    assert agrees(metals.two_junction_current(step * 0), 1)
