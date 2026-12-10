@@ -21,9 +21,12 @@ def mixture(*parts):
     total = sum(chance for chance, _ in parts)
     if not agrees(total, 1):
         raise ChemError(f"the chances of the parts add up to {total}, not 1")
+    if any(chance < 0 for chance, _ in parts):
+        raise ChemError("a part of a mixture cannot have a chance below zero")
     first, *rest = (pure(state) * chance for chance, state in parts)
     for other in rest:
         first = first + other
+    must_be_state(first)
     return first
 
 
@@ -66,6 +69,12 @@ def is_state(rho):
         and agrees(_number(rho.trace), 1)
         and none_negative(rho)
     )
+
+
+def must_be_state(rho):
+    """Refuse a matrix that is not the state of anything."""
+    if not is_state(rho):
+        raise ChemError("this matrix is not a state; see `is_state` in `mixed_states`")
 
 
 def average(a, rho):
@@ -136,6 +145,7 @@ def _surprise(chance):
 
 def spectrum(rho):
     """The chances of a mixture of states that no measurement confuses: its eigenvalues."""
+    must_be_state(rho)
     # Every eigenvalue, also of a corner of the matrix, is from 0 to 1, so none is at an end.
     low, high = exact("-1/997"), exact("1009/1000")
     return [_m.eigenvalue(rho, k, low, high) for k in range(rho.shape[0])]

@@ -15,11 +15,6 @@ _m = use("matrices")
 _mixed = use("mixed_states")
 
 
-def _known(rho):
-    if not _mixed.is_state(rho):
-        raise ChemError("this matrix is not a state; see `is_state` in `mixed_states`")
-
-
 def _must_be_complete(ways):
     if not results_are_complete(ways):
         raise ChemError("the results of this measurement do not add up to certainty")
@@ -41,13 +36,15 @@ def results_are_complete(ways):
 
 def chances(ways, rho):
     """The chance of each result, in order (Born rule)."""
-    _known(rho)
+    _mixed.must_be_state(rho)
     _must_be_complete(ways)
     return [_mixed.average(effect(way), rho) for way in ways]
 
 
 def after(ways, rho, result):
     """The state after this result was found. It must be possible to find it."""
+    if result not in range(len(ways)):
+        raise ChemError(f"this measurement has no result {result}: they are 0 to {len(ways) - 1}")
     chance = chances(ways, rho)[result]
     if agrees(chance, 0):
         raise ChemError("this result is never found, so nothing comes after it")
@@ -57,7 +54,7 @@ def after(ways, rho, result):
 
 def after_unread(ways, rho):
     """The state after a measurement whose result nobody looks at: a mixture of them all."""
-    _known(rho)
+    _mixed.must_be_state(rho)
     _must_be_complete(ways)
     first, *rest = (way @ rho @ way.dagger for way in ways)
     for other in rest:
@@ -94,6 +91,8 @@ def chance_to_stay(share, looks):
 
     It is looked at this many times on the way, at equal steps. Each look resets it.
     """
+    if looks < 1:
+        raise ChemError("look at least once, at the end")
     return turn(share / (2 * looks)).re ** (2 * looks)
 
 

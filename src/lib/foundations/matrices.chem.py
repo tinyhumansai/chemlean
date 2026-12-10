@@ -69,13 +69,15 @@ def best_root(x):
     It is exact for a fraction unless large primes are in it, and for nothing else.
     """
     plain = x.fraction if isinstance(x, Algebraic) else x
-    if isinstance(plain, int | type(exact("1/2"))) and plain >= 0:
-        size = 1
-        for p in _primes(exact(plain).numerator * exact(plain).denominator)[0] if plain else ():
-            size *= p - 1 or 4
-        if size <= 64:
-            return root(plain)
-    return sqrt(x)
+    if not isinstance(plain, int | type(exact("1/2"))) or plain < 0:
+        return sqrt(x)
+    primes = _primes(exact(plain).numerator * exact(plain).denominator)[0] if plain else []
+    if primes is None:
+        return sqrt(x)
+    size = 1
+    for p in primes:
+        size *= p - 1 or 4
+    return root(plain) if size <= 64 else sqrt(x)
 
 
 def is_zero(x):
