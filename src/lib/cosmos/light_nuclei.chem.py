@@ -99,8 +99,8 @@ def _helium_meets(fall, width, factors):
 
 # What meets, what comes out, and how often, as N_A <cross section * speed> in cm^3/s. All are from
 # the same paper, as functions of the temperature in billions of kelvin, and of its third and half
-# power. The paper prints a plus in the exponent of deuterium with a proton. That is a misprint: with
-# a minus the rate is in the middle of the bounds that the paper prints just below it.
+# power. The paper prints a plus in the exponent of deuterium with a proton. That is a misprint.
+# With a minus the rate lies in the middle of the bounds that the paper prints just below it.
 _REACTIONS = (
     (
         (_neutron, _proton),
@@ -239,7 +239,7 @@ def _table(families):
 
 def _between(rows, cooled):
     """The plasma after the logarithm of the temperature fell by this, between two rows."""
-    at = middle(cooled / _STEP)
+    at = middle(cooled / _STEP).value
     i = min(int(at), _ROWS - 1)
     part = at - i
     here, there = rows[i], rows[i + 1]
