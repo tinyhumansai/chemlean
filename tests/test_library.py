@@ -335,3 +335,30 @@ def test_a_part_of_a_table_can_skip_entries() -> None:
     assert table.part(slice(-2, None), slice(1, 3)).entries == [13, 14, 17, 18]
     with pytest.raises(ChemError, match="from low to high"):
         table.part(slice(None, None, -1), slice(None))
+
+
+def test_one_product_cannot_carry_off_the_energy_of_a_decay() -> None:
+    """Alone, a product would have to take all the energy with no momentum, which only a
+    particle at rest can, and a photon cannot be at rest."""
+    particles, interactions = use("particles"), use("interactions")
+    assert not interactions.can_decay(particles.neutral_pion, [particles.photon])
+    assert not interactions.can_decay(particles.neutral_pion, [])
+
+
+def test_a_particle_lighter_than_its_products_has_no_momentum_to_give_them() -> None:
+    particles, interactions = use("particles"), use("interactions")
+    with pytest.raises(ChemError, match=r"electron is lighter than .*muon.*photon.*cannot split"):
+        interactions.momentum_of_two_products(
+            particles.electron, particles.muon, particles.photon
+        )
+
+
+def test_a_particle_just_as_heavy_as_its_products_leaves_them_at_rest() -> None:
+    particles, interactions = use("particles"), use("interactions")
+    assert interactions.momentum_of_two_products(
+        particles.muon, particles.muon, particles.photon
+    ) == 0
+    with pytest.raises(ChemError, match="no mass"):
+        interactions.momentum_of_two_products(
+            particles.photon, particles.photon, particles.photon
+        )
