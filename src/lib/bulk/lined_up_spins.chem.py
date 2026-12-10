@@ -16,7 +16,6 @@ _k = _constants.boltzmann
 _statistical = use("statistical_mechanics")
 _simulation = use("simulation")
 
-_ONSAGER = "Wikipedia, Ising model: T_c = 2J / (k ln(1+sqrt 2)), (2.269185...) J/k"
 _MAGNETS = "Universal Window for Two Dimensional Critical Exponents, arXiv:0802.0480, table A1"
 _CURIE = "supermagnete.de, Curie temperature table"
 
@@ -320,7 +319,7 @@ def counting_a_small_sheet_finds_the_ground_state_and_its_first_excitations():
 
 @theorem
 def the_sheet_is_critical_where_onsager_says():
-    """kTc / J is 2.269185 to the digits that `_ONSAGER` gives, and sinh(2J / kTc) is 1."""
+    """kTc / J is 2.269185 to the digits published (Wikipedia, Ising model), and sinh(2J / kTc) is 1."""
     return (
         abs(_k * _TC / _J - quantity("2.269185")) < quantity("1e-6")
         and critical_point(_J, _TC)
