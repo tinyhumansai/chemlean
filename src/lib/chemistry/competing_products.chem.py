@@ -191,10 +191,11 @@ def kinetic_ratio(barrier_b, barrier_c, energy_b, energy_c, temperature, time):
 
     Two ways from one start run side by side, and each takes molecules at its own rate constant.
     This holds only while few molecules have come back, which is under a twentieth of the life
-    of the faster way back. At that edge the formula is 2 to 3.5% off in the cases tried, so
+    of the faster way back. At that edge the formula is 2 to 4.2% off over the cases tried, so
     `within` is 5%. The steps are a quarter of the fastest life, and the answer stays the same to
     1e-5 when they are halved (the bounds do not cover the steps). The energies of the products
-    do not matter in this range.
+    do not matter in this range. The raw run is refused above 20,000 steps, so rates over
+    about 10,000 times apart are not checked.
     """
     return ratio_from_gap(barrier_c - barrier_b, temperature)
 
@@ -213,7 +214,8 @@ def thermodynamic_ratio(barrier_b, barrier_c, energy_b, energy_c, temperature, t
 
     Every way back is open, so the products trade through the start until each is as likely to
     go as to come. This holds once the time is over twenty lives of the slowest of the four rate
-    constants. The barriers of the ways forward do not matter in this range.
+    constants. The barriers of the ways forward do not matter in this range. The raw run is refused above
+    20,000 steps, so rates over about 1,000 times apart are not checked.
     """
     return ratio_from_gap(energy_c - energy_b, temperature)
 
@@ -280,7 +282,7 @@ def _swap_fast(first_barrier, second_barrier, difference, swap_barrier, share, t
         (60 * _KJ, 55 * _KJ, 3 * _KJ, 43 * _KJ, exact("0.9"), _ROOM),
         (60 * _KJ, 70 * _KJ, -2 * _KJ, 43 * _KJ, exact("0.1"), 330 * _K),
     ],
-    within=exact("0.05"),
+    within=exact("0.02"),
     when=_swap_fast,
 )
 def curtin_hammett_ratio(
@@ -291,7 +293,10 @@ def curtin_hammett_ratio(
     The tops are measured from one zero: the top for P is `first_barrier` above F, and the top for
     Q is `difference + second_barrier` above F. It does not depend on `share`, the amount of each
     form at the start, nor on the swap, if each form swaps out at least 100 times as fast as it
-    reacts. The steps of the raw run are the life of the fastest rate.
+    reacts. At that edge it is 1% off (the largest of eight cases), so `within` is 2%. The steps of
+    the raw run are the life of the fastest rate, and the answer is the same to 1e-12 when they
+    are halved or quartered. The run is refused above 20,000 steps, so forms more than about
+    8 kJ/mol apart at the edge are not checked: the formula is not claimed there.
     """
     return ratio_from_gap(first_barrier - difference - second_barrier, temperature)
 
