@@ -7,6 +7,7 @@ from contextlib import nullcontext
 from pathlib import Path
 
 from chemlean.checker import SUFFIX, Result, run
+from chemlean.evidence import Sorry
 from chemlean.library import check_once, forget
 from chemlean.questions import REJECTED
 from chemlean.records import Record, frozen, take_written
@@ -62,7 +63,7 @@ def _check(options: argparse.Namespace) -> int:
             refused = result.unproved if options.no_sorry and not problems else []
             for gap in refused:
                 message = f"{gap.claim} is not finished, still to show: {gap.why}"
-                print(f"{gap.file}:{gap.line}: error: {message}", file=sys.stderr)
+                print(f"{_place(gap, file)}: error: {message}", file=sys.stderr)
             if not problems and not refused:
                 laws = f"{len(result.laws)} laws, " if result.laws else ""
                 n = len(result.reductions)
@@ -79,7 +80,7 @@ def _check(options: argparse.Namespace) -> int:
                     for evidence in result.evidence:
                         print(f"  {evidence}")
                 if options.sorries:
-                    for line in _missing(result):
+                    for line in _missing(result, file):
                         print(f"  {line}")
                 if options.records:
                     for record in result.records:
@@ -93,11 +94,16 @@ def _check(options: argparse.Namespace) -> int:
     return int(failed)
 
 
-def _missing(result: Result) -> list[str]:
+def _place(gap: Sorry, file: Path) -> str:
+    """Where a step is missing. The file being checked is named as it was given."""
+    return f"{file if Path(gap.file) == file.resolve() else gap.file}:{gap.line}"
+
+
+def _missing(result: Result, file: Path) -> list[str]:
     """Each step that is still missing, and the other claims that can only be as good as it."""
     lines = []
     for gap in result.unproved:
-        lines += [f"{gap.file}:{gap.line}: {gap.claim}", f"  to show: {gap.why}"]
+        lines += [f"{_place(gap, file)}: {gap.claim}", f"  to show: {gap.why}"]
         waiting = [e.claim for e in result.evidence if gap in e.sorry and e.claim != gap.claim]
         if waiting:
             lines.append(f"  waiting for it: {', '.join(waiting)}")

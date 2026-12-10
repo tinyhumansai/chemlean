@@ -62,7 +62,7 @@ class Result:
 
     @property
     def unproved(self) -> list[Sorry]:
-        """Every step that is missing here, or in a theorem from elsewhere that a claim here uses."""
+        """Every step missing here, or in a theorem from elsewhere that a claim here uses."""
         relied = (gap for evidence in self.evidence for gap in evidence.sorry)
         return sorted({*self.left_out, *relied}, key=lambda gap: (gap.file, gap.line, gap.why))
 

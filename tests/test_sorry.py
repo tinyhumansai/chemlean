@@ -161,14 +161,15 @@ def test_the_command_does_not_call_it_ok(plan: Path, capsys: pytest.CaptureFixtu
 
 
 def test_the_command_lists_what_is_left_and_what_waits_for_it(
-    plan: Path, capsys: pytest.CaptureFixture[str]
+    plan: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    assert main(["--sorries", str(plan)]) == 0
+    monkeypatch.chdir(plan.parent)
+    assert main(["--sorries", plan.name]) == 0
     assert capsys.readouterr().out.splitlines()[1:] == [
-        f"  {plan}:7: theorem 'every_escape_is_found'",
+        f"  {plan.name}:7: theorem 'every_escape_is_found'",
         "    to show: the digits kept have to grow with the steps",
         "    waiting for it: theorem 'every_fate_is_found'",
-        f"  {plan}:12: theorem 'staying_together_can_be_proved'",
+        f"  {plan.name}:12: theorem 'staying_together_can_be_proved'",
         "    to show: only known for two equal masses",
         "    waiting for it: theorem 'every_fate_is_found'",
     ]
