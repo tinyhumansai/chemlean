@@ -413,15 +413,11 @@ def stokes_and_einstein_are_too_slow_for_a_small_radical():
     """For hydroxyl, drag on a ball gives about half of the measured spread.
 
     The size is 48% (the middles of the bounds). The bounds can only say that it is less.
-    With it the meeting rate is 7.4e9, below the measured loss of hydroxyl, 1.1e10.
+    With it the meeting rate is 7.4e9, against the measured loss of hydroxyl, 1.1e10; the bounds
+    do not separate the two, so that is not claimed.
     """
     spread = stokes_einstein(_r_oh, _room, _water)
-    both = (spread, spread, _r_oh, _r_oh)
-    return (
-        spread < _d_oh
-        and _k_oh_oh > meeting_rate(*both)
-        and exact("0.4") < _simulation.middle(spread / _d_oh) < exact("0.55")
-    )
+    return spread < _d_oh and exact("0.4") < _simulation.middle(spread / _d_oh) < exact("0.55")
 
 
 def _near(x):
