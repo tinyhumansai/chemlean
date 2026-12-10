@@ -18,6 +18,7 @@ _conjugation = use("conjugation")
 _constants = use("constants")
 _thermodynamics = use("thermodynamics")
 _barriers = use("barriers")
+_simulation = use("simulation")
 
 _R = _constants.gas_constant
 
@@ -512,7 +513,11 @@ def turnover(enthalpy, entropy, heat_capacity):
     Only the middle of each number is used, so no bound is carried through the halving. Ask again
     with the enthalpy at either end of its bound to see how far the answer can move.
     """
-    h, s, c = middle(enthalpy), middle(entropy), middle(heat_capacity)
+    h, s, c = (
+        _simulation.middle(enthalpy),
+        _simulation.middle(entropy),
+        _simulation.middle(heat_capacity),
+    )
     return _find(lambda t: gibbs_change_at(t, h, s, c) > quantity("0 J/mol"))
 
 
@@ -545,7 +550,7 @@ def standard_constant(temperature):
 
 def turnover_from_rates():
     """The temperature at which the measured rates give K = 1 at 1 bar."""
-    return _find(lambda t: middle(standard_constant(t)) < 1)
+    return _find(lambda t: _simulation.middle(standard_constant(t)) < 1)
 
 
 @theorem
@@ -559,8 +564,8 @@ def the_addition_gives_off_about_165_kilojoules_and_loses_187_of_entropy():
     heat, entropy = addition_enthalpy(), addition_entropy()
     return (
         agrees(heat, quantity("-169.5 kJ/mol"))
-        and abs(middle(heat) + quantity("165.5 kJ/mol")) < quantity("0.1 kJ/mol")
-        and abs(middle(entropy) + quantity("187.5 J/mol/K")) < quantity("0.1 J/mol/K")
+        and abs(_simulation.middle(heat) + quantity("165.5 kJ/mol")) < quantity("0.1 kJ/mol")
+        and abs(_simulation.middle(entropy) + quantity("187.5 J/mol/K")) < quantity("0.1 J/mol/K")
         and agrees(entropy, quantity("-44.8 cal/mol/K"), within=quantity("2 J/mol/K"))
     )
 
@@ -586,7 +591,7 @@ def the_turnover_from_heats_and_entropies_meets_the_one_from_two_measured_rates(
     """
     heat, entropy = addition_enthalpy(), addition_entropy()
     one = quantity("1 J/mol")
-    least, most = (middle(heat) + sign * heat.error * one for sign in (-1, 1))
+    least, most = (_simulation.middle(heat) + sign * heat.error * one for sign in (-1, 1))
     low, high = (turnover(h, entropy, _cooling) for h in (least, most))
     meant, flat = turnover(heat, entropy, _cooling), turnover(heat, entropy, 0 * _cooling)
     seen = turnover_from_rates()
