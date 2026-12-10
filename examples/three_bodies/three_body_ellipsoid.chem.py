@@ -619,9 +619,11 @@ class _Run:
         4. A pull that is off by g gives an error of sqrt(m1 m2 (m1 + m2)) g in the mass norm. This
            gives `pull_gap`.
         5. The pull of a pair changes by at most 2 / r^3 for each unit of the arrow. So for a body i
-           it changes by at most the sum over the others of 2 m_j (|u_i| + |u_j|) / r^3. Weigh the
-           rows of that matrix by the masses. Then it is at most the largest sum, over two pairs
-           that share a body, of 2 (m1 + m2) / r^3. This gives `stiff`.
+           it changes by at most the sum over the others of 2 m_j (|u_i| + |u_j|) / r^3. Put
+           w = sqrt(m) |u|. Then this is a symmetric matrix, with 2 m_j / r^3 summed over j on the
+           diagonal, and 2 sqrt(m_i m_j) / r^3 elsewhere. Its size is at most its largest sum along
+           a row i, with each part times sqrt(m_i / m_j). That is the sum of 2 (m_i + m_j) / r^3
+           over two pairs that share body i. This gives `stiff`.
         6. The second derivative of a / |a|^3 is at most 6 / r^4 in size. So what the linear part
            leaves out is at most 3 |u|^2 / r^4 for a pair, with |u|^2 up to `light` times the square
            of the mass norm. This gives `bend`.
@@ -954,11 +956,15 @@ def fate(bodies, strength, steps=2000, bits=160, most_bits=4096):
     It starts over with half as many bits again when the bounds grow too wide. `bits` is where it
     begins, and a good guess saves time but never changes what is true.
 
-    **Why it ends.** In each step, every distance stays above a share of what it was. So in `steps`
-    steps no two bodies can meet, and some number of bits is enough: all that is added to the error
-    falls towards 0 as the bits grow, at any closeness. That number can be large, so a run that
-    needs over `most_bits` is left undecided. Both limits can be `None`. It then goes on until it
-    finds a fate, which may be never.
+    **Why it ends.** Each try has at most `steps` steps, and each step at most 40 tries of its own.
+    The bits grow until one gets through, or until `most_bits`, and then it is left undecided.
+
+    **Why more bits help.** A step of length h is taken only if 2 h^2 (m1 + m2) / r^3 < 12 for every
+    distance r in it. And each step is at least 2^-26 of the one before. So after n steps no
+    distance has been below a bound that does not depend on the bits. What each step adds to the
+    error falls towards 0 as the bits grow, as all that is cut is cut to a share of them. So some
+    number of bits is enough for `steps` steps, however close the bodies come. It can be large.
+    Both limits can be `None`. Then it goes on until it finds a fate, which may be never.
     """
     _check(bodies, strength, steps)
     still = 0 * _beat(bodies, strength)
