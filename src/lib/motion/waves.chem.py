@@ -309,9 +309,9 @@ def sound_in_dry_air_at_freezing_is_a_twentieth_of_a_percent_below_a_measurement
     """Smith and Harlow (1963), as cited in Wikipedia, Speed of sound: 331.45 +- 0.01 m/s.
 
     The formula with 7/5 gives 331.315, which is 0.135 m/s (0.04%) low. That is about 13 times the
-    measurement's error, and 3.7 times the bound that the molar mass of air puts on the formula
-    (0.036 m/s). So `agrees` is false, and the test checks that: the formula is not exact for real
-    air. The rounded ratio 7/5 and the ideal gas both play a part. The test allows 0.2 m/s,
+    measurement's error. It is also 3.7 times the bounds of the measurement and of the molar mass
+    of air added up (0.036 m/s). So `agrees` is false, and the test checks that: the formula is
+    not exact for real air. The rounded ratio 7/5 and the ideal gas both play a part. The test allows 0.2 m/s,
     which is the gap and a little more."""
     measured_speed = measured("331.45(1) m/s", "Smith and Harlow 1963, via Wikipedia")
     formula = sound_speed(exact("7/5"), _air_mass, _zero)
@@ -519,10 +519,11 @@ def a_wrong_water_speed_fails_both_limits():
 
 @theorem
 def a_tsunami_crosses_a_four_kilometre_ocean_at_jet_speed():
-    """The wave is shallow in this depth: about 198 m/s, which is 713 km/h.
+    """The wave is shallow in this depth: about 198 m/s, which is about 710 km/h.
 
-    Both come from the formula, sqrt(g depth) = 198.1 m/s, and not from a measured tsunami, so
-    this checks the arithmetic and the range, and not nature."""
+    Both come from formulas, and not from a measured tsunami: sqrt(g depth) is 198.1 m/s and the
+    full formula 197.5 m/s (711 km/h). So this checks the arithmetic and the range, and not
+    nature."""
     speed = water_wave_speed(quantity("200 km"), quantity("4 km"), _g)
     return abs(speed - quantity("198 m/s")) < quantity("1 m/s")
 
