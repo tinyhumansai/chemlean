@@ -157,6 +157,12 @@ It needs CI to have passed on the last commit of `main`. It raises the version, 
 `.github/workflows/release.yml` runs on the tag: it checks, builds, publishes to PyPI, and creates
 a GitHub release. The publish step waits for approval. A version can never be replaced on PyPI.
 
+If "Cut a release" stops half way, run it again with the same bump. The commit it pushes gets no CI
+of its own, so a run that finds its own version commit last on `main` does not bump again: it asks
+for CI on the commit before it, then makes the tag and starts the Release workflow, whichever of the
+two is missing. It never moves a tag or starts a second Release run on one tag. The logic is in
+`.github/scripts/cut_release.py`, with its tests in `tests/test_cut_release.py`.
+
 If the release fails after the tag is made, fix the cause and cut a new patch. If the cause was not
 in the code, run the failed jobs again instead.
 

@@ -1,7 +1,8 @@
 name: Cut a release
 
 # Raises the version, commits that to `main`, tags it, and starts the Release workflow on the tag.
-# That one checks, builds, publishes to PyPI, and creates the GitHub release.
+# That one checks, builds, publishes to PyPI, and creates the GitHub release. If a run stops half
+# way, run this again: .github/scripts/cut_release.py does only what is missing.
 on:
   workflow_dispatch:
     inputs:
@@ -34,40 +35,16 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: main
+          # The commit before the last one tells whether the last one is a version commit
+          # that an earlier run left behind.
+          fetch-depth: 2
 
       - name: Install uv
         run: pipx install uv
 
-      # A tag is hard to take back, so nothing is tagged before its checks have passed.
-      - name: Check that CI passed on main
-        run: |
-          commit="$(git rev-parse HEAD)"
-          passed="$(gh run list --workflow ci.yml --commit "$commit" --status success --json databaseId --jq length)"
-          if [ "$passed" = 0 ]; then
-            echo "CI has not passed on $commit, the last commit of main. Wait for it or fix it, then try again." >&2
-            exit 1
-          fi
-
-      - name: Raise the version, and tag it
-        id: cut
+      # A tag is hard to take back, so nothing is tagged before its checks have passed. A run that
+      # stopped after pushing is picked up where it stopped, and nothing is bumped or tagged twice.
+      - name: Raise the version, tag it, and start the release
         env:
           BUMP: ${{ inputs.bump }}
-        run: |
-          uv version --bump "$BUMP" --no-sync
-          version="$(uv version --short)"
-          tag="v$version"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Set the version to $version" -- pyproject.toml uv.lock
-          git tag -a "$tag" -m "Chemlean $version"
-          # Both or neither. It fails if main has moved on since the checks above.
-          git push --atomic origin HEAD:refs/heads/main "refs/tags/$tag"
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
-
-      # GitHub starts no workflow for a tag that a workflow pushed, so this has to ask for it.
-      - name: Start the release
-        env:
-          TAG: ${{ steps.cut.outputs.tag }}
-        run: |
-          gh workflow run release.yml --ref "$TAG"
-          echo "Cut $TAG. The [Release workflow]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/workflows/release.yml) waits for approval before it publishes." >> "$GITHUB_STEP_SUMMARY"
+        run: python3 .github/scripts/cut_release.py
