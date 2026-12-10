@@ -100,8 +100,12 @@ def keesom_c6(p1, p2, temperature):
 
 def _turn_in_every_direction(p1, p2, temperature, r):
     """Average the energy of two dipoles over all their directions, each weighted by its
-    Boltzmann factor. Directions: 8 slices of equal area for each polar angle, and 8 turns."""
-    n = 8
+    Boltzmann factor. Directions: 24 slices of equal area for each polar angle, and 24 turns.
+
+    With 8 of each the average at the edge of the range moved by 1.2% when the count was doubled,
+    and with 24 it moves by 0.1% when doubled again (to 48), so 24 is used. The bounds of the
+    quantities do not cover the grid."""
+    n = 24
     coupling = _k * p1 * p2 / r**3
     turns = [cos(2 * pi * j / n) for j in range(n)]
     top, bottom = quantity("0 J"), exact(0)
@@ -129,8 +133,9 @@ def _warm(p1, p2, temperature, r):
     tried=[
         (2 * _debye, 2 * _debye, quantity("300 K"), quantity("0.8 nm")),
         (_debye, 3 * _debye, quantity("150 K"), quantity("1 nm")),
+        (2 * _debye, 2 * _debye, quantity("300 K"), quantity("0.8 nm") * exact("1.0001")),
     ],
-    within=exact("0.025"),
+    within=exact("0.01"),
 )
 def keesom(p1, p2, temperature, r):
     """Dipoles that turn freely with the heat attract with energy -2 (k p1 p2)^2 / 3 kT r^6.
