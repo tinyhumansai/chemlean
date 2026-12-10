@@ -351,11 +351,11 @@ def _swaying_three(atoms):
 
 def _three_loose(atoms):
     """For each two of the three atoms, the product of their polarizability volumes is at most
-    1/1600 of the sixth power of their distance, as it is for argon atoms in contact."""
+    1/1000 of the sixth power of their distance, as it is for argon atoms in contact."""
     gaps = []
     for i, j in ((0, 1), (0, 2), (1, 2)):
         away = _apart(atoms[i][2], atoms[j][2])
-        gaps.append(1600 * atoms[i][0] * atoms[j][0] <= _dot(away, away) ** 3)
+        gaps.append(1000 * atoms[i][0] * atoms[j][0] <= _dot(away, away) ** 3)
     return all(gaps)
 
 
