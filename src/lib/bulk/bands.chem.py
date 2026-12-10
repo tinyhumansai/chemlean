@@ -7,8 +7,10 @@ and counting electrons against the states of the bands tells metals from insulat
 bands of silicon with heat gives the carriers of a diode.
 
 Approximate: only the nearest atom is reached, and bands are parabolic near their edges. The
-carriers of silicon follow from fitted effective masses and come out 15% below what was measured,
-for a gap that is 10 meV off changes them by a fifth.
+carriers of silicon come out 16% below what was measured. The cause is the hole mass of the
+Ioffe archive, 0.81, which gives 1.8e19 states per cubic centimetre where Green (1990) found 3.1e19
+at 300 K; with his number the carriers come out within 2% of his own value. A gap that is 10 meV
+off would change them by a fifth, so the gap is not the cause: the fit has it right to 5 meV.
 """
 
 from chemlean import *
@@ -22,6 +24,7 @@ _schrodinger, _calculus = use("schrodinger"), use("calculus")
 _electron = use("particles").electron
 _eV, _room = quantity("1 eV"), quantity("300 K")
 _PV = "PVEducation, Intrinsic Carrier Concentration, https://www.pveducation.org"
+_GREEN = "Green, J. Appl. Phys. 67, 2944 (1990), abstract, https://doi.org/10.1063/1.345414"
 
 
 def bloch_wave(order, cells):
@@ -85,7 +88,7 @@ def _near_the_bottom(energy, wave_number, spacing, on_site, hop):
 
 @law(when=_near_the_bottom)
 def effective_mass(energy, wave_number, spacing, on_site, hop):
-    """Near the bottom of a band an electron has the energy of a free particle, h² k² / 2 m*, with
+    """Near the bottom of a band an electron has the energy of a free particle, ħ² k² / 2 m*, with
     a mass that the band sets. A tighter hop makes it lighter.
 
     Approximate: within 1%, which is the size of the next term of the cosine.
@@ -437,24 +440,36 @@ def odd_cells_conduct_and_even_cells_insulate():
 @theorem
 def silicon_has_about_ten_billion_carriers_per_cubic_centimetre():
     """Altermatt et al. (2003) measured 9.65e9 at 300 K, as printed by PVEducation, and the Ioffe
-    archive gives 1e10. Masses 0.98 and 0.19 for six valleys, and 0.81 for holes, are its too; its
-    1.18 for counting states does not follow from them, and 1.08 does. With the filling level
-    mid-gap, `solids` gives the same filling of the lowest band states.
+    archive gives 1e10. The masses of the archive, 0.98 and 0.19 for six valleys and 0.81 for
+    holes, give 8.1e9. Its 1.18 for counting states does include the six valleys, as 6^(2/3) times
+    0.36 (which it also lists, per valley); but 0.36 does not follow from 0.98 and 0.19, which give
+    0.33 per valley and 1.08 in all. This program uses 1.08.
 
-    Approximate: the model is 15% low.
+    Approximate: the model is 13% to 18% low. Green (1990) has 3.1e19 holes' states at 300 K and
+    1.08e10 carriers. With his states for holes and ours for electrons, the carriers are within 5%
+    of his value and 10% above Altermatt's later one, which was found anew "in view of band-gap
+    narrowing". The hole mass 0.81 is therefore the cause: it is the number that is too small
+    for 300 K, and the archive does not say at what temperature it holds.
     """
     found, model, gap = (
         measured("9.65(12)e9 cm^-3", _PV),
         _silicon_density(_room),
         silicon_gap(_room),
     )
+    green_states = measured("3.1(1)e19 cm^-3", _GREEN)
+    green_carriers = measured("1.08(1)e10 cm^-3", _GREEN)
     nc, nv = _silicon_states(_room)
+    with_green = intrinsic_density(_room, gap, nc, green_states)
     return (
         abs(gap - quantity("1.12 eV")) < quantity("0.01 eV")
-        and abs(model / found - 1) < exact("0.2")
+        and exact("0.13") < 1 - model / found < exact("0.18")
         and abs(2 * model / found - 1) > exact("0.2")
         and abs(valley_mass(6, _ml, _mt) - exact("1.08")) < exact("0.01")
+        and abs(valley_mass(6, exact("0.36") ** 3, exact("1")) ** 3 - exact("1.18") ** 3) < 1
         and abs(3 / (1 / _ml + 2 / _mt) - exact("0.26")) < exact("0.005")
+        and nv < green_states / exact("1.5")
+        and abs(with_green / green_carriers - 1) < exact("0.05")
+        and exact("0.05") < with_green / found - 1 < exact("0.15")
         and abs(model / (sqrt(nc * nv) * _solids.carriers(gap, _room)) - 1) < exact("1e-8")
     )
 
@@ -465,7 +480,7 @@ def carriers_rise_with_temperature_as_fitted_to_measurements_from_250_to_340_kel
     5.29e19 (T/300)^2.54 e^(-6726/T) cm^-3, as printed by PVEducation. The 1% uncertainty of the
     prefactor is my reading of 'within experimental error', not theirs.
 
-    Approximate: the steepness is 7% off, and the size 18% low at 340 K.
+    Approximate: the steepness is 7% off, and the size 12% to 18% low (the hole mass again).
     """
 
     def shape(t):
@@ -474,8 +489,9 @@ def carriers_rise_with_temperature_as_fitted_to_measurements_from_250_to_340_kel
     cold, hot = quantity("250 K"), quantity("340 K")
     scale = measured("5.29(5)e19 cm^-3", _PV)
     steepness = _silicon_density(hot) / _silicon_density(cold) * shape(cold) / shape(hot)
-    return abs(steepness - 1) < exact("0.1") and all(
-        abs(_silicon_density(t) / (scale * shape(t)) - 1) < exact("0.25") for t in (cold, hot)
+    return abs(steepness - 1) < exact("0.08") and all(
+        exact("0.11") < 1 - _silicon_density(t) / (scale * shape(t)) < exact("0.2")
+        for t in (cold, hot)
     )
 
 
@@ -543,7 +559,9 @@ def a_silicon_diode_loses_about_2_millivolts_per_kelvin_at_a_steady_current():
     """Wikipedia, Diode: 'typically -2 mV/°C for silicon diodes'. The saturation current is taken
     to follow n_i², which leaves out how mobility and lifetime change.
 
-    Approximate: within 0.3 mV/K, for 0.6 V to 0.7 V at 300 K.
+    Approximate: -2.26 mV/K at 0.6 V and -1.93 mV/K at 0.7 V at 300 K, so within 0.3 mV/K of the
+    round number that Wikipedia gives ("typically"). The model's own spread over that range
+    is the reason for 0.3.
     """
     current = quantity("1 mA")
 
