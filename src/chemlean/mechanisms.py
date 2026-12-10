@@ -659,6 +659,7 @@ def _moved_on(part: Part, shift: int) -> Part:
             )
             for way in part.ways
         ),
+        part.too_many,
     )
 
 

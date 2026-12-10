@@ -159,7 +159,7 @@ def test_a_side_that_the_other_drawing_cannot_state_is_refused_with_the_reason(t
     """One end gives E-pent-2-ene. The other gives pent-2-ene, and nothing says which."""
     proton, carbon = site(H, charge=1), site(C, charge=-1)
     join = mechanism((proton, carbon), arrow(carbon, carbon - proton))
-    with pytest.raises(ChemError, match="side of a double bond.*draw C5H9.* without its marks"):
+    with pytest.raises(ChemError, match=r"side of a double bond.*draw C5H9.* without its marks"):
         join(PROTON, read_smiles(text))
     plain = read_smiles("CC=C[CH-]C")
     assert _made(join, PROTON, plain) == [read_smiles("CC=CCC")]
@@ -201,7 +201,7 @@ def test_a_sheet_with_too_many_drawings_is_refused_only_where_a_site_lands() -> 
     proton, any_carbon = site(H, charge=1), site(C)
     far = site(C)
     add = mechanism((proton, any_carbon - double - far), arrow(any_carbon - far, far - proton))
-    with pytest.raises(ChemError, match="over 4000 ways.*site 2, C"):
+    with pytest.raises(ChemError, match=r"over 4000 ways.*site 2, C"):
         add(PROTON, read_smiles(sheet))
 
 
