@@ -458,13 +458,15 @@ def the_search_agrees_that_a_long_ripple_loses_area_and_a_short_one_gains_it():
 
 
 @theorem
-def a_drop_of_water_ten_nanometres_across_has_about_ten_percent_more_vapour():
+def a_water_drop_of_radius_10_nm_has_about_ten_percent_more_vapour():
     ratio = drop_vapour_ratio(water_tension_20, _water_volume, quantity("10 nm"), _cold)
     return (
-        kelvin(ratio, water_tension_20, _water_volume, _cold, quantity("10 nm"))
+        kelvin(ratio, water_tension_20, _water_volume, _cold, quantity("10 nm"), quantity("10 nm"))
         and exact("1.09") < ratio < exact("1.13")
         and drop_vapour_ratio(water_tension_20, _water_volume, quantity("100 nm"), _cold) < ratio
-        and not kelvin.applies(ratio, water_tension_20, _water_volume, _cold, quantity("3 nm"))
+        and not kelvin.applies(
+            ratio, water_tension_20, _water_volume, _cold, quantity("3 nm"), quantity("3 nm")
+        )
     )
 
 
