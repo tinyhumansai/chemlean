@@ -61,6 +61,8 @@ def about_one_electron_in_170_crosses_above_an_atom():
     return 55 < expected < 62 and abs(crossed - expected) < 4 * sqrt(expected)
 
 
-print(f"{crossed} of 10000 electrons crossed the gap above an atom")
-print("surface:", "".join("o" if bump else "_" for bump in surface))
-print("current:", " ".join(f"{float((c / scan[0]).value):.0f}" for c in scan))
+@main
+def scan_a_surface():
+    print(f"{crossed} of 10000 electrons crossed the gap above an atom")
+    print("surface:", "".join("o" if bump else "_" for bump in surface))
+    print("current:", " ".join(f"{float((c / scan[0]).value):.0f}" for c in scan))

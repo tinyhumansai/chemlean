@@ -71,8 +71,10 @@ def height_turns_into_speed():
     )
 
 
-for start, (period, speed) in found.items():
-    print(
-        f"let go at {float(start):.2f} rad: {float(period.value):.4f} s per swing, "
-        f"{float(speed.value):.3f} m/s at the bottom"
-    )
+@main
+def let_the_pendulum_go():
+    for start, (period, speed) in found.items():
+        print(
+            f"let go at {float(start):.2f} rad: {float(period.value):.4f} s per swing, "
+            f"{float(speed.value):.3f} m/s at the bottom"
+        )

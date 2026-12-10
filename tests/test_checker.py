@@ -3,7 +3,7 @@ from textwrap import dedent
 
 import pytest
 
-from chemlean.checker import check
+from chemlean.checker import check, check_file, run
 from chemlean.cli import main
 
 EXAMPLES = Path(__file__).parent.parent / "examples"
@@ -174,3 +174,79 @@ def test_the_documented_unit_test_reports_what_the_docs_say(
     monkeypatch.chdir(tmp_path)
     assert main(["water.chem.py"]) == 1
     assert capsys.readouterr().err == expected
+
+
+PRINTS = "@main\ndef start():\n    print('started')\n"
+
+
+def test_main_starts_last_wherever_it_is_written(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    program = tmp_path / "a.chem.py"
+    program.write_text(HEADER + "@main\ndef start():\n    print(x)\n\nprint('loading')\nx = 42\n")
+    assert main([str(program)]) == 0
+    assert capsys.readouterr().out == f"loading\n42\n{program}: ok (0 theorems)\n"
+
+
+def test_main_does_not_start_if_any_claim_is_false(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    program = tmp_path / "a.chem.py"
+    program.write_text(HEADER + PRINTS + "assert 1 == 2\n")
+    assert main([str(program)]) == 1
+    shown = capsys.readouterr()
+    assert shown.out == ""
+    assert shown.err == f"{program}:5: error: this is false: 1 == 2\n"
+
+
+def test_main_starts_only_in_the_program_that_is_run(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Whether another program used it first makes no difference."""
+    (tmp_path / "b.chem.py").write_text(HEADER + PRINTS)
+    (tmp_path / "a.chem.py").write_text(HEADER + "b = use('b')\n")
+    assert main([str(tmp_path / "a.chem.py")]) == 0
+    assert "started" not in capsys.readouterr().out
+    assert main([str(tmp_path)]) == 0
+    assert capsys.readouterr().out.count("started") == 1
+
+
+def test_an_error_in_main_is_reported_at_its_line_and_stays_there(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Another program that uses this one does not start it, so it is not affected."""
+    body = "@main\ndef start():\n    reaction(hydrogen >> water)\n"
+    (tmp_path / "a.chem.py").write_text(HEADER + body)
+    (tmp_path / "b.chem.py").write_text(HEADER + "use('a')\n")
+    assert main([str(tmp_path)]) == 1
+    shown = capsys.readouterr()
+    assert f"{tmp_path / 'a.chem.py'}:4: error: not balanced: H2 -> H2O" in shown.err
+    assert "a.chem.py: ok" not in shown.out
+    assert "b.chem.py: ok" in shown.out
+
+
+def test_a_program_has_one_main_that_is_easy_to_find() -> None:
+    message = "a program has only one @main, and it is not inside anything else"
+    assert problems(PRINTS + PRINTS) == [(6, message)]
+    assert problems("if True:\n    @main\n    def start():\n        pass") == [(4, message)]
+
+
+def test_main_takes_no_arguments() -> None:
+    [(_, message)] = problems("@main\ndef start(steps):\n    pass")
+    assert message == "'start' is where the program starts, so it takes no arguments"
+
+
+def test_claims_do_not_hide_in_main() -> None:
+    assert problems("@main\ndef start():\n    for n in (1, 2):\n        assert n == 1") == [
+        (5, "move this assert out of @main, which is skipped when another program uses this")
+    ]
+
+
+@pytest.mark.parametrize("path", sorted(EXAMPLES.rglob("*.chem.py")), ids=lambda path: path.name)
+def test_each_example_starts_from_its_main(path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """Nothing is shown before it starts, so its `@main` is the one place to look."""
+    result = check_file(path)
+    assert result.main is not None
+    assert capsys.readouterr().out == ""
+    assert run(result) == []
+    assert capsys.readouterr().out

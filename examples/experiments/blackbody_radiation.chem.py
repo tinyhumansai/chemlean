@@ -79,11 +79,13 @@ def the_whole_surface_gives_the_power_of_the_sun():
     return stars.star_is_a_blackbody(whole * 4 * pi * sun.radius**2, sun.radius, sun.temperature)
 
 
-for name, temperature in (
-    ("a person", quantity("306 K")),
-    ("glowing iron", quantity("1200 K")),
-    ("the Sun", sun.temperature),
-):
-    peak = statistical.peak_wavelength(temperature)
-    print(f"{name} glows most at {float(peak.value * 10**9):.0f} nm")
-print(f"{float(share_seen.value):.0%} of sunlight is visible")
+@main
+def heat_things_until_they_glow():
+    for name, temperature in (
+        ("a person", quantity("306 K")),
+        ("glowing iron", quantity("1200 K")),
+        ("the Sun", sun.temperature),
+    ):
+        peak = statistical.peak_wavelength(temperature)
+        print(f"{name} glows most at {float(peak.value * 10**9):.0f} nm")
+    print(f"{float(share_seen.value):.0%} of sunlight is visible")
