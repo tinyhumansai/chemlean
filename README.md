@@ -329,9 +329,8 @@ counted = bond_angle(N, (H, H, H))  # 109.5 degrees
 assert abs(counted / simulated - 1) < exact("0.06")
 ```
 
-Water then swings in three ways, and these are the colors of infrared light that it takes in. The
-program is told nothing about them. It moves each nucleus a little, and asks the electrons how the
-energy rises:
+Water then swings in three ways, the colors of infrared light that it takes in. The program moves
+each nucleus a little, and asks the electrons how the energy rises:
 
 ```python
 from chemlean import *
@@ -346,10 +345,8 @@ heavy = vibrations.swings((O, 16), ((H, 2), (H, 2)))
 assert abs(heavy[0] / light[0] - exact("0.739")) < exact("0.01")
 ```
 
-That compares two swings with each other. Each one alone comes out 8 to 32% too fast, because the
-electrons only feel each other's average here too. Let them dodge, and water is within 6%, and
-[molecules of two atoms](https://github.com/tinyhumansai/chemlean/blob/main/src/lib/chemistry/moving_nuclei.chem.py)
-within 4%.
+That compares two swings. Each one alone is 8 to 32% too fast, because the electrons only feel each
+other's average here too. Let them dodge, and water is within 6%.
 
 ### Stars and black holes
 

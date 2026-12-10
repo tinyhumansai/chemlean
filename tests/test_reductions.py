@@ -410,7 +410,7 @@ def test_swings_need_isotopes_a_shape_and_known_orbitals() -> None:
         swings((O, 16), ((H, 1),))
     with pytest.raises(ChemError, match="9 electrons cannot leave 0 unpaired"):
         swings(*water_, charge=1)
-    with pytest.raises(ChemError, match="the molecule is water"):
+    with pytest.raises(ChemError, match="The molecule is water"):
         use("molecule_vibrations").turning_time((C, 12), ((O, 16), (O, 16)), 1)
 
 
@@ -421,8 +421,14 @@ def test_a_molecule_on_a_ridge_is_no_resting_one() -> None:
     motions = [(exact(k), [exact(0)] * 9) for k in (0, 0, 0, 0, 0, 0, -3, 5, 7)]
     with pytest.raises(ChemError, match="rest on a ridge"):
         inner(motions, places)
-    straight = [(0, 0, 0), (0, 0, 2), (0, 0, -2)]
-    assert [k for k, _ in inner([(abs(k), way) for k, way in motions], straight)] == [0, 3, 5, 7]
+
+
+def test_a_straight_molecule_has_one_swing_more() -> None:
+    """Turning around its own line moves no nucleus, so only five motions are no swings."""
+    inner = use("molecule_vibrations").motions.__globals__["_inner"]
+    motions = [(exact(k), [exact(0)] * 9) for k in (0, 0, 0, 0, 0, 2, 3, 5, 7)]
+    for third, left in (((0, 0, -2), [2, 3, 5, 7]), ((2, 0, 0), [3, 5, 7])):
+        assert [k for k, _ in inner(motions, [(0, 0, 0), (0, 0, 2), third])] == left
 
 
 def test_swapping_the_hydrogens_changes_no_swing() -> None:
