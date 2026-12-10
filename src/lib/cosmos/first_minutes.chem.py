@@ -291,7 +291,7 @@ def helium_share(families, ratio):
     balance), and neutrons are captured over the next minute as it builds up. Full networks have
     most neutrons captured at 70 to 75 keV, when the share is 0.235 to 0.246 here, and so
     bracket the helium that is seen. The rule is not tuned to that: it is the one in the review.
-    Coulomb, radiative and warming-neutrino corrections are left out, and are about 1% in all.
+    Coulomb, radiative and warming-neutrino corrections are left out. Published sizes are about 1% in all (not checked here).
     """
     return 2 * neutron_share(bottleneck_temperature(ratio), families)
 
