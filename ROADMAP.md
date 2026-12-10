@@ -21,6 +21,10 @@
 - simulations over time that use reaction rates
 - more experiments, each named on the map first
 
+Where these go next is argued from the literature in
+[`docs/research/conclusions.md`](docs/research/conclusions.md), which proposes an order and
+lists the decisions each step needs. Its recommendations are proposals, not commitments.
+
 ## Out of scope for now
 
 - proving statements for all reactions or all step counts, which needs a proof kernel
