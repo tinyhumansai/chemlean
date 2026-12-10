@@ -450,7 +450,8 @@ def a_loop_with_the_moment_of_the_earth_has_a_field_in_the_range_of_the_surface(
     The 25 to 65 uT is NOAA's rough range of the field over the surface, which has more than the
     dipole in it, and the dipole's B0 is fitted to measurements. So the match is loose by
     construction. What it rules out is a moment twice or half the real one, which would leave
-    the range at the poles or at the equator. The ratio of two to one is held by `maxwell` above.
+    the range at the poles or at the equator. The ratio of two to one is held by `maxwell` below, and here to half a per cent, as a loop
+    of 100 km radius is not a point (it is off by 0.07%).
     """
     pole, equator = _earth_as_a_loop(quantity("100 km"))
     return (
@@ -458,7 +459,7 @@ def a_loop_with_the_moment_of_the_earth_has_a_field_in_the_range_of_the_surface(
         and equator > _weakest
         and 2 * pole > _strongest
         and equator / 2 < _weakest
-        and abs(pole / equator - 2) < exact("0.001")
+        and abs(pole / equator - 2) < exact("0.005")
     )
 
 
