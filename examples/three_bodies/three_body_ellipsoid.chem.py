@@ -1199,6 +1199,94 @@ def an_error_grows_no_faster_than_said():
     return True
 
 
+def _norm(masses, changes):
+    """The square of the mass norm, for changes of the arrows from the first body to the others."""
+    squares = (sum(x * x for x in change) for change in _three(changes))
+    both = (masses[i] * masses[j] for i, j in _PAIRS)
+    return sum(m * s for m, s in zip(both, squares, strict=True)) / sum(masses)
+
+
+def _speeding(masses, arrows):
+    """How fast the two arrows speed up, straight from Newton's law."""
+    pulls = []
+    for arrow in _three(arrows):
+        square = sum(x * x for x in arrow)
+        pulls.append([x / (square * sqrt(square)) for x in arrow])
+    m0, m1, m2 = masses
+    return [
+        [-(m0 + m1) * a + m2 * (c - b) for a, b, c in zip(*pulls, strict=True)],
+        [-(m0 + m2) * b - m1 * (c + a) for a, b, c in zip(*pulls, strict=True)],
+    ]
+
+
+def _plus(one, other, share):
+    return [[a + share * b for a, b in zip(*x, strict=True)] for x in zip(one, other, strict=True)]
+
+
+@theorem
+def pulls_change_no_faster_than_said():
+    """Two bodies close together, each pair in turn, and three in a row with the middle one moved.
+
+    One body is pushed straight at another by 1/260 of their distance, with their centre at rest.
+    No other push of that size changes the pulls as much. The change must be within `stiff`, and
+    what is left of it after the part that is in line with the push within `bend`.
+    """
+    for rows, one, other in (
+        (((1, 0, 0, 0, 0), (2, 1, 0, 0, 0), (3, 50, 0, 0, 0)), 0, 1),
+        (((1, 0, 0, 0, 0), (3, 50, 0, 0, 0), (2, 1, 0, 0, 0)), 0, 2),
+        (((3, 50, 0, 0, 0), (1, 0, 0, 0, 0), (2, 1, 0, 0, 0)), 1, 2),
+        (((1, 0, 0, 0, 0), (1, 1, 0, 0, 0), (1, 2, 0, 0, 0)), 1, None),
+        (((1, 1, 0, 0, 0), (1, 0, 0, 0, 0), (1, 2, 0, 0, 0)), 0, None),
+        (((1, 0, 0, 0, 0), (1, 2, 0, 0, 0), (1, 1, 0, 0, 0)), 2, None),
+    ):
+        run = _Run(_start(*rows), _G, 200)
+        pairs, _ = run._expand((1, 60))
+        stiff, bend, _ = run._bound_pulls(pairs, _ONE)
+        masses, places = run.pulls, [[exact(x) / (1 << run.bits) for x in a] for a in run.places]
+        near = sqrt(min(sum(x * x for x in a) for a in _three(places)))
+        push = [exact(0)] * 3
+        push[one] = masses[other] if other is not None else exact(1)
+        if other is not None:
+            push[other] = -masses[one]
+        size = sum(abs(x) for x in push) * 260 / near
+        change = [[(push[k] - push[0]) / size, exact(0)] for k in (1, 2)]
+        here = _speeding(masses, places)
+        for side in (1, -1):
+            there = _speeding(masses, _plus(places, change, side))
+            moved = _norm(masses, _plus(there, here, -1))
+            if not moved <= _number(stiff * stiff) * _norm(masses, change):
+                return False
+        # The two sides leave out the same second order, so their sum has it twice.
+        both = _plus(_plus(there, here, -2), _speeding(masses, _plus(places, change, 1)), 1)
+        if not _norm(masses, both) <= 4 * _number(bend * bend) * _norm(masses, change) ** 2:
+            return False
+    return True
+
+
+@theorem
+def the_polynomials_obey_newton_up_to_the_defect():
+    """With few orders much is left out. The speeds must still change as the places say they do."""
+    for rows in (_visitor, _turning, ((1, 0, 0, 0, 0), (2, 1, 0, 0, 0), (3, 2, 1, 0, 0))):
+        for orders, h in ((1, (1, 4)), (2, (1, 3)), (3, (1, 3)), (6, (1, 2))):
+            run = _Run(_start(*rows), _G, 200, orders=orders)
+            pairs, speeds = run._expand(h)
+            length = exact(h[0]) / (1 << h[1])
+            _, _, gap = run._bound_pulls(pairs, _share(length * length))
+            for time in _TIMES[::4]:
+                places = [[_value(x, time, run.bits) for x in p.arrow] for p in pairs[:2]]
+                change = [
+                    [
+                        length * _value([k * v for k, v in enumerate(x)][1:], time, run.bits)
+                        for x in speed
+                    ]
+                    for speed in speeds
+                ]
+                off = _plus(change, _speeding(run.pulls, places), -length * length)
+                if not _norm(run.pulls, off) <= _number(gap * gap):
+                    return False
+    return True
+
+
 @theorem
 def three_in_a_turning_line_stay_inside_the_bounds():
     """Euler (1767) solved one case: three equal bodies in a line that turns, with G m = 4/5 here.
@@ -1281,10 +1369,15 @@ def the_bounds_overlap_with_those_of_the_old_solver():
         if run.clock() != time:
             return False
         with digits(70):
-            for a, b in zip(run.now(), theirs, strict=True):
-                for x, y in zip(a.place + a.velocity, b.place + b.velocity, strict=True):
-                    if not agrees(x, y, within=exact(10) ** -25 * abs(1 * x.unit)):
-                        return False
+            mine = run.now()
+        for a, b in zip(mine, theirs, strict=True):
+            for one, other, unit in (
+                (a.place, b.place, _m),
+                (a.velocity, b.velocity, _speed),
+            ):
+                pairs = zip(one, other, strict=True)
+                if not all(agrees(x, y, within=unit / 10**25) for x, y in pairs):
+                    return False
     return True
 
 
