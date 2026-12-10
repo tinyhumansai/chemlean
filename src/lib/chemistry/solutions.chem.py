@@ -28,8 +28,12 @@ _SITES = 100_000
 _WATER_DENSITY = quantity("997.00 kg/m^3")
 _PERMITTIVITY = measured("78.41(3)", "Fernandez et al. 1997, table 7")
 # Heats of fusion: water from OpenStax, Chemistry 2e, section 10.3; benzene from the NIST
-# Chemistry WebBook (Domalski and Hearing 1996).
-_FUSION = {water: quantity("6.01 kJ/mol"), benzene: quantity("9.87 kJ/mol")}
+# Chemistry WebBook (Domalski and Hearing 1996). Both are measured and give no uncertainty, so each
+# is taken as one unit in its last digit.
+_FUSION = {
+    water: measured("6.01(1) kJ/mol", "OpenStax Chemistry 2e, section 10.3"),
+    benzene: measured("9.87(1) kJ/mol", "NIST WebBook, benzene, Domalski and Hearing 1996"),
+}
 
 
 def _fusion_heat(solvent):
