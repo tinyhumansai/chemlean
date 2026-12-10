@@ -370,9 +370,9 @@ def the_loss_grows_as_the_fourth_power_of_the_energy_and_falls_as_the_fourth_of_
     electron_, muon = _particles.electron.mass, _particles.muon.mass
     lost = [energy_lost_per_turn(_e, x * _GEV, electron_, _ring) for x in (50, 100)]
     muon_lost = energy_lost_per_turn(_e, 100 * _GEV, muon, _ring)
-    return abs(lost[1] / lost[0] - 16) < exact("1e-9") and abs(
-        muon_lost / lost[1] * (muon / electron_) ** 4 - 1
-    ) < exact("1e-6")
+    return agrees(lost[1] / lost[0], 16) and agrees(
+        muon_lost / lost[1] * (muon / electron_) ** 4, 1
+    )
 
 
 @theorem
