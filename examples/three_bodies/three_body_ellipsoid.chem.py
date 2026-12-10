@@ -1403,7 +1403,7 @@ def the_ellipsoid_is_moved_and_widened_enough():
     """
     run = _Run(_start(*_visitor), _G, 200)
     run.thin, n = 30, 8
-    matrix = [[(i * i + 3 * j + i * j * j) % 17 - 8 << 26 for j in range(n)] for i in range(n)]
+    matrix = [[(i * i + 3 * j + i * j * j) % 17 - 8 << 30 for j in range(n)] for i in range(n)]
     for size, share in ((1 << 40, 1), (3**8, 0), (3**40, 0)):
         error = [size + 5 * k * k for k in range(n)]
         run.fine, run.errors = 0, [[a * b for b in error] for a in error]
