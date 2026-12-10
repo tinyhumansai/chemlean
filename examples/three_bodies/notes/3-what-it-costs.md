@@ -11,8 +11,8 @@ does not mean, and shows how to do the same with far less work.
    bits in a step (measured). The cause and a cure are below.
 3. **With the cure, `n` steps take at most `0.307 n` bits plus logarithms.** The time is of order `n^5` at most
    with schoolbook products, and `n^(4 + o(1))` with fast ones.
-4. **The cost is not polynomial in the size of the start.** Below is a family of starts of `k` digits that needs
-   over `12 * 10^k` steps. This is proved.
+4. **The cost is not polynomial in the size of the start.** Below is a family of starts of about `2 k` digits that
+   needs over `12 * 10^k` steps. This is proved.
 5. **Is there a computable limit on the steps, from the start alone?** We found no answer. It is the same
    question as whether this fate can be decided.
 6. **The best cure for the cost is an ellipsoid of errors in place of a ball.** It settles the 3-4-5 problem in
@@ -168,10 +168,8 @@ by.
 **Is there any computable limit?** Let `T(x)` be the steps until "thrown out" for a start `x`, where it does
 come. Suppose the method always stops when a body leaves with speed to spare (question 2 of the
 [README](../README.md)). Then these two say the same:
-
-- some computable `F` has `T(x) <= F(x)` for all such `x`;
-- it can be decided whether an exact start ends with such a thrown-out body.
-
+(a) some computable `F` has `T(x) <= F(x)` for all such `x`; (b) it can be decided whether an exact start ends
+with such a thrown-out body.
 For one way, follow `F(x)` steps and look. For the other, decide, and if the answer is yes, follow until it
 stops and count. So "no computable limit" is *exactly* "this fate is undecidable". We can prove neither, and
 found no proof by others for three bodies and Newton's gravity. What is near:
@@ -206,9 +204,8 @@ Seconds a step, with no shortening, the fastest of 4 to 8 steps:
 | in a plane | 0.021 | 0.035 | 0.074 | 0.132 | 0.300 | 0.571 | 1.50 | 3.21 |
 | in space | 0.032 | 0.042 | 0.110 | 0.207 | 0.549 | 1.11 | 2.94 | 5.41 |
 
-In a plane this grows as `B^1.8` at 200 to 400 bits, and as `B^2.5` at 1000 to 2000. It stays below the proved
-`B^4`, as much of the time goes to Python's loops and not to the products. The machine was shared and busy, so
-seconds are good to about 30%.
+In a plane this grows as `B^1.8` at 200 to 400 bits, and as `B^2.5` at 1000 to 2000, below the proved `B^4`.
+The machine was shared and busy, so seconds are good to about 30%.
 
 ## Faster, with the same rigour
 
@@ -275,8 +272,7 @@ Seconds to the same proven fate. The same body leaves in every case. (The 700 s 
 
 - **Per step**, at 192 to 384 bits and equal order: 0.023 to 0.055 s for the program, 0.006 to 0.011 s with
   defects, and 0.008 to 0.012 s with the ellipsoid too.
-- **The ellipsoid is what allows long steps.** With a ball and these steps, the 3-4-5 run lost 400 bits in 226
-  steps.
+- **The ellipsoid is what allows long steps.** With a ball, the 3-4-5 run used up 400 bits in 226 of them.
 - **Calm motion** now costs almost nothing in bits: 48 bits in 6000 steps, about 0.002 a step at the end.
 - **Of 54 starts** with a visitor and a pair, 31 were settled in 3000 steps, in at most 14 s each. Five of them
   had been settled by the program, in at most 600 steps, and all five agree.
@@ -289,8 +285,7 @@ overlapped for all of 300 steps and three starts.
 
 **What gave little.** Halving squares saves 11 to 20% of the program at up to 384 bits, with every digit the
 same. A quick unproved pass to choose the bits can save only the runs that fail: a factor of 6.3 in theory, and
-less as costs grow as `B^2` here. With the ellipsoid, 160 bits did for 29 of the 31 settled starts, so there is
-little left to save.
+less as costs grow as `B^2` here. With the ellipsoid, 160 bits did for 29 of the 31 settled starts.
 
 **Limits of the prototype.** 64 bits for `Y` are too few near collisions. A fall past `5e-7` failed with 400
 bits, and passed with 160 bits for `Y`. In the 3-4-5 run, 100 bits for `Y` lost 84 bits in place of 110, but
@@ -300,7 +295,6 @@ underflow above 480 bits, so it refuses those.
 ## What to do
 
 1. Mend `_COARSE` and `_shorten` first. As it is, `fate` can run for ever.
-2. Put the defects (2) in place of the error of each coefficient, and test them alone.
-3. Add the ellipsoid (1), with bounds in whole numbers, and keep the ball to bound `u` in a step.
-4. Correct the docstring: 0.307 bits a step for moving on, about 0.1 measured, and a time of order `n^5` at
-   most, in the number of steps. Say that the steps can grow as `10^k` for `k` digits.
+2. Put the defects in place of the error of each coefficient, and test them alone. Then add the ellipsoid,
+   with bounds in whole numbers. Keep the ball to bound `u` in a step.
+3. Correct the docstring: 0.307 bits a step for moving on, about 0.1 measured, and steps up to `10^k` or more.
