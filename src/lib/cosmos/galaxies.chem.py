@@ -515,7 +515,7 @@ def a_gas_cloud_collapses_only_beyond_the_jeans_length():
             _ripple_doubles(speed, density, near_long) is not None, speed, density, near_long
         )
         and jeans_collapse(
-            _ripple_doubles(speed, density, near_short) is None, speed, density, near_short
+            _ripple_doubles(speed, density, near_short) is not None, speed, density, near_short
         )
         and not jeans_collapse(True, speed, density, short)
         and doubling_time.applies(speed, density, long_)
