@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from chemlean import C, ChemError, H, N, Reduction, exact, quantity, reduction, sqrt, use
+from chemlean import C, ChemError, H, He, N, Reduction, exact, quantity, reduction, sqrt, use
 from chemlean.checker import check
 from chemlean.cli import main
 
@@ -221,3 +221,14 @@ def test_a_bond_length_needs_atoms_that_have_a_size_here() -> None:
         nuclei.bond_length(N, H, 2)
     with pytest.raises(ChemError, match="its electrons pair up"):
         nuclei.swing_time((N, 14), (H, 1), 1)
+
+
+def test_a_bond_that_two_bare_atoms_do_not_form_is_not_solved() -> None:
+    """Two lone carbon atoms are not the single bond of ethane, so nothing may stand in for it."""
+    with pytest.raises(ChemError, match="no molecule here has a C-C bond of order 1"):
+        use("moving_nuclei").bond_length.raw(C, C, 1)
+
+
+def test_atoms_that_only_repel_have_no_spring() -> None:
+    with pytest.raises(ChemError, match="never settle"):
+        use("moving_nuclei").spring(He, He)
