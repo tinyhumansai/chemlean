@@ -445,6 +445,23 @@ def manganese_in_water_and_cobalt_fluoride_are_high_spin():
 
 
 @theorem
+def the_levels_keep_their_centre_and_one_electron_drops_by_two_fifths_or_three_fifths():
+    """A full set of five orbitals has no net shift, and a single d electron lowers by 2/5 or 3/5.
+
+    So 3 x (-2/5) + 2 x (3/5) = 0 in an octahedron and 2 x (-3/5) + 3 x (2/5) = 0 in a
+    tetrahedron (the barycentre rule), and the field energy of d1 is -2/5 of the gap in an
+    octahedron and -3/5 in a tetrahedron, where the e set is lowest.
+    """
+    gap, pairing = quantity("10000 cm^-1"), quantity("20000 cm^-1")
+    centres = [sum((n * level for n, level in ((a, b), (c, d)))) for a, b, c, d in _LEVELS.values()]
+    return (
+        centres == [0, 0]
+        and field_energy("octahedral", 1, gap, pairing) == -exact("2/5") * gap
+        and field_energy("tetrahedral", 1, gap, pairing) == -exact("3/5") * gap
+    )
+
+
+@theorem
 def the_spin_law_is_silent_where_there_is_no_choice():
     """A d3 ion can only fill t_2g, and tetrahedral cases are not covered; d6 octahedral is."""
     gap, pairing = quantity("10000 cm^-1"), quantity("20000 cm^-1")
