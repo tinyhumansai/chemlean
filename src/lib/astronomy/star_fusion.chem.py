@@ -155,6 +155,21 @@ def helped_by_electrons(pair, density, temperature, hydrogen):
 
 _lost_per_neutrino = quantity("0.2668 MeV")
 """What a neutrino of the first step carries off on average (Bahcall, PRC 65, 025801, table I)."""
+_lost_with_carbon = quantity("0.706 MeV") + quantity("0.996 MeV")
+"""What both neutrinos of the carbon cycle carry off on average, from the same table."""
+
+
+def kept_by_protons():
+    """The energy that stays in the gas for each mass of hydrogen that protons burn on their own.
+
+    Each first step takes two hydrogen atoms in the end, and its neutrino gets away.
+    """
+    return (_stars.fusion_energy() / 2 - _lost_per_neutrino) / (2 * _proton.mass)
+
+
+def kept_by_carbon():
+    """The same for hydrogen that burns with the help of carbon. Its two neutrinos take more."""
+    return (_stars.fusion_energy() - _lost_with_carbon) / (4 * _proton.mass)
 
 
 def power_of_protons(density, temperature, hydrogen):
@@ -165,7 +180,7 @@ def power_of_protons(density, temperature, hydrogen):
     """
     _check(density, temperature, hydrogen)
     per_mass = hydrogen / _proton.mass
-    freed = _stars.fusion_energy() / 2 - _lost_per_neutrino
+    freed = 2 * _proton.mass * kept_by_protons()
     help_ = helped_by_electrons(protons, density, temperature, hydrogen)
     return density * per_mass**2 / 2 * fusion_rate(protons, temperature) * help_ * freed
 
@@ -183,8 +198,7 @@ def power_of_carbon(density, temperature, hydrogen, helpers):
         return quantity("0 W/kg")  # Nothing is there to fuse, however cool or dense the gas is.
     pairs = density * hydrogen / _proton.mass * helpers / _constants.dalton
     help_ = helped_by_electrons(nitrogen, density, temperature, hydrogen)
-    lost = quantity("0.706 MeV") + quantity("0.996 MeV")  # Both neutrinos, from the same table.
-    return pairs * fusion_rate(nitrogen, temperature) * help_ * (_stars.fusion_energy() - lost)
+    return pairs * fusion_rate(nitrogen, temperature) * help_ * 4 * _proton.mass * kept_by_carbon()
 
 
 def _check(density, temperature, hydrogen):

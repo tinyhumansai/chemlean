@@ -191,7 +191,7 @@ def hot_thin_gas_stops_light_with_its_electrons_alone():
 
 @theorem
 def atoms_do_most_of_it_in_the_cooler_parts_of_the_sun():
-    """In the middle of the Sun, electrons do about a quarter. At 2.2 million kelvin, they do 2%.
+    """In the middle of the Sun, free electrons do about a fifth. At 2.2 million kelvin, they do 1%.
 
     Nearly all the gas is hydrogen and helium, but the few heavier atoms keep some electrons. The
     second gas has 0.2 g/cm^3, as it has about where `ageing_stars` finds that the Sun is stirred.
@@ -199,8 +199,8 @@ def atoms_do_most_of_it_in_the_cooler_parts_of_the_sun():
     centre = opacity(quantity("150 g/cm^3"), quantity("15.6e6 K"), exact("0.35"))
     edge = opacity(quantity("0.2 g/cm^3"), quantity("2.2e6 K"), exact("0.7"))
     return (
-        exact("1/3") < free_electrons(exact("0.35")) / centre < 1
-        and edge > 40 * free_electrons(exact("0.7"))
+        exact("0.15") < free_electrons(exact("0.35")) / centre < exact("0.25")
+        and edge > 50 * free_electrons(exact("0.7"))
         and edge > 5 * centre
     )
 
