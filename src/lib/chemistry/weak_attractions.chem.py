@@ -345,6 +345,7 @@ def two_waters_in_contact_are_too_close_for_turning_dipoles():
     several times lower than it says.
     """
     case = _water.dipole, _water.dipole, quantity("373 K"), quantity("0.28 nm")
+    print(keesom.raw(*case), keesom.formula(*case))
     return (
         not keesom.applies(*case)
         and keesom.raw(*case) < exact("3") * keesom.formula(*case)
@@ -355,9 +356,10 @@ def two_waters_in_contact_are_too_close_for_turning_dipoles():
 @theorem
 def a_dipole_bends_an_atom_and_pulls_it_with_no_heat_needed():
     """The pull on a polarizable atom is the same at 100 K and at 400 K, and it is an attraction."""
+    p, a = 2 * _debye, quantity("1.6e-30 m^3")
     near, far = quantity("0.4 nm"), quantity("0.8 nm")
-    pull = debye_induction(_water.dipole, _argon_a, near)
-    return pull < 0 * pull and agrees(debye_induction(_water.dipole, _argon_a, far), pull / 64)
+    pull = debye_induction(p, a, near)
+    return pull < 0 * pull and agrees(debye_induction(p, a, far), pull / 64)
 
 
 @theorem
@@ -380,6 +382,7 @@ def london_pulls_atoms_with_no_dipole_and_falls_as_1_over_r_6():
 def london_needs_the_atoms_apart_and_fails_when_they_nearly_overlap():
     """Pressed to 0.25 nm, the swaying charges lock together and the series in 1/r^6 breaks."""
     case = _e, _me / 4, _fast, _e, _me / 4, _fast, quantity("0.25 nm")
+    print(london_of_oscillators.raw(*case), london_of_oscillators.formula(*case))
     return not london_of_oscillators.applies(*case) and abs(
         london_of_oscillators.raw(*case) / london_of_oscillators.formula(*case) - 1
     ) > exact("0.05")
