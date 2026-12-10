@@ -250,8 +250,8 @@ _JET_TRIPLE_PRODUCT = measured("8.7(17)e20 keV s m^-3", _JET)  # The paper says 
 def a_charge_is_shielded_within_a_seventh_of_a_millimetre_at_the_centre_of_jet():
     """4.1e19 electrons per cubic metre at 14 keV: Debye length 0.137 mm, 4.5e8 in the sphere.
 
-    Poisson with Boltzmann's electrons gives u'' = u / length^2 for u = r times the potential,
-    which a cut-off Coulomb potential obeys and a bare one does not. 1e28 at 1000 K is refused.
+    Poisson with Boltzmann's electrons gives u'' = u / length^2 for u = r times the potential:
+    a cut-off Coulomb potential obeys it, a bare one not. 1e28 at 1000 K is refused.
     """
     temperature = _JET_ELECTRON_TEMPERATURE / _k
     reach = debye_length(_JET_ELECTRONS, temperature)
@@ -280,8 +280,7 @@ def a_charge_is_shielded_within_a_seventh_of_a_millimetre_at_the_centre_of_jet()
 @theorem
 def electrons_swing_56_kilorad_per_second_for_each_root_of_a_million_per_cubic_metre():
     """NRL has omega = 5.64e4 sqrt(n) per second, n in cm^-3 (Wikipedia, Plasma parameters),
-    from the formula. The slab pulled back and followed in time gives its period within 0.01%.
-    """
+    from the formula. The slab gives its period within 0.01%."""
     published, density = quantity("5.64e4 s^-1"), quantity("1e12 m^-3")
     return abs(plasma_frequency(quantity("1 cm^-3")) - published) < published / 1000 and abs(
         plasma_period.raw(density) / plasma_period(density) - 1
@@ -291,10 +290,8 @@ def electrons_swing_56_kilorad_per_second_for_each_root_of_a_million_per_cubic_m
 @theorem
 def waves_below_nine_megahertz_cannot_pass_a_layer_of_a_million_million_electrons():
     """The F2 peak has several million electrons per cubic centimetre (Wikipedia, Ionosphere):
-    1e12 to 1e13 per cubic metre, an edge from 9 to 28 MHz. Skywaves carry 2 to 30 MHz (same page).
-
-    Typical values, not one layer measured. Forgetting the 2 pi would put the edge at 56 MHz.
-    """
+    an edge from 9 to 28 MHz, in the 2 to 30 MHz that skywaves carry. Typical, not measured.
+    Forgetting the 2 pi would put it at 56 MHz."""
     low, high = quantity("1e12 m^-3"), quantity("1e13 m^-3")
     edge, top = plasma_frequency(low) / (2 * pi), plasma_frequency(high) / (2 * pi)
     return (
@@ -341,9 +338,8 @@ def saha_is_a_quarter_too_hot_for_when_the_universe_became_clear():
     """Saha gives half ionized at 3734 K (redshift 1369; Planck's baryons at 3 sigma move it 0.3%),
     but light last scattered at a redshift of 1089.92 +- 0.25 (Planck), or 2973 K.
 
-    Saha is off by 26%, and not made to fit. The gas was out of equilibrium and stayed ionized
-    longer as it cooled (Peebles, 1968, not tested here); last scattering needs only some free.
-    """
+    Saha is 26% off, not made to fit. The gas stayed ionized longer as it cooled out of
+    equilibrium (Peebles, 1968, not tested here); last scattering needs only some free."""
     middle_, spread = _BARYONS.value, _BARYONS.error
     low = half_ionized_temperature(lambda t: early_hydrogen_density(t, middle_ - spread))
     saha = half_ionized_temperature(early_hydrogen_density)
@@ -376,9 +372,8 @@ def the_middle_of_jet_holds_a_few_percent_of_the_pressure_of_its_field():
 def a_kink_in_galinstan_at_13_tesla_runs_at_145_metres_a_second():
     """Alboussiere and others (arXiv 1106.4727): galinstan, 6370 kg/m^3, 3.35e6 per ohm metre.
 
-    They give 144.5 m/s, and a Lundquist number of 61.2 that fits 145.3. Their signals came at
-    the time of flight over 10 cm, with no number: not a measurement. At 61, below 100, the
-    waves died away and the field is not dragged: refused.
+    They give 144.5 m/s and a Lundquist number of 61.2 (which fits 145.3), and saw signals at
+    the time of flight, with no number: not a measurement. At 61 the waves died away: refused.
     """
     field, density = quantity("13 T"), quantity("6370 kg m^-3")
     speed = alfven_speed(field, density)
