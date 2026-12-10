@@ -32,6 +32,19 @@ REDUCTIONS, RANGES = (table_rows(part) for part in CHECKED.split("## Ranges that
 STATUS = {row[0].strip("`"): row[-1] for row in THEORIES}
 
 
+def test_each_program_has_one_row_in_the_readme_of_its_folder() -> None:
+    """These pages are how someone who browses a folder finds what is in it."""
+    folders = sorted({path.parent for path in LIBRARY.rglob("*.chem.py")})
+    assert len(folders) > 10
+    for folder in (*folders, EXPERIMENT_PROGRAMS, EXPERIMENT_PROGRAMS.parent):
+        text = (folder / "README.md").read_text(encoding="utf-8")
+        rows = re.findall(r"^\| \[`(\w+)`\]\((\S+)\) \| \S", text, re.M)
+        programs = [path.name for path in folder.glob("*.chem.py")]
+        listed = [link for _, link in rows if "/" not in link]
+        assert sorted(listed) == sorted(programs), folder.name
+        assert all(link == f"{name}.chem.py" for name, link in rows if "/" not in link), folder.name
+
+
 def test_each_program_has_one_complete_row() -> None:
     assert len(STATUS) == len(THEORIES)
     for row in THEORIES:
