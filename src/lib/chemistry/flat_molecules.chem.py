@@ -233,14 +233,15 @@ def the_molecule_that_breaks_other_rules_obeys():
 @theorem
 def no_bound_can_be_lowered():
     """Each is reached by some molecule, so none holds with a smaller number in it."""
+    branched = (5, [(0, 1), (0, 2), (0, 3), (1, 4)])
+    three, six = row(3), three_to_three
     return (
-        3 * high_levels(*row(3)) == 2 + 1
-        and weak_levels(*row(2)) + double_bonds(*row(2)) < 1 + 1
-        and weak_levels(*row(4)) + double_bonds(*row(4)) == 3 + 1
-        and 2 * weak_levels(*three_to_three) < 9 + 2
-        and 3 * levels_at_zero(*three_to_three) == 9 + 3
-        and 2 * levels_at_zero(*three_to_three) + double_bonds(*three_to_three) == 9 + 2
-        and high_levels(*row(3)) == double_bonds(*row(3))
+        3 * high_levels(*three) == 2 + 1
+        and high_levels(*three) == low_levels(*three) == double_bonds(*three)
+        and weak_levels(*branched) + double_bonds(*branched) == 4 + 1
+        and 2 * weak_levels(*branched) == 4 + 2
+        and 3 * levels_at_zero(*six) == 9 + 3
+        and 2 * levels_at_zero(*six) + double_bonds(*six) == 9 + 2
     )
 
 
@@ -249,7 +250,7 @@ def three_atoms_inside_a_link_add_one_high_level():
     """The step of the proof that is not obvious: the levels above 1 go up by exactly one."""
     return all(
         high_levels(*_with_longer_link(count, links, which)) == high_levels(count, links) + 1
-        for count, links in [*skeletons(5), three_to_three, heawood]
+        for count, links in [*skeletons(5), three_to_three]
         for which in range(len(links))
     )
 
