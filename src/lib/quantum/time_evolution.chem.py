@@ -182,10 +182,10 @@ _CROWD = 81
 
 
 def _short_enough(link, spacing, time):
-    """The crowd is 80 spacings wide, the decay 10 times narrower, and the time in between."""
+    """At most two lifetimes, below pi / spacing, and over 20 / width; the width is 20 rates."""
     width = _CROWD * spacing
     rate = 2 * pi * link**2 / spacing
-    return rate * 10 < width and 10 / width < time < pi / spacing
+    return rate * 20 < width and 20 / width < time < pi / spacing and rate * time < 2
 
 
 def _leak_into_the_crowd(link, spacing, time, crowd=_CROWD):
@@ -203,15 +203,18 @@ def _leak_into_the_crowd(link, spacing, time, crowd=_CROWD):
     when=_short_enough,
     tried=[
         (exact("1/2"), exact(1), exact(1)),
-        (exact("1/2"), exact(1), exact("1/2")),
-        (exact("3/5"), exact(1), exact("1/2")),
+        (exact("1/4"), exact(1), exact(1)),
+        # The furthest off that a scan of the whole range found.
+        (exact("3/4"), exact(1), exact("0.348")),
     ],
-    within=exact("0.02"),
+    within=exact("0.03"),
 )
 def chance_to_stay(link, spacing, time):
     """The chance that a level has not yet leaked into a crowd of others (Fermi's golden rule).
 
-    The levels of the crowd are evenly spaced and each is linked to it alike. With hbar = 1.
+    The levels of the crowd are evenly spaced and each is linked to it alike. With hbar = 1, and
+    with a crowd of 81 levels, which is what the range is about. In a wider one the rule holds
+    better, and from an earlier time on.
     """
     return exp(-2 * pi * link**2 / spacing * time)
 
