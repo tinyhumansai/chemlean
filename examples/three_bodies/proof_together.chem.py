@@ -14,6 +14,9 @@ neither a mirror nor a solved motion. Each is split into links below. The links 
 say what has to be shown, for which numbers, and how it could be checked.
 """
 
+from itertools import chain as _chain
+from itertools import pairwise as _pairwise
+
 from chemlean import *
 
 _lean = use("proofs_in_lean")
@@ -183,13 +186,14 @@ def _dot(one, other):
 
 
 def _moments(speed):
-    """The swing at each step up to the time `_to`: when, how far apart, and how it moves.
+    """The swing at the start and after each step up to `_to`: how far apart, and how it moves.
 
     Each number but the time has bounds that hold the true motion.
     """
     found = []
     swing = _mirrored((1, 1, "1/10"), "1/2", speed)
-    for clock, bodies in _fates.follow(swing, quantity("1"), 160, 96):
+    later = _fates.follow(swing, quantity("1"), 160, 96)
+    for clock, bodies in _chain([(0 * quantity("1"), swing)], later):
         x, y, z = (b.place for b in bodies)
         u, v, w = (b.velocity for b in bodies)
         pairs = ((x, y), (x, z), (y, z))
@@ -228,7 +232,7 @@ def _tube(speed, width):
     light = (exact(1), exact(1), exact("3.163"))  # At least 1 over the root of each mass.
     off, slip = exact(0), width * exact("0.3163")
     climbs = falls = False
-    for now, then in zip(moments, moments[1:], strict=False):
+    for now, then in _pairwise(moments):
         time, r = then.clock - now.clock, [d.least for d in now.apart]
         cubes = [(d * 239 / 256) ** 3 for d in r]
         p, q, s = (
@@ -260,7 +264,7 @@ def _tube(speed, width):
 def _end(speed, way):
     """Whether the two are near between the times, and at one step both signs are those of `way`."""
     moments = _moments(speed)
-    pairs = list(zip(moments, moments[1:], strict=False))
+    pairs = list(_pairwise(moments))
     near = all(
         now.apart[0].most * 17 / 16 < exact("5/14") for now, then in pairs if then.clock > _from
     )
@@ -382,8 +386,8 @@ def a_true_curve_is_near():
         and a_curve_nearly_closes()
         and sorry(
             "a KAM theorem for maps that keep area, with explicit constants (Figueras, Haro and"
-            " Luque 2017), and its one inequality for this K, with g = 1/6 and t = 1; the twist that"
-            " it needs was measured as 0.04 turns per unit of (h')^2, in units where E is -1"
+            " Luque 2017), and its one inequality for this K, with g = 1/6 and t = 1; the twist it"
+            " needs was measured as 0.04 turns per unit of (h')^2, in units where E is -1"
         )
     )
 
