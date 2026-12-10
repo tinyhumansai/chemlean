@@ -127,17 +127,17 @@ observation about those two fetches, not a statement from its authors.
 ## Sequence formats are formats, not languages
 
 FASTA, GenBank, GFF3, FASTQ, SAM/BAM and VCF carry almost all of biology's primary data, and
-none of them is a language in the sense this project cares about. They have no semantics
-beyond "here are records": nothing in a FASTA file says what the sequence does, nothing in a
-GFF3 line can be checked beyond the interval arithmetic of its own coordinates, and nothing
-in a VCF asserts a consequence. The one piece of formal structure is borrowed: GFF3's `type`
-column must be a Sequence Ontology term, which is the only place a parser can say a record
-is *wrong* rather than *malformed*. FASTA is the clearest case — it has no specification
-document at all, only conventions inherited from the 1988 FASTP/FASTA programs
+none is a language in the sense this project cares about. They have no semantics beyond "here
+are records": nothing in a FASTA file says what the sequence does, nothing in a GFF3 line can
+be checked beyond the interval arithmetic of its own coordinates, and nothing in a VCF
+asserts a consequence. The one piece of formal structure is borrowed — GFF3's `type` column
+must be a Sequence Ontology term, the only place a parser can call a record *wrong* rather
+than *malformed*. FASTA has no specification document at all, only conventions inherited from
+the 1988 FASTP/FASTA programs
 ([Pearson & Lipman 1988](https://doi.org/10.1073/pnas.85.8.2444)). These formats won on
-ubiquity precisely because they promise nothing, and promising nothing is why none of them
-can tell you that a model is inconsistent. Chemlean's bet is the opposite, and it is only
-worth making if the checks are real.
+ubiquity because they promise nothing, and promising nothing is why none can tell you a model
+is inconsistent. Chemlean's bet is the opposite, and only worth making if the checks are
+real.
 
 ## SBML, and why readable text beat XML
 
@@ -182,10 +182,9 @@ below some concentration. The semantics are "whatever libRoadRunner integrates".
 ## Rules over species: BioNetGen and PySB
 
 The combinatorial explosion in signalling — a protein with five phosphorylation sites has 32
-states, and a complex of three such proteins has thousands — killed species-by-species
-modelling. BNGL and PySB answer it by writing rules over *patterns*, and generating the
-network (or avoiding generating it, with network-free simulation). PySB puts this in Python,
-and the result is strikingly close in spirit to a Chemlean program:
+states, a complex of three such proteins thousands — killed species-by-species modelling.
+BNGL and PySB answer it with rules over *patterns*, generating the network or avoiding
+generating it. PySB puts this in Python, close in spirit to a Chemlean program:
 
 ```python
 from pysb import *
@@ -196,15 +195,13 @@ Monomer('MEK', ['s218', 's222', 'k'], {'s218': ['u', 'p'], 's222': ['u', 'p']})
 ```
 
 (from the [PySB tutorial](https://pysb.readthedocs.io/en/stable/tutorial.html)). What PySB
-got right, and what Chemlean should study closely: a model is a Python file, components
-self-register under their own names so the file reads like a declaration rather than a
-script, and the same model exports to BNGL, Kappa, SBML and an ODE system. One source, many
-back ends, no XML authored by hand.
-
-What it got wrong, by Chemlean's standards: the self-export magic assigns to names the user
-never wrote, which is exactly the trick Chemlean avoids by making every element a variable.
-And a `Monomer` has *sites*, not atoms — PySB abandons mass balance entirely. You cannot ask
-a PySB model whether its rules conserve atoms, because its species are not made of anything.
+got right: a model is a Python file, components self-register under their own names so the
+file reads as a declaration rather than a script, and the same model exports to BNGL, Kappa,
+SBML and an ODE system. One source, many back ends, no hand-written XML. What it got wrong,
+by Chemlean's standards: self-export assigns names the user never wrote, the trick Chemlean
+avoids by making every element a variable; and a `Monomer` has *sites*, not atoms, so PySB
+abandons mass balance. You cannot ask a PySB model whether its rules conserve atoms, because
+its species are not made of anything.
 
 ## Constraint-based metabolism: what flux balance can and cannot conclude
 
