@@ -433,7 +433,7 @@ def _steady(first, back, second, time):
         (quantity("0.1 s^-1"), quantity("1 s^-1"), quantity("1 s^-1"), quantity("30 s")),
         (quantity("1 s^-1"), quantity("30 s^-1"), quantity("10 s^-1"), quantity("2 s")),
     ],
-    within=exact("0.05"),
+    within=exact("0.03"),
     when=_steady,
 )
 def steady_state_product(first, back, second, time):
@@ -483,7 +483,7 @@ def _one_is_far_slower(first, second, third):
         (quantity("300 s^-1"), quantity("2 s^-1"), quantity("300 s^-1")),
         (quantity("400 s^-1"), quantity("300 s^-1"), quantity("3 s^-1")),
     ],
-    within=exact("0.05"),
+    within=exact("0.04"),
     when=_one_is_far_slower,
 )
 def slowest_step_half_time(first, second, third):
@@ -493,3 +493,55 @@ def slowest_step_half_time(first, second, third):
     steps only add a little delay, each about one over its rate constant.
     """
     return log(2) / min(first, second, third)
+
+
+@theorem
+def an_intermediate_that_piles_up_is_outside_the_steady_state():
+    """If it is made ten times faster than it goes, it is not at steady state, and the
+    formula, which would say that 78% has arrived, is far off the raw 17% or so."""
+    case = (quantity("10 s^-1"), quantity("1 s^-1"), quantity("1 s^-1"), quantity("0.3 s"))
+    return not steady_state_product.applies(*case) and steady_state_product.gap(*case) > exact(
+        "0.3"
+    )
+
+
+@theorem
+def too_short_a_time_is_outside_the_steady_state():
+    """Early on the intermediate has not yet built up, and the formula is too quick."""
+    case = (quantity("0.5 s^-1"), quantity("4 s^-1"), quantity("6 s^-1"), quantity("0.5 s"))
+    return not steady_state_product.applies(*case) and steady_state_product.gap(*case) > exact(
+        "0.3"
+    )
+
+
+@theorem
+def a_fast_balance_before_a_slow_step_leaves_the_equilibrium_constant_in_the_rate():
+    """With the way back far faster than the way on, the pace is (k1 / k-1) times k2."""
+    first, back, second = quantity("1 s^-1"), quantity("1000 s^-1"), quantity("1 s^-1")
+    pace = first * second / (back + second)
+    return agrees(pace, first / back * second) and (
+        agrees(_kinetics.half_life_first_order(pace), log(2) / pace)
+    )
+
+
+@theorem
+def three_equal_steps_are_outside_the_slowest_step_rule():
+    """With no step slower than the rest, each adds its share, and the raw half-time is much
+    longer than the one step that the formula counts."""
+    case = (quantity("1 s^-1"), quantity("1 s^-1"), quantity("1 s^-1"))
+    return not slowest_step_half_time.applies(*case) and slowest_step_half_time.gap(*case) > (
+        exact("0.5")
+    )
+
+
+@theorem
+def the_pace_is_that_of_the_slowest_step_wherever_it_stands():
+    """In any place in the chain, and with the same rate constants, the half-time agrees."""
+    ks = [quantity("2 s^-1"), quantity("300 s^-1"), quantity("300 s^-1")]
+    times = [
+        slowest_step_half_time(*order)
+        for order in ((ks[0], ks[1], ks[2]), (ks[1], ks[0], ks[2]), (ks[1], ks[2], ks[0]))
+    ]
+    return all(agrees(t, times[0]) for t in times) and agrees(
+        times[0], _kinetics.half_life_first_order(quantity("2 s^-1"))
+    )

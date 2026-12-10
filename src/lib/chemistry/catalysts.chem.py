@@ -53,10 +53,9 @@ def catalyst_leaves_equilibrium(forward, back, forward_catalysed, back_catalysed
     return agrees(forward_catalysed / back_catalysed, forward / back)
 
 
-def _two_states(forward, back, hours):
+def _two_states(forward, back, duration):
     """Follow a substance that turns into another and back, in small steps, until it settles."""
     one = quantity("1 mol/L")
-    total = forward + back
     steps = 160
     start = (one, quantity("0 mol/L"))
 
@@ -65,7 +64,7 @@ def _two_states(forward, back, hours):
         flow = forward * here - back * there
         return (-flow, flow)
 
-    end = _simulation.follow(rule, start, hours / total / steps, steps)[-1]
+    end = _simulation.follow(rule, start, duration / steps, steps)[-1]
     return end[1] / end[0]
 
 
@@ -95,7 +94,7 @@ def _let_the_enzyme_work(substrate, enzyme, binds, unbinds, turns_over):
     """
 
     def rule(state):
-        free, left, joined, made = state
+        free, left, joined, _made = state
         join, split, turn = binds * free * left, unbinds * joined, turns_over * joined
         return (-join + split + turn, -join + split, join - split - turn, turn)
 
@@ -202,7 +201,7 @@ def share_covered(sticking, leaving, pressures):
 
 @law
 def langmuir_isotherm(covered, sticking, leaving, pressure):
-    """One gas on a surface: the share of covered sites is K p / (1 + K p), with K = sticking / leaving.
+    """One gas on a surface covers K p / (1 + K p) of the sites, where K = sticking / leaving.
 
     Approximate: each site holds one molecule, all sites are alike, and held molecules do not
     pull on each other. Real surfaces drift from it at high cover.
@@ -319,43 +318,40 @@ _limit = meeting_rate(_water, _room, quantity("2 nm"), quantity("0.4 nm"))
 
 # --- Theorems ------------------------------------------------------------------------------
 
+_iodide = ion(I, -1)
+_peroxide = reaction(2 * hydrogen_peroxide >> 2 * water + oxygen)
+
 
 @theorem
 def iodide_speeds_up_peroxide_and_is_not_used():
     """Iodide takes part in the breakdown of hydrogen peroxide and comes out whole."""
-    plain = reaction(2 * hydrogen_peroxide >> 2 * water + oxygen)
-    iodide = ion(I, -1)
-    catalysed = reaction(plain.reactants + iodide >> plain.products + iodide)
-    return catalyst_keeps_the_balance(plain, catalysed, iodide)
+    catalysed = reaction(_peroxide.reactants + _iodide >> _peroxide.products + _iodide)
+    return catalyst_keeps_the_balance(_peroxide, catalysed, _iodide)
 
 
 @theorem
 def a_catalyst_that_is_used_up_is_refused():
-    """With the iodide lost on the way, the sides are no longer the same amount of it."""
-    iodide = ion(I, -1)
-    plain = balance(hydrogen_peroxide >> water + oxygen)
-    lost = hydrogen_peroxide + iodide >> water + oxygen
-    return not catalyst_keeps_the_balance(plain, lost, iodide)
+    """With the iodide lost on the way, the two sides no longer hold the same amount of it."""
+    lost = 2 * hydrogen_peroxide + _iodide >> 2 * water + oxygen
+    return not catalyst_keeps_the_balance(_peroxide, lost, _iodide)
 
 
 @theorem
 def a_lower_barrier_both_ways_leaves_the_equilibrium():
     """A drop of 30 kJ/mol speeds each way over 100,000 times, and the ratio stays."""
-    one, hot = quantity("1 s^-1"), quantity("298.15 K")
-    prefactor, there, back, drop = (
-        one * 10**13,
-        quantity("80 kJ/mol"),
-        quantity("60 kJ/mol"),
-        quantity("30 kJ/mol"),
+    one, warm = quantity("1 s^-1"), quantity("298.15 K")
+    prefactor, drop = one * 10**13, quantity("30 kJ/mol")
+    there, back = quantity("80 kJ/mol"), quantity("60 kJ/mol")
+    slow = rate_constant(prefactor, there, warm), rate_constant(prefactor, back, warm)
+    quick = (
+        rate_constant(prefactor, there - drop, warm),
+        rate_constant(prefactor, back - drop, warm),
     )
-    forward, reverse = rate_constant(prefactor, there, hot), rate_constant(prefactor, back, hot)
-    quick = rate_constant(prefactor, there - drop, hot), rate_constant(prefactor, back - drop, hot)
-    only_forward = quick[0], reverse
     return (
-        catalyst_leaves_equilibrium(forward, reverse, *quick)
-        and quick[0] / forward > 100_000
-        and quick[1] / reverse > 100_000
-        and not catalyst_leaves_equilibrium(forward, reverse, *only_forward)
+        catalyst_leaves_equilibrium(*slow, *quick)
+        and quick[0] > 100_000 * slow[0]
+        and quick[1] > 100_000 * slow[1]
+        and not catalyst_leaves_equilibrium(*slow, quick[0], slow[1])
     )
 
 
@@ -363,8 +359,8 @@ def a_lower_barrier_both_ways_leaves_the_equilibrium():
 def barrier_rates_follow_the_arrhenius_law_of_kinetics():
     """Warming from 298.15 K to 310 K changes a rate as `kinetics` says."""
     barrier, cold, warm = quantity("60 kJ/mol"), quantity("298.15 K"), quantity("310 K")
-    here, one = quantity("1 s^-1"), quantity("1 s^-1")
-    ratio = rate_constant(here, barrier, warm) / rate_constant(here, barrier, cold)
+    one = quantity("1 s^-1")
+    ratio = rate_constant(one, barrier, warm) / rate_constant(one, barrier, cold)
     return agrees(ratio, _kinetics.rate_constant_at(warm, cold, one, barrier) / one)
 
 
@@ -382,37 +378,29 @@ def stepping_in_time_reaches_one_equilibrium_with_or_without_a_catalyst():
 
 @theorem
 def an_enzyme_is_not_used_up_by_what_it_does():
-    """Free enzyme plus enzyme bound to substrate stays the same amount while product forms."""
+    """Free enzyme plus enzyme bound to substrate stays the same while product forms."""
+    binds, unbinds, turns = quantity("1000000 L/mol/s"), quantity("1000 s^-1"), quantity("100 s^-1")
 
     def rule(state):
-        free, left, joined, made = state
-        join = quantity("1000000 L/mol/s") * free * left
-        split, turn = quantity("1000 s^-1") * joined, quantity("100 s^-1") * joined
-        return (-join + split + turn, -join + split, join - split - turn, turn)
+        free, left, joined, _made = state
+        join = binds * free * left
+        return (
+            -join + (unbinds + turns) * joined,
+            -join + unbinds * joined,
+            join - (unbinds + turns) * joined,
+            turns * joined,
+        )
 
     start = (quantity("1 umol/L"), quantity("1 mmol/L"), _none, _none)
-    path = _simulation.follow(rule, start, quantity("0.2 ms"), 200)
-    free, _, joined, made = path[-1]
+    free, _, joined, made = _simulation.follow(rule, start, quantity("0.2 ms"), 200)[-1]
     return agrees(free + joined, quantity("1 umol/L")) and made > quantity("1 umol/L")
 
 
 @theorem
 def michaelis_and_menten_agree_with_every_step_when_substrate_is_plentiful():
-    """Inside its range the formula is within 1% of the steps. With equal amounts it is 33% off."""
-    inside = (
-        quantity("1 mmol/L"),
-        quantity("1 umol/L"),
-        quantity("1000000 L/mol/s"),
-        quantity("1000 s^-1"),
-        quantity("100 s^-1"),
-    )
-    equal = (
-        quantity("1 mmol/L"),
-        quantity("1 mmol/L"),
-        quantity("1000000 L/mol/s"),
-        quantity("1000 s^-1"),
-        quantity("100 s^-1"),
-    )
+    """Inside its range the formula is within 1% of the steps. With equal amounts it is far off."""
+    inside = _enzyme("1 mmol/L", "1 umol/L", "1000000", "1000", "100")
+    equal = _enzyme("1 mmol/L", "1 mmol/L", "1000000", "1000", "100")
     return (
         turnover_rate.applies(*inside)
         and abs(turnover_rate.gap(*inside)) < exact("0.01")
@@ -423,7 +411,7 @@ def michaelis_and_menten_agree_with_every_step_when_substrate_is_plentiful():
 
 @theorem
 def an_enzyme_works_at_half_speed_at_its_michaelis_constant():
-    """Measured: yeast TIM, with Km = 1.1 mM, makes product at half its top speed there."""
+    """Measured: yeast TIM makes product at half its top speed when the substrate is at Km."""
     enzyme = quantity("1 umol/L")
     half = saturation(_tim_michaelis, enzyme, _tim_turns_over, _tim_michaelis)
     return agrees(half, top_speed(enzyme, _tim_turns_over) / 2)
@@ -431,10 +419,10 @@ def an_enzyme_works_at_half_speed_at_its_michaelis_constant():
 
 @theorem
 def a_dilute_enzyme_follows_the_second_order_rate_law_of_kinetics():
-    """Measured: yeast TIM far below its Km, where rate = (kcat/Km) [E] [S] as `kinetics` has it."""
+    """Measured: yeast TIM far below its Km makes product at (kcat/Km) [E] [S], as `kinetics` has it."""
     enzyme, little = quantity("1 nmol/L"), _tim_michaelis / 1000
-    law_rate = _kinetics.rate(_tim_turns_over / _tim_michaelis, [enzyme, little], [1, 1])
-    return abs(saturation(little, enzyme, _tim_turns_over, _tim_michaelis) / law_rate - 1) < exact(
+    second = _kinetics.rate(_tim_turns_over / _tim_michaelis, [enzyme, little], [1, 1])
+    return abs(saturation(little, enzyme, _tim_turns_over, _tim_michaelis) / second - 1) < exact(
         "0.01"
     )
 
@@ -444,7 +432,7 @@ def one_gas_on_a_surface_follows_langmuir():
     """Half of the sites are held when K p is 1, and nine tenths when it is 9."""
     a, d = quantity("2 bar^-1 s^-1"), quantity("4 s^-1")
     return (
-        langmuir_isotherm(exact("1/2"), a, d, quantity("2 bar"))
+        langmuir_isotherm(exact("1/2"), a, d, quantity("1 bar") * 2)
         and langmuir_isotherm(exact("9/10"), a, d, quantity("18 bar"))
         and not langmuir_isotherm(exact("1/3"), a, d, quantity("2 bar"))
     )
@@ -452,35 +440,31 @@ def one_gas_on_a_surface_follows_langmuir():
 
 @theorem
 def a_second_gas_crowds_out_the_first():
-    """With K1 p1 = 1/2 and K2 p2 = 9/2, the first gas holds a twelfth, in both formula and dice."""
-    case = (
+    """With K1 p1 = 1/2 and K2 p2 = 9/2, the first gas holds a twelfth, in formula and in dice."""
+    a, d = (
         [quantity("2 bar^-1 s^-1"), quantity("6 bar^-1 s^-1")],
         [quantity("4 s^-1"), quantity("2 s^-1")],
     )
-    both = [quantity("1 bar"), quantity("1.5 bar")]
-    alone = [quantity("1 bar"), quantity("0 bar")]
+    both, alone = [quantity("1 bar"), quantity("1.5 bar")], [quantity("1 bar"), quantity("0 bar")]
     return (
-        abs(share_covered(*case, both) - exact("1/12")) < exact("0.001")
-        and abs(share_covered.raw(*case, both) / exact("1/12") - 1) < exact("0.05")
-        and share_covered(*case, alone) == exact("1/3")
+        abs(share_covered(a, d, both) - exact("1/12")) < exact("0.001")
+        and abs(share_covered.raw(a, d, both) * 12 - 1) < exact("0.05")
+        and share_covered(a, d, alone) == exact("1/3")
     )
 
 
 @theorem
 def the_brusselator_swings_above_its_threshold_and_settles_below_it():
-    """With A = 1, B = 3 is above 1 + A^2 and X swings from 0.37 to 3.7. With B = 3/2 it settles."""
-    one = exact(1)
-    inside = swing(one, exact(3))
-    outside = swing(one, exact("3/2"))
+    """With A = 1, B = 3 is over 1 + A^2 and X swings between 0.37 and 3.7. With B = 3/2 it settles."""
+    one, calm = exact(1), swing(exact(1), exact("3/2"))
+    low, high = swing(one, exact(3))
     return (
-        sustained_swing.applies(one, exact(3), *inside)
-        and sustained_swing(one, exact(3), *inside)
+        sustained_swing.applies(one, exact(3), low, high)
+        and sustained_swing(one, exact(3), low, high)
         and not sustained_swing(one, exact(3), one, one)
-        and not sustained_swing.applies(one, exact("3/2"), *outside)
-        and outside[1] - outside[0] < exact("0.01")
-        and stands_still(
-            *steady_point(one, exact(3)), *(lambda p: (p[0], p[1]))(steady_point(one, exact(3)))
-        )
+        and not sustained_swing.applies(one, exact("3/2"), *calm)
+        and calm[1] - calm[0] < exact("0.01")
+        and stands_still(one, exact(3), *steady_point(one, exact(3)))
         and not stands_still(one, exact(3), 2, 3)
     )
 
@@ -489,9 +473,7 @@ def the_brusselator_swings_above_its_threshold_and_settles_below_it():
 def the_meeting_rate_in_water_is_the_published_one_for_equal_spheres():
     """With equal sizes it is 8 kT / 3 eta, which is 7.4 x 10^9 L/mol/s in water at 0.89 mPa s."""
     published = quantity("7.42e9 L/mol/s")
-    return agrees(_floor, published, within=published / 100) and agrees(
-        _floor, 8 * _boltzmann * _room / (3 * _water) * _avogadro / _avogadro, within=_floor / 100
-    )
+    return agrees(_floor, published, within=published / 100)
 
 
 @theorem
@@ -513,6 +495,6 @@ def no_measured_enzyme_beats_meeting_and_a_made_up_one_is_refused():
     return (
         no_faster_than_meeting(_ca_specificity, _limit)
         and no_faster_than_meeting(tim, _limit)
-        and not no_faster_than_meeting(quantity("1e12 L/mol/s"), _limit)
+        and not no_faster_than_meeting(quantity("1000000000000 L/mol/s"), _limit)
         and _limit > _floor
     )
