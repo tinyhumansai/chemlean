@@ -495,7 +495,6 @@ Primary sources opened for this review. Abstract-only or title-only reads are ma
 - Li, Sun, Zhang, Chan. GPU acceleration in PySCF. J. Phys. Chem. A 129, 1459 (2025).
   [10.1021/acs.jpca.4c05876](https://doi.org/10.1021/acs.jpca.4c05876); Wu et al. WIREs (2025).
   [10.1002/wcms.70008](https://doi.org/10.1002/wcms.70008) (abstract)
-- Herbst, Levitt, Cancès. DFTK: a Julian approach. JuliaCon Proc. (2021).
-  [10.21105/jcon.00069](https://doi.org/10.21105/jcon.00069) (abstract)
+- Herbst, Levitt, Cancès. DFTK. JuliaCon Proc. (2021). [10.21105/jcon.00069](https://doi.org/10.21105/jcon.00069) (abstract)
 - Smith et al. The MolSSI QCArchive project. WIREs (2021). [10.1002/wcms.1491](https://doi.org/10.1002/wcms.1491) (title only)
 - Sources for the companion files are listed in each of them.
