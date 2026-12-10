@@ -385,15 +385,14 @@ def the_equations_are_those_of_the_state():
     e^T. This uses none of the equations that were solved.
     """
     first, state = _written_out(_water_clusters)
-    n = _water_clusters.full + _water_clusters.empty
     rules = _correlation.Mixture(
         _correlation.Orbitals(_water, 1), (_water_clusters.full,) * 2, exact(1)
     )
     energy = (_water_clusters.energy - _water_clusters.core).value
-    half, worst, seen = (1 << n) - 1, exact(0), 0
+    worst, seen = exact(0), 0
     for one in state:
         # The first arrangement, and those with one or two electrons moved.
-        if (one ^ first).bit_count() <= 4 and (one & half).bit_count() == first.bit_count() // 2:
+        if (one ^ first).bit_count() <= 4:
             pulled = sum(rules.between(one, two) * x for two, x in state.items())
             off = exact(pulled) / 2**64 - energy * state[one]
             worst, seen = max(worst, abs(off) / _ONE), seen + 1
@@ -402,13 +401,16 @@ def the_equations_are_those_of_the_state():
 
 @theorem
 def two_electrons_are_solved_exactly():
-    """In H2 no more than two can dodge, so nothing is missing, and triples add nothing."""
+    """In H2 no more than two can dodge, so nothing is missing.
+
+    The result is that of `covalent_bonds`, and triples add nothing but the last digits rounded.
+    """
     distance = exact("1.4")
     table = _bonds.integrals(distance)
     model = thing("H2", integrals=table, fields=[table.energies] * 2, filled=(1, 1))
-    found = Clusters(model, inner=0)
-    return (
-        abs(found.energy - _bonds.two_electrons(distance)) < exact("1e-6") and found.triples() == 0
+    found = Clusters(model, inner=0, close=exact("1e-10"))
+    return abs(found.energy - _bonds.two_electrons(distance)) < exact("1e-9") and (
+        abs(found.triples()) < exact("1e-12")
     )
 
 
@@ -453,7 +455,8 @@ def both_ways_to_count_agree():
     They leave out different things. The bonds of nitrogen and water come out within 15%, and
     three electrons at once give over 25 kJ/mol of the one in nitrogen.
     """
-    nitrogen, water_ = Clusters(_correlation.rich_nitrogen), Clusters(_correlation.rich_water)
+    rich = (_correlation.rich_nitrogen, _correlation.rich_water)
+    nitrogen, water_ = (Clusters(x, close=exact("1e-5")) for x in rich)
     found = [estimate(x) for x in (nitrogen, water_)]
     mixed = [
         _correlation.estimate(x) for x in (_correlation.mixed_nitrogen, _correlation.mixed_water)

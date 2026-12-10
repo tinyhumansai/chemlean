@@ -1,0 +1,115 @@
+"""How much stronger benzene is than its bonds, from nothing but its nuclei and electrons.
+
+On paper, benzene is a ring of three single and three double bonds. Take it apart into molecules
+that have those bonds one at a time, and fill the gaps with methane:
+
+    C6H6 + 6 CH4 -> 3 C2H6 + 3 C2H4
+
+Both sides have the same number of bonds of each kind, so if bonds were all that counts, it would
+cost nothing. It costs a lot, because six electrons of benzene belong to the whole ring.
+`conjugation` explains that with one number, and here it is computed. Benzene has 42 electrons,
+and its outer ones can be arranged in 24 million billion ways, so this takes coupled clusters.
+
+Each atom brings only the orbitals that it fills. The shapes are measured ones, rounded (NIST
+CCCBDB), and the measured energies are from the Active Thermochemical Tables, version 1.122
+(Argonne National Laboratory), at absolute zero. Those include the zero-point motion of the
+nuclei, which is not computed here.
+"""
+
+from chemlean import *
+
+clusters, orbitals = use("coupled_clusters"), use("molecular_orbitals")
+correlation, identical = use("electron_correlation"), use("identical_particles")
+
+
+def at(*lengths):
+    """A place given in angstroms, in Bohr radii."""
+    return tuple(orbitals.steps(x * orbitals.angstrom) for x in lengths)
+
+
+def around(radius, degrees, height=0):
+    """A place on a circle around the z axis."""
+    angle = exact(degrees) * pi / 180
+    return at(radius * cos(angle), radius * sin(angle), exact(height))
+
+
+def benzene():
+    """A flat ring: C-C 1.397 and C-H 1.084 angstroms."""
+    ring = exact("1.397")
+    return [
+        (atom, around(ring + more, 60 * k))
+        for atom, more in ((C, 0), (H, exact("1.084")))
+        for k in range(6)
+    ]
+
+
+def methane():
+    """A tetrahedron: C-H 1.087 angstroms."""
+    side = exact("1.087") / sqrt(3)
+    corners = [(1, 1, 1), (1, -1, -1), (-1, 1, -1), (-1, -1, 1)]
+    return [(C, at(0, 0, 0))] + [(H, at(*(side * x for x in corner))) for corner in corners]
+
+
+def ethane():
+    """Two tripods: C-C 1.535 and C-H 1.094 angstroms, at 111.2 degrees."""
+    half, length = exact("1.535") / 2, exact("1.094")
+    tilt = exact("68.8") * pi / 180
+    out, up = length * sin(tilt), half + length * cos(tilt)
+    hydrogens = [(H, around(out, 120 * k, up)) for k in range(3)]
+    hydrogens += [(H, around(out, 120 * k + 180, -up)) for k in range(3)]
+    return [(C, at(0, 0, half)), (C, at(0, 0, -half)), *hydrogens]
+
+
+def ethylene():
+    """Flat: C=C 1.339 and C-H 1.086 angstroms, at 121.2 degrees."""
+    half, length = exact("1.339") / 2, exact("1.086")
+    tilt = exact("58.8") * pi / 180
+    out, up = length * sin(tilt), half + length * cos(tilt)
+    hydrogens = [(H, at(x * out, 0, z * up)) for x in (1, -1) for z in (1, -1)]
+    return [(C, at(0, 0, half)), (C, at(0, 0, -half)), *hydrogens]
+
+
+solved = {
+    shape.__name__: clusters.Clusters(orbitals.Molecule(shape()), close=exact("1e-5"))
+    for shape in (benzene, methane, ethane, ethylene)
+}
+energies = {name: clusters.estimate(found) for name, found in solved.items()}
+
+# The energy to make each from graphite and hydrogen.
+measured_ = {
+    "benzene": measured("100.62(13) kJ/mol", "ATcT 1.122"),
+    "methane": measured("-66.550(29) kJ/mol", "ATcT 1.122"),
+    "ethane": measured("-68.29(7) kJ/mol", "ATcT 1.122"),
+    "ethylene": measured("60.96(7) kJ/mol", "ATcT 1.122"),
+}
+
+
+def cost(table):
+    """What C6H6 + 6 CH4 -> 3 C2H6 + 3 C2H4 takes."""
+    return 3 * table["ethane"] + 3 * table["ethylene"] - table["benzene"] - 6 * table["methane"]
+
+
+extra = cost(energies) * correlation.kilojoules
+
+
+@theorem
+def benzene_is_stronger_than_its_bonds():
+    """About 245 kJ/mol are computed, and 277 measured."""
+    return abs(extra / cost(measured_) - 1) < exact("0.15")
+
+
+@theorem
+def listing_every_arrangement_is_hopeless():
+    """With 15 of 30 orbitals full for each spin."""
+    found = solved["benzene"]
+    places = found.full + found.empty
+    return identical.arrangements(found.full, places, fermions=True) ** 2 > 2 * 10**16
+
+
+@main
+def take_benzene_apart():
+    for name, energy in energies.items():
+        dodging = solved[name].triples()
+        print(f"{name}: {energy:.5f} hartrees, of which three electrons at once give {dodging:.5f}")
+    print(f"C6H6 + 6 CH4 -> 3 C2H6 + 3 C2H4 takes {extra:.4g}")
+    print(f"measured: {cost(measured_):.4g}")
