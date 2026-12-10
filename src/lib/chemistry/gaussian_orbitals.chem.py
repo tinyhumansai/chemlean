@@ -240,7 +240,8 @@ class _Pair:
         # weight and `fall`, the result is off by at most the product of the sizes times 32 steps.
         size = (max(map(abs, ahead + behind)) + half) // _PART + 2 + self.order
         slack *= (32 + missing) * (fall // _PART + 2) * size**self.order
-        largest[-1] += (slack * _PART) // _BOYS_OFF + 1
+        # Counted in the error of the function of Boys, whose steps are coarser.
+        largest[-1] += slack * _PART // (_BOYS_OFF * (_PART // _ONE)) + 1
         sharp = 2 * p // _FINE + 1
         self.weights = [
             x + y * sharp**k for k, (x, y) in enumerate(zip(self.weights, largest, strict=True))
