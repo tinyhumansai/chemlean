@@ -114,6 +114,64 @@ def pull_of(protons):
     return lambda x, y, z: -protons / sqrt(x * x + y * y + z * z)
 
 
+# One, give or take 1e-45. Exact fractions grow at every step, and a tiny error stops that.
+_ROUND = Quantity.bounded(exact(1), pi.dimension, exact("1e-45"))
+
+
+def _search_for_a_level(n, angular, protons):
+    """Find the energy at which a wave around a nucleus fades away instead of growing.
+
+    Guess an energy, start at the nucleus, and follow r psi outwards in small steps. For most
+    guesses it runs off to one side. Its number of crossings through zero says whether the guess
+    was too high, so the guesses can close in on the level.
+    """
+    steps, edge = 1200, exact(n * (2 * n + 10)) / protons
+    step = edge / steps * _ROUND
+    places = [step * k for k in range(1, steps + 1)]
+    wells = [angular * (angular + 1) / r**2 - 2 * protons / r for r in places]
+
+    def crossings(energy):
+        wave = step ** (angular + 1) * (1 - protons * step / (angular + 1))
+        # The slope halfway to the second place, from the same series near the nucleus.
+        later = (2 * step) ** (angular + 1) * (1 - 2 * protons * step / (angular + 1))
+        slope, count_ = (later - wave) / step, 0
+        for well in wells[1:]:
+            before, wave = wave, wave + slope * step
+            slope += (well - 2 * energy) * wave * step
+            count_ += before * wave < 0
+        return count_
+
+    low, high = -(exact(protons) ** 2), exact(0)
+    for _ in range(14):
+        middle = (low + high) / 2
+        if crossings(middle) > n - angular - 1:
+            high = middle
+        else:
+            low = middle
+    return (low + high) / 2
+
+
+def _whole_numbers(n, angular, protons):
+    """The numbers are whole, with protons from 1 up and n > l >= 0."""
+    return all(isinstance(x, int) for x in (n, angular, protons)) and (
+        protons > 0 and 0 <= angular < n
+    )
+
+
+@reduction(
+    of=_search_for_a_level,
+    when=_whole_numbers,
+    tried=[(1, 0, 1), (2, 0, 1), (2, 1, 1), (3, 1, 1), (1, 0, 3)],
+    within=exact("0.002"),
+)
+def level_around_nucleus(n, angular, protons):
+    """One electron around a nucleus has the energies -Z^2 / (2 n^2), in hartrees.
+
+    The angular momentum makes no difference, which no one would guess from the equation.
+    """
+    return -(exact(protons) ** 2) / (2 * n**2)
+
+
 def hermite(n, x):
     """The polynomials that make the nodes of a harmonic well."""
     before, now = 0 * x, 0 * x + 1
@@ -184,6 +242,14 @@ def these_are_the_energies_of_the_hydrogen_program():
     """A hartree is twice the Rydberg energy."""
     hartree = 2 * _hydrogen.rydberg_energy
     return agrees(hartree, measured("4.3597447222060(48)e-18 J", "CODATA 2022"))
+
+
+@theorem
+def a_level_needs_more_energy_than_turning():
+    """There is no state with n = 1 and l = 1."""
+    return level_around_nucleus(2, 1, 1) == exact("-1/8") and not (
+        level_around_nucleus.applies(1, 1, 1)
+    )
 
 
 @theorem

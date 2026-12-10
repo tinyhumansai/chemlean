@@ -145,10 +145,9 @@ def the_rule_does_not_cover_odd_rings():
 @theorem
 def a_square_gains_nothing():
     """Cyclobutadiene is no better than two double bonds, and its top level is half full."""
-    levels, tiny = ring_levels(4), exact("1e-12")
-    return agrees(shared_energy(levels, 4), 0, within=tiny) and agrees(
-        levels[1], levels[2], within=tiny
-    )
+    levels = ring_levels(4)
+    equal = agrees(levels[1], levels[2], within=exact("1e-30"))
+    return agrees(shared_energy(levels, 4), 0) and equal
 
 
 @theorem

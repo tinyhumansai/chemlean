@@ -1,7 +1,8 @@
 """What a claim rests on, gathered while the claim is checked.
 
 A claim that passes may hold only if some measurements are as good as they say, or may show
-only that two numbers were not found to differ. Otherwise it follows from the numbers written
+only that two numbers were not found to differ, or may use a formula in place of the raw physics.
+Otherwise it follows from the numbers written
 in the program, though nothing here can tell whether those are right.
 """
 
@@ -20,9 +21,17 @@ class Evidence:
     agreement: bool = False
     """`agrees` found two inexact numbers consistent, which does not show they are equal."""
 
+    reduction: bool = False
+    """A formula stood in for raw physics that it was compared with in a few cases only."""
+
     def __str__(self) -> str:
         relied = ["measurements"] * self.measured + ["agreement"] * self.agreement
-        return f"{self.claim}: rests on {' and '.join(relied) or 'nothing but its own numbers'}"
+        relied += ["reductions"] * self.reduction
+        return f"{self.claim}: rests on {_listed(relied) or 'nothing but its own numbers'}"
+
+
+def _listed(words: list[str]) -> str:
+    return " and ".join(filter(None, [", ".join(words[:-1]), *words[-1:]]))
 
 
 _open: list[Evidence] = []
@@ -39,8 +48,9 @@ def gather(claim: str) -> Iterator[Evidence]:
         _open.pop()
 
 
-def note(*, measured: bool = False, agreement: bool = False) -> None:
+def note(*, measured: bool = False, agreement: bool = False, reduction: bool = False) -> None:
     """Record what a step relied on, if a claim is being checked."""
     if _open:
         _open[-1].measured |= measured
         _open[-1].agreement |= agreement
+        _open[-1].reduction |= reduction
