@@ -371,7 +371,7 @@ class State:
                 self.levels[i], g.shape = kept[kinds[i]][g.n - g.angular - 1]
             new = {i: self._field(groups[i].angular, feels[i]) for i in fields}
             if turn > 0:
-                new = {i: _mixed(table, fields[i]) for i, table in new.items()}
+                new = {i: mixed(table, fields[i]) for i, table in new.items()}
             fields = new
             total = sum(self.levels)
             # The energy of the state is far closer than its levels: its error is squared.
@@ -466,7 +466,7 @@ class State:
         return total
 
 
-def _mixed(new, old):
+def mixed(new, old):
     """Mostly the new table, with a little of the old one, so that the search settles."""
     return [
         [(3 * x + y) // 4 for x, y in zip(p, q, strict=True)] for p, q in zip(new, old, strict=True)
