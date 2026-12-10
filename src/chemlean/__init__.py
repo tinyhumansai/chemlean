@@ -17,6 +17,7 @@ from chemlean.bonding import anticlockwise, bond, clockwise, double, ring, singl
 from chemlean.chemistry import Mixture, Reaction, Species, Structure, electron
 from chemlean.errors import ChemError, TheoremError
 from chemlean.functions import cos, exp, log, pi, sin, sqrt
+from chemlean.inchi import read_inchi
 from chemlean.language import (
     Law,
     Theorem,
@@ -43,6 +44,7 @@ from chemlean.language import (
 )
 from chemlean.library import use
 from chemlean.molecules import *
+from chemlean.smiles import read_smiles, write_smiles
 from chemlean.units import Quantity, agrees, measured, quantity
 
 __all__ = [
@@ -85,6 +87,8 @@ __all__ = [
     "pi",
     "quantity",
     "reaction",
+    "read_inchi",
+    "read_smiles",
     "ring",
     "same_bonds",
     "sample",
@@ -96,6 +100,7 @@ __all__ = [
     "thing",
     "triple",
     "use",
+    "write_smiles",
 ]
 __all__ += atoms.__all__
 __all__ += molecules.__all__
