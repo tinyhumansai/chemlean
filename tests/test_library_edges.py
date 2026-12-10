@@ -4,7 +4,7 @@ from typing import Any
 
 import pytest
 
-from chemlean import ChemError, agrees, exact, log, measured, quantity, thing, use
+from chemlean import ChemError, agrees, exact, log, measured, quantity, sqrt, thing, use
 
 
 def _setting() -> tuple[Any, Any]:
