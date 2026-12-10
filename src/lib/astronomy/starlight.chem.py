@@ -128,6 +128,8 @@ def ions_for_each_atom(energy, temperature, electrons, states=1):
     volume. `states` says how many states the ion has for each of the atom. It costs far more than
     kT to free an electron. But a free one has so many places to go that atoms fall apart anyway.
     """
+    if not (energy > 0 * energy and electrons > 0 * electrons):
+        raise ChemError("this needs an energy and a number of electrons above zero")
     if not _thin(temperature, electrons):
         raise ChemError("the electrons are too crowded for this formula")
     room = places(temperature) / electrons
@@ -136,6 +138,8 @@ def ions_for_each_atom(energy, temperature, electrons, states=1):
 
 def electrons_at(pressure, temperature):
     """How many free electrons there are per volume, if this is their share of the pressure."""
+    if not (pressure > 0 * pressure and temperature > 0 * temperature):
+        raise ChemError("this needs a pressure and a temperature above zero")
     return pressure / (_k * temperature)
 
 

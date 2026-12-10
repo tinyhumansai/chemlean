@@ -98,11 +98,18 @@ def way_of_light(redshift, matter=_MATTER, steps=32):
 
     The unit is the speed of light over the rate of expansion today, 14.5 billion light years. The
     light is followed home in steps. What it crossed early has grown since, so that counts for more.
-    What the steps leave out is not in the bounds. With 32 it is under a part in 10,000, up to a
-    redshift of 2.
+    What the steps leave out is not in the bounds. With 32 it is under a part in 10,000 up to a
+    redshift of 2, and STEP at 20, which is as far as this goes. Light and other fast particles
+    weigh less than a hundredth of matter until then, and are left out.
     """
     if not redshift >= 0:
         raise ChemError("light that is squeezed does not tell a distance")
+    if redshift > 20:
+        raise ChemError("this leaves out light, and by then light itself weighed too much")
+    if not 0 <= matter <= 1:
+        raise ChemError(f"space is flat here, with a share of matter from 0 to 1, not {matter}")
+    if steps < 1:
+        raise ChemError("it takes at least one step")
     size = 1 / (1 + redshift)
     step = (1 - size) / steps
     way = 0
@@ -113,8 +120,8 @@ def way_of_light(redshift, matter=_MATTER, steps=32):
 
 
 def _close(redshift, matter):
-    """The light is stretched by at most a tenth."""
-    return 0 < redshift <= exact("1/10")
+    """The light is stretched by at most a tenth, and the share of matter is from 0 to 1."""
+    return 0 < redshift <= exact("1/10") and 0 <= matter <= 1
 
 
 def _follow_the_light_home(redshift, matter):

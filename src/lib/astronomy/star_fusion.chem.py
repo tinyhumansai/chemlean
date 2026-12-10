@@ -10,6 +10,7 @@ meet carbon and nitrogen, which come back unharmed.
 """
 
 from chemlean import *
+from chemlean.units import middle
 
 _constants = use("constants")
 _k = _constants.boltzmann
@@ -18,7 +19,6 @@ _isotopes = use("isotopes")
 _nuclear = use("nuclear_reactions")
 _orbits = use("orbits")
 _oscillation = use("neutrino_oscillation")
-_simulation = use("simulation")
 _stars = use("stars")
 _statistical = use("statistical_mechanics")
 
@@ -66,22 +66,25 @@ def target_size(pair, energy):
 
 def _add_up_all_speeds(pair, temperature):
     """Let pairs of nuclei in a hot gas meet at every speed, and add up how often they fuse."""
-    weight = _simulation.middle(_nuclear.reduced_mass(pair.a, pair.b))
-    usual = _simulation.middle(_statistical.likeliest_speed(weight, temperature))
+    weight = middle(_nuclear.reduced_mass(pair.a, pair.b))
+    usual = middle(_statistical.likeliest_speed(weight, temperature))
     step = usual / 16
     total = 0
     for i in range(1, 16 * 9):
         speed = i * step
         energy = weight * speed**2 / 2
         share = _statistical.speed_density(speed, weight, temperature) * step
-        total += _simulation.middle(share * speed * target_size(pair, energy))
+        total += middle(share * speed * target_size(pair, energy))
     return total
 
 
 def _hard_to_meet(pair, temperature):
-    """The energy at which most pairs fuse is from 3.5 to 40 times kT."""
-    ratio = _nuclear.burning_energy(pair.a, pair.b, temperature) / (_k * temperature)
-    return exact("3.5") < ratio < 40
+    """Most pairs fuse at 3.5 to 40 times kT, where their strength is within a tenth of that at rest.
+
+    The strength is taken as a straight line, which is good only for low energies.
+    """
+    best = middle(_nuclear.burning_energy(pair.a, pair.b, temperature))
+    return exact("3.5") < best / (_k * temperature) < 40 and abs(pair.slope * best) < exact("0.1")
 
 
 @reduction(
@@ -90,7 +93,7 @@ def _hard_to_meet(pair, temperature):
         (protons, quantity("15.7e6 K")),
         (heliums, quantity("15.7e6 K")),
         (nitrogen, quantity("15.7e6 K")),
-        (protons, quantity("30e6 K")),
+        (protons, quantity("25e6 K")),
     ],
     within=exact("0.005"),
     when=_hard_to_meet,
@@ -129,6 +132,7 @@ def helped_by_electrons(pair, density, temperature, hydrogen):
 
     The electrons hide a part of the charge. For a gas of hydrogen and helium, if the help is weak.
     """
+    _check(density, temperature, hydrogen)
     helium = 1 - hydrogen
     charges = density / _constants.dalton * (2 * hydrogen + helium * exact("3/2"))
     push = _constants.elementary_charge**2 / _constants.vacuum_permittivity
@@ -163,6 +167,8 @@ def power_of_carbon(density, temperature, hydrogen, helpers):
     nitrogen-14 once the cycle runs, since that takes longest to catch a proton.
     """
     _check(density, temperature, hydrogen)
+    if helpers < 0:
+        raise ChemError("helpers cannot be fewer than none")
     pairs = density * hydrogen / _proton.mass * helpers / _constants.dalton
     help_ = helped_by_electrons(nitrogen, density, temperature, hydrogen)
     lost = quantity("0.706 MeV") + quantity("0.996 MeV")  # Both neutrinos, from the same table.
@@ -179,6 +185,8 @@ def neutrinos_at(power, distance):
 
     Each helium takes two. What they carry off themselves is left out, about 2%.
     """
+    if not (power > 0 * power and distance > 0 * distance):
+        raise ChemError("this needs a power above zero, and a distance above zero")
     return 2 * _stars.brightness_at(power, distance) / _stars.fusion_energy()
 
 
@@ -201,6 +209,10 @@ def whole_star(mass_, radius, hydrogen, helium, helpers, every=4):
     fourth of them is used here. Half as many change the power by 2%, and all of them by 0.4%.
     Beyond the layer with 0.3 of the heat of the middle, hardly anything burns.
     """
+    if hydrogen + helium > 1:
+        raise ChemError("hydrogen and helium add up to more than all of the gas")
+    if every not in range(1, 9):
+        raise ChemError(f"the star can be built from every layer to every 8th, not {every}")
     shape = _interiors.ball(3)
     middle_ = _interiors.central_density(3, mass_, radius)
     hot = _interiors.central_temperature(
@@ -210,10 +222,10 @@ def whole_star(mass_, radius, hydrogen, helium, helpers, every=4):
     for depth, square, _ in shape.layers[::every]:
         if depth < exact("0.3"):
             break
-        away = _simulation.middle(radius * sqrt(square) / shape.radius)
-        gas = _simulation.middle(middle_ * depth**3), _simulation.middle(hot * depth)
+        away = middle(radius * sqrt(square) / shape.radius)
+        gas = middle(middle_ * depth**3), middle(hot * depth)
         burns = power_of_protons(*gas, hydrogen) + power_of_carbon(*gas, hydrogen, helpers)
-        shell = _simulation.middle(4 * pi * away**2 * gas[0]) * burns
+        shell = middle(4 * pi * away**2 * gas[0]) * burns
         total += (shell + before) / 2 * (away - inside)
         before, inside = shell, away
     return total
@@ -274,8 +286,8 @@ def carbon_burning_grows_with_the_18th_power_of_the_heat():
 
     def grows(pair, temperature):
         hotter = temperature * exact("1.001")
-        rates = [_simulation.middle(fusion_rate(pair, t)) for t in (temperature, hotter)]
-        return _simulation.middle(log(rates[1] / rates[0]) / log(exact("1.001")))
+        rates = [middle(fusion_rate(pair, t)) for t in (temperature, hotter)]
+        return middle(log(rates[1] / rates[0]) / log(exact("1.001")))
 
     found = []
     for pair, heat, power in ((protons, "15.7e6 K", 4), (nitrogen, "20e6 K", 18)):
@@ -307,9 +319,7 @@ def sixty_five_billion_neutrinos_cross_each_square_centimetre_every_second():
     per_area = quantity("1e10 cm^-2 s^-1")
     seen = measured("6.1(7)", "Borexino (2019)") + measured("0.499(14)", "Borexino (2019)")
     expected = neutrinos_at(_orbits.sun.brightness, quantity("1 au")) / per_area
-    return agrees(expected, seen, within=exact(3)) and (
-        _simulation.middle(abs(expected - seen)) < exact("0.5")
-    )
+    return agrees(expected, seen, within=exact(3)) and (middle(abs(expected - seen)) < exact("0.5"))
 
 
 @theorem
@@ -324,7 +334,7 @@ def two_of_three_fast_neutrinos_change_on_the_way():
     arrived = measured("1.76(10)", "SNO (2002)") / measured("5.09(64)", "SNO (2002)")
     expected = _oscillation.share_12 * (1 - _oscillation.share_13)
     return agrees(arrived, expected, within=exact("0.4")) and (
-        _simulation.middle(abs(arrived - expected)) < exact("0.06")
+        middle(abs(arrived - expected)) < exact("0.06")
     )
 
 
