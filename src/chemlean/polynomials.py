@@ -66,11 +66,9 @@ def solve_nonnegative(
         goal = target.get(row, Fraction(0))
         sign = -1 if goal < 0 else 1
         line = [sign * column.get(row, Fraction(0)) for column in columns]
-        table.append([*line, Fraction(0), sign * goal])
-    # The preferred ones add up to at most one, so that asking for more of them has an end.
-    table.append([*(Fraction(int(p)) for p in preferred), Fraction(1), Fraction(1)])
-    width = len(columns) + 1
-    basis = [width + i for i in range(len(rows))] + [width - 1]
+        table.append([*line, sign * goal])
+    width = len(columns)
+    basis = [width + i for i in range(len(rows))]
 
     def pivot(at: int, entering: int) -> None:
         share = table[at][entering]
@@ -118,8 +116,8 @@ def solve_nonnegative(
     kept = [i for i, b in enumerate(basis) if b < width]  # The rest say that nothing is nothing.
     table[:], basis[:] = [table[i] for i in kept], [basis[i] for i in kept]
     if any(preferred):
-        improve([Fraction(int(p)) for p in preferred] + [Fraction(0)])
+        improve([Fraction(int(p)) for p in preferred])
     found = [Fraction(0)] * width
     for b, line in zip(basis, table, strict=True):
         found[b] = line[-1]
-    return found[:-1]
+    return found
