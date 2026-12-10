@@ -4,12 +4,14 @@ A diatomic molecule turns as a rigid rotor and swings along its bond, and each h
 light can join. The levels set where the lines are: rotational lines, the two branches of a
 swing-and-turn band with a gap in the middle, which line is strongest at a temperature, the shift
 of lines when an atom is replaced by an isotope, and where a Morse curve says the bond breaks.
-Selection rules come from `angular_momentum`, bond lengths from `moving_nuclei`, and the shift of
-a proton in a magnet from `magnetic_moments`.
+Selection rules come from `angular_momentum`, and the shift of a proton in a magnet from
+`magnetic_moments`. Bond lengths from `moving_nuclei` are left out: loading it takes 20 seconds, and
+the only length it could be held against, that of CO, was worked out from the same turn constant.
 
 Wavenumbers are in waves per length, as spectroscopists write them. The constants of CO, HCl, and
 DCl are measured; their bounds are an assumption (one unit in the last digit given), since the
-table states none. Not covered here: Raman line strengths, band intensities, and colour.
+table states none. Not covered here: Raman line strengths, band intensities, colour, and the
+absorption of dissolved substances (Beer-Lambert, which a formula alone cannot test).
 """
 
 from chemlean import *
@@ -18,7 +20,6 @@ _angular = use("angular_momentum")
 _constants = use("constants")
 _isotopes = use("isotopes")
 _moments = use("magnetic_moments")
-_nuclei = use("moving_nuclei")
 _statistical = use("statistical_mechanics")
 _h, _c, _k = _constants.planck, _constants.speed_of_light, _constants.boltzmann
 _per_cm = quantity("1 cm^-1")
@@ -33,7 +34,6 @@ co_anharmonic = measured("13.28831(1) cm^-1", _CO)
 co_turn = measured("1.93128087(1) cm^-1", _CO)
 co_turn_loss = measured("0.01750441(1) cm^-1", _CO)
 co_stretch = measured("6.12147(1)e-6 cm^-1", _CO)
-co_length = measured("1.128323(1)e-10 m", _CO)
 hcl_swing = measured("2990.946(1) cm^-1", _HCL)
 hcl_anharmonic = measured("52.8186(1) cm^-1", _HCL)
 hcl_turn = measured("10.59341(1) cm^-1", _HCL)
@@ -68,8 +68,8 @@ shifts = {
     "cyclohexane": measured("1.43(1)", _FULMER),
 }
 
-# Atoms of the molecules above, as (element, mass number).
-_CARBON, _OXYGEN, _HYDROGEN, _DEUTERIUM, _CHLORINE = (C, 12), (O, 16), (H, 1), (H, 2), (Cl, 35)
+# Atoms of the molecules that are compared by isotope, as (element, mass number).
+_HYDROGEN, _DEUTERIUM, _CHLORINE = (H, 1), (H, 2), (Cl, 35)
 
 
 def atom_mass(atom):
@@ -177,14 +177,17 @@ def _fill_the_levels(constant, temperature):
         (co_turn - co_turn_loss / 2, quantity("1000 K")),
         (hcl_turn - hcl_turn_loss / 2, quantity("1000 K")),
     ],
-    within=exact("0.06"),
+    within=exact("0.05"),
 )
 def strongest_line(constant, temperature):
     """The likeliest J is where more states (2J + 1) balance a falling weight.
 
-    It is sqrt(kT / 2hcB) - 1/2.
+    It is sqrt(kT / 2hcB) - 1/2, for a rigid rotor, and is the most populated level. In a
+    swing-and-turn band the strength of a line goes as its population, so this is the strongest
+    line there; in pure rotation the frequency factor moves it up by about one.
 
-    Approximate: to 6%, since J is whole and the formula gives a real number.
+    Approximate: to 5%, at the edge of the range (kT = 10 hcB), where the gap is 4%; it is
+    under 1.5% from kT = 15 hcB up. The raw peak is found between whole numbers.
     """
     return sqrt(_k * temperature / (2 * _h * _c * constant)) - exact("1/2")
 
@@ -202,7 +205,13 @@ def morse_dissociation(wave, anharmonic):
 
 @law
 def isotopes_scale_with_mass(wave_a, turn_a, mu_a, wave_b, turn_b, mu_b):
-    """With one electron cloud, the swing goes as 1 / sqrt(mu) and the turn as 1 / mu (to 0.1%)."""
+    """With one electron cloud, the swing goes as 1 / sqrt(mu) and the turn as 1 / mu (to 0.1%).
+
+    The split between electrons and nuclei is not exact: the electrons follow a nucleus a
+    little, by about the electron mass over the proton mass, 0.054%. The measured gaps (HCl and
+    DCl) are 0.07% for the swing and 0.002% for the turn. The centrifugal constant goes as
+    1 / mu^2 and is not tested here.
+    """
     swing, turn = sqrt(mu_a / mu_b), mu_a / mu_b
     return abs(wave_b / wave_a - swing) < swing / 1000 and abs(turn_b / turn_a - turn) < turn / 1000
 
@@ -218,30 +227,9 @@ def shift_follows_shielding(shift, shielded, bare):
     return agrees(shift, (bare - shielded) / (1 - bare) * 10**6)
 
 
-def beer_lambert(absorptivity, concentration, length):
-    """The share of light that gets through: 10 to the power of minus (e c l)."""
-    return exp(-absorptivity * concentration * length * log(10))
-
-
-def _dilute(share, absorptivity, concentration, length):
-    """The solution holds under 0.01 mol/L, a rule of thumb for molecules that keep apart."""
-    return concentration < quantity("0.01 mol/L")
-
-
-@law(when=_dilute)
-def light_fades_by_tens(share, absorptivity, concentration, length):
-    """Each decade of absorbance takes a tenth of the light, as the absorber adds up with length."""
-    return agrees(share, beer_lambert(absorptivity, concentration, length))
-
-
-# --- Theorems against measured values.
-
 _B0 = level_constant(co_turn, co_turn_loss)
 
 
-# --- Theorems.
-
-_mu_co = reduced_mass(atom_mass(_CARBON), atom_mass(_OXYGEN))
 _mu_hcl = reduced_mass(atom_mass(_HYDROGEN), atom_mass(_CHLORINE))
 _mu_dcl = reduced_mass(atom_mass(_DEUTERIUM), atom_mass(_CHLORINE))
 _B0 = level_constant(co_turn, co_turn_loss)
@@ -265,13 +253,6 @@ def leaving_out_the_stretch_or_a_factor_of_two_is_caught():
     return not rotation_lines_are_two_b_apart(line, _B0, 0 * co_stretch, 0) and (
         not rotation_lines_are_two_b_apart(line, _B0 / 2, co_stretch, 0)
     )
-
-
-@theorem
-def the_turn_of_carbon_monoxide_gives_its_bond_length():
-    """The length from B is 112.8323 pm. The table's length was worked out from B, so this checks
-    the masses and constants and not the molecule."""
-    return agrees(length_from_constant(_mu_co, co_turn), co_length)
 
 
 @theorem
@@ -338,8 +319,8 @@ def carbon_monoxide_is_strongest_at_seven_and_hydrogen_chloride_at_three():
     room = quantity("300 K")
     co, hcl = strongest_line(_B0, room), strongest_line(_hcl_B0, room)
     return (
-        strongest_line.raw(_B0, room) == 7
-        and strongest_line.raw(_hcl_B0, room) == 3
+        likeliest_level(_B0, room) == 7
+        and likeliest_level(_hcl_B0, room) == 3
         and exact("6.5") < co < exact("7.2")
         and exact("2.4") < hcl < exact("3")
     )
@@ -361,13 +342,6 @@ def the_morse_curve_gets_carbon_monoxide_to_two_percent_and_hydrogen_chloride_to
     co = morse_dissociation(co_swing, co_anharmonic) / co_dissociation
     hcl = morse_dissociation(hcl_swing, hcl_anharmonic) / hcl_dissociation
     return exact("0.97") < co < exact("0.98") and exact("1.13") < hcl < exact("1.15")
-
-
-@theorem
-def a_bond_made_of_two_sizes_is_close_to_the_turn_of_carbon_monoxide():
-    """moving_nuclei adds the sizes of C and O in a triple bond: 113 pm, which is 0.15% long."""
-    guess = _nuclei.bond_length(C, O, 3)
-    return abs(guess - co_length) < co_length / 100
 
 
 @theorem
@@ -401,19 +375,4 @@ def a_wrong_sign_or_a_wrong_share_is_refused():
     shielded = reference - shift.value * (1 - reference) / 10**6
     return not shift_follows_shielding(-shift, shielded, reference) and (
         not shift_follows_shielding(shift * 10**4, shielded, reference)
-    )
-
-
-@theorem
-def a_decade_of_absorbance_takes_nine_tenths_of_the_light():
-    """Absorbance 1 leaves a tenth, and twice the path leaves a hundredth. This is arithmetic."""
-    eps, c1, cell = quantity("200 L mol^-1 cm^-1"), quantity("0.005 mol/L"), quantity("1 cm")
-    one = beer_lambert(eps, c1, cell)
-    strong = quantity("0.05 mol/L")
-    return (
-        agrees(one, exact("1/10"))
-        and agrees(beer_lambert(eps, c1, 2 * cell), one**2)
-        and light_fades_by_tens(one, eps, c1, cell)
-        and not light_fades_by_tens(exp(-exact(1)), eps, c1, cell)
-        and not light_fades_by_tens.applies(one, eps / 10, strong, cell)
     )
