@@ -259,7 +259,7 @@ def _let_two_forms_swap(
 
 
 def _swap_fast(first_barrier, second_barrier, difference, swap_barrier, share, temperature):
-    """The temperature is above zero, and the forms swap 100 times as fast as either reacts."""
+    """The temperature is above zero, and the forms swap 300 times as fast as either reacts."""
     if not (temperature > 0 * temperature and first_barrier > 0 * first_barrier):
         return False
     if not (second_barrier > 0 * second_barrier and 0 <= share <= 1):
@@ -267,7 +267,7 @@ def _swap_fast(first_barrier, second_barrier, difference, swap_barrier, share, t
     kf, kg, to_g, to_f = _swap_rates(
         first_barrier, second_barrier, difference, swap_barrier, temperature
     )
-    return _simulation.middle(to_g + to_f) >= 100 * _simulation.middle(_bigger(kf, kg))
+    return _simulation.middle(to_g + to_f) >= 300 * _simulation.middle(_bigger(kf, kg))
 
 
 @reduction(
@@ -289,7 +289,7 @@ def curtin_hammett_ratio(
 
     The tops are measured from one zero: the top for P is `first_barrier` above F, and the top for
     Q is `difference + second_barrier` above F. It does not depend on `share`, the amount of each
-    form at the start, nor on the swap, if the forms swap at least 100 times as fast as either
+    form at the start, nor on the swap, if the forms swap at least 300 times as fast as either
     reacts. The steps of the raw run are the life of the fastest rate.
     """
     return ratio_from_gap(first_barrier - difference - second_barrier, temperature)
