@@ -279,9 +279,7 @@ def dodging_spring(first, second, unpaired=0, dodge=True, spacing=_SPACING):
 @_cache
 def _dodging_spring(first, second, unpaired, dodge, spacing, /):
     # The quick way is good enough to say where to look.
-    near, _ = _valley(
-        lambda x: _two_atoms(first, second, _near(x), 0, unpaired), exact("0.2")
-    )
+    near, _ = _valley(lambda x: _two_atoms(first, second, _near(x), 0, unpaired), exact("0.2"))
 
     near = _plain(near)
     start, step = _near(1 / near), _near(spacing / near**2)
