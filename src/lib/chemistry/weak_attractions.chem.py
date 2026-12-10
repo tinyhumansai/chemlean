@@ -25,6 +25,13 @@ _hartree = measured("4.3597447222060(48)e-18 J", "CODATA 2022, Hartree energy")
 _bohr = measured("5.29177210544(82)e-11 m", "CODATA 2022, Bohr radius")
 
 
+def _above_zero(**values):
+    """Refuse a size, a temperature, or a distance that is zero or less, and say which one."""
+    for name, value in values.items():
+        if not value > 0 * value:
+            raise ChemError(f"the {name} must be above zero: it is {value}")
+
+
 def _dot(a, b):
     return sum(x * y for x, y in zip(a, b, strict=True))
 
@@ -35,6 +42,7 @@ def _dot(a, b):
 def point_dipoles(q, d, u1, u2, r):
     """The energy of two small dipoles, each a charge q and -q a distance d apart, along unit
     vectors u1 and u2, with the second one a distance r away along the third axis."""
+    _above_zero(length=d, distance=r)
     p = q * d
     return _k * p * p / r**3 * (_dot(u1, u2) - 3 * u1[2] * u2[2])
 
@@ -86,6 +94,7 @@ def dipole_dipole(q, d, u1, u2, r):
 
 def keesom_c6(p1, p2, temperature):
     """The constant C in the average energy -C / r^6 of two dipoles that turn freely."""
+    _above_zero(temperature=temperature)
     return 2 * (_k * p1 * p2) ** 2 / (3 * _kt * temperature)
 
 
@@ -129,6 +138,7 @@ def keesom(p1, p2, temperature, r):
     Approximate: it keeps only the first term in (energy / kT), so it holds when the pull is
     small against heat. Colder or closer, dipoles lock in line and it fails.
     """
+    _above_zero(distance=r)
     return -keesom_c6(p1, p2, temperature) / r**6
 
 
@@ -172,6 +182,7 @@ def debye_induction(p, polarizability_volume, r):
     This is the average over the directions of the dipole, and it needs no heat.
     Approximate: the atom is bent in proportion to the field, which fails for very strong ones.
     """
+    _above_zero(polarizability_volume=polarizability_volume, distance=r)
     return -_k * polarizability_volume * p**2 / r**6
 
 
@@ -183,11 +194,13 @@ def london_c6(i1, i2, a1, a2):
 
     I are ionization energies and a' polarizability volumes, the polarizability over 4 pi eps0.
     """
+    _above_zero(first_ionization=i1, second_ionization=i2, first_volume=a1, second_volume=a2)
     return exact("3/2") * i1 * i2 / (i1 + i2) * a1 * a2
 
 
 def _volume(q, m, w):
     """The polarizability volume of a charge q and mass m on a spring of angular frequency w."""
+    _above_zero(mass=m, angular_frequency=w)
     return _k * q**2 / (m * w**2)
 
 
@@ -230,6 +243,7 @@ def london_of_oscillators(q1, m1, w1, q2, m2, w2, r):
     Approximate: it keeps the first term in a1' a2' / r^6. Light takes time to cross, which
     weakens the pull beyond about 10 nm; that is not in this model.
     """
+    _above_zero(distance=r)
     i1, i2 = _hbar * w1, _hbar * w2
     return -london_c6(i1, i2, _volume(q1, m1, w1), _volume(q2, m2, w2)) / r**6
 
@@ -249,12 +263,14 @@ def lennard_jones(energy, epsilon, sigma, r):
 
 def lennard_jones_energy(epsilon, sigma, r):
     """The Lennard-Jones energy of a pair."""
+    _above_zero(depth=epsilon, sigma=sigma, distance=r)
     x = (sigma / r) ** 6
     return 4 * epsilon * (x * x - x)
 
 
 def lowest_point(sigma):
     """The distance where the Lennard-Jones pair has the least energy."""
+    _above_zero(sigma=sigma)
     return sigma * exp(log(2) / 6)
 
 
@@ -314,6 +330,28 @@ def weak_pull(molecule_, temperature):
         + keesom_c6(molecule_.dipole, molecule_.dipole, temperature)
         + 2 * _k * molecule_.volume * molecule_.dipole**2
     )
+
+
+@theorem
+def a_distance_or_a_temperature_of_zero_or_less_is_refused():
+    """A negative distance gave an energy; zero or less is refused with what to change."""
+    p, r = 2 * _debye, quantity("1 nm")
+    sigma, eps = quantity("0.335 nm"), quantity("2e-21 J")
+    nothing = quantity("0 K")
+    refusals = (
+        lambda: keesom(p, p, nothing, r),
+        lambda: keesom(p, p, _room, -r),
+        lambda: debye_induction(p, quantity("1e-30 m^3"), 0 * r),
+        lambda: lennard_jones_energy(eps, sigma, -sigma),
+        lambda: lennard_jones_energy(eps, 0 * sigma, sigma),
+    )
+    refused = 0
+    for ask in refusals:
+        try:
+            ask()
+        except ChemError as error:
+            refused += "must be above zero" in str(error)
+    return refused == len(refusals)
 
 
 @theorem
