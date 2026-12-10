@@ -50,7 +50,9 @@ def start(count):
 def gate(name, matrix, *places):
     """A gate: what it does to the qubits at these places, as a matrix over their outcomes."""
     if not all(isinstance(place, int) and place >= 0 for place in places):
-        raise ChemError(f"gate '{name}' needs a whole number from 0 up for each qubit, not {places}")
+        raise ChemError(
+            f"gate '{name}' needs a whole number from 0 up for each qubit, not {places}"
+        )
     size = 2 ** len(places)
     if matrix.shape != (size, size):
         raise ChemError(f"a gate on {len(places)} qubits needs a matrix of {size} rows")
