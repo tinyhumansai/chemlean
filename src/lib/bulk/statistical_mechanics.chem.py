@@ -1,5 +1,7 @@
 """How the behaviour of many particles follows from counting, in thermal equilibrium."""
 
+from random import Random as _Random
+
 from chemlean import *
 
 _constants = use("constants")
@@ -88,6 +90,40 @@ def stefan_boltzmann(power, area, temperature):
     return agrees(power, _constants.stefan_boltzmann * area * temperature**4)
 
 
+def _pass_quanta_around(level, average):
+    """Give 500 particles the same energy, let them trade it at random, and count who has what.
+
+    In each trade, one particle picked at random hands a quantum to another, if it has any. After
+    50,000 trades to forget the start, the share with `level` quanta is averaged over 200,000.
+    """
+    draw, people = _Random(1), 500
+    held = [average] * people
+    having, total = people * (level == average), 0
+    for trade in range(250_000):
+        giver, taker = draw.randrange(people), draw.randrange(people)
+        if held[giver] and giver != taker:
+            for one, change in ((giver, -1), (taker, 1)):
+                having -= held[one] == level
+                held[one] += change
+                having += held[one] == level
+        if trade >= 50_000:
+            total += having
+    return exact(total) / (200_000 * people)
+
+
+@reduction(
+    of=_pass_quanta_around,
+    tried=[(0, 1), (1, 1), (3, 1), (0, 4), (6, 4)],
+    within=exact("0.03"),
+)
+def chance_of_quanta(level, average):
+    """Particles that trade equal quanta at random settle to the Boltzmann distribution.
+
+    Each quantum more is less likely by the same factor, whatever the particles started with.
+    """
+    return (average / exact(1 + average)) ** level / (1 + average)
+
+
 _room = quantity("300 K")
 _nitrogen = 2 * _isotopes.isotope(N, 14).mass
 _levels = {"low": (quantity("0 eV"), 1), "high": (quantity("0.05 eV"), 3)}
@@ -99,6 +135,17 @@ def two_levels_follow_the_distribution():
     chances = populations(_levels, _room)
     return agrees(sum(chances.values()), 1) and boltzmann_distribution(
         chances["high"] / 3, chances["low"], quantity("0.05 eV"), _room
+    )
+
+
+@theorem
+def random_trades_are_what_temperature_means():
+    """The factor between levels is e^(-gap / kT), at the temperature with this average."""
+    gap = quantity("0.02 eV")
+    warm = gap / (_k * log(2))
+    factor = chance_of_quanta(5, 1) / chance_of_quanta(4, 1)
+    return agrees(mode_energy(gap / _h, warm) / gap, 1) and agrees(
+        factor, boltzmann_ratio(gap, warm)
     )
 
 

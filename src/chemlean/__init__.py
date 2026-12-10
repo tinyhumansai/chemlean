@@ -44,7 +44,11 @@ from chemlean.language import (
 )
 from chemlean.library import use
 from chemlean.molecules import *
+<<<<<<< HEAD
 from chemlean.smiles import read_smiles, write_smiles
+=======
+from chemlean.reductions import Reduction, reduction
+>>>>>>> origin/main
 from chemlean.units import Quantity, agrees, measured, quantity
 
 __all__ = [
@@ -54,6 +58,7 @@ __all__ = [
     "Mixture",
     "Quantity",
     "Reaction",
+    "Reduction",
     "Species",
     "Structure",
     "Theorem",
@@ -87,10 +92,14 @@ __all__ = [
     "pi",
     "quantity",
     "reaction",
+<<<<<<< HEAD
     "read_inchi",
     "read_smiles",
     "ring",
     "same_bonds",
+=======
+    "reduction",
+>>>>>>> origin/main
     "sample",
     "simulate",
     "sin",

@@ -15,6 +15,7 @@ from chemlean.errors import ChemError, TheoremError
 from chemlean.evidence import Evidence, gather
 from chemlean.exactness import FUNCTIONS, without_floats
 from chemlean.language import Law, Theorem
+from chemlean.reductions import Reduction
 
 SUFFIX = ".chem.py"
 """What the name of every program ends with."""
@@ -34,6 +35,7 @@ class Result:
 
     theorems: list[Theorem] = field(default_factory=list)
     laws: list[Law] = field(default_factory=list)
+    reductions: list[Reduction] = field(default_factory=list)
     assertions: list[Evidence] = field(default_factory=list)
     problems: list[Problem] = field(default_factory=list)
     names: dict[str, Any] = field(default_factory=dict)
@@ -112,6 +114,12 @@ def check(source: str, filename: str = "<chem>") -> Result:
             break
     result.theorems = [value for value in namespace.values() if isinstance(value, Theorem)]
     result.laws = [value for value in namespace.values() if isinstance(value, Law)]
+    # Programs give the reductions of others names of their own, and those were tried there.
+    result.reductions = [
+        value
+        for value in namespace.values()
+        if isinstance(value, Reduction) and value.made_in == filename
+    ]
     return result
 
 
