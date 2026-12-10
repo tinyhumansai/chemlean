@@ -1,14 +1,12 @@
 # Languages for computing chemistry from electrons and atoms
 
-This review covers the languages, compilers and input formats that people use to compute
-chemistry from first principles: electronic structure (solving for the electrons) and
-molecular dynamics (moving the atoms). Its conclusions feed
-[`conclusions.md`](../conclusions.md).
-
-Companion files: [methods and accuracy](methods-and-accuracy.md) (which method answers which
-question, at what cost and accuracy, including learned potentials);
-[error bounds](error-bounds.md) (what rigorous bounds exist and how Chemlean could keep an
-honest account of error); [other systems](other-systems.md) (the rest, in brief).
+The languages, compilers and input formats used to compute chemistry from first principles:
+electronic structure (solving for the electrons) and molecular dynamics (moving the atoms).
+Conclusions feed [`conclusions.md`](../conclusions.md). Companion files:
+[methods and accuracy](methods-and-accuracy.md) (which method answers which question, at what
+cost and accuracy, including learned potentials); [error bounds](error-bounds.md) (what
+rigorous bounds exist, and how Chemlean could keep an honest account of error);
+[other systems](other-systems.md) (the rest, in brief).
 
 ## Summary
 
