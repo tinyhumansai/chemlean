@@ -30,7 +30,7 @@ def at(*lengths):
 def around(radius, degrees, height=0):
     """A place on a circle around the z axis."""
     angle = exact(degrees) * pi / 180
-    return at(radius * cos(angle), radius * sin(angle), exact(height))
+    return at(radius * cos(angle), radius * sin(angle), height)
 
 
 def benzene():
@@ -75,7 +75,8 @@ solved = {
 }
 energies = {name: clusters.estimate(found) for name, found in solved.items()}
 
-# The energy to make each from graphite and hydrogen.
+# The energy to make each from graphite and hydrogen. The source gives errors for 95% of cases, so
+# half of that is the standard uncertainty.
 measured_ = {
     "benzene": measured("100.62(13) kJ/mol", "ATcT 1.122"),
     "methane": measured("-66.550(29) kJ/mol", "ATcT 1.122"),
@@ -109,7 +110,7 @@ def listing_every_arrangement_is_hopeless():
 @main
 def take_benzene_apart():
     for name, energy in energies.items():
-        dodging = solved[name].triples()
-        print(f"{name}: {energy:.5f} hartrees, of which three electrons at once give {dodging:.5f}")
-    print(f"C6H6 + 6 CH4 -> 3 C2H6 + 3 C2H4 takes {extra:.4g}")
-    print(f"measured: {cost(measured_):.4g}")
+        three = (solved[name].triples() * correlation.kilojoules).show("kJ/mol")
+        print(f"{name}: {energy} hartrees, of which three electrons at once give {three}")
+    print(f"C6H6 + 6 CH4 -> 3 C2H6 + 3 C2H4 takes {extra.show('kJ/mol')}")
+    print(f"measured: {cost(measured_).show('kJ/mol')}")
