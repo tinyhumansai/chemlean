@@ -13,6 +13,7 @@ come out, and nothing about a molecule goes in except its nuclei and its number 
 Lengths are in Bohr radii and energies in hartrees.
 """
 
+from functools import lru_cache as _remembered
 from operator import itemgetter as _itemgetter
 
 from chemlean import *
@@ -97,10 +98,13 @@ _LEANING = exact("0.8")  # The exponent of the d functions of carbon, nitrogen, 
 _LEANING_HYDROGEN = exact("1.1")  # The same for the p functions of hydrogen, in 6-31G**.
 
 
+@_remembered(maxsize=256)
 def brought(atom, place, rich=False, leaning=False):
     """The orbitals that an atom brings: those of its filled and its outer shells, or more.
 
-    `leaning` adds p functions to the rich orbitals of hydrogen, so that its cloud can lean too.
+    `leaning` adds p functions to the rich orbitals of hydrogen, so that its cloud can lean too. An
+    atom that stays where it was brings the very same ones again. `gaussian_orbitals` then remembers
+    what it worked out for them.
     """
     if leaning and not rich:
         raise ChemError("only the rich orbitals have functions that lean")
@@ -125,15 +129,21 @@ def brought(atom, place, rich=False, leaning=False):
 class Molecule:
     """The best state found for electrons around nuclei that stand still."""
 
-    def __init__(self, atoms, charge=0, unpaired=0, rich=False, leaning=False, rounds=60):
+    def __init__(self, atoms, charge=0, unpaired=0, rich=False, leaning=False, rounds=200):
         """`atoms` lists pairs of an element and its place (x, y, z).
 
         `unpaired` is how many more electrons have spin up than down. `rich` gives each atom
         more orbitals to mix, which costs more time and gives a lower energy. `leaning` adds more
         to hydrogen, which matters wherever hydrogen changes partners.
+
+        It is an error if the electrons do not settle within this many `rounds`. Most take about 10,
+        and OH with its bond stretched by a third takes 95. Some never do: with the atoms of CO 3
+        Bohr radii apart or more, the search flips between two clouds for good.
         """
-        self.atoms = list(atoms)
-        self.protons = [_isotopes.atomic_number(atom) for atom, _ in atoms]
+        if not (isinstance(charge, int) and isinstance(unpaired, int)):
+            raise ChemError("a charge and a number of unpaired electrons are whole numbers")
+        self.atoms = [(atom, tuple(place)) for atom, place in atoms]
+        self.protons = [_isotopes.atomic_number(atom) for atom, _ in self.atoms]
         electrons = sum(self.protons) - charge
         if (electrons - unpaired) % 2 or not 0 <= unpaired <= electrons:
             raise ChemError(f"{electrons} electrons cannot leave {unpaired} unpaired")
@@ -148,7 +158,7 @@ class Molecule:
         self._settle()
 
     def _search(self, rounds):
-        """Let the orbitals settle in the field of all electrons. This is only a guess."""
+        """Let the orbitals settle in the field of all electrons. The result is only a guess."""
         table = self.integrals
         fields, before = self._fields([self._start()] * 2), None
         for _ in range(rounds):
@@ -164,8 +174,13 @@ class Molecule:
             self.fields = fields
             total = sum(sum(some[:n]) for some, n in zip(self.levels, self.filled, strict=True))
             if before is not None and abs(total - before) < _ONE >> 17:
-                break
+                return
             before = total
+        raise ChemError(
+            f"the electrons of this molecule did not settle in {rounds} rounds, so its energy "
+            "would mean little; bring its atoms closer together, leave more electrons `unpaired`, "
+            "or allow more `rounds`"
+        )
 
     def _start(self):
         """The clouds of the separate atoms, for half of the electrons.

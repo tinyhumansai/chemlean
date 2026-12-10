@@ -20,7 +20,7 @@ from chemlean.amplitudes import Amplitude
 from chemlean.balls import PRECISION
 from chemlean.errors import ChemError
 from chemlean.functions import cosine_of_turn
-from chemlean.units import OwnArithmetic, Quantity, as_quantity
+from chemlean.units import OwnArithmetic, Quantity, as_quantity, printed
 
 _LARGEST_DEGREE = 256
 """How many fractions one number may need. Multiplying two takes the square of that in steps."""
@@ -365,12 +365,12 @@ class Algebraic(OwnArithmetic):
         if self.fraction is not None:
             return str(self.fraction)
         if self.is_real:
-            return f"{float(self):.10g}..."
+            return f"{printed(_compared(self).value, 10)}..."
         if self._steps % 4 == 0:
             return f"({self.re}) + i ({self.im})"
         # The imaginary part would need finer steps, perhaps too fine. It is no fraction: that
         # times i would be a sum of these steps, and then i would be one too.
-        return f"({self.re}) + i ({float(self._part(1).value):.10g}...)"
+        return f"({self.re}) + i ({printed(self._part(1).value, 10)}...)"
 
     def __repr__(self) -> str:
         return f"Algebraic({self._steps}, {self._tops}, {self._bottom})"
