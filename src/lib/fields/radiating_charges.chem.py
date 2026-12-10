@@ -149,3 +149,27 @@ def _wide(radius):
 def fall_time(radius):
     """The time for a classical electron to spiral into the nucleus is r^3 / (4 r_e^2 c)."""
     return radius**3 / (4 * classical_electron_radius**2 * _c)
+
+
+def radiation_resistance(length, wavelength, shape, pieces=10, angles=20):
+    """The resistance that a thin straight antenna shows for the power that it radiates.
+
+    The antenna is cut into `pieces` short wires. `shape` gives the current in each, as a share
+    of the peak current, for a place from -1 (one tip) to 1 (the other). Each short wire has the
+    radiation field of a current element, and the fields add up in the far field with the delay
+    of each wire. The energy that crosses a sphere, taken over `angles` rings, is half of the
+    resistance times the peak current squared. So the sum needs neither Larmor's formula nor
+    any formula for an antenna. It is a sum, and good to about a percent.
+    """
+    k = 2 * pi / wavelength
+    strength = impedance_of_space * k / (4 * pi)
+    total = quantity("0 V^2")
+    for j in range(angles):
+        angle = pi * (2 * j + 1) / (2 * angles)
+        added = sum(
+            shape(u) * cos(k * length / 2 * u * cos(angle))
+            for u in (exact(2 * i + 1) / pieces - 1 for i in range(pieces))
+        )
+        far = strength * sin(angle) * added * length / pieces
+        total += far**2 * sin(angle) * pi / angles
+    return 2 * pi * total / impedance_of_space / quantity("1 A")**2 * quantity("1 m^-2") * quantity("1 m^2")
