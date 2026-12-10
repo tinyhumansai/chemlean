@@ -39,7 +39,7 @@ def point_dipoles(q, d, u1, u2, r):
 
 
 def _add_up_four_charges(q, d, u1, u2, r):
-    """Place the four charges in space and add up the Coulomb energy of the two across pairs."""
+    """Place the four charges in space and add up the Coulomb energy of the four pairs across."""
     total = quantity("0 J")
     for s1 in (1, -1):
         for s2 in (1, -1):
