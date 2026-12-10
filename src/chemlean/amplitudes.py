@@ -5,7 +5,7 @@ from fractions import Fraction
 
 from chemlean.errors import ChemError
 from chemlean.functions import cos, sin
-from chemlean.units import Quantity, as_quantity
+from chemlean.units import OwnArithmetic, Quantity, as_quantity
 
 
 @dataclass(frozen=True, eq=False)
@@ -26,6 +26,8 @@ class Amplitude:
         return self.re**2 + self.im**2
 
     def __add__(self, other: object) -> "Amplitude":
+        if isinstance(other, OwnArithmetic):
+            return NotImplemented
         value = _as_amplitude(other)
         if value is None:
             return NotImplemented
@@ -39,6 +41,8 @@ class Amplitude:
         return Amplitude(-self.re, -self.im)
 
     def __sub__(self, other: object) -> "Amplitude":
+        if isinstance(other, OwnArithmetic):
+            return NotImplemented
         value = _as_amplitude(other)
         return NotImplemented if value is None else self + -value
 
@@ -46,6 +50,8 @@ class Amplitude:
         return -self + other
 
     def __mul__(self, other: object) -> "Amplitude":
+        if isinstance(other, OwnArithmetic):
+            return NotImplemented
         value = _as_amplitude(other)
         if value is None:
             return NotImplemented
@@ -56,10 +62,20 @@ class Amplitude:
     __rmul__ = __mul__
 
     def __truediv__(self, other: object) -> "Amplitude":
+        if isinstance(other, OwnArithmetic):
+            return NotImplemented
+        if isinstance(other, Amplitude):
+            return self * other.conjugate / other.probability
         size = as_quantity(other)
         return NotImplemented if size is None else Amplitude(self.re / size, self.im / size)
 
+    def __rtruediv__(self, other: object) -> "Amplitude":
+        value = _as_amplitude(other)
+        return NotImplemented if value is None else value / self
+
     def __eq__(self, other: object) -> bool:
+        if isinstance(other, OwnArithmetic):
+            return NotImplemented
         value = _as_amplitude(other)
         if value is None:
             raise ChemError(f"cannot compare: {other!r} is not an exact number or amplitude")

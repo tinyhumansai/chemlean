@@ -3,9 +3,54 @@
 In quantum mechanics, everything that can be measured is a matrix that equals its own
 `dagger`. The values that a measurement can give are its eigenvalues. When two matrices do not
 commute, the two quantities cannot both be sharp.
+
+Entries may be exact, with `turn` and `root`, and then everything here is exact too.
 """
 
 from chemlean import *
+
+
+def _primes(n):
+    """The primes whose product is the part of `n` left after taking out squares, and the rest."""
+    left, outside, p = [], 1, 2
+    while n > 1:
+        if p * p > n:
+            p = n
+        power = 0
+        while n % p == 0:
+            n, power = n // p, power + 1
+        outside *= p ** (power // 2)
+        left += [p] * (power % 2)
+        p += 1
+    return left, outside
+
+
+def _root_of_prime(p):
+    """The square root of a prime, as a sum of turns (Gauss)."""
+    if p == 2:
+        return turn(1 / 8) + turn(-1 / 8)
+    # Over a whole round, the steps at square distances add up to the root if p is one more than a
+    # multiple of 4, and to i times the root if it is three more.
+    total = sum(turn(exact(k * k) / p) for k in range(p))
+    return total if p % 4 == 1 else total * turn(-1 / 4)
+
+
+def root(x):
+    """The exact square root of a whole number or fraction, such as 1/2. It is never negative.
+
+    `sqrt` takes any number and gives a bound on its error. This one has none, so that a claim
+    can say `==`. It is refused if `x` has large primes in it, as it would be too slow.
+    """
+    if x < 0:
+        raise ChemError(f"cannot take the root of {x}: it is below zero")
+    top, bottom = exact(x).numerator, exact(x).denominator
+    primes, outside = _primes(top * bottom) if x else ([], 0)
+    found = turn(0) * outside / bottom
+    for p in primes:
+        found *= _root_of_prime(p)
+    if found * found != x or found < 0:
+        raise ChemError(f"the root of {x} came out wrong")  # Never trust how it was found.
+    return found
 
 
 def _zero(x):
@@ -32,7 +77,7 @@ class Matrix:
     def dagger(self):
         """Rows and columns swapped, and every phase reversed."""
         return Matrix(
-            [x.conjugate if isinstance(x, Amplitude) else x for x in column]
+            [x.conjugate if isinstance(x, Amplitude | Algebraic) else x for x in column]
             for column in zip(*self.rows, strict=True)
         )
 
@@ -120,7 +165,7 @@ def same(a, b):
         return False
 
     def alike(x, y):
-        if isinstance(x, Amplitude) or isinstance(y, Amplitude):
+        if isinstance(x, Amplitude | Algebraic) or isinstance(y, Amplitude | Algebraic):
             x, y = x * amplitude(1), y * amplitude(1)
             return agrees(x.re, y.re) and agrees(x.im, y.im)
         return agrees(x, y)
@@ -137,14 +182,31 @@ def observable(a):
 
 @law
 def unitary(a):
-    """Everything that can happen to an isolated system keeps the chances adding up to 1."""
-    return same(a @ a.dagger, identity(a.shape[0]))
+    """Everything that can happen to an isolated system keeps the chances adding up to 1.
+
+    Such a matrix is square. One that is not would lose states, or make some up.
+    """
+    rows, columns = a.shape
+    return rows == columns and same(a @ a.dagger, identity(rows))
+
+
+def _must_be_observable(a):
+    if not observable(a):
+        raise ChemError(
+            "only a matrix equal to its own dagger can be measured, "
+            f"and this one of shape {a.shape} is not"
+        )
 
 
 def average(a, state):
-    """The average result of measuring `a` in a state, written as a column."""
+    """The average result of measuring `a` in a state, written as a column.
+
+    For a state whose chances add up to less or more than 1, such as a beam that a filter
+    has weakened, the result is that many times the average. Divide by the sum to undo it.
+    """
+    _must_be_observable(a)
     ((found,),) = (state.dagger @ a @ state).rows
-    return found.re if isinstance(found, Amplitude) else found
+    return found.re if isinstance(found, Amplitude | Algebraic) else found
 
 
 def is_eigenstate(a, state, value):
@@ -158,6 +220,11 @@ def levels_below(a, value):
     Take the value off the diagonal and eliminate row by row. By Sylvester's law of inertia,
     there is one negative pivot for each eigenvalue below it.
     """
+    _must_be_observable(a)
+    return _negative_pivots(a, value)
+
+
+def _negative_pivots(a, value):
     rows = [list(row) for row in (a - identity(a.shape[0]) * value).rows]
     negative = 0
     for k, pivot_row in enumerate(rows):
@@ -179,11 +246,11 @@ def eigenvalue(a, index, low, high, halvings=40):
 
     It must lie between `low` and `high`. Each step halves the range, and is certain.
     """
-    if levels_below(a, low) > index or levels_below(a, high) <= index:
+    if levels_below(a, low) > index or _negative_pivots(a, high) <= index:
         raise ChemError("that eigenvalue is not between these two values")
     for _ in range(halvings):
         middle = (low + high) / 2
-        if levels_below(a, middle) > index:
+        if _negative_pivots(a, middle) > index:
             high = middle
         else:
             low = middle
@@ -235,6 +302,21 @@ def eigenvalues_are_found_within_bounds():
 
 
 @theorem
+def roots_are_exact():
+    """The root of 2 times itself is 2, and not only close to it."""
+    tried = [exact(x) for x in ("0", "1", "2", "1/2", "3", "5/7", "12", "2/9", "30")]
+    return all(root(x) ** 2 == x and agrees(root(x), sqrt(x)) for x in tried)
+
+
+@theorem
+def exact_matrices_need_no_agreement():
+    """A state halfway between up and sideways is an eigenstate of the mean of z and x."""
+    halfway = (pauli_z + pauli_x) * root(1 / 2)
+    state = column((turn(1 / 16)).re, (turn(1 / 16)).im)
+    return (halfway @ state - state).rows == column(0, 0).rows and unitary(halfway)
+
+
+@theorem
 def the_trace_does_not_depend_on_the_order():
     a, b = Matrix([[1, 2], [3, 4]]), Matrix([[0, 5], [6, 7]])
     return (a @ b).trace == (b @ a).trace == 5 * 3 + 2 * 6 + 4 * 7
@@ -261,4 +343,5 @@ def operators_on_different_particles_commute():
 @theorem
 def not_every_matrix_is_allowed():
     raising = Matrix([[0, 1], [0, 0]])
-    return not observable(raising) and not unitary(raising)
+    one_row = Matrix([[1, 0]])  # Times its own dagger it is 1, but it forgets the second state.
+    return not observable(raising) and not unitary(raising) and not unitary(one_row)

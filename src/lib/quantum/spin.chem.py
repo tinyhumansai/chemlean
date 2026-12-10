@@ -1,13 +1,16 @@
 """Spin one half: a measurement along any axis finds only up or down.
 
 A state holds an amplitude for up and one for down, along a fixed axis called zero. Other
-axes are named by their angle from it, in radians, within one plane.
+axes are named by their angle from it, in radians, within one plane. An angle in radians has
+pi in it and so an error. Name an axis by its share of a whole turn instead, as in
+`axis(1 / 8)`, and everything measured along it is exact.
 """
 
 from itertools import product as _product
 
 from chemlean import *
 
+_root = use("matrices").root
 _superposition = use("superposition")
 _half = exact("1/2")
 
@@ -25,12 +28,35 @@ def opposite(angle):
     return {"up": amplitude(-sin(_half * angle)), "down": amplitude(cos(_half * angle))}
 
 
+def axis(share):
+    """The axis at this share of a whole turn from the fixed one: exact, unlike an angle.
+
+    It is written as the two states that are surely found up and down along it.
+    """
+    half = turn(share * _half)
+    return {"up": half.re, "down": half.im}, {"up": -half.im, "down": half.re}
+
+
+def _along(angle):
+    return angle if isinstance(angle, tuple) else (pointing(angle), opposite(angle))
+
+
+def _must_be_complete(state):
+    if not _superposition.state_is_complete(state):
+        total = sum(_superposition.chances(state).values())
+        raise ChemError(
+            f"the chances add up to {total}, not 1; use normalized(state) from `superposition`"
+        )
+
+
 def measure(state, angle):
-    """The chances of finding up and down along an axis. Afterwards the spin points that way."""
-    return {
-        "up": _superposition.overlap(pointing(angle), state).probability,
-        "down": _superposition.overlap(opposite(angle), state).probability,
-    }
+    """The chances of finding up and down along an axis. Afterwards the spin points that way.
+
+    Give the axis as an angle in radians, or as `axis(share)`.
+    """
+    _must_be_complete(state)
+    ends = zip(("up", "down"), _along(angle), strict=True)
+    return {name: _superposition.overlap(end, state).probability for name, end in ends}
 
 
 @law
@@ -41,17 +67,18 @@ def half_angle(chance_up, angle):
 
 # Two spins that are always opposite, though neither has a direction of its own.
 singlet = {
-    ("up", "down"): amplitude(1 / sqrt(2)),
-    ("down", "up"): amplitude(-1 / sqrt(2)),
+    ("up", "down"): _root(1 / 2),
+    ("down", "up"): -_root(1 / 2),
 }
 
 
 def measure_pair(state, first_angle, second_angle):
     """The chances of each pair of results when the two spins are measured along two axes."""
+    _must_be_complete(state)
     results = {}
-    for first, a in (("up", pointing), ("down", opposite)):
-        for second, b in (("up", pointing), ("down", opposite)):
-            one, two = a(first_angle), b(second_angle)
+    names = ("up", "down")
+    for first, one in zip(names, _along(first_angle), strict=True):
+        for second, two in zip(names, _along(second_angle), strict=True):
             found = sum(
                 one[i].conjugate * two[j].conjugate * size for (i, j), size in state.items()
             )
@@ -85,11 +112,11 @@ def local_limit(total):
 @law
 def quantum_limit(total):
     """No quantum state takes the CHSH sum beyond 2 sqrt(2) (Tsirelson)."""
-    most = 2 * sqrt(2)
+    most = 2 * _root(2)
     return agrees(abs(total), most) or abs(total) < most
 
 
-_best = ((0, pi / 2), (pi / 4, 3 * pi / 4))
+_best = ((axis(0), axis(1 / 4)), (axis(1 / 8), axis(3 / 8)))
 
 
 @theorem
@@ -111,7 +138,19 @@ def a_full_turn_flips_the_sign_of_the_state():
 
 @theorem
 def the_pair_is_always_opposite_along_any_shared_axis():
-    return all(agrees(correlation(singlet, angle, angle), -1) for angle in (0, 1, 2))
+    """Exactly so along a few axes, and within bounds at angles that are not exact."""
+    return all(correlation(singlet, axis(x), axis(x)) == -1 for x in (0, 1 / 8, 1 / 5)) and all(
+        agrees(correlation(singlet, angle, angle), -1) for angle in (0, 1, 2)
+    )
+
+
+@theorem
+def an_axis_is_the_same_by_share_or_by_angle():
+    return all(
+        agrees(measure(up, axis(x))[name], measure(up, 2 * pi * x)[name])
+        for x in (1 / 8, 1 / 3, 7 / 10)
+        for name in ("up", "down")
+    )
 
 
 @theorem
@@ -123,8 +162,9 @@ def no_fixed_answers_go_beyond_two():
 
 @theorem
 def entangled_spins_break_the_local_limit():
+    """At the best axes the sum is the quantum limit itself, to the last digit."""
     total = chsh(lambda a, b: correlation(singlet, a, b), *_best)
-    return not local_limit(total) and quantum_limit(total) and agrees(abs(total), 2 * sqrt(2))
+    return not local_limit(total) and quantum_limit(total) and abs(total) == 2 * _root(2)
 
 
 @theorem

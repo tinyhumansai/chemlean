@@ -17,8 +17,10 @@ One file per area. Tests are deterministic and offline.
 | `test_library.py` | `use`, and that the whole library of laws in `src/lib/` checks. |
 | `test_molecules.py` | Common molecules that need no definition. |
 | `test_notation.py` | Reading SMILES and InChI, and writing SMILES. |
+| `test_quantum.py` | What the quantum programs refuse, rather than answer wrongly. |
 | `test_reductions.py` | Formulas that stand in for raw physics, and how they are held against it. |
 | `test_things.py` | Things that exist, and drawing outcomes at random. |
+| `test_turns.py` | Exact amplitudes, against bounded arithmetic and the rules of algebra. |
 | `test_units.py` | Exact quantities with units. |
 | `test_world.py` | The map in `docs/specs/world.md` and the library must tell the same story. |
 
