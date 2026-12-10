@@ -31,8 +31,7 @@ Chazy, a global motion with energy E below zero is one of four kinds:
 - **escape with no speed to spare**: one body leaves, and its speed tends to zero;
 - **oscillating**: the size has no limit, but it comes back below some fixed number for ever.
 
-*Stays together* means bounded. An oscillating motion does not escape, and is not bounded either. When we
-say "escapes" we mean either kind of escape.
+*Stays together* means bounded. *Escapes* means either kind of escape. An oscillating motion does neither.
 
 ## 1. A start given by approximations
 
@@ -72,19 +71,18 @@ the height of the third above their middle, and `d^2 = r^2/4 + z^2`. Then
     u'' = -2 u / r^3 - u / d^3        z'' = -3 z / d^3
     E   = |u'|^2 / 4 + z'^2 / 3 - 1/r - 2/d
 
-*Energy.* At the start `E <= 49/100 - 1 + s^2/3 < 0`.
-*No collision.* The pull on u points along u, so `c = |u x u'| = 7/5` never changes. Hence the energy of
-motion is at least `c^2 / (4 r^2)`. As E < 0 and d >= r/2, it is at most `1/r + 2/d <= 5/r`. So
-`r >= c^2/20` always, and d is at least r/2. All distances have a fixed lower bound, so the motion goes on for ever.
-*s = 0.* Then z = 0 always, and `u'' = -10 u / r^3`. Its energy `49/50 - 10` is below zero, so it is an
-ellipse.
-*s = 1.* Use the test in `least_speed`, with A = 50. Here R = 100, and `w^2 = 1 - 6/50 = 0.88`. With E below
--0.196, K is at least `0.88/3 - 2/50 + 0.196 > 0.44`. So the pair stays within `1/K < 2.3`, which is below
-A. The third body escapes and keeps a speed of at least `sqrt(0.88)`.
-*The flip.* Suppose a method decides one of these questions for every s. As in Theorem 1, its answer near
-any s is the same as at s. So the set of s with "yes" is open, and so is the set with "no". They are
-disjoint and cover the interval from 0 to 1. An interval is connected, so one of them is empty. But s = 0
-and s = 1 have different answers. ∎
+- *Energy.* At the start `E <= 49/100 - 1 + s^2/3 < 0`.
+- *No collision.* The pull on u points along u, so `c = |u x u'| = 7/5` never changes. Hence the energy of
+  motion is at least `c^2 / (4 r^2)`. As E < 0 and d is at least r/2, it is at most `1/r + 2/d <= 5/r`. So
+  `r >= c^2/20` always. All distances have a fixed lower bound, so the motion goes on for ever.
+- *s = 0.* Then z = 0 always, and `u'' = -10 u / r^3`. Its energy is below zero, so it is an ellipse.
+- *s = 1.* Use the test in `least_speed`, with A = 50. Here R = 100, and `w^2 = 1 - 6/50 = 0.88`. With E
+  below -0.196, K is at least `0.88/3 - 2/50 + 0.196 > 0.44`. So the pair stays within `1/K < 2.3`, which
+  is below A. The third body escapes and keeps a speed of at least `sqrt(0.88)`.
+- *The flip.* Suppose a method decides one of these questions for every s. As in Theorem 1, its answer near
+  any s is the same as at s. So the set of s with "yes" is open, and so is the set with "no". They are
+  disjoint and cover the interval from 0 to 1. An interval is connected, so one of them is empty. But s = 0
+  and s = 1 have different answers. ∎
 
 **How much this says.** Little. The last step is textbook: the only sets of real points that can be decided
 are the empty set and everything ([Brattka's tutorial][brattka], Corollary 34). It rules out every question
@@ -146,7 +144,6 @@ must also tell bounded motions from the other two kinds.
 | [Polynomial equations][gbc] (Graça, Buescu, Campagnolo 2008) | the polynomials | The same. |
 | [N bodies][smith] (Smith 2006) | N bodies that reach a singularity in a second | It counts infinitely many courses in finite time. Its starts are computable reals. |
 | [Charged particles that repel][tate] (Reif and Tate) | the number of particles, for a *hard* problem | It shows hardness, not undecidability. |
-| N bodies as [balls that collide][svozil] (Svozil) | the number of bodies | It is a sketch, and not about three points. |
 
 With three bodies there are three masses, at most 18 other numbers, and no walls. Two things are missing:
 
@@ -205,10 +202,8 @@ Fix the masses. Ask for a method that is right, and stops, for almost every star
 wrong on a set of measure zero. This removes the trick of section 1, because a flip on a thin surface does
 no harm.
 
-**What it needs.** Where such a method says "stays together", it has read finitely many digits. So it says
-the same on a whole open set. So almost every bounded start would have to be inside an open set on which
-*almost all* starts are bounded.
-
+**What it needs.** Where such a method says "stays together", it has read finitely many digits, so it says
+the same on a whole open set. So almost every bounded start must be in an open set where almost all are.
 Two facts stand against that. For two small planets and a sun, bounded motions have [positive
 measure][fejoz], on a set full of holes. And [Herman asked][herman] in 1998 whether, at every energy, the
 motions that come back near themselves (the *non-wandering set*) are nowhere dense. He called it the oldest
@@ -237,9 +232,8 @@ escape". Almost all of O is in N. N has positive measure, and so do the bounded 
 So on some energy level, O holds an open piece in which non-wandering motions are dense. The non-wandering
 set is closed, so it contains that piece. Then it is not nowhere dense. ∎
 
-This sharpens a remark of [Parker][parker] (2003). He showed that a set of positive measure that is full of
-holes cannot be decided in this sense. He left the case of the solar system open, because it was not known
-whether almost all other orbits escape. Theorem 5 needs only Herman's "yes".
+This sharpens [Parker][parker] (2003). He showed that a set of positive measure that is full of holes cannot
+be decided in this sense, and left the solar system open, because other orbits near the holes might stay.
 
 **And oscillating motions?** Whether they have measure zero is [open too][gk] (Kolmogorov, Alekseev,
 Arnold). Theorem 5 does not need it. But if they have measure zero, "bounded" and "does not escape" are the
@@ -278,7 +272,7 @@ Here starts are global, and given by rationals or by programs.
 rational starts we know no lower bound at all: every row might be decidable.*
 
 **Proof of the upper bounds.** "Stays together" says: there is an N such that at all rational times the size
-is at most N. The size at a time can be computed, so "for all" is one Π1 layer. That gives Σ2.
+is at most N. The size at a time can be computed, so this is Σ2.
 
 "Escapes" would seem to need three layers: for all N there is a T such that for all t > T the size is at
 least N. Two are enough. Energy zero or more means escape, and that is Π1. Let E < 0. Let P be the sum of
@@ -292,8 +286,8 @@ and R >= b for all t >= T*. Here b is a number computed from the start.
 - *If.* Let b >= 4a. The third body pulls back with at least `M (R - a) / (R + a)^3 >= 0.38 M / R^2`. The
   turning of the outer orbit pushes out with `l^2 / R^3`, where l is at most a number h: the total angular
   momentum is fixed, and the share of the pair is at most `sqrt(2 m a P)`, with m its reduced mass. Let b
-  be at least 10 h^2 / M as well. Then `R'' <= -M / (4 R^2)` for all t >= T. So R bends down for ever and stays
-  positive, so it can never fall. If it had a limit, R'' would stay below a fixed number under zero, which
+  be at least 10 h^2 / M as well. Then `R'' <= -M / (4 R^2)` for all t >= T. So R bends down for ever and
+  stays positive, so it can never fall. If it had a limit, R'' would stay below a fixed number under zero, which
   is impossible. So R grows without limit.
 
 This is Σ2. "Oscillates" is what is left, so it is Π2. "No speed to spare" is "escapes" and not "with speed
@@ -302,8 +296,8 @@ to spare", so it is Σ2. ∎
 **Proof of the lower bounds.** In Theorem 1, with the v made from M, they stay together if and only if M
 stops, and escape if and only if it does not. For the other side, the [paper][gmps] (after its Theorem 6.3)
 has motions with any bounded past that then escape with speed to spare. Take one whose past has the sequence
-... 1, 1, 1. Going back in time, it tends to a bounded periodic motion p, which is computable as in Theorem
-4. So starts that escape with speed to spare lie as near p as we like. Such starts form an open set, so some
+... 1, 1, 1. Going back in time, it tends to a bounded periodic motion p, which is computable as
+in Theorem 4. So starts that escape with speed to spare lie as near p as we like. Such starts form an open set, so some
 are rational, and our test finds them. Now use p if M never stops, and one of these within `2^-n` if M stops
 at step n. ∎
 The same p shows the claim at the end of section 1: near p no finite number of digits shows that the motion
@@ -316,8 +310,7 @@ boxes that one program can find for all of them. We checked only two symbols.
 
 ## The weakest points
 
-- **Theorems 1 to 3** say little, and nothing about fractions. Theorem 2 rests on `least_speed`, which note 1
-  reviews.
+- **Theorems 1 to 3** say little, and nothing about fractions. Theorem 2 rests on `least_speed` (note 1).
 - **Theorem 4 and half of the lower bounds of Theorem 6** trust a long paper whose proofs we did not check.
   Its text on motions that escape after a given past is a sketch. Step 3 of Theorem 4 is brief.
 - **Theorem 5** depends on an open question. The volumes near collisions were estimated by counting powers.
@@ -332,7 +325,7 @@ billiards can compute", sections 1, 2, and 4; [Cardona, Miranda, Peralta-Salas, 
 sections 1 to 4; [MathOverflow 406367][mo]; [the page of Eva Miranda][miranda].
 
 **Read only as extracts that a search returned, some of them long:** [Moore][moore] (1990); [Reif, Tygar,
-Yoshida][rty] (1994); [Reif, Tate][tate]; [Smith][smith] (2006); [Svozil][svozil]; [Vasiliev, Pavlov][vp]
+Yoshida][rty] (1994); [Reif, Tate][tate]; [Smith][smith] (2006); [Vasiliev, Pavlov][vp]
 (2017); [Parker][parker] (2003); [Graça, Buescu, Campagnolo][gbc] (2008); [Herman][herman] (1998), section
 7; [Clarke, Féjoz, Guardia][cfg] (2024); [Féjoz][fejoz] (2004), Theorem 63; [Brattka][brattka]; [Araujo,
 Viana][av] (2008).
@@ -354,6 +347,5 @@ Not opened at all: Chazy (1922), and Saari on the measure of collisions.
 [parker]: https://doi.org/10.1086/375472
 [rty]: https://link.springer.com/content/pdf/10.1007/bf02574009.pdf
 [smith]: https://rangevoting.org/WarrenSmithPages/homepage/church.pdf
-[svozil]: https://arxiv.org/abs/physics/0703031
 [tate]: https://users.cs.duke.edu/~reif/paper/DynamicSelfOrganization/papers/nbodysim.pub.pdf
 [vp]: https://arxiv.org/abs/1704.08762
