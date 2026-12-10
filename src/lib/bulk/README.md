@@ -1,6 +1,6 @@
 # bulk
 
-Matter in bulk: gases, fluids, solids, phases, thermodynamics, statistical mechanics, diffusion, the electron gas, and superconductivity, and two programs that follow gas shell by shell. It builds on `foundations` (`calculus`, `columns`, `constants`, `probability`, `simulation`), `quantum` (`identical_particles`, `matter_waves`, `superposition`), `nuclei` (`isotopes`), `atoms` (`hydrogen`), `chemistry` (`matter`), `motion` (`mechanics`), `fields` (`light`), and `particles` (`particles`). `chemistry`, `cosmos`, `fields`, and `quantum` in turn use `statistical_mechanics` or `thermodynamics` from here.
+Matter in bulk: gases, fluids, solids, phases, thermodynamics, statistical mechanics, flowing heat, the surfaces of liquids, diffusion, the electron gas, and superconductivity, and two programs that follow gas shell by shell. It builds on `foundations` (`calculus`, `columns`, `constants`, `probability`, `simulation`), `quantum` (`identical_particles`, `matter_waves`, `superposition`), `nuclei` (`isotopes`), `atoms` (`hydrogen`), `chemistry` (`matter`), `motion` (`mechanics`), `fields` (`light`), and `particles` (`particles`). `chemistry`, `cosmos`, `fields`, and `quantum` in turn use `statistical_mechanics` or `thermodynamics` from here.
 
 | Program | What it claims |
 | --- | --- |
@@ -10,11 +10,13 @@ Matter in bulk: gases, fluids, solids, phases, thermodynamics, statistical mecha
 | [`electron_gas`](electron_gas.chem.py) | Electrons with the same density everywhere: their energy, against simulations, and why sodium is as dense as it is. |
 | [`fluids`](fluids.chem.py) | Liquids and gases at rest and in steady flow: hydrostatics, buoyancy, continuity, and Bernoulli. |
 | [`gases`](gases.chem.py) | Gas laws as approximations: ideal gas, Boyle, Charles, Dalton, and van der Waals. |
+| [`heat_flow`](heat_flow.chem.py) | Heat conduction (Fourier), the heat equation, cooling, expansion, Kirchhoff's law, and the onset of convection at a Rayleigh number of 1708. |
 | [`moving_gas`](moving_gas.chem.py) | Gas pushing gas, followed shell by shell from Newton's laws alone, compared with the blast wave. |
 | [`phases`](phases.chem.py) | Solids, liquids, and gases, and the heat to change between them: Clausius-Clapeyron and latent heat. |
 | [`solids`](solids.chem.py) | Crystals and how solids stretch, warm up, and diffract: Bragg, Hooke, and Dulong-Petit. |
 | [`statistical_mechanics`](statistical_mechanics.chem.py) | Many particles in thermal equilibrium: the Boltzmann distribution and the Stefan-Boltzmann law. |
 | [`superconductivity`](superconductivity.chem.py) | Metals that carry current without loss: the energy gap, flux quanta, and one ratio for all metals, to 5%, when the attraction is weak (lead and mercury are left out). |
+| [`surfaces`](surfaces.chem.py) | A surface costs tension times area of energy, which sets the pressure in a drop, the climb in a thin tube, the break-up of a jet, and the vapour over a small drop. |
 | [`thermodynamics`](thermodynamics.chem.py) | Energy, entropy, and direction: the first and second laws, spontaneity, and the Carnot limit. |
 | [`viscous_flow`](viscous_flow.chem.py) | Flow with friction: the Navier-Stokes equations checked at points, and Stokes drag. |
 

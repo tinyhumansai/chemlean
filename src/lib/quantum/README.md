@@ -1,10 +1,11 @@
 # quantum
 
-Quantum mechanics: amplitudes, matter waves, the Schroedinger and Dirac equations, spin and angular momentum, identical particles, and photons. It builds on `foundations` (`calculus`, `constants`, `matrices`), `particles` (`particles`), `motion` (`relativity`), `atoms` (`hydrogen`), `bulk` (`statistical_mechanics`), and `fields` (`electromagnetism`).
+Quantum mechanics: amplitudes, matter waves, the Schroedinger and Dirac equations, spin and angular momentum, identical particles, and photons. It builds on `foundations` (`calculus`, `constants`, `matrices`, `simulation`), `particles` (`particles`), `motion` (`relativity`), `atoms` (`hydrogen`), `bulk` (`statistical_mechanics`), and `fields` (`electromagnetism`).
 
 | Program | What it claims |
 | --- | --- |
 | [`angular_momentum`](angular_momentum.chem.py) | Angular momentum in steps: the turning algebra for spins of any size, and how two of them add. |
+| [`decoherence`](decoherence.chem.py) | Interference that fades: records in the surroundings, stripes against knowledge of the path, and a trembling phase. |
 | [`dirac`](dirac.chem.py) | The electron at any speed: the Clifford rule, the Dirac equation, antiparticles, and spin. |
 | [`identical_particles`](identical_particles.chem.py) | Fermions and bosons: exclusion, and how many particles fill each state. |
 | [`magnetic_moments`](magnetic_moments.chem.py) | Spins as magnets: level splitting in a field, resonance, and the turning of a spin. |

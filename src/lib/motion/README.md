@@ -1,15 +1,18 @@
 # motion
 
-Classical motion for things much slower than light, plus relativistic energy and momentum: Newton's laws, bodies that interact, oscillations, orbits, and least action. It builds on `foundations` (`calculus`, `constants`, `spacetime`). Inside the layer, `mechanics` comes first and the others build on it.
+Classical motion for things much slower than light, plus relativistic energy and momentum: Newton's laws, bodies that interact or turn, oscillations, waves, chaos, orbits, and least action. It builds on `foundations` (`calculus`, `constants`, `spacetime`) and `bulk` (`statistical_mechanics`). Inside the layer, `mechanics` comes first and the others build on it.
 
 | Program | What it claims |
 | --- | --- |
+| [`chaos`](chaos.chem.py) | Period doubling in the logistic map has the published Feigenbaum ratio, every cycle at r = 4 has exponent log 2, and tiny differences grow exponentially in a wide double pendulum but not in a gentle one. |
 | [`interacting_bodies`](interacting_bodies.chem.py) | Bodies that push and pull on each other, followed step by step; momentum is kept and the way back leads to the start. |
 | [`least_action`](least_action.chem.py) | Motion from one rule: paths of least action give Newton, inverse-square gravity, and conserved quantities. |
 | [`mechanics`](mechanics.chem.py) | Motion, force, and gravity at low speed: Newton's second and third laws, momentum, and energy of motion. |
 | [`orbits`](orbits.chem.py) | Orbits of a light body around a heavy one: Kepler's third law and equal areas. |
 | [`oscillations`](oscillations.chem.py) | Springs and pendulums without friction: the small-pendulum period and where it stops holding. |
 | [`relativity`](relativity.chem.py) | Energy and momentum at any speed, without gravity: how they fit together, and where Newton falls short. |
+| [`turning_bodies`](turning_bodies.chem.py) | A body's moment of inertia is its pieces added up, and it fixes torque, rolling, the precession of a fast top, the fictitious forces of a turning frame, and the turn of the Earth's flattening, axis, and Foucault pendulums. |
+| [`waves`](waves.chem.py) | Waves go at a speed the medium fixes: strings, sound in gases and liquids, the Doppler shift and Mach cone, and water waves in shallow and deep limits. |
 
 ## How to check
 

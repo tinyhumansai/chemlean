@@ -1,12 +1,13 @@
 # foundations
 
-The tools every other layer reaches for: the exact constants, calculus with bounds, probability, matrices, variational search, simulation, and special relativity. Some programs build on others: `spacetime` uses `constants`, `variation` and `tensors` use `matrices`, `columns` uses `calculus`, and `simulation` uses `oscillations` (in `motion`) to check its time steps. Everything else here stands alone.
+The tools every other layer reaches for: the exact constants, calculus with bounds, probability, errors, matrices, tensors, variational search, simulation, and special relativity. Some programs build on others: `spacetime` uses `constants`, `variation` and `tensors` use `matrices`, `columns` uses `calculus`, `errors` uses `calculus`, `probability`, and `simulation`, and `simulation` uses `oscillations` (in `motion`) to check its time steps. Everything else here stands alone.
 
 | Program | What it claims |
 | --- | --- |
 | [`calculus`](calculus.chem.py) | Derivatives and integrals with guaranteed error bounds, and no step size (product rule, fundamental theorem). |
 | [`columns`](columns.chem.py) | Formulas of many numbers at once, and how fast the result changes with each of them. |
 | [`constants`](constants.chem.py) | The constants of nature: exact SI values, the gas and Faraday constants, and measured ones such as the fine-structure constant. |
+| [`errors`](errors.chem.py) | How far off a result is likely to be: scatter that shrinks when repeated, offsets that do not, and errors passed through a formula. |
 | [`matrices`](matrices.chem.py) | Matrices as states and measurements: observables, unitary changes, Pauli matrices, and eigenvalues within bounds. |
 | [`probability`](probability.chem.py) | Chance: a distribution adds up to 1, independent chances multiply, and rare events follow Poisson. |
 | [`simulation`](simulation.chem.py) | Dice for single events and small time steps for smooth change, checked against exact answers. |
