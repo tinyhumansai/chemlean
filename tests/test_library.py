@@ -2,7 +2,25 @@ from pathlib import Path
 
 import pytest
 
-from chemlean import ChemError, Fe, H, He, N, O, exact, law, library, use
+from chemlean import (
+    ChemError,
+    Fe,
+    H,
+    He,
+    N,
+    O,
+    acetylene,
+    ammonia,
+    carbon_monoxide,
+    exact,
+    hydrogen,
+    law,
+    library,
+    nitrogen,
+    oxygen,
+    reaction,
+    use,
+)
 from chemlean.checker import check_file
 from chemlean.cli import main
 from chemlean.library import LIBRARY, check_once
@@ -350,3 +368,34 @@ def test_leaning_orbitals_for_hydrogen_need_the_rich_set() -> None:
     }
     assert count[H, True] == count[H, False] + 1
     assert count[O, True] == count[O, False]
+
+
+def test_hydrogen_with_leaning_orbitals_matches_another_program() -> None:
+    """One orbital for both electrons in 6-31G**, as computed once with PySCF 2.15."""
+    orbitals = use("molecular_orbitals")
+    distance = orbitals.steps(exact("0.741") * orbitals.angstrom)
+    found = orbitals.in_pairs(H, H, distance, rich=True, leaning=True)
+    assert abs(found.energy - exact("-1.1312825")) < exact("1e-6")
+
+
+def test_the_heat_of_a_reaction_turns_around_with_it() -> None:
+    heats = use("reaction_heats")
+    make = reaction(nitrogen + 3 * hydrogen >> 2 * ammonia)
+    there, back = (heats.heat(r, dodging=False) for r in (make, make.reverse()))
+    assert there.value == -back.value
+
+
+def test_the_heat_of_a_reaction_says_what_it_cannot_work_out(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """It says so before solving any molecule, which may take a minute."""
+    heats = use("reaction_heats")
+
+    def solved(*_: object) -> None:
+        raise AssertionError("it should refuse before it solves anything")
+
+    monkeypatch.setitem(heats.heat.__globals__, "still", solved)
+    with pytest.raises(ChemError, match="the shape of C2H2 is not listed here, only those of H2, "):
+        heats.heat(2 * carbon_monoxide + hydrogen >> acetylene + oxygen)
+    with pytest.raises(ChemError, match="not balanced: N2 \\+ H2 -> NH3"):
+        heats.heat(nitrogen + hydrogen >> 1 * ammonia)

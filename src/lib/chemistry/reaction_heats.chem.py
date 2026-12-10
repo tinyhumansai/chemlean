@@ -20,6 +20,11 @@ Approximate, and for one main reason: the electrons have too few orbitals to cho
 All five directions are right, but trust that only of a heat that is larger than these errors. With
 far more orbitals the same method comes within 10 kJ/mol for the first, third, and fourth, as
 another program (PySCF, aug-cc-pVTZ) showed. They need f functions, which are missing here.
+
+The bound printed after a heat, as in -27.9 ± 0.5, does not include any of this. It covers rounding
+and the measured swings only. So `<` and `agrees` settle what this model says, and not what nature
+does. Electrons that do not dodge are closer in three of the five reactions, which is luck: see
+`still`.
 """
 
 from functools import cache as _cache
@@ -86,6 +91,9 @@ _TWO_ATOMS = {
 }
 # For more atoms, each way to swing with how many there are of it (Shimanouchi, 1972). His ratings
 # A and C stand for errors of up to 1 and 6.
+#
+# For carbon dioxide, 1333 is not a line that anyone saw. That swing is about as fast as two bends at
+# once, so the two mix (Fermi resonance) and show up at 1285 and 1388. This is the value between.
 _MORE_ATOMS = {
     water: [("3657(1)", 1), ("1595(1)", 1), ("3756(1)", 1)],
     carbon_dioxide: [("1333(6)", 1), ("667(1)", 2), ("2349(1)", 1)],
@@ -108,6 +116,7 @@ _FORMATION = {
 
 
 def _known(species):
+    """The same species, if its shape is listed. This comes before any work on electrons."""
     if species not in _SHAPES:
         known = ", ".join(map(str, _SHAPES))
         raise ChemError(f"the shape of {species} is not listed here, only those of {known}")
@@ -136,7 +145,8 @@ def swinging(species):
     """What the swings of the coldest molecule add, per mole: half a quantum for each.
 
     For more than two atoms the measured speeds are of whole jumps, which are a little slower. For
-    H2 that would leave out 4%.
+    H2 that would leave out 4%. If it were as much for the others, ammonia would lack 3 to 4 kJ/mol,
+    and the heat of making two of it 7. The bound does not include this.
     """
     if _known(species) in _TWO_ATOMS:
         small, lag = _TWO_ATOMS[species]
@@ -150,18 +160,26 @@ def swinging(species):
 def _change(r, worth):
     """The worth of all products less that of all reactants."""
     sides = reaction(r)
+    for species in [*sides.reactants.amounts, *sides.products.amounts]:
+        _known(species)
     return sum(n * worth(s) for s, n in sides.products.amounts.items()) - sum(
         n * worth(s) for s, n in sides.reactants.amounts.items()
     )
 
 
 def heat_for_still_nuclei(r, dodging=True):
-    """The heat of a reaction if nuclei did not swing: electrons alone, with no measured energy."""
+    """The heat of a reaction if nuclei did not swing: electrons alone, with no measured energy.
+
+    Its bound covers rounding only. The true heat was 15 to 51 kJ/mol away in five reactions.
+    """
     return _change(r, lambda species: still(species, dodging)) * _PER_MOLE
 
 
 def heat(r, dodging=True):
     """The heat of a reaction between gases at absolute zero. It is negative if given off.
+
+    Its bound covers rounding and the measured swings only. The true heat was 15 to 51 kJ/mol away
+    in five reactions, so do not trust the direction of a smaller heat.
 
     A large molecule takes long: carbon dioxide about a minute, and the others a few seconds.
     """
@@ -181,7 +199,8 @@ def ammonia_gives_heat_but_far_too_little():
     """Measured, it is 78 kJ/mol. Between 45 and 55 of them are missing here.
 
     Average bond energies do better: they are within 10 at room temperature (see `molecules`).
-    Ammonia has a lone pair that reaches far out, where these orbitals do not.
+    Ammonia has a lone pair that reaches far out, where these orbitals do not. The swings may be up
+    to about 7 too low (see `swinging`). With that, less would be left, and more missing.
     """
     missing = heat(_make_ammonia) - measured_heat(_make_ammonia)
     return heat(_make_ammonia) < quantity("0 kJ/mol") and quantity(
@@ -202,7 +221,9 @@ def being_closer_can_be_luck():
 
 @theorem
 def swings_hold_ammonia_back():
-    """Ammonia has more bonds that swing. That takes back 81 kJ/mol, as much as is left."""
+    """Ammonia has more bonds that swing. That takes back 81 of the 109 kJ/mol that the
+    electrons give, and 28 are left.
+    """
     lost = heat(_make_ammonia) - heat_for_still_nuclei(_make_ammonia)
     return quantity("79 kJ/mol") < lost < quantity("82 kJ/mol")
 
