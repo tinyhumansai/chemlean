@@ -392,17 +392,18 @@ def one_step_substitution_is_first_order_in_both_halide_and_hydroxide():
     """
     first = _RATES[0]
     k = measured(first[2], _JOVE) / (quantity(first[0]) * quantity(first[1]))
-    fits = all(
-        _kinetics.rate_law(measured(rate, _JOVE), k, [quantity(halide), quantity(base)], [1, 1])
-        for halide, base, rate in _RATES
-    )
     once = measured(first[2], _JOVE) / quantity(first[0])
-    wrong = _kinetics.rate_law(
-        measured(_RATES[3][2], _JOVE),
-        once,
-        [quantity(_RATES[3][0]), quantity(_RATES[3][1])],
-        [1, 0],
-    )
+
+    def follows(rate, constant, concentrations, orders):
+        # One unit in the last digit, at three times the bound, is 6 percent of a rate, so a rate
+        # and its prediction can differ by 12 percent through bounds alone: they are compared
+        # within 15 percent of the rate seen, and a missing factor of 2 is far outside that.
+        seen = measured(rate, _JOVE)
+        predicted = _kinetics.rate(constant, [quantity(c) for c in concentrations], orders)
+        return agrees(seen, predicted, within=quantity(rate.replace("(1)", "")) * exact("0.15"))
+
+    fits = all(follows(rate, k, [halide, base], [1, 1]) for halide, base, rate in _RATES)
+    wrong = follows(_RATES[3][2], once, [_RATES[3][0], _RATES[3][1]], [1, 0])
     return fits and not wrong
 
 
