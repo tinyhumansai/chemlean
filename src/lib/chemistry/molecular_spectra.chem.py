@@ -366,6 +366,9 @@ def shifts_are_shares_that_stay_the_same_in_a_bigger_magnet():
     """Each proton is shielded by its own electrons. The offset in hertz doubles with the field.
 
     The magnets are 4.7 T and 9.4 T, where protons turn near 200 and 400 MHz (magnetic_moments).
+    That check is independent (the proton's g factor, from `magnetic_moments`). The shares
+    themselves are the definition of a shift run both ways, so they show the algebra and the
+    sign, and not that these four molecules have these shielding values.
     """
     reference, offsets = exact("1/100000"), []
     for tesla, megahertz in (("4.7 T", "200 MHz"), ("9.4 T", "400 MHz")):
