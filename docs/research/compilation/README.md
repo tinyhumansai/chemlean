@@ -379,27 +379,25 @@ existing features.
 ### What not to copy
 
 - **Do not rewrite the checker in Rust or Go.** `tsc`'s 10x is half native code and half
-  concurrency over an immutable AST; Ruff's is a Rust single-pass linter. Neither touches
-  the cost of running a user's `for` loop, which is where Chemlean's time is.
-- **Do not reach for mypyc or PyO3 yet.** The honest ceiling is mypy's own 3–5x on the
-  ~57% of time inside `units`/`fractions`, bought with a per-Python-version wheel matrix and
-  the end of "all in this repository". Items 1–3 offer more for less.
+  concurrency over an immutable AST; Ruff's is a Rust single-pass linter. Neither touches the
+  cost of running a user's `for` loop, which is where Chemlean's time is.
+- **Do not reach for mypyc or PyO3 yet.** The honest ceiling is mypy's own 3–5x on the ~57%
+  of time inside `units`/`fractions`, bought with a per-Python-version wheel matrix and the
+  end of "all in this repository". Items 1–3 offer more for less.
 - **Do not adopt `python-flint`'s `arb` as the numeric tower.** It would delete
-  `functions.py`, and it would also make `Fraction(1, 3)` inexact. A language should not
-  have two meanings of "exact".
-- **Do not hash-cons `Quantity` for speed.** 91.5 s → 195 s in the original paper's own
-  benchmark, before memoisation. Interning the handful of dimension tuples is safe and
-  separate.
+  `functions.py` and also make `Fraction(1, 3)` inexact. A language should not have two
+  meanings of "exact".
+- **Do not hash-cons `Quantity` for speed** — 91.5 s → 195 s in the original paper's own
+  benchmark, before memoisation. Interning dimension tuples is safe and separate.
 - **Do not trace or stage programs.** JAX and TensorFlow both document the limit: tracing
   cannot express data-dependent control flow, and Chemlean's experiments use it.
-- **Do not chase CPython versions.** 3.14 was 4.98 s against 3.12's 4.75 s here. The
+- **Do not chase CPython versions.** 3.14 was 4.98 s against 3.12's 4.75 s here; the
   tail-call interpreter's "3-5% on pyperformance" does not reach big-integer arithmetic.
-- **Do not try to check units with mypy.** pint and astropy both concluded it needs a plugin
-  and variadic generics; astropy's maintainers called the scale "too large". Runtime
-  dimension checks are the right answer in Python, and the profile says they are not the
-  cost.
-- **Do not relax the float ban.** Arb's cost parity is the argument: rigorous bounds cost
-  about 1x over unchecked floats once the representation is right.
+- **Do not try to check units with mypy, and do not relax the float ban.** pint and astropy
+  both concluded static units need a plugin and variadic generics, and astropy's maintainers
+  called the scale "too large"; the profile says runtime dimension checks are not the cost
+  anyway. Arb's cost parity is the argument for the float ban: rigorous bounds cost about 1x
+  over unchecked floats once the representation is right.
 
 ## Open questions
 
