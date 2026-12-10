@@ -81,8 +81,8 @@ class Molecule:
     def _search(self, rounds):
         """Let the orbitals settle in the field of all electrons. This is only a guess."""
         table = self.integrals
-        fields, before = [table.energies] * 2, None
-        for turn in range(rounds):
+        fields, before = self._fields([self._start()] * 2), None
+        for _ in range(rounds):
             found = [_variation.states(fields[0], table.overlaps)]
             same = self.filled[0] == self.filled[1]
             found.append(found[0] if same else _variation.states(fields[1], table.overlaps))
@@ -90,24 +90,36 @@ class Molecule:
             self.shapes = [
                 [shape for _, shape in kept[:n]] for kept, n in zip(found, self.filled, strict=True)
             ]
-            new = self._fields()
-            if turn:
-                new = [_atoms.mixed(x, y) for x, y in zip(new, fields, strict=True)]
-            fields = new
+            new = self._fields([self._cloud(shapes) for shapes in self.shapes])
+            fields = [_atoms.mixed(x, y) for x, y in zip(new, fields, strict=True)]
             total = sum(sum(some[:n]) for some, n in zip(self.levels, self.filled, strict=True))
             if before is not None and abs(total - before) < _ONE >> 17:
                 break
             before = total
 
-    def _fields(self):
+    def _start(self):
+        """The clouds of the separate atoms, for half of the electrons.
+
+        From bare nuclei the search can end in a state that is not the lowest.
+        """
+        cloud = [[0] * self.integrals.count for _ in range(self.integrals.count)]
+        left = dict(enumerate(self.protons))
+        kinds = [kind for shell in self.integrals.shells for kind in shell.kinds]
+        for i, (atom, kind) in enumerate(zip(self.owner, kinds, strict=True)):
+            if sum(kind) == 0:
+                cloud[i][i] = min(left[atom], 2) * _ONE // 2
+                left[atom] -= min(left[atom], 2)
+            else:
+                cloud[i][i] = left[atom] * _ONE // 6
+        return cloud
+
+    def _cloud(self, shapes):
+        columns = [[shape[i] for shape in shapes] for i in range(self.integrals.count)]
+        return [[sum(map(int.__mul__, x, y)) >> _BITS for y in columns] for x in columns]
+
+    def _fields(self, clouds):
         """The energy of one electron among all others, between its functions, for each spin."""
         table, size = self.integrals, range(self.integrals.count)
-        clouds = []
-        for shapes in self.shapes:
-            columns = [[shape[i] for shape in shapes] for i in size]
-            clouds.append(
-                [[sum(map(int.__mul__, x, y)) >> _BITS for y in columns] for x in columns]
-            )
         both = [x + y for p, q in zip(*clouds, strict=True) for x, y in zip(p, q, strict=True)]
         flat = [0] * len(table.pushes)
         for i in size:
