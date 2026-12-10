@@ -192,3 +192,8 @@ def a_satellite_clock_feels_both_gravity_and_speed():
     # The speed that someone standing still beside the orbit measures.
     speed = sqrt(_sun.pull / close) / still
     return agrees(orbiting_clock_rate(_sun.pull, close), still / _spacetime.gamma(speed))
+
+
+@theorem
+def an_orbit_that_does_not_turn_is_refused():
+    return not orbits_turn(exact(0), _sun.pull, _orbits.mercury_orbit)

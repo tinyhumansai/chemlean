@@ -176,3 +176,9 @@ def fuels_and_solvents_are_what_we_know_them_as():
         and state(ethanol) == state(benzene) == liquid
         and state(benzene, quantity("273 K")) == solid
     )
+
+
+@theorem
+def a_wrong_vapour_pressure_is_refused():
+    """Water at 90 degrees does not have the vapour pressure it has at 85."""
+    return not clausius_clapeyron(quantity("57808 Pa"), quantity("363.15 K"), _water)

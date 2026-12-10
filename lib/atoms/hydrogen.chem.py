@@ -129,3 +129,12 @@ def a_helium_ion_holds_its_electron_four_times_as_tightly():
     return abs(-energy(1, helium) - quantity("54.418 eV")) < quantity("0.003 eV") and agrees(
         energy(2, helium) * 4, energy(1, helium)
     )
+
+
+@theorem
+def a_line_that_is_slightly_off_is_not_hydrogen():
+    """Nor may a photon change l by more than one, or leave it as it was."""
+    steep = ((3, 2, 2), (1, 0, 0)), ((3, 2, 2), (2, 1, 0))
+    return not rydberg_formula(quantity("656.3 nm"), 3, 2, _hydrogen) and not any(
+        allowed_transition(*case) for case in steep
+    )

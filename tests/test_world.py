@@ -57,6 +57,11 @@ def test_each_theory_is_tied_to_its_deeper_theory() -> None:
     assert not untied
 
 
+def test_the_whole_world_is_defined() -> None:
+    """No experiment may be written until this holds."""
+    assert {name for name, status in STATUS.items() if status != "defined"} == set()
+
+
 def test_experiments_need_only_programs_on_the_map() -> None:
     assert EXPERIMENTS
     for experiment, needs in EXPERIMENTS:

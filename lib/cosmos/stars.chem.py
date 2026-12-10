@@ -129,3 +129,8 @@ def white_dwarfs_end_at_about_1_43_suns():
     return abs(limit - exact("1.43")) < exact("0.01") and white_dwarfs_stay_below_the_limit(
         exact("1.018") * solar_mass
     )
+
+
+@theorem
+def a_star_twice_as_bright_would_be_hotter_or_larger():
+    return not star_is_a_blackbody(2 * sun.brightness, sun.radius, sun.temperature)

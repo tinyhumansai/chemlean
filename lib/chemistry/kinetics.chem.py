@@ -133,3 +133,10 @@ def a_half_life_leaves_half():
     start, constant = quantity("0.02 mol/L"), quantity("0.06 L/mol/s")
     left = left_second_order(start, constant, half_life_second_order(constant, start))
     return left == start / 2
+
+
+@theorem
+def a_wrong_barrier_is_refused():
+    """Half the barrier would make hydrogen iodide far too slow when hot."""
+    cold, hot = quantity("555 K"), quantity("781 K")
+    return not arrhenius(_iodide[hot], hot, _iodide[cold], cold, quantity("92 kJ/mol"))
