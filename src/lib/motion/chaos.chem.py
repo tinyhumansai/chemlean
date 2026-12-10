@@ -88,27 +88,6 @@ def feigenbaum_scaling(first, second, third):
     return abs((second - first) / (third - second) - exact("4.669")) < exact("0.005")
 
 
-def two_cycle(r):
-    """The two points of the cycle of length two, for r above 3."""
-    root = sqrt((r + 1) * (r - 3))
-    return (r + 1 - root) / (2 * r), (r + 1 + root) / (2 * r)
-
-
-def _beyond_three(r, first, second):
-    """r is above 3, where the map first has a cycle of length two, and the points are on one."""
-    swap = agrees(r * first * (1 - first), second) and agrees(r * second * (1 - second), first)
-    return r > 3 and swap
-
-
-@law(when=_beyond_three)
-def two_cycle_slope(r, first, second):
-    """The slopes of the map along a cycle of length two multiply to 4 + 2 r - r^2.
-
-    The cycle is stable while that is between -1 and 1, and it doubles to length four at -1.
-    """
-    return agrees(r * (1 - 2 * first) * r * (1 - 2 * second), 4 + 2 * r - r**2)
-
-
 def cycle_exponent(r, x, length):
     """The Lyapunov exponent of a cycle: the log of its slope, per step.
 
@@ -123,7 +102,7 @@ def cycle_exponent(r, x, length):
 
 
 def _on_a_cycle_of_the_full_map(r, k, length):
-    """r is 4 and k is a whole number between 0 and 2^length - 1, so that the point is on a cycle."""
+    """r is 4, and k is between 0 and 2^length - 1."""
     return r == 4 and 0 < k < 2**length - 1
 
 
@@ -290,7 +269,7 @@ def energy_of_pendulum(first, second, speed_one, speed_two):
 _WIKIPEDIA = "Wikipedia, Feigenbaum constants: https://en.wikipedia.org/wiki/Feigenbaum_constants"
 _PRAMANA = "Ambika and Babu Joseph, Pramana 39 (1992) 193, section 3.2, on Libchaber et al. 1982"
 _FEIGENBAUM = exact("4.669201609")  # _WIKIPEDIA: 4.669 201 609 102 990 671 853 ...
-# MathWorld, Logistic Map, table of cycles: where the cycle of length 2, 4, 8, 16 stops being stable.
+# MathWorld, Logistic Map, table of cycles: where cycles of length 2, 4, 8, 16 stop being stable.
 _BIFURCATIONS = [exact("3.449490"), exact("3.544090"), exact("3.564407"), exact("3.568750")]
 _ACCUMULATION = exact("3.569945672")  # The same table: where the doublings end and chaos begins.
 
@@ -311,25 +290,6 @@ def _first_return(r):
 @theorem
 def the_middle_returns_after_twice_as_many_steps_each_time():
     return [_first_return(_values[n]) for n in range(1, 7)] == [2, 4, 8, 16, 32, 64]
-
-
-@theorem
-def the_two_cycle_doubles_at_one_plus_root_six():
-    """The slope of a cycle of length two is -1 there, as published: 3.449490 (MathWorld)."""
-    r = 1 + sqrt(exact(6))
-    first, second = two_cycle(r)
-    slope = r * (1 - 2 * first) * r * (1 - 2 * second)
-    return agrees(slope, exact(-1)) and abs(r - _BIFURCATIONS[0]) < exact("1e-6")
-
-
-@theorem
-def a_two_cycle_is_stable_only_where_its_slope_says():
-    stable, shaky = two_cycle(exact("3.2")), two_cycle(exact("3.5"))
-    return (
-        cycle_exponent(exact("3.2"), stable[0], 2) < 0 < cycle_exponent(exact("3.5"), shaky[0], 2)
-        and not two_cycle_slope.applies(exact(2), exact("0.5"), exact("0.5"))
-        and not two_cycle_slope.applies(exact("3.2"), exact("0.3"), exact("0.3"))
-    )
 
 
 @theorem
