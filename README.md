@@ -51,6 +51,20 @@ Checking a program runs it as Python, so only check programs you trust.
 The [language reference](docs/specs/language.md) lists everything a program can
 say. [`examples/`](examples) has complete programs.
 
+## The laws of nature
+
+[`lib/`](lib) states the rules chemistry rests on, in the language itself: conservation,
+gases, thermodynamics, equilibrium, electrochemistry, mechanics, and light. Build on them
+with `use`:
+
+```python
+gases = use("gases")
+volume = gases.ideal_gas_volume(quantity("1 bar"), quantity("1 mol"), quantity("273.15 K"))
+```
+
+Units are checked, so mixing up joules and kelvin is an error. Chemlean takes these laws
+as given; it tests cases against them and does not prove them.
+
 ## What a checked theorem means
 
 A theorem is checked by computing it exactly, with no rounding. So it is a fact

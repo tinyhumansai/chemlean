@@ -48,10 +48,55 @@ Every function that takes a species, mixture, or reaction also takes its notatio
 | `describe(x)` | a printable summary |
 | `exact(text)` | an exact number |
 | `@theorem` | checks that a function returns `True` |
+| `quantity(text)` | an exact number with a unit, such as `quantity("8.314 J/mol/K")` |
+| `@law` | states a rule of nature; call it with a concrete case to test it |
+| `use(name)` | checks another program and returns what it defines |
 
 A reaction also has `.reactants`, `.products`, and `.reverse()`.
 
+## Quantities
+
+Quantities keep their units through arithmetic. Adding or comparing different kinds,
+such as metres and seconds, is an error. `energy.to("kJ/mol")` gives the plain number.
+
+Units are SI, plus `g`, `L`, `bar`, `atm`, `cal`, `eV`, `min`, and `h`, with the usual
+prefixes. Write one unit after each `/`: `J/mol/K`, or `J mol^-1 K^-1`.
+
+## Laws and the library
+
+A law is a function that says whether a concrete case obeys it. Its docstring is
+required, and says what the law claims and when it applies:
+
+```python
+gases = use("gases")
+
+
+@theorem
+def squeezing_a_gas():
+    return gases.boyle(quantity("1 atm"), quantity("2 L"), quantity("2 atm"), quantity("1 L"))
+```
+
+`use("gases")` looks for `gases.chem.py` beside your program first, then in the
+library. Names that start with `_` stay private. These programs are in the library:
+
+| Program | Holds |
+| --- | --- |
+| `constants` | the exact SI constants, the gas and Faraday constants, and gravity |
+| `matter` | moles, molar mass, particles, and definite proportions |
+| `conservation` | conservation of atoms, charge, and mass |
+| `gases` | the ideal gas law, Boyle, Charles, and Dalton |
+| `thermodynamics` | the first and second laws, Gibbs energy, and Hess's law |
+| `equilibrium` | the reaction quotient and the law of mass action |
+| `electrochemistry` | Faraday's law of electrolysis and cell energy |
+| `mechanics` | Newton's second and third laws, gravity, and energy of motion and mass |
+| `light` | wave speed, photon energy, and matter waves |
+
 ## Limits
+
+- Chemlean takes laws as given. Testing a case against a law does not show that nature
+  obeys it, and several laws are approximations, as their docstrings say.
+- Everything is exact, so laws that need logarithms, exponentials, or roots cannot be
+  stated yet. That leaves out the Nernst and Arrhenius equations.
 
 - `simulate` fires the first reaction in the list whose reactants are all present.
   It has no rates, temperatures, or equilibria.

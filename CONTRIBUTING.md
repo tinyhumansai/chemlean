@@ -10,7 +10,7 @@ uv run ruff format --check .
 uv run ruff check .
 uv run mypy
 uv run pytest --cov=chemlean
-uv run chemlean examples
+uv run chemlean lib examples
 ```
 
 1. Branch from `main`.

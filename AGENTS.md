@@ -18,8 +18,11 @@ src/chemlean/
 ├── solver.py       # finds balancing coefficients
 ├── elements.py     # the periodic table
 ├── checker.py      # runs a program and collects its problems
+├── units.py        # exact quantities with units
+├── library.py      # `use`: one program building on another
 ├── cli.py          # the `chemlean` command
 └── errors.py       # ChemError and TheoremError
+lib/                # the laws of nature, written in the language
 tests/              # one file per area
 examples/           # complete programs, checked in CI
 docs/specs/, docs/adr/
@@ -34,7 +37,7 @@ uv run ruff format --check .
 uv run ruff check .
 uv run mypy
 uv run pytest --cov=chemlean
-uv run chemlean examples
+uv run chemlean lib examples
 ```
 
 Never skip, ignore, or delete a failing test to make a command pass.
@@ -46,6 +49,10 @@ Never skip, ignore, or delete a failing test to make a command pass.
   before returning it. Keep that check.
 - **Reject, do not guess.** Unreadable or unknown input raises `ChemError` with a
   message that says what to change.
+- **Laws belong in `lib/`,** not in `src/`. Each has a docstring that says what it claims
+  and, if it is an approximation, when it holds. Each program proves a theorem or two
+  against known values, says where measured numbers come from, and is listed in
+  `docs/specs/language.md`.
 - **No runtime dependencies.** Adding one is a design decision that needs an ADR.
 - A new word in the language goes in `language.py`, `__init__.py`, and
   `docs/specs/language.md` in the same change, with tests.
