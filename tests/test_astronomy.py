@@ -2,6 +2,8 @@
 
 from fractions import Fraction
 
+from typing import Any
+
 import pytest
 
 from chemlean import ChemError, H, Quantity, exact, exp, quantity, use
@@ -623,7 +625,8 @@ def test_the_heaviest_star_is_found_also_where_sound_soon_outruns_light() -> Non
     nuclear, stars = use("nuclear_matter"), use("neutron_stars")
     hard = nuclear.matter(quantity("33.7 MeV"), quantity("70 MeV"), quantity("450 MeV"))
     assert not nuclear.sound_is_slower_than_light(hard, exact(5))
-    assert middle(stars.heaviest(hard).mass / solar_mass()) > 2
+    heaviest: Quantity = stars.heaviest(hard).mass
+    assert heaviest > 2 * solar_mass()
 
 
 def test_a_star_is_looked_for_only_where_more_density_means_more_mass() -> None:
