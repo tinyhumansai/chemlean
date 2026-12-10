@@ -5,9 +5,9 @@ grew, so the two stayed in the balance of a Boltzmann factor. Then the reactions
 the expansion, and neutrons mostly decayed, until photons were too few to break deuterium
 apart. Nearly every neutron left was then locked into helium-4. The steps in time follow
 neutrons and protons against light, electron pairs, and neutrinos, and put no helium share in
-by hand. They give about 5% more helium than is seen. The likely cause is the crude rule for
-when deuterium starts to form, as `helium_share` says; the weak rates and the clock are not
-tested against an independent integral here.
+by hand. They give about 5% more helium than is seen. The cause is the crude rule for when
+deuterium starts to form: `light_nuclei` uses the same neutrons and the same clock, follows each
+reaction instead of that rule, and gets what is seen.
 """
 
 from itertools import pairwise
@@ -379,9 +379,9 @@ def helium_share(families, ratio):
     """The share of baryons in helium-4 once deuterium can survive, as 2 n / (n + p).
 
     Neutrons follow `neutron_share` down to the bottleneck temperature, and each pairs with a
-    proton. Approximate: 5% above the helium that is seen (0.258 against 0.245). Whether the
-    weak rates and the clock are at fault is not tested here: no independent integral of them is
-    in the library, so only the rule for the bottleneck is examined. A deuteron survives a photon
+    proton. Approximate: 5% above the helium that is seen (0.258 against 0.245). The rule for the
+    bottleneck is at fault, and not the weak rates or the clock. With those, `light_nuclei` gets
+    0.241 from the reactions themselves. A deuteron survives a photon
     bath once fewer than one photon per baryon can split it, but then deuterium is only 0.2% of
     the neutrons (Saha balance), and neutrons are captured over the next minute as it builds up.
     At 75 keV the share would be 0.2455, and at 70 keV 0.2353. The 75 keV was chosen after seeing
@@ -418,8 +418,9 @@ def freeze_out_temperature(families):
 def deuterium_per_neutron(temperature, ratio, protons):
     """How many deuterons there are for each neutron if deuterium were in balance (Saha).
 
-    `protons` is the share of baryons that are protons, and `ratio` is baryons per photon.
-    Neutron, proton, and deuteron share one chemical balance, which weighs spin states (3 for
+    `protons` is the share of baryons that are protons, and `ratio` is baryons per photon at that
+    time. It was higher than today until the last electron pairs had warmed the light: by a fifth at
+    100 keV, and a tenth at 82 keV. Neutron, proton, and deuteron share one chemical balance, which weighs spin states (3 for
     the deuteron, 2 each for the others) and the energy B that binds it, against the room
     that free ones have.
     """

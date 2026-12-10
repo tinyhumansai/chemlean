@@ -16,6 +16,8 @@ in balance with the second, and the gas to be as warm as the light. Helium is le
 caught all of its electrons before.
 """
 
+from itertools import pairwise
+
 from chemlean import *
 from chemlean.units import middle
 
@@ -154,7 +156,7 @@ def light_set_free(path):
     slices = 60
     width = log(1 + last) / slices
     total = sum(stopped(exp(width * (i + exact("1/2"))) - 1, left) * width for i in range(slices))
-    for (high, more), (low, less) in zip(reversed(path[:-1]), reversed(path), strict=False):
+    for (high, more), (low, less) in zip(reversed(path[:-1]), reversed(path[1:]), strict=True):
         reach = log((1 + high) / (1 + low))
         part = (stopped(high, more) + stopped(low, less)) / 2 * reach
         if total + part > 1:
@@ -165,7 +167,95 @@ def light_set_free(path):
 
 def share_at(path, redshift):
     """The share of free electrons on a path at a redshift, on a line between two steps."""
-    for (high, more), (low, less) in zip(path, path[1:], strict=False):
+    for (high, more), (low, less) in pairwise(path):
         if low <= redshift <= high:
             return less + (more - less) * (redshift - low) / (high - low)
     raise ChemError(f"the path does not reach redshift {redshift}")
+
+
+_path = follow()
+
+
+@theorem
+def half_the_step_moves_the_light_by_under_a_tenth():
+    """That is a tenth of one in redshift, out of 1089."""
+    rough = light_set_free(follow(steps=120))
+    fine = light_set_free(_path)
+    return abs(fine - rough) < exact("0.2") and (
+        abs(light_set_free(follow(steps=480)) - fine) < exact("0.1")
+    )
+
+
+@theorem
+def the_light_was_set_free_when_planck_says():
+    """It comes out at a redshift of 1089.2, and Planck has 1089.92(25).
+
+    Planck's number is also worked out from such reactions, with the matter and light that fit what
+    it saw. So this checks the steps here against a far more detailed program, and it is not a
+    second measurement. A balance at every moment gives 1291 (`oldest_light`).
+    """
+    found = light_set_free(_path)
+    return agrees(found, _oldest.last_scattering) and (_oldest.saha_last_scattering() - found > 200)
+
+
+@theorem
+def more_levels_would_hardly_change_that():
+    """Following 300 levels catches electrons faster, as if by 1.14 (Seager and others, 1999).
+
+    That moves the light by less than one in redshift. It is left out here, as the number was chosen
+    to fit their result.
+    """
+    moved = light_set_free(follow(faster=exact("1.14"))) - light_set_free(_path)
+    return exact("0.5") < moved < 1
+
+
+@theorem
+def it_began_in_balance():
+    """Starting earlier changes nothing, and at 1600 the share is still that of Saha to 0.01%."""
+    z = exact(1600)
+    saha = _oldest.ionised_share(_warm * (1 + z), _oldest.hydrogen_atoms(z))
+    return abs(share_at(_path, z) / saha - 1) < exact("0.0001") and (
+        abs(light_set_free(follow(start=1800)) - light_set_free(_path)) < exact("0.1")
+    )
+
+
+@theorem
+def one_electron_in_eight_was_still_free():
+    """When the light got out, 13% were, over thirty times what a balance would leave."""
+    z = light_set_free(_path)
+    left = share_at(_path, z)
+    saha = _oldest.ionised_share(_warm * (1 + z), _oldest.hydrogen_atoms(z))
+    return exact("0.12") < left < exact("0.14") and left > 30 * saha
+
+
+@theorem
+def some_electrons_were_never_caught():
+    """By a redshift of 400 the gas is too thin, and about one in 1700 stays free for good.
+
+    A balance would have left none in the whole visible universe. Later, these few helped the first
+    stars to form, as hydrogen needs a free electron to pair up into molecules.
+    """
+    left = _path[-1][1]
+    return exact("1/2000") < left < exact("1/1500")
+
+
+@theorem
+def two_photons_at_once_is_the_faster_way_down():
+    """It takes an eighth of a second, where other jumps take a billionth. The rest get stuck.
+
+    At a redshift of 1300, light tears an atom in its second level apart 300 times before it gets
+    down by either way.
+    """
+    ways = ways_down(exact(1300), share_at(_path, exact(1300)))
+    return ways.two_photons > ways.one_photon and (
+        ways.torn_apart > 300 * (ways.two_photons + ways.one_photon)
+    )
+
+
+@theorem
+def a_path_out_of_reach_is_refused():
+    try:
+        follow(start=3000)
+    except ChemError:
+        return True
+    return False

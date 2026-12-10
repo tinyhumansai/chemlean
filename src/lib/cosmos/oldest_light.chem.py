@@ -3,7 +3,8 @@
 Hydrogen turned from plasma to gas when the universe was 2,973 K, long after 13.6 eV would
 suggest, and the light that was let go still reaches us as a perfect blackbody at 2.7255 K. This
 program counts its photons, finds when atoms formed with the Saha balance (approximate: off by
-about 18% in redshift, because the balance assumes equilibrium that the real gas did not keep),
+about 18% in redshift, because the balance assumes equilibrium that the real gas did not keep, as
+`first_atoms` shows),
 and measures its spots: the sound that travelled before then, and the angle that it fills in the
 sky. It also compares three measurements of the dipole, and what the sky says about flat space.
 """
