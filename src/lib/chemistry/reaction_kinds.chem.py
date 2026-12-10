@@ -156,7 +156,7 @@ def _exchange_step_by_step(exchange, time):
     """
     amounts = {_right: exact(1), _left: exact(0)}
     becomes = {hand: _hand_after(hand) for hand in amounts}
-    share = exact((exchange * time / 400).middle)
+    share = _short(exchange * time / 400)
 
     def flow(now):
         change = dict.fromkeys(now, exact(0))
