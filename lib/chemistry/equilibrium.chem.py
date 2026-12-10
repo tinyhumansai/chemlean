@@ -1,0 +1,70 @@
+"""Where a reversible reaction settles."""
+
+from chemlean import *
+
+_thermodynamics = use("thermodynamics")
+_STANDARD = quantity("1 mol/L")
+
+
+def reaction_quotient(r, concentrations, standard=_STANDARD):
+    """Products over reactants, each raised to its coefficient.
+
+    `concentrations` maps each species to its concentration. Leave pure
+    solids, pure liquids, and solvents out of the reaction you pass in. For gases, you can
+    give pressures with a standard of 1 bar.
+    """
+
+    def side(contents):
+        result = exact(1)
+        for s, n in contents.amounts.items():
+            result = (concentrations[s] / standard) ** n * result
+        return result
+
+    return side(r.products) / side(r.reactants)
+
+
+@law
+def mass_action(r, concentrations, constant, standard=_STANDARD):
+    """At equilibrium the reaction quotient equals the equilibrium constant.
+
+    Approximate: it uses concentrations in place of activities, which suits dilute mixtures.
+    """
+    return agrees(reaction_quotient(r, concentrations, standard), constant)
+
+
+@law
+def moves_forward(r, concentrations, constant):
+    """A reaction makes more product while its quotient is below the equilibrium constant."""
+    return reaction_quotient(r, concentrations) < constant
+
+
+_pair, _single = molecule(N * 2 + O * 4), molecule(N + O * 2)
+_split = reaction(_pair >> 2 * _single)
+_mixture = {_pair: quantity("0.5 mol/L"), _single: quantity("0.1 mol/L")}
+
+
+@theorem
+def quotient_uses_the_coefficients():
+    return mass_action(_split, _mixture, exact("0.02"))
+
+
+@theorem
+def too_little_product_makes_more():
+    return moves_forward(_split, _mixture, exact("0.05"))
+
+
+@theorem
+def equilibrium_is_where_gibbs_energy_stops_falling():
+    """Thermodynamics fixes the constant, from formation data in the NIST Chemistry WebBook."""
+    room, bar = quantity("298.15 K"), quantity("1 bar")
+    enthalpy = 2 * quantity("33.10 kJ/mol") - quantity("9.08 kJ/mol")
+    entropy = 2 * quantity("240.04 J mol^-1 K^-1") - quantity("304.38 J mol^-1 K^-1")
+    standard = _thermodynamics.gibbs_change(enthalpy, room, entropy)
+    constant = _thermodynamics.equilibrium_constant(standard, room)
+    mixture = {_pair: bar, _single: sqrt(constant) * bar}
+    left = _thermodynamics.gibbs_at(standard, room, reaction_quotient(_split, mixture, bar))
+    return (
+        abs(constant - exact("0.148")) < exact("0.001")
+        and mass_action(_split, mixture, constant, bar)
+        and agrees(left, quantity("0 J/mol"))
+    )

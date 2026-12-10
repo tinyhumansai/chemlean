@@ -1,0 +1,107 @@
+"""The double slit, one electron at a time.
+
+It follows a real experiment: Bach, Pope, Liou, and Batelaan, "Controlled double-slit electron
+diffraction", New J. Phys. 15, 033018 (2013). Each electron is alone in the machine and lands
+in one spot. Stripes appear only after many of them.
+
+The program knows no formula for stripes. It adds an amplitude for every path through the
+slits, as `superposition` and `matter_waves` say. The beam here is ideal, so its stripes are
+sharper than the measured ones, whose visibility was about 0.82 at best.
+"""
+
+from chemlean import *
+
+electron_mass = use("particles").electron.mass
+matter_waves = use("matter_waves")
+probability = use("probability")
+superposition = use("superposition")
+
+energy = quantity("600 eV")
+slit_width, slit_gap = quantity("62.3 nm"), quantity("272.6 nm")
+screen_distance = quantity("240 mm")
+wavelength = matter_waves.wavelength_at_energy(electron_mass, energy)
+
+
+def through(slit, spot):
+    """The amplitude to reach a spot on the screen through one slit: -1 is left, 1 is right."""
+    centre = slit * slit_gap / 2
+    return matter_waves.opening_amplitude(
+        centre, slit_width, spot, screen_distance, wavelength, strips=24
+    )
+
+
+# Watch 320 micrometres of the screen, in steps of 4.
+spots = [position * quantity("4 um") for position in range(-40, 41)]
+paths = {spot: (through(-1, spot), through(1, spot)) for spot in spots}
+
+
+def pattern(chance):
+    """The chance of each spot, for an electron that lands somewhere in view."""
+    found = {spot: chance(ways) for spot, ways in paths.items()}
+    total = sum(found.values())
+    return {spot: size / total for spot, size in found.items()}
+
+
+both_open = pattern(superposition.chance)
+path_recorded = pattern(superposition.chance_if_recorded)
+left_only = pattern(lambda ways: ways[0].probability)
+
+middle = spots[40]
+dark, bright = spots[40 + 5], spots[40 + 11]  # 20 and 44 micrometres from the middle
+
+
+@theorem
+def the_wavelength_is_the_one_in_the_paper():
+    """The paper gives 50.07 +- 0.13 pm."""
+    return abs(wavelength - quantity("50.07 pm")) < quantity("0.13 pm")
+
+
+@theorem
+def stripes_are_about_44_micrometres_apart():
+    """Of all the spots between 30 and 60 micrometres out, the one at 44 is the brightest."""
+    nearby = [s for s in spots if quantity("30 um") < s < quantity("60 um")]
+    return all(both_open[s] < both_open[bright] for s in nearby if s != bright)
+
+
+@theorem
+def opening_a_second_slit_darkens_some_spots():
+    """With one slit open, electrons do arrive there. With two, almost none do."""
+    one, two = paths[dark][0].probability, superposition.chance(paths[dark])
+    return two < one / 4
+
+
+@theorem
+def two_slits_are_not_the_sum_of_one_and_one():
+    """In the middle, twice as many electrons arrive as both slits bring on their own."""
+    ways = paths[middle]
+    return agrees(superposition.chance(ways), 2 * superposition.chance_if_recorded(ways))
+
+
+@theorem
+def recording_the_slit_removes_the_stripes():
+    """If anything records the path, the dark spot is nearly as bright as its neighbours."""
+    return path_recorded[dark] > path_recorded[middle] * exact("0.95") and (
+        both_open[dark] < both_open[middle] / 10
+    )
+
+
+@theorem
+def every_electron_lands_somewhere():
+    return all(
+        probability.chances_add_to_one(chances) for chances in (both_open, path_recorded, left_only)
+    )
+
+
+def draw(title, chances, electrons, seed):
+    """Fire electrons one by one, and draw where they landed."""
+    landed = sample(chances, electrons, seed)
+    counts = [landed.count(spot) for spot in spots]
+    print(f"{title}, {electrons} electrons")
+    for level in range(6, 0, -1):
+        print("  " + "".join("#" if 6 * c > (level - 1) * max(counts) else " " for c in counts))
+    print("  " + "-" * len(spots))
+
+
+draw("Both slits open", both_open, 20, seed=1)
+draw("Both slits open", both_open, 3000, seed=1)
+draw("Both slits open, path recorded", path_recorded, 3000, seed=1)

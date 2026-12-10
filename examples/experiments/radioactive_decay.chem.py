@@ -1,0 +1,64 @@
+"""Radioactive decay: every nucleus decides alone, and together they keep time."""
+
+from chemlean import *
+
+decay = use("decay")
+isotope = use("isotopes").isotope
+probability = use("probability")
+
+carbon = isotope(C, 14)
+step = quantity("1000 yr")
+survives = decay.chance_to_survive(step, carbon.half_life)
+
+
+def watch(nuclei, steps, seed):
+    """Follow nuclei one by one, and count how many are left after each step."""
+    left = [nuclei]
+    for i in range(steps):
+        outcomes = sample({"stays": survives, "decays": 1 - survives}, left[-1], seed + i)
+        left.append(outcomes.count("stays"))
+    return left
+
+
+START = 5000
+left = watch(START, 20, seed=1)
+
+
+def expected(steps):
+    """The average number left."""
+    return START * decay.chance_to_survive(steps * step, carbon.half_life)
+
+
+@theorem
+def the_crowd_follows_the_law():
+    """Each count strays from the average by less than four spreads."""
+
+    def allowed(steps):
+        chance = expected(steps) / START
+        return 4 * sqrt(START * chance * (1 - chance))
+
+    return all(abs(left[i] - expected(i)) < allowed(i) for i in range(1, len(left)))
+
+
+@theorem
+def a_nucleus_does_not_age():
+    """One that has already lasted 10,000 years has the same chance as a new one."""
+    life = carbon.half_life
+    both = decay.chance_to_survive(11 * step, life)
+    return probability.independent(both, decay.chance_to_survive(10 * step, life), survives)
+
+
+@theorem
+def carbon_14_becomes_nitrogen():
+    return decay.beta_decay(carbon).name == "N-14" and decay.beta_energy(carbon) > quantity("0 J")
+
+
+@theorem
+def the_count_tells_the_age():
+    """Read the clock backwards, as archaeologists do. This sample is 10,000 years old."""
+    found = decay.age(exact(left[10]) / START, carbon.half_life)
+    return abs(found - 10 * step) < quantity("600 yr")
+
+
+for i in range(0, len(left), 2):
+    print(f"{i * 1000:>6} years: {left[i]:>5} " + "#" * (left[i] * 50 // START))

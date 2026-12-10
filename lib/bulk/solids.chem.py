@@ -1,0 +1,190 @@
+"""Crystals, and how solids stretch, warm up, and conduct."""
+
+from chemlean import *
+
+_constants = use("constants")
+_R, _k = _constants.gas_constant, _constants.boltzmann
+_identical = use("identical_particles")
+_light = use("light")
+_matter = use("matter")
+_matter_waves = use("matter_waves")
+_superposition = use("superposition")
+
+# How many formula units one repeating cube of a crystal holds.
+body_centred, face_centred, diamond_like, rock_salt = 2, 4, 8, 4
+
+
+def crystal_density(substance, per_cell, edge):
+    """The density of a crystal, from its repeating cube."""
+    return per_cell * _matter.molar_mass(substance) / (_constants.avogadro * edge**3)
+
+
+@law
+def bragg(order, wavelength, spacing, angle):
+    """Layers of atoms reflect waves strongly where their paths differ by whole waves.
+
+    The angle is measured from the layers, not from the line at right angles to them.
+    """
+    return agrees(order * wavelength, 2 * spacing * sin(angle))
+
+
+def reflected(layers, wavelength, spacing, angle):
+    """The strength of a reflection from a stack of layers, compared with a single layer."""
+    extra = 2 * spacing * sin(angle)
+    return _superposition.chance(
+        [_matter_waves.path_amplitude(i * extra, wavelength) for i in range(layers)]
+    )
+
+
+def _small_strain(stress, stiffness, strain):
+    """The solid stretches by less than a thousandth."""
+    return abs(strain) < exact("1/1000")
+
+
+@law(when=_small_strain)
+def hooke(stress, stiffness, strain):
+    """A solid stretches in proportion to the force per area on it.
+
+    `stiffness` is Young's modulus. Beyond small strains, solids bend for good or break.
+    """
+    return agrees(stress, stiffness * strain)
+
+
+def heat_capacity(temperature, einstein_temperature):
+    """The heat capacity per mole of atoms, if each atom swings on its own (Einstein).
+
+    Each atom swings in three directions, and the energy of each swing comes in quanta.
+    """
+    x = einstein_temperature / temperature
+    occupation = _identical.mean_occupation(
+        _k * einstein_temperature, quantity("0 J"), temperature, fermions=False
+    )
+    return 3 * _R * x**2 * occupation * (occupation + 1)
+
+
+def _warm(capacity, temperature, einstein_temperature):
+    """The solid is warmer than its Einstein temperature."""
+    return temperature > einstein_temperature
+
+
+@law(when=_warm)
+def dulong_petit(capacity, temperature, einstein_temperature):
+    """A mole of atoms in any warm solid takes about 3R of heat per degree.
+
+    Approximate: within 8%.
+    """
+    return abs(capacity - 3 * _R) < 3 * _R * exact("0.08")
+
+
+def carriers(gap, temperature):
+    """How full the lowest conducting states of a pure semiconductor are.
+
+    The filling level lies in the middle of the gap.
+    """
+    return _identical.mean_occupation(gap, gap / 2, temperature, fermions=True)
+
+
+def absorbs(gap, wavelength):
+    """Whether light of this wavelength can lift an electron across the gap."""
+    return _light.photon_energy(wavelength) > gap
+
+
+_room = quantity("298.15 K")
+_silicon_gap, _diamond_gap = quantity("1.14 eV"), quantity("5.5 eV")
+
+
+@theorem
+def x_rays_show_that_silicon_weighs_2_33_grams_per_cubic_centimetre():
+    """The edge of the cube is a CODATA 2022 value."""
+    edge = measured("5.431020511(89)e-10 m", "CODATA 2022")
+    density = crystal_density(Si, diamond_like, edge)
+    return abs(density - quantity("2.3296 g cm^-3")) < quantity("0.001 g cm^-3")
+
+
+@theorem
+def metals_have_the_density_their_crystals_imply():
+    """Edges are from Wikipedia, "Lattice constant", and densities from PubChem."""
+    metals = [
+        (Cu, face_centred, "3.597e-10 m", "8.933 g cm^-3"),
+        (Al, face_centred, "4.046e-10 m", "2.70 g cm^-3"),
+        (Fe, body_centred, "2.856e-10 m", "7.874 g cm^-3"),
+        (W, body_centred, "3.155e-10 m", "19.3 g cm^-3"),
+    ]
+    return all(
+        abs(crystal_density(metal, cell, quantity(edge)) / quantity(density) - 1) < exact("0.02")
+        for metal, cell, edge, density in metals
+    )
+
+
+@theorem
+def bragg_comes_from_adding_amplitudes():
+    """At the Bragg angle ten layers reflect a hundred times as strongly as one."""
+    spacing = quantity("282 pm")
+    angle = pi / 4
+    wavelength = spacing * sqrt(2)
+    beside = angle + exact("0.1")
+    return (
+        bragg(1, wavelength, spacing, angle)
+        and agrees(reflected(10, wavelength, spacing, angle), 100)
+        and reflected(10, wavelength, spacing, beside) < 10
+    )
+
+
+@theorem
+def a_steel_wire_stretches_by_half_a_millimetre_per_metre():
+    """Steel has a stiffness of 200 GPa."""
+    return hooke(quantity("100 MPa"), quantity("200 GPa"), exact("0.0005"))
+
+
+@theorem
+def hooke_does_not_cover_rubber_pulled_to_twice_its_length():
+    return not hooke.applies(quantity("1 MPa"), quantity("1 MPa"), 1)
+
+
+@theorem
+def copper_and_iron_hold_about_3r():
+    """Measured: 0.385 and 0.449 J/(g K), from OpenStax, Chemistry 2e, table 5.1."""
+    copper = quantity("0.385 J g^-1 K^-1") * _matter.molar_mass(Cu)
+    iron = quantity("0.449 J g^-1 K^-1") * _matter.molar_mass(Fe)
+    return all(abs(capacity / (3 * _R) - 1) < exact("0.03") for capacity in (copper, iron))
+
+
+@theorem
+def quanta_give_3r_when_warm():
+    """The rule agrees with the deeper model, down to the edge of its range."""
+    limit = quantity("300 K")
+    return all(
+        dulong_petit(heat_capacity(t, limit), t, limit)
+        for t in (quantity("301 K"), quantity("600 K"), quantity("3000 K"))
+    )
+
+
+@theorem
+def diamond_is_too_stiff_for_the_rule():
+    """Einstein fitted 1310 K for diamond, which holds about 6.1 J/(mol K) in a warm room."""
+    stiff = quantity("1310 K")
+    capacity = heat_capacity(_room, stiff)
+    return not dulong_petit.applies(capacity, _room, stiff) and abs(
+        capacity - quantity("6.1 J mol^-1 K^-1")
+    ) < quantity("0.2 J mol^-1 K^-1")
+
+
+@theorem
+def silicon_is_dark_and_diamond_is_clear():
+    """Visible light runs from about 380 to 750 nm."""
+    violet, red = quantity("380 nm"), quantity("750 nm")
+    return absorbs(_silicon_gap, red) and not absorbs(_diamond_gap, violet)
+
+
+@theorem
+def warm_silicon_conducts_better():
+    """Metals do the opposite."""
+    cold, hot = carriers(_silicon_gap, _room), carriers(_silicon_gap, quantity("400 K"))
+    half_gap = exp(-_silicon_gap / (2 * _k * _room))
+    return hot > 100 * cold and abs(cold / half_gap - 1) < exact("1e-9")
+
+
+@theorem
+def table_salt_weighs_2_16_grams_per_cubic_centimetre():
+    density = crystal_density(Na + Cl, rock_salt, quantity("5.64e-10 m"))
+    return abs(density - quantity("2.16 g cm^-3")) < quantity("0.01 g cm^-3")

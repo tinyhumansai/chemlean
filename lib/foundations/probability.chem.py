@@ -1,0 +1,92 @@
+"""Chance. A distribution is a dictionary from each outcome to how likely it is."""
+
+from math import comb as _comb
+from math import factorial as _factorial
+
+from chemlean import *
+
+
+def _possible(chance):
+    return (agrees(chance, 0) or chance > 0) and (agrees(chance, 1) or chance < 1)
+
+
+@law
+def chances_add_to_one(distribution):
+    """Every chance is between 0 and 1, and together they make 1."""
+    chances = distribution.values()
+    return all(_possible(chance) for chance in chances) and agrees(sum(chances), 1)
+
+
+@law
+def independent(both, first, second):
+    """If neither event affects the other, the chance of both is the product of their chances."""
+    return agrees(both, first * second)
+
+
+@law
+def either(one_or_other, first, second, both):
+    """The chance of either event is the sum of their chances, without counting both twice."""
+    return agrees(one_or_other, first + second - both)
+
+
+def mean(distribution):
+    """The average of a distribution over numbers or quantities."""
+    return sum(outcome * chance for outcome, chance in distribution.items())
+
+
+def variance(distribution):
+    """The average squared distance from the mean."""
+    middle = mean(distribution)
+    return sum((outcome - middle) ** 2 * chance for outcome, chance in distribution.items())
+
+
+def spread(distribution):
+    """The standard deviation: the typical distance from the mean."""
+    return sqrt(variance(distribution))
+
+
+def binomial(successes, tries, chance):
+    """The chance of exactly this many successes in independent tries."""
+    ways = _comb(tries, successes)
+    return ways * chance**successes * (1 - chance) ** (tries - successes)
+
+
+def poisson(events, expected):
+    """The chance of this many independent rare events, when `expected` happen on average."""
+    return exp(-expected) * expected**events / _factorial(events)
+
+
+_die = {face: exact("1/6") for face in range(1, 7)}
+_five_flips = {heads: binomial(heads, 5, exact("1/2")) for heads in range(6)}
+
+
+@theorem
+def a_fair_die_adds_up():
+    return chances_add_to_one(_die) and chances_add_to_one(_five_flips)
+
+
+@theorem
+def a_loaded_die_must_still_add_up():
+    return not chances_add_to_one(_die | {6: exact("1/2")})
+
+
+@theorem
+def a_die_averages_three_and_a_half():
+    return mean(_die) == exact("7/2") and variance(_die) == exact("35/12")
+
+
+@theorem
+def two_dice_rarely_both_show_six():
+    return independent(exact("1/36"), _die[6], _die[6])
+
+
+@theorem
+def at_least_one_six_in_two_rolls():
+    return either(exact("11/36"), _die[6], _die[6], exact("1/36"))
+
+
+@theorem
+def rare_events_follow_poisson():
+    """With many tries and a small chance, counting successes one by one gives the same answer."""
+    counted = binomial(2, 100_000, exact("3/100000"))
+    return abs(counted - poisson(2, 3)) < exact("0.00001")

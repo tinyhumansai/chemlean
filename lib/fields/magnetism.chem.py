@@ -1,0 +1,124 @@
+"""Steady currents and the magnetic fields around them. Directions are written as (x, y, z)."""
+
+from chemlean import *
+
+_constants = use("constants")
+_e, _mu = _constants.elementary_charge, _constants.vacuum_permeability
+_electromagnetism = use("electromagnetism")
+_mechanics = use("mechanics")
+_electron = use("particles").electron.mass
+
+
+def field_of_wire(current, distance):
+    """The magnetic field around a long straight wire. It circles the wire."""
+    return _mu * current / (2 * pi * distance)
+
+
+def field_in_coil(current, turns_per_length):
+    """The magnetic field inside a long coil. It points along the coil."""
+    return _mu * turns_per_length * current
+
+
+def cross(a, b):
+    """The cross product: at right angles to both directions."""
+    return (
+        a[1] * b[2] - a[2] * b[1],
+        a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0],
+    )
+
+
+def force_on_charge(charge_, velocity, electric, magnetic):
+    """The force on a moving charge, in each direction (Lorentz)."""
+    push = cross(velocity, magnetic)
+    return tuple(charge_ * (e + p) for e, p in zip(electric, push, strict=True))
+
+
+@law
+def lorentz_force(force, charge_, velocity, electric, magnetic):
+    """Electric fields push a charge along them, and magnetic fields push it sideways."""
+    expected = force_on_charge(charge_, velocity, electric, magnetic)
+    return all(agrees(f, x) for f, x in zip(force, expected, strict=True))
+
+
+def circle_radius(momentum, charge_, magnetic):
+    """The radius of the circle that a charge follows across a magnetic field, at any speed."""
+    return momentum / (abs(charge_) * magnetic)
+
+
+def force_between_wires(current_a, current_b, distance, length):
+    """The pull between two parallel wires whose currents run the same way."""
+    return field_of_wire(current_a, distance) * current_b * length
+
+
+@law
+def induction(voltage, turns, flux_before, flux_after, time):
+    """A magnet moving through a coil drives a voltage, in each turn, that opposes the change.
+
+    This is the average voltage over the time given.
+    """
+    return _electromagnetism.faraday_law(voltage / turns, (flux_after - flux_before) / time)
+
+
+_ampere, _metre = quantity("1 A"), quantity("1 m")
+
+
+@theorem
+def the_field_of_a_wire_obeys_ampere():
+    """Around a circle the field is the same everywhere."""
+    around = field_of_wire(_ampere, _metre) * 2 * pi * _metre
+    return _electromagnetism.ampere_maxwell_law(around, _ampere, quantity("0 V m/s"))
+
+
+@theorem
+def the_old_definition_of_the_ampere_still_holds():
+    """Until 2019, two wires a metre apart fixed the ampere by a force of 2e-7 N per metre."""
+    force = force_between_wires(_ampere, _ampere, _metre, _metre)
+    return abs(force / quantity("2e-7 N") - 1) < exact("1e-8")
+
+
+@theorem
+def magnetic_fields_do_no_work():
+    """The push is at right angles to the motion, so a charge turns but keeps its speed."""
+    velocity = tuple(quantity(v) for v in ("3 m/s", "4 m/s", "12 m/s"))
+    magnetic = tuple(quantity(b) for b in ("1 T", "-2 T", "5 T"))
+    still = (quantity("0 V/m"),) * 3
+    force = force_on_charge(_e, velocity, still, magnetic)
+    power = sum(f * v for f, v in zip(force, velocity, strict=True))
+    return lorentz_force(force, _e, velocity, still, magnetic) and agrees(power, quantity("0 W"))
+
+
+@theorem
+def crossed_fields_let_one_speed_through():
+    """J. J. Thomson used this to measure electrons."""
+    nothing, speed = quantity("0 m/s"), quantity("1e6 m/s")
+    force = force_on_charge(
+        -_e,
+        (speed, nothing, nothing),
+        (quantity("0 V/m"), quantity("1e4 V/m"), quantity("0 V/m")),
+        (quantity("0 T"), quantity("0 T"), quantity("0.01 T")),
+    )
+    return all(agrees(part, quantity("0 N")) for part in force)
+
+
+@theorem
+def a_turning_charge_obeys_newton():
+    """In a circle, force is mass times speed squared over radius, as in `mechanics`."""
+    speed, magnetic = quantity("1e6 m/s"), quantity("1 mT")
+    radius = circle_radius(_mechanics.momentum(_electron, speed), -_e, magnetic)
+    return _mechanics.newton_second(_e * speed * magnetic, _electron, speed**2 / radius) and (
+        abs(radius - quantity("5.69 mm")) < quantity("0.01 mm")
+    )
+
+
+@theorem
+def a_coil_turns_motion_into_voltage():
+    return induction(
+        quantity("-5 V"), 100, quantity("0.02 Wb"), quantity("0.03 Wb"), quantity("0.2 s")
+    )
+
+
+@theorem
+def a_coil_with_1000_turns_per_metre_gives_over_a_millitesla():
+    inside = field_in_coil(_ampere, quantity("1000 m^-1"))
+    return quantity("1.25 mT") < inside < quantity("1.26 mT")

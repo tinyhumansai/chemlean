@@ -11,12 +11,13 @@ const CHECK = "uvx chemlean"
 
 const FIRST_PROGRAM = `from chemlean import *
 
-burn = reaction("CH4 + 2 O2 -> CO2 + 2 H2O")
+hydrogen = molecule(H * 2)
+oxygen = molecule(O * 2)
+water = molecule(H * 2 + O)
 
+burn = reaction(2 * hydrogen + oxygen >> 2 * water)
 
-@theorem
-def water_mass():
-    return mass("H2O") == exact("18.015")
+assert mass(water) == exact("18.015")
 `
 
 const PROMPT = `Write a Chemlean program for the science I describe.
@@ -30,11 +31,14 @@ ${CHECK} file.chem.py
 Each problem is printed as "file:line: error: message", and the exit code is 1. Fix the program until the check passes. Do not delete a theorem or weaken it to make it pass. If something I asked for is false, tell me.`
 
 const EXAMPLES = Object.entries(
-  import.meta.glob<string>("../../examples/*.chem.py", {
-    eager: true,
-    query: "?raw",
-    import: "default",
-  })
+  import.meta.glob<string>(
+    ["../../examples/*.chem.py", "../../examples/experiments/*.chem.py"],
+    {
+      eager: true,
+      query: "?raw",
+      import: "default",
+    }
+  )
 ).map(([path, source]) => ({ name: path.split("/").at(-1)!, source }))
 
 const SECTIONS = [
@@ -112,7 +116,7 @@ export default function App() {
               <Code>{`${CHECK} water.chem.py`}</Code>
             </div>
             <div className="my-5">
-              <Code>water.chem.py: ok (1 theorems)</Code>
+              <Code>water.chem.py: ok (1 assertions, 0 theorems)</Code>
             </div>
             <p>
               The check fails if a reaction does not balance or a theorem is
@@ -129,10 +133,10 @@ export default function App() {
 
           <Section id="examples">
             <Tabs defaultValue={EXAMPLES[0].name}>
-              <TabsList className="max-w-full">
+              <TabsList className="max-w-full flex-wrap justify-start group-data-horizontal/tabs:h-auto">
                 {EXAMPLES.map(({ name }) => (
-                  <TabsTrigger key={name} value={name} className="px-3">
-                    {name.replace(".chem.py", "")}
+                  <TabsTrigger key={name} value={name} className="h-8 flex-none px-3">
+                    {name.replace(".chem.py", "").replaceAll("_", " ")}
                   </TabsTrigger>
                 ))}
               </TabsList>

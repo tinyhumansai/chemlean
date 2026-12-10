@@ -30,6 +30,7 @@ class Result:
 
     theorems: list[Theorem] = field(default_factory=list)
     laws: list[Law] = field(default_factory=list)
+    assertions: int = 0
     problems: list[Problem] = field(default_factory=list)
     names: dict[str, Any] = field(default_factory=dict)
 
@@ -51,7 +52,7 @@ def check_file(path: Path) -> Result:
 
 
 def check(source: str, filename: str = "<chem>") -> Result:
-    """Check a program. Every false theorem is reported; any other error stops the check."""
+    """Check a program. Every false theorem or assertion is reported; other errors stop it."""
     result = Result()
     try:
         tree = ast.parse(source, filename)
@@ -71,9 +72,13 @@ def check(source: str, filename: str = "<chem>") -> Result:
 
     namespace = result.names = {"__name__": "__main__", "__file__": filename}
     for statement in tree.body:
-        code = compile(ast.Module([statement], type_ignores=[]), filename, "exec")
         try:
-            exec(code, namespace)
+            if isinstance(statement, ast.Assert):
+                _check_assertion(statement, source, filename, namespace)
+                result.assertions += 1
+            else:
+                code = compile(ast.Module([statement], type_ignores=[]), filename, "exec")
+                exec(code, namespace)
         except TheoremError as error:
             result.problems.append(Problem(statement.lineno, str(error)))
         except Exception as error:
@@ -85,6 +90,22 @@ def check(source: str, filename: str = "<chem>") -> Result:
     result.theorems = [value for value in namespace.values() if isinstance(value, Theorem)]
     result.laws = [value for value in namespace.values() if isinstance(value, Law)]
     return result
+
+
+def _check_assertion(
+    statement: ast.Assert, source: str, filename: str, namespace: dict[str, Any]
+) -> None:
+    """Hold an `assert` to the same standard as a theorem: it must be `True`, not just truthy."""
+    claim = " ".join((ast.get_source_segment(source, statement.test) or "").split())
+    answer = eval(compile(ast.Expression(statement.test), filename, "eval"), namespace)
+    if not isinstance(answer, bool):
+        raise TheoremError(f"'assert {claim}' must be True or False, not {answer!r}")
+    if not answer:
+        reason = ""
+        if statement.msg is not None:
+            message = eval(compile(ast.Expression(statement.msg), filename, "eval"), namespace)
+            reason = f" ({message})"
+        raise TheoremError(f"this is false: {claim}{reason}")
 
 
 def _line_of(error: Exception, filename: str) -> int:

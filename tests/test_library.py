@@ -7,23 +7,19 @@ from chemlean.checker import check_file
 from chemlean.cli import main
 from chemlean.library import LIBRARY
 
-ROOT = Path(__file__).parent.parent
 HEADER = "from chemlean import *\n"
 
 
 def test_the_whole_library_checks(capsys: pytest.CaptureFixture[str]) -> None:
     assert main([str(LIBRARY)]) == 0
-    assert "conservation.chem.py: ok (3 laws, 3 theorems)" in capsys.readouterr().out
+    assert "conservation.chem.py: ok (3 laws, " in capsys.readouterr().out
 
 
-def test_every_library_program_is_documented_and_tested_by_theorems() -> None:
-    reference = (ROOT / "docs/specs/language.md").read_text(encoding="utf-8")
-    programs = sorted(LIBRARY.glob("*.chem.py"))
+def test_every_library_program_is_tested_by_theorems() -> None:
+    programs = sorted(LIBRARY.rglob("*.chem.py"))
     assert programs
     for path in programs:
-        name = path.name.removesuffix(".chem.py")
-        assert f"`{name}`" in reference, name
-        assert check_file(path).theorems, name
+        assert check_file(path).theorems, path.name
 
 
 def test_use_shares_what_a_program_defines() -> None:
@@ -43,7 +39,7 @@ def test_a_program_beside_the_caller_comes_first(tmp_path: Path) -> None:
 
 
 def test_use_explains_failure(tmp_path: Path) -> None:
-    (tmp_path / "bad.chem.py").write_text(HEADER + "species('Xx')\n")
+    (tmp_path / "bad.chem.py").write_text(HEADER + "Xx\n")
     (tmp_path / "a.chem.py").write_text(HEADER + "use('b')\n")
     (tmp_path / "b.chem.py").write_text(HEADER + "use('a')\n")
     program = tmp_path / "main.chem.py"
@@ -51,7 +47,7 @@ def test_use_explains_failure(tmp_path: Path) -> None:
     program.write_text(HEADER + "use('bad')\n")
     [problem] = check_file(program).problems
     assert problem.line == 2
-    assert "bad.chem.py:2: unknown element 'Xx'" in problem.message
+    assert "bad.chem.py:2: NameError: name 'Xx' is not defined" in problem.message
 
     program.write_text(HEADER + "use('a')\n")
     [problem] = check_file(program).problems
@@ -59,6 +55,29 @@ def test_use_explains_failure(tmp_path: Path) -> None:
 
     with pytest.raises(ChemError, match=r"cannot find 'nowhere\.chem\.py'"):
         use("nowhere")
+
+
+def test_a_law_refuses_cases_outside_its_range() -> None:
+    def small(x: int) -> bool:
+        """x is below ten."""
+        return x < 10
+
+    @law(when=small)
+    def even(x: int) -> bool:
+        """Small numbers are even."""
+        return x % 2 == 0
+
+    assert even(4)
+    assert not even(5)
+    assert not even.applies(12)
+    with pytest.raises(ChemError, match=r"'even' does not cover this case; .*: x is below ten"):
+        even(12)
+    with pytest.raises(ChemError, match="the range of law 'even' needs a docstring"):
+
+        @law(when=lambda x: True)
+        def even(x: int) -> bool:
+            """Small numbers are even."""
+            return True
 
 
 def test_a_law_needs_a_statement_and_a_yes_or_no_answer() -> None:

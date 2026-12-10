@@ -16,4 +16,5 @@ should contain:
 6. **Acceptance criteria** — externally observable pass/fail conditions.
 7. **Open questions** — unresolved decisions that block acceptance.
 
-See [`language.md`](language.md) for the specification of the language.
+See [`language.md`](language.md) for the specification of the language, and
+[`world.md`](world.md) for the map of what its library covers.

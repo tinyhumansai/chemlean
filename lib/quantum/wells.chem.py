@@ -1,0 +1,136 @@
+"""A particle held in a box or a harmonic well, or meeting a barrier, in one dimension."""
+
+from chemlean import *
+
+_constants = use("constants")
+_h, _hbar, _c = _constants.planck, _constants.reduced_planck, _constants.speed_of_light
+_matter_waves = use("matter_waves")
+_electron = use("particles").electron
+
+
+def _slow(energy, mass_):
+    return energy * 1000 < mass_ * _c**2
+
+
+def _whole(level, least):
+    if not isinstance(level, int) or level < least:
+        raise ChemError(f"an energy level is a whole number from {least} up, not {level}")
+
+
+def box_energy(level, mass_, width):
+    """The energy of a level, from 1 up, of a particle between two hard walls."""
+    _whole(level, 1)
+    return (level * _h) ** 2 / (8 * mass_ * width**2)
+
+
+def chance_in_box(level, width, start, end):
+    """The chance to find that particle between two points in the box."""
+    _whole(level, 1)
+
+    def before(x):
+        turn = 2 * pi * level * x / width
+        return x / width - sin(turn) / (2 * pi * level)
+
+    return before(end) - before(start)
+
+
+def harmonic_energy(level, frequency):
+    """The energy of a level, from 0 up, of a particle that swings at this frequency."""
+    _whole(level, 0)
+    return (level + exact("1/2")) * _h * frequency
+
+
+def _slow_in_box(energy, level, mass_, width):
+    """The particle's energy is below a thousandth of its rest energy."""
+    return _slow(energy, mass_)
+
+
+@law(when=_slow_in_box)
+def box_levels(energy, level, mass_, width):
+    """A trapped particle may have only certain energies, and the lowest is not zero."""
+    return agrees(energy, box_energy(level, mass_, width))
+
+
+def tunnelling_chance(energy, height, thickness, mass_):
+    """The chance to pass a flat barrier that is higher than the particle's energy.
+
+    This solves the wave equation exactly for a barrier with steep sides.
+    """
+    if not 0 * energy < energy < height:
+        raise ChemError("tunnelling needs an energy above zero and below the barrier")
+    if not _slow(height, mass_):
+        raise ChemError("this barrier is too high for slow particles; relativity is needed")
+    decay = sqrt(2 * mass_ * (height - energy)) / _hbar
+    growth = exp(decay * thickness)
+    half_difference = (growth - 1 / growth) / 2
+    return 1 / (1 + height**2 * half_difference**2 / (4 * energy * (height - energy)))
+
+
+_nanometre = quantity("1 nm")
+
+
+@theorem
+def a_box_holds_whole_numbers_of_half_waves():
+    """The same energies follow from `matter_waves`, with waves that fit between the walls."""
+
+    def from_wave(level):
+        momentum = _h / (2 * _nanometre / level)
+        return momentum**2 / (2 * _electron.mass)
+
+    return all(
+        box_levels(from_wave(level), level, _electron.mass, _nanometre) for level in (1, 2, 3)
+    )
+
+
+@theorem
+def an_electron_in_a_nanometre_box_has_at_least_0_376_electronvolts():
+    lowest = box_energy(1, _electron.mass, _nanometre)
+    return abs(lowest - quantity("0.376 eV")) < quantity("0.001 eV")
+
+
+@theorem
+def the_lowest_level_obeys_the_uncertainty_principle():
+    """For level 1 the position spread is the width times sqrt(1/12 - 1/(2 pi^2))."""
+    position = _nanometre * sqrt(exact("1/12") - 1 / (2 * pi**2))
+    momentum = _h / (2 * _nanometre)
+    return _matter_waves.uncertainty(position, momentum)
+
+
+@theorem
+def the_second_level_is_never_found_in_the_middle():
+    near_middle = chance_in_box(2, _nanometre, _nanometre * exact("0.49"), _nanometre / 2)
+    whole = chance_in_box(2, _nanometre, 0 * _nanometre, _nanometre)
+    return near_middle < exact("0.0001") and agrees(whole, 1)
+
+
+@theorem
+def even_the_lowest_swing_has_energy():
+    return agrees(harmonic_energy(0, quantity("1 THz")), _hbar * 2 * pi * quantity("1 THz") / 2)
+
+
+@theorem
+def tunnelling_falls_steeply_with_thickness():
+    """A tenth of a nanometre more cuts it about tenfold, which lets microscopes see atoms."""
+    energy, height = quantity("5 eV"), quantity("10 eV")
+    thin = tunnelling_chance(energy, height, quantity("0.5 nm"), _electron.mass)
+    thick = tunnelling_chance(energy, height, quantity("0.6 nm"), _electron.mass)
+    return 9 < thin / thick < 11
+
+
+@theorem
+def the_lowest_level_crowds_the_middle():
+    """The middle half of the box holds the particle 82% of the time: 1/2 + 1/pi."""
+    width = _nanometre
+    return agrees(chance_in_box(1, width, width / 4, 3 * width / 4), exact("1/2") + 1 / pi)
+
+
+@theorem
+def tunnelling_has_the_right_limits():
+    """No barrier stops nothing. A thick one lets through 16 (E/V) (1 - E/V) exp(-2 k d)."""
+    height, thick, mass_ = quantity("8 eV"), quantity("2 nm"), _electron.mass
+    low = height / 4
+    decay = sqrt(2 * mass_ * (height - low)) / _hbar
+    opaque = 3 * exp(-2 * decay * thick)
+    return agrees(tunnelling_chance(low, height, 0 * thick, mass_), 1) and (
+        abs(tunnelling_chance(low, height, thick, mass_) / opaque - 1) < exact("1e-6")
+    )

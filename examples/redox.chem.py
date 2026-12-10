@@ -1,19 +1,27 @@
-"""Ions, half-reactions, and isomers. `e^-` is the electron."""
+"""Ions, half-reactions, and isomers."""
 
 from chemlean import *
 
-oxidation = reaction("Fe^2+ -> Fe^3+ + e^-")
-reduction = reaction("MnO4^- + 8 H^+ + 5 e^- -> Mn^2+ + 4 H2O")
-overall = balance("MnO4^- + Fe^2+ + H^+ -> Mn^2+ + Fe^3+ + H2O")
+permanganate = ion(Mn + O * 4, -1)
+manganese = ion(Mn, +2)
+iron_2, iron_3 = ion(Fe, +2), ion(Fe, +3)
+proton = ion(H, +1)
+water = molecule(H * 2 + O)
+
+oxidation = reaction(iron_2 >> iron_3 + electron)
+reduction = reaction(permanganate + 8 * proton + 5 * electron >> manganese + 4 * water)
+overall = balance(permanganate + iron_2 + proton >> manganese + iron_3 + water)
 
 
 @theorem
 def one_permanganate_oxidizes_five_iron():
-    return amount("Fe^2+", overall.reactants) == 5
+    return amount(iron_2, overall.reactants) == 5
 
 
-@theorem
-def isomers_differ():
-    """Ethanol and dimethyl ether have the same atoms but are different species."""
-    ethanol, ether = species("CH3CH2OH"), species("CH3OCH3")
-    return conserved(ethanol, ether) and ethanol != ether
+# Ethanol and dimethyl ether have the same atoms, joined differently.
+methyl = C + H * 3
+ethanol = molecule(methyl + C + H * 2 + O + H)
+ether = molecule(methyl + O + methyl)
+
+assert conserved(ethanol, ether)
+assert ethanol != ether

@@ -6,7 +6,7 @@ import { defineConfig, type Plugin } from "vite"
 
 const repository = resolve(import.meta.dirname, "..")
 
-/** Publishes the language reference and the examples as one plain-text file. */
+/** Publishes the language reference, the world map, and the examples as one plain-text file. */
 function llmsTxt(): Plugin {
   return {
     name: "llms-txt",
@@ -16,8 +16,12 @@ function llmsTxt(): Plugin {
         resolve(repository, "docs/specs/language.md"),
         "utf8"
       )
+      const world = readFileSync(
+        resolve(repository, "docs/specs/world.md"),
+        "utf8"
+      )
       const folder = resolve(repository, "examples")
-      const examples = readdirSync(folder)
+      const examples = readdirSync(folder, { recursive: true, encoding: "utf8" })
         .filter((name) => name.endsWith(".chem.py"))
         .sort()
         .map((name) => {
@@ -26,6 +30,8 @@ function llmsTxt(): Plugin {
         })
       const start = reference.indexOf("## Programs")
       if (start < 0) this.error("language.md has no '## Programs' heading")
+      const map = world.indexOf("## How to read it")
+      if (map < 0) this.error("world.md has no '## How to read it' heading")
       this.emitFile({
         type: "asset",
         fileName: "llms.txt",
@@ -36,6 +42,8 @@ function llmsTxt(): Plugin {
           "Check a program with this command:\n",
           "```sh\nuvx chemlean file.chem.py\n```\n",
           reference.slice(start),
+          "# The library\n",
+          world.slice(map),
           "## Examples\n",
           ...examples,
         ].join("\n"),

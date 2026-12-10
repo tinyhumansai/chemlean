@@ -1,0 +1,58 @@
+"""The orbit of Mercury, whose last 43 arcseconds per century Newton could not explain.
+
+The closest point of the orbit moves forward by about 575 arcseconds per century. The pull of
+the other planets explains 532 of them. Einstein's curved spacetime gives the rest, which this
+program finds by following Mercury along its path.
+"""
+
+from chemlean import *
+
+curved = use("curved_spacetime")
+orbits = use("orbits")
+
+sun = orbits.sun
+century = 36525 * quantity("1 day")
+planets = {
+    "Mercury": orbits.mercury_orbit,
+    "Venus": orbits.venus_orbit,
+    "Earth": orbits.earth_orbit,
+    "Mars": orbits.mars_orbit,
+}
+
+
+def turn_per_century(path):
+    """How far an orbit turns in a hundred years, in arcseconds, from the exact path."""
+    laps = century / orbits.orbit_period(path.half_length, sun.pull)
+    return curved.turn_from_geodesic(sun.pull, path) * laps / curved.arcsecond
+
+
+turns = {name: turn_per_century(path) for name, path in planets.items()}
+
+
+@theorem
+def einstein_gives_the_missing_43_arcseconds():
+    """Spacecraft data give 42.98 (Park et al., Astron. J. 153, 121, 2017)."""
+    return abs(turns["Mercury"] - exact("42.98")) < exact("0.01")
+
+
+@theorem
+def newtons_orbit_closes():
+    """In flat space with Newton's gravity, Mercury returns to where it began."""
+    path = orbits.mercury_orbit
+    return agrees(orbits.distance_at(path, 0 * pi), orbits.distance_at(path, 2 * pi))
+
+
+@theorem
+def mercury_turns_most():
+    """It is closest to the Sun, where space is curved most."""
+    return all(turns[name] < turns["Mercury"] / 4 for name in ("Venus", "Earth", "Mars"))
+
+
+@theorem
+def the_short_formula_is_good_enough_here():
+    path = orbits.mercury_orbit
+    return curved.orbits_turn(curved.turn_from_geodesic(sun.pull, path), sun.pull, path)
+
+
+for name, turn in turns.items():
+    print(f"{name}: {float(turn.value):.2f} arcseconds per century")

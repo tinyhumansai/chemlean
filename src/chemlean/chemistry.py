@@ -1,65 +1,111 @@
 """The chemical objects the language talks about: species, mixtures, and reactions."""
 
-import re
 from collections import Counter
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from fractions import Fraction
+from functools import cached_property
 
 from chemlean.elements import ELEMENTS, Element
 from chemlean.errors import ChemError
 
-_PART = re.compile(r"(?P<symbol>[A-Z][a-z]*)(?P<count>\d*)|(?P<open>\()|\)(?P<repeat>\d*)")
+
+def _whole(count: int, what: str) -> int:
+    if count <= 0:
+        raise ChemError(f"{what} must be positive, not {count}")
+    return count
 
 
-def _parse_count(digits: str) -> int:
-    if digits.startswith("0"):
-        raise ChemError(f"'{digits}' is not a valid count in a formula")
-    return int(digits or 1)
+@dataclass(frozen=True, eq=False)
+class Structure:
+    """Atoms joined into one particle, such as `H * 2 + O`.
+
+    Adding joins more atoms on, and multiplying repeats a group, so calcium hydroxide is
+    `Ca + (O + H) * 2`. Each part is an element or a group, with how often it appears.
+
+    A structure is not yet a substance: `molecule` or `ion` makes it one. Until then it
+    cannot react, because `H * 2 + O * 2` could not be told from hydrogen and oxygen.
+    """
+
+    parts: tuple[tuple["Element | Structure", int], ...]
+
+    @cached_property
+    def atoms(self) -> Mapping[Element, int]:
+        """The number of atoms of each element."""
+        atoms: Counter[Element] = Counter()
+        for part, count in self.parts:
+            inside = {part: 1} if isinstance(part, Element) else part.atoms
+            for element, n in inside.items():
+                atoms[element] += n * count
+        return atoms
+
+    def __add__(self, other: "Structure") -> "Structure":
+        if isinstance(other, Species | Mixture):
+            raise _unfinished(self)
+        if not isinstance(other, Structure):
+            return NotImplemented
+        left, right = self.parts, other.parts
+        if left and right and left[-1][0] == right[0][0]:
+            joined = (left[-1][0], left[-1][1] + right[0][1])
+            return Structure((*left[:-1], joined, *right[1:]))
+        return Structure(left + right)
+
+    def __mul__(self, count: int) -> "Structure":
+        if not isinstance(count, int):
+            return NotImplemented
+        _whole(count, "the number of atoms")
+        if len(self.parts) == 1 and self.parts[0][1] == 1:
+            return Structure(((self.parts[0][0], count),))
+        return self if count == 1 else Structure(((self, count),))
+
+    __rmul__ = __mul__
+
+    def __rshift__(self, products: object) -> "Reaction":
+        raise _unfinished(self)
+
+    def __eq__(self, other: object) -> bool:
+        if isinstance(other, Species):
+            return other.charge == 0 and self.parts == other.structure.parts
+        return isinstance(other, Structure) and self.parts == other.parts
+
+    def __hash__(self) -> int:
+        return hash(self.parts)
+
+    def __str__(self) -> str:
+        return "".join(
+            (f"({part})" if isinstance(part, Structure) else str(part))
+            + (str(count) if count > 1 else "")
+            for part, count in self.parts
+        )
 
 
-def parse_formula(text: str) -> Counter[Element]:
-    """Count the atoms in a formula such as `Ca(OH)2`."""
-    groups: list[Counter[Element]] = [Counter()]
-    position = 0
-    while position < len(text):
-        part = _PART.match(text, position)
-        if part is None:
-            raise ChemError(f"cannot read formula '{text}' at '{text[position:]}'")
-        position = part.end()
-        if symbol := part["symbol"]:
-            if symbol not in ELEMENTS:
-                raise ChemError(f"unknown element '{symbol}' in '{text}'")
-            groups[-1][ELEMENTS[symbol]] += _parse_count(part["count"])
-        elif part["open"]:
-            groups.append(Counter())
-        else:
-            if len(groups) == 1 or not groups[-1]:
-                raise ChemError(f"misplaced ')' in formula '{text}'")
-            group, repeat = groups.pop(), _parse_count(part["repeat"])
-            for element, count in group.items():
-                groups[-1][element] += count * repeat
-    if len(groups) > 1 or not groups[0]:
-        raise ChemError(f"incomplete formula '{text}'")
-    return groups[0]
+def _unfinished(structure: Structure) -> ChemError:
+    return ChemError(
+        f"{structure} is a group of atoms, not a substance yet; "
+        "wrap it in molecule(...) or ion(...) before it reacts"
+    )
 
 
-@dataclass(frozen=True)
+def atom(symbol: str) -> Structure:
+    """One atom of an element, ready to build with."""
+    return Structure(((ELEMENTS[symbol], 1),))
+
+
+@dataclass(frozen=True, eq=False)
 class Species:
     """A molecule, atom, ion, or electron.
 
-    Two species are equal when their formulas are written the same way and their
-    charges agree, so the isomers `CH3CH2OH` and `CH3OCH3` are different species.
+    Two species are equal when their atoms are joined in the same order and their charges
+    agree, so ethanol and dimethyl ether, which have the same atoms, are different species.
     """
 
-    formula: str
+    structure: Structure
     charge: int = 0
-    atoms: Mapping[Element, int] = field(init=False, compare=False, repr=False)
 
-    def __post_init__(self) -> None:
-        """Read the formula, rejecting it if it is malformed."""
-        is_electron = self.formula == "e" and self.charge == -1
-        object.__setattr__(self, "atoms", {} if is_electron else parse_formula(self.formula))
+    @property
+    def atoms(self) -> Mapping[Element, int]:
+        """The number of atoms of each element."""
+        return self.structure.atoms
 
     @property
     def mass(self) -> Fraction:
@@ -71,23 +117,40 @@ class Species:
             total += element.weight * count
         return total
 
+    def __eq__(self, other: object) -> bool:
+        if isinstance(other, Structure):
+            return other == self
+        return (
+            isinstance(other, Species)
+            and self.structure == other.structure
+            and self.charge == other.charge
+        )
+
+    def __hash__(self) -> int:
+        # A neutral species equals its own structure, so the two must hash alike.
+        return hash((self.structure, self.charge)) if self.charge else hash(self.structure)
+
     def __str__(self) -> str:
+        formula = str(self.structure) or "e"
         if self.charge == 0:
-            return self.formula
+            return formula
         size = "" if abs(self.charge) == 1 else abs(self.charge)
-        return f"{self.formula}^{size}{'+' if self.charge > 0 else '-'}"
+        return f"{formula}^{size}{'+' if self.charge > 0 else '-'}"
 
     def __add__(self, other: "Species | Mixture") -> "Mixture":
         return _as_mixture(self) + other
 
-    def __rmul__(self, amount: int) -> "Mixture":
-        return amount * _as_mixture(self)
+    def __mul__(self, amount: int) -> "Mixture":
+        return _as_mixture(self) * amount
+
+    __rmul__ = __mul__
 
     def __rshift__(self, products: "Species | Mixture") -> "Reaction":
         return _as_mixture(self) >> products
 
 
-ELECTRON = Species("e", -1)
+electron = Species(Structure(()), -1)
+"""The electron, as it appears in half-reactions."""
 
 
 @dataclass(frozen=True)
@@ -126,18 +189,23 @@ class Mixture:
         return sum((amount * s.mass for s, amount in self.amounts.items()), Fraction(0))
 
     def __add__(self, other: "Species | Mixture") -> "Mixture":
+        if isinstance(other, Structure):
+            raise _unfinished(other)
         if not isinstance(other, Species | Mixture):
             return NotImplemented
         return Mixture.of([*self.amounts.items(), *_as_mixture(other).amounts.items()])
 
-    def __rmul__(self, amount: int) -> "Mixture":
+    def __mul__(self, amount: int) -> "Mixture":
         if not isinstance(amount, int):
             return NotImplemented
-        if amount <= 0:
-            raise ChemError(f"a coefficient must be positive, not {amount}")
+        _whole(amount, "a coefficient")
         return Mixture({species: amount * n for species, n in self.amounts.items()})
 
+    __rmul__ = __mul__
+
     def __rshift__(self, products: "Species | Mixture") -> "Reaction":
+        if isinstance(products, Structure):
+            raise _unfinished(products)
         if not isinstance(products, Species | Mixture):
             return NotImplemented
         return Reaction(self, _as_mixture(products))

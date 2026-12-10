@@ -1,0 +1,74 @@
+"""The photoelectric effect: light frees electrons from metal, one photon at a time.
+
+Einstein explained it in 1905. Millikan set out to disprove him, and by 1916 had measured the
+Planck constant instead, from the voltage that just stops the electrons.
+"""
+
+from chemlean import *
+
+constants = use("constants")
+electron = use("particles").electron
+light = use("light")
+mechanics = use("mechanics")
+
+metal = light.caesium_hold
+colours = {
+    "violet": quantity("400 nm"),
+    "blue": quantity("450 nm"),
+    "green": quantity("530 nm"),
+    "red": quantity("700 nm"),
+}
+
+
+def shine(wavelength, power, time):
+    """Return how many photons arrive, and the energy of each freed electron, if any are."""
+    photons = power * time / light.photon_energy(wavelength)
+    if wavelength > light.threshold(metal):
+        return photons, None
+    return photons, light.freed_electron_energy(wavelength, metal)
+
+
+def stopping_voltage(wavelength):
+    """The voltage that just holds back the fastest electrons."""
+    _, energy = shine(wavelength, quantity("1 mW"), quantity("1 s"))
+    return energy / constants.elementary_charge
+
+
+dim, strong = quantity("1 uW"), quantity("1 W")
+second = quantity("1 s")
+
+
+@theorem
+def strong_red_light_frees_nothing_but_dim_violet_light_does():
+    red_photons, red_energy = shine(colours["red"], strong, second)
+    violet_photons, violet_energy = shine(colours["violet"], dim, second)
+    return red_photons > violet_photons and red_energy is None and violet_energy > quantity("1 eV")
+
+
+@theorem
+def brighter_light_frees_more_electrons_but_not_faster_ones():
+    few, slow = shine(colours["blue"], dim, second)
+    many, also_slow = shine(colours["blue"], strong, second)
+    return agrees(many, 1_000_000 * few) and agrees(slow, also_slow)
+
+
+@theorem
+def the_slope_of_the_voltage_is_the_planck_constant():
+    """Millikan's method: compare two colours. The metal does not matter."""
+    violet, green = colours["violet"], colours["green"]
+    frequencies = [constants.speed_of_light / wavelength for wavelength in (violet, green)]
+    rise = stopping_voltage(violet) - stopping_voltage(green)
+    slope = rise / (frequencies[0] - frequencies[1])
+    return agrees(slope * constants.elementary_charge, constants.planck)
+
+
+@theorem
+def freed_electrons_are_slow_enough_for_newton():
+    energy = light.freed_electron_energy(colours["violet"], metal)
+    speed = sqrt(2 * energy / electron.mass)
+    return mechanics.energy_of_motion(energy, electron.mass, speed)
+
+
+for name, wavelength in colours.items():
+    _, energy = shine(wavelength, dim, second)
+    print(f"{name}:", "no electrons" if energy is None else f"electrons with {energy.show('eV')}")

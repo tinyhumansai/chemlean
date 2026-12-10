@@ -1,0 +1,129 @@
+"""Orbits of a light body around a heavy one (Kepler and Newton).
+
+Gravity is written as `pull`: the gravitational constant times the heavy mass. Astronomers
+measure that product far better than either factor.
+"""
+
+from chemlean import *
+
+_c = use("constants").speed_of_light
+
+# Conventional values, exact by definition (IAU 2015 Resolution B3).
+sun = thing(
+    "Sun",
+    pull=quantity("1.3271244e20 m^3 s^-2"),
+    radius=quantity("6.957e8 m"),
+    brightness=quantity("3.828e26 W"),
+    temperature=quantity("5772 K"),
+)
+earth = thing("Earth", pull=quantity("3.986004e14 m^3 s^-2"), radius=quantity("6378.1 km"))
+jupiter = thing("Jupiter", pull=quantity("1.2668653e17 m^3 s^-2"), radius=quantity("71492 km"))
+
+
+def _path(name, half_length, eccentricity):
+    return thing(name, half_length=quantity(half_length), eccentricity=exact(eccentricity))
+
+
+# Average orbits for the year 2000 (JPL, https://ssd.jpl.nasa.gov/planets/approx_pos.html).
+# `half_length` is the semi-major axis: half the longest distance across the ellipse.
+mercury_orbit = _path("orbit of Mercury", "0.38709927 au", "0.20563593")
+venus_orbit = _path("orbit of Venus", "0.72333566 au", "0.00677672")
+earth_orbit = _path("orbit of Earth", "1.00000261 au", "0.01671123")
+mars_orbit = _path("orbit of Mars", "1.52371034 au", "0.09339410")
+jupiter_orbit = _path("orbit of Jupiter", "5.20288700 au", "0.04838624")
+
+
+def _weak(pull, distance):
+    return pull * 1000 < distance * _c**2
+
+
+def _weak_gravity(period, half_length, pull):
+    """Gravity is weak: the orbit is over 1000 times larger than pull / c^2."""
+    return _weak(pull, half_length)
+
+
+def orbit_period(half_length, pull):
+    """How long one orbit takes, whatever its shape."""
+    return 2 * pi * sqrt(half_length**3 / pull)
+
+
+@law(when=_weak_gravity)
+def kepler_third(period, half_length, pull):
+    """The period squared grows as the cube of the size of the orbit."""
+    return agrees(period**2 * pull, 4 * pi**2 * half_length**3)
+
+
+def distance_at(path, angle):
+    """The distance from the heavy body, at an angle from the closest point (Kepler's first law).
+
+    The path is a closed ellipse: after a full turn it returns to where it began. In reality
+    it turns slightly, which `curved_spacetime` describes.
+    """
+    e = path.eccentricity
+    return path.half_length * (1 - e**2) / (1 + e * cos(angle))
+
+
+def orbit_speed(distance, half_length, pull):
+    """The speed at a distance from the heavy body, from conservation of energy."""
+    return sqrt(pull * (2 / distance - 1 / half_length))
+
+
+@law
+def equal_areas(near, speed_near, far, speed_far):
+    """At its closest and furthest points, distance times speed is the same (Kepler's second)."""
+    return agrees(near * speed_near, far * speed_far)
+
+
+def escape_speed(pull, distance):
+    """The speed needed to leave for good, without air and without thrust after the start."""
+    return sqrt(2 * pull / distance)
+
+
+@theorem
+def a_year_is_about_365_and_a_quarter_days():
+    year = orbit_period(earth_orbit.half_length, sun.pull)
+    return abs(year - quantity("365.256 day")) < quantity("0.005 day")
+
+
+@theorem
+def mercury_goes_round_in_88_days():
+    period = orbit_period(mercury_orbit.half_length, sun.pull)
+    return abs(period - quantity("87.97 day")) < quantity("0.01 day")
+
+
+@theorem
+def the_period_obeys_kepler():
+    size = mars_orbit.half_length
+    return kepler_third(orbit_period(size, sun.pull), size, sun.pull)
+
+
+@theorem
+def mercury_sweeps_equal_areas():
+    size = mercury_orbit.half_length
+    near, far = distance_at(mercury_orbit, 0), distance_at(mercury_orbit, pi)
+    return equal_areas(
+        near, orbit_speed(near, size, sun.pull), far, orbit_speed(far, size, sun.pull)
+    )
+
+
+@theorem
+def leaving_earth_takes_about_11_2_kilometres_per_second():
+    speed = escape_speed(earth.pull, earth.radius)
+    return abs(speed - quantity("11.18 km/s")) < quantity("0.01 km/s")
+
+
+@theorem
+def kepler_does_not_cover_orbits_beside_a_black_hole():
+    size = 10 * sun.pull / _c**2
+    return not kepler_third.applies(orbit_period(size, sun.pull), size, sun.pull)
+
+
+@theorem
+def the_ellipse_has_the_right_ends():
+    path = mercury_orbit
+    near, far = distance_at(path, 0 * pi), distance_at(path, pi)
+    return (
+        agrees(near, path.half_length * (1 - path.eccentricity))
+        and agrees(near + far, 2 * path.half_length)
+        and near < distance_at(path, pi / 2) < far
+    )

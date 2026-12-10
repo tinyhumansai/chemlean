@@ -1,0 +1,140 @@
+"""What particles may turn into.
+
+A decay or collision is a list of particles before and a list after. The conservation laws
+say what cannot happen. They do not say how likely the rest is.
+"""
+
+from chemlean import *
+
+_c = use("constants").speed_of_light
+_particles = use("particles")
+
+
+def _total(particles, number):
+    return sum(particle.properties[number] for particle in particles)
+
+
+@law
+def charge_is_conserved(before, after):
+    """The total electric charge never changes."""
+    return _total(before, "charge") == _total(after, "charge")
+
+
+@law
+def baryon_number_is_conserved(before, after):
+    """Baryons minus antibaryons never changes. No exception has been seen."""
+    return _total(before, "baryon_number") == _total(after, "baryon_number")
+
+
+@law
+def lepton_number_is_conserved(before, after):
+    """Leptons minus antileptons never changes. No exception has been seen."""
+    families = ("electron_number", "muon_number", "tau_number")
+    return sum(_total(before, f) for f in families) == sum(_total(after, f) for f in families)
+
+
+@law
+def lepton_families_are_conserved(before, after):
+    """Each family of leptons keeps its own number.
+
+    Approximate: neutrinos change family as they travel, so this holds only where they are
+    made or caught.
+    """
+    families = ("electron_number", "muon_number", "tau_number")
+    return all(_total(before, f) == _total(after, f) for f in families)
+
+
+@law
+def energy_and_momentum_are_conserved(before, after):
+    """The total energy and the total momentum along a line never change.
+
+    Each side is a list of pairs: the energy and the momentum of one particle.
+    """
+    return all(
+        agrees(sum(pair[i] for pair in before), sum(pair[i] for pair in after)) for i in (0, 1)
+    )
+
+
+def energy_released(before, after):
+    """The energy freed when particles at rest change, from the mass that disappears."""
+    return (sum(p.mass for p in before) - sum(p.mass for p in after)) * _c**2
+
+
+def can_decay(particle, products):
+    """Whether the conservation laws let a particle at rest decay this way by itself."""
+    before = [particle]
+    return (
+        charge_is_conserved(before, products)
+        and baryon_number_is_conserved(before, products)
+        and lepton_families_are_conserved(before, products)
+        and energy_released(before, products) > quantity("0 J")
+    )
+
+
+def momentum_of_two_products(particle, first, second):
+    """The momentum of each product when a particle at rest splits in two."""
+    whole, a, b = (p.mass * _c for p in (particle, first, second))
+    return sqrt((whole**2 - (a + b) ** 2) * (whole**2 - (a - b) ** 2)) / (2 * whole)
+
+
+_p = _particles
+_anti = _particles.antiparticle
+_neutron_decay = [_p.proton, _p.electron, _anti(_p.electron_neutrino)]
+
+
+@theorem
+def a_free_neutron_decays_into_a_proton():
+    return can_decay(_p.neutron, _neutron_decay)
+
+
+@theorem
+def neutron_decay_frees_about_782_kiloelectronvolts():
+    released = energy_released([_p.neutron], _neutron_decay)
+    return abs(released - quantity("782.3 keV")) < quantity("0.1 keV")
+
+
+@theorem
+def a_free_proton_cannot_become_a_neutron():
+    return not can_decay(_p.proton, [_p.neutron, _p.positron, _p.electron_neutrino])
+
+
+@theorem
+def a_proton_cannot_decay_into_a_positron_and_a_pion():
+    """Experiments have looked for exactly this decay, and have never seen it."""
+    products = [_p.positron, _p.neutral_pion]
+    return energy_released([_p.proton], products) > quantity("0 J") and not can_decay(
+        _p.proton, products
+    )
+
+
+@theorem
+def a_muon_needs_two_neutrinos_to_decay():
+    allowed = [_p.electron, _anti(_p.electron_neutrino), _p.muon_neutrino]
+    return can_decay(_p.muon, allowed) and not can_decay(_p.muon, [_p.electron, _p.photon])
+
+
+@theorem
+def a_pion_at_rest_gives_a_muon_about_29_8_megaelectronvolts_of_momentum():
+    push = momentum_of_two_products(_p.charged_pion, _anti(_p.muon), _p.muon_neutrino)
+    return abs(push * _c - quantity("29.79 MeV")) < quantity("0.01 MeV")
+
+
+@theorem
+def an_electron_and_a_positron_make_two_photons():
+    """One photon alone could not carry the energy without carrying momentum too."""
+    still = quantity("0 kg m/s")
+    energy = _p.electron.mass * _c**2
+    pair = [(energy, still), (energy, still)]
+    two_photons = [(energy, energy / _c), (energy, -energy / _c)]
+    one_photon = [(2 * energy, 2 * energy / _c)]
+    return energy_and_momentum_are_conserved(
+        pair, two_photons
+    ) and not energy_and_momentum_are_conserved(pair, one_photon)
+
+
+@theorem
+def a_lambda_gives_its_products_101_megaelectronvolts_of_momentum():
+    """The Particle Data Group lists 101 MeV/c for a proton and a pion."""
+    pion = _anti(_p.charged_pion)
+    found = momentum_of_two_products(_p.lambda_baryon, _p.proton, pion) * _c
+    return abs(found - quantity("101 MeV")) < quantity("1 MeV")

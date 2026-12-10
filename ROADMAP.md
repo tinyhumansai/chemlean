@@ -2,23 +2,24 @@
 
 ## Works today
 
-- formulas, ions, and electrons; exact molar masses; atom and charge counts
+- molecules, ions, and reactions built from variables; exact molar masses; atom and charge counts
 - reactions checked for balance, and a solver that finds coefficients
 - stoichiometric simulation
-- theorems checked by exact computation
+- theorems and assertions checked by exact computation
 - quantities with checked units, and programs that build on other programs
-- `lib/`: a first library of natural laws
+- measured numbers, roots, exponentials, and waves, with guaranteed error bounds
+- `lib/`: the physical world from particles to the cosmos, as laid out in the
+  [map of the world](docs/specs/world.md)
+- twelve experiments as programs, starting with the double slit
+- molecular shapes and bond energies around one central atom; states of matter; rates and
+  equilibria
 
 ## Next
 
-- molecular structure: atoms, bonds, and valence checks (species are only formulas now)
-- phases such as `(aq)`, hydrates, isotopes, and `[ ]` in formulas
-- logarithms, exponentials, and roots with guaranteed error bounds, for laws such as
-  the Nernst and Arrhenius equations
-- quantum mechanics beyond photon energy and matter waves: energy levels, uncertainty,
-  spin, and wave functions
-- more of `lib/`: kinetics, acids and bases, atomic structure, and bonding
-- rates, equilibria, and energies
+- molecules with more than one central atom (a species is still only a formula)
+- phases such as `(aq)` as part of a species, and hydrates
+- simulations over time that use reaction rates
+- more experiments, each named on the map first
 
 ## Out of scope for now
 

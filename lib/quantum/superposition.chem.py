@@ -1,0 +1,84 @@
+"""The central rule of quantum mechanics: possibilities have amplitudes, and amplitudes add.
+
+A state is a dictionary from each outcome to its amplitude. An amplitude is complex, so two
+ways for something to happen can cancel out.
+"""
+
+from chemlean import *
+
+
+def chance(amplitudes):
+    """The chance of an outcome that can happen in several ways, if nothing records which."""
+    return sum(amplitudes).probability
+
+
+def chance_if_recorded(amplitudes):
+    """The same when anything at all records which way it happened, looked at or not."""
+    return sum(amplitude_.probability for amplitude_ in amplitudes)
+
+
+@law
+def amplitudes_add(probability, amplitudes):
+    """If nothing records how an outcome came about, add the amplitudes and then square."""
+    return agrees(probability, chance(amplitudes))
+
+
+@law
+def recorded_chances_add(probability, amplitudes):
+    """If something records how it came about, square each amplitude and then add."""
+    return agrees(probability, chance_if_recorded(amplitudes))
+
+
+def chances(state):
+    """What a measurement may find, and how likely each outcome is (Born rule)."""
+    return {outcome: amplitude_.probability for outcome, amplitude_ in state.items()}
+
+
+@law
+def state_is_complete(state):
+    """The chances of all outcomes of a state add up to 1."""
+    return agrees(sum(chances(state).values()), 1)
+
+
+def normalized(state):
+    """The same state, scaled so that its chances add up to 1."""
+    size = sqrt(sum(chances(state).values()))
+    return {outcome: amplitude_ / size for outcome, amplitude_ in state.items()}
+
+
+def overlap(first, second):
+    """The amplitude to find the state `first` when the system is in the state `second`."""
+    return sum(first[outcome].conjugate * second[outcome] for outcome in first)
+
+
+# A half-silvered mirror passes or reflects light with equal chance, and turns the phase of
+# what it reflects by a quarter turn. In an interferometer, light meets two of them.
+_pass = amplitude(1 / sqrt(2))
+_reflect = amplitude(quantity("0"), 1 / sqrt(2))
+_to_first_detector = [_pass * _pass, _reflect * _reflect]
+_to_second_detector = [_pass * _reflect, _reflect * _pass]
+
+
+@theorem
+def one_detector_of_an_interferometer_stays_dark():
+    return amplitudes_add(0, _to_first_detector) and amplitudes_add(1, _to_second_detector)
+
+
+@theorem
+def recording_the_path_lights_both_detectors():
+    half = exact("1/2")
+    return recorded_chances_add(half, _to_first_detector) and recorded_chances_add(
+        half, _to_second_detector
+    )
+
+
+@theorem
+def a_scaled_state_is_complete():
+    state = {"left": amplitude(3), "right": amplitude(0, 4)}
+    return not state_is_complete(state) and state_is_complete(normalized(state))
+
+
+@theorem
+def a_state_surely_is_itself():
+    state = normalized({"left": amplitude(1, 2), "right": amplitude(2)})
+    return agrees(overlap(state, state).probability, 1)

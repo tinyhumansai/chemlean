@@ -12,32 +12,53 @@ Documentation: <https://tinyhumansai.github.io/chemlean/>
 ```python
 from chemlean import *
 
-# Rejected unless it conserves every element and the charge.
-burn = reaction("CH4 + 2 O2 -> CO2 + 2 H2O")
+methane = molecule(C + H * 4)
+oxygen = molecule(O * 2)
+carbon_dioxide = molecule(C + O * 2)
+water = molecule(H * 2 + O)
 
-vessel = mixture("5 CH4 + 6 O2")
-after = simulate([burn], vessel, steps=100)
+# Rejected unless it conserves every element and the charge.
+burn = reaction(methane + 2 * oxygen >> carbon_dioxide + 2 * water)
+
+assert mass(water) == exact("18.015")
 
 
 @theorem
 def oxygen_runs_out():
-    return amount("O2", after) == 0 and amount("CH4", after) == 2
+    after = simulate([burn], 5 * methane + 6 * oxygen, steps=100)
+    return amount(oxygen, after) == 0 and amount(methane, after) == 2
 
 
-@theorem
-def water_mass():
-    return mass("H2O") == exact("18.015")
-
-
-print(balance("C3H8 + O2 -> CO2 + H2O"))  # C3H8 + 5 O2 -> 3 CO2 + 4 H2O
+print(balance(methane + oxygen >> carbon_dioxide + water))  # CH4 + 2 O2 -> CO2 + 2 H2O
 ```
 
 Leave out a coefficient and the check fails:
 
 ```text
-bad.chem.py:4: error: not balanced: CH4 + O2 -> CO2 + H2O
+bad.chem.py:9: error: not balanced: CH4 + O2 -> CO2 + H2O
   H: 4 on the left, 2 on the right
   O: 2 on the left, 3 on the right
+```
+
+It reaches from quantum mechanics to the cosmos. This is the heart of the
+[double slit experiment](https://github.com/tinyhumansai/chemlean/blob/main/examples/experiments/double_slit.chem.py), which fires
+electrons at two slits one at a time:
+
+```python
+through = [through_left_slit(spot), through_right_slit(spot)]
+
+superposition.chance(through)  # nothing records the path: stripes
+superposition.chance_if_recorded(through)  # something does: no stripes
+```
+
+```text
+Both slits open, 3000 electrons
+                                          ##
+                               #         ###         #
+                              ####      #####       ####
+                   ###       ######    #######    ######        ##
+                  ######    #######   ########    #######    ######
+     ######### ###########################################  ########## ########
 ```
 
 ## Use it
@@ -57,6 +78,7 @@ To work from a clone of this repository:
 uv sync
 uv run chemlean examples                         # every program in a folder
 uv run chemlean examples/combustion.chem.py      # one program
+uv run chemlean examples/experiments             # the double slit and eleven more
 ```
 
 Checking a program runs it as Python, so only check programs you trust.
@@ -66,17 +88,28 @@ say. [`examples/`](https://github.com/tinyhumansai/chemlean/blob/main/examples) 
 
 ## The laws of nature
 
-[`lib/`](https://github.com/tinyhumansai/chemlean/blob/main/lib) states rules the world runs on, in the language itself: conservation,
-gases, thermodynamics, equilibrium, electrochemistry, mechanics, and light. Build on them
-with `use`:
+[`lib/`](https://github.com/tinyhumansai/chemlean/blob/main/lib) describes the physical world in the language itself, in 42 programs:
+particles, quantum mechanics, nuclei, atoms, chemistry, matter in bulk, fields, motion, and
+the cosmos. Build on them with `use`:
 
 ```python
 gases = use("gases")
 volume = gases.ideal_gas_volume(quantity("1 bar"), quantity("1 mol"), quantity("273.15 K"))
 ```
 
+A plain `assert` works like a unit test:
+
+```python
+phases = use("phases")
+
+assert phases.state(H * 2 + O) == phases.liquid
+```
+
 Units are checked, so mixing up joules and kelvin is an error. Chemlean takes these laws
 as given; it tests cases against them and does not prove them.
+
+The [map of the world](https://github.com/tinyhumansai/chemlean/blob/main/docs/specs/world.md) lists every program, where its laws
+stop holding, which deeper theory takes over there, and what nobody knows.
 
 ## Use it with an agent
 
@@ -87,7 +120,8 @@ as given; it tests cases against them and does not prove them.
 
 ## What a checked theorem means
 
-A theorem is checked by computing it exactly, with no rounding. So it is a fact
+A theorem is checked by exact computation, or with guaranteed bounds on the error of
+measured numbers, roots, and waves. It never depends on hidden rounding. So it is a fact
 about the specific species, mixtures, and step counts it names. Chemlean cannot
 prove a statement about *every* reaction or *every* number of steps. Nor does it know whether a balanced reaction really
 happens. See [`docs/adr/0002`](https://github.com/tinyhumansai/chemlean/blob/main/docs/adr/0002-embed-the-language-in-python.md) for
