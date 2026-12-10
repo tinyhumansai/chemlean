@@ -101,7 +101,7 @@ def upper_bound(protons, top, fade, opposite_spins=True):
 
 
 # The best energies known, with many thousands of terms: Korobov, PRA 66, 024501 (2002) for
-# helium, and for the ion see Frolov, J. Phys. B 48, 245202 (2015).
+# helium, and Frolov, J. Phys. A 40, 6175 (2007), doi 10.1088/1751-8113/40/23/011, for the ion.
 _HELIUM, _HYDRIDE = exact("-2.903724377034"), exact("-0.527751016544")
 
 helium = upper_bound(2, 4, exact("1.9"))

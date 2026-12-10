@@ -494,3 +494,139 @@ def _between(table, one, two):
 def _squeezed(table, both, size):
     flat = [x for row in table for x in row]
     return _between([flat], [(_ONE, 0)], both)
+
+
+_made = {}
+
+
+def lowest(atom, filled=None, places=None):
+    """The best state of an atom or ion. Without `filled` it is the neutral atom of `shells`."""
+    filled = _shells.configuration(atom) if filled is None else filled
+    key = (str(atom), tuple(sorted(filled.items())), repr(places))
+    if key not in _made:
+        basis = functions(atom)
+        if any(angular == 2 for _, angular in filled) and 2 not in basis:
+            basis[2] = [(3, k) for k in (3000, 6000, 12000, 30000)]
+        _made[key] = State(_isotopes.atomic_number(atom), basis, filled, places)
+    return _made[key]
+
+
+def without(filled, n, angular):
+    """A configuration with one electron taken out of a subshell."""
+    left = dict(filled)
+    left[n, angular] -= 1
+    return {subshell: number for subshell, number in left.items() if number}
+
+
+def ionization_energy(atom):
+    """The energy to take out the outermost electron: two whole calculations, subtracted."""
+    filled = _shells.configuration(atom)
+    return (lowest(atom, without(filled, *max(filled))).energy - lowest(atom).energy) * hartree
+
+
+@law
+def predicts_ionization(atom):
+    """Approximate: to 15%, as it leaves out how electrons dodge each other."""
+    return abs(ionization_energy(atom) / _trends.ionization_energy(atom) - 1) < exact("0.15")
+
+
+@theorem
+def full_shells_match_the_best_published_energies():
+    """Helium, beryllium, neon, and argon, to a part in a hundred million."""
+    return all(abs(lowest(a).energy / best_known(a) - 1) < exact("1e-8") for a in (He, Be, Ne, Ar))
+
+
+@theorem
+def open_shells_gain_a_little_from_freedom():
+    """Here electrons with opposite spins may have different orbitals, unlike in the table.
+
+    The energy can then only go down, and it does, by less than 5 thousandths of a hartree.
+    """
+    gains = [best_known(a) - lowest(a).energy for a in (Li, B, C, N, O, F)]
+    return all(0 < gain < exact("0.005") for gain in gains)
+
+
+@theorem
+def one_electron_gives_hydrogen_back():
+    """With e^(-r) among the functions the search finds -1/2, which `schrodinger` proves exact."""
+    equation = use("schrodinger")
+    found = State(1, {0: [(1, 10000), (1, 20000), (2, 15000)]}, {(1, 0): 1}).energy
+    at = [(exact(1), exact(2), exact(2)), (exact(2), exact(3), exact(6))]
+    wave = equation.hydrogen_wave(1, 0, lambda x, y, z: 1)
+    return abs(found + exact("1/2")) < exact("1e-20") and equation.stationary(
+        wave, equation.pull_of(1), exact("-1/2"), at
+    )
+
+
+@theorem
+def what_is_left_out_is_small_but_matters():
+    """Helium lacks 1.1 eV of its 79, which the state with the distance between electrons has."""
+    missing = (lowest(He).energy - _two.helium) * hartree
+    return quantity("1.1 eV") < missing < quantity("1.2 eV")
+
+
+@theorem
+def the_second_row_follows_from_the_equation():
+    """No measured energy goes in. Lithium takes 5.34 eV (measured: 5.39), and neon 19.8 (21.6)."""
+    row = (Li, Be, B, C, N, O, F, Ne)
+    return all(predicts_ionization(a) for a in row) and (
+        quantity("5.3 eV") < ionization_energy(Li) < quantity("5.4 eV")
+    )
+
+
+@theorem
+def boron_and_oxygen_are_easier_than_their_neighbours():
+    """The two dips in the row come out. Boron starts a p subshell, and oxygen a pair in one."""
+    e = ionization_energy
+    return e(B) < e(Be) and e(O) < e(N) and e(Li) < e(B) < e(C) < e(N) < e(F) < e(Ne)
+
+
+@theorem
+def equal_spins_lie_lowest():
+    """Hund's first rule, for carbon: with opposite spins in one orbital it has 1.6 eV more.
+
+    Measured: 1.26 eV (NIST). Equal spins keep the two electrons apart, so they push less.
+    """
+    paired = lowest(C, places={(2, 1): ([1], [1])})
+    step = (paired.energy - lowest(C).energy) * hartree
+    return quantity("1.5 eV") < step < quantity("1.7 eV")
+
+
+@theorem
+def potassium_starts_a_new_row():
+    """Its last electron takes 4s and not 3d, which would cost 2.4 eV more (measured: 2.67).
+
+    In hydrogen, 3d lies lower. But an s electron dives through the others to the nucleus.
+    """
+    other = without(_shells.configuration(K), 4, 0) | {(3, 2): 1}
+    step = (lowest(K, other).energy - lowest(K).energy) * hartree
+    return (4, 0) in _shells.configuration(K) and quantity("2.3 eV") < step < quantity("2.6 eV")
+
+
+@theorem
+def chromium_breaks_the_filling_rule_for_a_reason():
+    """Six equal spins in 3d and 4s beat the two pairs of the rule, by 1.2 eV (measured: 0.96)."""
+    rule = _shells.filling_order(24)
+    step = (lowest(Cr, rule).energy - lowest(Cr).energy) * hartree
+    return rule != _shells.configuration(Cr) and quantity("1.1 eV") < step < quantity("1.3 eV")
+
+
+@theorem
+def directions_combine_as_angular_momenta_do():
+    """The shares used here are squares of the couplings in `angular_momentum`."""
+    cases = [((1, 1), (1, 0), 2), ((1, 1), (0, 0), 1), ((2, 1), (1, -1), 3), ((2, 2), (2, 0), 4)]
+
+    def coupled(one, other, k):
+        (a, m), (b, n) = one, other
+        couple = _angular.coupling
+        flat = couple(exact(b), exact(0), exact(k), exact(0), exact(a), exact(0))
+        turned = couple(exact(b), exact(n), exact(k), exact(m - n), exact(a), exact(m))
+        return (flat * turned) ** 2 * (2 * b + 1) / (2 * a + 1)
+
+    return all(agrees(direction_share(*x)[0], coupled(*x)) for x in cases)
+
+
+@theorem
+def two_electrons_never_share_an_orbital_and_a_spin():
+    """A third electron in 1s is refused, so lithium must use 2s."""
+    return not _shells.respects_exclusion({(1, 0): 3}) and (2, 0) in _shells.configuration(Li)
