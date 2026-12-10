@@ -13,6 +13,11 @@ Every false theorem or assertion is reported. Any other error stops that program
 lines may depend on the one that failed. Float literals are rejected before the
 program runs: `18.015` is not exactly 18.015, so write `exact("18.015")`.
 
+Two operators differ from Python, which would round them to floats. Dividing whole numbers
+gives an exact fraction, so `1 / 10 + 2 / 10 == 3 / 10` is true, and so does a negative power,
+such as `10**-1`. Comparing a float made any other way, such as by `math.sqrt(2)`, is an error.
+Printing one is fine.
+
 ## Chemistry
 
 Chemistry is built from variables. Every element is one, named by its symbol, so a typo is an

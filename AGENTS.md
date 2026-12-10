@@ -21,6 +21,7 @@ src/chemlean/
 ├── solver.py       # finds balancing coefficients
 ├── elements.py     # the periodic table
 ├── checker.py      # runs a program and collects its problems
+├── exactness.py    # keeps whole-number division exact, and floats out of comparisons
 ├── units.py        # quantities with units, and bounds on their error
 ├── evidence.py     # what each claim rests on: measurements, agreement, or neither
 ├── balls.py        # whole-number arithmetic on those bounds

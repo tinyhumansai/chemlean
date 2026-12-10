@@ -13,6 +13,7 @@ from typing import Any
 
 from chemlean.errors import ChemError, TheoremError
 from chemlean.evidence import Evidence, gather
+from chemlean.exactness import FUNCTIONS, without_floats
 from chemlean.language import Law, Theorem
 
 SUFFIX = ".chem.py"
@@ -81,10 +82,19 @@ def check(source: str, filename: str = "<chem>") -> Result:
             text = ast.get_source_segment(source, node)
             message = f'{text} is a rounded float; write exact("{text}") instead'
             result.problems.append(Problem(node.lineno, message))
+        elif isinstance(node, ast.Constant) and isinstance(node.value, complex):
+            text = ast.get_source_segment(source, node)
+            message = f"{text} is a rounded complex number; write amplitude(0, ...) instead"
+            result.problems.append(Problem(node.lineno, message))
     if result.problems:
         return result
+    try:
+        tree.body = [without_floats(statement) for statement in tree.body]
+    except SyntaxError as error:
+        result.problems.append(Problem(error.lineno or 1, error.msg))
+        return result
 
-    namespace = result.names = {"__name__": "__main__", "__file__": filename}
+    namespace = result.names = {"__name__": "__main__", "__file__": filename, **FUNCTIONS}
     for statement in tree.body:
         try:
             if isinstance(statement, ast.Assert):
