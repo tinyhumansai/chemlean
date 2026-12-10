@@ -8,6 +8,8 @@ neutrons and protons against light, electron pairs, and neutrinos, and put no he
 by hand. They give about 5% more helium than is seen, as `helium_share` says.
 """
 
+from itertools import pairwise
+
 from chemlean import *
 from chemlean.units import middle
 
@@ -18,7 +20,6 @@ _decay = use("decay")
 _expansion = use("expansion")
 _levels = use("hydrogen")
 _isotopes = use("isotopes")
-_nuclides = use("nuclides")
 _particles = use("particles")
 
 _c, _MEV, _SECOND = _constants.speed_of_light, quantity("1 MeV"), quantity("1 s")
@@ -41,21 +42,13 @@ _NUCLEON = (_particles.neutron.mass + _particles.proton.mass) * _c**2 / 2 / _MEV
 _TAU = _beta.neutron_mean_life / _SECOND
 _HBAR = _constants.reduced_planck / (_MEV * _SECOND)
 _PLANCK_MASS = sqrt(_constants.reduced_planck * _c / _constants.gravitational) * _c**2 / _MEV
-# The weak strength, fixed by how fast a free neutron decays (Fermi's rule, as in `beta_spectrum`).
+# The weak strength, fixed by how fast a free neutron decays (Fermi's rule in `beta_spectrum`).
 _STRENGTH = 1 / (_TAU * _beta.phase_space(_beta.neutron_limit) * _ME**5)
 _SEVEN_120 = 7 * pi**4 / 120
 
 
-def _zeta_three():
-    """Apery's series, 25 terms. Each adds about 4 times less than the one before."""
-    total, binomial = exact(0), exact(1)
-    for n in range(1, 26):
-        binomial = binomial * (2 * n) * (2 * n - 1) / (n * n)
-        total += exact((-1) ** (n + 1)) / (n**3 * binomial)
-    return Quantity.bounded(5 * total / 2, pi.dimension, exact("1e-14"))
-
-
-_ZETA3 = _zeta_three()
+# zeta(3), a constant of mathematics, to 16 digits.
+_ZETA3 = Quantity.bounded(exact("1.2020569031595942"), pi.dimension, exact("1e-15"))
 
 observed_helium = measured("0.245(3)", _BBN + ", eq. 24.3")
 baryons_per_photon = measured("6.143(190)e-10", _BBN + ", p. 1")
@@ -166,9 +159,7 @@ def radiation_rate(temperature, families):
 
 
 def _every_neutrino_and_positron(temperature):
-    """Count every neutrino and positron that a neutron can meet, with blocking and with
-    electron mass, and add up the rate momentum by momentum.
-    """
+    """Count every neutrino and positron a neutron can meet, with blocking and electron mass."""
     t = temperature / _MEV
     return _plasma(t)[2] / _SECOND
 
@@ -219,7 +210,7 @@ def _march(families, stop):
     average of the two ends. A neutron decays too.
     """
     nodes = _nodes()
-    t, pairs, neutrinos, rate = nodes[0]
+    t, pairs, neutrinos, _ = nodes[0]
     share = 1 / (1 + exp(_Q / t))
     seconds = 1 / (2 * _growth(t, pairs, neutrinos, families))
     here = nodes[0]
@@ -288,8 +279,9 @@ def helium_share(families, ratio):
     """The share of baryons in helium-4 once deuterium can survive, as 2 n / (n + p).
 
     Neutrons follow `neutron_share` down to the bottleneck temperature, and each pairs with a
-    proton. Approximate: about 5% above the helium that is seen (see the theorems), which is
-    more than the many small corrections that careful codes add can explain.
+    proton. Approximate: about 5% above the helium that is seen. This leaves out the pull of
+    the proton on the electron, radiative corrections, and neutrinos that were still warming;
+    nobody checked here which of them closes the gap.
     """
     return 2 * neutron_share(bottleneck_temperature(ratio), families)
 
@@ -302,7 +294,7 @@ def freeze_out_temperature(families):
         t, pairs, neutrinos, rate = node
         return middle(log(rate / _growth(t, pairs, neutrinos, families)))
 
-    for here, there in zip(nodes, nodes[1:], strict=False):
+    for here, there in pairwise(nodes):
         a, b = margin(here), margin(there)
         if b < 0:
             return here[0] * exp(log(there[0] / here[0]) * a / (a - b)) * _MEV
@@ -337,7 +329,7 @@ def _in_touch(ratio, temperature, families):
 
 @law(when=_in_touch)
 def balance_of_neutrons_and_protons(ratio, temperature, families):
-    """While weak reactions win over the expansion, neutrons per proton is e^(-Q / kT) (Boltzmann).
+    """While weak reactions win over the expansion, neutrons per proton is e^(-Q/kT) (Boltzmann).
 
     Q is the mass difference of the neutron and proton. Approximate: to 3% where the weak rate
     is 20 times the expansion, and worse closer to freeze-out, as the ratio then lags behind.
@@ -353,7 +345,7 @@ def _nucleons_are_slow(deuterons, temperature, ratio):
 
 @law(when=_nucleons_are_slow)
 def photons_hold_deuterium_back(deuterons, temperature, ratio):
-    """While a photon per baryon can split a deuteron, it has under a hundredth as many as neutrons.
+    """While a photon per baryon can split deuterons, they are under a hundredth of the neutrons.
 
     `deuterons` is the number per neutron that `deuterium_per_neutron` gives for the
     temperature and baryons per photon in `ratio`.
@@ -389,7 +381,7 @@ def a_neutron_outweighs_a_proton_by_1_2933_megaelectronvolts():
 
 @theorem
 def the_neutron_life_in_the_nuclide_table_is_the_one_in_the_particle_tables():
-    """NUBASE gives a half-life of 609.8 s. The mean life that follows is 879.8 s, against 878.4 s."""
+    """NUBASE gives 609.8 s as the half-life, so 879.8 s as the mean life, against 878.4 s."""
     found = _decay.mean_life(_neutron_atom.half_life)
     return agrees(found, _beta.neutron_mean_life)
 
@@ -405,7 +397,7 @@ def a_deuteron_is_bound_by_2_23_megaelectronvolts():
 
 @theorem
 def weak_reactions_hold_the_balance_at_3_megaelectronvolts_and_not_at_0_3():
-    """At 3 MeV the steps in time give the Boltzmann factor. At 0.3 MeV they are 15 times above it."""
+    """At 3 MeV the steps in time give the Boltzmann factor. At 0.3 MeV they are 15 times over."""
     t = quantity("3 MeV")
     late = quantity("0.3 MeV")
     lag = _ratio(late) / exp(-mass_difference / late)
@@ -483,29 +475,22 @@ def the_steps_in_time_give_5_percent_more_helium_than_is_seen():
 
 @theorem
 def each_neutrino_family_adds_about_0_013_helium():
-    """The review gives 0.013 for each. Here 3 families give 0.258, and 2 and 4 give 0.244 and 0.270."""
+    """The review gives 0.013 for each. Here 2, 3, and 4 families give 0.244, 0.258, and 0.270."""
     two, three, four = (helium_share(n, baryons_per_photon) for n in (2, 3, 4))
     return two < three < four and abs((four - two) / 2 - exact("0.013")) < exact("0.001")
 
 
 @theorem
 def from_0_1_megaelectronvolts_to_the_bottleneck_neutrons_only_decay():
-    """From 0.1 MeV to the bottleneck the neutron share falls as `decay` says for the neutron."""
+    """The share falls as `decay` says for a neutron, and the bottleneck opens at about 3 minutes."""
     opens = bottleneck_temperature(baryons_per_photon)
     early = quantity("0.1 MeV")
     wait = age_at(opens, 3) - age_at(early, 3)
     left = neutron_share(opens, 3) / neutron_share(early, 3)
     expected = _decay.chance_to_survive(wait, _neutron_atom.half_life)
-    return abs(left / expected.value - 1) < exact("0.01") and wait > quantity("50 s")
-
-
-@theorem
-def helium_forms_after_about_three_minutes():
-    """The plasma has cooled to the bottleneck temperature after 186 s."""
+    three_minutes = quantity("175 s") < age_at(opens, 3) < quantity("195 s")
     return (
-        quantity("175 s")
-        < age_at(bottleneck_temperature(baryons_per_photon), 3)
-        < quantity("195 s")
+        abs(left / expected.value - 1) < exact("0.01") and wait > quantity("50 s") and three_minutes
     )
 
 
