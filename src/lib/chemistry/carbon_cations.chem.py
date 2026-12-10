@@ -425,22 +425,31 @@ def the_two_roads_treat_a_hand_differently():
 # one step, "methyl halide reacts 30 times faster than ethyl, whereas isopropyl halides react
 # 40 times slower"; through a cation, "isopropyl bromide reacts 11.6 times faster than
 # bromoethane in water at 50 degrees Celsius, and tert-butyl bromide 1.2e6 times faster". The
-# one-step numbers are not tied to a solvent there, and the other are for water, so the
-# columns need not share one. The digits are as printed, taken as the uncertainty.
+# one-step numbers name no solvent and no halide there, and the others are for bromides in water
+# at 50 C, so the two columns are not from one solvent and are compared only in direction.
+# The source gives no uncertainty: each number is given one unit in its last digit (for "30
+# times" and "40 times slower", that is 30(1) and 1/40 = 0.025(1)). Ethyl is the reference, so it
+# is exactly 1. March also says that primary substrates, ethyl bromide in water among them, go
+# by the one-step road, so the second column is the rate of solvolysis relative to ethyl, and
+# the isopropyl figure may include some one-step reaction (in 60 percent ethanol, March gives
+# a ratio under 2 for isopropyl against ethyl).
 _MARCH = (
     "March, Advanced Organic Chemistry, 7th ed., 10.G.i, schoolbag.info/chemistry/organic/88.html"
 )
-_ONE_STEP = {"methyl": "30(5)", "ethyl": "1.0(1)", "isopropyl": "0.025(5)"}
-_THROUGH_CATION = {"ethyl": "1.0(1)", "isopropyl": "11.6(5)", "tert-butyl": "1.2(1)e6"}
+_ONE_STEP = {"methyl": "30(1)", "ethyl": None, "isopropyl": "0.025(1)"}
+_THROUGH_CATION = {"ethyl": None, "isopropyl": "11.6(1)", "tert-butyl": "1.2(1)e6"}
 
 
 def relative_rate(road, name):
-    """The measured speed of a bromide or iodide of this alkyl group, ethyl being 1."""
+    """The speed of a halide of this alkyl group, ethyl being exactly 1.
+
+    One step: March names no halide or solvent. Cation: bromides in water at 50 degrees Celsius.
+    """
     table = {"one step": _ONE_STEP, "cation": _THROUGH_CATION}.get(road)
     if table is None or name not in table:
         listed = f"one step: {sorted(_ONE_STEP)}, cation: {sorted(_THROUGH_CATION)}"
         raise ChemError(f"no rate for {name} by '{road}' ({listed})")
-    return measured(table[name], _MARCH)
+    return exact(1) if table[name] is None else measured(table[name], _MARCH)
 
 
 def _measured_on_both_roads(fewer, more):
@@ -456,7 +465,11 @@ def _measured_on_both_roads(fewer, more):
 
 @law(when=_measured_on_both_roads)
 def the_roads_run_in_opposite_orders(fewer, more):
-    """More carbons beside the carbon slow the one-step road and speed the road through a cation."""
+    """More carbons beside the carbon slow the one-step road and speed the road through a cation.
+
+    Direction only: the two columns come from different solvents (one-step, none named; cation,
+    bromides in water at 50 degrees Celsius), so their sizes are not compared.
+    """
     return relative_rate("one step", more) < relative_rate("one step", fewer) and relative_rate(
         "cation", more
     ) > relative_rate("cation", fewer)
@@ -468,16 +481,18 @@ def ethyl_and_isopropyl_run_opposite_and_the_cation_road_follows_the_cation():
 
     The rate through a cation rises in the order of the cations' steadiness (ethyl, isopropyl,
     tert-butyl), while the one-step rate falls from methyl to isopropyl. The two columns come from
-    different solvents, and tert-butyl has no one-step rate: it does not go that way.
+    different solvents (the one-step has none named; the cation road is in water at 50 degrees
+    Celsius), so only their directions are set side by side, not their sizes. Tert-butyl has no
+    one-step rate: it does not go that way.
     """
-    ladder = ["ethyl", "isopropyl", "tert-butyl"]
-    by_steadiness = sorted(ladder, key=lambda n: float(hydride_affinity(n).value), reverse=True)
-    by_rate = sorted(ladder, key=lambda n: float(relative_rate("cation", n).value))
+    steadier = [hydride_affinity(n) for n in ("ethyl", "isopropyl", "tert-butyl")]
+    faster = [relative_rate("cation", n) for n in ("ethyl", "isopropyl", "tert-butyl")]
     return (
         the_roads_run_in_opposite_orders("ethyl", "isopropyl")
         and not the_roads_run_in_opposite_orders.applies("isopropyl", "tert-butyl")
         and not the_roads_run_in_opposite_orders.applies("methyl", "ethyl")
-        and by_steadiness == by_rate
+        and steadier[0] > steadier[1] > steadier[2]
+        and faster[0] < faster[1] < faster[2]
         and relative_rate("one step", "methyl") > relative_rate("one step", "ethyl")
     )
 
