@@ -331,8 +331,11 @@ def the_earth_circles_the_sun_as_a_round_mass_would_hold_it():
     """The year is 365.256 days (as in `orbits`, from JPL)."""
     path = _orbits.earth_orbit
     speed = 2 * pi * path.half_length / quantity("365.256 day")
-    return round_mass_sets_the_speed(speed, path.half_length, _orbits.sun.pull) and (
-        not round_mass_sets_the_speed(speed * 2, path.half_length, _orbits.sun.pull)
+    pull = enclosed_pull(circular_speed(_orbits.sun.pull, path.half_length), path.half_length)
+    return (
+        round_mass_sets_the_speed(speed, path.half_length, _orbits.sun.pull)
+        and not round_mass_sets_the_speed(speed * 2, path.half_length, _orbits.sun.pull)
+        and agrees(pull, _orbits.sun.pull)
     )
 
 
@@ -510,3 +513,9 @@ def the_share_of_matter_in_the_growth_equation_is_the_friedmann_one():
     rate = _expansion.expansion_rate(size, exact(1), _PLANCK_MATTER)
     w = _PLANCK_MATTER / (_PLANCK_MATTER + (1 - _PLANCK_MATTER) * size**3)
     return agrees(w, _PLANCK_MATTER / (size**3 * rate**2))
+
+
+@theorem
+def sparc_counts_gas_with_a_third_more_for_helium():
+    """SPARC, table 2 note 2: the gas speeds include a factor 1.33 for cosmological helium."""
+    return baryon_mass(0, 1) == exact("1.33e9") * solar_mass

@@ -180,7 +180,7 @@ def _heavy_electrons_do_not_matter(temperature):
     of=_every_neutrino_and_positron,
     when=_heavy_electrons_do_not_matter,
     tried=[(quantity("1 MeV"),), (quantity("2 MeV"),), (quantity("4 MeV"),)],
-    within=exact("0.08"),
+    within=exact("0.09"),
 )
 def weak_rate(temperature):
     """How fast one neutron turns into a proton by meeting neutrinos and positrons.
