@@ -347,14 +347,22 @@ def a_ring_of_electrons_radiates_2_9_gev_a_turn_at_100_gev():
     """CERN-PH-EP/2004-030, section 2.1: LEP lost 2.9 GeV a turn at 100 GeV, in a ring of 3026 m.
 
     That number was worked out with this formula, and is not a measured loss. Lienard's power
-    over one turn must give the same loss as the closed form.
+    over one turn must give the same loss as the closed form, at 100 GeV and for a slow electron
+    at v = 0.6 c, where a missing factor of (v / c)^2 would show.
     """
     electron_ = _particles.electron.mass
+
+    def by_lienard(energy, radius):
+        speed = _c * sqrt(1 - (electron_ * _c**2 / energy) ** 2)
+        push = (_no_push, speed**2 / radius, _no_push)
+        return lienard_power(_e, (speed, _none, _none), push) * 2 * pi * radius / speed
+
     lost = energy_lost_per_turn(_e, 100 * _GEV, electron_, _ring)
-    speed = _c * sqrt(1 - (electron_ * _c**2 / (100 * _GEV)) ** 2)
-    power = lienard_power(_e, (speed, _none, _none), (_no_push, speed**2 / _ring, _no_push))
+    slow = energy_lost_per_turn(_e, electron_ * _c**2 * exact("5/4"), electron_, quantity("1 m"))
     return (
-        agrees(lost, power * 2 * pi * _ring / speed) and abs(lost - quantity("2.9 GeV")) < _GEV / 20
+        agrees(lost, by_lienard(100 * _GEV, _ring))
+        and abs(lost - quantity("2.9 GeV")) < _GEV / 20
+        and agrees(slow, by_lienard(electron_ * _c**2 * exact("5/4"), quantity("1 m")))
     )
 
 
