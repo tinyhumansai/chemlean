@@ -485,7 +485,9 @@ _NOAA = (
 # The three coefficients are fitted to measurements, and the file gives no error. The twelve
 # candidate models for 2020 differ by 5 to 15 nT, as the root mean square over the whole field
 # (Alken et al. 2021, https://doi.org/10.1186/s40623-020-01281-4, Table 4). One coefficient can
-# hardly differ by more than the whole, so each is given a bound of 15 nT here.
+# hardly differ by more than the whole, so each is given a bound of 15 nT here: (50) counts the
+# last digit printed, so it is 5.0 nT, and a bound is three times that. It is the spread between
+# candidate models, and not an error that the makers of IGRF-13 state.
 # Of the dipole they give the field at its equator, B0 = sqrt(g10^2 + g11^2 + h11^2).
 _g10 = measured("29404.8(50) nT", _IGRF)
 _g11 = measured("1450.9(50) nT", _IGRF)

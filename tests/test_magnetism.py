@@ -353,3 +353,12 @@ def test_curie_weiss_is_refused_below_three_halves_of_the_weiss_temperature() ->
     assert law.applies(1, density, 2, exact("1/2"), quantity("450 K"), weiss)
     assert not law.applies(1, density, 2, exact("1/2"), quantity("440 K"), weiss)
     assert not law.applies(1, density, 2, exact("1/2"), quantity("301 K"), weiss)
+
+
+def test_curie_weiss_needs_spins_that_pull_each_other_into_line() -> None:
+    """A Weiss temperature of zero or below was accepted, though nothing was compared there."""
+    law = use("magnetic_materials").curie_weiss
+    density = quantity("1e28 m^-3")
+    for temperature, weiss in (("1 K", "-300 K"), ("1e-3 K", "0 K"), ("300 K", "0 K")):
+        case = (1, density, 2, HALF, quantity(temperature), quantity(weiss))
+        assert not law.applies(*case)
