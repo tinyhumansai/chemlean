@@ -565,3 +565,74 @@ def test_a_neutron_star_refuses_what_its_matter_cannot_do() -> None:
         stars.build(matter.stiff, exact(12))
     with pytest.raises(ChemError, match="no star of this matter is that heavy"):
         stars.star_of(matter.soft, 2 * solar_mass())
+
+
+@pytest.mark.parametrize("stiffness", [0, 10, 100])
+def test_matter_too_easy_to_squeeze_is_refused(stiffness: int) -> None:
+    """The pull then grew faster than the push, and the numbers that came out meant nothing."""
+    matter = use("nuclear_matter").matter
+    with pytest.raises(ChemError, match="would pull nucleons together without end"):
+        matter(quantity("32 MeV"), quantity("52 MeV"), quantity("1 MeV") * stiffness)
+
+
+def test_neutrons_that_would_fall_together_are_refused() -> None:
+    matter = use("nuclear_matter").matter
+    with pytest.raises(ChemError, match="neutrons alone would fall together"):
+        matter(quantity("60 MeV"), quantity("10 MeV"))
+
+
+@pytest.mark.parametrize("made", [None, "soft", 3])
+def test_what_is_not_nuclear_matter_is_refused(made: object) -> None:
+    stars, nuclear = use("neutron_stars"), use("nuclear_matter")
+    for ask in (
+        lambda: stars.build(made, 3),
+        lambda: stars.heaviest(made),
+        lambda: stars.star_of(made, solar_mass()),
+        lambda: nuclear.energy(made, 1),
+        lambda: nuclear.pressure(made, 1),
+        lambda: nuclear.sound_speed_squared(made, 1),
+        lambda: nuclear.proton_share(made, 1),
+    ):
+        with pytest.raises(ChemError, match="matter comes from `matter`"):
+            ask()
+
+
+@pytest.mark.parametrize("protons", ["2", "-1/2"])
+def test_a_share_of_protons_is_from_0_to_1(protons: str) -> None:
+    nuclear = use("nuclear_matter")
+    with pytest.raises(ChemError, match="share of protons must be from 0 to 1"):
+        nuclear.energy(nuclear.usual, 1, exact(protons))
+
+
+def test_a_density_below_zero_is_refused() -> None:
+    nuclear = use("nuclear_matter")
+    for ask in (nuclear.energy, nuclear.pressure, nuclear.sound_speed_squared):
+        with pytest.raises(ChemError, match="density must be above zero"):
+            ask(nuclear.usual, -1)
+
+
+@pytest.mark.parametrize("steps", [0, -3, 5])
+def test_a_neutron_star_needs_enough_shells(steps: int) -> None:
+    with pytest.raises(ChemError, match="from 12 to 1000 shells"):
+        use("neutron_stars").build(use("nuclear_matter").usual, 3, steps)
+
+
+def test_the_heaviest_star_is_found_also_where_sound_soon_outruns_light() -> None:
+    """The search began at 5 times the density of nuclei, and found nothing at all for this one."""
+    nuclear, stars = use("nuclear_matter"), use("neutron_stars")
+    hard = nuclear.matter(quantity("33.7 MeV"), quantity("70 MeV"), quantity("800 MeV"))
+    assert not nuclear.sound_is_slower_than_light(hard, exact(5))
+    assert stars.heaviest(hard).mass > 2 * solar_mass()
+
+
+def test_a_star_is_looked_for_only_where_more_density_means_more_mass() -> None:
+    """Past the heaviest star the mass falls again, and such stars would collapse."""
+    nuclear, stars = use("nuclear_matter"), use("neutron_stars")
+    for mass_ in (exact(0), exact(-1)):
+        with pytest.raises(ChemError, match="mass above zero"):
+            stars.star_of(nuclear.usual, mass_ * solar_mass())
+    with pytest.raises(ChemError, match="no star of this matter is that light"):
+        stars.star_of(nuclear.usual, exact("0.01") * solar_mass())
+    found = stars.star_of(nuclear.stiff, 2 * solar_mass())
+    assert found.crowd < stars.heaviest(nuclear.stiff).crowd
+    assert abs(middle(found.mass / solar_mass()) - 2) < exact("0.01")
