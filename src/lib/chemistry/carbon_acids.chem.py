@@ -314,6 +314,7 @@ def acetic_acid_and_hydroxide_in_water_agree_with_the_constants_of_acids():
     r = reaction(acetic_acid + hydroxide >> acetate + water)
     one = _MOLAR
     at_rest = {acetic_acid: one / 1000, hydroxide: one / 1000, acetate: one / 10, water: one}
+    past = {acetic_acid: one / 10**6, hydroxide: one / 10**6, acetate: one / 10, water: one}
     equilibrium_mix = {
         acetic_acid: sqrt(one**2 / 10 / constant),
         hydroxide: sqrt(one**2 / 10 / constant),
@@ -323,7 +324,8 @@ def acetic_acid_and_hydroxide_in_water_agree_with_the_constants_of_acids():
     return (
         proton_transfer(_log10(constant), used, formed)
         and _equilibrium.mass_action(r, equilibrium_mix, constant)
-        and not _equilibrium.moves_forward(r, at_rest, constant)
+        and _equilibrium.moves_forward(r, at_rest, constant)
+        and not _equilibrium.moves_forward(r, past, constant)
     )
 
 
@@ -403,8 +405,8 @@ def a_wrong_sigma_is_false():
 
 @theorem
 def strong_pi_groups_and_ortho_groups_are_outside_and_do_miss():
-    """Para nitro, cyano, hydroxy, and amino, and ortho methyl, chloro and nitro, miss by 0.6 to 1.6."""
-    out = [("NO2", "para"), ("CN", "para"), ("OH", "para"), ("NH2", "para")]
+    """Para nitro and amino, and ortho methyl, chloro and nitro, miss by 0.9 to 1.6, and are outside. Para cyano (0.61 with a bound of 0.5) and hydroxy (0.80, 0.32) are outside too, but their bounds do not settle a miss above 0.5."""
+    out = [("NO2", "para"), ("NH2", "para")]
     out += [("CH3", "ortho"), ("Cl", "ortho"), ("NO2", "ortho")]
     return all(
         not hammett.applies(*_case(g)) and _clear(hammett_miss(*_case(g)[:4]), exact("0.5"))
