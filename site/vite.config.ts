@@ -34,7 +34,7 @@ function llmsTxt(): Plugin {
           "> A simple, agent-friendly programming language to understand our world. Specialized for chemistry, physics, and quantum mechanics.\n",
           "Programs are Python files.\n",
           "Check a program with this command:\n",
-          "```sh\nuvx --from git+https://github.com/tinyhumansai/chemlean chemlean file.chem.py\n```\n",
+          "```sh\nuvx chemlean file.chem.py\n```\n",
           reference.slice(start),
           "## Examples\n",
           ...examples,
