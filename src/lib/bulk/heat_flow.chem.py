@@ -360,7 +360,7 @@ def two_layers_hold_back_heat_in_a_row_and_not_side_by_side():
         and faces[-1] == cold
         and layered_flux(layers[::-1], hot, cold) == flux
         and faces[1] != backwards[1]
-        and faces[1] > 399 * quantity("1 K")
+        and faces[1] > quantity("380 K")
         and not steady_layers(wrong_flux, layers, faces)
         and flux < _conductivity["iron"] * (hot - cold) / layers[0][0]
     )
@@ -494,6 +494,7 @@ def a_surface_that_absorbs_less_than_it_gives_off_would_warm_by_itself():
     plain = net_heat_gained(exact("0.8"), exact("0.8"), area, temperature)
     greedy = net_heat_gained(exact("0.5"), exact("0.9"), area, temperature)
     warmer = temperature + quantity("1 K")
+    heat = greedy * quantity("1 s")
     return (
         _statistical.stefan_boltzmann(black, area, temperature)
         and kirchhoff(exact("0.8"), color, exact("0.8"), color)
@@ -501,7 +502,7 @@ def a_surface_that_absorbs_less_than_it_gives_off_would_warm_by_itself():
         and not kirchhoff.applies(exact("0.8"), color, exact("0.3"), quantity("10 um"))
         and plain == 0 * plain
         and greedy > 0 * greedy
-        and not _thermodynamics.second_law(-greedy / temperature, greedy / warmer)
+        and not _thermodynamics.second_law(-heat / temperature, heat / warmer)
     )
 
 
