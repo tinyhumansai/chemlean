@@ -390,7 +390,7 @@ def water_is_lifted_as_far_as_measured_in_a_thin_tube():
     section on L-shaped capillaries. Clean glass is wet by water, so the angle is 0.
     """
     radius = measured("0.525(8) mm", "Barozzi 2017, Phi = 1.05 +- 0.05 mm") * 1
-    rise = measured("28.7(7) mm", "Barozzi 2017, H0 = 28.7 +- 0.2 mm")
+    rise = measured("28.7(2) mm", "Barozzi 2017, H0 = 28.7 +- 0.2 mm")
     density = _fluids.water_density
     predicted = jurin_height(water_tension_20, density, radius, 0 * pi)
     double = 2 * predicted

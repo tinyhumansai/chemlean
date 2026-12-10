@@ -231,7 +231,7 @@ _CRITICAL = exact("1708")
 
 
 def _wide_and_warmed_below(churning, gap, width, drop, expansion, viscosity, rate):
-    """The layer is warmer below and at least ten times wider than deep, so its sides hardly matter."""
+    """The layer is warmer below and at least ten times wider than deep, so sides hardly matter."""
     return drop > 0 * drop and width >= 10 * gap
 
 
