@@ -77,6 +77,51 @@
   color: var(--ink);
 }
 
+/* The solution on the front page has light in it, and clears from the reaction outwards. */
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: #fff;
+  background: radial-gradient(
+    60rem 38rem at 74% 34%,
+    #8a35a6 0%,
+    #5f1a76 42%,
+    #3d0a4f 100%
+  );
+  transition: color 0.6s 0.35s;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: radial-gradient(
+      60rem 38rem at 74% 34%,
+      #ffffff 0%,
+      #fbeef9 45%,
+      #efd6ee 100%
+    );
+    clip-path: circle(0% at 74% 34%);
+    transition: clip-path 1.3s cubic-bezier(0.6, 0, 0.3, 1);
+  }
+  &[data-clear="true"] {
+    color: var(--ink);
+  }
+  &[data-clear="true"]::before {
+    clip-path: circle(140% at 74% 34%);
+  }
+}
+/* What the checker says, as a strip along the bottom of the vessel. */
+.hero-says {
+  background: color-mix(in srgb, #1e0529 32%, transparent);
+  transition: background-color 0.6s 0.35s;
+
+  .hero[data-clear="true"] & {
+    background: color-mix(in srgb, #4f1263 9%, transparent);
+  }
+}
+
 /* Text written in Markdown. */
 .prose {
   font-size: 1.0625rem;

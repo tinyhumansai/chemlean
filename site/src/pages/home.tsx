@@ -79,10 +79,10 @@ export default function Home() {
   return (
     <>
       <Balancer>
-        <h1 className="max-w-4xl text-4xl leading-[1.05] font-bold tracking-tight text-balance sm:text-[3.5rem]">
+        <h1 className="text-[2.75rem] leading-[1.02] font-bold tracking-[-0.03em] text-balance sm:text-6xl xl:text-[4.5rem]">
           A programming language to understand our world
         </h1>
-        <p className="mt-5 max-w-2xl text-lg leading-relaxed">
+        <p className="mt-6 max-w-[34rem] text-lg leading-relaxed">
           Write down chemistry, physics, or quantum mechanics, and Chemlean
           checks whether it holds. Burn some methane: change the numbers until
           both sides have the same atoms.
