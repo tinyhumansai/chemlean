@@ -209,7 +209,8 @@ def ground_filling(geometry, d, gap, pairing):
         raise ChemError(f"unknown arrangement {geometry!r}: use 'octahedral' or 'tetrahedral'")
     if not isinstance(d, int) or not 0 <= d <= 10:
         raise ChemError(f"d electrons are 0 to 10 in number: not {d}")
-    _above_zero(gap=gap, pairing=pairing)
+    _above_zero(gap=gap)
+    _not_below_zero(pairing=pairing)
     few, down, many, up = _LEVELS[geometry]
     found = []
     for lower in range(max(0, d - 2 * many), min(d, 2 * few) + 1):
