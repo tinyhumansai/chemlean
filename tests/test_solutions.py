@@ -168,7 +168,7 @@ def _silver_chloride_in_salt(extra: str):
     return r, salt, silver, chloride, {ion(K, 1): background, ion(Br, -1): background}, one
 
 
-@pytest.mark.parametrize("strength", ["0.0099", "0.0065", "0.0099"])
+@pytest.mark.parametrize("strength", ["0.0099", "0.0065", "0.0075"])
 def test_the_solubility_product_is_not_offered_where_activities_are_over_a_fifth_away(
     strength: str,
 ) -> None:
@@ -220,7 +220,9 @@ def _enzyme_case(substrate: str, enzyme: str, binds: str, unbinds: str, turns: s
     )
 
 
-def test_the_enzyme_rate_is_not_offered_where_the_substrate_runs_down_while_it_is_measured() -> None:
+def test_the_enzyme_rate_is_not_offered_where_the_substrate_runs_down_while_it_is_measured() -> (
+    None
+):
     """With kon 1e6, koff 1, kcat 1000 and 1 umol/L of enzyme, the steps were 0.82% from the formula."""
     c = use("catalysts")
     runs_down = _enzyme_case("10 umol/L", "1 umol/L", "1000000", "1", "1000")
@@ -229,3 +231,162 @@ def test_the_enzyme_rate_is_not_offered_where_the_substrate_runs_down_while_it_i
     kept = _enzyme_case("10 umol/L", "0.3 umol/L", "1000000", "1", "1000")
     assert c.turnover_rate.applies(*kept)
     assert abs(c.turnover_rate.gap(*kept)) < c.turnover_rate.within
+
+
+def test_the_noisiest_langmuir_case_in_the_range_stays_inside_within_for_forty_seeds() -> None:
+    """The first of two gases leaves 30 times sooner: the widest spread found, 0.84% of the share."""
+    c = use("catalysts")
+    ads = [quantity("2 bar^-1 s^-1")] * 2
+    off = [quantity("120 s^-1"), quantity("4 s^-1")]
+    bar = [quantity("1 bar")] * 2
+    assert c.share_covered.applies(ads, off, bar)
+    formula = c.shares_covered(ads, off, bar)[0].value
+    worst = max(abs(c.share_covered.raw(ads, off, bar, seed=n) / formula - 1) for n in range(1, 41))
+    assert worst < c.share_covered.within
+
+
+def test_the_surface_refuses_a_negative_pressure_unequal_lists_and_a_gas_that_never_leaves() -> (
+    None
+):
+    c = use("catalysts")
+    a, d, p = quantity("1 bar^-1 s^-1"), quantity("1 s^-1"), quantity("1 bar")
+    _refused("pressure cannot be below zero", lambda: c.shares_covered([a], [d], [-p]))
+    _refused("one sticking constant", lambda: c.shares_covered([a, a], [d], [p]))
+    _refused("at least one gas", lambda: c.shares_covered([], [], []))
+    _refused("leaving rate must be above zero", lambda: c.shares_covered([a], [0 * d], [p]))
+    _refused("pressure cannot be below zero", lambda: c.share_covered.applies([a], [d], [-p]))
+
+
+def test_the_meeting_rate_refuses_a_negative_radius_and_a_temperature_of_zero() -> None:
+    c = use("catalysts")
+    eta, nm = quantity("0.89 mPa s"), quantity("1 nm")
+    _refused("radius must be above zero", lambda: c.meeting_rate(eta, quantity("300 K"), -nm, nm))
+    _refused("temperature must be above zero", lambda: c.meeting_rate(eta, 0 * K, nm, nm))
+    _refused("viscosity must be above zero", lambda: c.meeting_rate(0 * eta, 300 * K, nm, nm))
+
+
+def test_the_meeting_limit_is_not_asked_of_two_charged_molecules() -> None:
+    """A pull between charges can raise the limit, which the docstring always said."""
+    c = use("catalysts")
+    floor = c.meeting_rate(
+        quantity("0.89 mPa s"), quantity("298.15 K"), quantity("1 nm"), quantity("1 nm")
+    )
+    fast = 2 * floor
+    assert not c.no_faster_than_meeting.applies(fast, floor, 1, -1)
+    assert c.no_faster_than_meeting.applies(fast, floor, 0, -1)
+    assert not c.no_faster_than_meeting(fast, floor, 0, -1)
+
+
+@pytest.mark.parametrize(
+    ("a", "b"),
+    [("1/2", "11/10"), ("1/2", "6/5"), ("1", "11/10"), ("1", "6/5"), ("2", "11/10"), ("2", "6/5")],
+)
+def test_the_brusselator_swings_at_the_edges_of_the_range_that_was_compared(a: str, b: str) -> None:
+    c = use("catalysts")
+    big_a = exact(a)
+    big_b = exact(b) * (1 + big_a * big_a)
+    low, high = c.swing(big_a, big_b)
+    assert c.sustained_swing.applies(big_a, big_b, low, high)
+    assert c.sustained_swing(big_a, big_b, low, high)
+
+
+def test_the_brusselator_law_is_not_offered_for_a_feed_that_was_not_compared() -> None:
+    """A = 5 did not finish in 100 s, and A = 1/2 with B = 3 had X below zero."""
+    c = use("catalysts")
+    one = exact(1)
+    assert not c.sustained_swing.applies(exact(5), exact(30), one, 3 * one)
+    assert not c.sustained_swing.applies(exact(2), exact("13/2"), one, 3 * one)
+    assert not c.sustained_swing.applies(exact("1/2"), exact(3), one, 3 * one)
+    assert not c.sustained_swing.applies(exact("1/4"), exact("1.4"), one, 3 * one)
+    _refused("at least 2 steps", lambda: c.swing(one, exact(3), 0))
+
+
+def test_a_plain_number_for_a_molality_is_refused_in_words() -> None:
+    s = use("solutions")
+    _refused("must be a quantity in mol/kg", lambda: s.freezing_drop(s.water, 1))
+    _refused("must be a quantity in mol/L", lambda: s.osmotic_pressure(1, quantity("300 K")))
+
+
+def test_sugar_pressures_depart_from_van_t_hoff_in_five_known_steps() -> None:
+    """The sizes in the theorem: 0.4% at 0.1 mol/L, rising to 10.5% at 0.99 mol/L."""
+    s = use("solutions")
+    cold = quantity("273.15 K")
+    water_per_kg = quantity("999.79 kg/m^3")
+    sucrose = 342.3  # g/mol, so that this test does not use the program under test
+    rows = [
+        ("3.3927", "2.23"),
+        ("10.184", "6.85"),
+        ("20.525", "14.21"),
+        ("30.608", "21.87"),
+        ("33.945", "24.55"),
+    ]
+    ratios = []
+    for grams, atm in rows:
+        molal = exact(grams) * 10 / exact(str(sucrose)) * quantity("1 mol/kg")
+        formula = s.osmotic_pressure(molal * water_per_kg, cold)
+        ratios.append(float(exact(atm) * quantity("1 atm") / formula))
+    assert [round(r, 2) for r in ratios] == [1.0, 1.03, 1.06, 1.09, 1.1]
+    assert ratios == sorted(ratios)
+
+
+def test_the_eyring_law_and_its_fit_refuse_zero_kelvin_and_a_hot_end_below_the_cold() -> None:
+    b = use("barriers")
+    cold, hot, k = quantity("500 K"), quantity("600 K"), quantity("1e-6 L/mol/s")
+    _refused(
+        "temperature must be above zero", lambda: b.eyring_constant(quantity("80 kJ/mol"), 0 * K)
+    )
+    _refused("hot temperature must be above", lambda: b.eyring_fit(hot, k, cold, 2 * k, 2))
+    _refused("must be above zero", lambda: b.eyring_fit(0 * K, k, hot, 2 * k, 2))
+    nothing = quantity("0 J/mol/K")
+    assert not b.eyring.applies(quantity("1 s^-1"), quantity("80 kJ/mol"), nothing, 0 * K, 1)
+
+
+def test_a_negative_radius_or_rate_is_refused_by_the_meeting_and_steady_state_programs() -> None:
+    b = use("barriers")
+    nm, d, s = quantity("1 nm"), quantity("1e-9 m^2/s"), quantity("1 s^-1")
+    _refused("radius_a must be above zero", lambda: b.meeting_rate(d, d, -nm, nm))
+    _refused("cannot be below zero", lambda: b.meeting_rate(-d, d, nm, nm))
+    _refused(
+        "radius must be above zero", lambda: b.stokes_einstein(-nm, 300 * K, quantity("1 mPa s"))
+    )
+    _refused(
+        "cannot be below zero",
+        lambda: b.steady_state_product.applies(-s, 20 * s, 30 * s, 5 * s / s * quantity("1 s")),
+    )
+    _refused(
+        "time must be above zero",
+        lambda: b.slowest_step_product.applies(s, 60 * s, 0 * quantity("1 s")),
+    )
+
+
+def test_an_ordinary_methyl_stretch_gives_a_higher_isotope_ceiling_than_the_diatomic_ch() -> None:
+    """At 298 K the diatomic CH (2861 and 2101 cm^-1) gives 6.25, and a methyl group (2960) 6.7."""
+    b = use("barriers")
+    room = quantity("298.15 K")
+    diatomic = b.isotope_ceiling(quantity("2860.751 cm^-1"), quantity("2101.05 cm^-1"), room)
+    methyl = b.isotope_ceiling(quantity("2960 cm^-1"), quantity("2173.3 cm^-1"), room)
+    assert exact("6.2") < diatomic < exact("6.3")
+    assert exact("6.6") < methyl < exact("6.75")
+    warm = quantity("323.15 K")  # the ketone, 5.56, is under the ceiling of a methyl group at 50 C
+    assert b.kinetic_isotope_ceiling(
+        exact("5.56"), quantity("2960 cm^-1"), quantity("2173.3 cm^-1"), warm
+    )
+    assert not b.kinetic_isotope_ceiling(
+        exact("5.56"), quantity("2860.751 cm^-1"), quantity("2101.05 cm^-1"), warm
+    )
+
+
+def test_the_diffusion_limit_is_not_asked_of_two_charged_molecules() -> None:
+    b = use("barriers")
+    d, r, k = quantity("2.3e-5 cm^2/s"), quantity("2.2e-8 cm"), quantity("1e10 L/mol/s")
+    assert not b.diffusion_limit.applies(k, d, d, r, r, 1, -1)
+    assert b.diffusion_limit.applies(k, d, d, r, r, 0, -1)
+
+
+def test_a_metal_is_a_metal_couple_and_a_chain_of_no_steps_is_nothing() -> None:
+    o = use("oxidation")
+    assert not o.dissolves_in.applies("H2O2/H2O", "H+/H2")
+    assert not o.dissolves_in.applies("Cu2+/Cu+", "NO3-/NO")
+    assert not o.dissolves_in.applies("Zn2+/Zn", "Cu2+/Cu")
+    assert o.dissolves_in.applies("Zn2+/Zn", "H+/H2")
+    assert not o.gibbs_energy_adds.applies((), "Cu2+/Cu")
