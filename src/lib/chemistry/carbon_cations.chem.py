@@ -10,9 +10,10 @@ Approximate, and only about order: gas-phase energies say which cation is steadi
 much in a solvent. Every bound is three times the printed uncertainty. Ion energies follow
 NIST's electron convention, which shifts all of them by about 6 kJ/mol alike, so differences
 stand. A primary cation (n-propyl, isobutyl) is not a minimum: in computed rearrangements of
-larger ions the closed primary shape is a transition state (Sandbeck and others, 2016). What is listed for it is the
-energy at the ionisation threshold of the radical, which is at or above the lowest ion that the
-radical can make, so its gap to the steadier cation is an upper bound for that ion.
+larger ions the closed primary shape is a transition state (Sandbeck and others, 2016). What
+is listed for it is the energy at the ionisation threshold of the radical, which is at or above
+the lowest ion that the radical can make, so its gap to the steadier cation is an upper bound
+for that ion.
 The radical route puts tert-butyl about 20 kJ/mol below where proton affinities put it, so
 every hydride affinity here is 14 to 22 kJ/mol above those from the basicity of alkenes.
 Nothing here says what a flask will do or how much it yields.
@@ -140,13 +141,14 @@ _ABOVE_TERT_BUTYL = {"isopropyl": "14.5(1)", "ethyl": "34.8(1)", "benzyl": "4.5(
 
 @theorem
 def hydride_affinities_follow_those_from_the_basicity_of_alkenes_but_sit_above_them():
-    """Above tert-butyl, isopropyl, ethyl and benzyl are 14.5, 34.8 and 4.5 kcal/mol there; here 14 to 22 kJ/mol more.
+    """Above tert-butyl, isopropyl, ethyl and benzyl lie 14.5, 34.8 and 4.5 kcal/mol; here more.
 
     Another route, from gas basicities and not from radicals. The order is the same, and every
-    step here is larger than theirs, by 22, 18 and 14 kJ/mol. The bounds here (three times the
-    printed uncertainty, 30 to 40 kJ/mol wide) are wider than that, so by the bounds alone the
-    two routes cannot be told apart, and this theorem compares the middles of the bounds. All
-    three differences are one way, which points to their shared base, tert-butyl:
+    step here is larger than theirs, by 22, 18 and 14 kJ/mol (isopropyl, ethyl, benzyl). The
+    bounds here (three times the printed uncertainty, 30 to 40 kJ/mol wide) are wider than
+    that, so by the bounds alone the two routes cannot be told apart, and this theorem compares
+    the middles of the bounds. All three differences are one way, which points to their shared
+    base, tert-butyl:
     `tert_butyl_is_lower_by_the_radical_route_than_by_proton_affinities`.
     """
     kcal = quantity("4.184 kJ/mol")
@@ -183,7 +185,7 @@ def _cation_by_proton_affinity(name):
 
 @theorem
 def tert_butyl_is_lower_by_the_radical_route_than_by_proton_affinities():
-    """Ethyl above isopropyl agrees by both routes; tert-butyl below it is 23 kJ/mol lower from radicals.
+    """Ethyl above isopropyl agrees by two routes; tert-butyl is 23 kJ/mol lower by radicals.
 
     The cation's energy is made two ways: radical plus ionisation energy, and alkene minus proton
     affinity (the proton's own energy cancels in a difference). For ethyl to isopropyl they
@@ -280,7 +282,7 @@ _TRIFLUOROPROPENE = molecule(C(F * 3) - C(H) - double - C(H * 2))
 
 @theorem
 def a_proton_adds_to_make_the_steadier_cation_in_propene_and_isobutene():
-    """Propene gives isopropyl, about 80 kJ/mol below the n-propyl ion; isobutene tert-butyl, 150 below.
+    """Propene gives isopropyl, 80 kJ/mol below the n-propyl ion; isobutene tert-butyl, 150 below.
 
     The primary energies are those at the ionisation thresholds of the radicals, not of minima.
     """
@@ -630,7 +632,7 @@ def a_hydride_shift_goes_to_the_steadier_cation(before, after):
 
 @theorem
 def the_primary_ion_of_the_threshold_drops_to_secondary_or_tertiary_and_not_back():
-    """From the primary ions of the radicals' thresholds, a hydride shift drops 80 and 150 kJ/mol; not back.
+    """A hydride shift from the threshold primary ions drops 80 and 146 kJ/mol, not back.
 
     n-propyl to isopropyl gives off about 80 kJ/mol, isobutyl to tert-butyl 146. These primary
     ions are not minima. In Sandbeck, Markewich and East (J. Org. Chem. 2016, 81, 1410, opened;
