@@ -25,8 +25,17 @@ def opposite(angle):
     return {"up": amplitude(-sin(_half * angle)), "down": amplitude(cos(_half * angle))}
 
 
+def _must_be_complete(state):
+    if not _superposition.state_is_complete(state):
+        total = sum(_superposition.chances(state).values())
+        raise ChemError(
+            f"the chances add up to {total}, not 1; use normalized(state) from `superposition`"
+        )
+
+
 def measure(state, angle):
     """The chances of finding up and down along an axis. Afterwards the spin points that way."""
+    _must_be_complete(state)
     return {
         "up": _superposition.overlap(pointing(angle), state).probability,
         "down": _superposition.overlap(opposite(angle), state).probability,
@@ -48,6 +57,7 @@ singlet = {
 
 def measure_pair(state, first_angle, second_angle):
     """The chances of each pair of results when the two spins are measured along two axes."""
+    _must_be_complete(state)
     results = {}
     for first, a in (("up", pointing), ("down", opposite)):
         for second, b in (("up", pointing), ("down", opposite)):

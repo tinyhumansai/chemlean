@@ -84,13 +84,19 @@ def gap(levels, electrons):
 def bond_order(rows, electrons, a, b):
     """How much of a double bond there is between two atoms: 1 in ethylene. This is a guess.
 
-    It is only meant for full levels, as equal ones could be filled in many ways.
+    Electrons fill the lowest levels in pairs, and an odd one sits alone in the next. Where the
+    last electrons could choose between equal levels, the answer is only one of several.
     """
+    if not 0 <= electrons <= 2 * len(rows):
+        raise ChemError(f"{len(rows)} levels cannot hold {electrons} electrons")
     steps = [[_variation.whole(x) for x in row] for row in rows]
     apart = [[_variation.ONE if i == j else 0 for j in range(len(rows))] for i in range(len(rows))]
-    states = [state for _, state in _variation.states(steps, apart)[: electrons // 2]]
-    return 2 * sum(
-        _variation.as_fraction(state[a]) * _variation.as_fraction(state[b]) for state in states
+    states = [state for _, state in _variation.states(steps, apart)]
+    return sum(
+        min(2, electrons - 2 * k)
+        * _variation.as_fraction(state[a])
+        * _variation.as_fraction(state[b])
+        for k, state in enumerate(states[: (electrons + 1) // 2])
     )
 
 

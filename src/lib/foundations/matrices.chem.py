@@ -137,12 +137,29 @@ def observable(a):
 
 @law
 def unitary(a):
-    """Everything that can happen to an isolated system keeps the chances adding up to 1."""
-    return same(a @ a.dagger, identity(a.shape[0]))
+    """Everything that can happen to an isolated system keeps the chances adding up to 1.
+
+    Such a matrix is square. One that is not would lose states, or make some up.
+    """
+    rows, columns = a.shape
+    return rows == columns and same(a @ a.dagger, identity(rows))
+
+
+def _must_be_observable(a):
+    if not observable(a):
+        raise ChemError(
+            "only a matrix equal to its own dagger can be measured, "
+            f"and this one of shape {a.shape} is not"
+        )
 
 
 def average(a, state):
-    """The average result of measuring `a` in a state, written as a column."""
+    """The average result of measuring `a` in a state, written as a column.
+
+    For a state whose chances add up to less or more than 1, such as a beam that a filter
+    has weakened, the result is that many times the average. Divide by the sum to undo it.
+    """
+    _must_be_observable(a)
     ((found,),) = (state.dagger @ a @ state).rows
     return found.re if isinstance(found, Amplitude) else found
 
@@ -158,6 +175,11 @@ def levels_below(a, value):
     Take the value off the diagonal and eliminate row by row. By Sylvester's law of inertia,
     there is one negative pivot for each eigenvalue below it.
     """
+    _must_be_observable(a)
+    return _negative_pivots(a, value)
+
+
+def _negative_pivots(a, value):
     rows = [list(row) for row in (a - identity(a.shape[0]) * value).rows]
     negative = 0
     for k, pivot_row in enumerate(rows):
@@ -179,11 +201,11 @@ def eigenvalue(a, index, low, high, halvings=40):
 
     It must lie between `low` and `high`. Each step halves the range, and is certain.
     """
-    if levels_below(a, low) > index or levels_below(a, high) <= index:
+    if levels_below(a, low) > index or _negative_pivots(a, high) <= index:
         raise ChemError("that eigenvalue is not between these two values")
     for _ in range(halvings):
         middle = (low + high) / 2
-        if levels_below(a, middle) > index:
+        if _negative_pivots(a, middle) > index:
             high = middle
         else:
             low = middle
@@ -261,4 +283,5 @@ def operators_on_different_particles_commute():
 @theorem
 def not_every_matrix_is_allowed():
     raising = Matrix([[0, 1], [0, 0]])
-    return not observable(raising) and not unitary(raising)
+    one_row = Matrix([[1, 0]])  # Times its own dagger it is 1, but it forgets the second state.
+    return not observable(raising) and not unitary(raising) and not unitary(one_row)

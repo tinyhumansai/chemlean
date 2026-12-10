@@ -26,6 +26,8 @@ def box_energy(level, mass_, width):
 def chance_in_box(level, width, start, end):
     """The chance to find that particle between two points in the box."""
     _whole(level, 1)
+    if not 0 * width <= start <= end <= width:
+        raise ChemError(f"{start} to {end} must lie between 0 and the width, {width}, in order")
 
     def before(x):
         turn = 2 * pi * level * x / width
