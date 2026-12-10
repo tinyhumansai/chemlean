@@ -337,7 +337,8 @@ def _swaying_three(atoms):
                     away = _apart(place, its_place)
                     far = sqrt(_dot(away, away))
                     link = sqrt(volume * other) / far**3 * speed * its_speed / some[0][1] ** 2
-                    row += [link * ((i == j) - 3 * away[i] * away[j] / far**2) for j in range(3)]
+                    bend = [3 * away[i] * away[j] / far**2 for j in range(3)]
+                    row += [link * (int(i == j) - bend[j]) for j in range(3)]
                 rows.append([_variation.whole(x) for x in row])
         alone = [[_variation.ONE * (i == j) for j in range(len(rows))] for i in range(len(rows))]
         squares = [exact(x) / _variation.ONE for x, _ in _variation.states(rows, alone)]
