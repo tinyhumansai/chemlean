@@ -8,7 +8,7 @@ from chemlean import ChemError, agrees, exact, log, measured, quantity, thing, u
 
 
 def _setting() -> tuple[Any, Any]:
-    """The program and the Sun's pull, loaded when a test runs so that `conftest` sees the checks."""
+    """The program and the Sun's pull, loaded as a test runs so that `conftest` sees the checks."""
     return use("curved_spacetime"), use("orbits").sun.pull
 
 
