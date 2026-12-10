@@ -46,6 +46,34 @@ _PLANCK_MASS = sqrt(_constants.reduced_planck * _c / _constants.gravitational) *
 # The weak strength, fixed by how fast a free neutron decays (Fermi's rule in `beta_spectrum`).
 _STRENGTH = 1 / (_TAU * _beta.phase_space(_beta.neutron_limit) * _ME**5)
 _SEVEN_120 = 7 * pi**4 / 120
+_ENERGY, _TIME, _NONE = _MEV, _SECOND, quantity("1")
+
+
+def _need_positive(unit, **named):
+    """Refuse a temperature or a ratio that is zero or negative, or in the wrong unit."""
+    for name, value in named.items():
+        if not value > 0 * unit:
+            raise ChemError(f"the {name.replace('_', ' ')} must be above zero: it is {value}")
+
+
+def _is_families(families):
+    return isinstance(families, int) and not isinstance(families, bool) and families >= 1
+
+
+def _need_families(families):
+    if not _is_families(families):
+        raise ChemError(
+            f"the number of neutrino families must be a whole number from 1 up: it is {families!r}"
+        )
+
+
+def _need_cooler_than_start(temperature):
+    _need_positive(_ENERGY, temperature=temperature)
+    if not temperature <= _START * _MEV:
+        raise ChemError(
+            f"the steps in time start at {_START} MeV, so the temperature must be at most that: "
+            f"it is {temperature}"
+        )
 
 
 # zeta(3), a constant of mathematics, to 16 digits.
@@ -129,8 +157,14 @@ def _every_mode_rate(temperature, families):
 
 
 def _pairs_are_all_or_nothing(temperature, families):
-    """Electron pairs are either all still there or all gone: above 1.5 MeV or below 51 keV."""
-    return temperature > 3 * _rest or temperature < _rest / 10
+    """The temperature is above zero and under 10 MeV, there is at least one neutrino family, and
+    electron pairs are all still there or all gone: above 1.5 MeV or below 51 keV."""
+    return (
+        _is_families(families)
+        and temperature > 0 * _MEV
+        and temperature < 10 * _MEV
+        and (temperature > 3 * _rest or temperature < _rest / 10)
+    )
 
 
 @reduction(
@@ -138,6 +172,8 @@ def _pairs_are_all_or_nothing(temperature, families):
     when=_pairs_are_all_or_nothing,
     tried=[
         (quantity("3 MeV"), 3),
+        (quantity("9.9 MeV"), 3),
+        (quantity("1.54 MeV"), 1),
         (quantity("2 MeV"), 4),
         (quantity("50 keV"), 3),
         (quantity("30 keV"), 2),
@@ -150,6 +186,11 @@ def radiation_rate(temperature, families):
     It counts 2 states of light, 2 for each neutrino family weighted by 7/8, and 4 for the
     electron pairs while they are as light as the rest. Once they are gone, the neutrinos are
     cooler than the light by (4/11)^(1/3).
+
+    Approximate: the gap is at most 0.5% at the edges of the range (0.47% at 1.54 MeV with 10
+    families), and 0.0003 to 0.0004 less than that with 4 times as many momenta in the raw sum.
+    It stops at 10 MeV because muons (106 MeV) are not in the raw physics or in nature's count
+    below it, and would add to it above.
     """
     hot = temperature > _rest
     pairs = exact("7/2") if hot else 0
@@ -166,14 +207,20 @@ def _every_neutrino_and_positron(temperature):
 
 
 def _heavy_electrons_do_not_matter(temperature):
-    """The temperature is at least 1 MeV, twice the electron's mass, so electrons are light."""
-    return temperature >= _MEV
+    """The temperature is from 1 MeV, twice the electron's mass, so electrons are light, up to
+    10 MeV, before muons."""
+    return _MEV <= temperature < 10 * _MEV
 
 
 @reduction(
     of=_every_neutrino_and_positron,
     when=_heavy_electrons_do_not_matter,
-    tried=[(quantity("1 MeV"),), (quantity("2 MeV"),), (quantity("4 MeV"),)],
+    tried=[
+        (quantity("1 MeV"),),
+        (quantity("2 MeV"),),
+        (quantity("4 MeV"),),
+        (quantity("9.9 MeV"),),
+    ],
     within=exact("0.09"),
 )
 def weak_rate(temperature):
@@ -186,6 +233,10 @@ def weak_rate(temperature):
     1 MeV and 3.0% at 10 MeV, blocking of the particles that come out about 2.5% more, and the
     electron mass the rest near 1 MeV. The strength K is right: it gives the neutron's mean
     life, with Fermi's rule in `beta_spectrum`.
+
+    At 1 MeV the gap is 8.3% (8.7% with its own bound), under the 9% allowed; it falls to 5.6%
+    by 10 MeV. The momentum sum of the raw physics moves it by under 0.05% with 4 times as many
+    steps. It stops at 10 MeV because muons (106 MeV) would add to it, and the raw physics has none.
     """
     t = temperature / _MEV
     return 4 * _STRENGTH * t**3 * (12 * t**2 + 6 * _Q * t + _Q**2) / _SECOND
@@ -244,11 +295,15 @@ def neutron_share(temperature, families):
     in 60 steps in time, with `families` kinds of neutrino. It is a plain number, because steps
     in time have no bound on their error.
     """
+    _need_families(families)
+    _need_cooler_than_start(temperature)
     return middle(_march(families, middle(temperature / _MEV))[0])
 
 
 def age_at(temperature, families):
     """The seconds since the start that it takes to cool to this temperature."""
+    _need_families(families)
+    _need_cooler_than_start(temperature)
     return middle(_march(families, middle(temperature / _MEV))[1]) * _SECOND
 
 
@@ -259,6 +314,8 @@ def photons_above_threshold(temperature, ratio):
     above energy B is (x^2 + 2 x + 2) e^-x of a cubed temperature over pi^2, for x = B / kT.
     `ratio` is baryons per photon.
     """
+    _need_positive(_ENERGY, temperature=temperature)
+    _need_positive(_NONE, baryons_per_photon=ratio)
     return _tail(_B * _MEV / temperature, ratio)
 
 
@@ -272,7 +329,13 @@ def bottleneck_temperature(ratio):
     It is found for the middle of the bounds on `ratio` and has none of its own. A ratio that is
     9% off, as the measured one may be, moves it by 0.3%.
     """
+    _need_positive(_NONE, baryons_per_photon=ratio)
     low, high = exact(10), exact(40)
+    if not middle(_tail(high, ratio)) < 1 < middle(_tail(low, ratio)):
+        raise ChemError(
+            "the baryons per photon must be from 3e-15 to 2e-3, where the search for the "
+            f"temperature can reach it: it is {ratio}"
+        )
     for _ in range(40):
         x = (low + high) / 2
         low, high = (x, high) if middle(_tail(x, ratio)) > 1 else (low, x)
@@ -300,6 +363,7 @@ def helium_share(families, ratio):
 
 def freeze_out_temperature(families):
     """The temperature where the weak rate of the steps in time falls to the expansion rate."""
+    _need_families(families)
     nodes = _nodes()
 
     def margin(node):
@@ -321,6 +385,12 @@ def deuterium_per_neutron(temperature, ratio, protons):
     the deuteron, 2 each for the others) and the energy B that binds it, against the room
     that free ones have.
     """
+    _need_positive(_ENERGY, temperature=temperature)
+    _need_positive(_NONE, baryons_per_photon=ratio)
+    if not 0 <= protons <= 1:
+        raise ChemError(
+            f"the share of baryons that are protons must be from 0 to 1: it is {protons}"
+        )
     t = temperature / _MEV
     room = 4 * pi / (_NUCLEON * t)
     baryons = ratio * 2 * _ZETA3 / pi**2 * t**3
