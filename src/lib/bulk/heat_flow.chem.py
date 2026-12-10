@@ -44,6 +44,12 @@ _water_viscosity = measured("1001(1)e-6 Pa s", _WATER) * _volume
 _water_spread = measured(f"0.5984(1) {_wm}", _WATER) * _volume / _heat
 
 
+def _above_zero(name, value):
+    """Refuse a number that is not above zero, and say which one it was."""
+    if not value > 0 * value:
+        raise ChemError(f"the {name} must be above zero: it is {value}")
+
+
 def _thick(flux, conductivity, thickness, hot, cold):
     """The slab is at least a micrometre thick: in a thinner film heat can fly across unhindered.
 
@@ -54,7 +60,7 @@ def _thick(flux, conductivity, thickness, hot, cold):
     membrane departs from Fourier's law at 1 to 10 um (Johnson et al., Phys. Rev. Lett. 110,
     025901, 2013). At low temperature the free paths are longer still.
     """
-    return thickness >= quantity("1 um")
+    return thickness >= quantity("1 um") and conductivity > 0 * conductivity
 
 
 @law(when=_thick)
@@ -65,16 +71,22 @@ def fourier(flux, conductivity, thickness, hot, cold):
 
 def resistance(thickness, conductivity):
     """How much a layer holds back heat: its thickness over its conductivity, for a unit of area."""
+    _above_zero("thickness", thickness)
+    _above_zero("conductivity", conductivity)
     return thickness / conductivity
 
 
 def layered_flux(layers, hot, cold):
     """The steady heat flow per area through layers in a row, each as (thickness, conductivity)."""
+    _above_zero("hot temperature", hot)
+    _above_zero("cold temperature", cold)
     return (hot - cold) / sum(resistance(d, k) for d, k in layers)
 
 
 def temperatures_between(layers, hot, cold):
     """The temperature at each face of the layers, from the hot side to the cold."""
+    _above_zero("hot temperature", hot)
+    _above_zero("cold temperature", cold)
     flux, faces = layered_flux(layers, hot, cold), [hot]
     for d, k in layers:
         faces.append(faces[-1] - flux * resistance(d, k))
@@ -91,6 +103,9 @@ def steady_layers(flux, layers, faces):
 
 def diffusivity(conductivity, density, heat_capacity):
     """How fast a temperature spreads: conductivity over density times heat per mass and degree."""
+    _above_zero("conductivity", conductivity)
+    _above_zero("density", density)
+    _above_zero("heat capacity", heat_capacity)
     return conductivity / (density * heat_capacity)
 
 
@@ -109,6 +124,8 @@ def heat_equation(temperature, rate, place, time):
 
 def hump(amplitude, length, rate):
     """A smooth hump on a rod with both ends held at 0, fading: a solution of the heat equation."""
+    _above_zero("length", length)
+    _above_zero("diffusivity", rate)
 
     def temperature(x, t):
         fade = _calculus.exponential(-(pi**2) * rate * t / length**2)
@@ -138,8 +155,16 @@ def _let_a_rod_cool(amplitude, length, rate, time):
 
 
 def _watched_briefly(amplitude, length, rate, time):
-    """The rod is watched for at most a quarter of L^2 / D, so that the hump has not faded far."""
-    return 4 * rate * time <= length**2
+    """The rod is watched for at most a quarter of L^2 / D, so that the hump has not faded far.
+
+    The length and the diffusivity are above zero, and the time is not negative.
+    """
+    return (
+        length > 0 * length
+        and rate > 0 * rate
+        and time >= 0 * time
+        and 4 * rate * time <= length**2
+    )
 
 
 @reduction(
