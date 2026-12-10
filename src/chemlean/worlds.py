@@ -14,9 +14,11 @@ from fractions import Fraction
 from types import MappingProxyType
 from typing import Any, overload
 
+from chemlean.amplitudes import Amplitude
 from chemlean.errors import ChemError
 from chemlean.evidence import note
 from chemlean.language import Thing
+from chemlean.turns import Algebraic
 from chemlean.units import Quantity, as_quantity, middle, quantity
 
 _MILLISECOND = quantity("1 ms")
@@ -300,8 +302,19 @@ def _fitting(where: str, value: Any, rate: Any) -> Any:
         if not isinstance(rate, tuple | list) or len(rate) != len(value):
             raise ChemError(f"{where}, which has {len(value)} parts, so its rate needs as many")
         return tuple(_fitting(where, v, r) for v, r in zip(value, rate, strict=True))
+    if isinstance(value, Mapping):
+        if not isinstance(rate, Mapping) or rate.keys() != value.keys():
+            names = ", ".join(map(str, value))
+            raise ChemError(f"{where}, which needs a rate for each of: {names}")
+        return {name: _fitting(where, v, rate[name]) for name, v in value.items()}
     if isinstance(value, float | complex) or isinstance(rate, float | complex):
         raise ChemError(f"{where} with a rounded float; use exact numbers or quantities")
+    if isinstance(value, _COMPLEX) or isinstance(rate, _COMPLEX):
+        now, speed = _as_amplitude(value), _as_amplitude(rate)
+        if now is None or speed is None:
+            raise ChemError(f"{where} by {rate!r}, which is not a number or quantity")
+        _fitting(where, now.re, speed.re)
+        return speed
     number = as_quantity(value)
     if number is None:
         return rate  # Something with arithmetic of its own, such as a grid.
@@ -313,25 +326,56 @@ def _fitting(where: str, value: Any, rate: Any) -> Any:
     return speed
 
 
+_COMPLEX = (Amplitude, Algebraic)
+
+
+def _as_amplitude(value: object) -> Amplitude | None:
+    """Read a number that may be complex, with a bound on its error if it has one."""
+    found = value.rounded() if isinstance(value, Algebraic) else value
+    if isinstance(found, Amplitude):
+        return found
+    real = as_quantity(found)
+    return None if real is None else Amplitude(real, real * 0)
+
+
+def _each(act: Callable[..., Any], first: Any, *others: Any) -> Any:
+    """Do the same to every number of some values that are all built alike."""
+    if isinstance(first, tuple | list):
+        return tuple(_each(act, *parts) for parts in zip(first, *others, strict=True))
+    if isinstance(first, Mapping):
+        return {name: _each(act, v, *(o[name] for o in others)) for name, v in first.items()}
+    return act(first, *others)
+
+
 def _sum(a: Any, b: Any) -> Any:
-    return tuple(map(_sum, a, b)) if isinstance(a, tuple) else a + b
+    return _each(lambda x, y: x + y, a, b)
+
+
+def _middle(x: Quantity) -> Quantity:
+    """The middle of the bounds. They say nothing once something has moved in steps."""
+    found = middle(x)
+    assert isinstance(found, Quantity)
+    return found
 
 
 def _moved(things: Things, rates: Rates, time: Quantity) -> Things:
     """Where things are after changing at these rates for a time."""
 
     def along(value: Any, rate: Any) -> Any:
-        if isinstance(value, tuple | list):
-            return tuple(map(along, value, rate))
         after = value + rate * time
-        return middle(after) if isinstance(after, Quantity) else after
+        if isinstance(after, Amplitude):
+            return Amplitude(_middle(after.re), _middle(after.im))
+        return _middle(after) if isinstance(after, Quantity) else after
 
     return {
         name: Thing(
             one.name,
             {
                 **one.properties,
-                **{key: along(one.properties[key], rate) for key, rate in rates[name].items()},
+                **{
+                    key: _each(along, one.properties[key], rate)
+                    for key, rate in rates[name].items()
+                },
             },
         )
         if name in rates
@@ -355,12 +399,10 @@ def _step(
             raise ChemError("a rule must change the same properties all through a tick")
 
     def weighed(a: Any, b: Any, c: Any, d: Any) -> Any:
-        if isinstance(a, tuple):
-            return tuple(map(weighed, a, b, c, d))
         return (a + (b + c) * 2 + d) * Fraction(1, 6)
 
     mean = {
-        name: {key: weighed(*(stage[name][key] for stage in stages)) for key in rates}
+        name: {key: _each(weighed, *(stage[name][key] for stage in stages)) for key in rates}
         for name, rates in first.items()
     }
     return _moved(things, mean, time), stages
@@ -397,6 +439,11 @@ def _numbers(value: Any) -> Iterable[Any]:
     if isinstance(value, tuple | list):
         for part in value:
             yield from _numbers(part)
+    elif isinstance(value, Mapping):
+        for part in value.values():
+            yield from _numbers(part)
     else:
-        number = as_quantity(value)
-        yield None if number is None else number.value
+        # Both parts of every number, as a real one may become complex on the way.
+        number = _as_amplitude(value)
+        yield None if number is None else number.re.value
+        yield None if number is None else number.im.value
