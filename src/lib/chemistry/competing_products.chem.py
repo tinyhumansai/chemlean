@@ -359,9 +359,11 @@ def product_ratio(observed, gap, temperature):
 
     Approximate: to 10%. Under kinetic control the gap is between the tops of the two barriers, and
     the product with the lower one is the numerator. Under thermodynamic control it is between
-    the free energies of the products. The tolerance is the size of the bounds on the measured
-    ratios below (3% to 8%), and a gap doubled, or a gap of nothing, fails it. The comparison is
-    made from the middle of `observed`, as the bounds of a measured ratio are wide.
+    the free energies of the products. The tolerance is the uncertainty of the least certain
+    measured ratio below: 2 sigma, adding the relative 2 sigma errors of its two rates, is 6% to
+    10% (9.7% at 334 K), so no sharper test would mean anything. A gap doubled, or a gap of
+    nothing, fails it. The comparison is made from the middle of `observed`, as the bounds of a
+    measured ratio are wide.
     """
     expected = ratio_from_gap(gap, temperature)
     return abs(_simulation.middle(observed) - expected) < expected / 10
@@ -546,12 +548,16 @@ def raw_steps_with_those_gaps_make_71_to_29_early_and_15_to_85_late_and_say_how_
     """With a barrier of 70 kJ/mol assumed, the raw run is 71 : 29 at 0 C and 15 : 85 at 40 C.
 
     Only the two gaps are measured (see above). The barrier of 70 kJ/mol and the energies of the
-    adducts (-0.5 and -5 kJ/mol from the cation) are assumed, so the times set by them are not
-    measured: they scale as exp(barrier / RT). What does not depend on that: the ratio of the
-    settling time to the time that the first ratio lasts, which is about 5,000 at 40 C
-    (4 ms and 22 s here).
-    Reading the gaps from the middle of the bounds, a lead for 1,2 of 71 : 29 shows at 0 C
-    within the window, and at 40 C the same window gives 69 : 31, not yet 15 : 85.
+    adducts (-0.5 and -5 kJ/mol from the cation) are assumed, not measured, and so are the times
+    set by them: they scale as exp(barrier / RT). The barrier gap is also taken to be the same at
+    0 C and at 40 C, which assumes that it has no entropy in it. What does not depend on the
+    assumed barrier: the ratio of the settling time to the time that the first ratio lasts,
+    which is about 5,000 at 40 C (4 ms and 22 s here). The run gives back 71 : 29 and 15 : 85
+    by construction, because its gaps were read from those ratios with the same formula. What
+    is tested is that the raw steps and the formula agree at these gaps (to 5% and 2%), and that
+    the two windows exist. Reading the gaps from the middle of the bounds, a lead for 1,2 of
+    71 : 29 shows at 0 C within the window, and at 40 C the same window gives 68 : 32, not yet
+    15 : 85.
     """
     barrier_gap = gap_from_ratio(_simulation.middle(_cold_12 / _cold_14), _ICE)
     energy_gap = gap_from_ratio(_simulation.middle(_warm_14 / _warm_12), _WARM)
@@ -576,7 +582,9 @@ def raw_steps_with_those_gaps_make_71_to_29_early_and_15_to_85_late_and_say_how_
 # primary and secondary sites, as relative rates (each over a reference reaction, with 2 sigma):
 # primary 1.09 +- 0.03, 1.06 +- 0.06, 0.98 +- 0.03 and secondary 1.32 +- 0.04, 1.23 +- 0.05,
 # 1.13 +- 0.05, at 298, 334 and 387 K. The table says these errors are 2 sigma, so the standard
-# uncertainty is half of each (1.090(15) and so on) and the bound, three of those, is 1.5 times it.
+# uncertainty is half of each (1.090(15) and so on), and the bound is three of those.
+# The paper says the rate falls as the temperature rises and that there is no classical barrier, so
+# the gap here is one of free energy between the tops, not an activation energy.
 # The paper's absolute values at 298 K, 6.14e-11 and 7.43e-11 cm^3/molecule/s, give 45% at the
 # primary site, which it gives too. Each is a channel (six primary hydrogens, two secondary). The
 # temperatures are taken as exact. The gap is set from 298 K alone; the other two were not used.
@@ -594,11 +602,13 @@ def chlorine_atoms_pick_the_secondary_site_of_propane_by_half_a_kilojoule_at_thr
 
     Secondary over primary is 1.21 at 298 K, a gap of 0.47 kJ/mol. With that one gap, assumed the
     same at the others, the formula gives 1.19 and 1.16, and the measured ratios are 1.16 and 1.15.
-    A gap of twice that, of nothing, or of the other sign is refused. The measured ratios are 7%
-    to 9% wide, and from 298 K to 387 K the formula changes the ratio by 4.3%, so the three
-    temperatures cannot tell a gap in energy from one that does not move with temperature, and
-    nothing here says whether the entropy of the two sites differs. The bound on each rate is
-    that of its table value; the paper's other rates, of the reference, are common to both.
+    A gap of twice that, of nothing, or of the other sign is refused. The measured ratios are 6%
+    to 10% wide (2 sigma), and from 298 K to 387 K the formula changes the ratio by 4.3%, so the
+    three temperatures cannot tell a gap in energy from one that does not move with temperature,
+    and nothing here says whether the entropy of the two sites differs. The test is not circular
+    (the gap is from 298 K and is held against other temperatures), but it is weak, and the
+    three come from one paper. The bound on each rate is that of its table value; the paper's
+    other rates, of the reference, are common to both.
     """
     ratio = {t: _simulation.middle(s / p) for t, (p, s) in _propane.items()}
     base = quantity("298 K")
