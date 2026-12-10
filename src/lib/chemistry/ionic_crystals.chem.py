@@ -118,8 +118,9 @@ def born_lande(lattice, cation, anion, z_plus, z_minus, madelung, distance, expo
     """The energy of a salt is that of point ions, less what the push at short range gives back.
 
     Approximate: within 6% for the salts tried here. It is about 4% too low for the alkali
-    halides and 4% too high for magnesium oxide. It is for bonds that are mostly ionic. Where the atoms are
-    nearly alike in electronegativity, as in silver chloride, it is much too low.
+    halides and 4% too high for magnesium oxide. It is for bonds that are mostly ionic.
+    Where the atoms are nearly alike in electronegativity, as in silver chloride, it is much
+    too low.
     """
     energy = born_lande_energy(madelung, z_plus, z_minus, distance, exponent)
     return abs(lattice - energy) < energy * exact("0.06")
