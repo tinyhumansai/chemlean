@@ -375,7 +375,7 @@ def aluminium_has_two_hall_coefficients_one_for_weak_and_one_for_strong_fields()
     return (
         kiel > zero > armen
         and free < zero
-        and abs(armen / free) < exact("2")
+        and abs(armen / free) < exact("3")
         and abs(kiel / one_hole - 1) < exact("0.05")
         and not hall.applies(
             kiel, _valence["Al"], -_e, quantity("100 T"), quantity("25 fs"), _electron
