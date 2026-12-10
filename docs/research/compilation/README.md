@@ -266,8 +266,8 @@ flow" ([Autodidax](https://docs.jax.dev/en/latest/autodidax.html)), and TensorFl
 paper notes tracing "fully unrolls Python `for` and `while` loops, potentially creating
 large graphs" ([arXiv:1903.01855](https://arxiv.org/abs/1903.01855)).
 
-That is decisive for Chemlean. `rutherford_scattering.chem.py` has a `fly` function with a
-data-dependent loop. Tracing it would unroll or fail.
+That is decisive: `rutherford_scattering.chem.py` has a `fly` function with a data-dependent
+loop, so tracing it would unroll or fail.
 
 On types: Python cannot check units statically, and this is not a tooling gap that will
 close. pint's maintainers worked through it in [issue
@@ -275,19 +275,14 @@ close. pint's maintainers worked through it in [issue
 a reference to `Quantity[Dimensionality[Length, Length, Length]]` … I don't see a way of
 making it possible to do this generically". astropy's conclusion ([issue
 14134](https://github.com/astropy/astropy/issues/14134)) is that it needs a mypy plugin plus
-variadic typing, and "the scale of the problem … proven too large". F# has units of measure
-in the type system, so they "disappear at runtime: computations are only performed with
-native types and the unit checking does not create any overhead"
+variadic typing, and "the scale of the problem … proven too large". F# puts units in the
+type system, so they "disappear at runtime … the unit checking does not create any overhead"
 ([impunity](https://journals.open.tudelft.nl/joas/article/download/7071/5626?inline=1)) —
-and Chemlean cannot have that while it is Python.
-
-The cost of runtime dimension checking is real and known. pint's own performance page shows
-`q1 - q2` at 8.24 µs against `q1.magnitude - q2.magnitude` at 214 ns — a 38x overhead for
-the wrapper alone ([Optimizing
+not available while the host language is Python. The runtime cost is real: pint's own page
+shows `q1 - q2` at 8.24 µs against `q1.magnitude - q2.magnitude` at 214 ns ([Optimizing
 Performance](https://pint.readthedocs.io/en/develop/advanced/performance.html)). Chemlean's
-dimension is a 7-tuple of small ints compared with `!=`, which is far cheaper than pint's
-registry lookup; the general warning still stands, and the measured profile confirms the
-cost is in the *numbers*, not the dimensions.
+dimension is a 7-tuple of small ints compared with `!=`, far cheaper than pint's registry
+lookup, and the profile confirms the cost is in the *numbers*, not the dimensions.
 
 On hash consing: do not reach for it as a speed measure. Filliâtre and Conchon's own
 benchmark ([DOI 10.1145/1159876.1159880](https://doi.org/10.1145/1159876.1159880)) went
