@@ -160,7 +160,7 @@ def _alternating_levels(cells, hop_inside, hop_between):
     width = t[0] + t[1]
     table = _chain_table(2 * cells, t)
     return [
-        _matrices.eigenvalue(table, i, -7 * width / 4, 5 * width / 4, halvings=30)
+        _matrices.eigenvalue(table, i, -21 * width / 10, 13 * width / 10, halvings=30)
         for i in range(2 * cells)
     ]
 
