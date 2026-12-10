@@ -40,9 +40,12 @@ def _weak(gradient, pull_inside, density, radius):
 def hydrostatic_balance(gradient, pull_inside, density, radius):
     """Pressure falls outward as fast as the mass inside pulls on a layer: dP/dr = -G m rho / r^2.
 
-    Newton's form. Near a neutron star the pressure itself weighs, and the range ends.
+    Approximate: to 3%. Newton's form. General relativity multiplies the right side by about
+    1 + 2 G m / (r c^2), which is 2% at the edge of the range, where the radius is 100 G m / c^2.
+    Closer than that, as at a neutron star, the pressure itself weighs, and the range ends.
     """
-    return agrees(gradient, -pull_inside * density / radius**2)
+    newton = -pull_inside * density / radius**2
+    return abs(gradient - newton) < exact("0.03") * abs(newton)
 
 
 @law
@@ -59,6 +62,7 @@ def central_pressure_floor(central, star_mass, radius):
 # Lane-Emden: theta'' + 2 theta' / xi + theta^n = 0, with theta = 1 and theta' = 0 at the centre.
 
 _GRID = 10**30
+_STEPPER = exact("0.00000001")  # the stepper is within 1e-9 of every exact star: see the theorems
 
 
 def _snap(x):
@@ -172,13 +176,15 @@ def lane_emden(n, xi, theta, slope, curvature):
 
 
 @law
-def virial_theorem(pressure_work, gravitational_energy, within):
+def virial_theorem(pressure_work, gravitational_energy):
     """Three times the pressure times the volume, added up, equals minus the gravitational energy.
 
     A star holds still only if heat pushes outward as hard as gravity pulls in. For a gas of slow
-    particles, twice their motion equals the binding energy. `within` is the error of the two.
+    particles, twice their motion equals the binding energy. Both are in units of G M^2 / R.
+    Approximate: to 1e-8 of that unit, which is how far the stepped stars of this program are
+    from the exact ones (under 1e-9). Exact numbers are held to equality up to that error.
     """
-    return abs(3 * pressure_work + gravitational_energy) < within
+    return abs(3 * pressure_work + gravitational_energy) < _STEPPER
 
 
 def _under_five(n):
@@ -191,7 +197,9 @@ def _shell_by_shell(n):
     return exact(polytrope(n).binding)
 
 
-@reduction(of=_shell_by_shell, when=_under_five, tried=[1, 2, 3, 4], within=exact("0.00001"))
+@reduction(
+    of=_shell_by_shell, when=_under_five, tried=[0, 1, 2, 3, 4], within=exact("0.0000001")
+)
 def binding_energy(n):
     """A polytrope of index n holds 3 / (5 - n) times G M^2 / R of gravitational energy."""
     return exact(3) / (5 - n)
@@ -224,29 +232,41 @@ def eddington_limit(power, pull, temperature, gas):
 
 
 _TORRES = "Torres, Andersen, Gimenez 2010, A&ARv 18, 67, table 2"
+_FACTOR = 2
 
 
 def _star(light, solar_masses):
-    """A star of the table: its power from log L, and its mass, as `measured`."""
-    power = sun.brightness * exp(measured(light, _TORRES) * log(10))
-    return power, exact(solar_masses) * solar_mass
+    """A star of the table: log10 of its power in suns, and its mass, both as `measured`."""
+    return measured(light, _TORRES), measured(solar_masses, _TORRES) * solar_mass
 
 
-def _middle_stars(power, star_mass):
-    """The star has between 0.55 and 12 solar masses."""
-    return exact("0.55") * solar_mass < star_mass < 12 * solar_mass
+def _within_factor(light, star_mass, exponent):
+    """Whether the power in suns is within a factor of 2 of the mass in suns to this power.
+
+    `light` is log10 of the power in suns, so a factor of 2 is log10(2) in it. The bounds of the
+    measured numbers must settle it, as always.
+    """
+    expected = exponent * log(star_mass / solar_mass) / log(10)
+    return abs(light - expected) < log(_FACTOR) / log(10)
+
+
+def _middle_stars(light, star_mass):
+    """The star has between 0.8 and 6 solar masses."""
+    return exact("0.8") * solar_mass < star_mass < 6 * solar_mass
 
 
 @law(when=_middle_stars)
-def mass_luminosity(power, star_mass):
+def mass_luminosity(light, star_mass):
     """A star on the main sequence shines about as its mass to the fourth, in suns.
 
-    Approximate: within a factor of 3 for the stars of one table. The exponent is an
-    observed tendency and drifts from star to star. Beyond about 12 suns it fails.
+    Approximate: within a factor of 2, for 0.8 to 6 solar masses. `light` is log10 of the power
+    in suns. This is an observed tendency, with scatter from age and composition, not a law of
+    the gas. The range is where the table of Torres et al. decides the factor of 2 with its error
+    bounds: YY Gem (0.6 suns) and QX Car (9.25 suns) are 1.8 and 1.4 off at their central values,
+    but their bounds do not show a factor of 2, so they are left out. It fails far above: at 100
+    suns it passes the Eddington limit.
     """
-    ratio = power / sun.brightness
-    tied = (star_mass / solar_mass) ** 4
-    return tied / 3 < ratio < tied * 3
+    return _within_factor(light, star_mass, 4)
 
 
 # A body so dense that gravity bends space: constant density, solved without approximation.
@@ -290,11 +310,14 @@ def _positive(gravity_density, central_ratio):
     of=_follow_pressure,
     when=_positive,
     tried=[
+        (quantity("3.3e7 s^-2"), exact("1/1000")),
         (quantity("3.3e7 s^-2"), exact("1/10")),
         (quantity("3.3e7 s^-2"), exact("1/3")),
         (quantity("1.3e7 s^-2"), exact(2)),
+        (quantity("1.3e7 s^-2"), exact(50)),
+        (quantity("1.3e7 s^-2"), exact(99)),
     ],
-    within=exact("0.0001"),
+    within=exact("0.000001"),
 )
 def radius_for_central_pressure(gravity_density, central_ratio):
     """A star of constant density ends at the radius that its central pressure sets.
@@ -330,8 +353,9 @@ _RILEY = "Riley et al. 2021, ApJL 918 L27"
 _FONSECA = "Fonseca et al. 2021, ApJL 915 L12"
 _KUULKERS = "Kuulkers et al. 2003, A&A 399, 663"
 _core_density = quantity("152.7 g/cm^3")
+# Both are output of a solar model (calculated, not measured), so `quantity` is right.
 _core_pressure = quantity("2.342e16 Pa")  # BP 2001 give 2.342e17 erg/cm^3; 1 erg/cm^3 is 0.1 Pa
-_tiny = exact("0.00001")
+_tiny = exact("0.00001")  # the published tables have 5 or 6 digits
 
 
 @theorem
@@ -339,10 +363,10 @@ def the_stepper_finds_the_exact_edge_of_n_0_and_n_1():
     """The exact stars have surfaces at sqrt(6) for n = 0 and at pi for n = 1 (Lane-Emden)."""
     flat, wave = polytrope(0), polytrope(1)
     return (
-        abs(flat.edge - sqrt(exact(6))).value < _tiny
-        and abs(flat.mass_integral - 2 * sqrt(exact(6))).value < _tiny
-        and abs(wave.edge - pi).value < _tiny
-        and abs(wave.mass_integral - pi).value < _tiny
+        abs(flat.edge - sqrt(exact(6))) < _STEPPER
+        and abs(flat.mass_integral - 2 * sqrt(exact(6))) < _STEPPER
+        and abs(wave.edge - pi) < _STEPPER
+        and abs(wave.mass_integral - pi) < _STEPPER
     )
 
 
@@ -361,7 +385,7 @@ def the_exact_stars_obey_the_equation_and_a_wrong_one_does_not():
 def the_stepper_reaches_the_exact_star_of_n_5():
     """It has no surface. At xi = 3 theta is 1/2 and its slope is -1/8, to 8 digits."""
     theta, slope = follow(5, exact(3))
-    return abs(theta - exact("1/2")) < _tiny and abs(slope + exact("1/8")) < _tiny
+    return abs(theta - exact("1/2")) < _STEPPER and abs(slope + exact("1/8")) < _STEPPER
 
 
 @theorem
@@ -377,12 +401,18 @@ def the_n_3_star_matches_the_published_constants():
 
 @theorem
 def the_pressure_work_equals_the_gravitational_energy_of_a_stepped_star():
-    """The virial theorem on the stepped n = 1 and n = 3 stars, in units of G M^2 / R."""
+    """The virial theorem on the stepped stars, in units of G M^2 / R, and on a uniform star.
+
+    For a uniform star the pressure work is G M^2 / (5 R) by integrating P = (2 pi / 3) G rho^2
+    (R^2 - r^2), and the gravitational energy is -3 G M^2 / (5 R), with no stepping at all.
+    """
     one, three = polytrope(1), polytrope(3)
     return (
-        all(virial_theorem(s.work, -s.binding, _tiny) for s in (one, three, polytrope(exact("0"))))
-        and abs(three.binding - exact("3/2")) < _tiny
-        and not virial_theorem(three.work / 2, -three.binding, _tiny)
+        all(virial_theorem(s.work, -s.binding) for s in (one, three, polytrope(0), polytrope(4)))
+        and virial_theorem(exact("1/5"), exact("-3/5"))
+        and not virial_theorem(exact("1/4"), exact("-3/5"))
+        and abs(three.binding - exact("3/2")) < _STEPPER
+        and not virial_theorem(three.work / 2, -three.binding)
     )
 
 
@@ -402,8 +432,7 @@ def a_uniform_sun_has_three_times_the_floor_and_the_real_one_far_more():
     centre is 500 times above it."""
     uniform = 3 * _gravitational * solar_mass**2 / (8 * pi * sun.radius**4)
     return (
-        agrees(uniform / (_gravitational * solar_mass**2 / (8 * pi * sun.radius**4)), 3)
-        and _core_pressure > 100 * uniform
+        _core_pressure > 100 * uniform
         and central_pressure_floor(uniform, solar_mass, sun.radius)
         and central_pressure_floor(_core_pressure, solar_mass, sun.radius)
         and not central_pressure_floor(quantity("1e13 Pa"), solar_mass, sun.radius)
@@ -530,7 +559,8 @@ def a_neutron_star_of_two_suns_is_no_white_dwarf_but_fits_inside_its_radius():
 
     Its mass, even three standard errors lower, is over the white-dwarf limit, so it is a neutron
     star. PSR J0348+0432 (Antoniadis 2013) is 2.01 +- 0.04. The best fit leaves 2 G M / (R c^2) at
-    0.5, under Buchdahl's 8/9, so constant density works. Both best fits exceed 2 suns.
+    0.5, under Buchdahl's 8/9, so constant density works. The best fits are above 2 suns, but
+    their bounds reach below 2, so the program claims only the white-dwarf limit.
     """
     big = measured("2.08(7)", _FONSECA)
     heavy = measured("2.01(4)", "Antoniadis et al. 2013, Science 340, 1233232")
@@ -540,8 +570,6 @@ def a_neutron_star_of_two_suns_is_no_white_dwarf_but_fits_inside_its_radius():
         big > limit
         and heavy > limit
         and buchdahl_limit(big * sun.pull, radius)
-        and big.value > 2
-        and heavy.value > 2
         and not hydrostatic_balance.applies(0, big * sun.pull, quantity("5e17 kg/m^3"), radius)
     )
 
