@@ -485,7 +485,7 @@ time, unless they kept only a number from it outside the claim.
   obeys it, and several laws are approximations, as their docstrings say.
 - The raw physics behind a reduction is itself a model, such as molecules as hard balls. It may cut
   time or space into steps, and its bounds then do not cover the size of the steps.
-- `simulate` fires the first reaction in the list whose reactants are all there. It has no rates.
+- `simulate` fires the first reaction in the list that can go. It has no rates, temperatures, or equilibria.
 - A world knows no events, such as a collision, other than what its rules do at each tick.
 - `turn` refuses numbers that would need over 256 fractions to write, such as a 1009th of a turn,
   or a 101st plus a 103rd. They would be too slow.
