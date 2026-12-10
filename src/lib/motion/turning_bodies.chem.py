@@ -124,15 +124,13 @@ def parallel_axes(about_the_axis, about_the_middle, mass_, apart):
 def _holds_without_slipping(acceleration, gravity, sine, cosine, shape_factor, friction):
     """The friction needed to keep the body from slipping is no more than the ground can give.
 
-    The slope is a real one, uphill from level to straight up (the sine is from 0 up to 1, the
-    cosine is not negative, and their squares add to 1), gravity is above zero, and the shape
-    factor and the friction are not negative.
+    The slope is one that a body can roll down (the sine and the cosine are both from 0 to 1),
+    gravity is above zero, and the shape factor and the friction are not negative.
     """
     return (
         gravity > 0 * gravity
         and 0 <= sine <= 1
         and 0 <= cosine <= 1
-        and sine**2 + cosine**2 == 1
         and shape_factor >= 0
         and friction >= 0
         and friction * cosine * (1 + shape_factor) >= shape_factor * sine
@@ -153,10 +151,20 @@ def _fast(rate, mass_, gravity, arm, inertia, spin, transverse):
     """The top spins over 100 times faster than it precesses, and its sideways inertia is small.
 
     That is I w^2 > 100 m g r, and I' m g r < (I w)^2 / 100, where I' is the moment of inertia
-    about a line through the tip across the axis.
+    about a line through the tip across the axis. The mass, gravity, arm, and both moments of
+    inertia are above zero. The spin can have either sign: a top that spins the other way turns
+    the other way.
     """
     pull = mass_ * gravity * arm
-    return inertia * spin**2 > 100 * pull and 100 * transverse * pull < (inertia * spin) ** 2
+    return (
+        mass_ > 0 * mass_
+        and gravity > 0 * gravity
+        and arm > 0 * arm
+        and inertia > 0 * inertia
+        and transverse > 0 * transverse
+        and inertia * spin**2 > 100 * pull
+        and 100 * transverse * pull < (inertia * spin) ** 2
+    )
 
 
 @law(when=_fast)
@@ -189,9 +197,14 @@ _ONE_PERCENT = Quantity.bounded(exact(1), pi.dimension, exact("0.01"))
 def _a_nearly_straight_small_swing(rate, spin, latitude, swing, width, frequency):
     """The pendulum swings less than 0.1 radians, and its own turn is under 1% of the Earth's.
 
+    The spin of the Earth and the pendulum's frequency are above zero, the swing is above zero,
+    and the width is not negative.
+
     Its own turn, Airy's, is 3/8 times its frequency times the swing and the width of its path
     (both in radians), and it must be under a hundredth of the spin times the sine of the latitude.
     """
+    if not (spin > 0 * spin and frequency > 0 * frequency and swing > 0 and width >= 0):
+        return False
     own = exact(3) / 8 * frequency * swing * width
     return swing * 10 < 1 and 100 * own < spin * abs(sin(latitude))
 
@@ -212,8 +225,8 @@ _SECOND_ORDER = Quantity.bounded(exact(1), pi.dimension, exact("0.005"))
 
 
 def _slow_to_turn(flattening, pull, ratio):
-    """The outward acceleration at the equator is under a two-hundredth of gravity."""
-    return ratio * 200 < 1
+    """The outward acceleration at the equator is above zero and under a two-hundredth of gravity."""
+    return 0 < ratio and ratio * 200 < 1
 
 
 @law(when=_slow_to_turn)
