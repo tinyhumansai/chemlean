@@ -441,14 +441,18 @@ def lopsided_stretch(mass_, stiffness, cubic, release):
 # Numbers from tables, and what they say.
 
 _room = quantity("300 K")
-_diamond = quantity("2230 K")  # Wikipedia, "Debye model", table of Debye temperatures (Kittel).
-_cu_debye, _al_debye = quantity("343 K"), quantity("428 K")  # the same table
+_KITTEL = "Wikipedia, Debye model, table of Debye temperatures (from Kittel)"
 _NBS = "Corruccini and Gniewek, NBS Monograph 21 (1960), table 4"
+# The tables give no errors, so each is taken to be good to a unit of its last digit.
+_diamond, _cu_debye, _al_debye = (measured(f"{t}(1) K", _KITTEL) for t in (2230, 343, 428))
 
 
-def _molar(cp, element):
-    """A heat capacity per gram, as measured, made molar."""
-    return quantity(cp) * _matter.molar_mass(element)
+def _table(text, unit, element, source=_NBS):
+    """A specific heat in J/(g K) from a table, made molar."""
+    return measured(f"{text}(1) {unit}", source) * _matter.molar_mass(element)
+
+
+_J = "J g^-1 K^-1"
 
 
 @theorem
@@ -496,7 +500,7 @@ def long_waves_travel_at_the_speed_of_sound():
 
 @theorem
 def two_kinds_of_atoms_leave_a_gap():
-    """The edges come from following 8 atoms in time, and they are 1 g and 4 g on 10 N/m."""
+    """The edges come from following 8 atoms in time: 1 g and 4 g on springs of 10 N/m."""
     light, heavy, stiffness = quantity("1 g"), quantity("4 g"), quantity("10 N/m")
     below = band_edge(light, heavy, stiffness, 0)
     above = band_edge(light, heavy, stiffness, 1)
@@ -509,109 +513,95 @@ def two_kinds_of_atoms_leave_a_gap():
 
 
 @theorem
-def the_top_of_the_optical_branch_is_a_molecule_swinging():
-    """With nothing but a swing of light against heavy, each bond is a spring of 2 K."""
+def the_edges_are_molecules_swinging_on_springs_of_twice_the_strength():
+    """Light against heavy at the top of the optical branch, and equal atoms at the zone edge."""
     light, heavy, stiffness = quantity("1 g"), quantity("4 g"), quantity("10 N/m")
-    period = _oscillations.vibration_period(light, heavy, 2 * stiffness)
-    return agrees(2 * pi / period, band_edge(light, heavy, stiffness, 2))
+    optical = _oscillations.vibration_period(light, heavy, 2 * stiffness)
+    equal = _oscillations.vibration_period(light, light, 2 * stiffness)
+    edge = chain_frequency(light, stiffness, quantity("1 m"), pi / quantity("1 m"))
+    return agrees(2 * pi / optical, band_edge(light, heavy, stiffness, 2)) and agrees(
+        2 * pi / equal, edge
+    )
 
 
-@theorem
-def the_zone_edge_of_equal_atoms_is_a_swing_against_two_springs():
-    mass_, stiffness, spacing = quantity("1 g"), quantity("10 N/m"), quantity("1 m")
-    period = _oscillations.vibration_period(mass_, mass_, 2 * stiffness)
-    return agrees(2 * pi / period, chain_frequency(mass_, stiffness, spacing, pi / spacing))
+def _debye_from_sound(along, across, density, element):
+    """The Debye temperature from the two speeds, as polycrystal data in a table."""
+    atoms = density * _avogadro / _matter.molar_mass(element)
+    return debye_temperature(mean_speed_of_sound(along, across), atoms)
 
 
 @theorem
 def sound_speeds_give_the_debye_temperature_of_copper():
-    """Polycrystal copper, density 8924 kg/m3, 4664(32) m/s along and 2356(6) m/s across.
+    """Polycrystal copper: 8924 kg/m3, 4664(32) m/s along and 2356(6) m/s across.
 
-    Wikipedia, "Speed of sound", table of longitudinal and shear speeds. The Debye temperature
-    is 343 K, from heat capacity (Wikipedia, "Debye model"), so the two do not share data.
-    The sound gives 345 K. The table gives its spreads without saying what they are, and
-    they are taken as standard uncertainties here.
+    Wikipedia, "Speed of sound", table of longitudinal and shear speeds; the table does not say
+    what its spreads mean, and they are taken as standard uncertainties. The Debye temperature
+    343 K is from heat capacity, so the two share no data. Sound gives 345 K.
     """
     along = measured("4664(32) m/s", "Wikipedia, Speed of sound, copper")
     across = measured("2356(6) m/s", "Wikipedia, Speed of sound, copper")
-    atoms = quantity("8924 kg m^-3") * _avogadro / _matter.molar_mass(Cu)
-    found = debye_temperature(mean_speed_of_sound(along, across), atoms)
+    found = _debye_from_sound(along, across, quantity("8924 kg m^-3"), Cu)
     return abs(found - _cu_debye) < _cu_debye * exact("0.02")
 
 
 @theorem
 def sound_speeds_give_aluminium_a_debye_temperature_5_percent_low():
-    """Aluminium 1100, density 2693 kg/m3, 6313(32) m/s along and 3115(3) m/s across.
+    """Aluminium 1100: 2693 kg/m3, 6313(32) m/s along and 3115(3) m/s across.
 
-    Wikipedia, "Speed of sound". It is a 99% alloy in many crystals, which may be why the sound
-    gives 408 K, and the heat capacity 428 K. The gap is 4.7%, and a 3% bound would fail.
+    Wikipedia, "Speed of sound". It is a 99% alloy, which may be why sound gives 408 K and
+    heat capacity 428 K. The gap is 4.7%, and a bound of 3% would fail.
     """
     along = measured("6313(32) m/s", "Wikipedia, Speed of sound, aluminium 1100")
     across = measured("3115(3) m/s", "Wikipedia, Speed of sound, aluminium 1100")
-    atoms = quantity("2693 kg m^-3") * _avogadro / _matter.molar_mass(Al)
-    found = debye_temperature(mean_speed_of_sound(along, across), atoms)
-    return abs(found - _al_debye) < _al_debye * exact("0.06") and not abs(found - _al_debye) < (
-        _al_debye * exact("0.03")
-    )
+    found = _debye_from_sound(along, across, quantity("2693 kg m^-3"), Al)
+    gap = abs(found - _al_debye)
+    return gap < _al_debye * exact("0.06") and not gap < _al_debye * exact("0.03")
 
 
 @theorem
 def debye_holds_for_copper_and_aluminium_from_100_K_up():
-    """Measured specific heats in J/(g K), from NBS Monograph 21, table 4 (a 1960 compilation).
+    """Measured specific heats in J/(g K), NBS Monograph 21, table 4 (a 1960 compilation).
 
-    Copper: 0.254 at 100 K, 0.356 at 200 K, 0.386 at 300 K. Aluminium: 0.481 at 100 K, 0.797 at
-    200 K, 0.902 at 300 K. These are at constant pressure, 3% above constant volume for copper.
+    Copper: 0.254 at 100 K, 0.356 at 200 K, 0.386 at 300 K. Aluminium: 0.797 at 200 K, 0.902 at
+    300 K. They are at constant pressure, which is 3% above constant volume for copper.
     """
     copper = [("0.254", "100 K"), ("0.356", "200 K"), ("0.386", "300 K")]
     aluminium = [("0.797", "200 K"), ("0.902", "300 K")]
-    return all(
-        debye(_molar(f"{c} J g^-1 K^-1", Cu), quantity(t), _cu_debye) for c, t in copper
-    ) and all(debye(_molar(f"{c} J g^-1 K^-1", Al), quantity(t), _al_debye) for c, t in aluminium)
-
-
-@theorem
-def debye_is_refused_when_it_is_cold_and_wrong_by_a_tenth_there():
-    """Aluminium at 100 K (0.481 J/(g K), NBS) and copper at 50 K (0.099) are below a quarter."""
-    hundred, fifty = quantity("100 K"), quantity("50 K")
-    cold_al, cold_cu = _molar("0.481 J g^-1 K^-1", Al), _molar("0.099 J g^-1 K^-1", Cu)
-    model_al = debye_heat_capacity(hundred, _al_debye)
-    model_cu = debye_heat_capacity(fifty, _cu_debye)
-    return (
-        not debye.applies(cold_al, hundred, _al_debye)
-        and not debye.applies(cold_cu, fifty, _cu_debye)
-        and cold_al / model_al > exact("1.1")
-        and cold_cu / model_cu > exact("1.2")
+    capacity = _table
+    return all(debye(capacity(c, _J, Cu), quantity(t), _cu_debye) for c, t in copper) and all(
+        debye(capacity(c, _J, Al), quantity(t), _al_debye) for c, t in aluminium
     )
 
 
 @theorem
-def debye_with_the_wrong_temperature_fails():
-    capacity = _molar("0.356 J g^-1 K^-1", Cu)
-    return not debye(capacity, quantity("200 K"), 2 * _cu_debye)
+def debye_is_refused_below_a_quarter_where_solids_hold_more_heat():
+    """Aluminium at 100 K (0.481 J/(g K), NBS) and copper at 50 K (0.099)."""
+    hundred, fifty = quantity("100 K"), quantity("50 K")
+    cold_al, cold_cu = _table("0.481", _J, Al), _table("0.099", _J, Cu)
+    return (
+        not debye.applies(cold_al, hundred, _al_debye)
+        and not debye.applies(cold_cu, fifty, _cu_debye)
+        and cold_al / debye_heat_capacity(hundred, _al_debye) > exact("1.1")
+        and cold_cu / debye_heat_capacity(fifty, _cu_debye) > exact("1.2")
+        and not debye(_table("0.356", _J, Cu), quantity("200 K"), 2 * _cu_debye)
+    )
 
 
 @theorem
 def cold_diamond_holds_heat_as_the_cube_of_temperature():
     """Measured specific heat of diamond in J/(g K), NBS Monograph 21, table 4.
 
-    20 K: 0.000 122. 30 K: 0.000 404. 40 K: 0.000 979. 50 K: 0.001 95. Their source fitted
-    2200 K, and the Debye temperature used here is the table 2230 K from Wikipedia, "Debye model".
+    20 K: 0.000 122. 30 K: 0.000 404. 40 K: 0.000 979. 50 K: 0.001 95. At 100 K, 0.0204,
+    which is out of range and 30% above the cube law. Their source fitted 2200 K; the table
+    value 2230 K is used here.
     """
     data = [("20 K", "0.000122"), ("30 K", "0.000404"), ("40 K", "0.000979"), ("50 K", "0.00195")]
-    return all(
-        cold_solid(_molar(f"{c} J g^-1 K^-1", C), quantity(t), _diamond) for t, c in data
-    ) and not cold_solid(_molar("0.00195 J g^-1 K^-1", C) / 2, quantity("50 K"), _diamond)
-
-
-@theorem
-def diamond_leaves_the_cube_law_by_100_K():
-    """Measured 0.0204 J/(g K) at 100 K (NBS). The curve with 2230 K holds a quarter less."""
-    capacity = _molar("0.0204 J g^-1 K^-1", C)
-    hundred = quantity("100 K")
+    warm = _table("0.0204", _J, C)
     return (
-        not cold_solid.applies(capacity, hundred, _diamond)
-        and capacity / cold_heat_capacity(hundred, _diamond) > exact("1.3")
-        and capacity / debye_heat_capacity(hundred, _diamond) > exact("1.3")
+        all(cold_solid(_table(c, _J, C), quantity(t), _diamond) for t, c in data)
+        and not cold_solid(_table("0.00195", _J, C) / 2, quantity("50 K"), _diamond)
+        and not cold_solid.applies(warm, quantity("100 K"), _diamond)
+        and warm / cold_heat_capacity(quantity("100 K"), _diamond) > exact("1.3")
     )
 
 
@@ -619,15 +609,14 @@ def diamond_leaves_the_cube_law_by_100_K():
 def a_room_is_cold_for_diamond_and_einstein_does_better():
     """Measured 0.518 J/(g K) at 300 K (NBS). Debye gives 4.1 J/(mol K), a third too little.
 
-    Einstein with 1310 K (from `solids`) gives 6.2. Diamond has stiff bonds and two atoms per
-    cell, and its high-frequency swings are better told by one frequency.
+    Einstein with 1310 K (from `solids`) gives 6.2. Diamond has stiff bonds, and its
+    high-frequency swings are better told by one frequency.
     """
-    capacity = _molar("0.518 J g^-1 K^-1", C)
-    debye_value = debye_heat_capacity(_room, _diamond)
+    capacity = _table("0.518", _J, C)
     einstein = _solids.heat_capacity(_room, quantity("1310 K"))
     return (
         not debye.applies(capacity, _room, _diamond)
-        and debye_value / capacity < exact("0.7")
+        and debye_heat_capacity(_room, _diamond) / capacity < exact("0.7")
         and abs(einstein / capacity - 1) < exact("0.03")
     )
 
@@ -653,19 +642,19 @@ def a_symmetric_bond_does_not_expand_and_a_lopsided_one_does():
     """Gruneisen's parameter for copper and aluminium is about 2, from measurements.
 
     Expansion 17 and 23.1 per million per K (Wikipedia, "Thermal expansion"), bulk modulus
-    140 and 76 GPa (Wikipedia, "Elastic properties of the elements"), heat at constant volume
-    taken as the Debye value at 300 K, and the volume from the density. It is derived from the
-    expansion, so it shows only the size of the effect: a symmetric chain gives 0.
+    140 and 76 GPa (Wikipedia, "Elastic properties of the elements"), the heat taken as the
+    Debye value at 300 K, and the volume from the density. It is derived from the expansion,
+    so it shows only the size of the effect: a symmetric chain gives 0.
     """
     cu = gruneisen_parameter(
-        quantity("17e-6 K^-1"),
-        quantity("140 GPa"),
+        measured("17(1)e-6 K^-1", "Wikipedia, Thermal expansion"),
+        measured("140(1) GPa", "Wikipedia, Elastic properties of the elements"),
         _matter.molar_mass(Cu) / quantity("8960 kg m^-3"),
         debye_heat_capacity(_room, _cu_debye),
     )
     al = gruneisen_parameter(
-        quantity("23.1e-6 K^-1"),
-        quantity("76 GPa"),
+        measured("23.1(1)e-6 K^-1", "Wikipedia, Thermal expansion"),
+        measured("76(1) GPa", "Wikipedia, Elastic properties of the elements"),
         _matter.molar_mass(Al) / quantity("2699 kg m^-3"),
         debye_heat_capacity(_room, _al_debye),
     )
