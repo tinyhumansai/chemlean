@@ -403,7 +403,7 @@ def a_swing_is_a_spring_with_the_stiffness_that_the_wavenumber_gives():
 
 @theorem
 def a_bond_made_of_two_sizes_is_close_to_the_turn_of_carbon_monoxide():
-    """moving_nuclei adds the sizes of C and O in a triple bond: 113 pm, which is 0.2% long."""
+    """moving_nuclei adds the sizes of C and O in a triple bond: 113 pm, which is 0.15% long."""
     guess = _nuclei.bond_length(C, O, 3)
     return abs(guess - co_length) < co_length / 100
 

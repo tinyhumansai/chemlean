@@ -282,7 +282,8 @@ def half_reaction(couple):
 
 def standard_potential(couple):
     """The standard potential of a couple against hydrogen."""
-    return quantity(f"{_TABLE[couple][1]} V") if half_reaction(couple) else None
+    half_reaction(couple)
+    return quantity(f"{_TABLE[couple][1]} V")
 
 
 def electrons_taken(couple):

@@ -298,9 +298,11 @@ def iodide_takes_part_in_the_peroxide_breakdown_and_is_not_used():
 
 @theorem
 def a_catalyst_that_is_used_up_is_refused():
-    """With the iodide lost on the way, the two sides no longer hold the same amount of it."""
+    """Iodide lost on the way, or never there, is no catalyst of the reaction."""
     lost = 2 * hydrogen_peroxide + _iodide >> 2 * water + oxygen
-    return not catalyst_keeps_the_balance(_peroxide, lost, _iodide)
+    return not catalyst_keeps_the_balance(_peroxide, lost, _iodide) and not (
+        catalyst_keeps_the_balance(_peroxide, _peroxide, _iodide)
+    )
 
 
 @theorem
@@ -416,12 +418,13 @@ _tim_specificity = middle(_tim_turns_over) / middle(_tim_michaelis)
 
 @theorem
 def two_measured_enzymes_are_perfect_and_the_average_one_is_not():
-    """Measured: carbonic anhydrase II is; so is yeast TIM, but only by its free carbonyl."""
+    """Measured: carbonic anhydrase II is; yeast TIM is, but only by its free carbonyl."""
     tim = _tim_specificity / _reactive_share
     return (
         kinetically_perfect(_ca_specificity, _floor)
         and kinetically_perfect(tim, _floor)
         and not kinetically_perfect(_average_specificity, _floor)
+        and not kinetically_perfect(_tim_specificity, _floor)
         and abs(_tim_specificity / quantity("6.6e6 L/mol/s") - 1) < exact("0.01")
     )
 
