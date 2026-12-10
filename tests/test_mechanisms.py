@@ -33,7 +33,6 @@ from chemlean import (
     mechanism,
     methane,
     molecule,
-    nitrogen,
     propane,
     ring,
     site,
@@ -203,8 +202,8 @@ def test_a_site_can_ask_what_is_around_it() -> None:
 def test_bonds_that_are_not_described_rule_a_place_out() -> None:
     """The two carbons of ethylene are joined, so they are not two separate ones."""
     proton, one, other = site(H, charge=1), site(C), site(C)
-    apart = mechanism((proton, one, other), arrow(one - other, one - proton))
-    assert apart(PROTON, ethylene) == ()
+    apart = mechanism((one, other), arrow(one, one - other))
+    assert apart(ethylene) == ()
     single = mechanism((proton, one - other), arrow(one - other, one - proton))
     assert single(PROTON, ethylene) == ()
 
@@ -262,20 +261,22 @@ def test_electrons_must_be_there_before_they_move() -> None:
     lone = mechanism((carbon, proton), arrow(carbon, carbon - proton))
     with pytest.raises(ChemError, match="no pair of its own"):
         lone(methane, PROTON)
-    single = mechanism((carbon - hydrogen,), arrow(carbon, carbon - hydrogen, electrons=1))
+    single = mechanism(
+        carbon - hydrogen,
+        arrow(carbon, carbon - hydrogen, electrons=1),
+        arrow(hydrogen, carbon - hydrogen, electrons=1),
+    )
     with pytest.raises(ChemError, match="no unpaired electron"):
         single(methane)
 
 
 def test_a_bond_holds_whole_pairs_and_at_most_three() -> None:
     one, other = site(C), site(C)
-    half = mechanism(one - other, arrow(one - other, one, electrons=1))
     with pytest.raises(ChemError, match="leaves 1 electrons in the bond between C and C"):
-        half(propane)
+        mechanism(one - other, arrow(one - other, one, electrons=1))
     near, far = site(N), site(N)
-    crowded = mechanism(near - triple - far, arrow(near, near - far))
     with pytest.raises(ChemError, match="leaves 8 electrons in the bond between N and N"):
-        crowded(nitrogen)
+        mechanism(near - triple - far, arrow(near, near - far))
 
 
 def test_a_carbon_with_five_bonds_is_refused() -> None:

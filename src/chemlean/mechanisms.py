@@ -129,7 +129,7 @@ def site(
 
 
 def _whole(name: str, count: object, negative: bool = False) -> None:
-    """Raise `ChemError` unless this is an `int`, as anything else would match no atom, or spread."""
+    """Raise `ChemError` unless this is an `int`: others match no atom, or make a float charge."""
     if not isinstance(count, int) or isinstance(count, bool) or (count < 0 and not negative):
         least = "" if negative else ", 0 or more"
         raise ChemError(f"the {name} of a site is a whole number{least}, not {count!r}")

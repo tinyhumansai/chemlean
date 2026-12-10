@@ -52,4 +52,9 @@ the yield of a reaction in a laboratory.
   mechanism that needs a double bond between two atoms finds it in only one of them.
 - It cannot yet say from which side something adds to a double bond, or which side the groups of a new
   double bond are on. The products then say nothing about it.
+- Every joined group of sites must be reached by an arrow, and the bonds that are left must be whole pairs.
+  This is checked when the mechanism is written, so a slip is not mistaken for "no reaction".
+- An atom cannot give more electrons than it has. For metals, all those outside the noble gas core count,
+  since which of them bond is not known. So a metal may be let give a pair that it would hold on to.
+- Two lone electrons left on one atom are taken to be apart, as in the ground state of CH2.
 - Bonds shared by three atoms cannot be drawn, so steps through them cannot be either.
