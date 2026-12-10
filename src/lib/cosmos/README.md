@@ -1,6 +1,6 @@
 # cosmos
 
-Gravity and the universe: curved spacetime around a mass, Einstein's equations, expansion, the first minutes, the oldest light, stars, galaxies, gravitational waves, and rotating black holes. It builds on `foundations` (`calculus`, `constants`, `simulation`, `spacetime`), `motion` (`interacting_bodies`, `mechanics`, `orbits`), `nuclei` (`beta_spectrum`, `binding`, `decay`, `isotopes`), `atoms` (`hydrogen`, `periodic_trends`), `quantum` (`quantum_electrodynamics`), `fields` (`photon_scattering`), `particles` (`particles`), and `bulk` (`statistical_mechanics`).
+Gravity and the universe: curved spacetime around a mass, Einstein's equations, expansion, the first minutes, the oldest light, stars, galaxies, gravitational waves, and rotating black holes. It builds on `foundations` (`calculus`, `constants`, `simulation`, `spacetime`), `motion` (`orbits`), `nuclei` (`beta_spectrum`, `binding`, `decay`, `isotopes`), `atoms` (`hydrogen`, `periodic_trends`), `quantum` (`quantum_electrodynamics`), `particles` (`particles`), and `bulk` (`statistical_mechanics`).
 
 | Program | What it claims |
 | --- | --- |

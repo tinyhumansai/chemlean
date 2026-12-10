@@ -250,8 +250,9 @@ and proposes an order for filling the gaps:
 - **The early universe.** Helium comes out 5% too high, as nuclear reactions are not followed one by
   one, and the other light nuclei are missing. So are inflation and the heights of the peaks in the
   oldest light. Atoms are taken to form in balance, which puts the oldest light 18% too early.
-- **Stars and galaxies.** Stars have no layers. How heat gets out of a star, where the elements come from, and what a neutron
-  star is made of are missing. So is the shape of the dark matter around a galaxy.
+- **Stars and galaxies.** Stars have no layers. How heat gets out of a star, where the elements come
+  from, and what a neutron star is made of are missing. So is the shape of the dark matter around a
+  galaxy.
 - **Strong gravity in motion.** Merging black holes need a supercomputer.
 
 ## What nobody knows
