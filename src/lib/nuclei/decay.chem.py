@@ -176,10 +176,10 @@ def a_gram_of_radium_decays_about_37_billion_times_a_second():
 
 @theorem
 def every_recorded_decay_goes_downhill():
-    """All 2533 that can be checked against measured masses, without one exception."""
+    """All 2532 that can be checked against measured masses, without one exception."""
     every = [i for x in _isotopes.elements.values() for i in _isotopes.isotopes_of(x)]
     cases = [(i, way) for i in every for way in i.decays if decay_goes_downhill.applies(i, way)]
-    return len(cases) > 2500 and all(decay_goes_downhill(*case) for case in cases)
+    return len(cases) == 2532 and all(decay_goes_downhill(*case) for case in cases)
 
 
 @theorem
