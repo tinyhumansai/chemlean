@@ -537,3 +537,31 @@ def test_without_helpers_carbon_gives_no_power_at_any_heat() -> None:
     assert star > quantity("0 W")
     with pytest.raises(ChemError, match="a mass and a radius above zero"):
         fusion.whole_star(0 * solar_mass(), use("orbits").sun.radius, *mix, 0)
+
+
+@pytest.mark.parametrize("stiffness", ["220", "260"])
+def test_the_heaviest_neutron_star_moves_by_a_tenth_of_a_sun_with_the_stiffness(
+    stiffness: str,
+) -> None:
+    """The docstring of `neutron_stars` says so, and the library tries only the middle value."""
+    matter = use("nuclear_matter")
+    made = matter.matter(quantity("31.95 MeV"), quantity("52.5 MeV"), quantity(f"{stiffness} MeV"))
+    heaviest = use("neutron_stars").heaviest
+    gap = abs(middle(heaviest(made).mass) - middle(heaviest(matter.usual).mass)) / solar_mass()
+    assert exact("0.05") < gap < exact("0.12")
+
+
+def test_a_neutron_star_grows_heavier_with_a_stiffer_force() -> None:
+    matter, build = use("nuclear_matter"), use("neutron_stars").build
+    masses = [build(made, exact(5)).mass for made in (matter.soft, matter.usual, matter.stiff)]
+    assert masses[0] < masses[1] < masses[2]
+
+
+def test_a_neutron_star_refuses_what_its_matter_cannot_do() -> None:
+    stars, matter = use("neutron_stars"), use("nuclear_matter")
+    with pytest.raises(ChemError, match="must be above zero, not 0"):
+        stars.build(matter.usual, exact(0))
+    with pytest.raises(ChemError, match="at 12 times the density of nuclei sound would outrun"):
+        stars.build(matter.stiff, exact(12))
+    with pytest.raises(ChemError, match="no star of this matter is that heavy"):
+        stars.star_of(matter.soft, 2 * solar_mass())

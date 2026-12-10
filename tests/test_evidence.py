@@ -151,6 +151,15 @@ REST_ON_MEASURED_TABLES = {
         "nothing_thinned_the_light_out",
         "others_found_the_same_temperature",
     ],
+    "src/lib/nuclei/nuclear_matter.chem.py": [
+        "neutrons_alone_never_hold_together",
+        "one_in_twenty_is_a_proton",
+    ],
+    "src/lib/astronomy/neutron_stars.chem.py": [
+        "the_force_more_than_doubles_what_neutrons_can_hold",
+        "a_heavy_pulsar_rules_out_the_softest_matter",
+        "a_pulsar_nearby_has_the_size_that_nuclei_foretell",
+    ],
     "src/lib/astronomy/distances.chem.py": [
         "stars_that_pulse_more_slowly_are_brighter",
         "pulsing_stars_and_eclipses_agree_on_the_next_galaxy",

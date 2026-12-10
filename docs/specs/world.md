@@ -314,7 +314,8 @@ and proposes an order for filling the gaps:
   electrons hardly notice each other, and both are missing. So are the weak attraction between
   molecules in density functionals, coupled clusters with unpaired electrons, and molecules with
   atoms heavier than oxygen. Heavy atoms would also need relativity.
-- **Nuclear forces.** The shell model and the mass formula stand in for them.
+- **Nuclear forces.** The shell model, the mass formula, and a formula for even matter that was fitted
+  to nuclei stand in for them.
 - **Magnets.** Magnets that remember, domains, and neighbours that point in opposite ways are missing.
   Moving charges push each other only by Coulomb's law, as a magnetic force between two of them needs
   a field that carries momentum, and no field is followed in time.
