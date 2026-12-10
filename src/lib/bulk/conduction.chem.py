@@ -222,7 +222,7 @@ def _bumped_by_dice(field, time, mass_, charge_):
         (quantity("30 V/m"), quantity("2 fs"), _electron, -_e),
         (quantity("1 V/m"), quantity("1 ps"), 2 * _electron, _e),
     ],
-    within=exact("0.05"),
+    within=exact("0.02"),
 )
 def dice_drift_speed(field, time, mass_, charge_):
     """The speed that a crowd of electrons drifts along a field, from `drift_speed`."""

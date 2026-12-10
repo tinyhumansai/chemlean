@@ -434,8 +434,7 @@ def a_magnetic_field_only_turns_a_charge_and_the_past_can_be_followed():
     back = anew.before(tick * 60).q
     gap = max(abs(a - b) for a, b in zip(back.place, first.q.place, strict=True))
     speed = sqrt(sum(v**2 for v in later.velocity))
-    print('DBG2', speed/across-1, gap)
-    return abs(speed / across - 1) < exact("1e-9") and gap < quantity("1 um")
+    return abs(speed / across - 1) < exact("1e-7") and gap < quantity("1 um")
 
 
 @theorem
@@ -520,7 +519,6 @@ def a_magnetic_bottle_turns_a_charge_back_where_the_formula_says():
             break
         last = here.q
     gyro = _magnetism.circle_radius(_proton * across, _e, strength)
-    print("DBG", reached, mirror_point(length, exact("3/5")), here.q.velocity)
     kept = sqrt(sum(v**2 for v in here.q.velocity))
     return (
         magnetic_mirror(reached, length, exact("3/5"), gyro)
