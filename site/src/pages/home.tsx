@@ -3,7 +3,7 @@ import repository from "virtual:repository"
 
 import { Code } from "@/components/code"
 import { Install } from "@/components/install"
-import { Discord, GitHub } from "@/components/join"
+import { Discord } from "@/components/join"
 import { DoubleSlit } from "@/components/double-slit"
 import { Hero } from "@/components/hero"
 import { Button } from "@/components/ui/button"
@@ -90,14 +90,6 @@ export default function Home() {
         </p>
         <div className="mt-6">
           <Install />
-        </div>
-        <div className="mt-5 flex flex-wrap gap-3">
-          <Discord className="hero-filled h-11 gap-2.5 px-5 text-base [&_svg:not([class*=size-])]:size-5">
-            Join the Discord
-          </Discord>
-          <GitHub className="h-11 gap-2.5 border-current/40 bg-transparent px-5 text-base text-current hover:border-current hover:bg-transparent [&_svg:not([class*=size-])]:size-5">
-            Star on GitHub
-          </GitHub>
         </div>
       </Hero>
 

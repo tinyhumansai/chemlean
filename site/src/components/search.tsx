@@ -120,7 +120,7 @@ export function Search() {
 
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
-      <Dialog.Trigger className="flex h-9 items-center gap-2 rounded-lg border px-3 text-sm text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">
+      <Dialog.Trigger className="flex h-9 items-center gap-2 rounded-lg border px-3 text-[0.9375rem] text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">
         <SearchIcon className="size-4" />
         <span className="max-sm:sr-only">Search</span>
         <kbd className="hidden font-sans text-xs lg:inline">Ctrl K</kbd>
