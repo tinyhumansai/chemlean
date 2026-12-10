@@ -18,6 +18,10 @@ line the same as the one in the code.
 | `pressure_of_molecules` | `gases` | Let molecules fly, collide, and bounce off the walls, and add up what the walls are given. | 0.02 | The molecules fill less than 1/500 of the box. |
 | `front_radius` | `moving_gas` | Cut the air into shells of 1 m, heat the innermost, and let them push each other. | 0.03 | The pressure behind the front is over 10 times the pressure `outside`, ahead of it. |
 | `flow_between_plates` | `flowing_fluid` | Push still fluid between two plates, cell by cell, until its speed stops growing. | 0.01 | The flow stays smooth: a Reynolds number below 1000, from the mean speed and the gap. |
+| `spread_of_mean` | `errors` | Draw 4000 sets of readings, average each set, and see how far the averages scatter. | 0.05 | Always. |
+| `spread_after` | `errors` | Draw 4000 readings, put each into the formula, and see how far the results scatter. | 0.05 | The slope changes by less than a tenth anywhere within one spread of the value. |
+| `visibility_left` | `decoherence` | Let 4000 waves meet, each with a phase of its own, and compare bright with dark stripes. | 0.05 | The phase trembles by at most 1 radian, beyond which chance swamps what is left. |
+| `spread_of_counts` | `noise` | Let events happen at random times, and count them in 2000 stretches of time. | 0.07 | Always. |
 | `chance_of_quanta` | `statistical_mechanics` | Give 500 particles the same energy, let them trade it at random, and count who has what. | 0.03 | Always. |
 | `halves_at_rest` | `kinetics` | Follow 1000 pairs of molecules that fall apart, while halves that meet join up again. | 0.02 | Always. |
 | `bond_length` | `moving_nuclei` | Solve the electrons for one length after another, until the nuclei are not pushed. | 0.06 | The bond joins C, N, or O to another of them or to H, and is single, double, or triple. |
@@ -29,6 +33,11 @@ line the same as the one in the code.
 | `mass_of_trapped_energy` | `relativity` | Push a box with a pulse of light bouncing in it, and see how hard it resists. | 1e-06 | The box picks up less than a millionth of light speed while light crosses it. |
 | `level_around_nucleus` | `schrodinger` | Find the energy at which a wave around a nucleus fades away instead of growing. | 0.002 | The numbers are whole, with protons from 1 up and n > l >= 0. |
 | `tunnelling_chance` | `wells` | Follow the wave of a particle through the barrier, one thin slice at a time. | 0.0001 | The energy is above zero and below the barrier, which is far below the rest energy. |
+| `shadow_edge` | `black_hole_paths` | Fire light past the hole, closer and closer, until one ray falls in. | 0.0001 | The turn is from 0 up to, but not including, 1, and the way is 1 or -1. |
+| `last_orbit` | `black_hole_paths` | Put bodies on circles, nudge each inwards, and find the smallest circle that holds. | 0.005 | The turn is from 0 up to, but not including, 1, and the way is 1 or -1. |
+| `binding_number` | `star_interiors` | Build the star shell by shell, and add up the pull on each from all that lies inside it. | 0.0001 | The index is from 0 up to, but not including, 5. |
+| `heaviest_white_dwarf` | `compact_stars` | Build a star of cold electrons that move at 0.9998 of the speed of light in its middle. | 0.003 | Always. |
+| `light_white_dwarf_radius` | `compact_stars` | Build cold stars of carbon, shell by shell, until one has this mass, and measure it. | 0.02 | The star weighs less than a tenth of the Sun, so its electrons are slow. |
 | `moment_of_inertia` | `turning_bodies` | Cut the body into many equal pieces and add mass times distance squared for each. | 0.001 | Always. |
 | `string_frequency` | `waves` | Hang `count` equal beads (24 unless said) on a thread, pull them into a wave, let go. | 0.01 | The mode is a whole number from 1 to 3, so each wave spans many of the 24 beads. |
 | `sound_speed` | `waves` | Cut a 1 m tube of gas, closed at both ends, into 16 cells, and let it slosh once. | 0.005 | The heat ratio is above 1, and the molar mass and the temperature are above zero. |
@@ -92,9 +101,9 @@ line the same as the one in the code.
 The raw physics is a model too, and starts from the laws of a deeper program. Hard balls obey
 Newton, and the wave in a well obeys Schrodinger. Most laws on the [map](world.md) have no raw physics behind
 them yet, and are taken as given or checked against another formula. Nothing is simulated for
-particles, nuclei, or the cosmos. Molecules find their lengths, but not yet their angles, and only
-molecules of two atoms swing. The next ones to add are those whose raw physics is already in the
-library.
+particles, nuclei, or the universe as a whole. Molecules find their lengths, but not yet their
+angles, and only molecules of two atoms swing. The next ones to add are those whose raw physics is
+already in the library.
 
 ## Ranges that are checked
 
@@ -129,12 +138,14 @@ library tries every law here both inside its range and outside it.
 | `blast_wave` | `blast_waves` | The pressure behind the front is over 10 times the pressure `outside`, ahead of it. |
 | `currents_balance` | `circuits` | The circuit is at most a tenth as long as the waves its signals would make. |
 | `voltages_balance` | `circuits` | The circuit is at most a tenth as long as the waves its signals would make. |
+| `johnson_nyquist` | `noise` | The highest frequency is so low that h f is below a fiftieth of k T. |
 | `rayleigh` | `photon_scattering` | The particle is at most a tenth of a wavelength across. |
 | `thin_lens` | `optics` | The opening is over 100 wavelengths wide, so light can be drawn as rays. |
 | `momentum_is_conserved` | `mechanics` | Every speed is below a tenth of the speed of light. |
 | `energy_of_motion` | `mechanics` | The speed is below a tenth of the speed of light. |
 | `small_pendulum` | `oscillations` | The pendulum swings less than 0.1 radians, about 6 degrees, to each side. |
 | `kepler_third` | `orbits` | Gravity is weak: the orbit is over 1000 times larger than pull / c^2. |
+| `pressure_holds_the_weight` | `star_interiors` | Gravity is weak: the layer is over 1000 times further out than G M / c^2. |
 | `light_bends` | `curved_spacetime` | Light passes over 1000 times further out than pull / c^2. |
 | `orbits_turn` | `curved_spacetime` | The closest point of the orbit is over 1000 times further out than pull / c^2. |
 | `orbits_shrink` | `gravitational_waves` | The masses move slowly: one orbit takes over 10,000 times G M / c^3. |
@@ -170,13 +181,13 @@ library tries every law here both inside its range and outside it.
 | `magnetic_mirror` | `charges_in_fields` | The circle is under a twentieth of the bottle, and the pitch sine is 3/5 up to below 1. |
 | `long_coil` | `coils` | The coil is at least ten times as long as it is wide. |
 | `curie_law` | `magnetic_materials` | The magnetic energy g mu_B S B is below a tenth of k T. |
-| `curie_weiss` | `magnetic_materials` | The sample is above zero, and at least 3/2 of its Weiss temperature. |
+| `curie_weiss` | `magnetic_materials` | The Weiss temperature is above zero, and the sample is at 3/2 of it or warmer. |
 | `langevin_diamagnetism` | `magnetic_materials` | The atom has no net angular momentum, so only the diamagnetic part is left. |
 | `spontaneous_magnetization` | `lined_up_spins` | Yang's formula needs a temperature below the critical one: sinh(2J/kT) above 1. |
 | `mean_field_magnetization` | `lined_up_spins` | Mean field has a magnetic solution only when zJ is above kT. |
 | `drude` | `conduction` | The field changes less than once in a tenth of a turn per collision: 2 pi f time < 1/10. |
 | `hall` | `conduction` | An electron turns by less than a tenth of a radian between collisions: e B time / mass. |
-| `wiedemann_franz` | `conduction` | The temperature is 273 K to 1 K, as in the table, and k T < E_Fermi / 10. |
+| `wiedemann_franz` | `conduction` | The temperature is within 1 K of 273 K, and k T < E_Fermi / 10. The 30% is the spread of the table that it is tested on, and predicts nothing for metals outside that table. |
 | `quantum_hall` | `conduction` | The filling is a whole number, and the level spacing is over ten times k T. |
 | `balance_of_neutrons_and_protons` | `first_minutes` | The weak reactions are at least 20 times faster than the expansion. |
 | `photons_hold_deuterium_back` | `first_minutes` | The temperature and baryons per photon are above zero, the deuterons are not negative, and the temperature is under a tenth of the rest energy of a nucleon. |

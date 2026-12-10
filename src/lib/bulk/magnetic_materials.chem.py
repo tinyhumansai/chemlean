@@ -203,8 +203,8 @@ def curie_law(chi, density, g, spin, field, temperature):
 
 
 def _above(chi, density, g, spin, temperature, weiss):
-    """The sample is above zero, and at least 3/2 of its Weiss temperature."""
-    return temperature > 0 * temperature and 2 * temperature >= 3 * weiss
+    """The Weiss temperature is above zero, and the sample is at 3/2 of it or warmer."""
+    return weiss > 0 * weiss and 2 * temperature >= 3 * weiss
 
 
 @law(when=_above)
@@ -212,7 +212,10 @@ def curie_weiss(chi, density, g, spin, temperature, weiss):
     """Spins that pull on each other give C / (T - theta) (Weiss), with theta the Weiss point.
 
     Approximate: to 1%, as for Curie's law, where `curie_weiss_susceptibility` was compared with
-    counted spins. Nearer to theta the spins order in patches, which this leaves out. Theta must be
+    counted spins. It is for a weak field, as Curie's law is: the counting has no field at all.
+    Nearer to theta the spins order in patches, which this leaves out. A theta of zero is Curie's
+    law. A theta below zero, for neighbours that point in opposite ways, was not compared with
+    anything, so the range leaves it out. Theta must be
     the Weiss point, found from warm samples. Mean field puts it at the Curie point, and real
     magnets do not: in gadolinium it is 14 K above, which is 25% at 350 K (see the theorems).
     """

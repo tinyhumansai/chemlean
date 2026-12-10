@@ -141,7 +141,8 @@ def hall(coefficient, density, charge_, field, time, mass_):
 
 
 def _degenerate(lorenz, temperature, fermi):
-    """The temperature is 273 K to 1 K, as in the table, and k T < E_Fermi / 10."""
+    """The temperature is within 1 K of 273 K, and k T < E_Fermi / 10. The 30% is the spread of
+    the table that it is tested on, and predicts nothing for metals outside that table."""
     return (
         quantity("272 K") <= temperature <= quantity("274 K")
         and fermi > 0 * fermi
@@ -283,8 +284,8 @@ def _bumped_by_dice(field, time, mass_, charge_):
     charge * field / mass * (time / 1000) of speed. Throwing a die at every step is the same as
     drawing once how many throws pass before the next collision, from a table of their chances,
     so that 800,000 runs, which are 800 million throws, take a quarter of a second. The speed is
-    averaged over all the throws. The dice scatter it by 0.15% (the spread of 20 seeds, of which
-    the worst was 0.30%), and the mean is 0.1% under the formula's, because the throw that ends
+    averaged over all the throws. The dice scatter it by 0.15% (the spread of 20 seeds; the
+    worst of 50 was 0.34%), and the mean is 0.1% under the formula's, because the throw that ends
     a run leaves no time to gain speed.
     The seed comes from the case, so that two cases do not share their luck. The dice are
     `simulation`'s.
@@ -320,8 +321,10 @@ def _electrons_in_a_field(field, time, mass_, charge_):
 def dice_drift_speed(field, time, mass_, charge_):
     """The speed that a crowd of electrons drifts along a field, from `drift_speed`.
 
-    Approximate: the dice agree with it to 0.3% in 20 seeds of the first case, 0.1% of which is
-    the throw that ends a run. The bounds do not cover the dice.
+    Approximate: the dice agree with it to 0.34% in 50 seeds, 0.1% of which is the throw that ends
+    a run. The bounds do not cover the dice. The field, the time, the mass, and the charge only
+    scale both sides alike, so the gap depends on the dice and not on the case. The cases that
+    are tried therefore try other dice, and say nothing special about the edges of the range.
     """
     return drift_speed(field, time, mass_, charge_)
 

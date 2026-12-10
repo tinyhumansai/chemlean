@@ -18,10 +18,14 @@
   molecules, orbits, pendulums, reacting molecules, electron levels, tunnelling, and the lengths and
   swings of bonds, to a few percent when electrons dodge each other
 - exact quantum amplitudes, so that facts such as "never found here" are equalities
+- what moves a result: errors that shrink when repeated and errors that do not, interference that
+  fades, and the noise of heat and of counting
 - qubits, gates, and circuits; mixtures, measurements, and entanglement; and the proofs that no plan
   made in advance explains it
 - worlds that move through time, forwards and back, by rules that add up
 - flat sheets of fluid followed cell by cell, with walls or without, and bodies that they carry
+- stars built shell by shell, white dwarfs and neutron stars up to the mass where they give in, and
+  light and bodies followed to the edge of a black hole, with a picture of one
 - magnetism: currents of any shape, coils, charges steered by fields, weak and strong magnets, and
   why spins line up
 - turning bodies, strings and sound, flowing heat, drops and bubbles, and chaos
@@ -31,7 +35,7 @@
 - solutions, weak attractions, oxidation numbers, catalysts and barriers, salts, metal complexes, and
   the lines of turning molecules
 - every known nuclide and 305 particles made of quarks, from the published tables
-- twelve experiments as programs, starting with the double slit
+- over two dozen famous experiments as programs, starting with the double slit
 - molecules drawn with bonds, charges, isotopes, and handedness, and compared as graphs; SMILES
   read and written, and InChI read
 - molecular shapes and bond energies; states of matter; rates and equilibria
@@ -41,6 +45,8 @@
 - positions of the atoms in a drawn molecule, with exact coordinates
 - phases such as `(aq)` as part of a species, and hydrates
 - simulations over time that use reaction rates
+- the rest of astronomy: planets and tides, how stars burn, galaxies and distances, and the first
+  minutes of the universe
 - more experiments, each named on the map first
 - raw physics for more laws on the map, so that fewer are taken as given
 - what the map lists as still missing, such as density functional theory for still

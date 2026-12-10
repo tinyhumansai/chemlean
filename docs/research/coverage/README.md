@@ -68,7 +68,7 @@ entries. This audit asks what is missing. It did not check again that what is th
 | Solids | Part | `solids`, `bands`, `waves_of_atoms`, `conduction`, `superconductivity` | bands in three dimensions, the fractional Hall effect, transistors, bending and breaking |
 | Soft matter | Missing | - | polymers, liquid crystals, gels, glasses, foams |
 | Plasma | Part | `plasma` | a plasma followed charge by charge, fluids that carry current in motion, the balance of forces in a fusion machine |
-| Stars and galaxies | Part | `stars`, `galaxies`, `expansion` | layers of a star, how heat gets out of it, how stars make elements, the matter inside a neutron star, the shape of the dark matter around a galaxy |
+| Stars and galaxies | Part | `stars`, `star_interiors`, `compact_stars`, `accretion`, `galaxies`, `expansion` | how heat gets out of a star, how stars make elements, the matter inside a neutron star, the shape of the dark matter around a galaxy |
 | The early universe | Part | `first_minutes`, `oldest_light`, and the growth of lumps in `galaxies` | light nuclei other than helium, how atoms formed out of balance, the heights of the peaks in the oldest light, inflation |
 | Complex systems | Part | `chaos` | a pendulum that is driven, the Lorenz system, patterns that form by themselves, networks, oscillators that fall into step |
 
@@ -174,6 +174,15 @@ the map yet. These are the largest gaps that remain and need no decision first.
 | --- | --- |
 | `open_systems` | how coherence is lost |
 | `quantum_information` | teleportation, why states cannot be copied |
+
+### 3. The sky
+
+Since this audit, `inside_stars` was built as `star_interiors` and `compact_stars`, and the limit of
+brightness is in `accretion`.
+
+| Program | What it would say |
+| --- | --- |
+| `tides` | tides, Lagrange points, how close a moon can come |
 
 ## What needs a decision first
 
