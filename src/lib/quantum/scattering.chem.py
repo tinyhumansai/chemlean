@@ -383,7 +383,10 @@ def screened_charge_area(coupling, energy, reduced_mass, angle, screening):
 
 
 def rutherford_area(coupling, energy, angle):
-    """Rutherford's area per solid angle: (C / (4 E))^2 / sin^4(angle / 2)."""
+    """Rutherford's area per solid angle: (C / (4 E))^2 / sin^4(angle / 2).
+
+    This is for two particles that differ. For two identical ones, see `rutherford`.
+    """
     _in("J m", coupling=coupling)
     _in("J", energy=energy)
     _need(energy=energy)
@@ -391,8 +394,16 @@ def rutherford_area(coupling, energy, angle):
     return (coupling / (4 * energy)) ** 2 / sin(angle / 2) ** 4
 
 
-def _far_and_weak(area, coupling, energy, reduced_mass, angle, screening):
-    """The screen is wide, q L above 20, and Born holds: C / (hbar v) is below 1/10."""
+def _far_and_weak(area, coupling, energy, reduced_mass, angle, screening, identical):
+    """The two particles differ, the screen is wide (q L above 20), and Born holds: C / (hbar v) is
+    below 1/10.
+
+    Two identical particles follow Mott's formula instead, which has a second term for the partner
+    that recoils, and a third from the exchange of the two. At 60 degrees, with C / (hbar v) of
+    0.07, it gives 22% less than Rutherford for spin 1/2, and at 120 degrees 7 times as much.
+    """
+    if identical is not False:
+        return False
     if not _above_zero(energy, reduced_mass, screening) or not 0 < middle(angle) <= middle(pi):
         return False
     k = sqrt(2 * reduced_mass * energy) / _hbar
@@ -401,10 +412,12 @@ def _far_and_weak(area, coupling, energy, reduced_mass, angle, screening):
 
 
 @law(when=_far_and_weak)
-def rutherford(area, coupling, energy, reduced_mass, angle, screening):
+def rutherford(area, coupling, energy, reduced_mass, angle, screening, identical):
     """A screened charge, seen from well inside its screen, scatters as Rutherford says (to 1%).
 
-    The screen costs a factor (1 + 1 / (q L)^2)^-2, which is 0.5% at the edge q L = 20.
+    The screen costs a factor (1 + 1 / (q L)^2)^-2, which is 0.5% at the edge q L = 20. The two
+    particles must differ, so `identical` must be False: the case of two identical ones is not
+    covered, and is refused.
     """
     return abs(area / rutherford_area(coupling, energy, angle) - 1) < exact("1/100")
 
@@ -563,40 +576,47 @@ def born_follows_a_shallow_well_and_fails_a_deep_one():
     )
 
 
-def _proton_pair():
-    charge = _proton.charge * _constants.elementary_charge
+def _positron_and_proton():
+    """A positron and a proton, which differ, at 10 keV of relative energy."""
+    positron, charge = _particles.positron, _proton.charge * _constants.elementary_charge
     coupling = _electrostatics.potential_energy(charge, charge, _nm) * _nm
-    return charge, coupling, quantity("2.5 MeV"), _proton.mass / 2
+    reduced = positron.mass * _proton.mass / (positron.mass + _proton.mass)
+    return charge, coupling, quantity("10 keV"), reduced
 
 
 @theorem
-def a_screened_proton_pair_scatters_as_rutherford_well_inside_its_screen():
-    """Two protons at 2.5 MeV, with a screen 100 wavelengths wide: 1 / sin^4 to 1%, and 9 to 1."""
-    _, coupling, energy, reduced = _proton_pair()
+def a_screened_charge_scatters_as_rutherford_well_inside_its_screen():
+    """A positron and a proton at 10 keV, with a screen 100 wavelengths wide: 1 / sin^4 to 1%, 9 to 1.
+
+    The two differ. Two protons would not do, since for identical particles the area is not this one.
+    """
+    _, coupling, energy, reduced = _positron_and_proton()
     k = sqrt(2 * reduced * energy) / _hbar
 
     def case(angle, screen):
         area = screened_charge_area(coupling, energy, reduced, angle, screen)
-        return area, coupling, energy, reduced, angle, screen
+        return area, coupling, energy, reduced, angle, screen, False
 
     sixty, hundred_twenty, close = (
         case(pi / 3, 100 / k),
         case(2 * pi / 3, 100 / k),
         case(pi / 3, 1 / k),
     )
+    identical = (*sixty[:-1], True)
     return (
         rutherford(*sixty)
         and rutherford(*hundred_twenty)
         and abs(sixty[0] / hundred_twenty[0] - 9) < exact("0.01")
         and not rutherford.applies(*close)
         and abs(close[0] / rutherford_area(coupling, energy, pi / 3) - 1) > exact("1/10")
+        and not rutherford.applies(*identical)
     )
 
 
 @theorem
 def rutherford_head_on_is_a_sixteenth_of_the_closest_approach_squared():
     """At 180 degrees the area is (d / 4)^2, where d = C / E is how near the charges come."""
-    charge, coupling, energy, _ = _proton_pair()
+    charge, coupling, energy, _ = _positron_and_proton()
     closest = _electrostatics.closest_approach(charge, charge, energy)
     return agrees(rutherford_area(coupling, energy, pi), (closest / 4) ** 2)
 
@@ -702,7 +722,7 @@ def a_size_that_is_not_above_zero_is_outside_every_range():
         and square_well_tan_shift.applies(quantity("1e-2 nm^-1"), quantity("1e-1 nm^-1"), _nm)
         and not low_energy_area.applies(0 * _nm**2, -k / 100, _nm, _nm)
         and not born_shift.applies(0, k, -k / 4, _nm)
-        and not rutherford.applies(0, coupling, energy, mass, angle, _nm)
-        and not rutherford.applies(0, coupling, -energy, mass, angle, _nm)
-        and not rutherford.applies(0, coupling, energy, mass, 0 * angle, _nm)
+        and not rutherford.applies(0, coupling, energy, mass, angle, _nm, False)
+        and not rutherford.applies(0, coupling, -energy, mass, angle, _nm, False)
+        and not rutherford.applies(0, coupling, energy, mass, 0 * angle, _nm, False)
     )

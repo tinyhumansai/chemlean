@@ -350,13 +350,13 @@ def helium_share(families, ratio):
     """The share of baryons in helium-4 once deuterium can survive, as 2 n / (n + p).
 
     Neutrons follow `neutron_share` down to the bottleneck temperature, and each pairs with a
-    proton. Approximate: 5% above the helium that is seen (0.258 against 0.245). The weak rates
-    and the clock are not the cause: an independent integral of the same Born-level rates, with
-    blocking, and of the same expansion gives a neutron share within 1% and a time within 0.3%.
-    The cause is the rule for the bottleneck. A deuteron survives a photon bath once fewer than
+    proton. Approximate: 5% above the helium that is seen (0.258 against 0.245). Whether the weak
+    rates and the clock are at fault is not tested here: no independent integral of them is in the
+    library, so only the rule for the bottleneck is examined. A deuteron survives a photon bath once fewer than
     one photon per baryon can split it, but then deuterium is only 0.2% of the neutrons (Saha
     balance), and neutrons are captured over the next minute as it builds up. At 75 keV the share
-    would be 0.2455, and at 70 keV 0.2353. Steigman (arXiv:0712.1100) has element building start
+    would be 0.2455, and at 70 keV 0.2353. The 75 keV was chosen after seeing that the share was
+    too high, as a try that fits: it is not a prediction, and no reason for it is given here. Steigman (arXiv:0712.1100) has element building start
     only once it is cooler than about 80 keV. The rule is not tuned to that: it is the one in the
     review.
     Corrections to the weak rates, from radiation, the recoil of nucleons, and neutrinos that are
@@ -587,7 +587,9 @@ def the_steps_in_time_give_5_percent_more_helium_than_is_seen():
 
     The 5% is the size of the gap between the found share and the middle of the measured one (the
     bound of 3 standard errors is 3.7%, and the bound of the measured baryons per photon is not
-    carried through the search for the bottleneck). Only that size is meant by `over`.
+    carried through the search for the bottleneck). Only that size is meant by `over`. The window
+    of 3% to 7% was set around the program's own result (5.1%) after it was known, to notice if
+    the steps change; it is not an outside figure.
     The steps in time give 0.25795 with 60 steps, 0.25805 with 120, and 0.25807 with 240.
     """
     found = helium_share(3, baryons_per_photon)
@@ -599,7 +601,9 @@ def the_steps_in_time_give_5_percent_more_helium_than_is_seen():
 def the_helium_share_depends_on_how_long_deuterium_takes_to_build_up():
     """At 82 keV deuterium is 0.2% of the neutrons. By 75 and 70 keV, helium is 0.2455 and 0.2353.
 
-    The first agrees with the measured 0.245 +- 0.003 and the second is below its bounds.
+    The first agrees with the measured 0.245 +- 0.003 and the second is below its bounds. The
+    75 keV was picked after seeing that the helium of the search was too high, to find what would
+    fit: it is a try, not a prediction, and nothing here says why deuterium would start there.
     """
     ratio, seen = baryons_per_photon, observed_helium
     opens = bottleneck_temperature(ratio)
@@ -652,10 +656,16 @@ def this_epoch_is_far_outside_the_range_of_the_expansion_of_today():
 
 @theorem
 def the_two_formulas_fail_outside_their_ranges():
-    """Electron pairs half gone, at 0.3 MeV, change the rate by 38%, and the weak rate by 40%."""
+    """Electron pairs half gone, at 0.3 MeV, change the rate by 38%, and the weak rate by 40%.
+
+    The rate of expansion is also refused just under 1.533 MeV (1.51 MeV) and under 100 eV.
+    """
     t = quantity("0.3 MeV")
     return (
-        not radiation_rate.applies(t, 3)
+        radiation_rate.applies(quantity("1.534 MeV"), 3)
+        and not radiation_rate.applies(quantity("1.51 MeV"), 3)
+        and not radiation_rate.applies(quantity("50 eV"), 3)
+        and not radiation_rate.applies(t, 3)
         and radiation_rate.gap(t, 3) > exact("0.3")
         and not weak_rate.applies(t)
         and weak_rate.gap(t) > exact("0.3")
