@@ -17,10 +17,13 @@ One file per area. Tests are deterministic and offline.
 | `test_language.py` | The vocabulary of the language: elements, units, theorems, laws. |
 | `test_library.py` | `use`, and that the whole library of laws in `src/lib/` checks. |
 | `test_molecules.py` | Common molecules that need no definition. |
+| `test_moving_results.py` | What the programs on errors and lost interference refuse. |
 | `test_notation.py` | Reading SMILES and InChI, and writing SMILES. |
 | `test_quantum.py` | What the quantum programs refuse, rather than answer wrongly. |
+| `test_qubits.py` | What the programs on qubits and mixed states refuse, and drawing from them. |
 | `test_reductions.py` | Formulas that stand in for raw physics, and how they are held against it. |
 | `test_things.py` | Things that exist, and drawing outcomes at random. |
+| `test_turns.py` | Exact amplitudes, against bounded arithmetic and the rules of algebra. |
 | `test_units.py` | Exact quantities with units. |
 | `test_world.py` | The map in `docs/specs/world.md` and the library must tell the same story. |
 
@@ -31,7 +34,7 @@ From the repository root:
 ```sh
 uv run pytest --cov=chemlean                                   # everything, with coverage
 uv run pytest tests/test_graphs.py                             # one file
-uv run pytest tests/test_graphs.py::test_name_of_the_test      # one test
+uv run pytest tests/test_graphs.py::test_the_order_of_atoms_never_matters  # one test
 ```
 
 ## Rules

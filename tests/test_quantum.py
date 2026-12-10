@@ -2,7 +2,7 @@
 
 import pytest
 
-from chemlean import ChemError, agrees, amplitude, exact, pi, quantity, sqrt, use
+from chemlean import ChemError, agrees, amplitude, exact, pi, quantity, sqrt, turn, use
 
 HALF = exact("1/2")
 NM = quantity("1 nm")
@@ -64,6 +64,13 @@ def test_a_complex_state_overlaps_itself_with_a_positive_size() -> None:
     assert use("perturbation").overlap(state, state) == 6
 
 
+def test_an_exact_complex_state_overlaps_itself_with_a_positive_size() -> None:
+    p = use("perturbation")
+    state = {0: turn(exact("1/4")), 1: turn(0)}
+    assert p.overlap(state, state) == 2
+    assert p.mean_energy(state, 0) == 1
+
+
 def test_the_tables_of_a_search_must_be_symmetric() -> None:
     variation, one = use("variation"), [[exact(1), exact(0)], [exact(0), exact(1)]]
     with pytest.raises(ChemError, match="must be symmetric"):
@@ -99,3 +106,38 @@ def test_the_current_of_two_junctions_falls_as_a_cosine() -> None:
     step = metals.flux_quantum
     assert agrees(metals.two_junction_current(step / 4), 1 / sqrt(2))
     assert agrees(metals.two_junction_current(step * 0), 1)
+
+
+def test_a_level_is_found_even_if_the_search_lands_right_on_it() -> None:
+    """Halving -1 to 1 starts at 0, which is a level here, and an entry that hides one."""
+    m = use("matrices")
+    for matrix, levels in (
+        (m.diagonal(exact("-1/2"), 0, HALF), (-HALF, 0, HALF)),
+        (m.Matrix([[0, HALF], [HALF, 0]]), (-HALF, HALF)),
+    ):
+        for k, level in enumerate(levels):
+            found = m.eigenvalue(matrix, k, exact(-1), exact(1))
+            assert abs(found - level) < exact("1e-6")
+
+
+@pytest.mark.parametrize("number", [263, 10**18 + 9, 2 * (10**9 + 7) * (10**9 + 9)])
+def test_an_exact_root_of_a_large_prime_is_refused_at_once(number: int) -> None:
+    with pytest.raises(ChemError, match=r"has a prime over 257 in it, .* use sqrt"):
+        use("matrices").root(number)
+
+
+def test_an_exact_root_is_found_however_large_the_square_in_it() -> None:
+    root = use("matrices").root
+    assert root(257) ** 2 == 257
+    assert root(2 * (10**9 + 7) ** 2) == (10**9 + 7) * root(2)
+
+
+def test_states_whose_amplitudes_have_units_overlap() -> None:
+    """The amplitude of a particle in a place is one over the root of a length."""
+    state = {
+        "left": amplitude(quantity("0 m"), quantity("3 m")),
+        "right": amplitude(quantity("4 m")),
+    }
+    superposition = use("superposition")
+    assert superposition.overlap(state, state) == quantity("25 m^2")
+    assert superposition.overlap(state, {"elsewhere": turn(0)}).probability == 0

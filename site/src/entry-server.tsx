@@ -14,6 +14,7 @@ type Art = "molecules" | "cloud" | "orbit"
 const ART: Record<string, Art> = {
   particles: "cloud",
   quantum: "cloud",
+  information: "cloud",
   nuclei: "cloud",
   atoms: "cloud",
   motion: "orbit",
