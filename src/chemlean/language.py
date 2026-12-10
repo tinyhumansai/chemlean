@@ -1,8 +1,8 @@
 """The vocabulary of the language: what a `*.chem.py` program is written with.
 
-Anywhere a species, mixture, or reaction is expected, its notation works too, so
-`mass("H2O")` and `mass(species("H2O"))` are the same. Quantities are exact integers
-and fractions, never floating point.
+Chemistry is built from variables. `H * 2 + O` joins atoms, `molecule(H * 2 + O)` makes a
+substance of them, and substances combine into mixtures and reactions with `+` and `>>`.
+Where a substance is expected, joined atoms will do, so `mass(H * 2 + O)` works.
 """
 
 from bisect import bisect_right
@@ -13,45 +13,65 @@ from itertools import accumulate
 from random import Random
 from typing import Any, TypeVar, overload
 
-from chemlean.chemistry import Mixture, Reaction, Species, differences
+from chemlean.chemistry import Mixture, Reaction, Species, Structure, differences
 from chemlean.errors import ChemError, TheoremError
-from chemlean.notation import parse_mixture, parse_reaction, parse_species
 from chemlean.solver import solve
 from chemlean.units import Quantity, agrees, as_quantity
 
-
-def species(value: str | Species) -> Species:
-    """Read a molecule, atom, ion, or electron, such as `species("SO4^2-")`."""
-    return parse_species(value) if isinstance(value, str) else value
+Matter = Structure | Species | Mixture
+"""Anything made of atoms. Joined atoms count as one neutral molecule."""
 
 
-def mixture(value: str | Species | Mixture) -> Mixture:
-    """Read amounts of species, such as `mixture("5 CH4 + 6 O2")`."""
-    if isinstance(value, str):
-        return parse_mixture(value)
-    return Mixture({value: 1}) if isinstance(value, Species) else value
+def _not_text(value: object, example: str) -> ChemError:
+    return ChemError(f"cannot use {value!r} here; build it from variables, such as {example}")
 
 
-def _any_reaction(value: str | Reaction) -> Reaction:
-    return parse_reaction(value) if isinstance(value, str) else value
+def molecule(atoms: Structure) -> Species:
+    """Make a neutral substance from joined atoms, such as `molecule(H * 2 + O)`."""
+    if not isinstance(atoms, Structure):
+        raise _not_text(atoms, "molecule(H * 2 + O)")
+    return Species(atoms)
 
 
-def reaction(value: str | Reaction) -> Reaction:
+def ion(atoms: Structure, charge: int) -> Species:
+    """Make a charged substance from joined atoms, such as `ion(S + O * 4, -2)`."""
+    if not isinstance(atoms, Structure) or not isinstance(charge, int):
+        raise _not_text((atoms, charge), "ion(S + O * 4, -2)")
+    if charge == 0:
+        raise ChemError(f"an ion has a charge; use molecule(...) for neutral {atoms}")
+    return Species(atoms, charge)
+
+
+def _species(value: Structure | Species) -> Species:
+    return value if isinstance(value, Species) else molecule(value)
+
+
+def _mixture(value: Matter) -> Mixture:
+    return value if isinstance(value, Mixture) else Mixture({_species(value): 1})
+
+
+def _reaction(value: Reaction) -> Reaction:
+    if not isinstance(value, Reaction):
+        raise _not_text(value, "2 * hydrogen + oxygen >> 2 * water")
+    return value
+
+
+def reaction(value: Reaction) -> Reaction:
     """State a reaction, raising `ChemError` unless it conserves every element and charge."""
-    result = _any_reaction(value)
+    result = _reaction(value)
     if problems := result.imbalances:
         raise ChemError("\n  ".join([f"not balanced: {result}", *problems]))
     return result
 
 
-def balanced(value: str | Reaction) -> bool:
+def balanced(value: Reaction) -> bool:
     """Whether a reaction conserves every element and the charge."""
-    return not _any_reaction(value).imbalances
+    return not _reaction(value).imbalances
 
 
-def balance(value: str | Reaction) -> Reaction:
+def balance(value: Reaction) -> Reaction:
     """Find the smallest coefficients that balance a reaction, ignoring any it has."""
-    return solve(_any_reaction(value))
+    return solve(_reaction(value))
 
 
 def exact(text: str | int) -> Fraction:
@@ -64,37 +84,34 @@ def exact(text: str | int) -> Fraction:
         raise ChemError(f"'{text}' is not a number") from error
 
 
-def mass(value: str | Species | Mixture) -> Fraction:
+def mass(value: Matter) -> Fraction:
     """Molar mass in g/mol, or the mass of a mixture in grams if its amounts are moles."""
-    return mixture(value).mass
+    return _mixture(value).mass
 
 
-def charge(value: str | Species | Mixture) -> int:
+def charge(value: Matter) -> int:
     """Net charge."""
-    return mixture(value).charge
+    return _mixture(value).charge
 
 
-def count(element: str, value: str | Species | Mixture) -> int:
-    """Count the atoms of an element, such as `count("O", "H2SO4")`."""
-    atom = parse_species(element)
-    if atom.charge or list(atom.atoms.values()) != [1]:
-        raise ChemError(f"'{element}' is not an element")
-    return mixture(value).atoms[next(iter(atom.atoms))]
+def count(element: Structure, value: Matter) -> int:
+    """Count the atoms of an element, such as `count(O, water)`."""
+    if not isinstance(element, Structure) or list(element.atoms.values()) != [1]:
+        raise ChemError(f"cannot count '{element}': name one element, such as count(O, water)")
+    return _mixture(value).atoms[next(iter(element.atoms))]
 
 
-def amount(of: str | Species, within: str | Species | Mixture) -> int:
+def amount(of: Structure | Species, within: Matter) -> int:
     """How much of a species a mixture holds."""
-    return mixture(within).amounts.get(species(of), 0)
+    return _mixture(within).amounts.get(_species(of), 0)
 
 
-def conserved(before: str | Species | Mixture, after: str | Species | Mixture) -> bool:
+def conserved(before: Matter, after: Matter) -> bool:
     """Whether two mixtures have the same atoms and the same charge."""
-    return not differences(mixture(before), mixture(after))
+    return not differences(_mixture(before), _mixture(after))
 
 
-def simulate(
-    reactions: Iterable[str | Reaction], start: str | Species | Mixture, steps: int
-) -> Mixture:
+def simulate(reactions: Iterable[Reaction], start: Matter, steps: int) -> Mixture:
     """Fire balanced reactions up to `steps` times, always the first one that can fire.
 
     This is stoichiometry only: there are no rates, temperatures, or equilibria. It
@@ -103,7 +120,7 @@ def simulate(
     if steps < 0:
         raise ChemError("the number of steps cannot be negative")
     checked = [reaction(r) for r in reactions]
-    current = mixture(start)
+    current = _mixture(start)
     for _ in range(steps):
         fired = (r.fire(current) for r in checked)
         after = next((result for result in fired if result is not None), None)
@@ -113,9 +130,9 @@ def simulate(
     return current
 
 
-def describe(value: str | Species | Mixture) -> str:
+def describe(value: Matter) -> str:
     """Summarize the atoms, charge, and mass of a species or mixture."""
-    subject = mixture(value)
+    subject = _mixture(value)
     atoms = ", ".join(f"{element}: {n}" for element, n in subject.atoms.items())
     try:
         # Standard weights have at most four decimal places, so this loses nothing.
@@ -140,7 +157,7 @@ def theorem(claim: Callable[[], bool]) -> Theorem:
 
         @theorem
         def water_is_neutral():
-            return charge("H2O") == 0
+            return charge(H * 2 + O) == 0
     """
     name = claim.__name__
     result = claim()

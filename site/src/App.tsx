@@ -11,12 +11,13 @@ const CHECK = "uvx --from git+https://github.com/tinyhumansai/chemlean chemlean"
 
 const FIRST_PROGRAM = `from chemlean import *
 
-burn = reaction("CH4 + 2 O2 -> CO2 + 2 H2O")
+hydrogen = molecule(H * 2)
+oxygen = molecule(O * 2)
+water = molecule(H * 2 + O)
 
+burn = reaction(2 * hydrogen + oxygen >> 2 * water)
 
-@theorem
-def water_mass():
-    return mass("H2O") == exact("18.015")
+assert mass(water) == exact("18.015")
 `
 
 const PROMPT = `Write a Chemlean program for the science I describe.
@@ -112,7 +113,7 @@ export default function App() {
               <Code>{`${CHECK} water.chem.py`}</Code>
             </div>
             <div className="my-5">
-              <Code>water.chem.py: ok (1 theorems)</Code>
+              <Code>water.chem.py: ok (1 assertions, 0 theorems)</Code>
             </div>
             <p>
               The check fails if a reaction does not balance or a theorem is

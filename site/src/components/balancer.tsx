@@ -93,7 +93,7 @@ function Stepper({
 
 export function Balancer() {
   const [coefficients, setCoefficients] = useState(UNBALANCED)
-  const { reaction, tally, problems, balanced } = inspect(coefficients)
+  const { code, reaction, tally, problems, balanced } = inspect(coefficients)
 
   return (
     <header
@@ -199,7 +199,7 @@ export function Balancer() {
             <div className="rounded-lg bg-white p-4 font-mono text-sm leading-relaxed text-foreground sm:p-5">
               <p className="break-words">
                 burn = reaction(
-                <span className="text-violet">"{reaction}"</span>)
+                <span className="text-violet">{code}</span>)
               </p>
               {/* Tall enough for three problems, so the page never jumps. */}
               <p
@@ -212,7 +212,7 @@ export function Balancer() {
                 {balanced
                   ? "burn.chem.py: ok (0 theorems)"
                   : [
-                      `burn.chem.py:3: error: not balanced: ${reaction}`,
+                      `burn.chem.py:8: error: not balanced: ${reaction}`,
                       ...problems,
                     ].join("\n")}
               </p>

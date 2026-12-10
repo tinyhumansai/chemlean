@@ -2,36 +2,28 @@
 
 from chemlean import *
 
-methane = species("CH4")
-water = species("H2O")
+# Adding atoms builds one molecule.
+methane = molecule(C + H * 4)
+oxygen = molecule(O * 2)
+carbon_dioxide = molecule(C + O * 2)
+water = molecule(H * 2 + O)
 
-# A reaction is rejected unless it conserves every element and the charge.
-burn = reaction("CH4 + 2 O2 -> CO2 + 2 H2O")
+# Adding molecules makes a mixture, and `>>` turns one mixture into another. A reaction is
+# rejected unless it conserves every element and the charge.
+burn = reaction(methane + 2 * oxygen >> carbon_dioxide + 2 * water)
 
-
-@theorem
-def water_mass():
-    return mass(water) == exact("18.015")
-
-
-@theorem
-def mass_is_conserved():
-    return mass(burn.reactants) == mass(burn.products)
-
-
-@theorem
-def needs_coefficients():
-    return not balanced("CH4 + O2 -> CO2 + H2O")
-
+assert mass(water) == exact("18.015")
+assert mass(burn.reactants) == mass(burn.products)
+assert not balanced(methane + oxygen >> carbon_dioxide + water)
 
 # Simulate up to 100 firings. The oxygen runs out after three.
-vessel = 5 * methane + mixture("6 O2")
+vessel = 5 * methane + 6 * oxygen
 after = simulate([burn], vessel, steps=100)
 
 
 @theorem
 def two_methane_left():
-    return amount(methane, after) == 2 and amount("O2", after) == 0
+    return amount(methane, after) == 2 and amount(oxygen, after) == 0
 
 
 @theorem
@@ -39,5 +31,7 @@ def nothing_lost():
     return conserved(vessel, after)
 
 
+propane = molecule(C * 3 + H * 8)
+
 print(describe(water))
-print(balance("C3H8 + O2 -> CO2 + H2O"))
+print(balance(propane + oxygen >> carbon_dioxide + water))

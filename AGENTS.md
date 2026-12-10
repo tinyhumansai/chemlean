@@ -6,24 +6,27 @@ this repository. `CLAUDE.md` is a symlink to it.
 Chemlean is a simple, agent-friendly programming language to understand our world,
 specialized for chemistry, physics, and quantum mechanics. It is embedded in Python, and
 programs are `*.chem.py` files. Read
-[`docs/specs/language.md`](docs/specs/language.md) before changing what they can say.
+[`docs/specs/language.md`](docs/specs/language.md) before changing what they can say, and
+[`docs/specs/world.md`](docs/specs/world.md) before changing what the library covers.
 
 ## Project Structure
 
 ```text
 src/chemlean/
 ├── __init__.py     # everything `from chemlean import *` gives a program
-├── language.py     # that vocabulary: species, reaction, theorem, mass, ...
-├── notation.py     # reads strings such as "2 H2 + O2 -> 2 H2O"
-├── chemistry.py    # Species, Mixture, Reaction, and what they conserve
+├── language.py     # that vocabulary: molecule, reaction, theorem, mass, ...
+├── chemistry.py    # Structure, Species, Mixture, Reaction, and what they conserve
+├── atoms.py        # one variable for each element: H, He, Li, ...
 ├── solver.py       # finds balancing coefficients
 ├── elements.py     # the periodic table
 ├── checker.py      # runs a program and collects its problems
-├── units.py        # exact quantities with units
+├── units.py        # quantities with units, and bounds on their error
+├── amplitudes.py   # complex quantum amplitudes
+├── functions.py    # roots, exponentials, logarithms, and waves
 ├── library.py      # `use`: one program building on another
 ├── cli.py          # the `chemlean` command
 └── errors.py       # ChemError and TheoremError
-lib/                # the laws of nature, written in the language
+lib/                # the laws of nature, written in the language, one folder per layer
 tests/              # one file per area
 examples/           # complete programs, checked in CI
 docs/specs/, docs/adr/
@@ -55,15 +58,19 @@ Never skip, ignore, or delete a failing test to make a command pass.
 
 ## Rules Specific To This Project
 
-- **Stay exact.** Use `int` and `Fraction`. A float may only appear when printing.
+- **Stay exact, or bound the error.** Use `int`, `Fraction`, and `Quantity`. An inexact
+  `Quantity` carries a guaranteed bound, and code that makes one must explain why the bound
+  holds. A float may only appear when printing.
 - **Do not trust the solver.** `solve` checks its answer with `Reaction.imbalances`
   before returning it. Keep that check.
 - **Reject, do not guess.** Unreadable or unknown input raises `ChemError` with a
   message that says what to change.
 - **Laws belong in `lib/`,** not in `src/`. Each has a docstring that says what it claims
   and, if it is an approximation, when it holds. Each program proves a theorem or two
-  against known values, says where measured numbers come from, and is listed in
-  `docs/specs/language.md`.
+  against known values, and says where measured numbers come from.
+- **Map first.** A library program has a row in `docs/specs/world.md` before it is written.
+  Update its status in the change that writes it. Experiments wait until every program they
+  need is `defined`.
 - **No runtime dependencies.** Adding one is a design decision that needs an ADR.
 - A new word in the language goes in `language.py`, `__init__.py`, and
   `docs/specs/language.md` in the same change, with tests.

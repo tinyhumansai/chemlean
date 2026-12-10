@@ -6,18 +6,23 @@ conservation = use("conservation")
 matter = use("matter")
 thermodynamics = use("thermodynamics")
 
-burn = reaction("CH4 + 2 O2 -> CO2 + 2 H2O")
+methane = molecule(C + H * 4)
+oxygen = molecule(O * 2)
+carbon_dioxide = molecule(C + O * 2)
+water = molecule(H * 2 + O)
+
+burn = reaction(methane + 2 * oxygen >> carbon_dioxide + 2 * water)
 formation = {
-    "CH4": quantity("-74.8 kJ/mol"),
-    "O2": quantity("0 kJ/mol"),
-    "CO2": quantity("-393.5 kJ/mol"),
-    "H2O": quantity("-285.8 kJ/mol"),
+    methane: quantity("-74.8 kJ/mol"),
+    oxygen: quantity("0 kJ/mol"),
+    carbon_dioxide: quantity("-393.5 kJ/mol"),
+    water: quantity("-285.8 kJ/mol"),
 }
 
 # 150 kg of water, heated by 25 K. Water takes 4.184 J to heat 1 g by 1 K.
 heat_needed = quantity("150 kg") * quantity("4.184 J/g/K") * quantity("25 K")
 methane_moles = heat_needed / -thermodynamics.reaction_enthalpy(burn, formation)
-methane_mass = methane_moles * matter.molar_mass("CH4")
+methane_mass = methane_moles * matter.molar_mass(methane)
 
 
 @theorem
