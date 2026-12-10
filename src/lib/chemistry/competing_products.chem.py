@@ -103,8 +103,7 @@ def _let_both_run(barrier_b, barrier_c, energy_b, energy_c, temperature, time, h
     the amount of B over the amount of C after `time`.
     """
     forward_b, forward_c, back_b, back_c = (
-        _count(k * time)
-        for k in _fast_ones(barrier_b, barrier_c, energy_b, energy_c, temperature)
+        _count(k * time) for k in _fast_ones(barrier_b, barrier_c, energy_b, energy_c, temperature)
     )
     steps = halves * (int(4 * max(forward_b, forward_c, back_b, back_c)) + 1)
     flows = [
@@ -227,7 +226,9 @@ def _swap_rates(first_barrier, second_barrier, difference, swap_barrier, tempera
     )
 
 
-def _let_two_forms_swap(first_barrier, second_barrier, difference, swap_barrier, share, temperature):
+def _let_two_forms_swap(
+    first_barrier, second_barrier, difference, swap_barrier, share, temperature
+):
     """Follow forms F and G that swap, and each turn to its own product, until all has reacted.
 
     G lies `difference` above F. F climbs `first_barrier` to make P, and G climbs
@@ -278,7 +279,9 @@ def _swap_fast(first_barrier, second_barrier, difference, swap_barrier, share, t
     within=exact("0.05"),
     when=_swap_fast,
 )
-def curtin_hammett_ratio(first_barrier, second_barrier, difference, swap_barrier, share, temperature):
+def curtin_hammett_ratio(
+    first_barrier, second_barrier, difference, swap_barrier, share, temperature
+):
     """The ratio of Q to P is exp(-gap / RT), the gap between the tops of the two reactions.
 
     The tops are measured from one zero: the top for P is `first_barrier` above F, and the top for
@@ -399,7 +402,9 @@ _proton, _bromide = ion(H, 1), ion(Br, -1)
 _butadiene = molecule(C(H * 2) - double - C(H) - C(H) - double - C(H * 2))
 _METHYL = C(H * 3)
 _hydrogen, _first, _second = site(H, charge=1), site(C), site(C)
-_protonate = mechanism((_hydrogen, _first - double - _second), arrow(_first - _second, _first - _hydrogen))
+_protonate = mechanism(
+    (_hydrogen, _first - double - _second), arrow(_first - _second, _first - _hydrogen)
+)
 _bromine, _charged, _middle, _far = site(Br, charge=-1), site(C, charge=1), site(C), site(C)
 _add_to_charge = mechanism((_bromine, _charged), arrow(_bromine, _bromine - _charged))
 _add_to_far_end = mechanism(
@@ -485,7 +490,7 @@ def raw_steps_with_those_gaps_make_71_to_29_early_and_15_to_85_late_and_say_how_
     Only the two gaps are measured (see above). The barrier of 70 kJ/mol and the energies of the
     adducts (-0.5 and -5 kJ/mol from the cation) are assumed, so the times set by them are not
     measured: they scale as exp(barrier / RT). What does not depend on that: the ratio of the
-    settling time to the time that the first ratio lasts, which is over 500 at 40 C.
+    settling time to the time that the first ratio lasts, which is about 5,000 at 40 C (4 ms and 22 s here).
     Reading the gaps from the middle of the bounds, a lead for 1,2 of 71 : 29 shows at 0 C
     within the window, and at 40 C the same window gives 69 : 31, not yet 15 : 85.
     """
@@ -503,7 +508,7 @@ def raw_steps_with_those_gaps_make_71_to_29_early_and_15_to_85_late_and_say_how_
         and abs(first - exact(71) / 29) < exact("0.05") * first
         and abs(last - exact(15) / 85) < exact("0.02") * last
         and exact("2.1") < ratio_from_gap(barrier_gap, _WARM) < exact("2.3")
-        and settles_after(*warm) > 500 * kinetic_lasts(*warm)
+        and settles_after(*warm) > 4000 * kinetic_lasts(*warm)
     )
 
 
@@ -524,12 +529,12 @@ _propane = {
 
 @theorem
 def a_chlorine_atom_picks_the_secondary_site_of_propane_by_half_a_kilojoule_at_any_of_three_temperatures():
-    """The gap from 298 K gives the ratio at 334 K and 387 K to 3% and 1%, and not if wrong.
+    """The gap from 298 K gives the ratio at 334 K and 387 K to 2% and 0.5%, and not if wrong.
 
     Secondary over primary is 1.21 at 298 K, a gap of 0.47 kJ/mol. With that one gap, assumed the
     same at the others, the formula gives 1.19 and 1.16, and the measured ratios are 1.16 and 1.15.
     A gap of twice that, of nothing, or of the other sign is refused. The measured ratios are 7%
-    to 9% wide, and from 298 K to 387 K the formula changes the ratio by 4.6%, so the three
+    to 9% wide, and from 298 K to 387 K the formula changes the ratio by 4.3%, so the three
     temperatures cannot tell a gap in energy from one that does not move with temperature, and
     nothing here says whether the entropy of the two sites differs. The bound on each rate is
     that of its table value; the paper's other rates, of the reference, are common to both.
@@ -552,7 +557,7 @@ def an_energy_error_of_six_kilojoules_is_a_factor_of_ten_and_hides_the_butadiene
     """At 298 K the ratio moves 10-fold for each 5.7 kJ/mol, so computed energies rarely decide.
 
     A gap of 1 kcal/mol (4.184 kJ/mol, one kilocalorie as chemists define it) in the energy of
-    either barrier moves a ratio by 5.5, far more than the 2.4 that hydrogen bromide gives
+    either barrier moves a ratio by 5.4, far more than the 2.4 that hydrogen bromide gives
     between its two adducts at 0 C (a gap of 2.0 kJ/mol): an error that size cannot even say which
     adduct is first. Each 1 kJ/mol of error is a factor of 1.5. And a ratio is refused for a
     temperature that is not above zero, so a confused unit does not give a plausible one.
@@ -565,7 +570,7 @@ def an_energy_error_of_six_kilojoules_is_a_factor_of_ten_and_hides_the_butadiene
     except ChemError:
         refused = True
     return (
-        exact("5.4") < ratio_from_gap(kcal, _ROOM) < exact("5.6")
+        exact("5.40") < ratio_from_gap(kcal, _ROOM) < exact("5.42")
         and ratio_from_gap(kcal, _ICE) > ratio_from_gap(cold, _ICE)
         and abs(gap_from_ratio(exact(10), _ROOM) - quantity("5.7 kJ/mol")) < quantity("0.02 kJ/mol")
         and refused
