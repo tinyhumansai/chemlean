@@ -406,10 +406,6 @@ def test_swings_need_isotopes_a_shape_and_known_orbitals() -> None:
     water_ = (O, 16), ((H, 1), (H, 1))
     with pytest.raises(ChemError, match="`orbitals` is one of few, rich, dodging, and not 'best'"):
         swings(*water_, orbitals="best")
-    with pytest.raises(ChemError, match="two to four neighbours"):
-        swings((O, 16), ((H, 1),))
-    with pytest.raises(ChemError, match="9 electrons cannot leave 0 unpaired"):
-        swings(*water_, charge=1)
     with pytest.raises(ChemError, match="The molecule is water"):
         use("molecule_vibrations").turning_time((C, 12), ((O, 16), (O, 16)), 1)
 

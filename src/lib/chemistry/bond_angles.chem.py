@@ -154,8 +154,8 @@ def _rested(centre, neighbours, charge, start):
             level = energy(now)
         except ChemError as problem:
             raise ChemError(
-                f"on the way to rest, {problem}. Here the nuclei choose the places, so give a `start` "
-                "nearer its shape"
+                f"on the way to rest, {problem}. Here the nuclei choose the places, so "
+                "give a `start` nearer its shape"
             ) from problem
         for i, kind in enumerate(kinds):
             # One side is enough now. The stiffness at the start corrects for most of the rest, and

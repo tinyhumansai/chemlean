@@ -122,8 +122,9 @@ def _inner(motions, places):
 def _swings_only(motions, places):
     """The same at rest, where the swings must stand well clear of flying and turning.
 
-    Turning costs a little here, as the place of rest is not found exactly. In seven molecules tried
-    it was at most 0.2% of the slowest swing. Above 5% the two could be mixed up, so that is refused.
+    Turning costs a little here, as the place of rest is not found exactly. In seven
+    molecules tried it was at most 0.2% of the slowest swing. Above 5% the two could be mixed up, so
+    that is refused.
     """
     kept = _inner(motions, places)
     costs = sorted(abs(cost) for cost, _ in motions)
@@ -325,9 +326,9 @@ def turning_time(centre, neighbours, turns):
     two. A moment is compared and not a place, because a place passes through zero, and a share of
     nothing means nothing: the first try compared places, and failed there.
 
-    Approximate: a wide swing is slower, by about 2% for a pull of 0.3 and 6% for 0.6. Most of the gap
-    seen here, 0.6%, is the step in time of the nuclei that are followed: it is 2.8% with steps of 1
-    femtosecond, and 0.06% with a quarter of one.
+    Approximate: a wide swing is slower, by about 2% for a pull of 0.3 and 6% for 0.6. Most of
+    the gap seen here, 0.6%, is the step in time of the nuclei that are followed: it is 2.8% with
+    steps of 1 femtosecond, and 0.06% with a quarter of one.
     """
     kinds, masses = _split(centre, neighbours)
     places, table = _at_rest(*kinds)
