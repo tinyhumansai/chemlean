@@ -352,7 +352,7 @@ class _Run:
         # These grow with the bits too. Otherwise more bits would not help in the end.
         self.thin, self.guard = thin or max(64, 2 * bits // 5), bits // 4
         # Orders to work out past the last one that counts, and those of the linear part (`_tune`).
-        self.later, self.few = 0, self.thin // 4 + 4
+        self.later, self.few = 6, self.thin // 4 + 4
         if like is None:
             pairs = ((bodies[i].place, bodies[j].place) for i, j in _PAIRS)
             spread = (abs(b - a) for x, y in pairs for a, b in zip(x, y, strict=True))
