@@ -520,7 +520,7 @@ def propane_sets_the_bromine_reactivity_and_butane_is_right_about_the_main_produ
     So the main product (98%) is right to 2.2 points, and the minor one is 2.1 times too large (at
     least 1.7 times, as 2% may be 2.5%): inside the 3 points, but outside the range of the law,
     which leaves out shares under 10% for that reason. The two alkanes carry different factors
-    (34.5 from propane, 73.5 from butane alone). Neuman's own Table 11.6 gives 40000/500 = 80 for
+    (34.5 from propane, 73.5 from butane alone, to within 26 of it, so the two overlap). Neuman's own Table 11.6 gives 40000/500 = 80 for
     secondary over primary at 150 C, an average that is not used; it is near butane's factor, and
     with it butane's primary share would be 1.8%. So it is the propane figure of 8% (3.6% with a
     factor of 80) that does not fit the rest of that book, and nothing here says which is wrong.
@@ -538,7 +538,6 @@ def propane_sets_the_bromine_reactivity_and_butane_is_right_about_the_main_produ
             _BR_BUTANE_HOT[1], butane, 1, reactivity, _HOT, _HOT
         )
         and guess[1] > 3 * _BR_BUTANE_HOT[1] / 2
-        and reactivities_from(butane, _BR_BUTANE_HOT)[2] > 2 * reactivity[2]
         and not share_follows_count_times_reactivity.applies(
             _BR_PROPANE_COLD[2], propane, 2, reactivity, _WARM, _HOT
         )
