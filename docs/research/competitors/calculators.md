@@ -37,10 +37,11 @@ PySCF measures
 
 **Chemlean now raises an error too.** Until December 2026 only `coupled_clusters` did. `Molecule` in
 [`molecular_orbitals`](../../../src/lib/chemistry/molecular_orbitals.chem.py) ran 60 rounds and answered.
-For carbon monoxide with its atoms 5 bohr apart, the search flips between two clouds for good, and the answer was about
-8 hartree too high. Now it stops with an error after 200 rounds, and so do the searches in `many_electrons` and
-`electron_correlation`. One molecule of the library had not settled either: OH, with its bond stretched by a third,
-needs 95 rounds. Its energy was off by a millionth of a hartree, which changes none of the claims.
+For carbon monoxide with its atoms 5 bohr apart, the search flipped between two clouds for good, and the answer was about
+8 hartree too high. Now a search that has not settled after 200 rounds is an error, and so it is in `many_electrons` and
+`electron_correlation`. The search itself is better too. It takes the steps of Cancès and Le Bris while it is far from
+settled, and those of Pulay, which PySCF and Psi4 use, close to the end. That carbon monoxide settles in 17 rounds, in
+the lowest state that PySCF finds. OH with its bond stretched by a third went from 95 rounds to 20.
 
 An error does not catch everything. Two nitrogen atoms 8 bohr apart settle at −106.36 hartree, and two single atoms at
 −107.44. Electrons that are forced into pairs cannot describe a torn bond. With six electrons left alone, the same two

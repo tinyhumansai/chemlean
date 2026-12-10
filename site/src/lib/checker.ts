@@ -5,10 +5,10 @@ import { useSyncExternalStore } from "react"
 export type Outcome = {
   problems: { line: number; message: string }[]
   claims: {
-    kind: "assert" | "law" | "reduction" | "theorem"
+    kind: "assert" | "law" | "question" | "reduction" | "theorem"
     name: string
     about: string
-    rests: ("measured" | "agreement" | "reduction" | "steps")[]
+    rests: ("measured" | "agreement" | "reduction" | "steps" | "sorry")[]
   }[]
   output: string
 }

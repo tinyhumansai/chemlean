@@ -34,6 +34,9 @@ src/chemlean/
 ├── turns.py        # exact amplitudes, made of turns around a circle
 ├── functions.py    # roots, exponentials, logarithms, and waves
 ├── reductions.py   # formulas that stand in for raw physics, once compared with it
+├── claims.py       # what a search may guess: comparisons that cannot run code
+├── questions.py    # cases that judge each guess, once they give the known answers
+├── records.py      # keeps every guess and its fate in a file, and judges it again
 ├── worlds.py       # things with state, rules for how it changes, and a clock
 ├── library.py      # `use`: one program building on another
 ├── cli.py          # the `chemlean` command
@@ -57,7 +60,7 @@ uv run ruff format --check .
 uv run ruff check .
 uv run mypy
 uv run pytest --cov=chemlean
-uv run chemlean src/lib examples/*.chem.py examples/experiments
+uv run chemlean --no-sorry src/lib examples/*.chem.py examples/experiments
 ```
 
 The site is a Vite app. It imports `docs/`, `examples/`, and `src/lib/` directly, so edit those
@@ -115,6 +118,8 @@ Do not hack things up, here or in the library. No hot fixes and no shortcuts.
 - **A range is never optional.** Give a law its range with `@law(when=...)` if it can be
   computed. List it in `docs/specs/ranges.md` in the words of its docstring, and show the library
   a case on each side of it. Never add a way to switch a range off or turn it into a warning.
+- **Nothing unfinished in the library.** `sorry` marks a missing step while work is under way. CI refuses it in
+  `src/lib/` and `examples/`. Never replace one with a few cases if it stands for every case.
 - **Examples start from `@main`.** Each program in `examples/` has one, named for what it does,
   prints nothing outside it, and shows what it prints in a `# Prints:` comment just above
   `@main`, which a test keeps true. Library programs do not need one.

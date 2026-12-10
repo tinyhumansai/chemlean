@@ -18,10 +18,12 @@ program and fails if that comment is out of date.
 | [`carbon_monoxide_and_steam.chem.py`](carbon_monoxide_and_steam.chem.py) | A reaction that average bonds get wrong, worked out from electrons. Takes about two minutes. |
 | [`combustion.chem.py`](combustion.chem.py) | Burning methane. Check this with `uv run chemlean examples/combustion.chem.py`. |
 | [`benzene.chem.py`](benzene.chem.py) | How much stronger benzene is than its bonds, from its nuclei and electrons. Takes about a minute. |
+| [`bond_strengths.chem.py`](bond_strengths.chem.py) | How strongly four small molecules hold together, found in four ways and measured. Takes about a minute. |
 | [`common_molecules.chem.py`](common_molecules.chem.py) | Unit tests for common molecules, one claim per line. |
 | [`heating_water.chem.py`](heating_water.chem.py) | Building on the library: how much methane does it take to heat a bath? |
 | [`proton_thief.chem.py`](proton_thief.chem.py) | Predicting which molecule takes a proton from which, from their electrons alone. Takes about half a minute. |
 | [`redox.chem.py`](redox.chem.py) | Ions, half-reactions, and isomers. |
+| [`searching_graphs.chem.py`](searching_graphs.chem.py) | A small search for laws about flat carbon molecules, which keeps each guess and what broke it in a [record](searching_graphs.jsonl). |
 | [`shortcuts.chem.py`](shortcuts.chem.py) | Why formulas are worth having: they give what nature does without following every step. |
 | [`strange_mixtures.chem.py`](strange_mixtures.chem.py) | Mixing things nobody told Chemlean about: what it predicts from bond energies, and where it is wrong. Change its last lines to try your own. |
 | [`world_in_time.chem.py`](world_in_time.chem.py) | Sand sinks through whirling water, followed through time and back to the start. |

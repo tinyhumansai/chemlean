@@ -18,7 +18,7 @@ Commands actually run, with their outcome:
 - [ ] `uv run ruff check .`
 - [ ] `uv run mypy`
 - [ ] `uv run pytest --cov=chemlean`
-- [ ] `uv run chemlean src/lib examples/*.chem.py examples/experiments`
+- [ ] `uv run chemlean --no-sorry src/lib examples/*.chem.py examples/experiments`
 
 ## Tests
 

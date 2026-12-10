@@ -289,6 +289,70 @@ def a_ball_at_a_third_of_the_speed_of_light():
 
 Try `100 km/s`, which is slow enough. For the fast ball, use `relativity`, the deeper theory.
 
+## Search, and keep every guess
+
+To look for something nobody told you, let a program guess. Guesses are cheap, so what counts is a
+strict judge and a list of everything that was tried:
+
+```python
+from chemlean import *
+
+
+@question(holds=["hydrogen <= 4 * carbon"], fails=["hydrogen >= 2 * carbon"])
+def hydrocarbons():
+    """How many hydrogen atoms can carbon atoms hold?"""
+    known = {"methane": methane, "ethane": ethane, "ethylene": ethylene, "benzene": benzene}
+    return {name: {"carbon": count(C, m), "hydrogen": count(H, m)} for name, m in known.items()}
+
+
+tried = record(hydrocarbons, "hydrocarbons.jsonl")
+
+
+@main
+def guess():
+    for a in range(1, 5):
+        for b in range(3):
+            tried.try_claim(f"hydrogen <= {a} * carbon + {b}")
+    print(tried)
+    print(tried["hydrogen <= 2 * carbon + 1"])
+    print(tried["hydrogen <= 2 * carbon + 2"])
+```
+
+A question lists cases. One case that breaks a guess is enough to reject it, and is kept as the
+reason. What is left was true four times, which is no proof. Add `propane` to the cases, and see
+whether the last guess survives.
+
+The guesses and their fates are in `hydrocarbons.jsonl`, which the program writes beside itself. They are
+judged again each time the file is read, so a false fate in it is found.
+[Records of a search](specs/records.md) has the details, and
+[an example](../examples/searching_graphs.chem.py) searches for laws about flat molecules.
+
+## Leave a step open
+
+Some claims are too hard for one sitting. Write the plan first, and let `sorry` stand in for what is missing.
+Calling a theorem inside another one uses it as a step:
+
+```python
+from chemlean import *
+
+known = [methane, ethane, propane, butane, isobutane, ethylene, acetylene, benzene]
+
+
+@theorem
+def carbon_holds_few_hydrogens():
+    """A molecule of n carbons holds at most 2 n + 2 hydrogens."""
+    seen = all(count(H, m) <= 2 * count(C, m) + 2 for m in known)
+    return seen and sorry("one more carbon makes room for at most two more hydrogens")
+
+
+@theorem
+def ten_carbons_hold_at_most_22():
+    return carbon_holds_few_hydrogens() and 2 * 10 + 2 == 22
+```
+
+The checker says `not finished` instead of `ok`, and that both theorems rest on sorry. `chemlean --sorries`
+lists each missing step and what waits for it. [Unfinished proofs](specs/sorry.md) has the rest.
+
 ## Where next
 
 - Read [the language reference](specs/language.md). It is one page.

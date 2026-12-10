@@ -3,10 +3,14 @@
 import argparse
 import sys
 from collections.abc import Sequence
+from contextlib import nullcontext
 from pathlib import Path
 
 from chemlean.checker import SUFFIX, Result, run
+from chemlean.evidence import Sorry
 from chemlean.library import check_once, forget
+from chemlean.questions import REJECTED
+from chemlean.records import Record, frozen, take_written
 from chemlean.reductions import Reduction
 from chemlean.units import printed
 
@@ -25,8 +29,26 @@ def main(arguments: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--reductions", action="store_true", help="say how each formula compares with raw physics"
     )
+    parser.add_argument(
+        "--records", action="store_true", help="say which claims of a search were not rejected"
+    )
+    parser.add_argument(
+        "--frozen", action="store_true", help="fail if a search would change its record"
+    )
+    parser.add_argument(
+        "--sorries", action="store_true", help="say which steps of proofs are still missing"
+    )
+    parser.add_argument(
+        "--no-sorry", action="store_true", help="fail if a step of a proof is missing"
+    )
     options = parser.parse_args(arguments)
+    with frozen() if options.frozen else nullcontext():
+        return _check(options)
+
+
+def _check(options: argparse.Namespace) -> int:
     forget()
+    take_written()
     failed = False
     for path in options.paths:
         files = sorted(path.rglob(f"*{SUFFIX}")) if path.is_dir() else [path]
@@ -38,22 +60,62 @@ def main(arguments: Sequence[str] | None = None) -> int:
             problems = result.problems or run(result)
             for problem in problems:
                 print(f"{file}:{problem.line}: error: {problem.message}", file=sys.stderr)
-            if not problems:
+            refused = result.unproved if options.no_sorry and not problems else []
+            for gap in refused:
+                message = f"{gap.claim} is not finished, still to show: {gap.why}"
+                print(f"{_place(gap, file)}: error: {message}", file=sys.stderr)
+            if not problems and not refused:
                 laws = f"{len(result.laws)} laws, " if result.laws else ""
                 n = len(result.reductions)
                 reductions = f"{n} reductions, " if n else ""
+                n = len(result.questions)
+                questions = f"{n} question{'s' * (n > 1)}, " if n else ""
                 n = len(result.assertions)
                 assertions = f"{n} assertions, " if n else ""
                 theorems = f"{len(result.theorems)} theorems"
-                print(f"{file}: ok ({laws}{reductions}{assertions}{theorems}{_rests_on(result)})")
+                counts = f"{laws}{reductions}{questions}{assertions}{theorems}"
+                outcome = "not finished" if result.unproved else "ok"
+                print(f"{file}: {outcome} ({counts}{_rests_on(result)})")
                 if options.evidence:
                     for evidence in result.evidence:
                         print(f"  {evidence}")
+                if options.sorries:
+                    for line in _missing(result, file):
+                        print(f"  {line}")
+                if options.records:
+                    for record in result.records:
+                        print(_kept(record))
                 if options.reductions:
                     for reduction in result.reductions:
                         print(f"  {_compared(reduction)}")
-            failed = failed or bool(problems)
+            for name, n in take_written().items():
+                print(f"  {n} {'entry' if n == 1 else 'entries'} written to {name}")
+            failed = failed or bool(problems or refused)
     return int(failed)
+
+
+def _place(gap: Sorry, file: Path) -> str:
+    """Where a step is missing. The file being checked is named as it was given."""
+    return f"{file if Path(gap.file) == file.resolve() else gap.file}:{gap.line}"
+
+
+def _missing(result: Result, file: Path) -> list[str]:
+    """Each step that is still missing, and the other claims that can only be as good as it."""
+    lines = []
+    for gap in result.unproved:
+        lines += [f"{_place(gap, file)}: {gap.claim}", f"  to show: {gap.why}"]
+        waiting = [e.claim for e in result.evidence if gap in e.sorry and e.claim != gap.claim]
+        if waiting:
+            lines.append(f"  waiting for it: {', '.join(waiting)}")
+    return lines
+
+
+def _kept(record: Record) -> str:
+    """What a record holds, with every claim that no case broke. The rest are in its file."""
+    lines = [f"record '{record.question.name}': {record}"]
+    lines += [f"  {entry}" for entry in record if entry.verdict.fate != REJECTED]
+    lines += [f"  known, but never tried: {claim}" for claim in record.missed]
+    return "\n".join(f"  {line}" for line in lines)
 
 
 def _compared(reduction: Reduction) -> str:
@@ -73,8 +135,10 @@ def _rests_on(result: Result) -> str:
     agreement = sum(evidence.agreement for evidence in result.evidence)
     reduced = sum(evidence.reduction for evidence in result.evidence)
     steps = sum(evidence.steps for evidence in result.evidence)
+    missing = sum(bool(evidence.sorry) for evidence in result.evidence)
     counts = [f"{measured} on measurements"] * bool(measured)
     counts += [f"{agreement} on agreement"] * bool(agreement)
     counts += [f"{reduced} on reductions"] * bool(reduced)
     counts += [f"{steps} on steps in time"] * bool(steps)
+    counts += [f"{missing} on sorry"] * bool(missing)
     return f"; resting {', '.join(counts)}" if counts else ""

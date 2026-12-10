@@ -34,6 +34,7 @@ def check_program(source):
         *(_claim("assert", e.claim.removeprefix("assert "), "", e) for e in result.assertions),
         *(_claim("law", law.name) for law in result.laws),
         *(_claim("reduction", reduction.name) for reduction in result.reductions),
+        *(_claim("question", q.name, q.statement, q.evidence) for q in result.questions),
         *(_claim("theorem", t.name, t.statement, t.evidence) for t in result.theorems),
     ]
     return json.dumps(

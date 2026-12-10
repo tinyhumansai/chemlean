@@ -7,13 +7,17 @@
 - stoichiometric simulation
 - theorems and assertions checked by exact computation
 - quantities with checked units, and programs that build on other programs
-- measured numbers, roots, exponentials, and waves, with guaranteed error bounds
+- measured numbers, roots, exponentials, and waves, with guaranteed error bounds, to 48 digits or up
+  to 3000
+- proofs with steps still missing, and a list of what is left to show
 - `src/lib/`: the physical world from particles to the cosmos, as laid out in the
   [map of the world](docs/specs/world.md)
 - equations checked by solving them: Schrodinger, Dirac, Maxwell, Navier-Stokes, and Einstein, with
   exact derivatives from the `calculus` program
 - atoms up to calcium and molecules up to benzene solved from their electrons, which may dodge
   each other, and a proof that H2 is bound
+- molecules up to naphthalene from the density of their electrons (density functional theory), and
+  the gas of electrons behind it
 - formulas held against simulations of what they replace: light in a box for E = m c^2, colliding
   molecules, orbits, pendulums, reacting molecules, electron levels, tunnelling, and the lengths and
   swings of bonds, to a few percent when electrons dodge each other, and the angles between them
@@ -37,6 +41,11 @@
 - magnetism: currents of any shape, coils, charges steered by fields, weak and strong magnets, and
   why spins line up
 - turning bodies, strings and sound, flowing heat, drops and bubbles, and chaos
+- the first helium, the oldest light, and how galaxies turn
+- bands and junctions, waves of atoms, plasma, cold atoms, light from charges that speed up, and waves
+  that scatter
+- solutions, weak attractions, oxidation numbers, catalysts and barriers, salts, metal complexes, and
+  the lines of turning molecules
 - every known nuclide and 305 particles made of quarks, from the published tables
 - over two dozen famous experiments as programs, starting with the double slit
 - molecules drawn with bonds, charges, isotopes, and handedness, and compared as graphs; SMILES
@@ -54,13 +63,14 @@
   minutes of the universe
 - more experiments, each named on the map first
 - raw physics for more laws on the map, so that fewer are taken as given
-- what the map lists as still missing, such as density functional theory for still
-  larger molecules. An [audit of coverage](docs/research/coverage/README.md) proposes an order
+- what the map lists as still missing, such as atoms heavier than oxygen in computed
+  molecules. An [audit of coverage](docs/research/coverage/README.md) lists the largest gaps
 
 Further out, and only proposed: let Chemlean search for things that nobody has found, with creativity first and
 scale second. [The study of competitors](docs/research/competitors/README.md) says why a strict judge is what
-such searches lack, and [ranks seven ideas](docs/research/competitors/directions.md). The first would be a record of every
-candidate and its fate, then conjectures about molecules as graphs, then worlds with invented forces.
+such searches lack, and [ranks seven ideas](docs/research/competitors/directions.md). The first is done: a
+[record](docs/specs/records.md) of every guess and its fate. Next would be conjectures about molecules as
+graphs, of which there is [a small example](examples/searching_graphs.chem.py), then worlds with invented forces.
 
 Where these go next is argued from the literature in
 [`docs/research/conclusions.md`](docs/research/conclusions.md), which proposes an order and

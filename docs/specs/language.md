@@ -184,12 +184,14 @@ Functions that take a substance or mixture also take a formula or drawing, as in
 | `simulate(reactions, start, steps)` | the mixture after up to `steps` firings |
 | `describe(x)` | a printable summary |
 | `exact(text)` | an exact number; a whole number or fraction stays as it is |
-| `@theorem` | checks that a function returns `True` |
+| `@theorem` | checks that a function returns `True`; call it inside another claim to use it there |
+| `sorry(why)` | stands in for a step of a proof that is [still missing](sorry.md) |
 | `assert x == y` | checks one line, without a name |
 | `quantity(text)` | an exact number with a unit, such as `quantity("8.314 J/mol/K")` |
 | `measured(text, source)` | a measured number, such as `measured("9.1093837139(28)e-31 kg", "CODATA 2022")` |
 | `agrees(x, y)` | whether two quantities could be equal, given their errors |
 | `agrees(x, y, within=z)` | the same, if their errors together are at most `z` |
+| `with digits(n):` | keeps `n` digits of inexact numbers, from 48 to 3000, instead of 48 |
 | `sqrt(x)` | square root; also of a quantity whose unit is a square |
 | `exp(x)`, `log(x)` | e to a power, and the natural logarithm |
 | `sin(x)`, `cos(x)`, `pi` | waves, with angles in radians |
@@ -204,6 +206,8 @@ Functions that take a substance or mixture also take a formula or drawing, as in
 | `sample(chances, n, seed)` | `n` random outcomes, the same every time for one seed |
 | `world(tick)` | an empty world with a clock, which ticks in 1 ms unless told otherwise |
 | `@rule`, `@rule(reverses=True)` | says how fast things in a world change |
+| `@question(holds=claims, fails=claims)` | lists cases that judge the guesses of a search, once it gives the known answers |
+| `record(question, file)` | keeps every guess of a search, and what became of it |
 | `use(name)` | checks another program and returns what it defines |
 
 A reaction also has `.reactants`, `.products`, and `.reverse()`.
@@ -265,6 +269,7 @@ bound as needed, and printing shows it, as in `1.414213562 ± 3.8e-10`.
 - In `measured`, the digits in brackets are the standard uncertainty in the last digits. The
   bound is three times that. This is an assumption, not a guarantee: results hold if the true
   value is no further off, and measurements of the same thing have disagreed by more.
+- If only rounding leaves a question open, work with more digits: `with digits(100):`.
 - Bounds assume the worst and never cancel, so `x - x` is not exactly zero if `x` is inexact.
 - A quantity prints ten digits, and an error prints two, rounded up, with the digits left out
   added to it. This is done on the exact fraction, not on a float, so `exp(-1000)` prints
@@ -317,6 +322,7 @@ decay.chem.py: ok (2 laws, 12 theorems; resting 12 on measurements, 1 on agreeme
   are equal.
 - **On reductions:** a formula stood in for raw physics that it was compared with in a few cases.
 - **On steps in time:** it looked at a [world](#worlds) that had moved, whose error has no bound.
+- **On sorry:** a step of it, or of a theorem that it uses, is [still missing](sorry.md).
 
 A claim can rest on several. `chemlean --evidence FILE...` says which rest on what. It cannot know
 where a number came from if the program writes it with `exact` or `quantity`, or takes the
@@ -398,6 +404,21 @@ If a case is further off than `within`, the program stops with an error. Afterwa
 
 `within` is not added to the error of an answer. It was seen in the cases tried and is not a
 guarantee for others, so a claim that uses a reduction says that it rests on one.
+
+## Searching
+
+A program can look for laws that nobody told it. `@question` lists the cases that decide, and
+`record` keeps each guess with its fate:
+
+```python
+tried = record(hydrocarbons, "hydrocarbons.jsonl")
+tried.try_claim("hydrogen <= 2 * carbon + 2")
+```
+
+A guess is text that compares two sums of products, and can never run code. It is `rejected` with the
+case that breaks it, `undecided` if bounds overlap, or `holds` in the cases listed.
+Checking such a program writes to its record, unless you use `chemlean --frozen`.
+[Records of a search](records.md) specifies all of this.
 
 ## Worlds
 

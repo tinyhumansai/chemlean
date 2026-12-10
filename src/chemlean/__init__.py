@@ -41,15 +41,18 @@ from chemlean.language import (
     same_bonds,
     sample,
     simulate,
+    sorry,
     theorem,
     thing,
 )
 from chemlean.library import use
 from chemlean.molecules import *
+from chemlean.questions import Question, Verdict, question
+from chemlean.records import Record, record
 from chemlean.reductions import Reduction, reduction
 from chemlean.smiles import read_smiles, write_smiles
 from chemlean.turns import Algebraic, turn
-from chemlean.units import Quantity, agrees, measured, quantity
+from chemlean.units import Quantity, agrees, digits, measured, quantity
 from chemlean.worlds import Rule, World, rule, world
 
 __all__ = [
@@ -60,7 +63,9 @@ __all__ = [
     "Main",
     "Mixture",
     "Quantity",
+    "Question",
     "Reaction",
+    "Record",
     "Reduction",
     "Rule",
     "Species",
@@ -68,6 +73,7 @@ __all__ = [
     "Theorem",
     "TheoremError",
     "Thing",
+    "Verdict",
     "World",
     "agrees",
     "amount",
@@ -82,6 +88,7 @@ __all__ = [
     "cos",
     "count",
     "describe",
+    "digits",
     "double",
     "electron",
     "exact",
@@ -97,9 +104,11 @@ __all__ = [
     "phase",
     "pi",
     "quantity",
+    "question",
     "reaction",
     "read_inchi",
     "read_smiles",
+    "record",
     "reduction",
     "ring",
     "rule",
@@ -108,6 +117,7 @@ __all__ = [
     "simulate",
     "sin",
     "single",
+    "sorry",
     "sqrt",
     "theorem",
     "thing",

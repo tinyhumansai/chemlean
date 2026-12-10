@@ -41,7 +41,7 @@ jobs:
 
       - run: uv run pytest --cov=chemlean
 
-      - run: uv run chemlean src/lib examples/*.chem.py examples/experiments
+      - run: uv run chemlean --no-sorry src/lib examples/*.chem.py examples/experiments
 
       # The wheel is built from the source archive, so this tests both.
       - run: uv build
