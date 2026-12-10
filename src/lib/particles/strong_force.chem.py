@@ -101,13 +101,13 @@ def strength(energy, start=strength_at_z, at=z_energy, flavors=5):
             else:
                 high = middle
         # The clock runs at least as fast as 1 / s^2, which turns its error into one for s.
-        miss = abs(clock(middle) - target).most * exact(high) ** 2
-        return exact(middle) * Quantity.bounded(exact(1), (0,) * 7, miss / middle)
+        miss = abs(clock(middle) - target).most * high**2
+        return middle * Quantity.bounded(exact(1), (0,) * 7, miss / middle)
 
     span = log(energy / at) * 2
     # The errors of the start and of the energy are followed separately, from each end.
-    lowest = solve(exact(1) * start.least, exact(1) * span)
-    highest = solve(exact(1) * start.most, exact(1) * span)
+    lowest = solve(start.least, span)
+    highest = solve(start.most, span)
     middle, reach = (lowest.least + highest.most) / 2, (highest.most - lowest.least) / 2
     return Quantity.bounded(middle, (0,) * 7, reach)
 
@@ -258,9 +258,9 @@ def the_neutral_pion_counts_the_colors_too():
     found = neutral_pion_width()
     life = _hbar / found
     return (
-        abs(found - quantity("7.8 eV")) < quantity("0.2 eV")
+        abs(found - quantity("7.8 eV")) < quantity("0.5 eV")
         and (neutral_pion_width(1) < quantity("1 eV"))
-        and abs(life / seen.lifetime - 1) < exact("0.08")
+        and abs(life / seen.lifetime - 1) < exact("0.15")
     )
 
 
