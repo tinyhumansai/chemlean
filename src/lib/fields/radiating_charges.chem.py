@@ -214,7 +214,9 @@ def radiation_resistance(length, wavelength, shape, pieces=20, angles=40):
     of the peak, for a place from -1 (one tip) to 1 (the other). Each wire has the far field of
     a current element, and the fields add with the delay of each wire. The energy that crosses
     a sphere, taken over `angles` rings, is half the resistance times the peak current squared.
-    It needs no formula for an antenna, and is good to about a percent.
+    It needs no formula for an antenna, and is good to about a percent. Each wire adds its field
+    with the delay of its place, so a current that is not the same at u and -u is counted in full,
+    sine part as well as cosine part.
 
     The bounds do not cover the pieces and rings. For a half-wave dipole 20 pieces and 40 rings
     give 73.20 ohms, 40 pieces 73.11, and 80 pieces 73.09, while more rings change nothing
@@ -233,12 +235,12 @@ def radiation_resistance(length, wavelength, shape, pieces=20, angles=40):
     total = quantity("0 V^2")
     for j in range(angles):
         angle = pi * (2 * j + 1) / (2 * angles)
-        added = sum(
-            shape(u) * cos(k * length / 2 * u * cos(angle))
-            for u in (exact(2 * i + 1) / pieces - 1 for i in range(pieces))
-        )
-        far = strength * sin(angle) * added * length / pieces * quantity("1 A")
-        total += far**2 * sin(angle) * pi / angles
+        places = [exact(2 * i + 1) / pieces - 1 for i in range(pieces)]
+        phases = [k * length / 2 * u * cos(angle) for u in places]
+        real = sum(shape(u) * cos(phase) for u, phase in zip(places, phases, strict=True))
+        imaginary = sum(shape(u) * sin(phase) for u, phase in zip(places, phases, strict=True))
+        far = strength * sin(angle) * length / pieces * quantity("1 A")
+        total += far**2 * (real**2 + imaginary**2) * sin(angle) * pi / angles
     return 2 * pi * total / impedance_of_space / quantity("1 A") ** 2
 
 
