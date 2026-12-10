@@ -5,8 +5,8 @@ catches or loses a charge. These are the times that Millikan printed for his dro
 watched for 45 minutes. The program finds the charge without being told what it should be.
 
 To see that this is no trick, it also makes drops of its own. Each is pulled by its weight and the
-field, is slowed by air, trembles as molecules hit it, and picks up charges by chance, while somebody
-with a slightly unsteady hand stops a clock. The same analysis then has to find the charge that was
+field, is slowed by air, trembles as molecules hit it, and picks up charges by chance, while
+somebody with a slightly unsteady hand stops a clock. The same analysis then has to find the charge that was
 put in, also in a world where it is different, and has to notice if there is no smallest charge.
 """
 
@@ -60,13 +60,21 @@ class Reading:
         """Drag grows with speed. So charge goes as the speed up plus the speed down.
 
         That holds whatever the drop weighs and however sticky air is. The smallest jump between two
-        charges that follow each other is taken as one unit, and the mean over all makes it precise.
+        charges that follow each other is about one unit. On its own it is not sharp enough to
+        count 25 of them, so units up to a tenth off are tried too. The one that leaves all
+        charges nearest to whole numbers is kept.
         """
         self.fall_time = fall_time
         self.pulls = [distance / fall_time + distance / rise for rise in rise_times]
         self.jumps = [abs(a - b) for a, b in pairwise(self.pulls)]
         smallest = min(self.jumps)
-        self.counts = [round((pull / smallest).value) for pull in self.pulls]
+        sizes = [simulation.middle(pull / smallest).value for pull in self.pulls]
+
+        def counted(tenths_of_percent):
+            return [size / (1 + exact(tenths_of_percent) / 1000) for size in sizes]
+
+        best = min(range(-100, 101), key=lambda n: sum((x - round(x)) ** 2 for x in counted(n)))
+        self.counts = [round(x) for x in counted(best)]
         self.unit = sum(self.pulls) / sum(self.counts)
 
     @property
@@ -84,7 +92,7 @@ class Reading:
         return sqrt(9 * viscosity * speed / (2 * gravity * (oil - air) * slips))
 
     def charge(self, viscosity):
-        """The charge of one unit. The field lifts it with the drag that its share of speed makes."""
+        """The charge of one unit: the field lifts it as hard as air drags at its share of speed."""
         drag = viscous_flow.slow_drag(viscosity, self.radius(viscosity), self.unit)
         return drag / viscous_flow.slip(path_over_radius) / field
 

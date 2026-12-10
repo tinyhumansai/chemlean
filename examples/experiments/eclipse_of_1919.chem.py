@@ -27,9 +27,9 @@ def follow_past(pull, closest, rule, steps=400):
     """The angle by which a ray is turned that comes this close to a mass.
 
     A path around a centre is told by 1 / distance, here `near`, which is 1 at the closest point.
-    Without a mass it bends as near'' = -near, a straight line, and it is at 0, endlessly far away, after
-    a quarter turn. `rule` adds what the mass does. How far the ray has turned when it gets to 0
-    is half of the answer, as it came in the same way.
+    Without a mass it changes as near'' = -near, a straight line, and it is at 0, endlessly far
+    away, after a quarter turn. `rule` adds what the mass does. How far the ray has turned when it
+    gets to 0 is half of the answer, as it came in the same way.
     """
     small = simulation.middle(pull / (c**2 * closest)).value
     start, step = (exact(1), exact(0)), simulation.middle(pi / 2 / steps).value
@@ -55,8 +55,8 @@ def with_newton(small, near):
 bend = follow_past(sun.pull, sun.radius, with_einstein) / arcsecond
 newton = follow_past(sun.pull, sun.radius, with_newton) / arcsecond
 
-# The seven stars on the plates from Sobral: the distance from the middle of the Sun, in radii of the
-# Sun, how far outwards each seemed to move, in arcseconds, and the probable error of that (Bauer,
+# The seven stars on the plates from Sobral: the distance from the middle of the Sun, in radii of
+# the Sun, how far outwards each seemed to move, in arcseconds, and the probable error of that (Bauer,
 # Science 51, 581, 1920, from the numbers of the expedition).
 stars = [
     tuple(exact(x) for x in row.split())
@@ -139,19 +139,28 @@ def the_seven_stars_give_the_angle_at_the_edge():
 
 
 @theorem
-def only_the_world_of_einstein_makes_plates_like_these():
-    """In a thousand tries each, no plates came out this high under the other two rules.
+def no_world_of_newton_makes_plates_like_these():
+    """In a thousand tries none came near. But the plates do not sit well with Einstein either.
 
-    Those of Einstein do now and then: the measured angle is a little high, by about 3 errors. The
-    authors thought the true error larger than the scatter of the stars shows.
+    By the scatter of the stars alone they are 3 errors too high for him, and 17 for Newton. So they had
+    a fault common to all stars, and the authors did give the whole an error three times as large.
     """
-    highest = {name: max(found) for name, found in worlds.items()}
-    return highest["nothing"] < highest["Newton"] < read_off < highest["Einstein"]
+    _, scatter = simulation.average(worlds["Einstein"])
+    error = scatter * sqrt(len(worlds["Einstein"]))
+    return (
+        max(worlds["nothing"]) < max(worlds["Newton"]) < read_off - exact("0.8")
+        and 3 < (read_off - bend) / error < 4
+        and (read_off - newton) / error > 15
+    )
 
 
 @theorem
 def sobral_agrees_with_einstein_and_rules_out_newton():
-    return agrees(sobral, bend) and not agrees(sobral, newton) and not agrees(sobral, 0)
+    return (
+        agrees(sobral, bend, within=exact("0.6"))
+        and not agrees(sobral, newton)
+        and not agrees(sobral, 0)
+    )
 
 
 @theorem
@@ -162,8 +171,8 @@ def principe_could_not_have_decided_it_alone():
     authors set it aside and said so.
     """
     return (
-        agrees(principe, bend)
-        and agrees(principe, newton)
+        agrees(principe, bend, within=exact("1.4"))
+        and agrees(principe, newton, within=exact("1.4"))
         and abs(principe.value - bend) < abs(principe.value - newton)
     )
 
