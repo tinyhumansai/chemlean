@@ -181,7 +181,7 @@ def _follow_a_band_edge(light, heavy, stiffness, edge):
     `edge` is 0 where only heavy atoms swing, 1 where only light ones do, and 2 where all do
     with the centre of mass at rest.
     """
-    bond, a = quantity("1 m"), quantity("0.1 m")
+    bond, a = quantity("1 m"), quantity("0.01 m")
     masses = [light, heavy] * 4
     if edge == 0:
         shifts = [0 * a if i % 2 == 0 else a * (-1) ** (i // 2) for i in range(8)]
