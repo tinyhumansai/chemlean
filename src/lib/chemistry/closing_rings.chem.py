@@ -721,7 +721,7 @@ def two_ethylenes_do_join_but_over_a_barrier_eighteen_kilocalories_above_the_all
     joining = _cyclobutane[1] - (heat - _R * t)
     allowed = _forward[1]
     return (
-        abs(log(seen / _PER_SECOND) / log(10) + exact("3.45")) < exact("0.05")
+        abs(log(_simulation.middle(seen) / _PER_SECOND) / log(10) + exact("3.45")) < exact("0.05")
         and agrees(joining, quantity("45.3 kcal/mol"), within=quantity("1 kcal/mol"))
         and joining - allowed > quantity("15 kcal/mol")
         and joining - allowed < quantity("21 kcal/mol")

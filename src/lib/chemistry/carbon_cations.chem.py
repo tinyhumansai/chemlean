@@ -215,8 +215,8 @@ def two_cations_of_the_same_kind_leave_pentene_without_a_choice():
     """2-pentene gives 2-pentyl and 3-pentyl, both secondary: counting hydrogens (1 and 1) ties.
 
     Measured: Kharasch and others (1939) found 2- and 3-bromopentane in equal amounts within 3
-    percent, and Lucas and Moyse (1925, in acetic acid) 22 percent and 78 percent, so the method
-    matters more than the cations. This program has no energy for either cation, so the law
+    percent, and Lucas and Moyse (in acetic acid, as quoted there) 22 percent and 78 percent, so
+    the method matters more than the cations. This program has no energy for either cation, so the law
     keeps out of it.
     """
     both = cations(_PENTENE)
@@ -228,7 +228,7 @@ def two_cations_of_the_same_kind_leave_pentene_without_a_choice():
         and not markovnikov.applies(_PENTENE, both[0])
         and agrees(equal, exact("1/2"))
         and not agrees(
-            measured("0.22(5)", "Lucas and Moyse 1925, as quoted at the same page"), exact("1/2")
+            measured("0.22(5)", "Lucas and Moyse, as quoted at the same page"), exact("1/2")
         )
     )
 
@@ -312,7 +312,10 @@ def one_step_substitution_is_first_order_in_both_and_the_cation_road_in_one():
     )
     once = measured(first[2], _JOVE) / quantity(first[0])
     wrong = _kinetics.rate_law(
-        measured(_RATES[3][2], _JOVE), once, [quantity(_RATES[3][0]), quantity(_RATES[3][1])], [1, 0]
+        measured(_RATES[3][2], _JOVE),
+        once,
+        [quantity(_RATES[3][0]), quantity(_RATES[3][1])],
+        [1, 0],
     )
     low, high = quantity("1e-7 mol/L"), quantity("0.05 mol/L")
     halide = quantity("1 mol/L")
@@ -340,9 +343,11 @@ def the_two_roads_treat_a_hand_differently():
 # one step, "methyl halide reacts 30 times faster than ethyl, whereas isopropyl halides react
 # 40 times slower"; through a cation, "isopropyl bromide reacts 11.6 times faster than bromoethane in
 # water at 50 degrees Celsius, and tert-butyl bromide 1.2e6 times faster". The one-step numbers
-# are for iodide in acetone (Roberts and Caserio, ch. 8), the other for water, so the
-# two columns are two solvents. The digits are as printed, taken as the uncertainty.
-_MARCH = "March, Advanced Organic Chemistry, 7th ed., 10.G.i, schoolbag.info/chemistry/organic/88.html"
+# are not tied to a solvent there, and the other are for water, so the columns need not share
+# one. The digits are as printed, taken as the uncertainty.
+_MARCH = (
+    "March, Advanced Organic Chemistry, 7th ed., 10.G.i, schoolbag.info/chemistry/organic/88.html"
+)
 _ONE_STEP = {"methyl": "30(5)", "ethyl": "1.0(1)", "isopropyl": "0.025(5)"}
 _THROUGH_CATION = {"ethyl": "1.0(1)", "isopropyl": "11.6(5)", "tert-butyl": "1.2(1)e6"}
 
@@ -452,11 +457,13 @@ _MAUGER = (
 _NET_INVERSION = {70: "0.060(5)", 60: "0.065(5)", 50: "0.103(5)"}
 
 
-def inverted_share_seen(water_percent):
+def inverted_share_seen(dioxan_percent):
     """The share of 1-phenylethanol made with inverted hands: (1 + net inversion) / 2."""
-    if water_percent not in _NET_INVERSION:
-        raise ChemError(f"measured at {sorted(_NET_INVERSION)} percent dioxan, not {water_percent}")
-    return (1 + measured(_NET_INVERSION[water_percent], _MAUGER)) / 2
+    if dioxan_percent not in _NET_INVERSION:
+        raise ChemError(
+            f"measured at {sorted(_NET_INVERSION)} percent dioxan, not {dioxan_percent}"
+        )
+    return (1 + measured(_NET_INVERSION[dioxan_percent], _MAUGER)) / 2
 
 
 @theorem
@@ -464,8 +471,8 @@ def a_cation_that_waits_in_a_pair_gives_a_little_more_inversion_than_half():
     """1-phenylethyl chloride gives 53 to 55 percent inverted, not 50.
 
     Measured in 70, 60 and 50 percent aqueous dioxan: 6.0, 6.5 and 10.3 percent net inversion
-    (Mauger 1967). The free cation would give 50. Lower water gives more racemisation in her
-    other runs, and the ion pair (Winstein) is the usual reading; this does not test it.
+    (Mauger 1967; her text gives 10.5 for the last). A free cation would give 50. The usual
+    reading is an ion pair that still shields one face (Winstein); this does not test it.
     """
     shares = [inverted_share_seen(p) for p in (70, 60, 50)]
     return (
@@ -508,8 +515,6 @@ def primary_cations_shift_a_hydride_and_secondary_and_tertiary_ones_do_not_go_ba
     """n-propyl to isopropyl gives off about 80 kJ/mol, isobutyl to tert-butyl 150; the reverse fails.
 
     The primary energies are those at the threshold of ionising the radicals: lower bounds.
-    The shift in propyl is the one that makes 2-propyl alcohol from 1-propyl derivatives under
-    acid (Whitmore, 1932); that outcome is not measured here.
     """
     nprop, iprop = _CATIONS["n-propyl"], _CATIONS["isopropyl"]
     isobutyl, tbutyl = _CATIONS["isobutyl"], _CATIONS["tert-butyl"]
