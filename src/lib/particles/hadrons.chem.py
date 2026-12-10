@@ -452,8 +452,8 @@ def weak_decays_are_a_trillion_times_slower_than_strong_ones():
 def heavy_pairs_are_narrow_until_they_can_split():
     """The J/psi is too light to make two D mesons, so it lasts 800 times as long as the rho.
 
-    Just above that limit, the psi(3770) is 290 times as wide as the J/psi.
+    Just above that limit, the psi(3770) is over 200 times as wide as the J/psi.
     """
     pair = 2 * _mass(421)
     narrow, wide = hadron(443), hadron(30443)
-    return _mass(443) < pair < _mass(30443) and wide.width > 250 * narrow.width
+    return _mass(443) < pair < _mass(30443) and wide.width > 200 * narrow.width

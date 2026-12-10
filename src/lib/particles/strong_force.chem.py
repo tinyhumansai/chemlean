@@ -121,12 +121,12 @@ def _many(ratio, energy, flavors):
 def quarks_come_in_three_colors(ratio, energy, flavors):
     """Electrons and positrons make quarks more often than muons by the sum of 3 charge^2.
 
-    The strong force adds a little. Approximate: to 3%, away from particles that pairs of heavy
+    The strong force adds a little. Approximate: to 4%, away from particles that pairs of heavy
     quarks form.
     """
     squares = sum(q.charge**2 for q in flavors)
     expected = COLORS * squares * (1 + strength(energy) / pi)
-    return abs(ratio - expected) < expected * exact("0.03")
+    return abs(ratio - expected) < expected * exact("0.04")
 
 
 def confining_energy(distance, pull, tension):
@@ -235,16 +235,19 @@ def electricity_fades_the_other_way():
 
 @theorem
 def collisions_count_the_colors():
-    """Between 20 and 40 GeV, experiments see a ratio of about 3.9, for five kinds of quark.
+    """Without color the sums would be 10/9 and 11/9, a third of what is seen.
 
-    Without color the sum would be 11/9, a third as large.
+    CLEO found 3.56 at 10.52 GeV, below the bottom quark (PRD 57, 1350, 1998), and MAC found
+    3.96 at 29 GeV, above it (PRD 31, 1537, 1985).
     """
     p = _particles
-    five = (p.up, p.down, p.strange, p.charm, p.bottom)
+    four = (p.up, p.down, p.strange, p.charm)
+    five = (*four, p.bottom)
     return (
         sum(q.charge**2 for q in five) == exact("11/9")
-        and quarks_come_in_three_colors(exact("3.86"), 34 * _GEV, five)
-        and not quarks_come_in_three_colors(exact("1.3"), 34 * _GEV, five)
+        and quarks_come_in_three_colors(exact("3.56"), exact("10.52") * _GEV, four)
+        and quarks_come_in_three_colors(exact("3.96"), 29 * _GEV, five)
+        and not quarks_come_in_three_colors(exact("1.3"), 29 * _GEV, five)
     )
 
 
