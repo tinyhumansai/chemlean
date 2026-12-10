@@ -32,6 +32,11 @@ def _parts(x):
     return whole.re, whole.im
 
 
+def _centre(x):
+    """The exact centre of the bounds of a number. `middle` would round it, which is an error."""
+    return Quantity.bounded(x.value, _NONE, exact(0))
+
+
 def _size(x):
     """A number that is surely at least the size of an entry."""
     return sum(abs(part).most for part in _parts(x))
@@ -77,7 +82,7 @@ def evolved(state, energy, time, hbar=1):
     now = [_parts(x) for (x,) in state.rows]
     off = sum(re.error + im.error for re, im in now)
     for _ in range(pieces):
-        term = [(middle(re), middle(im)) for re, im in now]
+        term = [(_centre(re), _centre(im)) for re, im in now]
         total, order = list(term), 0
         bound = sum(abs(x).value for pair in term for x in pair)  # At least its length.
         while True:
@@ -93,7 +98,7 @@ def evolved(state, energy, time, hbar=1):
         off += 2 * ratio * bound + sum(re.error + im.error for re, im in total)
         now = total
     unknown = Quantity.bounded(exact(0), _NONE, off)
-    return _m.column(*(Amplitude(middle(re) + unknown, middle(im) + unknown) for re, im in now))
+    return _m.column(*(Amplitude(_centre(re) + unknown, _centre(im) + unknown) for re, im in now))
 
 
 def _row_times(row, state):
