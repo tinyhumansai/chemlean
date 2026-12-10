@@ -499,7 +499,7 @@ def the_meeting_rate_for_equal_spheres_is_8_rt_over_3_eta():
 
 @theorem
 def the_edge_of_perfect_is_about_seventy_times_under_the_meeting_rate():
-    """The low end of the perfect range, 10^8 L/mol/s, is about 1/74 of the meeting rate in water."""
+    """The low end of the perfect range, 10^8 L/mol/s, is about 1/74 of the meeting rate."""
     return quantity("60") < _floor / _PERFECT < quantity("90")
 
 
