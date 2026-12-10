@@ -189,14 +189,14 @@ def _gases(*gases):
     )
 
 
-def _first_gas_has_a_quarter_of_the_events(sticking, leaving, pressures):
-    """The first gas lands on at least a quarter of the occasions on which any gas lands.
+def _first_gas_has_half_of_the_events(sticking, leaving, pressures):
+    """The first gas lands on at least half of the occasions on which any gas lands.
 
-    The dice follow 17,000 events, and the first gas's share is a mean over them. When another
+    The dice follow 57,000 events, and the first gas's share is a mean over them. When another
     gas makes most of the events, few are the first gas's, and that mean is noisy.
     """
     landing = [a * p for a, p in zip(sticking, pressures, strict=True)]
-    return 4 * landing[0] >= sum(landing, 0 * landing[0])
+    return 2 * landing[0] >= sum(landing, 0 * landing[0])
 
 
 @reduction(
@@ -204,19 +204,22 @@ def _first_gas_has_a_quarter_of_the_events(sticking, leaving, pressures):
     tried=[
         _gases(("2", "4", "1")),
         _gases(("2", "4", "10")),
-        _gases(("2", "4", "1"), ("6", "2", "1")),  # the edge: a quarter of the landings
-        _gases(("2", "4", "1"), ("6", "2", "0.5")),
+        _gases(("2", "4", "1"), ("2", "4", "1")),  # the edge: half of the landings
+        _gases(("2", "4", "1"), ("4", "2", "0.5")),  # the edge again, with other rates
+        _gases(("2", "1", "1"), ("1", "8", "2")),
+        _gases(("2", "4", "1"), ("1", "2", "0.5")),
     ],
-    within=exact("0.07"),  # three standard deviations of the dice at the edge, see below
-    when=_first_gas_has_a_quarter_of_the_events,
+    within=exact("0.03"),  # over three times the spread of the dice at the edge, see below
+    when=_first_gas_has_half_of_the_events,
 )
 def share_covered(sticking, leaving, pressures):
     """The share of sites that the first gas holds, from the formula of Langmuir.
 
-    The dice are noisy, and `within` is their noise and not a property of the formula. At the
-    edge of the range (the first gas has 1 landing in 4, first gas share 1/9), 30 runs with other
-    seeds gave a spread (standard deviation) of 2.3% of the share, and the worst was 5.2% off.
-    For one gas alone the spread is 0.8% to 1.1%. `within` is three times 2.3%.
+    The dice are noisy, and `within` is above their noise and not a property of the formula.
+    Over 24 seeds with 60,000 events, the spread (standard deviation) was 0.9% of the share where
+    the first gas has half of the landings, and 1.4% where it has a quarter, which is outside the
+    range. Three times 0.9% is 2.7%, under `within`. The wait is taken at its mean, and the bounds
+    of the quantities do not cover the dice.
     """
     return shares_covered(sticking, leaving, pressures)[0]
 
