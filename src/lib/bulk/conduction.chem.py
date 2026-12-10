@@ -215,7 +215,7 @@ def _lorenz(metal):
 
 
 _THROWS = 1000  # a die is thrown this many times in `time`
-_RUNS = 400_000
+_RUNS = 800_000
 _simulation = use("simulation")
 _SPAN = 1 << 32  # the dice give whole numbers below this
 
