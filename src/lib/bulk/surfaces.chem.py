@@ -61,15 +61,15 @@ def laplace(excess, tension, radius, other=None):
 
 
 def _hollow(height, tension, density, radius, angle):
-    """The radius of the tube is below a fifth of the capillary length."""
-    return radius * 5 < capillary_length(tension, density)
+    """The radius of the tube is below a quarter of the capillary length."""
+    return radius * 4 < capillary_length(tension, density)
 
 
 @law(when=_hollow)
 def jurin(height, tension, density, radius, angle):
     """A liquid climbs a thin tube until the weight of the column equals the pull of the wall.
 
-    Approximate: to about 1% when the tube is under a fifth of the capillary length wide, as the
+    Approximate: to about 1% when the tube is under a quarter of the capillary length wide, as the
     meniscus is then a part of a sphere and holds a little liquid more than the column does.
     The height is that of the lowest point of the meniscus.
     """
@@ -143,7 +143,7 @@ def _lift_by_energy(tension, density, radius, angle):
 
 
 def _wets_and_is_thin(tension, density, radius, angle):
-    """The tube is under a fifth of the capillary length wide, and the liquid wets it."""
+    """The tube is under a quarter of the capillary length wide, and the liquid wets it."""
     return _hollow(0, tension, density, radius, angle) and angle < pi / 3 + exact("0.01")
 
 
@@ -162,7 +162,7 @@ def jurin_height(tension, density, radius, angle):
 
     A liquid that wets the glass has a small angle and climbs. One with an angle over a quarter
     turn is pushed down, and the height is negative. The reduction was tried on wetting liquids,
-    in tubes under a fifth of the capillary length wide.
+    in tubes under a quarter of the capillary length wide.
     """
     return 2 * tension * cos(angle) / (density * _g * radius)
 
