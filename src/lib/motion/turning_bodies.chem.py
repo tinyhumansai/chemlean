@@ -390,7 +390,7 @@ def equator_precession(pull, distance, eccentricity, tilt, ellipticity, obliquit
     `tilt` is the sine of the angle between the body's orbit and the ecliptic, squared, which
     reduces the pull by 1 - 3/2 of it. It uses the body's orbit averaged over a year.
     """
-    orbit = pull * (1 - exact(3) / 2 * tilt) / (distance**3 * (1 - eccentricity**2) ** exact("1.5"))
+    orbit = pull * (1 - exact(3) / 2 * tilt) / (distance**3 * sqrt((1 - eccentricity**2) ** 3))
     return exact(3) / 2 * orbit * ellipticity * cos(obliquity) / spin
 
 

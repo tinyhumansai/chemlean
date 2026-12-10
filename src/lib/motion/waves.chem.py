@@ -41,7 +41,7 @@ def _quarter_swing(accelerations, shape, size, step):
 
 
 def _let_a_string_of_beads_swing(tension, density, length, mode, count=24):
-    """Hang `count` equal beads (24 unless said) on a stretched thread, pull them into a wave, let go.
+    """Hang `count` equal beads (24 unless said) on a thread, pull them into a wave, let go.
 
     Each bead is pulled by the tension toward the line through its two neighbours. The time for the
     pattern to pass through zero is a quarter of its period; the answer is its frequency.
@@ -212,7 +212,7 @@ def _thick(speed, wavelength, depth, gravity):
 
 
 def water_wave_speed(wavelength, depth, gravity):
-    """Speed of waves on water of any depth: sqrt(g L / 2 pi * tanh(2 pi depth / L)), L the length."""
+    """Speed of waves on water of any depth: sqrt(g L / 2 pi * tanh(2 pi depth / L)), for length L."""
     x = 2 * pi * depth / wavelength
     tanh_x = (1 - exp(-2 * x)) / (1 + exp(-2 * x))
     return sqrt(gravity * wavelength / (2 * pi) * tanh_x)
@@ -229,7 +229,7 @@ def shallow_water(speed, wavelength, depth, gravity):
 
 @law(when=_thick)
 def deep_water(speed, wavelength, depth, gravity):
-    """In deep water, longer waves go faster, at sqrt(g wavelength / 2 pi), and depth does not matter.
+    """In deep water, longer waves go faster, at sqrt(g wavelength / 2 pi), whatever the depth.
 
     Approximate: to 0.3% of the full formula in this range.
     """
@@ -248,7 +248,7 @@ _zero = quantity("273.15 K")
 def sound_in_dry_air_at_freezing_matches_a_measurement():
     """Smith and Harlow (1963), as cited in Wikipedia, Speed of sound: 331.45 +- 0.01 m/s."""
     measured_speed = measured("331.45(1) m/s", "Smith and Harlow 1963, via Wikipedia")
-    return abs(sound_speed(exact("7/5"), _air_mass, _zero) - measured_speed) < quantity("0.3 m/s")
+    return abs(sound_speed(exact("7/5"), _air_mass, _zero) - measured_speed) < quantity("0.2 m/s")
 
 
 @theorem
@@ -256,7 +256,7 @@ def sound_in_helium_is_three_times_that_in_air():
     """NIST: helium at 273.15 K and 1 atm, 972.94 m/s. The atoms are light, so the speed is high."""
     table = measured("972.94(1) m/s", _NIST + " (helium, 273.15 K, 0.1013 MPa)")
     helium = sound_speed(exact("5/3"), mass(He) * quantity("1 g/mol"), _zero)
-    return abs(helium - table) < quantity("1.5 m/s")
+    return abs(helium - table) < quantity("1 m/s")
 
 
 @theorem
