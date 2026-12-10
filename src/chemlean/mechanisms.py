@@ -1,0 +1,426 @@
+"""Kinds of reactions: which atoms take part, and where their electrons go.
+
+`site` names an atom that takes part, `arrow` moves electrons from one place to another, and
+`mechanism` puts them together. Calling a mechanism with molecules finds every way it can happen to
+them. New bonds and charges are never stated. They follow from counting the electrons that moved,
+so a mechanism cannot lose an atom, an electron, or a charge.
+"""
+
+from collections import Counter
+from collections.abc import Iterable, Iterator, Mapping, Sequence
+from dataclasses import dataclass, replace
+
+from chemlean.bonding import Fragment, Order, checked, outer_electrons, single
+from chemlean.chemistry import Mixture, Reaction, Species, Structure
+from chemlean.elements import Element
+from chemlean.errors import ChemError
+from chemlean.graphs import Atom, Ends, Graph, meaningless_mark
+
+
+@dataclass(frozen=True, eq=False)
+class Site:
+    """An atom that takes part in a kind of reaction."""
+
+    elements: tuple[Element, ...]
+    charge: int
+    unpaired: int
+    joined: int | None
+    hydrogens: int | None
+
+    def __sub__(self, other: object) -> "Sites":
+        return Sites((self,), ()) - other
+
+    def fits(self, graph: Graph, i: int) -> bool:
+        """Whether an atom of a molecule is what this site asks for."""
+        atom, around = graph.atoms[i], graph.neighbours[i]
+        hydrogens = sum(graph.atoms[j].element.number == 1 for j in around)
+        return (
+            any(_is_a(atom.element, element) for element in self.elements)
+            and (atom.charge, atom.unpaired) == (self.charge, self.unpaired)
+            and self.joined in (None, len(around))
+            and self.hydrogens in (None, hydrogens)
+        )
+
+    def __str__(self) -> str:
+        return " or ".join(map(str, self.elements))
+
+
+def _is_a(found: Element, wanted: Element) -> bool:
+    """An element stands for each of its isotopes, and an isotope only for itself."""
+    return found == wanted or (wanted.isotope is None and found.number == wanted.number)
+
+
+@dataclass(frozen=True, eq=False)
+class Sites:
+    """Sites in a chain, with the bonds between them."""
+
+    chain: tuple[Site, ...]
+    pairs: tuple[int, ...]
+    """How many pairs of electrons each bond along the chain shares."""
+    trail: Order | None = None
+
+    def __sub__(self, other: object) -> "Sites":
+        if isinstance(other, Order):
+            if self.trail is not None:
+                raise ChemError("two bonds follow each other with no site between them")
+            if other.same_side is not None:
+                raise ChemError("a bond between sites cannot say which side its neighbours are on")
+            return replace(self, trail=other)
+        if isinstance(other, Site):
+            other = Sites((other,), ())
+        if not isinstance(other, Sites):
+            raise ChemError(
+                f"cannot join {other!r} to a site; make a site of each atom that takes part, "
+                "such as site(C) - site(Br)"
+            )
+        between = (self.trail or single).pairs
+        return Sites(self.chain + other.chain, (*self.pairs, between, *other.pairs), other.trail)
+
+    @property
+    def bonds(self) -> Iterator[tuple[Site, Site, int]]:
+        """Each two sites that are joined, and how many pairs they share."""
+        return zip(self.chain, self.chain[1:], self.pairs, strict=False)
+
+    def __str__(self) -> str:
+        return " - ".join(map(str, self.chain))
+
+
+def site(
+    *elements: Structure,
+    charge: int = 0,
+    unpaired: int = 0,
+    joined: int | None = None,
+    hydrogens: int | None = None,
+) -> Site:
+    """Name an atom that takes part in a kind of reaction, such as `site(Cl, Br, I)`.
+
+    It stands for an atom of one of these elements with this charge and these unpaired electrons.
+    `joined` says how many atoms it is joined to, and `hydrogens` how many of them are hydrogen.
+    """
+    found = []
+    for wanted in elements:
+        if isinstance(wanted, Fragment) and len(wanted.atoms) == 1:
+            atom = wanted.atoms[0]
+            if atom.charge or atom.unpaired:
+                raise ChemError(f"say it of the site: site({atom.element}, charge=...)")
+            found.append(atom.element)
+            continue
+        if not isinstance(wanted, Structure):
+            raise ChemError(f"a site is an atom, such as site(C) or site(Cl, Br, I), not {wanted}")
+        (element, count), *others = wanted.parts
+        if others or count != 1 or not isinstance(element, Element):
+            raise ChemError(f"a site is one atom, not {wanted}; name one site for each atom")
+        found.append(element)
+    if not found:
+        raise ChemError("say which element a site is, such as site(C)")
+    return Site(tuple(found), charge, unpaired, joined, hydrogens)
+
+
+Place = Site | tuple[Site, Site]
+"""Where electrons are: on an atom, or in the bond between two."""
+
+
+@dataclass(frozen=True)
+class Arrow:
+    """Electrons that move from one place to another."""
+
+    start: Place
+    end: Place
+    electrons: int
+
+
+def arrow(start: Site | Sites, end: Site | Sites, electrons: int = 2) -> Arrow:
+    """Move a pair of electrons, as a curly arrow does. `electrons=1` moves a single one.
+
+    A place is an atom, which keeps electrons to itself, or a bond between two atoms. So
+    `arrow(a, a - b)` makes a bond with a pair of `a`, `arrow(a - b, b)` breaks one and leaves the
+    pair on `b`, and `arrow(a - b, b - c)` moves a bond along.
+    """
+    if isinstance(electrons, bool) or electrons not in (1, 2):
+        raise ChemError(f"an arrow moves one electron or a pair, not {electrons!r}")
+    places = _place(start), _place(end)
+    first, last = (set(_ends(place)) for place in places)
+    if places[0] == places[1] or first == last or not first & last:
+        raise ChemError(
+            f"electrons cannot go from {start} to {end}; they move between an atom and one of its "
+            "bonds, or between two bonds of the same atom"
+        )
+    if all(isinstance(place, Site) for place in places):
+        raise ChemError("electrons move to an atom through a bond, such as arrow(a - b, b)")
+    return Arrow(*places, electrons)
+
+
+def _place(value: object) -> Place:
+    if isinstance(value, Site):
+        return value
+    if isinstance(value, Sites) and len(value.chain) == 2 and value.trail is None:
+        first, second = value.chain
+        if first is not second:
+            return first, second
+    raise ChemError(f"an arrow joins sites and bonds, such as arrow(a, a - b), not {value}")
+
+
+def _ends(place: Place) -> tuple[Site, ...]:
+    return (place,) if isinstance(place, Site) else place
+
+
+@dataclass(frozen=True)
+class Mechanism:
+    """A kind of reaction. Call it with molecules to find every way it happens to them."""
+
+    sites: tuple[Site, ...]
+    bonds: Mapping[frozenset[Site], int]
+    arrows: tuple[Arrow, ...]
+    flips: frozenset[Site]
+    keeps: frozenset[Site]
+
+    def __call__(self, *molecules: Species | Fragment) -> tuple[Reaction, ...]:
+        """Every different reaction of this kind in which each of these molecules takes part."""
+        species = [_drawn(value) for value in molecules]
+        if not species:
+            raise ChemError("say which molecules react, such as substitution(hydroxide, bromide)")
+        whole, owner = _together([s.graph for s in species if s.graph is not None])
+        start = Mixture.of((s, 1) for s in species)
+        found: list[Reaction] = []
+        seen = set()
+        for where in self._ways(whole):
+            if {owner[i] for i in where} != set(range(len(species))):
+                continue
+            moved = frozenset(
+                (frozenset(where[self.sites.index(s)] for s in _ends(place)), electrons)
+                for place, electrons in self._changes().items()
+            )
+            # Two ways that change the same bonds and atoms are one.
+            if moved in seen:
+                continue
+            seen.add(moved)
+            result = Reaction(start, Mixture.of((s, 1) for s in self._after(whole, where)))
+            if result.imbalances:
+                raise AssertionError(f"a mechanism lost something: {result.imbalances}")
+            if all(result.products != known.products for known in found):
+                found.append(result)
+        return tuple(found)
+
+    def _changes(self) -> Mapping[Place, int]:
+        """How many electrons each atom and bond gains or loses."""
+        total: Counter[Place] = Counter()
+        for move in self.arrows:
+            for place, change in ((move.start, -move.electrons), (move.end, move.electrons)):
+                total[_one_way(place, self.sites)] += change
+        return total
+
+    def _ways(self, graph: Graph) -> Iterator[tuple[int, ...]]:
+        """Each choice of an atom for every site, with the same bonds between them."""
+
+        def fill(chosen: tuple[int, ...]) -> Iterator[tuple[int, ...]]:
+            if len(chosen) == len(self.sites):
+                yield chosen
+                return
+            here = self.sites[len(chosen)]
+            bonds = [self.bonds.get(frozenset((here, s)), 0) for s in self.sites[: len(chosen)]]
+            near = next((graph.neighbours[i] for i, n in zip(chosen, bonds, strict=True) if n), None)
+            for i in range(len(graph.atoms)) if near is None else near:
+                if i not in chosen and here.fits(graph, i):
+                    joined = [graph.orders.get(frozenset((i, j)), 0) for j in chosen]
+                    if joined == bonds:
+                        yield from fill((*chosen, i))
+
+        return fill(())
+
+    def _after(self, graph: Graph, where: tuple[int, ...]) -> list[Species]:
+        """The molecules that are left when the electrons have moved."""
+        at = dict(zip(self.sites, where, strict=True))
+        charges = [atom.charge for atom in graph.atoms]
+        unpaired = [atom.unpaired for atom in graph.atoms]
+        shared = {ends: 2 * pairs for ends, pairs in graph.orders.items()}
+        for place, change in self._changes().items():
+            if isinstance(place, Site):
+                i = at[place]
+                self._check_own(graph, i, change)
+                charges[i] -= change
+                # An odd electron ends what was alone there, or is alone itself.
+                unpaired[i] = (unpaired[i] + change) if change % 2 else unpaired[i]
+                continue
+            ends = frozenset(at[s] for s in place)
+            shared[ends] = shared.get(ends, 0) + change
+            for i in ends:
+                # Each atom counts as having half of what it shares.
+                charges[i] -= change // 2
+            if shared[ends] % 2 or not 0 <= shared[ends] <= 6:
+                raise ChemError(
+                    f"this leaves {shared[ends]} electrons in the bond between "
+                    f"{' and '.join(str(graph.atoms[i].element) for i in sorted(ends))}; "
+                    "a bond takes one, two, or three pairs"
+                )
+        return _split(
+            [
+                Atom(atom.element, charge, alone)
+                for atom, charge, alone in zip(graph.atoms, charges, unpaired, strict=True)
+            ],
+            graph,
+            {ends: n // 2 for ends, n in shared.items() if n},
+            {at[s] for s in self.flips},
+            {at[s] for s in self.keeps},
+        )
+
+    def _check_own(self, graph: Graph, i: int, change: int) -> None:
+        """Raise `ChemError` if an atom gives away electrons that it does not have."""
+        atom = graph.atoms[i]
+        outer = outer_electrons(atom.element)
+        if outer is None or change >= 0:
+            return
+        own = outer - atom.charge - sum(graph.orders[frozenset((i, j))] for j in graph.neighbours[i])
+        if change % 2 and not atom.unpaired:
+            raise ChemError(f"{atom.element} has no unpaired electron to give in this mechanism")
+        if own - atom.unpaired < -change - change % 2:
+            raise ChemError(f"{atom.element} has no pair of its own to give in this mechanism")
+
+
+def _one_way(place: Place, sites: Sequence[Site]) -> Place:
+    """The same bond, whichever of its ends was written first."""
+    if isinstance(place, Site):
+        return place
+    first, second = sorted(place, key=sites.index)
+    return first, second
+
+
+def mechanism(
+    sites: Site | Sites | Iterable[Site | Sites],
+    *arrows: Arrow,
+    flips: Site | Iterable[Site] = (),
+    keeps: Site | Iterable[Site] = (),
+) -> Mechanism:
+    """Describe a kind of reaction: the sites that take part, as they are joined, and the arrows.
+
+    Sites that are not joined in the description must not be joined in the molecule either. An atom
+    with a hand that has one neighbour replaced loses it, unless `flips` says that the new one
+    comes from the other side, or `keeps` that it takes the same place.
+    """
+    chains = [sites] if isinstance(sites, Site | Sites) else list(sites)
+    named: list[Site] = []
+    bonds: dict[frozenset[Site], int] = {}
+    for chain in chains:
+        if isinstance(chain, Site):
+            chain = Sites((chain,), ())
+        if not isinstance(chain, Sites):
+            raise ChemError(f"a mechanism is about sites, such as site(C) - site(Br), not {chain}")
+        if chain.trail is not None:
+            raise ChemError(f"the {chain.trail.name} bond after {chain} leads nowhere")
+        named += (s for s in chain.chain if s not in named)
+        for first, second, pairs in chain.bonds:
+            if first is second:
+                raise ChemError(f"{first} cannot be joined to itself; make two sites")
+            ends = frozenset((first, second))
+            if bonds.setdefault(ends, pairs) != pairs:
+                raise ChemError(f"{chain} joins the same two sites in two ways")
+    if not arrows:
+        raise ChemError("say how the electrons move, such as arrow(a - b, b)")
+    if any(not isinstance(move, Arrow) for move in arrows):
+        raise ChemError("after the sites come arrows, such as arrow(a - b, b)")
+    flipped, kept = (
+        frozenset([value] if isinstance(value, Site) else value) for value in (flips, keeps)
+    )
+    used = {s for move in arrows for place in (move.start, move.end) for s in _ends(place)}
+    if unknown := (used | flipped | kept) - set(named):
+        raise ChemError(
+            f"the site {next(iter(unknown))} is in an arrow, flips, or keeps, "
+            "but not among the sites of the mechanism"
+        )
+    if flipped & kept:
+        raise ChemError("a site cannot both flip its hand and keep it")
+    return Mechanism(tuple(named), bonds, arrows, flipped, kept)
+
+
+def _drawn(value: object) -> Species:
+    """A molecule with a drawing, since a formula does not say what is joined to what."""
+    if isinstance(value, Fragment):
+        value = Species.drawn(value.graph())
+    if not isinstance(value, Species):
+        raise ChemError(f"a mechanism needs molecules, such as molecule(C(H * 3) - Br), not {value}")
+    if value.graph is not None:
+        return value
+    if sum(value.atoms.values()) != 1:
+        raise ChemError(f"{value} is only a formula; draw its bonds, so that its sites can be found")
+    # A single atom has no bonds to draw.
+    (element,) = value.atoms
+    return replace(value, graph=Graph((Atom(element, value.charge),), ((),), {}, (0,), {}))
+
+
+def _together(graphs: Sequence[Graph]) -> tuple[Graph, list[int]]:
+    """Several molecules as one drawing, and which of them each atom belongs to."""
+    atoms: list[Atom] = []
+    neighbours: list[tuple[int, ...]] = []
+    orders: dict[Ends, int] = {}
+    turns: list[int] = []
+    sides: dict[Ends, tuple[int, int, bool]] = {}
+    owner: list[int] = []
+    for which, graph in enumerate(graphs):
+        shift = len(atoms)
+        atoms += graph.atoms
+        neighbours += (tuple(j + shift for j in joined) for joined in graph.neighbours)
+        orders |= {frozenset(i + shift for i in e): pairs for e, pairs in graph.orders.items()}
+        turns += graph.turns
+        for ends, (x, y, same) in graph.sides.items():
+            sides[frozenset(i + shift for i in ends)] = x + shift, y + shift, same
+        owner += [which] * len(graph.atoms)
+    return Graph(tuple(atoms), tuple(neighbours), orders, tuple(turns), sides), owner
+
+
+def _split(
+    atoms: Sequence[Atom],
+    before: Graph,
+    orders: Mapping[Ends, int],
+    flips: set[int],
+    keeps: set[int],
+) -> list[Species]:
+    """The separate molecules of a drawing whose bonds have changed, each of them checked."""
+    neighbours: list[tuple[int, ...]] = []
+    turns: list[int] = []
+    for i, old in enumerate(before.neighbours):
+        new = {j for ends in orders if i in ends for j in ends if j != i}
+        gone, come = [j for j in old if j not in new], sorted(new - set(old))
+        if len(gone) == len(come) == 1:
+            # The new neighbour takes the place of the old one in the order written.
+            neighbours.append(tuple(come[0] if j in gone else j for j in old))
+            turns.append(before.turns[i] * (-1 if i in flips else 1 if i in keeps else 0))
+        else:
+            neighbours.append((*(j for j in old if j in new), *come))
+            turns.append(0 if gone or come else before.turns[i])
+    sides = {
+        ends: side
+        for ends, side in before.sides.items()
+        if orders.get(ends) == 2 and all(set(neighbours[i]) == set(before.neighbours[i]) for i in ends)
+    }
+    left, found = set(range(len(atoms))), []
+    while left:
+        part, reached = {min(left)}, [min(left)]
+        for i in reached:
+            fresh = set(neighbours[i]) - part
+            part |= fresh
+            reached += sorted(fresh)
+        left -= part
+        place = {i: n for n, i in enumerate(sorted(part))}
+        graph = Graph(
+            tuple(atoms[i] for i in place),
+            tuple(tuple(place[j] for j in neighbours[i]) for i in place),
+            {frozenset(place[i] for i in e): n for e, n in orders.items() if e <= part},
+            tuple(turns[i] for i in place),
+            {
+                frozenset(place[i] for i in e): (place[x], place[y], same)
+                for e, (x, y, same) in sides.items()
+                if e <= part
+            },
+        )
+        graph = _without_empty_marks(graph)
+        formula = "".join(f"{e}{n if n > 1 else ''}" for e, n in graph.elements.items())
+        found.append(Species.drawn(checked(graph, formula)))
+    return found
+
+
+def _without_empty_marks(graph: Graph) -> Graph:
+    """Drop the hands and sides that no longer mean anything, such as that of CH2 from CHBr."""
+    while (i := meaningless_mark(graph)) is not None:
+        turns = tuple(0 if j == i else turn for j, turn in enumerate(graph.turns))
+        sides = {ends: side for ends, side in graph.sides.items() if i not in ends}
+        graph = replace(graph, turns=turns, sides=sides)
+    return graph
