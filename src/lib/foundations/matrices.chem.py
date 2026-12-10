@@ -68,9 +68,10 @@ def best_root(x):
     return sqrt(x)
 
 
-def _zero(x):
+def is_zero(x):
+    """Whether a number is surely zero. One whose error only reaches zero is not."""
     if isinstance(x, Amplitude):
-        return _zero(x.re) and _zero(x.im)
+        return is_zero(x.re) and is_zero(x.im)
     return not x.error and x.value == 0 if isinstance(x, Quantity) else x == 0
 
 
@@ -137,7 +138,7 @@ class Matrix:
 
 
 def _dot(row, column):
-    products = [x * y for x, y in zip(row, column, strict=True) if not (_zero(x) or _zero(y))]
+    products = [x * y for x, y in zip(row, column, strict=True) if not (is_zero(x) or is_zero(y))]
     # With every term zero, one product still has the right unit.
     return sum(products) if products else row[0] * column[0]
 
@@ -236,36 +237,55 @@ def levels_below(a, value):
     there is one negative pivot for each eigenvalue below it.
     """
     _must_be_observable(a)
-    return _negative_pivots(a, value)
+    count = _negative_pivots(a, value)
+    if count is None:
+        raise ChemError("this value makes a pivot vanish; ask about one slightly different")
+    return count
 
 
 def _negative_pivots(a, value):
+    """The same without checking the matrix, or `None` if a pivot is zero or may be."""
     rows = [list(row) for row in (a - identity(a.shape[0]) * value).rows]
     negative = 0
     for k, pivot_row in enumerate(rows):
         pivot = pivot_row[k].re if isinstance(pivot_row[k], Amplitude) else pivot_row[k]
-        if _zero(pivot):
-            raise ChemError("this value makes a pivot vanish; ask about one slightly different")
+        if is_zero(pivot) or (isinstance(pivot, Quantity) and pivot.least <= 0 <= pivot.most):
+            return None
         negative += pivot < 0
         for row in rows[k + 1 :]:
-            if not _zero(row[k]):
+            if not is_zero(row[k]):
                 factor = row[k] / pivot
                 for j in range(k + 1, len(rows)):
-                    if not _zero(pivot_row[j]):
+                    if not is_zero(pivot_row[j]):
                         row[j] = row[j] - factor * pivot_row[j]
     return negative
+
+
+def _parted(a, low, high):
+    """A value about halfway, and how many eigenvalues lie below it.
+
+    A pivot vanishes where some upper left corner of the matrix has an eigenvalue. A matrix of n
+    rows has at most n (n + 1) / 2 such values, so one more place than that is always enough.
+    """
+    rows = a.shape[0]
+    for k in range(rows * (rows + 1) // 2 + 1):
+        value = low + (high - low) * (exact(k) / (2 * k + 1) if k else exact("1/2"))
+        count = _negative_pivots(a, value)
+        if count is not None:
+            return value, count
+    raise ChemError("the errors of this matrix are too large to find its eigenvalues this closely")
 
 
 def eigenvalue(a, index, low, high, halvings=40):
     """An eigenvalue of an observable, counting from 0 for the lowest, with its bounds.
 
-    It must lie between `low` and `high`. Each step halves the range, and is certain.
+    It must lie between `low` and `high`. Each step about halves the range, and is certain.
     """
-    if levels_below(a, low) > index or _negative_pivots(a, high) <= index:
+    if levels_below(a, low) > index or levels_below(a, high) <= index:
         raise ChemError("that eigenvalue is not between these two values")
     for _ in range(halvings):
-        middle = (low + high) / 2
-        if _negative_pivots(a, middle) > index:
+        middle, count = _parted(a, low, high)
+        if count > index:
             high = middle
         else:
             low = middle

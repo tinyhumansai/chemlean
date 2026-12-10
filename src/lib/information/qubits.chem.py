@@ -133,10 +133,6 @@ def count(state):
     return len(next(iter(state)))
 
 
-def _drop_zeros(state):
-    return {k: x for k, x in state.items() if not (isinstance(x, Algebraic) and not x)}
-
-
 def apply(state, what):
     """The state after one gate."""
     places, columns = what.places, tuple(zip(*what.matrix.rows, strict=True))
@@ -148,14 +144,14 @@ def apply(state, what):
         for place in places:
             column = 2 * column + bits[place]
         for row, entry in enumerate(columns[column]):
-            if isinstance(entry, Algebraic) and not entry:
+            if _m.is_zero(entry):
                 continue
             after = list(bits)
             for k, place in enumerate(reversed(places)):
                 after[place] = row >> k & 1
             after = tuple(after)
             found[after] = found[after] + entry * size if after in found else entry * size
-    found = _drop_zeros(found)
+    found = {bits: x for bits, x in found.items() if not _m.is_zero(x)}
     if len(found) > MOST:
         raise ChemError(f"this state has {len(found)} outcomes, and at most {MOST} can be followed")
     return found
@@ -185,6 +181,11 @@ def measure(state, *places):
     found = {}
     for result, branch in sorted(kept.items()):
         chance = sum(chances(branch).values())
+        if isinstance(chance, Quantity) and chance.least <= 0:
+            raise ChemError(
+                f"result {result} may be impossible, so nothing says what follows it; use "
+                "`chances`, or gates without an error"
+            )
         found[result] = chance, _superposition.normalized(branch)
     return found
 

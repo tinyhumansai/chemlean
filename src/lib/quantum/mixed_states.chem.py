@@ -136,7 +136,7 @@ def _surprise(chance):
 
 def spectrum(rho):
     """The chances of a mixture of states that no measurement confuses: its eigenvalues."""
-    # The ends are odd numbers, so that halving the range never lands right on an eigenvalue.
+    # Every eigenvalue, also of a corner of the matrix, is from 0 to 1, so none is at an end.
     low, high = exact("-1/997"), exact("1009/1000")
     return [_m.eigenvalue(rho, k, low, high) for k in range(rho.shape[0])]
 

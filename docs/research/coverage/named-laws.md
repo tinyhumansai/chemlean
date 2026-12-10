@@ -5,7 +5,7 @@
 
 Wikipedia lists scientific laws
 [named after people](https://en.wikipedia.org/wiki/List_of_scientific_laws_named_after_people). Of
-these, 101 entries are about physics or chemistry: **41 are covered, 13 in part, and 47 not at all**.
+these, 101 entries are about physics or chemistry: **42 are covered, 13 in part, and 46 not at all**.
 
 The list is a yardstick that nobody here chose, and not a fair one. It leaves out laws without a
 name on them, and counts Bernoulli and Umov alike. Left out of the count are mathematics, computing,
@@ -123,7 +123,6 @@ The program named holds the law or a theorem that shows it.
 - Stoletov's law
 - Umov effect
 - Vlasov equation
-- Von Neumann entropy
 - Weinberg-Witten theorem
 - Young-Laplace equation
 - Hollomon, Ludwik, Swift, Voce, Zener-Hollomon, and Basquin (bending and breaking of metals)
