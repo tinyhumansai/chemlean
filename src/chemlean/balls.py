@@ -29,7 +29,7 @@ def precision() -> int:
     return _bits
 
 
-class working_to(ContextDecorator):  # noqa: N801  (used as a word: `with working_to(bits):`)
+class Keeping(ContextDecorator):
     """Keep this many bits inside the `with` block, and as many as before after it.
 
     One of these can be used again, also inside itself.

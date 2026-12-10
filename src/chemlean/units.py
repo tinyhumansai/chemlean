@@ -578,7 +578,7 @@ _FEWEST, _MOST = 48, 3000
 """How many digits can be asked for. The bounds in `functions.py` were argued up to the most."""
 
 
-def digits(n: int) -> balls.working_to:
+def digits(n: int) -> balls.Keeping:
     """Keep `n` significant digits of every inexact number worked out in a `with` block.
 
     Otherwise 48 are kept. Rounding is always part of a bound, so more digits do not make a result
@@ -591,7 +591,7 @@ def digits(n: int) -> balls.working_to:
     if type(n) is not int or not _FEWEST <= n <= _MOST:
         raise ChemError(f"ask for a whole number of digits from {_FEWEST} to {_MOST}, not {n!r}")
     # One digit is worth 3.32193 bits, and this is never less.
-    return balls.working_to(n * 3322 // 1000 + 1)
+    return balls.Keeping(n * 3322 // 1000 + 1)
 
 
 def middle(x: int | Fraction | Quantity) -> Fraction | Quantity:

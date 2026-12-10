@@ -36,5 +36,8 @@ calculation, hides how much that costs, and never ends if the two are equal.
   tighter, if rounding is what widens it. A bound from a measurement stays as wide as it was.
 - A number made outside the block keeps its old bound. So does one that a library program remembers from an
   earlier call, or defines as a constant.
+- `digits(100)` without `with` does nothing.
+- The digits belong to the whole process. A second thread that changes them can leave the wrong number behind for
+  the first. The bounds still hold, and nothing in Chemlean starts threads.
 - A generator that pauses inside such a block leaves the digits changed for whoever asked it. The
   bounds still hold.

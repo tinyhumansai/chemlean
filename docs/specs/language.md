@@ -269,7 +269,8 @@ bound as needed, and printing shows it, as in `1.414213562 ± 3.8e-10`.
 - In `measured`, the digits in brackets are the standard uncertainty in the last digits. The
   bound is three times that. This is an assumption, not a guarantee: results hold if the true
   value is no further off, and measurements of the same thing have disagreed by more.
-- If only rounding leaves a question open, work with more digits: `with digits(100):`.
+- If only rounding leaves a question open, work with more digits, inside
+  `with digits(100):`.
 - Bounds assume the worst and never cancel, so `x - x` is not exactly zero if `x` is inexact.
 - A quantity prints ten digits, and an error prints two, rounded up, with the digits left out
   added to it. This is done on the exact fraction, not on a float, so `exp(-1000)` prints

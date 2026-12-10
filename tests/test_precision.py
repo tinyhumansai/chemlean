@@ -96,6 +96,16 @@ def test_the_usual_digits_come_back_after_the_block_even_if_it_fails() -> None:
         assert precision() == PRECISION
 
 
+def test_one_choice_of_digits_can_be_used_again_and_inside_itself() -> None:
+    """The second use once gave a bare `AttributeError`."""
+    many = digits(100)
+    for _ in range(2):
+        with many, digits(200), many:
+            assert precision() == 333
+        assert precision() == PRECISION
+    assert relative_error(many(sqrt)(2)) < Fraction(1, 10**99)
+
+
 @pytest.mark.parametrize("n", [47, 0, -5, 3001, True, "100", Fraction(100)])
 def test_refuses_digits_that_it_cannot_keep(n: object) -> None:
     with pytest.raises(ChemError, match="a whole number of digits from 48 to 3000"):
