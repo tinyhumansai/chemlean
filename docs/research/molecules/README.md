@@ -320,8 +320,7 @@ explicit hydrogens, with no bond orders, so that it works for any element ([TUCA
 
 ## What Chemlean should take
 
-These are recommendations. The syntax sketches in [design-proposal.md](design-proposal.md) are
-proposals, not existing features.
+Syntax sketches in [design-proposal.md](design-proposal.md) are proposals, not features.
 
 1. **Adopt the valence graph as the core, with explicit hydrogen counts and integer bond
    orders.** Every interchange format shares it ([OpenSMILES §1.4][osmi]; [Heller
@@ -367,7 +366,7 @@ identity, as molfile stereo does ([#135][in135]).
   model reverses that. `molecules.py` depends on atom order to tell ethanol from dimethyl
   ether, so it would move to bonds.
 - Calling the official InChI library, even optionally, touches "no runtime dependencies"
-  ([AGENTS.md](../../../AGENTS.md)) and needs an ADR.
+  ([AGENTS.md](../../../AGENTS.md)): an ADR.
 
 ## Open questions
 
@@ -385,15 +384,13 @@ identity, as molfile stereo does ([#135][in135]).
 - **What identity do polymers, mixtures and crystals have?** For polymers it is ensembles. For
   crystals it is isometry classes, which Widdowson and Kurlin show cannot be decided from unit
   cells ([2024][pdd2]). Neither is a graph question.
-- **Should Chemlean emit identifiers that other tools trust** (canonical SMILES, InChI), or only
-  check equality internally?
+- **Should Chemlean emit identifiers others trust** (canonical SMILES, InChI), or only check?
 
 ## Sources
 
-Specifications and documentation:
-[OpenSMILES][osmi], [IUPAC SMILES+ draft][smilesplus], [Daylight SMIRKS theory][smirks],
-[RDKit Book][rdbook], [QCSchema][qcs], [InChI CHANGELOG][inchicl], [HELM at Pistoia][helmspec],
-[wwPDB extended IDs][pdbid], [RCSB MMTF to BCIF][mmtfend].
+Specifications and documentation: [OpenSMILES][osmi], [IUPAC SMILES+ draft][smilesplus],
+[Daylight SMIRKS theory][smirks], [RDKit Book][rdbook], [QCSchema][qcs], [InChI
+CHANGELOG][inchicl], [wwPDB extended IDs][pdbid], [RCSB MMTF to BCIF][mmtfend].
 
 Papers (DOIs checked against Crossref unless noted):
 
@@ -424,8 +421,7 @@ Papers (DOIs checked against Crossref unless noted):
 - Brammer J. et al. 2022, TUCAN. [10.1186/s13321-022-00640-5][tucan]
 - Widdowson D., Kurlin V. 2024, crystal duplicates. [10.1107/s2053273324096669][pdd2]
 
-Repositories:
-[RDKit][rdkit], [Open Babel][obabel], [CDK][cdk], [InChI][inchigh], [SELFIES][selfiesgh],
+Repositories: [RDKit][rdkit], [Open Babel][obabel], [CDK][cdk], [InChI][inchigh], [SELFIES][selfiesgh],
 [DeepSMILES][deepsmiles], [pysmiles][pysmiles], [partialsmiles][partial], [MØD][modgh],
 [chython][chython], [MolADT-Bayes-Python][moladtpy], [TUCAN][tucangh],
 [HELMNotationParser][helmparser].
