@@ -218,8 +218,8 @@ _equator = pure(_matrices.column(_one, _one))
 
 
 def _physical(t1, t2, time):
-    """T2 is at most twice T1, so that dephasing has a rate that is not negative."""
-    return coherence_time_limit(t1, t2)
+    """T2 is at most twice T1, so that dephasing has a rate that is not negative, and the time is at most 40 T2, so that each of the 80 steps is shorter than T2 / 2."""
+    return coherence_time_limit(t1, t2) and time <= 40 * t2
 
 
 def relax(rho, t1, t2, time):
@@ -277,7 +277,9 @@ def _follow_master_equation(t1, t2, time):
 def purity_after(t1, t2, time):
     """The purity of an equal superposition after `time`, from T1 and T2 alone.
 
-    It is the purity of `relax` applied to that state, which holds if T2 is at most 2 T1.
+    It is the purity of `relax` applied to that state, which holds if T2 is at most 2 T1. The
+    stepping is the limit on time: with steps longer than T2 / 2 the Heun method grows without
+    bound (T1 = 0.1 ms, T2 = 0.01 ms, 1.6 ms: purity 1 where it should be 1/2).
     """
     return purity(relax(_equator, t1, t2, time))
 
@@ -286,8 +288,8 @@ def purity_after(t1, t2, time):
 
 
 def small_kicks(kick, steps):
-    """Each kick turns the phase by at most a quarter of a radian."""
-    return kick <= exact("1/4")
+    """Each kick turns the phase by at most a quarter of a radian, and steps x kick^2 is at most 1."""
+    return kick <= exact("1/4") and steps * kick**2 <= 1
 
 
 def _throw_dice(kick, steps):
@@ -311,7 +313,13 @@ def _throw_dice(kick, steps):
 
 @reduction(
     of=_throw_dice,
-    tried=[(exact("1/5"), 10), (exact("1/5"), 40), (exact("1/10"), 100), (exact("1/4"), 16)],
+    tried=[
+        (exact("1/5"), 10),
+        (exact("1/5"), 25),
+        (exact("1/10"), 100),
+        (exact("1/4"), 16),
+        (exact("1/20"), 400),
+    ],
     when=small_kicks,
     within=exact("0.03"),
 )
@@ -320,6 +328,10 @@ def coherence_after_kicks(kick, steps):
 
     This is a Lindblad master equation for dephasing: each kick adds kick^2 / 2 to the rate at
     which the coherence is lost, and the coherence is the size of the off-diagonal entry.
+
+    Approximate: the exact mean is cos(kick)^steps, which is lower by a part in 12 of
+    steps x kick^4. The other limit is the dice: 20,000 copies leave a noise of 0.007 in the
+    coherence, which is more than 3% of it below 0.25. The range keeps the coherence above 0.6.
     """
     return exp(-steps * kick**2 / 2)
 
@@ -562,6 +574,13 @@ def more_than_twice_t1_is_not_a_state_late_enough():
 
 
 @theorem
+def steps_longer_than_the_coherence_time_make_the_master_equation_blow_up():
+    """Eighty steps over 1.6 ms of T2 = 0.01 ms are 2 T2 long, and purity 1 comes out for 1/2."""
+    case = quantity("0.1 ms"), quantity("0.01 ms"), quantity("1.6 ms")
+    return not purity_after.applies(*case) and purity_after.gap(*case) > exact("0.3")
+
+
+@theorem
 def purity_after_decay_follows_the_master_equation():
     """With T2 = T1 the lost coherence and the lost excitation both count."""
     case = quantity("1 ms"), quantity("1 ms"), quantity("1 ms")
@@ -573,9 +592,11 @@ def purity_after_decay_follows_the_master_equation():
 @theorem
 def random_phase_kicks_follow_the_formula_inside_its_range_only():
     return (
-        coherence_after_kicks.applies(exact("1/5"), 40)
+        coherence_after_kicks.applies(exact("1/5"), 25)
         and not coherence_after_kicks.applies(1, 4)
         and coherence_after_kicks.gap(1, 4) > exact("0.2")
+        and not coherence_after_kicks.applies(exact("1/4"), 100)
+        and coherence_after_kicks.gap(exact("1/4"), 100) > exact("0.03")
     )
 
 

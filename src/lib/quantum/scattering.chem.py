@@ -540,10 +540,13 @@ def thermal_neutrons_see_the_low_energy_area_but_fast_ones_do_not():
 
 @theorem
 def the_triplet_length_and_range_give_the_deuteron_binding_energy():
-    """kappa from a_t and r_t gives 2.22 MeV, as m_p + m_n - m_d does (CODATA 2022).
+    """kappa from a_t and r_t gives 2.22 MeV, and m_p + m_n - m_d (CODATA 2022) lies inside its bounds.
 
-    The 3-sigma bounds on a_t and r_t make the implied energy uncertain by 11%, so the middles are
-    compared. The triplet range was fitted with the deuteron in mind, so this checks the form.
+    The 3-sigma bounds on a_t and r_t make the implied energy uncertain by 11%, about 0.25 MeV,
+    while the mass defect is known to a millionth. So this shows that the two are consistent to
+    11%, and no more. The effective-range form is itself an approximation, so a finer check would
+    say little. The triplet range was fitted with the deuteron in mind, so this checks the form.
+    Using the proton mass in place of the reduced mass doubles the energy, which is refused.
     """
     proton = measured("938.27208943(29) MeV", _NIST + "mpc2mev")
     neutron = measured("939.56542194(48) MeV", _NIST + "mnc2mev")
@@ -552,5 +555,4 @@ def the_triplet_length_and_range_give_the_deuteron_binding_energy():
     reduced = _proton.mass * _neutron.mass / (_proton.mass + _neutron.mass)
     implied = deuteron_binding(_triplet, _triplet_range, reduced)
     same_mass = deuteron_binding(_triplet, _triplet_range, _proton.mass)
-    close = abs(implied.value - binding.value) < quantity("0.01 MeV").value
-    return close and not agrees(same_mass, binding)
+    return agrees(implied, binding, within=quantity("0.3 MeV")) and not agrees(same_mass, binding)
