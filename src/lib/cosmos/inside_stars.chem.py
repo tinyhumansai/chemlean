@@ -27,13 +27,28 @@ solar_mass = _stars.solar_mass
 hydrogen_gas = _isotopes.isotope(H, 1).mass
 helium_gas = _isotopes.isotope(He, 4).mass / 2
 _electron_rest = _particles.electron.mass * _c**2
+_m, _kg, _pull, _rho = (quantity(x) for x in ("1 m", "1 kg", "1 m^3 s^-2", "1 kg m^-3"))
+
+
+def _need_positive(unit, **named):
+    """Refuse a mass, length, pull, or density that is zero or negative, or in the wrong unit."""
+    for name, value in named.items():
+        if not value > 0 * unit:
+            raise ChemError(f"the {name.replace('_', ' ')} must be above zero: it is {value}")
+
 
 # What a star must give: pressure that grows inward fast enough to carry the weight above.
 
 
 def _weak(gradient, pull_inside, density, radius):
-    """The star is over 100 times larger than pull / c^2, so gravity is weak."""
-    return pull_inside * 100 < radius * _c**2
+    """The pull, density, and radius are above zero, and the star is over 100 times larger than
+    pull / c^2, so gravity is weak."""
+    return (
+        pull_inside > 0 * _pull
+        and density > 0 * _rho
+        and radius > 0 * _m
+        and pull_inside * 100 < radius * _c**2
+    )
 
 
 @law(when=_weak)
@@ -42,7 +57,10 @@ def hydrostatic_balance(gradient, pull_inside, density, radius):
 
     Approximate: to 3%. Newton's form. General relativity multiplies the right side by about
     1 + 2 G m / (r c^2), which is 2% at the edge of the range, where the radius is 100 G m / c^2.
-    Closer than that, as at a neutron star, the pressure itself weighs, and the range ends.
+    Closer than that, as at a neutron star, the pressure itself weighs, and the range ends. The
+    pressure also weighs a little inside the range: for a star of constant density that is 100
+    times larger than pull / c^2, the Newtonian form is 2.04% off at every depth (both effects
+    included), under the 3%. A star with more pressure than its weight needs is not covered.
     """
     newton = -pull_inside * density / radius**2
     return abs(gradient - newton) < exact("0.03") * abs(newton)
@@ -55,6 +73,8 @@ def central_pressure_floor(central, star_mass, radius):
     It follows from the balance alone, with no equation for the gas. The floor is far below
     real stars, but no star is below it.
     """
+    _need_positive(_kg, star_mass=star_mass)
+    _need_positive(_m, radius=radius)
     return central > _gravitational * star_mass**2 / (8 * pi * radius**4)
 
 
@@ -108,11 +128,26 @@ def follow(n, xi):
     """Theta and its slope at xi, a multiple of 1/100, by small steps from the centre.
 
     An estimate with no bound: the error shrinks as the fourth power of the step. The exact
-    cases n = 0, 1, 5 show how big it is.
+    cases n = 0, 1, 5 show how big it is. `xi` must be a positive multiple of 1/100, and `n` a
+    whole number from 0 up.
     """
+    _need_index(n)
+    if not (isinstance(xi, (int, _Fraction)) and xi > 0 and (xi * 100).denominator == 1):
+        raise ChemError(f"xi must be a positive multiple of 1/100, as 3: it is {xi!r}")
     for here, y in _march(n):
         if here == xi:
             return y[0], y[1]
+
+
+def _is_index(n):
+    return isinstance(n, (int, _Fraction)) and not isinstance(n, bool) and n >= 0 and n % 1 == 0
+
+
+def _need_index(n):
+    if not _is_index(n):
+        raise ChemError(
+            f"the index of a polytrope must be a whole number from 0 up, as 3: it is {n!r}"
+        )
 
 
 @_dataclass(frozen=True)
@@ -137,7 +172,8 @@ def polytrope(n):
 
     Past n = 5 the star has no end. Each of the numbers is an estimate without a bound.
     """
-    if not 0 <= n < 5:
+    _need_index(n)
+    if not n < 5:
         raise ChemError("a polytrope has a surface only for an index from 0 up to but not 5")
     previous = None
     for xi, y in _march(n):
@@ -188,8 +224,8 @@ def virial_theorem(pressure_work, gravitational_energy):
 
 
 def _under_five(n):
-    """The index is below 5, so the polytrope has a surface and a mass."""
-    return 0 <= n < 5
+    """The index is a whole number from 0 up to 4, so the polytrope has a surface and a mass."""
+    return _is_index(n) and n < 5
 
 
 def _shell_by_shell(n):
@@ -207,8 +243,15 @@ def binding_energy(n):
 
 
 def _soft(power, pull, temperature, gas):
-    """The light is soft: a photon carries under a hundredth of the electron's rest energy."""
-    return _constants.boltzmann * temperature * 100 < _electron_rest
+    """The inputs are above zero, and the light is soft: a photon carries under a hundredth of
+    the electron's rest energy."""
+    return (
+        power > 0 * _kg * _m**2 / quantity("1 s^3")
+        and pull > 0 * _pull
+        and gas > 0 * _kg
+        and temperature > 0 * quantity("1 K")
+        and _constants.boltzmann * temperature * 100 < _electron_rest
+    )
 
 
 def eddington_luminosity(pull, gas):
@@ -216,6 +259,8 @@ def eddington_luminosity(pull, gas):
 
     `gas` is the mass of gas per electron. Electrons scatter the light and drag the nuclei along.
     """
+    _need_positive(_pull, pull=pull)
+    _need_positive(_kg, gas=gas)
     return 4 * pi * pull * _c * gas / _qed.thomson_area
 
 
@@ -300,8 +345,8 @@ def _follow_pressure(gravity_density, central_ratio):
 
 
 def _positive(gravity_density, central_ratio):
-    """The central pressure is above zero and under a hundred times density times c^2."""
-    return 0 < central_ratio < 100
+    """The density and central pressure are above zero, and the pressure is under 100 rho c^2."""
+    return gravity_density > 0 * quantity("1 s^-2") and 0 < central_ratio < 100
 
 
 @reduction(
@@ -340,6 +385,8 @@ def buchdahl_limit(pull, radius):
     Smaller, and the pressure at the centre would have to be infinite (Buchdahl 1959). Density
     that does not grow outward is assumed.
     """
+    _need_positive(_pull, pull=pull)
+    _need_positive(_m, radius=radius)
     return radius * 4 * _c**2 > 9 * pull
 
 
