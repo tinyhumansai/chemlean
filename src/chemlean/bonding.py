@@ -11,7 +11,7 @@ from typing import Any
 
 from chemlean.elements import Element
 from chemlean.errors import ChemError
-from chemlean.graphs import Atom, Ends, Graph, meaningless_mark
+from chemlean.graphs import Atom, Ends, Graph, match, meaningless_mark
 
 
 class Turn(Enum):
@@ -122,7 +122,10 @@ class Fragment:
         orders[frozenset((at, shift))] = order.pairs
         sides = {
             **self.sides,
-            **{_shifted(e, shift): (x + shift, y + shift, s) for e, (x, y, s) in other.sides.items()},
+            **{
+                _shifted(e, shift): (x + shift, y + shift, s)
+                for e, (x, y, s) in other.sides.items()
+            },
         }
         if order.same_side is not None:
             sides[frozenset((at, shift))] = (at, shift, order.same_side)
@@ -213,6 +216,14 @@ class Fragment:
         )
 
     __add__ = __radd__ = __mul__ = __rmul__ = __rshift__ = __rrshift__ = _unfinished
+
+    def __eq__(self, other: object) -> bool:
+        """Whether two finished drawings show the same molecule."""
+        if not isinstance(other, Fragment):
+            return NotImplemented
+        return match(self.graph(), other.graph()) is not None
+
+    __hash__ = None  # type: ignore[assignment]
 
     def __str__(self) -> str:
         counts = Graph(self.atoms, (), {}, (), {}).elements

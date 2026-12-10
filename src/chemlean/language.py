@@ -1,8 +1,9 @@
 """The vocabulary of the language: what a `*.chem.py` program is written with.
 
-Chemistry is built from variables. `H * 2 + O` joins atoms, `molecule(H * 2 + O)` makes a
-substance of them, and substances combine into mixtures and reactions with `+` and `>>`.
-Where a substance is expected, joined atoms will do, so `mass(H * 2 + O)` works.
+Chemistry is built from variables. `H - O - H` draws atoms with bonds, and `H * 2 + O` only
+counts them. `molecule(...)` makes a substance of either, and substances combine into mixtures
+and reactions with `+` and `>>`. Where a substance is expected, atoms will do, so
+`mass(H * 2 + O)` works.
 """
 
 from bisect import bisect_right
@@ -13,38 +14,85 @@ from itertools import accumulate
 from random import Random
 from typing import Any, TypeVar, overload
 
+from chemlean.bonding import Fragment
 from chemlean.chemistry import Mixture, Reaction, Species, Structure, differences
 from chemlean.errors import ChemError, TheoremError
 from chemlean.evidence import Evidence, gather
+from chemlean.graphs import match, without_marks
 from chemlean.solver import solve
 from chemlean.units import Quantity, agrees, as_quantity
 
-Matter = Structure | Species | Mixture
-"""Anything made of atoms. Joined atoms count as one neutral molecule."""
+Atoms = Structure | Fragment
+"""Atoms that are not a substance yet: a formula, or a drawing with bonds."""
+
+Matter = Atoms | Species | Mixture
+"""Anything made of atoms. Atoms that are not a substance yet count as one molecule."""
 
 
 def _not_text(value: object, example: str) -> ChemError:
     return ChemError(f"cannot use {value!r} here; build it from variables, such as {example}")
 
 
-def molecule(atoms: Structure) -> Species:
-    """Make a neutral substance from joined atoms, such as `molecule(H * 2 + O)`."""
-    if not isinstance(atoms, Structure):
-        raise _not_text(atoms, "molecule(H * 2 + O)")
-    return Species(atoms)
+def molecule(atoms: Atoms) -> Species:
+    """Make a neutral substance, such as `molecule(H - O - H)`.
+
+    `molecule(H * 2 + O)` gives only its formula, which is enough to balance and weigh it.
+    """
+    if isinstance(atoms, Structure):
+        return Species(atoms)
+    if not isinstance(atoms, Fragment):
+        raise _not_text(atoms, "molecule(H - O - H) or molecule(H * 2 + O)")
+    result = Species.drawn(atoms.graph())
+    if result.charge:
+        raise ChemError(f"the charges in {atoms} add up to {result.charge:+}; use ion(...) for it")
+    return result
 
 
-def ion(atoms: Structure, charge: int) -> Species:
-    """Make a charged substance from joined atoms, such as `ion(S + O * 4, -2)`."""
-    if not isinstance(atoms, Structure) or not isinstance(charge, int):
+def ion(atoms: Atoms, charge: int | None = None) -> Species:
+    """Make a charged substance, such as `ion(S + O * 4, -2)` or `ion(O(H, charge=-1))`.
+
+    A drawing says which atoms are charged, so the charge need not be given again.
+    """
+    if not isinstance(atoms, Atoms) or not isinstance(charge, int | None):
         raise _not_text((atoms, charge), "ion(S + O * 4, -2)")
-    if charge == 0:
+    if isinstance(atoms, Structure):
+        if charge is None:
+            raise ChemError(f"say which charge {atoms} has, such as ion({atoms}, -1)")
+        result = Species(atoms, charge)
+    else:
+        result = Species.drawn(atoms.graph())
+        if charge is not None and charge != result.charge:
+            raise ChemError(
+                f"the charges drawn in {atoms} add up to {result.charge}, not {charge}; "
+                "put charge= on the atoms that have one"
+            )
+    if result.charge == 0:
         raise ChemError(f"an ion has a charge; use molecule(...) for neutral {atoms}")
-    return Species(atoms, charge)
+    return result
 
 
-def _species(value: Structure | Species) -> Species:
+def _species(value: Atoms | Species) -> Species:
+    if isinstance(value, Fragment):
+        return Species.drawn(value.graph())
     return value if isinstance(value, Species) else molecule(value)
+
+
+def formula(value: Atoms | Species) -> Species:
+    """What a substance is made of, without its bonds, so that isomers are equal."""
+    found = _species(value)
+    return Species(found.structure, found.charge)
+
+
+def same_bonds(a: Fragment | Species, b: Fragment | Species) -> bool:
+    """Whether two drawings join the same atoms, whichever way round those are.
+
+    Mirror images have the same bonds, and so do cis and trans forms.
+    """
+    graphs = [_species(value).graph for value in (a, b)]
+    if any(graph is None for graph in graphs):
+        raise ChemError("only substances drawn with bonds can have the same ones")
+    left, right = (without_marks(graph) for graph in graphs if graph is not None)
+    return match(left, right) is not None
 
 
 def _mixture(value: Matter) -> Mixture:
@@ -95,14 +143,23 @@ def charge(value: Matter) -> int:
     return _mixture(value).charge
 
 
-def count(element: Structure, value: Matter) -> int:
-    """Count the atoms of an element, such as `count(O, water)`."""
-    if not isinstance(element, Structure) or list(element.atoms.values()) != [1]:
+def count(element: Atoms, value: Matter) -> int:
+    """Count the atoms of an element, such as `count(O, water)`.
+
+    This includes every isotope, unless you name one, as in `count(H(isotope=2), water)`.
+    """
+    found = _species(element).atoms if isinstance(element, Atoms) else {}
+    if list(found.values()) != [1]:
         raise ChemError(f"cannot count '{element}': name one element, such as count(O, water)")
-    return _mixture(value).atoms[next(iter(element.atoms))]
+    (wanted,) = found
+    return sum(
+        n
+        for e, n in _mixture(value).atoms.items()
+        if e.number == wanted.number and wanted.isotope in (None, e.isotope)
+    )
 
 
-def amount(of: Structure | Species, within: Matter) -> int:
+def amount(of: Atoms | Species, within: Matter) -> int:
     """How much of a species a mixture holds."""
     return _mixture(within).amounts.get(_species(of), 0)
 

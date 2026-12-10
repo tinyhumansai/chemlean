@@ -13,6 +13,7 @@ CH4 + 2 O2 -> CO2 + 2 H2O
 from chemlean import atoms, molecules
 from chemlean.amplitudes import Amplitude, amplitude, phase
 from chemlean.atoms import *
+from chemlean.bonding import anticlockwise, bond, clockwise, double, ring, single, triple
 from chemlean.chemistry import Mixture, Reaction, Species, Structure, electron
 from chemlean.errors import ChemError, TheoremError
 from chemlean.functions import cos, exp, log, pi, sin, sqrt
@@ -28,11 +29,13 @@ from chemlean.language import (
     count,
     describe,
     exact,
+    formula,
     ion,
     law,
     mass,
     molecule,
     reaction,
+    same_bonds,
     sample,
     simulate,
     theorem,
@@ -57,16 +60,21 @@ __all__ = [
     "agrees",
     "amount",
     "amplitude",
+    "anticlockwise",
     "balance",
     "balanced",
+    "bond",
     "charge",
+    "clockwise",
     "conserved",
     "cos",
     "count",
     "describe",
+    "double",
     "electron",
     "exact",
     "exp",
+    "formula",
     "ion",
     "law",
     "log",
@@ -77,12 +85,16 @@ __all__ = [
     "pi",
     "quantity",
     "reaction",
+    "ring",
+    "same_bonds",
     "sample",
     "simulate",
     "sin",
+    "single",
     "sqrt",
     "theorem",
     "thing",
+    "triple",
     "use",
 ]
 __all__ += atoms.__all__

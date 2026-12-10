@@ -3,6 +3,8 @@
 from dataclasses import dataclass
 from fractions import Fraction
 
+from chemlean.errors import ChemError
+
 # Every element in order of atomic number, as `symbol:weight`. Weights are the
 # abridged (at most five significant figure) IUPAC standard atomic weights in g/mol.
 # Elements with no characteristic isotopic composition have no weight.
@@ -23,14 +25,28 @@ Lr Rf Db Sg Bh Hs Mt Ds Rg Cn Nh Fl Mc Lv Ts Og
 
 @dataclass(frozen=True)
 class Element:
-    """A chemical element. `weight` is exact, or `None` if none is standardized."""
+    """A chemical element, or one isotope of it.
+
+    `weight` is exact, or `None` if none is standardized, as for a single isotope. Without
+    `isotope`, an atom is of the usual mix, which is not the same as any one isotope.
+    """
 
     number: int
     symbol: str
     weight: Fraction | None
+    isotope: int | None = None
+    """The mass number: how many protons and neutrons this isotope has."""
 
     def __str__(self) -> str:
-        return self.symbol
+        return f"[{self.isotope}{self.symbol}]" if self.isotope else self.symbol
+
+    def of_mass(self, number: int) -> "Element":
+        """The isotope of this element with this many protons and neutrons."""
+        if not isinstance(number, int) or number < self.number:
+            raise ChemError(
+                f"an isotope of {self.symbol} has a mass number of {self.number} or more"
+            )
+        return Element(self.number, self.symbol, None, number)
 
 
 def _load() -> dict[str, Element]:

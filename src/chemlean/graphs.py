@@ -5,7 +5,7 @@ joined, and if they have the same charge, unpaired electrons, and handedness. Si
 bonds are left out of this on purpose. They say how a drawing shares out electrons, and one
 molecule often has several drawings: benzene has two, and a nitro group has three in use.
 
-`match` finds such a pairing by search, and `_holds` checks it. A wrong pairing can therefore
+`match` finds such a pairing by search, and `holds` checks it. A wrong pairing can therefore
 never make two molecules equal, whatever mistake the search might make.
 """
 
@@ -76,7 +76,7 @@ class Graph:
 
 
 # Without carbon, formulas follow this order, but hydrogen comes first if there is oxygen.
-_USUAL = "Si C Sb As P N H Te Se S At I Br Cl O F".split()
+_USUAL = ["Si", "C", "Sb", "As", "P", "N", "H", "Te", "Se", "S", "At", "I", "Br", "Cl", "O", "F"]
 
 
 def _order_in(found: Iterable[Element]) -> Callable[[Element], tuple[int, int | str, int]]:
@@ -116,9 +116,15 @@ def match(a: Graph, b: Graph) -> tuple[int, ...] | None:
     if found is None and _search(a, b, _IGNORED) and not _search(a, b, _MARKED):
         raise ChemError(
             "cannot tell whether these are the same molecule: their atoms are joined alike, "
-            "but one says which way round some of them are, and the other does not"
+            "but one says which way round some of them are, and the other does not; "
+            "say it for both, or compare them with same_bonds"
         )
     return found
+
+
+def without_marks(graph: Graph) -> Graph:
+    """The same drawing, saying nothing about handedness or the sides of double bonds."""
+    return replace(graph, turns=(0,) * len(graph.atoms), sides={})
 
 
 def meaningless_mark(graph: Graph) -> int | None:
@@ -164,7 +170,7 @@ def _search(a: Graph, b: Graph, mode: int) -> tuple[int, ...] | None:
         if not cell:
             partner = {colour: j for j, colour in enumerate(right)}
             found = tuple(partner[colour] for colour in left)
-            return found if _holds(a, b, found, mode) else None
+            return found if holds(a, b, found, mode) else None
         first, colour, new = cell[0], left[cell[0]], len(left)
         for j in (j for j, c in enumerate(right) if c == colour):
             if not tries[0]:
@@ -291,7 +297,7 @@ def _widest_choice(graph: Graph, colours: Colours, mode: int) -> list[int]:
     return min(shared, key=lambda cell: (near.isdisjoint(cell), len(cell)))
 
 
-def _holds(a: Graph, b: Graph, found: Sequence[int], mode: int = _FULL) -> bool:
+def holds(a: Graph, b: Graph, found: Sequence[int], mode: int = _FULL) -> bool:
     """Whether pairing atom `i` of `a` with atom `found[i]` of `b` shows they are the same.
 
     This does not rely on how the pairing was found.
