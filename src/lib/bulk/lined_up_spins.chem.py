@@ -16,7 +16,9 @@ _k = _constants.boltzmann
 _statistical = use("statistical_mechanics")
 _simulation = use("simulation")
 
-_CRITICAL_SOURCE = "Wikipedia, Ising model (Onsager): T_c = 2J / (k ln(1+sqrt 2)) = (2.269185...) J/k"
+_CRITICAL_SOURCE = (
+    "Wikipedia, Ising model (Onsager): T_c = 2J / (k ln(1+sqrt 2)) = (2.269185...) J/k"
+)
 _BOOTSTRAP = "Wikipedia, Ising critical exponents (3D: Chang et al. 2025, arXiv:2411.15300)"
 _MAGNETS = "Universal Window for Two Dimensional Critical Exponents, arXiv:0802.0480, table A1"
 _CURIE = "supermagnete.de, Curie temperature table"
@@ -271,9 +273,7 @@ _TC = critical_temperature(_J)
 def a_pair_of_spins_follows_the_boltzmann_distribution():
     """Two spins, with energy -J if alike and +J if not, are unlike u times as often as alike."""
     temperature = quantity("100 K")
-    chances = _statistical.populations(
-        {"alike": (-_J, 2), "unlike": (_J, 2)}, temperature
-    )
+    chances = _statistical.populations({"alike": (-_J, 2), "unlike": (_J, 2)}, temperature)
     return _statistical.boltzmann_distribution(
         chances["unlike"] / 2, chances["alike"] / 2, 2 * _J, temperature
     ) and agrees(chances["unlike"] / chances["alike"], bond_ratio(_J, temperature))
@@ -305,11 +305,7 @@ def a_chain_with_any_warmth_loses_its_order_far_away():
     """At J/kT = 3.9 spins agree over about 1,200 spacings, but 100,000 spacings away, not at all."""
     u = bond_ratio(_J, quantity("30 K"))
     reach = correlation_length(u)
-    return (
-        reach > 100
-        and reach < 100_000
-        and correlation(u, 100_000) < exact("1e-30")
-    )
+    return reach > 100 and reach < 100_000 and correlation(u, 100_000) < exact("1e-30")
 
 
 @theorem
@@ -379,10 +375,9 @@ def a_small_sheet_is_too_round_near_tc_to_stand_for_a_large_one():
 def the_energy_at_tc_is_minus_root_two_times_j():
     """Close to the critical point, the energy per spin is -sqrt(2) J, and below it is lower."""
     nearly = exact("29/70")
-    return (
-        abs(energy(nearly) + sqrt(2)) < exact("0.005")
-        and energy(exact("1/5")) < -sqrt(2) < energy(exact("1/2"))
-    )
+    return abs(energy(nearly) + sqrt(2)) < exact("0.005") and energy(exact("1/5")) < -sqrt(
+        2
+    ) < energy(exact("1/2"))
 
 
 def _slope(order, neighbours):
@@ -433,4 +428,94 @@ def mean_field_finds_order_in_a_chain_that_has_none():
         mean_field_magnetization.applies(exact("0.96"), _J, temperature, 2)
         and temperature < _J / _k
         and chain < exact("0.01")
+    )
+
+
+_TWO_D = {
+    k: exact(v)
+    for k, v in dict(alpha="0", beta="1/8", gamma="7/4", delta="15", nu="1", eta="1/4").items()
+}
+_MEAN_FIELD = {
+    k: exact(v)
+    for k, v in dict(alpha="0", beta="1/2", gamma="1", delta="3", nu="1/2", eta="0").items()
+}
+_THREE_D = {
+    k: measured(v, _BOOTSTRAP)
+    for k, v in dict(
+        alpha="0.11008708(35)",
+        beta="0.32641871(75)",
+        gamma="1.23707551(26)",
+        delta="4.78984254(27)",
+        nu="0.62997097(12)",
+        eta="0.036297612(48)",
+    ).items()
+}
+_RB2COF4 = measured("0.119(8)", _MAGNETS)
+_K2COF4 = measured("0.123(8)", _MAGNETS)
+
+
+def _relations_hold(x, dimension):
+    """Rushbrooke, Widom, and Fisher; and Josephson's, which holds only in the right dimensions."""
+    return (
+        agrees(x["alpha"] + 2 * x["beta"] + x["gamma"], 2)
+        and agrees(x["gamma"], x["beta"] * (x["delta"] - 1))
+        and agrees(x["gamma"], x["nu"] * (2 - x["eta"]))
+        and agrees(dimension * x["nu"], 2 - x["alpha"])
+    )
+
+
+@theorem
+def exact_exponents_of_the_sheet_obey_the_scaling_relations_in_two_dimensions():
+    return (
+        _relations_hold(_TWO_D, 2)
+        and _relations_hold(_THREE_D, 3)
+        and not _relations_hold(_TWO_D, 3)
+    )
+
+
+@theorem
+def mean_field_breaks_the_hyperscaling_relation_below_four_dimensions():
+    """Its other relations hold. But d nu = 2 - alpha gives 1 for d = 2 and 3/2 for d = 3."""
+    return (
+        _MEAN_FIELD["alpha"] + 2 * _MEAN_FIELD["beta"] + _MEAN_FIELD["gamma"] == 2
+        and 4 * _MEAN_FIELD["nu"] == 2 - _MEAN_FIELD["alpha"]
+        and not _relations_hold(_MEAN_FIELD, 2)
+        and not _relations_hold(_MEAN_FIELD, 3)
+    )
+
+
+@theorem
+def the_exponent_of_the_formulas_is_what_real_flat_magnets_show():
+    """Yang's order gives 1/8, and mean field 1/2. Two layered magnets, measured, give 0.12."""
+    sheet = log(_order(1 + 256 * exact("1e-9")) / _order(1 + exact("1e-9"))) / log(256)
+    mean = log(2) / log(_slope(exact("1/100"), 4) / _slope(exact("1/200"), 4))
+    return (
+        agrees(sheet, _TWO_D["beta"])
+        and agrees(mean, _MEAN_FIELD["beta"])
+        and agrees(_RB2COF4, sheet)
+        and agrees(_K2COF4, sheet)
+        and not agrees(_RB2COF4, mean)
+        and not agrees(_K2COF4, mean)
+    )
+
+
+@theorem
+def a_three_dimensional_magnet_is_neither_the_sheet_nor_mean_field():
+    """The numerical beta for three dimensions lies between the two exact ones."""
+    return _TWO_D["beta"] < _THREE_D["beta"] < _MEAN_FIELD["beta"]
+
+
+_IRON = measured("1043(1) K", _CURIE)
+_COBALT = measured("1388(1) K", _CURIE)
+_NICKEL = measured("627(1) K", _CURIE)
+
+
+@theorem
+def iron_cobalt_and_nickel_order_far_above_room_temperature_where_a_chain_cannot():
+    """These Curie points are data. Each is three-dimensional, so a chain's answer does not apply."""
+    room = quantity("300 K")
+    return (
+        _NICKEL < _IRON < _COBALT
+        and _NICKEL > 2 * room
+        and correlation(bond_ratio(_k * room, room), 1000) < exact("1e-100")
     )

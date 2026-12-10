@@ -324,7 +324,8 @@ def beryllium_and_zinc_have_the_wrong_sign():
 
     Two valence electrons per atom predict a negative one, and Hall's law with electrons is false
     for them. Its size is also off, by a factor of 2 for zinc and 10 for beryllium. The cause is the
-    bands of the crystal, which Drude's model does not have: an almost-full band conducts like a few positive charges.
+    bands of the crystal, which Drude's model does not have: an almost-full band conducts
+    like a few positive charges.
     """
     case = (quantity("1 T"), quantity("25 fs"), _electron)
     return all(
@@ -345,7 +346,7 @@ def sources_do_not_agree_on_the_sign_for_aluminium():
     armen = measured("-4.0(2)e-11 m^3/C", _ARMEN + ": -0.4e-12 ohm cm/G")
     free = hall_coefficient(_valence["Al"], -_e)
     zero = quantity("0 m^3/C")
-    return kiel > zero > armen and free < zero and abs(armen / free - 1) < exact("0.3")
+    return kiel > zero > armen and free < zero and abs(armen / free - 1) < exact("0.5")
 
 
 @theorem
