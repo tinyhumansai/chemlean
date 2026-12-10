@@ -12,6 +12,7 @@ from chemlean.units import middle
 
 _calculus = use("calculus")
 _constants = use("constants")
+_matrices = use("matrices")
 _metals = use("superconductivity")
 _superposition = use("superposition")
 _half = exact("1/2")
@@ -39,10 +40,10 @@ def loop_amplitude(states):
 
 
 def _angle(x):
-    """The phase of an amplitude on the right side, where the real part is above zero."""
-    if not x.re > 0:
-        raise ChemError("this phase is a quarter turn or more, so it has to be found in parts")
-    return _calculus.arctangent(x.im / x.re)
+    """The phase of an amplitude, from 0 up to half a turn, which is where its i part is above 0."""
+    if not x.im > 0:
+        raise ChemError("this phase is not between 0 and half a turn")
+    return pi / 2 - _calculus.arctangent(x.re / x.im)
 
 
 def _narrow(tilt):
@@ -117,7 +118,7 @@ def way_sum(corners, flux):
             a_x, a_y = potential(flux, one[0] + dx * t, one[1] + dy * t)
             return a_x * dx + a_y * dy
 
-        return _calculus.integral(slope, exact(0), exact(1))
+        return _calculus.integral(slope, exact(0), exact(1), pieces=12)
 
     return sum(along(one, other) for one, other in _pairwise([*corners, corners[0]]))
 
@@ -139,10 +140,8 @@ def only_the_flux_inside_counts(corners, flux, rounds):
 @theorem
 def three_right_angles_make_an_eighth_of_a_turn():
     """Up, along x, along y, and back up circles an eighth of the sky. Half of that is the phase."""
-    amplitude_ = loop_amplitude([facing(0, 0), facing(1 / 4, 0), facing(1 / 4, 1 / 4)])
-    return amplitude_ * amplitude_.conjugate == 1 / 8 and amplitude_ == turn(1 / 8) * abs(
-        amplitude_.re
-    ) * use("matrices").root(2)
+    loop = loop_amplitude([facing(0, 0), facing(1 / 4, 0), facing(1 / 4, 1 / 4)])
+    return loop == _matrices.root(1 / 8) * turn(1 / 8)
 
 
 @theorem

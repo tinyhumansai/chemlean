@@ -34,14 +34,14 @@ def loss(share):
 def blur(share):
     """The phase between 0 and 1 is lost by this share, and the energy is kept."""
     _must_be_share(share)
-    half = exact(share) / 2 if isinstance(share, int) else share / 2
+    half = share / 2
     return [_m.identity(2) * _m.best_root(1 - half), _m.pauli_z * _m.best_root(half)]
 
 
 def scramble(share):
     """With this chance the qubit is replaced by one about which nothing is known."""
     _must_be_share(share)
-    each = share / exact(4)
+    each = share / 4
     return [
         _m.identity(2) * _m.best_root(1 - 3 * each),
         *(s * _m.best_root(each) for s in _m.pauli),
