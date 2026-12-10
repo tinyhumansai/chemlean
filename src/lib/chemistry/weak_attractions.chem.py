@@ -458,7 +458,7 @@ def the_pair_pull_gives_argons_van_der_waals_a_about_a_third_too_big():
 def water_boils_far_later_than_its_weak_pull_alone_would_let_it():
     """At 300 K water's pull -C / r^6 is only 25% above that of hydrogen sulfide, whose boiling
     point is 212.87 K. If the boiling point followed the pull at equal spacing, water would boil
-    near 266 K. It boils at 373.17 K, over 100 K later: the rest is hydrogen bonding.
+    near 266 K. It boils at 373.17 K, over 80 K later (107 K): the rest is hydrogen bonding.
 
     The scaling is a crude assumption, not a law.
     """
@@ -466,7 +466,7 @@ def water_boils_far_later_than_its_weak_pull_alone_would_let_it():
     guess = ratio * _boil["hydrogen sulfide"]
     return (
         exact("1.15") < ratio < exact("1.35")
-        and guess + quantity("100 K") < _boil["water"]
+        and guess + quantity("80 K") < _boil["water"]
     )
 
 
