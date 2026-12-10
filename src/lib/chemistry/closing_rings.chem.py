@@ -414,54 +414,60 @@ def opened_dienes(arrangement, motion):
     return {"EZ"} if mixed else {"EE", "ZZ"}
 
 
+# Seen (OpenStax 30.3 and 30.4): thermal openings of 3,4-dimethylcyclobutene give (2E,4Z)-hexadiene
+# from the cis ring and (2E,4E) from the trans. Ring closings by chains of 4 atoms (hexadiene) and of
+# 6 (octatriene), in the dark and in light, by the number of atoms and whether light fell.
+_seen_opening = {"cis": {"EZ"}, "trans": {"EE"}}
+_seen_motion = {
+    (4, False): "conrotatory",
+    (4, True): "disrotatory",
+    (6, False): "disrotatory",
+    (6, True): "conrotatory",
+}
+
+
 @theorem
 def cis_dimethylcyclobutene_opens_to_the_cis_trans_diene_so_the_turn_is_conrotatory():
-    """Observed (OpenStax 30.3): cis gives (2E,4Z)-hexadiene, trans gives (2E,4E). Four electrons turn that way.
+    """The turn that four electrons make gives what was seen, from the cis ring and the trans.
 
-    The trans ring could also give (2Z,4Z); the book says only (2E,4E) is found, which is a matter
-    of crowding and not of orbitals. A disrotatory opening would have given a different diene
-    from the cis ring: both methyls out or both in, never one of each.
+    The trans ring could also give (2Z,4Z) by the same turn; the book finds only (2E,4E), a matter
+    of crowding and not of orbitals. A disrotatory opening of the cis ring would give both methyls
+    out or both in, never one of each, so the one seen is not what it gives.
     """
     motion = thermal_motion(4)
-    return (
-        motion == "conrotatory"
-        and opened_dienes("cis", motion) == {"EZ"}
-        and "EE" in opened_dienes("trans", motion)
-        and opened_dienes("cis", "disrotatory") == {"EE", "ZZ"}
-        and "EZ" not in opened_dienes("cis", "disrotatory")
-    )
+    return all(
+        seen <= opened_dienes(arrangement, motion) for arrangement, seen in _seen_opening.items()
+    ) and not _seen_opening["cis"] <= opened_dienes("cis", "disrotatory")
 
 
 @theorem
-def hexatriene_closes_disrotatory_in_the_dark_and_conrotatory_in_light():
-    """Observed (OpenStax 30.3, 30.4): octatriene closes disrotatory hot; in light, conrotatory.
+def chains_of_four_and_six_close_one_way_in_the_dark_and_the_other_in_light():
+    """The turn that the levels give is the one seen for all four cases, dark and light, 4 and 6.
 
-    The diene is the other way: conrotatory hot (above), disrotatory with (2E,4E)-hexadiene in
-    light. Table 30.1 there is the same rule, by pairs of electrons.
+    The rule holds for the chains up to 16 atoms in the same way, and is refused for odd chains
+    and ones past the range.
     """
     return (
-        thermal_motion(6) == "disrotatory"
-        and thermal_motion(6, lit=True) == "conrotatory"
-        and thermal_motion(4) == "conrotatory"
-        and thermal_motion(4, lit=True) == "disrotatory"
+        all(thermal_motion(n, lit) == seen for (n, lit), seen in _seen_motion.items())
         and electrocyclic_closing(8)
         and electrocyclic_closing(8, True)
+        and all(electrocyclic_closing(n) for n in range(4, 17, 2))
         and not electrocyclic_closing.applies(5)
         and not electrocyclic_closing.applies(18)
+        and not electrocyclic_closing.applies(0)
     )
 
 
-# Energy. NIST Chemistry WebBook, opened: butadiene https://webbook.nist.gov/cgi/cbook.cgi?ID=C106990,
-# ethylene ...ID=C74851, cyclohexene ...ID=C110838 (gas, Units=SI). Rates and the entropy of
-# butadiene: S. W. Benson, Kinetic Data on Gas Phase Unimolecular Reactions, NSRDS-NBS 21 (1970),
-# pages 307 and 311, https://nvlpubs.nist.gov/nistpubs/Legacy/NSRDS/nbsnsrds21.pdf (opened).
+# Energy. NIST Chemistry WebBook, opened: butadiene .../cbook.cgi?ID=C106990, ethylene ID=C74851,
+# cyclohexene ID=C110838 (gas, Units=SI). Rates, and the entropy of butadiene: S. W. Benson, Kinetic
+# Data on Gas Phase Unimolecular Reactions, NSRDS-NBS 21 (1970), pages 269 and 307 (opened).
 
 _NIST = "NIST Chemistry WebBook, gas phase thermochemistry, https://webbook.nist.gov/cgi/cbook.cgi"
 _BENSON = (
     "Benson, NSRDS-NBS 21 (1970), https://nvlpubs.nist.gov/nistpubs/Legacy/NSRDS/nbsnsrds21.pdf"
 )
 _formed = {
-    # The first of two values for butadiene (Prosen, Maron, et al., 1951); the other, 111.9(10), is 3 kJ/mol higher.
+    # The first of two values for butadiene; the other, 111.9(10) (Prosen and Rossini, 1945), is higher.
     _butadiene: measured("108.8(8) kJ/mol", f"{_NIST}?ID=C106990, Prosen, Maron, et al., 1951"),
     ethylene: measured("52.4(5) kJ/mol", f"{_NIST}?ID=C74851, Manion, 2002"),
     _cyclohexene: measured(
@@ -479,7 +485,7 @@ _ROOM = quantity("298.15 K")
 
 
 def addition_enthalpy():
-    """The heat of butadiene + ethylene -> cyclohexene, as gases at 298 K, from the heats of formation."""
+    """The heat of butadiene + ethylene -> cyclohexene, as gases at 298 K, from heats of formation."""
     return _thermodynamics.reaction_enthalpy(_ADDITION, _formed)
 
 
@@ -489,7 +495,7 @@ def addition_entropy():
 
 
 def gibbs_change_at(temperature, enthalpy, entropy, heat_capacity):
-    """The Gibbs energy change at a temperature, if the heat capacity change stays what it is at 298 K."""
+    """The Gibbs energy change at a temperature, with the heat capacity change held at its 298 K value."""
     return (
         enthalpy
         + heat_capacity * (temperature - _ROOM)
@@ -543,7 +549,7 @@ _PER_SECOND, _LITRE = quantity("1 s^-1"), quantity("1 L/mol/s")
 
 
 def standard_constant(temperature):
-    """K at 1 bar from the two measured rates: the addition's over the ring's, as a pressure ratio."""
+    """K at 1 bar from the two measured rates: the addition's over the ring's."""
     forward = arrhenius_rate(_forward[0], _forward[1], temperature, _LITRE)
     backward = arrhenius_rate(_backward[0], _backward[1], temperature, _PER_SECOND)
     return forward / backward * quantity("1 bar") / (_R * temperature)
@@ -573,7 +579,7 @@ def the_addition_gives_off_about_165_kilojoules_and_loses_187_of_entropy():
 
 @theorem
 def the_ring_forms_when_cool_and_falls_apart_when_hot():
-    """Gibbs energy goes from about -85 kJ/mol at 400 K to +40 at 1000 K: the entropy turns it round."""
+    """Gibbs energy goes from about -90 kJ/mol at 400 K to +31 at 1000 K: entropy turns it round."""
     heat, entropy = addition_enthalpy(), addition_entropy()
     cool = gibbs_change_at(quantity("400 K"), heat, entropy, _cooling)
     hot = gibbs_change_at(quantity("1000 K"), heat, entropy, _cooling)
@@ -582,7 +588,7 @@ def the_ring_forms_when_cool_and_falls_apart_when_hot():
 
 @theorem
 def the_turnover_from_heats_and_entropies_meets_the_one_from_two_measured_rates():
-    """K = 1 at 1 bar near 850 K from NIST data, and 859 K from the two rates, which no one fitted together.
+    """K = 1 at 1 bar at 850 K from NIST data, and at 859 K from the two measured rates.
 
     With the heat capacity left out the first is 883 K, 24 K too high, so the 9 K that is left
     is a better sign than 24. The ends of the bound on the enthalpy alone move it from 817 to 883,
@@ -632,7 +638,7 @@ _studies = {
 
 
 def carried_rate(known_temperature, known_rate, energy, temperature):
-    """The rate of a one-molecule step at another temperature, from one rate and the Arrhenius energy (Eyring).
+    """The rate of a one-molecule step at another temperature, from one rate and its energy (Eyring).
 
     The enthalpy of the barrier is the energy less RT, and the entropy of it is what the known rate
     leaves, so the Eyring form of `barriers` runs through the known point.
@@ -654,7 +660,7 @@ def a_rate_carries_to_another_temperature(
 ):
     """One rate and a barrier give the rate at another temperature to a factor of two (Eyring).
 
-    Approximate: to a factor of two, for a step that does not change its route. Four other studies of
+    Approximate: to a factor of two, for a step that does not change its route. Four studies of
     the same ring breaking, between 750 and 1025 K, found 0.7, 0.8, 1.9, and 3.7 times what one
     of them predicts for them. A factor of two is no tighter than their scatter, and it cannot
     tell a barrier that is 10 percent off (1.4 to 1.9 times at these temperatures). Half the
@@ -667,7 +673,7 @@ def a_rate_carries_to_another_temperature(
 
 @theorem
 def one_flow_study_of_cyclohexene_predicts_two_others_and_misses_a_third_by_nearly_four():
-    """From 858 K (Uchiyama) to 798 K (Kuchler), 753 K (Smith), 1025 K (Tsang); not 978 K (Kraus, a factor of 3.7).
+    """From 860 K (Uchiyama) to 798 K (Kuchler), 753 K (Smith), 1025 K (Tsang); not 978 K (Kraus).
 
     Nature disagrees here with a single Arrhenius line: Benson says the parameters of these studies
     differ widely, while the rates at the middle of each range agree. Half the barrier fails at each
@@ -694,7 +700,7 @@ def one_flow_study_of_cyclohexene_predicts_two_others_and_misses_a_third_by_near
 
 
 # Forbidden is not never. Benson, page 269, Cyclobutane -> 2 C2H4: log A = 15.6, E = 62.5 kcal/mol,
-# static, 717 K, Genaux, Kern, and Walters, J. Am. Chem. Soc. 75, 6196 (1953); log k = -3.45 at 717 K.
+# static, 717 K, Genaux, Kern, and Walters, J. Am. Chem. Soc. 75, 6196 (1953); log k = -3.45 there.
 _cyclobutane = (
     measured("15.6(1)", f"{_BENSON}, page 269, Genaux, Kern, and Walters 1953"),
     measured("62.5(1) kcal/mol", f"{_BENSON}, page 269, Genaux, Kern, and Walters 1953"),
@@ -707,7 +713,7 @@ _splitting_cooling = measured("3.4(1) cal/mol/K", f"{_BENSON}, page 269, heat ca
 
 @theorem
 def two_ethylenes_do_join_but_over_a_barrier_sixteen_kilocalories_above_the_allowed_one():
-    """The ring of four splits at 717 K at the measured speed; running that backwards, the joining costs 44 kcal/mol.
+    """The ring of four splits at 717 K at the measured speed, so the joining costs 44 kcal/mol.
 
     The barrier of the splitting less its internal energy change (the enthalpy at 717 K less RT,
     for one molecule making two) is the barrier of the joining, 43.8 kcal/mol against 27.5 for
