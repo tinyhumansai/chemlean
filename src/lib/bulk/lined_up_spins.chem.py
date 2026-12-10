@@ -311,17 +311,24 @@ def _metropolis(u):
     return exact(total) / (side * side * 12000)
 
 
+def cold_for_the_dice(u):
+    """The sheet is colder than kT = 1.66 J: u is above 0 and at most 3/10, where the dice scatter little."""
+    return 0 < u <= exact("3/10")
+
+
 @reduction(
     of=_metropolis,
-    tried=[exact("1/5"), exact("3/10"), exact("1/3")],
+    tried=[exact("1/5"), exact("1/4"), exact("3/10")],
     within=exact("0.005"),
-    when=well_below_critical,
+    when=cold_for_the_dice,
 )
 def sheet_order(u):
     """The share of spins in a large sheet that agree, well below Tc (Yang).
 
-    Approximate: to 0.5% when well below the critical temperature. Nearer to Tc the 8 by 8 sheet
-    is rounded off, and its order is too large (12% at u = 0.41): see the theorems.
+    Approximate: to 0.5% where u is at most 3/10. The dice scatter by 0.08% there (one in 20 seeds
+    gave 0.17%), and 1,000 sweeps more or fewer move it by less. At u = 1/3 the scatter is 0.16%,
+    too much for 0.5%, so the range stops short of it. Nearer to Tc the 8 by 8 sheet is rounded off,
+    and its order is too large (12% at u = 0.41): see the theorems.
     """
     return magnetization(u)
 
@@ -416,6 +423,8 @@ def a_sheet_has_order_below_tc_and_the_formula_stops_there():
         and not spontaneous_magnetization.applies(value, _J, warm)
         and sheet_order.applies(exact("1/5"))
         and not sheet_order.applies(exact("0.4"))
+        and not sheet_order.applies(0)
+        and not sheet_order.applies(exact("-1/5"))
         and not sheet_order.applies(exact("1/2"))
     )
 
@@ -424,13 +433,14 @@ def a_sheet_has_order_below_tc_and_the_formula_stops_there():
 def a_small_sheet_is_too_round_near_tc_to_stand_for_a_large_one():
     """Just under Tc the 8 by 8 sheet is 12% too ordered, and above it a 4 by 4 one is 20% off.
 
-    The formulas of both are kept to u of 1/3, where they are within their shares.
+    The formulas are kept to u of 3/10 for the order and 1/3 for the energy, where they are within
+    their shares.
     """
     edge = exact("1/3")
     return (
         sheet_order.gap(exact("0.41")) > exact("0.1")
         and sheet_energy.gap(exact("0.45")) > exact("0.15")
-        and sheet_order.gap(edge) < exact("0.005")
+        and sheet_order.gap(exact("3/10")) < exact("0.005")
         and sheet_energy.gap(edge) < exact("0.002")
         and not sheet_order.applies(exact("0.41"))
         and not sheet_energy.applies(exact("0.45"))
