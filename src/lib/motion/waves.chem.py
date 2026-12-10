@@ -256,7 +256,7 @@ def sound_in_dry_air_at_freezing_matches_a_measurement():
 def sound_in_helium_is_three_times_that_in_air():
     """NIST: helium at 273.15 K and 1 atm, 972.94 m/s. The atoms are light, so the speed is high."""
     table = measured("972.94(1) m/s", _NIST + " (helium, 273.15 K, 0.1013 MPa)")
-    helium = sound_speed(exact("5/3"), mass(He), _zero)
+    helium = sound_speed(exact("5/3"), mass(He) * quantity("1 g/mol"), _zero)
     return abs(helium - table) < quantity("1.5 m/s")
 
 
