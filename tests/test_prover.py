@@ -2,11 +2,13 @@
 
 from fractions import Fraction
 from textwrap import dedent
+from typing import Any
 
 import pytest
 
 from chemlean import ChemError, change, given, lasts, quantity, show, sqrt, unknown, use
 from chemlean.checker import check
+from chemlean.polynomials import Polynomial
 from chemlean.prover import Claim, _adds_up, _Fact
 
 
@@ -93,13 +95,13 @@ def test_inexact_numbers_are_refused() -> None:
 
 
 def test_a_proof_is_added_up_again_by_code_that_did_not_find_it() -> None:
-    x = {((0, 1),): Fraction(1)}
+    x: Polynomial = {((0, 1),): Fraction(1)}
     fact, other = _Fact(x, True), _Fact(x, True)
     assert _adds_up(x, True, [(Fraction(1), (fact,), ())], [fact])
     assert not _adds_up(x, True, [(Fraction(2), (fact,), ())], [fact])
     assert not _adds_up(x, True, [(Fraction(1), (other,), ())], [fact])
     assert not _adds_up(x, True, [(Fraction(1), (_Fact(x, False),), ())], [fact])
-    below = {((0, 1),): Fraction(-1)}
+    below: Polynomial = {((0, 1),): Fraction(-1)}
     assert not _adds_up(below, False, [(Fraction(-1), (fact,), ())], [fact])
 
 
@@ -141,7 +143,7 @@ def test_energy_lasts_for_any_three_bodies_under_the_gravity_of_the_library() ->
     ]
     pairs = [(bodies[i], bodies[j]) for i in range(3) for j in range(i + 1, 3)]
 
-    def apart(a, b):  # type: ignore[no-untyped-def]
+    def apart(a: Any, b: Any) -> Any:
         return sqrt(sum((p - q) ** 2 for p, q in zip(a.place, b.place, strict=True)))
 
     with given(*(apart(a, b) > 0 for a, b in pairs)):

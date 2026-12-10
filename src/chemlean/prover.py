@@ -474,6 +474,8 @@ def _shown(goal: Polynomial, strict: bool, hints: Sequence[Polynomial] = ()) -> 
     if set(goal) <= {ONE}:
         number = goal.get(ONE, Fraction(0))
         return number > 0 or (not number and not strict)
+    if len(goal) > 1 and _fails_somewhere(goal):
+        return False  # Nothing can show it, and a search that fails takes the longest.
     if _found(goal, strict, hints):
         return True
     for root in _names_in(goal):
@@ -791,8 +793,8 @@ def _is_met(claims: Sequence[Claim], case: _Case) -> bool:
     return True
 
 
-def _a_case(claims: Sequence[Claim]) -> _Case | None:
-    """One case in which all of these hold, if a few hundred tries find one."""
+def _a_case(claims: Sequence[Claim], tries: int = 400) -> _Case | None:
+    """One case in which all of these hold, if this many tries find one."""
     names = [
         name
         for name in _all_names_in(
@@ -801,7 +803,7 @@ def _a_case(claims: Sequence[Claim]) -> _Case | None:
         if name.square is None
     ]
     chance = random.Random(0)
-    for _ in range(400):
+    for _ in range(tries):
         case = {}
         for name in names:
             size = chance.choice(_SIZES)
@@ -811,6 +813,12 @@ def _a_case(claims: Sequence[Claim]) -> _Case | None:
         if _is_met(claims, case):
             return case
     return None
+
+
+def _fails_somewhere(goal: Polynomial) -> bool:
+    """Whether one of a few cases that meet what is given has the goal below zero."""
+    below = Claim(Unknown(add({}, goal, -1), {}, _PLAIN), ">")
+    return _a_case([*_given, below], 20) is not None
 
 
 def _spoken(case: _Case) -> str:
