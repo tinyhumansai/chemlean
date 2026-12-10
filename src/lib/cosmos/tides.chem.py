@@ -435,6 +435,10 @@ def a_speck_near_l4_follows_the_rule_of_routh():
     under 4%; at 20 and 10 to 1 it leaves. Jupiter's trojans are such specks, seen 60 degrees
     ahead of and behind the planet (Wikipedia, Jupiter trojan). The edge is at (25 + sqrt(621)) / 2
     = 24.9599 to 1, where 27 m1 m2 = (m1 + m2)^2.
+
+    The path is stepped, 120 steps a turn, and its bounds do not cover the steps. With 4 times as
+    many steps the largest strays are 1.79%, 0.73%, and 0.98% instead of 1.79%, 0.85%, and 1.06%,
+    and the two that leave stay beyond 50%. The Earth and Moon pull is the middle of a measured one.
     """
     moon = middle(moon_pull)
     stable = [(sun.pull, _orbits.jupiter.pull), (earth.pull, moon), (30 * _u, _u)]
