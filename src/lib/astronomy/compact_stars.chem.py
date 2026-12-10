@@ -18,6 +18,7 @@ _curved = use("curved_spacetime")
 _identical = use("identical_particles")
 _interiors = use("star_interiors")
 _isotopes = use("isotopes")
+_orbits = use("orbits")
 _particles = use("particles")
 _simulation = use("simulation")
 _stars = use("stars")
@@ -159,7 +160,7 @@ def _light(mass_):
     of=_build_one_of_this_mass,
     when=_light,
     tried=[(_solar / 20,), (_solar / 12,)],
-    within=exact("0.05"),
+    within=exact("0.02"),
 )
 def light_white_dwarf_radius(mass_):
     """A white dwarf gets smaller as it gains mass: its radius goes as 1 / mass^(1/3)."""
@@ -183,3 +184,184 @@ def nothing_smaller_stands(mass_, radius):
     round star that is still, with density that does not grow outwards.
     """
     return 8 * radius > 9 * _curved.schwarzschild_radius(_gravity * mass_)
+
+
+def _half_and_whole(build_one, speed):
+    one, other = build_one(speed, steps=64), build_one(speed, steps=128)
+    return abs(one.mass / other.mass - 1), abs(one.radius / other.radius - 1)
+
+
+@theorem
+def halving_the_shells_changes_less_than_a_thousandth():
+    white = _half_and_whole(white_dwarf, exact(2))
+    neutron = _half_and_whole(neutron_star, exact("0.8"))
+    return all(gap < exact("0.0001") for gap in white + neutron)
+
+
+@theorem
+def slow_fermions_push_with_two_fifths_of_their_highest_energy():
+    """This ties the push to `fermi_energy`, which counts states and knows no stars."""
+    speed, mass_ = exact("1/100"), _electron.mass
+    crowd = crowding(speed, mass_)
+    expected = exact("2/5") * crowd * _identical.fermi_energy(crowd, mass_)
+    return abs(pressure(speed, mass_) / expected - 1) < exact("0.0001")
+
+
+@theorem
+def squeezing_takes_the_energy_that_pressure_says():
+    """The push is the slope of energy by volume, for neutrons at nearly any speed."""
+    calculus = use("calculus")
+
+    def holds(speed):
+        def energy(x):
+            whole = calculus.root(1 + x**2)
+            return x * whole * (2 * x**2 + 1) - calculus.logarithm(x + whole)
+
+        # In a volume of 1 / x^3, which always holds the same number of fermions.
+        by_speed = calculus.slope(lambda x: energy(x) / x**3, speed)
+        return agrees(by_speed * speed**4 / 3, _push_and_energy(speed)[0])
+
+    return holds(exact("1/2")) and holds(exact(3))
+
+
+@theorem
+def heavier_white_dwarfs_are_smaller():
+    light, middling, heavy = (white_dwarf(x) for x in (1, 3, 10))
+    return light.mass < middling.mass < heavy.mass and (
+        light.radius > middling.radius > heavy.radius
+    )
+
+
+@theorem
+def a_nearby_white_dwarf_has_the_size_of_cold_carbon():
+    """40 Eridani B: 0.573 suns, and 0.01308(20) of the Sun's radius, a little over the Earth's."""
+    found = white_dwarf_of(exact("0.573") * _solar).radius
+    seen = measured("0.01308(20)", _ERI) * _sun.radius
+    return agrees(found, seen) and found < exact("1.5") * _orbits.earth.radius
+
+
+@theorem
+def sirius_b_is_4_percent_larger_than_cold_carbon():
+    """It is at 25,369 K, and its atmosphere and outer layers are not cold. The gap is real.
+
+    The measured radius is 0.008098(46), so three errors do not close it.
+    """
+    found = white_dwarf_of(exact("1.018") * _solar).radius
+    ratio = measured("0.008098(46)", _BOND) * _sun.radius / found
+    return exact("1.02") < ratio < exact("1.06")
+
+
+@theorem
+def iron_gives_in_before_carbon():
+    """Iron has fewer electrons for its weight. The cores of large stars are iron, and collapse."""
+    iron, carbon = (heaviest_white_dwarf(x) / _solar for x in (exact("56/26"), 2))
+    return exact("1.23") < iron < exact("1.24") and iron < carbon
+
+
+@theorem
+def free_neutrons_hold_what_was_found_in_1939():
+    """Five cores were worked out by hand, for a parameter t from 1 to endless. Here are four.
+
+    Their masses and radii come out again to 3%.
+    """
+    table = {1: ("0.30", "21.1 km"), 2: ("0.60", "13.3 km"), 3: ("0.71", "9.5 km")}
+    table[4] = ("0.64", "6.8 km")
+
+    def same(t, mass_, radius):
+        # Their t is four times the number whose hyperbolic sine is the speed.
+        speed = (exp(exact(t) / 4) - exp(-exact(t) / 4)) / 2
+        made = neutron_star(speed)
+        return (
+            abs(made.mass / _solar / exact(mass_) - 1) < exact("0.03")
+            and abs(made.radius / quantity(radius) - 1) < exact("0.03")
+        )
+
+    return all(same(t, *row) for t, row in table.items())
+
+
+@theorem
+def squeezing_a_neutron_star_further_makes_it_lighter():
+    """So the heaviest has about 0.71 suns. Newton would have allowed over 5."""
+    below, top, above = (neutron_star(exact(x)).mass for x in ("0.6", "0.83", "1.1"))
+    return (
+        below < top > above
+        and exact("0.70") < top / _solar < exact("0.72")
+        and _stars.white_dwarf_limit(1) > 5 * _solar
+    )
+
+
+@theorem
+def real_neutrons_must_also_repel_each_other():
+    """A pulsar of 2.08(7) suns exists, three times more than free neutrons can hold.
+
+    Nature disagrees with the simple star. What is missing is the force between neutrons, which
+    the library does not have, so it cannot say how heavy a neutron star may be.
+    """
+    seen = measured("2.08(7)", _FONSECA) * _solar
+    return seen > exact("2.5") * neutron_star(exact("0.83")).mass
+
+
+@theorem
+def every_star_here_is_larger_than_the_smallest_that_stands():
+    """And a star like the Sun, squeezed into 3 km, does not stand."""
+    made = [neutron_star(exact(x)) for x in ("0.3", "0.83", "2")]
+    return all(nothing_smaller_stands(one.mass, one.radius) for one in made) and (
+        not nothing_smaller_stands(_solar, quantity("3 km"))
+    )
+
+
+@theorem
+def the_smallest_radius_follows_from_the_pressure_inside():
+    """In a ball of one density, the squeeze in the middle is (1 - s) / (3 s - 1) of m c^2.
+
+    Here s is the rate of a clock on its surface (Schwarzschild, 1916). At 9/8 of the Schwarzschild
+    radius s is 1/3, and no pressure is enough.
+    """
+    pull = _sun.pull
+    edge = _curved.schwarzschild_radius(pull)
+    rate = _curved.clock_rate(pull, edge * 9 / 8)
+    wide, tight = (
+        (1 - s) / (3 * s - 1)
+        for s in (_curved.clock_rate(pull, edge * exact(x)) for x in ("100", "1.126"))
+    )
+    return agrees(rate, exact("1/3")) and wide < exact("0.003") and tight > 100
+
+
+@theorem
+def a_collapse_frees_more_than_the_sun_ever_will():
+    """A core that shrinks to 1.4 suns within 12 km frees over 100 times the light of a whole life.
+
+    The energy is that of a ball of one density. Neutrinos carry off nearly all of it.
+    """
+    freed = _interiors.binding_energy(0, exact("1.4") * _solar, quantity("12 km"))
+    whole_life = _sun.brightness * quantity("1e10 yr")
+    return quantity("2e46 J") < freed < quantity("3e46 J") and freed > 100 * whole_life
+
+
+@theorem
+def a_pulsar_is_too_fast_to_be_a_white_dwarf():
+    """The Crab pulsar turns 30 times a second. A star that spins faster than an orbit flies apart.
+
+    The densest white dwarf here would need over a tenth of a second for an orbit at its edge.
+    """
+    densest, dense = white_dwarf(20), neutron_star(exact("0.83"))
+    slow, fast = (
+        _orbits.orbit_period(star.radius, _gravity * star.mass) for star in (densest, dense)
+    )
+    return fast < quantity("1 ms") < quantity("33 ms") < slow
+
+
+@theorem
+def the_short_formula_is_for_light_white_dwarfs():
+    return light_white_dwarf_radius.applies(_solar / 11) and (
+        not light_white_dwarf_radius.applies(_solar / 2)
+    )
+
+
+@theorem
+def too_much_for_electrons_is_refused():
+    try:
+        white_dwarf_of(2 * _solar)
+    except ChemError:
+        return True
+    return False
