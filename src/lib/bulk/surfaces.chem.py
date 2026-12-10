@@ -121,7 +121,7 @@ def _grow_a_drop(tension, radius):
     pressure is searched by halving, until the two changes cancel. A common factor of 4 pi is
     left out of area and volume. It cancels.
     """
-    step = radius / 100
+    step = radius / 1000
     area = (radius + step) ** 2 - (radius - step) ** 2
     volume = ((radius + step) ** 3 - (radius - step) ** 3) / 3
     low, high = 0 * tension / radius, tension / radius
@@ -149,7 +149,7 @@ def _drop_is_not_tiny(tension, radius):
         (quantity("22.657 mN/m"), quantity("5 um")),
         (quantity("486 mN/m"), quantity("40 nm")),
     ],
-    within=exact("1/10000"),
+    within=exact("1/1000000"),
 )
 def drop_excess_pressure(tension, radius):
     """The pressure inside a drop is 2 tension / radius higher. Inside a bubble of soap, with
@@ -157,7 +157,8 @@ def drop_excess_pressure(tension, radius):
 
     Approximate: for a radius of at least 1 nm. A drop of a few molecules has no
     surface tension of the bulk liquid to speak of, and the raw drop, which is smooth, cannot show
-    that.
+    that. The gap to the raw drop is 3.3e-7 at every radius, from its step of a thousandth of the
+    radius, and a step of a hundredth gave 3.3e-5.
     """
     return 2 * tension / radius
 
@@ -376,7 +377,9 @@ def drop_vapour_ratio(tension, molar_volume, radius, temperature):
 
     Small drops have more vapour over them, so they lose to large ones. Approximate: for a radius
     of at least 9 nm, the range of Kelvin's law. The raw drop is a smooth sphere and tells nothing
-    about a drop of a few molecules. Both the formula and the raw drop rest on the same physics,
+    about a drop of a few molecules. The gap to the raw drop is under 1e-8 for water at 9 nm,
+    and 2e-6 at its worst, with an exponent of 27 (a large molar volume and a low temperature),
+    and it shrinks with the square of the raw step. Both the formula and the raw drop rest on the same physics,
     that moving matter to a smaller drop costs surface energy; the raw one finds it from the
     areas of spheres, not from the formula's curvature.
     """
