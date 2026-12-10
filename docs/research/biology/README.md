@@ -437,8 +437,8 @@ Each item is a proposal, not an existing feature.
 
 ## Sources
 
-Read on 2026-12-10. Where only an abstract was available, it says so inline. Links are the
-copies I actually opened, so some are PMC or publisher pages rather than DOIs.
+Read on 2026-12-10. Abstract-only reads are flagged inline. Links are the copies I opened,
+so some are PMC or publisher pages rather than DOIs.
 
 - Pearson & Lipman (1988), FASTA. https://doi.org/10.1073/pnas.85.8.2444
 - hts-specs. https://github.com/samtools/hts-specs · GFF3:
@@ -451,9 +451,8 @@ copies I actually opened, so some are PMC or publisher pages rather than DOIs.
 - pySBOL3 getting started. https://pysbol3.readthedocs.io/en/stable/getting_started.html
 - O'Brien, Monk & Palsson (2015), genome-scale models.
   https://www.cell.com/cell/fulltext/S0092-8674(15)00568-1
-- Angione (2019), human metabolic modelling. https://doi.org/10.1155/2019/8304260
-- FlowGAT (2024), FBA optimality for knockouts.
-  https://www.nature.com/articles/s41540-024-00348-2
+- Angione (2019), metabolic modelling, https://doi.org/10.1155/2019/8304260 · FlowGAT
+  (2024), FBA optimality for knockouts, https://www.nature.com/articles/s41540-024-00348-2
 - Brunk et al. (2018), Recon3D. https://doi.org/10.1038/nbt.4072
 - Human-GEM. https://github.com/SysBioChalmers/Human-GEM · Luo et al. (2026), *PNAS*
   123:e2516511123, https://doi.org/10.1073/pnas.2516511123 (abstract only)
