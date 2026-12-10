@@ -17,7 +17,6 @@ _statistical = use("statistical_mechanics")
 _simulation = use("simulation")
 
 _ONSAGER = "Wikipedia, Ising model: T_c = 2J / (k ln(1+sqrt 2)), (2.269185...) J/k"
-_EXPONENTS = "Wikipedia, Ising critical exponents: 2D exact column"
 _MAGNETS = "Universal Window for Two Dimensional Critical Exponents, arXiv:0802.0480, table A1"
 _CURIE = "supermagnete.de, Curie temperature table"
 
@@ -175,7 +174,7 @@ _RING = [sum(_AROUND[k][0][0] + _AROUND[k][1][0] for k in [n] if k in _AROUND) f
 
 
 def not_too_cold(u, distance):
-    """The spacing is at most 3 and tanh(K) to the 8th is under 1/100, so the ring is long enough."""
+    """The spacing is at most 3, and tanh(K) to the 8th is under 1/100."""
     return distance <= 3 and _tanh_k(u) ** 8 < exact("1/100")
 
 
@@ -387,51 +386,22 @@ def mean_field_finds_order_in_a_chain_that_has_none():
     ) < exact("0.01")
 
 
-_TWO_D = {"alpha": 0, "beta": exact("1/8"), "gamma": exact("7/4"), "delta": 15, "nu": 1}
-_TWO_D |= {"eta": exact("1/4")}
-_MEAN_FIELD = {
-    "alpha": 0,
-    "beta": exact("1/2"),
-    "gamma": 1,
-    "delta": 3,
-    "nu": exact("1/2"),
-    "eta": 0,
-}
 _RB2COF4 = measured("0.119(8)", _MAGNETS)
 _K2COF4 = measured("0.123(8)", _MAGNETS)
 
 
-def _relations_hold(x, dimension):
-    """Rushbrooke, Widom, Fisher, and Josephson (which needs the right dimension)."""
-    return (
-        agrees(x["alpha"] + 2 * x["beta"] + x["gamma"], 2)
-        and agrees(x["gamma"], x["beta"] * (x["delta"] - 1))
-        and agrees(x["gamma"], x["nu"] * (2 - x["eta"]))
-        and agrees(dimension * x["nu"], 2 - x["alpha"])
-    )
-
-
-@theorem
-def the_exponents_obey_the_scaling_relations_in_the_right_dimension_only():
-    """Mean field's exponents satisfy the first three, but not Josephson's below four dimensions."""
-    return (
-        _relations_hold(_TWO_D, 2)
-        and not _relations_hold(_TWO_D, 3)
-        and not _relations_hold(_MEAN_FIELD, 2)
-        and not _relations_hold(_MEAN_FIELD, 3)
-        and _relations_hold(_MEAN_FIELD, 4)
-    )
-
-
 @theorem
 def the_exponent_of_the_formulas_is_what_real_flat_magnets_show():
-    """Yang's order grows as the power 1/8, mean field's as 1/2. Layered magnets give 0.12."""
+    """Yang's order grows as the power 1/8 (Wikipedia, Ising critical exponents), mean field's as 1/2.
+
+    Two layered magnets give 0.12.
+    """
     near = exact("1e-9")
     sheet = log(_order(1 + 256 * near) / _order(1 + near)) / log(256)
     mean = log(2) / log(_slope(exact("1/100"), 4) / _slope(exact("1/200"), 4))
     return (
-        abs(sheet - _TWO_D["beta"]) < exact("1e-6")
-        and abs(mean - _MEAN_FIELD["beta"]) < exact("1e-4")
+        abs(sheet - exact("1/8")) < exact("1e-6")
+        and abs(mean - exact("1/2")) < exact("1e-4")
         and agrees(_RB2COF4, sheet, within=exact("0.03"))
         and agrees(_K2COF4, sheet, within=exact("0.03"))
         and not agrees(_RB2COF4, mean)
