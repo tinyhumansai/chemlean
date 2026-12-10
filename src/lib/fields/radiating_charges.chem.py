@@ -24,6 +24,30 @@ classical_electron_radius = _e**2 / (4 * pi * _eps * _electron * _c**2)
 impedance_of_space = sqrt(_mu / _eps)
 
 
+def _need(**values):
+    """Refuse a value that is not above zero, saying which it was."""
+    for name, x in values.items():
+        try:
+            fine = x > 0 * x
+        except (TypeError, ChemError):
+            raise ChemError(
+                f"the {name} must be a number or a quantity above zero: {x!r}"
+            ) from None
+        if not fine:
+            raise ChemError(f"the {name} must be above zero: it is {x}")
+
+
+def _above_zero(*values):
+    """Whether every value is above zero. It never raises, so that a range can use it."""
+    return all(x > 0 * x for x in values)
+
+
+def _three(name, vector):
+    """Refuse anything but the three components of a vector."""
+    if not isinstance(vector, (tuple, list)) or len(vector) != 3:
+        raise ChemError(f"the {name} needs three components (x, y, z): it is {vector!r}")
+
+
 def _dot(a, b):
     return sum(x * y for x, y in zip(a, b, strict=True))
 
@@ -73,7 +97,7 @@ def _larmor(charge_, acceleration):
 
 def _slow_charge(charge_, acceleration, speed):
     """The charge moves at under a fortieth of the speed of light."""
-    return speed * 40 < _c
+    return abs(speed) * 40 < _c
 
 
 @reduction(
@@ -97,7 +121,7 @@ def larmor_power(charge_, acceleration, speed):
 
 def _slow(power, charge_, acceleration, speed):
     """The charge moves at under a fortieth of the speed of light."""
-    return speed * 40 < _c
+    return abs(speed) * 40 < _c
 
 
 @law(when=_slow)
@@ -112,6 +136,8 @@ def lienard_power(charge_, velocity, acceleration):
 
     Pushing along the motion radiates gamma^6 times Larmor, and pushing across it gamma^4 times.
     """
+    _three("velocity", velocity)
+    _three("acceleration", acceleration)
     speed = sqrt(_dot(velocity, velocity))
     stretch = _spacetime.gamma(speed)
     across = _cross(velocity, acceleration)
@@ -182,6 +208,14 @@ def radiation_resistance(length, wavelength, shape, pieces=20, angles=40):
     a sphere, taken over `angles` rings, is half the resistance times the peak current squared.
     It needs no formula for an antenna, and is good to about a percent.
     """
+    _need(length=length, wavelength=wavelength)
+    if not (isinstance(pieces, int) and isinstance(angles, int) and pieces >= 1 and angles >= 1):
+        raise ChemError(f"pieces and angles must be whole numbers, 1 or more: {pieces}, {angles}")
+    if length / pieces * 5 > wavelength:
+        raise ChemError(
+            f"each piece must be at most a fifth of a wavelength: {pieces} pieces of "
+            f"{length} are longer than that for a wavelength of {wavelength}; use more pieces"
+        )
     k = 2 * pi / wavelength
     strength = impedance_of_space * k / (4 * pi)
     total = quantity("0 V^2")
@@ -198,7 +232,7 @@ def radiation_resistance(length, wavelength, shape, pieces=20, angles=40):
 
 def _short(length, wavelength):
     """The antenna is at most a tenth of a wavelength long."""
-    return length * 10 <= wavelength
+    return _above_zero(length, wavelength) and length * 10 <= wavelength
 
 
 def _add_up_a_short_wire(length, wavelength):
@@ -228,6 +262,7 @@ def thomson_area_from_radiation(field, wavelength):
     Light shakes the electron with the push e E cos(w t), so it radiates half of the peak Larmor
     power on average. The area is that power over the intensity of the light.
     """
+    _need(wavelength=wavelength)
     shake = _e * field / _electron
     light = _electromagnetism.plane_wave(field, wavelength)
     speed = shake * wavelength / (2 * pi * _c)
@@ -240,6 +275,11 @@ def energy_lost_per_turn(charge_, energy, mass_, radius):
     The push across the motion is v^2 / radius, which radiates gamma^4 times Larmor's power. A
     turn takes 2 pi radius / v. The `energy` is the total energy, with the rest energy.
     """
+    _need(mass_=mass_, radius=radius, energy=energy)
+    if energy < mass_ * _c**2:
+        raise ChemError(
+            f"the energy includes the rest energy, so it cannot be below m c^2: it is {energy}"
+        )
     stretch = energy / (mass_ * _c**2)
     speed = _c * sqrt(1 - 1 / stretch**2)
     return charge_**2 * stretch**4 * speed**3 / (3 * _eps * radius * _c**3)
