@@ -34,6 +34,7 @@ record what was tried, what worked, where it stopped, and why.
 | [`biology/`](biology/README.md) | Sequence to cell to phenotype: SBOL, SBML, whole-cell models, disease maps |
 | [`coverage/`](coverage/README.md) | What the library says against what is known: an audit, with the gaps in order |
 | [`formal-science/`](formal-science/README.md) | Proving it: PhysLean, Lean and Isabelle physics, verified numerics |
+| [`competitors/`](competitors/README.md) | Programs that discover things, how often they are right, and where Chemlean could: with a catalogue of 348 programs |
 | [`compilation/`](compilation/README.md) | Staying fast while staying exact: caching, exact arithmetic, embedded-DSL design |
 
 Each folder has a `README.md` that opens with its conclusions, compares the systems in a

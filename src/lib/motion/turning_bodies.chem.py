@@ -17,6 +17,13 @@ _NASA = "NASA Earth Fact Sheet, https://nssdc.gsfc.nasa.gov/planetary/factsheet/
 _G = _constants.standard_gravity
 _NASA_MOON = "NASA Moon Fact Sheet, https://nssdc.gsfc.nasa.gov/planetary/factsheet/moonfact.html"
 
+
+def _above_zero(name, value):
+    """Refuse a number that is not above zero, and say which one it was."""
+    if not value > 0 * value:
+        raise ChemError(f"the {name} must be above zero: it is {value}")
+
+
 # ---- Adding up many small masses -----------------------------------------------------------
 
 
@@ -82,6 +89,8 @@ def moment_of_inertia(shape, mass_, size):
     """
     if shape not in ("rod", "disc", "ball"):
         raise ChemError(f"{shape!r} is not a shape here; use 'rod', 'disc', or 'ball'")
+    _above_zero("mass", mass_)
+    _above_zero("size", size)
     return (
         mass_ * size**2 * {"rod": exact(1) / 12, "disc": exact(1) / 2, "ball": exact(2) / 5}[shape]
     )
@@ -112,8 +121,19 @@ def parallel_axes(about_the_axis, about_the_middle, mass_, apart):
 
 
 def _holds_without_slipping(acceleration, gravity, sine, cosine, shape_factor, friction):
-    """The friction needed to keep the body from slipping is no more than the ground can give."""
-    return friction * cosine * (1 + shape_factor) >= shape_factor * sine
+    """The friction needed to keep the body from slipping is no more than the ground can give.
+
+    The slope is one that a body can roll down (the sine and the cosine are both from 0 to 1),
+    gravity is above zero, and the shape factor and the friction are not negative.
+    """
+    return (
+        gravity > 0 * gravity
+        and 0 <= sine <= 1
+        and 0 <= cosine <= 1
+        and shape_factor >= 0
+        and friction >= 0
+        and friction * cosine * (1 + shape_factor) >= shape_factor * sine
+    )
 
 
 @law(when=_holds_without_slipping)
@@ -130,10 +150,20 @@ def _fast(rate, mass_, gravity, arm, inertia, spin, transverse):
     """The top spins over 100 times faster than it precesses, and its sideways inertia is small.
 
     That is I w^2 > 100 m g r, and I' m g r < (I w)^2 / 100, where I' is the moment of inertia
-    about a line through the tip across the axis.
+    about a line through the tip across the axis. The mass, gravity, arm, and both moments of
+    inertia are above zero. The spin can have either sign: a top that spins the other way turns
+    the other way.
     """
     pull = mass_ * gravity * arm
-    return inertia * spin**2 > 100 * pull and 100 * transverse * pull < (inertia * spin) ** 2
+    return (
+        mass_ > 0 * mass_
+        and gravity > 0 * gravity
+        and arm > 0 * arm
+        and inertia > 0 * inertia
+        and transverse > 0 * transverse
+        and inertia * spin**2 > 100 * pull
+        and 100 * transverse * pull < (inertia * spin) ** 2
+    )
 
 
 @law(when=_fast)
@@ -155,7 +185,15 @@ def centrifugal(place, spin):
 
 
 def coriolis(velocity, spin):
-    """The sideways acceleration, seen from a frame turning at `spin`, of a body moving in it."""
+    """The sideways acceleration, seen from a frame turning at `spin`, of a body moving in it.
+
+    The frame turns in a plane, and so the velocity has two parts, along x and along y.
+    """
+    if len(velocity) != 2:
+        raise ChemError(
+            f"the velocity needs two parts, along x and along y, as the frame turns in a plane: "
+            f"it has {len(velocity)}"
+        )
     x, y = velocity
     return (2 * spin * y, -2 * spin * x)
 
@@ -166,9 +204,14 @@ _ONE_PERCENT = Quantity.bounded(exact(1), pi.dimension, exact("0.01"))
 def _a_nearly_straight_small_swing(rate, spin, latitude, swing, width, frequency):
     """The pendulum swings less than 0.1 radians, and its own turn is under 1% of the Earth's.
 
+    The spin of the Earth and the pendulum's frequency are above zero, the swing is above zero,
+    and the width is not negative.
+
     Its own turn, Airy's, is 3/8 times its frequency times the swing and the width of its path
     (both in radians), and it must be under a hundredth of the spin times the sine of the latitude.
     """
+    if not (spin > 0 * spin and frequency > 0 * frequency and swing > 0 and width >= 0):
+        return False
     own = exact(3) / 8 * frequency * swing * width
     return swing * 10 < 1 and 100 * own < spin * abs(sin(latitude))
 
@@ -189,8 +232,8 @@ _SECOND_ORDER = Quantity.bounded(exact(1), pi.dimension, exact("0.005"))
 
 
 def _slow_to_turn(flattening, pull, ratio):
-    """The outward acceleration at the equator is under a two-hundredth of gravity."""
-    return ratio * 200 < 1
+    """The outward acceleration at the equator is above zero, under a two-hundredth of gravity."""
+    return ratio > 0 and ratio * 200 < 1
 
 
 @law(when=_slow_to_turn)
@@ -312,8 +355,10 @@ def a_fast_top_precesses_at_its_slow_rate():
 
 @theorem
 def a_fast_top_holds_the_rule_against_the_exact_slow_turn():
-    """With the axis level on the turn's side, I' P^2 - I w P + m g r = 0 gives the turn P. Its slow
-    root differs from the rule by the factor in the rule's docstring, 0.6% here."""
+    """With the axis vertical, I' P^2 - I w P + m g r = 0 gives the turn P, in the limit of a small
+    lean (the cosine in the rule's docstring is 1, its largest). The slow root differs from the
+    rule by the factor there, 0.6% here. A level axis would have no such factor: the rule is then
+    exact."""
     mass_, arm, inertia = quantity("1 kg"), quantity("0.05 m"), quantity("4e-4 kg m^2")
     spin, transverse = quantity("500 s^-1"), quantity("5e-4 kg m^2")
     x = transverse * mass_ * _G * arm / (inertia * spin) ** 2
@@ -390,6 +435,10 @@ def the_fictitious_forces_match_the_turned_path_of_a_straight_one():
 
 
 _day = measured("23.9345(1) h", _NASA + " (sidereal rotation period)")
+_flattening = measured(
+    "0.003353(1)",
+    "WGS 84 flattening, 1/298.257223563 = 0.0033528, Wikipedia, World Geodetic System",
+)
 _spin = 2 * pi / _day
 _paris = (48 + exact(52) / 60) * pi / 180
 
@@ -430,7 +479,9 @@ def the_earth_is_flatter_where_it_turns_as_clairaut_said():
     """NASA's radii give the flattening, and its gravity at pole and equator the gravity's. The
     outward pull at the equator is w^2 a over gravity. Gravity there was itself worked out from an
     exact ellipsoid, so this checks the first-order rule against a better theory, not against a
-    separate measurement of the shape."""
+    separate measurement of the shape. The flattening that it is compared with, 0.003353, is that
+    of WGS 84, which was fitted to the same kind of survey data as NASA's radii, so the two are
+    not independent: the check is of the arithmetic of the radii, and not of the Earth."""
     a, c = measured("6378.137(1) km", _NASA), measured("6356.752(1) km", _NASA)
     g_equator, g_pole = measured("9.780(1) m s^-2", _NASA), measured("9.832(1) m s^-2", _NASA)
     flattening = (a - c) / a
@@ -441,7 +492,7 @@ def the_earth_is_flatter_where_it_turns_as_clairaut_said():
         and not clairaut(flattening, pull, ratio * exact("0.8"))
         and not clairaut.applies(flattening, pull, exact("0.3"))
         and not clairaut.applies(flattening, pull, exact("0.02"))
-        and agrees(flattening, exact("0.003353"), within=exact("1e-5"))
+        and agrees(flattening, _flattening)
     )
 
 
@@ -470,6 +521,15 @@ def equator_precession(pull, distance, eccentricity, tilt, ellipticity, obliquit
     `tilt` is the sine of the angle between the body's orbit and the ecliptic, squared, which
     reduces the pull by 1 - 3/2 of it. It uses the body's orbit averaged over a year.
     """
+    _above_zero("pull", pull)
+    _above_zero("distance", distance)
+    _above_zero("spin", spin)
+    if not 0 <= eccentricity < 1:
+        raise ChemError(
+            f"the eccentricity must be from 0 up to but not including 1: it is {eccentricity}"
+        )
+    if not 0 <= tilt <= 1:
+        raise ChemError(f"the squared sine of the tilt must be from 0 to 1: it is {tilt}")
     orbit = pull * (1 - exact(3) / 2 * tilt) / (distance**3 * sqrt((1 - eccentricity**2) ** 3))
     return exact(3) / 2 * orbit * ellipticity * cos(obliquity) / spin
 
@@ -480,8 +540,10 @@ def the_sun_and_moon_turn_the_earths_axis_once_in_25800_years():
     Axial precession, https://en.wikipedia.org/wiki/Axial_precession). Here the moment of inertia
     of the Earth, 0.3308 of M a^2 (NASA), was itself found from this precession, so the two
     are not independent: what it tests is the 3/2, the cube, and the sizes of the Sun and Moon.
-    The sum comes to 50.39 arcseconds a year, 0.04% below the fit. `agrees` only asks that the
-    errors of the inputs, one in the last digit each, allow it; the real gap is that 0.04%."""
+    The sum comes to 50.39 arcseconds a year, 0.04% (0.02) below the fit. `agrees` only asks that
+    the bounds of the inputs, which are +-0.18, allow it, so the real gap is the 0.02. The fit
+    is a number taken from observations of the Earth's axis, so it is entered with `measured`;
+    the sum is a formula."""
     j2, inertia = measured("1082.63(1)e-6", _NASA), measured("0.3308(1)", _NASA)
     ellipticity = j2 / inertia
     obliquity = measured("23.44(1)", _NASA) * pi / 180
@@ -505,13 +567,14 @@ def the_sun_and_moon_turn_the_earths_axis_once_in_25800_years():
         obliquity,
         _spin,
     )
+    fit = measured(
+        "50.40657(1)", "Williams 1994 fit, 15.94887 + 34.45770, via Wikipedia, Axial precession"
+    )
     year = quantity("365.25 day")
     arcsec = 180 * 3600 / pi
     total = (sun + moon) * year * arcsec
     return (
-        agrees(total, exact("50.40657"), within=exact("0.2"))
-        and not agrees(total * 2, exact("50.40657"), within=exact("0.2"))
-        and not agrees(sun * year * arcsec, exact("50.40657"), within=exact("0.2"))
+        agrees(total, fit) and not agrees(total * 2, fit) and not agrees(sun * year * arcsec, fit)
     )
 
 
@@ -522,3 +585,35 @@ def the_earth_holds_its_mass_deeper_than_a_uniform_ball():
     earth = measured("0.3308(1)", _NASA)
     ball = moment_of_inertia("ball", _kg, _m) / (_kg * _m**2)
     return earth < ball and not earth < moment_of_inertia("rod", _kg, _m) / (_kg * _m**2)
+
+
+@theorem
+def a_body_with_no_sense_is_refused_with_a_message():
+    """A negative mass, a velocity with three parts in a flat frame, and a top with a negative arm.
+
+    Each is refused by an error that says what to change, or by being out of the range, and not
+    with a wrong answer or a bare Python error.
+    """
+    refused = 0
+    for call in (
+        lambda: moment_of_inertia("rod", -_kg, _m),
+        lambda: moment_of_inertia("ball", _kg, 0 * _m),
+        lambda: coriolis((_m, _m, _m), quantity("1 s^-1")),
+        lambda: equator_precession(1, _m, exact(2), 0, 1, 0, quantity("1 s^-1")),
+    ):
+        try:
+            call()
+        except ChemError:
+            refused += 1
+    top = (quantity("1 kg"), _G, quantity("0.05 m"), quantity("4e-4 kg m^2"), quantity("500 s^-1"))
+    sideways = quantity("5e-4 kg m^2")
+    arm = quantity("-0.05 m")
+    return (
+        refused == 4
+        and top_precession.applies(quantity("1 s^-1"), *top, sideways)
+        and not top_precession.applies(quantity("-1 s^-1"), top[0], _G, arm, *top[3:], sideways)
+        and not clairaut.applies(exact("0.0033"), exact("0.0053"), exact("-0.0035"))
+        and not foucault_turn.applies(
+            quantity("1 s^-1"), -_spin, _paris, exact("0.03"), exact("0"), quantity("0.4 s^-1")
+        )
+    )

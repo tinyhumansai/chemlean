@@ -200,6 +200,7 @@ Functions that take a substance or mixture also take a formula or drawing, as in
 | `thing(name, ...)` | something that exists, with its properties: `thing("photon", charge=0, spin=1)` |
 | `amplitude(re, im)` | a complex quantum amplitude, with `.probability` and `.conjugate` |
 | `phase(angle)` | the amplitude of size one at an angle in radians |
+| `turn(share)` | the exact amplitude of size one at a share of a whole turn: `turn(1 / 4)` is i |
 | `sample(chances, n, seed)` | `n` random outcomes, the same every time for one seed |
 | `world(tick)` | an empty world with a clock, which ticks in 1 ms unless told otherwise |
 | `@rule`, `@rule(reverses=True)` | says how fast things in a world change |
@@ -265,6 +266,34 @@ bound as needed, and printing shows it, as in `1.414213562 ± 3.8e-10`.
   bound is three times that. This is an assumption, not a guarantee: results hold if the true
   value is no further off, and measurements of the same thing have disagreed by more.
 - Bounds assume the worst and never cancel, so `x - x` is not exactly zero if `x` is inexact.
+
+## Exact amplitudes
+
+Quantum states are full of roots, which have a bound on their error, so `probability == 1 / 2` would
+never be settled. Make such numbers from turns instead, and nothing is rounded:
+
+```python
+root_2 = turn(1 / 8) + turn(-1 / 8)
+left = turn(0) / root_2  # passes through a half-silvered mirror
+right = turn(1 / 4) / root_2  # is reflected, a quarter turn behind
+
+assert root_2 * root_2 == 2
+assert left.probability == 1 / 2
+assert left * left + right * right == 0
+```
+
+- `turn(share)` is the point of a circle of size one at that share of the way around, so
+  `turn(1 / 2)` is -1. The share is an exact number, and not an angle.
+- Adding, multiplying, and dividing them, also with whole numbers and fractions, stays exact.
+  Equality is a fact, and so is the order of real ones. A claim that needs nothing else rests on
+  nothing but its own numbers.
+- With a unit, a measured number, or anything that has an error, the result is a quantity or an
+  amplitude with a bound, as everywhere else.
+- `matrices.root(x)` is the exact square root of a fraction. `sqrt(x)` still has a bound.
+- `phase(angle)` takes radians, and has a bound because pi does.
+- `.re`, `.im`, `.conjugate`, and `.probability` work for these, for an `amplitude`, and for a
+  quantity, which is an amplitude with no imaginary part.
+- A printed one ends in `...`, to show that digits were left out: `1.414213562...`.
 
 ## What a result rests on
 
@@ -402,8 +431,9 @@ def falls(world):
     return {"ball": {"velocity": (quantity("-9.8 m/s^2"),)}}
 ```
 
-A property that changes is an exact number, a quantity, a tuple of them, or a value that can be
-added and multiplied by a number.
+A property that changes is an exact number, a quantity, an amplitude, a tuple of them, a dictionary
+that names each of them, or a value that can be added and multiplied by a number. So a quantum
+state can be a property, and Schrodinger's equation a rule.
 
 **Going back.** A world that has been somewhere goes back to exactly the state that was there, with
 any rules. Going back before its start means following the rules backwards, so each must say
@@ -427,6 +457,8 @@ time, unless they kept only a number from it outside the claim.
 - `simulate` fires the first reaction in the list whose reactants are all present.
   It has no rates, temperatures, or equilibria.
 - A world knows no events, such as a collision, other than what its rules do at each tick.
+- `turn` refuses numbers that would need over 256 fractions to write, such as a 1009th of a turn,
+  or a 101st plus a 103rd. They would be too slow.
 - A drawing has no distances or angles. It cannot show a bond shared by three atoms, as in
   diborane, or handedness other than at an atom with four neighbours or three and a lone pair.
 - Two molecules that differ only in where their double bonds are count as one.

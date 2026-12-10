@@ -44,6 +44,12 @@ _water_viscosity = measured("1001(1)e-6 Pa s", _WATER) * _volume
 _water_spread = measured(f"0.5984(1) {_wm}", _WATER) * _volume / _heat
 
 
+def _above_zero(name, value):
+    """Refuse a number that is not above zero, and say which one it was."""
+    if not value > 0 * value:
+        raise ChemError(f"the {name} must be above zero: it is {value}")
+
+
 def _thick(flux, conductivity, thickness, hot, cold):
     """The slab is at least a micrometre thick: in a thinner film heat can fly across unhindered.
 
@@ -54,7 +60,7 @@ def _thick(flux, conductivity, thickness, hot, cold):
     membrane departs from Fourier's law at 1 to 10 um (Johnson et al., Phys. Rev. Lett. 110,
     025901, 2013). At low temperature the free paths are longer still.
     """
-    return thickness >= quantity("1 um")
+    return thickness >= quantity("1 um") and conductivity > 0 * conductivity
 
 
 @law(when=_thick)
@@ -65,16 +71,22 @@ def fourier(flux, conductivity, thickness, hot, cold):
 
 def resistance(thickness, conductivity):
     """How much a layer holds back heat: its thickness over its conductivity, for a unit of area."""
+    _above_zero("thickness", thickness)
+    _above_zero("conductivity", conductivity)
     return thickness / conductivity
 
 
 def layered_flux(layers, hot, cold):
     """The steady heat flow per area through layers in a row, each as (thickness, conductivity)."""
+    _above_zero("hot temperature", hot)
+    _above_zero("cold temperature", cold)
     return (hot - cold) / sum(resistance(d, k) for d, k in layers)
 
 
 def temperatures_between(layers, hot, cold):
     """The temperature at each face of the layers, from the hot side to the cold."""
+    _above_zero("hot temperature", hot)
+    _above_zero("cold temperature", cold)
     flux, faces = layered_flux(layers, hot, cold), [hot]
     for d, k in layers:
         faces.append(faces[-1] - flux * resistance(d, k))
@@ -91,6 +103,9 @@ def steady_layers(flux, layers, faces):
 
 def diffusivity(conductivity, density, heat_capacity):
     """How fast a temperature spreads: conductivity over density times heat per mass and degree."""
+    _above_zero("conductivity", conductivity)
+    _above_zero("density", density)
+    _above_zero("heat capacity", heat_capacity)
     return conductivity / (density * heat_capacity)
 
 
@@ -109,6 +124,8 @@ def heat_equation(temperature, rate, place, time):
 
 def hump(amplitude, length, rate):
     """A smooth hump on a rod with both ends held at 0, fading: a solution of the heat equation."""
+    _above_zero("length", length)
+    _above_zero("diffusivity", rate)
 
     def temperature(x, t):
         fade = _calculus.exponential(-(pi**2) * rate * t / length**2)
@@ -138,8 +155,16 @@ def _let_a_rod_cool(amplitude, length, rate, time):
 
 
 def _watched_briefly(amplitude, length, rate, time):
-    """The rod is watched for at most a quarter of L^2 / D, so that the hump has not faded far."""
-    return 4 * rate * time <= length**2
+    """The rod is watched for at most a quarter of L^2 / D, so that the hump has not faded far.
+
+    The length and the diffusivity are above zero, and the time is not negative.
+    """
+    return (
+        length > 0 * length
+        and rate > 0 * rate
+        and time >= 0 * time
+        and 4 * rate * time <= length**2
+    )
 
 
 @reduction(
@@ -163,14 +188,23 @@ def rod_middle(amplitude, length, rate, time):
     return amplitude * exp(-(pi**2) * rate * time / length**2)
 
 
-def _near(now, start, surroundings, *rest):
-    """The body is within a thirtieth of its surroundings' absolute temperature of them."""
-    return abs(start - surroundings) * 30 <= surroundings
+def _within_a_sixtieth(start, surroundings):
+    """Both temperatures are above zero and differ by at most a sixtieth of the surroundings'."""
+    return (
+        start > 0 * start
+        and surroundings > 0 * surroundings
+        and abs(start - surroundings) * 60 <= surroundings
+    )
 
 
-def _close(start, surroundings, *rest):
-    """The lump is within a thirtieth of its surroundings' absolute temperature of them."""
-    return abs(start - surroundings) * 30 <= surroundings
+def _near(now, start, surroundings, time_constant, elapsed):
+    """The body is within a sixtieth of its surroundings' absolute temperature of them, and the
+    time constant is above zero and the time is not negative."""
+    return (
+        _within_a_sixtieth(start, surroundings)
+        and time_constant > 0 * time_constant
+        and elapsed >= 0 * elapsed
+    )
 
 
 @law(when=_near)
@@ -196,14 +230,31 @@ def _let_a_lump_glow(start, surroundings, capacity, area, emissivity, time):
 
 
 def _lump(start, time, capacity="100 J/K"):
+    """A lump of this heat capacity, 0.02 m^2 and an emissivity of 0.9, in surroundings at 300 K."""
     return (start, quantity("300 K"), quantity(capacity), quantity("0.02 m^2"), exact("0.9"), time)
+
+
+def _close(start, surroundings, capacity, area, emissivity, time):
+    """The lump is within a sixtieth of its surroundings' absolute temperature of them, and the
+    time is at most 20 time constants. The capacity and area are above zero, the emissivity is
+    above zero and at most 1, and the time is not negative.
+    """
+    if not _within_a_sixtieth(start, surroundings):
+        return False
+    if not (capacity > 0 * capacity and area > 0 * area and time >= 0 * time):
+        return False
+    if not 0 < emissivity <= 1:
+        return False
+    return time * 4 * emissivity * _sigma * area * surroundings**3 <= 20 * capacity
 
 
 @reduction(
     of=_let_a_lump_glow,
     when=_close,
     tried=[
-        _lump(quantity("310 K"), quantity("600 s")),
+        _lump(quantity("305 K"), quantity("600 s")),
+        _lump(quantity("305 K"), quantity("5000 s")),
+        _lump(quantity("295 K"), quantity("2000 s")),
         _lump(quantity("296 K"), quantity("5000 s"), "500 J/K"),
     ],
     within=exact("0.05"),
@@ -212,15 +263,21 @@ def glowing_lump(start, surroundings, capacity, area, emissivity, time):
     """A lump that glows towards its surroundings follows Newton's law, with 4 e sigma A T^3 / C.
 
     Approximate: the rate is taken at the temperature of the surroundings, so a warmer lump cools
-    a little faster than this says.
+    a little faster than this says, and a cooler one warms a little slower. The gap, as a share of
+    what is left of the difference, is about 1.5 times the difference over the temperature of the
+    surroundings, and stays there however long it is watched: 2.5% at the edge of the range. At
+    the old edge of a thirtieth it was 5.05%, more than the 5% claimed.
     """
     rate = 4 * emissivity * _sigma * area * surroundings**3 / capacity
     return (start - surroundings) * exp(-rate * time)
 
 
 def _modest(change, length, coefficient, temperature_change):
-    """The temperature changes by at most 30 K: a metal's coefficient then moves by under 5%."""
-    return abs(temperature_change) <= quantity("30 K")
+    """The temperature changes by at most 30 K: a metal's coefficient then moves by under 5%.
+
+    The length is above zero.
+    """
+    return abs(temperature_change) <= quantity("30 K") and length > 0 * length
 
 
 @law(when=_modest)
@@ -250,6 +307,9 @@ def kirchhoff(emissivity, emitted, absorptivity, absorbed):
 
 def rayleigh(gap, drop, expansion, viscosity, rate):
     """How strongly buoyancy drives a layer, against what holds it back (viscosity is kinematic)."""
+    _above_zero("gap", gap)
+    _above_zero("kinematic viscosity", viscosity)
+    _above_zero("thermal diffusivity", rate)
     return _constants.standard_gravity * expansion * drop * gap**3 / (viscosity * rate)
 
 
@@ -257,16 +317,27 @@ _CRITICAL = exact("1708")
 
 
 def _wide_and_warmed_below(churning, gap, width, drop, expansion, viscosity, rate):
-    """The layer is warmer below and at least ten times wider than deep, so sides hardly matter."""
-    return drop > 0 * drop and width >= 10 * gap
+    """The layer is warmer below and at least ten times wider than deep, so sides hardly matter.
+
+    The depth, the viscosity, and the diffusivity are above zero.
+    """
+    return (
+        drop > 0 * drop
+        and gap > 0 * gap
+        and viscosity > 0 * viscosity
+        and rate > 0 * rate
+        and width >= 10 * gap
+    )
 
 
 @law(when=_wide_and_warmed_below)
 def convection_onset(churning, gap, width, drop, expansion, viscosity, rate):
-    """Between two flat plates a fluid churns exactly when the Rayleigh number is above 1708.
+    """Between two rigid flat plates a fluid churns exactly when the Rayleigh number is above 1708.
 
-    This is a published number for plates that hold the fluid still at both faces (Koschmieder,
-    quoted by Wikipedia, "Rayleigh-Benard convection").
+    "Exactly" is for plates that hold the fluid still at both faces (rigid, no slip): that gives
+    the published number 1708 (Koschmieder, quoted by Wikipedia, "Rayleigh-Benard convection").
+    A free surface, as on an open pan, holds the fluid less, and the number is lower there, so
+    this is not for it; the program has no value for it.
     """
     return churning == (rayleigh(gap, drop, expansion, viscosity, rate) > _CRITICAL)
 
@@ -350,7 +421,7 @@ def layers_in_a_row_add_their_resistances():
 
 
 @theorem
-def diffusivity_of_copper_and_water_agree_with_laser_flash_measurements():
+def copper_diffusivity_is_5_percent_above_a_flash_value_and_water_agrees():
     """Measured at 25 C by the laser flash method: copper 111 mm^2/s, water 0.143 mm^2/s.
 
     Both are from Wikipedia, "Thermal diffusivity" (Casalegno 2010; Blumm and Lindemann), with one
@@ -511,4 +582,73 @@ def a_centimetre_of_water_churns_when_the_bottom_is_a_tenth_of_a_degree_warmer()
         )
         and not convection_onset.applies(*case("0.13 K", True, width=gap))
         and not convection_onset.applies(*case("-0.13 K", False))
+    )
+
+
+@theorem
+def the_glowing_lump_is_within_five_percent_at_the_edge_of_its_range():
+    """From 310 K to 300 K (100 J/K, 0.02 m^2, emissivity 0.9, 5000 s) the formula is 5.03% off
+    the raw lump, more than the 5% claimed, so the range is a sixtieth and not a thirtieth. At a
+    sixtieth, warming or cooling, the gap is 2.5%, however long the lump is watched, up to the
+    20 time constants (18,100 s here) that the range allows."""
+    cooling = _lump(quantity("305 K"), quantity("5000 s"))
+    warming = _lump(quantity("295 K"), quantity("5000 s"))
+    old_edge = _lump(quantity("310 K"), quantity("5000 s"))
+    return (
+        glowing_lump.applies(*cooling)
+        and glowing_lump.applies(*warming)
+        and glowing_lump.gap(*cooling) < exact("0.026")
+        and glowing_lump.gap(*warming) < exact("0.026")
+        and glowing_lump.applies(*_lump(quantity("305 K"), quantity("18000 s")))
+        and glowing_lump.gap(*_lump(quantity("305 K"), quantity("18000 s"))) < exact("0.026")
+        and not glowing_lump.applies(*_lump(quantity("305 K"), quantity("19000 s")))
+        and glowing_lump.gap(*old_edge) > exact("0.05")
+        and not glowing_lump.applies(*old_edge)
+    )
+
+
+@theorem
+def heat_formulas_refuse_what_makes_no_sense():
+    """Surroundings at 0 K, a lump with no heat capacity, a time constant of 0, a negative
+    thickness or viscosity: each is out of range, or refused with a message."""
+    hot, cold = quantity("310 K"), quantity("300 K")
+    absolute_zero, tau = quantity("0 K"), quantity("900 s")
+    lump = _lump(quantity("305 K"), quantity("100 s"))
+    refused = 0
+    for call in (
+        lambda: resistance(quantity("-1 mm"), quantity("1 W/m/K")),
+        lambda: resistance(quantity("1 mm"), quantity("0 W/m/K")),
+        lambda: layered_flux([(quantity("1 mm"), quantity("1 W/m/K"))], hot, absolute_zero),
+        lambda: rayleigh(
+            quantity("1 cm"), quantity("1 K"), _expansion, quantity("0 m^2/s"), _water_spread
+        ),
+        lambda: diffusivity(quantity("1 W/m/K"), quantity("0 kg/m^3"), quantity("1 J/kg/K")),
+        lambda: hump(quantity("1 K"), quantity("0 m"), quantity("1e-4 m^2/s")),
+    ):
+        try:
+            call()
+        except ChemError:
+            refused += 1
+    return (
+        refused == 6
+        and not newton_cooling.applies(absolute_zero, absolute_zero, absolute_zero, tau, tau)
+        and not newton_cooling.applies(hot, hot, cold, 0 * tau, tau)
+        and not newton_cooling.applies(hot, hot, cold, tau, -tau)
+        and newton_cooling.applies(hot, quantity("305 K"), cold, tau, tau)
+        and not glowing_lump.applies(*lump[:2], 0 * quantity("1 J/K"), *lump[3:])
+        and not glowing_lump.applies(*lump[:4], 2 * exact(1), lump[5])
+        and not fourier.applies(
+            quantity("1 W/m^2"), -quantity("1 W/m/K"), quantity("1 mm"), hot, cold
+        )
+        and not rod_middle.applies(quantity("1 K"), quantity("1 m"), -quantity("1e-4 m^2/s"), tau)
+        and not rod_middle.applies(quantity("1 K"), quantity("1 m"), quantity("1e-4 m^2/s"), -tau)
+        and not convection_onset.applies(
+            True,
+            quantity("1 cm"),
+            quantity("20 cm"),
+            quantity("1 K"),
+            _expansion,
+            0 * _water_viscosity,
+            _water_spread,
+        )
     )

@@ -1,0 +1,295 @@
+"""States that are not fully known: mixtures, and parts of something larger.
+
+A column of amplitudes is all there is to know about a system on its own. If chance has a hand in
+how it was made, or if it shares a state with something else, no column will do. A matrix does
+(the density matrix), and everything that a measurement can tell about the system follows from it.
+"""
+
+from chemlean import *
+
+_m = use("matrices")
+_superposition = use("superposition")
+
+MOST_ROWS = 16
+"""How large a matrix is checked for being a state: that of 4 qubits. Twice that takes 8 s."""
+
+
+def pure(state):
+    """The matrix of a state that is fully known, written as a column."""
+    return state @ state.dagger
+
+
+def mixture(*parts):
+    """The matrix of a system that is in one of several states. Each part is (chance, column)."""
+    total = sum(chance for chance, _ in parts)
+    if not agrees(total, 1):
+        raise ChemError(f"the chances of the parts add up to {total}, not 1")
+    if any(chance < 0 for chance, _ in parts):
+        raise ChemError("a part of a mixture cannot have a chance below zero")
+    first, *rest = (pure(state) * chance for chance, state in parts)
+    for other in rest:
+        first = first + other
+    must_be_state(first)
+    return first
+
+
+def _number(x):
+    """The value of a trace that must be real."""
+    return x.re if isinstance(x, Amplitude | Algebraic) else x
+
+
+def sums_of_products(a):
+    """The sum of the eigenvalues, then of the products of each two, each three, and so on.
+
+    They follow from the traces of the powers of the matrix (Newton), so nothing has to be solved.
+    """
+    if a.shape[0] > MOST_ROWS:
+        raise ChemError(
+            f"this matrix has {a.shape[0]} rows, and at most {MOST_ROWS} can be checked for "
+            "eigenvalues below zero; look at a smaller part of the system"
+        )
+    powers, found, now = [], [exact(1)], _m.identity(a.shape[0])
+    for k in range(1, a.shape[0] + 1):
+        now = now @ a
+        powers.append(_number(now.trace))
+        signed = ((-1) ** i * found[k - 1 - i] * powers[i] for i in range(k))
+        found.append(sum(signed, exact(0)) / k)
+    return found[1:]
+
+
+def none_negative(a):
+    """Whether no eigenvalue of an observable is below zero.
+
+    That is so exactly if none of the sums of their products is (Descartes).
+    """
+    if not _m.observable(a):
+        raise ChemError("only a matrix equal to its own dagger has real eigenvalues")
+    return all(agrees(x, 0) or x > 0 for x in sums_of_products(a))
+
+
+@law
+def is_state(rho):
+    """The matrix of a state equals its own dagger, has trace 1, and gives no negative chance."""
+    rows, columns = rho.shape
+    return (
+        rows == columns
+        and _m.observable(rho)
+        and agrees(_number(rho.trace), 1)
+        and none_negative(rho)
+    )
+
+
+def must_be_state(rho):
+    """Refuse a matrix that is not the state of anything."""
+    if not is_state(rho):
+        raise ChemError("this matrix is not a state; see `is_state` in `mixed_states`")
+
+
+def average(a, rho):
+    """The average result of measuring the observable `a`."""
+    if not _m.observable(a):
+        raise ChemError("only a matrix equal to its own dagger can be measured")
+    return _number((a @ rho).trace)
+
+
+def part(rho, sizes, keep):
+    """What is left to know if only some parts of a system can be reached (the partial trace).
+
+    `sizes` lists how many states each part has, in the order used by `together`, and `keep` the
+    places of those that stay. The others may be lost, far away, or just not looked at.
+    """
+    total = 1
+    for size in sizes:
+        total *= size
+    if rho.shape != (total, total):
+        raise ChemError(f"parts with {sizes} states need {total} rows, not {rho.shape[0]}")
+    if len(set(keep)) != len(keep) or not set(keep) <= set(range(len(sizes))):
+        raise ChemError(f"there are no parts {keep} among {len(sizes)}")
+
+    def places(index):
+        digits = []
+        for size in reversed(sizes):
+            digits.append(index % size)
+            index //= size
+        return tuple(reversed(digits))
+
+    names = [places(i) for i in range(total)]
+    small = []
+    for name in names:
+        shown = tuple(name[k] for k in keep)
+        if shown not in small:
+            small.append(shown)
+    small.sort()
+    where = {name: k for k, name in enumerate(small)}
+    table = [[turn(0) * 0] * len(small) for _ in small]
+    gone = [k for k in range(len(sizes)) if k not in keep]
+    for i, a in enumerate(names):
+        for j, b in enumerate(names):
+            if all(a[k] == b[k] for k in gone):
+                row, column = where[tuple(a[k] for k in keep)], where[tuple(b[k] for k in keep)]
+                table[row][column] = table[row][column] + rho.rows[i][j]
+    return _m.Matrix(table)
+
+
+def purity(rho):
+    """1 if everything is known about a system, and 1 / n if nothing is known of its n states."""
+    return _number((rho @ rho).trace)
+
+
+def _surprise(chance):
+    """-p log2(p), for a chance that may touch zero within its bound."""
+
+    def at(p):
+        return -p * log(p) / log(2)
+
+    if chance.least > 0:
+        return at(chance)
+    if chance.most <= 0:
+        return exact(0)
+    # It rises from 0 up to p = 1/e, so for tiny chances it lies between 0 and its upper end.
+    top = at(Quantity.bounded(exact(chance.most), (0,) * 7, exact(0)))
+    return top / 2 * Quantity.bounded(exact(1), (0,) * 7, exact(1))
+
+
+def spectrum(rho):
+    """The chances of a mixture of states that no measurement confuses: its eigenvalues."""
+    must_be_state(rho)
+    # Every eigenvalue, also of a corner of the matrix, is from 0 to 1, so none is at an end.
+    low, high = exact("-1/997"), exact("1009/1000")
+    return [_m.eigenvalue(rho, k, low, high) for k in range(rho.shape[0])]
+
+
+def entropy(rho):
+    """How much is not known about a system, in bits (von Neumann)."""
+    return sum(_surprise(chance) for chance in spectrum(rho))
+
+
+@law
+def whole_and_parts(whole, first, second):
+    """The entropy of a whole is at most the sum of that of its two parts, and at least their gap.
+
+    For anything classical it is at least as large as each part. Entangled states break that.
+    """
+
+    def at_most(x, y):
+        return agrees(x, y, within=exact("1e-6")) or x < y
+
+    return at_most(whole, first + second) and at_most(abs(first - second), whole)
+
+
+def from_arrow(x, y, z):
+    """The state of one qubit, from the averages of the three Pauli matrices (its Bloch vector)."""
+    one = _m.identity(2) * turn(0)
+    parts = (s * size for s, size in zip(_m.pauli, (x, y, z), strict=True))
+    return (one + next(parts) + next(parts) + next(parts)) / 2
+
+
+def arrow(rho):
+    """The averages of the three Pauli matrices, which say all there is to say about a qubit."""
+    return tuple(average(s, rho) for s in _m.pauli)
+
+
+_up, _down = _m.column(turn(0), 0), _m.column(0, turn(0))
+_left, _right = (
+    (_up + _down) * _m.root(1 / 2),
+    (_up - _down) * _m.root(1 / 2),
+)
+_half = exact("1/2")
+# Two spins that are always equal, as one column over both.
+_pair = (_m.together(_up, _up) + _m.together(_down, _down)) * _m.root(1 / 2)
+
+
+@theorem
+def how_a_mixture_was_made_cannot_be_seen():
+    """Half up and half down is the same state as half left and half right."""
+    upright = mixture((_half, _up), (_half, _down))
+    sideways = mixture((_half, _left), (_half, _right))
+    return _m.same(upright, sideways) and purity(upright) == _half
+
+
+@theorem
+def a_mixture_is_not_a_superposition():
+    """Both are found up half of the time. Only the superposition is always found left."""
+    sideways = _m.pauli_x
+    mixed, both = mixture((_half, _up), (_half, _down)), pure(_left)
+    return (
+        average(_m.pauli_z, mixed) == average(_m.pauli_z, both) == 0
+        and average(sideways, mixed) == 0
+        and average(sideways, both) == 1
+    )
+
+
+@theorem
+def a_state_is_a_point_in_a_ball():
+    """Points on the surface are known fully, the middle not at all, and outside is nothing."""
+    inside, surface, outside = (
+        from_arrow(*(exact(x) for x in at))
+        for at in (("1/3", "2/3", "1/3"), ("1/3", "2/3", "2/3"), ("1/3", "2/3", "1"))
+    )
+    return (
+        is_state(inside)
+        and purity(inside) < 1
+        and is_state(surface)
+        and purity(surface) == 1
+        and not is_state(outside)
+        and arrow(surface) == (1 / 3, 2 / 3, 2 / 3)
+    )
+
+
+@theorem
+def not_every_matrix_is_a_state():
+    """One has too much chance in all, one a negative chance, and one is no observable."""
+    lopsided = _m.Matrix([[_half, _half], [0, _half]])
+    return not any(
+        is_state(rho) for rho in (_m.identity(2), _m.diagonal(3 * _half, -_half), lopsided)
+    )
+
+
+@theorem
+def the_whole_can_be_known_better_than_its_parts():
+    """The pair has no entropy, and each half of it a whole bit. Nothing classical does that."""
+    whole = pure(_pair)
+    first, second = part(whole, (2, 2), (0,)), part(whole, (2, 2), (1,))
+    nothing_known = _m.identity(2) / 2
+    one = entropy(first)
+    return (
+        purity(whole) == 1
+        and _m.same(first, nothing_known)
+        and _m.same(second, nothing_known)
+        and abs(one - 1) < exact("1e-9")
+        and abs(entropy(whole)) < exact("1e-8")
+        and whole_and_parts(entropy(whole), one, entropy(second))
+        and not whole_and_parts(exact(0), exact(1), exact(0))
+    )
+
+
+@theorem
+def parts_that_share_nothing_are_just_put_side_by_side():
+    """Taking a part of such a whole gives back what was put in, for parts of different sizes."""
+    one = from_arrow(exact(0), exact("3/5"), exact("1/5"))
+    three = _m.diagonal(exact("1/2"), exact("1/3"), exact("1/6"))
+    whole = _m.together(one, three)
+    return (
+        _m.same(part(whole, (2, 3), (0,)), one)
+        and _m.same(part(whole, (2, 3), (1,)), three)
+        and is_state(whole)
+        and abs(entropy(whole) - entropy(one) - entropy(three)) < exact("1e-8")
+    )
+
+
+@theorem
+def turning_a_state_loses_nothing():
+    """What happens to an isolated system keeps its entropy, as it keeps every eigenvalue."""
+    rho = from_arrow(exact("1/2"), exact("1/3"), exact(0))
+    turned = (_m.pauli_z + _m.pauli_x) * _m.root(1 / 2)
+    after = turned @ rho @ turned.dagger
+    return sums_of_products(after) == sums_of_products(rho) and not _m.same(after, rho)
+
+
+@theorem
+def the_matrix_gives_the_chances_of_superposition():
+    """For a state that is fully known, the chance of an outcome is the entry on the diagonal."""
+    state = {"a": turn(1 / 8) * exact("3/5"), "b": turn(1 / 3) * exact("4/5")}
+    rho = pure(_superposition.as_column(state, ("a", "b")))
+    chances = _superposition.chances(state)
+    return rho.rows[0][0] == chances["a"] and rho.rows[1][1] == chances["b"] and is_state(rho)

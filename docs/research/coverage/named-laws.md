@@ -5,7 +5,7 @@
 
 Wikipedia lists scientific laws
 [named after people](https://en.wikipedia.org/wiki/List_of_scientific_laws_named_after_people). Of
-these, 101 entries are about physics or chemistry: **51 are covered, 10 in part, and 40 not at all**.
+these, 101 entries are about physics or chemistry: **52 are covered, 10 in part, and 39 not at all**.
 
 The list is a yardstick that nobody here chose, and not a fair one. It leaves out laws without a
 name on them, and counts Bernoulli and Umov alike. Left out of the count are mathematics, computing,
@@ -67,6 +67,7 @@ The program named holds the law or a theorem that shows it.
 | Stokes' law | `viscous_flow` |
 | Torricelli's law | `fluids` |
 | Van der Waals equation | `gases` |
+| Von Neumann entropy | `mixed_states` |
 | Wien's law | `statistical_mechanics` |
 | Young-Laplace equation | `surfaces` |
 
@@ -125,5 +126,4 @@ The program named holds the law or a theorem that shows it.
 - Sérsic's law
 - Umov effect
 - Vlasov equation
-- Von Neumann entropy
 - Weinberg-Witten theorem

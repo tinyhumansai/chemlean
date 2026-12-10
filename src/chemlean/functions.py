@@ -140,6 +140,18 @@ def _sine_or_cosine(x: object, name: str) -> Quantity:
     return _result(cosine if name == "cos" else sine, error, bits, angle)
 
 
+@lru_cache(maxsize=4096)
+def cosine_of_turn(top: int, bottom: int, bits: int) -> int:
+    """The cosine of `top / bottom` of a whole turn, in ulps of 2^-bits, within 2 ulps."""
+    # Less than half a turn either way, so that the angle is at most pi.
+    top = (2 * top + bottom) % (2 * bottom) - bottom
+    wide = bits + _GUARD
+    # Pi is off by 2 ulps at most, and so is this much of it. Rounding adds another, which is far
+    # below what the series may lose. All of that is below one of the larger ulps.
+    cosine = _series(_nearest(top * _pi(wide), bottom), wide)[0]
+    return (cosine + (1 << (_GUARD - 1))) >> _GUARD
+
+
 def cos(x: object) -> Quantity:
     """The cosine of an angle in radians."""
     return _sine_or_cosine(x, "cos")
