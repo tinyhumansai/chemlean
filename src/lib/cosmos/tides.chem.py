@@ -25,8 +25,12 @@ sun, earth = _orbits.sun, _orbits.earth
 moon_pull = measured("4902.80007(14) km^3 s^-2", _JPL)
 earth_pull = measured("398600.4354(5) km^3 s^-2", _JPL)
 moon_distance = measured("384399(1) km", _JPL + ", semimajor axis 384399.014 km")
-retreat = measured("38.08(19) mm/yr", _JPL + ", da/dt 38.08 mm/yr, with its 0.19 allowance")
-earth_radius = quantity("6378.137 km")  # equatorial, NASA Earth fact sheet
+# The memo lists "Dissipation da/dt 38.08+-0.04 mm/yr", derived from its fit to lunar laser ranging.
+retreat = measured("38.08(4) mm/yr", _JPL + ", Dissipation da/dt, 38.08+-0.04 mm/yr")
+# One unit in the last digit, as NASA gives no allowance (it is the WGS 84 value, fixed by definition).
+earth_radius = measured("6378.137(1) km", _NASA + "earthfact.html, equatorial radius")
+_sidereal_day = measured("23.9345(1) h", _NASA + "earthfact.html, sidereal rotation period")
+_revolution = measured("27.3217(1) day", _NASA + "moonfact.html, revolution period")
 saturn_radius = measured("60268(1) km", _NASA + "saturnfact.html, equatorial radius")
 saturn_density = measured("687(1) kg m^-3", _NASA + "saturnfact.html, mean density")
 ice_density = measured("916.7(1) kg m^-3", "CRC Handbook, quoted at en.wikipedia.org/wiki/Ice")
@@ -52,8 +56,12 @@ def _near_minus_far(pull, distance, radius):
     tried=[
         (moon_pull, moon_distance, earth_radius),
         (sun.pull, _au, earth_radius),
-        (earth.pull, quantity("384399 km"), quantity("1737.4 km")),
-        (_orbits.jupiter.pull, quantity("421800 km"), quantity("1821.6 km")),
+        (earth.pull, moon_distance, measured("1737.4(1) km", _NASA + "moonfact.html, mean radius")),
+        (
+            _orbits.jupiter.pull,
+            measured("421800(100) km", _NASA + "joviansatfact.html, Io semi-major axis"),
+            measured("1821.5(1) km", _NASA + "joviansatfact.html, Io radius"),
+        ),
         (earth.pull, 20 * earth_radius, earth_radius),
     ],
     within=exact("0.01"),
@@ -85,8 +93,9 @@ def equilibrium_tide(height, pull, distance, radius, gravity):
     """The sea settles where its slope balances the sideways part of the pull.
 
     That makes a bulge towards the body and another away from it: two high waters in a turn.
-    Approximate: water cannot follow at once, and basins decide the real height (the open sea
-    is from 0.4 to 1.7 times as high at the four stations used below).
+    This is the ideal sea, not a forecast: water cannot follow at once, and basins decide the
+    real height. The twice-daily waves at the four stations used below are from 0.4 to 1.8 times
+    the equatorial one of this ideal sea, so a measured height is never held to it.
     """
     return agrees(height, equilibrium_range(pull, distance, radius, gravity))
 
@@ -112,22 +121,28 @@ def the_moon_stretches_the_earth_2_2_times_as_much_as_the_sun():
 
 @theorem
 def the_moon_would_raise_the_sea_by_half_a_metre_and_the_sun_by_a_quarter():
-    """0.54 m and 0.25 m from lowest to highest. At the equator the twice-daily M2 wave is half of
-    the first, 0.27 m, and four mid-ocean stations have 0.12 to 0.47 m: the right size only.
+    """0.54 m and 0.25 m from lowest to highest, for an ideal sea.
+
+    A Moon over the equator would make a twice-daily wave there of half the range: 0.27 m high,
+    from the middle to the top. The M2 waves that NOAA lists at four mid-ocean stations (21, 28,
+    19, and 9 degrees from the equator) are 0.12 to 0.47 m high, 0.4 to 1.8 times that. The Moon's
+    real path, the latitude, and the basins are not worked out, so this shows the size and no more.
     """
     g = earth.pull / earth_radius**2
     moon = equilibrium_range(moon_pull, moon_distance, earth_radius, g)
     solar = equilibrium_range(sun.pull, _au, earth_radius, g)
+    # M2 amplitudes in metres at Honolulu, Midway, Wake, and Kwajalein (NOAA 1612340, 1619910,
+    # 1890000, 1820000), to one unit in the last digit.
     seen = [
         measured(a, _NOAA) * quantity("1 m")
         for a in ("0.171(1)", "0.119(1)", "0.277(1)", "0.467(1)")
     ]
+    wave = moon / 2
     case = (moon_pull, moon_distance, earth_radius, g)
     return (
         quantity("0.53 m") < moon < quantity("0.55 m")
         and quantity("0.24 m") < solar < quantity("0.26 m")
-        and all(moon / 6 < s < moon for s in seen)
-        and equilibrium_tide(moon, *case)
+        and all(exact("0.4") * wave < s < exact("1.8") * wave for s in seen)
         and not equilibrium_tide(2 * moon, *case)
         and not equilibrium_tide.applies(moon, moon_pull, 10 * earth_radius, earth_radius, g)
     )
@@ -136,9 +151,9 @@ def the_moon_would_raise_the_sea_by_half_a_metre_and_the_sun_by_a_quarter():
 @theorem
 def high_water_comes_every_12_hours_25_minutes():
     """NOAA gives the M2 wave 28.984104 degrees an hour: twice the Earth's turn, less the Moon's."""
-    day = 1 / (1 / quantity("23.9345 h") - 1 / quantity("27.3217 day"))
+    day = 1 / (1 / _sidereal_day - 1 / _revolution)
     published = measured("28.984104(1)", _NOAA + "1612340/harcon.json")
-    return abs(720 / day * quantity("1 h") - published) < exact("0.0001") and (
+    return agrees(720 / day * quantity("1 h"), published) and (
         quantity("12.42 h") < day / 2 < quantity("12.43 h")
     )
 
@@ -189,12 +204,18 @@ def saturn_s_main_rings_end_where_ice_would_be_pulled_apart():
     surface gravity. Mimas, the first big moon, circles at 185,520 km: 1.5 times its own limit.
     """
     edge = measured("136780(10) km", _NASA + "satringfact.html, A ring outer edge")
-    r, small, mimas = saturn_radius, quantity("10 km"), quantity("185.52e6 m")
+    r, small, mimas = (
+        saturn_radius,
+        quantity("10 km"),
+        measured("185520(10) km", _NASA + "saturniansatfact.html, Mimas semi-major axis"),
+    )
     rigid = rigid_roche_limit(r, saturn_density, ice_density)
     planet_pull = _G * 4 * pi / 3 * saturn_density * r**3
     own = _G * 4 * pi / 3 * ice_density * small**3
     own_limit = fluid_roche_limit(
-        r, saturn_density, measured("1150(5) kg m^-3", _NASA + "saturniansatfact.html")
+        r,
+        saturn_density,
+        measured("1150(10) kg m^-3", _NASA + "saturniansatfact.html, Mimas density"),
     )
     return (
         rings_end_at_the_fluid_limit(edge, r, saturn_density, ice_density)
@@ -329,7 +350,8 @@ def nasa_puts_the_sun_earth_points_one_and_a_half_million_kilometres_out():
     A cube root of the masses gets there; a square root would give a tenth of it. For the Moon
     of the Earth the formula is outside its range, and 6% off: 61,500 km against 58,000 km.
     """
-    said = measured("1.50(2)e9 m", "NASA Webb, https://webb.nasa.gov/content/about/orbit.html")
+    # "1.5 million kilometers": one unit in the last digit, as NASA gives no allowance.
+    said = measured("1.5(1)e9 m", "NASA Webb, https://webb.nasa.gov/content/about/orbit.html")
     near, far = (hill_distance.raw(_au, sun.pull, earth.pull, p) for p in (L1, L2))
     wrong = _au * sqrt(earth.pull / (3 * sun.pull))
     moon = (quantity("384399 km"), 81 * _u, _u, L1)
@@ -413,9 +435,14 @@ def spin_slowing(retreat_, distance, pull_planet, pull_moon, inertia, radius):
     return lost / (inertia * radius**2)
 
 
-_spin, _day, _century = 2 * pi / quantity("23.9345 h"), quantity("86400 s"), 100 * quantity("1 yr")
+_spin, _day, _century = 2 * pi / _sidereal_day, quantity("86400 s"), 100 * quantity("1 yr")
 _slowing = spin_slowing(
-    retreat, moon_distance, earth_pull, moon_pull, exact("0.3308"), earth_radius
+    retreat,
+    moon_distance,
+    earth_pull,
+    moon_pull,
+    measured("0.3308(1)", _NASA + "earthfact.html, moment of inertia I/MR^2"),
+    earth_radius,
 )
 
 
@@ -423,8 +450,10 @@ _slowing = spin_slowing(
 def spin_pays_for_the_retreat(day_change, slowing):
     """What the Moon's orbit gains, the Earth's turning loses, so the day grows.
 
-    Approximate: the retreat alone makes the day grow by 2.09 ms a century, 9% less than the 2.3 ms
-    that tidal friction is thought to cause. The Sun's tide takes the rest, which is not worked out.
+    Approximate: to 25%. The retreat alone makes the day grow by 2.09 ms a century, 9% less than the
+    2.3 ms that tidal friction is calculated to cause. The Sun's tide slows the Earth without moving
+    the Moon, so it is the part that is missing. Its torque goes as the square of its wave, and the
+    Sun's wave is 0.46 of the Moon's, so it may add 20% by the ideal sea (not worked out here).
     """
     grown = _day * slowing / _spin * _century
     return agrees(day_change, grown, within=exact("0.25") * day_change)
@@ -433,14 +462,16 @@ def spin_pays_for_the_retreat(day_change, slowing):
 @theorem
 def the_moon_goes_away_by_3_8_centimetres_a_year_and_slows_the_day_by_2_ms_a_century():
     """NASA says 3.8 cm; the DE430 fit gives 3.808. The angular momentum alone gives 2.09 ms a
-    century, against 2.3 ms from tidal friction. Eclipses show only 1.78 ms, because the land,
-    freed of ice, still rises. Neither a retreat twice as fast nor half as fast fits.
+    century, against 2.3 ms calculated for tidal friction. Eclipses and occultations show only
+    1.78 ms; the paper blames post-glacial rebound and coupling of the core and mantle, which
+    this does not work out. Neither a retreat twice as fast nor half as fast fits the 2.3 ms.
     """
-    tides = measured("2.3(1) ms", _STEPHENSON + ", tidal friction, day change per century")
-    seen = measured("1.78(3) ms", _STEPHENSON + ", measured average day change per century")
+    # Calculated by the paper, not measured: "the calculated change is +2.3+-0.1 ms/cy".
+    tides = quantity("2.3(1) ms")
+    seen = measured("1.78(3) ms", _STEPHENSON + ", average rate of change of the day, ms/cy")
     grown = _day * _slowing / _spin * _century
     return (
-        agrees(retreat, quantity("3.8 cm/yr"), within=quantity("1 mm/yr"))
+        agrees(retreat, measured("3.8(1) cm/yr", _NASA + "moonfact.html, recession rate"))
         and spin_pays_for_the_retreat(tides, _slowing)
         and quantity("2.0 ms") < grown < quantity("2.2 ms")
         and grown > seen
