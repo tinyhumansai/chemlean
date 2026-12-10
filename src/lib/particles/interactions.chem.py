@@ -86,7 +86,7 @@ def momentum_of_two_products(particle, first, second):
     particle is heavy enough, `ChemError` is raised too, for the numbers cannot say.
     A particle with no mass is never at rest, so it cannot be split here at all.
     """
-    if particle.mass <= 0:
+    if particle.mass <= quantity("0 kg"):
         raise ChemError(f"{particle.name} has no mass, so it is never at rest and cannot split")
     if particle.mass < first.mass + second.mass:
         raise ChemError(
