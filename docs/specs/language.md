@@ -42,6 +42,22 @@ def burn_methane():
 no problems, it calls the `@main` function, wherever in the file that is. So what a program shows
 never rests on a claim that turned out false.
 
+Write what the program prints in a comment just above `@main`, so a reader sees the result
+without running it:
+
+```python
+# Prints:
+#
+#     C3H8 + 5 O2 -> 3 CO2 + 4 H2O
+#
+@main
+def burn_propane():
+    print(balance(propane + oxygen >> carbon_dioxide + water))
+```
+
+Every program in `examples/` does this, and a test fails if the comment differs from what
+the program really prints.
+
 - `use` checks a program but does not start it, so a program can be run by itself and also be
   built on by others.
 - A program has at most one `@main`. It takes no arguments and is not inside anything else.
