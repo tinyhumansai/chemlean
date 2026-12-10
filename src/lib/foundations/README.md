@@ -1,6 +1,6 @@
 # foundations
 
-The tools every other layer reaches for: the exact constants, calculus with bounds, probability, matrices, variational search, simulation, and special relativity. Three programs use programs from other layers: `spacetime` uses `constants`, `variation` uses `matrices`, and `simulation` uses `oscillations` (in `motion`) to check its time steps. Everything else here stands alone.
+The tools every other layer reaches for: the exact constants, calculus with bounds, probability, matrices, variational search, simulation, and special relativity. Some programs build on others: `spacetime` uses `constants`, `variation` and `tensors` use `matrices`, and `simulation` uses `oscillations` (in `motion`) to check its time steps. Everything else here stands alone.
 
 | Program | What it claims |
 | --- | --- |
@@ -10,6 +10,7 @@ The tools every other layer reaches for: the exact constants, calculus with boun
 | [`probability`](probability.chem.py) | Chance: a distribution adds up to 1, independent chances multiply, and rare events follow Poisson. |
 | [`simulation`](simulation.chem.py) | Dice for single events and small time steps for smooth change, checked against exact answers. |
 | [`spacetime`](spacetime.chem.py) | Special relativity without gravity: the same interval in every frame, time dilation, and length contraction. |
+| [`tensors`](tensors.chem.py) | Tables with many indices, and quick sums of their products, within rounding that is bounded. |
 | [`variation`](variation.chem.py) | Finding the lowest state by guessing and then bounding what the guess is worth; no state is below the lowest. |
 
 ## How to check

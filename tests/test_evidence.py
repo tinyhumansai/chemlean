@@ -19,7 +19,7 @@ from chemlean import (
     sin,
     sqrt,
 )
-from chemlean.checker import check
+from chemlean.checker import check, check_file
 from chemlean.cli import main
 
 NONE = (0,) * 7
@@ -136,3 +136,25 @@ def test_a_program_can_say_how_much_uncertainty_it_accepts() -> None:
         agrees(noise, 0, within=1)
     with pytest.raises(ChemError, match="cannot use `within`: the units are a plain number and m"):
         agrees(rough, 100, within=quantity("1 m"))
+
+
+REPOSITORY = Path(__file__).parent.parent
+REST_ON_MEASURED_ENERGIES = {
+    "src/lib/chemistry/molecules.chem.py": [
+        "listed_bonds_add_up_to_measured_molecules",
+        "fluorines_share_a_carbon_more_tightly",
+        "silicon_and_hydrogen_are_refused",
+    ],
+    "examples/strange_mixtures.chem.py": ["wrong_about_the_cube", "wrong_about_vinegar"],
+}
+
+
+@pytest.mark.parametrize(("program", "names"), REST_ON_MEASURED_ENERGIES.items())
+def test_claims_compared_with_reference_energies_say_they_rest_on_measurements(
+    program: str, names: list[str]
+) -> None:
+    """These energies were once entered as exact, which hid that they were measured."""
+    result = check_file(REPOSITORY / program)
+    assert result.problems == []
+    evidence = {theorem.name: theorem.evidence for theorem in result.theorems}
+    assert [name for name in names if not evidence[name].measured] == []
