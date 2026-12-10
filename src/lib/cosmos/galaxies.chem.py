@@ -143,7 +143,8 @@ def baryon_mass(light, gas):
 
     `light` and `gas` are in units of 1e9 suns (light) and 1e9 suns of hydrogen, as measured
     numbers, and not below zero. The half is a model of the stars (SPARC section 5.3 gives 0.5 as
-    its fiducial value), and 1.33 is the share of helium, so these two are exact here and their error is not carried.
+    its fiducial value), and 1.33 is the share of helium, so these two are exact here and their
+    error is not carried.
     """
     if not (light >= 0 and gas >= 0):
         raise ChemError(f"the light and the gas must not be below zero: they are {light} and {gas}")
@@ -152,7 +153,7 @@ def baryon_mass(light, gas):
 
 def comoving_distance(redshift, matter=_PLANCK_MATTER):
     """How far light has come, in units of c over the Hubble constant (flat universe)."""
-    if not redshift >= 0:
+    if not exact(redshift) >= 0:
         raise ChemError(f"the redshift must not be below zero: it is {redshift}")
     if not 0 < matter <= 1:
         raise ChemError(f"the share of matter must be above 0 and at most 1: it is {matter}")
