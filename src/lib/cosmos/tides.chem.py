@@ -424,7 +424,7 @@ def spin_pays_for_the_retreat(day_change, slowing):
     """What the Moon's orbit gains, the Earth's turning loses, so the day grows.
 
     Approximate: the retreat alone makes the day grow by 2.09 ms a century, 9% less than the 2.3 ms
-    that tidal friction is thought to cause. The Sun's tide takes the rest; it is not worked out here.
+    that tidal friction is thought to cause. The Sun's tide takes the rest, which is not worked out.
     """
     grown = _day * slowing / _spin * _century
     return agrees(day_change, grown, within=exact("0.25") * day_change)

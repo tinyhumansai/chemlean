@@ -272,11 +272,15 @@ def _tail(x, ratio):
 
 
 def bottleneck_temperature(ratio):
-    """The temperature where photons that can split a deuteron fall to one per baryon."""
+    """The temperature where photons that can split a deuteron fall to one per baryon.
+
+    It is found for the middle of the bounds on `ratio` and has none of its own. A ratio that is
+    9% off, as the measured one may be, moves it by 0.3%.
+    """
     low, high = exact(10), exact(40)
     for _ in range(40):
         x = (low + high) / 2
-        low, high = (x, high) if _tail(x, ratio) > 1 else (low, x)
+        low, high = (x, high) if middle(_tail(x, ratio)) > 1 else (low, x)
     return _B * _MEV / low
 
 
