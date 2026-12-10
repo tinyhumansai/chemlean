@@ -73,6 +73,5 @@ def freed_electrons_are_slow_enough_for_newton():
 def shine_each_colour():
     for name, wavelength in colours.items():
         _, energy = shine(wavelength, dim, second)
-        print(
-            f"{name}:", "no electrons" if energy is None else f"electrons with {energy.show('eV')}"
-        )
+        freed = "no electrons" if energy is None else f"electrons with {energy.show('eV')}"
+        print(f"{name}: {freed}")

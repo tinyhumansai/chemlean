@@ -18,6 +18,11 @@ water = molecule(H * 2 + O)
 burn = reaction(2 * hydrogen + oxygen >> 2 * water)
 
 assert mass(water) == exact("18.015")
+
+
+@main
+def burn_hydrogen():
+    print(burn)
 `
 
 const PROMPT = `Write a Chemlean program for the science I describe.
@@ -116,9 +121,17 @@ export default function App() {
               <Code>{`${CHECK} water.chem.py`}</Code>
             </div>
             <div className="my-5">
-              <Code>water.chem.py: ok (1 assertions, 0 theorems)</Code>
+              <Code>
+                {
+                  "2 H2 + O2 -> 2 H2O\nwater.chem.py: ok (1 assertions, 0 theorems)"
+                }
+              </Code>
             </div>
             <p>
+              <C>@main</C> marks where the program starts. It runs last, and
+              only if everything else holds.
+            </p>
+            <p className="mt-4">
               The check fails if a reaction does not balance or a theorem is
               false. Checking a program runs it as Python, so only check
               programs you trust.

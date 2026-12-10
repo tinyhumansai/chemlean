@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 
 const PYTHON =
-  /(?<comment>#.*|"""[\s\S]*?""")|(?<string>"[^"\n]*")|(?<word>@theorem|\b(?:from|import|def|return|not|and|or)\b)/g
+  /(?<comment>#.*|"""[\s\S]*?""")|(?<string>"[^"\n]*")|(?<word>@(?:theorem|law|main)\b|\b(?:from|import|def|return|not|and|or)\b)/g
 
 const COLORS = {
   comment: "text-muted-foreground",
