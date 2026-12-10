@@ -6,7 +6,8 @@ Bohr had said a few months before that atoms have steps of energy, and here was 
 
 The tube is built here: a hot wire, 4 cm of thin mercury vapour, a wire mesh, and a plate behind it
 that holds back slow electrons with half a volt. Electrons go through it one by one, from atom to
-atom, and the current is the number that reach the plate.
+atom, and the current is the number that reach the plate. Left out is that a higher voltage also
+draws more electrons from the wire, which makes the real curve climb between its falls.
 """
 
 from itertools import pairwise
@@ -55,12 +56,7 @@ def send(volts, dice, waits):
 
 dice = simulation.Dice(1914)
 # Flights of random length, as a share of the tube.
-waits = [
-    round(simulation.middle(-log(dice.share()) / hops).value * 2**24) / 2**24 for _ in range(512)
-]
-settings = [exact(tenth) / 10 for tenth in range(5, 160, 3)]
-electrons = 250
-
+waits = [simulation.middle(-log(dice.share()) / hops).value for _ in range(512)]
 
 def current(volts):
     """The share of the electrons that can still climb half a volt and reach the plate."""
@@ -73,12 +69,16 @@ lit = {volts: sum(send(volts, dice, waits)[1] for _ in range(50)) for volts in (
 
 
 def dips(curve):
-    """The voltages with the least current, between one rise and the next."""
-    volts = list(curve)
+    """The voltages with the least current, between one rise and the next.
+
+    A dip counts if luck cannot make it: 10 times the most that the share of this many electrons
+    scatters by.
+    """
+    volts, luck = list(curve), 1 / (2 * sqrt(electrons)).value
     return [
         here
         for k, here in enumerate(volts)
-        if curve[here] < exact("0.7")
+        if 1 - curve[here] > 8 * luck
         and curve[here] == min(curve[v] for v in volts[max(0, k - 6) : k + 7])
     ]
 

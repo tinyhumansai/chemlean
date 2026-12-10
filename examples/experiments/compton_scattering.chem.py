@@ -51,8 +51,8 @@ def hit(energy, level):
     """The energy that light keeps when it bounces off an electron at rest.
 
     `level` is the cosine of the angle. Whatever the light loses, the electron must have gained, and
-    its momentum is what is missing from that of the light. One energy fits both: it is found here by
-    halving the range until it is known to 60 digits of two.
+    its momentum is what is missing from that of the light. One energy fits both. It is found here
+    by halving the range 60 times.
     """
     rest = simulation.middle(electron.mass * c**2)
     low, high = 0 * energy, energy
@@ -84,7 +84,7 @@ def shoot(wavelength, shots, dice):
         level = 2 * dice.share() - 1
         kept = hit(energy, level)
         if dice.happens(likely(energy, kept, level)):
-            found.append((level, simulation.middle(light.wavelength_of(kept))))
+            found.append((level, simulation.middle(constants.planck * c / kept)))
     return found
 
 
