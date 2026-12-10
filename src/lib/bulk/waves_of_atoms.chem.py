@@ -151,6 +151,10 @@ def _swing_of_a_ring(masses, stiffness, bond, shifts):
 
     The pattern of `shifts` must be a pure standing wave, so that every atom swings alike. The
     answer is the angular frequency.
+
+    A step is 1/120 of the shortest swing of one atom on one spring. The bounds of the answer do
+    not cover that size: with half the step it moves by 1.1e-5 at most, a third of the least
+    `within` below and a tenth of it above.
     """
     ring = bond * len(masses)
     atoms = [
@@ -158,7 +162,7 @@ def _swing_of_a_ring(masses, stiffness, bond, shifts):
         for i, (m, u) in enumerate(zip(masses, shifts, strict=True))
     ]
     watched = next(i for i, u in enumerate(shifts) if u > 0 * u)
-    step = sqrt(min(masses) / stiffness) / 60
+    step = sqrt(min(masses) / stiffness) / 120
     path = _bodies.follow(atoms, _ring_spring(stiffness, bond, ring), step)
     for passed, state in enumerate(path, start=1):
         off = state[watched].place[0] - watched * bond
@@ -438,6 +442,11 @@ def _follow_a_lopsided_bond(mass_, stiffness, cubic, release):
     `cubic` times the stretch cubed. The atoms start still, `release` beyond their rest length,
     and the answer is the stretch averaged over time between the two turning points. A swing
     is the same on the way back, so a half swing is enough.
+
+    A step is 1/150 of the time that a spring of twice the stiffness takes to swing. The bounds
+    of the answer do not cover the steps: their error is about the size of the release squared
+    over 150 squared, so it is small only next to a shift of at least a ten-thousandth of the
+    release, which is why the range stops there (at a millionth it was 7%).
     """
     bond = quantity("1 m")
     pair = [
@@ -464,10 +473,11 @@ def _follow_a_lopsided_bond(mass_, stiffness, cubic, release):
 
 
 def _gentle(mass_, stiffness, cubic, release):
-    """The lopsided part of the pull at the release point is under a tenth of the spring's."""
+    """The lopsided part of the pull at the release point is between a ten-thousandth and a tenth
+    of the spring's."""
     return (
-        _above_zero(mass_, stiffness, release)
-        and cubic >= 0 * cubic
+        _above_zero(mass_, stiffness, release, cubic)
+        and cubic * release * 10000 >= stiffness
         and cubic * release * 10 <= stiffness
     )
 
@@ -719,14 +729,17 @@ def a_symmetric_bond_does_not_expand_and_a_lopsided_one_does():
         debye_heat_capacity(_room, _al_debye),
     )
     mass_, stiffness = quantity("1 g"), quantity("10 N/m")
-    flat = lopsided_stretch(mass_, stiffness, quantity("0 N/m^2"), quantity("0.1 m"))
+    flat = lopsided_stretch.raw(mass_, stiffness, quantity("0 N/m^2"), quantity("0.1 m"))
     bent = lopsided_stretch(mass_, stiffness, quantity("2 N/m^2"), quantity("0.1 m"))
     return (
         exact("1.6") < cu < exact("2.8")
         and exact("1.6") < al < exact("2.8")
-        and flat == 0 * flat
+        and abs(flat) < bent / 1000
         and bent > quantity("1e-4 m")
         and not lopsided_stretch.applies(mass_, stiffness, quantity("50 N/m^2"), quantity("0.1 m"))
+        and not lopsided_stretch.applies(mass_, stiffness, quantity("0 N/m^2"), quantity("0.1 m"))
+        and not lopsided_stretch.applies(mass_, stiffness, quantity("1e-3 N/m^2"), quantity("1e-3 m"))
+        and lopsided_stretch.applies(mass_, stiffness, quantity("1e-2 N/m^2"), quantity("1 m"))
     )
 
 
