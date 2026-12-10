@@ -348,10 +348,18 @@ def water_pushes_a_field_out_and_oxygen_pulls_it_in():
 
 
 @theorem
-def exchange_coupled_spins_double_at_twice_the_curie_point():
-    """At T = 2 Tc, Curie-Weiss gives twice the Curie law, which the counted spins also give."""
-    n, t = quantity("1e28 m^-3"), quantity("600 K")
-    free = curie_constant(n, 2, _half) / t
-    return agrees(
-        curie_weiss_susceptibility(n, _mu_b, t, quantity("300 K")), 2 * free, within=free / 20
-    ) and not curie_weiss_susceptibility.applies(n, _mu_b, quantity("320 K"), quantity("300 K"))
+def counted_spins_that_pull_on_each_other_follow_curie_weiss():
+    """At T = 3 Tc, Curie-Weiss gives 3/2 of Curie's law, and 200 counted spins give it to 1%.
+
+    The counting is the raw physics of the reduction and does not use the formula. Near the Curie
+    point it is 13% off at 13/10 of it: that is why the reduction has its range.
+    """
+    n, t, tc = quantity("1e28 m^-3"), quantity("900 K"), quantity("300 K")
+    counted = curie_weiss_susceptibility.raw(n, _mu_b, t, tc)
+    return (
+        curie_weiss(counted, n, 2, _half, t, tc)
+        and not curie_weiss(counted, n, 2, _half, t, quantity("200 K"))
+        and not curie_law(counted, n, 2, _half, quantity("0.1 T"), t)
+        and curie_weiss_susceptibility.gap(n, _mu_b, tc * exact("13/10"), tc) > exact("0.05")
+        and not curie_weiss_susceptibility.applies(n, _mu_b, quantity("320 K"), tc)
+    )
