@@ -537,27 +537,34 @@ def _gap(couple):
 
 
 @theorem
-def potentials_follow_from_formation_energies_to_3_millivolts():
-    """Copper, zinc, silver, and lead: a second route to the same number, and a wrong one."""
+def potentials_follow_from_formation_energies_for_copper_zinc_silver_and_lead():
+    """A second route to the same number, and a wrong one: the bounds of both overlap."""
     close = ("Cu2+/Cu", "Cu+/Cu", "Zn2+/Zn", "Ag+/Ag", "Pb2+/Pb")
-    return all(_gap(c) < quantity("3 mV") for c in close) and (
+    return all(agrees(_from_heat(c), standard_potential(c)) for c in close) and (
         abs(_from_heat("Cu2+/Cu", 1) - standard_potential("Cu2+/Cu")) > quantity("0.3 V")
     )
 
 
 @theorem
-def magnesium_aluminium_and_nickel_disagree_by_about_15_millivolts():
-    """The two tables of one book differ by 10 to 20 mV for these, more than their rounding."""
-    return all(
-        quantity("10 mV") < _gap(c) < quantity("20 mV") for c in ("Mg2+/Mg", "Al3+/Al", "Ni2+/Ni")
+def magnesium_and_nickel_disagree_by_about_15_millivolts():
+    """The two tables of one book differ by 15 to 17 mV for these, far beyond their bounds.
+
+    Aluminium differs by 13 mV, but its formation energy has three digits, so its bound is wider
+    than that and the two routes agree.
+    """
+    return (
+        not agrees(_from_heat("Mg2+/Mg"), standard_potential("Mg2+/Mg"))
+        and not agrees(_from_heat("Ni2+/Ni"), standard_potential("Ni2+/Ni"))
+        and all(quantity("10 mV") < _gap(c) < quantity("20 mV") for c in ("Mg2+/Mg", "Ni2+/Ni"))
+        and agrees(_from_heat("Al3+/Al"), standard_potential("Al3+/Al"))
     )
 
 
 @theorem
-def the_daniell_cell_energy_agrees_with_heat_to_a_kilojoule():
+def the_daniell_cell_energy_agrees_with_heat():
     """Zn + Cu2+ -> Zn2+ + Cu from formation energies is -147.1 - 65.49 = -212.59 kJ/mol."""
-    heat = quantity("-147.1 kJ/mol") - quantity("65.49 kJ/mol")
-    return abs(cell_energy("Cu2+/Cu", "Zn2+/Zn") - heat) < quantity("1 kJ/mol")
+    heat = _book("-147.1", "kJ/mol") - _book("65.49", "kJ/mol")
+    return agrees(cell_energy("Cu2+/Cu", "Zn2+/Zn"), heat)
 
 
 # A metal in a bath of acid, and what was seen. H+ is a non-oxidizing acid such as hydrochloric
