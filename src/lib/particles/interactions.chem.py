@@ -134,6 +134,24 @@ def a_muon_needs_two_neutrinos_to_decay():
 
 
 @theorem
+def a_decay_needs_two_products_to_share_energy_and_momentum():
+    """Alone, a photon would carry all the energy of the pion, and no momentum to balance it."""
+    return not can_decay(_p.neutral_pion, [_p.photon]) and can_decay(
+        _p.neutral_pion, [_p.photon, _p.photon]
+    )
+
+
+@theorem
+def an_electron_cannot_split_into_a_muon_and_a_photon():
+    """The muon alone is over 200 times heavier than the electron."""
+    try:
+        momentum_of_two_products(_p.electron, _p.muon, _p.photon)
+    except ChemError:
+        return True
+    return False
+
+
+@theorem
 def a_pion_at_rest_gives_a_muon_about_29_8_megaelectronvolts_of_momentum():
     push = momentum_of_two_products(_p.charged_pion, _anti(_p.muon), _p.muon_neutrino)
     return abs(push * _c - quantity("29.79 MeV")) < quantity("0.01 MeV")
