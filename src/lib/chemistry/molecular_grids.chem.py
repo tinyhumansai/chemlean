@@ -61,8 +61,8 @@ def _fine(x):
 
 
 def ball(count):
-    """Points on a ball of radius 1 with their weights, in steps of 2^-96."""
-    if count not in _BALLS:
+    """Points on a ball of radius 1 with their weights, in steps of 2^-160."""
+    if count not in list(_BALLS):
         raise ChemError(f"there are balls of {' and '.join(map(str, _BALLS))} points, not {count}")
     found = {}
     for row in _BALLS[count].strip().splitlines():
@@ -85,7 +85,7 @@ def ball(count):
 
 
 def _radii(count):
-    """Distances from a nucleus with their weights, in steps of 2^-96.
+    """Distances from a nucleus with their weights, in steps of 2^-160.
 
     The distance is -5 log(1 - x^3), with x at the middles of equal steps from 0 to 1 (Mura and
     Knowles, J. Chem. Phys. 104, 9848 (1996)). The weight is the area of the ball times the
@@ -106,7 +106,7 @@ def _radii(count):
 class Grid:
     """Points around the atoms of a molecule, and the values of its functions there.
 
-    `weights` holds the space that each point stands for, in steps of 2^-96. `values` is a table
+    `weights` holds the space that each point stands for, in steps of 2^-160. `values` is a table
     of functions by points, and `slopes` has its slopes along x, y, and z, row after row. If the
     molecule looks the same in a mirror, only the points on one side are kept, and they stand for
     both sides.
@@ -114,6 +114,10 @@ class Grid:
 
     def __init__(self, integrals, radii=30, angles=110, mirrors=True):
         """`integrals` are those of a molecule, with its shells and nuclei."""
+        if not isinstance(integrals, _gaussians.Integrals):
+            raise ChemError("points need the integrals of a molecule, such as `water.integrals`")
+        if not isinstance(radii, int) or radii < 1:
+            raise ChemError(f"`radii` is a whole number from 1 up, not {radii!r}")
         self.integrals = integrals
         places = list(dict.fromkeys(place for _, place in integrals.nuclei))
         self._places = [tuple((x << FINE) // _gaussians.GRID for x in p) for p in places]

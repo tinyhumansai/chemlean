@@ -36,6 +36,14 @@ _MOTION = 3 * _HIGHEST**2 / 10
 _EXCHANGE = -3 * _HIGHEST / (4 * pi)
 
 
+def _checked(up, down):
+    """Refuse parts that are not those of two spins. Columns and series are taken as they are."""
+    if up is None or down is None:
+        raise ChemError("give the parts of both spins or of none, such as 1, 1")
+    if all(isinstance(x, int | type(exact(1)) | Quantity) for x in (up, down)):
+        low, high = (x.value - x.error for x in (exact(1) * up + quantity("0"), 2 - up - down))
+
+
 def _to_the_four_thirds(part):
     """Zero has no slope of its cube root, and needs none."""
     nothing = isinstance(part, int | type(exact(1))) and part == 0

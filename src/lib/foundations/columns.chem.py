@@ -9,8 +9,9 @@ step to the first). That costs about three times the formula itself, for any num
     energy = n * g + root(n)
     by_n, by_g = slopes(energy, n, g)
 
-Numbers are whole numbers of steps of 2^-96, and each operation rounds by a step or two. No bound
-on the error is kept, so use this for searches and estimates, and `calculus` for proofs.
+Numbers are whole numbers of steps of 2^-160, and each operation rounds by a step or two. No bound
+on the error is kept, so use this for searches and estimates, and `calculus` for proofs. Such
+small steps are needed on the way back: a tiny number that went in can have a huge slope by it.
 """
 
 from functools import cache as _cache
@@ -20,13 +21,17 @@ from chemlean import *
 
 _calculus = use("calculus")
 
-BITS = 96
+BITS = 160
 ONE = 1 << BITS
 
 
 def steps(x):
     """The nearest whole number of steps. This drops the bound on the error of `x`."""
-    return round((x.value if isinstance(x, Quantity) else exact(x)) * ONE)
+    if isinstance(x, Quantity):
+        if any(x.dimension):
+            raise ChemError(f"columns hold plain numbers; divide {x} by a unit first")
+        x = x.value
+    return round(exact(x) * ONE)
 
 
 class Column:
@@ -40,6 +45,8 @@ class Column:
         `after` lists what this was computed from, each with the slope by it.
         """
         self.entries = [steps(x) for x in numbers] if entries is None else entries
+        if not self.entries:
+            raise ChemError("a column needs at least one number")
         self.after = after
         Column._made += 1
         self.number = Column._made
@@ -92,7 +99,11 @@ class Column:
         return found
 
     def __truediv__(self, other):
-        return self * (1 / other if isinstance(other, Column) else exact(1) / other)
+        if isinstance(other, Column):
+            return self * (1 / other)
+        if not steps(other):
+            raise ChemError("cannot divide a column by zero, or by less than half a step")
+        return self * (exact(1) / other)
 
     def __rtruediv__(self, other):
         if not all(self.entries):
@@ -107,6 +118,9 @@ class Column:
 
 def slopes(result, *inputs):
     """How fast each number of a result changes with those of each input, in the same place."""
+    for x in (result, *inputs):
+        if not isinstance(x, Column):
+            raise ChemError(f"slopes are of a column, by columns, and {x!r} is none")
     waiting, met, stack = {}, {result.number: result}, [result]
     while stack:
         for source, _ in stack.pop().after:
@@ -152,7 +166,7 @@ def _log(x):
     u = (z - ONE << BITS) // (z + ONE)
     square = u * u >> BITS
     total, power = u, u
-    for m in (3, 5, 7, 9, 11):
+    for m in range(3, 20, 2):
         power = power * square >> BITS
         total += power // m
     return k * _LOG_2 + logs[j] + 2 * total
@@ -172,7 +186,7 @@ def _exp(x):
     j = rest >> BITS - 7
     rest -= j << BITS - 7
     total = ONE
-    for m in range(11, 0, -1):
+    for m in range(17, 0, -1):
         total = ONE + (total * rest >> BITS) // m
     total = total * _exponentials()[j] >> BITS
     return total << k if k >= 0 else total >> -k
@@ -199,7 +213,10 @@ def _third(x):
 def _positive(x, name):
     """Refuse what has no such function, or no slope of it."""
     if min(x.entries, default=1) <= 0:
-        raise ChemError(f"{name} of a column needs numbers above zero")
+        raise ChemError(
+            f"{name} of a column needs numbers above zero, and one here is not, or is too small to "
+            "tell from zero in steps of 2^-160"
+        )
 
 
 def logarithm(x):
@@ -243,7 +260,7 @@ _samples = [exact(x) for x in ("1e-9", "0.03", "0.7", "1", "2.5", "40")]
 
 @theorem
 def functions_match_those_with_bounds():
-    """To 20 digits of the larger numbers, over eleven powers of ten."""
+    """To 40 digits after the point, over eleven powers of ten."""
     pairs = [
         (logarithm, log),
         (root, sqrt),
@@ -251,7 +268,7 @@ def functions_match_those_with_bounds():
         (lambda x: exponential(-x), lambda x: exp(-x)),
     ]
     return all(
-        abs(found - known(x)) < exact("1e-20")
+        abs(found - known(x)) < exact("1e-40")
         for quick, known in pairs
         for x, found in zip(_samples, quick(Column(_samples)).numbers(), strict=True)
     )
