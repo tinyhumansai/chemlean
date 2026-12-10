@@ -8,6 +8,7 @@ const RESTS = {
   measured: "a measurement",
   agreement: "agreement within the errors",
   reduction: "a formula compared with a simulation",
+  steps: "steps in time",
 }
 
 function count(n: number, thing: string) {

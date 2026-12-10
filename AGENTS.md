@@ -155,7 +155,36 @@ approval. A version can never be replaced on PyPI, so:
 
 ## Documentation
 
-- Update `README.md`, `docs/`, and examples in the commit that changes behavior.
-- Record decisions that are hard to reverse in `docs/adr/`.
+Documentation is part of a change, and not something to add later. A change is not done until
+someone who has never seen the code can read what it does, how to use it, and where it stops.
+
+**Where it goes.** Each change updates everything that applies, in the same pull request:
+
+| When you change | Update |
+| --- | --- |
+| a word of the language, or what one does | `docs/specs/language.md`: its row under Vocabulary, its section, and Limits |
+| a program in `src/lib/` | its docstrings, which are its page on the site, and its row in `docs/specs/world.md` |
+| something a newcomer should meet early | a section with a program in `docs/learn.md` |
+| what the project can do | `README.md`, with a short example, and `ROADMAP.md` |
+| a kind of claim, or what claims rest on | how the site shows it, in `site/src/`; look at its pages and its playground |
+| a module, a command, or a way of working | this file |
+| something that is hard to reverse | a new record in `docs/adr/`, with what was decided against and why |
+
+**How to write it.**
+
+- Start with what it is for, then show the shortest program that does it, then explain.
+- Run every program you show, and copy output from a real run. A test runs those in `docs/learn.md`.
+- Say what it does not do. Give the range, the size of the error, and what is refused, with numbers
+  that you measured.
+- Say why in an ADR or a docstring, and not only what. Give the source of every number and claim.
+- Use plain words and short sentences, as the rest does. Explain a term where it first appears.
+- When behavior changes, search for what used to be true: `git grep` the old name and the old
+  claim. A page that is wrong is worse than one that is missing.
+
+**Before you open the pull request,** read the pages you changed as a newcomer would. List them
+under Documentation in its description. If nothing needed documentation, say why there.
+
+Also:
+
 - Links in `README.md` are absolute, because PyPI shows that file too.
 - Keep every Markdown file at 500 lines or fewer.

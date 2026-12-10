@@ -110,6 +110,7 @@ function Stated({ claim, file }: { claim: Claim; file: string }) {
 
 const KINDS = [
   { kind: "law", title: "Laws" },
+  { kind: "rule", title: "Rules for a world that moves" },
   { kind: "reduction", title: "Shortcuts held against a simulation" },
   { kind: "theorem", title: "Theorems" },
 ] as const

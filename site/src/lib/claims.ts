@@ -1,7 +1,7 @@
 /** Reads what a program claims from its source. Formatting is fixed by ruff, so this can be simple. */
 
 export type Claim = {
-  kind: "law" | "theorem" | "reduction"
+  kind: "law" | "theorem" | "reduction" | "rule"
   name: string
   parameters: string
   about: string
@@ -9,7 +9,7 @@ export type Claim = {
 }
 
 const MARKED =
-  /^@(law|theorem|reduction)\b(?:\([\s\S]*?\))?\ndef (\w+)\(([\s\S]*?)\):\n(?: {4}"""([\s\S]*?)""")?/gm
+  /^@(law|theorem|reduction|rule)\b(?:\([\s\S]*?\))?\ndef (\w+)\(([\s\S]*?)\):\n(?: {4}"""([\s\S]*?)""")?/gm
 
 /** The text of a docstring, without the indentation of its later lines. */
 function undent(text: string): string {
@@ -26,7 +26,7 @@ export function claims(source: string): Claim[] {
       source.slice(0, match.index).split("\n").length +
       match[0].split("\ndef ")[0].split("\n").length,
   }))
-  const marks = source.match(/^@(law|theorem|reduction)\b/gm)?.length ?? 0
+  const marks = source.match(/^@(law|theorem|reduction|rule)\b/gm)?.length ?? 0
   if (found.length !== marks)
     throw new Error(`read ${found.length} claims of ${marks}`)
   return found

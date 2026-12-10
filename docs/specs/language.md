@@ -113,14 +113,14 @@ assert formula(ethanol) == formula(ether)
 | --- | --- |
 | `C(H * 3)` | a carbon with three hydrogens hanging from it |
 | `C(H * 3) - O - H` | a chain; each `-` is a single bond |
-| `C(H * 2) - double - O` | a double bond; `triple` works the same way |
+| `C(H * 2) - double - O` | a double bond; `triple` works the same way, and so does `single`, which `-` already means |
 | `C(H * 3, double - O)` | a double bond to what hangs from an atom |
 | `N(H * 4, charge=1)` | an atom that carries a charge; `ion(...)` adds them up |
 | `C(H * 3, unpaired=1)` | an atom with an unpaired electron |
 | `H(isotope=2)` | one isotope, which is not equal to the usual mix of them |
 | `ring(C(H * 2) - C(H * 2) - O)` | a chain whose ends are joined; other atoms join its first one |
 | `a = bond()` | a bond to hang from two atoms, for rings that share atoms |
-| `C(H, F, Cl, Br, turn=clockwise)` | a hand: seen from the first neighbour, the others turn this way |
+| `C(H, F, Cl, Br, turn=clockwise)` | a hand: seen from the first neighbour, the others turn this way; `anticlockwise` is the other hand |
 | `F - C(H) - double.cis - C(H) - F` | the atoms before and after are on the same side; `double.trans` is the opposite |
 
 Draw every hydrogen. An atom that cannot form its bonds is an error, so a forgotten one is
