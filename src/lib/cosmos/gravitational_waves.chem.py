@@ -1,0 +1,234 @@
+"""Ripples of gravity, made by masses that circle each other.
+
+A changing arrangement of mass sends out waves at the speed of light. They carry energy away,
+so the two masses come closer and circle faster, until they merge. The formulas here are for
+masses that move slowly compared with light (Einstein 1918; Peters and Mathews 1963).
+"""
+
+from chemlean import *
+
+_calculus = use("calculus")
+_constants = use("constants")
+_c, _gravity = _constants.speed_of_light, _constants.gravitational
+_einstein = use("einstein_equations")
+_expansion = use("expansion")
+_orbits = use("orbits")
+_stars = use("stars")
+solar_mass = _stars.solar_mass
+_LIGO = "Abbott et al., PRL 116, 241102 (2016)"
+_HULSE = "Weisberg and Huang, ApJ 829, 55 (2016)"
+
+
+def power_from_shape(shape, at):
+    """The power of the waves from the third slopes of the masses' arrangement.
+
+    `shape` gives the six sums of mass times position times position, xx, yy, zz, xy, xz, and
+    yz, as functions of time. The part that is the same in all directions sends out nothing.
+    """
+    moving = shape(_calculus.variables(at, order=3)[0])
+    xx, yy, zz, xy, xz, yz = (_calculus.derivative(m, 0, 0, 0) for m in moving)
+    middle = (xx + yy + zz) / 3
+    squares = (xx - middle) ** 2 + (yy - middle) ** 2 + (zz - middle) ** 2
+    squares = squares + 2 * (xy**2 + xz**2 + yz**2)
+    return _gravity * squares / (5 * _c**5)
+
+
+def circle_power(mass_a, mass_b, distance):
+    """The power of the waves from two masses on circles."""
+    both = mass_a**2 * mass_b**2 * (mass_a + mass_b)
+    return 32 * _gravity**4 * both / (5 * _c**5 * distance**5)
+
+
+def stretch_gain(eccentricity):
+    """How much more a long thin orbit sends out than a circle of the same length."""
+    e = eccentricity
+    return (1 + 73 * e**2 / 24 + 37 * e**4 / 96) / sqrt(1 - e**2) ** 7
+
+
+def chirp_mass(mass_a, mass_b):
+    """The one mix of two masses that sets how fast the pitch rises."""
+    return (
+        exp((3 * log(mass_a * mass_b / solar_mass**2) - log((mass_a + mass_b) / solar_mass)) / 5)
+        * solar_mass
+    )
+
+
+def _power(x, top, bottom):
+    return exp(log(x) * top / bottom)
+
+
+def pitch_rise(chirp, frequency):
+    """How fast the frequency of the waves grows."""
+    size = _gravity * chirp / _c**3 * frequency
+    return 96 * frequency**2 / 5 * _power(pi, 8, 3) * _power(size, 5, 3)
+
+
+def time_left(chirp, frequency):
+    """The time from this frequency until the two meet, if the formula held to the end."""
+    size = _gravity * chirp / _c**3 * frequency
+    return 5 / (256 * frequency) / _power(pi, 8, 3) / _power(size, 5, 3)
+
+
+def stretch(chirp, frequency, distance):
+    """By what share a length changes, seen face-on, at this distance (the strain)."""
+    size = _gravity * chirp / _c**3 * frequency * pi
+    return 4 * _gravity * chirp / (_c**2 * distance) * _power(size, 2, 3)
+
+
+def _slow(change, mass_a, mass_b, period, eccentricity):
+    """The masses move slowly: the orbit is over a thousand times as long as light would need."""
+    return _c**3 * period > 10**4 * _gravity * (mass_a + mass_b)
+
+
+@law(when=_slow)
+def orbits_shrink(change, mass_a, mass_b, period, eccentricity):
+    """How much shorter an orbit gets for each unit of time, from the energy that it loses."""
+    chirp = chirp_mass(mass_a, mass_b)
+    rise = pitch_rise(chirp, 2 / period) * stretch_gain(eccentricity)
+    expected = -rise * period**2 / 2
+    return abs(change / expected - 1) < exact("0.015")
+
+
+@theorem
+def two_circling_masses_send_out_the_known_power():
+    """Found from the slopes themselves, at any moment, for two masses one light-second apart."""
+    a, b, apart = 2 * solar_mass, solar_mass, _c * quantity("1 s")
+    rate = sqrt(_gravity * (a + b) / apart**3)
+    size = a * b / (a + b) * apart**2
+
+    def shape(time):
+        x, y = _calculus.cosine(rate * time), _calculus.sine(rate * time)
+        return size * x**2, size * y**2, 0 * size * x, size * x * y, 0 * size * x, 0 * size * x
+
+    expected = circle_power(a, b, apart)
+    return all(agrees(power_from_shape(shape, quantity(t)) / expected, 1) for t in ("1 s", "17 s"))
+
+
+@theorem
+def a_star_that_only_pulses_sends_out_nothing():
+    """A round shape that grows and shrinks stays the same in every direction."""
+
+    def shape(time):
+        size = solar_mass * quantity("1 m^2 s^-4") * time**4
+        return size, size, size, 0 * size, 0 * size, 0 * size
+
+    return agrees(power_from_shape(shape, quantity("3 s")), quantity("0 W"))
+
+
+@theorem
+def waves_come_at_twice_the_pace_of_the_orbit():
+    """Half a turn brings two equal masses to where the other one was."""
+    turn = exact("1/3")
+    xx, later = cos(turn) ** 2, cos(turn + pi) ** 2
+    return agrees(xx, later) and agrees(xx, (1 + cos(2 * turn)) / 2)
+
+
+@theorem
+def thin_orbits_send_out_more():
+    """Added up over one turn of the orbit, for e = 0.617, the gain is 11.86."""
+    e = exact("0.617")
+
+    def part(angle):
+        near = 1 + e * _calculus.cosine(angle)
+        return near**2 * (12 * near**2 + e**2 * _calculus.sine(angle) ** 2)
+
+    average = _calculus.integral(part, exact(0), pi, 6) / pi
+    gain = average / (12 * sqrt(1 - e**2) ** 7)
+    return agrees(gain, stretch_gain(e)) and exact("11.8") < gain < exact("11.9")
+
+
+@theorem
+def a_pair_of_neutron_stars_loses_the_right_energy():
+    """The pulsar that Hulse and Taylor found in 1974. Its orbit of 7.75 h shrinks as it should.
+
+    Measured over 30 years: -2.398(4)e-12, after the pull of our galaxy is taken out.
+    """
+    seen = measured("-2.398(4)e-12", _HULSE)
+    a, b = (measured(m, _HULSE) * solar_mass for m in ("1.438(1)", "1.390(1)"))
+    period = measured("0.322997448918(3) day", _HULSE)
+    return orbits_shrink(seen, a, b, period, measured("0.6171340(4)", _HULSE))
+
+
+@theorem
+def that_orbit_shrinks_by_three_and_a_half_metres_a_year():
+    """Kepler turns the change in time into one in size: 2/3 as large a share."""
+    period = quantity("0.322997448918 day")
+    pull = _gravity * exact("2.828") * solar_mass
+    cubed = pull * (period / (2 * pi)) ** 2
+    size = _power(cubed / quantity("1 m^3"), 1, 3) * quantity("1 m")
+    yearly = size * exact(2) / 3 * exact("2.398e-12") * quantity("1 year") / period
+    return quantity("3.4 m") < yearly < quantity("3.6 m")
+
+
+@theorem
+def the_first_waves_came_from_black_holes():
+    """GW150914 rose from 35 Hz to 250 Hz in a fifth of a second.
+
+    The pitch gives a chirp mass of 30 suns, so the two weigh at least 70 together. Two bodies
+    that still circle at 75 turns a second must then be closer than 350 km, and only black
+    holes are that small.
+    """
+    chirp = exact("30.4") * solar_mass
+    both = exact("70.6") * solar_mass
+    left = time_left(chirp, quantity("35 Hz"))
+    turn = pi * quantity("150 Hz")
+    apart = _power(_gravity * both / turn**2 / quantity("1 m^3"), 1, 3) * quantity("1 m")
+    edge = 2 * _gravity * both / _c**2
+    return quantity("0.15 s") < left < quantity("0.25 s") and edge < apart < 2 * edge
+
+
+@theorem
+def they_shook_the_earth_by_less_than_a_proton():
+    """The waves changed the 4 km arms of the detector by about 4e-18 m."""
+    distance = 410 * _expansion.megaparsec
+    share = stretch(exact("30.4") * solar_mass, quantity("150 Hz"), distance)
+    moved = share * quantity("4 km")
+    return exact("0.5e-21") < share < exact("2.5e-21") and moved < quantity("1e-17 m")
+
+
+@theorem
+def three_suns_of_energy_went_out():
+    """36 and 29 suns made 62. At its peak it gave 3.5e49 W, over 1e22 times the sun's light."""
+    lost = measured("3.0(3)", _LIGO) * solar_mass * _c**2
+    peak = quantity("3.5e49 W")
+    return (
+        quantity("5e47 J") > lost / 2
+        and lost > quantity("3e47 J")
+        and (peak / _stars.sun.power > 10**22)
+    )
+
+
+@theorem
+def neutron_stars_sang_for_minutes():
+    """GW170817 had a chirp mass of 1.1977 suns, and took about 100 s from 24 Hz."""
+    left = time_left(exact("1.1977") * solar_mass, quantity("24 Hz"))
+    return quantity("95 s") < left < quantity("115 s")
+
+
+@theorem
+def gravity_moves_at_the_speed_of_light():
+    """Its light came 1.74 s after the waves, from 130 million light-years away.
+
+    Even if all of the delay were due to the way, the speeds would agree to a part in 1e15.
+    """
+    way = 40 * _expansion.megaparsec / _c
+    return quantity("1.74 s") / way < exact("1e-15")
+
+
+@theorem
+def the_earth_sends_out_200_watts():
+    """At that rate its orbit lasts 1e23 years."""
+    orbit = _orbits.earth_orbit.half_length
+    earth = _orbits.earth.pull / _gravity
+    power = circle_power(solar_mass, earth, orbit)
+    energy = _gravity * solar_mass * earth / (2 * orbit)
+    return quantity("190 W") < power < quantity("200 W") and (
+        energy / power / 4 > quantity("1e23 year")
+    )
+
+
+@theorem
+def weak_waves_are_the_limit_of_exact_ones():
+    """The exact wave of `einstein_equations` pulls apart by the second slope of the stretch."""
+    far = _einstein.Curvature(_einstein.wave(lambda u: u), (3, 1, 1, 1))
+    return far.riemann[1][0][1][0] == -far.riemann[2][0][2][0] and _einstein.empty_space(far)

@@ -95,6 +95,13 @@ def _inverse(table):
     return [row[size:] for row in rows]
 
 
+def _slope(x, *by):
+    """A slope of one entry of the metric. Plain numbers in it are the same everywhere."""
+    if hasattr(x, "order"):
+        return _calculus.derivative(x, *by)
+    return exact(0) if by else exact(1) * x
+
+
 class Curvature:
     """Everything about the curvature of a metric at one event."""
 
@@ -102,12 +109,9 @@ class Curvature:
         """Work out the slopes of the metric, and from them the curvature."""
         event = [exact(x) if isinstance(x, (int, str)) else x for x in event]
         table = metric(*_calculus.variables(*event, order=2))
-        at = [[_calculus.derivative(x) for x in row] for row in table]
-        first = [[[_calculus.derivative(x, e) for x in row] for row in table] for e in _ALL]
-        second = [
-            [[[_calculus.derivative(x, e, f) for x in row] for row in table] for f in _ALL]
-            for e in _ALL
-        ]
+        at = [[_slope(x) for x in row] for row in table]
+        first = [[[_slope(x, e) for x in row] for row in table] for e in _ALL]
+        second = [[[[_slope(x, e, f) for x in row] for row in table] for f in _ALL] for e in _ALL]
         self.metric, self.inverse = at, _inverse(at)
         # How falling things turn, with every index down (Christoffel).
         self.turning = [
@@ -201,7 +205,7 @@ def flat_space_has_no_curvature():
 
 @theorem
 def schwarzschild_solved_the_equation():
-    """He found it in 1915, weeks after Einstein published. The tides do not vanish: 48 M^2 / r^6."""
+    """He found it within weeks, in 1915. The tides do not vanish: they are 48 M^2 / r^6."""
     found = Curvature(kerr(2, 0), _event)
     return empty_space(found) and found.strength == 48 * exact(2) ** 2 / exact(7) ** 6
 
@@ -255,7 +259,7 @@ def dark_energy_is_curvature_without_matter():
 
 @theorem
 def a_universe_of_dust_grows_as_the_square():
-    """With s as the clock step, matter without pressure needs s = t^2, and 3 (s'/s)^2 = 8 pi rho."""
+    """Matter without pressure needs s = t^2, with s as the step of the clock."""
     t = exact(3)
     size = t**2
     found = Curvature(expanding(lambda x: x**2), (t, 1, 2, 3))
@@ -284,7 +288,7 @@ def waves_of_any_shape_pass_through_empty_space():
 
 @theorem
 def a_wave_has_no_strength_of_its_own():
-    """Its squared curvature is zero, as for light, yet it stretches one way and squeezes another."""
+    """Its squared curvature is zero, yet it stretches one way and squeezes the other."""
     w = Curvature(wave(lambda u: u**2 + 1), (2, 1, 3, 0))
     return w.strength == 0 and w.riemann[1][0][1][0] == -w.riemann[2][0][2][0] != 0
 
