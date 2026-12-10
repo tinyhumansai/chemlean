@@ -92,8 +92,8 @@ _TWO_ATOMS = {
 # For more atoms, each way to swing with how many there are of it (Shimanouchi, 1972). His ratings
 # A and C stand for errors of up to 1 and 6.
 #
-# For carbon dioxide, 1333 is not a line that anyone saw. That swing is about as fast as two bends at
-# once, so the two mix (Fermi resonance) and show up at 1285 and 1388. This is the value between.
+# For carbon dioxide, 1333 is not a line that anyone saw. That swing is about as fast as two bends
+# at once, so the two mix (Fermi resonance) and show up at 1285 and 1388. This is a value between.
 _MORE_ATOMS = {
     water: [("3657(1)", 1), ("1595(1)", 1), ("3756(1)", 1)],
     carbon_dioxide: [("1333(6)", 1), ("667(1)", 2), ("2349(1)", 1)],
