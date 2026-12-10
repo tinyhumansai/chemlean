@@ -1,5 +1,7 @@
 """Densities of electrons: columns of numbers, points in space, and the rules that use them."""
 
+import operator
+
 import pytest
 
 from chemlean import ChemError, H, He, Li, N, O, Quantity, exact, quantity, use
@@ -205,14 +207,11 @@ def test_wrong_choices_for_a_density_are_explained() -> None:
 def test_columns_hold_plain_numbers() -> None:
     columns = use("columns")
     x = columns.Column([1, 2])
-    for wrong in (
-        lambda: columns.Column([quantity("2 m")]),
-        lambda: x * quantity("2 m"),
-        lambda: x + quantity("2 m"),
-        lambda: x / quantity("2 m"),
-    ):
+    with pytest.raises(ChemError, match="plain numbers"):
+        columns.Column([quantity("2 m")])
+    for combine in (operator.mul, operator.add, operator.truediv):
         with pytest.raises(ChemError, match="plain numbers"):
-            wrong()
+            combine(x, quantity("2 m"))
     with pytest.raises(ChemError, match="cannot divide a column by zero"):
         x / 0
     with pytest.raises(ChemError, match="at least one number"):

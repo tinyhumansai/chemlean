@@ -9,6 +9,8 @@ They are from table I of Perdew, Burke, and Ernzerhof, Phys. Rev. Lett. 77, 3865
 no errors. It rounds to 1 kcal/mol, so half of that is taken as the bound.
 """
 
+from itertools import pairwise
+
 from chemlean import *
 
 correlation, orbitals = use("electron_correlation"), use("molecular_orbitals")
@@ -55,7 +57,7 @@ def typical_error(column):
 def each_step_comes_closer():
     """The gas alone overshoots, slopes put most of that right, and some exchange helps more."""
     errors = [typical_error(column) for column in range(4)]
-    falling = all(worse > better for worse, better in zip(errors, errors[1:], strict=False))
+    falling = all(worse > better for worse, better in pairwise(errors))
     return falling and errors[0] > 5 * errors[3]
 
 
