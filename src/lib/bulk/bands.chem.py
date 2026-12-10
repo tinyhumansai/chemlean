@@ -21,7 +21,9 @@ _identical, _solids = use("identical_particles"), use("solids")
 _schrodinger, _calculus = use("schrodinger"), use("calculus")
 _electron = use("particles").electron
 _eV = quantity("1 eV")
-_IOFFE = "Ioffe Institute, NSM Archive, Silicon: http://www.ioffe.ru/SVA/NSM/Semicond/Si/bandstr.html"
+_IOFFE = (
+    "Ioffe Institute, NSM Archive, Silicon: http://www.ioffe.ru/SVA/NSM/Semicond/Si/bandstr.html"
+)
 _PV = "PVEducation, Intrinsic Carrier Concentration, https://www.pveducation.org"
 
 
@@ -154,7 +156,9 @@ def conducts(levels, electrons):
     if not 0 <= electrons <= 2 * len(levels):
         raise ChemError(f"{len(levels)} levels cannot hold {electrons} electrons")
     full = electrons // 2
-    return electrons % 2 == 1 or (0 < full < len(levels) and agrees(levels[full] - levels[full - 1], 0))
+    return electrons % 2 == 1 or (
+        0 < full < len(levels) and agrees(levels[full] - levels[full - 1], 0)
+    )
 
 
 def chain_conducts(electrons_per_cell, hop_inside, hop_between):
@@ -393,32 +397,263 @@ def _silicon_density(temperature):
 
 @theorem
 def bloch_waves_fit_a_ring_and_have_a_cosine_energy():
-    """On a ring of 6 atoms, each whole turn is a Bloch wave and a state of energy
-    on_site - 2 t cos(k a). A single atom is no Bloch wave, and a wave that does not fit is refused."""
+    """On a ring of 6 atoms each whole turn is a Bloch wave, with the energy of the band. A single
+    atom is no Bloch wave, and a wave that does not fit the ring is refused."""
     n, a, on_site, hop = 6, quantity("0.3 nm"), quantity("-6 eV"), quantity("1 eV")
-
-    def k(m):
-        return 2 * pi * m / (n * a)
-
+    k = [2 * pi * m / (n * a) for m in range(n)]
     waves = [bloch_wave(m, n) for m in range(n)]
+    energies = [band_energy(k[m], a, on_site, hop) for m in range(n)]
+    one_atom = [phase(0)] + [phase(0) * 0] * (n - 1)
     return (
-        all(bloch(w, k(m), a) for m, w in enumerate(waves))
-        and all(has_energy(w, band_energy(k(m), a, on_site, hop), on_site, hop) for m, w in enumerate(waves))
-        and not has_energy(waves[1], band_energy(k(2), a, on_site, hop), on_site, hop)
-        and not bloch([phase(0)] + [phase(0) * 0] * 5, k(1), a)
-        and not bloch(waves[1], k(1) * exact("1.5"), a)
+        all(
+            bloch(w, k[m], a) and has_energy(w, energies[m], on_site, hop)
+            for m, w in enumerate(waves)
+        )
+        and not has_energy(waves[1], energies[2], on_site, hop)
+        and not bloch(one_atom, k[1], a)
+        and not bloch(waves[1], k[1] * exact("1.5"), a)
     )
 
 
 @theorem
-def a_band_is_a_cosine_four_hops_wide_in_the_first_zone():
+def a_band_is_a_cosine_four_hops_wide_inside_the_first_zone():
     a, on_site, hop = quantity("0.3 nm"), quantity("-6 eV"), quantity("1 eV")
-    k = pi / (2 * a)
-    wrong = on_site + 2 * hop * cos(k * a)
+    k = pi / (3 * a)
+    far = 7 * k
     return (
-        tight_binding(on_site, 0 / a, a, on_site, -hop * -2 * 0 + hop) is not None
-        and tight_binding(band_energy(k, a, on_site, hop), k, a, on_site, hop)
-        and not tight_binding(wrong, k, a, on_site, hop)
-        and not tight_binding.applies(band_energy(3 * k, a, on_site, hop), 3 * k * 2, a, on_site, hop)
+        tight_binding(band_energy(k, a, on_site, hop), k, a, on_site, hop)
+        and not tight_binding(on_site + 2 * hop * cos(k * a), k, a, on_site, hop)
+        and not tight_binding(on_site - hop * cos(k * a), k, a, on_site, hop)
+        and not tight_binding.applies(band_energy(far, a, on_site, hop), far, a, on_site, hop)
         and agrees(ring_level(5, 6, on_site, hop) - ring_level(0, 6, on_site, hop), 4 * hop)
+    )
+
+
+@theorem
+def benzene_is_a_ring_of_six_atoms_with_the_levels_of_huckel():
+    """The table of hops is the one of `conjugation`, and its levels are the band at six waves."""
+    levels = _conjugation.ring_levels(6)
+    same_table = _matrices.same(_chain_table(6, [exact(1)]), _matrices.Matrix(_conjugation.ring(6)))
+    return same_table and all(
+        agrees(ring_level(i, 6, 0 * _eV, _eV) / _eV, levels[i]) for i in range(6)
+    )
+
+
+@theorem
+def a_band_bottom_acts_like_a_free_electron_of_the_mass_the_hop_sets():
+    a, on_site = quantity("0.25 nm"), quantity("0 eV")
+    hop = _hbar**2 / (2 * _electron.mass * a**2)
+    k, far = 1 / (8 * a), 1 / (2 * a)
+    energy = band_energy(k, a, on_site, hop)
+    return (
+        agrees(band_mass(hop, a), _electron.mass)
+        and agrees(band_mass(hop / 2, a), 2 * _electron.mass)
+        and effective_mass(energy, k, a, on_site, hop)
+        and not effective_mass(energy * exact("1.2"), k, a, on_site, hop)
+        and not effective_mass(energy, k, a, on_site, 2 * hop)
+        and not effective_mass.applies(band_energy(far, a, on_site, hop), far, a, on_site, hop)
+    )
+
+
+@theorem
+def a_fine_lattice_solves_the_free_equation_of_schrodinger():
+    """In atomic units a hop of 1 / (2 a²) gives a mass of 1. The wave sin(x), which `schrodinger`
+    checks has the energy 1/2 of a free electron, has the energy that this lattice gives it."""
+    a, hop, free = exact("1/20"), exact(200), exact("1/2")
+    rise = band_energy(1, a, 0, hop) + 2 * hop
+    sine = lambda x: _calculus.sine(x)
+    at = [(exact("5/7"),)]
+    return (
+        _schrodinger.stationary(sine, lambda x: 0, free, at)
+        and not _schrodinger.stationary(sine, lambda x: 0, 1, at)
+        and abs(rise - free) < free / 1000
+    )
+
+
+@theorem
+def odd_cells_conduct_and_even_cells_insulate():
+    """Cells of two atoms with unequal hops: 1 and 3 electrons leave a band half full."""
+    near, far = quantity("1.5 eV"), quantity("0.5 eV")
+    counts = (1, 2, 3, 4)
+    verdicts = [chain_conducts(n, near, far) for n in counts]
+    return (
+        verdicts == [True, False, True, False]
+        and all(counting(n, near, far, v) for n, v in zip(counts, verdicts, strict=True))
+        and not counting(2, near, far, True)
+        and not counting(1, near, far, False)
+        and agrees(alternating_gap(near, far), quantity("2 eV"))
+    )
+
+
+@theorem
+def two_electrons_to_a_cell_fill_a_band_only_if_the_gap_is_open():
+    """Electrons are fermions, so two fill a level. With equal hops the gap is shut and it conducts."""
+    t = quantity("1 eV")
+    return (
+        _identical.is_fermion(_electron)
+        and not _identical.exclusion([2])
+        and chain_conducts(2, t, t)
+        and not counting.applies(2, t, t, True)
+        and counting.applies(1, t, t, True)
+    )
+
+
+@theorem
+def the_valleys_of_silicon_set_the_mass_that_counts_its_states():
+    """The Ioffe archive lists 0.98 and 0.19 for the heavy and light ends of each of 6 valleys,
+    and 0.26 for conduction, which follows. It also lists 1.18 for counting states, which does not
+    follow from them: 1.08 does. For holes, its heavy and light bands alone give 0.55, not 0.81."""
+    counting_mass = valley_mass(6, _ml, _mt)
+    conduction = 3 / (1 / _ml + 2 / _mt)
+    return (
+        abs(counting_mass - exact("1.08")) < exact("0.01")
+        and abs(conduction - exact("0.26")) < exact("0.005")
+        and abs(counting_mass - exact("1.18")) > exact("0.05")
+        and abs(hole_mass(exact("0.49"), exact("0.16")) - exact("0.55")) < exact("0.01")
+    )
+
+
+@theorem
+def silicon_has_about_ten_billion_carriers_per_cubic_centimetre():
+    """Altermatt et al. (2003) measured 9.65e9 at 300 K, as printed by PVEducation, and the Ioffe
+    archive gives 1e10. The gap, 1.12 eV there, comes from its fit, and the masses are those above.
+    Approximate: the model is 15% low. Heavy and light holes alone are 37% low."""
+    found = measured("9.65(12)e9 cm^-3", _PV)
+    light = band_states(hole_mass(exact("0.49"), exact("0.16")) * _electron.mass, _room)
+    few = intrinsic_density(_room, silicon_gap(_room), band_states(_electrons_si, _room), light)
+    model = _silicon_density(_room)
+    return (
+        abs(silicon_gap(_room) - quantity("1.12 eV")) < quantity("0.01 eV")
+        and abs(model / found - 1) < exact("0.2")
+        and abs(2 * model / found - 1) > exact("0.2")
+        and abs(few / found - 1) > exact("0.2")
+    )
+
+
+@theorem
+def carriers_rise_with_temperature_as_fitted_to_measurements_from_250_to_340_kelvin():
+    """Misiakos and Tsamakis (1993) fitted measurements from 78 to 340 K with
+    5.29e19 (T/300)^2.54 e^(-6726/T) cm^-3, as printed by PVEducation. The prefactor has an
+    uncertainty of 1% that is my reading of 'within experimental error', not theirs.
+    Approximate: the steepness is 7% off."""
+    scale = measured("5.29(5)e19 cm^-3", _PV)
+
+    def fit(t):
+        return scale * exp(exact("2.54") * log(t / _room) - 6726 * quantity("1 K") / t)
+
+    cold, hot = quantity("250 K"), quantity("340 K")
+    steepness = _silicon_density(hot) / _silicon_density(cold)
+    return all(abs(_silicon_density(t) / fit(t) - 1) < exact("0.2") for t in (cold, hot)) and abs(
+        steepness * fit(cold) / fit(hot) - 1
+    ) < exact("0.1")
+
+
+@theorem
+def heat_fills_the_bands_as_solids_says():
+    """With the filling level mid-gap, `solids` gives the filling of the lowest band states."""
+    gap = silicon_gap(_room)
+    states = band_states(_electrons_si, _room) * band_states(_holes_si, _room)
+    return abs(_silicon_density(_room) / (sqrt(states) * _solids.carriers(gap, _room)) - 1) < exact(
+        "1e-8"
+    )
+
+
+@theorem
+def doping_sets_one_carrier_and_the_mass_action_law_the_other():
+    ni, states = _silicon_density(_room), band_states(_holes_si, _room)
+    donors, acceptors, heavy = (
+        quantity("1e16 cm^-3"),
+        quantity("1e17 cm^-3"),
+        quantity("1e20 cm^-3"),
+    )
+    electrons = doped_electrons(donors, 0 * donors, ni)
+    few = doped_electrons(donors, acceptors, ni)
+    return (
+        abs(electrons / donors - 1) < exact("1e-9")
+        and mass_action(electrons, ni**2 / electrons, ni, states)
+        and ni**2 / electrons < ni / 1000
+        and few < ni / 1000
+        and not mass_action(electrons, ni, ni, states)
+        and not mass_action.applies(heavy, ni**2 / heavy, ni, states)
+    )
+
+
+@theorem
+def the_step_across_a_silicon_junction_is_below_the_gap():
+    nc, nv, gap = (
+        band_states(_electrons_si, _room),
+        band_states(_holes_si, _room),
+        silicon_gap(_room),
+    )
+    ni, p_side, n_side = _silicon_density(_room), quantity("1e17 cm^-3"), quantity("1e15 cm^-3")
+    step = junction_step.raw(_room, p_side, n_side, nc, nv, gap)
+    return (
+        junction_voltage(step, _room, p_side, n_side, ni, nv)
+        and not junction_voltage(gap / _e, _room, p_side, n_side, ni, nv)
+        and not junction_voltage.applies(step, _room, quantity("1e20 cm^-3"), n_side, ni, nv)
+        and not junction_voltage.applies(step, _room, quantity("1e10 cm^-3"), n_side, ni, nv)
+        and quantity("0.6 V") < step < gap / _e
+    )
+
+
+@theorem
+def a_diode_passes_ten_times_the_current_for_each_59_millivolts():
+    """The thermal voltage is 25.852 mV at 300 K (Wikipedia, Shockley diode equation)."""
+    saturation, built_in, low = quantity("1 pA"), quantity("0.7 V"), quantity("0.45 V")
+    vt = thermal_voltage(_room)
+
+    def current(volts):
+        return saturation * (exp(volts / vt) - 1)
+
+    return (
+        abs(vt - quantity("25.852 mV")) < quantity("0.001 mV")
+        and shockley(current(low), saturation, low, _room, built_in)
+        and abs(current(low + vt * log(10)) / current(low) - 10) < exact("1e-6")
+        and abs(current(quantity("-0.3 V")) + saturation) < saturation / 1000
+        and not shockley(low / quantity("500 ohm"), saturation, low, _room, built_in)
+        and not shockley.applies(
+            current(quantity("0.8 V")), saturation, quantity("0.8 V"), _room, built_in
+        )
+    )
+
+
+@theorem
+def a_silicon_diode_loses_about_2_millivolts_per_kelvin_at_a_steady_current():
+    """Wikipedia, Diode: 'typically -2 mV/°C for silicon diodes'. The saturation current is taken
+    to follow n_i², which leaves out how the mobility and lifetime change. Approximate: 0.3 mV/K."""
+    current = quantity("1 mA")
+
+    def slope(volts):
+        room = current / (exp(quantity(volts) / thermal_voltage(_room)) - 1)
+
+        def at(t):
+            return forward_voltage(
+                current, room * (_silicon_density(t) / _silicon_density(_room)) ** 2, t
+            )
+
+        return (at(quantity("305 K")) - at(quantity("295 K"))) / quantity("10 K")
+
+    return all(
+        abs(slope(v) + quantity("2 mV/K")) < quantity("0.3 mV/K")
+        for v in ("0.6 V", "0.65 V", "0.7 V")
+    )
+
+
+@theorem
+def every_shortcut_is_tried_on_both_sides_of_its_range():
+    t, hop, nc, nv = quantity("1 eV"), quantity("1 eV"), _SI[0], _SI[1]
+    gap = _SI[2]
+    return (
+        ring_level.applies(2, 6, 0 * hop, hop)
+        and not ring_level.applies(6, 6, 0 * hop, hop)
+        and alternating_gap.applies(2 * t, t)
+        and not alternating_gap.applies(t, t)
+        and band_states.applies(_electron.mass, _room)
+        and not band_states.applies(_electron.mass, quantity("1 K"))
+        and junction_step.applies(
+            _room, quantity("1e17 cm^-3"), quantity("1e15 cm^-3"), nc, nv, gap
+        )
+        and not junction_step.applies(
+            _room, quantity("1e9 cm^-3"), quantity("1e15 cm^-3"), nc, nv, gap
+        )
     )

@@ -517,7 +517,7 @@ def a_kink_in_galinstan_at_13_tesla_runs_at_145_metres_a_second():
     """
     field, density = quantity("13 T"), quantity("6370 kg m^-3")
     speed = alfven_speed(field, density)
-    reynolds = magnetic_reynolds(quantity("3.35e6 S/m"), speed, quantity("10 cm"))
+    reynolds = magnetic_reynolds(quantity("3.35e6 ohm^-1 m^-1"), speed, quantity("10 cm"))
     return (
         abs(speed - quantity("145 m/s")) < quantity("1 m/s")
         and abs(speed / quantity("144.5 m/s") - 1) < exact("0.01")
