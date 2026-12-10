@@ -49,9 +49,13 @@ def _average(poly):
     total = exact(0)
     for (a, b, c), factor in poly.items():
         if a % 2 == 0 and b % 2 == 0 and c % 2 == 0:
-            total += factor * exact(
-                _double_factorial(a - 1) * _double_factorial(b - 1) * _double_factorial(c - 1)
-            ) / _double_factorial(a + b + c + 1)
+            total += (
+                factor
+                * exact(
+                    _double_factorial(a - 1) * _double_factorial(b - 1) * _double_factorial(c - 1)
+                )
+                / _double_factorial(a + b + c + 1)
+            )
     return total
 
 
@@ -108,9 +112,7 @@ def _add_up_the_charges(geometry, ligand_charge, distance, r2, r4):
         for i, name in enumerate(_NAMES):
             for other in _NAMES[i + 1 :]:
                 mixing = sum(
-                    _average(
-                        _times(_times(_ORBITALS[name], _ORBITALS[other]), _legendre(order, d))
-                    )
+                    _average(_times(_times(_ORBITALS[name], _ORBITALS[other]), _legendre(order, d)))
                     for d in _DIRECTIONS[geometry]
                 )
                 if mixing != 0:
@@ -364,7 +366,9 @@ def the_order_of_ligands_is_the_same_for_two_metals():
     rh = [_RHODIUM[x] for x in order]
     ratios = [exact(b) / a for a, b in zip(cr, rh)]
     steady = max(ratios[:3]) / min(ratios[:3]) < exact("1.02")
-    return cr == sorted(cr) and rh == sorted(rh) and steady and ratios[3] / ratios[0] > exact("1.08")
+    return (
+        cr == sorted(cr) and rh == sorted(rh) and steady and ratios[3] / ratios[0] > exact("1.08")
+    )
 
 
 @theorem
@@ -458,9 +462,7 @@ def water_leaves_iron_high_spin_and_cyanide_makes_it_low_spin():
 def manganese_in_water_keeps_five_unpaired_and_cobalt_fluoride_four():
     """Mn(II) (P 25500 against 8500) is high spin; [CoF6]3- (13000 against P 21000) is too."""
     d_mn, d_co = d_count(Mn, 2), d_count(Co, 3)
-    mn = spin_follows_the_gap(
-        "octahedral", d_mn, 8500 * _per_cm, quantity("25500 cm^-1"), 5
-    )
+    mn = spin_follows_the_gap("octahedral", d_mn, 8500 * _per_cm, quantity("25500 cm^-1"), 5)
     co = spin_follows_the_gap(
         "octahedral", d_co, 13000 * _per_cm, quantity("21000 cm^-1"), 4
     ) and spin_follows_the_gap("octahedral", d_co, 34800 * _per_cm, quantity("21000 cm^-1"), 0)
@@ -597,7 +599,11 @@ def _hydration_after_the_field():
         stable = d in (0, 10)  # nothing to split
         gap = (0 if stable else _DELTA_O[name, 2]) * _per_cm
         pairing = _PAIRING.get((name, 2), 0) * _per_cm
-        field = quantity("0 J/mol") if stable else _per_mole(field_energy("octahedral", d, gap, pairing))
+        field = (
+            quantity("0 J/mol")
+            if stable
+            else _per_mole(field_energy("octahedral", d, gap, pairing))
+        )
         result[name] = enthalpy - field.to("kJ/mol")
     return result
 

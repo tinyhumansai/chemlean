@@ -379,3 +379,65 @@ def stokes_and_einstein_are_too_slow_for_a_small_radical():
     return spread < _d_oh * exact("0.6") and not diffusion_limit(
         quantity("1.1e10 L/mol/s"), spread, spread, _r_oh, _r_oh, 0, 0
     )
+
+
+def _near(x):
+    """A number rounded to 1e-20, which keeps the fractions of a long run short."""
+    return exact(round(x * 10**20)) / 10**20
+
+
+def _step(state, flows, size):
+    """One step of Runge and Kutta, for amounts that move as `flows` says. Rates are per step."""
+
+    def slope(at):
+        return [sum(rate * at[i] for i, rate in row) for row in flows]
+
+    def shift(by, k):
+        return [a + b * by for a, b in zip(state, k, strict=True)]
+
+    k1 = slope(state)
+    k2 = slope(shift(size / 2, k1))
+    k3 = slope(shift(size / 2, k2))
+    k4 = slope(shift(size, k3))
+    return [
+        _near(a + size * (b + 2 * c + 2 * d + e) / 6)
+        for a, b, c, d, e in zip(state, k1, k2, k3, k4, strict=True)
+    ]
+
+
+def _let_the_intermediate_come_and_go(first, back, second, time):
+    """Follow a reactant, an intermediate that it makes and unmakes, and the product, in small steps.
+
+    Nothing is said of the intermediate staying small. Each step is an eighth of the time that
+    the intermediate lives for, and the answer is the share that has become product.
+    """
+    scale = [exact(0)] * 3
+    a, b, c = (first * time).value, (back * time).value, (second * time).value
+    steps = int(8 * (b + c)) + 1
+    flows = [[(0, -a), (1, b)], [(0, a), (1, -b - c)], [(1, c)]]
+    state = [exact(1), exact(0), exact(0)] if scale else []
+    for _ in range(steps):
+        state = _step(state, flows, exact(1) / steps)
+    return state[2]
+
+
+def _steady(first, back, second, time):
+    """The intermediate is short-lived and lasts only a small part of the time."""
+    return 20 * first <= back + second and 50 * time * (back + second) >= 50 * 50
+
+
+@reduction(
+    of=_let_the_intermediate_come_and_go,
+    tried=[
+        (quantity("1 s^-1"), quantity("40 s^-1"), quantity("60 s^-1"), quantity("100 s")),
+    ],
+    within=exact("0.05"),
+    when=_steady,
+)
+def steady_state_product(first, back, second, time):
+    """The share that has become product after a time, if the intermediate is at steady state.
+
+    Bodenstein: the intermediate is made as fast as it goes, so it is a fixed share of what is
+    left, and the reactant fades at `first * second / (back + second)` each second.
+    """
+    return 1 - exp(-first * second / (back + second) * time)

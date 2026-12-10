@@ -21,6 +21,7 @@ _ROOM = quantity("298.15 K")
 _ATMOSPHERE = quantity("1 atm")
 _STANDARD = quantity("1 mol/L")
 _GRAM_PER_MOLE = quantity("1 g/mol")
+_NONE = quantity("0 mol/L")
 
 # Water at 25 degrees Celsius. The density is from the NIST tables of IAPWS-95, NISTIR 5078,
 # Table 1. The relative permittivity is from Fernandez et al., J. Phys. Chem. Ref. Data 26, 1125
@@ -193,7 +194,12 @@ def osmotic_pressure(concentration, temperature):
     return concentration * _R * temperature
 
 
-@law(when=_dilute_in_water)
+def _dilute_osmosis(pressure, concentration, temperature):
+    """The solute is under 2% of the molecules: under 1.1 mol per litre of water."""
+    return _dilute_in_water(concentration, temperature)
+
+
+@law(when=_dilute_osmosis)
 def van_t_hoff(pressure, concentration, temperature):
     """The osmotic pressure of a dilute solution is c R T, with c per litre of solvent.
 
@@ -238,7 +244,7 @@ def solubility_product(r, concentrations, ksp):
     return abs(quotient / ksp - 1) < exact("1/5")
 
 
-def solubility(ksp, cations, anions, added=quantity("0 mol/L")):
+def solubility(ksp, cations, anions, added=_NONE):
     """How much of a salt dissolves, in mol/L, when some of its anion is already there.
 
     Each formula unit gives `cations` and `anions` ions. This halves an interval 40 times to
