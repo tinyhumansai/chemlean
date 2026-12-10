@@ -116,6 +116,21 @@ def _is_tight(claim):
 
 # Prints:
 #
+#     125 claims tried: 92 rejected, 0 undecided, 33 hold
+#     11 of those hold even when the numbers are dealt out at random
+#
+#     middle <= 1: by Heawood's graph, where middle = 1.414213562 ± 3.8e-10
+#
+#     These hold, and are exact for some molecule:
+#       energy**2 <= 2 * atoms * links: holds in all 49 cases
+#       2 + atoms <= 2 * energy: holds in all 49 cases
+#       2 + links <= 2 * energy: holds in all 49 cases
+#       2 + ends <= 2 * energy: holds in all 49 cases
+#       energy <= 2 + links: holds in all 49 cases
+#       ends <= energy: holds in all 49 cases
+#       2 + energy <= 2 * atoms: holds in all 49 cases
+#       energy <= 2 * links: holds in all 49 cases; known already, from Caporossi and others 1999, https://doi.org/10.1021/ci9801419
+#
 @main
 def search_and_say_what_is_left():
     for guess in guesses():
