@@ -20,7 +20,9 @@ kJ/mol. With `wide=False`, electrons have fewer orbitals to choose from (Pople's
     N2 + 3 H2 -> 2 NH3                      50      7
     CO2 + 4 H2 -> CH4 + 2 H2O               51     14
 
-All directions are right, but trust that only of a heat that is larger than about 15.
+All directions are right, but trust that only of a heat that is larger than about 15. The three with
+methane are compared less surely: NIST states no error for its measured heat, and the 5 assumed here
+gives these differences a bound of 16 to 17.
 
 This set was picked among 13 that were tried, for being small and close on these five. So another
 program (PySCF) took five more reactions that had no say in that, by the same steps, with shapes,
@@ -226,7 +228,7 @@ def few_orbitals_miss_most_of_the_heat_of_ammonia():
 
 @theorem
 def many_orbitals_find_it():
-    """Then 6.7 kJ/mol are missing, with a bound of 2.6, so it is less than 10.
+    """Then 6.8 kJ/mol are missing, with a bound of 2.6, so it is less than 10.
 
     The bound is three times the stated errors of the measured heat and swings. The limit of 10 was
     set after this was seen.
