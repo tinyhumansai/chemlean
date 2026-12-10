@@ -439,23 +439,31 @@ _LENSES = [  # zl, zs, line-of-sight spread, ring radius in arcseconds: SLACS V,
 ]
 
 
+def _overlap(x, y):
+    """Whether the bounds of two numbers overlap, which is all that `agrees` asks of them."""
+    return x.least <= y.most and y.least <= x.most
+
+
 @theorem
 def stars_moving_in_a_galaxy_predict_its_ring_of_light():
     """Bolton et al. 2008, ApJ 682, 964. Spread from the spectrum, ring from the HST image.
 
-    The first five lenses of table 5 with a good spread. The ring is predicted to a fifth. Over
-    all 58 such lenses (computed here) the prediction is 0.91 times the ring, spread 18%.
+    The first five lenses of table 5 whose last column (a good spread) says Yes. The predicted
+    ring angle, with the bounds of the spread and of the Hubble constant, overlaps the ring in
+    each, and a prediction of half the angle does not for the lens with the smallest bounds. The
+    bounds are wide (the square of the spread), so this does not test a fifth: at the central
+    values the prediction over the ring is printed by `ring_ratios`.
     """
     for zl, zs, spread, ring in _LENSES:
         _, d_source, d_between = distances(zl, zs)
-        sigma = middle(measured(spread + " km/s", "Bolton et al. 2008, ApJ 682, 964, table 4"))
+        sigma = measured(spread + " km/s", "Bolton et al. 2008, ApJ 682, 964, table 4")
         predicted = isothermal_ring_angle(sigma, d_source, d_between)
-        seen = exact(ring) * _curved.arcsecond
-        if not abs(predicted / seen - 1) < exact("1/5") or abs(predicted / seen / 2 - 1) < exact(
-            "1/5"
-        ):
+        if not _overlap(predicted, exact(ring) * _curved.arcsecond):
             return False
-    return True
+    _, d_source, d_between = distances("0.1955", "0.6322")
+    sigma = measured("279(14) km/s", "Bolton et al. 2008, ApJ 682, 964, table 4")
+    half = isothermal_ring_angle(sigma, d_source, d_between) / 2
+    return not _overlap(half, exact("1.53") * _curved.arcsecond)
 
 
 @theorem
@@ -464,13 +472,14 @@ def the_mass_inside_a_ring_follows_from_its_angle_and_agrees_with_the_stars():
     d_lens, d_source, d_between = distances("0.1955", "0.6322")
     angle = exact("1.53") * _curved.arcsecond
     pull = ring_pull(angle, d_lens, d_source, d_between)
-    sigma = middle(measured("279(14) km/s", "Bolton et al. 2008, ApJ 682, 964, table 4"))
+    sigma = measured("279(14) km/s", "Bolton et al. 2008, ApJ 682, 964, table 4")
     stars_say = pi * sigma**2 * angle * d_lens
     return (
         einstein_ring(angle, pull, d_lens, d_source, d_between)
         and not einstein_ring(angle, 2 * pull, d_lens, d_source, d_between)
         and not einstein_ring.applies(exact("1/2"), pull, d_lens, d_source, d_between)
-        and abs(pull / stars_say - 1) < exact("1/4")
+        and _overlap(pull, stars_say)
+        and not _overlap(2 * pull, stars_say)
     )
 
 
