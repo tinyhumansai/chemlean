@@ -98,8 +98,14 @@ def _grow_a_drop(tension, radius):
     return (low + high) / 2
 
 
+def _drop_is_not_tiny(tension, radius):
+    """The radius is at least 1 nm, as for Laplace's law: below that a drop is a few molecules."""
+    return radius >= quantity("1 nm")
+
+
 @reduction(
     of=_grow_a_drop,
+    when=_drop_is_not_tiny,
     tried=[
         (quantity("72.74 mN/m"), quantity("1 mm")),
         (quantity("22.657 mN/m"), quantity("5 um")),
@@ -109,7 +115,11 @@ def _grow_a_drop(tension, radius):
 )
 def drop_excess_pressure(tension, radius):
     """The pressure inside a drop is 2 tension / radius higher. Inside a bubble of soap, with
-    two faces, it is twice that."""
+    two faces, it is twice that.
+
+    Approximate: for a radius of at least 1 nm. A drop of a few molecules has no surface tension
+    of the bulk liquid, and the raw drop, which is smooth, cannot show that.
+    """
     return 2 * tension / radius
 
 
@@ -223,23 +233,43 @@ def _large_enough(ratio, tension, molar_volume, temperature, radius, other=None)
     return min(abs(radius), abs(radius if other is None else other)) >= quantity("9 nm")
 
 
-def _add_a_shell(tension, molar_volume, radius, temperature):
-    """Add a thin shell to a drop, and say how much more vapour keeps it from shrinking.
+def _radius_of(volume, bracket):
+    """The radius of a sphere with this volume, by halving, between 0 and `bracket`."""
+    low, high = 0 * bracket, bracket
+    for _ in range(60):
+        middle = (low + high) / 2
+        if 4 * pi / 3 * middle**3 < volume:
+            low = middle
+        else:
+            high = middle
+    return (low + high) / 2
 
-    The shell costs tension times its extra area. A mole of liquid moves from vapour into the
-    drop, which has the energy of a mole of shell, so the vapour must have a chemical potential
-    higher by that much than over a plain surface. For a vapour that is thin, it is R T times the
-    logarithm of the pressure. A common factor of 4 pi is left out of area and volume.
+
+def _move_molecules(tension, molar_volume, radius, temperature):
+    """Take a thousandth of a drop's moles away and put as many back, and read off the vapour.
+
+    A drop of n moles has the volume n Vm and a sphere's area, found from that volume by halving.
+    Moving 2 dn moles from the small drop to the large one changes the surface energy by the
+    difference of the areas times the tension. A plain surface would cost nothing for it. For the
+    drop to stay put, that energy must be paid by the vapour: 2 dn R T ln(ratio) per move.
     """
-    step = radius / 1000
-    area = (radius + step) ** 2 - (radius - step) ** 2
-    volume = ((radius + step) ** 3 - (radius - step) ** 3) / 3
-    energy_per_mole = tension * area / volume * molar_volume
-    return exp(energy_per_mole / (_R * temperature))
+    volume = 4 * pi / 3 * radius**3
+    step = volume / 1000
+    small = _radius_of(volume - step, radius)
+    large = _radius_of(volume + step, 2 * radius)
+    energy = tension * 4 * pi * (large**2 - small**2)
+    moles = 2 * step / molar_volume
+    return exp(energy / (moles * _R * temperature))
+
+
+def _large_drop(tension, molar_volume, radius, temperature):
+    """The radius is at least 9 nm, as for Kelvin's law."""
+    return radius >= quantity("9 nm")
 
 
 @reduction(
-    of=_add_a_shell,
+    of=_move_molecules,
+    when=_large_drop,
     tried=[
         (
             quantity("72.74 mN/m"),
@@ -265,7 +295,11 @@ def _add_a_shell(tension, molar_volume, radius, temperature):
 def drop_vapour_ratio(tension, molar_volume, radius, temperature):
     """The vapour pressure over a drop, against a plain surface: exp(2 tension Vm / (r R T)).
 
-    Small drops have more vapour over them, so they lose to large ones.
+    Small drops have more vapour over them, so they lose to large ones. Approximate: for a radius
+    of at least 9 nm, the range of Kelvin's law. The raw drop is a smooth sphere and tells nothing
+    about a drop of a few molecules. Both the formula and the raw drop rest on the same physics,
+    that moving matter to a smaller drop costs surface energy; the raw one finds it from the
+    areas of spheres, not from the formula's curvature.
     """
     return exp(2 * tension * molar_volume / (radius * _R * temperature))
 
