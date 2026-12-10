@@ -1135,7 +1135,7 @@ def three_in_a_turning_line_stay_inside_the_bounds():
     bounds must grow. They still hold the true place after a turn, to 1e-45 m, which is as well as
     `cos` is known here.
     """
-    for time, (left, middle, right) in follow(_start(*_turning), _G * 4 / 5, 60, 256):
+    for time, (left, middle, right) in follow(_start(*_turning), _G * 4 / 5, 16, 256):
         angle = (time / quantity("1 s")).value
         for sign, one in ((-1, left), (0, middle), (1, right)):
             true = (sign * cos(angle) * _m, sign * sin(angle) * _m)

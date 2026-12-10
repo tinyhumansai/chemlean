@@ -106,7 +106,7 @@ def errors_vanish_over_many_steps():
 def the_program_follows_the_rules():
     """The rules that the three theorems above start from are true of `_Run`, for enough bits.
 
-    Coefficient k of a place, a speed, a squared distance, and a pull has to be at most a constant
+    From some number of bits on they have to hold for every number. Coefficient k of a place, a speed, a squared distance, and a pull has to be at most a constant
     times 4^-k, which `proof_bounds` has to show. The rest is reading: the program in three places.
     """
     return _bounds.what_is_cut_off_is_small() and sorry(

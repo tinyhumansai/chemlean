@@ -5,11 +5,25 @@ thrown out with speed to spare?
 
 **Short answer.**
 
-- **Yes for an ideal method** (below), which may take as many steps and digits as it needs. The proof
-  is here. It was done by hand and has not been checked by a proof assistant or a second reader.
-- **No for the code as it is**, even with no limit on the steps. If two bodies come within 2^-16 of
-  the size of the start, more digits make its bounds worse, not better, and `fate` restarts for ever.
-  This is proved and was seen in a run. [Section 6](#6-the-code-as-it-is) lists the changes it needs.
+- **Yes for an ideal method** (below), which may take as many steps and digits as it needs. The proof is
+  here. Lean has checked its steps, but not yet that the program follows the rules that they start from.
+- **Yes for the code with no limit on steps and bits, with the same gap and one true exception**: its test
+  is worked out with at most 3000 digits, and there are escapes that need more.
+  [Section 6](#6-the-code-as-it-is) has an example.
+
+**What Lean has checked**, in [`lean/`](../lean), used by [`proof_stopping.chem.py`](../proof_stopping.chem.py):
+
+| Here | In Lean |
+| --- | --- |
+| Lemma 1 | `the_pair_ends_up_bound`, `the_test_holds_from_some_time_on`, and `the_leaver_stands_out`, from Newton's law |
+| Lemma 3 | `a_strict_test_passes_on_tight_bounds`, for any formula of sums, products, quotients, and roots |
+| Lemma 4 | `steps_have_a_least_length`, without what is rounded |
+| Lemma 5 | `the_new_error_of_a_step_vanishes`, from the rules for errors, written down by hand from the code |
+| Lemma 6 | `errors_vanish` |
+| Lemma 7 | `every_run_ends` |
+| Section 5 | `steps_have_a_greatest_length` and `enough_bits_reach_a_late_try` |
+
+Not checked: that the code obeys those rules, soundness, Lemma 2, and how the pieces join at the end.
 
 ## 1. The statement
 
@@ -64,6 +78,9 @@ pair, |r x r-velocity|, is at most r |r-velocity|, whose square is 2 r^2 H / μ 
 bounded, as r <= r_max. Angular momentum is conserved and is n (R x V) + μ (r x r-velocity). So
 |R x V| is at most some C. The part of V across the line to body 3 is then at most C / R, which goes
 to 0, and |V|^2 goes to v^2.
+
+(Lean takes another way that needs no area: the pull on body 3 falls as 1/t^2, so V has a limit, and the
+place of body 3 over t has the same one. So |V| and R' have the same limit.)
 
 Step 2: H goes to h = E - n v^2 / 2. This follows from step 1 and the formula for E.
 
@@ -189,60 +206,57 @@ every clean escape. Lemmas 4 to 7 show that *this* method does.
 
 ## 6. The code as it is
 
-**The fixed `_COARSE` = 32 breaks the theorem.** Distances are in units of the start (its largest
-difference of coordinates).
+An earlier version restarted for ever if two bodies came within 2^-16 of the size of the start. The size of
+each number was rounded up to a whole number of 2^-32 of the *start*, which drowned the numbers of close
+bodies, and more bits did not help. This note then listed seven changes. This is where they stand:
 
-**Claim.** If two bodies are at a distance of 2^-16 or less at the start of a step, the step is given
-up, for every number of bits. *Proof.* Each S_i is at least φ = 2^-32, and s_0 <= 2^-32. So the bounds
-on the inverse cube obey e_k >= 3 (e_0 + ... + e_(k-1)), and their sum grows at least 4 times with each
-coefficient. It starts at 1 unit of 2^-b or more. The last coefficient is number b/2 + 1, so its bound
-is at least 3 * 4^(b/2) units, which is 3. That is far above 2^-32, so `_Series.add` raises `_Lost`. QED
-
-So "half a bit a step is enough, so this ends", the comment at the restart, is false.
-
-What was measured, one step of a pair beside a third body at distance 1:
-
-| Distance in the pair | What the code does |
+| Change | Now |
 | --- | --- |
-| 2^-14 | fine: with 2048 bits the error is 2^-1803 |
-| 2^-15 | it works, but loses about 0.8 bits per coefficient: 2^-1230 with 2048 bits |
-| 2^-16 to 2^-30 | `_Lost` for every number of bits tried; `fate` restarts for ever |
-| 2^-31 to 2^-44 | stops with "a step came out too long", which a comment calls impossible |
-| 2^-48 and less | stops with "two bodies are too close to follow" |
+| 1. allow no limit on the steps | done: `steps=None`, and `most_bits=None` |
+| 2. sizes that are fine enough for close bodies | done in another way: each series keeps 32 bits of its own largest number |
+| 3. `_FINE` grows with the bits | done: `fine = max(96, bits // 4)` |
+| 4. `_Lost` in place of `ChemError` when bodies are close | done, so `fate` starts over with more bits |
+| 5. light masses | done: the weights use `fine` too, and a mass that is too light starts over |
+| 6. the energy and the test with more digits | in part: they grow with the bits, up to 3000 digits |
+| 7. the sign of E again at each restart | done, up to the same 3000 digits |
 
-The fourth row is from `_FINE` = 96: the square of the step is rounded up to a whole number of 2^-96.
+The start that refuted the theorem then was: masses 1, 1, 1 and G = 1, a pair at (±2^-21, 0) with speeds
+(0, ±700), and a third at (1, 0) with speed (10, 0). It is now "thrown out" after 8 steps with 256 bits. So is
+a third body of mass 2^-80, at (20, 0) with speed (1, 0), beside a pair at (±1/2, 0) with speeds (0, ±7/10).
 
-**A start that refutes the theorem for the code**: masses 1, 1, 1 and G = 1. The pair is at
-(±2^-21, 0) with speeds (0, ±700), and the third is at (1, 0) with speed (10, 0). The energy is below
-zero, and the exact test already holds at time 0. `fate` restarted at 192, 288, ..., 7380 bits until it
-was stopped after 100 s. With `_FINE` = 256 and `_COARSE` = 80 it answers "thrown out" after 8 steps.
+**Change 2 and Lemmas 5 and 6.** The proofs above use that b φ goes to 0, where φ is the share by which a
+size is rounded up. In the code φ stays near 2^-31, so this is no longer true. The lemmas still hold:
 
-The same happens on the way into a collision: two bodies at rest, 1 apart, with a third 50 away. `fate`
-restarted up to 1458 bits in two minutes, and never said "undecided".
+- Coefficient k may then have an error of up to λ^k units, with λ a little above 1. Lean shows that λ = 2 is
+  always enough, for any φ up to 1/4. A step has b/2 + 2 coefficients, so its new error is at most a constant
+  over 2^(b/2). That is weaker than C b 2^-b, but it goes to 0.
+- `_shorten` never goes below 2 `fine`, which is at least b/2 - 2 bits. So a shortened step adds at most a
+  constant over 2^(b/4), and no comparison of the error with the digits kept is needed.
 
-**Changes that make the code satisfy the theorem.**
+**The one exception: 3000 digits.** `_enough` asks `digits` for more digits as the bits grow, and 3000 is the
+most that `digits` gives. After that more bits do not help the test. K goes to -h, the binding energy of the
+pair, and it is the small difference of n w^2 / 2 and E. If -h is below about 10^-3000 of the terms that cancel
+in E, the test never holds on the bounds.
 
-1. `steps`: allow no limit.
-2. `_COARSE`: let it grow with the bits of the run, such as max(32, bits // 8). Or round each size up
-   relative to the series it belongs to, not to the size of the start.
-3. `_FINE`: let it grow too, such as max(96, bits // 4). It is used by `_plan`, `_grow`, `step`,
-   `_series`, `_shorten`, and `clock`. It must stay fixed within one run, so set it from `unit`.
-4. Raise `_Lost`, not `ChemError`, for "too close to follow" (both places), "too close to tell apart",
-   and "a step came out too long". A start on its way into a collision then never stops, so keep a
-   limit for practical use, and call it a limit.
-5. "One of the bodies is too light" refuses a mass below 2^-64 of the total. Give those weights a
-   number of bits that grows, or leave such starts out of the theorem.
-6. `least_speed`, `energy`, and `now` use `Quantity`, which keeps 160 bits. The test then fails for
-   good if |h| is below about 2^-157 of the sizes that cancel in E. Work out E and the test with a
-   precision that grows. No start that needs this was built; it is a gap in the proof, not a seen bug.
-7. Test "E is above zero" again with more digits at each restart, or settle the sign of E exactly.
-   It is a sum of a fraction and three roots of fractions, so its sign can always be decided.
+The theorem `three_thousand_digits_can_be_too_few` has such a start: three masses of 1 with G = 1, a pair
+sqrt(2) apart with h about -10^-3100, and a third 10^3102 away that leaves at 8 * 10^-1551. The energy is below
+zero, and the exact test holds at time 0. With 3000 digits even the sign of E stays open, and
+`least_speed` gives `None`. The example shows that the test fails at the start. That it goes on failing follows
+from the limit of K. Nobody will meet such a start by accident, but "every" is too strong without it. The cure
+is to lift the limit of `digits`, or to work out the test in the whole numbers of `_Run`.
 
-The 8 steps, `loner`, the choice of A, and `_shorten` can stay as they are.
+**Three other suspects are harmless.**
 
-With no limit on the steps but none of the other changes, the code should still stop on a clean escape
-if, until the test holds, no distance falls near 2^-16 of the start, no mass is below 2^-64, and |h| is
-not tiny as in 6. That weaker statement was not proved in full.
+- `_short` rounds the unit of time to 12 or 13 bits. It is an exact number all the same, and only sets how
+  time is measured. It brings the total G M to just below 1, whatever the size of the start.
+- The test is tried at every eighth step only. `enough_bits_reach_a_late_try` covers this: with enough bits
+  there is a try within 8 steps after any time T. With `steps=None`, the other condition is never in the way.
+- `loner` picks the body to test. `the_leaver_stands_out` shows that it picks the right one in the end.
+
+**What is left to show** is `the_program_follows_the_rules`. Each bound in `_dot`, `_first`, `_later`,
+`_series`, and `_shorten` has to be at most what `ErrorRules` in Lean says. Each check that raises `_Lost`
+has to pass for enough bits while the distances have a floor. And coefficient k has to fall as 4^-k, which is
+a step of [`proof_bounds.chem.py`](../proof_bounds.chem.py).
 
 ## 7. What the theorem leaves out
 
@@ -322,12 +336,15 @@ sources say something close:
 - [Schiff, *Hamiltonian Systems as Machines Over the Reals*](https://u.cs.biu.ac.il/~schiff/Papers/prepap9.pdf), whole
 - [Colleau, Séminaire Janet 1958/59](https://numdam.org/item/SJ_1958-1959__2__A9_0.pdf), first pages: Chazy's classes, openness, dimensions
 - [Guardia, Martín, Paradela, Seara 2022](https://arxiv.org/abs/2207.14351), introduction: Chazy's theorem, the open question on oscillating motion
+- [Gorodetski and Kaloshin 2026](https://arxiv.org/abs/2610.25750), introduction: the same question, and which other motions have measure zero
+- [Fleischer and Knauf 2018](https://arxiv.org/abs/1802.08564), sections 1 and 2: collisions have measure zero in 2 or more directions
 - [Santos, *The Three-Body Problem in General Lagrangian Dynamics*](https://doi.org/10.2139/ssrn.7070964), sections 7 to 10; not peer reviewed
 - [Saari 1973, part II](https://www.ams.org/tran/1973-181-00/S0002-9947-1973-0321386-0/S0002-9947-1973-0321386-0.pdf), abstract and first page
 - [Vasiliev and Pavlov 2017](https://arxiv.org/abs/1704.08762), first sections: no polynomial time for the motion itself
 
 **Seen only as an abstract or a search excerpt**
 
+- [McGehee 1973](https://doi.org/10.1016/0022-0396(73)90077-6): parabolic-elliptic starts form a smooth surface in three special cases
 - Arnold, Kozlov, Neishtadt, *Mathematical Aspects of Classical and Celestial Mechanics*, section 2.4
 - [Standish 1971](https://doi.org/10.1007/bf01230319), [Griffith and North 1974](https://doi.org/10.1007/bf01227799), [Yoshida 1974](https://doi.org/10.1093/pasj/26.3.367), and [Marchal, Yoshida, Sun 1984](https://doi.org/10.1007/BF01235792)
 - [Yoshida's thesis report](http://hdl.handle.net/2433/220336), for earlier tests, and [Georgakarakos 2008](https://arxiv.org/abs/1408.5431)
@@ -340,10 +357,12 @@ and Marchal's book *The Three-Body Problem*.
 ## 10. Where the proof is weakest
 
 1. It rests on soundness, which is question 1.
-2. Lemma 5 is the most delicate step. It follows the code's own error bounds line by line, and its
-   constants are not worked out. Runs agree with it: with 192, 256, 384, and 576 bits the visitor in
-   the examples is settled at the same step, 264. With sizes of 80 bits, the error after one step at 768
-   bits is 2^-756 at distance 2^-15, and 2^-738 at 2^-36.
-3. The changes in section 6 were tried only by setting the two fixed sizes by hand, on a few starts.
+2. The rules that Lean starts from were copied from the code by hand. Lemma 5 is the most delicate: its rules
+   are in `ErrorRules`, next to the names of the functions they come from. Lean cannot read the code, so a
+   person has to compare them.
+3. How the lemmas join is an argument in words: the last part of section 5, and the docstrings of
+   `more_bits_reach_any_time` and `every_clean_escape_is_found`.
 4. Nothing here bounds the number of steps from the start alone. T depends on the escape, and the proof
    gives no way to know it beforehand.
+5. Which other starts are left over, and how rare they are, is in `unfinished_fates_are_rare`. It is split there
+   into what is known, with sources, and what is open.
