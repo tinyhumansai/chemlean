@@ -1,21 +1,21 @@
 # Coverage: what the library says, against what is known
 
-- **Status:** Audit. Nothing here is built. What the library covers today is only in
-  [`docs/specs/world.md`](../../specs/world.md).
+- **Status:** Audit, kept up to date. Each program that it proposes leaves this page for the
+  [map of the world](../../specs/world.md) when it is built. Only the map says what the library covers.
 - **Date:** 2026-12-10
 
 ## Conclusions
 
 1. **No, it does not cover everything, and it is uneven.** The library is strong on particles,
    quantum mechanics, nuclei, relativity, and electrons in atoms and small molecules. It is weak
-   on ordinary matter: magnets, plasma, sound, turning bodies, flowing heat, surfaces, solutions,
-   catalysts, and most reactions that chemists run.
+   on ordinary matter: magnets, plasma, solutions, catalysts, and most reactions that chemists run.
+   Sound, turning bodies, flowing heat, and surfaces were missing too, and were the first to be built.
 2. **Magnetism is half covered.** Fields, the force on a moving charge, induction, and the
    magnetism of a spin are there. Magnetic *materials* are not. Nor are coils in circuits, the
    force that turns a compass, or the field of a current of any shape. No simulation has an
    electric or a magnetic force in it. See [Magnetism](#magnetism).
-3. **Of 101 named laws of physics and chemistry on an outside list, 42 are covered, 13 in part, and
-   46 not at all.** See [Named laws](named-laws.md).
+3. **Of 101 named laws of physics and chemistry on an outside list, 48 are covered, 10 in part, and
+   43 not at all.** See [Named laws](named-laws.md).
 4. **"Every row is defined" must not be read as "everything is covered".** The map says so, but its
    list of what is missing left out most of the gaps found here. They are now on it.
 5. **Almost every gap is ordinary work.** The gaps in [the order below](#what-to-build-in-order)
@@ -24,7 +24,7 @@
 
 ## How this was done
 
-Every law, formula, and theorem in `src/lib/` was listed from its code: 90 programs, with 168
+Every law, formula, and theorem in `src/lib/` was listed from its code on that day: 90 programs, with 168
 laws, 14 reductions, and 769 theorems. That list was compared with three others, made by people who
 did not know of Chemlean:
 
@@ -49,8 +49,8 @@ entries. This audit asks what is missing. It did not check again that what is th
 
 | Subject | Now | What is there | What is missing |
 | --- | --- | --- | --- |
-| Motion and gravity | Part | `mechanics`, `orbits`, `oscillations`, `least_action`, `moving_bodies` | turning bodies, torque, and tops; rubbing friction; turning frames (Coriolis); driven and damped swings; chaos; tides and Lagrange points; Hamilton's equations |
-| Waves and sound | Missing | light and matter waves only | strings, sound and its speed, standing waves, beats, the Doppler shift of sound, waves on water |
+| Motion and gravity | Part | `mechanics`, `turning_bodies`, `orbits`, `oscillations`, `chaos`, `least_action`, `moving_bodies` | rubbing friction; driven and damped swings; tides and Lagrange points; Hamilton's equations |
+| Waves and sound | Part | `waves`: strings, sound and its speed, beats, the Doppler shift, waves on water | sound in solids with a measured speed, waves that spread in two or three dimensions, shock waves in front of a body |
 | Electricity | Part | `electrostatics`, `maxwell`, `circuits` | insulators in a field, alternating current, antennas |
 | Magnetism | Part | `magnetism`, `magnetic_moments`, `superconductivity` | see [below](#magnetism) |
 | Light | Strong | `light`, `optics`, `polarization`, `lasers`, `photon_scattering` | how a prism spreads color, fibers, light that changes its own color in a crystal |
@@ -60,16 +60,16 @@ entries. This audit asks what is missing. It did not check again that what is th
 | Cold atoms and quantum light | Missing | how bosons fill states, in `identical_particles` | condensates, cooling by lasers, single modes of light, superfluids |
 | Particles | Strong | `particles`, `hadrons`, `strong_force`, `weak_force`, `electroweak`, `neutrino_oscillation` | decays of the Higgs boson, quarks seen inside the proton, quantum fields in general |
 | Nuclei | Strong | `nuclides`, `binding`, `shell_model`, `decay`, `fission`, `nuclear_reactions` | the force between nucleons, nuclei that turn and ring as a whole, how radiation slows in matter, and dose |
-| Heat | Part | `thermodynamics`, `statistical_mechanics`, `gases`, `phases` | flow of heat, expansion when warm, the free energy of Helmholtz and Maxwell's relations, the third law, entropy as information |
+| Heat | Part | `thermodynamics`, `statistical_mechanics`, `gases`, `phases`, `heat_flow` | heat carried away by a moving fluid, boiling, the free energy of Helmholtz and Maxwell's relations, the third law, entropy as information |
 | Heat out of balance | Part | `diffusion`, `colliding_molecules` | mean free path, the Boltzmann equation, friction and heat flow of a gas, noise |
 | Phase transitions | Missing | boiling and melting in `phases` | order, critical points and their exponents, the Ising model |
-| Fluids | Part | `fluids`, `viscous_flow`, `flowing_fluid`, `blast_waves`, `moving_gas` | surfaces and drops, waves, sound, rising warm fluid, lift, flow through sand, turbulence |
+| Fluids | Part | `fluids`, `viscous_flow`, `flowing_fluid`, `surfaces`, `blast_waves`, `moving_gas` | liquids that do not wet, the flow of rising warm fluid past its onset, lift, flow through sand, turbulence |
 | Solids | Part | `solids`, `superconductivity` | bands from a crystal, waves of atoms, conduction, the Hall effects, semiconductor devices, bending and breaking |
 | Soft matter | Missing | - | polymers, liquid crystals, gels, glasses, foams |
 | Plasma | Missing | - | shielding, plasma waves, which atoms are ionized when hot (Saha), fluids that carry current, fusion in a machine |
 | Stars and galaxies | Part | `stars`, `expansion` | layers of a star, how stars make elements, the brightest a star can be, galaxies that turn too fast, lenses of gravity |
 | The early universe | Missing | a hot glowing gas in `expansion` | the first light nuclei, the pattern of the oldest light, growth of galaxies, inflation |
-| Complex systems | Missing | - | chaos, patterns that form by themselves, networks, oscillators that fall into step |
+| Complex systems | Part | `chaos` | a pendulum that is driven, the Lorenz system, patterns that form by themselves, networks, oscillators that fall into step |
 
 PhySH also lists accelerators, energy technology, and the physics of living things, which the map
 leaves out on purpose, and physics education, which is not about nature.
@@ -87,7 +87,7 @@ leaves out on purpose, and physics education, which is not about nature.
 | Solutions | Missing | - | solubility, gas in water, vapour above a mixture, freezing and boiling points, osmosis, ions that shield one another |
 | Rates | Part | `kinetics` | rates from barriers (Eyring), reactions in steps, catalysts, enzymes, chains, reactions that swing |
 | Electrochemistry | Part | `electrochemistry` | oxidation numbers, half reactions, a table of voltages, currents and what they cost, corrosion |
-| Surfaces | Missing | - | gas that sticks to a surface (Langmuir), soaps, catalysis on metals |
+| Surfaces | Part | `surfaces`, for liquids | gas that sticks to a surface (Langmuir), soaps, catalysis on metals |
 | Light and molecules | Part | swings of two-atom molecules in `moving_nuclei` | turning molecules, swings of larger ones, Raman, color, glow, chemical shifts, light that starts reactions |
 | Ionic and metal solids | Missing | density from the unit cell in `solids` | energy of a salt crystal, alloys, phase diagrams |
 | Metal complexes | Missing | - | ligands, color and magnetism of transition metals |
@@ -166,17 +166,7 @@ writes it.
 | `lined_up_spins` | the Ising model: order, the critical point, and what is left of it in a small sample | Onsager's exact point in two dimensions |
 | `conduction` | resistance from collisions (Drude), the Hall voltage, heat and charge carried together | measured Hall coefficients |
 
-### 2. The everyday world
-
-| Program | What it would say |
-| --- | --- |
-| `turning_bodies` | torque, moments of inertia, tops, rolling, turning frames |
-| `waves` | strings, sound, standing waves, beats, the Doppler shift, waves on water |
-| `heat_flow` | conduction (Fourier), cooling, rising warm air, expansion when warm |
-| `surfaces` | surface tension, drops and bubbles, rise in thin tubes |
-| `chaos` | driven swings, the double pendulum, how fast small errors grow |
-
-### 3. Chemistry in water and on surfaces
+### 2. Chemistry in water and on surfaces
 
 | Program | What it would say |
 | --- | --- |
@@ -189,7 +179,7 @@ writes it.
 | `ionic_crystals` | the energy of a salt, from adding up its ions |
 | `metal_complexes` | ligands, color, and magnetism of transition metals |
 
-### 4. Deeper into matter
+### 3. Deeper into matter
 
 | Program | What it would say |
 | --- | --- |
@@ -202,7 +192,7 @@ writes it.
 | `cold_atoms` | condensates, cooling by lasers, superfluids |
 | `radiating_charges` | light from charges that speed up, antennas, synchrotrons |
 
-### 5. The sky
+### 4. The sky
 
 Since this audit, `inside_stars` was built as `star_interiors` and `compact_stars`, and the limit of
 brightness is in `accretion`.
