@@ -274,7 +274,7 @@ def ethoxide_takes_a_hydrogen_of_acetone_and_makes_an_enolate():
 
 @theorem
 def a_terminal_alkyne_goes_to_ethoxide_only_about_tenfold():
-    """The table puts phenylacetylene 1.0 from ethanol in the log, bound 0.6: above 0, not above 2."""
+    """The table puts phenylacetylene 1.0 from ethanol in the log, bound 0.6: over 0, not over 2."""
     used, formed = in_dmso["phenylacetylene"], in_dmso["ethanol"]
     constant = transfer_log(used, formed)
     (found,) = transfers(phenylacetylene, ethoxide)
