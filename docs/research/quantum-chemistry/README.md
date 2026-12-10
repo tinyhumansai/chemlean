@@ -37,7 +37,7 @@ honest account of error); [other systems](other-systems.md) (shorter accounts of
   classical force field on strained conformers. Chemlean's bound type (ADR 4) fits the
   first kind and not the second.
 - **Learned potentials are now as accurate as the DFT they were trained on, and no more.**
-  The best 2025 to 2026 models (UMA, MACE-OMol, Orb-v3) reach under 1 kcal/mol against their
+  The best 2025 to 2026 models (UMA, Orb-v3) stay under 1 kcal/mol against their
   training functional on independent tests, but their error against coupled cluster has a
   floor set by that functional, and overlap between training and test sets inflates published
   scores.
