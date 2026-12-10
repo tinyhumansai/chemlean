@@ -77,7 +77,7 @@ def _follow_hard_ball(orbital, k, a):
     In units of 1 / k the equation is u'' = (l (l + 1) / x^2 - 1) u. After six radians the wave is
     compared with the free waves at its last two points, which gives tan(delta).
     """
-    x0, count = (k * a).value, 300
+    x0, count = (k * a).value, 600
     h = exact(6) / count
     pull = exact(orbital * (orbital + 1))
 
@@ -89,12 +89,21 @@ def _follow_hard_ball(orbital, k, a):
     return _tan_from_waves(orbital, x0 + (count - 1) * h, x0 + count * h, u[-2], u[-1])
 
 
+def _not_too_close(orbital, k, a):
+    """The ball is not too small for the steps: k a is at least a third of the orbital number."""
+    return k * a * 3 >= orbital
+
+
 @reduction(
     of=_follow_hard_ball,
+    when=_not_too_close,
     tried=[
         (0, _one_per_nm, _nm),
         (1, _one_per_nm, quantity("1.5 nm")),
         (2, _one_per_nm, quantity("2 nm")),
+        (1, _one_per_nm, _nm / 3),
+        (3, _one_per_nm, _nm),
+        (6, _one_per_nm, 2 * _nm),
     ],
     within=exact("1e-5"),
 )
