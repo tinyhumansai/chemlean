@@ -311,7 +311,7 @@ def test_sums_over_indices_explain_what_is_wrong() -> None:
 
 
 def test_the_bound_on_pushes_holds_without_inner_orbitals() -> None:
-    """For H2 with one function each, symmetry gives the lowest orbital: (a + b) / sqrt(2 + 2 s)."""
+    """For H2 with one function each, symmetry gives the lowest orbital: a + b, made of size 1."""
     molecule = use("molecular_orbitals").in_pairs(H, H, exact("1.4"))
     table = molecule.integrals
     found = use("electron_correlation").Orbitals(molecule, 0)
@@ -323,7 +323,8 @@ def test_the_bound_on_pushes_holds_without_inner_orbitals() -> None:
         for k in (0, 1)
         for m in (0, 1)
     )
-    push = exact(total) / one / (2 + 2 * exact(table.overlaps[0][1]) / one) ** 2
+    size = exact(sum(map(sum, table.overlaps))) / one
+    push = exact(total) / one / size**2
     assert abs(found.push[0][0] - push * 2**64) <= found.off
 
 

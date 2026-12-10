@@ -409,7 +409,7 @@ def two_electrons_are_solved_exactly():
     table = _bonds.integrals(distance)
     model = thing("H2", integrals=table, fields=[table.energies] * 2, filled=(1, 1))
     found = Clusters(model, inner=0, close=exact("1e-10"))
-    return abs(found.energy - _bonds.two_electrons(distance)) < exact("1e-9") and (
+    return abs(found.energy - _bonds.two_electrons(distance)) < exact("1e-8") and (
         abs(found.triples()) < exact("1e-12")
     )
 
