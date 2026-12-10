@@ -9,8 +9,9 @@ An argument is not a test. The sharpest test so far weighs atoms that catch a ne
 measures the light that they give off. Masses come from atoms circling in a magnet, and energies
 from wavelengths, so neither number was worked out from the other.
 
-Both experiments are also played out here, one nucleus at a time. The flashes leave in any direction,
-the atom is kicked, and the next flash comes from a moving atom. Then what is left is weighed.
+Both experiments are also played out here, one nucleus at a time. The flashes leave in any
+direction, the atom is kicked, and the next flash comes from a moving atom. Then what is left is
+weighed.
 """
 
 from chemlean import *
@@ -153,6 +154,97 @@ def catch_neutrons(atom, flashes, times):
     return [simulation.average(x) for x in seen_], start - weight
 
 
+def flashes_of(wavelengths, atom):
+    """The energy of each flash for the atom that sends it, which is a little more than arrives."""
+    waves = [middle(exact(text) * quantity("1e-12 m")) for text in wavelengths]
+    return [
+        plain(light.photon_energy(w) + light.photon_momentum(w) ** 2 / (2 * atom.mass))
+        for w in waves
+    ]
+
+
+put_in = {
+    "hydrogen": (isotope(H, 1), flashes_of(["0.557671328"], isotope(H, 2))),
+    "silicon": (isotope(Si, 28), flashes_of(["0.35034013", "0.25128808"], isotope(Si, 29))),
+    "sulfur": (
+        isotope(S, 32),
+        flashes_of(["1.47429265", "0.52103883", "0.228730944"], isotope(S, 33)),
+    ),
+}
+played = {name: catch_neutrons(atom, waves, 200) for name, (atom, waves) in put_in.items()}
+
+
+def split_lithium(hits, speed_up, dice):
+    """Shoot protons at lithium. Both helium nuclei of each hit, as energy and momentum times c.
+
+    Seen by somebody who moves with the whole, they leave in opposite directions, with half of the
+    energy each. That is then told as seen in the room.
+    """
+    proton, target = (middle(isotope(*x).mass * c**2 / kev).value for x in ((H, 1), (Li, 7)))
+    helium = middle(isotope(He, 4).mass * c**2 / kev).value
+    push = middle(sqrt(speed_up * (speed_up + 2 * proton)))  # Of the proton, along one line.
+    total = proton + target + speed_up
+    whole = middle(sqrt(total**2 - push**2))
+    each = middle(sqrt((whole / 2) ** 2 - helium**2))
+    pairs_ = []
+    for _ in range(hits):
+        along, *aside = dice.direction()
+        pairs_.append(
+            [
+                (
+                    (total * whole / 2 + push * way * each * along) / whole - helium,
+                    ((total * way * each * along + push * whole / 2) / whole),
+                    *(way * each * x for x in aside),
+                )
+                for way in (1, -1)
+            ]
+        )
+    return pairs_
+
+
+tracks = split_lithium(300, exact(500), dice)  # With half a million volts.
+
+
+@theorem
+def what_is_left_weighs_less_by_the_flashes():
+    """Weighed after the last flash, against the masses that were measured without any light.
+
+    Silicon less hydrogen, as in the real test. The kicks are in it too.
+    """
+    _, base = played["hydrogen"]
+    return all(
+        abs((played[name][1] - base) * kev / (caught[name][1] * c**2) - 1) < exact("2e-6")
+        for name in caught
+    )
+
+
+@theorem
+def later_flashes_are_smeared_and_still_right_on_average():
+    """The first comes from an atom at rest. The next are up to 1 in 7000 higher or lower."""
+    (first, sure), (second, unsure) = played["silicon"][0]
+    given = put_in["silicon"][1]
+    kicked = given[0] / plain(isotope(Si, 29).mass * c**2)
+    return (
+        sure < exact("1e-9")
+        and abs(second / given[1] - 1) < 4 * unsure / second
+        and (0 < unsure / second < kicked and first < given[0])
+    )
+
+
+@theorem
+def two_tracks_leave_in_opposite_directions():
+    """As Cockcroft and Walton saw. Each has 8 to 9.6 MeV, where the proton brought half of one."""
+
+    def opposite(one, other):
+        return sum(a * b for a, b in zip(one[1:], other[1:], strict=True)) < 0
+
+    both = [one[0] + other[0] for one, other in tracks]
+    freed = binding.energy_released([isotope(Li, 7), isotope(H, 1)], [isotope(He, 4)] * 2)
+    return all(
+        opposite(*pair) and all(8000 < track[0] < 9600 for track in pair) for pair in tracks
+    ) and all(abs((total - 500) * kev / freed - 1) < exact("1e-6") for total in both)
+
+
 @theorem
 def weighed_atoms_and_measured_light_agree():
     """To within the errors, and those are a few parts in a million."""
@@ -197,3 +289,6 @@ print(f"1 J of light takes away {lost_mass.show('kg')}")
 for name, (energy, mass_) in caught.items():
     print(f"{name}: the square root of E / m is {sqrt(energy / mass_).show('m/s')}")
 print(f"the speed of light is      {c.show('m/s')}")
+for name, (seen_flashes, lost) in played.items():
+    flashes_ = " and ".join(f"{float(energy):.1f}" for energy, _ in seen_flashes)
+    print(f"{name} catches a neutron: {flashes_} keV of light, and {float(lost):.1f} keV/c^2 gone")

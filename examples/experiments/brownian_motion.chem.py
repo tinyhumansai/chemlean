@@ -61,8 +61,10 @@ found = [molecules_per_mole(time, square, *rest) for time, _, square, *rest in r
 mean_found = sum(found) / len(found)
 
 
-# A speck among molecules, along one line. A molecule weighs 1, has a mean squared speed of 1, and the
-# time between two chances to hit is 1. The speck weighs 20. Neither friction nor heat is given to it.
+middle = simulation.middle
+
+# A speck among molecules, along one line. A molecule weighs 1, has a mean squared speed of 1, and
+# the time between two chances to hit is 1. The speck weighs 20. It is given no friction and no heat.
 speck = 20
 fastest = 8  # Twice as fast relative to the speck means hit twice as often, up to this speed.
 fine = 2**30
@@ -91,7 +93,7 @@ def drag(speed, parts=400):
     total = weights = exact(0)
     for k in range(-parts, parts + 1):
         other = exact(6 * k) / parts
-        weight = simulation.middle(exp(-(other**2) / 2))
+        weight = middle(exp(-(other**2) / 2))
         often = abs(other - speed) / fastest
         total += weight * often * speck * (kick(speed, other) - speed)
         weights += weight
@@ -100,8 +102,8 @@ def drag(speed, parts=400):
 
 places, speeds = tremble(250_000, simulation.Dice(1905))
 warmth = speck * sum(v**2 for v in speeds) / len(speeds)  # Twice its mean energy, as for molecules.
-slowing = drag(exact("0.02")) / exact("0.02")
-apart = round(10 * speck / slowing)  # Long enough to forget how it moved.
+slowing = middle(drag(exact("0.02")) / exact("0.02"))
+apart = round(middle(10 * speck / slowing))  # Long enough to forget how it moved.
 spread, spread_chance = simulation.average((b - a) ** 2 for a, b in pairwise(places[apart::apart]))
 
 
@@ -112,7 +114,7 @@ def watch(avogadro, dice, specks=400):
     """
     time, temperature, rubbing = rows[0][0], rows[0][3], rows[0][4]
     heat = constants.gas_constant / avogadro * temperature
-    usual = simulation.middle(sqrt(2 * heat / rubbing * time))
+    usual = middle(sqrt(2 * heat / rubbing * time))
     squares = [(usual * dice.scatter()) ** 2 for _ in range(2 * specks)]
     square = sum(squares) / len(squares)
     return molecules_per_mole(time, square, temperature, rubbing)

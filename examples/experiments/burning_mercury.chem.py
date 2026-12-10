@@ -6,14 +6,20 @@ a gas in which a candle burns brightly. He called it oxygen, and so ended the th
 things give something off (Elements of Chemistry, translated by Robert Kerr, part I, chapter 3).
 
 His balance is tested here against weights of atoms that nobody knew for another century.
+
+Then the same bell is filled with molecules. Flakes form whenever oxygen meets hot mercury, and fall
+apart again when they are hot enough. How often is fixed only up to the unit of time, as nobody
+measured it. Which of the two wins follows from pressures measured over the flakes in 1913.
 """
 
 from chemlean import *
 
 conservation = use("conservation")
 constants = use("constants")
+equilibrium = use("equilibrium")
 gases = use("gases")
 matter = use("matter")
+simulation = use("simulation")
 
 # French measures, from the tables at the back of the same book.
 grain = exact("0.8194") * quantity("64.79891 mg")
@@ -36,6 +42,122 @@ red_flakes = molecule(Hg + O)
 
 burn = balance(mercury + oxygen >> red_flakes)
 undo = burn.reverse()
+
+
+# What stands over red flakes that are heated on their own, in millimetres of mercury (Taylor and
+# Hulett, J. Phys. Chem. 17, 565, 1913). A third of it is oxygen, and the rest is mercury.
+celsius = exact("273.15")
+over_flakes = {360: 90, 400: 231, 450: 810, 480: 1581}
+
+
+def balance_point(total):
+    """Mercury pressure squared times oxygen pressure, where as many flakes form as fall apart."""
+    return (exact(2 * total) / 3) ** 2 * exact(total) / 3
+
+
+# The logarithm is a straight line in 1 / temperature, if the heat of the reaction is the same
+# at each. The line through the first and the last point gives all other temperatures.
+def _line(t):
+    return 1 / (t + celsius)
+
+
+slope = log(balance_point(1581) / balance_point(90)) / (_line(480) - _line(360))
+
+
+def balance_at(t):
+    """The same product at any temperature, in degrees Celsius."""
+    return simulation.middle(balance_point(90) * exp(slope * (_line(t) - _line(360)))).value
+
+
+# The bell, with 5000 molecules of air. 1 of 5 is oxygen: that is 0.2095 of 760 mm, less what the
+# vapour of mercury, near its boiling point at 350 degrees, pushes aside, which is not counted.
+vapour = 673  # CRC Handbook.
+molecules, share = 5000, exact("0.2095")
+
+
+def bell(t, flakes, oxygen_, rounds, dice, mercury_vapour=vapour):
+    """Let things happen one by one: an oxygen molecule turns into two flakes, or the reverse.
+
+    For each molecule the chance to be caught grows as the square of the mercury pressure. The
+    chance that a pair of flakes falls apart is as large as the balance point demands, with a
+    surface that stays the same while there are flakes. Gives the oxygen after each round.
+    """
+    each = 760 / exact(molecules)  # The pressure that one molecule makes.
+    ready = balance_at(t) / mercury_vapour**2 / each  # Molecules of oxygen that would balance.
+    left = [oxygen_]
+    for _ in range(rounds):
+        caught_, freed = oxygen_ / (oxygen_ + ready), None
+        if not flakes:
+            caught_ = exact(1) if oxygen_ else exact(0)
+        freed = not dice.happens(caught_)
+        if freed and flakes:
+            flakes, oxygen_ = flakes - 2, oxygen_ + 1
+        elif not freed and oxygen_:
+            flakes, oxygen_ = flakes + 2, oxygen_ - 1
+        left.append(oxygen_)
+    return left
+
+
+dice = simulation.Dice(1789)
+at_first = round(molecules * share)
+warm = bell(350, 0, at_first, 4000, dice)  # Near the boiling point of mercury, as in the bell.
+# The flakes alone in a small retort, where their vapour is led away and cools down.
+hot = bell(480, 2000, 0, 4000, dice, mercury_vapour=300)
+
+
+def turns_at(oxygen_pressure, mercury_pressure):
+    """The temperature at which flakes are as likely to form as to fall apart, to a tenth."""
+    wanted = mercury_pressure**2 * oxygen_pressure
+    return next(exact(t) / 10 for t in range(3000, 6000) if balance_at(exact(t) / 10) > wanted)
+
+
+@theorem
+def the_line_fits_the_pressures_in_between():
+    """At 400 and 450 degrees, which it was not made from, to 5% of the pressure."""
+    return all(
+        abs(exp(log(balance_at(t) / balance_point(over_flakes[t])) / 3) - 1) < exact("0.05")
+        for t in (400, 450)
+    )
+
+
+@theorem
+def the_same_heat_is_found_with_a_calorimeter():
+    """284 kJ from pressures, and 304 from the heats of formation in the JANAF tables, 7% more."""
+    from_pressures = -slope * quantity("1 K") * constants.gas_constant
+    formed = {"flakes": quantity("-90.789 kJ/mol"), "vapour": quantity("61.38 kJ/mol")}
+    from_heats = 2 * (formed["vapour"] - formed["flakes"])
+    return abs(from_pressures / from_heats - 1) < exact("0.08")
+
+
+@theorem
+def in_the_bell_the_air_loses_its_oxygen():
+    """Nearly all would go in the end. Lavoisier saw it stop after a sixth of the air was gone.
+
+    So his bell had not come to its balance, though he thought so. This model does not say why.
+    """
+    gone = exact(warm[0] - warm[-1]) / molecules
+    return gone > exact("0.2") > gas_most / air_before
+
+
+@theorem
+def heated_harder_the_flakes_give_everything_back():
+    """All 2000 fall apart into 1000 molecules of oxygen, one for two, as the equation says."""
+    return max(hot) == hot[-1] == 1000
+
+
+@theorem
+def the_same_two_things_go_one_way_or_the_other():
+    """In air, with mercury vapour at 1 atmosphere, it turns around at some 450 degrees."""
+    turn = turns_at(760 * share, 760)
+    return 440 < turn < 465
+
+
+@theorem
+def the_balance_is_the_one_of_the_law():
+    """`equilibrium` uses the equation of the reaction: 2 Hg + O2, with the flakes left out."""
+    gas = {mercury: quantity("540 mol/L"), oxygen: quantity("270 mol/L")}
+    quotient = equilibrium.reaction_quotient(reaction(2 * red_flakes >> 2 * mercury + oxygen), gas)
+    return quotient == balance_point(810)
 
 
 @theorem
@@ -87,3 +209,6 @@ print(f"to make the flakes: {burn}")
 print(f"to undo it:         {undo}")
 weighed, from_atoms = (mercury_back / flakes).value, mass(mercury) / mass(red_flakes)
 print(f"mercury in the flakes: {float(weighed):.1%} weighed, {float(from_atoms):.1%} from atoms")
+print("oxygen in the bell, as a share of the air, while the mercury is kept hot:")
+print("  " + ", ".join(f"{left / molecules:.1%}" for left in map(float, warm[::500])))
+print(f"above {float(turns_at(760 * share, 760)):.0f} degrees the flakes fall apart in air")

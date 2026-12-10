@@ -46,8 +46,8 @@ surface_beams = [(32, 85), (33, 80), (35, 75), (36, 70), (exact("38.5"), 65), (e
 # below the last, and its rows are shifted by a third of their distance. On one side of the
 # crystal that makes a path shorter, and on the other side longer.
 deep = edge / sqrt(3)
-# Inside the metal electrons are faster, as if they had fallen through some more volts. This number is
-# put in by hand, to place the beam on the first side at 54 V. All else then follows.
+# Inside the metal electrons are faster, as if they had fallen through some more volts. This number
+# is put in by hand, to place the beam on the first side at 54 V. All else then follows.
 pulled_in = 13
 # An electron that goes one layer deeper and comes back has this amplitude left. It loses energy
 # after some 0.5 nm in a metal, and then is not counted.
