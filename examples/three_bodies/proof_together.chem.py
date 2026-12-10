@@ -229,7 +229,7 @@ def _tube(speed, width):
     off, slip = exact(0), width * exact("0.3163")
     climbs = falls = False
     for now, then in zip(moments, moments[1:], strict=False):
-        time, r = then.clock - now.clock, [d.least.value for d in now.apart]
+        time, r = then.clock - now.clock, [d.least for d in now.apart]
         cubes = [(d * 239 / 256) ** 3 for d in r]
         p, q, s = (
             2 * (masses[i] + masses[j]) / cube
@@ -248,12 +248,12 @@ def _tube(speed, width):
             return False
         # 2 |e3| + |e1| + |e2| is at most the root of 4 / (1/10) + 1 + 1 times U or V.
         if then.clock > _from:
-            farthest = now.apart[1].most.value + now.apart[2].most.value
-            if not now.height.least.value - farthest / 16 - exact("6.49") * off > 0:
+            farthest = now.apart[1].most + now.apart[2].most
+            if not now.height.least - farthest / 16 - exact("6.49") * off > 0:
                 return False
         if _from <= then.clock <= _to:
-            climbs = climbs or then.climb.least.value > exact("6.49") * slip
-            falls = falls or then.climb.most.value < -exact("6.49") * slip
+            climbs = climbs or then.climb.least > exact("6.49") * slip
+            falls = falls or then.climb.most < -exact("6.49") * slip
     return climbs and falls
 
 
@@ -262,13 +262,13 @@ def _end(speed, way):
     moments = _moments(speed)
     pairs = list(zip(moments, moments[1:], strict=False))
     near = all(
-        now.apart[0].most.value * 17 / 16 < exact("5/14") for now, then in pairs if then.clock > _from
+        now.apart[0].most * 17 / 16 < exact("5/14") for now, then in pairs if then.clock > _from
     )
     return (
         near
         and moments[0].clock < _from
         and any(
-            (way * m.climb).least.value > 0 and (way * m.parting).least.value > 0
+            (way * m.climb).least > 0 and (way * m.parting).least > 0
             for m in moments
             if _from <= m.clock <= _to
         )
@@ -338,7 +338,7 @@ def the_start_has_energy_enough_to_part():
     return (
         the_equal_two_never_part()
         and agrees(total, exact("-187/1050") * one)
-        and (4 * spin * total).least > -1 * one
+        and (4 * spin * total).least > -1
         and _fates.longest_reach(start, one) is None
         and exact("14/10") / exact("187/1050") < exact("7.87")
     )
