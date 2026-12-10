@@ -31,7 +31,8 @@ function llmsTxt(): Plugin {
         fileName: "llms.txt",
         source: [
           "# Chemlean\n",
-          "> A simple programming language for chemistry, embedded in Python.\n",
+          "> A simple, agent-friendly programming language to understand our world. Specialized for chemistry, physics, and quantum mechanics.\n",
+          "Programs are Python files.\n",
           "Check a program with this command:\n",
           "```sh\nuvx --from git+https://github.com/tinyhumansai/chemlean chemlean file.chem.py\n```\n",
           reference.slice(start),

@@ -15,6 +15,8 @@
 - phases such as `(aq)`, hydrates, isotopes, and `[ ]` in formulas
 - logarithms, exponentials, and roots with guaranteed error bounds, for laws such as
   the Nernst and Arrhenius equations
+- quantum mechanics beyond photon energy and matter waves: energy levels, uncertainty,
+  spin, and wave functions
 - more of `lib/`: kinetics, acids and bases, atomic structure, and bonding
 - rates, equilibria, and energies
 

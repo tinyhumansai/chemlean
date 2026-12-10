@@ -3,8 +3,9 @@
 This file is the single source of truth for how humans and coding agents work in
 this repository. `CLAUDE.md` is a symlink to it.
 
-Chemlean is a simple, agent-friendly programming language for chemistry, embedded in
-Python. Programs are `*.chem.py` files. Read
+Chemlean is a simple, agent-friendly programming language to understand our world,
+specialized for chemistry, physics, and quantum mechanics. It is embedded in Python, and
+programs are `*.chem.py` files. Read
 [`docs/specs/language.md`](docs/specs/language.md) before changing what they can say.
 
 ## Project Structure

@@ -19,7 +19,7 @@ def water_mass():
     return mass("H2O") == exact("18.015")
 `
 
-const PROMPT = `Write a Chemlean program for the chemistry I describe.
+const PROMPT = `Write a Chemlean program for the science I describe.
 
 First read the language reference: https://tinyhumansai.github.io/chemlean/llms.txt
 
@@ -27,7 +27,7 @@ Save the program as a file ending in .chem.py, then check it:
 
 ${CHECK} file.chem.py
 
-Each problem is printed as "file:line: error: message", and the exit code is 1. Fix the chemistry until the check passes. Do not delete a theorem or weaken it to make it pass. If something I asked for is false, tell me.`
+Each problem is printed as "file:line: error: message", and the exit code is 1. Fix the program until the check passes. Do not delete a theorem or weaken it to make it pass. If something I asked for is false, tell me.`
 
 const EXAMPLES = Object.entries(
   import.meta.glob<string>("../../examples/*.chem.py", {
@@ -168,7 +168,7 @@ export default function App() {
               </li>
             </ul>
             <p className="mb-5">
-              Give your agent this prompt, followed by the chemistry you want
+              Give your agent this prompt, followed by the science you want
               checked:
             </p>
             <div className="mb-4 rounded-lg border bg-card p-4 text-base [overflow-wrap:anywhere] whitespace-pre-wrap">

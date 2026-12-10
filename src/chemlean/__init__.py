@@ -1,4 +1,6 @@
-"""A simple, agent-friendly programming language for chemistry, embedded in Python.
+"""A simple, agent-friendly programming language to understand our world.
+
+Specialized for chemistry, physics, and quantum mechanics.
 
 Programs are `*.chem.py` files that start with `from chemlean import *`.
 

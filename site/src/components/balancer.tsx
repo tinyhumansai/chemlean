@@ -113,10 +113,13 @@ export function Balancer() {
           </a>
         </div>
 
-        <h1 className="mt-12 max-w-3xl text-4xl leading-[1.05] font-bold tracking-tight text-balance sm:mt-16 sm:text-6xl">
-          A programming language for chemistry
+        <h1 className="mt-12 max-w-4xl text-4xl leading-[1.05] font-bold tracking-tight text-balance sm:mt-16 sm:text-[3.5rem]">
+          A simple, agent-friendly programming language to understand our world
         </h1>
         <p className="mt-5 max-w-xl text-lg leading-relaxed">
+          Specialized for chemistry, physics, and quantum mechanics.
+        </p>
+        <p className="mt-8 max-w-xl text-lg leading-relaxed">
           Write down a reaction and Chemlean checks it. This one burns methane.
           Change the coefficients until it balances.
         </p>
