@@ -248,7 +248,7 @@ def _rate_of_change(rho, decay, dephasing):
 
 
 def _follow_master_equation(t1, t2, time):
-    """Follow the Lindblad master equation of a qubit in 40 steps, from an equal superposition.
+    """Follow the Lindblad master equation of a qubit in 80 steps, from an equal superposition.
 
     Decay is a lowering jump at rate 1/T1, and dephasing a sigma_z jump at half the rate
     1/T2 - 1/(2 T1). Each step is second order (Heun). Return the purity at the end.
@@ -257,8 +257,8 @@ def _follow_master_equation(t1, t2, time):
     dephasing = (1 / t2 - decay / 2) / 2
     if dephasing < 0 * decay:
         raise ChemError("T2 cannot be more than 2 T1: dephasing would need a negative rate")
-    step, rho = time / 40, _equator
-    for _ in range(40):
+    step, rho = time / 80, _equator
+    for _ in range(80):
         slope = _rate_of_change(rho, decay * step, dephasing * step)
         guess = rho + slope
         rho = rho + (slope + _rate_of_change(guess, decay * step, dephasing * step)) / 2
@@ -274,7 +274,7 @@ def _follow_master_equation(t1, t2, time):
         (quantity("1 ms"), quantity("1.2 ms"), quantity("3 ms")),
     ],
     when=_physical,
-    within=exact("3e-4"),
+    within=exact("1e-4"),
 )
 def purity_after(t1, t2, time):
     """The purity of an equal superposition after `time`, from T1 and T2 alone.
@@ -526,7 +526,7 @@ def a_photon_with_polarization_labelling_the_path_obeys_the_duality_relation():
     mixed_total = visibility(mixed_joint) ** 2 + distinguishability(mixed_joint) ** 2
     return (
         agrees(_pure_total, pure_total)
-        and agrees(_mixed_total, mixed_total, within=quantity("0.01") / quantity("1"))
+        and agrees(_mixed_total, mixed_total)
         and visibility_and_distinguishability(
             visibility(mixed_joint), distinguishability(mixed_joint)
         )
@@ -539,7 +539,7 @@ def the_prepared_mixture_has_the_measured_purity():
     and not Tr(rho^2) = 13/18, which the measurement rules out."""
     rho = mix([exact("5/6"), exact("1/6")], [_up, _down])
     length = sqrt(sum(x**2 for x in bloch(rho)))
-    return agrees(_purity, length) and not agrees(_purity, purity(rho), within=exact("0.01"))
+    return agrees(_purity, length) and not agrees(_purity, purity(rho))
 
 
 # Measured: T1 and T2 of superconducting qubits.
