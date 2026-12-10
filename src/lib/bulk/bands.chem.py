@@ -373,7 +373,7 @@ def _levels_on_both_sides(temperature, acceptors, donors, electron_states, hole_
 
     On each side, electrons minus holes equals the net doping. Then the step is that difference.
     """
-    n_side = _filling_level(donors - acceptors * 0, temperature, electron_states, hole_states, gap)
+    n_side = _filling_level(donors, temperature, electron_states, hole_states, gap)
     p_side = _filling_level(-acceptors, temperature, electron_states, hole_states, gap)
     return (n_side - p_side) * quantity("1 V")
 

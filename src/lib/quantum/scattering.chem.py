@@ -478,7 +478,7 @@ def a_screened_proton_pair_scatters_as_rutherford_well_inside_its_screen():
     return (
         rutherford(*sixty)
         and rutherford(*hundred_twenty)
-        and agrees(sixty[0] / hundred_twenty[0], 9, within=_tenth)
+        and abs(sixty[0] / hundred_twenty[0] - 9) < exact("0.01")
         and not rutherford.applies(*close)
         and abs(close[0] / rutherford_area(coupling, energy, pi / 3) - 1) > exact("1/10")
     )
