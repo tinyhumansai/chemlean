@@ -39,7 +39,7 @@ helium_at_birth = measured("0.278(6)", _SERENELLI)
 metals = _opacity.metals
 hydrogen_at_birth = middle(1 - helium_at_birth - metals)
 sun_age = quantity("4.57e9 yr")
-"""How old the Sun is, from the oldest grains in meteorites."""
+"""How old the Sun is, from the oldest grains in meteorites (as Bahcall and others use it, 2001)."""
 
 # Each layer is four plain numbers: the logarithms of its distance in radii of the Sun, its pressure
 # in units of 10^16 Pa, and its heat in millions of kelvin, and the power from inside it in suns.
@@ -365,10 +365,10 @@ def new_star(suns, hydrogen=None, layers=60):
     hydrogen = hydrogen_at_birth if hydrogen is None else hydrogen
     if not (exact("0.9") <= suns <= exact("1.2") or exact("1.5") <= suns <= 6):
         raise ChemError(f"a star must have 0.9 to 1.2 suns, or 1.5 to 6, not {suns}")
+    if not isinstance(layers, int) or layers not in range(30, 241):
+        raise ChemError(f"a star can be cut into 30 to 240 layers, not {layers}")
     if not exact("0.6") <= hydrogen <= exact("0.75"):
         raise ChemError(f"a new star is 0.6 to 0.75 hydrogen, not {hydrogen}")
-    if layers not in range(30, 241):
-        raise ChemError(f"a star can be cut into 30 to 240 layers, not {layers}")
     key = suns, middle(hydrogen * exact(1)), layers
     if key not in _new:
         if suns <= exact("1.2"):
@@ -460,6 +460,7 @@ def look(star):
 
     `stirred_from` is how far out the boiling skin starts, as a share of the radius, or 1 if there
     is none. `stirred_core` is the share of the mass that boils in the middle.
+    All are middle values without a bound. The program says what the largest doubts are.
     """
     layers = star.layers()
     away, _, heat, power = star.states[-1]
@@ -542,13 +543,13 @@ def the_young_sun_was_fainter_by_three_tenths():
 
 @theorem
 def in_a_billion_years_the_sun_will_be_a_tenth_brighter():
-    """The same paper gives 10%. It is the Earth that will not stand this, long before the Sun dies."""
+    """The same paper gives 10%. The Earth will not stand this, long before the Sun dies."""
     return abs(_later.power / _sun_today.power - exact("1.10")) < exact("0.02")
 
 
 @theorem
 def a_star_brightens_because_its_middle_runs_out_of_particles():
-    """The middle of the Sun has burned two fifths of its hydrogen, and is denser and hotter for it."""
+    """The middle of the Sun burned two fifths of its hydrogen, and is denser and hotter for it."""
     return (
         exact("0.35") < _sun_today.hydrogen_left < exact("0.45")
         and _sun_today.middle_density > exact("1.5") * _sun_young.middle_density
@@ -558,9 +559,9 @@ def a_star_brightens_because_its_middle_runs_out_of_particles():
 
 @theorem
 def what_burned_is_what_shone():
-    """The hydrogen that is gone, times what each kilogram gives, is all the light of 4.57 billion years.
+    """The hydrogen that is gone, times what each kilogram gives, is all the light since its birth.
 
-    The light is added up from stars at five ages in between, which the steps did not use. Protons do
+    The light is added up from stars at five ages, and three of them are not where the steps were. Protons do
     nearly all of it, so the rate for carbon is left out, and that costs under 1%.
     """
     inside = _today.inside
@@ -580,7 +581,7 @@ def what_burned_is_what_shone():
 
 @theorem
 def the_sun_boils_in_its_outer_quarter():
-    """It starts at 0.733 of the radius. The trembling of the Sun says 0.713(1) (Basu and Antia, 2008).
+    """It starts at 0.733 of the radius. Its trembling says 0.713(1) (Basu and Antia, 2008).
 
     So it is close, and wrong by far more than the error. Helium that sinks over time is left out.
     """

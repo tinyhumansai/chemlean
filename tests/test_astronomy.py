@@ -537,3 +537,68 @@ def test_without_helpers_carbon_gives_no_power_at_any_heat() -> None:
     assert star > quantity("0 W")
     with pytest.raises(ChemError, match="a mass and a radius above zero"):
         fusion.whole_star(0 * solar_mass(), use("orbits").sun.radius, *mix, 0)
+
+
+def test_a_star_is_refused_where_no_rule_fits_it() -> None:
+    stars = use("ageing_stars")
+    for suns in ("0", "-1", "0.5", "1.3", "7"):
+        with pytest.raises(ChemError, match="0.9 to 1.2 suns, or 1.5 to 6"):
+            stars.new_star(exact(suns))
+    for hydrogen in ("0", "0.5", "0.9"):
+        with pytest.raises(ChemError, match="0.6 to 0.75 hydrogen"):
+            stars.new_star(1, exact(hydrogen))
+    for layers in (0, -3, 10, 1000, exact("60.5")):
+        with pytest.raises(ChemError, match="30 to 240 layers"):
+            stars.new_star(1, layers=layers)
+
+
+def test_a_star_only_gets_older_and_only_while_it_has_hydrogen() -> None:
+    stars = use("ageing_stars")
+    star = stars.new_star(1)
+    for time in ("0 yr", "-1e9 yr"):
+        with pytest.raises(ChemError, match="only gets older"):
+            stars.older(star, quantity(time))
+    for steps in (0, -1, 101):
+        with pytest.raises(ChemError, match="1 to 100 steps"):
+            stars.older(star, quantity("1e9 yr"), steps)
+    with pytest.raises(ChemError, match="becomes a giant"):
+        stars.older(star, quantity("5e10 yr"))
+
+
+def test_the_age_of_a_star_does_not_depend_on_the_steps() -> None:
+    stars = use("ageing_stars")
+    few, many = (
+        stars.look(stars.older(stars.new_star(1), quantity("3e9 yr"), steps)) for steps in (2, 4)
+    )
+    assert few.age == many.age
+    for of in ("power", "radius", "middle_heat", "hydrogen_left"):
+        assert abs(getattr(few, of) / getattr(many, of) - 1) < exact("0.002")
+
+
+def test_a_star_with_more_helium_is_brighter() -> None:
+    """The docstring says that one error of the helium, 0.006, moves the power by 6%."""
+    stars = use("ageing_stars")
+    usual, rich = (
+        stars.look(stars.new_star(1, x)).power
+        for x in (stars.hydrogen_at_birth, stars.hydrogen_at_birth - exact("0.006"))
+    )
+    assert exact("1.03") < rich / usual < exact("1.08")
+
+
+def test_a_heavy_star_mixes_its_middle_as_it_burns() -> None:
+    """Twice the Sun boils in the middle, so all of that has lost the same share of hydrogen."""
+    stars = use("ageing_stars")
+    star = stars.older(stars.new_star(2), quantity("2e8 yr"))
+    assert star.hydrogen[0] == star.hydrogen[5] < star.hydrogen[-1]
+    assert stars.look(star).stirred_core > exact("0.05")
+
+
+def test_opacity_is_read_back_from_the_table() -> None:
+    """At log T = 7.0 and log R = -3.0, GN93hz has -0.266 and -0.356 for 0.7 and 0.35 hydrogen."""
+    opacity = use("star_opacity")
+    found, _, _ = opacity.read(exact(7), exact(-3), exact("0.7"))
+    assert found == exact("-0.266")
+    found, _, _ = opacity.read(exact(7), exact(-3), exact("0.35"))
+    assert found == exact("-0.356")
+    with pytest.raises(ChemError, match="the tables do not have this gas"):
+        opacity.opacity(quantity("1 g/cm^3"), quantity("1e5 K"), exact("0.7"))

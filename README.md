@@ -364,6 +364,11 @@ turn each other's orbits a little, and leave 42 arcseconds a century of Mercury'
 [Other experiments](https://github.com/tinyhumansai/chemlean/blob/main/examples/experiments/README.md)
 find the first planet of another star, and read from the galaxies of 1929 that the universe grows.
 
+From its mass and what it is made of, a star like the Sun
+[comes out](https://github.com/tinyhumansai/chemlean/blob/main/src/lib/astronomy/ageing_stars.chem.py)
+with 94% of the real power. It was 30% fainter when it was young, and will be 10% brighter in a
+billion years.
+
 ## Famous experiments
 
 [`examples/experiments/`](https://github.com/tinyhumansai/chemlean/blob/main/examples/experiments)

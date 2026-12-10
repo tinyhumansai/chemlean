@@ -194,7 +194,8 @@ def atoms_do_most_of_it_in_the_cooler_parts_of_the_sun():
     """In the middle of the Sun, free electrons do about a fifth. At 2.2 million kelvin, they do 1%.
 
     Nearly all the gas is hydrogen and helium, but the few heavier atoms keep some electrons. The
-    second gas has 0.2 g/cm^3, as it has about where `ageing_stars` finds that the Sun is stirred.
+    second gas is close to that where the stirred layers of the Sun begin, with 2.18 million kelvin
+    and 0.19 g/cm^3 (Bahcall and others, ApJ 555, 990, 2001).
     """
     centre = opacity(quantity("150 g/cm^3"), quantity("15.6e6 K"), exact("0.35"))
     edge = opacity(quantity("0.2 g/cm^3"), quantity("2.2e6 K"), exact("0.7"))

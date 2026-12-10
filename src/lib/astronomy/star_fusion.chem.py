@@ -270,7 +270,8 @@ def a_star_built_from_its_weight_shines_with_half_the_power_of_the_sun():
     """Only the mass and size of the Sun go in, and the mix of gas that it was born with.
 
     Half means between a third and two thirds here, and it comes to 46%. The next theorem says what
-    is different in the middle of the real Sun.
+    is different in the middle of the real Sun. `ageing_stars` lets the heat find its own way out,
+    and gets 94%.
     """
     mix = exact("0.71"), exact("0.27"), sun_middle.helpers
     share = whole_star(_stars.solar_mass, _orbits.sun.radius, *mix) / _orbits.sun.brightness
