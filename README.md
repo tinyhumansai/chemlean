@@ -69,6 +69,7 @@ through = [through_left_slit(spot), through_right_slit(spot)]
 
 superposition.chance(through)  # nothing records the path: stripes
 superposition.chance_if_recorded(through)  # something does: no stripes
+decoherence.chance(through, exact("1/2"))  # half the interference is left: faint stripes
 ```
 
 ```text
