@@ -559,8 +559,8 @@ def _agree(one: Reaction, other: Reaction) -> bool:
         marked = [s for s in one.reactants.amounts if s.graph is not None and s.graph.is_handed]
         raise ChemError(
             f"two ways to do this may both make {one.products}, but only one of them says the hand "
-            "of an atom or the side of a double bond, as the drawings of what reacts do not say "
-            f"it for both; draw {' and '.join(map(str, marked))} without its marks"
+            "of an atom or the side of a double bond; a side cannot be told where another "
+            f"standard drawing has that double bond elsewhere, so draw {' and '.join(map(str, marked))} without its marks"
         ) from error
 
 

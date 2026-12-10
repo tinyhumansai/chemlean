@@ -189,7 +189,10 @@ def test_a_hand_beside_a_charge_that_moves_is_kept() -> None:
 
 
 def test_a_sheet_with_too_many_drawings_is_refused_only_where_a_site_lands() -> None:
-    """Thirteen benzene rings in a row have two ways each, which is over 8000."""
+    """Thirteen benzene rings in a row have two ways each, which is over 8000.
+
+    The CH2 has room for site 2, so it is site 3 that lands on the rings.
+    """
     sheet = _ladder(13)
     leaving, carbon, coming = site(Br), site(C, joined=4), site(O, charge=-1)
     swap = mechanism(
@@ -201,7 +204,7 @@ def test_a_sheet_with_too_many_drawings_is_refused_only_where_a_site_lands() -> 
     proton, any_carbon = site(H, charge=1), site(C)
     far = site(C)
     add = mechanism((proton, any_carbon - double - far), arrow(any_carbon - far, far - proton))
-    with pytest.raises(ChemError, match=r"over 4000 ways.*site 2, C"):
+    with pytest.raises(ChemError, match=r"over 4000 ways.*site 3, C"):
         add(PROTON, read_smiles(sheet))
 
 
