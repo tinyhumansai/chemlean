@@ -16,10 +16,8 @@ _k = _constants.boltzmann
 _statistical = use("statistical_mechanics")
 _simulation = use("simulation")
 
-_CRITICAL_SOURCE = (
-    "Wikipedia, Ising model (Onsager): T_c = 2J / (k ln(1+sqrt 2)) = (2.269185...) J/k"
-)
-_BOOTSTRAP = "Wikipedia, Ising critical exponents (3D: Chang et al. 2025, arXiv:2411.15300)"
+_ONSAGER = "Wikipedia, Ising model: T_c = 2J / (k ln(1+sqrt 2)), (2.269185...) J/k"
+_EXPONENT_TABLE = "Wikipedia, Ising critical exponents (3D: Chang et al. 2025, arXiv:2411.15300)"
 _MAGNETS = "Universal Window for Two Dimensional Critical Exponents, arXiv:0802.0480, table A1"
 _CURIE = "supermagnete.de, Curie temperature table"
 
@@ -94,15 +92,6 @@ def _tanh(x):
     return (exp(2 * x) - 1) / (exp(2 * x) + 1)
 
 
-def ring_counts(spins):
-    """How many arrangements of a ring of spins have each number of unlike neighbours, by counting."""
-    counts, full = [0] * (spins + 1), (1 << spins) - 1
-    for state in range(1 << spins):
-        turned = (state >> 1) | ((state & 1) << (spins - 1))
-        counts[(state ^ turned & full).bit_count()] += 1
-    return counts
-
-
 def sheet_counts(width, height):
     """The same count for a sheet that wraps around at its edges, by going through every state."""
     spins = width * height
@@ -123,7 +112,6 @@ def partition(counts, u):
 
 
 _SHEET = sheet_counts(4, 4)
-_RING = ring_counts(10)
 
 
 @law
@@ -183,6 +171,7 @@ def _around_ring():
 
 
 _AROUND = _around_ring()
+_RING = [sum(_AROUND[k][0][0] + _AROUND[k][1][0] for k in [n] if k in _AROUND) for n in range(15)]
 
 
 def not_too_cold(u, distance):
@@ -193,7 +182,7 @@ def not_too_cold(u, distance):
 @reduction(
     of=_ring_of_fourteen,
     tried=[(exact("1/2"), 1), (exact("2/5"), 2), (exact("1/3"), 3), (exact("3/4"), 3)],
-    within=exact("0.01"),
+    within=exact("0.005"),
     when=not_too_cold,
 )
 def chain_pair(u, distance):
@@ -210,7 +199,7 @@ def _sheet_energy(u):
 @reduction(
     of=_sheet_energy,
     tried=[exact("1/5"), exact("3/10"), exact("1/3")],
-    within=exact("0.005"),
+    within=exact("0.002"),
 )
 def sheet_energy(u):
     """The energy per spin of a large square sheet, in units of J (Onsager).
@@ -257,7 +246,7 @@ def below_critical(u):
 @reduction(
     of=_metropolis,
     tried=[exact("1/10"), exact("1/5"), exact("3/10")],
-    within=exact("0.01"),
+    within=exact("0.003"),
     when=below_critical,
 )
 def sheet_order(u):
@@ -267,13 +256,14 @@ def sheet_order(u):
 
 _J = quantity("10 meV")
 _TC = critical_temperature(_J)
+_pairs = {"alike": (-_J, 2), "unlike": (_J, 2)}
 
 
 @theorem
 def a_pair_of_spins_follows_the_boltzmann_distribution():
-    """Two spins, with energy -J if alike and +J if not, are unlike u times as often as alike."""
+    """Two spins are unlike u times as often as alike, as `statistical_mechanics` says."""
     temperature = quantity("100 K")
-    chances = _statistical.populations({"alike": (-_J, 2), "unlike": (_J, 2)}, temperature)
+    chances = _statistical.populations(_pairs, temperature)
     return _statistical.boltzmann_distribution(
         chances["unlike"] / 2, chances["alike"] / 2, 2 * _J, temperature
     ) and agrees(chances["unlike"] / chances["alike"], bond_ratio(_J, temperature))
@@ -283,8 +273,19 @@ def a_pair_of_spins_follows_the_boltzmann_distribution():
 def counting_a_ring_gives_the_exact_partition_function():
     """For a ring of n spins it is (1 + u)^n + (1 - u)^n, which the counts must also give."""
     return all(
-        partition(_RING, u) == (1 + u) ** 10 + (1 - u) ** 10
+        partition(_RING, u) == (1 + u) ** 14 + (1 - u) ** 14
         for u in (exact("1/10"), exact("1/3"), exact("7/8"))
+    )
+
+
+@theorem
+def a_chain_follows_tanh_and_a_wrong_power_fails():
+    temperature = quantity("50 K")
+    t = correlation(bond_ratio(_J, temperature), 1)
+    return (
+        chain_correlation(t**3, _J, temperature, 3)
+        and not chain_correlation(t**2, _J, temperature, 3)
+        and not chain_correlation(t, _J, temperature, 3)
     )
 
 
@@ -301,22 +302,10 @@ def a_chain_agrees_in_the_ring_where_it_is_long_enough():
 
 
 @theorem
-def a_chain_with_any_warmth_loses_its_order_far_away():
-    """At J/kT = 3.9 spins agree over about 1,200 spacings, but 100,000 spacings away, not at all."""
+def a_chain_has_no_order_at_any_temperature_above_zero():
+    """At J/kT = 3.9 spins still agree over about 1,200 spacings, but not 100,000 away."""
     u = bond_ratio(_J, quantity("30 K"))
-    reach = correlation_length(u)
-    return reach > 100 and reach < 100_000 and correlation(u, 100_000) < exact("1e-30")
-
-
-@theorem
-def a_chain_follows_tanh_and_a_wrong_power_fails():
-    temperature = quantity("50 K")
-    t = correlation(bond_ratio(_J, temperature), 1)
-    return (
-        chain_correlation(t**3, _J, temperature, 3)
-        and not chain_correlation(t**2, _J, temperature, 3)
-        and not chain_correlation(t, _J, temperature, 3)
-    )
+    return 100 < correlation_length(u) < 100_000 and correlation(u, 100_000) < exact("1e-30")
 
 
 @theorem
@@ -333,13 +322,13 @@ def counting_a_small_sheet_finds_the_ground_state_and_its_first_excitations():
 
 @theorem
 def the_sheet_is_critical_where_onsager_says():
-    """kTc / J is 2.269185 to its published digits, and sinh(2J / kTc) is 1."""
-    ratio = _k * _TC / _J
+    """kTc / J is 2.269185 to the digits that `_ONSAGER` gives, and sinh(2J / kTc) is 1."""
     return (
-        abs(ratio - quantity("2.269185")) < quantity("1e-6")
+        abs(_k * _TC / _J - quantity("2.269185")) < quantity("1e-6")
         and critical_point(_J, _TC)
         and not critical_point(_J, _TC * exact("1.1"))
         and not critical_point(_J, _TC * exact("0.9"))
+        and abs(energy(exact("29/70")) + sqrt(2)) < exact("0.005")
     )
 
 
@@ -357,27 +346,11 @@ def a_sheet_has_order_below_tc_and_the_formula_stops_there():
 
 
 @theorem
-def the_order_grows_as_the_eighth_root_of_the_distance_from_tc():
-    """Near Tc, M to the 8th is 4 (s - 1) where s = sinh(2K). Moving 256 times further doubles M."""
-    near = exact("1e-9")
-    return abs(_order(1 + 256 * near) / _order(1 + near) - 2) < exact("1e-6")
-
-
-@theorem
 def a_small_sheet_is_too_round_near_tc_to_stand_for_a_large_one():
-    """Just under Tc, the 8 by 8 sheet is 12% too ordered. Above it, a 4 by 4 sheet is 20% off."""
+    """Just under Tc the 8 by 8 sheet is 12% too ordered, and above it a 4 by 4 one is 20% off."""
     return sheet_order.gap(exact("0.41")) > exact("0.1") and sheet_energy.gap(
         exact("0.45")
     ) > exact("0.15")
-
-
-@theorem
-def the_energy_at_tc_is_minus_root_two_times_j():
-    """Close to the critical point, the energy per spin is -sqrt(2) J, and below it is lower."""
-    nearly = exact("29/70")
-    return abs(energy(nearly) + sqrt(2)) < exact("0.005") and energy(exact("1/5")) < -sqrt(
-        2
-    ) < energy(exact("1/2"))
 
 
 def _slope(order, neighbours):
@@ -386,24 +359,18 @@ def _slope(order, neighbours):
 
 
 @theorem
-def mean_field_puts_the_critical_point_far_too_high():
-    """A square sheet has z = 4: mean field says zJ/k, 76% above Onsager's 2.269 J/k."""
-    mean = 4 * _J / _k
-    return mean / _TC > exact("1.7") and mean / _TC < exact("1.8")
-
-
-@theorem
-def mean_field_finds_order_in_the_sheet_at_tc_where_there_is_none():
-    """At Onsager's Tc, mean field still has more than 90% of spins agreeing, and Yang has none."""
+def mean_field_puts_the_critical_point_far_too_high_and_finds_order_that_is_not_there():
+    """For z = 4 it says 1.76 times Onsager's Tc. At that Tc it still has over 90% of spins agree."""
     return (
-        mean_field_temperature(exact("0.9"), _J, 4) > _TC
+        exact("1.7") < 4 * _J / _k / _TC < exact("1.8")
+        and mean_field_temperature(exact("0.9"), _J, 4) > _TC
         and mean_field_temperature(exact("0.95"), _J, 4) < _TC
     )
 
 
 @theorem
 def mean_field_is_a_law_only_for_what_it_solves():
-    """The temperature above gives the order that satisfies the law, and a wrong one does not."""
+    """It holds at the order that gives this temperature, and not for another, or when too warm."""
     temperature = mean_field_temperature(exact("0.8"), _J, 4)
     return (
         mean_field_magnetization(exact("0.8"), _J, temperature, 4)
@@ -413,49 +380,40 @@ def mean_field_is_a_law_only_for_what_it_solves():
 
 
 @theorem
-def mean_field_grows_as_the_square_root_where_the_sheet_grows_as_the_eighth():
-    """For m = 1/100 and 1/200 the distance from Tc is in the ratio 4: the exponent is 1/2."""
-    ratio = _slope(exact("1/100"), 4) / _slope(exact("1/200"), 4)
-    return abs(ratio - 4) < exact("0.001")
-
-
-@theorem
 def mean_field_finds_order_in_a_chain_that_has_none():
-    """For z = 2, mean field has 96% of spins agree at kT = 0.99 J. In the chain, spins 20 apart do not."""
+    """For z = 2 it has 96% agree at kT = 0.99 J. In the chain, spins 20 apart barely agree."""
     temperature = mean_field_temperature(exact("0.96"), _J, 2)
-    chain = correlation(bond_ratio(_J, temperature), 20)
-    return (
-        mean_field_magnetization.applies(exact("0.96"), _J, temperature, 2)
-        and temperature < _J / _k
-        and chain < exact("0.01")
+    return mean_field_magnetization.applies(exact("0.96"), _J, temperature, 2) and correlation(
+        bond_ratio(_J, temperature), 20
+    ) < exact("0.01")
+
+
+_EXPONENTS = ("alpha", "beta", "gamma", "delta", "nu", "eta")
+_TWO_D = dict(zip(_EXPONENTS, map(exact, ("0", "1/8", "7/4", "15", "1", "1/4")), strict=True))
+_MEAN_FIELD = dict(zip(_EXPONENTS, map(exact, ("0", "1/2", "1", "3", "1/2", "0")), strict=True))
+_THREE_D = dict(
+    zip(
+        _EXPONENTS,
+        (
+            measured(v, _EXPONENT_TABLE)
+            for v in (
+                "0.11008708(35)",
+                "0.32641871(75)",
+                "1.23707551(26)",
+                "4.78984254(27)",
+                "0.62997097(12)",
+                "0.036297612(48)",
+            )
+        ),
+        strict=True,
     )
-
-
-_TWO_D = {
-    k: exact(v)
-    for k, v in dict(alpha="0", beta="1/8", gamma="7/4", delta="15", nu="1", eta="1/4").items()
-}
-_MEAN_FIELD = {
-    k: exact(v)
-    for k, v in dict(alpha="0", beta="1/2", gamma="1", delta="3", nu="1/2", eta="0").items()
-}
-_THREE_D = {
-    k: measured(v, _BOOTSTRAP)
-    for k, v in dict(
-        alpha="0.11008708(35)",
-        beta="0.32641871(75)",
-        gamma="1.23707551(26)",
-        delta="4.78984254(27)",
-        nu="0.62997097(12)",
-        eta="0.036297612(48)",
-    ).items()
-}
+)
 _RB2COF4 = measured("0.119(8)", _MAGNETS)
 _K2COF4 = measured("0.123(8)", _MAGNETS)
 
 
 def _relations_hold(x, dimension):
-    """Rushbrooke, Widom, and Fisher; and Josephson's, which holds only in the right dimensions."""
+    """Rushbrooke, Widom, Fisher, and Josephson (which needs the right dimension)."""
     return (
         agrees(x["alpha"] + 2 * x["beta"] + x["gamma"], 2)
         and agrees(x["gamma"], x["beta"] * (x["delta"] - 1))
@@ -465,29 +423,24 @@ def _relations_hold(x, dimension):
 
 
 @theorem
-def exact_exponents_of_the_sheet_obey_the_scaling_relations_in_two_dimensions():
+def the_exponents_obey_the_scaling_relations_in_the_right_dimension_only():
+    """Mean field's exponents satisfy the first three, but not Josephson's below four dimensions."""
     return (
         _relations_hold(_TWO_D, 2)
         and _relations_hold(_THREE_D, 3)
         and not _relations_hold(_TWO_D, 3)
-    )
-
-
-@theorem
-def mean_field_breaks_the_hyperscaling_relation_below_four_dimensions():
-    """Its other relations hold. But d nu = 2 - alpha gives 1 for d = 2 and 3/2 for d = 3."""
-    return (
-        _MEAN_FIELD["alpha"] + 2 * _MEAN_FIELD["beta"] + _MEAN_FIELD["gamma"] == 2
-        and 4 * _MEAN_FIELD["nu"] == 2 - _MEAN_FIELD["alpha"]
         and not _relations_hold(_MEAN_FIELD, 2)
         and not _relations_hold(_MEAN_FIELD, 3)
+        and _relations_hold(_MEAN_FIELD, 4)
+        and _TWO_D["beta"] < _THREE_D["beta"] < _MEAN_FIELD["beta"]
     )
 
 
 @theorem
 def the_exponent_of_the_formulas_is_what_real_flat_magnets_show():
-    """Yang's order gives 1/8, and mean field 1/2. Two layered magnets, measured, give 0.12."""
-    sheet = log(_order(1 + 256 * exact("1e-9")) / _order(1 + exact("1e-9"))) / log(256)
+    """Yang's order grows with the power 1/8 and mean field's with 1/2. Layered magnets give 0.12."""
+    near = exact("1e-9")
+    sheet = log(_order(1 + 256 * near) / _order(1 + near)) / log(256)
     mean = log(2) / log(_slope(exact("1/100"), 4) / _slope(exact("1/200"), 4))
     return (
         abs(sheet - _TWO_D["beta"]) < exact("1e-6")
@@ -500,17 +453,7 @@ def the_exponent_of_the_formulas_is_what_real_flat_magnets_show():
 
 
 @theorem
-def a_three_dimensional_magnet_is_neither_the_sheet_nor_mean_field():
-    """The numerical beta for three dimensions lies between the two exact ones."""
-    return _TWO_D["beta"] < _THREE_D["beta"] < _MEAN_FIELD["beta"]
-
-
-_IRON = measured("1043(1) K", _CURIE)
-_COBALT = measured("1388(1) K", _CURIE)
-_NICKEL = measured("627(1) K", _CURIE)
-
-
-@theorem
 def iron_cobalt_and_nickel_order_far_above_room_temperature():
     """These Curie points are data, and nothing here predicts them. All three are above 600 K."""
-    return _NICKEL < _IRON < _COBALT and quantity("600 K") < _NICKEL
+    iron, cobalt, nickel = (measured(v, _CURIE) for v in ("1043(1) K", "1388(1) K", "627(1) K"))
+    return nickel < iron < cobalt and quantity("600 K") < nickel

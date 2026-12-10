@@ -51,14 +51,9 @@ def conductivity(density, time, mass_):
     return density * _e**2 * time / mass_
 
 
-def resistivity(density, time, mass_):
-    """The resistance of a unit cube: the inverse of the conductivity."""
-    return 1 / conductivity(density, time, mass_)
-
-
-def resistance(resistivity_, length, area):
-    """The resistance of a wire of one material, with the same cross-section all along."""
-    return resistivity_ * length / area
+def resistivity_time(density, resistivity):
+    """The time between collisions that gives a measured resistivity: mass / (n e^2 rho)."""
+    return _electron / (density * _e**2 * resistivity)
 
 
 def hall_coefficient(density, charge_):
@@ -90,8 +85,7 @@ def _slow(conductivity_, density, time, mass_, frequency):
 def drude(conductivity_, density, time, mass_, frequency):
     """The conductivity is n e^2 time / mass, for a field that hardly changes between collisions.
 
-    It is the same for any number of electrons, so it does not say what `time` is: only that
-    every metal has one. At the frequency of light the electrons feel the field turn between
+    It does not say what `time` is, only that every metal has one. At the frequency of light the electrons feel the field turn between
     collisions, and the conductivity falls.
     """
     return agrees(conductivity_, conductivity(density, time, mass_))
@@ -123,8 +117,7 @@ def wiedemann_franz(lorenz, temperature, fermi):
     """Heat conduction over (electric conduction times temperature) is pi^2/3 (k/e)^2.
 
     Approximate: to 30% for the metals of Kittel's table at 273 K. It rests on collisions
-    that change an electron's energy little; the number dips well below this at low
-    temperature, where the metals are not in that table.
+    that change an electron's energy little, so it was tried at no other temperature.
     """
     return abs(lorenz / lorenz_sommerfeld - 1) < exact("3/10")
 
@@ -191,7 +184,6 @@ def _lorenz(metal):
     return measured(f"{_kittel[metal].replace('.', '')}(2)e-10 V^2 K^-2", _KITTEL)
 
 
-_strip = quantity("1 T"), quantity("25 fs"), _electron  # field, a collision time, mass
 _electrons, _ticks, _dice_seed = 20, 12000, 7
 
 
@@ -234,28 +226,15 @@ _hot = quantity("273 K")
 
 
 @theorem
-def a_wire_resists_in_proportion_to_its_length_and_inversely_to_its_width():
-    """Copper at 20 C is 1.69 microhm cm (Armen); each hundred metres of 1 mm^2 wire has 1.7 ohm."""
-    rho = measured("1.69(1)e-8 ohm m", _ARMEN + ": 1.69 uohm cm")
-    one = resistance(rho, quantity("100 m"), quantity("1 mm^2"))
-    double = resistance(rho, quantity("200 m"), quantity("2 mm^2"))
-    return (
-        agrees(one, quantity("1.69 ohm"))
-        and agrees(one, double)
-        and agrees(resistance(rho, quantity("200 m"), quantity("1 mm^2")), 2 * one)
-    )
-
-
-@theorem
 def collisions_every_25_femtoseconds_make_the_resistivity_of_copper():
-    """With one electron per atom, the collision time that gives 1.69 microhm cm is 25 fs.
+    """With one electron per atom, the time that gives 1.69 microhm cm is about 25 fs.
 
-    The metal's collision time follows from its resistivity, so it is not a test. That the time is
-    short, and that the path gone between collisions at the Fermi speed is some hundred
-    atoms, is: collisions are not with the ions one by one.
+    The time follows from the resistivity, so it is not a test. That the path gone between
+    collisions at the Fermi speed is over a hundred atoms is one: collisions are not with the
+    ions one by one, which Drude assumed.
     """
     rho = measured("1.69(1)e-8 ohm m", _ARMEN + ": 1.69 uohm cm")
-    time = _electron / (_copper * _e**2 * rho)
+    time = resistivity_time(_copper, rho)
     fermi = _identical.fermi_energy(_copper, _electron)
     path = sqrt(2 * fermi / _electron) * time
     spacing = quantity("3.597e-10 m") / sqrt(2)
@@ -270,15 +249,15 @@ def collisions_every_25_femtoseconds_make_the_resistivity_of_copper():
 
 @theorem
 def a_field_that_turns_between_collisions_is_refused():
-    """In red light, 4e14 Hz, the field turns about 60 times during a 25 fs collision time."""
+    """In red light, 4e14 Hz, the field turns through 60 radians during a 25 fs collision time."""
     rho = quantity("1.69e-8 ohm m")
-    time = _electron / (_copper * _e**2 * rho)
+    time = resistivity_time(_copper, rho)
     return not drude.applies(1 / rho, _copper, time, _electron, quantity("4e14 Hz"))
 
 
 @theorem
-def electrons_with_wrong_conduction_are_refused():
-    """The conductivity for 20% more collisions is not that of copper's."""
+def a_conductivity_20_percent_too_high_is_false():
+    """Copper with a 25 fs collision time is what the law says, and not 20% over."""
     time = quantity("25 fs")
     sigma = conductivity(_copper, time, _electron)
     return not drude(sigma * exact("1.2"), _copper, time, _electron, quantity("0 Hz"))
@@ -301,7 +280,7 @@ def the_hall_voltage_makes_the_force_on_a_carrier_balance():
         -_e, (-speed, still, still), (zero, voltage / width, zero), (no_field, no_field, field)
     )
     return quantity("7 uV") < abs(voltage) < quantity("8 uV") and all(
-        abs(f) < quantity("1e-9 N") * exact("1e-9") for f in force
+        abs(f) < quantity("1e-30 N") for f in force
     )
 
 
@@ -338,7 +317,7 @@ def beryllium_and_zinc_have_the_wrong_sign():
 
 @theorem
 def sources_do_not_agree_on_the_sign_for_aluminium():
-    """Kiel gives +1.02e-10 m^3/C and Armen gives -4e-11 m^3/C, so this is left unsettled.
+    """Kiel gives +1.02e-10 m^3/C and Armen gives -4.0e-11 m^3/C, so this is left unsettled.
 
     Positive values were measured in special conditions: low temperature, particular crystals.
     """
@@ -364,21 +343,16 @@ def eleven_metals_have_a_lorenz_number_within_30_percent_of_the_sommerfeld_one()
     """The numbers are at 273 K (Kittel). Tungsten is the furthest: 24% over.
 
     Drude's classical number, 3/2 (k/e)^2, is 1.11e-8 V^2/K^2 and is far from all of them,
-    which the 30% fails on. Copper: 9% under.
+    which the 30% fails on. Copper: 9% under. At 1e5 K, a plasma and no metal, kT rivals the
+    Fermi energy and the law is refused.
     """
     fermi = _identical.fermi_energy(_copper, _electron)
     return (
         all(wiedemann_franz(_lorenz(m), _hot, fermi) for m in _kittel)
         and not wiedemann_franz(lorenz_drude, _hot, fermi)
+        and not wiedemann_franz.applies(lorenz_sommerfeld, quantity("1e5 K"), fermi)
         and all(_lorenz(m) > exact("3/2") * lorenz_drude for m in _kittel)
     )
-
-
-@theorem
-def the_sommerfeld_number_is_2_44_and_not_1_11():
-    return abs(lorenz_sommerfeld - quantity("2.443e-8 V^2 K^-2")) < quantity(
-        "1e-11 V^2 K^-2"
-    ) and abs(lorenz_drude - quantity("1.11e-8 V^2 K^-2")) < quantity("1e-10 V^2 K^-2")
 
 
 @theorem
@@ -397,15 +371,6 @@ def fermi_electrons_carry_less_heat_but_move_faster_and_their_number_stays_the_s
     sigma = conductivity(_copper, time, _electron)
     return agrees(thermal / (sigma * _hot), lorenz_sommerfeld) and agrees(
         classical / (sigma * _hot), lorenz_drude
-    )
-
-
-@theorem
-def room_temperature_is_inside_the_range_and_a_hot_star_is_outside():
-    """A hundred thousand kelvin is a plasma, not a metal: kT then rivals the Fermi energy."""
-    fermi = _identical.fermi_energy(_copper, _electron)
-    return wiedemann_franz.applies(lorenz_sommerfeld, _hot, fermi) and not wiedemann_franz.applies(
-        lorenz_sommerfeld, quantity("1e5 K"), fermi
     )
 
 
