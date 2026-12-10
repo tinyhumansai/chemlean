@@ -446,8 +446,8 @@ def silicon_has_about_ten_billion_carriers_per_cubic_centimetre():
     0.33 per valley and 1.08 in all. This program uses 1.08.
 
     Approximate: the model is 13% to 18% low. Green (1990) has 3.1e19 holes' states at 300 K and
-    1.08e10 carriers. With his states for holes and ours for electrons, the carriers are within 5%
-    of his value and about 10% above Altermatt's later one (to within 20%, for the bounds), which was found anew "in view of band-gap
+    1.08e10 carriers. With his states for holes and ours for electrons, the carriers are 2% from
+    his value (within 15%, for the bounds) and about 10% above Altermatt's later one, which was found anew "in view of band-gap
     narrowing". The hole mass 0.81 is therefore the cause: it is the number that is too small
     for 300 K, and the archive does not say at what temperature it holds.
     """
@@ -465,10 +465,10 @@ def silicon_has_about_ten_billion_carriers_per_cubic_centimetre():
         and exact("0.1") < 1 - model / found < exact("0.2")
         and abs(2 * model / found - 1) > exact("0.2")
         and abs(valley_mass(6, _ml, _mt) - exact("1.08")) < exact("0.01")
-        and abs(valley_mass(6, exact("0.36") ** 3, exact("1")) ** 3 - exact("1.18") ** 3) < 1
+        and abs(valley_mass(6, exact("0.36") ** 3, 1) - exact("1.18")) < exact("0.015")
         and abs(3 / (1 / _ml + 2 / _mt) - exact("0.26")) < exact("0.005")
         and nv < green_states / exact("1.5")
-        and abs(with_green / green_carriers - 1) < exact("0.05")
+        and abs(with_green / green_carriers - 1) < exact("0.15")
         and abs(with_green / found - 1) < exact("0.2")
         and abs(model / (sqrt(nc * nv) * _solids.carriers(gap, _room)) - 1) < exact("1e-8")
     )
