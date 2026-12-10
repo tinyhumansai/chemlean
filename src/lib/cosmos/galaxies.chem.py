@@ -128,13 +128,17 @@ def comoving_distance(redshift, matter=_PLANCK_MATTER):
 
 
 def distances(lens, source):
-    """Lens, source, and lens-to-source distances (angular diameter), in metres."""
+    """Lens, source, and lens-to-source distances (angular diameter), in metres.
+
+    Rounded to their middle: the bound on the Hubble constant would otherwise swamp ratios,
+    where it cancels.
+    """
     near, far = comoving_distance(lens), comoving_distance(source)
     scale = _c / _expansion.hubble_constant
     return (
-        scale * near / (1 + exact(lens)),
-        scale * far / (1 + exact(source)),
-        scale * (far - near) / (1 + exact(source)),
+        middle(scale * near / (1 + exact(lens))),
+        middle(scale * far / (1 + exact(source))),
+        middle(scale * (far - near) / (1 + exact(source))),
     )
 
 
