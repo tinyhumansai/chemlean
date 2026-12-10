@@ -101,12 +101,12 @@ def _levels_average(spin, g, field, temperature):
 
 
 def _field_on(spin, g, field, temperature):
-    """The field is not zero, so there is a moment to compare, and the spin and heat make sense."""
+    """The magnetic energy g mu_B S B is at least 1e-5 of k T, where the sum over levels keeps its digits."""
     return (
         spin >= _half
         and 2 * spin == int(2 * spin)
         and temperature > 0 * temperature
-        and abs(field) > 0 * field
+        and abs(g * _mu_b * spin * field) * 100000 >= _k * temperature
     )
 
 
