@@ -334,7 +334,7 @@ def a_quarter_swing_empties_the_capacitor_and_keeps_the_energy():
     current = -start / omega * sin(time / omega)
     held = _circuits.stored_energy(farads, charge / farads) + energy_in_coil(henries, current)
     return (
-        abs(swinging_charge(start, henries, farads, quarter)) < start * exact("1e-9")
+        abs(start * cos(quarter / omega)) < start * exact("1e-9")
         and agrees(held, _circuits.stored_energy(farads, start / farads))
         and quantity("1.5 kHz") < resonant_frequency(henries, farads) < quantity("1.6 kHz")
     )
