@@ -224,7 +224,7 @@ def hammett(log_ratio, rho, sigma_, position, solvent="water"):
 
 @theorem
 def probe():
-    rho = fit_rho(_FIT)
+    rho = fit_rho([("NO2","meta")])
     print("rho", rho)
     for k in _CASES:
         g = abs(phenol_shift(*k) - rho * sigma(*k))
