@@ -53,18 +53,19 @@ A proposal, not a feature, and not compiled (no Lean build with these tactics wa
 
 ```lean
 -- proposal: what an exporter might emit for one measured-value theorem
-theorem bohr_radius_follows
-    (me ħ c α : ℝ)
+-- h and c are exact in the SI; me and α are CODATA 2022 values widened to 3σ.
+theorem bohr_radius_follows (me α : ℝ)
     (hme : me ∈ Set.Icc 9.1093837055e-31 9.1093837223e-31)
-    (hα : α ∈ Set.Icc 7.2973525610e-3 7.2973525676e-3)
-    (hc : c = 299792458) (hħ : ħ = 1.054571817e-34 /- exact by SI definition -/ ) :
-    ħ / (me * c * α) ∈ Set.Icc 5.2917720e-11 5.2917722e-11 := by
+    (hα : α ∈ Set.Icc 7.2973525610e-3 7.2973525676e-3) :
+    6.62607015e-34 / (2 * Real.pi) / (me * 299792458 * α)
+      ∈ Set.Icc 5.2917720e-11 5.2917722e-11 := by
   dyadic_interval
 ```
 
 The hypotheses are the measured balls. The conclusion is the ball Chemlean computed. Proving
-it in Lean checks Chemlean's arithmetic independently. (The reduced Planck constant is h/2π
-with h exact, so it is not exact; an exporter would carry π, and the line above simplifies.)
+it in Lean checks Chemlean's arithmetic independently. I have not checked that
+`dyadic_interval` uses hypotheses about variables; if it does not, LeanCert's quantified form
+(`∀ x ∈ Set.Icc a b, ...`) is the documented alternative.
 
 Beyond closed goals, Lean is where true `for all` statements live: that `balance` always
 returns a balanced reaction, that a law is dimensionally homogeneous, that Bell's bound holds
