@@ -1,10 +1,9 @@
 """Gas so hot that its atoms are torn apart, and what the freed charges do together.
 
 Free electrons and ions shield each other's charge, swing together at one frequency, turn back
-radio waves, drag a magnetic field along, and push on it. Two formulas are held against raw
-physics: sheets of electrons pulled back from their ions, and the states of a box counted one by
-one. Saha's equation says how hot a gas must be to ionize, and Lawson's condition when a fusion
-plasma holds its own heat.
+radio waves, drag a magnetic field along, and push on it. The swing is held against sheets of
+electrons pulled back from their ions. Saha's equation says how hot a gas must be to ionize, and
+Lawson's condition when a fusion plasma holds its own heat.
 """
 
 from chemlean import *
@@ -44,8 +43,8 @@ def _many_in_the_sphere(potential, charge_, distance, density, temperature):
 def debye_shielding(potential, charge_, distance, density, temperature):
     """A charge has the Coulomb potential times exp(-distance / Debye length) in a plasma.
 
-    Approximate: it takes e times the potential to be below k T, and it leaves out a correction
-    of the order of one over the electrons in the sphere.
+    Approximate: it takes e times the potential to be below k T, and leaves out a correction of
+    the order of one over the electrons in the sphere.
     """
     reach = debye_length(density, temperature)
     return agrees(potential, _constants.coulomb * charge_ / distance * exp(-distance / reach))
@@ -98,8 +97,7 @@ def _pull_back_a_slab(density):
 def plasma_period(density):
     """Electrons pulled back from the ions swing at the plasma frequency, whatever the size.
 
-    The electrons are cold: they move only because of the pull. Warm ones also carry the swing
-    along as a wave, which this leaves out.
+    The electrons are cold: warm ones also carry the swing along as a wave, which this leaves out.
     """
     return 2 * pi / plasma_frequency(density)
 
@@ -145,41 +143,6 @@ def saha_equation(share, density, temperature):
     return agrees(
         ratio, thermal_density(temperature) * exp(-ionization_energy / (_k * temperature))
     )
-
-
-def _count_states_of_a_box(side, temperature):
-    """Add up exp(-E / k T) over every state of an electron in a box with hard walls.
-
-    A state is three whole numbers a, b, c, and E is h^2 (a^2 + b^2 + c^2) / (8 m side^2). The
-    sum is the cube of one sum, which stops when the terms are below one in 10^26.
-    """
-    step = _h**2 / (8 * _m_e * side**2 * _k * temperature)
-    total, number = exact(0), 1
-    while True:
-        term = exp(-step * number**2)
-        total += term
-        if term < exact("1e-26"):
-            return total**3
-        number += 1
-
-
-def _box_is_large(side, temperature):
-    """The box is at least 100 thermal wavelengths wide."""
-    return side * sqrt(2 * pi * _m_e * _k * temperature) >= 100 * _h
-
-
-@reduction(
-    of=_count_states_of_a_box,
-    when=_box_is_large,
-    tried=[(quantity("100 nm"), quantity("5777 K")), (quantity("60 nm"), quantity("20000 K"))],
-    within=exact("0.02"),
-)
-def states_of_a_box(side, temperature):
-    """The states that a free electron can use number side^3 times the thermal density.
-
-    Counting leaves out half a wavelength at each wall, which costs 1.5% at 100 wavelengths.
-    """
-    return side**3 * thermal_density(temperature)
 
 
 _BARYONS = measured("0.02237(15)", _PLANCK)  # Omega_b h^2, where h is the Hubble rate over 100.
@@ -301,8 +264,8 @@ def a_charge_is_shielded_within_a_seventh_of_a_millimetre_at_the_centre_of_jet()
     """4.1e19 electrons per cubic metre at 14 keV: Debye length 0.137 mm, 4.5e8 in the sphere.
 
     Poisson's equation with Boltzmann's electrons makes r times the potential obey
-    u'' = u / length^2, which a cut-off Coulomb potential does and a bare one does not. With 1e28
-    electrons per cubic metre at 1000 K, under one electron is in the sphere, and the law is refused.
+    u'' = u / length^2, which a cut-off Coulomb potential does and a bare one does not. At
+    1e28 per cubic metre and 1000 K, under one electron is in the sphere: the law is refused.
     """
     temperature = _JET_ELECTRON_TEMPERATURE / _k
     reach = debye_length(_JET_ELECTRONS, temperature)
@@ -323,7 +286,6 @@ def a_charge_is_shielded_within_a_seventh_of_a_millimetre_at_the_centre_of_jet()
         and not debye_shielding(shielded * 20, _e, far, _JET_ELECTRONS, temperature)
         and agrees(_calculus.slope(cloud, far, 2), cloud(far) / reach**2)
         and not agrees(_calculus.slope(bare, far, 2), bare(far) / reach**2)
-        and debye_number(dense, cold) < 1
         and not debye_shielding.applies(quantity("1 V"), _e, quantity("1 nm"), dense, cold)
     )
 
@@ -361,23 +323,33 @@ def waves_below_nine_megahertz_cannot_pass_a_layer_of_a_million_million_electron
 
 
 @theorem
+def hydrogen_is_a_third_ionized_at_20000_kelvin_and_not_at_all_at_300():
+    """Wikipedia (Saha ionization equation) gives 0.35 and 5e-115 for 2.69e25 atoms per cubic
+    metre. They come from the same equation, so this checks the algebra and the constants.
+
+    The Boltzmann factor is that of `statistical_mechanics`, with the 13.6 eV of hydrogen.
+    """
+    density, hot, cool = quantity("2.69e25 m^-3"), quantity("20000 K"), quantity("300 K")
+    factor = _statistical.boltzmann_ratio(ionization_energy, hot)
+    share = saha_share(density, hot)
+    return (
+        exact("0.345") < share < exact("0.355")
+        and exact("4.5e-115") < saha_share(density, cool) < exact("5.5e-115")
+        and agrees(factor, exp(-ionization_energy / (_k * hot)))
+        and saha_equation(share, density, hot)
+        and not saha_equation(share * 2, density, hot)
+        and not saha_equation.applies(exact("1/10"), quantity("1e28 m^-3"), quantity("1e4 K"))
+    )
+
+
+@theorem
 def the_sun_holds_one_atom_in_ten_thousand_ionized_at_its_surface():
     """At 5777 K and about 1e23 particles per cubic metre (Wikipedia, Sun), Saha gives 1.2e-4.
 
-    The density is to an order of magnitude and the share goes as its root, so the claim is to
-    a factor of 2. Most free electrons of the real surface come from metals. The Boltzmann
-    factor is that of `statistical_mechanics`, with the 13.6 eV of hydrogen.
+    The density is to an order of magnitude and the share goes as its root, so the claim is to a
+    factor of 2. Most free electrons of the real surface come from metals instead.
     """
-    temperature, density = quantity("5777 K"), quantity("1e23 m^-3")
-    share = saha_share(density, temperature)
-    factor = _statistical.boltzmann_ratio(ionization_energy, temperature)
-    return (
-        exact("6e-5") < share < exact("2.4e-4")
-        and agrees(factor, exp(-ionization_energy / (_k * temperature)))
-        and saha_equation(share, density, temperature)
-        and not saha_equation(share * 10, density, temperature)
-        and not saha_equation.applies(exact("1/10"), quantity("1e28 m^-3"), quantity("1e4 K"))
-    )
+    return exact("6e-5") < saha_share(quantity("1e23 m^-3"), quantity("5777 K")) < exact("2.4e-4")
 
 
 @theorem
@@ -391,7 +363,7 @@ def hydrogen_in_the_early_universe_is_half_ionized_at_3730_kelvin():
     return (
         quantity("3700 K") < mid < quantity("3770 K")
         and low < mid < high
-        and ((high - low) / mid < exact("0.003"))
+        and (high - low) / mid < exact("0.003")
     )
 
 
@@ -410,13 +382,6 @@ def saha_is_a_quarter_too_hot_for_when_the_universe_became_clear():
         and exact("0.2") < saha / cooler - 1 < exact("0.3")
         and not agrees(saha, cooler, within=quantity("100 K"))
     )
-
-
-@theorem
-def a_box_ten_wavelengths_wide_has_a_sixth_fewer_states_than_the_formula():
-    """The walls take half a wavelength off each side, so it is outside the range, and refused."""
-    small = (quantity("10 nm"), quantity("5777 K"))
-    return not states_of_a_box.applies(*small) and states_of_a_box.gap(*small) > exact("0.1")
 
 
 @theorem
@@ -440,63 +405,43 @@ def a_kink_in_galinstan_at_13_tesla_runs_at_145_metres_a_second():
 
     The paper gives 144.5 m/s, and a Lundquist number of 61.2 that fits 145.3 m/s. They saw
     signals at the time of flight over 10 cm but give no number, so this is not a measurement.
-    The two speeds disagree by 0.5%.
+    At 61, below 100, the waves died away and the field is not dragged: the law is refused.
     """
     field, density = quantity("13 T"), quantity("6370 kg m^-3")
     speed = alfven_speed(field, density)
     reynolds = magnetic_reynolds(quantity("3.35e6 ohm^-1 m^-1"), speed, quantity("10 cm"))
+    before, after = (quantity("1 T"), quantity("1 g/cm^3")), (quantity("2 T"), quantity("2 g/cm^3"))
     return (
         abs(speed - quantity("145 m/s")) < quantity("1 m/s")
         and abs(speed / quantity("144.5 m/s") - 1) < exact("0.01")
         and abs(reynolds - exact("61.2")) < exact("0.2")
         and agrees(speed**2, 2 * magnetic_pressure(field) / density)
-    )
-
-
-@theorem
-def a_field_is_dragged_by_matter_only_if_it_does_not_seep_away():
-    """Matter squeezed to twice the density doubles the field, but not at Lundquist number 61.
-
-    That is the galinstan, whose waves died away (arXiv 1106.4727, section 4).
-    """
-    before, after = (quantity("1 T"), quantity("1 g/cm^3")), (quantity("2 T"), quantity("2 g/cm^3"))
-    wrong = (quantity("1 T"), quantity("2 g/cm^3"))
-    return (
-        frozen_in_field(before, after, exact("1e8"))
-        and not frozen_in_field(before, wrong, exact("1e8"))
-        and not frozen_in_field.applies(before, after, exact("61"))
-    )
-
-
-@theorem
-def lawson_needs_3_times_10_to_the_21_at_the_tabulated_temperatures():
-    """NRL Plasma Formulary (in UWFDM-1268): 1.1e-16 and 4.2e-16 cm^3/s at 10 and 20 keV.
-
-    They give 3.08e21 and 3.23e21, each within 10% of the 3e21 keV s/m^3 that Wikipedia
-    (Lawson criterion) gives at 14 keV. The helium nucleus has 3.54 MeV, from the masses.
-    """
-    unit = quantity("1 keV s m^-3")
-    needs = [
-        ignition_product(quantity(t), quantity(r)) * quantity(t)
-        for t, r in (("10 keV", "1.1e-16 cm^3/s"), ("20 keV", "4.2e-16 cm^3/s"))
-    ]
-    return all(abs(x / (exact("3e21") * unit) - 1) < exact("0.1") for x in needs) and (
-        quantity("3.53 MeV") < alpha_energy() < quantity("3.55 MeV")
+        and frozen_in_field(before, after, exact("1e8"))
+        and not frozen_in_field(before, (before[0], after[1]), exact("1e8"))
+        and not frozen_in_field.applies(before, after, reynolds)
     )
 
 
 @theorem
 def jet_made_a_third_of_what_ignition_needs():
-    """The record JET discharge had 8.7e20 keV s/m^3 (the paper), and JT-60 1.53e21 (Wikipedia).
+    """NRL Plasma Formulary (in UWFDM-1268): 1.1e-16 and 4.2e-16 cm^3/s at 10 and 20 keV, which
+    give 3.08e21 and 3.23e21 keV s/m^3. Wikipedia (Lawson criterion) has 3e21 at 14 keV.
 
-    At 28 keV the table has 4.2e-22 (20 keV) to 8.7e-22 (50 keV) m^3/s. The larger is generous
-    to JET, and the need is still above 3e21.
+    The record JET discharge had 8.7e20 (the paper), and JT-60 1.53e21 (Wikipedia). At 28 keV the
+    table has 4.2e-22 to 8.7e-22 m^3/s; the larger is generous to JET, and the need is still above
+    3e21. The helium nucleus has 3.54 MeV, from the masses.
     """
-    reactivity, unit = quantity("8.7e-22 m^3/s"), quantity("1 keV s m^-3")
+    unit, reactivity = quantity("1 keV s m^-3"), quantity("8.7e-22 m^3/s")
     density, temperature, time = quantity("3.3e19 m^-3"), quantity("28 keV"), quantity("0.94 s")
+    needs = [
+        ignition_product(quantity(t), quantity(r)) * quantity(t)
+        for t, r in (("10 keV", "1.1e-16 cm^3/s"), ("20 keV", "4.2e-16 cm^3/s"))
+    ]
     needed = ignition_product(temperature, reactivity) * temperature
     return (
-        exact("3e21") * unit < needed
+        all(abs(x / (exact("3e21") * unit) - 1) < exact("0.1") for x in needs)
+        and quantity("3.53 MeV") < alpha_energy() < quantity("3.55 MeV")
+        and exact("3e21") * unit < needed
         and needed / 2 > _JET_TRIPLE_PRODUCT
         and quantity("1.53e21 keV s m^-3") < needed
         and lawson_criterion(False, density, temperature, time, reactivity)
