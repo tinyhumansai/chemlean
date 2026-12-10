@@ -129,7 +129,7 @@ def _plenty(substrate, enzyme, binds, unbinds, turns_over):
         _enzyme("0.1 mmol/L", "1 umol/L", "1000000", "1000", "100"),
         _enzyme("10 mmol/L", "10 umol/L", "100000", "50", "10"),
     ],
-    within=exact("0.01"),
+    within=exact("0.005"),
     when=_plenty,
 )
 def turnover_rate(substrate, enzyme, binds, unbinds, turns_over):
@@ -193,7 +193,7 @@ def shares_covered(sticking, leaving, pressures):
             [quantity("1 bar"), quantity("1.5 bar")],
         ),
     ],
-    within=exact("0.05"),
+    within=exact("0.03"),
 )
 def share_covered(sticking, leaving, pressures):
     """The share of sites that the first gas holds, from the formula of Langmuir."""
@@ -410,7 +410,7 @@ def one_gas_on_a_surface_follows_langmuir():
     """Half of the sites are held when K p is 1, and nine tenths when it is 9."""
     a, d = quantity("2 bar^-1 s^-1"), quantity("4 s^-1")
     return (
-        langmuir_isotherm(exact("1/2"), a, d, quantity("1 bar") * 2)
+        langmuir_isotherm(exact("1/2"), a, d, quantity("2 bar"))
         and langmuir_isotherm(exact("9/10"), a, d, quantity("18 bar"))
         and not langmuir_isotherm(exact("1/3"), a, d, quantity("2 bar"))
     )
