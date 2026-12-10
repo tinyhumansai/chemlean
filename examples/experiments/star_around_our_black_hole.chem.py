@@ -1,0 +1,147 @@
+"""A star that circles the black hole in the middle of our galaxy (2002 to 2020).
+
+In the middle of the Milky Way something gives off radio waves and hardly any light. A star called
+S2 goes around it once in 16 years. Two groups followed it for decades, led by Reinhard Genzel and
+Andrea Ghez, who shared the Nobel Prize in 2020.
+
+The size of the orbit and its period give the mass in the middle, as they do for the Sun. In May
+2018 the star came closest, at almost 3% of the speed of light. That was a test of Einstein: its
+light had to come out redder than its speed explains, and its orbit had to turn a little.
+
+The numbers are the fit of the GRAVITY Collaboration, A&A 636, L5 (2020), table E.1. The mass below
+is worked out from the size and the period in that fit, so it has to agree with the mass given
+there, and only shows that Kepler's law was at work. The two tests are different: there they let
+the strength of each effect vary, and asked the star how strong it is.
+"""
+
+from chemlean import *
+
+constants = use("constants")
+curved = use("curved_spacetime")
+expansion = use("expansion")
+orbits = use("orbits")
+relativity = use("relativity")
+simulation = use("simulation")
+c = constants.speed_of_light
+middle = simulation.middle
+degree = pi / 180
+
+fit = "GRAVITY Collaboration, A&A 636, L5 (2020), table E.1"
+away = measured("8246.7(93)", fit) * expansion.parsec
+half_length = measured("0.125058(44)", fit) * curved.arcsecond * away
+eccentricity = measured("0.884649(79)", fit)
+period = measured("16.0455(13) yr", fit)
+closest_in = exact("2018.379")
+tilt, node, pericentre = (exact(x) * degree for x in ("134.567", "228.171", "66.263"))
+
+# Kepler's third law, the other way round. The star weighs too little to matter.
+pull = (2 * pi / period) ** 2 * half_length**3
+suns = pull / orbits.sun.pull
+
+closest = half_length * (1 - eccentricity)
+fastest = sqrt(pull / half_length * (1 + eccentricity) / (1 - eccentricity))
+
+# The path in curved spacetime with the same closest and furthest points, and how far it turns. The
+# mass and the size have the same error, which cancels, so both go in without it.
+path = thing("orbit of S2", half_length=middle(half_length), eccentricity=middle(eccentricity))
+turn = curved.turn_from_geodesic(middle(pull), path) / degree * 60
+
+# Clocks run slow deep in the gravity of the hole, and slow if they move fast. Light is a clock.
+deep = 1 - middle(curved.clock_rate(pull, closest))
+moving = 1 - middle(sqrt(1 - (fastest / c) ** 2))
+redder = (deep + moving) * c
+
+
+def plain(x):
+    """The middle of a number, as an estimate without a bound."""
+    found = middle(x)
+    return found.value if isinstance(found, Quantity) else found
+
+
+def place(year):
+    """Where the star is in the sky, to the north and east of the hole, in arcseconds."""
+    share = (year - closest_in) / exact("16.0455") % 1
+    e = middle(eccentricity)
+    around = middle(2 * pi * share)
+    angle = around + e * middle(sin(around))
+    for _ in range(12):  # Kepler's equation, with Newton's way to find a root.
+        off = angle - e * middle(sin(angle)) - around
+        angle = middle(angle - off / (1 - e * middle(cos(angle))))
+    long = exact("0.125058")
+    along = long * (cos(angle) - e)
+    aside = long * sqrt(1 - e**2) * sin(angle)
+    x = along * cos(pericentre) - aside * sin(pericentre)
+    y = (along * sin(pericentre) + aside * cos(pericentre)) * cos(tilt)
+    return middle(x * cos(node) - y * sin(node)), middle(x * sin(node) + y * cos(node))
+
+
+def drawing(width=47, height=17):
+    """The sky around the hole, north up and east left. Digits are the years from 2009 to 2018."""
+    marks = [(place(exact(2003) + exact(n) / 6), ".") for n in range(96)]
+    marks += [(place(exact(year)), str(year % 10)) for year in range(2009, 2019)]
+    marks.append(((exact(0), exact(0)), "#"))
+    rows = [[" "] * width for _ in range(height)]
+    for (north, east), mark in marks:
+        row = round(plain((exact("0.2") - north) / exact("0.015")))
+        column = round(plain((exact("0.11") - east) / exact("0.0045")))
+        rows[row][column] = mark
+    return ["".join(row).rstrip() for row in rows]
+
+
+@theorem
+def something_dark_weighs_4_million_suns():
+    """As many suns would shine there, and nearly nothing does. The fit gives 4.261(12) million."""
+    return agrees(suns, measured("4.261(12)e6", fit), within=100_000)
+
+
+@theorem
+def it_fits_between_the_planets():
+    """The star passes at 119 times the distance of the Earth from the Sun, and hits nothing.
+
+    That is still 1400 times the radius of a black hole with this mass.
+    """
+    radii = closest / curved.schwarzschild_radius(pull)
+    return 118 < closest / quantity("1 au") < 121 and 1350 < radii < 1450
+
+
+@theorem
+def its_light_is_redder_than_its_speed_explains():
+    """By 200 km/s. The strength that the star itself asked for is 0.90, where Einstein says 1.
+
+    Its errors are 0.09 by chance and 0.15 by method, and are combined here (GRAVITY Collaboration,
+    A&A 615, L15, 2018). Newton says 0, which is five errors away.
+    """
+    strength = measured("0.90(17)", "GRAVITY Collaboration, A&A 615, L15 (2018)")
+    return (
+        quantity("195 km/s") < redder < quantity("210 km/s")
+        and agrees(strength, exact(1), within=1)
+        and strength > 0
+    )
+
+
+@theorem
+def its_orbit_turns_by_a_fifth_of_a_degree_each_time():
+    """The strength that they found is 1.10(21), where Einstein says 1 and Newton says 0."""
+    strength = measured("1.10(21)", fit)
+    weak = curved.turn_per_orbit(middle(pull), path) / degree * 60
+    return (
+        12 < turn < exact("12.3")
+        and abs(middle(turn) / middle(weak) - 1) < exact("0.002")
+        and agrees(strength, exact(1), within=1)
+        and strength > 0
+    )
+
+
+# Prints:
+#     OUT
+@main
+def follow_the_star():
+    print(f"mass in the middle: {float(middle(suns / 1_000_000).value):.2f} million suns")
+    print(f"closest: {float(middle(closest / quantity('1 au')).value):.0f} au,", end=" ")
+    print(f"at {float(middle(fastest / quantity('1 km/s')).value):.0f} km/s")
+    print(f"redder by {float(middle(redder / quantity('1 km/s')).value):.0f} km/s", end=", ")
+    print(f"of which {float(middle(deep * c / quantity('1 km/s')).value):.0f} from gravity")
+    print(f"the orbit turns by {float(middle(turn).value):.1f} arcminutes each time")
+    print()
+    print("the sky, 0.2 arcseconds across: # is the hole, digits are 2009 to 2018")
+    print("\n".join(drawing()))
