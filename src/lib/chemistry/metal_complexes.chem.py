@@ -117,11 +117,14 @@ def _add_up_the_charges(geometry, ligand_charge, distance, r2, r4):
         for b in _NAMES[i + 1 :]:
             if any(_push(geometry, order, a, b) != 0 for order in radial):
                 raise ChemError(f"{a} and {b} mix in this arrangement")
-    tiny = exact("1e-9")
+    # Equal orbitals differ only by the rounding of the bounds, which reaches 1e-9 of the sum when
+    # the terms are large (r4 near distance^4). So the sizes are compared with a millionth of the
+    # push of the bare charges, which the other terms cannot cancel, and not of t or e.
+    tiny, whole = exact("1e-6"), abs(scale) * len(_DIRECTIONS[geometry])
     t, e = energy["xy"], energy["z2"]
     if (
-        any(abs(energy[n] - t) > abs(t) * tiny for n in ("yz", "zx"))
-        or abs(energy["x2-y2"] - e) > abs(e) * tiny
+        any(abs(energy[n] - t) > whole * tiny for n in ("yz", "zx"))
+        or abs(energy["x2-y2"] - e) > whole * tiny
     ):
         raise ChemError("the five orbitals do not split into a set of three and a set of two")
     return e - t
