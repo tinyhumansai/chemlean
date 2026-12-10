@@ -263,8 +263,8 @@ def longest_tick(here):
     Kutta).
     """
     fastest = here.flow.fastest
-    if here.slide > fastest:
-        fastest = here.slide
+    if abs(here.slide) > fastest:
+        fastest = abs(here.slide)
     by_friction = exact("2.7") * here.density * here.size**2 / (8 * here.viscosity)
     if fastest == 0 * fastest:
         return by_friction
@@ -432,66 +432,83 @@ def whirls_die_away_as_taylor_and_green_said():
     )
 
 
-def _gaps_in_a_box(count):
-    """How far a box of fluid under a sliding lid is from the numbers of Ghia, Ghia, and Shin.
-
-    They are speeds along the line up through the middle, as a share of that of the lid, for a
-    Reynolds number of 100 (J. Comput. Phys. 48, 387, 1982, table I). They used 129 cells each way.
-    """
-    known = {
-        "0.9531": "0.68717",
-        "0.8516": "0.23151",
-        "0.7344": "0.00332",
-        "0.6172": "-0.13641",
-        "0.5000": "-0.20581",
-        "0.4531": "-0.21090",
-        "0.2813": "-0.15662",
-        "0.1719": "-0.10150",
-        "0.1016": "-0.06434",
-        "0.0547": "-0.03717",
-    }
-    thick = (quantity("100 kg/m^3"), quantity("1 Pa s"))
+@_cache
+def _box(count):
+    """A box of fluid under a sliding lid, after the lid has moved by 12 times its own length."""
+    thick = (quantity("100 kg/m^3"), quantity("1 Pa s"))  # A Reynolds number of 100.
     box = fluid((count, count), _METRE / count, *thick, walls=(True, True), slide=_SPEED)
-    last = world(quantity("50 ms")).add("box", box).let(flows).after(quantity("12 s")).box
-    gaps = [
-        abs(speed_at(last, (_METRE / 2, exact(height) * _METRE))[0] / _SPEED - exact(speed))
-        for height, speed in known.items()
+    return world(quantity("50 ms")).add("box", box).let(flows).after(quantity("12 s"))
+
+
+# The speed along the line up through the middle, as a share of that of the lid, for a Reynolds
+# number of 100: Ghia, Ghia, and Shin, J. Comput. Phys. 48, 387 (1982), table I, every height but
+# those next to another one. They used 129 cells each way.
+_ghia = {
+    "0.9531": "0.68717",
+    "0.8516": "0.23151",
+    "0.7344": "0.00332",
+    "0.6172": "-0.13641",
+    "0.5000": "-0.20581",
+    "0.4531": "-0.21090",
+    "0.2813": "-0.15662",
+    "0.1719": "-0.10150",
+    "0.1016": "-0.06434",
+    "0.0547": "-0.03717",
+}
+
+
+def _gaps(count):
+    """How far the speeds in the box are from those numbers."""
+    box = _box(count).box
+    return [
+        abs(speed_at(box, (_METRE / 2, exact(height) * _METRE))[0] / _SPEED - exact(speed))
+        for height, speed in _ghia.items()
     ]
-    return max(gaps), sum(gaps) / len(gaps), last
-
-
-_worst_coarse, _mean_coarse, _ = _gaps_in_a_box(8)
-_worst, _mean, _box = _gaps_in_a_box(12)
 
 
 @theorem
 def a_lid_drags_the_fluid_around_as_others_found():
-    """No formula is known here. Cells of a twelfth are off by at most 4% of the lid's speed."""
-    return _worst < exact("0.04") and _worst < _worst_coarse
+    """No formula is known here. With 12 cells each way, no speed is off by 4% of the lid's."""
+    return all(gap < exact("0.04") for gap in _gaps(12))
 
 
 @theorem
 def finer_cells_come_closer_to_what_others_found():
-    """The error goes as the square of the size, so from 8 cells to 12 it should halve."""
-    return exact("1.7") < _mean_coarse / _mean < exact("2.8")
+    """The error goes as the square of the size, so from 8 cells to 12 it should about halve."""
+    return exact("1.7") < sum(_gaps(8)) / sum(_gaps(12)) < exact("2.8")
 
 
 @theorem
 def nothing_piles_up_after_many_ticks():
-    flow = _box.flow
-    return all(
-        abs(exact(str(a))) < exact("1e-18") for row in _piles(flow.along, flow.up) for a in row
-    )
+    flow = _box(12).box.flow
+    return _largest(_piles(flow.along, flow.up)) < _Decimal("1e-18")
 
 
 @theorem
 def fluid_sticks_to_the_walls():
-    at_floor = speed_at(_box, (_METRE / 3, 0 * _METRE))
-    at_lid = speed_at(_box, (_METRE / 3, _METRE))
+    box = _box(12).box
+    at_floor = speed_at(box, (_METRE / 3, 0 * _METRE))
+    at_lid = speed_at(box, (_METRE / 3, _METRE))
     return (
         abs(at_floor[0]) < _SPEED / 10**20
         and abs(at_lid[0] - _SPEED) < _SPEED / 10**20
         and at_floor[1] == at_lid[1] == 0 * _SPEED
+    )
+
+
+@theorem
+def a_fluid_without_walls_goes_on_for_ever():
+    """So a place to the left of the sheet is one further right, and the speeds between the edges
+    of cells are close to those of the swirl that it was made from.
+    """
+    sea, side = _whirls(16).sea, 2 * pi * _METRE
+    x, y = quantity("1 m"), quantity("2.5 m")
+    u, v = speed_at(sea, (x, y))
+    beyond = speed_at(sea, (x - side, y + 2 * side))
+    return (
+        abs(u - cos(1) * sin(exact("2.5")) * _SPEED) < _SPEED / 30
+        and abs(v + sin(1) * cos(exact("2.5")) * _SPEED) < _SPEED / 30
+        and all(abs(a - b) < _SPEED / 10**15 for a, b in zip((u, v), beyond, strict=True))
     )
 
 
@@ -516,3 +533,28 @@ def a_tick_that_is_too_long_is_refused():
         except ChemError:
             refused += 1
     return refused == 2 and longest_tick(thick) > quantity("10 us")
+
+
+@theorem
+def what_cannot_be_a_fluid_is_refused():
+    """A swirl through a wall or one that does not fit around, a loose lid, and a place outside."""
+    closed = {"walls": (True, True)}
+    size, flat = _METRE / 4, _SPEED * _METRE
+
+    def made(**options):
+        return fluid((4, 4), size, *_thick, **options)
+
+    refused = 0
+    for attempt in (
+        lambda: made(swirl=lambda x, y: x / _METRE * flat, **closed),
+        lambda: made(swirl=lambda x, y: x * y / _METRE**2 * flat),
+        lambda: made(slide=_SPEED),
+        lambda: fluid((0, 4), size, *_thick),
+        lambda: fluid((4, 4), 0 * size, *_thick),
+        lambda: speed_at(made(**closed), (2 * _METRE, _METRE / 2)),
+    ):
+        try:
+            attempt()
+        except ChemError:
+            refused += 1
+    return refused == 6
