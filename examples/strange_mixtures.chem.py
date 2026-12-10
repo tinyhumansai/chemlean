@@ -9,7 +9,7 @@ The answer is where the atoms would like to end up, and not what you would see:
 - It says nothing about speed. Hydrogen and oxygen wait for years until there is a spark.
 - It leaves out entropy, and takes everything as a gas. Both matter when little heat is at stake.
 - It only finds molecules that are on the shelf, and cannot warn you of one that is not.
-- Bond energies are averages, so it can be wrong, even about the direction. Two of the theorems
+- Bond energies are averages, so it can be wrong, even about the direction. Three of the theorems
   below show that, against measured heats.
 
 If a molecule on the shelf has a bond whose energy is not listed, `mix` names it rather than guess.
@@ -114,7 +114,9 @@ formation = {
     hydrazine: exact("95.35") * _kj,
     hydrogen_fluoride: exact("-273.30") * _kj,
     hydrogen_chloride: exact("-92.31") * _kj,
+    carbon_monoxide: exact("-110.53") * _kj,
     carbon_dioxide: exact("-393.51") * _kj,
+    chloromethane: exact("-81.9") * _kj,
     methane: exact("-74.87") * _kj,
     acetylene: exact("226.73") * _kj,
     benzene: exact("82.9") * _kj,
@@ -143,13 +145,14 @@ def atoms_are_never_lost():
 
 
 @theorem
-def strange_fuels_are_predicted_within_5_percent():
+def strange_mixtures_are_predicted_within_5_percent():
     """The products, and the heat against what was measured."""
     expected = [
         (fuel_and_fluorine, nitrogen + 4 * hydrogen_fluoride),
         (fuel_and_ozone, 3 * nitrogen + 6 * water),
         (fuel_and_both, nitrogen + oxygen + water + 2 * hydrogen_fluoride),
         (cleaners, nitrogen + 6 * hydrogen_chloride + 6 * ammonia),
+        (methane + chlorine, chloromethane + hydrogen_chloride),
     ]
     return all(
         mix(start).end == end
@@ -204,9 +207,10 @@ def it_names_what_it_cannot_weigh():
 
 
 @theorem
-def chlorine_on_methane_is_left_open():
-    """In light they make chloromethane. Its C-Cl bond is not listed, and it says so."""
-    return chloromethane in mix(methane + chlorine).unknown
+def wrong_about_carbon_monoxide_in_steam():
+    """It says that nothing happens. Measured, carbon dioxide and hydrogen are lower."""
+    start, better = carbon_monoxide + water, carbon_dioxide + hydrogen
+    return mix(start).end == start and measured_heat(start, better) < -40 * _kj
 
 
 @theorem
@@ -278,6 +282,7 @@ def try_strange_mixtures():
     show(burning_cube)
     show(two_gases)  # wrong: see the theorem above
     show(1 * cubane)  # wrong too
+    show(carbon_monoxide + water)  # and wrong again
     show(2 * water + 2 * chlorine)
     show(methane + chlorine)
     show(helium + water)

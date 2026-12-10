@@ -336,9 +336,9 @@ def _share_listed(species):
 
 @theorem
 def listed_bonds_add_up_to_measured_molecules():
-    """28 molecules: 17 within 5%, and the furthest off is oxygen difluoride, by 17%."""
+    """Of 28 molecules, 20 are within 5%, and the furthest off is oxygen difluoride, by 17%."""
     off = [abs(_share_listed(species) - 1) for species in _MEASURED]
-    return sum(x < exact("0.05") for x in off) == 17 and max(off) < exact("0.17")
+    return sum(x < exact("0.05") for x in off) == 20 and max(off) < exact("0.17")
 
 
 @theorem
