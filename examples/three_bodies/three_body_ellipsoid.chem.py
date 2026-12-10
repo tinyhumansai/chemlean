@@ -546,8 +546,9 @@ class _Run:
     def _expand(self, h):
         """Taylor polynomials of the three arrows, their pulls, and the two velocities.
 
-        This has the rules of the motion, but no bounds. It stops when the coefficients are down to
-        the rounding.
+        This has the rules of the motion, but no bounds. It stops when the places get down to the
+        rounding. The velocities may never: for close bodies, the rounding of a pull is many units
+        of a velocity. It is small only times h.
         """
         bits, (step, down), (m0, m1, m2) = self.bits, h, self.masses
         speeds = [[[x] for x in speed] for speed in self.speeds]
@@ -578,7 +579,7 @@ class _Run:
                     speed[d].append(v)
                     pair.arrow[d].append(x)
                     found.append(x)
-                    loud |= abs(v) | abs(x)
+                    loud |= abs(x)
                 pairs[2].arrow[d].append(found[1] - found[0])
             quiet = 0 if loud >= 4 else quiet + 1
             if self.orders is None:
@@ -801,8 +802,8 @@ class _Run:
         **Why it holds.** Call the matrix M, the ellipsoid P, the old error e, and the new one
         M e + z. For any row of numbers c, (c.M e)^2 <= c.(M P M^T) c, because c.M is a row of
         numbers too. For any t > 0 and numbers a, b, (a + b)^2 <= (1 + t) a^2 + (1 + 1/t) b^2, as
-        the difference is (t a - b)^2 / t. So the new ellipsoid (1 + t) M P M^T + (1 + 1/t) Z holds it,
-        if Z holds z. Here t = 2^-13, and `_widen` adds the second part.
+        the difference is (t a - b)^2 / t. So the new ellipsoid (1 + t) M P M^T + (1 + 1/t) Z
+        holds it, if Z holds z. Here t = 2^-13, and `_widen` adds the second part.
 
         P is cut to a few more bits than M has. Each cut, here and at the end, takes less than one
         unit from each part, which n units on the diagonal cover, as in `_rescale`.
