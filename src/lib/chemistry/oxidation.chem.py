@@ -159,13 +159,13 @@ def electrons_transferred(reaction):
     """The electrons that the changes in oxidation number need, per firing of the reaction.
 
     For a half-reaction, it is what it takes up or gives off. An element that disproportionates
-    is counted atom by atom.
+    is counted atom by atom, since its numbers rise and fall together.
     """
     before, after = _by_element(reaction.reactants), _by_element(reaction.products)
     split, lost, gained = disproportionated(reaction), 0, 0
     for e, change in number_changes(reaction).items():
-        start = before[e][0] if e in before else 0
         if e in split:
+            start = before[e][0]
             lost += sum(n - start for n in after[e] if n > start)
             gained += sum(start - n for n in after[e] if n < start)
         else:
@@ -184,7 +184,7 @@ def _numbered(reaction):
 
 @law(when=_numbered)
 def electrons_lost_equal_electrons_gained(reaction):
-    """In a balanced reaction, the oxidation numbers that rise do so by as much as the others fall."""
+    """In a balanced reaction, the oxidation numbers that rise do so as much as the rest fall."""
     changes = list(number_changes(reaction).values())
     return sum(c for c in changes if c > 0) == -sum(c for c in changes if c < 0)
 
@@ -228,11 +228,9 @@ def half_reactions_add_up(giving, taking, whole):
 
 
 _H = ion(H, 1)
-_sulfite = ion(S(double - O, O(charge=-1), O(charge=-1)))
 _sulfate = ion(S(double - O, double - O, O(charge=-1), O(charge=-1)))
 _nitrate = ion(N(double - O, O(charge=-1), O(charge=-1), charge=1))
 _ammonium = ion(N(H * 4, charge=1))
-_phosphate = ion(P(double - O, O(charge=-1), O - H, O - H))
 _permanganate = ion(Mn(double - O, double - O, double - O, O(charge=-1)))
 _mercurous = ion(Hg(charge=1) - Hg(charge=1))
 _alane = molecule(Al(H, H, H))
@@ -340,7 +338,7 @@ def latimer_voltage(steps):
 
 
 def _chain(steps, whole):
-    """The steps' half-reactions, added up, make the whole half-reaction, or a whole number of it."""
+    """The steps' half-reactions, added up, make the whole half-reaction, or several of it."""
     total = half_reaction(steps[0])
     for step in steps[1:]:
         total = add_reactions(total, half_reaction(step))
@@ -382,11 +380,9 @@ def disproportionates(species, producing, reducing):
 # after them. Manganese +7 follows from the five electrons of its half-reaction in appendix L.
 _BOOK = [
     (hydrogen_sulfide, S, -2),
-    (_sulfite, S, 4),
     (_sulfate, S, 6),
     (_nitrate, N, 5),
     (_ammonium, N, -3),
-    (_phosphate, P, 5),
     (_alane, Al, 3),
     (_alane, H, -1),
     (hydrogen_peroxide, O, -1),

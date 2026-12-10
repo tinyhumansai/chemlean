@@ -164,7 +164,7 @@ _LEVELS = {  # (orbitals below, their energy / gap, orbitals above, their energy
 def d_count(atom, charge):
     """The d electrons of a first-row metal ion: the s electrons leave first."""
     filled = _shells.configuration(atom)
-    return filled[3, 2] + filled.get((4, 0), 0) - charge
+    return filled.get((3, 2), 0) + filled.get((4, 0), 0) - charge
 
 
 def _unpaired(orbitals, electrons):
@@ -248,7 +248,7 @@ _GIVES = {"CO": 2, "C5H5": 5, "CN": 1, "H2O": 2}
 def count_electrons(metal, ligands, charge=0, metal_bonds=0):
     """The electrons around a first-row metal: its own, the ligands', and one per metal bond."""
     own = _shells.configuration(metal)
-    return own[3, 2] + own.get((4, 0), 0) + sum(map(_GIVES.get, ligands)) - charge + metal_bonds
+    return own.get((3, 2), 0) + own.get((4, 0), 0) + sum(map(_GIVES.get, ligands)) - charge + metal_bonds
 
 
 def _only_pi_acids(metal, ligands, charge, metal_bonds):
