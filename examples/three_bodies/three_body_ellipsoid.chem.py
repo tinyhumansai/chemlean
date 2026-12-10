@@ -300,6 +300,35 @@ class _Pair:
         self.square, self.cube = [], []  # close to |a|^2 and 1 / |a|^3
 
 
+    def next_pull(self, k, lift):
+        """Coefficient k of the pull a / |a|^3 in each direction, times 2^lift.
+
+        It needs coefficients up to k of the arrow, and puts those of `square` and `cube` in place.
+        Each is the true sum over products of coefficients, rounded down once.
+        """
+        bits, half, square, cube = self.bits, (k + 1) // 2, self.square, self.cube
+        total = 0
+        for x in self.arrow:
+            total += 2 * sum(map(_times, x[:half], x[k : k - half : -1]))
+            if not k & 1:
+                total += x[half] * x[half]
+        square.append(total >> bits)
+        if k == 0:
+            first = square[0]
+            cube.append(_root((1 << 5 * bits) // (first * first * first)))
+        else:
+            weighted = map(_times, range(3 * k, 0, -1), cube)  # as in `_inverse_power`
+            total = -sum(map(_times, square[k:0:-1], weighted))
+            cube.append(total // (2 * k * square[0]))
+        back = cube[::-1]
+        return [(sum(map(_times, x, back)) >> bits) << lift for x in self.arrow]
+
+
+def _three(two):
+    """The arrows of all three pairs, from those of the first body to each of the others."""
+    return [*two, [b - a for a, b in zip(*two, strict=True)]]
+
+
 class _Run:
     """Three bodies, followed by steps, with an ellipsoid that holds how far the true ones can be.
 
@@ -324,7 +353,7 @@ class _Run:
         self.thin, self.guard = thin or max(64, 2 * bits // 5), bits // 4
         if like is None:
             pairs = ((bodies[i].place, bodies[j].place) for i, j in _PAIRS)
-            spread = (abs(b - a) for one, two in pairs for a, b in zip(one, two, strict=True))
+            spread = (abs(b - a) for x, y in pairs for a, b in zip(x, y, strict=True))
             self.length = max(spread, key=lambda x: x.value)
             if not self.length.value > 0:
                 raise ChemError("all the bodies are in one place")
@@ -334,25 +363,21 @@ class _Run:
             self.length, self.time = like.length, like.time
         self.bodies, self.directions = bodies, len(bodies[0].place)
         self.pulls = [(strength * b.mass * self.time**2 / self.length**3).value for b in bodies]
-        self.places, self.speeds = (
-            [
-                [
-                    _cut(x.numerator << bits, 0) // x.denominator
-                    for x in (
-                        ((b - a) / size).value
-                        for a, b in zip(getattr(bodies[0], name), getattr(one, name), strict=True)
-                    )
-                ]
-                for one in bodies[1:]
-            ]
-            for name, size in (("place", self.length), ("velocity", self.length / self.time))
-        )
+        first, others = bodies[0], bodies[1:]
+        self.places = [self._whole(first.place, b.place, self.length) for b in others]
+        pace = self.length / self.time
+        self.speeds = [self._whole(first.velocity, b.velocity, pace) for b in others]
         self._weigh()
         self.steps, self.passed, self.next, self.h = 0, exact(0), None, (1, 0)
         self.fine = 2 * bits + _ROOM
         self.errors = [[0] * (4 * self.directions) for _ in range(4 * self.directions)]
         # Rounding the start down is off by less than one unit in each direction.
         self._widen(self.unit.scaled(-bits), self.unit.scaled(-bits))
+
+    def _whole(self, start, end, size):
+        """The arrow from one to the other in whole numbers of 2^-bits sizes, rounded down."""
+        parts = [((b - a) / size).value for a, b in zip(start, end, strict=True)]
+        return [(x.numerator << self.bits) // x.denominator for x in parts]
 
     def _weigh(self):
         """Work out, once, what depends on the masses alone."""
@@ -526,32 +551,27 @@ class _Run:
         """
         bits, (step, down), (m0, m1, m2) = self.bits, h, self.masses
         speeds = [[[x] for x in speed] for speed in self.speeds]
-        arrows = _three(
-            [
-                [(x, v * step >> down) for x, v in zip(arrow, speed, strict=True)]
-                for arrow, speed in zip(self.places, self.speeds, strict=True)
-            ],
-            lambda a, b: [b[0] - a[0], b[1] - a[1]],
-        )
+        moves = [[v * step >> down for v in speed] for speed in self.speeds]
         pairs = []
-        for arrow in arrows:
-            own = _root(sum(x[0] * x[0] for x in arrow)).bit_length()
+        for arrow, move in zip(_three(self.places), _three(moves), strict=True):
+            own = _root(sum(x * x for x in arrow)).bit_length()
             if own < 16:
                 raise _Lost("two bodies are too close to tell apart")
-            pairs.append(_Pair([list(x) for x in arrow], own, bits - own))
+            pairs.append(_Pair([list(x) for x in zip(arrow, move, strict=True)], own, bits - own))
         # A pull grows by 2^(2 closer), and its unit by 2^closer. All three are put on one scale.
         base = 3 * min(pair.closer for pair in pairs)
         top, bottom = step << max(base - down, 0), self.common << max(down - base, 0)
         most, quiet = self.orders or 2 * bits // 3 + 12, 0
         for k in range(most):
-            pulls = [_next_pull(pair, k, 3 * pair.closer - base) for pair in pairs]
+            pulls = [pair.next_pull(k, 3 * pair.closer - base) for pair in pairs]
             loud = 0
-            for d, (one, two, both) in enumerate(zip(*pulls, strict=True)):
-                changes = (m2 * (both - two) - (m0 + m1) * one, -(m0 + m2) * two - m1 * (both + one))
+            for d, (one, two, last) in enumerate(zip(*pulls, strict=True)):
+                # The first body is pulled by both others, and an arrow from it feels that too.
+                changes = (m2 * (last - two) - (m0 + m1) * one, -(m0 + m2) * two - m1 * (last + one))
                 found = []
                 for change, speed, pair in zip(changes, speeds, pairs[:2], strict=True):
                     v = change * top // (bottom * (k + 1))
-                    x = v * step // (k + 2 << down)
+                    x = v * step // ((k + 2) << down)
                     speed[d].append(v)
                     pair.arrow[d].append(x)
                     found.append(x)
@@ -614,18 +634,153 @@ class _Run:
                 left += gap * gap
             gap = left.root() + pair.longest * pair.cube_gap
             pull_gap += squared * force * gap.scaled(2 * pair.closer)
-            near = squared * both * _NEARER * _NEARER * _NEARER
-            stiffs.append(near * inverse.root_of_power(3).scaled(3 * pair.closer + 1))
-            bend += (
-                (near * _NEARER * force * light * 3) * (inverse * inverse).scaled(4 * pair.closer)
-                if False
-                else squared
-                * (force * light * 3)
-                * (_NEARER * _NEARER * _NEARER * _NEARER)
-                * (inverse * inverse).scaled(4 * pair.closer)
-            )
+            nearer = _NEARER * _NEARER * _NEARER
+            cubed = inverse.root_of_power(3) * nearer  # 1 / r^3, and then 1 / r^4
+            stiffs.append(squared * both * cubed.scaled(3 * pair.closer + 1))
+            fourth = inverse * inverse * nearer * _NEARER
+            bend += squared * force * light * 3 * fourth.scaled(4 * pair.closer)
         one, two, three = stiffs
         stiff = max(one + two, one + three, two + three)
         if not stiff < _Most(12):
             raise _Long
         return stiff, bend, pull_gap
+
+    def _linear(self, pairs, h):
+        """How an error moves over the step, as a matrix, and how far off the matrix can be.
+
+        A small error e obeys (places)'' = h^2 A (places), with A the change of the pulls along the
+        polynomials of the motion. Here A is worked out from T = 3 a a^T / |a|^5 - 1 / |a|^3 of each
+        pair, in `thin` bits and fewer orders, and then `_solve` finds how e moves.
+
+        `gap` bounds the size of h^2 A less what is used for it, as the sum of these:
+
+        1. Each a, S, and W is cut to `thin` bits and `count` orders. What is lost is a unit an
+           order, and the sum of the later coefficients. The errors of S and W from before add up.
+        2. |a|^-5 comes from the cut S by `_inverse_power`. Its error has the bound of `_power_gap`,
+           and (5/2) / least^(7/2) times the error of S.
+        3. Let x, y be close to X, Y. Then x y - X Y is at most |x - X| |y| + |X| |y - Y|. This is
+           used for a |a|^-5, and then for a a^T |a|^-5. Both also lose a unit an order, and the
+           products left out. A matrix is at most the root of the sum of its squares.
+        4. T goes into A times a 2 by 2 matrix c, from `tugs` and h^2. So an error t of T counts as
+           |c| t. Each part of c is off by less than a unit, which counts as 2 units times the size
+           of T, and that is 2 / |a|^3.
+        5. The matrix is cut once more, which costs a unit an order for each of its n by n parts.
+        """
+        thin, step, down = self.thin, *h
+        directions = range(self.directions)
+        n = 2 * self.directions
+        # Enough orders for 5/8 of the bits. `_solve` adds what is left out to the bound.
+        count = min(len(pairs[0].square), thin * 160 // 666 + 4)
+        unit = _Most(1, -thin)
+        floors = unit * count
+        matrix = [[[0] * count for _ in range(n)] for _ in range(n)]
+        gap = floors * n
+        for pair, tug in zip(pairs, self.tugs, strict=True):
+
+            def cut(series, bits=pair.bits):
+                short = [_cut(x, bits - thin) for x in series[:count]]
+                return short, _Most(sum(map(abs, series[count:])), -bits) + floors
+
+            arrow, arrow_gap = [], _NONE
+            for x in pair.arrow:
+                short, lost = cut(x)
+                arrow.append(short)
+                arrow_gap += lost * lost
+            arrow_gap = arrow_gap.root()
+            (square, square_gap), (cube, cube_gap) = cut(pair.square), cut(pair.cube)
+            square_gap += pair.square_gap
+            cube_gap += pair.cube_gap
+            least = pair.least - square_gap.units(_ROOM)
+            if least <= 0:
+                raise _Lost("two bodies are too close for the linear part")
+            inverse, longest = _ratio(1 << _ROOM, least), pair.longest
+            most = (longest * longest + square_gap).units(_ROOM)
+            fifth = _inverse_power(square, 5, thin)
+            fifth_gap = _power_gap(square, fifth, 5, thin, least, most)
+            fifth_gap += inverse.root_of_power(7) * square_gap * _Most(5, -1)
+            fifth_most = inverse.root_of_power(5)
+
+            over, lost = [], _NONE  # a / |a|^5
+            back = fifth[::-1]
+            for x in arrow:
+                over.append([sum(map(_times, x, back[-1 - k :])) >> thin for k in range(count)])
+                one = floors + _dropped(x, fifth, count, thin)
+                lost += one * one
+            over_gap = lost.root() + arrow_gap * (fifth_most + fifth_gap) + longest * fifth_gap
+
+            tides, lost = {}, _NONE  # 3 a a^T / |a|^5 - 1 / |a|^3
+            for j in directions:
+                back = over[j][::-1]
+                for i in range(j + 1):
+                    x = arrow[i]
+                    tide = [3 * (sum(map(_times, x, back[-1 - k :])) >> thin) for k in range(count)]
+                    if i == j:
+                        tide = [a - b for a, b in zip(tide, cube, strict=True)]
+                    tides[i, j] = tides[j, i] = tide
+                    one = floors + _dropped(x, over[j], count, thin)
+                    lost += one * one * 2
+            tide_gap = lost.root() + arrow_gap * (longest * fifth_most + over_gap)
+            tide_gap = (tide_gap + longest * over_gap) * 3 + cube_gap
+
+            size, power = _NONE, thin + 3 * pair.closer - 2 * down
+            for a in (0, 1):
+                for b in (0, 1):
+                    exactly = tug[a][b]
+                    if not exactly:
+                        continue
+                    top = exactly.numerator * step * step
+                    c = _cut(top, min(-power, 0)) // (exactly.denominator << max(-power, 0))
+                    part = _Most(abs(c) + 1, -thin)
+                    size += part * part
+                    for i in directions:
+                        row = matrix[a * self.directions + i]
+                        for j in directions:
+                            at = b * self.directions + j
+                            row[at] = [x + c * t for x, t in zip(row[at], tides[i, j], strict=True)]
+            gap += size.root() * tide_gap + unit * 4 * inverse.root_of_power(3)
+        return self._solve([[[x >> thin for x in part] for part in row] for row in matrix], gap)
+
+    def _solve(self, matrix, gap):
+        """Solve Y' = Z, Z' = matrix Y from Y = (1, 0), Z = (0, 1), all as polynomials.
+
+        It gives Y and Z at the end of the step, which is how an error moves, as whole numbers of
+        2^-thin. It also bounds how far these polynomials are from solving the equations: first what
+        is added to the rate of the places over the step for each unit of error, then the same for
+        the velocities.
+
+        1. Each coefficient is rounded down once. So is its term in a rate, summed over the step, and
+           there are fewer than `count` of them. A matrix of n rows and 2 n columns with parts of at
+           most 1 has a size of at most `each`, the root of 2 n^2.
+        2. The products left out have the orders from count - 1 on. Summed over the step, such an
+           order gives at most 1 / count of its coefficient.
+        3. The true matrix is off from this one by up to `gap`, which counts times the size of Y.
+
+        All the columns of a row of Y go into one long whole number, `wide` bits for each, as one
+        long product is quicker than many short ones. This is the same sum as long as each part
+        stays below half of its room. The last test checks this, with a bound on every part. If one
+        was too large, then the first such one had right numbers before it, so the test sees it.
+        """
+        thin, n, count = self.thin, len(matrix), len(matrix[0][0])
+        one, columns, wide = 1 << thin, range(2 * n), 2 * thin + 32
+        half, mask = 1 << (wide - 1), (1 << wide) - 1
+        shifts = [wide * c for c in columns]
+        middle = sum(half << s for s in shifts)
+        packed = [[one << shifts[i], one << shifts[n + i]] for i in range(n)]
+        places = [[one * (c in (i, n + i)) for c in columns] for i in range(n)]
+        paces = [[one * (c == n + i) for c in columns] for i in range(n)]
+        tops = []
+        for k in range(count - 1):
+            backs, top = [y[k::-1] for y in packed], 0
+            for row, y, place, pace in zip(matrix, packed, places, paces, strict=True):
+                total = middle
+                for part, back in zip(row, backs, strict=True):
+                    total += sum(map(_times, part, back))
+                found = [((total >> s & mask) - half) // ((k + 1) << thin) for s in shifts]
+                pace[:] = map(int.__add__, pace, found)
+                found = [x // (k + 2) for x in found]
+                place[:] = map(int.__add__, place, found)
+                y.append(sum(x << s for x, s in zip(found, shifts, strict=True)))
+                top = max(top, max(found), -min(found))
+            tops.append(top)
+        sizes = [n * max(max(map(abs, x)) for row in matrix for x in zip(*row, strict=True))] 
+        return places, paces, sizes, tops, gap
