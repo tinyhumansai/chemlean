@@ -212,7 +212,7 @@ def _thick(speed, wavelength, depth, gravity):
 
 
 def water_wave_speed(wavelength, depth, gravity):
-    """Speed of waves on water of any depth: sqrt(g L / 2 pi * tanh(2 pi depth / L)), for length L."""
+    """Speed of waves on water: sqrt(g L / 2 pi * tanh(2 pi depth / L))."""
     x = 2 * pi * depth / wavelength
     tanh_x = (1 - exp(-2 * x)) / (1 + exp(-2 * x))
     return sqrt(gravity * wavelength / (2 * pi) * tanh_x)
