@@ -18,6 +18,7 @@ Run it from the root of the repository. It first gives every start the same numb
 Then it can give more steps to the starts that the proposal says need no more than that, and report:
 
     nice -n 10 uv run python examples/three_bodies/map_fates.py deepen --steps 4000
+    nice -n 10 uv run python examples/three_bodies/map_fates.py deepen --steps 6000
     uv run python examples/three_bodies/map_fates.py control
     uv run python examples/three_bodies/map_fates.py report
 
