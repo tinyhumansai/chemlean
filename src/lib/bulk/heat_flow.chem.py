@@ -462,8 +462,10 @@ def a_centimetre_of_water_churns_when_the_bottom_is_a_tenth_of_a_degree_warmer()
         and convection_onset(*case("0.13 K", True))
         and not convection_onset(*case("0.13 K", False))
         and agrees(rayleigh(gap, quantity("0.12 K"), *water), _CRITICAL)
-        and rayleigh(2 * gap, quantity("0.1 K"), *water)
-        == 8 * rayleigh(gap, quantity("0.1 K"), *water)
+        and agrees(
+            rayleigh(2 * gap, quantity("0.1 K"), *water),
+            8 * rayleigh(gap, quantity("0.1 K"), *water),
+        )
         and not convection_onset.applies(*case("0.13 K", True, width=gap))
         and not convection_onset.applies(*case("-0.13 K", False))
     )
