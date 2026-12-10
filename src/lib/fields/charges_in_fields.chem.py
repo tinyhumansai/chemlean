@@ -295,7 +295,9 @@ def magnetic_mirror(reached, length, pitch_sin, gyro_radius):
     The energy across the field over the field stays the same while the field changes slowly
     (the magnetic moment is conserved), and a magnetic field does no work.
 
-    Approximate: to a hundredth of the length, if the circle is a twentieth of it or less.
+    Approximate: to a hundredth of the length, if the circle is a twentieth of it or less. The
+    charge turns short of the point by the share (circle / length)^2 times about 3.5: 0.9% at a
+    twentieth, 0.2% at a fortieth, and 4% at a tenth, where the range stops it.
     """
     return abs(reached / mirror_point(length, pitch_sin) - 1) < exact("1/100")
 
