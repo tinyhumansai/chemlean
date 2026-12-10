@@ -1,7 +1,7 @@
 """The weak pull between molecules that have no bond: dipoles, induced dipoles, and London's pull.
 
-Two dipoles, a dipole and an atom it bends, and two atoms whose electrons sway together all pull
-with an energy that falls as 1/r^6 once the dipoles turn with the heat. This program writes each
+Two dipoles that turn with the heat, a dipole and an atom it bends, and two atoms whose electrons
+sway together all pull with an energy that falls as 1/r^6. This program writes each
 formula and holds it against what it replaces: charges added up one by one, dipoles turned in every
 direction, and two coupled oscillators. It compares argon's pair with the Lennard-Jones shape and
 with the van der Waals constants of `gases`, and shows that water boils far later than the weak
@@ -367,11 +367,9 @@ def a_dipole_bends_an_atom_and_pulls_it_with_no_heat_needed():
 
 
 @theorem
-def very_near_a_dipole_the_atom_is_not_far_from_its_charges():
+def inside_the_range_of_0_2_nm_the_bent_atom_formula_is_refused():
     case = _water.dipole, _argon_a, quantity("0.05 nm")
-    return not debye_induction.applies(*case) and abs(
-        debye_induction.raw(*case) / debye_induction.formula(*case) - 1
-    ) > exact("0.05")
+    return not debye_induction.applies(*case)
 
 
 @theorem

@@ -10,7 +10,6 @@ only a model: no real mixture is claimed to follow it.
 
 from chemlean import *
 from chemlean.units import middle
-from chemlean.units import middle
 
 _R = use("constants").gas_constant
 _avogadro = use("constants").avogadro
