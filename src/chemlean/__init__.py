@@ -41,6 +41,7 @@ from chemlean.language import (
     same_bonds,
     sample,
     simulate,
+    sorry,
     theorem,
     thing,
 )
@@ -116,6 +117,7 @@ __all__ = [
     "simulate",
     "sin",
     "single",
+    "sorry",
     "sqrt",
     "theorem",
     "thing",

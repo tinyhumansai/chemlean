@@ -8,7 +8,7 @@ export type Outcome = {
     kind: "assert" | "law" | "question" | "reduction" | "theorem"
     name: string
     about: string
-    rests: ("measured" | "agreement" | "reduction" | "steps")[]
+    rests: ("measured" | "agreement" | "reduction" | "steps" | "sorry")[]
   }[]
   output: string
 }

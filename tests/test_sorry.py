@@ -45,7 +45,9 @@ def messages(body: str) -> list[str]:
 
 def test_a_theorem_with_a_missing_step_passes_and_says_so() -> None:
     result = checked(PLAN)
-    rests = {theorem.name: [gap.why for gap in theorem.evidence.sorry] for theorem in result.theorems}
+    rests = {
+        theorem.name: [gap.why for gap in theorem.evidence.sorry] for theorem in result.theorems
+    }
     digits, masses = (
         "the digits kept have to grow with the steps",
         "only known for two equal masses",
@@ -57,8 +59,8 @@ def test_a_theorem_with_a_missing_step_passes_and_says_so() -> None:
         "one_is_one": [],
     }
     assert [(gap.line, gap.claim) for gap in result.unproved] == [
-        (6, "theorem 'every_escape_is_found'"),
-        (11, "theorem 'staying_together_can_be_proved'"),
+        (7, "theorem 'every_escape_is_found'"),
+        (12, "theorem 'staying_together_can_be_proved'"),
     ]
 
 

@@ -6,6 +6,7 @@ and reactions with `+` and `>>`. Where a substance is expected, atoms will do, s
 `mass(H * 2 + O)` works.
 """
 
+import sys
 from bisect import bisect_right
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
@@ -18,7 +19,7 @@ from typing import Any, TypeVar, overload
 from chemlean.bonding import Fragment
 from chemlean.chemistry import Mixture, Reaction, Species, Structure, differences
 from chemlean.errors import ChemError, TheoremError
-from chemlean.evidence import Evidence, gather
+from chemlean.evidence import Evidence, gather, leave_out, rest_on
 from chemlean.graphs import match, without_marks
 from chemlean.solver import solve
 from chemlean.units import Quantity, agrees, as_quantity

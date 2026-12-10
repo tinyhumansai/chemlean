@@ -73,9 +73,10 @@ def test_says_everything_a_claim_rests_on(
     mark: str, check_program: Callable[[str], dict[str, Any]]
 ) -> None:
     """A mark that the website left out would make a claim look firmer than it is."""
+    relies = "sorry('later')" if mark == "sorry" else f"note({mark}=True)"
     found = check_program(
         "from chemlean.evidence import note\n"
-        f"@theorem\ndef it_holds():\n    note({mark}=True)\n    return True\n"
+        f"@theorem\ndef it_holds():\n    {relies}\n    return True\n"
     )
     assert found["claims"][0]["rests"] == [mark]
     words = (DRIVER.parent.parent / "components/outcome.tsx").read_text(encoding="utf-8")
