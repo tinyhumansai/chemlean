@@ -295,6 +295,11 @@ def free_spectrum(atom_mass):
     return [(p, p**2 / (2 * atom_mass)) for p in momenta]
 
 
+def _end(x, side):
+    """One end of the bounds of a measured number, as a quantity with none of its own."""
+    return Quantity(x.least if side < 0 else x.most, x.dimension)
+
+
 def circulation_quantum(atom_mass):
     """The circulation of a superfluid around a whirl: h / m, once."""
     _need(atom_mass=atom_mass)
@@ -364,7 +369,7 @@ _lett_molasses = measured("40(1) uK", _NIST + ": NBS sodium molasses, six times 
 _helium_density = measured("0.145(1) g cm^-3", _VASILIEV) / _helium
 _lambda_point = measured("2.172(1) K", _VASILIEV)
 # The roton and the sound of helium 4, as Fetter gives them. He quotes each to its last digit and
-# no error, so one unit of it is taken as the error.
+# no error, so one unit of it is taken as the error. That is an assumption, not his number.
 _FETTER = "Fetter, arXiv:1203.3183, roton minimum and sound of superfluid helium 4"
 _roton_gap = measured("8.7(1) K", _FETTER) * _constants.boltzmann
 _roton_wave_number = measured("1.9(1)e10 m^-1", _FETTER)
@@ -503,6 +508,26 @@ def sodium_atoms_cooled_below_the_doppler_floor():
     )
 
 
+def _landau_speeds_at_the_corners():
+    """The least and greatest Landau speed of helium over the bounds of Fetter's numbers.
+
+    The bounds of the three numbers cannot be carried through the sum: k0 enters twice, so the
+    answer would be 590 plus or minus 1100 m/s. The speed is found at each of the 8 corners of the
+    gap, the wave number and the effective mass instead. The sound does not set the minimum.
+    """
+    speeds = []
+    for gap, k0, mass_ in product((-1, 1), repeat=3):
+        spectrum = roton_spectrum(
+            _end(_roton_gap, gap),
+            _end(_roton_wave_number, k0),
+            _end(_roton_mass, mass_),
+            _helium,
+            middle(_helium_sound),
+        )
+        speeds.append(landau_speed(spectrum).value)
+    return min(speeds), max(speeds)
+
+
 @theorem
 def helium_flows_below_60_metres_a_second():
     """Roton gap 8.7 K, k0 1.9e10 per metre, M* 0.16 of the atom (Fetter, arXiv:1203.3183).
@@ -510,10 +535,11 @@ def helium_flows_below_60_metres_a_second():
     Fetter writes 50 m/s for the Landau speed, but his numbers give 59 m/s, as Varoquaux
     (arXiv:cond-mat/0611405) writes: 60 m/s, seen for ions at low pressure.
 
-    Fetter's numbers are measured, each to one unit of its last digit. They are taken at their
-    middle here, because the bounds of k0 alone (1.9 plus or minus 0.3) would make the speed
-    uncertain by 16%, too wide to settle a comparison with 60 m/s: so this checks the arithmetic
-    on Fetter's numbers, and the comparison with the measured 60(1) m/s is as good as they are.
+    Fetter gives each number to its last digit and no error, so one unit of it is assumed as the
+    bracket, three times that as the bound. The sum at their middles gives 59 m/s, which checks
+    the arithmetic. With the bounds, taken at the 8 corners, the speed is from 49.8 to 72.5 m/s: too
+    wide to settle a comparison, but it holds both Fetter's 50 and Varoquaux's 60 m/s. Varoquaux
+    gives about 60 m/s and no error, so 60(1) m/s is assumed.
     """
     spectrum = roton_spectrum(
         middle(_roton_gap),
@@ -524,11 +550,17 @@ def helium_flows_below_60_metres_a_second():
     )
     speed = landau_speed(spectrum)
     seen = measured(
-        "60(1) m/s", "Varoquaux, arXiv:cond-mat/0611405: v_L about 60 m/s at low pressure"
+        "60(1) m/s",
+        "Varoquaux, arXiv:cond-mat/0611405: v_L about 60 m/s at low pressure; the error is assumed",
     )
+    least, most = _landau_speeds_at_the_corners()
+    metre = quantity("1 m/s").value
     return (
         quantity("57 m/s") < speed < quantity("61 m/s")
         and agrees(seen, speed)
+        and 49 * metre < least < 50 * metre
+        and 72 * metre < most < 73 * metre
+        and least < seen.least and seen.most < most
         and landau_criterion(quantity("30 m/s"), spectrum, False)
         and landau_criterion(quantity("70 m/s"), spectrum, True)
         and not landau_criterion(quantity("70 m/s"), spectrum, False)
