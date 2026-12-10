@@ -24,62 +24,26 @@ def atomic_number(atom):
     return next(iter(atom.atoms)).number
 
 
-def _isotope(atom, mass_number, daltons, abundance=None, half_life=None):
-    protons = atomic_number(atom)
-    known = {"protons": protons, "neutrons": mass_number - protons, "mass_number": mass_number}
-    # Carbon-12 defines the scale on which the others are measured, so it is exact.
-    known["daltons"] = measured(daltons, _AME) if "(" in daltons else exact(daltons)
-    known["mass"] = known["daltons"] * _dalton
-    if abundance:
-        known["abundance"] = exact(abundance)
-    if half_life:
-        known["half_life"] = measured(half_life, _NUBASE)
-    return thing(f"{atom}-{mass_number}", **known)
-
-
-isotopes = (
-    _isotope(H, 1, "1.007825031898(14)", abundance="0.999855"),
-    _isotope(H, 2, "2.014101777844(15)", abundance="0.000145"),
-    _isotope(H, 3, "3.01604928132(8)", half_life="12.32(2) yr"),
-    _isotope(He, 3, "3.01602932197(6)", abundance="0.000002"),
-    _isotope(He, 4, "4.00260325413(16)", abundance="0.999998"),
-    _isotope(C, 12, "12", abundance="0.9894"),
-    _isotope(C, 13, "13.00335483534(25)", abundance="0.0106"),
-    _isotope(C, 14, "14.00324198862(403)", half_life="5.70(3)e3 yr"),
-    _isotope(N, 14, "14.00307400425(24)", abundance="0.996205"),
-    _isotope(N, 15, "15.00010889827(62)", abundance="0.003795"),
-    _isotope(O, 16, "15.99491461926(32)", abundance="0.99757"),
-    _isotope(O, 17, "16.99913175595(69)", abundance="0.0003835"),
-    _isotope(O, 18, "17.99915961214(69)", abundance="0.002045"),
-    _isotope(Cl, 35, "34.968852694(38)", abundance="0.758"),
-    _isotope(Cl, 37, "36.965902573(55)", abundance="0.242"),
-    _isotope(Ar, 40, "39.96238312204(234)", abundance="0.996035"),
-    _isotope(K, 40, "39.963998165(60)", abundance="0.000117", half_life="1.248(3)e9 yr"),
-    _isotope(Fe, 56, "55.934935537(287)", abundance="0.91754"),
-    _isotope(Ni, 62, "61.928344753(455)", abundance="0.036345"),
-    _isotope(Kr, 92, "91.926173092(2900)", half_life="1.840(8) s"),
-    _isotope(Ba, 141, "140.914403653(5709)", half_life="18.27(7) min"),
-    _isotope(Au, 197, "196.966570103(581)", abundance="1"),
-    _isotope(Pb, 206, "205.974465210(1228)", abundance="0.241"),
-    _isotope(Rn, 222, "222.017576017(2086)", half_life="3.8215(2) day"),
-    _isotope(Ra, 226, "226.025408186(2068)", half_life="1.600(7)e3 yr"),
-    _isotope(Th, 234, "234.043599801(2779)", half_life="24.107(24) day"),
-    _isotope(U, 235, "235.043928117(1198)", abundance="0.007204", half_life="704(1)e6 yr"),
-    _isotope(U, 238, "238.050786936(1601)", abundance="0.992742", half_life="4.463(3)e9 yr"),
-)
-
-
 def nucleus(protons, mass_number):
     """Look up an isotope by its protons and its total number of protons and neutrons."""
-    for isotope_ in isotopes:
-        if (isotope_.protons, isotope_.mass_number) == (protons, mass_number):
-            return isotope_
-    raise ChemError(f"no isotope with {protons} protons and mass number {mass_number} is listed")
+    key = (protons, mass_number)
+    if key not in _found:
+        known = dict(_nuclides.nuclide(*key).properties)
+        if "daltons" in known:
+            known["mass"] = known["daltons"] * _dalton
+        _found[key] = thing(_nuclides.nuclide(*key).name, **known)
+    return _found[key]
 
 
 def isotope(atom, mass_number):
     """Look up an isotope, such as `isotope(C, 14)`."""
     return nucleus(atomic_number(atom), mass_number)
+
+
+def isotopes_of(atom):
+    """Every known isotope of an element, from the lightest."""
+    protons = atomic_number(atom)
+    return [nucleus(protons, n.mass_number) for n in _nuclides.nuclides(protons)]
 
 
 @law
