@@ -228,10 +228,10 @@ def hammett(log_ratio, sigma_, anchor_log_ratio, anchor_sigma, position, solvent
 
     Rho is the reaction's own number, found from one group, the anchor: the anchor's log of K over
     K0 divided by its sigma. Approximate: to half a unit in the log, which is the scatter seen
-    (up to 0.2) with the bounds of the measurements on top. Para-methoxy, at the edge of the range,
-    misses by 0.33 with a bound of 0.29, so it is neither settled as holding nor as failing. A para group that gives or
-    takes a pair of electrons straight through the ring to the oxygen (nitro, cyano, amino, hydroxy) breaks
-    it, and so does any ortho group.
+    (up to 0.2) with the bounds of the measurements on top. Para-methoxy, at the edge of the
+    range, misses by 0.33 with a bound of 0.29, so it is settled neither as holding nor as
+    failing. A para group that gives or takes a pair of electrons straight through the ring to the
+    oxygen (nitro, cyano, amino, hydroxy) breaks it, and so does any ortho group.
     """
     return hammett_miss(log_ratio, sigma_, anchor_log_ratio, anchor_sigma) < exact("0.5")
 

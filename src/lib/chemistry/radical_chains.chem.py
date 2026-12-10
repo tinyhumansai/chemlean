@@ -366,3 +366,61 @@ def share_follows_count_times_reactivity(share, alkane, kind, reactivity, temper
     temperature within 20 K. For a minor product that can be a factor of two (see the theorems).
     """
     return abs(share - product_shares(alkane, reactivity)[kind]) < exact("0.03")
+
+
+# Measured shares of the monohalogenated products, as published (whole percents, so each is
+# known to half a percent). Where each comes from, all opened in this session:
+_LIBRE = "LibreTexts, Reusch, 13.5 Chlorination of Other Alkanes (https://chem.libretexts.org/Bookshelves/Organic_Chemistry/Map%3A_Organic_Chemistry_(Smith)/13%3A_Radical_Reactions/13.05%3A_Chlorination_of_Other_Alkanes)"
+_OPENSTAX = "OpenStax, Organic Chemistry, 10.2 Preparing alkyl halides from alkanes: radical halogenation (https://openstax.org/books/organic-chemistry/pages/10-2-preparing-alkyl-halides-from-alkanes-radical-halogenation)"
+_NEUMAN = "Neuman, Organic Chemistry, ch. 11, 11.3C and Fig. 11.16 (https://chem.ucr.edu/media/2176/download)"
+
+
+def _share(percent, source):
+    return measured(f"{percent}.0(5)e-2", source)
+
+
+_CL_PROPANE = {1: _share(45, _LIBRE + ", light-induced at 25 C"), 2: _share(55, _LIBRE + ", light-induced at 25 C")}
+_CL_BUTANE = {1: _share(30, _OPENSTAX), 2: _share(70, _OPENSTAX)}
+_CL_ISOBUTANE = {1: _share(65, _OPENSTAX), 3: _share(35, _OPENSTAX)}
+_BR_PROPANE_HOT = {1: _share(8, _NEUMAN + ", 150 C"), 2: _share(92, _NEUMAN + ", 150 C")}
+_BR_BUTANE_HOT = {1: _share(2, _NEUMAN + ", 150 C"), 2: _share(98, _NEUMAN + ", 150 C")}
+
+
+@theorem
+def propane_and_isobutane_set_the_chlorine_reactivities_and_butane_comes_out_within_a_point():
+    """From propane (45:55) and isobutane (65:35), butane's primary share is 29%; it was 30%.
+
+    The factors are 3.7 for a secondary and 4.8 for a tertiary hydrogen, against a primary one.
+    Butane was not used to set them, and the products and counts come from the mechanism and the
+    drawing. The two measurements are from different books and neither gives the temperature
+    of butane's: it is taken as 298 K, which is a guess.
+    """
+    secondary = reactivities_from(propane, _CL_PROPANE)[2]
+    tertiary = reactivities_from(isobutane, _CL_ISOBUTANE)[3]
+    reactivity = {1: exact(1), 2: secondary, 3: tertiary}
+    guess = product_shares(butane, reactivity)
+    return (
+        secondary > exact("3.3")
+        and secondary < exact("4.1")
+        and tertiary > exact("4.3")
+        and tertiary < exact("5.4")
+        and abs(guess[1] - _CL_BUTANE[1]) < exact("0.02")
+        and share_follows_count_times_reactivity(
+            _CL_BUTANE[2], butane, 2, reactivity, _ROOM, _ROOM
+        )
+    )
+
+
+@theorem
+def with_chlorine_isobutane_gives_more_primary_than_tertiary_product_in_spite_of_nine_to_one():
+    """The tertiary hydrogen is 4.8 times as reactive, but there are nine primary ones.
+
+    So 65% of isobutane's chloride is primary, as OpenStax gives it. The LibreTexts page
+    (Reusch) says 65% tertiary for the same reaction; that cannot stand beside its own 3:1
+    reactivity of secondary to primary, nor beside OpenStax, which works out 7.2% per primary
+    hydrogen. Its number is not used.
+    """
+    counts = hydrogens_by_kind(isobutane)
+    reactivity = reactivities_from(isobutane, _CL_ISOBUTANE)
+    guess = product_shares(isobutane, reactivity)
+    return counts == {1: 9, 3: 1} and guess[1] > guess[3] and reactivity[3] < counts[1]
