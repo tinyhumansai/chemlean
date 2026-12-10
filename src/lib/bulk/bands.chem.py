@@ -479,7 +479,8 @@ def carriers_rise_with_temperature_as_fitted_to_measurements_from_250_to_340_kel
     5.29e19 (T/300)^2.54 e^(-6726/T) cm^-3, as printed by PVEducation. The 1% uncertainty of the
     prefactor is my reading of 'within experimental error', not theirs.
 
-    Approximate: the steepness is 7% off, and the size 12% (250 K) to 18% (340 K) low, for the hole mass again.
+    Approximate: the steepness is 7% off, and the size 12% (250 K) to 18% (340 K) low, for the
+    hole mass again.
     """
 
     def shape(t):
