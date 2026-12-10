@@ -270,7 +270,6 @@ argon = thing(
     size=exact("0.03201") * quantity("1 L/mol"),
 )
 
-_sigma = _distance / exp(log(2) / 6)
 _au = _hartree * _bohr**6
 _n_a = _constants.avogadro
 _room = quantity("300 K")
@@ -342,14 +341,13 @@ def two_waters_in_contact_are_too_close_for_turning_dipoles():
     """At 0.28 nm, the contact of a hydrogen bond, the energy is 3 kT and the dipoles lock.
 
     The free-turning formula fails: the true average, found by weighing every direction, is
-    several times lower than it says.
+    at least 20% weaker than it says (the grid of directions is coarse there, so no closer claim).
     """
     case = _water.dipole, _water.dipole, quantity("373 K"), quantity("0.28 nm")
-    print(keesom.raw(*case), keesom.formula(*case))
     return (
         not keesom.applies(*case)
-        and keesom.raw(*case) < exact("3") * keesom.formula(*case)
         and keesom.raw(*case) < 0 * keesom.formula(*case)
+        and keesom.raw(*case) / keesom.formula(*case) < exact("0.8")
     )
 
 
@@ -398,7 +396,7 @@ def london_gives_argon_85_percent_of_the_published_c6():
 
 @theorem
 def lennard_jones_is_lowest_at_the_sixth_root_of_two_sigma():
-    sigma, eps = _sigma, _depth
+    sigma, eps = quantity("0.335 nm"), quantity("2e-21 J")
     there = lowest_point(sigma)
     return (
         lennard_jones(-eps, eps, sigma, there)
@@ -410,7 +408,7 @@ def lennard_jones_is_lowest_at_the_sixth_root_of_two_sigma():
 
 @theorem
 def lennard_jones_refuses_a_wrong_depth_and_a_wrong_power():
-    eps, sigma = _depth, _sigma
+    eps, sigma = quantity("2e-21 J"), quantity("0.335 nm")
     x = (sigma / (2 * sigma)) ** 3
     return not lennard_jones(-2 * eps, eps, sigma, lowest_point(sigma)) and not lennard_jones(
         -4 * eps * (x - x * x), eps, sigma, 2 * sigma
