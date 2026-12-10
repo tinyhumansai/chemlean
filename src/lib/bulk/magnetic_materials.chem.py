@@ -178,7 +178,9 @@ def _warm_enough(density, moment_, temperature, curie_temperature):
 def curie_weiss_susceptibility(density, moment_, temperature, curie_temperature):
     """Spins that pull on each other at a mean strength give mu0 n m^2 / (k (T - Tc)) (Weiss).
 
-    Approximate: 200 counted spins are within 3% of it from 3/2 of the Curie point upward.
+    Approximate: 1600 counted spins are within 0.4% of it from 3/2 of the Curie point upward. The
+    counted sum is short by about 6/N of it at 3/2 (1.9% for 200 spins, 0.37% for 1600), so
+    the formula is the limit of more spins, and the bounds do not cover the count.
     """
     return _mu0 * density * moment_**2 / (_k * (temperature - curie_temperature))
 
@@ -406,10 +408,10 @@ def water_pushes_a_field_out_and_oxygen_pulls_it_in():
 
 @theorem
 def counted_spins_that_pull_on_each_other_follow_curie_weiss():
-    """At T = 3 Tc, Curie-Weiss gives 3/2 of Curie's law, and 200 counted spins give it to 1%.
+    """At T = 3 Tc, Curie-Weiss gives 3/2 of Curie's law, and 1600 counted spins give it to 1%.
 
     The counting is the raw physics of the reduction and does not use the formula. Near the Curie
-    point it is 13% off at 6/5 of it: that is why the reduction has its range.
+    point it is 5.9% off at 11/10 of it, and 1.8% at 6/5: that is why the reduction has its range.
     """
     n, t, tc = quantity("1e28 m^-3"), quantity("900 K"), quantity("300 K")
     counted = curie_weiss_susceptibility.raw(n, _mu_b, t, tc)
@@ -417,6 +419,6 @@ def counted_spins_that_pull_on_each_other_follow_curie_weiss():
         curie_weiss(counted, n, 2, _half, t, tc)
         and not curie_weiss(counted, n, 2, _half, t, quantity("200 K"))
         and not curie_law(counted, n, 2, _half, quantity("0.1 T"), t)
-        and curie_weiss_susceptibility.gap(n, _mu_b, tc * exact("6/5"), tc) > exact("0.1")
+        and curie_weiss_susceptibility.gap(n, _mu_b, tc * exact("11/10"), tc) > exact("0.05")
         and not curie_weiss_susceptibility.applies(n, _mu_b, quantity("320 K"), tc)
     )
