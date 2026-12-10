@@ -165,7 +165,10 @@ def the_two_slopes_of_hydrogen_iodide_differ_by_rt():
 # Swings of a bond with a light and a heavy hydrogen: omega_e in cm^-1, from NIST CCCBDB,
 # "Experimental Diatomic Data", https://cccbdb.nist.gov/expdiatomicsx.asp (H2 4401.213, D2 3115.5,
 # HCl 2990.925, DCl 2145.133, CH 2860.751). CD, 2101.05, is from Zachwieja et al. 2012, in
-# Table 2 of https://arxiv.org/abs/1501.01141.
+# Table 2 of https://arxiv.org/abs/1501.01141. The tables give no error: one unit in the last
+# digit is assumed. (The NIST page is that of CCCBDB, which lists them as experimental data.)
+_NIST = "NIST CCCBDB, Experimental Diatomic Data, https://cccbdb.nist.gov/expdiatomicsx.asp"
+_CD = "Zachwieja et al. 2012, Table 2, https://arxiv.org/abs/1501.01141"
 def joined_mass(first, second):
     """The mass that a bond swings with, when one end moves against the other."""
     return first * second / (first + second)
@@ -186,24 +189,30 @@ def isotope_ceiling(light, heavy, temperature):
 def heavier_swings_slower(light, heavy, light_mass, heavy_mass):
     """The same bond swings at a wavenumber that goes as one over the root of its mass.
 
-    The electrons, and so the spring, are alike. Approximate: to 0.2%, for small swings.
+    The electrons, and so the spring, are alike. Approximate: to 0.1%. The split between
+    electrons and nuclei is not exact, and the electrons follow a nucleus a little: the
+    error is of the order of the electron mass over the proton mass, 0.054%. The measured
+    gaps are 0.07% (CH and CD), 0.03% (HCl and DCl) and under 0.01% (H2 and D2). Using the mass
+    instead of its root is off by tens of percent.
     """
-    return abs(heavy - light * sqrt(light_mass / heavy_mass)) < light / 500
+    return abs(heavy - light * sqrt(light_mass / heavy_mass)) < light / 1000
 
 
 @law
 def kinetic_isotope_ceiling(observed, light, heavy, temperature):
     """The light isotope reacts faster than the heavy one by at most exp(gap / RT).
 
-    The gap is the zero-point energy of the bond that breaks. The ratio is that when the bond
-    is wholly loose at the top. Tunnelling, which this does not count, can exceed it.
+    The gap is the zero-point energy of the bond that breaks, taken as half a quantum of the
+    swing of the diatomic CH and CD (the anharmonic term, 1% of it, is left out). The ratio is
+    that when the bond is wholly loose at the top. Tunnelling, which this does not count, can
+    exceed it, and a bond in a bigger molecule swings at a slightly different wavenumber.
     """
     return observed < isotope_ceiling(light, heavy, temperature)
 
 
 _h1, _d = _isotopes.isotope(H, 1).mass, _isotopes.isotope(H, 2).mass
 _c12, _cl = _isotopes.isotope(C, 12).mass, _isotopes.isotope(Cl, 35).mass
-_ch, _cd = quantity("2860.751 cm^-1"), quantity("2101.05 cm^-1")
+_ch, _cd = measured("2860.751(1) cm^-1", _NIST), measured("2101.05(1) cm^-1", _CD)
 
 
 @theorem
@@ -212,44 +221,76 @@ def heavy_isotopes_swing_as_the_root_of_the_mass():
     swings = [
         ("4401.213", "3115.5", joined_mass(_h1, _h1), joined_mass(_d, _d)),
         ("2990.925", "2145.133", joined_mass(_h1, _cl), joined_mass(_d, _cl)),
-        ("2860.751", "2101.05", joined_mass(_c12, _h1), joined_mass(_c12, _d)),
     ]
-    return all(
-        heavier_swings_slower(quantity(a + " cm^-1"), quantity(b + " cm^-1"), x, y)
-        for a, b, x, y in swings
-    ) and not heavier_swings_slower(_ch, _cd, _c12 * _h1, _c12 * _d)
+    return (
+        all(
+            heavier_swings_slower(
+                measured(a + "(1) cm^-1", _NIST),
+                measured(b + "(1) cm^-1", _NIST),
+                x,
+                y,
+            )
+            for a, b, x, y in swings
+        )
+        and heavier_swings_slower(_ch, _cd, joined_mass(_c12, _h1), joined_mass(_c12, _d))
+        and not heavier_swings_slower(_ch, _cd, _c12 * _h1, _c12 * _d)
+    )
 
 
 _room, _warm, _ice = quantity("298.15 K"), quantity("313.15 K"), quantity("273.15 K")
 
 
-# Hydrogen against deuterium, as kH/kD, from https://en.wikipedia.org/wiki/Kinetic_isotope_effect:
+# Hydrogen against deuterium, as kH/kD, from https://en.wikipedia.org/wiki/Kinetic_isotope_effect
+# (opened). The page gives two digits for the first, three for the others, and no error: one unit
+# in the last digit is assumed.
 # - 4.86: "PhCH3 brominates 4.86x faster than PhCD3", with N-bromosuccinimide. No temperature.
-# - 5.56: bromine and sodium hydroxide on 2,4-dimethyl-3-pentanone. No temperature.
-# - 3.2: the leaving hydrogen of 2-phenylethyltrimethylammonium with ethoxide, at 40 C.
-# - 25: deprotonation of nitropropane by a hindered pyridine base, at 25 C.
-@theorem
-def measured_isotope_effects_lie_below_the_ceiling_and_near_it():
-    """With no temperature given, the ceiling is that of 0 C, as it falls when warmer.
+# - 5.56: bromine and sodium hydroxide on a ketone. No temperature.
+# - 3.2: "a hydrogen KIE of 3.2 at the leaving hydrogen" of 2-phenylethyltrimethylammonium with
+#   ethoxide in ethanol, at 40 C.
+# - 25: deprotonation of nitropropane by a hindered pyridine base, "a reported KIE of 25 at 25 C".
+_KIE = "Wikipedia, Kinetic isotope effect, https://en.wikipedia.org/wiki/Kinetic_isotope_effect"
+_toluene, _ketone = measured("4.86(1)", _KIE), measured("5.56(1)", _KIE)
+_elimination, _nitropropane = measured("3.2(1)", _KIE), measured("25(1)", _KIE)
 
-    The largest are over two thirds of it. Twice the zero-point gap would put them far below.
+
+@theorem
+def an_elimination_at_forty_degrees_is_under_the_ceiling_of_its_temperature():
+    """The 2-phenylethylammonium elimination at 40 C gives 3.2, under a ceiling of 6.
+
+    The ceiling uses the CH and CD swings, and a wrong gap (no isotope effect) refuses it.
     """
-    top = isotope_ceiling(_ch, _cd, _ice)
-    twice = isotope_ceiling(_ch, 2 * _cd - _ch, _ice)
     return (
-        kinetic_isotope_ceiling(quantity("4.86"), _ch, _cd, _ice)
-        and kinetic_isotope_ceiling(quantity("5.56"), _ch, _cd, _ice)
-        and kinetic_isotope_ceiling(quantity("3.2"), _ch, _cd, _warm)
-        and quantity("5.56") > 2 * top / 3
-        and not quantity("5.56") > 2 * twice / 3
+        kinetic_isotope_ceiling(_elimination, _ch, _cd, _warm)
+        and quantity("5.8") < isotope_ceiling(_ch, _cd, _warm) < quantity("6.3")
+        and not kinetic_isotope_ceiling(_elimination, _ch, _ch, _warm)
+    )
+
+
+@theorem
+def two_isotope_effects_without_a_temperature_set_only_a_limit_on_it():
+    """For 4.86 and 5.56 the source gives no temperature, so there is nothing to test.
+
+    The ceiling falls as it gets warmer. 5.56 is under it at 25 C, and over it at 50 C, so
+    the value is consistent with the ceiling only for a run colder than about 45 C. That is
+    all this says: it does not show that the ceiling holds.
+    """
+    hot = quantity("323.15 K")
+    return (
+        kinetic_isotope_ceiling(_ketone, _ch, _cd, _room)
+        and kinetic_isotope_ceiling(_toluene, _ch, _cd, _room)
+        and not kinetic_isotope_ceiling(_ketone, _ch, _cd, hot)
+        and kinetic_isotope_ceiling(_toluene, _ch, _cd, hot)
     )
 
 
 @theorem
 def a_proton_that_tunnels_goes_past_the_ceiling():
-    """Nitropropane at 25 C gives 25, four times the ceiling: the proton tunnels."""
-    return not kinetic_isotope_ceiling(quantity("25"), _ch, _cd, _room) and (
-        not kinetic_isotope_ceiling(quantity("3.2"), _ch, _ch, _warm)
+    """Nitropropane at 25 C gives 25, four times the ceiling: the proton tunnels.
+
+    Wikipedia, in the same place, says that this is a case of proton tunnelling.
+    """
+    return not kinetic_isotope_ceiling(_nitropropane, _ch, _cd, _room) and (
+        _nitropropane > 3 * isotope_ceiling(_ch, _cd, _room)
     )
 
 
@@ -272,6 +313,13 @@ def diffusion_limit(rate, rate_a, rate_b, radius_a, radius_b, charge_a, charge_b
     """Molecules that react at every meeting go as fast as they can find each other.
 
     Approximate: to 30%, for molecules in a liquid that are much bigger than its own.
+
+    The sum of the radii and the diffusion coefficients are known to about 10% each (Buxton
+    lists the electron radius as 2.5 to 3.0 and the hydroxyl coefficient as 2.0 to 2.3), which
+    allows 15 to 20%. The two measured cases below differ from the limit by 28% (two hydroxyls,
+    below it) and 6% (an electron and a hydroxyl, above it). The first is outside what the
+    inputs allow, and its cause is not settled here: the usual reading is that not every meeting
+    reacts. A factor of two either way is refused.
     """
     expected = meeting_rate(rate_a, rate_b, radius_a, radius_b)
     return abs(rate - expected) < expected * exact("0.3")
@@ -281,8 +329,13 @@ def diffusion_limit(rate, rate_a, rate_b, radius_a, radius_b, charge_a, charge_b
 # Table 1: radius of OH 2.2e-8 cm, of the hydrated electron 2.98e-8 cm; diffusion coefficient of OH
 # 2.3e-5 cm^2/s, of the hydrated electron 4.90e-5 cm^2/s. Table 2, in water: OH + OH -> H2O2 at
 # 2k = 1.1e10 L/mol/s, and e_aq + OH -> OH- at 3.0e10 L/mol/s.
-_d_oh, _d_e = quantity("2.3e-5 cm^2/s"), quantity("4.90e-5 cm^2/s")
-_r_oh, _r_e = quantity("2.2e-8 cm"), quantity("2.98e-8 cm")
+# Each is the first value of its row in Table 1. The paper gives them to the digits shown and no
+# error, so one unit in the last digit is assumed. Table 2 gives the rate constants to two digits.
+_BUXTON = "Buxton et al., J. Phys. Chem. Ref. Data 17, 513 (1988), Tables 1 and 2, https://srd.nist.gov/jpcrdreprint/1.555805.pdf"
+_d_oh, _d_e = measured("2.3(1)e-5 cm^2/s", _BUXTON), measured("4.90(1)e-5 cm^2/s", _BUXTON)
+_r_oh, _r_e = measured("2.2(1)e-8 cm", _BUXTON), measured("2.98(1)e-8 cm", _BUXTON)
+_k_oh_oh = measured("1.1(1)e10 L/mol/s", _BUXTON)  # 2k, for the loss of OH
+_k_e_oh = measured("3.0(1)e10 L/mol/s", _BUXTON)
 
 
 @theorem
