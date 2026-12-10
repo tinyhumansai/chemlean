@@ -1,6 +1,8 @@
 """The programs in the documentation must do what the text around them says."""
 
 import re
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -9,11 +11,15 @@ import chemlean
 from chemlean.checker import check, run
 
 DOCS = Path(__file__).parent.parent / "docs"
+README = (DOCS.parent / "README.md").read_text(encoding="utf-8")
 LEARN = (DOCS / "learn.md").read_text(encoding="utf-8")
 # The title of each section, whether its program is marked as failing, and the program.
 PROGRAMS = re.findall(
     r"^## ([^\n]+)\n(?:(?!^## ).)*?^```python( fails)?\n(.*?)^```", LEARN, re.M | re.S
 )
+
+
+README_PROGRAMS = re.findall(r"^```python\n(.*?)^```", README, re.M | re.S)
 
 
 def test_every_word_of_the_language_is_in_the_reference() -> None:
@@ -57,3 +63,27 @@ def test_the_repairs_in_the_text_work() -> None:
         result = check(source)
         assert not result.problems, title
         assert not run(result), title
+
+
+@pytest.mark.parametrize("source", README_PROGRAMS)
+def test_each_program_in_the_readme_works_on_its_own(source: str) -> None:
+    result = check(source, "burn.chem.py")
+    assert not result.problems, result.problems
+    assert not run(result)
+
+
+def test_the_readme_shows_what_the_checker_says(tmp_path: Path) -> None:
+    """The first program, as it is and with the mistake that the text describes."""
+    right = "methane + 2 * oxygen >> carbon_dioxide + 2 * water"
+    wrong = "methane + oxygen >> carbon_dioxide + water"
+    source = README_PROGRAMS[0]
+    assert f"`burn = reaction({wrong})`" in README
+    said = []
+    for text in (source, source.replace(f"reaction({right})", f"reaction({wrong})")):
+        (tmp_path / "burn.chem.py").write_text(text, encoding="utf-8")
+        command = [sys.executable, "-m", "chemlean.cli", "burn.chem.py"]
+        done = subprocess.run(command, cwd=tmp_path, capture_output=True, text=True, check=False)
+        said.append((done.returncode, done.stdout + done.stderr))
+    assert [code for code, _ in said] == [0, 1]
+    for _, output in said:
+        assert f"```text\n{output.rstrip()}\n```" in README

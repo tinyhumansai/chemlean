@@ -286,8 +286,9 @@ assert abs(heavy / light - exact("0.7079")) < exact("0.001")
 ## Famous experiments
 
 [`examples/experiments/`](https://github.com/tinyhumansai/chemlean/blob/main/examples/experiments)
-repeats 25 experiments, among them the eclipse that made Einstein famous and the first chain
-reaction. Each compares the library with the published measurements, and says where they disagree.
+repeats experiments that changed physics and chemistry, such as the eclipse that made Einstein
+famous and the first chain reaction. Each compares the library with a published measurement or a
+step-by-step simulation, and says where they disagree.
 
 In the [double slit](https://github.com/tinyhumansai/chemlean/blob/main/examples/experiments/double_slit.chem.py),
 electrons are fired one at a time at a wall with two slits. This is the heart of it:
