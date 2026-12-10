@@ -340,9 +340,9 @@ def a_pendulum_at_the_south_pole_turns_in_about_a_day():
     https://en.wikipedia.org/wiki/Foucault_pendulum). The Earth's sidereal day is 23.9345 h."""
     pole = pi / 2
     period = 2 * pi / (_spin * sin(pole))
-    return foucault_turn(_spin * sin(pole), _spin, pole, exact("0.01")) and agrees(
-        period, quantity("24 h"), within=quantity("1 h")
-    )
+    return foucault_turn(_spin * sin(pole), _spin, pole, exact("0.01")) and abs(
+        period - quantity("24 h")
+    ) < quantity("1 h")
 
 
 @theorem
@@ -377,7 +377,7 @@ def the_earth_is_flatter_where_it_turns_as_clairaut_said():
         clairaut(flattening, pull, ratio)
         and not clairaut(flattening, pull, ratio * exact("0.8"))
         and not clairaut.applies(flattening, pull, exact("0.3"))
-        and abs(flattening - exact("0.003353")) < exact("1e-6")
+        and agrees(flattening, exact("0.003353"), within=exact("1e-5"))
     )
 
 

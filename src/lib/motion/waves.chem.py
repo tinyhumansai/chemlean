@@ -41,7 +41,7 @@ def _quarter_swing(accelerations, shape, size, step):
 
 
 def _let_a_string_of_beads_swing(tension, density, length, mode, count=24):
-    """Hang `count` equal beads (24 unless said) on a stretched thread, pull them into a wave shape, and let go.
+    """Hang `count` equal beads (24 unless said) on a stretched thread, pull them into a wave, let go.
 
     Each bead is pulled by the tension toward the line through its two neighbours. The time for the
     pattern to pass through zero is a quarter of its period; the answer is its frequency.
@@ -212,7 +212,7 @@ def _thick(speed, wavelength, depth, gravity):
 
 
 def water_wave_speed(wavelength, depth, gravity):
-    """Speed of waves on water for any depth: sqrt(g wavelength / 2 pi * tanh(2 pi depth / wavelength))."""
+    """Speed of waves on water of any depth: sqrt(g L / 2 pi * tanh(2 pi depth / L)), L the length."""
     x = 2 * pi * depth / wavelength
     tanh_x = (1 - exp(-2 * x)) / (1 + exp(-2 * x))
     return sqrt(gravity * wavelength / (2 * pi) * tanh_x)
@@ -229,7 +229,7 @@ def shallow_water(speed, wavelength, depth, gravity):
 
 @law(when=_thick)
 def deep_water(speed, wavelength, depth, gravity):
-    """In deep water, longer waves go faster, at sqrt(g wavelength / 2 pi), and depth is felt not at all.
+    """In deep water, longer waves go faster, at sqrt(g wavelength / 2 pi), and depth does not matter.
 
     Approximate: to 0.3% of the full formula in this range.
     """
