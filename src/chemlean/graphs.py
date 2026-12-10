@@ -165,17 +165,18 @@ def _search(a: Graph, b: Graph, mode: int) -> tuple[int, ...] | None:
     left, right = colours
     changed: Sequence[Iterable[int]] | None = None
     while True:
+        cell = None
         if _refine(graphs, [left, right], mode, changed):
             cell = _widest_choice(a, left, mode)
-            if cell:
-                colour = left[cell[0]]
-                partners = iter([j for j, c in enumerate(right) if c == colour])
-                waiting.append((cell[0], partners, left, right))
-            else:
+            if not cell:
                 partner = {colour: j for j, colour in enumerate(right)}
                 found = tuple(partner[colour] for colour in left)
                 if holds(a, b, found, mode):
                     return found
+        if cell:
+            colour = left[cell[0]]
+            partners = iter([j for j, c in enumerate(right) if c == colour])
+            waiting.append((cell[0], partners, left, right))
         else:
             dead_ends -= 1
             if not dead_ends:
