@@ -259,12 +259,12 @@ def _sin_squared(t):
 def area_of_partial_waves(shifts, k):
     """The total area: 4 pi / k^2 times the sum of (2 l + 1) sin^2(delta), from each tan(delta)."""
     _need(k=k)
+    _waves(shifts)
     return 4 * pi / k**2 * sum((2 * m + 1) * _sin_squared(t) for m, t in enumerate(shifts))
 
 
 def forward_part_in_step(shifts, k):
-    """Im f(0), the part of the forward wave that is in step with the beam: the same sum over k."""
-    _need(k=k)
+XX
     return sum((2 * m + 1) * _sin_squared(t) for m, t in enumerate(shifts)) / k
 
 
@@ -312,16 +312,29 @@ def optical_theorem(area, k, forward):
 
 
 def _slow_and_short(area, k, length, reach):
-    """The wave is slow: k times the scattering length and k times the reach are both below 1/10."""
-    return _above_zero(k, reach) and k * abs(length) < _tenth and k * reach < _tenth
+    """The wave is slow: k times the scattering length is below 1/20 and k times the reach is below
+    1/10, and the length is not far below the reach: at least 50 k^2 reach^3.
+
+    Where the length is nearly zero, the shape of the force decides the area: it goes as k^4 and not
+    as the length squared. For a well the area was 77 times 4 pi a^2 at k a = 0.05 and a length of
+    4e-5 nm.
+    """
+    if not (_above_zero(k, reach) and _plain(k * length) and _plain(k * reach)):
+        return False
+    return (
+        k * abs(length) < exact("1/20")
+        and k * reach < _tenth
+        and abs(length) >= 50 * k**2 * reach**3
+    )
 
 
 @law(when=_slow_and_short)
 def low_energy_area(area, k, length, reach):
     """At low energy only the s-wave is scattered, and the area is 4 pi a^2 (to 2%).
 
-    The next terms are (k a)^2 / 3 and k^2 a r, at most 0.3% and 1% where k a and k r are below
-    1/10, so 2% leaves room.
+    The next terms are (k a)^2 and k^2 a r, at most 0.25% and 1% where k a is below 1/20 and k r is
+    below 1/10, and the shape of the force adds at most 0.7% where the length is at least
+    50 k^2 r^3, so 2% leaves room.
 
     A hard ball of radius a has scattering length a, so its area is four times its shadow.
     """
