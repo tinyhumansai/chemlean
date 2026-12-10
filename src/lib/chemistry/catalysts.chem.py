@@ -107,7 +107,8 @@ def _enzyme(substrate, enzyme, binds="1000000", unbinds="1000", turns_over="100"
 
 
 def _plenty(substrate, enzyme, binds, unbinds, turns_over):
-    """The enzyme is under a thousandth of the substrate plus the Michaelis constant, and uses under 0.4% of the substrate while the rate is measured.
+    """The enzyme is under a thousandth of the substrate plus the Michaelis constant, and uses
+    under 0.4% of the substrate while the rate is measured.
 
     The formula takes the bound pair to hold steady, and the substrate that the enzyme itself
     holds to be none. Both fail when enzyme is not small next to `Km + [S]`. The steps also run
@@ -219,12 +220,12 @@ def _gases(*gases):
 
 
 def _first_gas_has_half_of_the_events(sticking, leaving, pressures):
-    """The first gas lands on at least half of the occasions on which any gas lands, a limit of the dice and not of Langmuir's law.
+    """The first gas lands on at least half of the occasions on which any gas lands, which is a
+    limit of the dice and not of Langmuir's law.
 
-    Langmuir's law holds for any share. The dice
-    follow 117,000 events, and the first gas's share is a mean over them. When another gas makes
-    most of the events, few are the first gas's, and that mean is noisy. Leaving the range claims
-    nothing about the law.
+    Langmuir's law holds for any share. The dice follow 117,000 events, and the first gas's share
+    is a mean over them. When another gas makes most of the events, few are the first gas's, and
+    that mean is noisy. Leaving the range claims nothing about the law.
     """
     _refuse_for_the_surface(sticking, leaving, pressures)
     landing = [a * p for a, p in zip(sticking, pressures, strict=True)]
