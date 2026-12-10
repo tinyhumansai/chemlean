@@ -35,6 +35,7 @@ _clusters = use("coupled_clusters")
 _constants = use("constants")
 _molecules = use("molecules")
 _orbitals = use("molecular_orbitals")
+_pairs = use("dodging_pairs")
 _PER_MOLE = _orbitals.hartree * _constants.avogadro
 
 
@@ -124,21 +125,28 @@ def _known(species):
 
 
 @_cache
-def _solved(species):
-    return _orbitals.Molecule(_SHAPES[_known(species)], rich=True, leaning=True)
+def _solved(species, wide):
+    shape = _SHAPES[_known(species)]
+    if wide:
+        return _orbitals.Molecule(shape, wide=True)
+    return _orbitals.Molecule(shape, rich=True, leaning=True)
 
 
 @_cache
-def still(species, dodging=True):
+def still(species, dodging=True, wide=True):
     """The energy of a molecule whose nuclei stand still, in hartrees.
 
-    Without `dodging`, electrons feel each other only on average. That is much faster. With so few
-    orbitals it even lands closer in three of the five reactions above, but only because its errors
-    happen to cancel. With the many orbitals of the other program it is still up to 28 off.
+    Without `dodging`, electrons feel each other only on average. Without `wide`, they have few
+    orbitals. With both, how they dodge is worked out with care in the few orbitals, and what the
+    many add to that for one pair of electrons at a time.
     """
     if not dodging:
-        return _solved(species).energy
-    return _clusters.estimate(_clusters.Clusters(_solved(species), close=exact("1e-4")))
+        return _solved(species, wide).energy
+    few = _solved(species, wide=False)
+    careful = _clusters.Clusters(few, close=exact("1e-4"))
+    if not wide:
+        return _clusters.estimate(careful)
+    return _pairs.with_more_orbitals(careful, few, _solved(species, wide=True))
 
 
 def swinging(species):
@@ -167,15 +175,15 @@ def _change(r, worth):
     )
 
 
-def heat_for_still_nuclei(r, dodging=True):
+def heat_for_still_nuclei(r, dodging=True, wide=True):
     """The heat of a reaction if nuclei did not swing: electrons alone, with no measured energy.
 
     Its bound covers rounding only. The true heat was 15 to 51 kJ/mol away in five reactions.
     """
-    return _change(r, lambda species: still(species, dodging)) * _PER_MOLE
+    return _change(r, lambda species: still(species, dodging, wide)) * _PER_MOLE
 
 
-def heat(r, dodging=True):
+def heat(r, dodging=True, wide=True):
     """The heat of a reaction between gases at absolute zero. It is negative if given off.
 
     Its bound covers rounding and the measured swings only. The true heat was 15 to 51 kJ/mol away
@@ -183,7 +191,7 @@ def heat(r, dodging=True):
 
     A large molecule takes long: carbon dioxide about a minute, and the others a few seconds.
     """
-    return heat_for_still_nuclei(r, dodging) + _change(r, swinging)
+    return heat_for_still_nuclei(r, dodging, wide) + _change(r, swinging)
 
 
 def measured_heat(r):
@@ -195,28 +203,16 @@ _make_ammonia = nitrogen + 3 * hydrogen >> 2 * ammonia
 
 
 @theorem
-def ammonia_gives_heat_but_far_too_little():
-    """Measured, it is 78 kJ/mol. Between 45 and 55 of them are missing here.
+def few_orbitals_miss_most_of_the_heat_of_ammonia():
+    """Measured, it is 78 kJ/mol. With few orbitals, between 45 and 55 of them are missing.
 
-    Average bond energies do better: they are within 10 at room temperature (see `molecules`).
-    Ammonia has a lone pair that reaches far out, where these orbitals do not. The swings may be up
-    to about 7 too low (see `swinging`). With that, less would be left, and more missing.
-    """
-    missing = heat(_make_ammonia) - measured_heat(_make_ammonia)
-    return heat(_make_ammonia) < quantity("0 kJ/mol") and quantity(
-        "45 kJ/mol"
-    ) < missing < quantity("55 kJ/mol")
-
-
-@theorem
-def being_closer_can_be_luck():
-    """For ammonia, electrons that do not dodge give a heat nearer to the measured one.
-
-    They leave out more physics, so this is no reason to trust them.
+    Ammonia has a lone pair that reaches far out, where those orbitals do not. Electrons that do not
+    even dodge come closer there. They leave out more physics, so that is luck.
     """
     seen = measured_heat(_make_ammonia)
-    rough, better = (abs(heat(_make_ammonia, dodging=x) - seen) for x in (False, True))
-    return rough < better / 2
+    missing = heat(_make_ammonia, wide=False) - seen
+    rough = heat(_make_ammonia, dodging=False, wide=False) - seen
+    return quantity("45 kJ/mol") < missing < quantity("55 kJ/mol") and abs(rough) < missing / 2
 
 
 @theorem
