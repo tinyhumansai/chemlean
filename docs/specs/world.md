@@ -237,7 +237,8 @@ and proposes an order for filling the gaps:
 - **Matter in bulk.** Electric conduction, bands from a crystal, waves of atoms, semiconductor
   devices, plasma, glasses, polymers, and the Hall effects are missing, and so is the general theory
   of phase transitions.
-- **Fluids with depth.** Fluid is followed as a flat sheet, so there is no turbulence, and nothing that floats pushes back on it.
+- **Fluids with depth.** Fluid is followed as a flat sheet, so there is no turbulence, and nothing
+  that floats pushes back on it.
 - **The early universe.** The making of light nuclei, the background radiation's pattern,
   inflation, and the growth of galaxies are missing. Stars have no layers.
 - **Strong gravity in motion.** Merging black holes need a supercomputer.
