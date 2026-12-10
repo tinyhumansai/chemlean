@@ -4,7 +4,7 @@ import math
 
 import pytest
 
-from chemlean import ChemError, agrees, exact, pi, quantity, use
+from chemlean import ChemError, agrees, cos, exact, pi, quantity, sqrt, use
 
 NM = quantity("1 nm")
 PER_NM = quantity("1 nm^-1")
@@ -24,17 +24,15 @@ def _mott_over_rutherford(degrees: float, eta: float, spin_term: float) -> float
 
 
 def test_two_identical_protons_are_outside_the_rutherford_range() -> None:
-    """For two protons at 2.5 MeV Mott's area is 22% below Rutherford's at 60 degrees, 7 times at 120."""
+    """For two protons at 2.5 MeV, Mott's area is 22% under Rutherford's at 60 degrees."""
     scattering, constants, particles = use("scattering"), use("constants"), use("particles")
     electrostatics = use("electrostatics")
     proton = particles.proton
     charge = proton.charge * constants.elementary_charge
     coupling = electrostatics.potential_energy(charge, charge, NM) * NM
     energy, reduced = quantity("2.5 MeV"), proton.mass / 2
-    k = (2 * reduced * energy) ** exact("1/2") / constants.reduced_planck
-    eta = float(
-        (coupling / constants.reduced_planck / (2 * energy / reduced) ** exact("1/2")).value
-    )
+    k = sqrt(2 * reduced * energy) / constants.reduced_planck
+    eta = float((coupling / constants.reduced_planck / sqrt(2 * energy / reduced)).value)
     assert _mott_over_rutherford(60, eta, -1) == pytest.approx(0.779, abs=0.002)
     assert _mott_over_rutherford(120, eta, -1) == pytest.approx(7.01, abs=0.02)
 
@@ -66,7 +64,7 @@ def test_the_fraction_of_a_trap_follows_the_counted_transition_and_not_the_large
 
 
 def test_a_hard_ball_is_outside_the_range_where_tan_delta_is_infinite_or_zero() -> None:
-    """At ka = 1.5708 (a pole) and 3.1416 (a zero) the steps were 3.5e-5 and 1.8e-5 off, with 1e-5."""
+    """At ka = 1.5708 (a pole) and 3.1416 (a zero) the steps were 3.5e-5 and 1.8e-5 off."""
     ball = use("scattering").hard_ball_tan_shift
     for edge in ("1.5708 nm", "4.7124 nm", "3.1416 nm"):
         assert not ball.applies(0, PER_NM, quantity(edge))
@@ -139,14 +137,12 @@ def test_an_antenna_current_that_is_not_even_radiates_the_sum_of_its_parts() -> 
     radiating = use("radiating_charges")
     wavelength = quantity("1 m")
     half = wavelength / 2
-    cosine = radiating.cos if hasattr(radiating, "cos") else None
-    assert cosine is None
 
     def even(u):
-        return _cos(u)
+        return cos(pi * u / 2)
 
     def odd(u):
-        return u * _cos(u)
+        return u * cos(pi * u / 2)
 
     both = radiating.radiation_resistance(half, wavelength, lambda u: even(u) + odd(u))
     each = radiating.radiation_resistance(half, wavelength, even) + radiating.radiation_resistance(
@@ -154,12 +150,6 @@ def test_an_antenna_current_that_is_not_even_radiates_the_sum_of_its_parts() -> 
     )
     assert agrees(both, each)
     assert both > quantity("74 ohm")
-
-
-def _cos(u):
-    from chemlean import cos
-
-    return cos(pi * u / 2)
 
 
 def test_an_antenna_needs_a_length_and_a_wavelength_in_metres() -> None:
