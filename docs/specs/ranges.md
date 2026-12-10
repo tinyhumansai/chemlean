@@ -132,7 +132,7 @@ library tries every law here both inside its range and outside it.
 | `magnetic_mirror` | `charges_in_fields` | The circle is under a twentieth of the bottle, and the pitch sine is 3/5 up to below 1. |
 | `long_coil` | `coils` | The coil is at least ten times as long as it is wide. |
 | `curie_law` | `magnetic_materials` | The magnetic energy g mu_B S B is below a tenth of k T. |
-| `curie_weiss` | `magnetic_materials` | The sample is warmer than its Weiss temperature, and above zero. |
+| `curie_weiss` | `magnetic_materials` | The sample is above zero, and at least 3/2 of its Weiss temperature. |
 | `langevin_diamagnetism` | `magnetic_materials` | The atom has no net angular momentum, so only the diamagnetic part is left. |
 | `spontaneous_magnetization` | `lined_up_spins` | Yang's formula needs a temperature below the critical one: sinh(2J/kT) above 1. |
 | `mean_field_magnetization` | `lined_up_spins` | Mean field has a magnetic solution only when zJ is above kT. |

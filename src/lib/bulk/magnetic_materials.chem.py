@@ -203,16 +203,18 @@ def curie_law(chi, density, g, spin, field, temperature):
 
 
 def _above(chi, density, g, spin, temperature, weiss):
-    """The sample is warmer than its Weiss temperature, and above zero."""
-    return temperature > 0 * temperature and temperature > weiss
+    """The sample is above zero, and at least 3/2 of its Weiss temperature."""
+    return temperature > 0 * temperature and 2 * temperature >= 3 * weiss
 
 
 @law(when=_above)
 def curie_weiss(chi, density, g, spin, temperature, weiss):
     """Spins that pull on each other give C / (T - theta) (Weiss), with theta the Weiss point.
 
-    Approximate: to 1%, as for Curie's law. Mean field puts theta at the Curie point. Real magnets
-    do not: in gadolinium theta is 14 K above it, which is 25% at 350 K (see the theorems).
+    Approximate: to 1%, as for Curie's law, where `curie_weiss_susceptibility` was compared with
+    counted spins. Nearer to theta the spins order in patches, which this leaves out. Theta must be
+    the Weiss point, found from warm samples. Mean field puts it at the Curie point, and real
+    magnets do not: in gadolinium it is 14 K above, which is 25% at 350 K (see the theorems).
     """
     return agrees(chi, curie_constant(density, g, spin) / (temperature - weiss) * _MODEL)
 
@@ -348,10 +350,10 @@ def gadolinium_above_its_curie_point_is_stronger_than_mean_field_says():
     predicted = curie_constant(_avogadro, g, spin) / (warm - curie_point)
     needed = warm - curie_constant(_avogadro, g, spin) / chi
     return (
-        not curie_weiss(chi, _avogadro, g, spin, warm, curie_point)
-        and exact("0.70") < predicted / chi < exact("0.78")
+        exact("0.70") < predicted / chi < exact("0.78")
         and quantity("10 K") < needed - curie_point < quantity("18 K")
-        and not curie_weiss.applies(chi, _avogadro, g, spin, quantity("280 K"), curie_point)
+        and not curie_weiss.applies(chi, _avogadro, g, spin, warm, curie_point)
+        and curie_weiss.applies(chi, _avogadro, g, spin, quantity("440 K"), curie_point)
         and not curie_law(chi, _avogadro, g, spin, _one_tesla, warm)
     )
 
