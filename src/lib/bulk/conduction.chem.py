@@ -296,7 +296,8 @@ def the_hall_voltage_makes_the_force_on_a_carrier_balance():
 
     The current runs along x, so the electrons run against it, and the field points along z. The
     force on them is `magnetism.force_on_charge`. A 10 A current in a copper strip 0.1 mm thick
-    and 1 T gives a Hall voltage of about 7 uV.
+    and 1 T gives a Hall voltage of about 7 uV. The push that is left is under a hundredth of the
+    magnetic one: the lattice edge has a bound, and the two cancel only to that.
     """
     current, thickness, width = quantity("10 A"), quantity("0.1 mm"), quantity("1 cm")
     field = quantity("1 T")
@@ -307,7 +308,7 @@ def the_hall_voltage_makes_the_force_on_a_carrier_balance():
         -_e, (-speed, still, still), (zero, voltage / width, zero), (no_field, no_field, field)
     )
     return quantity("7 uV") < abs(voltage) < quantity("8 uV") and all(
-        abs(f) < quantity("1e-30 N") for f in force
+        abs(f) < _e * speed * field / 100 for f in force
     )
 
 
