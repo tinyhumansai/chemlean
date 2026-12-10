@@ -490,8 +490,8 @@ def the_exponent_of_the_formulas_is_what_real_flat_magnets_show():
     sheet = log(_order(1 + 256 * exact("1e-9")) / _order(1 + exact("1e-9"))) / log(256)
     mean = log(2) / log(_slope(exact("1/100"), 4) / _slope(exact("1/200"), 4))
     return (
-        agrees(sheet, _TWO_D["beta"])
-        and agrees(mean, _MEAN_FIELD["beta"])
+        abs(sheet - _TWO_D["beta"]) < exact("1e-6")
+        and abs(mean - _MEAN_FIELD["beta"]) < exact("1e-4")
         and agrees(_RB2COF4, sheet, within=exact("0.03"))
         and agrees(_K2COF4, sheet, within=exact("0.03"))
         and not agrees(_RB2COF4, mean)
