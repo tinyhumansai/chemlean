@@ -197,9 +197,7 @@ def _shell_by_shell(n):
     return exact(polytrope(n).binding)
 
 
-@reduction(
-    of=_shell_by_shell, when=_under_five, tried=[0, 1, 2, 3, 4], within=exact("0.0000001")
-)
+@reduction(of=_shell_by_shell, when=_under_five, tried=[0, 1, 2, 3, 4], within=exact("0.0000001"))
 def binding_energy(n):
     """A polytrope of index n holds 3 / (5 - n) times G M^2 / R of gravitational energy."""
     return exact(3) / (5 - n)
@@ -513,42 +511,40 @@ def hotter_light_scatters_less_than_thomson_says():
     )
 
 
-def _wrong_exponent(power, star_mass, exponent):
-    """Whether a different power of the mass would also fit within the same factor."""
-    ratio = power / sun.brightness
-    tied = (star_mass / solar_mass) ** exponent
-    return tied / 3 < ratio < tied * 3
-
-
 @theorem
 def main_sequence_stars_follow_the_fourth_power_of_their_mass():
-    """Seven stars of Torres et al., from 0.6 to 9 suns, within a factor of 3 of M^4.
+    """Five stars of Torres et al., from 0.9 to 5.3 suns, within a factor of 2 of M^4.
 
     These come from eclipsing binaries, so masses and sizes are measured, and the power follows
-    from the size and temperature. The heaviest star alone rules out a cube and a fifth power.
+    from the size and temperature. At their central values the gaps are 1.14 (HS Aur), 1.04
+    (alpha Cen A), 1.32 (V1143 Cyg A), 1.14 (EK Cep A) and 1.03 (U Oph A). The heaviest alone
+    rules out a cube and a fifth power. The two stars outside the range are not decided: YY Gem A
+    (0.6 suns) is a factor 1.8 below M^4 at its centre and QX Car A (9.25 suns) 1.4, but the
+    bounds of both reach past 2, so the law is refused for them and neither is claimed.
     """
-    table = [
-        ("-1.135(46)", "0.5992"),  # YY Gem A
-        ("-0.130(32)", "0.898"),  # HS Aur A
-        ("0.190(8)", "1.105"),  # alpha Cen A
-        ("0.450(31)", "1.388"),  # V1143 Cyg A
-        ("1.167(39)", "2.025"),  # EK Cep A
-        ("2.901(27)", "5.273"),  # U Oph A
-        ("3.725(41)", "9.25"),  # QX Car A
+    inside = [
+        _star("-0.130(32)", "0.898(19)"),  # HS Aur A
+        _star("0.190(8)", "1.105(7)"),  # alpha Cen A
+        _star("0.450(31)", "1.388(16)"),  # V1143 Cyg A
+        _star("1.167(39)", "2.025(23)"),  # EK Cep A
+        _star("2.901(27)", "5.273(91)"),  # U Oph A
     ]
-    stars = [_star(light, size) for light, size in table]
+    light_yy, mass_yy = _star("-1.135(46)", "0.5992(47)")  # YY Gem A
+    light_qx, mass_qx = _star("3.725(41)", "9.25(12)")  # QX Car A
     return (
-        all(mass_luminosity(power, size) for power, size in stars)
-        and not _wrong_exponent(*stars[-1], 3)
-        and not _wrong_exponent(*stars[-1], 5)
+        all(mass_luminosity(light, size) for light, size in inside)
+        and not _within_factor(*inside[-1], 3)
+        and not _within_factor(*inside[-1], 5)
+        and not mass_luminosity.applies(light_yy, mass_yy)
+        and not mass_luminosity.applies(light_qx, mass_qx)
     )
 
 
 @theorem
 def the_fourth_power_would_pass_the_eddington_limit_at_100_suns():
     """100 suns would shine 1e8 suns by M^4, over the 3.2e6 that electrons can carry."""
-    reach = (100 * solar_mass / solar_mass) ** 4 * sun.brightness
-    return not mass_luminosity.applies(reach, 100 * solar_mass) and not eddington_limit(
+    reach = 100**4 * sun.brightness
+    return not mass_luminosity.applies(exact(8), 100 * solar_mass) and not eddington_limit(
         reach, 100 * sun.pull, quantity("1e5 K"), hydrogen_gas
     )
 
