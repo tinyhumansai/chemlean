@@ -226,7 +226,7 @@ def _longer_than_jeans(sound_speed, density, wavelength):
         (quantity("0.5 km/s"), quantity("1e-20 kg/m^3"), quantity("1e19 m")),
         (quantity("0.2 km/s"), quantity("1e-18 kg/m^3"), quantity("2e17 m")),
     ],
-    within=exact("0.03"),
+    within=exact("0.01"),
 )
 def doubling_time(sound_speed, density, wavelength):
     """A ripple longer than the Jeans length, starting at rest, doubles in this time."""
