@@ -467,6 +467,7 @@ def neutrons_end_up_in_helium(helium, neutrons_per_proton, temperature, ratio):
 
 
 def _ratio(temperature, families=3):
+    """Neutrons per proton from the steps in time."""
     share = neutron_share(temperature, families)
     return share / (1 - share)
 
@@ -503,7 +504,14 @@ def weak_reactions_hold_the_balance_at_3_megaelectronvolts_and_not_at_0_3():
         balance_of_neutrons_and_protons(_ratio(t), t, 3)
         and not balance_of_neutrons_and_protons.applies(_ratio(late), late, 3)
         and not balance_of_neutrons_and_protons(2 * _ratio(t), t, 3)
-        and 12 < middle(lag) < 18
+        and 12 < lag < 18
+        and balance_of_neutrons_and_protons(_ratio(quantity("2.5 MeV")), quantity("2.5 MeV"), 3)
+        and balance_of_neutrons_and_protons(_ratio(quantity("2.2 MeV"), 2), quantity("2.2 MeV"), 2)
+        and not balance_of_neutrons_and_protons.applies(
+            _ratio(quantity("2.2 MeV")), quantity("2.2 MeV"), 3
+        )
+        and not balance_of_neutrons_and_protons.applies(_ratio(t), t, 0)
+        and not balance_of_neutrons_and_protons.applies(_ratio(t), -t, 3)
     )
 
 
@@ -565,23 +573,37 @@ def a_seventh_neutron_for_every_proton_makes_a_quarter_helium():
 
 @theorem
 def the_steps_in_time_give_5_percent_more_helium_than_is_seen():
-    """0.258 against 0.245 +- 0.003. The two disagree by more than the bounds allow."""
+    """0.258 against 0.245 +- 0.003. The two disagree by more than the bounds allow.
+
+    The 5% is the size of the gap between the found share and the middle of the measured one (the
+    bound of 3 standard errors is 3.7%, and the bound of the measured baryons per photon is not
+    carried through the search for the bottleneck). Only that size is meant by `over`.
+    The steps in time give 0.25795 with 60 steps, 0.25805 with 120, and 0.25807 with 240.
+    """
     found = helium_share(3, baryons_per_photon)
-    over = (found - observed_helium.value) / observed_helium.value
+    over = (found - middle(observed_helium)) / middle(observed_helium)
     return not agrees(found, observed_helium) and exact("0.03") < over < exact("0.07")
 
 
 @theorem
 def the_helium_share_depends_on_how_long_deuterium_takes_to_build_up():
-    """At 82 keV deuterium is 0.2% of the neutrons. By 75 and 70 keV, helium is 0.246 and 0.235."""
-    ratio, seen = baryons_per_photon, observed_helium.value
+    """At 82 keV deuterium is 0.2% of the neutrons. By 75 and 70 keV, helium is 0.2455 and 0.2353.
+
+    The first agrees with the measured 0.245 +- 0.003 and the second is below its bounds.
+    """
+    ratio, seen = baryons_per_photon, observed_helium
     opens = bottleneck_temperature(ratio)
     late, later = quantity("0.075 MeV"), quantity("0.070 MeV")
     cases = [late, later]
     shares = [2 * neutron_share(t, 3) for t in cases]
     first = deuterium_per_neutron(opens, ratio, exact("6/7"))
     last = deuterium_per_neutron(later, ratio, exact("6/7"))
-    return first < exact("1/100") and last > exact("1/10") and shares[1] < seen < shares[0]
+    return (
+        first < exact("1/100")
+        and last > exact("1/10")
+        and agrees(shares[0], seen)
+        and shares[1] < seen
+    )
 
 
 @theorem
@@ -600,9 +622,7 @@ def from_0_1_megaelectronvolts_to_the_bottleneck_neutrons_only_decay():
     left = neutron_share(opens, 3) / neutron_share(early, 3)
     expected = _decay.chance_to_survive(wait, _neutron_atom.half_life)
     three_minutes = quantity("175 s") < age_at(opens, 3) < quantity("195 s")
-    return (
-        abs(left / expected.value - 1) < exact("0.01") and wait > quantity("50 s") and three_minutes
-    )
+    return abs(left / expected - 1) < exact("0.01") and wait > quantity("50 s") and three_minutes
 
 
 @theorem
@@ -638,9 +658,15 @@ def lithium_is_three_times_scarcer_than_the_other_abundances_say():
 
     Nothing here explains it, and nothing here works lithium out: the number expected is the
     review's, from a full network of nuclear reactions.
+
+    The bounds of 3 standard errors (0.7 to 2.5, and 2.6 to 6.8) do not meet, so the two
+    disagree. They are too wide to decide a factor of 3, so that is only the ratio of the middles,
+    2.95, and "three times" names its size.
     """
     seen, expected = lithium_seen, lithium_expected
-    return not agrees(seen, expected) and exact("2.8") < expected.value / seen.value < exact("3.2")
+    return not agrees(seen, expected) and exact("2.8") < middle(expected) / middle(seen) < exact(
+        "3.2"
+    )
 
 
 @theorem
@@ -652,4 +678,4 @@ def the_photon_count_above_the_threshold_is_the_tail_of_the_blackbody_curve():
     total = step / 3 * (values[0] + values[-1] + 4 * sum(values[1::2]) + 2 * sum(values[2:-1:2]))
     counted = total / (2 * _ZETA3 * baryons_per_photon)
     formula = photons_above_threshold(quantity("0.1 MeV"), baryons_per_photon)
-    return abs(middle(counted / formula) - 1) < exact("1e-4")
+    return abs(counted / formula - 1) < exact("1e-4")
