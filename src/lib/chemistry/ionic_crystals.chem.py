@@ -12,12 +12,10 @@ from chemlean import *
 
 _constants = use("constants")
 _electrostatics = use("electrostatics")
-_matter = use("matter")
 _solids = use("solids")
 _thermodynamics = use("thermodynamics")
 _N, _e, _k = _constants.avogadro, _constants.elementary_charge, _constants.coulomb
 _NIST = "NIST Chemistry WebBook, SRD 69"
-_ZERO = quantity("0 J/mol")
 
 # The Madelung constant of rock salt, for distances measured between nearest ions, from
 # https://en.wikipedia.org/wiki/Madelung_constant (table of structures, sodium chloride).
@@ -31,6 +29,22 @@ def _above_zero(**values):
             raise ChemError(f"the {name} must be above zero: it is {value}")
 
 
+def _length(distance):
+    """Refuse a distance that is not a length above zero: a bare number or a time is no distance."""
+    if not (isinstance(distance, Quantity) and distance.dimension == quantity("1 m").dimension):
+        raise ChemError(f"the distance must be a length, such as 282 pm: it is {distance}")
+    _above_zero(distance=distance)
+
+
+def _charges(**charges):
+    """Refuse a charge that is not above zero: charges here are sizes, in units of e."""
+    for name, z in charges.items():
+        if isinstance(z, Quantity) or not z > 0:
+            raise ChemError(
+                f"the {name} charge must be above zero, as a size in units of e: it is {z}"
+            )
+
+
 def _energy_of_a_cube(z, distance, cubes=5):
     """Build a crystal of rock salt as a cube of ions, and add up the push on its centre ion.
 
@@ -39,7 +53,8 @@ def _energy_of_a_cube(z, distance, cubes=5):
     electron's, and `distance` apart from its nearest neighbours. This gives the energy of one
     ion pair, which is the energy of the centre ion in the field of all the others.
     """
-    _above_zero(distance=distance)
+    _length(distance)
+    _charges(ion=z)
     nothing, charges = 0 * distance, []
     for i in range(-cubes, cubes + 1):
         for j in range(-cubes, cubes + 1):
@@ -71,7 +86,8 @@ def coulomb_energy(z, distance):
     7e-7 from it, so the layers are enough; the bounds do not cover them. The ratio does not depend
     on the charge or the distance, so the range is always.
     """
-    _above_zero(distance=distance)
+    _length(distance)
+    _charges(ion=z)
     return rock_salt_madelung * z**2 * _N * _k * _e**2 / distance
 
 
@@ -104,7 +120,9 @@ def born_lande_energy(madelung, z_plus, z_minus, distance, exponent):
     power of minus `exponent`. The exponent is set by how stiff the crystal is, and the term
     `1 - 1/n` is what that push gives back.
     """
-    _above_zero(madelung=madelung, distance=distance)
+    _above_zero(madelung=madelung)
+    _length(distance)
+    _charges(positive=z_plus, negative=z_minus)
     if not exponent > 1:
         raise ChemError(f"the Born exponent must be above 1: it is {exponent}")
     pair = _k * z_plus * z_minus * _e**2 / distance
@@ -113,7 +131,9 @@ def born_lande_energy(madelung, z_plus, z_minus, distance, exponent):
 
 def born_mayer_energy(madelung, z_plus, z_minus, distance, softness):
     """The same, if the push falls off as an exponential with a length `softness` (Born, Mayer)."""
-    _above_zero(madelung=madelung, distance=distance, softness=softness)
+    _above_zero(madelung=madelung, softness=softness)
+    _length(distance)
+    _charges(positive=z_plus, negative=z_minus)
     if not softness < distance:
         raise ChemError(
             f"the softness must be under the distance: it is {softness}, not under {distance}"
@@ -315,7 +335,6 @@ def radius_ratio_rule(name):
 # of the edge is taken (0.001 angstrom), and it is halved here.
 _MgO_distance = measured("210.60(5) pm", "Wikipedia: Magnesium oxide, edge 4.212 angstrom")
 _NaCl_edge = measured("564.02(1) pm", "https://en.wikipedia.org/wiki/Sodium_chloride")
-_formations = {"NaCl": "411.12", "KCl": "436.68"}
 
 
 @theorem
