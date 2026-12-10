@@ -371,21 +371,20 @@ def new_star(suns, hydrogen=None, layers=60):
         raise ChemError(f"a star can be cut into 30 to 240 layers, not {layers}")
     key = suns, middle(hydrogen * exact(1)), layers
     if key not in _new:
-        shares = _masses(layers)
-        start = min(suns, exact("1.2"))
-        star = _Star(
-            start,
-            boiling,
-            [share * start for share in shares],
-            [hydrogen] * layers,
-            _first_guess(start, shares),
-            exact(0),
-        ).settled()
-        # Heavier stars are grown from lighter ones, as a guess far off finds nothing.
-        while star.suns < suns:
-            star = _grown(star, min(suns, star.suns * exact("1.3")))
+        if suns <= exact("1.2"):
+            shares = _masses(layers)
+            first = _first_guess(suns, shares)
+            inside = [share * suns for share in shares]
+            star = _Star(suns, boiling, inside, [hydrogen] * layers, first, exact(0)).settled()
+        else:
+            # A heavier star is grown from a lighter one, as a guess far off finds nothing.
+            below = max(x for x in _RUNGS if x < suns)
+            star = _grown(new_star(below, hydrogen, layers), suns)
         _new[key] = star
     return _new[key]
+
+
+_RUNGS = [exact(x) for x in ("1.2", "1.5", "2", "2.7", "3.6", "4.8")]
 
 
 def _grown(star, suns):
@@ -496,3 +495,171 @@ def look(star):
         stirred_core=star.inside[core - 1] / star.suns if core else exact(0),
         age=star.age * _AGE,
     )
+
+
+_young = new_star(1)
+_today = older(_young, sun_age, 5)
+_sun_young, _sun_today = look(_young), look(_today)
+_later = look(older(_today, quantity("1e9 yr")))
+_heavy = [(x, look(new_star(x))) for x in (*_RUNGS[1:], exact(6))]
+
+
+def _new_like(suns, of):
+    """The power or radius of a new star of 1.5 to 6 suns, on straight lines between logarithms."""
+    k = next(k for k in range(1, len(_heavy)) if suns <= _heavy[k][0])
+    (light, small), (heavy, large) = _heavy[k - 1], _heavy[k]
+    part = log(suns / light) / log(heavy / light)
+    low, high = getattr(small, of), getattr(large, of)
+    return middle(low * exp(part * log(high / low)))
+
+
+@theorem
+def a_star_like_the_sun_shines_like_the_sun():
+    """It gives 0.94 times the power of the Sun at its age, and has 15.1 million kelvin inside.
+
+    Detailed models have 15.7 million (Bahcall and others, 2001), and one rule for all layers gave
+    12.0 million and half the power (`star_fusion`). The power rests on how much helium there was.
+    One error of that, 0.006, moves it by 6%. Twice as many layers give 0.95.
+    """
+    heat = _sun_today.middle_heat / _fusion.sun_middle.temperature
+    return abs(_sun_today.power - 1) < exact("0.1") and exact("0.95") < heat < exact("1.05")
+
+
+@theorem
+def its_size_was_chosen():
+    """This is no test. The gas that boils up in its skin was given the heat that makes it fit."""
+    return abs(_sun_today.radius - 1) < exact("0.005")
+
+
+@theorem
+def the_young_sun_was_fainter_by_three_tenths():
+    """Others find the same, with far more detail: 0.70 of today (Schroeder and Smith, 2008).
+
+    Yet there was liquid water on the young Earth. What kept it warm is still argued about.
+    """
+    return abs(_sun_young.power / _sun_today.power - exact("0.70")) < exact("0.03")
+
+
+@theorem
+def in_a_billion_years_the_sun_will_be_a_tenth_brighter():
+    """The same paper gives 10%. It is the Earth that will not stand this, long before the Sun dies."""
+    return abs(_later.power / _sun_today.power - exact("1.10")) < exact("0.02")
+
+
+@theorem
+def a_star_brightens_because_its_middle_runs_out_of_particles():
+    """The middle of the Sun has burned two fifths of its hydrogen, and is denser and hotter for it."""
+    return (
+        exact("0.35") < _sun_today.hydrogen_left < exact("0.45")
+        and _sun_today.middle_density > exact("1.5") * _sun_young.middle_density
+        and _sun_today.middle_heat > exact("1.1") * _sun_young.middle_heat
+    )
+
+
+@theorem
+def what_burned_is_what_shone():
+    """The hydrogen that is gone, times what each kilogram gives, is all the light of 4.57 billion years.
+
+    The light is added up from stars at five ages in between, which the steps did not use. Protons do
+    nearly all of it, so the rate for carbon is left out, and that costs under 1%.
+    """
+    inside = _today.inside
+    gone = [a - b for a, b in zip(_young.hydrogen, _today.hydrogen, strict=True)]
+    lost = gone[0] * inside[0] + sum(
+        (a + b) / 2 * (high - low)
+        for (a, b), (low, high) in zip(pairwise(gone), pairwise(inside), strict=True)
+    )
+    star, powers = _young, [_young.states[-1][3]]
+    for _ in range(4):
+        star = older(star, sun_age / 4)
+        powers.append(star.states[-1][3])
+    ends, odd, even = powers[0] + powers[4], powers[1] + powers[3], powers[2]
+    shone = (ends + 4 * odd + 2 * even) / 12 * _today.age
+    return abs(lost * _KEPT[0] / shone - 1) < exact("0.01")
+
+
+@theorem
+def the_sun_boils_in_its_outer_quarter():
+    """It starts at 0.733 of the radius. The trembling of the Sun says 0.713(1) (Basu and Antia, 2008).
+
+    So it is close, and wrong by far more than the error. Helium that sinks over time is left out.
+    """
+    seen = measured("0.713(1)", "Basu and Antia, Phys. Rep. 457, 217 (2008), arXiv:0711.4590")
+    off = _sun_today.stirred_from - middle(seen)
+    return seen.error < off < exact("0.03")
+
+
+@theorem
+def heavy_stars_boil_in_the_middle_and_the_sun_does_not():
+    """Carbon burns in so small a space there that light cannot carry the heat out of it.
+
+    So they mix fresh hydrogen into their middle, and the Sun never does.
+    """
+    cores = [star.stirred_core for _, star in _heavy]
+    return _sun_young.stirred_core == 0 == _sun_today.stirred_core and (
+        0 < cores[0] < cores[2] < cores[-1] < exact("0.3")
+    )
+
+
+@theorem
+def a_star_of_six_suns_burns_over_200_times_faster():
+    """That is for each kilogram, so it is gone while the Sun has hardly begun."""
+    suns, star = _heavy[-1]
+    return star.power / suns > 200 * _sun_young.power
+
+
+# Pairs of stars that cross in front of each other give their mass and size with no model. These are
+# all the stars of table 2 from 1.5 to 6 suns whose radius is within a tenth of that of a new star
+# here, so they are young. Each has its mass and radius in those of the Sun, and log10 of its power.
+_TORRES = "Torres, Andersen, and Gimenez, A&A Rev. 18, 67 (2010), arXiv:0908.2624, table 2"
+_YOUNG_STARS = {
+    "DI Her A": ("5.17", "2.681", "2.732(83)"),
+    "AG Per B": ("4.89", "2.605", "2.747(83)"),
+    "DI Her B": ("4.524", "2.478", "2.457(82)"),
+    "GG Lup A": ("4.106", "2.380", "2.382(54)"),
+    "GG Lup B": ("2.504", "1.726", "1.593(95)"),
+    "EK Cep A": ("2.025", "1.580", "1.167(39)"),
+    "V392 Car B": ("1.855", "1.600", "1.105(42)"),
+    "IQ Per B": ("1.730", "1.499", "0.851(33)"),
+    "PV Pup B": ("1.550", "1.499", "0.668(76)"),
+    "EY Cep A": ("1.520", "1.463", "0.686(37)"),
+    "TZ Men B": ("1.5001", "1.433", "0.695(73)"),
+}
+
+
+@theorem
+def eleven_young_stars_shine_as_brightly_as_they_should():
+    """From 1.5 to 5.2 suns their power grows a hundredfold. All eleven agree within three errors.
+
+    Ten do within two. The last, IQ Persei B, is fainter than it should be by 19%, or 2.8 errors.
+    The mix of gas in them is not known, and here they all have that of the Sun.
+    """
+    found = []
+    for suns, radius, power in _YOUNG_STARS.values():
+        size = exact(radius) / _new_like(exact(suns), "radius")
+        seen = measured(power, _TORRES)
+        off = abs(log(_new_like(exact(suns), "power")) / _TEN - middle(seen))
+        found.append((size, off / seen.error))
+    return all(abs(size - 1) < exact("0.1") and off < 1 for size, off in found) and (
+        sum(1 for _, off in found if off < exact("2/3")) == 10
+    )
+
+
+@theorem
+def finer_layers_change_a_new_star_by_under_two_percent():
+    """With 120 layers instead of 60, its power, radius, and heat in the middle."""
+    fine = look(new_star(1, layers=120))
+    return all(
+        abs(getattr(fine, of) / getattr(_sun_young, of) - 1) < exact("0.02")
+        for of in ("power", "radius", "middle_heat")
+    )
+
+
+@theorem
+def a_star_between_two_kinds_of_skin_is_refused():
+    """At 1.3 suns neither rule for the skin is right."""
+    try:
+        new_star(exact("1.3"))
+    except ChemError:
+        return True
+    return False
