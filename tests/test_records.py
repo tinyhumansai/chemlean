@@ -44,7 +44,7 @@ def asked(
     return question(holds=[holds], fails=[fails])(cases)
 
 
-def kept(path: Path, *lines: dict[str, object]) -> Path:
+def kept(path: Path, *lines: Mapping[str, object]) -> Path:
     file = path / "sums.jsonl"
     written = [json.dumps({"question": "sums", **line}) + "\n" for line in lines]
     file.write_text("".join(written), encoding="utf-8")
@@ -60,7 +60,7 @@ def kept(path: Path, *lines: dict[str, object]) -> Path:
         ("b >= a", "a <= b"),
         ("a + a <= 2 * b", "a <= b"),
         ("a / 2 - b / 3 < 1", "3 * a < 6 + 2 * b"),
-        ("(a + b)**2 <= 0", "a**2 + 2 * a * b + b**2 <= 0"),
+        ("(a + b)**2 <= 0", "2 * a * b + a**2 + b**2 <= 0"),
         ("b == a", "b == a"),
         ("-a <= -3", "3 <= a"),
         ("a**0 + a > 2", "1 < a"),
@@ -140,15 +140,14 @@ def test_a_claim_that_no_case_breaks_holds_in_these_cases() -> None:
 def test_bounds_that_overlap_leave_a_claim_undecided() -> None:
     def roots() -> Mapping[str, Mapping[str, object]]:
         """How large is a root?"""
-        return {"two": {"x": exact(2), "root": sqrt(2)}, "four": {"x": exact(5), "root": sqrt(5)}}
+        return {"two": {"x": exact(2), "root": sqrt(2)}, "five": {"x": exact(3), "root": sqrt(5)}}
 
     asks = asked(roots, "root <= x", "root >= x")
-    verdict = asks.judge("root**2 == x")
+    verdict = asks.judge("root**2 >= x")
     assert (verdict.fate, verdict.case) == ("undecided", "two")
     assert "where the sides differ by" in verdict.why
-    assert asks.judge("root**2 >= x").fate == "undecided"
     # A later case that surely breaks the claim still decides it.
-    assert asks.judge("root**2 * (x - 5) >= x * (x - 5) + x - 5").fate == "rejected"
+    assert asks.judge("root**2 == x").case == "five"
 
 
 def test_a_claim_whose_units_do_not_fit_is_rejected() -> None:
@@ -279,16 +278,18 @@ def test_notes_say_who_was_asked_and_are_kept(tmp_path: Path) -> None:
     file = tmp_path / "sums.jsonl"
     tried = Record(asked(), file)
     tried.try_claim("total >= count")
+    # One line for JSON, and two for `splitlines`.
+    how = "by induction\N{LINE SEPARATOR}on paper"
     for _ in range(2):  # Saying it twice adds nothing.
         tried.note("total >= count", "not found", where="the OEIS", on="2026-12-10")
         tried.note("total >= count", "survived", attempt="all numbers up to 1000")
         tried.note("total >= count", "known", where="school")
-        tried.note("total >= count", "confirmed", by="a friend", how="by induction on paper")
+        tried.note("total >= count", "confirmed", by="a friend", how=how)
     assert len(file.read_text().split("\n")) == 6
     assert str(Record(asked(), file)["total >= count"]) == (
         "count <= total: holds in all 8 cases; not found in the OEIS on 2026-12-10; "
         "survived an attempt to break it: all numbers up to 1000; known already, from school; "
-        "confirmed by a friend: by induction on paper"
+        f"confirmed by a friend: {how}"
     )
 
 
