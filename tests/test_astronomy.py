@@ -452,3 +452,87 @@ def test_light_crosses_only_a_universe_that_can_be() -> None:
         distances.way_of_light(exact(1500))
     with pytest.raises(ChemError, match="at least one step"):
         distances.way_of_light(exact(1), steps=0)
+
+
+def test_the_sway_of_stars_has_the_error_that_gaia_gives() -> None:
+    """0.0599 and 0.0499 thousandths of an arcsecond. Once they were a thousand times too small."""
+    sways = use("distances").sways
+    for name, error in (("61 Cygni", "0.0599"), ("Proxima Centauri", "0.0499")):
+        assert close(sways[name].error, 3 * exact(error) / 1000, "0.01")
+
+
+@pytest.mark.parametrize(
+    ("path", "names"),
+    [
+        (
+            "src/lib/astronomy/distances.chem.py",
+            (
+                "stars_that_pulse_more_slowly_are_brighter",
+                "pulsing_stars_and_eclipses_agree_on_the_next_galaxy",
+                "the_universe_grows_faster_and_faster",
+            ),
+        ),
+        (
+            "examples/experiments/galaxies_that_flee.chem.py",
+            ("far_galaxies_flee_faster", "the_slope_is_the_one_that_hubble_found"),
+        ),
+        (
+            "examples/experiments/first_exoplanet.chem.py",
+            (
+                "one_period_stands_out",
+                "chance_does_not_make_such_a_wave",
+                "the_planet_is_a_giant_next_to_its_star",
+                "the_wave_is_not_the_whole_story",
+            ),
+        ),
+    ],
+)
+def test_claims_about_tables_of_the_sky_rest_on_measurements(
+    path: str, names: tuple[str, ...]
+) -> None:
+    """These tables were once entered as exact, which hid that they were measured."""
+    report = check(ROOT / path)
+    evidence = {theorem.name: theorem.evidence for theorem in report.theorems}
+    assert [name for name in names if not evidence[name].measured] == []
+
+
+def test_electrons_have_places_in_cool_stars_too() -> None:
+    """The sum over waves holds at any heat, until electrons come near the speed of light."""
+    light = use("starlight")
+    for heat in ("500 K", "2400 K", "1e6 K"):
+        assert light.places.gap(quantity(heat)) < exact("1e-6")
+    cool = light.ions_for_each_atom(quantity("4.34 eV"), quantity("2400 K"), quantity("1e18 m^-3"))
+    assert cool > 0
+    for heat in ("0 K", "-5 K", "1e8 K"):
+        assert not light.places.applies(quantity(heat))
+
+
+@pytest.mark.parametrize("matter", ["0", "0.05", "0.315", "1"])
+def test_the_way_of_light_is_as_sure_as_it_says_for_any_share_of_matter(matter: str) -> None:
+    """Steps of equal size were 3% off at a redshift of 20, if there is no matter."""
+    way, share = use("distances").way_of_light, exact(matter)
+    for redshift, sure in ((exact(2), "0.0001"), (exact(20), "0.0005")):
+        assert close(way(redshift, share), way(redshift, share, 512), sure)
+
+
+def test_light_and_stars_refuse_what_they_used_to_answer() -> None:
+    light, fusion, sun = use("starlight"), use("star_fusion"), use("orbits").sun
+    for distance in ("0 au", "-1 au"):
+        with pytest.raises(ChemError, match="a distance above zero"):
+            light.apparent_magnitude(sun.brightness, quantity(distance))
+    for states in (0, -1):
+        with pytest.raises(ChemError, match="at least some states"):
+            light.ions_for_each_atom(
+                quantity("5 eV"), quantity("5000 K"), quantity("1e20 m^-3"), states
+            )
+    with pytest.raises(ChemError, match="a temperature above zero"):
+        light.colour(quantity("0 K"))
+    with pytest.raises(ChemError, match="helium cannot be less than none"):
+        fusion.whole_star(
+            solar_mass(), sun.radius, exact("0.7"), exact("-0.1"), fusion.sun_middle.helpers
+        )
+    with pytest.raises(ChemError, match="m\\^2"):
+        fusion.neutrinos_at(quantity("1 kg"), quantity("1 au"))
+    for heat in ("1e9 K", "0 K"):
+        with pytest.raises(ChemError, match="Most pairs fuse at"):
+            fusion.steepness(fusion.nitrogen, quantity(heat))
