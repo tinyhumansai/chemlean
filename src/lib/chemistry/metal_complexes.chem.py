@@ -6,9 +6,9 @@ fall; in a tetrahedron it is the other way round and the gap is smaller. The gap
 the spin (high or low), the magnetism, and part of the energy of hydration. Ligands such as
 carbon monoxide fill the metal up to 18 electrons.
 
-Approximate: ligands are not point charges, and the gap that this model gives is too small for
-most complexes, so sizes of gaps are taken from measurements here. The model gets the pattern
-right: how the orbitals split, which ligands split them most, and which filling wins.
+Approximate: ligands are not point charges, so sizes of gaps are taken from measurements here
+and not from the model. The model gets the pattern right: how the orbitals split, which filling
+wins, and which moments follow. It does not say which ligands split the orbitals most.
 """
 
 from chemlean import *
@@ -532,7 +532,8 @@ def eighteen_electrons_is_met_by_the_well_known_carbonyls_and_ferrocene():
     """Cr(CO)6, Fe(CO)5, Ni(CO)4, ferrocene, [Mn(CO)6]+, and Mn2(CO)10 with its Mn-Mn bond.
 
     The page https://en.wikipedia.org/wiki/18-electron_rule names ferrocene, iron pentacarbonyl,
-    chromium carbonyl and nickel carbonyl as well-known examples.
+    chromium carbonyl and nickel carbonyl as well-known examples. The last two are counted here
+    in the usual way and are not on that page.
     """
     return (
         eighteen_electrons(Cr, ("CO",) * 6, 0, 0)
@@ -546,7 +547,10 @@ def eighteen_electrons_is_met_by_the_well_known_carbonyls_and_ferrocene():
 
 @theorem
 def the_rule_fails_for_vanadium_carbonyl_ferrocenium_and_flat_nickel_cyanide():
-    """V(CO)6 and [Fe(C5H5)2]+ have 17 (the page above lists both); [Ni(CN)4]2- has 16, flat d8."""
+    """V(CO)6 and [Fe(C5H5)2]+ have 17 (the page above lists both); [Ni(CN)4]2- has 16, flat d8.
+
+    The page says that low-spin d8 ions such as Ni(II) are square planar, which leaves 16.
+    """
     return (
         not eighteen_electrons(V, ("CO",) * 6, 0, 0)
         and not eighteen_electrons(Fe, ("C5H5",) * 2, 1, 0)
