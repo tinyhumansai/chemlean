@@ -168,7 +168,7 @@ def _dilute_in_water(concentration, temperature):
 def osmotic_pressure(concentration, temperature):
     """The pressure that stops water crossing a membrane is the solute's, as if it were a gas.
 
-    This is van 't Hoff's c R T, with c per litre of solvent. Approximate: the count gives more,
+    This is van 't Hoff's c R T, with c per litre of solvent. Approximate: the count gives less,
     by 0.08% for 0.1 mol/L and 0.9% for 1 mol/L.
     """
     return concentration * _R * temperature
