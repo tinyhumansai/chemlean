@@ -184,7 +184,13 @@ def half_ionised_temperature():
 def _rate_ratio(plus, matter, radiation, curvature):
     """How much faster space expanded when distances were 1 / plus of today's."""
     dark = 1 - matter - radiation - curvature
-    return sqrt(matter * plus**3 + radiation * plus**4 + curvature * plus**2 + dark)
+    square = matter * plus**3 + radiation * plus**4 + curvature * plus**2 + dark
+    if not square > 0:
+        raise ChemError(
+            f"with curvature {curvature} the expansion stops before this size, so no distance "
+            f"is defined: lower the redshift or the curvature"
+        )
+    return sqrt(square)
 
 
 def radiation_share(temperature=_background, hubble=_hubble):
@@ -222,8 +228,8 @@ def comoving_distance(redshift, curvature=0, slices=100):
     root = sqrt(abs(curvature))
     if curvature < 0 and not root * area < pi:
         raise ChemError(
-            f"a space this closed wraps round before redshift {redshift}, and its distance "
-            f"would turn negative: lower the redshift or the curvature {curvature}"
+            f"a space this closed wraps round before redshift {float(redshift):g}, and its "
+            f"distance would turn negative: lower the redshift or the curvature {curvature}"
         )
     wave = sin(root * area) if curvature < 0 else (exp(root * area) - exp(-root * area)) / 2
     return reach * wave / root

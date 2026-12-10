@@ -130,3 +130,102 @@ def test_eleven_d_electrons_and_an_unknown_ligand_are_refused() -> None:
     _refused("0 to 10", lambda: c.ground_filling("octahedral", -1, gap, pairing))
     _refused("must be above zero", lambda: c.ground_filling("octahedral", 5, -gap, pairing))
     _refused("unknown arrangement", lambda: c.ground_filling("cubic", 5, gap, pairing))
+
+
+def _p():
+    return quantity("3169.9 Pa")
+
+
+def test_a_pure_solvent_obeys_raoult_with_nothing_dissolved() -> None:
+    """Both sides of the check were 0 and the test was 0 < 0."""
+    s = use("solutions")
+    p = _p()
+    assert s.raoult.applies(p, p, exact(1))
+    assert s.raoult(p, p, exact(1))
+    assert not s.raoult(p, p, exact("98/100"))
+
+
+def test_solubility_finds_constants_far_below_and_above_one() -> None:
+    """The halving began at 1 mol/L and ended after 40 steps, so it saw only 1e-12 and up."""
+    s = use("solutions")
+    tiny = s.solubility(exact("1e-38"), 1, 1) / quantity("1 mol/L")
+    big = s.solubility(exact(100), 1, 1) / quantity("1 mol/L")
+    assert abs(tiny / exact("1e-19") - 1) < exact("1e-9")
+    assert abs(big / 10 - 1) < exact("1e-9")
+    lead = s.solubility(exact("1e-30"), 1, 2) / quantity("1 mol/L")  # 4 s^3 = 1e-30
+    assert abs(lead / exact("6.2996052494743658e-11") - 1) < exact("1e-9")
+
+
+def _silver_chloride_in_salt(extra: str):
+    """Silver chloride dissolving in a solution of KBr that sets the ionic strength."""
+    from chemlean import Ag, Br, Cl, K, ion, molecule, reaction
+
+    chloride, silver = ion(Cl, -1), ion(Ag, 1)
+    salt = molecule(Ag + Cl)
+    r = reaction(salt >> silver + chloride)
+    one = quantity("1 mol/L")
+    background = quantity(extra + " mol/L")
+    return r, salt, silver, chloride, {ion(K, 1): background, ion(Br, -1): background}, one
+
+
+@pytest.mark.parametrize("strength", ["0.0099", "0.0065", "0.0099"])
+def test_the_solubility_product_is_not_offered_where_activities_are_over_a_fifth_away(
+    strength: str,
+) -> None:
+    """By the program's own activity coefficient, AgCl is 18% off at 0.005 and 26% at 0.0099."""
+    s = use("solutions")
+    r, salt, silver, chloride, others, one = _silver_chloride_in_salt(strength)
+    ksp = measured("160(2)e-12", "test")
+    root = s.solubility(exact("16/100000000000") * exact("1.26"), 1, 1)
+    concentrations = {salt: one, silver: root, chloride: root, **others}
+    assert not s.solubility_product.applies(r, concentrations, ksp)
+
+
+def test_the_solubility_product_holds_to_a_fifth_where_it_is_offered() -> None:
+    s = use("solutions")
+    r, salt, silver, chloride, others, one = _silver_chloride_in_salt("0.005")
+    ksp = measured("160(2)e-12", "test")
+    # Saturated at activity: the ion product is Ksp over gamma squared, 1.18 times Ksp here.
+    root = s.solubility(exact("16/100000000000") * exact("1.18"), 1, 1)
+    concentrations = {salt: one, silver: root, chloride: root, **others}
+    assert s.solubility_product.applies(r, concentrations, ksp)
+    assert s.solubility_product(r, concentrations, ksp)
+
+
+def test_the_common_ion_effect_is_not_offered_where_activities_are_over_a_tenth_away() -> None:
+    """With 0.003 mol/L of chloride, 1/gamma^2 is 13.7% above 1, and the claim is a tenth."""
+    s = use("solutions")
+    ksp, added = exact("16/100000000000"), quantity("0.003 mol/L")
+    dissolved = s.solubility(ksp, 1, 1, added)
+    assert not s.common_ion_effect.applies(dissolved, ksp, 1, 1, added, 1, 1)
+    assert s.common_ion_effect.applies(dissolved, ksp, 1, 1, quantity("0.001 mol/L"), 1, 1)
+
+
+def test_the_common_ion_effect_counts_the_charges_of_its_ions() -> None:
+    """Ions of charge two make the cloud stronger, so the same amount of salt is further out."""
+    s = use("solutions")
+    ksp, added = exact("1e-10"), quantity("0.001 mol/L")
+    dissolved = s.solubility(ksp, 1, 1, added)
+    assert s.common_ion_effect.applies(dissolved, ksp, 1, 1, added, 1, 1)
+    assert not s.common_ion_effect.applies(dissolved, ksp, 1, 1, added, 2, 2)
+
+
+def _enzyme_case(substrate: str, enzyme: str, binds: str, unbinds: str, turns: str) -> tuple:
+    return (
+        quantity(substrate),
+        quantity(enzyme),
+        quantity(binds + " L/mol/s"),
+        quantity(unbinds + " s^-1"),
+        quantity(turns + " s^-1"),
+    )
+
+
+def test_the_enzyme_rate_is_not_offered_where_the_substrate_runs_down_while_it_is_measured() -> None:
+    """With kon 1e6, koff 1, kcat 1000 and 1 umol/L of enzyme, the steps were 0.82% from the formula."""
+    c = use("catalysts")
+    runs_down = _enzyme_case("10 umol/L", "1 umol/L", "1000000", "1", "1000")
+    assert not c.turnover_rate.applies(*runs_down)
+    assert abs(c.turnover_rate.gap(*runs_down)) > c.turnover_rate.within
+    kept = _enzyme_case("10 umol/L", "0.3 umol/L", "1000000", "1", "1000")
+    assert c.turnover_rate.applies(*kept)
+    assert abs(c.turnover_rate.gap(*kept)) < c.turnover_rate.within
