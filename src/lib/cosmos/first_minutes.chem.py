@@ -435,7 +435,7 @@ def freeze_out_temperature(families):
     nodes = _nodes()
 
     def margin(node):
-        t, pairs, neutrinos, rate = node
+        t, pairs, neutrinos, rate, *_ = node
         return middle(log(rate / _growth(t, pairs, neutrinos, families)))
 
     for here, there in pairwise(nodes):
