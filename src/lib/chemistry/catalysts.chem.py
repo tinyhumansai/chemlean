@@ -179,8 +179,25 @@ def _share_held(sticking, leaving, pressures, seed=1):
     return exact(seen) / (exact(waited) * sites)
 
 
+def _refuse_for_the_surface(sticking, leaving, pressures):
+    """Refuse lists of different lengths, no gas, a gas that never leaves, or a pressure below zero."""
+    if not len(sticking) == len(leaving) == len(pressures) > 0:
+        raise ChemError(
+            "give one sticking constant, one leaving rate and one pressure for each gas, "
+            f"and at least one gas: there are {len(sticking)}, {len(leaving)} and {len(pressures)}"
+        )
+    for name, values in (("sticking", sticking), ("leaving rate", leaving), ("pressure", pressures)):
+        for value in values:
+            if value < 0 * value:
+                raise ChemError(f"the {name} cannot be below zero: it is {value}")
+    for value in leaving:
+        if not value > 0 * value:
+            raise ChemError(f"the leaving rate must be above zero, or a gas never leaves: it is {value}")
+
+
 def shares_covered(sticking, leaving, pressures):
     """The share of sites held by each gas when they compete (Langmuir)."""
+    _refuse_for_the_surface(sticking, leaving, pressures)
     weights = [a / d * p for a, d, p in zip(sticking, leaving, pressures, strict=True)]
     return [w / (1 + sum(weights)) for w in weights]
 
@@ -196,13 +213,15 @@ def _gases(*gases):
 
 
 def _first_gas_has_half_of_the_events(sticking, leaving, pressures):
-    """The first gas lands on at least half of the occasions on which any gas lands.
+    """The first gas lands on at least half of the occasions on which any gas lands, a limit of the dice and not of Langmuir's law.
 
     The dice follow 117,000 events, and the first gas's share is a mean over them. When another
-    gas makes most of the events, few are the first gas's, and that mean is noisy.
+    gas makes most of the events, few are the first gas's, and that mean is noisy. Langmuir's law
+    holds for any share, and nothing is claimed for it here by leaving the range.
     """
+    _refuse_for_the_surface(sticking, leaving, pressures)
     landing = [a * p for a, p in zip(sticking, pressures, strict=True)]
-    return 2 * landing[0] >= sum(landing, 0 * landing[0])
+    return landing[0] > 0 * landing[0] and 2 * landing[0] >= sum(landing, 0 * landing[0])
 
 
 @reduction(
