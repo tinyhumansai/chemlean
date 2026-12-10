@@ -5,7 +5,7 @@
 
 Wikipedia lists scientific laws
 [named after people](https://en.wikipedia.org/wiki/List_of_scientific_laws_named_after_people). Of
-these, 101 entries are about physics or chemistry: **53 are covered, 10 in part, and 38 not at all**.
+these, 101 entries are about physics or chemistry: **57 are covered, 10 in part, and 34 not at all**.
 
 The list is a yardstick that nobody here chose, and not a fair one. It leaves out laws without a
 name on them, and counts Bernoulli and Umov alike. Left out of the count are mathematics, computing,
@@ -43,6 +43,7 @@ The program named holds the law or a theorem that shows it.
 | Fourier's law | `heat_flow` |
 | Gauss's law | `electromagnetism` |
 | Heisenberg's uncertainty principle | `matter_waves` |
+| Henry's law | `solutions` |
 | Hess's law | `thermodynamics` |
 | Hooke's law | `solids` |
 | Hubble's law | `expansion` |
@@ -50,6 +51,7 @@ The program named holds the law or a theorem that shows it.
 | Jurin's law | `surfaces` |
 | Kepler's laws | `orbits` |
 | Kirchhoff's laws | `circuits`, `heat_flow` |
+| Langmuir equation | `catalysts` |
 | Larmor formula | `radiating_charges` |
 | Lenz's law | `electromagnetism` |
 | MSW effect | `neutrino_oscillation` |
@@ -61,6 +63,8 @@ The program named holds the law or a theorem that shows it.
 | Pauli exclusion principle | `identical_particles` |
 | Planck's law | `statistical_mechanics` |
 | Poiseuille's law | `viscous_flow` |
+| Raman scattering | `molecular_spectra` |
+| Raoult's law | `solutions` |
 | Saha equation | `plasma`, `oldest_light` |
 | Schrödinger equation | `schrodinger` |
 | Snell's law | `optics` |
@@ -103,7 +107,6 @@ The program named holds the law or a theorem that shows it.
 - Haüy's law
 - Hellmann-Feynman theorem
 - Helmholtz's theorems
-- Henry's law
 - Hohenberg-Kohn theorem
 - Hollomon, Ludwik, Swift, Voce, Zener-Hollomon, and Basquin (bending and breaking of metals)
 - Hopkinson's law
@@ -112,13 +115,10 @@ The program named holds the law or a theorem that shows it.
 - Lagrangian points
 - Lambert's cosine law
 - Lamm equation
-- Langmuir equation
 - Leidenfrost effect
 - Mach reflection
 - Markovnikov's rule
 - Mitscherlich's law
-- Raman scattering
-- Raoult's law
 - Seebeck effect
 - Sokolov-Ternov effect
 - Sommerfeld-Kossel law
