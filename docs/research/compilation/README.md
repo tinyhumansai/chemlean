@@ -144,8 +144,8 @@ about 300ms)"; ty marks third-party and vendored files HIGH durability for the s
 Chemlean's split is free — `src/lib/` is durable, the user's program is not.
 
 **Where it stopped:** the same post warns that the real work is "introducing effective early
-cutoff shields and preventing volatile details like positions from accidentally sneaking
-in". Any Chemlean cache key containing a line number invalidates on every keystroke.
+cutoff shields and preventing volatile details like positions from accidentally sneaking in".
+Any Chemlean cache key containing a line number invalidates on every keystroke.
 
 ### Lean 4 — separate compilation for a checker
 
@@ -165,11 +165,10 @@ insertion fix cut `import Mathlib` "by approximately 10% by eliminating a non-li
 the insertion algorithm".
 
 **Where it stopped:** after years of work, both the snapshot flags and the module system
-they rely on are still experimental. This is the hardest part of the problem for the
-best-resourced team in the field; Chemlean should take the cheap half (hash-keyed verdicts)
-and not attempt the expensive half. The non-linearity lesson applies today: `use` calls
-`LIBRARY.rglob("*.chem.py")` and sorts it on every import to resolve one name — 212 calls
-over 46 files. It does not show in the profile and it will.
+they rely on are still experimental — the hardest part of the problem, for the best-resourced
+team in the field. Chemlean should take the cheap half (hash-keyed verdicts). The
+non-linearity lesson applies today: `use` calls `LIBRARY.rglob("*.chem.py")` and sorts it on
+every import to resolve one name — 212 calls over 46 files, invisible in the profile so far.
 
 ### TypeScript's Go port — where 10x actually came from
 
@@ -184,12 +183,11 @@ files, "at the cost of maybe consuming 20 to 25% more memory".
 
 **Right:** what made the concurrency possible was a decade-old decision — immutable ASTs
 after parse and bind. Hejlsberg: "it was like a compiler that was actually very well suited
-for concurrency but was sort of locked in a box". Chemlean's values are frozen dataclasses;
-that decision is already made.
-
-**Where it stopped, as evidence:** these are vendor measurements, consistently reported with
-the method described, and I found no independent reproduction. Rewriting Chemlean's checker
-in Rust or Go would speed up the checker, which is not where the time is.
+for concurrency but was sort of locked in a box". Chemlean's values are frozen dataclasses,
+so that decision is already made. **Where it stopped, as evidence:** these are vendor
+measurements, consistently reported with the method described, and I found no independent
+reproduction. Rewriting Chemlean's checker in Rust or Go would speed up the checker, which
+is not where the time is.
 
 ### Ruff, ty and mypy — what fast Python tooling actually did
 
