@@ -38,7 +38,7 @@ def test_each_program_has_one_row_in_the_readme_of_its_folder() -> None:
     assert len(folders) > 10
     for folder in (*folders, EXPERIMENT_PROGRAMS, EXPERIMENT_PROGRAMS.parent):
         text = (folder / "README.md").read_text(encoding="utf-8")
-        rows = re.findall(r"^\| \[`(\w+)`\]\((\S+)\) \| \S", text, re.M)
+        rows = re.findall(r"^\| \[`(\w+)(?:\.chem\.py)?`\]\((\S+)\) \| \S", text, re.M)
         programs = [path.name for path in folder.glob("*.chem.py")]
         listed = [link for _, link in rows if "/" not in link]
         assert sorted(listed) == sorted(programs), folder.name
