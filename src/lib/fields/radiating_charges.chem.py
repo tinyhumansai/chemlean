@@ -7,6 +7,7 @@ the loss in a synchrotron, and the scattering of light by a free electron (Thoms
 """
 
 from chemlean import *
+from chemlean.units import middle
 
 _constants = use("constants")
 _c, _e = _constants.speed_of_light, _constants.elementary_charge
@@ -68,6 +69,9 @@ def _add_up_the_flow(charge_, acceleration, speed):
     and the magnetic field B = n x E / c. The energy flows at E x B / mu0. What reaches the sphere
     in a time was sent in a time shorter by the factor 1 - n . b, so each patch counts that much.
     The sum never uses the formula of Larmor, nor the pattern.
+
+    The bounds do not cover the size of the patches. With 4 times as many (32 rings of 16) the
+    power moves by 0.15% at most in the range, a third of `within`.
     """
     radius, rings, around = quantity("1 km"), 16, 8
     push = (0 * acceleration, 0 * acceleration, acceleration)
@@ -167,6 +171,10 @@ def _spiral_in(radius):
     that Newton demands. It has the energy of that orbit, and the acceleration of Larmor's
     formula sends out power. It loses 1/200 of its energy in the time that takes, and settles in
     the closer orbit that has the energy it still has. The times add up.
+
+    The bounds do not cover the steps, and the error goes with their size: with 1/400 of the
+    energy a step the time moves by 0.50%, and by 0.25% more with 1/800, about a quarter of
+    `within`. It does not depend on the radius.
     """
     pull, stop, time = _constants.coulomb * _e**2, radius / 100, quantity("0 s")
     energy = -pull / (2 * radius)
@@ -181,7 +189,7 @@ def _spiral_in(radius):
 
 def _wide(radius):
     """The orbit is over 100 classical electron radii wide, so the electron moves under 0.1 c."""
-    return radius > 100 * classical_electron_radius
+    return middle(radius) > middle(100 * classical_electron_radius)
 
 
 @reduction(
@@ -207,6 +215,10 @@ def radiation_resistance(length, wavelength, shape, pieces=20, angles=40):
     a current element, and the fields add with the delay of each wire. The energy that crosses
     a sphere, taken over `angles` rings, is half the resistance times the peak current squared.
     It needs no formula for an antenna, and is good to about a percent.
+
+    The bounds do not cover the pieces and rings. For a half-wave dipole 20 pieces and 40 rings
+    give 73.20 ohms, 40 pieces 73.11, and 80 pieces 73.09, while more rings change nothing
+    (2e-5): the pieces matter, and a piece longer than a fifth of a wavelength is refused.
     """
     _need(length=length, wavelength=wavelength)
     if not (isinstance(pieces, int) and isinstance(angles, int) and pieces >= 1 and angles >= 1):
@@ -262,7 +274,7 @@ def thomson_area_from_radiation(field, wavelength):
     Light shakes the electron with the push e E cos(w t), so it radiates half of the peak Larmor
     power on average. The area is that power over the intensity of the light.
     """
-    _need(wavelength=wavelength)
+    _need(field=field, wavelength=wavelength)
     shake = _e * field / _electron
     light = _electromagnetism.plane_wave(field, wavelength)
     speed = shake * wavelength / (2 * pi * _c)
@@ -276,9 +288,10 @@ def energy_lost_per_turn(charge_, energy, mass_, radius):
     turn takes 2 pi radius / v. The `energy` is the total energy, with the rest energy.
     """
     _need(mass_=mass_, radius=radius, energy=energy)
-    if energy < mass_ * _c**2:
+    if middle(energy) <= middle(mass_ * _c**2):
         raise ChemError(
-            f"the energy includes the rest energy, so it cannot be below m c^2: it is {energy}"
+            f"the energy includes the rest energy and the particle must move, so it must be "
+            f"above m c^2: it is {energy}"
         )
     stretch = energy / (mass_ * _c**2)
     speed = _c * sqrt(1 - 1 / stretch**2)
@@ -431,4 +444,21 @@ def a_shaken_electron_scatters_the_thomson_area():
         and agrees(here, _electrodynamics.thomson_area)
         and exact("0.97") < soft < exact("0.98")
         and hard < exact("0.08")
+    )
+
+
+@theorem
+def a_speed_a_charge_or_an_antenna_that_makes_no_sense_is_refused():
+    """A charge faster than 1/40 of c in either direction, a radius that is too small, and an
+    antenna of no length are outside the ranges. Three components are needed for a vector."""
+    return (
+        not larmor_power.applies(_e, _push, -_c)
+        and not larmor_power.applies(_e, _push, -_c / 20)
+        and larmor_power.applies(_e, _push, -_c / 50)
+        and not larmor.applies(0 * quantity("1 W"), _e, _push, -2 * _c)
+        and not fall_time.applies(-_hydrogen.bohr_radius)
+        and not fall_time.applies(0 * _hydrogen.bohr_radius)
+        and not short_dipole_resistance.applies(quantity("-1 cm"), quantity("1 m"))
+        and not short_dipole_resistance.applies(quantity("1 cm"), 0 * quantity("1 m"))
+        and short_dipole_resistance.applies(quantity("1 cm"), quantity("1 m"))
     )
