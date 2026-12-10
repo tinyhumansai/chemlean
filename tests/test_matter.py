@@ -1,8 +1,10 @@
 """What the matter programs of the library refuse, and the cases that they used to get wrong."""
 
+import math
+
 import pytest
 
-from chemlean import ChemError, agrees, exact, pi, quantity, use
+from chemlean import ChemError, agrees, exact, measured, pi, quantity, use
 
 NM = quantity("1 nm")
 EV = quantity("1 eV")
@@ -59,7 +61,7 @@ def test_a_chain_needs_positive_masses_springs_and_spacings() -> None:
     gram, spring, metre = quantity("1 g"), quantity("10 N/m"), quantity("1 m")
     with pytest.raises(ChemError, match="the stiffness must be above zero: it is 0"):
         waves.chain_frequency(gram, 0 * spring, metre, 1 / metre)
-    with pytest.raises(ChemError, match="the mass_ must be above zero"):
+    with pytest.raises(ChemError, match="the mass must be above zero"):
         waves.chain_speed_of_sound(-gram, spring, metre)
     with pytest.raises(ChemError, match="the heavy must be above zero"):
         waves.diatomic_frequency(gram, 0 * gram, spring, 2 * metre, 1 / metre, True)
@@ -256,3 +258,112 @@ def test_the_classical_fall_range_does_not_raise_at_its_edge_and_refuses_a_negat
     radiating = use("radiating_charges")
     assert not radiating.fall_time.applies(100 * radiating.classical_electron_radius)
     assert not radiating.fall_time.applies(-radiating.classical_electron_radius)
+
+
+def _silicon():
+    """The intrinsic density and the states of silicon at room temperature, as `bands` has them."""
+    bands, mass = use("bands"), use("particles").electron.mass
+    heavy = bands.valley_mass(6, exact("0.98"), exact("0.19")) * mass
+    nc, nv = bands.band_states(heavy, ROOM), bands.band_states(exact("0.81") * mass, ROOM)
+    gap = bands.silicon_gap(ROOM)
+    return bands.intrinsic_density(ROOM, gap, nc, nv), nc, nv, gap
+
+
+def test_a_junction_doped_the_same_inexact_amount_on_both_sides_has_a_range() -> None:
+    """Both dopings 1.0(1)e17: their bounds overlap, and the range used to raise on `min`."""
+    bands = use("bands")
+    ni, nc, nv, gap = _silicon()
+    doping = measured("1.0(1)e17 cm^-3", "a doped wafer, for this test")
+    assert bands.junction_voltage.applies(quantity("0.8 V"), ROOM, doping, doping, ni, nc, nv)
+    assert bands.junction_step.applies(ROOM, doping, doping, nc, nv, gap)
+    assert not bands.junction_step.applies(ROOM, ni, ni, nc, nv, gap)
+
+
+def test_a_band_that_is_crowded_makes_the_junction_and_mass_action_ranges_false() -> None:
+    """Each carrier is held against the states of its own band, and not only of the valence band."""
+    bands = use("bands")
+    ni, _, _, _ = _silicon()
+    side, plenty, few = quantity("1e20 m^-3"), quantity("1e25 m^-3"), quantity("1e21 m^-3")
+    volts = quantity("0.8 V")
+    assert bands.junction_voltage.applies(volts, ROOM, side, side * 2, ni, plenty, plenty)
+    assert not bands.junction_voltage.applies(volts, ROOM, side, side * 2, ni, few, plenty)
+    assert not bands.junction_voltage.applies(volts, ROOM, side, side * 2, ni, plenty, few)
+    assert bands.mass_action.applies(side, ni**2 / side, ni, plenty, plenty)
+    assert not bands.mass_action.applies(side, ni**2 / side, ni, few, plenty)
+    assert not bands.mass_action.applies(side, ni**2 / side, ni, plenty, few)
+
+
+def _simpson_of_the_debye_integrand(top: float, steps: int = 20000) -> float:
+    def f(t: float) -> float:
+        return 0.0 if t == 0 else t**4 * math.exp(t) / math.expm1(t) ** 2
+
+    h = top / steps
+    odd = sum(f(i * h) for i in range(1, steps, 2))
+    even = sum(f(i * h) for i in range(2, steps, 2))
+    return h / 3 * (f(0) + f(top) + 4 * odd + 2 * even)
+
+
+@pytest.mark.parametrize("ratio", [1, 5, 0.2287])
+def test_the_debye_heat_capacity_bound_covers_the_steps_of_its_sum(ratio: float) -> None:
+    """The sum was off by 4e-7 at x = 1 while its bound said 1e-47."""
+    waves = use("waves_of_atoms")
+    gas = use("constants").gas_constant
+    kelvin = quantity("1 K")
+    cap = waves.debye_heat_capacity(kelvin, kelvin * exact(str(ratio)))
+    integral = cap / (9 * gas) * exact(str(ratio)) ** 3
+    reference = _simpson_of_the_debye_integrand(ratio)
+    assert abs(float(integral.value) - reference) <= float(integral.error)
+    assert integral.error > exact("1e-12")
+
+
+def test_half_ionized_temperature_refuses_an_end_of_its_bracket_and_bounds_its_answer() -> None:
+    plasma = use("plasma")
+    with pytest.raises(ChemError, match="high end of the search"):
+        plasma.half_ionized_temperature(lambda t: quantity("1e40 m^-3"))
+    with pytest.raises(ChemError, match="low end of the search"):
+        plasma.half_ionized_temperature(lambda t: quantity("1e-5 m^-3"))
+    found = plasma.half_ionized_temperature(plasma.early_hydrogen_density)
+    assert exact("0.001") < found.error < exact("0.01")
+
+
+def test_wrong_kinds_of_input_are_refused_with_a_message_that_says_what_to_change() -> None:
+    plasma, bands, waves = use("plasma"), use("bands"), use("waves_of_atoms")
+    with pytest.raises(ChemError, match="the density must be a quantity in m"):
+        plasma.debye_length("a", ROOM)
+    with pytest.raises(ChemError, match="the before must be a pair of the field and the density"):
+        plasma.frozen_in_field(1, 2, 100)
+    with pytest.raises(ChemError, match="the hop_inside must be a quantity in J"):
+        bands.chain_conducts(1, 1, 2)
+    metre = quantity("1 m")
+    with pytest.raises(ChemError, match="the donors must be a quantity in m"):
+        bands.doped_electrons(metre, 0 * metre, metre)
+    with pytest.raises(ChemError, match="the hop must be a quantity in J"):
+        bands.band_mass(metre, quantity("1 kg"))
+    with pytest.raises(ChemError, match="the field must be a quantity in T"):
+        plasma.magnetic_pressure(metre)
+    with pytest.raises(ChemError, match="the field must be a quantity in T"):
+        plasma.alfven_speed(metre, quantity("1 kg m^-3"))
+    with pytest.raises(ChemError, match="the temperature must be a quantity in J"):
+        plasma.ignition_product(metre, quantity("1 m^3/s"))
+    with pytest.raises(ChemError, match="the mass must be a quantity in kg"):
+        waves.chain_speed_of_sound(metre, quantity("10 N/m"), metre)
+
+
+def test_hops_that_differ_by_a_hair_are_outside_the_counting_rule_and_refused_by_the_ring() -> None:
+    """At 1e-10 apart the ring cannot tell a gap from none, and said that 2 electrons conduct."""
+    bands = use("bands")
+    hop = quantity("1.5 eV")
+    near = hop * (1 + exact("1e-10"))
+    assert not bands.counting.applies(2, hop, near, False)
+    with pytest.raises(ChemError, match="differ by less than 2% but are not equal"):
+        bands.chain_conducts(2, hop, near)
+    assert bands.counting.applies(2, hop, hop * exact("1.1"), False)
+    assert bands.counting.applies(1, hop, near, True)
+
+
+def test_a_ring_of_many_atoms_is_outside_the_range_of_the_raw_sum_for_its_time() -> None:
+    """32 atoms took 17 s to follow."""
+    waves = use("waves_of_atoms")
+    args = (quantity("1 g"), quantity("10 N/m"), quantity("1 m"))
+    assert waves.standing_wave_frequency.applies(*args, 16, 1)
+    assert not waves.standing_wave_frequency.applies(*args, 32, 1)
