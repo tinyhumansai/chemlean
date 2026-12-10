@@ -165,7 +165,11 @@ def _wide(radius):
     within=exact("0.02"),
 )
 def fall_time(radius):
-    """The time for a classical electron to spiral into the nucleus is r^3 / (4 r_e^2 c)."""
+    """The time for a classical electron to spiral into the nucleus is r^3 / (4 r_e^2 c).
+
+    Both sides use Larmor's power all the way in. Close to the nucleus the electron is no longer
+    slow, so there the true power would be larger: the time is for the slow classical model.
+    """
     return radius**3 / (4 * classical_electron_radius**2 * _c)
 
 
