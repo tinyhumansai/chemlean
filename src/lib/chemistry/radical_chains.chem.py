@@ -376,7 +376,8 @@ _NEUMAN = "Neuman, Organic Chemistry, ch. 11, 11.3C and Fig. 11.16 (https://chem
 
 
 def _share(percent, source):
-    return measured(f"{percent}.0(5)e-2", source)
+    """A whole percent as a number whose bound is half a percent (the bound is three times (17))."""
+    return measured(f"0.{percent:02d}00(17)", source)
 
 
 _CL_PROPANE = {1: _share(45, _LIBRE + ", light-induced at 25 C"), 2: _share(55, _LIBRE + ", light-induced at 25 C")}

@@ -210,7 +210,7 @@ def hammett_miss(log_ratio, sigma_, anchor_log_ratio, anchor_sigma):
 
 
 def _through_the_ring(log_ratio, sigma_, anchor_log_ratio, anchor_sigma, position, solvent="water"):
-    """The group is meta, or para with sigma from -0.25 to 0.3, in water; the anchor is above 0.3."""
+    """A meta group, or para with sigma from -0.25 to 0.3, in water, with an anchor above 0.3."""
     if (
         solvent != "water"
         or position not in ("meta", "para")
