@@ -32,8 +32,8 @@ _au = quantity("1 au")
 
 
 def _far_enough(pull, distance, radius):
-    """The body is over 20 times its own radius away from what pulls it."""
-    return distance > 20 * radius
+    """The body is at least 20 times its own radius away from what pulls it."""
+    return distance >= 20 * radius
 
 
 def _near_minus_far(pull, distance, radius):
@@ -81,7 +81,7 @@ def equilibrium_range(pull, distance, radius, gravity):
 
 
 def _tide_is_slow_and_far(height, pull, distance, radius, gravity):
-    """The body is over 20 times the radius of the sphere it pulls away."""
+    """The body is at least 20 times the radius of the sphere it pulls away."""
     return _far_enough(pull, distance, radius)
 
 

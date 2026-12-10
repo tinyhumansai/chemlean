@@ -420,7 +420,7 @@ def a_speed_of_370_kilometres_per_second_makes_that_dipole():
     """Planck found the speed from this dipole by the same formula, so this checks arithmetic."""
     return (
         dipole(dipole_planck, temperature_today, our_speed)
-        and not dipole(dipole_planck, temperature_today, 10 * our_speed)
+        and not dipole(dipole_planck, temperature_today, 5 * our_speed)
         and not dipole.applies(dipole_planck, temperature_today, _c / 2)
     )
 
