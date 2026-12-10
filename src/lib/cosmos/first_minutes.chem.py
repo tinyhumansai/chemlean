@@ -376,10 +376,6 @@ def neutrons_end_up_in_helium(helium, neutrons_per_proton, temperature, ratio):
     return agrees(helium, 2 * neutrons_per_proton / (1 + neutrons_per_proton), within=exact("0.01"))
 
 
-_threes = (3, quantity("3 MeV"))
-_shown = {}
-
-
 def _ratio(temperature, families=3):
     share = neutron_share(temperature, families)
     return share / (1 - share)
@@ -493,7 +489,7 @@ def each_neutrino_family_adds_about_0_013_helium():
 
 
 @theorem
-def after_the_bottleneck_opens_neutrons_only_decay():
+def from_0_1_megaelectronvolts_to_the_bottleneck_neutrons_only_decay():
     """From 0.1 MeV to the bottleneck the neutron share falls as `decay` says for the neutron."""
     opens = bottleneck_temperature(baryons_per_photon)
     early = quantity("0.1 MeV")
