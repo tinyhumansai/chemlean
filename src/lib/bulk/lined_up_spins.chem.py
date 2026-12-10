@@ -269,8 +269,9 @@ def sheet_energy(u):
     """The energy per spin of a large square sheet, in units of J (Onsager).
 
     Approximate: to 0.2% when well below the critical temperature, where a 4 by 4 sheet that
-    wraps around stands in for it (the gap is at most 0.06% over 333 values of u up to 1/3). Nearer to Tc and above it, loops that run around the small
-    sheet matter (20% off at u = 0.45): see the theorems.
+    wraps around stands in for it (the gap is at most 0.06% over 333 values of u up to 1/3).
+    Nearer to Tc and above it, loops that run around the small sheet matter (20% off at
+    u = 0.45): see the theorems.
     """
     return energy(u)
 
@@ -312,7 +313,7 @@ def _metropolis(u):
 
 
 def cold_for_the_dice(u):
-    """The sheet is well below its critical temperature: u is in (0, 3/10], so kT is under 1.66 J."""
+    """The sheet is well below its critical temperature: u is in (0, 3/10], so kT < 1.66 J."""
     return 0 < u <= exact("3/10")
 
 
