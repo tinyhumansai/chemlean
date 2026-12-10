@@ -421,9 +421,9 @@ Papers (DOIs checked against Crossref unless noted):
 - Brammer J. et al. 2022, TUCAN. [10.1186/s13321-022-00640-5][tucan]
 - Widdowson D., Kurlin V. 2024, crystal duplicates. [10.1107/s2053273324096669][pdd2]
 
-Repositories: [RDKit][rdkit], [Open Babel][obabel], [CDK][cdk], [InChI][inchigh], [SELFIES][selfiesgh],
-[DeepSMILES][deepsmiles], [pysmiles][pysmiles], [partialsmiles][partial], [MØD][modgh],
-[chython][chython], [MolADT-Bayes-Python][moladtpy], [TUCAN][tucangh],
+Repositories: [RDKit][rdkit], [Open Babel][obabel], [CDK][cdk], [InChI][inchigh],
+[SELFIES][selfiesgh], [DeepSMILES][deepsmiles], [pysmiles][pysmiles], [partialsmiles][partial],
+[MØD][modgh], [chython][chython], [MolADT-Bayes-Python][moladtpy], [TUCAN][tucangh],
 [HELMNotationParser][helmparser].
 
 [osmi]: http://opensmiles.org/opensmiles.html

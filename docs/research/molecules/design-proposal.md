@@ -140,14 +140,14 @@ transitivity, and with it every `dict` and `set` of species. The language.md exa
 `assert water == H * 2 + O` would become an error under this rule, and that is deliberate.
 
 **Kekulé equivalence without aromaticity.** Take the atoms that carry exactly one double bond.
-Triple bonds and cumulated double bonds stay as fixed labels on their skeleton edges. The double bonds form a perfect matching on
-those atoms. Two perfect matchings on the same atoms differ only by alternating cycles, so they
-are Kekulé forms of each other. So two structures are equal modulo Kekulé form exactly when
-there is an isomorphism of the single-bond skeletons that preserves atom labels and the flag
-"has one double bond". The equality test needs no matching at all. A matching is needed only
-when bond orders must be written out, and Edmonds' blossom algorithm finds one in polynomial
-time ([Edmonds 1965][edmonds]). This is the "delocalization induced molecular equivalence" of
-[pysmiles][pysmiles], made exact.
+Triple bonds and cumulated double bonds stay as fixed labels on their skeleton edges. The
+double bonds form a perfect matching on those atoms. Two perfect matchings on the same atoms
+differ only by alternating cycles, so they are Kekulé forms of each other. So two structures
+are equal modulo Kekulé form exactly when there is an isomorphism of the single-bond skeletons
+that preserves atom labels and the flag "has one double bond". The equality test needs no
+matching at all. A matching is needed only when bond orders must be written out, and Edmonds'
+blossom algorithm finds one in polynomial time ([Edmonds 1965][edmonds]). This is the
+"delocalization induced molecular equivalence" of [pysmiles][pysmiles], made exact.
 
 The caveat is that this treats any two Kekulé forms as one substance. Bond-shift isomers of
 some substituted cyclooctatetraenes are, as far as we know, separable compounds. We have not
@@ -158,11 +158,11 @@ exactly.
 `g` maps `around` to `g(around)`, the parity flips with the sign of the permutation needed to
 reorder them. Equality is "there is an isomorphism that preserves every parity". This avoids
 CIP rules entirely. R/S labels become a separate, derived, printable property, and CIP's
-pseudo-asymmetry cases ([rdkit#9701][rd9701]) cannot make equality wrong. Some stated centres are not
-stereogenic, such as a carbon with two identical substituents. There, an automorphism swaps
-the two identical groups and flips the parity, so `@` and `@@` give equal molecules. The
-search can find such an automorphism and reject the parity with a message, rather than
-silently drop it.
+pseudo-asymmetry cases ([rdkit#9701][rd9701]) cannot make equality wrong. Some stated centres
+are not stereogenic, such as a carbon with two identical substituents. There, an automorphism
+swaps the two identical groups and flips the parity, so `@` and `@@` give equal molecules. The
+search can find such an automorphism and reject the parity with a message, rather than silently
+drop it.
 
 ## Algorithms and their cost
 
