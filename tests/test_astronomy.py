@@ -542,10 +542,10 @@ def test_without_helpers_carbon_gives_no_power_at_any_heat() -> None:
 def test_a_star_is_refused_where_no_rule_fits_it() -> None:
     stars = use("ageing_stars")
     for suns in ("0", "-1", "0.5", "1.3", "7"):
-        with pytest.raises(ChemError, match="0.9 to 1.2 suns, or 1.5 to 6"):
+        with pytest.raises(ChemError, match=r"0\.9 to 1\.2 suns, or 1\.5 to 6"):
             stars.new_star(exact(suns))
     for hydrogen in ("0", "0.5", "0.9"):
-        with pytest.raises(ChemError, match="0.6 to 0.75 hydrogen"):
+        with pytest.raises(ChemError, match=r"0\.6 to 0\.75 hydrogen"):
             stars.new_star(1, exact(hydrogen))
     for layers in (0, -3, 10, 1000, exact("60.5")):
         with pytest.raises(ChemError, match="30 to 240 layers"):

@@ -115,8 +115,8 @@ def read(log_temperature, log_ratio, hydrogen):
     through such gas on its way.
     """
     down, along = (log_temperature - _COOLEST) * 10, (log_ratio - _THINNEST) * 2
-    i = min(max(int(middle(down * 1).value), 0), 19)
-    j = min(max(int(middle(along * 1).value), 0), 8)
+    i = min(max(int(getattr(down, "value", down)), 0), 19)
+    j = min(max(int(getattr(along, "value", along)), 0), 8)
     down, along = down - i, along - j
     weights = (
         (hydrogen - exact("0.35")) * (hydrogen - exact("0.7")) / exact("0.245"),
