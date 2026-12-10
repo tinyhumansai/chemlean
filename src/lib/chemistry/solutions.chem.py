@@ -348,7 +348,7 @@ def solute_below_zero_and_a_solvent_fraction_above_one_are_refused():
     """A negative molality gave a freezing rise, and a fraction over one passed Raoult's range."""
     refused = 0
     for ask in (
-        lambda: freezing_constant(water) * 1 and freezing_drop.formula(water, quantity("-1 mol/kg")),
+        lambda: freezing_drop.formula(water, quantity("-1 mol/kg")),
         lambda: osmotic_pressure.formula(quantity("1 mol/L"), quantity("-300 K")),
         lambda: solubility(quantity("0"), 1, 1),
         lambda: activity_coefficient(quantity("-0.001 mol/kg"), 1, 1),
