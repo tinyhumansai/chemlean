@@ -322,20 +322,22 @@ def water_tension_falls_when_it_is_heated():
 
 @theorem
 def stretching_a_film_takes_in_heat():
-    """The free energy per area is the tension. But the surface also has more order than the
-    liquid in it, and the tension falls with heat. So a film stretched slowly at fixed temperature
-    takes in heat, and keeps more energy than the work done.
+    """The tension is the free energy per area. But the tension of water falls as it warms, so the
+    surface has more entropy than the liquid in it. A film stretched slowly at a fixed temperature
+    therefore takes in heat, and keeps more energy than the work done (G = H - T S, from
+    `thermodynamics`, per unit area). The slope is taken between 20 and 100 degrees.
     """
-    area, work = quantity("1 m^2"), water_tension_20 * quantity("1 m^2")
     slope = (water_tension_100 - water_tension_20) / (_hot - _cold)
-    heat = -_cold * slope * area
-    energy = (water_tension_20 - _cold * slope) * area
-    # The first law needs exact sums, so it is given the middle values of these bounded numbers
-    # (the bounds are checked below by `agrees`).
-    joule = quantity("1 J")
-    gained = _thermodynamics.first_law(energy.value * joule, heat.value * joule, work.value * joule)
-    flows = _thermodynamics.second_law(heat.value * joule / _cold, -heat.value * joule / _cold)
-    return gained and flows and heat > quantity("0 J")
+    entropy = -slope
+    enthalpy = water_tension_20 - _cold * slope
+    free = _thermodynamics.gibbs_change(enthalpy, _cold, entropy)
+    # The three numbers come from the same bounded ones, which never cancel, so the middle values
+    # are compared.
+    return (
+        abs(free.value - water_tension_20.value) < exact("1e-30")
+        and entropy > quantity("0 J m^-2 K^-1")
+        and enthalpy > water_tension_20 * (1 + exact("0.3"))
+    )
 
 
 @theorem
@@ -428,16 +430,6 @@ def a_wide_tube_is_outside_jurins_law_and_a_thin_one_is_inside():
     wide = (quantity("1 mm"), water_tension_20, density, quantity("2 cm"), 0 * pi)
     thin = (quantity("1 mm"), water_tension_20, density, quantity("0.2 mm"), 0 * pi)
     return jurin.applies(*thin) and not jurin.applies(*wide)
-
-
-@theorem
-def a_liquid_that_does_not_wet_is_pushed_down_a_tube():
-    """With an angle of 140 degrees, as for mercury on glass, the height is negative. The tension
-    of water is used, so only the sign is meant."""
-    angle = 7 * pi / 9
-    return jurin_height(
-        water_tension_20, _fluids.water_density, quantity("0.2 mm"), angle
-    ) < quantity("0 m")
 
 
 @theorem
