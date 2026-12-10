@@ -279,7 +279,7 @@ def purity_after(t1, t2, time):
 
     It is the purity of `relax` applied to that state, which holds if T2 is at most 2 T1. The
     stepping is the limit on time: with steps longer than T2 / 2 the Heun method grows without
-    bound (T1 = 0.1 ms, T2 = 0.01 ms, 1.6 ms: purity 1 where it should be 1/2).
+    bound (T1 = 0.1 ms, T2 = 0.01 ms, 1.6 ms: purity 1.5, which no state has, where it should be 1/2).
     """
     return purity(relax(_equator, t1, t2, time))
 
@@ -575,7 +575,7 @@ def more_than_twice_t1_is_not_a_state_late_enough():
 
 @theorem
 def steps_longer_than_the_coherence_time_make_the_master_equation_blow_up():
-    """Eighty steps over 1.6 ms of T2 = 0.01 ms are 2 T2 long, and purity 1 comes out for 1/2."""
+    """Eighty steps over 1.6 ms of T2 = 0.01 ms are 2 T2 long, and purity 1.5 comes out for 1/2, which no state has."""
     case = quantity("0.1 ms"), quantity("0.01 ms"), quantity("1.6 ms")
     return not purity_after.applies(*case) and purity_after.gap(*case) > exact("0.3")
 
