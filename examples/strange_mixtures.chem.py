@@ -108,6 +108,7 @@ def mix(start):
 #
 # A stated error is taken as the standard uncertainty. The WebBook states none for
 # ozone and hydrazine, so 5 kJ/mol is assumed. That is not from the source.
+# For hydrazine it also lists two older values, 50 and 150, which do not fit the reviewed one here.
 _kj = quantity("1 kJ/mol")
 _nist = "NIST Chemistry WebBook"
 formation = {
@@ -258,21 +259,21 @@ def show(start):
 # Prints:
 #
 #     N2H4 + 2 F2 -> N2 + 4 HF
-#         heat: -1182 kJ, measured: -1189
+#         heat: -1182 kJ, measured: -1189 within 24
 #     N2H4 + O3 + F2 -> N2 + O2 + H2O + 2 HF
-#         heat: -992 kJ, measured: -1026
+#         heat: -992 kJ, measured: -1026 within 35
 #         could not weigh NO, NO2, N2O
 #     8 NH3 + 3 Cl2 -> 6 NH3 + N2 + 6 HCl
-#         heat: -469 kJ, measured: -462
+#         heat: -469 kJ, measured: -462 within 17
 #     C8H8 + 10 O2 -> 4 H2O + 8 CO2
-#         heat: -3128 kJ, measured: -4712
+#         heat: -3128 kJ, measured: -4712 within 19
 #     CH4 + CO2 -> C2H4O2
-#         heat: -3 kJ, measured: 35
+#         heat: -3 kJ, measured: 35 within 11
 #     C8H8: nothing better on the shelf
 #     CO + H2O: nothing better on the shelf
 #     2 H2O + 2 Cl2: nothing better on the shelf
 #     CH4 + Cl2 -> HCl + CH3Cl
-#         heat: -104 kJ, measured: -99
+#         heat: -104 kJ, measured: -100 within 6
 #     He + H2O: nothing better on the shelf
 #     N2 + O2: nothing better on the shelf
 #         could not weigh NO, NO2, N2O
