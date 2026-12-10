@@ -11,7 +11,8 @@ float. Use `//` to count whole things.
 - [Learn it](https://tinyhumansai.github.io/chemlean/learn/) in fifteen minutes
 - [Try it in your browser](https://tinyhumansai.github.io/chemlean/play/), with nothing to install
 - [Read the documentation](https://tinyhumansai.github.io/chemlean/)
-- [Talk to us on Discord](https://discord.tinyhumans.ai/)
+- [Ask and share in the forum](https://github.com/tinyhumansai/chemlean/discussions), or
+  [talk to us on Discord](https://discord.tinyhumans.ai/)
 
 ```python
 from chemlean import *

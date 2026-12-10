@@ -3,7 +3,7 @@ import repository from "virtual:repository"
 
 import { Code } from "@/components/code"
 import { Install } from "@/components/install"
-import { Discord } from "@/components/join"
+import { Discord, Forum } from "@/components/join"
 import { DoubleSlit } from "@/components/double-slit"
 import { Hero } from "@/components/hero"
 import { Button } from "@/components/ui/button"
@@ -239,7 +239,8 @@ export default function Home() {
           }
         >
           <div className="flex flex-wrap gap-3 lg:pt-1">
-            <Discord className="h-11 gap-2 px-5 text-base">
+            <Forum className="h-11 gap-2 px-5 text-base">Open the forum</Forum>
+            <Discord variant="outline" className="h-11 gap-2 px-5 text-base">
               Join the Discord
             </Discord>
             <Button asChild variant="outline" className="h-11 px-5 text-base">

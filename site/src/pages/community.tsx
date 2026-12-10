@@ -1,6 +1,6 @@
 import { Docs } from "@/components/docs"
-import { Discord } from "@/components/join"
-import { GITHUB, to } from "@/lib/site"
+import { Discord, Forum } from "@/components/join"
+import { FORUM, GITHUB, to } from "@/lib/site"
 
 export default function Community({ path }: { path: string }) {
   const link = (title: string, href: string) => (
@@ -18,15 +18,20 @@ export default function Community({ path }: { path: string }) {
         </p>
         <h2 id="talk-to-us">Talk to us</h2>
         <p>
-          We are on the TinyHumans Discord. Ask for help with a program, show
-          what you made, or say which part of the world you want to see written
-          down.
+          The forum is on GitHub Discussions.{" "}
+          {link("Ask for help", `${FORUM}/categories/q-a`)} with a program,{" "}
+          {link("show what you made", `${FORUM}/categories/show-and-tell`)}, or{" "}
+          {link("say which part of the world", `${FORUM}/categories/ideas`)} you
+          want to see written down. Answers stay there for the next person to
+          find.
         </p>
-        <p>
-          <Discord className="h-10 gap-2 px-4 text-base">
+        <p>For a quick chat, come to the TinyHumans Discord.</p>
+        <div className="flex flex-wrap gap-3">
+          <Forum className="h-10 gap-2 px-4 text-base">Open the forum</Forum>
+          <Discord variant="outline" className="h-10 gap-2 px-4 text-base">
             Join the Discord
           </Discord>
-        </p>
+        </div>
         <h2 id="report-a-mistake">Report a mistake</h2>
         <p>
           If the checker accepts something false, we want to know before anyone
@@ -51,7 +56,8 @@ export default function Community({ path }: { path: string }) {
           <li>
             <strong>The language itself.</strong> Read the{" "}
             {link("decisions", to("/decisions/"))} made so far and the{" "}
-            {link("roadmap", to("/roadmap/"))}, then start a conversation.
+            {link("roadmap", to("/roadmap/"))}, then{" "}
+            {link("start a discussion", `${FORUM}/categories/ideas`)}.
           </li>
         </ul>
         <p>
