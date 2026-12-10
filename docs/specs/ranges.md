@@ -259,4 +259,4 @@ library tries every law here both inside its range and outside it.
 | `spin_follows_the_gap` | `metal_complexes` | The ion is octahedral with 4 to 7 d electrons, the only counts that can fill either way, and its gap is not within 10% of the pairing energy, which is no test. |
 | `spin_only` | `metal_complexes` | The ion is octahedral and its t_2g set is empty, half full, or full. |
 | `eighteen_electrons` | `metal_complexes` | Every ligand is a pi acid, carbon monoxide, cyclopentadienyl, or cyanide, around a d-block metal: the rule is a tendency, and V(CO)6, ferrocenium and flat [Ni(CN)4]2- break it. |
-| `rotation_lines_are_two_b_apart` | `molecular_spectra` | J is a whole number from 0, and the next term of the turning is under a millionth of the line. |
+| `rotation_lines_are_two_b_apart` | `molecular_spectra` | J is a whole number from 0, and the next turning term is under a millionth of the line. |

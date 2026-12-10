@@ -144,7 +144,7 @@ def rotation_line(constant, stretch, j):
 
 
 def _resolved(line, constant, stretch, j):
-    """J is a whole number from 0, and the next term of the turning is under a millionth of the line.
+    """J is a whole number from 0, and the next turning term is under a millionth of the line.
 
     The law keeps two terms, and the next one is H (J (J + 1))^3. H is not given, so D^2 / B stands
     in for it. In Dunham's series H is that times 3 + a1. From we, Be and ae, a1 is -2.7 for carbon
