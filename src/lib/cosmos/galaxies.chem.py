@@ -90,10 +90,8 @@ def settled_cluster_weighs_what_its_galaxies_say(low, high, spread, radius):
 
 
 _BTFR = "McGaugh 2012, AJ 143, 40, eq. 9: Mb = A Vf^4, A = 47 +- 6 Msun km^-4 s^4"
-# 47 is a fit to data (+- 6, so 13%). It is the constant of the law, and is taken exact here: with
-# the bounds of `measured` (3 times 6) the factor of 3 could not be decided for the slowest
-# galaxies, whose speeds are known to 14% at those bounds. The law says "about", to a factor of 3.
-tully_fisher_constant = 47 * solar_mass / quantity("1 km/s") ** 4
+# 47 is a fit to data (+- 6, so 13%), so it is measured, with the bounds that `measured` gives it.
+tully_fisher_constant = measured("47(6)", _BTFR) * solar_mass / quantity("1 km/s") ** 4
 
 
 def _fast(mass, speed):
