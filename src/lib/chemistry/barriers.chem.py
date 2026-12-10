@@ -318,8 +318,8 @@ def diffusion_limit(rate, rate_a, rate_b, radius_a, radius_b, charge_a, charge_b
 
     The width is what the inputs allow: a factor of two cannot be told apart from the measured
     hydroxyl pair with their bounds, and three can. The sum of the radii and the diffusion
-    coefficients are known to the digits that Buxton gives (the electron radius is a range, 2.5 to 3.0, and
-    the hydroxyl coefficient is 2.0 to 2.3 in other studies), and with those bounds the meeting
+    coefficients are known to the digits that Buxton gives (the electron radius is a range, 2.5
+    to 3.0, and the hydroxyl coefficient is 2.0 to 2.3 in other studies), and with those bounds the meeting
     rate is itself uncertain by up to 30%. A tighter claim cannot be tested with them. The two
     measured cases below are 0.72 (two hydroxyls) and 1.06 (an electron and a hydroxyl) of the
     limit. The hydroxyl pair is 28% short, which is as large as the bounds, and its cause is not
