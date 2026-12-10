@@ -109,7 +109,7 @@ def listing_every_arrangement_is_hopeless():
 
 
 def in_kilojoules(energy):
-    """For printing. Digits after the first few mean nothing here, whatever the bound on rounding."""
+    """For printing. The bounds cover only rounding, so more digits would mean nothing."""
     return f"{float((energy / quantity('1 kJ/mol')).value):.1f} kJ/mol"
 
 

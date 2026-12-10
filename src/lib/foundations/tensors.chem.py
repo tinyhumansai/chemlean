@@ -15,6 +15,8 @@ from math import prod as _prod
 
 from chemlean import *
 
+_matrices = use("matrices")
+
 BITS = 56
 ONE = 1 << BITS
 _SLOT = 128
@@ -204,6 +206,22 @@ def packing_gives_the_same_sums():
     return found.sizes == (6, 3, 2) and all(
         abs(x * ONE - y) <= 2 * ONE for x, y in zip(found.entries, slowly, strict=True)
     )
+
+
+@theorem
+def with_two_indices_they_are_matrices():
+    """The same product with the exact fractions of `matrices`."""
+    a, b = _made_up((3, 4), 6), _made_up((4, 2), 7)
+    grids = [
+        _matrices.Matrix(
+            [exact(x) / ONE for x in t.entries[k : k + t.sizes[1]]]
+            for k in range(0, len(t.entries), t.sizes[1])
+        )
+        for t in (a, b)
+    ]
+    exactly = [x for row in (grids[0] @ grids[1]).rows for x in row]
+    found = sums("ik, kj -> ij", a, b).entries
+    return all(abs(exact(x) / ONE - y) * ONE <= 2 for x, y in zip(found, exactly, strict=True))
 
 
 @theorem

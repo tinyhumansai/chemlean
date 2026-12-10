@@ -283,4 +283,4 @@ def test_sums_over_indices_explain_what_is_wrong() -> None:
     with pytest.raises(ChemError, match="too large to multiply"):
         tensors.sums("ik, jk -> ij", table.times(128), table)
     with pytest.raises(ChemError, match=r"2\^7 or more"):
-        tensors.sums("ik, jk -> ij", table.times(100), tensors.sums("ji -> ij", table))
+        tensors.sums("ik, jk -> ij", table.times(100), table)
