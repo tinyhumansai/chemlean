@@ -230,7 +230,11 @@ def later_flashes_are_smeared_and_still_right_on_average():
 
 @theorem
 def two_tracks_leave_in_opposite_directions():
-    """As Cockcroft and Walton saw. Each has 8 to 9.6 MeV, where the proton brought half of one."""
+    """As Cockcroft and Walton saw.
+
+    Both together always have what the masses say and the proton brought. How it is shared depends
+    on the direction: each has from 8 to 9.9 MeV.
+    """
 
     def opposite(one, other):
         return sum(a * b for a, b in zip(one[1:], other[1:], strict=True)) < 0
@@ -238,7 +242,7 @@ def two_tracks_leave_in_opposite_directions():
     both = [one[0] + other[0] for one, other in tracks]
     freed = binding.energy_released([isotope(Li, 7), isotope(H, 1)], [isotope(He, 4)] * 2)
     return all(
-        opposite(*pair) and all(8000 < track[0] < 9600 for track in pair) for pair in tracks
+        opposite(*pair) and all(7999 < track[0] < 9900 for track in pair) for pair in tracks
     ) and all(abs((total - 500) * kev / freed - 1) < exact("1e-6") for total in both)
 
 

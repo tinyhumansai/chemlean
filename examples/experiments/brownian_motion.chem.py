@@ -100,11 +100,23 @@ def drag(speed, parts=400):
     return -total / weights
 
 
-places, speeds = tremble(250_000, simulation.Dice(1905))
+places, speeds = tremble(600_000, simulation.Dice(1905))
 warmth = speck * sum(v**2 for v in speeds) / len(speeds)  # Twice its mean energy, as for molecules.
 slowing = middle(drag(exact("0.02")) / exact("0.02")).value
-apart = round(10 * speck / slowing)  # Long enough to forget how it moved.
-spread, spread_chance = simulation.average((b - a) ** 2 for a, b in pairwise(places[apart::apart]))
+memory = speck / slowing  # How long it keeps going the way that it was pushed.
+
+
+def spread_over(time):
+    """The mean square of how far the speck gets in this time, and how far luck may move that."""
+    return simulation.average((b - a) ** 2 for a, b in pairwise(places[time::time]))
+
+
+def expected_over(time):
+    """What Einstein said, 2 kT * time / friction, less what the memory of pushes takes off.
+
+    Langevin worked that out in 1908: a speck needs some time to get going. Here kT is 1.
+    """
+    return 2 / slowing * (time - memory * (1 - middle(exp(-time / memory)).value))
 
 
 def watch(avogadro, dice, specks=400):
@@ -133,9 +145,16 @@ def the_speck_gets_as_warm_as_the_molecules():
 
 @theorem
 def single_hits_spread_the_speck_as_einstein_said():
-    """The mean square is 2 kT * time / friction, with the friction that the same hits make."""
-    expected = 2 * apart / slowing
-    return abs(spread - expected) < 3 * spread_chance and spread_chance < expected / 10
+    """Over 2 and over 10 times its memory, with the friction that the same hits make.
+
+    A tenth is allowed, as a speck of only 20 molecules does not move slowly against them.
+    """
+
+    def holds(time):
+        found_, luck = spread_over(time)
+        return abs(found_ / expected_over(time) - 1) < exact("0.1") and luck < found_ / 15
+
+    return holds(100) and holds(round(10 * memory))
 
 
 @theorem
@@ -197,6 +216,6 @@ for (time, distance, *_), number in zip(rows, found, strict=True):
         f"{seconds:4.0f} s: {micrometres:4.1f} um, so {float(number.value):.1e} molecules per mole"
     )
 print(f"mean: {float(mean_found.value):.1e}")
-print(f"hit by {len(places)} molecules, a speck has {float(warmth):.2f} times their energy")
+print(f"after {len(places)} chances to be hit, a speck has {float(warmth):.2f} times their energy")
 for world, number in zip(worlds, counted, strict=True):
     print(f"a world with {float(world.value):.1e} molecules: {float(number.value):.1e} counted")
