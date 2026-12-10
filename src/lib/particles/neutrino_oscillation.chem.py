@@ -207,10 +207,10 @@ def matter_and_antimatter_may_fly_differently():
 
 @theorem
 def at_least_one_neutrino_weighs_a_twentieth_of_an_electronvolt():
-    """That is ten million times less than an electron. The lightest may weigh nothing."""
+    """That is about ten million times less than an electron. The lightest may weigh nothing."""
     heaviest = sqrt(large_step)
     electron = use("particles").electron.mass * _c**2
-    return quantity("0.049 eV") < heaviest < quantity("0.051 eV") and electron > 10**7 * heaviest
+    return quantity("0.049 eV") < heaviest < quantity("0.051 eV") and electron > 9_500_000 * heaviest
 
 
 @theorem

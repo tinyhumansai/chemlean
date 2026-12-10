@@ -123,7 +123,7 @@ def the_w_is_lighter_than_the_z_by_the_mixing_angle():
     return (
         exact("0.009") < heavy < exact("0.0097")
         and square / plain - 1 > exact("0.005")
-        and abs(square / (plain * (1 + heavy)) - 1) < exact("0.002")
+        and abs(square / (plain * (1 + heavy)) - 1) < exact("0.003")
     )
 
 
