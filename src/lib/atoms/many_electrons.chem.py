@@ -349,24 +349,30 @@ class State:
     def _search(self, rounds):
         """Let each orbital settle in the average field of the others, again and again."""
         tables, groups = self.tables, self.groups
+        # If every electron has a partner with the opposite spin, one of the two is enough.
+        seats_ = [(g.n, g.angular, g.parts) for g in groups]
+        paired = all(seats_.count(seat) == 2 for seat in seats_)
+        mine = [seats_.index(seat) if paired else i for i, seat in enumerate(seats_)]
         fields = [tables.h[g.angular] for g in groups]
         before = None
         for turn in range(rounds):
             for i, g in enumerate(groups):
-                kept = _variation.states(fields[i], tables.s[g.angular])
+                if mine[i] == i:
+                    kept = _variation.states(fields[i], tables.s[g.angular])
                 self.levels[i], g.shape = kept[g.n - g.angular - 1]
-            new = [self._field(i) for i in range(len(groups))]
+            made = {i: self._field(i) for i in set(mine)}
+            new = [made[i] for i in mine]
             if turn > 0:
                 new = [
                     [
-                        [(x + y) // 2 for x, y in zip(p, q, strict=True)]
+                        [(3 * x + y) // 4 for x, y in zip(p, q, strict=True)]
                         for p, q in zip(a, b, strict=True)
                     ]
                     for a, b in zip(new, fields, strict=True)
                 ]
             fields = new
             total = sum(self.levels)
-            if before is not None and abs(total - before) < _ONE >> 45:
+            if before is not None and abs(total - before) < _ONE >> 26:
                 break
             before = total
 
