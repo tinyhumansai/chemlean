@@ -415,14 +415,20 @@ def metals_shrink_from_293_k_to_273_k_as_their_coefficients_say():
     """Measured contraction of copper, aluminium and gold, and each one's coefficient at 293 K.
 
     From table 2.1 of Corruccini and Gniewek, NBS Monograph 29 (1961):
-    https://nvlpubs.nist.gov/nistpubs/Legacy/MONO/nbsmonograph29.pdf. The coefficient there comes
-    from the same data, so the two are not fully independent. The table rounds to two digits.
+    https://nvlpubs.nist.gov/nistpubs/Legacy/MONO/nbsmonograph29.pdf (copper 33, aluminium 45,
+    gold 27.8, in 1e-5 of the length; coefficients 16.7, 23.0, 14.1 in 1e-6 per kelvin). The
+    coefficient there comes from the same data, so the two are not fully independent. The table
+    rounds, so each number carries one unit in its last digit.
     """
     drop, length = quantity("-20 K"), quantity("1 m")
-    metals = [("33e-5", "16.7e-6 K^-1"), ("45e-5", "23.0e-6 K^-1"), ("27.8e-5", "14.1e-6 K^-1")]
+    source = "Corruccini and Gniewek 1961, NBS Monograph 29, table 2.1"
+    metals = [("33(1)e-5", "16.7(1)e-6 K^-1"), ("45(1)e-5", "23.0(1)e-6 K^-1")]
+    metals.append(("27.8(1)e-5", "14.1(1)e-6 K^-1"))
     return all(
-        linear_expansion(-quantity(c) * length, length, quantity(a), drop)
-        and not linear_expansion(-2 * quantity(c) * length, length, quantity(a), drop)
+        linear_expansion(-measured(c, source) * length, length, measured(a, source), drop)
+        and not linear_expansion(
+            -2 * measured(c, source) * length, length, measured(a, source), drop
+        )
         for c, a in metals
     )
 
@@ -433,8 +439,9 @@ def aluminium_cooled_to_80_k_is_beyond_a_steady_coefficient():
 
     A coefficient of 23.0e-6 per kelvin would give 490e-5, which is 25% too much.
     """
-    length, drop, a = quantity("1 m"), quantity("-213 K"), quantity("23.0e-6 K^-1")
-    shrink = -quantity("391e-5") * length
+    source = "Corruccini and Gniewek 1961, NBS Monograph 29, table 2.1"
+    length, drop, a = quantity("1 m"), quantity("-213 K"), measured("23.0(1)e-6 K^-1", source)
+    shrink = -measured("391(1)e-5", source) * length
     return not linear_expansion.applies(shrink, length, a, drop) and abs(
         shrink / (a * length * drop) - 1
     ) > exact("0.2")
