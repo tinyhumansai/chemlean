@@ -84,6 +84,7 @@ def _order_in(found: Iterable[Element]) -> Callable[[Element], tuple[int, int | 
     first = ["C", "H"] if "C" in symbols else ["H"] if "O" in symbols else []
 
     def key(element: Element) -> tuple[int, int | str, int]:
+        """Where `element` sorts in a formula: group, then position within it, then isotope."""
         symbol, isotope = element.symbol, element.isotope or 0
         if symbol in first:
             return 0, first.index(symbol), isotope

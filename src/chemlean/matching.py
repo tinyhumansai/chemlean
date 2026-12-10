@@ -43,6 +43,11 @@ def _augment(neighbours: Mapping[int, Sequence[int]], partner: dict[int, int], s
         return base[b]
 
     def mark(atom: int, root: int, child: int, ring: set[int]) -> None:
+        """Walk from `atom` up to the blossom's `root`, adding its atoms to `ring`.
+
+        It also points each `parent` along the way back through `child`, so that an atom inside
+        the blossom can later reach the start from either side.
+        """
         while base[atom] != root:
             ring |= {base[atom], base[partner[atom]]}
             parent[atom], child = child, partner[atom]

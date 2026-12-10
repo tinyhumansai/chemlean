@@ -48,15 +48,22 @@ class _Draft:
     """Whether the bond from one atom to the next goes up, for those written / or \\."""
 
     def fail(self, why: str) -> ChemError:
+        """The error to raise for this SMILES, saying why it cannot be read."""
         return ChemError(f"cannot read the SMILES '{self.text}': {why}")
 
     def add(self, atom: Atom, turn: int = 0) -> int:
+        """Append an atom, with no bonds yet, and return its index."""
         self.atoms.append(atom)
         self.joined.append([])
         self.turns.append(turn)
         return len(self.atoms) - 1
 
     def join(self, i: int, j: int, mark: str) -> None:
+        """Record a bond written as `mark` (empty for the default) between atoms `i` and `j`.
+
+        Raises `ChemError` if it joins an atom to itself or twice, or if `:` is not between
+        two aromatic atoms.
+        """
         ends = frozenset((i, j))
         if i == j or ends in self.orders:
             raise self.fail("it joins an atom to itself, or to another twice")
@@ -71,9 +78,11 @@ class _Draft:
             self.slopes[j, i] = mark != "/"
 
     def bonds(self, i: int) -> int:
+        """The sum of the bond orders of the bonds recorded at atom `i`."""
         return sum(self.orders[frozenset((i, j))] for j in self.joined[i])
 
     def hang_hydrogens(self, i: int, count: int) -> None:
+        """Add `count` hydrogen atoms, each singly bonded to atom `i`."""
         for _ in range(count):
             hydrogen = self.add(Atom(ELEMENTS["H"]))
             self.joined[i].append(hydrogen)

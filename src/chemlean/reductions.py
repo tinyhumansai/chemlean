@@ -126,6 +126,11 @@ def reduction(
     cases = [case if isinstance(case, tuple) else (case,) for case in tried]
 
     def state(formula: Formula) -> Reduction:
+        """Check the docstrings and `within`, then try every case, and return the `Reduction`.
+
+        Raises `ChemError` if one is missing or invalid, or if a case is outside the range or
+        differs from the raw physics by more than `within`.
+        """
         name = formula.__name__
         statement = (formula.__doc__ or "").strip()
         if not statement:
