@@ -23,21 +23,25 @@ _wm = "W m^-1 K^-1"
 
 # Pure metals near 300 K. Conductivity: Wikipedia, "Thermal conductivities of the elements"
 # (Lange's Handbook, 300 K). Resistivity: Wikipedia, "Electrical resistivities of the elements
-# (data page)", 300 K column. Each is (conductivity, resistivity).
+# (data page)", 300 K column. Each is (conductivity, resistivity). The tables give no uncertainty,
+# so each number carries one unit in its last digit.
+_TABLES = "Wikipedia, Thermal conductivities / Electrical resistivities of the elements, 300 K"
 _metals = {
-    "copper": (quantity(f"401 {_wm}"), quantity("17.25 nohm m")),
-    "aluminium": (quantity(f"237 {_wm}"), quantity("27.33 nohm m")),
-    "silver": (quantity(f"429 {_wm}"), quantity("16.29 nohm m")),
-    "gold": (quantity(f"318 {_wm}"), quantity("22.71 nohm m")),
-    "iron": (quantity(f"80.4 {_wm}"), quantity("99.8 nohm m")),
+    "copper": (measured(f"401(1) {_wm}", _TABLES), measured("17.25(1) nohm m", _TABLES)),
+    "aluminium": (measured(f"237(1) {_wm}", _TABLES), measured("27.33(1) nohm m", _TABLES)),
+    "silver": (measured(f"429(1) {_wm}", _TABLES), measured("16.29(1) nohm m", _TABLES)),
+    "gold": (measured(f"318(1) {_wm}", _TABLES), measured("22.71(1) nohm m", _TABLES)),
+    "iron": (measured(f"80.4(1) {_wm}", _TABLES), measured("99.8(1) nohm m", _TABLES)),
 }
-# Liquid water at 20 C, from Wikipedia, "Water (data page)": volume 1.0018 dm^3/kg, heat
-# capacity 4.183 kJ/(kg K), expansion 0.209e-3 /K, conductivity 598.4 mW/(m K), viscosity
-# 1001 uPa s.
-_volume, _heat = quantity("1.0018e-3 m^3/kg"), quantity("4183 J kg^-1 K^-1")
-_expansion = quantity("0.209e-3 K^-1")
-_water_viscosity = quantity("1001e-6 Pa s") * _volume
-_water_spread = quantity(f"0.5984 {_wm}") * _volume / _heat
+# Liquid water at 20 C, from Wikipedia, "Water (data page)", table row 20 C: volume 1.0018 dm^3/kg,
+# heat capacity 4.183 kJ/(kg K), expansion 0.209e-3 /K, conductivity 598.4 mW/(m K), viscosity
+# 1001 uPa s. Again one unit in the last digit.
+_WATER = "Wikipedia, Water (data page), 20 C row"
+_volume = measured("1.0018(1)e-3 m^3/kg", _WATER)
+_heat = measured("4183(1) J kg^-1 K^-1", _WATER)
+_expansion = measured("0.209(1)e-3 K^-1", _WATER)
+_water_viscosity = measured("1001(1)e-6 Pa s", _WATER) * _volume
+_water_spread = measured(f"0.5984(1) {_wm}", _WATER) * _volume / _heat
 
 
 def _thick(flux, conductivity, thickness, hot, cold):
