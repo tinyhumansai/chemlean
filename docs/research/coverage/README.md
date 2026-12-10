@@ -62,7 +62,7 @@ entries. This audit asks what is missing. It did not check again that what is th
 | Nuclei | Strong | `nuclides`, `binding`, `shell_model`, `decay`, `fission`, `nuclear_reactions` | the force between nucleons, nuclei that turn and ring as a whole, how radiation slows in matter, and dose |
 | Heat | Part | `thermodynamics`, `statistical_mechanics`, `gases`, `phases` | flow of heat, expansion when warm, the free energy of Helmholtz and Maxwell's relations, the third law, entropy as information |
 | Heat out of balance | Part | `diffusion`, `colliding_molecules` | mean free path, the Boltzmann equation, friction and heat flow of a gas, noise |
-| Phase transitions | Missing | boiling and melting in `phases` | order, critical points and their exponents, the Ising model |
+| Phase transitions | Missing | boiling and melting in `phases`, and a ring of cold spins in `spin_chains` | order, critical points and their exponents, the Ising model |
 | Fluids | Part | `fluids`, `viscous_flow`, `flowing_fluid`, `blast_waves`, `moving_gas` | surfaces and drops, waves, sound, rising warm fluid, lift, flow through sand, turbulence |
 | Solids | Part | `solids`, `superconductivity` | bands from a crystal, waves of atoms, conduction, the Hall effects, semiconductor devices, bending and breaking |
 | Soft matter | Missing | - | polymers, liquid crystals, gels, glasses, foams |
