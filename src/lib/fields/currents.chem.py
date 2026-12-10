@@ -168,11 +168,15 @@ def field_near_long_wire(current, distance, length):
 
 
 def _add_up_a_coil(current, turns_per_length, radius, length):
-    """Stack one loop of 8 pieces for every turn of a coil, and add the field at its middle."""
+    """Stack one loop of 8 pieces for every turn of a coil, and add the field at its middle.
+
+    The turns are 1 / n apart. A part of a turn at the end is left out, so the coil is shorter than
+    `length` by less than one turn.
+    """
     turns = int((turns_per_length * length).value)
     pieces = []
     for i in range(turns):
-        height = length * (2 * i + 1 - turns) / (2 * turns)
+        height = (2 * i + 1 - turns) / (2 * turns_per_length)
         pieces += ring_pieces(radius, 8, height)
     nothing = 0 * radius
     return field_of_pieces(current, pieces, (nothing, nothing, nothing))[2]
@@ -181,7 +185,12 @@ def _add_up_a_coil(current, turns_per_length, radius, length):
 def _long_coil(current, turns_per_length, radius, length):
     """The coil is at least twenty times as long as its radius, and its turns are at most half a
     radius apart."""
-    return length >= 20 * radius and turns_per_length * radius >= 2
+    return (
+        radius > 0 * radius
+        and length >= 20 * radius
+        and turns_per_length * radius >= 2
+        and abs(current) > 0 * current
+    )
 
 
 @reduction(
