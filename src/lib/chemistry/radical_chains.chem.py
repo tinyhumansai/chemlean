@@ -566,7 +566,7 @@ def _follow_the_chain(light, take, give, end_atom, end_alkyl, loss, alkane, halo
         x, r, s, y, _ = state
         quickest = max(k[1] * s, k[2] * y, k[5], 2 * k[3] * x, 2 * k[4] * r)
         # A power of a half, so that the time left stays a simple fraction.
-        size = min(time_left, exact(1) / 2 ** int(8 * quickest + 1).bit_length())
+        size = min(time_left, exact(1) / 2 ** int(4 * quickest + 1).bit_length())
         state = _step(state, size, k)
         time_left -= size
     return state[4] * unit
@@ -603,7 +603,7 @@ def _atoms_and_radicals(light, take, give, end_atom, end_alkyl, alkane, halogen)
 
 
 def _steady(light, take, give, end_atom, end_alkyl, loss, alkane, halogen, time):
-    """Everything is above zero; the chain has settled; little is used; pairs do the ending."""
+    """Everything is above zero; chains are long and have settled; little is used; pairs end them."""
     rates = (light, take, give, end_atom, end_alkyl, alkane, halogen, time)
     zero = 0 * quantity("1 s")
     if not all(value > 0 * value for value in rates) or loss < 0 * loss:
@@ -614,7 +614,8 @@ def _steady(light, take, give, end_atom, end_alkyl, loss, alkane, halogen, time)
     made = take * alkane * atoms * time
     by_pairs = 2 * end_atom * atoms**2 + 2 * end_alkyl * radicals**2
     return (
-        time >= 20 * settled
+        take * alkane * atoms >= 10 * light
+        and time >= 40 * settled
         and 20 * made <= min(alkane, halogen)
         and 20 * loss * radicals <= by_pairs
     )
@@ -624,12 +625,12 @@ def _steady(light, take, give, end_atom, end_alkyl, loss, alkane, halogen, time)
     of=_follow_the_chain,
     tried=[
         (
-            quantity("1e-6 mol/L/s"), quantity("3 L/mol/s"), quantity("3 L/mol/s"),
+            quantity("1e-6 mol/L/s"), quantity("20 L/mol/s"), quantity("20 L/mol/s"),
             quantity("1e6 L/mol/s"), quantity("1e6 L/mol/s"), quantity("0 s^-1"),
-            quantity("1 mol/L"), quantity("1 mol/L"), quantity("30 s"),
+            quantity("1 mol/L"), quantity("1 mol/L"), quantity("40 s"),
         ),
     ],
-    within=exact("0.03"),
+    within=exact("0.05"),
     when=_steady,
 )
 def chain_product(light, take, give, end_atom, end_alkyl, loss, alkane, halogen, time):

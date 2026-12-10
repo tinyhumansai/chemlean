@@ -276,8 +276,8 @@ def _swap_fast(first_barrier, second_barrier, difference, swap_barrier, share, t
         (60 * _KJ, 60 * _KJ, 4 * _KJ, 48 * _KJ, exact("0.5"), _ROOM),
         (60 * _KJ, 60 * _KJ, 4 * _KJ, 48 * _KJ, exact("0.99"), _ROOM),
         (60 * _KJ, 60 * _KJ, 4 * _KJ, 48 * _KJ, exact("0.01"), _ROOM),
-        (60 * _KJ, 55 * _KJ, 3 * _KJ, 40 * _KJ, exact("0.9"), _ROOM),
-        (60 * _KJ, 70 * _KJ, -2 * _KJ, 42 * _KJ, exact("0.1"), 330 * _K),
+        (60 * _KJ, 55 * _KJ, 3 * _KJ, 43 * _KJ, exact("0.9"), _ROOM),
+        (60 * _KJ, 70 * _KJ, -2 * _KJ, 43 * _KJ, exact("0.1"), 330 * _K),
     ],
     within=exact("0.05"),
     when=_swap_fast,
@@ -379,7 +379,7 @@ def forms_that_swap_fast_give_the_same_products_from_any_start_and_slow_ones_do_
     """Curtin and Hammett: products follow the tops of the two barriers, not the start.
 
     F and G lie 4 kJ/mol apart and each reacts over 60 kJ/mol from its own level. The swap is over
-    52 kJ/mol, which is fast enough, and then starting with 1% or 99% of F gives the same ratio of
+    48 kJ/mol, which is fast enough, and then starting with 1% or 99% of F gives the same ratio of
     Q to P (0.2), by the raw steps. A swap over 80 kJ/mol is slower than either reaction, and then
     the ratio is that of the start: it is refused, and the raw ratios are far apart.
     """
