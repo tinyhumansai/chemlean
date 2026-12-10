@@ -80,7 +80,8 @@ nobody knows.
 
 ## What a checked theorem means
 
-A theorem is checked by computing it exactly, with no rounding. So it is a fact
+A theorem is checked by exact computation, or with guaranteed bounds on the error of
+measured numbers, roots, and waves. It never depends on hidden rounding. So it is a fact
 about the specific species, mixtures, and step counts it names. Chemlean cannot
 prove a statement about *every* reaction or *every* number of steps. Nor does it know whether a balanced reaction really
 happens. See [`docs/adr/0002`](docs/adr/0002-embed-the-language-in-python.md) for

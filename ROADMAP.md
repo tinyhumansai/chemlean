@@ -7,14 +7,14 @@
 - stoichiometric simulation
 - theorems checked by exact computation
 - quantities with checked units, and programs that build on other programs
+- measured numbers, roots, exponentials, and waves, with guaranteed error bounds
 - `lib/`: a first library of natural laws
 
 ## Next
 
 - molecular structure: atoms, bonds, and valence checks (species are only formulas now)
 - phases such as `(aq)`, hydrates, isotopes, and `[ ]` in formulas
-- roots, exponentials, logarithms, and waves with guaranteed error bounds
-  ([ADR 4](docs/adr/0004-bound-the-error-of-inexact-numbers.md))
+- reactions built from variables instead of text
 - the rest of `lib/`, as laid out in the [map of the world](docs/specs/world.md)
 - experiments as programs, starting with the double slit, once the map is defined
 - rates, equilibria, and energies

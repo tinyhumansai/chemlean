@@ -19,7 +19,8 @@ src/chemlean/
 ├── solver.py       # finds balancing coefficients
 ├── elements.py     # the periodic table
 ├── checker.py      # runs a program and collects its problems
-├── units.py        # exact quantities with units
+├── units.py        # quantities with units, and bounds on their error
+├── functions.py    # roots, exponentials, logarithms, and waves
 ├── library.py      # `use`: one program building on another
 ├── cli.py          # the `chemlean` command
 └── errors.py       # ChemError and TheoremError
@@ -55,7 +56,9 @@ Never skip, ignore, or delete a failing test to make a command pass.
 
 ## Rules Specific To This Project
 
-- **Stay exact.** Use `int` and `Fraction`. A float may only appear when printing.
+- **Stay exact, or bound the error.** Use `int`, `Fraction`, and `Quantity`. An inexact
+  `Quantity` carries a guaranteed bound, and code that makes one must explain why the bound
+  holds. A float may only appear when printing.
 - **Do not trust the solver.** `solve` checks its answer with `Reaction.imbalances`
   before returning it. Keep that check.
 - **Reject, do not guess.** Unreadable or unknown input raises `ChemError` with a

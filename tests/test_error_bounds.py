@@ -45,7 +45,7 @@ def test_arithmetic_never_loses_the_true_value(
         for x in inside_a:
             for y in inside_b:
                 truth = operation(x, y)
-                assert result.least <= truth <= result.most  # type: ignore[operator]
+                assert result.least <= truth <= result.most
 
 
 @pytest.mark.parametrize("power", [-3, -1, 0, 1, 2, 5])
@@ -90,7 +90,7 @@ def test_agreement_means_the_bounds_overlap() -> None:
     assert not agrees(1, 2)
     with pytest.raises(ChemError, match="the units are m and s"):
         agrees(quantity("1 m"), quantity("1 s"))
-    with pytest.raises(ChemError, match="cannot compare: 0.5"):
+    with pytest.raises(ChemError, match=r"cannot compare: 0\.5"):
         agrees(0.5, 1)
 
 
@@ -109,8 +109,8 @@ def test_an_inexact_quantity_is_not_one_number() -> None:
 def test_printing_never_claims_more_than_is_known() -> None:
     assert quantity("1.5 kJ").show("J") == "1500 J"
     assert str(Quantity(Fraction(3), NONE, Fraction(1, 2))) == "3 ± 0.5"
-    assert ELECTRON.show("kg") == "9.109383714e-31 ± 8.5e-40 kg"
-    # Ten digits are printed, so the digits left out count as error too.
+    # Ten digits are printed, so the digits left out count as error too, and errors round up.
+    assert ELECTRON.show("kg") == "9.109383714e-31 ± 8.6e-40 kg"
     assert str(sqrt(2)) == "1.414213562 ± 3.8e-10"
 
 

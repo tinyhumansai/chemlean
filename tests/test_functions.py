@@ -67,7 +67,8 @@ def test_waves_stay_accurate_after_many_turns() -> None:
 
 def test_a_wave_of_unknown_phase_is_between_minus_one_and_one() -> None:
     lost = sin(Quantity(Fraction(5), NONE, Fraction(100)))
-    assert (lost.least, lost.most) == (-1, 1)
+    assert lost.value == 0
+    assert 1 <= lost.error < 1 + Fraction(1, 10**9)
 
 
 def test_tiny_arguments_keep_their_precision() -> None:
