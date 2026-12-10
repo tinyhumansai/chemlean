@@ -91,3 +91,18 @@ def test_strong_coupling_refuses_energies_beyond_the_searched_range() -> None:
 def test_integral_with_whole_number_limits_stays_exact(start: int, end: int, area: str) -> None:
     found = use("calculus").integral(lambda x: x * x, start, end)
     assert found == exact(area)
+
+
+def test_levels_of_any_links_need_a_table_of_whole_steps() -> None:
+    electrons = use("conjugation")
+    with pytest.raises(ChemError, match="only a table of whole numbers"):
+        electrons.levels_of([[exact(0), exact("1/2")], [exact("1/2"), exact(0)]])
+    with pytest.raises(ChemError, match="must be symmetric"):
+        electrons.levels_of([[0, 1], [2, 0]])
+    # Three levels at the same place, and one that no whole number hits.
+    assert (
+        electrons.levels_of([[0, 1, 1, 1], [1, 0, 1, 1], [1, 1, 0, 1], [1, 1, 1, 0]])[:3]
+        == [-1] * 3
+    )
+    low = electrons.levels_of(electrons.chain(3))[0]
+    assert low.least < -sqrt(2) < low.most
