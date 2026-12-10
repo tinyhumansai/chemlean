@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 from types import SimpleNamespace
 
-from chemlean.checker import SUFFIX, check_file
+from chemlean.checker import SUFFIX, Result, check_file
 from chemlean.errors import ChemError
 
 _HERE = Path(__file__).parent
@@ -12,12 +12,32 @@ _HERE = Path(__file__).parent
 LIBRARY = _HERE / "lib" if (_HERE / "lib").is_dir() else _HERE.parent / "lib"
 """The folder that holds the library of natural laws."""
 
+_checked: dict[Path, Result] = {}
 _loaded: dict[Path, SimpleNamespace] = {}
 _loading: list[Path] = []
 
 
 def _name(path: Path) -> str:
     return path.name.removesuffix(SUFFIX)
+
+
+def check_once(path: Path) -> Result:
+    """Check the program in a file, or return the result from when it was last checked.
+
+    The command and `use` share these results, so one run checks each program only once.
+    """
+    path = path.resolve()
+    if path in _checked:
+        return _checked[path]
+    if path in _loading:
+        cycle = " -> ".join(p.name for p in [*_loading[_loading.index(path) :], path])
+        raise ChemError(f"programs cannot use each other in a circle: {cycle}")
+    _loading.append(path)
+    try:
+        result = _checked[path] = check_file(path)
+    finally:
+        _loading.pop()
+    return result
 
 
 def use(name: str) -> SimpleNamespace:
@@ -36,14 +56,7 @@ def use(name: str) -> SimpleNamespace:
         raise ChemError(f"cannot find '{name}{SUFFIX}' beside this program or in the library")
     if path in _loaded:
         return _loaded[path]
-    if path in _loading:
-        cycle = " -> ".join(p.name for p in [*_loading[_loading.index(path) :], path])
-        raise ChemError(f"programs cannot use each other in a circle: {cycle}")
-    _loading.append(path)
-    try:
-        result = check_file(path)
-    finally:
-        _loading.pop()
+    result = check_once(path)
     if not result.ok:
         problems = (f"{path}:{p.line}: {p.message}" for p in result.problems)
         raise ChemError("\n  ".join([f"'{name}' has problems", *problems]))

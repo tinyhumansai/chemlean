@@ -119,10 +119,12 @@ class Quantity:
         self, value: Fraction, dimension: Dimension = _NONE, error: Fraction = _ZERO
     ) -> None:
         """Make a quantity from its value and the furthest the true value can be from it."""
-        if error < 0:
-            raise ChemError(f"an error cannot be negative, but this one is {error}")
         self._dimension = dimension
         self._exact, self._ball = value, None
+        if error is _ZERO:  # Most quantities are made exact, so they skip the checks below.
+            return
+        if error < 0:
+            raise ChemError(f"an error cannot be negative, but this one is {error}")
         if error:
             self._ball = balls.around(
                 value.numerator, value.denominator, error.numerator, error.denominator
@@ -232,7 +234,7 @@ class Quantity:
         return Quantity.from_ball((-middle, radius, exponent), self._dimension)
 
     def __abs__(self) -> "Quantity":
-        negative = (self._exact if self._ball is None else self._ball[0]) < 0
+        negative = (self._exact.numerator if self._ball is None else self._ball[0]) < 0
         return -self if negative else self
 
     def __mul__(self, other: object) -> "Quantity":
@@ -248,7 +250,7 @@ class Quantity:
         elif b is not None:
             return Quantity.from_ball(balls.multiply(a, b), dimension)
         exact = value._exact
-        if not exact:
+        if not exact.numerator:
             return Quantity(_ZERO, dimension)
         return Quantity.from_ball(balls.scale(a, exact.numerator, exact.denominator), dimension)
 
@@ -355,10 +357,14 @@ def _number(value: Fraction, error: Fraction) -> str:
 
 def as_quantity(value: object) -> Quantity | None:
     """Read a whole number, fraction, or quantity as a quantity, or return `None`."""
+    # Looking at the type alone is much faster, and settles nearly every case.
+    kind = type(value)
+    if kind is Quantity:
+        return value  # type: ignore[return-value]
+    if kind is Fraction:
+        return Quantity(value)  # type: ignore[arg-type]
     if isinstance(value, Quantity):
         return value
-    if type(value) is Fraction:  # The commonest case, and a much faster check than the next.
-        return Quantity(value)
     if isinstance(value, int | Fraction) and not isinstance(value, bool):
         return Quantity(Fraction(value))
     return None
@@ -366,6 +372,8 @@ def as_quantity(value: object) -> Quantity | None:
 
 def _has_own_sum(value: object) -> bool:
     """Whether `value` is of a kind, such as an amplitude, that knows how to add a quantity."""
+    if type(value) is Quantity:
+        return False
     known = as_quantity(value) is not None or isinstance(value, float | complex)
     return not known and hasattr(value, "__radd__")
 
