@@ -447,8 +447,7 @@ class Integrals:
             # Half the product of the two slopes, along each axis.
             moving = [_slopes(lines[k], m[k], n[k], a, b) / 2 for k in range(3)]
             moved = [
-                lines[k][m[k] + 1][n[k]] + exact(first.place[k]) / GRID * plain[k]
-                for k in range(3)
+                lines[k][m[k] + 1][n[k]] + exact(first.place[k]) / GRID * plain[k] for k in range(3)
             ]
             shares = [plain[0] * plain[1] * plain[2]]
             shares.append(sum(_swapped(plain, k, moving[k]) for k in range(3)))
