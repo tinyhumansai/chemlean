@@ -232,7 +232,8 @@ library tries every law here both inside its range and outside it.
 | `disproportionates` | `oxidation` | The first half-reaction makes the species, and the second uses it up. |
 | `eyring` | `barriers` | The barrier is over ten times the thermal energy, so few molecules are at the top. |
 | `diffusion_limit` | `barriers` | At least one of the two is uncharged, so nothing pulls them together or pushes them apart. |
-| `sustained_swing` | `catalysts` | A is above zero and B is at least 10% above 1 plus A squared, so a small push grows. |
+| `sustained_swing` | `catalysts` | A is from 1/2 to 2, and B is from 10% to 20% above 1 plus A squared, as was compared. |
+| `no_faster_than_meeting` | `catalysts` | At least one of the two is uncharged, so nothing pulls them together or pushes them apart. |
 | `born_lande` | `ionic_crystals` | Both elements are listed and differ in electronegativity by more than 1.7, and the Born exponent is from 5 to 12. |
 | `spin_follows_the_gap` | `metal_complexes` | The ion is octahedral with 4 to 7 d electrons, the only counts that can fill either way, and its gap is not within 10% of the pairing energy, which is no test. |
 | `spin_only` | `metal_complexes` | The ion is octahedral and its t_2g set is empty, half full, or full. |
