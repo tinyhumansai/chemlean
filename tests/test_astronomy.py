@@ -285,3 +285,56 @@ def test_exoplanets_refuse_what_cannot_be() -> None:
         planets.hidden_share(sun.radius, sun.radius)
     with pytest.raises(ChemError, match="inside the star"):
         planets.chance_to_pass(sun.radius, sun.radius)
+
+
+@pytest.mark.parametrize("shape", ["7/10", "9/10", "99/100"])
+def test_formulas_for_stretched_orbits_hold_as_far_as_their_range_says(shape: str) -> None:
+    """Steps of one size were far too long where such an orbit passes its closest point."""
+    orbits, size = use("orbits"), quantity("1 au")
+    sun, jupiter = orbits.sun.pull, orbits.jupiter.pull
+    assert use("exoplanets").wobble_speed.gap(sun, jupiter, size, exact(shape)) < exact("0.001")
+    assert orbits.two_body_period.gap(size, exact(shape), sun, jupiter) < exact("0.0001")
+
+
+def test_steps_that_follow_the_bodies_must_lead_somewhere() -> None:
+    bodies = use("interacting_bodies")
+    one = bodies.body(quantity("1 kg"), (quantity("0 m"),), (quantity("0 m/s"),))
+    two = bodies.body(quantity("1 kg"), (quantity("1 m"),), (quantity("0 m/s"),))
+    push = bodies.gravity(quantity("1 m^3 kg^-1 s^-2"))
+    with pytest.raises(ChemError, match="a step has to take some time"):
+        next(bodies.follow_closely([one, two], push, lambda _: quantity("0 s")))
+
+
+def test_planets_refuse_bodies_and_places_that_cannot_be() -> None:
+    tides, planets, sun = use("tides"), use("exoplanets"), use("orbits").sun
+    earth, au = use("orbits").earth, quantity("1 au")
+    for distance in (0 * au, -au):
+        with pytest.raises(ChemError, match="a distance above zero"):
+            tides.balance_point(sun.pull, earth.pull, distance, 1)
+    with pytest.raises(ChemError, match="a pull above zero"):
+        tides.tidal_stretch(-sun.pull, earth.radius, au)
+    with pytest.raises(ChemError, match="a speed above zero"):
+        planets.planet_from_wobble(sun.pull, quantity("-1 m/s"), quantity("1 day"))
+    with pytest.raises(ChemError, match="a radius above zero"):
+        planets.hidden_share(-sun.radius, sun.radius)
+    with pytest.raises(ChemError, match="a radius above zero"):
+        planets.chance_to_pass(-sun.radius, au)
+    with pytest.raises(ChemError, match="a temperature above zero"):
+        planets.warmth(quantity("-5 K"), sun.radius, au)
+
+
+@pytest.mark.parametrize("places", [(0, 0), (-3, 5), (1, 1), (16, 4)])
+def test_an_orbit_needs_enough_places_to_be_followed(places: tuple[int, int]) -> None:
+    system = use("solar_system")
+    mercury, venus = (system.planets[name] for name in ("mercury", "venus"))
+    with pytest.raises(ChemError, match="at least 8 places along each orbit"):
+        system.turned_by(mercury, venus, places)
+
+
+def test_a_planet_as_heavy_as_its_star_is_found_from_the_wobble() -> None:
+    planets, orbits = use("exoplanets"), use("orbits")
+    sun, size = orbits.sun.pull, quantity("1 au")
+    for planet in (sun, 10 * sun):
+        year = orbits.two_body_period(size, exact(0), sun, planet)
+        speed = planets.wobble_speed(sun, planet, size, exact(0))
+        assert close(planets.planet_from_wobble(sun, speed, year), planet, "1e-12")
