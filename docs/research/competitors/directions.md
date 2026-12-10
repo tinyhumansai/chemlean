@@ -1,7 +1,7 @@
 # Where Chemlean could discover something
 
 Part of [the competitor analysis](README.md). Seven ideas, ranked by the chance of something new, and
-what has to exist first. All of this is a proposal. Nothing here is built, apart from the trials whose
+what has to exist first. All of this is a proposal. Nothing here is built, apart from the record, and the trials whose
 numbers are given.
 
 ## In short

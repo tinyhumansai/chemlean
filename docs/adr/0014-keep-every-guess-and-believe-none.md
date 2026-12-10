@@ -13,7 +13,7 @@ tries it took.
 ## Decision
 
 - A search has a `@question`, which judges, and a `record`, which keeps every guess with its fate.
-- **A guess is data, and never code.** It is text in a small grammar that we read ourselves. A Python
+- **A guess is data, and never code.** It is text in a small grammar, which is read and never run. A Python
   function would be more expressive, but could change its judge, and two of them cannot be compared.
 - **One way to write each claim.** Both sides are multiplied out, so that the number of tries is not
   raised, or lowered, by writing one claim in two ways.

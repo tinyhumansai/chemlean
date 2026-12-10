@@ -319,8 +319,8 @@ def guess():
 ```
 
 A question lists cases. One case that breaks a guess is enough to reject it, and is kept as the
-reason. What is left was true four times, which is no proof. Add `propane` to the cases, and see which
-guesses survive.
+reason. What is left was true four times, which is no proof. Add `propane` to the cases, and see
+whether the last guess survives.
 
 The guesses and their fates are in `hydrocarbons.jsonl`, beside the program. They are judged again
 each time the file is read, so nobody can write a false one into it.
