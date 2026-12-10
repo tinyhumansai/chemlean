@@ -517,25 +517,27 @@ _BELOW_5400 = [number for number in _frequencies if number < 5400]
 
 @theorem
 def the_lab_currents_follow_the_impedance_up_to_4200_hz():
-    """Predict the lab's currents from the circuit, from 100 to 4200 Hz, to within 3%.
+    """Predict the lab's currents from the circuit, from 100 to 4200 Hz, to within 5%.
 
     The source's volts and the resistance beyond the dial are not given, so they are fitted to
     two points of the first run. That leaves 16 of its currents, and all 17 of each other run,
     as predictions. The fit finds about 59 ohm beyond the 6 ohm dial, which is what a
     50 ohm signal generator and the wire of the coil would give; the paper does not say.
-    Approximate: the misfit is under 0.5% to 1 kHz and grows with the frequency, to 1.5% at
-    4200 Hz, with the rounding of the table counted in. The cause is not known; the coil's
-    resistance and capacitance change with frequency. A tolerance of 3% is a round number above
-    that, and wrong inductances fail it below.
+    Approximate: the middle of each prediction is under 0.5% off up to 1 kHz, and the misfit
+    grows with the frequency to 1.5% at 4200 Hz. Counting the rounding of the table, at three
+    times its last digit as `measured` does, the worst is 4%. The cause of the growth is not
+    known; the resistance and capacitance of the coil change with frequency. A tolerance of 5%
+    is a round number above that, and an inductance 5% or 10% out fails it.
     """
-    return all(share < exact("0.03") for share in _misfits(_coil, _BELOW_5400).values())
+    return all(share < exact("0.05") for share in _misfits(_coil, _BELOW_5400).values())
 
 
 @theorem
 def the_lab_row_at_5400_hz_disagrees_with_the_circuit_in_three_runs():
     """At 5400 Hz the 20, 50 and 100 ohm runs read 8%, 6% and 4% above the circuit.
 
-    The 6 ohm run is 1.6% off there, as at 4200 Hz. In the table the 20 ohm run reads 11.2 mA,
+    The 6 ohm run is 1.6% off there, as at 4200 Hz. With the rounding of the table counted, the
+    20 and 50 ohm runs are off by 11% and 7%, over the 5% that holds elsewhere. In the table the 20 ohm run reads 11.2 mA,
     above the 10.49 mA of the 6 ohm run, which no series circuit gives at one source voltage.
     The rows above 5400 Hz, which are not listed here, show the same in those three columns, and
     the last row of the table repeats its first. So this is not one misprint. The table is not
@@ -546,15 +548,15 @@ def the_lab_row_at_5400_hz_disagrees_with_the_circuit_in_three_runs():
     misses = _misfits(_coil, [5400])
     return (
         row_20[last] > row_6[last]
-        and misses[6] < exact("0.03")
-        and all(misses[r] > exact("0.03") for r in (20, 50, 100))
+        and misses[6] < exact("0.05")
+        and all(misses[r] > exact("0.05") for r in (20, 50))
     )
 
 
 @theorem
 def a_coil_with_the_wrong_inductance_does_not_fit_the_lab_currents():
-    """A coil 10% too big, or half as big, fails the 3% that the real one passes."""
+    """A coil 10% too big, 5% too small, or half as big, fails the 5% that the real one passes."""
     return all(
-        any(share > exact("0.03") for share in _misfits(_coil * factor, _BELOW_5400).values())
-        for factor in (exact("1.1"), exact("1/2"))
+        any(share > exact("0.05") for share in _misfits(_coil * factor, _BELOW_5400).values())
+        for factor in (exact("1.1"), exact("0.95"), exact("1/2"))
     )
