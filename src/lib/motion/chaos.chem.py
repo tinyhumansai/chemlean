@@ -137,15 +137,6 @@ def cycle_exponent(r, x, length):
     return log(slope) / length
 
 
-def _the_full_map(r, x, length):
-    """r is 4, and the point `x` comes back to itself after `length` steps."""
-    if r != 4:
-        return False
-    for _ in range(length):
-        x = r * x * (1 - x)
-    return abs(x - x) < exact(1) and agrees(x, x)
-
-
 def _on_a_cycle_of_the_full_map(r, k, length):
     """r is 4 and the point is sin^2(k pi / (2^length - 1)), which comes back to itself."""
     return r == 4 and 0 < k < 2**length - 1
@@ -274,19 +265,46 @@ def _runge_kutta(state, step):
     )
 
 
+def _state_after(state, time, step):
+    """The state, as whole numbers of 1e-30, after `time`, going `step` at a time."""
+    for _ in range(time // step):
+        state = _runge_kutta(state, step)
+    return state
+
+
+def _as_exact(state):
+    return tuple(exact(x) / _P for x in state)
+
+
 def double_pendulum(first, second, time, step):
-    """The two angles after `time`, for a double pendulum let go at rest from two angles.
+    """Both angles and both turning speeds after `time`, let go at rest from two angles.
 
     Angles are exact numbers of radians, `time` and `step` are in units of the square root of
     length over gravity. The path is the path of the Runge-Kutta method of that step, so it is
-    an estimate, with no bound. The error of one step is below 1e-6 here, and for a chaotic start
-    the path leaves the true one after the gap has grown to about 1.
+    an estimate with no bound. Its error is below 1e-5 per 40 units of time here. A chaotic start
+    leaves the true path once its gap has grown to about 1.
     """
-    size = _fixed(step)
-    state = (_fixed(first), _fixed(second), 0, 0)
-    for _ in range(_fixed(time) // size):
-        state = _runge_kutta(state, size)
-    return exact(state[0]) / _P, exact(state[1]) / _P
+    return _as_exact(
+        _state_after((_fixed(first), _fixed(second), 0, 0), _fixed(time), _fixed(step))
+    )
+
+
+def gap_history(first, second, nudge, every, count, step):
+    """The gap between two double pendulums, `count` times, `every` apart in time.
+
+    The second is let go from the same angles with the first angle larger by `nudge`. The gap is
+    the larger of the two differences of angle. Both are followed together, in one pass.
+    """
+    one, other = (
+        (_fixed(first), _fixed(second), 0, 0),
+        (_fixed(first + nudge), _fixed(second), 0, 0),
+    )
+    size, gaps = _fixed(step), []
+    for _ in range(count):
+        one = _state_after(one, _fixed(every), size)
+        other = _state_after(other, _fixed(every), size)
+        gaps.append(exact(max(abs(one[0] - other[0]), abs(one[1] - other[1]))) / _P)
+    return gaps
 
 
 def energy_of_pendulum(first, second, speed_one, speed_two):
@@ -297,3 +315,209 @@ def energy_of_pendulum(first, second, speed_one, speed_two):
     w1, w2 = _fixed(speed_one), _fixed(speed_two)
     moving = w1 * w1 // _P + w2 * w2 // (2 * _P) + w1 * w2 // _P * cosine // _P
     return exact(moving - 2 * c1 - c2) / _P
+
+
+_MATHWORLD = "MathWorld, Logistic Map: https://mathworld.wolfram.com/LogisticMap.html"
+_WIKIPEDIA = "Wikipedia, Feigenbaum constants: https://en.wikipedia.org/wiki/Feigenbaum_constants"
+_PRAMANA = "Ambika and Babu Joseph, Pramana 39 (1992) 193, section 3.2, on Libchaber et al. (1982)"
+
+_values = doubling_parameters(10)
+_ratios = [(_values[n - 1] - _values[n - 2]) / (_values[n] - _values[n - 1]) for n in range(2, 10)]
+# Published: the value of r where each cycle stops being stable. They are not the values found here.
+_BIFURCATIONS = [  # MathWorld, Logistic Map, table of cycles: 2 -> 4, 4 -> 8, 8 -> 16, 16 -> 32.
+    exact("3.449490"),
+    exact("3.544090"),
+    exact("3.564407"),
+    exact("3.568750"),
+]
+
+
+def _smallest_return(r):
+    """The number of steps before the middle of the map is back where it started, or 0."""
+    x = _fixed(exact(1) / 2)
+    for count in range(1, 600):
+        x = _step(_fixed(r), x)
+        if abs(x - _S // 2) < 10**20:
+            return count
+    return 0
+
+
+@theorem
+def the_middle_returns_after_twice_as_many_steps_each_time():
+    return [_smallest_return(_values[n]) for n in range(1, 7)] == [2, 4, 8, 16, 32, 64]
+
+
+@theorem
+def two_cycle_stops_being_stable_at_one_plus_root_six():
+    r = 1 + sqrt(exact(6))
+    first, second = two_cycle(r)
+    return (
+        two_cycle_slope(r, first, second)
+        and agrees(r * (1 - 2 * first) * r * (1 - 2 * second), exact(-1))
+        and abs(r - _BIFURCATIONS[0]) < exact("1e-6")
+    )
+
+
+@theorem
+def a_stable_two_cycle_has_a_negative_exponent():
+    first, _ = two_cycle(exact("3.2"))
+    return cycle_exponent(exact("3.2"), first, 2) < 0 < cycle_exponent(exact("3.7"), first, 2)
+
+
+@theorem
+def a_two_cycle_needs_r_above_three():
+    return not two_cycle_slope.applies(exact(2), exact("0.5"), exact("0.5")) and not (
+        two_cycle_slope.applies(exact("3.2"), exact("0.3"), exact("0.3"))
+    )
+
+
+@theorem
+def the_published_bifurcations_fall_between_the_computed_values():
+    """Each cycle loses its stability between its most stable r and that of the next cycle."""
+    return all(_values[n] < _BIFURCATIONS[n - 1] < _values[n + 1] for n in range(1, 5))
+
+
+@theorem
+def the_computed_ratio_is_the_published_feigenbaum_number():
+    """Published: 4.669 201 609 102 990 671 853 ... (Wikipedia). The ratio 9 doublings in is off by 2e-6."""
+    published = exact("4.669201609")
+    return abs(_ratios[-1] - published) < exact("1e-5") and abs(_ratios[0] - published) > exact(
+        "0.01"
+    )
+
+
+@theorem
+def the_ratios_close_in_from_both_sides():
+    published = exact("4.669201609")
+    return (
+        _ratios[0] > published > _ratios[3]
+        and _ratios[4] > published
+        and (abs(_ratios[-1] - published) < abs(_ratios[-2] - published) / 4)
+    )
+
+
+@theorem
+def a_convection_experiment_found_about_that_ratio():
+    """Libchaber, Laroche and Fauve measured 4.4 with an error of 0.1 (3 sigma gives 4.1 to 4.7).
+
+    The tolerance of the experiment is wide. Its value is 2.7 sigma from the exact one, so
+    this is agreement with the theory and not a test of its digits.
+    """
+    seen = measured("4.4(1)", _PRAMANA)
+    return agrees(seen, _ratios[-1])
+
+
+@theorem
+def the_gaps_shrink_as_the_law_says():
+    published = exact("4.669201609")
+    return feigenbaum_scaling(_values[6], _values[7], _values[8]) and (
+        not feigenbaum_scaling.applies(_values[0], _values[1], _values[2])
+        and abs(_ratios[0] - published) / published < exact("0.01")
+        and not feigenbaum_scaling(_values[1] * 1, _values[2] * 1, _values[2] * 1 + 1 / 1000)
+    )
+
+
+@theorem
+def the_gaps_run_out_where_chaos_starts():
+    """Past the last doubling the sum of the gaps is finite: it ends at 3.569945672 (MathWorld)."""
+    limit = _values[9] + (_values[9] - _values[8]) / (_ratios[-1] - 1)
+    return abs(limit - exact("3.569945672")) < exact("2e-9")
+
+
+@theorem
+def every_cycle_at_r_equals_four_has_exponent_log_two():
+    return all(full_map_exponent(exact(4), k, length) for length in (3, 5, 7) for k in (1, 2))
+
+
+@theorem
+def the_full_map_law_is_only_for_cycles_at_r_four():
+    return not (
+        full_map_exponent.applies(exact("3.9"), 1, 3) or full_map_exponent.applies(exact(4), 0, 3)
+    )
+
+
+@theorem
+def a_gap_in_the_map_is_doubled_each_step_so_ten_bits_buy_ten_steps():
+    """Weather in miniature: measuring a thousand times better buys a fixed time, not a thousand times."""
+    more = _raw_steps_to_part(exact(1) / 2**40, exact(1) / 64)
+    less = _raw_steps_to_part(exact(1) / 2**30, exact(1) / 64)
+    return abs((more - less) - 10) < 2 and abs(
+        steps_to_part(exact(1) / 2**40, exact(1) / 64)
+        - steps_to_part(exact(1) / 2**30, exact(1) / 64)
+        - 10
+    ) < exact("1e-9")
+
+
+@theorem
+def the_steps_to_part_formula_refuses_a_start_that_is_not_small():
+    return not steps_to_part.applies(exact(1) / 10, exact(1) / 20) and steps_to_part.applies(
+        exact(1) / 2**40, exact(1) / 64
+    )
+
+
+@theorem
+def sixty_digits_of_the_start_last_about_two_hundred_steps_in_the_map():
+    """The rounding of the rule is 1e-60, so any start is that uncertain, and this is as far as it goes."""
+    steps = steps_to_part(exact(1) / _S, exact(1) / 20)
+    return 190 < steps < 200
+
+
+# The double pendulum. Chaotic start: both arms nearly up, let go at rest.
+_UP, _LOW = exact(3), exact("1.5")
+_NUDGE = exact("1e-10")
+_big = gap_history(_UP, _LOW, _NUDGE, 5, 7, exact("0.02"))
+_big_fine = gap_history(_UP, _LOW, _NUDGE, 25, 1, exact("0.01"))
+_small = gap_history(exact("0.1"), exact("0.1"), _NUDGE, 5, 7, exact("0.02"))
+
+
+@theorem
+def a_tiny_nudge_of_a_wide_swing_grows_a_million_times():
+    """Gaps at 5 and 25 time units. The growth rate is about 0.64 per unit, well above 0.5."""
+    return grows_exponentially(_big[0], _big[4], 20, exact("0.5")) and _big[4] > _big[0] * 10**5
+
+
+@theorem
+def a_gap_that_has_become_large_is_out_of_the_law():
+    """By 35 units the gap is of the order of the swing, and it cannot grow exponentially any more."""
+    return _big[6] > exact("0.01") and not grows_exponentially.applies(_big[0], _big[6], 30, 1)
+
+
+@theorem
+def the_growth_does_not_depend_on_the_step():
+    """Halving the step moves the gap at 25 units by under 2%. The path itself leaves it later."""
+    return abs(_big_fine[0] - _big[4]) < _big[4] / 50
+
+
+@theorem
+def a_gentle_swing_does_not_grow_exponentially_but_stays_regular():
+    return (
+        max(_small) < 5 * _NUDGE
+        and not grows_exponentially(_small[0], _small[4], 20, exact("0.5"))
+        and _small[4] < exact("0.01")
+    )
+
+
+@theorem
+def the_pendulum_keeps_its_energy_while_it_is_chaotic():
+    """The energy is conserved by the real thing, so its drift over 40 units measures the steps."""
+    start = energy_of_pendulum(_UP, _LOW, exact(0), exact(0))
+    later = energy_of_pendulum(*double_pendulum(_UP, _LOW, exact(40), exact("0.02")))
+    return abs(later - start) < exact("1e-4")
+
+
+@theorem
+def small_swings_go_round_with_the_period_of_a_single_pendulum_over_a_root():
+    """In the slow mode the arms swing together and the lower arm goes root 2 times as far.
+
+    Its period is the single pendulum's divided by sqrt(2 - sqrt(2)). The program `oscillations`
+    gives the single pendulum, and the simulation of the double one must be at a quarter of it
+    when the upper arm passes through straight down.
+    """
+    length, g = quantity("1 m"), _constants.standard_gravity
+    unit = sqrt(length / g)
+    period = _oscillations.pendulum_period(length, g, exact("0.001")) / sqrt(2 - sqrt(exact(2)))
+    quarter = (period / unit / 4).value
+    swing, root = exact("0.001"), exact(_isqrt(2 * _P * _P)) / _P
+    one, _, _, _ = double_pendulum(swing, swing * root, quarter, exact("0.01"))
+    wrong, _, _, _ = double_pendulum(swing, swing * root, quarter * 2, exact("0.01"))
+    return abs(one) < swing / 1000 and abs(wrong + swing) > swing / 10

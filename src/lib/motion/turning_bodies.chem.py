@@ -71,7 +71,7 @@ def _add_up_the_pieces(shape, mass_, size):
         ("disc", quantity("0.5 kg"), quantity("20 cm")),
         ("ball", quantity("6e24 kg"), quantity("6.4e6 m")),
     ],
-    within=exact("2e-3"),
+    within=exact("1e-3"),
 )
 def moment_of_inertia(shape, mass_, size):
     """The moment of inertia of a uniform body about its middle: a rod, disc, or ball.
