@@ -584,17 +584,18 @@ def test_neutrons_that_would_fall_together_are_refused() -> None:
 @pytest.mark.parametrize("made", [None, "soft", 3])
 def test_what_is_not_nuclear_matter_is_refused(made: object) -> None:
     stars, nuclear = use("neutron_stars"), use("nuclear_matter")
-    for ask in (
-        lambda: stars.build(made, 3),
-        lambda: stars.heaviest(made),
-        lambda: stars.star_of(made, solar_mass()),
-        lambda: nuclear.energy(made, 1),
-        lambda: nuclear.pressure(made, 1),
-        lambda: nuclear.sound_speed_squared(made, 1),
-        lambda: nuclear.proton_share(made, 1),
-    ):
+    asks: list[tuple[Any, ...]] = [
+        (stars.build, 3),
+        (stars.heaviest,),
+        (stars.star_of, solar_mass()),
+        (nuclear.energy, 1),
+        (nuclear.pressure, 1),
+        (nuclear.sound_speed_squared, 1),
+        (nuclear.proton_share, 1),
+    ]
+    for ask, *rest in asks:
         with pytest.raises(ChemError, match="matter comes from `matter`"):
-            ask()
+            ask(made, *rest)
 
 
 @pytest.mark.parametrize("protons", ["2", "-1/2"])
@@ -622,7 +623,7 @@ def test_the_heaviest_star_is_found_also_where_sound_soon_outruns_light() -> Non
     nuclear, stars = use("nuclear_matter"), use("neutron_stars")
     hard = nuclear.matter(quantity("33.7 MeV"), quantity("70 MeV"), quantity("450 MeV"))
     assert not nuclear.sound_is_slower_than_light(hard, exact(5))
-    assert stars.heaviest(hard).mass > 2 * solar_mass()
+    assert middle(stars.heaviest(hard).mass / solar_mass()) > 2
 
 
 def test_a_star_is_looked_for_only_where_more_density_means_more_mass() -> None:
