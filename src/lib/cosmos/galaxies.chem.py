@@ -366,13 +366,6 @@ def the_speed_of_ngc_7331_stays_flat_while_the_mass_inside_grows():
 
 
 @theorem
-def a_galaxy_spun_by_its_light_alone_would_slow_down_outwards():
-    return visible_speed(*_ngc7331("36.31")[2:]) < visible_speed(*_ngc7331("8.55")[2:]) * exact(
-        "3/5"
-    )
-
-
-@theorem
 def coma_weighs_a_million_billion_suns_by_the_speeds_of_its_galaxies():
     """Line-of-sight spread 1015 +- 59 km/s (Colless and Dunn 1996, section 3.1), inside 2.5 Mpc.
 

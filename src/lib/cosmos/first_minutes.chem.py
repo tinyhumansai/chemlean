@@ -187,8 +187,122 @@ def weak_rate(temperature):
 
     With electrons counted as light: 4 K T^3 (12 T^2 + 6 Q T + Q^2), where Q is the mass
     difference of neutron and proton and K the weak strength. The decay of the neutron itself
-    is not in it.
+    is not in it. Approximate: to 9%, for the electron mass and for neutrinos and electrons that
+    block each other, which this leaves out.
     """
     t = temperature / _MEV
     return 4 * _STRENGTH * t**3 * (12 * t**2 + 6 * _Q * t + _Q**2) / _SECOND
-print(weak_rate.gap(quantity("1 MeV")),weak_rate.gap(quantity("2 MeV")),weak_rate.gap(quantity("4 MeV")),weak_rate.gap(quantity("0.7 MeV")),weak_rate.gap(quantity("0.3 MeV")))
+
+
+_START, _FLOOR, _COUNT = 5, exact("1/20"), 60
+_COOLING = exp(-log(_START / _FLOOR) / _COUNT)
+_table = []
+
+
+def _nodes():
+    """The plasma at 61 temperatures from 5 MeV down to 50 keV, each a little cooler."""
+    if not _table:
+        t = exact(_START)
+        for _ in range(_COUNT + 1):
+            _table.append((t, *_plasma(t)))
+            t = t * _COOLING
+    return _table
+
+
+def _march(families, stop):
+    """Follow neutrons and protons from 5 MeV down to `stop` MeV. Returns share and seconds.
+
+    Each step takes the time that the expansion needs to cool the neutrinos by one step, and
+    works out how far a neutron share moves toward its balance, if the weak rates stay at the
+    average of the two ends. A neutron decays too.
+    """
+    nodes = _nodes()
+    t, pairs, neutrinos, rate = nodes[0]
+    share = 1 / (1 + exp(_Q / t))
+    seconds = 1 / (2 * _growth(t, pairs, neutrinos, families))
+    here = nodes[0]
+    for there in [*nodes[1:], None]:
+        if there is None or middle(there[0]) < stop:
+            there = (stop, *_plasma(stop))
+            last = True
+        else:
+            last = False
+        (t1, p1, n1, w1), (t2, p2, n2, w2) = here, there
+        slow = 1 / _growth(t1, p1, n1, families) + 1 / _growth(t2, p2, n2, families)
+        seconds += log(n1 / n2) * slow / 2
+        out = (w1 + w2) / 2 + 1 / _TAU
+        back = (w1 * exp(-_Q / t1) + w2 * exp(-_Q / t2)) / 2
+        balance = back / (out + back)
+        share = balance + (share - balance) * exp(-(out + back) * log(n1 / n2) * slow / 2)
+        if last:
+            return share, seconds
+        here = there
+    return share, seconds
+
+
+def neutron_share(temperature, families):
+    """The share of baryons that are neutrons when the plasma has cooled to this temperature.
+
+    Starts from the balance at 5 MeV and follows weak reactions, neutron decay, and expansion
+    in 60 steps in time, with `families` kinds of neutrino. There is no bound on its error.
+    """
+    return _march(families, middle(temperature / _MEV))[0]
+
+
+def age_at(temperature, families):
+    """The seconds since the start that it takes to cool to this temperature."""
+    return _march(families, middle(temperature / _MEV))[1] * _SECOND
+
+
+def photons_above_threshold(temperature, ratio):
+    """How many photons per baryon are energetic enough to split a deuteron.
+
+    Light in balance has 2 zeta(3) / pi^2 photons in each (kT / hbar c) cubed, and the share
+    above energy B is (x^2 + 2 x + 2) e^-x of a cubed temperature over pi^2, for x = B / kT.
+    `ratio` is baryons per photon.
+    """
+    return _tail(_B * _MEV / temperature, ratio)
+
+
+def _tail(x, ratio):
+    return (x * x + 2 * x + 2) * exp(-x) / (2 * _ZETA3 * ratio)
+
+
+def bottleneck_temperature(ratio):
+    """The temperature where photons that can split a deuteron fall to one per baryon."""
+    low, high = exact(10), exact(40)
+    for _ in range(40):
+        x = (low + high) / 2
+        low, high = (x, high) if _tail(x, ratio) > 1 else (low, x)
+    return _B * _MEV / low
+
+
+def helium_share(families, ratio):
+    """The share of baryons in helium-4 once deuterium can survive, as 2 n / (n + p).
+
+    Neutrons follow `neutron_share` down to the bottleneck temperature, and each pairs with a
+    proton. Approximate: about 5% above the helium that is seen (see the theorems), which is
+    more than the many small corrections that careful codes add can explain.
+    """
+    return 2 * neutron_share(bottleneck_temperature(ratio), families)
+
+
+def freeze_out_temperature(families):
+    """The temperature where the weak rate of the steps in time falls to the expansion rate."""
+    nodes = _nodes()
+
+    def balance(node):
+        t, pairs, neutrinos, rate = node
+        return log(rate / _growth(t, pairs, neutrinos, families))
+
+    for here, there in zip(nodes, nodes[1:], strict=False):
+        a, b = balance(here), balance(there)
+        if b < 0:
+            return here[0] * exp(log(there[0] / here[0]) * a / (a - b)) * _MEV
+    raise ChemError("the weak rate never fell behind the expansion in the table")
+import time as _tt
+_s=_tt.time()
+for n in (2,3,4):
+    print(n, helium_share(n, exact("6.143e-10")), age_at(quantity("0.1 MeV"),n), freeze_out_temperature(n))
+print(bottleneck_temperature(exact("6.143e-10")), _tt.time()-_s)
+print(neutron_share(quantity("3 MeV"),3), 1/(1+exp(_Q/3)))
