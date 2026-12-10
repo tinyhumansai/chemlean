@@ -835,6 +835,8 @@ theorem a_motion_goes_on [CompleteSpace V] {G m₁ m₂ m₃ ρ : ℝ} (ρ0 : 0 
   exact ⟨_, _, _, _, _, _, ⟨by rw [X0], by rw [X0], by rw [X0], by rw [U0], by rw [U0],
     by rw [U0]⟩, newton (Ici 0) le_rfl fun t ht => by linarith [far t ht]⟩
 
+/-- With the mirror, one least distance does for all motions of the same spin with energies up to
+`B`. -/
 theorem mirrored_bodies_keep_apart {G m m₃ s : ℝ} (hG : 0 < G) (hm : 0 < m) (hm₃ : 0 < m₃)
     (s0 : 0 < s) (B : ℝ) : ∃ ρ > 0, ∀ x y z u v w : V, Mirrored x y z u v w →
       spinSq m x y u v = s → energy G m m m₃ x y z u v w ≤ B →
@@ -1180,6 +1182,9 @@ theorem a_swing_that_comes_to_rest_stays {G m m₃ τ : ℝ} (hτ : 0 < τ) {x y
       mirror.place_speed, across]
     simp
 
+/-- **A row that comes back stays together**, for any three masses. All three are on one line at the
+start, and move straight across it. At `τ` they do so again. Then the motion repeats after `2 τ`,
+up to a turn. Seen with time running backwards each such moment looks like its own mirror image. -/
 theorem a_row_that_comes_back_stays {G m₁ m₂ m₃ τ : ℝ} (hτ : 0 < τ) {x y z u v w : ℝ → V}
     (law : Newton G m₁ m₂ m₃ x y z u v w (Ici 0)) {k k' : ℝ}
     (row : z 0 - x 0 = k • (y 0 - x 0)) (across : ⟪y 0 - x 0, v 0 - u 0⟫ = 0)
@@ -1214,6 +1219,9 @@ theorem a_row_that_comes_back_stays {G m₁ m₂ m₃ τ : ℝ} (hτ : 0 < τ) {
 
 /-! ### Some swing comes to rest at the right moment -/
 
+/-- Two numbers `f` and `q` change with `s` and `t`. If `f` falls through 0 once for each `s`,
+and there `q` goes from below 0 to above 0 as `s` goes from `a` to `b`, then both are 0 at
+once somewhere. -/
 theorem two_zeros_at_once {a b t₁ t₂ : ℝ} (hab : a ≤ b) (ht : t₁ ≤ t₂) {f q : ℝ → ℝ → ℝ}
     (cf : ∀ t ∈ Icc t₁ t₂, ContinuousOn (fun s => f s t) (Icc a b))
     (cf' : ∀ s ∈ Icc a b, ContinuousOn (f s) (Icc t₁ t₂))
@@ -1271,6 +1279,7 @@ theorem two_zeros_at_once {a b t₁ t₂ : ℝ} (hab : a ≤ b) (ht : t₁ ≤ t
       ⟨first _ (hτ a am).1 (hτ a am).2, last _ (hτ b bm).1 (hτ b bm).2⟩)
   exact ⟨s, hs, τ s, (hτ s hs).1, (hτ s hs).2, h⟩
 
+/-- While no two are closer than `ρ`, places and velocities depend on the start without jumps. -/
 theorem motions_from_near_starts_are_near {G m₁ m₂ m₃ ρ T : ℝ} (ρ0 : 0 < ρ) {I : Set ℝ}
     {x y z u v w : ℝ → ℝ → V} {L : ℝ≥0}
     (law : ∀ s ∈ I, Newton G m₁ m₂ m₃ (x s) (y s) (z s) (u s) (v s) (w s) (Icc 0 T))
@@ -1318,12 +1327,15 @@ def ThrownAt (x₀ y₀ u₀ v₀ n : V) (s : ℝ) (x y z u v w : ℝ → V) : P
   x 0 = x₀ ∧ y 0 = y₀ ∧ z 0 = (1 / 2 : ℝ) • (x₀ + y₀) ∧ u 0 = u₀ ∧ v 0 = v₀ ∧
     w 0 = (1 / 2 : ℝ) • (u₀ + v₀) + s • n
 
+/-- **Between a swing that is too slow and one that is too fast there is one that repeats.** The
+three conditions are about what happens up to the time `t₂`, so computing with bounds can
+check them. The limit on the distance of the two makes their spin outdo the pull. -/
 theorem some_swing_comes_to_rest [CompleteSpace V] {G m m₃ : ℝ} (hG : 0 < G) (hm : 0 < m)
     (hm₃ : 0 < m₃) {x₀ y₀ u₀ v₀ n : V} {a b t₁ t₂ : ℝ} (hab : a ≤ b) (h₁ : 0 < t₁) (h₂ : t₁ ≤ t₂)
     (turning : spinSq m x₀ y₀ u₀ v₀ ≠ 0) (across : ⟪y₀ - x₀, v₀ - u₀⟫ = 0) (unit : ‖n‖ = 1)
     (up : ⟪y₀ - x₀, n⟫ = 0) (up' : ⟪v₀ - u₀, n⟫ = 0)
-    -- For every speed from `a` to `b` the third is above the two from `t₁` to `t₂`. It climbs at some
-    -- time in between, and falls at another.
+    -- For every speed from `a` to `b` the third is above the two from `t₁` to `t₂`. It climbs at
+    -- some time in between, and falls at another.
     (turns : ∀ s ∈ Icc a b, ∀ x y z u v w : ℝ → V, ThrownAt x₀ y₀ u₀ v₀ n s x y z u v w →
       Newton G m m m₃ x y z u v w (Icc 0 t₂) →
       (∃ t ∈ Icc t₁ t₂, 0 < ⟪n, (2 : ℝ) • w t - u t - v t⟫) ∧
@@ -1558,6 +1570,8 @@ def Swing (s : ℝ) (x y z u v w : ℝ → EuclideanSpace ℝ (Fin 3)) : Prop :=
   x 0 = !₂[1 / 2, 0, 0] ∧ y 0 = !₂[-(1 / 2), 0, 0] ∧ z 0 = !₂[0, 0, 0] ∧
     u 0 = !₂[0, 1 / 2, 0] ∧ v 0 = !₂[0, -(1 / 2), 0] ∧ w 0 = !₂[0, 0, s]
 
+/-- **What `one_lively_swing_stays` uses.** The same for the swing that the program follows, with
+its numbers put in. The energy is above the floor, so `Accepted` fails for it. -/
 theorem a_lively_swing_stays {a b t₁ t₂ : ℝ} (fast : 2 ≤ a) (hab : a ≤ b) (h₁ : 0 < t₁)
     (h₂ : t₁ ≤ t₂)
     (turns : ∀ s ∈ Icc a b, ∀ x y z u v w : ℝ → EuclideanSpace ℝ (Fin 3), Swing s x y z u v w →
@@ -1639,19 +1653,26 @@ theorem a_lively_swing_stays {a b t₁ t₂ : ℝ} (fast : 2 ≤ a) (hab : a ≤
 
 /-! ### Four directions, with no mirror -/
 
+/-- Four directions of space. -/
 abbrev Four := EuclideanSpace ℝ (Fin 4)
 
+/-- How much `b` turns about `a` in the plane of the directions `i` and `j`. -/
 def turningIn (a b : Four) (i j : Fin 4) : ℝ := a i * b j - a j * b i
 
+/-- The spin of three bodies about their common centre, in the plane of the directions `i` and
+`j`. -/
 noncomputable def spinIn (m₁ m₂ m₃ : ℝ) (x y z u v w : Four) (i j : Fin 4) : ℝ :=
   (m₁ * m₂ * turningIn (y - x) (v - u) i j + m₁ * m₃ * turningIn (z - x) (w - u) i j
     + m₂ * m₃ * turningIn (z - y) (w - v) i j) / (m₁ + m₂ + m₃)
 
+/-- The square of the size of a spin in four directions, which has six parts. -/
 def sizeSq (L : Fin 4 → Fin 4 → ℝ) : ℝ :=
   L 0 1 ^ 2 + L 0 2 ^ 2 + L 0 3 ^ 2 + L 1 2 ^ 2 + L 1 3 ^ 2 + L 2 3 ^ 2
 
+/-- This is 0 if all the turning is in one plane. Only four directions leave room for more. -/
 def twist (L : Fin 4 → Fin 4 → ℝ) : ℝ := L 0 1 * L 2 3 - L 0 2 * L 1 3 + L 0 3 * L 1 2
 
+/-- **The spin stays the same**, part by part, for any three masses. -/
 theorem the_spin_stays_in_every_plane {m₁ m₂ m₃ G T : ℝ} {x y z u v w : ℝ → Four}
     (law : Newton G m₁ m₂ m₃ x y z u v w (Icc 0 T)) (i j : Fin 4) : ∀ t ∈ Icc 0 T,
       spinIn m₁ m₂ m₃ (x t) (y t) (z t) (u t) (v t) (w t) i j
@@ -1677,10 +1698,14 @@ theorem the_spin_stays_in_every_plane {m₁ m₂ m₃ G T : ℝ} {x y z u v w : 
     norm_sub_rev (x t) (y t), norm_sub_rev (x t) (z t), norm_sub_rev (y t) (z t)]
   ring
 
+/-- The square of an area, from its parts in the six planes. -/
 theorem areaSq_is_sizeSq (a b : Four) : areaSq a b = sizeSq (turningIn a b) := by
   simp only [areaSq, sizeSq, turningIn, PiLp.inner_apply, Fin.sum_univ_four, Real.inner_apply]
   ring
 
+/-- **No body can carry all the spin away** if its twist is not 0. The spin is that of the pair
+about its centre, and that of the third about the pair. Each is in one plane, so neither has
+a twist alone. -/
 theorem a_pair_has_to_spin {m₁ m₂ m₃ : ℝ} (h₁ : 0 < m₁) (h₂ : 0 < m₂) (h₃ : 0 < m₃)
     (x y z u v w : Four) :
     twist (spinIn m₁ m₂ m₃ x y z u v w) ^ 2 ≤ sizeSq (spinIn m₁ m₂ m₃ x y z u v w)
@@ -1716,6 +1741,8 @@ theorem a_pair_has_to_spin {m₁ m₂ m₃ : ℝ} (h₁ : 0 < m₁) (h₂ : 0 < 
   calc _ ≤ n ^ 2 * _ := mul_le_mul_of_nonneg_left (le_trans (le_of_eq (by ring)) cs) n2
     _ = _ := by ring
 
+/-- The energy is at least that of two of the bodies about their centre, less the pulls of the
+third. -/
 theorem the_energy_is_at_least_that_of_a_pair {G m₁ m₂ m₃ : ℝ} (h₁ : 0 < m₁) (h₂ : 0 < m₂)
     (h₃ : 0 < m₃) (x y z u v w : V) (apart : y ≠ x) :
     (m₁ * m₂ / (m₁ + m₂)) ^ 2 * areaSq (y - x) (v - u) / (2 * (m₁ * m₂ / (m₁ + m₂)) * ‖y - x‖ ^ 2)
@@ -1746,11 +1773,15 @@ theorem the_energy_is_at_least_that_of_a_pair {G m₁ m₂ m₃ : ℝ} (h₁ : 0
   unfold energy
   linarith
 
+/-- The square of the least spin that every pair has at all times. -/
 noncomputable def leastSpinSq (m₁ m₂ m₃ : ℝ) (x y z u v w : Four) : ℝ :=
   twist (spinIn m₁ m₂ m₃ x y z u v w) ^ 2 / sizeSq (spinIn m₁ m₂ m₃ x y z u v w)
 
+/-- How far the energy `E` is below the least that a pair with masses `m₁ m₂` and spin `√s` can
+have. -/
 noncomputable def spare (G m₁ m₂ E s : ℝ) : ℝ := -E - G ^ 2 * (m₁ * m₂) ^ 3 / (2 * (m₁ + m₂) * s)
 
+/-- If there is room below that floor, then the third is near one of the pair. -/
 theorem one_is_near {G m₁ m₂ m₃ s E : ℝ} (hG : 0 < G) (h₁ : 0 < m₁) (h₂ : 0 < m₂) (h₃ : 0 < m₃)
     (s0 : 0 < s) (x y z u v w : V) (apart : x ≠ y ∧ x ≠ z ∧ y ≠ z)
     (spin : s ≤ (m₁ * m₂ / (m₁ + m₂)) ^ 2 * areaSq (y - x) (v - u))
@@ -1792,6 +1823,7 @@ theorem one_is_near {G m₁ m₂ m₃ s E : ℝ} (hG : 0 < G) (h₁ : 0 < m₁) 
   have all : m₁ / (m₁ + m₂) * g + m₂ / (m₁ + m₂) * g = g := by field_simp
   linarith
 
+/-- The two that are nearest are not closer than the spin allows. -/
 theorem none_is_too_near {G m₁ m₂ m₃ s E : ℝ} (hG : 0 < G) (h₁ : 0 < m₁) (h₂ : 0 < m₂)
     (h₃ : 0 < m₃) (s0 : 0 < s) (x y z u v w : V) (apart : x ≠ y ∧ x ≠ z ∧ y ≠ z)
     (spin : s ≤ (m₁ * m₂ / (m₁ + m₂)) ^ 2 * areaSq (y - x) (v - u))
@@ -1819,12 +1851,15 @@ theorem none_is_too_near {G m₁ m₂ m₃ s E : ℝ} (hG : 0 < G) (h₁ : 0 < m
   refine le_of_mul_le_mul_right ?_ r0
   linarith
 
+/-- What is checked of a start in four directions: the spin has a twist, and for each pair the
+energy is below the least that the pair can have. -/
 structure Held (G m₁ m₂ m₃ : ℝ) (x y z u v w : Four) : Prop where
   twisted : twist (spinIn m₁ m₂ m₃ x y z u v w) ≠ 0
   calm₃ : 0 < spare G m₁ m₂ (energy G m₁ m₂ m₃ x y z u v w) (leastSpinSq m₁ m₂ m₃ x y z u v w)
   calm₂ : 0 < spare G m₁ m₃ (energy G m₁ m₂ m₃ x y z u v w) (leastSpinSq m₁ m₂ m₃ x y z u v w)
   calm₁ : 0 < spare G m₂ m₃ (energy G m₁ m₂ m₃ x y z u v w) (leastSpinSq m₁ m₂ m₃ x y z u v w)
 
+/-- Both bounds, for all three pairs, at any one moment. -/
 theorem held_bounds {G m₁ m₂ m₃ s E : ℝ} (hG : 0 < G) (h₁ : 0 < m₁) (h₂ : 0 < m₂) (h₃ : 0 < m₃)
     {x y z u v w : Four} (twisted : twist (spinIn m₁ m₂ m₃ x y z u v w) ≠ 0)
     (hs : leastSpinSq m₁ m₂ m₃ x y z u v w = s) (hE : energy G m₁ m₂ m₃ x y z u v w = E)
@@ -1904,6 +1939,8 @@ theorem held_bounds {G m₁ m₂ m₃ s E : ℝ} (hG : 0 < G) (h₁ : 0 < m₁) 
     · have := C₂ ⟨a, c⟩; exact ⟨this.trans a, this, this.trans c⟩
     · have := C₁ ⟨b, c⟩; exact ⟨this.trans b, this.trans c, this⟩
 
+/-- **Held bodies stay together for ever**, with no mirror and any masses. A motion that goes on for
+ever exists, and on every motion from this start all distances stay between `ρ` and `D`. -/
 theorem held_bodies_stay_together {G m₁ m₂ m₃ : ℝ} (hG : 0 < G) (h₁ : 0 < m₁) (h₂ : 0 < m₂)
     (h₃ : 0 < m₃) {x₀ y₀ z₀ u₀ v₀ w₀ : Four} (start : Held G m₁ m₂ m₃ x₀ y₀ z₀ u₀ v₀ w₀)
     (apart : x₀ ≠ y₀ ∧ x₀ ≠ z₀ ∧ y₀ ≠ z₀) :
@@ -1954,6 +1991,7 @@ theorem held_bodies_stay_together {G m₁ m₂ m₃ : ℝ} (hG : 0 < G) (h₁ : 
     have P₁ : 0 < D₁ := by positivity
     exact ⟨near, by linarith, by linarith, by linarith⟩
 
+/-- Such a start, with three different masses: 1, 9/10, and 11/10. -/
 theorem one_start_with_no_mirror_stays :
     let x₀ : Four := !₂[1, 0, 0, 0]
     let y₀ : Four := !₂[-1, 0, 0, 0]

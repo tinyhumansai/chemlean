@@ -83,7 +83,7 @@
    ]
   },
   "Together.lean": {
-   "fingerprint": "42b04c4b4fda3e0ecd8680356bc554a4824cb7a678c8812e70db16ec08313ffc",
+   "fingerprint": "4850443bb7373fe0ea6fca8a08d2b3f7b43d52feba534f329a5f656d2b9ff26e",
    "theorems": [
     "Newton.mono",
     "smooth_force_one_motion",

@@ -286,7 +286,7 @@ def the_third_turns_back_in_time():
     The masses are 1, 1 and 1/10, and G is 1. The two start at 1/2 and -1/2 on a line and move
     across it at 1/2, and the third is thrown from the middle. Motions at 16 speeds are followed,
     and around each a tube that surely holds the motions with nearly the same speed. Together they
-    cover all the speeds. From 1.031 to 1.105 the third is above the two, it climbs at some time, and
+    cover all the speeds. From 1.031 to 1.105 the third is above the two, climbs at some time, and
     falls at another.
     """
     width = (_fast - _slow) / (2 * _TUBES)
