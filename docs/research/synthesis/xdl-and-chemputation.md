@@ -22,8 +22,8 @@ of what a compiler can check before a synthesis runs is in
 | 2026 | LLM agents translate literature to χDL and check it in simulation | [Pagel, Jirásek and Cronin, Commun. Chem. 2026](https://doi.org/10.1038/s42004-026-01993-w) |
 | 2022-26 | Chemify spin-out, Chemifarm in Glasgow, about £110 million raised | see [Chemify](#chemify) below |
 
-The 2021 standards paper was found through a search result and its abstract only; its DOI
-is given from the publisher page.
+Only a search excerpt of the 2021 standards paper was read; its DOI was checked against
+Crossref.
 
 ## The 2019 Chemputer
 
@@ -319,7 +319,7 @@ framing that claims more than it proves.
 | Literature procedures run unmodified | 12 compounds, with a chemist checking the graph ([2020](https://doi.org/10.1126/science.abc2986)) | No |
 | A χDL database is reliable | 53 of 103 procedures validated, often "after a period of process development"; one reaction repeated 10 times in 12 runs, 94% mean yield, two failures from wrong phase-boundary detection ([2022](https://doi.org/10.1126/science.abo0058)) | No |
 | χDL transfers between labs | Glasgow and UBC Vancouver, Chemputer-type rigs, Opentrons and cobots, yields up to 90% per step, about 50 lines per reaction ([2024](https://doi.org/10.1038/s44160-023-00473-6)) | Partly: the Hein group at UBC ran it, but is a co-author; code is a ZIP with the paper and a Docker image "can be made available by request" |
-| Another group built a Chemputer | A 2024 preprint says two groups have published with it, the Cronin group and the Emmerling group ([Jose et al., ChemRxiv 2024](https://doi.org/10.26434/chemrxiv-2024-990q0)); the Emmerling paper is [Karafiludis et al., CrystEngComm 2023](https://doi.org/10.1039/D3CE00381G) | Yes, but small. The Karafiludis paper was not opened; its DOI is taken from a reference list and is unverified |
+| Another group built a Chemputer | A 2024 preprint says two groups have published with it, the Cronin group and the Emmerling group ([Jose et al., ChemRxiv 2024](https://doi.org/10.26434/chemrxiv-2024-990q0)); the Emmerling paper is [Karafiludis et al., CrystEngComm 2023](https://doi.org/10.1039/d3ce00386h) | Yes, but small. The Karafiludis paper was not opened; its DOI was checked against Crossref |
 | Others write XDL | CLAIRify (Toronto) generates XDL for its own robot ([Yoshikawa et al. 2023](https://doi.org/10.1007/s10514-023-10136-2)) | Yes, for the language, not the hardware |
 
 No independent group has reproduced the 2022 database runs, and no Chemify result can be
