@@ -179,7 +179,7 @@ def _nearly_equal(one, other):
     """The two differ, by at most a fiftieth of the smaller. The levels of a ring then sit too
     close for the search to tell a gap from none (see `_unequal_positive_hops`)."""
     gap = abs(middle(one) - middle(other))
-    return 0 < gap <= min(middle(one), middle(other)) / 50
+    return 0 * gap < gap <= min(middle(one), middle(other)) / 50
 
 
 def chain_conducts(electrons_per_cell, hop_inside, hop_between):
