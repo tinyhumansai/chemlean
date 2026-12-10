@@ -293,7 +293,7 @@ def freeze_out_temperature(families):
 
     def balance(node):
         t, pairs, neutrinos, rate = node
-        return log(rate / _growth(t, pairs, neutrinos, families))
+        return middle(log(rate / _growth(t, pairs, neutrinos, families)))
 
     for here, there in zip(nodes, nodes[1:], strict=False):
         a, b = balance(here), balance(there)
