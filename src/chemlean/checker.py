@@ -6,7 +6,9 @@ programs you trust.
 
 import ast
 from dataclasses import dataclass, field
+from functools import cached_property
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 from chemlean.errors import ChemError, TheoremError
@@ -34,6 +36,12 @@ class Result:
     assertions: int = 0
     problems: list[Problem] = field(default_factory=list)
     names: dict[str, Any] = field(default_factory=dict)
+
+    @cached_property
+    def public(self) -> SimpleNamespace:
+        """What the program defines for others to use: every name that has no leading `_`."""
+        shown = {name: value for name, value in self.names.items() if not name.startswith("_")}
+        return SimpleNamespace(**shown)
 
     @property
     def ok(self) -> bool:

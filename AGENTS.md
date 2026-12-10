@@ -23,6 +23,7 @@ src/chemlean/
 ├── checker.py      # runs a program and collects its problems
 ├── exactness.py    # keeps whole-number division exact, and floats out of comparisons
 ├── units.py        # quantities with units, and bounds on their error
+├── balls.py        # whole-number arithmetic on those bounds
 ├── amplitudes.py   # complex quantum amplitudes
 ├── functions.py    # roots, exponentials, logarithms, and waves
 ├── library.py      # `use`: one program building on another

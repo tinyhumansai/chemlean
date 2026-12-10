@@ -13,11 +13,13 @@ that they are easy to check by hand:
 """
 
 from fractions import Fraction
-from functools import cache
+from functools import cache, lru_cache
 from math import isqrt
 
+from chemlean import balls
+from chemlean.balls import PRECISION
 from chemlean.errors import ChemError
-from chemlean.units import PRECISION, Quantity, as_quantity
+from chemlean.units import Quantity, as_quantity
 
 _GUARD = 48
 _LOST = 2**20
@@ -33,13 +35,35 @@ def _plain(x: object, name: str) -> Quantity:
     return value
 
 
-def _result(value: Fraction, error: Fraction) -> Quantity:
-    return Quantity.bounded(value, (0,) * 7, error)
+def _ratio(x: Quantity) -> tuple[int, int]:
+    """The value of `x` as a top and a bottom, which may share factors."""
+    if x.ball is None:
+        return x.value.numerator, x.value.denominator
+    middle, _, exponent = x.ball
+    return (middle << exponent, 1) if exponent >= 0 else (middle, 1 << -exponent)
 
 
-def _smallness(x: Fraction) -> int:
-    """How many leading zero bits `x` has, so that small results keep their precision."""
-    return max(0, x.denominator.bit_length() - abs(x.numerator).bit_length() + 1)
+def _spread(x: Quantity, bits: int) -> int:
+    """The error of `x` in ulps of 2^-bits, rounded up."""
+    if x.ball is None:
+        return 0
+    _, radius, exponent = x.ball
+    return radius << (exponent + bits) if exponent + bits >= 0 else -(-radius >> -exponent - bits)
+
+
+def _nearest(top: int, bottom: int) -> int:
+    """The whole number nearest to `top / bottom`."""
+    return (2 * top + bottom) // (2 * bottom)
+
+
+def _result(value: int, error: int, bits: int) -> Quantity:
+    """`value` ulps of 2^-bits, within `error` ulps."""
+    return Quantity.from_ball(balls.rounded(value, error, -bits))
+
+
+def _smallness(top: int, bottom: int) -> int:
+    """How many leading zero bits a fraction has, so that small results keep their precision."""
+    return max(0, bottom.bit_length() - top.bit_length() + 1)
 
 
 def _arctan_inverse(n: int, sign: int, bits: int) -> int:
@@ -87,28 +111,33 @@ def _series(x: int, bits: int) -> tuple[int, int, int]:
     return cosine, sine, exponential
 
 
-def _wave(x: Fraction) -> tuple[Fraction, Fraction, Fraction]:
-    """The cosine and sine of an exact angle, and a bound on the error of both."""
-    bits = PRECISION + _GUARD + int(abs(x)).bit_length() + _smallness(x)
-    angle = round(x * 2**bits)
+@lru_cache(maxsize=1024)
+def _wave(top: int, bottom: int) -> tuple[int, int, int, int]:
+    """The cosine and sine of an exact angle, the error of both, and the bits they all use.
+
+    Programs often want both at one angle, and the series gives both, so they are remembered.
+    """
+    whole = abs(top) // bottom
+    bits = PRECISION + _GUARD + whole.bit_length() + _smallness(top, bottom)
+    angle = _nearest(top << bits, bottom)
     # Enough bits that subtracting every full turn leaves an angle between -pi and pi.
-    turns = round(Fraction(angle, 2 * _pi(bits)))
+    turns = _nearest(angle, 2 * _pi(bits))
     angle -= 2 * turns * _pi(bits)
     cosine, sine, _ = _series(angle, bits)
-    ulp = Fraction(1, 2**bits)
-    return cosine * ulp, sine * ulp, (_LOST + 4 * abs(turns)) * ulp
+    return cosine, sine, _LOST + 4 * abs(turns), bits
 
 
 def _sine_or_cosine(x: object, name: str) -> Quantity:
     angle = _plain(x, name)
-    if not angle.value and not angle.error:
-        return _result(Fraction(name == "cos"), Fraction(0))
-    cosine, sine, lost = _wave(angle.value)
+    top, bottom = _ratio(angle)
+    if not top and angle.ball is None:
+        return Quantity(Fraction(name == "cos"))
+    cosine, sine, lost, bits = _wave(top, bottom)
     # Neither function is ever steeper than 1, so an error in the angle does not grow.
-    error = lost + angle.error
-    if error >= 1:
-        return _result(Fraction(0), Fraction(1))
-    return _result(cosine if name == "cos" else sine, error)
+    error = lost + _spread(angle, bits)
+    if error >= 1 << bits:
+        return Quantity(Fraction(0), error=Fraction(1))
+    return _result(cosine if name == "cos" else sine, error, bits)
 
 
 def cos(x: object) -> Quantity:
@@ -122,63 +151,78 @@ def sin(x: object) -> Quantity:
 
 
 _LARGEST_POWER = 60_000
+_FINE = PRECISION + _GUARD
 
 
-def _exp(x: Fraction) -> tuple[Fraction, Fraction]:
-    """e to an exact power, and a bound on the error."""
-    if x < -_LARGEST_POWER:
+def _exp(top: int, bottom: int) -> tuple[int, int, int]:
+    """e to an exact power and its error, both in ulps of 2^-bits, and those bits."""
+    if top < -_LARGEST_POWER * bottom:
         # e^-60000 is below 2^-80000.
-        return Fraction(0), Fraction(1, 2**80_000)
+        return 0, 1, 80_000
     bits = PRECISION + _GUARD + 20
-    doublings = round(x * 2**bits / _log_2(bits))
-    rest = round(x * 2**bits) - doublings * _log_2(bits)
-    scale = Fraction(2) ** (doublings - bits)
-    return _series(rest, bits)[2] * scale, (_LOST + 4 * abs(doublings)) * scale
+    power = _nearest(top << bits, bottom)
+    doublings = _nearest(power, _log_2(bits))
+    value = _series(power - doublings * _log_2(bits), bits)[2]
+    return value, _LOST + 4 * abs(doublings), bits - doublings
 
 
 def exp(x: object) -> Quantity:
     """The number e raised to the power `x`."""
     power = _plain(x, "exp")
+    top, bottom = _ratio(power)
     if power.most > _LARGEST_POWER:
         raise ChemError(f"exp({power}) is too large to compute")
-    if not power.value and not power.error:
-        return _result(Fraction(1), Fraction(0))
-    value, lost = _exp(power.value)
-    if not power.error:
-        return _result(value, lost)
+    if not top and power.ball is None:
+        return Quantity(Fraction(1))
+    value, lost, bits = _exp(top, bottom)
+    if power.ball is None:
+        return _result(value, lost, bits)
+    spread, small = _spread(power, _FINE), 1 << (_FINE - 10)
+    if spread <= small:
+        # e^(x + d) - e^x = e^x (e^d - 1), and e^d - 1 <= d + d^2 for any d up to 1. Here d is
+        # at most 2^-10, so d + d^2 <= d (1 + 2^-10). The last ulp covers rounding down.
+        reach = (value + lost) * spread * 1025 >> (_FINE + 10)
+        return _result(value, lost + reach + 1, bits)
     # The curve only steepens, so the upper end of the bounds is the furthest away.
-    high, high_lost = _exp(power.most)
-    return _result(value, high - value + high_lost + 2 * lost)
+    most = power.most
+    high, high_lost, high_bits = _exp(most.numerator, most.denominator)
+    fine = max(bits, high_bits)
+    value, lost = value << (fine - bits), lost << (fine - bits)
+    high, high_lost = high << (fine - high_bits), high_lost << (fine - high_bits)
+    return _result(value, high - value + high_lost + 2 * lost, fine)
 
 
 def log(x: object) -> Quantity:
     """The natural logarithm of a positive number. `log(x) / log(10)` is base ten."""
     number = _plain(x, "log")
+    top, bottom = _ratio(number)
     if number.least <= 0:
         raise ChemError(f"cannot take log of {number}: it must be above zero")
-    value = number.value
-    if value == 1 and not number.error:
-        return _result(Fraction(0), Fraction(0))
-    halvings = value.numerator.bit_length() - value.denominator.bit_length()
-    rest = value / Fraction(2) ** halvings
-    if rest > Fraction(4, 3):
-        halvings, rest = halvings + 1, rest / 2
-    elif rest < Fraction(2, 3):
-        halvings, rest = halvings - 1, rest * 2
-    bits = PRECISION + _GUARD + (_smallness(value - 1) if value != 1 else 0)
+    if top == bottom and number.ball is None:
+        return Quantity(Fraction(0))
+    bits = PRECISION + _GUARD + (_smallness(top - bottom, bottom) if top != bottom else 0)
+    halvings = top.bit_length() - bottom.bit_length()
+    # Now scale the fraction by 2^-halvings, to bring it between 2/3 and 4/3.
+    top, bottom = top << max(0, -halvings), bottom << max(0, halvings)
+    if 3 * top > 4 * bottom:
+        halvings, bottom = halvings + 1, bottom * 2
+    elif 3 * top < 2 * bottom:
+        halvings, top = halvings - 1, top * 2
     # log(m) = 2 (z + z^3/3 + z^5/5 + ...) where z = (m - 1) / (m + 1), so |z| <= 1/5.
-    z = round((rest - 1) / (rest + 1) * 2**bits)
+    z = _nearest((top - bottom) << bits, top + bottom)
     square = z * z >> bits
     power, total, k = z, z, 1
     while abs(power) > 1:
         power = power * square >> bits
         k += 2
         total += power // k
-    ulp = Fraction(1, 2**bits)
-    result = (2 * total + halvings * _log_2(bits)) * ulp
-    # The curve is steepest at the lower end: -log(1 - r) <= r / (1 - r).
-    ratio = number.error / value
-    return _result(result, (_LOST + 4 * abs(halvings)) * ulp + ratio / (1 - ratio))
+    reach = 0
+    if number.ball is not None:
+        # The curve is steepest at the lower end: -log(1 - r) <= r / (1 - r), where r is the
+        # radius over the middle. The last ulp covers rounding down.
+        middle, radius, _ = number.ball
+        reach = (radius << bits) // (middle - radius) + 1
+    return _result(2 * total + halvings * _log_2(bits), _LOST + 4 * abs(halvings) + reach, bits)
 
 
 def sqrt(x: object) -> Quantity:
@@ -194,20 +238,18 @@ def sqrt(x: object) -> Quantity:
     if square.least < 0:
         raise ChemError(f"cannot take sqrt of {square}: it could be below zero")
     dimension = tuple(power // 2 for power in square.dimension)
-    top, bottom = square.value.numerator, square.value.denominator
-    exact = Fraction(isqrt(top), isqrt(bottom))
-    if exact**2 == square.value:
-        root, lost = exact, Fraction(0)
-    else:
-        shift = PRECISION + _GUARD + max(0, bottom.bit_length() - top.bit_length())
-        root = Fraction(isqrt((top << 2 * shift) // bottom), 2**shift)
-        lost = Fraction(1, 2**shift)
-    # |sqrt(v + d) - sqrt(v)| = |d| / (sqrt(v + d) + sqrt(v)) <= |d| / sqrt(v).
-    error = lost + (square.error / root if square.error else 0)
-    return Quantity.bounded(root, dimension, error)
+    top, bottom = _ratio(square)
+    if square.ball is None:
+        exact = Fraction(isqrt(top), isqrt(bottom))
+        if exact**2 == square.value:
+            return Quantity(exact, dimension)
+    shift = PRECISION + _GUARD + max(0, bottom.bit_length() - top.bit_length())
+    root = isqrt((top << 2 * shift) // bottom)
+    # |sqrt(v + d) - sqrt(v)| = |d| / (sqrt(v + d) + sqrt(v)) <= |d| / sqrt(v). Rounding the
+    # root down makes this larger, and the last two ulps cover rounding the root and this.
+    reach = _spread(square, 2 * shift) // root
+    return Quantity.from_ball(balls.rounded(root, reach + 2, -shift), dimension)
 
 
-pi = _result(
-    Fraction(_pi(PRECISION + _GUARD), 2 ** (PRECISION + _GUARD)), Fraction(1, 2**PRECISION)
-)
+pi = _result(_pi(PRECISION + _GUARD), 2, PRECISION + _GUARD)
 """The circumference of a circle over its diameter."""
