@@ -20,6 +20,7 @@ _conjugation = use("conjugation")
 _simulation = use("simulation")
 
 _MOST_STEPS = 20_000
+_RESOLVED = exact("1e-6")  # the least share of the start that the raw run follows to each product
 
 
 def _above_zero(what, value):
@@ -123,6 +124,11 @@ def _let_both_run(barrier_b, barrier_c, energy_b, energy_c, temperature, time, h
         [(0, forward_c), (2, -back_c)],
     ]
     _, b, c = _run(flows, [exact(1), exact(0), exact(0)], steps, exact(1) / steps)
+    if not (b > 0 and c > 0):
+        raise ChemError(
+            "the time is too short: under 1e-18 of the start has reached B or C, "
+            "which the raw run cannot count; take a longer time"
+        )
     return b / c
 
 
@@ -177,16 +183,17 @@ def settles_after(barrier_b, barrier_c, energy_b, energy_c, temperature):
 
 
 def _before_they_turn_back(barrier_b, barrier_c, energy_b, energy_c, temperature, time):
-    """Time is above zero, under a twenty-fifth of the life of the faster way back, and the raw run takes at most 20,000 steps.
+    """Time is above zero, under a twenty-fifth of the life of the faster way back, at least a millionth of the start has gone to each product, and the raw run takes at most 20,000 steps.
 
-    Each way back must be a climb. Cases that need more steps than that were never compared.
+    Each way back must be a climb. Shorter times, which the raw run cannot count, and cases that
+    need more steps than that were never compared.
     """
     if not _sensible(barrier_b, barrier_c, energy_b, energy_c, temperature, time):
         return False
     if time > kinetic_lasts(barrier_b, barrier_c, energy_b, energy_c, temperature):
         return False
     counts = _counts(barrier_b, barrier_c, energy_b, energy_c, temperature, time)
-    return _steps_for(counts) <= _MOST_STEPS
+    return min(counts[:2]) >= _RESOLVED and _steps_for(counts) <= _MOST_STEPS
 
 
 def _after_they_settle(barrier_b, barrier_c, energy_b, energy_c, temperature, time):
