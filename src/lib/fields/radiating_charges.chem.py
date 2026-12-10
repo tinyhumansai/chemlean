@@ -378,9 +378,7 @@ def a_shaken_electron_scatters_the_thomson_area():
     """
     here = thomson_area_from_radiation(quantity("100 V/m"), quantity("500 nm"))
     other = thomson_area_from_radiation(quantity("3 V/m"), quantity("2 um"))
-    published = measured(
-        "6.6524587051(62)e-29 m^2", "CODATA 2022, https://physics.nist.gov/cuu/Constants"
-    )
+    published = quantity("6.6524587051e-29 m^2")
     soft = _photon_scattering.scattering_area(quantity("6 keV")) / here
     hard = _photon_scattering.scattering_area(quantity("10 MeV")) / here
     return (
