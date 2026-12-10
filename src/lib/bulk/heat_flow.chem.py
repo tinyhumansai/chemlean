@@ -315,11 +315,12 @@ def heat_never_flows_from_cold_to_hot():
     hot, cold = quantity("350 K"), quantity("290 K")
     flux = k * (hot - cold) / d
     made = entropy_made(flux, hot, cold)
+    heat = flux * quantity("1 m^2 s")
     return (
         made > 0 * made
-        and _thermodynamics.second_law(-flux / hot, flux / cold)
-        and not _thermodynamics.second_law(flux / hot, -flux / cold)
-        and not fourier(-flux, k, d, cold, hot) is False
+        and _thermodynamics.second_law(-heat / hot, heat / cold)
+        and not _thermodynamics.second_law(heat / hot, -heat / cold)
+        and not fourier(-flux, k, d, hot, cold)
     )
 
 

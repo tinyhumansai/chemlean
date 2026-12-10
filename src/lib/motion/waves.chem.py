@@ -385,7 +385,7 @@ def water_waves_are_shallow_or_deep_depending_on_depth():
 
 @theorem
 def the_limits_stop_where_the_full_formula_departs_from_them():
-    """At a tenth of a wavelength the shallow rule is off by about 6%, at 0.4 the deep rule by 1%."""
+    """At 0.1 wavelength of depth the shallow rule is 6% off, at 0.4 the deep rule 0.7%."""
     g, wavelength = _g, quantity("100 m")
     middling, thick = quantity("10 m"), quantity("40 m")
     near, far = water_wave_speed(wavelength, middling, g), water_wave_speed(wavelength, thick, g)
