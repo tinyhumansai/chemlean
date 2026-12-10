@@ -15,12 +15,13 @@
 - atoms up to calcium and small molecules solved from their electrons, and a proof that H2 is bound
 - every known nuclide and 305 particles made of quarks, from the published tables
 - twelve experiments as programs, starting with the double slit
-- molecular shapes and bond energies around one central atom; states of matter; rates and
-  equilibria
+- molecules drawn with bonds, charges, isotopes, and handedness, and compared as graphs; SMILES
+  read and written, and InChI read
+- molecular shapes and bond energies; states of matter; rates and equilibria
 
 ## Next
 
-- molecules with more than one central atom (a species is still only a formula)
+- positions of the atoms in a drawn molecule, with exact coordinates
 - phases such as `(aq)` as part of a species, and hydrates
 - simulations over time that use reaction rates
 - more experiments, each named on the map first

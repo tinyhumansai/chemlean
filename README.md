@@ -35,6 +35,15 @@ print(balance(methane + oxygen >> carbon_dioxide + water))  # CH4 + 2 O2 -> CO2 
 
 Common molecules, these four included, are ready to use without defining them.
 
+A formula is enough to balance and weigh. Draw the bonds with `-` to tell isomers apart:
+
+```python
+ethanol = molecule(C(H * 3) - C(H * 2) - O - H)
+
+assert ethanol == read_smiles("OCC")
+assert ethanol != C(H * 3) - O - C(H * 3)
+```
+
 Leave out a coefficient and the check fails:
 
 ```text

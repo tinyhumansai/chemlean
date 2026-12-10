@@ -16,6 +16,11 @@ src/chemlean/
 ├── __init__.py     # everything `from chemlean import *` gives a program
 ├── language.py     # that vocabulary: molecule, reaction, theorem, mass, ...
 ├── chemistry.py    # Structure, Species, Mixture, Reaction, and what they conserve
+├── bonding.py      # drawing molecules with bonds, and which bonds atoms can form
+├── graphs.py       # molecules as graphs, and when two are the same
+├── matching.py     # pairs up atoms, to place double bonds
+├── smiles.py       # reading and writing SMILES
+├── inchi.py        # reading InChI
 ├── atoms.py        # one variable for each element: H, He, Li, ...
 ├── molecules.py    # common molecules, ready to use: water, methane, glucose, ...
 ├── solver.py       # finds balancing coefficients
@@ -68,6 +73,8 @@ Never skip, ignore, or delete a failing test to make a command pass.
   appear when printing.
 - **Do not trust the solver.** `solve` checks its answer with `Reaction.imbalances`
   before returning it. Keep that check.
+- **Do not trust the search either.** `graphs.match` checks each pairing of atoms with `holds`,
+  which shares no code with the search. Keep it that way.
 - **Reject, do not guess.** Unreadable or unknown input raises `ChemError` with a
   message that says what to change.
 - **Laws belong in `src/lib/`,** not in `src/chemlean/`. Each has a docstring that says what it claims
