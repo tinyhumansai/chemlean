@@ -147,10 +147,9 @@ def a_black_hole_in_the_next_galaxy_glows_as_hot_as_this_says():
     """LMC X-3 has 6.98(56) suns (Orosz et al., ApJ 794, 154, 2014).
 
     It has a turn of about 0.3, shines at 0.27(1) of its limit, and its light has the colour of
-    1.09 keV (Majumder et al., arXiv:2309.06845). Electrons in the disc make it look hotter than it is,
-    by about 1.7, a factor that is quoted and not derived here (Shimura and Takahara,
-    ApJ 445, 780, 1995).
-    With Newton's gravity for the disc, this comes to within a fifth.
+    1.09 keV (Majumder et al., arXiv:2309.06845). Electrons in the disc make it look
+    hotter than it is, by about 1.7, a factor that is quoted and not derived here (Shimura and
+    Takahara, ApJ 445, 780, 1995). With Newton's gravity for the disc, this comes to within a fifth.
     """
     mass_ = exact("6.98") * _solar
     power = exact("0.27") * brightest(mass_)

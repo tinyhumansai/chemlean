@@ -235,15 +235,14 @@ def light_can_circle_at_one_and_a_half_radii():
 
 @theorem
 def the_picture_of_m87_has_the_right_size():
-    """6.5 billion suns at 16.8 megaparsecs: a ring of 40 millionths of an arcsecond. Seen: 42."""
-    mass_ = measured("6.5(7)", _EHT) * 10**9 * _solar
-    distance = measured("16.8(8)", _EHT) * _expansion.megaparsec
-    across = 2 * sqrt(27) * _gravity * mass_ / (_c**2 * distance)
-    seen = measured("42(3)", _EHT) * _mas / 1000
-    middle = 2 * sqrt(27) * _gravity * exact("6.5e9") * _solar
-    middle = middle / (_c**2 * exact("16.8") * _expansion.megaparsec)
-    close = agrees(across, seen, within=31 * _mas / 1000)  # The mass and distance are rough.
-    return close and 38 * _mas / 1000 < middle < 41 * _mas / 1000
+    """Stars that circle it say 6.2 billion suns, with an error of 1.1, at 16.8 megaparsecs.
+
+    That makes a ring of 38 millionths of an arcsecond, give or take 6. Seen: 42(3). The better
+    known 6.5 billion suns come from the picture, so they cannot be used to test it.
+    """
+    per_sun = 2 * sqrt(27) * _gravity * _solar / (_c**2 * 168 * _expansion.megaparsec / 10)
+    across, error = (exact(x) * 10**9 * per_sun / _mas * 1000 for x in ("6.2", "1.1"))
+    return 37 < across < 39 and abs(across - 42) < error
 
 
 @theorem
