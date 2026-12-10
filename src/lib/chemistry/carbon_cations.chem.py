@@ -555,13 +555,19 @@ def inverted_share(reach):
     return exact(1) / 2
 
 
-# Mauger, thesis, Royal Holloway (Bedford College), 1967: (-)-1-phenylethyl chloride in aqueous
-# dioxan gave 1-phenylethanol with this much net inversion, as a share of the optical purity.
+# Mauger, M.Phil. thesis, Bedford College, London, 1967 (opened; an OCR text): (-)-1-phenylethyl
+# chloride in aqueous dioxan gave 1-phenylethanol with this much net inversion. For 70 and 60
+# percent dioxan the results table gives 6.0 and 6.5 (the summary text 6.59 for the second). For
+# 50 percent the results table and the summary text give 10.5, and the table of polarimetric rates
+# gives 10.3. Recomputing from its rotations (+1.95 degrees for the alcohol, -55.14 for the
+# chloride, 154 for the chloride's own, so 5.45 degrees at its purity; the other two rows give
+# a rotation of about 52.6 for the pure alcohol) makes 10.4, between the two. So 10.4 is used, with
+# a bound that holds both printed values, and the three are one unit in the last digit or more.
 _MAUGER = (
     "E. Mauger, thesis, Bedford College 1967, results tables, repository.royalholloway.ac.uk/"
     "items/df9b24c2-c629-403f-bcad-9c2f07ea4eec/1"
 )
-_NET_INVERSION = {70: "0.060(5)", 60: "0.065(5)", 50: "0.103(5)"}
+_NET_INVERSION = {70: "0.060(5)", 60: "0.065(5)", 50: "0.104(2)"}
 
 
 def inverted_share_seen(dioxan_percent):
@@ -577,9 +583,10 @@ def inverted_share_seen(dioxan_percent):
 def a_cation_that_waits_in_a_pair_gives_a_little_more_inversion_than_half():
     """1-phenylethyl chloride gives 53 to 55 percent inverted, not 50.
 
-    Measured in 70, 60 and 50 percent aqueous dioxan: 6.0, 6.5 and 10.3 percent net inversion
-    (Mauger 1967; her text gives 10.5 for the last). A free cation would give 50. The usual
-    reading is an ion pair that still shields one face (Winstein); this does not test it.
+    Measured in 70, 60 and 50 percent aqueous dioxan: 6.0, 6.5 and 10.4 percent net inversion
+    (Mauger 1967, M.Phil. thesis; it prints 10.5 in its results table and 10.3 in its table of
+    rates for the last, and 10.4 is what the rotations give). A free cation would give 50. The
+    usual reading is an ion pair that still shields one face (Winstein); this does not test it.
     """
     shares = [inverted_share_seen(p) for p in (70, 60, 50)]
     return (
