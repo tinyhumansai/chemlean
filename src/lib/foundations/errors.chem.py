@@ -15,6 +15,7 @@ from chemlean import *
 _calculus = use("calculus")
 _probability = use("probability")
 _simulation = use("simulation")
+_middle = _simulation.middle
 
 _DRAWS = 4000
 """How often the raw physics repeats a measurement. Chance then moves a spread by about 1.1%."""
@@ -69,8 +70,9 @@ def _nearly_straight(formula, value, spread):
 def _put_readings_through(formula, value, spread):
     """Draw 4000 readings, put each into the formula, and see how far the results scatter."""
     dice = _simulation.Dice(2)
-    found = [formula(value + spread * dice.scatter()) for _ in range(_DRAWS)]
-    return _spread_about(sum(found) / _DRAWS, found)
+    # Sums of thousands of fractions would grow without end, so each result is rounded first.
+    found = [_middle(formula(value + spread * dice.scatter())) for _ in range(_DRAWS)]
+    return _spread_about(_middle(sum(found) / _DRAWS), found)
 
 
 @reduction(
