@@ -1,7 +1,6 @@
 """Stars and black holes on cases that the library does not try, and what they refuse."""
 
 from fractions import Fraction
-
 from typing import Any
 
 import pytest
@@ -639,4 +638,5 @@ def test_a_star_is_looked_for_only_where_more_density_means_more_mass() -> None:
         stars.star_of(nuclear.usual, exact("0.01") * solar_mass())
     found = stars.star_of(nuclear.stiff, 2 * solar_mass())
     assert found.crowd < stars.heaviest(nuclear.stiff).crowd
-    assert abs(middle(found.mass / solar_mass()) - 2) < exact("0.01")
+    mass: Quantity = found.mass
+    assert abs(mass - 2 * solar_mass()) < solar_mass() / 100
