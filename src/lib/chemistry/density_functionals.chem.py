@@ -20,7 +20,7 @@ This costs as little as orbitals alone, and finds most of what they miss. But th
 guesses. The energy is not a bound and can be too low, and no next step is sure to be better.
 Two errors are known well. An electron pushes itself a little, so clouds spread too far, most of
 all when a bond is pulled apart. And electrons in clouds that do not touch cannot dodge each
-other, so the weak attraction between all molecules (London) is missing.
+other, so the weak attraction between all molecules (London) is missing. `cloud_attraction` adds it.
 
 What depends on the density at each point is added up over the points of `molecular_grids`. That
 is off by about 0.0001 hartrees, or 0.3 kJ/mol, and by 0.0007 in naphthalene. No bound on it is

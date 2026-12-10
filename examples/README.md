@@ -26,6 +26,7 @@ program and fails if that comment is out of date.
 | [`searching_graphs.chem.py`](searching_graphs.chem.py) | A small search for laws about flat carbon molecules, which keeps each guess and what broke it in a [record](searching_graphs.jsonl). |
 | [`shortcuts.chem.py`](shortcuts.chem.py) | Why formulas are worth having: they give what nature does without following every step. |
 | [`strange_mixtures.chem.py`](strange_mixtures.chem.py) | Mixing things nobody told Chemlean about: what it predicts from bond energies, and where it is wrong. Change its last lines to try your own. |
+| [`why_methane_condenses.chem.py`](why_methane_condenses.chem.py) | What holds molecules together that have no charge, no dipole, and no hydrogen bond. Takes about four minutes. |
 | [`world_in_time.chem.py`](world_in_time.chem.py) | Sand sinks through whirling water, followed through time and back to the start. |
 
 ## Experiments

@@ -7,7 +7,7 @@ In Chemlean you write down something you believe about the physical world, and t
 it. You can say that a reaction balances, that a satellite at 9 km/s stays in orbit, or that liquid
 oxygen sticks to a magnet. If a claim is false, the checker names the line and says what is wrong.
 
-It comes with a library of about 90 programs that describe nature, from quarks to the expansion of
+It comes with a library of over 160 programs that describe nature, from quarks to the expansion of
 the universe. Your own programs can build on any of them.
 
 Chemlean is written inside Python, so if you can read a little Python you can read it. Programs are
@@ -296,6 +296,22 @@ knows the exact rule for its energy, but good guesses cost little and get bonds 
 [`examples/bond_strengths.chem.py`](https://github.com/tinyhumansai/chemlean/blob/main/examples/bond_strengths.chem.py)
 compares three of them. Nitrogen comes out at 994 kJ/mol, where 958 is measured. Oxygen is a fifth too
 strong, and for bonds that are pulled apart the library refuses to use them.
+
+Two molecules that share no bond still pull on each other, because their electrons sway together. That is
+why methane can be a liquid. For two hydrogen atoms the pull at a distance R is C / R^6, and the library
+catches C between two exact fractions, from the Schrodinger equation alone:
+
+```python
+from chemlean import *
+
+low, high = use("far_atoms").london_constant()
+
+assert exact("6.4990") < low < high < exact("6.4992")
+```
+
+[`examples/why_methane_condenses.chem.py`](https://github.com/tinyhumansai/chemlean/blob/main/examples/why_methane_condenses.chem.py)
+does the same for real molecules. Two methanes do not hold together by density functional theory alone.
+With the pull they do, though 1.8 times too strongly.
 
 Molecules also find their own shape. Put the nuclei of ammonia down unevenly, and their electrons
 push them into a low pyramid. Chemists get nearly the same angle by counting groups of electrons,

@@ -163,7 +163,7 @@ hartree = 2 * _hydrogen.rydberg_energy
 
 
 @_cache
-def _sways(terms):
+def sways(terms):
     """Hydrogen as a few charges on springs, which lean as it does in a field of any speed.
 
     Each has an energy and a strength, which is twice the energy times the square of how far z takes
@@ -174,11 +174,11 @@ def _sways(terms):
         [[_variation.whole(_cost(m, n)) for n in size] for m in size],
         [[_variation.whole(_together(m, n)) for n in size] for m in size],
     )
-    sways = []
+    swings = []
     for energy, shape in found:
         reach = sum(exact(c) / one * _together(m, 1) for m, c in zip(size, shape, strict=True))
-        sways.append((exact(energy) / one, 2 * exact(energy) / one * reach**2))
-    return sways
+        swings.append((exact(energy) / one, 2 * exact(energy) / one * reach**2))
+    return swings
 
 
 def constant_of_sways(first, second):
@@ -243,26 +243,26 @@ def more_terms_close_the_gap():
 @theorem
 def a_few_sways_stand_for_the_whole_atom():
     """Three charges on springs give the polarizability, and C just as the long way does."""
-    sways = _sways(3)
-    leaning = sum(f / w**2 for w, f in sways)
+    some = sways(3)
+    leaning = sum(f / w**2 for w, f in some)
     return (
         abs(leaning - exact("9/2")) < exact("1e-30")
-        and abs(constant_of_sways(sways, sways) - london_constant(3)[0]) < exact("1e-30")
-        and len(sways) == 3
+        and abs(constant_of_sways(some, some) - london_constant(3)[0]) < exact("1e-30")
+        and len(some) == 3
     )
 
 
 @theorem
 def the_strengths_add_up_to_one_electron():
     """Thomas, Reiche, and Kuhn: an atom sways as strongly as the number of its electrons."""
-    return abs(sum(f for _, f in _sways(4)) - 1) < exact("1e-30")
+    return abs(sum(f for _, f in sways(4)) - 1) < exact("1e-30")
 
 
 @theorem
 def three_atoms_have_a_constant_of_their_own():
     """Within 0.0001 of the published 21.6425, with five sways for each."""
-    sways = _sways(5)
-    return abs(constant_of_three(sways, sways, sways) - _PUBLISHED_THREE) < exact("0.0001")
+    some = sways(5)
+    return abs(constant_of_three(some, some, some) - _PUBLISHED_THREE) < exact("0.0001")
 
 
 @theorem

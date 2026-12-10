@@ -19,6 +19,7 @@ _hbar = _constants.reduced_planck
 _electrostatics = use("electrostatics")
 _simulation = use("simulation")
 _gases = use("gases")
+_far = use("far_atoms")
 _variation = use("variation")
 
 # One debye is 1e-21 / c coulomb metres.
@@ -687,6 +688,26 @@ def at_117_degrees_three_atoms_have_no_first_term():
     bent = [(0, 0, 0), (2, 0, 0), (2 * exact("-0.454"), 2 * exact("0.891"), 0)]
     three = _argon_three(*bent)
     return not axilrod_teller.applies(three) and axilrod_teller.gap(three) > exact("0.5")
+
+
+@theorem
+def london_gives_hydrogen_a_sixth_too_much():
+    """Here the right answer is known, from `far_atoms`: one sway is not the whole atom.
+
+    With the energy that takes hydrogen apart, 1/2 hartree, and its volume, 9/2 cubic Bohr radii,
+    London's formula gives 7.6 for two atoms and 25.6 for three. Right are 6.5 and 21.6.
+    """
+    energy, volume = _hartree / 2, _far.polarizability() * _bohr**3
+    one = volume, energy / _hbar
+    two = london_c6(energy, energy, volume, volume) / (_hartree * _bohr**6)
+    three = three_constant(one, one, one) / (_hartree * _bohr**9)
+    low, high = _far.london_constant()
+    sways = _far.sways(5)
+    return (
+        exact("1.16") < two / high
+        and two / low < exact("1.18")
+        and exact("1.17") < three / _far.constant_of_three(sways, sways, sways) < exact("1.19")
+    )
 
 
 @theorem

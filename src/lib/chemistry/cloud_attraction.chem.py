@@ -37,6 +37,7 @@ _gaussians = use("gaussian_orbitals")
 _orbitals = use("molecular_orbitals")
 _tensors = use("tensors")
 _variation = use("variation")
+_weak = use("weak_attractions")
 _BITS, _GRID = _columns.BITS, _gaussians.GRID
 
 hartree = _orbitals.hartree
@@ -341,6 +342,17 @@ def atoms_shrink_when_they_bond():
             return False
     shares = Swaying(_functionals.water_).shares
     return exact("0.6") < shares[1] < exact("0.7") and shares[0] > exact("0.95")
+
+
+@theorem
+def unlike_atoms_follow_the_formula_of_london():
+    """With one sway for each atom, chosen so that two alike atoms pull as hard as they should."""
+    one, other = (None, *_FREE[C]), (None, *_FREE[H])
+    volume, energies = _orbitals.bohr**3, []
+    for _, leaning, strength, _ in (one, other):
+        energies.append(exact("4/3") * strength / leaning**2 * hartree)
+    found = _weak.london_c6(*energies, one[1] * volume, other[1] * volume)
+    return agrees(found / (hartree * volume**2), _constant(one, other))
 
 
 @theorem
