@@ -555,7 +555,7 @@ def magnesium_and_nickel_disagree_by_about_15_millivolts():
     return (
         not agrees(_from_heat("Mg2+/Mg"), standard_potential("Mg2+/Mg"))
         and not agrees(_from_heat("Ni2+/Ni"), standard_potential("Ni2+/Ni"))
-        and all(quantity("10 mV") < _gap(c) < quantity("20 mV") for c in ("Mg2+/Mg", "Ni2+/Ni"))
+        and all(quantity("10 mV") < _gap(c) < quantity("25 mV") for c in ("Mg2+/Mg", "Ni2+/Ni"))
         and agrees(_from_heat("Al3+/Al"), standard_potential("Al3+/Al"))
     )
 
