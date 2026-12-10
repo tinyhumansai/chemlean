@@ -437,3 +437,45 @@ def test_swapping_the_hydrogens_changes_no_swing() -> None:
     one = swings((O, 16), ((H, 1), (H, 2)))
     other = swings((O, 16), ((H, 2), (H, 1)))
     assert all(abs(x / y - 1) < exact("0.001") for x, y in zip(one, other, strict=True))
+
+
+def test_swings_say_what_to_write_instead() -> None:
+    swings = use("molecule_vibrations").swings
+    hydrogens = (H, 1), (H, 1)
+    for centre, neighbours in (((O, 16), (H, H)), (O, hydrogens), (("O", 16), hydrogens)):
+        with pytest.raises(ChemError, match=r"pair of an element and its mass number, such as \(H"):
+            swings(centre, neighbours)
+    with pytest.raises(ChemError, match="two to four neighbours; for two atoms, see `waves`"):
+        swings((O, 16), ((H, 1),))
+    with pytest.raises(ChemError, match="9 electrons here cannot all be in pairs"):
+        swings((O, 16), hydrogens, charge=1)
+    start = [[exact("1.9")], [exact("2.1"), 95]]
+    assert swings((O, 16), hydrogens, start=start) == swings((O, 16), hydrogens, start=start)
+
+
+def test_swings_are_estimates_and_claim_no_bound() -> None:
+    """They came with a bound on rounding only, 100,000 times smaller than the error of a nudge."""
+    found = use("molecule_vibrations").swings((O, 16), ((H, 1), (H, 1)))
+    assert all(speed.error == 0 and speed.measured for speed in found)
+
+
+def test_a_swing_too_soft_to_tell_from_turning_is_refused() -> None:
+    inner = use("molecule_vibrations").motions.__globals__["_swings_only"]
+    motions = [(exact(k), [exact(0)] * 9) for k in (0, 0, 0, 0, 0, 1, 3, 5, 7)]
+    with pytest.raises(ChemError, match="cannot be told from turning"):
+        inner(motions, [(0, 0, 0), (0, 0, 2), (2, 0, 0)])
+
+
+def test_better_orbitals_for_swings_give_lower_energies() -> None:
+    """The swings with these take minutes, so this only looks at the energy of one shape."""
+    energy = use("molecule_vibrations").motions.__globals__["_energy"]
+    places = [(0, 0, 0), (0, 0, exact("1.8")), (exact("1.75"), 0, exact("-0.45"))]
+    few, rich, dodging = (energy((O, H, H), places, 0, how) for how in ("few", "rich", "dodging"))
+    assert few - 1 < rich < few
+    assert rich - exact("0.3") < dodging < rich - exact("0.1")
+
+
+def test_nuclei_that_lose_their_way_ask_for_another_start() -> None:
+    """The advice was about unpaired electrons, of which carbon dioxide has none."""
+    with pytest.raises(ChemError, match="on the way to rest.*give a `start` nearer its shape"):
+        use("bond_angles").settled(C, (O, O))
