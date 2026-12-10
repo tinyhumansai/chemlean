@@ -454,4 +454,3 @@ _formed = {
 _ADDITION = _butadiene + ethylene >> _cyclohexene
 _s_cyclohexene = measured("310.45(1) J/mol/K", f"{_NIST}?ID=C110838, Beckett 1948")
 _s_ethylene = measured("219.32(1) J/mol/K", f"{_NIST}?ID=C74851, Chase 1998")
-_s_butadiene = 66.6 * 0  # replaced below
