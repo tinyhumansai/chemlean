@@ -273,7 +273,7 @@ def _follow_master_equation(t1, t2, time):
         (quantity("1 ms"), quantity("1.2 ms"), quantity("3 ms")),
     ],
     when=_physical,
-    within=exact("1e-3"),
+    within=exact("1e-4"),
 )
 def purity_after(t1, t2, time):
     """The purity of an equal superposition after `time`, from T1 and T2 alone.
@@ -281,3 +281,329 @@ def purity_after(t1, t2, time):
     It is the purity of `relax` applied to that state, which holds if T2 is at most 2 T1.
     """
     return purity(relax(_equator, t1, t2, time))
+
+
+# --- Loss of coherence: random kicks of the phase ----------------------------------------------
+
+
+def small_kicks(kick, steps):
+    """Each kick turns the phase by at most a quarter of a radian."""
+    return kick <= exact("1/4")
+
+
+def _throw_dice(kick, steps):
+    """Throw a die for each of 20,000 copies of an equal superposition, `steps` times.
+
+    A throw turns the relative phase of one copy by +kick or by -kick. Average the density
+    matrices of all copies, and return twice the size of the off-diagonal entry.
+    """
+    copies, draw, seen = 20_000, _Random(7), {}
+    for _ in range(copies):
+        net = 2 * draw.getrandbits(steps).bit_count() - steps
+        seen[net] = seen.get(net, 0) + 1
+    total = None
+    for net, number in seen.items():
+        part = turned(_equator, _matrices.diagonal(_one, phase(net * kick))) * (
+            exact(number) / copies
+        )
+        total = part if total is None else total + part
+    return 2 * sqrt(total.rows[0][1].probability)
+
+
+@reduction(
+    of=_throw_dice,
+    tried=[(exact("1/5"), 10), (exact("1/5"), 40), (exact("1/10"), 100), (exact("1/4"), 16)],
+    when=small_kicks,
+    within=exact("0.03"),
+)
+def coherence_after_kicks(kick, steps):
+    """Random kicks of the phase wear a superposition down as exp(-steps kick^2 / 2).
+
+    This is a Lindblad master equation for dephasing: each kick adds kick^2 / 2 to the rate at
+    which the coherence is lost, and the coherence is the size of the off-diagonal entry.
+    """
+    return exp(-steps * kick**2 / 2)
+
+
+# --- What the program claims -------------------------------------------------------------------
+
+_up = pure(_matrices.column(_one, amplitude(0)))
+_down = pure(_matrices.column(amplitude(0), _one))
+_fair = mix([_half, _half], [_up, _down])
+_three_fours = _matrices.column(amplitude(3), amplitude(0, 4))
+_slanted = pure(_three_fours)
+_bell = pure(_matrices.column(*(amplitude(x) for x in (1, 0, 0, 1))))
+_k_ln_2 = _statistical.entropy_of_count(2)
+_zero_entropy = quantity("0 J/K")
+_not_a_state = _square([2, 0], [0, -1])
+
+
+@theorem
+def a_superposition_is_not_a_coin_toss():
+    """Both give up and down equally along z, but only the superposition is sure along x."""
+    z, x = _pauli[2], _pauli[0]
+    return (
+        all(average_is_trace(0, rho, z) for rho in (_equator, _fair))
+        and average_is_trace(1, _equator, x)
+        and average_is_trace(0, _fair, x)
+        and not average_is_trace(1, _fair, x)
+    )
+
+
+@theorem
+def the_trace_rule_asks_for_a_state():
+    """A matrix with a negative eigenvalue is not a state, so the rule is not applied to it."""
+    return (
+        average_is_trace.applies(0, _fair, _pauli[0])
+        and not average_is_trace.applies(0, _not_a_state, _pauli[0])
+        and not entropy_is_bounded.applies(_k_ln_2, _not_a_state)
+    )
+
+
+@theorem
+def a_pure_state_averages_as_matrices_does():
+    """For psi psi-dagger the trace is the average that `matrices` finds from the column."""
+    column = _matrices.column(amplitude(exact("3/5")), amplitude(0, exact("4/5")))
+    return all(
+        average_is_trace(_matrices.average(s, column), _slanted, s) for s in _pauli
+    ) and agrees(bloch(_slanted)[1], _matrices.average(_pauli[1], column))
+
+
+@theorem
+def a_pure_state_has_one_chance_and_no_entropy():
+    return (
+        purity(_slanted) == 1
+        and eigenvalues(_slanted) == (0, 1)
+        and agrees(entropy(_slanted), _zero_entropy)
+        and entropy_is_bounded(entropy(_slanted), _slanted)
+    )
+
+
+@theorem
+def a_fair_mixture_has_the_most_entropy():
+    most = entropy(_fair)
+    return (
+        purity(_fair) == _half
+        and agrees(most, _k_ln_2)
+        and entropy_is_bounded(most, _fair)
+        and not entropy_is_bounded(2 * most, _fair)
+    )
+
+
+@theorem
+def a_turn_changes_the_state_but_not_its_entropy():
+    """Turning about x by an angle whose half has cosine 4/5 moves the Bloch point, not its length."""
+    turn = _square(
+        [exact("4/5"), amplitude(0, exact("-3/5"))], [amplitude(0, exact("-3/5")), exact("4/5")]
+    )
+    rho = mix([exact("3/4"), exact("1/4")], [_up, _down])
+    after = turned(rho, turn)
+    return (
+        bloch(after) != bloch(rho)
+        and purity(after) == purity(rho)
+        and agrees(entropy(after), entropy(rho))
+    )
+
+
+@theorem
+def half_of_an_entangled_pair_is_fully_mixed():
+    """The pair is in one state (purity 1), but each half alone is a fair coin."""
+    halves = keep_first(_bell), keep_second(_bell)
+    return (
+        purity(_bell) == 1
+        and all(_matrices.same(half, _fair) for half in halves)
+        and all(agrees(entropy(half), _k_ln_2) for half in halves)
+    )
+
+
+@theorem
+def a_spin_of_the_singlet_alone_is_a_fair_coin_along_any_axis():
+    """The singlet is from `spin`. The chance of up from its first spin is Tr(rho P) for each axis."""
+    keys = [("up", "up"), ("up", "down"), ("down", "up"), ("down", "down")]
+    pair = pure(_matrices.column(*(_spin.singlet.get(key, amplitude(0)) for key in keys)))
+    alone = keep_first(pair)
+    return agrees(purity(pair), 1) and all(
+        agrees(
+            _real((alone @ pure(_matrices.column(*_spin.pointing(angle).values()))).trace), _half
+        )
+        and agrees(
+            sum(
+                c
+                for (first, _), c in _spin.measure_pair(_spin.singlet, angle, 1).items()
+                if first == "up"
+            ),
+            _half,
+        )
+        for angle in (0, 1, 2)
+    )
+
+
+@theorem
+def a_weakly_entangled_pair_has_less_mixed_halves():
+    """With chances 9/25 and 16/25 for both up and both down, the halves have that entropy."""
+    pair = pure(_matrices.column(*(amplitude(x) for x in (3, 0, 0, 4))))
+    halves = keep_first(pair), keep_second(pair)
+    expected = _statistical.entropy([exact("9/25"), exact("16/25")])
+    return (
+        purity(pair) == 1
+        and all(agrees(entropy(half), expected) for half in halves)
+        and expected < _k_ln_2
+        and expected > _zero_entropy
+    )
+
+
+_levels = {"low": (quantity("0 eV"), 1), "high": (quantity("0.02 eV"), 1)}
+_energy = _matrices.diagonal(quantity("0 eV"), quantity("0.02 eV"))
+
+
+def _thermal(temperature):
+    chances = _statistical.populations(_levels, temperature)
+    return _square([chances["low"], 0], [0, chances["high"]])
+
+
+@theorem
+def heating_a_qubit_adds_entropy_between_heat_over_hot_and_cold():
+    """Heat over temperature is entropy (Clausius): dS = dU / T, with U = Tr(rho H)."""
+    cool, warm = quantity("300 K"), quantity("310 K")
+    rho_cool, rho_warm = _thermal(cool), _thermal(warm)
+    heat = _real((rho_warm @ _energy).trace) - _real((rho_cool @ _energy).trace)
+    gained = entropy(rho_warm) - entropy(rho_cool)
+    return heat / warm < gained < heat / cool and not (heat / warm < 2 * gained < heat / cool)
+
+
+@theorem
+def entropy_is_the_same_in_any_basis():
+    """A thermal state turned to another basis has other entries and the same entropy."""
+    turn = _square([exact("3/5"), exact("-4/5")], [exact("4/5"), exact("3/5")])
+    rho = _thermal(quantity("300 K"))
+    return (
+        not _matrices.same(rho, turned(rho, turn))
+        and agrees(entropy(turned(rho, turn)), entropy(rho))
+        and entropy_is_bounded(entropy(rho), rho)
+    )
+
+
+# Measured: Schwindt, Kwiat and Englert, Physical Review A 60, 4285 (1999), arXiv:quant-ph/9908072.
+_SCHWINDT = "Schwindt, Kwiat, Englert, Phys. Rev. A 60, 4285 (1999), arXiv:quant-ph/9908072"
+_pure_total = measured("0.976(17)", _SCHWINDT + ", text of Section II.A: average of V^2 + K^2")
+_mixed_total = measured("0.003(1)", _SCHWINDT + ", caption of Fig. 3: nearly fully mixed input")
+_purity = measured("0.65(1)", _SCHWINDT + ", caption of Fig. 3b: partially mixed input")
+
+
+@theorem
+def recording_the_path_trades_fringes_for_knowledge():
+    """Pure recorders (sharpness 1) have V^2 + D^2 = 1; mixed ones lose by (1 - s^2) times sin^2."""
+    turns = [(1, 0), (exact("4/5"), exact("3/5")), (exact("3/5"), exact("4/5")), (0, 1)]
+    for cosine, sine in turns:
+        joint = which_path(exact(1), exact(cosine), exact(sine))
+        total = visibility(joint) ** 2 + distinguishability(joint) ** 2
+        mixed = which_path(exact("1/2"), exact(cosine), exact(sine))
+        total_mixed = visibility(mixed) ** 2 + distinguishability(mixed) ** 2
+        if total != 1 or total_mixed != 1 - exact("3/4") * exact(sine) ** 2:
+            return False
+        if not visibility_and_distinguishability(visibility(mixed), distinguishability(mixed)):
+            return False
+    return not visibility_and_distinguishability(exact("4/5"), exact("4/5"))
+
+
+@theorem
+def a_recorder_that_turns_fully_has_the_purity_of_the_paper():
+    """With the paths told apart as far as possible, V^2 + D^2 = 2 Tr(rho^2) - 1 for the recorder."""
+    for sharpness in (1, exact("2/3"), exact("1/2"), 0):
+        joint = which_path(exact(sharpness), 0, 1)
+        recorder = from_bloch(0, 0, exact(sharpness))
+        if visibility(joint) ** 2 + distinguishability(joint) ** 2 != 2 * purity(recorder) - 1:
+            return False
+    return True
+
+
+@theorem
+def a_photon_with_polarization_labelling_the_path_obeys_the_duality_relation():
+    """Pure input: measured V^2 + K^2 is 1 within error. A fully mixed input gives about 0."""
+    pure_joint, mixed_joint = which_path(exact(1), 0, 1), which_path(0, 0, 1)
+    pure_total = visibility(pure_joint) ** 2 + distinguishability(pure_joint) ** 2
+    mixed_total = visibility(mixed_joint) ** 2 + distinguishability(mixed_joint) ** 2
+    return (
+        agrees(_pure_total, pure_total)
+        and agrees(_mixed_total, mixed_total, within=quantity("0.01") / quantity("1"))
+        and visibility_and_distinguishability(
+            visibility(mixed_joint), distinguishability(mixed_joint)
+        )
+    )
+
+
+@theorem
+def the_prepared_mixture_has_the_measured_purity():
+    """Five vertical photons to one horizontal: the Bloch length is 2/3, as measured (0.65),
+    and not Tr(rho^2) = 13/18, which the measurement rules out."""
+    rho = mix([exact("5/6"), exact("1/6")], [_up, _down])
+    length = sqrt(sum(x**2 for x in bloch(rho)))
+    return agrees(_purity, length) and not agrees(_purity, purity(rho), within=exact("0.01"))
+
+
+# Measured: T1 and T2 of superconducting qubits.
+_PLACE = "Place et al., Nature Communications 12, 1779 (2021), arXiv:2003.00024"
+_SOMOROFF = "Somoroff et al., Physical Review Letters 130, 267001 (2023), arXiv:2103.08578"
+_transmon_t1 = measured("0.36(1) ms", _PLACE + ", text: peak T1 of the best device")
+_transmon_t2 = measured("0.20(3) ms", _PLACE + ", text: time-averaged T2,Echo of the best device")
+_fluxonium_t1 = measured("1.20(3) ms", _SOMOROFF + ", caption of Fig. 2: average T1")
+_fluxonium_t2 = measured("1.16(5) ms", _SOMOROFF + ", text: Ramsey T2* averaged over 12 hours")
+
+
+@theorem
+def measured_qubits_keep_t2_below_twice_t1():
+    pairs = [(_transmon_t1, _transmon_t2), (_fluxonium_t1, _fluxonium_t2)]
+    dephasing = [1 / (1 / t2 - 1 / (2 * t1)) for t1, t2 in pairs]
+    return (
+        all(coherence_time_limit(t1, t2) for t1, t2 in pairs)
+        and not coherence_time_limit(quantity("1 ms"), quantity("2.1 ms"))
+        and all(time > quantity("0 ms") for time in dephasing)
+    )
+
+
+@theorem
+def more_than_twice_t1_is_not_a_state_late_enough():
+    """Decay from an equal superposition. At T2 = 2 T1 the result is a state at all times."""
+    t1, ms = quantity("1 ms"), quantity("1 ms")
+    states = [(2, time) for time in (exact("0.1"), 1, 5, 20)]
+    ok = all(a_density_matrix_of(0, relax(_equator, t1, 2 * t1, time * ms)) for _, time in states)
+    return (
+        ok
+        and a_density_matrix_of(0, relax(_equator, t1, 3 * t1, exact("0.1") * ms))
+        and not a_density_matrix_of(0, relax(_equator, t1, 3 * t1, 5 * ms))
+        and not purity_after.applies(t1, 3 * t1, 5 * ms)
+    )
+
+
+@theorem
+def decay_halves_the_excited_share_every_t1_ln_2():
+    t1, time = quantity("2 ms"), quantity("2 ms") * log(2)
+    excited = pure(_matrices.column(amplitude(0), _one))
+    later = relax(excited, t1, 2 * t1, time)
+    return agrees(_real(later.rows[1][1]), _half) and agrees(trace(later), 1)
+
+
+@theorem
+def purity_after_decay_follows_the_master_equation():
+    """With T2 = T1 the lost coherence and the lost excitation both count."""
+    case = quantity("1 ms"), quantity("1 ms"), quantity("1 ms")
+    return purity_after.gap(*case) < exact("1e-4") and agrees(
+        purity_after(*case), purity_after.raw(*case)
+    )
+
+
+@theorem
+def random_phase_kicks_follow_the_formula_inside_its_range_only():
+    return (
+        coherence_after_kicks.applies(exact("1/5"), 40)
+        and not coherence_after_kicks.applies(1, 4)
+        and coherence_after_kicks.gap(1, 4) > exact("0.2")
+    )
+
+
+@theorem
+def many_random_kicks_leave_a_fully_mixed_state():
+    """Coherence is lost and the entropy goes to k ln 2, as the diagonal has the same chances."""
+    left = coherence_after_kicks.raw(exact("1/4"), 200)
+    rho = from_bloch(left, 0, 0)
+    return left < exact("0.05") and entropy(rho) > exact("0.99") * _k_ln_2
