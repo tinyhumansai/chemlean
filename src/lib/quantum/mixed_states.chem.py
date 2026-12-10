@@ -535,8 +535,10 @@ def a_photon_with_polarization_labelling_the_path_obeys_the_duality_relation():
 
 @theorem
 def the_prepared_mixture_has_the_measured_purity():
-    """Five vertical photons to one horizontal: the Bloch length is 2/3, as measured (0.65),
-    and not Tr(rho^2) = 13/18, which the measurement rules out."""
+    """Five vertical photons to one horizontal have Bloch length 2/3, as measured (0.65).
+
+    The other reading of purity, Tr(rho^2) = 13/18, is ruled out by the measurement.
+    """
     rho = mix([exact("5/6"), exact("1/6")], [_up, _down])
     length = sqrt(sum(x**2 for x in bloch(rho)))
     return agrees(_purity, length) and not agrees(_purity, purity(rho))

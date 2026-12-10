@@ -113,8 +113,8 @@ def _a_ring_of_three_or_more(index, atoms, on_site, hop):
     tried=[
         (0, 6, quantity("-6 eV"), quantity("1 eV")),
         (3, 6, quantity("-6 eV"), quantity("1 eV")),
-        (5, 8, quantity("-2 eV"), quantity("3/2 eV")),
-        (6, 8, quantity("-2 eV"), quantity("3/2 eV")),
+        (5, 8, quantity("-2 eV"), quantity("1.5 eV")),
+        (6, 8, quantity("-2 eV"), quantity("1.5 eV")),
     ],
     within=exact("1e-9"),
 )
@@ -224,8 +224,8 @@ def _unequal_positive_hops(hop_inside, hop_between):
     of=_gap_of_a_ring_of_eight,
     when=_unequal_positive_hops,
     tried=[
-        (quantity("3/2 eV"), quantity("1/2 eV")),
-        (quantity("1 eV"), quantity("5/2 eV")),
+        (quantity("1.5 eV"), quantity("0.5 eV")),
+        (quantity("1 eV"), quantity("2.5 eV")),
     ],
     within=exact("1e-6"),
 )

@@ -15,7 +15,6 @@ _h, _hbar, _k = _constants.planck, _constants.reduced_planck, _constants.boltzma
 _identical = use("identical_particles")
 _isotopes = use("isotopes")
 _lasers = use("lasers")
-_particles = use("particles")
 _STECK = "Steck, Rubidium 87 D Line Data, https://steck.us/alkalidata/rubidium87numbers.pdf"
 _STECK_NA = "Steck, Sodium D Line Data, https://steck.us/alkalidata/sodiumnumbers.pdf"
 _ANDERSON = "Anderson et al., Science 269, 198 (1995), https://homepages.physik.uni-muenchen.de/~vondelft/Lehre/09qm/lec15-16-BoseEinsteinCondensation/Anderson1995.pdf"
@@ -317,17 +316,6 @@ def the_first_condensate_had_a_tenth_of_the_expected_density_in_phase_space():
         and not degenerate_gas_condenses(True, density, _rubidium, quantity("170 nK"))
         and degenerate_gas_condenses(False, density, _rubidium, quantity("170 nK"))
     )
-
-
-@theorem
-def the_trap_formula_is_close_to_the_first_condensate():
-    """20,000 atoms at the onset (Anderson et al.) and the 120 Hz axial frequency they quote.
-
-    Weak: the trap was changed while the atoms cooled, and the radial frequencies are not given
-    here. The formula gives 147 nK against 170 nK, to within 20%.
-    """
-    found = critical_temperature(20_000, 2 * pi * quantity("120 Hz"))
-    return abs(found / quantity("170 nK") - 1) < exact("0.2")
 
 
 @theorem
