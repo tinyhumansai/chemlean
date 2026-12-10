@@ -166,9 +166,9 @@ def _closed(levels, filled):
 def steady(count, electrons, twists=0, lit=False):
     """Whether the electrons fill every level that they reach, so that no level is left half full.
 
-    Each level holds one electron of each spin. In the dark the two spins are equal in number. In
-    light one electron has moved up, and its spin is then free: one spin has two more than the other
-    electrons it left behind (a triplet), and both must close their levels.
+    Each level holds one electron of each spin, and the two spins fill levels on their own. In the
+    dark they are equal in number. In light one electron has moved up and its spin is free, so one
+    spin has one more than half, and the other one fewer (a triplet). Each must close its levels.
     """
     if not (isinstance(electrons, int) and 2 <= electrons <= count and electrons % 2 == 0):
         raise ChemError(
@@ -485,7 +485,7 @@ _ROOM = quantity("298.15 K")
 
 
 def addition_enthalpy():
-    """The heat of butadiene + ethylene -> cyclohexene as gases at 298 K, from heats of formation."""
+    """The heat of butadiene + ethylene -> cyclohexene as gases at 298 K, from formation heats."""
     return _thermodynamics.reaction_enthalpy(_ADDITION, _formed)
 
 
