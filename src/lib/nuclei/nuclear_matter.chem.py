@@ -110,7 +110,7 @@ def energy(made, crowd, protons=0):
     """The energy of each nucleon in MeV, without that of its mass. `protons` is their share.
 
     Approximate: the nucleons are slow. The fastest reach half the speed of light at 6 times the
-    density of nuclei, and 0.55 to 0.65 of it at 7 to 12 times. There the energy of their motion is
+    density of nuclei, and 0.55 to 0.62 of it at 7 to 12 times. There the energy of their motion is
     up to about a tenth too high, and nothing here makes up for that. Any density is taken, also
     where the formula means nothing: `sound_is_slower_than_light` says where that begins.
     """

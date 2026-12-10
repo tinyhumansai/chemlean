@@ -158,6 +158,7 @@ REST_ON_MEASURED_TABLES = {
     "src/lib/astronomy/neutron_stars.chem.py": [
         "the_force_more_than_doubles_what_neutrons_can_hold",
         "a_heavy_pulsar_rules_out_the_softest_matter",
+        "a_heavier_pulsar_asks_for_still_stiffer_matter",
         "a_pulsar_nearby_has_the_size_that_nuclei_foretell",
     ],
     "src/lib/astronomy/distances.chem.py": [

@@ -47,7 +47,7 @@ _size_down = measured("11.36(63) km", _CHOUDHURY)
 
 def _one_error(seen):
     """One standard error of a measurement. Its bound holds three of them."""
-    return seen.error / 3
+    return _middle(seen) * seen.error / seen.value / 3
 
 
 def _check(made):
