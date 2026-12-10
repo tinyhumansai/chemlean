@@ -40,9 +40,22 @@ HERE = Path(__file__).resolve().parent
 PROGRAM = HERE / "three_body_fates.chem.py"
 TABLE = HERE / "data" / "fates_of_equal_masses.csv"
 COLUMNS = (
-    "a b verdict leaver steps bits time speed reason budget seconds "
-    "guess_leaver guess_steps guess_time closest"
-).split()
+    "a",
+    "b",
+    "verdict",
+    "leaver",
+    "steps",
+    "bits",
+    "time",
+    "speed",
+    "reason",
+    "budget",
+    "seconds",
+    "guess_leaver",
+    "guess_steps",
+    "guess_time",
+    "closest",
+)
 PAIRS = ((0, 1), (0, 2), (1, 2))
 FAR = 20000  # How many steps of `fate` the proposal looks ahead.
 
