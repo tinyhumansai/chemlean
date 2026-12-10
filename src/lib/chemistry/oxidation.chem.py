@@ -240,9 +240,17 @@ def _metal(atom, charge_, volts):
     return (reaction(ion(atom, charge_) + charge_ * electron >> molecule(atom)), volts)
 
 
+def _book(text, unit):
+    """A number from an OpenStax table. The book gives no uncertainty, so it is taken as one unit
+    in the last digit printed, and the bound is three times that."""
+    return measured(f"{text}(1) {unit}", "OpenStax, Chemistry 2e")
+
+
 # Standard potentials of half-reactions in acid at 25 degrees Celsius, in volts against
 # hydrogen, from OpenStax, Chemistry 2e, appendix L (https://openstax.org/books/chemistry-2e/
-# pages/l-standard-electrode-half-cell-potentials). H+ stands for the H3O+ printed there.
+# pages/l-standard-electrode-half-cell-potentials). H+ stands for the H3O+ printed there. Each
+# was measured, and is written as text so that `standard_potential` can mark it. Hydrogen's
+# zero is not measured: it is the definition of the scale.
 _TABLE = {
     "Ag+/Ag": _metal(Ag, 1, "0.7996"),
     "Au3+/Au": _metal(Au, 3, "1.498"),
@@ -281,9 +289,11 @@ def half_reaction(couple):
 
 
 def standard_potential(couple):
-    """The standard potential of a couple against hydrogen."""
+    """The standard potential of a couple against hydrogen: measured, except that hydrogen's own is
+    zero by definition."""
     half_reaction(couple)
-    return quantity(f"{_TABLE[couple][1]} V")
+    volts = _TABLE[couple][1]
+    return quantity("0 V") if volts == "0" else _book(volts, "V")
 
 
 def electrons_taken(couple):
