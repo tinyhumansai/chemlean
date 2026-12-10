@@ -54,8 +54,6 @@ exactness, not exactness itself.
 | Arb / FLINT | 2012; merged into FLINT 2023 | rigorous real and complex arithmetic, arbitrary precision | C library; midpoint-radius balls over binary floats | LGPL-3.0 | yes — FLINT v3.6.0 released 2026-06-29, repo pushed 2026-12-10 | [flintlib.org](https://flintlib.org/doc/guide/types/ball-arithmetic.html) |
 | python-flint | 2013– | Python bindings for FLINT/Arb | CPython extension (Cython) | MIT | yes — 0.9.0 released 2026-07-03 | [github](https://github.com/flintlib/python-flint) |
 | gmpy2 | 2009– | GMP/MPFR/MPC rationals, integers, floats in Python | CPython extension | LGPL-3.0 | yes — v2.3.2 released 2026-10-04 | [github](https://github.com/aleaxit/gmpy) |
-| mpmath | 2007– | arbitrary-precision floats and special functions | pure Python; uses gmpy2 if present | BSD-3-Clause | yes — 1.4.1 released 2026-03-15 | [mpmath.org](https://mpmath.org) |
-| `fractions.Fraction` | 2008 (Python 2.6) | exact rationals | pure Python, stdlib | PSF | yes — ships with CPython | [docs](https://docs.python.org/3/library/fractions.html) |
 | Lean 4 | 2021– | dependently typed proof assistant and language | elaboration to a kernel; `.olean` modules, memory-mapped | Apache-2.0 | yes — v4.36.0 released 2026-11-16 | [lean-lang.org](https://lean-lang.org) |
 | Unison | 2019– | general-purpose functional language, content-addressed | definitions keyed by SHA3-512 of their AST; codebase is a database | MIT (repo `LICENSE`) | yes — release/2.0.2 on 2026-11-22 | [unison-lang.org](https://www.unison-lang.org/docs/the-big-idea/) |
 | rustc queries | 2017– | Rust's incremental compilation | demand-driven queries, red-green colouring, saved query DAG | MIT / Apache-2.0 | yes — ships with Rust | [dev guide](https://rustc-dev-guide.rust-lang.org/queries/incremental-compilation.html) |
@@ -89,8 +87,7 @@ full precision because "a few digits suffice for `r`". The example in the paper:
 π ∈ [3.14159265358979323846264338328 ± 1.07·10⁻³⁰]
 ```
 
-FLINT's radius is a 30-bit mantissa; Chemlean rounds its error to 32 bits. The agreement is
-strong evidence ADR 0004 chose correctly.
+FLINT's radius is a 30-bit mantissa; Chemlean rounds its error to 32 bits.
 
 **Right:** the inclusion principle as the documented contract of every operation — "every
 operation returns a ball that contains all possible exact results for inputs in the input
@@ -120,13 +117,11 @@ increment = (#arg1 -> #a8s6df921a8 #arg1 1)
 **Right:** the key. Hash-of-content, transitively closed over dependencies, means the cache
 is never invalidated rather than invalidated carefully — "once anyone has parsed and
 typechecked a definition and added it to the codebase, no one has to do that ever again" —
-and the test cache falls out for free: "There's no need to rerun a deterministic test if
-none of its dependencies have changed."
-
-**Where it stopped:** the guarantee rests on the type system, which "won't let you do I/O
-inside one of these watch expressions or anything else that would make the result change
-from one evaluation to the next". Chemlean has no such lever by construction. It can borrow
-the key and must not borrow the confidence.
+and the test cache falls out free: "There's no need to rerun a deterministic test if none of
+its dependencies have changed." **Where it stopped:** the guarantee rests on the type
+system, which "won't let you do I/O inside one of these watch expressions or anything else
+that would make the result change from one evaluation to the next". Chemlean has no such
+lever by construction: it can borrow the key and must not borrow the confidence.
 
 ### rustc, Salsa and rust-analyzer — invalidation done carefully
 
@@ -264,12 +259,12 @@ making it possible to do this generically". astropy's conclusion ([issue
 14134](https://github.com/astropy/astropy/issues/14134)) is that it needs a mypy plugin plus
 variadic typing, and "the scale of the problem … proven too large". F# puts units in the
 type system, so they "disappear at runtime … the unit checking does not create any overhead"
-([impunity](https://journals.open.tudelft.nl/joas/article/download/7071/5626?inline=1)) —
-not available while the host language is Python. The runtime cost is real: pint's own page
-shows `q1 - q2` at 8.24 µs against `q1.magnitude - q2.magnitude` at 214 ns ([Optimizing
+([impunity](https://journals.open.tudelft.nl/joas/article/download/7071/5626?inline=1)) — not
+available while the host language is Python. The runtime cost is real: pint's page shows
+`q1 - q2` at 8.24 µs against `q1.magnitude - q2.magnitude` at 214 ns ([Optimizing
 Performance](https://pint.readthedocs.io/en/develop/advanced/performance.html)). Chemlean's
 dimension is a 7-tuple of small ints compared with `!=`, far cheaper than pint's registry
-lookup, and the profile confirms the cost is in the *numbers*, not the dimensions.
+lookup, and the profile says the cost is in the *numbers*, not the dimensions.
 
 On hash consing: do not reach for it as a speed measure. Filliâtre and Conchon's own
 benchmark ([DOI 10.1145/1159876.1159880](https://doi.org/10.1145/1159876.1159880)) went
