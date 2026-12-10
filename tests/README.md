@@ -15,6 +15,7 @@ One file per area. Tests are deterministic and offline.
 | `test_graphs.py` | Telling graphs apart, where symmetry or size makes it hard. |
 | `test_language.py` | The vocabulary of the language: elements, units, theorems, laws. |
 | `test_library.py` | `use`, and that the whole library of laws in `src/lib/` checks. |
+| `test_library_edges.py` | Library programs at the edges of their range: bounds that must hold, and where they stop. |
 | `test_molecules.py` | Common molecules that need no definition. |
 | `test_notation.py` | Reading SMILES and InChI, and writing SMILES. |
 | `test_quantum.py` | What the quantum programs refuse, rather than answer wrongly. |

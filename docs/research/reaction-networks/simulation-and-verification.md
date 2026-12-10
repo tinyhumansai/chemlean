@@ -147,7 +147,13 @@ Useful refinements:
 Balancing a reaction is the same linear algebra: find a positive integer vector in the null
 space of the element-by-species matrix. The null space dimension sorts reactions into
 infeasible (0), unique up to scale (1), and non-unique (2 or more)
-([Sen, Agarwal and Sen 2006](https://doi.org/10.1016/j.mcm.2006.02.004)). Methods:
+([Sen, Agarwal and Sen 2006](https://doi.org/10.1016/j.mcm.2006.02.004)). The dimension is
+only a first sort, since a null space vector helps only if every entry can be above 0. The
+reaction `H2 -> H2 + O2` has a one-dimensional null space, spanned by `(1, 1, 0)`, yet it cannot
+be balanced with every species present, and `solve` refuses it. So a reaction is balanceable only
+if the null space also holds a strictly positive vector. That is a feasibility problem of its own,
+a linear program in general, and for a dimension of 1 a check that every entry is nonzero and all
+have the same sign. Methods:
 
 - exact elimination over the rationals, then clearing denominators (Chemlean's `solve`);
 - Hermite or Smith normal forms, which work over the integers and give a lattice basis of all

@@ -20,7 +20,7 @@ def test_geodesic_turns_with_different_step_counts_agree_in_strong_gravity() -> 
     fine = CURVED.turn_from_geodesic(GRAVITY, path, 96)
     assert agrees(coarse, fine)
     # The two differ by about 2e-20 here, so a bound of rounding size would not do.
-    assert abs(coarse.value - fine.value) > 10 ** -22
+    assert abs(coarse.value - fine.value) > 10**-22
     assert coarse.error > abs(coarse.value - fine.value)
 
 
@@ -64,7 +64,9 @@ def test_strong_coupling_error_holds_the_true_solution() -> None:
 
 def test_strong_coupling_refuses_energies_beyond_the_searched_range() -> None:
     with pytest.raises(ChemError, match="too strong|too weak"):
-        use("strong_force").strength(quantity("1e40 GeV"), start=quantity("0.118"), at=quantity("100 GeV"))
+        use("strong_force").strength(
+            quantity("1e40 GeV"), start=quantity("0.118"), at=quantity("100 GeV")
+        )
 
 
 @pytest.mark.parametrize(("start", "end", "area"), [(0, 1, "1/3"), (1, 4, "21"), (-2, 3, "35/3")])
