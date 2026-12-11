@@ -649,19 +649,20 @@ def test_a_theorem_that_asks_less_when_run_again_is_refused() -> None:
 
 
 def test_a_side_with_no_case_found_says_so() -> None:
+    # The side is true of the cube root of two alone, which no fraction is, so no case is found.
     [message] = messages(
         """
-        x, y = unknown("x"), unknown("y")
+        x = unknown("x")
 
         @theorem
         def it():
-            if 7 * x == 7 * y + 1:
+            if x**3 == 2:
                 return False
             return True
         """
     )
     assert message == (
-        "theorem 'it' is false on the path where '- 1 + 7 x - 7 y == 0'; no case was found on "
+        "theorem 'it' is false on the path where '- 2 + x^3 == 0'; no case was found on "
         "this path, so it may have none, and then the comparison is to be shown, and not asked "
         "in an `if`"
     )
