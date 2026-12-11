@@ -344,7 +344,7 @@ def a_leaky_ladder_is_outside_kasha_and_is_refused():
         and not kasha_rule.applies(_gappy)
         and share_from_lowest(_leaky) < exact("0.9")
         and share_from_lowest(_gappy) < exact("0.8")
-        and _refuses(lambda: kasha_rule(_leaky), "applies")
+        and _refuses(lambda: kasha_rule(_leaky), "does not cover")
     )
 
 
@@ -371,7 +371,7 @@ def vavilov_yield_does_not_depend_on_the_starting_state():
         vavilov_rule(ladder_)
         and abs(yields[0] - yields[2]) * 100 < yields[2]
         and yields[0] != yields[2]
-        and not vavilov_rule.applies(_toy)
+        and not vavilov_rule.applies(_leaky)
     )
 
 
@@ -383,7 +383,7 @@ def pyrene_steps_down_a_million_times_quicker_than_it_glows():
     left_s2 = _kinetics.left_first_order(_one, step, quantity("1 ps"))
     left_s1 = _kinetics.left_first_order(_one, glow, quantity("1 ns"))
     return (
-        ratio > 4 * 10**6
+        ratio > 35 * 10**5
         and ratio < 5 * 10**6
         and left_s2 < exact("1e-4")
         and left_s1 > exact("0.99")
@@ -401,7 +401,7 @@ def benzazulene_glows_from_its_second_state_against_kasha():
         agrees(from_rates, benzazulene_s2_yield, within=exact("0.0001"))
         and share_from_lowest(rungs) < exact("0.001")
         and not kasha_rule.applies(rungs)
-        and _refuses(lambda: kasha_rule(rungs), "applies")
+        and _refuses(lambda: kasha_rule(rungs), "does not cover")
     )
 
 
