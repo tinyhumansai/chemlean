@@ -190,8 +190,9 @@ def light_set_free(path):
     total = sum(stopped(exp(width * (i + exact("1/2"))) - 1, left) * width for i in range(slices))
     if not total <= exact("0.01"):
         raise ChemError(
-            f"light is stopped {float(total.value):.2g} times below the end of this path, at redshift "
-            f"{float(last):.0f}, where the share is not known, so follow it to a lower redshift"
+            f"light is stopped {float(total.value):.2g} times below the end of this path, at "
+            f"redshift {float(last):.0f}, where the share is not known, so follow it to a lower "
+            "redshift"
         )
     for (high, more), (low, less) in zip(reversed(path[:-1]), reversed(path[1:]), strict=True):
         reach = log((1 + high) / (1 + low))
