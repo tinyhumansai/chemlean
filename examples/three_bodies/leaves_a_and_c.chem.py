@@ -365,48 +365,45 @@ def whichever_body_is_far_the_pair_it_left_keeps_back_the_least_margin():
 
 @theorem
 def a_pair_over_its_bound_holds_the_third():
-    """C1 for J3: a pair with s^2 W >= (1 + share) F, F = n (G m1 m2)^2 / 2, does not let the third
-    be D from both unless W D <= B (1 + share) / ... that is, share W D <= (1 + share) B.
+    """C1 for J3: a pair with s^2 W >= (1 + share) F, F = n (G m1 m2)^2 / 2, holds the far body
+    within R <= S = 16 (1 + share) B / (15 share W), and then the margin is B / (4 S) =
+    15 share W / (64 (1 + share)).
 
     `a_pair_that_lets_the_third_go_far_has_little_spin` gives s^2 (W - B / D) <= F if W D > B. With
     the bound on s^2, (1 + share) (W - B / D) <= W, so share W D <= (1 + share) B. By C2a, D =
-    15 R / 16 at a turn, so R <= S = 16 (1 + share) B / (15 share W), and the margin B / (4 S) is
-    15 share W / (64 (1 + share)): the same for every far body, with no B left in it.
+    15 R / 16 at a turn, so R <= S. The margin is the same for every far body, with no B left in it.
     """
     share = unknown("share", above=0)
     big = unknown("B", _pull_unit, above=0)
-    gone = unknown("D", "m", above=0)
     floor = unknown("F", "kg^3 m^6 s^-4", above=0)
     spin2 = unknown("s^2", "kg^2 m^4 s^-2", above=0)
-    least = unknown("W - B / D", _joule, above=0)
     far = unknown("R", "m", above=0)
-    most = unknown("S", "m", above=0)
+    gone = 15 * far / 16
+    least = _lost - big / gone
+    most = 16 * (1 + share) * big / (15 * share * _lost)
     with given(
-        least == _lost - big / gone,
+        least > 0 * _lost,
         spin2 * least <= floor,
         spin2 * _lost >= (1 + share) * floor,
-        gone == 15 * far / 16,
-        most == 16 * (1 + share) * big / (15 * share * _lost),
         example=[
             share == quantity("0.25"),
             _lost == quantity("4 kg m^2 s^-2"),
             big == quantity("15 kg m^3 s^-2"),
-            gone == quantity("15 m"),
             floor == quantity("3 kg^3 m^6 s^-4"),
             spin2 == quantity("1 kg^2 m^4 s^-2"),
-            least == quantity("3 kg m^2 s^-2"),
             far == quantity("16 m"),
-            most == quantity("20 m"),
         ],
     ):
-        step = show((1 + share) * least <= _lost, using=[(1 + share) * floor * least <= _lost * floor])
-        near = show(share * _lost * gone <= (1 + share) * big)
-        scaled = show(share * _lost * far <= share * _lost * most, using=[near])
+        step = show(
+            (1 + share) * least <= _lost, using=[(1 + share) * floor * least <= _lost * floor]
+        )
+        near = show(share * _lost * gone <= (1 + share) * big, using=[step])
+        size = show(far <= most, using=[far * (15 * share * _lost) <= 16 * (1 + share) * big])
         return (
             _rests.a_pair_that_lets_the_third_go_far_has_little_spin()
             and step
             and near
-            and show(far <= most, using=[scaled, share * _lost * most >= 16 * (1 + share) * big / 15])
+            and size
             and show(big / (4 * most) == 15 * share * _lost / (64 * (1 + share)))
         )
 
