@@ -530,7 +530,8 @@ def sersic_law_is_refused_outside_its_range_and_false_for_wrong_shapes():
     """The law is refused for n of 1/2 or 21, and for a radius or half-light radius of zero or less.
 
     For M 87 at 321.366 arcseconds (24.096 mag) it is true, and false for a half-light radius twice
-    too big, an index of 4, or a brightness at Re one magnitude off.
+    too big, an index of 4, or a brightness at Re one magnitude off. Text, None and True are
+    refused with a message, and the range answers False for them.
     """
     n, half, edge = _M87_FIT
     point = measured("24.096(33)", _KORMENDY + ", table 3")

@@ -398,10 +398,10 @@ def the_moon_is_not_matte_in_its_albedos():
     """
     sine, cosine = _calculus.sine, _calculus.cosine
 
-    def phase(a):
+    def brightness(a):
         return (sine(a) + (pi - a) * cosine(a)) / pi
 
-    q = 2 * _calculus.integral(lambda a: phase(a) * sine(a), exact(0), pi)
+    q = 2 * _calculus.integral(lambda a: brightness(a) * sine(a), exact(0), pi)
     return (
         agrees(q, exact("3/2"))
         and lambert_ball(exact("0.08"), exact("0.12"))
