@@ -34,10 +34,7 @@ def _dot(row, shift):
 
 
 def virtual_work(masses, forces, accelerations, shift):
-    """The sum of (force - mass x acceleration) times the shift, for each direction of each body.
-
-    The lists give one number per direction, so a body that moves in a plane takes two places.
-    """
+    """The sum of (force - mass x acceleration) times the shift, with one number per direction."""
     if not len(masses) == len(forces) == len(accelerations) == len(shift):
         raise ChemError("give a mass, a force, an acceleration and a shift for each direction")
     return _dot([f - m * a for m, f, a in zip(masses, forces, accelerations, strict=True)], shift)
@@ -46,9 +43,9 @@ def virtual_work(masses, forces, accelerations, shift):
 def _allowed(masses, forces, accelerations, rows, shift):
     """The shift is not zero, and no constraint changes along it.
 
-    Each constraint is a row: how fast the thing that is held fixed changes with each direction.
-    The shift is allowed if its dot product with every row is zero. It is a shift at one moment,
-    so a wire that moves is held still for it.
+    Each constraint is a row: how fast the thing held fixed changes along each direction. An
+    allowed shift has dot product zero with every row. It is made at one moment, so a wire that
+    moves is held still for it.
     """
     if not len(masses) == len(forces) == len(accelerations) == len(shift):
         raise ChemError("give a mass, a force, an acceleration and a shift for each direction")
@@ -85,7 +82,7 @@ def _solve(rows):
 def atwood_acceleration(first, second, gravity):
     """How fast the first mass goes down on a string over a light pulley, from the principle.
 
-    One shift (the first mass down by d, the second up by d) gives (m1 - m2) g = (m1 + m2) a.
+    The shift of the first mass down by d and the second up by d gives (m1 - m2) g = (m1 + m2) a.
     """
     return (first - second) * gravity / (first + second)
 
@@ -93,9 +90,9 @@ def atwood_acceleration(first, second, gravity):
 def wedge_accelerations(block, wedge, sine, cosine, gravity):
     """A block slides on a wedge, and the wedge on the floor, both without friction.
 
-    The face goes down towards +x at an angle with the given sine and cosine. Gives the
-    acceleration of the wedge along x and of the block along the face, from the principle for the
-    two shifts: wedge and block together, and the block alone. Plain numbers in kg, m and s.
+    The face goes down towards +x. Gives the acceleration of the wedge along x and of the block
+    along the face, from the shifts of wedge and block together, and of the block alone.
+    Plain numbers in kg, m and s.
     """
     return _solve(
         [[wedge + block, block * cosine, 0], [block * cosine, block, block * gravity * sine]]
@@ -160,9 +157,8 @@ def lagranges_equations_give_the_same_wedge():
     """The rule of Euler and Lagrange from least_action, for (wedge x, distance along the face)."""
 
     def lagrangian(x, s, u, v):
-        block_x, block_y = u + v * _COSINE, v * _SINE
-        energy = _WEDGE * u**2 / 2 + _BLOCK * (block_x**2 + block_y**2) / 2
-        return energy + _BLOCK * _G * _SINE * s + 0 * x
+        block = (u + v * _COSINE) ** 2 + (v * _SINE) ** 2
+        return _WEDGE * u**2 / 2 + _BLOCK * block / 2 + _BLOCK * _G * _SINE * s + 0 * x
 
     along, slide = _least_action.accelerations(lagrangian, (0, 0), (exact(1), exact(2)))
     return agrees(along, exact("-7/5")) and agrees(slide, exact(7))
@@ -172,11 +168,8 @@ def lagranges_equations_give_the_same_wedge():
 def a_pendulum_obeys_the_principle_without_its_rod():
     """A 2 kg bob 3 m across and 4 m below its pivot moves at 2 m/s on a rod.
 
-    Its acceleration is 3/5 g along the arc towards the lowest point, and v^2 / L = 4/5 m/s^2
-    towards the pivot.
-
-    Along the arc the work is zero. Along the rod it is not, so that shift is refused. An
-    acceleration that is a fifth too large fails.
+    Its acceleration is 3/5 g along the arc, and v^2 / L = 4/5 m/s^2 towards the pivot. The work
+    along the arc is zero. Along the rod the shift is refused. An acceleration a fifth too large fails.
     """
     mass_, g = 2 * _KG, _g
     arc, out = (exact("-4/5"), exact("-3/5")), (exact("3/5"), exact("-4/5"))
@@ -228,10 +221,9 @@ def a_lever_balances_when_its_virtual_work_is_zero():
     """
     masses, forces = (6 * _KG, 2 * _KG), (-6 * _KG * _g, -2 * _KG * _g)
     rest = (0 * _ACC, 0 * _ACC)
-    short_arm = ([(2, 1)], (1 * _CM, -2 * _CM))
     return (
         d_alembert(masses, forces, rest, [(3, 1)], (1 * _CM, -3 * _CM))
-        and not d_alembert(masses, forces, rest, *short_arm)
+        and not d_alembert(masses, forces, rest, [(2, 1)], (1 * _CM, -2 * _CM))
         and not d_alembert.applies(masses, forces, rest, [(3, 1)], (_CM, _CM))
     )
 
@@ -282,14 +274,12 @@ def a_wire_that_is_moved_does_work_on_the_bead_along_the_real_path():
 @theorem
 def it_refuses_what_it_cannot_read():
     """Lists of different lengths are refused, and a shift of nothing is not a shift."""
+    one = ((_KG,), (0 * _FORCE,), (0 * _ACC,), [])
     try:
         d_alembert((_KG,), (0 * _FORCE, 0 * _FORCE), (0 * _ACC,), [], (_CM,))
     except ChemError as problem:
-        said = "for each direction" in str(problem)
-    else:
-        said = False
-    nothing = d_alembert.applies((_KG,), (0 * _FORCE,), (0 * _ACC,), [], (0 * _CM,))
-    return said and not nothing
+        return "for each direction" in str(problem) and not d_alembert.applies(*one, (0 * _CM,))
+    return False
 
 
 _DIGITS = 250  # The bounds of a ringing string grow fast, and these keep them small.
@@ -299,8 +289,7 @@ def _in_range(first, second, time):
     """Each mass is 50 g to 2 kg, they differ by a tenth of their sum to a factor of ten, and the
     fall lasts 0.2 to 0.5 s.
 
-    With masses that are nearly alike the fall is slow, and the ringing of the string is a larger
-    share of it.
+    Masses that are nearly alike fall slowly, so the ringing of the string is a larger share.
     """
     heavy, light = (first, second) if first > second else (second, first)
     return (
@@ -315,10 +304,10 @@ def _in_range(first, second, time):
 def _let_go_on_a_stiff_string(first, second, time):
     """Let go, follow both masses on a stretchy string over a pulley: how far did the first fall?
 
-    The string pulls by its stretch times a stiffness, chosen so that it stretches by 0.2 mm under
-    the weight of both masses. The masses ring a little, and the string goes slack nowhere. The
-    pulley and the string have no mass and no friction. A step is at most a sixteenth of one ring,
-    and changes the speeds for half a step, then the places, then the speeds again.
+    The string pulls by its stretch times a stiffness, chosen to stretch it by 0.2 mm under the
+    weight of both masses. It rings a little, and goes slack nowhere. Pulley and string have no
+    mass and no friction. A step is at most a sixteenth of one ring: half a step for the speeds,
+    a step for the places, half a step for the speeds.
     """
     with digits(_DIGITS):
         one = pi / pi  # As near to one as the digits kept: exact fractions would grow.
@@ -366,8 +355,7 @@ def atwood_fall(first, second, time):
 def the_formula_holds_inside_its_range_and_is_refused_outside():
     """At two corners of the range the formula and the stiff string differ by under 0.3%.
 
-    Masses of 50 g and 51 g fall so slowly that the ringing of the string is 1.3% of the fall,
-    so they are outside. Equal masses do not fall at all.
+    Masses of 50 g and 51 g fall so slowly that the ringing is 1.3% of the fall: outside.
     """
     corners = [
         (quantity("50 g"), quantity("61.2 g"), quantity("0.2 s")),
@@ -386,10 +374,9 @@ def the_formula_holds_inside_its_range_and_is_refused_outside():
 def a_real_machine_agrees_with_the_ideal_one_and_runs_a_little_slow():
     """Masses of 149.1 g and 169.7 g were let go, and a fit to the heights gave 0.619 m/s^2.
 
-    The ideal answer is 0.634 m/s^2, which is 2.3% more than the fit, as expected when the pulley
-    has to turn. The uncertainty of the two masses alone is larger than that, so this is
-    agreement and no more. Leaving the lighter mass out of the total gives 1.19 m/s^2, and
-    doubling the answer gives 1.27 m/s^2: both fail. It is a lab report that gives no uncertainty.
+    The ideal answer is 0.634 m/s^2, 2.3% more than the fit, as expected when the pulley has to
+    turn. The uncertainty of the masses alone is larger, so this is agreement and no more. Leaving
+    the lighter mass out of the total gives 1.19 m/s^2, and doubling gives 1.27 m/s^2: both fail.
     """
     light, heavy = measured("0.1491(1) kg", _PAPER), measured("0.1697(1) kg", _PAPER)
     seen = measured("0.619(1) m s^-2", _PAPER)
