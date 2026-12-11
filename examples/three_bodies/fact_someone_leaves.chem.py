@@ -272,6 +272,7 @@ def the_energy_of_the_pair_settles():
             [(_t, quantity("1")), (_h, _hr)],
             always=[_t > 0],
             never_falls=[
+                _t >= _t0,
                 _h - _c / _t >= _h0 - _c / _t0,
                 -_h - _c / _t >= -_h0 - _c / _t0,
             ],
