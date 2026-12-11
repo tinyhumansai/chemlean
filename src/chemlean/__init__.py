@@ -48,7 +48,17 @@ from chemlean.language import (
 from chemlean.library import use
 from chemlean.mechanisms import Mechanism, arrow, mechanism, site
 from chemlean.molecules import *
-from chemlean.prover import Unknown, change, given, happens, lasts, repeats, show, unknown
+from chemlean.prover import (
+    Unknown,
+    change,
+    event,
+    given,
+    happens,
+    lasts,
+    repeats,
+    show,
+    unknown,
+)
 from chemlean.questions import Question, Verdict, question
 from chemlean.records import Record, record
 from chemlean.reductions import Reduction, reduction
@@ -97,6 +107,7 @@ __all__ = [
     "digits",
     "double",
     "electron",
+    "event",
     "exact",
     "exp",
     "formula",

@@ -1262,6 +1262,41 @@ def change(formula: object, rates: object) -> Unknown:
     return value.change(_rates(rates))
 
 
+@dataclass(frozen=True, eq=False)
+class Event:
+    """A sudden change in a motion, as `event` makes it. `lasts` takes these in `events`."""
+
+    steps: Mapping[int, Unknown]
+    when: tuple[Claim, ...]
+    example: tuple[Claim, ...]
+
+    def __str__(self) -> str:
+        return ", ".join(f"{_names[x].text} -> {value}" for x, value in self.steps.items())
+
+
+def event(
+    steps: Sequence[object], when: Sequence[object] = (), example: Sequence[object] = ()
+) -> Event:
+    """A sudden change in a motion, such as a bounce, for `lasts` to take in `events`.
+
+    `steps` says what the event makes of the unknowns, all at once, as in `repeats`. An unknown that
+    is not in it stays as it is:
+
+        bounce = event([(speed, -speed)], when=[height == 0])
+
+    `when` holds what is true just before the event happens. It is assumed, and not shown: this does
+    not say that the event happens, only what is so if it does. The evidence of the theorem lists
+    it. With no `when`, the event may happen at any moment.
+
+    `example` names one state in which the event can happen, as it does for `given`, if none is
+    found.
+    """
+    after = _pairs(steps, "steps")
+    if not after:
+        raise ChemError("say what the event does, as in event([(speed, -speed)])")
+    return Event(after, tuple(_as_claims(when, "when")), tuple(_as_claims(example, "example")))
+
+
 def lasts(
     rates: object,
     always: Sequence[object],
@@ -1269,6 +1304,8 @@ def lasts(
     throughout: Sequence[object] = (),
     using: Sequence[object] = (),
     example: Sequence[object] = (),
+    events: Sequence[object] = (),
+    so: Sequence[object] = (),
 ) -> bool:
     """Show that something true at the start stays true for as long as the motion goes on.
 
@@ -1297,6 +1334,29 @@ def lasts(
     What is given and has an unknown that changes is not used, as it may be true only at the start.
     Nor is what such an unknown is `above`. If nature keeps it there, say so in `throughout`.
 
+    `events` holds sudden changes, each made by `event`, such as a bounce. The motion is then a row
+    of flights. In a flight the unknowns change at their rates, without a jump. Between two flights
+    one event happens, and the next flight starts from what it makes of the last state. For each
+    event this shows one more thing:
+
+    3. If every claim is true just before the event, with all of `throughout` and of its `when`,
+       then every claim is true of what the event makes of that state.
+
+    **Why that is enough.** The claims are true at the start of the first flight. By 1 and 2 they
+    are true at every moment of a flight that starts with them true, its last moment too. By 3 the
+    next flight starts with them true. So they hold in every flight, after any number of events.
+
+    This says nothing about whether or when an event happens: it holds for every mix of flights and
+    events. All of `throughout` is assumed at every moment of every flight, the first and the last
+    too. So what keeps a flight inside its bounds, such as a floor, is in `throughout`. If events
+    pile up, as the bounces of a ball that comes to rest do, the claims hold at every moment before
+    they have all happened, and nothing is said of what comes after. An unknown that an event
+    changes needs a rate, which can be 0.
+
+    `so` holds claims that follow from the others at every moment, such as a height that is at most
+    what the energy allows. Each is shown from `always`, `never_falls`, and `throughout`, which are
+    true at every moment. It does not have to be true with room to spare, or to never fall.
+
     The evidence of the theorem says what has to be true at the start, and what is assumed.
     """
     changing = _rates(rates)
@@ -1306,8 +1366,11 @@ def lasts(
     if not strict and not weak:
         raise ChemError("say what lasts, as in always=[x > 0]")
     nature, helpers = _as_claims(throughout, "throughout"), _as_claims(using, "using")
+    follows = _as_claims(so, "so")
     starts = [f"at the start: '{claim}'" for claim in [*strict, *weak]]
     starts += [f"at every moment: '{claim}'" for claim in nature]
+    jumps = _events(events, changing)
+    starts += [f"just before the event '{one}': '{claim}'" for one in jumps for claim in one.when]
     assume(starts, sys._getframe(1).f_code)
     was_moving = _now.moving
     before = _now.given[:]
@@ -1349,9 +1412,114 @@ def lasts(
                 raise ChemError(f"cannot show that '{waiting[0]}' lasts")
             _now.given.extend(settled)
             waiting = [claim for claim in waiting if not any(claim is one for one in settled)]
+        # All that is given now was shown from what is true at each moment of a flight, the last
+        # one too.
+        for claim in follows:
+            if not _is_defined(claim.of):
+                raise ChemError(
+                    f"'{claim}' may divide by zero, so say in `always` or `throughout` why not"
+                )
+            if not _holds_with(claim, helpers):
+                case = _a_case([*_now.given, claim.opposite()])
+                raise ChemError(
+                    f"cannot show that '{claim}' follows at every moment"
+                    + (f": it fails for {_spoken(case)}" if case else "")
+                )
+            _now.given.append(claim)
+        at_each_moment = _now.given[:]
+        for one in jumps:
+            _now.given[:] = at_each_moment
+            _keep_through(one, [*strict, *weak], nature, helpers)
     finally:
         _now.given[:], _now.moving = before, was_moving
     return True
+
+
+def _events(events: Sequence[object], changing: Mapping[int, Unknown]) -> list[Event]:
+    found = []
+    for one in events:
+        if not isinstance(one, Event):
+            raise ChemError(f"`events` takes what `event` makes, not {one!r}")
+        for number, value in one.steps.items():
+            text = _names[number].text
+            if number not in changing:
+                # What is given about it would be used as if it were the same number all along.
+                raise ChemError(f"{text} jumps at an event, so give it a rate, as in ({text}, 0)")
+            if not _is_plain_zero(value) and value.dimension != _names[number].dimension:
+                raise ChemError(f"{text} would change its unit at an event")
+        found.append(one)
+    return found
+
+
+def _keep_through(
+    one: Event, kept: Sequence[Claim], nature: Sequence[Claim], helpers: Sequence[Claim]
+) -> None:
+    """Show that an event keeps every claim. What is given now is true just before it happens."""
+    for _ in one.when:  # One may divide by what another says is not zero.
+        _use_if_defined(one.when)
+    for claim in one.when:
+        if not any(claim is used for used in _now.given):
+            raise ChemError(
+                f"'{claim}' may divide by zero just before the event '{one}', so say in "
+                "`throughout` why not"
+            )
+    for number, value in one.steps.items():
+        if not _is_defined(value):
+            raise ChemError(
+                f"{_names[number].text} may have no value after the event '{one}', as {value} "
+                "divides by what could be zero, or takes a root of what could be below it. Say in "
+                "`always` or `throughout` why not"
+            )
+    example = list(one.example)
+    if not _has_a_case(example):
+        raise ChemError(
+            f"no state was found in which the event '{one}' can happen, with all claims of "
+            "`always`, `never_falls`, and `throughout` true. If there is one, name it with "
+            "event(..., example=[x == 2, ...])"
+        )
+    # The next flight starts where the event ends, and all of `throughout` is assumed there too.
+    # That is not used below. An event that cannot be followed would keep any claim at all.
+    before = len(_now.given)
+    _now.given.extend(_after(claim, one, "`throughout`") for claim in nature)
+    lands = _has_a_case(example)
+    del _now.given[before:]
+    if not lands:
+        raise ChemError(
+            f"no state was found from which the event '{one}' leads to one where all of "
+            "`throughout` is true, so no flight could follow it. If there is one, name it with "
+            "event(..., example=[x == 2, ...])"
+        )
+    for claim in kept:
+        later = _after(claim, one, "`always` or `throughout`")
+        if not _holds_with(later, helpers):
+            case = _a_case([*_now.given, later.opposite()])
+            raise ChemError(
+                f"'{claim}' is not kept by the event '{one}'"
+                + (
+                    f": it fails if the event happens at {_spoken(case)}"
+                    if case
+                    else ", or that cannot be shown"
+                )
+            )
+        _now.given.append(later)
+
+
+def _after(claim: Claim, one: Event, where: str) -> Claim:
+    """The claim about what an event makes of a state, which has to have a value there."""
+    try:
+        later = Claim(_replaced(claim.of, one.steps), claim.kind)
+        defined = _is_defined(later.of)
+    except ChemError as error:
+        raise ChemError(
+            f"'{claim}' may have no value after the event '{one}': {error}. Say in {where} why it "
+            "does"
+        ) from error
+    if not defined:
+        raise ChemError(
+            f"'{claim}' may have no value after the event '{one}', as it divides by what could be "
+            f"zero, or takes a root of what could be below it. Say in {where} why it does"
+        )
+    return later
 
 
 def happens(

@@ -464,8 +464,8 @@ Claims are checked by exact computation, or with guaranteed bounds on the error 
 roots, and waves. Hidden rounding never decides one.
 
 There are limits. A theorem is a fact about the molecules and mixtures that it names. It can be about
-[every mass, distance, or speed at once](https://github.com/tinyhumansai/chemlean/blob/main/docs/specs/every-case.md), and [any number of steps](https://github.com/tinyhumansai/chemlean/blob/main/docs/specs/every-case.md#any-number-of-steps),
-but not about every reaction. It takes the laws of nature as
+[every mass, distance, or speed at once](https://github.com/tinyhumansai/chemlean/blob/main/docs/specs/every-case.md), [any number of steps](https://github.com/tinyhumansai/chemlean/blob/main/docs/specs/every-case.md#any-number-of-steps),
+and [motion with sudden changes](https://github.com/tinyhumansai/chemlean/blob/main/docs/specs/every-case.md#through-sudden-changes), but not about every reaction. It takes the laws of nature as
 given, and tests cases against them without proving them. It also cannot know whether a balanced
 reaction really happens. An
 [early decision](https://github.com/tinyhumansai/chemlean/blob/main/docs/adr/0002-embed-the-language-in-python.md)
