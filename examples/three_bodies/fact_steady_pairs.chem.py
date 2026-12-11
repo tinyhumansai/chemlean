@@ -371,6 +371,11 @@ def if_it_settles_at_0_the_pair_grows_slower_than_the_time():
         )
 
 
+def _a_late_case():
+    """One late state, with L = 1/8 and D = 1."""
+    return [_q == 1 / 2, _last == 1 / 8, _d == 1, _mark == 32, _z == 32]
+
+
 @theorem
 def late_enough_it_is_half_of_where_it_settles():
     """q^3 >= L - 2 D / z, and 2 D / z <= L / 2 for z >= Z = 4 D / L."""
@@ -400,6 +405,7 @@ def if_it_settles_above_0_the_pair_is_far_for_a_smaller_s():
             _motion,
             throughout=_near,
             always=[_q**2 >= _last / 2],
+            example=[*_a_late_case(), _n == 0],
         )
 
 
