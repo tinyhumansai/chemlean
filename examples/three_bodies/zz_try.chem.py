@@ -487,7 +487,7 @@ def _follow(state):
     ahead = (2 * pi).least * _WHOLE // 1
     while ahead:
         far, rooms = _widest_disc(state)
-        step = min(far // 7, ahead)
+        step = min(far // 10, ahead)
         left = _left_out(far, rooms, step)
         rows = _motion_series(state, _ORDER - 1)
         state = [_after(row, step, rest) for row, rest in zip(rows, left, strict=True)]
