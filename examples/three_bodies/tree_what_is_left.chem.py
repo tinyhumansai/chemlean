@@ -71,6 +71,14 @@ If the answer is yes (leavers are dense where they do not stay), no method of an
 show that a bounded start stays, in the sense of note 5, Theorem 5. If the answer is no, a
 start with a whole box that never leaves would be a first answer there. Nothing here decides it.
 
+**What would be enough for a leaf.** `what_staying_rests_on.chem.py` goes on from here. It lists the
+reasons to stay that are known, and shows that no wall of energy and spin holds any start without a
+mirror, at any leaf below. For the leaves where only the far body can leave, what is left is one
+number: at each turn of the far body, the energy of the pair has to be above E by one fixed amount.
+That is enough, and it is needed. For the other leaves no claim about so few numbers is known.
+[`what_staying_needs.csv`](data/what_staying_needs.csv) has the claim for each start, and
+`what_staying_needs.chem.py` has what a start must do to stay at all.
+
 **What one pass can change.** `the_far_energy_moves_at_most_this_fast` gives an explicit rate. The
 rest of the claim, a bound for a whole orbit, needs that the pair stays small and the far body
 stays far while it goes round: a *window*. That is shown only at the start, and the step to a whole
@@ -490,14 +498,27 @@ _MIRROR_OPEN = _leaf(
 )
 
 
-def _open(name, meaning, box, because):
+def _open_leaf(name, meaning, box, because):
     """An open leaf: it says what would settle it, and nothing about what the start does."""
     return _leaf(name, meaning, box, None, None, because)
 
 
-def _scales(prefix, label, box):
-    """The questions about scales and their leaves, for the start where `label` is known."""
+_ONE_NUMBER = (
+    "or that at each turn of the far body the pair's energy is above E by one fixed amount"
+    " (`at_a_turn_the_pair_keeps_back` in `what_staying_rests_on`)"
+)
+
+
+def _scales(prefix, label, box, also=None):
+    """The questions about scales and their leaves, for the start where `label` is known.
+
+    `also` is something else that would settle each of these leaves.
+    """
     p = prefix
+
+    def _open(name, meaning, box, because):
+        return _open_leaf(name, meaning, box, f"{because}; {also}" if also else because)
+
     return {
         p + "F": (
             "Is the far body more than 4 pair sizes off (R > 4 r)?",
@@ -601,11 +622,11 @@ def _nodes():
             "N.F",
         ),
     }
-    for prefix, label, box in (
-        ("Y.", "only the far body can leave", "who can leave, on the box"),
-        ("N.", "any body may leave", "unsettled"),
+    for prefix, label, box, also in (
+        ("Y.", "only the far body can leave", "who can leave, on the box", _ONE_NUMBER),
+        ("N.", "any body may leave", "unsettled", None),
     ):
-        found |= _scales(prefix, label, box)
+        found |= _scales(prefix, label, box, also)
     return found
 
 
