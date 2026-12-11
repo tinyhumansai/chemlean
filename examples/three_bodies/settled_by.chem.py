@@ -169,6 +169,8 @@ def _planned(run, horizon):
     top / 2^down. The time that has passed and the horizon are both whole numbers of 2^-64 (and
     steps are whole numbers over powers of 2), so the difference is exactly that.
     """
+    if horizon is None:  # No limit on the time.
+        return None
     log = run._guess() if run.next is None else run.next
     top, down = _ell._as_step(log)
     left = horizon - run.passed

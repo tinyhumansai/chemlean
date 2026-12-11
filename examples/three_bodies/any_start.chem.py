@@ -62,11 +62,11 @@ def _whole(name):
 use("settled_by")  # Checked, and kept. Their private names are reached from here.
 use("the_tree")
 _settled, _tree = _whole("settled_by"), _whole("the_tree")
+_parting = use("for_ever_parting")
 _ell = _settled._ell
 _G = quantity("1 m^3 kg^-1 s^-2")
 _m, _s = quantity("1 m"), quantity("1 s")
 _PAIRS = _settled._PAIRS
-_KINDS = {"A": "hit", "B": "leaves", "C": "together"}
 _NOT_KNOWN = "what comes after this time is not known"
 
 
@@ -80,9 +80,9 @@ def _read(rows, time, size, strength):
     if len(start.places[0]) > 3:
         raise ChemError("a place has one, two, or three directions")
     for name, value in (("time", time), ("size", size)):
-        if not exact(value) > 0:
+        if value is not None and not exact(value) > 0:
             raise ChemError(f"the {name} must be above 0, not {value}")
-    return start, exact(time) * _s, exact(size) * _m
+    return start, None if time is None else exact(time) * _s, exact(size) * _m
 
 
 # --- What needs no run. ---
@@ -128,37 +128,108 @@ def _for_ever(start):
 
 # --- The answer. ---
 
+_THEN = {
+    "stay": "they stay together for ever, and no two ever hit",
+    "hit": "they have hit",
+    "part": "all three fly apart for ever, and no two ever hit",
+    "clear": "it leaves for good, and the other two never hit and stay within a size",
+    "leaves": "it leaves for good, unless the other two hit later",
+}
 
-def what_happens_to(rows, time, size, strength=_G, budget=None):
+
+def what_happens_to(rows, size, time=None, strength=_G, budget=None, first=False):
     """What becomes of three bodies, for any exact start, as the top of this file says.
 
-    The answer has `kind`, `time` (the time that it speaks of, or `None` for `stay`), and `then`,
-    what is known of after that. `hit` has `pair` and `distance`. `leaves` has `leaver` and `speed`,
-    which it keeps. `together` has `distances`. `stay` has `least`, which no distance is below.
+    The answer has `kind`, `time` (when it was certain, or `None` if it was at the start), `final`
+    (whether it is for ever, with nothing left open), and `then`, what is known of after that.
+    `hit` has `pair` and `distance`. `leaves` has `leaver`, `speed`, which it keeps, and `within`,
+    the most that the other two are ever apart if it is final. `part` has `speeds`, at which the
+    three distances will always grow. `together` has `distances`. `stay` has `least`.
+
+    Without a `time` it goes on until the answer is final. `first` is for who leaves and no more:
+    then it stops as soon as one leaves, and does not ask whether the other two hit later.
     `budget` is a number of steps after which to give up with a `ChemError`, if there is one.
     """
     start, until, near = _read(rows, time, size, strength)
-    parts = dict.fromkeys(("pair", "distance", "leaver", "speed", "distances", "least"))
     least = _least_for_ever(start)
     if least is not None and least > near.value:
-        parts["least"] = least * _m
-        then = "they stay together for ever, and no two ever hit"
-        return thing("fate", kind="stay", time=None, then=then, steps=0, bits=0, **parts)
-    got = _settled.settled_by(start.bodies, strength, until, near, budget)
-    parts.update({k: getattr(got, k) for k in parts if k != "least"})
-    then = {"A": lambda: "they have hit", "B": lambda: got.meaning, "C": lambda: _for_ever(start)}
+        return _fate("stay", None, _THEN["stay"], least=least * _m)
+    for (i, j), apart in zip(_PAIRS, _settled._squares(start.bodies), strict=True):
+        if apart <= (near * 101 / 100) ** 2:
+            reached = _settled._length_of(start.bodies, i, j)
+            return _fate("hit", 0 * _s, _THEN["hit"], pair=(i, j), distance=reached)
+    spent, bits = [0], _settled._FIRST_BITS
+
+    def count():
+        spent[0] += 1
+        if budget is not None and spent[0] > budget:
+            raise ChemError(f"the budget of {budget} steps ran out before there was an answer")
+
+    while True:
+        try:
+            return _search(start, until, near, first, max(bits, _ell._LEAST), count)
+        except _ell._Lost:
+            bits = bits * 3 // 2
+
+
+def _fate(kind, time, then, run=None, final=True, **parts):
+    names = ("pair", "distance", "leaver", "speed", "within", "speeds", "distances", "least")
     return thing(
         "fate",
-        kind=_KINDS[got.answer],
-        time=got.time,
-        then=then[got.answer](),
-        steps=got.steps,
-        bits=got.bits,
-        **parts,
+        kind=kind,
+        time=time,
+        final=final,
+        then=then,
+        steps=0 if run is None else run.steps,
+        bits=0 if run is None else run.bits,
+        **{**dict.fromkeys(names), **parts},
     )
 
 
-def places_at(rows, time, size, within, strength=_G):
+def _search(start, until, near, first, bits, count):
+    """One try with this many bits. It raises `_Lost` if more are needed."""
+    strength = start.strength
+    with digits(_ell._enough(bits)):
+        total = _settled._fates.energy(start.bodies, strength)
+        run = _settled._Watched(start.bodies, strength, bits)
+        horizon = None if until is None else _settled._horizon(run, until)
+        close, gone = (near / run.length).value, None
+        while horizon is None or run.passed < horizon:
+            run, hit = _settled._advance(run, horizon, close, near, count)
+            if hit is not None:
+                return _fate("hit", run.clock(), _THEN["hit"], run, pair=hit[0], distance=hit[1])
+            if run.steps % 4 and run.passed != horizon:
+                continue
+            now = run.now()
+            speeds = _parting.all_part(now, strength)
+            if speeds is not None:
+                return _fate("part", run.clock(), _THEN["part"], run, speeds=speeds)
+            gone = gone or _one_that_leaves(run, now, strength, total)
+            if gone is None:
+                continue
+            if first:
+                break
+            within = _parting.never_this_near(now, strength, gone["leaver"], near, total)
+            if within is not None:
+                return _fate("leaves", run.clock(), _THEN["clear"], run, within=within, **gone)
+        if gone is not None:
+            return _fate("leaves", run.clock(), _THEN["leaves"], run, False, **gone)
+        ends = tuple(_settled._distances(run.now()))
+        return _fate("together", run.clock(), _for_ever(start), run, False, distances=ends)
+
+
+def _one_that_leaves(run, now, strength, total):
+    """The body that leaves for good, and a speed that it keeps, or `None` if none is shown to."""
+    leaver = run.loner()
+    if leaver is None:
+        return None
+    speed = _settled._sooner.leaves_sooner(now, strength, leaver, total)
+    if speed is None:
+        speed = _parting.leaves_a_loose_pair(now, strength, leaver, total)
+    return None if speed is None else {"leaver": leaver, "speed": speed}
+
+
+def places_at(rows, size, time, within, strength=_G):
     """Where the three bodies are at `time`, with each number at most `within` (in m) off.
 
     The answer has `time`, `bodies` with a `place` and a `velocity` as bounds that hold the true
