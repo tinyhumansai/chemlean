@@ -404,6 +404,25 @@ def mean_field_closure(ensemble, q, who, force, mass_, alike):
     )
 
 
+def _crowd_problem_of_steps(first, others, particles, stiffness, mass_, step):
+    """Whether the arguments of the mean-field step make sense: what is wrong, or None."""
+    try:
+        for states in (first, others):
+            for x, v in states:
+                x.to("m"), v.to("m/s")
+        stiffness.to("N/m^3"), mass_.to("kg"), step.to("s")
+        ok = len(first) > 0 and len(others) > 0
+        ok = ok and isinstance(particles, int) and not isinstance(particles, bool)
+        ok = ok and particles >= 2
+        ok = ok and stiffness > 0 * stiffness and mass_ > 0 * mass_ and step > 0 * step
+    except (ChemError, TypeError, ValueError, AttributeError):
+        ok = False
+    return None if ok else (
+        "give two lists of (place in m, speed in m/s) states, a number of particles of two or "
+        "more, a stiffness in N/m^3, a mass in kg and a step in s, all above zero"
+    )
+
+
 def _mean_field_pull(first, others, particles, stiffness, mass_):
     """The pull on particle 0 from `particles - 1` others, from single distributions alone."""
     force = stiffening_spring(stiffness)
@@ -415,14 +434,13 @@ def _short_and_loose(first, others, particles, stiffness, mass_, step):
     """The step is under a sixtieth of the time to cross the spread at the highest speed, and its
     square under a fiftieth of mass / (others * stiffness * spread^2), the square of the time
     in which the pull swings a particle across the spread."""
-    places = [x for x, _ in first + others]
+    if _crowd_problem_of_steps(first, others, particles, stiffness, mass_, step):
+        return False
+    places = [x for x, _ in tuple(first) + tuple(others)]
     spread = max(places) - min(places)
-    fastest = max(abs(v) for _, v in first + others)
+    fastest = max(abs(v) for _, v in tuple(first) + tuple(others))
     return (
-        particles >= 2
-        and step > 0 * step
-        and spread > 0 * spread
-        and stiffness > 0 * stiffness
+        spread > 0 * spread
         and 60 * step * fastest < spread
         and 50 * step**2 * (particles - 1) * stiffness * spread**2 < mass_
     )
@@ -430,6 +448,9 @@ def _short_and_loose(first, others, particles, stiffness, mass_, step):
 
 def _let_the_crowd_move(first, others, particles, stiffness, mass_, step):
     """Follow every member of a crowd that starts independent, in 8 steps, and average one speed."""
+    message = _crowd_problem_of_steps(first, others, particles, stiffness, mass_, step)
+    if message:
+        raise ChemError(message)
     start = independent_crowd(first, others, particles)
     force = stiffening_spring(stiffness)
     later = start
