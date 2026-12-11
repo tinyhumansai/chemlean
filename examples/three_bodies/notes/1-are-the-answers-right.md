@@ -14,7 +14,8 @@ Line numbers are those of commit `69ba73b`.
 - `fate` can run for ever on simple starts. This is not a wrong answer, but it breaks a claim in the
   code (defect 4).
 
-The paper part is a proof by hand, checked by one reader. No proof assistant was used.
+The paper part is a proof by hand, checked by one reader. No proof assistant was used
+for this note. Lean has since checked the claims that [the plan](../the_plan.chem.py) lists as shown.
 
 ## Defects
 

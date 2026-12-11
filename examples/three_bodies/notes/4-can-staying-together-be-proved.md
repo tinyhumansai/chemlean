@@ -15,8 +15,8 @@ Words used here. *Bounded* means that all distances stay below some number for e
 momentum about the common centre, which never changes. `E` is the energy seen from that centre. A *torus*
 is a closed surface, like the skin of a ring, that a motion never leaves. A *degree of freedom* is one
 place and one speed. *Open* means that small changes of the start are allowed. Each claim is marked
-**known** (with a source), **routine** (proved here, or standard work), or **open**. Nothing here is
-checked by a proof assistant. The numbers marked "measured" come from ordinary floating-point runs and
+**known** (with a source), **routine** (proved here, or standard work), or **open**. This note was
+written without a proof assistant. [`proof_together.chem.py`](../proof_together.chem.py) says what Lean has checked since. The numbers marked "measured" come from ordinary floating-point runs and
 prove nothing.
 
 ## Theorem A: too little energy to part
