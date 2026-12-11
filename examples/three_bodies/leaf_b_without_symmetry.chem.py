@@ -733,8 +733,9 @@ def _room(middles, slopes, rests, shift):
     For G(s) within c + A s + [-E, E], s - C G(s) is (1 - C A) s - C c - C (rest). If each row of
     this sum is below 1, it maps the cube into itself, and a point that it leaves in place has
     C G(s) = 0. Below 1 also makes each row of |1 - C A| sum to less than 1, so C A can be turned
-    back, and so can C: then G(s) = 0. At 1 exactly C could be all zeros, which says nothing. C is whole numbers in units of
-    2^-(_SPARE + shift), so the test is done in those units, with no rounding.
+    back, and so can C: then G(s) = 0. At 1 exactly C could be all zeros, which says nothing.
+    C is whole numbers in units of 2^-(_SPARE + shift), so the test is done in those units,
+    with no rounding.
     """
     n = len(slopes)
     back = _rough_inverse(slopes, shift)
