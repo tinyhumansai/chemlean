@@ -385,6 +385,11 @@ def a_wrong_lift_or_a_fast_flow_is_refused():
         kutta_joukowski(wanted, _AIR, _WIND, circulation, _sound)
         and not kutta_joukowski(2 * wanted, _AIR, _WIND, circulation, _sound)
         and not kutta_joukowski.applies(wanted, _AIR, quantity("150 m/s"), circulation, _sound)
+        and d_alembert(quantity("0 N/m"), _AIR, _WIND, quantity("2 m"), _sound)
+        and not d_alembert(quantity("12 N/m"), _AIR, _WIND, quantity("2 m"), _sound)
+        and not d_alembert.applies(
+            quantity("0 N/m"), _AIR, quantity("150 m/s"), quantity("2 m"), _sound
+        )
         and not lift_from_circulation.applies(
             _AIR, _WIND, quantity("1 m^2/s"), _shapes[0], exact("1/10")
         )
