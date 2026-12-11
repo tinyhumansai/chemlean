@@ -216,7 +216,8 @@ def _front_is_clear(s, D, omega, meniscus, bottom, time):
     goes one radius. The boundary and five spreads sqrt(2 D t) beyond it, and the pile at the
     bottom (6 D / (s w^2 bottom) thick), are inside the cell. The distance sunk is at least 40
     times D / (s w^2 meniscus): sooner than that the boundary is not yet a step, and its
-    half-height is not a clear mark (the gap was 0.2% at 70 times).
+    half-height is not a clear mark. The number is empirical. Just above it, at 40.2 to 42
+    times, the gap of the cells is 0.1% to 0.4%, and with 640 slices it is 0.1% to 0.2%.
     """
     if not (s > 0 * s and D > 0 * D and time > 0 * time and bottom > meniscus > 0 * meniscus):
         return False
@@ -244,8 +245,9 @@ def distance_sunk(s, D, omega, meniscus, bottom, time):
     """The boundary of the sinking particles has moved the meniscus times (exp(s w^2 t) - 1).
 
     `D` and `bottom` do not change the answer. They only say when it holds. Approximate: the
-    cells agree with it to 0.2% of the distance at the edges of its range, and to 0.1% inside
-    it. With twice the slices, the gap of the cases tried stays under 0.1%.
+    cells agree with it to 0.4% of the distance at the edges of its range, and to 0.1% to 0.3%
+    inside it. With twice the slices, the gap at the edges is 0.2% or less, so what is left is
+    mostly the cells; with twice the steps the gap moves by 0.1% or less.
     """
     return meniscus * (exp(_drift(s, omega) * time) - 1)
 
@@ -343,7 +345,7 @@ def measured_s_and_d_give_the_mass_of_haemoglobin():
     """The mass from s and D is the mass from the structure.
 
     The mass of 64.6 kg/mol is from the structure (the file 1HHO), and s and D are from the cell.
-    The mass that s and D give is 62.8 kg/mol, 2.8% under it. The bound on `s` is the spread of
+    The mass that s and D give is 62.8 kg/mol, 2.7% under it. The bound on `s` is the spread of
     three published values (4.31, 4.4, 4.5 S), not an error. `D` (Sanders 1981, light scattering)
     and `v` (Svedberg and Pedersen 1940) come from other work than `s`, and their solutions are
     not all printed, so the tetramer in water at 20 C is assumed for all three.
@@ -411,6 +413,27 @@ def a_ball_drags_least_so_the_stokes_radius_of_a_protein_is_above_its_wet_ball()
     haemoglobin = volume_ratio(_haemoglobin_D, _haemoglobin_M, _haemoglobin_v, _haemoglobin_h)
     lysozyme = volume_ratio(_lysozyme_D, _lysozyme_M, _lysozyme_v, _lysozyme_h)
     return all(exact("1/2") < ratio < exact("27/8") for ratio in (haemoglobin, lysozyme))
+
+
+@theorem
+def a_sinking_protein_creeps_so_the_drag_of_stokes_is_the_right_kind():
+    """Haemoglobin at the bottom of a cell at 60,000 revolutions a minute is deep in Stokes' range.
+
+    The speed is s w^2 r, the radius is the Stokes radius from D, and the force is the weight
+    that the liquid does not carry. `viscous_flow` accepts that drag for it, and refuses it for a
+    ball of 1 mm that moves at 1 m/s. It checks the range only: the size of the drag is
+    held by the Svedberg theorems above.
+    """
+    omega = 2 * pi * quantity("1000 s^-1")
+    place = quantity("7 cm")
+    speed = _haemoglobin_s * omega**2 * place
+    force = _haemoglobin_M * (1 - _haemoglobin_v * _rho) / _N_A * omega**2 * place
+    radius = (
+        _k * _warm / _haemoglobin_D / _diffusion.friction(_eta, quantity("1 m")) * quantity("1 m")
+    )
+    return _viscous.stokes_drag.applies(force, _rho, _eta, radius, speed) and not (
+        _viscous.stokes_drag.applies(force, _rho, _eta, quantity("1 mm"), quantity("1 m/s"))
+    )
 
 
 # ---------------------------------------------------------------------------
