@@ -267,7 +267,7 @@ def a_charge_in_the_pull_of_a_slab_keeps_its_energy_and_a_step_keeps_the_phase_a
     acceleration and any step h, maps a small patch of place and speed to one of the same area:
     its Jacobian determinant is 1 (the patch is where f is carried, so this is why its integral,
     the number of charges, stays). A step that only kicks and drifts, with no second half, does
-    this too, but one that forgets the kick in its drift, or has 1 + h g, does not.
+    this too, but one that took the kick twice in its drift does not (refused).
     """
     x, v, w = unknown("x", "m"), unknown("v", "m/s"), unknown("w", "s^-1", above=0)
     h, g = unknown("h", "s", above=0), unknown("g", "s^-2")
@@ -275,7 +275,7 @@ def a_charge_in_the_pull_of_a_slab_keeps_its_energy_and_a_step_keeps_the_phase_a
     # Drift after a kick: x' = x + h (v + h a(x)), v' = v + h a(x), and a(x) has the slope g.
     area = show((1 + h * h * g) * 1 - h * (h * g) == 1)
     try:
-        show((1 + h * g) * 1 - h * (h * g) == 1)
+        show((1 + h * h * g) * 1 - 2 * h * (h * g) == 1)
         refused = False
     except ChemError as error:
         refused = "does not hold in every case" in str(error)
@@ -348,5 +348,5 @@ def sheets_push_apart_like_the_charges_that_electrostatics_has_but_not_less_with
         and relative[1] == exact("1/2") - gaps[1]
         and agrees(push[1] / push[0], 100)
         and relative[1] / relative[0] < exact("1.03")
-        and sheet_pushes([exact("1/4"), exact("1/2"), exact("3/4")]) == [0, 0, 0]
+        and sheet_pushes([exact("1/6"), exact("1/2"), exact("5/6")]) == [0, 0, 0]
     )
