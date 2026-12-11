@@ -30,8 +30,8 @@ Run it from the root of the repository (each start alone, as it can take long):
 
     nice -n 10 uv run python examples/three_bodies/what_could_be_kept_map.py --start 71 --time 300
 
-`--start` is a number of `any_start_map.draw("litmas", n)`, or `mirror` for the start of
-`for_ever_fence_named`. Rows go to `data/what_could_be_kept/<start>.csv`.
+`--start` is a number of `any_start_map.draw("litmas", n)`, or `mirror` for `MIRROR`, a start
+that is proved to stay. Rows go to `data/what_could_be_kept/<start>.csv`.
 """
 
 import argparse
@@ -49,10 +49,12 @@ HERE = Path(__file__).resolve().parent
 DATA = HERE / "data" / "what_could_be_kept"
 PAIRS = ((0, 1), (0, 2), (1, 2))
 FINE = 200  # Bounds are rounded outward to whole numbers of 2^-FINE.
+# A pair that spins, and a third on its axis, 4 away and at rest. `any_start` says `stay` of it,
+# from the start, by the wall of energy and spin of a mirror (reason 1a of `what_staying_rests_on`).
 MIRROR = [
-    (1, (Fraction(1, 2), 0, 0), (0, Fraction(11, 10), 0)),
-    (1, (Fraction(-1, 2), 0, 0), (0, Fraction(-11, 10), 0)),
-    (Fraction(1, 10), (0, 0, 0), (0, 0, Fraction(1, 10))),
+    (1, (Fraction(1, 2), 0, 0), (0, Fraction(3, 4), 0)),
+    (1, (Fraction(-1, 2), 0, 0), (0, Fraction(-3, 4), 0)),
+    (Fraction(1, 2), (0, 0, 4), (0, 0, 0)),
 ]
 
 
