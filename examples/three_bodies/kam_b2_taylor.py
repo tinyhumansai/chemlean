@@ -458,6 +458,75 @@ def _slope(row: list[Model]) -> list[Model]:
     return [times_int(c, n) for n, c in enumerate(row)][1:]
 
 
+def absorb(state: list[Model]) -> list[Model]:
+    """Lay the rests of W, W', y, y' along the etas, as Lohner did, so that they turn with the motion.
+
+    A rest that is only a size has to grow by the sizes of all the rates, which over a turn is a
+    factor of about 10^9 here; one that keeps its direction grows only as the motion stretches it.
+
+    The state is p(xi) + Q(xi) eta + r with |r_k| <= e_k. At first Q is 0: then eta_k = r_k / e_k
+    and Q = diag(e). Later, with M near the inverse of Q(0) (found with floats, used exactly), let
+    eta' = eta + M r, so that |eta'_i| <= 1 + sigma_i with sigma_i = sum_k |M_ik| e_k. The state is
+    p + Q eta' + (I - Q M) r. Then eta' / (1 + sigma_i) is a new eta, and column i of Q grows by
+    1 + sigma_i. The rest is now (I - Q(xi) M) r, bounded term by term over the polydisc. For a real
+    start r and M are real, so eta stays real.
+    """
+    s = state[0].s
+    cols = [s.place[(0, 0, k)] for k in range(1, 5)]
+    q0 = [[m.c[cols[i]] for i in range(4)] for m in state]
+    if not any(any(row) for row in q0):
+        out = []
+        for k, m in enumerate(state):
+            c = list(m.c)
+            c[cols[k]] = max(m.e, 1)
+            out.append(Model(s, tuple(c), 0))
+        return out
+    inverse_float = _float_inverse([[x / ONE for x in row] for row in q0])
+    big_m = [[round(x * ONE) for x in row] for row in inverse_float]
+    e = [m.e for m in state]
+    sigma = [-(-sum(abs(big_m[i][k]) * e[k] for k in range(4)) >> BITS) + 1 for i in range(4)]
+    plain = [(a, b) for a, b, k in s.powers if k == 0 and a + b <= s.eta_degree]
+    out = []
+    for k, m in enumerate(state):
+        rest = 0
+        for j in range(4):
+            size = 0
+            for a, b in plain:
+                total = sum(m.c[s.place[(a, b, i + 1)]] * big_m[i][j] for i in range(4))
+                if a == b == 0 and j == k:
+                    total -= ONE * ONE
+                size += abs(total)
+            rest += size * e[j]
+        c = list(m.c)
+        lost = 0
+        for n, (_, _, i) in enumerate(s.powers):
+            if i and c[n]:
+                c[n] = (c[n] * (ONE + sigma[i - 1])) >> BITS
+                lost += 1
+        out.append(Model(s, tuple(c), (rest >> (2 * BITS)) + 1 + lost))
+    return out
+
+
+def _float_inverse(a: list[list[float]]) -> list[list[float]]:
+    """The inverse of a 4 by 4 matrix by Gauss, in floats: a guess, used only as exact numbers."""
+    n = len(a)
+    scale = [max(abs(x) for x in row) or 1.0 for row in a]
+    m = [[x / sc for x in row] + [1.0 / sc if i == j else 0.0 for j in range(n)]
+         for i, (row, sc) in enumerate(zip(a, scale))]
+    for i in range(n):
+        pivot = max(range(i, n), key=lambda r: abs(m[r][i]))
+        m[i], m[pivot] = m[pivot], m[i]
+        if m[i][i] == 0:
+            raise ValueError("the errors have lost a direction")
+        f = m[i][i]
+        m[i] = [x / f for x in m[i]]
+        for r in range(n):
+            if r != i:
+                g = m[r][i]
+                m[r] = [x - g * y for x, y in zip(m[r], m[i])]
+    return [row[n:] for row in m]
+
+
 @dataclass
 class Step:
     """What one step shows about W and W' for real starts: their middle and spread over the step."""
@@ -498,10 +567,12 @@ def integrate(state: list[Model], until: Fraction, setting: Setting) -> tuple[li
         tails = [_geometric_tail(room, ratio, setting.order) for room in rooms]
         w, dw, _, _ = _ranges(rows, units, tails)
         steps.append(Step(now, h, w, dw, (rows[1][0].c[0], rows[1][0].spread())))
-        state = [
-            Model(x.s, x.c, x.e + tail)
-            for x, tail in zip((_evaluate(row, units) for row in rows), tails)
-        ]
+        state = absorb(
+            [
+                Model(x.s, x.c, x.e + tail)
+                for x, tail in zip((_evaluate(row, units) for row in rows), tails)
+            ]
+        )
         now += h
     return state, steps
 
@@ -574,7 +645,7 @@ def start(
         raise ValueError("no W has this energy here")
     w = Model(s, w.c, rho)
     zero = constant(s, (0, 0))
-    return [w, zero, times(h, w), times(speed, inverse(w))]
+    return absorb([w, zero, times(h, w), times(speed, inverse(w))])
 
 
 def _next_check(steps: list[Step], window: Fraction, until: Fraction) -> None:
@@ -590,7 +661,9 @@ def _next_check(steps: list[Step], window: Fraction, until: Fraction) -> None:
         (wm, ws), (dm, ds) = step.w, step.dw
         no_zero = abs(dm) > ds
         farthest = wm + ws < ONE
-        falls = wm - ws > 7 * ONE // 5 and step.dw_first[0] + step.dw_first[1] <= 0
+        # W' = 0 at the start by the choice of the section, whatever its model says.
+        at_most_0 = step.start == 0 or step.dw_first[0] + step.dw_first[1] <= 0
+        falls = wm - ws > 7 * ONE // 5 and at_most_0
         if not (no_zero or farthest or falls):
             raise ValueError(f"a nearest moment may come sooner, near {float(step.start):.3f}")
 
@@ -668,9 +741,10 @@ def _cauchy(m: Model, radius: Fraction, inner: Fraction) -> tuple[int, int]:
     The polynomial by its terms; the rest by Cauchy: a function of size e on the unit polydisc has
     derivatives at most e / (1 - inner) and 2 e / (1 - inner)^2 within inner.
     """
+    m = m.folded()
     d1 = [Fraction(0), Fraction(0)]
     d2 = [Fraction(0), Fraction(0), Fraction(0)]
-    for c, (i, j) in zip(m.c, m.s.powers):
+    for c, (i, j, _) in zip(m.c, m.s.powers):
         a = abs(Fraction(c, ONE))
         lift = inner ** (i + j)
         if i:
