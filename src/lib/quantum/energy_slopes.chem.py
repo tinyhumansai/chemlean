@@ -140,8 +140,12 @@ def _slope_of_levels(h, dh, x, index):
 
 
 def _apart(h, dh, x, index):
-    """The level is more than a half away from every other level of the matrix, in its units."""
-    return level_gap(h(x), index) > exact("1/2")
+    """The level is more than 1 from every other level, and no row of dH adds up to over 2 in size.
+
+    The levels and dH are in the same units, and a thousandth of a step is then small for them.
+    """
+    sizes = (sum(abs(v) for v in row) for row in dh(x).rows)
+    return level_gap(h(x), index) > 1 and max(sizes) <= 2
 
 
 def _two_h(x):
