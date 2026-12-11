@@ -15,7 +15,7 @@ from chemlean import *
 _calculus = use("calculus")
 _optics = use("optics")
 _c = use("constants").speed_of_light
-_m, _one = quantity("1 m"), exact(1)
+_m = quantity("1 m")
 
 # Refractive index of water at 20 C, in 1 / 10000 steps, measured at the sodium D line and at the
 # hydrogen C and F lines. From the table "Refractive indices of water at 20 C" of physics.ru,
@@ -79,10 +79,9 @@ def equal_times(wavelength, size, times):
 def fastest_path(time_of_path, places, reach, sweeps=20):
     """Search for the places that give the least time, by trying places one at a time.
 
-    Each free place is moved over 21 points around where it is, then 21 closer, again, so that
-    each trial narrows it ten times. A window of `reach` shrinks with each sweep, as the answer
-    settles. It finds a local least, near where it starts, with nothing from the laws of light in
-    it. Gives the places and the size of the last step.
+    Each free place is tried at 21 points in a window, then at 21 in a window a tenth as wide
+    around the best, and the window shrinks from sweep to sweep. It finds a local least, near where
+    it starts, with nothing from the laws of light in it. Gives the places and the last step.
     """
     places, step = list(places), reach
     for s in range(sweeps):
@@ -142,9 +141,8 @@ def wave_sum(wavelength, up, down, over, first, last, step):
 def _add_every_path(wavelength, up, down, over):
     """Add the waves of all paths off a mirror that reaches 30 wavelengths past both ends.
 
-    There are 12 points to a wavelength, so each step of the phase is at most 1.05, below pi, and
-    twice as many change the answer by under 1%. The
-    mirror is flat, and the answer is how strong the sum is, as a length.
+    There are 12 points to a wavelength, so a step of the phase is at most 1.05, below pi, and
+    twice as many points change the answer by under 1%.
     """
     reach = 30 * wavelength
     return wave_sum(wavelength, up, down, over, -reach, over + reach, wavelength / 12)
@@ -169,7 +167,7 @@ def _waves_are_small(wavelength, up, down, over):
 def one_path_is_enough(wavelength, up, down, over):
     """The sum over all paths off a mirror is that of the path whose length is stationary.
 
-    Waves near it agree in phase, and the sum is the size sqrt(wavelength / L'') (stationary
+    Waves near it agree in phase, and the sum has the size sqrt(wavelength / L'') (stationary
     phase), where L'' is how fast the slope of the length changes at that path, found by the law
     of reflection. The rest cancels, except at the ends of a mirror, which add up to 4.5% in the
     cases tried.
@@ -228,10 +226,10 @@ def the_fastest_way_off_a_mirror_is_the_one_with_equal_angles():
     """A search finds the point at 3 m, where both ways make 45 degrees with the mirror's normal."""
     found, step = fastest_path(_off_a_mirror, [4 * _m], 4 * _m)
     here = 3 * _m
-    angle = _calculus.arctangent(exact(1))
+    arrives = _calculus.arctangent((8 * _m - here) / (5 * _m))
     return (
         abs(found[0] - here) < 2 * step
-        and _optics.reflection(angle, _calculus.arctangent(here / (3 * _m)))
+        and _optics.reflection(_calculus.arctangent(here / (3 * _m)), arrives)
         and fermat(_tiny, _big, _off_a_mirror, [here])
         and not fermat(_tiny, _big, _off_a_mirror, [4 * _m])
         and kind(_off_a_mirror, here) == "least"
@@ -243,7 +241,8 @@ def the_fastest_way_into_glass_is_snells_law():
     """A search finds the point at 3 m. The sines are 3/5 and 5/13, whose ratio is 39/25."""
     found, step = fastest_path(into_glass(exact("39/25")), [5 * _m], 4 * _m)
     here = 3 * _m
-    a, b = _calculus.arctangent(exact("3/4")), _calculus.arctangent(exact("5/12"))
+    a = _calculus.arctangent(here / (4 * _m))
+    b = _calculus.arctangent((8 * _m - here) / (12 * _m))
     return (
         abs(found[0] - here) < 2 * step
         and _optics.snell(_air, a, exact("39/25"), b)
@@ -324,11 +323,11 @@ def a_lens_gives_every_ray_the_same_time_to_its_focus():
 
 @theorem
 def a_mirage_ray_followed_layer_by_layer_is_found_by_the_search():
-    """Air at 3 heights is warmer and fainter below. Light at 0.4 degrees turns back at 0.5 m.
+    """Air is warmer and fainter lower down. Light 0.45 degrees under level turns back at 0.5 m.
 
     The layers are assumed, with indices 1.000293, 1.000270, and 1.000250. This is not a
     measurement. The ray is followed with Snell's law, layer by layer. A search for the fastest
-    path with 3 free points and the ends alone ends where the ray does.
+    path, given only the ends and 3 free points, ends where the ray does, to 1 cm of 500 m.
     """
     n = [exact("1.000293"), exact("1.000270"), exact("1.000250")]
     sine = exact("1.000262") / n[0]
@@ -375,24 +374,18 @@ def waves_add_up_near_the_stationary_path_and_cancel_far_from_it():
 
 
 @theorem
-def a_sum_of_every_path_is_sqrt_wavelength_over_curvature_in_another_case():
-    """Light from 25 cm up to 35 cm up, 50 cm along, in 1 cm waves, is within 5% of the raw sum.
+def the_sum_of_every_path_holds_in_its_range_and_the_rule_is_silent_outside_its_own():
+    """Light 25 cm up to 35 cm up, 50 cm along, in 1 cm waves: within 5% of the raw sum.
 
-    It is refused for light 1 cm above a mirror, and off by 9% there, which is outside 5%.
+    Light 1 cm above a mirror 2 cm long is off by 9% and refused. The two laws are silent for
+    waves of 1 m in 1 mm, and speak for 1 mm in 1 m.
     """
     cm = quantity("1 cm")
     return (
         abs(one_path_is_enough.gap(cm, 25 * cm, 35 * cm, 50 * cm)) < exact("0.05")
         and not one_path_is_enough.applies(cm, cm, cm, 2 * cm)
         and abs(one_path_is_enough.gap(cm, cm, cm, 2 * cm)) > exact("0.05")
-    )
-
-
-@theorem
-def light_that_is_not_small_against_its_surroundings_has_no_path():
-    """The rule is for waves under a hundredth of the size. For 1 m waves in 1 mm, it is silent."""
-    return (
-        not fermat.applies(_big, _tiny, _off_a_mirror, [_big])
+        and not fermat.applies(_big, _tiny, _off_a_mirror, [_big])
         and not equal_times.applies(_big, _tiny, [_tiny, _tiny])
         and fermat.applies(_tiny, _big, _off_a_mirror, [_big])
     )
