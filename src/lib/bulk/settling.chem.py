@@ -352,8 +352,9 @@ def a_ball_drags_least_so_the_stokes_radius_of_a_protein_is_above_its_wet_ball()
     """The Stokes radius from D is between 0.79 and 1.5 times that of a ball that holds the water.
 
     A ball has the least drag for its volume, so the radius from D should be at least that of the
-    ball. The bounds of the measurements are too wide to show it, so the lower limit only says
-    that D is not far above a ball's. The ball is the volume of the protein plus its water (`v` +
+    ball. The ratios are 1.06 for haemoglobin and 1.09 for lysozyme, but the bounds of the
+    measurements are too wide to show that they are above 1, so the lower limit only says that D
+    is not far above a ball's. The ball is the volume of the protein plus its water (`v` +
     `h` over the density of water). The radius comes from Einstein's D = kT / f and the drag of
     Stokes in `diffusion`. The upper limit is where a protein would be far from round; these two
     meet it, and it is not a law. `h` is a measurement, from other work than D and v, and its
