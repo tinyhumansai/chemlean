@@ -165,7 +165,7 @@ def test_others_can_build_on_it() -> None:
     ("claim", "message"),
     [
         ("reaches(SPRING, [x == 1, v == 0], x > 2, within=3)", "the goal was not met"),
-        ("reaches(SPRING, [x == 1, v == 0], [x == 0, v > 0], within=3)", "not all of the rest"),
+        ("reaches(SPRING, [x == 1, v == 0], [x == 0, v > 0], within=3)", "the rest was not shown"),
         ("reaches(SPRING, [x == 1, v == 0], x == 2, within=3)", "did not surely come true"),
         # x = 1 / (1 - t) has no value from t = 1 on.
         ("reaches([(x, x**2), (t, 1)], [x == 1, t == 0], t == 2, within=3)", "lost track"),

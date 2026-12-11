@@ -353,10 +353,8 @@ def _follow(
                 if all(_is_shown(kind, _value(of, there, guess.most)) for kind, of in others):
                     path.steps.append(step)
                     return replace(path, when=when), _bounds(guess, formulas, there)
-                missed = (
-                    f" The equality came true before {_about(time + step.time)}, but not all of the "
-                    "rest was shown there"
-                )
+                before = _about(time + step.time)
+                missed = f" The equality came true before {before}, but the rest was not shown."
         long = step.time if sooner else step.time * 5 / 4
         step = replace(sooner, turned=back) if sooner else step
         path.steps.append(step)
@@ -368,7 +366,7 @@ def _follow(
     if time < motion.within:
         raise _lost(time, missed)
     raise ChemError(
-        f"the goal was not met by all of the motions at one moment within the time.{missed}. "
+        f"the goal was not met by all of the motions at one moment within the time.{missed} "
         "Look at `arrival(...)` for what can be shown, begin in a smaller box, or raise `within`"
         if missed or crossed is None
         else "the equality in the goal did not surely come true within the time; raise `within`, "
