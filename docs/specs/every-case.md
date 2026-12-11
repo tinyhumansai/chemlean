@@ -161,7 +161,7 @@ what was true only before it is forgotten. So the order matters, and the two swa
 - `start` and `throughout` are **assumed, and not shown**. `--evidence` lists them. Nothing else that the theorems
   assume is left over. A `sorry` in one of them is passed on.
 - It also lists each goal that the motion has to go on for, as it may end before.
-- A theorem that used `show` counts for every moment if what it was given is true at every moment, and otherwise
+- A theorem that used `show`, or a comparison by itself, counts for every moment if what it was given is true at every moment, and otherwise
   for the one that has been reached.
 - What a theorem showed is kept whole, whatever else the theorem says. If it showed several things, those that do
   not fit are left out, and at least one has to fit.
