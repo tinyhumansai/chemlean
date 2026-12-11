@@ -38,6 +38,7 @@ where it asks for one (`any_start.chem.py` passes the energy of `three_body_fate
 checked here as `energy_is_the_energy_seen_from_the_centre`).
 """
 
+import inspect
 import linecache
 import sys
 from fractions import Fraction
@@ -238,8 +239,8 @@ def _by_path(name, doc, build, call, means, shown, extras=None, left=(), refused
     that the answers can all be yes together), and `.base` (what is true of every start). `call`
     runs the test. `means` says what each unknown of the theorems `shown` is, from the case and the
     answer. `extras` are claims of our own about the answer. `left` is the text of each hypothesis
-    that is not about the code, which is not asked. With `refused`, the claims have to fail, and the
-    text of the refusal has to contain that.
+    that is not about the code, which is not asked. With `refused`, a claim has to fail, and the
+    text of the refusal has to contain one of those words.
     """
 
     def claim():
@@ -304,7 +305,7 @@ def _by_path(name, doc, build, call, means, shown, extras=None, left=(), refused
             try:
                 under(asked, 0, compare)
             except ChemError as error:
-                return refused in str(error)
+                return any(word in str(error) for word in refused)
             return False
 
     claim.__name__, claim.__doc__ = name, doc
@@ -399,3 +400,71 @@ all_part_asks_what_the_proof_needs = _by_path(
     _means_all_part,
     [_grows],
 )
+
+
+# --- The control: a copy of the test with its loss halved is refused. ---
+
+
+def _with_half_the_loss():
+    """`all_part` with `lost` halved, so that it says yes to what the theorem does not allow."""
+    text = inspect.getsource(_parting.all_part)
+    wrong = text.replace("lost = strength * (", "lost = strength / 2 * (")
+    if wrong == text:
+        raise ChemError("the line `lost = strength * (` of `all_part` is not there to change")
+    space = dict(_parting.all_part.__globals__)
+    exec(wrong, space)
+    return space["all_part"]
+
+
+_halved = _with_half_the_loss()
+
+a_test_with_half_the_loss_is_refused = _by_path(
+    "a_test_with_half_the_loss_is_refused",
+    """The same check, for a copy of `all_part` that counts only half of the pull: it is refused.
+
+    It says yes to starts where the speeds do not outrun the pull, so what the theorem needs does
+    not follow from its questions. This is the control: without it, a check that cannot fail
+    would look the same as one that passes.
+    """,
+    _flying,
+    lambda case: _halved(case.bodies, case.strength),
+    _means_all_part,
+    [_grows],
+    refused=("does not hold in every case", "cannot show"),
+)
+
+# --- 2. energy. ---
+
+
+def _the_energy():
+    case = _case(_Trace())
+    case.bodies = _bodies(case, _FLYING)
+    case.strength = _atom(case, "G", _UNIT, 1, above=0)
+    return case
+
+
+@theorem
+def energy_is_the_energy_seen_from_the_centre():
+    """`three_body_fates.energy` is the energy of motion about the centre, less the pulls.
+
+    It is the sum of m (v - V)^2 / 2 over the bodies, V being the mean speed, less the sum of
+    G m m' / r over the pairs, for any masses, places, and speeds. So the `total` that the tests
+    are given is the E of the theorems.
+    """
+    case = _the_energy()
+    bodies, strength = case.bodies, case.strength
+    every = sum((b.mass for b in bodies), 0 * bodies[0].mass)
+    centre = [
+        sum((b.mass * b.velocity[w] for b in bodies), 0 * bodies[0].velocity[0]) / every
+        for w in range(3)
+    ]
+    moving = sum(
+        b.mass * sum((v - c) ** 2 for v, c in zip(b.velocity, centre, strict=True)) / 2
+        for b in bodies
+    )
+    pulls = 0 * strength
+    for i, j in _PAIRS:
+        apart = [a - b for a, b in zip(bodies[i].place, bodies[j].place, strict=True)]
+        pulls = pulls + strength * bodies[i].mass * bodies[j].mass / sqrt(_dot(apart, apart))
+    with given(*case.base, example=case.atoms):
+        return show(_fates.energy(bodies, strength).u == (moving - pulls).u)
