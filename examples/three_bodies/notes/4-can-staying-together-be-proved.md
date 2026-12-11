@@ -214,7 +214,10 @@ So step one of Kapela and Simó, finding the periodic orbit, is free. Small moti
 [Hu and others][hu26]). KAM stability is **known** there for small `e` (Shibayama 2009, [as cited][hu26];
 we could not open his text). The threshold is `b^2 + e^2 = 1`.
 
-**Theorem B1 (target, not proved).** *For `G = m = 1`, `m3 = 1/10` and `E c^2 = -0.2`, which is above the
+**Theorem B1. Done on 2026-12-11** in [`for_ever_fence`](../for_ever_fence.chem.py), for `M = m/10` with
+`e` of 3/4, 4/5, and 9/10, and for `M = m/1000` with `e` of 1/2. It rests on Moser's theorem, which is a
+`sorry` there. The twist did not vanish at any of 4,691 other pairs of mass and `e` (measured, not proved).
+For one case the target was: *For `G = m = 1`, `m3 = 1/10` and `E c^2 = -0.2`, which is above the
 threshold of `-0.25`, every neighbourhood of Euler's motion holds tori that fence it in. So there is an
 open set of starts in the family that stay together for ever, with energy enough to part.* The certificate
 is four numbers with error bounds: the trace of the return map, that the rotation is not a multiple of 1/3
@@ -301,7 +304,7 @@ that is what this folder asks.
 
 1. Done: Theorem A is in the program as a new answer, *stays together*, with `D` and the least distance. Check the
    symmetry with exact equality, and the inequality with bounds. Add the Euler and Lagrange test.
-2. Prove B1: the return map to third order along a known ellipse. Then try B2; part 4 should decide it.
+2. Done: B1, the return map to third order along a known ellipse. Next is B2; part 4 should decide it.
 
 ## What is impossible, and what is only unknown
 

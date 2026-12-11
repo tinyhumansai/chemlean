@@ -20,7 +20,11 @@ needed. None of them is a question of luck, so bounds on them are a proof.
 
 **What it does not say.** How near is near enough: Moser's theorem names no distance. And only
 mirrored starts are fenced. Off the mirror, the same motions are known to be unsteady when the
-ellipse is a circle (note 4). With the third in the middle, at rest, nothing new is claimed.
+ellipse is a circle (note 4).
+
+**What was known.** M. Shibayama showed the same for ellipses that are nearly circles (RIMS
+Kokyuroku, Kyoto, 2009; only a summary was read). There the energy is too low for the third to
+leave anyway. We found no source for the long ellipses below, and nobody in the field was asked.
 """
 
 from dataclasses import dataclass as _dataclass
