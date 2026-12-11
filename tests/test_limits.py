@@ -44,7 +44,8 @@ def test_a_formula_settles_and_may_have_a_root_or_a_division() -> None:
         root, over = sqrt(q), 1 / q
     rates = [(q, p)]
     assert settles(over, rates, at=n, within=e, never_below=0, throughout=[q > 0])
-    assert settles(-root, [(q, -p)], at=n, within=e, never_above=0, throughout=[q > 0])
+    there = unknown("n2")
+    assert settles(-root, [(q, -p)], at=there, within=e, never_above=0, throughout=[q > 0])
 
 
 def test_what_may_rise_is_refused_with_a_case() -> None:

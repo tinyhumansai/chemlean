@@ -24,7 +24,7 @@ from math import isqrt
 from types import CodeType
 
 from chemlean.errors import ChemError
-from chemlean.evidence import Evidence, assume, keep_shown, use_theorem
+from chemlean.evidence import Evidence, Limit, assume, keep_shown, settle, use_theorem
 from chemlean.polynomials import (
     ONE,
     Monomial,
@@ -2162,7 +2162,8 @@ def settles(
     **`at` is one number, and not any number.** So it has to be a new unknown, with no bound of its
     own, and nothing may be given or assumed about it here. Nor about the margin, or it would not
     be any margin. `joined` keeps what `at` stands for: there it cannot be used for anything else,
-    and only another unknown can be put in for it.
+    and only another unknown can be put in for it. Nor can one theorem use it for two things that
+    settle, as in `a() and b()`, as that would read as if both came to the same number.
 
     `throughout` holds what is true at every moment. It is assumed, and not shown, as in `happens`,
     and often `lasts` shows it. Unknowns without a rate are taken as fixed as they are there, and
@@ -2209,6 +2210,7 @@ def settles(
     assumed += _said_of_fixed(still)
     assumed += _said_of_limits({limit.number: value})
     assume(assumed, sys._getframe(1).f_code)
+    settle(_as_limits({limit.number: value}))
     _now.given[:] = fixed
     _now.moving = was_moving | changing.keys()
     try:
@@ -2269,6 +2271,18 @@ def _new_number(one: object, word: str) -> _Name:
 def _not_at_each_moment(what: str, claim: Claim) -> ChemError:
     case = _a_case([*_now.given, claim.opposite()])
     return ChemError(f"cannot show {what}" + (f"; it fails for {_spoken(case)}" if case else ""))
+
+
+def _as_limits(limits: Mapping[int, Unknown]) -> dict[int, Limit]:
+    """What the evidence keeps of each limit, so that no claim gives one name to two."""
+    return {
+        x: Limit(
+            _names[x].text,
+            str(of),
+            (_key(_written_out(of.top)), frozenset((k.terms, n) for k, n in of.below.items())),
+        )
+        for x, of in limits.items()
+    }
 
 
 def _said_of_limits(limits: Mapping[int, Unknown]) -> list[str]:

@@ -94,7 +94,8 @@ take those before it for true at that moment, but not those after it, so that no
 settles there. Only `settles` and `joined` may have it. In `joined`, each has to come from a statement before it, for
 the same formula. Such an unknown has no bound, and is not in the rates. Until the link that shows that it is there, no
 proof may use what is taken for true of it. So `w is where v settles`, as the checker prints it, is part of what is said:
-the theorem is not about any other `w`.
+the theorem is not about any other `w`. If a theorem shows several things, each is printed by itself, and `w` in one may
+be another number than `w` in the next. The prover refuses such a theorem.
 
 The reason why each is enough is in [proofs for every case](every-case.md).
 

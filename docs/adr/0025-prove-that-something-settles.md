@@ -31,6 +31,11 @@ is a number", as it only knows numbers that it is given.
   - It may not be in the rates, as a motion that depends on `w` need not settle at `w`.
   - What is assumed of `w` counts only after it was shown that there is a `w`. Otherwise `v >= w` at every moment
     could be the floor that makes `v` settle at `w`, and `v = -t` would have a limit.
+  - Then some state has to fit what was assumed of `w` and what was shown. From `w < 0`, with a floor of 0,
+    anything would follow.
+- One theorem cannot give one name to two limits, also not by `a() and b()`. Each half is true, but together they
+  read as if both settled at the same number. For any other unknown, that reading is right. A review found this, and
+  the case above.
 - **The order of "for each" and "there is".** The motion comes first, then `w`, then `e`, and then the moment. So
   `e` may not be in the formula, the floor, the rates, or what is assumed, and the moment is never given back.
 - The claims about `w` keep equality where they have to. `v = 1 / (1 + t)` is always above 0 and settles at 0. So

@@ -255,9 +255,13 @@ only rises, give `never_above`, and all of it is the other way round.
 that the puck passes every mark. [`sliding_puck.chem.py`](../../examples/sliding_puck.chem.py) has that proof.
 
 - **`w` is one number, and not any number.** So it is an unknown of its own, without a bound, and neither it nor
-  the margin may be in the formula, the rates, or what is assumed. In `joined` it cannot stand for where something
-  else settles: `theorem.where([(w, w2)])` gives it another name, and only an unknown can be put in for it.
-- In `joined`, something can be assumed of `w`. That counts only after the theorem that shows that there is a `w`.
+  the margin may be in the formula, the rates, or what is assumed. In one theorem it cannot stand for where
+  something else settles too: `theorem.where([(w, w2)])` gives it another name, and only an unknown can be put in.
+- In `joined`, something can be assumed of `w`, in `given` or `throughout`. That counts only after a theorem that
+  shows that there is a `w` and needs nothing of it, so put that one first.
+- What is assumed of `w` has to fit what was shown of it, such as that it is at least the floor, and one state where
+  all of that is true is looked for. **That does not find every contradiction.** With `z` where `v - w` settles,
+  `z > 0` can never be, and no single state shows it. From such an assumption anything follows.
 - The moment depends on the margin, and **nothing says when it is**, or which number `w` is.
 - It need not get to `w`. And `w` can be the floor, even if the formula is always above that: `1 / (1 + t)` is above 0
   and settles at 0. So `w > 0` does not follow from `v > 0`.
