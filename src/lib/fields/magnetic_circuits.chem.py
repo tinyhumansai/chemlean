@@ -383,7 +383,7 @@ def gapped_ring_flux(mmf, depth, cell, side, leg, gap, mu_r):
     ring the flux beside the gap can fall below the plain formula (to 3% at a permeability of
     300) by leakage across the window, which the floor leaves out for a coil's own flux.
     """
-    _need("mmf", mmf, "1 A"), mmf, "1 A")
+    _need("mmf", mmf, "1 A")
     _need("depth", depth, "1 m")
     _need("cell", cell, "1 m")
     for name, count in (("side", side), ("leg", leg), ("gap", gap), ("mu_r", mu_r)):
