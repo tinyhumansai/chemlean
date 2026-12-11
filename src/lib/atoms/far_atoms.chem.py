@@ -160,6 +160,8 @@ def pull(distance, terms=4):
     Its error covers how far apart the two bounds on the constant are, so fewer terms give a wider
     one. It does not cover the terms that are left out, which fall faster with distance.
     """
+    if not distance > 0 * _hydrogen.bohr_radius:
+        raise ChemError(f"the distance must be above zero: it is {distance}")
     low, high = london_constant(terms)
     anywhere = Quantity.bounded(exact(0), (0,) * 7, exact(1))  # From -1 to 1.
     constant = (low + high) / 2 + (high - low) / 2 * anywhere
@@ -190,8 +192,22 @@ def sways(terms):
     return swings
 
 
+def _checked(*atoms):
+    """Refuse an atom that does not sway, or a sway that costs no energy."""
+    for atom in atoms:
+        if not atom:
+            raise ChemError("each atom needs at least one sway: a pair of an energy and a strength")
+        for energy, strength in atom:
+            if not (energy > 0 and strength >= 0):
+                raise ChemError(
+                    "each sway needs an energy above zero, and a strength that is not below: "
+                    f"they are {energy} and {strength}"
+                )
+
+
 def constant_of_sways(first, second):
     """London's constant for two atoms, each a list of energies and strengths of its sways."""
+    _checked(first, second)
     return exact("3/2") * sum(f * g / (v * w * (v + w)) for v, f in first for w, g in second)
 
 
@@ -201,6 +217,7 @@ def constant_of_three(first, second, third):
     It follows from how far each atom leans in a field that changes with any speed (Casimir and
     Polder). Not a bound.
     """
+    _checked(first, second, third)
     return exact("3/2") * sum(
         f * g * h * (u + v + w) / (u * v * w * (u + v) * (v + w) * (w + u))
         for u, f in first

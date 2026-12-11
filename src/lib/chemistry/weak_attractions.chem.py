@@ -327,6 +327,8 @@ def _swaying_three(atoms):
     their speeds, and take the drop of the zero-point energy that no two atoms by themselves have.
     """
 
+    _corners(atoms)  # Refuses what are not three atoms.
+
     def zero_point(some):
         rows = []
         for a, (volume, speed, place) in enumerate(some):
@@ -354,10 +356,20 @@ def _swaying_three(atoms):
 
 def _corners(atoms):
     """The squares of the three sides, the cosine of the angle at each atom times the two sides
-    there, and 1 + 3 cos a cos b cos c for the three angles."""
+    there, and 1 + 3 cos a cos b cos c for the three angles.
+
+    This is where atoms that make no sense are refused, for the formula and the raw physics.
+    """
+    if len(atoms) != 3:
+        raise ChemError(f"give three atoms, not {len(atoms)}")
+    _three_above_zero(*((volume, speed) for volume, speed, _ in atoms))
+    if any(len(place) != 3 for _, _, place in atoms):
+        raise ChemError("the place of each atom must have 3 components, x, y and z")
     places = [place for _, _, place in atoms]
     sides = [_apart(places[j], places[i]) for i, j in ((0, 1), (1, 2), (2, 0))]
     squares = [_dot(side, side) for side in sides]
+    if not all(square > 0 * square for square in squares):
+        raise ChemError("two of the atoms are in the same place; give each a place of its own")
     # At each corner, the angle between two sides that both start there.
     bends = [-_dot(sides[k], sides[k - 1]) for k in range(3)]
     turned = 3 * bends[0] * bends[1] * bends[2] / (squares[0] * squares[1] * squares[2])
@@ -375,8 +387,11 @@ def _three_loose(atoms):
     the term a little smaller than here, and never larger. In 40,000 triangles of unlike atoms,
     tried apart from this library, the formula was at most 4.1% off.
     """
-    squares, bends, turned = _corners(atoms)
-    if turned == 0 or not all(square > 0 * square for square in squares):
+    try:
+        squares, bends, turned = _corners(atoms)
+    except ChemError:
+        return False  # What are not three atoms is outside, and the formula says why.
+    if turned == 0:
         return False
     total = exact(0)
     for k, (volume, _, _) in enumerate(atoms):
@@ -386,13 +401,20 @@ def _three_loose(atoms):
     return exact("3/2") * total <= abs(turned) / 25
 
 
+def _three_above_zero(one, two, three):
+    """Refuse a volume or a speed that is zero or less, and say whose."""
+    (a, u), (b, v), (c, w) = one, two, three
+    _above_zero(first_volume=a, second_volume=b, third_volume=c)
+    _above_zero(first_speed=u, second_speed=v, third_speed=w)
+
+
 def three_constant(one, two, three):
     """The constant of the pull of three atoms, from a volume and a speed of sway for each.
 
     For three alike it is 9/16 of the cube of the volume times hbar and the speed.
     """
+    _three_above_zero(one, two, three)
     (a, u), (b, v), (c, w) = one, two, three
-    _above_zero(first_speed=u, second_speed=v, third_speed=w)
     speeds = u * v * w * (u + v + w) / ((u + v) * (v + w) * (w + u))
     return exact("3/2") * _hbar * speeds * a * b * c
 

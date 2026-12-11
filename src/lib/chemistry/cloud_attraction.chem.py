@@ -1,8 +1,8 @@
 """The weak attraction between molecules, from the density of their electrons.
 
 The functionals of `density_functionals` look at the density point by point. Two clouds that do not
-touch cannot dodge each other there, so for them two molecules of methane hardly hold together,
-and methane would never be a liquid. `weak_attractions` says what is missing: electrons sway
+touch cannot dodge each other there. With `sloped`, two molecules of methane 0.37 nm apart do not
+hold together at all, though methane is a liquid when cold. `weak_attractions` says what is missing: electrons sway
 together, and the energy falls by C / R^6. This program finds C for the atoms of a molecule, and
 adds the energy to that of the functional (Tkatchenko and Scheffler, Phys. Rev. Lett. 102, 073005
 (2009)).
@@ -212,6 +212,8 @@ def _constant(one, other):
 
 def constant(one, other):
     """C for two molecules far apart, on average over all directions, in atomic units."""
+    if not (isinstance(one, Swaying) and isinstance(other, Swaying)):
+        raise ChemError("give two Swaying, one for each molecule")
     return sum(_constant(a, b) for a in one.atoms for b in other.atoms)
 
 
@@ -234,8 +236,10 @@ def hold(molecule_, count, functional, **points):
     their spins in pairs, and no charge. Below zero means that they hold together. Each is also
     solved alone with the orbitals of both, so that neither gains from borrowing (`Molecule.part`).
     """
+    if not isinstance(molecule_, _orbitals.Molecule):
+        raise ChemError(f"start from a Molecule of `molecular_orbitals`, not {molecule_!r}")
     total = len(molecule_.atoms)
-    if not isinstance(count, int) or not 0 < count < total:
+    if not isinstance(count, int) or isinstance(count, bool) or not 0 < count < total:
         raise ChemError(f"the first molecule has from 1 to {total - 1} of the atoms, not {count!r}")
     if len(set(molecule_.filled)) > 1 or sum(molecule_.filled) != sum(molecule_.protons):
         raise ChemError("each molecule must have all its spins in pairs, and no charge")

@@ -190,8 +190,6 @@ class Molecule:
         self.owner = [i for i, some in enumerate(shells) for shell in some for _ in shell.kinds]
         nuclei = [(z, place) for z, (_, place) in zip(self.protons, self.atoms, strict=True)]
         self.integrals = _gaussians.Integrals([x for some in shells for x in some], nuclei)
-        if max(self.filled) > self.integrals.count:
-            raise ChemError("there are more electrons than places for them")
         self._search(rounds)
         self._settle()
 
@@ -215,7 +213,7 @@ class Molecule:
 
         It takes a small part of the time of the whole, as orbitals push each other as before.
         """
-        kept = set(kept)
+        kept = set() if isinstance(kept, int) else set(kept)
         if not kept or not kept <= set(range(len(self.atoms))):
             raise ChemError(f"name some of the atoms from 0 to {len(self.atoms) - 1} to keep")
         found = Molecule.__new__(Molecule)
@@ -233,6 +231,9 @@ class Molecule:
         """Let the orbitals settle in the field of all electrons. The result is only a guess."""
         if not isinstance(rounds, int) or rounds < 1:
             raise ChemError(f"`rounds` is a whole number from 1 up, not {rounds!r}")
+        # Below, only as many orbitals are filled as there are, so spare electrons would vanish.
+        if max(self.filled) > self.integrals.count:
+            raise ChemError("there are more electrons than places for them")
         table = self.integrals
         clouds = self._start()
         self.fields, before, tried = self._fields(clouds), None, []
