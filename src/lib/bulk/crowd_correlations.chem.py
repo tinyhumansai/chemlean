@@ -212,7 +212,7 @@ def _mean_field_pull(first, others, particles, stiffness, mass_):
 
 
 def _short_and_loose(first, others, particles, stiffness, mass_, step):
-    """The step is under a tenth of the time to cross the spread at the highest speed, and under
+    """The step is under a thirtieth of the time to cross the spread at the highest speed, and under
     a tenth of the time in which the pull swings a particle across it."""
     places = [x for x, _ in first + others]
     spread = max(places) - min(places)
@@ -221,7 +221,7 @@ def _short_and_loose(first, others, particles, stiffness, mass_, step):
         particles >= 2
         and spread > 0 * spread
         and stiffness > 0 * stiffness
-        and 10 * step * fastest < spread
+        and 30 * step * fastest < spread
         and 100 * step**2 * (particles - 1) * stiffness * spread**2 < mass_
     )
 
