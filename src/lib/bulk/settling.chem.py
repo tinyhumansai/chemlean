@@ -1,4 +1,4 @@
-"""Particles in a spinning cell: they sink outward, spread out, and at last settle in a slope (Lamm, 1929).
+"""Particles in a spinning cell: they sink, spread, and at last settle in a slope (Lamm, 1929).
 
 In an ultracentrifuge, dissolved particles feel two things at once: the spin carries them outward
 at a speed s w^2 r, and diffusion spreads them back. The equation of Lamm says how the amount
@@ -92,8 +92,8 @@ def spreading_cloud(s, D, omega, start):
 
 
 def _buoyant(mass, s, D, v, rho, T):
-    """The diffusion and the temperature are above zero, and the particle is not as dense as the liquid."""
-    return D > 0 * D and T > 0 * T and not v * rho == 1
+    """The spread and the temperature are above zero, and the particle is not as dense as the liquid."""
+    return D > 0 * D and T > 0 * T and v * rho != 1
 
 
 @law(when=_buoyant)
@@ -108,7 +108,7 @@ def svedberg_equation(mass, s, D, v, rho, T):
 
 
 def equilibrium_ratio(mass, v, rho, omega, T, inner, outer):
-    """How many times more crowded the particles are at `outer` than at `inner`, once nothing changes."""
+    """How many times more crowded the particles are at `outer` than at `inner`, at rest."""
     return exp(mass * (1 - v * rho) * omega**2 * (outer**2 - inner**2) / (2 * _R * T))
 
 
@@ -176,8 +176,8 @@ def _distance_by_cells(s, D, omega, meniscus, bottom, time):
     passes particles to the next by sinking and by spreading, in steps of a quarter of the time
     that spreading takes to cross a slice, and keeps every one of them (the whole number of
     particles is the same at the end). The plateau is the amount per volume where, walking in
-    from the bottom (where particles pile up), it stops falling by a millionth from one slice to the next. The boundary is where the amount per volume
-    first reaches half of it, read linearly between the centres of two slices. Nothing in it
+    from the bottom (where particles pile up), it stops falling by a millionth from one slice to
+    the next. The boundary is where the amount per volume first reaches half of it, read linearly between the centres of two slices. Nothing in it
     knows that the boundary moves as exp(s w^2 t). The answer is the distance from the meniscus.
     """
     _exact_only(s, D, omega, meniscus, bottom, time)
@@ -254,14 +254,12 @@ def _slope_by_cells(s, D, omega, inner, outer):
     sigma = (_drift(s, omega) * width**2 / D).value
     first = (inner / width).value - exact("1/2")
     steps = 8 * _SLOPE_CELLS**2
-    walls, volume, amount = _stepped(
-        first, _SLOPE_CELLS, sigma, steps, _evenly(first, _SLOPE_CELLS)
-    )
+    _, volume, amount = _stepped(first, _SLOPE_CELLS, sigma, steps, _evenly(first, _SLOPE_CELLS))
     return (exact(amount[-1]) / volume[-1]) / (exact(amount[0]) / volume[0])
 
 
 def _slope_is_mild(s, D, omega, inner, outer):
-    """The distances are in order, the spread is above zero, and the slope changes by less than e^3 in either direction."""
+    """The distances are in order, the spread is above zero, and the slope is under a factor e^3."""
     if not (D > 0 * D and outer > inner > 0 * inner):
         return False
     return abs(_drift(s, omega) * (outer**2 - inner**2) / (2 * D)) < 3
@@ -319,7 +317,7 @@ _lysozyme_h = measured("0.34(2) g/g", f"{_ARAGON}, Table 2: experimental hydrati
 
 @theorem
 def measured_s_and_d_give_the_mass_of_haemoglobin():
-    """The mass from s and D, which were found in different experiments, is the mass from the structure.
+    """The mass from s and D is the mass from the structure.
 
     The mass of 64.6 kg/mol is from the amino acids, and s and D are from the cell. It comes out
     62.7 kg/mol, 3% under. `s` was quoted by Erickson without an error, so its bound of 2% is a guess
@@ -353,11 +351,11 @@ def a_ball_drags_least_so_the_stokes_radius_of_a_protein_is_above_its_wet_ball()
     """The Stokes radius from D is between 0.79 and 1.5 times that of a ball that holds the water.
 
     A ball has the least drag for its volume, so the radius from D should be at least that of the
-    ball. The bounds of the measurements are too wide to show it (the ratio of radii is 1.09,
-    with a bound of 12%), so the lower limit only says that D is not far above a ball's. The ball is the volume of the protein plus its water (`v` + `h` over the density of
-    water). The radius comes from Einstein's D = kT / f and the drag of Stokes in `diffusion`. The
-    limit of 1.5 times the radius is where a protein would be far from round; it is a bound that
-    these two meet, and not a law. `h` is a measurement, from other work than D and v, and its
+    ball. The bounds of the measurements are too wide to show it, so the lower limit only says
+    that D is not far above a ball's. The ball is the volume of the protein plus its water (`v` +
+    `h` over the density of water). The radius comes from Einstein's D = kT / f and the drag of
+    Stokes in `diffusion`. The upper limit is where a protein would be far from round; these two
+    meet it, and it is not a law. `h` is a measurement, from other work than D and v, and its
     bound is a guess from its two digits.
     """
 
@@ -421,7 +419,7 @@ _in, _out = quantity("6 cm"), quantity("7 cm")
 
 @theorem
 def at_rest_the_slope_is_boltzmanns_in_the_spinning_frame():
-    """A particle at `r` has the energy -(buoyant mass) w^2 r^2 / 2 there, and `statistical_mechanics` does the rest.
+    """A particle at `r` has the energy -(buoyant mass) w^2 r^2 / 2, and Boltzmann does the rest.
 
     The buoyant mass is the mass less the liquid it pushes aside.
     """
@@ -464,7 +462,7 @@ def the_slope_from_the_mass_is_the_slope_from_s_and_d():
 
 @theorem
 def at_rest_nothing_crosses_a_ring():
-    """With the slope of the law, spreading back, D c', is as big as sinking, s w^2 r c, at each radius."""
+    """On the slope of the law, spreading back (D c') is as big as sinking (s w^2 r c)."""
     s, D, omega = quantity("4.4e-13 s"), quantity("6.78e-11 m^2/s"), _slow
 
     def amount(r):
@@ -484,7 +482,7 @@ def at_rest_nothing_crosses_a_ring():
 def cells_keep_every_particle_whatever_the_rounding():
     first = exact("37/3")
     start = _evenly(first, 30)
-    walls, volume, amount = _stepped(first, 30, exact("1/200"), 500, start)
+    _, volume, amount = _stepped(first, 30, exact("1/200"), 500, start)
     return sum(amount) == sum(start(i, volume[i]) for i in range(30)) and all(
         a >= 0 for a in amount
     )
@@ -516,7 +514,7 @@ def _bounded(s, D, omega, time):
 
 @theorem
 def the_boundary_sinks_as_exp_s_w_squared_t_to_the_edges_of_its_range():
-    """Six cases at the edge of each limit are within the gap: the narrowest cells, the longest spin, and a slow boundary."""
+    """Six cases at the edges of the range (narrow cells, long spins, short ones) are within 0.5%."""
     edge = [
         _bounded("3 ps", "1.7e-10 m^2/s", "5000 s^-1", "900 s"),
         _bounded("3 ps", "1.7e-10 m^2/s", "5000 s^-1", "600 s"),
@@ -542,7 +540,7 @@ def the_boundary_law_stops_when_the_boundary_reaches_the_bottom():
 
 @theorem
 def a_real_protein_in_a_fast_spin_has_too_little_spread_for_the_cells():
-    """At 60,000 revolutions a minute the 320 slices are wider than haemoglobin's spread: no claim is made."""
+    """At 60,000 revolutions a minute the 320 slices are wider than the spread: no claim is made."""
     fast = 2 * pi * quantity("1000 s^-1")
     return not distance_sunk.applies(
         quantity("4.4e-13 s"), quantity("6.78e-11 m^2/s"), fast, _in, _out, quantity("1000 s")
@@ -551,7 +549,7 @@ def a_real_protein_in_a_fast_spin_has_too_little_spread_for_the_cells():
 
 @theorem
 def the_slope_at_rest_holds_to_the_edges_of_its_range_in_both_directions():
-    """Cases with a change of e^2.9 up or down in the exponent, and the shortest cell, are within the gap."""
+    """Cases with a change near e^3 up or down, and a long cell, are within 0.5%."""
     edge = [
         (quantity("0.4 ps"), quantity("1e-10 m^2/s"), quantity("1050 s^-1"), _in, _out),
         (quantity("-0.4 ps"), quantity("1e-10 m^2/s"), quantity("1050 s^-1"), _in, _out),
