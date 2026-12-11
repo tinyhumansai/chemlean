@@ -441,8 +441,8 @@ def _mean_field_pull(first, others, particles, stiffness, mass_):
 def _short_and_loose(first, others, particles, stiffness, mass_, step):
     """The step is under a sixtieth of the time to cross the spread at the highest speed, its
     square under a fiftieth of mass / (others * stiffness * spread^2), the square of the time in
-    which the pull swings a particle across the spread, and the change of the pull in a step,
-    at most a fiftieth of it, is below the average pull (which it must not nearly cancel)."""
+    which the pull swings a particle across the spread, and 25 times the largest change of the
+    pull in the step is below the average pull (which must not nearly cancel)."""
     if _crowd_problem_of_steps(first, others, particles, stiffness, mass_, step):
         return False
     places = [x for x, _ in tuple(first) + tuple(others)]
