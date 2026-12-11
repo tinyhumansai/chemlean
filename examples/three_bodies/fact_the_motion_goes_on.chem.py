@@ -19,43 +19,59 @@ no two bodies come within d.
 
 **The proof, in parts.**
 
-1. *Gravity, for pairs at least d / 2 apart.* The pull of one body on another is at most 4 / d^2
-   (`a_pull_is_at_most_4_over_d_squared`). It changes by at most 16 / d^3 for each unit that the
-   places move (`the_pull_changes_by_at_most_16_over_d_cubed_a_unit`). Each is for one pair, in
-   three directions. The three pulls on a pair then give a bound on how fast their gap in
-   velocity changes, A = 8 g / d^2 (`the_pulls_on_a_pair_are_at_most_A`), and how much that
-   changes, L = 32 g / d^3 for each unit that each gap in place moves
-   (`the_pulls_on_a_pair_change_by_at_most_L_a_unit`). The pairs 13 and 23 are the same with the
-   names of the bodies changed. That is by reading, as are the names in the next part.
-2. *A span that is short enough.* `the_span_h_is_short_enough` gives h from d, g, and V, and three
-   facts of it. `picard_guesses_stay_apart_and_come_closer` is then the Picard steps, for any
-   number of them. Every guess stays where all distances are at least d / 2, and the gap between
-   one guess and the next is at most half of that between the two before it.
-3. *The guesses settle.* `the_guesses_stay_close_to_each_other` gives a bound on how far apart two
-   guesses are that depends on their number alone, and goes to 0. By
+1. *Gravity, for pairs at least d / 2 apart,* in three directions, as squares. The pull of one
+   body on another, with no masses, has size at most 4 / d^2
+   (`a_pull_is_at_most_4_over_d_squared`), and it changes by at most 16 / d^3 for each unit that
+   the place moves (`the_pull_changes_by_at_most_16_over_d_cubed_a_unit`). A sum of three vectors
+   is no larger than the sum of the sizes (`a_sum_of_three_is_at_most_the_sum_of_sizes`). The
+   three pulls on a pair add up to the gap in the accelerations of the two, which is then at most
+   A = 8 g / d^2 (`the_pulls_on_a_pair_are_at_most_A`), and which changes by at most
+   L = 32 g / d^3 for each unit that a gap in place moves, the same for all three pairs
+   (`the_pulls_on_a_pair_change_by_at_most_L_a_unit`). The pairs 13 and 23 are the pair 12 with
+   the names of the bodies changed.
+2. *A span that is short enough.* `the_span_h_is_short_enough` gives three facts of h = 1 / D, and
+   `the_formula_for_D_does_it` that D can be written from d, g, and V alone.
+   `picard_guesses_stay_apart_and_come_closer` is then the Picard steps, for any number of them.
+   Every guess stays where all distances are at least d / 2, and the gap between one guess and
+   the next is at most half of that between the two before it (`repeats`).
+3. *The guesses settle.* `the_guesses_stay_close_to_each_other` bounds how far apart two guesses
+   are by a number that depends on their number alone and goes to 0. By
    `a_settling_sequence_has_a_limit` they tend to a motion.
-4. *A span, and then another.* `spans_reach_any_time` puts spans one after another. Each has the
-   same h, as h does not depend on the time.
+4. *A span, and then another.* `spans_reach_any_time` puts spans one after another (`repeats`).
+   Each has the same h, as h does not depend on the time. The speeds are bounded in each by
+   `settled_by_proof.speeds_are_bounded_while_the_bodies_are_apart`.
 5. *Only one.* `two_motions_from_one_start_are_one` is `for_ever_after.a_start_has_one_motion`,
    which is shown there (Gronwall, with `lasts`) and does not depend on the fact that is open
    there.
 
-**What is left, in two `sorry`.** Both are textbook facts.
+**What is left, in two `sorry`.** Both are textbook facts, and neither is research.
 
 - `a_settling_sequence_has_a_limit`: numbers that settle have a limit. This is the completeness
   of the real numbers, and no more. It is the one general axiom about numbers.
 - `a_picard_guess_is_a_motion_in_the_limit`: the facts about functions of time that the numbers
-  of 2 to 4 speak of. What a Picard guess is, the bound |integral of f| <= h max |f|, that the
-  limit of the guesses solves the equation, and that two motions that meet at one time are one.
+  of 2 to 4 speak of. What a Picard guess is, the bound |integral of f| <= h max |f|, the
+  triangle inequality for the distance between paths, that the limit of the guesses solves the
+  equation, and that two pieces of a motion that meet at one time make one.
 
 **Joined by hand.** The prover reads no programs and no functions of time, so these are by
-reading: that the unknowns of one theorem are the numbers of the next with the same name; that
-`each` of `picard_guesses_stay_apart_and_come_closer` and of `spans_reach_any_time` is what the
-docstring of that theorem derives; that the facts of 1 are used for each pair, as said above; that
-V comes from `settled_by_proof.speeds_are_bounded_while_the_bodies_are_apart`; and that the
-theorems of this file are what `settled_by_proof.a_motion_goes_on_while_it_stays_apart` and
-`for_ever_after.a_motion_goes_on_from_each_state` say. No other file was changed. Those two still
-carry their own `sorry`, until each is made to use `the_motion_goes_on_while_it_stays_apart`.
+reading:
+
+- The e1, e2, e3 of `the_three_pulls_on_a_pair_add_up_to_at_most_2_g_c` are the pulls, or the
+  differences of pulls, of the two theorems before it. Also the L, c, |g|^2, and |q|^2 of
+  `a_bound_on_a_rate_gives_one_on_a_square` in `the_pull_changes_by_...`. That a sum of squares
+  times factors above 0 is not below 0 is left to the reader, as in `for_ever_after`.
+- The D and h of `the_span_h_is_short_enough` are the number D of `the_formula_for_D_does_it`,
+  and 1 / D. The L, A, V, and d of `picard_guesses_stay_apart_and_come_closer` are the same
+  numbers as above.
+- Every `each` of the `repeats` in 2 to 4 is the fact that its docstring derives from the
+  pointwise bounds of 1, the integral bound, and the triangle inequality. **They are assumed.**
+  Those rest on `a_picard_guess_is_a_motion_in_the_limit`.
+- V comes from `settled_by_proof.speeds_are_bounded_while_the_bodies_are_apart`, for each pair,
+  and the span of a motion is in the frame of the pair, so only relative places and speeds enter.
+- The theorems here are what `settled_by_proof.a_motion_goes_on_while_it_stays_apart` and
+  `for_ever_after.a_motion_goes_on_from_each_state` say. No other file was changed, so those two
+  still carry their own `sorry` until each is made to use
+  `the_motion_goes_on_while_it_stays_apart`.
 
     uv run chemlean --sorries examples/three_bodies/fact_the_motion_goes_on.chem.py
 """
