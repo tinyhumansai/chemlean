@@ -91,4 +91,7 @@ def pair_spin():
 def cross_small():
     a, b = _arrow("a", "m"), _arrow("b", "m/s")
     big = _size(_cross(a, b))
-    return show(big <= _size(a) * _size(b), using=[big, _size(a), _size(b)])
+    along = sum(x * y for x, y in zip(a, b, strict=True))
+    first = big**2 <= _size(a) ** 2 * _size(b) ** 2
+    show(first, using=[along])
+    return show(big <= _size(a) * _size(b), using=[first, big, _size(a) * _size(b)])
