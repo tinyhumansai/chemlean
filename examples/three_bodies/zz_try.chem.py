@@ -243,7 +243,294 @@ def _tube(size):
     return _up(size * start_off + (grown - begun) + grown * (lacks + last * (1 + lacks)))
 
 
+# --- 3. A curve that nearly comes back to itself. ---
+
+# Found by a search. With t in turns, the curve has the angle t + sum u_i sin(4 pi i t), also in
+# turns, and the size J = sum v_i cos(4 pi i t). All are in units of 10^-50.
+_WAVES = (
+    -24_916_530_651_370_137_682_440_815_902_479_633_680_857_883_902,
+    -1_376_973_054_427_417_547_528_893_773_344_908_894_328_271_791,
+    3_476_113_548_466_620_302_667_209_156_363_427_572_920_441,
+    54_190_026_759_379_610_901_280_167_584_932_109_321_016,
+    -293_377_864_375_188_236_361_151_876_738_899_164_215,
+    -2_601_397_987_051_479_784_544_519_890_385_547_044,
+    24_224_165_472_096_411_232_767_199_375_813_037,
+    120_403_048_984_014_497_811_548_335_790_339,
+    -1_943_682_195_894_060_186_125_068_285_929,
+    -4_183_501_351_322_549_625_735_042_015,
+    150_954_356_182_381_018_715_340_860,
+    -36_636_189_557_548_587_095_417,
+    -11_274_524_308_949_221_822_890,
+    29_021_343_133_036_665_195,
+    801_109_844_170_011_146,
+    -4_139_888_146_271_035,
+    -53_100_488_505_181,
+    452_901_222_393,
+    3_150_267_184,
+    -43_747_142,
+)
+_SIZES = (
+    99_999_999_999_999_991_469_870_462_558_882_516_861_537_969_478_711,
+    156_650_370_835_089_882_459_356_446_781_553_237_283_091_169_268,
+    17_490_809_484_546_673_451_093_104_188_812_131_818_657_528_960,
+    -30_166_274_019_997_514_445_856_985_687_243_251_326_750_926,
+    49_729_457_827_655_565_244_846_395_640_161_143_594_700,
+    -83_962_061_332_610_994_127_803_410_768_248_665_742,
+    145_757_008_930_299_070_668_966_377_385_291_154,
+    -259_196_549_689_282_523_946_175_027_446_074,
+    470_194_562_509_588_623_807_957_112_604,
+    -867_091_676_938_706_134_480_452_588,
+    1_621_047_616_790_349_488_537_313,
+    -3_065_701_339_339_378_719_718,
+    5_854_953_292_754_385_269,
+    -11_276_689_328_663_859,
+    21_878_767_402_790,
+    -42_722_122_450,
+    83_896_665,
+    -165_373,
+    463,
+)
+_TINY = Fraction(1, 10**50)
+
+_FAR = exact("1/20")  # Angles with an imaginary part up to this many turns.
+_BAND = exact("1/20")  # Sizes J within this of 1.
+_STRIP = exact("1/125")  # K is bounded for t with an imaginary part up to this.
+_POINTS = 301  # How many returns are worked out.
+
+_BITS = 200
+_WHOLE = 1 << _BITS
+_ORDER, _PACES = 56, 90  # Powers of the angle in each step, and steps in a turn.
+
+
+def _share():
+    """w, the share of a turn that the curve turns by."""
+    return (2749 - sqrt(5 * _ONE)) / 3602
+
+
+# A ball (m, e) holds all numbers from (m - e) / 2^200 to (m + e) / 2^200. m and e are whole. Each
+# step below drops less than 1 from m and from e for each shift or division, and adds it to e.
+
+
+def _ball(x):
+    low, high = x.least * _WHOLE // 1, -(-x.most * _WHOLE // 1)
+    middle = (low + high) // 2
+    return middle, high - middle
+
+
+def _number(ball):
+    return Quantity.bounded(Fraction(ball[0], _WHOLE), _ONE.dimension, Fraction(ball[1], _WHOLE))
+
+
+class _Row:
+    """The coefficients of a series, as balls, with the largest size of each kept beside them."""
+
+    def __init__(self, *balls):
+        self.m, self.e, self.most = [], [], []
+        for m, e in balls:
+            self.add(m, e)
+
+    def add(self, m, e):
+        self.m.append(m)
+        self.e.append(e)
+        self.most.append(abs(m) + e)
+
+
+def _product(one, two, n, start=0):
+    """The coefficient n of a product, without the first `start` terms of the first series."""
+    left, right = slice(start, n + 1), slice(n - start, None, -1)
+    m = sum(map(_mul, one.m[left], two.m[right]))
+    # |a b - m m'| <= |a| e' + |m'| e, for a and b in their balls.
+    e = sum(map(_mul, one.most[left], two.e[right])) + sum(map(_mul, one.e[left], two.most[right]))
+    return m >> _BITS, (e >> _BITS) + 2
+
+
+def _by(one, two):
+    return (one[0] * two[0]) >> _BITS, (
+        ((abs(one[0]) + one[1]) * two[1] + abs(two[0]) * one[1]) >> _BITS
+    ) + 2
+
+
+def _shared(ball, n):
+    return ball[0] // n, ball[1] // n + 2
+
+
+def _one_over(ball):
+    m, e = ball
+    if m - e <= 0:
+        raise ChemError("the two may have come apart for ever")
+    return _WHOLE**2 // m, e * _WHOLE**2 // (m * (m - e)) + 2
+
+
+def _pull(ball):
+    """x^(-3/2), which falls as x rises."""
+    low, high = ball[0] - ball[1], ball[0] + ball[1]
+    least, most = _isqrt(_WHOLE**5 // high**3), _isqrt(_WHOLE**5 // low**3) + 1
+    middle = (least + most) // 2
+    return middle, most - middle
+
+
+def _motion_series(state, order):
+    """The series in the angle of W, W', y, y', which obey `gravity_becomes_two_equations`."""
+    w, dw, y, dy = (_Row(x) for x in state)
+    inner, sloped, q, over, part = (_Row() for _ in range(5))
+    for n in range(order):
+        m, e = _product(y, y, n)
+        inner.add(m + (_WHOLE // 4 if n == 0 else 0), e)  # 1/4 + y^2
+        sloped.add(n * inner.m[n], n * inner.e[n])
+        if n == 0:
+            q.add(*_pull((inner.m[0], inner.e[0])))
+            over.add(*_one_over(state[0]))
+            most = _one_over((inner.m[0], inner.e[0]))
+        else:
+            # For q = x^(-3/2): x q' = -3/2 x' q, which gives q_n from those before it.
+            q.add(0, 0)
+            (a, ea), (b, eb) = _product(inner, q, n, 1), _product(sloped, q, n, 1)
+            m, e = _shared(_by((2 * n * a + b, 2 * n * ea + eb), most), 2 * n)
+            q.m[n], q.e[n], q.most[n] = -m, e, abs(m) + e
+            over.add(0, 0)
+            m, e = _by(_product(w, over, n, 1), (over.m[0], over.e[0]))
+            over.m[n], over.e[n], over.most[n] = -m, e, abs(m) + e
+        part.add((_WHOLE if n == 0 else 0) - q.m[n], q.e[n])  # 1 - q
+        # (1 - q) / W, kept in `bent`, and then y times it.
+        if n == 0:
+            bent = _Row()
+        bent.add(*_product(part, over, n))
+        m, e = _product(y, bent, n)
+        pulled = (_WHOLE if n == 0 else 0) + q.m[n] // 20 - w.m[n], q.e[n] // 20 + 2 + w.e[n]
+        w.add(*_shared((dw.m[n], dw.e[n]), n + 1))
+        dw.add(*_shared(pulled, n + 1))
+        turned = _shared((m - y.m[n], e + y.e[n]), n + 1)
+        y.add(*_shared((dy.m[n], dy.e[n]), n + 1))
+        dy.add(*turned)
+    return w, dw, y, dy
+
+
+def _boxed(state, far):
+    """A box that the four numbers do not leave for angles up to `far` either way, and its series.
+
+    Each starts with `room` to spare, and no rate in the box times `far` is above `room`.
+    """
+    rooms = [far * 2] * 4
+    for _ in range(40):
+        box = [(m, e + room) for (m, e), room in zip(state, rooms, strict=True)]
+        moved = [(row.most[1] * far >> _BITS) + 1 for row in _motion_series(box, 1)]
+        if all(go <= room for go, room in zip(moved, rooms, strict=True)):
+            return box
+        rooms = [max(room, go * 5 // 4) for go, room in zip(moved, rooms, strict=True)]
+    raise ChemError("the steps are too long for these bounds")
+
+
+def _after(row, last, far, order):
+    """The sum of a series at the exact angle `far`, with Taylor's bound on what is left out."""
+    m = e = 0
+    size = abs(far)
+    for a, b in zip(reversed(row.m[:order]), reversed(row.e[:order]), strict=True):
+        m, e = ((m * far) >> _BITS) + a, ((e * size) >> _BITS) + b + 2
+    left = last.most[order]
+    for _ in range(order):
+        left = ((left * size) >> _BITS) + 1
+    return m, e + left
+
+
+def _follow(state):
+    """W, y, and y' when the two are nearest next, from such a moment.
+
+    After a turn of the angle they are nearly nearest. W'' is below -1/2 in a box around then, so
+    W' is 0 once in it, at an angle within 2 |W'| of any that is tried. The clock a of
+    `a_clock_that_ends_at_the_nearest` is close to a whole turn there, as a' is close to 1.
+    """
+    far = (2 * pi).least * _WHOLE // (_PACES * 1) // 1
+    for _ in range(_PACES):
+        last = _motion_series(_boxed(state, far), _ORDER)
+        near = _motion_series(state, _ORDER)
+        state = [_after(row, more, far, _ORDER) for row, more in zip(near, last, strict=True)]
+    reach, order = _WHOLE >> 6, 30
+    box = _boxed(state, reach)
+    last, near = _motion_series(box, order), _motion_series(state, order)
+    if last[1].m[1] + last[1].e[1] > -_WHOLE // 2:
+        raise ChemError("the two may not be nearest here")
+    when = 0
+    for _ in range(8):
+        pace = _after(near[1], last[1], when, order)[0]
+        when += 2 * pace // 2 * _WHOLE // -last[1].m[1]
+    moved = [_after(row, more, when, order) for row, more in zip(near, last, strict=True)]
+    late = 2 * (abs(moved[1][0]) + moved[1][1])
+    if abs(when) + late > reach:
+        raise ChemError("the two may not be nearest here")
+    return [
+        (m, e + (row.most[1] * late >> _BITS) + 1)
+        for (m, e), row in zip(moved, last, strict=True)
+    ]
+
+
+def _at_the_start(x, y):
+    """W, W', y, y' where W' = 0, from x and y, for the energy of our start.
+
+    H rises with W there by at least 2 W - 2 - 16 k, which is above 1 for W >= 2. So if H is off
+    by d at some W, the right one is within d of it.
+    """
+    high, speed = x / _SCALE, y * _SCALE
+
+    def off(w):
+        share = 1 / sqrt(exact("1/4") + (high * w) ** 2)
+        return w**2 - 2 * w - 8 * _K * w * share + _WEIGHT * speed**2 - _ENERGY
+
+    guess = exact("2.42") * _ONE
+    for _ in range(12):
+        middle = guess - off(guess) / (2 * guess - 2 - 16 * _K)
+        guess = Quantity.bounded((middle.least + middle.most) / 2 * 2**190 // 1 / Fraction(2**190),
+                                 _ONE.dimension, Fraction(0))
+    miss = _up_fine(abs(off(guess)))
+    if not (miss < exact("1/100") and guess > exact("2.1")):
+        raise ChemError("no W has this energy here")
+    w = _wide(guess, miss)
+    return [_ball(w), (0, 0), _ball(high * w), _ball(speed / w)]
+
+
+def _up_fine(x):
+    return Fraction(-((-x.most * 2**220) // 1), 2**220)
+
+
+def _return(x, y):
+    """P(x, y), with bounds."""
+    w, _, high, pace = (_number(b) for b in _follow(_at_the_start(x, y)))
+    return high / w * _SCALE, pace * w / _SCALE
+
+
+def _place(angle, size):
+    """x and y, from the angle in turns and J."""
+    out = sqrt(2 * _UNIT * size)
+    return out * cos(2 * pi * angle), -out * sin(2 * pi * angle)
+
+
+def _on_the_curve(t):
+    """The angle and J of K(t)."""
+    turn = 4 * pi * t
+    angle = t + sum(u * sin((i + 1) * turn) for i, u in enumerate(_WAVES)) * _TINY
+    return angle, sum(v * cos(i * turn) for i, v in enumerate(_SIZES)) * _TINY
+
+
+def _miss(t):
+    """A bound on both parts of P(K(t)) - K(t + w), for a real t.
+
+    Say that two points are within d of each other in x and in y. Then u = x - i y goes from one to
+    the other by a factor 1 + c with |c| <= s = 2 d / |u|. So the angle, in turns, moves by at most
+    s / (2 pi (1 - s)), and J by a factor within (1 + s)^2 - 1 of 1. For s < 1/10 and J < 1.1 both
+    are below 3 s.
+    """
+    there = _return(*_place(*_on_the_curve(t * _ONE)))
+    meant = _place(*_on_the_curve(t + _share()))
+    apart = max(_up_fine(abs(a - b)) for a, b in zip(there, meant, strict=True))
+    part = 2 * apart / sqrt(2 * _UNIT * (1 - _BAND) * _ONE).least
+    if part > exact("1/10"):
+        raise ChemError("the curve does not come back to itself")
+    return 3 * part
+
+
 @main
 def look():
-    for s in ("0.0408", "0.036"):
-        print(s, (_tube(exact(s)) * _ONE))
+    import time
+    for j in (0, 7, 100):
+        a = time.time()
+        with digits(60):
+            print(_miss(Fraction(j, 2 * _POINTS)) * _ONE, round(1000 * (time.time() - a)))
