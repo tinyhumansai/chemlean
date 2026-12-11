@@ -8,7 +8,7 @@ _g = unknown("G", "m^3 kg^-1 s^-2", above=0)
 _m, _m3 = unknown("m", "kg", above=0), unknown("m3", "kg", above=0)
 _gap, _up, _low = unknown("s", "m", above=0), unknown("H", "m"), unknown("z", "m")
 _vx, _vz, _vh = unknown("u", "m/s"), unknown("w", "m/s"), unknown("h", "m/s")
-_tug = unknown("G m (m + 4 m3)", "kg m^3 s^-2", above=0)
+_tug = _g * _m * (_m + 4 * _m3)
 
 
 def _flat_bodies():
