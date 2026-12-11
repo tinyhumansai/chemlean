@@ -112,7 +112,9 @@ def half_light_constant(n):
 
     These are the first four terms of an expansion for large n (Ciotti and Bertin 1999, eq. 18).
     Approximate: it is off by 4e-6 of b at most for n from 1 to 20 (3.9e-6 at n = 5/4, 5.5e-7 at
-    n = 1, 1.3e-7 at n = 4), and worse below 1: 4.5e-5 at 3/4 and 7e-4 at 1/2.
+    n = 1, 1.3e-7 at n = 4), and worse below 1: 4.5e-5 at 3/4 and 7e-4 at 1/2. It is held against
+    the rings, which have a step error of 3e-7 of b at most (`ring_constant`), a thirtieth of the
+    1e-5 that is allowed, so the gaps here are those of the formula.
     """
     n = _check_index(n)
     return 2 * n - exact("1/3") + exact("4/405") / n + exact("46/25515") / n**2
@@ -326,7 +328,9 @@ def _gap(curve, point, /):
     """The distance in magnitudes from a curve to one measured (radius, magnitude) point."""
     n, half, edge = curve
     radius, magnitude = point
-    return abs(profile_magnitude(n, exact(radius), half, edge) - measured(f"{magnitude}(33)", _KORMENDY))
+    return abs(
+        profile_magnitude(n, exact(radius), half, edge) - measured(f"{magnitude}(33)", _KORMENDY)
+    )
 
 
 def _gaps_to_the_rest(table, fixed, curve, /):
@@ -352,12 +356,17 @@ def _refused(call, *words):
 def adding_up_rings_gives_the_published_constants():
     """The constant b from rings is 1.67834699 for n = 1, 7.66924944 for n = 4, ln 2 for n = 1/2.
 
-    The first two are in the table of Ciotti and Bertin (1999), who solved for b to 20 digits. For
-    n = 1/2 the profile is a Gaussian with 1 - exp(-b (R / Re)^2) inside R, so b = ln 2.
+    The first two are in the table of Ciotti and Bertin (1999), who solved for b to 20 digits and
+    print 8 decimals. For n = 1/2 the profile is a Gaussian with 1 - exp(-b (R / Re)^2) inside R,
+    so b = ln 2. The rings carry no bound, so the claim says their step error: 3e-7 of b at most
+    (`ring_constant`), plus 5e-9 for the rounding of the table. That error is 4.6e-7 for n = 1 and
+    1.5e-7 for n = 4 here, and 1e-8 is asked of n = 1/2, where the integrand is smoother.
     """
     return (
-        abs(ring_constant(1) - exact("1.67834699")) < exact("2e-6")
-        and abs(ring_constant(4) - exact("7.66924944")) < exact("2e-6")
+        abs(ring_constant(1) - exact("1.67834699"))
+        < exact("3e-7") * ring_constant(1) + exact("5e-9")
+        and abs(ring_constant(4) - exact("7.66924944"))
+        < exact("3e-7") * ring_constant(4) + exact("5e-9")
         and abs(ring_constant(_half) - log(2)) < exact("1e-8")
         and abs(2 * 4 - exact("1/3") - ring_constant(4)) > exact("1e-3")
     )
@@ -564,6 +573,8 @@ def three_points_of_ngc_4478_fix_a_curve_with_the_index_of_its_paper():
         and abs(n - fit_n) < exact("0.24")
         and abs(half - fit_half) < exact("3") * exact("0.28")
         and abs(edge - fit_edge) < exact("3") * exact("0.05")
-        and all(gap < exact("1/3") for gap in _gaps_to_the_rest(_N4478_TABLE, chosen, (n, half, edge)))
+        and all(
+            gap < exact("1/3") for gap in _gaps_to_the_rest(_N4478_TABLE, chosen, (n, half, edge))
+        )
         and _gap(deep, points[20]) > exact("1/3")
     )
