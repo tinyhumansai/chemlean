@@ -2,8 +2,8 @@
 
 The magnetomotive force N I plays the part of the voltage, the flux that of the current, and the
 reluctance l / (mu A) that of the resistance, so reluctances add in series and in parallel. A ring
-of iron with a gap holds nearly all its reluctance in the gap, and the energy there gives the pull of
-an electromagnet. The analogy stops in two places. A reluctance holds a field and spends no power,
+of iron with a gap holds nearly all its reluctance in the gap, and the energy there gives the pull
+of an electromagnet. The analogy stops in two places. A reluctance holds a field and spends no power,
 whereas a resistor turns its current into heat. And iron's permeability changes with the field,
 so the reluctance is not constant, and the law is given a range below saturation.
 """
@@ -314,7 +314,7 @@ def reluctances_add_up_for_every_size():
 
     Their product over their sum is under a quarter of the sum, as resistors do.
     """
-    a, b = unknown("a", "1/H", above=0), unknown("b", "1/H", above=0)
+    a, b = unknown("a", "H^-1", above=0), unknown("b", "H^-1", above=0)
     return (
         show(in_series(a, b) > a)
         and show(in_parallel(a, b) < a)
@@ -349,7 +349,8 @@ def a_toroid_in_air_obeys_ampere_hopkinson_and_the_inductance_of_a_coil():
     """500 turns on a ring of 2 cm^2 and 40 cm round, with 2 A.
 
     Ampere's law, from `magnetism`, gives the field. The flux is then what Hopkinson's law says,
-    and the inductance N^2 over the reluctance is that of `coils`. Twice or half the flux is refused.
+    and the inductance N^2 over the reluctance is that of `coils`. Twice or half the flux is
+    refused.
     """
     turns, area, length, current = 500, quantity("2 cm^2"), quantity("40 cm"), quantity("2 A")
     field = _magnetism.field_in_coil(current, turns / length)
@@ -393,4 +394,147 @@ def hopkinson_is_refused_near_saturation_and_ferrite_n27_shows_why():
         and case(held / 10, held)
         and not case(quantity("1.8 T"), _iron_saturation)
         and case(quantity("1 T"), _iron_saturation)
+    )
+
+
+@theorem
+def a_ring_of_ferrite_has_the_inductance_that_its_size_and_permeability_give():
+    """The ring TN36/23/15 of grade 3F3, 36.9 mm across, 21.9 mm inside and 15.7 mm high.
+
+    The sheet gives a relative permeability of about 1800 and an inductance of 2420 nH per turn
+    squared, with 25% either way. Hopkinson's law for a ring, with the flux integrated over its
+    section (mu h ln(ro / ri) / 2 pi), gives 2.95 uH, 22% above, so inside the 25% the sheet
+    gives and not closer: the corners of the ring are rounded and its coat is not iron. The
+    permeability of the grade is nominal and was surely found with the same rings, so this is
+    not independent of them. A factor of two in the law is refused.
+    """
+    outer, inner = measured("36.9(3) mm", _F36), measured("21.9(2) mm", _F36)
+    height = measured("15.7(2) mm", _F36)
+    mu_r = measured("1800(150)", _F36)
+    per_turn_squared = measured("2420(200) nH", _F36)
+    ring = mu_r * _mu0 * height * log(outer / inner) / (2 * pi)
+    near = quantity("0.6 uH")
+    return (
+        agrees(ring, per_turn_squared, within=near)
+        and ring > per_turn_squared
+        and not agrees(2 * ring, per_turn_squared, within=near)
+        and not agrees(ring / 2, per_turn_squared, within=near)
+    )
+
+
+_GAPS = [("100(1) nH", "870 um"), ("160(2) nH", "470 um"), ("250(4) nH", "240 um")]
+_GAPS += [("315(8) nH", "170 um")]
+
+
+def _core_inductance(gap, area, length, mu_r):
+    """What Hopkinson's law gives for turns squared over reluctance, per turn squared."""
+    return 1 / gapped_ring_reluctance(length, mu_r, gap, area)
+
+
+@theorem
+def real_cores_hold_more_flux_than_the_gapped_ring_law_says_and_its_range_refuses_them():
+    """The E18/4/10/R cores of 3C90 with a slotted plate have a quoted gap and a measured inductance.
+
+    Effective length 20.3 mm, area 39.5 mm^2, and an effective permeability of 1500 for the
+    ungapped pair. With the quoted gaps of 870, 470, 240, and 170 um the law gives 56, 103, 196, and
+    272 nH, against 100, 160, 250, and 315 nH: low by 44%, 36%, 22%, and 14%, and so are the
+    inductances even if each gap were 10% smaller. Fringing and leakage add paths for flux, and
+    the sheet says nothing of the gap's tolerance. All four are out of the range (a fiftieth of
+    the root of the area is 126 um), so the law is not tested against them, and nothing that
+    this program has says it holds within that range for a real core.
+    """
+    area, length = quantity("39.5 mm^2"), quantity("20.3 mm")
+    shares = []
+    for text, gap_text in _GAPS:
+        measured_henries = measured(text, _F18)
+        gap = quantity(gap_text)
+        ideal = _core_inductance(gap, area, length, 1500)
+        smaller = _core_inductance(gap * exact("0.9"), area, length, 1500)
+        shares.append(ideal / measured_henries)
+        refused = not gapped_ring.applies(
+            quantity("1 A"), measured_henries * quantity("1 A"), length, 1500, gap, area
+        )
+        if not (refused and smaller < measured_henries and ideal < measured_henries):
+            return False
+    return all(a < b for a, b in zip(shares, shares[1:], strict=False)) is False and (
+        shares[0] < exact("0.6") and shares[-1] > exact("0.8")
+    )
+
+
+@theorem
+def the_gapped_ring_law_holds_for_a_thin_gap_and_refuses_wrong_factors_and_wide_gaps():
+    """A ring of 40 cm and 4 cm^2 with 5000 for iron and a gap of 0.1 mm, which is 1/63 of the root of
+    the area, holds with the flux of its own reluctance, and not with twice or half, or no gap.
+    A 1 mm gap is outside the range, as is a relative permeability that is not above one."""
+    area, length, gap = quantity("4 cm^2"), quantity("40 cm"), quantity("0.1 mm")
+    mmf = quantity("100 A")
+    flux = mmf / gapped_ring_reluctance(length, 5000, gap, area)
+    return (
+        gapped_ring(mmf, flux, length, 5000, gap, area)
+        and not gapped_ring(mmf, 2 * flux, length, 5000, gap, area)
+        and not gapped_ring(mmf, flux / 2, length, 5000, gap, area)
+        and not gapped_ring(
+            mmf, mmf / reluctance(length, 5000 * _mu0, area), length, 5000, gap, area
+        )
+        and not gapped_ring.applies(mmf, flux, length, 5000, quantity("1 mm"), area)
+        and not gapped_ring.applies(mmf, flux, length, 1, gap, area)
+        and not gapped_ring.applies(mmf, flux, length, 5000, -gap, area)
+    )
+
+
+@theorem
+def the_grid_and_the_formula_agree_for_rings_and_are_refused_at_the_edges():
+    """Six cases just inside each edge of the range are within 5%, and cases just outside are not.
+
+    Inside: the lowest permeability (300), gaps of a third of the leg, and legs of 3 and 6 cells.
+    Outside: a permeability of 100 is 9% out, and a gap as wide as the leg is 13% out.
+    """
+    cases = [
+        (14, 3, 1, 300),
+        (18, 6, 2, 300),
+        (15, 5, 1, 300),
+        (12, 3, 1, 300),
+        (18, 6, 2, 1000),
+        (14, 3, 1, 1000),
+    ]
+    one = (quantity("10 A"), quantity("1 cm"), quantity("1 mm"))
+    inside = all(gapped_ring_flux.gap(*one, *case) < exact("0.05") for case in cases)
+    low = (14, 3, 1, 100)
+    wide = (14, 3, 3, 1000)
+    return (
+        inside
+        and not gapped_ring_flux.applies(*one, *low)
+        and gapped_ring_flux.gap(*one, *low) > exact("0.05")
+        and not gapped_ring_flux.applies(*one, *wide)
+        and gapped_ring_flux.gap(*one, *wide) > exact("0.05")
+        and not gapped_ring_flux.applies(*one, 14, 3, 0, 1000)
+        and not gapped_ring_flux.applies(*one, 14, 3, 1, -5)
+        and not gapped_ring_flux.applies(quantity("10"), *one[1:], 14, 3, 1, 1000)
+    )
+
+
+@theorem
+def a_gap_pulls_with_the_energy_of_its_field_and_holds_a_field_without_losing_power():
+    """At fixed flux, the field energy of a gap of area A grows by B^2 A / (2 mu0) per length.
+
+    The energy density is from `electromagnetism`. A 4 cm^2 pole with 0.4 mWb has 1 T and pulls
+    with 63.7 N (an eighth of the weight of a ton), and the energy is spent from the source, not
+    lost: raising the flux by the same steps (a resistor would turn it into heat) is stored as
+    flux^2 times the reluctance over two. Both ways of counting the energy of a ring with a gap
+    agree, whereas twice the pull does not.
+    """
+    area, gap = quantity("4 cm^2"), quantity("1 mm")
+    flux = quantity("0.4 mWb")
+    density = _electromagnetism.energy_density(quantity("0 V/m"), flux / area)
+    step = quantity("0.01 mm")
+    rise = density * area * step / step
+    iron, mu_r = quantity("40 cm"), 1000
+    stored = flux**2 * gapped_ring_reluctance(iron, mu_r, gap, area) / 2
+    counted = density * area * gap + density / mu_r * area * iron
+    return (
+        electromagnet_pull(rise, flux, area, gap / 100)
+        and not electromagnet_pull(2 * rise, flux, area, gap / 100)
+        and agrees(stored, counted)
+        and not agrees(2 * stored, counted)
+        and quantity("63 N") < pull(flux, area) < quantity("64 N")
     )
