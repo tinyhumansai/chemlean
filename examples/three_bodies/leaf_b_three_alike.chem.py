@@ -32,7 +32,7 @@ Brouwer for all. The legs keep the bounds from growing: followed in one piece, t
 grows about 10^8 times in each swing, and the test would need a box of 10^-100.
 
 A search in floats found the motion, among the near returns of motions drawn at random. Nothing
-rests on it. This takes about six minutes.
+rests on it. This takes about four minutes.
 """
 
 from fractions import Fraction
@@ -251,6 +251,11 @@ def they_have_no_symmetry():
 
 # Prints:
 #
+#     three alike, with no symmetry: masses 3, 4, 5
+#       a start within 2.2e-19 of r = (1, 0), r' = (0.000, -1.153),
+#         d = (-2.379003999444208, 3.114654399195330), d' = (1.138273220394987, 0.268840519205668)
+#       comes back turned within 11.800461 (7632 steps); room used: 0.0587 of 1
+#       distances for all t: 0.0759 to 4.7339; never in one line: not sure; never its own mirror image: yes
 @main
 def show_the_closed_motion():
     """The box of starts, the time of a round, and the distances for all t."""

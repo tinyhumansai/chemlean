@@ -22,27 +22,31 @@ its own mirror?          no (proved)                        yes, in time (seen, 
 Its spin is not 0, so its mirror image and its run backwards are other motions: both have the
 spin the other way. What is left is the mirror image run backwards. That has the same spin, but
 its triangle is the other way round, and the triangle of this motion never changes its sense, as
-the three are never in one line. So no state of it has a symmetry that `kept_by` of
-`what_staying_rests_on` could find, and the motion as a whole has none either. It is not the
+the three are never in one line. So no state of it has a symmetry of the kind that `kept_by` of
+`what_staying_rests_on` looks for, and the motion as a whole has none either. It is not the
 motion of Lagrange, where the triangle keeps its shape: here two sides differ at the start.
 
 **The second is of the kind that the 195 open starts are:** three masses of about one size, and no
 symmetry that the motion keeps. The search that found it began on a line with the speeds across,
 so it is its own mirror image in time at two moments. That is not used, and not proved.
+`leaf_b_three_alike.chem.py` has a third, with masses 3, 4, 5 and no symmetry at all. It takes
+minutes, so it has a file of its own, and uses `closed` of this one.
 
 **What is not proved.** x* is known to 15 digits, and not exactly. It is not a start in fractions,
 and very likely no start in fractions lies on such a motion. So leaf A, "the start is in J", holds
 for x* and for no start of the 195. Nothing is said of the starts next to x*: J is a curve with no
 inside, as Liouville asks (`no_wall_is_crossed_one_way_only`). **Leaf B stays open** for every
-exact start without a symmetry.
+exact start without a symmetry. Note 12 says what this does and does not change.
 
 **How.** A start is four free numbers, each within 2^-48 of its middle. Each number of the motion
 is kept as a *form* c + a . s + [-e, e]: a middle, a slope for each free number s in [-1, 1], and
 a bound on the rest. `_follow` takes forms through the motion with Taylor series in time
 (`_series`), and bounds what the series leaves out on a box that the motion cannot leave
 (`_holding_box`). `closed` then writes "back at the start, turned" as four equations G(s) = 0. It
-has G within c + A s + [-E, E], and asks that |A^-1 c| + |A^-1| E <= 1 in each row. Then s - A^-1
-G(s) maps the cube into itself, and a fixed point of it is a zero of G (Brouwer).
+has G within c + A s + [-E, E], and asks that |1 - C A| + |C c| + |C| E <= 1 in each row, for a
+matrix C that is about the inverse of A. Then s - C G(s) maps the cube into itself, and a fixed
+point of it is a zero of G (Brouwer). A long round can be cut into legs, each from a box of its
+own (`Start.stops`), with the equations that one leg ends where the next begins.
 
 To have no roots in the laws, 1 / r of each pair is followed as a number of its own. Its law is
 (1 / r)' = -(d . d') / r^3 (`one_over_the_distance_needs_no_root`).
@@ -58,7 +62,8 @@ choreographies for the N-body problem: a computer-assisted proof", Nonlinearity 
 arXiv:math/0304404, and Kapela and Simo, Nonlinearity 20 (2007) 1241, who use Krawczyk's test
 where this uses Brouwer's. The closed motions round the triangle of Lagrange are those of
 Lyapunov's centre theorem; the triangle is steady for these masses by Routh's test, 27 (m1 m2 + m1
-m3 + m2 m3) < (m1 + m2 + m3)^2 (textbook; neither is used in the proof). Abstracts read only.
+m3 + m2 m3) < (m1 + m2 + m3)^2 (textbook; neither is used in the proof). Abstracts read, and the
+sections on the method.
 """
 
 from dataclasses import dataclass
