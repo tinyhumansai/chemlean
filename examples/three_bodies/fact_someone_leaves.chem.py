@@ -420,8 +420,8 @@ def the_pattern_of_near_and_far_settles():
 
     With some s above 0, (F) all three r_ij are at least s t, or (C) one fixed pair has r < s t and
     the other two are at least s t. If a pair has q^3 < 1/2 at some z >= 4 D, it is (C), by
-    `a_pair_of_a_motion_that_is_near_once_and_late_stays_near`. If none ever has, it is (F), with s / 2 for s,
-    by `never_near_by_half_is_far`. It needs no limit.
+    `a_pair_of_a_motion_that_is_near_once_and_late_stays_near`. If none ever has, it
+    is (F), with s / 2 for s, by `never_near_by_half_is_far`. It needs no limit.
     """
     return (
         _pairs.a_pair_of_a_motion_that_is_near_once_and_late_stays_near()
