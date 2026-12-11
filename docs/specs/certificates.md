@@ -76,7 +76,7 @@ number.
 | Rule | What is shown |
 | --- | --- |
 | `numbers` | each claim, from what is given |
-| `lasts` | that each claim with `>=` does not fall, and that each with `>` is not lost when it is only just true |
+| `lasts` | that each claim with `>=` does not fall, and that each with `>` is not lost when it is only just true. Each claim of `always` after those of `start` follows from them at each moment. For each of its `events`, that each claim of `start` is true of what the event makes of a state in which they are, with its `when` |
 | `happens` | that the count is not below zero, and falls at a fixed rate above zero, until the goal is met |
 | `repeats` | each claim for what the unknowns start at, and for what one step makes of them |
 | `joined` | that each theorem speaks of this motion, and that what it needs is true at that moment |
@@ -126,4 +126,6 @@ authors.
   used in a theorem. What a theorem does with them in Python is not in the file. Nor are comparisons of numbers, measurements, and
   claims in an `assert`.
 - If what is given can never be true, anything follows. The prover looks for a case, and the checker does not.
+- Nor does it look for a state in which an event can happen, or from which a flight can follow it. An event
+  that never happens keeps any claim, and the prover refuses one for which it finds no such state.
 - A file says what follows from a law, and not that nature obeys it.

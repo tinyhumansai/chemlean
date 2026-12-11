@@ -430,6 +430,104 @@ def test_a_multiple_of_a_root_is_not_zero() -> None:
     assert not certificates.check(one("show(-sqrt(x) / 3 != 0)", "x >= 0, x != 0")).problems
 
 
+# --- Events, and what follows at each moment. ---
+
+BOUNCE = """
+    @theorem
+    def it():
+        bounce = event([(v, -v)], when=[r == 0])
+        return lasts(
+            [(r, v), (v, -g)],
+            always=[],
+            never_falls=[v**2 + 2 * g * r <= 2 * g * far],
+            throughout=[r >= 0],
+            events=[bounce],
+            so=[r <= far],
+        )
+    """
+
+
+def bounce() -> dict[str, Any]:
+    data = written(BOUNCE)
+    assert not certificates.check(data).problems
+    return data
+
+
+def test_says_what_an_event_does_and_what_follows() -> None:
+    lines = words(certificates.check(bounce()))
+    assert "at each event, if r == 0 just before it: v becomes -v" in lines
+    assert lines[-1] == "so, from then on: -2 * r * g - v**2 + 2 * g * far >= 0 and -r + far >= 0"
+
+
+def flip_the_step(one: dict[str, Any]) -> None:
+    """A floor that doubles the speed, with the proof for one that turns it round."""
+    one["events"][0]["steps"][0][1][0][0] = "-2"
+
+
+def forget_an_event_proof(one: dict[str, Any]) -> None:
+    one["events"][0]["proofs"].clear()
+
+
+def jump_what_has_no_rate(one: dict[str, Any]) -> None:
+    one["events"][0]["steps"][0][0] = one["fixed"][0]
+
+
+def change_what_follows(one: dict[str, Any]) -> None:
+    one["always"][-1][1].append(["-1", []])
+
+
+def forget_what_follows(one: dict[str, Any]) -> None:
+    one["proofs"].pop()
+
+
+def take_what_follows_for_lasting(one: dict[str, Any]) -> None:
+    one["start"].append(one["always"][-1])
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        (flip_the_step, "an event makes another state"),
+        (forget_an_event_proof, "each claim needs a proof that the event keeps it"),
+        (jump_what_has_no_rate, "only what has a rate jumps at an event"),
+        (change_what_follows, "a proof shows something else"),
+        (forget_what_follows, "each claim needs a proof"),
+        (take_what_follows_for_lasting, "a proof shows something else"),
+    ],
+)
+def test_refuses_an_event_or_what_follows_that_was_not_shown(
+    change: Callable[[dict[str, Any]], None], message: str
+) -> None:
+    data = bounce()
+    change(data["statements"][0])
+    assert message in why(data)
+
+
+def test_an_event_may_need_what_is_true_before_it() -> None:
+    """x + 1 <= 1 after the event needs x <= 0 just before it."""
+    data = one(
+        "lasts([(x, 0)], always=[], never_falls=[x <= 1], "
+        "events=[event([(x, x + 1)], when=[x <= 0])])"
+    )
+    assert not certificates.check(data).problems
+    data["statements"][0]["events"][0]["when"].clear()
+    assert "a proof assumes what it may not" in why(data)
+
+
+def test_what_follows_is_not_used_to_show_what_lasts() -> None:
+    """A claim that follows at each moment is not known before what it follows from is shown."""
+    y = [["1", [[1, 1]]]]
+    data = by_hand(
+        "lasts",
+        atoms=[{"name": "x"}, {"name": "y"}],
+        rates=[[0, y]],
+        start=[[">=", X]],
+        always=[[">=", X], [">=", y]],
+        proofs=[[["given", ">=", y, True]], [["given", ">=", y, True]]],
+    )
+    assert why(data) == "it: a proof assumes what it may not"
+
+
 # --- Keeping it apart, and using it. ---
 
 
