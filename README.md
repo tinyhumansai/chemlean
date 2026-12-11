@@ -352,10 +352,9 @@ says where we looked, and how the search fooled us.
 
 ### Stars, planets, and black holes
 
-The same laws reach the sky. A white dwarf is what is left of a star like the Sun. Nothing holds it
-up but electrons that refuse to share a state, and built from them shell by shell, it comes out about
-as large as the Earth. Light sent past a black hole is caught if it comes too close, which gives the
-size of the shadow in the pictures of 2019 and 2022:
+The same laws reach the sky. In a white dwarf, the rest of a star like the Sun, only electrons that
+refuse to share a state hold up the weight, and it comes out about as large as the Earth. Light that
+comes too close to a black hole is caught, which gives the shadow in the pictures of 2019 and 2022:
 
 ```python
 from chemlean import *
@@ -386,8 +385,16 @@ find the first planet of another star, and read from the galaxies of 1929 that t
 
 From its mass and what it is made of, a star like the Sun
 [comes out](https://github.com/tinyhumansai/chemlean/blob/main/src/lib/astronomy/ageing_stars.chem.py)
-with 94% of the real power, once one number is set to give the Sun its size. It was 30% fainter when
-it was young, and will be 10% brighter in a billion years.
+with 94% of the real power, once one number is set to give the Sun its size. It was fainter at birth:
+
+```python
+from chemlean import *
+
+stars = use("ageing_stars")
+young = stars.new_star(1)
+for star in (young, stars.older(young, stars.sun_age)):
+    print(stars.look(star).power, "suns")  # 0.6716474599 suns, and then 0.9395577095 suns
+```
 
 ## Famous experiments
 
