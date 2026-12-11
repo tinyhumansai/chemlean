@@ -185,7 +185,7 @@ Functions that take a substance or mixture also take a formula or drawing, as in
 | `exact(text)` | an exact number; a whole number or fraction stays as it is |
 | `@theorem` | checks that a function returns `True`; call it inside another claim to use it there |
 | `sorry(why)` | stands in for a step of a proof that is [still missing](sorry.md) |
-| `unknown(name, unit)`, `given(x > y)`, `show(x > y)`, `change(x, rates)`, `lasts(rates, always)`, `event(steps, when)`, `happens(goal, rates, counts_down, by)`, `settles(formula, rates, at, within, never_below)`, `joined(theorems, rates, always, once)`, `repeats(steps, start, keeps)` | proofs [for every case](every-case.md) |
+| `unknown(name, unit)`, `given(x > y)`, `show(x > y)`, `change(x, rates)`, `lasts(rates, always)`, `event(steps, when)`, `happens(goal, rates, counts_down, by)`, `settles(formula, rates, at, within, never_below)`, `joined(theorems, rates, always, once)`, `repeats(steps, start, keeps)` | proofs [for every case](every-case.md); an `if` on unknowns [takes cases](cases.md) |
 | `kept(rates)`, `rising(rates, during)`, `reasons(rates, always, start)` | [searches](discovery.md) for what a motion never changes, and for why something lasts |
 | `reaches(rates, start, goal, within)`, `arrival(rates, start, goal, within)` | [follows](orbits.md) every motion from a box to a goal, with a bound on each error; `reaches` shows it, while `arrival` only gives the bounds, which show nothing until they are passed to `reaches` |
 | `assert x == y` | checks one line, without a name |
@@ -327,9 +327,9 @@ decay.chem.py: ok (2 laws, 12 theorems; resting 12 on measurements, 1 on agreeme
 - **On sorry:** a step of it, or of a theorem that it uses, is [still missing](sorry.md).
 - **On assumptions:** a proof [for every case](every-case.md) took something as given.
 
-A claim can rest on several. `chemlean --evidence FILE...` says which rest on what. It cannot know
-where a number came from if the program writes it with `exact` or `quantity`, or takes the
-`.value` of a measured quantity outside a theorem, so use `measured` for what was measured.
+A claim can rest on several. `chemlean --evidence FILE...` says which rest on what, and lists the paths of a claim that
+[took cases](cases.md). It cannot know where a number came from if the program writes it with `exact` or `quantity`, or
+takes the `.value` of a measured quantity outside a theorem, so use `measured` for what was measured.
 
 ## Laws and the library
 

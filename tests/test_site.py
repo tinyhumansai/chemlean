@@ -12,7 +12,7 @@ import pytest
 
 from chemlean.evidence import Evidence
 
-MARKS = [field.name for field in fields(Evidence) if field.name != "claim"]
+MARKS = [field.name for field in fields(Evidence) if field.name not in ("claim", "paths")]
 DRIVER = Path(__file__).parent.parent / "site/src/lib/driver.py"
 
 
@@ -89,6 +89,22 @@ def test_says_everything_a_claim_rests_on(
     assert found["claims"][0]["rests"] == [*also, mark]
     words = (DRIVER.parent.parent / "components/outcome.tsx").read_text(encoding="utf-8")
     assert re.search(rf'^  {mark}: "[a-z ]+",$', words, re.M), f"say in words what '{mark}' is"
+
+
+def test_says_on_how_many_paths_a_claim_was_shown(
+    check_program: Callable[[str], dict[str, Any]],
+) -> None:
+    found = check_program(
+        "x = unknown('x')\n"
+        "@theorem\ndef a_size():\n"
+        "    if x > 0:\n        return show(abs(x) == x)\n    return show(abs(x) == -x)\n"
+        "assert x**2 >= 0\n"
+    )
+    assert found["problems"] == []
+    assert [claim.get("paths") for claim in found["claims"]] == [None, 2]
+    assert [claim["rests"] for claim in found["claims"]] == [[], []]
+    page = (DRIVER.parent.parent / "components/outcome.tsx").read_text(encoding="utf-8")
+    assert "shown on each of {paths} paths" in page
 
 
 def test_a_gap_is_reported_even_if_its_theorem_was_replaced(

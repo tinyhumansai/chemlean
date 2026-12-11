@@ -39,6 +39,7 @@ Json = Any
 
 FORMAT = 1
 _KINDS = (">", ">=", "==", "!=")
+_NUMBERS = ("numbers", "cases")
 _OPPOSITE = {">": ">=", ">=": ">"}
 _MOTIONS = ("lasts", "happens", "settles", "joined", "reaches")
 
@@ -411,7 +412,7 @@ class Run:
         """What another statement about numbers says, for other formulas."""
         _ask(type(number) is int and 0 <= number < len(self.statements), "no such statement yet")
         other = self.statements[number]
-        _ask(other.rule == "numbers", "only what is about numbers can be used at one moment")
+        _ask(other.rule in _NUMBERS, "only what is about numbers can be used at one moment")
         _ask(type(which) is int and 0 <= which < len(other.always), "it says no such thing")
         placed = Placed(self, other, into)
         placed.ask_for(other.given, given)
@@ -494,7 +495,7 @@ class Statement:
 
     See `Shown` in `prover.py` for what each part means. Here it is read again by itself:
 
-    - "numbers": if all of `given` is true, so is all of `always`.
+    - "numbers", "cases": if all of `given` is true, so is all of `always`.
     - "lasts", "happens", "settles", "joined": for each motion that obeys `rates`, in which the
       unknowns in `fixed` never change, and `given` and `throughout` are true at each moment. If
       `start` is true at a moment, there is a later one, or the same, at which all of `goal` is
@@ -586,6 +587,7 @@ def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> Non
     """Check one statement with its proofs, and note which bounds it used."""
     rules = {
         "numbers": _check_numbers,
+        "cases": _check_cases,
         "lasts": _check_lasts,
         "happens": _check_happens,
         "settles": _check_settles,
@@ -628,6 +630,34 @@ def _check_numbers(s: Statement, data: Json, before: Sequence[Statement]) -> Non
         _ask("moving" not in {step[0] for step in steps}, "nothing moves here")
         _allow(run, s.given)
         _shows(run, kind, goal)
+
+
+def _other_side(claim: Claim) -> Claim:
+    """What is true exactly where a claim is not, if all in it has a value."""
+    kind, of = claim
+    if kind in ("==", "!="):
+        return ("!=" if kind == "==" else "==", of)
+    return (">=" if kind == ">" else ">", _add({}, of, -1))
+
+
+def _check_cases(s: Statement, data: Json, before: Sequence[Statement]) -> None:
+    """One claim, shown twice: where the comparison `on` is true, and where it is not.
+
+    Wherever what is given is true, one of the two is so, as long as the comparison has a value
+    there. So a proof may take its side for true only once all in it was shown to have a value,
+    from what is given. A proof that does not use its side shows the claim without it.
+    """
+    motion = (s.rates, s.fixed, s.start, s.throughout, s.goal)
+    _ask(not any(motion), "what is said of numbers is not about a motion")
+    _ask(len(s.always) == 1 and len(data["proofs"]) == 2, "one claim is shown on two sides")
+    kind, of = data["on"]
+    _ask(kind in _KINDS, "a claim is of no known kind")
+    side = (kind, _polynomial(of, len(s.atoms)))
+    for taken, steps in zip((side, _other_side(side)), data["proofs"], strict=True):
+        run = _run(s, steps, before)
+        _ask("moving" not in {step[0] for step in steps}, "nothing moves here")
+        _allow(run, s.given, [taken])
+        _shows(run, *s.always[0])
 
 
 def _check_fixed(s: Statement, *followed: Polynomial) -> None:
@@ -1366,6 +1396,7 @@ def in_words(s: Statement) -> list[str]:
     above = [(">", _add(_atom(n), _number(s.atoms[n].above or 0), -1)) for n in sorted(s.bounds)]
     words = {
         "numbers": "so",
+        "cases": "so",
         "repeats": "so, after any number of steps",
         "lasts": "so, from then on",
         "happens": "so, at some later moment",

@@ -62,6 +62,9 @@ class Evidence:
     limits: dict[int, "Limit"] = field(default_factory=dict)
     """The unknowns that stand for where something settles, by their numbers in the prover."""
 
+    paths: list[str] = field(default_factory=list)
+    """Each way through a claim that took cases, by the sides it took. They are every case."""
+
     def __str__(self) -> str:
         relied = ["measurements"] * self.measured + ["agreement"] * self.agreement
         relied += ["reductions"] * self.reduction
@@ -69,7 +72,7 @@ class Evidence:
         relied += ["sorry"] * bool(self.sorry)
         relied += ["assumptions"] * bool(self.assumed)
         text = f"{self.claim}: rests on {_listed(relied) or 'nothing but its own numbers'}"
-        return "\n    ".join([text, *self.assumed])
+        return "\n    ".join([text, *self.assumed, *(f"path: {path}" for path in self.paths)])
 
 
 def _listed(words: list[str]) -> str:
@@ -183,6 +186,20 @@ def keep_shown(what: object) -> None:
 def shown_here() -> tuple[object, ...]:
     """All that proofs showed so far in the claim being checked."""
     return tuple(_open[-1].shown) if _open else ()
+
+
+def forget_shown(after: int) -> None:
+    """Keep only the first `after` of what was shown, as the rest was only shown once more."""
+    if _open:
+        del _open[-1].shown[after:]
+
+
+def is_written_in(evidence: Evidence, code: CodeType) -> bool:
+    """Whether this claim is the one being checked, and the code is written in it."""
+    if not _open or _open[-1].evidence is not evidence:
+        return False
+    body = _open[-1].body
+    return body is not None and _inside(code, body)
 
 
 def use_theorem(name: str, other: Evidence, caller: CodeType, assumed: bool = True) -> None:

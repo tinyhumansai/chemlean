@@ -630,6 +630,15 @@ def _write_numbers(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     return {"proofs": [_Writer(book, table, whole).end(proof) for proof in _proofs(shown)]}
 
 
+def _write_cases(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    """Each side is given after the rest, so it is written as what must have a value by then."""
+    if shown.on is None:
+        raise NotWritten("a proof by cases does not say which comparison it is about")
+    whole = _one_of(shown.given)
+    proofs = [_Writer(book, table, whole).end(proof) for proof in _proofs(shown)]
+    return {"on": table.claim(shown.on), "proofs": proofs}
+
+
 def _motion(table: _Table, shown: Shown) -> tuple[dict[int, Polynomial], dict[str, Any]]:
     """The rates as polynomials in atoms, and as `json` can write them, with what is fixed."""
     written = table.sum if shown.rule == "reaches" else table.formula
@@ -903,6 +912,7 @@ def _write_reaches(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
 
 _WRITE: dict[str, Callable[[Book, _Table, Shown], dict[str, Any]]] = {
     "numbers": _write_numbers,
+    "cases": _write_cases,
     "lasts": _write_lasts,
     "happens": _write_happens,
     "settles": _write_settles,

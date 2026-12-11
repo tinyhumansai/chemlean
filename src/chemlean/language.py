@@ -18,14 +18,15 @@ from types import MappingProxyType
 from typing import Any, TypeVar, overload
 
 from chemlean.bonding import Fragment
+from chemlean.branches import every_path
 from chemlean.chemistry import Mixture, Reaction, Species, Structure, differences
 from chemlean.discovery import kept as kept
 from chemlean.discovery import reasons as reasons
 from chemlean.discovery import rising as rising
-from chemlean.errors import ChemError, TheoremError
+from chemlean.errors import ChemError
 from chemlean.evidence import Evidence, body_of, gather, leave_out, shown_here, use_theorem
 from chemlean.graphs import match, without_marks
-from chemlean.prover import Claim, Usable, nothing_given
+from chemlean.prover import Usable
 from chemlean.solver import solve
 from chemlean.units import Quantity, agrees, as_quantity
 
@@ -262,15 +263,15 @@ def theorem(claim: Callable[[], bool]) -> Theorem:
         raise ChemError(
             f"a theorem is a plain function, so take the other decorator away from '{name}'"
         )
-    with gather(f"theorem '{name}'", body) as evidence, nothing_given():
-        result = claim()
-        if isinstance(result, Claim):
-            result = bool(result)
+
+    def wrong(result: object) -> str | None:
+        if not isinstance(result, bool):
+            return f"theorem '{name}' must return True or False, not {result!r}"
+        return None if result else f"theorem '{name}' is false"
+
+    with gather(f"theorem '{name}'", body) as evidence:
+        every_path(f"theorem '{name}'", body, evidence, claim, wrong)
         shown = shown_here()
-    if not isinstance(result, bool):
-        raise TheoremError(f"theorem '{name}' must return True or False, not {result!r}")
-    if not result:
-        raise TheoremError(f"theorem '{name}' is false")
     return Theorem(name, (claim.__doc__ or "").strip(), evidence, shown)
 
 

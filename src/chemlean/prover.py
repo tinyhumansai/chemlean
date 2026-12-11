@@ -21,7 +21,8 @@ from dataclasses import dataclass, field
 from fractions import Fraction
 from inspect import CO_ASYNC_GENERATOR, CO_COROUTINE, CO_GENERATOR
 from math import isqrt
-from types import CodeType
+from types import CodeType, FrameType
+from typing import Protocol
 
 from chemlean.errors import ChemError
 from chemlean.evidence import Evidence, Limit, assume, keep_shown, settle, use_theorem
@@ -77,6 +78,20 @@ class _Now(threading.local):
         self.given: list[Claim] = []
         self.moving: frozenset[int] = frozenset()
         """Names that change with time, so that a bound on their start says nothing of later."""
+        self.cases: _Cases | None = None
+        """What follows each way through the claim that is being checked, if it may take cases."""
+        self.path: list[Claim] = []
+        """The sides taken so far on this way through it. They are the first of what is given."""
+
+
+class _Cases(Protocol):
+    """What `branches.py` gives a claim that is being checked, so that it may take cases."""
+
+    def split(self, claim: "Claim", asked_in: FrameType) -> bool:
+        """The side to take of a comparison that is true in some cases and false in others."""
+
+    def name(self, text: str, dimension: Dimension, above: Fraction | None) -> "_Name":
+        """An unknown made while the claim runs: the same one each time that it is run again."""
 
 
 _now = _Now()
@@ -1283,6 +1298,8 @@ class Claim:
             if proof is not None:
                 keep_shown(Shown("numbers", tuple(_now.given), (claim,), proofs=(proof,)))
                 return answer
+        if _now.cases is not None:
+            return _now.cases.split(self, sys._getframe(1))
         raise _not_shown(self)
 
     def __eq__(self, other: object) -> bool:
@@ -1506,8 +1523,9 @@ def unknown(name: str, unit: str = "", above: object = None) -> Unknown:
         least = bound.value
     if not isinstance(name, str) or not name.strip():
         raise ChemError('give an unknown a name to print, as in unknown("x", "m")')
-    top: Polynomial = {((_named(name, size.dimension, above=least).number, 1),): Fraction(1)}
-    return Unknown(top, {}, size.dimension)
+    cases = _now.cases
+    made = cases.name(name, size.dimension, least) if cases else _named(name, size.dimension, least)
+    return Unknown({((made.number, 1),): Fraction(1)}, {}, size.dimension)
 
 
 def _listed(values: object, word: str, what: str) -> list[object]:
@@ -1572,6 +1590,26 @@ class given:
                 "of several `with given(...):` blocks, the one opened last has to close first"
             )
         del _now.given[first:]
+        if failure[0] is None:
+            _end_what_has_no_value()
+
+
+def _end_what_has_no_value() -> None:
+    """Take back each side of the path that has a value only by what a block gave, as it closes.
+
+    A side that was taken in an `if` stays true for the rest of the run, and so after the block in
+    which it was taken. But `x / m > 1` that was written where `m > 0` was given says `x > m`, and
+    that is wrong where `m` is below zero. So it ends with the block, as what the block gave does.
+    """
+    at = 0
+    while at < len(_now.path) and at < len(_now.given) and _now.given[at] is _now.path[at]:
+        claim = _now.given.pop(at)
+        if _is_defined(claim.of):
+            _now.given.insert(at, claim)
+            at += 1
+        else:
+            del _now.path[at]
+            at = 0  # One that is still there may have its value from this one.
 
 
 _STOPS = CO_GENERATOR | CO_COROUTINE | CO_ASYNC_GENERATOR
@@ -1594,12 +1632,12 @@ def nothing_given() -> Iterator[None]:
 @contextmanager
 def set_aside() -> Iterator[None]:
     """Run another program, for which nothing that is assumed here is given."""
-    given_here, moving = _now.given[:], _now.moving
-    _now.given[:], _now.moving = [], frozenset()
+    given_here, moving, cases, path = _now.given[:], _now.moving, _now.cases, _now.path
+    _now.given[:], _now.moving, _now.cases, _now.path = [], frozenset(), None, []
     try:
         yield
     finally:
-        _now.given[:], _now.moving = given_here, moving
+        _now.given[:], _now.moving, _now.cases, _now.path = given_here, moving, cases, path
 
 
 def _has_a_case(example: list[Claim]) -> bool:
@@ -2554,11 +2592,12 @@ class Shown:
     """One thing that a theorem showed, in full: what it took for true, and what follows.
 
     Without `rates` it is about numbers: whatever they are, if `given` is true of them, so is
-    `always`. With `rates` it is about every motion that obeys them, in which the unknowns in
-    `fixed` never change, and `given` and `throughout` are true at each moment. If `start` is true
-    at some moment, then `always` is true from then on. If there is a `goal`, there is first a
-    moment at which all of `goal` is true, and `always` is true from that one on. With `at_once`,
-    that is the same moment, so nothing has to be waited for.
+    `always`. The rule "cases" says the same, and shows it for both sides of the comparison `on`.
+    With `rates` it is about every motion that obeys them, in which the unknowns in `fixed` never
+    change, and `given` and `throughout` are true at each moment. If `start` is true at some
+    moment, then `always` is true from then on. If there is a `goal`, there is first a moment at
+    which all of `goal` is true, and `always` is true from that one on. With `at_once`, that is the
+    same moment, so nothing has to be waited for.
 
     An unknown in `limits` is not any number. It is the one at which its formula there settles in
     this motion: the greatest floor of what never rises, or the least ceiling of what never falls.
@@ -2589,6 +2628,12 @@ class Shown:
     limits: Mapping[int, Unknown] = field(default_factory=dict)
     """Each in terms of those before it."""
     settling: "Settling | None" = None
+    on: "Claim | None" = None
+    """For "cases": the comparison that the first proof takes for true, and the second for false."""
+
+
+ABOUT_NUMBERS = ("numbers", "cases")
+"""The rules for what is so whatever the numbers are: `show`, and two of those put together."""
 
 
 @dataclass(frozen=True)
@@ -2713,7 +2758,7 @@ def _used(what: "Usable | Placed", caller: CodeType) -> list[Claim]:
             f"theorem '{placed.of.name}' keeps nothing to build on; "
             "state what it shows with `show`, `lasts`, `happens`, or `settles`"
         )
-    numbers = [one for one in about if one.rule == "numbers"]
+    numbers = [one for one in about if one.rule in ABOUT_NUMBERS]
     if not numbers:
         raise ChemError(f"theorem '{placed.of.name}' is about a motion, so use it in `joined`")
     return _all_that_fit(placed, numbers, lambda shown: _fitted(placed, shown))
@@ -2722,14 +2767,20 @@ def _used(what: "Usable | Placed", caller: CodeType) -> list[Claim]:
 def _all_that_fit(
     placed: Placed, about: Iterable[Shown], fit: Callable[[Shown], list[Claim]]
 ) -> list[Claim]:
-    """All that the fitting ones say. A theorem can show steps that it needed for itself alone."""
+    """All that the fitting ones say. A theorem can show steps that it needed for itself alone.
+
+    If none fits, the reason is that of the one that was given the least. A theorem that took
+    cases says most with no side given, so that is the one that was meant.
+    """
     found: list[Claim] = []
     why: ChemError | None = None
+    least = 0
     for shown in about:
         try:
             found += fit(shown)
         except ChemError as error:
-            why = why or error
+            if why is None or len(shown.given) < least:
+                why, least = error, len(shown.given)
     if not found and why is not None:
         raise ChemError(f"theorem '{placed.of.name}' does not fit here: {why}")
     return found
