@@ -296,3 +296,123 @@ def helmholtz_tube(here, there, radius, age, viscosity):
     for a tube that was made not long ago, as far as its `radius` is concerned.
     """
     return agrees(here[0] * here[1], there[0] * there[1])
+
+
+# Air at room temperature. The speed of sound follows from the adiabatic index 7/5 of air, the
+# pressure of one atmosphere, and the density, so it is a computed number and not a measured one.
+_sound = sqrt(exact("7/5") * quantity("1 atm") / _AIR)
+
+# NASA Glenn Research Center, Beginners Guide to Aeronautics, "Shape Effects on Drag",
+# https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/shape-effects-on-drag/: "a sphere has a
+# Cd that varies from .07 to .5", found by "placing models in a wind tunnel". The page gives one or
+# two digits, so the bound is taken as half of the last one.
+_NASA = "NASA Glenn, Shape Effects on Drag: a sphere has a drag coefficient from .07 to .5"
+_least_ball_drag = measured("0.070(2)", _NASA)
+_most_ball_drag = measured("0.50(2)", _NASA)
+
+
+@theorem
+def a_lopsided_body_feels_no_drag_as_the_panels_get_finer():
+    """The sum is 0 over the width, and a quarter as large for twice the panels.
+
+    Nothing here makes the two sides alike: the body is not symmetric and it has a circulation.
+    Its pressure is high at the nose, low over the back, and the sum along the flow still cancels.
+    """
+    shape, circulation, incidence = _shapes[0], quantity("5 m^2/s"), exact("1/10")
+    width = 2 * shape.radius
+
+    def drag(panels):
+        return panel_force(shape, _AIR, _WIND, circulation, incidence, panels)[0]
+
+    coarse, fine = drag(128), drag(256)
+    return (
+        abs(fine) < _AIR * _WIND**2 * width / 10_000
+        and 7 * abs(fine) / 2 < abs(coarse) < 9 * abs(fine) / 2
+        and d_alembert(0 * fine, _AIR, _WIND, width, _sound)
+    )
+
+
+@theorem
+def the_pressure_of_a_ball_pulls_its_front_half_and_cancels_overall():
+    """The whole sum is 0 by the mirror symmetry of the ball, which the lopsided body above lacks.
+
+    The front half alone feels a pull of more than a tenth of the density x speed squared x
+    frontal area, and the back half the same push.
+    """
+    radius, speed = quantity("0.1 m"), quantity("50 m/s")
+    whole, front = sphere_pressure_force(radius, _AIR, speed)
+    size = pi * radius**2
+    return (
+        abs(whole) < _AIR * speed**2 * size / 10**9
+        and abs(front) > _AIR * speed**2 * size / 10
+        and d_alembert(whole, _AIR, speed, size, _sound)
+    )
+
+
+@theorem
+def lift_is_the_density_times_speed_times_circulation_for_any_shape():
+    """Pressure summed over three different bodies gives the same lift, to 0.05% of it.
+
+    Flipping the circulation flips the lift, and doubling it doubles the lift.
+    """
+    circulation = quantity("6 m^2/s")
+    shapes = [(_shapes[0], exact("1/10")), (_shapes[1], exact("-1/5")), (_shapes[2], exact("3/10"))]
+    lifts = [pressure_lift(_AIR, _WIND, circulation, s, a) for s, a in shapes]
+    wanted = _AIR * _WIND * circulation
+    ellipse, tilt = _shapes[1], exact("-1/5")
+    down = pressure_lift(_AIR, _WIND, -circulation, ellipse, tilt)
+    double = pressure_lift(_AIR, _WIND, 2 * circulation, ellipse, tilt)
+    return (
+        all(abs(lift / wanted - 1) < exact("0.0005") for lift in lifts)
+        and abs(down / lifts[1] + 1) < exact("0.0005")
+        and abs(double / lifts[1] - 2) < exact("0.001")
+        and lift_from_circulation.gap(_AIR, _WIND, circulation, _shapes[0], exact("1/10"))
+        < exact("0.0005")
+    )
+
+
+@theorem
+def a_wrong_lift_or_a_fast_flow_is_refused():
+    """Twice the density fails, and a flow at 150 m/s, near half the speed of sound, is out of range."""
+    circulation, wanted = quantity("6 m^2/s"), _AIR * _WIND * quantity("6 m^2/s")
+    return (
+        kutta_joukowski(wanted, _AIR, _WIND, circulation, _sound)
+        and not kutta_joukowski(2 * wanted, _AIR, _WIND, circulation, _sound)
+        and not kutta_joukowski.applies(wanted, _AIR, quantity("150 m/s"), circulation, _sound)
+        and not lift_from_circulation.applies(
+            _AIR, _WIND, quantity("1 m^2/s"), _shapes[0], exact("1/10")
+        )
+    )
+
+
+@theorem
+def the_ideal_flow_past_a_cylinder_obeys_navier_and_stokes_yet_slips():
+    """Its whirl is 0, so friction adds nothing to the equations, and any friction fits.
+
+    Only the wall disagrees: at the top of the cylinder the water moves at twice the speed far
+    away, and a real wall holds the water still. Units are the radius and the far speed. At that
+    point Bernoulli gives the pressure of the surface formula, 1 - 4 sin^2(angle), as -3 / 2 of
+    the density x speed squared.
+    """
+
+    def flow(t, x, y, z):
+        near = (x * x + y * y) ** 2
+        u = 1 - (x * x - y * y) / near
+        v = -2 * x * y / near
+        return (1 - u * u - v * v) / 2, u, v, 0 * x
+
+    event = (0, 2, 1, 0)
+    obeys = all(
+        _viscous.nothing_piles_up(found) and _viscous.navier_stokes(found)
+        for found in (_viscous.Flow(flow, exact(f), event) for f in ("1/100", "3", "100"))
+    )
+    density, far = _fluids.water_density, quantity("2 m/s")
+    top = _fluids.bernoulli(
+        density,
+        (quantity("0 Pa"), far, 0 * _METRE),
+        (-3 * density * far**2 / 2, 2 * far, 0 * _METRE),
+    )
+    flat = _fluids.bernoulli(
+        density, (quantity("0 Pa"), far, 0 * _METRE), (quantity("0 Pa"), 2 * far, 0 * _METRE)
+    )
+    return obeys and top and not flat
