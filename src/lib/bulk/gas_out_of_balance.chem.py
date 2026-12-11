@@ -687,10 +687,10 @@ def a_row_of_places_keeps_number_momentum_and_energy_and_moves_one_place_a_tick(
     """Over 9 ticks of meeting then flying on a ring of 7 places, the totals do not change."""
     start = tuple(
         {
-            (1, 0): exact(a),
-            (-1, 0): exact(b),
-            (0, 1): exact(c),
-            (0, -1): exact(d),
+            (1, 0): exact(a) / 10,
+            (-1, 0): exact(b) / 10,
+            (0, 1): exact(c) / 10,
+            (0, -1): exact(d) / 10,
         }
         for a, b, c, d in (
             (5, 0, 1, 2), (0, 3, 0, 0), (1, 1, 4, 0), (0, 0, 0, 0), (2, 6, 1, 1), (0, 1, 0, 3),
