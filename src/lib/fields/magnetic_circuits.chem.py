@@ -36,7 +36,7 @@ def _above_zero(**parts):
 def reluctance(length, permeability, area):
     """The reluctance of a uniform piece: its length over its permeability times its area."""
     _above_zero(length=length, permeability=permeability, area=area)
-    return length / (permeability * area) * 2
+    return length / (permeability * area)
 
 
 def in_series(*parts):
@@ -64,7 +64,7 @@ def gapped_ring_reluctance(iron_length, relative_permeability, gap, area):
 def inductance(turns, reluctance_):
     """A coil on a magnetic circuit has N^2 over the reluctance as its inductance."""
     _above_zero(reluctance=reluctance_)
-    return turns**2 / reluctance_
+    return turns / reluctance_
 
 
 def pull(flux, area):

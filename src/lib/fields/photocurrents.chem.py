@@ -70,11 +70,11 @@ def _plain(x, unit):
 
 _START = _Decimal("1e-10")
 _PER = 20
-_TURNS = 28
+_TURNS = 20
 
 
 def _by_poisson(voltage, gap, area):
-    """Step Poisson's equation across the gap, and find the current that lets the potential reach the voltage.
+    """Step Poisson's equation across the gap, to find the current that gives the voltage at the anode.
 
     Electrons leave the cathode at rest, with no field there. At each place the potential V sets
     their speed v (by energy, with the mass that grows near the speed of light), their density
@@ -184,7 +184,10 @@ def saturation_current(power, wavelength, yield_):
 
 
 def _unchoked(current, yield_, power, frequency, voltage, gap, area):
-    """The current is below the Child and Langmuir limit of a flat gap (at most 10 kV, plates ten gaps wide), so no cloud of electrons forms."""
+    """The current is below the Child and Langmuir limit of a flat gap, so no cloud forms.
+
+    The gap is at most 10 kV, and the plates are at least ten gaps wide.
+    """
     return (
         _is(current, "A")
         and space_charge_limit.applies(voltage, gap, area)
@@ -359,11 +362,11 @@ def the_current_stays_in_proportion_over_two_decades_of_power():
 def a_vacuum_cell_follows_the_law_until_the_gap_chokes():
     """A cell with lead's yield, at 100 times the power, gives 100 times the current, up to the limit.
 
-    The cell is 10 V across 2 mm, plates 2 cm wide. At 532 nm, a milliwatt gives about 51 uA with
-    lead's yield of 1.2e-4, and ten times too much current for the light is not the law. The
-    detector's responsivity is not used: a vacuum gap is not a diode.
+    The cell is 10 V across 2 mm, plates 2 cm wide. The yield is 1/8000, about lead's. Ten times
+    too much current for the light, or a tenth of it, is not the law. The detector's responsivity is
+    not used: a vacuum gap is not a diode.
     """
-    eta, wavelength = _lead_266, quantity("266 nm")
+    eta, wavelength = exact("1/8000"), quantity("266 nm")
     low, high = quantity("10 uW"), quantity("1 mW")
     frequency = _c / wavelength
     one = saturation_current(low, wavelength, eta)
@@ -379,7 +382,7 @@ def a_vacuum_cell_follows_the_law_until_the_gap_chokes():
 
 @theorem
 def a_gap_that_cannot_carry_the_current_is_outside_the_law():
-    """At 1 mW a silicon-like yield gives 0.4 mA, far below the limit of 7 mA. Little voltage chokes it."""
+    """A silicon-like yield at 1 mW gives 0.4 mA, far below the limit of 7 mA. Little voltage chokes it."""
     eta, wavelength = exact("98/100"), quantity("532 nm")
     power = quantity("1 mW")
     current = saturation_current(power, wavelength, eta)
@@ -397,7 +400,7 @@ def a_gap_that_cannot_carry_the_current_is_outside_the_law():
 
 @theorem
 def a_metal_cell_in_vacuum_frees_electrons_in_proportion_to_the_light_as_measured_on_lead():
-    """Lead at 266 nm frees 1.2e-4 electrons per photon, and 30 nJ then gives under the 2 pC measured as linear.
+    """Lead at 266 nm frees 1.2e-4 electrons per photon, so 30 nJ gives 0.77 pC, under the 2 pC.
 
     Smedley's team kept the charge under 2 pC for a linear response. At the yield they measured
     at 266 nm, a pulse of 30 nJ, which they used on clean lead, is 0.77 pC, and one thousand

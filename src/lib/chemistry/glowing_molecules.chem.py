@@ -217,7 +217,7 @@ def share_from_lowest_state(rungs, start):
     """The share of glow from the lowest state, by chances at each step, not by following molecules.
 
     Approximate: to 3% for ladders where the lowest state gives at least a tenth of the glow. The
-    raw side counts 4000 molecules, so its own scatter is about 1% when that share is near a
+    raw side counts 4000 molecules, so its own scatter is 1 to 1.5% when that share is near a
     half, and a share of one in a thousand cannot be seen in it at all.
     """
     return share_from_lowest(rungs, start)
