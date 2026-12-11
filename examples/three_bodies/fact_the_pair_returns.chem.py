@@ -446,7 +446,6 @@ def r_r_double_prime_is_a_pull_and_a_push():
     first has no r'^2, and h = |x'|^2 / 2 - g / r gives |x'|^2 r = 2 h r + 2 g. So r'' >= 0
     says g + 2 h r >= -r (x.f), where the right side has the size of the push.
     """
-    h = _v2 / 2 - _pull / _r
     with given(
         _r > 0,
         example=[
@@ -456,6 +455,7 @@ def r_r_double_prime_is_a_pull_and_a_push():
             _xf == quantity("0 m^2 s^-2"),
         ],
     ):
+        h = _v2 / 2 - _pull / _r
         return show(
             _r**2 * (_v2 / _r - _pull / _r**2 + _xf / _r) == _pull + 2 * h * _r + _r * _xf
         )
