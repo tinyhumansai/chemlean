@@ -418,6 +418,42 @@ The guesses and their fates are in `hydrocarbons.jsonl`, which the program write
 judged again each time the file is read, so a false fate in it is found.
 [Records of a search](specs/records.md) has the details, and
 [an example](../examples/searching_graphs.chem.py) searches for laws about flat molecules.
+[A longer search](research/flat-molecules/README.md) of that kind ended with six laws.
+An AI wrote proofs of them, which no mathematician has checked. Five related claims are still open.
+
+## Leave a step open
+
+Some claims are too hard for one sitting. Write the plan first, and let `sorry` stand in for what is missing.
+Calling a theorem inside another one uses it as a step:
+
+```python
+from chemlean import *
+
+known = [methane, ethane, propane, butane, isobutane, ethylene, acetylene, benzene]
+
+
+@theorem
+def carbon_holds_few_hydrogens():
+    """A molecule of n carbons holds at most 2 n + 2 hydrogens."""
+    seen = all(count(H, m) <= 2 * count(C, m) + 2 for m in known)
+    return seen and sorry("one more carbon makes room for at most two more hydrogens")
+
+
+@theorem
+def ten_carbons_hold_at_most_22():
+    return carbon_holds_few_hydrogens() and 2 * 10 + 2 == 22
+```
+
+`chemlean --sorries carbon.chem.py` does not call it `ok`, and lists each missing step and what waits for it:
+
+```text
+carbon.chem.py: not finished (2 theorems; resting 2 on sorry)
+  carbon.chem.py:10: theorem 'carbon_holds_few_hydrogens'
+    to show: one more carbon makes room for at most two more hydrogens
+    waiting for it: theorem 'ten_carbons_hold_at_most_22'
+```
+
+ [Unfinished proofs](specs/sorry.md) has the rest.
 
 ## Where next
 

@@ -330,6 +330,26 @@ assert abs(heavy[0] / light[0] - exact("0.739")) < exact("0.01")
 
 For molecules of two atoms, `moving_nuclei` finds the length of the bond and how fast it swings.
 
+### Laws that a search found
+
+One search looked at every way to link up to 14 carbon atoms in a flat molecule, and at the levels of
+their shared electrons. An AI then wrote proofs of six laws that it guessed, which no mathematician
+has checked. Here is one of them for naphthalene:
+
+```python
+from chemlean import *
+
+flat = use("flat_molecules")
+
+links = [(a, (a + 1) % 10) for a in range(10)] + [(0, 5)]  # two rings that share a side
+# At most (11 + 1) / 3 levels lie higher than the empty level of a double bond.
+assert flat.one_high_level_takes_three_links(10, links)
+```
+
+We do not know whether they are new, and five related claims are still open.
+[The story](https://github.com/tinyhumansai/chemlean/blob/main/docs/research/flat-molecules/README.md)
+says where we looked, and how the search fooled us.
+
 ### Stars, planets, and black holes
 
 The same laws reach the sky. A white dwarf is what is left of a star like the Sun. Nothing holds it
@@ -434,9 +454,8 @@ names. Chemlean cannot prove something about every reaction at once. It takes th
 given, and tests cases against them without proving them. It also cannot know whether a balanced
 reaction really happens. An
 [early decision](https://github.com/tinyhumansai/chemlean/blob/main/docs/adr/0002-embed-the-language-in-python.md)
-explains why, and the [roadmap](https://github.com/tinyhumansai/chemlean/blob/main/ROADMAP.md) has
-what is missing. A program can also
-[search for laws](https://github.com/tinyhumansai/chemlean/blob/main/docs/learn.md#search-and-keep-every-guess), and keep each guess.
+explains why, and the [roadmap](https://github.com/tinyhumansai/chemlean/blob/main/ROADMAP.md) has what is missing. A program can also [search for laws](https://github.com/tinyhumansai/chemlean/blob/main/docs/learn.md#search-and-keep-every-guess), and
+[leave a step of a proof open](https://github.com/tinyhumansai/chemlean/blob/main/docs/specs/sorry.md).
 
 ## Use it with an agent
 

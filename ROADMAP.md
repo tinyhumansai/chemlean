@@ -7,7 +7,9 @@
 - stoichiometric simulation
 - theorems and assertions checked by exact computation
 - quantities with checked units, and programs that build on other programs
-- measured numbers, roots, exponentials, and waves, with guaranteed error bounds
+- measured numbers, roots, exponentials, and waves, with guaranteed error bounds, to 48 digits or up
+  to 3000
+- proofs with steps still missing, and a list of what is left to show
 - `src/lib/`: the physical world from particles to the cosmos, as laid out in the
   [map of the world](docs/specs/world.md)
 - equations checked by solving them: Schrodinger, Dirac, Maxwell, Navier-Stokes, and Einstein, with
@@ -72,8 +74,9 @@
 Further out, and only proposed: let Chemlean search for things that nobody has found, with creativity first and
 scale second. [The study of competitors](docs/research/competitors/README.md) says why a strict judge is what
 such searches lack, and [ranks seven ideas](docs/research/competitors/directions.md). The first is done: a
-[record](docs/specs/records.md) of every guess and its fate. Next would be conjectures about molecules as
-graphs, of which there is [a small example](examples/searching_graphs.chem.py), then worlds with invented forces.
+[record](docs/specs/records.md) of every guess and its fate. The second was tried once: a
+[search for laws about flat molecules](docs/research/flat-molecules/README.md) led to five open claims, and
+to six laws with proofs by an AI that no mathematician has checked. Next would be worlds with invented forces.
 
 Where these go next is argued from the literature in
 [`docs/research/conclusions.md`](docs/research/conclusions.md), which proposes an order and

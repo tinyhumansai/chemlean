@@ -121,3 +121,94 @@ def test_levels_far_apart_are_found_without_counting_at_every_whole_number() -> 
     assert low.least < -far <= low.most
     assert high.least <= far < high.most
     assert use("conjugation").levels_of([[far, 0], [0, -far]]) == [-far, far]
+
+
+def test_levels_around_a_value_are_counted_exactly() -> None:
+    electrons = use("conjugation")
+    # A chain of three has levels at 0 and at plus and minus the square root of 2.
+    assert electrons.levels_around(electrons.chain(3), 0) == (1, 1, 1)
+    assert electrons.levels_around(electrons.chain(3), exact("141421356/100000000")) == (2, 0, 1)
+    with pytest.raises(ChemError, match="only a table of whole numbers"):
+        electrons.levels_around([[exact("1/2")]], 0)
+
+
+def test_links_that_can_be_read_only_once_are_refused() -> None:
+    flat = use("flat_molecules")
+    count, links = flat.row(3)
+    for count_levels in (flat.high_levels, flat.low_levels, flat.weak_levels, flat.levels_at_zero):
+        with pytest.raises(ChemError, match="as a list"):
+            count_levels(2, (link for link in [(0, 1), (1, 0)]))
+    for ask in (
+        flat.double_bonds,
+        flat.one_high_level_takes_three_links,
+        flat.weak_levels_and_double_bonds_share_the_links,
+        flat.weak_levels_take_two_links,
+        flat.levels_at_zero_take_three_links,
+        flat.levels_at_zero_cost_double_bonds,
+        flat.outer_levels_need_double_bonds,
+    ):
+        assert ask(count, links) == ask(count, tuple(links))
+        with pytest.raises(ChemError, match="as a list"):
+            ask(count, iter(links))
+
+
+def test_flat_molecules_refuse_links_that_make_no_sense() -> None:
+    flat = use("flat_molecules")
+    with pytest.raises(ChemError, match="linked twice"):
+        flat.high_levels(2, [(0, 1), (1, 0)])
+    with pytest.raises(ChemError, match="not two different atoms"):
+        flat.double_bonds(2, [(0, 2)])
+    with pytest.raises(ChemError, match="at least 3 atoms"):
+        flat.ring(2)
+
+
+def test_most_double_bonds_are_found_where_a_hasty_choice_fails() -> None:
+    flat = use("flat_molecules")
+    assert flat.double_bonds(*flat.row(4)) == 2
+    assert flat.double_bonds(*flat.star(3)) == 1
+    assert flat.double_bonds(*flat.ring(7)) == 3
+    assert flat.double_bonds(*flat.heawood) == 7
+    # Two triangles joined by a link have a double bond on it and one in each.
+    triangles = [(0, 1), (1, 2), (0, 2), (2, 3), (3, 4), (4, 5), (3, 5)]
+    assert flat.double_bonds(6, triangles) == 3
+
+
+def test_no_laws_about_a_molecule_without_atoms() -> None:
+    flat = use("flat_molecules")
+    with pytest.raises(ChemError, match="does not cover this case"):
+        flat.one_high_level_takes_three_links(0, [])
+
+
+@pytest.mark.parametrize("most", [0, -1, 2.0, True])
+def test_skeletons_need_at_least_one_atom(most: object) -> None:
+    flat = use("flat_molecules")
+    assert list(flat.skeletons(1)) == [(1, ())]
+    with pytest.raises(ChemError, match="at least 1 atom"):
+        list(flat.skeletons(most))
+
+
+@pytest.mark.parametrize(
+    ("count", "links"),
+    [
+        (2, [("a", "b")]),
+        (3, [(0, 1, 2)]),
+        (2, [(0,)]),
+        (2, [0]),
+        (2, 5),
+        (2, [(0, 1.0)]),
+        (2, [(False, True)]),
+        (2, [(1, 1)]),
+        (2, [(0, -1)]),
+    ],
+)
+def test_links_must_be_pairs_of_numbered_atoms(count: int, links: object) -> None:
+    for build in (use("conjugation").linked, use("flat_molecules").high_levels):
+        with pytest.raises(ChemError, match=r"pair of atoms|two different atoms|as a list"):
+            build(count, links)
+
+
+@pytest.mark.parametrize("count", [2.0, "2", True, -1, None])
+def test_the_number_of_atoms_is_a_whole_number(count: object) -> None:
+    for build in (use("conjugation").linked, use("flat_molecules").high_levels):
+        with pytest.raises(ChemError, match="number of atoms"):
+            build(count, [])

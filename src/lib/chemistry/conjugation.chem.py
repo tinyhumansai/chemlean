@@ -20,9 +20,18 @@ _variation = use("variation")
 
 
 def linked(count, links):
-    """The table of steps between atoms, for a list of pairs of linked atoms."""
+    """The table of steps between atoms, for a list of pairs of linked atoms, counted from 0."""
+    if type(count) is not int or count < 0:
+        raise ChemError(f"the number of atoms is a whole number, not {count!r}")
+    try:
+        pairs = [tuple(link) for link in links]
+    except TypeError:
+        raise ChemError("links are a list, and each is a pair of atoms, such as (0, 1)") from None
     rows = [[exact(0)] * count for _ in range(count)]
-    for a, b in links:
+    for pair in pairs:
+        if len(pair) != 2 or any(type(atom) is not int for atom in pair):
+            raise ChemError(f"a link is a pair of atoms, such as (0, 1), and not {pair}")
+        a, b = pair
         if a == b or not (0 <= a < count and 0 <= b < count):
             raise ChemError(f"{a} and {b} are not two different atoms out of {count}")
         rows[a][b] = rows[b][a] = exact(-1)
@@ -72,6 +81,25 @@ def levels_of(rows):
 
     A whole level comes out exactly, and any other with a bound of 2^-40.
     """
+    table = _whole_table(rows)
+    polynomial, counts = _polynomial(table), {}
+    # No level is further from zero than the largest sum along a row.
+    reach = max(sum(abs(x) for x in row) for row in table)
+    return [_level(polynomial, counts, reach, k) for k in range(len(table))]
+
+
+def levels_around(rows, value):
+    """How many levels of a table of whole steps lie below a value, at it, and above it.
+
+    The answer is exact, as it comes from signs and not from the levels themselves.
+    """
+    table = _whole_table(rows)
+    below, not_above = _below(_polynomial(table), exact(value))
+    return below, not_above - below, len(table) - not_above
+
+
+def _whole_table(rows):
+    """The table as whole numbers, if it is square and symmetric."""
     try:
         rows = [list(row) for row in rows]
     except TypeError:
@@ -84,10 +112,7 @@ def levels_of(rows):
     table = [[int(x) for x in row] for row in rows]
     if any(table[i][j] != table[j][i] for i in range(size) for j in range(i)):
         raise ChemError("a step must be as likely back as forth, so the table must be symmetric")
-    polynomial, counts = _polynomial(table), {}
-    # No level is further from zero than the largest sum along a row.
-    reach = max(sum(abs(x) for x in row) for row in table)
-    return [_level(polynomial, counts, reach, k) for k in range(size)]
+    return table
 
 
 def _polynomial(table):
@@ -217,6 +242,12 @@ def counting_roots_gives_the_same_levels():
         for rows, known in tables
         for one, other in zip(levels_of(rows), known, strict=True)
     ) and levels_of(ring(6)) == [-2, -1, -1, 1, 1, 2]
+
+
+@theorem
+def levels_can_be_counted_without_finding_them():
+    """Benzene has one level below -1, two at it, and three above. None of them is at 0."""
+    return levels_around(ring(6), -1) == (1, 2, 3) and levels_around(ring(6), 0) == (3, 0, 3)
 
 
 @theorem

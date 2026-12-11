@@ -41,6 +41,7 @@ from chemlean.language import (
     same_bonds,
     sample,
     simulate,
+    sorry,
     theorem,
     thing,
 )
@@ -52,7 +53,7 @@ from chemlean.records import Record, record
 from chemlean.reductions import Reduction, reduction
 from chemlean.smiles import read_smiles, write_smiles
 from chemlean.turns import Algebraic, turn
-from chemlean.units import Quantity, agrees, measured, quantity
+from chemlean.units import Quantity, agrees, digits, measured, quantity
 from chemlean.worlds import Rule, World, rule, world
 
 __all__ = [
@@ -90,6 +91,7 @@ __all__ = [
     "cos",
     "count",
     "describe",
+    "digits",
     "double",
     "electron",
     "exact",
@@ -120,6 +122,7 @@ __all__ = [
     "sin",
     "single",
     "site",
+    "sorry",
     "sqrt",
     "theorem",
     "thing",
