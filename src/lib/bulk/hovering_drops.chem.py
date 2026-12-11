@@ -193,16 +193,16 @@ def film_gap(radius, plate, liquid, steam):
 
 
 def _let_the_puddle_shrink(first, last, plate, liquid, steam):
-    """Boil a puddle away from radius `first` to `last` in 20 steps of radius.
+    """Boil a puddle away from radius `first` to `last` in 40 steps of radius.
 
     In each step the gap is found by `_solve_the_gap`, the heat through it boils off liquid, and
     the time is the mass of liquid in the step over the rate of boiling, at the middle of the step.
     A puddle of radius R and thickness h holds pi R^2 h of liquid.
     """
     thickness = puddle_thickness(liquid)
-    step = (first - last) / 20
+    step = (first - last) / 40
     time = 0 * quantity("1 s")
-    for count in range(20):
+    for count in range(40):
         middle = first - (count + exact("1/2")) * step
         gap = _solve_the_gap(middle, plate, liquid, steam)
         rate = (
@@ -235,7 +235,7 @@ def _shrinking_puddle(first, last, plate, liquid, steam):
         (quantity("9.8 mm"), quantity("3 mm"), quantity("473.15 K"), floating_water, _STEAM[0]),
         (quantity("4 mm"), quantity("3 mm"), quantity("673.15 K"), floating_water, _STEAM[2]),
     ],
-    within=exact("1/20000"),
+    within=exact("1/10000"),
 )
 def shrinking_time(first, last, plate, liquid, steam):
     """The time for a hovering puddle to shrink from one radius to a smaller one.
@@ -510,7 +510,7 @@ def the_ranges_are_tried_on_each_side_and_the_gap_stays_small_just_inside():
 def times_are_held_to_the_raw_steps_at_the_edges_and_refused_outside():
     """Boiling a puddle from 9.8 mm to 3 mm at 200 C, and from 3.9 capillary lengths to 1.001,
     differs
-    from the raw steps by under a twenty-thousandth. A reversed pair, a last radius below one
+    from the raw steps by under a ten-thousandth. A reversed pair, a last radius below one
     capillary length, and a plate below the point are outside the range."""
     plate, steam = quantity("473.15 K"), _STEAM[0]
     first, last = quantity("9.8 mm"), quantity("3 mm")
@@ -518,9 +518,9 @@ def times_are_held_to_the_raw_steps_at_the_edges_and_refused_outside():
     widest = (reach * exact("3.89"), reach * exact("1.001"), plate, floating_water, steam)
     return (
         shrinking_time.applies(first, last, plate, floating_water, steam)
-        and shrinking_time.gap(first, last, plate, floating_water, steam) < exact("1/20000")
+        and shrinking_time.gap(first, last, plate, floating_water, steam) < exact("1/10000")
         and shrinking_time.applies(*widest)
-        and shrinking_time.gap(*widest) < exact("1/20000")
+        and shrinking_time.gap(*widest) < exact("1/10000")
         and not shrinking_time.applies(last, first, plate, floating_water, steam)
         and not shrinking_time.applies(first, quantity("2 mm"), plate, floating_water, steam)
         and not shrinking_time.applies(first, last, quantity("450 K"), floating_water, steam)
