@@ -51,7 +51,7 @@ A and C
 |  |- A    sign of E_pair - E at x0, run on the 195 starts           P
 |  |- C1   the margin is the definition: C1 of J1 with j = E_pair - E P
 |  |- C1d  whichever of the three is far: the margin of the lightest B P
-|  |- C2   no two near at a turn: the far body P (C2a), the pair     O
+|  |- C2   no two near at a turn: the pair has no distance from a margin O
 |  `- C3   no hit between two turns                                  O
 |- J3  three spins: each pair keeps s^2 W >= (1 + share) n (G m m')^2 / 2
 |  |- A    spin_holds for each pair at x0, run on the 23 starts      P
@@ -468,7 +468,8 @@ def a_mirror_below_its_floor_has_the_margin_of_a_quarter_of_its_room():
     give S = pull / room, and the margin B / (4 S) = room / 4. Here B = 2 G m M is the pull.
 
     The size is `below_the_floor_the_third_stays_within_this` with
-    `the_third_is_no_farther_than_the_ distance_to_each`. The margin is `at_a_turn_the_pair_keeps_back`.
+    `the_third_is_no_farther_than_the_distance_to_each`. The margin is
+    `at_a_turn_the_pair_keeps_back`.
     """
     pull = unknown("2 G m M", _pull_unit, above=0)
     room = unknown("room", _joule, above=0)
