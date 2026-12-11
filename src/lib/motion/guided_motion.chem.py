@@ -298,7 +298,9 @@ def it_refuses_what_it_cannot_read():
     return False
 
 
-_DIGITS = 120  # The bounds of a ringing string grow by about 1e75 over its steps: this keeps them tiny.
+_DIGITS = (
+    120  # The bounds of a ringing string grow by about 1e75 over its steps: this keeps them tiny.
+)
 
 
 def _in_range(first, second, time):
@@ -455,8 +457,10 @@ def a_block_on_a_wedge_obeys_both_routes_for_any_masses_and_any_angle():
     (M + m sin^2). The push between them is M m g cos / (M + m sin^2). These solve the two equations
     of the principle, and the three of Newton's second law with that push.
     """
-    first, second, push = _wedge_mass, _block_mass, None
-    with given(_sine**2 + _cosine**2 == 1, example=[_sine == exact("3/5"), _cosine == exact("4/5")]):
+    first, second = _wedge_mass, _block_mass
+    with given(
+        _sine**2 + _cosine**2 == 1, example=[_sine == exact("3/5"), _cosine == exact("4/5")]
+    ):
         low = first + second * _sine**2
         along = -second * _pull * _sine * _cosine / low
         slide = (first + second) * _pull * _sine / low
@@ -466,14 +470,13 @@ def a_block_on_a_wedge_obeys_both_routes_for_any_masses_and_any_angle():
             and show(second * _cosine * along + second * slide == second * _pull * _sine)
             and show(first * along + _sine * push == 0)
             and show(second * along + second * _cosine * slide - _sine * push == 0)
-            and show(-second * _sine * slide + _cosine * push == second * _pull * _sine * 0 + _cosine * push - second * _sine * slide)
             and show(_cosine * push + second * _sine * slide == second * _pull)
         )
 
 
 @theorem
 def a_lever_balances_for_any_masses_and_arms_when_the_moments_match():
-    """For any masses and arms, the virtual work is zero when m1 l1 = m2 l2, and not otherwise.
+    """For any masses and arms, the virtual work is zero when m1 l1 = m2 l2.
 
     The shifts are l1 up and l2 down, for each unit of turn.
     """
@@ -482,5 +485,4 @@ def a_lever_balances_for_any_masses_and_arms_when_the_moments_match():
         (m1, m2), (-m1 * _pull, -m2 * _pull), rest, (_arm1 * _shift / _M, -_arm2 * _shift / _M)
     )
     with given(m1 * _arm1 == m2 * _arm2):
-        balanced_ = show(work == 0)
-    return balanced_ and not show(work == 0, using=[]) if False else balanced_
+        return show(work == 0)

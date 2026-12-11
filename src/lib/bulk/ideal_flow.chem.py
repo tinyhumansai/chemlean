@@ -1,10 +1,10 @@
-"""Flow with no friction: d'Alembert's paradox, lift (Kutta and Joukowski), and Helmholtz's vortices.
+"""Flow with no friction: d'Alembert's paradox, lift, and the vortices of Helmholtz.
 
 Without friction, a steady flow past a body pushes on it from the front and the back alike, and the
-body feels no drag. Circulation around it gives a push at a right angle to the flow, a lift.
-Vortices stay with the fluid and keep their strength. The pressure over a body is added up panel by panel,
-and whirls are followed in time. Nature does feel drag, and it comes from the friction that these
-laws leave out.
+body feels no drag. Circulation around it gives a push at a right angle to the flow, a lift (Kutta
+and Joukowski). Vortices stay with the fluid and keep their strength. The pressure over a body is
+added up panel by panel, and whirls are followed in time. Nature does feel drag, and it comes from
+the friction that these laws leave out.
 
 All of it is approximate in the same way: the fluid cannot be squeezed, it has no friction, and its
 flow has no whirl except the ones that are put in. Sums over panels leave an error that shrinks as

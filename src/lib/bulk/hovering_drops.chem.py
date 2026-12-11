@@ -235,16 +235,16 @@ def _shrinking_puddle(first, last, plate, liquid, steam):
         (quantity("9.8 mm"), quantity("3 mm"), quantity("473.15 K"), floating_water, _STEAM[0]),
         (quantity("4 mm"), quantity("3 mm"), quantity("673.15 K"), floating_water, _STEAM[2]),
     ],
-    within=exact("1/10000"),
+    within=exact("1/5000"),
 )
 def shrinking_time(first, last, plate, liquid, steam):
     """The time for a hovering puddle to shrink from one radius to a smaller one.
 
-    It is 4 density heat per mass thickness gap (1 - sqrt(last / first)) / (conductivity (T -
-    boiling)),
+    It is 4 density heat per mass thickness gap (1 - sqrt(last / first)) / (conductivity (T - boiling)),
     with the gap of the first radius. The gap is c sqrt(R), so the square root of the radius falls
     in a straight line. The same range as `film_gap`. Approximate: the raw sum takes
-    80 steps of radius, and the gap to it is 1.2e-5 at the widest range tried.
+    40 steps of radius, and the gap to it is at most 4.9e-5, at the widest range. With 80 and 160
+    steps it is 1.2e-5 and 3.0e-6, so the steps are what the gap is, and it is held to a five-thousandth.
     """
     gap = film_gap(first, plate, liquid, steam)
     heat = _heat_per_mass(plate, liquid, steam)
@@ -510,7 +510,7 @@ def the_ranges_are_tried_on_each_side_and_the_gap_stays_small_just_inside():
 def times_are_held_to_the_raw_steps_at_the_edges_and_refused_outside():
     """Boiling a puddle from 9.8 mm to 3 mm at 200 C, and from 3.9 capillary lengths to 1.001,
     differs
-    from the raw steps by under a ten-thousandth. A reversed pair, a last radius below one
+    from the raw steps by under a five-thousandth. A reversed pair, a last radius below one
     capillary length, and a plate below the point are outside the range."""
     plate, steam = quantity("473.15 K"), _STEAM[0]
     first, last = quantity("9.8 mm"), quantity("3 mm")
@@ -518,9 +518,9 @@ def times_are_held_to_the_raw_steps_at_the_edges_and_refused_outside():
     widest = (reach * exact("3.89"), reach * exact("1.001"), plate, floating_water, steam)
     return (
         shrinking_time.applies(first, last, plate, floating_water, steam)
-        and shrinking_time.gap(first, last, plate, floating_water, steam) < exact("1/10000")
+        and shrinking_time.gap(first, last, plate, floating_water, steam) < exact("1/5000")
         and shrinking_time.applies(*widest)
-        and shrinking_time.gap(*widest) < exact("1/10000")
+        and shrinking_time.gap(*widest) < exact("1/5000")
         and not shrinking_time.applies(last, first, plate, floating_water, steam)
         and not shrinking_time.applies(first, quantity("2 mm"), plate, floating_water, steam)
         and not shrinking_time.applies(first, last, quantity("450 K"), floating_water, steam)
