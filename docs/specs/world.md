@@ -103,6 +103,7 @@ Names are unique across the library.
 | --- | --- | --- | --- | --- | --- |
 | `isotopes` | nuclei, as protons, neutrons, and atomic mass | mass number; average atomic weight from abundance | always | `nuclides` | defined |
 | `binding` | the energy that holds a nucleus together | mass defect; the semi-empirical mass formula; energy of fission and fusion | the formula suits nuclei of 40 nucleons and more, to 2% | `isotopes` | defined |
+| `nuclear_matter` | protons and neutrons with the same density everywhere, from soft to stiff | energy and pressure from five numbers measured on nuclei; neutrons alone never hold together; the share of protons; sound is slower than light | slow nucleons; measured near the density of nuclei, and a guess far above it | `binding`, `identical_particles` | defined |
 | `fission` | heavy nuclei that a neutron splits | the parts, and the energy at once and later; how many neutrons come out, and when; how likely nuclei of a reactor are to catch, split, or bounce one; the chance that a chain dies out | slow neutrons for the chances to hit; a few common ways to split | `binding` | defined |
 | `nuclides` | all 3340 known kinds of nuclei, with mass, half-life, spin, and decays | spins of paired nuclei; which elements have a stable form | as measured up to 2020 | - | defined |
 | `shell_model` | protons and neutrons on levels of their own | the magic numbers; spin and parity of a nucleus | one nucleon outside a closed or nearly closed shell | `wells` | defined |
@@ -234,6 +235,7 @@ Names are unique across the library.
 | `stars` | mass, radius, brightness, and temperature | Stefan-Boltzmann; Wien; energy from fusion; the white-dwarf limit | a star acts as a blackbody | `star_interiors`, `statistical_mechanics` | defined |
 | `star_interiors` | the inside of a star, shell by shell | each layer holds up what lies above it; pressure, density, and heat in the middle; the energy that binds a star; how much light holds up | round stars that do not turn, with one rule between pressure and density throughout | `gases` | defined |
 | `compact_stars` | dead stars, as cold fermions under their own weight | white dwarfs shrink as they gain mass, up to a limit; neutron stars with Einstein's gravity; the smallest star that can stand | no heat and no electric forces; neutrons that do not repel each other, so real neutron stars are heavier | `identical_particles`, `curved_spacetime` | defined |
+| `neutron_stars` | neutrons that pull and push each other, under their own weight | none of its own: stars built shell by shell with Einstein's gravity, from 1.5 to 2.1 suns at most; pulsars that were weighed and measured | neutrons only, without crust or protons; sound slower than light; matter up to ten times denser than nuclei, where the force is a guess | `nuclear_matter`, `compact_stars` | defined |
 | `solar_system` | the Sun, eight planets, and large moons, with their places at any time | planets on ellipses; how planets turn each other's orbits; moons that keep in step | pulls of other planets are left out of `place`, and added up step by step in a `sky` | `orbits`, `moving_bodies` | defined |
 | `tides` | a body that is pulled harder on its near side | stretching; how close a comet or moon can come; places where a third body balances, and when it stays there; days that grow as long as months | bodies of one density, far apart or at rest towards each other; no friction, and so no times | `solar_system`, `orbits` | defined |
 | `star_fusion` | nuclei in the hot gas of a star | how often they fuse; the chain of protons and the cycle of carbon; the power of a star; its neutrinos | gas that has burned for a while, and is not so dense that electrons change much | `nuclear_reactions`, `star_interiors` | defined |
@@ -317,7 +319,8 @@ and proposes an order for filling the gaps:
   electrons, and molecules with atoms heavier than oxygen. Heavy atoms would also need relativity.
 - **Many atoms that sway together.** The weak attraction is added up over pairs of atoms, and over
   three. In a large molecule or a crystal all sway at once, and that is not worked out here.
-- **Nuclear forces.** The shell model and the mass formula stand in for them.
+- **Nuclear forces.** The shell model, the mass formula, and a formula for even matter that was fitted
+  to nuclei stand in for them.
 - **Magnets.** Magnets that remember, domains, and neighbours that point in opposite ways are missing.
   Moving charges push each other only by Coulomb's law, as a magnetic force between two of them needs
   a field that carries momentum, and no field is followed in time.
@@ -350,8 +353,9 @@ and proposes an order for filling the gaps:
   the shape of the dark matter around a galaxy.
 - **How planets form and change.** They are given as they are today. Friction in moons, rings, and
   seas is missing, so tides say where things end and not how long it takes. So are air and weather.
-- **Matter of neutron stars.** Their neutrons repel each other, which takes nuclear forces. Without
-  them the heaviest comes out at 0.71 suns, and real ones reach 2.
+- **Matter of neutron stars.** The force between neutrons is taken from nuclei and carried on to matter
+  ten times denser, so the heaviest star is only known to lie between 1.5 and 2.1 suns. The crust,
+  muons, and particles with strange quarks that may appear in the middle are missing.
 - **Strong gravity in motion.** Merging black holes and the collapse of a star need a supercomputer.
   So do the jets of black holes, which need magnetic fields in moving gas.
 

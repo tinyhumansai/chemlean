@@ -12,20 +12,34 @@ from chemlean import *
 
 _mechanics = use("mechanics")
 
-# One, give or take 1e-45. Exact fractions grow at every step, and a tiny error stops that.
-_ROUND = Quantity.bounded(exact(1), pi.dimension, exact("1e-45"))
-
 
 def body(mass_, place, velocity):
-    """Something with a mass, a place, and a velocity, the last two as a number per direction."""
+    """Something with a mass, a place, and a velocity, the last two as a number per direction.
+
+    It keeps the numbers it is given, so a body made from exact ones is exact until it is followed.
+    """
     if len(place) != len(velocity):
         raise ChemError("a place and a velocity need the same number of directions")
     return thing(
         "body",
-        mass=mass_ * _ROUND,
-        place=tuple(x * _ROUND for x in place),
-        velocity=tuple(v * _ROUND for v in velocity),
+        mass=mass_,
+        place=tuple(place),
+        velocity=tuple(velocity),
     )
+
+
+def _rounded(bodies):
+    """The same bodies, with a tiny error. Exact fractions would grow at every step."""
+    one = pi / pi  # As near to one as the digits that are kept, however many those are.
+    return [
+        thing(
+            "body",
+            mass=each.mass * one,
+            place=tuple(x * one for x in each.place),
+            velocity=tuple(v * one for v in each.velocity),
+        )
+        for each in bodies
+    ]
 
 
 def gravity(strength):
@@ -101,6 +115,7 @@ def follow(bodies, push, step):
     """
     if len(bodies) < 2:
         raise ChemError("it takes two bodies to interact")
+    bodies = _rounded(bodies)
     rates = _accelerations(bodies, push)
     while True:
         bodies, rates = _one_step(bodies, rates, push, step)
@@ -115,6 +130,7 @@ def follow_closely(bodies, push, pace):
     """
     if len(bodies) < 2:
         raise ChemError("it takes two bodies to interact")
+    bodies = _rounded(bodies)
     rates = _accelerations(bodies, push)
     while True:
         step = pace(bodies)

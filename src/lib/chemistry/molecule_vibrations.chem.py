@@ -140,7 +140,7 @@ def _at_rest(centre, neighbours, charge=0, orbitals="few", start=None):
 
 
 @_cache
-def _settled(centre, neighbours, charge, orbitals, start):
+def _settled(centre, neighbours, charge, orbitals, start, /):
     atoms = (centre, *neighbours)
     places = [_CENTRE, *_angles.settled(centre, neighbours, charge, start)]
     for _ in range(8):

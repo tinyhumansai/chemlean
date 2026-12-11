@@ -22,6 +22,7 @@ Chemistry: matter and conservation, bonds and molecules (from simple rules down 
 | [`electrochemistry`](electrochemistry.chem.py) | Chemistry driven by charge: electrolysis and the Nernst equation. |
 | [`electron_correlation`](electron_correlation.chem.py) | How electrons in molecules dodge each other, and how that adds to the bond (nitrogen, oxygen). |
 | [`equilibrium`](equilibrium.chem.py) | Where a reversible reaction settles: mass action, and equilibrium as the point where Gibbs energy stops falling. |
+| [`flat_molecules`](flat_molecules.chem.py) | How the links or double bonds of a flat molecule limit how many levels lie above 1, between -1 and 1, or at zero, for all shapes at once. The proofs are by an AI, and nobody has checked them. |
 | [`gaussian_orbitals`](gaussian_orbitals.chem.py) | Orbitals spread over several nuclei, and the integrals a molecule needs, with bounds. |
 | [`ionic_crystals`](ionic_crystals.chem.py) | A salt's energy by adding its ions: Madelung's sum, Born-Lande against the measured Born-Haber cycle (NaCl, KCl, NaF, AgCl), with its gap stated for each salt, and the radius-ratio rule with its exceptions. |
 | [`kinetics`](kinetics.chem.py) | How fast reactions go: rate laws and the Arrhenius equation. |

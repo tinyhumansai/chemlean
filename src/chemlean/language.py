@@ -6,6 +6,7 @@ and reactions with `+` and `>>`. Where a substance is expected, atoms will do, s
 `mass(H * 2 + O)` works.
 """
 
+import sys
 from bisect import bisect_right
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
@@ -18,8 +19,9 @@ from typing import Any, TypeVar, overload
 from chemlean.bonding import Fragment
 from chemlean.chemistry import Mixture, Reaction, Species, Structure, differences
 from chemlean.errors import ChemError, TheoremError
-from chemlean.evidence import Evidence, gather
+from chemlean.evidence import Evidence, body_of, gather, leave_out, use_theorem
 from chemlean.graphs import match, without_marks
+from chemlean.prover import Claim, nothing_given
 from chemlean.solver import solve
 from chemlean.units import Quantity, agrees, as_quantity
 
@@ -207,11 +209,35 @@ def describe(value: Matter) -> str:
 
 @dataclass(frozen=True)
 class Theorem:
-    """A statement that was checked and holds."""
+    """A statement that was checked and holds, but for the steps that its evidence says are missing.
+
+    Call it inside another claim to build on it. That claim then rests on all that this one does.
+    """
 
     name: str
     statement: str
     evidence: Evidence
+
+    def __call__(self) -> bool:
+        """Use this theorem as a step of another claim."""
+        use_theorem(self.name, self.evidence, sys._getframe(1).f_code)
+        return True
+
+
+def sorry(why: str = "") -> bool:
+    """Stand in for a step of a proof that nobody has found yet, and say what it has to show.
+
+    It counts as true, so that the rest of a proof can be written and checked before it is
+    complete. The claim, and each one that uses it, then says that it rests on `sorry`. Write it in
+    the claim itself, and not in a helper:
+
+        @theorem
+        def no_orbit_lasts():
+            return falls_inwards() and sorry("it also has to lose energy")
+    """
+    caller = sys._getframe(1)
+    leave_out(why, caller.f_code, caller.f_lineno)
+    return True
 
 
 def theorem(claim: Callable[[], bool]) -> Theorem:
@@ -223,9 +249,15 @@ def theorem(claim: Callable[[], bool]) -> Theorem:
         def water_is_neutral():
             return charge(H * 2 + O) == 0
     """
-    name = claim.__name__
-    with gather(f"theorem '{name}'") as evidence:
+    name, body = getattr(claim, "__name__", repr(claim)), body_of(claim)
+    if body is None:
+        raise ChemError(
+            f"a theorem is a plain function, so take the other decorator away from '{name}'"
+        )
+    with gather(f"theorem '{name}'", body) as evidence, nothing_given():
         result = claim()
+        if isinstance(result, Claim):
+            result = bool(result)
     if not isinstance(result, bool):
         raise TheoremError(f"theorem '{name}' must return True or False, not {result!r}")
     if not result:

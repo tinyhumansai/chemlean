@@ -568,14 +568,14 @@ class Integrals:
 # When one nucleus of a molecule moves, most shells stay where they were. What depends only on
 # those is remembered. That changes no number, and a limit keeps old ones from filling the memory.
 @_remembered(maxsize=1024)
-def _pair(first, second):
+def _pair(first, second, /):
     return _Pair(first, second)
 
 
 # Room for methane with many orbitals, which has about 3000 of these. Larger molecules push out
 # what they would need again, and gain less.
 @_remembered(maxsize=4096)
-def _pushes(bra, ket):
+def _pushes(bra, ket, /):
     """The push between each two functions of one pair of shells and each two of another.
 
     It comes with a bound on the error, for all of them.

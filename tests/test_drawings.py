@@ -156,15 +156,29 @@ def test_a_mechanism_takes_the_cation_that_another_one_made() -> None:
         assert _made(capture, BROMIDE, cation) == [read_smiles("COCBr")]
 
 
-@pytest.mark.parametrize("text", ["C/C=C/[CH-]C", "C/C=C\\[CH-]C", "C[CH-]/C=C/C", "C[CH-]/C=C\\C"])
-def test_a_side_that_the_other_drawing_cannot_state_is_refused_with_the_reason(text: str) -> None:
-    """One end gives E-pent-2-ene. The other gives pent-2-ene, and nothing says which."""
+@pytest.mark.parametrize(
+    ("text", "better"),
+    [
+        ("C/C=C/[CH-]C", "CC=C[CH-]C"),
+        ("C/C=C\\[CH-]C", "CC=C[CH-]C"),
+        ("C[CH-]/C=C/C", "CC=C[CH-]C"),
+        ("C[CH-]/C=C\\C", "CC=C[CH-]C"),
+        ("C/C=C(/C/C=C/C)[CH-]C", "CC=C(C/C=C/C)[CH-]C"),
+        ("F[C@H](Cl)/C=C/[CH-][C@@H](F)Cl", "F[C@H](Cl)C=C[CH-][C@@H](F)Cl"),
+    ],
+)
+def test_a_side_that_the_other_drawing_cannot_state_is_refused(text: str, better: str) -> None:
+    """One end gives E-pent-2-ene. The other gives pent-2-ene, and nothing says which.
+
+    The error shows what to draw instead. Only the marks that cause this are gone from it.
+    """
     proton, carbon = site(H, charge=1), site(C, charge=-1)
     join = mechanism((proton, carbon), arrow(carbon, carbon - proton))
-    with pytest.raises(ChemError, match=r"side of a double bond.*draw C5H9.* without its marks"):
+    with pytest.raises(ChemError, match="side of a double bond") as refused:
         join(PROTON, read_smiles(text))
-    plain = read_smiles("CC=C[CH-]C")
-    assert _made(join, PROTON, plain) == [read_smiles("CC=CCC")]
+    shown = read_smiles(str(refused.value).rsplit("draw ", 1)[1].split()[0])
+    assert shown == read_smiles(better)
+    assert join(PROTON, shown)
 
 
 def test_a_side_is_kept_where_the_double_bond_stays() -> None:

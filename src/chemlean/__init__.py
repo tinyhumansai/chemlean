@@ -41,18 +41,20 @@ from chemlean.language import (
     same_bonds,
     sample,
     simulate,
+    sorry,
     theorem,
     thing,
 )
 from chemlean.library import use
 from chemlean.mechanisms import Mechanism, arrow, mechanism, site
 from chemlean.molecules import *
+from chemlean.prover import Unknown, change, given, lasts, show, unknown
 from chemlean.questions import Question, Verdict, question
 from chemlean.records import Record, record
 from chemlean.reductions import Reduction, reduction
 from chemlean.smiles import read_smiles, write_smiles
 from chemlean.turns import Algebraic, turn
-from chemlean.units import Quantity, agrees, measured, quantity
+from chemlean.units import Quantity, agrees, digits, measured, quantity
 from chemlean.worlds import Rule, World, rule, world
 
 __all__ = [
@@ -74,6 +76,7 @@ __all__ = [
     "Theorem",
     "TheoremError",
     "Thing",
+    "Unknown",
     "Verdict",
     "World",
     "agrees",
@@ -84,18 +87,22 @@ __all__ = [
     "balance",
     "balanced",
     "bond",
+    "change",
     "charge",
     "clockwise",
     "conserved",
     "cos",
     "count",
     "describe",
+    "digits",
     "double",
     "electron",
     "exact",
     "exp",
     "formula",
+    "given",
     "ion",
+    "lasts",
     "law",
     "log",
     "main",
@@ -116,15 +123,18 @@ __all__ = [
     "rule",
     "same_bonds",
     "sample",
+    "show",
     "simulate",
     "sin",
     "single",
     "site",
+    "sorry",
     "sqrt",
     "theorem",
     "thing",
     "triple",
     "turn",
+    "unknown",
     "use",
     "world",
     "write_smiles",

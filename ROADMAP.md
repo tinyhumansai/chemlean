@@ -7,7 +7,10 @@
 - stoichiometric simulation
 - theorems and assertions checked by exact computation
 - quantities with checked units, and programs that build on other programs
-- measured numbers, roots, exponentials, and waves, with guaranteed error bounds
+- measured numbers, roots, exponentials, and waves, with guaranteed error bounds, to 48 digits or up
+  to 3000
+- proofs with steps still missing, and a list of what is left to show
+- proofs for every case, with unknown numbers, such as that three bodies keep their energy
 - `src/lib/`: the physical world from particles to the cosmos, as laid out in the
   [map of the world](docs/specs/world.md)
 - equations checked by solving them: Schrodinger, Dirac, Maxwell, Navier-Stokes, and Einstein, with
@@ -35,8 +38,9 @@
   mend them
 - worlds that move through time, forwards and back, by rules that add up
 - flat sheets of fluid followed cell by cell, with walls or without, and bodies that they carry
-- stars built shell by shell, white dwarfs and neutron stars up to the mass where they give in, and
-  light and bodies followed to the edge of a black hole, with a picture of one
+- stars built shell by shell, white dwarfs and neutron stars up to the mass where they give in, the
+  latter with the force between neutrons from experiments on nuclei, and light and bodies followed to
+  the edge of a black hole, with a picture of one
 - the Sun and planets as they pull on each other, tides, and planets of other stars, with the first one
   found again in the speeds of 1995
 - how stars burn, what their light tells, and how far away things are, up to exploding stars half way
@@ -83,7 +87,7 @@ lists the decisions each step needs. Its recommendations are proposals, not comm
 
 ## Out of scope for now
 
-- proving statements for all reactions or all step counts, which needs a proof kernel.
+- proving statements for all reactions or all step counts, which needs induction.
   One exception is worth noting: structural results about reaction networks — conservation
   invariants and deficiency — hold for every initial state and every rate constant and come
   from one finite exact computation, no kernel involved. See

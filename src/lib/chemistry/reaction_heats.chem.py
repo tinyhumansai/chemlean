@@ -136,14 +136,13 @@ def _known(species):
 
 
 @_cache
-def _solved(species, wide):
+def _solved(species, wide, /):
     shape = _SHAPES[_known(species)]
     if wide:
         return _orbitals.Molecule(shape, wide=True)
     return _orbitals.Molecule(shape, rich=True, leaning=True)
 
 
-@_cache
 def still(species, dodging=True, wide=True):
     """The energy of a molecule whose nuclei stand still, in hartrees.
 
@@ -151,13 +150,18 @@ def still(species, dodging=True, wide=True):
     orbitals. With both, how they dodge is worked out with care in the few orbitals, and what the
     many add to that for one pair of electrons at a time.
     """
+    return _still(species, dodging, wide)
+
+
+@_cache
+def _still(species, dodging, wide, /):
     if not dodging:
         return _solved(species, wide).energy
-    few = _solved(species, wide=False)
+    few = _solved(species, False)
     careful = _clusters.Clusters(few, close=exact("1e-4"))
     if not wide:
         return _clusters.estimate(careful)
-    return _pairs.with_more_orbitals(careful, few, _solved(species, wide=True))
+    return _pairs.with_more_orbitals(careful, few, _solved(species, True))
 
 
 def swinging(species):

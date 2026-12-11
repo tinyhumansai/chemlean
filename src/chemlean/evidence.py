@@ -2,13 +2,29 @@
 
 A claim that passes may hold only if some measurements are as good as they say, or may show
 only that two numbers were not found to differ. It may use a formula in place of the raw physics,
-or follow a world in steps of time that are only so small. Otherwise it follows from the numbers
+or follow a world in steps of time that are only so small. It may have a step that nobody has shown
+yet, or use another claim that has one. Otherwise it follows from the numbers
 written in the program, though nothing here can tell whether those are right.
 """
 
 from collections.abc import Iterator
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from types import CodeType, FunctionType
+from typing import TypeVar
+
+from chemlean.errors import ChemError
+
+
+@dataclass(frozen=True)
+class Sorry:
+    """A step of a proof that is still missing."""
+
+    why: str
+    """What is still to be shown, in the words of whoever left it open."""
+    claim: str
+    file: str
+    line: int
 
 
 @dataclass
@@ -27,29 +43,68 @@ class Evidence:
     steps: bool = False
     """A world was followed in steps of time, whose error has no bound."""
 
+    sorry: list[Sorry] = field(default_factory=list)
+    """Steps that were left out, here or in a theorem that this claim uses."""
+
+    assumed: list[str] = field(default_factory=list)
+    """What a proof for every case takes for true, so that it holds only where that is so."""
+
     def __str__(self) -> str:
         relied = ["measurements"] * self.measured + ["agreement"] * self.agreement
         relied += ["reductions"] * self.reduction
         relied += ["steps in time"] * self.steps
-        return f"{self.claim}: rests on {_listed(relied) or 'nothing but its own numbers'}"
+        relied += ["sorry"] * bool(self.sorry)
+        relied += ["assumptions"] * bool(self.assumed)
+        text = f"{self.claim}: rests on {_listed(relied) or 'nothing but its own numbers'}"
+        return "\n    ".join([text, *self.assumed])
 
 
 def _listed(words: list[str]) -> str:
     return " and ".join(filter(None, [", ".join(words[:-1]), *words[-1:]]))
 
 
-_open: list[Evidence] = []
+@dataclass
+class _Claim:
+    """A claim that is being checked, and the code that it is written in."""
+
+    evidence: Evidence
+    body: CodeType | None
+
+
+_T = TypeVar("_T")
+
+_open: list[_Claim] = []
+_left_out: list[list[Sorry]] = []
+
+
+def body_of(function: object) -> CodeType | None:
+    """The code that a plain function is written in, or `None` if it is wrapped in something.
+
+    What is wrapped may not run each time it is called, such as under `@lru_cache`. Its gaps would
+    then be noted for the first claim that calls it, and for no other.
+    """
+    if not isinstance(function, FunctionType) or hasattr(function, "__wrapped__"):
+        return None
+    return function.__code__
 
 
 @contextmanager
-def gather(claim: str) -> Iterator[Evidence]:
-    """Collect what is noted inside the `with` block as the evidence for a claim."""
+def gather(claim: str, body: CodeType | None = None) -> Iterator[Evidence]:
+    """Collect what is noted inside the `with` block as the evidence for a claim.
+
+    `body` is the code of the claim. Without it, no step can be left out.
+    """
     evidence = Evidence(claim)
-    _open.append(evidence)
+    _open.append(_Claim(evidence, body))
     try:
         yield evidence
     finally:
         _open.pop()
+        # A claim that is made inside another is a part of how that one is argued. Nobody can tell
+        # whether it mattered, so its gaps and what it assumes are passed on.
+        if _open:
+            _add(evidence.sorry, _open[-1].evidence.sorry)
+            _add(evidence.assumed, _open[-1].evidence.assumed)
 
 
 def note(
@@ -62,7 +117,97 @@ def note(
     """Record what a step relied on, if a claim is being checked."""
     # Only the innermost claim is credited: an outer one does not rest on what an inner one tried.
     if _open:
-        _open[-1].measured |= measured
-        _open[-1].agreement |= agreement
-        _open[-1].reduction |= reduction
-        _open[-1].steps |= steps
+        evidence = _open[-1].evidence
+        evidence.measured |= measured
+        evidence.agreement |= agreement
+        evidence.reduction |= reduction
+        evidence.steps |= steps
+
+
+@contextmanager
+def left_out() -> Iterator[list[Sorry]]:
+    """Collect every step that one program leaves out, whatever becomes of the claim around it.
+
+    A theorem that was replaced by another of its name is not among the claims of a program. Nor is
+    the program a part of a claim elsewhere that happened to be the first to use it.
+    """
+    outside = _open[:]
+    _open.clear()
+    _left_out.append([])
+    try:
+        yield _left_out[-1]
+    finally:
+        _left_out.pop()
+        _open[:] = outside
+
+
+def leave_out(why: object, caller: CodeType, line: int) -> None:
+    """Record that the claim being checked has a step that is still missing."""
+    if not isinstance(why, str) or not why.strip():
+        raise ChemError('say what is still to be shown, as in sorry("the orbit never closes")')
+    if not _open:
+        raise ChemError(
+            "sorry stands in for a missing step of a proof, "
+            "so write it inside a theorem or an assert"
+        )
+    _refuse_helper("sorry stands in for a step of one claim", caller)
+    evidence = _open[-1].evidence
+    gap = Sorry(" ".join(why.split()), evidence.claim, caller.co_filename, line)
+    _add([gap], evidence.sorry)
+    for gaps in _left_out[-1:]:
+        _add([gap], gaps)
+
+
+def use_theorem(name: str, other: Evidence, caller: CodeType) -> None:
+    """Let the claim being checked rest on all that a theorem rests on."""
+    if not _open:
+        # A True kept in a variable would lose what it rests on.
+        raise ChemError(f"theorem '{name}' can only be used inside another theorem or an assert")
+    _refuse_helper(f"theorem '{name}' is a step of the claim that calls it", caller)
+    rest_on(other)
+
+
+def rest_on(other: Evidence) -> None:
+    """Let the claim being checked rest on all that another rests on, if one is being checked."""
+    note(
+        measured=other.measured,
+        agreement=other.agreement,
+        reduction=other.reduction,
+        steps=other.steps,
+    )
+    if _open:
+        _add(other.sorry, _open[-1].evidence.sorry)
+        _add(other.assumed, _open[-1].evidence.assumed)
+
+
+def assume(what: list[str], caller: CodeType) -> None:
+    """Record what the claim being checked takes for true, in words."""
+    if not _open:
+        # A True that rests on it could be kept, and used later without its mark.
+        raise ChemError("write `given` and `lasts` inside a theorem or an assert")
+    _refuse_helper("`given` and `lasts` say what one claim assumes", caller)
+    _add(what, _open[-1].evidence.assumed)
+
+
+def _refuse_helper(what: str, caller: CodeType) -> None:
+    """Refuse a step that is not written in the claim itself.
+
+    A helper can remember its answer, as many do. It would then run for the first claim that calls
+    it, and every later one would look finished.
+    """
+    body = _open[-1].body
+    if body is None or not _inside(caller, body):
+        raise ChemError(
+            f"{what}, so write it in the body of the theorem or assert itself, and not in a helper"
+        )
+
+
+def _inside(code: CodeType, body: CodeType) -> bool:
+    """Whether some code is that of a claim, or of a loop or function written inside it."""
+    return code is body or any(
+        _inside(code, part) for part in body.co_consts if isinstance(part, CodeType)
+    )
+
+
+def _add(some: list[_T], to: list[_T]) -> None:
+    to += [one for one in some if one not in to]

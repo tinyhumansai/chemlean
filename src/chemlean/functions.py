@@ -9,7 +9,11 @@ that they are easy to check by hand:
   first reduced to |x| < 4, so each term costs under 2 * e^4 < 128 ulps.
 - A series stops once its terms are at most 1 ulp and at least halving, so the terms left
   out add up to about 1 ulp. Because each term of a longer series gains bits faster, one
-  needs far fewer than 2^12 terms, and loses fewer than the 2^20 ulps that `_LOST` allows.
+  needs fewer than 2^12 terms, and loses fewer than the 2^20 ulps that `_LOST` allows.
+- At 3000 digits, the most that `digits` gives, the series for the logarithm of 2 takes about 3200
+  terms, and those for waves and powers about 1400. An angle needs as many more bits as it has
+  itself, so the count stays below 2^12 for angles up to about 10^5000 with 48 digits, and
+  10^2500 with 3000. Beyond that this argument says nothing.
 """
 
 from fractions import Fraction
@@ -17,9 +21,9 @@ from functools import cache, lru_cache
 from math import isqrt
 
 from chemlean import balls
-from chemlean.balls import PRECISION
+from chemlean.balls import Ball, precision
 from chemlean.errors import ChemError
-from chemlean.units import Quantity, as_quantity
+from chemlean.units import OwnArithmetic, Quantity, as_quantity
 
 _GUARD = 48
 _LOST = 2**20
@@ -112,13 +116,14 @@ def _series(x: int, bits: int) -> tuple[int, int, int]:
 
 
 @lru_cache(maxsize=1024)
-def _wave(top: int, bottom: int) -> tuple[int, int, int, int]:
+def _wave(top: int, bottom: int, kept: int) -> tuple[int, int, int, int]:
     """The cosine and sine of an exact angle, the error of both, and the bits they all use.
 
     Programs often want both at one angle, and the series gives both, so they are remembered.
+    `kept` is the precision to reach, and a part of what they are remembered by.
     """
     whole = abs(top) // bottom
-    bits = PRECISION + _GUARD + whole.bit_length() + _smallness(top, bottom)
+    bits = kept + _GUARD + whole.bit_length() + _smallness(top, bottom)
     angle = _nearest(top << bits, bottom)
     # Enough bits that subtracting every full turn leaves an angle between -pi and pi.
     turns = _nearest(angle, 2 * _pi(bits))
@@ -132,7 +137,7 @@ def _sine_or_cosine(x: object, name: str) -> Quantity:
     top, bottom = _ratio(angle)
     if not top and angle.ball is None:
         return Quantity(Fraction(name == "cos"), measured=angle.measured)
-    cosine, sine, lost, bits = _wave(top, bottom)
+    cosine, sine, lost, bits = _wave(top, bottom, precision())
     # Neither function is ever steeper than 1, so an error in the angle does not grow.
     error = lost + _spread(angle, bits)
     if error >= 1 << bits:
@@ -163,7 +168,6 @@ def sin(x: object) -> Quantity:
 
 
 _LARGEST_POWER = 60_000
-_FINE = PRECISION + _GUARD
 
 
 def _exp(top: int, bottom: int) -> tuple[int, int, int]:
@@ -171,7 +175,7 @@ def _exp(top: int, bottom: int) -> tuple[int, int, int]:
     if top < -_LARGEST_POWER * bottom:
         # e^-60000 is below 2^-80000.
         return 0, 1, 80_000
-    bits = PRECISION + _GUARD + 20
+    bits = precision() + _GUARD + 20
     power = _nearest(top << bits, bottom)
     doublings = _nearest(power, _log_2(bits))
     value = _series(power - doublings * _log_2(bits), bits)[2]
@@ -189,11 +193,12 @@ def exp(x: object) -> Quantity:
     value, lost, bits = _exp(top, bottom)
     if power.ball is None:
         return _result(value, lost, bits, power)
-    spread, small = _spread(power, _FINE), 1 << (_FINE - 10)
+    fine = precision() + _GUARD
+    spread, small = _spread(power, fine), 1 << (fine - 10)
     if spread <= small:
         # e^(x + d) - e^x = e^x (e^d - 1), and e^d - 1 <= d + d^2 for any d up to 1. Here d is
         # at most 2^-10, so d + d^2 <= d (1 + 2^-10). The last ulp covers rounding down.
-        reach = (value + lost) * spread * 1025 >> (_FINE + 10)
+        reach = (value + lost) * spread * 1025 >> (fine + 10)
         return _result(value, lost + reach + 1, bits, power)
     # The curve only steepens, so the upper end of the bounds is the furthest away.
     most = power.most
@@ -212,7 +217,7 @@ def log(x: object) -> Quantity:
         raise ChemError(f"cannot take log of {number}: it must be above zero")
     if top == bottom and number.ball is None:
         return Quantity(Fraction(0), measured=number.measured)
-    bits = PRECISION + _GUARD + (_smallness(top - bottom, bottom) if top != bottom else 0)
+    bits = precision() + _GUARD + (_smallness(top - bottom, bottom) if top != bottom else 0)
     halvings = top.bit_length() - bottom.bit_length()
     # Now scale the fraction by 2^-halvings, to bring it between 2/3 and 4/3.
     top, bottom = top << max(0, -halvings), bottom << max(0, halvings)
@@ -244,6 +249,9 @@ def sqrt(x: object) -> Quantity:
 
     The root of a perfect square is exact.
     """
+    own = x.square_root() if isinstance(x, OwnArithmetic) else None
+    if own is not None:
+        return own  # type: ignore[return-value]  # It stands in for one everywhere.
     square = as_quantity(x)
     if square is None:
         raise ChemError(f"cannot take sqrt of {x!r}: it is not an exact number or quantity")
@@ -257,7 +265,7 @@ def sqrt(x: object) -> Quantity:
         exact = Fraction(isqrt(top), isqrt(bottom))
         if exact**2 == square.value:
             return Quantity(exact, dimension, measured=square.measured)
-    shift = PRECISION + _GUARD + max(0, bottom.bit_length() - top.bit_length())
+    shift = precision() + _GUARD + max(0, bottom.bit_length() - top.bit_length())
     root = isqrt((top << 2 * shift) // bottom)
     # |sqrt(v + d) - sqrt(v)| = |d| / (sqrt(v + d) + sqrt(v)) <= |d| / sqrt(v). Rounding the
     # root down makes this larger, and the last two ulps cover rounding the root and this.
@@ -265,5 +273,23 @@ def sqrt(x: object) -> Quantity:
     return Quantity.from_ball(balls.rounded(root, reach + 2, -shift), dimension, square.measured)
 
 
-pi = _result(_pi(PRECISION + _GUARD), 2, PRECISION + _GUARD, Quantity(Fraction(1)))
+class _Pi(Quantity):
+    """Pi, worked out to as many digits as are kept wherever it is used."""
+
+    __slots__ = ()
+
+    @property
+    def _ball(self) -> Ball:
+        bits = precision() + _GUARD
+        return balls.rounded(_pi(bits), 2, -bits)
+
+    @_ball.setter
+    def _ball(self, ball: Ball | None) -> None:
+        """Making a quantity sets this, and pi has no need of it."""
+
+    def __reduce__(self) -> str:
+        return "pi"  # So that a copy is this same number.
+
+
+pi: Quantity = _Pi(Fraction(0))
 """The circumference of a circle over its diameter."""

@@ -392,8 +392,9 @@ assert distances.distance_in_space(1) > 10**10 * distances.light_year
 ```
 
 [One experiment](https://github.com/tinyhumansai/chemlean/blob/main/examples/experiments/picture_of_a_black_hole.chem.py)
-draws the black hole itself. Real neutron stars are heavier than this library can explain, since it
-lacks the forces between neutrons, and it says so.
+draws the black hole itself. With the force between neutrons taken from experiments on nuclei, the
+heaviest neutron star has 1.5 to 2.1 suns. The heaviest pulsar weighed by radio timing has 2.08(7),
+and one weighed by the light of its partner has 2.35(17), which would ask for stiffer matter.
 
 The [planets](https://github.com/tinyhumansai/chemlean/blob/main/src/lib/astronomy/solar_system.chem.py)
 turn each other's orbits a little, and leave 42 arcseconds a century of Mercury's to Einstein.
@@ -463,13 +464,13 @@ Claims are checked by exact computation, or with guaranteed bounds on the error 
 roots, and waves. Hidden rounding never decides one.
 
 There are limits. A theorem is a fact about the molecules, mixtures, and numbers of steps that it
-names. Chemlean cannot prove something about every reaction at once. It takes the laws of nature as
+names. It can be about [every mass, distance, or speed at once](https://github.com/tinyhumansai/chemlean/blob/main/docs/specs/every-case.md),
+but not about every reaction. It takes the laws of nature as
 given, and tests cases against them without proving them. It also cannot know whether a balanced
 reaction really happens. An
 [early decision](https://github.com/tinyhumansai/chemlean/blob/main/docs/adr/0002-embed-the-language-in-python.md)
-explains why, and the [roadmap](https://github.com/tinyhumansai/chemlean/blob/main/ROADMAP.md) has
-what is missing. A program can also
-[search for laws](https://github.com/tinyhumansai/chemlean/blob/main/docs/learn.md#search-and-keep-every-guess), and keep each guess.
+explains why, and the [roadmap](https://github.com/tinyhumansai/chemlean/blob/main/ROADMAP.md) has what is missing. A program can also [search for laws](https://github.com/tinyhumansai/chemlean/blob/main/docs/learn.md#search-and-keep-every-guess), and
+[leave a step of a proof open](https://github.com/tinyhumansai/chemlean/blob/main/docs/specs/sorry.md).
 
 ## Use it with an agent
 

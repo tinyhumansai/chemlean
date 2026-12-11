@@ -6,20 +6,52 @@ greatest common divisor, which is what makes fractions slow.
 
 Each function returns a ball that holds every result its inputs allow. Where it drops
 digits, it widens the radius by at least as much, and each comment says why that is enough.
+
+How many bits are kept can change while a program runs, so a ball may have more of them than the
+work at hand keeps. No bound here relies on how long a ball is.
 """
+
+from contextlib import ContextDecorator
 
 Ball = tuple[int, int, int]
 
 PRECISION = 160
-"""How many significant bits an inexact value keeps. Exact values keep every digit."""
+"""How many significant bits an inexact value keeps, unless a program asks for more."""
 
 _SPARE = 8
-"""Bits worked out beyond `PRECISION`, so that a lost unit there hardly widens the result."""
+"""Bits worked out beyond those kept, so that a lost unit there hardly widens the result."""
+
+_bits = PRECISION
+
+
+def precision() -> int:
+    """How many significant bits an inexact value keeps right now."""
+    return _bits
+
+
+class Keeping(ContextDecorator):
+    """Keep this many bits inside the `with` block, and as many as before after it.
+
+    One of these can be used again, also inside itself.
+    """
+
+    def __init__(self, bits: int) -> None:
+        """Say how many bits to keep. Nothing changes until the block begins."""
+        self._kept, self._before = bits, list[int]()
+
+    def __enter__(self) -> None:
+        global _bits
+        self._before.append(_bits)
+        _bits = self._kept
+
+    def __exit__(self, *failure: object) -> None:
+        global _bits
+        _bits = self._before.pop()
 
 
 def rounded(middle: int, radius: int, exponent: int) -> Ball:
-    """The same ball, or one just around it, scaled so that its larger part has 160 bits."""
-    shift = max(middle.bit_length(), radius.bit_length()) - PRECISION
+    """The same ball, or one just around it, scaled so that its larger part has the bits we keep."""
+    shift = max(middle.bit_length(), radius.bit_length()) - _bits
     if shift <= 0:
         return middle << -shift, radius << -shift, exponent + shift
     kept = (middle + (1 << (shift - 1))) >> shift
@@ -32,7 +64,7 @@ def around(top: int, bottom: int, error_top: int, error_bottom: int) -> Ball:
     sizes = (
         n.bit_length() - d.bit_length() for n, d in ((top, bottom), (error_top, error_bottom)) if n
     )
-    shift = PRECISION + _SPARE - max(sizes)
+    shift = _bits + _SPARE - max(sizes)
     middle, middle_rest = _scaled(top, bottom, shift)
     radius, radius_rest = _scaled(error_top, error_bottom, shift)
     # Both divisions round down by less than one unit.
@@ -50,8 +82,8 @@ def add(a: Ball, b: Ball) -> Ball:
         a, b = b, a
     (x, dx, high), (y, dy, low) = a, b
     gap = high - low
-    if gap > 2 * PRECISION:
-        # Balls have at most 161 bits in each part, so all of b is far below one unit here.
+    if gap > 2 * _bits and gap > max(y.bit_length(), dy.bit_length()) + _SPARE:
+        # |y| + dy < 2 * 2**(gap - _SPARE - 1), so all of b is below one unit of the result here.
         return rounded(x << _SPARE, (dx << _SPARE) + 1, high - _SPARE)
     return rounded((x << gap) + y, (dx << gap) + dy, low)
 
@@ -80,7 +112,7 @@ def scale(a: Ball, top: int, bottom: int) -> Ball:
     if bottom & (bottom - 1) == 0:
         return rounded(middle, radius, exponent - bottom.bit_length() + 1)
     size = max(middle.bit_length(), radius.bit_length()) - bottom.bit_length()
-    shift = max(0, PRECISION + _SPARE - size)
+    shift = max(0, _bits + _SPARE - size)
     # The middle and the radius are each rounded down by less than one unit.
     return rounded((middle << shift) // bottom, (radius << shift) // bottom + 2, exponent - shift)
 
@@ -89,8 +121,8 @@ def inverse(a: Ball) -> Ball:
     """One over a ball, which must not hold zero."""
     middle, radius, exponent = a
     size = abs(middle)
-    # Enough bits that the quotient keeps PRECISION + _SPARE significant ones.
-    shift = size.bit_length() + PRECISION + _SPARE
+    # Enough bits that the quotient keeps _bits + _SPARE significant ones.
+    shift = size.bit_length() + _bits + _SPARE
     found = (1 << shift) // size
     # |1/(m + s) - 1/m| = |s| / (m |m + s|), which is largest when s brings m nearest to zero.
     # The middle and the radius are each rounded down by less than one unit.
