@@ -75,17 +75,14 @@ def loner_names_the_leaver_of_a_loose_pair():
     with given(
         pair <= speed * time / 6, far >= speed * time, off >= far - pair, speed * time > 6 * error
     ):
-        if True:
-            clear = show(off - error > 2 * (pair + error))
-            return (
-                show(
-                    (off - error) ** 2 > 4 * (pair + error) ** 2,
-                    using=[
-                        (off - error - 2 * (pair + error)) * (off - error + 2 * (pair + error)) > 0
-                    ],
-                )
-                and clear
+        clear = show(off - error > 2 * (pair + error))
+        return (
+            show(
+                (off - error) ** 2 > 4 * (pair + error) ** 2,
+                using=[(off - error - 2 * (pair + error)) * (off - error + 2 * (pair + error)) > 0],
             )
+            and clear
+        )
 
 
 @theorem
