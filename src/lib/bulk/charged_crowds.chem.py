@@ -138,13 +138,18 @@ def langmuir_wave(reach):
     from the time between them, and the damping from how much the slope there fell. The first
     zeros are skipped because solutions that die faster still show in them. It is an estimate
     with no bound: at reach 1/2 it gives 1.41562 and 0.15332, against 1.41566 and 0.15336 of
-    the dispersion relation, and twice the step moves them by 2e-4 and 3e-4. It refuses what
-    has not five zeros in 40 time units.
+    the dispersion relation, and twice the step moves them by 2e-4 and 3e-4. It refuses a reach above 1/2, where the
+    method was not compared with anything, and what has not five zeros in 40 time units.
     """
     if isinstance(reach, Quantity) and reach.dimension == pi.dimension:
         reach = middle(reach).value
     if isinstance(reach, bool) or not isinstance(reach, int | type(exact(1))) or reach <= 0:
         raise ChemError(f"the reach must be a plain number above zero: it is {reach!r}")
+    if reach > exact("1/2"):
+        raise ChemError(
+            f"the reach {reach} is above 1/2, where the wave dies within a swing or two and "
+            "zeros of the ripple are not a wave: ask for 1/2 or less"
+        )
     step, rate = exact("1/20"), reach * reach / 2
     kernel, ripple, zeros, slopes, pending = [0], [exact(1)], [], [], None
     while len(zeros) < 5:
@@ -443,7 +448,7 @@ def a_wave_of_half_a_debye_length_loses_15_percent_of_its_size_per_radian_as_lan
 def a_wave_that_is_not_there_or_a_plasma_that_is_not_is_refused():
     """A reach of zero or below, a word in place of a number, a wave with a density of zero, and a
     temperature or wavenumber below zero are refused with what to change; the range is False for
-    them, and does not raise. At 2 Debye lengths there is no wave to measure."""
+    them, and does not raise. A reach of 2 is refused: the method is not tried beyond 1/2."""
     density, temperature, wavenumber = (
         quantity("1e18 m^-3"),
         quantity("1e6 K"),
