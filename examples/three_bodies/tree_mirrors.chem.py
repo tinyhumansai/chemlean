@@ -1006,7 +1006,7 @@ def squares_in_order_give_roots_in_order():
 
 @theorem
 def a_faster_third_stays_ahead_if_the_pair_is_no_narrower():
-    """While dh = h~ - h >= 0 and dv = v~ - v >= 0, and the pair of the faster is no narrower, they stay so.
+    """While dh = h~ - h >= 0 and dv = v~ - v > 0 (the third is faster at the start), and the pair of the faster is no narrower, they stay so.
 
     `gap` is dh, `rate` is dv, and `bend` is a~ - a, which is not below 0 by the theorem before, while
     h~ >= h, r~ >= r, and 8 h^2 >= r^2. **Two things are assumed**, both of them in `throughout`: that
@@ -1015,14 +1015,15 @@ def a_faster_third_stays_ahead_if_the_pair_is_no_narrower():
     open one: see `the_widths_are_not_kept_in_order`. For M = 0 it is shown: see below.
     """
     gap, rate, bend = unknown("dh", "m"), unknown("dv", "m/s"), unknown("da", "m/s^2")
-    wider = unknown("r~ - r", "m")
-    scale = unknown("L", "m", above=0)
-    return lasts(
-        [(gap, rate), (rate, bend)],
-        always=[gap > -scale],
-        never_falls=[gap >= 0, rate >= 0],
-        throughout=[bend >= 0, wider >= 0],
-    )
+    wider, scale = unknown("r~ - r", "m"), unknown("L", "m", above=0)
+    first = unknown("dv0", "m/s", above=0)
+    with given(first > 0):
+        return lasts(
+            [(gap, rate), (rate, bend)],
+            always=[gap > -scale, rate > 0],
+            never_falls=[gap >= 0, rate - first >= 0],
+            throughout=[bend >= 0, wider >= 0],
+        )
 
 
 @theorem
