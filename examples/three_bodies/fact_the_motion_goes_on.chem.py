@@ -19,7 +19,8 @@ as long as no two bodies come within d.
 - `the_motion_goes_on_while_it_stays_apart`
   - one step of a span h, for a start that keeps the bodies apart:
     `fact_one_step_exists.one_step_exists`. It is shown (S) but for its one `sorry`,
-    `a_uniform_limit_of_paths_is_a_path` (T): completeness of the real numbers and what a uniform limit of paths does to an integral, with nothing about
+    `a_uniform_limit_of_paths_is_a_path` (T): completeness of the real numbers and what a uniform
+    limit of paths does to an integral, with nothing about
     gravity in it. Its tree is the top of that file.
   - span after span reach any time: S, `spans_reach_any_time` (the one `each` of its `repeats` is
     **assumed**, and its docstring derives it from the line above and the line below).
@@ -66,7 +67,8 @@ def spans_reach_any_time():
     `more >= reach + h` is `each`, **assumed** here and derived in the docstring below: at the time
     `reach`, the motion is there, and all distances are at least d, as long as the motion has not
     met the hit that ends it. Then its speeds are at most V, by the energy
-    (`speeds_are_bounded_while_the_bodies_are_apart`), and the span h of `fact_one_step_exists`, which does not
+    (`speeds_are_bounded_while_the_bodies_are_apart`), and the span h of `fact_one_step_exists`,
+    which does not
     depend on `reach`, gives a motion on `more = reach + h`. It is the same motion as before on
     the time before, as there is only one (`two_motions_from_one_start_are_one`). If the motion
     reaches a time at which two bodies are within d, this does not apply, and that is the end that
