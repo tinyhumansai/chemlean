@@ -286,30 +286,40 @@ def polarized_share(first, absorb, leave, p1):
 
 
 def _same_ground(polarization_a, albedo_a, polarization_b, albedo_b):
-    """Both albedos are above 0 and at most 1, and both polarizations are above 0 and at most 1."""
-    return all(0 < x <= 1 for x in (polarization_a, albedo_a, polarization_b, albedo_b))
+    """Both albedos are within a quarter of each other, and all four numbers are above 0 and at most 1."""
+    if not all(0 < x <= 1 for x in (polarization_a, albedo_a, polarization_b, albedo_b)):
+        return False
+    return max(albedo_a, albedo_b) <= exact("5/4") * min(albedo_a, albedo_b)
 
 
 @law(when=_same_ground)
 def umov(polarization_a, albedo_a, polarization_b, albedo_b):
-    """On ground of one kind, the polarization times the albedo is the same everywhere (Umov).
+    """On ground of one kind, within a quarter in albedo, polarization times albedo is the same (Umov).
 
-    Approximate, and only for ground that differs in colour alone, so that the first touch is the
-    same on both. It is exact in the model of grains, up to the dice. For the Moon the product is
-    not constant: the polarization follows the albedo to the power -1.36, so doubling the albedo
-    changes the product by 28%. Here two products agree if they differ by at most a fifth of
-    their mean.
+    Approximate: the two products agree to 10% of their mean. Umov's law has the polarization go as
+    the albedo to the power -1, which is exact in the model of grains below, whatever the albedo, but
+    only for ground that differs in colour alone (same first touch and grain size). On the Moon it
+    goes as the albedo to the power -1.36 (Dollfus 1998, from returned samples, as quoted by Bhatt
+    et al. 2023). Then the products of two sites with albedos 5/4 apart differ by 8% of their mean,
+    inside what is allowed here, and at 4/3 apart by 10.3%, outside it. So the law is held to
+    albedos within a quarter of each other, which a Moon of a wide range of albedos is not: across a
+    factor of 2 the product moves by 28%. The dice that test the model give a product to about 3%.
     """
     one, other = polarization_a * albedo_a, polarization_b * albedo_b
-    return abs(one - other) <= (one + other) / 10
+    return abs(one - other) <= (one + other) / 20
 
 
-# Cellino et al., MNRAS 451, 3473 (2015), Table 1, first row: log(pV) = C1 log(h) + C2 for all 15
-# calibration asteroids, with h in per cent per degree. Table 4 lists h, and Table 3 the albedos
-# of Shevchenko and Tedesco (2006) that they were fitted to. Their own errors, 0.031 and 0.025, are
-# smaller than the scatter of the fit, which is carried by the law's width and not by these.
-_C1, _C2 = exact("-1.111"), exact("-1.781")
-_CELLINO = "Cellino et al. 2015, MNRAS 451, 3473, Table 4 (h), Table 3 (albedo)"
+# Cellino et al., arXiv:1506.00554 (MNRAS 451, 3473, 2015), Table 1, first row: log(pV) =
+# C1 log(h) + C2 for all 15 calibration asteroids, h in per cent per degree. The paper gives the
+# uncertainties of the fit, one standard deviation each; the correlation between C1 and C2 is not
+# given, so the bounds here are for the worst case.
+_CELLINO = "Cellino et al. 2015, arXiv:1506.00554, Table 1 (C1, C2), Table 2 (h), Table 3 (albedo)"
+_C1, _C2 = measured("-1.111(31)", _CELLINO), measured("-1.781(25)", _CELLINO)
+# Table 3 of the same paper gives, for those 15, the albedo of Shevchenko and Tedesco (2006)
+# against that of the line, and their ratio runs from 0.61 (Pallas) to 1.40. The albedo is then
+# between 1 / 1.40 = 0.71 and 1 / 0.61 = 1.64 times the line's, so the line is good to a factor of
+# 1.65. This is the spread seen in the data that the line was fitted to, and nothing narrower.
+_MISS = exact("33/20")
 
 
 def _calibrated(albedo, slope):
@@ -320,20 +330,29 @@ def _calibrated(albedo, slope):
     return albedo > 0 * albedo and exact("0.04") <= middle(slope) <= exact("0.31")
 
 
+def line_albedo(slope):
+    """The albedo that the line of Cellino et al. gives for a polarimetric slope, with its error.
+
+    It is 10^C2 times the slope to the power C1, the slope in per cent per degree, and C1 and C2
+    are measured numbers with bounds, so the answer has one too.
+    """
+    return exp(_C2 * log(10) + _C1 * log(slope))
+
+
 @law(when=_calibrated)
 def slope_albedo(albedo, slope):
     """An asteroid's geometric albedo is 10^C2 times its polarimetric slope to the power C1.
 
     The slope h is that of the polarization against the phase angle, at the angle where it
-    changes sign, in per cent per degree. C1 = -1.111, C2 = -1.781 (Cellino 2015). This is the
-    asteroid form of Umov's law. Approximate: for the 15 asteroids that it was fitted to, Table 3
-    of the paper gives albedos from 0.61 to 1.40 times the published ones, and (2) Pallas is the
-    outlier at 0.61. Here the line is taken to be good to a half of its value (the bound is
-    three spreads of a sixth), and the albedo must lie within that.
+    changes sign, in per cent per degree. C1 = -1.111(31), C2 = -1.781(25) (Cellino 2015). This is
+    the asteroid form of Umov's law. Approximate: to a factor of 1.65 either way. That is the
+    spread of the 15 asteroids that the line was fitted to (Table 3 of the paper: their albedos
+    from the line are 0.61 to 1.40 times the published ones), and Pallas is the outlier at 0.61.
     """
-    predicted = exp(_C2 * log(10) + _C1 * log(slope))
-    line = _errors.bound(predicted, predicted / 6)
-    return agrees(line, albedo, within=exact(1))
+    predicted = line_albedo(slope)
+    return agrees(predicted * _MISS, albedo, within=exact(1)) and agrees(
+        predicted / _MISS, albedo, within=exact(1)
+    ) and (albedo < predicted * _MISS) and (albedo > predicted / _MISS)
 
 
 # ----- Theorems -----
