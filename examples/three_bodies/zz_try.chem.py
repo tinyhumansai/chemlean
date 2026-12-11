@@ -299,7 +299,7 @@ _POINTS = 301  # How many returns are worked out.
 
 _BITS = 200
 _WHOLE = 1 << _BITS
-_ORDER, _PACES = 50, 160  # Powers of the angle in each step, and steps in a turn.
+_ORDER = 56  # Powers of the angle in each step.
 
 
 def _share():
@@ -444,22 +444,28 @@ def _disc(state, far):
     return None
 
 
-def _left_out(state, step, order):
-    """For each number, a bound on all powers from `order` on, for an angle up to `step`.
+def _widest_disc(state):
+    """An angle up to which `_disc` finds rooms, and the rooms."""
+    for parts in range(40, 2, -1):
+        far = _WHOLE * parts // 64
+        rooms = _disc(state, far)
+        if rooms is not None:
+            return far, rooms
+    raise ChemError("the motion changes too fast for these bounds")
+
+
+def _left_out(far, rooms, step):
+    """For each number, a bound on all powers from _ORDER on, for an angle up to `step`.
 
     If a number goes at most `room` from where it is, for complex angles up to `far`, then its
     coefficient n is at most room / far^n (Cauchy). The rest is a geometric series.
     """
-    for parts in range(20, 2, -1):
-        far = _WHOLE * parts // 32
-        rooms = _disc(state, far)
-        if rooms is not None and 2 * step <= far:
-            share = -(-step * _WHOLE // far)
-            power = _WHOLE
-            for _ in range(order):
-                power = (power * share >> _BITS) + 1
-            return [(2 * room * power >> _BITS) + 1 for room in rooms]
-    raise ChemError("the steps are too long for these bounds")
+    if 2 * step > far:
+        raise ChemError("the steps are too long for these bounds")
+    share, power = -(-step * _WHOLE // far), _WHOLE
+    for _ in range(_ORDER):
+        power = (power * share >> _BITS) + 1
+    return [(2 * room * power >> _BITS) + 1 for room in rooms]
 
 
 def _after(row, far, left):
@@ -478,11 +484,14 @@ def _follow(state):
     that, so W' is 0 once there, at an angle within 2 |W'| of any that is tried. The clock of
     `a_clock_that_ends_at_the_nearest` is close to a whole turn there, as a' is close to 1.
     """
-    far = (2 * pi).least * _WHOLE // _PACES
-    for _ in range(_PACES):
-        left = _left_out(state, far, _ORDER)
+    ahead = (2 * pi).least * _WHOLE // 1
+    while ahead:
+        far, rooms = _widest_disc(state)
+        step = min(far // 7, ahead)
+        left = _left_out(far, rooms, step)
         rows = _motion_series(state, _ORDER - 1)
-        state = [_after(row, far, rest) for row, rest in zip(rows, left, strict=True)]
+        state = [_after(row, step, rest) for row, rest in zip(rows, left, strict=True)]
+        ahead -= step
     reach = _WHOLE >> 5
     rooms = _disc(state, reach)
     rates = None if rooms is None else _rates(state, rooms)
@@ -494,7 +503,7 @@ def _follow(state):
     rows, when = _motion_series(state, _ORDER - 1), 0
     for _ in range(12):
         when += _after(rows[1], when, 0)[0] * _WHOLE // -rows[1].m[1]
-    left = _left_out(state, abs(when) + 1, _ORDER)
+    left = _left_out(*_widest_disc(state), abs(when) + 1)
     moved = [_after(row, when, rest) for row, rest in zip(rows, left, strict=True)]
     late = 2 * (abs(moved[1][0]) + moved[1][1])
     if abs(when) + late > reach:
@@ -515,7 +524,7 @@ def _at_the_start(x, y):
         return w**2 - 2 * w - 8 * _K * w * share + _WEIGHT * speed**2 - _ENERGY
 
     guess = exact("2.42") * _ONE
-    for _ in range(12):
+    for _ in range(25):
         middle = guess - off(guess) / (2 * guess - 2 - 16 * _K)
         guess = Quantity.bounded((middle.least + middle.most) / 2 * 2**190 // 1 / Fraction(2**190),
                                  _ONE.dimension, Fraction(0))
@@ -570,11 +579,8 @@ def _miss(t):
 def look():
     import time
     with digits(60):
-        state = _at_the_start(*_place(*_on_the_curve(0 * _ONE)))
-        far = (2 * pi).least * _WHOLE // _PACES
-        for i in range(_PACES):
-            p = next((q for q in range(40, 2, -1) if _disc(state, _WHOLE * q // 32)), None)
-            if i % 8 == 0: print(i, p, [round(Fraction(x[0], _WHOLE) * 1000) for x in state], [x[1].bit_length() - 200 for x in state])
-            left = _left_out(state, far, _ORDER)
-            rows = _motion_series(state, _ORDER - 1)
-            state = [_after(row, far, rest) for row, rest in zip(rows, left, strict=True)]
+        for j in (0, 7, 100):
+            a = time.time()
+            s = _at_the_start(*_place(*_on_the_curve(Fraction(j, 2 * _POINTS) * _ONE)))
+            print([x[1].bit_length() - 200 for x in s], [x[1].bit_length() - 200 for x in _follow(s)], round(1000 * (time.time() - a)))
+            print((_miss(Fraction(j, 2 * _POINTS)) * 10**40) * _ONE)
