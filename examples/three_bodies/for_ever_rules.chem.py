@@ -233,6 +233,21 @@ def a_share_is_within_its_error():
 def a_motion_is_a_power_series_within_reach():
     """While no arrow has changed by over a quarter of its length, there is a motion in complex
     time, and Cauchy's bound holds for it.
+
+    **Only the older solver needs it.** It bounds what `fate` of `three_body_fates` cuts off from a
+    series of the true motion. `three_body_ellipsoid`, and so `any_start` and `general_theorem`,
+    hold a polynomial and bound what it gets wrong in `for_ever_step`, with no bound on the
+    coefficients of the true motion, and call nothing of this file. The claim of
+    `general_theorem` for a leaver rests on `for_ever_escapes.
+    a_clean_escape_is_found_by_the_faster_solver`, which does not call this file.
+
+    **Not replaced by real numbers.** A majorant proof would show that the coefficients of
+    s = x.x, of w = s^(-3/2), of the pull w x, and of x and v, which obey sums of products
+    (`s_n = sum x_j x_(n-j)`, `n w_n = ...`, `(n + 1) v_(n+1) = p_n`), are at most M / R^n. The
+    sum of products has n + 1 terms, so a bound of the form c / R^n does not carry to the next
+    n by itself: the majorant is a series with its own radius, found by a differential equation,
+    and it has to be shown that it is at least R. That is a proof of its own, and nobody has
+    written it here. It is still the `sorry` below.
     """
     return sorry(
         "known: for a law of motion that is a power series, a motion that stays away from where "
