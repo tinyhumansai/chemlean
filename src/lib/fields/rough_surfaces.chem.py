@@ -1,4 +1,4 @@
-"""Rough surfaces: why a matte wall is equally bright from every side, and why dark ground polarizes.
+"""Rough surfaces: why matte walls look equally bright from all sides, and dark ground polarizes.
 
 A matte patch sends light along a slant in proportion to the cosine of the angle from its normal,
 and looks smaller by that same cosine, so it is equally bright from every side (Lambert). Dark
@@ -94,7 +94,7 @@ def _seen_at(share, angle):
 
 @law(when=_seen_at)
 def lambert_cosine(share, angle):
-    """A matte patch sends along a slant the cosine of its angle from the normal, in light (Lambert).
+    """A matte patch sends along a slant the cosine of its angle from the normal (Lambert).
 
     Approximate: it holds to 1% of the cosine. That is the size of the steps of the count of
     photons that tests it, which has 1000 rows of them. It is exact for the opening of a box of
@@ -104,7 +104,7 @@ def lambert_cosine(share, angle):
 
 
 def _rings_by_counting(rings):
-    """Add up what leaves a hole in a box, over rings of equal solid angle from straight out to flat.
+    """Add up what leaves a hole in a box, over rings of equal solid angle.
 
     Ring k holds the directions whose cosine lies in a band of width 1 / rings, and its solid angle
     is 2 pi / rings. Each ring is counted at the middle of its band. The answer is all the photons
@@ -235,10 +235,10 @@ def _polarized_by_dice(first, absorb, leave, p1, seed=1):
     """The share of the light that comes out polarized, found by throwing photons at grains.
 
     The Stokes numbers of light that does not interfere add up photon by photon. A photon that
-    left at first touch carries a polarization `p1`. One that went in and out between grains has had its
-    scattering plane turned at every bounce, so it carries 0 on average. The share polarized is
-    their sum over the number that left. Dice make this exact only to about 1 in the square root of
-    the number that left at first touch.
+    left at first touch carries a polarization `p1`. One that went in and out between grains has
+    had its scattering plane turned at every bounce, so it carries 0 on average. The share
+    polarized is their sum over the number that left. Dice make this exact only to about 1 in the
+    square root of the number that left at first touch.
     """
     _, left, off_the_top = _photons_in_grains(first, absorb, leave, seed)
     return p1 * off_the_top / left
@@ -254,8 +254,8 @@ def albedo(first, absorb, leave):
     """The share of light that comes back out of ground of grains.
 
     A share `first` is thrown back at first touch. The rest goes in, and at each bounce between
-    grains it is absorbed with chance `absorb`, or else leaves with chance `leave`. Their geometric sum is
-    absorbed + (1 - absorb) leave per bounce.
+    grains it is absorbed with chance `absorb`, or else leaves with chance `leave`. Adding over
+    every number of bounces is a geometric sum, with `absorb + (1 - absorb) * leave` ending the walk.
     """
     diffuse = (1 - first) * (1 - absorb) * leave / (absorb + (1 - absorb) * leave)
     return first + diffuse
