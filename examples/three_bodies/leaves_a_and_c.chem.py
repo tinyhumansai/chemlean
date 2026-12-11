@@ -30,7 +30,8 @@ claim that the prover or an exact run can carry is carried. This file proves no 
   of C is not implied: it is the question NOHIT itself, at the turns. For J of three spins it is
   proved (`a_pair_over_its_bound_keeps_this_far_apart`), as the spin gives the distance.
 
-**The tree.** P: proved by the prover or an exact run. O: open, with a `sorry`. Each P rests on
+**The tree.** P: proved by the prover or an exact run. E: a theorem of another program that is
+named and checked to exist, and not run here, for it takes 7 minutes. O: open, with a `sorry`. Each P rests on
 `given`s that are named facts: the triangle inequality, the energy of three bodies, and the
 theorems that the docstrings name.
 
@@ -793,10 +794,11 @@ def table():
         lines += textwrap.wrap(
             f"{leaf.name:7} {leaf.status}  {leaf.says}", 92, subsequent_indent=" " * 12
         )
-    kinds = {k: sum(1 for leaf in LEAVES if leaf.status == k) for k in ("P", "O")}
+    kinds = {k: sum(1 for leaf in LEAVES if leaf.status == k) for k in ("P", "E", "O")}
     claims = {leaf.theorem for leaf in LEAVES if leaf.status == "O"}
     lines.append(
-        f"{len(LEAVES)} rows: {kinds['P']} proved, {kinds['O']} open, in {len(claims)} claims"
+        f"{len(LEAVES)} rows: {kinds['P']} proved, {kinds['E']} named in another program,"
+        f" {kinds['O']} open, in {len(claims)} claims"
     )
     signs = [energy_margin_sign(_draw(number)) for number, _ in _numbers()]
     lines.append(
