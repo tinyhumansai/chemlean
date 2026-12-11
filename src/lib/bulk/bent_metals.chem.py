@@ -339,7 +339,7 @@ def a_power_law_bar_necks_when_its_strain_passes_n_whatever_it_is_made_of():
 def true_stress_is_never_below_engineering_stress():
     """A stretched bar is thinner, so the same load is more stress on it, whatever the bar is."""
     s, e = unknown("s", "MPa", above=0), unknown("e", "", above=0)
-    return s * (1 + e) > s and s * (1 + e) > s * exp(0 * e)
+    return s * (1 + e) > s
 
 
 # Real metals.
