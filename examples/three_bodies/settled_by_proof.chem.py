@@ -102,7 +102,8 @@ def speeds_are_bounded_while_the_bodies_are_apart():
     sq, cap = unknown("|v12|^2"), unknown("V^2")
     with given(m1 * m2 * big * sq <= (m1 + m2) * 2 * big * kin):
         one = show(
-            m1 * m2 * sq <= 2 * (m1 + m2) * kin, using=[big * (m1 * m2 * sq) <= big * (2 * (m1 + m2) * kin)]
+            m1 * m2 * sq <= 2 * (m1 + m2) * kin,
+            using=[big * (m1 * m2 * sq) <= big * (2 * (m1 + m2) * kin)],
         )
     with given(
         m1 * m2 * sq <= 2 * (m1 + m2) * kin, kin <= bound, cap * m1 * m2 >= 2 * (m1 + m2) * bound
@@ -181,14 +182,22 @@ def a_short_step_cannot_reach_a_near_distance():
     with given(err <= _SLACK * gap, hat + err > _NEAR * gap, tru >= hat - err):
         far = show(tru > _FAR * gap)
     with given(
-        tru > _FAR * gap, moved == tru - speed * now, now <= step, now >= 0,
-        step * speed <= _SLACK * gap, later >= moved,
+        tru > _FAR * gap,
+        moved == tru - speed * now,
+        now <= step,
+        now >= 0,
+        step * speed <= _SLACK * gap,
+        later >= moved,
     ):
         clear = show(later > gap, using=[speed * now <= speed * step])
-    return far and clear and sorry(
-        "textbook, the mean value inequality and the first time that a continuous function "
-        "reaches a value: a distance whose rate is at most V in size, until the first time that "
-        "it is d / 2, is at least r0 - V s until then"
+    return (
+        far
+        and clear
+        and sorry(
+            "textbook, the mean value inequality and the first time that a continuous function "
+            "reaches a value: a distance whose rate is at most V in size, until the first time that "
+            "it is d / 2, is at least r0 - V s until then"
+        )
     )
 
 
@@ -279,7 +288,9 @@ def enough_bits_keep_every_error_below_any_margin():
     with given(part >= 1, size * run * c * part <= part**2):
         error_bound = show(size * c * part / part**8 * run <= 1 / part**6)
     with given(part >= c, c >= 1, c * margin >= scale):
-        distance = show(margin * part**6 >= scale, using=[part**6 >= part, margin * part >= margin * c])
+        distance = show(
+            margin * part**6 >= scale, using=[part**6 >= part, margin * part >= margin * c]
+        )
     return grows and outgrows and small and error_bound and distance
 
 
@@ -417,8 +428,10 @@ def the_test_on_the_bounds_is_the_test_on_the_truth():
     fast, low, pull = unknown("R'", above=0), unknown("low", above=0), unknown("G M", above=0)
     room, near = unknown("R - A", above=0), unknown("R - A, least", above=0)
     with given(fast >= low, room >= near):
-        kept = show(fast**2 - 2 * pull / room >= low**2 - 2 * pull / near,
-                    using=[fast**2 >= low**2, pull / room <= pull / near])
+        kept = show(
+            fast**2 - 2 * pull / room >= low**2 - 2 * pull / near,
+            using=[fast**2 >= low**2, pull / room <= pull / near],
+        )
     spare, bound, top = unknown("K"), unknown("K, least"), unknown("G m1 m2 / A, most")
     with given(spare >= bound, bound > top):
         return kept and show(spare > top)
