@@ -63,7 +63,7 @@ def _directions(bands, /):
     return tuple((direction, share / total) for direction, share in points)
 
 
-def surface_average(flow, centre, radius, bands=40):
+def surface_average(flow, centre, radius, bands=80):
     """The average of a flow over the surface of a ball, from the flow alone.
 
     `flow(x, y, z)` gives the three parts of the speed. The ball is cut into `8 * bands` pieces of
@@ -76,7 +76,7 @@ def surface_average(flow, centre, radius, bands=40):
     return tuple(_plus(share * u[i] for share, u in seen) for i in range(3))
 
 
-def spin_from_surface(flow, centre, radius, bands=40):
+def spin_from_surface(flow, centre, radius, bands=80):
     """The spin that a ball gets from the flow, found from the surface alone.
 
     A flow that turns like a solid with spin w moves a point at the direction n from the centre at
@@ -341,8 +341,8 @@ def a_ball_on_the_axis_of_a_pipe_goes_slower_by_two_thirds_of_a_over_r_squared()
 
 
 @theorem
-def a_ball_in_a_pipe_is_never_faster_than_the_water_at_its_centre_and_a_bigger_one_is_slower():
-    """For every ball and pipe. The speed on the axis is `u`, and `s` is the offset."""
+def the_formula_makes_every_ball_lag_the_water_at_its_centre_and_a_bigger_ball_lag_more():
+    """For every size, pipe, and offset `s`, with `u` the speed on the axis."""
     u = unknown("u", "m/s", above=0)
     a, b, pipe, s = (unknown(n, "m", above=0) for n in ("a", "b", "R", "s"))
 
@@ -400,7 +400,7 @@ def more_pieces_do_not_move_the_average():
     base = surface_average(flow, where, ball)[2]
     return all(
         abs(surface_average(flow, where, ball, bands)[2] - base) / base < exact("0.0001") / 3
-        for bands in (80, 160)
+        for bands in (160, 320)
     )
 
 
