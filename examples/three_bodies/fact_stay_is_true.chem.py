@@ -16,8 +16,8 @@ on for as long as no two meet (`fact_the_motion_goes_on`). Turn the whole motion
 give each body the name of the next. That is a motion too, as gravity does not care about
 directions or names, and it starts in the same way. A start has only one motion, so the two are the
 same, and the triangle keeps its equal sides. Then the pull of the other two on a body is
-`- k x / |x|^3`, with x its place and `k = G m / sqrt(3)`. So that body moves as zeta has to, and for
-each k above 0 there is a mass that gives it.
+`- k x / |x|^3`, with x its place and `k = G m / sqrt(3)`. So that body moves as zeta has to, and
+for each k above 0 there is a mass that gives it.
 
 **Joined by reading:**
 
@@ -58,15 +58,15 @@ def a_turn_keeps_every_distance():
     """
     way = [b - a for a, b in zip(_one, _two, strict=True)]
     moved = [b - a for a, b in zip(_turned(_one), _turned(_two), strict=True)]
-    with given(_c**2 + _s**2 == 1):
-        same = show(
-            _square(moved) == _square(way),
-            using=[(_c**2 + _s**2) * (way[0] ** 2 + way[1] ** 2) == way[0] ** 2 + way[1] ** 2],
-        )
-    return same and all(show(a == b) for a, b in zip(moved, _turned(way), strict=True))
+    flat, rest, all_ = unknown("flat", "m^2"), unknown("rest", "m^2"), unknown("c^2 + s^2")
+    same = show(_square(moved) == (_c**2 + _s**2) * (way[0] ** 2 + way[1] ** 2) + way[2] ** 2)
+    with given(all_ == 1):  # c^2 + s^2 = 1, for any angle.
+        one = show(all_ * flat + rest == flat + rest)
+    return same and one and all(show(a == b) for a, b in zip(moved, _turned(way), strict=True))
 
 
-_three = unknown("sqrt 3", above=0)
+_n = unknown("n", above=0)  # It is 3. The prover takes the root of an unknown, and not of a number.
+_three = sqrt(_n)
 _x, _y = unknown("x", "m"), unknown("y", "m")
 
 
@@ -78,22 +78,20 @@ def _third(x, y):
 @theorem
 def three_turns_by_a_third_are_none():
     """So giving each body the name of the next fits for all three of them."""
-    with given(_three**2 == 3):
+    with given(_n == 3):
         x, y = _third(*_third(*_third(_x, _y)))
-        return show(x == _x, using=[_three**2 * _x == 3 * _x]) and show(
-            y == _y, using=[_three**2 * _y == 3 * _y]
-        )
+        return show(x == _x, using=[_n * _x == 3 * _x]) and show(y == _y, using=[_n * _y == 3 * _y])
 
 
 @theorem
 def the_other_two_are_sqrt_3_times_as_far_and_pull_to_the_centre():
-    """With b, c the turned places: |b - a|^2 = |c - a|^2 = 3 |a|^2, and (b - a) + (c - a) = -3 a."""
-    with given(_three**2 == 3):
+    """With b, c the turned places: |b - a|^2 = |c - a|^2 = 3 |a|^2, and b + c - 2 a = - 3 a."""
+    with given(_n == 3):
         b = _third(_x, _y)
         c = _third(*b)
         size = _x**2 + _y**2
-        help_ = [_three**2 * _x**2 == 3 * _x**2, _three**2 * _y**2 == 3 * _y**2]
-        help_ += [_three**2 * _x == 3 * _x, _three**2 * _y == 3 * _y]
+        help_ = [_n * _x**2 == 3 * _x**2, _n * _y**2 == 3 * _y**2]
+        help_ += [_n * _x == 3 * _x, _n * _y == 3 * _y]
         far = all(show((p - _x) ** 2 + (q - _y) ** 2 == 3 * size, using=help_) for p, q in (b, c))
         return (
             far
@@ -107,10 +105,10 @@ def that_is_the_pull_of_one_centre():
     """The two pulls, G m (- 3 x) / (sqrt(3) s)^3, are - k x / s^3 with k = G m / sqrt(3)."""
     size = unknown("s", "m", above=0)
     strength = unknown("G m", "m^3 s^-2", above=0)
-    with given(_three**2 == 3):
+    with given(_n == 3):
         return show(
             strength * (-3 * _x) / (_three * size) ** 3 == -(strength / _three) * _x / size**3,
-            using=[_three**2 * _x == 3 * _x],
+            using=[_n * _x == 3 * _x],
         )
 
 
@@ -162,9 +160,9 @@ def a_shape_that_stays_is_right():
     """Energy below 0, with a turn: the size stays between two numbers above 0, for ever.
 
     These are the parts of `tree_shapes_that_stay.an_exact_start_gets_its_answer` that are about
-    this answer, with `one_body_about_a_centre_has_a_motion` in place of its `sorry`. Two others that
-    it names are not needed. That no other shape can stay is about starts that get no `stay`. That
-    the two bounds are reached says only that they are the best ones.
+    this answer, with `one_body_about_a_centre_has_a_motion` in place of its `sorry`. Two others
+    that it names are not needed. That no other shape can stay is about starts that get no `stay`.
+    That the two bounds are reached says only that they are the best ones.
     """
     return (
         _shapes.equal_sides_make_every_pull_point_to_the_centre()
