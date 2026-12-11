@@ -12,9 +12,11 @@ agent, had to guess that. Both make mistakes in such formulas, and `lasts` then 
 ## Decision
 
 - `kept`, `rising`, and `reasons` search. They give back formulas and claims, which are data. `lasts` proves.
-- The search is for sums of products of parts. For those the question is linear, and fractions are enough. For what
-  is kept, the answer is complete. For what rises, it is not: it looks only at some sums, and at proofs of one form.
-  Units leave few products to look at.
+- The search is for sums of products of parts. For those the question is linear, and fractions are enough. The
+  arithmetic is exact, but completeness is bounded: for what is kept, it covers the sums of the products it looks
+  at, and not those that need two roots to be related, such as `sqrt(x) sqrt(y)`. For what rises, it is not
+  complete: it looks only at some sums, and at proofs of one form. So an empty result does not rule out a sum that
+  rises among the parts supplied. Units leave few products to look at.
 - The parts and the number of factors can be named. What is taken without that comes from the rates.
 - What follows from other finds is left out, so that a list says what there is to know.
 
