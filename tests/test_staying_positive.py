@@ -92,6 +92,38 @@ def test_what_comes_in_may_rest_on_other_claims() -> None:
         lasts(rates, always=[a > 0], throughout=[b >= -1])
 
 
+def test_a_share_that_may_grow_without_bound_is_taken_as_fixed() -> None:
+    """v = (1 - t)^2 obeys v' = -d v with d = 2 / (1 - t), and is 0 at 1 s, where d may be 0.
+
+    So with a d that may be any number at each moment, v does not stay above 0. With a d that is
+    fixed, or that has a rate and so changes without a jump, it does.
+    """
+    alone, beside, rated = _assumed(
+        "lasts([(v, -d * v)], always=[v > 0], throughout=[d >= 0])",
+        "lasts([(v, -d * (v - r)), (r, 0)], always=[v - r > 0], throughout=[d >= 0])",
+        "lasts([(v, -d * v), (d, r)], always=[v > 0], throughout=[d >= 0])",
+    )
+    assert "taken as fixed, having no rate: d" in alone
+    assert "taken as fixed, having no rate: d" in beside
+    assert not any("fixed" in one for one in rated)
+
+
+def test_what_only_adds_to_a_quantity_may_be_any_number_at_each_moment() -> None:
+    """What comes in is in the rest, and not in the share, so nothing has to bound it."""
+    [assumed] = _assumed("lasts([(v, r - v)], always=[v > 0], throughout=[r >= 0])")
+    assert not any("fixed" in one for one in assumed)
+
+
+def _assumed(*claims: str) -> list[list[str]]:
+    """What each of these rests on, as `--evidence` lists it."""
+    source = 'from chemlean import *\nv, d, r = unknown("v"), unknown("d"), unknown("r")\n'
+    for number, claim in enumerate(claims):
+        source += f"@theorem\ndef it_{number}():\n    return {claim}\n"
+    result = check(source)
+    assert not result.problems
+    return [one.evidence.assumed for one in result.theorems]
+
+
 def test_coffee_never_gets_colder_than_the_room() -> None:
     """Newton's law of cooling: the gap closes in proportion to itself, and never closes."""
     hot, room = unknown("T", "K"), unknown("room", "K")
