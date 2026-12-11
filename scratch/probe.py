@@ -12,7 +12,7 @@ from chemlean import quantity, exact
 t0=time.time()
 with E._keep(160):
     run = S._Watched(st.bodies, st.strength, 160)
-    near = quantity("1/1000 m")
+    near = exact("1/1000") * quantity("1 m")
     close = (near / run.length).value
     print("length", run.length, "time", run.time)
     for k in range(50):
