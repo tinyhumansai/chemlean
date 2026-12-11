@@ -188,6 +188,11 @@ def test_says_what_is_wrong(claim: str, message: str) -> None:
     assert message in problem(claim)
 
 
+def test_says_that_it_went_past_the_moment_that_was_asked_for() -> None:
+    claim = "reaches([(x, x**2), (t, 1)], [x == 1, t == 0], [2 * t == 1, x > 3], within=3)"
+    assert "The equality came true before" in problem(claim)
+
+
 def test_does_not_follow_through_a_collision() -> None:
     """Something let go falls onto a sun in the time 1.11, and has no place after that."""
     claim = "reaches([(x, v), (v, -1 / x**2), (t, 1)], [x == 1, v == 0, t == 0], t == 2, within=3)"

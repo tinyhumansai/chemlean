@@ -337,7 +337,7 @@ def _follow(
         step = _step(guess, tubes, long)
         # Towards a moment at which something has no value, the steps get shorter without an end.
         if step is None or step.time * 65536 < motion.within:
-            raise _lost(time)
+            raise _lost(time, missed)
         step = replace(step, turned=back)
         scale = scale or [max(1, tube.size()) for tube in step.start]
         sooner = None
@@ -353,19 +353,22 @@ def _follow(
                 if all(_is_shown(kind, _value(of, there, guess.most)) for kind, of in others):
                     path.steps.append(step)
                     return replace(path, when=when), _bounds(guess, formulas, there)
-                missed = " The equality came true, but not all of the rest was shown there."
+                missed = (
+                    f" The equality came true before {_about(time + step.time)}, but not all of the "
+                    "rest was shown there"
+                )
         long = step.time if sooner else step.time * 5 / 4
         step = replace(sooner, turned=back) if sooner else step
         path.steps.append(step)
         time += step.time
         turned = _turn(guess, [tube.at(1) for tube in step.tubes()], scale)
         if turned is None:
-            raise _lost(time)
+            raise _lost(time, missed)
         tubes, back = turned
     if time < motion.within:
-        raise _lost(time)
+        raise _lost(time, missed)
     raise ChemError(
-        f"the goal was not met by all of the motions at one moment within the time.{missed} "
+        f"the goal was not met by all of the motions at one moment within the time.{missed}. "
         "Look at `arrival(...)` for what can be shown, begin in a smaller box, or raise `within`"
         if missed or crossed is None
         else "the equality in the goal did not surely come true within the time; raise `within`, "
@@ -373,11 +376,11 @@ def _follow(
     )
 
 
-def _lost(time: Fraction) -> ChemError:
+def _lost(time: Fraction, missed: str) -> ChemError:
     return ChemError(
         f"lost track of the motions after {_about(time)} of the time in `rates`: their tube grew "
         "too wide, or they came close to where something has no value. Begin in a smaller box, or "
-        "ask for more digits or bends"
+        f"ask for more digits or bends.{missed}"
     )
 
 
