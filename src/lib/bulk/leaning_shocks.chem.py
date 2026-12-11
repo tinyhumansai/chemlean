@@ -642,11 +642,21 @@ _FIVE = exact(5)
 
 
 def _seen(degrees, source):
-    """The slope of an angle read from a figure, which carries no error in print: 0.3 degrees is taken.
+    """An angle read from a figure, as a measured slope and as the slopes at its two bounds.
 
-    This is an assumption of this program. Every claim below holds with 3 degrees as well.
+    The figure carries no error in print: 0.3 degrees is taken, so the bound is 0.9. That is an
+    assumption of this program, and every claim below holds with 3 degrees as well. The ends
+    are given because a pattern of reflection changes only at the two angles, so it is the same
+    all through the bound if it is the same at both ends.
     """
-    return _slope_of(measured(f"{degrees}(3)", source))
+    near = exact(degrees)
+    ends = _slope_of(near - exact("0.9")), _slope_of(near + exact("0.9"))
+    return _slope_of(measured(f"{degrees}(3)", source)), *ends
+
+
+def _kind_at(ends, wanted):
+    """The pattern of reflection at Mach 4.96 is `wanted` all through the bound of an angle."""
+    return all(kind_of_reflection(air, _MACH, t) == wanted for t in ends[1:])
 
 
 @theorem
@@ -704,13 +714,13 @@ def experiment_finds_regular_and_mach_reflection_where_the_criteria_say():
     broke, returned = _seen("37.2", _GAP), _seen("30.9", _GAP)
     detach, neumann = detachment_slope(air, _MACH), von_neumann_slope(air, _MACH)
     return (
-        kind_of_reflection(air, _MACH, low) == "regular"
-        and kind_of_reflection(air, _MACH, both) == "either"
-        and kind_of_reflection(air, _MACH, high) == "Mach"
-        and kind_of_reflection(air, _MACH, broke) == "either"
-        and broke < detach
-        and agrees(returned, neumann)
-        and not agrees(broke, detach)
+        _kind_at(low, "regular")
+        and _kind_at(both, "either")
+        and _kind_at(high, "Mach")
+        and _kind_at(broke, "either")
+        and broke[0] < detach
+        and agrees(returned[0], neumann)
+        and not agrees(broke[0], detach)
     )
 
 
