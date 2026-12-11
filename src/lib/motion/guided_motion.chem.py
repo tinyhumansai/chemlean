@@ -375,7 +375,7 @@ def _let_go_on_a_stiff_string(first, second, time):
         (quantity("0.3 kg"), quantity("0.5 kg"), quantity("0.4 s")),
         (quantity("1 kg"), quantity("50 g"), quantity("0.2 s")),
         (quantity("2 kg"), quantity("1.6 kg"), quantity("0.6 s")),
-        (quantity("60 g"), quantity("50 g"), quantity("0.2 s")),
+        (quantity("70 g"), quantity("50 g"), quantity("0.2 s")),
     ],
     within=exact("0.01"),
 )
