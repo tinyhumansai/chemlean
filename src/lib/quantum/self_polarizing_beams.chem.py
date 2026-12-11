@@ -299,9 +299,9 @@ def the_ring_average_gives_the_published_times_for_lep_and_fcc_ee():
 
 @theorem
 def lep_takes_about_six_hours_with_its_exact_ring():
-    """Blondel et al. (PAC 1997) give 360 min for 'a ring like LEP' at 44.74 GeV. This is no measurement.
+    """Blondel et al. (PAC 1997) give 360 min for 'a ring like LEP' at 44.74 GeV: a calculation.
 
-    It is a calculation, and the paper does not say which bending radius it used. The circumference
+    It is no measurement, and the paper does not say which bending radius it used. The circumference
     is 26659 m (Wikipedia, Large Electron-Positron Collider, infobox). With the dipole radius of
     3096 m (arXiv:1112.2518, table) the formula gives 373 min, 3.6% above. With the mean bend
     radius of 3026 m (arXiv:1504.01627, table) it gives 356 min, 1.0% below, which 360 min
@@ -324,10 +324,11 @@ def spear3_polarizes_faster_than_the_formula_says():
 
     Their model, 1005 s, is this formula for the ring: bends of 8.14 m and a circumference of
     234.143 m (their table 1); the formula here gives 1003 s, within 0.5% of it. The measurement is
-    16% below the model, and the formula is 19% above the measurement. The paper writes: 'The 20%
+    16% below the model, and the formula is 19% above the measurement (the bound on the measurement
+    allows 12% to 27%). The paper writes: 'The 20%
     difference between the measured and model polarisation time has not yet been resolved.'
     Depolarization would shorten the time, as at HERA, but nothing here shows that it is the
-    cause. SPEAR3 also has bends of 8.25 m in its matching cells, which a one-radius ring leaves out.
+    cause. SPEAR3 also has bends of 8.25 m in its matching cells, which one radius leaves out.
     """
     seen = measured("840(16) s", "Wootton et al., IPAC 2012, MOPPR001, table 2 (SPEAR3)")
     here = ring_build_up_time(3 * _GEV, quantity("8.14 m"), quantity("234.143 m"))
