@@ -80,9 +80,9 @@ def _sample(job: tuple[list[str], list[str], Fraction]) -> dict[str, str]:
         delta = max(delta, high - m, m - low)
     back = tm.point_return((middle[0], middle[1]), delta, POINT_SETTING)
     out = {"t": str(t)}
-    for name, (m, r) in zip(("x", "y"), back):
+    for name, (m, r) in zip(("x", "y"), back, strict=True):
         out[f"p{name}"], out[f"p{name}e"] = str(m), str(r)
-    for name, q in zip(("x", "y"), there):
+    for name, q in zip(("x", "y"), there, strict=True):
         low, high = _bounds(q)
         out[f"k{name}"], out[f"k{name}e"] = str((low + high) / 2), str((high - low) / 2)
     return out
@@ -191,8 +191,8 @@ def sampled_bound(
     total = Fraction(0)
     with digits(60):
         waves = [
-            (cos(2 * pi * Fraction(l, n) * one), sin(2 * pi * Fraction(l, n) * one))
-            for l in range(n)
+            (cos(2 * pi * Fraction(step, n) * one), sin(2 * pi * Fraction(step, n) * one))
+            for step in range(n)
         ]
         mids = [((q.least + q.most) / 2, (q.most - q.least) / 2) for q in values]  # type: ignore[attr-defined]
         rounding = [(_bounds(c), _bounds(s_)) for c, s_ in waves]
@@ -321,20 +321,20 @@ def _column(job: tuple[list[float], list[float], list[float], int]) -> list[floa
     m = len(u)
     a = _float_misses(up[:m], up[m:], ts)
     b = _float_misses(down[:m], down[m:], ts)
-    return [(x - y) / (2 * h) for x, y in zip(a, b)]
+    return [(x - y) / (2 * h) for x, y in zip(a, b, strict=True)]
 
 
 def _least_squares(rows: list[list[float]], right: list[float]) -> list[float]:
     """By the normal equations and Gauss: a guess."""
     n = len(rows[0])
     a = [[sum(r[i] * r[j] for r in rows) for j in range(n)] for i in range(n)]
-    b = [sum(r[i] * x for r, x in zip(rows, right)) for i in range(n)]
+    b = [sum(r[i] * x for r, x in zip(rows, right, strict=True)) for i in range(n)]
     for i in range(n):
         pivot = max(range(i, n), key=lambda k: abs(a[k][i]))
         a[i], a[pivot], b[i], b[pivot] = a[pivot], a[i], b[pivot], b[i]
         for k in range(i + 1, n):
             f = a[k][i] / a[i][i]
-            a[k] = [x - f * y for x, y in zip(a[k], a[i])]
+            a[k] = [x - f * y for x, y in zip(a[k], a[i], strict=True)]
             b[k] -= f * b[i]
     out = [0.0] * n
     for i in reversed(range(n)):
@@ -351,7 +351,7 @@ def search(u: list[Fraction], v: list[Fraction], steps: int, workers: int) -> tu
     jobs = [([float(x) for x in u], [float(x) for x in v], floats, k) for k in range(2 * m + 1)]
     with ProcessPoolExecutor(workers) as pool:
         columns = list(pool.map(_column, jobs))
-    rows = [list(r) for r in zip(*columns)]
+    rows = [list(r) for r in zip(*columns, strict=True)]
     for step in range(steps):
         got = samples(u, v, ts, workers)
         miss = []
@@ -369,7 +369,7 @@ def search(u: list[Fraction], v: list[Fraction], steps: int, workers: int) -> tu
         scale = float(largest) or 1.0
         change = _least_squares(rows, [float(x / Fraction(scale)) for x in miss])
         values = [*u, *v]
-        values = [x - Fraction(c * scale) for x, c in zip(values, change)]
+        values = [x - Fraction(c * scale) for x, c in zip(values, change, strict=True)]
         u, v = values[:m], values[m:]
         CURVE.write_text(json.dumps({"u": [str(x) for x in u], "v": [str(x) for x in v]}, indent=0))
     return u, v
@@ -393,7 +393,7 @@ def kam(points: int, workers: int) -> None:
     begun = time.time()
     ts = [Fraction(j, 2 * points) for j in range(points)]
     got = samples(u, v, ts, workers)
-    angles, sizes = zip(*(errors_at(g) for g in got))
+    angles, sizes = zip(*(errors_at(g) for g in got), strict=True)
     largest = max(max(abs(q).most for q in angles), max(abs(q).most for q in sizes))  # type: ignore[attr-defined]
     print(
         f"  {points} samples in {time.time() - begun:.0f} s; largest |E| there {float(largest):.2e}"

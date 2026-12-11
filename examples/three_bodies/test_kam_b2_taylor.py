@@ -85,7 +85,7 @@ def test_a_point_agrees_with_the_200_bit_stepper_of_the_named_start(
     start = (Fraction(1, 10), Fraction(1, 50))
     mine = tm.point_return(start, Fraction(0), setting)
     theirs = named["_return"](*start)  # type: ignore[operator]
-    for (middle, radius), q in zip(mine, theirs):
+    for (middle, radius), q in zip(mine, theirs, strict=True):
         assert radius < Fraction(1, 10**20)
         assert abs(middle - (q.least + q.most) / 2) <= radius + (q.most - q.least) / 2
 

@@ -153,15 +153,15 @@ class Model:
 
     def folded(self) -> Model:
         """The same, with the etas moved into the rest: a bound on f less a polynomial in xi."""
-        keep = tuple(c if k == 0 else 0 for c, (_, _, k) in zip(self.c, self.s.powers))
-        moved = sum(abs(c) for c, (_, _, k) in zip(self.c, self.s.powers) if k)
+        keep = tuple(c if k == 0 else 0 for c, (_, _, k) in zip(self.c, self.s.powers, strict=True))
+        moved = sum(abs(c) for c, (_, _, k) in zip(self.c, self.s.powers, strict=True) if k)
         return Model(self.s, keep, self.e + moved)
 
     def at(self, xi: tuple[Fraction, Fraction]) -> tuple[Fraction, Fraction]:
         """The polynomial in xi at a point of the polydisc, with the etas folded into the bound."""
         m = self.folded()
         total = sum(
-            (Fraction(c) * xi[0] ** i * xi[1] ** j for c, (i, j, _) in zip(m.c, m.s.powers)),
+            (Fraction(c) * xi[0] ** i * xi[1] ** j for c, (i, j, _) in zip(m.c, m.s.powers, strict=True)),
             Fraction(0),
         )
         return total / ONE, Fraction(m.e, ONE)
@@ -184,12 +184,12 @@ def linear(s: Shape, centre: tuple[int, int], which: int, r: int) -> Model:
 
 def add(a: Model, b: Model) -> Model:
     """a + b."""
-    return Model(a.s, tuple(x + y for x, y in zip(a.c, b.c)), a.e + b.e)
+    return Model(a.s, tuple(x + y for x, y in zip(a.c, b.c, strict=True)), a.e + b.e)
 
 
 def sub(a: Model, b: Model) -> Model:
     """a - b."""
-    return Model(a.s, tuple(x - y for x, y in zip(a.c, b.c)), a.e + b.e)
+    return Model(a.s, tuple(x - y for x, y in zip(a.c, b.c, strict=True)), a.e + b.e)
 
 
 def times_int(a: Model, n: int) -> Model:
@@ -217,7 +217,7 @@ def times_ball(a: Model, b: tuple[int, int]) -> Model:
 
 def _by_degree(s: Shape, c: tuple[int, ...]) -> tuple[list[int], list[int]]:
     plain, eta = [0] * (s.degree + 1), [0] * (s.degree + 1)
-    for x, (d, k) in zip(c, s.of):
+    for x, (d, k) in zip(c, s.of, strict=True):
         (eta if k else plain)[d] += abs(x)
     return plain, eta
 
@@ -231,7 +231,7 @@ def times(a: Model, b: Model) -> Model:
     s = a.s
     out = [0] * s.size
     bc = b.c
-    for x, row in zip(a.c, s.table):
+    for x, row in zip(a.c, s.table, strict=True):
         if x:
             for j, k in row:
                 y = bc[j]
@@ -416,9 +416,9 @@ def rooms_for(state: list[Model], far: int) -> list[int] | None:
         if rates is None:
             return None
         moved = [(rate * far >> BITS) + 1 for rate in rates]
-        if all(go < room for go, room in zip(moved, rooms)):
+        if all(go < room for go, room in zip(moved, rooms, strict=True)):
             return rooms
-        rooms = [max(room, go * 33 // 32 + 1) for go, room in zip(moved, rooms)]
+        rooms = [max(room, go * 33 // 32 + 1) for go, room in zip(moved, rooms, strict=True)]
     return None
 
 
@@ -531,7 +531,7 @@ def _product(a: list[list[float]], b: list[list[float]]) -> list[list[float]]:
 
 
 def _plus(a: list[list[float]], b: list[list[float]]) -> list[list[float]]:
-    return [[x + y for x, y in zip(r, t)] for r, t in zip(a, b)]
+    return [[x + y for x, y in zip(r, t, strict=True)] for r, t in zip(a, b, strict=True)]
 
 
 def _float_inverse(a: list[list[float]]) -> list[list[float]]:
@@ -556,7 +556,7 @@ def _float_inverse(a: list[list[float]]) -> list[list[float]]:
         for r in range(n):
             if r != i:
                 g = m[r][i]
-                m[r] = [x - g * y for x, y in zip(m[r], m[i])]
+                m[r] = [x - g * y for x, y in zip(m[r], m[i], strict=True)]
     return [[x / scale[i] for x in m[i][n:]] for i in range(n)]
 
 
@@ -574,7 +574,7 @@ class Step:
 def _ranges(rows: list[list[Model]], h: int, tails: list[int]) -> list[tuple[int, int]]:
     """For each number, its middle and a bound on how far it is from it, for all times up to h."""
     out = []
-    for row, tail in zip(rows, tails):
+    for row, tail in zip(rows, tails, strict=True):
         spread = row[0].spread()
         power = ONE
         for c in row[1:]:
@@ -605,7 +605,7 @@ def integrate(
         state = absorb(
             [
                 Model(x.s, x.c, x.e + tail)
-                for x, tail in zip((_evaluate(row, units) for row in rows), tails)
+                for x, tail in zip((_evaluate(row, units) for row in rows), tails, strict=True)
             ]
         )
         now += h
@@ -742,7 +742,7 @@ def _event(state: list[Model], setting: Setting) -> tuple[list[Model], Fraction]
     if rates is None:
         raise ValueError("no rates")
     out = []
-    for row, room, rate in zip(rows, rooms, rates):
+    for row, room, rate in zip(rows, rooms, rates, strict=True):
         m = _evaluate_at(row, when)
         extra = _geometric_tail(room, t, n) + (rate * rho >> BITS) + 1
         out.append(Model(s, m.c, m.e + extra))
@@ -853,7 +853,7 @@ def _cauchy(m: Model, radius: Fraction, inner: Fraction) -> tuple[int, int]:
     m = m.folded()
     d1 = [Fraction(0), Fraction(0)]
     d2 = [Fraction(0), Fraction(0), Fraction(0)]
-    for c, (i, j, _) in zip(m.c, m.s.powers):
+    for c, (i, j, _) in zip(m.c, m.s.powers, strict=True):
         a = abs(Fraction(c, ONE))
         lift = inner ** (i + j)
         if i:

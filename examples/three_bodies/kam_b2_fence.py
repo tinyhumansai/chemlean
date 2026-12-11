@@ -211,7 +211,7 @@ def _spread_in_cell(
     # value, d1, d2, d11 / 2, d12, d22 / 2, each a complex sum.
     sums = [[Fraction(0), Fraction(0)] for _ in range(6)]
     tail = Fraction(0)
-    for c, (i, j, k) in zip(m.c, m.s.powers):
+    for c, (i, j, k) in zip(m.c, m.s.powers, strict=True):
         if k or not c:
             continue
         for slot, (da, db, weight) in enumerate(
@@ -391,8 +391,7 @@ def main() -> None:
                     [records[j] for j in sorted(records)],
                     [numbers] * len(records),
                     [splits] * len(records),
-                ),
-            )
+                ), strict=True)
         )
     for j in sorted(records):
         one = found[j]
