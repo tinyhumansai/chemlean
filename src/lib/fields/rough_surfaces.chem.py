@@ -396,7 +396,12 @@ def the_moon_is_not_matte_in_its_albedos():
     sin(angle) from full to new, is 3/2. The Bond albedo is q times the geometric one (Cellino 2015,
     introduction), so the geometric albedo is 2/3 of the Bond albedo.
     """
-    q = 2 * _calculus.integral(lambda a: ball_phase(a) * sin(a), exact(0), pi)
+    sine, cosine = _calculus.sine, _calculus.cosine
+
+    def phase(a):
+        return (sine(a) + (pi - a) * cosine(a)) / pi
+
+    q = 2 * _calculus.integral(lambda a: phase(a) * sine(a), exact(0), pi)
     return (
         agrees(q, exact("3/2"))
         and lambert_ball(exact("0.08"), exact("0.12"))
