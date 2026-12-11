@@ -423,6 +423,10 @@ def test_a_theorem_inside_a_block_says_what_is_wrong() -> None:
         lambda x, y: sqrt(1 / sqrt(x) ** 2),
         lambda x, y: sqrt(sqrt(x) ** 2 * y**2),
         lambda x, y: sqrt(abs(sqrt(x)) ** 2),
+        lambda x, y: sqrt(sqrt(x) * sqrt(x)),
+        lambda x, y: sqrt(sqrt(x) ** 2 + sqrt(y) ** 2),
+        lambda x, y: sqrt(1 / (sqrt(x) ** 2 + 1)),
+        lambda x, y: sqrt(y**2 / x),
     ],
 )
 def test_a_root_of_a_root_does_not_make_it_a_root_of_anything(spoil: Any) -> None:
@@ -455,12 +459,33 @@ def test_a_length_still_exists_in_every_case() -> None:
     assert abs(abs(x)) >= x
 
 
+def test_what_was_built_before_does_not_change_an_answer() -> None:
+    """The root of x + w is one shared number, however it came about."""
+    x, w = unknown("x"), unknown("w", above=1)
+
+    def ask() -> bool:
+        with given(x > 0):
+            root = sqrt(x + w)
+        try:
+            return show(root >= 0)
+        except ChemError:
+            return False
+
+    assert not ask()
+    with given(x > 0):
+        sqrt(sqrt(x) ** 2 + sqrt(w) ** 2)
+    assert not ask()
+
+
 def test_claims_can_come_one_at_a_time() -> None:
     """Looking at them once used them up, so that nothing was left to show."""
     x, rate = unknown("x"), unknown("p", above=0)
     with pytest.raises(ChemError, match="cannot show"):
         one_at_a_time: Any = (x > k for k in [0])
         lasts([(x, -rate)], always=one_at_a_time)
+    one_at_a_time = (x >= k for k in [0])
+    with pytest.raises(ChemError, match="does not fall"):
+        lasts([(x, -rate)], always=[rate > 0], never_falls=one_at_a_time)
     with given(*(x > k for k in [1])):
         assert show(x > 0)
 
