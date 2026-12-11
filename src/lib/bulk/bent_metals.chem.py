@@ -663,16 +663,18 @@ def the_neck_formulas_stop_where_the_search_was_not_tried():
 def _power_line(points):
     """The exponent and strength of the straight line through (x, y) on log-log paper.
 
-    `points` are pairs of a number and a stress. This is the least-squares line of ln y on ln x.
+    `points` are pairs of a number and a stress. This is the least-squares line of ln y on ln x. It
+    is an estimate and not a measurement, so the bounds of the points are dropped (`middle`) in
+    making it, and the points are held against it with their bounds.
     """
-    xs = [log(x) for x, _ in points]
-    ys = [log(y / _MPa) for _, y in points]
+    xs = [middle(log(x)) for x, _ in points]
+    ys = [middle(log(y / _MPa)) for _, y in points]
     count = len(points)
     mean_x, mean_y = sum(xs) / count, sum(ys) / count
     exponent = sum((x - mean_x) * (y - mean_y) for x, y in zip(xs, ys, strict=True)) / sum(
         (x - mean_x) ** 2 for x in xs
     )
-    return exponent, exp(mean_y - exponent * mean_x) * _MPa
+    return exponent, middle(exp(mean_y - exponent * mean_x)) * _MPa
 
 
 def _misses(points, exponent, strength):

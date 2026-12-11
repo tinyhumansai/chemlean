@@ -147,12 +147,25 @@ def boltzmann_equation(shares_in_time, rate, time):
 _SPEED = quantity("1 m/s")
 
 
+def _with_unit(slope, unit):
+    """A slope of a share. A series that does not change leaves a plain 0, which gets the unit."""
+    if isinstance(slope, Quantity):
+        return slope
+    if slope == 0:
+        return 0 * unit
+    raise ChemError("a share must change with place and time by amounts that have units")
+
+
 def _slopes(shares_in_place_time, place, time):
     """For each velocity: its share, and the slopes of the share in time and in place."""
     x, t = _calculus.variables(place, time, order=1)
     found = shares_in_place_time(x, t)
     return {
-        v: (s.value, _calculus.derivative(s, 1).value, _calculus.derivative(s, 0).value)
+        v: (
+            s.value,
+            _with_unit(_calculus.derivative(s, 1).value, _PER_SECOND),
+            _with_unit(_calculus.derivative(s, 0).value, quantity("1 m^-1")),
+        )
         for v, s in found.items()
     }
 
