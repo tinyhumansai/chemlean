@@ -431,16 +431,13 @@ def the_flow_around_a_moving_ball_obeys_stokes_and_pulls_evenly_on_its_surface()
     A flow without the a^3 term fails the equations and the surface.
     """
     flow = _translating_ball(_ball, _grip, _push)
-    thin = _translating_ball(_ball, _grip, _push)
 
-    def without_the_cube(x, y, z):
-        p, *u = thin(x, y, z)
-        return p, *(c - _ball**3 * v / 4 for c, v in zip(u, _plus_of_cube(x, y, z), strict=True))
-
-    def _plus_of_cube(x, y, z):
+    def thin(x, y, z):
+        """The flow with its a^3 part left out, which is only the far field of the ball."""
         r = _calculus.root(x * x + y * y + z * z)
         along = _push[0] * x + _push[1] * y + _push[2] * z
-        return [(v / r**3 - 3 * along * c / r**5) for v, c in zip(_push, (x, y, z), strict=True)]
+        pull = 3 * _ball * _grip * along / (2 * r**3)
+        return (pull, *(3 * _ball * (v / r + along * c / r**3) / 4 for v, c in zip(_push, (x, y, z), strict=True)))
 
     outside = [(2, 3, 6), (-4, 4, 7), (1, -4, 8)]
     wanted = tuple(-3 * _grip * v / (2 * _ball) for v in _push)
@@ -456,5 +453,5 @@ def the_flow_around_a_moving_ball_obeys_stokes_and_pulls_evenly_on_its_surface()
         all(_obeys_stokes(flow, e) for e in outside)
         and stuck
         and even
-        and not _obeys_stokes(without_the_cube, outside[0])
+        and not _obeys_stokes(thin, outside[0])
     )
