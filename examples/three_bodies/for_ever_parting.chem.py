@@ -7,7 +7,7 @@ body that leaves two that are bound to each other. What was missing:
 | Test | What a yes says | Which motions it is for |
 | --- | --- | --- |
 | `all_part` | Every distance grows for ever, so no two ever hit. | All three fly apart. |
-| `leaves_a_loose_pair` | One leaves for good, unless the other two hit. | Two that hardly hold. |
+| `leaves_a_loose_pair` | One leaves for good, unless two of them hit. | Two that hardly hold. |
 | `never_this_near` | After one has left, the other two never come within d. | Two that are bound. |
 
 **Why each is found some day.** Far apart, gravity is weak, and what it can still take adds up to
@@ -479,11 +479,25 @@ def a_leaver_of_a_loose_pair_is_found_some_day():
 
 @theorem
 def what_a_far_leaver_can_still_do_is_as_small_as_asked():
-    """G m3 A^2 / (w L^2) is below any margin above 0 once L is great enough. So is the other one.
+    """G m3 A^2 / (w L^2) is below any margin above 0 once L is great enough, for a bounded A.
 
-    So p and q come as near to c and h as asked. With one A and one w for ever, which the first yes
-    of `leaves_sooner` gives, c and h tend to two numbers, and the test of `never_this_near` to
-    2 h d^2 + 2 g d < c^2 for those. If that is true, it has something to spare, and is found.
+    That is all that is shown here: a number G m3 A^2 / w, and an L that grows. So p and q come as
+    near to c and h as asked, **if A stays below some size as R grows**.
+
+    **Which A.** `never_this_near` does not keep one A. At each check `every_hold` gives it A afresh,
+    and for A = j R / 32 the loss G m3 A^2 / (w L^2) tends to G m3 (j / (32 - j))^2 / w, and not to
+    0. Only A = k r / 8, with k up to 32, stays bounded as R grows, and it is at most 4 r.
+
+    **What is still missing,** by reading. Once one has left two that are bound, they tend to an
+    ellipse with a semi-major axis a, and the greatest distance 2 a (1 + something small). A has to
+    be above that, or r < A would not last. A = 4 r is, only at a moment with 4 r > 2 a. The pair
+    is at r > a / 2 for more than half of each turn, so there are such moments in every turn. But
+    that the check is made at one of them is not shown: checks come every few steps, and nothing
+    here bounds the length of a step by a part of a turn. If it is made, and the test passes
+    (it also asks for K > G m1 m2 / A, which is the same as A > 2 a up to small terms), then c and h
+    tend to numbers, with 2 h d^2 + 2 g d < c^2 for those, which has something to spare, and is
+    found. A change of the code that makes it plain is a trial length that depends on the pair's
+    own energy: A just above g / (-h), as 2 a = g / (-h).
     """
     size, margin = unknown("G m3 A^2 / w", above=0), unknown("margin", above=0)
     room = unknown("L", above=0)
