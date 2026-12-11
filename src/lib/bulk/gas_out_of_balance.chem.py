@@ -364,8 +364,12 @@ def one_atom_and_thin(fluid):
 def prandtl_two_thirds(fluid):
     """In a thin gas of single atoms, heat capacity times viscosity over heat conductivity is 2/3.
 
-    Chapman and Enskog's first step from Boltzmann's equation. Approximate: argon measures 0.664 to
-    0.668 from 200 K to 400 K, and the bound on the measurement is 2.5%, so no gap is seen.
+    Chapman and Enskog's first step from Boltzmann's equation. Approximate: argon is 0.664 to
+    0.668 from 200 K to 400 K, and the bound on the numbers is 2.5%, so no gap is seen. Those
+    numbers come from fitted correlations (Lemmon and Jacobsen), not from a direct reading of the
+    ratio. It could not be read whether the correlation ties heat conductivity to viscosity by
+    kinetic theory, which would give 2/3 by construction, so the match is not shown to be
+    independent of the theory.
     """
     return agrees(fluid.prandtl, exact("2/3"))
 
@@ -404,11 +408,12 @@ _ONE_ATM = "1 atm isobar"
 cold_argon = _gas(_AR, 200, ("2.4413(1)", "0.52369(1)", "15.998(80)", "0.012540(251)"), _ONE_ATM)
 room_argon = _gas(_AR, 300, ("1.6238(1)", "0.52154(1)", "22.741(114)", "0.017837(357)"), _ONE_ATM)
 hot_argon = _gas(_AR, 400, ("1.2171(1)", "0.52094(1)", "28.704(144)", "0.022516(451)"), _ONE_ATM)
-room_nitrogen = _gas(
-    _N2, 300, ("1.1382(1)", "1.0414(1)", "17.890(358)", "0.025969(520)"), _ONE_ATM
-)
+room_nitrogen = _gas(_N2, 300, ("1.1382(1)", "1.0414(1)", "17.890(358)", "0.025969(520)"), _ONE_ATM)
 crushed_argon = _gas(
-    _AR, 300, ("964.82(1)", "0.77613(1)", "75.589(1512)", "0.070570(3529)"), "300 K isotherm, 100 MPa"
+    _AR,
+    300,
+    ("964.82(1)", "0.77613(1)", "75.589(1512)", "0.070570(3529)"),
+    "300 K isotherm, 100 MPa",
 )
 
 _tame = {v: exact(n) for v, n in zip(nine.velocities, (1, 3, 2, 5, 4, 1, 2, 1, 1), strict=True)}
@@ -596,6 +601,12 @@ def lopsidedness_holds_on_both_sides_of_its_range():
 
 @theorem
 def argon_has_the_heat_to_viscosity_ratio_that_boltzmanns_equation_gives():
+    """Tabulated argon at 1 atm has 2/3, to the bounds of the fitted correlations behind the table.
+
+    The table is a correlation fitted to measured viscosity and conductivity, not a measurement of
+    the ratio, and the correlation may contain the kinetic theory that gives 2/3: the match is
+    consistent with the theory, and is not an independent test of it.
+    """
     return all(prandtl_two_thirds(f) for f in (cold_argon, room_argon, hot_argon))
 
 
