@@ -167,19 +167,38 @@ def wave_sum(wavelength, up, down, over, first, last, step):
     return sqrt(re**2 + im**2) * step
 
 
+_REACH = 30  # wavelengths that the mirror reaches past both ends
+
+
 def _add_every_path(wavelength, up, down, over):
     """Add the waves of all paths off a mirror that reaches 30 wavelengths past both ends.
 
     There are 12 points to a wavelength, so a step of the phase is at most 1.05, below pi, and
     twice as many points change the answer by under 1%.
     """
-    reach = 30 * wavelength
+    reach = _REACH * wavelength
     return wave_sum(wavelength, up, down, over, -reach, over + reach, wavelength / 12)
 
 
 def _waves_are_small(wavelength, up, down, over):
-    """Light is at least 15 wavelengths from the mirror at both ends, and as far along it."""
-    return wavelength > 0 * _m and min(up, down, over) >= 15 * wavelength
+    """The mirror's two ends add under 3% to the sum of the waves, and light is 15 wavelengths up.
+
+    Each end leaves a wave of size 1 / (k s), where k = 2 pi / wavelength and s is how steeply the
+    length of the way changes there. Both are added, and set against the size of the stationary
+    part, sqrt(wavelength / L''). Light must also be 15 wavelengths from the mirror and along it.
+    """
+    if not isinstance(wavelength, Quantity) or wavelength <= 0 * _m:
+        return False
+    if min(up, down, over) < 15 * wavelength:
+        return False
+    point = over * up / (up + down)
+    first, second = sqrt(point**2 + up**2), sqrt((over - point) ** 2 + down**2)
+    bend = up**2 / first**3 + down**2 / second**3
+    ends = 0 * _m
+    for x in (-_REACH * wavelength, over + _REACH * wavelength):
+        slope = x / sqrt(x**2 + up**2) - (over - x) / sqrt((over - x) ** 2 + down**2)
+        ends = ends + wavelength / (2 * pi * abs(slope))
+    return ends / sqrt(wavelength / bend) < exact("0.03")
 
 
 @reduction(
