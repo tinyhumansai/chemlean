@@ -5,7 +5,7 @@
 
 Wikipedia lists scientific laws
 [named after people](https://en.wikipedia.org/wiki/List_of_scientific_laws_named_after_people). Of
-these, 101 entries are about physics or chemistry: **68 are covered, 11 in part, and 22 not at all**.
+these, 101 entries are about physics or chemistry: **74 are covered, 11 in part, and 16 not at all**.
 
 The list is a yardstick that nobody here chose, and not a fair one. It leaves out laws without a
 name on them, and counts Bernoulli and Umov alike. Left out of the count are mathematics, computing,
@@ -22,9 +22,11 @@ The program named holds the law or a theorem that shows it.
 | Archimedes' principle | `fluids` |
 | Arrhenius equation | `kinetics` |
 | Avogadro's law | `gases` |
+| BBGKY hierarchy | `crowd_correlations` |
 | Bell's theorem | `spin` |
 | Bernoulli's principle | `fluids` |
 | Biot-Savart law | `currents` |
+| Boltzmann equation | `gas_out_of_balance` |
 | Born's law | `superposition` |
 | Boyle's law | `gases` |
 | Bragg's law | `solids` |
@@ -47,11 +49,13 @@ The program named holds the law or a theorem that shows it.
 | Fick's law | `diffusion` |
 | Fourier's law | `heat_flow` |
 | Gauss's law | `electromagnetism` |
+| Graham's law | `escaping_gas` |
 | Green's law | `shoaling_waves` |
 | Heisenberg's uncertainty principle | `matter_waves` |
 | Helmholtz's theorems | `ideal_flow` |
 | Henry's law | `solutions` |
 | Hess's law | `thermodynamics` |
+| Hollomon, Ludwik, Swift, Voce, Zener-Hollomon, and Basquin (bending and breaking of metals) | `bent_metals` |
 | Hooke's law | `solids` |
 | Hubble's law | `expansion` |
 | Hund's rules | `many_electrons` |
@@ -78,11 +82,13 @@ The program named holds the law or a theorem that shows it.
 | Raoult's law | `solutions` |
 | Saha equation | `statistical_mechanics`, `starlight`, `plasma`, `oldest_light` |
 | Schrödinger equation | `schrodinger` |
+| Seebeck effect | `heat_to_voltage` |
 | Snell's law | `optics` |
 | Stefan-Boltzmann law | `statistical_mechanics` |
 | Stokes' law | `viscous_flow` |
 | Torricelli's law | `fluids` |
 | Van der Waals equation | `gases` |
+| Vlasov equation | `charged_crowds` |
 | Von Neumann entropy | `mixed_states` |
 | Wien's law | `statistical_mechanics` |
 | Young-Laplace equation | `surfaces` |
@@ -113,25 +119,19 @@ Covered does not mean held as firmly as the rest. Some stand in a narrower form 
 
 ## Missing
 
-- BBGKY hierarchy
 - Bogoliubov transformation
-- Boltzmann equation
 - El-Sayed rule
 - Fermat's principle
-- Graham's law
 - Haüy's law
 - Hellmann-Feynman theorem
-- Hollomon, Ludwik, Swift, Voce, Zener-Hollomon, and Basquin (bending and breaking of metals)
 - Hopkinson's law
 - Kasha's rule
 - Kopp's law
 - Lambert's cosine law
 - Mitscherlich's law
-- Seebeck effect
 - Sokolov-Ternov effect
 - Sommerfeld-Kossel law
 - Stoletov's law
 - Sérsic's law
 - Umov effect
-- Vlasov equation
 - Weinberg-Witten theorem

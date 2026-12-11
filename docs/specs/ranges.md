@@ -138,6 +138,16 @@ line the same as the one in the code.
 | `largest_turn_by_formula` | `leaning_shocks` | Follow gas at ever narrower ranges of leans, and keep the largest turn that is found. | 1e-09 | The gas ratio is from 11/10 to 5/3, and the Mach number is above 1 and up to 100. |
 | `film_gap` | `hovering_drops` | Find the gap where the steam's pressure is density g thickness, by halving 30 times. | 1e-06 | The plate is above the Leidenfrost point, the puddle is between 1 and 3.95 capillary lengths wide, and the gap is under a tenth of its thickness. |
 | `shrinking_time` | `hovering_drops` | Boil a puddle from radius `first` to `last` in 40 steps of radius. | 0.0002 | Both radii are those of a hovering puddle, and the last is the smaller. |
+| `molecules_escaping` | `escaping_gas` | Throw molecules from a Maxwell gas at a wall with a hole, and count those that reach it. | 0.03 | The mean free path is over 10 times as wide as the hole: a Knudsen number over 10. |
+| `energy_per_escaper` | `escaping_gas` | Throw molecules as above, with a velocity in three directions, and average the energy of motion of those that reach the hole. | 0.03 | The mean free path is over 10 times as wide as the hole: a Knudsen number over 10. |
+| `lopsidedness_in_time` | `gas_out_of_balance` | Let 20000 molecules meet at random, two at a time, and say how lopsided they still are. | 0.05 | The time is over a tenth and at most half of the time that `rate` stands for. |
+| `mean_field_speed_change` | `crowd_correlations` | Follow every member of a crowd that starts independent, in 8 steps, and average one speed. | 0.03 | The step is under a sixtieth of the time to cross the spread at the highest speed, its square under a fiftieth of mass / (others * stiffness * spread^2), the square of the time in which the pull swings a particle across the spread, and 25 times the largest change of the pull in the step is below the average pull (which must not nearly cancel). |
+| `bohm_gross_frequency` | `charged_crowds` | Raw: the frequency of a wave in a plasma of electrons at rest on average, from the linear Vlasov equation (`langmuir_wave`), where the time unit is the plasma frequency. | 0.01 | The wave is long: its wavenumber times the Debye length is at most 1/5. |
+| `mott_thermopower` | `heat_to_voltage` | The heat that each electron carries, averaged as the current is carried, over all energies. | 0.0008 | The filling level is above 50 k T, so electrons are packed, and `scattering` is 1 or 3/2. |
+| `generator_efficiency` | `heat_to_voltage` | The best share of heat that a thermocouple generator turns into current, over all loads. | 2e-05 | The figure of merit is above 0 and at most 10, and the hot side is above the colder side, which is above 0 K. |
+| `hollomon_neck_strain` | `bent_metals` | Follow a bar that hardens as K strain^n, and find the strain of its largest load. | 1e-07 | The strength is above zero, and the exponent from 1/100 to 2. |
+| `hollomon_tensile_strength` | `bent_metals` | The largest load of that bar, as stress on the first area. | 1e-12 | The strength is above zero, and the exponent from 1/100 to 2. |
+| `swift_neck_strain` | `bent_metals` | Follow a bar that hardens as K (e0 + strain)^n, and find the strain of its largest load. | 1e-07 | The strength is above zero, the offset is not, and n is from 1/100 above it to 2. |
 
 The raw physics is a model too, and starts from the laws of a deeper program. Hard balls obey
 Newton, and the wave in a well obeys Schrodinger. Most laws on the [map](world.md) have no raw physics behind
@@ -325,3 +335,18 @@ library tries every law here both inside its range and outside it.
 | `von_neumann_criterion` | `leaning_shocks` | The shock is steeper than sound, and a regular reflection is possible (detachment). |
 | `leidenfrost_gap` | `hovering_drops` | The plate is above the Leidenfrost point, and the puddle is between 1 and 3.95 capillary lengths wide, with a gap under a tenth of its thickness, as for `film_gap`, and the steam is that at the mean of the plate and the boiling point. |
 | `leidenfrost_lifetime` | `hovering_drops` | The puddle floats at both radii, as for `film_gap`, the last radius is the smaller, and the steam is that at the mean of the plate and the boiling point. |
+| `hertz_knudsen` | `escaping_gas` | The mean free path is over 10 times as wide as the hole: a Knudsen number over 10. |
+| `graham` | `escaping_gas` | Each gas has a mean free path over 10 times the hole's width (Knudsen number over 10). |
+| `prandtl_two_thirds` | `gas_out_of_balance` | The gas is thin, and its heat capacity per molecule is 5/2 k, to within 1/50. |
+| `mean_field_closure` | `crowd_correlations` | Every other particle is distributed as a product with the particles in `who`, so each distribution of `who` with one more is the product of the two. |
+| `vlasov_equation` | `charged_crowds` | At least ten electrons in the Debye sphere, and a duration of at most a tenth of the Debye number over the plasma frequency (a measure of the time between collisions). |
+| `seebeck` | `heat_to_voltage` | The cold junction is at 0 C or more, the hot one is hotter, up to 1372 C, and at most 200 K apart. |
+| `mott` | `heat_to_voltage` | The filling level is above 50 k T, and `scattering` is 1 or 3/2. |
+| `true_stress` | `bent_metals` | The bar has not necked yet: its engineering strain is from 0 to that at the highest load. |
+| `hollomon` | `bent_metals` | The strength, exponent, and strain are above zero, and the strain is at most n. |
+| `ludwik` | `bent_metals` | The constants and strain are above zero, and the curve rises as fast as it is high. |
+| `swift` | `bent_metals` | The strength, exponent, and strain are above zero, and offset plus strain is from 0 to n. |
+| `voce` | `bent_metals` | The strain and rate are above zero and the curve rises at least as fast as it is high. |
+| `considere` | `bent_metals` | The true stress is above zero. |
+| `zener_hollomon` | `bent_metals` | The temperature is at least half the melting point, and all the numbers are above zero. |
+| `basquin` | `bent_metals` | The life is from 4000 to 10 million reversals (2000 to 5 million cycles). |

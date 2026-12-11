@@ -198,6 +198,12 @@ Names are unique across the library.
 | `settling` | particles that sink and spread in a spinning cell, and the cells that follow them | the Lamm equation (exact spreading cloud); Svedberg's mass from s and D; the slope at rest; the boundary sinks as exp(s w^2 t) | the radius is above zero; the particle is not as dense as the liquid; dilute (no particle feels another); the boundary clear of the bottom and of the meniscus | `statistical_mechanics`, `diffusion`, `viscous_flow` | defined |
 | `leaning_shocks` | a supersonic gas, a shock that leans to it, a wall | Rankine-Hugoniot, normal shock, theta-beta-Mach, detachment and von Neumann criteria, regular reflection in steady flow | Mach above 1, shock steeper than sound; regular reflection while the second shock can turn the gas back | `blast_waves` | defined |
 | `hovering_drops` | a puddle of water, a hot plate, the steam between them | Leidenfrost effect; gap and lifetime of a puddle (Biance, Clanet, Quere) | plate above the Leidenfrost point (170 C, water on smooth metal); puddle 1 to 3.95 capillary lengths wide; gap under a tenth of its thickness; steam at the mean of plate and boiling point | `heat_flow` | defined |
+| `escaping_gas` | a gas and a small hole; molecules that leave | `hertz_knudsen`, `graham`, `molecules_escaping`, `energy_per_escaper` | the hole is far narrower than the mean free path (Knudsen number over 10); rates to 2% | `gases` | defined |
+| `gas_out_of_balance` | shares of molecules by velocity on a small grid, in one place or on a row of places; collisions in pairs, one place a tick of flight | Boltzmann equation (discrete velocities, with and without streaming: df/dt + v df/dx = collisions), conservation in collisions and over a row, H theorem, Maxwell distribution stays, relaxation of four velocities, Chapman-Enskog Prandtl number 2/3 | thin gas of single atoms, chaos of molecules | `statistical_mechanics` | defined |
+| `crowd_correlations` | N particles on a line with cubic pair springs, as a crowd of weighted members | BBGKY equation for polynomials of one and two particles, mean-field closure and its 1/N error | the next distribution is a product (closure); a short step (reduction) | `interacting_bodies` | defined |
+| `charged_crowds` | electrons as a smooth crowd in place and speed; sheets of charge in a box | Vlasov equation (density carried along paths, with the crowd's own field); number, momentum, and energy of sheets; Bohm and Gross; Landau damping (linear Vlasov by a Volterra equation) | Vlasov: at least ten electrons in the Debye sphere, duration at most a tenth of the Debye number over the plasma frequency; Bohm and Gross: wavenumber times the Debye length at most 1/5; the Volterra stepping is tried up to 1/2 | `plasma`, `electrostatics` | defined |
+| `heat_to_voltage` | two metals, junction temperatures, electrons at the filling level, a generator with a load | Seebeck voltage, Peltier and Thomson (Kelvin) relations, Mott formula, thermoelectric efficiency | Mott: filling level above 50 k T; Seebeck: span up to 200 K; efficiency: ZT up to 10 | `identical_particles` | defined |
+| `bent_metals` | a metal bar with true stress and strain, hot flow stress, fatigue stress against life | `hollomon`, `ludwik`, `swift`, `voce`, `considere`, `true_stress`, `zener_hollomon`, `basquin` | plastic flow before necking at fixed temperature and rate; hot flow above half the melting point; 2000 to 5 million cycles | `solids` | defined |
 
 ## Fields
 
@@ -346,8 +352,8 @@ and proposes an order for filling the gaps:
 - **Quantum computers that make mistakes.** Codes are shown to mend errors on the qubits, but not
   errors of the gates and measurements that do the mending. How large a code must grow for a given
   machine is missing, and so are programs sent to real hardware.
-- **Matter in bulk.** Bands in three dimensions, transistors, glasses, and polymers are missing. No
-  plasma is followed charge by charge. Order is worked out for spins on a line and a flat sheet only,
+- **Matter in bulk.** Bands in three dimensions, transistors, glasses, and polymers are missing. A
+  plasma is followed charge by charge only as sheets that move along one line. Order is worked out for spins on a line and a flat sheet only,
   and not in three dimensions.
 - **Fluids with depth.** Fluid is followed as a flat sheet, so there is no turbulence, and nothing
   that floats pushes back on it.
