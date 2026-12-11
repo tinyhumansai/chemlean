@@ -579,7 +579,7 @@ def pyrene_steps_down_a_million_times_quicker_than_it_glows():
 
 @theorem
 def benzazulene_glows_from_its_second_state_against_kasha():
-    """Measured S2 rates give the measured S2 yield; with S1 below 3e-7, Kasha's rule does not apply."""
+    """Measured S2 rates give the S2 yield; with S1 below 3e-7, Kasha's rule is out of range."""
     rungs = _benzazulene()
     from_rates = benzazulene_s2_glow / (benzazulene_s2_glow + benzazulene_s2_other)
     return (
