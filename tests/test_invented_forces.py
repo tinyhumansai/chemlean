@@ -37,13 +37,13 @@ def test_places_have_to_be_in_a_plane() -> None:
 def test_only_a_steady_pair_can_be_a_centre() -> None:
     forces = use("invented_forces")
     spring = forces.force({"1": -4})
-    for ask in (
-        lambda: forces.fence(spring, (0, 1), 1),
-        lambda: forces.neutral_order(spring, 0, 1),
-        lambda: forces.crossing(spring, (0, 1), forces.fence(spring, (0, 2), 1, 20)),
-    ):
-        with pytest.raises(ChemError, match="u = 0 and w = 1 do not stay as they are"):
-            ask()
+    edges, refused = forces.fence(spring, (0, 2), 1, 20), "u = 0 and w = 1 do not stay as they are"
+    with pytest.raises(ChemError, match=refused):
+        forces.fence(spring, (0, 1), 1)
+    with pytest.raises(ChemError, match=refused):
+        forces.neutral_order(spring, 0, 1)
+    with pytest.raises(ChemError, match=refused):
+        forces.crossing(spring, (0, 1), edges)
 
 
 def test_paths_have_to_go_around_the_centre() -> None:
