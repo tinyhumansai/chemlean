@@ -72,9 +72,9 @@ def gravity_becomes_two_equations():
     As d^2 = r^2 / 4 + h^2, q is (1/4 + y^2)^(-3/2). Only k is left of all the numbers.
     """
     near, high, pull = _closeness(), _h / _r, (_r / _d) ** 3
-    return show(
-        _by_angle(_by_angle(near)) == 1 + _M / (2 * _m) * pull - near
-    ) and show(_by_angle(_by_angle(high)) == -high + high * (1 - pull) / near)
+    return show(_by_angle(_by_angle(near)) == 1 + _M / (2 * _m) * pull - near) and show(
+        _by_angle(_by_angle(high)) == -high + high * (1 - pull) / near
+    )
 
 
 @theorem
@@ -86,7 +86,10 @@ def the_energy_by_the_angle():
     near, high, k = _closeness(), _h / _r, _M / (2 * _m)
     fast, up = _by_angle(near), _by_angle(high)
     total = (
-        fast**2 + near**2 - 2 * near - 8 * k * near * _r / _d
+        fast**2
+        + near**2
+        - 2 * near
+        - 8 * k * near * _r / _d
         + 4 * k / (1 + k) * (near * up - high * fast) ** 2
     )
     with given(_d**2 == _r**2 / 4 + _h**2, example=_IN_THE_MIDDLE):
@@ -115,12 +118,9 @@ def the_orders_of_the_two_equations():
     with given(s**2 * (1 + 4 * y**2) == 1, s <= 1, example=[s == 1, y == 0]):
         # 8 s^3 - 8 + 48 y^2 is between 0 and 480 y^4, written without a root by x = s.
         small = 1 - s
-        pull = (
-            show(4 * y**2 * s**2 == small * (1 + s))
-            and show(
-                s**2 * (8 * s**3 - 8 + 48 * y**2)
-                == small**2 * (12 + 24 * s + 16 * s**2 + 8 * s**3)  # All above 0.
-            )
+        pull = show(4 * y**2 * s**2 == small * (1 + s)) and show(
+            s**2 * (8 * s**3 - 8 + 48 * y**2)
+            == small**2 * (12 + 24 * s + 16 * s**2 + 8 * s**3)  # All above 0.
         )
     with given(w0 + w > 0):
         share = show(1 / (w0 + w) == 1 / w0 - w / w0**2 + w**2 / (w0**2 * (w0 + w)))
@@ -175,15 +175,13 @@ def _series(state, wave, k, e, order):
         for part, new in zip(squares, (a2, 2 * ab, b2), strict=True):
             part.append(new)
         # y1^3 and y1 W2, by x^3, x^2 v, x v^2, and v^3.
-        a2s, abs_, b2s = squares
+        a2s, _, b2s = squares
         new = (_times(one, a2s, n), _times(two, a2s, n), _times(one, b2s, n), _times(two, b2s, n))
         for part, value, count in zip(cubes, new, (1, 3, 3, 1), strict=True):
             part.append(count * value)
         w = [y[i] for i in _SECOND]
         for i, part in enumerate(mixes):
-            part.append(
-                sum(_times(f, w[j], n) for f, j in ((one, i), (two, i - 1)) if 0 <= j < 3)
-            )
+            part.append(sum(_times(f, w[j], n) for f, j in ((one, i), (two, i - 1)) if 0 <= j < 3))
         bend = {i: -y[i][n] - 7 * _times(v, y[i], n) for i in (*_FIRST, *_THIRD)}
         for i, square in zip(_SECOND, squares, strict=True):
             bend[i] = -y[i][n] - 48 * k * square[n]
@@ -241,3 +239,204 @@ def _sum_of_powers(parts, x):
     """parts[0] + parts[1] x + parts[2] x^2 + ..."""
     *_, total = _accumulate(reversed(parts), lambda so_far, part: so_far * x + part)
     return total
+
+
+# --- 3. The four numbers. ---
+
+
+@theorem
+def there_and_back_are_alike():
+    """The linear part of one return, (x, v) to (a x + b v, c x + d v), has a = d if b is not 0.
+
+    Run backwards, the motion obeys the same two equations. So the return undone is the return with
+    v turned to -v before and after, and the one after the other changes nothing.
+    """
+    a, b, c, d = (unknown(name) for name in "abcd")
+    there = ((a, b), (c, d))
+    back = ((a, -b), (-c, d))  # With v turned before and after.
+    corner = sum(back[0][i] * there[i][1] for i in range(2))  # Of the two in a row: it is 0.
+    with given(b != 0, example=[b == 1]):
+        return show(corner / b == a - d)
+
+
+def _turned(one, two):
+    """The product of two complex numbers, as pairs."""
+    return (one[0] * two[0] - one[1] * two[1], one[0] * two[1] + one[1] * two[0])
+
+
+@theorem
+def a_third_order_is_four_turns():
+    """With z = x + i y, any third order in x and y is c0 z^3 + c1 z^2 z* + c2 z z*^2 + c3 z*^3.
+
+    Let f0 x^3 + f1 x^2 y + f2 x y^2 + f3 y^3 be a part of it. Then c1 = (3 f0 - i f1 + f2 - 3 i f3)
+    / 8, and the others are as below. Each is written as (real part, imaginary part).
+    """
+    x, y = unknown("x"), unknown("y")
+    f = [unknown(f"f{i}") for i in range(4)]
+    z, back = (x, y), (x, -y)
+    parts = [
+        ((f[0] - f[2]) / 8, (f[3] - f[1]) / 8),
+        ((3 * f[0] + f[2]) / 8, -(f[1] + 3 * f[3]) / 8),
+        ((3 * f[0] + f[2]) / 8, (f[1] + 3 * f[3]) / 8),
+        ((f[0] - f[2]) / 8, (f[1] - f[3]) / 8),
+    ]
+    total = [0 * x, 0 * x]
+    for i, part in enumerate(parts):
+        term = part
+        for way in [z] * (3 - i) + [back] * i:
+            term = _turned(term, way)
+        total = [a + b for a, b in zip(total, term, strict=True)]
+    whole = f[0] * x**3 + f[1] * x**2 * y + f[2] * x * y**2 + f[3] * y**3
+    return show(total[0] == whole) and show(total[1] == 0)
+
+
+@record
+class _Turning:
+    """What one return does near the middle. `slip`, `spread`, and `growth` have to be 0.
+
+    Each return turns by a share whose cosine is trace / 2, and by `twist` times the square of the
+    distance more than that. The distance is in units that depend on the case, so only whether
+    `twist` is 0 says something.
+    """
+
+    trace: object
+    twist: object
+    slip: object
+    spread: object
+    growth: object
+
+
+def _turning(k, e):
+    """What one return does near the middle, for M = 2 k m and an ellipse of shape e.
+
+    After one full turn the two are nearest again up to `late`, as W2' = g e late there. With x and
+    v in units that make the linear part a pure turn, the average of the third order over all
+    directions is what is left of it after any change of the coordinates (Birkhoff).
+    """
+    g, y = 1 + 8 * k, _first_orders(k, e)
+    a, c, b, d = y[:4]  # By column: what x = 1 becomes, and then what v = 1 does.
+    late = [y[i + 1] / (g * e) for i in _SECOND]
+    rates = (a, b), (c, d)
+    bends = [-x * (1 + 7 / (g * (1 + e))) for x in rates[0]]
+    moved = []
+    for place, pace in ((0, rates[1]), (1, bends)):
+        more = [pace[0] * late[0], pace[0] * late[1] + pace[1] * late[0]]
+        more += [pace[0] * late[2] + pace[1] * late[1], pace[1] * late[2]]
+        moved.append([y[i + place] + extra for i, extra in zip(_THIRD, more, strict=True)])
+    unit = sqrt(-b / c)
+    f, h = moved
+    across = [f[0] * unit, f[1], f[2] / unit, f[3] / unit**2]
+    along = [h[0] * unit**2, h[1] * unit, h[2], h[3] / unit]
+    # c1 of `a_third_order_is_four_turns`, for the one plus i times the other.
+    real = (3 * across[0] + across[2] + along[1] + 3 * along[3]) / 8
+    other = (3 * along[0] + along[2] - across[1] - 3 * across[3]) / 8
+    turn = _turned((real, other), (a, b / unit))
+    return _Turning(a + d, turn[1], a - d, a * d - b * c - 1, turn[0])
+
+
+def _may_be_zero(x):
+    return x.least <= 0 <= x.most
+
+
+def _not_zero(x):
+    return not _may_be_zero(x)
+
+
+def _has_a_twist(k, e):
+    """Whether the bounds show all that Moser's theorem asks for.
+
+    A turn by a share of 1, 1/2, 1/3, or 1/4 has trace 2, -2, -1, or 0. The last line has to hold
+    for any right calculation, so it catches some wrong ones.
+    """
+    got = _turning(k, e)
+    asked = -2 < got.trace < 2 and all(_not_zero(got.trace - x) for x in (-1, 0))
+    return (
+        asked
+        and _not_zero(got.twist)
+        and all(_may_be_zero(x) for x in (got.slip, got.spread, got.growth))
+    )
+
+
+def _could_part(k, e):
+    """Whether H = -g^2 (1 - e^2) is below 0, and above the -1 that the third needs to leave."""
+    return 0 < (1 + 8 * k) ** 2 * (1 - e**2) < 1
+
+
+@theorem
+def above_this_energy_the_third_could_leave():
+    """For the motion on ellipses, H = -g^2 (1 - e^2). For a third far away, H can be just over -1.
+
+    At the nearest, W' = 0, y = y' = 0, s = 2, and W = g (1 + e). Far away s is 0 in the end. With
+    the two on a circle W = 1 and W' = 0, and with the third at rest there, H = -1. So a motion with
+    H above -1 has energy and spin enough for the third to leave, and to move on at some speed.
+    """
+    k, e = unknown("k", above=0), unknown("e", above=0)
+    g = 1 + 8 * k
+    near = g * (1 + e)
+    return show(near**2 - 2 * near - 8 * k * near * 2 == -(g**2) * (1 - e**2))
+
+
+@theorem
+def a_twist_makes_fences():
+    """Moser's theorem, for a map of a small disc round 0 that keeps 0 and area.
+
+    Say that near 0 it turns by a share that is not 1, 1/2, 1/3, or 1/4 of a turn, and that the
+    first order of the twist is not 0. Then in each disc round 0, however small, there are closed
+    curves round 0 that the map takes to themselves. What starts inside one never leaves it.
+
+    The return from nearest to nearest at one energy is such a map. It keeps the area in h and its
+    momentum, as any return of a motion with a fixed energy does (Siegel and Moser, section 22).
+    """
+    return sorry(
+        "known: C. L. Siegel and J. K. Moser, Lectures on Celestial Mechanics (1971), sections 31"
+        " to 34; J. Moser, On invariant curves of area-preserving mappings of an annulus, Nachr."
+        " Akad. Wiss. Goettingen (1962) 1-20. An analytic map that keeps area, with a fixed point"
+        " whose eigenvalue has size 1 and no power 1, 2, 3, or 4 equal to 1, and with a first"
+        " Birkhoff coefficient other than 0, has closed invariant curves in each neighbourhood"
+    )
+
+
+# --- 4. Starts that never part. ---
+
+_SHAPES = (
+    # M / m, and e: how far from a circle the ellipse of the two is.
+    ("1/10", "3/4"),
+    ("1/10", "4/5"),
+    ("1/10", "9/10"),
+    ("1/1000", "1/2"),
+)
+
+
+@theorem
+def a_third_near_the_middle_never_leaves():
+    """For each pair in `_SHAPES` the three stay together for ever, if the third starts near enough.
+
+    The two have mass m and the third M. At the start the two are nearest, at a gap r, and move
+    across it. The third is at a height h over their middle, and moves along the axis at h'. With
+    l^2 = G (2 m + 8 M) r / 2 (1 + e) for h = h' = 0, the two go round on ellipses of shape e. Keep
+    the energy and the spin of that motion. Then there is a distance such that every start with a
+    smaller h and h' stays for ever. All of them have energy and spin enough for the third to leave.
+
+    The energy, the spin, and the numbers in `_turning` change without jumps, and what is asked of
+    them has room to spare. So the same is true of all near masses, energies, and spins.
+    """
+    return (
+        gravity_becomes_two_equations()
+        and the_energy_by_the_angle()
+        and the_orders_of_the_two_equations()
+        and the_start_of_the_second_order()
+        and there_and_back_are_alike()
+        and a_third_order_is_four_turns()
+        and above_this_energy_the_third_could_leave()
+        and all(_could_part(exact(m) / 2, exact(e)) for m, e in _SHAPES)
+        and all(_has_a_twist(exact(m) / 2 * _ONE, exact(e) * _ONE) for m, e in _SHAPES)
+        and a_twist_makes_fences()
+    )
+
+
+@main
+def show_the_four_numbers():
+    """The trace, and the twist, for each pair of masses and shapes."""
+    for m, e in _SHAPES:
+        got = _turning(exact(m) / 2 * _ONE, exact(e) * _ONE)
+        print(f"M = {m} m, e = {e}: trace {got.trace}, twist {got.twist}")
