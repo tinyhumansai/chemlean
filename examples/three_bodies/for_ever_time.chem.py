@@ -3,16 +3,17 @@
 A part of `for_ever.chem.py`, which says how the parts fit together. It is about the faster solver,
 `three_body_ellipsoid`, and rests on no Lean. A step that nobody has shown is a `sorry`.
 
-**For the program as it is, the claim is false.** Two limits in it do not grow with the bits:
+**What this found.** The claim was false for the program as it was. Two limits did not grow with the
+bits, and now they do:
 
-- `_range` keeps 64 bits, and takes up to k (k - 1) / 512 units off for order k. With 2^25 orders
+- `_range` kept 64 bits, and takes up to k (k - 1) / 512 units off for order k. With 2^25 orders
   that is more than a distance of 1. No step with so many orders is taken, however calm the motion.
-- `_tune` asks for more orders while the gap of the pulls is over 2^14 units. Rounding alone adds
-  units for each order. So with many bits it asks for more at each step, until only shorter steps
-  are left. The least step then depends on the bits.
+- `_tune` asked for more orders while the gap of the pulls was over 2^14 units. Rounding alone adds
+  units for each order. So with many bits it asked for more at each step, until only shorter steps
+  were left. The least step then depended on the bits.
 
-`the_program_leaves_room_for_many_orders` has the case for each, and a small change that mends it.
-The rest is about the program with both changes.
+`the_program_leaves_room_for_many_orders` has the case for each, and what mended it. The rest is
+about the program with both changes.
 
 **The argument.** Until some time T, let all distances stay above some d > 0.
 
@@ -38,11 +39,11 @@ from chemlean import *
 _EIGHT = range(9)
 
 
-# --- What the program has to change first. ---
+# --- What the program had to change first. ---
 
 
-def _range_as_it_is(series, bits, more=0):
-    """The lines of `_range` in `three_body_ellipsoid`, where `more` is 0, with the change."""
+def _range_as_it_was(series, bits, more=0):
+    """The lines of `_range` in `three_body_ellipsoid`. They had 0 for `more` once."""
     room = 64 + more
     short = [x >> bits - room if bits >= room else x << room - bits for x in series]
     values = []
@@ -81,7 +82,7 @@ def a_range_fails_with_many_orders():
     """
     one = 1 << 64
     seen = all(
-        _range_as_it_is([one] + [0] * (n - 1), 64) == one - _taken_off(n) for n in (3, 50, 1000)
+        _range_as_it_was([one] + [0] * (n - 1), 64) == one - _taken_off(n) for n in (3, 50, 1000)
     )
     return rounding_in_a_range_grows_as_the_cube() and seen and one - _taken_off(1 << 25) < 0
 
@@ -95,7 +96,7 @@ def more_room_mends_the_range():
     """
     n, power = unknown("n"), unknown("2^length", above=0)
     one, many = 1 << 64, 1000
-    better = _range_as_it_is([one] + [0] * (many - 1), 64, 3 * many.bit_length())
+    better = _range_as_it_was([one] + [0] * (many - 1), 64, 3 * many.bit_length())
     with given(n >= 2, n <= power):
         return (
             show(
@@ -135,19 +136,11 @@ def orders_are_added_until_a_step_is_refused():
 
 @theorem
 def the_program_leaves_room_for_many_orders():
-    """The two changes. Until they are made, the goal of this file does not hold for the program.
-
-    With both, the 24 theorems of `three_body_ellipsoid` still passed in a copy.
-    """
+    """The two changes. The program has both: see `_range`, and the call of `_tune` in `_one`."""
     return (
         a_range_fails_with_many_orders()
         and more_room_mends_the_range()
         and orders_are_added_until_a_step_is_refused()
-        and sorry(
-            "two changes in three_body_ellipsoid: `_range` works with 3 * len(series).bit_length() "
-            "more bits and rounds its answer out to 2^-64; `_one` takes count.bit_length() off the "
-            "first argument of `_tune`"
-        )
     )
 
 

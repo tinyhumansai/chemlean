@@ -130,7 +130,10 @@ def the_energy_stays_the_same():
 @theorem
 def the_size_by_pairs_is_that_about_the_centre():
     """I, the sum of m |x|^2 about the common centre, is the sum over pairs of m1 m2 d^2 / M."""
-    centre = [sum(m * x for m, x in zip(_masses, way, strict=True)) / _all for way in zip(*_places, strict=True)]
+    centre = [
+        sum(m * x for m, x in zip(_masses, way, strict=True)) / _all
+        for way in zip(*_places, strict=True)
+    ]
     size = sum(
         m * sum(a**2 for a in _less(x, centre)) for m, x in zip(_masses, _places, strict=True)
     )
@@ -326,9 +329,7 @@ def the_leaver_stays_away_from_both():
     """R is at most r and the distance from either of the pair, so at most r + e."""
     done, size = True, _size(_s)
     with given(size > 0, *(d > 0 for d in _from_each)):
-        for other, way, apart, sign in zip(
-            (_m2, _m1), _to_each, _from_each, (-1, 1), strict=True
-        ):
+        for other, way, apart, sign in zip((_m2, _m1), _to_each, _from_each, (-1, 1), strict=True):
             along = [sign * x for x in _s]
             done = done and _adds_up(
                 (apart + _near) ** 2 - _far**2,

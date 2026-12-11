@@ -9,9 +9,9 @@ A part of `for_ever.chem.py`, which says how the parts fit together. This one is
 3. `the_new_ellipsoid_holds_the_error`: Y e + z is in what `_push` gives.
 4. `the_start_is_inside`: so is the rounding of the start in the first ellipsoid.
 
-**One step is open**, in `the_gap_of_the_tides_is_enough`. The reason that the program gives for
-that bound is wrong, as `a_mirrored_product_can_be_larger` shows. No case is known in which the
-bound itself fails.
+**What this found.** The program gave a wrong reason for one of its bounds, as
+`a_mirrored_product_can_be_larger` shows. No case was known in which the bound itself failed. It
+counts 2 times as much there now, which `a_mirrored_product_is_at_most_root_2_times_larger` covers.
 
 **How to read the joins.** The machine checks each theorem and not that they fit together. Each
 docstring names the lines that it is about, and which name stands for what. These are by hand:
@@ -615,7 +615,7 @@ def a_mirrored_product_can_be_larger():
 
     Here a is (3, 1), b is the error (1, 3) of a / |a|^5, and w is (1, 1). The matrix of all a_i b_j
     has a size of |a| |b| = 10. But the mirrored one has the rows (3, 9) and (9, 3), and w.(matrix
-    w) is 12 |w|^2. So 3 in `_tides` is wrong to count the error as `longest * over_gap`.
+    w) is 12 |w|^2. So it is not enough to count the error as `longest` times the root of `lost`.
     """
     a, b = (3, 1), (1, 3)
     mirrored = [[a[min(i, j)] * b[max(i, j)] for j in (0, 1)] for i in (0, 1)]
@@ -628,8 +628,7 @@ def a_mirrored_product_can_be_larger():
 def a_mirrored_product_is_at_most_root_2_times_larger():
     """Its squares add up to at most twice |a|^2 |b|^2, here in three directions.
 
-    In two directions one can leave out the third. So `longest` times the root of `lost`, times a
-    bound on the root of 2, would do in `_tides`.
+    In two directions one can leave out the third. So `_tides` takes 2 times `lost` before its root.
     """
     a, b = [unknown(f"a{i}") for i in range(3)], [unknown(f"b{i}") for i in range(3)]
     squares = [[(x * y) ** 2 for y in b] for x in a]
@@ -642,11 +641,10 @@ def a_mirrored_product_is_at_most_root_2_times_larger():
 def the_gap_of_the_tides_is_enough():
     """`gap` from `_tides`, with its line for `tide_gap` that has `longest * over_gap` in it.
 
-    All the rest of its argument is shown here or in the other two programs. Of `over_gap`, the part
-    that comes from a times an error of |a|^-5, or from an error of a, gives a symmetric matrix, so
-    mirroring does not matter there. What is open is the part `lost` of `over_gap`, from cutting
-    a / |a|^5. In a search by floating point, 15,675 random sets of polynomials in a plane used at
-    most 77% of the whole gap. So there may be room elsewhere.
+    Write the cut arrow as x, the cut |a|^-5 as f, and a / |a|^5 as worked out as x f - b. Then b is
+    what rounding and the orders left out cost, and `lost` is |b|^2. The part x_i x_j f is the same
+    both ways, so its mirror image changes nothing. The part x_i b_j is mirrored, so it counts as
+    the root of 2 |x|^2 |b|^2. The program takes the root of 2 `lost` for that.
     """
     return (
         a_matrix_is_at_most_the_root_of_its_squares()
@@ -660,13 +658,6 @@ def the_gap_of_the_tides_is_enough():
         and _ellipsoid.a_product_is_off_by_at_most_this()
         and _sums.a_polynomial_is_at_most_the_sum_of_its_coefficients()
         and _sums.rounding_each_term_costs_a_unit_an_order()
-        and sorry(
-            "`_tides` in three_body_ellipsoid: x is the cut arrow, and b what cutting leaves out "
-            "of a / |a|^5. So |x| <= longest + arrow_gap and |b| <= lost.root(). The matrix "
-            "x_i b_j for i <= j, mirrored, is covered by the rest of `gap`. It can be 1.2 times "
-            "|x| |b| in a plane. Either find the room for it, or multiply lost.root() in "
-            "`over_gap` by a bound on the root of 2 in the program, which the theorems here cover"
-        )
     )
 
 
