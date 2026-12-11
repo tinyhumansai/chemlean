@@ -216,12 +216,16 @@ def hertz_knudsen_is_the_pressure_over_root_2_pi_m_k_t():
 
 @theorem
 def a_dense_gas_does_not_effuse():
-    """Air at 1 atm has a mean free path of tens of nanometres, less than a 1 micrometre hole."""
+    """Air at 1 atm flies 70 nm between collisions, far less than a 1 micrometre hole is wide.
+
+    Wikipedia (Mean free path, table of pressures) gives 64 to 68 nm for ambient air. From the
+    kinetic diameter of nitrogen it is 69.5 nm, within 10% of that.
+    """
     dense = quantity("1 atm") / (_k * _room)
     gas = nitrogen_gas
     rate = effusion_rate(dense, _hole, gas.mass, _room)
     return (
-        quantity("30 nm") < mean_free_path(dense, gas.size) < quantity("100 nm")
+        quantity("62 nm") < mean_free_path(dense, gas.size) < quantity("75 nm")
         and not hertz_knudsen.applies(*_case(gas, dense), rate)
         and not hertz_knudsen.applies(*_case(gas, 0 * dense), rate)
         and hertz_knudsen.applies(*_case(gas), rate)
@@ -232,19 +236,20 @@ def a_dense_gas_does_not_effuse():
 @theorem
 def senseless_holes_are_refused():
     """No area, no temperature, or a negative density has no rate."""
-    mass = oxygen_gas.mass
-    zero = quantity("0 m^2"), quantity("0 K"), -_thin
-    refused = []
-    for density, area, temperature in [
-        (_thin, zero[0], _room),
-        (_thin, _hole, zero[1]),
-        (zero[2], _hole, _room),
-    ]:
+    mass, none = oxygen_gas.mass, quantity("0 m^2")
+
+    def refused(density, area, temperature):
         try:
             effusion_rate(density, area, mass, temperature)
         except ChemError:
-            refused.append(True)
-    return len(refused) == 3
+            return True
+        return False
+
+    return (
+        refused(_thin, none, _room)
+        and refused(_thin, _hole, quantity("0 K"))
+        and refused(-_thin, _hole, _room)
+    )
 
 
 @theorem
