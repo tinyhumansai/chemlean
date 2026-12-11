@@ -292,13 +292,13 @@ def gapped_ring_flux(mmf, depth, cell, side, leg, gap, mu_r):
     The ring is `side` cells across with legs of `leg` cells, and flat: the same section all along
     its depth. The path is the centre line of the legs, whose length less the gap is iron, in
     series with the gap. Approximate: to 5% of the grid, which has the flux in the leg beside the
-    gap. Within the range the formula is off by at most 3.3%, in a ring of four legs a side at a
-    permeability of 300, where flux leaks across the window before the leg beside the gap, and
-    by under 1% in most others. On grids two and three times finer the ratio moves by up to 2.3
-    points, to 2.5% above the formula for a thin gap, because the finer cells resolve the
-    fringing round the gap; it stays within 3.3% of the formula. The margin of air round the
-    ring is half a side, which moves the ratio by under half a point from a margin of twice the
-    side.
+    gap. Within the range the formula is off by at most 2.8% (3.3% with a wider margin of air), in
+    a ring of four legs a side at a permeability of 300, where flux leaks across the window before
+    the leg beside the gap, and by under 1% in most others. On grids two and three times finer
+    the ratio moves by up to 2.3 points, to 2.5% above the formula for a thin gap, because the
+    finer cells resolve the fringing round the gap; it stays within 3% of the formula. The margin
+    of air round the ring is half a side, which moves the ratio by under half a point from a
+    margin of twice the side.
     """
     iron = (4 * (side - leg) - gap) * cell
     return mmf / gapped_ring_reluctance(iron, mu_r, gap * cell, leg * cell * depth)
@@ -520,7 +520,7 @@ def the_grid_and_the_formula_agree_for_rings_and_are_refused_at_the_edges():
     """Cases at the edges of the range are within 5%, and cases just outside are not.
 
     Inside: the lowest permeability (300) with the longest side, four legs of 6 cells (the worst
-    case found, 2.9% out). Outside: a permeability of
+    case found, 2.8% out). Outside: a permeability of
     10 is 7% out, and a gap as wide as the leg is 11% out.
     """
     cases = [(24, 6, 1, 300)]
