@@ -312,8 +312,8 @@ def what_goes_on_for_ever_is_one_of_three_kinds():
     to spare. That all three then part is shown as well, in
     `fact_what_is_left.what_is_left_at_zero_energy`, with no `sorry` and no source leaned on. The
     three kinds below 0 rest on no `sorry`. That a far body has a limit speed is shown there with
-    `settles`. The step that the far body cannot change is shown, by `a_near_pair_stays_near_after_any_number_of_
-    steps`.
+    `settles`. The step that the far body cannot change is shown, by
+    `a_near_pair_stays_near_after_any_number_of_steps`.
     """
     return _left.what_goes_on_for_ever_is_one_of_three_kinds()
 
