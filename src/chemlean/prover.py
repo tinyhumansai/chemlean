@@ -1069,8 +1069,15 @@ def unknown(name: str, unit: str = "", above: object = None) -> Unknown:
     return Unknown(top, {}, size.dimension)
 
 
+def _listed(values: object, word: str, what: str) -> list[object]:
+    """All of them at once, as what gives them one at a time can be gone through only once."""
+    if not isinstance(values, Iterable):
+        raise ChemError(f"`{word}` takes a list of {what}, and not {values!r}")
+    return list(values)
+
+
 def _as_claims(claims: Iterable[object], word: str) -> list[Claim]:
-    claims = list(claims)  # What gives them one at a time can be gone through only once.
+    claims = _listed(claims, word, "claims")
     for claim in claims:
         if claim is False or not isinstance(claim, Claim | bool):
             raise ChemError(f"{word} takes comparisons of unknowns, such as x > 0, not {claim!r}")
@@ -1366,9 +1373,10 @@ def happens(
     """Show that something comes true in the end, as `lasts` shows that something stays true.
 
     `rates` says how the unknowns change. `counts_down` is a formula, and `by` a rate that does not
-    change with time. If the motion goes on for a time of `counts_down / by`, as it is at the start,
-    then `goal` is true at some moment up to then. This shows, for every state in which `goal` is
-    not true:
+    change with time. Take the time `counts_down / by`, as it is at the start. If the motion goes on
+    for longer than that, then `goal` has been true at some moment before any later time. It need
+    not be true by that time itself: with y' = -1 from y = 5, y < 0 comes just after 5. This shows,
+    for every state in which `goal` is not true:
 
     1. `counts_down` is at least zero.
     2. It falls at a rate of at least `by`, which is above zero.
@@ -1571,7 +1579,7 @@ def repeats(
 
 def _pairs(pairs: Sequence[object], word: str) -> dict[int, Unknown]:
     found: dict[int, Unknown] = {}
-    for pair in pairs:
+    for pair in _listed(pairs, word, "pairs"):
         if not isinstance(pair, tuple) or len(pair) != 2 or not isinstance(pair[0], Unknown):
             raise ChemError(f"`{word}` takes pairs of an unknown and a formula, as in [(x, x + 1)]")
         name, value = _alone(pair[0]), _formula(pair[1])
@@ -1585,7 +1593,7 @@ def _pairs(pairs: Sequence[object], word: str) -> dict[int, Unknown]:
 
 def _fresh(new: Sequence[object], after: Mapping[int, Unknown]) -> list[_Name]:
     found = []
-    for one in new:
+    for one in _listed(new, "new", "unknowns"):
         name = _alone(one) if isinstance(one, Unknown) else None
         if name is None:
             raise ChemError(f"`new` takes unknowns, not {one!r}")

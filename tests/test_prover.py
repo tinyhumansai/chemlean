@@ -947,8 +947,6 @@ def test_a_strict_goal_is_met_after_the_time_and_not_by_it() -> None:
     assert lasts(motion, always=[], never_falls=[y >= 5 - clock])
     with given(clock <= 5, y >= 5 - clock):
         assert show(y >= 0)
-    assert happens.__doc__ is not None
-    assert "goes on for longer than" in happens.__doc__
 
 
 def test_claims_that_are_not_in_a_list_are_refused_with_a_message() -> None:
@@ -958,3 +956,10 @@ def test_claims_that_are_not_in_a_list_are_refused_with_a_message() -> None:
             happens(x <= 0, [(x, -1)], counts_down=x, by=1, throughout=wrong)  # type: ignore[arg-type]
         with pytest.raises(ChemError, match="`always` takes a list of claims"):
             lasts([(x, 1)], always=wrong)  # type: ignore[arg-type]
+        with pytest.raises(ChemError, match="`using` takes a list"):
+            show(x**2 >= 0, using=wrong)  # type: ignore[arg-type]
+    step: list[object] = [(x, x + 1)]
+    for word in ("steps", "start", "keeps", "new", "each"):
+        asked: dict[str, object] = {"steps": step, "start": [(x, 0)], "keeps": [x >= 0], word: 3}
+        with pytest.raises(ChemError, match=f"`{word}` takes a list"):
+            repeats(**asked)  # type: ignore[arg-type]
