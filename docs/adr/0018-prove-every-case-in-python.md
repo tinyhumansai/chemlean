@@ -27,7 +27,8 @@ that nothing can be the first to fail.
 - Claims about every mass or distance need no dependency, and run in the browser.
 - **This trusts more than Lean does.** Its kernel is small and many people have attacked it. Ours has rules for
   roots, change, and motion, that only tests and a reader have checked.
-- It can do far less than Lean: no limits, no proof that a motion exists, and no induction.
+- It can do far less than Lean: no limits, no proof that a motion exists, and no induction. ([ADR 19](0019-prove-any-number-of-steps.md)
+  later added induction over steps.)
 
 ## What we decided against
 
