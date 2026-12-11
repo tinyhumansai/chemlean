@@ -401,11 +401,12 @@ def a_pair_over_its_bound_holds_the_third():
     ):
         step = show((1 + share) * least <= _lost, using=[(1 + share) * floor * least <= _lost * floor])
         near = show(share * _lost * gone <= (1 + share) * big)
+        scaled = show(share * _lost * far <= share * _lost * most, using=[near])
         return (
             _rests.a_pair_that_lets_the_third_go_far_has_little_spin()
             and step
             and near
-            and show(far <= most, using=[near])
+            and show(far <= most, using=[scaled, share * _lost * most >= 16 * (1 + share) * big / 15])
             and show(big / (4 * most) == 15 * share * _lost / (64 * (1 + share)))
         )
 
