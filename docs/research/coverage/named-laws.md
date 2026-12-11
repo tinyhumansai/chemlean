@@ -117,6 +117,13 @@ Covered does not mean held as firmly as the rest. Some stand in a narrower form 
 - **Graham's law:** his own runs of 1846 were jets, outside the range. Inside it the law is held
   against molecules drawn at random.
 - **Metals:** the curves are fits. Their range is the test that each constant came from.
+- **Umov effect:** only for ground of one kind whose albedos are within a quarter of each other. The
+  Moon follows a steeper rule across a wider range.
+- **Fermat's principle:** of the laws that follow from it, refraction was compared with a
+  measurement only in which material bends light more.
+- **Kasha's and El-Sayed's rules:** rules of thumb, with a size put on them. The second leans on
+  published calculations for one of its molecules.
+- **Sérsic's law:** a fit, which fails in the core of a large galaxy.
 
 ## In part
 

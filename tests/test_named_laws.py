@@ -5,7 +5,7 @@ from typing import Any
 
 import pytest
 
-from chemlean import ChemError, agrees, exact, quantity, use
+from chemlean import ChemError, agrees, exact, pi, quantity, use
 
 G = quantity("9.81 m/s^2")
 
@@ -90,6 +90,51 @@ def test_a_bar_whose_stress_grows_with_its_strain_necks_when_stretched_e_times()
     assert abs(metals.peak_load(lambda strain: strain) - 1) < exact("1e-5")
 
 
+def test_light_takes_longer_around_a_corner_and_in_glass() -> None:
+    light, m = use("least_time"), quantity("1 m")
+    start, corner, end = (0 * m, 0 * m), (3 * m, 0 * m), (3 * m, 4 * m)
+    straight = light.light_time([start, end], [1])
+    assert agrees(light.light_time([start, corner, end], [1, 1]) / straight, exact("7/5"))
+    assert agrees(light.light_time([start, end], [exact("3/2")]) / straight, exact("3/2"))
+
+
+def test_twice_the_turns_give_four_times_the_inductance_and_a_flux_pulls_either_way() -> None:
+    iron = use("magnetic_circuits")
+    path = quantity("1e6 H^-1")
+    assert iron.inductance(200, path) == 4 * iron.inductance(100, path)
+    flux, area = quantity("1 mT m^2"), quantity("10 cm^2")
+    assert iron.pull(flux, area) == iron.pull(-flux, area)
+
+
+def test_a_matte_ball_half_lit_looks_a_third_as_bright_as_a_full_one() -> None:
+    ground = use("rough_surfaces")
+    assert agrees(ground.ball_phase(0), 1)
+    assert agrees(ground.ball_phase(pi / 2) * pi, 1)  # 1 / pi, and not a half
+    assert ground.albedo(0, 0, 1) == 1  # grains that absorb nothing send all light back
+
+
+def test_twice_the_wavelength_is_twice_the_photons_and_twice_the_current() -> None:
+    metal, power = use("photocurrents"), quantity("1 mW")
+    short, long = (metal.saturation_current(power, quantity(f"{n} nm"), 1) for n in (200, 400))
+    assert agrees(long, 2 * short)
+
+
+def test_half_the_light_of_a_galaxy_is_inside_its_half_light_radius() -> None:
+    galaxy = use("galaxy_shapes")
+    for n in (1, 2, exact("5/2"), 6):
+        assert abs(galaxy.light_inside(n, 1) - exact("1/2")) < exact("1e-6")
+    assert agrees(galaxy.brightness_ratio(25, 15), 10000)
+
+
+def test_a_ladder_with_slow_steps_glows_from_above_too() -> None:
+    glow = use("glowing_molecules")
+    per_s = quantity("1 s^-1")
+    rungs = glow.ladder(glow.state(per_s, per_s, 0 * per_s), glow.state(0 * per_s, per_s, per_s))
+    assert glow.photons(rungs) == [exact("1/2"), exact("1/4")]
+    assert glow.share_from_lowest(rungs) == exact("1/3")
+    assert glow.lowest_yield(rungs) == exact("1/2")
+
+
 REFUSED: list[tuple[str, Callable[[Any], object], str]] = [
     ("guided_motion", lambda p: p.atwood_acceleration(-1, 2, G), "first mass must be a quantity"),
     ("guided_motion", lambda p: p.wedge_accelerations(0, 3, 1, 0, 10), "mass must be above zero"),
@@ -121,6 +166,17 @@ REFUSED: list[tuple[str, Callable[[Any], object], str]] = [
     ("heat_to_voltage", lambda p: p.peltier_coefficient(1, quantity("300 K")), "a quantity in V/K"),
     ("bent_metals", lambda p: p.true_strain(-1), "a bar cannot shrink to nothing"),
     ("bent_metals", lambda p: p.peak_load(3), "give the curve as a function"),
+    ("least_time", lambda p: p.light_time([], [1]), "stops must be a non-empty list"),
+    ("least_time", lambda p: p.into_glass(0), "index must be"),
+    ("magnetic_circuits", lambda p: p.in_series(), "at least one reluctance"),
+    ("magnetic_circuits", lambda p: p.pull(True, quantity("1 m^2")), "flux must be a quantity"),
+    ("rough_surfaces", lambda p: p.ball_phase(4), "from 0 .full. to pi .new."),
+    ("rough_surfaces", lambda p: p.albedo(0, 0, 0), "light must be able to leave"),
+    ("photocurrents", lambda p: p.saturation_current(1, 1, 1), "power must be a quantity in W"),
+    ("galaxy_shapes", lambda p: p.light_inside(0, 1), "Sersic index n must be above zero"),
+    ("galaxy_shapes", lambda p: p.light_inside(4, 0), "radius must be above zero"),
+    ("glowing_molecules", lambda p: p.ladder(), "at least two states"),
+    ("glowing_molecules", lambda p: p.crossing_coupled("n", ("pi", "pi*")), "two orbital kinds"),
 ]
 
 
