@@ -56,7 +56,6 @@ _xs = [unknown(f"x{k}", "m") for k in (1, 2, 3)]
 _vs = [unknown(f"v{k}", "m/s") for k in (1, 2, 3)]
 _tk, _jj = unknown("T", "kg m^2 s^-2"), unknown("J", "kg m^2/s")
 _ss = unknown("S", "kg m^2 s^-2")
-_pp = unknown("P", "kg m^2 s^-2 s^2")
 
 
 @theorem
@@ -80,8 +79,8 @@ def the_scaled_speeds_are_the_speeds_less_a_part():
 def the_scaled_kinetic_energy_is_P_over_t_squared_plus_the_pull():
     """With S = T - J / t + I / t^2 and T = E + U: S = U + P / t^2, P = E t^2 - t J + I.
 
-    So W = S - U = P / t^2, the kinetic energy of the scaled places less the pull.
+    Written without a division: S t^2 = U t^2 + P. So W = S - U = P / t^2, the kinetic energy of
+    the scaled places less the pull.
     """
-    with given(_t > 0):
-        with given(_ss == _tk - _jj / _t + _i / _t**2, _tk == _e + _u):
-            return show(_ss == _u + (_e * _t**2 - _t * _jj + _i) / _t**2)
+    with given(_t > 0, _ss * _t**2 == _tk * _t**2 - _jj * _t + _i, _tk == _e + _u):
+        return show(_ss * _t**2 == _u * _t**2 + _e * _t**2 - _t * _jj + _i)
