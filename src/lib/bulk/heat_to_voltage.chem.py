@@ -95,7 +95,8 @@ def pair_voltage(s_cold, s_mid, s_hot, cold, hot):
 
 
 def _heated(voltage, s_cold, s_mid, s_hot, cold, hot):
-    """The cold junction is at 0 C or more, the hot one is hotter up to 1372 C, and 200 K apart at most."""
+    """The cold junction is at 0 C or more, the hot one is hotter, up to 1372 C, and
+    at most 200 K apart."""
     return (
         _is(voltage, "V")
         and all(_is(x, "V/K") for x in (s_cold, s_mid, s_hot))
@@ -288,7 +289,8 @@ _LOADS = 100
 
 
 def _workable(merit, hot, cold):
-    """The figure of merit is above 0 and at most 10, and 0 K is below the cold side, below the hot."""
+    """The figure of merit is above 0 and at most 10, and the hot side is above the
+    colder side, which is above 0 K."""
     return (
         _is(merit, None)
         and _is(hot, "K")
@@ -499,7 +501,7 @@ def a_generator_never_beats_carnot_for_any_figure_of_merit_and_temperatures():
 
 @theorem
 def a_merit_of_one_gives_8_percent_between_500_and_300_k_and_ten_gives_24_percent():
-    """The formula for ZT = 1: 0.4 (sqrt 2 - 1)/(sqrt 2 + 0.6) = 8.2%, Carnot 40%; ZT = 10, 23.7%."""
+    """ZT = 1 gives 0.4 (sqrt 2 - 1)/(sqrt 2 + 0.6) = 8.2%, Carnot 40%; ZT = 10, 23.7%."""
     hot, cold = quantity("500 K"), quantity("300 K")
     carnot = _thermodynamics.carnot_efficiency(hot, cold)
     one, ten = generator_efficiency(exact(1), hot, cold), generator_efficiency(exact(10), hot, cold)
