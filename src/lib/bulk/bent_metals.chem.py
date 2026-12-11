@@ -329,9 +329,9 @@ def a_power_law_bar_necks_when_its_strain_passes_n_whatever_it_is_made_of():
     """
     n, s, w = (unknown(name, "", above=0) for name in ("n", "s", "w"))
     with given(n - w > 0):
-        before = n * s / w > s
+        before = bool(n * s / w > s)
     with given(w - n > 0):
-        after = n * s / w < s
+        after = bool(n * s / w < s)
     return before and after
 
 

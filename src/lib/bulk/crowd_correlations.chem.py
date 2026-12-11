@@ -268,33 +268,39 @@ _PULL = stiffening_spring(_K)
 _TICK = quantity("50 ms")
 
 
-def _probe():
-    e = crowd((_C0, _C1), 4, 4)
-    after = follow_crowd(e, _PULL, _KG, _TICK)
-    d = mean_speed(after, 0) - mean_speed(e, 0)
-    print("first", first_equation(d, _TICK, pull_from_pairs(e, _PULL, _KG), pull_from_pairs(after, _PULL, _KG)))
-    print("skip", first_equation(d, _TICK, pull_from_pairs(e, _PULL, _KG,(3,)), pull_from_pairs(after, _PULL, _KG,(3,))))
-    for n in (4, 5, 6):
-        e = crowd((_C0, _C1), n, n)
-        a, b = pull_from_pairs(e, _PULL, _KG), pull_with_correlations_dropped(e, _PULL, _KG)
-        print(n, len(e), (b - a) / a, n * (b - a) / a)
-    S = ((0 * _M, _V), (1 * _M, 0 * _V), (3 * _M, -_V))
-    A = independent_crowd(S, S, 3)
-    print(len(A))
-    pairs = {0: 1}
-    for coef in ((1,1,2),):
-        B=[]
-        idx = list(_product(range(3), repeat=3))
-        B = [(exact(1)/9, tuple(S[i] for i in t)) for t in idx if sum(a*i for a,i in zip(coef,t))%3==0]
-        for who in [(0,),(1,),(2,),(0,1),(0,2),(1,2)]:
-            print(who, distribution(A,who)==distribution(B,who))
-        for e in (A,B):
-            after = follow_crowd(e, _PULL, _KG, quantity("1 ms"))
-            ch = mean_product_of_speeds(after,0,1)-mean_product_of_speeds(e,0,1)
-            full, pairs_only = pair_rate(e,_PULL,_KG,True), pair_rate(e,_PULL,_KG,False)
-            print(ch/quantity("1 ms"), full, pairs_only, second_equation(ch,quantity("1 ms"),full), second_equation(ch,quantity("1 ms"),pairs_only))
-    n = _plasma.debye_number(quantity("4.1e19 m^-3"), quantity("14 keV")/_constants.boltzmann)
-    print(n)
+_THREE = ((0 * _M, _V), (1 * _M, 0 * _V), (3 * _M, -_V))
 
 
-_probe()
+def _labelled(weights):
+    """Three particles that take the places in `_THREE` by number 0, 1, 2, where the numbers, each
+    times its weight, add up to a multiple of 3. Each particle alone and each pair is uniform."""
+    return [
+        (exact(1) / 9, tuple(_THREE[i] for i in numbers))
+        for numbers in _product(range(3), repeat=3)
+        if sum(w * i for w, i in zip(weights, numbers, strict=True)) % 3 == 0
+    ]
+
+
+@theorem
+def the_speed_of_one_particle_changes_by_pairs_alone_when_all_four_are_followed():
+    """Four particles, 19 members, followed whole for 50 ms: the average speed of the first one
+    changes by 0.164 m/s, which is the average of the pair pulls at the two ends of the step. Without
+    the pull of the last particle it does not."""
+    crowd_now = crowd((_C0, _C1), 4, 4)
+    later = follow_crowd(crowd_now, _PULL, _KG, _TICK)
+    change = mean_speed(later, 0) - mean_speed(crowd_now, 0)
+    return (
+        first_equation(
+            change,
+            _TICK,
+            pull_from_pairs(crowd_now, _PULL, _KG),
+            pull_from_pairs(later, _PULL, _KG),
+        )
+        and not first_equation(
+            change,
+            _TICK,
+            pull_from_pairs(crowd_now, _PULL, _KG, (3,)),
+            pull_from_pairs(later, _PULL, _KG, (3,)),
+        )
+        and change > quantity("0.16 m/s")
+    )
