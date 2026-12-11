@@ -194,7 +194,7 @@ def leaf(name, meaning, theorem=None, file=None):
     return thing("leaf", title=name, meaning=meaning, theorem=theorem, file=file)
 
 
-def question(id, text, ask, yes, no="next", unknown="next", after=None):  # noqa: A002
+def question(id, text, ask, yes, no="next", unknown="next", after=None):
     """One entry of the tree. See the top of this file. `after` is used only by a plug-in."""
     return thing(
         "question", id=id, text=text, ask=ask, yes=yes, no=no, unknown=unknown, after=after
