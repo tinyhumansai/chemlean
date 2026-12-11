@@ -452,3 +452,22 @@ def test_the_ends_of_the_path_hardly_move_the_light() -> None:
     for start, end, near in ((1600, 200, "0.05"), (1800, 200, "0.05"), (1700, 400, "0.3")):
         found = a.light_set_free(a.follow(start=start, end=end))
         assert abs(found - usual) < exact(near), (start, end)
+
+
+def test_numbers_for_the_first_atoms_may_be_exact_or_text() -> None:
+    """They were let through, and then failed with a `TypeError`."""
+    a = use("first_atoms")
+    usual = a.follow(steps=60)
+    assert a.follow(steps=exact("60")) == usual
+    assert a.follow(start="1700", end="200", steps="60", faster="1") == usual
+    assert a.share_at(usual, "1100") == a.share_at(usual, 1100)
+    assert a.ways_down("1100", "0.5").torn_apart == a.ways_down(1100, exact("0.5")).torn_apart
+    for steps in ("x", None, "60.5", exact("121/2")):
+        with pytest.raises(ChemError, match="steps"):
+            a.follow(steps=steps)
+
+
+def test_the_nucleons_for_each_photon_may_be_text() -> None:
+    n = use("light_nuclei")
+    text, number = (n.burn(ratio=x, careful="0.8") for x in ("6e-10", exact("6e-10")))
+    assert text.helium == number.helium

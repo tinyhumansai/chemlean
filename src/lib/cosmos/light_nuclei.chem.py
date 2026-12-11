@@ -380,12 +380,12 @@ def _count_nucleons(matter):
 nucleons_per_photon = _count_nucleons(matter_seen)
 
 
-def _need_number(name, given):
+def _number(name, given):
+    """The number that was given, which may be written as text."""
     try:
-        exact(given)
-    except (ChemError, TypeError, ValueError):
-        if not isinstance(given, Quantity):
-            raise ChemError(f"`{name}` must be a number, not {given!r}") from None
+        return given if isinstance(given, Quantity) else exact(given)
+    except ChemError:
+        raise ChemError(f"`{name}` must be a number, not {given!r}") from None
 
 
 def burn(families=3, ratio=None, until=None, careful="0.4"):
@@ -402,12 +402,11 @@ def burn(families=3, ratio=None, until=None, careful="0.4"):
     the middle value and has no bound. The doubt about the rates moves deuterium by 1.6%, helium-3
     by 3%, and lithium by 8%, as the paper with the rates says, and the steps in time add 1%.
     """
-    ratio = nucleons_per_photon if ratio is None else ratio
-    for name, given in (("ratio", ratio), ("careful", careful)):
-        _need_number(name, given)
-    if not exact("0.01") <= exact(careful) <= 1:
+    ratio = middle(_number("ratio", nucleons_per_photon if ratio is None else ratio))
+    careful = exact(_number("careful", careful))
+    if not exact("0.01") <= careful <= 1:
         raise ChemError(f"`careful` is a share from 0.01 to 1, not {careful}")
-    if not exact("1e-11") <= middle(ratio) <= exact("1e-9"):
+    if not exact("1e-11") <= ratio <= exact("1e-9"):
         raise ChemError(
             f"the nucleons for each photon must be from 1e-11 to 1e-9, as about 6e-10 are seen, "
             f"and not {ratio}"
@@ -417,7 +416,6 @@ def burn(families=3, ratio=None, until=None, careful="0.4"):
         raise ChemError(
             f"the nuclei are followed from 200 keV down to 10 keV, not to {until.show('keV')}"
         )
-    careful, ratio = exact(careful), middle(ratio)
     rows = _table(families)
     neutrons = _minutes.neutron_share(_HOT * _MEV, families)
     amounts = [neutrons, 1 - neutrons] + [exact(0)] * 6

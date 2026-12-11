@@ -91,12 +91,12 @@ def _loss(share, gas):
     return kept * (catches * share**2 - torn * bound)
 
 
-def _need_number(name, given):
+def _number(name, given):
+    """The number that was given, which may be written as text."""
     try:
-        exact(given)
-    except (ChemError, TypeError, ValueError):
-        if not isinstance(given, Quantity):
-            raise ChemError(f"`{name}` must be a number, not {given!r}") from None
+        return given if isinstance(given, Quantity) else exact(given)
+    except ChemError:
+        raise ChemError(f"`{name}` must be a number, not {given!r}") from None
 
 
 def ways_down(redshift, share):
@@ -104,8 +104,7 @@ def ways_down(redshift, share):
 
     Each is how often that happens for each atom in that level. `share` is that of free electrons.
     """
-    for name, given in (("redshift", redshift), ("share", share)):
-        _need_number(name, given)
+    redshift, share = _number("redshift", redshift), _number("share", share)
     if not 0 <= share < 1:
         raise ChemError(f"the share of free electrons must be from 0 to below 1, not {share}")
     _, _, escapes, tears = _balance(redshift, 1)
@@ -127,10 +126,11 @@ def follow(start=1700, end=200, steps=360, faster=1):
     Gives a list of redshifts, each with its share. These are middle values and have no bound. With
     360 steps the light gets out within 0.03 of the redshift that 2880 give, and with 60 within 1.1.
     """
-    for name, given in (("start", start), ("end", end), ("faster", faster)):
-        _need_number(name, given)
+    start, end, faster = _number("start", start), _number("end", end), _number("faster", faster)
+    steps = _number("steps", steps)
     if steps not in range(60, 10001):
         raise ChemError(f"the way down takes from 60 to 10000 steps, not {steps}")
+    steps = int(exact(steps))
     if not faster > 0:
         raise ChemError(f"how much faster electrons are caught must be above zero, not {faster}")
     if not 1600 <= start <= 1800:
@@ -210,6 +210,7 @@ def light_set_free(path):
 
 def share_at(path, redshift):
     """The share of free electrons on a path at a redshift, on a line between two steps."""
+    redshift = _number("redshift", redshift)
     for (high, more), (low, less) in pairwise(path):
         if low <= redshift <= high:
             return less + (more - less) * (redshift - low) / (high - low)
