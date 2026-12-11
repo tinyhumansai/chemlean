@@ -298,6 +298,14 @@ def boltzmann_equation_in_place(shares_in_place_time, rate, place, time):
     return _balanced(_slopes(shares_in_place_time, place, time), rate, True, True)
 
 
+def _where(x, unit, what):
+    """Refuse x unless it is a quantity in the unit, or a series made from one."""
+    if isinstance(x, Quantity):
+        _says(x, unit, what)
+    elif x is None or isinstance(x, str | bytes | bool | int | _Fraction) or callable(x):
+        raise ChemError(f"give {what} as a quantity in {unit}, not {x!r}")
+
+
 def traveling_shares(level, steepness, speed, x, t):
     """Shares of `broadwell` that grow with place as exp(steepness x), and keep each meeting even.
 
@@ -305,6 +313,13 @@ def traveling_shares(level, steepness, speed, x, t):
     the two that stay carry exp(steepness x), all times `level`. East times west equals north times
     south at every place and time, so collisions change nothing, and streaming is what moves them.
     """
+    _number(level, "the level", above_zero=True)
+    _says(steepness, "m^-1", "the steepness")
+    if steepness == 0 * _PER_METRE:
+        raise ChemError("give a steepness other than zero, or the gas does not change with place")
+    _says(speed, "m/s", "the speed", above_zero=True)
+    _where(x, "m", "the place")
+    _where(t, "s", "the time")
     grow = _calculus.exponential
     return {
         (1, 0): level * grow(steepness * (x - speed * t)),
@@ -314,11 +329,22 @@ def traveling_shares(level, steepness, speed, x, t):
     }
 
 
+def _row(row):
+    """Refuse a row unless it is a list or tuple of places, each with a share for each velocity."""
+    if not isinstance(row, list | tuple) or not row:
+        raise ChemError("give a row as a tuple of places, each a dict of shares by velocity")
+    for share in row:
+        _by_velocity(share, broadwell, "each place")
+        for x in share.values():
+            _number(x, "each share")
+
+
 def stream_row(row):
     """Move a row of places by one tick: east movers one place on, west movers one place back.
 
     `row` is a tuple of places, each a dict of shares by velocity. The row is a ring.
     """
+    _row(row)
     n = len(row)
     return tuple(
         {
@@ -333,15 +359,22 @@ def stream_row(row):
 
 def collide_row(row, kick):
     """Let each place collide for one tick. `kick` is the rate times the tick, a plain number."""
+    _row(row)
+    if not _plain(kick) or kick <= 0:
+        raise ChemError(f"give the kick as a number above zero, not {kick!r}")
     out = []
     for share in row:
         change = collision_change(broadwell, share, kick)
-        out.append({v: share[v] + change[v] for v in broadwell.velocities})
+        new = {v: share[v] + change[v] for v in broadwell.velocities}
+        if any(x < 0 for x in new.values()):
+            raise ChemError(f"a kick of {kick} is too large: a share would fall below zero")
+        out.append(new)
     return tuple(out)
 
 
 def row_totals(row):
     """Number, momentum along x, momentum along y and energy, summed over the whole row."""
+    _row(row)
     sums = [0, 0, 0, 0]
     for share in row:
         for v, x in share.items():

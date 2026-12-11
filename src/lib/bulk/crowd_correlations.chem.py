@@ -579,17 +579,19 @@ def dropping_correlations_is_exact_for_independent_crowds_and_wrong_for_correlat
 
 @theorem
 def the_followed_steps_of_interacting_bodies_give_the_same_rate():
-    """Following the crowd of four (19 members) with `interacting_bodies` for 1 ms each way, the
-    change of the average of v0 v1, of x0 v1 and of (v0 - v1)^2 per second agrees with the exact
-    rate to 1e-4 of it (3e-5 at most; at 0.1 ms it is 100 times smaller, as a second-order step
-    gives). So this is an approximate check of the exact rate."""
+    """Following the crowd of four (19 members) with `interacting_bodies` for 0.1 ms each way, the
+    change of the average of each of the 10 quantities (of particle 0, and of particles 0 and 1)
+    per second agrees with the exact rate to 1e-5 of it (1.2e-6 at most). This is the check of the
+    calculus that the exact rates share. It is approximate: a second-order step is off by about
+    the step squared (1.2e-4 at 1 ms, a hundred times more)."""
     ensemble = _CROWDS["four particles whose places add to 4"][0]
-    short = quantity("1 ms")
-    for q in (_TWO[0], _TWO[1], _TWO[4]):
-        exact_rate = followed_rate(ensemble, q, (0, 1), _PULL, _KG)
-        stepped = followed_rate_in_steps(ensemble, q, (0, 1), _PULL, _KG, short)
-        if not abs(stepped - exact_rate) < abs(exact_rate) / 10000:
-            return False
+    short = quantity("0.1 ms")
+    for who, group in (((0,), _ONE), ((0, 1), _TWO)):
+        for q in group:
+            exact_rate = followed_rate(ensemble, q, who, _PULL, _KG)
+            stepped = followed_rate_in_steps(ensemble, q, who, _PULL, _KG, short)
+            if not abs(stepped - exact_rate) < abs(exact_rate) / 100000:
+                return False
     return True
 
 
