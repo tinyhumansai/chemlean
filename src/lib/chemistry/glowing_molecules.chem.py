@@ -182,7 +182,7 @@ def vavilov_rule(rungs):
 
 
 def _follow_molecules(rungs, start):
-    """Follow 16000 molecules from state `start`, event by event, and count the glow from each state.
+    """Follow 32000 molecules from state `start`, event by event, and count the glow from each state.
 
     At each event the three outcomes are drawn by their rates; with a seeded draw, every run is the
     same. The share from the lowest state is the photons from it over all photons.
@@ -190,7 +190,7 @@ def _follow_molecules(rungs, start):
     draw = _Random(7)
     plain = [tuple(_rate(r) for r in rung) for rung in rungs[start:]]
     seen = [0] * len(plain)
-    for _ in range(16000):
+    for _ in range(32000):
         place = 0
         while True:
             down, glow, other = plain[place]
@@ -230,10 +230,10 @@ _gappy = ladder(
 
 
 def _glows_often_enough(rungs, start):
-    """At least a quarter of the molecules put in state `start` glow, so that 16000 show a share."""
+    """At least a third of the molecules put in `start` glow from the lowest state, so that 32000 show it."""
     if not isinstance(start, int) or isinstance(start, bool) or not 0 <= start < len(rungs):
         return False
-    return sum(photons(rungs, start), exact(0)) * 4 >= 1
+    return photons(rungs, start)[-1] * 3 >= 1
 
 
 @reduction(
@@ -245,9 +245,10 @@ def _glows_often_enough(rungs, start):
 def share_from_lowest_state(rungs, start):
     """The share of glow from the lowest state, by chances at each step, not by following molecules.
 
-    Approximate: to 3%, when at least a quarter of the molecules put in `start` glow. The raw side
-    counts 16000 molecules, so at least 4000 photons, and its own scatter in the share is at most
-    0.8%. With less glow it has too few photons to show a share to 3%.
+    Approximate: to 3% of the share, when at least a third of the molecules put in `start` glow
+    from the lowest state. The raw side counts 32000 molecules, so at least 10000 photons from the
+    lowest state, and its own scatter in the share is about 1% (a third of the 3%). With less glow
+    it has too few photons to show a share to 3%.
     """
     return share_from_lowest(rungs, start)
 
