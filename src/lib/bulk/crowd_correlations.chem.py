@@ -173,6 +173,11 @@ def _change_of(q, states, pulls):
     return total
 
 
+def _with_units(key):
+    """A key of `distribution` (numbers of metres and of metres per second) as quantities."""
+    return [(x * _M, v * _V) for x, v in key]
+
+
 def _pull_on(force, mass_, here, others):
     """The acceleration of a particle at `here` from particles at the places `others`."""
     return sum((force(here, there) for there in others), 0 * force(here, here)) / mass_ / _ACC
@@ -290,7 +295,7 @@ def rate_from_reduced(reduced, q, who, n, force, mass_, next_level="given", alik
         if joint is None:
             raise ChemError(f"the reduced distributions lack the one with particle {k}")
         for key, chance in joint.items():
-            *mine, (there, _) = key
+            *mine, (there, _) = _with_units(key)
             for i, (here, _) in enumerate(mine):
                 by_speed = _derivative(q, i, True)
                 if by_speed:
