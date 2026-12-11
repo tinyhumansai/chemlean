@@ -1038,11 +1038,11 @@ def the_widths_are_not_kept_in_order():
     claim "the faster third has the wider pair" is **not shown, and probably false**; no `sorry` says
     it, as it is not a step that is needed to be true.
     """
-    near, next_ = unknown("d8", "m", above=0), unknown("d9", "m", above=0)
+    near, next_ = unknown("d8", above=0), unknown("d9", above=0)
     with given(
         near >= 100,
         next_ >= 100,
-        example=[near == quantity("100.5 m"), next_ == quantity("101 m")],
+        example=[near == 101, next_ == 102],
     ):
         narrow = exact("16") / 8**3 - exact("2") / 8**2 - exact("8") / near**3
         broad = exact("16") / 9**3 - exact("2") / 9**2 - exact("9") / next_**3
