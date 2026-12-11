@@ -378,7 +378,7 @@ def only_turns_of_one_two_three_four_or_six_fit_a_lattice():
 
 
 def _reached(most):
-    """How many of the 90 angles 0.5, 1.5, ..., 89.5 degrees a face of faces r of quartz meets."""
+    """How many of the 90 angles 0.5, 1.5, ..., 89.5 degrees a face with indices to `most` meets, with a face r of quartz as reference."""
     system, cell = _quartz
     reference = _QUARTZ_R[0]
     return sum(
@@ -400,7 +400,7 @@ def small_indices_reach_few_angles_and_the_measured_ones_are_among_them():
     error of the angle. A chance angle is hit 1 time in 90 for indices to 1 and 6 in 90 for
     indices to 2, while the measured 85 deg 46' between two faces r is a hit of indices to 1. This
     is Haüy's law: the planes that are found are those of small whole numbers, and angles
-    that no small plane gives are not found. A run to 3 gave 29 in 90: the test is lost with
+    that no small plane gives are not found. A run with indices to 3 gave 29 in 90 (not rerun here): the test is lost with
     larger indices, and 4 in particular, which the calcite cleavage needs in the X-ray cell of 17
     angstrom. Haüy took the cell from the faces, with a c that is 1/4 of that, and in it the
     cleavage is (1 0 1): the same planes with indices of 1, which is shown here.
@@ -626,8 +626,9 @@ def salts_of_like_ions_share_a_form_far_more_often_than_salts_of_unlike_ions():
     The pairs are all those in `salts` with one anion. The law holds for the first set and
     is false for the second, which is outside its range. Size is not the whole story: of
     the unlike pairs, the sodium and potassium chlorides and the calcium carbonates share a form.
-    The listed salts were gathered before the 15% was applied to them, and the sulfates were
-    added after it was fixed, so the cutoff did not choose them.
+    The carbonates and chlorides were listed by the writer, who had picked a cutoff with them in
+    view. The Ba, Sr, and Pb sulfates were added after the 15% was fixed from Goldschmidt: their
+    3 pairs are all like and all share a form, and calcium sulfate (anhydrite) shares none.
     """
     like, unlike = _pairs(True), _pairs(False)
     return (
@@ -637,6 +638,8 @@ def salts_of_like_ions_share_a_form_far_more_often_than_salts_of_unlike_ions():
         and len(unlike) == 28
         and _sharing(unlike) == 10
         and not mitscherlich.applies(unlike)
+        and _sharing([("BaSO4", "SrSO4"), ("BaSO4", "PbSO4"), ("SrSO4", "PbSO4")]) == 3
+        and not any(edge_shares("CaSO4", x) for x in ("BaSO4", "SrSO4", "PbSO4"))
         and 2 * _sharing(unlike) < len(unlike)
         and not mitscherlich.applies(())
         and not mitscherlich.applies("MgCO3")
