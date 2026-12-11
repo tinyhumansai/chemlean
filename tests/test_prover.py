@@ -203,8 +203,9 @@ def test_faster_than_escape_speed_never_comes_back() -> None:
             lasts(fall, always=[speed > 0, far > first / 2], never_falls=[grows])
 
 
-@pytest.mark.parametrize("rate", [-1, lambda x: x, lambda x: -x])
+@pytest.mark.parametrize("rate", [-1, lambda x: -x - 1])
 def test_what_may_stop_being_true_is_not_said_to_last(rate) -> None:  # type: ignore[no-untyped-def]
+    """Both reach zero in a finite time. x' = x and x' = -x never do: `test_staying_positive.py`."""
     x = unknown("x")
     with pytest.raises(ChemError, match="cannot show"):
         lasts([(x, rate(x) if callable(rate) else rate)], always=[x > 0])

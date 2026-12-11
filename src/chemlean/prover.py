@@ -1529,6 +1529,21 @@ def lasts(
     jump. At that time those in `always` are at least just true, for the same reason. So by 2 they
     are true, and there is no such time.
 
+    A claim in `always` that one unknown is above zero, such as `a > 0` for an amount that a
+    reaction uses up, may last in another way. Its change is written as the unknown times a share,
+    plus a rest: `-k a b` is `a` times `-k b`, plus nothing. It lasts if
+
+    2a. while every claim in `always` is true, the rest is at least zero, and
+    2b. the share has a value even where the claims in `always` are only just true.
+
+    **Why that is enough.** Until the first time at which a claim in `always` is not true, the
+    unknown changes at least at its share of itself. So it is at least what it was at the start,
+    times e to the sum of its share over that time. The share has a value up to that time, so the
+    sum is a number, and the unknown is still above zero there. Its share being only bounded where
+    it is near zero is what 2b asks: a change of `-sqrt(x)`, or `-1/x`, empties `x` in a finite
+    time. This is the rule for Darboux inequalities of differential dynamic logic (Platzer and Tan,
+    J. ACM 67, 2020). It does not take a claim about more than one unknown, such as `a - b > 0`.
+
     `throughout` holds what nature makes true at every moment, such as a bound on a force. It is
     assumed, and not shown. An unknown that moves in a way nobody knows needs a rate too, such as
     `(width, unknown("width'", "m/s"))`, and is taken to change without a jump. One without a rate
@@ -1619,6 +1634,7 @@ def lasts(
             proofs.append(proof)
             _now.given.append(claim)
             _use_if_defined(nature)
+        while_true = _now.given[:]
         # At that one time, a formula may divide by what has just become zero. It says nothing then.
         _now.given[:] = fixed
         just_true = [Claim(claim.of, ">=") for claim in strict]
@@ -1632,11 +1648,20 @@ def lasts(
             if not any(proof for _, proof in tried):
                 tried = [(claim, _proof_with(claim, helpers)) for claim in waiting]
             settled = [claim.once_shown(proof) for claim, proof in tried if proof]
-            if not settled:
-                raise ChemError(f"cannot show that '{waiting[0]}' lasts")
             proofs += [proof for _, proof in tried if proof]
+            done = [claim for claim, proof in tried if proof]
+            if not settled:
+                why = {id(c): _in_proportion(c, changing, while_true, helpers) for c in waiting}
+                done = [claim for claim in waiting if why[id(claim)] is None]
+                if not done:
+                    # One that cannot be shown may be why another cannot, so all of them are named.
+                    more = "".join(f"; nor that '{c}' lasts{why[id(c)]}" for c in waiting[1:])
+                    raise ChemError(
+                        f"cannot show that '{waiting[0]}' lasts{why[id(waiting[0])]}{more}"
+                    )
+                settled = done
             _now.given.extend(settled)
-            waiting = [claim for claim, proof in tried if not proof]
+            waiting = [claim for claim in waiting if not any(claim is one for one in done)]
         # All that is given now was shown from what is true at each moment of a flight, the last
         # one too. What follows is shown from that, as it is written down: from each claim, and
         # from all of `throughout` that has a value.
@@ -1677,6 +1702,79 @@ def lasts(
         )
     )
     return True
+
+
+def _in_proportion(
+    claim: Claim,
+    changing: Mapping[int, Unknown],
+    while_true: Sequence[Claim],
+    helpers: Sequence[Claim],
+) -> str | None:
+    """Whether `x > 0` lasts as its change is x times a share, plus a rest that is not below zero.
+
+    This is rule 2a and 2b of `lasts`. `while_true` is what is given while every claim in `always`
+    is true, and what is given now is so where they are only just true. It says `None` if it lasts,
+    and otherwise why not, which is empty for a claim that is not about one unknown.
+    """
+    if claim.kind != ">" or claim.of.below or len(claim.of.top) != 1:
+        return ""
+    [(monomial, number)] = claim.of.top.items()
+    if number <= 0 or len(monomial) != 1 or monomial[0][1] != 1:
+        return ""
+    name = _names[monomial[0][0]]
+    if name.square is not None or name.inverse is not None:
+        return ""
+    change = claim.of.change(changing)
+    share: dict[frozenset[tuple[_Below, int]], Polynomial] = {}
+    rest: dict[frozenset[tuple[_Below, int]], Polynomial] = {}
+    for under, top in change.pieces.items():
+        # With the square of each root written out, sqrt(x)^3 is x sqrt(x), and so a share.
+        for term, times_ in _written_out(top).items():
+            lower = over(term, ((name.number, 1),))
+            if lower is None:
+                rest[under] = add(rest.get(under, {}), {term: times_})
+            else:
+                share[under] = add(share.get(under, {}), {lower: times_})
+    text = name.text
+    now = _now.given[:]
+    _now.given[:] = while_true
+    try:
+        try:
+            left = _from_pieces(rest, change.dimension)
+        except ChemError:
+            return f": its change, but for {text} times a share, may have no value"
+        if left.top and not _proof_with(Claim(left, ">="), helpers):
+            case = _a_case([*_now.given, Claim(left, ">=").opposite()])
+            return f": its change is {text} times a share, plus {left}, which may be below zero" + (
+                f", as for {_spoken(case)}" if case else ""
+            )
+    finally:
+        _now.given[:] = now
+    dimension = tuple(a - b for a, b in zip(change.dimension, name.dimension, strict=True))
+    try:
+        part = _from_pieces(share, dimension)
+        bounded = _is_defined(part)
+    except ChemError:
+        bounded = False
+    if not bounded:
+        return (
+            f": it changes at {text} times a share that may have no value where {text} is 0, so "
+            f"it may reach 0 in a finite time"
+        )
+    return None
+
+
+def _from_pieces(
+    pieces: Mapping[frozenset[tuple[_Below, int]], Polynomial], dimension: Dimension
+) -> Unknown:
+    """The sum of these fractions, divided by what they say, as is open now."""
+    result = Unknown({}, {}, _PLAIN, True, None, True)
+    for under, top in pieces.items():
+        part = _put_in(top, {})
+        for key, power in under:
+            part = part / _put_in(key.base, {}) ** power
+        result = result + part
+    return Unknown(result.top, result.below, dimension, pieces=result.pieces)
 
 
 def _events(events: Sequence[object], changing: Mapping[int, Unknown]) -> list[Event]:
