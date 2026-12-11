@@ -224,9 +224,17 @@ def _let_the_crowd_move(states, particles, stiffness, mass_, step):
     return mean_speed(later, 0) - mean_speed(start, 0)
 
 
+_THREE = tuple((quantity(f"{x} m"), quantity(f"{x - 1} m/s")) for x in (0, 1, 3))
+_TRIED = [
+    (_THREE, 2, quantity("1 N/m^3"), quantity("1 kg"), quantity("10 ms")),
+    (_THREE, 3, quantity("1 N/m^3"), quantity("1 kg"), quantity("10 ms")),
+    (_THREE, 4, quantity("1 N/m^3"), quantity("2 kg"), quantity("20 ms")),
+]
+
+
 @reduction(
     of=_let_the_crowd_move,
-    tried=[],
+    tried=_TRIED,
     within=exact("0.05"),
     when=_short_and_loose,
 )

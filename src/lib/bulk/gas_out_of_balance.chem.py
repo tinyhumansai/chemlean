@@ -359,7 +359,7 @@ def maxwell_distributions_do_not_change_and_others_do():
 
 @theorem
 def maxwell_distributions_do_not_change_for_every_choice_of_their_numbers():
-    a, b, c, d = (unknown(name, "1", above=0) for name in "abcd")
+    a, b, c, d = (unknown(name, "", above=0) for name in "abcd")
     share = discrete_maxwellian(a, b, c, d)
     change = collision_change(nine, share, _rate)
     return all(x == 0 * _rate for x in change.values())
