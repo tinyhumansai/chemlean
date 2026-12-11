@@ -249,3 +249,58 @@ def follow(one, u, w, time, steps):
 
     start = (exact(u), exact(w), exact(0), exact(0))
     return _follow(rule, start, time / steps, steps)
+
+
+def fence(one, centre, start, pace):
+    """Corners of a closed line around a centre, which paths cross one way if no rhythm is there.
+
+    It follows a path from `start` beyond the centre, once around, in steps of `pace` seconds. Then
+    it stretches or shrinks the path evenly so that the end meets the start. `crossing` judges it.
+    """
+    u, w = (exact(x) for x in centre)
+    state, corners = (u + exact(start), w), [(u + exact(start), w)]
+    above = changes(one, *state)[1] > 0  # whether the path leaves upwards
+    while True:
+        before, state = _follow(lambda now: changes(one, *now), state, exact(pace), 1)
+        was, now = before[1] - w, state[1] - w
+        if state[0] > u and ((was < 0 <= now) if above else (was > 0 >= now)):
+            break
+        corners.append(state)
+        if len(corners) > 2000:
+            raise ChemError("the path from here does not come back around the centre")
+    back = before[0] + (state[0] - before[0]) * was / (was - now) - u
+    ratio, count = exact(start) / back, len(corners)
+    grains = 10**9
+    return [
+        tuple(
+            exact(round((middle + (x - middle) * (1 + (ratio - 1) * k / count)) * grains)) / grains
+            for x, middle in zip(corner, (u, w), strict=True)
+        )
+        for k, corner in enumerate(corners)
+    ]
+
+
+def _edges(corners):
+    return zip(corners, corners[1:] + corners[:1], strict=True)
+
+
+def crossing(one, corners):
+    """Which way every path crosses a fence: 1 for outwards, -1 for inwards, and 0 if not all do.
+
+    This is exact. Along a straight edge, the part of the change of (u, w) that leads across is a
+    square formula a + b t + c t^2, so it keeps its sign if it has that sign at three marks: both
+    ends, and a + b / 2. The corners go once around, either way.
+    """
+    area = sum(p[0] * q[1] - q[0] * p[1] for p, q in _edges(corners))
+    ways = set()
+    for (p, q), (r, s) in _edges(corners):
+        out = (s - q, p - r) if area > 0 else (q - s, r - p)
+
+        def across(t, p=p, q=q, r=r, s=s, out=out):
+            change = changes(one, p + (r - p) * t, q + (s - q) * t)
+            return change[0] * out[0] + change[1] * out[1]
+
+        start, half, end = across(0), across(exact("1/2")), across(1)
+        marks = (start, 2 * half - (start + end) / 2, end)
+        ways.add(1 if min(marks) > 0 else -1 if max(marks) < 0 else 0)
+    return ways.pop() if len(ways) == 1 else 0
