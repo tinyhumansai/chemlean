@@ -99,11 +99,24 @@ def _check(atoms):
         )
 
 
+_K = quantity("1 K")
+
+
+def _is(x, unit):
+    """Whether x is a quantity of the kind of `unit`. It never raises."""
+    return isinstance(x, Quantity) and x.dimension == unit.dimension
+
+
 def _warm(heat, parts, temperature, debye_temperature):
-    """The temperature is at least half the Debye temperature of the compound."""
+    """The temperature is at least half the Debye temperature of the compound.
+
+    The Debye temperature is the one fitted to the heat capacity at low temperature (or to the
+    elastic constants), not the acoustic one of Slack, which is lower: for LiF it is 500 K by that
+    count and 732 K by this one, and only the second keeps LiF out of the range, where it belongs.
+    """
     return (
-        isinstance(temperature, Quantity)
-        and isinstance(debye_temperature, Quantity)
+        _is(temperature, _K)
+        and _is(debye_temperature, _K)
         and middle(temperature) > 0 * middle(temperature)
         and middle(temperature) * 2 >= middle(debye_temperature)
     )
@@ -113,34 +126,59 @@ def _warm(heat, parts, temperature, debye_temperature):
 def neumann_kopp(heat, parts, temperature, debye_temperature):
     """The heat capacity of a solid compound is the sum of the heats of its atoms (Kopp).
 
-    `parts` holds the heat of each atom, counted once per atom. Approximate: to 10%. Of the
-    cases in range here (NaCl, KCl, CaF2) the sums are 1% to 8% off, and the window was chosen
-    after seeing them. Below half the Debye temperature stiff, light atoms hold much less than
-    3R, and the sum is too high: 16% for MgO and 31% for Al2O3 at room temperature.
+    `parts` holds the heat of each atom, counted once per atom: Kopp's values or the measured
+    heats of the elements as solids. Approximate: to 10%, which is not derived: it was chosen
+    after seeing the cases. For atoms counted by Kopp's table it holds for NaCl, KCl, CaF2, NaF
+    and LiCl (0.3% to 8.3% off) but not for sulfides, which are warm and yet 23% to 25% off
+    (MoS2, FeS2), because the table counts sulfur at 26 and solid sulfur holds 22.7. With the
+    measured heats of the elements PbS is 0.2% off and MoS2 9.1%. Below half the Debye
+    temperature stiff, light atoms hold much less than 3R, and the sum is too high: 16% for MgO and
+    31% for Al2O3 at room temperature.
     """
-    if not parts:
-        raise ChemError("give the heat of each atom of the compound")
+    if not _is(heat, _J) or not middle(heat) > 0 * middle(heat):
+        raise ChemError(f"the heat of the compound must be above zero, in J/mol/K: it is {heat!r}")
+    if (
+        not isinstance(parts, list | tuple)
+        or not parts
+        or any(not _is(x, _J) or not middle(x) > 0 * middle(x) for x in parts)
+    ):
+        raise ChemError("give the heat of each atom of the compound, in J/mol/K, as a list")
     return abs(sum(parts) / heat - 1) < exact("0.1")
 
 
 # Measured at 298 K: the compound's atoms, its heat (NIST-JANAF) and, if a source was opened,
-# its Debye temperature. Debye temperatures are fits: 321 and 235 K for NaCl and KCl from Ibach
-# and Luth as listed at github.com/peeterjoot/mathematica (phy487), 510 K for CaF2 and 945 K for
-# MgO from Landolt-Boernstein as cited at photonicscalculators.com/materials/heat-capacity, and
-# 990 K for sapphire from Archer 1993, cited on that page. They only decide the range.
+# its Debye temperature. Debye temperatures are fits, and they only decide the range:
+# - NaCl 321 K, KCl 235 K, LiCl 422 K and LiF 732 K from Ibach and Luth, as listed at
+#   github.com/peeterjoot/mathematica (phy487, deybeTemperatureTable.nb);
+# - CaF2 510 K, MgO 945 K and LiF 732 K from Landolt-Boernstein and sapphire 990 K from Archer
+#   1993, as cited at photonicscalculators.com/materials/heat-capacity;
+# - NaF 491 K as listed at www.homepages.ucl.ac.uk/~ucapahh/research/crystal/naf.htm, which gives
+#   no source for it;
+# - MoS2 320 K: its page of arXiv:1509.01391 says 260-320 K was estimated from specific heat, and
+#   the top of that span is the one used, as it is the closer to the edge of the range.
+# KBr, NaBr and PbS have only Slack's acoustic Debye temperatures, 117, 150 and 115 K (Table II
+# of arXiv:1407.7789): they are below the caloric ones, but every Debye temperature of these
+# three that was found is far below 596 K, so they are in the range with either.
 _SOLIDS = {
     "NaCl": ({"Na": 1, "Cl": 1}, _heat("50.50"), quantity("321 K")),
     "KCl": ({"K": 1, "Cl": 1}, _heat("51.29"), quantity("235 K")),
     "CaF2": ({"Ca": 1, "F": 2}, _heat("68.63"), quantity("510 K")),
     "MgO": ({"Mg": 1, "O": 1}, _heat("37.01"), quantity("945 K")),
     "Al2O3": ({"Al": 2, "O": 3}, _heat("78.77"), quantity("990 K")),
-    "KBr": ({"K": 1, "Br": 1}, _heat("52.32"), None),
-    "NaF": ({"Na": 1, "F": 1}, _heat("46.85"), None),
+    "NaF": ({"Na": 1, "F": 1}, _heat("46.85"), quantity("491 K")),
+    "LiCl": ({"Li": 1, "Cl": 1}, _heat("48.03"), quantity("422 K")),
+    "LiF": ({"Li": 1, "F": 1}, _heat("41.89"), quantity("732 K")),
+    "MoS2": ({"Mo": 1, "S": 2}, _heat("63.54"), quantity("320 K")),
+    "KBr": ({"K": 1, "Br": 1}, _heat("52.32"), quantity("117 K")),
+    "NaBr": ({"Na": 1, "Br": 1}, _heat("51.42"), quantity("150 K")),
+    "PbS": ({"Pb": 1, "S": 1}, _heat("49.43"), quantity("115 K")),
+    "CsCl": ({"Cs": 1, "Cl": 1}, _heat("52.43"), None),
     "CaO": ({"Ca": 1, "O": 1}, _heat("42.09"), None),
     "CuO": ({"Cu": 1, "O": 1}, _heat("42.24"), None),
     "MgF2": ({"Mg": 1, "F": 2}, _heat("61.46"), None),
-    "PbS": ({"Pb": 1, "S": 1}, _heat("49.43"), None),
     "SiO2": ({"Si": 1, "O": 2}, _heat("44.57"), None),
+    "FeS2": ({"Fe": 1, "S": 2}, _heat("62.38"), None),
+    "Mg2Si": ({"Mg": 2, "Si": 1}, _heat("67.84"), None),
 }
 _room = quantity("298.15 K")
 
