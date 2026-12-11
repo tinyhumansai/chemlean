@@ -148,7 +148,7 @@ def hopkinson(mmf, flux, length, permeability, area, saturation):
 
 
 def _gapped(mmf, flux, iron_length, relative_permeability, gap, area):
-    """The numbers of a ring with a gap are quantities of the right units, and the iron is above one."""
+    """A ring with a gap: quantities of the right units, and the iron above one."""
     return (
         _like(mmf, "1 A")
         and _like(flux, "1 T m^2")
@@ -165,7 +165,7 @@ def _gapped(mmf, flux, iron_length, relative_permeability, gap, area):
 
 
 def _thin_gap(mmf, flux, iron_length, relative_permeability, gap, area):
-    """The gap is at most one sixteenth of the square root of the area, and the iron is above one."""
+    """The gap is at most one sixteenth of the root of the area, and the iron is above one."""
     return (
         _gapped(mmf, flux, iron_length, relative_permeability, gap, area) and 256 * gap**2 <= area
     )
@@ -185,7 +185,7 @@ def _fringed(mmf, flux, iron_length, relative_permeability, gap, area, window):
 
 @law(when=_thin_gap)
 def gapped_ring_floor(mmf, flux, iron_length, relative_permeability, gap, area):
-    """The flux through a ring of iron with a gap is not below the magnetomotive force over iron plus gap.
+    """The flux through a ring of iron with a gap is not below the mmf over iron plus gap.
 
     This is a lower bound, not an equality: fringing and leakage only add paths for flux, so the
     real flux is higher, by 13% to 23% for the ferrite pot cores in the theorem. It has no upper
@@ -197,7 +197,7 @@ def gapped_ring_floor(mmf, flux, iron_length, relative_permeability, gap, area):
 
 @law(when=_fringed)
 def gapped_ring(mmf, flux, iron_length, relative_permeability, gap, area, window):
-    """The flux through a ring of iron with a gap is the magnetomotive force over iron plus gap, fringed.
+    """The flux through a ring of iron with a gap is the mmf over iron plus fringed gap.
 
     The reluctance of the gap is divided by McLyman's factor (`fringing_factor`), the gap's area
     made larger by the flux that bulges out of it. Approximate: to 10%. The ferrite pot cores
@@ -531,7 +531,7 @@ _CORES = [
 
 @theorem
 def real_ferrite_cores_never_hold_less_flux_than_the_plain_law_and_fringing_fits_most():
-    """Pot cores P22/13/I and P18/11 with gaps of 80 to 420 um: 13% to 23% more flux than the plain law.
+    """Pot cores with gaps of 80 to 420 um: 13% to 23% more flux than the plain law.
 
     Each core set has an inductance factor A_L (henries per turn squared, which is flux per
     ampere-turn) and a total air gap on its data sheet. All ten have more flux than the plain
