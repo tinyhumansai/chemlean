@@ -199,3 +199,57 @@ def above_the_band_the_old_test_passes():
             shown = shown and show(far**2 * kept > 0, using=[near * given_band >= 0, gm * reach * (3 * far - 4 * reach) > 0])
         return shown and a_positive_factor_can_be_divided_out()
 _tick("T8")
+
+
+# The band, as plain numbers. x is 1 / R1^2 and y is 1 / R2^2, for R1 <= R2, so 0 < y <= x.
+_x, _y = unknown("x", above=0), unknown("y", above=0)
+_low, _high = unknown("c low", above=0), unknown("c high", above=0)
+_e1, _e2, _e_end = unknown("e1"), unknown("e2"), unknown("e at the end")
+
+
+@theorem
+def the_band_is_an_interval_that_shrinks():
+    with given(_y <= _x, _low <= _high):
+        nested = show(_high * _y / 2 <= _high * _x / 2, using=[_high * (_x - _y) >= 0])
+        nested = nested and show(_low * _y / 2 <= _low * _x / 2, using=[_low * (_x - _y) >= 0])
+        with given(4 * _y <= _x):
+            narrower = show(
+                (_low + _high) * _y / 2 <= (_low + _high) * _x / 8,
+                using=[(_low + _high) * (_x - 4 * _y) >= 0],
+            )
+        return nested and narrower
+_tick("T9")
+
+
+@theorem
+def a_later_test_agrees_with_an_earlier_one():
+    with given(_y <= _x):
+        with given(_e1 > _low * _x / 2, _e2 - _low * _y / 2 >= _e1 - _low * _x / 2):
+            above = show(_e2 > _low * _y / 2)
+        with given(_e1 < -_high * _x / 2, _e2 + _high * _y / 2 <= _e1 + _high * _x / 2):
+            below = show(_e2 < -_high * _y / 2)
+        with given(
+            _e2 <= _low * _y / 2,
+            _e2 >= -_high * _y / 2,
+            _e2 - _low * _y / 2 >= _e1 - _low * _x / 2,
+            _e2 + _high * _y / 2 <= _e1 + _high * _x / 2,
+        ):
+            inside = show(_e1 <= _low * _x / 2) and show(_e1 >= -_high * _x / 2)
+        return above and below and inside
+_tick("T10")
+
+
+@theorem
+def a_run_decides_every_start_but_the_borderline():
+    with given(
+        _e_end - 0 >= _e1 - _low * _x / 2,
+        _e_end <= _e1 + _high * _x / 2,
+    ):
+        with given(_e_end > (_low + _high) * _x / 2):
+            above = show(_e1 > _low * _x / 2)
+        with given(_e_end < -(_low + _high) * _x / 2):
+            below = show(_e1 < -_high * _x / 2)
+        with given(_e_end == 0):
+            middle = show(_e1 <= _low * _x / 2) and show(_e1 >= -_high * _x / 2)
+        return above and below and middle
+_tick("T11")
