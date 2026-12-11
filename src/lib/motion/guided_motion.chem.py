@@ -317,11 +317,11 @@ def it_refuses_what_it_cannot_read():
     return lengths and not d_alembert.applies((mass_,), (0 * _FORCE,), (0 * _ACC,), [], (0 * _CM,))
 
 
-_DIGITS = 200
+_DIGITS = 300
 
 
 def _in_range(first, second, time):
-    """Each mass is between 50 g and 2 kg, they differ by at least a tenth of their sum, and the fall lasts 0.2 to 0.6 s.
+    """Each mass is between 50 g and 2 kg, one is at most ten times the other, they differ by at least a tenth of their sum, and the fall lasts 0.2 to 0.5 s.
 
     A string stretches a little, and rings a little. With masses nearly alike the fall is slow, and the ringing is
     a larger share of it.
@@ -331,8 +331,9 @@ def _in_range(first, second, time):
     return (
         low <= light
         and heavy <= high
+        and heavy <= 10 * light
         and 10 * (heavy - light) >= heavy + light
-        and _S / 5 <= time <= _S * 3 / 5
+        and _S / 5 <= time <= _S / 2
     )
 
 
