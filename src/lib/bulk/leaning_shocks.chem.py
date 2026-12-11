@@ -249,22 +249,17 @@ def _try_every_lean(ratio, mach):
     return best
 
 
-def _there_is_a_shock(ratio, mach, slope):
-    """The shock leans steeper than the lines of sound, and the gas ratio is above 1."""
-    return ratio > 1 and mach > 1 and slope > 0 and _leans(mach**2, slope)
-
-
 _CASES = [
-    (air, exact(2), exact("1/2")),
+    (air, exact(2), exact("3/4")),
     (air, exact(2), exact(3)),
-    (air, exact("3/2"), exact(1)),
-    (air, exact(5), exact("4/5")),
+    (air, exact("3/2"), exact(2)),
+    (air, exact(5), exact("1/4")),
     (air, exact(5), exact(10)),
     (exact("5/3"), exact(3), exact(2)),
 ]
 
 
-@reduction(of=_follow_the_gas, when=_there_is_a_shock, tried=_CASES, within=exact("1e-9"))
+@reduction(of=_follow_the_gas, when=_steeper, tried=_CASES, within=exact("1e-9"))
 def oblique_turn(ratio, mach, slope):
     """The slope of the turn that a leaning shock gives, from the theta-beta-Mach relation.
 
