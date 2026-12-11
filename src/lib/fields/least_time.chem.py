@@ -123,3 +123,245 @@ def follow(indices, thicknesses, sine):
     else:
         raise ChemError("the ray never turns: add a last layer with an index below n * sine")
     return [*down, *(2 * x - d for d in reversed(down[:-1])), 2 * x]
+
+
+def _wave_sum(wavelength, up, down, over, first, last, step):
+    """Add one wave for each point of a flat mirror from `first` to `last`, `step` apart.
+
+    Light starts at height `up` above the mirror at 0, and goes to height `down` above it at
+    `over`. Each way is a wave exp(i k L), with k = 2 pi / wavelength and L the length of that way.
+    The sum is multiplied by the step, so that it stands for an integral. Nothing in it says which
+    way is stationary.
+    """
+    k, re, im = 2 * pi / wavelength, 0, 0
+    for i in range(round(((last - first) / step).to("1")) + 1):
+        x = first + i * step
+        phase = k * (sqrt(x**2 + up**2) + sqrt((over - x) ** 2 + down**2))
+        re, im = re + cos(phase), im + sin(phase)
+    return sqrt(re**2 + im**2) * step
+
+
+def _add_every_path(wavelength, up, down, over):
+    """Add the waves of all paths off a mirror that reaches 30 wavelengths past both ends.
+
+    There are 6 points to a wavelength, so each step of the phase is at most 2.1, below pi. The
+    mirror is flat, and the answer is how strong the sum is, as a length.
+    """
+    reach = 30 * wavelength
+    return _wave_sum(wavelength, up, down, over, -reach, over + reach, wavelength / 6)
+
+
+def _waves_are_small(wavelength, up, down, over):
+    """Light is at least 15 wavelengths from the mirror at both ends, and as far along it."""
+    return wavelength > 0 and min(up, down, over) >= 15 * wavelength
+
+
+@reduction(
+    of=_add_every_path,
+    when=_waves_are_small,
+    tried=[
+        (quantity("1 cm"), quantity("20 cm"), quantity("30 cm"), quantity("40 cm")),
+        (quantity("1 cm"), quantity("30 cm"), quantity("20 cm"), quantity("60 cm")),
+        (quantity("1 cm"), quantity("15 cm"), quantity("15 cm"), quantity("30 cm")),
+        (quantity("1 cm"), quantity("40 cm"), quantity("60 cm"), quantity("100 cm")),
+    ],
+    within=exact("0.05"),
+)
+def one_path_is_enough(wavelength, up, down, over):
+    """The sum over all paths off a mirror is that of the path whose length is stationary.
+
+    Waves near it agree in phase, and the sum is the size sqrt(wavelength / L'') (stationary
+    phase), where L'' is how fast the slope of the length changes at that path, found by the law
+    of reflection. The rest cancels, except at the ends of a mirror, which add about 4%.
+    """
+    point = over * up / (up + down)
+    first, second = sqrt(point**2 + up**2), sqrt((over - point) ** 2 + down**2)
+    return sqrt(wavelength / (up**2 / first**3 + down**2 / second**3))
+
+
+_air, _glass = exact(1), exact("5/3")  # Glass of index 5/3 is only for exact numbers.
+_flat = [lambda x: (x, quantity("0 m"))]  # A mirror along the x axis, to follow places on it.
+
+
+def _off_a_mirror(x):
+    """Light from (0, 3 m) to (8 m, 5 m) by a flat mirror that meets it at x."""
+    here = (x, quantity("0 m"))
+    return light_time([(_m * 0, 3 * _m), here, (8 * _m, 5 * _m)], [_air, _air])
+
+
+def _into_glass(n):
+    """Light from (0, 4 m) in air, through the flat top of glass of index n, to (8 m, -12 m)."""
+
+    def time(x):
+        here = (x, quantity("0 m"))
+        return light_time([(_m * 0, 4 * _m), here, (8 * _m, -12 * _m)], [_air, n])
+
+    return time
+
+
+def _from_a_focus(x, y):
+    """Light from the focus (-4 m, 0) by a point (x, y) of an ellipse, and on to (4 m, 0)."""
+    return light_time([(-4 * _m, _m * 0), (x, y), (4 * _m, _m * 0)], [_air, _air])
+
+
+_ellipse = [(3, "12/5"), (0, 3), (5, 0), (-3, "12/5"), (4, "9/5")]  # x^2 / 25 + y^2 / 9 = 1
+_big, _tiny = quantity("1 m"), quantity("1 mm")  # light is 1 mm waves in a 1 m room
+
+
+def _round_mirror(d):
+    """Light from (d, 0) off a circle of radius 1 m, back to (d, 0), by the point at angle phi."""
+
+    def time(phi):
+        return light_time(
+            [
+                (d * _m, _m * 0),
+                (_calculus.cosine(phi) * _m, _calculus.sine(phi) * _m),
+                (d * _m, _m * 0),
+            ],
+            [_air, _air],
+        )
+
+    return time
+
+
+@theorem
+def the_fastest_way_off_a_mirror_is_the_one_with_equal_angles():
+    """A search finds the point at 3 m, where both ways make 45 degrees with the mirror's normal."""
+    found, step = fastest_path(_off_a_mirror, [4 * _m], 4 * _m)
+    here = 3 * _m
+    angle = _calculus.arctangent(exact(1))
+    return (
+        abs(found[0] - here) < 2 * step
+        and _optics.reflection(angle, _calculus.arctangent(here / (3 * _m)))
+        and fermat(_tiny, _big, _off_a_mirror, [here])
+        and not fermat(_tiny, _big, _off_a_mirror, [4 * _m])
+        and kind(_off_a_mirror, here) == "least"
+    )
+
+
+@theorem
+def the_fastest_way_into_glass_is_snells_law():
+    """A search finds the point at 3 m. The sines are 3/5 and 5/13, whose ratio is 39/25."""
+    found, step = fastest_path(_into_glass(exact("39/25")), [5 * _m], 4 * _m)
+    here = 3 * _m
+    a, b = _calculus.arctangent(exact("3/4")), _calculus.arctangent(exact("5/12"))
+    return (
+        abs(found[0] - here) < 2 * step
+        and _optics.snell(_air, a, exact("39/25"), b)
+        and fermat(_tiny, _big, _into_glass(exact("39/25")), [here])
+        and not fermat(_tiny, _big, _into_glass(exact("3/2")), [here])
+        and not _optics.snell(_air, a, exact("3/2"), b)
+    )
+
+
+@theorem
+def a_search_over_a_measured_index_bends_violet_more_than_red():
+    """Search with each end of what was measured. Violet's crossing is nearer the normal, in all."""
+
+    def crossing(n):
+        return fastest_path(_into_glass(n), [5 * _m], 4 * _m)[0][0]
+
+    red = crossing(red_water.least), crossing(red_water.most)
+    yellow = crossing(yellow_water.least), crossing(yellow_water.most)
+    violet = crossing(violet_water.least), crossing(violet_water.most)
+    return (
+        violet[1] < yellow[0]
+        and yellow[1] < red[0]
+        and abs(red[0] - 3 * _m) < abs(red[0] - violet[1])
+    )
+
+
+@theorem
+def an_ellipse_mirror_gives_every_path_the_same_time():
+    """From one focus to the other, each point of the mirror gives 10 m of path. A flat one does not."""
+    ellipse = [_from_a_focus(exact(x) * _m, exact(y) * _m) for x, y in _ellipse]
+    flat = [_from_a_focus(exact(x) * _m, 3 * _m) for x in (0, 2, 4)]
+    return (
+        equal_times(_tiny, _big, ellipse)
+        and agrees(ellipse[0] * _c, 10 * _m)
+        and not equal_times(_tiny, _big, flat)
+    )
+
+
+@theorem
+def a_rounder_mirror_has_a_path_that_is_the_longest_not_the_shortest():
+    """In a ring mirror of 1 m, light from a point 1/2 m off centre has two ways straight back.
+
+    The near wall is 1 m away and a least, the far wall 3 m and a greatest, and both are
+    stationary. A way at a right angle to them is neither.
+    """
+    time, half = _round_mirror(exact("1/2")), pi / 2
+    return (
+        fermat(_tiny, _big, time, [exact(0)])
+        and fermat(_tiny, _big, time, [pi])
+        and not fermat(_tiny, _big, time, [half])
+        and kind(time, exact(0)) == "least"
+        and kind(time, pi) == "greatest"
+        and agrees(time(exact(0)) * _c, 1 * _m)
+        and agrees(time(pi) * _c, 3 * _m)
+    )
+
+
+@theorem
+def a_lens_gives_every_ray_the_same_time_to_its_focus():
+    """Parallel light meets glass of index 5/3 at a surface whose edge is an ellipse of 3/5.
+
+    Light reaches the focus F at 3 m by every ray, counted from a wavefront 10 m before the glass.
+    A flat surface at 3 m does not.
+    """
+    focus, wave = (_m * 0, _m * 0), -10 * _m
+
+    def by(px, py):
+        point = (exact(px) * _m, exact(py) * _m)
+        return (
+            light_time([(wave, point[1]), point, focus], [_air, _glass]) * 0
+            + ((point[0] - wave) + _glass * light_time([point, focus], [_air]) * _c) / _c
+        )
+
+    lens = [
+        by(x, y)
+        for x, y in (("-3", 0), (0, "6/5"), ("-9/4", "6/5"), ("-9/8", "3/2"), ("3/8", "9/10"))
+    ]
+    flat = [by(-3, y) for y in (0, 1, 2)]
+    return equal_times(_tiny, _big, lens) and not equal_times(_tiny, _big, flat)
+
+
+@theorem
+def a_mirage_ray_followed_layer_by_layer_is_found_by_the_search():
+    """Air at 3 heights is warmer and fainter below. Light at 0.4 degrees turns back at 0.5 m.
+
+    The layers are assumed, with indices 1.000293, 1.000270, and 1.000250. This is not a
+    measurement. The ray is followed with Snell's law, layer by layer. A search for the fastest
+    path with 3 free points and the ends alone ends where the ray does.
+    """
+    n = [exact("1.000293"), exact("1.000270"), exact("1.000250")]
+    sine = exact("1.000262") / n[0]
+    xs = follow(n, [_m, _m / 2, _m], sine)
+    heights = [_m, _m / 2, _m, 2 * _m]  # The top is 2 m, and each boundary after it lower.
+    xs = [x * _m for x in xs]
+    stops = lambda places: [
+        (_m * 0, 2 * _m),
+        *zip(places, heights[:3], strict=True),
+        (xs[-1], 2 * _m),
+    ]
+    time = lambda *places: light_time(stops(places), [n[0], n[1], n[1], n[0]])
+    start = [exact(k) * xs[-1] / 5 for k in (1, 2, 3)]
+    found, step = fastest_path(time, start, xs[-1] / 8)
+    return (
+        len(xs) == 4
+        and fermat(_tiny, _m, time, xs[:3])
+        and not fermat(_tiny, _m, time, start)
+        and all(abs(f - x) < exact("0.01") * _m for f, x in zip(found, xs, strict=False))
+        and 400 * _m < xs[-1] < 600 * _m
+    )
+
+
+@theorem
+def a_ray_that_cannot_turn_or_enter_is_refused():
+    n = [exact("1.000293"), exact("1.000270"), exact("1.000250")]
+    steep = exact("1.000240") / n[0]
+    try:
+        follow(n, [_m, _m / 2, _m], steep)
+    except ChemError:
+        return not fermat.applies(_big, _tiny, _off_a_mirror, [_big])
+    return False
