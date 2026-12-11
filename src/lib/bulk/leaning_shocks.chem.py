@@ -439,3 +439,103 @@ def von_neumann_slope(ratio, mach):
     if not stem(top * exact("0.999999")):
         raise ChemError(f"at Mach {mach} no shock both reflects regularly and can form a Mach stem")
     return _bisect(stem, low, top * exact("0.999999"), 24)
+
+
+# What is known, and where it comes from.
+
+
+def _refused(function, *arguments):
+    """The message of the error that a call raises, or an empty text if it raises none."""
+    try:
+        function(*arguments)
+    except ChemError as problem:
+        return str(problem)
+    return ""
+
+
+def _near(value, printed, half_unit):
+    """The value is within half a unit of the last digit of the number that a table printed."""
+    return abs(value - exact(printed)) <= exact(half_unit)
+
+
+def _angle(degrees):
+    """An angle given in degrees, as a plain number of radians."""
+    return degrees * pi / 180
+
+
+def _slope_between(slope, low, high):
+    """The slope is that of an angle from `low` to `high` degrees."""
+    return _slope_of(exact(low)) < slope < _slope_of(exact(high))
+
+
+_BEN_DOR_ANGLES = _BEN_DOR + ", page 351 (Fig. 3 and text)"
+_GAP = _BEN_DOR + ", page 351: the experiment of Chpoun et al. at Mach 4.96"
+
+
+@theorem
+def a_normal_shock_matches_the_table_of_ames():
+    """At Mach 2.2, 2.5, and 3, to the digits that the table prints.
+
+    The table was worked out from these same equations, so it shows that they are written down
+    correctly, and not that gas obeys them. Printed in `_NACA`: Mach 3 gives M2 = .4752,
+    p2/p1 = 10.33, density 3.857, temperature 2.679.
+    """
+    rows = [
+        ("2.2", ".5471", "5.480", "2.951", "1.857", "0.0005"),
+        ("2.5", ".5130", "7.125", "3.333", "2.138", "0.0005"),
+        ("3", ".4752", "10.33", "3.857", "2.679", "0.005"),
+    ]
+    for mach, behind, pressure, density, heat, half in rows:
+        m = exact(mach)
+        p, d = pressure_jump(air, m), density_jump(air, m)
+        ok = (
+            _near(p, pressure, half)
+            and _near(d, density, "0.0005")
+            and _near(p / d, heat, "0.0005")
+            and abs(mach_behind(air, m) - exact(behind)) < exact("0.00005")
+        )
+        if not ok:
+            return False
+    return True
+
+
+_STATE = quantity("7 kg m^-3"), quantity("2 m/s"), quantity("5 Pa")  # Sound goes at 1 m/s.
+
+
+@theorem
+def gas_through_a_shock_keeps_mass_momentum_and_energy():
+    """Mach 2 gas through a shock does. The wrong jumps do not, and a pulling-apart shock is refused."""
+    after = state_behind(air, *_STATE)
+    density, speed, pressure = _STATE
+    isothermal = (density * 3, speed / 3, pressure * 3)
+    not_enough = (density * 2, speed / 2, pressure * 2)
+    return (
+        rankine_hugoniot(air, _STATE, after)
+        and not rankine_hugoniot(air, _STATE, isothermal)
+        and not rankine_hugoniot(air, _STATE, not_enough)
+        and "faster than its own sound" in _refused(state_behind, air, density, speed / 4, pressure)
+        and after[0] == density * density_jump(air, exact(2))
+    )
+
+
+@theorem
+def the_jumps_hold_for_every_strength_and_gas():
+    """For every Mach number above 1 and every ratio above 1, the gas is squeezed, but not past a limit.
+
+    The pressure rises, the density rises by less than (g + 1) / (g - 1), and the gas leaves
+    slower than sound. This is a proof and not a test of some cases. Below Mach 1 the density
+    would fall, which is why no shock forms there.
+    """
+    g, m = unknown("g", "", above=1), unknown("M2", "", above=1)
+    jump, push = (g + 1) * m / ((g - 1) * m + 2), 1 + 2 * g / (g + 1) * (m - 1)
+    after = ((g - 1) * m + 2) / (2 * g * m - (g - 1))
+    slower = unknown("S", "", above=0)
+    with given(slower < 1, slower > 0):
+        pulled_apart = show((g + 1) * slower / ((g - 1) * slower + 2) < 1)
+    return (
+        show(jump > 1)
+        and show(jump < (g + 1) / (g - 1))
+        and show(push > 1)
+        and show(after < 1)
+        and pulled_apart
+    )
