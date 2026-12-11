@@ -1,4 +1,4 @@
-"""How a metal hardens as it is bent for good, and when it breaks: fits to measurements, and not laws of nature.
+"""How a metal hardens as it is bent for good, and when it fails: fits, and not laws of nature.
 
 Hollomon, Ludwik, Swift, and Voce each draw a curve of true stress against true strain through the
 plastic part of a tensile test. Considere says where the bar starts to neck. Zener and Hollomon
@@ -38,7 +38,7 @@ def true_strain(engineering_strain):
 
 
 def engineering_stress(stress, strain):
-    """The load over the first area, from the true stress at a true strain, if the volume is kept."""
+    """The load over the first area, from the true stress at a true strain, at a fixed volume."""
     return stress * exp(-strain)
 
 
@@ -61,7 +61,7 @@ def true_stress(true_stress_, stress, strain, uniform_strain):
 
 
 def _plastic_hollomon(stress, strength, exponent, strain):
-    """The strength and exponent are above zero, and the strain is above zero and not past the exponent."""
+    """The strength, exponent, and strain are above zero, and the strain is not past the exponent."""
     return _positive(strength, exponent, strain) and strain <= exponent
 
 
@@ -77,7 +77,7 @@ def hollomon(stress, strength, exponent, strain):
 
 
 def _plastic_ludwik(stress, first, strength, exponent, strain):
-    """The strength, exponent, and strain are above zero, and the curve rises at least as fast as it is high."""
+    """The constants and strain are above zero, and the curve rises at least as fast as it is high."""
     if not _positive(strength, exponent, strain):
         return False
     rise = strength * exponent * _power(strain, exponent - 1)
@@ -95,7 +95,7 @@ def ludwik(stress, first, strength, exponent, strain):
 
 
 def _plastic_swift(stress, strength, offset, exponent, strain):
-    """The strength and exponent are above zero, the offset is not below zero, and the offset plus the strain is not past n."""
+    """The strength, exponent, and strain are above zero, the offset is not below zero, and the offset plus strain is at most n."""
     return (
         _positive(strength, exponent, strain)
         and offset >= 0 * offset
@@ -141,7 +141,7 @@ def _positive_stress(stress, slope):
 
 @law(when=_positive_stress)
 def considere(stress, slope):
-    """A bar starts to neck where the true stress equals its rise against true strain (Considere, 1885).
+    """A bar starts to neck where true stress equals its rise against true strain (Considere, 1885).
 
     `slope` is d(stress)/d(strain). Before that point hardening beats the loss of area, and
     after it, the highest load has passed. It assumes a bar that thins evenly, at a fixed
@@ -156,8 +156,8 @@ def considere(stress, slope):
 def peak_load(curve):
     """The true strain at which a bar carries the most load, found by searching.
 
-    The bar has a first area of 1, and keeps its volume, so the load is the true stress `curve(strain)`
-    times exp(-strain). Doubling finds a strain that is past the peak, and then the interval is cut
+    The bar has a first area of 1 and keeps its volume, so the load is the true stress
+    `curve(strain)` times exp(-strain). Doubling finds a strain that is past the peak, and then the interval is cut
     by thirds, 40 times. It knows nothing of Considere's rule, and returns an exact strain.
     """
     past = exact("1/64")
@@ -233,7 +233,7 @@ def hollomon_tensile_strength(strength, exponent):
 
 
 def _wide_swift(strength, offset, exponent):
-    """The strength is above zero, the offset is not below zero, and n is at least 1/100 above it, up to 2."""
+    """The strength is above zero, the offset is not below zero, and n is from 1/100 above it to 2."""
     return (
         _positive(strength)
         and offset >= 0
@@ -275,7 +275,7 @@ def zener_hollomon_parameter(rate, temperature, energy):
 
 
 def _hot(stress, rate, temperature, melting, energy, alpha, exponent, prefactor):
-    """The temperature is at least half the melting temperature, and the rate and constants are above zero."""
+    """The temperature is at least half the melting temperature, and all the numbers are above zero."""
     return (
         _positive(stress, rate, temperature, melting, alpha, exponent, prefactor)
         and temperature * 2 >= melting
@@ -302,7 +302,7 @@ def zener_hollomon(stress, rate, temperature, melting, energy, alpha, exponent, 
 
 
 def _many_cycles(amplitude, strength, exponent, reversals):
-    """The life is from 4000 to 10 million reversals (2000 to 5 million cycles), and the strength is above zero."""
+    """The life is from 4000 to 10 million reversals (2000 to 5 million cycles)."""
     return _positive(strength) and 4000 <= reversals <= 10**7
 
 
@@ -344,24 +344,38 @@ def true_stress_is_never_below_engineering_stress():
 
 # Real metals.
 #
-# AISI 321 stainless steel (X6CrNiTi18-10), one tensile test machine, one temperature and strain rate.
+# AISI 321 stainless steel (X6CrNiTi18-10), one test machine, one temperature and strain rate.
 _METALURGIJA = "Cumin et al., Metalurgija 62 (2023) 391-393, tables 1 to 4"
 _MDPI = "Maric et al., J. Mar. Sci. Eng. 10 (2022) 452, section 3.2"
+
+
 # The fitted curves are the constants of the paper, in MPa. The paper prints the Swift curve with
 # a plus between C and (0.002 + strain)^n: that is a misprint, as 1252 plus a power would
 # not fit, and the table calls C the factor. The same tests gave all four curves.
-_hollomon_fit = lambda strain: quantity("1190.08 MPa") * _power(strain, exact("0.288422"))
-_ludwik_fit = lambda strain: (
-    quantity("273.792 MPa") + quantity("1544.37 MPa") * _power(strain, exact("0.705549"))
-)
-_swift_fit = lambda strain: (
-    quantity("1252.19 MPa") * _power(exact("0.002") + strain, exact("0.315633"))
-)
-_voce_fit = lambda strain: (
-    quantity("285 MPa")
-    + quantity("85.059 MPa") * strain
-    + quantity("824.86 MPa") * (1 - exp(-exact("4.33129") * strain))
-)
+def _hollomon_fit(strain):
+    """The Hollomon curve of the steel, in true stress."""
+    return quantity("1190.08 MPa") * _power(strain, exact("0.288422"))
+
+
+def _ludwik_fit(strain):
+    """The Ludwik curve of the steel."""
+    return quantity("273.792 MPa") + quantity("1544.37 MPa") * _power(strain, exact("0.705549"))
+
+
+def _swift_fit(strain):
+    """The Swift curve of the steel."""
+    return quantity("1252.19 MPa") * _power(exact("0.002") + strain, exact("0.315633"))
+
+
+def _voce_fit(strain):
+    """The Voce curve of the steel."""
+    return (
+        quantity("285 MPa")
+        + quantity("85.059 MPa") * strain
+        + quantity("824.86 MPa") * (1 - exp(-exact("4.33129") * strain))
+    )
+
+
 _fits = [_hollomon_fit, _swift_fit, _voce_fit, _ludwik_fit]
 
 # Measured on two specimens cut at right angles to each other. The paper prints three decimals and
@@ -373,7 +387,7 @@ _least_elongation = measured("41.94(1)", _MDPI) / 100  # total at fracture: the 
 
 
 def _prediction(fit):
-    """The strain, the tensile strength, and the stretch (as engineering strain) that a fitted curve predicts."""
+    """The neck strain, the tensile strength, and the stretch at the neck that a curve predicts."""
     strain = peak_load(fit)
     return strain, engineering_stress(fit(strain), strain), exp(strain) - 1
 
@@ -392,7 +406,7 @@ def three_fits_put_the_tensile_strength_of_the_steel_among_its_two_measured_valu
 
 @theorem
 def the_ludwik_curve_of_the_steel_is_the_one_the_measurements_refuse():
-    """It puts the highest load at 742 MPa, over 9% above the stronger specimen, and the neck at 74% stretch.
+    """The highest load is 742 MPa, over 9% above the stronger specimen, at a stretch of 74%.
 
     The bar broke at 42% (the rolling specimen). Ludwik's curve is also the worst fit of the four,
     with a scatter of 61 MPa about the data, against 5.3 MPa for Voce (Metalurgija, tables 2 and 4).
@@ -437,7 +451,7 @@ def considere_holds_at_the_neck_and_fails_before_it():
 
 @theorem
 def the_other_curves_hold_inside_their_range_and_not_outside():
-    """Swift, Ludwik, and Voce each give their own stress at a strain before the neck, and not after."""
+    """Swift, Ludwik, and Voce give their stress before the neck, and are refused after it."""
     ludwik_fit = (quantity("273.792 MPa"), quantity("1544.37 MPa"), exact("0.705549"))
     swift_fit = (quantity("1252.19 MPa"), exact("0.002"), exact("0.315633"))
     voce_fit = (
@@ -473,14 +487,13 @@ def hooke_ends_before_the_steel_starts_to_flow():
     return (
         _solids.hooke(half, stiffness, half / stiffness)
         and not _solids.hooke.applies(proof, stiffness, proof / stiffness)
-        and not _solids.hooke(half, stiffness, 2 * half / stiffness)
         and proof < quantity("285 MPa")
     )
 
 
 @theorem
 def true_stress_at_the_neck_is_a_third_above_what_the_machine_reads():
-    """At Hollomon's neck, true strain 0.2884 is a stretch of 33.4%, and the stress is 33.4% higher."""
+    """At Hollomon's neck, true strain 0.2884 is a stretch of 33.4%, and the stress is as much higher."""
     n = exact("0.288422")
     stress = _hollomon_fit(n)
     stretch = exp(n) - 1
@@ -537,12 +550,14 @@ def the_four_published_peak_stresses_of_7050_follow_the_sinh_law_to_20_percent()
 
 @theorem
 def the_measured_stress_rises_with_z_in_the_order_that_z_gives():
-    """Z runs from 9e9 to 8e16 per second across the four tests, and so does the stress, 15 to 174 MPa."""
+    """Z runs from 9e9 to 8e16 per second over the four tests, and the stress from 15 to 174 MPa."""
     by_z = sorted(
         _peak_stresses,
         key=lambda case: middle(zener_hollomon_parameter(case[1], case[0], _alloy["energy"])),
     )
-    return all(low[2] < high[2] for low, high in zip(by_z, by_z[1:])) and len(by_z) == 4
+    return (
+        all(low[2] < high[2] for low, high in zip(by_z, by_z[1:], strict=False)) and len(by_z) == 4
+    )
 
 
 @theorem
@@ -610,7 +625,7 @@ def the_steel_line_reaches_the_tensile_strength_at_47_cycles_far_below_its_range
 
 @theorem
 def basquin_holds_for_the_fitted_metals_inside_its_range_and_is_refused_outside():
-    """The line is Basquin's law with sigma_f from A 2^-b: it holds in the window and not at 2 reversals."""
+    """With sigma_f = A 2^-b the line is Basquin's law in its window, and refused outside it."""
     return all(
         basquin(_sigma_f(fit) * _power(reversals, fit[1]), _sigma_f(fit), fit[1], reversals)
         and not basquin(

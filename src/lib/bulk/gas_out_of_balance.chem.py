@@ -186,7 +186,7 @@ def _early_enough(rate, time):
     within=exact("1/25"),
 )
 def lopsidedness_in_time(rate, time):
-    """A gas of four velocities loses its lopsidedness as exp(-2 rate time), which solves Boltzmann's equation.
+    """A gas of four velocities loses its lopsidedness as exp(-2 rate time): Boltzmann's equation solved.
 
     Approximate: the dice of 20000 molecules differ from it by up to 3 in 100. Later than the range,
     what is left is smaller than the dice's noise.
@@ -232,12 +232,11 @@ def effective_diameter(fluid):
 
 
 def one_atom_and_thin(fluid):
-    """The gas has n d^3 under 1/100 (d from viscosity) and a heat capacity of 5/2 k, within 1/50."""
+    """n d^3 is under 1/100 (d from viscosity), and heat capacity per molecule is 5/2 k within 1/50."""
     n = fluid.density / fluid.molecule_mass
     heat = fluid.heat_capacity * fluid.molecule_mass / _constants.boltzmann
-    return n * effective_diameter(fluid) ** 3 < exact("1/100") and abs(heat - exact("5/2")) < exact(
-        "1/50"
-    )
+    thin = n * effective_diameter(fluid) ** 3 < exact("1/100")
+    return thin and abs(heat - exact("5/2")) < exact("1/50")
 
 
 @law(when=one_atom_and_thin)
@@ -255,7 +254,7 @@ _AR, _N2 = mass(Ar) * quantity("1 g/mol"), 2 * mass(N) * quantity("1 g/mol")
 
 
 def _gas(molar, kelvin, table, source, spread):
-    """Measured numbers from a table row. `spread` says how the bounds of the last two are stated."""
+    """Measured numbers from a table row. `spread` says what the last two bounds are."""
     rho, cp, mu, kappa = table
     return Fluid(
         molar,
