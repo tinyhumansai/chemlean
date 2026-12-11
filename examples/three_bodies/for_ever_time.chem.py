@@ -200,7 +200,7 @@ def energy_bounds_the_speeds():
     """While all distances are at least d, the energy of motion T is at most E + (sum of k) / d.
 
     Here k is G m_i m_j for each pair, and E = T - (sum of k / r) is the energy without the motion
-    of the centre. `their_own_energy_never_changes` in `proof_of_the_facts` shows that E stays. T is
+    of the centre. `for_ever_after` shows that E stays. T is
     the sum of m_i m_j |v_ij|^2 / (2 M). So |v12|^2 <= 2 (m1 + m2) T / (m1 m2), and the same for
     each pair. This is for one direction, and the squares of all directions add up.
     """

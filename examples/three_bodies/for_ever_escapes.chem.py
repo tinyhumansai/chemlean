@@ -13,7 +13,7 @@ and any e above 0, there is a time T from which on R >= far and v - e <= R' <= v
 energy is at most 0, it says "thrown out". If the energy is above 0, it can say "flies apart", which
 is true as well: it looks at the energy before each run. There is one exception. `fate` works out
 the energy and its test with at most 3000 digits, and there are escapes that need more
-(`three_thousand_digits_can_be_too_few` in `proof_stopping`). So the claim is for starts for which
+(`three_thousand_digits_can_be_too_few` in `rare_starts`). So the claim is for starts for which
 3000 digits are enough, and `the_test_passes_on_tight_bounds` says what is enough.
 
 **The signs.** All but the first part is about plain numbers, in any fixed units.
@@ -63,7 +63,7 @@ def _from(start, times, arrow):
 
 
 # The way from the centre of the pair to the leaver, and that within the pair over m1 + m2, as in
-# `proof_of_the_facts`. The centre itself stays at 0 here, as the laws are the same wherever it is.
+# `for_ever_after`. The centre itself stays at 0 here, as the laws are the same wherever it is.
 _d, _s = _arrow("D", "m"), _arrow("s", "m/kg")
 _dv, _sv = _arrow("D'", "m/s"), _arrow("s'", "m/kg/s")
 _zero, _still = [quantity("0 m")] * 3, [quantity("0 m/s")] * 3
