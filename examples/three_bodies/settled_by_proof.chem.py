@@ -123,17 +123,17 @@ _SLACK = exact("1/400")  # An error, and the most that a step may move a distanc
 
 # --- What the parts speak of. Every unknown has its unit, so a join that mixes them is refused. ---
 
-_G = unknown("G", "m^3 kg^-1 s^-2", above=0)
+_grav = unknown("G", "m^3 kg^-1 s^-2", above=0)
 _m1, _m2, _m3 = (unknown(f"m{i}", "kg", above=0) for i in (1, 2, 3))
-_M = _m1 + _m2 + _m3
-_E = unknown("E", "kg m^2 s^-2")  # The energy without that of the centre. It never changes.
+_total = _m1 + _m2 + _m3
+_energy = unknown("E", "kg m^2 s^-2")  # The energy without that of the centre. It never changes.
 _kin = unknown("T", "kg m^2 s^-2")  # The energy of motion about the centre.
-_S = [unknown(f"|v{i}|^2", "m^2 s^-2") for i in ("12", "13", "23")]  # Squares of relative speeds.
+_sq = [unknown(f"|v{i}|^2", "m^2 s^-2") for i in ("12", "13", "23")]  # Squares of relative speeds.
 _p = [unknown(f"r{i}'", "m/s") for i in ("12", "13", "23")]  # How fast each distance changes.
 _q = [unknown(f"1/r{i}", "m^-1") for i in ("12", "13", "23")]
 _r = [unknown(f"r{i}", "m") for i in ("12", "13", "23")]
-_k = [_G * _m1 * _m2, _G * _m1 * _m3, _G * _m2 * _m3]  # What G m_i m_j is for each pair.
-_d, _V, _h = unknown("d", "m", above=0), unknown("V", "m/s", above=0), unknown("h", "s", above=0)
+_k = [_grav * _m1 * _m2, _grav * _m1 * _m3, _grav * _m2 * _m3]  # What G m_i m_j is for each pair.
+_d, _vmax, _h = unknown("d", "m", above=0), unknown("V", "m/s", above=0), unknown("h", "s", above=0)
 _t = unknown("t", "s")
 _r0 = [unknown(f"r{i} at the sample", "m", above=0) for i in ("12", "13", "23")]
 
@@ -247,42 +247,42 @@ def the_pair_12_cannot_part_faster_than_this():
     """
     pair = _m1 + _m2
     with given(
-        _kin == _E + _pull(_q),
-        2 * _M * _kin == _m1 * _m2 * _S[0] + _m1 * _m3 * _S[1] + _m2 * _m3 * _S[2],
-        _gram(_m1, _m2, _m3, _S[0], _S[1], _S[2]) >= 0,
-        _p[0] ** 2 <= _S[0],
+        _kin == _energy + _pull(_q),
+        2 * _total * _kin == _m1 * _m2 * _sq[0] + _m1 * _m3 * _sq[1] + _m2 * _m3 * _sq[2],
+        _gram(_m1, _m2, _m3, _sq[0], _sq[1], _sq[2]) >= 0,
+        _p[0] ** 2 <= _sq[0],
     ):
         return show(
-            _p[0] ** 2 <= 2 * pair / (_m1 * _m2) * (_E + _pull(_q)),
+            _p[0] ** 2 <= 2 * pair / (_m1 * _m2) * (_energy + _pull(_q)),
             using=[
-                _m1 * _m2 * _S[0] <= 2 * pair * _kin,
-                _m1 * _m2 * _p[0] ** 2 <= _m1 * _m2 * _S[0],
+                _m1 * _m2 * _sq[0] <= 2 * pair * _kin,
+                _m1 * _m2 * _p[0] ** 2 <= _m1 * _m2 * _sq[0],
             ],
         )
 
 
 # The same theorem for the pairs 1, 3 and 2, 3: the bodies are renamed, and nothing else.
 _AS_13 = [
-    (_m2, _m3), (_m3, _m2), (_S[0], _S[1]), (_S[1], _S[0]),
+    (_m2, _m3), (_m3, _m2), (_sq[0], _sq[1]), (_sq[1], _sq[0]),
     (_p[0], _p[1]), (_q[0], _q[1]), (_q[1], _q[0]),
 ]  # fmt: skip
 _AS_23 = [
-    (_m1, _m2), (_m2, _m3), (_m3, _m1), (_S[0], _S[2]), (_S[1], _S[0]), (_S[2], _S[1]),
+    (_m1, _m2), (_m2, _m3), (_m3, _m1), (_sq[0], _sq[2]), (_sq[1], _sq[0]), (_sq[2], _sq[1]),
     (_p[0], _p[2]), (_q[0], _q[2]), (_q[1], _q[0]), (_q[2], _q[1]),
 ]  # fmt: skip
 
 
 _SPEEDS_EXAMPLE = [
-    _G == quantity("1 m^3 kg^-1 s^-2"),
+    _grav == quantity("1 m^3 kg^-1 s^-2"),
     *(m == quantity("1 kg") for m in (_m1, _m2, _m3)),
-    _E == quantity("0 kg m^2 s^-2"),
+    _energy == quantity("0 kg m^2 s^-2"),
     _kin == exact("3/2") * quantity("1 kg m^2 s^-2"),
-    *(x == quantity("3 m^2 s^-2") for x in _S),
+    *(x == quantity("3 m^2 s^-2") for x in _sq),
     *(x == quantity("0 m/s") for x in _p),
     *(x == exact("1/2") * quantity("1 m^-1") for x in _q),
     *(x == quantity("2 m") for x in _r),
     _d == quantity("1 m"),
-    _V == quantity("10 m/s"),
+    _vmax == quantity("10 m/s"),
 ]
 
 
@@ -302,15 +302,15 @@ def speeds_are_bounded_while_the_bodies_are_apart():
         *(x >= _d / 2 for x in _r),
         *(x > 0 for x in _q),
         *(qi * ri == 1 for qi, ri in zip(_q, _r, strict=True)),
-        _kin == _E + _pull(_q),
-        2 * _M * _kin == _m1 * _m2 * _S[0] + _m1 * _m3 * _S[1] + _m2 * _m3 * _S[2],
-        _gram(_m1, _m2, _m3, _S[0], _S[1], _S[2]) >= 0,
-        _p[0] ** 2 <= _S[0],
-        _V**2 >= 2 * pair / (_m1 * _m2) * (_E + 2 * sum(_k) / _d),
+        _kin == _energy + _pull(_q),
+        2 * _total * _kin == _m1 * _m2 * _sq[0] + _m1 * _m3 * _sq[1] + _m2 * _m3 * _sq[2],
+        _gram(_m1, _m2, _m3, _sq[0], _sq[1], _sq[2]) >= 0,
+        _p[0] ** 2 <= _sq[0],
+        _vmax**2 >= 2 * pair / (_m1 * _m2) * (_energy + 2 * sum(_k) / _d),
         example=_SPEEDS_EXAMPLE,
     ):
         return show(
-            _p[0] ** 2 <= _V**2,
+            _p[0] ** 2 <= _vmax**2,
             using=[
                 the_pair_12_cannot_part_faster_than_this,
                 *(k * qi <= 2 * k / _d for k, qi in zip(_k, _q, strict=True)),
@@ -404,9 +404,9 @@ _xs = [unknown(f"x{i}", "m") for i in ("12", "13", "23")]
 _es = [unknown(f"e{i}", "m", above=0) for i in ("12", "13", "23")]
 _start = [
     _d == quantity("1 m"),
-    _V == quantity("10 m/s"),
+    _vmax == quantity("10 m/s"),
     _h == exact("1/4000") * quantity("1 s"),
-    _E == quantity("0 kg m^2 s^-2"),
+    _energy == quantity("0 kg m^2 s^-2"),
     _t == quantity("0 s"),
     *(x == quantity("1 kg m^3 s^-2") for x in _aa),
     *(x == quantity("1 kg^-1") for x in _cc),
@@ -440,8 +440,8 @@ def no_distance_reaches_d_in_a_short_step():
     """
     with given(
         *(x > _FAR * _d for x in _r0),
-        _h * _V <= _SLACK * _d,
-        *(_V**2 >= cc * (_E + 2 * sum(_aa) / _d) for cc in _cc),
+        _h * _vmax <= _SLACK * _d,
+        *(_vmax**2 >= cc * (_energy + 2 * sum(_aa) / _d) for cc in _cc),
         example=_start,
     ):
         return lasts(
@@ -449,7 +449,7 @@ def no_distance_reaches_d_in_a_short_step():
             always=[*(x > _d for x in _r)],
             never_falls=[
                 _t >= 0,
-                *(ri - r0 + _V * _t >= 0 for ri, r0 in zip(_r, _r0, strict=True)),
+                *(ri - r0 + _vmax * _t >= 0 for ri, r0 in zip(_r, _r0, strict=True)),
             ],
             throughout=[
                 _t <= _h,
@@ -457,14 +457,14 @@ def no_distance_reaches_d_in_a_short_step():
                 *(x > 0 for x in _q),
                 *(qi * ri == 1 for qi, ri in zip(_q, _r, strict=True)),
                 *(
-                    pi**2 <= cc * (_E + sum(a * x for a, x in zip(_aa, _q, strict=True)))
+                    pi**2 <= cc * (_energy + sum(a * x for a, x in zip(_aa, _q, strict=True)))
                     for cc, pi in zip(_cc, _p, strict=True)
                 ),
             ],
             using=[
-                _V * _t <= _V * _h,
-                *(_V**2 >= pi**2 for pi in _p),
-                *(pi + _V >= 0 for pi in _p),
+                _vmax * _t <= _vmax * _h,
+                *(_vmax**2 >= pi**2 for pi in _p),
+                *(pi + _vmax >= 0 for pi in _p),
                 *(qi * _d <= 1 for qi in _q),
             ],
             example=_start,
@@ -476,18 +476,18 @@ _BOTH = [
 ]
 _BOTH += [(_aa[i], _k[i]) for i in range(3)]
 _EXAMPLE = [
-    _G == quantity("1 m^3 kg^-1 s^-2"),
+    _grav == quantity("1 m^3 kg^-1 s^-2"),
     *(m == quantity("1 kg") for m in (_m1, _m2, _m3)),
-    _E == quantity("0 kg m^2 s^-2"),
+    _energy == quantity("0 kg m^2 s^-2"),
     _kin == exact("3/2") * quantity("1 kg m^2 s^-2"),
-    *(x == quantity("3 m^2 s^-2") for x in _S),
+    *(x == quantity("3 m^2 s^-2") for x in _sq),
     *(x == quantity("0 m/s") for x in _p),
     *(x == exact("1/2") * quantity("1 m^-1") for x in _q),
     *(x == quantity("2 m") for x in _r),
     *(x == quantity("0 m^-1 s^-1") for x in _u),
     _t == quantity("0 s"),
     _d == quantity("1 m"),
-    _V == quantity("10 m/s"),
+    _vmax == quantity("10 m/s"),
     _h == exact("1/4000") * quantity("1 s"),
     *(x == quantity("2 m") for x in _r0),
     *(x == quantity("2 m") for x in _xs),
@@ -538,30 +538,30 @@ def a_short_step_cannot_reach_a_near_distance():
             *zip(_q, _u, strict=True),
             (_t, exact(1)),
             (_kin, _kd),
-            *zip(_S, _sd, strict=True),
+            *zip(_sq, _sd, strict=True),
         ],
         always=[x > _d for x in _r],
         start=[
             *(x > _d for x in _r),
             _t >= 0,
-            *(ri - r0 + _V * _t >= 0 for ri, r0 in zip(_r, _r0, strict=True)),
+            *(ri - r0 + _vmax * _t >= 0 for ri, r0 in zip(_r, _r0, strict=True)),
         ],
         throughout=[
             _t <= _h,
             *(x > 0 for x in _r),
             *(x > 0 for x in _q),
             *(qi * ri == 1 for qi, ri in zip(_q, _r, strict=True)),
-            _kin == _E + _pull(_q),
-            2 * _M * _kin == _m1 * _m2 * _S[0] + _m1 * _m3 * _S[1] + _m2 * _m3 * _S[2],
-            _gram(_m1, _m2, _m3, _S[0], _S[1], _S[2]) >= 0,
-            _gram(_m1, _m3, _m2, _S[1], _S[0], _S[2]) >= 0,
-            _gram(_m2, _m3, _m1, _S[2], _S[0], _S[1]) >= 0,
-            *(pi**2 <= si for pi, si in zip(_p, _S, strict=True)),
+            _kin == _energy + _pull(_q),
+            2 * _total * _kin == _m1 * _m2 * _sq[0] + _m1 * _m3 * _sq[1] + _m2 * _m3 * _sq[2],
+            _gram(_m1, _m2, _m3, _sq[0], _sq[1], _sq[2]) >= 0,
+            _gram(_m1, _m3, _m2, _sq[1], _sq[0], _sq[2]) >= 0,
+            _gram(_m2, _m3, _m1, _sq[2], _sq[0], _sq[1]) >= 0,
+            *(pi**2 <= si for pi, si in zip(_p, _sq, strict=True)),
             *(e <= _SLACK * _d for e in _es),
             *(x + e > _NEAR * _d for x, e in zip(_xs, _es, strict=True)),
             *(r0 >= x - e for r0, x, e in zip(_r0, _xs, _es, strict=True)),
-            _h * _V <= _SLACK * _d,
-            *(_V**2 >= x[1] * (_E + 2 * sum(_k) / _d) for x in _BOTH[:3]),
+            _h * _vmax <= _SLACK * _d,
+            *(_vmax**2 >= x[1] * (_energy + 2 * sum(_k) / _d) for x in _BOTH[:3]),
         ],
         example=_EXAMPLE,
     )
