@@ -1,9 +1,9 @@
 """Question 6, sooner: one body leaves with speed to spare. A test that says yes earlier.
 
-A part of `for_ever_cases.chem.py`, the tree of yes-or-no questions. Question 6 is only-yes: following
-the motion finds a yes some day, if there is one. So what counts is how soon. `least_speed` in
-`three_body_fates` is the test now. `leaves_sooner` below says yes at the same moments or earlier,
-and every yes is shown for every case, from the gravity of the library.
+A part of `for_ever_cases.chem.py`, the tree of yes-or-no questions. Question 6 is only-yes:
+following the motion finds a yes some day, if there is one. So what counts is how soon.
+`least_speed` in `three_body_fates` is the test now. `leaves_sooner` below says yes at the same
+moments or earlier, and every yes is shown for every case, from the gravity of the library.
 
 ```text
 6.  Does one ever leave with speed to spare?                            yes: thrown out
@@ -18,16 +18,14 @@ and every yes is shown for every case, from the gravity of the library.
     yes to 6a, 6b and 6c: R' > w and r < A for ever, until two of the pair collide.
 ```
 
-**What `least_speed` does differently.** It asks 6c about `n w^2 / 2 - G m3 (m1 + m2) / (R - A) - E`.
-The middle term is the energy that the pair can take back from the leaver, as the leaver is now. But
-the leaver is faster later, and the speed that it gains pays for exactly that, so the term cancels.
-The proof is in `the_second_term_pays_for_itself`. With it gone, 6c holds sooner. Each step is
+**What `least_speed` does differently.** It asks 6c about
+`n w^2 / 2 - G m3 (m1 + m2) / (R - A) - E`. The middle term is the energy that the pair can take
+back from the leaver, as the leaver is now. But the leaver is faster later, and the speed that it
+gains pays for exactly that, so the term cancels. The proof is in `the_sooner_tests_last`. With it gone, 6c holds sooner. Each step is
 weaker, and so the test says yes at the same states and at earlier ones.
 
-**Measured.** On 207 starts that `fate` called "thrown out" (the table of
-`notes/6-how-many-starts-are-settled.md`), with the proposal's rounded motion, the first step at which
-the test says yes fell by about a third to a half. The numbers are in the report that came with this
-file, and are not part of what is shown here. Nothing about them is shown by this program.
+**Measured, not shown.** On the starts of `notes/6-how-many-starts-are-settled.md` that `fate` called
+"thrown out", followed with rounded numbers, MEASURED. Nothing about this is shown by the program.
 
 **Not shown here.** Two more ideas, each a `sorry` with its statement: the pull of each of the pair
 on its own, and the spin of the pair.
@@ -118,7 +116,7 @@ def _binding(near, speed, nearer, total, inner, outer, share):
 def what_the_pair_takes_back_is_what_the_leaver_gains():
     """n G M = G m3 (m1 + m2), for n = m3 (m1 + m2) / M and M = m1 + m2 + m3.
 
-    So `_outer`, which is n times G M, is the G m3 (m1 + m2) of the facts that `for_ever_after` shows.
+    So `_outer`, which is n times G M, is the G m3 (m1 + m2) of the facts of `for_ever_after`.
     """
     pair = _m1 + _m2
     share = _m3 * pair / (pair + _m3)
@@ -156,8 +154,14 @@ def the_sooner_tests_last():
     At the start, as `--evidence` lists: R > A > r, R' > 0, R'^2 - 2 G M / (R - A) >= w^2, and 6c.
     What holds at every moment is the three facts of `for_ever_after`, and r > 0.
     """
-    with given(_room > 0, _gap > 0, _within > 0, example=_case):
-        with given(_share * _least**2 / 2 - _energy > _inner / _reach, example=_case):
+    with given(
+        _room > 0,
+        _gap > 0,
+        _within > 0,
+        _share * _least**2 / 2 - _energy > _inner / _reach,
+        example=_case,
+    ):
+        if True:
             return lasts(
                 [
                     *[(_room, _speed), (_speed, _gain), (_gain, _gain_rate)],
@@ -196,8 +200,13 @@ def the_old_test_says_yes_only_where_the_new_one_does():
     So every yes of `least_speed` is a yes of `leaves_sooner`. It may say it with another A, as it
     tries more of them, and so with another w. That `w` is shown to last by `the_sooner_tests_last`.
     """
-    with given(_room > 0, _outer > 0, _reach > 0):
-        with given(_share * _least**2 / 2 - _outer / _room - _energy > _inner / _reach):
+    with given(
+        _room > 0,
+        _outer > 0,
+        _reach > 0,
+        _share * _least**2 / 2 - _outer / _room - _energy > _inner / _reach,
+    ):
+        if True:
             return show(
                 _share * _least**2 / 2 - _energy > _inner / _reach, using=[_outer / _room > 0]
             )
@@ -237,7 +246,7 @@ def a_start_that_least_speed_misses_is_caught_sooner():
     """A leaver of mass 1 at 6 m, 2 m/s outward, from a pair of mass 1 at rest, 1 m wide.
 
     `least_speed` says no for every speed here, as the leaver's own energy cancels in its test.
-    `leaves_sooner` takes A = 9/8 m, so that R - A = 39/8 m and w^2 = 4 - 6 / (39/8) = 36/13 m^2/s^2.
+    `leaves_sooner` takes A = 9/8 m, so that R - A = 39/8 m and w^2 = 4 - 6 / (39/8) = 36/13.
     Then n w^2 / 2 - E is about 0.925 J, and G m1 m2 / 0.925 is 1.08 m, below A.
     """
     start = _start(2)
@@ -275,8 +284,8 @@ def a_wide_pair_is_not_called_thrown_out():
 def the_pull_of_each_of_the_pair_on_its_own():
     """Idea: replace e >= R - A by d1 >= R - m2 A / (m1 + m2) and d2 >= R - m1 A / (m1 + m2).
 
-    The leaver is pulled by G (M / (m1 + m2)) (m1 / d1^2 + m2 / d2^2) at most, and the pair takes back
-    at most G m3 (m1 / d1 + m2 / d2). With the same cancellation as above, K = n w^2 / 2 - E for
+    The leaver is pulled by G (M / (m1 + m2)) (m1 / d1^2 + m2 / d2^2) at most, and the pair takes
+    back at most G m3 (m1 / d1 + m2 / d2). With the same cancellation as above, K = n w^2 / 2 - E for
     w^2 = R'^2 - 2 G (M / (m1 + m2)) (m1 / (R - r1) + m2 / (R - r2)). For equal masses that is
     R - A / 2 in place of R - A. In the rounded runs it saved about 10 percent more steps.
     """
