@@ -10,6 +10,7 @@ Atoms: hydrogen and one-electron ions, how electrons fill shells, the periodic t
 | [`many_electrons`](many_electrons.chem.py) | Atoms with any number of electrons, from the Schroedinger equation, with a check on predicted ionization energies. |
 | [`periodic_trends`](periodic_trends.chem.py) | How ionization energy and atom size change across the first twenty elements. |
 | [`shells`](shells.chem.py) | How electrons fill a neutral atom in its lowest state: exclusion, the filling rule, and its exceptions. |
+| [`stripped_atoms`](stripped_atoms.chem.py) | An atom without electrons has the configuration and ground term of the neutral atom that many places before it in the s and p blocks, and the excited levels of Mg II (doublets) and Al II (singlets and triplets) are those of Na I and Mg I at higher energy (not the wavelengths); multiplicities alternate, and the sodium-like ions Na I to Si IV follow hydrogen with the core charge squared for d and f levels. |
 | [`two_electrons`](two_electrons.chem.py) | Helium, its relatives, and the hydride ion, with an upper bound on the energy from a variational search. |
 
 ## How to check

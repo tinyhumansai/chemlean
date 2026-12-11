@@ -157,6 +157,14 @@ line the same as the one in the code.
 | `photocurrent_by_counting` | `photocurrents` | Send 40000 photons, one at a time. Each frees an electron with the chance of the yield. | 0.02 | The photons carry more than the work function, and the yield is a share of 1/2 to 1. |
 | `half_light_constant` | `galaxy_shapes` | The constant b of Sersic's law, found by adding up the light ring by ring and searching. | 1e-05 | The index n is from 1 to 20. |
 | `share_from_lowest_state` | `glowing_molecules` | Follow 32000 molecules from state `start`, event by event, and count the glow of each state. | 0.03 | At least a third of the molecules put in `start` glow from the lowest state. |
+| `bogoliubov_energy` | `paired_excitations` | The lowest level with one atom more in k than in -k, less the lowest with as many. | 1e-06 | The kinetic energy is from a quarter of the push to 50 times it, so 14 pairs are enough. |
+| `depleted_share` | `paired_excitations` | Every pair of modes k, -k adds v^2 atoms; this sums v^2 over all of space for the share. | 1e-06 | The gas is dilute: n a^3 is below 1/1000. |
+| `paired_energy` | `paired_excitations` | The cost of an unpaired electron, from the four states of a pair of places k-up, -k-down. | 1e-08 | Both are energies and at least one is not zero. |
+| `polarization_by_formula` | `self_polarizing_beams` | Change the polarization by the two flip rates, in 400 steps with a midpoint rule. | 1e-05 | The beam is in range, and the time is from 0 to 5 times the build-up time. |
+| `polarization_of_a_bunch` | `self_polarizing_beams` | Give 20000 electrons a die each, and flip each with the chance of its rate in a step. | 0.04 | The beam is in range, and the time is from 1 to 2 times the build-up time. |
+| `top_helicity` | `massless_limits` | The largest helicity that a tensor of this rank allows, from the turns its matrices hold. | 0.001 | The tensor has rank 1, a current, or rank 2, a stress tensor, which the matrices cover. |
+| `plane_spacing_formula` | `crystal_shapes` | Find planes by counting lattice points: the planes where h i + k j + l m is a whole number. | 1e-06 | The cell is a lattice and the face has whole indices with no common factor, up to 6. |
+| `warm_atoms_hold_3r` | `heat_of_compounds` | Add the quanta of every wave on a chain of 8 cells of two kinds of atoms, in 3 directions. | 0.011 | The temperature is at least twice that of the fastest swing. |
 
 The raw physics is a model too, and starts from the laws of a deeper program. Hard balls obey
 Newton, and the wave in a well obeys Schrodinger. Most laws on the [map](world.md) have no raw physics behind
@@ -374,3 +382,18 @@ library tries every law here both inside its range and outside it.
 | `kasha_rule` | `glowing_molecules` | Every step down is quick: at least half of the molecules reach the lowest state, and what the upper states can glow is at most 1/200 of what the lowest one does. |
 | `vavilov_rule` | `glowing_molecules` | Every step down is quicker still: at most 1/200 of the molecules are lost at the steps, and what the upper states can glow is at most 1/200 of what the lowest one does. |
 | `el_sayed_rule` | `glowing_molecules` | The first crossing changes the kind of orbital, and the second does not. |
+| `bogoliubov_spectrum` | `paired_excitations` | The gas is dilute, n a^3 below 1/1000, and the wave is long, hbar k a below 1/10. |
+| `quantum_depletion` | `paired_excitations` | The gas is dilute: n a^3 is below 1/1000. |
+| `hellmann_feynman` | `energy_slopes` | H and dH are real symmetric matrices of one size at x, `index` counts a level of H from 0 at the bottom, and no other level touches it at x or a thousandth to either side. |
+| `sokolov_ternov` | `self_polarizing_beams` | The electron has a Lorentz factor above 100, and a photon takes under 1% of its energy. |
+| `charge_needs_helicity_up_to_half` | `massless_limits` | The particle has no mass, and its charge is that of a current that is Lorentz covariant. |
+| `energy_needs_helicity_up_to_one` | `massless_limits` | The particle has no mass, and the theory has a stress tensor that is Lorentz covariant. |
+| `displacement` | `stripped_atoms` | Every atom from `charge` places back up to this one follows the filling rule, in s and p. |
+| `displacement_of_terms` | `stripped_atoms` | The atom is in the s and p blocks, and without one electron it has one open subshell. |
+| `series_keeps_its_defect` | `stripped_atoms` | The core charge is 1 to 4, l is 0 to 3, the first n is at least 3 and above l, the later n is higher, and both levels are bound. |
+| `hydrogen_like_outside_the_core` | `stripped_atoms` | The core charge is 1 to 4, the orbit stays outside the core (l is at least 2 and below n), and the level is bound. |
+| `displaced_levels` | `stripped_atoms` | The first spectrum is a neutral atom, and the second is that of the next atom without one electron: one more proton, the same electrons. |
+| `hauy` | `crystal_shapes` | The cell is of a known system with edges above zero, and both faces are whole numbers. |
+| `mitscherlich` | `crystal_shapes` | Every pair is of two listed salts of one anion, whose cations' radii differ by 15% or less. |
+| `vegard` | `crystal_shapes` | The share is from 0 to 1, both salts are of one form, and their edges differ by under 10%. |
+| `neumann_kopp` | `heat_of_compounds` | The temperature is at least half the Debye temperature of the compound. |

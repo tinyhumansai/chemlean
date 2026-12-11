@@ -17,6 +17,7 @@ Chemistry: matter and conservation, bonds and molecules (from simple rules down 
 | [`conservation`](conservation.chem.py) | What a reaction cannot change: atoms, charge, and mass. |
 | [`coupled_clusters`](coupled_clusters.chem.py) | Electrons that dodge each other in larger molecules, such as benzene, and where that method fails. |
 | [`covalent_bonds`](covalent_bonds.chem.py) | Why two hydrogen atoms bond, proved from the Schroedinger equation: bond length, vibration, and bond energy. |
+| [`crystal_shapes`](crystal_shapes.chem.py) | The faces of a crystal are small whole-number planes of its X-ray cell and meet at the goniometer angles, only turns of 1/2, 1/3, 1/4, and 1/6 fit a lattice, and salts of like ions tend to share a form and mix near the average of their cells. |
 | [`density_functionals`](density_functionals.chem.py) | Molecules from the density of their electrons (Hohenberg, Kohn, and Sham), with three rules for how electrons dodge each other, and where these fail. |
 | [`dodging_pairs`](dodging_pairs.chem.py) | What electrons gain by dodging each other, one pair at a time: rough but quick, so that they can have many more orbitals. |
 | [`electrochemistry`](electrochemistry.chem.py) | Chemistry driven by charge: electrolysis and the Nernst equation. |
@@ -25,6 +26,7 @@ Chemistry: matter and conservation, bonds and molecules (from simple rules down 
 | [`flat_molecules`](flat_molecules.chem.py) | How the links or double bonds of a flat molecule limit how many levels lie above 1, between -1 and 1, or at zero, for all shapes at once. The proofs are by an AI, and nobody has checked them. |
 | [`gaussian_orbitals`](gaussian_orbitals.chem.py) | Orbitals spread over several nuclei, and the integrals a molecule needs, with bounds. |
 | [`glowing_molecules`](glowing_molecules.chem.py) | Glow comes from the lowest excited state when each step down is far quicker than the glow (Kasha), its yield then does not depend on the starting state (Vavilov), and a crossing to a triplet is at least 10 times quicker if the kind of orbital changes (El-Sayed), held against molecules followed event by event, measured yields of quinine sulfate and a naphthalenediimide dye, measured rates of pyrene and benzazulene, and published calculations on xanthone. |
+| [`heat_of_compounds`](heat_of_compounds.chem.py) | A solid compound holds about the sum of the heats of its atoms (Kopp), to 10% for salts that are warm at room temperature, and not for light stiff atoms such as MgO, LiF and Al2O3, nor for sulfides counted by Kopp's table. |
 | [`ionic_crystals`](ionic_crystals.chem.py) | A salt's energy by adding its ions: Madelung's sum, Born-Lande against the measured Born-Haber cycle (NaCl, KCl, NaF, AgCl), with its gap stated for each salt, and the radius-ratio rule with its exceptions. |
 | [`kinetics`](kinetics.chem.py) | How fast reactions go: rate laws and the Arrhenius equation. |
 | [`matter`](matter.chem.py) | Moles, mass, and the number of particles; definite proportions. |

@@ -54,6 +54,7 @@ Names are unique across the library.
 | `weak_force` | left-handed particles, and how quarks mix | lifetimes of the muon and tau; the rare decay of the pion; a broken mirror; matter against antimatter | energies far below the mass of the W | `electroweak` | defined |
 | `electroweak` | the W, Z, photon, and the Higgs field | masses from the Higgs field; widths of the W and Z; charges that cancel | tree level, with the largest corrections | - | defined |
 | `neutrino_oscillation` | three kinds of neutrino and three masses | change on the way, in empty space and in the Sun | they move at nearly the speed of light, as every neutrino seen so far did | `weak_force` | defined |
+| `massless_limits` | massless particles of given helicity; currents and stress tensors as rotation matrices | Weinberg-Witten: no charge above helicity 1/2 (covariant current), no helicity above 1 (covariant stress tensor) | massless, with a covariant conserved current or stress tensor; a theorem about theories | `angular_momentum`, `spacetime`, `particles` | defined |
 
 ## Quantum
 
@@ -83,6 +84,9 @@ Names are unique across the library.
 | `spin_chains` | spins in a ring, each linked to its neighbours | flips that travel as waves; the least energy of a ring in a field; the order that is lost where the field matches the link | rings of 3 to 7 spins for the least energy, and the gap of an endless chain; flips in a ring of any size | `angular_momentum` | defined |
 | `path_integrals` | a particle that takes every way there is, with time cut into slices | the sum over every way as steps in time; Newton's path as the one where the phase stands still; the lowest energy of a well | one particle in one dimension, with a potential that does not depend on its speed | `wells` | defined |
 | `quantum_light` | photons counted in each beam, and an atom alone with light | pairs that leave a mirror together; how often photons come together; an atom that trades a photon back and forth | mirrors and boxes that lose nothing | `many_particles` | defined |
+| `paired_excitations` | a pair of places k and -k, with pairs added and removed | the Bogoliubov mix keeps swapping (proved for every e, g n, xi and gap); one excitation costs sqrt(e (e + 2 g n)) for bosons and sqrt(xi^2 + gap^2) for fermions; depletion (8 / 3 sqrt(pi)) sqrt(n a^3); a trapped condensate has slope (32 / 15 pi) sqrt(mu / m) | dilute gas, n a^3 below 1/1000 and hbar k a below 1/10; pair matrix with e from a quarter of g n to 50 times | `many_particles` | defined |
+| `energy_slopes` | a level of H(x), its state, the slope of H | `hellmann_feynman`: dE/dx = <dH/dx>, both sides worked out, for matrices; theorems for hydrogen, a swing, a box, H2+ nuclei | the state is exact or the best of a family fixed in x; the level has no other level at its energy | `matrices` | defined |
+| `self_polarizing_beams` | a beam of electrons or positrons in a bend, with two spin states | the two flip rates of Sokolov and Ternov; the limit 92.4% and the build-up time; the average over a ring; electrons against the field, positrons along it | gamma above 100 and a photon taking under 1% of the energy; flat ring, no depolarization | `radiating_charges`, `magnetic_moments` | defined |
 
 ## Quantum information
 
@@ -124,6 +128,7 @@ Names are unique across the library.
 | `two_electrons` | helium and the hydride ion, with the distance between the two electrons | the energy from above, to a part in 100,000 for helium | a still nucleus, and electrons much slower than light | `identical_particles` | defined |
 | `far_atoms` | two or three hydrogen atoms far apart | the constant of the pull C / R^6 between two exact fractions, 0.0002% apart; how easily hydrogen leans, 9/2 exactly; the constant of three atoms | the clouds do not touch, and light crosses the gap faster than the electrons sway, so up to some hundred Bohr radii; the next term is 10% at 14 | `hydrogen` | defined |
 | `many_electrons` | an orbital for each electron of an atom or ion, up to calcium, and of chromium and copper | the best energy with one orbital each (Hartree and Fock); ionization energies; Hund's rule; why 4s fills before 3d | electrons dodge each other only on average, which leaves out about 1 eV for each pair; light atoms, as electrons are slow | `schrodinger` | defined |
+| `stripped_atoms` | Atoms without electrons; ground terms, sodium-like levels, and multiplets | `displacement`, `displacement_of_terms`, `multiplicity_alternates`, `series_keeps_its_defect`, `hydrogen_like_outside_the_core`, `displaced_levels` | s and p blocks; core charge 1 to 4; l at least 2; stripped by one electron | `shells`, `hydrogen` | defined |
 
 ## Chemistry
 
@@ -166,6 +171,8 @@ Names are unique across the library.
 | `radical_chains` | halogen atoms, alkyl radicals, alkanes, halogen molecules; steady radical amounts | `heat_of_a_step`, `a_step_climbs_at_least_its_heat`, `share_follows_count_times_reactivity`; `chain_product` (reduction) | shares of 10% or more, hydrogens taken within 20 K of where the reactivities were set; chains of 10 or more, settled for 60 lifetimes, under 1% used, radicals ending in pairs | `barriers` | defined |
 | `competing_products` | one start with two ways out, products that can go back or not, and two forms that swap | ratio of products from the barrier gap (kinetic) or the energy gap (thermodynamic); Curtin and Hammett; error in energy to error in ratio | few products have turned back; or the time is twenty lives of the slowest way; or each form swaps out 100 times as fast as it reacts; temperature above zero | `barriers`, `conjugation` | defined |
 | `glowing_molecules` | excited states of one kind with rates down, to light, and elsewhere; orbitals of a crossing | Kasha's and Vavilov's rules, El-Sayed's rule | steps down far quicker than the glow; one crossing changes the kind of orbital and the other does not | `kinetics`, `angular_momentum` | defined |
+| `crystal_shapes` | crystals as lattice cells, faces as planes, salts with their forms | Haüy's whole-number faces and angles; spacing of planes; turns that fit a lattice; Mitscherlich's like forms; Vegard's mixing | faces of whole, small indices; salts of one anion with ions within 15% in radius; mixed crystals of like cells | `solids` | defined |
+| `heat_of_compounds` | solid compounds at 298 K; chain of two atoms on springs | `neumann_kopp`, `warm_atoms_hold_3r` | half the Debye temperature or more; twice the top swing's temperature | `waves_of_atoms` | defined |
 
 ## Matter in bulk
 

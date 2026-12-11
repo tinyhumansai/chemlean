@@ -5,7 +5,7 @@
 
 Wikipedia lists scientific laws
 [named after people](https://en.wikipedia.org/wiki/List_of_scientific_laws_named_after_people). Of
-these, 101 entries are about physics or chemistry: **82 are covered, 11 in part, and 8 not at all**.
+these, 101 entries are about physics or chemistry: **90 are covered, 11 in part, and 0 not at all**.
 
 The list is a yardstick that nobody here chose, and not a fair one. It leaves out laws without a
 name on them, and counts Bernoulli and Umov alike. Left out of the count are mathematics, computing,
@@ -26,6 +26,7 @@ The program named holds the law or a theorem that shows it.
 | Bell's theorem | `spin` |
 | Bernoulli's principle | `fluids` |
 | Biot-Savart law | `currents` |
+| Bogoliubov transformation | `paired_excitations` |
 | Boltzmann equation | `gas_out_of_balance` |
 | Born's law | `superposition` |
 | Boyle's law | `gases` |
@@ -53,7 +54,9 @@ The program named holds the law or a theorem that shows it.
 | Gauss's law | `electromagnetism` |
 | Graham's law | `escaping_gas` |
 | Green's law | `shoaling_waves` |
+| Haüy's law | `crystal_shapes` |
 | Heisenberg's uncertainty principle | `matter_waves` |
+| Hellmann-Feynman theorem | `energy_slopes` |
 | Helmholtz's theorems | `ideal_flow` |
 | Henry's law | `solutions` |
 | Hess's law | `thermodynamics` |
@@ -66,6 +69,7 @@ The program named holds the law or a theorem that shows it.
 | Kasha's rule | `glowing_molecules` |
 | Kepler's laws | `orbits` |
 | Kirchhoff's laws | `circuits`, `heat_flow` |
+| Kopp's law | `heat_of_compounds` |
 | Lagrangian points | `tides` |
 | Lambert's cosine law | `rough_surfaces` |
 | Lamm equation | `settling` |
@@ -74,6 +78,7 @@ The program named holds the law or a theorem that shows it.
 | Leidenfrost effect | `hovering_drops` |
 | Lenz's law | `electromagnetism` |
 | Mach reflection | `leaning_shocks` |
+| Mitscherlich's law | `crystal_shapes` |
 | MSW effect | `neutrino_oscillation` |
 | Nernst equation | `electrochemistry` |
 | Newton's laws | `mechanics`, `heat_flow` |
@@ -90,6 +95,8 @@ The program named holds the law or a theorem that shows it.
 | Seebeck effect | `heat_to_voltage` |
 | Sérsic's law | `galaxy_shapes` |
 | Snell's law | `optics` |
+| Sokolov-Ternov effect | `self_polarizing_beams` |
+| Sommerfeld-Kossel law | `stripped_atoms` |
 | Stefan-Boltzmann law | `statistical_mechanics` |
 | Stokes' law | `viscous_flow` |
 | Stoletov's law | `photocurrents` |
@@ -98,6 +105,7 @@ The program named holds the law or a theorem that shows it.
 | Van der Waals equation | `gases` |
 | Vlasov equation | `charged_crowds` |
 | Von Neumann entropy | `mixed_states` |
+| Weinberg-Witten theorem | `massless_limits` |
 | Wien's law | `statistical_mechanics` |
 | Young-Laplace equation | `surfaces` |
 
@@ -143,11 +151,3 @@ Covered does not mean held as firmly as the rest. Some stand in a narrower form 
 
 ## Missing
 
-- Bogoliubov transformation
-- Haüy's law
-- Hellmann-Feynman theorem
-- Kopp's law
-- Mitscherlich's law
-- Sokolov-Ternov effect
-- Sommerfeld-Kossel law
-- Weinberg-Witten theorem

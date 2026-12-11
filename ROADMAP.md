@@ -61,6 +61,8 @@
   waves that die in a plasma with no collisions, voltage from heat, and metals that bend and tire
 - light that takes the quickest path, ground that scatters it, metals and molecules that take it in, iron that
   leads a magnetic field around, and the shapes of galaxies
+- pairs of excitations in cold gases and superconductors, forces as slopes of an energy, beams that line up their
+  own spins, faces of crystals, and the heat that a compound holds
 - every known nuclide and 305 particles made of quarks, from the published tables
 - over thirty famous experiments as programs, from the double slit to the first teleportation
 - molecules drawn with bonds, charges, isotopes, and handedness, and compared as graphs; SMILES
