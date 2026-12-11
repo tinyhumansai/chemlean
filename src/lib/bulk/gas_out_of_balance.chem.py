@@ -438,7 +438,7 @@ def argon_at_one_atmosphere_is_the_ideal_gas_the_equation_assumes():
     volume = _gases.ideal_gas_volume(
         quantity("101325 Pa"), exact(1) * quantity("1 mol"), room_argon.temperature
     )
-    ideal = room_argon.molar_mass / volume
+    ideal = room_argon.molar_mass * quantity("1 mol") / volume
     return abs(ideal - room_argon.density) < room_argon.density / 100
 
 
