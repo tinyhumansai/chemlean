@@ -102,6 +102,8 @@ authors.
   out theorems that say that something happens in the end.
 - An earlier version was caught in this way. It took `repeats` from a start that has no value, such as the root
   of a number below zero.
+- A review found what these changes did not: a goal that `joined` took over from another theorem was not asked to
+  have a value, so one with the root of -1 in it was accepted. Now each goal needs a proof of its own.
 
 ## Limits
 

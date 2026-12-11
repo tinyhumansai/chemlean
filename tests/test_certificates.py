@@ -384,6 +384,52 @@ def test_refuses_what_it_cannot_read() -> None:
     assert "two unknowns have the same name" in why(twice)
 
 
+def test_a_goal_taken_from_another_theorem_needs_a_value_here() -> None:
+    """Wherever sqrt(-1) has a value, its square plus 1 is 0. It has none, so nothing is shown."""
+    root, plain = [["1", [[1, 2]]], ["1", []]], [[">=", []]]
+    zero = {
+        "rule": "joined",
+        "atoms": [{"name": "x"}],
+        "rates": [[0, ONE]],
+        "goal": plain,
+        "at_once": True,
+        "links": [],
+        "proofs": [[["sum", ">=", [], []]]],
+    }
+    link = {
+        "statement": 0,
+        "into": [X],
+        "changes": [],
+        "given": [],
+        "throughout": [],
+        "start": [],
+        "bounds": [],
+        "fits": [],
+        "begins": [],
+        "always": [],
+        "goal": [[">=", root]],
+    }
+    built = {
+        "rule": "joined",
+        "atoms": [{"name": "x"}, {"root": [["-1", []]]}],
+        "rates": [[0, ONE]],
+        "goal": [[">=", root]],
+        "at_once": True,
+        "links": [link],
+        "proofs": [],
+    }
+    theorems = [{"name": "it", "file": "", "shows": [1]}]
+    data = {"format": 1, "theorems": theorems, "statements": [zero, built]}
+    assert why(data) == "it: each claim needs a proof"
+    built["proofs"] = [[["given", ">=", root, False]]]
+    assert why(data) == "it: what is given may have no value"
+
+
+def test_a_multiple_of_a_root_is_not_zero() -> None:
+    assert not certificates.check(one("show(2 * sqrt(x) != 0)", "x >= 0, x != 0")).problems
+    assert not certificates.check(one("show(-sqrt(x) / 3 != 0)", "x >= 0, x != 0")).problems
+
+
 # --- Events, and what follows at each moment. ---
 
 BOUNCE = """

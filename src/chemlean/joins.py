@@ -151,9 +151,11 @@ def joined(
         waited: list[Claim] = []
         for one in placed:
             waited += _follow(told, one)
+        # What was reached by waiting is a goal too. It is known, so showing it again is quick.
+        goal = [*told.now, *at_last] if waited else at_last
         proofs = [
             told.need(claim, Placed(Usable()), "it is what is to be shown", moment)
-            for claims, moment in ((wanted, False), (at_last, True))
+            for claims, moment in ((wanted, False), (goal, True))
             for claim in claims
         ]
     finally:
@@ -173,7 +175,7 @@ def joined(
             start=begun,
             throughout=nature,
             always=wanted,
-            goal=[*told.now, *at_last] if waited else at_last,
+            goal=goal,
             at_once=not waited,
             proofs=proofs,
             links=told.links,
