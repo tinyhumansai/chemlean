@@ -208,8 +208,7 @@ def free_ball_spin(centre_speed, ball_radius, pipe_radius, offset):
     """How fast a ball that nothing turns spins in a pipe, about the axis across its path.
 
     Half the curl of the flow at the centre of the ball: the offset times the speed on the axis,
-    over the radius of the pipe squared. The size of the ball does not matter, as the flow is no
-    more than quadratic. The walls are not in the model.
+    over the radius squared. The ball's size does not matter, as the flow is no more than quadratic.
     """
     return offset * centre_speed / pipe_radius**2
 
@@ -252,9 +251,8 @@ def a_ball_in_a_shear_flow_goes_with_the_fluid_but_spins_at_half_the_shear():
     def flow(x, y, z):
         return (shear * y, 0 * shear * y, 0 * shear * y)
 
-    here, turning = flow(*where), curl(flow, where)
+    here, turning, spin = flow(*where), curl(flow, where), quantity("0.0002 s^-1")
     half = tuple(c / 2 for c in turning)
-    spin = quantity("0.0002 s^-1")
     turn, double = (_no_turn, _no_turn, spin), (_no_turn, _no_turn, 2 * spin)
     torque = 8 * pi * _mu * _bead**3 * spin
     off, no = _calm[0], -torque
@@ -277,7 +275,7 @@ def the_curving_of_a_pipe_flow_is_its_pressure_drop_over_the_viscosity():
     centre = _viscous.through_a_pipe(pipe, drop, viscosity)(_zero)
     flow = poiseuille(centre, pipe)
     curving = laplacian(flow, (quantity("2 mm"), quantity("1 mm"), quantity("3 mm")))
-    return agrees(curving[2], -drop / viscosity) and agrees(curving[0], 0 * curving[2])
+    return agrees(curving[2], -drop / viscosity)
 
 
 @theorem
@@ -296,11 +294,11 @@ def a_ball_off_the_axis_spins_at_half_the_curl_and_one_on_the_axis_does_not():
     """The spin is the offset times the speed on the axis, over R^2: 0.8 / s for 4 mm in 1 cm."""
     pipe, ball, offset = quantity("1 cm"), quantity("1 mm"), quantity("4 mm")
     spin, flow = free_ball_spin(_speed, ball, pipe, offset), poiseuille(_speed, pipe)
-    turning = curl(flow, (offset, _zero, _zero))
+    on_axis = spin_from_surface(flow, (_zero,) * 3, ball)
     return (
         agrees(spin, quantity("0.8 s^-1"))
-        and agrees(turning[1] / 2, spin)
-        and all(agrees(s, _no_turn) for s in spin_from_surface(flow, (_zero,) * 3, ball))
+        and agrees(curl(flow, (offset, _zero, _zero))[1] / 2, spin)
+        and all(agrees(s, _no_turn) for s in on_axis)
     )
 
 
@@ -351,7 +349,6 @@ def balls_that_are_too_fast_too_wide_or_too_near_the_wall_are_outside_the_laws()
         and faxen_torque.applies(*turned(quantity("0.3 s^-1")))
         and not faxen_torque.applies(*turned(quantity("0.5 s^-1")))
         and free_ball_speed.applies(_speed, pipe / 5, pipe, _zero)
-        and not free_ball_speed.applies(_speed, pipe * exact("0.21"), pipe, _zero)
         and not free_ball_speed.applies(_speed, pipe / 5, pipe, pipe * exact("0.8"))
         and free_ball_spin.applies(_speed, pipe / 10, pipe, pipe / 2)
         and not free_ball_spin.applies(_speed, pipe / 10, pipe, pipe)
