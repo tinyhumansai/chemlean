@@ -30,13 +30,18 @@ def _is(value, unit):
     return isinstance(value, Quantity) and value.dimension == quantity(f"1 {unit}").dimension
 
 
-def _need(unit, above_zero=True, **values):
-    """Refuse a value that is not a quantity in `unit`, and, if asked, one not above zero."""
+def _need(unit, floor="above", **values):
+    """Refuse a value that is not a quantity in `unit`, and one that is below the `floor`.
+
+    The floor is "above" (zero is refused too), "from" (zero is let through) or "none".
+    """
     for name, x in values.items():
         if not _is(x, unit):
             raise ChemError(f"the {name} must be a quantity in {unit}, or its kind: it is {x!r}")
-        if above_zero and not x > 0 * x:
+        if floor == "above" and not x > 0 * x:
             raise ChemError(f"the {name} must be above zero: it is {x}")
+        if floor == "from" and not x >= 0 * x:
+            raise ChemError(f"the {name} must not be below zero: it is {x}")
 
 
 def _plain(name, value):
@@ -52,7 +57,7 @@ def _place(name, place):
     """Refuse anything but a place in the plane: two lengths, `(x, y)`."""
     if not (isinstance(place, (tuple, list)) and len(place) == 2):
         raise ChemError(f"the {name} must be two lengths (x, y): it is {place!r}")
-    _need("m", above_zero=False, x=place[0], y=place[1])
+    _need("m", floor="none", **{f"x of the {name}": place[0], f"y of the {name}": place[1]})
 
 
 def _list(name, values):
@@ -74,11 +79,9 @@ def body(radius, focus, centre):
     tail. The circle must surround both points z = focus and z = -focus, or the body has a corner.
     """
     _need("m", radius=radius)
-    _need("m", above_zero=False, focus=focus)
+    _need("m", floor="from", focus=focus)
     _place("centre", centre)
     x, y = centre
-    if not focus >= 0 * focus:
-        raise ChemError("the focus must not be below zero")
     if not ((focus - x) ** 2 + y**2 < radius**2 and (focus + x) ** 2 + y**2 < radius**2):
         raise ChemError("the circle must surround both foci, so move its centre or make it bigger")
     return thing("body", radius=radius, focus=focus, centre=(x, y))
@@ -117,7 +120,7 @@ def panel_force(shape, density, speed, circulation, incidence, panels):
         raise ChemError(f"the body must be made by `body(radius, focus, centre)`: it is {shape!r}")
     _need("kg/m^3", density=density)
     _need("m/s", speed=speed)
-    _need("m^2/s", above_zero=False, circulation=circulation)
+    _need("m^2/s", floor="none", circulation=circulation)
     _plain("incidence", incidence)
     if isinstance(panels, bool) or not isinstance(panels, int):
         raise ChemError(f"the panels must be a whole number: it is {panels!r}")
@@ -156,6 +159,16 @@ def _resolved(density, speed, circulation, shape, incidence):
     this range 256 panels were off by 4e-15 of the lift. The second keeps the lift well above what
     the sum gets wrong even with no circulation, since the gap is a share of the lift.
     """
+    if not (
+        isinstance(shape, Thing)
+        and shape.name == "body"
+        and _is(density, "kg/m^3")
+        and _is(speed, "m/s")
+        and _is(circulation, "m^2/s")
+    ):
+        return False
+    if not (density > 0 * density and speed > 0 * speed):
+        return False
     a, c = shape.radius, shape.focus
     x, y = shape.centre
     clear = all((c * s - x) ** 2 + y**2 < (4 * a / 5) ** 2 for s in (1, -1))
@@ -191,7 +204,7 @@ def lift_from_circulation(density, speed, circulation, shape, incidence):
 
 def _not_squeezed(push, density, speed, size, sound_speed):
     """The flow is below three tenths of the speed of sound, so air can be taken as not squeezed."""
-    return 10 * speed < 3 * sound_speed
+    return _is(speed, "m/s") and _is(sound_speed, "m/s") and 10 * speed < 3 * sound_speed
 
 
 @law(when=_not_squeezed)
@@ -202,6 +215,10 @@ def kutta_joukowski(lift, density, speed, circulation, sound_speed):
     the speed along any loop around the body, and it is what makes the pressure higher on one side.
     Approximate: friction and the squeezing of the fluid are left out, and the flow must be steady.
     """
+    _need("N/m", floor="none", lift=lift)
+    _need("kg/m^3", density=density)
+    _need("m/s", speed=speed)
+    _need("m^2/s", floor="none", circulation=circulation)
     return agrees(lift, density * speed * circulation)
 
 
@@ -220,7 +237,13 @@ def _without_friction(drag, density, speed, size, sound_speed, viscosity):
     No real fluid is in this range: air and water have friction, however small, and then the law
     is refused. That is the paradox, and the reason is in the boundary layer.
     """
-    return viscosity == 0 * viscosity and 10 * speed < 3 * sound_speed
+    return (
+        _is(viscosity, "Pa s")
+        and viscosity == 0 * viscosity
+        and _is(speed, "m/s")
+        and _is(sound_speed, "m/s")
+        and 10 * speed < 3 * sound_speed
+    )
 
 
 @law(when=_without_friction)
@@ -235,7 +258,16 @@ def d_alembert(drag, density, speed, size, sound_speed, viscosity):
     friction or from a wake is thousands of times larger. The flow has to stay attached to the
     body, with no whirls leaving it.
     """
-    return abs(drag) < density * speed**2 * size / 10**6
+    _need("kg/m^3", density=density)
+    _need("m/s", speed=speed)
+    if not (isinstance(size, Quantity) and size > 0 * size):
+        raise ChemError(f"the size must be a width or an area above zero: it is {size!r}")
+    force = density * speed**2 * size
+    if not (isinstance(drag, Quantity) and drag.dimension == force.dimension):
+        raise ChemError(
+            f"the drag must be a force in the unit of density x speed^2 x size: {drag!r}"
+        )
+    return abs(drag) < force / 10**6
 
 
 def sphere_pressure_force(radius, density, speed):
@@ -279,7 +311,7 @@ def whirl_velocity(at, whirls):
         if not (isinstance(whirl, (tuple, list)) and len(whirl) == 2):
             raise ChemError(f"each whirl must be (circulation, (x, y)): it is {whirl!r}")
         strength, place = whirl
-        _need("m^2/s", above_zero=False, circulation=strength)
+        _need("m^2/s", floor="none", circulation=strength)
         _place("place of the whirl", place)
         px, py = place
         du, dv = _swirl(strength, x - px, y - py)
@@ -324,7 +356,7 @@ def follow_whirls(strengths, places, step, count, loop=()):
     )
     if len(strengths) != len(places):
         raise ChemError("each whirl needs a circulation and a place")
-    _need("m^2/s", above_zero=False, **{f"circulation {i}": g for i, g in enumerate(strengths)})
+    _need("m^2/s", floor="none", **{f"circulation {i}": g for i, g in enumerate(strengths)})
     for place in (*places, *loop):
         _place("place", place)
     _need("s", step=step)
@@ -343,8 +375,8 @@ def loop_circulation(state, strengths):
     """
     strengths, state = _list("strengths", strengths), _list("state", state)
     count = len(strengths)
-    _need("m^2/s", above_zero=False, **{f"circulation {i}": g for i, g in enumerate(strengths)})
-    _need("m", above_zero=False, **{f"entry {i} of the state": x for i, x in enumerate(state)})
+    _need("m^2/s", floor="none", **{f"circulation {i}": g for i, g in enumerate(strengths)})
+    _need("m", floor="none", **{f"entry {i} of the state": x for i, x in enumerate(state)})
     if len(state) % 2 or len(state) < 2 * count + 6:
         raise ChemError("the state must hold each whirl and then at least 3 points of a loop")
     places = [(state[i], state[i + 1]) for i in range(0, len(state), 2)]
@@ -398,7 +430,12 @@ def _unspread(here, there, radius, age, viscosity):
 
     A whirl spreads over a width of about the root of 4 x viscosity x time (Lamb and Oseen).
     """
-    return 400 * viscosity * age < radius**2
+    return (
+        _is(radius, "m")
+        and _is(age, "s")
+        and _is(viscosity, "m^2/s")
+        and 400 * viscosity * age < radius**2
+    )
 
 
 @law(when=_unspread)
@@ -409,6 +446,14 @@ def helmholtz_tube(here, there, radius, age, viscosity):
     stretch, and it then spins faster where it is thinner. Holds for flow without friction, so
     for a tube that was made not long ago, as far as its `radius` is concerned.
     """
+    for name, tube in (("here", here), ("there", there)):
+        if not (isinstance(tube, (tuple, list)) and len(tube) == 2):
+            raise ChemError(f"{name} must be (vorticity, area of the tube): it is {tube!r}")
+        _need("s^-1", floor="none", **{f"vorticity {name}": tube[0]})
+        _need("m^2", **{f"area {name}": tube[1]})
+    _need("m", radius=radius)
+    _need("s", floor="from", age=age)
+    _need("m^2/s", floor="from", viscosity=viscosity)
     return agrees(here[0] * here[1], there[0] * there[1])
 
 
