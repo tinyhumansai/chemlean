@@ -250,7 +250,7 @@ def hund_rules_give_the_published_neutral_ground_terms():
 
 @theorem
 def the_range_of_the_displacement_is_tried_on_both_sides():
-    """All 198 cases inside the range hold (Z to 103, charges to 6). Iron and its kin lie outside."""
+    """All 198 cases inside the range hold (Z to 103, charges to 6). Iron and kin lie outside."""
     outside = (V, Fe, Co, Ni, Cr, Ti, Sc, Cu, Zn)
     inside = (Be, C, Ne, Na, Si, Ar, Ca, Ga, Ge, Kr, Sr, In, Ba, Tl)
     cases = [
@@ -471,7 +471,8 @@ def predicted_binding(charge, n_first, first, n_later):
 
 
 def _one_series(charge, big_l, n_first, first, n_later, later):
-    """The core charge is 1 to 4, l is 0 to 3, the first n is at least 3 and above l, the later n is higher, and both levels are bound."""
+    """The core charge is 1 to 4, l is 0 to 3, the first n is at least 3 and above l,
+    the later n is higher, and both levels are bound."""
     return (
         _is_whole(charge, 1)
         and charge <= 4
@@ -488,7 +489,9 @@ def _one_series(charge, big_l, n_first, first, n_later, later):
 
 @law(when=_one_series)
 def series_keeps_its_defect(charge, big_l, n_first, first, n_later, later):
-    """The levels of one series, one value of l, share one quantum defect, with the core charge squared (Rydberg and Ritz).
+    """The levels of one series (one l) share one quantum defect, with the core charge squared.
+
+    This is the Rydberg and Ritz formula.
 
     Binding energies are wavenumbers; `big_l` names the series and is not used in the formula.
     Approximate: to 1.5%. Measured against Na I to Si IV with 3s to 4s, 3p to 4p, and 3d to 4d
@@ -506,7 +509,8 @@ def _is_core(core):
 
 
 def _outside_the_core(core, n, big_l, level):
-    """The core charge is 1 to 4, the orbit stays outside the core (l is at least 2 and below n), and the level is bound."""
+    """The core charge is 1 to 4, the orbit stays outside the core (l is at least 2 and below n),
+    and the level is bound."""
     return (
         _is_core(core)
         and _is_whole(n, 3)
@@ -537,7 +541,9 @@ def hydrogen_like_outside_the_core(core, n, big_l, level):
 
 @theorem
 def the_4s_level_follows_the_3s_level_in_each_ion():
-    """Na I to Si IV: the 3s binding of each ion predicts its 4s level to under 1%. A wrong charge fails.
+    """Na I to Si IV: the 3s binding of each ion predicts its 4s level to under 1%.
+
+    A wrong charge fails.
 
     One measured number goes in for each ion, the 3s binding, which is the ionization energy, and
     the core charge. What comes out is the 4s binding, 1.0% to 1.3% too deep, and so the 4s level
@@ -641,7 +647,7 @@ def d_and_f_levels_are_hydrogenic_with_the_core_charge():
 
 @theorem
 def phosphorus_four_times_ionised_is_outside_the_range_because_3d_is_5_percent_deeper():
-    """P V 3d is 5.1% deeper than hydrogen's, beyond the 5% of the law, so core charge 5 is refused."""
+    """P V 3d is 5.1% deeper than hydrogen's, beyond the 5% of the law: core charge 5 is refused."""
     core, level = _core("P"), binding("P", "3d")
     return (
         not hydrogen_like_outside_the_core.applies(core, 3, 2, level)
@@ -854,7 +860,7 @@ def _ground(levels):
 
 @law(when=_stripped_pair)
 def displaced_levels(before, after):
-    """The atom without one electron has the same terms as the neutral atom before it, and its levels lie higher.
+    """The atom without one electron has the terms of the neutral atom before it, at higher energies.
 
     Every configuration, term, and J of the first spectrum is in the second, and nothing else;
     the ground level is the same one; every other level lies at a higher energy above the
@@ -938,7 +944,7 @@ def _lowest(levels, config, term):
 
 @theorem
 def the_order_of_singlet_and_triplet_3d_is_not_displaced():
-    """Mg I 3s.3d has the singlet below the triplet, Al II the triplet below. The law does not claim order."""
+    """Mg I 3s.3d has the singlet below the triplet, Al II the triplet below: no order is claimed."""
     magnesium, aluminium = spectrum("Mg I")[2], spectrum("Al II")[2]
     return (
         _lowest(magnesium, "3s.3d", "1D") < _lowest(magnesium, "3s.3d", "3D")
@@ -950,7 +956,7 @@ def the_order_of_singlet_and_triplet_3d_is_not_displaced():
 
 @theorem
 def public_functions_refuse_senseless_input_in_words():
-    """Text, None, True, zero, a negative number, and a wrong unit give a ChemError that says what to change."""
+    """Text, None, True, zero, a negative number, and a wrong unit give a ChemError in words."""
     tiny = quantity("5 m")
     return (
         _refuses(lambda: ion_configuration("Na", 1), "not an element")
