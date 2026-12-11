@@ -74,7 +74,7 @@ _TURNS = 20
 
 
 def _by_poisson(voltage, gap, area):
-    """Step Poisson's equation across the gap, to find the current that gives the voltage at the anode.
+    """Step Poisson's equation across the gap, to find the current that gives the anode its voltage.
 
     Electrons leave the cathode at rest, with no field there. At each place the potential V sets
     their speed v (by energy, with the mass that grows near the speed of light), their density
@@ -382,7 +382,7 @@ def a_vacuum_cell_follows_the_law_until_the_gap_chokes():
 
 @theorem
 def a_gap_that_cannot_carry_the_current_is_outside_the_law():
-    """A yield of 0.98 at 1 mW gives 0.4 mA, far below the limit of 7 mA. Little voltage chokes it."""
+    """A yield of 0.98 at 1 mW gives 0.4 mA, far below the limit of 7 mA. Little voltage chokes."""
     eta, wavelength = exact("98/100"), quantity("532 nm")
     power = quantity("1 mW")
     current = saturation_current(power, wavelength, eta)

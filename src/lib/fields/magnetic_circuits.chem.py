@@ -289,8 +289,8 @@ def gapped_ring_flux(mmf, depth, cell, side, leg, gap, mu_r):
 
     The ring is `side` cells across with legs of `leg` cells. The path is the centre line of the
     legs, whose length less the gap is iron, in series with the gap. Approximate: to 5% of the
-    grid, which has the flux in the leg beside the gap. At the edges of the range the formula is up
-    to 4% off: the iron path round square corners is a little shorter than the centre line, and
+    grid, which has the flux in the leg beside the gap. At the edges of the range the formula is
+    off by under 5% (3.1% in the cases tried): the iron path round square corners is a little shorter than the centre line, and
     a gap of a third of a leg adds fringing.
     """
     iron = (4 * (side - leg) - gap) * cell
@@ -513,7 +513,8 @@ def a_gap_pulls_with_the_energy_of_its_field_and_a_ring_stores_its_flux_squared_
     energy of its gap grows by 159 N times the length, which is the pull. The reluctance holds that
     energy and spends none, unlike a resistor that turns its current into heat: a ring of
     40 cm of iron (1000) and a 1 mm gap stores flux^2 times reluctance over two, which is the
-    energy of the field in the iron and the gap together. Twice the pull, or the energy, is refused, and so is a gap of 1 mm, which is wide for this area.
+    energy of the field in the iron and the gap together. Twice the pull, or the energy, is refused, and so is a gap of 1 mm, which is
+    wide for this area.
     """
     area, gap = quantity("4 cm^2"), quantity("1 mm")
     flux = quantity("0.4 mWb")
