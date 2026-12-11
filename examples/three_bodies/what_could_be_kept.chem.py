@@ -139,7 +139,42 @@ def turns(name):
     return found
 
 
+def reach(name):
+    """rho0 = G P / W of the start, as bounds: the nearest two are never farther apart."""
+    with (_DATA / "starts.csv").open(newline="") as file:
+        for row in csv.DictReader(file):
+            if row["start"] == name:
+                return _Bounds(row["rho0 least"], row["rho0 most"])
+    raise ChemError(f"start {name} is not in starts.csv: run the map with --scales")
+
+
+def far_turns(name, times):
+    """The turns at which the far body is surely at least `times` rho0 from the middle of the pair.
+
+    S1 of `fact_what_is_left`, beyond which Leaf B speaks, is at least 8 rho = 16 rho0. So with
+    `times` = 16 every turn beyond S1 is kept, and maybe some below it too.
+    """
+    most = reach(name).most
+    return [turn for turn in turns(name) if turn["R"].least >= times * most]
+
+
+def leaves(name):
+    """Whether `any_start` says, final, that one body of this start leaves (`any_start_longer`)."""
+    with (_HERE / "data" / "any_start_longer.csv").open(newline="") as file:
+        return any(row["number"] == name and row["answer"] == "leaves" for row in csv.DictReader(file))
+
+
 # --- 3. The judges. Each gives a witness, or None. ---
+
+
+def any_turn_on_a_start_that_leaves(name, run):
+    """Every J that holds at a turn fails, if a body leaves for good: there are finitely many turns.
+
+    J at a turn gives J and a next turn at every later turn, so turns without end. But after the
+    time at which `leaves` is sure, the leaver keeps a speed away from the pair (`leaves_sooner`),
+    so it turns no more, and the two that are left stay nearer to each other than to it.
+    """
+    return bool(run) and leaves(name)
 
 
 def level_left(run):
