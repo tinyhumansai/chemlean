@@ -292,6 +292,20 @@ _s1 = unknown("S1", "m", above=0)
 
 
 @theorem
+def _stays_back():
+    """R' never rises above -v1, while R'' <= 0."""
+    return lasts(
+        _motion, always=[], never_falls=[-_w >= _v1], throughout=[_a_ <= quantity("0 m s^-2")]
+    )
+
+
+@theorem
+def _then_falls_in():
+    """R comes down to S1 at a speed of v1 at least."""
+    return happens(_R <= _s1, _motion, counts_down=_R - _s1, by=_v1, throughout=[_w <= -_v1])
+
+
+@theorem
 def a_far_body_that_has_turned_back_comes_below_S1():
     """If R' <= -v1 < 0 once, with R > S1, then R <= S1 in the end, if the size stays out of reach.
 
@@ -305,20 +319,6 @@ def a_far_body_that_has_turned_back_comes_below_S1():
         start=[_w <= -_v1],
         throughout=[_a_ <= quantity("0 m s^-2")],
     )
-
-
-@theorem
-def _stays_back():
-    """R' never rises above -v1, while R'' <= 0."""
-    return lasts(
-        _motion, always=[], never_falls=[-_w >= _v1], throughout=[_a_ <= quantity("0 m s^-2")]
-    )
-
-
-@theorem
-def _then_falls_in():
-    """R comes down to S1 at a speed of v1 at least."""
-    return happens(_R <= _s1, _motion, counts_down=_R - _s1, by=_v1, throughout=[_w <= -_v1])
 
 
 _phi0 = unknown("Phi at the start", "m^2 s^-2")
@@ -549,19 +549,6 @@ _pos = unknown("U at least", "m^2 s^-2")
 
 
 @theorem
-def a_size_that_grows_once_grows_for_ever():
-    """If I' >= p1 > 0 at some time, then I' >= p1 from then on (I'' = U >= 0), and I is past any B."""
-    return joined(
-        [_keeps_going, _past_every_bound],
-        _pushed,
-        once=[_q >= _top],
-        always=[_qd >= _p1],
-        start=[_qd >= _p1],
-        throughout=[_qdd >= quantity("0 m^2 s^-2")],
-    )
-
-
-@theorem
 def _keeps_going():
     """q' stays at p1 or more if q'' >= 0."""
     return lasts(
@@ -573,6 +560,19 @@ def _keeps_going():
 def _past_every_bound():
     """q reaches B if q' >= p1."""
     return happens(_q >= _top, _pushed, counts_down=_top - _q, by=_p1, throughout=[_qd >= _p1])
+
+
+@theorem
+def a_size_that_grows_once_grows_for_ever():
+    """If I' >= p1 > 0 at some time, then I' >= p1 from then on (I'' = U >= 0), and I is past any B."""
+    return joined(
+        [_keeps_going, _past_every_bound],
+        _pushed,
+        once=[_q >= _top],
+        always=[_qd >= _p1],
+        start=[_qd >= _p1],
+        throughout=[_qdd >= quantity("0 m^2 s^-2")],
+    )
 
 
 @theorem
