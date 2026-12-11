@@ -42,7 +42,7 @@ def a_size_bounds_the_pull_from_below():
     apart, bound, size = unknown("r", above=0), unknown("B", above=0), unknown("I")
     with given(size * (m1 + m2) >= m1 * m2 * apart**2, size <= bound**2):
         stored = (g * m1 * m2 / apart) ** 2
-        least = (g * m1 * m2) ** 2 * m1 * m2 / (m1 * bound**2)
+        least = (g * m1 * m2) ** 2 * m1 * m2 / ((m1 + m2) * bound**2)
         near = m1 * m2 * apart**2 <= (m1 + m2) * bound**2
         return show(stored >= least, using=[near])
 
@@ -155,7 +155,7 @@ def with_energy_below_zero_some_gap_is_small():
     stored = _m1 * _m2 / _left + _m2 * _m3 / _right + _m1 * _m3 / (_left + _right)
     near, close = 1 / _left, 1 / _right
     least = spare / (_g * pairs)
-    with given(_g * stored >= spare):
+    with given(_g * stored >= -spare):
         steps = [
             1 / (_left + _right) <= near,
             _g * stored <= _g * pairs * (near + close),
