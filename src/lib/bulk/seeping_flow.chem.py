@@ -18,6 +18,43 @@ _WATER_10C = "Wikipedia, Water (data page), Liquid physical properties"
 _VISCOSITY = measured("1.3077(5) mPa s", _WATER_10C)
 _DENSITY = measured("0.9997026(5) g/cm^3", _WATER_10C)
 _DAY = quantity("1 day")
+_QUANTITY = type(quantity("1 m"))
+_NO_UNIT = (quantity("1 m") / quantity("1 m")).dimension
+
+
+def _need(x, unit, what):
+    """Refuse anything that is not a quantity in `unit`, above zero."""
+    if isinstance(x, bool) or not isinstance(x, _QUANTITY) or x.dimension != quantity(unit).dimension:
+        raise ChemError(f"{what} must be a quantity in {unit}, such as quantity(\"1 {unit}\")")
+    if x.value <= 0:
+        raise ChemError(f"{what} must be above zero")
+
+
+def _share(x):
+    """Refuse a porosity that is not a plain number between 0 and 1."""
+    plain = isinstance(x, int | Fraction) or (isinstance(x, _QUANTITY) and x.dimension == _NO_UNIT)
+    if isinstance(x, bool) or not plain:
+        raise ChemError("a porosity is a plain number between 0 and 1, such as exact(\"0.38\")")
+    if not 0 < x < 1:
+        raise ChemError("a pack needs a porosity between 0 and 1")
+
+
+def _fits(*checks):
+    """Whether every (value, unit) pair is a quantity above zero, for ranges, which never raise."""
+    try:
+        for x, unit in checks:
+            _need(x, unit, "a value")
+    except ChemError:
+        return False
+    return True
+
+
+def _below(x, limit):
+    """Whether `x` is surely below `limit`. A number that cannot be told from it is not."""
+    try:
+        return x < limit
+    except ChemError:
+        return False
 
 
 def darcy_flux(permeability, viscosity, gradient):
