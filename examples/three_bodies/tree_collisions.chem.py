@@ -197,3 +197,61 @@ def a_number_whose_square_is_small_is_small():
     size, other, dot = unknown("n"), unknown("n'"), unknown("d")
     with given(size >= 0, other >= 0, dot**2 <= (size * other) ** 2):
         return show(dot <= abs(dot)) and show(abs(dot) <= size * other, using=[abs(dot) ** 2 == dot**2])
+
+
+@theorem
+def the_spin_and_the_slide_are_at_most_the_size_times_the_motion():
+    """P^2 + |L|^2 <= I (2 T), with I = sum m |x|^2, 2 T = sum m |v|^2, P = sum m x.v, L = sum m x x v.
+
+    Here n(i) = |x(i)| |v(i)|, and e(i, j) is p(i).p(j) for p = (x.v, x x v). The names join by
+    hand: P^2 + |L|^2 is |sum m p|^2, which is the left side below; a_body_has_a_dot_and_a_cross
+    gives |p(i)| = n(i), and four_numbers_obey_cauchy_and_schwarz (with the next theorem) gives
+    each e(i, j) <= n(i) n(j), which is what `given` says.
+    """
+    masses = [unknown(f"m{i}", above=0) for i in (1, 2, 3)]
+    sizes = [unknown(f"|x{i}|", above=-1) for i in (1, 2, 3)]
+    speeds = [unknown(f"|v{i}|", above=-1) for i in (1, 2, 3)]
+    pairs = [(0, 1), (0, 2), (1, 2)]
+    dots = {pair: unknown(f"e{pair[0] + 1}{pair[1] + 1}") for pair in pairs}
+    with given(
+        *(s >= 0 for s in sizes),
+        *(v >= 0 for v in speeds),
+        *(dots[i, j] <= sizes[i] * speeds[i] * sizes[j] * speeds[j] for i, j in pairs),
+    ):
+        left = sum(
+            masses[i] ** 2 * (sizes[i] * speeds[i]) ** 2 for i in range(3)
+        ) + 2 * sum(masses[i] * masses[j] * dots[i, j] for i, j in pairs)
+        right = sum(m * s**2 for m, s in zip(masses, sizes, strict=True)) * sum(
+            m * v**2 for m, v in zip(masses, speeds, strict=True)
+        )
+        turns = [
+            masses[i] * masses[j] * (sizes[i] * speeds[j] - sizes[j] * speeds[i]) ** 2
+            for i, j in pairs
+        ]
+        return show(
+            left <= right,
+            using=[
+                masses[i] * masses[j] * (sizes[i] * speeds[i] * sizes[j] * speeds[j] - dots[i, j]) >= 0
+                for i, j in pairs
+            ]
+            + [t >= 0 for t in turns]
+            + [
+                right - sum(m**2 * (s * v) ** 2 for m, s, v in zip(masses, sizes, speeds, strict=True))
+                - 2 * sum(masses[i] * masses[j] * sizes[i] * speeds[i] * sizes[j] * speeds[j] for i, j in pairs)
+                == sum(turns),
+            ],
+        )
+
+
+@theorem
+def the_size_bends_up_by_at_least_its_slide_squared_over_four_and_the_spin():
+    """I I'' - I'^2 / 4 >= L2 + 2 E I, where I' = 2 P, I'' = 2 T + 2 E, and L2 = |L|^2.
+
+    The first two are `the_size_bends_up` in `for_ever_after`, and the slide of the size. The
+    last is the theorem above, which says P^2 + L2 <= I (2 T).
+    """
+    size, slide, spin2 = unknown("I", above=0), unknown("P"), unknown("L2")
+    motion, energy = unknown("2T"), unknown("E")
+    with given(slide**2 + spin2 <= size * motion):
+        bend = motion + 2 * energy
+        return show(size * bend - (2 * slide) ** 2 / 4 >= spin2 + 2 * energy * size)
