@@ -560,7 +560,7 @@ def the_4s_level_follows_the_3s_level_in_each_ion():
         and not series_keeps_its_defect(1, 0, 3, binding("Mg", "3s"), 4, binding("Mg", "4s"))
         and not any(
             series_keeps_its_defect(
-                core_charge(s), 0, 3, binding(s, "3s"), 4, binding(s, "4s") * exact("1.005")
+                core_charge(s), 0, 3, binding(s, "3s"), 4, binding(s, "4s") * exact("0.995")
             )
             for s in _SODIUM_LIKE
         )
@@ -837,7 +837,8 @@ def _is_spectrum(items):
 
 
 def _stripped_pair(before, after):
-    """The first spectrum is a neutral atom, and the second is that of the next atom without one electron: one more proton, the same electrons."""
+    """The first spectrum is a neutral atom, and the second is that of the next atom without one
+    electron: one more proton, the same electrons."""
     return (
         _is_spectrum(before)
         and _is_spectrum(after)
