@@ -2600,7 +2600,10 @@ def _misfit(
         if number not in after:
             return f"{text} changes there, and not here"
         here = (first[number], after[number])
-        if any(one.below or one.top != two.top for one, two in zip(here, (steps.first[number], value), strict=True)):
+        if any(
+            one.below or one.top != two.top
+            for one, two in zip(here, (steps.first[number], value), strict=True)
+        ):
             return f"{text} does not start or change here as it does there"
     moving = {*steps.after, *steps.fresh}
     for name in _all_names_in(*(formula.top for formula in formulas)):
