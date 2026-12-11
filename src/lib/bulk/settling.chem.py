@@ -361,7 +361,7 @@ def a_ball_drags_least_so_the_stokes_radius_of_a_protein_is_above_its_wet_ball()
     def volume_ratio(D, M, v, h):
         """The cube of the Stokes radius from D, over the cube of the radius of the wet ball."""
         drag_per_metre = _diffusion.friction(_eta, quantity("1 m"))
-        stokes = _k * _warm / D / drag_per_metre
+        stokes = _k * _warm / D / drag_per_metre * quantity("1 m")
         ball = 3 * (v + h / _rho) * M / _N_A / (4 * pi)
         return stokes**3 / ball
 
