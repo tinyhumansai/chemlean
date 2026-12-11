@@ -174,6 +174,7 @@ def _layer(state, inside, hydrogen):
         by_density=(by_push, by_heat),
         particle=particle,
         wanted=wanted,
+        most=most,
         boils=boils,
         with_heat=with_heat,
         with_ratio=with_ratio,
@@ -217,17 +218,19 @@ def _skin(state, star, layer):
 def _cleared(rows, count):
     """Work the first `count` unknowns out of some equations, with the largest factor first.
 
-    Gives the rows that say what each of them is, and the rows that are left.
+    Gives the rows that say what each of them is, and the rows that are left. Bounds on the error
+    are dropped, as they would grow from layer to layer until a division seems to be by zero. That
+    does no harm: this only finds the next guess, and a guess is judged by whether its layers fit.
     """
-    rows, done = [list(row) for row in rows], []
+    rows, done = [[middle(x * exact(1)) for x in row] for row in rows], []
     for i in range(count):
-        best = max(range(len(rows)), key=lambda k: abs(middle(rows[k][i] * exact(1))))
+        best = max(range(len(rows)), key=lambda k: abs(rows[k][i]))
         pivot = rows.pop(best)
         for row in rows:
-            if middle(row[i] * exact(1)) != 0:
-                part = row[i] / pivot[i]
+            if row[i] != 0:
+                part = middle(row[i] / pivot[i])
                 for j in range(i + 1, len(row)):
-                    row[j] -= part * pivot[j]
+                    row[j] = middle(row[j] - part * pivot[j])
         done.append(pivot)
     return done, rows
 
@@ -354,6 +357,14 @@ def _first_guess(suns, shares):
 _new = {}
 
 
+def _need_number(name, given):
+    try:
+        exact(given)
+    except (ChemError, TypeError, ValueError):
+        if not isinstance(given, Quantity):
+            raise ChemError(f"`{name}` must be a number, not {given!r}") from None
+
+
 def new_star(suns, hydrogen=None, layers=60):
     """A star of this mass, in suns, that has just begun to burn. It is the same gas all through.
 
@@ -361,8 +372,10 @@ def new_star(suns, hydrogen=None, layers=60):
     through it. In between it is neither, and the real ones depend on how fast gas can boil. Lighter
     ones boil deeper and cooler than the Sun, so its number does not fit them.
     """
-    suns = exact(suns)
     hydrogen = hydrogen_at_birth if hydrogen is None else hydrogen
+    _need_number("suns", suns)
+    _need_number("hydrogen", hydrogen)
+    suns = exact(suns)
     if not (exact("0.9") <= suns <= exact("1.2") or exact("1.5") <= suns <= 6):
         raise ChemError(f"a star must have 0.9 to 1.2 suns, or 1.5 to 6, not {suns}")
     if not isinstance(layers, int) or layers not in range(30, 241):
@@ -410,15 +423,42 @@ def _grown(star, suns):
     return _Star(suns, None, inside, star.hydrogen, states, star.age).settled()
 
 
-def _stirred(hydrogen, layers, inside):
-    """What is left of the hydrogen once gas that boils in the middle is mixed."""
+def _core(layers, inside):
+    """How much mass boils in the middle.
+
+    It ends where light needs the heat to fall exactly as steeply as it can before gas boils. That
+    is between two layers, on a straight line from one to the next.
+    """
     if not layers[0].boils:
-        return hydrogen
-    count = next((i for i, layer in enumerate(layers) if not layer.boils), len(layers))
-    edges = [0, *((a + b) / 2 for a, b in pairwise(inside[:count])), inside[count - 1]]
-    thick = [b - a for a, b in pairwise(edges)]
-    mean = sum(t * x for t, x in zip(thick, hydrogen, strict=False)) / edges[-1]
-    return [middle(mean)] * count + list(hydrogen[count:])
+        return exact(0)
+    i = next((i for i, layer in enumerate(layers) if not layer.boils), None)
+    if i is None:
+        return inside[-1]
+    low, high = (layer.wanted / layer.most for layer in layers[i - 1 : i + 1])
+    return middle(inside[i - 1] + (low - 1) / (low - high) * (inside[i] - inside[i - 1]))
+
+
+def _thick(inside):
+    """How much mass each layer stands for: up to halfway to its neighbours."""
+    edges = [exact(0), *(middle((a + b) / 2) for a, b in pairwise(inside)), inside[-1]]
+    return list(pairwise(edges))
+
+
+def _stirred(amounts, core, inside):
+    """An amount in each layer, such as hydrogen, once the gas in the core is mixed.
+
+    The layer where the core ends is mixed in part. So nothing is lost, and the core may end
+    anywhere.
+    """
+    if not core > 0:
+        return amounts
+    edges = _thick(inside)
+    within = [max(exact(0), min(core, high) - low) for low, high in edges]
+    mean = sum(part * x for part, x in zip(within, amounts, strict=True)) / core
+    return [
+        middle(x + part / (high - low) * (mean - x))
+        for x, part, (low, high) in zip(amounts, within, edges, strict=True)
+    ]
 
 
 def older(star, time, careful="0.06"):
@@ -433,6 +473,9 @@ def older(star, time, careful="0.06"):
     moves by under 1% in stars like the Sun, and by 4% in heavier ones, where the part that boils
     always ends at the edge of a layer.
     """
+    _need_number("careful", careful)
+    if not isinstance(time, Quantity):
+        raise ChemError(f"the time must be a quantity such as 1e9 yr, not {time!r}")
     if not time > 0 * time:
         raise ChemError(f"a star only gets older, so the time must be above zero, not {time}")
     careful = exact(careful)
@@ -441,11 +484,8 @@ def older(star, time, careful="0.06"):
     ahead = middle(time / _AGE)
     while ahead > 0:
         before = star.layers()
-        pace = [layer.burned for layer in before]
-        after = _stirred(
-            [x - p for x, p in zip(star.hydrogen, pace, strict=True)], before, star.inside
-        )
-        fastest = max(middle(x - y) for x, y in zip(star.hydrogen, after, strict=True))
+        pace = _stirred([x.burned for x in before], _core(before, star.inside), star.inside)
+        fastest = max(middle(x) for x in pace)
         # Whole parts of what is left, so that the last one is not a sliver.
         parts = 1
         while ahead * fastest > careful * parts:
@@ -456,22 +496,34 @@ def older(star, time, careful="0.06"):
 
 
 def _burned(star, before, part):
-    """One step in time, of `part` billion years. `before` are the layers as they are now."""
-    now, states = star, star.states
-    pace = [layer.burned for layer in before]
-    mixed = before
-    for _ in range(2):
-        left = [middle(x - part * p) for x, p in zip(star.hydrogen, pace, strict=True)]
-        left = _stirred(left, mixed, star.inside)
+    """One step in time, of `part` billion years. `before` are the layers as they are now.
+
+    In the first half the star burns and mixes as it does now, and in the second as it will at the
+    end. So gas that a shrinking core leaves behind has been mixed for half of the step. The end
+    is not known at first, so it is worked out again until the hydrogen stays the same.
+    """
+    inside = star.inside
+
+    def half(hydrogen, layers):
+        left = [x - part / 2 * layer.burned for x, layer in zip(hydrogen, layers, strict=True)]
+        left = [middle(x) for x in _stirred(left, _core(layers, inside), inside)]
         if not all(x > exact("0.02") for x in left):
             raise ChemError(
                 "the hydrogen in the middle of the star runs out, and it becomes a giant. "
                 "Follow it for less time."
             )
-        now = _Star(star.suns, star.boiling, star.inside, left, states, star.age + part).settled()
-        states, mixed = now.states, now.layers()
-        pace = [(a.burned + b.burned) / 2 for a, b in zip(before, mixed, strict=True)]
-    return now
+        return left
+
+    first = half(star.hydrogen, before)
+    left = half(first, before)
+    states = star.states
+    for _ in range(30):
+        now = _Star(star.suns, star.boiling, inside, left, states, star.age + part).settled()
+        states, again = now.states, half(first, now.layers())
+        if all(abs(x - y) < exact("1e-5") for x, y in zip(left, again, strict=True)):
+            return now
+        left = again
+    raise ChemError("the star changes too fast for this step, so use a lower `careful`")
 
 
 def look(star):
@@ -495,7 +547,6 @@ def look(star):
         gas = layer.density * _THIN, exp(state[2]) * _HOT
         if not _opacity.covers(*gas, hydrogen):
             raise ChemError(f"the opacity is not known where {inside} suns are inside")
-    core = next((i for i, layer in enumerate(layers) if not layer.boils), len(layers) - 1)
     edge = exact(1)
     if layers[-1].boils:
         i = max(i for i, layer in enumerate(layers) if not layer.boils)
@@ -512,7 +563,7 @@ def look(star):
         middle_density=middle(layers[0].density) * _THIN,
         hydrogen_left=star.hydrogen[0],
         stirred_from=edge,
-        stirred_core=star.inside[core - 1] / star.suns if core else exact(0),
+        stirred_core=middle(_core(layers, star.inside) / star.suns * exact(1)),
         age=star.age * _AGE,
     )
 
