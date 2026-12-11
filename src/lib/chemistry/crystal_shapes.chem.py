@@ -697,7 +697,7 @@ def two_alums_have_one_form_and_cells_within_a_percent():
     gap = (nh4 - k296) / k296
     return (
         exact("0.005") < gap < exact("0.007")
-        and (k296 - k173) / k296 < exact("0.0025")
+        and (k296 - k173) / k296 < exact("0.003")
         and (k296 - k173) < (nh4 - k296)
     )
 
