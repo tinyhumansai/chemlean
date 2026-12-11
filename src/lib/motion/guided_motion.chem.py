@@ -298,9 +298,15 @@ def it_refuses_what_it_cannot_read():
     return False
 
 
-_DIGITS = (
-    120  # The bounds of a ringing string grow by about 1e75 over its steps: this keeps them tiny.
-)
+_STIFFNESS = 5000  # Of the string, in weights of both masses per metre of stretch.
+
+
+def _steps(m1, m2, total, ring):
+    """Steps of at most a sixteenth of one ring, in whole tens."""
+    steps = 20
+    while total > steps * sqrt(m1 * m2 / (m1 + m2) / ring) / 16:
+        steps += 10
+    return steps
 
 
 def _in_range(first, second, time):
@@ -327,14 +333,16 @@ def _let_go_on_a_stiff_string(first, second, time):
     mass and no friction. A step is at most a sixteenth of one ring: half a step for the speeds,
     a step for the places, half a step for the speeds.
     """
-    with digits(_DIGITS):
+    m1, m2, total = first / _KG, second / _KG, time / _S
+    pull = _g / _ACC  # In kg, m and s as plain numbers, which is far faster.
+    ring = (m1 + m2) * pull * _STIFFNESS
+    steps = _steps(m1, m2, total, ring)
+    # The bounds of a ringing string grow by 10 times for every 38 steps or so, as the bound of
+    # a sum of turning things does. Rounding cannot stop that: it is how far the numbers could have
+    # strayed. So the digits kept grow with the steps, to leave the bounds tiny at the end.
+    with digits(50 + steps // 25):
         one = pi / pi  # As near to one as the digits kept: exact fractions would grow.
-        m1, m2, total = first / _KG * one, second / _KG * one, time / _S * one
-        pull = _g / _ACC * one  # In kg, m and s as plain numbers, which is far faster.
-        ring = (m1 + m2) * pull * 5000
-        steps = 20
-        while total > steps * sqrt(m1 * m2 / (m1 + m2) / ring) / 16:
-            steps += 10
+        m1, m2, total, pull, ring = m1 * one, m2 * one, total * one, pull * one, ring * one
         step = total / steps
         x = y = u = v = 0 * one
 
