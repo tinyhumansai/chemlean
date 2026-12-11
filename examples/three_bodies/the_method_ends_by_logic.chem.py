@@ -6,12 +6,12 @@ A part of `general_theorem.chem.py`, for `above_zero_energy_the_method_ends` and
 ```text
 TREE
 the method with no time ends, at E > 0, or on a hit, or with a leaver of two that are bound
-|- trying T = 1, 2, 4, ... reaches any time              `trying_longer_and_longer_passes_any_time`  shown
+|- trying T = 1, 2, 4, ... reaches any time: `trying_longer_and_longer_passes_any_time`  shown
 |- samples come as late as asked: `few_steps_pass_any_time` of `settled_by_proof`  shown there, and
 |    a sample is every 4th step: in words, `_walk` of `any_start.chem.py` (a line of code, read)
 |- a hit at some time is found: what is said of any T after it has one answer:
 |    `after_a_hit_the_answer_for_a_later_time_is_a_hit`                    shown, a case split
-|- the kinds, with a test that says yes from a time on, end the method:   `a_kind_that_is_found_ends_it`
+|- a kind with a test that says yes from a time on ends the method: `a_kind_that_is_found_ends_it`
 |    shown, a case split. Its premises are theorems of other files (below).
 `- every start is a hit, or a kind of leaving:           `above_zero_energy_someone_leaves`, a sorry
      of `fact_someone_leaves` (not here)
@@ -73,7 +73,7 @@ def trying_longer_and_longer_passes_any_time():
 
 @theorem
 def a_time_that_is_tried_is_above_any_time():
-    """If n >= T0 and T >= n + 1, then T > T0. The step from the doubling to a time that is asked."""
+    """If n >= T0 and T >= n + 1, then T > T0: from the doubling to a time that is asked."""
     wanted, tries, length = unknown("T0", "s"), unknown("n", "s"), unknown("T", "s")
     with given(tries >= wanted, length >= tries + quantity("1 s")):
         return show(length > wanted)

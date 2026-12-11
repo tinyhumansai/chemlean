@@ -7,8 +7,8 @@ TREE
 loner names the leaver, from a named time                       (this file)
 |- kind 2, two that stay within A:  `loner_names_the_leaver_of_a_bound_pair`   shown
 |- kind 3, two that part slower than time: `loner_names_the_leaver_of_a_loose_pair`   shown
-|- the bounds of the code may be wider than the truth by eps:   `a_test_that_holds_with_room_...`  shown
-|- that each test then asks only strict inequalities with room: in `for_ever_parting`
+|- bounds wider than the truth by eps: `a_test_that_holds_with_room_is_said_by_bounds_...`  shown
+|- each test then asks only strict inequalities with room: in `for_ever_parting`
 |    (`three_that_part_are_found_some_day`, `a_leaver_of_a_loose_pair_is_found_some_day`) shown;
 |    for kind 2 in `for_ever_escapes.every_clean_escape_is_found`  (a sorry of its own, not here)
 `- that `loner` of the code is this formula: in words, joined by reading (below)
@@ -88,7 +88,7 @@ def loner_names_the_leaver_of_a_loose_pair():
 
 @theorem
 def a_test_that_holds_with_room_is_said_by_bounds_that_are_tight_enough():
-    """If a quantity is at least `room` above 0, a bound of it that is off by less than `room` says so.
+    """A quantity at least `room` above 0 is said to be so by a bound that is off by less than that.
 
     `value` is the true number, `bound` the least end that the code has, and `eps` how far off it
     may be below. Then `bound > 0`. This is how "tight enough" is said for every test of the
