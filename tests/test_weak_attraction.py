@@ -1,5 +1,7 @@
 """The pull between atoms and molecules that share no bond, on cases the library does not try."""
 
+import random
+
 import pytest
 
 from chemlean import ChemError, H, He, N, exact, quantity, use
@@ -55,6 +57,49 @@ def test_the_order_of_three_atoms_and_their_place_do_not_matter() -> None:
     moved = [(a, w, tuple(x + 5 * nm for x in place)) for a, w, place in atoms[::-1]]
     first, second = weak.axilrod_teller.formula(atoms), weak.axilrod_teller.formula(moved)
     assert abs(first / second - 1) < exact("1e-20")
+
+
+def _three(
+    volumes: list[str], speeds: list[str], third: tuple[str, str], side: str
+) -> list[object]:
+    """Three atoms: volumes in 1e-30 m^3, speeds in 1e16 per second, and places in angstroms."""
+    unit, zero = quantity("1e-10 m"), quantity("0 m")
+    x, y = (exact(part) * unit for part in third)
+    places = (zero, zero, zero), (exact(side) * unit, zero, zero), (x, y, zero)
+    return [
+        (exact(a) * quantity("1e-30 m^3"), exact(w) * quantity("1e16 s^-1"), place)
+        for a, w, place in zip(volumes, speeds, places, strict=True)
+    ]
+
+
+def test_one_large_atom_among_small_ones_is_outside_the_range_of_three() -> None:
+    """The range looked at two volumes at a time, and let this pass, 10% off.
+
+    The next term grows with the volume of one atom alone, and here one is 19 times the others.
+    """
+    formula = use("weak_attractions").axilrod_teller
+    volumes, speeds = ["0.175", "0.206", "3.30"], ["0.163", "0.159", "0.219"]
+    near = _three(volumes, speeds, ("7.17", "-1.75"), "13.51")
+    assert formula.gap(near) > exact("0.1")
+    assert not formula.applies(near)
+    far = _three(volumes, speeds, ("14.34", "-3.5"), "27.02")
+    assert formula.applies(far)
+    assert formula.gap(far) < exact("0.02")
+
+
+def test_three_unlike_atoms_at_random_keep_the_promise_of_the_range() -> None:
+    """Volumes and speeds differ up to a hundredfold, and places are anywhere."""
+    formula = use("weak_attractions").axilrod_teller
+    dice, inside = random.Random(84), 0
+    for _ in range(600):
+        volumes = [f"{10 ** dice.uniform(-1, 1):.4f}" for _ in range(3)]
+        speeds = [f"{10 ** dice.uniform(-1, 1):.4f}" for _ in range(3)]
+        third = f"{dice.uniform(-20, 20):.3f}", f"{dice.uniform(-20, 20):.3f}"
+        atoms = _three(volumes, speeds, third, f"{dice.uniform(4, 20):.3f}")
+        if formula.applies(atoms):
+            inside += 1
+            assert formula.gap(atoms) <= formula.within, (volumes, speeds, third)
+    assert 100 < inside < 500
 
 
 def test_a_part_of_a_molecule_keeps_the_orbitals_and_not_the_nuclei() -> None:
