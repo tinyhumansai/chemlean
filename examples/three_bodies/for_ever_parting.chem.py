@@ -288,7 +288,7 @@ def a_leaver_that_outruns_the_cover_gains_on_it():
 
 @theorem
 def a_leaver_outruns_a_loose_pair_for_ever():
-    """If `leaves_a_loose_pair` says yes, then R' >= w and r < A + u t from then on.
+    """If `leaves_a_loose_pair` says yes, then R' > w and r < A + u t from then on.
 
     `throughout`, from `for_ever_after` (e is the distance to the nearer one of the pair):
     R'' >= -G M / e^2 and e >= R - r. And r r' <= z u, which is `the_cover_outgrows_the_pair`. Its
@@ -311,7 +311,7 @@ def a_leaver_outruns_a_loose_pair_for_ever():
                 (_cover, _spread),
                 (_within, _within_rate),
             ],
-            always=[_ahead > 0, _speed > _spread, _within < _cover],
+            always=[_ahead > 0, _speed > _slow, _within < _cover],
             never_falls=[
                 _ahead >= _ahead_first,
                 _speed**2 - 2 * _times * _pull / _ahead >= _slow**2,
@@ -325,8 +325,6 @@ def a_leaver_outruns_a_loose_pair_for_ever():
                 _within * _within_rate <= _cover * _spread,
             ],
             using=[
-                _speed**2 >= _slow**2,
-                _speed >= _slow,
                 _times * (_speed - _spread) >= _speed,
                 _gap >= _ahead,
                 _pull / _ahead**2 >= _pull / _gap**2,
