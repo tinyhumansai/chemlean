@@ -169,26 +169,76 @@ def star_of(made, mass_):
 _tops = {}
 
 
-def heaviest(made):
-    """The heaviest star of this matter, over steps of one nuclear density in its middle.
+def _last_before_light(made, low, high):
+    """The highest density where sound is still slower than light, to 1 part in a million.
 
-    It starts at that density, and stops where the mass falls again, or where sound would
-    outrun light. Near the top the mass hardly changes with the density, so steps this coarse miss
-    less than 1%. What the bounds of `build` leave out, they leave out here too.
+    Sound is slower at `low` and not at `high`. It speeds up as neutrons are squeezed, so there is
+    one such place between them.
+    """
+    while high - low > low / 1000000:
+        crowd = (low + high) / 2
+        if _matter.sound_is_slower_than_light(made, crowd):
+            low = crowd
+        else:
+            high = crowd
+    return low
+
+
+def heaviest(made):
+    """The heaviest star of this matter, with a middle at least as dense as a nucleus.
+
+    The mass grows with that density up to a top, and then falls. First the top is passed in steps
+    of one nuclear density, and then it is closed in on until its density is known to a fiftieth. So
+    near the top the mass hardly changes, and this is right to 1 part in 10,000.
+
+    In very stiff matter sound reaches the speed of light before the mass turns. Then the heaviest
+    star is the one just below that density. It sits at the limit of the formula, and not at a turn
+    of the mass: what matter does beyond is not known here. What the bounds of `build` leave out,
+    they leave out here too.
     """
     _check(made)
     key = tuple(
         getattr(made, of) for of in ("density", "grows", "moving", "lone_pull", "lone_push")
     )
     if key not in _tops:
-        best, crowd = build(made, exact(1)), exact(2)
-        while _matter.sound_is_slower_than_light(made, crowd):
-            star = build(made, crowd)
-            if _middle(star.mass) < _middle(best.mass):
-                break
-            best, crowd = star, crowd + 1
-        _tops[key] = best
+        _tops[key] = _search_top(made)
     return _tops[key]
+
+
+def _search_top(made):
+    def heavier(one, other):
+        return one if _middle(one.mass / other.mass) > 1 else other
+
+    low, best = exact(1), build(made, exact(1))
+    while True:
+        high = best.crowd + 1
+        outrun = not _matter.sound_is_slower_than_light(made, high)
+        if outrun:
+            high = _last_before_light(made, best.crowd, high)
+        star = build(made, high)
+        rises = heavier(star, best) is star
+        if rises and not outrun:
+            low, best = best.crowd, star
+            continue
+        best = heavier(star, best)
+        break
+    # The top is between `low` and `high`. Two stars inside say which end can go, and the golden
+    # ratio lets one of them serve again in the next round.
+    golden = (exact(_middle(sqrt(quantity("5"))).value) - 1) / 2
+
+    def inside(part):
+        return build(made, _middle(low + part * (high - low)).value)
+
+    left, right = inside(1 - golden), inside(golden)
+    while high - low > low / 50:
+        best = heavier(left, heavier(right, best))
+        if heavier(left, right) is left:
+            high, right = right.crowd, left
+            left = inside(1 - golden)
+        else:
+            low, left = left.crowd, right
+            right = inside(golden)
+    return heavier(left, heavier(right, best))
 
 
 _softest, _stiffest = heaviest(_matter.soft), heaviest(_matter.stiff)
