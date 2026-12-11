@@ -266,7 +266,7 @@ _spare = unknown("K at least", "kg m^2 s^-2", above=0)
 
 @theorem
 def the_bounds_give_what_the_last_theorem_starts_from():
-    """What `leaves_sooner` computes on bounds gives what `the_sooner_tests_last` needs, for the truth.
+    """The bounds of `leaves_sooner` give, for the truth, what `the_sooner_tests_last` needs.
 
     The code has `low` for R', `near` for R - A, and w with w^2 = low^2 - 2 G M / near, which is its
     `kept` at the worst ends. It asks that K = n w^2 / 2 - E is at least `spare` above 0, and that
