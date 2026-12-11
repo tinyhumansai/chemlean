@@ -580,22 +580,48 @@ def a_loop_that_moves_with_the_fluid_keeps_its_circulation_and_a_fixed_one_does_
 
 
 @theorem
-def vortex_lines_close_for_any_flow_but_not_for_an_invented_vorticity():
-    """The vorticity of a speed field has no divergence, however odd the field is.
+def vortex_lines_close_for_every_flow_tried_and_not_for_a_wrong_vorticity():
+    """The vorticity of a speed field has no divergence, for three odd fields at three places.
 
-    The speed is (x y z, sin(x z) + x y^2, e^y z^2), which nobody chose to be nice. A field of
-    vorticity (x, 0, 0) has a source, so it is not the vorticity of any flow, and is refused.
+    The fields are (x y z, sin(x z) + x y^2, e^y z^2), the flow of Arnold, Beltrami and Childress
+    (sin z + cos y, sin x + cos z, sin y + cos x), and (y z^2, x^2 z, x y^2). Nobody chose them to be
+    nice. Three things are refused: a vorticity of (x, 0, 0), which has a source, so it is the
+    vorticity of no flow; a curl with the sign of one term slipped, for the first field; and the
+    same for the third. So the law can fail, and the true curl passes it for a reason.
     """
+    d = _calculus.derivative
 
     def odd(x, y, z):
         return x * y * z, _calculus.sine(x * z) + x * y * y, _calculus.exponential(y) * z * z
 
+    def beltrami(x, y, z):
+        sine, cosine = _calculus.sine, _calculus.cosine
+        return sine(z) + cosine(y), sine(x) + cosine(z), sine(y) + cosine(x)
+
+    def cubic(x, y, z):
+        return y * z * z, x * x * z, x * y * y
+
     def invented(x, y, z):
         return x, 0 * x, 0 * x
 
-    point = (exact("3/10"), exact("1/2"), exact("-1/5"))
-    return vortex_lines_do_not_end(curl(odd), point) and not vortex_lines_do_not_end(
-        invented, point
+    def slipped(velocity):
+        def vorticity(x, y, z):
+            u, v, w = (x * 0 + part for part in velocity(x, y, z))
+            return d(w, 1) + d(v, 2), d(u, 2) - d(w, 0), d(v, 0) - d(u, 1)
+
+        return vorticity
+
+    places = [
+        (exact("3/10"), exact("1/2"), exact("-1/5")),
+        (exact("-7/5"), exact("2"), exact("1/3")),
+        (exact("0"), exact("0"), exact("0")),
+    ]
+    flows = (odd, beltrami, cubic)
+    return (
+        all(vortex_lines_do_not_end(curl(flow), place) for flow in flows for place in places)
+        and not vortex_lines_do_not_end(invented, places[0])
+        and not vortex_lines_do_not_end(slipped(odd), places[0])
+        and not vortex_lines_do_not_end(slipped(cubic), places[1])
     )
 
 
