@@ -225,16 +225,19 @@ def the_leaver_moves_straight_out_in_the_end():
 def a_loose_pair_would_fly_open():
     """Suppose that K <= p / (4 L). Then mu (r^2)'' is at least p / (2 L) at every late time.
 
-    `outer` is n |V|^2 / 2, and `pulled` what body 3 stores, which is above 0. `tides` is what it
-    does to the pair. Late means that R is so large, and e so small, that the last two in `given`
-    hold. Both hold from some time on, by the theorem before and as d_i >= R - L.
+    `outer` is n |V|^2 / 2. As E is H + `outer` less what body 3 stores, H is at least E - `outer`.
+    `tides` is what body 3 does to the pair. Late means that R is so large, and e so small, that the
+    last two in `given` hold. Both do from some time on, by the theorem before and as d_i >= R - L.
     """
-    outer, pulled, tides = unknown("outer"), unknown("pulled", above=0), unknown("tides")
-    bend = unknown("mu (r^2)''")
+    outer, tides, bend = unknown("outer"), unknown("tides"), unknown("mu (r^2)''")
     with given(
-        *[_r <= _most, _total == _left + outer - pulled, bend >= 4 * _left + 2 * _p / _r - tides],
+        *[_r <= _most, _left >= _total - outer, bend >= 4 * _left + 2 * _p / _r - tides],
         _n * _v**2 / 2 - _total <= _p / (4 * _most),
         *[outer <= _n * _v**2 / 2 + _p / (16 * _most), tides <= _p / (4 * _most)],
+        example=[
+            *[one == 1 for one in (_r, _most, _p, _n, _v)],
+            *[outer == exact("1/2"), _total == exact("1/4"), _left == 0, tides == 0, bend == 2],
+        ],
     ):
         return show(bend >= _p / (2 * _most), using=[_p / _r >= _p / _most])
 
@@ -306,7 +309,11 @@ def the_room_in_the_test_is_this():
     slowed = 2 * _g / (_far - _far / 8)
     with given(
         *[_r <= _most, _far >= 80 * _most, _leaving >= _v - _e, 2 * _e <= _v],
-        *[kept == _leaving**2 - slowed, slowed <= _v**2 / 8],
+        *[kept >= _leaving**2 - slowed, slowed <= _v**2 / 8],
+        example=[
+            *[_r == 1, _most == 1, _far == 80, _v == 1, _leaving == 1, _e == exact("1/4")],
+            *[_g == 1, kept == 1],
+        ],
     ):
         wide = show(_r + 2 * _most <= _far / 8) and show(_far / 8 + 2 * _most <= _far)
         fast = show(_leaving >= _v / 2) and show(
@@ -318,9 +325,13 @@ def the_room_in_the_test_is_this():
     binds = _n * _v**2 / 2 - _total
     with given(
         *[binds >= _p / (4 * _most), kept >= _v**2 - 2 * _v * _e - slowed],
-        bound == _n * kept / 2 - _q / (_far - _far / 8) - _total,
+        bound >= _n * kept / 2 - _q / (_far - _far / 8) - _total,
         *[_n * _v * _e <= _p / (32 * _most), _n * slowed / 2 <= _p / (32 * _most)],
         _q / (_far - _far / 8) <= _p / (32 * _most),
+        example=[
+            *[_n == 1, _v == 1, _total == 0, _p == 1, _most == 1, kept == 1, bound == 1],
+            *[_e == exact("1/100"), _g == exact("1/100"), _far == 80, _q == 1],
+        ],
     ):
         tied = show(
             bound >= _p / (8 * _most),
@@ -463,17 +474,15 @@ def one_over_a_tight_number_is_tight():
     """
     with given(*_tight(_x, _true_x, _dx), _true_x >= _floor, 4 * _w <= _floor):
         low = show(_x >= 3 * _floor / 4) and show(_x - _dx >= _floor / 2)
-    with given(
-        *_tight(_x, _true_x, _dx), _true_x >= _floor, _x >= 3 * _floor / 4, _x - _dx >= _floor / 2
-    ):
-        area = _x * _true_x
-        steps = [area >= 3 * _floor**2 / 4, _w / area <= 4 * _w / (3 * _floor**2)]
-        near = show((_true_x - _x) / area <= _w / area, using=steps[:1])
-        near = near and show((_x - _true_x) / area <= _w / area, using=steps[:1])
-        near = near and show(steps[1], using=steps[:1])
-        square = _x * (_x - _dx)
-        steps = [square >= 3 * _floor**2 / 8, _dx / square <= _w / square]
-        return low and near and show(_dx / square <= 8 * _w / (3 * _floor**2), using=steps)
+    with given(_true_x >= _floor, _x >= 3 * _floor / 4, _x - _dx >= _floor / 2):
+        turned = show(1 / _x - 1 / _true_x == (_true_x - _x) / (_x * _true_x))
+        turned = turned and show(_x * _true_x >= 3 * _floor**2 / 4)
+        turned = turned and show(_x * (_x - _dx) >= 3 * _floor**2 / 8)
+    # `gap` is the one or the other on top, and `area` what it is over.
+    gap, area, part = unknown("gap"), unknown("area", above=0), unknown("part", above=0)
+    with given(gap <= _w, _w >= 0, area >= part * _floor**2):
+        share = show(gap / area <= _w / area) and show(_w / area <= _w / (part * _floor**2))
+    return low and turned and share
 
 
 @theorem
@@ -492,3 +501,517 @@ def the_root_of_a_tight_number_is_tight():
         low = show(root**2 >= _floor**2 / 4, using=[true**2 >= _floor**2])
     with given(_dx >= 0, _dx <= _w, root >= _floor / 2):
         return low and near and show(_dx / root <= 2 * _w / _floor, using=[_dx / root <= _w / root])
+
+
+@theorem
+def the_test_passes_on_tight_bounds():
+    """If each number that goes into `least_speed` is within w of the truth, it finds the leaver.
+
+    It is a fixed number of sums, products, quotients, and roots. Each makes w at most a fixed
+    number of times as large, by the theorems above. These numbers depend on B and b: a ceiling for
+    all that is worked out, and a floor for what it divides by or takes the root of. Over a closed
+    stretch of time both are there: R and R' are bounded, and the distances have a floor
+    (`distances_have_a_floor_up_to_any_time`). So after all of it a number is off by at most c w.
+    Here `room` is what `the_room_in_the_test_is_this` leaves. If 2 c w < room, what is above `room`
+    is surely above 0 for the program.
+
+    This asks for a share u that is small enough too. With more bits, `fate` asks for more digits,
+    but for no more than 3000. So 2 c 10^-3000 < room has to hold as well. It is so for every start
+    that one would think of, but not for each (`three_thousand_digits_can_be_too_few`).
+    """
+    true, seen, reach = unknown("truth"), unknown("m"), unknown("reach")
+    room, times = unknown("room", above=0), unknown("c", above=0)
+    with given(
+        *[true >= room, true - seen <= times * _w, reach <= times * _w, 2 * times * _w < room],
+    ):
+        passes = show(seen - reach > 0)
+    return (
+        passes
+        and rounding_widens_by_a_fixed_number()
+        and a_sum_of_tight_numbers_is_tight()
+        and a_product_of_tight_numbers_is_tight()
+        and one_over_a_tight_number_is_tight()
+        and the_root_of_a_tight_number_is_tight()
+    )
+
+
+# --- 5. How long a step is, and how far bodies get in one. ---
+
+_h, _d_now, _pull = unknown("h"), unknown("d", above=0), unknown("a")
+_pace, _least = unknown("pace"), unknown("least", above=0)
+
+
+@theorem
+def distances_have_a_floor_up_to_any_time():
+    """In a motion without a collision, up to any time, distances have a floor and a ceiling, and
+    speeds a ceiling.
+    """
+    return sorry(
+        "known: a continuous function has a least and a greatest value on a closed interval "
+        "(Weierstrass). The distances are never 0 and change continuously, and so do the speeds"
+    )
+
+
+@theorem
+def the_followed_bodies_have_a_floor_too():
+    """If each body is followed to within least / 4, distances are at least half of their floor."""
+    true, seen, off = unknown("true"), unknown("seen"), unknown("off")
+    with given(true >= _least, seen >= true - 2 * off, 4 * off <= _least):
+        return show(seen >= _least / 2)
+
+
+@theorem
+def a_step_has_a_least_length():
+    """A step is at least d / (32 L), for a floor d of `near` and L as in `no_step_is_too_short`.
+
+    There `reach` is at least F d / (2 L) - 1, in units of 1 / F, and each `//` takes off less than
+    a unit. `one` is 1 / F, which is small enough for enough bits. Dropping the last digits of
+    `reach // 4` leaves more than half of it.
+    """
+    reach, quarter, long = unknown("reach"), unknown("reach // 4"), unknown("L", above=0)
+    one = unknown("1 / F", above=0)
+    with given(
+        *[reach >= _least / (2 * long) - one, quarter >= reach / 4 - one, _h >= quarter / 2],
+        one <= _least / (20 * long),
+    ):
+        return _rules.no_step_is_too_short() and show(_h >= _least / (32 * long))
+
+
+@theorem
+def a_step_has_a_greatest_length():
+    """While some pair is within D, no step is longer than `most`, if 138.24 k `most`^2 = D^3.
+
+    k is G times the masses of that pair. `no_step_is_too_long` shows k h^2 <= d^3 / 138.24.
+    """
+    both, wide, most = unknown("k", above=0), unknown("D", above=0), unknown("most", above=0)
+    with given(
+        *[_d_now <= wide, _h >= 0, both * _h**2 <= _d_now**3 / exact("138.24")],
+        both * most**2 >= wide**3 / exact("138.24"),
+    ):
+        cubes = [_d_now**2 <= wide**2, _d_now**3 <= wide * _d_now**2, _d_now**3 <= wide**3]
+        squares = show(both * _h**2 <= both * most**2, using=cubes)
+    with given(_h >= 0, both * _h**2 <= both * most**2):
+        squares = squares and show(_h**2 <= most**2)
+    with given(_h >= 0, _h**2 <= most**2):
+        return (
+            _rules.no_step_is_too_long() and squares and show(_h <= most, using=[_h + most > 0])
+        )
+
+
+@theorem
+def steps_are_neither_short_nor_long():
+    """Up to any time, in an escape: no step is below some length above 0, or above another."""
+    return (
+        distances_have_a_floor_up_to_any_time()
+        and the_followed_bodies_have_a_floor_too()
+        and a_step_has_a_least_length()
+        and a_step_has_a_greatest_length()
+    )
+
+
+@theorem
+def a_step_moves_bodies_by_a_sixteenth():
+    """`reach` is the t with v t + a t^2 / 2 <= d / 4, and a step h is at most t / 4.
+
+    So no distance changes by more than d / 16 in a step.
+    """
+    reach = unknown("t")
+    with given(
+        *[_pace >= 0, _pull >= 0, _h >= 0, 4 * _h <= reach],
+        _pace * reach + _pull * reach**2 / 2 <= _d_now / 4,
+    ):
+        return show(
+            _pace * _h + _pull * _h**2 / 2 <= _d_now / 16,
+            using=[4 * _pace * _h <= _pace * reach, 16 * _h**2 <= reach**2]
+            + [16 * _pull * _h**2 <= _pull * reach**2, _pull * _h**2 >= 0],
+        )
+
+
+@theorem
+def a_distance_has_a_floor():
+    """After k steps no distance is below (7/8)^k of the least at the start, or above (9/8)^k of the
+
+    greatest, and no speed above w + k (A + D + 1). This does not ask for a motion without collision.
+
+    What is rounded after a step has to be at most d / 16, which holds for enough bits. A is a
+    ceiling on the pulls, from the floor of the distances, and D on a h^2, as that is at most d.
+    What is rounded adds at most 1 to a speed. `w` is the greatest speed at the start.
+    """
+    now, after, low, high = unknown("d"), unknown("d after"), unknown("low"), unknown("high")
+    first, last = unknown("least", above=0), unknown("greatest", above=0)
+    far = repeats(
+        [(now, after), (low, 7 * low / 8), (high, 9 * high / 8)],
+        start=[(now, first), (low, first), (high, first)],
+        keeps=[now >= low, now <= high, low >= 0],
+        new=[after],
+        each=[8 * after >= 7 * now, 8 * after <= 9 * now],
+    )
+    speed, faster, count, pull = unknown("v"), unknown("v after"), unknown("k"), unknown("a")
+    length, most, wide = unknown("h"), unknown("A", above=0), unknown("D", above=0)
+    fast = repeats(
+        [(speed, faster), (count, count + 1)],
+        start=[(speed, last), (count, 0)],
+        keeps=[speed <= last + count * (most + wide + 1)],
+        new=[faster, pull, length],
+        each=[
+            *[pull >= 0, pull <= most, length >= 0, pull * length**2 <= wide],
+            faster <= speed + pull * length + 1,
+        ],
+        using=[pull * length <= pull + pull * length**2],
+    )
+    return a_step_moves_bodies_by_a_sixteenth() and far and fast
+
+
+# --- 6. From one step to the whole run. ---
+
+
+@theorem
+def the_older_growth_is_safe():
+    """`_grow`: its stand-ins for cosh and sinh are above the growth shown for the newer solver.
+
+    The formulas with more terms are those of `proof_of_the_ellipsoid`, where time goes from 0 to 1
+    over a step, so that `y` is s h^2 here. `_grow` checks that y <= 1/25.
+    """
+    y = unknown("y")
+    with given(y >= 0, 25 * y <= 1):
+        even, odd = 1 + y / 2 + y**2 / 23, 1 + y / 6 + y**2 / 117
+        small = [y**3 <= y**2 / 25, y**4 <= y**2 / 625]
+        return (
+            _grown.the_guess_for_the_growth_is_consistent()
+            and _grown.an_error_stays_below_the_guess()
+            and show(1 + y / 2 + y**2 / 24 + y**3 / 720 + y**4 / 31680 <= even, using=small)
+            and show(1 + y / 6 + y**2 / 120 + y**3 / 5040 + y**4 / 302400 <= odd, using=small)
+            and show(1 + y / 6 + y**2 / 120 + y**3 * exact("8/31680") <= odd, using=small)
+            and show(
+                1 + y / 2 + y**2 / 24 + y**3 / 720 + y**4 * exact("9/302400") <= even, using=small
+            )
+        )
+
+
+@theorem
+def what_is_cut_off_is_counted():
+    """`step`: the terms after `order` = N add up to at most 4/3 M 4^-(N + 1), and it allows 2 M.
+
+    M is the greatest change within `reach`, so that term k is at most M 4^-k. Any number of them.
+    """
+    total, term, size, first = unknown("total"), unknown("M 4^-k"), unknown("term"), unknown("M'")
+    with given(first >= 0):
+        return repeats(
+            [(total, total + size), (term, term / 4)],
+            start=[(total, 0), (term, first)],
+            keeps=[total <= 4 * (first - term) / 3, term >= 0, total <= 2 * first],
+            new=[size],
+            each=[size <= term],
+        )
+
+
+@theorem
+def a_sum_is_at_least_a_root():
+    """`_together`: weighted errors are added up, which is at least the root of their squares."""
+    one, two, three = (unknown(f"w{i} e{i}", above=0) for i in (1, 2, 3))
+    return show(one**2 + two**2 + three**2 <= (one + two + three) ** 2)
+
+
+@theorem
+def the_bounds_of_the_older_solver_hold():
+    """After each step the true bodies are within `off` and `slip` of the numbers.
+
+    By hand, for one step. The exact motion from the held numbers is off from what `step` ends with
+    by the errors of the coefficients, by what is cut off, and by what is rounded. The true motion
+    drifts from it by U' <= V and V' <= s U, as a pull changes by at most 2 / r^3, and the matrix of
+    all of them is no larger than its largest row. Here r is at least 1 - 1/16 - 1/256 = 239/256 of
+    each distance. The last part, 1/256, is what `_grow` checks at the end. Up to the first time at
+    which it would fail, U stays below its bound at the end, so there is no such time.
+    """
+    return (
+        1 - exact("1/16") - exact("1/256") == exact("239/256")
+        and _rules.each_coefficient_follows_the_rules()
+        and _rules.dropping_digits_adds_little()
+        and _grown.a_pull_changes_by_at_most_2_over_the_cube()
+        and _grown.a_matrix_is_no_larger_than_its_largest_row()
+        and a_step_moves_bodies_by_a_sixteenth()
+        and the_older_growth_is_safe()
+        and what_is_cut_off_is_counted()
+        and a_sum_is_at_least_a_root()
+    )
+
+
+@theorem
+def steps_of_a_least_length_pass_any_time():
+    """If each step takes at least `short` > 0, then after k steps the time is at least k `short`.
+
+    So k >= T / `short` steps are past T. Their number does not depend on the bits.
+    """
+    time, count, length = unknown("time"), unknown("k"), unknown("length")
+    short, late = unknown("short", above=0), unknown("T", above=0)
+    adds = repeats(
+        [(time, time + length), (count, count + 1)],
+        start=[(time, 0), (count, 0)],
+        keeps=[time >= count * short],
+        new=[length],
+        each=[length >= short],
+    )
+    with given(time >= count * short, count >= late / short):
+        return adds and show(time >= late, using=[count * short >= late])
+
+
+@theorem
+def a_try_comes_within_eight_steps():
+    """The test is tried after each 8 steps. There is such a try between T and T + 8 `long`.
+
+    `time` starts at that of the first step that ends at T or later. The step before ended before T,
+    so it is below T + `long`. Of this step and the 7 after it, one has a number that 8 divides.
+    """
+    time, more, length = unknown("time"), unknown("i"), unknown("length")
+    late, long, first = unknown("T", above=0), unknown("long", above=0), unknown("first")
+    with given(first >= late, first <= late + long):
+        goes = repeats(
+            [(time, time + length), (more, more + 1)],
+            start=[(time, first), (more, 0)],
+            keeps=[time >= late, time <= late + (1 + more) * long],
+            new=[length],
+            each=[length >= 0, length <= long],
+        )
+    with given(time <= late + (1 + more) * long, more <= 7):
+        near = show(time <= late + 8 * long)
+    return goes and near and all(any((k + i) % 8 == 0 for i in range(8)) for k in range(8))
+
+
+@theorem
+def more_bits_reach_any_time():
+    """For enough bits a run gets to a try between T and T + 8 `long`, as tight as one likes.
+
+    By hand: up to T + 9 `long` distances have a floor, if the errors stay below a quarter of it. So
+    one `short`, one `long`, and one number of steps n = T / `short` + 8 do for every number of bits.
+    With n fixed, the error after each of them is at most a fixed number over 2^(bits // 4), and for
+    enough bits below what is asked, so that no check stops the run before.
+    """
+    return (
+        steps_are_neither_short_nor_long()
+        and the_bounds_of_the_older_solver_hold()
+        and _rules.the_program_follows_the_rules()
+        and steps_of_a_least_length_pass_any_time()
+        and a_try_comes_within_eight_steps()
+    )
+
+
+@theorem
+def every_run_of_an_escape_ends():
+    """A run with a fixed number of bits has fewer than `near` / 256 steps, with `near` in last bits.
+
+    `off` never gets smaller in `_grow`, as `even` is at least 1, and `_together` is at least 1 each
+    time. Each of `lightness` is at least 1, as no strength in `pulls` is above 1, so `gap` is at
+    least `off`. The check at the end of `_grow` stops the run once 256 `gap` > `near`. And `near`
+    is at most 256/255 L, as the true distance of the pair is at most L.
+    """
+    off, count, after = unknown("off"), unknown("k"), unknown("off after")
+    grows = repeats(
+        [(off, after), (count, count + 1)],
+        start=[(off, 1), (count, 0)],
+        keeps=[off >= count + 1],
+        new=[after],
+        each=[after >= off + 1],
+    )
+    gap, near, light = unknown("gap"), unknown("near"), unknown("l1 + l2")
+    with given(off >= count + 1, count >= 0, light >= 1, gap >= off * light, 256 * count >= near):
+        stops = show(256 * gap > near, using=[off * light >= off])
+    with given(255 * near <= 256 * _most):
+        return grows and stops and show(near <= exact("256/255") * _most)
+
+
+@theorem
+def bits_pass_any_number():
+    """`fate` starts over with bits * 3 // 2, so with at least one more, and it starts at 192."""
+    bits, count, after = unknown("bits"), unknown("restarts"), unknown("bits after")
+    return repeats(
+        [(bits, after), (count, count + 1)],
+        start=[(bits, 192), (count, 0)],
+        keeps=[bits >= 192 + count, count >= 0],
+        new=[after],
+        each=[after >= 3 * bits / 2 - exact("1/2")],
+    )
+
+
+# --- 7. The goal. ---
+
+
+@theorem
+def every_clean_escape_is_found():
+    """With `steps=None` and `most_bits=None`, `fate` answers every clean escape after finitely many
+    steps, if 3000 digits are enough for its test. The top of this file says with what words.
+
+    Each run ends: with an answer, or for lack of bits. Then the next has more. For enough bits a
+    run gets to a try after the time from which on the test holds, with bounds so tight that it
+    passes. A run before may answer earlier. Any answer is true (`for_ever_after`), so it is this
+    one: no other body can leave, as the pair stays within L, and they do not stay together.
+    """
+    return (
+        the_test_holds_from_some_time_on()
+        and the_test_passes_on_tight_bounds()
+        and more_bits_reach_any_time()
+        and every_run_of_an_escape_ends()
+        and bits_pass_any_number()
+    )
+
+
+@theorem
+def a_limited_run_ends():
+    """With a limit on the steps, `fate` starts over finitely often, even without `most_bits`.
+
+    By `a_distance_has_a_floor` the floor and the ceilings depend on the start and on the number of
+    steps, and not on the bits. So for enough bits no check stops a run before its last step. This
+    holds for any start, whether bodies collide or not.
+    """
+    return (
+        a_distance_has_a_floor()
+        and _rules.the_program_follows_the_rules()
+        and bits_pass_any_number()
+    )
+
+
+# --- 8. What a step costs. ---
+
+_COST = exact("1.2371")  # Just below 2^0.307.
+_KEPT = 2 * exact("256/239") ** 3 / exact("138.24")  # s h^2 for one pair that uses all its room.
+_one_share, _other_share, _mean = unknown("a1"), unknown("a2"), unknown("mean")
+
+
+def _growth(x):
+    """`even` + x `odd`, where x is the root of `angle`."""
+    return 1 + x + x**2 / 2 + x**3 / 6 + x**4 / 23 + x**5 / 117
+
+
+@theorem
+def the_cost_is_below_a_third_of_a_bit():
+    """1.2371 <= 2^0.307, as 1.2371^1000 <= 2^307."""
+    return _COST**1000 <= 2**307
+
+
+@theorem
+def a_pair_gets_stiffer_by_at_most_this():
+    """A pair uses a share x = 138.24 k h^2 / d^3 of the room that a step has. x is from 0 to 1.
+
+    The more it uses, the less it can move: the new distance is at least d (60 + 3 x) / 64. So
+    k h^2 / d^3 grows at most by the cube of 64 / (60 + 3 x). `moved` is v h, and `bent` a h^2.
+    """
+    share, after, moved, bent = unknown("x"), unknown("d after"), unknown("v h"), unknown("a h^2")
+    with given(
+        *[share >= 0, 4 * moved + 8 * bent <= _d_now / 4, 32 * bent >= share * _d_now],
+        after >= _d_now - moved - bent / 2,
+    ):
+        far = show(after >= _d_now * (60 + 3 * share) / 64)
+    least, next_one = unknown("least", above=0), unknown("after", above=0)
+    with given(next_one >= least):
+        cubes = [next_one**2 >= least**2, next_one**3 >= least * next_one**2]
+        return far and show(next_one**3 >= least**3, using=[*cubes, least * next_one**2 >= least**3])
+
+
+def _stiffer(x):
+    return (64 / (60 + 3 * x)) ** 3
+
+
+@theorem
+def equal_shares_are_the_worst():
+    """x times that cube is below its tangent at any u. Take u the mean of the two shares of a body.
+
+    The tangents then add up to 2 u times the cube at u. So the stiffness of a body grows at most by
+    the cube of 64 / (60 + 3 u).
+    """
+    x, u = unknown("x"), unknown("u")
+    with given(x >= 0, x <= 1, u >= 0, u <= 1):
+        line = u * (60 + 3 * u) + (x - u) * (60 - 6 * u)
+        rest = 24000 + 1200 * x + 20 * x**2 - 80 * u * x - 2 * u * x**2 - u**2 * x
+        gap = line * (60 + 3 * x) ** 3 - x * (60 + 3 * u) ** 4
+        below = show(gap == 81 * (x - u) ** 2 * rest)
+        below = below and show(rest >= 0, using=[u * x <= 1, u * x**2 <= 1, u**2 * x <= 1])
+    with given(_one_share >= 0, _other_share >= 0):
+        mean = (_one_share + _other_share) / 2
+        tangents = sum(
+            64**3 * (mean * (60 + 3 * mean) + (y - mean) * (60 - 6 * mean)) / (60 + 3 * mean) ** 4
+            for y in (_one_share, _other_share)
+        )
+        return below and show(tangents == 2 * mean * _stiffer(mean))
+
+
+@theorem
+def less_stiff_is_worse():
+    """The growth over x falls as x grows, for x up to 1/5. So of two bodies, take the less stiff."""
+    x, y = unknown("x"), unknown("y")
+    with given(y >= 0, x >= y, 5 * x <= 1):
+        return show(y * _growth(x) <= x * _growth(y))
+
+
+@theorem
+def a_body_costs_at_most_this():
+    """With y^2 = `_KEPT` (x1 + x2), so that u = y^2 / (2 `_KEPT`), growth^2 (64 / (60 + 3 u))^3 is
+
+    at most 1.2371^2. Here `_KEPT` is rounded up to 0.01778, which makes u smaller.
+    """
+    y = unknown("y")
+    size = 60 + 3 * y**2 / exact("0.03556")
+    most = exact("0.1886")
+    with given(y >= 0, y <= most):
+        simple = 1 + y + y**2 / 2 + exact("0.176") * y**3
+        first = show(_growth(y) <= simple, using=[y**4 <= most * y**3, y**5 <= most**2 * y**3])
+        return (
+            first
+            and 2 * _KEPT <= exact("0.03556") <= most**2
+            and show(simple**2 * 64**3 <= _COST**2 * size**3)
+        )
+
+
+@theorem
+def a_step_costs_a_third_of_a_bit():
+    """Moving on by a step multiplies W = sqrt(s) U + V by at most 2^0.307.
+
+    U and V are `off` and `slip`, and s is the stiffness before the step, and t after it. This is
+    for any masses, distances, and speeds, with the formulas of `_grow` and a step that `_plan`
+    allows. It leaves out what both round, and what the step adds afresh.
+
+    `up` and `down` are the roots of t and s, and x is `down` h. If t <= s, it is `_growth` at 0.1886
+    at most. If not, `worst` is the body with the stiffness t after. With y^2 its own stiffness before
+    times h^2, so y <= x, the theorems before give (`up` h)^2 <= y^2 (64 / (60 + 3 u))^3, and so
+    `up` / `down` times the growth at x is at most the growth at y times the root of that cube.
+    """
+    up, down = unknown("sqrt(t)", above=0), unknown("sqrt(s)", above=0)
+    off, slip, step = unknown("U", above=0), unknown("V", above=0), unknown("h", above=0)
+    x = down * step
+    even, odd = 1 + x**2 / 2 + x**4 / 23, 1 + x**2 / 6 + x**4 / 117
+    new_off, new_slip = off * even + slip * step * odd, slip * even + off * down**2 * step * odd
+    same = show(down * new_off + new_slip == _growth(x) * (down * off + slip))
+    a, b = unknown("new off", above=0), unknown("new slip", above=0)
+    with given(up >= down):
+        turned = show(up * a + b <= up / down * (down * a + b))
+    z = unknown("x", above=0)
+    with given(z <= exact("0.1886")):
+        flat = show(
+            _growth(z) <= _COST,
+            using=[
+                *[z**2 <= exact("0.1886") * z, z**3 <= exact("0.1886") ** 2 * z],
+                *[z**4 <= exact("0.1886") ** 3 * z, z**5 <= exact("0.1886") ** 4 * z],
+            ],
+        )
+    # `ratio` is sqrt(t) / sqrt(s), so it is `later` / z, with `later` = sqrt(t) h.
+    y, later, cube = unknown("y", above=0), unknown("later", above=0), unknown("cube", above=0)
+    here, there = unknown("growth at x", above=0), unknown("growth at y", above=0)
+    with given(y * here <= z * there, later**2 <= y**2 * cube, there**2 * cube <= _COST**2):
+        last = show(
+            (later * here) ** 2 <= (_COST * z) ** 2,
+            using=[
+                (y * here) ** 2 <= (z * there) ** 2,
+                later**2 * here**2 <= y**2 * cube * here**2,
+                cube * (y * here) ** 2 <= cube * (z * there) ** 2,
+                z**2 * there**2 * cube <= z**2 * _COST**2,
+            ],
+        )
+    return (
+        same
+        and turned
+        and flat
+        and last
+        and the_cost_is_below_a_third_of_a_bit()
+        and a_pair_gets_stiffer_by_at_most_this()
+        and equal_shares_are_the_worst()
+        and less_stiff_is_worse()
+        and a_body_costs_at_most_this()
+    )
