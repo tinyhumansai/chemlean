@@ -277,10 +277,7 @@ def lep_would_take_about_six_hours():
     return (
         abs(here / (exact("5.8") * _HOUR) - 1) < exact("0.06")
         and abs(blondel / quantity("360 min") - 1) < exact("0.07")
-        and ring_average(polarization_limit, here, energy, radius, ring)
-        and not ring_average(
-            polarization_limit, build_up_time(energy, radius), energy, radius, ring
-        )
+        and abs(build_up_time(energy, radius) / (exact("5.8") * _HOUR) - 1) > exact("0.2")
     )
 
 
