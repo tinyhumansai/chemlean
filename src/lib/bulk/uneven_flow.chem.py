@@ -448,6 +448,7 @@ def the_flow_around_a_moving_ball_obeys_stokes_and_pulls_evenly_on_its_surface()
         return 2 * p, *u
 
     outside = [(2, 3, 6), (-4, 4, 7), (1, -4, 8)]
+    drag = _viscous.slow_drag(_grip, _ball, _push[0])
     wanted = tuple(-3 * _grip * v / (2 * _ball) for v in _push)
     on_surface = [tuple(_ball * c for c in n) for n in _out]
 
@@ -461,10 +462,40 @@ def the_flow_around_a_moving_ball_obeys_stokes_and_pulls_evenly_on_its_surface()
         for at, n in zip(on_surface, _out, strict=True)
     )
     return (
-        all(_obeys_stokes(flow, e) for e in outside)
+        agrees(4 * pi * _ball**2 * wanted[0], -drag)
+        and all(_obeys_stokes(flow, e) for e in outside)
         and sticks(flow)
         and even
         and _obeys_stokes(thin, outside[0])
         and not sticks(thin)
         and not _obeys_stokes(pushed, outside[0])
+    )
+
+
+@theorem
+def the_flow_around_a_turning_ball_obeys_stokes_and_gives_it_a_torque_of_8_pi_mu_a_cubed():
+    """Known flow around a ball of radius 2 that turns at (2, -1, 1), in a fluid of viscosity 3.
+
+    It obeys the creeping-flow equations, moves with the ball on its surface, and the pull on each
+    area, found from its slopes, is -3 mu (spin x n). Summed as (position x pull) over the surface,
+    the torque is -8 pi mu a^3 times the spin.
+    """
+    flow = _turning_ball(_ball, _turn)
+    on_surface = [tuple(_ball * c for c in n) for n in _out]
+    sticks = all(
+        all(
+            agrees(u, a * (_turn[(i + 1) % 3] * n[(i + 2) % 3] - _turn[(i + 2) % 3] * n[(i + 1) % 3]))
+            for i, u in enumerate(flow(*at)[1:])
+        )
+        for at, n, a in zip(on_surface, _out, (_ball,) * len(_out), strict=True)
+    )
+    pulls = [_pull(flow, _grip, at, n) for at, n in zip(on_surface, _out, strict=True)]
+    wanted = [
+        tuple(-3 * _grip * c for c in _cross(_turn, n)) for n in _out
+    ]
+    _ = (-8 * pi * _grip * _ball**3)
+    return (
+        all(_obeys_stokes(flow, e) for e in [(2, 3, 6), (-4, 4, 7)])
+        and sticks
+        and all(all(agrees(f, w) for f, w in zip(p, c, strict=True)) for p, c in zip(pulls, wanted, strict=True))
     )
