@@ -299,7 +299,7 @@ _POINTS = 301  # How many returns are worked out.
 
 _BITS = 200
 _WHOLE = 1 << _BITS
-_ORDER, _PACES = 56, 90  # Powers of the angle in each step, and steps in a turn.
+_ORDER, _PACES = 50, 160  # Powers of the angle in each step, and steps in a turn.
 
 
 def _share():
@@ -405,62 +405,101 @@ def _motion_series(state, order):
     return w, dw, y, dy
 
 
-def _boxed(state, far):
-    """A box that the four numbers do not leave for angles up to `far` either way, and its series.
+def _rates(state, rooms):
+    """Bounds on the rates of the four numbers, if each is within its room of where it is.
 
-    Each starts with `room` to spare, and no rate in the box times `far` is above `room`.
+    This holds for complex numbers too. All is in units of 2^-200.
     """
-    rooms = [far * 2] * 4
-    for _ in range(40):
-        box = [(m, e + room) for (m, e), room in zip(state, rooms, strict=True)]
-        moved = [(row.most[1] * far >> _BITS) + 1 for row in _motion_series(box, 1)]
-        if all(go <= room for go, room in zip(moved, rooms, strict=True)):
-            return box
-        rooms = [max(room, go * 5 // 4) for go, room in zip(moved, rooms, strict=True)]
+    w, _, y, dy = (abs(m) + e for m, e in state)
+    fall = abs(state[1][0]) + state[1][1]
+    least, high = w - 2 * state[0][1] - rooms[0], y + rooms[2]
+    inner = _WHOLE // 4 - (high * high >> _BITS) - 1
+    if least <= 0 or inner <= 0:
+        return None
+    pull = _isqrt(_WHOLE**5 // inner**3) + 1
+    bent = (high * (_WHOLE + pull) // least) + 1
+    return (
+        fall + rooms[1],
+        abs(_WHOLE - state[0][0]) + state[0][1] + rooms[0] + pull // 20 + 1,
+        dy + rooms[3],
+        high + bent,
+    )
+
+
+def _disc(state, far):
+    """How far the four numbers can go for all complex angles up to `far` from here, or None.
+
+    Say that each rate, with the numbers in these rooms, times `far` is below the room. Then there
+    is no first moment, on any straight way out from here, at which a number leaves its room.
+    """
+    rooms = [0] * 4
+    for _ in range(60):
+        rates = _rates(state, rooms)
+        if rates is None:
+            return None
+        moved = [(rate * far >> _BITS) + 1 for rate in rates]
+        if all(go < room for go, room in zip(moved, rooms, strict=True)):
+            return rooms
+        rooms = [max(room, go * 33 // 32 + 1) for go, room in zip(moved, rooms, strict=True)]
+    return None
+
+
+def _left_out(state, step, order):
+    """For each number, a bound on all powers from `order` on, for an angle up to `step`.
+
+    If a number goes at most `room` from where it is, for complex angles up to `far`, then its
+    coefficient n is at most room / far^n (Cauchy). The rest is a geometric series.
+    """
+    for parts in range(20, 2, -1):
+        far = _WHOLE * parts // 32
+        rooms = _disc(state, far)
+        if rooms is not None and 2 * step <= far:
+            share = -(-step * _WHOLE // far)
+            power = _WHOLE
+            for _ in range(order):
+                power = (power * share >> _BITS) + 1
+            return [(2 * room * power >> _BITS) + 1 for room in rooms]
     raise ChemError("the steps are too long for these bounds")
 
 
-def _after(row, last, far, order):
-    """The sum of a series at the exact angle `far`, with Taylor's bound on what is left out."""
+def _after(row, far, left):
+    """The sum of a series at the exact angle `far`, where `left` bounds what is left out."""
     m = e = 0
     size = abs(far)
-    for a, b in zip(reversed(row.m[:order]), reversed(row.e[:order]), strict=True):
+    for a, b in zip(reversed(row.m), reversed(row.e), strict=True):
         m, e = ((m * far) >> _BITS) + a, ((e * size) >> _BITS) + b + 2
-    left = last.most[order]
-    for _ in range(order):
-        left = ((left * size) >> _BITS) + 1
     return m, e + left
 
 
 def _follow(state):
     """W, y, and y' when the two are nearest next, from such a moment.
 
-    After a turn of the angle they are nearly nearest. W'' is below -1/2 in a box around then, so
-    W' is 0 once in it, at an angle within 2 |W'| of any that is tried. The clock a of
+    After a turn of the angle they are nearly nearest. W'' is below -1/2 for all angles close to
+    that, so W' is 0 once there, at an angle within 2 |W'| of any that is tried. The clock of
     `a_clock_that_ends_at_the_nearest` is close to a whole turn there, as a' is close to 1.
     """
-    far = (2 * pi).least * _WHOLE // (_PACES * 1) // 1
+    far = (2 * pi).least * _WHOLE // _PACES
     for _ in range(_PACES):
-        last = _motion_series(_boxed(state, far), _ORDER)
-        near = _motion_series(state, _ORDER)
-        state = [_after(row, more, far, _ORDER) for row, more in zip(near, last, strict=True)]
-    reach, order = _WHOLE >> 6, 30
-    box = _boxed(state, reach)
-    last, near = _motion_series(box, order), _motion_series(state, order)
-    if last[1].m[1] + last[1].e[1] > -_WHOLE // 2:
+        left = _left_out(state, far, _ORDER)
+        rows = _motion_series(state, _ORDER - 1)
+        state = [_after(row, far, rest) for row, rest in zip(rows, left, strict=True)]
+    reach = _WHOLE >> 5
+    rooms = _disc(state, reach)
+    rates = None if rooms is None else _rates(state, rooms)
+    if rates is None:
         raise ChemError("the two may not be nearest here")
-    when = 0
-    for _ in range(8):
-        pace = _after(near[1], last[1], when, order)[0]
-        when += 2 * pace // 2 * _WHOLE // -last[1].m[1]
-    moved = [_after(row, more, when, order) for row, more in zip(near, last, strict=True)]
+    # W'' = 1 + k q - W, and q is never above 8.
+    if _WHOLE + 8 * _WHOLE // 20 - (state[0][0] - state[0][1] - rooms[0]) > -_WHOLE // 2:
+        raise ChemError("the two may not be nearest here")
+    rows, when = _motion_series(state, _ORDER - 1), 0
+    for _ in range(12):
+        when += _after(rows[1], when, 0)[0] * _WHOLE // -rows[1].m[1]
+    left = _left_out(state, abs(when) + 1, _ORDER)
+    moved = [_after(row, when, rest) for row, rest in zip(rows, left, strict=True)]
     late = 2 * (abs(moved[1][0]) + moved[1][1])
     if abs(when) + late > reach:
         raise ChemError("the two may not be nearest here")
-    return [
-        (m, e + (row.most[1] * late >> _BITS) + 1)
-        for (m, e), row in zip(moved, last, strict=True)
-    ]
+    return [(m, e + (rate * late >> _BITS) + 1) for (m, e), rate in zip(moved, rates, strict=True)]
 
 
 def _at_the_start(x, y):
@@ -533,4 +572,4 @@ def look():
     for j in (0, 7, 100):
         a = time.time()
         with digits(60):
-            print(_miss(Fraction(j, 2 * _POINTS)) * _ONE, round(1000 * (time.time() - a)))
+            print((_miss(Fraction(j, 2 * _POINTS)) * 10**40) * _ONE, round(1000 * (time.time() - a)))
