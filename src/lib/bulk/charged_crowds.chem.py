@@ -257,3 +257,96 @@ def a_density_is_carried_along_every_path_in_a_steady_field():
         and vlasov_equation(rate, in_place, in_speed, exact("1/2"), exact("1/5"))
         and not vlasov_equation(rate, in_place, in_speed, exact("1/2"), exact("2/5"))
     )
+
+
+@theorem
+def a_charge_in_the_pull_of_a_slab_keeps_its_energy_and_a_step_keeps_the_phase_area():
+    """Shown for every case. A charge pulled back to the middle of a slab of ions with the
+    acceleration -w^2 x keeps v^2 / 2 + w^2 x^2 / 2 along its path. And one step of the kind that
+    `follow_sheets` takes (kick by half, drift, kick by half), in a field with any slope g of the
+    acceleration and any step h, maps a small patch of place and speed to one of the same area:
+    its Jacobian determinant is 1 (the patch is where f is carried, so this is why its integral,
+    the number of charges, stays). A step that only kicks and drifts, with no second half, does
+    this too, but one that forgets the kick in its drift, or has 1 + h g, does not.
+    """
+    x, v, w = unknown("x", "m"), unknown("v", "m/s"), unknown("w", "s^-1", above=0)
+    h, g = unknown("h", "s", above=0), unknown("g", "s^-2")
+    energy = show(change(v**2 / 2 + w**2 * x**2 / 2, [(x, v), (v, -(w**2) * x)]) == 0)
+    # Drift after a kick: x' = x + h (v + h a(x)), v' = v + h a(x), and a(x) has the slope g.
+    area = show((1 + h * h * g) * 1 - h * (h * g) == 1)
+    try:
+        show((1 + h * g) * 1 - h * (h * g) == 1)
+        refused = False
+    except ChemError as error:
+        refused = "does not hold in every case" in str(error)
+    return energy and area and refused
+
+
+_OFFSETS = [exact(t) for t in ("1/40", "-1/30", "1/50", "-1/20", "1/25", "0", "-1/40", "1/60")]
+_SPEEDS = [exact(t) for t in ("1/10", "-1/5", "3/10", "0", "-1/10", "1/5", "1/20", "-3/20")]
+_START = [exact(2 * i + 1) / 16 + offset for i, offset in enumerate(_OFFSETS)]
+
+
+def _drift(places, speeds, step, steps):
+    """The most that the energy differs from its start, as a share, and whether the sheets
+    ever passed each other, and whether the sum of the speeds was exactly the start's."""
+    start, momentum = sheet_energy(places, speeds), sum(speeds)
+    states = follow_sheets(places, speeds, step, steps)
+    order = sorted(range(len(places)), key=lambda i: places[i])
+    passed = any(sorted(range(len(x)), key=lambda i: x[i]) != order for x, _ in states)
+    most = max(abs(sheet_energy(x, v) / start - 1) for x, v in states)
+    kept = all(sum(v) == momentum and len(x) == len(places) for x, v in states)
+    return most, passed, kept and all(0 <= q < 1 for x, _ in states for q in x)
+
+
+@theorem
+def eight_sheets_keep_their_number_their_momentum_and_their_energy():
+    """Eight sheets in a box, 64 steps of 1/16 plasma period per radian (4 time units). Slow
+    sheets that never pass each other: the sum of their speeds is exactly what it was, they all
+    stay in the box, and the energy `sheet_energy` moves by under 4e-5 of itself at the start
+    (3.9e-5 here), a quarter of that at half the step, because the force is smooth.
+
+    Fast sheets that pass each other (10 times the speeds, a larger push each time two meet): the
+    sum is still exact, but the force jumps when two meet, so the energy moves by 2.4%, 1.7% and
+    0.81% at steps of 1/16, 1/32, and 1/64, which only falls roughly as the step. This is what the
+    steps do, and not what the plasma does: the field, as a sum, is exact at each moment.
+    """
+    slow = [v / 10 for v in _SPEEDS]
+    near = [exact(2 * i + 1) / 16 + offset / 2 for i, offset in enumerate(_OFFSETS)]
+    one, half, quarter = (_drift(near, slow, exact("1/16") / 2**i, 64 * 2**i) for i in range(3))
+    fast = [_drift(_START, _SPEEDS, exact("1/16") / 2**i, 64 * 2**i) for i in range(3)]
+    return (
+        one[0] < exact("4e-5")
+        and half[0] < one[0] / 3
+        and quarter[0] < half[0] / 3
+        and not any(run[1] for run in (one, half, quarter))
+        and all(run[2] for run in (one, half, quarter))
+        and all(run[2] for run in fast)
+        and all(run[1] for run in fast)
+        and fast[1][0] < fast[0][0]
+        and fast[2][0] < fast[1][0] / 2
+        and fast[2][0] < exact("0.01")
+    )
+
+
+@theorem
+def sheets_push_apart_like_the_charges_that_electrostatics_has_but_not_less_with_the_gap():
+    """Two electrons repel (`electrostatics`), so two sheets that are close do. A sheet makes the
+    same field at any distance (Gauss), so the push on the right sheet minus that on the left one
+    is the share of one sheet in the box, 1/2 for two, less the gap: 0.49 at a gap of 1/100 and
+    0.499 at 1/1000, while the Coulomb push of two charges grows 100 times as the gap shrinks 10
+    times. That goes with the field of two point charges, which the sheets do not have.
+    """
+    gaps = (exact("1/100"), exact("1/1000"))
+    pairs = [sheet_pushes([exact("1/2") - gap / 2, exact("1/2") + gap / 2]) for gap in gaps]
+    relative = [right - left for left, right in pairs]
+    push = [_electrostatics.force(-_e, -_e, gap * quantity("1 m")) for gap in gaps]
+    return (
+        all(r > 0 for r in relative)
+        and all(p > 0 * p for p in push)
+        and relative[0] == exact("1/2") - gaps[0]
+        and relative[1] == exact("1/2") - gaps[1]
+        and agrees(push[1] / push[0], 100)
+        and relative[1] / relative[0] < exact("1.03")
+        and sheet_pushes([exact("1/4"), exact("1/2"), exact("3/4")]) == [0, 0, 0]
+    )
