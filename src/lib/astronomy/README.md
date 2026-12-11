@@ -5,7 +5,7 @@ Planets and their moons, here and at other stars, and stars, what they leave beh
 | Program | What it claims |
 | --- | --- |
 | [`accretion`](accretion.chem.py) | Gas that falls onto a black hole: how bright it may shine, how hot its disc is, and how fast the hole grows. |
-| [`ageing_stars`](ageing_stars.chem.py) | A star from its mass alone, and what time does to it: the Sun shines at 94% of its real power, was 30% fainter when young, and gains 10% in the next billion years. |
+| [`ageing_stars`](ageing_stars.chem.py) | A star from its mass and its gas, and what time does to it. With one number set by the size of the Sun, the Sun shines at 94% of its real power, was 30% fainter when young, and gains 10% in the next billion years. |
 | [`compact_stars`](compact_stars.chem.py) | Dead stars, built from cold fermions: white dwarfs and neutron stars, and the mass above which nothing holds. |
 | [`distances`](distances.chem.py) | How far away things are: parallax, stars that pulse, exploding stars, and light in a universe that grows. |
 | [`exoplanets`](exoplanets.chem.py) | Planets of other stars, from how their star comes and goes and how its light dips: mass, size, and warmth. |

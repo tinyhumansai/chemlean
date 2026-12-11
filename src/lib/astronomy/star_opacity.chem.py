@@ -94,7 +94,11 @@ _TABLES = {
     """,
 }
 metals = exact("0.02")
-"""The share of the mass in atoms heavier than helium, for which the tables were made."""
+"""The share of the mass in atoms heavier than helium, for which the tables were made.
+
+The Sun has those atoms in these proportions, but fewer of them: it was born with 0.0188 in the model
+of Bahcall and others (2001). Fewer of them let more light through.
+"""
 
 _rows = {
     share: [

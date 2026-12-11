@@ -11,11 +11,20 @@ their electrons become one nucleus with two, so fewer particles are left to carr
 middle shrinks and heats up until they can, and burns faster. So the young Sun was fainter by 30%.
 
 One number is taken from the Sun itself, as in all models of it: how hot the gas is that boils up to
-its surface. It is set so that the Sun has its size today. Its power hardly depends on that.
+its surface. It is set so that the Sun has its size today, with 60 layers. Its power hardly depends
+on that. But the size of any star from 0.9 to 1.2 suns does, as that gas is taken to be the same in
+all of them and at any age. So their sizes are no prediction. The new Sun comes out with 0.97 of its
+radius today, and detailed models say 0.87 to 0.89.
+
+The power of the Sun comes out 6% low. Part of that may be the opacity: its tables are for 2% of
+atoms heavier than helium, and the Sun was born with 1.9% (Bahcall and others, 2001). Fewer of them
+let more light through. Helium and the cut into layers matter as well.
 
 Stars here burn hydrogen in their middle, and do not turn, lose gas, or have magnetic fields. The
 gas has lost all of its electrons, and helium does not sink. Bounds do not say what the cut into
-layers and steps leaves out. Twice as many layers move the power of the Sun by 2%.
+layers and steps leaves out. Twice as many layers move the power of the Sun by 2%. In heavier stars
+they move the power by up to 1%, the radius by 2%, the hydrogen left in the middle by 4%, and the
+size of the part that boils there by 5%.
 """
 
 from itertools import pairwise
@@ -288,6 +297,19 @@ class _Star:
     def layers(self):
         return [_layer(*x) for x in zip(self.states, self.inside, self.hydrogen, strict=True)]
 
+    def in_the_tables(self):
+        """This star, if the opacity of all of its gas is known."""
+        for layer, state, inside, hydrogen in zip(
+            self.layers(), self.states, self.inside, self.hydrogen, strict=True
+        ):
+            gas = layer.density * _THIN, exp(state[2]) * _HOT
+            if not _opacity.covers(*gas, hydrogen):
+                raise ChemError(
+                    f"the opacity is not known where {float(inside):.3g} suns are inside, so this "
+                    "star is out of reach"
+                )
+        return self
+
     def settled(self):
         """The same star once all its layers fit, to a part in 100,000."""
         for _ in range(40):
@@ -398,7 +420,7 @@ def new_star(suns, hydrogen=None, layers=60):
             # A heavier star is grown from a lighter one, as a guess far off finds nothing.
             below = max(x for x in _RUNGS if x < suns)
             star = _grown(new_star(below, hydrogen, layers), suns)
-        _new[key] = star
+        _new[key] = star.in_the_tables()
     return _new[key]
 
 
@@ -491,9 +513,8 @@ def older(star, time, careful="0.06"):
     hydrogen left in its middle. Heat from its slow shrinking is left out, as fusion gives far more
     in all that time.
 
-    With steps a sixth as long, the power moves by less than 0.3%. The hydrogen left in the middle
-    moves by under 1% in stars like the Sun, and by 4% in heavier ones, where the part that boils
-    always ends at the edge of a layer.
+    With steps a quarter as long, the power and radius move by 0.1%, and the hydrogen left in the
+    middle by 0.5%. The cut into layers matters more, as the top of this program says.
     """
     _need_number("careful", careful)
     if not isinstance(time, Quantity):
@@ -520,14 +541,19 @@ def older(star, time, careful="0.06"):
         part, after = middle(ahead / parts), None
         while after is None:
             if part * fastest < exact("0.001"):
+                if min(star.hydrogen) < exact("0.03"):
+                    raise ChemError(
+                        "the hydrogen in the middle of the star runs out, and it becomes a giant. "
+                        "Follow it for less time."
+                    )
                 raise ChemError(
-                    "the hydrogen in the middle of the star runs out, and it becomes a giant. "
-                    "Follow it for less time."
+                    f"no star was found that follows the one {float(star.age):.3g} billion years "
+                    "old, so try another number of layers"
                 )
             after = _burned(star, before, core, part)
             if after is None:
                 part, parts = middle(part / 2), 2 * parts
-        star = after
+        star = after.in_the_tables()
         ahead = middle(ahead - part) if parts > 1 else 0
     return star
 
@@ -582,12 +608,6 @@ def look(star):
         1 / (1 / exp(away) - falls * _LIFT * exp(heat) / layers[-1].particle / star.suns)
     )
     glow = power * _sun.brightness / (4 * pi * (radius * _sun.radius) ** 2)
-    for layer, state, inside, hydrogen in zip(
-        layers, star.states, star.inside, star.hydrogen, strict=True
-    ):
-        gas = layer.density * _THIN, exp(state[2]) * _HOT
-        if not _opacity.covers(*gas, hydrogen):
-            raise ChemError(f"the opacity is not known where {inside} suns are inside")
     edge = exact(1)
     if layers[-1].boils:
         i = max(i for i, layer in enumerate(layers) if not layer.boils)
@@ -645,11 +665,24 @@ def its_size_was_chosen():
 
 @theorem
 def the_young_sun_was_fainter_by_three_tenths():
-    """Others find the same, with far more detail: 0.70 of today (Schroeder and Smith, 2008).
+    """It gave 0.716 of its power today. Models with far more detail give 0.70 (Schroeder and Smith,
+    2008) and 0.677 (Bahcall and others, 2001).
 
     Yet there was liquid water on the young Earth. What kept it warm is still argued about.
     """
-    return abs(_sun_young.power / _sun_today.power - exact("0.70")) < exact("0.03")
+    return abs(_sun_young.power / _sun_today.power - exact("0.70")) < exact("0.02")
+
+
+@theorem
+def the_new_sun_was_smaller_than_this_says():
+    """It has 0.97 of its radius today here, and 0.869 in a detailed model (Bahcall, 2001).
+
+    Schroeder and Smith have 0.89. The gas that boils up is taken to be as hot for its pressure as
+    it is in the Sun now, and that changes as a star ages. So this cannot say how a star like the
+    Sun grows.
+    """
+    grown = _sun_young.radius / _sun_today.radius
+    return exact("0.08") < grown - exact("0.869") < exact("0.12")
 
 
 @theorem
@@ -688,6 +721,28 @@ def what_burned_is_what_shone():
     ends, odd, even = powers[0] + powers[4], powers[1] + powers[3], powers[2]
     shone = (ends + 4 * odd + 2 * even) / 12 * _today.age
     return abs(lost * _KEPT[0] / shone - 1) < exact("0.01")
+
+
+@theorem
+def a_mixed_core_loses_no_hydrogen():
+    """In 2 suns the middle boils, and the part that does shrinks. What is gone still burned there.
+
+    Each layer stands for the mass up to halfway to its neighbours. The pace is added up from stars
+    at five ages.
+    """
+    ages = [new_star(2)]
+    for _ in range(4):
+        ages.append(older(ages[-1], quantity("1e8 yr")))
+    thick = [pieces[-1][1] - pieces[0][0] for pieces in ages[0].gas]
+
+    def whole(amounts):
+        return sum(mass_ * x for mass_, x in zip(thick, amounts, strict=True))
+
+    pace = [whole([layer.burned for layer in star.layers()]) for star in ages]
+    burned = (pace[0] + 4 * pace[1] + 2 * pace[2] + 4 * pace[3] + pace[4]) / 12 * ages[-1].age
+    gone = whole(ages[0].hydrogen) - whole(ages[-1].hydrogen)
+    cores = [look(star).stirred_core for star in (ages[0], ages[-1])]
+    return abs(gone / burned - 1) < exact("0.002") and cores[1] < cores[0]
 
 
 @theorem
@@ -744,7 +799,8 @@ def eleven_young_stars_shine_as_brightly_as_they_should():
     """From 1.5 to 5.2 suns their power grows a hundredfold. All eleven agree within three errors.
 
     Ten do within two. The last, IQ Persei B, is fainter than it should be by 19%, or 2.8 errors.
-    The mix of gas in them is not known, and here they all have that of the Sun.
+    The mix of gas in them is not known, and here they all have that of the Sun. They were chosen for
+    having about the radius of a new star here, which makes the test of their power easier.
     """
     found = []
     for suns, radius, power in _YOUNG_STARS.values():
