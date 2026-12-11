@@ -283,7 +283,7 @@ def the_bounds_give_what_the_last_theorem_starts_from():
             _inner / spare < _reach,
             example=[
                 _room == quantity("1 m"),
-                near == quantity("2/9 m"),
+                near == exact("2/9") * quantity("1 m"),
                 _speed == quantity("5 m/s"),
                 low == quantity("5 m/s"),
                 _pull == quantity("1 m^3 s^-2"),
