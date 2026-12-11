@@ -638,9 +638,11 @@ def the_mix_and_its_energies_hold_for_every_pair_of_energies():
     Bosons, with A = e + g n, u^2 = (A + E) / 2E and v^2 = (A - E) / 2E: u^2 - v^2 = 1,
     u^2 + v^2 = A / E, 2 u v E = g n, E^2 = A^2 - (g n)^2, and the ground energy E - A is below
     zero. The three about u and v give both coefficient equations of [H, b-dagger] = E b-dagger,
-    u A - v g n = E u and u g n - v A = E v, in a line each. Fermions, with v below zero: u^2 + v^2 = 1,
-    u^2 - v^2 = xi / E, 2 u v E = -gap, which give u xi - v gap = E u and -u gap - v xi = E v; and E is
-    at least |xi| and the gap. The operators themselves are checked on states in the theorems above."""
+    u A - v g n = E u and u g n - v A = E v, in a line each.
+
+    Fermions, with v below zero: u^2 + v^2 = 1, u^2 - v^2 = xi / E and 2 u v E = -gap. They give
+    u xi - v gap = E u and -u gap - v xi = E v. And E is at least |xi| and the gap. The operators
+    themselves are checked on states in the theorems above."""
     e, push = unknown("e", "J", above=0), unknown("g n", "J", above=0)
     xi, gap = unknown("xi", "J"), unknown("gap", "J", above=0)
     a = e + push
