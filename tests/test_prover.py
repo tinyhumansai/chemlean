@@ -121,6 +121,7 @@ def test_inexact_numbers_are_refused() -> None:
 
 
 def test_a_proof_is_added_up_again_by_code_that_did_not_find_it() -> None:
+    unknown("x")  # The number 0 in the polynomials below has to be the name of something.
     x: Polynomial = {((0, 1),): Fraction(1)}
     fact, other = _Fact(x, True), _Fact(x, True)
     assert _adds_up(x, True, [(Fraction(1), (fact,), ())], [fact])
