@@ -451,9 +451,9 @@ _THREE = quantity("3 m^2/s")
 def two_equal_whirls_circle_each_other_at_circulation_over_pi_distance_squared():
     """Two whirls of 2 m^2/s a metre apart turn about their middle at 2 / pi radians a second.
 
-    That is the circulation over pi x distance squared. Each whirl is carried by
-    the flow of the other, and is followed for a second in 20 steps. It lands within a micrometre of
-    the circle, which is far above the error of the steps, about 6 nm.
+    That is the circulation over pi x distance squared. Each whirl is carried by the flow of the
+    other, and is followed for a second in 20 steps. It lands within a micrometre of the circle,
+    which is far above the error of the steps, about 6 nm.
     """
     strength = quantity("2 m^2/s")
     places = [(0 * _METRE, 0 * _METRE), (_METRE, 0 * _METRE)]
