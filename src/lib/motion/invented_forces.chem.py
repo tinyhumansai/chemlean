@@ -308,9 +308,12 @@ def fence(one, centre, start, count=100):
         gap, time = found
         if gap != before[1]:
             step = gap * (push - before[0]) / (before[1] - gap)
-    pace, rule = middle(time / count), pushed(push)
-    states = [*_follow(rule, first, pace, count)[:count], first]
-    third = pace / 3
+    else:
+        raise ChemError("no even push was found that closes the path from here")
+    finer = max(1, -(-time // (count * pace)))  # steps for each edge, as short as those above
+    rule = pushed(push)
+    path = _follow(rule, first, middle(time / (count * finer)), count * finer)
+    states, third = [*path[:-1:finer], first], middle(time / (3 * count))
     return [
         (
             _rounded(here),

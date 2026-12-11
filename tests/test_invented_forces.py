@@ -60,6 +60,17 @@ def test_a_path_that_flies_off_makes_no_fence() -> None:
         forces.fence(forces.one_twist, (-2, 1), 4)
 
 
+def test_a_fence_that_no_push_closes_is_refused() -> None:
+    """It used to follow such a path on and on, with numbers twice as long after each step."""
+    forces = use("invented_forces")
+    one, centre = (
+        forces.force({}, {"w": -2, "uu": Fraction(3, 2)}),
+        (Fraction(-4, 7), Fraction(4, 7)),
+    )
+    with pytest.raises(ChemError, match="no even push was found that closes the path"):
+        forces.fence(one, centre, Fraction("0.4"), 40)
+
+
 def test_a_fence_has_to_be_closed() -> None:
     forces = use("invented_forces")
     edges = forces.fence(forces.one_twist, (-2, 1), 1, 40)
