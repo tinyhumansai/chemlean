@@ -449,7 +449,8 @@ def a_mirage_ray_followed_layer_by_layer_is_found_by_the_search():
 
     The layers are assumed, with indices 1.000293, 1.000270, and 1.000250. This is not a
     measurement. The ray is followed with Snell's law, layer by layer. A search for the fastest
-    path, given only the ends and 3 free points, ends where the ray does, to 1 mm of 500 m (it is 0.24 mm).
+    path, given only the ends and 3 free points, ends where the ray does, to 1 mm of 500 m (it
+    is 0.24 mm).
     """
     n = _layers
     sine = exact("1.000262") / n[0]
