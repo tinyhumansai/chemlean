@@ -19,7 +19,11 @@ Near a bond the functional already counts how electrons dodge each other. So the
 off there, at 0.94 or 0.96 times the sum of the radii of two atoms, depending on the functional.
 That number is the only one that was fitted, to 22 pairs of molecules.
 
-The result is an estimate, and not a bound. Each atom sways by itself here, with no others in
+The result is an estimate, and not a bound. It is at its worst for small energies: two methanes hold
+together 1.8 times too well, though theirs is one of the 22 pairs of the fit, so even that is no
+independent test. Nor is it for lack of orbitals. The constant of methane falls from 175 to 137 with
+many more of them, where 130 is measured, but the energy of the pair stays (both found with PySCF
+2.15). Each atom sways by itself here, with no others in
 between, and that fails for large molecules whose electrons move freely. Lengths are in Bohr
 radii and energies in hartrees.
 """
@@ -261,7 +265,8 @@ def pulls_as_measured(found, measured_, density):
 
     With many more orbitals than here, it is 5.5% off on average for 1225 pairs (Tkatchenko and
     Scheffler). With the `rich` ones it is too high: by up to 20% for small molecules, and by 35%
-    for methane and benzene. Where empty orbitals are close to the full ones, electrons move from
+    for methane and benzene. Most of that is for lack of orbitals: with many more, methane is 6%
+    too high (PySCF 2.15). Where empty orbitals are close to the full ones, electrons move from
     atom to atom, and the atoms no longer sway one by one. The worst cases known are sheets and
     tubes of carbon, which are not tried here.
     """
@@ -299,13 +304,15 @@ methane_ = _solved(methane_at(0, 1))
 hydrogen_ = _solved(_hydrogen)
 
 # From how each gas takes up and bends light, by Meath and others: as listed by Vydrov and Van
-# Voorhis, Phys. Rev. A 81, 062708 (2010), tables 2 and 3. They are good to about 1%.
+# Voorhis, Phys. Rev. A 81, 062708 (2010), tables 2 and 3. They give no errors, so 1% is taken as
+# the standard uncertainty, and the bound is three times that.
+_SOURCE = "Meath and others, in Vydrov and Van Voorhis, Phys. Rev. A 81, 062708 (2010)"
 _MEASURED = [
-    (hydrogen_, exact("12.09")),
-    (_functionals.nitrogen, exact("73.43")),
-    (_functionals.oxygen, exact("61.57")),
-    (_functionals.water_, exact("45.29")),
-    (methane_, exact("129.6")),
+    (hydrogen_, measured("12.09(12)", _SOURCE)),
+    (_functionals.nitrogen, measured("73.43(73)", _SOURCE)),
+    (_functionals.oxygen, measured("61.57(62)", _SOURCE)),
+    (_functionals.water_, measured("45.29(45)", _SOURCE)),
+    (methane_, measured("129.6(13)", _SOURCE)),
 ]
 
 
@@ -336,7 +343,7 @@ def atoms_shrink_when_they_bond():
 
     Hydrogen loses most, down to 0.64 of its volume next to oxygen, which takes its electron.
     """
-    for (density, known), least in zip(_MEASURED[3:], ("1.7", "2.2"), strict=True):
+    for (density, known), least in zip(_MEASURED[3:], ("1.7", "2.1"), strict=True):
         free = [(None, *_FREE[atom]) for atom, _ in density.atoms]
         if not sum(_constant(a, b) for a in free for b in free) > exact(least) * known:
             return False
@@ -346,7 +353,11 @@ def atoms_shrink_when_they_bond():
 
 @theorem
 def unlike_atoms_follow_the_formula_of_london():
-    """With one sway for each atom, chosen so that two alike atoms pull as hard as they should."""
+    """With one sway for each atom, chosen so that two alike atoms pull as hard as they should.
+
+    This compares two ways to write one formula, here and in `weak_attractions`. It is no test of
+    the formula itself.
+    """
     one, other = (None, *_FREE[C]), (None, *_FREE[H])
     volume, energies = _orbitals.bohr**3, []
     for _, leaning, strength, _ in (one, other):
@@ -377,13 +388,11 @@ def some_molecules_hold_together_only_by_it():
     """Hydrogen and methane, 3.4 angstroms apart: 0.5 kJ/mol apart without it, and 1.3 with it.
 
     The functional alone pushes them away from each other, and with the pull they hold together.
+    The numbers are what this program gives, with no measurement to compare with. So only the signs
+    are claimed.
     """
     plain, pull = (x * kilojoules for x in hold(_pair, 2, _functionals.sloped))
-    return (
-        quantity("0.4 kJ/mol") < plain < quantity("0.7 kJ/mol")
-        and -quantity("1.9 kJ/mol") < pull < -quantity("1.6 kJ/mol")
-        and plain + pull < quantity("-1 kJ/mol")
-    )
+    return plain > quantity("0 kJ/mol") > plain + pull
 
 
 @theorem

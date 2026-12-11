@@ -10,7 +10,8 @@ checks the programs that it builds on first.
 
 The pull comes out too strong here: the pair holds 1.8 times as well as in the best calculations.
 More orbitals hardly help, as it is still 1.7 times with far more of them (found with PySCF 2.15).
-The method itself is only this good for such a small energy.
+The method itself is only this good for such a small energy, and this pair is one of the 22 that it
+was fitted to.
 """
 
 from chemlean import *

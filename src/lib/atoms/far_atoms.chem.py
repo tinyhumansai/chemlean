@@ -130,8 +130,12 @@ def london_constant(terms=4):
 
     The least is what a change of shape with so many powers of each distance gains. For the most,
     see what is left of the equation that the best change obeys. To remove that could gain no more
-    than its square over the least energy of a change, and both electrons must leave the ground
-    state, for 3/8 of a hartree each.
+    than its square over the least energy of a change.
+
+    That energy is 3/4 of a hartree. The push, every term of the change, and so all that is left
+    have a factor z1 z2, or x1 x2, or y1 y2. They change sign if either electron alone is mirrored,
+    and the ground state does not. So none of it has an atom in its ground state, and the least
+    that each atom can do instead is its second level, 3/8 of a hartree higher.
     """
     both, shape, pull = _leaning_together(terms)
     least = sum(map(_times, shape, pull))
