@@ -274,8 +274,9 @@ def the_bounds_give_what_the_last_theorem_starts_from():
     These are in the unknowns of that theorem, so it is the same R', R - A, w, and G M, and not a
     copy of them. The test about K is `the_test_on_the_energy_is_what_the_last_theorem_is_given`.
 
-    **Not covered:** that w, which the code gives as a root, is not below the root of `kept` by
-    rounding. Here w^2 is `kept` to the digit; the program has the ends of a root.
+    **Rounding of the root.** The w here is a true number, the root of the least that `kept` can be.
+    The program never compares with w: the test about K is made on `kept` itself. It only gives w
+    back, as a bound that holds each root of `kept`, so this w as well. See `sqrt`, which says why.
     """
     with given(_room >= _near):  # noqa: SIM117 (the next one divides by `_near`)
         with given(
