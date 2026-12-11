@@ -287,9 +287,14 @@ _tick("T14")
 
 @theorem
 def half_way_up_a_swing_e_is_near_minus_GM_over_the_top():
+    top = -_pull_plain * _z
     with given(
-        4 * _z**2 > 0,
-        -_pull_plain * _z >= _e1 - _low * (4 * _z**2) / 2 - _low * _z**2 / 2 * 0,
+        top - _low * _z**2 / 2 >= _e1 - _low * 4 * _z**2 / 2,
+        top + _high * _z**2 / 2 <= _e1 + _high * 4 * _z**2 / 2,
     ):
-        pass
-    return True
+        upper = show(_e1 <= -_z * (_pull_plain - 3 * _low * _z / 2))
+        lower = show(_e1 >= -_z * (_pull_plain + 3 * _high * _z / 2))
+        with given(3 * _low * _z < 2 * _pull_plain):
+            below = show(_e1 < 0, using=[_z * (2 * _pull_plain - 3 * _low * _z) > 0])
+        return upper and lower and below
+_tick("T15")
