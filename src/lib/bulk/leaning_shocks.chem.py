@@ -635,3 +635,56 @@ def the_turn_follows_from_the_lean_and_the_gas():
         and not oblique_turn.applies(air, exact(2), exact("1/2"))
         and not theta_beta_mach.applies(air, exact("1/2"), exact(2), exact("1/10"))
     )
+
+
+_MACH = exact("4.96")
+_FIVE = exact(5)
+
+
+def _seen(degrees, source):
+    """The slope of an angle read from a figure, which carries no error in print: 0.3 degrees is taken.
+
+    This is an assumption of this program. Every claim below holds with 3 degrees as well.
+    """
+    return _slope_of(measured(f"{degrees}(3)", source))
+
+
+@theorem
+def the_two_criteria_give_the_published_angles():
+    """The detachment and von Neumann angles at Mach 4.96, and the wedge angles at Mach 5, in degrees.
+
+    The review of Ben-Dor and others prints, for gas with a ratio of 7/5, shock angles of 39.3 and
+    30.9 at Mach 4.96 and wedge angles of 27.8 and 20.9 at Mach 5. Each is worked out here from the
+    theta-beta-Mach relation and the pressures alone, so it is a check of the equations against
+    a calculation of other people, and not against an experiment. The angles are printed to a
+    tenth of a degree, so each is accepted within half that.
+    """
+    detach, neumann = detachment_slope(air, _MACH), von_neumann_slope(air, _MACH)
+    wedge_detach, wedge_neumann = detachment_slope(air, _FIVE), von_neumann_slope(air, _FIVE)
+    return (
+        _slope_between(detach, "39.25", "39.35")
+        and _slope_between(neumann, "30.85", "30.95")
+        and _slope_between(turn_slope(air, _FIVE, wedge_detach), "27.75", "27.85")
+        and _slope_between(turn_slope(air, _FIVE, wedge_neumann), "20.85", "20.95")
+    )
+
+
+@theorem
+def the_two_criteria_meet_at_mach_2_2():
+    """Below Mach 2.202 there is no dual domain, and above it there is (Molder, in Ben-Dor et al.).
+
+    At Mach 2.2015 no shock that can reflect regularly can also grow a Mach stem, and at 2.2025 one
+    can. The Mach number between them is that of the published value, 2.202. It is also found
+    at Mach 2 that, whatever the lean, a shock that reflects is then either regular or the
+    reflection is lost altogether, and never both.
+    """
+    low = _refused(von_neumann_slope, air, exact("2.2015"))
+    top = von_neumann_slope(air, exact("2.2025")), detachment_slope(air, exact("2.2025"))
+    sound, steepest = _line_of_sound(exact(4)), detachment_slope(air, exact(2))
+    inside = [sound + (steepest - sound) * k / 7 for k in range(1, 7)]
+    return (
+        "no shock both reflects" in low
+        and top[0] < top[1]
+        and all(not von_neumann_criterion(air, exact(2), t) for t in inside)
+        and all(detachment_criterion(air, exact(2), t) for t in inside)
+    )
