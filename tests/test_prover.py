@@ -410,3 +410,61 @@ def test_a_theorem_inside_a_block_says_what_is_wrong() -> None:
     )
     [problem] = check(source).problems
     assert "starts with nothing given" in problem.message
+
+
+# --- Ways to a false proof that a second review found. ---
+
+
+@pytest.mark.parametrize(
+    "spoil",
+    [
+        lambda x, y: abs(sqrt(x)),
+        lambda x, y: sqrt(sqrt(x) ** 2),
+        lambda x, y: sqrt(1 / sqrt(x) ** 2),
+        lambda x, y: sqrt(sqrt(x) ** 2 * y**2),
+        lambda x, y: sqrt(abs(sqrt(x)) ** 2),
+    ],
+)
+def test_a_root_of_a_root_does_not_make_it_a_root_of_anything(spoil: Any) -> None:
+    """|sqrt(x)| is the root of x again. It was once taken to exist for every x, as y^2 >= 0 is."""
+    x, y = unknown("x"), unknown("y")
+    with given(x > 0, y > 0):
+        root = sqrt(x)
+        spoil(x, y)
+    with pytest.raises(ChemError):
+        show(x >= -5000, using=[root])
+    with pytest.raises(ChemError):
+        show(root >= 0)
+
+
+def test_a_root_over_a_root_is_not_sure_either() -> None:
+    x, y = unknown("x"), unknown("y")
+    with given(x > 0):
+        root, larger = sqrt(x), sqrt(sqrt(x) ** 2 + y**2)
+    for made in (root, larger):
+        with pytest.raises(ChemError, match="could be below"):
+            show(made >= 0)
+    with pytest.raises(ChemError):
+        show(x + y**2 >= -5, using=[larger])
+
+
+def test_a_length_still_exists_in_every_case() -> None:
+    x, y = unknown("x"), unknown("y")
+    assert sqrt(x**2 + y**2) >= 0
+    assert sqrt(sqrt(x**2 + y**2) ** 2 + 1) >= 1
+    assert abs(abs(x)) >= x
+
+
+def test_claims_can_come_one_at_a_time() -> None:
+    """Looking at them once used them up, so that nothing was left to show."""
+    x, rate = unknown("x"), unknown("p", above=0)
+    with pytest.raises(ChemError, match="cannot show"):
+        lasts([(x, -rate)], always=(x > k for k in [0]))
+    with given(*(x > k for k in [1])):
+        assert show(x > 0)
+
+
+def test_a_motion_with_nothing_to_show_is_refused() -> None:
+    x = unknown("x")
+    with pytest.raises(ChemError, match="say what lasts"):
+        lasts([(x, 1)], always=[])
