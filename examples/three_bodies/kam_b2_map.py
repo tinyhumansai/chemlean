@@ -249,7 +249,7 @@ def _tube():
         try:
             rest = named.bound_around_the_middle(size)
             print(
-                f"  J = {j}: P is off the plain turn by at most {float(rest / size):.3f} times the size"
+                f"  J = {j}: P is off the plain turn by {float(rest / size):.3f} times the size, at most"
             )
         except ChemError as error:  # The bound stops here.
             print(f"  J = {j}: no bound ({error})")
