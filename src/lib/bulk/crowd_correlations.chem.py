@@ -196,8 +196,9 @@ def _mean_field_pull(first, others, particles, stiffness, mass_):
 
 
 def _short_and_loose(first, others, particles, stiffness, mass_, step):
-    """The step is under a sixtieth of the time to cross the spread at the highest speed, and under
-    a tenth of the time in which the pull swings a particle across it."""
+    """The step is under a sixtieth of the time to cross the spread at the highest speed, and its
+    square under a fiftieth of mass / (others * stiffness * spread^2), the square of the time
+    in which the pull swings a particle across the spread."""
     places = [x for x, _ in first + others]
     spread = max(places) - min(places)
     fastest = max(abs(v) for _, v in first + others)
