@@ -350,3 +350,47 @@ def sheets_push_apart_like_the_charges_that_electrostatics_has_but_not_less_with
         and relative[1] / relative[0] < exact("1.03")
         and sheet_pushes([exact("1/6"), exact("1/2"), exact("5/6")]) == [0, 0, 0]
     )
+
+
+def _case(reach, density, temperature):
+    """The wavenumber that gives `reach` Debye lengths in this plasma."""
+    return density, temperature, reach / _plasma.debye_length(density, temperature)
+
+
+@theorem
+def waves_of_a_fifth_of_a_debye_length_swing_within_one_percent_of_bohm_and_gross():
+    """The formula `bohm_gross_frequency` against the linear Vlasov equation (`langmuir_wave`), in
+    a plasma of any density and temperature (only the reach matters, the combination of them).
+
+    Six plasmas from 1e10 to 1e24 electrons per cubic metre and 1e3 to 1e8 K, each with the
+    wavenumber just inside the range, at 0.199 of 1 over the Debye length: the formula is 0.4% low
+    in each. Just outside, at 0.25 and 0.3 (where `applies` is False) it is 1.7% and 3.0% low, and
+    the formula refuses to run, and 0.5 has 6.5% against Landau's root of the next theorem. The wave
+    frequency with 1 in place of 3 is 4% low at 0.2: it would fail.
+
+    The reduction's range is where the wave has no strong damping, which the formula cannot give:
+    it is 5e-4 at 0.2 here, and 1.3% of the frequency at 0.3.
+    """
+    edge = exact("199/1000")
+    plasmas = [
+        (quantity(f"{n} m^-3"), quantity(f"{t} K"))
+        for n, t in (("1e10", "1e3"), ("1e14", "1e4"), ("1e18", "1e6"), ("1e24", "1e8"))
+        + (("1e10", "1e8"), ("1e24", "1e3"))
+    ]
+    cases = [_case(edge, n, t) for n, t in plasmas]
+    gaps = [bohm_gross_frequency.gap(*case) for case in cases]
+    outside = [_case(r, *plasmas[2]) for r in (exact("1/4"), exact("3/10"))]
+    one_for_three = sqrt(
+        _plasma.plasma_frequency(plasmas[2][0]) ** 2
+        + (edge / _plasma.debye_length(*plasmas[2])) ** 2 * _k * plasmas[2][1] / _m_e
+    )
+    raw = bohm_gross_frequency.raw(*cases[2])
+    return (
+        all(bohm_gross_frequency.applies(*case) for case in cases)
+        and all(gap < exact("0.0045") for gap in gaps)
+        and not any(bohm_gross_frequency.applies(*case) for case in outside)
+        and exact("0.016") < bohm_gross_frequency.gap(*outside[0]) < exact("0.019")
+        and exact("0.028") < bohm_gross_frequency.gap(*outside[1]) < exact("0.032")
+        and abs(one_for_three / raw - 1) > exact("0.03")
+        and not bohm_gross_frequency.applies(*_case(exact("1/2"), *plasmas[2]))
+    )
