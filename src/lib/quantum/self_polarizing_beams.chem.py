@@ -277,22 +277,63 @@ def the_coefficient_matches_the_published_one():
 
 
 @theorem
-def lep_would_take_about_six_hours():
-    """Koratzinos (arXiv:1511.01021, table 2) gives 5.8 h for LEP at 45 GeV, 27 km and 3.1 km.
+def the_ring_average_gives_the_published_times_for_lep_and_fcc_ee():
+    """Mane (arXiv:1406.0561, table I) gives 348 min for LEP and 16238 min for FCC-ee at the Z.
 
-    Blondel et al. (CERN, PAC 1997) give 360 min at 44.74 GeV, for 'a ring like LEP'. Both are
-    published calculations, not measurements. With these rounded inputs the formula gives 6.1 h
-    and 6.4 h: 5.7% and 6.3% above, which rounding of 27 km (2%), 3.1 km (3.2% in tau) and
-    45 GeV (0.5%) can account for. This pins the ring average, and not the coefficient.
+    LEP: 26.7 km round, bends of 3.1 km, 45.4 GeV. FCC-ee: 100 km, 11 km, 45.5 GeV. Mane works
+    them out from this same formula (his equation 1), so this is no measurement: it shows that the
+    ring average and the coefficient are copied right. The gaps are under 0.1%, which is the
+    rounding of his table. Without the ring average LEP would take 4.5 h and not 5.8 h.
+    (Koratzinos, arXiv:1511.01021, table 2, gives 5.8 h for LEP 'at 45 GeV': that is 348 min, so
+    it too was worked out at 45.4 GeV. At 45 GeV and these inputs the formula gives 6.1 h.)
     """
-    energy, radius, ring = _ring
-    here = ring_build_up_time(energy, radius, ring)
-    blondel = ring_build_up_time(quantity("44.74 GeV"), radius, ring)
+    lep = ring_build_up_time(quantity("45.4 GeV"), quantity("3.1 km"), quantity("26.7 km"))
+    fcc = ring_build_up_time(quantity("45.5 GeV"), quantity("11 km"), quantity("100 km"))
+    flat = build_up_time(quantity("45.4 GeV"), quantity("3.1 km"))
     return (
-        abs(here / (exact("5.8") * _HOUR) - 1) < exact("0.06")
-        and abs(blondel / quantity("360 min") - 1) < exact("0.07")
-        and abs(build_up_time(energy, radius) / (exact("5.8") * _HOUR) - 1) > exact("0.2")
+        abs(lep / quantity("348 min") - 1) < exact("0.001")
+        and abs(fcc / quantity("16238 min") - 1) < exact("0.001")
+        and abs(flat / quantity("348 min") - 1) > exact("0.2")
     )
+
+
+@theorem
+def lep_takes_about_six_hours_with_its_exact_ring():
+    """Blondel et al. (PAC 1997) give 360 min for 'a ring like LEP' at 44.74 GeV. This is no measurement.
+
+    It is a calculation, and the paper does not say which bending radius it used. The circumference
+    is 26659 m (Wikipedia, Large Electron-Positron Collider, infobox). With the dipole radius of
+    3096 m (arXiv:1112.2518, table) the formula gives 373 min, 3.6% above. With the mean bend
+    radius of 3026 m (arXiv:1504.01627, table) it gives 356 min, 1.0% below, which 360 min
+    rounded to two digits can hold. So the 6% found with 27 km, 3.1 km and 45 GeV was rounding
+    of the inputs, and what is left is that two radii are in use and the paper names neither.
+    These are design values of the ring, not measurements.
+    """
+    energy, circumference = quantity("44.74 GeV"), quantity("26659 m")
+    dipole = ring_build_up_time(energy, quantity("3096 m"), circumference)
+    mean = ring_build_up_time(energy, quantity("3026 m"), circumference)
+    blondel = quantity("360 min")
+    return abs(mean / blondel - 1) < exact("0.015") and exact(
+        "0.03"
+    ) < dipole / blondel - 1 < exact("0.04")
+
+
+@theorem
+def spear3_polarizes_faster_than_the_formula_says():
+    """Wootton et al. (IPAC 2012, MOPPR001, table 2) measured 840 (16) s at SPEAR3, at 3 GeV.
+
+    Their model, 1005 s, is this formula for the ring: bends of 8.14 m and a circumference of
+    234.143 m (their table 1); the formula here gives 1003 s, within 0.5% of it. The measurement is
+    16% below the model, and the formula is 19% above the measurement. The paper writes: 'The 20%
+    difference between the measured and model polarisation time has not yet been resolved.'
+    Depolarization would shorten the time, as at HERA, but nothing here shows that it is the
+    cause. SPEAR3 also has bends of 8.25 m in its matching cells, which a one-radius ring leaves out.
+    """
+    seen = measured("840(16) s", "Wootton et al., IPAC 2012, MOPPR001, table 2 (SPEAR3)")
+    here = ring_build_up_time(3 * _GEV, quantity("8.14 m"), quantity("234.143 m"))
+    return abs(here / quantity("1005 s") - 1) < exact("0.005") and exact(
+        "1.15"
+    ) < here / seen < exact("1.25")
 
 
 @theorem
@@ -333,7 +374,7 @@ def every_measured_rise_time_at_hera_is_shorter_than_the_calculated_one():
 
 @theorem
 def lep_polarized_to_57_percent_which_is_well_below_the_limit():
-    """Blondel et al. (PAC 1997, section 7) measured (57 +- 3)% at 44.7 GeV after spin matching.
+    """Blondel et al. (PAC 1997, section 5.1) measured (57 +- 3)% at 44.7 GeV after spin matching.
 
     Depolarization, which these laws do not model, takes the rest of the 92.4%.
     """
