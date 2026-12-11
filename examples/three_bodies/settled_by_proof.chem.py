@@ -43,7 +43,7 @@ faster solver, `three_body_ellipsoid`, and it has `b` bits to work with.
    so the calculation never waits. `without_the_margin_a_tie_blocks_both` shows that this needs the
    margin: without it, there are numbers for which neither test can say yes, with any bits.
 3. `a_short_step_cannot_reach_a_near_distance`: after a sample that passes 4, the distances stay
-   above d until the next one.
+   above d until the next one. All three at once, as V holds only while all are above d / 2.
 4. `few_steps_pass_any_time`: the steps are at least `h0` long, and `h0` depends on the start, G,
    and d alone, so at most T / h0 + 1 steps are needed.
 5. `enough_bits_keep_every_error_below_any_margin`: some number of bits makes `e` as small as asked,
@@ -56,11 +56,52 @@ prover has no words for. Neither is research. See `a_short_step_cannot_reach_a_n
 `a_motion_goes_on_while_it_stays_apart`. A third is in the example of `c_says_nothing_after_T`, and
 the theorem does not need it. Run `chemlean --sorries` on this file to see them.
 
-**Joined by hand,** because the prover cannot read programs: that the formulas here are what the
-solver computes, as in `for_ever_time` and `for_ever_step`; that `x`, `e`, V, and the steps are in
-the units of those files; and that the names of one theorem stand for the same numbers in the next.
-That `three_body_ellipsoid` with a cap on its steps and a stop at T is the run that those files
-speak of was checked by reading.
+**Joins.** `joined`, `theorem.where`, and `show(..., using=[theorem])` check that theorems fit: the
+same unknowns, the same units, what one needs is what another showed. Every join of this file, and
+its status. "Checked" means that the prover refuses a wrong name, sign, unit, or order.
+
+Checked, by `joined`, `.where`, or `using`:
+
+1. `one_of_the_two...` (far) into `a_sample_that_says_no...`, by `.where` for x and e. Unit m.
+2. That, for the three distances, into what the lasts of the step is given (r at the sample).
+3. `the_pair_12_cannot_part_faster_than_this`, for the pairs 12, 13, and 23 (the names changed by
+   `.where`), into `throughout` of the step: what it says is what the step assumes, with c and k
+   as formulas of the masses. Units kg, m, s.
+4. All three distances above d for every moment of a short step: one `lasts` for the three, so
+   that V, which holds while all are above d / 2, is not assumed for the others.
+5. `speeds_are_bounded...`: V from d / 2, from the lemma of 3. For the pair 12.
+6. Part 5: `the_error_is_small...`, `..._sixth`, `the_distance_is_off...` in a row, by `using`.
+7. `a_found_b_is_true`: the bounds of the code, the test on K, and the last theorem, in `joined`, in
+   `tree_escapes_sooner.a_yes_of_leaves_sooner_lasts`, with the same unknowns.
+8. `a_found_a_is_true` and `a_found_c_is_true` call `a_motion_goes_on_while_it_stays_apart`: the
+   same theorem, so its `sorry` is passed on.
+
+Left in words, with the reason:
+
+9. The lemmas on arrows (squares of lengths, kinetic energy, r' by the chain rule) into the
+   assumptions of 3: S is a sum of squares of velocity differences. Not a join of motions.
+10. The energy law T = E + sum of k q into 3: `for_ever_after.the_energy_stays_the_same`, whose
+    unknowns are private to that file, in three directions.
+11. V is such that V^2 >= c (E + 2 (sum k) / d), and a step is at most d / (400 V). These are what
+    `settled_by` does, and are assumed. A program is not a theorem.
+12. The answer of 4 into `each` of `kept` in `a_found_c_is_true`: `repeats` takes `each` as given.
+13. The steps that `few_steps_pass_any_time` and `grows` count, into `late` and the error:
+    `joined` does not take what `repeats` showed.
+14. A <= C c p / p^8, L, h >= h0 from `for_ever_time` (`no_step_is_shorter_than_a_floor`,
+    `one_length_is_always_safe`, `enough_bits_outlast...`), `for_ever_rules`, and `for_ever_step`:
+    another file, whose unknowns are local to a theorem or private, so `.where` cannot name them.
+    Here d' = d / 2 and V' = 2 V, by hand.
+15. The three facts under `throughout` of `tree_escapes_sooner.the_sooner_tests_last`, from
+    `for_ever_after`: the same formulas are written in both files.
+16. The parts into `every_start_is_settled`, and A, B, and C into the answers of `settled_by`.
+
+**Open steps that the argument rests on.** In this file: `a_motion_goes_on_while_it_stays_apart`,
+and the `sorry` in `c_says_nothing_after_T`, which the theorem does not need. In other files, and
+used here only in words: `for_ever_after.a_motion_goes_on_from_each_state`,
+`for_ever_time.a_motion_ends_only_in_a_collision`, `for_ever_rules.a_motion_is_a_power_series_...`
+(under `the_program_follows_the_rules`), and in `settled_by`:
+`the_motion_goes_on_until_two_bodies_meet` and `b_is_for_ever_as_the_test_says`. The first four
+say the same fact. The last is item 7, which is now shown, in words.
 
 **The program does one thing in another way.** `settled_by.chem.py` does not work out V. It bounds
 each distance during a whole step, and halves the step until it can tell. So it needs no cap to be
@@ -748,24 +789,19 @@ def a_found_c_is_true():
 def a_found_b_is_true():
     """If the calculation reports B for a body, then it leaves for good, until the other two hit.
 
-    This is `tree_escapes_sooner.the_sooner_tests_last`, which is called here and not copied, so
-    the same R', R - A, w, A, n, and E are meant in both. At the moment of the sample the state
-    satisfies 6a, 6b, 6c of that file, by
-    `tree_escapes_sooner.the_bounds_give_what_the_last_theorem_starts_from`, which is stated in the
-    unknowns of the first. Then r < A < R and R' > 0 at every later moment, and
+    This is `tree_escapes_sooner.a_yes_of_leaves_sooner_lasts`, which is called here and not
+    copied, so the same R', R - A, w, A, n, and E are meant in both. In it, `joined` checks that
+    the bounds of the code give, for the truth, 6a, 6b, and 6c at the moment of the sample, and that
+    `the_sooner_tests_last` then holds. So r < A < R and R' > 0 at every later moment, and
     R'^2 - 2 G M / (R - A) stays at least w^2. So R' > w > 0 for ever, and the other two stay
     inside A, while they do not collide.
 
-    **In words** (see the table at the top): that the three facts under `throughout` of that
-    theorem hold at every moment, which `for_ever_after` shows for three bodies in space, and
-    that `leaves_sooner`, as it is called, gets bounds that hold the true state, which is
-    `for_ever_step.follow`. For `leaves_sooner`, which needs a speed of the leaver, B has to mean:
-    it leaves faster than w.
+    **In words** (see the list at the top): that the three facts under `throughout` hold at every
+    moment, which `for_ever_after` shows for three bodies in space, and that `leaves_sooner`, as it
+    is called, gets bounds that hold the true state, which is `for_ever_step.follow`. For
+    `leaves_sooner`, which needs a speed of the leaver, B has to mean: it leaves faster than w.
     """
-    return (
-        _sooner.the_bounds_give_what_the_last_theorem_starts_from()
-        and _sooner.the_sooner_tests_last()
-    )
+    return _sooner.a_yes_of_leaves_sooner_lasts()
 
 
 # --- 7. All of it. ---
