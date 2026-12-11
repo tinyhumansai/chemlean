@@ -1,7 +1,6 @@
 """The older solver adds no more error in a step than these rules say, so more bits help.
 
-A part of `for_ever.chem.py`. It is about `three_body_fates`, and shows what `proof_stopping` calls
-`the_program_follows_the_rules`. Nothing here rests on Lean.
+A part of `for_ever.chem.py`. It is about `three_body_fates`.
 
 **What is followed.** `_series` works out coefficients n = 0, 1, 2, ... of places and speeds, up to
 `order` = bits // 2 + 2. Coefficient n is multiplied by the step to the power n. Each has a bound on

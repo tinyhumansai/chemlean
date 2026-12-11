@@ -253,10 +253,10 @@ is to lift the limit of `digits`, or to work out the test in the whole numbers o
   there is a try within 8 steps after any time T. With `steps=None`, the other condition is never in the way.
 - `loner` picks the body to test. `the_leaver_stands_out` shows that it picks the right one in the end.
 
-**What is left to show** is `the_program_follows_the_rules`. Each bound in `_dot`, `_first`, `_later`,
-`_series`, and `_shorten` has to be at most what `ErrorRules` in Lean says. Each check that raises `_Lost`
-has to pass for enough bits while the distances have a floor. And coefficient k has to fall as 4^-k, which is
-a step of [`proof_bounds.chem.py`](../proof_bounds.chem.py).
+`the_program_follows_the_rules` in [`for_ever_rules.chem.py`](../for_ever_rules.chem.py) shows that the bounds in
+`_dot`, `_first`, `_later`, `_series`, and `_shorten` are at most what the rules of Lemma 5 say, that each check
+that raises `_Lost` passes for enough bits while the distances have a floor, and that coefficient k falls as 4^-k.
+It rests on one fact from a textbook, about power series.
 
 ## 7. What the theorem leaves out
 
