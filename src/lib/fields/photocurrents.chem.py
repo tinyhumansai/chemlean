@@ -74,7 +74,7 @@ def stoletov(current, yield_, power, frequency, voltage, gap, area):
 
 
 def photocurrent(power, wavelength, hold, yield_):
-    """The saturation current of light on a metal of this work function, none below its threshold."""
+    """The saturation current of light on a metal for a work function, none below its threshold."""
     if _h * _c / wavelength < hold:
         return 0 * saturation_current(power, wavelength, yield_)
     return saturation_current(power, wavelength, yield_)
@@ -187,7 +187,7 @@ def the_current_stays_in_proportion_over_two_decades_of_power():
 
 @theorem
 def a_hundred_times_the_light_is_a_hundred_times_the_current():
-    """The photons double the current each time the power does, with the yield of the detector."""
+    """Taking the detector's yield at 633 nm, 10 uW and 1 mW follow the law, and ten times too much current does not."""
     eta, wavelength = _yield_of(_at_633, quantity("632.8 nm")), quantity("632.8 nm")
     low, high = quantity("10 uW"), quantity("1 mW")
     frequency = _c / wavelength
