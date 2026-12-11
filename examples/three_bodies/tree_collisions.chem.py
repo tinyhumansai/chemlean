@@ -15,8 +15,7 @@ is a collision, and the second a proof that nothing collides, which a run never 
        spin 0, and E < 0?                                     yes: two (or three) meet settled
        spin 0, and E >= 0?                                    open (E > 0 is question 1)
        no
-   5.3 Is the spin L about the centre not 0?                  yes: no triple collision partly shown
-                                                                     (one step with a limit)
+   5.3 Is the spin L about the centre not 0?                  yes: no triple collision settled
                                                                      two may still meet: OPEN
        no
    5.4 A pair with spin, far from the third?                  yes: apart until a time  partly shown
@@ -348,6 +347,19 @@ def a_bounded_k_keeps_the_size_above_zero():
 
 
 @theorem
+def a_size_that_rises_does_not_go_to_zero():
+    """If I'' >= 0 from t1 on, and I'(t1) > 0, then I stays at or above what it is at t1."""
+    size, rate, bend = unknown("I"), unknown("I'"), unknown("I''")
+    first, pace = unknown("I(t1)", above=0), unknown("I'(t1)", above=0)
+    return lasts(
+        [(size, rate), (rate, bend)],
+        always=[rate > 0],
+        never_falls=[rate >= pace, size >= first],
+        throughout=[bend >= 0],
+    )
+
+
+@theorem
 def with_spin_not_zero_the_three_never_meet_at_one_point():
     """Question 5.3. Suppose that the motion ends at a time t* with I -> 0, and that |L| > 0.
 
@@ -356,8 +368,9 @@ def with_spin_not_zero_the_three_never_meet_at_one_point():
     from `the_size_bends_up` (I'' = 2 T + 2 E) and the spin bound. (2) Near t*, I' <= 0. (3) Then
     K <= K0 on the way to t*, so I stays above (3 c / (2 K0))^2, against I -> 0.
 
-    The algebra is shown. (2) is not, and it is the only step that needs a limit: a convex
-    function that is above 0 and goes to 0 at t* does not rise. The last step is the one above.
+    (2) is `a_size_that_rises_does_not_go_to_zero`: were I' > 0 at a time t1 after which I'' >= 0,
+    I would stay at or above I(t1), against I -> 0. There is such a t1 before t*, as I'' >= L2 / I
+    + 2 E from the theorem above, which is above 0 once I < L2 / (2 |E|). Joining them is by hand.
     """
     return (
         the_spin_and_the_slide_are_at_most_the_size_times_the_motion()
@@ -365,12 +378,7 @@ def with_spin_not_zero_the_three_never_meet_at_one_point():
         and the_fourth_root_of_the_size_bends_up_by_a_fixed_amount()
         and the_fourth_root_is_not_driven_to_zero()
         and a_bounded_k_keeps_the_size_above_zero()
-        and sorry(
-            "I' <= 0 on some interval (t0, t*) when I > 0 there and I -> 0 at t*, given that "
-            "I'' > 0 there (I'' >= L2 / I + 2 E from the theorem above, which is above 0 once "
-            "I < L2 / (2 |E|)). By hand: if I'(t1) > 0, then I' > 0 after t1, so I grows from "
-            "t1 and cannot go to 0."
-        )
+        and a_size_that_rises_does_not_go_to_zero()
     )
 
 
@@ -436,6 +444,20 @@ def a_mirror_with_spin_never_has_a_collision_whatever_the_energy():
 
 
 @theorem
+def a_scale_at_rest_never_rises():
+    """If L starts at 1 at rest and L'' = -kappa / L^2, then L <= 1 for as long as L > 0."""
+    scale, rate, pull = unknown("L"), unknown("L'"), unknown("kappa", above=0)
+    with given(scale > 0):
+        bend = -pull / scale**2
+    return lasts(
+        [(scale, rate), (rate, bend)],
+        always=[],
+        never_falls=[-rate >= 0, 1 - scale >= 0],
+        throughout=[scale > 0],
+    )
+
+
+@theorem
 def from_rest_at_the_corners_of_an_equilateral_triangle_all_three_meet():
     """Question 5.1, yes.
 
@@ -448,17 +470,17 @@ def from_rest_at_the_corners_of_an_equilateral_triangle_all_three_meet():
     `a_start_has_one_motion` (`for_ever_after`) this is the motion. Then, with D as s above:
 
     1. `a_scale_below_one_is_pulled_in...`: L'' <= -kappa for L <= 1. By
-       `a_gap_that_bends_in_reaches_zero` with s0 = 1, s0' = 0, k = kappa: L <= 1 - kappa t^2 / 2,
-       and L <= 1 holds as long as that does, as t^2 is not below 0.
-    2. `that_bound_goes_below_zero`: it is below 0 at any t above 1 with kappa t / 2 > 1.
+       `a_scale_at_rest_never_rises`, L <= 1 stays true, so that holds at every moment.
+    2. `a_gap_that_bends_in_reaches_zero` with r = L and k = kappa: L gets to 0.
 
-    So L reaches 0 before then, and all three meet at c. The spin is 0 here too, as
+    So L reaches 0, and all three meet at c. The spin is 0 here too, as
     `with_spin_not_zero_the_three_never_meet_at_one_point` says that it has to be.
     The exact time is (pi / 2) sqrt(D^3 / (2 G M)), not shown.
     """
     return (
         an_equilateral_triangle_is_pulled_straight_at_its_centre()
         and a_scale_below_one_is_pulled_in_at_least_as_hard_as_at_one()
+        and a_scale_at_rest_never_rises()
         and a_gap_that_bends_in_reaches_zero()
     )
 

@@ -615,8 +615,7 @@ def with_no_spin_they_all_meet():
     """Question 5 is yes for these starts when h = 0 and (e < 0, or the start falls in).
 
     Join: s <= 1, or s <= k / lost, gives s'' <= -c with c = k or lost^2 / k, in the theorems
-    above, and `what_bends_in_for_ever_reaches_zero` with `that_bound_goes_below_zero` takes s
-    below 0, which cannot be, so s meets 0 first. All distances are s times those at the start.
+    above, and `what_bends_in_for_ever_reaches_zero` takes s to 0. All distances are s times those at the start.
     """
     return (
         with_no_spin_and_energy_below_zero_the_size_bends_in_by_a_fixed_amount()

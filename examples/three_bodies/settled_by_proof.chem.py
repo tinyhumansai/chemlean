@@ -198,9 +198,8 @@ def a_short_step_cannot_reach_a_near_distance():
     All three distances are above 1.005 d at the sample, by `one_of_the_two...`, and V h is at most
     d / 400. So the distance is at least r0 - V s > 1.0025 d, and above d.
 
-    Why it is that. Let s* be the first time in the step when some distance is d / 2, if there is
-    one. Until then all distances are at least d / 2, so by part 1 each changes at most
-    V a time, and r >= r0 - V s. At s* that is above d, not d / 2, so there is no such time.
+    The last is shown by `lasts`, for all three at once: while every distance is above d, each
+    changes by at most V a time, by part 1, so each stays above d up to the end of the step.
     """
     tru, hat, err = unknown("r0"), unknown("x"), unknown("e", above=0)
     gap, speed, step, now = unknown("d", above=0), unknown("V", above=0), unknown("h"), unknown("s")
@@ -541,7 +540,7 @@ def every_start_is_settled():
     """For every exact start, T > 0, and d below the distances at the start: A, B, or C, and true.
 
     All the parts, in the order of the calculation. What is not shown is in the `sorry` of
-    `a_short_step_cannot_reach_a_near_distance` and `a_motion_goes_on_while_it_stays_apart`.
+    `a_motion_goes_on_while_it_stays_apart`, and of those that it names.
     """
     return (
         speeds_are_bounded_while_the_bodies_are_apart()
