@@ -29,11 +29,10 @@ where this theorem stops.
     uv run chemlean --sorries examples/three_bodies/general_theorem.chem.py
 
 lists every step that is not shown, each with a `sorry` of its own, also in the programs that this
-one builds on. There are three, of two kinds, and each `sorry` says which:
-
-- **textbook**: a known theorem. One is a limit of paths, which the prover has no words for (Picard
-  and Lindelof), and one is about energy 0 (Marchal and Saari).
-- **open**: nobody is known to know it. `what_is_left_is_open`.
+one builds on. There is one, and it is open: nobody is known to know it. It is
+`what_is_left_is_open`. The textbook facts that it once rested on are shown: that a motion is
+there (`fact_a_motion_exists`), steady speeds above energy 0 (`fact_steady_speeds`), and all three
+parting at energy 0 (`fact_zero_all_part` and `fact_zero_one_leaves`).
 
 **What the list does not show** is what was joined by reading: that the facts which one theorem
 takes are those which another shows, and that the code computes the formulas. Each docstring says

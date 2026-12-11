@@ -47,15 +47,17 @@ need not be alike, and nothing has to be lined up.
 | Any energy, and one leaves two that are bound, with speed to spare | Yes. |
 | Energy of 0 or below, and none of these | Only if `stay` finds it. **Whether any method can is open.** |
 
-That theorem is **not finished**. Three steps are not shown, and each is a `sorry`:
+That theorem is **not finished**. One step is not shown, and it is a `sorry`:
 
 | Step | What it is |
 | --- | --- |
-| A series of paths that settles has a path as its limit | Textbook, about limits. |
-| At zero energy, if no one leaves with speed to spare, all three part | Textbook (Marchal and Saari 1976). |
 | Energy of 0 or below: do they stay together for ever? | **Open.** Nobody knows. |
 
-We have not read that original, only papers that quote it. Besides these three, many theorems
+The textbook facts that it rested on are now shown here, without the sources: that a motion is there
+([`fact_a_motion_exists`](fact_a_motion_exists.chem.py), by polygons and `settles`), steady speeds above
+energy 0, and that all three part at energy 0 if no one leaves with speed to spare
+([`fact_zero_push`](fact_zero_push.chem.py), [`fact_zero_all_part`](fact_zero_all_part.chem.py),
+[`fact_zero_one_leaves`](fact_zero_one_leaves.chem.py)). Besides that step, many theorems
 are joined by reading, as "What to trust" below says. Each file lists its own joins. To list the steps:
 
 ```sh
@@ -141,12 +143,12 @@ uv run chemlean --sorries examples/three_bodies/for_ever.chem.py
 hold the algebra that several parts use. [`rare_starts`](rare_starts.chem.py) is about what a start picked at
 random does.
 
-**What to trust.** The prover checks each theorem for every case. It does not check these three, and each file
+**What to trust.** The prover checks each theorem for every case. It does not check these, and each file
 says where it relies on them:
 
 - *How theorems join.* That the names of one stand for the same things in the next was checked by reading.
 - *That the programs compute the formulas.* This was checked by reading too, and by tests.
-- *Facts from textbooks*, such as that a motion goes on until two bodies meet. Each is a `sorry` that names it.
+- *Facts from textbooks.* None is a `sorry` now. Each was shown here, and no file leans on a source.
 
 An earlier version had the main steps checked by Lean as well, joins included. It was taken out on 2026-12-11 to
 keep everything in one language. It is in the history of this folder.
