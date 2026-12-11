@@ -34,7 +34,8 @@ the answer is A at once. Nothing is special about a start with energy above 0, o
    bounds of `now()`? That is A.
 4. If not, the step was too long for what the bounds can tell. It is taken again at half the
    length, and so on. If the bounds at its end are wider than `near` / 200, or if half the length
-   has been taken 40 times in a row, more bits are needed, and it starts over with them.
+   has been taken over 40 times in a row, more bits are needed, and it starts over with them.
+   The limit on halves grows with the bits, as that of the solver does, so it blocks no answer.
 
 Every 4 steps, and at the end, `leaves_sooner` of `tree_escapes_sooner.chem.py` is asked whether
 one body leaves. It says yes at the same states as `least_speed` of `fate`, or earlier. A yes is B.
@@ -67,8 +68,8 @@ program. That the program computes those formulas was checked by reading. The sa
 `_Watched` keeps the arrows of the step that `_one` went on with, that `_saved` goes back to the
 state before a step, and that `pair.closer` is the unit that is said.
 
-**What it leaves out.** The time is rounded down to a whole number of 2^-64 of the unit of time
-of the run, and the answer says to which time it speaks, in `time`. A reaches the end of a step, and
+**What it leaves out.** The time is rounded down by less than 2^-64 of itself, to a number that the
+steps can reach, and the answer says to which time it speaks, in `time`. A reaches the end of a step, and
 so is a little later than the first time at which two bodies are within the margin. B gives the
 speed `w` that the leaver keeps, but not the size of the pair that `leaves_sooner` used inside.
 Two bodies in one place are refused, as in `fate`. Starts of masses that are not exact are refused.
@@ -110,7 +111,6 @@ _ell = SimpleNamespace(
 
 _PAIRS = ((0, 1), (0, 2), (1, 2))
 _FIRST_BITS = 160  # As `fate` starts.
-_MOST_SHORTENED = 40  # Half the length is taken at most this often in a row, then more bits.
 
 
 class _Watched(_ell._Run):
@@ -209,7 +209,7 @@ def _advance(run, horizon, close, near, count):
                     raise _ell._Lost("the bounds on a distance are too wide for the margin")
             size, shortened = _halved(run.h), shortened + 1
             run = _saved(start)
-        if shortened > _MOST_SHORTENED:
+        if shortened > 40 + run.bits // 16:  # It grows with the bits, so some number is enough.
             raise _ell._Lost("even a very short step cannot tell a distance from the margin")
 
 
@@ -236,7 +236,7 @@ def settled_by(bodies, strength, time, near, budget=None):
     """Answer A, B, or C for an exact start, as the top of this file says.
 
     The answer has `answer`, `meaning`, `time` (the time that it speaks of, which is `asked`
-    rounded down to a whole number of 2^-64 of a time of its own), `steps`, and `bits`. For A it
+    rounded down by less than 2^-64 of itself), `steps`, and `bits`. For A it
     has `pair`, the numbers of the two bodies from 0, and `distance`, the bounds on their distance
     at `time`, with `most` within `near` * 101/100. For B it has `leaver` and `speed`, a speed
     that it keeps as it leaves, as `leaves_sooner` says. For C it has `distances`, the bounds on
@@ -403,6 +403,24 @@ def a_pass_that_stays_just_above_the_size_is_a_hit_by_the_margin():
         and exact("2.495e-7") < just.distance.most <= exact("2.52e-7")
         and over.answer == "C"
     )
+
+
+@theorem
+def a_very_short_pass_is_judged_right():
+    """Two of almost no mass pass on a straight line, at 1.2 times the size, or at half of it.
+
+    The size is 1e-21 m and the speed 1 m/s, so they are near for 1e-21 s of the 2 s. With masses
+    of 1e-60 kg there is no pull to speak of, so the true answers are known: C, and then A. The 2 s
+    are far below 2^-64 of the time that such a pull would take, and are answered all the same.
+    """
+    light, size = exact("1e-60"), exact("1e-21")
+
+    def ask(aside):
+        rows = ((light, 0, 0, 0, 0), (light, -1, aside * size, 1, 0), (light, 0, 50, 0, 0))
+        return _ask(rows, 2, size)
+
+    clear, hit = ask(exact("6/5")), ask(exact("1/2"))
+    return clear.answer == "C" and hit.answer == "A" and hit.pair == (0, 1)
 
 
 @theorem

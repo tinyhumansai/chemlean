@@ -60,7 +60,15 @@ the theorem does not need it. Run `chemlean --sorries` on this file to see them.
 solver computes, as in `for_ever_time` and `for_ever_step`; that `x`, `e`, V, and the steps are in
 the units of those files; and that the names of one theorem stand for the same numbers in the next.
 That `three_body_ellipsoid` with a cap on its steps and a stop at T is the run that those files
-speak of was checked by reading. **B** needs the state in up to three directions, as
+speak of was checked by reading.
+
+**The program does one thing in another way.** `settled_by.chem.py` does not work out V. It bounds
+each distance during a whole step, and halves the step until it can tell. So it needs no cap to be
+right. That it ends is `a_short_step_is_always_told_apart`: once a step moves each distance by at
+most d / 1000, it ends in A or is passed, and by 1 and 4 such a step is never shorter than a number
+that depends on the start alone. The limit on halves and the bits both grow until that is reached.
+It answers for T rounded down by less than 2^-64 of itself, and says so in `time`.
+ **B** needs the state in up to three directions, as
 `for_ever_after` does. Starts in four directions can get A and C here, and B is not shown for them.
 """
 
@@ -161,6 +169,22 @@ def without_the_margin_a_tie_blocks_both():
     with given(k >= 1):
         witness = show(_d - _d / k < _d) and show(_d + _d / k > _d)
     return refused and witness
+
+
+@theorem
+def a_short_step_is_always_told_apart():
+    """The rule of the program: after a short step it says A, or that no distance was within d.
+
+    At the end of the step a distance is known to be from `low` to `high`, with high - low at most
+    d / 200, or more bits are asked for. If high <= 1.01 d, that is A. If not, low is above 1.005 d.
+    In the step the true distance is at least low less what it moved. The program knows it up to a
+    factor of 255/256, less what it cut. If the move and the cut are d / 1000 together, its bound
+    is at least d, so the step is passed. With 1/256 for the margin 1/100 that would fail.
+    """
+    size, low, high = unknown("d", above=0), unknown("low"), unknown("high")
+    lost = unknown("moved and cut")
+    with given(high - low <= size / 200, high > _NEAR * size, lost <= size / 1000):
+        return show(exact("255/256") * (low - lost) >= size)
 
 
 # --- 3. A short step does not reach d. ---
