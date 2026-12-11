@@ -185,7 +185,12 @@ def so_it_does():
 
 def test_others_can_build_on_it() -> None:
     result = check(dedent(HEAD) + JOINED.replace("FROM", "1"), "joined.chem.py")
-    assert not certificates.check(written(result)).problems
+    report = certificates.check(written(result))
+    assert not report.problems
+    # The joined theorem itself is checked, and its goal is reached, not only the two it joins.
+    [lines] = [lines for name, lines in report.theorems if name == "so_it_does"]
+    assert "so, at some later moment: t - 1 == 0 and x - 1/2 > 0" in lines
+    assert "so, from some moment on: x**2 + v**2 - 1 >= 0" in lines
 
 
 def test_it_is_only_of_use_for_what_starts_in_its_box() -> None:
