@@ -141,8 +141,8 @@ farther than S; the margin of the pair at a turn follows from STAY by
    turned" is four equations G(s) = 0 for the four free numbers of body 3. The moment of return is
    where r . r' - lean |r|^2 is 0 again. Its rate is bounded away from 0, so the moment is one and
    changes evenly with s.
-5. **The zero.** G lies within c + A s + [-E, E]. If each row of |1 - C A| + |C c| + |C| E is at
-   most 1, for any matrix C, then s - C G(s) maps the cube into itself, and Brouwer's theorem
+5. **The zero.** G lies within c + A s + [-E, E]. If each row of |1 - C A| + |C c| + |C| E is
+   below 1, for any matrix C, then s - C G(s) maps the cube into itself, and Brouwer's theorem
    (**textbook**, a `sorry`) gives a fixed point, which is a zero of G. The test is done exactly.
    The first motion uses 0.0023 of the 1, the second 0.04, the third 0.06.
 6. **The two numbers that the equations leave out.** Four equations fix r, r', and d at the

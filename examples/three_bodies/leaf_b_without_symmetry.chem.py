@@ -22,7 +22,7 @@ its own mirror?          no (proved)                        yes, in time (seen, 
 Its spin is not 0, so its mirror image and its run backwards are other motions: both have the
 spin the other way. What is left is the mirror image run backwards. That has the same spin, but
 its triangle is the other way round, and the triangle of this motion never changes its sense, as
-the three are never in one line. So no state of it has a symmetry of the kind that `kept_by` of
+the three are never in one line. So no state of it can have a symmetry of the kind that `kept_by` of
 `what_staying_rests_on` looks for, and the motion as a whole has none either. It is not the
 motion of Lagrange, where the triangle keeps its shape: here two sides differ at the start.
 
@@ -43,7 +43,7 @@ is kept as a *form* c + a . s + [-e, e]: a middle, a slope for each free number 
 a bound on the rest. `_follow` takes forms through the motion with Taylor series in time
 (`_series`), and bounds what the series leaves out on a box that the motion cannot leave
 (`_holding_box`). `closed` then writes "back at the start, turned" as four equations G(s) = 0. It
-has G within c + A s + [-E, E], and asks that |1 - C A| + |C c| + |C| E <= 1 in each row, for a
+has G within c + A s + [-E, E], and asks that |1 - C A| + |C c| + |C| E < 1 in each row, for a
 matrix C that is about the inverse of A. Then s - C G(s) maps the cube into itself, and a fixed
 point of it is a zero of G (Brouwer). A long round can be cut into legs, each from a box of its
 own (`Start.stops`), with the equations that one leg ends where the next begins.
@@ -218,7 +218,7 @@ def seen_by_pairs():
 def a_cube_that_is_mapped_into_itself_has_a_fixed_point():
     """Textbook (Brouwer, 1911). Used once, in `closed`."""
     return sorry(
-        "textbook: a map of the cube [-1, 1]^4 into itself that changes evenly (is continuous)"
+        "textbook: a map of a cube [-1, 1]^n into itself that changes evenly (is continuous)"
         " has a point that it leaves in place (Brouwer's fixed point theorem)"
     )
 
@@ -702,7 +702,8 @@ _SPARE = 128  # Bits of the rough inverse.
 def _rough_inverse(rows, shift):
     """About the inverse of rows / 2^shift, in units of 2^-_SPARE. Gauss and Jordan, rounded.
 
-    Nothing rests on how good it is: `_room` asks what it needs of whatever matrix this gives.
+    Nothing rests on how good it is: `_room` asks what it needs of whatever matrix this gives,
+    and a matrix that is far from the inverse fails that test.
     """
     n = len(rows)
     one = 1 << _SPARE
@@ -730,7 +731,9 @@ def _room(middles, slopes, rests, shift):
     """The largest row of |1 - C A| + |C c| + |C| E, for C from `_rough_inverse`. Exact.
 
     For G(s) within c + A s + [-E, E], s - C G(s) is (1 - C A) s - C c - C (rest). If each row of
-    this sum is at most 1, it maps the cube into itself. C is whole numbers in units of
+    this sum is below 1, it maps the cube into itself, and a point that it leaves in place has
+    C G(s) = 0. Below 1 also makes each row of |1 - C A| sum to less than 1, so C A can be turned
+    back, and so can C: then G(s) = 0. At 1 exactly C could be all zeros, which says nothing. C is whole numbers in units of
     2^-(_SPARE + shift), so the test is done in those units, with no rounding.
     """
     n = len(slopes)
@@ -753,7 +756,7 @@ def _room(middles, slopes, rests, shift):
 class Closed:
     """What `closed` found for one round. Lengths squared are in units of 2**-_BITS."""
 
-    room: Fraction  # Of `_room`. A closed motion is sure if it is at most 1.
+    room: Fraction  # Of `_room`. A closed motion is sure if it is below 1.
     same_side: bool  # p . u has one sign at the start and at the return.
     least2: int  # No distance squared is below this, on any box of the round.
     most2: int  # And none is above this.
@@ -840,8 +843,10 @@ def closed(start, /):
     2. At the return, G = (|r|^2 - 1, r x r' - swing, r . d - a, r x d - b), four forms. With
        h = 0, G = 0 says that r, r', and d, as seen along r, are those of the start. With stops,
        G has 8 more for each: the state that the motion from one box reaches, less a state of
-       the next box. Where all are 0, the motions of the legs are one motion.
-    3. If `_room` is at most 1, then s - C G(s) maps the cube of all free numbers into itself,
+       the next box. Each box has the centre at 0 and at rest, and each 1 / r as it is, and
+       the motion keeps both. So r, r', d, d' tell the whole state, and where all of G is 0,
+       the motions of the legs are one motion.
+    3. If `_room` is below 1, then s - C G(s) maps the cube of all free numbers into itself,
        and G = 0 at its fixed point s*.
     4. At s*, energy and spin are those of the start (`energy_spin_and_push_stay`), and so is the
        pull between them, as the places are. If p . u has one sign at the start and at the return
@@ -856,7 +861,7 @@ def closed(start, /):
 
 def comes_back(got):
     """Steps 3 and 4 of `closed` hold."""
-    return got.room <= 1 and got.same_side
+    return got.room < 1 and got.same_side
 
 
 def stays_between(got, start):
