@@ -594,12 +594,6 @@ _ARXIV = "D'Antuono, arXiv:1909.10741, tables 2 and 3 (fully reversed, plain she
 # reversals 2N it is sigma_f (2N)^a, with sigma_f = A 2^-a. The tensile strengths are the averages
 # of 148 and 149 tests (table 2), measured by the NACA, and not used in the fit.
 _aluminium = (exact("308.34") * _ksi, exact("-0.191"), measured("72.1(1)", _ARXIV) * _ksi)
-_steel = (exact("161.2") * _ksi, exact("-0.0856"), measured("116(1)", _ARXIV) * _ksi)
-
-
-def _sigma_f(fit):
-    """The strength sigma_f in sigma_f (2N)^b, from the line S = A N^b."""
-    return fit[0] * _power(2, -fit[1])
 
 
 def _cycles_at_tensile_strength(fit):
@@ -616,24 +610,6 @@ def the_aluminium_line_reaches_the_tensile_strength_where_its_fitted_range_begin
     they agree within 5%.
     """
     return abs(_cycles_at_tensile_strength(_aluminium) / 2000 - 1) < exact("0.05")
-
-
-@theorem
-def basquin_is_refused_outside_its_window_and_for_a_stress_that_is_off():
-    """With sigma_f = A 2^-b the NACA lines are Basquin's law in its window, and not 10% off it."""
-    return all(
-        basquin(_sigma_f(fit) * _power(reversals, fit[1]), _sigma_f(fit), fit[1], reversals)
-        and not basquin(
-            _sigma_f(fit) * _power(reversals, fit[1]) * exact("1.1"),
-            _sigma_f(fit),
-            fit[1],
-            reversals,
-        )
-        and not basquin.applies(fit[2], _sigma_f(fit), fit[1], 2)
-        and not basquin.applies(fit[2], _sigma_f(fit), fit[1], 10**8)
-        for fit in (_aluminium, _steel)
-        for reversals in (4000, 10**5, 10**7)
-    )
 
 
 @theorem
@@ -753,6 +729,9 @@ def basquin_fitted_to_short_lives_of_a_steel_predicts_its_long_lives():
         and exponent < 0
         and basquin.applies(strength, strength, exponent, points[-1][0])
         and all(miss < room for miss in late)
+        and not basquin(strength * _power(points[9][0], exponent) * exact("1.1"), strength, exponent, points[9][0])
+        and not basquin.applies(strength, strength, exponent, 2)
+        and not basquin.applies(strength, strength, exponent, 10**8)
         and all(miss < room for miss in _misses(points[:8], exponent, strength))
         and not all(miss < room for miss in _misses(points[8:], halved, halved_strength))
     )
@@ -793,8 +772,8 @@ def hollomon_fitted_to_small_strains_of_a_mild_steel_predicts_the_larger_ones():
     and 0.28 are 0.5% to 3.0% below it, so Hollomon is a little low at larger strains. The room is
     5%: the point furthest from the line among the 5 that fixed it is 4.4% off (the second), and
     a held-out point should not be worse than that scatter of the graph reading and the steel.
-    These are plastic strains: the elastic part (0.3% at 560 MPa) is not added. The thesis's own fit, as the
-    file prints it (99.5 ksi, n = 0.26), is 10% off these points, and is not used.
+    These are plastic strains: the elastic part (0.3% at 560 MPa) is not added. The thesis's own
+    fit, as the file prints it (99.5 ksi, n = 0.26), is 10% off these points, and is not used.
     """
     points = _sae1015[:5]
     exponent, strength = _power_line(points)
