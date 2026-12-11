@@ -4,8 +4,9 @@
 leaves over the turns of the far body beyond S1: A, the start is in a set J; B, the motion carries
 J from turn to turn; C, on J at a turn the pair that the far body left keeps back a margin e, and no
 two bodies are near. B is open. A and C were said to be easy once J is named, and they were
-joined by reading. Here each is a tree of small claims, for each kind of J that the folder uses, and every
-claim that the prover or an exact run can carry is carried. This file proves no start to stay.
+joined by reading. Here each is a tree of small claims, for each kind of J that the folder uses,
+and every claim that the prover or an exact run can carry is carried. This file proves no start to
+stay.
 
 **What came out.**
 
@@ -32,8 +33,8 @@ claim that the prover or an exact run can carry is carried. This file proves no 
 
 **The tree.** P: proved by the prover or an exact run. E: a theorem of another program that is
 named and checked to exist, and not run here, for it takes 7 minutes. O: open, with a `sorry`.
-Each P rests on `given`s that are named facts: the triangle inequality, the energy of three bodies, and the
-theorems that the docstrings name.
+Each P rests on `given`s that are named facts: the triangle inequality, the energy of three bodies,
+and the theorems that the docstrings name.
 
 ```text
 A and C
@@ -423,8 +424,8 @@ def a_pair_over_its_bound_keeps_this_far_apart():
 
     From `a_pair_with_spin_does_not_hit`, s^2 <= 2 n k r, and F = n k^2 / 2: 2 n k r W >=
     s^2 W >= (1 + share) n k^2 / 2. So d = (1 + share) k / (4 W) is the same at every turn beyond
-    S1,    as E_pair < 0 there (`beyond_s1_the_pair_has_energy_below_0`). It is above 0, and so a hit is
-    refused at the turns. For d = 1/1000 m it asks (1 + share) k / (4 W) >= d.
+    S1,    as E_pair < 0 there (`beyond_s1_the_pair_has_energy_below_0`). It is above 0, and so a
+    hit is refused at the turns. For d = 1/1000 m it asks (1 + share) k / (4 W) >= d.
     """
     share = unknown("share", above=0)
     n = unknown("n", "kg", above=0)
@@ -463,11 +464,11 @@ def a_pair_over_its_bound_keeps_this_far_apart():
 
 @theorem
 def a_mirror_below_its_floor_has_the_margin_of_a_quarter_of_its_room():
-    """C1 for F1: the pull 2 G m M, the room -(E + floor) above 0, and R = h <= d <= pull / room give
-    S = pull / room, and the margin B / (4 S) = room / 4. Here B = 2 G m M is the pull.
+    """C1 for F1: the pull 2 G m M, the room -(E + floor) above 0, and R = h <= d <= pull / room
+    give S = pull / room, and the margin B / (4 S) = room / 4. Here B = 2 G m M is the pull.
 
-    The size is `below_the_floor_the_third_stays_within_this` with `the_third_is_no_farther_than_the_
-    distance_to_each`. The margin is `at_a_turn_the_pair_keeps_back`.
+    The size is `below_the_floor_the_third_stays_within_this` with
+    `the_third_is_no_farther_than_the_ distance_to_each`. The margin is `at_a_turn_the_pair_keeps_back`.
     """
     pull = unknown("2 G m M", _pull_unit, above=0)
     room = unknown("room", _joule, above=0)
@@ -556,7 +557,8 @@ def a_shape_has_the_margin_of_its_size_bound():
 
 @theorem
 def a_shape_never_hits():
-    """C2 for F3, at all times: with spin h above 0 the size is at least (k - w) / (2 lost), above 0.
+    """C2 for F3, at all times: with spin h above 0 the size is at least (k - w) / (2 lost), above
+    0.
 
     w^2 = k^2 - 2 lost h^2 < k^2, so w < k. Every distance is the size times a fixed side, so none
     is below that times the shortest side. B2 is closed here.
@@ -683,8 +685,8 @@ def _numbers():
 def energy_margin_sign(start):
     """The sign of E_pair - E for the pair that is nearest now, exactly.
 
-    E_pair is the relative motion of that pair less its pull, E the energy of all three, so E_pair - E
-    is the pair's relative motion less all the motion, plus the pulls of the other two pairs.
+    E_pair is the relative motion of that pair less its pull, E the energy of all three, so E_pair
+    - E is the pair's relative motion less all the motion, plus the pulls of the other two pairs.
     Each pull is a square root of a fraction, and `the_tree._sign` decides the sign of such a sum
     with no rounding. Beyond S1 the nearest pair is the one that the far body left.
     """
