@@ -129,8 +129,8 @@ def neumann_kopp(heat, parts, temperature, debye_temperature):
     heats of the elements as solids. Approximate: to 10%, which is not derived: it was chosen
     after seeing the cases. For atoms counted by Kopp's table it holds for NaCl, KCl, CaF2, NaF
     and LiCl (0.3% to 8.3% off) but not for sulfides: MoS2, which is warm, is 23% off,
-    and FeS2 25% (no Debye temperature found for it), because the table counts sulfur at 26 and solid sulfur holds 22.7. With the
-    measured heats of the elements PbS is 0.2% off and MoS2 9.1%. Below half the Debye
+    and FeS2 25% (no Debye temperature found for it), because the table counts sulfur at 26 and
+    solid sulfur holds 22.7. With the measured heats of the elements PbS is 0.2% off and MoS2 9.1%. Below half the Debye
     temperature stiff, light atoms hold much less than 3R, and the sum is too high: 16% for MgO and
     31% for Al2O3 at room temperature.
     """
@@ -226,7 +226,7 @@ def the_window_holds_for_salts_nobody_chose_it_from():
 
 @theorem
 def the_sum_of_measured_solid_elements_holds_for_sulfides_and_silicides():
-    """The measured heats of the elements as solids add up to PbS and Mg2Si within 3%, MoS2 within 10%.
+    """Measured heats of the elements as solids add up to PbS and Mg2Si within 3%, MoS2 within 10%.
 
     Neumann and Kopp's rule as stated, with no value fitted to compounds. MoS2 is warm and it is
     9.1% off, near the edge of the window; Mg2Si has no Debye temperature here.
@@ -241,7 +241,7 @@ def the_sum_of_measured_solid_elements_holds_for_sulfides_and_silicides():
 
 @theorem
 def kopps_table_counts_sulfur_too_high_for_molybdenum_disulfide():
-    """MoS2 is warm and still 23% above Kopp's sum, so the law is false there: the claim stops at sulfides.
+    """MoS2 is warm and Kopp's sum is 23% high, so the law is false there: it stops short of sulfides.
 
     Kopp's table gives sulfur 26 J/mol/K and sulfur as a solid holds 22.7. The window is not
     widened for this: sulfides are an exception to the law, and the docstring says so.
@@ -281,8 +281,9 @@ def kopp_over_nineteen_solids_spreads_from_minus_one_to_plus_thirty_one_percent(
     """By Kopp's table the sums run from 1% below to 31% above; twelve are within 3.5%."""
     off = [_off(n) for n in _SOLIDS]
     return (
-        min(off) > exact("-0.02")
-        and max(off) < exact("0.32")
+        all(x > exact("-0.02") for x in off)
+        and all(x < exact("0.32") for x in off)
+        and any(x > exact("0.3") for x in off)
         and sum(1 for x in off if abs(x) < exact("0.035")) >= 12
     )
 
@@ -306,7 +307,7 @@ def _refused(call, *words):
 
 @theorem
 def kopp_refuses_what_it_cannot_sum():
-    """No atoms, a zero count, a bool, a symbol not an element or text is refused, with what to change."""
+    """No atoms, a zero or bool count, a symbol that is no element, or text is refused."""
     bad = ({}, {"Na": 0}, {"Na": exact("1.5")}, {5: 1}, {"Na": True}, {"Xx": 1}, "NaCl", None)
     return all(_refused(lambda b=b: kopp_sum(b), "symbols") for b in bad) and all(
         _refused(lambda b=b: neumann_sum(b), "symbols") for b in bad
