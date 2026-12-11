@@ -44,7 +44,7 @@ def _is(value, unit):
 def _need(name, value, unit):
     """Refuse anything but a quantity of this unit that is above zero."""
     if not _is(value, unit):
-        raise ChemError(f"the {name} must be a quantity in {unit}: it is {value!r}")
+        raise ChemError(f"the {name} must be a quantity in {unit}: it is {value}")
     if not value > 0 * value:
         raise ChemError(f"the {name} must be above zero: it is {value}")
 
@@ -54,7 +54,7 @@ def _check_yield(yield_):
     plain = isinstance(yield_, Quantity) and yield_.dimension == pi.dimension
     if isinstance(yield_, bool) or not (plain or isinstance(yield_, _NUMBER[:2])):
         raise ChemError(
-            f"the quantum yield must be a plain number from above 0 to 1: it is {yield_!r}"
+            f"the quantum yield must be a plain number from above 0 to 1: it is {yield_}"
         )
     if not exact(0) < yield_ <= exact(1):
         raise ChemError(
