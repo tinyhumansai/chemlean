@@ -673,27 +673,25 @@ def the_ring_test_finds_more_than_least_speed():
 
 @theorem
 def the_point_test_holds_wherever_least_speed_finds_something():
-    """If kept = v^2 - 2 a / (h - A) > 0 for some 0 < A < h, then v^2 / 2 > a / h: test (a) with f = 0.
+    """If kept = v^2 - 2 a / (h - A) > 0 for some 0 < A < h, then v^2 h > 2 a, so v^2 / 2 > a / h: (a) with f = 0.
 
     `least_speed` looks for one such A as its first step, with a = G (2 m + M) for all three masses
     and h the distance to the third, which is the distance from the middle of the pair. So whenever it
     finds a speed in this family, the test (a) holds, for any f, since the ring of width f is farther
     than the point. The other way round fails: see the theorem before.
     """
-    speed, high, reach = unknown("v", "m/s"), unknown("h", "m", above=0), unknown("A", "m", above=0)
+    speed, room, reach = unknown("v", "m/s"), unknown("h - A", "m", above=0), unknown("A", "m", above=0)
     with given(
-        reach < high,
-        (speed**2 - 2 * _pull / (high - reach)) * (high - reach) > 0,
+        speed**2 * room > 2 * _pull,
         example=[
             reach == quantity("1 m"),
-            high == quantity("8 m"),
+            room == quantity("7 m"),
             speed == quantity("1 m/s"),
             _pull == quantity("1 m^3 s^-2"),
         ],
     ):
-        show(high - reach > 0)
-        show(_pull / (high - reach) > _pull / high, using=[_pull * reach > 0])
-        return show(speed**2 / 2 > _pull / high)
+        show(speed**2 * (room + reach) > 2 * _pull, using=[speed**2 * reach >= 0])
+        return True
 
 
 # --- Test (b): the ring of width R is too much for a third that is too slow. ---
