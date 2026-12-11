@@ -338,6 +338,20 @@ def what_cannot_be_followed_is_refused():
     return all(a is not None and b in a for a, b in zip(said, words, strict=True))
 
 
+# Prints:
+#
+#     three unlike bodies: together, at 10 s
+#       what comes after this time is not known
+#     a visitor: leaves, at 3.91114 s
+#       one body leaves for good, until two of the other pair hit
+#     a mirror: stay, for ever
+#       they stay together for ever, and no two ever hit
+#     a line that turns: stay, for ever
+#       they stay together for ever, and no two ever hit
+#     the unlike ones at 10 s, to 1e-12 m:
+#       3.108949595533, 2.901480305914, 0.058473069729
+#       3.848080201991, 1.696332816860, 4.120603955546
+#       0.541222222869, 4.723696336914, -0.066273291893
 @main
 def ask_about_some_starts():
     for name, rows, time, strength in (
