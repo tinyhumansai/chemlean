@@ -835,7 +835,8 @@ def the_pair_comes_down_to_d2_in_a_time():
 
     With q = d1 = 1.001 d, gap = d / 1000, e = 3 mu / 4 and kappa = e / (4 A^3). The time is at
     most (z + S / gap) / kappa, with z as it is at t. **Joined by hand:** the `drop`, x, slope,
-    and P(q) of one theorem are the formulas of that name in the others, and h < 0 and r <= A hold for ever.
+    and P(q) of one theorem are the formulas of that name in the others,
+    and h < 0 and r <= A hold for ever.
     That r > q until the goal is met is so, as the goal is r <= q + gap.
     """
     return (
