@@ -1,0 +1,766 @@
+"""A second, small checker for proofs about every case, which trusts nothing of the prover.
+
+`chemlean --proofs proofs.json program.chem.py` writes down each proof that the prover found, and
+this reads it and checks each step. It imports nothing else of Chemlean, and it searches for
+nothing. It can run by itself:
+
+    python -m chemlean.certificates proofs.json
+
+**What a formula is here.** A polynomial with exact fractions, in *atoms*. An atom is an unknown, or
+the root of a polynomial in earlier atoms, or one over such a polynomial. So `1 / x + sqrt(y)` is
+the sum of two atoms. A polynomial is `[[number, [[atom, power], ...]], ...]`, and a claim is
+`[kind, polynomial]`, which says that the polynomial is `>`, `>=`, `==`, or `!=` zero.
+
+**What a proof is here.** A list of steps, each of which adds one fact. `Run` has all the kinds.
+Nearly all the work is done by one of them: a sum of products of known facts and squares is the
+goal. `_vanishes` decides whether two formulas are the same, wherever they have a value.
+
+**What has to be trusted.** This file: about a dozen kinds of steps, and the four rules at the end
+for motion and for steps, which the docstrings of `lasts`, `happens`, `repeats`, and `joined` argue.
+And that the formulas written down are those of the program, which is up to `witness.py`. A claim
+says nothing of units, as the prover has checked those.
+"""
+
+import json
+import sys
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass, field
+from fractions import Fraction
+from itertools import product
+from pathlib import Path
+from typing import Any
+
+Monomial = tuple[tuple[int, int], ...]
+Polynomial = dict[Monomial, Fraction]
+Claim = tuple[str, Polynomial]
+Json = Any
+"""What `json` gives. Each part is checked where it is read, and whatever else fails is refused."""
+
+FORMAT = 1
+_KINDS = (">", ">=", "==", "!=")
+_OPPOSITE = {">": ">=", ">=": ">"}
+
+
+class Refused(Exception):
+    """A proof that does not show what it says, or that cannot be read."""
+
+
+def _ask(true: bool, why: str) -> None:
+    if not true:
+        raise Refused(why)
+
+
+# --- Polynomials. ---
+
+
+def _polynomial(data: Json, atoms: int) -> Polynomial:
+    """Read a polynomial in the first `atoms` atoms. Floats are refused, as they are not exact."""
+    found: Polynomial = {}
+    for number, powers in data:
+        _ask(isinstance(number, str | int) and not isinstance(number, bool), "a number is inexact")
+        monomial = tuple((atom, power) for atom, power in powers)
+        for atom, power in monomial:
+            _ask(type(atom) is int and 0 <= atom < atoms, "an atom is used before it is defined")
+            _ask(type(power) is int and power > 0, "a power is not a whole number above zero")
+        _ask(list(monomial) == sorted(dict(monomial).items()), "atoms are out of order")
+        _ask(monomial not in found, "a term is there twice")
+        found[monomial] = Fraction(number)
+    return {monomial: number for monomial, number in found.items() if number}
+
+
+def _add(a: Polynomial, b: Polynomial, scale: Fraction | int = 1) -> Polynomial:
+    total = dict(a)
+    for monomial, number in b.items():
+        total[monomial] = total.get(monomial, Fraction(0)) + scale * number
+    return {monomial: number for monomial, number in total.items() if number}
+
+
+def _times(a: Polynomial, b: Polynomial) -> Polynomial:
+    total: Polynomial = {}
+    for (one, p), (two, q) in product(a.items(), b.items()):
+        powers = dict(one)
+        for atom, power in two:
+            powers[atom] = powers.get(atom, 0) + power
+        monomial = tuple(sorted(powers.items()))
+        total[monomial] = total.get(monomial, Fraction(0)) + p * q
+    return {monomial: number for monomial, number in total.items() if number}
+
+
+def _power(a: Polynomial, power: int) -> Polynomial:
+    total = _number(1)
+    for _ in range(power):
+        total = _times(total, a)
+    return total
+
+
+def _number(value: Fraction | int) -> Polynomial:
+    return {(): Fraction(value)} if value else {}
+
+
+def _atom(number: int) -> Polynomial:
+    return {((number, 1),): Fraction(1)}
+
+
+def _by_power(a: Polynomial, atom: int) -> dict[int, Polynomial]:
+    """What each power of an atom is multiplied by."""
+    found: dict[int, Polynomial] = {}
+    for monomial, number in a.items():
+        power = dict(monomial).get(atom, 0)
+        rest = tuple(pair for pair in monomial if pair[0] != atom)
+        found.setdefault(power, {})[rest] = number
+    return found
+
+
+def _atoms_in(a: Polynomial) -> set[int]:
+    return {atom for monomial in a for atom, _ in monomial}
+
+
+# --- Atoms. ---
+
+
+@dataclass(frozen=True)
+class Atom:
+    """An unknown, the root of `of`, or one over `of`."""
+
+    kind: str
+    name: str = ""
+    above: Fraction | None = None
+    of: Polynomial = field(default_factory=dict)
+
+
+def _read_atoms(data: Json) -> list[Atom]:
+    atoms: list[Atom] = []
+    names: set[str] = set()
+    for one in data:
+        if "name" in one:
+            name, above = one["name"], one.get("above")
+            _ask(isinstance(name, str) and name not in names, "two unknowns have the same name")
+            _ask(above is None or isinstance(above, str), "a bound is inexact")
+            names.add(name)
+            atoms.append(Atom("unknown", name, None if above is None else Fraction(above)))
+        else:
+            [(kind, of)] = one.items()
+            _ask(kind in ("root", "inverse"), f"nothing is known of atoms of the kind {kind}")
+            atoms.append(Atom(kind, of=_polynomial(of, len(atoms))))
+    return atoms
+
+
+def _unknowns(atoms: Sequence[Atom], *formulas: Polynomial) -> set[int]:
+    """Every unknown in some formulas, also inside a root or below a line."""
+    found, waiting = set(), [atom for one in formulas for atom in _atoms_in(one)]
+    while waiting:
+        atom = waiting.pop()
+        if atom not in found:
+            found.add(atom)
+            waiting += _atoms_in(atoms[atom].of)
+    return {atom for atom in found if atoms[atom].kind == "unknown"}
+
+
+def _vanishes(atoms: Sequence[Atom], a: Polynomial) -> bool:
+    """Whether a formula is zero wherever all its atoms have a value. A "no" can be wrong.
+
+    Atoms are taken out from the last one on, so that what each is made of is still to come.
+
+    - Let i be one over D. Times a power of D, which is not zero, each power of i is one of D.
+    - Let r be the root of p. Then r^2 is p, so what is left is A + B r. It is zero if A and B are.
+    - What is left is a polynomial in unknowns, which is zero if it has no terms.
+    """
+    while a:
+        last = max(_atoms_in(a), default=None)
+        if last is None or atoms[last].kind == "unknown":
+            # All that are left are unknowns, as each other atom comes after one that it is made of.
+            others = [atom for atom in _atoms_in(a) if atoms[atom].kind != "unknown"]
+            if not others:
+                return False
+            last = max(others)
+        parts, of = _by_power(a, last), atoms[last].of
+        if atoms[last].kind == "inverse":
+            highest, a = max(parts), {}
+            for power, part in parts.items():
+                a = _add(a, _times(part, _power(of, highest - power)))
+        else:
+            even: Polynomial = {}
+            odd: Polynomial = {}
+            for power, part in parts.items():
+                whole = _times(part, _power(of, power // 2))
+                even, odd = (even, _add(odd, whole)) if power % 2 else (_add(even, whole), odd)
+            if odd and not _vanishes(atoms, odd):
+                return False
+            a = even
+    return True
+
+
+def _change(atoms: Sequence[Atom], a: Polynomial, rates: dict[int, Polynomial]) -> Polynomial:
+    """How fast a formula changes, if each unknown changes at its rate, and others not at all.
+
+    Below, r' is p' / (2 r) for the root r of p, and i' is -i^2 D' for i = 1 / D.
+    """
+    total: Polynomial = {}
+    for atom in _atoms_in(a):
+        one = atoms[atom]
+        if one.kind == "unknown":
+            rate = rates.get(atom, {})
+        else:
+            rate = _change(atoms, one.of, rates)
+            if rate and one.kind == "inverse":
+                rate = _times(_number(-1), _times(_power(_atom(atom), 2), rate))
+            elif rate:
+                over = [
+                    n for n, b in enumerate(atoms) if b.kind == "inverse" and b.of == _atom(atom)
+                ]
+                _ask(bool(over), "the change of a root needs one over that root")
+                rate = _times(_times(_number(Fraction(1, 2)), _atom(over[0])), rate)
+        if rate:
+            slope: Polynomial = {}
+            for power, part in _by_power(a, atom).items():
+                if power:
+                    rest = _times(part, _power(_atom(atom), power - 1))
+                    slope = _add(slope, rest, power)
+            total = _add(total, _times(slope, rate))
+    return total
+
+
+# --- Steps of a proof. ---
+
+
+class Run:
+    """One proof, gone through step by step. It keeps the facts that were shown, in their order.
+
+    It is about numbers at one moment. `exist` holds the atoms that are known to have a value, and
+    a fact can only be about those.
+    """
+
+    def __init__(
+        self, atoms: list[Atom], statements: "Sequence[Statement]", moves: Iterable[int] = ()
+    ) -> None:
+        """Begin with nothing. `moves` are the atoms in the rates of a motion, if this is in one."""
+        self.atoms, self.statements = atoms, statements
+        self.moves = set(moves)
+        self.exist = {n for n, atom in enumerate(atoms) if atom.kind == "unknown"}
+        self.facts: list[Claim] = []
+        self.whole: list[Claim] = []
+        """What was taken for true, and with it that all in it has a value."""
+        self.taken: list[Claim] = []
+        """What was taken for true once all in it was shown to have a value."""
+        self.bounds: set[int] = set()
+        """Unknowns whose bound was used."""
+
+    def go(self, steps: Json) -> "Run":
+        """Take every step, or refuse."""
+        for step in steps:
+            word, *rest = step
+            act = getattr(self, f"_{word}", None)
+            _ask(isinstance(word, str) and word in _STEPS and act is not None, f"unknown: {word}")
+            assert act is not None
+            act(*rest)
+        return self
+
+    def last(self) -> Claim:
+        """What it shows."""
+        _ask(bool(self.facts), "a proof has no steps")
+        return self.facts[-1]
+
+    def fact(self, number: Json) -> Claim:
+        """One of the facts so far."""
+        _ask(type(number) is int and 0 <= number < len(self.facts), "there is no such fact")
+        return self.facts[number]
+
+    def read(self, data: Json) -> Polynomial:
+        """A formula in which everything has a value."""
+        found = _polynomial(data, len(self.atoms))
+        _ask(_atoms_in(found) <= self.exist, "it uses what may have no value")
+        return found
+
+    def same(self, a: Polynomial, b: Polynomial) -> bool:
+        """Whether two formulas are the same."""
+        return _vanishes(self.atoms, _add(a, b, -1))
+
+    def _given(self, kind: Json, data: Json, whole: Json) -> None:
+        """Take something for true. The rule that this proof is for has to allow it."""
+        _ask(kind in _KINDS and type(whole) is bool, "a claim is of no known kind")
+        claim = (kind, _polynomial(data, len(self.atoms)))
+        if whole:
+            self._let_exist(_atoms_in(claim[1]))
+        else:
+            _ask(_atoms_in(claim[1]) <= self.exist, "what is given may have no value")
+        (self.whole if whole else self.taken).append(claim)
+        self.facts.append(claim)
+
+    def _let_exist(self, atoms: set[int]) -> None:
+        for atom in atoms - self.exist:
+            self.exist.add(atom)
+            self._let_exist(_atoms_in(self.atoms[atom].of))
+
+    def _moving(self) -> None:
+        """A motion obeys its rates, so all that is in them has a value at every moment."""
+        self._let_exist(self.moves)
+
+    def _above(self, atom: Json) -> None:
+        """An unknown is above its bound."""
+        _ask(type(atom) is int and 0 <= atom < len(self.atoms), "there is no such unknown")
+        bound = self.atoms[atom].above
+        _ask(bound is not None, "an unknown has no bound")
+        assert bound is not None
+        self.bounds.add(atom)
+        self.facts.append((">", _add(_atom(atom), _number(bound), -1)))
+
+    def _exists(self, atom: Json, why: Json) -> None:
+        """The root of what is not below zero, or one over what is not zero. A root is not below it.
+
+        For one over something, this adds that it is not zero.
+        """
+        _ask(type(atom) is int and 0 <= atom < len(self.atoms), "there is no such atom")
+        one, (kind, shown) = self.atoms[atom], self.fact(why)
+        _ask(_atoms_in(one.of) <= self.exist, "an atom is made of what may have no value")
+        _ask(self.same(shown, one.of), "that is shown of another formula")
+        allowed = (">", ">=", "==") if one.kind == "root" else (">", "!=")
+        _ask(one.kind != "unknown" and kind in allowed, "that does not give it a value")
+        self.exist.add(atom)
+        self.facts.append((">=" if one.kind == "root" else "!=", _atom(atom)))
+
+    def _sum(self, kind: Json, data: Json, parts: Json) -> None:
+        """The goal is a sum of parts: a number, times known facts, times squares.
+
+        A part is not below zero if its number is above zero and its facts are `>` or `>=`. It is
+        above zero if they are all `>`, and it has no squares. With a fact that is `==`, it is zero,
+        whatever its number.
+        """
+        goal = self.read(data)
+        total, above, plain = self._added(parts, None)
+        _ask(self.same(total, goal), "the parts do not add up to the goal")
+        _ask(
+            kind == ">=" or (kind == ">" and above) or (kind == "==" and plain),
+            "the parts may add up to zero, or to more than that",
+        )
+        self.facts.append((kind, goal))
+
+    def _absurd(self, kind: Json, data: Json, parts: Json) -> None:
+        """If the goal were not so, the parts would add up to 0 > 0. The fact -1 is that it is not.
+
+        That it is not `N > 0` is `-N >= 0`, and the other way round.
+        """
+        goal = self.read(data)
+        _ask(kind in _OPPOSITE, "only > and >= can be shown in this way")
+        against = (_OPPOSITE[kind], _add({}, goal, -1))
+        total, above, _ = self._added(parts, against)
+        _ask(self.same(total, {}) and above, "the parts do not add up to 0 > 0")
+        self.facts.append((kind, goal))
+
+    def _added(self, parts: Json, against: Claim | None) -> tuple[Polynomial, bool, bool]:
+        """The sum, whether it is surely above zero, and whether each part is zero."""
+        total: Polynomial = {}
+        above, plain = False, True
+        for number, facts, squares in parts:
+            _ask(isinstance(number, str), "a number is inexact")
+            part, kinds = _number(Fraction(number)), []
+            for one in facts:
+                kind, shown = against if one == -1 and against is not None else self.fact(one)
+                _ask(kind != "!=", "what is not zero may be below it")
+                kinds.append(kind)
+                part = _times(part, shown)
+            for one in squares:
+                root = self.read(one)
+                part = _times(part, _times(root, root))
+            if "==" not in kinds:
+                _ask(Fraction(number) > 0, "a part may be below zero")
+                above |= not squares and all(kind == ">" for kind in kinds)
+                plain = False
+            total = _add(total, part)
+        return total, above, plain
+
+    def _equal(self, data: Json, one: Json, two: Json) -> None:
+        """It is zero, as it is neither below zero nor above it."""
+        goal, (first, above), (second, below) = self.read(data), self.fact(one), self.fact(two)
+        _ask(first == second == ">=", "an equality needs two claims of the kind >=")
+        _ask(self.same(above, goal) and self.same(below, _add({}, goal, -1)), "another formula")
+        self.facts.append(("==", goal))
+
+    def _nonzero(self, data: Json, of: Json, why: Json) -> None:
+        """It is not zero, as it times the formula `of` is what is known not to be zero."""
+        goal, (kind, shown) = self.read(data), self.fact(why)
+        _ask(kind in (">", "!="), "that may be zero")
+        _ask(self.same(_times(goal, self.read(of)), shown), "another formula")
+        self.facts.append(("!=", goal))
+
+    def _factors(self, data: Json, whys: Json) -> None:
+        """It is not zero, as it is a product of facts that say the same of their formulas."""
+        goal, total = self.read(data), _number(1)
+        for why in whys:
+            kind, shown = self.fact(why)
+            _ask(kind in (">", "!="), "a factor may be zero")
+            total = _times(total, shown)
+        _ask(self.same(total, goal), "another formula")
+        self.facts.append(("!=", goal))
+
+    def _square(self, why: Json) -> None:
+        """The square of what is not zero is above zero."""
+        kind, shown = self.fact(why)
+        _ask(kind in (">", "!="), "that may be zero")
+        self.facts.append((">", _times(shown, shown)))
+
+    def _use(self, number: Json, which: Json, into: Json, given: Json, bounds: Json) -> None:
+        """What another statement about numbers says, for other formulas."""
+        _ask(type(number) is int and 0 <= number < len(self.statements), "no such statement yet")
+        other = self.statements[number]
+        _ask(other.rule == "numbers", "only what is about numbers can be used at one moment")
+        _ask(type(which) is int and 0 <= which < len(other.always), "it says no such thing")
+        placed = Placed(self, other, into)
+        placed.ask_for(other.given, given)
+        placed.ask_for_bounds(bounds)
+        kind, shown = other.always[which]
+        self.facts.append((kind, placed.put(shown)))
+
+
+_STEPS = {"given", "moving", "above", "exists", "sum", "absurd", "equal", "nonzero", "factors"}
+_STEPS |= {"square", "use"}
+
+
+class Placed:
+    """Another statement, with formulas in for its unknowns.
+
+    `into` has one entry for each atom there. For an unknown it is any formula that has a value. For
+    a root, it is `[formula, fact]`, where the square of the formula is what that is the root of,
+    and the fact says that it is not below zero. For one over something, it is a formula
+    that gives 1 times that. It is null for what is not needed.
+    """
+
+    def __init__(self, run: Run, other: "Statement", into: Json) -> None:
+        """Check that each formula may stand for its atom."""
+        self.run, self.other = run, other
+        _ask(len(into) == len(other.atoms), "each atom needs an entry")
+        self.by: list[Polynomial | None] = []
+        for atom, entry in zip(other.atoms, into, strict=True):
+            if entry is None:
+                self.by.append(None)
+                continue
+            if atom.kind == "root":
+                value, why = run.read(entry[0]), run.fact(entry[1])
+                _ask(why[0] in (">", ">=") and run.same(why[1], value), "a root may be below zero")
+                _ask(run.same(_times(value, value), self.put(atom.of)), "it is another root")
+            else:
+                value = run.read(entry)
+                if atom.kind == "inverse":
+                    one = _times(value, self.put(atom.of))
+                    _ask(run.same(one, _number(1)), "it is one over something else")
+            self.by.append(value)
+
+    def put(self, formula: Polynomial) -> Polynomial:
+        """A formula from there, in terms of what is here."""
+        total: Polynomial = {}
+        for monomial, number in formula.items():
+            part = _number(number)
+            for atom, power in monomial:
+                value = self.by[atom] if atom < len(self.by) else None
+                _ask(value is not None, "nothing is said of an atom that is needed")
+                assert value is not None
+                part = _times(part, _power(value, power))
+            total = _add(total, part)
+        return total
+
+    def ask_for(self, claims: Sequence[Claim], facts: Json, run: Run | None = None) -> None:
+        """Each of these claims has to be a fact here."""
+        _ask(len(claims) == len(facts), "each claim that is needed has to be shown")
+        for (kind, shown), number in zip(claims, facts, strict=True):
+            known, here = (run or self.run).fact(number)
+            good = known == kind or (known, kind) in ((">", ">="), ("==", ">="), (">", "!="))
+            _ask(good and self.run.same(self.put(shown), here), "a claim that is needed is missing")
+
+    def ask_for_bounds(self, facts: Json) -> None:
+        """For each unknown whose bound was used there, its formula has to be above that here."""
+        shown = dict(facts)
+        for atom in self.other.bounds:
+            bound = self.other.atoms[atom].above
+            assert bound is not None
+            _ask(atom in shown, "a bound was used there, and is not shown here")
+            over = _add(_atom(atom), _number(bound), -1)
+            self.ask_for([(">", over)], [shown[atom]])
+
+
+# --- Statements. ---
+
+
+@dataclass
+class Statement:
+    """What was shown: whatever the unknowns are, if what is needed is so, then so is the rest.
+
+    See `Shown` in `prover.py` for what each part means. Here it is read again by itself:
+
+    - "numbers": if all of `given` is true, so is all of `always`.
+    - "lasts", "happens", "joined": for each motion that obeys `rates`, in which the unknowns in
+      `fixed` never change, and `given` and `throughout` are true at each moment. If `start` is true
+      at a moment, there is a later one, or the same, at which all of `goal` is true, or the motion
+      ends first. From that moment on, `always` is true. Without a `goal`, it is the first moment.
+    - "repeats": `always` is true after any number of steps, if `given` is true, and `throughout`
+      is true at each step.
+
+    `bounds` has the unknowns that also have to be above their bound.
+    """
+
+    rule: str
+    atoms: list[Atom]
+    given: list[Claim]
+    always: list[Claim]
+    start: list[Claim]
+    throughout: list[Claim]
+    goal: list[Claim]
+    rates: dict[int, Polynomial]
+    fixed: set[int]
+    bounds: set[int] = field(default_factory=set)
+
+
+def _read_statement(data: Json) -> Statement:
+    atoms = _read_atoms(data["atoms"])
+    n = len(atoms)
+
+    def claims(word: str) -> list[Claim]:
+        found = [(kind, _polynomial(of, n)) for kind, of in data.get(word, [])]
+        _ask(all(kind in _KINDS for kind, _ in found), "a claim is of no known kind")
+        return found
+
+    rates = {atom: _polynomial(of, n) for atom, of in data.get("rates", [])}
+    fixed = set(data.get("fixed", []))
+    for atom in {*rates, *fixed}:
+        _ask(type(atom) is int and 0 <= atom < n, "there is no such unknown")
+        _ask(atoms[atom].kind == "unknown", "only an unknown moves or is fixed by itself")
+    _ask(not fixed & rates.keys(), "an unknown cannot be fixed and have a rate")
+    lists = [claims(word) for word in ("given", "always", "start", "throughout", "goal")]
+    return Statement(data["rule"], atoms, *lists, rates=rates, fixed=fixed)
+
+
+def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> None:
+    """Check one statement with its proofs, and note which bounds it used."""
+    rules = {
+        "numbers": _check_numbers,
+        "lasts": _check_lasts,
+        "happens": _check_happens,
+        "repeats": _check_repeats,
+        "joined": _check_joined,
+    }
+    _ask(statement.rule in rules, f"there is no rule {statement.rule}")
+    rules[statement.rule](statement, data, before)
+
+
+def _run(s: Statement, steps: Json, before: Sequence[Statement]) -> Run:
+    moves = {atom for rate in s.rates.values() for atom in _atoms_in(rate)}
+    run = Run(s.atoms, before, moves).go(steps)
+    s.bounds |= run.bounds
+    return run
+
+
+def _allow(run: Run, whole: Iterable[Claim], taken: Iterable[Claim] = ()) -> None:
+    """Only these may have been taken for true. Those in `taken` need not have a value by then."""
+    whole, taken = list(whole), list(taken)
+    _ask(all(claim in whole for claim in run.whole), "a proof assumes what it may not")
+    both = [*whole, *taken]
+    _ask(all(claim in both for claim in run.taken), "a proof assumes what it may not")
+
+
+def _shows(run: Run, kind: str, goal: Polynomial, *values: Polynomial) -> None:
+    """The last fact is this claim, and these other formulas have a value too."""
+    found, shown = run.last()
+    _ask(found == kind and run.same(shown, goal), "a proof shows something else")
+    used = {atom for one in (goal, *values) for atom in _atoms_in(one)}
+    _ask(used <= run.exist, "a formula may have no value")
+
+
+def _check_numbers(s: Statement, data: Json, before: Sequence[Statement]) -> None:
+    _ask(len(data["proofs"]) == len(s.always), "each claim needs a proof")
+    for (kind, goal), steps in zip(s.always, data["proofs"], strict=True):
+        run = _run(s, steps, before)
+        _ask("moving" not in {step[0] for step in steps}, "nothing moves here")
+        _allow(run, s.given)
+        _shows(run, kind, goal)
+
+
+def _check_fixed(s: Statement, *followed: Polynomial) -> None:
+    """What was used at more than one moment is fixed, unless it has a rate and was followed.
+
+    What is given, and each bound that was used, is about every moment, and so has to be fixed.
+    """
+    held = _unknowns(s.atoms, *(of for _, of in s.given)) | s.bounds
+    _ask(not held & s.rates.keys(), "what is given is about something that moves")
+    need = held | (_unknowns(s.atoms, *followed) - s.rates.keys())
+    _ask(need <= s.fixed, "an unknown has no rate, and is not said to be fixed")
+
+
+def _check_lasts(s: Statement, data: Json, before: Sequence[Statement]) -> None:
+    """Two things, as in `lasts`.
+
+    1. While all of `always` that is `>` is true, each of the others does not fall.
+    2. If those were only just true, with `>=`, and the others are true, then they are true.
+    """
+    strict = [claim for claim in s.always if claim[0] == ">"]
+    weak = [claim for claim in s.always if claim[0] == ">="]
+    _ask(len(strict) + len(weak) == len(s.always) and bool(s.always), "only > and >= can last")
+    _ask(not s.goal and all(claim in s.start for claim in s.always), "it has to be so at first")
+    proofs = data["proofs"]
+    _ask(len(proofs) == len(s.always), "each claim needs a proof")
+    always_so = [*s.given, *s.throughout]
+    for n, ((_, goal), steps) in enumerate(zip(weak, proofs[: len(weak)], strict=True)):
+        run = _run(s, steps, before)
+        _allow(run, [*always_so, *strict, *weak[:n]])
+        _shows(run, ">=", _change(s.atoms, goal, s.rates), goal)
+    # At the first moment at which one fails, if there is one. Those that only last until then may
+    # have no value at it, so that has to be shown.
+    waiting = strict[:]
+    just = [(">=", goal) for _, goal in strict]
+    for steps in proofs[len(weak) :]:
+        run = _run(s, steps, before)
+        _allow(run, always_so, [*just, *weak])
+        _ask(run.last() in waiting, "a proof shows something else")
+        waiting.remove(run.last())
+    _ask(not waiting, "each claim needs a proof")
+    _check_fixed(s, *(goal for _, goal in s.always))
+
+
+def _check_happens(s: Statement, data: Json, before: Sequence[Statement]) -> None:
+    """Until the goal is met, what counts down is not below zero, and falls at a fixed rate."""
+    _ask(len(s.goal) == 1 and not s.always and not s.start, "one goal comes true in the end")
+    count, rate = (_polynomial(one, len(s.atoms)) for one in data["counts"])
+    _ask(not _unknowns(s.atoms, rate) & s.rates.keys(), "the rate has to be fixed")
+    [(kind, goal)] = s.goal
+    opposite = {"==": ("!=", goal), "!=": ("==", goal)}.get(
+        kind, (_OPPOSITE.get(kind, ""), _add({}, goal, -1))
+    )
+    falls = _add(_add({}, _change(s.atoms, count, s.rates), -1), rate, -1)
+    _ask(len(data["proofs"]) == 3, "three things have to be shown")
+    for steps, (wanted, of) in zip(
+        data["proofs"], ((">", rate), (">=", count), (">=", falls)), strict=True
+    ):
+        run = _run(s, steps, before)
+        _allow(run, [*s.given, *s.throughout], [opposite])
+        _shows(run, wanted, of, count)
+    _check_fixed(s, count, rate)
+
+
+def _check_repeats(s: Statement, data: Json, before: Sequence[Statement]) -> None:
+    """Each claim is so for what each unknown starts at, and is kept by one step of them all."""
+    n = len(s.atoms)
+    first = {atom: _polynomial(of, n) for atom, of in data["first"]}
+    after = {atom: _polynomial(of, n) for atom, of in data["after"]}
+    new = set(data["new"])
+    _ask(first.keys() == after.keys() and not new & after.keys(), "each needs a start and a step")
+    changing = new | after.keys()
+    fixed = [*first.values(), *(of for _, of in s.given)]
+    _ask(not _unknowns(s.atoms, *fixed) & changing, "what is fixed depends on what changes")
+    _ask(not _unknowns(s.atoms, *(of for _, of in s.always)) & new, "a claim is about what is new")
+    _ask(not s.rates and not s.start and not s.goal and bool(s.always), "it is not about a motion")
+    proofs = data["proofs"]
+    _ask(len(proofs) == 2 * len(s.always), "each claim needs two proofs")
+    for number, proof in enumerate(proofs):
+        begins = number < len(s.always)
+        kind, goal = s.always[number % len(s.always)]
+        run = _run(s, proof["steps"], before)
+        _ask("moving" not in {step[0] for step in proof["steps"]}, "nothing moves here")
+        _allow(run, s.given if begins else [*s.given, *s.always, *s.throughout])
+        placed, values = Placed(run, s, proof["into"]), first if begins else after
+        for atom in _unknowns(s.atoms, goal):
+            _ask(placed.by[atom] == values.get(atom, _atom(atom)), "a step is another one")
+        _shows(run, kind, placed.put(goal))
+    _ask(not s.bounds & after.keys(), "a bound is used of what changes")
+
+
+def _check_joined(s: Statement, data: Json, before: Sequence[Statement]) -> None:
+    """Statements about this motion, one after another. See `joined`.
+
+    `ever` holds what is true from the moment that has been reached on, and `now` what is true at
+    that moment. What other statements say may have no value here until that is shown.
+    """
+    whole = [*s.given, *s.throughout]
+    ever: list[Claim] = []
+    begun: list[Claim] = list(s.start)
+    now: list[Claim] = []
+    followed: list[Polynomial] = []
+    waits = False
+
+    def at(steps: Json, moment: bool) -> Run:
+        run = _run(s, steps, before)
+        _allow(run, [*whole, *(begun if moment else [])], [*ever, *(now if moment else [])])
+        return run
+
+    for link in data["links"]:
+        number = link["statement"]
+        _ask(type(number) is int and 0 <= number < len(before), "no such statement yet")
+        other = before[number]
+        _ask(other.rule in ("lasts", "happens", "joined"), "it is not about a motion")
+        run = at(link["fits"], False)
+        placed = Placed(run, other, link["into"])
+        changes = dict(link["changes"])
+        for atom in {*other.rates, *other.fixed}:
+            value = placed.put(_atom(atom))
+            followed.append(value)
+            gap = _add(
+                _change(s.atoms, value, s.rates), placed.put(other.rates.get(atom, {})), -1
+            )
+            _ask(_atoms_in(gap) <= run.exist, "a rate may have no value")
+            if not _vanishes(s.atoms, gap):
+                kind, shown = run.fact(changes.get(atom, -1))
+                _ask(kind == "==" and run.same(shown, gap), "something moves in another way")
+        placed.ask_for(other.given, link["given"])
+        placed.ask_for(other.throughout, link["throughout"])
+        placed.ask_for_bounds(link["bounds"])
+        placed.ask_for(other.start, link["start"], at(link["begins"], True))
+        says = {}
+        for word, claims in (("goal", other.goal), ("always", other.always)):
+            says[word] = [(kind, _polynomial(of, len(s.atoms))) for kind, of in link[word]]
+            _ask(len(says[word]) == len(claims), "it says something else")
+            for (kind, here), (there, of) in zip(says[word], claims, strict=True):
+                _ask(kind == there and run.same(here, placed.put(of)), "it says something else")
+        if other.goal:
+            begun, now, waits = [], says["goal"], True
+        ever += says["always"]
+    _ask(waits or not s.goal, "nothing here comes true in the end")
+    proofs = data["proofs"]
+    _ask(len(proofs) >= len(s.always), "each claim needs a proof")
+    for (kind, goal), steps in zip(s.always, proofs, strict=False):
+        _shows(at(steps, False), kind, goal)
+    shown = [at(steps, True).last() for steps in proofs[len(s.always) :]]
+    _ask(all(claim in now or claim in shown for claim in s.goal), "a goal is not shown")
+    _check_fixed(s, *followed)
+
+
+# --- Files. ---
+
+
+def check(data: Json) -> list[str]:
+    """Check all statements of a file, in order. Gives what is wrong, and nothing if all hold."""
+    problems = []
+    try:
+        _ask(data["format"] == FORMAT, "this is written in another format")
+        statements: list[Statement] = []
+        names = {n: one["name"] for one in data["theorems"] for n in one["shows"]}
+        for number, one in enumerate(data["statements"]):
+            try:
+                statement = _read_statement(one)
+                _check(statement, one, statements)
+            except Exception as error:  # A file that cannot be read is refused, whatever is wrong.
+                why = error if isinstance(error, Refused) else f"it cannot be read: {error!r}"
+                problems.append(f"{names.get(number, 'a step')}: {why}")
+                # Others may build on it.
+                statement = Statement("refused", [], [], [], [], [], [], {}, set())
+            statements.append(statement)
+        for one in data["theorems"]:
+            known = all(type(n) is int and 0 <= n < len(statements) for n in one["shows"])
+            _ask(known and bool(one["shows"]), f"{one['name']} shows nothing")
+    except (Refused, KeyError, TypeError, ValueError) as error:
+        problems.append(f"the file cannot be read: {error!r}")
+    return problems
+
+
+def main(arguments: Sequence[str] | None = None) -> int:
+    """Check files of proofs, and return 1 if anything is wrong."""
+    failed = False
+    for name in sys.argv[1:] if arguments is None else arguments:
+        data = json.loads(Path(name).read_text(encoding="utf-8"))
+        problems = check(data)
+        for problem in problems:
+            print(f"{name}: error: {problem}", file=sys.stderr)
+        if not problems:
+            theorems, steps = len(data["theorems"]), len(data["statements"])
+            print(f"{name}: ok ({theorems} theorems, {steps} statements)")
+        failed |= bool(problems)
+    return int(failed)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
