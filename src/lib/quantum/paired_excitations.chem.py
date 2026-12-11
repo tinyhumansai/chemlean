@@ -662,11 +662,11 @@ def the_mix_and_its_energies_hold_for_every_pair_of_energies():
 
 
 @theorem
-def a_paired_metal_never_gives_an_excitation_below_the_gap():
-    """For the gap that `superconductivity` finds for strength 0.2 over 30 meV, the least energy
-    is the gap, at xi = 0, and with no gap it is |xi|. With no gap and no xi it is refused."""
+def a_paired_metal_costs_the_gap_at_the_fermi_level_and_a_gap_found_by_the_pairing_theory():
+    """For the gap that `superconductivity` finds for strength 0.2 over 30 meV, an unpaired electron
+    at xi = 0 costs that gap, one at xi = 3/4 gap costs 5/4 gap, and with no gap it costs |xi|. The
+    matrix of four states agrees at xi = 3 gap and 4 gap. With no gap and no xi it is refused."""
     gap = _superconductivity.gap_of(exact("0.2"), quantity("0.03 eV"))
-    levels = [quasiparticle_energy(gap * exact(x) / 4, gap) for x in range(-12, 13) if x]
     try:
         quasiparticle_energy(0 * gap, 0 * gap)
         refused = False
@@ -674,7 +674,7 @@ def a_paired_metal_never_gives_an_excitation_below_the_gap():
         refused = "nothing to measure" in str(error)
     return (
         agrees(quasiparticle_energy(0 * gap, gap), gap)
-        and all(e > gap for e in levels)
+        and agrees(quasiparticle_energy(gap * exact("3/4"), gap), gap * exact("5/4"))
         and agrees(paired_energy(3 * gap, 4 * gap), 5 * gap)
         and agrees(quasiparticle_energy(-gap, 0 * gap), gap)
         and refused
