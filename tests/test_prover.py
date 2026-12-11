@@ -937,3 +937,24 @@ def test_what_is_taken_for_true_is_put_back_after_a_failure() -> None:
         happens(x <= 0, [(x, 1)], counts_down=x, by=1, throughout=[x >= 3])
     with pytest.raises(ChemError):
         show(x >= 3)
+
+
+def test_a_strict_goal_is_met_after_the_time_and_not_by_it() -> None:
+    """From y = 5 the time is 5, and y is 0 then. So y < 0 comes only after it."""
+    y, clock = unknown("y"), unknown("t")
+    motion = [(y, -1), (clock, 1)]
+    assert happens(y < 0, motion, counts_down=y, by=1)
+    assert lasts(motion, always=[], never_falls=[y >= 5 - clock])
+    with given(clock <= 5, y >= 5 - clock):
+        assert show(y >= 0)
+    assert happens.__doc__ is not None
+    assert "goes on for longer than" in happens.__doc__
+
+
+def test_claims_that_are_not_in_a_list_are_refused_with_a_message() -> None:
+    x = unknown("x")
+    for wrong in (3, x >= 0):
+        with pytest.raises(ChemError, match="`throughout` takes a list of claims"):
+            happens(x <= 0, [(x, -1)], counts_down=x, by=1, throughout=wrong)  # type: ignore[arg-type]
+        with pytest.raises(ChemError, match="`always` takes a list of claims"):
+            lasts([(x, 1)], always=wrong)  # type: ignore[arg-type]
