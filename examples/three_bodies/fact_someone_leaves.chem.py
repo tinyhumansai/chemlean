@@ -34,6 +34,33 @@ over. This is what was found. It cannot be shown here, and d does not help.
    energy of the pair and the time. So the direct argument was not found, and the theorem
    of the textbook stays as the one `sorry`, in its smallest form that gives the rest.
 
+**The tree of `each_place_is_a_speed_times_time`** (round 2). State of each leaf: shown, textbook,
+in words, open.
+
+    A test says yes some day                                     [joined by reading, see below]
+    |- x_i / t settles (Chazy 1922; Marchal and Saari 1976)       textbook, the `sorry` of
+    |   |                                                          `each_place_is_a_speed_times_time`
+    |   |- not superhyperbolic: R / t <= 2 V + c                    shown here: speeds are bounded
+    |   |- I''= 2 E + U, so P = E t^2 - t I' + I has P' = - t U     shown: `fact_someone_scaled`
+    |   |- S = U + P / t^2, S the scaled kinetic energy           shown: `fact_someone_scaled`
+    |   |- S <= U + P0 / t^2 from t0 on                           shown: `fact_someone_scaled`
+    |   `- the pairs that stay near each other: only the centre of the pair has x / t that
+    |      settles, S does not tend to 0 for a bound pair        open for the direct proof; textbook
+    `- the same, said without a limit: `the_pattern_of_near_and_far_settles`, a smaller `sorry`
+        |- all three far for ever gives r' >= s - K / t1 at each t1   shown: `fact_someone_scaled`
+        |   (`a_distance_that_is_far_for_ever_has_a_speed_in_the_end`), so `all_part`
+        |- one pair near for ever: its energy settles, and then the sign of H1   shown above
+        |   (2a, 2b), and 2c is in words                          the limit H -> 0 is in words
+        `- the pattern changes for ever (a flyby chain)             textbook (Marchal and Saari)
+
+**What the scaled energy gives, and does not.** P = E t^2 - t I' + I never rises (`fact_someone_scaled`
+shows it with `change`). It is the Lagrange-Jacobi law, written in the scaled places x / t. In the
+final motion P / t^2 tends to the sum of the energies of the bound pairs, which is at most 0, and the
+rate of S - U is not signed. So P alone gives S <= U + P0 / t^2 and nothing about a limit. A
+flyby of two bodies with a speed w to spare at time t costs P about t U (a pull for a time r / w),
+so P changes by only about t log t per flyby, and P <= c t^2 allows a chain. The chain is shut out in
+the textbook by the part of Marchal and Saari (1976) that was not read here.
+
 **Joined by hand,** by reading, and all in `a_test_says_yes_some_day`:
 
 - that the unknowns of `lasts` here are the quantities of the three bodies. The time t has
@@ -46,6 +73,8 @@ over. This is what was found. It cannot be shown here, and d does not help.
 """
 
 from chemlean import *
+
+_scaled = use("fact_someone_scaled")
 
 # --- 1. The size of the three grows like t^2, and so does the widest distance. ---
 
@@ -359,6 +388,45 @@ def each_place_is_a_speed_times_time():
         " A_i t + O(t^(2/3))). Open here: a proof that uses d > 0 to shut out a chain of flybys"
         " at times that grow"
     )
+
+
+@theorem
+def the_pattern_of_near_and_far_settles():
+    """E > 0 and no two within d: from some time on, the same of these holds at every time.
+
+    With s above 0 and the widest distance at least a t, (F) all three r_ij are at least s t, or
+    (C) one fixed pair has r < s t and the other two are at least s t. This is `each_place_is_a_
+    speed_times_time` with no limit in it, and is weaker: if x = A t + o(t), take s below half of
+    every |A_i - A_j| that is not 0. The A_i are not all equal, as the widest distance is at least
+    a t. The pairs with equal A_i are the near ones, and for three bodies there is at most one.
+    What it shuts out is a chain of flybys, with the nearest pair changing at times that grow.
+    Not read in the source: that is what Marchal and Saari (1976) show, in the form x = A t +
+    O(t^(2/3)).
+    """
+    return sorry(
+        "textbook, a consequence of Chazy (1922) and Marchal and Saari (1976, J. Differential"
+        " Equations 20, 150-186), cited and not read: for E > 0 and no two within d there are s > 0"
+        " and T such that for every t >= T either all three r_ij >= s t, or for one fixed pair"
+        " r < s t and the other two are >= s t. Open here: a proof that uses d > 0 to shut out a"
+        " body that flies between the other two for ever, with passes at times that grow. Only a"
+        " part is shown: `fact_someone_scaled` (P = E t^2 - t I' + I never rises, S <= U + P0 /"
+        " t^2, and r' >= s - K / t1 for a distance far for ever)"
+    )
+
+
+@theorem
+def three_far_for_ever_give_all_part():
+    """(F) of the pattern: the three speeds are at least s - K / t1, with no limit.
+
+    For each pair, `a_distance_that_is_far_for_ever_has_a_speed_in_the_end` of `fact_someone_
+    scaled`, with the same K for the three (the sum of the pulls of the third on the two, at most
+    G M / (s t)^2 each, `a_far_body_pulls_at_most_K_over_t_squared`) gives r' >= s - K / t1 at each
+    t1. Take t1 with K / t1 at most s / 2: r' >= s / 2 =: b, and r >= s t >= b t / 2. Then
+    `three_that_part_are_found_some_day` (in `for_ever_parting`) says yes for `all_part`.
+    Joined by reading: that the r'' <= K / t^2 of the speed theorem is the one that holds for each
+    pair (the vector fact of `a_ratio_that_does_not_fall_does_not_fall_much`, from the other side).
+    """
+    return _scaled.a_distance_that_is_far_for_ever_has_a_speed_in_the_end()
 
 
 @theorem
