@@ -106,7 +106,7 @@ def test_two_fences_show_a_rhythm_only_in_order_and_if_crossed_opposite_ways() -
     forces = use("invented_forces")
     one, centre = forces.one_twist, (-2, 1)
     small, inner, outer = (
-        forces.fence(one, centre, Fraction(start), 200) for start in ("0.5", "1.5", "2.6")
+        forces.fence(one, centre, Fraction(start), 200) for start in ("0.5", "1.5", "2.3")
     )
     assert forces.rhythm_between(one, centre, inner, outer)
     assert not forces.rhythm_between(one, centre, outer, inner)
@@ -122,7 +122,7 @@ def test_a_force_seen_in_a_mirror_or_backwards_has_as_many_rhythms() -> None:
         {part: much * flip[part] for part, much in one.along.items()},
         {part: -much * flip[part] for part, much in one.sideways.items()},
     )
-    assert forces.rhythms_shown(mirrored, (-2, -1), (1, Fraction("2.6")), 200) == 1
+    assert forces.rhythms_shown(mirrored, (-2, -1), (1, Fraction("2.3")), 200) == 1
     assert forces.neutral_order(mirrored, -2, -1) == 2
 
 

@@ -23,9 +23,9 @@ _fenced = {
     "two parts": (
         _force(sideways={"w": -2, "uu": exact("3/2")}),
         (exact("-4/7"), exact("4/7")),
-        ("0.25", "0.4"),
+        ("0.25", "0.35"),
     ),
-    "a neighbour of one_twist": (_two, (exact("-2.01"), 1), ("0.5", "1.5", "2.5")),
+    "a neighbour of one_twist": (_two, (exact("-2.01"), 1), ("0.5", "1.5", "2.355")),
     "three_rhythms": (_invented.three_rhythms, _steady, ("0.1", "0.4", "1.1", "2")),
 }
 # Four cycles were found around two steady pairs by Kuznetsov, Kuznetsova, and Leonov, and a
@@ -63,12 +63,10 @@ def invented_forces():
 
 def guesses():
     """Every guess of one shape. They are written down before any is tried."""
-    for most in range(1, 5):
-        yield f"rhythms <= {most}"
+    yield from (f"rhythms <= {most}" for most in range(1, 5))
     for number in ("parts", "sideways", "twists"):
         for much in (1, 2, 3):
-            for more in (0, 1, 2):
-                yield f"rhythms <= {much} * {number} + {more}"
+            yield from (f"rhythms <= {much} * {number} + {more}" for more in (0, 1))
 
 
 tried = record(invented_forces, "inventing_forces.jsonl")
