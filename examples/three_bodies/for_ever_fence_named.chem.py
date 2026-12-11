@@ -495,6 +495,7 @@ def _follow(state):
     that, so W' is 0 once there, at an angle within 2 |W'| of any that is tried. The clock of
     `a_clock_that_ends_at_the_nearest` is at a whole turn then. For by `_tube` it has gone between
     2/3 and 4/3 of one, and where it is at half a turn W'' is above 0.
+    So this is for starts within a size that `_tube` covers. Those on K and next to it are.
     """
     ahead = (2 * pi).least * _WHOLE // 1
     while ahead:
@@ -619,8 +620,9 @@ def _rest():
 
 def _spread(width, rates=False):
     """How far K(t) is from (t, 1) within a strip: in the angle, and in J. Or so for its rates."""
+    sizes_of = _SIZES[1:] + (0,) * (len(_WAVES) - len(_SIZES) + 1)  # As many as the waves.
     waves, sizes = Fraction(0), abs(_SIZES[0] * _TINY - 1) * (not rates)
-    for i, (u, v) in enumerate(zip(_WAVES, (*_SIZES[1:], 0), strict=False), start=1):
+    for i, (u, v) in enumerate(zip(_WAVES, sizes_of, strict=True), start=1):
         more = _growth(width, i) * (_up(4 * pi * i) if rates else 1)
         waves, sizes = waves + abs(u) * _TINY * more, sizes + abs(v) * _TINY * more
     return _up(waves), _up(sizes)
@@ -756,9 +758,13 @@ def the_constant_of_russmann():
 
 
 def _asked():
-    """(C1 and C2 of the theorem below for our map and curve, and what has to be below 1).
+    """What the theorem below makes of our map and curve.
 
-    The names are those of the paper, section 2.4, with n = 1, t = 1, and its constants unchanged.
+    Gives how far K is from the edge of the region where P is bounded, the number that has to be
+    below 1, and how close the true curve is then.
+
+    The names are those of the paper, section 2.4, with n = 1, t = 1, and its constants unchanged. Where the list
+    in its section on the implementation has a larger one (C8), that one is used.
     Our coordinates are the angle and J. The area is that of the plane, so its matrix is constant:
     it counts 1, and its rates 0. The direction N0 is that of J, so N0' Omega N0 = 0 and c_A = 0.
     """
