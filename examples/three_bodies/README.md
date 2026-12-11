@@ -73,6 +73,7 @@ uv run chemlean --sorries examples/three_bodies/for_ever.chem.py
 | [`for_ever_escapes`](for_ever_escapes.chem.py) | The first program finds every body that leaves with speed to spare. |
 | [`for_ever_staying`](for_ever_staying.chem.py) | Livelier motions that stay together. |
 | [`for_ever_fence`](for_ever_fence.chem.py) | Starts with energy enough to part that never do, as a fence stands around them. |
+| [`for_ever_fence_named`](for_ever_fence_named.chem.py) | One of those starts, written in whole numbers. It takes about 7 minutes. |
 | [`for_ever_cases`](for_ever_cases.chem.py) | Every start, as a tree of yes-or-no questions. |
 
 [`proof_of_the_ellipsoid`](proof_of_the_ellipsoid.chem.py) and [`proof_of_the_sums`](proof_of_the_sums.chem.py)
@@ -98,7 +99,7 @@ The goal is a method that decides the fate of *every* exact start. Each question
 | [1](notes/1-are-the-answers-right.md) | Is every answer right? | Yes, for the formulas that the two programs compute, and up to facts from textbooks. The faults that the note lists are mended. |
 | [2](notes/2-every-escape-is-found.md) | Does it stop for *every* start from which a body is thrown out with speed to spare? | Yes for the first program with no limit on steps and bits, up to facts from textbooks. Starts that need over 3000 digits are left out. |
 | [3](notes/3-what-it-costs.md) | What does it cost? | A power of the number of steps. The steps can grow exponentially with the digits of the start. This is a proof by hand. |
-| [4](notes/4-can-staying-together-be-proved.md) | Can a finite proof show that three bodies stay together for ever? | Yes for some starts with a mirror, also where a body has the energy to leave, and for a few without one. Open for ordinary ones. |
+| [4](notes/4-can-staying-together-be-proved.md) | Can a finite proof show that three bodies stay together for ever? | Yes for some starts with a mirror, also where a body has the energy to leave (one is [named](for_ever_fence_named.chem.py)), and for a few without one. Open for ordinary ones. |
 | [5](notes/5-is-there-a-method-for-every-start.md) | Is there a method for every start? | Open for exact starts. Impossible if a start is known only by approximations. By hand, and not checked by an expert. |
 | [6](notes/6-how-many-starts-are-settled.md) | How many starts does it settle in practice? | Of 1,600 starts with equal masses and no spin, 44% within 2,000 steps: 34.5% fly apart by their energy alone, and 9.1% are shown to throw a body out. Measured with the program as it was before its faults were mended. |
 | [7](notes/7-when-a-no-for-ever-is-possible.md) | When can a finite calculation show that nobody ever leaves? | For two of the three bodies, on whole regions of starts. For all three, with some symmetry only. Otherwise not known. |
