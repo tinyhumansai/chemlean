@@ -443,13 +443,13 @@ the number is, and is not listed, but for a number that is new at each step.
   goal, one that takes it for true at every moment, and one that does not compare the rates. Still, a review then found
   a false one: it forgot what an unknown is `above`, if that was only in what is given. The second checker refuses it.
 - **And `settles`.** Of 161,180 random claims about motions whose limits are known exactly, it showed 19,025. None failed
-  in 743,388 runs, with margins down to very small ones. Of 162,028 random joins with a limit in them, 1,907 were
-  accepted, and none failed in 58,988 runs. The second checker accepted all of both. We broke the rule in 13 places, one
-  or two at a time. The runs found false theorems from 11 of these, and the second checker refused each of them. They
-  cannot find the other two, which only matter if there is no limit: one takes what is assumed of a limit as a reason
-  that it is there, and one lets the limit be in the rates. Tests written by hand cover those. A review then found
-  that one theorem could use a name for two limits, and that a limit could be assumed to be below its floor, from which
-  anything follows. Both are refused now, but not each way to assume what can never be true of a limit is seen.
+  in 743,388 runs, with margins down to a millionth. Of 162,028 random joins with a limit in them, 1,907 were
+  accepted, and none failed in 58,988 runs. The second checker accepted all of both. We also made 13 broken versions.
+  Random claims found a false theorem from 11 of them. The other two needed one written by hand: a version that takes
+  what is assumed of a limit as a reason that it is there, and one that lets the limit be in the rates. The second
+  checker let none of these through. A review then found that one theorem could use a name for two limits, and that a
+  limit could be assumed to be below its floor, from which anything follows. Both are refused now. An assumption about
+  a limit that can never be true, but that no single state shows to be so, is still not seen.
 - **What can never be true is refused.** From `x > 1` and `x < 0` anything follows. So one case has to meet all
   that is given. If none is found, name one: `given(..., example=[x == 2, y == 1])`.
 
