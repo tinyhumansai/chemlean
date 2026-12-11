@@ -82,6 +82,9 @@ what every start that stays must do, such as have room enough for its energy and
 kinds of them out for starts with no symmetry (one step of each is in words). What is left is one number. If no two hit,
 the three stay exactly if the far body turns back on each long trip, and the pair that it left keeps back a fixed share of
 the energy each time. Nobody knows how to show that for every trip. None of the 195 has an exact symmetry now.
+[`what_could_be_kept.chem.py`](what_could_be_kept.chem.py) tries the statements that one would hope are kept from one
+turn to the next, on exact runs of [`what_could_be_kept_map.py`](what_could_be_kept_map.py), and refutes most of
+them on named starts. [Note 8](notes/8-what-a-kept-quantity-would-be.md) says what is left.
 
 **What a proof would have to show.** [`the_end_state.chem.py`](the_end_state.chem.py) writes the question as a
 formula, STAY and NOHIT, and builds the tree down to it. A proof is an induction over the turns of the far body,
@@ -169,3 +172,4 @@ The goal is a method that decides the fate of *every* exact start. Each question
 | [5](notes/5-is-there-a-method-for-every-start.md) | Is there a method for every start? | Open for exact starts. Impossible if a start is known only by approximations. By hand, and not checked by an expert. |
 | [6](notes/6-how-many-starts-are-settled.md) | How many starts does it settle in practice? | Of 1,600 starts with equal masses and no spin, 44% within 2,000 steps: 34.5% fly apart by their energy alone, and 9.1% are shown to throw a body out. Measured with the program as it was before its faults were mended. |
 | [7](notes/7-when-a-no-for-ever-is-possible.md) | When can a finite calculation show that nobody ever leaves? | For two of the three bodies, on whole regions of starts. For all three, with some symmetry only. Otherwise not known. |
+| [8](notes/8-what-a-kept-quantity-would-be.md) | Is there a quantity, kept from one turn of the far body to the next, that shows the three stay? | None found. Every candidate that a run can judge failed on a named start; what is left is the question itself, a symmetry, or a KAM torus that no finite calculation can put a start on. |
