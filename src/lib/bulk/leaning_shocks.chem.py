@@ -430,7 +430,6 @@ def detachment_slope(ratio, mach):
 def von_neumann_slope(ratio, mach):
     """The flattest shock from which a Mach stem can grow, if there is one that can also reflect regularly."""
     top = detachment_slope(ratio, mach)
-    top = _simulation.middle(top).value
     low = _simulation.middle(_line_of_sound(mach**2) * exact("1.0001")).value
 
     def stem(t):
