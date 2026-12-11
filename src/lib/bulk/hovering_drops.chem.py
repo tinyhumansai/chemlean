@@ -217,9 +217,15 @@ def shrinking_time(first, last, plate, liquid, steam):
     gap = film_gap(first, plate, liquid, steam)
     heat = _heat_per_mass(plate, liquid, steam)
     drive = steam.conductivity * (plate - liquid.boils)
-    return 4 * liquid.density * heat * puddle_thickness(liquid) * gap * (
-        1 - sqrt(last / first)
-    ) / drive
+    return (
+        4
+        * liquid.density
+        * heat
+        * puddle_thickness(liquid)
+        * gap
+        * (1 - sqrt(last / first))
+        / drive
+    )
 
 
 def _a_hovering_gap(gap, radius, plate, liquid, steam):
@@ -324,9 +330,7 @@ def the_puddle_phase_of_half_a_millilitre_is_of_the_size_of_the_measured_lifetim
     plate = quantity("473.15 K")
     steam = steam_in_the_gap(plate, boiling_water)
     radius = sqrt(quantity("0.5 mL") / (pi * puddle_thickness(boiling_water)))
-    last = exact("1.001") * _surfaces.capillary_length(
-        boiling_water.tension, boiling_water.density
-    )
+    last = exact("1.001") * _surfaces.capillary_length(boiling_water.tension, boiling_water.density)
     time = shrinking_time(radius, last, plate, boiling_water, steam)
     measured_time = lifetime_of_half_a_millilitre
     return (
@@ -407,7 +411,10 @@ def the_ranges_are_tried_on_each_side_and_the_gap_stays_small_just_inside():
     steam, liquid = _STEAM[1], boiling_water
     reach = _surfaces.capillary_length(liquid.tension, liquid.density)
     hot = quantity("573.15 K")
-    inside = [(quantity("5 mm"), quantity("459.15 K") + 12 * k * quantity("1 K"), liquid, steam) for k in range(6)]
+    inside = [
+        (quantity("5 mm"), quantity("459.15 K") + 12 * k * quantity("1 K"), liquid, steam)
+        for k in range(6)
+    ]
     for k in range(6):
         near = exact(k) / 100 + exact("1/1000")
         inside.append((reach * (1 + near), hot, liquid, steam))
