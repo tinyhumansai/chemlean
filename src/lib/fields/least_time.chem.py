@@ -103,29 +103,23 @@ def fastest_path(time_of_path, places, reach, sweeps=20):
 
 
 def follow(indices, thicknesses, sine):
-    """Follow a ray down through layers, then up again, giving where it crosses each boundary.
+    """Follow a ray down through layers and back up, giving where it crosses each boundary.
 
     Layers go from the top down, with their index and thickness. `sine` is that of the angle from
-    the vertical in the top layer, so that `index * sine` is what Snell's law keeps, from layer to
-    layer. A ray that meets a layer in which this would be 1 or more turns back at its top (total
-    reflection). One that reaches the bottom layer, or never turns, is refused.
+    the vertical in the top layer, so `index * sine` is what Snell's law keeps from layer to
+    layer. At a layer where this would be 1 or more, the ray turns back (total reflection) at its
+    top. The ray is refused if it cannot enter, or if it reaches the bottom layer and never turns.
+    The answers go down to the turn, up from it, and end at the top.
     """
     if not 0 < sine < 1 or len(indices) != len(thicknesses):
         raise ChemError("give a sine between 0 and 1, and one thickness for each index")
     keep = indices[0] * sine
-    crossings, x = [exact(0)], exact(0)
-    for k, (n, t) in enumerate(zip(indices, thicknesses, strict=True)):
+    down, x = [], exact(0)
+    for n, t in zip(indices, thicknesses, strict=True):
         if keep >= n:
-            if k == 0:
-                raise ChemError("the ray cannot enter: lower the sine so that n * sine < n")
-            down = crossings[1:]
-            return [*crossings, *(2 * x - c for c in reversed(down[:-1])), 2 * x]
+            break
         x = x + t * keep / sqrt(n**2 - keep**2)
-        crossings.append(x)
-    raise ChemError("the ray reaches the bottom layer: add a layer with an index below n * sine")
-
-
-def _after_layers(indices, thicknesses, sine):
-    """Where the ray from `follow` ends up at the top again, and the stops that it makes."""
-    xs = follow(indices, thicknesses, sine)
-    return xs
+        down.append(x)
+    else:
+        raise ChemError("the ray never turns: add a last layer with an index below n * sine")
+    return [*down, *(2 * x - d for d in reversed(down[:-1])), 2 * x]
