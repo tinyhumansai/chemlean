@@ -1,7 +1,7 @@
 """A small ball in slow flow that is not the same everywhere: the laws of Faxen.
 
 Stokes gave the drag on a ball in flow that is the same everywhere. Where the flow bends, the ball
-feels different speeds on different sides, and Faxen (1922) showed that the drag follows the average
+feels different speeds on different sides, and Faxen showed that the drag follows the average
 of the flow over the ball's surface: the speed at its centre, plus a^2/6 times how much the flow
 curves there. The ball is also turned by the flow's spin. A ball that nothing pushes then lags the
 fluid at its centre, which is why a ball in the middle of a pipe is slower than the water there.
@@ -155,9 +155,9 @@ def faxen_force(force, density, viscosity, radius, velocity, flow, curving):
 
     It is 6 pi mu a times (the flow at the centre + a^2/6 times its curving there - the ball's
     speed), for each direction. `flow` and `curving` are the speed and its Laplacian at the
-    centre of the ball, if the ball were not there. Exact for a flow that is itself slow
-    (a Laplacian that does not change), and off by terms of order (a / size of the flow)^4
-    otherwise. No walls near the ball, and a Reynolds number of its speed against the fluid below
+    centre of the ball, if the ball were not there. Exact when the flow
+    around is itself a creeping one, as then its curving does not change from place to place, so the
+    average over the surface has no more terms. Otherwise off by terms of order a^4. No walls near the ball, and a Reynolds number of its speed against the fluid below
     0.1.
     """
     seen = tuple(f + radius**2 * c / 6 - v for f, c, v in zip(flow, curving, velocity, strict=True))
@@ -416,7 +416,7 @@ def more_pieces_do_not_move_the_average_or_the_spin():
 def a_ball_spinning_in_still_water_is_slowed_by_a_torque_of_8_pi_mu_a_cubed():
     """The torque on a ball that turns in still fluid is 8 pi mu a^3 times its spin, against it.
 
-    This is Kirchhoff's old result for a turning ball, which the law gives when the flow is at rest.
+    This is the textbook torque on a turning ball, which the law gives when the flow is at rest.
     A ball held still in a flow that spins at that rate, which is half its curl, feels the same.
     """
     spin = quantity("0.0002 s^-1")
