@@ -304,7 +304,7 @@ _rest = unknown("pull on the third", "m^2 s^-2")
 
 @theorem
 def the_two_that_are_left_are_bound():
-    """The pair's energy is at most -f K / R1, and r <= alpha R1 / (f K). Each for each mass, M.
+    """The pair's energy, divided by M, is at most -f K / R1, so it stays below a number below 0.
 
     E = 0 says: n |v12|^2 / 2 - alpha / r + f |V|^2 / 2 - rest = 0, with alpha = G m1 m2 / M. The
     rest is the pull of the third on the two, at most beta / (R - r), with beta = G (m1 + m2) m3 / M
@@ -340,12 +340,21 @@ def the_two_that_are_left_are_bound():
             _out * _V**2 / 2 >= _out * third**2 / 2,
             _out * (third**2 / 2 - 2 * _K / R) >= _out * (_K / _R1),
         ]
-        bound = show(pair <= -_out * _K / _R1, using=steps)
-        near = show(
+        return show(pair <= -_out * _K / _R1, using=steps)
+
+
+@theorem
+def the_two_that_are_left_stay_within_a_fixed_distance():
+    """From n |v12|^2 / 2 - alpha / r <= -f K / R1 follows r <= alpha R1 / (f K)."""
+    with given(_in * _seen**2 / 2 - _alpha / r <= -_out * _K / _R1):
+        return show(
             r <= _alpha * _R1 / (_out * _K),
-            using=[_alpha / r >= _out * _K / _R1, _alpha * _R1 >= _out * _K * r],
+            using=[
+                _in * _seen**2 >= 0 * _seen**2,
+                _alpha / r >= _out * _K / _R1,
+                _alpha * _R1 >= _out * _K * r,
+            ],
         )
-        return bound and near
 
 
 @theorem
@@ -366,4 +375,5 @@ def if_P_passes_every_bound_one_leaves_with_speed_to_spare():
         and the_pull_on_the_third_is_at_most_twice_that_of_one_mass()
         and the_third_never_comes_back()
         and the_two_that_are_left_are_bound()
+        and the_two_that_are_left_stay_within_a_fixed_distance()
     )
