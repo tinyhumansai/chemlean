@@ -730,8 +730,9 @@ def the_pair_that_is_left_is_never_d_apart_by_what_settles():
 
     A join, checked by `joined`: `the_spin_and_energy_of_the_pair_settle` keeps
     c - G m3 A^2 / (w L^2) >= p and -h - G m3 S / (w L^2) >= q, and the two terms taken off are
-    at least 0, so c >= p and h <= q at every moment. Then `a_pair_with_this_much_spin_is_never_d_apart`
-    is given just that, and 2 g d < p^2 + 2 q d^2, which is the last test of `never_this_near`.
+    at least 0, so c >= p and h <= q at every moment. Then
+    `a_pair_with_this_much_spin_is_never_d_apart` is given just that, and 2 g d < p^2 + 2 q d^2,
+    which is the last test of `never_this_near`.
 
     What it **assumes** and `--evidence` lists: what `the_spin_and_energy_of_the_pair_settle`
     assumes at every moment (see there where each comes from), what it needs at the start, and
