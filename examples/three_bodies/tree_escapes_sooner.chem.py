@@ -322,8 +322,8 @@ def a_yes_of_leaves_sooner_lasts():
     2. `the_sooner_tests_last`, which then holds from that moment on.
 
     **Assumed**, and listed by `--evidence`: at the start, what the code checks of the bounds, and
-    r < A < R. At every moment, e > 0 and the three facts of `for_ever_after` (`_triangle`, `_slowing`,
-    `_binding`) and r > 0. These are the facts that `the_sooner_tests_last` takes. That they hold
+    r < A < R. At every moment, e > 0, r > 0, and the three facts of `for_ever_after`
+    (`_triangle`, `_slowing`, `_binding`). These are the facts that `the_sooner_tests_last` takes. That they hold
     for three bodies is shown in `for_ever_after`, with the same formulas. That is joined by
     hand, as the unknowns there are not reachable from here.
     """
