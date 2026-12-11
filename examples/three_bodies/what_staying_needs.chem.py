@@ -144,7 +144,7 @@ def _motion():
 def the_size_is_pushed_by_the_motion_and_held_by_the_pull():
     """I' = 2 J, and J' = 2 T - U, from the gravity of the library (Lagrange and Jacobi)."""
     total = sum(_masses)
-    size = lean = twice = stored = 0
+    size = lean = twice = 0
     apart = []
     for i, j in _PAIRS:
         way, pace = _less(_places[j], _places[i]), _less(_speeds[j], _speeds[i])
@@ -154,9 +154,11 @@ def the_size_is_pushed_by_the_motion_and_held_by_the_pull():
         size = size + both * _dot(way, way) / total
         lean = lean + both * _dot(way, pace) / total
         twice = twice + both * _dot(pace, pace) / total
-        stored = stored + _G * both / far
     with given(*(far > 0 for far in apart)):
         rates = _motion()
+        stored = sum(
+            _G * _masses[i] * _masses[j] / far for (i, j), far in zip(_PAIRS, apart, strict=True)
+        )
         return show(change(size, rates) == 2 * lean) and show(change(lean, rates) == twice - stored)
 
 
