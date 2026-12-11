@@ -415,3 +415,75 @@ def magnitudes_per_area_follow_the_light_and_add_like_logarithms():
         and faint > exact("22")
         and abs(exact("2.5") * log(2) / log(10) - exact("0.7526")) < exact("1e-4")
     )
+
+
+@theorem
+def sersic_law_follows_the_brightness_of_m87_from_20_to_1800_arcseconds():
+    """M 87 keeps to the fit at each of 50 measured points from 20 to 1800 arcseconds, to 0.099 mag.
+
+    The bound of each point is three times 0.033 mag, so the fit must be as close as the profile is
+    accurate. The largest gap of the 50 is 0.09 mag, in a range of 10 magnitudes. These points
+    made the fit (see above), so this tests that one Sersic curve, with n near 12, runs through
+    the whole profile, and not that nature obeys it. The range is mine: from 14 arcseconds out the
+    fit is inside the bound, and the paper gives no break radius. Where the paper gives a reason, the
+    fit fails: in the core, and the last two points past 1800 (sky subtraction is doubtful there).
+    """
+    inside = _m87_points(_M87_TABLE)
+    outside = _m87_points(_M87_OUTSIDE)
+    return (
+        len(inside) == 50
+        and all(_m87_agrees(radius, magnitude) for radius, magnitude in inside)
+        and not any(_m87_agrees(radius, magnitude) for radius, magnitude in outside)
+    )
+
+
+@theorem
+def a_de_vaucouleurs_curve_through_both_ends_misses_m87_by_half_a_magnitude():
+    """With n = 4, even a curve through the points at 20 and 878 arcseconds misses those between.
+
+    Re and mu_e are solved so that the curve runs through the table points at 19.971 and 878.348
+    arcseconds, written exactly because they define the curve. It then misses the measured points
+    at 105 and 223 arcseconds, by about half a magnitude each way, far above the bound of 0.099. This is
+    the finding of Kormendy et al. that n for a giant elliptical is above 4. The same curve is
+    inside the bound at the two points that made it.
+    """
+    n = exact(4)
+    steep = exact("5/2") * half_light_constant(n) / log(10)
+    r1, m1, r2, m2 = exact("19.971"), exact("19.143"), exact("878.348"), exact("26.100")
+    root1, root2 = exp(log(r1) / n), exp(log(r2) / n)
+    slope = (m2 - m1) / (root2 - root1)
+    half = (steep / slope) ** 4
+    edge = m1 - slope * root1 + steep
+    fit = (n, half, edge)
+    return (
+        _m87_agrees("19.971", "19.143", fit)
+        and _m87_agrees("878.348", "26.100", fit)
+        and not _m87_agrees("104.954", "21.912", fit)
+        and not _m87_agrees("222.587", "23.420", fit)
+    )
+
+
+@theorem
+def sersic_law_is_tried_on_both_sides_of_its_range_and_refuses_wrong_shapes():
+    """The law is refused outside its range, and a wrong shape or size is false.
+
+    Not covered are an index of 1/2 or 21, a radius of zero or less, and a half-light radius of zero
+    or less. For M 87 at 321.366 arcseconds (24.096 mag), a half-light radius twice too big, an index
+    of 4 with the same Re, and a steepness a half too small are false.
+    """
+    n, half, edge = _M87_FIT
+    point = measured("24.096(33)", _KORMENDY + ", table 3")
+    r = exact("321.366")
+    return (
+        sersic_law(n, r, half, edge, point)
+        and not sersic_law(n, r, 2 * half, edge, point)
+        and not sersic_law(exact(4), r, half, edge, point)
+        and not sersic_law(n, r, half, edge + 1, point)
+        and not sersic_law.applies(exact("1/2"), r, half, edge, point)
+        and not sersic_law.applies(exact(21), r, half, edge, point)
+        and not sersic_law.applies(n, exact(0), half, edge, point)
+        and not sersic_law.applies(n, -r, half, edge, point)
+        and not sersic_law.applies(n, r, exact(0), edge, point)
+        and _refused(lambda: profile_magnitude(n, exact(0), half, edge), "above zero")
+        and _refused(lambda: profile_light(0, r, half, 1), "above zero")
+    )

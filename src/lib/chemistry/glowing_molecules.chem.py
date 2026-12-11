@@ -1,4 +1,4 @@
-"""Why a molecule glows from its lowest excited state, and why crossing to a triplet is quick or slow.
+"""Why molecules glow from their lowest excited state, and when a crossing to a triplet is quick.
 
 Kasha's rule: whichever excited state light lifts a molecule to, the glow comes from the lowest
 excited state of its kind, because each step down is far quicker than any glow. Vavilov's rule
@@ -31,7 +31,7 @@ _BENZAZULENE = "Awuku et al., Chem. Phys. Lett. 784, 139114 (2021), Table 2, tol
 benzazulene_s2_glow = measured("3.0(1)e7 s^-1", _BENZAZULENE)
 benzazulene_s2_other = measured("1.5(1)e10 s^-1", _BENZAZULENE)
 benzazulene_s2_yield = measured("2.0(1)e-3", _BENZAZULENE)
-# "fS1 < 3 x 10^-7" is an upper limit, not a value, so every claim made from it is an upper limit too.
+# "fS1 < 3 x 10^-7" is an upper limit, not a value: claims made from it are limits too.
 benzazulene_s1_yield_limit = measured("3.0(1)e-7", _BENZAZULENE + ", upper limit")
 benzazulene_s1_glow = measured(
     "2.0(1)e6 s^-1", _BENZAZULENE + ", calculated from S2 and the absorptions"
@@ -136,8 +136,8 @@ def kasha_rule(rungs):
     The range makes it so: an upper state glows at most its glow rate over its rate down, as a share
     of those that reach it, and those that reach the lowest state are at least half. It is a rule
     with exceptions (azulene and its kin, where the gap below the second state is wide), and the
-    range is what says when. The rates are taken as fixed; a state that is refilled from below, as in
-    pyrene vapour, is not in this model.
+    range is what says when. The rates are taken as fixed; a state that is refilled from below, as
+    in pyrene vapour, is not in this model.
     """
     return all(share_from_lowest(rungs, start) * 100 >= 99 for start in range(len(rungs)))
 
@@ -211,10 +211,10 @@ _gappy = ladder(
     within=exact("0.03"),
 )
 def share_from_lowest_state(rungs, start):
-    """The share of glow from the lowest state, by chances at each step instead of following molecules.
+    """The share of glow from the lowest state, by chances at each step, not by following molecules.
 
-    Approximate: to 3% for ladders where the lowest state gives at least a tenth of the glow. The raw
-    side counts 4000 molecules, so its own scatter is about 1% when that share is near a half, and
+    Approximate: to 3% for ladders where the lowest state gives at least a tenth of the glow. The
+    raw side counts 4000 molecules, so its own scatter is about 1% when that share is near a half, and
     a share of one in a thousand cannot be seen in it at all.
     """
     return share_from_lowest(rungs, start)
@@ -278,7 +278,7 @@ def _one_changes_the_orbital(changed, same):
 
 @law(when=_one_changes_the_orbital)
 def el_sayed_rule(changed, same):
-    """A crossing that changes the kind of orbital is at least 1000 times quicker than one that does not.
+    """A crossing that changes the kind of orbital is 1000 times quicker than one that does not.
 
     The factor is what the measured pair below shows with room to spare, and not a derived number:
     the rule says "much quicker". It has exceptions: a heavy atom lets any crossing in, and an
@@ -321,7 +321,7 @@ def a_ladder_with_quick_steps_glows_from_its_lowest_state():
 
 @theorem
 def the_range_of_kasha_is_true_at_its_edge_and_just_inside_it():
-    """A ladder at the edge (half lost, upper glow 1/200 of the lowest) gives 99.5%, and six near it hold."""
+    """A ladder at the edge of the range gives 99.5% from the lowest state, and six near it hold."""
     edge = ladder(
         state(200 * _per_s, 1 * _per_s, 99 * _per_s), state(0 * _per_s, 1 * _per_s, 0 * _per_s)
     )
@@ -394,7 +394,7 @@ def pyrene_steps_down_a_million_times_quicker_than_it_glows():
 
 @theorem
 def benzazulene_glows_from_its_second_state_against_kasha():
-    """Measured S2 rates give the S2 yield that was measured; S1 yield is below 3e-7, so the glow is S2's."""
+    """Measured S2 rates give the measured S2 yield, and S1 glows too little for Kasha to hold."""
     rungs = _benzazulene()
     from_rates = benzazulene_s2_glow / (benzazulene_s2_glow + benzazulene_s2_other)
     return (
@@ -407,7 +407,7 @@ def benzazulene_glows_from_its_second_state_against_kasha():
 
 @theorem
 def benzazulene_breaks_vavilov_by_a_factor_of_a_thousand():
-    """Lifting to S2 gives at least 1000 times the glow that lifting to S1 gives, from the same rates."""
+    """Lifting to S2 gives over 1000 times the glow that lifting to S1 gives, from the same rates."""
     rungs = _benzazulene()
     return not vavilov_rule.applies(rungs) and sum(photons(rungs, 0), exact(0)) > 1000 * sum(
         photons(rungs, 1), exact(0)
@@ -452,7 +452,7 @@ def a_turn_about_the_axis_joins_in_plane_and_out_of_plane_orbitals_only():
 
 @theorem
 def spin_and_orbit_turn_together_so_that_their_total_is_kept():
-    """For one unit of orbit and a half of spin, L.S commutes with Lz + Sz, and not with Lz alone."""
+    """For one unit of orbit and a half of spin, L.S commutes with Lz + Sz but not with Lz."""
     ls, ss = _angular.components(1), _angular.components(_one / 2)
     big, small = _m.identity(3), _m.identity(2)
     pair = sum(
@@ -500,7 +500,7 @@ def benzophenone_crosses_a_thousand_times_quicker_than_naphthalene():
 
 @theorem
 def el_sayed_is_false_for_the_wrong_way_round_and_refused_without_a_contrast():
-    """Giving the orbital change the slower rate fails; two crossings that both change the orbital are outside the rule."""
+    """Giving the orbital change the slower rate fails; two that both change it are outside."""
     fast = crossing(("n", "pi*"), ("pi", "pi*"), exact("2e11") * _per_s)
     slow = crossing(("pi", "pi*"), ("pi", "pi*"), exact("8e6") * _per_s)
     other = crossing(("pi", "pi*"), ("n", "pi*"), exact("1e9") * _per_s)
