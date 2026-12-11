@@ -112,7 +112,9 @@ def time_to_reach(share, time_constant):
 def settles_along_field(charge_):
     """+1 if a beam of this charge polarizes along the field, -1 if against it."""
     if charge_ == 0:
-        raise ChemError("a particle with no charge does not radiate in a field and stays unpolarized")
+        raise ChemError(
+            "a particle with no charge does not radiate in a field and stays unpolarized"
+        )
     return 1 if charge_ > 0 else -1
 
 
@@ -144,9 +146,7 @@ def sokolov_ternov(limit, time, energy, radius):
 def _ring_beam(limit, time, energy, radius, circumference):
     """The same beam, in a ring at least 2 pi rho long."""
     return (
-        _in_range(energy, radius)
-        and _like(circumference, "m")
-        and circumference >= 2 * pi * radius
+        _in_range(energy, radius) and _like(circumference, "m") and circumference >= 2 * pi * radius
     )
 
 
@@ -185,8 +185,10 @@ def _follow_the_rates(energy, radius, time):
 
 def _within_five_times(energy, radius, time):
     """The beam is in range, and the time is from 0 to 5 times the build-up time."""
-    return _in_range(energy, radius) and _like(time, "s") and 0 <= time <= 5 * build_up_time(
-        energy, radius
+    return (
+        _in_range(energy, radius)
+        and _like(time, "s")
+        and 0 <= time <= 5 * build_up_time(energy, radius)
     )
 
 
@@ -243,7 +245,11 @@ def _worth_throwing(energy, radius, time):
 @reduction(
     of=_toss_electrons,
     when=_worth_throwing,
-    tried=[(*_flat, quantity("3 h")), (*_flat, quantity("10 h")), (100 * _GEV, 3 * _KM, quantity("5 min"))],
+    tried=[
+        (*_flat, quantity("3 h")),
+        (*_flat, quantity("10 h")),
+        (100 * _GEV, 3 * _KM, quantity("5 min")),
+    ],
     within=exact("0.08"),
 )
 def polarization_of_a_bunch(energy, radius, time):
@@ -299,9 +305,8 @@ def the_time_falls_as_the_fifth_power_of_the_energy():
     """Twice the energy is 32 times as fast, and twice the radius is 8 times as slow."""
     energy, radius = _ring[:2]
     base = build_up_time(energy, radius)
-    return (
-        agrees(base / build_up_time(2 * energy, radius), exact(32))
-        and agrees(build_up_time(energy, 2 * radius) / base, exact(8))
+    return agrees(base / build_up_time(2 * energy, radius), exact(32)) and agrees(
+        build_up_time(energy, 2 * radius) / base, exact(8)
     )
 
 
@@ -323,7 +328,9 @@ def lep_would_take_about_six_hours():
         and abs(blondel / quantity("360 min") - 1) < exact("0.07")
         and not abs(here / (exact("5.8") * _HOUR) - 1) < exact("0.03")
         and ring_average(polarization_limit, here, energy, radius, ring)
-        and not ring_average(polarization_limit, build_up_time(energy, radius), energy, radius, ring)
+        and not ring_average(
+            polarization_limit, build_up_time(energy, radius), energy, radius, ring
+        )
     )
 
 
@@ -442,8 +449,11 @@ def a_spin_flips_much_less_often_than_the_beam_loses_energy():
 
     The energy loss per turn is from `radiating_charges`, which knows nothing of spin.
     """
+
     def ratio(energy, radius):
-        turn = _dipoles.energy_lost_per_turn(-_constants.elementary_charge, energy, _electron, radius)
+        turn = _dipoles.energy_lost_per_turn(
+            -_constants.elementary_charge, energy, _electron, radius
+        )
         loss_rate = turn * _c / (2 * pi * radius) / energy
         toward, away = flip_rates(energy, radius)
         return (toward + away) / loss_rate
@@ -464,7 +474,9 @@ def a_ring_polarizes_what_a_laboratory_magnet_cannot():
     The limit has no field, energy or temperature in it, and it is the same at two very
     different rings: it comes from the flips, not from heat.
     """
-    heat = _moments.imbalance(_moments.electron_g, _moments.bohr_magneton, quantity("1 T"), quantity("300 K"))
+    heat = _moments.imbalance(
+        _moments.electron_g, _moments.bohr_magneton, quantity("1 T"), quantity("300 K")
+    )
     small = polarization_after(5 * _GEV, quantity("30 m"), quantity("1 d" if False else "1 day"))
     return (
         heat < exact("0.003")
@@ -484,5 +496,7 @@ def things_that_make_no_ring_are_refused():
         and _refused(
             lambda: ring_build_up_time(_GEV, quantity("30 m"), quantity("100 m")), "too short"
         )
-        and _refused(lambda: polarization_after(_GEV, quantity("30 m"), quantity("-1 s")), "not below zero")
+        and _refused(
+            lambda: polarization_after(_GEV, quantity("30 m"), quantity("-1 s")), "not below zero"
+        )
     )
