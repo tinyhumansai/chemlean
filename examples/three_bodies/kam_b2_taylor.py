@@ -202,7 +202,7 @@ def over_int(a: Model, n: int) -> Model:
 
 def plus_ball(a: Model, b: tuple[int, int]) -> Model:
     """a plus a ball."""
-    return Model(a.s, (a.c[0] + b[0],) + a.c[1:], a.e + b[1])
+    return Model(a.s, (a.c[0] + b[0], *a.c[1:]), a.e + b[1])
 
 
 def times_ball(a: Model, b: tuple[int, int]) -> Model:
@@ -257,7 +257,7 @@ def times_units(a: Model, h: int) -> Model:
 def _of_series(a: Model, coefficients: list[tuple[int, int]], tail: int) -> Model:
     """sum_n a_n (f - f(0))^n, n up to the degree, by Horner, plus a bound `tail` on the rest."""
     s = a.s
-    u = Model(s, (0,) + a.c[1:], a.e)
+    u = Model(s, (0, *a.c[1:]), a.e)
     out = constant(s, coefficients[-1])
     for b in reversed(coefficients[:-1]):
         out = plus_ball(times(out, u), b)
@@ -265,7 +265,7 @@ def _of_series(a: Model, coefficients: list[tuple[int, int]], tail: int) -> Mode
 
 
 def _power(a: Model, half_steps: int) -> Model:
-    """a^(-half_steps / 2) for half_steps 1, 2, or 3, for a model whose middle c0 is above its spread.
+    """a^(-half_steps / 2) for half_steps 1, 2, or 3, for a model whose middle is above its spread.
 
     With t = |a - c0| / c0 < 1, the coefficients are binom(-p, n) c0^(-p - n), of size at most
     (n + 1) c0^(-p - n) for p <= 3/2. So the terms after the degree add up to at most
@@ -457,17 +457,21 @@ def _slope(row: list[Model]) -> list[Model]:
 
 
 def absorb(state: list[Model]) -> list[Model]:
-    """Lay the rests of W, W', y, y' along the etas, as Lohner did, so that they turn with the motion.
+    """Lay the rests of W, W', y, y' along the etas, as Lohner did, so they turn with the motion.
 
     A rest that is only a size has to grow by the sizes of all the rates, which over a turn is a
     factor of about 10^9 here; one that keeps its direction grows only as the motion stretches it.
 
     The state is p(xi) + Q(xi) eta + r with |r_k| <= e_k. At first Q is 0: then eta_k = r_k / d_k
-    and Q = diag(d), with d_k at least e_k and at least a sixteenth of the largest e. Later, with M near the inverse of Q(0) (found with floats, used exactly), let
-    eta' = eta + M r, so that |eta'_i| <= 1 + sigma_i with sigma_i = sum_k |M_ik| e_k. The state is
-    p + Q eta' + (I - Q M) r. Then eta' / (1 + sigma_i) is a new eta, and column i of Q grows by
-    1 + sigma_i. The rest is now (I - Q(xi) M) r, bounded term by term over the polydisc. For a real
-    start r and M are real, so eta stays real.
+    and Q = diag(d), with d_k at least e_k and at least a sixteenth of the largest e. Later, with
+    M(xi) a polynomial near the inverse of Q(xi) (its series in xi, found with floats and used
+    exactly), let eta' = eta + M(xi) r, so that |eta'_i| <= 1 + sigma_i with
+    sigma_i = sum_k sup |M_ik| e_k. The state is p + Q eta' + (I - Q M) r. Then eta' / (1 + sigma_i)
+    is a new eta, and column i of Q grows by 1 + sigma_i. The rest is now (I - Q(xi) M(xi)) r,
+    bounded term by term over the polydisc. Q(xi) changes a lot over a wide disc, so a constant M
+    would leave most of r where it was. Q is the stretch of the motion, whose determinant does not
+    change, so its inverse has no poles near the disc. For a real start r and M are real, so eta
+    stays real.
     """
     s = state[0].s
     cols = [s.place[(0, 0, k)] for k in range(1, 5)]
@@ -772,7 +776,7 @@ def return_time(centre: tuple[Fraction, Fraction], setting: Setting) -> Fraction
 def point_return(
     centre: tuple[Fraction, Fraction], delta: Fraction, setting: Setting
 ) -> tuple[tuple[Fraction, Fraction], tuple[Fraction, Fraction]]:
-    """P at every real start within `delta` of `centre` in x and in Y: (middle, radius) of x' and Y'.
+    """P at every real start within `delta` of `centre` in x and Y: (middle, radius) of x' and Y'.
 
     A disc of degree 0, so a ball; it is checked as every disc is.
     """
