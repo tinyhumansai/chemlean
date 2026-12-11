@@ -476,13 +476,13 @@ def polarization_is_the_first_touch_share_over_the_albedo_for_every_ground():
 
 @theorem
 def the_moon_follows_an_exponent_of_1_36_and_not_1():
-    """Dollfus (1998), quoted by Bhatt et al. (A&A 674, A82): Pmax = C1 A^-C2, with C2 = 1.36 for the Moon.
+    """Dollfus (1998), quoted by Bhatt et al. (A&A 674, A82): Pmax = C1 A^-C2, C2 = 1.36 on the Moon.
 
     The pair of sites is made from that exponent, not measured, so this says what the exponent
     means for the law. Umov's own law has 1. Two lunar sites with an albedo 2 apart would then
-    differ in polarization by 2^1.36, and the law of the product refuses them, as 2^0.36 is 1.28 and the law allows 1.2.
-    Over a smaller step, of 10%, the product moves by 3.4%, which the law allows: so the law is
-    good over a few per cent, and not over a factor of 2.
+    differ in polarization by 2^1.36. The law of the product refuses them: the product moves by
+    28%, and the law allows 20%. Over a step of 10% in albedo the product moves by 3.4%, which
+    the law allows. So the law is good over a few per cent, and not over a factor of 2.
     """
     c2 = exact("1.36")
     a, b = exact("1/10"), exact("1/5")
