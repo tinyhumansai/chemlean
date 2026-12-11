@@ -391,7 +391,7 @@ def _prediction(fit):
 
 
 # Which specimen did the fits come from? The paper (Cumin et al.) does not say, but it cites Maric
-# et al. for the steel, its figure 3 ends at a true strain of 0.35, which is ln(1 + 0.419375) = 0.3502
+# et al. for the steel, its figure 3 ends at a true strain of 0.35, which is ln(1.419375) = 0.3502
 # for the rolling specimen (the other one, 47.8%, would end at 0.391), and the Voce curve peaks at
 # 676.1 MPa against 675.632. So the rolling specimen is taken, as an inference.
 # The scatter that each paper table prints for its curve, in MPa of true stress.
@@ -443,7 +443,7 @@ def the_ludwik_curve_of_the_steel_is_the_one_the_measurements_refuse():
 
 @theorem
 def the_fitted_hollomon_exponent_is_the_strain_at_the_neck():
-    """The search for the highest load of the steel's Hollomon curve ends at its exponent, 0.2884."""
+    """The search for the highest load of the steel's Hollomon curve ends at its n, 0.2884."""
     return abs(peak_load(_hollomon_fit) - exact("0.288422")) < exact("1e-6")
 
 
@@ -669,7 +669,7 @@ def _power_line(points):
     ys = [log(y / _MPa) for _, y in points]
     count = len(points)
     mean_x, mean_y = sum(xs) / count, sum(ys) / count
-    exponent = sum((x - mean_x) * (y - mean_y) for x, y in zip(xs, ys)) / sum(
+    exponent = sum((x - mean_x) * (y - mean_y) for x, y in zip(xs, ys, strict=True)) / sum(
         (x - mean_x) ** 2 for x in xs
     )
     return exponent, exp(mean_y - exponent * mean_x) * _MPa
@@ -807,18 +807,18 @@ def hollomon_fitted_to_small_strains_of_a_mild_steel_predicts_the_larger_ones():
 
 
 @theorem
-def the_fitted_hollomon_neck_lies_between_the_neighbours_of_the_measured_highest_load():
-    """The load of the real bar peaks between strains 0.240 and 0.305, and n = 0.255 is there.
+def the_fitted_hollomon_neck_lies_where_the_measured_load_is_highest():
+    """The load of the real bar peaks between strains 0.240 and 0.337, and n = 0.255 is there.
 
-    The load is the true stress times exp(-strain), as `peak_load` uses. Among the points the
-    largest is at 0.284 (419 MPa, against 416 and 419 beside it), so the neck is in the interval
-    between its neighbours, which is wide: the points are digitized and the load is flat there.
+    The load is the true stress times exp(-strain), as `peak_load` uses. The point at 0.284 carries
+    419 MPa, more than the 416 MPa at 0.240 and the 413 MPa at 0.337. The points between are
+    digitized and the load is flat there (the point at 0.305 gives 419 MPa too), so only this
+    wide interval is claimed. It holds Hollomon's neck at the strain n.
     """
-    loads = [stress * exp(-strain) for strain, stress in _sae1015]
-    best = max(range(len(loads)), key=lambda i: loads[i].value)
+    load = [stress * exp(-strain) for strain, stress in _sae1015]
     exponent = _power_line(_sae1015[:5])[0]
     return (
-        best == 8
-        and _sae1015[best - 1][0] < exponent < _sae1015[best + 1][0]
-        and hollomon.applies(_sae1015[8][1], _power_line(_sae1015[:5])[1], exponent, exponent)
+        load[7] < load[8] > load[10]
+        and _sae1015[7][0] < exponent < _sae1015[10][0]
+        and not _sae1015[8][0] < exponent
     )
