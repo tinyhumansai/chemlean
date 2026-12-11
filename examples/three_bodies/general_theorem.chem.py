@@ -12,10 +12,13 @@ hit. `what_happens_to` of `any_start.chem.py` is the method. Then:
 3. **Whenever it can be seen.** At any energy it ends with no T if two ever hit, or if one leaves
    with speed to spare and leaves two that are bound.
 4. **What is left.** With no T, and energy of 0 or below, it goes on for ever only if no two ever
-   hit and no one leaves with speed to spare. Then, by a theorem of Chazy, the three stay within
-   some size, or one leaves with exactly no speed to spare, or one swings out farther and farther
-   and comes back each time. At an energy of exactly 0, all three part with no speed to spare.
-   `stay` finds some of the first kind.
+   hit and no one leaves with speed to spare. Then, for energy below 0 and by a theorem of Chazy,
+   the three stay within some size, or one leaves with exactly no speed to spare, or one swings out
+   farther and farther and comes back each time (a different body may go out on each trip). At an
+   energy of exactly 0 it is shown that the size grows without bound and that no one leaves with
+   speed to spare. That then all three part, and all speeds tend to 0, is **not confirmed** as a
+   textbook fact for energy 0: it is a `sorry` of its own in `fact_what_is_left`. `stay` finds
+   some of the first kind.
 
 So the fate of every start is either given, or is one of the kinds in 4. **Whether a method can tell
 those apart from a start is open**, and not only here (note 5). That is the one place
@@ -23,8 +26,19 @@ where this theorem stops.
 
     uv run chemlean --sorries examples/three_bodies/general_theorem.chem.py
 
-lists what is not shown. Each is a fact from a textbook, but for the one in
-`what_is_left_is_open`. How the theorems of other files join here was checked by reading.
+lists every step that is not shown, each with a `sorry` of its own, also in the programs that this
+one builds on. They are of three kinds, and each `sorry` says which:
+
+- **textbook**: a known theorem that the prover has no words for (limits, Chazy, Picard and
+  Lindelof, Marchal and Saari).
+- **open**: nobody is known to know it. `what_is_left_is_open`, and some of `fact_*`.
+- **in words**: an argument that was read and not checked, and is not a textbook fact. Each
+  theorem here that has such a step says so, in a `sorry` that starts with "in words".
+
+The theorems of other files that these rest on are called, so that what they rest on shows too.
+How the theorems of `for_ever_parting` join to each other is checked by `joined` where its top
+says so. The joins in this file are `and`, between theorems about different motions or about
+numbers: they say that both are true, and the docstring says what each is used for.
 """
 
 from chemlean import *
@@ -32,6 +46,11 @@ from chemlean import *
 _parting = use("for_ever_parting")
 _settled = use("settled_by_proof")
 _sooner = use("tree_escapes_sooner")
+_after = use("for_ever_after")
+_escapes = use("for_ever_escapes")
+_someone = use("fact_someone_leaves")
+_returns = use("fact_the_pair_returns")
+_left = use("fact_what_is_left")
 
 
 # --- 1. By any time, an answer. ---
@@ -46,10 +65,12 @@ def what_is_final_is_true():
     - `leaves`, two loose: `a_leaver_outruns_a_loose_pair_for_ever`, with the cover below it.
     - `leaves` and final: `a_pair_with_this_much_spin_is_never_d_apart`.
 
-    The last three hold until the two hit. In the last one they never do.
+    The last three hold until the two hit. In the last one they never do. All of them hold only for
+    as long as the motion goes on, which is until two hit (`only_a_collision_can_end_the_motion`).
     """
     return (
-        _parting.distances_that_outrun_gravity_grow_for_ever()
+        _after.only_a_collision_can_end_the_motion()
+        and _parting.distances_that_outrun_gravity_grow_for_ever()
         and _sooner.the_sooner_tests_last()
         and _parting.the_cover_outgrows_the_pair()
         and _parting.the_energy_leaves_the_pair_at_most_B()
@@ -68,8 +89,19 @@ def by_any_time_there_is_an_answer():
     `settled_by_proof.every_start_is_settled` is this for A, B, and C. The method here takes the
     same steps, and stops at the same hits and at the same time. More tests are asked, and none of
     them can keep it from going on. Each is true for ever when it says yes, by the theorem before.
+    That the two methods take the same steps is an argument in words, and is the `sorry` here.
     """
-    return _settled.every_start_is_settled() and what_is_final_is_true()
+    return (
+        _settled.every_start_is_settled()
+        and what_is_final_is_true()
+        and sorry(
+            "in words: `any_start.what_happens_to` takes the same steps as the method of"
+            " `settled_by_proof`, stops at the same hits and at the same time, and the tests that"
+            " it asks besides can only say yes, which is true for ever (`what_is_final_is_true`),"
+            " or nothing. Read, and not joined: the code of `any_start` is not checked against"
+            " the theorems here"
+        )
+    )
 
 
 # --- 2. Above zero energy, for ever. ---
@@ -86,16 +118,15 @@ def above_zero_energy_someone_leaves():
     The size of the three grows at least as fast as time: I'' is T + E for I, the sum of
     n_ij r_ij^2 / 2 over pairs, and T is at least 0. So I'' is at least E, which is shown here from
     I'' = 2 T - U and E = T - U.
+
+    The facts of the three kinds are what `fact_someone_leaves` shows, in the form that is used
+    here: one of the three tests says yes at some time. The one textbook fact that it rests on
+    is `each_place_is_a_speed_times_time`, with a `sorry` of its own.
     """
     moving, pull, energy = (unknown(x, "kg m^2 s^-2") for x in ("T", "U", "E"))
     with given(moving >= 0, pull >= 0, energy > 0, energy == moving - pull):
         grows = show(2 * moving - pull >= energy)
-    return grows and sorry(
-        "textbook: J. Chazy, Ann. Sci. Ecole Norm. Sup. 39 (1922) 29-130, the final motions of"
-        " three bodies; and C. Marchal and D. G. Saari, J. Differential Equations 20 (1976)"
-        " 150-186: without a collision, each place is A t + O(t^(2/3)) unless the size grows"
-        " faster than time, which three bodies cannot do without a collision"
-    )
+    return grows and _someone.a_test_says_yes_some_day()
 
 
 @theorem
@@ -112,12 +143,23 @@ def each_kind_of_leaving_is_found():
     They are strict inequalities with something to spare, so tight enough bounds show them. And
     the bounds get as tight as asked at any one time, by `enough_bits_keep_every_error_below...`.
     A run with too few bits stops for lack of them, and the next has more.
+
+    `for_ever_escapes.every_clean_escape_is_found` is called, so that what it rests on shows here:
+    a `sorry` of its own, and one of `for_ever_rules`. The step "so `loner` names the right one" is
+    an argument in words, and is the `sorry` below.
     """
     return (
-        _parting.three_that_part_are_found_some_day()
+        _escapes.every_clean_escape_is_found()
+        and _parting.three_that_part_are_found_some_day()
         and _parting.a_leaver_of_a_loose_pair_is_found_some_day()
         and _sooner.the_old_test_says_yes_only_where_the_new_one_does()
         and _settled.enough_bits_keep_every_error_below_any_margin()
+        and sorry(
+            "in words: for kind 2 the two that stay are the nearest pair by far, and for kind 3 the"
+            " two grow apart slower than time, so `loner` names the leaver; and the tests are strict"
+            " inequalities with something to spare, so bounds that are tight enough show them."
+            " Read, and not joined"
+        )
     )
 
 
