@@ -61,24 +61,60 @@ def invented_forces():
     }
 
 
+_SHAPES = [(much, more) for much in (1, 2, 3) for more in (0, 1)]
+
+
 def guesses():
     """Every guess of one shape. They are written down before any is tried."""
     yield from (f"rhythms <= {most}" for most in range(1, 5))
     for number in ("parts", "sideways", "twists"):
-        for much in (1, 2, 3):
-            yield from (f"rhythms <= {much} * {number} + {more}" for more in (0, 1))
+        yield from (f"rhythms <= {much} * {number} + {more}" for much, more in _SHAPES)
 
 
 tried = record(invented_forces, "inventing_forces.jsonl")
 
 
+def tightest(number):
+    """The guesses about this number that are left, without those that follow from another."""
+    left = [
+        shape
+        for shape in _SHAPES
+        if tried[f"rhythms <= {shape[0]} * {number} + {shape[1]}"].verdict.fate == "holds"
+    ]
+    for much, more in left:
+        if not any((a, b) != (much, more) and a <= much and b <= more for a, b in left):
+            yield tried[f"rhythms <= {much} * {number} + {more}"].verdict.claim
+
+
 # Prints:
 #
-#     x
+#     22 claims tried: 9 rejected, 0 undecided, 13 hold
+#
+#     Broken by:
+#       rhythms <= 1: a neighbour of one_twist
+#       rhythms <= 2: three_rhythms
+#       rhythms <= 3: the force with four
+#       rhythms <= sideways: a drag that turns around
+#       rhythms <= 2 * sideways: a drag that turns around
+#       rhythms <= 3 * sideways: a drag that turns around
+#       rhythms <= twists: a neighbour of one_twist
+#       rhythms <= 1 + twists: three_rhythms
+#       rhythms <= 2 * twists: three_rhythms
+#
+#     Left, and not proved:
+#       rhythms <= 4, which others have guessed for a long time
+#       rhythms <= parts
+#       rhythms <= 1 + sideways
+#       rhythms <= 1 + 2 * twists
+#       rhythms <= 3 * twists
+#
 @main
 def search_and_say_what_is_left():
     for guess in guesses():
         tried.try_claim(guess)
+    tried.note(
+        "rhythms <= 4", "known", where="a conjecture: https://doi.org/10.1142/S0218127413300024"
+    )
     print(tried)
     print()
     print("Broken by:")
@@ -87,6 +123,7 @@ def search_and_say_what_is_left():
             print(f"  {entry.verdict.claim}: {entry.verdict.case}")
     print()
     print("Left, and not proved:")
-    for entry in tried:
-        if entry.verdict.fate == "holds":
-            print(f"  {entry.verdict.claim}")
+    print("  rhythms <= 4, which others have guessed for a long time")
+    for number in ("parts", "sideways", "twists"):
+        for claim in tightest(number):
+            print(f"  {claim}")

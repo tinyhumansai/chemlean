@@ -20,3 +20,4 @@
 {"question": "invented_forces", "claim": "rhythms <= 1 + 2 * twists", "fate": "holds"}
 {"question": "invented_forces", "claim": "rhythms <= 3 * twists", "fate": "holds"}
 {"question": "invented_forces", "claim": "rhythms <= 1 + 3 * twists", "fate": "holds"}
+{"question": "invented_forces", "claim": "rhythms <= 4", "note": "known", "where": "a conjecture: https://doi.org/10.1142/S0218127413300024"}
