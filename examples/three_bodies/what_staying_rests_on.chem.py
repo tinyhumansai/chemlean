@@ -6,29 +6,32 @@ which reasons are ruled out, and what smaller claim is left for a start.
 
 ```text
 Why does it stay?
-|- 1. A wall of energy and spin.
-|     |- with a mirror and spin, or in four directions of space   shown in `for_ever_staying`
-|     `- any other start in two or three directions              RULED OUT here, for E < 0:
-|           `energy_and_spin_wall_in_no_start`. One step of it is in words
-|- 2. A wall with room to spare: the motion goes into a region at each point of its edge.
-|     `- any start, in any number of directions                  RULED OUT: the motion keeps volume
-|           `no_wall_is_crossed_one_way_only`. Textbook (Liouville), and a step in words
-|- 3. A shape that never changes (Euler, Lagrange)               shown in `tree_shapes_that_stay`
-|- 4. A motion that repeats.
-|     |- two crossings (the motion turned back is itself)        `for_ever_staying`: some start in
-|     |                                                          a box, and not which one
-|     `- a given exact start on one                              refuted by digits, never shown by
-|                                                                them; no case known but 3
-|- 5. A symmetry that leaves two free numbers, and a closed curve as a fence (Moser; KAM)
-|     `- mirrors with spin only                                  `for_ever_fence`, and one start in
-|                                                                `for_ever_fence_named`
-|- 6. A surface of KAM with three or four free numbers.          textbook: such starts have a volume,
-|                                                                for two light bodies and a heavy one
-|     `- it fences nothing, so the start has to be exactly on it open for each exact start
-|- 7. The pair keeps enough spin for ever, so the third is held (one number)
-|                                                                enough: shown. That it does: open
-`- 8. The pair never binds as deeply as E at any turn of the third (one number for each turn)
-                                                                 enough and needed. That it does: open
+1. A wall of energy and spin.
+   a. with a mirror and spin, or in four directions    shown in `for_ever_staying`
+   b. any other start in two or three directions       RULED OUT for E < 0, one step in words:
+                                                       `energy_and_spin_wall_in_no_start`
+2. A wall with room to spare: the motion goes inward
+   at each point of the edge of a region               RULED OUT for every start (Liouville, a
+                                                       textbook fact, and a step in words):
+                                                       `no_wall_is_crossed_one_way_only`
+3. A shape that never changes (Euler, Lagrange)        shown in `tree_shapes_that_stay`
+4. A motion that repeats.
+   a. two crossings: turned back, it is itself         `for_ever_staying`: some start in a box is
+                                                       one, and nothing says which
+   b. a given exact start, and a given period          digits can refute it, and not show it. No
+                                                       exact start is known but those of 3
+5. A symmetry that leaves two free numbers, and a
+   closed curve as a fence (Moser; KAM)                mirrors with spin only: `for_ever_fence`,
+                                                       and one start in `for_ever_fence_named`
+6. A KAM surface with three or four free numbers       textbook: such starts have a volume, for
+                                                       two light bodies and a heavy one. It fences
+                                                       nothing, so the start has to be exactly on
+                                                       it. OPEN for each exact start
+7. The near pair keeps enough spin for ever (one
+   number), so the third is held                       enough: shown. That it does: OPEN
+8. The near pair never binds as deeply as E at a turn
+   of the third (one number at each turn)              enough and needed: shown here, joined by
+                                                       reading. That it does: OPEN
 ```
 
 **What a start must have, to be shown by finitely many digits.** Its exact numbers can show exact
@@ -43,9 +46,9 @@ directions, and would answer a question of Herman with a no (note 7).
 carries the start to itself, or to itself run backwards. It uses fractions only. A start that has
 none has no symmetry that the motion could keep, so reasons 1 (with a mirror) and 5 are out.
 
-**A claim in print that is false.** A. Sosnitskii (arXiv:1210.0321, Theorem 1; read) says: with
-E < 0, different masses, one pair that never parts by the test of Hill, and distances that stay above
-some number, the three stay within some size. That would settle the starts where one body only can
+**A claim in print that is false.** Sosnitskii (arXiv:1210.0321, Theorem 1; read) says:
+with E < 0, different masses, one pair that never parts (Hill), and distances that stay above some
+number, the three stay within some size. That would settle the starts where one body only can
 leave. `a_start_that_hill_holds_can_still_lose_its_third` has a start with all of that, and the third
 passes every size. Do not use that theorem.
 
@@ -83,6 +86,7 @@ _a, _b, _l = (unknown(n, above=0) for n in ("a", "b", "l"))
 _p, _q, _s = (unknown(n, above=0) for n in ("p", "q", "s"))
 _falls = quantity("-1 s^-1")
 _rises = quantity("1 s^-1")
+_second = quantity("1 s")
 
 
 def _shape_number(a, b, wide):
@@ -195,8 +199,8 @@ def energy_and_spin_wall_in_no_start():
     on the same piece of the level as the start.
 
     The way, in words. A state with places x has U^2 I >= 2 W c^2 (Sundman; shown in
-    `tree_who_can_leave`). Turn the places until they lie flat across the spin: that needs less and
-    less motion. Then shrink the shortest side. The shape number rises, until two meet or the three
+    `tree_who_can_leave`). Turn the places until they lie flat across the spin: that needs less
+    and less motion. Then shrink the shortest side. The shape number rises, until two meet or the three
     are on a line. On a line go the way that rises. At each shape take the scale U1 / (2 W). First go
     to it from the scale of the start. It fits all along, and the size passes any bound before two
     meet. At each place the velocities with this energy and spin are a sphere, or one point, so they
@@ -253,9 +257,7 @@ def no_wall_is_crossed_one_way_only():
             gain = [sum(forces) / one.mass for forces in zip(*pulls, strict=True)]
             for x, v, g in zip(one.place, one.velocity, gain, strict=True):
                 shown.append(show(change(v, [(x, quantity("1 m/s"))]) == 0 * g))
-                shown.append(
-                    show(change(g, [(v, quantity("1 m s^-2"))]) == 0 * g / quantity("1 s"))
-                )
+                shown.append(show(change(g, [(v, quantity("1 m s^-2"))]) == 0 * g / _second))
     return all(shown) and sorry(
         "textbook: a motion whose rates do not depend on their own numbers keeps volume (Liouville);"
         " and, in words, the step from there to the edge of the region, as in the docstring"
@@ -348,8 +350,8 @@ def a_pair_that_lets_the_third_go_far_has_little_spin():
     """If the third is D or more from both, with W D > B, the pair's spin s has
     s^2 <= n (G m1 m2)^2 / (2 (W - B / D)), with n = m1 m2 / (m1 + m2).
 
-    The pair's energy is at least -n (G m1 m2)^2 / (2 s^2) (`a_pair_with_spin_cannot_bind_below_a_floor`
-    in `tree_who_can_leave`). So a pair that keeps s^2 above n (G m1 m2)^2 / (2 W), by any fixed
+    The pair's energy is at least -n (G m1 m2)^2 / (2 s^2), by
+    `a_pair_with_spin_cannot_bind_below_a_floor` in `tree_who_can_leave`. So a pair that keeps s^2 above n (G m1 m2)^2 / (2 W), by any fixed
     amount, holds the third for ever. Nothing here says that a pair does.
     """
     floor, spin = (
@@ -523,9 +525,9 @@ _thrown = [
 
 @theorem
 def a_start_that_hill_holds_can_still_lose_its_third():
-    """Masses 1, 1/2, 1/4 with E < 0. The first two never part, and the third passes every size.
+    """Masses 1, 1/2, 1/4 with E < 0. The first two never part, and the third passes all sizes.
 
-    R = 100 - 1/3 from the middle of the pair, with R' = 1, less 0 as the pair's middle moves across.
+    R = 100 - 1/3 from the middle of the pair, and R' = 1, as that middle moves across the way.
     The pair is never wider than a = G P / W, which is below 20. So R'^2 / 2 - G M / (R - a) is above
     0, which is above -G M / (S - a) for every S:
     `a_swing_that_is_too_fast_for_S_passes_S`. That the two never come near each other is not asked
