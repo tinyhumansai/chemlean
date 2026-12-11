@@ -46,10 +46,10 @@ directions, and would answer a question of Herman with a no (note 7).
 carries the start to itself, or to itself run backwards. It uses fractions only. A start that has
 none has no symmetry that the motion could keep, so reasons 1 (with a mirror) and 5 are out.
 
-**A claim in print that is false.** Sosnitskii (arXiv:1210.0321, Theorem 1; read) says:
-with E < 0, different masses, one pair that never parts (Hill), and distances that stay above some
-number, the three stay within some size. That would settle the starts where one body only can
-leave. `a_start_that_hill_holds_can_still_lose_its_third` has a start with all of that, and the third
+**A claim in print that is false.** Sosnitskii (arXiv:1210.0321, Theorem 1; read) says: with E < 0,
+different masses, one pair that never parts (Hill), and distances that stay above some number, the
+three stay within some size. That would settle the starts where one body only can leave.
+`a_start_that_hill_holds_can_still_lose_its_third` has a start with all of that, and the third
 passes every size. Do not use that theorem.
 
 **What a reader has to check.** The joins that docstrings name, and that `kept_by` and `spin_holds`
@@ -199,12 +199,12 @@ def energy_and_spin_wall_in_no_start():
     on the same piece of the level as the start.
 
     The way, in words. A state with places x has U^2 I >= 2 W c^2 (Sundman; shown in
-    `tree_who_can_leave`). Turn the places until they lie flat across the spin: that needs less
-    and less motion. Then shrink the shortest side. The shape number rises, until two meet or the three
-    are on a line. On a line go the way that rises. At each shape take the scale U1 / (2 W). First go
-    to it from the scale of the start. It fits all along, and the size passes any bound before two
-    meet. At each place the velocities with this energy and spin are a sphere, or one point, so they
-    can follow without a jump.
+    `tree_who_can_leave`). Turn the places until they lie flat across the spin: that needs less and
+    less motion. Then shrink the shortest side. The shape number rises, until two meet or the three
+    are on a line. On a line go the way that rises. At each shape take the scale U1 / (2 W). First
+    go to it from the scale of the start. It fits all along, and the size passes any bound before
+    two meet. At each place the velocities with this energy and spin are a sphere, or one point, so
+    they can follow without a jump.
     """
     return (
         shrinking_the_shortest_side_raises_the_shape_number()
@@ -259,7 +259,8 @@ def no_wall_is_crossed_one_way_only():
                 shown.append(show(change(v, [(x, quantity("1 m/s"))]) == 0 * g))
                 shown.append(show(change(g, [(v, quantity("1 m s^-2"))]) == 0 * g / _second))
     return all(shown) and sorry(
-        "textbook: a motion whose rates do not depend on their own numbers keeps volume (Liouville);"
+        "textbook: a motion whose rates do not depend on their own numbers keeps volume"
+        " (Liouville);"
         " and, in words, the step from there to the edge of the region, as in the docstring"
     )
 
@@ -351,8 +352,9 @@ def a_pair_that_lets_the_third_go_far_has_little_spin():
     s^2 <= n (G m1 m2)^2 / (2 (W - B / D)), with n = m1 m2 / (m1 + m2).
 
     The pair's energy is at least -n (G m1 m2)^2 / (2 s^2), by
-    `a_pair_with_spin_cannot_bind_below_a_floor` in `tree_who_can_leave`. So a pair that keeps s^2 above n (G m1 m2)^2 / (2 W), by any fixed
-    amount, holds the third for ever. Nothing here says that a pair does.
+    `a_pair_with_spin_cannot_bind_below_a_floor` in `tree_who_can_leave`. So a pair that keeps s^2
+    above n (G m1 m2)^2 / (2 W), by any fixed amount, holds the third for ever. Nothing here says
+    that a pair does.
     """
     floor, spin = (
         unknown("n (G m1 m2)^2 / 2", "kg^3 m^6 s^-4", above=0),
@@ -527,11 +529,11 @@ _thrown = [
 def a_start_that_hill_holds_can_still_lose_its_third():
     """Masses 1, 1/2, 1/4 with E < 0. The first two never part, and the third passes all sizes.
 
-    R = 100 - 1/3 from the middle of the pair, and R' = 1, as that middle moves across the way.
-    The pair is never wider than a = G P / W, which is below 20. So R'^2 / 2 - G M / (R - a) is above
-    0, which is above -G M / (S - a) for every S:
-    `a_swing_that_is_too_fast_for_S_passes_S`. That the two never come near each other is not asked
-    here. `any_start` says `leaves` of this start, final, with no two ever within 1/1000.
+    R = 100 - 1/3 from the middle of the pair, and R' = 1, as that middle moves across the way. The
+    pair is never wider than a = G P / W, which is below 20. So R'^2 / 2 - G M / (R - a) is above
+    0, which is above -G M / (S - a) for every S: `a_swing_that_is_too_fast_for_S_passes_S`. That
+    the two never come near each other is not asked here. `any_start` says `leaves` of this start,
+    final, with no two ever within 1/1000.
     """
     first = start(_thrown)
     hill, _ = _tree._two_never_leave(first, 0)

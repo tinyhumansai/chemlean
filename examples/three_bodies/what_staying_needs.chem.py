@@ -553,8 +553,8 @@ def a_swing_that_is_too_fast_for_S_passes_S():
 
     R is how far the far body is from the middle of the near pair, k = G M, and a is a bound on how
     wide the near pair is, such as G P / W (`the_nearest_pair_is_at_most_this_far`). Each of those
-    two is at least R - a away, so R'' >= -k / (R - a)^2: the turning only pushes out. It takes at most
-    (S - R) / w, for any w with w^2 < R'^2 - 2 k / (R - a) + 2 k / (S - a), and w < R'.
+    two is at least R - a away, so R'' >= -k / (R - a)^2: the turning only pushes out. It takes at
+    most (S - R) / w, for any w with w^2 < R'^2 - 2 k / (R - a) + 2 k / (S - a), and w < R'.
 
     So a start that stays within S has R'^2 / 2 <= k / (R - a) - k / (S - a) at **every** moment at
     which R > a and R' > 0. This is the test that says no long before the body is at S.
