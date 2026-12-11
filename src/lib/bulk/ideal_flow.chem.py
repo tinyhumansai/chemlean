@@ -132,12 +132,9 @@ def lift_from_circulation(density, speed, circulation, shape, incidence):
     return density * speed * circulation
 
 
-def _not_squeezed(*case):
-    """The flow is below three tenths of the speed of sound, so air can be taken as not squeezed.
-
-    The speed of sound is the last number of the case, and the speed of the flow is the one before.
-    """
-    return 10 * case[-2] < 3 * case[-1]
+def _not_squeezed(push, density, speed, size, sound_speed):
+    """The flow is below three tenths of the speed of sound, so air can be taken as not squeezed."""
+    return 10 * speed < 3 * sound_speed
 
 
 @law(when=_not_squeezed)
