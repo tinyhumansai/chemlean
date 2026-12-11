@@ -45,6 +45,7 @@ def _list(x, what):
         raise ChemError(f"{what} must be a non-empty list, not {x!r}")
     return x
 
+
 # Refractive index of water at 20 C at the hydrogen C and F lines and the sodium D line. From the
 # table "Refractive indices of water at 20 C" of physics.ru, R.3.30 (1.3311, 1.3330, 1.3371). It
 # gives no uncertainty, so the bound is one unit in its last digit, 1e-4.
@@ -123,7 +124,9 @@ def _blur(time, place, size):
 
 def kind(time_of_path, place):
     """Whether a stationary path is `least`, `greatest`, or `flat`, from the second derivative."""
-    (x,) = _calculus.variables(place, order=2)
+    if not callable(time_of_path):
+        raise ChemError("give the time as a function of the free place")
+    (x,) = _calculus.variables(_number(place, "the place"), order=2)
     curve = _calculus.derivative(time_of_path(x), 0, 0).value
     return "least" if curve > curve * 0 else "greatest" if curve < curve * 0 else "flat"
 
@@ -135,6 +138,9 @@ def equal_times(wavelength, size, times):
     This holds for an ellipse mirror between its two foci, and for a lens, for each path that a
     ray can take. Approximate: it is where waves are small against `size`.
     """
+    _list(times, "the times")
+    for t in times:
+        _positive(t, "a time", _s)
     return all(agrees(t, times[0]) for t in times[1:])
 
 
@@ -145,7 +151,15 @@ def fastest_path(time_of_path, places, reach, sweeps=20):
     around the best, and the window shrinks from sweep to sweep. It finds a local least, near where
     it starts, with nothing from the laws of light in it. Gives the places and the last step.
     """
-    places, step = list(places), reach
+    if not callable(time_of_path):
+        raise ChemError("give the time as a function of the free places")
+    places = [_number(x, "a place") for x in _list(places, "the places")]
+    if isinstance(sweeps, bool) or not isinstance(sweeps, int) or not 1 <= sweeps <= 200:
+        raise ChemError("give a whole number of sweeps from 1 to 200")
+    if not isinstance(reach, Quantity) or isinstance(reach, bool):
+        raise ChemError(f"the reach must be a length, not {reach!r}")
+    _positive(reach, "the reach", reach if any(reach.dimension) else None)
+    step = reach
     for s in range(sweeps):
         for i in range(len(places)):
             centre, half = places[i], reach * exact("0.7") ** s
@@ -170,7 +184,13 @@ def follow(indices, thicknesses, sine):
     top. The ray is refused if it cannot enter, or if it reaches the bottom layer and never turns.
     The answers go down to the turn, up from it, and end at the top.
     """
-    if not 0 < sine < 1 or len(indices) != len(thicknesses):
+    _list(indices, "the indices")
+    _list(thicknesses, "the thicknesses")
+    for n in indices:
+        _positive(n, "an index")
+    for t in thicknesses:
+        _positive(t, "a thickness", _m)
+    if not 0 < _number(sine, "the sine") < 1 or len(indices) != len(thicknesses):
         raise ChemError("give a sine between 0 and 1, and one thickness for each index")
     keep = indices[0] * sine
     down, x = [], thicknesses[0] * 0
@@ -192,6 +212,14 @@ def wave_sum(wavelength, up, down, over, first, last, step):
     The sum is multiplied by the step, so that it stands for an integral. Nothing in it says which
     way is stationary.
     """
+    for what, x in (("wavelength", wavelength), ("height up", up), ("height down", down)):
+        _positive(x, f"the {what}", _m)
+    for what, x in (("distance over", over), ("step", step)):
+        _positive(x, f"the {what}", _m)
+    if not isinstance(first, Quantity) or not isinstance(last, Quantity) or not first < last:
+        raise ChemError("give `first` and `last` as lengths, with `first` below `last`")
+    if (last - first) / step > 200000:
+        raise ChemError("more than 200000 points: use a larger step")
     k, re, im = 2 * pi / wavelength, 0, 0
     for i in range(round(((last - first) / step).value) + 1):
         x = first + i * step
@@ -275,6 +303,8 @@ def _off_a_mirror(x):
 
 def into_glass(n):
     """Light from (0, 4 m) in air, through the flat top of glass of index n, to (8 m, -12 m)."""
+
+    _positive(n, "the index")
 
     def time(x):
         here = (x, quantity("0 m"))
