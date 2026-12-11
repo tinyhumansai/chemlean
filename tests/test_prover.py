@@ -448,7 +448,7 @@ def test_a_root_of_a_root_does_not_make_it_a_root_of_anything(spoil: Any) -> Non
     with given(x > 0, y > 0):
         root = sqrt(x)
         spoil(x, y)
-    with pytest.raises(ChemError):
+    with pytest.raises(ChemError, match="cannot help"):
         show(x >= -5000, using=[root])
     with pytest.raises(ChemError):
         show(root >= 0)
@@ -461,7 +461,7 @@ def test_a_root_over_a_root_is_not_sure_either() -> None:
     for made in (root, larger):
         with pytest.raises(ChemError, match="could be below"):
             show(made >= 0)
-    with pytest.raises(ChemError):
+    with pytest.raises(ChemError, match="cannot help"):
         show(x + y**2 >= -5, using=[larger])
 
 
@@ -487,9 +487,9 @@ def test_a_size_that_was_divided_by_does_not_make_a_root_sure(spoil: Any) -> Non
     with given(y > 0):
         spoil(y)
         root = sqrt(2 * y)
-    with pytest.raises(ChemError):
+    with pytest.raises(ChemError, match="could be below"):
         show(root >= 0)
-    with pytest.raises(ChemError):
+    with pytest.raises(ChemError, match="cannot help"):
         show(y >= 0, using=[root])
 
 
@@ -527,6 +527,8 @@ def test_a_sure_root_has_a_value_whatever_the_unknown_is() -> None:
             sqrt(y) ** 2,
             1 / sqrt(y),
             1 + sqrt(2 * y) ** 2,
+            1 - 0 / sqrt(y),
+            sqrt(1 / sqrt(y) ** 4),
         ]
         for a, b in itertools.product(parts, parts):
             for made in (a * b, a + b, a / b):
