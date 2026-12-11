@@ -84,9 +84,8 @@ def free_electron_thermopower(temperature, filling_level, scattering):
     return -(pi**2) / 3 * (_k / _e) * (_k * temperature / filling_level) * scattering
 
 
-_SPREAD = (
-    30  # the weight of energies further than this many k T from the filling level is below 1e-13
-)
+# The weight of energies further than this many k T from the filling level is below 1e-13.
+_SPREAD = 30
 
 
 def _sum_over_the_fermi_function(temperature, filling_level, scattering):
