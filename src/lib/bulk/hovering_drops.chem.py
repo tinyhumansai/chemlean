@@ -110,7 +110,7 @@ def _vapour_pressure_drop(gap, radius, plate, liquid, steam, rings):
     """
     flux = steam.conductivity * (plate - liquid.boils) / gap / _heat_per_mass(plate, liquid, steam)
     width = radius / rings
-    drop = 0 * radius * flux * steam.viscosity / gap**3 * radius
+    drop = 0 * steam.viscosity * flux * radius * width / (steam.density * gap**3)
     for ring in range(rings):
         middle = (ring + exact("1/2")) * width
         flow = flux * middle / (2 * steam.density)
