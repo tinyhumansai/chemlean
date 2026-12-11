@@ -317,7 +317,7 @@ def it_refuses_what_it_cannot_read():
     return lengths and not d_alembert.applies((mass_,), (0 * _FORCE,), (0 * _ACC,), [], (0 * _CM,))
 
 
-_DIGITS = 400
+_DIGITS = 200
 
 
 def _in_range(first, second, time):
