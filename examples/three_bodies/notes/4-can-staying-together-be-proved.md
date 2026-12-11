@@ -16,8 +16,9 @@ momentum about the common centre, which never changes. `E` is the energy seen fr
 is a closed surface, like the skin of a ring, that a motion never leaves. A *degree of freedom* is one
 place and one speed. *Open* means that small changes of the start are allowed. Each claim is marked
 **known** (with a source), **routine** (proved here, or standard work), or **open**. This note was
-written without a proof assistant. [`proof_together.chem.py`](../proof_together.chem.py) says what Lean has checked since. The numbers marked "measured" come from ordinary floating-point runs and
-prove nothing.
+written before any of it was checked by a program. [`for_ever_after.chem.py`](../for_ever_after.chem.py) and
+[`for_ever_staying.chem.py`](../for_ever_staying.chem.py) say what is shown since. The numbers marked "measured"
+come from ordinary floating-point runs and prove nothing.
 
 ## Theorem A: too little energy to part
 

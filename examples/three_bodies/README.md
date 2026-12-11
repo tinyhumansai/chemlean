@@ -24,46 +24,42 @@ The start has to be exact. One with an error, such as a state that `follow` gave
 
 [`three_body_ellipsoid.chem.py`](three_body_ellipsoid.chem.py) gives the same kinds of answers much faster. It
 follows the shape of the error, and not only its size. Masses of 3, 4, and 5 at rest, a well-known hard start,
-took it 8 to 14 seconds, where the first program took 806. Its bounds are argued in its docstrings.
-[`proof_of_the_ellipsoid.chem.py`](proof_of_the_ellipsoid.chem.py) shows 12 of those arguments for every case, and
-lists what is still by hand. Use the first program where that matters.
+took it 8 to 14 seconds, where the first program took 806. Its bounds are argued in its
+docstrings, and [`for_ever_step.chem.py`](for_ever_step.chem.py) shows them for every case.
 
-## The proof, in open steps
+## The theorem
 
-[`the_plan.chem.py`](the_plan.chem.py) states the goal, and splits it into parts and steps. A step that nobody
-has shown yet is a [`sorry`](../../docs/specs/sorry.md). To see what is left, and what waits for it:
+[`for_ever.chem.py`](for_ever.chem.py) states the goal as one theorem about any number of steps, and splits it
+into smaller ones. All of it is in Python, with Chemlean's own [prover](../../docs/specs/every-case.md). A step
+that nobody has shown is a [`sorry`](../../docs/specs/sorry.md). To see what is left, and what waits for it:
 
 ```sh
-uv run chemlean --sorries examples/three_bodies/the_plan.chem.py
+uv run chemlean --sorries examples/three_bodies/for_ever.chem.py
 ```
 
-| Part | What it is about |
+| Part | What it says |
 | --- | --- |
-| [`proof_bounds`](proof_bounds.chem.py) | why the bounds of a run hold the true motion |
-| [`proof_leaving`](proof_leaving.chem.py) | why "thrown out" and "flies apart" are right |
-| [`proof_together`](proof_together.chem.py) | why "stays together" is right, and what could go beyond it |
-| [`proof_stopping`](proof_stopping.chem.py) | which fates are always found |
+| [`for_ever_step`](for_ever_step.chem.py) | One step of the faster program keeps the true motion inside its bounds. |
+| [`for_ever_time`](for_ever_time.chem.py) | Its steps reach every time, up to a collision if there is one. |
+| [`for_ever_after`](for_ever_after.chem.py) | An answer that is given at some step is true from then on. |
+| [`for_ever_rules`](for_ever_rules.chem.py) | The errors of the first program are no larger than it says, and vanish with more digits. |
+| [`for_ever_escapes`](for_ever_escapes.chem.py) | The first program finds every body that leaves with speed to spare. |
+| [`for_ever_staying`](for_ever_staying.chem.py) | Livelier motions that stay together. |
+| [`for_ever_cases`](for_ever_cases.chem.py) | Every start, as a tree of yes-or-no questions. |
 
-A step about every case is closed only by a proof that [Lean](https://lean-lang.org/) has checked, in
-[`lean/`](lean/). [`proofs_in_lean.chem.py`](proofs_in_lean.chem.py) says what that trusts. After changing a
-Lean file, check it again in a built project that has Mathlib:
+[`proof_of_the_ellipsoid`](proof_of_the_ellipsoid.chem.py) and [`proof_of_the_sums`](proof_of_the_sums.chem.py)
+hold the algebra that several parts use. [`rare_starts`](rare_starts.chem.py) is about what a start picked at
+random does.
 
-```sh
-uv run python examples/three_bodies/check_lean.py PATH_TO_THAT_PROJECT Together.lean
-```
+**What to trust.** The prover checks each theorem for every case. It does not check these three, and each file
+says where it relies on them:
 
-[`proof_in_python.chem.py`](proof_in_python.chem.py) shows the heart of "thrown out" again without Lean, with
-`unknown` and `lasts`. The two facts of physics that it starts from are shown in
-[`proof_of_the_facts.chem.py`](proof_of_the_facts.chem.py), from the gravity of the library. It assumes that the
-pair never meets, that the motion goes on, and that distances change without a jump. The two programs are joined by hand. The second takes about 8 minutes. The plan still rests on
-Lean, and the aim is to move more steps to Python.
+- *How theorems join.* That the names of one stand for the same things in the next was checked by reading.
+- *That the programs compute the formulas.* This was checked by reading too, and by tests.
+- *Facts from textbooks*, such as that a motion goes on until two bodies meet. Each is a `sorry` that names it.
 
-On 2026-12-11, 8 steps that the plan waits for were open. Six more, on rare kinds of motion and one harder
-start, are stated beside it. None of the 8 is about whether an answer is right: 7 are about starts that the
-method does not settle yet, and one is about whether the program keeps to the rules that Lean starts from when
-it asks for more digits. What Lean proves is about formulas. That the program computes those formulas was
-checked by reading, and by tests. `chemlean --evidence` does not show this: for a step that Lean has shown, it says
-"nothing but its own numbers", as it does not know about Lean.
+An earlier version had the main steps checked by Lean as well, joins included. It was taken out on 2026-12-11 to
+keep everything in one language. It is in the history of this folder.
 
 ## The questions
 
@@ -71,9 +67,9 @@ The goal is a method that decides the fate of *every* exact start. Each question
 
 | # | Question | Answer so far |
 | --- | --- | --- |
-| [1](notes/1-are-the-answers-right.md) | Is every answer right? | For `three_body_fates`: yes, in Lean, for the formulas that it computes. The faults that the note lists are mended. For the faster program the bounds are argued by hand, and 12 of the arguments are shown in Python. |
-| [2](notes/2-every-escape-is-found.md) | Does it stop for *every* start from which a body is thrown out with speed to spare? | Yes for an ideal method, by a proof whose main steps Lean has checked. How they join is argued by hand. That the program follows the rules is an open step, and starts that need over 3000 digits are left out. |
+| [1](notes/1-are-the-answers-right.md) | Is every answer right? | Yes, for the formulas that the two programs compute, and up to facts from textbooks. The faults that the note lists are mended. |
+| [2](notes/2-every-escape-is-found.md) | Does it stop for *every* start from which a body is thrown out with speed to spare? | Yes for the first program with no limit on steps and bits, up to facts from textbooks. Starts that need over 3000 digits are left out. |
 | [3](notes/3-what-it-costs.md) | What does it cost? | A power of the number of steps. The steps can grow exponentially with the digits of the start. This is a proof by hand. |
-| [4](notes/4-can-staying-together-be-proved.md) | Can a finite proof show that three bodies stay together for ever? | Yes for some starts with a mirror. Open for ordinary ones. |
+| [4](notes/4-can-staying-together-be-proved.md) | Can a finite proof show that three bodies stay together for ever? | Yes for some starts with a mirror, and for a few without one. Open for ordinary ones. |
 | [5](notes/5-is-there-a-method-for-every-start.md) | Is there a method for every start? | Open for exact starts. Impossible if a start is known only by approximations. By hand, and not checked by an expert. |
 | [6](notes/6-how-many-starts-are-settled.md) | How many starts does it settle in practice? | Of 1,600 starts with equal masses and no spin, 44% within 2,000 steps: 34.5% fly apart by their energy alone, and 9.1% are shown to throw a body out. Measured with the program as it was before its faults were mended. |

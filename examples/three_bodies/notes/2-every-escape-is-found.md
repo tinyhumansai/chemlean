@@ -6,24 +6,23 @@ thrown out with speed to spare?
 **Short answer.**
 
 - **Yes for an ideal method** (below), which may take as many steps and digits as it needs. The proof is
-  here. Lean has checked its steps, but not yet that the program follows the rules that they start from.
-- **Yes for the code with no limit on steps and bits, with the same gap and one true exception**: its test
+  here, and [`for_ever_escapes.chem.py`](../for_ever_escapes.chem.py) shows its steps in Python.
+- **Yes for the code with no limit on steps and bits, with one true exception**: its test
   is worked out with at most 3000 digits, and there are escapes that need more.
   [Section 6](#6-the-code-as-it-is) has an example.
 
-**What Lean has checked**, in [`lean/`](../lean), used by [`proof_stopping.chem.py`](../proof_stopping.chem.py):
+**What is shown in Python**, up to facts from textbooks:
 
-| Here | In Lean |
+| Here | Where |
 | --- | --- |
-| Lemma 1 | `the_pair_ends_up_bound`, `the_test_holds_from_some_time_on`, and `the_leaver_stands_out`, from Newton's law |
-| Lemma 3 | `a_strict_test_passes_on_tight_bounds`, for any formula of sums, products, quotients, and roots |
-| Lemma 4 | `steps_have_a_least_length`, without what is rounded |
-| Lemma 5 | `the_new_error_of_a_step_vanishes`, from the rules for errors, written down by hand from the code |
-| Lemma 6 | `errors_vanish` |
-| Lemma 7 | `every_run_ends` |
-| Section 5 | `steps_have_a_greatest_length` and `enough_bits_reach_a_late_try` |
+| Lemma 1 | `the_pair_ends_up_bound`, `the_test_holds_from_some_time_on`, and `the_leaver_stands_out` in `for_ever_escapes` |
+| Lemma 3 | `the_test_passes_on_tight_bounds` there, one theorem for each operation |
+| Lemma 4 | `a_step_has_a_least_length` there |
+| Lemmas 5 and 6 | [`for_ever_rules.chem.py`](../for_ever_rules.chem.py), which also shows that the code follows the rules |
+| Lemma 7 | `every_run_of_an_escape_ends` in `for_ever_escapes` |
+| Section 5 | `a_step_has_a_greatest_length` and `more_bits_reach_any_time` there |
 
-Not checked: that the code obeys those rules, soundness, Lemma 2, and how the pieces join at the end.
+How the pieces join was checked by reading. An earlier version used Lean, and some remarks below still name it.
 
 ## 1. The statement
 

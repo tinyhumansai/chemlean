@@ -18,7 +18,7 @@ in the program. What is said to fail "today" failed then.
   code (defect 4).
 
 The paper part is a proof by hand, checked by one reader. No proof assistant was used
-for this note. Lean has since checked the claims that [the plan](../the_plan.chem.py) lists as shown.
+for this note. [`for_ever.chem.py`](../for_ever.chem.py) says what is shown since.
 
 ## Defects
 

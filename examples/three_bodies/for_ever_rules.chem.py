@@ -20,7 +20,7 @@ each n, take the largest bound over the bodies, the pairs, and the directions:
     x_(n+1) <= theta v_n / (n + 1) + kappa u
 
 with q = 4^-(n - j), W(y)_n = sum over j from 0 to n of (q + phi) y_j, and phi = 2^-26. They are
-those of `ErrorRules` in `lean/StoppingDigits.lean`, where phi can be anything up to 1/4.
+those that an earlier proof in Lean started from, where phi can be anything up to 1/4.
 
 **The constants** do not depend on the bits. Take the largest over the pairs:
 
@@ -1151,7 +1151,7 @@ def the_new_error_of_a_step_vanishes():
 
 @theorem
 def the_program_follows_the_rules():
-    """The step of that name in `proof_stopping.chem.py`, without Lean.
+    """The program follows the rules above, if distances have a floor.
 
     Given a floor and a ceiling for distances, and a ceiling for speeds. One step is open:
     `a_motion_is_a_power_series_within_reach`.

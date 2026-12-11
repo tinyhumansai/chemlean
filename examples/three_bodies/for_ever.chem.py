@@ -89,8 +89,8 @@ def a_yes_to_question_6_is_found():
 def a_yes_to_question_7_is_found():
     """There is a size that they never get past. That is shown for a few kinds of motion.
 
-    Those are in `for_ever_staying`: one lively swing with a mirror, one row that comes back, and one
-    that turns. Each took a calculation of its own. `some_livelier_motions_stay_too` would add all
+    Those are in `for_ever_staying`: one lively swing with a mirror, one row that comes back, and
+    one that turns. Each took a calculation of its own. `some_livelier_motions_stay_too` would add all
     starts near a swing.
     """
     return (
