@@ -187,6 +187,7 @@ Functions that take a substance or mixture also take a formula or drawing, as in
 | `sorry(why)` | stands in for a step of a proof that is [still missing](sorry.md) |
 | `unknown(name, unit)`, `given(x > y)`, `show(x > y)`, `change(x, rates)`, `lasts(rates, always)`, `happens(goal, rates, counts_down, by)`, `joined(theorems, rates, always, once)`, `repeats(steps, start, keeps)` | proofs [for every case](every-case.md) |
 | `kept(rates)`, `rising(rates, during)`, `reasons(rates, always, start)` | [searches](discovery.md) for what a motion never changes, and for why something lasts |
+| `reaches(rates, start, goal, within)`, `arrival(rates, start, goal, within)` | [follows](orbits.md) every motion from a box to a goal, with a bound on each error |
 | `assert x == y` | checks one line, without a name |
 | `quantity(text)` | an exact number with a unit, such as `quantity("8.314 J/mol/K")` |
 | `measured(text, source)` | a measured number, such as `measured("9.1093837139(28)e-31 kg", "CODATA 2022")` |

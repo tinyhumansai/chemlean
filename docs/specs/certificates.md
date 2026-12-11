@@ -80,8 +80,16 @@ number.
 | `happens` | that the count is not below zero, and falls at a fixed rate above zero, until the goal is met |
 | `repeats` | each claim for what the unknowns start at, and for what one step makes of them |
 | `joined` | that each theorem speaks of this motion, and that what it needs is true at that moment |
+| `reaches` | that no motion from the box can leave a tube, step by step, and that the goal is true at the end |
 
-The reason why each is enough is in [proofs for every case](every-case.md).
+The reason why each is enough is in [proofs for every case](every-case.md), and for the last in
+[following motions](orbits.md).
+
+`reaches` has tubes in place of steps. `many`, `most`, and `bits` say how many places and errors there are, which powers
+are kept, and that all numbers are whole multiples of 1 / 2^`bits`. Each of its `steps` has its `time`, a tube for each
+atom, how much each may `grow`, and how the errors are `turned` from the step before. A tube is a list of terms and a
+width. A term has a power of time, then one for each place and error. `when` is the time in the last step at which an
+equality comes true.
 
 ## Using another prover
 
