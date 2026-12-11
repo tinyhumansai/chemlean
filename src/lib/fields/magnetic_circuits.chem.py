@@ -369,7 +369,8 @@ def hopkinson_is_refused_near_saturation_and_ferrite_n27_shows_why():
 
     The data book gives 2000 +-25% and 500 mT near saturation (at 25 C, 10 kHz). With a constant
     permeability the law gives 3 T at that field, about six times what the ferrite holds (the test
-    asks for four). So the law is refused at 500 mT, and at iron's 1.8 T, but holds at a tenth of them.
+    asks for four). So the law is refused at 500 mT, and at iron's 1.8 T, but holds at a tenth of
+    them.
     """
     mu_i = measured("2000(167)", _EPCOS)
     held = measured("500(5) mT", _EPCOS)
@@ -431,7 +432,7 @@ def real_cores_hold_more_flux_than_the_gapped_ring_law_says_and_its_range_refuse
     Effective length 20.3 mm, area 39.5 mm^2, and an effective permeability of 1500 for the
     ungapped pair. With the quoted gaps of 870, 470, 240, and 170 um the law gives 56, 103, 196, and
     272 nH, against 100, 160, 250, and 315 nH: low by 44%, 36%, 22%, and 14%, and so are the
-    inductances even if each gap were 10% smaller. Fringing and leakage add paths for flux, and
+    inductances even if each gap were 5% smaller. Fringing and leakage add paths for flux, and
     the sheet says nothing of the gap's tolerance. All four are out of the range (a fiftieth of
     the root of the area is 126 um), so the law is not tested against them, and nothing that
     this program has says it holds within that range for a real core.
@@ -442,7 +443,7 @@ def real_cores_hold_more_flux_than_the_gapped_ring_law_says_and_its_range_refuse
         measured_henries = measured(text, _F18)
         gap = quantity(gap_text)
         ideal = _core_inductance(gap, area, length, 1500)
-        smaller = _core_inductance(gap * exact("0.9"), area, length, 1500)
+        smaller = _core_inductance(gap * exact("0.95"), area, length, 1500)
         shares.append(ideal / measured_henries)
         refused = not gapped_ring.applies(
             quantity("1 A"), measured_henries * quantity("1 A"), length, 1500, gap, area

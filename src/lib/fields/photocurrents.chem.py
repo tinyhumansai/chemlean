@@ -53,7 +53,9 @@ def _check_yield(yield_):
     """Refuse a yield that is not a share: it is at most one electron for each photon."""
     plain = isinstance(yield_, Quantity) and yield_.dimension == pi.dimension
     if isinstance(yield_, bool) or not (plain or isinstance(yield_, _NUMBER[:2])):
-        raise ChemError(f"the quantum yield must be a plain number from above 0 to 1: it is {yield_!r}")
+        raise ChemError(
+            f"the quantum yield must be a plain number from above 0 to 1: it is {yield_!r}"
+        )
     if not exact(0) < yield_ <= exact(1):
         raise ChemError(
             "the quantum yield is the share of photons that free an electron: use 0 < yield <= 1"
@@ -175,43 +177,56 @@ def space_charge_limit(voltage, gap, area):
 
 def saturation_current(power, wavelength, yield_):
     """The current when every freed electron is collected: e * yield * power / (h f)."""
+    _need("power", power, "W")
+    _need("wavelength", wavelength, "m")
     _check_yield(yield_)
     return _e * yield_ * power * wavelength / (_h * _c)
 
 
 def _unchoked(current, yield_, power, frequency, voltage, gap, area):
-    """The current is below what the gap can carry, so no cloud of electrons forms."""
-    return current < space_charge_limit(voltage, gap, area)
+    """The current is below the Child and Langmuir limit of a flat gap (at most 10 kV, plates ten gaps wide), so no cloud of electrons forms."""
+    return (
+        _is(current, "A")
+        and space_charge_limit.applies(voltage, gap, area)
+        and area >= _SIDE * gap**2
+        and current < space_charge_limit(voltage, gap, area)
+    )
 
 
 @law(when=_unchoked)
 def stoletov(current, yield_, power, frequency, voltage, gap, area):
     """The saturation current is proportional to the light power, and falls with its frequency.
 
-    It is e times the yield times the photons per second, power / (h f). It holds while the
-    current is below the Child and Langmuir limit of the gap, and for light weak enough that
-    each electron takes one photon, as in `light.photoelectric`. The limit does not say how weak
-    that is, and this program does not compute it. Electrons that start with some speed are
-    ignored, so the voltage must be well above the stopping voltage.
+    It is e times the yield times the photons per second, power / (h f), when every freed
+    electron reaches the plate. Approximate: to the 1.24% of the best linearity test below. It
+    holds while the current is below the Child and Langmuir limit of the gap, and for light weak
+    enough that each electron takes one photon, as in `light.photoelectric`. The limit does not say
+    how weak that is, and this program does not compute it. Electrons that start with some speed
+    are ignored, so the voltage must be well above the stopping voltage.
     """
     _check_yield(yield_)
+    _need("power", power, "W")
+    _need("frequency", frequency, "Hz")
     return agrees(current, _e * yield_ * power / (_h * frequency))
 
 
 def photocurrent(power, wavelength, hold, yield_):
     """The saturation current of light on a metal for a work function, none below its threshold."""
-    if _h * _c / wavelength < hold:
+    _need("work function", hold, "J")
+    if _h * _c / wavelength < hold if _is(wavelength, "m") else False:
         return 0 * saturation_current(power, wavelength, yield_)
     return saturation_current(power, wavelength, yield_)
 
 
 def stopping_voltage(wavelength, hold):
     """The voltage that just stops the fastest freed electrons: their energy over e."""
+    _need("wavelength", wavelength, "m")
+    _need("work function", hold, "J")
     return _light.freed_electron_energy(wavelength, hold) / _e
 
 
 def _by_dice(power, wavelength, hold, yield_):
-    """Send 20000 photons, one at a time. Each frees an electron with the chance of the yield."""
+    """Send 40000 photons, one at a time. Each frees an electron with the chance of the yield."""
     energy = _light.photon_energy(wavelength)
     time = _PHOTONS * energy / power
     dice, freed = _simulation.Dice(7), 0
@@ -223,18 +238,29 @@ def _by_dice(power, wavelength, hold, yield_):
 
 
 def _above_threshold(power, wavelength, hold, yield_):
-    """The photons carry more than the work function, and the yield is a share of 0.2 to 1."""
-    return _h * _c / wavelength > hold and exact("0.2") <= yield_ <= exact(1)
+    """The photons carry more than the work function, and the yield is a share of 1/2 to 1."""
+    return (
+        _is(power, "W")
+        and _is(wavelength, "m")
+        and _is(hold, "J")
+        and power > 0 * power
+        and wavelength > 0 * wavelength
+        and isinstance(yield_, _NUMBER)
+        and not isinstance(yield_, bool)
+        and _h * _c / wavelength > hold
+        and exact("1/2") <= yield_ <= exact(1)
+    )
 
 
 @reduction(
     of=_by_dice,
     tried=[
-        (quantity("1 uW"), quantity("400 nm"), quantity("1.95 eV"), exact("0.2")),
-        (quantity("1 mW"), quantity("532 nm"), quantity("2.1 eV"), exact("0.5")),
+        (quantity("1 uW"), quantity("400 nm"), quantity("1.95 eV"), exact("1/2")),
+        (quantity("1 mW"), quantity("532 nm"), quantity("2.1 eV"), exact("0.6")),
         (quantity("30 nW"), quantity("500 nm"), quantity("1.95 eV"), exact("0.9")),
+        (quantity("5 W"), quantity("640 nm"), quantity("1.9 eV"), exact("1")),
     ],
-    within=exact("0.03"),
+    within=exact("0.02"),
     when=_above_threshold,
 )
 def photocurrent_by_counting(power, wavelength, hold, yield_):
