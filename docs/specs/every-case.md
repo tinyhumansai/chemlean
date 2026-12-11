@@ -130,7 +130,9 @@ def it_stays_fast():
 
 @theorem
 def a_fast_one_gets_there():
-    return happens(far >= goal, motion, counts_down=goal - far, by=least, throughout=[speed >= least])
+    return happens(
+        far >= goal, motion, counts_down=goal - far, by=least, throughout=[speed >= least]
+    )
 
 
 @theorem
