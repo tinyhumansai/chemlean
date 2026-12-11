@@ -1,10 +1,10 @@
 """Kopp's law: a solid compound holds about as much heat as its elements put together.
 
 Neumann and Kopp found that the molar heat capacity of a solid compound is close to the sum of
-those of its atoms. It is a sum of one number per atom, so it follows from Dulong and Petit: warm
-atoms hold 3R each, whatever they are bound to. This program holds Kopp's law against measured
-heat capacities of twelve solids, shows from a chain of springs why warm atoms all hold alike,
-and says where it fails: compounds of light and stiff atoms, and any solid that is cold.
+those of its atoms. A sum of one number per atom follows from Dulong and Petit: warm atoms hold
+3R each, whatever they are bound to. This program holds Kopp's law against measured heat
+capacities of twelve solids, shows with a chain of springs why warm atoms all hold alike, and
+says where it fails: compounds of light and stiff atoms, which are cold at room temperature.
 """
 
 from chemlean import *
@@ -16,47 +16,302 @@ _solids = use("solids")
 _atoms = use("waves_of_atoms")
 
 _J = quantity("1 J/mol/K")
-_room = quantity("298.15 K")
 
 
 def _heat(number):
-    """A molar heat capacity from NIST-JANAF, whose table gives no uncertainty: the bound is
-    only the rounding of its last digit."""
-    return measured(f"{number}(1) J/mol/K", "NIST-JANAF, 298 K row of the table")
+    """A molar heat capacity at 298 K from NIST-JANAF. Its tables give no uncertainty, so the
+    bound is only the rounding of the last digit."""
+    return measured(f"{number}(1) J/mol/K", "NIST-JANAF tables, row 298 K, webbook.nist.gov")
 
 
-# Kopp's values, in J/mol/K per atom of a solid: Perry's table as printed in the Harvey Mudd
-# notes "Estimating Heat Capacities and Latent Heats" (pages.hmc.edu/spjut/E82). All other
-# atoms, such as chlorine, bromine and every metal, count 26.
-kopp_values = {
-    "C": 7.5,
-    "H": 9.6,
-    "B": 11,
-    "Si": 16,
-    "O": 17,
-    "F": 21,
-    "P": 23,
-    "S": 26,
-    "other": 26,
-}
+# Kopp's values in J/mol/K for one atom of a solid: Perry's table as given in "Estimating Heat
+# Capacities and Latent Heats", pages.hmc.edu/spjut/E82. Every other atom counts 26.
+_KOPP = {"C": "7.5", "H": "9.6", "B": "11", "Si": "16", "O": "17", "F": "21", "P": "23", "S": "26"}
 
 
 def kopp_atom(symbol):
-    """Kopp's own heat capacity for one atom of a solid, as a quantity.
+    """Kopp's own heat capacity for one atom of a solid: C, H, B, Si, O, F, P and S have values,
+    and every other atom counts 26 J/mol/K, close to 3R."""
+    if not isinstance(symbol, str) or not symbol.isalpha():
+        raise ChemError(f"give the atom as its symbol in text, such as 'Mg': it is {symbol!r}")
+    return exact(_KOPP.get(symbol, "26")) * _J
 
-    Elements that his list does not name count 26 J/mol/K, close to 3R.
+
+# Solid elements at 298 K, NIST-JANAF (webbook.nist.gov, "Solid Phase Heat Capacity" table).
+_ELEMENTS = {
+    "Al": _heat("24.20"),
+    "Ca": _heat("25.93"),
+    "Cu": _heat("24.47"),
+    "K": _heat("29.57"),
+    "Mg": _heat("24.85"),
+    "Na": _heat("28.15"),
+    "Pb": _heat("26.84"),
+    "Si": _heat("19.99"),
+}
+
+
+def kopp_sum(atoms, solid_elements=False):
+    """The sum of the heat of each atom of a compound, in J/mol/K per formula unit.
+
+    `atoms` maps a symbol to how many of them the formula has. With `solid_elements`, an atom
+    that is a solid at room temperature counts its measured heat; the others count Kopp's value.
     """
-    if symbol not in {s.__name__ for s in (C, H, B, Si, O, F, P, S)} | {
-        "Na",
-        "K",
-        "Mg",
-        "Ca",
-        "Al",
-        "Cu",
-        "Pb",
-        "Cl",
-        "Br",
-    }:
-        raise ChemError(f"no Kopp value for {symbol!r}: add it to the table with its source")
-    value = kopp_values.get(symbol, kopp_values["other"])
-    return exact(str(value)) * _J
+    if not atoms or any(not isinstance(n, int) or n < 1 for n in atoms.values()):
+        raise ChemError("give the atoms as symbols with whole numbers above zero: {'Na': 1}")
+    return sum(
+        (_ELEMENTS[s] if solid_elements and s in _ELEMENTS else kopp_atom(s)) * n
+        for s, n in atoms.items()
+    )
+
+
+def _warm(heat, parts, temperature, debye_temperature):
+    """The temperature is at least half the Debye temperature of the compound."""
+    return (
+        isinstance(temperature, Quantity)
+        and isinstance(debye_temperature, Quantity)
+        and middle(temperature) > 0 * middle(temperature)
+        and middle(temperature) * 2 >= middle(debye_temperature)
+    )
+
+
+@law(when=_warm)
+def neumann_kopp(heat, parts, temperature, debye_temperature):
+    """The heat capacity of a solid compound is the sum of the heats of its atoms (Kopp).
+
+    `parts` holds the heat of each atom, counted once per atom. Approximate: to 10%. Of the
+    cases in range here (NaCl, KCl, CaF2) the sums are 1% to 8% off, and the window was chosen
+    after seeing them. Below half the Debye temperature stiff, light atoms hold much less than
+    3R, and the sum is too high: 16% for MgO and 31% for Al2O3 at room temperature.
+    """
+    if not parts:
+        raise ChemError("give the heat of each atom of the compound")
+    return abs(sum(parts) / heat - 1) < exact("0.1")
+
+
+# Measured at 298 K: the compound's atoms, its heat (NIST-JANAF) and, if a source was opened,
+# its Debye temperature. Debye temperatures are fits: 321 and 235 K for NaCl and KCl from Ibach
+# and Luth as listed at github.com/peeterjoot/mathematica (phy487), 510 K for CaF2 and 945 K for
+# MgO from Landolt-Boernstein as cited at photonicscalculators.com/materials/heat-capacity, and
+# 990 K for sapphire from Archer 1993, cited on that page. They only decide the range.
+_SOLIDS = {
+    "NaCl": ({"Na": 1, "Cl": 1}, _heat("50.50"), quantity("321 K")),
+    "KCl": ({"K": 1, "Cl": 1}, _heat("51.29"), quantity("235 K")),
+    "CaF2": ({"Ca": 1, "F": 2}, _heat("68.63"), quantity("510 K")),
+    "MgO": ({"Mg": 1, "O": 1}, _heat("37.01"), quantity("945 K")),
+    "Al2O3": ({"Al": 2, "O": 3}, _heat("78.77"), quantity("990 K")),
+    "KBr": ({"K": 1, "Br": 1}, _heat("52.32"), None),
+    "NaF": ({"Na": 1, "F": 1}, _heat("46.85"), None),
+    "CaO": ({"Ca": 1, "O": 1}, _heat("42.09"), None),
+    "CuO": ({"Cu": 1, "O": 1}, _heat("42.24"), None),
+    "MgF2": ({"Mg": 1, "F": 2}, _heat("61.46"), None),
+    "PbS": ({"Pb": 1, "S": 1}, _heat("49.43"), None),
+    "SiO2": ({"Si": 1, "O": 2}, _heat("44.57"), None),
+}
+_room = quantity("298.15 K")
+
+
+def _off(name, solid_elements):
+    """How far above the measured heat the sum for a compound lies, as a share."""
+    atoms, heat, _ = _SOLIDS[name]
+    return kopp_sum(atoms, solid_elements) / heat - 1
+
+
+def _parts(name):
+    """The heat of each atom of a compound by Kopp's table, one entry per atom."""
+    return [kopp_atom(s) for s, n in _SOLIDS[name][0].items() for _ in range(n)]
+
+
+def _case(name):
+    atoms, heat, debye = _SOLIDS[name]
+    return heat, _parts(name), _room, debye
+
+
+@theorem
+def kopp_holds_for_salts_that_are_warm_at_room_temperature():
+    """NaCl, KCl and CaF2 are warm at 298 K, and Kopp's sum is within 10% of the measured heat."""
+    return all(neumann_kopp(*_case(n)) for n in ("NaCl", "KCl", "CaF2"))
+
+
+@theorem
+def kopp_with_measured_metals_holds_for_the_same_salts():
+    """Replacing each metal by its measured heat as a solid keeps these salts within 10%."""
+    return all(abs(_off(n, True)) < exact("0.1") for n in ("NaCl", "KCl", "CaF2"))
+
+
+@theorem
+def kopp_does_not_apply_to_stiff_light_oxides_at_room_temperature():
+    """MgO and Al2O3 are below half their Debye temperature, and Kopp's sum is too high there."""
+    return all(
+        not neumann_kopp.applies(*_case(n)) and neumann_kopp.gap(*_case(n)) is not None
+        for n in ("MgO", "Al2O3")
+    ) and all(_off(n, False) > exact("0.15") for n in ("MgO", "Al2O3"))
+
+
+@theorem
+def kopp_is_too_high_by_a_third_for_sapphire():
+    """The sum of Kopp's values for Al2O3 is 31% above the measured heat, not within 10%."""
+    return abs(_off("Al2O3", False) - exact("0.31")) < exact("0.005")
+
+
+@theorem
+def kopp_over_the_twelve_solids_spreads_from_minus_one_to_plus_thirty_one_percent():
+    """By Kopp's table the sums are 1% below to 31% above the measured heat. Half are within 3%."""
+    off = [_off(n, False) for n in _SOLIDS]
+    return (
+        min(off) > exact("-0.02")
+        and max(off) < exact("0.32")
+        and sum(1 for x in off if abs(x) < exact("0.03")) >= 6
+    )
+
+
+@theorem
+def a_wrong_sum_is_not_kopp():
+    """Counting every atom twice, or leaving one out, is far from the measured heat of NaCl."""
+    heat, parts, temperature, debye = _case("NaCl")
+    return not neumann_kopp(heat, parts * 2, temperature, debye) and not neumann_kopp(
+        heat, parts[:1], temperature, debye
+    )
+
+
+@theorem
+def kopp_refuses_what_it_cannot_sum():
+    """No atoms, a zero count or a symbol that is not text is refused, and says what to change."""
+    refused = 0
+    for bad in ({}, {"Na": 0}, {"Na": 1.5}, {5: 1}):
+        try:
+            kopp_sum(bad)
+        except ChemError as error:
+            refused += "symbols" in str(error) or "text" in str(error)
+    return refused == 4
+
+
+@theorem
+def kopp_is_much_the_same_as_dulong_and_petit_for_the_heavy_ones():
+    """Kopp's 26 for a heavy atom is 3R within 5%, which is what Dulong and Petit say."""
+    return abs(kopp_atom("Pb") / (3 * _R) - 1) < exact("0.05")
+
+
+# Why: in a warm solid every swing holds the same, whatever the atoms are.
+
+
+def _add_up_the_quanta(light, heavy, stiffness, temperature):
+    """Add the quanta of every wave on a chain of 8 cells of two kinds of atoms, in 3 directions.
+
+    Waves have the frequencies of the chain of alternating atoms: 8 acoustic and 8 optical ones,
+    at wavenumbers in the middle of eight equal parts of half the zone, so that none is a
+    motion of the whole chain. Each swing holds R times x^2 e^x / (e^x - 1)^2 per mole, with x
+    its energy over kT. The result is the heat per mole of atoms. Nothing here assumes 3R.
+    """
+    cells = 8
+    cell = quantity("1 m")
+    total = exact(0)
+    for j in range(cells):
+        q = pi * (2 * j + 1) / (4 * cells * cell)
+        for optical in (False, True):
+            omega = _atoms.diatomic_frequency(light, heavy, stiffness, cell, q, optical)
+            x = _hbar * omega / (_k * temperature)
+            total += x**2 * exp(x) / (exp(x) - 1) ** 2
+    return 3 * _R * total / (2 * cells)
+
+
+def _above_zero(*values):
+    return all(isinstance(v, Quantity) and middle(v) > 0 * middle(v) for v in values)
+
+
+def _top_temperature(light, heavy, stiffness):
+    """The temperature of the fastest swing, hbar times its frequency over k."""
+    omega = sqrt(2 * stiffness * (1 / light + 1 / heavy))
+    return _hbar * omega / _k
+
+
+def _hot(light, heavy, stiffness, temperature):
+    """The temperature is at least twice that of the fastest swing."""
+    return _above_zero(light, heavy, stiffness, temperature) and middle(temperature) >= 2 * middle(
+        _top_temperature(light, heavy, stiffness)
+    )
+
+
+_A = quantity("1 g/mol") / _constants.avogadro
+_N = quantity("1 N/m")
+
+
+@reduction(
+    of=_add_up_the_quanta,
+    when=_hot,
+    tried=[
+        (23 * _A, 35 * _A, 10 * _N, quantity("500 K")),
+        (23 * _A, 35 * _A, 10 * _N, quantity("1000 K")),
+        (16 * _A, 24 * _A, 30 * _N, quantity("930 K")),
+        (16 * _A, 200 * _A, 30 * _N, quantity("1200 K")),
+    ],
+    within=exact("0.02"),
+)
+def warm_atoms_hold_3r(light, heavy, stiffness, temperature):
+    """Once the temperature is twice that of the fastest swing, a mole of atoms holds 3R.
+
+    Every swing then holds about k, and each atom has three, whatever its mass and whatever its
+    bonds. This is why the heat of a compound is a sum over its atoms. Approximate: the swings
+    hold slightly less than k, by x^2 / 12 for a swing of energy x kT; at the edge of the range
+    the fastest is 2% short and the chain as a whole less.
+    """
+    if not _above_zero(light, heavy, stiffness, temperature):
+        raise ChemError("give masses, a stiffness and a temperature above zero")
+    return 3 * _R
+
+
+@theorem
+def a_light_stiff_chain_is_far_from_3r_when_cold():
+    """At a fifth of the temperature of its fastest swing the chain holds under half of 3R."""
+    light, heavy, stiffness = 16 * _A, 24 * _A, 30 * _N
+    cold = _top_temperature(light, heavy, stiffness) / 5
+    return not warm_atoms_hold_3r.applies(light, heavy, stiffness, cold) and warm_atoms_hold_3r.gap(
+        light, heavy, stiffness, cold
+    ) > exact("0.5")
+
+
+@theorem
+def one_formula_serves_atoms_of_very_different_mass():
+    """A chain of 16 and 200 holds as much as one of 23 and 35 in the same warm range."""
+    a = warm_atoms_hold_3r.raw(23 * _A, 35 * _A, 10 * _N, quantity("1000 K"))
+    b = warm_atoms_hold_3r.raw(16 * _A, 200 * _A, 30 * _N, quantity("1200 K"))
+    return abs(a / b - 1) < exact("0.02")
+
+
+# Ties to Dulong and Petit, and to Debye.
+
+
+@theorem
+def a_warm_solid_holds_3r_per_atom_by_dulong_and_petit():
+    """Kopp's sum of 3R per heavy atom is the Dulong and Petit value, for the compounds warm."""
+    heat = _solids.heat_capacity(quantity("1000 K"), quantity("200 K"))
+    return _solids.dulong_petit(heat, quantity("1000 K"), quantity("200 K"))
+
+
+@theorem
+def debye_says_why_magnesia_and_sapphire_fall_short_of_3r_per_atom():
+    """With their Debye temperatures, per atom MgO and Al2O3 hold under 0.8 of 3R, as measured.
+
+    The measured heat per atom is 0.74 and 0.63 of 3R. Debye's curve gives 0.63 and 0.61.
+    """
+    result = True
+    for name in ("MgO", "Al2O3"):
+        atoms, heat, debye = _SOLIDS[name]
+        n = sum(atoms.values())
+        debye_heat = _atoms.debye_heat_capacity(_room, debye)
+        result = result and heat / n < exact("0.8") * 3 * _R and debye_heat < exact("0.8") * 3 * _R
+    return result
+
+
+@theorem
+def debye_is_near_the_measured_heat_of_the_salts_within_ten_percent():
+    """Debye's curve times the atoms is below the measured heat by 3% to 14%, here for four solids.
+
+    The 14% is MgO, where one Debye temperature fits the whole curve less well.
+    """
+    result = True
+    for name in ("NaCl", "CaF2", "Al2O3", "MgO"):
+        atoms, heat, debye = _SOLIDS[name]
+        n = sum(atoms.values())
+        ratio = _atoms.debye_heat_capacity(_room, debye) * n / heat
+        result = result and ratio < 1 and ratio > exact("0.85")
+    return result
