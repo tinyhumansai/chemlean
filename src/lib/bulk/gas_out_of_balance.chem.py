@@ -487,24 +487,36 @@ class Fluid:
         return self.heat_capacity * self.viscosity / self.conductivity
 
 
+def _fluid(fluid):
+    if not isinstance(fluid, Fluid):
+        raise ChemError("give a `Fluid`, such as `room_argon`")
+
+
 def hard_sphere_viscosity(mass_, temperature, diameter):
     """The viscosity of a thin gas of hard balls (Chapman and Enskog, first step)."""
+    _says(mass_, "kg", "the mass of a molecule", above_zero=True)
+    _says(temperature, "K", "the temperature", above_zero=True)
+    _says(diameter, "m", "the diameter", above_zero=True)
     return 5 * sqrt(pi * mass_ * _constants.boltzmann * temperature) / (16 * pi * diameter**2)
 
 
 def effective_diameter(fluid):
     """The width of hard balls that gives this gas its viscosity, by `hard_sphere_viscosity`."""
+    _fluid(fluid)
     root = sqrt(pi * fluid.molecule_mass * _constants.boltzmann * fluid.temperature)
     return sqrt(5 * root / (16 * pi * fluid.viscosity))
 
 
 def thin(fluid):
     """The molecules are far apart: n d^3 is under 1/100, with d from viscosity."""
+    _fluid(fluid)
     return fluid.density / fluid.molecule_mass * effective_diameter(fluid) ** 3 < exact("1/100")
 
 
 def one_atom_and_thin(fluid):
     """The gas is thin, and its heat capacity per molecule is 5/2 k, to within 1/50."""
+    if not isinstance(fluid, Fluid):
+        return False
     heat = fluid.heat_capacity * fluid.molecule_mass / _constants.boltzmann
     return thin(fluid) and abs(heat - exact("5/2")) < exact("1/50")
 
