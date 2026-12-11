@@ -121,7 +121,7 @@ def _steps_win(rungs):
     """Every step down is quick: at least half of the molecules reach the lowest state, and what
     the upper states can glow is at most 1/200 of what the lowest one does.
 
-    This is enough for the rule, and not necessary: it is what the proof below uses.
+    This is enough for the rule, and not necessary: it is what makes 99% provable.
     """
     return _steps_lost(rungs) <= _one / 2 and _glow_at_steps(rungs) * 200 <= lowest_yield(rungs)
 
@@ -324,7 +324,7 @@ def a_ladder_with_quick_steps_glows_from_its_lowest_state():
 
 @theorem
 def the_range_of_kasha_is_true_at_its_edge_and_just_inside_it():
-    """At the edge of the range 99.5% glows from the lowest state; six near it hold; one past it fails."""
+    """At the edge, 99.5% glows from the lowest state; six near it hold; one past it fails."""
     edge = ladder(
         state(200 * _per_s, 1 * _per_s, 99 * _per_s), state(0 * _per_s, 1 * _per_s, 0 * _per_s)
     )
