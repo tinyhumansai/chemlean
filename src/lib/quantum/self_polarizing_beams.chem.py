@@ -177,7 +177,7 @@ def polarization_by_formula(energy, radius, time):
 
 
 def _toss_electrons(energy, radius, time):
-    """Give 2000 electrons a die each, and flip each with the chance of its rate in a step.
+    """Give 4000 electrons a die each, and flip each with the chance of its rate in a step.
 
     Half start in each state. In each of 50 steps an electron flips with the chance rate times
     step, from its own state. The polarization is how many more are settled than not. Chance
@@ -187,7 +187,7 @@ def _toss_electrons(energy, radius, time):
     toward, away = flip_rates(energy, radius)
     step = time / 50
     chance_in, chance_out = middle(toward * step).value, middle(away * step).value
-    dice, count = _simulation.Dice(7), 2000
+    dice, count = _simulation.Dice(7), 4000
     settled, others = count // 2, count - count // 2
     for _ in range(50):
         gone_in = sum(dice.happens(chance_in) for _ in range(others))
@@ -213,7 +213,7 @@ def _worth_throwing(energy, radius, time):
         (*_flat, 7 * _HOUR),
         (100 * _GEV, 3 * _KM, quantity("5 min")),
     ],
-    within=exact("0.05"),
+    within=exact("0.04"),
 )
 def polarization_of_a_bunch(energy, radius, time):
     """The polarization of a bunch of electrons that flip by chance is the same exponential."""
