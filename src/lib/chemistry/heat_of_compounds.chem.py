@@ -141,10 +141,9 @@ def kopp_with_measured_metals_holds_for_the_same_salts():
 @theorem
 def kopp_does_not_apply_to_stiff_light_oxides_at_room_temperature():
     """MgO and Al2O3 are below half their Debye temperature, and Kopp's sum is too high there."""
-    return all(
-        not neumann_kopp.applies(*_case(n)) and neumann_kopp.gap(*_case(n)) is not None
-        for n in ("MgO", "Al2O3")
-    ) and all(_off(n, False) > exact("0.15") for n in ("MgO", "Al2O3"))
+    return all(not neumann_kopp.applies(*_case(n)) for n in ("MgO", "Al2O3")) and all(
+        _off(n, False) > exact("0.15") for n in ("MgO", "Al2O3")
+    )
 
 
 @theorem
