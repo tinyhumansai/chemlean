@@ -163,14 +163,14 @@ def the_program_keeps_every_step_in_check():
     3. Nothing ends a run that has too few bits and makes ever shorter steps.
 
     A copy with all three passed the 25 theorems of that program. With 160 bits or more it took the
-    same steps on 3 starts, of up to 200 steps. With 64 bits one run got 6 steps further.
+    same steps on 3 starts, of up to 200 steps. With 64 bits two runs got 5 and 6 steps further.
     """
     return sorry(
         "changes in three_body_ellipsoid: `step` makes 40 + self.bits // 16 tries, and raises "
-        "`_Lost` if self.steps >= self.guard << 16. `_one` works out `pulls`, the first argument of "
-        "`_tune`, right after `_bound_pulls`. If self.orders is None and pulls > self.guard // 2, "
-        "it sets self.later to at least 7 * bits // 24 and raises `_Long`. After `_solve` it raises "
-        "`_Long` unless linear_place + linear_pace < 1"
+        "`_Lost` if self.steps >= self.guard << 16. `_one` works out `pulls`, the first argument "
+        "of `_tune`, right after `_bound_pulls`. If self.orders is None and pulls > self.guard // "
+        "2, it sets self.later to at least 7 * bits // 24 and raises `_Long`. After `_solve` it "
+        "raises `_Long` unless linear_place + linear_pace < 1"
     )
 
 
@@ -632,8 +632,9 @@ def no_step_is_shorter_than_a_floor():
 
     1. The first try was taken, and was safe. The next one starts higher.
     2. A safe try was taken after one that was refused. That one was too long and not safe, or it
-       was safe and had too few orders. This happens once in a step, by `a_safe_step_is_never_too_long`.
-       So `taken` is at least log - 160, or safe - 320. The next tries start 168 above it.
+       was safe and had too few orders. This happens once in a step, by
+       `a_safe_step_is_never_too_long`. So `taken` is at least log - 160, or safe - 320. The next
+       tries start 168 above it.
     3. The one that was taken was not safe. `_rate` may cut it by half.
 
     As `floor` depends on d, V, M, and the start alone, so does the least length of a step. Nothing

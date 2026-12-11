@@ -17,6 +17,8 @@ gravity, for as long as it lasts. Only "for ever" and "only a collision can end 
 - *Moments.* Facts under `throughout` are shown for every state in which no two bodies meet. So they
   hold at each moment up to a collision, and they need nothing else.
 - *Directions.* Places have three parts here. A line or a plane is the case in which some are 0.
+  "Stays together" needs no more, as `out`, `turn`, and the axis span three. The solvers take starts
+  in four directions or more too. For "thrown out" and "flies apart" those are **not covered**.
 """
 
 from chemlean import *
@@ -575,7 +577,7 @@ def _pair_odds(rate, gap, pace, pull):
 
 @theorem
 def two_pulls_differ_by_at_most_this():
-    """For one pair: L (k |g|^2 + |g'|^2 / k) + 2 g'.(pull of p - pull of q) >= 0, with g = p - q."""
+    """L (k |g|^2 + |g'|^2 / k) + 2 g'.(pull of p - pull of q) >= 0 for one pair, with g = p - q."""
     one, other, pace = _arrow("p", "m"), _arrow("q", "m"), _arrow("g'", "m/s")
     with given(_size(one) > 0, _size(other) > 0):
         gap, pull = _less(one, other), _less(_toward(one), _toward(other))
@@ -803,7 +805,7 @@ def _not_turning():
 
 def _floor(strength, mass_, spin_squared):
     """G^2 m^5 / (4 c^2), as in `longest_reach`. The energy of the turning two is above minus it."""
-    return strength**2 * mass_**5 / (4 * spin_squared)
+    return strength**2 * mass_**5 / 4 / spin_squared
 
 
 @theorem
@@ -815,7 +817,7 @@ def the_same_distance_to_both():
 @theorem
 def the_energy_is_above_the_floor_and_the_pull_of_the_third():
     """E + G^2 m^5 / (4 c^2) + 2 G m m3 / d >= 0, for any places and speeds with the mirror."""
-    with given(_wide > 0, _side > 0, _area != 0):
+    with given(_wide > 0, _side > 0, _area != 0, _spin != 0):
         # The root of c^2 / (m r^2) less the root of the floor, squared. Both are over root m.
         turning = _spin / _wide - _strength * _m**3 / (2 * _spin)
         return _adds_up(
@@ -868,9 +870,9 @@ def the_two_never_meet():
     0. And d is at least r / 2, so the third meets neither of them.
     """
     most, least = unknown("E or 0", "kg m^2 s^-2"), unknown("f", "m", above=0)
-    with given(most >= 0, most * least**2 + _tug * least < _twist):
-        with given(most + _tug / _apart_now - _twist / _apart_now**2 >= 0):
-            return show(_apart_now > least)
+    small = most * least**2 + _tug * least < _twist
+    with given(most >= 0, small, most + _tug / _apart_now - _twist / _apart_now**2 >= 0):
+        return show(_apart_now > least)
 
 
 @theorem
@@ -962,9 +964,9 @@ def a_motion_goes_on_from_each_state():
     return sorry(
         "for G, the masses, and any f > 0 and V there is one h > 0 such that each state with all "
         "distances at least f and all differences of velocities at most V has a motion that obeys "
-        "the gravity of the library for a time h (Picard and Lindelof; Teschl, Ordinary Differential "
-        "Equations and Dynamical Systems, 2012, theorem 2.2); the prover has no words for 'there is"
-        " a motion'"
+        "the gravity of the library for a time h (Picard and Lindelof; Teschl, Ordinary "
+        "Differential Equations and Dynamical Systems, 2012, theorem 2.2); the prover has no "
+        "words for 'there is a motion'"
     )
 
 
