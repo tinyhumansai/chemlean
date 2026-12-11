@@ -165,12 +165,15 @@ def _follow_the_rates(energy, radius, time):
     return p
 
 
+def _in_taus(energy, radius, time):
+    """The time over the build-up time, as a plain number: a range only decides, bounds or not."""
+    return middle(time / build_up_time(energy, radius)).value
+
+
 def _within_five_times(energy, radius, time):
     """The beam is in range, and the time is from 0 to 5 times the build-up time."""
     return (
-        _in_range(energy, radius)
-        and _like(time, "s")
-        and 0 * time <= time <= 5 * build_up_time(energy, radius)
+        _in_range(energy, radius) and _like(time, "s") and 0 <= _in_taus(energy, radius, time) <= 5
     )
 
 
@@ -219,9 +222,7 @@ def _toss_electrons(energy, radius, time):
 def _worth_throwing(energy, radius, time):
     """The beam is in range, and the time is from 1 to 2 times the build-up time."""
     return (
-        _in_range(energy, radius)
-        and _like(time, "s")
-        and build_up_time(energy, radius) <= time <= 2 * build_up_time(energy, radius)
+        _in_range(energy, radius) and _like(time, "s") and 1 <= _in_taus(energy, radius, time) <= 2
     )
 
 
