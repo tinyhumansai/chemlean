@@ -7,8 +7,8 @@ added up panel by panel, and whirls are followed in time. Nature does feel drag,
 the friction that these laws leave out.
 
 All of it is approximate in the same way: the fluid cannot be squeezed, it has no friction, and its
-flow has no whirl except the ones that are put in. Sums over panels leave an error that shrinks as
-the square of the panel size.
+flow has no whirl except the ones that are put in. A body is smooth, so a sum over its panels
+shrinks faster than any power of the panel size, until it is as exact as the numbers.
 """
 
 from chemlean import *
@@ -59,6 +59,12 @@ def panel_force(shape, density, speed, circulation, incidence, panels):
     velocity potential, then Bernoulli gives the pressure on each of `panels` panels, and the force
     is the sum of pressure times panel. A pressure that is the same everywhere adds up to nothing
     on a closed body, so it is left out: the pressures are those above the far-away one.
+
+    Each panel is a step of 2 pi / `panels` in the angle round the circle, and it is given the
+    length and direction that the surface has at its middle, where the pressure is taken. Then the
+    sum is a midpoint rule for a smooth curve that closes, and it converges faster than any power
+    of the panel size. The straight chord between two corners would not: its length differs from
+    that at the middle by a term of the second order, and the drag would only shrink as the square.
     """
     if not (speed > 0 * speed and density > 0 * density):
         raise ChemError("the flow needs a speed and a density above zero")
@@ -68,17 +74,13 @@ def panel_force(shape, density, speed, circulation, incidence, panels):
     middle_ = amplitude(shape.centre[0] / a, shape.centre[1] / a)
     flow_in, flow_out = phase(incidence), phase(-incidence)
     swirl = amplitude(0, circulation / (speed * a) / (2 * pi))
-    edges = []
-    for k in range(panels + 1):
-        z = middle_ + phase(2 * pi * k / panels)
-        edges.append(z + c * c / z)
     along = across = exact(0)
     for k in range(panels):
         turn = phase(2 * pi * (2 * k + 1) / (2 * panels))
         z = middle_ + turn
         velocity = flow_out - flow_in / (turn * turn) + swirl / turn
         v = _length(velocity) / _length(1 - c * c / (z * z))
-        side = edges[k + 1] - edges[k]
+        side = amplitude(0, 1) * turn * (1 - c * c / (z * z)) * (2 * pi / panels)
         along -= (1 - v * v) * side.im
         across += (1 - v * v) * side.re
     scale = density * speed**2 * a / 2
