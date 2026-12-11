@@ -120,25 +120,30 @@ _edge = unknown("a", "m", above=0)
 
 
 @theorem
-def an_equilateral_triangle_is_pulled_straight_at_its_centre():
-    """Corners (a, 0, 0), (0, a, 0), (0, 0, a): each is pulled to the centre of mass by G M / D^3.
+def a_scaled_triangle_is_pulled_straight_at_its_centre_by_kappa_over_lambda_squared():
+    """Corners c + L ((a, 0, 0) - c), and the same for (0, a, 0) and (0, 0, a); c is the centre of mass.
 
-    D = sqrt(2 a^2) is the side, and M is the whole mass. So a(i) = -(G M / D^3) (x(i) - c) for
-    every i, whatever the three masses. This triangle is a rotated copy of any equilateral one.
+    Each is pulled to c: a(i) = -(G M / (L D)^3) (x(i) - c), where D = sqrt(2 a^2) is the side
+    for L = 1 and M is the whole mass. As x(i) - c = L (x(i)(0) - c), the pull is
+    -(G M / (D^3 L^2)) (x(i)(0) - c). So each corner stays on its line through c, and the scale L
+    obeys L'' = -kappa / L^2 with kappa = G M / D^3. This is by hand: that x(i) = c + L (x(i)(0) - c)
+    then follows Newton's law whenever L does.
     """
     zero = 0 * _edge
-    places = [[_edge, zero, zero], [zero, _edge, zero], [zero, zero, _edge]]
+    start = [[_edge, zero, zero], [zero, _edge, zero], [zero, zero, _edge]]
     masses = [_a, _b, _c]
+    whole = _a + _b + _c
+    centre = [sum(m * p[k] for m, p in zip(masses, start, strict=True)) / whole for k in range(3)]
+    scale = unknown("L", above=0)
+    places = [[centre[k] + scale * (p[k] - centre[k]) for k in range(3)] for p in start]
     still = [quantity("0 m/s")] * 3
     bodies = [_raw.body(m, p, still) for m, p in zip(masses, places, strict=True)]
-    whole = _a + _b + _c
     pull = _raw.gravity(_g)
     side = sqrt(2 * _edge**2)
-    centre = [sum(m * p[k] for m, p in zip(masses, places, strict=True)) / whole for k in range(3)]
     claims = []
-    for one, place in zip(bodies, places, strict=True):
+    for one, p0 in zip(bodies, start, strict=True):
         others = [x for x in bodies if x is not one]
         force = [sum(pull(one, o)[k] for o in others) / one.mass for k in range(3)]
-        want = [-_g * whole / side**3 * (place[k] - centre[k]) for k in range(3)]
+        want = [-_g * whole / (side**3 * scale**2) * (p0[k] - centre[k]) for k in range(3)]
         claims += [show(f == w) for f, w in zip(force, want, strict=True)]
     return all(claims)
