@@ -23,8 +23,8 @@ _calculus = use("calculus")
 
 # ----- Lambert: light out of a hole in a box -----
 
-_HOLE = _F(5, 2)  # how wide the hole is, in units of the gaps between photons
-_REACH = 300  # photons that can arrive within this many gaps of travel are counted
+_HOLE = _F(203, 4)  # how wide the hole is, in units of the gaps between photons
+_REACH = 1000  # photons that can arrive within this many gaps of travel are counted
 _STAGGER = _F(233, 377)  # shifts each row of photons by a golden share, so no row lines up
 
 
@@ -81,8 +81,8 @@ def share_sent_along(slope):
     The slant is given by its slope, the sideways run over the downward run, so its angle is
     the arctangent of it.
 
-    Approximate: the count of photons is whole, so it is off by up to 0.4% of the answer in the
-    cases tried and at the edge of the range.
+    Approximate: the count of photons is whole, so it is off by up to 0.35% of the answer, over
+    slopes from -6 to 6 in steps of a tenth.
     """
     return cos(_calculus.arctangent(slope))
 
@@ -97,7 +97,7 @@ def lambert_cosine(share, angle):
     """The light that a matte patch sends along a slant is the cosine of its angle from the normal (Lambert).
 
     Approximate: it holds to 1% of the cosine. That is the size of the steps of the count of
-    photons that tests it, which has 300 rows of them. It is exact for the opening of a box of
+    photons that tests it, which has 1000 rows of them. It is exact for the opening of a box of
     light, and it only holds roughly for a real matte wall.
     """
     return abs(share - cos(angle)) <= cos(angle) / 100
