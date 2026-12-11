@@ -226,7 +226,7 @@ def that_bound_goes_below_zero():
 
 @theorem
 def on_a_line_with_energy_below_zero_they_collide():
-    """Question 3, yes. If nothing ever collided, D would stay above 0 and bend in by at least a fixed k.
+    """Question 3, yes. If nothing ever collided, D would stay above 0 and bend in by at least some k.
 
     k = G m2 q^2 / 2, from the first three theorems. The other two say that D then goes below 0. So
     two of the three meet after a finite time, whatever else they do. Places and speeds that all
