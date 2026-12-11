@@ -523,8 +523,8 @@ def a_rate_of_size_at_most_M_moves_a_path_at_most_M_h():
     """If y starts at 0 and |y'| <= M for a time h, then |y| <= M h at each time of it.
 
     Along each arrow e of size 1, y.e <= M t, by the two theorems before. At a time t, take the e
-    of y itself. It is `|integral of f| <= h max |f|`, for a path of three parts, which is all that the four
-    lines of `each` use. M is at least 0 there.
+    of y itself. It is `|integral of f| <= h max |f|`, for a path of three parts, which is all
+    that the four lines of `each` use. M is at least 0 there.
     """
     return (
         a_rate_along_an_arrow_is_at_most_the_size_of_the_rate()
