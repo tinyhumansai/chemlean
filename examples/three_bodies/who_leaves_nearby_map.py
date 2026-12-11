@@ -27,6 +27,9 @@ It works in two parts, and only the second proves anything.
    neighbour does not stay with no hit. Rows go to `data/who_leaves_nearby.csv`, and the exact
    numbers of each neighbour that was proved to `data/who_leaves_nearby/witnesses.csv`.
 
+With `--itself` the second part asks about the starts that a float run guessed to end themselves,
+and not about their neighbours. Give it a `--table` of its own.
+
 Run it from the root of the repository:
 
     nice -n 10 uv run python examples/three_bodies/who_leaves_nearby_map.py --guess --processes 30
@@ -211,6 +214,16 @@ def _proved(args):
     return [*row, round(time.time() - began)]
 
 
+def themselves(guesses=GUESSES):
+    """The starts that a float run guessed to end themselves, as `soonest` gives neighbours."""
+    with guesses.open(newline="") as file:
+        return {
+            (int(row["number"]), "1"): [(float(row["time"]), 0, row["guess"])]
+            for row in csv.DictReader(file)
+            if row["guess"] in ("leaves", "hit") and row["k"] == "0"
+        }
+
+
 def soonest(each, guesses=GUESSES):
     """For each start and delta, the `each` neighbours that a float run guessed to end soonest."""
     found = {}
@@ -248,6 +261,7 @@ def main():
     parser.add_argument("--each", type=int, default=1, help="how many to prove for each delta")
     parser.add_argument("--seconds", type=int, default=1800, help="longest time for one proof")
     parser.add_argument("--starts", type=int, nargs="+", help="only these starts")
+    parser.add_argument("--itself", action="store_true", help="prove the starts, not neighbours")
     parser.add_argument("--processes", type=int, default=8)
     parser.add_argument("--guesses", type=Path, default=GUESSES, help="the table of guesses")
     parser.add_argument("--table", type=Path, default=TABLE, help="where the proofs go")
@@ -274,9 +288,10 @@ def main():
         print(f"{len(rows)} float runs to {given.until} s")
     if given.prove:
         any_start_map.load()
+        asked = themselves(given.guesses) if given.itself else soonest(given.each, given.guesses)
         jobs = [
             (number, Fraction(delta), k, kind, given.seconds)
-            for (number, delta), some in soonest(given.each, given.guesses).items()
+            for (number, delta), some in asked.items()
             if number in numbers
             for _, k, kind in some
         ]
