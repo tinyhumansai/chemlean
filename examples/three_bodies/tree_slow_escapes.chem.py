@@ -135,10 +135,26 @@ _gap, _gap_rate = unknown("e", "m"), unknown("e'", "m/s")
 _room, _room0 = unknown("R - A", "m"), unknown("R0 - A", "m", above=0)
 
 
+_pair_case = [
+    _reach == quantity("2 m"),
+    _inner == quantity("20 kg m^3 s^-2"),
+    _outer == quantity("1 kg m^3 s^-2"),
+    _total == quantity("-15 kg m^2 s^-2"),
+    _room == quantity("18 m"),
+    _room0 == quantity("18 m"),
+    _speed == quantity("1 m/s"),
+    _gain == quantity("0 m/s^2"),
+    _within == quantity("1 m"),
+    _within_rate == quantity("0 m/s"),
+    _gap == quantity("19 m"),
+    _gap_rate == quantity("0 m/s"),
+]
+
+
 @theorem
 def below_the_band_the_pair_stays_within_reach():
     bound = -_total - _outer / _room0
-    with given(_room > 0, _gap > 0, _within > 0, bound > _inner / _reach):
+    with given(_room > 0, _gap > 0, _within > 0, bound > _inner / _reach, example=_pair_case):
         return lasts(
             [(_room, _speed), (_speed, _gain), (_within, _within_rate), (_gap, _gap_rate)],
             always=[_within < _reach],
@@ -150,6 +166,7 @@ def below_the_band_the_pair_stays_within_reach():
                 _inner / _within + _outer / _gap + _total >= 0,
             ],
             using=[_gap >= _room, _outer / _room0 >= _outer / _gap, _inner / _within > _inner / _reach],
+            example=_pair_case,
         )
 _tick("T6")
 

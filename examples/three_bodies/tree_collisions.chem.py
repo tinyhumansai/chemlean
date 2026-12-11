@@ -154,3 +154,44 @@ def a_scale_below_one_is_pulled_in_at_least_as_hard_as_at_one():
     scale, kappa = unknown("L", above=0), unknown("kappa", above=0)
     with given(scale <= 1):
         return show(-kappa / scale**2 <= -kappa, using=[scale**2 <= 1])
+
+
+# --- Sundman: with spin, the three never meet at one point. ---
+
+
+def _arrow(name):
+    return [unknown(name + way) for way in "xyz"]
+
+
+def _dot(one, other):
+    return sum(a * b for a, b in zip(one, other, strict=True))
+
+
+def _cross(one, other):
+    (a, b, c), (x, y, z) = one, other
+    return [b * z - c * y, c * x - a * z, a * y - b * x]
+
+
+@theorem
+def a_body_has_a_dot_and_a_cross_that_make_its_size():
+    """(x.v)^2 + |x x v|^2 = |x|^2 |v|^2, so p = (x.v, x x v), four numbers, has |p| = |x| |v|."""
+    place, speed = _arrow("x"), _arrow("v")
+    cross = _cross(place, speed)
+    return show(_dot(place, speed) ** 2 + _dot(cross, cross) == _dot(place, place) * _dot(speed, speed))
+
+
+@theorem
+def four_numbers_obey_cauchy_and_schwarz():
+    """p.q <= |p| |q| for p and q of four numbers each."""
+    p = [unknown(f"p{i}") for i in range(4)]
+    q = [unknown(f"q{i}") for i in range(4)]
+    size_p, size_q = sqrt(_dot(p, p)), sqrt(_dot(q, q))
+    turns = [p[i] * q[j] - p[j] * q[i] for i in range(4) for j in range(i + 1, 4)]
+    return show(
+        _dot(p, q) <= size_p * size_q,
+        using=[
+            _dot(p, p) * _dot(q, q) - _dot(p, q) ** 2 == sum(t**2 for t in turns),
+            _dot(p, q) ** 2 <= _dot(p, p) * _dot(q, q),
+            size_p * size_q >= 0,
+        ],
+    )
