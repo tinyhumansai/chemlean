@@ -22,6 +22,7 @@ _time = use("for_ever_time")
 _after = use("for_ever_after")
 _cases = use("for_ever_cases")
 _escapes = use("for_ever_escapes")
+_staying = use("for_ever_staying")
 
 
 @theorem
@@ -86,9 +87,18 @@ def a_yes_to_question_6_is_found():
 
 @theorem
 def a_yes_to_question_7_is_found():
-    """There is a size that they never get past. That is shown for a few kinds of motion."""
-    return sorry(
-        "open: whenever three bodies stay together for ever, a finite calculation shows it"
+    """There is a size that they never get past. That is shown for a few kinds of motion.
+
+    Those are in `for_ever_staying`: one lively swing with a mirror, one row that comes back, and one
+    that turns. Each took a calculation of its own. `some_livelier_motions_stay_too` would add all
+    starts near a swing.
+    """
+    return (
+        _staying.one_lively_swing_stays()
+        and _staying.some_motions_without_a_mirror_stay()
+        and _staying.one_start_in_fractions_stays()
+        and _staying.some_livelier_motions_stay_too()
+        and sorry("open: whenever three stay together for ever, a finite calculation shows it")
     )
 
 
