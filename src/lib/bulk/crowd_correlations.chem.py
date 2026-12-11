@@ -405,7 +405,7 @@ def mean_field_closure(ensemble, q, who, force, mass_, alike):
     )
 
 
-_KEEP = 50
+_KEEP = 25
 
 
 def _crowd_problem_of_steps(first, others, particles, stiffness, mass_, step):
@@ -480,9 +480,9 @@ def _state(place, speed):
 _FIRST = (_state(0, 1), _state(2, -1))
 _OTHERS = (_state(1, 0), _state(3, 2))
 _TRIED = [
-    (_FIRST, _OTHERS, 2, quantity("1 N/m^3"), quantity("1 kg"), quantity("10 ms")),
-    (_FIRST, _OTHERS, 3, quantity("1 N/m^3"), quantity("1 kg"), quantity("10 ms")),
-    (_FIRST, _OTHERS, 4, quantity("1 N/m^3"), quantity("2 kg"), quantity("20 ms")),
+    (_FIRST, _OTHERS, 2, quantity("1 N/m^3"), quantity("1 kg"), quantity("2 ms")),
+    (_FIRST, _OTHERS, 3, quantity("1 N/m^3"), quantity("1 kg"), quantity("2 ms")),
+    (_FIRST, _OTHERS, 4, quantity("1 N/m^3"), quantity("2 kg"), quantity("4 ms")),
 ]
 
 
