@@ -118,12 +118,7 @@ _push_up = [
 ]
 
 
-_is_nearest = [
-    2 * (rho - 2 * r) >= rho,
-    2 * (r - _q) * (rho - 2 * r) >= (r - _q) * rho,
-    (r - _q) * rho <= 0 * rho**2,
-    r <= _q,
-]
+_is_nearest = [2 * (rho - 2 * r) >= rho, r <= _q]
 
 
 @theorem
@@ -141,8 +136,15 @@ def a_near_pair_pushes_P_up():
 def a_near_pair_is_the_nearest():
     """While r <= delta rho: r = q. So r'^2 r <= C, by
     `the_nearest_pair_moves_no_faster_than_its_pull`."""
-    with given(r <= _delta * rho, *_kept, *_picked, example=_example):
-        return show(r <= _q, using=_is_nearest)
+    with given(r <= _delta * rho, rho > 0, 4 * _delta <= 1, *_kept[-2:], example=_example):
+        return show(
+            r <= _q,
+            using=[
+                rho - 2 * r >= rho / 2,
+                (r - _q) * (rho - 2 * r) >= (r - _q) * rho / 2,
+                (r - _q) * rho <= 0 * rho**2,
+            ],
+        )
 
 
 _paid = [
