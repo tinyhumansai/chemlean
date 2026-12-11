@@ -95,7 +95,8 @@ not in a helper or a generator. What a number is `above` is part of what the num
 - **We tried to fool it.** Of random claims with random things given, it showed 409. None failed on the cases
   tried. Of random motions, `lasts` showed 239, and none failed in 5,917 runs that followed them in small steps.
   Versions that we broke on purpose were caught in both ways. This finds mistakes, and cannot show that there
-  are none: a review of the first version found three ways to a false theorem, which are now refused.
+  are none. Two reviews found five ways to a false theorem, which are now refused. One of them hung on what
+  had been written before: after `abs(sqrt(x))`, the root of `x` was taken to exist for every `x`.
 - **What can never be true is refused.** From `x > 1` and `x < 0` anything follows. So one case has to meet all
   that is given. If none is found, name one: `given(..., example=[x == 2, y == 1])`.
 
@@ -105,6 +106,7 @@ not in a helper or a generator. What a number is `above` is part of what the num
   logarithms of an unknown, no sums of unknown length, and no limits.
 - `lasts` takes for granted that the motion goes on, and that what moves does so without a jump. It says nothing
   after a collision.
+- A motion needs something to show: `lasts(..., always=[])` is refused.
 - Numbers have to be exact, so `pi` and measured numbers are refused.
 - Many facts at once are slow. A claim about 14 unknowns took 45 seconds with every step named. `using` helps.
 - It shows what follows from a law, and not that nature obeys it.
