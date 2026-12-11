@@ -435,12 +435,17 @@ def the_walk_ends_where_settled_by_does():
     `settled_by.chem.py` answers A (a hit), B (one leaves), or C (together at T). Here
     `what_happens_to` is asked with `first` and the same time. It has to say a hit with the same
     pair and time, who leaves with the same leaver and time, and together with the same steps and
-    distances. This is a check on three starts, and not a proof that the two loops are alike:
+    distances. This is a check on four starts, and not a proof that the two loops are alike:
     `_walk` is the loop of `settled_by._settle`, with what else it asks in `ask`, as its docstring
     says, and that is read.
     """
-    seen = []
-    for rows, size, span in ((_late, "3/10", 30), (_visitor, "1/100", 30), (_uneven, "1/100", 10)):
+    seen, fall = [], ((1, (0,), (0,)), (1, (1,), (0,)), (1, (50,), (0,)))
+    for rows, size, span in (
+        (fall, "1/10", 1),
+        (_late, "3/10", 30),
+        (_visitor, "1/100", 30),
+        (_uneven, "1/100", 10),
+    ):
         start, until, near = _read(rows, span, size, _G)
         old = _settled.settled_by(start.bodies, start.strength, until, near)
         new = what_happens_to(rows, size, span, first=True)
@@ -455,7 +460,7 @@ def the_walk_ends_where_settled_by_does():
                 agrees(a, b) for a, b in zip(old.distances, new.distances, strict=True)
             )
         seen.append((old.answer, same))
-    return seen == [("A", True), ("B", True), ("C", True)]
+    return seen == [("A", True), ("B", True), ("B", True), ("C", True)]
 
 
 @theorem
