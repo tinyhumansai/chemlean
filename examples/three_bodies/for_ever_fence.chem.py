@@ -23,6 +23,7 @@ mirrored starts are fenced. Off the mirror, the same motions are known to be uns
 ellipse is a circle (note 4). With the third in the middle, at rest, nothing new is claimed.
 """
 
+from dataclasses import dataclass as _dataclass
 from itertools import accumulate as _accumulate
 
 from chemlean import *
@@ -290,7 +291,7 @@ def a_third_order_is_four_turns():
     return show(total[0] == whole) and show(total[1] == 0)
 
 
-@record
+@_dataclass(frozen=True)
 class _Turning:
     """What one return does near the middle. `slip`, `spread`, and `growth` have to be 0.
 
