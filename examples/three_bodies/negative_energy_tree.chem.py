@@ -25,7 +25,7 @@ Q  E < 0, d > 0: what is the final motion, and what does a finite certificate de
 |                                                                            textbook step
 |- 3  Collisions, and the spin
 |  |- 3.1 spin not 0: never a triple collision (Sundman)                   proved, joined by hand
-|  |- 3.2 spin 0 can end in a triple collision                             refuted: at rest on a
+|  |- 3.2 spin 0 rules out a triple collision                             refuted: at rest on a
 |  |                                                                         triangle
 |  |- 3.3 a mirror with spin 0 has two that meet                           proved
 |  `- 3.4 on a line two always meet                                        proved
@@ -411,7 +411,7 @@ LEAVES = (
     ),
     Leaf(
         "3.2",
-        "spin 0 can end in a triple collision",
+        "spin 0 rules out a triple collision",
         "refuted",
         (
             "tree_collisions.chem.py",
@@ -633,7 +633,7 @@ def fates():
 
 
 LEAF_OF = {
-    "leaves": "4.2 and 4.3: HE, by the escape witness",
+    "leaves": "4.2 and 4.3: HE, or a hit later, by the escape witness",
     "hit": "4.1: a hit within 1.01 d",
     "late": "5.3 or 6.3: B, PE, or OS, open",
     "waiting": "5.3 or 6.3: B, PE, or OS, open",
