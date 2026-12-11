@@ -641,8 +641,9 @@ def _farthest_miss():
     waves, sizes = _spread(_WIDE)
     if not (waves <= exact("1/1000") and sizes <= _BAND):
         raise ChemError("the curve leaves the region of these bounds")
-    most = max(angle + _up(abs(_share() - _SHARE)) + 2 * waves, size + 2 * sizes)
-    if most >= exact("1/2"):  # Then angles that differ by whole turns cannot be mixed up.
+    turned = angle + _up(abs(_share() - _SHARE)) + 2 * waves
+    most = max(turned, size + 2 * sizes)
+    if turned >= exact("1/2"):  # Below it, angles that differ by whole turns are not mixed up.
         raise ChemError("the rest is too large for these bounds")
     with digits(60):
         worst = max(_miss(Fraction(j, 2 * _POINTS)) for j in range(_POINTS))
@@ -678,7 +679,9 @@ def _second_number():
         bent = _wide(_wide(sine, _up(abs(sine) ** 3)) / (2 * pi) / (2 * apart), off)
         total += bent * slow(t) * slow(t + _share())
     steep = 1 / (1 - _spread(_WIDE, rates=True)[0])
-    return (abs(total / n)).least - _beyond(angle / room * steep**2, n, 0)
+    # Of the waves, only n, 2 n, and so on, either way, are mixed up with the average.
+    mixed = _up(exp(-4 * pi * _WIDE)) ** n
+    return (abs(total / n)).least - _up(2 * angle / room * steep**2 * mixed / (1 - mixed))
 
 
 @theorem
@@ -803,6 +806,5 @@ def look():
     a = time.time()
     print("twist"); f(_second_number()); print(round(time.time() - a))
     print("beyond"); f(_beyond(Fraction(1), _POINTS, _STRIP) * 10**30)
-    global _farthest_miss
-    _farthest_miss = lambda: Fraction(1, 10**30)
+    print("miss"); f(_farthest_miss() * 10**30); print(round(time.time() - a))
     d, q, near = _asked(); f(d); f(q); f(near)
