@@ -94,7 +94,8 @@ def they_meet():
 `counts_down` is a formula of your choice. While the goal is not met, it has to be at least zero and to fall at a
 rate of at least `by`, which is fixed and above zero. So if the motion goes on for longer than
 `counts_down / by`, as it was at the start, the goal has been met. A goal with `<` may be met only just after
-that time: with `y' = -1` from `y = 5`, `y < 0` is not yet true at 5. Falling is not enough: `x' = -x` falls for ever and never gets to 0.
+that time: with `y' = -1` from `y = 5`, `y < 0` is not yet true at 5. Falling is not enough: `x' = -x` falls
+for ever and never gets to 0.
 
 - `throughout` holds what is true at every moment until then. **It is assumed, and not shown.** Often `lasts`
   shows it, in a theorem of its own.
