@@ -202,8 +202,9 @@ def _toss_electrons(energy, radius, time):
     Half start in each state. In each of 50 steps an electron flips with the chance rate times
     step, from its own state. The polarization is how many more are settled than not. Chance
     scatters it: the standard error is sqrt((1 - P^2) / 20000) in P, which is at most 1.0% of P
-    in the range, so `within` is four standard errors. With 100 and 200 steps the gaps are the
-    same to within that scatter: chance, not steps.
+    in the range, so `within` is four standard errors. Over 40 seeds the largest gap in the range
+    was 2.9% (most seeds, under 2%); with 100 and 200 steps, over 5 seeds, it was 2.4% with no
+    trend: chance, not steps. `within` was not set from these runs.
     """
     toward, away = flip_rates(energy, radius)
     step = time / 50
