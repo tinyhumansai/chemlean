@@ -344,10 +344,6 @@ def a_far_body_that_goes_out_has_a_slowly_changing_energy():
         )
 
 
-_s_far = unknown("S1", "m", above=0)
-_phi_far = unknown("Phi", "m^2 s^-2")
-
-
 @theorem
 def a_far_body_that_goes_out_has_a_limit_speed():
     """R'^2 / 2 is within K / R of Phi, for R * K >= 2 C and R > 0. And Phi >= -K / R.
@@ -356,12 +352,10 @@ def a_far_body_that_goes_out_has_a_limit_speed():
     tends to, which is at least 0. So R' tends to a number l >= 0. The limits are (a) and (d) of
     `the_real_line`.
     """
-    with given(_R > 0, _R * _K >= 2 * _C, _phi_far == _w**2 / 2 - _K / _R + _C / (2 * _R**2)):
-        near = show(_w**2 / 2 - _phi_far <= _K / _R, using=[_C / (2 * _R**2) <= _K / (4 * _R)])
-        low = show(
-            _w**2 / 2 - _phi_far >= -_K / (4 * _R), using=[_C / (2 * _R**2) <= _K / (4 * _R)]
-        )
-        floor = show(_phi_far >= -_K / _R, using=[_w**2 >= 0, _C / (2 * _R**2) >= 0])
+    with given(_R > 0, _R * _K >= 2 * _C):
+        near = show(_w**2 / 2 - _phi <= _K / _R, using=[_C / (2 * _R**2) <= _K / (4 * _R)])
+        low = show(_w**2 / 2 - _phi >= -_K / (4 * _R), using=[_C / (2 * _R**2) <= _K / (4 * _R)])
+        floor = show(_phi >= -_K / _R, using=[_w**2 >= 0, _C / (2 * _R**2) >= 0])
         return near and low and floor and the_real_line()
 
 
