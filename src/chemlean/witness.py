@@ -703,7 +703,7 @@ def _write_joined(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
         )
     many = len(shown.always)
     proofs_of = [writer(n >= many).end(proof) for n, proof in enumerate(shown.proofs)]
-    return {**data, "links": links, "proofs": proofs_of}
+    return {**data, "at_once": shown.at_once, "links": links, "proofs": proofs_of}
 
 
 _WRITE: dict[str, Callable[[Book, _Table, Shown], dict[str, Any]]] = {

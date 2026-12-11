@@ -164,21 +164,21 @@ def joined(
     still = _taken_as_fixed(changing, told.followed, seen)
     goes_on = [f"the motion goes on until: '{claim}'" for claim in waited]
     assume([*_said_of_fixed(still), *goes_on], caller)
-    if waited or wanted:
-        keep_shown(
-            _about_motion(
-                "joined",
-                changing,
-                still,
-                fixed,
-                start=begun,
-                throughout=nature,
-                always=wanted,
-                goal=[*told.now, *at_last] if waited else (),
-                proofs=proofs,
-                links=told.links,
-            )
+    keep_shown(
+        _about_motion(
+            "joined",
+            changing,
+            still,
+            fixed,
+            start=begun,
+            throughout=nature,
+            always=wanted,
+            goal=[*told.now, *at_last] if waited else at_last,
+            at_once=not waited,
+            proofs=proofs,
+            links=told.links,
         )
+    )
     return True
 
 
@@ -207,9 +207,10 @@ def _follow(told: _Told, placed: Placed) -> list[Claim]:
         if shown.rule == "numbers":
             return _about_numbers(told, placed, shown)
         goal, always = _about_this_motion(told, placed, shown)
-        if shown.goal:
-            told.now[:] = goal
+        if shown.goal and not shown.at_once:
+            told.now.clear()  # That was true at an earlier moment.
             waited.extend(goal)
+        told.now += goal
         told.ever += always
         return [*goal, *always]
 
@@ -267,7 +268,7 @@ def _about_this_motion(
     start = [told.need(claim, placed, begins, moment=True) for claim in shown.start]
     goal = _known_from_then_on(told, placed, shown.goal)
     always = _known_from_then_on(told, placed, shown.always)
-    told.followed += followed
+    told.followed += followed  # Only now is it sure that it fits.
     told.links.append(
         Link(
             shown,

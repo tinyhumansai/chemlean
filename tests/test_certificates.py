@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 
-from chemlean import certificates
+from chemlean import certificates, joins
 from chemlean.certificates import Checked, main
 from chemlean.checker import check
 from chemlean.cli import main as chemlean
@@ -95,16 +95,17 @@ def test_what_a_formula_is_divided_by_is_not_shown_with_that_formula() -> None:
     data = written("""
         h, u, f = unknown("h", "m"), unknown("u", "m/s"), unknown("f", "m", above=0)
         k, e = unknown("k", "m^3 s^-2", above=0), unknown("e", "m^2 s^-2")
+        q = unknown("q", "m s^-2")
         s = sqrt(f**2 / 4 + h**2)
 
         @theorem
         def it_keeps_going():
             with given(e >= 0):
                 return lasts(
-                    [(h, u), (u, v / s * (u / s))],
+                    [(h, u), (u, q)],
                     always=[u > 0],
                     never_falls=[u**2 / 2 - k / s - e >= 0],
-                    throughout=[v / s * (u / s) * s**3 >= -k * h],
+                    throughout=[q * s**3 >= -k * h],
                 )
         """)
     assert not certificates.check(data).problems
@@ -186,6 +187,39 @@ def test_says_what_was_shown_from_what_was_checked() -> None:
         "so, at some later moment: r - far >= 0",
         "so, from some moment on: v - w >= 0",
     ]
+
+
+def test_what_is_so_at_once_is_not_said_to_take_time() -> None:
+    data = one("joined([], [(r, v)], start=[r >= far + 1 * R], once=[r >= far])")
+    assert words(certificates.check(data))[-1] == "so, at that moment too: r - far >= 0"
+    data["statements"][0]["at_once"] = False
+    assert "it has to say what it waits for" in why(data)
+
+
+def test_what_is_only_so_at_once_is_not_taken_for_lasting() -> None:
+    """A theorem on numbers cannot have a goal, which would be printed and was never shown."""
+    data = one("show(x**2 >= 0)")
+    data["statements"][0]["goal"] = [[">", X]]
+    assert "not about a motion" in why(data)
+
+
+def test_catches_a_bound_that_a_join_does_not_ask_for(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The prover once lost the bound p > 0 here, and took it that x stays up as it falls."""
+    monkeypatch.setattr(joins, "_check_formulas", lambda *_, **__: {})
+    data = written("""
+        p, down = unknown("p", "m/s", above=0), quantity("-1 m/s")
+
+        @theorem
+        def it_grows():
+            with given(v > p):
+                return lasts([(r, v)], always=[], never_falls=[r >= far])
+
+        @theorem
+        def falls():
+            there = it_grows.where([(v, down), (p, 2 * down)])
+            return joined([there], [(r, down)], always=[r >= far], start=[r >= far])
+        """)
+    assert why(data) == "falls: a claim that is needed is missing"
 
 
 def test_says_what_steps_do() -> None:

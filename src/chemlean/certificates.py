@@ -513,6 +513,8 @@ class Statement:
     rates: dict[int, Polynomial]
     fixed: set[int]
     bounds: set[int] = field(default_factory=set)
+    at_once: bool = False
+    """For "joined": that `goal` is true at the first moment, and not only at some later one."""
     steps: dict[int, tuple[Polynomial, Polynomial]] = field(default_factory=dict)
     """For "repeats": what each unknown starts at, and what a step makes it."""
     fresh: set[int] = field(default_factory=set)
@@ -538,6 +540,9 @@ def _read_statement(data: Json) -> Statement:
     fixed = set(data.get("fixed", []))
     _ask_unknowns(atoms, {*rates, *fixed})
     _ask(not fixed & rates.keys(), "an unknown cannot be fixed and have a rate")
+    at_once = data.get("at_once", False)
+    _ask(type(at_once) is bool, "a moment is neither the first one nor a later one")
+    _ask(not at_once or data["rule"] == "joined", "only what is joined can be so at once")
     return Statement(
         data["rule"],
         atoms,
@@ -548,6 +553,7 @@ def _read_statement(data: Json) -> Statement:
         goal=claims("goal"),
         rates=rates,
         fixed=fixed,
+        at_once=at_once,
     )
 
 
@@ -587,6 +593,8 @@ def _shows(run: Run, kind: str, goal: Polynomial, needed: Iterable[int] = ()) ->
 
 
 def _check_numbers(s: Statement, data: Json, before: Sequence[Statement]) -> None:
+    motion = (s.rates, s.fixed, s.start, s.throughout, s.goal)
+    _ask(not any(motion), "what is said of numbers is not about a motion")
     _ask(len(data["proofs"]) == len(s.always), "each claim needs a proof")
     for (kind, goal), steps in zip(s.always, data["proofs"], strict=True):
         run = _run(s, steps, before)
@@ -736,11 +744,13 @@ def _check_joined(s: Statement, data: Json, before: Sequence[Statement]) -> None
             _ask(len(says[word]) == len(claims), "it says something else")
             for (kind, here), (known, of) in zip(says[word], claims, strict=True):
                 _ask(kind == known and run.same(here, placed.put(of)), "it says something else")
-        if other.goal:
-            begun, now, waits = [], says["goal"], True
+        if other.goal and not other.at_once:
+            begun, now, waits = [], [], True
+        now += says["goal"]
         ever += says["always"]
-    # Without a goal, the statement would be read as true from the first moment on.
-    _ask(waits == bool(s.goal), "it has to say what it waits for, and to wait for what it says")
+    # If it does not say so, `always` would be read as true from the first moment on.
+    later = bool(s.goal) and not s.at_once
+    _ask(waits == later, "it has to say what it waits for, and to wait for what it says")
     proofs = data["proofs"]
     _ask(len(proofs) >= len(s.always), "each claim needs a proof")
     for (kind, wanted), steps in zip(s.always, proofs, strict=False):
@@ -777,7 +787,8 @@ def in_words(s: Statement) -> list[str]:
     """What a statement says, made from the formulas that were checked and from nothing else."""
 
     def claims(found: Sequence[Claim]) -> str:
-        return " and ".join(f"{_formula_in_words(s.atoms, of)} {kind} 0" for kind, of in found)
+        texts = [f"{_formula_in_words(s.atoms, of)} {kind} 0" for kind, of in found]
+        return " and ".join(dict.fromkeys(texts))
 
     def names(found: Iterable[int]) -> str:
         return ", ".join(s.atoms[atom].name for atom in sorted(found))
@@ -801,13 +812,13 @@ def in_words(s: Statement) -> list[str]:
         "repeats": "so, after any number of steps",
         "lasts": "so, from then on",
         "happens": "so, at some later moment",
-        "joined": "so, from some moment on" if s.goal else "so, from then on",
+        "joined": "so, from some moment on" if s.goal and not s.at_once else "so, from then on",
     }
     for word, found in (
         ("given", [*s.given, *above]),
         ("at every step" if s.rule == "repeats" else "at every moment", s.throughout),
         ("at first", s.start),
-        ("so, at some later moment", s.goal),
+        ("so, at that moment too" if s.at_once else "so, at some later moment", s.goal),
         (words[s.rule], s.always),
     ):
         if found:
