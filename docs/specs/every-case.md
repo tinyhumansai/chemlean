@@ -125,6 +125,9 @@ also adds the share times the formula.
 - A rest that may be below zero is refused with a case. For an `x` that falls by 1 each second it says
   `cannot show that 'x > 0' lasts: its change is x times a share, plus - 1, which may be below zero, as for x = 1/5`.
   So is `x' = -sqrt(x)`, which empties `x` in a finite time.
+- An unknown in the share that has no rate is taken as fixed, and `--evidence` names it. For `v' = -d v`, a `d` that
+  may be any number at each moment could grow without bound, and bring `v` to zero: `v = (1 - t)^2` has
+  `d = 2 / (1 - t)`. If it is not fixed, give it a rate, such as `(d, unknown("d'"))`. Then `d` changes without a jump.
 - A share that has no value where the unknown is zero is refused, as the unknown may reach zero in a finite time.
   `x' = -x / x^2` is `x` times `-1 / x^2`, and empties `x` as `x' = -1 / x` does. Only tests check this, as the
   random motions below have no share without a value.
@@ -217,8 +220,8 @@ for ever and never gets to 0.
 - `throughout` holds what is true at every moment until then. **It is assumed, and not shown.** Often `lasts`
   shows it, in a theorem of its own.
 - **Some of what has no rate is taken as fixed,** here and in `lasts`: an unknown in a formula that is followed over
-  time (`counts_down`, `always`, `never_falls`) or in `by`, one that something is given about, and one that is
-  `above` a number. `--evidence` names each of those. If one is not fixed, give it a rate, as the speed has above.
+  time (`counts_down`, `always`, `never_falls`) or in `by`, one in the share of itself at which something in `always`
+  shrinks, one that something is given about, and one that is `above` a number. `--evidence` names each of those. If one is not fixed, give it a rate, as the speed has above.
   A rate that nobody knows is an unknown too, such as `push`. Any other may be another number at each moment.
 - There are two other ways out: the motion ends first, as at a collision, or something in `throughout` stops
   being true first. With a goal that no motion can meet, such as a gap below zero, one of these has to come.
@@ -434,7 +437,7 @@ the number is, and is not listed, but for a number that is new at each step.
   them below it. A version that did not check the rest, 2a, was caught in 174 of 300 motions. Of random motions
   with a claim `x - y > 0`, `lasts` showed 163, all with a share that the search found, as without it none of 1,000
   were shown. None closed the gap in 2,445 runs, and a version that took any share was caught in 212 of 300.
-  This finds mistakes, and cannot show that there are none. Reviews found eight ways to a
+  This finds mistakes, and cannot show that there are none. Reviews found nine ways to a
   false theorem, which are now refused. Four of
   them hung on what had been written before: after `abs(sqrt(x))`, the root of `x` was taken to exist for every `x`.
 - **We tried to fool `joined` too.** Random theorems about motions that can be followed exactly were put together at

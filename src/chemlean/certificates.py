@@ -633,6 +633,9 @@ def _check_numbers(s: Statement, data: Json, before: Sequence[Statement]) -> Non
 def _check_fixed(s: Statement, *followed: Polynomial) -> None:
     """In a formula whose change was worked out, what has no rate counted as fixed, so it has to be.
 
+    So it has to be in the share of what lasts in proportion to itself, as that is added up over
+    time: one that may be any number at each moment may grow without bound.
+
     Any other unknown without a rate was only used at one moment at a time. What is given, and each
     bound, is said of every moment. Neither may be about what moves, as a reader of `given` would
     take it to be about the start.
@@ -675,9 +678,11 @@ def _check_lasts(s: Statement, data: Json, before: Sequence[Statement]) -> None:
     waiting = strict[:]
     just = [(">=", goal) for _, goal in strict]
     shown: list[Claim] = []
+    shares: list[Polynomial] = []
     for steps in proofs[len(weak) : len(lasting)]:
         if isinstance(steps, dict):
-            claim = _check_in_proportion(s, steps, before, [*shown, *just, *weak])
+            claim, share = _check_in_proportion(s, steps, before, [*shown, *just, *weak])
+            shares.append(share)
         else:
             run = _run(s, steps, before)
             _allow(run, always_so, [*shown, *just, *weak])
@@ -692,21 +697,23 @@ def _check_lasts(s: Statement, data: Json, before: Sequence[Statement]) -> None:
         _shows(run, kind, goal)
     for event in data.get("events", []):
         _check_event(s, event, before)
-    _check_fixed(s, *(goal for _, goal in lasting))
+    _check_fixed(s, *(goal for _, goal in lasting), *shares)
 
 
 def _check_in_proportion(
     s: Statement, data: Json, before: Sequence[Statement], then: Sequence[Claim]
-) -> Claim:
-    """That `p > 0` lasts, as its change is at least g times p, with g the `share`.
+) -> tuple[Claim, Polynomial]:
+    """That `p > 0` lasts, as its change is at least g times p, with g the `share`. It gives both.
 
     - `rest`: while all of `start` is true, the change of p, less g times p, is not below zero.
     - `value`: g has a value where the claims of `start` are only just true. `then` is what may be
       taken for true there.
 
     Up to that moment, p times e to the minus the integral of g does not fall. And g has a value
-    all the way, so that integral is a number, and p is still above zero then. A g that has no
-    value there, such as -1 / p, would let p reach 0, as for p' = -1.
+    all the way and changes without a jump, so it is bounded, that integral is a number, and p is
+    still above zero then. A g that has no value there, such as -1 / p, would let p reach 0, as for
+    p' = -1. So would a g with an unknown in it that may be any number at each moment: p = (1 - t)^2
+    has p' = -d p for d = 2 / (1 - t). So `_check_lasts` asks that each in g has a rate or is fixed.
     """
     _ask(type(data.get("lasts")) is list and len(data["lasts"]) == 2, "it says not what lasts")
     kind, p = data["lasts"][0], _polynomial(data["lasts"][1], len(s.atoms))
@@ -721,7 +728,7 @@ def _check_in_proportion(
     value = _run(s, data["value"], before)
     _allow(value, always_so, then)
     _ask(_atoms_in(share) <= value.exist, "a share may have no value")
-    return (kind, p)
+    return (kind, p), share
 
 
 def _check_event(s: Statement, data: Json, before: Sequence[Statement]) -> None:
