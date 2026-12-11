@@ -308,7 +308,7 @@ def test_light_nuclei_are_followed_only_where_they_burn() -> None:
         with pytest.raises(ChemError, match="from 200 keV down to 10 keV"):
             n.burn(until=quantity(t))
     for ratio in (0, -1):
-        with pytest.raises(ChemError, match="from 1e-11 to 1e-8"):
+        with pytest.raises(ChemError, match="from 1e-11 to 1e-9"):
             n.burn(ratio=exact(ratio))
 
 
@@ -417,7 +417,15 @@ def test_what_is_not_a_number_is_refused_by_the_early_universe() -> None:
             a.light_set_free(path)
 
 
-@pytest.mark.parametrize("ratio", ["1", "1e-12", "1e-6"])
+@pytest.mark.parametrize("ratio", ["1", "1e-12", "1e-8"])
 def test_nucleons_for_each_photon_are_followed_only_near_what_is_seen(ratio: str) -> None:
-    with pytest.raises(ChemError, match="from 1e-11 to 1e-8"):
+    with pytest.raises(ChemError, match="from 1e-11 to 1e-9"):
         use("light_nuclei").burn(ratio=exact(ratio))
+
+
+@pytest.mark.parametrize("ratio", ["1e-11", "1e-9"])
+def test_no_amount_of_a_nucleus_falls_below_zero_at_the_ends_of_the_range(ratio: str) -> None:
+    """At 1e-8 nearly all deuterium burns, and steps in time left -1.4e-12 of it."""
+    made = use("light_nuclei").burn(ratio=exact(ratio))
+    for name in ("neutrons", "deuterium", "tritium", "helium_3", "lithium", "beryllium"):
+        assert getattr(made, name) > 0, name
