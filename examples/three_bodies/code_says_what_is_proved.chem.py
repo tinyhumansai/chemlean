@@ -32,9 +32,9 @@ above 0). So a run that ends in "could be zero" is run again with what it asked 
   `for_ever_parting.chem.py` has one, for a bound that is across 0.
 - Nothing about how long a solver runs, or about what the steps of `settled_by.chem.py` do.
 
-**What is joined by hand,** by reading: that `_Num` stands for the numbers of the code in the one way
-said above, that `_means` says what each unknown of a theorem is, and that a test is given the energy
-where it asks for one (`any_start.chem.py` passes the energy of `three_body_fates.energy`, which is
+**What is joined by hand,** by reading: that `_Num` stands for the numbers of the code in the one
+way said above, that `_means` says what each unknown of a theorem is, and that a test is given the
+energy where it asks for one (`any_start.chem.py` passes the energy of `three_body_fates.energy`, which is
 checked here as `energy_is_the_energy_seen_from_the_centre`).
 """
 
@@ -111,7 +111,7 @@ class _Trace:
         return answer
 
     def at(self, text, side):
-        """The last number that was compared on the side `side` of a question at a line with `text`."""
+        """The last number compared on that side of a question at a line with `text`."""
         found = [fact for fact in self.facts if text in fact.line]
         return getattr(found[-1], side)
 
@@ -317,7 +317,7 @@ def _case(trace, base=()):
 
 
 def _atom(case, name, unit, value, above=None):
-    """An unknown for the code, with its value in the start that shows the answers can all be yes."""
+    """An unknown for the code, with its value in the start where all the answers are yes."""
     one = unknown(name, unit, above=above)
     case.atoms.append(one == quantity(f"{value} {unit}"))
     return _Num(one, case.trace)
@@ -388,9 +388,9 @@ _grows = _parting.distances_that_outrun_gravity_grow_for_ever.shown[0]
 
 all_part_asks_what_the_proof_needs = _by_path(
     "all_part_asks_what_the_proof_needs",
-    """If `all_part` says yes, the start has what `distances_that_outrun_gravity_grow_for_ever` needs.
+    """If `all_part` says yes, the start has what the growth theorem needs.
 
-    Run on three bodies of any mass, any place, and any speed (so G too). The questions that it
+    That is `distances_that_outrun_gravity_grow_for_ever`. Run on three bodies of any mass, any place, and any speed (so G too). The questions that it
     asked are given, and then every hypothesis of the theorem is shown for the formulas that r, s,
     and w stand for. The values of the three w are those that it returns.
     """,
