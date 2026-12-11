@@ -156,9 +156,9 @@ def each_kind_of_leaving_is_found():
         and _settled.enough_bits_keep_every_error_below_any_margin()
         and sorry(
             "in words: for kind 2 the two that stay are the nearest pair by far, and for kind 3 the"
-            " two grow apart slower than time, so `loner` names the leaver; and the tests are strict"
-            " inequalities with something to spare, so bounds that are tight enough show them."
-            " Read, and not joined"
+            " two grow apart slower than time, so `loner` names the leaver; and the tests are"
+            " strict inequalities with something to spare, so bounds that are tight enough show"
+            " them. Read, and not joined"
         )
     )
 
