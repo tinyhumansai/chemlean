@@ -154,7 +154,7 @@ def kopp_is_too_high_by_a_third_for_sapphire():
 
 @theorem
 def kopp_over_the_twelve_solids_spreads_from_minus_one_to_plus_thirty_one_percent():
-    """By Kopp's table the sums are 1% below to 31% above the measured heat. Seven are within 3.5%."""
+    """By Kopp's table the sums run from 1% below to 31% above; seven are within 3.5%."""
     off = [_off(n, False) for n in _SOLIDS]
     return (
         min(off) > exact("-0.02")
@@ -167,9 +167,7 @@ def kopp_over_the_twelve_solids_spreads_from_minus_one_to_plus_thirty_one_percen
 def with_measured_metals_the_sums_spread_from_minus_two_to_plus_twenty_six_percent():
     """Using solid metals in place of Kopp's 26 is no better: from 2% below to 26% above."""
     off = [_off(n, True) for n in _SOLIDS]
-    return min(off) > exact("-0.02") - exact("0.003") and abs(max(off) - exact("0.262")) < exact(
-        "0.005"
-    )
+    return min(off) > exact("-0.02") and abs(max(off) - exact("0.262")) < exact("0.005")
 
 
 @theorem
@@ -249,7 +247,7 @@ _N = quantity("1 N/m")
     tried=[
         (23 * _A, 35 * _A, 10 * _N, quantity("500 K")),
         (23 * _A, 35 * _A, 10 * _N, quantity("1000 K")),
-        (16 * _A, 24 * _A, 30 * _N, quantity("930 K")),
+        (16 * _A, 24 * _A, 30 * _N, quantity("940 K")),
         (16 * _A, 200 * _A, 30 * _N, quantity("1200 K")),
     ],
     within=exact("0.02"),
