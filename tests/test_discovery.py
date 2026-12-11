@@ -177,7 +177,7 @@ def test_a_reason_can_be_the_bound_on_an_energy() -> None:
 
 
 def test_refuses_what_it_cannot_search() -> None:
-    with pytest.raises(ChemError, match="more than 3000 products of 80 parts"):
+    with pytest.raises(ChemError, match="more than 3000 products of 41 parts"):
         kept([(unknown(f"x{n}"), x) for n in range(40)])
     with pytest.raises(ChemError, match="takes formulas that are not 0, and not 'x'"):
         kept(SPRING, made_of=["x"])

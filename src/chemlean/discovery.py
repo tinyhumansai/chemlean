@@ -50,6 +50,7 @@ from chemlean.prover import (
     _rates,
     _replaced,
     _shown,
+    _sign,
     _written_out,
 )
 
@@ -202,7 +203,9 @@ def _has_value(formula: Unknown) -> bool:
     return all(
         name.square is None or name.sure or _shown(name.square, False, quick=True) for name in roots
     ) and all(
-        _shown(key.base, True, quick=True) or (not key.signed and _is_not_zero(key.base))
+        _shown(key.base, True, quick=True)
+        or (not key.signed and _is_not_zero(key.base))
+        or (key.signed and len(key.base) == 1 and _sign(key.base) > 0)  # Such as a root.
         for key in formula.below
     )
 
