@@ -18,8 +18,9 @@ The rest is about the program with both changes.
 
 1. Energy stays the same, so no speed is above some V (`energy_bounds_the_speeds`).
 2. Let r be the least distance now, and M the sum of G m over all three. A step h is called *safe*
-   if h v <= (distance) / 256 for each pair, with v its speed, and h^2 M <= r^3 / 4096. Some h0 > 0
-   that depends on d, V, and M alone is always safe (`one_length_is_always_safe`).
+   if h v <= (distance) / 256 for each pair, with v its speed, if h^2 M <= r^3 / 4096, and if h is
+   at most one `time` of the run. Some h0 > 0 that depends on d, V, M, and the start alone is
+   always safe (`one_length_is_always_safe`).
 3. No check raises `_Long` for a safe step, if there are enough bits. These are the theorems from
    `a_safe_step_moves_each_arrow_little` to `the_linear_part_fits_its_room`.
 4. So no step is shorter than half of h0, or than the first guess if that is less
@@ -28,7 +29,8 @@ The rest is about the program with both changes.
    (`enough_bits_outlast_any_number_of_steps`), so no check raises `_Lost`.
 
 The program keeps numbers in other units than those here, and the theorems are about formulas. That
-the program computes these formulas is by hand, and each docstring says how.
+the program computes these formulas is by hand, and each docstring says how. Bodies move in at most
+four directions here.
 """
 
 from chemlean import *
@@ -175,19 +177,23 @@ def energy_bounds_the_speeds():
     the sum of m_i m_j |v_ij|^2 / (2 M). So |v12|^2 <= 2 (m1 + m2) T / (m1 m2), and the same for
     each pair. This is for one direction, and the squares of all directions add up.
     """
-    pulls = [unknown(f"k{i}", "kg m^3 s^-2", above=0) for i in (12, 13, 23)]
-    apart = [unknown(f"r{i}", "m") for i in (12, 13, 23)]
-    motion, least = unknown("T", "kg m^2 s^-2"), unknown("d", "m", above=0)
-    with given(*(r > 0 for r in apart), *(r >= least for r in apart)):
-        energy = motion - sum(k / r for k, r in zip(pulls, apart, strict=True))
-        stored = show(
-            motion <= energy + sum(pulls) / least,
-            using=[k / r <= k / least for k, r in zip(pulls, apart, strict=True)],
-        )
+    pull, far = unknown("k", "kg m^3 s^-2", above=0), unknown("r", "m")
+    least = unknown("d", "m", above=0)
+    with given(far >= least):
+        near = show(pull / far <= pull / least)
+    motion = unknown("T", "kg m^2 s^-2")
+    now = [unknown(f"k{i} / r{i}", "kg m^2 s^-2") for i in (12, 13, 23)]
+    most = [unknown(f"k{i} / d", "kg m^2 s^-2") for i in (12, 13, 23)]
+    with given(*(x <= y for x, y in zip(now, most, strict=True))):
+        stored = show(motion <= (motion - sum(now)) + sum(most))
     m1, m2, m3 = (unknown(f"m{i}", "kg", above=0) for i in (1, 2, 3))
     u, w = unknown("v12", "m/s"), unknown("v13", "m/s")
     own = (m1 * m2 * u**2 + m1 * m3 * w**2 + m2 * m3 * (w - u) ** 2) / (2 * (m1 + m2 + m3))
-    return stored and show(m1 * m2 * u**2 <= 2 * (m1 + m2) * own, using=[(m1 + m2) * w - m2 * u])
+    return (
+        near
+        and stored
+        and show(m1 * m2 * u**2 <= 2 * (m1 + m2) * own, using=[(m1 + m2) * w - m2 * u])
+    )
 
 
 # --- 2. One length is always safe. ---
@@ -203,7 +209,7 @@ def one_length_is_always_safe():
 
     While the error is small, as in part 5, its distances are still at least d, if the true ones are
     at least 2 d, and its speeds at most V, if the true ones are at most V / 2. Then any h with
-    h V <= d / 256 and h^2 M <= d^3 / 4096 is safe. `far` is any of the distances, and `v` the speed
+    h V <= d / 256 and h^2 M <= d^3 / 4096 is safe, if it is not above one `time` of the run. `far` is any of the distances, and `v` the speed
     of that pair.
     """
     least, fastest = unknown("d", above=0), unknown("V", above=0)
@@ -283,7 +289,7 @@ def rounding_stays_below_two_units():
     - `cube` is l^4 times what W is off by: 1, the small part, 1/4 of what it was, and 8 square.
     - `pull` is l^3 times what a pull is off by: likewise, with (17/16) cube and (5/4) 2 off.
     - An arrow loses a floor of its own, and one of a velocity, times h / (k + 2). With h at most 1
-      that is 3/2. And h^2 M over l^3 times the pull is at most 1/4096 of `pull`.
+      `time` of the run, as for a safe step, that is 3/2. And h^2 M over l^3 times the pull is at most 1/4096 of `pull`.
     """
     off, cube = unknown("off"), unknown("cube")
     more, square = unknown("off next"), unknown("square")
@@ -475,7 +481,8 @@ def a_safe_step_is_not_followed_by_a_shorter_one():
     256 log2 of that is at most first - 640 - 768 j.
     """
     first, found, start, j = unknown("first"), unknown("found"), unknown("start"), unknown("j")
-    with given(j >= 2, found <= first - 640 - 768 * j, start >= first - 24):
+    case = [j == 2, first == 0, start == 0, found == -2400]
+    with given(j >= 2, found <= first - 640 - 768 * j, start >= first - 24, example=case):
         return a_safe_step_moves_each_arrow_little() and show(found - start <= -600 * j)
 
 
@@ -544,7 +551,8 @@ def forty_tries_are_enough():
     The first try is at most 2 * 17/16 as long as the step before, and the last one is 39 * 160 /
     256 halvings shorter. Together that is below 2^-23 of h. The step before passed `stiff` < 12, so
     h^2 (m_i + m_j) <= 6 r^3 at its end for the closest pair, with `pair` for its sum of masses.
-    Here that pair has to have at least 2^-31 of all the mass.
+    Here that pair has to have at least 2^-31 of all the mass, and h has to be at most 2^23 times
+    the `time` of the run.
 
     The first step of all starts from `_guess`, a quarter of the least time in which two could meet.
     """
@@ -563,15 +571,19 @@ def forty_tries_are_enough():
 
 
 @theorem
-def forty_tries_are_enough_for_light_pairs():
-    """The same for a close pair with less than 2^-31 of all the mass.
+def forty_tries_are_enough_in_the_other_cases():
+    """The same for a close pair with less than 2^-31 of all the mass, and after a very long step.
 
     A heavy third body pulls both alike, and `a_safe_step_moves_each_arrow_little` does not count on
-    that. Pairs with 2^-10 to 2^-80 of the mass took one try for each of 60 steps.
+    that. Pairs with 2^-10 to 2^-80 of the mass took one try for each of 60 steps. After bodies went
+    far apart, a step can be long in the `time` of the run. Then `_expand` multiplies the floor of a
+    velocity by it, which is below one unit only from some order on.
     """
     return sorry(
-        "with m3 |pull 13 - pull 23| bounded by the tides, 2 m3 r12 / r^3, in place of the sum of "
-        "both pulls: a step is safe if h^2 (m_i + m_j) / r_ij^3 is small for each pair on its own"
+        "two cases. Light pairs: with m3 |pull 13 - pull 23| bounded by the tides, 2 m3 r12 / r^3, "
+        "in place of the sum of both pulls, h is safe if h^2 (m_i + m_j) / r_ij^3 is small for each "
+        "pair on its own. Steps over 2^23 `time`: with enough bits, h / (k + 2) is below 1/2 long "
+        "before the orders end, and the rounding of the first orders dies out"
     )
 
 
@@ -669,7 +681,8 @@ def a_small_error_passes_the_checks():
     """`_one` raises `_Lost` unless |error|^2 light / |a|^2 is below 1 / 256^2 at the `reach`.
 
     `_expand` does so unless the arrow has 16 bits. `root` squared is at least `light`. So both pass
-    if reach * root is at most d / 512, and 2^bits at least 2^16 / d.
+    if reach * root is at most d / 512, and 2^bits at least 2^16 / d. While the error is small,
+    `_shorten` leaves a quarter of the bits of the start, so there are as many as one likes.
     """
     reach, root, least = unknown("reach", above=0), unknown("root", above=0), unknown("d", above=0)
     far, light, power = unknown("far"), unknown("light"), unknown("2^bits")
@@ -683,7 +696,8 @@ def a_small_error_passes_the_checks():
                 least**2 <= far**2,
             ],
         )
-    with given(far >= least, power >= 2**16 / least):
+    case = [least == 1, far == 1, power == 2**16]
+    with given(far >= least, power >= 2**16 / least, example=case):
         return wide and show(far * power >= 2**16, using=[least * power >= 2**16])
 
 
@@ -693,8 +707,8 @@ def a_step_adds_an_error_that_falls_with_the_bits():
     return a_step_stretches_an_error_by_at_most_this() and sorry(
         "for steps between the floor and T, distances from d up, and errors below a fixed size: "
         "the root of the sum of the diagonal of `errors` grows by at most a factor B in `_rescale` "
-        "and `_push`, and by C b / 2^b more, with B and C the same for any number of bits. `_shorten` "
-        "counts towards B, as it adds at most 2^-guard of the error"
+        "and `_push`, and by C b / 2^b more, with B and C the same for any number of bits. "
+        "`_shorten` counts towards B, as it adds at most 2^-guard of the error"
     )
 
 
@@ -748,7 +762,7 @@ def steps_reach_every_time():
         and a_safe_step_is_never_too_long()
         and no_step_is_shorter_than_a_floor()
         and forty_tries_are_enough()
-        and forty_tries_are_enough_for_light_pairs()
+        and forty_tries_are_enough_in_the_other_cases()
         and enough_steps_pass_any_time()
         and a_step_adds_an_error_that_falls_with_the_bits()
         and enough_bits_outlast_any_number_of_steps()
