@@ -214,8 +214,8 @@ def share_from_lowest_state(rungs, start):
     """The share of glow from the lowest state, by chances at each step, not by following molecules.
 
     Approximate: to 3% for ladders where the lowest state gives at least a tenth of the glow. The
-    raw side counts 4000 molecules, so its own scatter is about 1% when that share is near a half, and
-    a share of one in a thousand cannot be seen in it at all.
+    raw side counts 4000 molecules, so its own scatter is about 1% when that share is near a
+    half, and a share of one in a thousand cannot be seen in it at all.
     """
     return share_from_lowest(rungs, start)
 
@@ -407,22 +407,19 @@ def benzazulene_glows_from_its_second_state_against_kasha():
 
 @theorem
 def benzazulene_breaks_vavilov_by_a_factor_of_a_thousand():
-    """Lifting to S2 gives over 1000 times the glow that lifting to S1 gives, from the same rates."""
-    rungs = _benzazulene()
-    return not vavilov_rule.applies(rungs) and sum(photons(rungs, 0), exact(0)) > 1000 * sum(
-        photons(rungs, 1), exact(0)
-    )
+    """Lifting to S2 gives over 1000 times the glow that lifting to S1 does, from the same rates.
 
-
-@theorem
-def the_step_down_is_hundreds_of_times_slower_where_the_second_state_glows():
-    """Measured: pyrene's S2 empties 780 (+- 240) times quicker than benzazulene's.
-
-    That is 1.2e13 against 1.5e10 per second. Sources give the wider gap below benzazulene's S2
-    as the reason (the energy gap law); the gap itself is not tested here.
+    Its S2 empties 780 (+- 240) times slower than pyrene's, at 1.5e10 against 1.2e13 per second.
+    Sources give the wider gap below its S2 as the reason; the gap is not tested here.
     """
-    ratio = (1 / pyrene_s2_life) / benzazulene_s2_other
-    return ratio > 400 and ratio < 1200
+    rungs = _benzazulene()
+    slower = (1 / pyrene_s2_life) / benzazulene_s2_other
+    return (
+        slower > 400
+        and slower < 1200
+        and not vavilov_rule.applies(rungs)
+        and sum(photons(rungs, 0), exact(0)) > 1000 * sum(photons(rungs, 1), exact(0))
+    )
 
 
 @theorem

@@ -18,6 +18,7 @@ from chemlean.units import middle
 _optics = use("optics")
 _polarization = use("polarization")
 _heat_flow = use("heat_flow")
+_errors = use("errors")
 
 # ----- Lambert: light out of a hole in a box -----
 
@@ -308,10 +309,12 @@ def slope_albedo(albedo, slope):
     changes sign, in per cent per degree. C1 = -1.111, C2 = -1.781 (Cellino 2015). This is the
     asteroid form of Umov's law. Approximate: of the 15 asteroids that it was fitted to, the
     albedos that it gives are from 0.61 to 1.40 times the published ones, and (2) Pallas is the
-    outlier at 0.61. Here the two albedos agree if within a half of the albedo.
+    outlier at 0.61. Here the line is taken to be good to a half of its value (the bound is
+    three spreads of a sixth), and the albedo must lie within that.
     """
     predicted = exp(_C2 * log(10) + _C1 * log(slope))
-    return abs(predicted - albedo) <= albedo / 2
+    line = _errors.bound(predicted, predicted / 6)
+    return agrees(line, albedo, within=albedo)
 
 
 # ----- Theorems -----
