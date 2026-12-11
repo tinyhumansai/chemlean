@@ -129,10 +129,13 @@ def test_a_not_equal_claim_outside_the_box_does_not_reject_it() -> None:
 
 
 def test_a_not_equal_claim_at_the_middle_of_the_box_moves_the_start() -> None:
-    """`x != 3` is not a bound, and 3 is the middle of [2, 4], so the start is another point, such as 2.5."""
+    """With `x != 3` not counted as a bound, the middle of [2, 4] is 3 and is ruled out.
+
+    A start is then taken from another point of the box, such as 2.5.
+    """
     result = ran(
-        'reaches(SPRING, start=[x >= 2, x <= 4, x != 3, v == 0], goal=[x == 0, v < -exact("0.99")], '
-        "within=2)"
+        'reaches(SPRING, start=[x >= 2, x <= 4, x != 3, v == 0], '
+        'goal=[x == 0, v < -exact("0.99")], within=2)'
     )
     assert result.ok, result.problems
 
