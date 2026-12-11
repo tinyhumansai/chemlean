@@ -49,7 +49,7 @@ def _all_above_zero(*values):
 
 
 def _operators(kind, u, v):
-    """The mixed operator b-dagger = u a1-dagger + v a2 (an annihilator for the other place), and b."""
+    """The mix b-dagger = u a1-dagger + v a2 and its partner b, and the adding and removing used."""
     if kind not in ("bosons", "fermions"):
         raise ChemError(f"the kind is 'bosons' or 'fermions', not {kind!r}")
     add, remove = (
@@ -70,10 +70,9 @@ def _test_states(kind):
 
 @law
 def bogoliubov_keeps_swapping(u, v, kind):
-    """The mix b = u a + v a-dagger swaps like a particle of its kind: b b-dagger -/+ b-dagger b = 1.
+    """The mix b = u a + v a-dagger swaps like a particle of its kind: [b, b-dagger] = 1.
 
-    The sign is minus for bosons, which needs u^2 - v^2 = 1, and plus for fermions, which needs
-    u^2 + v^2 = 1. It is worked out with the operators of `many_particles` on states with
+    For fermions the bracket is a sum. Bosons need u^2 - v^2 = 1, and fermions u^2 + v^2 = 1. It is worked out with the operators of `many_particles` on states with
     several particles, so it does not rest on the two sums.
     """
     up, down, _, _ = _operators(kind, u, v)
@@ -102,10 +101,10 @@ def _hamiltonian(kind, kinetic, push):
 
 @law
 def bogoliubov_separates_excitations(u, v, kinetic, push, energy, kind):
-    """b-dagger = u a1-dagger + v a2 raises the pair energy by exactly `energy`: [H, b-dagger] = E b-dagger.
+    """The mix b-dagger = u a1-dagger + v a2 satisfies [H, b-dagger] = E b-dagger.
 
-    H is the pair Hamiltonian of `kind` with `kinetic` and `push` (for fermions, xi and the gap), and
-    the check is made with the operators of `many_particles` on states with several particles. So
+    H is the pair Hamiltonian of `kind` with `kinetic` and `push` (for fermions, xi and the gap). The
+    check is made with the operators of `many_particles` on states with several particles. So
     the pair energy has become excitations that stand alone, each costing E.
     """
     up, _, _, _ = _operators(kind, u, v)
@@ -149,7 +148,7 @@ def _bose_levels(kinetic, push, sector, index, size):
 
 
 def _one_excitation_on_a_ladder(kinetic, push):
-    """The lowest atom-count-one level less the lowest even one, on a ladder of 20 pairs.
+    """The lowest level with one more atom in k than in -k, less the lowest with as many, on 20 pairs.
 
     Each level is the lowest eigenvalue of a matrix built from `add_boson` and `remove_boson`.
     The extra atom in k cannot be paired, so it is an excitation that stands alone.
@@ -158,7 +157,7 @@ def _one_excitation_on_a_ladder(kinetic, push):
 
 
 def _ladder_reaches(kinetic, push):
-    """The kinetic energy is from a fifth of the push to 50 times it, so 12 pairs are enough."""
+    """The kinetic energy is from a fifth of the push to 50 times it, so 20 pairs are enough."""
     return _energy(kinetic, push) and push > 0 * push and push <= 5 * kinetic <= 250 * push
 
 
@@ -222,7 +221,7 @@ def _weakly_pushing(energy, momentum, mass, density, length):
 def bogoliubov_spectrum(energy, momentum, mass, density, length):
     """An excitation of momentum p costs sqrt(e (e + 2 g n)), with e = p^2 / 2m (Bogoliubov).
 
-    Approximate: it leaves out terms of order sqrt(n a^3), under 3% in this range.
+    Approximate: it leaves out terms of relative order sqrt(n a^3), which is below 0.032 here.
     """
     kinetic = momentum**2 / (2 * mass)
     return agrees(energy, excitation_energy(kinetic, push_energy(density, mass, length)))
@@ -249,9 +248,9 @@ def _dilute_share(fraction, density, length):
 
 @law(when=_dilute_share)
 def quantum_depletion(fraction, density, length):
-    """Even at zero temperature, the share of atoms out of the condensate is (8 / 3 sqrt(pi)) sqrt(n a^3).
+    """At zero temperature, a share (8 / 3 sqrt(pi)) sqrt(n a^3) of the atoms is out of the condensate.
 
-    Approximate: the next terms are of order n a^3, which is under 3% of the whole in this range.
+    Approximate: it is the first term in sqrt(n a^3), which is below 0.032 here. The next is not worked out.
     """
     return agrees(fraction, depletion_coefficient * sqrt(density * length**3))
 
@@ -292,12 +291,13 @@ def _summed_depletion(density, length):
         (quantity("1e20 m^-3"), quantity("5e-9 m")),
         (quantity("1e19 m^-3"), quantity("2e-9 m")),
     ],
-    within=exact("1e-4"),
+    within=exact("1e-6"),
 )
 def depleted_share(density, length):
     """Zero-temperature depletion is (8 / 3 sqrt(pi)) sqrt(n a^3), as the sum over modes says.
 
-    Approximate: the sum is by Simpson's rule, and the gas is taken as uniform.
+    Approximate: the sum is by Simpson's rule (it is within 3e-7 of the formula), and the gas is uniform.
+    The sum itself has no edge, as only the Bogoliubov modes enter it: the range is that of the theory.
     """
     return depletion_coefficient * sqrt(density * length**3)
 
@@ -366,7 +366,7 @@ _EV = quantity("1 eV")
 
 @theorem
 def mixes_keep_the_rule_of_swapping_only_when_u_and_v_fit_the_kind():
-    """Worked out on states of several particles: bosons need u^2 - v^2 = 1, fermions u^2 + v^2 = 1."""
+    """On states of several particles: bosons need u^2 - v^2 = 1, fermions u^2 + v^2 = 1."""
     ok = bogoliubov_keeps_swapping
     try:
         ok(1, 0, "anyons")
@@ -465,7 +465,7 @@ def sound_bends_into_free_atoms_at_the_healing_length():
 
 @theorem
 def nothing_slows_below_the_speed_of_sound_in_this_spectrum_but_free_atoms_slow_at_once():
-    """Landau (`cold_atoms`): the least E / p of the spectrum is c, and for free atoms it is nearly 0."""
+    """Landau (`cold_atoms`): the least E / p is c, and for free atoms it is nearly 0."""
     push = push_energy(_DENSITY, _RUBIDIUM, _LENGTH)
     speed = sound_speed(_DENSITY, _RUBIDIUM, _LENGTH)
     momenta = [_RUBIDIUM * speed * exact(k) for k in ("1/10", "1/100", "1/1000", "4")]
@@ -499,7 +499,7 @@ def wrong_spectra_fail_and_the_range_is_tried_on_both_sides():
 @theorem
 def depletion_is_half_a_percent_here_and_the_sum_over_modes_agrees_up_to_the_range_edge():
     """For 1e20 per cubic metre and a = 5 nm, n a^3 is 1.25e-5 and 0.53% of the atoms are out. The
-    sum over modes is within 1e-4 for n a^3 from 1e-9 to just under 1e-3, and the range refuses 5e-2."""
+    sum over modes is within 1e-6 for n a^3 from 1e-9 to just under 1e-3, and the range refuses 5e-2."""
     share = depletion_coefficient * sqrt(_DENSITY * _LENGTH**3)
     edge = [
         (quantity("1e14 m^-3"), quantity("5e-9 m")),
@@ -513,7 +513,7 @@ def depletion_is_half_a_percent_here_and_the_sum_over_modes_agrees_up_to_the_ran
         and not quantum_depletion(share / 2, _DENSITY, _LENGTH)
         and not quantum_depletion(share * sqrt(pi), _DENSITY, _LENGTH)
         and not quantum_depletion.applies(share, quantity("1e22 m^-3"), quantity("2e-8 m"))
-        and all(abs(depleted_share.gap(n, a)) < exact("1e-4") for n, a in edge)
+        and all(abs(depleted_share.gap(n, a)) < exact("1e-6") for n, a in edge)
     )
 
 
