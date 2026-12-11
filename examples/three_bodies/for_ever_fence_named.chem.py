@@ -750,8 +750,8 @@ _GAMMA = exact("1/5")
 def _asked():
     """What the known theorem makes of our map and curve, by `what_the_kam_theorem_asks`.
 
-    Gives how far K is from the edge of the region where P is bounded, the number that has to be
-    below 1, and how close the true curve is then.
+    It says how far K is from the edge of the region where P is bounded, the number that has to
+    be below 1, and how close the true curve is then, and in which strip.
     """
     angle, size = _rest()
     waves, sizes = _spread(_STRIP)
@@ -770,8 +770,7 @@ def _asked():
         gamma=_GAMMA,
         miss=_farthest_miss(),
     )
-    answer = _kam.what_the_kam_theorem_asks(numbers)
-    return answer.dist, answer.asked, answer.near
+    return _kam.what_the_kam_theorem_asks(numbers)
 
 
 # --- 5. The start never parts. ---
@@ -814,8 +813,8 @@ def an_almost_closed_curve_has_a_true_one_near():
 @theorem
 def the_miss_is_small_enough():
     """What that theorem wants below 1 is below 1/100, and the true curve is within 10^-15 of K."""
-    dist, asked, near = _asked()
-    return dist > 0 and asked < exact("1/100") and near < Fraction(1, 10**15)
+    answer = _asked()
+    return answer.dist > 0 and answer.asked < exact("1/100") and answer.near < Fraction(1, 10**15)
 
 
 @theorem
@@ -826,9 +825,9 @@ def the_start_is_inside():
     difference has a rate of at most its size over the width of the strip that is left (Cauchy).
     """
     start = (_HIGH / _SCALE) ** 2 / (2 * _UNIT)
-    _, _, near = _asked()
-    return start < 1 - _spread(0)[1] - near and (
-        _spread(0, rates=True)[0] + near / (_STRIP / _END) < 1
+    answer = _asked()
+    return start < 1 - _spread(0)[1] - answer.near and (
+        _spread(0, rates=True)[0] + answer.near / answer.narrow < 1
     )
 
 
@@ -874,10 +873,10 @@ def one_start_never_parts():
 @main
 def show_the_numbers():
     """How far off the curve is, and what the known theorem makes of it."""
-    _, asked, near = _asked()
+    answer = _asked()
     print(f"H is {_ENERGY * _ONE}, and the third could leave above -1")
     print(f"the curve turns by {_share()} of a turn each time, with a twist of", end=" ")
     print(f"at least {_second_number() * _ONE}")
     print(f"it misses itself by at most {_farthest_miss() * 10**33 * _ONE} * 10^-33")
-    print(f"this has to be below 1: {asked * _ONE}")
-    print(f"a true curve is within {near * 10**20 * _ONE} * 10^-20")
+    print(f"this has to be below 1: {answer.asked * _ONE}")
+    print(f"a true curve is within {answer.near * 10**20 * _ONE} * 10^-20")

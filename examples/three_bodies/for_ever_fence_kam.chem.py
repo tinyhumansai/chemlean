@@ -100,12 +100,14 @@ class KamAnswer:
 
     `dist` is how far K is from the edge of the region where P is bounded; it has to be above 0.
     `asked` has to be below 1. `near` bounds how far the true curve is from K. `allowed` is the
-    largest `miss` for which `asked` is still 1, with all the other numbers as they are.
+    largest `miss` for which `asked` is still 1, with all the other numbers as they are. `near`
+    holds for t with an imaginary part up to `narrow`, which is `strip` / a2.
     """
 
     dist: Fraction
     asked: Fraction
     near: Fraction
+    narrow: Fraction
     allowed: Fraction
 
 
@@ -170,7 +172,7 @@ def what_the_kam_theorem_asks(numbers):
     scale = g**4 * n.strip**4
     asked = first * n.miss / scale
     near = a3**2 * hat2 / late * n.miss / (g**2 * n.strip**2)
-    return KamAnswer(dist, asked, near, scale / first)
+    return KamAnswer(dist, asked, near, n.strip / a2, scale / first)
 
 
 # --- 2. Start B2 of note 4: what is exact about it. ---
