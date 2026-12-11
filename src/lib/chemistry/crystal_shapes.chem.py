@@ -189,6 +189,7 @@ def plane_spacing_formula(system, cell, face):
     return plane_spacing(system, cell, face)
 
 
+@law
 def lattice_turn(n):
     """Whether a turn of 1/n of a circle can map a lattice onto itself: its trace is a whole number.
 
@@ -616,4 +617,22 @@ def potassium_phosphate_and_arsenate_have_the_same_form_to_two_percent():
     ]
     return all(abs(x - y) / x < exact("0.03") for x, y in zip(pa, ar, strict=True)) and all(
         abs(x - y) / x > exact("0.01") for x, y in zip(pa, ar, strict=True)
+    )
+
+
+@theorem
+def the_spacing_formula_is_tried_on_both_sides_of_its_range_and_near_its_edges():
+    """Indices with a common factor, or above 6, are outside the range; the formula keeps near its edges.
+
+    Planes of (6 5 1), (6 6 5), (1 -6 5), (-6 1 6), (5 6 6), and (4 5 6), at the edge of the box
+    of 6, are as close to the points as the cases tried, and the gap is below 1e-9 in each.
+    Planes of (2 0 0) are half as far apart as (1 0 0), and the points give the same.
+    """
+    system, cell = "hexagonal", (quantity("491.35 pm"), quantity("540.5 pm"))
+    edge = [(6, 5, 1), (6, 6, 5), (1, -6, 5), (-6, 1, 6), (5, 6, 6), (4, 5, 6)]
+    return (
+        all(plane_spacing_formula.gap(system, cell, face) < exact("0.000000001") for face in edge)
+        and not plane_spacing_formula.applies(system, cell, (2, 0, 0))
+        and not plane_spacing_formula.applies(system, cell, (7, 0, 1))
+        and plane_spacing(system, cell, (2, 0, 0)) * 2 == plane_spacing(system, cell, (1, 0, 0))
     )
