@@ -1,0 +1,365 @@
+"""What a massless particle can carry: the theorem of Weinberg and Witten (1980).
+
+In a theory with a Lorentz-covariant conserved current, no massless particle of helicity above
+1/2 has charge. With a covariant conserved stress tensor, none has helicity above 1. The proof
+is about theories and not about nature, and it sits on turns. For two massless momenta that
+point opposite ways, a turn by t about their axis multiplies the matrix element by e^(2iht), yet
+a vector only holds the turns 0 and +-1, and a symmetric tensor 0, +-1 and +-2. Here the turns are
+found from exact matrices. What the theorem forbids is a composite graviton, or a composite
+gluon with a covariant color current.
+"""
+
+from chemlean import *
+
+_m = use("matrices")
+_momenta = use("angular_momentum")
+_space = use("spacetime")
+_particles = use("particles")
+_c = use("constants").speed_of_light
+
+_PAPER = "Weinberg and Witten, Phys. Lett. B 96, 59 (1980); the sketch is on https://en.wikipedia.org/wiki/Weinberg%E2%80%93Witten_theorem"
+_PDG = "Particle Data Group 2025, https://pdg.lbl.gov/2025/listings/rpp2025-list-photon.pdf"
+
+_STEPS = 12  # turns are sampled at twelfths of a whole turn
+_half = exact("1/2")
+_zero, _one = exact(0), exact(1)
+
+
+def _rotation(k):
+    """The turn by k twelfths about the z axis, on a 4-vector (t, x, y, z)."""
+    around = turn(exact(k) / _STEPS)
+    cos, sin = around.re, around.im
+    return _m.Matrix(
+        [
+            [_one, _zero, _zero, _zero],
+            [_zero, cos, -sin, _zero],
+            [_zero, sin, cos, _zero],
+            [_zero, _zero, _zero, _one],
+        ]
+    )
+
+
+def _swap():
+    """The matrix that exchanges the two indices of a tensor with two indices."""
+    return _m.Matrix(
+        [_one if i == (j % 4) * 4 + j // 4 else _zero for j in range(16)] for i in range(16)
+    )
+
+
+_SYMMETRIC = (_m.identity(16) + _swap()) / 2
+
+
+def _character(rank, k):
+    """The trace of a turn: the sum of its eigenvalues, e^(imt) for each weight m."""
+    check_rank(rank)
+    turned = _rotation(k)
+    if rank == 1:
+        return turned.trace
+    return (_SYMMETRIC @ _m.together(turned, turned)).trace
+
+
+def check_rank(rank):
+    """Refuse a rank that is not 1 (a current) or 2 (a stress tensor)."""
+    if rank not in (1, 2):
+        raise ChemError(f"a current has rank 1 and a stress tensor rank 2, not {rank}")
+
+
+def _count(rank):
+    """How many times each turn m (from -5 to 5) is held, from the traces of twelve turns."""
+    traces = [_character(rank, k) for k in range(_STEPS)]
+    held = {}
+    for m in range(-5, 6):
+        share = sum(t * turn(-exact(m * k) / _STEPS) for k, t in enumerate(traces)) / _STEPS
+        times = [n for n in range(11) if share == n]
+        if not times:
+            raise ChemError(f"turn {m} is held a number of times that is not whole: {share}")
+        held[m] = times[0]
+    return held
+
+
+_HELD = {1: _count(1), 2: _count(2)}
+
+
+def turns_held(rank):
+    """How many times a symmetric tensor of this rank holds each turn m, found from exact matrices.
+
+    Rank 1 is a vector, which is a current J. Rank 2 is a symmetric tensor, which is a stress tensor T.
+    """
+    check_rank(rank)
+    return {m: n for m, n in _HELD[rank].items() if n}
+
+
+def survives(rank, helicity):
+    """Whether a matrix element of the tensor can be nonzero between states of this helicity.
+
+    Turning by t multiplies it by e^(2iht), so it needs a turn 2h that the tensor holds.
+    """
+    if (2 * helicity) % 1:
+        raise ChemError(f"a helicity is 0, 1/2, 1, 3/2, ..., not {helicity}")
+    return abs(2 * helicity) in turns_held(rank)
+
+
+def _raw_top_helicity(rank):
+    """The largest helicity that a tensor of this rank allows, found from the turns its matrices hold."""
+    return max(turns_held(rank)) * _half
+
+
+@reduction(
+    of=_raw_top_helicity,
+    tried=[1, 2],
+    within=exact("0.001"),
+    when=lambda rank: rank in (1, 2),
+)
+def top_helicity(rank):
+    """Each index of the tensor turns at most once, so the largest helicity is half its rank."""
+    return rank * _half
+
+
+def _is_thing(particle):
+    return hasattr(particle, "properties") and "spin" in particle.properties
+
+
+def _massless_with(particle, covariant):
+    return (
+        _is_thing(particle)
+        and "mass" in particle.properties
+        and covariant in particle.properties
+        and particle.mass == quantity("0 kg")
+        and bool(particle.properties[covariant])
+    )
+
+
+def has_a_covariant_current(particle):
+    """The particle has no mass, and its charge is that of a conserved current that is Lorentz covariant.
+
+    A current is covariant if it is a true vector and does not change with a choice of gauge.
+    """
+    return _massless_with(particle, "covariant_current")
+
+
+def has_a_covariant_stress_tensor(particle):
+    """The particle has no mass, and the theory has a conserved stress tensor that is Lorentz covariant.
+
+    The tensor must be a true tensor, and must not change with a choice of gauge.
+    """
+    return _massless_with(particle, "covariant_stress_tensor")
+
+
+@law(when=has_a_covariant_current)
+def charge_needs_helicity_up_to_half(particle):
+    """A massless particle with charge has helicity at most 1/2, if its current is covariant.
+
+    The charge is the one of the current, and the particle may have no other. This is a
+    claim about theories: it holds for each one whose current is a Lorentz-covariant vector,
+    conserved, and unchanged by a choice of gauge. It says nothing of a particle that has mass.
+    """
+    return particle.charge == 0 or survives(1, particle.spin)
+
+
+@law(when=has_a_covariant_stress_tensor)
+def energy_needs_helicity_up_to_one(particle):
+    """A massless particle has helicity at most 1, if the theory has a covariant stress tensor.
+
+    Every particle carries energy, so the charge is never zero. The stress tensor must be a
+    Lorentz-covariant tensor, conserved, and unchanged by a choice of gauge.
+    """
+    return survives(2, particle.spin)
+
+
+def _with(base, **more):
+    return thing(base.name, **base.properties, **more)
+
+
+_none = quantity("0 kg")
+photon = _with(_particles.photon, covariant_current=True, covariant_stress_tensor=True)
+# The color current of gluons changes with a choice of gauge, so it is not covariant.
+gluon = _with(_particles.gluon, charge=1, covariant_current=False, covariant_stress_tensor=True)
+w_boson = _with(_particles.w_boson, covariant_current=True, covariant_stress_tensor=True)
+electron = _with(_particles.electron, covariant_current=True, covariant_stress_tensor=True)
+# Gravity has no stress tensor of its own that is covariant, and no gauge-invariant one.
+graviton = thing(
+    "graviton",
+    mass=_none,
+    charge=0,
+    spin=2,
+    covariant_current=True,
+    covariant_stress_tensor=False,
+)
+# What the theorem forbids: made of other things in a theory that has a covariant stress tensor.
+composite_graviton = _with(graviton, covariant_stress_tensor=True)
+charged_massless_photon = _with(photon, charge=1)
+massless_electron = _with(electron, mass=_none)
+massless_w_boson = _with(w_boson, mass=_none)
+
+
+@theorem
+def a_vector_holds_the_turns_0_and_plus_or_minus_1():
+    """The time and the z parts do not turn, and the x and y parts turn once either way."""
+    return turns_held(1) == {-1: 1, 0: 2, 1: 1}
+
+
+@theorem
+def a_symmetric_tensor_holds_the_turns_up_to_2():
+    """Ten parts: the turn 2 once each way, 1 twice each way, and 0 four times."""
+    return turns_held(2) == {-2: 1, -1: 2, 0: 4, 1: 2, 2: 1}
+
+
+@theorem
+def these_turns_are_all_that_the_matrices_hold():
+    """The counts add up to the size of the matrix, so no turn from -5 to 5 is hiding."""
+    return sum(_HELD[1].values()) == 4 and sum(_HELD[2].values()) == 10
+
+
+@theorem
+def turns_agree_with_the_angular_momentum_of_the_parts():
+    """A vector is spin 1 and spin 0, and a symmetric tensor is spin 2, 1, and two of spin 0."""
+
+    def counts(spins):
+        held = {}
+        for j in spins:
+            for m in _momenta.directions(j):
+                held[int(m)] = held.get(int(m), 0) + 1
+        return held
+
+    zero, one, two = exact(0), exact(1), exact(2)
+    return turns_held(1) == counts([one, zero]) and turns_held(2) == counts([two, one, zero, zero])
+
+
+@theorem
+def a_current_can_join_helicity_0_and_a_half_but_no_more():
+    steps = [k * _half for k in range(5)]
+    return [h for h in steps if survives(1, h)] == [0, _half]
+
+
+@theorem
+def a_stress_tensor_can_join_helicity_up_to_1():
+    steps = [k * _half for k in range(5)]
+    return [h for h in steps if survives(2, h)] == [0, _half, 1]
+
+
+@theorem
+def a_helicity_in_the_other_sense_is_just_as_forbidden():
+    return survives(1, -_half) and not survives(1, -1) and not survives(2, -2)
+
+
+@theorem
+def a_current_that_cannot_join_two_states_is_zero_but_charge_is_not():
+    """So no charge fits: a momentum of a massless particle is never zero, as it has no rest frame."""
+    energy, speed = quantity("1 GeV") / _c**2, quantity("0.99 c") if False else _c * exact("99/100")
+    momentum = (energy, energy * _c)
+    seen = _space.seen_from(momentum, speed)
+    massive = (quantity("2 GeV") / _c**2, quantity("1 GeV") / _c)
+    still = _space.seen_from(massive, _c**2 * massive[1] / (massive[0] * _c**2))
+    return (
+        _space.interval(momentum) == quantity("0 kg^2 m^2 s^-2")
+        and _space.interval(seen) == quantity("0 kg^2 m^2 s^-2")
+        and seen[1] > quantity("0 kg m/s")
+        and still[1] == quantity("0 kg m/s")
+        and not survives(1, 1)
+    )
+
+
+@theorem
+def the_photon_is_neutral_so_helicity_1_is_allowed():
+    return charge_needs_helicity_up_to_half(photon) and photon.spin == 1
+
+
+@theorem
+def a_charged_massless_vector_is_refused():
+    """Were the photon to carry charge, a covariant current could not hold it."""
+    return not charge_needs_helicity_up_to_half(charged_massless_photon)
+
+
+@theorem
+def a_massless_electron_would_be_allowed():
+    return charge_needs_helicity_up_to_half(massless_electron)
+
+
+@theorem
+def a_w_boson_with_no_mass_would_be_refused():
+    """With its mass the W has three helicities, and the theorem says nothing of it."""
+    return not charge_needs_helicity_up_to_half(massless_w_boson)
+
+
+@theorem
+def the_w_boson_is_outside_the_range_because_it_weighs_80_gev():
+    """The mass is from the Particle Data Group, in `particles`."""
+    return (
+        w_boson.charge == 1
+        and w_boson.mass > quantity("80 GeV") / _c**2
+        and not charge_needs_helicity_up_to_half.applies(w_boson)
+        and not energy_needs_helicity_up_to_one.applies(w_boson)
+        and not has_a_covariant_current(electron)
+    )
+
+
+@theorem
+def gluons_carry_color_but_are_outside_the_range():
+    """The color current is not gauge invariant, so the theorem does not touch gluons."""
+    return gluon.charge != 0 and not charge_needs_helicity_up_to_half.applies(gluon)
+
+
+@theorem
+def gluons_have_helicity_1_and_a_covariant_stress_tensor_is_fine():
+    return energy_needs_helicity_up_to_one.applies(gluon) and energy_needs_helicity_up_to_one(gluon)
+
+
+@theorem
+def the_graviton_has_no_covariant_stress_tensor_so_it_is_outside_the_range():
+    return (
+        graviton.spin == 2
+        and not energy_needs_helicity_up_to_one.applies(graviton)
+        and charge_needs_helicity_up_to_half.applies(graviton)
+    )
+
+
+@theorem
+def a_composite_graviton_is_refused():
+    """A massless particle of helicity 2 in a theory with a covariant stress tensor cannot exist."""
+    return energy_needs_helicity_up_to_one.applies(
+        composite_graviton
+    ) and not energy_needs_helicity_up_to_one(composite_graviton)
+
+
+@theorem
+def only_the_photon_and_gluon_of_the_table_are_inside_the_range_of_the_stress_tensor():
+    table = (photon, gluon, w_boson, electron, graviton)
+    inside = [p.name for p in table if energy_needs_helicity_up_to_one.applies(p)]
+    return inside == ["photon", "gluon"]
+
+
+@theorem
+def a_current_or_tensor_that_is_not_one_is_refused():
+    try:
+        survives(3, 1)
+    except ChemError as error:
+        return "rank 1" in str(error)
+    return False
+
+
+@theorem
+def a_helicity_that_is_not_a_half_number_is_refused():
+    try:
+        survives(1, exact("1/3"))
+    except ChemError as error:
+        return "not 1/3" in str(error)
+    return False
+
+
+# Limits on what the photon is, from the Particle Data Group (2025 update). A limit is not a
+# measurement, so each is written as anything from zero up to it.
+_below = Quantity.bounded(exact(1), (0,) * 7, exact(1))
+photon_mass_limit = quantity("0.5 eV") * exact("1e-18") * _below / _c**2
+photon_charge_limit = exact("0.5e-46") * _below  # in units of e; mixed charge, Altschul 2007
+
+
+@theorem
+def the_photon_is_as_neutral_and_massless_as_measured():
+    """The limits are 1e-18 eV and 1e-46 e: the range of both laws is met, and its charge is zero.
+
+    A limit is not a zero, so this is the theorem's premise and not proof that the photon is
+    massless. The theorem excludes a charge at helicity 1 only if the mass is exactly zero.
+    """
+    return photon_mass_limit.most <= quantity("1e-18 eV") / _c**2 and (
+        photon_charge_limit.most <= exact("1e-46")
+    )
