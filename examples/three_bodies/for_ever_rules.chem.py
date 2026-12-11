@@ -443,13 +443,14 @@ def the_first_cube_follows_its_rule():
         )
     with given(a >= g, b >= a, b**2 - a**2 == 2 * doubt, doubt >= 0):
         near = show(g * (b - a) <= doubt, using=[(b - a) * (b + a - 2 * g) >= 0])
-    with given(high >= low):
+    end = unknown("B", above=0)
+    with given(end >= low):
         bend = show(
-            (high**3 - low**3) * low <= 3 * (high - low) * high**3,
-            using=[high**2 >= low**2, high**3 >= low**3, high**3 >= low * high**2],
+            (end**3 - low**3) * low <= 3 * (end - low) * end**3,
+            using=[end**2 >= low**2, end**3 >= low**3, end**3 >= low * end**2],
         ) and show(
-            1 / low**3 - 1 / high**3 <= 3 * (high - low) / low**4,
-            using=[(high**3 - low**3) * low <= 3 * (high - low) * high**3],
+            1 / low**3 - 1 / end**3 <= 3 * (end - low) / low**4,
+            using=[(end**3 - low**3) * low <= 3 * (end - low) * end**3],
         )
     gap = unknown("B - A")
     with given(low >= g, gap >= 0, g * (gap - 2 * _UNIT) <= doubt):
@@ -862,8 +863,8 @@ def dropping_digits_adds_little():
 def a_step_multiplies_the_bounds_by_a_fixed_number():
     """`_grow`: both new bounds are at most B Z + u, with B = 5 + 2 H + S (2 H + 1).
 
-    Z is the larger of the two before. S is a ceiling on `stiff` and H on the step. `one` is the last bit of what has `fine` bits. The
-    check that `angle` is at most 1/25 has passed.
+    Z is the larger of the two before. S is a ceiling on `stiff` and H on the step. `one` is the
+    last bit of what has `fine` bits. The check that `angle` is at most 1/25 has passed.
     """
     angle, squared, one = unknown("angle"), unknown("squared"), unknown("one", above=0)
     even, odd, wait = unknown("even"), unknown("odd"), unknown("wait")
