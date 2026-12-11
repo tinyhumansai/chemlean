@@ -51,6 +51,9 @@ Lean file, check it again in a built project that has Mathlib:
 uv run python examples/three_bodies/check_lean.py PATH_TO_THAT_PROJECT Together.lean
 ```
 
+[`proof_in_python.chem.py`](proof_in_python.chem.py) shows the heart of "thrown out" again without Lean, with
+`unknown` and `lasts`. It assumes two facts of physics that Lean shows. The aim is to move more steps there.
+
 On 2026-12-10, 8 steps were open. None of them is about whether an answer is right: 7 are about starts that the
 method does not settle yet, and one is about whether the program keeps to the rules that Lean starts from when
 it asks for more digits. What Lean proves is about formulas. That the program computes those formulas was
