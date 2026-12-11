@@ -757,9 +757,11 @@ def errors_at_most_double_with_each_coefficient():
     with given(_most >= 0, share <= 1, _power >= 1):
         early = show(
             (grows * share * _most + adds) * _power <= ((grows + 1) * _most + adds) * 2 * _power,
-            using=[grows * _most * (1 - share) >= 0, grows * _most >= 0, adds * _power >= 0]
-            + [grows * _most * (1 - share) * _power >= 0, grows * _most * _power >= 0]
-            + [_most * _power >= 0],
+            using=[
+                *[grows * _most * (1 - share) >= 0, grows * _most * (1 - share) * _power >= 0],
+                *[grows * _most >= 0, grows * _most * _power >= 0],
+                *[adds * _power >= 0, _most * _power >= 0],
+            ],
         )
     with given(_most >= adds, grows * share <= 1, _power >= 1):
         late = show(
@@ -858,9 +860,9 @@ def dropping_digits_adds_little():
 
 @theorem
 def a_step_multiplies_the_bounds_by_a_fixed_number():
-    """`_grow`: both new bounds are at most B Z + u, with B = 5 + 2 H + S (2 H + 1) and Z the larger.
+    """`_grow`: both new bounds are at most B Z + u, with B = 5 + 2 H + S (2 H + 1).
 
-    S is a ceiling on `stiff` and H on the step. `one` is the last bit of what has `fine` bits. The
+    Z is the larger of the two before. S is a ceiling on `stiff` and H on the step. `one` is the last bit of what has `fine` bits. The
     check that `angle` is at most 1/25 has passed.
     """
     angle, squared, one = unknown("angle"), unknown("squared"), unknown("one", above=0)
@@ -1003,7 +1005,7 @@ def no_step_is_too_short():
     """5. `_plan`: `step` is at least 2^24, if F d / (2 L) >= 2^28, with L = 2 V + A + D + 2.
 
     Here d and D are the floor and the ceiling of `near`, V a ceiling of `pace`, and A of the two
-    `pulls`, all as lengths and not yet times F. `root` is rounded down, of v^2 + a d / 2 rounded up.
+    `pulls`, all as lengths and not yet times F. `root` is that of v^2 + a d / 2 rounded up.
     `fate` gives no `longest`. Dropping the last digits of a number of over 24 loses less than half.
     """
     pace, pull, apart = unknown("v"), unknown("a"), unknown("d")
@@ -1047,7 +1049,8 @@ def no_step_is_too_long():
     For one pair: the pulls on both are at least 4.32 k / d^2, with k the two strengths. And `reach`
     is the t with v t + a t^2 / 2 <= d / 4, so a t^2 <= d / 2. A step is at most t / 4. So k h^2 /
     d^3 is at most 1 / 138.24. The stiffness is the sum over two pairs, rounded up, of 2 (256/239)^3
-    k / d^3. That makes 0.0356, as the code says, and the rest is for what is rounded.
+    k / d^3. That makes 0.0356, as the code says, and the rest is for what is rounded. It also gives
+    H: h^2 is at most D^3 / (138.24 k), with D a ceiling on the distance.
     """
     both, apart, pull = unknown("k", above=0), unknown("d", above=0), unknown("a")
     pace, reach, step = unknown("v"), unknown("t"), unknown("h")
