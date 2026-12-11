@@ -126,6 +126,18 @@ line the same as the one in the code.
 | `kinetic_ratio` | `competing_products` | Follow a start A that turns to B and to C, each way able to go back, in steps of time. | 0.05 | Time is above zero, under a twenty-fifth of the life of the faster way back, at least a millionth of the start has gone to each product, and the raw run takes at most 20,000 steps. |
 | `thermodynamic_ratio` | `competing_products` | Follow a start A that turns to B and to C, each way able to go back, in steps of time. | 0.0001 | Time is above zero, over twenty lives of the slowest of the four rates, and the raw run takes at most 20,000 steps. |
 | `curtin_hammett_ratio` | `competing_products` | Follow forms F and G that swap, and each turn to its own product, until all has reacted. | 0.02 | The temperature is above zero, each form swaps out 100 times as fast as it reacts, and the raw run takes at most 20,000 steps. |
+| `atwood_fall` | `guided_motion` | Let go, follow both masses on a stretchy string over a pulley: how far did the first fall? | 0.003 | Each mass is 50 g to 2 kg, they differ by a tenth of their sum to a factor of ten, and the fall lasts 0.2 to 0.5 s. |
+| `shoaled_height` | `shoaling_waves` | Step the linear shallow water equations over a bed and channel that change in a line. | 0.01 | The waves are long, the change is slow, the change is small, the wave is small, and it steps. |
+| `lift_from_circulation` | `ideal_flow` | The lift on a body per length, from the sum of the pressure over its surface. | 1e-09 | The circle clears both foci by a fifth of its radius, and the circulation is not small. |
+| `bundle_flux` | `seeping_flow` | Send water down straight pipes side by side, and add up what each one carries. | 0.03 | The widest pipe is at most a fifth wider than the narrowest, and they fit in the area. |
+| `free_ball_speed` | `uneven_flow` | The speed of a ball that nothing pushes: the flow averaged over its surface in pieces. | 5e-05 | The ball is at most a fifth as wide as the pipe, and lies wholly inside it. |
+| `free_ball_spin` | `uneven_flow` | The spin of a ball that nothing turns, about the y axis, found from n x u on its surface. | 5e-05 | The ball is at most a fifth as wide as the pipe, lies inside it, and is off its axis. |
+| `distance_sunk` | `settling` | Fill a cell evenly, spin it, and find how far the half-height of the boundary has sunk. | 0.005 | The particles sink, the cell is wide enough, and the boundary has room. |
+| `slope_at_rest` | `settling` | Fill 40 cells evenly and let them settle, to find how much more crowded the last one is. | 0.01 | The distances are in order, the spread is above zero, and the slope is under a factor e^3. |
+| `oblique_turn` | `leaning_shocks` | Send gas of Mach number `mach` at a front that leans at `slope`, and find the turn. | 1e-09 | The gas ratio and the Mach number are above 1, and the shock is steeper than sound. |
+| `largest_turn_by_formula` | `leaning_shocks` | Follow gas at ever narrower ranges of leans, and keep the largest turn that is found. | 1e-09 | The gas ratio is from 11/10 to 5/3, and the Mach number is above 1 and up to 100. |
+| `film_gap` | `hovering_drops` | Find the gap where the steam's pressure is density g thickness, by halving 30 times. | 1e-06 | The plate is above the Leidenfrost point, the puddle is between 1 and 3.95 capillary lengths wide, and the gap is under a tenth of its thickness. |
+| `shrinking_time` | `hovering_drops` | Boil a puddle from radius `first` to `last` in 40 steps of radius. | 0.0002 | Both radii are those of a hovering puddle, and the last is the smaller. |
 
 The raw physics is a model too, and starts from the laws of a deeper program. Hard balls obey
 Newton, and the wave in a well obeys Schrodinger. Most laws on the [map](world.md) have no raw physics behind
@@ -295,3 +307,21 @@ library tries every law here both inside its range and outside it.
 | `a_rate_carries_to_another_temperature` | `closing_rings` | The rates, the barrier and the temperatures are above zero, and the new temperature is within a fifth of the known one. |
 | `share_follows_count_times_reactivity` | `radical_chains` | The share is at least 10%, and the temperature is above zero and within 20 K of the one the reactivities were set at. |
 | `product_ratio` | `competing_products` | The temperature is above zero. |
+| `d_alembert` | `guided_motion` | The shift is not zero, and no constraint changes along it. |
+| `green` | `shoaling_waves` | The same range as for `shoaled_height`: the end height is only what is being checked. |
+| `kutta_joukowski` | `ideal_flow` | The flow is below three tenths of the speed of sound, so air can be taken as not squeezed. |
+| `d_alembert` | `ideal_flow` | The fluid has no friction (viscosity 0) and the flow is below 0.3 of the speed of sound. |
+| `helmholtz_tube` | `ideal_flow` | Friction has spread the vorticity by under a tenth of the radius of the tube: 400 nu t < r^2. |
+| `darcy` | `seeping_flow` | The Reynolds number of the grains is below 1, which is where flow between them is smooth. |
+| `kozeny_carman` | `seeping_flow` | The pores are open: the share of the volume that is empty is above 0 and below 1. |
+| `faxen_force` | `uneven_flow` | The ball creeps: the Reynolds number of its speed against the fluid is below 0.1. |
+| `faxen_torque` | `uneven_flow` | The ball turns slowly against the fluid: the Reynolds number of its rim is below 0.1. |
+| `lamm_equation` | `settling` | The place is above zero: the equation divides by the radius. |
+| `svedberg_equation` | `settling` | The spread and temperature are above zero, and the particle is not as dense as the liquid. |
+| `normal_shock` | `leaning_shocks` | The gas ahead is supersonic (Mach number above 1), and the gas has a ratio above 1. |
+| `theta_beta_mach` | `leaning_shocks` | The gas ratio and the Mach number are above 1, and the shock is steeper than sound. |
+| `detachment_criterion` | `leaning_shocks` | The gas ratio and the Mach number are above 1, and the shock is steeper than sound. |
+| `regular_reflection` | `leaning_shocks` | The first shock leans steeper than sound, and so does the second to the gas behind it. |
+| `von_neumann_criterion` | `leaning_shocks` | The shock is steeper than sound, and a regular reflection is possible (detachment). |
+| `leidenfrost_gap` | `hovering_drops` | The plate is above the Leidenfrost point, and the puddle is between 1 and 3.95 capillary lengths wide, with a gap under a tenth of its thickness, as for `film_gap`, and the steam is that at the mean of the plate and the boiling point. |
+| `leidenfrost_lifetime` | `hovering_drops` | The puddle floats at both radii, as for `film_gap`, the last radius is the smaller, and the steam is that at the mean of the plate and the boiling point. |

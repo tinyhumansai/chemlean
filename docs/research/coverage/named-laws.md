@@ -5,7 +5,7 @@
 
 Wikipedia lists scientific laws
 [named after people](https://en.wikipedia.org/wiki/List_of_scientific_laws_named_after_people). Of
-these, 101 entries are about physics or chemistry: **60 are covered, 11 in part, and 30 not at all**.
+these, 101 entries are about physics or chemistry: **68 are covered, 11 in part, and 22 not at all**.
 
 The list is a yardstick that nobody here chose, and not a fair one. It leaves out laws without a
 name on them, and counts Bernoulli and Umov alike. Left out of the count are mathematics, computing,
@@ -34,17 +34,22 @@ The program named holds the law or a theorem that shows it.
 | Coulomb's law | `electrostatics` |
 | Curie's law | `magnetic_materials` |
 | Curie-Weiss law | `magnetic_materials` |
+| D'Alembert's paradox and principle | `ideal_flow`, `guided_motion` |
 | Dalton's law | `gases` |
+| Darcy's law | `seeping_flow` |
 | Dirac equation | `dirac` |
 | Doppler effect | `waves` |
 | Ehrenfest's theorem | `time_evolution` |
 | Einstein's relativity | `einstein_equations` |
 | Faraday's laws | `electromagnetism` |
+| Faxén's law | `uneven_flow` |
 | Fermi's golden rule | `time_evolution` |
 | Fick's law | `diffusion` |
 | Fourier's law | `heat_flow` |
 | Gauss's law | `electromagnetism` |
+| Green's law | `shoaling_waves` |
 | Heisenberg's uncertainty principle | `matter_waves` |
+| Helmholtz's theorems | `ideal_flow` |
 | Henry's law | `solutions` |
 | Hess's law | `thermodynamics` |
 | Hooke's law | `solids` |
@@ -54,9 +59,12 @@ The program named holds the law or a theorem that shows it.
 | Kepler's laws | `orbits` |
 | Kirchhoff's laws | `circuits`, `heat_flow` |
 | Lagrangian points | `tides` |
+| Lamm equation | `settling` |
 | Langmuir equation | `catalysts` |
 | Larmor formula | `radiating_charges` |
+| Leidenfrost effect | `hovering_drops` |
 | Lenz's law | `electromagnetism` |
+| Mach reflection | `leaning_shocks` |
 | MSW effect | `neutrino_oscillation` |
 | Nernst equation | `electrochemistry` |
 | Newton's laws | `mechanics`, `heat_flow` |
@@ -79,6 +87,14 @@ The program named holds the law or a theorem that shows it.
 | Wien's law | `statistical_mechanics` |
 | Young-Laplace equation | `surfaces` |
 
+Covered does not mean held as firmly as the rest. Some stand in a narrower form than their name says:
+
+- **Leidenfrost effect:** the gap under a drop and its lifetime come out of the right size only.
+- **Faxén's law:** the drag in even flow was measured. The part from a flow that curves is shown by
+  algebra and by sums over the ball, and no measurement of it was found.
+- **Lamm equation:** Svedberg's mass was measured on two proteins. The moving boundary is held only
+  against cells that count every particle.
+
 ## In part
 
 | Law | What is there |
@@ -100,24 +116,16 @@ The program named holds the law or a theorem that shows it.
 - BBGKY hierarchy
 - Bogoliubov transformation
 - Boltzmann equation
-- D'Alembert's paradox and principle
-- Darcy's law
 - El-Sayed rule
-- Faxén's law
 - Fermat's principle
 - Graham's law
-- Green's law
 - Haüy's law
 - Hellmann-Feynman theorem
-- Helmholtz's theorems
 - Hollomon, Ludwik, Swift, Voce, Zener-Hollomon, and Basquin (bending and breaking of metals)
 - Hopkinson's law
 - Kasha's rule
 - Kopp's law
 - Lambert's cosine law
-- Lamm equation
-- Leidenfrost effect
-- Mach reflection
 - Mitscherlich's law
 - Seebeck effect
 - Sokolov-Ternov effect
