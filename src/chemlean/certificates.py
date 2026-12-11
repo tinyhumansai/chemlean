@@ -39,6 +39,7 @@ Json = Any
 FORMAT = 1
 _KINDS = (">", ">=", "==", "!=")
 _OPPOSITE = {">": ">=", ">=": ">"}
+_MOTIONS = ("lasts", "happens", "joined", "reaches")
 
 
 class Refused(Exception):
@@ -497,6 +498,7 @@ class Statement:
       `fixed` never change, and `given` and `throughout` are true at each moment. If `start` is true
       at a moment, there is a later one, or the same, at which all of `goal` is true, or the motion
       ends first. From that moment on, `always` is true. Without a `goal`, it is the first moment.
+    - "reaches": the same as "happens", for motions that start in a box and are followed there.
     - "repeats": `always` is true after any number of steps, if `given` is true, and `throughout`
       is true at each step.
 
@@ -565,6 +567,7 @@ def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> Non
         "happens": _check_happens,
         "repeats": _check_repeats,
         "joined": _check_joined,
+        "reaches": _check_reaches,
     }
     _ask(statement.rule in rules, f"there is no rule {statement.rule}")
     rules[statement.rule](statement, data, before)
@@ -720,7 +723,7 @@ def _check_joined(s: Statement, data: Json, before: Sequence[Statement]) -> None
         number = link["statement"]
         _ask(type(number) is int and 0 <= number < len(before), "no such statement yet")
         other = before[number]
-        _ask(other.rule in ("lasts", "happens", "joined"), "it is not about a motion")
+        _ask(other.rule in _MOTIONS, "it is not about a motion")
         run = at(link["fits"], False)
         placed = Placed(run, other, link["into"])
         changes = dict(link["changes"])
@@ -758,6 +761,253 @@ def _check_joined(s: Statement, data: Json, before: Sequence[Statement]) -> None
     ):
         _shows(at(steps, number >= len(s.always)), kind, wanted)
     _check_fixed(s, *followed)
+
+
+# --- Motions that are followed. ---
+
+
+@dataclass(frozen=True)
+class Tube:
+    """A polynomial in s0 = time, from 0 to 1 in each step, and s1, s2, ..., each from -1 to 1.
+
+    It stands for every number that is at most `off` away from its value. All are whole numbers of
+    a small unit, 1 / `one`, and whatever is rounded or left out is added to `off`.
+    """
+
+    terms: dict[tuple[int, ...], int]
+    off: int
+    one: int
+
+    def plus(self, other: "Tube", scale: int = 1) -> "Tube":
+        """The sum, with the other taken a whole number of times."""
+        total = dict(self.terms)
+        for powers, number in other.terms.items():
+            total[powers] = total.get(powers, 0) + scale * number
+        return Tube(total, self.off + abs(scale) * other.off, self.one)
+
+    def times(self, other: "Tube", most: Sequence[int]) -> "Tube":
+        """The product, with powers of time up to the first of `most`, and others to the second."""
+        exact: dict[tuple[int, ...], int] = {}
+        off = self.off * other.size() + other.off * self.size() + self.off * other.off
+        for (one, p), (two, q) in product(self.terms.items(), other.terms.items()):
+            powers = tuple(map(int.__add__, one, two))
+            if powers[0] <= most[0] and sum(powers[1:]) <= most[1]:
+                exact[powers] = exact.get(powers, 0) + p * q
+            else:
+                off += abs(p * q)
+        # Each is rounded down, which leaves out less than 1.
+        terms = {powers: number // self.one for powers, number in exact.items()}
+        return Tube(terms, -(-off // self.one) + len(exact), self.one)
+
+    def size(self) -> int:
+        """At least the size of the polynomial, without `off`, as no power is above 1."""
+        return sum(map(abs, self.terms.values()))
+
+    def least(self) -> int:
+        """No number that it stands for is below this. An even power of s1, ... is not below 0."""
+        low = -self.off
+        for powers, number in self.terms.items():
+            even = all(power % 2 == 0 for power in powers[1:])
+            low += 0 if even and number > 0 and any(powers) else number if even else -abs(number)
+        return low
+
+    def at(self, time: int) -> "Tube":
+        """The same at the start of the step, or at its end."""
+        total: dict[tuple[int, ...], int] = {}
+        for powers, number in self.terms.items():
+            if time or not powers[0]:
+                rest = (0, *powers[1:])
+                total[rest] = total.get(rest, 0) + number
+        return Tube(total, self.off, self.one)
+
+    def slope(self) -> "Tube":
+        """How fast the polynomial changes with time, without `off`."""
+        terms = {(p[0] - 1, *p[1:]): p[0] * number for p, number in self.terms.items() if p[0]}
+        return Tube(terms, 0, self.one)
+
+
+def _value(formula: Polynomial, tubes: Sequence[Tube], most: Sequence[int]) -> Tube:
+    """A formula, for what each atom can be."""
+    one = tubes[0].one
+    nothing = (0,) * len(next(iter(tubes[0].terms)))
+    total = Tube({nothing: 0}, 0, one)
+    for monomial, number in formula.items():
+        part = Tube({nothing: one}, 0, one)
+        for atom, power in monomial:
+            for _ in range(power):
+                part = part.times(tubes[atom], most)
+        # Times p / q: each term is rounded down, and so is off by less than 1.
+        p, q = number.numerator, number.denominator
+        terms = {powers: n * p // q for powers, n in part.terms.items()}
+        total = total.plus(Tube(terms, -(-part.off * abs(p) // q) + len(terms), one))
+    return total
+
+
+def _read_tubes(data: Json, one: int, many: int, atoms: int) -> list[Tube]:
+    tubes = []
+    for terms, off in data:
+        found: dict[tuple[int, ...], int] = {(0,) * (many + 1): 0}
+        for powers, number in terms:
+            good = len(powers) == many + 1 and all(type(p) is int and p >= 0 for p in powers)
+            _ask(good, "a power is not a whole number")
+            _ask(tuple(powers) not in found or not any(powers), "a term is there twice")
+            found[tuple(powers)] = int(number)
+        _ask(int(off) >= 0, "a tube is narrower than nothing")
+        tubes.append(Tube(found, int(off), one))
+    _ask(len(tubes) == atoms, "each atom needs a tube")
+    return tubes
+
+
+def _check_reaches(s: Statement, data: Json, before: Sequence[Statement]) -> None:
+    """Follow every motion that starts in a box, in steps of time.
+
+    Each atom, also a root or one over something, is a number that changes with time, at a rate
+    that is a polynomial in all of them. For each step there is a polynomial P for each, and a width.
+
+    **Why a step is right.** Let d be how far an atom is from its P, at most `off` at the start of
+    the step. For all numbers within `off + grow` of their polynomials, the rate of d is shown to be
+    below `grow`, with time from 0 to 1. Take the last time until which each d was at most `off +
+    grow * time`. If it is before 1, all are below `off + grow` there, and so for a little longer.
+    But then no d can have grown faster than allowed, so it was not the last time. And as all of them
+    stay in bounds, the motion does not end, and what a root is of or what is divided by is not 0.
+    """
+    _ask(not s.always and not s.throughout and bool(s.goal) and bool(s.rates), "it needs a goal")
+    many, most, one = data["many"], data["most"], 2 ** data["bits"]
+    _ask(type(many) is int and many >= 0 and len(most) == 2, "the size of the tubes is not given")
+    n = len(s.atoms)
+    unknowns = {atom for atom, what in enumerate(s.atoms) if what.kind == "unknown"}
+    _ask(unknowns <= s.rates.keys() | s.fixed, "an unknown has no rate, and is not fixed")
+    _ask(not _unknowns(s.atoms, *(of for _, of in s.given)) & s.rates.keys(), "it moves")
+    changes = [_change(s.atoms, _atom(atom), s.rates, set()) for atom in range(n)]
+    ready: list[Tube] | None = None
+    tubes: list[Tube] = []
+    _ask(bool(data["steps"]), "there are no steps")
+    for step in data["steps"]:
+        tubes = _read_tubes(step["tubes"], one, many, n)
+        starts = [tube.at(0) for tube in tubes]
+        if ready is None:
+            _check_start(s, starts, most)
+        else:
+            for old, new in zip(ready, starts, strict=True):
+                gap = old.plus(Tube(new.terms, 0, one), -1)
+                _ask(gap.size() + gap.off <= new.off, "a step does not begin where one ended")
+        lasting, grow = Fraction(step["time"]), [int(number) for number in step["grow"]]
+        _ask(lasting > 0 and len(grow) == n and min(grow) >= 0, "a step takes no time")
+        wide = [Tube(t.terms, t.off + more, one) for t, more in zip(tubes, grow, strict=True)]
+        for change, tube, more in zip(changes, tubes, grow, strict=True):
+            rate = _times(_number(lasting), change)
+            if rate or any(powers[0] and number for powers, number in tube.terms.items()):
+                gap = _value(rate, wide, most).plus(tube.slope(), -1)
+                _ask(gap.size() + gap.off < more, "a motion may leave its tube")
+        tubes = wide
+        ready = [tube.at(1) for tube in wide]
+    assert ready is not None
+    crossed = [of for kind, of in s.goal if kind == "=="]
+    _ask(len(crossed) <= 1, "only one equality can be waited for")
+    for of in crossed:
+        # It is below 0 at the start of the last step and above at its end, or the other way round.
+        first, last = (_value(of, [t.at(end) for t in tubes], most) for end in (0, 1))
+        minus = [Tube({}, 0, one).plus(side, -1) for side in (first, last)]
+        up = minus[0].least() > 0 and last.least() > 0
+        _ask(up or (first.least() > 0 and minus[1].least() > 0), "it may not be crossed")
+    for kind, of in s.goal:
+        if kind != "==":
+            # With an equality, the moment can be any in the last step.
+            least = _value(of, tubes if crossed else ready, most).least()
+            _ask(kind != "!=" and (least > 0 or (kind == ">=" and least == 0)), "it may miss")
+
+
+def _check_start(s: Statement, tubes: Sequence[Tube], most: Sequence[int]) -> None:
+    """Whether the tubes hold all that the start allows.
+
+    Each unknown is between two numbers, with an s of its own for where, or is said to be equal to a
+    formula in others. A root or one over something has to solve its equation nearly, and then is
+    near the right number: for i = 1 / D and a guess g, |i - g| is |1 - g D| / |D|. For r = sqrt(p)
+    and a guess g > 0, |r - g| is |p - g^2| / (r + g).
+    """
+    one = tubes[0].one
+    known = [*s.given, *s.start]
+    taken: set[int] = set()
+    settled: set[int] = set()
+    waiting = [atom for atom, what in enumerate(s.atoms)]
+    while waiting:
+        left = []
+        for atom in waiting:
+            what, tube = s.atoms[atom], tubes[atom]
+            guess = Tube(tube.terms, 0, one)
+            if what.kind != "unknown":
+                if not _atoms_in(what.of) <= settled:
+                    left.append(atom)
+                    continue
+                of = _value(what.of, tubes, most)
+                if what.kind == "inverse":
+                    below = max(of.least(), Tube({}, 0, one).plus(of, -1).least())
+                    gap = guess.times(of, most).plus(
+                        Tube({(0,) * len(_any(tube)): one}, 0, one), -1
+                    )
+                else:
+                    below = guess.least()
+                    _ask(of.least() >= 0, "a root may be of a number below zero")
+                    gap = guess.times(guess, most).plus(of, -1)
+                _ask(below > 0, "a formula may have no value at the start")
+                _ask((gap.size() + gap.off) * one <= tube.off * below, "a tube starts elsewhere")
+            elif not _starts_at(atom, known, tubes, settled, taken, most):
+                left.append(atom)
+                continue
+            settled.add(atom)
+        _ask(len(left) < len(waiting), "nothing says where an unknown starts")
+        waiting = left
+
+
+def _any(tube: Tube) -> tuple[int, ...]:
+    return next(iter(tube.terms))
+
+
+def _starts_at(
+    atom: int,
+    known: Sequence[Claim],
+    tubes: Sequence[Tube],
+    settled: set[int],
+    taken: set[int],
+    most: Sequence[int],
+) -> bool:
+    """Whether what is known of the start puts an unknown in its tube."""
+    tube, alone = tubes[atom], ((atom, 1),)
+    low: list[Fraction] = []
+    high: list[Fraction] = []
+    for kind, of in known:
+        times = of.get(alone, Fraction(0))
+        rest = (
+            {monomial: -number / times for monomial, number in of.items() if monomial != alone}
+            if times
+            else {}
+        )
+        if not times or atom in _atoms_in(rest):
+            continue
+        if kind == "==" and _atoms_in(rest) and _atoms_in(rest) <= settled:
+            gap = _value(rest, tubes, most).plus(Tube(tube.terms, 0, tube.one), -1)
+            if gap.size() + gap.off <= tube.off:
+                return True
+        if not _atoms_in(rest) and kind != "!=":
+            number = rest.get((), Fraction(0))
+            low += [number] if kind == "==" or times > 0 else []
+            high += [number] if kind == "==" or times < 0 else []
+    if not low or not high:
+        return False
+    least, largest = max(low) * tube.one, min(high) * tube.one
+    used = [powers for powers, number in tube.terms.items() if number and any(powers)]
+    middle = sum(number for powers, number in tube.terms.items() if not any(powers))
+    wide = 0
+    if used:
+        # middle + wide s, where no other unknown has this s.
+        _ask(len(used) == 1 and sum(used[0]) == 1 and not used[0][0], "a start is not a box")
+        at = used[0].index(1)
+        _ask(at not in taken, "two unknowns start at places that depend on each other")
+        taken.add(at)
+        wide = abs(tube.terms[used[0]])
+    inside = middle - wide - tube.off <= least and largest <= middle + wide + tube.off
+    _ask(inside, "a tube does not hold all of the start")
+    return True
 
 
 # --- In words. ---
@@ -812,6 +1062,7 @@ def in_words(s: Statement) -> list[str]:
         "repeats": "so, after any number of steps",
         "lasts": "so, from then on",
         "happens": "so, at some later moment",
+        "reaches": "so",
         "joined": "so, from some moment on" if s.goal and not s.at_once else "so, from then on",
     }
     for word, found in (
