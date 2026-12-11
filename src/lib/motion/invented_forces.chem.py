@@ -118,12 +118,12 @@ def _with_free_motion(one):
     return along, sideways | {"uw": sideways["uw"] - 2}
 
 
-def _turning_only_if_turned(one):
+def _turning_only_if_turned(one, _average=None):
     """The sideways push has only parts with `w` and `uw`, and not exactly 2 of `uw`."""
     return set(one.sideways) <= {"w", "uw"} and one.sideways.get("uw", 0) != 2
 
 
-def _as_in_a_mirror(one):
+def _as_in_a_mirror(one, _rhythms=None):
     """The force is the same in a mirror, and its sideways push has not exactly 2 of `uw`."""
     return not twists(one) and _turning_only_if_turned(one)
 
@@ -158,6 +158,14 @@ def a_mirror_leaves_no_rhythm(one, rhythms):
     return rhythms == 0
 
 
+def _steady(one, centre):
+    """The exact u and w of a pair that keeps them for ever. Others are refused."""
+    u, w = centre = tuple(exact(x) for x in centre)
+    if changes(one, u, w) != (0, 0):
+        raise ChemError(f"u = {u} and w = {w} do not stay as they are")
+    return centre
+
+
 def _slopes(one, u, w):
     """How the changes of u and of w grow with u and with w, at one place."""
     return [
@@ -185,10 +193,8 @@ def neutral_order(one, u, w):
     is the last for rules like these, and that as many rhythms can be freed as there are terms that
     vanish. If all do, every path near it comes back, and the answer is `None`.
     """
-    u, w = exact(u), exact(w)
+    u, w = _steady(one, (u, w))
     along, sideways = _with_free_motion(one)
-    if changes(one, u, w) != (0, 0):
-        raise ChemError(f"u = {u} and w = {w} do not stay as they are")
 
     (a, b), (c, d) = _slopes(one, u, w)
     _pace_around(one, u, w)  # refuses what paths do not go around
@@ -274,9 +280,7 @@ def fence(one, centre, start, count=100):
     tuned until the path closes. So the paths of the force itself all cross it one way. Each of its
     edges is a curve with four marks (Bezier): its ends, and two that say how it leaves and arrives.
     """
-    u, w = centre = tuple(exact(x) for x in centre)
-    if changes(one, u, w) != (0, 0):
-        raise ChemError(f"u = {u} and w = {w} do not stay as they are")
+    u, w = centre = _steady(one, centre)
     first = (u + exact(start), w)
     upwards = changes(one, *first)[1] > 0
 
@@ -365,7 +369,7 @@ def crossing(one, centre, edges):
     This is exact, and does not rely on how the fence was made. It shows three things for all points
     of each edge: the fence goes on around the centre, paths go around the same way, and they cross.
     """
-    u, w = (exact(x) for x in centre)
+    u, w = _steady(one, centre)
     along, sideways = _with_free_motion(one)
     signs, rounds = set(), 0
     for edge, following in zip(edges, edges[1:] + edges[:1], strict=True):
@@ -396,29 +400,23 @@ def crossing(one, centre, edges):
     return across * fence_turns if fence_turns == path_turns else 0
 
 
-def _opposite(one, centre, inner, outer):
-    """Paths cross the two fences in opposite directions, and the outer one starts further out."""
-    ways = crossing(one, centre, inner), crossing(one, centre, outer)
-    return 0 not in ways and ways[0] == -ways[1] and inner[0][0][0] < outer[0][0][0]
+def rhythm_between(one, centre, inner, outer):
+    """Whether two fences show that some path between them comes back to where it was.
 
-
-@law(when=_opposite)
-def a_rhythm_lies_between(one, centre, inner, outer):
-    """Two fences that paths cross in opposite directions have a beat between them.
-
-    Either what is between them never gets out, or it never got in. Nothing stands still there:
-    along any line from the centre, how fast paths turn is linear in the distance, and they turn the
-    right way on both fences. So some path comes back to where it was (Poincare and Bendixson).
+    They do if paths cross them in opposite directions, and go around the same way on both. What is
+    between them then never gets out, or never got in. The fences cannot cut each other, as one
+    would have to be steeper than the paths there and the other less steep. And nothing stands
+    still between them: along a line from the centre, how fast paths go around is linear in the
+    distance. So a path comes back (Poincare and Bendixson).
     """
-    return changes(one, *(exact(x) for x in centre)) == (0, 0)
-
-
-def rhythms_shown(one, centre, starts, count=100):
-    """How many rhythms fences through these starts show around a steady pair. There may be more."""
-    ways = [crossing(one, centre, fence(one, centre, start, count)) for start in starts]
-    if 0 in ways:
-        raise ChemError(f"paths were not shown to cross the fence at {starts[ways.index(0)]}")
-    return sum(way != following for way, following in pairwise(ways))
+    ways = crossing(one, centre, inner), crossing(one, centre, outer)
+    near, far = inner[0][0], outer[0][0]
+    return (
+        ways in ((1, -1), (-1, 1))
+        and far[1] == near[1] == centre[1]
+        and centre[0] < near[0] < far[0]
+        and (changes(one, *near)[1] > 0) == (changes(one, *far)[1] > 0)
+    )
 
 
 # --- What holds for every such force ------------------------------------------------------------
@@ -550,7 +548,7 @@ def a_push_along_the_line_can_have_a_rhythm():
     """
     centre = (0, 2)
     inner, outer = (fence(turning_drag, centre, start, 200) for start in (1, exact("2.5")))
-    return a_rhythm_lies_between(turning_drag, centre, inner, outer)
+    return rhythm_between(turning_drag, centre, inner, outer)
 
 
 @theorem
@@ -618,6 +616,6 @@ def the_laws_refuse_what_they_do_not_cover():
     return (
         refuses(a_beat_grows_as_the_sideways_push_says, one_twist, 0)
         and refuses(a_mirror_leaves_no_rhythm, one_twist, 0)
-        and refuses(a_rhythm_lies_between, turning_drag, (0, 2), inner, inner)
+        and refuses(crossing, turning_drag, (1, 2), inner)
         and refuses(neutral_order, one_twist, 0, 0)
     )
