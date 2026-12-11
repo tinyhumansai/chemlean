@@ -88,7 +88,7 @@ def _unsaturated(mmf, flux, length, permeability, area, saturation):
         and length > 0 * length
         and permeability > 0 * permeability
         and area > 0 * area
-        and abs(flux) < 100 * saturation * area
+        and abs(flux) < _SHARE * saturation * area
     )
 
 
