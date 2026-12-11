@@ -1,0 +1,2 @@
+examples/three_bodies/who_leaves_nearby.chem.py:154: error: FileNotFoundError: [Errno 2] No such file or directory: '/home/ubuntu/work/chemlean/worktrees/three-body-leafb-fable/examples/three_bodies/data/who_leaves_nearby/themselves.csv'
+uv run chemlean examples/three_bodies/who_leaves_nearby.chem.py  626.26s user 0.10s system 99% cpu 10:30.07 total
