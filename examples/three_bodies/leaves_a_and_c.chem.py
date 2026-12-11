@@ -38,36 +38,36 @@ theorems that the docstrings name.
 ```text
 A and C
 |- J1  {j >= e}, any number j of the state
-|  |- A    e = j(x0), so A is the sign of j(x0)                         P  a_number_is_in_its_own_...
-|  |- C1   E_pair - E >= j at a turn, so E_pair >= E + e               P  leaf_c_gives_the_margin_for_a_number
-|  |- C1b  the far body has T <= B / (4 R) at a turn                   P  a_far_body_has_little_motion_...
-|  |- C1c  so the pair keeps back B / (4 S) if R <= S                  P  the_margin_of_a_size_bound
-|  |- C2a  the far body is 15 R / 16 from each of the two              P  the_far_body_is_far_from_each_...
-|  |- C2b  beyond S1 the pair has E_pair < 0                           P  beyond_s1_the_pair_has_energy_below_0
-|  |- C2c  a pair of spin s and E_pair <= 0 has r >= s^2 / (2 n k)     P  a_pair_with_spin_does_not_hit
-|  `- C3   no hit between two turns                                    O  leaf_b2_no_hit_between_the_turns
+|  |- A    e = j(x0), so A is the sign of j(x0)                      P
+|  |- C1   E_pair - E >= j at a turn, so E_pair >= E + e             P
+|  |- C1b  the far body has T <= B / (4 R) at a turn                 P
+|  |- C1c  so the pair keeps back B / (4 S) if R <= S                P
+|  |- C2a  the far body is 15 R / 16 from each of the two            P
+|  |- C2b  beyond S1 the pair has E_pair < 0                         P
+|  |- C2c  a pair of spin s and E_pair <= 0 has r >= s^2 / (2 n k)   P
+|  `- C3   no hit between two turns                                  O
 |- J2  {E_pair - E >= e}, nearest pair: `one energy`, `... of any pair`
-|  |- A    sign of E_pair - E at x0, run on the 195 starts              P  run in `show_the_leaves`
-|  |- C1   the margin is the definition: C1 of J1 with j = E_pair - E   P  leaf_c_gives_the_margin_for_a_number
-|  |- C1d  whichever of the three is far: the margin of the lightest B  P  whichever_body_is_far_...
-|  |- C2   no two near at a turn: the far body P (C2a), the pair        O  leaf_c2_for_an_energy_margin
-|  `- C3   no hit between two turns                                    O  leaf_b2_no_hit_between_the_turns
+|  |- A    sign of E_pair - E at x0, run on the 195 starts           P
+|  |- C1   the margin is the definition: C1 of J1 with j = E_pair - E P
+|  |- C1d  whichever of the three is far: the margin of the lightest B P
+|  |- C2   no two near at a turn: the far body P (C2a), the pair     O
+|  `- C3   no hit between two turns                                  O
 |- J3  three spins: each pair keeps s^2 W >= (1 + share) n (G m m')^2 / 2
-|  |- A    spin_holds for each pair at x0, run on the 23 starts         P  run in `show_the_leaves`
-|  |- C1   the far body is within a size, so the margin is explicit     P  a_pair_over_its_bound_holds_the_third
-|  |- C2   the pair is at least (1 + share) G m m' / (4 W) apart        P  a_pair_over_its_bound_keeps_this_far_apart
-|  `- C3   no hit between two turns                                    O  leaf_b2_no_hit_between_the_turns
+|  |- A    spin_holds for each pair at x0, run on the 23 starts      P
+|  |- C1   the far body is within a size, so the margin is explicit  P
+|  |- C2   the pair is at least (1 + share) G m m' / (4 W) apart     P
+|  `- C3   no hit between two turns                                  O
 |- F1  mirror with spin, E below the floor
-|  |- A    `held_by_a_mirror` on a named start, exact                   P  run in `show_the_leaves`
-|  |- C1   the margin is a quarter of the room under the floor          P  a_mirror_below_its_floor_has_the_margin_...
-|  `- C2   the pair and the third are apart at all times, so C3 too     P  a_mirror_with_spin_never_hits
+|  |- A    `held_by_a_mirror` on a named start, exact                P
+|  |- C1   the margin is a quarter of the room under the floor       P
+|  `- C2   the pair and the third are apart at all times, so C3 too  P
 |- F2  mirror in the window, inside the closed curve
-|  |- A    `the_start_is_inside`, for the one named start               E  named, not run
-|  `- C    `one_start_never_parts`, and the mirror's lower bound  E  named, not run; C3 closed
+|  |- A    `the_start_is_inside`, for the one named start            E
+|  `- C    `one_start_never_parts`, and the mirror's lower bound     E
 `- F3  Lagrange triangle or Euler line
-   |- A    `what_happens` on a named start of each shape                P  run in `show_the_leaves`
-   |- C1   the margin of a size bound, with the size of the shape       P  a_shape_has_the_margin_of_its_size_bound
-   `- C2   the size is at least (k - w) / (2 lost) above 0, at all t    P  a_shape_never_hits
+   |- A    `what_happens` on a named start of each shape             P
+   |- C1   the margin of a size bound, with the size of the shape    P
+   `- C2   the size is at least (k - w) / (2 lost) above 0, at all t P
 ```
 
 **What is left, and why.** B for J1, J2, and J3, which others work on. B2, which is one claim for
