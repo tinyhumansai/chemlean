@@ -14,16 +14,22 @@ Matter in bulk: gases, fluids, solids, phases, thermodynamics, statistical mecha
 | [`fluids`](fluids.chem.py) | Liquids and gases at rest and in steady flow: hydrostatics, buoyancy, continuity, and Bernoulli. |
 | [`gases`](gases.chem.py) | Gas laws as approximations: ideal gas, Boyle, Charles, Dalton, and van der Waals. |
 | [`heat_flow`](heat_flow.chem.py) | Heat conduction (Fourier), the heat equation, cooling, expansion, Kirchhoff's law, and the onset of convection at a Rayleigh number of 1708. |
+| [`hovering_drops`](hovering_drops.chem.py) | A puddle of water on a plate far above its boiling point floats on its own steam, whose gap and lifetime follow from weight, flow in the gap and heat through it, held against raw sums and against measured gaps and lifetimes. |
+| [`ideal_flow`](ideal_flow.chem.py) | With no friction a body in steady flow feels no drag (d'Alembert) and a lift of density x speed x circulation (Kutta and Joukowski), and whirls keep their strength and move with the fluid (Helmholtz, Kelvin), held against pressure summed over panels and whirls followed in time, and against the drag that wind tunnels measure. |
+| [`leaning_shocks`](leaning_shocks.chem.py) | Normal and oblique shocks from conservation of mass, momentum, and energy, the largest turn of one shock, and Mach reflection in steady flow: regular reflection ends at the detachment angle, a Mach stem needs the von Neumann angle, and between them both are possible (Mach 4.96 angles of 39.3 and 30.9 degrees, and the dual domain starting at Mach 2.202 for 7/5 and 2.470 for 5/3, match Ben-Dor et al.). |
 | [`lined_up_spins`](lined_up_spins.chem.py) | The Ising model: a chain never orders, a square sheet orders below Onsager's critical point with Yang's magnetization, and mean field gets both wrong. |
 | [`magnetic_materials`](magnetic_materials.chem.py) | Curie's law, the Brillouin function, Curie-Weiss, and Langevin diamagnetism, checked against measured susceptibilities of oxygen, Mn and Gd salts, gadolinium, and helium. |
 | [`moving_gas`](moving_gas.chem.py) | Gas pushing gas, followed shell by shell from Newton's laws alone, compared with the blast wave. |
 | [`phases`](phases.chem.py) | Solids, liquids, and gases, and the heat to change between them: Clausius-Clapeyron and latent heat. |
 | [`plasma`](plasma.chem.py) | Free charges shield each other, swing at the plasma frequency, turn back radio waves, and ionize by Saha's equation, and a fusion plasma ignites by Lawson's condition. |
+| [`seeping_flow`](seeping_flow.chem.py) | Water through sand is proportional to the pressure gradient (Darcy) while the grain Reynolds number is below 1, and a bundle of pipes has the permeability that Kozeny's guess gives. |
+| [`settling`](settling.chem.py) | Dissolved particles in a spinning cell obey the Lamm equation, which gives Svedberg's mass from s and D, a slope at rest, and a boundary that sinks as exp(s w^2 t), checked against cells that keep every particle. |
 | [`solids`](solids.chem.py) | Crystals and how solids stretch, warm up, and diffract: Bragg, Hooke, and Dulong-Petit. |
 | [`statistical_mechanics`](statistical_mechanics.chem.py) | Many particles in thermal equilibrium: the Boltzmann distribution and the Stefan-Boltzmann law. |
 | [`superconductivity`](superconductivity.chem.py) | Metals that carry current without loss: the energy gap, flux quanta, and one ratio for all metals, to 5%, when the attraction is weak (lead and mercury are left out). |
 | [`surfaces`](surfaces.chem.py) | A surface costs tension times area of energy, which sets the pressure in a drop, the climb in a thin tube, the break-up of a jet, and the vapour over a small drop. |
 | [`thermodynamics`](thermodynamics.chem.py) | Energy, entropy, and direction: the first and second laws, spontaneity, and the Carnot limit. |
+| [`uneven_flow`](uneven_flow.chem.py) | A small ball in slow, uneven flow feels the drag of the flow averaged over its surface (the speed at its centre plus a^2/6 of its curving) and a torque from half the curl, shown here from the Stokes flows around a moving and a turning ball, so a free ball in a pipe lags the water at its centre by 2/3 (a/R)^2. |
 | [`viscous_flow`](viscous_flow.chem.py) | Flow with friction: the Navier-Stokes equations checked at points, and Stokes drag. |
 | [`waves_of_atoms`](waves_of_atoms.chem.py) | Waves along atoms on springs give the speed of sound, a gap between two kinds of atoms, the Debye heat capacity of a solid (T^3 when cold, 3R when warm), and thermal expansion from lopsided bonds. |
 
