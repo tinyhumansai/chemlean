@@ -64,9 +64,10 @@ are joined by reading, as "What to trust" below says. Each file lists its own jo
 uv run chemlean --sorries examples/three_bodies/general_theorem.chem.py
 ```
 
-The `fact_*` files show as much of the textbook facts as the prover can say. Its word `settles` says that
-a number comes nearer and nearer to some value, and [`fact_what_is_left.chem.py`](fact_what_is_left.chem.py) uses it for
-the speed of a body that flies off. It has no word yet for a whole series of paths that does so.
+The `fact_*` files show the textbook facts. Their word `settles` says that a number comes nearer and
+nearer to some value. [`fact_what_is_left.chem.py`](fact_what_is_left.chem.py) uses it for the speed of a body that
+flies off, and [`fact_a_motion_exists.chem.py`](fact_a_motion_exists.chem.py) for each number of a motion, as a limit of
+polygons.
 [`fact_steady_pairs.chem.py`](fact_steady_pairs.chem.py) shows that, with energy above zero, no body goes back and forth
 between the other two for ever. One number never rises, and after some time it leaves no room for such a flight. So
 [each body tends to a steady speed](fact_steady_speeds.chem.py).

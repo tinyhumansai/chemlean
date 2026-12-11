@@ -310,8 +310,8 @@ def what_goes_on_for_ever_is_one_of_three_kinds():
 
     For E = 0 what is shown is that the size grows without bound and that no one leaves with speed
     to spare. That all three then part is shown as well, in
-    `fact_what_is_left.what_is_left_at_zero_energy`, with no `sorry` and no source leaned on. The three kinds below 0 rest on no
-    `sorry`. That a far body has a limit speed is shown there with `settles`. The
+    `fact_what_is_left.what_is_left_at_zero_energy`, with no `sorry` and no source leaned on. The
+    three kinds below 0 rest on no `sorry`. That a far body has a limit speed is shown there with `settles`. The
     step that the far body cannot change is shown, by `a_near_pair_stays_near_after_any_number_of_
     steps`.
     """
