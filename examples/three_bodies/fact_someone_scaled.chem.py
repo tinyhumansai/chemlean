@@ -167,18 +167,15 @@ def a_distance_that_is_far_for_ever_has_a_speed_in_the_end():
     `joined`: the speed theorem shows r' <= c at every moment, as r' + K / t does not rise and
     K / t is above 0. The theorem of the day assumes it, and takes c as that number.
     """
-    with given(_t1 > 0, _t > 0):
-        with given(_p1 + _k / _t1 < _s):
-            return joined(
-                [
-                    a_pull_at_most_K_over_t_squared_never_lets_r_prime_climb_by_more_than_K_over_t1,
-                    a_distance_with_a_slow_start_is_below_s_t_in_the_end.where(
-                        [(_c, _p1 + _k / _t1)]
-                    ),
-                ],
-                _motion,
-                once=[_rr < _s * _t],
-                always=[_pr <= _p1 + _k / _t1],
-                start=[_t >= _t1, -_pr - _k / _t >= -_p1 - _k / _t1],
-                throughout=[_t > 0, _k / _t**2 - _br >= 0],
-            )
+    with given(_t1 > 0, _t > 0), given(_p1 + _k / _t1 < _s):
+        return joined(
+            [
+                a_pull_at_most_K_over_t_squared_never_lets_r_prime_climb_by_more_than_K_over_t1,
+                a_distance_with_a_slow_start_is_below_s_t_in_the_end.where([(_c, _p1 + _k / _t1)]),
+            ],
+            _motion,
+            once=[_rr < _s * _t],
+            always=[_pr <= _p1 + _k / _t1],
+            start=[_t >= _t1, -_pr - _k / _t >= -_p1 - _k / _t1],
+            throughout=[_t > 0, _k / _t**2 - _br >= 0],
+        )
