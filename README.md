@@ -299,7 +299,7 @@ strong, and for bonds that are pulled apart the library refuses to use them.
 
 Two molecules that share no bond still pull on each other, because their electrons sway together. For two
 hydrogen atoms far apart, at a distance R, the pull is C / R^6. The Schrodinger equation alone puts C
-between two exact fractions:
+between two exact fractions, here in atomic units (hartrees, with R in Bohr radii of 0.0529 nm):
 
 ```python
 from chemlean import *

@@ -189,7 +189,7 @@ def sways(terms):
     for energy, shape in found:
         reach = sum(exact(c) / one * _together(m, 1) for m, c in zip(size, shape, strict=True))
         swings.append((exact(energy) / one, 2 * exact(energy) / one * reach**2))
-    return swings
+    return tuple(swings)  # The same one is given to all who ask, so nobody may change it.
 
 
 def _checked(*atoms):

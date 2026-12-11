@@ -13,6 +13,7 @@ come out, and nothing about a molecule goes in except its nuclei and its number 
 Lengths are in Bohr radii and energies in hartrees.
 """
 
+from collections.abc import Iterable as _Iterable
 from functools import lru_cache as _remembered
 from operator import itemgetter as _itemgetter
 
@@ -213,8 +214,8 @@ class Molecule:
 
         It takes a small part of the time of the whole, as orbitals push each other as before.
         """
-        kept = set() if isinstance(kept, int) else set(kept)
-        if not kept or not kept <= set(range(len(self.atoms))):
+        kept = list(kept) if isinstance(kept, _Iterable) else []
+        if not kept or not all(isinstance(i, int) and 0 <= i < len(self.atoms) for i in kept):
             raise ChemError(f"name some of the atoms from 0 to {len(self.atoms) - 1} to keep")
         found = Molecule.__new__(Molecule)
         found.rich, found.atoms, found.owner = self.rich, self.atoms, self.owner

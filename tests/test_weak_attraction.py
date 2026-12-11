@@ -288,3 +288,25 @@ def test_the_pull_takes_only_what_it_is_made_for() -> None:
         pull.hold(hydrogen, True, functionals.sloped)
     with pytest.raises(ChemError, match="give two Swaying"):
         pull.constant(hydrogen, hydrogen)
+
+
+def test_nobody_can_change_the_sways_that_are_kept() -> None:
+    """It kept a list and gave it away, so taking a sway out of it changed every later answer."""
+    far = use("far_atoms")
+    found = far.sways(3)
+    with pytest.raises((AttributeError, TypeError)):
+        found.pop()
+    assert len(far.sways(3)) == 3
+
+
+@pytest.mark.parametrize("kept", [None, 0, "0", [[0]], [None], [exact("1/2")], [-1], [1], []])
+def test_a_part_names_atoms_by_their_number(kept: object) -> None:
+    helium = use("molecular_orbitals").Molecule([(He, (0, 0, 0))])
+    with pytest.raises(ChemError, match="atoms from 0 to 0 to keep"):
+        helium.part(kept)
+
+
+@pytest.mark.parametrize("kept", [[0], (0,), {0}, range(1), iter([0])])
+def test_a_part_takes_any_list_of_numbers(kept: object) -> None:
+    helium = use("molecular_orbitals").Molecule([(He, (0, 0, 0))])
+    assert helium.part(kept).protons == [2]
