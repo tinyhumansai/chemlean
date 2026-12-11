@@ -160,8 +160,9 @@ class Unknown(OwnArithmetic):
         That may be so only here. With `y > 0` given, |2 / y| is written as 2 / y, which is below
         zero for other y. And sqrt(x)^2 is written as x where it is put under a root. `everywhere`
         says that it is so for every value of every unknown, wherever nothing is divided by zero,
-        and that each root in it has a value for all of them. Numbers that are not below zero are
-        so, and even powers if their roots are, and what is added, multiplied, or divided from these.
+        and that each root in it has a value for all of them. It is so for numbers that are not
+        below zero, for even powers of what has only such roots, and for what is added, multiplied,
+        or divided from these.
         """
         self.top, self.below, self.dimension = top, below, dimension
         self.never_negative = never_negative

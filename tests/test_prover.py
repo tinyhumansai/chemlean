@@ -1,5 +1,6 @@
 """Claims about every case: what is proved, and above all what has to be refused."""
 
+import random
 from collections.abc import Iterator
 from fractions import Fraction
 from textwrap import dedent
@@ -8,7 +9,7 @@ from typing import Any
 
 import pytest
 
-from chemlean import ChemError, change, given, lasts, quantity, show, sqrt, unknown, use
+from chemlean import ChemError, change, given, lasts, prover, quantity, show, sqrt, unknown, use
 from chemlean.checker import check
 from chemlean.evidence import gather
 from chemlean.polynomials import Polynomial
@@ -457,6 +458,75 @@ def test_a_length_still_exists_in_every_case() -> None:
     assert sqrt(x**2 + y**2) >= 0
     assert sqrt(sqrt(x**2 + y**2) ** 2 + 1) >= 1
     assert abs(abs(x)) >= x
+
+
+@pytest.mark.parametrize(
+    "spoil",
+    [
+        lambda y: sqrt(abs(2 / y)),
+        lambda y: sqrt(y**2 * abs(2 / y)),
+        lambda y: sqrt(abs(2 / y**3)),
+        lambda y: sqrt(1 / abs(1 / (2 * y))),
+    ],
+)
+def test_a_size_that_was_divided_by_does_not_make_a_root_sure(spoil: Any) -> None:
+    """|2 / y| is 2 / y only where y > 0. In the second one no division is left to look at."""
+    y = unknown("y")
+    with given(y > 0):
+        spoil(y)
+        root = sqrt(2 * y)
+    with pytest.raises(ChemError):
+        show(root >= 0)
+    with pytest.raises(ChemError):
+        show(y >= 0, using=[root])
+
+
+def test_a_sure_root_has_a_value_whatever_the_unknowns_are() -> None:
+    """The rule itself, on formulas built at random where x and y are above zero."""
+    pick, sure = random.Random(4), 0
+
+    def build(depth: int) -> Any:
+        if depth == 0:
+            return pick.choice([x, y, x + 1, x - y])
+        a, b = build(depth - 1), build(depth - 1)
+        kind = pick.randrange(7)
+        if kind < 2:
+            return sqrt(a) if kind else abs(a)
+        return [a**2, a + b, a * b, a / b, a * b**2][kind - 2]
+
+    for _ in range(150):
+        x, y = unknown("x"), unknown("y")
+        before = len(prover._names)
+        with given(x > 0, y > 0):
+            for _ in range(3):
+                try:
+                    build(pick.randint(1, 3))
+                except ChemError:
+                    continue
+        for name in prover._names[before:]:
+            if name.square is None or not name.sure:
+                continue
+            sure += 1
+            for _ in range(20):
+                at = {n: pick.choice([-40, -3, -1, 0, 1, 3, 40]) for n in (before - 2, before - 1)}
+                assert _value(name.square, at) >= -1e-6 * _size(name.square, at), name.text
+    assert sure > 50
+
+
+def _value(polynomial: Any, at: dict[int, int], sign: bool = True) -> float:
+    total = 0.0
+    for monomial, number in polynomial.items():
+        part = float(number) if sign else abs(float(number))
+        for name, power in monomial:
+            square = prover._names[name].square
+            one = at[name] if square is None else max(_value(square, at), 0.0) ** 0.5
+            part *= (one if sign else abs(one)) ** power
+        total += part
+    return total
+
+
+def _size(polynomial: Any, at: dict[int, int]) -> float:
+    return 1 + _value(polynomial, at, sign=False)
 
 
 def test_what_was_built_before_does_not_change_an_answer() -> None:
