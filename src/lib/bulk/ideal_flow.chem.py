@@ -214,8 +214,9 @@ def kutta_joukowski(lift, density, speed, circulation, sound_speed):
     The push is per length of a long body, and the same for any shape. The circulation is that of
     the speed along any loop around the body, and it is what makes the pressure higher on one side.
     Approximate: friction and the squeezing of the fluid are left out, and the flow must be steady.
-    The lift must be within a thousandth of that: no real measurement is nearer than that, and a
-    wrong factor, even 1.01, is far outside it. Held against sums over panels to 1e-9 as a reduction.
+    The lift must be within a thousandth of that. This was not fitted to data: it is far above the
+    1e-9 that the sums over panels leave, and a lift 1% too big fails it. Real wings and balls
+    depart from it by friction and squeezing, which are left out here.
     """
     _need("N/m", floor="none", lift=lift)
     _need("kg/m^3", density=density)
