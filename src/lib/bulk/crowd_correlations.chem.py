@@ -77,7 +77,7 @@ def independent_crowd(first, others, particles):
     return [(exact(1) / count, each) for each in _product(*kinds)]
 
 
-def marginal(ensemble, who):
+def _marginal(ensemble, who):
     """The reduced distribution of the particles in `who`: a list of `(chance, their states)`."""
     return [(chance, tuple(states[i] for i in who)) for chance, states in ensemble]
 
@@ -86,18 +86,18 @@ def distribution(ensemble, who):
     """The same as a dictionary of chances, with exact numbers (of metres, and of metres per second)
     as keys so that equal states add."""
     chances = {}
-    for chance, states in marginal(ensemble, who):
+    for chance, states in _marginal(ensemble, who):
         key = tuple((_plain(x / _M), _plain(v / _V)) for x, v in states)
         chances[key] = chances.get(key, 0) + chance
     return chances
 
 
-def mean_speed(ensemble, who):
+def _mean_speed(ensemble, who):
     """The average speed of particle `who`."""
     return sum(chance * states[who][1] for chance, states in ensemble)
 
 
-def follow_crowd(ensemble, force, mass_, step):
+def _follow_crowd(ensemble, force, mass_, step):
     """Every member after one step, followed by `interacting_bodies` with this pair force."""
 
     def push(one, other):
@@ -250,8 +250,8 @@ def followed_rate_in_steps(ensemble, q, who, force, mass_, step):
             chance * _value(q, _numbers([states[i] for i in who])) for chance, states in crowd_
         )
 
-    after = follow_crowd(ensemble, force, mass_, step)
-    before = follow_crowd(ensemble, force, mass_, -step)
+    after = _follow_crowd(ensemble, force, mass_, step)
+    before = _follow_crowd(ensemble, force, mass_, -step)
     return (average(after) - average(before)) / (2 * step / quantity("1 s"))
 
 
@@ -405,8 +405,8 @@ def _let_the_crowd_move(first, others, particles, stiffness, mass_, step):
     force = stiffening_spring(stiffness)
     later = start
     for _ in range(8):
-        later = follow_crowd(later, force, mass_, step / 8)
-    return mean_speed(later, 0) - mean_speed(start, 0)
+        later = _follow_crowd(later, force, mass_, step / 8)
+    return _mean_speed(later, 0) - _mean_speed(start, 0)
 
 
 def _state(place, speed):
@@ -600,7 +600,7 @@ def a_followed_crowd_keeps_the_momentum_of_every_member():
     """Pairs pull equally and oppositely: after 50 ms every one of the 19 members of the crowd of
     four has the momentum it started with."""
     ensemble = _CROWDS["four particles whose places add to 4"][0]
-    later = follow_crowd(ensemble, _PULL, _KG, quantity("50 ms"))
+    later = _follow_crowd(ensemble, _PULL, _KG, quantity("50 ms"))
     return all(
         _mechanics.momentum_is_conserved(
             [(_KG, v) for _, v in before], [(_KG, v) for _, v in after]
