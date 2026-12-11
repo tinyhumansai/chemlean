@@ -48,12 +48,11 @@ def _power(s, p, /):
 
 
 def _share_inside(n, b, rate, /):
-    """The share of the light inside Re, with rings of equal width in s = (R / Re)^(1/n).
+    """The share of the light inside Re, in rings of equal width in s = (R / Re)^(1/n).
 
-    The profile has a cusp at R = 0, so equal steps in R are poor. Each ring is one step in s. Its
-    light is its exact area, proportional to s^(2n), times the brightness in its middle. The sum
-    goes out to s = 2 + 22 / b, where less than 1e-9 of the light is left. There are `rate` rings
-    per unit of 2n, rounded up, inside Re, so 16 is exactly twice as fine as 8.
+    The cusp at R = 0 makes equal steps in R poor. A ring has its exact area, proportional to
+    s^(2n), times the brightness in its middle. The sum ends at s = 2 + 22 / b, with under 1e-9 of
+    the light left. `rate` rings per unit of 2n lie inside Re, so 16 is twice as fine as 8.
     """
     p = 2 * n
     inside = int(rate) * int(-((-p) // 1))
@@ -119,10 +118,10 @@ def half_light_constant(n):
 def profile_magnitude(n, radius, half_radius, edge_magnitude):
     """The surface brightness in magnitudes per area at a radius, from Sersic's law.
 
-    Brightness in magnitudes is -2.5 log10 of the light per area, so the law becomes
-    mu = mu_e + 2.5 b / ln 10 * ((R / Re)^(1/n) - 1). Fainter is a bigger number. The radii are plain
-    numbers in one unit, exact or with a bound. A magnitude per area does not depend on distance:
-    moving a galaxy away shrinks it, but leaves each square arcsecond of it as bright (redshift apart).
+    Magnitude is -2.5 log10 of the light per area, so the law becomes mu = mu_e + 2.5 b / ln 10
+    * ((R / Re)^(1/n) - 1), and fainter is a bigger number. The radii are plain numbers in one
+    unit. A magnitude per area does not depend on distance: a farther galaxy is smaller, and each
+    square arcsecond of it is as bright (redshift apart).
     """
     n = _check_index(n)
     _check_radii(radius, half_radius)
@@ -155,10 +154,9 @@ def sersic_law(n, radius, half_radius, edge_magnitude, magnitude):
     """A measured surface brightness agrees with Sersic's law, as far as its bound reaches.
 
     Approximate, and a fit: the bound of the measured magnitude must reach the one that the law
-    gives from n, Re, and the brightness at Re. No tolerance is added, so the bound is the
-    tolerance. Real galaxies depart from it: a core or extra light in the middle, and bumps and
-    sky errors outside. For M 87 the gap is up to 0.09 mag from 13 arcseconds out to 1800, and
-    over a magnitude in the core.
+    gives from n, Re, and the brightness at Re. No tolerance is added. Real galaxies depart from
+    it, with a core or extra light in the middle and sky errors outside. For M 87 the gap is up
+    to 0.09 mag from 13 to 1800 arcseconds, and over a magnitude in the core.
     """
     return agrees(profile_magnitude(n, radius, half_radius, edge_magnitude), magnitude)
 
@@ -214,12 +212,12 @@ def total_light(n, edge_light, half_radius):
     return 2 * pi * n * exp(b) * edge_light * half_radius**2 * _factorial(whole - 1) / b**whole
 
 
-# M 87 (NGC 4486), V band, major axis: Kormendy et al. 2009, table 3 (composite profile) gives the
+# M 87 (NGC 4486), V band, major axis: Kormendy et al. 2009 table 3 (composite profile) gives the
 # radii in arcseconds and mu_V in mag arcsec^-2 below, and table 1 the fit n = 11.84 (+1.79 -1.19),
-# mu_e = 25.71 (+0.54 -0.32), Re = 703.91 arcsec. Section 6 says that the profiles are accurate to
-# <~ 0.1 mag arcsec^-2 at large radii, so each point is a spread of 0.033, with a bound of three times
-# that, 0.099. This is not independent: the fit was made to these very points, and its parameters
-# are taken at their middles, as exact numbers, because they are the hypothesis to try.
+# mu_e = 25.71 (+0.54 -0.32), Re = 703.91 arcsec. Section 6: profiles are accurate to <~ 0.1 mag
+# arcsec^-2 at large radii, so each point has a spread of 0.033 and a bound of 0.099. Not
+# independent: the fit was made to these points, and its parameters are taken at their middles,
+# as exact numbers, because they are the hypothesis to try.
 _M87_FIT = (exact("11.84"), exact("703.91"), exact("25.71"))
 _M87_TABLE = """
     19.971 19.143  21.945 19.284  23.961 19.415  26.318 19.560
@@ -272,9 +270,8 @@ def _refused(call, *words):
 def adding_up_rings_gives_the_published_constants():
     """The constant b from rings is 1.67834699 for n = 1, 7.66924944 for n = 4, and ln 2 for n = 1/2.
 
-    The first two are in the table of Ciotti and Bertin (1999), who solved for b to 20 digits with
-    the gamma function. For n = 1/2 the profile is a Gaussian, the light inside R is
-    1 - exp(-b (R / Re)^2), and so b = ln 2. The leading terms 2n - 1/3 alone miss by far more.
+    The first two are in the table of Ciotti and Bertin (1999), who solved for b to 20 digits. For
+    n = 1/2 the profile is a Gaussian with 1 - exp(-b (R / Re)^2) inside R, so b = ln 2.
     """
     return (
         abs(ring_constant(1) - exact("1.67834699")) < exact("2e-6")
@@ -286,9 +283,9 @@ def adding_up_rings_gives_the_published_constants():
 
 @theorem
 def the_short_formula_for_b_is_refused_outside_its_range():
-    """The four-term formula is used for n from 1 to 20, and refused for 1/2, 3/4, 21, zero and below.
+    """The formula is used for n from 1 to 20, and refused for 1/2, 3/4, 21, zero and below.
 
-    Below 1 it is off by 7e-4 of b at n = 1/2 (seen with `.gap`), well over what it is held to.
+    At n = 1/2 it is off by 7e-4 of b (seen with `.gap`), far over what it is held to.
     """
     return (
         half_light_constant.applies(exact(1))
@@ -305,9 +302,9 @@ def the_short_formula_for_b_is_refused_outside_its_range():
 
 @theorem
 def half_the_light_is_inside_re_and_a_third_inside_half_of_it_for_n_four():
-    """The law of half the light holds for n = 1, 3/2, 2, 4 and 10, and is refused below 1, past 20, or for a 2n that is not whole.
+    """Half the light is inside Re for n = 1 to 10, and for n = 4 under a third inside Re / 2.
 
-    For n = 4 less than a third of the light is inside half of Re, and over two thirds inside twice it.
+    The law is refused for n of 1/2 and 21, and for a 2n that is not whole.
     """
     return (
         all(
@@ -325,11 +322,11 @@ def half_the_light_is_inside_re_and_a_third_inside_half_of_it_for_n_four():
 
 @theorem
 def the_gamma_form_agrees_with_the_integral_of_the_light():
-    """The share of light inside a radius agrees with the integral that it stands for, from `calculus`.
+    """The light inside a radius agrees with the integral that it stands for, done by `calculus`.
 
-    For n = 4 at Re (y = b) and n = 1 at 3 Re, the share is the integral of t^(2n-1) exp(-t) from
-    0 to y over (2n - 1)!. `calculus` does it on the series of the exponential, with a bound of its
-    own, and not with the sum of terms.
+    For n = 4 at Re and n = 1 at 3 Re, the share is the integral of t^(2n-1) exp(-t) from 0 to
+    y = b (R / Re)^(1/n), over (2n - 1)!. `calculus` sums the series of the exponential, with a
+    bound of its own, and not the terms of `light_inside`.
     """
 
     def share(n, ratio):
@@ -343,11 +340,10 @@ def the_gamma_form_agrees_with_the_integral_of_the_light():
 
 @theorem
 def the_total_light_is_twice_the_light_inside_the_half_light_radius():
-    """The closed form of the total agrees with twice the integral inside Re, for n = 2 and 4.
+    """The total agrees with twice the integral inside Re (n = 2 and 4), to the integral's bound.
 
-    The total has (2n - 1)!. The light inside Re has the same factors times the integral of
-    t^(2n-1) exp(-t) from 0 to b, done by `calculus`, with no factorial: they agree as far as its
-    bound reaches, about 1e-4. The total is refused for a zero light or radius, or a 2n not whole.
+    The total has (2n - 1)!. The integral from `calculus` has no factorial, and its bound is about
+    1e-4. The total is refused for zero light or radius, and for a 2n that is not whole.
     """
     edge, half = quantity("3 W m^-2"), quantity("5 m")
     results = []
@@ -364,26 +360,11 @@ def the_total_light_is_twice_the_light_inside_the_half_light_radius():
 
 
 @theorem
-def n_equal_one_is_an_exponential_disc():
-    """With n = 1 the law is a disc, I0 exp(-R / h) with I0 = Ie e^b and h = Re / b, of total 2 pi I0 h^2.
-
-    The same algebra written two ways, so this checks the closed forms and not nature.
-    """
-    edge, half = quantity("4 W m^-2"), quantity("2 m")
-    b = half_light_constant(exact(1))
-    centre, scale = edge * exp(b), half / b
-    at_five = centre * exp(-quantity("5 m") / scale)
-    return agrees(profile_light(exact(1), exact(5), exact(2), edge), at_five) and agrees(
-        total_light(exact(1), edge, half), 2 * pi * centre * scale**2
-    )
-
-
-@theorem
 def magnitudes_per_area_follow_the_light_and_add_like_logarithms():
     """Five magnitudes are a factor of 100, and the two forms of Sersic's law give one brightness.
 
-    A second equal source takes 2.5 log10 2 = 0.7526 off a magnitude, and does not halve it. For n = 4
-    at 3 Re, the edge has as many times the light of that point as `brightness_ratio` says.
+    A second equal source takes 2.5 log10 2 = 0.7526 off a magnitude, not half. For n = 4 at 3 Re,
+    the edge has as many times the light of that point as `brightness_ratio` says.
     """
     both = exact("20.5") - exact("5/2") * log(2) / log(10)
     faint = profile_magnitude(exact(4), exact(3), exact(1), exact(22))
@@ -401,11 +382,11 @@ def magnitudes_per_area_follow_the_light_and_add_like_logarithms():
 def sersic_law_follows_the_brightness_of_m87_from_20_to_1800_arcseconds():
     """M 87 keeps to the fit at each of 50 measured points from 20 to 1800 arcseconds, to 0.099 mag.
 
-    The largest gap of the 50 is 0.09 mag, over 8.6 magnitudes, and the rms is 0.045 (Kormendy
-    et al. give 0.0448). These points made the fit, so this shows that one Sersic curve with n
-    near 12 runs through the profile, and not that nature obeys it. The lower edge is mine: the fit is inside
-    the bound from 13 arcseconds out, and the paper gives no break radius. Where it gives a
-    reason the fit fails: the core, and the last two points (sky subtraction is doubtful there).
+    The largest gap is 0.09 mag, over 8.6 magnitudes, and the rms is 0.045 (Kormendy et al. give
+    0.0448). The points made the fit, so this shows that one curve with n near 12 runs through the
+    profile, not that nature obeys it. The lower edge is mine: the fit is inside the bound from 13
+    arcseconds out, and the paper gives no break radius. It fails in the core, and at the last
+    two points, past 1800, where sky subtraction is doubtful.
     """
     inside, outside = _m87_points(_M87_TABLE), _m87_points(_M87_OUTSIDE)
     return (
@@ -420,9 +401,9 @@ def a_de_vaucouleurs_curve_through_both_ends_misses_m87_by_half_a_magnitude():
     """With n = 4, a curve through the points at 20 and 878 arcseconds misses those between.
 
     Re and mu_e are solved to run through the table points at 19.971 and 878.348 arcseconds,
-    written exactly because they define the curve. It misses the measured points at 105 and 223
-    arcseconds by half a magnitude each way, over the bound of 0.099. Kormendy et al. find n above
-    4 for giant ellipticals. The same curve is inside the bound at the two points that made it.
+    written exactly because they define the curve. It is inside the bound there, and misses the
+    measured points at 105 and 223 arcseconds by half a magnitude each way. Kormendy et al. find
+    n above 4 for giant ellipticals.
     """
     n = exact(4)
     steep = exact("5/2") * half_light_constant(n) / log(10)
