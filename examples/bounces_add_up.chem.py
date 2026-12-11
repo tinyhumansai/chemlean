@@ -6,8 +6,9 @@ bounces without end, and yet the way it goes, down and up, is never more than
 `top (1 + r) / (1 - r)`. This is the sum of a geometric series, shown here by induction for every
 number of bounces, and checked by the second checker. Nothing is assumed at any step.
 
-The proof is in two inductions. The first shows that the next rise is never below the floor. The
-second keeps an equality, a budget of what is left to travel, and rests on the first.
+The proof is in three inductions. The first shows that the next rise is never below the floor. The
+second keeps a budget: the way so far and what is left to go add up to the sum. The third, the
+claim itself, would not hold up one bounce by itself, and rests on the two others.
 """
 
 from chemlean import *
@@ -29,23 +30,36 @@ def the_next_rise_is_never_below_the_floor():
 
 
 @theorem
+def the_way_and_what_is_left_add_up_to_the_sum():
+    """After any number of bounces, the way so far and what is left to go add up to the sum.
+
+    What is left is `2 h / (1 - r)`: the next rise, down and up, and all after it. Times `1 - r`,
+    the sum is `(1 - r) way + 2 h`. It is `top (1 + r)` at the drop, and a bounce adds `2 h (1 - r)`
+    to the first part and takes as much from the second.
+    """
+    with given(_r >= 0, _r < 1):
+        return repeats(
+            _bounce, start=_dropped, keeps=[(1 - _r) * _way + 2 * _rise == _top * (1 + _r)]
+        )
+
+
+@theorem
 def the_way_never_goes_past_the_sum_of_the_series():
     """After any number of bounces the way so far is at most `top (1 + r) / (1 - r)`.
 
-    What is left to go, `2 h / (1 - r)`, and the way so far add up to that sum at every bounce:
-    `(1 - r) way + 2 h` is `top (1 + r)` at the drop, and a bounce adds `2 h (1 - r)` to the first
-    part and takes it from the second. As the next rise is never below the floor, by the theorem
-    before, the way so far is at most the sum. The claim is written times `1 - r`, which is above 0.
+    It is that sum less what is left to go, by the theorem before, and what is left is never below
+    0, by the first. The claim is written times `1 - r`, which is above 0. It does not hold up the
+    next bounce by itself, so it rests on the two invariants, at the bounce before and after.
     """
     with given(_r >= 0, _r < 1):
         return repeats(
             _bounce,
             start=_dropped,
-            keeps=[
-                (1 - _r) * _way + 2 * _rise == _top * (1 + _r),
-                (1 - _r) * _way <= _top * (1 + _r),
+            keeps=[(1 - _r) * _way <= _top * (1 + _r)],
+            using=[
+                the_next_rise_is_never_below_the_floor,
+                the_way_and_what_is_left_add_up_to_the_sum,
             ],
-            using=[the_next_rise_is_never_below_the_floor],
         )
 
 
