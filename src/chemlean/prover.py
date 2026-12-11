@@ -1083,10 +1083,11 @@ class Claim:
         return None
 
     def __bool__(self) -> bool:
-        if self.holds():
-            return True
-        if self.opposite().holds():
-            return False
+        for claim, answer in ((self, True), (self.opposite(), False)):
+            proof = claim.proof()
+            if proof is not None:
+                keep_shown(Shown("numbers", tuple(_now.given), (claim,), proofs=(proof,)))
+                return answer
         raise _not_shown(self)
 
     def __eq__(self, other: object) -> bool:

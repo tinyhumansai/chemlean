@@ -2,6 +2,8 @@
 
 import ast
 import json
+import shutil
+import subprocess
 import sys
 from collections.abc import Callable
 from pathlib import Path
@@ -187,6 +189,22 @@ def test_says_what_was_shown_from_what_was_checked() -> None:
         "so, at some later moment: r - far >= 0",
         "so, from some moment on: v - w >= 0",
     ]
+
+
+@pytest.mark.parametrize(
+    ("body", "shown"),
+    [
+        ("return a * b / (a + b) < a", "so: -a * b * (1 / (a + b)) + a > 0"),
+        ("return not x**2 < 0", "so: x**2 >= 0"),
+    ],
+)
+def test_a_claim_without_show_is_written_down_too(body: str, shown: str) -> None:
+    data = written(f"""
+        @theorem
+        def it():
+            {body}
+        """)
+    assert words(certificates.check(data)) == [shown]
 
 
 def test_what_is_so_at_once_is_not_said_to_take_time() -> None:
@@ -379,6 +397,16 @@ def test_shares_no_code_with_what_it_checks() -> None:
         elif isinstance(node, ast.ImportFrom):
             names.add((node.module or "").split(".")[0])
     assert names <= set(sys.stdlib_module_names)
+
+
+def test_runs_where_chemlean_is_not_installed(tmp_path: Path) -> None:
+    """One file is all that somebody who does not trust the rest has to take."""
+    proofs, alone = tmp_path / "proofs.json", tmp_path / "checker.py"
+    proofs.write_text(json.dumps(one("show(x**2 >= 0)")), encoding="utf-8")
+    shutil.copy(certificates.__file__, alone)
+    run = [sys.executable, "-I", "-S", str(alone), str(proofs)]
+    done = subprocess.run(run, capture_output=True, text=True, check=True)
+    assert "ok (1 theorems)" in done.stdout
 
 
 def test_writes_proofs_and_checks_the_file(
