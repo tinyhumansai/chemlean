@@ -14,8 +14,47 @@ body that leaves two that are bound to each other. What was missing:
 less and less. Each test compares that with what there is to spare. So when the motion has something
 to spare, the test says yes from some time on: see the theorems that end in `found_some_day`.
 
-**What is joined by hand,** by reading: that the code computes these formulas, and that the facts in
-`throughout` are Newton's gravity, for which each docstring gives the few lines that it takes.
+**Every join in this file, and how it is made.** "Checked" means that a prover checked that the
+second theorem is given what the first one shows (`show(..., using=[theorem])`, or `joined`).
+
+| # | What is used | Where it is needed | How |
+| --- | --- | --- | --- |
+| 1 | `the_energy_that_the_leaver_leaves_the_pair_is_at_most_B` | given of `the_pair_moves_at_most_as_fast_as_the_energy_allows` | checked, in `the_invariants_give_r_r_prime_at_most_z_u` |
+| 2 | `the_pair_moves_at_most_as_fast_as_the_energy_allows` | given of `the_cover_outgrows_the_pair` | checked, in the same |
+| 3 | `the_cover_outgrows_the_pair`: r r' <= z u | `throughout` of `a_leaver_outruns_a_loose_pair_for_ever` | **the circle**, below |
+| 4 | the facts of gravity of 1 to 3, and the facts that `lasts` keeps | givens of the lemmas in 1 to 3 | checked: both are made from `_loose_claims` |
+| 5 | `a_leaver_that_outruns_the_cover_gains_on_it` | `using` of the same `lasts` | by reading: the same formula is written there |
+| 6 | the three theorems on |f| | `the_leaver_pulls_the_two_of_the_pair_almost_alike` | checked |
+| 7 | `the_leaver_pulls_the_two_of_the_pair_almost_alike` | `throughout` of `the_spin_and_energy_of_the_pair_settle` | by reading: `lasts` takes claims in `using`, and not theorems |
+| 8 | `tree_escapes_sooner.the_sooner_tests_last`: r < A, R'^2 >= w^2 + ... | `throughout` of the same: r < A and L' >= w | by reading, see below |
+| 9 | `the_spin_and_energy_of_the_pair_settle`: c >= p, h <= q | given of `a_pair_with_this_much_spin_is_never_d_apart` | checked by `joined`, in `the_pair_that_is_left_is_never_d_apart_by_what_settles` |
+| 10 | `the_square_of_r_r_is_what_is_said`, and 9 | that r never is d | by reading: r has no jumps, so a path from r > d to r < d meets d |
+| 11 | `the_length_from_the_energy_passes_in_the_end` | that `every_hold` of `tree_escapes_sooner` finds A | by reading: the code computes these formulas |
+| 12 | the tests as code | the formulas in the theorems | by reading |
+| 13 | `distances_that_outrun_gravity_grow_for_ever` | its facts about pulls | by reading, see below |
+
+**The circle (3).** `a_leaver_outruns_a_loose_pair_for_ever` takes r r' <= z u as true at every
+moment, and that follows from what it keeps true. `lasts` uses its `throughout` only up to the
+first moment at which something that it keeps fails, and up to there each of those holds. So
+nothing is circular. A prover cannot see it, as `lasts` takes claims in `using`, and not theorems,
+and a proof of the claims in a `lasts` that has so many of them did not come within eleven
+minutes. What is checked is 4: the lemma is given only claims that the `lasts` keeps or assumes, and
+the same ones. What is by reading is that this is the argument of `lasts`.
+
+**Where the facts of gravity come from, and what is not shown.** In `throughout` of each `lasts`
+here. Shown in `for_ever_after`, for every case: R'' >= -G M / e^2, e >= R - r, and the energy of
+the pair, in the form without its own motion. Not shown, as they need arrows in three directions,
+and a norm of a cross product: (r r')^2 m <= 2 r^2 K, with K the pair's own motion (that is
+`the_square_of_r_r_is_what_is_said`, shown); the energy with K kept; c' >= -r |f|; h' <= |x'| |f|;
+|d1 - d2| <= r; d1, d2 >= e; and |f| as a formula. 13 needs r'' >= -(the three pulls) for each
+pair, and is of the same kind as `for_ever_after.the_pull_on_the_leaver_is_bounded`, for the pair
+and not for the leaver. It is not shown here.
+
+**Why 8 is by reading.** The unknowns of `tree_escapes_sooner` are its own: another file cannot name
+them, and `use` hands over only what has no `_`. A copy of its theorem would be another theorem. I
+tried to reach them with `chemlean.library.check_once`, and the join of `the_sooner_tests_last` with
+the rest did not finish in 45 minutes of CPU. So r < A, and L' >= w, which follow from it, are
+assumed in `throughout`, and `--evidence` lists them.
 """
 
 from fractions import Fraction
