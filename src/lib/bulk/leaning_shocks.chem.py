@@ -250,10 +250,10 @@ def _follow_the_gas(ratio, mach, slope):
 
 
 def _try_every_lean(ratio, mach):
-    """Follow gas at 300 leans, from the lines of sound to a square front, and keep the largest turn."""
+    """Follow gas at 400 leans, from the lines of sound to a square front, and keep the largest turn."""
     best = exact(0)
-    for step in range(1, 300):
-        across = 1 + (mach - 1) * step / 300
+    for step in range(1, 400):
+        across = 1 + (mach - 1) * step / 400
         turn = _front_turn(ratio, across, sqrt(mach**2 - across**2))
         if turn > best:
             best = turn
@@ -279,21 +279,21 @@ def oblique_turn(ratio, mach, slope):
     return turn_slope(ratio, mach, slope)
 
 
-def _supersonic(ratio, mach):
-    """The ratio of heat capacities is above 1, and the Mach number is above 1."""
-    return ratio > 1 and mach > 1
+def _scanned(ratio, mach):
+    """The ratio of heat capacities is from 5/4 to 5/3, and the Mach number is above 1 and up to 100."""
+    return exact("5/4") <= ratio <= exact("5/3") and 1 < mach <= 100
 
 
 @reduction(
     of=_try_every_lean,
-    when=_supersonic,
+    when=_scanned,
     tried=[(air, exact("3/2")), (air, exact(2)), (air, exact(5)), (exact("5/3"), exact(3))],
     within=exact("1e-4"),
 )
 def largest_turn_by_formula(ratio, mach):
     """The slope of the largest turn, from the closed form for the lean at which it happens.
 
-    Three hundred leans are tried instead. The largest turn lies between two of them, so this finds
+    Four hundred leans are tried instead. The largest turn lies between two of them, so this finds
     a turn that is a little too small.
     """
     return largest_turn(ratio, mach)
