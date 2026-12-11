@@ -227,15 +227,12 @@ def turns_agree_with_the_angular_momentum_of_the_parts():
 
 
 @theorem
-def a_current_can_join_helicity_0_and_a_half_but_no_more():
-    steps = [k * _half for k in range(5)]
-    return [h for h in steps if survives(1, h)] == [0, _half]
-
-
-@theorem
-def a_stress_tensor_can_join_helicity_up_to_1():
-    steps = [k * _half for k in range(5)]
-    return [h for h in steps if survives(2, h)] == [0, _half, 1]
+def a_current_joins_helicity_up_to_a_half_and_a_stress_tensor_up_to_1():
+    """Tried for helicities 0 to 2 in halves, and for each sense of the turn."""
+    steps = [sign * k * _half for k in range(5) for sign in (1, -1)]
+    return [h for h in steps if survives(1, h)] == [0, 0, _half, -_half] and [
+        h for h in steps if survives(2, h)
+    ] == [0, 0, _half, -_half, 1, -1]
 
 
 @theorem
