@@ -842,13 +842,13 @@ def _root(square):
 #     near Lagrange's triangle: masses 100, 2, 1
 #       a start within 3.6e-15 of r = (1, 0), r' = (-0.176, 10.094),
 #         d = (0.358366191155704, 0.895533263274680), d' = (-9.513398062674632, 4.204910388430309)
-#       comes back turned within 0.704102 (367 steps); room used: 0.0025 of 1
-#       distances for all t: 0.8578 to 1.1028; never in one line: yes
+#       comes back turned within 0.704102 (367 steps); room used: 0.0023 of 1
+#       distances for all t: 0.8290 to 1.1629; never in one line: yes
 #     three alike: masses 3, 4, 5
 #       a start within 3.6e-15 of r = (1, 0), r' = (0.238, 2.414),
 #         d = (1.461172565708265, -2.187140883292580), d' = (2.205533489953400, 2.294856761562897)
-#       comes back turned within 2.890625 (462 steps); room used: 0.0401 of 1
-#       distances for all t: 0.6797 to 2.9682; never in one line: no
+#       comes back turned within 2.890808 (439 steps); room used: 0.0398 of 1
+#       distances for all t: 0.6942 to 2.8945; never in one line: not sure
 @main
 def show_the_closed_motions():
     """For each motion: the box of starts, the time of a round, and the distances for all t."""
@@ -868,5 +868,5 @@ def show_the_closed_motions():
         )
         print(
             f"  distances for all t: {_root(got.least2):.4f} to {_root(got.most2):.4f};"
-            f" never in one line: {'yes' if got.sense else 'no'}"
+            f" never in one line: {'yes' if got.sense else 'not sure'}"
         )
