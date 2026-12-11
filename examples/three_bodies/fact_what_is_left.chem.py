@@ -25,13 +25,13 @@ masses, d, G are fixed above 0, and the energy E and the spin (angular momentum)
 - "All speeds tend to 0", as seen from the common centre, follows from "all three part" at
   E = 0: T = U, and U tends to 0.
 
-**What is shown, with one `sorry` for E < 0**, the completeness of the real numbers
-(`a_falling_number_with_a_floor_has_an_infimum`), and one for E = 0:
+**What is shown.** For E < 0 no `sorry` is left. The one for E = 0 is in 4.
 
 1. E < 0: the nearest distance is at most `G (m1 m2 + m1 m3 + m2 m3) / |E|`. With a size above
    twice that, exactly one pair is near. Above 20 times that, which one it is cannot change.
 2. The far body: `-3 G M / (2 R^2) <= R'' <= -G M / (2 R^2)` beyond an explicit size. It turns back,
-   or goes out for ever, with `R'^2 / 2 - G M / R + C / (2 R^2)` never rising, so R' has a limit.
+   or goes out for ever, with `R'^2 / 2 - G M / R + C / (2 R^2)` never rising. So that settles at a
+   number, by `settles`, and R' has a limit.
 3. The split into kinds is plain logic, and each branch is joined from those.
 4. E = 0: I'' = T = U, never bounded, the size tends to infinity, and what is left, as a `sorry`.
 
@@ -39,39 +39,14 @@ masses, d, G are fixed above 0, and the energy E and the spin (angular momentum)
 
 - the vector calculus behind `R''` and the spin of the far body (the docstrings give the lines),
 - that the unknowns of one theorem stand for the same quantity in the next one,
-- the use of the infimum fact to pick, for each margin, a time after which `Phi` is within it,
+- that the far body is beyond each size from some time on, once it never turns back,
 - that the distance sets used in `an_unbounded_size_is_unbounded_from_any_time` cover all t,
 - the order of the cases in `the_three_kinds_below_zero` and `the_kind_at_zero`.
 """
 
 from chemlean import *
 
-# --- 0. The one thing about the real line that is left. ---
-
-
-@theorem
-def a_falling_number_with_a_floor_has_an_infimum():
-    """The only fact of real analysis left in this file. It is about numbers and not about gravity.
-
-    A number F(t) that never rises as t grows, and stays at or above a bound, has a greatest lower
-    bound F_inf, and for each margin e > 0 there is a time after which F(t) <= F_inf + e.
-
-    This is the completeness of the real numbers (monotone convergence). The prover has no real
-    numbers that are not given to it, so it cannot say "there is a number F_inf", and no limits.
-    The three other facts that were here are now said with numbers and shown below: (b) in
-    `a_near_pair_stays_near_after_any_number_of_steps`, (c) in
-    `a_size_is_at_most_its_start_plus_speed_times_time`
-    and `an_unbounded_size_is_unbounded_from_any_time`, and (d) in
-    `a_far_body_that_goes_out_has_a_limit_speed`.
-    """
-    return sorry(
-        "textbook: completeness of the real numbers (monotone convergence). A number F(t) that"
-        " never rises as t grows and stays at or above a bound has a greatest lower bound F_inf,"
-        " and for each e > 0 there is a time after which F(t) <= F_inf + e"
-    )
-
-
-# --- 0b. Speed, and what it does to a distance, with numbers and no limits. ---
+# --- 0. Speed, and what it does to a distance, with numbers and no limits. ---
 
 _dist, _dist_rate, _dist_acc = (
     unknown("r", "m"),
@@ -510,7 +485,7 @@ def a_far_body_that_goes_out_has_a_slowly_changing_energy():
     Phi' = R' (R'' + K / R^2 - C / R^3), which is at most 0 when R' >= 0 and
     R'' + K / R^2 <= C / R^3. That is `the_far_body_is_pulled_as_by_one_mass`. So Phi has a
     total fall that is at most Phi(start) minus what it is later, and with a bound below,
-    -K / R >= -K / S1, it tends to a number: `a_falling_number_with_a_floor_has_an_infimum`.
+    -K / R >= -K / S1, it settles at a number: `the_energy_of_a_far_body_settles`.
     """
     with given(_R > 0):
         return lasts(
@@ -522,39 +497,78 @@ def a_far_body_that_goes_out_has_a_slowly_changing_energy():
 
 
 _phi_inf, _eps = unknown("Phi inf", "m^2 s^-2"), unknown("e", "m^2 s^-2", above=0)
-_phi_now = unknown("Phi", "m^2 s^-2")
+_half = unknown("half", "m^2 s^-2", above=0)
+_goes_out = [_w >= 0, _w * (_C / _R**3 - _a_ - _K / _R**2) >= 0]
+
+
+@theorem
+def the_energy_of_a_far_body_settles():
+    """While R' >= 0 and R >= S1, Phi never rises, and is at least -K / S1. So it settles.
+
+    `settles` gives one number, Phi inf. For each margin there is a moment from which on Phi is
+    from Phi inf to Phi inf and the margin. Nobody knows the number, or the moment.
+    """
+    return settles(
+        _phi,
+        _motion,
+        at=_phi_inf,
+        within=_half,
+        never_below=-_K / _s1,
+        throughout=[_R >= _s1, _R * _K >= 2 * _C, *_goes_out],
+        using=[_phi >= -_K / _R, _K / _R <= _K / _s1],
+    )
+
+
+@theorem
+def a_far_body_that_goes_out_stays_far():
+    """R >= 2 K / e stays so, while R' >= 0."""
+    return lasts(_motion, always=[], never_falls=[_R * _eps >= 2 * _K], throughout=[_w >= 0])
+
+
+@theorem
+def a_far_body_has_nearly_the_speed_of_its_energy():
+    """R'^2 / 2 is within K / R of Phi. So with R >= 2 K / e, and Phi near Phi inf, it is near that.
+
+    Phi is at least -K / R too. So Phi inf is at least -e.
+    """
+    with given(
+        _R > 0,
+        _R * _K >= 2 * _C,
+        _R * _eps >= 2 * _K,
+        _phi >= _phi_inf,
+        _phi < _phi_inf + _eps / 2,
+    ):
+        turning = _C / (2 * _R**2) <= _K / (4 * _R)
+        up = show(_w**2 / 2 <= _phi_inf + _eps, using=[turning, _eps / 2 >= _K / _R])
+        down = show(_w**2 / 2 >= _phi_inf - _eps / 8, using=[turning, _eps / 8 >= _K / (4 * _R)])
+        base = show(_phi_inf >= -_eps, using=[_w**2 >= 0, _eps / 2 >= _K / _R])
+    return up and down and base
 
 
 @theorem
 def a_far_body_that_goes_out_has_a_limit_speed():
-    """R'^2 / 2 is within K / R of Phi, for R * K >= 2 C and R > 0. And Phi >= -K / R.
+    """From some moment on, R'^2 / 2 lies in [Phi inf - e / 8, Phi inf + e], and Phi inf >= -e.
 
-    Then, for each margin e > 0 and from the time at which both R >= 2 K / e and Phi <= Phi_inf +
-    e / 2 (the first by `a_far_body_in_a_bounded_stretch_turns_back`'s alternative, R is above
-    every B and R' >= 0 keeps it there; the second by
-    `a_falling_number_with_a_floor_has_an_infimum`), R'^2 / 2 lies in
-    [Phi_inf - e / 8, Phi_inf + e],
-    and Phi_inf >= -e. As e is any margin above 0, Phi_inf >= 0, and R' is within a margin of the
-    root of 2 Phi_inf from then on. That is the limit speed l = sqrt(2 Phi_inf) >= 0, said with
-    margins and with no rule of limits: the three claims are plain inequalities, below.
+    It starts once R >= 2 K / e. That comes for each margin e > 0: a body that never turns back goes
+    above every B (`a_far_body_in_a_bounded_stretch_turns_back`). `joined` checks the rest, for this
+    one motion. As Phi inf does not depend on e, Phi inf >= 0, and R' comes as near as asked to the
+    limit speed l = sqrt(2 Phi inf) >= 0. That last step, from each margin to none, is by reading.
     """
-    with given(_R > 0, _R * _K >= 2 * _C):
-        near = show(_w**2 / 2 - _phi <= _K / _R, using=[_C / (2 * _R**2) <= _K / (4 * _R)])
-        low = show(_w**2 / 2 - _phi >= -_K / (4 * _R), using=[_C / (2 * _R**2) <= _K / (4 * _R)])
-        floor = show(_phi >= -_K / _R, using=[_w**2 >= 0, _C / (2 * _R**2) >= 0])
-    with given(
-        _R > 0,
-        _R * _eps >= 2 * _K,
-        _w**2 / 2 - _phi_now <= _K / _R,
-        _w**2 / 2 - _phi_now >= -_K / (4 * _R),
-        _phi_now <= _phi_inf + _eps / 2,
-        _phi_now >= _phi_inf,
-        _phi_now >= -_K / _R,
-    ):
-        up = show(_w**2 / 2 <= _phi_inf + _eps, using=[_eps / 2 >= _K / _R])
-        down = show(_w**2 / 2 >= _phi_inf - _eps / 8, using=[_eps / 8 >= _K / (4 * _R)])
-        base = show(_phi_inf >= -_eps, using=[_eps / 2 >= _K / _R])
-    return near and low and floor and up and down and base
+    return joined(
+        [
+            a_far_body_that_goes_out_stays_far,
+            the_energy_of_a_far_body_settles.where([(_half, _eps / 2)]),
+            a_far_body_has_nearly_the_speed_of_its_energy,
+        ],
+        _motion,
+        start=[_R * _eps >= 2 * _K],
+        throughout=[_R >= _s1, _R * _K >= 2 * _C, *_goes_out],
+        always=[
+            _w**2 / 2 <= _phi_inf + _eps,
+            _w**2 / 2 >= _phi_inf - _eps / 8,
+            _phi_inf >= -_eps,
+        ],
+    )
 
 
 @theorem
@@ -569,8 +583,7 @@ def a_far_body_goes_out_or_turns_back():
       `a_far_body_that_goes_out_has_a_slowly_changing_energy` and `..._a_limit_speed` give it.
     """
     return (
-        a_falling_number_with_a_floor_has_an_infimum()
-        and the_far_body_is_pulled_between_two_bounds_beyond_an_explicit_size()
+        the_far_body_is_pulled_between_two_bounds_beyond_an_explicit_size()
         and a_far_body_in_a_bounded_stretch_turns_back()
         and a_far_body_that_has_turned_back_comes_below_S1()
         and a_far_body_that_goes_out_has_a_slowly_changing_energy()
