@@ -491,6 +491,55 @@ def the_counting_of_molecules_is_trusted_where_enough_of_them_glow_and_not_where
 
 
 @theorem
+def a_glowing_upper_state_or_a_lossy_step_lower_down_leaves_the_range_of_kasha():
+    """Glow of 2% of the lowest state's from an upper state, or a heavy loss below it, is outside.
+
+    Both ladders glow from the lowest state with less than 99% of the glow, so the range is right
+    to leave them out. The lossy one glows 0.5% as much as the lowest state from its top state,
+    which is inside the range alone, and then loses 95% of its molecules at the next step.
+    """
+    bright_top = ladder(
+        state(exact("5e9") * _per_s, exact("1e8") * _per_s, 0 * _per_s),
+        state(0 * _per_s, exact("1e8") * _per_s, 0 * _per_s),
+    )
+    lossy_below = ladder(
+        state(exact("1e11") * _per_s, exact("5e8") * _per_s, 0 * _per_s),
+        state(exact("1e9") * _per_s, 0 * _per_s, exact("19e9") * _per_s),
+        state(0 * _per_s, exact("1e8") * _per_s, 0 * _per_s),
+    )
+    return (
+        not kasha_rule.applies(bright_top)
+        and share_from_lowest(bright_top) < exact("0.99")
+        and not kasha_rule.applies(lossy_below)
+        and share_from_lowest(lossy_below) < exact("0.95")
+    )
+
+
+@theorem
+def the_range_of_vavilov_is_true_at_its_edge_and_just_inside_it_and_fails_past_it():
+    """At the edge, a molecule lifted to the top glows 0.5% less than from the lowest state.
+
+    The top state loses 1/200 of its molecules at the step. The rule says 1%, which has two times
+    the room: the loss is at most 0.5%, and so is the glow of an upper state.
+    """
+    low = state(0 * _per_s, 1 * _per_s, 0 * _per_s)
+    edge = ladder(state(200 * _per_s, 0 * _per_s, 1 * _per_s), low)
+    near = [
+        ladder(state(d * _per_s, 0 * _per_s, o * _per_s), low)
+        for d, o in ((201, 1), (200, 0), (400, 1), (1000, 2), (210, 1), (500, 1))
+    ]
+    past = ladder(state(100 * _per_s, 0 * _per_s, 1 * _per_s), low)
+    deficit = 1 - sum(photons(edge, 0), exact(0))
+    return (
+        vavilov_rule(edge)
+        and all(vavilov_rule(rungs) for rungs in near)
+        and exact("0.004") < deficit < exact("0.006")
+        and not vavilov_rule.applies(past)
+        and 1 - sum(photons(past, 0), exact(0)) > exact("0.009")
+    )
+
+
+@theorem
 def a_dark_lowest_state_leaves_the_range():
     """If the lowest state barely glows, the glow of the upper ones is no longer small beside it."""
     dark = ladder(
