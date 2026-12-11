@@ -1392,9 +1392,13 @@ def repeats(
         for result in (first[number], value):
             if result.top and result.dimension != _names[number].dimension:
                 raise ChemError(f"{text} would change its unit, from one step to the next")
-    for number in first:
+    for number, value in first.items():
         if number not in after:
             raise ChemError(f"{_names[number].text} has a start and no step")
+        if _mentions(value, after):
+            raise ChemError(
+                f"{_names[number].text} cannot start at {value}, as that changes with the steps"
+            )
     kept, true = _as_claims(keeps, "keeps"), _as_claims(each, "each")
     if not kept:
         raise ChemError("say what each step keeps, as in keeps=[x >= 0]")
@@ -1480,18 +1484,23 @@ def _replaced(formula: Unknown, by: Mapping[int, Unknown]) -> Unknown:
     """The formula with other formulas for some of its names, all put in at once.
 
     It is worked out again from its parts, by the same arithmetic that made it. So what is divided
-    by has to be shown not to be zero, and the square of a root not to be below it.
+    by has to be shown not to be zero, and what a root is taken of not to be below it.
     """
-    if not formula.top or not _mentions(formula, by):
+    if not _mentions(formula, by):
         return formula
-    result = _put_in(formula.top, by)
-    for key, power in formula.below.items():
-        result = result / _put_in(key.base, by) ** power
-    return result
+    # The numbers in a polynomial have no unit of their own, so all of this is without units.
+    result = Unknown({}, {}, _PLAIN, True)
+    for under, top in formula.pieces.items():
+        part = _put_in(top, by)
+        for key, power in under:
+            part = part / _put_in(key.base, by) ** power
+        result = result + part
+    good = result.never_negative
+    return Unknown(result.top, result.below, formula.dimension, good, result.pieces)
 
 
 def _put_in(a: Polynomial, by: Mapping[int, Unknown]) -> Unknown:
-    total = Unknown({}, {}, _dimension(a))
+    total = Unknown({}, {}, _PLAIN, True)
     for monomial, number in a.items():
         part = Unknown(constant(number), {}, _PLAIN, number >= 0)
         for x, power in monomial:
@@ -1502,10 +1511,9 @@ def _put_in(a: Polynomial, by: Mapping[int, Unknown]) -> Unknown:
 
 def _one_put_in(name: _Name, by: Mapping[int, Unknown]) -> Unknown:
     if name.number in by:
-        value = by[name.number]
-        # Zero has no unit of its own, as in start=[(x, 0)].
-        return value if value.top else Unknown({}, {}, name.dimension, True)
-    alone = Unknown({((name.number, 1),): Fraction(1)}, {}, name.dimension, name.square is not None)
+        one = by[name.number]
+        return Unknown(one.top, one.below, _PLAIN, one.never_negative, one.pieces)
+    alone = Unknown({((name.number, 1),): Fraction(1)}, {}, _PLAIN, name.square is not None)
     if name.square is None or not _mentions(alone, by):
         return alone
     return _put_in(name.square, by).square_root()

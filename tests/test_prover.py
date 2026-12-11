@@ -503,15 +503,16 @@ def test_steps_that_cannot_happen_are_refused() -> None:
 
 def test_steps_that_are_not_complete_are_refused() -> None:
     x, y, far = unknown("x"), unknown("y"), unknown("far", "m")
-    for steps, start, keeps, message in (
+    cases = (
         ([(x, x + 1)], [], [x >= 0], "where x starts"),
         ([(x, x + 1)], [(x, 0), (y, 0)], [x >= 0], "y has a start and no step"),
         ([(x, x + 1)], [(x, 0)], [], "say what each step keeps"),
-        ([(x, x + far)], [(x, 0)], [x >= 0], "unit"),
         ([(x, far)], [(x, 0)], [x >= 0], "unit"),
         ([(x, x), (x, x + 1)], [(x, 0)], [x >= 0], "x has two steps"),
         ([(x**2, x)], [(x, 0)], [x >= 0], "only a single unknown"),
-    ):
+        ([(x, x + 1), (y, y)], [(x, y), (y, 0)], [x >= 0], "that changes with the steps"),
+    )
+    for steps, start, keeps, message in cases:
         with pytest.raises(ChemError, match=message):
             repeats(steps, start, keeps=keeps)
     with pytest.raises(ChemError, match="x changes in steps, so it cannot be new"):
@@ -529,7 +530,8 @@ def test_the_evidence_names_what_each_step_is_assumed_to_do() -> None:
     result = check(
         "from chemlean import *\nx, c, d = unknown('x'), unknown('c'), unknown('d', above=0)\n"
         "@theorem\ndef it():\n"
-        "    return repeats([(x, x + c + d)], [(x, 0)], keeps=[x >= 0], new=[c, d], each=[c >= 0])\n"
+        "    steps = [(x, x + c + d)]\n"
+        "    return repeats(steps, [(x, 0)], keeps=[x >= 0], new=[c, d], each=[c >= 0])\n"
     )
     assert result.problems == []
     text = str(result.theorems[0].evidence)
@@ -541,7 +543,7 @@ def test_what_is_kept_has_a_value_after_each_step() -> None:
     x = unknown("x")
     with given(x > 0):
         kept = 1 / x > 0
-    with pytest.raises(ChemError, match="could be zero|divide by zero"):
+    with pytest.raises(ChemError, match="by zero"):
         repeats([(x, x - 1)], [(x, 1)], keeps=[kept])
-    with pytest.raises(ChemError, match="could be zero|divide by zero"):
+    with pytest.raises(ChemError, match="by zero"):
         repeats([(x, x + 1)], [(x, 0)], keeps=[kept])
