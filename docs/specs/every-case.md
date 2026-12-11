@@ -92,8 +92,10 @@ not in a helper or a generator. What a number is `above` is part of what the num
 - **This is trusted:** the arithmetic of formulas, the rules for roots and for change, and the rule of `lasts`.
   They are in `src/chemlean/prover.py`, with the reason for each beside it. No one has checked them with another
   prover.
-- **We tried to fool it.** Of random claims with random things given, it showed 292. None failed on the roughly
-  27,000 cases tried. Three versions that we broke on purpose were caught in this way.
+- **We tried to fool it.** Of random claims with random things given, it showed 409. None failed on the cases
+  tried. Of random motions, `lasts` showed 239, and none failed in 5,917 runs that followed them in small steps.
+  Versions that we broke on purpose were caught in both ways. This finds mistakes, and cannot show that there
+  are none: a review of the first version found three ways to a false theorem, which are now refused.
 - **What can never be true is refused.** From `x > 1` and `x < 0` anything follows. So one case has to meet all
   that is given. If none is found, name one: `given(..., example=[x == 2, y == 1])`.
 
