@@ -281,7 +281,7 @@ def the_rates_make_the_limit_and_the_time():
     toward, away = flip_rates(energy, radius)
     limit, time = (toward - away) / (toward + away), 1 / (toward + away)
     return (
-        agrees(limit, exact("0.9238"), within=exact("0.001"))
+        abs(limit - exact("0.9238")) < exact("0.0001")
         and sokolov_ternov(limit, time, energy, radius)
         and not sokolov_ternov(exact(1), time, energy, radius)
         and not sokolov_ternov(limit, time / 2, energy, radius)
@@ -295,8 +295,8 @@ def the_rates_make_the_limit_and_the_time():
 def the_coefficient_matches_the_published_one():
     """tau = 98.66 rho^3 / E^5, in seconds, metres and GeV (Mane, arXiv:1406.0561, equation 1)."""
     each = build_up_time(_GEV, quantity("1 m"))
-    return agrees(each, quantity("98.66 s"), within=quantity("0.1 s")) and not agrees(
-        each * exact("0.924"), quantity("98.66 s"), within=quantity("0.1 s")
+    return abs(each - quantity("98.66 s")) < quantity("0.01 s") and not (
+        abs(each * exact("0.924") - quantity("98.66 s")) < quantity("1 s")
     )
 
 
@@ -342,7 +342,7 @@ def the_spin_tune_fixes_the_energy_at_lep():
     """
     anomaly = (abs(_moments.electron_g) - 2) / 2
     energy = exact("101.5") / anomaly * _electron * _c**2
-    return agrees(energy, quantity("44.7 GeV"), within=quantity("0.1 GeV"))
+    return abs(energy - quantity("44.7 GeV")) < quantity("0.1 GeV")
 
 
 @theorem
