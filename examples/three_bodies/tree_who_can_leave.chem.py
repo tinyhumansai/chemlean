@@ -57,7 +57,9 @@ one uses. So here are the names that match.
    pair at every time, as long as the motion goes on.
 
 **What is assumed.** `--evidence` lists the `given` of each theorem. They are claims about the
-numbers of the next step, such as `c^2 <= 2 I T`, and none is the claim that is shown. There is no
+numbers of the next step, such as `c^2 <= 2 I T`, and none is the claim that is shown. In
+`a_sum_of_turns_is_at_most_the_product_of_sums` most of them were shown by the theorem itself just
+before, and are only given to the last step. There is no
 `lasts` here, as it would need the order of the distances to hold at every moment, and it holds
 only until the order changes. That is why the first-time step is by hand.
 
