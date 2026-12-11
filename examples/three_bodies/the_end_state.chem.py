@@ -18,10 +18,10 @@ d = 1/1000 m. Both together say that the start is in a closed, bounded set of st
 that the motion never leaves (`staying_is_to_be_in_a_bounded_set_that_is_never_left` of
 `what_staying_needs`). E < 0 is needed (`general_theorem`, `fact_what_is_left`).
 
-**The reduction, already proved.** Beyond the explicit size S1 of `fact_what_is_left` one body is far,
-at R from the middle of the other two, and on each trip beyond S1 it turns back (R' = 0) or goes out
-for ever (`a_far_body_goes_out_or_turns_back`). Call the n-th such turn "turn n", and E_pair(n) the
-energy of the pair that the far body left, there. Given E < 0 and NOHIT:
+**The reduction, already proved.** Beyond the explicit size S1 of `fact_what_is_left` one body is
+far, at R from the middle of the other two, and on each trip beyond S1 it turns back (R' = 0) or
+goes out for ever (`a_far_body_goes_out_or_turns_back`). Call the n-th such turn "turn n", and
+E_pair(n) the energy of the pair that the far body left, there. Given E < 0 and NOHIT:
 
     STAY  <=>  every trip beyond S1 ends in a turn, and
                there is an e > 0 such that for all n:   E_pair(n) >= E + e
@@ -48,9 +48,10 @@ STAY(x0) and NOHIT(x0, d)                                    the end state
          distances >= d                                      inequalities, a question about them
 ```
 
-The second part of C gives NOHIT. If J is a set {j >= e} for a number j of the state, B in the form
-"a trip never lowers j" and C in the form "E_pair - E >= j at a turn" give the margin e at every turn
-by plain induction. That is `the_three_leaves_give_the_margin_at_every_turn`, and the prover checks it.
+The second part of C gives NOHIT. If J is a set {j >= e} for a number j of the state, B in the
+form "a trip never lowers j" and C in the form "E_pair - E >= j at a turn" give the margin e at
+every turn by plain induction. That is `the_three_leaves_give_the_margin_at_every_turn`, and the
+prover checks it.
 
 **What J has to be like.** `what_j_has_to_be` collects the reasons, all shown elsewhere:
 
@@ -64,8 +65,8 @@ by plain induction. That is `the_three_leaves_give_the_margin_at_every_turn`, an
 - *Not energy and spin.* Energy, momentum, and spin are the kept numbers known for every start. In
   two or three directions, with E < 0, they reach states of every size from each start
   (`energy_and_spin_wall_in_no_start`; one step in words). So J needs a number that they are not.
-- *What is left.* A number that is kept on a region round x0, such as the action of a KAM torus, or a
-  surface of motions that x0 lies on exactly. KAM gives such surfaces on a set of starts of
+- *What is left.* A number that is kept on a region round x0, such as the action of a KAM torus, or
+  a surface of motions that x0 lies on exactly. KAM gives such surfaces on a set of starts of
   positive volume for two light bodies and a heavy one (textbook, not shown here). For an exact x0
   that is on no symmetry, nobody knows how to show A: x0 would have to lie on such a surface
   exactly, and finitely many digits never show that (`a_reading_of_one_start_is_a_reading_of_those_
@@ -73,12 +74,16 @@ by plain induction. That is `the_three_leaves_give_the_margin_at_every_turn`, an
 
 **Where the leaves are closed.** `FAMILIES` names the theorem of each leaf:
 
-| Family | J | A | B | C |
-| --- | --- | --- | --- | --- |
-| mirror with spin, E below the floor | mirror, spin of the pair, E < floor: kept | exact test | proved | proved |
-| mirror with spin, E in the window | inside a closed curve of the map from nearest to nearest | one start (`for_ever_fence_named`); for four mass ratios, only "near enough" | Moser (textbook) | proved |
-| Lagrange triangle, Euler line, spin, e < 0 | the shape, turned and stretched | exact test | proved | proved |
-| no symmetry (the 195) | none known | - | **OPEN** | - |
+```text
+family                               J                               A           B         C
+mirror with spin, E below the floor  the mirror, the pair's spin,    exact test  proved    proved
+                                     and E below the floor: kept
+mirror with spin, E in the window    inside a closed curve of the    see below   Moser     proved
+                                     map from nearest to nearest                 (textbook)
+Lagrange triangle or Euler line,     the shape, turned and           exact test  proved    proved
+  with spin and e < 0                stretched as one
+no symmetry: the 195                 none known                      -           OPEN      -
+```
 
 The first and third close all three leaves for each start in them. The second closes them for one
 named start, and up to a textbook step for those that `for_ever_fence` fences, with no named
@@ -179,7 +184,7 @@ def a_number_that_no_trip_lowers_holds_at_every_turn():
 
 @theorem
 def leaf_c_gives_the_margin():
-    """C: if j >= e at a turn, and the pair keeps back j there (E_pair - E >= j), then E_pair >= E + e."""
+    """C: if j >= e at a turn, and the pair keeps back j (E_pair - E >= j), E_pair >= E + e."""
     with given(_j >= _e, _pair + _lost >= _j):
         return show(_pair >= _e - _lost)
 
@@ -200,10 +205,10 @@ def the_three_leaves_give_the_margin_at_every_turn():
 def what_j_has_to_be():
     """J is made of whole motions, and is not made of energy and spin alone.
 
-    `no_wall_is_crossed_one_way_only`: a bounded set with no hit that is never left is never entered,
-    so its edge is whole motions. `energy_and_spin_wall_in_no_start`: in two or three directions with
-    E < 0, energy and spin hold no start. `a_bounded_number_cannot_keep_rising`: a j that stays
-    bounded cannot rise by a fixed amount on every trip, which is the same fact seen from j.
+    `no_wall_is_crossed_one_way_only`: a bounded set with no hit that is never left is never
+    entered, so its edge is whole motions. `energy_and_spin_wall_in_no_start`: in two or three
+    directions with E < 0, energy and spin hold no start. `a_bounded_number_cannot_keep_rising`: a
+    j that stays bounded cannot rise by a fixed amount on every trip, the same fact seen from j.
     """
     return (
         _rests.no_wall_is_crossed_one_way_only()
@@ -428,9 +433,9 @@ def table():
                     " ".join(numbers), 92, initial_indent="    ", subsequent_indent="    "
                 )
     counts = Counter(one.answer for one in rows)
+    refuted, open_ = counts["leaves"] + counts["hit"], counts["late"] + counts["waiting"]
     lines.append(
-        f"in all: {counts['leaves'] + counts['hit']} refuted"
-        f" ({counts['leaves']} leave, {counts['hit']} hit), {counts['late'] + counts['waiting']} open"
+        f"in all: {refuted} refuted ({counts['leaves']} leave, {counts['hit']} hit), {open_} open"
     )
     return "\n".join(lines)
 
