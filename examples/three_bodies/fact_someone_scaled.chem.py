@@ -66,13 +66,13 @@ def the_scaled_speeds_are_the_speeds_less_a_part():
     S is the sum of m (v - x / t)^2 / 2, T the sum of m v^2 / 2, J the sum of m x v, and I the sum
     of m x^2 / 2. The three coordinates of each body are added in the same way, term by term.
     """
-    inside = sum(
-        m * (v - x / _t) ** 2 / 2 for m, x, v in zip(_ms, _xs, _vs, strict=True)
-    )
-    moving = sum(m * v**2 / 2 for m, v in zip(_ms, _vs, strict=True))
-    cross = sum(m * x * v for m, x, v in zip(_ms, _xs, _vs, strict=True))
-    size = sum(m * x**2 / 2 for m, x in zip(_ms, _xs, strict=True))
     with given(_t > 0):
+        inside = sum(
+            m * (v - x / _t) ** 2 / 2 for m, x, v in zip(_ms, _xs, _vs, strict=True)
+        )
+        moving = sum(m * v**2 / 2 for m, v in zip(_ms, _vs, strict=True))
+        cross = sum(m * x * v for m, x, v in zip(_ms, _xs, _vs, strict=True))
+        size = sum(m * x**2 / 2 for m, x in zip(_ms, _xs, strict=True))
         return show(inside == moving - cross / _t + size / _t**2)
 
 
