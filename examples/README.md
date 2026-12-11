@@ -23,6 +23,8 @@ program and fails if that comment is out of date.
 | [`nothing_runs_out.chem.py`](nothing_runs_out.chem.py) | A reaction never uses up all of what it runs on, no part of an epidemic goes below zero, and a cup of coffee never cools past the room, for every rate. |
 | [`common_molecules.chem.py`](common_molecules.chem.py) | Unit tests for common molecules, one claim per line. |
 | [`counting_levels.chem.py`](counting_levels.chem.py) | A search for laws about how many levels a flat molecule can have: which were proved, which are open, and which needed a large molecule to break. It keeps a [record](counting_levels.jsonl). |
+| [`find_what_lasts.chem.py`](find_what_lasts.chem.py) | From the law of gravity alone, what never changes as a planet goes round, and why a body that is fast enough never comes back. Both are found, and then proved. |
+| [`follow_an_orbit.chem.py`](follow_an_orbit.chem.py) | Motions without a formula, followed with a bound on each error: planets with many speeds to their far ends, and three bodies from a row to a triangle. |
 | [`every_case.chem.py`](every_case.chem.py) | Proofs about motion for every mass, distance, and speed: energy lasts, escape is for ever, and the two steps of that proof are joined. |
 | [`heating_water.chem.py`](heating_water.chem.py) | Building on the library: how much methane does it take to heat a bath? |
 | [`inventing_forces.chem.py`](inventing_forces.chem.py) | A search for forces that make two bodies keep a rhythm: which guesses broke, on which force, and which are left. It keeps a [record](inventing_forces.jsonl). |
@@ -30,6 +32,7 @@ program and fails if that comment is out of date.
 | [`redox.chem.py`](redox.chem.py) | Ions, half-reactions, and isomers. |
 | [`searching_graphs.chem.py`](searching_graphs.chem.py) | A small search for laws about flat carbon molecules, which keeps each guess and what broke it in a [record](searching_graphs.jsonl). |
 | [`shortcuts.chem.py`](shortcuts.chem.py) | Why formulas are worth having: they give what nature does without following every step. |
+| [`sliding_puck.chem.py`](sliding_puck.chem.py) | A puck on ice that nobody has measured: its speed settles at some number, and unless that is zero, it passes every mark. |
 | [`strange_mixtures.chem.py`](strange_mixtures.chem.py) | Mixing things nobody told Chemlean about: what it predicts from bond energies, and where it is wrong. Change its last lines to try your own. |
 | [`why_methane_condenses.chem.py`](why_methane_condenses.chem.py) | What holds molecules together that have no charge, no dipole, and no hydrogen bond. Takes about four minutes. |
 | [`world_in_time.chem.py`](world_in_time.chem.py) | Sand sinks through whirling water, followed through time and back to the start. |
