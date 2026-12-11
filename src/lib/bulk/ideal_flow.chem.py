@@ -93,11 +93,6 @@ def pressure_lift(density, speed, circulation, shape, incidence):
     return pressure_force(shape, density, speed, circulation, incidence)[1]
 
 
-def pressure_drag(density, speed, circulation, shape, incidence):
-    """The drag on a body per length, from the sum of the pressure over its surface."""
-    return pressure_force(shape, density, speed, circulation, incidence)[0]
-
-
 def _resolved(density, speed, circulation, shape, incidence):
     """The circle clears both foci by a fifth of its radius, and the circulation is not small.
 
@@ -450,10 +445,6 @@ def real_balls_feel_the_drag_that_ideal_ones_do_not():
 
 
 _THREE = quantity("3 m^2/s")
-
-
-def _whirls_at(*places, strengths):
-    return [(g, (x * _METRE, y * _METRE)) for g, (x, y) in zip(strengths, places, strict=True)]
 
 
 @theorem

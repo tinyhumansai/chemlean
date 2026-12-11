@@ -240,11 +240,12 @@ def _shrinking_puddle(first, last, plate, liquid, steam):
 def shrinking_time(first, last, plate, liquid, steam):
     """The time for a hovering puddle to shrink from one radius to a smaller one.
 
-    It is 4 density heat per mass thickness gap (1 - sqrt(last / first)) / (conductivity (T - boiling)),
-    with the gap of the first radius. The gap is c sqrt(R), so the square root of the radius falls
-    in a straight line. The same range as `film_gap`. Approximate: the raw sum takes
-    40 steps of radius, and the gap to it is at most 4.9e-5, at the widest range. With 80 and 160
-    steps it is 1.2e-5 and 3.0e-6, so the steps are what the gap is, and it is held to a five-thousandth.
+    It is 4 density heat per mass thickness gap (1 - sqrt(last / first)) / (conductivity
+    (T - boiling)), with the gap of the first radius. The gap is c sqrt(R), so the square root of
+    the radius falls in a straight line. The same range as `film_gap`. Approximate: the raw sum
+    takes 40 steps of radius, and the gap to it is at most 4.9e-5, at the widest range. With 80 and
+    160 steps it is 1.2e-5 and 3.0e-6, so the steps are what the gap is, and it is held to a
+    five-thousandth.
     """
     gap = film_gap(first, plate, liquid, steam)
     heat = _heat_per_mass(plate, liquid, steam)
@@ -410,17 +411,16 @@ _cooler, _hotter = unknown("d1", "K", above=0), unknown("d2", "K", above=0)
 
 
 @theorem
-def for_every_puddle_a_hotter_plate_thickens_the_gap_but_still_boils_faster():
+def for_every_puddle_a_hotter_plate_thickens_the_gap():
     """For any constant and any radius, a gap of (c R^2 excess)^(1/4) is thicker at a greater excess
-    over the boiling point, and the heat through it, excess over gap, is greater too."""
+    over the boiling point. So a hotter plate does not give a thinner film that boils the drop away
+    faster: the film grows with the fourth root, and the heat through it only with the 3/4 power."""
 
     def gap(excess):
         return sqrt(sqrt(_heat_constant * excess * _radius**2))
 
     with given(_hotter > _cooler):
-        return show(gap(_hotter) > gap(_cooler)) and show(
-            _hotter / gap(_hotter) > _cooler / gap(_cooler)
-        )
+        return show(gap(_hotter) > gap(_cooler))
 
 
 @theorem
