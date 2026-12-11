@@ -435,7 +435,8 @@ def a_wave_of_half_a_debye_length_loses_15_percent_of_its_size_per_radian_as_lan
 
     The cold plasma has no damping, and Bohm and Gross' formula is 6.6% low in the frequency
     there and out of range: neither says that the wave falls to 1/e in 6.5 time units with no
-    collisions. At 0.3 the damping is 0.0128, a twelfth of that, since few charges move at the speed of the wave.
+    collisions. At 0.3 the damping is 0.0128, a twelfth of that, since few charges move at the
+    speed of the wave.
 
     There is no measurement here. Malmberg and Wharton (1964) measured this damping for waves on
     a plasma, but the paper could not be opened, so its numbers are left out.
