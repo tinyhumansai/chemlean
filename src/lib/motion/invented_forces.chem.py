@@ -21,7 +21,7 @@ from math import comb, lcm
 from types import MappingProxyType
 
 from chemlean import *
-from chemlean.units import middle
+from chemlean.units import as_quantity, middle
 
 _moving = use("moving_bodies")
 _follow = use("simulation").follow
@@ -100,6 +100,16 @@ def growth_and_turning(body, other):
 
 def changes(one, u, w):
     """How fast `u` and `w` change under a force. With no push that is w^2 - u^2 and -2 u w."""
+    if getattr(one, "name", None) != "force":
+        raise ChemError(f"{one!r} is not a force, so make one with `force`")
+    for number in (u, w):
+        if not isinstance(number, Unknown) and as_quantity(number) is None:
+            raise ChemError(f"u and w have to be numbers, and {number!r} is not an exact one")
+    return _changes(one, u, w)
+
+
+def _changes(one, u, w):
+    """The same for numbers that were looked at before, as a path takes thousands of steps."""
     return _sum(one.along, u, w) + w * w - u * u, _sum(one.sideways, u, w) - 2 * u * w
 
 
@@ -269,10 +279,13 @@ def _whole(number, what, least):
 def follow(one, u, w, time, steps):
     """The values of (u, w, ln r, angle) on the way, from a pair with distance 1 and angle 0."""
     _whole(steps, "steps of a path", 1)
+    if as_quantity(time) is None:
+        raise ChemError(f"the time of a path has to be a number of seconds, and not {time!r}")
+    changes(one, exact(u), exact(w))  # refuses what is not a force
 
     def rule(state):
         u, w, _, _ = state
-        return (*changes(one, u, w), u, w)
+        return (*_changes(one, u, w), u, w)
 
     start = (exact(u), exact(w), exact(0), exact(0))
     return _follow(rule, start, time / steps, steps)
@@ -294,7 +307,7 @@ def fence(one, centre, start, count=100):
 
     def pushed(push):
         def rule(state):
-            rates = changes(one, *state)
+            rates = _changes(one, *state)
             return tuple(v + push * (x - m) for v, x, m in zip(rates, state, centre, strict=True))
 
         return rule
@@ -461,6 +474,8 @@ def rhythm_between(one, centre, inner, outer):
 
 def rhythms_shown(one, centre, starts, count=100):
     """How many rhythms fences through these starts show around a steady pair. There may be more."""
+    if not isinstance(starts, tuple | list) or len(starts) < 2:
+        raise ChemError(f"give two or more starts of fences in a list, and not {starts!r}")
     fences = [fence(one, centre, start, count) for start in starts]
     return sum(rhythm_between(one, centre, inner, outer) for inner, outer in pairwise(fences))
 

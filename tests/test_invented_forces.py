@@ -92,6 +92,36 @@ def test_a_fence_is_a_list_of_edges(edges: object) -> None:
             forces.rhythm_between(one, (-2, 1), inner, outer)
 
 
+@pytest.mark.parametrize("time", ["1", None])
+def test_a_path_is_followed_for_a_number_of_seconds(time: object) -> None:
+    forces = use("invented_forces")
+    with pytest.raises(ChemError, match="time of a path has to be a number"):
+        forces.follow(forces.three_beats, 3, 1, time, 10)
+
+
+@pytest.mark.parametrize("u", ["a", None, 0.5])
+def test_growth_and_turning_are_numbers(u: object) -> None:
+    forces = use("invented_forces")
+    with pytest.raises(ChemError, match="u and w have to be numbers"):
+        forces.changes(forces.three_beats, u, 1)
+
+
+def test_rhythms_are_looked_for_between_several_starts() -> None:
+    forces = use("invented_forces")
+    for starts in (1, None, "12", [1]):
+        with pytest.raises(ChemError, match="give two or more starts"):
+            forces.rhythms_shown(forces.turning_drag, (0, 2), starts)
+
+
+def test_only_a_force_has_a_fence() -> None:
+    forces = use("invented_forces")
+    for one in (None, {"u": 1}):
+        with pytest.raises(ChemError, match="is not a force, so make one with `force`"):
+            forces.fence(one, (0, 2), 1)
+        with pytest.raises(ChemError, match="is not a force, so make one with `force`"):
+            forces.changes(one, 0, 2)
+
+
 def test_a_fence_can_come_edge_by_edge_and_numbers_as_text() -> None:
     forces = use("invented_forces")
     one = forces.turning_drag

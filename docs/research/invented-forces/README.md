@@ -108,8 +108,9 @@ Steps 1 to 5 used floats and only propose. Their programs are not in this reposi
   holds it to that.
 - **So did our judge.** `crossing` once took edges with a fifth mark, which leave gaps in the fence. An agent that was asked to find faults
   built such a fence, and it showed a rhythm where there is none. No result here had used one, and such edges are now refused.
-- **We loosened a bound.** When a theorem about `three_beats` failed, the AI allowed ten times the error instead of asking why. A review caught
-  it. The first step off the circle was too large, and with a smaller one the old bound holds.
+- **We loosened a bound.** When a theorem about `three_beats` failed, the AI raised the number of steps in time, which was the cause: with
+  400 the error was 8%, and with 1,600 it is 0.09%. In the same change it also allowed ten times the error, and started further from the
+  circle. Neither was needed. A review caught it, and both are back as they were.
 
 ## What was known
 
