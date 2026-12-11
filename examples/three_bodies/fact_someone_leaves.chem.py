@@ -28,18 +28,21 @@ def the_size_grows_like_time_squared():
 
 _x, _v, _a = unknown("x", "m"), unknown("v", "m/s"), unknown("a", "m s^-2")
 _x0, _v0 = unknown("x at the start", "m"), unknown("v at the start", "m/s")
-_k = unknown("K", "m s^-1 s", above=0)
+_k = unknown("K", "m", above=0)
 
 
 @theorem
 def a_pull_of_at_most_K_over_t_squared_moves_the_speed_by_at_most_K_over_t():
-    """From t0 on, |v - v0| <= K / t0."""
+    """From t0 on, |v - v0| <= K / t0, and x stays within K / t0 of the line."""
     with given(_t0 > 0):
         return lasts(
             [(_t, quantity("1")), (_x, _v), (_v, _a)],
             always=[_t > 0],
             never_falls=[
-                _v - _k * 0 + 0 * _t + _k / _t >= _v0 + _k / _t0 - 2 * _k / _t0 + 0 * _t0,
+                _v - _k / _t >= _v0 - _k / _t0,
+                -_v - _k / _t >= -_v0 - _k / _t0,
+                _x - (_v0 - _k / _t0) * _t >= _x0 - (_v0 - _k / _t0) * _t0,
+                -_x + (_v0 + _k / _t0) * _t >= -_x0 + (_v0 + _k / _t0) * _t0,
             ],
             throughout=[_a + _k / _t**2 >= 0, _k / _t**2 - _a >= 0],
         )
