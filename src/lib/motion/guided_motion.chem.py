@@ -339,7 +339,7 @@ def _in_range(first, second, time):
 def _let_go_on_a_stiff_string(first, second, time):
     """Let go, and follow both masses on a stretchy string over a pulley, and say how far the first fell.
 
-    The string pulls by its stretch times a stiffness, chosen so that it stretches by 1 mm under the
+    The string pulls by its stretch times a stiffness, chosen so that it stretches by 0.2 mm under the
     weight of both masses. It makes the masses ring a little, and it goes slack nowhere in this fall.
     The pulley and the string have no mass and no friction. Each step is at most half the time of one
     ring. Each changes the speeds for half a step, then the places, then the speeds again.
@@ -347,7 +347,7 @@ def _let_go_on_a_stiff_string(first, second, time):
     with digits(_DIGITS):
         one = pi / pi  # As near to one as the digits kept: exact fractions would grow. Plain numbers in kg, m, s are far faster.
         m1, m2, total, pull = first / _KG * one, second / _KG * one, time / _S * one, _g / _ACC * one
-        ring = (m1 + m2) * pull * 1000
+        ring = (m1 + m2) * pull * 5000
         steps = 20
         while total > steps * sqrt(m1 * m2 / (m1 + m2) / ring) / 2:
             steps += 10
