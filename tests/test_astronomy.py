@@ -611,3 +611,64 @@ def test_opacity_is_read_back_from_the_table() -> None:
     assert found == exact("-0.356")
     with pytest.raises(ChemError, match="the tables do not have this gas"):
         opacity.opacity(quantity("1 g/cm^3"), quantity("1e5 K"), exact("0.7"))
+
+
+@pytest.mark.parametrize(("suns", "time"), [("2", "6e8 yr"), ("5", "6e7 yr")])
+def test_stars_with_a_mixed_core_age_the_same_in_steps_half_as_long(suns: str, time: str) -> None:
+    """The core ended at whole layers, and 5 suns had 0.192 or 0.222 of hydrogen left in it."""
+    stars = use("ageing_stars")
+    young = stars.new_star(exact(suns))
+    few, many = (
+        stars.look(stars.older(young, quantity(time), careful)) for careful in ("0.06", "0.03")
+    )
+    for of, near in (("hydrogen_left", "0.02"), ("stirred_core", "0.02"), ("radius", "0.005")):
+        assert abs(middle(getattr(few, of) / getattr(many, of)) - 1) < exact(near), of
+
+
+def test_a_mixed_core_ends_between_two_layers() -> None:
+    """It was 0.120 for 2 suns at birth and 400 million years later, where the layers change."""
+    stars = use("ageing_stars")
+    young = stars.new_star(2)
+    before, after = (
+        stars.look(x).stirred_core for x in (young, stars.older(young, quantity("4e8 yr")))
+    )
+    assert before not in [middle(inside / 2) for inside in young.inside]
+    assert after < exact("0.99") * before
+
+
+def test_a_mixed_core_keeps_count_of_its_hydrogen() -> None:
+    """What is gone is what burned. For 5 suns 2.1% was missing, at the edge of the core."""
+    stars = use("ageing_stars")
+    young = stars.new_star(5)
+    ages = [young]
+    for _ in range(4):
+        ages.append(stars.older(ages[-1], quantity("15e6 yr")))
+    edges = [0, *((a + b) / 2 for a, b in pairwise(young.inside)), young.inside[-1]]
+    thick = [b - a for a, b in pairwise(edges)]
+    gone = sum(
+        t * (a - b) for t, a, b in zip(thick, young.hydrogen, ages[-1].hydrogen, strict=True)
+    )
+    pace = [sum(t * x.burned for t, x in zip(thick, star.layers(), strict=True)) for star in ages]
+    burned = (pace[0] + 4 * pace[1] + 2 * pace[2] + 4 * pace[3] + pace[4]) / 12 * ages[-1].age
+    assert abs(middle(gone / burned) - 1) < exact("0.005")
+
+
+@pytest.mark.parametrize("layers", [150, 240])
+def test_a_heavy_star_can_be_cut_into_many_layers(layers: int) -> None:
+    """It failed with a division that could be by zero, as bounds grew from layer to layer."""
+    stars = use("ageing_stars")
+    rough, fine = (stars.look(stars.new_star(6, layers=n)) for n in (60, layers))
+    for of in ("power", "radius", "middle_heat"):
+        assert abs(middle(getattr(fine, of) / getattr(rough, of)) - 1) < exact("0.02"), of
+
+
+def test_a_star_refuses_what_is_not_a_number() -> None:
+    stars = use("ageing_stars")
+    for ask in (
+        lambda: stars.new_star("x"),
+        lambda: stars.new_star(1, hydrogen="x"),
+        lambda: stars.older(stars.new_star(1), "x"),
+        lambda: stars.older(stars.new_star(1), quantity("1e9 yr"), "x"),
+    ):
+        with pytest.raises(ChemError, match="must be"):
+            ask()
