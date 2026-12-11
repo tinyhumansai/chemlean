@@ -72,7 +72,7 @@ makes such a zero a fraction, apart from the shapes of Lagrange and Euler, which
 ## 2. What is proved
 
 [`leaf_b_without_symmetry.chem.py`](../leaf_b_without_symmetry.chem.py) (15 s) and
-[`leaf_b_three_alike.chem.py`](../leaf_b_three_alike.chem.py) (about 6 minutes). G is 1, and
+[`leaf_b_three_alike.chem.py`](../leaf_b_three_alike.chem.py) (about 4 minutes). G is 1, and
 lengths are in units of the gap of bodies 1 and 2 at the start.
 
 | | near Lagrange's triangle | three alike | three alike, with no symmetry |
