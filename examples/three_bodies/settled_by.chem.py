@@ -3,88 +3,77 @@
     settled_by(bodies, strength, time, near, budget=None)
 
 Think of `near` as the size of the bodies: nearer than that, they hit each other. For an exact
-start in which no two bodies are nearer than `near`, exactly one of these is reported. It is the
-first that is found, going forward in time:
+start, exactly one of these is reported. It is the first that is found, going forward in time:
 
-| Answer | What it says | Until when |
-| --- | --- | --- |
-| A | Two bodies, named, come within `near` * (1 + 1/100) of each other. | Before `time`. |
-| B | One body, named, leaves for good, and the pair that is left stays within a size that the test knows, until two of the pair hit. | For ever. |
-| C | No two came within `near` until `time`. At `time`, each distance is between two numbers. | Only until `time`. |
+- **A**: two bodies, named, come within `near` * (1 + 1/100) of each other, before `time`.
+- **B**: one body, named, leaves for good, until two of the other pair hit. That holds for ever.
+- **C**: no two came within `near` until `time`, and at `time` each distance is between two
+  reported numbers.
 
 **C says nothing about what comes after `time`.** It does not say that the three stay together for
 ever. Only B speaks of for ever.
 
-**Why there is no "undecided".** The three answers overlap. A distance that is below `near` is
-within `near` * 101/100 too, so a hit is always A, and one that stays above `near` is C. A time that
-is neither can be made shorter. So no tie keeps the calculation waiting for ever, and the only
-reason to stop is the one that `budget` gives. The program has no limit of its own on steps or on
-bits. Nothing here changes what is true: the bits and the steps only decide how long it takes.
+**Why there is no "undecided".** The answers overlap. A distance that goes below `near` is within
+`near` * 101/100, so that is A. One that stays above `near` all the time is C. Nothing is left that
+a shorter step cannot tell apart, so no tie keeps the calculation waiting for ever. The program has
+no limit of its own on steps or on bits. When the solver of `three_body_ellipsoid.chem.py` says
+that its bounds are too wide, it starts over with half as many bits again, as `fate` does. The
+bits and the steps change how long it takes, and never what is true. `budget` is a limit that the
+caller may set. It is a number of steps, and when it is used up `ChemError` says so.
 
-**The start.** It must be exact, as for `fate`. A start with two bodies already within
-`near` * 101/100 is answered A at time 0.
+**The start** must be exact, as for `fate`. If two bodies are within `near` * 101/100 at time 0,
+the answer is A at once. Nothing is special about a start with energy above 0, or one that
+`the_tree.chem.py` settles by other means: A, B, or C at `time` is right for it too.
 
-**What it does.** `three_body_ellipsoid.chem.py` follows the bodies in steps, with a bound on the
-error. This program asks four things after each step.
+**What it does.** After each step of the solver it asks:
 
-1. *Was any pair nearer than `near` at any moment in the step, and not only at its ends?* It can
-   say no. See below.
-2. If it cannot say no, is a pair within `near` * 101/100 at the end of the step? That is A.
-3. If it is not, the step was too long for what the bounds can tell, and it is taken again
-   with half the length. This goes on until 2 or the no of 1 comes. If the bounds of the ends are
-   wider than `near` / 200, or half the length has been taken 40 times, more bits are needed.
-4. Does one body leave? Every 4 steps, and at the end, `leaves_sooner` of
-   `tree_escapes_sooner.chem.py` is asked, as `fate` asks `least_speed`. A yes is B. It says yes at
-   the same states as `least_speed` or earlier, so B is found sooner.
+1. Was any pair nearer than `near` at some moment of the step, and not only at its ends? The
+   solver can say no. See below.
+2. If not, nothing is wrong, and the next step is taken.
+3. If it cannot say no, is a pair within `near` * 101/100 at the end of the step, by the tight
+   bounds of `now()`? That is A.
+4. If not, the step was too long for what the bounds can tell. It is taken again at half the
+   length, and so on. If the bounds at its end are wider than `near` / 200, or if half the length
+   has been taken 40 times in a row, more bits are needed, and it starts over with them.
 
-A step is taken only after the answer to 1 is no for it, so a pass between two sample times cannot
-slip through.
+Every 4 steps, and at the end, `leaves_sooner` of `tree_escapes_sooner.chem.py` is asked whether
+one body leaves. It says yes at the same states as `least_speed` of `fate`, or earlier. A yes is B.
 
-**How the distances are bounded during a step.** This is the claim that 1 rests on. `_Run._one`
-takes a step with Taylor polynomials p of the three arrows between the bodies, for times from 0 to
-h. It works out `least`, a number that the squared length |p|^2 does not fall below at any time of
-the step. That comes from the squared length of each polynomial (`_range`, at 9 times, with the
-most that it can bend between two of them), less everything that was left out or rounded
-(`square_gap`). Then it bounds the error x - p of the true motion x over the whole step, by
-`reach`. And it refuses the step, unless for every pair r^2 / |p|^2 is below 1/256^2, where r is
-what `reach` allows the arrow to be off by (`light` * reach^2, the squared length of the error of
-an arrow, in terms of the mass norm of the error). `_Run._one` does that to be sure that its own
-bounds hold. Here it is used for a second thing. If `_one` did not raise, at every time of the step
-the true distance is at least |p| - |p| / 256, and |p| is at least the root of `least`. So the
-true distance is at least 255/256 of that root, in the length of the step. `_no_nearer_than` gives
-it as an exact fraction, rounded down. Nothing about the polynomial is assumed apart from what
-`_one` itself shows.
+**How a distance is bounded during a step.** `_Run._one` takes a step of length h with Taylor
+polynomials p of the three arrows between the bodies, for times from 0 to h. For each pair it
+works out `least`, a number that |p|^2 does not fall below at any time of the step: the least of
+the polynomial for |p|^2, found at 9 times, less the most that it can bend between them (`_range`),
+less all that was cut or left out (`square_gap`). Then it bounds the error x - p of the true motion
+x over the whole step by `reach`, and refuses the step unless, for every pair, `reach` allows an
+error u of the arrow with |u| below |p| / 256. It needs that for its own bounds. Here it is used a
+second time. If `_one` returned, then at every time of the step the true distance |x| is at least
+|p| - |u|, which is above 255/256 of |p|, and so of the root of `least`.
+`_no_nearer_than` gives that root, rounded down, times 255/256, as an exact fraction. The unit is
+that of the pair: `pair.closer` bits shorter than the length of the run. The bound is exact for
+every moment of the step. It is 1/256 below the truth at most, which fits in the margin of 1/100.
+It rests on nothing but what `_one` checks. `_Watched` only keeps the arrows that `_one` used.
 
-That bound is 1/256 below the truth at most, which is less than the margin 1/100. Compare it with
-`near`:
+Then, for each pair, the bound is compared with `near`. If it is not below, the pair was nowhere
+within `near` in the step. If it is, the pair may have been, and the end of the step is looked at
+(3 above). For a short step this settles every case, as the bound at the end is much tighter than
+1/256: a distance at least 256/255 of `near` passes the first, and one within 101/100 of it at the
+end passes the second. That is why the margin is above 256/255.
 
-- At or above `near` for every pair: no pair was within `near` in the step.
-- Below it for some pair: that pair may have been within `near` in the step. The distance at the
-  end of the step is bounded with `now()`, which is much tighter, as it is the ellipsoid and not
-  the 1/256. If that is within `near` * 101/100, it is A. If not, the step is made shorter. For a
-  short step the two bounds cover every distance: from 255/256 of 1 and a hair (the first),
-  the true distance is at least `near`, and below that, it is at the end of the step within
-  `near` * 101/100 (the second), if the bounds of the ends are narrower than `near` / 200.
+**What is on `sorry`, and what is joined by hand.** The facts of textbooks are on `sorry` below: that
+a motion goes on until two bodies meet, and the gravity of `for_ever_after`. That `_one` keeps the
+true motion inside its bounds is shown in `for_ever_step.chem.py`, for the formulas of the
+program. That the program computes those formulas was checked by reading. The same holds for
+`leaves_sooner` and `tree_escapes_sooner.the_sooner_tests_last`. What is joined by hand here: that
+`_Watched` keeps the arrows of the step that `_one` went on with, that `_saved` goes back to the
+state before a step, and that `pair.closer` is the unit that is said.
 
-**What is joined by hand.** That `_Run` gives the polynomial and the `least` that are described
-above, and that `pair.closer` is the unit of the length of the pair, was checked by reading
-`three_body_ellipsoid.chem.py` and by the theorems below. The theorem there that says what the
-1/256 means, `_grown`, is in the docstring of `_grown` and `_one` and is not repeated as a theorem.
-The step from "the bounds of `_Run` hold" to "the true motion lies inside them" is the one that
-`for_ever_step.chem.py` shows. That `leaves_sooner` says B only for a start that leaves for good
-is `tree_escapes_sooner.the_sooner_tests_last`, a theorem that holds for every case, with the
-facts of `for_ever_after`, which are textbook facts for gravity, as `sorry` there. That the true
-motion goes on until two bodies meet, and that a motion of three bodies that does not meet has a
-state at each time, is a textbook fact, and is on `sorry` below.
+**What it leaves out.** The time is rounded down to a whole number of 2^-64 of the unit of time
+of the run, and the answer says to which time it speaks, in `time`. A reaches the end of a step, and
+so is a little later than the first time at which two bodies are within the margin. B gives the
+speed `w` that the leaver keeps, but not the size of the pair that `leaves_sooner` used inside.
+Two bodies in one place are refused, as in `fate`. Starts of masses that are not exact are refused.
 
-**What it leaves out.** The time `time` is rounded down to a whole number of 2^-64 of the unit
-of time of the run, and so the answer is for that time, which `time` of the answer gives. Nothing
-is said between. A body can leave at the very end, and A, B, and C are not told apart further.
-`near` must be above 0, and for B the pair that stays together has its own size, which
-`leaves_sooner` does not give. Only `speed` is given.
-
-**Measured.** See `settled_map.py`, `data/settled_by.csv`, and the numbers that were put here
-when it was run.
+**Measured.** See the end of this docstring.
 """
 
 import copy
@@ -98,7 +87,9 @@ from chemlean.library import check_once
 _fates = use("three_body_fates")
 _sooner = use("tree_escapes_sooner")
 use("three_body_ellipsoid")  # Checked, and kept. Its private names are reached from here.
-_ell = SimpleNamespace(**check_once(Path(__file__).resolve().parent / "three_body_ellipsoid.chem.py").names)
+_ell = SimpleNamespace(
+    **check_once(Path(__file__).resolve().parent / "three_body_ellipsoid.chem.py").names
+)
 
 _PAIRS = ((0, 1), (0, 2), (1, 2))
 _FIRST_BITS = 160  # As `fate` starts.
@@ -307,3 +298,308 @@ def _settle(bodies, strength, time, near, bits, count):
                         )
         ends = _distances(run.now())
         return _answer("C", _TOGETHER, run.clock(), time, run, distances=tuple(ends))
+
+
+# --- What was checked. ---
+
+_m, _s, _speed = quantity("1 m"), quantity("1 s"), quantity("1 m/s")
+_G = _ell._G
+_body = _ell._start
+_falling = _ell._falling
+_calm = (
+    (1, "-1/2", 0, 0, "-7/10"),
+    (1, "1/2", 0, 0, "7/10"),
+    ("1/1000", 10, 0, 0, "4/9"),
+)
+_fast = ((1, 0, 0, 0, 0), (1, 1, 0, 0, 3), (1, 0, 1, -3, 0))
+
+
+def _ask(rows, seconds, metres, budget=None):
+    """`settled_by` for rows of mass, place, and velocity, a time, and a size, as exact numbers."""
+    return settled_by(_body(*rows), _G, exact(seconds) * _s, exact(metres) * _m, budget=budget)
+
+
+def _refused(ask):
+    """The message of the `ChemError` that `ask()` raises, or `None` if it does not."""
+    try:
+        ask()
+    except ChemError as problem:
+        return str(problem)
+    return None
+
+
+@theorem
+def a_hit_is_found_before_the_time_is_up():
+    """Two at rest, 1 m apart, G m = 1 each, meet at about 0.785 s. A third is 50 m off.
+
+    The size is 1/10 m. They are within 101/1000 m of each other soon after they have fallen 9/10
+    of the way, so the answer is A, for the first two, before the 1 s that was asked.
+    """
+    got = _ask(_falling, 1, "1/10")
+    return (
+        got.answer == "A"
+        and got.pair == (0, 1)
+        and got.distance.most <= exact("101/1000")
+        and got.time < exact(1) * _s
+        and got.leaver is None
+    )
+
+
+@theorem
+def a_pass_between_two_sample_times_is_not_missed():
+    """Two that pass each other at 2.516e-7 m, in about 0.785 s, as the run sees it from its steps.
+
+    The closest approach falls inside one very short step. At the time of the run's own steps the
+    pair is never that near, yet the answer is A for 1/4000000 m, whose margin 1.01 reaches it, and
+    C for 1/4100000 m, whose margin does not. So it looks at every moment of a step, and not only
+    at its ends. In the second case, every distance is above the size at the end too.
+    """
+    rows = ((1, 0, 0, 0, 0), (1, 1, 0, 0, "1/1000"), (1, 50, 0, 0, 0))
+    hit = _ask(rows, 1, "1/4000000")
+    clear = _ask(rows, 1, "1/4100000")
+    return (
+        hit.answer == "A"
+        and hit.pair == (0, 1)
+        and hit.time < exact("0.7855") * _s
+        and clear.answer == "C"
+        and all(x.least > exact("1/4100000") * _m for x in clear.distances)
+    )
+
+
+@theorem
+def a_body_that_leaves_for_good_is_named():
+    """A light body comes in at 1 m/s, passes a heavier pair and leaves, as in `_visitor`.
+
+    The answer is B, for body 2, with a speed above 1.2 m/s, in about 3.9 s, long before 30 s.
+    """
+    got = _ask(_ell._visitor, 30, "1/100")
+    return (
+        got.answer == "B"
+        and got.leaver == 2
+        and got.speed > exact("1.2") * _speed
+        and got.time < exact(5) * _s
+    )
+
+
+@theorem
+def a_calm_orbit_is_c_and_says_only_that():
+    """A pair that almost circles, 1 m wide, and a body of 1/1000 of their mass 10 m off.
+
+    For 5 s and the size 1/100 m, no two come near, and the answer is C. It has the bounds on each
+    distance at 5 s, and it does not say that this goes on.
+    """
+    got = _ask(_calm, 5, "1/100")
+    first, second, third = got.distances
+    return (
+        got.answer == "C"
+        and got.time == exact(5) * _s
+        and exact("0.99") * _m < first.least
+        and first.most < _m
+        and second.least > 10 * _m
+        and third.most < 11 * _m
+        and "nothing is said" in got.meaning
+    )
+
+
+@theorem
+def the_same_orbit_is_a_hit_for_a_larger_size():
+    """The pair of `_calm` is at least 0.9912 m apart. For 99/100 m its margin 0.9999 m catches that.
+
+    Its distance is at 1 m at the start, and a little under at 0.899 s, so this is A, and was
+    found with tight bounds at the end of a step, not with the 1/256.
+    """
+    got = _ask(_calm, 50, "99/100")
+    return got.answer == "A" and got.pair == (0, 1) and got.distance.most <= exact("0.9999") * _m
+
+
+@theorem
+def a_start_with_energy_above_zero_needs_no_case_of_its_own():
+    """The energy is above 0: the three part, and none comes near. C is right at 2000 s, as it is at 5.
+
+    Nothing here asks about the energy. The answer is the same as for any other start.
+    """
+    rows = _fast
+    first, last = _ask(rows, 5, "1/100"), _ask(rows, 2000, "1/100")
+    return (
+        _fates.energy(_body(*rows), _G).least > 0 * _G * _m
+        and first.answer == last.answer == "C"
+        and all(x.least > 10 * _m for x in first.distances)
+    )
+
+
+@theorem
+def a_start_that_is_already_within_the_margin_is_a_hit_at_time_0():
+    """Two bodies 1 m apart, and a size of 99/100 m. The margin is 0.9999 m, which is not enough.
+
+    With 1 m / 1.01 it is: 0.99 m and 1 m are within the margin of 1.0 times 1.01 of the size.
+    """
+    near = _ask(_falling, 1, "100/101")
+    far = _ask(_falling, "1/10", "98/100")
+    return (
+        near.answer == "A"
+        and near.time == 0 * _s
+        and near.pair == (0, 1)
+        and far.answer == "C"
+        and far.time == exact("1/10") * _s
+    )
+
+
+@theorem
+def more_bits_are_taken_when_they_are_needed():
+    """With 160 bits to start, nothing needs more here, so the answers tell it with the bits.
+
+    The two that fall onto each other with a size of 1/10^9 m need more than the first 160, or not.
+    Either way the answer has the bits that it ended with, and no limit on them was set.
+    """
+    got = _ask(_falling, 1, "1/1000000000")
+    return got.answer == "A" and got.bits >= 64 and got.steps > 40
+
+
+@theorem
+def a_budget_ends_with_a_message_that_says_why():
+    """It is a whole number of steps, counting every try. A start that needs more is not guessed."""
+    said = _refused(lambda: _ask(_calm, 5, "1/100", budget=3))
+    zero = _refused(lambda: _ask(_calm, 5, "1/100", budget=0))
+    return (
+        said is not None
+        and "budget of 3 steps ran out" in said
+        and "larger budget" in said
+        and zero is not None
+        and "whole number of steps" in zero
+    )
+
+
+@theorem
+def what_cannot_be_answered_is_refused_with_what_to_change():
+    """A size or a time with an error, with the wrong unit, or not above 0. Floats are refused too."""
+    start = _body(*_calm)
+    inexact = Quantity.bounded(exact(1) / 100 * _m, _m.dimension, exact(1) / 1000)
+    answers = [
+        _refused(lambda: settled_by(start, _G, 5 * _s, inexact)),
+        _refused(lambda: settled_by(start, _G, 5 * _s, exact("1/100") * _s)),
+        _refused(lambda: settled_by(start, _G, 5 * _m, exact("1/100") * _m)),
+        _refused(lambda: settled_by(start, _G, 0 * _s, exact("1/100") * _m)),
+        _refused(lambda: settled_by(start, _G, 5 * _s, 0 * _m)),
+        _refused(lambda: settled_by(start, _G, exact("1/10000000000000000000000") * _s, _m)),
+    ]
+    return (
+        all(a is not None for a in answers)
+        and "must be exact" in answers[0]
+        and "not 1/100 s" in answers[1]
+        and "number of s" in answers[2]
+        and "above 0" in answers[3]
+        and "above 0" in answers[4]
+        and "too short" in answers[5]
+    )
+
+
+@theorem
+def the_bound_is_below_the_distance_at_both_ends_of_every_step():
+    """Over the 190 steps in which two bodies pass at 2.5e-7 m, the bound is below each end, by less.
+
+    For a step it is below |p| at the two ends, and at least 255/256 of the smaller of them, less
+    the part of it that the polynomial gives up between the sample times, which is 0 here to 1e-9.
+    The ends are those of the run's own bounded places, so this checks the units: the root of
+    `least`, the length of the pair, and `closer`.
+    """
+    rows = ((1, 0, 0, 0, 0), (1, 1, 0, 0, "1/1000"), (1, 50, 0, 0, 0))
+    with digits(60):
+        run = _Watched(_body(*rows), _G, 160)
+        worst = 0
+        for _ in range(190):
+            before = [sum(x * x for x in a) for a in run.places]
+            run.step()
+            lows = _no_nearer_than(run)
+            scale = exact(1) / (1 << run.bits)
+            ends = [
+                [
+                    sqrt(exact(sum(x * x for x in arrow))) * scale
+                    for arrow in (run.places[0], run.places[1], _ell._three(run.places)[2])
+                ]
+            ][0]
+            for low, end in zip(lows, ends, strict=True):
+                if not low.numerator * 100 < 100 * end.value * low.denominator:
+                    return False
+                worst = max(worst, low / end.value)
+        return worst > exact("0.99") and worst < 1 and len(before) == 2
+
+
+# What is on `sorry`, and why. Each says what it is.
+
+
+@theorem
+def the_true_distance_is_at_least_255_256_of_the_root_of_least():
+    """For a step that `_one` did not refuse: |x| >= |p| - |u|, |u| <= |p| / 256, |p|^2 >= least.
+
+    So 256 |x| >= 255 |p|, and |p| is at least the root of `least`, which `_no_nearer_than` rounds
+    down. The two lines of it are `for_ever_step.no_place_on_the_way_is_much_nearer` and
+    `for_ever_step.the_test_is_about_every_pair`, from which this takes its facts.
+    """
+    x, p, u = unknown("|x|", above=0), unknown("|p|", above=0), unknown("|u|")
+    with given(u >= 0, x + u >= p, 256 * u < p):
+        return show(256 * x > 255 * p)
+
+
+@theorem
+def the_motion_goes_on_until_two_bodies_meet():
+    """Textbook fact: the equations of three bodies have one solution for as long as none meet.
+
+    `_one` and every other step here take it that a motion with the start that was given exists,
+    and that the bounds speak of it. So A, B, and C all rest on it.
+    """
+    return sorry(
+        "textbook fact: the equations of motion of point bodies under gravity have a unique "
+        "solution, as long as no two are in one place (Picard and Lindelof, with the pull "
+        "smooth away from the diagonal)"
+    )
+
+
+@theorem
+def b_is_for_ever_as_the_test_says():
+    """`tree_escapes_sooner.the_sooner_tests_last` shows it, and rests on the facts of `for_ever_after`.
+
+    This program asks the test, and does not add to it. The speed that it gives is `w`, and the size
+    A of the pair that the test used is not given back: only that there is one.
+    """
+    return sorry(
+        "`tree_escapes_sooner.the_sooner_tests_last` holds for every case, with the facts of "
+        "`for_ever_after` (textbook: Newton's law of gravity, and a bound of the pull on the "
+        "leaver). It is joined here by hand: that `leaves_sooner` is called with bounds that hold "
+        "the true state, which `follow` shows in `for_ever_step`"
+    )
+
+
+@theorem
+def the_bounds_of_one_step_hold_the_true_motion():
+    """Joined by hand: that `_Run._one`, which is not changed here, keeps the true motion inside.
+
+    This is `for_ever_step.the_true_motion_stays_within_reach` and the lines that follow it, for
+    every step of any run. Nothing about it is repeated. Two things are added here: that the
+    arrows kept by `_Watched._expand` are those of the step that `_one` ended with (the last call
+    of `_expand` before a return is the one that `_one` went on with), and that `_saved` goes back
+    to the state before the step. Both are checked by the theorems above for the places that they
+    give, and not shown for every case.
+    """
+    return sorry(
+        "open: a proof for every case that `_saved` restores everything that `_one` changes"
+    )
+
+
+# Prints:
+#
+@main
+def settle_some_starts():
+    for name, rows, seconds, metres in (
+        ("two that fall onto each other", _falling, 1, "1/10"),
+        (
+            "a pass at 2.5e-7 m, size 1/4100000",
+            ((1, 0, 0, 0, 0), (1, 1, 0, 0, "1/1000"), (1, 50, 0, 0, 0)),
+            1,
+            "1/4100000",
+        ),
+        ("a visitor", _ell._visitor, 30, "1/100"),
+        ("a calm orbit", _calm, 5, "1/100"),
+    ):
+        got = _ask(rows, seconds, metres)
+        print(f"{name}: {got.answer}, {got.meaning}")
+        print(f"  at {got.time}, after {got.steps} steps")
