@@ -166,6 +166,10 @@ def a_pair_that_stays_near_makes_P_climb():
         always=[],
         never_falls=[rho >= _rho1, P - _P1 >= _alpha / _delta * (1 - _rho1 / rho)],
         throughout=[rho > 0, r > 0, u > 0, r < _delta * rho, change(P, _moves) >= u * _alpha / r],
+        using=[
+            u * (_alpha / r) >= u * (_alpha / (_delta * rho)),
+            u * _alpha / (_delta * rho) >= u * _alpha * _rho1 / (_delta * rho**2),
+        ],
         example=_example,
     )
 
@@ -174,35 +178,29 @@ _least = unknown("w", "m/s", above=0)
 
 
 @theorem
-def the_size_doubles():
-    """rho >= 2 rho1 comes. It is `the_size_goes_past_every_length`, for B = 2 rho1."""
-    return happens(
-        rho >= 2 * _rho1,
-        _moves,
-        counts_down=2 * _rho1 - rho,
-        by=_least,
-        throughout=[rho > 0, u > 0, P >= P0, _least**2 * 2 * _rho1 <= P0],
-        using=[_least**2 <= u**2, u >= _least],
-    )
+def P_passes_where_it_settles_before_the_size_has_doubled():
+    """P > P inf comes, if a pair stays near from a moment with P1 >= P inf - e on.
 
-
-@theorem
-def once_the_size_has_doubled_P_is_past_where_it_settles():
-    """P >= P1 + alpha / (2 delta) > P inf - e + e."""
-    half = quantity("1") / 2
-    with given(
-        rho >= 2 * _rho1,
-        P - _P1 >= _alpha / _delta * (1 - _rho1 / rho),
-        _P1 >= _settled - _e,
-        2 * _delta * _e < _alpha,
-    ):
-        return show(
+    While P <= P inf, the size has not doubled: at rho = 2 rho1, P would be at least
+    P1 + alpha / (2 delta) > P inf - e + e. And the size grows at w or faster, as in
+    `the_size_goes_past_every_length`, for a w with w^2 2 rho1 <= P0.
+    """
+    with given(_P1 >= _settled - _e, 2 * _delta * _e < _alpha, _least**2 * 2 * _rho1 <= P0):
+        return happens(
             P > _settled,
+            _moves,
+            counts_down=2 * _rho1 - rho,
+            by=_least,
+            throughout=[rho > 0, u > 0, P >= P0, P - _P1 >= _alpha / _delta * (1 - _rho1 / rho)],
             using=[
-                _rho1 / rho <= half,
-                _alpha / _delta * (1 - _rho1 / rho) >= _alpha / _delta * half,
-                _e < _alpha / _delta * half,
+                _e < _alpha / (2 * _delta),
+                _alpha / _delta * (1 - _rho1 / rho) <= _alpha / (2 * _delta),
+                1 - _rho1 / rho <= quantity("1") / 2,
+                rho <= 2 * _rho1,
+                _least**2 <= u**2,
+                u >= _least,
             ],
+            example=[*_example, _least == quantity("1 m/s") / 2],
         )
 
 
@@ -218,8 +216,7 @@ def a_pair_that_is_near_late_takes_P_past_where_it_settles():
             a_pair_that_is_near_late_stays_near,
             a_near_pair_pushes_P_up,
             a_pair_that_stays_near_makes_P_climb,
-            the_size_doubles,
-            once_the_size_has_doubled_P_is_past_where_it_settles,
+            P_passes_where_it_settles_before_the_size_has_doubled,
         ],
         _moves,
         once=[P > _settled],

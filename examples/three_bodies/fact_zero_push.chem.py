@@ -270,9 +270,7 @@ def the_nearest_pair_moves_no_faster_than_its_pull():
     2 T / M = 2 W is the sum of k_ij v_ij^2, by `the_size_from_the_distances_along_one_axis`, so
     k12 v12^2 <= 2 W. And r' is the part of v12 along the line between the two, in words.
     """
-    with given(
-        pair_speed**2 <= _seen**2, _s12 * _seen**2 <= 2 * W, W * r <= S, 2 * S == C * _s12
-    ):
+    with given(pair_speed**2 <= _seen**2, _s12 * _seen**2 <= 2 * W, W * r <= S, 2 * S == C * _s12):
         return show(
             pair_speed**2 * r <= C,
             using=[
