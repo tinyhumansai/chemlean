@@ -346,6 +346,9 @@ def main() -> None:
     parser.add_argument("--workers", type=int, default=20)
     parser.add_argument("--run", action="store_true", help="run the discs (minutes each)")
     parser.add_argument("--only", type=int, nargs="*", help="run only these discs")
+    parser.add_argument(
+        "--cells", type=int, nargs=3, default=[8, 20, 5], help="cells in Re theta, Im theta, sqrt J"
+    )
     asked = parser.parse_args()
     n = asked.discs
     radius = needed_radius(n)
@@ -366,8 +369,17 @@ def main() -> None:
         records[record["j"]] = record
     worst = {"a": Fraction(0), "b": Fraction(0), "size": Fraction(0)}
     first = second = Fraction(0)
+    splits = tuple(asked.cells)
+    with ProcessPoolExecutor(asked.workers) as pool:
+        found = dict(
+            zip(
+                sorted(records),
+                pool.map(cells, [records[j] for j in sorted(records)], [numbers] * len(records),
+                         [splits] * len(records)),
+            )
+        )
     for j in sorted(records):
-        one = cells(records[j], numbers)
+        one = found[j]
         print(
             f"  disc {j}: s_a {float(one['a']):.4f}, s_b {float(one['b']):.4f},"
             f" |J' - J| {float(one['size']):.4f}, DP {float(Fraction(records[j]['first'])):.3f},"
@@ -383,6 +395,25 @@ def main() -> None:
     angle, size = rest_from(worst, numbers)
     print(f"rest_angle <= {float(angle):.5f}, rest_size <= {float(size):.5f}")
     print(f"DP <= {float(first):.3f} and D2P <= {float(second):.2f} entry by entry (quarter discs)")
+    (DATA / "kam_b2_rest.json").write_text(
+        json.dumps(
+            {
+                "discs": n,
+                "degree": asked.degree,
+                "eta": asked.eta,
+                "radius": str(radius),
+                "cells": list(splits),
+                "s_a": str(worst["a"]),
+                "s_b": str(worst["b"]),
+                "rest_angle": str(angle),
+                "rest_size": str(size),
+                "first": str(first),
+                "second": str(second),
+            },
+            indent=1,
+        )
+        + "\n"
+    )
 
 
 if __name__ == "__main__":
