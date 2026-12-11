@@ -469,3 +469,105 @@ def the_closest_pair_stays_within_G_P_over_minus_E():
         return the_stored_energy_is_at_most_G_W_over_the_narrowest() and show(
             _spare * _m <= _g * _w, using=[_spare * _m <= _stored * _m]
         )
+
+
+# --- 6.1: a start that passes the test, and one that does not. ---
+
+
+def _hill_numbers(gap, far, speed_in, speed_out):
+    """K and 4 G^2 P^3 / M, exactly, for masses 1, G = 1: a pair on x = -gap/2, gap/2 and a third at far.
+
+    The pair moves along y with speeds -speed_in and speed_in, the third with speed_out. These are
+    sums over pairs, as `_energy` and `_spin` write them, with the distances worked out by hand as
+    the places are on one line.
+    """
+    places = [-exact(gap) / 2, exact(gap) / 2, exact(far)]
+    speeds = [-exact(speed_in), exact(speed_in), exact(speed_out)]
+    energy, spin, stored, size = 0, 0, 0, 0
+    for i, j in _PAIRS:
+        across, passing = places[j] - places[i], speeds[j] - speeds[i]
+        energy += passing**2 / 6 - 1 / abs(across)
+        spin += across * passing / 3
+        stored += 1 / abs(across)
+        size += across**2 / 3
+    return -2 * energy * spin**2, exact(4 * 27) / 3, stored**2 * size
+
+
+@theorem
+def a_wide_start_passes_the_test_and_a_close_one_does_not():
+    """Three bodies of mass 1 with G = 1: a pair 1 apart, and a third at 40, or at 10, going at 1/4.
+
+    At 40 the test is passed (K = 80.04 against 36), and at 10 it is not (K = 8.73). K is also below
+    U^2 I of the start in both, as Sundman's inequality says. Not passing is no claim: the test
+    is only enough, and the sharp number for the shape of the Euler gate is lower.
+    """
+    wide, bound, shape_wide = _hill_numbers(1, 40, exact("1/2"), exact("1/4"))
+    close, _, shape_close = _hill_numbers(1, 10, exact("1/2"), exact("1/4"))
+    return (
+        wide > bound
+        and close < bound
+        and shape_wide >= wide
+        and shape_close >= close
+        and exact("80.03") < wide < exact("80.04")
+        and exact("8.72") < close < exact("8.73")
+    )
+
+
+# --- 6.2: what energy alone, and energy with the spin of the pair, can say. ---
+
+
+@theorem
+def a_pair_with_spin_cannot_bind_below_a_floor():
+    """E12 >= -(G m1 m2)^2 mu / (2 c12^2), for a pair with spin c12 and reduced mass mu.
+
+    The energy of motion is at least c12^2 / (2 mu r^2): it has at least the part across the line,
+    which `a_turn_is_at_most_the_product_of_sizes` gives. With x = 1 / r, 2 mu c12^2 E12 is at least
+    (c12^2 x - mu gamma)^2 - (mu gamma)^2, with gamma = G m1 m2.
+    """
+    mu, r, c2, gamma = (unknown(n, above=0) for n in ("mu", "r", "c12^2", "gamma"))
+    x, kin, energy = unknown("x", above=0), unknown("kin"), unknown("E12")
+    with given(x * r == 1, kin * 2 * mu >= c2 * x**2, energy == kin - gamma * x):
+        step = 2 * mu * c2 * energy >= c2**2 * x**2 - 2 * mu * c2 * gamma * x
+        show(step, using=[c2 * (kin * 2 * mu - c2 * x**2) >= 0])
+        return show(
+            2 * mu * c2 * energy >= -((gamma * mu) ** 2), using=[step, c2 * x - mu * gamma]
+        )
+
+
+@theorem
+def a_circle_reaches_the_floor_and_so_a_pair_binds_as_tightly_as_it_likes():
+    """On a circle, E12 = -gamma / (2 r) and c12^2 = mu gamma r: the floor is met, and r may be small.
+
+    For any depth D there is an r with E12 below -D, and its spin goes down with r. So there is no
+    number that E alone puts under the energy of a pair: **energy alone never stops one body from
+    leaving**. The spin of the pair is what says how tight it can be.
+    """
+    mu, r, c2, gamma, depth = (unknown(n, above=0) for n in ("mu", "r", "c12^2", "gamma", "D"))
+    energy = unknown("E12")
+    with given(c2 == mu * gamma * r, energy == -gamma / (2 * r)):
+        floor = show(2 * mu * c2 * energy == -((gamma * mu) ** 2))
+    with given(energy == -gamma / (2 * r), r * 2 * depth < gamma):
+        deep = show(energy < -depth, using=[gamma - 2 * depth * r > 0])
+        spin = show(c2 * 1 > 0)
+    return floor and deep and spin
+
+
+@theorem
+def a_leaver_needs_the_pair_to_be_no_tighter_than_the_floor():
+    """If the third is gone, E = E12 + (what it carries off, at least 0). So E >= E12 >= the floor.
+
+    With a spin s^2 <= c12^2 that the pair has at that time, 2 mu s^2 E >= -(gamma mu)^2. So if
+    2 mu s^2 E < -(gamma mu)^2 the third body cannot leave. **That is a no only for a pair that keeps
+    a spin**, and nothing in this program shows that one does: the spin of the pair is not kept, and the
+    leaver can carry any of it off. It is `sorry` below.
+    """
+    mu, s2, c2, gamma = (unknown(n, above=0) for n in ("mu", "s^2", "c12^2", "gamma"))
+    total, pair = unknown("E"), unknown("E12")
+    with given(
+        total >= pair,
+        c2 >= s2,
+        2 * mu * c2 * pair >= -((gamma * mu) ** 2),
+    ):
+        return show(
+            2 * mu * s2 * total >= -((gamma * mu) ** 2), using=[2 * mu * s2 * pair >= -((gamma * mu) ** 2)]
+        )

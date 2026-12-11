@@ -79,7 +79,11 @@ def the_pull_is_at_least_that_of_the_pair():
 
 @theorem
 def the_energy_bounds_the_gap():
-    """E + G m (m + 4 m3) / s >= 0 for any places and speeds with the mirror, in a plane."""
+    """E + G m (m + 4 m3) / s >= 0 for any places and speeds with the mirror, in a plane.
+
+    E is the energy as `energy` in `three_body_fates` works it out, written out for this start. Its
+    `given` facts are `the_third_on_the_axis_is_never_nearer_than_half_the_gap`.
+    """
     every = 2 * _m + _m3
     far = unknown("d", "m", above=0)
     with given(far**2 == _gap**2 / 4 + _up**2, 2 * far >= _gap):
@@ -540,8 +544,8 @@ def a_pair_far_from_the_third_keeps_its_spin_for_a_while():
     - `the_pull_of_the_pair_does_not_turn_its_spin`: l' = q x f. Only the third turns it.
     - `the_spin_of_a_pair_is_at_most...`, with (q, f) for (q, q'): |q x f| <= r |f|.
       If |f| <= tau r, which `two_pulls_differ_by_at_most_this` in `for_ever_after` gives while
-      the third is at least D from both, with tau = 2 G m3 L / D^3 for its L, then |l'| <= tau r^2 <= kappa = tau R^2
-      if r <= R.
+      the third is at least D from both, with tau = 2 G m3 L / D^3 for its L, then
+      |l'| <= tau r^2 <= kappa = tau R^2 if r <= R.
     - `a_spin_that_loses_at_most_kappa...`: l >= l0 - kappa t.
     - `a_pair_whose_spin_has_lost_at_most_half...`: so up to t = l0 / (2 kappa), r >= l0 / (2 V)
       if the pair never goes faster than V. The two do not meet before then.
