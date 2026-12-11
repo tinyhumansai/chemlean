@@ -151,7 +151,18 @@ def the_pair_moves_by_at_most_the_pull_and_P0():
     P0 is any number above 0 that P is at most at the time h, such as |P| + 1 there.
     """
     inside, most = unknown("S", "kg m^2 s^-2"), unknown("P", "kg m^2")
-    with given(_moving <= inside, inside * _time**2 == _pull * _time**2 + most, most <= _p0):
+    with given(
+        _moving <= inside,
+        inside * _time**2 == _pull * _time**2 + most,
+        most <= _p0,
+        example=[
+            *[_q == 1, _w2 == 1, _w3 == 1, _z == 1, _n == 0],
+            *[_h == quantity("1 s"), _s == quantity("1 m/s"), _mu == quantity("1 kg")],
+            *[g == quantity("1 kg m^3 s^-2") for g in _g],
+            *[_p0 == quantity("1 kg m^2"), most == quantity("0 kg m^2")],
+            inside == quantity("3 kg m^2 s^-2"),
+        ],
+    ):
         return show(
             _moving <= _pull + _p0 / _time**2,
             using=[inside == _pull + most / _time**2, most / _time**2 <= _p0 / _time**2],
