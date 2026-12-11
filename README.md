@@ -297,24 +297,21 @@ knows the exact rule for its energy, but good guesses cost little and get bonds 
 compares three of them. Nitrogen comes out at 994 kJ/mol, where 958 is measured. Oxygen is a fifth too
 strong, and for bonds that are pulled apart the library refuses to use them.
 
-Two molecules that share no bond still pull on each other, because their electrons sway together. That is
-why methane can be a liquid. For two hydrogen atoms far apart, at a distance R, the pull is C / R^6. The
-library catches C between two exact fractions, from the Schrodinger equation alone:
+Two molecules that share no bond still pull on each other, because their electrons sway together. For two
+hydrogen atoms far apart, at a distance R, the pull is C / R^6. The Schrodinger equation alone puts C
+between two exact fractions:
 
 ```python
 from chemlean import *
 
 low, high = use("far_atoms").london_constant()
-
 assert exact("6.4990") < low < high < exact("6.4992")
 ```
 
-The formula leaves out terms that are 10% at 14 Bohr radii (0.74 nm) and less beyond. From some hundred
-Bohr radii on, the pull falls faster, as it takes time to arrive.
-
-[`examples/why_methane_condenses.chem.py`](https://github.com/tinyhumansai/chemlean/blob/main/examples/why_methane_condenses.chem.py)
-adds the pull to density functional theory. With the functional PBE (`sloped`), two methanes 0.37 nm apart
-do not hold together without it. With it they do, though 1.8 times too strongly.
+This leaves out terms that are 10% at 14 Bohr radii (0.74 nm) and less beyond. From some hundred Bohr
+radii on the pull falls faster, as it takes time to arrive. For real molecules it is added to density
+functional theory: with the functional PBE, two methanes 0.37 nm apart hold together only with it, if 1.8
+times too strongly ([example](https://github.com/tinyhumansai/chemlean/blob/main/examples/why_methane_condenses.chem.py)).
 
 Molecules also find their own shape. Put the nuclei of ammonia down unevenly, and their electrons
 push them into a low pyramid. Chemists get nearly the same angle by counting groups of electrons,

@@ -2,7 +2,8 @@
 
 Nothing that the usual suspects offer: methane has no charge, no dipole, and no hydrogen bond. This
 program puts two molecules side by side, 0.37 nm apart, and solves their electrons from the density
-alone, with the functional PBE (`sloped`). It finds that they do not hold together at all. Then it adds that electrons of both sway together.
+alone, with the functional PBE (`sloped`). It finds that they do not hold together at all. Then it
+adds that electrons of both sway together.
 
 It also finds that pull for two hydrogen atoms from the equation of Schrodinger, between two
 fractions, and how three atoms differ from their three pairs. Takes about four minutes, as it

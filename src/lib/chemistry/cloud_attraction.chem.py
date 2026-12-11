@@ -2,10 +2,10 @@
 
 The functionals of `density_functionals` look at the density point by point. Two clouds that do not
 touch cannot dodge each other there. With `sloped`, two molecules of methane 0.37 nm apart do not
-hold together at all, though methane is a liquid when cold. `weak_attractions` says what is missing: electrons sway
-together, and the energy falls by C / R^6. This program finds C for the atoms of a molecule, and
-adds the energy to that of the functional (Tkatchenko and Scheffler, Phys. Rev. Lett. 102, 073005
-(2009)).
+hold together at all, though methane is a liquid when cold. `weak_attractions` says what is missing:
+electrons sway together, and the energy falls by C / R^6. This program finds C for the atoms of a
+molecule, and adds the energy to that of the functional (Tkatchenko and Scheffler, Phys. Rev. Lett.
+102, 073005 (2009)).
 
 A larger atom leans more easily, and pulls harder. So each atom starts from what is known of it
 when free, and is corrected for its size in the molecule:
@@ -23,9 +23,10 @@ The result is an estimate, and not a bound. It is at its worst for small energie
 together 1.8 times too well, though theirs is one of the 22 pairs of the fit, so even that is no
 independent test. Nor is it for lack of orbitals. The constant of methane falls from 175 to 137 with
 many more of them, where 130 is measured, but the energy of the pair stays (both found with PySCF
-2.15). Each atom sways by itself here, with no others in
-between, and that fails for large molecules whose electrons move freely. Lengths are in Bohr
-radii and energies in hartrees.
+2.15).
+
+Each atom sways by itself here, with no others in between, and that fails for large molecules whose
+electrons move freely. Lengths are in Bohr radii and energies in hartrees.
 """
 
 from itertools import permutations as _permutations
