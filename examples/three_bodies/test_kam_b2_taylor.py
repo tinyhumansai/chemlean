@@ -139,3 +139,12 @@ def test_refuses_a_return_that_is_not_the_next_nearest_moment() -> None:
     _, window = tm._event(state, setting)
     with pytest.raises(ValueError, match="nearest moment may come sooner"):
         tm._next_check(steps, window, 2 * first)
+
+
+def test_a_bound_with_a_huge_denominator_is_written_as_a_short_one_above_it() -> None:
+    """A bound with thousands of digits is rounded up to one that `str` can write."""
+    huge = Fraction(3**9000 + 1, 3**9000 * 7)
+    short = fence._rounded_up(huge)
+    assert short >= huge
+    assert short - huge <= Fraction(1, 2**64)
+    assert len(str(short)) < 60
