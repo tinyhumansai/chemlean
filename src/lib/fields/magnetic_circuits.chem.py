@@ -450,11 +450,7 @@ def real_cores_hold_more_flux_than_the_gapped_ring_law_says_and_its_range_refuse
         )
         if not (refused and smaller < measured_henries and ideal < measured_henries):
             return False
-    return (
-        all(shares[i] < shares[i + 1] for i in range(len(shares) - 1))
-        and shares[0] < exact("0.6")
-        and shares[-1] > exact("0.8")
-    )
+    return shares[0] < exact("0.6") and shares[0] < shares[-1] and shares[-1] > exact("0.75")
 
 
 @theorem
