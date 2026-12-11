@@ -590,7 +590,7 @@ def what_bends_in_for_ever_reaches_zero():
 def falling_in_with_no_spin_goes_on_until_the_size_is_0():
     """With h = 0 and a start that falls in (v0 = a < 0), s <= 1 and s'' <= -k, for any energy.
 
-    So s reaches 0 in finite time, by the two theorems above with c = k: all three meet at once,
+    So s reaches 0 in finite time, by the theorem above on what bends in: all three meet at once,
     at the centre, and a collision ends the motion. With e below 0 it needs no direction of start:
     s <= k / lost bends it in by lost^2 / k.
     """
