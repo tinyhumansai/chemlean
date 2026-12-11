@@ -391,21 +391,21 @@ def three_fits_put_the_tensile_strength_of_the_steel_among_its_two_measured_valu
 
 
 @theorem
-def the_ludwik_curve_of_the_steel_predicts_a_neck_that_the_bar_did_not_show():
-    """It puts the largest load at a strain of 0.56, and the bar at 74% stretch, past fracture at 42%.
+def the_ludwik_curve_of_the_steel_is_the_one_the_measurements_refuse():
+    """It puts the highest load at 742 MPa, over 9% above the stronger specimen, and the neck at 74% stretch.
 
-    The curve fits the data it was drawn through, up to a strain where the bar had not
-    necked, and it keeps rising after the load has peaked. A fit is for the range it was
-    drawn through, and the others reach the neck before fracture.
+    The bar broke at 42% (the rolling specimen). Ludwik's curve is also the worst fit of the four,
+    with a scatter of 61 MPa about the data, against 5.3 MPa for Voce (Metalurgija, tables 2 and 4).
+    Hollomon, Swift, and Voce put the neck at 33%, 37%, and 39%. This is a fault of the fitted
+    constants, which a good fit to the full test would not have, and not of Ludwik's form.
     """
-    stretches = [_prediction(fit)[2] for fit in _fits]
-    return all(s < _least_elongation for s in stretches[:3]) and stretches[3] > _least_elongation
-
-
-@theorem
-def a_curve_that_overshoots_the_measured_strength_is_refused():
-    """Ludwik's curve predicts 742 MPa, which is more than 9% above the stronger specimen."""
-    return _prediction(_ludwik_fit)[1] > _rolling_strength * exact("1.09")
+    strength, stretch = _prediction(_ludwik_fit)[1:]
+    stretches = [_prediction(fit)[2] for fit in _fits[:3]]
+    return (
+        strength > _rolling_strength * exact("1.09")
+        and stretch > _least_elongation
+        and all(s < _least_elongation for s in stretches)
+    )
 
 
 @theorem
@@ -457,3 +457,125 @@ def the_other_curves_hold_inside_their_range_and_not_outside():
         and not voce(_voce_fit(early) * exact("0.99"), *voce_fit, early)
         and not voce.applies(_voce_fit(late * 4), *voce_fit, late * 4)
     )
+
+
+@theorem
+def hooke_ends_before_the_steel_starts_to_flow():
+    """Steel stays within Hooke's range to 200 MPa, and the 0.2% proof stress is at least 205 MPa.
+
+    The stiffness is the 200 GPa of `solids`, and a stainless steel is a little softer. The
+    proof stress is the least that EN 10088 asks for, as the paper prints it (table 1), and not
+    what this bar did. The Voce curve of the bar begins at 285 MPa.
+    """
+    stiffness = quantity("200 GPa")
+    half = quantity("102.5 MPa")
+    proof = quantity("205 MPa")
+    return (
+        _solids.hooke(half, stiffness, half / stiffness)
+        and not _solids.hooke.applies(proof, stiffness, proof / stiffness)
+        and not _solids.hooke(half, stiffness, 2 * half / stiffness)
+        and proof < quantity("285 MPa")
+    )
+
+
+@theorem
+def true_stress_at_the_neck_is_a_third_above_what_the_machine_reads():
+    """At Hollomon's neck, true strain 0.2884 is a stretch of 33.4%, and the stress is 33.4% higher."""
+    n = exact("0.288422")
+    stress = _hollomon_fit(n)
+    stretch = exp(n) - 1
+    read = engineering_stress(stress, n)
+    return (
+        true_stress(stress, read, stretch, stretch)
+        and not true_stress(stress, stress, stretch, stretch)
+        and not true_stress.applies(stress, read, stretch * 2, stretch)
+        and agrees(true_strain(stretch), n)
+        and abs(stress / read - exact("1.334")) < exact("0.001")
+    )
+
+
+# 7050 aluminium alloy, hot compression of a cylinder at constant strain rate (Gleeble-3500).
+_METALS = "Metals 16 (2026) 733, https://www.mdpi.com/2075-4701/16/7/733"
+# The paper fitted Q, alpha, n, and A to the peak stresses of every temperature and rate that it
+# ran, so these four stresses, which the text quotes, are among what the constants were fitted to.
+_alloy = {
+    "energy": quantity("179350 J/mol"),
+    "alpha": quantity("0.0133 MPa^-1"),
+    "exponent": exact("5.33"),
+    "prefactor": quantity("2.24e13 s^-1"),
+}
+_aluminium_melts = quantity("933.47 K")  # Wikipedia, Aluminium, infobox: pure aluminium
+# The text says "about", so the last digit is bounded and nothing finer.
+_peak_stresses = [
+    # temperature, strain rate, peak stress
+    (quantity("523.15 K"), quantity("0.1 s^-1"), measured("174.2(2)", _METALS) * _MPa),
+    (quantity("723.15 K"), quantity("0.1 s^-1"), measured("47.5(2)", _METALS) * _MPa),
+    (quantity("723.15 K"), quantity("1 s^-1"), measured("66.7(2)", _METALS) * _MPa),
+    (quantity("723.15 K"), quantity("0.001 s^-1"), measured("14.6(2)", _METALS) * _MPa),
+]
+
+
+def _hot_flow(stress, rate, temperature):
+    """The law of Zener and Hollomon for the 7050 alloy, at a case."""
+    return zener_hollomon(stress, rate, temperature, _aluminium_melts, **_alloy)
+
+
+@theorem
+def the_four_published_peak_stresses_of_7050_follow_the_sinh_law_to_20_percent():
+    """The fit puts the 250 C stress 3% low, and at 450 C it is 17%, 14%, and 18% off.
+
+    The constants were fitted to these data and others from the same tests, so this shows how
+    well one straight fit serves, and not an independent prediction. A Q that is wrong by a fifth
+    puts the stress at 250 C off by half, so a wrong activation energy fails.
+    """
+    wrong = dict(_alloy, energy=_alloy["energy"] * exact("0.8"))
+    cold, hot, hotter, slow = _peak_stresses
+    return all(_hot_flow(stress, rate, t) for t, rate, stress in _peak_stresses) and not zener_hollomon(
+        cold[2], cold[1], cold[0], _aluminium_melts, **wrong
+    )
+
+
+@theorem
+def the_measured_stress_rises_with_z_in_the_order_that_z_gives():
+    """Z runs from 9e9 to 8e16 per second across the four tests, and so does the stress, 15 to 174 MPa."""
+    by_z = sorted(
+        _peak_stresses, key=lambda case: middle(zener_hollomon_parameter(case[1], case[0], _alloy["energy"]))
+    )
+    return all(low[2] < high[2] for low, high in zip(by_z, by_z[1:])) and len(by_z) == 4
+
+
+@theorem
+def heating_by_200_kelvin_is_worth_nine_thousand_times_the_strain_rate():
+    """At equal Z, 250 C at 0.1 per second is 450 C at 8970 per second, with the same Q."""
+    cold, hot = quantity("523.15 K"), quantity("723.15 K")
+    rate = quantity("0.1 s^-1") * exp(_alloy["energy"] / _R * (1 / cold - 1 / hot))
+    return (
+        agrees(
+            zener_hollomon_parameter(rate, hot, _alloy["energy"]),
+            zener_hollomon_parameter(quantity("0.1 s^-1"), cold, _alloy["energy"]),
+        )
+        and 8900 < rate * quantity("1 s") < 9000
+    )
+
+
+@theorem
+def cold_aluminium_is_not_a_function_of_z():
+    """At room temperature the law is refused, and Hollomon's curve is the one to use."""
+    return not zener_hollomon.applies(
+        quantity("100 MPa"), quantity("0.1 s^-1"), quantity("293.15 K"), _aluminium_melts, **_alloy
+    )
+
+
+# Fatigue of sheet, from the NACA tests of Illg (TN 3866, 1956), as fitted by D'Antuono.
+_ARXIV = "D'Antuono, arXiv:1909.10741, tables 2 and 3 (fully reversed, plain sheet)"
+# S = A N^a between 2000 and 5 million cycles, with S in ksi. In terms of 2N this is
+# sigma_f (2N)^a with sigma_f = A 2^-a.
+_fatigue = {
+    "2024-T3 aluminium": (quantity("308.34 ksi"), exact("-0.191"), measured("72.1(1)", _ARXIV), 2000),
+    "normalized SAE 4130 steel": (quantity("161.2 ksi"), exact("-0.0856"), measured("116(1)", _ARXIV), 47),
+}
+
+
+def _line(a, exponent):
+    """The strength in sigma_f (2N)^b of the line S = A N^b."""
+    return a * _ksi / quantity("1 ksi") * _power(2, -exponent)
