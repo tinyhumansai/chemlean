@@ -46,7 +46,7 @@ k_c = G m3 A^2 / (w L(t)^2). Two sizes of the value of P: at d and at d1 = 1.005
 **Why there is no tie.** B asks for P_t(d) < -Delta_t. If that is false, P_t(d) >= -Delta_t, and
 then either P_t(d1) < 7 mu / 8, and N shows that r_t < 1.01 d: a hit within the margin of
 `settled_by`; or P_t(d1) >= 7 mu / 8, and F. One of two numbers is below or not below a bound.
-The old "q <= d or q > d" with its limit is not needed. The margin 1/100 is what N uses: d2 = 1.01 d.
+The old "q <= d or q > d" with its limit is not needed. N uses the margin: d2 = 1.01 d.
 
 **What is not shown. One `sorry`, in `the_pair_comes_down_to_d1_in_a_time`.** The old
 `the_elements_of_the_pair_have_limits` is gone (it was the completeness sorry), and with it the
@@ -420,7 +420,7 @@ def the_test_says_yes_when_the_value_at_d_is_below_minus_delta():
 
 @theorem
 def the_value_at_x_moves_little_later():
-    """If h and c are within k_h and k_c of h and c at s, then P_s(x) >= P(x) - 2 x^2 k_h - 2 c' k_c.
+    """If h and c are within k_h and k_c of those at s, P_s(x) >= P(x) - 2 x^2 k_h - 2 c' k_c.
 
     For c and c at s both in 0 to c'. This is after the time, for each s later: it is the bound
     that `the_spin_and_energy_settle_both_ways` gives, and nothing about a limit. P_s(x) - P(x)
@@ -659,7 +659,7 @@ def from_a_named_size_of_L_every_smallness_holds():
 
     Here k_h = G m3 S / (w L^2), k_c = G m3 A^2 / (w L^2), c' = S / 2, Theta = 8 d^2 k_h + 2 c' k_c,
     and mu = g d^2 / (20000 A). With L(t) >= L(0) + w t this is a named time: every t with
-    L(0) + w t >= L*, for L*^2 = 160000 A G m3 S (8 d^2 + A^2) / (g d^2 w). Nothing is a limit: after
+    L(0) + w t >= L*, for L*^2 = 160000 A G m3 S (8 d^2 + A^2) / (g d^2 w). No limit: after
     this time, and for every s later than t, `the_value_at_x_moves_little_later` gives
     P_s(x) >= P_t(x) - Theta for x up to 2 d.
     """
@@ -701,8 +701,8 @@ _ke, _klo = unknown("eps", "m^4 s^-2", above=0), unknown("k_lo", "m^2 s^-2", abo
 
 @theorem
 def no_state_has_both_u_and_y_small():
-    """If u^2 + k y^2 >= k eps / 2, b_y^2 <= eps / 4, b_u^2 <= k_lo eps / 4, k >= k_lo: |u| >= b_u or
-    |y| >= b_y. Said without `or`: u^2 < b_u^2 and y^2 < b_y^2 cannot both hold.
+    """If u^2 + k y^2 >= k eps / 2, b_y^2 <= eps / 4, b_u^2 <= k_lo eps / 4, k >= k_lo:
+    |u| >= b_u or |y| >= b_y. Said without `or`: u^2 < b_u^2 and y^2 < b_y^2 cannot both hold.
     """
     with given(
         _u**2 + _ku * _yy**2 >= _ku * _ke / 2,
@@ -755,10 +755,10 @@ _motion_y = [(_yy, _yd)]
 
 @theorem
 def the_last_stage_gets_down_to_d1_in_a_time():
-    """From r above d1 = 1.005 d and r' <= -kappa_c at every moment, r <= d1 within (r - d1) / kappa_c.
+    """From r above d1 = 1.005 d and r' <= -kappa_c always, r <= d1 within (r - d1) / kappa_c.
 
-    `happens` with counts_down = r - d1. The rate bound is `the_pair_goes_in_if_y_is_below_minus_b_y`
-    with kappa_c = b_y / A, and holds while y <= -b_y.
+    `happens` with counts_down = r - d1. The rate bound is that of
+    `the_pair_goes_in_if_y_is_below_minus_b_y`, with kappa_c = b_y / A, and holds while y <= -b_y.
     """
     return happens(
         _r <= _d1, _motion_r, counts_down=_r - _d1, by=_kc_by, throughout=[_rd <= -_kc_by]
