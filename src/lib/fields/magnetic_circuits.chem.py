@@ -26,16 +26,29 @@ def _like(value, unit):
     return isinstance(value, Quantity) and value.dimension == quantity(unit).dimension
 
 
-def _above_zero(**parts):
-    """Refuse a part that is not above zero, naming it: the area must be above zero."""
-    for name, value in parts.items():
-        if not value > 0 * value:
-            raise ChemError(f"the {name} must be above zero: it is {value}")
+def _need(name, value, unit):
+    """Refuse a value that is not a quantity in this unit, such as "1 m", or not above zero."""
+    if isinstance(value, bool) or not _like(value, unit):
+        raise ChemError(f"the {name} must be a quantity like {unit}, above zero: it is {value!r}")
+    if not value > 0 * value:
+        raise ChemError(f"the {name} must be above zero: it is {value}")
+
+
+def _count(name, value):
+    """Refuse a value that is not a plain number above zero (a number of turns, or a ratio)."""
+    if isinstance(value, bool) or not (
+        isinstance(value, int | Fraction) or _like(value, "1")
+    ):
+        raise ChemError(f"the {name} must be a number above zero, without a unit: it is {value!r}")
+    if not value > 0:
+        raise ChemError(f"the {name} must be above zero: it is {value}")
 
 
 def reluctance(length, permeability, area):
     """The reluctance of a uniform piece: its length over its permeability times its area."""
-    _above_zero(length=length, permeability=permeability, area=area)
+    _need("length", length, "1 m")
+    _need("permeability", permeability, "1 H/m")
+    _need("area", area, "1 m^2")
     return length / (permeability * area)
 
 
@@ -43,6 +56,8 @@ def in_series(*parts):
     """Reluctances that carry one flux, one after another, add."""
     if not parts:
         raise ChemError("give at least one reluctance to add in series")
+    for i, part in enumerate(parts):
+        _need(f"reluctance {i + 1}", part, "1 H^-1")
     return sum(parts[1:], parts[0])
 
 
@@ -50,26 +65,33 @@ def in_parallel(*parts):
     """Reluctances that share one magnetomotive force: their reciprocals add."""
     if not parts:
         raise ChemError("give at least one reluctance to add in parallel")
-    _above_zero(**{f"reluctance {i + 1}": part for i, part in enumerate(parts)})
+    for i, part in enumerate(parts):
+        _need(f"reluctance {i + 1}", part, "1 H^-1")
     return 1 / sum((1 / part for part in parts[1:]), 1 / parts[0])
 
 
 def gapped_ring_reluctance(iron_length, relative_permeability, gap, area):
     """A ring of iron with one air gap: the iron, then the gap, in series, with one area."""
-    _above_zero(relative_permeability=relative_permeability)
+    _count("relative_permeability", relative_permeability)
     iron = reluctance(iron_length, relative_permeability * _mu0, area)
     return in_series(iron, reluctance(gap, _mu0, area))
 
 
 def inductance(turns, reluctance_):
     """A coil on a magnetic circuit has N^2 over the reluctance as its inductance."""
-    _above_zero(reluctance=reluctance_)
+    _count("turns", turns)
+    _need("reluctance", reluctance_, "1 H^-1")
     return turns**2 / reluctance_
 
 
 def pull(flux, area):
-    """The pull across a gap of a flux through an area: B^2 A / (2 mu0), with B = flux / area."""
-    _above_zero(area=area)
+    """The pull across a gap of a flux through an area: B^2 A / (2 mu0), with B = flux / area.
+
+    The sign of the flux does not matter, as the pull is the same either way.
+    """
+    if isinstance(flux, bool) or not _like(flux, "1 T m^2"):
+        raise ChemError(f"the flux must be a quantity like 1 T m^2: it is {flux!r}")
+    _need("area", area, "1 m^2")
     return flux**2 / (2 * _mu0 * area)
 
 
