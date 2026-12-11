@@ -97,6 +97,11 @@ def every_hold(bodies, strength, leaver, total=None):
     share = third * inner / every
     reaches = [far * j / 32 for j in range(1, 32)]
     reaches += [near * k / 8 for k in (9, 10, 12, 16, 24, 32)]
+    # The size that the energy allows the pair, with some room. It tends to one number as the leaver
+    # goes, wherever the pair is on its way round. The others depend on that, or grow with R.
+    bound = share * leaving**2 / 2 - total
+    if bound.least > 0:
+        reaches += [strength * pair[0] * pair[1] / bound * k / 4 for k in (5, 8)]
     for reach in reaches:
         if not (near.most < reach.least and reach.most < far.least):
             continue
