@@ -102,14 +102,7 @@ def the_nearest_pair_is_at_most_this_far():
     rho0 from each other, at every moment, as E is kept.
     """
     with given(_lost <= _sum / _r):
-        return show(_r * _lost <= _sum, using=[_r * _lost <= _r * (_sum / _r)]) and (
-            _lost > 0
-        ) and _the_nearest_is_at_most_s_over_w()
-
-
-def _the_nearest_is_at_most_s_over_w():
-    """Not a claim by itself: the step is in the next theorem, which a helper may not hold."""
-    return True
+        return show(_r * _lost <= _sum, using=[_r * _lost <= _r * (_sum / _r)])
 
 
 @theorem
@@ -143,10 +136,7 @@ def with_a_great_size_the_other_two_are_far():
     """
     with given(_p <= _rho, _q > 2 * _rho, _q <= _p + _s, _s <= _p + _q):
         return (
-            show(_s > _rho)
-            and show(_q > _rho)
-            and show(_q - _s <= _rho)
-            and show(_s - _q <= _rho)
+            show(_s > _rho) and show(_q > _rho) and show(_q - _s <= _rho) and show(_s - _q <= _rho)
         )
 
 
@@ -263,9 +253,7 @@ def the_spin_of_the_far_body_is_bounded():
     mu12 v12^2 / 2 <= T <= T bar. So (Lp)^2 <= mu12^2 r^2 v^2 <= 2 mu12 rho^2 T bar. Then
     (L - Lp)^2 <= 2 L^2 + 2 Lp^2, as (L + Lp)^2 >= 0.
     """
-    with given(
-        _lp**2 <= _mu12**2 * _r12**2 * _v12**2, _mu12 * _v12**2 <= 2 * _tbar, _r12 <= _rho_
-    ):
+    with given(_lp**2 <= _mu12**2 * _r12**2 * _v12**2, _mu12 * _v12**2 <= 2 * _tbar, _r12 <= _rho_):
         spread = show((_lam - _lp) ** 2 <= 2 * _lam**2 + 2 * _lp**2, using=[(_lam + _lp) ** 2 >= 0])
         pair = show(
             _lp**2 <= 2 * _mu12 * _rho_**2 * _tbar,
@@ -330,9 +318,7 @@ def _stays_back():
 @theorem
 def _then_falls_in():
     """R comes down to S1 at a speed of v1 at least."""
-    return happens(
-        _R <= _s1, _motion, counts_down=_R - _s1, by=_v1, throughout=[_w <= -_v1]
-    )
+    return happens(_R <= _s1, _motion, counts_down=_R - _s1, by=_v1, throughout=[_w <= -_v1])
 
 
 _phi0 = unknown("Phi at the start", "m^2 s^-2")
@@ -372,7 +358,9 @@ def a_far_body_that_goes_out_has_a_limit_speed():
     """
     with given(_R > 0, _R * _K >= 2 * _C, _phi_far == _w**2 / 2 - _K / _R + _C / (2 * _R**2)):
         near = show(_w**2 / 2 - _phi_far <= _K / _R, using=[_C / (2 * _R**2) <= _K / (4 * _R)])
-        low = show(_w**2 / 2 - _phi_far >= -_K / (4 * _R), using=[_C / (2 * _R**2) <= _K / (4 * _R)])
+        low = show(
+            _w**2 / 2 - _phi_far >= -_K / (4 * _R), using=[_C / (2 * _R**2) <= _K / (4 * _R)]
+        )
         floor = show(_phi_far >= -_K / _R, using=[_w**2 >= 0, _C / (2 * _R**2) >= 0])
         return near and low and floor and the_real_line()
 
@@ -456,7 +444,7 @@ def at_zero_energy_the_push_on_the_size_is_T_and_U():
     I'' = sum of m |v|^2 + sum of x . F, which is 2 T - U since the pull is of degree -1 in
     the places (Euler). U > 0 here, as each distance is finite.
     """
-    with given(_E == 0 * _E, _E == _T - _U, _i2 == 2 * _T - _U):
+    with given(_E == quantity("0 kg m^2 s^-2"), _E == _T - _U, _i2 == 2 * _T - _U):
         return show(_i2 == _U) and show(_T == _U)
 
 
