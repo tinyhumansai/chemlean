@@ -98,7 +98,7 @@ def hopkinson(mmf, flux, length, permeability, area, saturation):
 
     This is Ampere's law (H l = N I) with B = mu H and flux = B A. It holds while the permeability
     is a constant, which it is not near saturation. The range is a flux density below three
-    quarters of the saturation one given, which for iron (1.6 to 2 T) is about 1.5 T. Beyond it,
+    quarters of the saturation one given, which for iron (2.15 T) is about 1.6 T. Beyond it,
     the real flux is smaller than the law says, as the theorem for ferrite N27 shows.
     """
     return agrees(mmf, flux * reluctance(length, permeability, area))
@@ -125,15 +125,16 @@ def _narrow_gap(mmf, flux, iron_length, relative_permeability, gap, area):
 def gapped_ring(mmf, flux, iron_length, relative_permeability, gap, area):
     """The flux through a ring of iron with a gap is the magnetomotive force over iron plus gap.
 
-    Approximate: the law has no fringing or leakage, and both only add paths for flux, so the real
-    flux is higher. For two-dimensional rings, drawn in cells, the flux in the leg differs by under
-    5% (the reduction below). Real cores differ more: the Ferroxcube planar cores E18/4/10 give
-    inductances 16% above the law at a gap of 1/37 of the root of the area, 27% at 1/26, and 80% at
-    1/7 (see the theorem). So the range stops at a fiftieth, where no measurement was found, and
-    the law holds the flux to 15%: a wrong factor of two, or a missing gap, fails it.
+    Approximate: to 20%. The law has no fringing or leakage, and both only add paths for flux, so
+    the real flux is higher. Gapped ferrite pot cores inside the range have 13% to 17% more flux
+    than the law says (the theorem on P18/11 and P22/13/I cores), and the cores with wider gaps
+    up to 34% more. Fringing explains most of it: McLyman's correction takes the excess down to
+    1% to 6% of the data sheets, but at the smallest gap, 85 um, it leaves 11%, about what a gap
+    9 um smaller would give, and the sheet gives its gaps only as nominal. A wrong factor of two,
+    or a missing gap, is far outside 20% and fails.
     """
     ideal = mmf / gapped_ring_reluctance(iron_length, relative_permeability, gap, area)
-    return abs(flux - ideal) * 100 <= 15 * abs(ideal)
+    return abs(flux - ideal) * 100 <= 20 * abs(ideal)
 
 
 @law
@@ -292,12 +293,13 @@ def gapped_ring_flux(mmf, depth, cell, side, leg, gap, mu_r):
     The ring is `side` cells across with legs of `leg` cells, and flat: the same section all along
     its depth. The path is the centre line of the legs, whose length less the gap is iron, in
     series with the gap. Approximate: to 5% of the grid, which has the flux in the leg beside the
-    gap. In the cases tried the formula is within 0.3% of the grid, and at worst 2.8% (a ring of
-    four legs a side at a permeability of 300, where flux leaks across the window before the leg
-    beside the gap). On grids two and three times finer the ratio moves by up to 2.3 points, to
-    2.5% above the formula for a thin gap, because the finer cells resolve the fringing round the
-    gap, and stays within 3% of it. The margin of air round the ring is half a side, which moves
-    the ratio by under 0.3 points from what a margin of twice the side gives.
+    gap. Within the range the formula is off by at most 3.3%, in a ring of four legs a side at a
+    permeability of 300, where flux leaks across the window before the leg beside the gap, and
+    by under 1% in most others. On grids two and three times finer the ratio moves by up to 2.3
+    points, to 2.5% above the formula for a thin gap, because the finer cells resolve the
+    fringing round the gap; it stays within 3.3% of the formula. The margin of air round the
+    ring is half a side, which moves the ratio by under half a point from a margin of twice the
+    side.
     """
     iron = (4 * (side - leg) - gap) * cell
     return mmf / gapped_ring_reluctance(iron, mu_r, gap * cell, leg * cell * depth)

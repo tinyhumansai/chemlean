@@ -76,6 +76,43 @@ xanthone_to_pipi_time = quantity("0.13 ps")
 xanthone_to_npi_time = quantity("330 ps")
 
 
+def _is_rate(rate):
+    """Whether `rate` is a quantity per second."""
+    return isinstance(rate, Quantity) and rate.dimension == _per_s.dimension
+
+
+def _is_state(rung):
+    """Whether `rung` is three rates per second, none negative, not all zero."""
+    return (
+        isinstance(rung, tuple)
+        and len(rung) == 3
+        and all(_is_rate(r) for r in rung)
+        and all(r >= 0 * _per_s for r in rung)
+        and rung[0] + rung[1] + rung[2] > 0 * _per_s
+    )
+
+
+def _valid(rungs):
+    """Whether `rungs` is a ladder: states highest first, each above the lowest stepping down."""
+    return (
+        isinstance(rungs, list)
+        and len(rungs) >= 2
+        and all(_is_state(rung) for rung in rungs)
+        and rungs[-1][0] == 0 * _per_s
+        and all(rung[0] > 0 * _per_s for rung in rungs[:-1])
+    )
+
+
+def _checked(rungs, start):
+    """Refuse what is not a ladder made by `ladder`, or a `start` that is not one of its states."""
+    if not _valid(rungs):
+        raise ChemError(
+            "give a ladder made by ladder(...), a list of states with the highest first"
+        )
+    if isinstance(start, bool) or not isinstance(start, int) or not 0 <= start < len(rungs):
+        raise ChemError(f"start is the place of a state in the ladder, from 0 to {len(rungs) - 1}")
+
+
 def state(down, glow, other):
     """One excited state: its rates to the next state down, to light, and to everything else.
 
@@ -83,6 +120,10 @@ def state(down, glow, other):
     (it falls to the ground state, which is in `other`). A state that never decays is refused.
     """
     for rate in (down, glow, other):
+        if not _is_rate(rate):
+            raise ChemError(
+                "give each rate as a quantity with the unit s^-1, such as 1e9 per second"
+            )
         if rate < 0 * _per_s:
             raise ChemError("a rate cannot be negative: give each rate per second, from 0 up")
     if down + glow + other <= 0 * _per_s:
@@ -94,6 +135,8 @@ def ladder(*states):
     """Excited states of one kind, highest first. Only the last has no state below it."""
     if len(states) < 2:
         raise ChemError("a ladder needs at least two states: Kasha's rule is about steps down")
+    if not all(_is_state(rung) for rung in states):
+        raise ChemError("give each state as made by state(down, glow, other)")
     for above in states[:-1]:
         if above[0] <= 0 * _per_s:
             raise ChemError("each state above the lowest needs a rate down to the next state")
@@ -108,6 +151,7 @@ def photons(rungs, start=0):
     The molecule is in a state until it steps down, glows, or loses its energy otherwise, with
     chances in the ratio of the three rates. This is exact for rates that do not change in time.
     """
+    _checked(rungs, start)
     reach, out = _one, []
     for down, glow, other in rungs[start:]:
         total = down + glow + other
@@ -118,12 +162,13 @@ def photons(rungs, start=0):
 
 def share_from_lowest(rungs, start=0):
     """The share of all glow that comes from the lowest state, if the molecule starts at `start`."""
-    chances = photons(rungs, start)
+    chances = photons(rungs, start)  # refuses what is not a ladder, or a start outside it
     return chances[-1] / sum(chances[1:], chances[0])
 
 
 def lowest_yield(rungs):
     """The share of molecules in the lowest state that glow."""
+    _checked(rungs, 0)
     _, glow, other = rungs[-1]
     return glow / (glow + other)
 
@@ -144,13 +189,21 @@ def _steps_win(rungs):
 
     This is enough for the rule, and not necessary: it is what makes 99% provable.
     """
-    return _steps_lost(rungs) <= _one / 2 and _glow_at_steps(rungs) * 200 <= lowest_yield(rungs)
+    return (
+        _valid(rungs)
+        and _steps_lost(rungs) <= _one / 2
+        and _glow_at_steps(rungs) * 200 <= lowest_yield(rungs)
+    )
 
 
 def _steps_win_by_far(rungs):
     """Every step down is quicker still: at most 1/200 of the molecules are lost at the steps, and
     what the upper states can glow is at most 1/200 of what the lowest one does."""
-    return _steps_lost(rungs) * 200 <= _one and _glow_at_steps(rungs) * 200 <= lowest_yield(rungs)
+    return (
+        _valid(rungs)
+        and _steps_lost(rungs) * 200 <= _one
+        and _glow_at_steps(rungs) * 200 <= lowest_yield(rungs)
+    )
 
 
 @law(when=_steps_win)
@@ -231,6 +284,8 @@ _gappy = ladder(
 
 def _glows_often_enough(rungs, start):
     """At least a third of the molecules put in `start` glow from the lowest state."""
+    if not _valid(rungs):
+        return False
     if not isinstance(start, int) or isinstance(start, bool) or not 0 <= start < len(rungs):
         return False
     return photons(rungs, start)[-1] * 3 >= 1
@@ -284,7 +339,14 @@ _orbital = {"n": _p["x"], "pi": _p["z"], "pi*": _p["z"]}
 def orbital_element(a, b, axis):
     """What a turn about one axis (x, y, or z) does between two p orbitals: <a| L |b>."""
     parts = dict(zip("xyz", _angular.components(1), strict=True))
-    ((found,),) = (a.dagger @ parts[axis] @ b).rows
+    if not isinstance(axis, str) or axis not in parts:
+        raise ChemError("the axis is one of the letters x, y, or z")
+    try:
+        ((found,),) = (a.dagger @ parts[axis] @ b).rows
+    except (AttributeError, TypeError, ValueError, ChemError):
+        raise ChemError(
+            "give two p orbitals as columns of 3 amplitudes, as `matrices.column` makes them"
+        )
     return found
 
 
@@ -296,7 +358,11 @@ def crossing_coupled(before, after):
     exactly one orbital to change, and a turn about some axis to carry the old one into the new one.
     """
     for kinds in (before, after):
-        if len(kinds) != 2 or any(kind not in _orbital for kind in kinds):
+        if (
+            not isinstance(kinds, (tuple, list))
+            or len(kinds) != 2
+            or any(not isinstance(kind, str) or kind not in _orbital for kind in kinds)
+        ):
             raise ChemError(
                 f"give two orbital kinds from n, pi, pi*, such as ('n', 'pi*'), not {kinds}"
             )
@@ -314,6 +380,8 @@ def crossing_coupled(before, after):
 def crossing(before, after, rate):
     """A crossing from singlet to triplet: the kinds of orbital before and after, and its rate."""
     crossing_coupled(before, after)
+    if not _is_rate(rate):
+        raise ChemError("give the rate of a crossing as a quantity with the unit s^-1")
     if rate <= 0 * _per_s:
         raise ChemError("a rate is above zero, per second")
     return (before, after, rate)
@@ -321,6 +389,11 @@ def crossing(before, after, rate):
 
 def _one_changes_the_orbital(changed, same):
     """The first crossing changes the kind of orbital, and the second does not."""
+    for each in (changed, same):
+        if not isinstance(each, tuple) or len(each) != 3:
+            return False
+        if not _is_rate(each[2]) or _refuses(lambda each=each: crossing_coupled(*each[:2]), ""):
+            return False
     return crossing_coupled(*changed[:2]) and not crossing_coupled(*same[:2])
 
 

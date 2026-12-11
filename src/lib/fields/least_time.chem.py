@@ -472,7 +472,7 @@ def a_path_that_is_not_stationary_is_false_at_every_scale_and_a_wide_error_is_re
         if fermat(room / 1000, room, time, [stop + room / 1000]):
             return False
         try:
-            fermat(room / 1000, room, time, [measured(f"3.000({1}) {unit}", "a rule")])
+            fermat(room / 1000, room, time, [measured(f"3.000(1) {unit}", "a rule")])
         except ChemError:
             continue
         return False
