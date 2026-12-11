@@ -518,7 +518,7 @@ def _slope_between(slope, low, high):
     return _slope_of(exact(low)) < slope < _slope_of(exact(high))
 
 
-_GAP = _BEN_DOR + " (experiment of Chpoun et al. at Mach 4.96)"
+_GAP = _BEN_DOR + " and Fig. 4 caption on page 352 (experiment of Chpoun et al. at Mach 4.96)"
 
 
 @theorem
@@ -685,16 +685,16 @@ _FIVE = exact(5)
 
 
 def _seen(degrees, source):
-    """An angle read from a figure, as a measured slope and as the slopes at its two bounds.
+    """An angle printed in the text, as a measured slope and as the slopes at its two bounds.
 
-    The figure carries no error in print: 0.3 degrees is taken, so the bound is 0.9. That is an
-    assumption of this program, and every claim below holds with 3 degrees as well. The ends
-    are given because a pattern of reflection changes only at the two angles, so it is the same
-    all through the bound if it is the same at both ends.
+    The review prints each angle to a tenth of a degree and gives no error, so the bound is one
+    unit of the last digit, 0.1 degrees. That is the least that the print allows, not the error of
+    the tunnel, which is not printed. The ends are given because a pattern of reflection changes
+    only at the two angles, so it is the same all through the bound if it is the same at both ends.
     """
     near = exact(degrees)
-    ends = _slope_of(near - exact("0.9")), _slope_of(near + exact("0.9"))
-    return _slope_of(measured(f"{degrees}(3)", source)), *ends
+    ends = _slope_of(near - exact("0.1")), _slope_of(near + exact("0.1"))
+    return _slope_of(measured(f"{degrees}(1)", source)), *ends
 
 
 def _kind_at(ends, wanted):
@@ -722,20 +722,32 @@ def the_two_criteria_give_the_published_angles():
     )
 
 
-@theorem
-def the_two_criteria_meet_at_mach_2_2():
-    """Below Mach 2.202 there is no dual domain, and above it there is (Molder, in Ben-Dor et al.).
+def _dual_domain(ratio, mach):
+    """Whether some shock both reflects regularly and can grow a Mach stem, at this Mach number."""
+    return _refused(von_neumann_slope, ratio, exact(mach)) == ""
 
-    At Mach 2.2015 no shock that can reflect regularly can also grow a Mach stem, and at 2.2025 one
-    can. The Mach number between them is that of the published value, 2.202. At Mach 2, six leans
-    between sound and the detachment angle can all reflect regularly, and none can grow a stem.
+
+@theorem
+def the_two_criteria_meet_at_the_published_critical_mach_numbers():
+    """The dual domain begins at Mach 2.202 for a ratio of 7/5 and at 2.470 for 5/3 (Molder).
+
+    Ben-Dor et al. (page 350) print "2.202 for a perfect diatomic gas (g = 7/5) and 2.470 for a
+    perfect monatomic gas (g = 5/3)", worked out by Molder from the two criteria. Here no shock that
+    can reflect regularly can also grow a stem at 2.2015 and 2.4695, and one can at 2.2025 and
+    2.4705: each printed value to its last digit, from both sides. A search for the Mach number
+    where this changes gives 2.20209 and 2.46999. These are calculations by others from the same
+    two criteria, not experiments. At Mach 2, six leans between sound and the detachment angle can
+    all reflect regularly, and none can grow a stem.
     """
-    low = _refused(von_neumann_slope, air, exact("2.2015"))
-    top = von_neumann_slope(air, exact("2.2025")), detachment_slope(air, exact("2.2025"))
     sound, steepest = _line_of_sound(exact(4)), detachment_slope(air, exact(2))
     inside = [sound + (steepest - sound) * k / 7 for k in range(1, 7)]
+    five_thirds = exact("5/3")
+    top = von_neumann_slope(air, exact("2.2025")), detachment_slope(air, exact("2.2025"))
     return (
-        "no shock both reflects" in low
+        not _dual_domain(air, "2.2015")
+        and _dual_domain(air, "2.2025")
+        and not _dual_domain(five_thirds, "2.4695")
+        and _dual_domain(five_thirds, "2.4705")
         and top[0] < top[1]
         and all(not von_neumann_criterion(air, exact(2), t) for t in inside)
         and all(detachment_criterion(air, exact(2), t) for t in inside)
@@ -746,23 +758,28 @@ def the_two_criteria_meet_at_mach_2_2():
 def experiment_finds_regular_and_mach_reflection_where_the_criteria_say():
     """At Mach 4.96 the patterns seen by Chpoun and others lie where the two criteria put them.
 
-    Below 30.9 degrees they saw regular reflection, at 34.5 both (the same incident shock gave
-    each, depending on what came before), and at 42 only a Mach stem. All is as the criteria say.
-    But the regular reflection broke down at 37.2 degrees, which is 2.1 degrees short of the
-    detachment angle of 39.3. So nature does not follow the detachment criterion to its end: it
-    gives a real regular reflection up to 37.2 and no further, while the criterion says 39.3.
-    The von Neumann angle is followed, as the Mach stem went away at about 30.9.
+    The review prints these angles in its text and in the caption of its Fig. 4. Below the von
+    Neumann angle of 30.9 degrees they saw regular reflection (29.5), at 34.5 both (the same
+    incident shock gave each, depending on what came before), and at 42, beyond the detachment
+    angle of 39.3, only a Mach stem. The regular reflection broke down at 37.2 degrees (printed
+    "about 2.1 degrees smaller than the detachment angle"), and a Mach stem is shown at 37.5. This
+    is inside the range where both patterns are possible, so it is allowed by what the laws claim:
+    the detachment criterion says that no regular reflection exists beyond 39.3, not that one
+    lasts up to it. It is early by 2.1 degrees, and the program does not explain why. The review
+    says that three-dimensional edge effects and the kind of wind tunnel matter (hysteresis was
+    hardly seen in closed tunnels) and that the regular reflection is the less stable. The MR to RR
+    change was reported "very close" to the von Neumann angle, with no number, so it is not used.
     """
     low, both, high = (_seen(d, _GAP) for d in ("29.5", "34.5", "42.0"))
-    broke, returned = _seen("37.2", _GAP), _seen("30.9", _GAP)
-    detach, neumann = detachment_slope(air, _MACH), von_neumann_slope(air, _MACH)
+    broke, mach_stem = _seen("37.2", _GAP), _seen("37.5", _GAP)
+    detach = detachment_slope(air, _MACH)
     return (
         _kind_at(low, "regular")
         and _kind_at(both, "either")
         and _kind_at(high, "Mach")
         and _kind_at(broke, "either")
+        and _kind_at(mach_stem, "either")
         and broke[0] < detach
-        and agrees(returned[0], neumann)
         and not agrees(broke[0], detach)
     )
 
