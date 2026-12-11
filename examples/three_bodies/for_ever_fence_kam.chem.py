@@ -261,9 +261,9 @@ _MEASURED_FOR_B2 = KamNumbers(
 # Prints:
 #
 #     B2: H is -0.8619809524, above the -1 at which the third could leave
-#     its curve would turn by 0.7236067977 of a turn, with |k w - l| >= 1 / (4 k)
-#     if P were bounded as the floats say, K would be 0.012 from the edge of the region,
-#     and the miss would have to be below 8.3e-17
+#     its curve would turn by 0.7236067977 ± 5e-11 of a turn, with |k w - l| >= 1 / (4 k)
+#     if P were bounded as the floats say, K would be 0.013 from the edge of the region,
+#     and the miss would have to be below 1.59390846e-22
 #     no bound on P over complex points near that curve is proved: that is the missing step
 @main
 def what_b2_would_need():

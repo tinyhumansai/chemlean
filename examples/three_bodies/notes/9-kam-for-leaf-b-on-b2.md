@@ -82,11 +82,11 @@ In units where the linear part at the middle is a plain turn (scale 3.4135), the
 | turn | 0.7865 | 0.7704 | 0.7446 | 0.7365 | 0.7250 | 0.7103 | 0.6693 |
 
 So the curve with `w = 0.7236` is near radius 0.18, outside the start. Newton's method on 12 waves of
-each part found it, missing itself by `5 * 10^-12`, where the floats stop. With `J = 1` its mean size,
+each part found it, missing itself by `4 * 10^-11`, where the floats (2000 steps a turn) stop. With `J = 1` its mean size,
 the start has `J = 0.82`, and the curve has `J >= 0.954`: the start is inside by 0.13.
 
-Its waves fall by about 22 from one to the next (`J`: 4.0e-2, 3.7e-3, 1.8e-4, 8.0e-6, 3.6e-7, 1.6e-8,
-7.7e-10, 3.7e-11, 1.8e-12). So K is analytic on a strip of about 0.25 of a turn, and about 20 waves
+Its waves fall by about 22 from one to the next (`J`: 4.2e-2, 3.9e-3, 1.9e-4, 8.3e-6, 3.7e-7, 1.7e-8,
+8.0e-10, 3.8e-11, 1.9e-12). So K is analytic on a strip of about 0.25 of a turn, and about 20 waves
 reach `10^-25`. For the named start 20 waves reached `10^-33`.
 
 Over complex points the map stays tame. With `far = 1/20` (imaginary part of the angle, in turns) and
