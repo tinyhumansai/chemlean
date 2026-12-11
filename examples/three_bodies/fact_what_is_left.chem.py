@@ -78,7 +78,6 @@ _zero_m = quantity("0 m")
 _ra, _rb = unknown("|v_i|", "m/s", above=0), unknown("|v_j|", "m/s", above=0)
 _mi, _mj = unknown("m_i", "kg", above=0), unknown("m_j", "kg", above=0)
 _tb = unknown("T bar", "kg m^2 s^-2", above=0)
-_vm2 = unknown("vm^2", "m^2 s^-2", above=0)
 
 
 @theorem
@@ -95,8 +94,16 @@ def a_distance_has_a_top_speed():
         _dist_rate**2 <= (_ra + _rb) ** 2,
         _mi * _ra**2 <= 2 * _tb,
         _mj * _rb**2 <= 2 * _tb,
-        _vm2 == 4 * _tb * (1 / _mi + 1 / _mj),
-        _vm**2 == _vm2,
+        _vm**2 == 4 * _tb * (1 / _mi + 1 / _mj),
+        example=[
+            _dist_rate == quantity("0 m/s"),
+            _ra == quantity("1 m/s"),
+            _rb == quantity("1 m/s"),
+            _mi == quantity("1 kg"),
+            _mj == quantity("1 kg"),
+            _tb == quantity("1 kg m^2 s^-2") / 2,
+            _vm == quantity("2 m/s"),
+        ],
     ):
         return show(
             _dist_rate**2 <= _vm**2,
@@ -154,8 +161,6 @@ def an_unbounded_size_is_unbounded_from_any_time():
     with t0 = 0. From T on, q <= B. So a size that is not bounded for ever is above each B at
     some time after each T, which is the contrapositive. By reading: the two cases cover all t.
     """
-    with given(_vm > 0, _size0 >= 0):
-        early = show(_size <= _size0 + _vm * _tcut + _bound_after, using=[_now <= _tcut]) if False else None
     with given(_now <= _tcut, _size <= _size0 + _vm * _now, _vm > 0, _now >= 0):
         before = show(_size <= _size0 + _vm * _tcut + _bound_after, using=[_vm * _now <= _vm * _tcut])
     with given(_size <= _bound_after, _vm > 0, _size0 >= 0, _tcut > 0):

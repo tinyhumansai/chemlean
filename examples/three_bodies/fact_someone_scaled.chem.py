@@ -146,7 +146,7 @@ def a_distance_with_a_slow_start_is_below_s_t_in_the_end():
 
     `counts_down` is r - s t, which falls at least at s - c, as long as r >= s t.
     """
-    with given(_t1 > 0, _t > 0):
+    with given(_t1 > 0, _t > 0, _c < _s):
         return happens(
             _rr < _s * _t,
             [(_t, quantity("1")), (_rr, _pr), (_pr, _br)],
