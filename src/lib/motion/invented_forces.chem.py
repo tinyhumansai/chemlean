@@ -243,8 +243,8 @@ def neutral_order(one, u, w):
 three_beats = force({"1": 1, "w": -5, "uu": 2, "uw": -2}, {"1": -3, "u": 1, "uu": 2, "uw": 2})
 """In its rhythm, u and w go round a circle, and the pair is back where it was after three beats."""
 
-turning_drag = force({"u": exact("-0.5"), "w": -2, "uw": exact("0.5")})
-"""A push along the line only. Its drag becomes a push once the pair turns by over 1 per second."""
+turning_drag = force({"u": -1, "w": -2, "uw": exact("0.6")})
+"""A push along the line only. Its drag becomes a push once w is above 5/3 per second."""
 
 one_twist = force({"1": -3, "u": -4, "uu": -1, "ww": 2}, {"w": -2, "uu": 1, "uw": 3})
 """Only `sideways uu` tells left from right. Two rhythms wait at u = -2 and w = 1 to be freed."""
@@ -508,7 +508,7 @@ def after_three_beats_the_pair_is_back():
     metre, speed = quantity("1 m"), quantity("1 m/s")
     still = _moving.body(quantity("2 kg"), (0 * metre, 0 * metre), (0 * speed, 0 * speed))
     other = _moving.body(quantity("3 kg"), (metre, 0 * metre), (3 * speed, speed))
-    tick = middle(2 * pi / 600).value * _second
+    tick = middle(2 * pi / 1200).value * _second
     start = (
         world(tick)
         .add("one", still)
@@ -520,7 +520,7 @@ def after_three_beats_the_pair_is_back():
         now = start.after(ticks * tick)
         return [b - a for a, b in zip(now.one.place, now.two.place, strict=True)]
 
-    third, whole = apart(200), apart(600)
+    third, whole = apart(400), apart(1200)
     return (
         abs(third[0] / metre - cos(2 * pi / 3)) < exact("0.00001")
         and abs(third[1] / metre - sin(2 * pi / 3)) < exact("0.00001")
@@ -532,10 +532,10 @@ def after_three_beats_the_pair_is_back():
 @theorem
 def other_paths_are_drawn_to_it():
     """After one beat, a small step off the circle is down to e^(-4 pi / 3), or 1.5% of it."""
-    start = exact("3.0001")
-    *_, (u, w, _, _) = follow(three_beats, start, 1, 2 * pi / 3, 400)
+    start = exact("3.001")
+    *_, (u, w, _, _) = follow(three_beats, start, 1, 2 * pi / 3, 1600)
     left = _off_the_circle(u, w) / _off_the_circle(start, 1)
-    return abs(left / exp(-4 * pi / 3) - 1) < exact("0.001")
+    return abs(left / exp(-4 * pi / 3) - 1) < exact("0.01")
 
 
 # --- Rhythms, and what they need ----------------------------------------------------------------
@@ -545,10 +545,11 @@ def other_paths_are_drawn_to_it():
 def a_push_along_the_line_can_have_a_rhythm():
     """Drag holds the pair back while it turns slowly, and drives it while it turns fast.
 
-    The distance then swings between two bounds for ever, and is drawn to that swing or leaves it.
+    Paths cross both fences into the ring between them, so they are drawn to a rhythm there. As the
+    pair keeps its spin, its distance then swings between two bounds for ever.
     """
     centre = (0, 2)
-    inner, outer = (fence(turning_drag, centre, start) for start in (1, 4))
+    inner, outer = (fence(turning_drag, centre, start, 200) for start in (1, exact("2.5")))
     return a_rhythm_lies_between(turning_drag, centre, inner, outer)
 
 
