@@ -34,32 +34,31 @@ over. This is what was found. It cannot be shown here, and d does not help.
    energy of the pair and the time. So the direct argument was not found, and the theorem
    of the textbook stays as the one `sorry`, in its smallest form that gives the rest.
 
-**The tree of `each_place_is_a_speed_times_time`** (round 2). State of each leaf: shown, textbook,
-in words, open.
+**The tree of `each_place_is_a_speed_times_time`** (round 2). Each leaf is marked shown, textbook,
+in words, or open.
 
-    A test says yes some day                                     [joined by reading, see below]
-    |- x_i / t settles (Chazy 1922; Marchal and Saari 1976)       textbook, the `sorry` of
-    |   |                                                          `each_place_is_a_speed_times_time`
-    |   |- not superhyperbolic: R / t <= 2 V + c                    shown here: speeds are bounded
-    |   |- I''= 2 E + U, so P = E t^2 - t I' + I has P' = - t U     shown: `fact_someone_scaled`
-    |   |- S = U + P / t^2, S the scaled kinetic energy           shown: `fact_someone_scaled`
-    |   |- S <= U + P0 / t^2 from t0 on                           shown: `fact_someone_scaled`
-    |   `- the pairs that stay near each other: only the centre of the pair has x / t that
-    |      settles, S does not tend to 0 for a bound pair        open for the direct proof; textbook
-    `- the same, said without a limit: `the_pattern_of_near_and_far_settles`, a smaller `sorry`
-        |- all three far for ever gives r' >= s - K / t1 at each t1   shown: `fact_someone_scaled`
-        |   (`a_distance_that_is_far_for_ever_has_a_speed_in_the_end`), so `all_part`
-        |- one pair near for ever: its energy settles, and then the sign of H1   shown above
-        |   (2a, 2b), and 2c is in words                          the limit H -> 0 is in words
-        `- the pattern changes for ever (a flyby chain)             textbook (Marchal and Saari)
+    A test says yes some day
+    |- the pattern of near and far settles (smaller than x_i / t settles; no limit in it)
+    |   `the_pattern_of_near_and_far_settles`: textbook (Chazy 1922; Marchal and Saari 1976), the
+    |   `sorry` that is left. It is a consequence of `each_place_is_a_speed_times_time`.
+    |   |- speeds are bounded, so R / t is bounded (no superhyperbolic motion): shown
+    |   |- P = E t^2 - t I' + I never rises, P' = - t U: shown, `fact_someone_scaled`
+    |   |- S = U + P / t^2, so S <= U + P0 / t^2 from t0 on: shown, `fact_someone_scaled`
+    |   `- no chain of flybys, the nearest pair changing at times that grow: textbook, not read;
+    |      open for a direct proof, and P and S do not give it (see below)
+    |- (F) all three far for ever: r' >= s - K / t1 at each t1, so `all_part`: shown in numbers
+    |   (`a_distance_that_is_far_for_ever_has_a_speed_in_the_end`, `three_far_for_ever_give_all_part`)
+    `- (C) one pair near for ever: as steps 2, 2a, 2b, 2c of `a_test_says_yes_some_day`. Shown:
+        the energy of the pair settles, `r (-H) <= g`, the leaver's test. In words, and with a
+        limit: H tends to a number, and the sign of it; at H = 0 that r / t tends to 0.
 
-**What the scaled energy gives, and does not.** P = E t^2 - t I' + I never rises (`fact_someone_scaled`
-shows it with `change`). It is the Lagrange-Jacobi law, written in the scaled places x / t. In the
-final motion P / t^2 tends to the sum of the energies of the bound pairs, which is at most 0, and the
-rate of S - U is not signed. So P alone gives S <= U + P0 / t^2 and nothing about a limit. A
-flyby of two bodies with a speed w to spare at time t costs P about t U (a pull for a time r / w),
-so P changes by only about t log t per flyby, and P <= c t^2 allows a chain. The chain is shut out in
-the textbook by the part of Marchal and Saari (1976) that was not read here.
+**What the scaled energy gives, and does not.** P never rises. It is the Lagrange-Jacobi law in
+the scaled places x / t. In the final motion P / t^2 would tend to the sum of the energies of the
+bound pairs, so S - U = P / t^2 has no sign of its rate, and S does not tend to 0 for a bound pair.
+So P gives S <= U + P0 / t^2, and no limit. A rough count, not shown, says that a flyby of two
+bodies at speed w costs P only about t log t, while P <= c t^2 is all that the bound on the
+speeds gives. So a chain of flybys is not shut out by P. The textbook does it, by the part of
+Marchal and Saari (1976) that was not read here.
 
 **Joined by hand,** by reading, and all in `a_test_says_yes_some_day`:
 

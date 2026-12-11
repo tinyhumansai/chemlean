@@ -110,8 +110,11 @@ def a_distance_has_a_top_speed():
     ):
         return show(
             _dist_rate**2 <= _vm**2,
-            using=[(_ra + _rb) ** 2 <= 2 * _ra**2 + 2 * _rb**2, _ra**2 <= 2 * _tb / _mi,
-                   _rb**2 <= 2 * _tb / _mj],
+            using=[
+                (_ra + _rb) ** 2 <= 2 * _ra**2 + 2 * _rb**2,
+                _ra**2 <= 2 * _tb / _mi,
+                _rb**2 <= 2 * _tb / _mj,
+            ],
         )
 
 
@@ -165,9 +168,13 @@ def an_unbounded_size_is_unbounded_from_any_time():
     some time after each T, which is the contrapositive. By reading: the two cases cover all t.
     """
     with given(_now <= _tcut, _size <= _size0 + _vm * _now, _vm > 0, _now >= 0):
-        before = show(_size <= _size0 + _vm * _tcut + _bound_after, using=[_vm * _now <= _vm * _tcut])
+        before = show(
+            _size <= _size0 + _vm * _tcut + _bound_after, using=[_vm * _now <= _vm * _tcut]
+        )
     with given(_size <= _bound_after, _vm > 0, _size0 >= 0, _tcut > 0):
-        after = show(_size <= _size0 + _vm * _tcut + _bound_after, using=[_vm * _tcut >= 0 * _vm * _tcut])
+        after = show(
+            _size <= _size0 + _vm * _tcut + _bound_after, using=[_vm * _tcut >= 0 * _vm * _tcut]
+        )
     return before and after
 
 
@@ -602,13 +609,13 @@ def the_split_is_by_plain_logic():
     on, or it does not. The three can not all be false, and the branches are these:
 
     - Bounded: kind 1, all three distances at most S for ever.
-    - Not bounded, and from some time on above L1 = S1 + rho0: it has the far body of
+    - Not bounded, and from some time on above L1 = max(S1, 20 rho0) + 2 rho0: it has the far body of
       `far_body_cannot_change` from then on. It has R' >= 0 from some time on, or it would come
       below S1 and the size below L1, which it does not. So `a_far_body_goes_out_or_turns_back` has
       it go out with a limit speed l >= 0. If l > 0, one body leaves with a speed above 0, and the
-      other two are within rho0 of each other for ever: that is excluded. So l = 0: kind 2.
-    - Not bounded, and again and again at most L1: the size is not bounded from any time on, by (c)
-      of `an_unbounded_size_is_unbounded_from_any_time`, so it goes out beyond any size and comes
+      other two are within 2 rho0 of each other for ever: that is excluded. So l = 0: kind 2.
+    - Not bounded, and again and again at most L1: the size is not bounded from any time on, by
+      `an_unbounded_size_is_unbounded_from_any_time`, so it goes out beyond any size and comes
       back to L1 or less, each time.
       That is kind 3, and which body is far may differ from trip to trip.
     """
@@ -830,23 +837,43 @@ def at_zero_energy_all_speeds_shrink_with_the_distances():
 def what_is_left_at_zero_energy():
     """E = 0, no hit, no one leaves with speed to spare: each distance tends to infinity.
 
-    Shown: the largest one does, and the motion is never bounded. Not shown: that no pair keeps
-    coming back within a size while the largest distance goes to infinity.
+    **The statement is true, and it is a textbook fact.** Shown here: the largest distance does,
+    and the motion is never bounded. The rest rests on one `sorry`, with its sources.
 
-    A pair that stays within a size rho for ever, with the third far, can be shown not to happen
-    with the tools here, but that is not written as theorems: (2) holds with rho for rho0, so R'
-    tends to l, and l = 0 as no one leaves with speed to spare. Then the energy of the pair tends
-    to 0 (E = 0 is its energy and that of the far body, which tends to 0), so (r^2 / 2)'' is at
-    least G (m1 + m2) / (2 rho) in the end, and by
-    `a_quantity_pushed_by_at_least_c_goes_past_every_bound` r^2 / 2 passes rho^2 / 2, which it
-    must not. A pair that comes back again and again, and is far in between, is what is left.
+    Why the worry was not a counterexample. A pair on longer and longer ellipses with bounded
+    spin has size a = g / (2 |h|) growing, and its nearest point can stay bounded. But its
+    energy h(t) does not just tend to 0 from below, it settles at a rate: Marchal and Saari
+    (1976) show that for a cluster A of a motion, H_A(t) = h_A + O(t^(-5/3)), with h_A <= 0, and
+    that if h_A = 0 then every distance in A is of the order t^(2/3) (so, above c t^(2/3) for
+    some c > 0, and goes to infinity), and if h_A < 0 the least distance in A is bounded. Here
+    the three bodies are one cluster when the limit velocity a is 0 (by Pollard 1967, the least
+    distance is at least d, so the largest is O(t), and they give x(t) = a t + O(t^(2/3))). Its
+    energy is E = 0, so h_A = 0, and all three distances are of the order t^(2/3). If a is not 0,
+    then some body has a relative velocity that does not tend to 0, which is a body that leaves
+    with speed to spare, and that is excluded. So no pair returns within a size again and again.
+    Chazy (1922) has the same for three bodies: at h = 0 the motion is parabolic (all three
+    distances of order t^(2/3)) or hyperbolic-elliptic (one body leaves at speed above 0).
+
+    **Cited, not read.** The statements of Marchal and Saari (J. Differential Equations 20
+    (1976) 150-186, Theorem 1, Theorem 2 on page 165, Corollaries 4 and 5 on page 166) and of
+    Pollard (1967) are as quoted in D. Polimeni and S. Terracini, Invent. Math. (2024),
+    arXiv:2310.06360, Theorems 1.2 to 1.4, and in the survey arXiv:2002.06153. The text of
+    Chazy (Ann. Sci. Ecole Norm. Sup. 39 (1922) 29-130, the end of the chapter on h = 0) was
+    read in a search snippet. The original papers of Marchal and Saari and of Pollard were not
+    read. Theorem and corollary numbers are as those papers quote them.
+
+    What our setting does show by itself: a pair that stays within a size for ever cannot go with
+    a third body at E = 0 (its energy would tend to 0, so (r^2 / 2)'' >= G (m1 + m2) / (2 rho) in
+    the end, and r^2 / 2 would pass rho^2 / 2 by `a_quantity_pushed_by_at_least_c_goes_past_every_bound`).
+    A pair that returns again and again is what it does not shut out by itself.
     """
     return at_zero_energy_the_size_grows_for_ever() and sorry(
-        "textbook for E = 0 (Chazy 1922; Marchal and Saari 1976), if it is true there: with E = 0,"
-        " no hit, I tending to infinity and no one leaving with speed to spare, each of the three"
-        " distances tends to infinity. Missing: a pair that comes back within a size again and"
-        " again, while I tends to infinity. Our setting does not show it, and it is not known to"
-        " me whether it can happen at E = 0"
+        "textbook (true, cited and not read in the original): Marchal and Saari 1976, J."
+        " Differential Equations 20, 150-186, Theorem 2 (the energy H_A of a cluster is h_A +"
+        " O(t^(-5/3)), h_A <= 0) with Corollary 4 (h_A = 0 gives r_ij of the order t^(2/3) for"
+        " all i, j in A), and Pollard 1967 (distances at least d give a largest distance of O(t)),"
+        " for three bodies with E = 0, no hit, and no one leaving with speed to spare: each of the"
+        " three distances tends to infinity. Chazy 1922 has it too"
     )
 
 
