@@ -1,6 +1,7 @@
 """Claims about every case: what is proved, and above all what has to be refused."""
 
 import itertools
+import re
 from collections.abc import Iterator
 from fractions import Fraction
 from textwrap import dedent

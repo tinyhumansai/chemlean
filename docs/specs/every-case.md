@@ -174,7 +174,9 @@ the number is, and is not listed, but for a number that is new at each step.
   tried. Of random motions, `lasts` showed 239, and none failed in 5,917 runs that followed them in small steps.
   Of random sums and steps, `repeats` showed over 1,000, and none failed in about 200,000 exact steps. Versions
   that we broke on purpose were caught in all three ways. Of random motions, `happens` showed over 1,000. None
-  failed in about 9,000 runs, with forces picked to hold it up, and four broken versions were caught. This finds mistakes, and cannot show that there are
+  failed in about 9,000 runs, with forces picked to hold it up, and four broken versions were caught. Of 1,301 claims
+  whose evidence names nothing as fixed, none failed when the unknowns without a rate changed at random. Of those
+  whose evidence names one, 41% failed when that one did. This finds mistakes, and cannot show that there are
   none. Reviews found eight ways to a false theorem, which are now refused. Four of
   them hung on what had been written before: after `abs(sqrt(x))`, the root of `x` was taken to exist for every `x`.
 - **What can never be true is refused.** From `x > 1` and `x < 0` anything follows. So one case has to meet all
