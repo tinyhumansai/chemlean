@@ -6,9 +6,20 @@ The colour sets only whether electrons leave at all (the threshold of `light`) a
 photons make a given power. Each photon frees at most one electron, so the current is e times the
 yield times the photons per second. The speed of the electrons does not depend on brightness, so
 the stopping voltage does not either.
+
+The yield is the electrons collected for each photon. For a metal in vacuum it is small: 1.2e-4
+for lead at 266 nm below. A silicon photodiode frees its electrons inside the crystal, not into a
+vacuum, and its yield is near 1. Its current follows the same law, but a diode has no vacuum gap
+and no cloud of electrons in front of a cathode, so only the metal cell meets the space-charge
+range. Both are held below, each for what it is.
 """
 
+from decimal import Decimal as _Decimal
+from decimal import localcontext as _localcontext
+from fractions import Fraction as _Fraction
+
 from chemlean import *
+from chemlean.units import middle
 
 _constants = use("constants")
 _circuits = use("circuits")
@@ -16,27 +27,141 @@ _light = use("light")
 _particles = use("particles")
 _simulation = use("simulation")
 _h, _c, _e = _constants.planck, _constants.speed_of_light, _constants.elementary_charge
+_NUMBER = (int, type(exact(1)), Quantity)
 
-_PHOTONS = 20000
-"""How many photons the raw physics throws. Chance moves a current by 1% at a yield of 0.2."""
+_PHOTONS = 40000
+"""How many photons the raw physics throws. Chance moves a current by 0.5% at a yield of 1/2."""
+
+_SIDE = 100
+"""The plates are at least ten gaps wide, so a field in the middle is a flat one."""
+
+
+def _is(value, unit):
+    """Whether this is a quantity of the unit given."""
+    return isinstance(value, Quantity) and value.dimension == quantity(f"1 {unit}").dimension
+
+
+def _need(name, value, unit):
+    """Refuse anything but a quantity of this unit that is above zero."""
+    if not _is(value, unit):
+        raise ChemError(f"the {name} must be a quantity in {unit}: it is {value!r}")
+    if not value > 0 * value:
+        raise ChemError(f"the {name} must be above zero: it is {value}")
 
 
 def _check_yield(yield_):
     """Refuse a yield that is not a share: it is at most one electron for each photon."""
+    plain = isinstance(yield_, Quantity) and yield_.dimension == pi.dimension
+    if isinstance(yield_, bool) or not (plain or isinstance(yield_, _NUMBER[:2])):
+        raise ChemError(f"the quantum yield must be a plain number from above 0 to 1: it is {yield_!r}")
     if not exact(0) < yield_ <= exact(1):
         raise ChemError(
             "the quantum yield is the share of photons that free an electron: use 0 < yield <= 1"
         )
 
 
+def _plain(x, unit):
+    """A quantity as a plain number of some unit, to 30 digits."""
+    value = middle(x / quantity(f"1 {unit}")).value
+    return _Decimal(value.numerator) / value.denominator
+
+
+_START = _Decimal("1e-10")
+_PER = 20
+_TURNS = 28
+
+
+def _by_poisson(voltage, gap, area):
+    """Step Poisson's equation across the gap, and find the current that lets the potential reach the voltage.
+
+    Electrons leave the cathode at rest, with no field there. At each place the potential V sets
+    their speed v (by energy, with the mass that grows near the speed of light), their density
+    is J / (e v), and Poisson's equation gives how fast the field changes. The gap is crossed in
+    steps of a twentieth of the length over which the field changes (fourth order), and the
+    current J is found by halving the range in which the voltage at the anode is the one asked
+    for. The start is a ten-billionth of the voltage, because the density is endless at zero.
+    """
+    volts, width = _plain(voltage, "V"), _plain(gap, "m")
+    with _localcontext() as context:
+        context.prec = 30
+        eps = _plain(_constants.vacuum_permittivity, "F/m")
+        charge, mass, light = (
+            _plain(_e, "C"),
+            _plain(_particles.electron.mass, "kg"),
+            _plain(_c, "m/s"),
+        )
+        rest, one = mass * light**2 / charge, _Decimal(1)
+
+        def slowness(v):
+            """One over the speed of an electron that has fallen through v volts."""
+            lorentz = one + v / rest
+            return one / (light * (one - one / (lorentz * lorentz)).sqrt())
+
+        def potential_at_anode(current):
+            """The potential after the gap, if each metre of it is crossed by this current."""
+            k, place, v, slope = current / eps, _Decimal(0), volts * _START, _Decimal(0)
+
+            def push(v, slope):
+                return slope, k * slowness(v)
+
+            while place < width:
+                step = min((v / (k * slowness(v))).sqrt() / _PER, width - place)
+                a = push(v, slope)
+                b = push(v + step / 2 * a[0], slope + step / 2 * a[1])
+                c = push(v + step / 2 * b[0], slope + step / 2 * b[1])
+                d = push(v + step * c[0], slope + step * c[1])
+                v += step / 6 * (a[0] + 2 * b[0] + 2 * c[0] + d[0])
+                slope += step / 6 * (a[1] + 2 * b[1] + 2 * c[1] + d[1])
+                place += step
+            return v
+
+        # A first guess from the dimensions alone, doubled or halved until it brackets the answer.
+        low = high = eps * (2 * charge / mass).sqrt() * volts ** _Decimal("1.5") / width**2
+        while potential_at_anode(low) > volts:
+            low /= 2
+        while potential_at_anode(high) < volts:
+            high *= 2
+        for _ in range(_TURNS):
+            middle_ = (low + high) / 2
+            if potential_at_anode(middle_) < volts:
+                low = middle_
+            else:
+                high = middle_
+        found = (low + high) / 2
+    return quantity("1 A/m^2") * _Fraction(found) * area
+
+
+def _slow(voltage, gap, area):
+    """The voltage is above zero and at most 10 kV, so the electrons are slow enough for Newton."""
+    return (
+        _is(voltage, "V")
+        and _is(gap, "m")
+        and _is(area, "m^2")
+        and quantity("0 V") < voltage <= quantity("10 kV")
+        and gap > 0 * gap
+        and area > 0 * area
+    )
+
+
+@reduction(
+    of=_by_poisson,
+    tried=[
+        (quantity("1 V"), quantity("10 mm"), quantity("1 cm^2")),
+        (quantity("10 V"), quantity("2 mm"), quantity("4 cm^2")),
+        (quantity("1 kV"), quantity("1 mm"), quantity("1 cm^2")),
+        (quantity("10 kV"), quantity("3 mm"), quantity("2 cm^2")),
+    ],
+    within=exact("0.003"),
+    when=_slow,
+)
 def space_charge_limit(voltage, gap, area):
     """The most current that a flat vacuum gap carries before freed electrons crowd each other out.
 
-    This is the Child and Langmuir limit, 4/9 eps0 sqrt(2 e / m) V^(3/2) / d^2 for each area. It
-    holds for electrons that start at rest.
+    This is the Child and Langmuir limit, 4/9 eps0 sqrt(2 e / m) V^(3/2) / d^2 for each area, for
+    electrons that start at rest. Approximate: to 0.3% at up to 10 kV, where the electrons gain 2%
+    of their rest energy and Newton's speed starts to fail (0.2% off at 10 kV, 2% at 100 kV). It
+    describes a flat gap of infinite width, so the plates must be wide.
     """
-    if not (voltage > 0 * voltage and gap > 0 * gap and area > 0 * area):
-        raise ChemError("the voltage, the gap, and the area must all be above zero")
     return (
         4
         * _constants.vacuum_permittivity
