@@ -654,3 +654,171 @@ def the_neck_formulas_stop_where_the_search_was_not_tried():
         and swift_neck_strain.applies(k, exact("0.1"), exact("0.2"))
         and hollomon_neck_strain.gap(k, exact("1/50")) < exact("1e-7")
     )
+
+
+# Raw points, from two published tests that did not fix the constants, fitted here on some points
+# and judged on the others.
+
+
+def _power_line(points):
+    """The exponent and strength of the straight line through (x, y) on log-log paper.
+
+    `points` are pairs of a number and a stress. This is the least-squares line of ln y on ln x.
+    """
+    xs = [log(x) for x, _ in points]
+    ys = [log(y / _MPa) for _, y in points]
+    count = len(points)
+    mean_x, mean_y = sum(xs) / count, sum(ys) / count
+    exponent = sum((x - mean_x) * (y - mean_y) for x, y in zip(xs, ys)) / sum(
+        (x - mean_x) ** 2 for x in xs
+    )
+    return exponent, exp(mean_y - exponent * mean_x) * _MPa
+
+
+def _misses(points, exponent, strength):
+    """How far each point is from the line, as a share of its stress."""
+    return [abs(strength * _power(x, exponent) / y - 1) for x, y in points]
+
+
+# Normalised SAE 1045 steel, strain-controlled tests of the SAE Fatigue Design and Evaluation
+# committee (Rexnord, Phase 2), as a data file of the University of Waterloo FD&E archive:
+# https://fde.uwaterloo.ca/Fde/Materials/Steel/Sae1045/sae1045_187BHN.html (stress amplitude
+# at half life, ksi, and reversals to failure 2N). The file gives one decimal of ksi and no
+# uncertainty, so one unit of it is bounded here. Rows: strain amplitude, 2N, stress amplitude.
+_FDE = "SAE FD&E file sae1045_187BHN, https://fde.uwaterloo.ca/Fde/Materials/Steel/Sae1045/"
+_sae1045_rows = [
+    ("0.010", 2774, "66.7"),
+    ("0.008", 2566, "63.7"),
+    ("0.008", 2824, "63.8"),
+    ("0.008", 2830, "62.4"),
+    ("0.0072", 7364, "61.0"),
+    ("0.0072", 8380, "63.4"),
+    ("0.006", 12714, "58.2"),
+    ("0.006", 13366, "59.2"),
+    ("0.005", 17980, "54.7"),
+    ("0.005", 20136, "56.0"),
+    ("0.004", 36636, "51.5"),
+    ("0.0035", 52222, "48.3"),
+    ("0.003", 78344, "44.7"),
+    ("0.003", 89764, "46.2"),
+    ("0.00295", 140114, "43.3"),
+    ("0.00295", 96378, "45.9"),
+    ("0.0026", 140114, "43.3"),
+    ("0.0024", 194586, "42.8"),
+    ("0.002", 318216, "38.9"),
+    ("0.002", 348304, "38.0"),
+]
+_sae1045 = [
+    (strain, reversals, measured(stress + "(1)", _FDE) * _ksi)
+    for strain, reversals, stress in _sae1045_rows
+]
+
+
+def _replicate_spread():
+    """The largest difference between two tests at one strain, as a share of the lower stress."""
+    spreads = []
+    for strain in {row[0] for row in _sae1045}:
+        stresses = [row[2] for row in _sae1045 if row[0] == strain]
+        if len(stresses) > 1:
+            spreads.append(max(stresses) / min(stresses) - 1)
+    return max(spreads)
+
+
+@theorem
+def basquin_fitted_to_short_lives_of_a_steel_predicts_its_long_lives():
+    """The line through the 8 shortest lives of SAE 1045 predicts the stress of the 8 longest.
+
+    The fit takes lives from 7400 to 52000 reversals, inside the range of `basquin`, and gives
+    b = -0.129. The 8 points from 78000 to 348000 reversals, up to 6.7 times beyond, are off by
+    at most 3.8% in stress, and the fitted points by 3.0%. The reason for the room of 6%: tests of
+    the same strain amplitude differ by that much in stress (43.3 and 45.9 ksi at 0.00295), so
+    no line could be expected to do better. The four points below 4000 reversals are outside the
+    range and not used. A line with half the exponent, fixed at the first point, misses by more
+    than the room.
+    """
+    rows = sorted(
+        (row for row in _sae1045 if basquin.applies(row[2], row[2], -1, row[1])),
+        key=lambda row: row[1],
+    )
+    points = [(reversals, stress) for _, reversals, stress in rows]
+    exponent, strength = _power_line(points[:8])
+    room = _replicate_spread()
+    late = _misses(points[8:], exponent, strength)
+    first = points[0]
+    halved = exponent / 2
+    halved_strength = first[1] / _power(first[0], halved)
+    return (
+        len(rows) == 16
+        and exponent < 0
+        and basquin.applies(strength, strength, exponent, points[-1][0])
+        and all(miss < room for miss in late)
+        and all(miss < room for miss in _misses(points[:8], exponent, strength))
+        and not all(miss < room for miss in _misses(points[8:], halved, halved_strength))
+    )
+
+
+# Normalised mild steel (SAE 1015), tensile test, from the same archive: true stress against true
+# plastic strain, as the file gives it, digitized by its keepers from a graph in S. Keshavan's
+# PhD thesis (University of Waterloo, 1967, p. 37). The thesis stops at the highest load.
+# https://fde.uwaterloo.ca/Fde/Materials/Steel/Lowcarbon/sae1015KeshavanTens.html
+_KESHAVAN = "SAE FD&E file sae1015KeshavanTens (Keshavan, PhD thesis, Waterloo 1967)"
+# The file lists MPa and strain. A graph read off by eye is less sure than one unit of the last
+# digit; the test below does not lean on that. The points at the yield plateau (226 to 293 MPa at
+# a strain under 0.0004) are left out: Hollomon begins where hardening does.
+_sae1015_rows = [
+    ("228", "0.00885"),
+    ("280", "0.02538"),
+    ("363", "0.05632"),
+    ("392", "0.07802"),
+    ("440", "0.12627"),
+    ("469", "0.15985"),
+    ("513", "0.21746"),
+    ("528", "0.23961"),
+    ("557", "0.28399"),
+    ("568", "0.30548"),  # the file marks these as past the highest load
+    ("578", "0.33724"),
+]
+_sae1015 = [
+    (measured(strain + "(1)", _KESHAVAN), measured(stress + "(1)", _KESHAVAN) * _MPa)
+    for stress, strain in _sae1015_rows
+]
+
+
+@theorem
+def hollomon_fitted_to_small_strains_of_a_mild_steel_predicts_the_larger_ones():
+    """The line through the first 5 points of a mild steel's curve predicts the next 4 within 4.4%.
+
+    The fit has n = 0.255 and K = 745 MPa, from strains of 0.009 to 0.126. The 4 points to 0.24
+    and 0.28 are 0.5% to 3.0% below it, so Hollomon is a little low at larger strains. The room is
+    4.4%, the largest miss of the 5 points that fixed the line, as a held-out point should not be
+    worse than the scatter of the graph reading and the steel together. These are plastic
+    strains: the elastic part (0.3% at 560 MPa) is not added. The thesis's own fit, as the
+    file prints it (99.5 ksi, n = 0.26), is 10% off these points, and is not used.
+    """
+    points = _sae1015[:5]
+    exponent, strength = _power_line(points)
+    room = max(_misses(points, exponent, strength))
+    held_out = _sae1015[5:9]
+    return (
+        exact("0.24") < exponent < exact("0.27")
+        and all(miss < room for miss in _misses(held_out, exponent, strength))
+        and not all(miss < room for miss in _misses(held_out, exponent * exact("1.25"), strength))
+    )
+
+
+@theorem
+def the_fitted_hollomon_neck_lies_between_the_neighbours_of_the_measured_highest_load():
+    """The load of the real bar peaks between strains 0.240 and 0.305, and n = 0.255 is there.
+
+    The load is the true stress times exp(-strain), as `peak_load` uses. Among the points the
+    largest is at 0.284 (419 MPa, against 416 and 419 beside it), so the neck is in the interval
+    between its neighbours, which is wide: the points are digitized and the load is flat there.
+    """
+    loads = [stress * exp(-strain) for strain, stress in _sae1015]
+    best = max(range(len(loads)), key=lambda i: loads[i].value)
+    exponent = _power_line(_sae1015[:5])[0]
+    return (
+        best == 8
+        and _sae1015[best - 1][0] < exponent < _sae1015[best + 1][0]
+        and hollomon.applies(_sae1015[8][1], _power_line(_sae1015[:5])[1], exponent, exponent)
+    )
