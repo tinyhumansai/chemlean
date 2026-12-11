@@ -212,3 +212,106 @@ def a_pendulum_obeys_the_principle_without_its_rod():
         and not d_alembert(masses, forces, wrong, rod, tangent)
         and not d_alembert.applies(masses, forces, acceleration, rod, (3 * _CM, -4 * _CM))
     )
+
+
+def _atwood_case(first, second, acceleration):
+    """The case of two masses on a string over a pulley, both measured downwards."""
+    forces = (first * _g, second * _g)
+    return (first, second), forces, (acceleration, -acceleration), [(1, 1)]
+
+
+@theorem
+def an_atwood_machine_needs_no_tension():
+    """Masses of 0.5 and 0.3 kg. The principle gives the acceleration, and Newton finds the same tension twice.
+
+    One mass is held back by the string, the other pulled up by it. The principle never needed that number.
+    A formula without the second mass in the total fails.
+    """
+    first, second = quantity("0.5 kg"), quantity("0.3 kg")
+    a = atwood_acceleration(first, second, _g)
+    pull_one, pull_two = first * (_g - a), second * (_g + a)
+    wrong = (first - second) * _g / first
+    shift = (_CM, -_CM)
+    return (
+        a == _g / 4
+        and d_alembert(*_atwood_case(first, second, a), shift)
+        and not d_alembert(*_atwood_case(first, second, wrong), shift)
+        and _mechanics.newton_second(first * _g - pull_one, first, a)
+        and _mechanics.newton_second(pull_two - second * _g, second, a)
+        and pull_one == pull_two
+        and not d_alembert.applies(*_atwood_case(first, second, a), (_CM, _CM))
+    )
+
+
+@theorem
+def a_lever_balances_when_its_virtual_work_is_zero():
+    """Archimedes' law of the lever as the case with no acceleration: 6 kg at 1 m against 2 kg at 3 m.
+
+    The lever turns about its middle, so the shifts are a up and b down. A balance of 2 kg at 2 m fails.
+    """
+    masses = (6 * _KG, 2 * _KG)
+    forces = (-6 * _KG * _g, -2 * _KG * _g)
+    rest = (0 * _ACC, 0 * _ACC)
+    rows, shift = [(3, 1)], (1 * _CM, -3 * _CM)
+    not_balanced = ((-6 * _KG * _g, -2 * _KG * _g), (2 * _CM, -2 * _CM))
+    return (
+        d_alembert(masses, forces, rest, rows, shift)
+        and not d_alembert(masses, forces, rest, [(2, 2)], not_balanced[1])
+        and not d_alembert.applies(masses, forces, rest, rows, (_CM, _CM))
+    )
+
+
+@theorem
+def friction_is_not_a_constraint_that_the_principle_can_drop():
+    """A block slides down a 3-4-5 slope that has friction of a quarter of the push, at 2g/5 down the slope.
+
+    Treating friction as a force of constraint leaves a gap of m g mu cos. Listed as a force, it closes.
+    """
+    mass_, a = quantity("2 kg"), _g * exact("2/5")
+    up, along = (_SINE, _COSINE), (_COSINE, -_SINE)
+    down_slope = tuple(x * a for x in along)
+    gravity = (0 * _FORCE, -mass_ * _g)
+    friction = tuple(-exact("1/4") * mass_ * _g * _COSINE * x for x in along)
+    masses = (mass_, mass_)
+    shift = tuple(x * _CM for x in along)
+    rows = [up]
+    with_friction = tuple(g + f for g, f in zip(gravity, friction, strict=True))
+    return (
+        d_alembert(masses, with_friction, down_slope, rows, shift)
+        and not d_alembert(masses, gravity, down_slope, rows, shift)
+        and agrees(virtual_work(masses, gravity, down_slope, shift), mass_ * _g * _COSINE * _CM / 4)
+    )
+
+
+@theorem
+def a_wire_that_is_moved_does_work_on_the_bead_along_the_real_path():
+    """A bead on a straight wire turning at 2 rad/s, 3 m out and sliding out at 1 m/s, with nothing pulling it.
+
+    Its acceleration is 4 m/s^2 across the wire. The shift along the wire at a fixed moment is allowed
+    and gives zero. The real motion in 10 ms goes across the wire too, so it is refused, and the work
+    on it is not zero: the wire does work, and the principle is no longer about it.
+    """
+    mass_, wire = 2 * _KG, [(0, 1)]
+    masses, still = (mass_, mass_), (0 * _FORCE, 0 * _FORCE)
+    acceleration = (0 * _ACC, quantity("4 m s^-2"))
+    along = (quantity("1 cm"), quantity("0 cm"))
+    real = (quantity("1 m/s") * quantity("10 ms"), quantity("6 m/s") * quantity("10 ms"))
+    work = virtual_work(masses, still, acceleration, real)
+    return (
+        d_alembert(masses, still, acceleration, wire, along)
+        and not d_alembert.applies(masses, still, acceleration, wire, real)
+        and agrees(work, quantity("-4.8 N m") * exact("1/10"))
+    )
+
+
+@theorem
+def it_refuses_what_it_cannot_read():
+    """Lists of different lengths, or a shift of nothing, are not cases."""
+    mass_ = _KG
+    try:
+        d_alembert((mass_,), (0 * _FORCE, 0 * _FORCE), (0 * _ACC,), [], (_CM,))
+    except ChemError as problem:
+        lengths = "one" in str(problem)
+    else:
+        lengths = False
+    return lengths and not d_alembert.applies((mass_,), (0 * _FORCE,), (0 * _ACC,), [], (0 * _CM,))

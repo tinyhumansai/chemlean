@@ -350,9 +350,7 @@ def a_ball_in_a_pipe_is_never_faster_than_the_water_at_its_centre_and_a_bigger_o
         return free_ball_speed.formula(u, size, pipe, s)
 
     with given(pipe > a, a > 0):
-        slower_than_water = show(
-            goes(a) < u * (1 - s**2 / pipe**2), using=[u * a * a > 0, u * (b * b - a * a) > 0]
-        )
+        slower_than_water = show(goes(a) < u * (1 - s**2 / pipe**2), using=[u * a * a > 0])
     with given(b > a, a > 0, pipe > 0):
         bigger_lags = show(goes(b) < goes(a), using=[u * (b * b - a * a) > 0])
     return slower_than_water and bigger_lags

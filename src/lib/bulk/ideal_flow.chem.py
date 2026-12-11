@@ -22,19 +22,6 @@ _PANELS = 96
 _METRE, _SECOND = quantity("1 m"), quantity("1 s")
 
 
-def _slow(*case):
-    """The speed is below three tenths of the speed of sound, where air can be taken as not squeezed.
-
-    The case ends with the speed of sound, after the speed of the flow.
-    """
-    return case[-1] > 0 * case[-1] and 10 * _fluids_speed(case) < 3 * case[-1]
-
-
-def _fluids_speed(case):
-    """The flow speed in a case of a law below: it is the second to last number."""
-    return case[-2]
-
-
 # Flow past a body, with the pressure added up over its surface.
 
 
@@ -109,10 +96,20 @@ def _resolved(density, speed, circulation, shape, incidence):
     return all((c * s - x) ** 2 + y**2 < (9 * a / 10) ** 2 for s in (1, -1))
 
 
+_shapes = [
+    body(quantity("1 m"), quantity("0.6 m"), (quantity("-0.1 m"), quantity("0.15 m"))),
+    body(quantity("1 m"), quantity("0.5 m"), (quantity("0 m"), quantity("0 m"))),
+    body(quantity("2 m"), quantity("1.5 m"), (quantity("-0.2 m"), quantity("-0.1 m"))),
+]
+_AIR, _WIND = quantity("1.2 kg/m^3"), quantity("10 m/s")
+
+
 @reduction(
     of=pressure_lift,
     tried=[
-        (quantity("1.2 kg/m^3"), quantity("10 m/s"), quantity("5 m^2/s"), None, exact("1/10")),
+        (_AIR, _WIND, quantity("5 m^2/s"), _shapes[0], exact("1/10")),
+        (_AIR, _WIND, quantity("-2 m^2/s"), _shapes[1], exact("-1/5")),
+        (_AIR, quantity("40 m/s"), quantity("10 m^2/s"), _shapes[2], exact("3/10")),
     ],
     within=exact("0.001"),
     when=_resolved,
