@@ -484,7 +484,7 @@ def what_a_far_leaver_can_still_do_is_as_small_as_asked():
     That is all that is shown here: a number G m3 A^2 / w, and an L that grows. So p and q come as
     near to c and h as asked, **if A stays below some size as R grows**.
 
-    **Which A.** `never_this_near` does not keep one A. At each check `every_hold` gives it A afresh.
+    **Which A.** `never_this_near` does not keep one A. At each check `every_hold` gives A afresh.
     For A = j R / 32 the loss G m3 A^2 / (w L^2) tends to G m3 (j / (32 - j))^2 / w, and not to 0.
     The lengths A = k r / 8, with k up to 32, stay bounded, but pass only when 4 r is above the
     greatest distance of the pair. The length that does not depend on where the pair is in its turn
@@ -603,7 +603,7 @@ def the_pair_that_is_left_is_judged_by_its_nearest_point():
 
 @theorem
 def a_pair_at_its_nearest_point_is_judged_by_a_length_from_the_energy():
-    """Two of mass 1 at their nearest point, 1/10 m, the third far away: yes for 0.09999, no for 0.11.
+    """Two of mass 1 at their nearest point, 1/10 m apart, and the third far: 0.09999 m yes, 0.11 no.
 
     The pair is at (0, -1/20) and (0, 1/20) with the speeds (-3.12, 0) and (3.12, 0), the third at
     100000 m with 3 m/s. Of the lengths that `every_hold` once tried, none passed here, as 4 r is
