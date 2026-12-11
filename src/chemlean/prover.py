@@ -187,12 +187,12 @@ class Unknown(OwnArithmetic):
         value = _formula(other)
         if value is None:
             raise ChemError(f"cannot {action} {other!r} and an unknown: it is not an exact number")
-        if not value.top and not value.below and value.dimension == _PLAIN:
+        if _is_plain_zero(value):
             return Unknown(
                 {}, {}, self.dimension, True, None, True
             )  # A plain 0, from which `sum` starts.
         if value.dimension != self.dimension:
-            if not self.top and not self.below and self.dimension == _PLAIN:
+            if _is_plain_zero(self):
                 return value
             kinds = " and ".join(str(Quantity(Fraction(1), x.dimension)) for x in (self, value))
             raise ChemError(f"cannot {action}: the units are those of {kinds}")
@@ -1223,6 +1223,11 @@ def _alone(one: Unknown) -> _Name | None:
     return names[0] if dict(one.top) == {((names[0].number, 1),): Fraction(1)} else None
 
 
+def _is_plain_zero(value: Unknown) -> bool:
+    """Whether it is a 0 without a unit, which fits any unit. A 0 with a unit fits only that one."""
+    return not value.top and not value.below and value.dimension == _PLAIN
+
+
 def _rates(rates: object) -> dict[int, Unknown]:
     found = {}
     pairs = list(rates) if isinstance(rates, list | tuple) else [rates]
@@ -1236,7 +1241,7 @@ def _rates(rates: object) -> dict[int, Unknown]:
             raise ChemError(f"only a single unknown has a rate of its own, and not {one}")
         if name.number in found:
             raise ChemError(f"{one} has two rates")
-        if rate.top:
+        if not _is_plain_zero(rate):
             unit = tuple(a - b for a, b in zip(one.dimension, rate.dimension, strict=True))
             if time not in (None, unit):
                 raise ChemError(f"the rate of {one} is for another unit of time than the others")
@@ -1400,8 +1405,10 @@ def repeats(
         )
 
     `new` names unknowns that are other numbers at each step, such as the next term. `each` holds
-    what is true of them at every step. It is assumed, and not shown. An unknown in neither
-    `steps` nor `new` is the same number all along.
+    what is true of them at every step. It is assumed, and not shown. It may speak of
+    what changes as well, such as of how far a step goes. Then that is assumed of every step too,
+    so take care that it is not what you set out to show. An unknown in neither `steps` nor `new`
+    is the same number all along.
 
     This shows that each claim in `keeps` holds at the start. Then it takes all of them as given,
     for numbers that nobody has chosen, and shows each for what one step makes of those numbers.
@@ -1422,7 +1429,7 @@ def repeats(
         if number not in first:
             raise ChemError(f"say where {text} starts, as in start=[({text}, 0)]")
         for result in (first[number], value):
-            if result.top and result.dimension != _names[number].dimension:
+            if not _is_plain_zero(result) and result.dimension != _names[number].dimension:
                 raise ChemError(f"{text} would change its unit, from one step to the next")
     for number, value in first.items():
         if number not in after:
@@ -1450,6 +1457,12 @@ def repeats(
     _now.moving = was_moving | after.keys()
     try:
         _now.given[:] = fixed
+        for number, value in first.items():
+            if not _is_defined(value):
+                raise ChemError(
+                    f"{_names[number].text} may have no value at the start, as {value} divides by "
+                    "what could be zero, or takes a root of what could be below it"
+                )
         for claim in kept:
             if not Claim(_replaced(claim.of, first), claim.kind).holds():
                 raise ChemError(f"'{claim}' is not so at the start, or that cannot be shown")
@@ -1534,8 +1547,8 @@ def _replaced(formula: Unknown, by: Mapping[int, Unknown]) -> Unknown:
         for key, power in under:
             part = part / _put_in(key.base, by) ** power
         result = result + part
-    good, everywhere = result.never_negative, result.everywhere
-    return Unknown(result.top, result.below, formula.dimension, good, result.pieces, everywhere)
+    # It is only compared from here on, so it does not say whether it can be below zero.
+    return Unknown(result.top, result.below, formula.dimension, pieces=result.pieces)
 
 
 def _put_in(a: Polynomial, by: Mapping[int, Unknown]) -> Unknown:

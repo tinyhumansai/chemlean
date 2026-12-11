@@ -757,3 +757,69 @@ def test_a_step_does_not_make_a_root_sure() -> None:
             lasts([(x, -1)], always=[root + 1 > 0])
     with pytest.raises(ChemError):
         repeats([(x, x - 1)], [(x, 0)], keeps=[x >= -5000], using=[sqrt(x)])
+
+
+@pytest.mark.parametrize("start", [lambda a: 1 / a, lambda a: sqrt(a)])
+def test_a_start_that_may_have_no_value_is_refused(start: Any) -> None:
+    """It had one where it was written down. No claim in `keeps` has to mention it."""
+    a, y, z = unknown("a"), unknown("y"), unknown("z")
+    with given(a > 0):
+        first = start(a)
+        assert repeats([(z, z + y**2), (y, y)], [(z, 0), (y, first)], keeps=[z >= 0])
+    with pytest.raises(ChemError, match="y may have no value at the start"):
+        repeats([(z, z + y**2), (y, y)], [(z, 0), (y, first)], keeps=[z >= 0])
+    with pytest.raises(ChemError, match="y may have no value at the start"):
+        repeats([(y, y)], [(y, first)], keeps=[y - y >= 0])  # There is no y left in this claim.
+
+
+def test_a_start_made_in_another_theorem_is_looked_at_again() -> None:
+    program = dedent(
+        """
+        from chemlean import *
+
+        x, y, c = unknown("x"), unknown("y"), unknown("c")
+        made = []
+
+
+        @theorem
+        def one():
+            with given(c > 0):
+                made.append(1 / c)
+            return True
+
+
+        @theorem
+        def two():
+            return repeats([(x, x + 1), (y, y)], [(x, 0), (y, made[0])], keeps=[x >= 0])
+        """
+    )
+    problems = check(program).problems
+    assert any("y may have no value at the start" in problem.message for problem in problems)
+
+
+def test_putting_formulas_in_does_not_make_a_root_sure() -> None:
+    """The root of y goes along unchanged while z is put in. It still has no value for y < 0."""
+    y, z = unknown("y"), unknown("z")
+    with given(y >= 0):
+        root = sqrt(y)
+        keeps = [sqrt(z**2 + sqrt(y) ** 2) >= 0]
+        assert repeats([(z, z + 1)], start=[(z, 0)], keeps=keeps)
+    with pytest.raises(ChemError):
+        show(y >= 0, using=[root >= 0, root])
+
+
+def test_a_zero_with_another_unit_is_not_a_plain_zero() -> None:
+    """A 0 without a unit fits any unknown, as the empty sum does. A 0 with a unit has that one."""
+    length, time = unknown("l", "m"), unknown("t", "s")
+    nothing, zero = quantity("0 s"), quantity("0 m")
+    with pytest.raises(ChemError, match="l would change its unit"):
+        repeats([(length, nothing)], start=[(length, 0)], keeps=[length >= zero])
+    with pytest.raises(ChemError, match="l would change its unit"):
+        repeats([(length, length)], start=[(length, nothing)], keeps=[length >= zero])
+    with pytest.raises(ChemError, match="another unit of time"):
+        change(length, [(time, quantity("1")), (length, quantity("0 kg"))])
+    assert repeats([(length, 0)], start=[(length, 0)], keeps=[length >= zero])
+    assert repeats([(length, zero)], start=[(length, zero)], keeps=[length >= zero])
+    assert show(change(length, [(time, quantity("1")), (length, 0)]) == 0)
+    still = [(time, quantity("1")), (length, quantity("0 m/s"))]
+    assert show(change(length, still) == quantity("0 m/s"))

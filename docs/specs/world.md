@@ -239,6 +239,8 @@ Names are unique across the library.
 | `solar_system` | the Sun, eight planets, and large moons, with their places at any time | planets on ellipses; how planets turn each other's orbits; moons that keep in step | pulls of other planets are left out of `place`, and added up step by step in a `sky` | `orbits`, `moving_bodies` | defined |
 | `tides` | a body that is pulled harder on its near side | stretching; how close a comet or moon can come; places where a third body balances, and when it stays there; days that grow as long as months | bodies of one density, far apart or at rest towards each other; no friction, and so no times | `solar_system`, `orbits` | defined |
 | `star_fusion` | nuclei in the hot gas of a star | how often they fuse; the chain of protons and the cycle of carbon; the power of a star; its neutrinos | gas that has burned for a while, and is not so dense that electrons change much | `nuclear_reactions`, `star_interiors` | defined |
+| `star_opacity` | light on its way through the hot gas of a star | none of its own: how much area the gas puts in the way, read from published tables, and held against free electrons | 0.63 to 63 million kelvin; 2% of the mass heavier than helium, in the proportions of the Sun, which has a little less | `quantum_electrodynamics` | defined |
+| `ageing_stars` | a star in layers that gives off light and burns its hydrogen, from its birth on | none of its own: weight, heat, and power fit in every layer at once; the Sun at any age, and which stars boil inside | 0.9 to 1.2 and 1.5 to 6 suns, while the middle has hydrogen; all atoms have lost their electrons; one number is set by the size of the Sun, so sizes up to 1.2 suns are no prediction | `star_fusion`, `star_opacity`, `star_interiors` | defined |
 | `starlight` | light from a star, and the atoms it passed | magnitudes; colour and heat; how many atoms lose an electron (Saha), and which lines show | stars as black surfaces; thin gas in balance | `statistical_mechanics`, `hydrogen` | defined |
 | `distances` | stars and galaxies, and how far away they are | parallax; stars that pulse; light in a universe that grows; exploding stars | flat space with matter and dark energy, and no dust left in the light | `expansion`, `starlight` | defined |
 | `exoplanets` | a star and a planet that is not seen | how fast the star comes and goes; how much light the planet hides; its mass, size, and warmth | orbits that close, seen from their edge; stars as bright at the edge as in the middle | `stars`, `orbits` | defined |
@@ -349,10 +351,10 @@ and proposes an order for filling the gaps:
 - **The early universe.** Inflation and the heights of the peaks in the oldest light are missing. Light
   nuclei are followed up to beryllium-7, and atoms with two levels. The small corrections
   to the decay of neutrons, which add 1.84% to helium, are quoted and not worked out.
-- **Stars that age.** Fusion gives the power of a layer, but stars are still built from one rule
-  between pressure and density. So a star like the Sun comes out with half its power. How heat gets
-  out, how gas is stirred, and how a star ages are missing, and so are dust between the stars and
-  the shape of the dark matter around a galaxy.
+- **Giants, and how stars die.** Stars age until the hydrogen in their middle runs out. What comes
+  after, a giant that burns helium, is missing. So are stars lighter than 0.9 suns, how fast gas
+  boils near a surface, and helium that sinks. The opacity of gas is read from tables. Dust between
+  the stars and the shape of the dark matter around a galaxy are missing too.
 - **How planets form and change.** They are given as they are today. Friction in moons, rings, and
   seas is missing, so tides say where things end and not how long it takes. So are air and weather.
 - **Matter of neutron stars.** The force between neutrons is taken from nuclei and carried on to matter
