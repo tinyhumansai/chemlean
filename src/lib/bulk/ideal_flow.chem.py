@@ -553,11 +553,11 @@ def a_loop_that_moves_with_the_fluid_keeps_its_circulation_and_a_fixed_one_does_
     The whirls are 3 and 1 m^2/s a metre apart, and the loop starts 0.3 m around the first. After
     2.5 s the pair has turned, the whirl has gone 0.36 m, and the loop went with it and was bent:
     its points are now 0.294 to 0.313 m from the whirl. Its circulation is still the 3 of the whirl
-    inside, to 0.5%. The same loop held at its first place has the whirls outside it, and counts less
-    than a hundredth of that. At the start the loop is 0.2% short, as a polygon of 64 sides, and
+    inside, to 0.5%. The same loop held at its first place has the whirls outside it, and counts
+    less than a hundredth of that. At the start the loop is 0.2% short, as a polygon of 64 sides, and
     the 0.4% short at the end is that too, and not the steps: with 128 points and half the step it
     is 0.10% short, with 256 points and a quarter of the step 0.03% (a run of 17 s, so not done
-    here), and with 64 points and half the step it is 0.42% short, as before.
+    here), and with 64 points and half the step it is 0.41% short, as before.
     """
     strengths = [_THREE, quantity("1 m^2/s")]
     places = [(0 * _METRE, 0 * _METRE), (_METRE, 0 * _METRE)]
@@ -587,8 +587,8 @@ def vortex_lines_close_for_every_flow_tried_and_not_for_a_wrong_vorticity():
     """The vorticity of a speed field has no divergence, for three odd fields at three places.
 
     The fields are (x y z, sin(x z) + x y^2, e^y z^2), the flow of Arnold, Beltrami and Childress
-    (sin z + cos y, sin x + cos z, sin y + cos x), and (y z^2, x^2 z, x y^2). Nobody chose them to be
-    nice. Three things are refused: a vorticity of (x, 0, 0), which has a source, so it is the
+    (sin z + cos y, sin x + cos z, sin y + cos x), and (y z^2, x^2 z, x y^2). Nobody chose them
+    to be nice. Three things are refused: a vorticity of (x, 0, 0), which has a source, so it is the
     vorticity of no flow; a curl with the sign of one term slipped, for the first field; and the
     same for the third. So the law can fail, and the true curl passes it for a reason.
     """
