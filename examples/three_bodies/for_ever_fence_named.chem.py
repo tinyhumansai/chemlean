@@ -763,8 +763,8 @@ def _asked():
     Gives how far K is from the edge of the region where P is bounded, the number that has to be
     below 1, and how close the true curve is then.
 
-    The names are those of the paper, section 2.4, with n = 1, t = 1, and its constants unchanged. Where the list
-    in its section on the implementation has a larger one (C8), that one is used.
+    The names are those of the paper, section 2.4, with n = 1, t = 1, and its constants
+    unchanged. Its section on the implementation has a larger C8, and that one is used.
     Our coordinates are the angle and J. The area is that of the plane, so its matrix is constant:
     it counts 1, and its rates 0. The direction N0 is that of J, so N0' Omega N0 = 0 and c_A = 0.
     """

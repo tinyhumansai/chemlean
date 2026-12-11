@@ -327,10 +327,11 @@ that is what this folder asks.
 
 **Opened and read, at least in the parts used:** [Kapela and Simó][ks], [Capiński and Gidea][cg]
 (introduction), [Albouy and Dullin 2024][ad24], [Hu and others 2023][hu23] (introduction),
-[Hu and others 2026][hu26] (first sections), [Celletti and Chierchia 2006][cc06] (sections 2 and 3).
+[Hu and others 2026][hu26] (first sections), [Celletti and Chierchia 2006][cc06] (sections 2 and 3),
+[Figueras, Haro, Luque][fhl] (the theorem of section 2, its proof for the constants, and the bound on divisors).
 
 **Seen only as an abstract:** [Moeckel 1984][moeckel84], [Marchal and Bozis][mb82],
-[Wilczak and Barrio][wb], [Giorgilli and others][gls], [Figueras, Haro, Luque][fhl]. **Not seen:**
+[Wilczak and Barrio][wb], [Giorgilli and others][gls]. **Not seen:**
 Shibayama, Siegel and Moser, Arnold, Robutel, Féjoz; they are named as others cite them. **All the others**
 were read only as excerpts that a search gave.
 
