@@ -308,15 +308,19 @@ def whirl_velocity(at, whirls):
     would be endless.
     """
     _place("place", at)
-    x, y = at
-    u = v = 0 * _METRE / _SECOND
     for whirl in _list("whirls", whirls):
         if not (isinstance(whirl, (tuple, list)) and len(whirl) == 2):
             raise ChemError(f"each whirl must be (circulation, (x, y)): it is {whirl!r}")
-        strength, place = whirl
-        _need("m^2/s", floor="none", circulation=strength)
-        _place("place of the whirl", place)
-        px, py = place
+        _need("m^2/s", floor="none", circulation=whirl[0])
+        _place("place of the whirl", whirl[1])
+    return _velocity(at, whirls)
+
+
+def _velocity(at, whirls):
+    """`whirl_velocity` for places and whirls that are already known to be good."""
+    x, y = at
+    u = v = 0 * _METRE / _SECOND
+    for strength, (px, py) in whirls:
         du, dv = _swirl(strength, x - px, y - py)
         u, v = u + du, v + dv
     return u / (2 * pi), v / (2 * pi)
@@ -339,7 +343,7 @@ def _carried(strengths, count):
         rates = []
         for i, place in enumerate(places):
             others = [w for j, w in enumerate(whirls) if j != i] if i < count else whirls
-            rates += whirl_velocity(place, others)
+            rates += _velocity(place, others)
         return tuple(rates)
 
     return rule
@@ -385,7 +389,7 @@ def loop_circulation(state, strengths):
     places = [(state[i], state[i + 1]) for i in range(0, len(state), 2)]
     whirls = list(zip(strengths, places[:count], strict=True))
     loop = places[count:]
-    speeds = [whirl_velocity(p, whirls) for p in loop]
+    speeds = [_velocity(p, whirls) for p in loop]
     total = 0 * _METRE * _METRE / _SECOND
     for k, (a, b) in enumerate(zip(loop, [*loop[1:], loop[0]], strict=True)):
         (ua, va), (ub, vb) = speeds[k], speeds[(k + 1) % len(loop)]
