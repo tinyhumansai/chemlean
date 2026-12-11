@@ -79,11 +79,12 @@ def hertz_knudsen(density, area, mass, size, temperature, rate):
     """Molecules leave at n v A / 4, the rate at which they would hit that much wall.
 
     Approximate: to 2%. It holds when the hole is far narrower than the mean free path (Knudsen
-    number over 10, where the flow is free-molecular, as the page on the Knudsen number says). Ten is
-    a convention. Willis (J. Fluid Mech. 21, 1965) finds that collisions on the way out add a share
-    0.083 Re to the flow through a thin round hole, with Re = 2 R rho sqrt(k T / m) / viscosity, which
-    is 1% to 1.5% at Knudsen number 10; the 2% is that, and a hole with thickness adds more. Where
-    molecules collide on the way out, the gas flows as a fluid and the rate is different.
+    number over 10, where the flow is free-molecular, as the page on the Knudsen number says).
+    Ten is a convention. Willis (J. Fluid Mech. 21, 1965) finds that collisions on the way out
+    add a share 0.083 Re to the flow through a thin round hole, with
+    Re = 2 R rho sqrt(k T / m) / viscosity, which is 1% to 1.5% at Knudsen number 10. The 2% is
+    that, and a hole with thickness adds more. Where molecules collide on the way out, the gas
+    flows as a fluid and the rate is different.
     """
     return abs(rate / effusion_rate(density, area, mass, temperature) - 1) < exact("0.02")
 
@@ -92,9 +93,9 @@ def hertz_knudsen(density, area, mass, size, temperature, rate):
 def graham(gas1, gas2, density, area, temperature, rate1, rate2):
     """Through one hole, at one temperature and pressure, rates go as 1 / sqrt(mass).
 
-    Approximate: to 4%, twice the 2% of `hertz_knudsen`, which each rate may be off by. It holds for
-    effusion, when both gases fly free through the hole. It is not a law of diffusion through another
-    gas, as the measured numbers below show.
+    Approximate: to 4%, twice the 2% of `hertz_knudsen`, which each rate may be off by. It holds
+    for effusion, when both gases fly free through the hole. It is not a law of diffusion through
+    another gas, as the measured numbers below show.
     """
     return abs(rate1 / rate2 * sqrt(gas1.mass / gas2.mass) - 1) < exact("0.04")
 
@@ -400,14 +401,14 @@ def the_gas_left_behind_gets_colder_whatever_the_amount():
 # and Mason, J. Phys. Chem. Ref. Data 1, 3 (1972), https://srd.nist.gov/jpcrdreprint/1.3253094.pdf.
 # Table 13 gives P D = A T^s for Ne, Ar and Kr in N2 (Group III), and Table 12 gives
 # P D = A T^s / ln(phi0 / k T)^2 for He in N2 (Group II). Fig. 4 puts their error at 2% to 3% at
-# 300 K, so each fit is taken to be uncertain by 3%.
+# 300 K. I allow 4% at 273 K, a little colder (the bound of `measured` is 3 times the 1.3% given).
 _MARRERO = "Marrero and Mason, J. Phys. Chem. Ref. Data 1, 3 (1972), Tables 12 and 13, Fig. 4"
 _ice = quantity("273.15 K")
 
 
 def _power_fit(a, s):
     kelvins = _ice / quantity("1 K")
-    return measured("1.00(3)", _MARRERO) * quantity(a) * exp(exact(s) * log(kelvins))
+    return measured("1.000(13)", _MARRERO) * quantity(a) * exp(exact(s) * log(kelvins))
 
 
 _in_nitrogen = {
