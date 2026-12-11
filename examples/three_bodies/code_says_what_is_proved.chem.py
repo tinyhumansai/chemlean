@@ -31,6 +31,15 @@ above 0). So a run that ends in "could be zero" is run again with what it asked 
 - A branch that only an interval can take is not taken by a point. `_above` of
   `for_ever_parting.chem.py` has one, for a bound that is across 0.
 - Nothing about how long a solver runs, or about what the steps of `settled_by.chem.py` do.
+- **Only bodies on a line (one direction).** With three directions `all_part` on unknowns took over
+  10 minutes and did not end, and with two it took 2 minutes 24 seconds, as the root of a sum of
+  squares and the divisions by it make a formula too large for the prover. On a line it takes
+  about 5 seconds. The line is a case of the code, and not a proof for two or three directions.
+  Passing the root as an unknown of its own (r with r^2 = the sum, and r > 0) was not tried. It is
+  what to try next, and then `leaves_a_loose_pair`, `leaves_sooner`, and `never_this_near`, which
+  are **not covered here**: no check of them was made.
+- The run takes the code of `for_ever_parting`, `tree_escapes_sooner`, and `three_body_fates`
+  without their theorems (`_loaded`), and the one theorem of `for_ever_parting` that is joined.
 
 **What is joined by hand,** by reading: that `_Num` stands for the numbers of the code in the one
 way said above, that `_means` says what each unknown of a theorem is, and that a test is given the
