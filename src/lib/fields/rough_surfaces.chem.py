@@ -175,7 +175,7 @@ def _bouncing(first, absorb, leave, p1):
     """The chances are above 0 and below 1; at least 1/30 bounce off the top; each bounce inside
     ends the walk with a chance of at least 1/4; and the first touch polarizes by a share up to 1.
 
-    That keeps the number that bounce once at 1300 or more of the photons thrown, and the walks short.
+    That keeps 1300 or more photons bouncing once, and the walks short.
     """
     return (
         all(0 < x < 1 for x in (first, absorb, leave))
