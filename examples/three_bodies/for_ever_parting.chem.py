@@ -586,9 +586,10 @@ def the_leaver_pulls_the_two_of_the_pair_almost_alike():
     """The difference f of the pulls of the leaver on the two of the pair has |f| <= 2 G m3 r / L^3.
 
     That is the three theorems above, in order, joined by `show(..., using=[...])`: each is given
-    what the one before it shows. The formula for |f| below is the pull G m3 y / |y|^3 at the two
-    places, and the bound needs no integral: only |d1 - d2| <= r. d1 and d2, the distances of the two from
-    the leaver, are at least L = R - A, as e >= R - r and r < A. And |d1 - d2| <= r is the triangle
+    what the one before it shows. The formula for |f| is the pull G m3 y / |y|^3 at the two
+    places, and the bound needs no integral: only |d1 - d2| <= r. d1 and d2, the distances of the
+    two from the leaver, are at least L = R - A, as e >= R - r and r < A. And |d1 - d2| <= r is
+    the triangle
     inequality. Both are facts of gravity and place, and are given here.
     """
     with (
