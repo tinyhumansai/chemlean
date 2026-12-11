@@ -45,7 +45,7 @@ def _no_open_d_or_f(atom):
 
 
 def _in_the_s_and_p_blocks(atom, charge):
-    """Every atom from `charge` places before it up to it follows the filling rule and fills only s and p."""
+    """Every atom from `charge` places back up to this one follows the filling rule, in s and p."""
     number = _isotopes.atomic_number(atom)
     if charge < 1 or number - charge < 1:
         return False
@@ -162,7 +162,7 @@ def hund_rules_give_the_published_neutral_ground_terms():
 
 @theorem
 def the_range_of_the_displacement_is_tried_on_both_sides():
-    """Inside it, 198 of 198 cases hold (atoms to Z = 103, charges to 6). Iron and its kin are outside."""
+    """Inside it 198 of 198 cases hold (Z to 103, charges to 6). Iron and its kin lie outside."""
     outside = (V, Fe, Co, Ni, Cr, Ti, Sc, Cu, Zn)
     inside = (Be, C, Ne, Na, Si, Ar, Ca, Ga, Ge, Kr, Sr, In, Ba, Tl)
     return (
@@ -176,7 +176,7 @@ def the_range_of_the_displacement_is_tried_on_both_sides():
 
 
 def _outer(text):
-    """The 3d and 4s subshells of a NIST configuration such as "3d6.(5D).4s", without parent terms."""
+    """The 3d and 4s subshells of a NIST configuration such as "3d6.(5D).4s"."""
     out = {}
     for part in text.split("."):
         if part and not part.startswith("("):
@@ -269,7 +269,7 @@ def _wavenumber(text, symbol):
 
 
 def binding(symbol, name):
-    """How tightly the outer electron is held in a level, as a wavenumber: the limit minus the level."""
+    """How tightly the outer electron is held in a level, as a wavenumber: limit minus level."""
     limit = _wavenumber(_ROW[symbol, "limit"][0], symbol)
     if name == "3s":
         return limit
@@ -391,7 +391,7 @@ def s_and_p_levels_are_held_tighter_than_hydrogen_so_the_law_refuses_them():
 
 @theorem
 def the_displaced_spectrum_lies_at_higher_energy():
-    """The 3s to 3p step grows from Na I to Si IV (2.1 to 8.9 eV), and the 3s defect shrinks from 1.37 to 0.80."""
+    """The 3s to 3p step grows from 2.1 to 8.9 eV, and the 3s defect shrinks from 1.37 to 0.80."""
     steps = [binding(s, "3s") - binding(s, "3p") for s in _IONS]
     defects = [quantum_defect(core_charge(s), 3, binding(s, "3s")) for s in _IONS]
     return (
