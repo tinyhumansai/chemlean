@@ -388,15 +388,15 @@ def a_pair_over_its_bound_holds_the_third():
         gone == 15 * far / 16,
         most == 16 * (1 + share) * big / (15 * share * _lost),
         example=[
-            share == quantity("0.3"),
+            share == quantity("0.25"),
             _lost == quantity("4 kg m^2 s^-2"),
-            big == quantity("1 kg m^3 s^-2"),
-            gone == quantity("1 m"),
+            big == quantity("15 kg m^3 s^-2"),
+            gone == quantity("15 m"),
             floor == quantity("3 kg^3 m^6 s^-4"),
             spin2 == quantity("1 kg^2 m^4 s^-2"),
             least == quantity("3 kg m^2 s^-2"),
-            far == quantity("1.0666666666666667 m"),
-            most == quantity("1.0666666666666667 m"),
+            far == quantity("16 m"),
+            most == quantity("20 m"),
         ],
     ):
         step = show((1 + share) * least <= _lost, using=[(1 + share) * floor * least <= _lost * floor])
