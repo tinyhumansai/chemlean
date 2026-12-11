@@ -87,6 +87,14 @@ The program named holds the law or a theorem that shows it.
 | Wien's law | `statistical_mechanics` |
 | Young-Laplace equation | `surfaces` |
 
+Covered does not mean held as firmly as the rest. Some stand in a narrower form than their name says:
+
+- **Leidenfrost effect:** the gap under a drop and its lifetime come out of the right size only.
+- **Faxén's law:** the drag in even flow was measured. The part from a flow that curves is shown by
+  algebra and by sums over the ball, and no measurement of it was found.
+- **Lamm equation:** Svedberg's mass was measured on two proteins. The moving boundary is held only
+  against cells that count every particle.
+
 ## In part
 
 | Law | What is there |
