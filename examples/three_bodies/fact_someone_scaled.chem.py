@@ -13,8 +13,8 @@ x_i / t. Then (x_i / t)' = u_i / t, so u says how fast the shape of the three ch
    W' = - (2 W + U) / t = (U - 2 S) / t. It is not signed. P is.
 3. `the_shape_moves_less_than_the_pull_in_the_end`: S <= U + P0 / t^2 from t0 on, so the shape
    cannot move fast while the pull is small.
-4. `a_pair_that_is_far_for_ever_has_a_speed_in_the_end`: a distance r with r'' <= K / t^2 and
-   r >= s t for every t >= t1 has r' >= s - K / t1 at t1. In numbers, and no limit.
+4. `a_distance_that_is_far_for_ever_has_a_speed_in_the_end`: a distance r with r'' >= - K / t^2 and
+   r >= s t for ever has r' >= s / 2 from some time on. In numbers, and no limit.
 
 What this does not give: a bound pair keeps S above 0 (its inside speeds), so S -> 0 is false and
 `x / t` converges only for the centre of the pair. See `fact_someone_leaves.chem.py`.
@@ -122,60 +122,56 @@ _t1 = unknown("t at t1", "s")
 _r1, _p1 = unknown("r at t1", "m"), unknown("r' at t1", "m/s")
 
 
-@theorem
-def a_pull_at_most_K_over_t_squared_never_lets_r_prime_climb_by_more_than_K_over_t1():
-    """From t1 on, r' + K / t does not rise, so r' <= r'(t1) + K / t1.
-
-    `throughout`: r'' <= K / t^2, as for two bodies far from the third, in
-    `fact_someone_leaves.a_ratio_that_does_not_fall_does_not_fall_much`, from the other side.
-    """
-    with given(_t1 > 0, _t > 0):
-        return lasts(
-            [(_t, quantity("1")), (_rr, _pr), (_pr, _br)],
-            always=[_t > 0],
-            never_falls=[_t >= _t1, -_pr - _k / _t >= -_p1 - _k / _t1],
-            throughout=[_k / _t**2 - _br >= 0],
-        )
+_c_late = unknown("c", "m/s")
+_motion = [(_t, quantity("1")), (_rr, _pr), (_pr, _br)]
 
 
 @theorem
 def a_distance_with_a_slow_start_is_below_s_t_in_the_end():
     """If r' <= c from t1 on, with c below s, then r < s t some day, within (r1 - s t1) / (s - c).
 
-    `counts_down` is r - s t, which falls at least at s - c, as long as r >= s t.
+    So a distance with r >= s t for ever has r' > c at some time after each t1. That is how it is
+    used. `counts_down` is r - s t, which falls at least at s - c, as long as r >= s t.
     """
-    with given(_t1 > 0, _t > 0, _c < _s):
+    with given(_t1 > 0, _t > 0, _c_late < _s):
         return happens(
             _rr < _s * _t,
-            [(_t, quantity("1")), (_rr, _pr), (_pr, _br)],
+            _motion,
             counts_down=_rr - _s * _t,
-            by=_s - _c,
-            throughout=[_pr <= _c],
+            by=_s - _c_late,
+            throughout=[_pr <= _c_late],
         )
 
 
-_motion = [(_t, quantity("1")), (_rr, _pr), (_pr, _br)]
+@theorem
+def a_speed_never_falls_by_more_than_K_over_t1():
+    """From t1 on, r' - K / t does not fall, so r' >= r'(t1) - K / t1.
+
+    `throughout`: r'' >= - K / t^2. **Only this side is true of a distance.** r'' is the pulls along
+    the line, which are at most K / t^2 either way, and |v across|^2 / r, which is never below 0 and
+    can be large. A body that passes another on a straight line has r'' > 0 with no pull at all.
+    """
+    with given(_t1 > 0, _t > 0):
+        return lasts(
+            _motion,
+            always=[_t > 0],
+            never_falls=[_t >= _t1, _pr - _k / _t >= _p1 - _k / _t1],
+            throughout=[_br + _k / _t**2 >= 0],
+        )
 
 
 @theorem
 def a_distance_that_is_far_for_ever_has_a_speed_in_the_end():
-    """If r'' <= K / t^2 from t1 on and r' (t1) + K / t1 < s, then r < s t some day.
+    """If r >= s t and r'' >= - K / t^2 for ever, then r' >= s / 2 from some time on.
 
-    So a distance with r >= s t for every t >= t1 has r' (t1) >= s - K / t1, at each such t1. This
-    is "r' tends to at least s" in numbers: the least speed that it can have at t1, and no limit.
-    The day is at most (r1 - s t1) / (s - c) after t1, for c = r' (t1) + K / t1.
-    `joined`: the speed theorem shows r' <= c at every moment, as r' + K / t does not rise and
-    K / t is above 0. The theorem of the day assumes it, and takes c as that number.
+    Take c = 3 s / 4 and t1 = 4 K / s. By `a_distance_with_a_slow_start_is_below_s_t_in_the_end`
+    r' > c at some t2 >= t1. From t2 on r' >= c - K / t2, which is at least s / 2. The time t2 is
+    not named here: it is some time after t1.
     """
-    with given(_t1 > 0, _t > 0), given(_p1 + _k / _t1 < _s):
-        return joined(
-            [
-                a_pull_at_most_K_over_t_squared_never_lets_r_prime_climb_by_more_than_K_over_t1,
-                a_distance_with_a_slow_start_is_below_s_t_in_the_end.where([(_c, _p1 + _k / _t1)]),
-            ],
-            _motion,
-            once=[_rr < _s * _t],
-            always=[_pr <= _p1 + _k / _t1],
-            start=[_t >= _t1, -_pr - _k / _t >= -_p1 - _k / _t1],
-            throughout=[_t > 0, _k / _t**2 - _br >= 0],
-        )
+    with given(_t1 > 0), given(_t1 * _s >= 4 * _k, _p1 >= 3 * _s / 4, _pr >= _p1 - _k / _t1):
+        enough = show(_pr >= _s / 2, using=[_k / _t1 <= _s / 4])
+    return (
+        enough
+        and a_distance_with_a_slow_start_is_below_s_t_in_the_end()
+        and a_speed_never_falls_by_more_than_K_over_t1()
+    )

@@ -46,7 +46,7 @@ in words, or open.
     |   |- S = U + P / t^2, so S <= U + P0 / t^2 from t0 on: shown, `fact_someone_scaled`
     |   `- no chain of flybys, the nearest pair changing at times that grow: textbook, not read;
     |      open for a direct proof, and P and S do not give it
-    |- (F) all three far for ever: r' >= s - K / t1 at each t1, so `all_part`: shown in numbers
+    |- (F) all three far for ever: r' >= s / 2 in the end, so `all_part`: shown in numbers
     |   (`a_distance_that_is_far_for_ever_has_a_speed_in_the_end`,
     |   `three_far_for_ever_give_all_part`)
     `- (C) one pair near for ever: as steps 2, 2a, 2b, 2c of `a_test_says_yes_some_day`. Shown:
@@ -72,7 +72,7 @@ Marchal and Saari (1976) that was not read here.
 - round 2: that `the_pattern_of_near_and_far_settles` follows from
   `each_place_is_a_speed_times_time`
   (the A_i with equal values are the near pair), and that case (F) gives `all_part`: the vector
-  fact r'' <= K / t^2 for each pair, in `three_far_for_ever_give_all_part`;
+  fact r'' >= - K / t^2 for each pair, in `three_far_for_ever_give_all_part`;
 - that the code of the three tests computes the formulas that are named for them.
 """
 
@@ -414,21 +414,22 @@ def the_pattern_of_near_and_far_settles():
         " r < s t and the other two are >= s t. Open here: a proof that uses d > 0 to shut out a"
         " body that flies between the other two for ever, with passes at times that grow. Only a"
         " part is shown: `fact_someone_scaled` (P = E t^2 - t I' + I never rises, S <= U + P0 /"
-        " t^2, and r' >= s - K / t1 for a distance far for ever)"
+        " t^2, and r' >= s / 2 in the end for a distance far for ever)"
     )
 
 
 @theorem
 def three_far_for_ever_give_all_part():
-    """(F) of the pattern: the three speeds are at least s - K / t1, with no limit.
+    """(F) of the pattern: the three speeds are at least s / 2 from some time on, with no limit.
 
     For each pair, `a_distance_that_is_far_for_ever_has_a_speed_in_the_end` of `fact_someone_
     scaled`, with the same K for the three (the sum of the pulls of the third on the two, at most
-    G M / (s t)^2 each, `a_far_body_pulls_at_most_K_over_t_squared`) gives r' >= s - K / t1 at each
-    t1. Take t1 with K / t1 at most s / 2: r' >= s / 2 =: b, and r >= s t >= b t / 2. Then
+    G M / (s t)^2 each, `a_far_body_pulls_at_most_K_over_t_squared`) gives r' >= s / 2
+    from some time on, for each of the three, and so for all from the last of those times on. With
+    b = s / 2, r' >= b and r >= s t >= b t / 2. Then
     `three_that_part_are_found_some_day` (in `for_ever_parting`) says yes for `all_part`.
-    Joined by reading: that the r'' <= K / t^2 of the speed theorem is the one that holds for each
-    pair (the vector fact of `a_ratio_that_does_not_fall_does_not_fall_much`, from the other side).
+    Joined by reading: that r'' >= - K / t^2 for each pair, the vector fact that
+    `a_ratio_that_does_not_fall_does_not_fall_much` takes too. There is no such bound from above.
     """
     return _scaled.a_distance_that_is_far_for_ever_has_a_speed_in_the_end()
 
@@ -438,8 +439,8 @@ def a_test_says_yes_some_day():
     """E > 0, all distances above d for all time: one of `all_part`, `leaves_sooner`,
     `leaves_a_loose_pair` says yes at some time.
 
-    Rests on `each_place_is_a_speed_times_time` and nothing else that is not shown. The steps,
-    which are joined by reading, with the centre of mass at 0 and M the sum of the masses:
+    Rests on one `sorry`, `each_place_is_a_speed_times_time`. The steps below are joined by reading,
+    and some of them take a limit (of a speed, and of the energy H), with the centre of mass at 0 and M the sum of the masses:
 
     0. The unknowns above are the quantities of the three bodies: the speeds are bounded by V,
        and I = sum of m_i |x_i|^2 / 2 is at least E t^2 / 2 from some time on, by the first two

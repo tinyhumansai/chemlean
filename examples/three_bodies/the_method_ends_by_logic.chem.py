@@ -6,9 +6,11 @@ A part of `general_theorem.chem.py`, for `above_zero_energy_the_method_ends` and
 ```text
 TREE
 the method with no time ends, at E > 0, or on a hit, or with a leaver of two that are bound
-|- trying T = 1, 2, 4, ... reaches any time: `trying_longer_and_longer_passes_any_time`  shown
-|- samples come as late as asked: `few_steps_pass_any_time` of `settled_by_proof`  shown there, and
-|    a sample is every 4th step: in words, `_walk` of `settled_by.chem.py` (a line of code, read)
+|- a try with too few bits ends, and the next has more: `for_ever_time.a_run_with_too_few_bits_ends`
+|- for a window of time that is fixed first, some number of bits gets a run through it, with bounds
+|    as tight as asked: `few_steps_pass_any_time`, `enough_bits_keep_every_error_below_any_margin`
+|    of `settled_by_proof`. The window is that of the motion (below), and does not depend on bits
+|- in that window the run is asked: a sample is every 4th step (`settled_by._walk`, read)
 |- a hit at some time is found: what is said of any T after it has one answer:
 |    `after_a_hit_the_answer_for_a_later_time_is_a_hit`                    shown, a case split
 |- a kind with a test that says yes from a time on ends the method: `a_kind_that_is_found_ends_it`
@@ -19,10 +21,13 @@ the method with no time ends, at E > 0, or on a hit, or with a leaver of two tha
 
 **What is logic, and what is motion.** The logic is the case splits below, which are checked by
 going through every true-or-false assignment of the facts, and by the prover for the doubling. A
-premise of a case split is a claim about motion. For each, the theorem that shows it:
+premise of a case split is a claim about motion. With no T, `any_start` makes one walk with no end,
+and starts over with more bits when it has too few. It does not try one T after the other. For each, the theorem that shows it:
 
-- "an answer of `part` or `leaves` and `final` says that no two ever hit":
+- "an answer of `stay`, `part`, or `leaves` and `final` says that no two ever hit":
   `general_theorem.what_is_final_is_true` and `settled_by_proof.a_found_b_is_true`.
+- "a hit" here is two that come within d. The method may say `hit` for two that come within 1.01 d
+  and no nearer. So `hit` as an answer does not say that there was a hit in this sense.
 - "an answer `together` at T, or `leaves` that is not final at T, says that no two came within d
   before T": `settled_by_proof.a_found_c_is_true`. For the second it is what `_walk` of `settled_by`
   is: it reaches T by steps that `_advance` took, and `_advance` returns a hit if there is one in a
@@ -57,46 +62,24 @@ def _implies(a, b):
 
 
 @theorem
-def trying_longer_and_longer_passes_any_time():
-    """T = 1, 2, 4, ... : after n tries, T is at least n + 1, so any time is passed.
-
-    By induction on the number of doublings: T' = 2 T >= 2 (n + 1) >= n + 2 as n >= 0.
-    So for a time T0, the try number n = T0 has T above T0.
-    """
-    tries, length = unknown("n"), unknown("T")
-    return repeats(
-        [(length, 2 * length), (tries, tries + 1)],
-        start=[(length, 1), (tries, 0)],
-        keeps=[length >= tries + 1, tries >= 0],
-    )
-
-
-@theorem
-def a_time_that_is_tried_is_above_any_time():
-    """If n >= T0 and T >= n + 1, then T > T0: from the doubling to a time that is asked."""
-    wanted, tries, length = unknown("T0", "s"), unknown("n", "s"), unknown("T", "s")
-    with given(tries >= wanted, length >= tries + quantity("1 s")):
-        return show(length > wanted)
-
-
-@theorem
 def after_a_hit_the_answer_for_a_later_time_is_a_hit():
-    """If two hit at T0 < T, the one answer that the method gives for T is a hit.
+    """If two hit at T0 < T, the one answer that the method gives for T is `hit`.
 
-    The answer is one of five: hit, part, leaves and final, leaves and not final (T is over), and
-    together. Each of the last four says that no two hit: for ever for the second and third, and
-    before T for the fourth and fifth. A hit at T0 < T is a hit before T, and a hit at all.
-    `hit` says that two hit. The case split goes through every assignment.
+    The answer is one of six: hit, stay, part, leaves and final, leaves and not final (T is over),
+    and together. Each of the last five says that no two hit: for ever for the second to the fourth,
+    and before T for the last two. A hit at T0 < T is a hit before T, and a hit at all.
+
+    **This is not for `first=True`.** Then the walk stops as soon as it is known who leaves, which can
+    be before the other two hit. Its answer says so: "unless two of them hit later".
     """
-    kinds = ("hit", "part", "leaves_final", "leaves_open", "together")
+    kinds = ("hit", "stay", "part", "leaves_final", "leaves_open", "together")
     names = (*kinds, "hit_before_T", "hit_ever")
     one_of_them = lambda c: sum(c[k] for k in kinds) == 1  # noqa: E731
     return _everywhere(
         names,
         [
             one_of_them,
-            lambda c: _implies(c["hit"], c["hit_before_T"]),
-            lambda c: _implies(c["part"] or c["leaves_final"], not c["hit_ever"]),
+            lambda c: _implies(c["stay"] or c["part"] or c["leaves_final"], not c["hit_ever"]),
             lambda c: _implies(c["leaves_open"] or c["together"], not c["hit_before_T"]),
             lambda c: _implies(c["hit_before_T"], c["hit_ever"]),
             lambda c: c["hit_before_T"],  # Two hit at T0 < T.

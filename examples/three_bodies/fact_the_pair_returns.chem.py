@@ -22,7 +22,7 @@ k_c = G m3 A^2 / (w L(t)^2). Two sizes of the value of P: at d and at d1 = 1.001
     |- F: P_t(d1) >= 7 mu / 8, so P_s(d1) >= 3 mu / 4 for all s >= t .. shown (3)
     |    and then r <= d2 within a time that can be worked out ........ shown (5)
     |- in N and F the steps see r <= 1.003 d, so a hit is said ........ shown (6)
-    |- the time: from L(t) >= L* on, and L(t) >= L(0) + w t ........... shown (3)
+    |- the time: late, as said below .................................. shown (3, 5)
 
 **No `sorry` is left here.** What is shown, for every case:
 
@@ -34,7 +34,16 @@ k_c = G m3 A^2 / (w L(t)^2). Two sizes of the value of P: at d and at d1 = 1.001
 5. `the_pair_comes_down_to_d2_in_a_time`: z = r r' / (r - d1) falls at a fixed rate until r <= d2.
 6. `a_step_that_is_passed_never_came_within_1003_thousandths`.
 
-**Why there is no tie.** One of two numbers is below a bound, or it is not: B, N, or F.
+**Why there is no tie.** One of two numbers is below a bound, or it is not: B, N, or F. In B the test
+holds with room to spare, at least k_c^2. So bounds that are tight enough say yes as well.
+
+**What "late" is.** All is said at one moment t, with its A, w, S, and L = R - A. Late means that L is
+at least as great as each of these asks: `from_a_named_size_of_L_every_smallness_holds` (N and B),
+`the_push_fades_enough` with e = 3 mu / 4 (F), `for_ever_parting.the_length_from_the_energy_passes_
+in_the_end` (that this A may be used), and d, which the code asks. Which of them asks for most
+depends on the start: for a slow leaver it is the first, and for a fast one the second. A may be
+another number at a later t. It tends to a number above 0, as the leaver's speed does, so what is
+asked of L stays below some number, and L grows past it. From then on every moment is late.
 
 **Why d2 is 1.002 d and not 1.01 d.** A is said for a distance within 1.01 d *at the end of a step*.
 In the middle of a step a distance of 1.009 d may be passed over, and rightly. Only one below
@@ -46,8 +55,7 @@ In the middle of a step a distance of 1.009 d may be passed over, and rightly. O
 - That the code of `never_this_near` computes the test of `the_test_says_yes_when_the_value_at_d_
   is_below_minus_delta`, with p = c - k_c, q' = h + k_h. It looks at reaches A of three kinds, from
   `every_hold`. The third, 5/4 and 2 times G m1 m2 / (n R'^2 / 2 - E), does not depend on where the
-  pair is in its turn, by `for_ever_parting.the_length_from_the_energy_passes_in_the_end`. So A can
-  be taken as one number for all later moments. It has to be at least g / |h|, which
+  pair is in its turn, by `for_ever_parting.the_length_from_the_energy_passes_in_the_end`. It has to be at least g / |h|, which
   `the_pair_stays_bound_by_g_over_A` gives.
 - That h and c here are those of the pair, with the push of `for_ever_parting`:
   |f| <= 2 G m3 A / L^3.
@@ -364,7 +372,8 @@ def the_test_says_yes_when_the_value_at_d_is_below_minus_delta():
     - The last: p^2 >= c^2 - 2 c' k_c, and P(d) < -2 k_h d^2 - 2 c' k_c says 2 (h + k_h) d^2 + 2 g d
       < c^2 - 2 c' k_c.
 
-    This is the whole of B, and it needs no limit and no later time.
+    It holds with k_c^2 to spare, so bounds on p and q' that are tight enough say it too. This is the
+    whole of B, and it needs no limit and no later time.
     """
     with given(
         _level < 0,
@@ -390,7 +399,7 @@ def the_test_says_yes_when_the_value_at_d_is_below_minus_delta():
             and show(_spin - _kc > 0)
             and show(_level + _kh < 0)
             and show(
-                2 * (_level + _kh) * _near**2 + 2 * _pull * _near < (_spin - _kc) ** 2,
+                2 * (_level + _kh) * _near**2 + 2 * _pull * _near < (_spin - _kc) ** 2 - _kc**2,
                 using=[(_cmax - _spin) * _kc >= 0, _kc**2 >= 0],
             )
         )
@@ -636,9 +645,9 @@ def from_a_named_size_of_L_every_smallness_holds():
     """From L^2 g d^2 w >= 4000000 A G m3 S (8 d^2 + A^2): Theta <= mu / 8 and k_h < g / A.
 
     Here k_h = G m3 S / (w L^2), k_c = G m3 A^2 / (w L^2), c' = S / 2, Theta = 8 d^2 k_h + 2 c' k_c,
-    and mu = g d^2 / (500000 A). With L(t) >= L(0) + w t this is a named time: every t with
-    L(0) + w t >= L*, for L*^2 = 4000000 A G m3 S (8 d^2 + A^2) / (g d^2 w). No limit: after
-    this time, and for every s later than t, `the_value_at_x_moves_little_later` gives
+    and mu = g d^2 / (500000 A). With L(t) >= L(0) + w t it comes by a time that can be
+    named: L(0) + w t >= L*, for L*^2 = 4000000 A G m3 S (8 d^2 + A^2) / (g d^2 w). No limit: after
+    that, and for every s later than t, `the_value_at_x_moves_little_later` gives
     P_s(x) >= P_t(x) - Theta for x up to 2 d.
     """
     k_h = _third * _root / (_slow_w * _big**2)
@@ -879,7 +888,7 @@ def a_step_that_is_passed_never_came_within_1003_thousandths():
 def a_late_moment_that_is_not_a_yes_has_a_hit_to_come():
     """A: at a late moment t where the test does not say yes, r <= 1.002 d now or later.
 
-    - The moment is late: L(t) >= L*, `from_a_named_size_of_L_every_smallness_holds`.
+    - The moment is late, as the top of this file says.
     - Not yes: P_t(d) >= -Delta_t. By `the_value_at_d_is_at_least_minus_c_squared`, B above covers
       c <= k_c too.
     - Case N, P_t(d1) < 7 mu / 8: `a_pair_with_a_small_value_at_the_first_margin_is_below_the_

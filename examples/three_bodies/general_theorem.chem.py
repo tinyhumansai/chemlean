@@ -55,6 +55,8 @@ _someone = use("fact_someone_leaves")
 _returns = use("fact_the_pair_returns")
 _left = use("fact_what_is_left")
 _loner = use("the_loner_is_found")
+_stay = use("fact_stay_is_true")
+_time = use("for_ever_time")
 _logic = use("the_method_ends_by_logic")
 
 
@@ -63,8 +65,9 @@ _logic = use("the_method_ends_by_logic")
 
 @theorem
 def what_is_final_is_true():
-    """`part` and `leaves`, with and without `final`, last for ever, in every case.
+    """`stay`, `part`, and `leaves`, with and without `final`, last for ever, in every case.
 
+    - `stay`: `fact_stay_is_true.stay_is_true`, for a mirror and for a shape that never changes.
     - `part`: `distances_that_outrun_gravity_grow_for_ever`. All distances grow, so none is hit.
     - `leaves`, two bound: `the_sooner_tests_last`. The leaver keeps w, and the two stay within A.
     - `leaves`, two loose: `a_leaver_outruns_a_loose_pair_for_ever`. The one fact that it takes as
@@ -77,6 +80,7 @@ def what_is_final_is_true():
     """
     return (
         _after.only_a_collision_can_end_the_motion()
+        and _stay.stay_is_true()
         and _parting.distances_that_outrun_gravity_grow_for_ever()
         and _sooner.the_sooner_tests_last()
         and _parting.the_energy_that_the_leaver_leaves_the_pair_is_at_most_B()
@@ -102,7 +106,11 @@ def by_any_time_there_is_an_answer():
     `leaves_sooner`, it can end the walk with `part`, or with `leaves` that is final. Both are true
     for ever (`what_is_final_is_true`). With `first` it can end with who leaves and not final, which
     says only what its test shows. If it says nothing, the walk goes on. After a hit at T0 < T the
-    one answer for T is a hit (`after_a_hit_the_answer_for_a_later_time_is_a_hit`).
+    one answer for T is `hit`, if it is not asked with `first`
+    (`after_a_hit_the_answer_for_a_later_time_is_a_hit`).
+
+    With `together` comes a sentence on what is known of after T. It is from `the_tree.chem.py`, which
+    has its own steps that are not shown. This theorem says nothing about that sentence.
 
     **Joined by reading:** that `ask` in `any_start._search` returns only these answers.
     """
@@ -249,8 +257,9 @@ def above_zero_energy_the_method_ends():
     to spare, and no sample shows that they never turn back.
 
     Joined by reading, and listed: that "ends" of each premise of the case split is the same
-    `D`; that samples come as late as asked (`few_steps_pass_any_time`), and so one is after the
-    time that each kind names.
+    `D`; and the order of choices. First the motion gives a window of time in which its test has
+    room. It does not depend on the bits. Then some number of bits gets a run through that window,
+    with bounds tighter than the room. Tries with fewer bits end, or answer before.
     """
     return (
         above_zero_energy_someone_leaves()
@@ -258,8 +267,8 @@ def above_zero_energy_the_method_ends():
         and a_later_hit_is_decided_too()
         and by_any_time_there_is_an_answer()
         and _settled.few_steps_pass_any_time()
-        and _logic.trying_longer_and_longer_passes_any_time()
-        and _logic.a_time_that_is_tried_is_above_any_time()
+        and _settled.enough_bits_keep_every_error_below_any_margin()
+        and _time.a_run_with_too_few_bits_ends()
         and _logic.the_answer_for_a_time_after_a_found_kind_is_final_or_a_hit()
         and _logic.a_kind_that_is_found_ends_it()
     )
@@ -284,6 +293,8 @@ def a_hit_or_a_leaver_with_speed_to_spare_is_always_found():
         and each_kind_of_leaving_is_found()
         and a_later_hit_is_decided_too()
         and _settled.few_steps_pass_any_time()
+        and _settled.enough_bits_keep_every_error_below_any_margin()
+        and _time.a_run_with_too_few_bits_ends()
         and _logic.a_hit_or_a_leaver_of_a_bound_pair_ends_it_at_any_energy()
     )
 
