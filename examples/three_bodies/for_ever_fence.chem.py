@@ -129,6 +129,28 @@ def the_orders_of_the_two_equations():
 
 
 @theorem
+def the_third_order_is_put_together_right():
+    """Put y = t y1 + t^3 y3 in y (-7 + 48 y^2) (V - t^2 V^2 W2), the part of y'' that is pulled.
+
+    What is not of order 1 or 3 in t, as in `the_orders_of_the_two_equations`, has a factor t^5.
+    Likewise 8 - 48 y^2 is 8 - 48 t^2 y1^2 up to t^4. So 7, 48, and 7 are the numbers to use.
+    """
+    t, one, three = unknown("t"), unknown("y1"), unknown("y3")
+    v, w = unknown("V"), unknown("W2")
+    y = t * one + t**3 * three
+    pulled = y * (-7 + 48 * y**2) * (v - t**2 * v**2 * w)
+    first, third = -7 * v * one, -7 * v * three + 48 * v * one**3 + 7 * v**2 * w * one
+    rest = (
+        7 * v**2 * w * three
+        + 48 * v * (3 * one**2 * three + 3 * t**2 * one * three**2 + t**4 * three**3)
+        - 48 * v**2 * w * (one + t**2 * three) ** 3
+    )
+    return show(pulled == t * first + t**3 * third + t**5 * rest) and show(
+        y**2 == t**2 * one**2 + t**4 * (2 * one * three + t**2 * three**2)
+    )
+
+
+@theorem
 def the_start_of_the_second_order():
     """Where the two are nearest, W' = 0 and W0 = g (1 + e). All starts are to have one energy H.
 
@@ -349,7 +371,8 @@ def _has_a_twist(k, e):
     """Whether the bounds show all that Moser's theorem asks for.
 
     A turn by a share of 1, 1/2, 1/3, or 1/4 has trace 2, -2, -1, or 0. The last line has to hold
-    for any right calculation, so it catches some wrong ones.
+    for any right calculation, so it catches some wrong ones. It does not catch them all: with 47
+    for the 48 of y1^3 it still holds, as that is a motion too, though not that of gravity.
     """
     got = _turning(k, e)
     asked = -2 < got.trace < 2 and all(_not_zero(got.trace - x) for x in (-1, 0))
@@ -427,6 +450,7 @@ def a_third_near_the_middle_never_leaves():
         gravity_becomes_two_equations()
         and the_energy_by_the_angle()
         and the_orders_of_the_two_equations()
+        and the_third_order_is_put_together_right()
         and the_start_of_the_second_order()
         and there_and_back_are_alike()
         and a_third_order_is_four_turns()
