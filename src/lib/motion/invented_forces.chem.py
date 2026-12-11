@@ -572,7 +572,7 @@ def one_twist_is_enough_for_three_rhythms():
     starts = [exact(text) for text in ("0.1", "0.4", "1.1", "2")]
     return (
         twists(three_rhythms) == ["sideways uu"]
-        and rhythms_shown(three_rhythms, (-2, 1), starts) == 3
+        and rhythms_shown(three_rhythms, (-2, 1), starts, 200) == 3
     )
 
 
@@ -582,7 +582,7 @@ def a_spring_has_no_rhythm():
     spring, dragged = force({"1": -4}), force({"1": -4, "u": -1})
     closed = fence(spring, (0, 2), 1)
     return (
-        a_mirror_leaves_no_rhythm(spring, rhythms=0)
+        a_mirror_leaves_no_rhythm(spring, 0)
         and drift(spring) == 0
         and drift(dragged) == -1
         and crossing(spring, (0, 2), closed) == 0
