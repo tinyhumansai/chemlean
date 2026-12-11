@@ -27,7 +27,7 @@ _case = [
     _low == quantity("4 m^2/s"),
     _high == quantity("6 m^2/s"),
     _h_low == quantity("-2 m^2 s^-2"),
-    _h_high == quantity("1/2 m^2 s^-2"),
+    _h_high == quantity("0.5 m^2 s^-2"),
 ]
 
 
