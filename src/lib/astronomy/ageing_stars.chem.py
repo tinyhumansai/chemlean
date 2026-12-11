@@ -285,6 +285,11 @@ def _better(star):
     return steps[::-1]
 
 
+def _short(number):
+    """A plain number as a message shows it, with three digits."""
+    return f"{float((number * quantity(1)).value):.3g}"
+
+
 class _Unsettled(ChemError):
     """No star was found whose layers all fit, at least not from this guess."""
 
@@ -326,7 +331,7 @@ class _Star:
             gas = layer.density * _THIN, exp(state[2]) * _HOT
             if not _opacity.covers(*gas, hydrogen):
                 raise ChemError(
-                    f"the opacity is not known where {float(inside):.3g} suns are inside, so this "
+                    f"the opacity is not known where {_short(inside)} suns are inside, so this "
                     "star is out of reach"
                 )
         return self
@@ -565,7 +570,7 @@ def older(star, time, careful="0.06"):
                         "Follow it for less time."
                     )
                 raise ChemError(
-                    f"no star was found that follows the one {float(star.age):.3g} billion years "
+                    f"no star was found that follows the one {_short(star.age)} billion years "
                     "old, so try another number of layers"
                 )
         star = after.in_the_tables()

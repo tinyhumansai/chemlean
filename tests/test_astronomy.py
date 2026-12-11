@@ -741,7 +741,7 @@ def test_a_step_is_halved_if_no_star_fits_at_its_end(monkeypatch: pytest.MonkeyP
 
     monkeypatch.setattr(kind, "settled", astray)
     time = quantity("4e8 yr")
-    with pytest.raises(ChemError, match="no star was found that follows the one 0.3"):
+    with pytest.raises(ChemError, match=r"follows the one 0\.3 billion years old"):
         stars.older(young, time)
     assert exact("0.4") in tried
     assert exact("0.2") in tried
@@ -759,3 +759,15 @@ def test_other_problems_in_a_step_are_not_taken_for_a_long_step(
     monkeypatch.setattr(type(young), "settled", broken)
     with pytest.raises(ChemError, match="something else is wrong"):
         stars.older(young, quantity("4e8 yr"))
+
+
+def test_a_star_outside_the_opacity_tables_is_refused() -> None:
+    """The message says where. It failed with a `TypeError` outside of the innermost layers."""
+    young = use("ageing_stars").new_star(1)
+    for layer, inside in ((0, "0.0002"), (30, "0.51"), (59, "0.997")):
+        states = list(young.states)
+        away, push, _, power = states[layer]
+        states[layer] = (away, push, exact(-5), power)
+        star = type(young)(young.suns, young.boiling, young.inside, young.gas, states, young.age)
+        with pytest.raises(ChemError, match=f"not known where {inside} suns are inside"):
+            star.in_the_tables()
