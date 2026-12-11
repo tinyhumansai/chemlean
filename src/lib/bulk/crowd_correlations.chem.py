@@ -58,10 +58,14 @@ def crowd(chances, particles, total):
     return [(chance / sure, states) for chance, states in members]
 
 
-def independent_crowd(states, particles):
-    """Every particle takes one of `states` (each a place and a speed) alike and independently."""
-    count = len(states) ** particles
-    return [(exact(1) / count, each) for each in _product(states, repeat=particles)]
+def independent_crowd(first, others, particles):
+    """Particle 0 takes one of the states `first`, and every other one of `others`, independently.
+
+    A state is a place and a speed. The particles must differ, or the pulls on one cancel on average.
+    """
+    kinds = [first] + [others] * (particles - 1)
+    count = len(first) * len(others) ** (particles - 1)
+    return [(exact(1) / count, each) for each in _product(*kinds)]
 
 
 def marginal(ensemble, who):
@@ -192,19 +196,19 @@ def mean_field_closure(ensemble, force, mass_):
     )
 
 
-def _mean_field_pull(states, particles, stiffness, mass_):
-    """The pull on one of `particles` that all start in one of `states`, from single places alone."""
+def _mean_field_pull(first, others, particles, stiffness, mass_):
+    """The pull on particle 0 from `particles - 1` others, from single distributions alone."""
     force = stiffening_spring(stiffness)
-    each = sum(force(here, there) for here, _ in states for there, _ in states)
-    return (particles - 1) * each / len(states) ** 2 / mass_
+    each = sum(force(here, there) for here, _ in first for there, _ in others)
+    return (particles - 1) * each / (len(first) * len(others)) / mass_
 
 
-def _short_and_loose(states, particles, stiffness, mass_, step):
+def _short_and_loose(first, others, particles, stiffness, mass_, step):
     """The step is under a tenth of the time to cross the spread at the highest speed, and under
     a tenth of the time in which the pull swings a particle across it."""
-    places = [x for x, _ in states]
+    places = [x for x, _ in first + others]
     spread = max(places) - min(places)
-    fastest = max(abs(v) for _, v in states)
+    fastest = max(abs(v) for _, v in first + others)
     return (
         particles >= 2
         and spread > 0 * spread
@@ -214,21 +218,26 @@ def _short_and_loose(states, particles, stiffness, mass_, step):
     )
 
 
-def _let_the_crowd_move(states, particles, stiffness, mass_, step):
-    """Follow every member of a crowd that starts independent, in 10 steps, and average one speed."""
-    start = independent_crowd(states, particles)
+def _let_the_crowd_move(first, others, particles, stiffness, mass_, step):
+    """Follow every member of a crowd that starts independent, in 8 steps, and average one speed."""
+    start = independent_crowd(first, others, particles)
     force = stiffening_spring(stiffness)
     later = start
-    for _ in range(10):
-        later = follow_crowd(later, force, mass_, step / 10)
+    for _ in range(8):
+        later = follow_crowd(later, force, mass_, step / 8)
     return mean_speed(later, 0) - mean_speed(start, 0)
 
 
-_THREE = tuple((quantity(f"{x} m"), quantity(f"{x - 1} m/s")) for x in (0, 1, 3))
+def _state(place, speed):
+    return (quantity(f"{place} m"), quantity(f"{speed} m/s"))
+
+
+_FIRST = (_state(0, 1), _state(2, -1))
+_OTHERS = (_state(1, 0), _state(3, 2))
 _TRIED = [
-    (_THREE, 2, quantity("1 N/m^3"), quantity("1 kg"), quantity("10 ms")),
-    (_THREE, 3, quantity("1 N/m^3"), quantity("1 kg"), quantity("10 ms")),
-    (_THREE, 4, quantity("1 N/m^3"), quantity("2 kg"), quantity("20 ms")),
+    (_FIRST, _OTHERS, 2, quantity("1 N/m^3"), quantity("1 kg"), quantity("10 ms")),
+    (_FIRST, _OTHERS, 3, quantity("1 N/m^3"), quantity("1 kg"), quantity("10 ms")),
+    (_FIRST, _OTHERS, 4, quantity("1 N/m^3"), quantity("2 kg"), quantity("20 ms")),
 ]
 
 
@@ -238,25 +247,7 @@ _TRIED = [
     within=exact("0.05"),
     when=_short_and_loose,
 )
-def mean_field_speed_change(states, particles, stiffness, mass_, step):
+def mean_field_speed_change(first, others, particles, stiffness, mass_, step):
     """The average speed of a particle in a crowd that starts independent changes by the pull of
-    the single-particle distribution (Vlasov's closure), times the time."""
-    return step * _mean_field_pull(states, particles, stiffness, mass_)
-
-
-_C0 = {0: exact("1/2"), 1: exact("1/4"), 2: exact("1/4")}
-_C1 = {0: exact("1/3"), 1: exact("1/3"), 2: exact("1/3")}
-_K, _KG = quantity("1 N/m^3"), quantity("1 kg")
-_PULL = stiffening_spring(_K)
-_TICK = quantity("50 ms")
-
-
-@theorem
-def probe():
-    e = crowd((_C0, _C1), 4, 4)
-    after = follow_crowd(e, _PULL, _KG, _TICK)
-    d = mean_speed(after, 0) - mean_speed(e, 0)
-    print(d, pull_from_pairs(e, _PULL, _KG), pull_from_pairs(after, _PULL, _KG))
-    return first_equation(
-        d, _TICK, pull_from_pairs(e, _PULL, _KG), pull_from_pairs(after, _PULL, _KG)
-    )
+    the single-particle distributions (Vlasov's closure), times the time."""
+    return step * _mean_field_pull(first, others, particles, stiffness, mass_)
