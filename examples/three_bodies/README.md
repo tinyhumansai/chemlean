@@ -95,6 +95,14 @@ three leaves are closed for a mirror with spin below its floor, and for the shap
 mirror in the window they are closed for one named start. For each of the 195 it says which sub-claim is needed,
 and which were refuted by longer runs: 101, so far, and 94 are open.
 
+**How wide could J be?** [`who_leaves_nearby.chem.py`](who_leaves_nearby.chem.py) turns the question round. A start
+that leaves or hits is in no J, so if one lies within delta of a start, no J holds the box of that half-width round
+it. [`who_leaves_nearby_map.py`](who_leaves_nearby_map.py) moves each number of the 94 open starts by at most delta,
+lets a float run guess which neighbours end soonest, and proves those with exact bounds. For 42 of the 94 a neighbour
+within 1/1000 is proved to leave or hit, and for 24 one within 1/10^9. Three of the 94 were proved to end themselves
+(1917, 1949, 1991), which leaves 91. For 52 no neighbour was proved, and most of those are two nested ellipses now.
+No start is shown to stay. [Note 10](notes/10-leaf-b-another-way.md) says what this bounds and what it does not.
+
 ## A yes or a no for every start
 
 "It leaves" shows up after finitely many steps. "It never leaves" does not, as one can always run a bit longer. So
