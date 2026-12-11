@@ -3,7 +3,8 @@
 Hydrogen turned from plasma to gas when the universe was 2,973 K, long after 13.6 eV would
 suggest, and the light that was let go still reaches us as a perfect blackbody at 2.7255 K. This
 program counts its photons, finds when atoms formed with the Saha balance (approximate: off by
-about 18% in redshift, because the balance assumes equilibrium that the real gas did not keep),
+about 18% in redshift, because the balance assumes equilibrium that the real gas did not keep, as
+`first_atoms` shows),
 and measures its spots: the sound that travelled before then, and the angle that it fills in the
 sky. It also compares three measurements of the dipole, and what the sky says about flat space.
 """
@@ -126,8 +127,7 @@ def photon_density(temperature):
 def saha_factor(temperature, binding=_binding):
     """What a free electron and ion need, in number per volume, to meet and stay free."""
     _need_positive(_K, temperature=temperature)
-    thermal = 2 * pi * _electron * _k * temperature / _h**2
-    return sqrt(thermal) ** 3 * exp(-binding / (_k * temperature))
+    return _stat.parted(_electron, binding, temperature)
 
 
 def ionised_share(temperature, atoms):
@@ -199,6 +199,12 @@ def radiation_share(temperature=_background, hubble=_hubble):
     _need_positive(_PER_S, hubble=hubble)
     light = 4 * _constants.stefan_boltzmann * temperature**4 / _c**3
     return light * (1 + _neutrino_share) / _expansion.critical_density(hubble)
+
+
+def expansion_rate(redshift):
+    """How fast space grew at this redshift, with the matter, light, and dark energy of Planck."""
+    _need_redshift(redshift)
+    return _hubble * _rate_ratio(1 + redshift, _matter, radiation_share(), 0)
 
 
 def _slices(top, count):
@@ -447,8 +453,8 @@ def atoms_form_when_light_is_one_fortieth_of_13_6_electronvolts():
 def saha_makes_atoms_too_early_by_about_a_fifth():
     """Saha's light is stopped at redshift 1291 (3522 K), but Planck's is 1089.92 (2973 K).
 
-    Saha assumes that atoms form as fast as they split. The usual explanation of the gap is that
-    hydrogen could not keep up: this program does not compute that, and only measures the gap.
+    Saha assumes that atoms form as fast as they split. Hydrogen could not keep up, and this
+    program only measures the gap. `first_atoms` computes how fast atoms form, and closes it.
     The windows, 1250 to 1330 and a gap of 15% to 22%, were set around the program's own result
     (1291, 18.4%), to notice if the integral changes. They are not outside figures; the only
     outside number is Planck's 1089.92, which the result is far from.
