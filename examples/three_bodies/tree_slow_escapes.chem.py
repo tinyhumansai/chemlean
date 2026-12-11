@@ -437,5 +437,7 @@ def _visitor(out, across):
     return _row((1, (-1, 0), (0, "-1/2")), (1, (1, 0), (0, "1/2")), (1, (100, 0), (out, across)))
 
 
+import time
 for _speed_out, _across in (("1/2", 0), ("1/10", 0), ("1/4", 0), ("1/10", 1)):
-    print(_speed_out, _across, band(_visitor(exact(_speed_out), _across), _g, 2, _five, _ten_s))
+    _t=time.time()
+    print(_speed_out, _across, band(_visitor(exact(_speed_out), _across), _g, 2, _five, _ten_s)[0], time.time()-_t)

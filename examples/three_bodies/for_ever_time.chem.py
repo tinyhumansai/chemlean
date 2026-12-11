@@ -200,18 +200,26 @@ def energy_bounds_the_speeds():
     """While all distances are at least d, the energy of motion T is at most E + (sum of k) / d.
 
     Here k is G m_i m_j for each pair, and E = T - (sum of k / r) is the energy without the motion
-    of the centre. `for_ever_after` shows that E stays. T is the sum of m_i m_j |v_ij|^2 / (2 M). So
-    |v12|^2 <= 2 (m1 + m2) T / (m1 m2), and the same for each pair. This is for one direction, and
-    the squares of all directions add up. """ pull, far = unknown("k", "kg m^3 s^-2", above=0),
-    unknown("r", "m") least = unknown("d", "m", above=0) with given(far >= least): near = show(pull
-    / far <= pull / least) motion = unknown("T", "kg m^2 s^-2") now = [unknown(f"k{i} / r{i}", "kg
-    m^2 s^-2") for i in (12, 13, 23)] most = [unknown(f"k{i} / d", "kg m^2 s^-2") for i in (12, 13,
-    23)] with given(*(x <= y for x, y in zip(now, most, strict=True))): stored = show(motion <=
-    (motion - sum(now)) + sum(most)) m1, m2, m3 = (unknown(f"m{i}", "kg", above=0) for i in (1, 2,
-    3)) u, w = unknown("v12", "m/s"), unknown("v13", "m/s") double = m1 * m2 * u**2 + m1 * m3 * w**2
-    + m2 * m3 * (w - u) ** 2  # This is 2 M T. side = unknown("(m1 + m2) v13 - m2 v12", "kg m/s")
-    room = (m1 + m2) * double - m1 * m2 * (m1 + m2 + m3) * u**2 fast = show(room == m3 * ((m1 + m2)
-    * w - m2 * u) ** 2) and show(m3 * side**2 >= 0) return near and stored and fast
+    of the centre. `for_ever_after` shows that E stays.
+    T is the sum of m_i m_j |v_ij|^2 / (2 M). So |v12|^2 <= 2 (m1 + m2) T / (m1 m2), and the same for
+    each pair. This is for one direction, and the squares of all directions add up.
+    """
+    pull, far = unknown("k", "kg m^3 s^-2", above=0), unknown("r", "m")
+    least = unknown("d", "m", above=0)
+    with given(far >= least):
+        near = show(pull / far <= pull / least)
+    motion = unknown("T", "kg m^2 s^-2")
+    now = [unknown(f"k{i} / r{i}", "kg m^2 s^-2") for i in (12, 13, 23)]
+    most = [unknown(f"k{i} / d", "kg m^2 s^-2") for i in (12, 13, 23)]
+    with given(*(x <= y for x, y in zip(now, most, strict=True))):
+        stored = show(motion <= (motion - sum(now)) + sum(most))
+    m1, m2, m3 = (unknown(f"m{i}", "kg", above=0) for i in (1, 2, 3))
+    u, w = unknown("v12", "m/s"), unknown("v13", "m/s")
+    double = m1 * m2 * u**2 + m1 * m3 * w**2 + m2 * m3 * (w - u) ** 2  # This is 2 M T.
+    side = unknown("(m1 + m2) v13 - m2 v12", "kg m/s")
+    room = (m1 + m2) * double - m1 * m2 * (m1 + m2 + m3) * u**2
+    fast = show(room == m3 * ((m1 + m2) * w - m2 * u) ** 2) and show(m3 * side**2 >= 0)
+    return near and stored and fast
 
 
 # --- 2. One length is always safe. ---
