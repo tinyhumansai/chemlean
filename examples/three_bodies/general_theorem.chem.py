@@ -168,9 +168,10 @@ def a_later_hit_is_decided_too():
     """Once one has left two that are bound, it is found whether they ever come within d.
 
     Their energy h and spin c tend to two numbers, by `what_a_far_leaver_can_still_do...`, with
-    h < 0 in the end. So their nearest point of each turn tends to a distance q. That needs A to
-    stay bounded in the checks of `never_this_near`, and that one of them is made at a moment with
-    4 r above the pair's greatest distance. That is not shown: see the docstring there.
+    h < 0 in the end. So their nearest point of each turn tends to a distance q. The checks of
+    `never_this_near` can be made with a length A that stays bounded as the leaver goes, wherever
+    the pair is in its turn: A = 5 G m1 m2 / (4 S), by
+    `the_length_from_the_energy_passes_in_the_end`. So the loss G m3 A^2 / (w L^2) tends to 0.
 
     - If q > d, then 2 h d^2 + 2 g d < c^2 in the end, as d is nearer than the nearest. That is
       strict, so `never_this_near` says yes some day.
@@ -188,10 +189,8 @@ def a_later_hit_is_decided_too():
     return (
         nearer
         and _parting.what_a_far_leaver_can_still_do_is_as_small_as_asked()
-        and sorry(
-            "textbook: two bound bodies under a push that fades, with a finite sum over all time,"
-            " turn for ever on ellipses that tend to one, and pass the nearest point each turn"
-        )
+        and _parting.the_length_from_the_energy_passes_in_the_end()
+        and _returns.the_pair_that_stays_is_decided_in_the_end()
     )
 
 
@@ -200,13 +199,20 @@ def above_zero_energy_the_method_ends():
     """E > 0: with `first` it ends for every start. Without, for all but kind 3 of those above.
 
     In kind 3 two part with exactly no speed to spare. Then no moment shows that they never turn
-    back. Who leaves is known there too. If two hit, that is seen at once, by 1.
+    back. Who leaves is known there too. If two hit, that is seen at once, by 1. That is an
+    argument in words, and is the `sorry` here.
     """
     return (
         above_zero_energy_someone_leaves()
         and each_kind_of_leaving_is_found()
         and a_later_hit_is_decided_too()
         and by_any_time_there_is_an_answer()
+        and sorry(
+            "in words: in kind 3 the test `leaves_a_loose_pair` says who leaves, but no later"
+            " moment shows that the two never turn back, as they part with no speed to spare; and"
+            " a hit of two is seen by the steps of `by_any_time_there_is_an_answer`. Read, and not"
+            " joined"
+        )
     )
 
 
@@ -217,12 +223,20 @@ def above_zero_energy_the_method_ends():
 def a_hit_or_a_leaver_with_speed_to_spare_is_always_found():
     """At any energy, for a leaver of two that are bound. It is the same as above, with no use of E.
 
-    A hit comes at some time. Take a T after it in `by_any_time_there_is_an_answer`.
+    A hit comes at some time. Take a T after it in `by_any_time_there_is_an_answer`. That
+    "a hit comes at some time, or the leaver is found" covers every start is an argument in words,
+    and is the `sorry` here.
     """
     return (
         by_any_time_there_is_an_answer()
         and each_kind_of_leaving_is_found()
         and a_later_hit_is_decided_too()
+        and sorry(
+            "in words: if two ever hit, it is at some time T0, and the answer for a T after it says"
+            " so; if one leaves with speed to spare and leaves two that are bound, the tests are"
+            " found some day by `each_kind_of_leaving_is_found` and `a_later_hit_is_decided_too`."
+            " That these two cases leave no start out is read, and not joined"
+        )
     )
 
 
@@ -231,15 +245,18 @@ def what_goes_on_for_ever_is_one_of_three_kinds():
     """No hit, and no one leaves with speed to spare. Then, for E < 0, it is one of these:
 
     1. They stay within some size for ever.
-    2. One leaves, and its speed tends to 0.
-    3. One goes out farther than any size, and comes back each time (Sitnikov).
+    2. One leaves, and its speed tends to 0. It is the same body from some time on.
+    3. One goes out farther than any size, and comes back below some size each time. It need not
+       be the same body each trip: between two trips any of the three can go out next (this is
+       oscillatory motion, in the words of Chazy; the Sitnikov problem is one example of it).
 
-    For E = 0 it is another one: all three part, and all speeds tend to 0.
+    For E = 0 what is shown is that the size grows without bound and that no one leaves with speed
+    to spare. That all three then part, and all speeds tend to 0, is **not confirmed** as a
+    textbook fact at E = 0, and is the `sorry` of `fact_what_is_left.what_is_left_at_zero_energy`,
+    with its own words. The three kinds below 0 rest on `the_real_line` there, a textbook fact
+    about real numbers, and on nothing else that is not shown.
     """
-    return sorry(
-        "textbook: the theorem of Chazy (1922), as in V. I. Arnold, V. V. Kozlov, and A. I."
-        " Neishtadt, Mathematical Aspects of Classical and Celestial Mechanics, section 2.4"
-    )
+    return _left.what_goes_on_for_ever_is_one_of_three_kinds()
 
 
 @theorem
