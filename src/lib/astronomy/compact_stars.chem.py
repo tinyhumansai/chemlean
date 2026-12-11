@@ -98,7 +98,7 @@ def neutron_star(speed, steps=64):
     """Build a star held up by cold neutrons, shell by shell, with the gravity of Einstein.
 
     Pressure has weight too, and space is curved (Tolman, Oppenheimer, and Volkoff). The neutrons
-    push each other in no other way here. Real ones do, so this is not what real stars are like.
+    push each other in no other way here. Real ones do, and `neutron_stars` builds those.
     """
 
     # Outwards, the logarithm of the energy of the fastest neutron falls as clocks run faster. Equal
@@ -313,7 +313,7 @@ def real_neutrons_must_also_repel_each_other():
     """A pulsar of 2.08(7) suns exists, three times more than free neutrons can hold.
 
     Nature disagrees with the simple star. What is missing is the force between neutrons, which
-    the library does not have, so it cannot say how heavy a neutron star may be.
+    `neutron_stars` takes from experiments on nuclei.
     """
     seen = measured("2.08(7)", _FONSECA) * _solar
     return seen > exact("2.5") * neutron_star(exact("0.83")).mass
