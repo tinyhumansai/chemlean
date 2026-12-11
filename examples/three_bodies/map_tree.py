@@ -36,11 +36,11 @@ from types import SimpleNamespace
 HERE = Path(__file__).resolve().parent
 TABLE = HERE / "data" / "leaves_of_the_tree.csv"
 CUT = "# --- What was checked. ---"
-LOADED = {}  # What `the_tree.chem.py` defines. Set before the pool forks, so every process has it.
+LOADED = {}  # What the tree defines. Set before the pool forks, so every process has it.
 
 
 def load():
-    """Check `three_body_fates` once, load the others without running their theorems, and the tree."""
+    """Check `three_body_fates` once, and load the other two without running their theorems."""
     import chemlean.checker as checker
     from chemlean.library import check_once
 
