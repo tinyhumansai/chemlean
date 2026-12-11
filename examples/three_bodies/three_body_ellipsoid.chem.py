@@ -502,8 +502,8 @@ class _Run:
         # velocities. Each is off by less than a unit, and so is its term in the rate, summed over
         # the step. `_shorten` adds one more unit at the start.
         unit = self.unit.scaled(-bits)
-        # By how many bits the gap is above the rounding. `_expand` stops after some small orders, and
-        # larger ones may follow. The gap counts them. If it is this large, work out more of them.
+        # By how many bits the gap is above the rounding. `_expand` stops after some small orders.
+        # Larger ones may follow, and the gap counts them. If it is this large, work out more.
         pulls = pull_gap.bits() - unit.bits() - count.bit_length()
         if self.orders is None and pulls > self.guard // 2:
             self.later = max(self.later, 7 * bits // 24)
