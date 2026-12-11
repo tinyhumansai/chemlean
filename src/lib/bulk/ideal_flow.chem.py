@@ -194,13 +194,17 @@ def whirl_velocity(at, whirls):
     x, y = at
     u = v = 0 * _METRE / _SECOND
     for strength, (px, py) in whirls:
-        dx, dy = x - px, y - py
-        closeness = dx * dx + dy * dy
-        if not closeness > 0 * closeness:
-            raise ChemError("a point whirl has an endless speed at its own place")
-        u -= strength * dy / (2 * pi * closeness)
-        v += strength * dx / (2 * pi * closeness)
-    return u, v
+        du, dv = _swirl(strength, x - px, y - py)
+        u, v = u + du, v + dv
+    return u / (2 * pi), v / (2 * pi)
+
+
+def _swirl(strength, dx, dy):
+    """The speed that a whirl gives at a distance, times 2 pi, which needs nothing but arithmetic."""
+    closeness = dx * dx + dy * dy
+    if not closeness > 0 * closeness:
+        raise ChemError("a point whirl has an endless speed at its own place")
+    return -strength * dy / closeness, strength * dx / closeness
 
 
 def _carried(strengths, count):
@@ -485,8 +489,8 @@ def whirls_keep_their_circulation_weighted_centre_for_every_circulation_and_dist
     dx, dy = unknown("dx", "m"), unknown("dy", "m")
     zero = quantity("0 m^3 s^-2")
     with given(dx * dx + dy * dy > 0 * dx * dx):
-        on_one = whirl_velocity((0 * dx, 0 * dx), [(g2, (dx, dy))])
-        on_two = whirl_velocity((dx, dy), [(g1, (0 * dx, 0 * dx))])
+        on_one = _swirl(g2, -dx, -dy)
+        on_two = _swirl(g1, dx, dy)
         every_case = show(g1 * on_one[0] + g2 * on_two[0] == zero) and show(
             g1 * on_one[1] + g2 * on_two[1] == zero
         )

@@ -189,8 +189,8 @@ def shoaled_height(height, period, depth1, depth2, width1, width2, length):
     and length only decide the range.
 
     Approximate: to 1% of the stepped equations, which are linear and have no dispersion. At the
-    edge of the range, the slowest slope that is allowed, it is up to 0.7% off (the widest change, 16
-    times in depth and 4 times in width), and cutting the cells to half or a quarter moves that by
+    edge of the range, the slowest slope that is allowed, it is up to 0.7% off (at the widest
+    change, 16 times in depth and 4 times in width), and cutting the cells to half or a quarter moves that by
     0.2%. A wave of finite height, and the dispersion that comes at the short end of the long waves,
     are not in the stepped equations: the height is held to 1/20 of the shallow depth and the
     wavelength to 20 depths, and this is not tested here.
@@ -221,8 +221,8 @@ def step_height(height, depth1, depth2):
 
     Long waves meet the step with the speeds c = sqrt(g depth), and the part that goes on is
     2 c1 / (c1 + c2) times the height (George, Ketcheson and LeVeque, arXiv:1901.04148, equation
-    1.6). The rest is sent back, with (c1 - c2) / (c1 + c2) of the height. Nothing of a slope is there
-    to change the wave slowly, so Green's law does not hold.
+    1.6). The rest is sent back, with (c1 - c2) / (c1 + c2) of the height. There is no slope to
+    change the wave slowly, so Green's law does not hold.
     """
     for name, size in (
         ("height", height),
