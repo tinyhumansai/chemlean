@@ -388,10 +388,10 @@ class _Writer:
         """That a polynomial is not zero."""
         goal = self.table.polynomial(why.of)
         self.let_exist(goal, given)
-        if why.by:
+        if why.by is not None:
             shown = self.polynomial_proof(why.by, given)
             return self.add("nonzero", _data(goal), _data({(): Fraction(why.sign)}), shown)
-        if why.claim:
+        if why.claim is not None:
             known = self.claim(why.claim, given)
             monomial = next(iter(goal))
             # The claim is a multiple of it, over what the claim is divided by.
@@ -400,7 +400,7 @@ class _Writer:
             for key, power in why.claim.of.below.items():
                 part = _times(part, _power(_alone(self.table.inverse(key.base)), power))
             return self.add("nonzero", _data(goal), _data(part), known)
-        if why.root_of:
+        if why.root_of is not None:
             inside = self.not_zero(why.root_of, given)
             return self.add("nonzero", _data(goal), _data(goal), inside)
         [(monomial, number)] = why.of.items()
