@@ -405,6 +405,19 @@ def a_leaky_ladder_is_outside_kasha_and_is_refused():
 
 
 @theorem
+def the_counting_of_molecules_is_trusted_where_enough_of_them_glow_and_not_where_few_do():
+    """Inside the range of `share_from_lowest_state`, a third glow from the lowest state; outside, fewer."""
+    return (
+        share_from_lowest_state.applies(_bright, 0)
+        and share_from_lowest_state.applies(_bright_quick, 0)
+        and not share_from_lowest_state.applies(_leaky, 0)
+        and not share_from_lowest_state.applies(_gappy, 0)
+        and not share_from_lowest_state.applies(_bright, 3)
+        and not share_from_lowest_state.applies(_bright, True)
+    )
+
+
+@theorem
 def a_dark_lowest_state_leaves_the_range():
     """If the lowest state barely glows, the glow of the upper ones is no longer small beside it."""
     dark = ladder(
