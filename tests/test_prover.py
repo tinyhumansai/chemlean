@@ -535,6 +535,11 @@ def floor():
 def budget():
     with given(r >= 0, r < 1):
         return repeats(bounce, start=dropped, keeps=[(1 - r) * way + 2 * h == top * (1 + r)])
+
+@theorem
+def shrinks():
+    with given(r >= 0):
+        return repeats([(h, r * h)], [(h, top)], keeps=[h >= 0])
 """
 
 
