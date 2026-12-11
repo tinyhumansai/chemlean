@@ -523,8 +523,17 @@ def _read_statement(data: Json) -> Statement:
         _ask(type(atom) is int and 0 <= atom < n, "there is no such unknown")
         _ask(atoms[atom].kind == "unknown", "only an unknown moves or is fixed by itself")
     _ask(not fixed & rates.keys(), "an unknown cannot be fixed and have a rate")
-    lists = [claims(word) for word in ("given", "always", "start", "throughout", "goal")]
-    return Statement(data["rule"], atoms, *lists, rates=rates, fixed=fixed)
+    return Statement(
+        data["rule"],
+        atoms,
+        given=claims("given"),
+        always=claims("always"),
+        start=claims("start"),
+        throughout=claims("throughout"),
+        goal=claims("goal"),
+        rates=rates,
+        fixed=fixed,
+    )
 
 
 def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> None:
@@ -711,8 +720,8 @@ def _check_joined(s: Statement, data: Json, before: Sequence[Statement]) -> None
     _ask(waits == bool(s.goal), "it has to say what it waits for, and to wait for what it says")
     proofs = data["proofs"]
     _ask(len(proofs) >= len(s.always), "each claim needs a proof")
-    for (kind, goal), steps in zip(s.always, proofs, strict=False):
-        _shows(at(steps, False), kind, goal)
+    for (kind, wanted), steps in zip(s.always, proofs, strict=False):
+        _shows(at(steps, False), kind, wanted)
     shown = [at(steps, True).last() for steps in proofs[len(s.always) :]]
     _ask(all(claim in now or claim in shown for claim in s.goal), "a goal is not shown")
     _check_fixed(s, *followed)

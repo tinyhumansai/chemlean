@@ -549,7 +549,7 @@ _Part = tuple[Fraction, tuple[_Fact, ...], tuple[Polynomial, ...]]
 
 @dataclass(frozen=True, eq=False)
 class FromClaim:
-    """A fact that a claim says: its top, or its parts if `split`, and with the other sign or not."""
+    """A fact that a claim says: its top, or its parts if `split`. `turned` is for minus that."""
 
     claim: "Claim"
     split: bool

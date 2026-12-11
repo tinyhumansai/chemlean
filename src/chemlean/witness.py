@@ -39,7 +39,7 @@ from chemlean.prover import (
     _Part,
     _put_in,
     _shown,
-    _unknowns_in,
+    _written_out,
 )
 
 Polynomial = dict[tuple[tuple[int, int], ...], Fraction]
@@ -394,8 +394,8 @@ class _Writer:
             known = self.claim(why.claim, given)
             monomial = next(iter(goal))
             # The claim is a multiple of it, over what the claim is divided by.
-            times = self.table.polynomial(_written(why.claim))
-            part = {(): times[monomial] / goal[monomial]}
+            times = self.table.polynomial(_written_out(why.claim.of.top))
+            part: Polynomial = {(): times[monomial] / goal[monomial]}
             for key, power in why.claim.of.below.items():
                 part = _times(part, _power(_alone(self.table.inverse(key.base)), power))
             return self.add("nonzero", _data(goal), _data(part), known)
@@ -511,12 +511,6 @@ class _Writer:
             else:
                 found.append(_data(formula))
         return found
-
-
-def _written(claim: Claim) -> Mapping[Any, Fraction]:
-    from chemlean.prover import _written_out
-
-    return _written_out(claim.of.top)
 
 
 class Book:
@@ -635,9 +629,7 @@ def _write_repeats(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     whole = _one_of([*shown.given, *shown.always, *shown.throughout])
     proofs = []
     for n, proof in enumerate(shown.proofs):
-        by, moving = (
-            (steps.first, frozenset[int]()) if n < half else (steps.after, frozenset(steps.after))
-        )
+        by = steps.first if n < half else steps.after
         writer = _Writer(book, table, begins if n < half else whole, frozenset(steps.after))
         claim = shown.always[n % half]
         into = writer.into(table, [table.formula(claim.of)], by, proof.given)
