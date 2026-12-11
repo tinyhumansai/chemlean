@@ -1,6 +1,7 @@
 """The pull between atoms and molecules that share no bond, on cases the library does not try."""
 
 import random
+from typing import Any
 
 import pytest
 
@@ -59,9 +60,7 @@ def test_the_order_of_three_atoms_and_their_place_do_not_matter() -> None:
     assert abs(first / second - 1) < exact("1e-20")
 
 
-def _three(
-    volumes: list[str], speeds: list[str], third: tuple[str, str], side: str
-) -> list[object]:
+def _three(volumes: list[str], speeds: list[str], third: tuple[str, str], side: str) -> list[Any]:
     """Three atoms: volumes in 1e-30 m^3, speeds in 1e16 per second, and places in angstroms."""
     unit, zero = quantity("1e-10 m"), quantity("0 m")
     x, y = (exact(part) * unit for part in third)
@@ -258,7 +257,7 @@ def test_three_atoms_are_three_in_different_places() -> None:
     formula = use("weak_attractions").axilrod_teller
     ones = ["1", "1", "1"]
     atoms = _three(ones, ones, ("0", "30"), "30")
-    flat = [(volume, speed, place[:2]) for volume, speed, place in atoms]  # type: ignore[misc]
+    flat = [(volume, speed, place[:2]) for volume, speed, place in atoms]
     for wrong, message in (
         (atoms[:2], "give three atoms, not 2"),
         ([*atoms, atoms[0]], "give three atoms, not 4"),
