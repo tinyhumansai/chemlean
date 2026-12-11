@@ -263,9 +263,9 @@ def _slope_is_mild(s, D, omega, inner, outer):
 _SLOPES = [
     tuple(quantity(x) for x in case)
     for case in [
-        ("4 ps", "1e-10 m^2/s", "2000 s^-1", "6 cm", "7 cm"),
-        ("4 ps", "1e-10 m^2/s", "4000 s^-1", "6 cm", "6.6 cm"),
-        ("-4 ps", "1e-10 m^2/s", "3000 s^-1", "6 cm", "7 cm"),
+        ("0.4 ps", "1e-10 m^2/s", "600 s^-1", "6 cm", "7 cm"),
+        ("0.4 ps", "1e-10 m^2/s", "1200 s^-1", "6 cm", "6.6 cm"),
+        ("-0.4 ps", "1e-10 m^2/s", "900 s^-1", "6 cm", "7 cm"),
     ]
 ]
 
