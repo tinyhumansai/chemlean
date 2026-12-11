@@ -651,3 +651,28 @@ def test_a_star_that_is_looked_for_has_the_mass_that_was_asked(kind: str, suns: 
     wanted = exact(suns) * solar_mass()
     share: Any = middle(stars.star_of(getattr(nuclear, kind), wanted).mass / wanted)
     assert abs(share - 1) <= exact("0.0001")
+
+
+def test_the_heaviest_star_may_sit_where_sound_reaches_the_speed_of_light() -> None:
+    """In matter this stiff the mass still rises there. The search stopped at density 3, 9% short."""
+    nuclear, stars = use("nuclear_matter"), use("neutron_stars")
+    made = nuclear.matter(quantity("32 MeV"), quantity("60 MeV"), quantity("450 MeV"))
+    top = stars.heaviest(made)
+    assert nuclear.sound_is_slower_than_light(made, top.crowd)
+    assert not nuclear.sound_is_slower_than_light(made, top.crowd * exact("1.00001"))
+    for crowd in ("3.2", "3.4"):
+        assert middle(top.mass / stars.build(made, exact(crowd)).mass) > 1
+    wanted = exact("2.5") * solar_mass()
+    share: Any = middle(stars.star_of(made, wanted).mass / wanted)
+    assert abs(share - 1) <= exact("0.0001")
+
+
+def test_the_heaviest_star_is_found_between_two_whole_densities() -> None:
+    nuclear, stars = use("nuclear_matter"), use("neutron_stars")
+    for kind in ("soft", "usual", "stiff"):
+        made = getattr(nuclear, kind)
+        top = stars.heaviest(made)
+        for part in ("0.9", "0.95", "1.05", "1.1"):
+            crowd = top.crowd * exact(part)
+            if nuclear.sound_is_slower_than_light(made, crowd):
+                assert middle(stars.build(made, crowd).mass / top.mass) < 1
