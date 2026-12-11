@@ -378,13 +378,13 @@ def atwood_fall(first, second, time):
 def a_real_machine_is_a_little_slower_than_the_ideal_one():
     """Masses of 149.1 g and 169.7 g were let go, and a fit to the heights gave 0.619 m/s^2 (a lab report).
 
-    The ideal answer is 0.6336 m/s^2. The measured one is 2.3% lower, as it is when the pulley turns and
-    drags. A formula that left out one of the masses would be 14% off, and one that added the
-    masses' weights, wrong by far more. The report gives no uncertainty.
+    The ideal answer is 0.6336 m/s^2. The measured one is 2.3% lower, which is what a pulley that has to
+    turn and drag does. A formula that leaves the lighter mass out of the total gives 1.19 m/s^2, and fails.
+    The report gives no uncertainty, so its last digit is taken as one.
     """
     light, heavy = measured("0.1491(1) kg", _PAPER), measured("0.1697(1) kg", _PAPER)
     seen = measured("0.619(1) m s^-2", _PAPER)
     ideal = atwood_acceleration(heavy, light, _g)
     lost = (ideal - seen) / ideal
     wrong = (heavy - light) * _g / heavy
-    return exact("0.015") < lost < exact("0.03") and not wrong * exact("0.97") < seen < wrong * 1.03
+    return exact("0.015") < lost < exact("0.03") and wrong > 2 * seen
