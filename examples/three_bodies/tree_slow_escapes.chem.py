@@ -302,7 +302,31 @@ _tick("T15")
 
 # --- The two tests, for an exact start. ---
 
-_fates = use("three_body_fates")
+
+def _length(parts):
+    return sqrt(sum(x**2 for x in parts))
+
+
+def _between(one, other):
+    return [b - a for a, b in zip(one, other, strict=True)]
+
+
+def energy(bodies, strength):
+    """The energy as seen from the common centre: the same as `three_body_fates.energy`."""
+    every = sum(one.mass for one in bodies)
+    total = []
+    for i, one in enumerate(bodies):
+        for other in bodies[i + 1 :]:
+            both = one.mass * other.mass
+            passing = sum(v**2 for v in _between(one.velocity, other.velocity))
+            apart = _length(_between(one.place, other.place))
+            total.append(both * passing / (2 * every) - strength * both / apart)
+    return sum(total)
+
+
+def body(mass_, place, velocity):
+    """A body for the tests: an exact mass, place, and velocity."""
+    return thing("body", mass=mass_, place=tuple(place), velocity=tuple(velocity))
 
 
 def _dot(one, other):
@@ -374,7 +398,7 @@ def leaves_by_energy(bodies, strength, leaver, reach):
     inner, every = others[0] + others[1], others[0] + others[1] + third
     room = now.far - reach
     bound = third * inner / every * kept / 2 - strength * third * inner / room
-    bound = bound - _fates.energy(bodies, strength)
+    bound = bound - energy(bodies, strength)
     if bound.least > 0 and (strength * others[0] * others[1] / bound).most < reach.least:
         return sqrt(kept)
     return None
@@ -400,7 +424,7 @@ def stays_below(bodies, strength, leaver, reach, horizon):
     third = bodies[leaver].mass
     inner = others[0] + others[1]
     room = now.far - reach
-    bound = -_fates.energy(bodies, strength) - strength * third * inner / room
+    bound = -energy(bodies, strength) - strength * third * inner / room
     if bound.least > 0 and (strength * others[0] * others[1] / bound).most < reach.least:
         return now.pull / -top
     return None
@@ -423,7 +447,7 @@ def band(bodies, strength, leaver, reach, horizon):
 def _row(*rows):
     metre, pace, weight = quantity("1 m"), quantity("1 m/s"), quantity("1 kg")
     return [
-        _fates.body(exact(m) * weight, [exact(x) * metre for x in p], [exact(v) * pace for v in q])
+        body(exact(m) * weight, [exact(x) * metre for x in p], [exact(v) * pace for v in q])
         for m, p, q in rows
     ]
 
