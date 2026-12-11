@@ -76,6 +76,8 @@ def spreading_cloud(s, D, omega, start):
     c = exp(-2 s w^2 t) exp(-y^2 / (4 D (tau + start))) / (tau + start).
     """
     sigma = _drift(s, omega)
+    if not sigma > 0 * sigma:
+        raise ChemError("the cloud needs s and the spin above zero; without them it only spreads")
 
     def density(r, t):
         shrink = _calculus.exponential(-2 * sigma * t)
@@ -393,7 +395,11 @@ def a_spreading_cloud_solves_lamms_equation():
 def lamms_equation_refuses_a_cloud_with_the_wrong_drift():
     s, D, omega = _sink
     wrong = spreading_cloud(2 * s, D, omega, _cloud_start)
-    still = spreading_cloud(s, D, 0 * omega, _cloud_start)
+
+    def still(r, t):
+        later = t + _cloud_start
+        return _calculus.exponential(-(r**2) / (4 * D * later)) / later
+
     return not any(lamm_equation(wrong, s, D, omega, r, t) for r, t in _spots) and not any(
         lamm_equation(still, s, D, omega, r, t) for r, t in _spots
     )
