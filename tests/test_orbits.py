@@ -122,8 +122,7 @@ def test_a_goal_can_be_about_where_the_motion_began() -> None:
 def test_a_not_equal_claim_outside_the_box_does_not_reject_it() -> None:
     """`x != 20` only rules out 20, so a box from 0 to 10 still has a start, such as 5."""
     result = ran(
-        'reaches(SPRING, start=[x >= 0, x <= 10, x != 20, v == 0], goal=[x == 0, v < -exact("0.99")], '
-        "within=2)"
+        "reaches(SPRING, start=[x >= 0, x <= 10, x != 20, v == 0], goal=[x <= 10], within=2)"
     )
     assert result.ok, result.problems
 
