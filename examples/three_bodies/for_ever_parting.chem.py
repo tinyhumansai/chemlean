@@ -337,7 +337,7 @@ def the_energy_that_the_leaver_leaves_the_pair_is_at_most_B():
 def the_pair_moves_at_most_as_fast_as_the_energy_allows():
     """m (r r')^2 <= 2 (B r^2 + G m1 m2 r), from (r r')^2 m / 2 <= r^2 K and K <= E - ... + G m1 m2 / r.
 
-    K is the energy of the pair's motion, m |x'|^2 / 2. The first is Cauchy and Schwarz,
+    K is the energy of the pair's motion, m |x'|^2 / 2. The first is Cauchy and Schwarz
     (x.x')^2 <= r^2 |x'|^2, the second the energy of the three, as in
     `for_ever_after.the_pair_is_bound_by_at_least_this` but with the part K kept, and they are given
     together in `throughout` of `a_leaver_outruns_a_loose_pair_for_ever`. Here that is multiplied
@@ -404,10 +404,13 @@ def the_invariants_give_r_r_prime_at_most_z_u():
     twice. It is not joined to the theorem by `joined`, as that goes through theorems in order and
     this one is needed by the one before it. `lasts` takes claims in `using`, and not theorems.
 
-    The steps are the three theorems that are used, in order. 1. The energy that the leaver leaves
-    the pair is at most B, from `R'^2 - 2 k G M / (R - z) >= w^2`, `e >= R - z` and k >= 1.
-    2. So the pair moves at most as fast as that allows. 3. And the cover z, which grows at u from A,
-    outgrows that, as u is what the test lets the pair spend at A.
+    The steps are the three theorems that are used, in order.
+
+    1. The energy that the leaver leaves the pair is at most B, from
+       `R'^2 - 2 k G M / (R - z) >= w^2`, `e >= R - z` and k >= 1.
+    2. So the pair moves at most as fast as that allows.
+    3. And the cover z, which grows at u from A, outgrows that, as u is what the test lets the
+       pair spend at A.
     """
     with given(_ahead > 0, _gap > 0, _within > 0):
         always, kept, nature, _ = _loose_claims()
@@ -419,7 +422,6 @@ def the_invariants_give_r_r_prime_at_most_z_u():
             kept[3],
             nature[1],
             nature[3],
-            _gap >= _ahead,
             example=_loose,
         ):
             return show(
