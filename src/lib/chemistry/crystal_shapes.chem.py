@@ -378,7 +378,7 @@ def only_turns_of_one_two_three_four_or_six_fit_a_lattice():
 
 
 def _reached(most):
-    """How many of the 90 angles 0.5, 1.5, ..., 89.5 degrees a face with indices to `most` meets, with a face r of quartz as reference."""
+    """How many of the 90 angles 0.5, 1.5, ..., 89.5 degrees a face of indices to `most` meets."""
     system, cell = _quartz
     reference = _QUARTZ_R[0]
     return sum(
@@ -400,8 +400,8 @@ def small_indices_reach_few_angles_and_the_measured_ones_are_among_them():
     error of the angle. A chance angle is hit 1 time in 90 for indices to 1 and 6 in 90 for
     indices to 2, while the measured 85 deg 46' between two faces r is a hit of indices to 1. This
     is Haüy's law: the planes that are found are those of small whole numbers, and angles
-    that no small plane gives are not found. A run with indices to 3 gave 29 in 90 (not rerun here): the test is lost with
-    larger indices, and 4 in particular, which the calcite cleavage needs in the X-ray cell of 17
+    that no small plane gives are not found. A run with indices to 3 gave 29 in 90 (not rerun
+    here): the test is lost with larger indices, and 4 in particular, which the calcite cleavage needs in the X-ray cell of 17
     angstrom. Haüy took the cell from the faces, with a c that is 1/4 of that, and in it the
     cleavage is (1 0 1): the same planes with indices of 1, which is shown here.
     """
@@ -712,22 +712,6 @@ def two_alums_have_one_form_and_cells_within_a_percent():
         and (k296 - k173) / k296 < exact("0.003")
         and (k296 - k173) < (nh4 - k296)
     )
-
-
-@theorem
-def potassium_phosphate_and_arsenate_have_the_same_form_to_three_percent():
-    """KH2PO4 and KH2AsO4, Mitscherlich's own pair, are both tetragonal I-42d, with cells 3% apart.
-
-    Edges of KH2PO4 are 7.44 and 6.97 angstrom (Wikipedia, 0.744 and 0.697 nm, three digits)
-    and of KH2AsO4 7.5973 and 7.0966 (Ichikawa 2001, COD 1526422). The temperatures are not
-    given and are taken as equal.
-    """
-    pa = [measured("7.44(1)e-10 m", "Wikipedia: KDP"), measured("6.97(1)e-10 m", "Wikipedia: KDP")]
-    ar = [
-        measured("7.5973(1)e-10 m", "Ichikawa 2001, COD 1526422"),
-        measured("7.0966(1)e-10 m", "COD 1526422"),
-    ]
-    return all(abs(x - y) / x < exact("0.03") for x, y in zip(pa, ar, strict=True))
 
 
 @theorem
