@@ -277,7 +277,11 @@ def a_start_that_least_speed_misses_is_caught_sooner():
     start = _start(2)
     speed = _fates.least_speed(start, _sun, 2)
     sooner = leaves_sooner(start, _sun, 2)
-    return speed is None and sooner is not None and agrees(sooner, sqrt(quantity("36/13 m^2 s^-2")))
+    return (
+        speed is None
+        and sooner is not None
+        and agrees(sooner, sqrt(exact(36) / 13 * quantity("1 m^2 s^-2")))
+    )
 
 
 @theorem
