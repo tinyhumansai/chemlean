@@ -313,6 +313,15 @@ def _curve_through(points):
     return n, exp(n * log(steep / slope)), m1 - slope * root(n, r1) + steep
 
 
+def _fixed_index_curve(n, first, second, /):
+    """The (n, Re, mu_e) of Sersic's law with this n through two (radius, magnitude) texts."""
+    steep = exact("5/2") * half_light_constant(n) / log(10)
+    (r1, m1), (r2, m2) = ((exact(r), exact(m)) for r, m in (first, second))
+    root1, root2 = exp(log(r1) / n), exp(log(r2) / n)
+    slope = (m2 - m1) / (root2 - root1)
+    return n, exp(n * log(steep / slope)), m1 - slope * root1 + steep
+
+
 def _gaps_to_the_rest(table, fixed, curve, /):
     """The gaps from a curve to the measured points of `table`, except those at `fixed`."""
     n, half, edge = curve
@@ -464,12 +473,7 @@ def a_de_vaucouleurs_curve_through_both_ends_misses_m87_by_half_a_magnitude():
     measured points at 105 and 223 arcseconds by half a magnitude each way. Kormendy et al. find
     n above 4 for giant ellipticals.
     """
-    n = exact(4)
-    steep = exact("5/2") * half_light_constant(n) / log(10)
-    r1, m1, r2, m2 = exact("19.971"), exact("19.143"), exact("878.348"), exact("26.100")
-    root1, root2 = exp(log(r1) / n), exp(log(r2) / n)
-    slope = (m2 - m1) / (root2 - root1)
-    fit = (n, (steep / slope) ** 4, m1 - slope * root1 + steep)
+    fit = _fixed_index_curve(exact(4), ("19.971", "19.143"), ("878.348", "26.100"))
     return (
         _m87_agrees("19.971", "19.143", fit)
         and _m87_agrees("878.348", "26.100", fit)
