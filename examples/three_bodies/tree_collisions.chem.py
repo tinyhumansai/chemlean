@@ -326,3 +326,60 @@ def with_spin_not_zero_the_three_never_meet_at_one_point():
             "t1 and cannot go to 0."
         )
     )
+
+
+# --- Mirror starts. ---
+
+
+@theorem
+def the_third_on_the_axis_is_never_nearer_than_half_the_gap():
+    """d = sqrt(s^2 / 4 + H^2) >= s / 2, so the third meets one of the two only if s is 0 as well."""
+    d = sqrt(_gap**2 / 4 + _up**2)
+    return show(d >= _gap / 2, using=[d**2 >= (_gap / 2) ** 2, d >= 0])
+
+
+@theorem
+def a_mirror_without_spin_and_with_energy_below_zero_has_two_that_collide():
+    """Question 5b, yes. Two equal bodies, a third on the axis, no spin about it, and E < 0.
+
+    The motion stays in one plane, with the third on the axis and the two the same height: by
+    hand, from `the_mirror_stays`, `the_spin_stays`, and `a_start_has_one_motion` in `for_ever_after`.
+    With no spin, out x out' = 0, so the gap s = |out| is along a fixed line. Then, for as long as
+    s > 0 (so the third is not on one of the two, by `the_third_on_the_axis...`):
+
+    1. `the_gap_is_pulled_in` and `the_pull_is_at_least_that_of_the_pair`: s'' <= -2 G m / s^2.
+    2. `the_energy_bounds_the_gap`: E + T / s >= 0 with T = G m (m + 4 m3). With E < 0, s <= T / -E.
+    3. `with_energy_below_zero_the_pull_has_a_floor`: so s'' <= -k, with k = 2 G m E^2 / T^2 > 0.
+    4. `a_gap_that_bends_in_reaches_zero` and `that_bound_goes_below_zero`: s would be below 0.
+
+    So s reaches 0, and two bodies meet, or all three. Both are collisions, and the motion ends
+    there, at a time that is at most about 2 / k or 1 plus that, whichever is larger, after the start.
+    The pair is bounded by s <= T / -E whatever the third does. If the third is far away that is
+    crude, as the pull of the third is small, and the time is long if E is near 0. It does not
+    stop a collision. The answer is found at the start, from exact numbers, and needs no run.
+    """
+    return (
+        the_third_on_the_axis_is_never_nearer_than_half_the_gap()
+        and the_gap_is_pulled_in()
+        and the_pull_is_at_least_that_of_the_pair()
+        and the_energy_bounds_the_gap()
+        and with_energy_below_zero_the_pull_has_a_floor()
+        and a_gap_that_bends_in_reaches_zero()
+        and that_bound_goes_below_zero()
+    )
+
+
+@theorem
+def a_mirror_with_spin_never_has_a_collision_whatever_the_energy():
+    """Question 5b, no. Two equal bodies, a third on the axis, spin c about it, c not 0.
+
+    For E <= 0 and E above 0 alike, `the_two_never_meet` in `for_ever_after` says r > f for any
+    f > 0 with E f^2 + T f < c^2 / m (E is "E or 0" there). It needs no sign of E. The first
+    theorem here writes f out, f = (c^2 / m) / (2 (T + w)), with w = sqrt(E (c^2 / m)), so that
+    one f always exists, and the two never meet. The third is at least r / 2 > f / 2 from each
+    of them, by `the_third_on_the_axis...`. So nothing ever collides, and the motion goes on for
+    ever (`only_a_collision_can_end_the_motion`). That does not say that the three stay together.
+    """
+    return a_small_enough_floor_is_given_by_a_formula() and (
+        the_third_on_the_axis_is_never_nearer_than_half_the_gap()
+    )

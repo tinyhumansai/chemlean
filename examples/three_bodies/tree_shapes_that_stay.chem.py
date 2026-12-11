@@ -763,7 +763,7 @@ def turning_and_stretching_make_the_motion_energy_in_proportion_to_the_size():
     """|alpha x + w x x|^2 = (alpha^2 + |w|^2) |x|^2 - (w.x)^2, and w.x = 0 for the shapes.
 
     `the_shape` tests w.x = 0 for each place. So T = (alpha^2 + h^2) I / 2, E = T - U = I e, with
-    e = (alpha^2 + h^2) / 2 - k, as the theorem before gives U = k I. I > 0, so E and e agree in sign.
+    e = (alpha^2 + h^2) / 2 - k, I > 0, so E and e agree in sign.
     """
     x = [unknown(f"x{way}", "m") for way in "xyz"]
     w = [unknown(f"w{way}", "s^-1") for way in "xyz"]
