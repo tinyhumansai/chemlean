@@ -144,8 +144,8 @@ def the_spin_and_energy_settle_both_ways():
         )
 
 
-_part, _part_rate = unknown("e1", "1"), unknown("e1'", "s^-1")
-_part_low, _part_high = unknown("e1 low", "1"), unknown("e1 high", "1")
+_part, _part_rate = unknown("e1"), unknown("e1'", "s^-1")
+_part_low, _part_high = unknown("e1 low"), unknown("e1 high")
 _vector_case = [
     _third == quantity("1 m^3 s^-2"),
     _pull == quantity("4 m^3 s^-2"),
