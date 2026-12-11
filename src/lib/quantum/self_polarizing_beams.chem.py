@@ -390,7 +390,7 @@ def lep_polarized_to_57_percent_which_is_well_below_the_limit():
 
     Depolarization, which these laws do not model, takes the rest of the 92.4%.
     """
-    seen = measured("0.57(3)", "Blondel et al., PAC 1997, section 7 (CERN)")
+    seen = measured("0.57(3)", "Blondel et al., PAC 1997, section 5.1 (CERN)")
     return seen < polarization_limit and polarization_limit - seen > exact("0.2")
 
 
