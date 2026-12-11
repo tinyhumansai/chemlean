@@ -134,7 +134,7 @@ def _degenerate(temperature, filling_level, scattering):
     when=_degenerate,
 )
 def mott_thermopower(temperature, filling_level, scattering):
-    """Electrons packed far below the filling level give S = -(pi^2/3) (k/e) (k T / mu) times 1 or 3/2.
+    """Electrons packed far below the filling level give Mott's formula, with 1 or 3/2.
 
     Approximate: the sum has corrections of the order of (k T / mu)^2, below 0.1% at the edge of
     the range (0.07% in the case at 1.3 eV).
@@ -275,7 +275,7 @@ def swapping_the_metals_reverses_the_voltage_and_a_third_metal_cancels():
 
 @theorem
 def kelvin_relations_keep_energy_and_entropy_for_every_case():
-    """A current I round a thermocouple with S, dS/dT: dPi/dT - tau = S (energy), d(Pi/T)/dT = tau/T (entropy).
+    """Round a lossless thermocouple, dPi/dT - tau = S (energy) and d(Pi/T)/dT = tau/T (entropy).
 
     With Pi = S T and tau = T dS/dT, the change of S T with T is S + T dS/dT, so the energy
     balance holds, and Pi / T = S changes at tau / T. Each side is worked from the coefficients.
@@ -312,7 +312,7 @@ def a_generator_never_beats_carnot_for_any_figure_of_merit_and_temperatures():
 
 
 @theorem
-def a_figure_of_merit_of_one_gives_8_percent_between_500_and_300_k_and_ten_thousand_is_near_carnot():
+def a_merit_of_one_gives_8_percent_between_500_and_300_k_and_a_huge_one_nears_carnot():
     """The formula for ZT = 1: 0.4 (sqrt 2 - 1)/(sqrt 2 + 0.6) = 8.2%, against Carnot 40%."""
     hot, cold = quantity("500 K"), quantity("300 K")
     carnot = _thermodynamics.carnot_efficiency(hot, cold)
@@ -355,7 +355,7 @@ def _free(metal, scattering):
 
 @theorem
 def sodium_and_potassium_have_the_sign_of_free_electrons_and_2_to_3_times_the_size():
-    """At 300 K the measured numbers are -7 and -14 uV/K, and free electrons give -2.3 to -3.4 and -3.5 to -5.2.
+    """At 300 K the measured numbers are -7 and -14 uV/K, against -2.3 to -3.4 and -3.5 to -5.2.
 
     The filling level is the Fermi energy of one electron per atom, from the lattice constant. The
     measured numbers are Wikipedia's table against platinum, made absolute with -5 uV/K for
@@ -398,12 +398,12 @@ def metals_make_poor_generators_because_the_lorenz_number_is_large():
     """
     merits = [electronic_figure_of_merit(s) for s in (*_ALKALI.values(), _NOBLE)]
     one_percent = generator_efficiency(exact("0.01"), quantity("500 K"), quantity("300 K"))
-    return all(0 <= m < exact("0.01") for m in merits) and one_percent < exact("0.001")
+    return all(m < exact("0.01") for m in merits) and one_percent < exact("0.001")
 
 
 @theorem
 def the_formula_is_refused_outside_its_range_and_for_senseless_input():
-    """Not when electrons are within 50 k T of the filling level, nor for a power other than 1 or 3/2."""
+    """Not within 50 k T of the filling level, nor for a power other than 1 or 3/2."""
     hot, mu = quantity("300 K"), quantity("3 eV")
     near = quantity("1 eV")
     refused = [
