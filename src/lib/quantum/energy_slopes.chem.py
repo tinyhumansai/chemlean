@@ -638,8 +638,8 @@ def adding_up_slopes_in_the_charge_gives_the_tabulated_ionisation_energies():
     """The slope of the 1s level in z is -z, so the level goes from -1/2 at z = 1 to -z^2 / 2.
 
     Adding the slope halfway along gives this exactly, as the slope is straight. The tabulated
-    ratios of He+ and Li2+ to H are 4.0018 and 9.0050, 0.04% and 0.06% above 4 and 9. The reduced mass of
-    hydrogen (0.05%) leaves most of that, so this holds to 0.1%. A slope of half the size gives
+    ratios of He+ and Li2+ to H are 4.0018 and 9.0050, 0.04% and 0.06% above 4 and 9. The
+    reduced mass of hydrogen (0.05%) leaves most of that, so this holds to 0.1%. A slope of half the size gives
     (z^2 + 1) / 2, which is 2.5 and 5. The 1s energy of the library for a fixed nucleus is the
     same as H I to 0.1%.
     """
