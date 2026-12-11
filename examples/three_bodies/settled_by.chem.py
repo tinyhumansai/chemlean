@@ -589,20 +589,21 @@ def the_bounds_of_one_step_hold_the_true_motion():
 
 
 # Prints:
-#
 @main
 def settle_some_starts():
+    far = ((1, 0, 0, 0, 0), (1, 1, 0, 0, "1/1000"), (1, 50, 0, 0, 0))
     for name, rows, seconds, metres in (
         ("two that fall onto each other", _falling, 1, "1/10"),
-        (
-            "a pass at 2.5e-7 m, size 1/4100000",
-            ((1, 0, 0, 0, 0), (1, 1, 0, 0, "1/1000"), (1, 50, 0, 0, 0)),
-            1,
-            "1/4100000",
-        ),
+        ("a pass at 2.5e-7 m, with size 1/4100000 m", far, 1, "1/4100000"),
         ("a visitor", _ell._visitor, 30, "1/100"),
         ("a calm orbit", _calm, 5, "1/100"),
     ):
         got = _ask(rows, seconds, metres)
-        print(f"{name}: {got.answer}, {got.meaning}")
-        print(f"  at {got.time}, after {got.steps} steps")
+        print(f"{name}: {got.answer} at {got.time}, after {got.steps} steps")
+        print(f"  {got.meaning}")
+        if got.answer == "A":
+            print(f"  bodies {got.pair}, at most {float(got.distance.most):.6g} m apart")
+        if got.answer == "B":
+            print(f"  body {got.leaver}, which keeps a speed of at least {got.speed}")
+        if got.answer == "C":
+            print("  nearest pair at least", float(min(x.least for x in got.distances)), "m apart")
