@@ -95,7 +95,7 @@ def ludwik(stress, first, strength, exponent, strain):
 
 
 def _plastic_swift(stress, strength, offset, exponent, strain):
-    """The strength and exponent are above zero, the offset is not, and the offset plus the strain is not past n."""
+    """The strength and exponent are above zero, the offset is not below zero, and the offset plus the strain is not past n."""
     return (
         _positive(strength, exponent, strain)
         and offset >= 0 * offset
@@ -258,3 +258,61 @@ def _wide_swift(strength, offset, exponent):
 def swift_neck_strain(strength, offset, exponent):
     """A bar of K (e0 + strain)^n carries most load when its true strain is n - e0."""
     return exponent - offset
+
+
+# Hot metal: strain rate and temperature act together.
+
+
+def zener_hollomon_parameter(rate, temperature, energy):
+    """The Zener-Hollomon parameter Z = rate * exp(Q / (R T)), in 1/s.
+
+    `energy` is the activation energy Q per mole. Z is the strain rate that the metal would need at
+    an infinite temperature to flow as it does now.
+    """
+    if not (rate > 0 * rate and temperature > 0 * temperature and energy >= 0 * energy):
+        raise ChemError("the rate and temperature must be above zero and the energy not below it")
+    return rate * exp(energy / (_R * temperature))
+
+
+def _hot(stress, rate, temperature, melting, energy, alpha, exponent, prefactor):
+    """The temperature is at least half the melting temperature, and the rate and constants are above zero."""
+    return (
+        _positive(stress, rate, temperature, melting, alpha, exponent, prefactor)
+        and temperature * 2 >= melting
+    )
+
+
+@law(when=_hot)
+def zener_hollomon(stress, rate, temperature, melting, energy, alpha, exponent, prefactor):
+    """Hot flow stress depends on rate and temperature only through Z (Zener and Hollomon, 1944).
+
+    The stress follows Z = A sinh(alpha stress)^n (Sellars and Tegart's form). A fit, and not a
+    law of nature: Q, alpha, n, and A belong to one alloy in one state. Approximate: to 20%, the
+    spread of the four published stresses of 7050 aluminium alloy about their own fit (3% to 18%).
+    The range is half the melting temperature up, where flow is by climb of dislocations. Colder
+    metal hardens as Hollomon says, and its stress is no function of Z.
+    """
+    z = zener_hollomon_parameter(rate, temperature, energy)
+    ratio = _power(z / prefactor, 1 / exponent)
+    fitted = log(ratio + sqrt(ratio**2 + 1)) / alpha  # the inverse hyperbolic sine
+    return abs(stress - fitted) < fitted * exact("0.2")
+
+
+# Metal that is loaded again and again.
+
+
+def _many_cycles(amplitude, strength, exponent, reversals):
+    """The life is from 4000 to 10 million reversals (2000 to 5 million cycles), and the strength is above zero."""
+    return _positive(strength) and 4000 <= reversals <= 10**7
+
+
+@law(when=_many_cycles)
+def basquin(amplitude, strength, exponent, reversals):
+    """The stress amplitude falls as a power of the life, sigma = sigma_f (2N)^b (Basquin, 1910).
+
+    `strength` is sigma_f, `exponent` is b (below zero), and `reversals` is 2N. A fit, and not a law
+    of nature. Range: 2000 to 5 million cycles, the window in which a straight line on log-log
+    paper fitted the NACA data of two metals. Below it the line passes the tensile strength, and
+    above it, steels have a fatigue limit and aluminium alloys bend.
+    """
+    return exponent < 0 and agrees(amplitude, strength * _power(reversals, exponent))
