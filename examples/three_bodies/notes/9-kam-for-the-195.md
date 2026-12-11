@@ -152,7 +152,7 @@ not "in the regime". The osculating alpha and q move with time. Section 5 measur
 Two smaller points. The masses here are not planetary at all: mu runs from 3/880 to above 1, and
 the drawing gives mu >= 1/500 for every start (`a_drawn_start_has_mu_at_least_one_in_500`).
 And the planetary theorems need small eccentricities. The nested starts have e in up to 0.98, and
-e out from 0.30 to 0.97.
+e out from 0.06 to 0.97.
 
 ## 3. The hardest question: can an exact start be shown to lie on a torus?
 
@@ -303,6 +303,6 @@ PLACEHOLDER
   Lieberman 1971 (metadata only) or Jefferys and Moser beyond the abstract.
 - Robutel 1995 was read in its abstract only, and Capinski and Gidea in theirs.
 - Near the shapes of Lagrange and Euler other KAM statements may apply. They were not researched
-  here, and none of the 195 is near one of those shapes by any test made here.
+  here, and no test was made of whether any of the 195 is near one of those shapes.
 - The classes use osculating elements at t = 0. A start may become nested later, or stop being so.
   Section 5 follows three starts only.
