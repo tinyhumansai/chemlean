@@ -15,6 +15,7 @@ between. The whole equation, df/dt + v df/dx = collisions, is checked by slopes 
 space on exact solutions, and the row keeps the number, the momentum and the energy.
 """
 
+from fractions import Fraction as _Fraction
 from itertools import pairwise as _pairwise
 from random import Random as _Random
 
@@ -27,6 +28,36 @@ _statistical = use("statistical_mechanics")
 
 _PER_SECOND, _SECOND = quantity("1 s^-1"), quantity("1 s")
 _NO_UNIT = quantity("1")
+_METRE, _PER_METRE, _SPEED = quantity("1 m"), quantity("1 m^-1"), quantity("1 m/s")
+
+
+def _plain(x):
+    """Whether x is a whole number or a fraction (and not True or False)."""
+    return isinstance(x, int | _Fraction) and not isinstance(x, bool)
+
+
+def _says(x, unit, what, above_zero=False):
+    """Refuse x unless it is a quantity in the unit's dimension, above zero if asked."""
+    if not (isinstance(x, Quantity) and x.dimension == unit.dimension):
+        raise ChemError(f"give {what} as a quantity such as '{unit.unit_text}', not {x!r}")
+    if above_zero and not x > 0 * unit:
+        raise ChemError(f"give {what} above zero, not {x}")
+
+
+def _number(x, what, above_zero=False):
+    """Refuse x unless it is a plain number or one without a unit (a series is let through)."""
+    if x is None or isinstance(x, str | bytes | bool) or callable(x):
+        raise ChemError(f"give {what} as a number, not {x!r}")
+    if isinstance(x, Quantity) and x.dimension != _NO_UNIT.dimension:
+        raise ChemError(f"give {what} without a unit, not {x}")
+    if _plain(x) and (x <= 0 if above_zero else x < 0):
+        raise ChemError(f"give {what} {'above' if above_zero else 'at least'} zero, not {x}")
+
+
+def _by_velocity(table, lattice, what):
+    """Refuse a table unless it has one entry for each velocity of the lattice."""
+    if not isinstance(table, dict) or set(table) != set(lattice.velocities):
+        raise ChemError(f"give {what} as a dict with one entry for each velocity of the lattice")
 
 
 def _energy_of(velocity):
@@ -142,9 +173,6 @@ def boltzmann_equation(shares_in_time, rate, time):
         agrees(_calculus.derivative(x, 0).value, ruled[v], within=quantity("1e-9 s^-1"))
         for v, x in found.items()
     )
-
-
-_SPEED = quantity("1 m/s")
 
 
 def _with_unit(slope, unit):
