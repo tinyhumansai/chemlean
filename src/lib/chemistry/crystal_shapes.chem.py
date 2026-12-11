@@ -401,8 +401,8 @@ def small_indices_reach_few_angles_and_the_measured_ones_are_among_them():
     indices to 2, while the measured 85 deg 46' between two faces r is a hit of indices to 1. This
     is Haüy's law: the planes that are found are those of small whole numbers, and angles
     that no small plane gives are not found. A run with indices to 3 gave 29 in 90 (not rerun
-    here): the test is lost with larger indices, and 4 in particular, which the calcite cleavage needs in the X-ray cell of 17
-    angstrom. Haüy took the cell from the faces, with a c that is 1/4 of that, and in it the
+    here): the test is lost with larger indices, and 4 in particular, which the calcite cleavage
+    needs in the X-ray cell of 17 angstrom. Haüy took the cell from the faces, with a c that is 1/4 of that, and in it the
     cleavage is (1 0 1): the same planes with indices of 1, which is shown here.
     """
     system, cell = _quartz
