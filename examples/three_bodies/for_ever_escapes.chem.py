@@ -11,8 +11,8 @@ and any e above 0, there is a time T from which on R >= far and v - e <= R' <= v
 
 **The claim.** Then `fate`, with no limit on steps and bits, stops after finitely many steps. If the
 energy is at most 0, it says "thrown out". If the energy is above 0, it can say "flies apart", which
-is true as well: it looks at the energy before each run. There is one exception. `fate` works out the energy and its
-test with at most 3000 digits, and there are escapes that need more
+is true as well: it looks at the energy before each run. There is one exception. `fate` works out
+the energy and its test with at most 3000 digits, and there are escapes that need more
 (`three_thousand_digits_can_be_too_few` in `proof_stopping`). So the claim is for starts for which
 3000 digits are enough, and `the_test_passes_on_tight_bounds` says what is enough.
 
@@ -30,7 +30,7 @@ from chemlean import *
 
 _raw = use("interacting_bodies")
 _rules = use("for_ever_rules")
-_after = use("for_ever_after")
+_facts = use("proof_of_the_facts")
 _grown = use("proof_of_the_ellipsoid")
 
 
@@ -131,7 +131,7 @@ def the_spin_never_changes():
 @theorem
 def the_energy_splits_in_three():
     """E = H + n |D'|^2 / 2 - G m1 m3 / d1 - G m2 m3 / d2. That E never changes is in
-    `for_ever_after.the_energy_stays_the_same`, for the same sum over pairs.
+    `proof_of_the_facts`, as `their_own_energy_never_changes`.
     """
     with given(*_apart(), example=_example):
         total = 0 * _pair_energy()
@@ -181,8 +181,8 @@ _r, _far, _leaving = unknown("r", above=0), unknown("R", above=0), unknown("R'")
 def the_spin_of_the_pair_stays_bounded():
     """(mu |r x r'|)^2 <= 2 mu (L^2 top + p L), with `top` at least 0 and at least E + q / L.
 
-    `turn` is mu |r x r'|, and `moving` is mu |r'|^2 / 2 = H + p / r. From R = 2 L on, each d_i is at
-    least L, and H is at most E plus the pulls of body 3, which add up to at most q / L.
+    `turn` is mu |r x r'|, and `moving` is mu |r'|^2 / 2 = H + p / r. From R = 2 L on, each d_i is
+    at least L, and H is at most E plus the pulls of body 3, which add up to at most q / L.
     """
     turn, moving, top = unknown("turn"), unknown("moving"), unknown("top")
     with given(
@@ -201,9 +201,9 @@ def the_spin_of_the_pair_stays_bounded():
 
 @theorem
 def the_leaver_moves_straight_out_in_the_end():
-    """n |V|^2 <= n (v + e)^2 + S^2 / (n R^2), with S the whole spin and the most of that of the pair.
+    """n |V|^2 <= n (v + e)^2 + S^2 / (n R^2), where S bounds the spin of the leaver.
 
-    `side` is |D x V| / R. The spin of the leaver, n |D x V|, is at most S. So `side` goes to 0.
+    That is the whole spin and the most of that of the pair. `side` is |D x V| / R. The spin of the leaver, n |D x V|, is at most S. So `side` goes to 0.
     """
     side, speed, spin = unknown("side"), unknown("|V|"), unknown("S", above=0)
     with given(
@@ -284,8 +284,8 @@ def the_pair_ends_up_bound():
     return (
         the_spin_never_changes()
         and the_energy_splits_in_three()
-        and _after.the_energy_stays_the_same()
-        and _after.the_leaver_stays_away_from_both()
+        and _facts.their_own_energy_never_changes()
+        and _facts.the_leaver_stays_away_from_both()
         and the_pair_bends_as_its_energy_says()
         and an_arrow_splits_into_along_and_across()
         and the_spin_of_the_pair_stays_bounded()
@@ -438,16 +438,18 @@ def a_product_of_tight_numbers_is_tight():
     """
     px, py = unknown("|x|"), unknown("|y|")
     off, other = _x - _true_x, _y - _true_y
-    with given(*_small(), _w >= 0, off <= _w, -off <= _w, other <= _w, -other <= _w):
-        with given(*_sized(_true_x), *_sized(_true_y)):
-            steps = [
-                *[_true_x * other <= _b * _w, -_true_x * other <= _b * _w],
-                *[_true_y * off <= _b * _w, -_true_y * off <= _b * _w],
-                *[off * other <= _w**2, -off * other <= _w**2, _w**2 <= _w],
-            ]
-            gap = _x * _y - _true_x * _true_y
-            near = show(gap <= (2 * _b + 1) * _w, using=steps)
-            near = near and show(-gap <= (2 * _b + 1) * _w, using=steps)
+    with given(
+        *[*_small(), *_sized(_true_x), *_sized(_true_y)],
+        *[_w >= 0, off <= _w, -off <= _w, other <= _w, -other <= _w],
+    ):
+        steps = [
+            *[_true_x * other <= _b * _w, -_true_x * other <= _b * _w],
+            *[_true_y * off <= _b * _w, -_true_y * off <= _b * _w],
+            *[off * other <= _w**2, -off * other <= _w**2, _w**2 <= _w],
+        ]
+        gap = _x * _y - _true_x * _true_y
+        near = show(gap <= (2 * _b + 1) * _w, using=steps)
+        near = near and show(-gap <= (2 * _b + 1) * _w, using=steps)
     with given(
         *[*_small(), px >= 0, py >= 0, px <= _b + _w, py <= _b + _w],
         *[_dx >= 0, _dx <= _w, _dy >= 0, _dy <= _w],
@@ -618,8 +620,10 @@ def a_step_moves_bodies_by_a_sixteenth():
     ):
         return show(
             _pace * _h + _pull * _h**2 / 2 <= _d_now / 16,
-            using=[4 * _pace * _h <= _pace * reach, 16 * _h**2 <= reach**2]
-            + [16 * _pull * _h**2 <= _pull * reach**2, _pull * _h**2 >= 0],
+            using=[
+                *[4 * _pace * _h <= _pace * reach, 16 * _h**2 <= reach**2, _pull * _h**2 >= 0],
+                16 * _pull * _h**2 <= _pull * reach**2,
+            ],
         )
 
 
@@ -777,7 +781,7 @@ def more_bits_reach_any_time():
     """For enough bits a run gets to a try between T and T + 8 `long`, as tight as one likes.
 
     By hand: up to T + 9 `long` distances have a floor, if the errors stay below a quarter of it. So
-    one `short`, one `long`, and one number of steps n = T / `short` + 8 do for every number of bits.
+    one `short`, one `long`, and one number of steps n = T / `short` + 8 do for all numbers of bits.
     With n fixed, the error after each of them is at most a fixed number over 2^(bits // 4), and for
     enough bits below what is asked, so that no check stops the run before.
     """
@@ -792,7 +796,7 @@ def more_bits_reach_any_time():
 
 @theorem
 def every_run_of_an_escape_ends():
-    """A run with a fixed number of bits has fewer than `near` / 256 steps, with `near` in last bits.
+    """A run with a fixed number of bits has at most `near` / 256 steps, with `near` in last bits.
 
     `off` never gets smaller in `_grow`, as `even` is at least 1, and `_together` is at least 1 each
     time. Each of `lightness` is at least 1, as no strength in `pulls` is above 1, so `gap` is at
@@ -934,7 +938,7 @@ def equal_shares_are_the_worst():
 
 @theorem
 def less_stiff_is_worse():
-    """The growth over x falls as x grows, for x up to 1/5. So of two bodies, take the less stiff."""
+    """The growth over x falls as x grows, up to 1/5. So of two bodies, take the less stiff."""
     x, y = unknown("x"), unknown("y")
     rest = x / 2 + x * (x + y) / 6 + x * (x**2 + x * y + y**2) / 23
     rest += x * (x + y) * (x**2 + y**2) / 117
@@ -979,9 +983,9 @@ def a_step_costs_a_third_of_a_bit():
     for any masses, distances, and speeds, with the formulas of `_grow` and a step that `_plan`
     allows. It leaves out what both round, and what the step adds afresh.
 
-    `up` and `down` are the roots of t and s, and x is `down` h. If t <= s, it is `_growth` at 0.1886
-    at most. If not, `worst` is the body with the stiffness t after. With y^2 its own stiffness before
-    times h^2, so y <= x, the theorems before give (`up` h)^2 <= y^2 (64 / (60 + 3 u))^3, and so
+    `up` and `down` are the roots of t and s, and x is `down` h. If t <= s, the cost is
+    `_growth` at 0.1886 at most. If not, take the body with the stiffness t after. With y^2 its own
+    stiffness before, times h^2, y <= x. So the theorems before give (`up` h)^2 <= y^2 (64 / (60 + 3 u))^3, and so
     `up` / `down` times the growth at x is at most the growth at y times the root of that cube.
     """
     up, down = unknown("sqrt(t)", above=0), unknown("sqrt(s)", above=0)
