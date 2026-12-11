@@ -29,8 +29,39 @@ def _dense(moles):
 _KINETIC = "Wikipedia, Kinetic diameter (Breck 1974; Ismail et al.), table of kinetic diameters"
 
 
+def _is(value, unit):
+    """Whether this is a quantity of the kind that `unit` is."""
+    return isinstance(value, Quantity) and value.dimension == quantity(f"1 {unit}").dimension
+
+
+def _above_zero(value):
+    """Whether a quantity is above zero (false if its bound reaches zero)."""
+    try:
+        return bool(value > 0 * value)
+    except ChemError:
+        return False
+
+
+def _need(name, value, unit):
+    """Refuse anything but a quantity of this kind that is above zero."""
+    if not _is(value, unit):
+        raise ChemError(f"the {name} must be a quantity in {unit} or a unit of its kind: {value!r}")
+    if not _above_zero(value):
+        raise ChemError(f"the {name} must be above zero: it is {value}")
+
+
+def _need_gas(gas):
+    """Refuse something that is not a gas made by `make_gas`."""
+    mass, size = getattr(gas, "mass", None), getattr(gas, "size", None)
+    _need("mass of a molecule", mass, "kg")
+    _need("width of a molecule", size, "m")
+
+
 def make_gas(name, species, diameter):
     """A gas, by the mass of one molecule and its width, which sets how far it flies unhindered."""
+    if not isinstance(name, str):
+        raise ChemError(f"the name of a gas must be text: {name!r}")
+    _need("width of a molecule", diameter, "m")
     return thing(name, mass=_matter.molar_mass(species) / _constants.avogadro, size=diameter)
 
 
@@ -39,27 +70,27 @@ nitrogen_gas = make_gas("nitrogen", nitrogen, measured("364(1) pm", _KINETIC))
 oxygen_gas = make_gas("oxygen", oxygen, measured("346(1) pm", _KINETIC))
 
 
-def _positive(*numbers):
-    return all(x > 0 * x for x in numbers)
-
-
 def mean_free_path(density, size):
     """How far a molecule of this width flies between collisions with its own kind."""
-    if not _positive(density, size):
-        raise ChemError("the density and the width of a molecule must be above zero")
+    _need("density", density, "m^-3")
+    _need("width of a molecule", size, "m")
     return 1 / (sqrt(exact(2)) * pi * size**2 * density)
 
 
 def effusion_rate(density, area, mass, temperature):
     """Molecules that leave through a hole each unit of time: n v A / 4, v being the mean speed."""
-    if not _positive(density, area, mass, temperature):
-        raise ChemError("density, area, mass and temperature must all be above zero")
+    _need("density", density, "m^-3")
+    _need("area of the hole", area, "m^2")
+    _need("mass of a molecule", mass, "kg")
+    _need("temperature", temperature, "K")
     return density * area * _statistical.mean_speed(mass, temperature) / 4
 
 
 def _is_free(density, area, size):
     """The mean free path is over 10 times as wide as the hole: a Knudsen number over 10."""
-    if not _positive(density, area, size):
+    if not (_is(density, "m^-3") and _is(area, "m^2") and _is(size, "m")):
+        return False
+    if not (_above_zero(density) and _above_zero(area) and _above_zero(size)):
         return False
     return mean_free_path(density, size) > 10 * 2 * sqrt(area / pi)
 
@@ -71,7 +102,8 @@ def _free(density, area, mass, size, temperature, *more):
 
 def _free_pair(gas1, gas2, density, area, temperature, *more):
     """Each gas has a mean free path over 10 times the hole's width (Knudsen number over 10)."""
-    return _is_free(density, area, gas1.size) and _is_free(density, area, gas2.size)
+    sizes = getattr(gas1, "size", None), getattr(gas2, "size", None)
+    return _is_free(density, area, sizes[0]) and _is_free(density, area, sizes[1])
 
 
 @law(when=_free)
@@ -86,6 +118,7 @@ def hertz_knudsen(density, area, mass, size, temperature, rate):
     that, and a hole with thickness adds more. Where molecules collide on the way out, the gas
     flows as a fluid and the rate is different.
     """
+    _need("rate", rate, "s^-1")
     return abs(rate / effusion_rate(density, area, mass, temperature) - 1) < exact("0.02")
 
 
@@ -97,11 +130,21 @@ def graham(gas1, gas2, density, area, temperature, rate1, rate2):
     for effusion, when both gases fly free through the hole. It is not a law of diffusion through
     another gas, as the measured numbers below show.
     """
+    _need_gas(gas1)
+    _need_gas(gas2)
+    _need("rate", rate1, "s^-1")
+    _need("rate", rate2, "s^-1")
     return abs(rate1 / rate2 * sqrt(gas1.mass / gas2.mass) - 1) < exact("0.04")
 
 
 def graham_gap(time1, density1, time2, density2):
     """How far timed runs are from Graham's rule, as a share. Times go as sqrt(density)."""
+    _need("first time", time1, "s")
+    _need("second time", time2, "s")
+    _need("first density", density1, "kg/m^3" if _is(density1, "kg/m^3") else "1")
+    _need("second density", density2, "kg/m^3" if _is(density2, "kg/m^3") else "1")
+    if density1.dimension != density2.dimension:
+        raise ChemError("the two densities must be both in kg/m^3 or both relative to air")
     return time1 / time2 / sqrt(density1 / density2) - 1
 
 
@@ -161,6 +204,7 @@ def molecules_escaping(density, area, mass, size, temperature, time):
     The throw has 200,000 molecules, so chance alone moves it by 0.7%. Over 25 other seeds the worst
     was 1.7% off this formula (2.3% with half the molecules, 1.1% with double), with no bias.
     """
+    _need("time", time, "s")
     return effusion_rate(density, area, mass, temperature) * time
 
 
@@ -193,6 +237,9 @@ def energy_per_escaper(density, area, mass, size, temperature):
 
     Faster molecules reach the hole more often, and so those that go are hotter than the gas.
     """
+    _is_free(density, area, size) or _need("density", density, "m^-3")
+    _need("mass of a molecule", mass, "kg")
+    _need("temperature", temperature, "K")
     return 2 * _k * temperature
 
 
