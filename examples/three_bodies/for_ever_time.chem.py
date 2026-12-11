@@ -153,7 +153,7 @@ def few_orders_are_added():
     in a series that falls by a fixed share an order, as the step was taken.
     """
     return sorry(
-        "for the changed program: some L, the same for any number of bits, such that after any "
+        "some L, the same for any number of bits, such that after any "
         "taken step with later >= L the gap of the pulls is at most 2^14 units an order"
     )
 
