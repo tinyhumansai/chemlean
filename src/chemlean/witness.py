@@ -10,10 +10,11 @@ each fact before whatever uses it.
 
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
+from dataclasses import dataclass
 from fractions import Fraction
 from typing import Any
 
-from chemlean.certificates import FORMAT, Atom, _atoms_in, _change, _power, _times
+from chemlean.certificates import FORMAT, Atom, Tube, _atoms_in, _change, _power, _times
 from chemlean.errors import ChemError
 from chemlean.prover import (
     ByRoot,
@@ -708,10 +709,72 @@ def _write_joined(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     return {**data, "at_once": shown.at_once, "links": links, "proofs": proofs_of}
 
 
+@dataclass(frozen=True)
+class Step:
+    """One step of time in which a motion is followed."""
+
+    time: Fraction
+    start: list[Tube]
+    """What holds each atom, if its width were still that of the first moment."""
+    grow: list[int]
+    """How much wider each tube may get during the step."""
+
+    def tubes(self) -> list[Tube]:
+        """What holds each atom during all of the step."""
+        return [
+            Tube(tube.terms, tube.off + more, tube.one)
+            for tube, more in zip(self.start, self.grow, strict=True)
+        ]
+
+
+@dataclass(frozen=True)
+class Path:
+    """The steps in which a motion was followed, for the atoms that `atoms_to_follow` gives."""
+
+    many: int
+    """How many unknowns start anywhere between two numbers."""
+    most: tuple[int, int]
+    bits: int
+    steps: list[Step]
+
+
+def atoms_to_follow(
+    shown: Shown, more: Sequence[Unknown] = (), table: _Table | None = None
+) -> tuple[_Table, list[Polynomial]]:
+    """All atoms of a motion that is followed, always in one order, and how fast each changes."""
+    table = table or _Table()
+    rates, _ = _motion(table, shown)
+    for claim in [*shown.given, *shown.start, *shown.goal]:
+        table.formula(claim.of)
+    for formula in more:
+        table.formula(formula)
+    changes = []
+    while len(changes) < len(table.atoms):  # The change of a root needs one over it.
+        changes.append(_rate_of(table, _alone(len(changes)), rates)[0])
+    return table, changes
+
+
+def _write_reaches(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    path = shown.path
+    assert isinstance(path, Path)
+    atoms_to_follow(shown, table=table)
+    steps = [
+        {
+            "time": str(step.time),
+            "grow": step.grow,
+            "tubes": [[[[list(p), n] for p, n in t.terms.items()], t.off] for t in step.start],
+        }
+        for step in path.steps
+    ]
+    size = {"many": path.many, "most": list(path.most), "bits": path.bits}
+    return {**_motion(table, shown)[1], **size, "steps": steps}
+
+
 _WRITE: dict[str, Callable[[Book, _Table, Shown], dict[str, Any]]] = {
     "numbers": _write_numbers,
     "lasts": _write_lasts,
     "happens": _write_happens,
     "repeats": _write_repeats,
     "joined": _write_joined,
+    "reaches": _write_reaches,
 }
