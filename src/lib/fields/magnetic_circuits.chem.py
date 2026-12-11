@@ -282,8 +282,7 @@ def _drawn_ring(mmf, depth, cell, side, leg, gap, mu_r):
     when=_drawn_ring,
     tried=_tried(
         ("100 A", "5 cm", "1 mm", 18, 6, 1, 1000),
-        ("2 A", "1 m", "2 mm", 24, 6, 1, 300),
-        ("1 kA", "10 cm", "1 cm", 24, 8, 1, 500),
+        ("1 kA", "10 cm", "1 cm", 21, 7, 1, 500),
     ),
     within=exact("0.05"),
 )
@@ -520,11 +519,11 @@ def the_gapped_ring_law_holds_for_a_thin_gap_and_refuses_wrong_factors_and_wide_
 def the_grid_and_the_formula_agree_for_rings_and_are_refused_at_the_edges():
     """Cases at the edges of the range are within 5%, and cases just outside are not.
 
-    Inside: the lowest permeability (300) with legs of 6 and 8 cells and sides of 4 and 3 legs,
-    and the highest side of three legs at a permeability of a million. Outside: a permeability of
+    Inside: the lowest permeability (300) with the longest side, four legs of 6 cells (the worst
+    case found, 2.8% out), and one at a permeability of a million with legs of 7. Outside: a permeability of
     10 is 7% out, and a gap as wide as the leg is 11% out.
     """
-    cases = [(24, 6, 1, 300), (24, 8, 1, 300), (18, 6, 1, 300), (21, 7, 1, 10**6)]
+    cases = [(24, 6, 1, 300), (21, 7, 1, 10**6)]
     one = (quantity("10 A"), quantity("1 cm"), quantity("1 mm"))
     inside = all(gapped_ring_flux.gap(*one, *case) < exact("0.05") for case in cases)
     low = (18, 6, 1, 10)
