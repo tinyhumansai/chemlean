@@ -574,7 +574,8 @@ def a_wave_of_half_a_debye_length_loses_15_percent_of_its_size_per_radian_as_lan
 def a_wave_that_is_not_there_or_a_plasma_that_is_not_is_refused():
     """A reach of zero or below, a word in place of a number, a wave with a density of zero, and a
     temperature or wavenumber below zero are refused with what to change; the range is False for
-    them, and does not raise. A reach of 2 is refused: the method is not tried beyond 1/2."""
+    them, and does not raise. A reach of 2 is refused: the method is not tried beyond 1/2. So are sheets outside the box,
+    speeds that do not match them, and a step of zero."""
     density, temperature, wavenumber = (
         quantity("1e18 m^-3"),
         quantity("1e6 K"),
@@ -588,6 +589,11 @@ def a_wave_that_is_not_there_or_a_plasma_that_is_not_is_refused():
         lambda: bohm_gross_frequency.raw(density, temperature, 0 * wavenumber),
         lambda: bohm_gross_frequency.raw(-density, temperature, wavenumber),
         lambda: bohm_gross_frequency.raw(density, temperature, 5),
+        lambda: sheet_pushes([exact(2)]),
+        lambda: sheet_pushes(None),
+        lambda: follow_sheets([exact("1/2")], [0, 0], exact("1/10"), 3),
+        lambda: follow_sheets([exact("1/2")], [0], 0, 3),
+        lambda: follow_sheets([exact("1/2")], [True], exact("1/10"), 3),
     ):
         try:
             call()

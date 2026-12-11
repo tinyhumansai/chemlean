@@ -58,6 +58,14 @@ def _number(x, what, above_zero=False):
         raise ChemError(f"give {what} {'above' if above_zero else 'at least'} zero, not {x}")
 
 
+def _rate(rate, what="the rate"):
+    """Refuse a rate unless it is a quantity in 1/s above zero, or a plain number above zero."""
+    if isinstance(rate, Quantity):
+        _says(rate, "s^-1", what, above_zero=True)
+    elif not _plain(rate) or rate <= 0:
+        raise ChemError(f"give {what} as a quantity in s^-1 above zero (or a number), not {rate!r}")
+
+
 def _by_velocity(table, lattice, what):
     """Refuse a table unless it has one entry for each velocity of the lattice."""
     if not isinstance(table, dict) or set(table) != set(lattice.velocities):
@@ -77,6 +85,15 @@ class Lattice:
 
     def __init__(self, velocities):
         """List every meeting between the velocities given."""
+        if not isinstance(velocities, list | tuple) or not velocities:
+            raise ChemError("give the velocities as a list of pairs of whole numbers")
+        if any(
+            not isinstance(v, tuple) or len(v) != 2 or not all(type(i) is int for i in v)
+            for v in velocities
+        ):
+            raise ChemError("give each velocity as a pair of whole numbers, such as (1, 0)")
+        if len(set(velocities)) != len(velocities):
+            raise ChemError("give each velocity once")
         self.velocities = tuple(velocities)
         self.meetings = tuple(
             ((v, w), (a, b))
@@ -100,16 +117,35 @@ def collision_change(lattice, share, rate):
     A meeting of v and w that leaves as a and b gains share(a) share(b) and loses share(v) share(w).
     Both are products: molecules meet without having met before (Boltzmann's chaos assumption).
     """
-    if set(share) != set(lattice.velocities):
-        raise ChemError("give one share for each velocity of the lattice, and no others")
+    if not isinstance(lattice, Lattice):
+        raise ChemError("give a lattice such as `broadwell` or `nine`")
+    _by_velocity(share, lattice, "the shares")
+    for x in share.values():
+        _number(x, "each share")
+    _rate(rate)
     change = {v: 0 * rate for v in lattice.velocities}
     for (v, w), (a, b) in lattice.meetings:
         change[v] += rate * (share[a] * share[b] - share[v] * share[w])
     return change
 
 
+def _rates_of(table, number=False):
+    """Refuse a table unless it is a dict of rates in 1/s (or numbers, if asked)."""
+    if not isinstance(table, dict) or not table:
+        raise ChemError("give a dict with one entry for each velocity")
+    for x in table.values():
+        if number:
+            _number(x, "each share")
+        else:
+            _says(x, "s^-1", "each change")
+
+
 def h_rate(change, share):
     """How fast H, the sum of share times its logarithm, changes if the shares change this way."""
+    _rates_of(change)
+    _rates_of(share, number=True)
+    if set(share) != set(change):
+        raise ChemError("give a change and a share for the same velocities")
     if any(not x > 0 for x in share.values()):
         raise ChemError("H needs every share above zero: the logarithm of zero is no number")
     return sum(((1 + log(share[v])) * change[v] for v in share), 0 * _PER_SECOND)
@@ -121,6 +157,7 @@ def collisions_keep_what_they_must(change):
 
     `change` gives how fast the share of each velocity changes.
     """
+    _rates_of(change)
     zero = 0 * _PER_SECOND
     return (
         sum(change.values(), zero) == zero
@@ -132,6 +169,7 @@ def collisions_keep_what_they_must(change):
 @law
 def h_never_rises(share, change):
     """Collisions never raise H (Boltzmann's H theorem), and stop it only if no share changes."""
+    _rates_of(change)
     if all(x == 0 * _PER_SECOND for x in change.values()):
         return True
     return h_rate(change, share) < 0 * _PER_SECOND
@@ -140,6 +178,7 @@ def h_never_rises(share, change):
 @law
 def maxwell_distribution_stays(change):
     """A gas whose shares do not change by collisions is a Maxwell distribution."""
+    _rates_of(change)
     return all(agrees(x, 0 * _PER_SECOND, within=quantity("1e-9 s^-1")) for x in change.values())
 
 
@@ -149,7 +188,19 @@ def discrete_maxwellian(a, b, c, d):
     Their logarithm is a number plus momentum and energy times numbers, which collisions keep. This
     is the Maxwell distribution on the grid, where d is exp(-m u^2 / 2 k T) for a grid step u.
     """
+    for x in (a, b, c, d):
+        _number(x, "each of a, b, c and d", above_zero=True)
     return {v: a * b ** (v[0] + 1) * c ** (v[1] + 1) * d ** _energy_of(v) for v in nine.velocities}
+
+
+def _time(time):
+    """Refuse a time unless it is a quantity in s that is not below zero (a series is let through)."""
+    if isinstance(time, Quantity):
+        _says(time, "s", "the time")
+        if time < 0 * _SECOND:
+            raise ChemError(f"give the time at zero or later, not {time}")
+    elif time is None or isinstance(time, str | bytes | bool | int | _Fraction) or callable(time):
+        raise ChemError(f"give the time as a quantity in s, not {time!r}")
 
 
 def lopsided_shares(rate, along, time):
@@ -159,6 +210,11 @@ def lopsided_shares(rate, along, time):
     y. Solving Boltzmann's equation for the lattice: each x share is 1/4 plus a surplus that fades
     as exp(-2 rate time).
     """
+    _rate(rate)
+    _number(along, "the share that flies along x")
+    if _plain(along) and along > 1:
+        raise ChemError(f"give the share along x between 0 and 1, not {along}")
+    _time(time)
     fade = _calculus.exponential(-2 * rate * time)
     each_x = 1 / 4 + (along / 2 - 1 / 4) * fade
     return {(1, 0): each_x, (-1, 0): each_x, (0, 1): 1 / 2 - each_x, (0, -1): 1 / 2 - each_x}
