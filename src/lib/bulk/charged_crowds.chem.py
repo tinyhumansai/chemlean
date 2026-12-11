@@ -574,8 +574,8 @@ def a_wave_of_half_a_debye_length_loses_15_percent_of_its_size_per_radian_as_lan
 def a_wave_that_is_not_there_or_a_plasma_that_is_not_is_refused():
     """A reach of zero or below, a word in place of a number, a wave with a density of zero, and a
     temperature or wavenumber below zero are refused with what to change; the range is False for
-    them, and does not raise. A reach of 2 is refused: the method is not tried beyond 1/2. So are sheets outside the box,
-    speeds that do not match them, and a step of zero."""
+    them, and does not raise. A reach of 2 is refused: the method is not tried beyond 1/2.
+    So are sheets outside the box, speeds that do not match them, and a step of zero."""
     density, temperature, wavenumber = (
         quantity("1e18 m^-3"),
         quantity("1e6 K"),

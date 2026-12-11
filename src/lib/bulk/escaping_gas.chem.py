@@ -303,6 +303,22 @@ def a_dense_gas_does_not_effuse():
 
 
 @theorem
+def the_range_ends_at_a_knudsen_number_of_10():
+    """A gas whose mean free path is 11 hole widths is in the range, and 9 hole widths is not."""
+    gas, width = oxygen_gas, 2 * sqrt(_hole / pi)
+
+    def density(widths):
+        return 1 / (sqrt(exact(2)) * pi * gas.size**2 * widths * width)
+
+    rate = effusion_rate(density(11), _hole, gas.mass, _room)
+    return (
+        hertz_knudsen.applies(*_case(gas, density(11)), rate)
+        and not hertz_knudsen.applies(*_case(gas, density(9)), rate)
+        and abs(mean_free_path(density(11), gas.size) / width - 11) < exact("1e-9")
+    )
+
+
+@theorem
 def senseless_holes_are_refused():
     """No area, no temperature, or a negative density has no rate."""
     mass, none = oxygen_gas.mass, quantity("0 m^2")
