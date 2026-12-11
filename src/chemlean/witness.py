@@ -13,7 +13,7 @@ from contextlib import contextmanager
 from fractions import Fraction
 from typing import Any
 
-from chemlean.certificates import FORMAT, Atom, _add, _atoms_in, _change, _power, _times
+from chemlean.certificates import FORMAT, Atom, _atoms_in, _change, _power, _times
 from chemlean.errors import ChemError
 from chemlean.prover import (
     ByRoot,
@@ -46,7 +46,6 @@ from chemlean.prover import (
 Polynomial = dict[tuple[tuple[int, int], ...], Fraction]
 Step = list[Any]
 _ONE: Polynomial = {(): Fraction(1)}
-_PLAIN_ZERO: Polynomial = {}
 
 
 class NotWritten(ChemError):
@@ -171,9 +170,9 @@ class _Writer:
 
     # --- What has a value. ---
 
-    def let_exist(self, a: Polynomial, given: Sequence[Claim]) -> None:
-        """Show that every atom in a formula has a value."""
-        for atom in sorted(_atoms_in(a)):
+    def let_exist(self, atoms: set[int], given: Sequence[Claim]) -> None:
+        """Show that each of these atoms has a value."""
+        for atom in sorted(atoms):
             if not self.make_exist(atom, given):
                 raise NotWritten("no proof was found that a part of a formula has a value")
 
@@ -238,7 +237,7 @@ class _Writer:
 
     def above_zero(self, atom: int, power: int, given: Sequence[Claim]) -> list[int]:
         """Facts whose product is a power of one over something, and that are all above zero."""
-        self.let_exist(_alone(atom), given)
+        self.let_exist(_atoms_in(_alone(atom)), given)
         base = self.positive(atom, given)
         if base is not None:
             if (atom, "inverse") not in self.signs:
@@ -328,14 +327,14 @@ class _Writer:
             for key, power in why.claim.of.below.items():
                 facts += self.base_above_zero(self.table.inverse(key.base), power, given)
         formula = self.table.polynomial(fact.of)
-        self.let_exist(formula, given)
+        self.let_exist(_atoms_in(formula), given)
         kind = ">" if fact.strict else ">="
         return self.add("sum", kind, _data(formula), [["-1" if why.turned else "1", facts, []]])
 
     def _from_name(self, fact: _Fact, why: FromName, given: Sequence[Claim]) -> int:
         atom = self.table.name(why.name)
         formula = self.table.polynomial(fact.of)
-        self.let_exist(formula, given)
+        self.let_exist(_atoms_in(formula), given)
         if why.says in ("one", "one turned"):
             return self.add("sum", ">=", _data(formula), [])
         if why.name.inverse is not None:
@@ -361,7 +360,7 @@ class _Writer:
         if id(proof) in self.proofs:
             return self.proofs[id(proof)]
         goal, kind = self.table.polynomial(proof.goal), ">" if proof.strict else ">="
-        self.let_exist(goal, given)
+        self.let_exist(_atoms_in(goal), given)
         if isinstance(proof, ByRoot):
             larger = self.polynomial_proof(proof.larger, given)
             gap = self.polynomial_proof(proof.gap, given)
@@ -380,14 +379,14 @@ class _Writer:
         number, facts, squares = part
         roots = [self.table.polynomial(one) for one in squares]
         for one in roots:
-            self.let_exist(one, given)
+            self.let_exist(_atoms_in(one), given)
         known = [-1 if one is against else self.fact(one, given) for one in facts]
         return [str(number), known, [_data(one) for one in roots]]
 
     def not_zero(self, why: NotZero, given: Sequence[Claim]) -> int:
         """That a polynomial is not zero."""
         goal = self.table.polynomial(why.of)
-        self.let_exist(goal, given)
+        self.let_exist(_atoms_in(goal), given)
         if why.by is not None:
             shown = self.polynomial_proof(why.by, given)
             return self.add("nonzero", _data(goal), _data({(): Fraction(why.sign)}), shown)
@@ -416,7 +415,7 @@ class _Writer:
             return self.proofs[id(proof)]
         given, claim = proof.given, proof.claim
         formula = self.table.formula(claim.of)
-        self.let_exist(formula, given)
+        self.let_exist(_atoms_in(formula), given)
         below = [(self.table.inverse(key.base), power) for key, power in claim.of.below.items()]
         if isinstance(proof.by, NotZero):
             factors = [self.not_zero(proof.by, given)]
@@ -438,10 +437,9 @@ class _Writer:
         self.keep.append(proof)
         return found
 
-    def end(self, proof: Proof, *values: Polynomial) -> list[Step]:
-        """All steps of a proof that ends with its claim, in which these too have a value."""
-        for one in values:
-            self.let_exist(one, proof.given)
+    def end(self, proof: Proof, needed: set[int] | None = None) -> list[Step]:
+        """All steps of a proof that ends with its claim, in which these atoms too have a value."""
+        self.let_exist(needed or set(), proof.given)
         fact = self.proof(proof)
         if fact != self.count - 1:
             formula = _data(self.table.formula(proof.claim.of))
@@ -508,7 +506,7 @@ class _Writer:
                 formula = _alone(self.table.inverse(*made_of))
             else:
                 formula = self.table.formula(value)
-            self.let_exist(formula, given)
+            self.let_exist(_atoms_in(formula), given)
             if kind == "root":
                 with self.within(given):
                     sign = Claim(value, ">=").proof()
@@ -577,8 +575,10 @@ def _motion(table: _Table, shown: Shown) -> tuple[dict[int, Polynomial], dict[st
     return rates, {"rates": [[n, _data(rate)] for n, rate in rates.items()], "fixed": fixed}
 
 
-def _rate_of(table: _Table, formula: Polynomial, rates: dict[int, Polynomial]) -> Polynomial:
-    """How fast a formula changes, as the checker works it out. It needs one over each root."""
+def _rate_of(
+    table: _Table, formula: Polynomial, rates: dict[int, Polynomial]
+) -> tuple[Polynomial, set[int]]:
+    """How fast a formula changes, as the checker works it out, and which atoms that needs."""
     waiting, seen = list(_atoms_in(formula)), set()
     while waiting:
         atom = waiting.pop()
@@ -586,8 +586,10 @@ def _rate_of(table: _Table, formula: Polynomial, rates: dict[int, Polynomial]) -
             seen.add(atom)
             waiting += _atoms_in(table.atoms[atom].of)
             if table.atoms[atom].kind == "root":
+                # What the change of a root is divided by.
                 table.inverse({((table.made_of[atom].number, 1),): Fraction(1)})
-    return _change(table.atoms, formula, rates)
+    needed: set[int] = set()
+    return _change(table.atoms, formula, rates, needed), needed
 
 
 def _write_lasts(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
@@ -600,7 +602,7 @@ def _write_lasts(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
             goal = table.formula(weak[n].of)
             whole = _one_of([*shown.given, *shown.throughout, *shown.always])
             writer = _Writer(book, table, whole, moving)
-            proofs.append(writer.end(proof, goal, _rate_of(table, goal, rates)))
+            proofs.append(writer.end(proof, _rate_of(table, goal, rates)[1]))
         else:
             whole = _one_of([*shown.given, *shown.throughout])
             proofs.append(_Writer(book, table, whole, moving).end(proof))
@@ -611,11 +613,11 @@ def _write_happens(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     rates, data = _motion(table, shown)
     assert shown.counts is not None
     count, rate = (table.formula(one) for one in shown.counts)
-    falls = _add(_add(_PLAIN_ZERO, _rate_of(table, count, rates), -1), rate, -1)
+    _, needed = _rate_of(table, count, rates)
     whole, moving = _one_of([*shown.given, *shown.throughout]), frozenset(shown.rates or {})
     proofs = [
-        _Writer(book, table, whole, moving).end(proof, count, *more)
-        for proof, more in zip(shown.proofs, ((), (), (falls,)), strict=True)
+        _Writer(book, table, whole, moving).end(proof, atoms)
+        for proof, atoms in zip(shown.proofs, (set(), _atoms_in(count), needed), strict=True)
     ]
     return {**data, "counts": [_data(count), _data(rate)], "proofs": proofs}
 
@@ -670,7 +672,7 @@ def _write_joined(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
         ]
         for name in followed:
             value = table.formula(link.by.get(name.number, _itself(name)))
-            fits.let_exist(_rate_of(table, value, rates), given)
+            fits.let_exist(_rate_of(table, value, rates)[1], given)
         begins = writer(True)
         links.append(
             {
