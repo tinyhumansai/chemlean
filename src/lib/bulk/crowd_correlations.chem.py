@@ -482,7 +482,7 @@ _OTHERS = (_state(1, 0), _state(3, 2))
 _TRIED = [
     (_FIRST, _OTHERS, 2, quantity("1 N/m^3"), quantity("1 kg"), quantity("2 ms")),
     (_FIRST, _OTHERS, 3, quantity("1 N/m^3"), quantity("1 kg"), quantity("2 ms")),
-    (_FIRST, _OTHERS, 4, quantity("1 N/m^3"), quantity("2 kg"), quantity("4 ms")),
+    (_FIRST, _OTHERS, 4, quantity("1 N/m^3"), quantity("2 kg"), quantity("2 ms")),
 ]
 
 
