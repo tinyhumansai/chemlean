@@ -198,7 +198,7 @@ def stoletov(current, yield_, power, frequency, voltage, gap, area):
     """The saturation current is proportional to the light power, and falls with its frequency.
 
     It is e times the yield times the photons per second, power / (h f), when every freed
-    electron reaches the plate. Approximate: to the 1.24% of the best linearity test below. It
+    electron reaches the plate. It
     holds while the current is below the Child and Langmuir limit of the gap, and for light weak
     enough that each electron takes one photon, as in `light.photoelectric`. The limit does not say
     how weak that is, and this program does not compute it. Electrons that start with some speed
@@ -213,7 +213,8 @@ def stoletov(current, yield_, power, frequency, voltage, gap, area):
 def photocurrent(power, wavelength, hold, yield_):
     """The saturation current of light on a metal for a work function, none below its threshold."""
     _need("work function", hold, "J")
-    if _h * _c / wavelength < hold if _is(wavelength, "m") else False:
+    _need("wavelength", wavelength, "m")
+    if _h * _c / wavelength < hold:
         return 0 * saturation_current(power, wavelength, yield_)
     return saturation_current(power, wavelength, yield_)
 
@@ -285,16 +286,29 @@ _millikan_slope = measured("4.128(21)e-15 V/Hz", "Millikan, Phys. Rev. 7, 355 (1
 
 def _yield_of(responsivity, wavelength):
     """The quantum yield that a measured current per watt means: R h c / (e lambda)."""
+    _need("responsivity", responsivity, "A/W")
+    _need("wavelength", wavelength, "m")
     return responsivity * _h * _c / (_e * wavelength)
 
 
-_gap = (quantity("100 V"), quantity("5 mm"), quantity("1 cm^2"))
+# Lead in vacuum, J. Smedley et al., EPAC 2004, "Photoemission properties of lead", Tables 1 and 2.
+# Charge was measured on an anode grid 1 kV above the cathode, from a laser of 10 ns pulses. The
+# yield is charge per photon, as the paper's "quantum efficiency". It gives a table of two
+# digits, so each bound is one unit of the last digit. The cathode is electroplated lead, cleaned
+# by 0.51 mJ/mm^2 of 266 nm light. "The laser energy used to extract the charge was controlled to
+# keep the charge at less than 2 pC ... At this value of charge the charge scales linearly with
+# the laser energy": the pulses were below 30 nJ.
+_LEAD = "Smedley et al., EPAC 2004, Table 1 (cathode 1, 0.51 mJ/mm^2 cleaning), 1 kV bias"
+_lead_266 = measured("1.2(1)e-4", _LEAD + ", 266 nm")
+_lead_193 = measured("30(1)e-4", _LEAD + ", 193 nm")
+_gap = (quantity("10 V"), quantity("2 mm"), quantity("4 cm^2"))
 _watt, _tenth = quantity("1 uW"), exact("1/10")
 
 
 @theorem
 def a_calibrated_silicon_detector_follows_the_photon_count():
-    """From 514 nm to 633 nm the current per watt rises by 24%, and it is the photons that do it.
+    """A silicon photodiode (electrons freed inside the crystal) gives a current per watt that
+    rises by 24% from 514 nm to 633 nm, and it is the photons that do it.
 
     Reading the yield off 514 nm gives 0.976. It predicts the current at 633 nm to 1%, and at
     672 nm to within that reading's own 1.24%. A current in proportion to power alone would
@@ -333,14 +347,23 @@ def no_detector_frees_more_than_one_electron_per_photon():
 
 @theorem
 def the_current_stays_in_proportion_over_two_decades_of_power():
-    """At 10 uW and at 1 mW the same detector gives the same amps per watt, to the uncertainty."""
+    """Two measurements of one detector, at 10 uW and at 1 mW, give the same amps per watt.
+
+    They are two systems (a spectral comparator and the radiometer), and agree to the 1.24% of
+    the first.
+    """
     return agrees(_at_633_weak, _at_633) and not agrees(_at_633_weak, exact("1.1") * _at_633)
 
 
 @theorem
-def a_hundred_times_the_light_is_a_hundred_times_the_current():
-    """With the detector's yield, 10 uW and 1 mW follow the law, and ten times too much does not."""
-    eta, wavelength = _yield_of(_at_633, quantity("632.8 nm")), quantity("632.8 nm")
+def a_vacuum_cell_follows_the_law_until_the_gap_chokes():
+    """A cell with lead's yield, at 100 times the power, gives 100 times the current, up to the limit.
+
+    The cell is 10 V across 2 mm, plates 2 cm wide. At 532 nm, a milliwatt gives about 51 uA with
+    lead's yield of 1.2e-4, and ten times too much current for the light is not the law. The
+    detector's responsivity is not used: a vacuum gap is not a diode.
+    """
+    eta, wavelength = _lead_266, quantity("266 nm")
     low, high = quantity("10 uW"), quantity("1 mW")
     frequency = _c / wavelength
     one = saturation_current(low, wavelength, eta)
@@ -350,29 +373,57 @@ def a_hundred_times_the_light_is_a_hundred_times_the_current():
         and stoletov(one, eta, low, frequency, *_gap)
         and stoletov(two, eta, high, frequency, *_gap)
         and not stoletov(10 * two, eta, high, frequency, *_gap)
+        and not stoletov(two / 10, eta, high, frequency, *_gap)
     )
 
 
 @theorem
 def a_gap_that_cannot_carry_the_current_is_outside_the_law():
-    """At 1 mW the current is a tenth of the limit. A fifth of a volt in 5 mm carries far less."""
+    """At 1 mW a silicon-like yield gives 0.4 mA, far below the limit of 7 mA. Little voltage chokes it."""
     eta, wavelength = exact("98/100"), quantity("532 nm")
-    current = saturation_current(quantity("1 mW"), wavelength, eta)
+    power = quantity("1 mW")
+    current = saturation_current(power, wavelength, eta)
     low_gap = (quantity("0.2 V"), _gap[1], _gap[2])
+    narrow = (_gap[0], _gap[1], quantity("1 cm^2"))
     frequency = _c / wavelength
     return (
-        stoletov.applies(current, eta, quantity("1 mW"), frequency, *_gap)
-        and not stoletov.applies(current, eta, quantity("1 mW"), frequency, *low_gap)
+        stoletov.applies(current, eta, power, frequency, *_gap)
+        and not stoletov.applies(current, eta, power, frequency, *low_gap)
+        and not stoletov.applies(current, eta, power, frequency, *narrow)
+        and not stoletov.applies(20 * current, eta, power, frequency, *_gap)
         and space_charge_limit(*_gap) > 10 * current
     )
 
 
 @theorem
-def the_space_charge_limit_follows_the_three_halves_power_law():
-    """Child and Langmuir (as on Wikipedia, "Space charge"): V^(3/2) / d^2, for each area.
+def a_metal_cell_in_vacuum_frees_electrons_in_proportion_to_the_light_as_measured_on_lead():
+    """Lead at 266 nm frees 1.2e-4 electrons per photon, and 30 nJ then gives under the 2 pC measured as linear.
 
-    Twice the voltage gives 2^(3/2) times the current, twice the gap a quarter, twice the area
-    twice. The prefactor is taken from that formula, and no measurement here pins it down.
+    Smedley's team kept the charge under 2 pC for a linear response. At the yield they measured
+    at 266 nm, a pulse of 30 nJ, which they used on clean lead, is 0.77 pC, and one thousand
+    times that is far above it. A silicon diode's yield, near 1, is thousands of times higher: a
+    metal frees one electron in 8000 photons.
+    """
+    pulse, energy, wavelength = quantity("10 ns"), quantity("30 nJ"), quantity("266 nm")
+    charge = saturation_current(energy / pulse, wavelength, _lead_266) * pulse
+    silicon = _yield_of(_at_514, quantity("514 nm"))
+    return (
+        charge < quantity("2 pC")
+        and charge > quantity("0.5 pC")
+        and 1000 * charge > quantity("2 pC")
+        and silicon > 5000 * _lead_266
+        and _lead_193 > 20 * _lead_266
+    )
+
+
+@theorem
+def the_space_charge_limit_follows_the_three_halves_power_law():
+    """Child and Langmuir: V^(3/2) / d^2, for each area, checked against Poisson's equation.
+
+    The reduction `space_charge_limit` steps Poisson's equation across the gap, in four cases from
+    1 V to 10 kV, so the 4/9 and both powers are checked, and not taken from a formula. At 100 kV
+    the formula is out of its range and 2% off, because the electrons are fast. The formula keeps
+    its scaling: twice the voltage gives 2^(3/2) times the current, twice the gap a quarter.
     """
     volts, gap, area = _gap
     base = space_charge_limit(volts, gap, area)
@@ -381,6 +432,9 @@ def the_space_charge_limit_follows_the_three_halves_power_law():
         and agrees(space_charge_limit(volts, 2 * gap, area), base / 4)
         and agrees(space_charge_limit(volts, gap, 2 * area), 2 * base)
         and not agrees(space_charge_limit(volts, 2 * gap, area), base / 2)
+        and abs(space_charge_limit.gap(quantity("5 kV"), quantity("4 mm"), area)) < exact("0.003")
+        and not space_charge_limit.applies(quantity("100 kV"), gap, area)
+        and abs(space_charge_limit.gap(quantity("100 kV"), quantity("1 mm"), area)) > exact("0.01")
     )
 
 
@@ -402,9 +456,11 @@ def below_the_threshold_no_brightness_frees_an_electron():
 def brightness_changes_the_current_and_not_the_stopping_voltage():
     """Violet light on caesium: a hundred times the power is a hundred times the current.
 
-    The stopping voltage is the energy of the fastest electron over e, from `light`, and no power
-    enters it. This is Lenard's finding, which Millikan checked for sparks of a thousand times
-    the arcs' brightness in the same colour.
+    In this model the stopping voltage is the energy of the fastest electron over e, from `light`,
+    and only colour and metal enter it. That is Lenard's finding. Millikan (Phys. Rev. 7, 355, 1916)
+    found the same in sparks at one thousandth of the arcs' mean power in the same colour and a
+    thousand times the instantaneous one: "exactly the same energies of emission". No number of
+    his is run here for it, and the measured slope below is its check.
     """
     wavelength, hold, eta = quantity("400 nm"), _light.caesium_hold, exact("1/5")
     stop = stopping_voltage(wavelength, hold)
