@@ -664,8 +664,9 @@ def the_mix_and_its_energies_hold_for_every_pair_of_energies():
 @theorem
 def a_paired_metal_costs_the_gap_at_the_fermi_level_and_a_gap_found_by_the_pairing_theory():
     """For the gap that `superconductivity` finds for strength 0.2 over 30 meV, an unpaired electron
-    at xi = 0 costs that gap, one at xi = 3/4 gap costs 5/4 gap, and with no gap it costs |xi|. The
-    matrix of four states agrees at xi = 3 gap and 4 gap. With no gap and no xi it is refused."""
+    at xi = 0 costs that gap, one at xi = 3/4 gap costs 5/4 gap, and with no gap it costs |xi|.
+    With xi = 3 gap and a gap of 4 gap the matrix of four states gives 5 gap. With no gap and no xi
+    it is refused."""
     gap = _superconductivity.gap_of(exact("0.2"), quantity("0.03 eV"))
     try:
         quasiparticle_energy(0 * gap, 0 * gap)
