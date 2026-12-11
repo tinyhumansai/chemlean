@@ -44,13 +44,34 @@ def _fine(x):
 # --- The equation ----------------------------------------------------------------------------
 
 
-@law
-def vlasov_equation(rate, slope_in_place, slope_in_speed, speed, acceleration):
-    """The density f of charges in place and speed is carried along their paths:
-    df/dt + v df/dx + a df/dv = 0, where a is the smooth field of all, over the mass.
+def _smooth_and_short(
+    rate, slope_in_place, slope_in_speed, speed, acceleration, density, temperature, duration
+):
+    """At least ten electrons in the Debye sphere, and a duration of at most a tenth of the Debye
+    number over the plasma frequency (a measure of the time between collisions)."""
+    if not all(isinstance(x, Quantity) and x > 0 * x for x in (density, temperature, duration)):
+        return False
+    if any(x.dimension != quantity(f"1 {u}").dimension for x, u in
+           ((density, "m^-3"), (temperature, "K"), (duration, "s"))):
+        return False
+    number = middle(_plasma.debye_number(density, temperature))
+    return number >= 10 and middle(duration * _plasma.plasma_frequency(density)) <= number / 10
 
-    It says that f does not change for a charge that moves with speed v and acceleration a. It
-    holds without collisions, where the field is the average over many charges.
+
+@law(when=_smooth_and_short)
+def vlasov_equation(
+    rate, slope_in_place, slope_in_speed, speed, acceleration, density, temperature, duration
+):
+    """The density f of charges in place and speed is carried along their paths:
+    df/dt + v df/dx + a df/dv = 0, where a is the smooth field of all the charges (the one they
+    make themselves, from their own density) over the mass.
+
+    It holds without collisions: with at least ten electrons in the Debye sphere, so that the
+    field is the average over many, and for a `duration` of at most a tenth of the Debye number
+    over the plasma frequency, a measure of the time between collisions (an estimate of the
+    order, not a bound). The equation as algebra is true for any f carried in any smooth field;
+    what the range adds is that the field is the crowd's own mean one. Outside it, collisions
+    add a term on the right that this law leaves out.
     """
     return rate + speed * slope_in_place + acceleration * slope_in_speed == 0 * rate
 

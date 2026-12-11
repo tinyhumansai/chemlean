@@ -285,12 +285,17 @@ def thrown_molecules_follow_graham_without_being_told():
     return abs(ratio / 4 - 1) < exact("0.03")
 
 
-# Graham's own times, for 227 cubic inches of each gas to leave a small hole in a brass plate at
-# 68 F, and the density of each gas to that of air. From Thomas Graham, On the Motion of Gases,
-# Phil. Trans. R. Soc. 136, 573-631 (1846), as tabled at web.lemoyne.edu/GIUNTA/classicalcs/
-# grahameff.html. The last digit is taken to be uncertain by 1.
+# Graham's own times for 65 cubic inches of each gas to pass through the hole of plate E, a platinum
+# foil 1/765 inch thick with a round hole 1/360 inch across (measured by a micrometer), into a
+# sustained vacuum, with the gas under the whole atmosphere (barometer 30.4 inches, 68 F), and the
+# density of each gas to that of air (Regnault's, which Graham used). From Thomas Graham, On the
+# Motion of Gases, Phil. Trans. R. Soc. 136, 573-631 (1846), Table V, Section I, and the text
+# before it (jimclifford.ca/philosophical-transactions-ocr-1665-1869/articles/jstor-108332/); the
+# times and densities as tabled at web.lemoyne.edu/GIUNTA/classicalcs/grahameff.html, which wrongly
+# says a brass plate and 227 cubic inches (those belong to Graham's earlier runs). The source gives
+# no uncertainty, so the last digit is taken to be uncertain by 1.
 _GRAHAM = (
-    "Graham, Phil. Trans. R. Soc. 136, 573 (1846), "
+    "Graham, Phil. Trans. R. Soc. 136, 573 (1846), Table V, Section I, plate E; "
     "table at web.lemoyne.edu/GIUNTA/classicalcs/grahameff.html"
 )
 _air = (measured("865.5(1) s", _GRAHAM), measured("1.00000(1)", _GRAHAM))
@@ -302,6 +307,8 @@ _runs = {
     "carburetted hydrogen": (measured("623(1) s", _GRAHAM), measured("0.5549(1)", _GRAHAM)),
     "hydrogen": (measured("242(1) s", _GRAHAM), measured("0.06926(1)", _GRAHAM)),
 }
+# 1/360 inch = 70.56 micrometres; the paper gives no error, so one unit of the last digit.
+_graham_hole = measured("70.6(1) um", _GRAHAM)
 
 
 def _gap(name):
@@ -310,22 +317,31 @@ def _gap(name):
 
 
 @theorem
-def graham_timed_gases_through_a_hole_in_1846():
-    """Equal volumes take time in proportion to sqrt(density). Four of his six runs are within 2.5%.
+def graham_s_runs_of_1846_were_a_jet_and_not_in_the_range_of_effusion():
+    """His hole was 70.6 micrometres across, under 1 atm: 1000 times too wide for effusion.
 
-    Against the rule, oxygen is 0.1% off, carbon monoxide 0.2%, nitrogen 0.3% and carbon dioxide
-    1.7%. Methane ("carburetted hydrogen") took 3.4% less time than the rule gives, and hydrogen
-    6.2% more, so the rule is not exact for his runs. Time in proportion to density would be off
-    by a factor of 4 for hydrogen.
+    Air at that pressure flies about 70 nm between collisions, so the Knudsen number is about
+    0.001, and neither `hertz_knudsen` nor `graham` applies. The gas went through as a jet, whose
+    rate also depends on the ratio of heat capacities, and a fast jet through a wide hole goes as
+    1/sqrt(density) for gases of one kind as well. So his times do not test the range of effusion
+    or n v A / 4, and they are given here only as a record. Against sqrt(density): oxygen is
+    0.1% off, carbon monoxide 0.2%, nitrogen 0.3%, carbon dioxide 1.7%, methane ("carburetted
+    hydrogen") 3.4% quicker, hydrogen 6.2% slower. Four of six are within 2.5%, two are not.
     """
+    dense = quantity("1 atm") / (_k * quantity("293 K"))
+    area = pi * (_graham_hole / 2) ** 2
+    gas, light = nitrogen_gas, hydrogen_gas
+    case = dense, area, gas.mass, gas.size, quantity("293 K")
+    rate = effusion_rate(dense, area, gas.mass, quantity("293 K"))
     near = ["oxygen", "nitrogen", "carbonic oxide", "carbonic acid"]
     off = {"carburetted hydrogen": _gap("carburetted hydrogen"), "hydrogen": _gap("hydrogen")}
-    wrong = _runs["hydrogen"][0] / _air[0] / _runs["hydrogen"][1] - 1
     return (
-        all(abs(_gap(name)) < exact("0.025") for name in near)
+        mean_free_path(dense, gas.size) < _graham_hole / 500
+        and not hertz_knudsen.applies(*case, rate)
+        and not graham.applies(gas, light, dense, area, quantity("293 K"), rate, rate)
+        and all(abs(_gap(name)) < exact("0.025") for name in near)
         and exact("0.02") < -off["carburetted hydrogen"] < exact("0.05")
         and exact("0.04") < off["hydrogen"] < exact("0.09")
-        and wrong > exact("2")
     )
 
 
