@@ -85,6 +85,9 @@ def _marginal(ensemble, who):
 def distribution(ensemble, who):
     """The same as a dictionary of chances, with exact numbers (of metres, and of metres per second)
     as keys so that equal states add."""
+    message = _crowd_problem(ensemble, who) if len(who) != len(ensemble[0][1]) else None
+    if message:
+        raise ChemError(message)
     chances = {}
     for chance, states in _marginal(ensemble, who):
         key = tuple((_plain(x / _M), _plain(v / _V)) for x, v in states)
@@ -195,7 +198,14 @@ def _pull_on(force, mass_, here, others):
     return sum((force(here, there) for there in others), 0 * force(here, here)) / mass_ / _ACC
 
 
-def _problem(ensemble, q, who, mass_):
+_SHAPE = (
+    "give a crowd of members (chance, states), a polynomial of fewer than all the particles, "
+    "which of them as a tuple of distinct numbers, a pair force that can be called, and a mass "
+    "above zero"
+)
+
+
+def _problem(ensemble, q, who, force, mass_):
     """What is wrong with the arguments of the hierarchy, or None."""
     try:
         n = len(ensemble[0][1])
@@ -204,22 +214,29 @@ def _problem(ensemble, q, who, mass_):
         ok = ok and len(who) == len(q[0][1]) and 0 < len(who) < n
         ok = ok and len(set(who)) == len(who)
         ok = ok and all(isinstance(i, int) and not isinstance(i, bool) and 0 <= i < n for i in who)
-        ok = ok and isinstance(mass_, Quantity) and mass_ > 0 * mass_
+        ok = ok and isinstance(mass_, Quantity) and mass_ > 0 * mass_ and callable(force)
         ok = ok and all(len(powers) == len(who) for _, powers in q)
-    except (TypeError, IndexError, ValueError):
+    except (TypeError, IndexError, ValueError, KeyError, AttributeError):
         ok = False
-    if not ok:
-        return (
-            "give a crowd of members (chance, states), a polynomial of fewer than all the "
-            "particles, which of them as a tuple of distinct numbers, and a mass above zero"
-        )
-    return None
+    return None if ok else _SHAPE
 
 
-def _checked(ensemble, q, who, mass_):
-    message = _problem(ensemble, q, who, mass_)
+def _checked(ensemble, q, who, force, mass_):
+    message = _problem(ensemble, q, who, force, mass_)
     if message:
         raise ChemError(message)
+
+
+def _crowd_problem(ensemble, who):
+    """What is wrong with a crowd and a choice of its particles, or None."""
+    try:
+        n = len(ensemble[0][1])
+        ok = all(len(states) == n for _, states in ensemble)
+        ok = ok and isinstance(who, tuple) and 0 < len(who) < n and len(set(who)) == len(who)
+        ok = ok and all(isinstance(i, int) and not isinstance(i, bool) and 0 <= i < n for i in who)
+    except (TypeError, IndexError, ValueError, KeyError, AttributeError):
+        ok = False
+    return None if ok else "give a crowd of members (chance, states) and a tuple of its particles"
 
 
 def followed_rate(ensemble, q, who, force, mass_):
@@ -228,7 +245,7 @@ def followed_rate(ensemble, q, who, force, mass_):
     For each member the speeds, and the pull of ALL the other particles, move every particle; the
     rate of `q` along that motion is averaged. A plain number, per second.
     """
-    _checked(ensemble, q, who, mass_)
+    _checked(ensemble, q, who, force, mass_)
     total = 0
     for chance, states in ensemble:
         places = [x for x, _ in states]
@@ -243,7 +260,9 @@ def followed_rate_in_steps(ensemble, q, who, force, mass_, step):
     Approximate: the leapfrog step is second order, so the difference over two steps is the rate to
     about the square of the step.
     """
-    _checked(ensemble, q, who, mass_)
+    _checked(ensemble, q, who, force, mass_)
+    if not (isinstance(step, Quantity) and step > 0 * step and step.to("s") is not None):
+        raise ChemError(f"a step needs a time above zero, not {step!r}")
 
     def average(crowd_):
         return sum(
@@ -332,7 +351,7 @@ def bbgky_equation(ensemble, q, who, force, mass_, alike):
     one-more term is then taken once and counted `n - s` times. Exact for polynomials and
     springs, with no step in time.
     """
-    _checked(ensemble, q, who, mass_)
+    _checked(ensemble, q, who, force, mass_)
     n = len(ensemble[0][1])
     reduced = reduced_distributions(ensemble, who)
     return followed_rate(ensemble, q, who, force, mass_) == rate_from_reduced(
@@ -343,7 +362,7 @@ def bbgky_equation(ensemble, q, who, force, mass_, alike):
 def _uncorrelated(ensemble, q, who, force, mass_, alike):
     """Every other particle is distributed as a product with the particles in `who`, so each
     distribution of `who` with one more is the product of the two."""
-    if _problem(ensemble, q, who, mass_):
+    if _problem(ensemble, q, who, force, mass_):
         return False
     n = len(ensemble[0][1])
     reduced = reduced_distributions(ensemble, who)
@@ -367,7 +386,7 @@ def mean_field_closure(ensemble, q, who, force, mass_, alike):
     only the distributions of `who` and of each particle alone: every particle feels the average
     of the others (Vlasov). Outside its range the closure is wrong: see `bbgky_equation`.
     """
-    _checked(ensemble, q, who, mass_)
+    _checked(ensemble, q, who, force, mass_)
     n = len(ensemble[0][1])
     reduced = reduced_distributions(ensemble, who)
     return followed_rate(ensemble, q, who, force, mass_) == rate_from_reduced(
