@@ -465,7 +465,7 @@ def the_slope_from_the_mass_is_the_slope_from_s_and_d():
 @theorem
 def at_rest_nothing_crosses_a_ring():
     """With the slope of the law, spreading back, D c', is as big as sinking, s w^2 r c, at each radius."""
-    s, D, omega = _haemoglobin_s, _haemoglobin_D, _slow
+    s, D, omega = quantity("4.4e-13 s"), quantity("6.78e-11 m^2/s"), _slow
 
     def amount(r):
         return _calculus.exponential(s * omega**2 * (r**2 - _in**2) / (2 * D))

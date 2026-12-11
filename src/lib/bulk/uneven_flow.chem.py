@@ -6,6 +6,13 @@ the flow over the ball's surface: the speed at its centre, plus a^2/6 times how 
 curves there. The flow's spin turns the ball. So a ball in the middle of a pipe is slower than the
 water there. This is not the wall correction that Faxen also found, for a ball moving beside a
 wall. No wall is in the model.
+
+Why the average over the surface: a ball that moves in still fluid is pulled evenly over its
+surface, by 3 mu U / (2 a) for each area, and a ball that turns by 3 mu (spin x n). The reciprocal
+theorem then turns the force on a held ball into the sum of the flow times that pull, which is the
+flow averaged over the surface. Below, the flows of Stokes around both balls are checked against
+the equations and their pull is found from them, and the sums are compared with the laws. The theorem
+holds for any ambient flow that itself obeys the creeping-flow equations, such as a pipe flow.
 """
 
 from functools import cache as _cache
@@ -144,7 +151,12 @@ def _turning_ball(radius, spin):
     def flow(x, y, z):
         r = _calculus.root(x * x + y * y + z * z)
         w, k = spin, radius**3 / r**3
-        return (0 * x, k * (w[1] * z - w[2] * y), k * (w[2] * x - w[0] * z), k * (w[0] * y - w[1] * x))
+        return (
+            0 * x,
+            k * (w[1] * z - w[2] * y),
+            k * (w[2] * x - w[0] * z),
+            k * (w[0] * y - w[1] * x),
+        )
 
     return flow
 
@@ -164,9 +176,7 @@ def _pull(flow, viscosity, at, direction):
     slope = [[_calculus.derivative(zero + speed[i], j).value for j in range(3)] for i in range(3)]
     return tuple(
         -pressure.value * n_i
-        + viscosity * _plus(
-            (slope[i][j] + slope[j][i]) * direction[j] for j in range(3)
-        )
+        + viscosity * _plus((slope[i][j] + slope[j][i]) * direction[j] for j in range(3))
         for i, n_i in enumerate(direction)
     )
 
@@ -282,7 +292,9 @@ def a_bead_in_still_water_feels_the_drag_that_stokes_found():
     at 23 C and the width of the bead are the authors' values, taken here as exact. They give the
     drag 6 pi mu a = 13.5 nN s/m, and the authors put 2.3% on it. The measurement did not use
     Stokes' law: the authors found the drag from the thermal motion of the bead and its response
-    to a driven stage, then extrapolated to bulk with the wall law of Faxen.
+    to a driven stage. The beads were 30 um from each wall, and the authors call the value a bulk
+    value; the walls could add up to about 1.4% each by the wall law of Faxen (9/16 of the
+    radius over the distance), which is not in this program and is below the 2.3% they give.
     """
     # Schaffer, Norrelykke and Howard, Langmuir 23, 3654 (2007), arXiv:physics/0603037, Sect. V.A.
     drag = measured("13.4(2) nN s/m", "Schaffer et al. 2007, bulk value, mean of 21 beads")
@@ -410,7 +422,9 @@ def balls_that_are_too_fast_too_wide_or_too_near_the_wall_are_outside_the_laws()
 
 _ball, _grip, _push = exact(2), exact(3), (exact(1), exact(-2), exact(3))
 _turn = (exact(2), exact(-1), exact(1))
-_out = [n for n, _ in _directions(2)][::7]  # some directions out of a sphere, as whole-number ratios
+_out = [n for n, _ in _directions(2)][
+    ::7
+]  # some directions out of a sphere, as whole-number ratios
 
 
 def _obeys_stokes(flow, point):
@@ -421,7 +435,8 @@ def _obeys_stokes(flow, point):
     d = _calculus.derivative
     spreading = _plus(d(zero + speed[i], i).value for i in range(3))
     left = [
-        d(zero + pressure, i).value - _grip * _plus(d(zero + speed[i], j, j).value for j in range(3))
+        d(zero + pressure, i).value
+        - _grip * _plus(d(zero + speed[i], j, j).value for j in range(3))
         for i in range(3)
     ]
     return agrees(spreading, 0) and all(agrees(x, 0) for x in left)
@@ -446,7 +461,10 @@ def the_flow_around_a_moving_ball_obeys_stokes_and_pulls_evenly_on_its_surface()
         along = _push[0] * x + _push[1] * y + _push[2] * z
         return (
             3 * _ball * _grip * along / (2 * r**3),
-            *(3 * _ball * (v / r + along * c / r**3) / 4 for v, c in zip(_push, (x, y, z), strict=True)),
+            *(
+                3 * _ball * (v / r + along * c / r**3) / 4
+                for v, c in zip(_push, (x, y, z), strict=True)
+            ),
         )
 
     def pushed(x, y, z):
