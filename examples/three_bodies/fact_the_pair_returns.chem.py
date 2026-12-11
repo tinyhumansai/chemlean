@@ -834,8 +834,8 @@ def the_pair_comes_down_to_d2_in_a_time():
     """F: if P_s(d1) >= 3 mu / 4 for every s from t on, then r <= d2 = 1.002 d some time after t.
 
     With q = d1 = 1.001 d, gap = d / 1000, e = 3 mu / 4 and kappa = e / (4 A^3). The time is at
-    most (z + S / gap) / kappa, with z as it is at t. **Joined by hand:** the `drop`, x, slope and P(q) of
-    one theorem are the formulas of that name in the others, and h < 0 and r <= A hold for ever.
+    most (z + S / gap) / kappa, with z as it is at t. **Joined by hand:** the `drop`, x, slope,
+    and P(q) of one theorem are the formulas of that name in the others, and h < 0 and r <= A hold for ever.
     That r > q until the goal is met is so, as the goal is r <= q + gap.
     """
     return (
@@ -876,7 +876,7 @@ def a_step_that_is_passed_never_came_within_1003_thousandths():
 
 @theorem
 def a_late_moment_that_is_not_a_yes_has_a_hit_to_come():
-    """A: at a late moment t where the test does not say yes, r < 1.002 d now, or r <= 1.002 d later.
+    """A: at a late moment t where the test does not say yes, r <= 1.002 d now or later.
 
     - The moment is late: L(t) >= L*, `from_a_named_size_of_L_every_smallness_holds`.
     - Not yes: P_t(d) >= -Delta_t. By `the_value_at_d_is_at_least_minus_c_squared`, B above covers
@@ -928,7 +928,7 @@ def the_pair_that_stays_is_decided_in_the_end():
 
     At a late moment, P_t(d) < -Delta_t (B: the test says yes, for ever) or not (A: a hit within
     1.002 d, now or later). Two numbers are compared, and there is no case left over. There is no
-    limit in either, and the margin 1/100 is used by N.
+    limit in either. N and F use that a hit is said from 1.003 d on, and not only from d on.
     """
     return (
         a_late_moment_that_is_not_a_yes_has_a_hit_to_come()
