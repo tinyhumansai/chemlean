@@ -54,9 +54,32 @@ def fermat(wavelength, size, time_of_path, places):
     are small against `size`. For waves that are larger, light is not a path, and nothing says
     that it takes one.
     """
+    if not callable(time_of_path) or not isinstance(places, (list, tuple)) or not places:
+        raise ChemError("give the time as a function, and the free places as a non-empty list")
     time = time_of_path(*_calculus.variables(*places, order=1))
-    slopes = [_calculus.derivative(time, k).value for k in range(len(places))]
-    return all(agrees(d, d * 0) for d in slopes)
+    for k, place in enumerate(places):
+        slope = _calculus.derivative(time, k).value
+        if not agrees(slope, slope * 0, within=_blur(time.value, place, size)):
+            return False
+    return True
+
+
+def _blur(time, place, size):
+    """The widest error on a slope of the time that still lets it be called zero.
+
+    A slope has the size of the time over the length that the light covers, which is `size` or
+    more, for a place that is a length, and of the time itself for an angle. A millionth of that
+    is allowed. A wider bound would let a path that is far from stationary pass as zero, so
+    `agrees` refuses it with a message instead.
+    """
+    shown = as_quantity(place)
+    if shown is None or isinstance(place, bool):
+        raise ChemError(f"{place!r} is not a place: give a length or an angle")
+    if not any(shown.dimension):
+        return abs(time) / 1000000
+    if shown.dimension != as_quantity(size).dimension:
+        raise ChemError("a free place is a length or an angle, as a number or a quantity")
+    return abs(time) / size / 1000000
 
 
 def kind(time_of_path, place):
