@@ -55,7 +55,8 @@ def test_molecules_four_times_as_heavy_leave_through_a_hole_half_as_fast() -> No
     gas = use("escaping_gas")
     density, hole = quantity("1e20 m^-3"), quantity("1 um^2")
     light, heavy = (
-        gas.effusion_rate(density, hole, quantity(f"{m} u"), quantity("300 K")) for m in (4, 16)
+        gas.effusion_rate(density, hole, quantity(f"{m}e-27 kg"), quantity("300 K"))
+        for m in (4, 16)
     )
     assert agrees(light, 2 * heavy)
 

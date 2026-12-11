@@ -100,7 +100,7 @@ Covered does not mean held as firmly as the rest. Some stand in a narrower form 
   algebra and by sums over the ball, and no measurement of it was found.
 - **Lamm equation:** Svedberg's mass was measured on two proteins. The moving boundary is held only
   against cells that count every particle.
-- **Boltzmann equation:** for gases with four, five, or nine velocities. Of a real gas, only argon's
+- **Boltzmann equation:** for gases with four or nine velocities. Of a real gas, only argon's
   ratio of viscosity to heat flow was compared, from tables that may lean on the same theory.
 - **BBGKY hierarchy:** exact for averages of powers of the places and speeds of one and two
   particles, in small made-up crowds. Nothing measured.
