@@ -15,7 +15,7 @@ It works in two parts, and only the second proves anything.
 1. `--guess`: each neighbour is followed **in floats**, by a Runge-Kutta rule (Dormand and Prince,
    orders 4 and 5) with a step that keeps its error below `TOLERANCE`. It notes the first time at
    which two are within the size of a hit, or at which one body is `FAR` times as far from the
-   middle of the other two as they are from each other, moving away, with energy above 0 for the
+   middle of the other two as the size of their ellipse, moving away, with energy above 0 for the
    two-body motion of it and the pair. This is a guess, and nothing more. Rows go to
    `data/who_leaves_nearby/guesses.csv`.
 2. `--prove`: the neighbours that were guessed to end soonest are asked of
@@ -126,8 +126,10 @@ def _seen(y, masses, wide):
     reach = math.sqrt(sum(x * x for x in place))
     out = sum(x * v for x, v in zip(place, speed, strict=True))
     spare = sum(v * v for v in speed) / 2 - sum(masses) / reach
-    leaver = k if reach > FAR * least and out > 0 and spare > 0 else None
-    return least, leaver
+    swing = sum((y[n + i * wide + a] - y[n + j * wide + a]) ** 2 for a in range(wide)) / 2
+    bound = both / least - swing  # Above 0 if the pair is bound: both / (2 bound) is its size.
+    leaves = bound > 0 and reach * 2 * bound > FAR * both and out > 0 and spare > 0
+    return least, k if leaves else None
 
 
 def guess(rows, until):
