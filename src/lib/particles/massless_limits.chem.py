@@ -199,13 +199,19 @@ def _with(base, **more):
     return thing(base.name, **{**base.properties, **more})
 
 
+# Every flag below is an assumption about the theory, written by hand, and not worked out.
 _none = quantity("0 kg")
+# Electromagnetism has a covariant current (gauge invariant: the photon itself is neutral) and
+# a covariant, gauge invariant stress tensor.
 photon = _with(_particles.photon, covariant_current=True, covariant_stress_tensor=True)
-# The color current of gluons changes with a choice of gauge, so it is not covariant.
+# A gluon carries color, which `particles` does not list, so `charge=1` only says "nonzero". The
+# color current is not gauge invariant (color does not commute with the local symmetry), so it is
+# not covariant in the sense of the theorem. The stress tensor of Yang-Mills theory is both.
 gluon = _with(_particles.gluon, charge=1, covariant_current=False, covariant_stress_tensor=True)
 w_boson = _with(_particles.w_boson, covariant_current=True, covariant_stress_tensor=True)
 electron = _with(_particles.electron, covariant_current=True, covariant_stress_tensor=True)
-# Gravity has no stress tensor of its own that is covariant, and no gauge-invariant one.
+# Gravity has no local stress tensor that is gauge invariant. A graviton has no charge, so the
+# flag for its current changes nothing.
 graviton = thing("graviton", mass=_none, charge=0, spin=2, covariant_current=True)
 graviton = _with(graviton, covariant_stress_tensor=False)
 # What the theorem forbids: made of other things in a theory that has a covariant stress tensor.
