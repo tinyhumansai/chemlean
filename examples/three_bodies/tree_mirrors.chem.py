@@ -934,7 +934,23 @@ def a_wider_ring_and_a_higher_third_pull_less_in_these_squares():
     ):
         show(big**3 >= (rim + y) ** 3, using=[big - rim - y >= 0])
         show(x * big**3 >= x * (rim + y) ** 3, using=[big**3 >= (rim + y) ** 3, x >= 0])
-        show(x * (rim + y) ** 3 >= y * (rim + x) ** 3, using=[the_pull_falls_as_the_third_climbs_far_out])
+        up, over = 2 * x - rim, 2 * y - rim
+        show(up >= 0)
+        show(over >= 0)
+        show(up * over >= 0, using=[up >= 0, over >= 0])
+        show(
+            3 * rim * x * y + x * y * (x + y) - rim**3 >= 0,
+            using=[
+                up * over >= 0,
+                rim * up * over >= 0,
+                rim * (up + over) >= 0,
+                up * over * (up + over) >= 0,
+            ],
+        )
+        show(
+            x * (rim + y) ** 3 >= y * (rim + x) ** 3,
+            using=[(y - x) * (3 * rim * x * y + x * y * (x + y) - rim**3) >= 0],
+        )
         return show(x * big**3 >= y * same**3)
 
 
