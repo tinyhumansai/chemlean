@@ -151,8 +151,17 @@ def kutta_joukowski(lift, density, speed, circulation, sound_speed):
     return agrees(lift, density * speed * circulation)
 
 
+def _refused(rule, *case):
+    """Whether a law, used on a case outside its range, is refused with an error."""
+    try:
+        rule(*case)
+    except ChemError:
+        return True
+    return False
+
+
 def _without_friction(drag, density, speed, size, sound_speed, viscosity):
-    """The fluid has no friction at all, a viscosity of exactly 0, and the flow is slower than 0.3 of sound.
+    """The fluid has no friction (a viscosity of exactly 0), and the flow is below 0.3 of the speed of sound.
 
     No real fluid is in this range: air and water have friction, however small, and then the law
     is refused. That is the paradox, and the reason is in the boundary layer.
@@ -162,7 +171,7 @@ def _without_friction(drag, density, speed, size, sound_speed, viscosity):
 
 @law(when=_without_friction)
 def d_alembert(drag, density, speed, size, sound_speed, viscosity):
-    """A body in a steady flow with NO FRICTION feels no force along the flow (d'Alembert's paradox).
+    """A body in a steady flow with NO FRICTION feels no force along the flow (d'Alembert).
 
     Nature breaks this law, and so it is only for a fluid whose `viscosity` is 0: for any real
     fluid the call is refused, and a real ball feels drag (see the theorems below). `size` is the
@@ -452,9 +461,10 @@ def real_balls_feel_the_drag_that_ideal_ones_do_not():
 
     That is 3.5% to 25% of density x speed squared x area. The law of d'Alembert says 0, so it is
     false for those drags. It is also refused for any fluid with friction, even a viscosity of a
-    billionth of a pascal second, for that is the range of the law. Prandtl's reason (1904): friction holds a thin layer of fluid against the surface,
-    the layer lets go on the back of a bluff body, and a wake with low pressure is left there. The
-    front is pushed as the ideal flow says and the back is not, so the pressures no longer cancel.
+    billionth of a pascal second, for that is the range of the law. Prandtl's reason (1904):
+    friction holds a thin layer of fluid against the surface, the layer lets go on the back of a
+    bluff body, and a wake with low pressure is left there. The front is pushed as the ideal flow
+    says and the back is not, so the pressures no longer cancel.
     """
     radius, speed = quantity("0.1 m"), quantity("50 m/s")
     size = pi * radius**2
@@ -468,15 +478,6 @@ def real_balls_feel_the_drag_that_ideal_ones_do_not():
         and all(abs(d) > _AIR * speed**2 * size / 10**3 for d in drags)
         and drags[1] > 5 * drags[0]
     )
-
-
-def _refused(rule, *case):
-    """Whether a law, used on a case outside its range, is refused with an error."""
-    try:
-        rule(*case)
-    except ChemError:
-        return True
-    return False
 
 
 _THREE = quantity("3 m^2/s")
