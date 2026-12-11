@@ -57,7 +57,11 @@ def the_run_never_gets_stuck():
 
 @theorem
 def a_start_from_which_one_leaves_gets_an_answer():
-    """One body leaves with speed to spare, or all three part."""
+    """One body leaves with speed to spare, or all three part.
+
+    `every_clean_escape_is_found` is about the older solver, `three_body_fates`. The same for
+    `three_body_ellipsoid` is not shown yet.
+    """
     return the_run_never_gets_stuck() and _stopping.every_clean_escape_is_found()
 
 

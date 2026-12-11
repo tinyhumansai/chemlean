@@ -1,7 +1,7 @@
 """The older solver adds no more error in a step than the rules that Lean starts from.
 
-A part of `for_ever.chem.py`, which says how the parts fit together. A step that nobody has shown is a
-`sorry`. Split it into smaller ones until each can be shown.
+A part of `for_ever.chem.py`, which says how the parts fit together. A step that nobody has shown
+is a `sorry`. Split it into smaller ones until each can be shown.
 """
 
 from chemlean import *
