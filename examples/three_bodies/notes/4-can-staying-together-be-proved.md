@@ -234,7 +234,7 @@ most `3 * 10^-33` for complex points up to 1/125 of a turn off the real line. It
 the return map covers all starts up to a size, real and complex. A plain Newton simulation of 601 returns
 agreed with the map, and kept 9% of `J` (the square of the size) clear of the curve.
 
-**Theorem B2 (target, still open at this speed).** *The bodies that start as follows stay together for
+**Theorem B2 (target, still open at this speed; [note 9](9-kam-for-leaf-b-on-b2.md) says what stops it).** *The bodies that start as follows stay together for
 ever:* `G = 1`; masses 1, 1, 1/10; the pair at `(1/2, 0, 0)` and `(-1/2, 0, 0)` with velocities `(0, 11/10, 0)` and
 `(0, -11/10, 0)`; the third at their middle, moving along the axis at 1/2 past them. Here `c = 11/10`,
 `E = -187/1050`, and `E c^2 = -0.2155`, so Theorem A does not apply.
