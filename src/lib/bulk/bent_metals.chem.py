@@ -208,7 +208,7 @@ def _wide_hollomon(strength, exponent):
         (quantity("500 MPa"), exact("2")),
         (quantity("500 MPa"), exact("19/10")),
     ],
-    within=exact("0.000001"),
+    within=exact("1e-7"),
 )
 def hollomon_neck_strain(strength, exponent):
     """A bar of K strain^n carries most load when its true strain is n (Considere)."""
@@ -227,7 +227,7 @@ def hollomon_neck_strain(strength, exponent):
         (quantity("500 MPa"), exact("2")),
         (quantity("500 MPa"), exact("19/10")),
     ],
-    within=exact("0.000001"),
+    within=exact("1e-7"),
 )
 def hollomon_tensile_strength(strength, exponent):
     """The tensile strength of a bar of K strain^n is K n^n exp(-n)."""
@@ -255,7 +255,7 @@ def _wide_swift(strength, offset, exponent):
         (quantity("1000 MPa"), exact("1"), exact("2")),
         (quantity("1000 MPa"), exact("0"), exact("1/100")),
     ],
-    within=exact("0.000001"),
+    within=exact("1e-7"),
 )
 def swift_neck_strain(strength, offset, exponent):
     """A bar of K (e0 + strain)^n carries most load when its true strain is n - e0."""
@@ -448,6 +448,8 @@ def considere_holds_at_the_neck_and_fails_before_it():
         considere(_hollomon_fit(at), rise(at))
         and not considere(_hollomon_fit(before), rise(before))
         and hollomon(_hollomon_fit(at), k, n, at)
+        and not hollomon(_hollomon_fit(at) * exact("1.01"), k, n, at)
+        and not considere.applies(-_hollomon_fit(at), rise(at))
         and not hollomon.applies(_hollomon_fit(2 * n), k, n, 2 * n)
     )
 
@@ -650,3 +652,16 @@ def basquin_holds_for_the_fitted_metals_inside_its_range_and_is_refused_outside(
 def basquin_with_a_rising_exponent_is_refused():
     """A life that grew with the stress would not be Basquin's law."""
     return not basquin(quantity("100 MPa"), quantity("500 MPa"), exact("0.1"), 10**5)
+
+
+@theorem
+def the_neck_formulas_stop_where_the_search_was_not_tried():
+    """A bar that hardens almost not at all (n = 0.001), or past n = 2, or with e0 above n, is outside."""
+    k = quantity("500 MPa")
+    return (
+        not hollomon_neck_strain.applies(k, exact("1/1000"))
+        and not hollomon_tensile_strength.applies(k, exact("5/2"))
+        and not swift_neck_strain.applies(k, exact("0.3"), exact("0.2"))
+        and swift_neck_strain.applies(k, exact("0.1"), exact("0.2"))
+        and hollomon_neck_strain.gap(k, exact("1/50")) < exact("1e-7")
+    )
