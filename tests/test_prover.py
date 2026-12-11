@@ -1,6 +1,7 @@
 """Claims about every case: what is proved, and above all what has to be refused."""
 
 import itertools
+import re
 from collections.abc import Iterator
 from fractions import Fraction
 from textwrap import dedent
@@ -831,7 +832,7 @@ def test_what_falls_at_a_fixed_rate_gets_there() -> None:
     slowest = unknown("w", "m/s", above=0)
     assert happens(
         place <= quantity("0 m"),
-        [(place, pace)],
+        [(place, pace), (pace, unknown("a", "m s^-2"))],
         counts_down=place,
         by=slowest,
         throughout=[pace <= -slowest],
@@ -920,7 +921,7 @@ def test_what_is_assumed_until_it_happens_is_listed_and_has_to_be_possible() -> 
 
 def test_units_of_a_count_and_its_rate_have_to_fit() -> None:
     x = unknown("x", "m")
-    with pytest.raises(ChemError, match="units"):
+    with pytest.raises(ChemError, match="`by` has the wrong unit"):
         happens(x <= quantity("0 m"), [(x, quantity("-1 m/s"))], counts_down=x, by=quantity("1 m"))
 
 
@@ -937,3 +938,138 @@ def test_what_is_taken_for_true_is_put_back_after_a_failure() -> None:
         happens(x <= 0, [(x, 1)], counts_down=x, by=1, throughout=[x >= 3])
     with pytest.raises(ChemError):
         show(x >= 3)
+
+
+def test_a_strict_goal_is_met_after_the_time_and_not_by_it() -> None:
+    """From y = 5 the time is 5, and y is 0 then. So y < 0 comes only after it."""
+    y, clock = unknown("y"), unknown("t")
+    motion = [(y, -1), (clock, 1)]
+    assert happens(y < 0, motion, counts_down=y, by=1)
+    assert lasts(motion, always=[], never_falls=[y >= 5 - clock])
+    with given(clock <= 5, y >= 5 - clock):
+        assert show(y >= 0)
+
+
+def test_claims_that_are_not_in_a_list_are_refused_with_a_message() -> None:
+    x = unknown("x")
+    for wrong in (3, x >= 0):
+        with pytest.raises(ChemError, match="`throughout` takes a list of claims"):
+            happens(x <= 0, [(x, -1)], counts_down=x, by=1, throughout=wrong)  # type: ignore[arg-type]
+        with pytest.raises(ChemError, match="`always` takes a list of claims"):
+            lasts([(x, 1)], always=wrong)  # type: ignore[arg-type]
+        with pytest.raises(ChemError, match="`using` takes a list"):
+            show(x**2 >= 0, using=wrong)  # type: ignore[arg-type]
+    step: list[object] = [(x, x + 1)]
+    for word in ("steps", "start", "keeps", "new", "each"):
+        asked: dict[str, object] = {"steps": step, "start": [(x, 0)], "keeps": [x >= 0], word: 3}
+        with pytest.raises(ChemError, match=f"`{word}` takes a list"):
+            repeats(**asked)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    ("claim", "fixed"),
+    [
+        # v is only a rate, and only seen at one moment at a time. It may change as it likes.
+        ("happens(x <= 0, [(x, v)], counts_down=x, by=1, throughout=[v <= -1])", ""),
+        ("lasts([(x, v)], always=[], never_falls=[x >= 0], throughout=[v >= 0])", ""),
+        ("happens(x + v <= 0, [(x, -1)], counts_down=x, by=1, throughout=[v <= 0])", ""),
+        # It is part of what is followed, or of the rate that has to be fixed.
+        ("lasts([(x, v**2)], always=[], never_falls=[x + v >= 0])", "v"),
+        ("happens(x <= 0, [(x, v)], counts_down=x, by=-v, throughout=[v < 0])", "v"),
+        ("happens(v <= 0, [(x, -1)], counts_down=x + v, by=1, throughout=[x + v >= 0])", "v"),
+        ("lasts([(x, 1)], always=[], never_falls=[x + root >= 0])", "area"),
+        # It is above a number, or something is given about it, and that is used at every moment.
+        ("happens(x <= 0, [(x, v)], counts_down=x, by=low, throughout=[v <= -low])", "low"),
+        ("lasts([(x, low)], always=[], never_falls=[x >= 0])", "low"),
+    ],
+)
+def test_the_evidence_names_what_has_to_be_fixed(claim: str, fixed: str) -> None:
+    start = dedent(
+        """
+        from chemlean import *
+        x, v = unknown("x"), unknown("v")
+        low, root = unknown("low", above=0), sqrt(unknown("area", above=0))
+
+
+        @theorem
+        def it():
+        """
+    )
+    result = check(f"{start}    return {claim}\n")
+    assert result.problems == []
+    named = [one for one in result.evidence[0].assumed if "fixed" in one]
+    assert named == ([f"taken as fixed, having no rate: {fixed}"] if fixed else [])
+    given = check(f"{start}    with given(v <= -1):\n        return {claim}\n")
+    if given.problems == [] and re.search(r"\bv\b", claim):
+        names = given.evidence[0].assumed[-1].removeprefix("taken as fixed, having no rate: ")
+        assert names.split(", ") == sorted({*fixed.split(", "), "v"} - {""})
+
+
+def test_what_is_known_at_the_start_only_is_refused_once_it_has_a_rate() -> None:
+    """With speed = -e^(-t) and gap = 1 + e^(-t), the gap never closes."""
+    gap, speed = unknown("gap"), unknown("speed")
+    with pytest.raises(ChemError, match="changes with time"):
+        happens(
+            gap <= 0,
+            [(gap, speed), (speed, -speed)],
+            counts_down=gap,
+            by=-speed,
+            throughout=[speed < 0, gap >= 0],
+        )
+
+
+def test_a_helper_can_show_that_something_happens() -> None:
+    x, pace, least = unknown("x"), unknown("v"), unknown("k", above=0)
+    with given(pace <= 0):
+        gap = (pace**2 - least**2) / (least - pace)
+
+    def ask(using: list[object]) -> bool:
+        return happens(
+            x <= 0,
+            [(x, pace), (pace, unknown("a"))],
+            counts_down=x,
+            by=least,
+            throughout=[pace**2 >= least**2, pace <= 0],
+            using=using,
+        )
+
+    with pytest.raises(ChemError, match="may fall more slowly"):
+        ask([])
+    assert ask([gap >= 0])
+
+
+def test_a_state_that_is_hard_to_find_can_be_named_for_what_happens() -> None:
+    x, y, z = unknown("x"), unknown("y"), unknown("z")
+    nature = [x**2 + y**2 == 25, x * y == 12]
+    with pytest.raises(ChemError, match="no state was found"):
+        happens(z <= 0, [(z, -1)], counts_down=z, by=1, throughout=nature)
+    case = [x == 3, y == 4, z == 1]
+    assert happens(z <= 0, [(z, -1)], counts_down=z, by=1, throughout=nature, example=case)
+
+
+def test_after_something_happens_its_numbers_are_as_before() -> None:
+    """What x is `above` is not used while x moves, and is used again after that."""
+    x = unknown("x", above=0)
+    assert happens(x <= 1, [(x, -1)], counts_down=x - 1, by=1)
+    assert show(x > 0)
+    with pytest.raises(ChemError):
+        happens(x <= 1, [(x, 1)], counts_down=x - 1, by=1)
+    assert show(x > 0)
+
+
+def test_one_claim_can_say_why_another_has_a_value() -> None:
+    """1 / x needs x > 0, which is said last, and 1 / (1 / x - 1) needs both of the others."""
+    x, y = unknown("x"), unknown("y")
+    with given(x > 0):
+        part = 1 / x
+        with given(part > 1):
+            whole = 1 / (part - 1)
+    moving = [(y, -1), (x, unknown("x'"))]
+    nature = [whole >= 0, part > 1, x > 0]
+    assert happens(y <= 0, moving, counts_down=y, by=1, throughout=nature)
+
+
+def test_a_goal_that_is_always_true_is_not_waited_for() -> None:
+    x = unknown("x")
+    with pytest.raises(ChemError, match="If the goal is always true, `show` it"):
+        happens(x**2 >= 0, [(x, -1)], counts_down=x, by=1)
