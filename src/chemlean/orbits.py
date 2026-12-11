@@ -30,8 +30,7 @@ from chemlean.prover import (
     _about_motion,
     _as_claims,
     _formula,
-    _has_a_case,
-    _is_defined,
+    _is_met,
     _is_plain_zero,
     _itself,
     _listed,
@@ -42,6 +41,9 @@ from chemlean.prover import (
     _rates,
     _said_of_fixed,
     _unknowns_in,
+)
+from chemlean.prover import (
+    _value as _value_of,
 )
 from chemlean.units import Quantity
 from chemlean.witness import Book, Path, Stride, atoms_to_follow
@@ -171,17 +173,61 @@ def _read(rates: object, start: object, within: object, digits: int, bends: int)
     begins = _as_claims(_listed(start, "start", "claims"), "start")
     # What is given about something that moves may be true only at the start, so it goes there.
     fixed = [claim for claim in _now.given if not _mentions(claim.of, changing)]
-    before, was_moving = _now.given[:], _now.moving
-    _now.given[:], _now.moving = [*fixed, *begins], was_moving | changing.keys()
-    try:
-        for one in [*changing.values(), *(claim.of for claim in begins)]:
-            if not _is_defined(one):
-                raise ChemError(f"'{one}' may have no value at the start")
-        if not _has_a_case([]):
-            raise ChemError("no state was found that meets all claims of `start`")
-    finally:
-        _now.given[:], _now.moving = before, was_moving
+    if not _has_a_state([*fixed, *begins], changing):
+        raise ChemError(
+            "no state was found that meets all claims of `start`. Say for each unknown that "
+            "moves between which numbers it starts, as in x >= 1, x <= 2, or where, as in x == x0"
+        )
     return _Motion(changing, begins, fixed, _how_long(within, changing), digits, bends)
+
+
+def _has_a_state(claims: Sequence[Claim], changing: Mapping[int, Unknown]) -> bool:
+    """Whether a motion can begin like this at all, as anything could be said of none.
+
+    The first equality for an unknown that has no numbers of its own says what it is, and can be met
+    whatever the others are. All other claims have to be true in the middle of the box.
+    """
+    claims, case = list(claims), {}
+    rough: set[int] = set()
+    waiting = [name for name in _unknowns_in([claim.of for claim in claims])]
+    for name in [*waiting]:
+        alone, low, high = ((name.number, 1),), [], []
+        if name.above is not None and name.number not in changing:
+            low.append(name.above)
+        for claim in claims:
+            top = claim.of.top
+            if alone in top and not claim.of.below and set(top) <= {alone, ()}:
+                number = -top.get((), Fraction(0)) / top[alone]
+                low += [number] if claim.kind == "==" or top[alone] > 0 else []
+                high += [number] if claim.kind == "==" or top[alone] < 0 else []
+        if low and high:
+            case[name.number] = (max(low) + min(high)) / 2
+            waiting.remove(name)
+    while waiting:
+        for name in waiting:
+            says = next((claim for claim in claims if _says_what(claim, name, case)), None)
+            if says is not None:
+                break
+        else:
+            return False
+        value = _value_of(says.of, {**case, name.number: Fraction(0)})
+        if value.ball is not None or rough & {one.number for one in _unknowns_in([says.of])}:
+            rough.add(name.number)
+        case[name.number] = -value.value / says.of.top[((name.number, 1),)]
+        waiting.remove(name)
+        claims.remove(says)
+    if any(_mentions(claim.of, rough) for claim in claims):
+        return False  # It is only nearly that number, so nothing can be told from it.
+    return _is_met(claims, case)
+
+
+def _says_what(claim: Claim, name: _Name, case: Mapping[int, Fraction]) -> bool:
+    """Whether an equality gives an unknown as a formula in others that are known."""
+    alone = ((name.number, 1),)
+    if claim.kind != "==" or claim.of.below or alone not in claim.of.top:
+        return False
+    rest = Unknown({m: n for m, n in claim.of.top.items() if m != alone}, {}, claim.of.dimension)
+    return all(one.number in case for one in _unknowns_in([rest]))
 
 
 def _how_long(within: object, changing: Mapping[int, Unknown]) -> Fraction:
@@ -282,21 +328,22 @@ def _follow(
             )
         if crossed is None:
             ready = [tube.at(1) for tube in step.tubes()]
-            if all(_is_met(kind, _value(of, ready, guess.most)) for kind, of in others):
+            if all(_is_shown(kind, _value(of, ready, guess.most)) for kind, of in others):
                 path.steps.append(step)
                 return path, _bounds(guess, formulas, ready)
         else:
-            last = _crossing(guess, tubes, step, crossed)
+            last, short = _crossing(guess, tubes, step, crossed)
+            step = short or step
             if last:
                 whole = last[-1].tubes()
-                if all(_is_met(kind, _value(of, whole, guess.most)) for kind, of in others):
+                if all(_is_shown(kind, _value(of, whole, guess.most)) for kind, of in others):
                     path.steps.extend(last)
                     return path, _bounds(guess, formulas, whole)
                 missed = " The equality came true, but not all of the rest was shown there."
         path.steps.append(step)
         tubes = [tube.at(1) for tube in step.tubes()]
         time += step.time
-        long = step.time * 5 / 4
+        long = max(step.time, long) * 5 / 4
     raise ChemError(
         f"the goal was not met by all of the motions at one moment within the time.{missed} "
         "Look at `arrival(...)` for what can be shown, begin in a smaller box, or raise `within`"
@@ -314,7 +361,7 @@ def _spread(monomial: tuple[tuple[int, int], ...]) -> list[int]:
     return [atom for atom, power in monomial for _ in range(power)]
 
 
-def _is_met(kind: str, value: Tube) -> bool:
+def _is_shown(kind: str, value: Tube) -> bool:
     least = value.least()
     return least > 0 or (kind == ">=" and least == 0)
 
@@ -605,13 +652,16 @@ def _tried(
 
 def _crossing(
     guess: _Guess, tubes: Sequence[Tube], step: Stride, of: Polynomial
-) -> list[Stride] | None:
-    """The same step cut short, and a small one in which a formula surely passes through zero."""
+) -> tuple[list[Stride], Stride | None]:
+    """The same step cut short, and a small one in which a formula surely passes through zero.
+
+    If only some of the motions have passed by its end, this gives a shorter step to go on with.
+    """
     value = _value(of, step.tubes(), guess.most)
     nothing = Tube({}, 0, guess.one)
     side = 1 if value.at(0).least() > 0 else -1
     if side < 0 and nothing.plus(value.at(0), -1).least() <= 0:
-        return None  # It begins there, so wait until it has left.
+        return [], None  # It begins there, so wait until it has left.
     parts = 64 << 3 * guess.motion.digits
 
     def on(time: int, which: int) -> bool:
@@ -621,27 +671,29 @@ def _crossing(
 
     every = range(0, parts + 1, parts // 64)
     leaves = next((n for n in every if not on(n, side)), None)
-    if not leaves:
-        return None
+    if leaves is None:
+        return [], None
+    before = max(0, leaves - parts // 64)
     arrives = next((n for n in every if n >= leaves and on(n, -side)), None)
     if arrives is None:
-        return None  # Not all of them have passed by the end of the step.
-    first = _halved(leaves - parts // 64, leaves, lambda n: on(n, side))
+        # Not all of them have passed by the end of the step, so end it before the first one does.
+        return [], _step_of(guess, tubes, step.time * Fraction(before, parts)) if before else None
+    first = _halved(before, leaves, lambda n: on(n, side)) if leaves else 0
     last = _halved(arrives, first, lambda n: on(n, -side))
     steps = []
     if first > 0:
-        before = _step_of(guess, tubes, step.time * Fraction(first, parts))
-        if before is None:
-            return None
-        steps.append(before)
-        tubes = [tube.at(1) for tube in before.tubes()]
+        until = _step_of(guess, tubes, step.time * Fraction(first, parts))
+        if until is None:
+            return [], None
+        steps.append(until)
+        tubes = [tube.at(1) for tube in until.tubes()]
     across = _step_of(guess, tubes, step.time * Fraction(last - first, parts))
     if across is None:
-        return None
+        return [], None
     ends = [_value(of, [t.at(end) for t in across.tubes()], guess.most) for end in (0, 1)]
     if any(nothing.plus(v, s).least() <= 0 for v, s in zip(ends, (side, -side), strict=True)):
-        return None
-    return [*steps, across]
+        return [], None
+    return [*steps, across], None
 
 
 def _halved(good: int, bad: int, fits: Callable[[int], bool]) -> int:
