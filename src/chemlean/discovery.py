@@ -353,6 +353,8 @@ def _made_from(
 
 def _kept(changing: Mapping[int, Unknown], parts: Sequence[Unknown], factors: int) -> list[Unknown]:
     classes = _terms(parts, factors)
+    if not classes:  # Nothing to add up, so nothing is kept.
+        return []
     rates: dict[int, Unknown] = {}
     for dimension, terms in classes.items():
         for term in terms:
