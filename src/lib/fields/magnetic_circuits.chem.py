@@ -169,16 +169,21 @@ _ONE = 10**20
 def _grid_flux(mmf, depth, cell, side, leg, gap, mu_r):
     """Flux in the leg beside the gap of a square ring, found from the magnetic potential on a grid.
 
-    The ring is drawn in cells: outer side `side`, legs `leg` thick, a gap `gap` wide in the middle
-    of the bottom leg, in air all round (three cells of it, closed at its edge). H is minus the
-    gradient of a potential, the flux through each face is the permeability of the two cells (their
-    harmonic mean) times the step in potential, and the flux into each cell is zero. The coil is a
-    jump of N I in potential across the left leg. The solve stops when the residual has fallen
-    by 1e-30, which the bound of 1e-9 allows for; and the flux is read off in the leg
-    beside the gap, so leakage across the window is not in it. In two dimensions the flux per
-    depth does not depend on the cell, so `cell` is not used.
+    The ring is flat: a two-dimensional picture, drawn in cells, with the same section all along
+    its depth, so the flux is its value per depth times the depth (the depth does not make the
+    ring three-dimensional, and no field leaks out past its ends). The ring has outer side `side`,
+    legs `leg` thick, and a gap `gap` wide in the middle of the bottom leg. Air fills the window
+    and a margin of `side // 2` cells all round, closed at its edge, so flux can leak across the
+    window and out into the air. H is minus the gradient of a potential, the flux through each face
+    is the permeability of the two cells (their harmonic mean) times the step in potential, and
+    the flux into each cell is zero. The coil is a jump of N I in potential across the left leg.
+    The solve stops when the residual has fallen by 1e-30, which the bound of 1e-9 allows for.
+    The flux is read in the leg beside the gap, so whatever leaks across the window before it
+    is lost from it. In two dimensions the flux per depth does not depend on the cell, so `cell`
+    is not used.
     """
-    pad, n = 3, side + 6
+    pad = side // 2
+    n = side + 2 * pad
     inside = lambda x, y: leg <= x < side - leg and leg <= y < side - leg  # noqa: E731
     left = (side - gap) // 2
     iron = [
@@ -253,8 +258,8 @@ def _tried(*cases):
 
 
 def _drawn_ring(mmf, depth, cell, side, leg, gap, mu_r):
-    """The ring fits the grid: legs of 3 to 6 cells, sides of 3 to 5 legs, at most 18, a gap of
-    at most a third of a leg, and a relative permeability from 300 up, all in whole numbers."""
+    """The ring fits the grid: legs of 6 to 8 cells, sides of 3 to 4 legs, at most 24, a gap of
+    at most a sixth of a leg, and a relative permeability from 300 up, all in whole numbers."""
     return (
         _like(mmf, "1 A")
         and _like(depth, "1 m")
@@ -262,11 +267,11 @@ def _drawn_ring(mmf, depth, cell, side, leg, gap, mu_r):
         and all(isinstance(v, int) for v in (side, leg, gap, mu_r))
         and depth > 0 * depth
         and cell > 0 * cell
-        and 3 <= leg <= 6
-        and 3 * leg <= side <= 5 * leg
-        and side <= 18
+        and 6 <= leg <= 8
+        and 3 * leg <= side <= 4 * leg
+        and side <= 24
         and gap >= 1
-        and 3 * gap <= leg
+        and 6 * gap <= leg
         and 300 <= mu_r <= 10**6
     )
 
