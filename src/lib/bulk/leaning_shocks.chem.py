@@ -444,9 +444,9 @@ def von_neumann_slope(ratio, mach):
         """A Mach stem is possible."""
         return _stem_pressure(ratio, mach, t)
 
-    if not stem(top * exact("0.999999")):
+    if not stem(top * exact("0.999999999")):
         raise ChemError(f"at Mach {mach} no shock both reflects regularly and can form a Mach stem")
-    return _bisect(stem, low, top * exact("0.999999"), 24)
+    return _bisect(stem, low, top * exact("0.999999999"), 24)
 
 
 # What is known, and where it comes from.
@@ -600,7 +600,7 @@ def the_weakest_shock_is_a_wave_of_sound():
     """
     sound = quantity("340 m/s")
     on_the_cone = _slope_of(exact(30))
-    just_steeper, just_flatter = on_the_cone * exact("1.000001"), on_the_cone * exact("0.999999")
+    just_steeper, just_flatter = on_the_cone * exact("1.000001"), on_the_cone * exact("0.999999999")
     return (
         _waves.mach_cone(_angle(exact(30)), 2 * sound, sound)
         and 0 < turn_slope(air, exact(2), just_steeper) < exact("1e-5")
