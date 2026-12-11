@@ -1,4 +1,4 @@
-"""Why crystals have the shapes they have: Haüy's law of whole-number faces and Mitscherlich's law of like forms.
+"""Why crystals have the shapes they have: Haüy's whole-number faces and Mitscherlich's like forms.
 
 Haüy saw that the faces of a crystal are planes of a lattice, so their angles follow from a cell and
 whole-number indices. Here the cell is from X-rays and the angles are from a goniometer, so the
@@ -91,8 +91,8 @@ def _a_lattice(system, cell, first, second, angle):
 def hauy(system, cell, first, second, angle):
     """The angle between two faces is what whole-number planes of the cell give.
 
-    Faces are planes of a lattice, each named by three whole numbers (Miller indices). The cell comes from
-    X-rays and the angle from a goniometer. Approximate: they agree to the error of the angle,
+    Faces are planes of a lattice, each named by three whole numbers (Miller indices). The cell
+    comes from X-rays and the angle from a goniometer. Approximate: they agree to the error of the angle,
     which is taken as one minute of arc (read to a minute) and counted three times. An angle
     that is not near one that the lattice gives is false.
     """
@@ -101,21 +101,18 @@ def hauy(system, cell, first, second, angle):
 
 def _coprime(face):
     """Whether a face's three indices have no common factor."""
-    h, k, l = face
-    for n in range(2, _MOST + 3):
-        if h % n == 0 and k % n == 0 and l % n == 0:
-            return False
-    return True
+    return all(any(i % n for i in face) for n in range(2, _MOST + 3))
 
 
 def faces_at(system, cell, reference, angle):
-    """The faces with indices of at most 4 that lie at an angle to a reference face, as Haüy found them.
+    """The faces with indices of at most 4 that lie at an angle to a reference face.
 
-    The angle is the one from `_angle`. An angle that no small whole-number plane makes gives an empty list.
+    This is Haüy's step from an angle to indices. It is weak evidence by itself: with indices
+    to 4 an angle of 50 degrees is also met, by (2 3 2) and (3 3 1).
     """
     _check(system, cell, reference)
     span = range(-_MOST, _MOST + 1)
-    faces = [(h, k, l) for h in span for k in span for l in span if (h, k, l) != (0, 0, 0)]
+    faces = [(h, k, m) for h in span for k in span for m in span if (h, k, m) != (0, 0, 0)]
     return [f for f in faces if _coprime(f) and hauy(system, cell, reference, f, angle)]
 
 
@@ -164,7 +161,7 @@ def _spacing_from_points(system, cell, face):
 
     reach = range(-7, 8)
     points = [(i, j, m) for i in reach for j in reach for m in reach]
-    value = {p: sum(f * x for f, x in zip(face, p)) for p in points}
+    value = {p: sum(f * x for f, x in zip(face, p, strict=True)) for p in points}
     flat = [p for p in points if value[p] == 0 and any(p)]
     first = flat[0]
     second = next(p for p in flat if determinant([first, p]) != 0 * a * a * a * a)
@@ -188,7 +185,7 @@ def _spacing_from_points(system, cell, face):
     when=_in_a_box,
 )
 def plane_spacing_formula(system, cell, face):
-    """The spacing of lattice planes is one over the length of the plane's normal in the reciprocal cell."""
+    """Planes are spaced by one over the length of their normal in the reciprocal cell."""
     return plane_spacing(system, cell, face)
 
 
@@ -206,7 +203,7 @@ def lattice_turn(n):
 
 
 def _orders_of_whole_matrices():
-    """The orders of every 2 by 2 matrix of whole numbers from -2 to 2 that turns a lattice and keeps it."""
+    """The orders of the 2 by 2 matrices of whole numbers, from -2 to 2, that keep a lattice."""
     orders, span = set(), range(-2, 3)
     for a in span:
         for b in span:
@@ -254,7 +251,7 @@ _calcite_cleavage = _angle(4495, "Wikipedia: Calcite, cleavage 74 55'")
 
 @theorem
 def faces_of_quartz_meet_at_the_angle_that_its_cell_gives():
-    """Two faces r meet at 85 deg 46' on a goniometer, and the cell from X-rays gives 85 deg 45.5'."""
+    """Faces r meet at 85 deg 46' on a goniometer; the cell from X-rays gives 85 deg 45.5'."""
     system, cell = _quartz
     return hauy(system, cell, *_QUARTZ_R, _quartz_r_r)
 
