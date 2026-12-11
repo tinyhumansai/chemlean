@@ -155,10 +155,10 @@ def faxen_force(force, density, viscosity, radius, velocity, flow, curving):
 
     It is 6 pi mu a times (the flow at the centre + a^2/6 times its curving there - the ball's
     speed), for each direction. `flow` and `curving` are the speed and its Laplacian at the
-    centre of the ball, if the ball were not there. Exact when the flow
-    around is itself a creeping one, as then its curving does not change from place to place, so the
-    average over the surface has no more terms. Otherwise off by terms of order a^4. No walls near the ball, and a Reynolds number of its speed against the fluid below
-    0.1.
+    centre of the ball, if the ball were not there. Exact when the flow around is itself a
+    creeping one, as its curving then does not change from place to place, and the average over the
+    surface has no more terms. Otherwise off by terms of order a^4. The walls are far away, and the
+    ball creeps: the Reynolds number of its speed against the fluid is below 0.1.
     """
     seen = tuple(f + radius**2 * c / 6 - v for f, c, v in zip(flow, curving, velocity, strict=True))
     return _all_agree(force, tuple(6 * pi * viscosity * radius * s for s in seen))
