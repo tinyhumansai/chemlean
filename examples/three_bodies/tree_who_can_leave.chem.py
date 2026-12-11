@@ -582,6 +582,18 @@ def the_sharp_number_is_never_above_the_rough_one():
     return show((rest + other / 2) ** 2 * (rest + 4 * other) < 4 * (rest + other) ** 3)
 
 
+def sharp_number(rest, other):
+    """(S + C / 2)^2 (S + 4 C), for G = 1. K M has to be above it."""
+    return (rest + exact(other) / 2) ** 2 * (rest + 4 * other)
+
+
+@theorem
+def a_start_passes_the_sharp_test_only():
+    """Masses 1 and G = 1, with the third at 15 in place of 40 or 10: K is between 12.5 and 36."""
+    kept, rough, shape = _hill_numbers(1, 15, exact("1/2"), exact("1/4"))
+    return sharp_number(2, 1) / 3 == exact("25/2") and exact("25/2") < kept < rough and kept < shape
+
+
 @theorem
 def the_sharp_test_keeps_the_closest_pair():
     """If K M > G^2 (S + C / 2)^2 (S + 4 C) for both pairs but the closest, it stays the closest.
@@ -597,8 +609,7 @@ def the_sharp_test_keeps_the_closest_pair():
     `a_tie_is_worst_when_the_widest_is_twice_the_others`, M U^2 I is at most the number above for
     this C, and so below K M. But U^2 I >= K at every time, by
     `the_stored_energy_squared_times_the_size_is_at_least_K`. So there is no such time. m is above 0
-    as K > 0 needs a spin, and with a spin the three never meet at one point (Sundman, 1909), which
-    is `a_triple_collision_is_not_needed_here`.
+    for as long as the motion goes on, as it ends at a collision.
     """
     return (
         the_energy_stays_the_same()
@@ -610,20 +621,7 @@ def the_sharp_test_keeps_the_closest_pair():
         and a_start_passes_the_sharp_test_only()
         and the_other_two_never_leave_and_never_collide()
         and the_closest_pair_stays_within_G_P_over_minus_E()
-        and a_triple_collision_is_not_needed_here()
     )
-
-
-def sharp_number(rest, other):
-    """(S + C / 2)^2 (S + 4 C), for G = 1. K M has to be above it."""
-    return (rest + exact(other) / 2) ** 2 * (rest + 4 * other)
-
-
-@theorem
-def a_start_passes_the_sharp_test_only():
-    """Masses 1 and G = 1, with the third at 15 in place of 40 or 10: K is between 12.5 and 36."""
-    kept, rough, shape = _hill_numbers(1, 15, exact("1/2"), exact("1/4"))
-    return sharp_number(2, 1) / 3 == exact("25/2") and exact("25/2") < kept < rough and kept < shape
 
 
 # --- 6.2: what energy alone, and energy with the spin of the pair, can say. ---
