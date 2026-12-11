@@ -279,7 +279,7 @@ def the_pulls_on_a_pair_are_at_most_A():
 
 @theorem
 def the_pulls_on_a_pair_change_by_at_most_L_a_unit():
-    """The gap in acceleration changes at most L E = 32 g E / d^3, if every gap in place is at most E.
+    """The gap in acceleration changes at most L E = 32 g E / d^3, if each gap in place is under E.
 
     The three differences of pulls are each at most c = 16 E / d^3 in size, by
     `the_pull_changes_by_at_most_16_over_d_cubed_a_unit`, for each of the three gaps in place, which
@@ -311,8 +311,12 @@ def the_span_h_is_short_enough():
     D is at least 2 (1 + L), at least 4 V / d, at least 4 A, and at least 4 / d. Here D is a
     number with those four, and h is 1 / D. The next theorem shows that the D below is one.
     """
-    with given(_INV >= 2 * (1 + _LIP), _INV * _SIZE >= 4 * _FAST, _INV >= 4 * _ACC):
-        with given(_INV * _SIZE >= 4, _SPAN * _INV == 1):
+    with given(
+        _INV >= 2 * (1 + _LIP),
+        *(_INV * _SIZE >= 4 * _FAST, _INV >= 4 * _ACC),
+        *(_INV * _SIZE >= 4, _SPAN * _INV == 1),
+    ):
+        if True:  # noqa
             return (
                 show(_SPAN * (1 + _LIP) <= _HALF)
                 and show(
@@ -370,7 +374,8 @@ def picard_guesses_stay_apart_and_come_closer():
     pull at the start times t. The pull is at most A there, as all distances are at least d.
 
     `each` is the step, from the integral bound, |integral of f over 0 to t| <= h max |f|:
-    sigma' <= h A, and rho' <= h (V + sigma), as the relative speed is at most V plus how much it has
+    sigma' <= h A, and rho' <= h (V + sigma), as the relative speed is at most V plus how much
+    it has
     moved. For the gaps, r' <= h s and s' <= h L r. The pulls are at most A, and change by at most L
     for each unit of place, if both guesses are where all distances are at least d / 2. They are,
     as rho <= d / 2 puts each distance at least d - rho >= d / 2, by the keeps below for guess n,
@@ -387,16 +392,25 @@ def picard_guesses_stay_apart_and_come_closer():
     ):
         return repeats(
             [(_rho, _rho2), (_sig, _sig2), (_r, _r2), (_s, _s2), (_bound, _bound / 2)],
-            start=[(_rho, 0), (_sig, 0), (_r, _r0), (_s, _s0)]
-            + [(_bound, _LIP * _SPAN * _FAST + _SPAN * _ACC)],
-            keeps=[_rho >= 0, _rho <= _SIZE / 2, _sig >= 0, _sig <= _SPAN * _ACC, _r >= 0, _s >= 0]
-            + [_LIP * _r + _s <= _bound, _bound >= 0],
+            start=[
+                *[(_rho, 0), (_sig, 0), (_r, _r0), (_s, _s0)],
+                (_bound, _LIP * _SPAN * _FAST + _SPAN * _ACC),
+            ],
+            keeps=[
+                *[_rho >= 0, _rho <= _SIZE / 2, _sig >= 0, _sig <= _SPAN * _ACC],
+                *[_r >= 0, _s >= 0, _LIP * _r + _s <= _bound, _bound >= 0],
+            ],
             new=[_rho2, _sig2, _r2, _s2],
-            each=[_sig2 >= 0, _sig2 <= _SPAN * _ACC, _rho2 >= 0, _rho2 <= _SPAN * (_FAST + _sig)]
-            + [_r2 >= 0, _r2 <= _SPAN * _s, _s2 >= 0, _s2 <= _SPAN * _LIP * _r],
-            example=[_SIZE == 2, _LIP == 1, _FAST == 1, _ACC == 1, _SPAN == _QUARTER, _r0 == 0]
-            + [_s0 == 0, _rho == 0, _sig == 0, _r == 0, _s == 0, _bound == 1, _rho2 == 0]
-            + [_sig2 == 0, _r2 == 0, _s2 == 0],
+            each=[
+                *[_sig2 >= 0, _sig2 <= _SPAN * _ACC, _rho2 >= 0],
+                *[_rho2 <= _SPAN * (_FAST + _sig), _r2 >= 0, _r2 <= _SPAN * _s],
+                *[_s2 >= 0, _s2 <= _SPAN * _LIP * _r],
+            ],
+            example=[
+                *[_SIZE == 2, _LIP == 1, _FAST == 1, _ACC == 1, _SPAN == _QUARTER, _r0 == 0],
+                *[_s0 == 0, _rho == 0, _sig == 0, _r == 0, _s == 0, _bound == 1, _rho2 == 0],
+                *[_sig2 == 0, _r2 == 0, _s2 == 0],
+            ],
         )
 
 
@@ -441,7 +455,7 @@ def the_guesses_stay_close_to_each_other():
 
 @theorem
 def a_settling_sequence_has_a_limit():
-    """Numbers u(0), u(1), ... with |u(n + m) - u(n)| <= c / (n + 1) for all n and m tend to a number.
+    """Numbers u(0), u(1), ... with |u(n + m) - u(n)| <= c / (n + 1) tend to a number.
 
     The number u has |u - u(n)| <= c / (n + 1) too. This is the completeness of the real numbers
     (Cauchy sequences converge, as in W. Rudin, Principles of Mathematical Analysis, theorem 3.11),
@@ -494,7 +508,7 @@ _after = use("for_ever_after")
 
 @theorem
 def two_motions_from_one_start_are_one():
-    """Two motions of the same three bodies from the same start are the same, for as long as both last.
+    """Two motions of the same three bodies from one start are the same, as long as both last.
 
     This is `for_ever_after.a_start_has_one_motion`: a gap that starts at 0 stays 0 (Gronwall, by
     `lasts`). It rests on assumptions and not on the `sorry` of that file, which is on another
@@ -537,7 +551,7 @@ def a_picard_guess_is_a_motion_in_the_limit():
 
 @theorem
 def the_motion_goes_on_while_it_stays_apart():
-    """There is one motion from each start, and it goes on for as long as no two bodies are within d.
+    """There is one motion from each start, and it goes on while no two bodies are within d.
 
     It replaces `settled_by_proof.a_motion_goes_on_while_it_stays_apart`, and
     `for_ever_after.a_motion_goes_on_from_each_state`. The parts join as the top of this file
