@@ -191,9 +191,9 @@ def shoaled_height(height, period, depth1, depth2, width1, width2, length):
     Approximate: to 1% of the stepped equations, which are linear and have no dispersion. At the
     edge of the range, the slowest slope that is allowed, it is up to 0.7% off (at the widest
     change, 16 times in depth and 4 times in width), and cutting the cells to half or a quarter
-    moves that by 0.2%. A wave of finite height, and the dispersion that comes at the short end of the long waves,
-    are not in the stepped equations: the height is held to 1/20 of the shallow depth and the
-    wavelength to 20 depths, and this is not tested here.
+    moves that by 0.2%. A wave of finite height, and the dispersion at the short end of the long
+    waves, are not in the stepped equations: the height is held to 1/20 of the shallow depth and
+    the wavelength to 20 depths, and this is not tested here.
     """
     return height * sqrt(sqrt(depth1 / depth2)) * sqrt(width1 / width2)
 
