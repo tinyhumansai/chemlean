@@ -15,15 +15,16 @@ import itertools
 import random
 import sys
 import threading
-from collections.abc import Container, Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Container, Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from fractions import Fraction
 from inspect import CO_ASYNC_GENERATOR, CO_COROUTINE, CO_GENERATOR
 from math import isqrt
+from types import CodeType
 
 from chemlean.errors import ChemError
-from chemlean.evidence import assume
+from chemlean.evidence import Evidence, assume, keep_shown, use_theorem
 from chemlean.polynomials import (
     ONE,
     Monomial,
@@ -1192,6 +1193,10 @@ def show(claim: object, using: Sequence[object] = ()) -> bool:
     `using` holds formulas whose squares may help, and claims that are shown first:
 
         show(x**2 + x * y + y**2 >= 0, using=[2 * x + y, y])
+
+    It may also hold theorems that used `show`. What such a theorem was given has to follow from
+    what is given here, and then what it showed counts as given too. `theorem.where([(x, 2 * y)])`
+    uses it with other formulas for its unknowns.
     """
     if isinstance(claim, bool):
         return claim
@@ -1199,17 +1204,21 @@ def show(claim: object, using: Sequence[object] = ()) -> bool:
         raise ChemError(f"show takes a comparison of unknowns, such as x > 0, not {claim!r}")
     before = len(_now.given)
     try:
-        if not claim.holds(_help_from(using)):
+        if not claim.holds(_help_from(using, sys._getframe(1).f_code)):
             raise _not_shown(claim)
     finally:
         del _now.given[before:]
+    keep_shown(Shown(given=tuple(_now.given), always=(claim,)))
     return True
 
 
-def _help_from(using: Sequence[object]) -> list[Polynomial]:
+def _help_from(using: Sequence[object], caller: CodeType) -> list[Polynomial]:
     """Formulas whose squares may help. Claims are shown, and then given until the caller ends."""
     helpers = []
-    for hint in _listed(using, "using", "claims and formulas"):
+    for hint in _listed(using, "using", "claims, formulas, and theorems"):
+        if isinstance(hint, Usable | Placed):
+            _now.given.extend(_used(hint, caller))
+            continue
         if isinstance(hint, Unknown):
             if not _is_defined(hint):
                 raise ChemError(f"{hint} may divide by zero, so it cannot help")
@@ -1259,8 +1268,8 @@ def _rates(rates: object) -> dict[int, Unknown]:
 
 def _taken_as_fixed(
     changing: Mapping[int, Unknown], followed: Sequence[Unknown], seen: Sequence[Unknown]
-) -> list[str]:
-    """What a claim about motion says of the unknowns that have no rate, and have to be fixed.
+) -> list[_Name]:
+    """The unknowns that have no rate, and have to be fixed for a claim about motion to hold.
 
     `followed` holds the formulas whose change is worked out, and a rate that has to be fixed. An
     unknown in them without a rate counts as one that never changes. So does one that something is
@@ -1273,13 +1282,16 @@ def _taken_as_fixed(
     everything = [*changing.values(), *followed, *seen]
     given_about = {one.number for claim in _now.given for one in _unknowns_in([claim.of])}
     matters = {one.number for one in _unknowns_in(followed)} | given_about
-    still = sorted(
-        {
-            one.text
-            for one in _unknowns_in(everything)
-            if one.number not in changing and (one.number in matters or one.above is not None)
-        }
-    )
+    return [
+        one
+        for one in _unknowns_in(everything)
+        if one.number not in changing and (one.number in matters or one.above is not None)
+    ]
+
+
+def _said_of_fixed(names: Iterable[_Name]) -> list[str]:
+    """How the evidence lists the unknowns that are taken as fixed."""
+    still = sorted({one.text for one in names})
     return ["taken as fixed, having no rate: " + ", ".join(still)] if still else []
 
 
@@ -1351,7 +1363,8 @@ def lasts(
     starts = [f"at the start: '{claim}'" for claim in [*strict, *weak]]
     starts += [f"at every moment: '{claim}'" for claim in nature]
     followed = [claim.of for claim in [*strict, *weak]]
-    starts += _taken_as_fixed(changing, followed, [claim.of for claim in nature])
+    still = _taken_as_fixed(changing, followed, [claim.of for claim in nature])
+    starts += _said_of_fixed(still)
     assume(starts, sys._getframe(1).f_code)
     was_moving = _now.moving
     before = _now.given[:]
@@ -1395,6 +1408,8 @@ def lasts(
             waiting = [claim for claim in waiting if not any(claim is one for one in settled)]
     finally:
         _now.given[:], _now.moving = before, was_moving
+    both = (*strict, *weak)
+    keep_shown(_about_motion(changing, still, fixed, start=both, throughout=nature, always=both))
     return True
 
 
@@ -1448,10 +1463,12 @@ def happens(
     nature, helpers = _as_claims(throughout, "throughout"), _as_claims(using, "using")
     assumed = [f"at every moment until then: '{claim}'" for claim in nature]
     seen = [goal.of, *(claim.of for claim in nature)]
-    assumed += _taken_as_fixed(changing, [count, rate], seen)
+    still = _taken_as_fixed(changing, [count, rate], seen)
+    assumed += _said_of_fixed(still)
     assume(assumed, sys._getframe(1).f_code)
     before, was_moving = _now.given[:], _now.moving
-    _now.given[:] = [claim for claim in before if not _mentions(claim.of, changing)]
+    fixed = [claim for claim in before if not _mentions(claim.of, changing)]
+    _now.given[:] = fixed
     _now.moving = was_moving | changing.keys()
     try:
         waiting = [*nature, goal.opposite()]
@@ -1483,6 +1500,7 @@ def happens(
             raise ChemError(f"'{count}' may fall more slowly than '{rate}': its change is {falls}")
     finally:
         _now.given[:], _now.moving = before, was_moving
+    keep_shown(_about_motion(changing, still, fixed, throughout=nature, goal=[goal]))
     return True
 
 
@@ -1509,6 +1527,151 @@ def _holds_with(claim: Claim, helpers: Sequence[Claim]) -> bool:
         return True
     _use_if_shown(helpers, quickly=False)
     return claim.holds()
+
+
+# --- What was shown, for other theorems to build on. ---
+
+
+@dataclass(frozen=True)
+class Shown:
+    """One thing that a theorem showed, in full: what it took for true, and what follows.
+
+    Without `rates` it is about numbers: whatever they are, if `given` is true of them, so is
+    `always`. With `rates` it is about every motion that obeys them, in which the unknowns in
+    `fixed` never change, and `given` and `throughout` are true at each moment. If `start` is true
+    at some moment, then `always` is true from then on. If there is a `goal`, there is first a moment
+    at which all of `goal` is true, and `always` is true from that one on.
+    """
+
+    given: tuple[Claim, ...]
+    always: tuple[Claim, ...] = ()
+    rates: Mapping[int, Unknown] | None = None
+    fixed: frozenset[int] = frozenset()
+    start: tuple[Claim, ...] = ()
+    throughout: tuple[Claim, ...] = ()
+    goal: tuple[Claim, ...] = ()
+
+
+def _about_motion(
+    rates: Mapping[int, Unknown],
+    still: Iterable[_Name],
+    given: Iterable[Claim],
+    start: Iterable[Claim] = (),
+    throughout: Iterable[Claim] = (),
+    always: Iterable[Claim] = (),
+    goal: Iterable[Claim] = (),
+) -> Shown:
+    return Shown(
+        given=tuple(given),
+        always=tuple(always),
+        rates=dict(rates),
+        fixed=frozenset(name.number for name in still),
+        start=tuple(start),
+        throughout=tuple(throughout),
+        goal=tuple(goal),
+    )
+
+
+class Usable:
+    """What has a name and evidence, so that other claims can build on what it showed."""
+
+    name: str
+    evidence: Evidence
+
+    def where(self, pairs: Sequence[object]) -> "Placed":
+        """The same for other formulas: `theorem.where([(x, 2 * y)])` has `2 * y` for each `x`.
+
+        Use it in `show(..., using=[...])` or in `joined`. An unknown that is not in a pair stays
+        as it is.
+        """
+        return Placed(self, _pairs(pairs, "formulas"))
+
+
+@dataclass(frozen=True)
+class Placed:
+    """A theorem, with formulas to put in for some of its unknowns."""
+
+    of: Usable
+    by: Mapping[int, Unknown] = field(default_factory=dict)
+
+
+def _used(what: "Usable | Placed", caller: CodeType) -> list[Claim]:
+    """What a theorem about numbers says of the ones here, if all that it was given is so here."""
+    placed = what if isinstance(what, Placed) else Placed(what)
+    use_theorem(placed.of.name, placed.of.evidence, caller, assumed=False)
+    about = [one for one in placed.of.evidence.shown if isinstance(one, Shown)]
+    if not about:
+        raise ChemError(
+            f"theorem '{placed.of.name}' keeps nothing to build on; "
+            "state what it shows with `show`, `lasts`, or `happens`"
+        )
+    numbers = [one for one in about if one.rates is None]
+    if not numbers:
+        raise ChemError(f"theorem '{placed.of.name}' is about a motion, so use it in `joined`")
+    return _first_that_fits(placed, [lambda one=one: _fitted(placed, one) for one in numbers])
+
+
+def _first_that_fits(
+    placed: Placed, tries: Sequence[Callable[[], list[Claim]]]
+) -> list[Claim]:
+    """All that the fitting ones say. A theorem can show steps that it needed for itself alone."""
+    found: list[Claim] = []
+    why: ChemError | None = None
+    for one in tries:
+        try:
+            found += one()
+        except ChemError as error:
+            why = why or error
+    if not found and why is not None:
+        raise ChemError(f"theorem '{placed.of.name}' does not fit here: {why}")
+    return found
+
+
+def _fitted(placed: Placed, shown: Shown) -> list[Claim]:
+    """What a statement about numbers says here. All that it was given has to be shown here."""
+    _check_formulas(placed, _unknowns_in(claim.of for claim in (*shown.given, *shown.always)))
+    for claim in shown.given:
+        _need(_put_into(claim, placed.by), "it was given")
+    return [_put_into(claim, placed.by) for claim in shown.always]
+
+
+def _check_formulas(placed: Placed, names: Iterable[_Name]) -> None:
+    """Whether each formula may stand for its unknown: it has a value, its unit, and its bound."""
+    for name in names:
+        value = placed.by.get(name.number)
+        if value is not None:
+            if value.dimension != name.dimension and not _is_plain_zero(value):
+                raise ChemError(f"{name.text} has another unit than '{value}'")
+            if not _is_defined(value):
+                raise ChemError(f"'{value}', put in for {name.text}, may have no value here")
+        if name.above is not None and (value is not None or name.number in _now.moving):
+            one = _itself(name) if value is None else value
+            bound = Unknown(constant(name.above), {}, one.dimension)
+            _need(Claim(one - bound, ">"), f"{name.text} is above a bound there")
+
+
+def _itself(name: _Name) -> Unknown:
+    return Unknown({((name.number, 1),): Fraction(1)}, {}, name.dimension)
+
+
+def _put_into(claim: Claim, by: Mapping[int, Unknown]) -> Claim:
+    """The claim with formulas put in. What was defined there need not be here, so ask again."""
+    result = Claim(_replaced(claim.of, by), claim.kind)
+    if not _is_defined(result.of):
+        raise ChemError(f"'{result}' may divide by zero here, or take a root of what is below it")
+    return result
+
+
+def _need(claim: Claim, why: str, helpers: Sequence[Claim] = ()) -> None:
+    """Show a claim that a theorem rests on, or say which one is missing."""
+    before = len(_now.given)
+    try:
+        if not _holds_with(claim, helpers):
+            case = _a_case([*_now.given, claim.opposite()])
+            where = f"; it fails for {_spoken(case)}" if case else ""
+            raise ChemError(f"cannot show '{claim}' here, and {why}{where}")
+    finally:
+        del _now.given[before:]
 
 
 # --- Steps. ---
@@ -1615,7 +1778,7 @@ def repeats(
                 "no step was found that meets all claims of `keeps` and `each`. If there is one, "
                 "name it with example=[x == 2, ...]"
             )
-        squares = _help_from(using)
+        squares = _help_from(using, sys._getframe(1).f_code)
         for claim in kept:
             later = Claim(_replaced(claim.of, after), claim.kind)
             if not later.holds(squares):

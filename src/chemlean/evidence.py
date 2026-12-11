@@ -49,6 +49,9 @@ class Evidence:
     assumed: list[str] = field(default_factory=list)
     """What a proof for every case takes for true, so that it holds only where that is so."""
 
+    shown: list[object] = field(default_factory=list)
+    """What proofs for every case showed here, each in full, for other claims to build on."""
+
     def __str__(self) -> str:
         relied = ["measurements"] * self.measured + ["agreement"] * self.agreement
         relied += ["reductions"] * self.reduction
@@ -158,16 +161,25 @@ def leave_out(why: object, caller: CodeType, line: int) -> None:
         _add([gap], gaps)
 
 
-def use_theorem(name: str, other: Evidence, caller: CodeType) -> None:
-    """Let the claim being checked rest on all that a theorem rests on."""
+def keep_shown(what: object) -> None:
+    """Keep what a proof showed, if a claim is being checked. It is true whatever the claim does."""
+    if _open:
+        _open[-1].evidence.shown.append(what)
+
+
+def use_theorem(name: str, other: Evidence, caller: CodeType, assumed: bool = True) -> None:
+    """Let the claim being checked rest on all that a theorem rests on.
+
+    Without `assumed`, what the theorem takes for true is left out, as it is shown here instead.
+    """
     if not _open:
         # A True kept in a variable would lose what it rests on.
         raise ChemError(f"theorem '{name}' can only be used inside another theorem or an assert")
     _refuse_helper(f"theorem '{name}' is a step of the claim that calls it", caller)
-    rest_on(other)
+    rest_on(other, assumed)
 
 
-def rest_on(other: Evidence) -> None:
+def rest_on(other: Evidence, assumed: bool = True) -> None:
     """Let the claim being checked rest on all that another rests on, if one is being checked."""
     note(
         measured=other.measured,
@@ -177,7 +189,7 @@ def rest_on(other: Evidence) -> None:
     )
     if _open:
         _add(other.sorry, _open[-1].evidence.sorry)
-        _add(other.assumed, _open[-1].evidence.assumed)
+        _add(other.assumed if assumed else [], _open[-1].evidence.assumed)
 
 
 def assume(what: list[str], caller: CodeType) -> None:
@@ -185,9 +197,12 @@ def assume(what: list[str], caller: CodeType) -> None:
     if not _open:
         # A True that rests on it could be kept, and used later without its mark.
         raise ChemError(
-            "write `given`, `lasts`, `happens`, and `repeats` inside a theorem or an assert"
+            "write `given`, `lasts`, `happens`, `repeats`, and `joined` inside a theorem or an "
+            "assert"
         )
-    _refuse_helper("`given`, `lasts`, `happens`, and `repeats` say what one claim assumes", caller)
+    _refuse_helper(
+        "`given`, `lasts`, `happens`, `repeats`, and `joined` say what one claim assumes", caller
+    )
     _add(what, _open[-1].evidence.assumed)
 
 

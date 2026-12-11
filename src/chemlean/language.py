@@ -209,10 +209,12 @@ def describe(value: Matter) -> str:
 
 
 @dataclass(frozen=True)
-class Theorem:
+class Theorem(Usable):
     """A statement that was checked and holds, but for the steps that its evidence says are missing.
 
     Call it inside another claim to build on it. That claim then rests on all that this one does.
+    Nothing then checks that the two speak of the same things. `show(..., using=[theorem])` and
+    `joined` do check that.
     """
 
     name: str
