@@ -302,7 +302,7 @@ def fence(one, centre, start, count=100):
             half = (low + high) / 2
             after = _follow(rule, state, half, 1)[1]
             low, high = (half, high) if (after[1] < w) == upwards else (low, half)
-        return middle(log((after[0] - u) / exact(start))).value, time + low
+        return middle(log((after[0] - u) / exact(start))).value, middle(time + low)
 
     pace = middle(2 * pi / _pace_around(one, u, w) / count).value
     push, (gap, time) = exact(0), back(exact(0), pace)
@@ -311,9 +311,9 @@ def fence(one, centre, start, count=100):
         if abs(gap) < exact("1e-12"):
             break
         step = -gap / time if before[1] is None else gap * (push - before[0]) / (before[1] - gap)
-        before, push = (push, gap), push + step
+        before, push = (push, gap), middle(push + step)
         gap, time = back(push, pace)
-    pace, rule = time / count, pushed(push)
+    pace, rule = middle(time / count), pushed(push)
     states = [*_follow(rule, first, pace, count)[:count], first]
     third = pace / 3
     return [
