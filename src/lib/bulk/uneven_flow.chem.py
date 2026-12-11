@@ -35,8 +35,8 @@ def _directions(bands, /):
     """Directions out of a sphere, each with its share of the surface. The shares add up to 1.
 
     Rings are equally wide in t = tan(theta / 2), a ratio of whole numbers, so no root is needed.
-    Each has four points, a quarter turn apart, and a mirror ring below. Weights 2/3 and 1/3 for
-    the middles and edges of steps are Simpson's rule: the error falls by 16 when steps halve.
+    Each has four points a quarter turn apart, and a mirror ring below. Weights 2/3 for the middle
+    of each step and 1/3 for its edge are Simpson's rule: the error falls 16-fold as steps halve.
     """
     rings = [(exact(f"{2 * k + 1}/{2 * bands}"), exact("2/3")) for k in range(bands)]
     rings += [
@@ -85,10 +85,7 @@ def spin_from_surface(flow, centre, radius, bands=10):
 
 
 def _slopes(flow, at, *by):
-    """Each part of the flow, differentiated by the coordinates named in `by` (0, 1, or 2).
-
-    A part that does not change comes back as a plain 0, so it is given its unit here.
-    """
+    """Each part of the flow differentiated by the coordinates in `by`, with a unit even if 0."""
     x, y, z = _calculus.variables(*at, order=2)
     unit = Quantity(exact(1), flow(*at)[0].dimension) / Quantity(exact(1), at[0].dimension) ** len(
         by

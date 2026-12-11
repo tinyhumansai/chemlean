@@ -155,6 +155,11 @@ def _gentle(height, period, depth1, depth2, width1, width2, length):
     return slow_depth and slow_width and deep <= 16 * shallow and broad <= 4 * narrow
 
 
+def _case(*sizes):
+    """A case for `shoaled_height` from the text of each size."""
+    return tuple(quantity(size) for size in sizes)
+
+
 @reduction(
     of=_let_the_wave_climb,
     when=_gentle,
@@ -226,11 +231,6 @@ _HAYASHI = (
 # are independent of each other, which they are not quite, as one earthquake gave many.
 _alpha_height = measured("1.065(67)", _HAYASHI + ", 26 pairs")
 _alpha_amplitude = measured("1.170(64)", _HAYASHI + ", 53 pairs")
-
-
-def _case(*sizes):
-    """A case for `shoaled_height` from the text of each size."""
-    return tuple(quantity(size) for size in sizes)
 
 
 def _a_case(depth2, width2, length):
