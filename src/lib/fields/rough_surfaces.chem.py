@@ -72,7 +72,12 @@ def share_sent_along(angle):
     return cos(angle)
 
 
-@law(when=_in_front)
+def _seen_at(share, angle):
+    """The angle is less than a quarter turn from the normal, so the patch can be seen at all."""
+    return _in_front(angle)
+
+
+@law(when=_seen_at)
 def lambert_cosine(share, angle):
     """The light that a matte patch sends along a slant is the cosine of its angle from the normal (Lambert).
 
