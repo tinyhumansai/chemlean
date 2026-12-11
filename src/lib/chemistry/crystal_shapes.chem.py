@@ -627,8 +627,8 @@ def salts_of_like_ions_share_a_form_far_more_often_than_salts_of_unlike_ions():
     The pairs are all those in `salts` with one anion. The law holds for the first set and
     is false for the second, which is outside its range. Size is not the whole story: of
     the unlike pairs, the sodium and potassium chlorides and the calcium carbonates share a form.
-    The carbonates and chlorides were listed by the writer, who had picked a cutoff with them in
-    view. The Ba, Sr, and Pb sulfates were added after the 15% was fixed from Goldschmidt: their
+    The cutoff was first picked with the carbonates and chlorides in view, so they do not test it.
+    The Ba, Sr, and Pb sulfates were added after the 15% was fixed from Goldschmidt: their
     3 pairs are all like and all share a form, and calcium sulfate (anhydrite) shares none.
     """
     like, unlike = _pairs(True), _pairs(False)
