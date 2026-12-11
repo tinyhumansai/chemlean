@@ -1216,8 +1216,8 @@ def over_an_ellipse_the_third_of_mass_zero_has_oscillating_motions():
     motions can be coded by any sequence of whole numbers. This is a named theorem, not a step here.
     """
     return the_third_of_mass_zero_over_an_ellipse_gains_energy_as_the_pair_widens() and sorry(
-        "for the circular pair of two equal masses, with the third of mass 0 on the axis and "
-        "the pair's         "eccentricity e > 0 small enough, there are starts with limsup |h| = infinity and "
+        "for a pair of two equal masses on an ellipse of small eccentricity e > 0, and a third of "
+        "mass 0 on the axis, there are starts with limsup |h| = infinity and "
         "liminf |h| < infinity (Sitnikov 1960; Alekseev 1968-69; Moser 1973)"
     )
 
@@ -1274,9 +1274,9 @@ def in_the_window_the_third_turns_back_at_every_swing_or_it_does_not():
         and between_the_two_tests_there_is_a_gap()
         and sorry(
             "for e < E < 0, L != 0, M > 0: decide for every exact start whether h is bounded "
-            "for ever,             "whether h is unbounded and returns near the plane again and again, or whether h goes "
-            "to infinity with no speed to spare; the tests of this program leave a gap, and "
-            "nothing             "that is known fills it"
+            "for ever, whether h is unbounded and returns near the plane again and again, or "
+            "whether h goes to infinity with no speed to spare; the tests of this program leave "
+            "a gap, and nothing that is known fills it"
         )
     )
 
