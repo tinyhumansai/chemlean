@@ -144,12 +144,10 @@ const MODULES: Record<string, () => unknown> = {
   /** What every program claims and every document discusses. Loaded when needed. */
   "virtual:claims": () => ({
     programs: Object.fromEntries(
-      [...files("src/lib", SUFFIX), ...shown("examples")].map(
-        (file) => {
-          const source = read(file)
-          return [file, { uses: uses(source), claims: claims(source) }]
-        }
-      )
+      [...files("src/lib", SUFFIX), ...shown("examples")].map((file) => {
+        const source = read(file)
+        return [file, { uses: uses(source), claims: claims(source) }]
+      })
     ),
     headings: Object.fromEntries(
       documents().map(({ file }) => [file, headings(read(file))])
