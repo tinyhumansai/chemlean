@@ -188,6 +188,7 @@ def the_pull_of_the_pair_is_near_G_M_over_R_squared():
     """
     with given(
         _R >= 8 * _rho_,
+        _R - _rho_ > 0,
         _g <= _K * (_R + _rho_) / (_R - _rho_) ** 3,
         _g >= _K * (_R - _rho_) / (_R + _rho_) ** 3,
     ):
