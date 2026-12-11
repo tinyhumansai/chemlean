@@ -42,6 +42,20 @@ _COLVIN = (
 )
 
 
+def _kind(x, unit):
+    """Whether `x` is a quantity in `unit`, or a unit of its kind (a plain number, text or True is not)."""
+    return isinstance(x, Quantity) and x.dimension == quantity(f"1 {unit}").dimension
+
+
+def _need(unit, above_zero=(), **values):
+    """Refuse a value that is not a quantity of the kind `unit`, or one of `above_zero` that is not."""
+    for name, x in values.items():
+        if not _kind(x, unit):
+            raise ChemError(f"the {name} must be a quantity in {unit} or a unit of its kind: {x!r}")
+        if name in above_zero and not x > 0 * x:
+            raise ChemError(f"the {name} must be above zero: it is {x}")
+
+
 def _inside(s, D, omega, a, b, count):
     """The cells are wide enough that sinking over one is under the spread over one."""
     return s * omega**2 * b * (b - a) / count < D
@@ -58,7 +72,16 @@ def _drift(s, omega):
 
 def _away_from_the_axis(density, s, D, omega, place, time):
     """The place is above zero: the equation divides by the radius."""
-    return place > 0 * place and D > 0 * D
+    return (
+        callable(density)
+        and _kind(s, "s")
+        and _kind(D, "m^2/s")
+        and _kind(omega, "s^-1")
+        and _kind(place, "m")
+        and _kind(time, "s")
+        and place > 0 * place
+        and D > 0 * D
+    )
 
 
 @law(when=_away_from_the_axis)
@@ -85,11 +108,20 @@ def spreading_cloud(s, D, omega, start):
     variance 2 D `start` at time 0 stays a Gaussian there, and so
     c = exp(-2 s w^2 t) exp(-y^2 / (4 D (tau + start))) / (tau + start).
     """
+    _need("s", s=s, start=start, above_zero=("start",))
+    _need("m^2/s", D=D, above_zero=("D",))
+    _need("s^-1", omega=omega)
     sigma = _drift(s, omega)
     if not sigma > 0 * sigma:
         raise ChemError("the cloud needs s and the spin above zero; without them it only spreads")
 
     def density(r, t):
+        _need("m", r=r)
+        _need("s", t=t)
+        if t < 0 * t:
+            raise ChemError(
+                "the cloud is an exact solution for times from 0 on: give a time of 0 or more"
+            )
         shrink = _calculus.exponential(-2 * sigma * t)
         tau = (1 - shrink) / (2 * sigma) + start
         return shrink * _calculus.exponential(-(r**2) * shrink / (4 * D * tau)) / tau
@@ -103,11 +135,27 @@ def spreading_cloud(s, D, omega, start):
 
 def _buoyant(mass, s, D, v, rho, T):
     """The spread and temperature are above zero, and the particle is not as dense as the liquid."""
+    if not (
+        _kind(mass, "kg/mol")
+        and _kind(s, "s")
+        and _kind(D, "m^2/s")
+        and _kind(v, "cm^3/g")
+        and _kind(rho, "kg/m^3")
+        and _kind(T, "K")
+    ):
+        return False
     return D > 0 * D and T > 0 * T and v * rho != 1
 
 
 def svedberg_mass(s, D, v, rho, T):
     """The molar mass s R T / (D (1 - v rho)) of a particle from its s and D."""
+    _need("s", s=s)
+    _need("m^2/s", D=D, above_zero=("D",))
+    _need("cm^3/g", v=v)
+    _need("kg/m^3", rho=rho, above_zero=("rho",))
+    _need("K", T=T, above_zero=("T",))
+    if v * rho == 1:
+        raise ChemError("a particle as dense as the liquid does not sink: v times the density is 1")
     return s * _R * T / (D * (1 - v * rho))
 
 
@@ -124,12 +172,23 @@ def svedberg_equation(mass, s, D, v, rho, T):
 
 def equilibrium_ratio(mass, v, rho, omega, T, inner, outer):
     """How many times more crowded the particles are at `outer` than at `inner`, at rest."""
+    _need("kg/mol", mass=mass)
+    _need("cm^3/g", v=v)
+    _need("kg/m^3", rho=rho, above_zero=("rho",))
+    _need("s^-1", omega=omega)
+    _need("K", T=T, above_zero=("T",))
+    _need("m", inner=inner, outer=outer)
+    if inner < 0 * inner:
+        raise ChemError("the inner radius must be zero or more")
     return exp(mass * (1 - v * rho) * omega**2 * (outer**2 - inner**2) / (2 * _R * T))
 
 
 @law
 def sedimentation_equilibrium(ratio, mass, v, rho, omega, T, inner, outer):
     """At rest the amount per volume rises as exp(M (1 - v rho) w^2 r^2 / (2 R T))."""
+    plain = isinstance(ratio, int | type(exact(1))) and not isinstance(ratio, bool)
+    if not (plain or (isinstance(ratio, Quantity) and ratio.dimension == pi.dimension)):
+        raise ChemError(f"the ratio must be a plain number, with no unit: {ratio!r}")
     return agrees(ratio, equilibrium_ratio(mass, v, rho, omega, T, inner, outer))
 
 
@@ -224,6 +283,11 @@ def _front_is_clear(s, D, omega, meniscus, bottom, time):
     half-height is not a clear mark. The number is empirical. Just above it, at 40.2 to 42
     times, the gap of the cells is 0.1% to 0.4%, and with 640 slices it is 0.1% to 0.2%.
     """
+    values = (s, D, omega, meniscus, bottom, time)
+    if not all(
+        _kind(x, u) for x, u in zip(values, ("s", "m^2/s", "s^-1", "m", "m", "s"), strict=True)
+    ):
+        return False
     if not (s > 0 * s and D > 0 * D and time > 0 * time and bottom > meniscus > 0 * meniscus):
         return False
     sigma = _drift(s, omega)
@@ -277,6 +341,9 @@ def _slope_by_cells(s, D, omega, inner, outer):
 
 def _slope_is_mild(s, D, omega, inner, outer):
     """The distances are in order, the spread is above zero, and the slope is under a factor e^3."""
+    values = (s, D, omega, inner, outer)
+    if not all(_kind(x, u) for x, u in zip(values, ("s", "m^2/s", "s^-1", "m", "m"), strict=True)):
+        return False
     if not (D > 0 * D and outer > inner > 0 * inner):
         return False
     return abs(_drift(s, omega) * (outer**2 - inner**2) / (2 * D)) < 3
