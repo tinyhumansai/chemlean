@@ -215,10 +215,10 @@ _path = follow()
 @theorem
 def half_the_step_moves_the_light_by_under_a_tenth():
     """That is a tenth of one in redshift, out of 1089."""
-    rough = light_set_free(follow(steps=120))
+    rough = light_set_free(follow(steps=180))
     fine = light_set_free(_path)
     return abs(fine - rough) < exact("0.2") and (
-        abs(light_set_free(follow(steps=480)) - fine) < exact("0.1")
+        abs(light_set_free(follow(steps=720)) - fine) < exact("0.1")
     )
 
 
