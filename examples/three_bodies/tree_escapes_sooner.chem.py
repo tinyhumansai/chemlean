@@ -269,44 +269,41 @@ def the_bounds_give_what_the_last_theorem_starts_from():
     """The bounds of `leaves_sooner` give, for the truth, what `the_sooner_tests_last` needs.
 
     The code has `low` for R', `near` for R - A, and w with w^2 = low^2 - 2 G M / near, which is its
-    `kept` at the worst ends. It asks that K = n w^2 / 2 - E is at least `spare` above 0, and that
-    G m1 m2 / spare is below A. The true R' is at least `low` and the true R - A at least `near`.
-    So R'^2 - 2 G M / (R - A) >= w^2 and R' > 0, which `the_sooner_tests_last` needs at the start,
-    and K > G m1 m2 / A, which it is given. These are in the unknowns of that theorem, so it is the
-    same R', R - A, w, G M, n, E, G m1 m2 and A, and not a copy of them.
+    `kept` at the worst ends. The true R' is at least `low` and the true R - A at least `near`.
+    So R'^2 - 2 G M / (R - A) >= w^2 and R' > 0, which `the_sooner_tests_last` needs at the start.
+    These are in the unknowns of that theorem, so it is the same R', R - A, w, and G M, and not a
+    copy of them. The test about K is `the_test_on_the_energy_is_what_the_last_theorem_is_given`.
 
     **Not covered:** that w, which the code gives as a root, is not below the root of `kept` by
     rounding. Here w^2 is `kept` to the digit; the program has the ends of a root.
     """
-    low, near, spare = _low, _near, _spare
-    with given(_room >= near):  # noqa: SIM117 (the next one divides by `near`)
+    with given(_room >= _near):  # noqa: SIM117 (the next one divides by `_near`)
         with given(
-            _speed >= low,
-            _least**2 == low**2 - 2 * _pull / near,
-            _share * _least**2 / 2 - _energy >= spare,
-            _inner / spare < _reach,
+            _speed >= _low,
+            _least**2 == _low**2 - 2 * _pull / _near,
             example=[
                 _room == quantity("1 m"),
-                near == exact("2/9") * quantity("1 m"),
+                _near == exact("2/9") * quantity("1 m"),
                 _speed == quantity("5 m/s"),
-                low == quantity("5 m/s"),
+                _low == quantity("5 m/s"),
                 _pull == quantity("1 m^3 s^-2"),
                 _least == quantity("4 m/s"),
-                _share == quantity("1 kg"),
-                _energy == quantity("0 kg m^2 s^-2"),
-                spare == quantity("1 kg m^2 s^-2"),
-                _inner == quantity("1 kg m^3 s^-2"),
-                _reach == quantity("2 m"),
             ],
         ):
-            return (
-                show(
-                    _speed**2 - 2 * _pull / _room >= _least**2,
-                    using=[_pull / _room <= _pull / near],
-                )
-                and show(_speed > 0)
-                and show(_share * _least**2 / 2 - _energy > _inner / _reach)
-            )
+            return show(
+                _speed**2 - 2 * _pull / _room >= _least**2, using=[_pull / _room <= _pull / _near]
+            ) and show(_speed > 0)
+
+
+@theorem
+def the_test_on_the_energy_is_what_the_last_theorem_is_given():
+    """K = n w^2 / 2 - E at least `spare`, with G m1 m2 / spare below A, gives K > G m1 m2 / A.
+
+    This is the test of `leaves_sooner` on the energy, in the unknowns of `the_sooner_tests_last`,
+    which is given K > G m1 m2 / A. It says nothing of what moves, so it holds at every moment.
+    """
+    with given(_share * _least**2 / 2 - _energy >= _spare, _inner / _spare < _reach):
+        return show(_share * _least**2 / 2 - _energy > _inner / _reach)
 
 
 @theorem
