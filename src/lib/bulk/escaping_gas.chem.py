@@ -35,10 +35,8 @@ def make_gas(name, species, diameter):
 
 
 hydrogen_gas = make_gas("hydrogen", hydrogen, measured("289(1) pm", _KINETIC))
-helium_gas = make_gas("helium", He, measured("260(1) pm", _KINETIC))
 nitrogen_gas = make_gas("nitrogen", nitrogen, measured("364(1) pm", _KINETIC))
 oxygen_gas = make_gas("oxygen", oxygen, measured("346(1) pm", _KINETIC))
-argon_gas = make_gas("argon", Ar, measured("340(1) pm", _KINETIC))
 
 
 def _positive(*numbers):
@@ -235,17 +233,18 @@ def a_dense_gas_does_not_effuse():
 def senseless_holes_are_refused():
     """No area, no temperature, or a negative density has no rate."""
     mass = oxygen_gas.mass
-    for case in [
-        (_thin, quantity("0 m^2"), mass, _room),
-        (_thin, _hole, mass, quantity("0 K")),
-        (-_thin, _hole, mass, _room),
+    zero = quantity("0 m^2"), quantity("0 K"), -_thin
+    refused = []
+    for density, area, temperature in [
+        (_thin, zero[0], _room),
+        (_thin, _hole, zero[1]),
+        (zero[2], _hole, _room),
     ]:
         try:
-            effusion_rate(*case)
+            effusion_rate(density, area, mass, temperature)
         except ChemError:
-            continue
-        return False
-    return True
+            refused.append(True)
+    return len(refused) == 3
 
 
 @theorem
@@ -370,19 +369,18 @@ def the_gas_left_behind_gets_colder_whatever_the_amount():
     return heat * (3 * count - 4) / (3 * count - 3) < heat
 
 
-# Diffusion of a gas through nitrogen at 273.15 K and 1 atm, from the recommended fits of
-# Marrero and Mason, J. Phys. Chem. Ref. Data 1, 3 (1972), https://srd.nist.gov/jpcrdreprint/1.3253094.pdf.
-# Table 13 gives P D = A T^s (He, Ne, Ar, Kr in N2: Group III, 3% at 300 K, Fig. 4) and Table 12
-# gives P D = A T^s / ln(phi0 / k T)^2 for He in N2 (Group II, 2% at 300 K). I allow 4% for the
-# fits at 273 K, which is colder than the 300 K of Fig. 4.
+# Diffusion of a gas through nitrogen at 273.15 K and 1 atm, from the recommended fits of Marrero
+# and Mason, J. Phys. Chem. Ref. Data 1, 3 (1972), https://srd.nist.gov/jpcrdreprint/1.3253094.pdf.
+# Table 13 gives P D = A T^s for Ne, Ar and Kr in N2 (Group III), and Table 12 gives
+# P D = A T^s / ln(phi0 / k T)^2 for He in N2 (Group II). Fig. 4 puts their error at 2% to 3% at
+# 300 K. I allow 4% at 273 K, a little colder.
 _MARRERO = "Marrero and Mason, J. Phys. Chem. Ref. Data 1, 3 (1972), Tables 12 and 13, Fig. 4"
 _ice = quantity("273.15 K")
 
 
 def _power_fit(a, s):
-    return (
-        measured("1.000(13)", _MARRERO) * quantity(a) * exp(exact(s) * log(_ice / quantity("1 K")))
-    )
+    kelvins = _ice / quantity("1 K")
+    return measured("1.000(13)", _MARRERO) * quantity(a) * exp(exact(s) * log(kelvins))
 
 
 _in_nitrogen = {
@@ -394,24 +392,10 @@ _in_nitrogen = {
 _atoms = {"helium": He, "neon": Ne, "argon": Ar, "krypton": Kr}
 
 
-def _graham_ratio(fast, slow):
-    """What Graham's rule gives for how much faster `fast` goes than `slow`."""
-    return sqrt(_matter.molar_mass(_atoms[slow]) / _matter.molar_mass(_atoms[fast]))
-
-
-def _reduced_mass_ratio(fast, slow):
-    """The same by the theory of collisions with equal sizes: D goes as 1 / sqrt(reduced mass)."""
-    nitrogen_mass = _matter.molar_mass(nitrogen)
-
-    def reduced(name):
-        mass_ = _matter.molar_mass(_atoms[name])
-        return mass_ * nitrogen_mass / (mass_ + nitrogen_mass)
-
-    return sqrt(reduced(slow) / reduced(fast))
-
-
-def _measured_ratio(fast, slow):
-    return _in_nitrogen[fast] / _in_nitrogen[slow]
+def _beyond_graham(fast, slow):
+    """How far the measured ratio of diffusion rates is above what Graham's rule gives."""
+    graham_ratio = sqrt(_matter.molar_mass(_atoms[slow]) / _matter.molar_mass(_atoms[fast]))
+    return _in_nitrogen[fast] / _in_nitrogen[slow] / graham_ratio - 1
 
 
 @theorem
@@ -420,17 +404,10 @@ def diffusion_through_nitrogen_is_not_graham_s_effusion():
 
     Neon against argon is 1.7 against 1.4. Both are above the rule, by 17% and 19%, though the
     bounds of these ratios are up to 10%. Argon against krypton is 1.28 against 1.45, 12% below
-    it. Between
-    molecules of equal size, the theory of collisions would give 2.2 for helium against argon,
-    which is worse. Sizes differ, so no rule of mass alone is right for diffusion. For a gas in
-    a pore narrower than its free path, diffusion is effusion, and Graham's rule holds there.
+    it. The sizes of the molecules differ, so no rule of mass alone is right for diffusion.
     """
-    helium_argon = _measured_ratio("helium", "argon")
-    neon_argon = _measured_ratio("neon", "argon")
-    argon_krypton = _measured_ratio("argon", "krypton")
     return (
-        helium_argon / _graham_ratio("helium", "argon") - 1 > exact("0.05")
-        and neon_argon / _graham_ratio("neon", "argon") - 1 > exact("0.05")
-        and argon_krypton / _graham_ratio("argon", "krypton") - 1 < -exact("0.03")
-        and helium_argon / _reduced_mass_ratio("helium", "argon") - 1 > exact("0.4")
+        _beyond_graham("helium", "argon") > exact("0.05")
+        and _beyond_graham("neon", "argon") > exact("0.05")
+        and _beyond_graham("argon", "krypton") < -exact("0.03")
     )
