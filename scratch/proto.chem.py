@@ -28,6 +28,3 @@ def a_cone_that_fills_space_leaves_no_rising_mix():
         )
 
 
-@main
-def go():
-    print(spin_to_spare_is_energy_to_spare(), a_cone_that_fills_space_leaves_no_rising_mix())
