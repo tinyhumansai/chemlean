@@ -14,9 +14,9 @@ first made the claim false for a time that needs very many bits. The second cost
   got there. An earlier version of this file said otherwise.
 
 `the_program_leaves_room_for_many_orders` has the case for each, and what mended it. The program has
-both changes. The rest needs three more, which are in `the_program_keeps_every_step_in_check`. **No
-start is known for which the program fails without them.** They make it possible to show that none
-does.
+both changes. The rest needed three more, which are in `the_program_keeps_every_step_in_check`. The
+program has those too. **No start is known for which it failed without them.** They make it possible
+to show that none does.
 
 **The argument.** Until some time T, let all distances stay above some d > 0.
 
@@ -149,29 +149,18 @@ def the_program_leaves_room_for_many_orders():
     )
 
 
-@theorem
-def the_program_keeps_every_step_in_check():
-    """Three more changes to `three_body_ellipsoid`, and why the proof needs each.
-
-    1. `step` gives up after 40 tries, for any number of bits. If a step was taken that is over
-       2^24 times as long as a safe one, more bits do not help. Bodies that pull on each other turn
-       too fast for that, as far as is known here, but a proof would have to follow all orders.
-    2. `_expand` stops after 2 + later small orders. Nothing shows that the orders after them are
-       small too. If they are not, the gap of the pulls is large. It is counted, so the bounds hold,
-       but more bits may not make it smaller. Then a step has to be refused, and the next try has to
-       work out more orders. The same goes for a linear part that is off by as much as the error.
-    3. Nothing ends a run that has too few bits and makes ever shorter steps.
-
-    A copy with all three passed the 25 theorems of that program. With 160 bits or more it took the
-    same steps on 3 starts, of up to 200 steps. With 64 bits two runs got 5 and 6 steps further.
-    """
-    return sorry(
-        "changes in three_body_ellipsoid: `step` makes 40 + self.bits // 16 tries, and raises "
-        "`_Lost` if self.steps >= self.guard << 16. `_one` works out `pulls`, the first argument "
-        "of `_tune`, right after `_bound_pulls`. If self.orders is None and pulls > self.guard // "
-        "2, it sets self.later to at least 7 * bits // 24 and raises `_Long`. After `_solve` it "
-        "raises `_Long` unless linear_place + linear_pace < 1"
-    )
+# --- Three more changes that the program has, and why the proof needs each. ---
+#
+# 1. `step` makes 40 + bits / 16 tries. It made 40 for any number of bits. If a step was taken that
+#    is over 2^24 times as long as a safe one, more bits would not have helped. Bodies that pull on
+#    each other turn too fast for that, as far as is known here, but a proof would have to follow
+#    all orders.
+# 2. `_expand` stops after 2 + later small orders. Nothing shows that the orders after them are small
+#    too. If they are not, the gap of the pulls is large. It is counted, so the bounds hold, but more
+#    bits may not make it smaller. So `_one` refuses such a step, and works out more orders for the
+#    next try. It also refuses a linear part that is off by as much as the error.
+# 3. `step` raises `_Lost` after 2^16 guard steps. Nothing else ended a run that has too few bits and
+#    makes ever shorter steps.
 
 
 @theorem
