@@ -350,10 +350,14 @@ def _made_from(
 
 
 def _kept(changing: Mapping[int, Unknown], parts: Sequence[Unknown], factors: int) -> list[Unknown]:
-    classes = {
-        dimension: [term for term in terms if _change_if_any(term.of, changing) is not None]
-        for dimension, terms in _terms(parts, factors).items()
-    }
+    classes = _terms(parts, factors)
+    rates: dict[int, Unknown] = {}
+    for dimension, terms in classes.items():
+        for term in terms:
+            rate = _change_if_any(term.of, changing)
+            if rate is not None:
+                rates[id(term.of)] = rate
+        classes[dimension] = [term for term in terms if id(term.of) in rates]
     known = [_Term(one, 1) for one in parts if _is_zero(_change_if_any(one, changing))]
     found: list[Unknown] = []
     for most in range(1, factors + 1):
@@ -364,7 +368,7 @@ def _kept(changing: Mapping[int, Unknown], parts: Sequence[Unknown], factors: in
             here = _new(here, list(_made_from(known, dimension, most)))
             if not here:
                 continue
-            for shares in _dependences(_on_one_line([one.change(changing) for one in here])):
+            for shares in _dependences(_on_one_line([rates[id(one)] for one in here])):
                 one = _sum(shares, here)
                 if one.top[min(one.top)] < 0:  # It is kept with either sign, so it starts with +.
                     one = -one
