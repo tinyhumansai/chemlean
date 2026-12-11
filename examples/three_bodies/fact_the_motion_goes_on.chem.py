@@ -153,3 +153,38 @@ def a_pull_is_at_most_4_over_d_squared():
             sum(x**2 for x in _toward(way)) <= 16 / _SIZE**4,
             using=[_size(way) ** 4 >= _SIZE**4 / 16],
         )
+
+
+def _most_change(one, other):
+    """How much a pull can change for each unit of length: (a + b) / (a^2 b^2) for lengths a, b."""
+    a, b = _size(one), _size(other)
+    return (a + b) / (a**2 * b**2)
+
+
+def _pulls_differ(one, other):
+    """Parts that make L^2 |one - other|^2 - |pull of one - pull of other|^2, L as above."""
+    a, b = _size(one), _size(other)
+    share = 2 * (a**2 + a * b + b**2) / (a**4 * b**4)
+    return [(share, *some) for some in _short_of(one, other, (a, b))]
+
+
+@theorem
+def the_pull_changes_by_at_most_16_over_d_cubed_a_unit():
+    """|pull of p - pull of q| <= (16 / d^3) |p - q|, if p and q are both at least d / 2 long.
+
+    Put as squares. First, L^2 |p - q|^2 - |pull of p - pull of q|^2 is a sum of squares times
+    factors above 0, for L = (a + b) / (a^2 b^2) with a = |p| and b = |q|. In a line, with q = s p
+    for s above 0, this is the change of 1 / r^2, which is (a + b) |a - b| / (a^2 b^2). Then L is at
+    most 16 / d^3, as a and b are at least d / 2: L = 1 / (a b^2) + 1 / (a^2 b).
+    """
+    one, other = _arrow("p"), _arrow("q")
+    a, b = _size(one), _size(other)
+    with given(a >= _SIZE / 2, b >= _SIZE / 2):
+        gap, pull = _less(one, other), _less(_toward(one), _toward(other))
+        rate = _most_change(one, other)
+        exactly = _adds_up(rate**2 * _dot(gap, gap) - _dot(pull, pull), *_pulls_differ(one, other))
+        small = show(
+            rate <= 16 / _SIZE**3,
+            using=[a * b**2 >= _SIZE**3 / 8, a**2 * b >= _SIZE**3 / 8],
+        )
+        return exactly and small
