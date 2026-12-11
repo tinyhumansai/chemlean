@@ -222,6 +222,14 @@ _SAND_AND_HEAD = (
 )
 _GRAIN = quantity("0.75 mm")
 # The slope of the water level per length (alpha) and the speed, in m/day, that Hazen's sand gave.
+# The column of the table is headed "alpha x 10^2", and read so, its values would be 0.0005 to 0.1.
+# That gives a conductivity of 40000 m/day (0.46 m/s) for sand of 0.75 mm, which is gravel, and a
+# permeability 140 times what Kozeny and Carman give. Read as alpha itself (0.05 to 10, a head of
+# 10 m over a 1 m bed, as in Darcy's own runs below) it is 400 m/day, as Hazen's rule for such
+# sand says (about 490 m/day), and 6e-10 m^2, between the 4e-10 and 7e-10 m^2 that Kozeny and
+# Carman give for porosities 0.38 and 0.42. So the values are taken as alpha. This is the reading
+# of a heading that could not be checked against Hazen's book; every claim below that uses these
+# runs compares them with one another, and so does not depend on it.
 # Speeds are given in whole m/day, so rounding alone leaves each off by up to 0.5 m/day. "20.0(2)"
 # has a bound of three times 0.2, which is 0.6: just over the rounding. It is not one unit of the
 # last digit (that would be 3 m/day, six times the rounding). The table gives no error of its own,
@@ -231,20 +239,20 @@ _GRAIN = quantity("0.75 mm")
 # its numbers for the 0.9 and 1.35 mm sands are 8% to 9% above those that 10 C gives (about
 # 14 C). So the Reynolds numbers here may be low by up to 9%.
 _HAZEN = [
-    (exact("0.0005"), measured("20.0(2) m", _SAND_AND_HEAD) / _DAY),
-    (exact("0.001"), measured("41.0(2) m", _SAND_AND_HEAD) / _DAY),
-    (exact("0.002"), measured("78.0(2) m", _SAND_AND_HEAD) / _DAY),
-    (exact("0.004"), measured("150.0(2) m", _SAND_AND_HEAD) / _DAY),
-    (exact("0.006"), measured("207.0(2) m", _SAND_AND_HEAD) / _DAY),
-    (exact("0.01"), measured("300.0(2) m", _SAND_AND_HEAD) / _DAY),
+    (exact("0.05"), measured("20.0(2) m", _SAND_AND_HEAD) / _DAY),
+    (exact("0.1"), measured("41.0(2) m", _SAND_AND_HEAD) / _DAY),
+    (exact("0.2"), measured("78.0(2) m", _SAND_AND_HEAD) / _DAY),
+    (exact("0.4"), measured("150.0(2) m", _SAND_AND_HEAD) / _DAY),
+    (exact("0.6"), measured("207.0(2) m", _SAND_AND_HEAD) / _DAY),
+    (exact("1.0"), measured("300.0(2) m", _SAND_AND_HEAD) / _DAY),
 ]
 
 
 # The same table for the 0.9 mm sand (experiment IV), first three runs.
 _HAZEN_IV = [
-    (exact("0.0005"), measured("30.0(2) m", _SAND_AND_HEAD) / _DAY),
-    (exact("0.001"), measured("58.0(2) m", _SAND_AND_HEAD) / _DAY),
-    (exact("0.002"), measured("110.0(2) m", _SAND_AND_HEAD) / _DAY),
+    (exact("0.05"), measured("30.0(2) m", _SAND_AND_HEAD) / _DAY),
+    (exact("0.1"), measured("58.0(2) m", _SAND_AND_HEAD) / _DAY),
+    (exact("0.2"), measured("110.0(2) m", _SAND_AND_HEAD) / _DAY),
 ]
 
 
