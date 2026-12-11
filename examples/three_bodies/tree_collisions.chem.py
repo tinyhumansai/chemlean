@@ -255,3 +255,35 @@ def the_size_bends_up_by_at_least_its_slide_squared_over_four_and_the_spin():
     with given(slide**2 + spin2 <= size * motion):
         bend = motion + 2 * energy
         return show(size * bend - (2 * slide) ** 2 / 4 >= spin2 + 2 * energy * size)
+
+
+@theorem
+def the_fourth_root_of_the_size_bends_up_by_a_fixed_amount():
+    """Write I = u^4, w = u', b = u''. Then 6 u^6 w^2 + 3 u^7 b >= (3/4) (L2 + 2 E u^4).
+
+    I' = 4 u^3 w and I'' = 4 u^3 b + 12 u^2 w^2, so I I'' - I'^2 / 4 is 4 u^7 b + 8 u^6 w^2.
+    """
+    u, w, b = unknown("u", above=0), unknown("w"), unknown("b")
+    spin2, energy = unknown("L2"), unknown("E")
+    size, slide, bend = u**4, 4 * u**3 * w, 4 * u**3 * b + 12 * u**2 * w**2
+    with given(size * bend - slide**2 / 4 >= spin2 + 2 * energy * size):
+        return show(6 * u**6 * w**2 + 3 * u**7 * b >= exact("3/4") * (spin2 + 2 * energy * u**4))
+
+
+@theorem
+def the_fourth_root_is_not_driven_to_zero():
+    """K = 9 u^4 w^2 / 2 + 3 c / (2 u^2) falls or stays, as long as w <= 0, with c = L2 / 2.
+
+    K' = 3 w (6 u^6 w^2 + 3 u^7 b - c) / u^3. The bracket is at least 3/4 (L2 + 2 E u^4) - c, which is
+    not below 0 if 2 |E| u^4 <= L2 / 2. This is the `throughout` fact, and it is by hand that it
+    is the theorem above. The start has K = K0, and `w <= 0` is shown, by hand, near a collision.
+    """
+    clock, u, w, b = unknown("t"), unknown("u", above=0), unknown("w"), unknown("b")
+    k0, c = unknown("K0"), unknown("c", above=0)
+    k = exact("9/2") * u**4 * w**2 + exact("3/2") * c / u**2
+    return lasts(
+        [(clock, 1), (u, w), (w, b)],
+        always=[clock > -1, u > 0],
+        never_falls=[clock >= 0, k0 - k >= 0],
+        throughout=[w <= 0, 6 * u**6 * w**2 + 3 * u**7 * b - c >= 0],
+    )
