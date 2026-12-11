@@ -35,6 +35,8 @@ src/chemlean/
 ├── amplitudes.py   # complex quantum amplitudes
 ├── turns.py        # exact amplitudes, made of turns around a circle
 ├── functions.py    # roots, exponentials, logarithms, and waves
+├── prover.py       # unknown numbers, and proofs of what holds for every one of them
+├── polynomials.py  # exact polynomials, and the search for proofs with them
 ├── reductions.py   # formulas that stand in for raw physics, once compared with it
 ├── claims.py       # what a search may guess: comparisons that cannot run code
 ├── questions.py    # cases that judge each guess, once they give the known answers

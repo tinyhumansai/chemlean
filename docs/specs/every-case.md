@@ -1,0 +1,89 @@
+# Proofs for every case
+
+A theorem about methane says nothing about ethane. `unknown` gives a number that nobody has chosen, so what is
+shown with it holds for every one:
+
+```python
+from chemlean import *
+
+m, n = unknown("m", "kg", above=0), unknown("n", "kg", above=0)
+
+assert m * n / (m + n) < m
+assert (m + n) / 2 >= sqrt(m * n)
+```
+
+Unknowns go into the laws of the library like any other quantity, with their units.
+[`every_case.chem.py`](../../examples/every_case.chem.py) uses the gravity of the library to show that three
+bodies keep their energy, whatever they weigh and wherever they are.
+
+## The words
+
+| Write | Meaning |
+| --- | --- |
+| `unknown("m", "kg", above=0)` | a number with a name to print and a unit, above a bound if there is one |
+| `with given(x > y, y > 0):` | what is assumed inside the block |
+| `show(claim, using=[...])` | shows a claim, with formulas whose squares may help, or claims to show first |
+| `change(formula, [(x, v), (v, a)])` | how fast a formula changes, if `x` changes at the rate `v`, and `v` at `a` |
+| `lasts(rates, always=[...], never_falls=[...])` | what is true at the start is true at every later time |
+
+A comparison of unknowns is a claim, and asking whether it is true asks for a proof:
+
+- **True** if it holds in every case.
+- **False** if it fails in every case.
+- **An error** otherwise. It names a case where the claim fails if it finds one, as in
+  `'x^2 > 0' does not hold in every case: it fails for x = 0`. If not, it says that nothing was shown, which does
+  not mean that the claim is false.
+
+## What lasts
+
+`lasts` is for motion, where nobody has a formula for the path. A body goes straight up from a planet, at a
+speed whose square is above `2 G M / R` by at least `c`:
+
+```python
+from chemlean import *
+
+pull = unknown("G M", "m^3 s^-2", above=0)
+far, speed = unknown("R", "m"), unknown("v", "m/s")
+start, slowest = unknown("start", "m", above=0), unknown("w", "m/s", above=0)
+spare = unknown("c", "m^2 s^-2")
+
+
+@theorem
+def it_never_comes_back():
+    with given(spare > slowest**2, far > 0):
+        return lasts(
+            [(far, speed), (speed, -pull / far**2)],
+            always=[speed > slowest, far > start / 2],
+            never_falls=[far >= start, speed**2 - 2 * pull / far >= spare],
+        )
+```
+
+It shows two things. While all of `always` is true, nothing in `never_falls` falls. And if those in `always`
+were only just true, then `never_falls` would make them true with room to spare. So there is no first time at
+which one fails. All of them have to be true at the start, which is for you to check in a case of your own.
+
+What is given about something that moves is not used, as it may be true only at the start. A fact of nature that
+holds at every moment, such as a bound on a force, goes in `throughout=[...]`. **It is assumed, and not shown.**
+
+## What you have to trust
+
+- **The search is not trusted.** A proof is a list of products of known facts and squares that add up to the
+  claim. Another piece of code multiplies it out and compares, so a search that errs loses proofs and makes no
+  false ones.
+- **This is trusted:** the arithmetic of formulas, the rules for roots and for change, and the rule of `lasts`.
+  They are in `src/chemlean/prover.py`, with the reason for each beside it. No one has checked them with another
+  prover.
+- **We tried to fool it.** Of random claims with random things given, it showed 292. None failed on the roughly
+  27,000 cases tried. Three versions that we broke on purpose were caught in this way.
+- **What can never be true is refused.** From `x > 1` and `x < 0` anything follows. So one case has to meet all
+  that is given. If none is found, name one: `given(..., example=[x == 2, y == 1])`.
+
+## Limits
+
+- It knows sums, products, quotients, whole powers, roots, and sizes. It has no waves, exponentials, or
+  logarithms of an unknown, no sums of unknown length, and no limits.
+- `lasts` takes for granted that the motion goes on, and that what moves does so without a jump. It says nothing
+  after a collision.
+- Numbers have to be exact, so `pi` and measured numbers are refused.
+- Many facts at once are slow. A claim about 14 unknowns took 45 seconds with every step named. `using` helps.
+- It shows what follows from a law, and not that nature obeys it.

@@ -25,6 +25,7 @@ One file per area. Tests are deterministic and offline.
 | `test_density.py` | Molecules from the density of their electrons: against PySCF, where bonds are refused, and what wrong input says. |
 | `test_dynamics.py` | What the programs on states that change in time refuse, and the bounds that they promise. |
 | `test_precision.py` | Keeping more digits than usual, and bounds that stay true when numbers of both kinds meet. |
+| `test_prover.py` | Claims about every case: what is proved, and above all what has to be refused. |
 | `test_quantum.py` | What the quantum programs refuse, rather than answer wrongly. |
 | `test_quantum_computing.py` | What sending, searching, tables of checks, and codes refuse. Random circuits and measurements against plain lists of complex numbers, which share no code with them. |
 | `test_qubits.py` | What the programs on qubits and mixed states refuse, and drawing from them. |
