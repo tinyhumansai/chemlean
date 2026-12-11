@@ -115,6 +115,58 @@ def poiseuille(centre_speed, pipe_radius):
     return lambda x, y, z: (nothing, nothing, centre_speed * (1 - (x**2 + y**2) / pipe_radius**2))
 
 
+def _translating_ball(radius, viscosity, speed):
+    """Pressure and velocity of the creeping flow around a ball that moves at `speed` (Stokes).
+
+    Far away the fluid is still, and on the surface it moves with the ball. The pressure is divided
+    by the density, which is taken to be 1. Written for x, y, z as series or numbers.
+    """
+    a, mu = radius, viscosity
+
+    def flow(x, y, z):
+        r = _calculus.root(x * x + y * y + z * z)
+        along = speed[0] * x + speed[1] * y + speed[2] * z
+        push = [
+            3 * a * (v / r + along * c / r**3) / 4 + a**3 * (v / r**3 - 3 * along * c / r**5) / 4
+            for v, c in zip(speed, (x, y, z), strict=True)
+        ]
+        return (3 * mu * a * along / (2 * r**3), *push)
+
+    return flow
+
+
+def _turning_ball(radius, spin):
+    """Pressure and velocity of the creeping flow around a ball that turns at `spin`.
+
+    The speed is a^3 (spin x position) / r^3 and the pressure is 0.
+    """
+
+    def flow(x, y, z):
+        r = _calculus.root(x * x + y * y + z * z)
+        w, k = spin, radius**3 / r**3
+        return (0 * x, k * (w[1] * z - w[2] * y), k * (w[2] * x - w[0] * z), k * (w[0] * y - w[1] * x))
+
+    return flow
+
+
+def _pull(flow, viscosity, at, direction):
+    """The force on each area of a ball's surface, from the pressure and the friction of a flow.
+
+    It is -p n + mu (grad u + grad u transposed) n, where n is the direction out of the surface,
+    found from the slopes of the flow at that point (not from any formula for the answer).
+    """
+    pressure, *speed = flow(*_calculus.variables(*at, order=2))
+    zero = 0 * pressure
+    slope = [[_calculus.derivative(zero + speed[i], j).value for j in range(3)] for i in range(3)]
+    return tuple(
+        -pressure.value * n_i
+        + viscosity * _plus(
+            (slope[i][j] + slope[j][i]) * direction[j] for j in range(3)
+        )
+        for i, n_i in enumerate(direction)
+    )
+
+
 def _against_fluid(flow, curving, velocity, radius):
     """What the ball moves against: the flow averaged over the ball, less the ball's speed."""
     return tuple(f + radius**2 * c / 6 - v for f, c, v in zip(flow, curving, velocity, strict=True))

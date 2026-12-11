@@ -173,8 +173,8 @@ def _distance_by_cells(s, D, omega, meniscus, bottom, time):
     The cell holds 320 equal slices of the distance from `meniscus` to `bottom`. Each slice
     passes particles to the next by sinking and by spreading, in steps of a quarter of the time
     that spreading takes to cross a slice, and keeps every one of them (the whole number of
-    particles is the same at the end). The plateau is the largest amount per volume short of a
-    layer at the bottom where particles pile up. The boundary is where the amount per volume
+    particles is the same at the end). The plateau is the amount per volume where it stops falling,
+    when walking in from the bottom, where particles pile up. The boundary is where the amount per volume
     first reaches half of it, read linearly between the centres of two slices. Nothing in it
     knows that the boundary moves as exp(s w^2 t). The answer is the distance from the meniscus.
     """
@@ -185,8 +185,10 @@ def _distance_by_cells(s, D, omega, meniscus, bottom, time):
     steps = int((time * D / width**2).value * 4)
     walls, volume, amount = _stepped(first, _CELLS, sigma, steps, _evenly(first, _CELLS))
     density = [exact(amount[i]) / volume[i] for i in range(_CELLS)]
-    pile = int(6 / (sigma * walls[-1])) + 1
-    plateau = max(density[: _CELLS - pile])
+    low = _CELLS - 1
+    while density[low - 1] < density[low]:
+        low -= 1
+    plateau = density[low]
     for i in range(1, _CELLS):
         if density[i] >= plateau / 2:
             share = (plateau / 2 - density[i - 1]) / (density[i] - density[i - 1])
