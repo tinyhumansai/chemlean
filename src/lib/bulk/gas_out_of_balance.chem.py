@@ -8,6 +8,11 @@ state that stays is the Maxwell distribution. A lopsided gas of four velocities 
 and held against molecules that meet at random. Last, the equation is held against measured argon:
 Chapman and Enskog worked out from it that heat capacity times viscosity over heat conductivity
 is 2/3.
+
+Free flight is held too, in a model with few velocities (Broadwell's kind): on a row of places,
+east and west movers hop one place per tick and the others stay, and each tick they meet in
+between. The whole equation, df/dt + v df/dx = collisions, is checked by slopes in time and
+space on exact solutions, and the row keeps the number, the momentum and the energy.
 """
 
 from itertools import pairwise as _pairwise
@@ -137,6 +142,89 @@ def boltzmann_equation(shares_in_time, rate, time):
         agrees(_calculus.derivative(x, 0).value, ruled[v], within=quantity("1e-9 s^-1"))
         for v, x in found.items()
     )
+
+
+_SPEED = quantity("1 m/s")
+
+
+def _slopes(shares_in_place_time, place, time):
+    """For each velocity: the slope in time of its share, and the slope in place (as flow)."""
+    x, t = _calculus.variables(place, time, order=1)
+    found = shares_in_place_time(x, t)
+    return {
+        v: (_calculus.derivative(s, 1).value, _calculus.derivative(s, 0).value)
+        for v, s in found.items()
+    }
+
+
+@law
+def boltzmann_equation_in_place(shares_in_place_time, rate, place, time):
+    """The share of each velocity obeys d/dt + v d/dx = collisions, in `broadwell`, at a point.
+
+    `shares_in_place_time(x, t)` gives the shares (molecules per metre) as series in place x and
+    time t. A velocity step is one metre per second. Streaming is the slope in place times v;
+    collisions are `collision_change`. Leaving out either part makes the equation false.
+    """
+    slopes = _slopes(shares_in_place_time, place, time)
+    ruled = collision_change(
+        broadwell, {v: shares_in_place_time(place, time)[v] for v in slopes}, rate
+    )
+    return all(
+        agrees(in_time + v[0] * _SPEED * in_place, ruled[v], within=quantity("1e-9 s^-1"))
+        for v, (in_time, in_place) in slopes.items()
+    )
+
+
+def traveling_shares(level, steepness, speed, x, t):
+    """Shares of `broadwell` that grow with place as exp(steepness x), and keep each meeting even.
+
+    East movers carry exp(steepness (x - speed t)), west movers exp(steepness (x + speed t)), and
+    the two that stay carry exp(steepness x), all times `level`. East times west equals north times
+    south at every place and time, so collisions change nothing, and streaming is what moves them.
+    """
+    grow = _calculus.exponential
+    return {
+        (1, 0): level * grow(steepness * (x - speed * t)),
+        (-1, 0): level * grow(steepness * (x + speed * t)),
+        (0, 1): level * grow(steepness * x),
+        (0, -1): level * grow(steepness * x),
+    }
+
+
+def stream_row(row):
+    """Move a row of places by one tick: east movers one place on, west movers one place back.
+
+    `row` is a tuple of places, each a dict of shares by velocity. The row is a ring.
+    """
+    n = len(row)
+    return tuple(
+        {
+            (1, 0): row[i - 1][(1, 0)],
+            (-1, 0): row[(i + 1) % n][(-1, 0)],
+            (0, 1): row[i][(0, 1)],
+            (0, -1): row[i][(0, -1)],
+        }
+        for i in range(n)
+    )
+
+
+def collide_row(row, kick):
+    """Let each place of the row collide for one tick, `kick` being rate times the tick (a number)."""
+    out = []
+    for share in row:
+        change = collision_change(broadwell, share, kick)
+        out.append({v: share[v] + change[v] for v in broadwell.velocities})
+    return tuple(out)
+
+
+def row_totals(row):
+    """Number, momentum along x, momentum along y and energy, summed over the whole row."""
+    sums = [0, 0, 0, 0]
+    for share in row:
+        for v, x in share.items():
+            for i, weight in enumerate((1, v[0], v[1], _energy_of(v))):
+                sums[i] += weight * x
+    return tuple(sums)
 
 
 def lopsidedness(rate, time):
