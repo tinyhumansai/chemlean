@@ -493,14 +493,20 @@ def _measured_asteroids():
 
 
 @theorem
-def darker_asteroids_polarize_more_steeply():
-    """The slope-albedo law holds for 8 of 9 measured asteroids, within a half, and fails for Pallas."""
+def the_slope_albedo_line_holds_for_nine_measured_asteroids_with_pallas_at_its_edge():
+    """Nine asteroids, from 0.05 to 0.35 in albedo, lie within a half of the line of Cellino 2015.
+
+    Pallas is the one they call discrepant: for it the line alone, without the half, does not
+    agree. These nine are among the 15 that the line was fitted to, so this is not independent,
+    except for Vesta, whose albedo of 0.35 comes from the size that the Dawn probe measured.
+    The line fails for a Vesta twice as bright, and it is not used outside its slopes.
+    """
     rocks = _measured_asteroids()
-    others = [rocks[n] for n in rocks if n != 2]
     pallas_h, pallas_albedo = rocks[2]
+    line = exp(_C2 * log(10) + _C1 * log(pallas_h))
     return (
-        all(slope_albedo(albedo, h) for h, albedo in others)
-        and not slope_albedo(pallas_albedo, pallas_h)
+        all(slope_albedo(albedo, h) for h, albedo in rocks.values())
+        and not agrees(line, pallas_albedo)
         and not slope_albedo(rocks[4][1] * 2, rocks[4][0])
         and not slope_albedo.applies(exact("0.3"), exact("0.01"))
         and not slope_albedo.applies(exact("0.3"), exact("0.9"))

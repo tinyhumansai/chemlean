@@ -201,7 +201,7 @@ def _from_a_focus(x, y):
     return light_time([(-4 * _m, _m * 0), (x, y), (4 * _m, _m * 0)], [_air, _air])
 
 
-_ellipse = [(3, "12/5"), (0, 3), (5, 0), (-3, "12/5"), (4, "9/5")]  # x^2 / 25 + y^2 / 9 = 1
+_layers = [exact("1.000293"), exact("1.000270"), exact("1.000250")]  # Assumed, warmer below.
 _big, _tiny = quantity("1 m"), quantity("1 mm")  # light is 1 mm waves in a 1 m room
 
 
@@ -272,7 +272,8 @@ def a_search_over_a_measured_index_bends_violet_more_than_red():
 @theorem
 def an_ellipse_mirror_gives_every_path_the_same_time():
     """Between the foci, each point of the mirror gives 10 m of path. A flat mirror does not."""
-    ellipse = [_from_a_focus(exact(x) * _m, exact(y) * _m) for x, y in _ellipse]
+    points = [(3, "12/5"), (0, 3), (5, 0), (-3, "12/5"), (4, "9/5")]  # x^2 / 25 + y^2 / 9 = 1
+    ellipse = [_from_a_focus(exact(x) * _m, exact(y) * _m) for x, y in points]
     flat = [_from_a_focus(exact(x) * _m, 3 * _m) for x in (0, 2, 4)]
     return (
         equal_times(_tiny, _big, ellipse)
@@ -329,7 +330,7 @@ def a_mirage_ray_followed_layer_by_layer_is_found_by_the_search():
     measurement. The ray is followed with Snell's law, layer by layer. A search for the fastest
     path, given only the ends and 3 free points, ends where the ray does, to 1 cm of 500 m.
     """
-    n = [exact("1.000293"), exact("1.000270"), exact("1.000250")]
+    n = _layers
     sine = exact("1.000262") / n[0]
     xs = follow(n, [_m, _m / 2, _m], sine)
     heights = [_m, _m / 2, _m, 2 * _m]  # The top is 2 m, and each boundary after it lower.
@@ -351,10 +352,9 @@ def a_mirage_ray_followed_layer_by_layer_is_found_by_the_search():
 
 @theorem
 def a_ray_that_never_turns_is_refused():
-    """A ray whose sine is too small gets through to the bottom layer, which has no turn."""
-    n = [exact("1.000293"), exact("1.000270"), exact("1.000250")]
+    """A ray that gets through to the bottom layer has no turn to follow."""
     try:
-        follow(n, [_m, _m / 2, _m], exact("1.000240") / n[0])
+        follow(_layers, [_m, _m / 2, _m], exact("1.000240") / _layers[0])
     except ChemError:
         return True
     return False

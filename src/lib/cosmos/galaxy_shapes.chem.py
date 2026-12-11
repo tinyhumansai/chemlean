@@ -51,10 +51,11 @@ def _share_inside(n, b, rate, /):
     The cusp of the profile at R = 0 makes equal steps in R poor, so each ring is the same step in
     s. Its light is its exact area, proportional to s^(2n), times the brightness in its middle. The
     sum goes out to s = 2 + 22 / b, where what is left is below 1e-9 of the total. There are
-    `rate * 2n` rings between the middle and Re.
+    `rate` rings per unit of 2n, rounded up, between the middle and Re. So 16 rings per unit is
+    exactly twice as fine as 8, which the combination in `ring_constant` needs.
     """
     p = 2 * n
-    inside = int(-((-rate * p) // 1))
+    inside = int(rate) * int(-((-p) // 1))
     step = exact(1) / inside
     outside = int(-((-(1 + 22 / b) * inside) // 1))
     fall = exp(-b * step)
