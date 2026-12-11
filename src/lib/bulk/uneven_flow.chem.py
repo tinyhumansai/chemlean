@@ -25,6 +25,40 @@ _viscous = use("viscous_flow")
 _calculus = use("calculus")
 
 
+def _need(unit, name, x, positive=False):
+    """Refuse a value that is not a quantity in `unit` (or of its kind), or not above zero."""
+    if not isinstance(x, Quantity) or x.dimension != quantity(f"1 {unit}").dimension:
+        raise ChemError(f"the {name} must be a quantity in {unit} or a unit of its kind: {x!r}")
+    if positive and not x > 0 * x:
+        raise ChemError(f"the {name} must be above zero: it is {x}")
+
+
+def _need_three(unit, name, v):
+    """Refuse something that is not three quantities in `unit`, such as a speed along x, y, z."""
+    if not isinstance(v, tuple | list) or len(v) != 3:
+        raise ChemError(f"the {name} must be three quantities in {unit}, along x, y, and z: {v!r}")
+    for x in v:
+        _need(unit, name, x)
+
+
+def _need_flow(flow, at, bands=1):
+    """Refuse a flow that cannot be called, a place that is not three lengths, or bad `bands`."""
+    if not callable(flow):
+        raise ChemError("the flow must be a function of x, y, and z that gives the three speeds")
+    _need_three("m", "place", at)
+    if isinstance(bands, bool) or not isinstance(bands, int) or bands < 1:
+        raise ChemError(f"the number of bands must be a whole number from 1 up: {bands!r}")
+
+
+def _holds(check, *args):
+    """True if `check` accepts what it is given, and False if it refuses: for ranges."""
+    try:
+        check(*args)
+    except ChemError:
+        return False
+    return True
+
+
 def _plus(terms):
     terms = list(terms)
     return sum(terms[1:], terms[0])
@@ -74,6 +108,8 @@ def surface_average(flow, centre, radius, bands=10):
 
     `flow(x, y, z)` gives the three parts of the speed. Nothing of Faxen is used.
     """
+    _need_flow(flow, centre, bands)
+    _need("m", "radius of the ball", radius, positive=True)
     seen = _seen(flow, centre, radius, bands)
     return tuple(_plus(share * u[i] for _, share, u in seen) for i in range(3))
 
@@ -84,6 +120,8 @@ def spin_from_surface(flow, centre, radius, bands=10):
     Flow that turns like a solid at w moves the point at n at w x (a n), and the average of n x u
     over the surface is then 2/3 of w times a. So 3 / (2 a) times it is the spin.
     """
+    _need_flow(flow, centre, bands)
+    _need("m", "radius of the ball", radius, positive=True)
     seen = _seen(flow, centre, radius, bands)
     turned = [
         (share, (n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]))
@@ -107,18 +145,22 @@ def laplacian(flow, at):
 
     `flow` takes x, y, and z as quantities and gives the three parts of the speed as quantities.
     """
+    _need_flow(flow, at)
     ones = [_slopes(flow, at, j, j) for j in range(3)]
     return tuple(_plus(ones[j][i] for j in range(3)) for i in range(3))
 
 
 def curl(flow, at):
     """How much the flow turns at a point, twice the spin of a leaf that floats in it."""
+    _need_flow(flow, at)
     d = [_slopes(flow, at, j) for j in range(3)]  # d[j][i]: part i by coordinate j
     return (d[1][2] - d[2][1], d[2][0] - d[0][2], d[0][1] - d[1][0])
 
 
 def poiseuille(centre_speed, pipe_radius):
     """The flow of a round pipe along z, with its axis at x = y = 0, as a function of x, y, z."""
+    _need("m/s", "speed on the axis", centre_speed)
+    _need("m", "radius of the pipe", pipe_radius, positive=True)
     nothing = 0 * centre_speed
     return lambda x, y, z: (nothing, nothing, centre_speed * (1 - (x**2 + y**2) / pipe_radius**2))
 
