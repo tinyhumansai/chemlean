@@ -340,6 +340,11 @@ def cells(
     return worst
 
 
+def _rounded_up(x: Fraction) -> Fraction:
+    """A short fraction at least x: the exact bounds have numerators of thousands of digits."""
+    return Fraction(math.ceil(x * 2**64), 2**64)
+
+
 def _ln_bound(s: Fraction) -> Fraction:
     """s + s^2 / (2 (1 - s)), which is at least -ln(1 - s) for 0 <= s < 1."""
     if not 0 <= s < 1:
@@ -350,7 +355,7 @@ def _ln_bound(s: Fraction) -> Fraction:
 def rest_from(worst: dict[str, Fraction], numbers: Numbers) -> tuple[Fraction, Fraction]:
     """rest_angle and rest_size of `KamNumbers`, from the largest s_a, s_b, and |J' - J|."""
     angle = (_ln_bound(worst["a"]) + _ln_bound(worst["b"])) / (2 * numbers.two_pi[0])
-    return angle, worst["size"]
+    return _rounded_up(angle), _rounded_up(worst["size"])
 
 
 def main() -> None:
@@ -407,7 +412,7 @@ def main() -> None:
             f" D2P {float(Fraction(records[j]['second'])):.2f}",
             flush=True,
         )
-        worst = {k: max(worst[k], one[k]) for k in worst}
+        worst = {k: max(worst[k], _rounded_up(one[k])) for k in worst}
         first = max(first, Fraction(records[j]["first"]))
         second = max(second, Fraction(records[j]["second"]))
     if len(records) < n:
