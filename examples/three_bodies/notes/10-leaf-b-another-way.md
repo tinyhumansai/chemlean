@@ -21,15 +21,15 @@ look. Both came out, for different starts.
 
 **Verdict.**
 
-- **For {{N_ANY}} of the 94 starts, a neighbour within 1/1000 is proved to leave or to hit; for
-  {{N_9}} of them, a neighbour within 1/10^9.** So for those {{N_9}} no J holds the box of
-  half-width 1/10^9 round the start, in places and velocities. For {{L_ANY}} starts the neighbour
-  *leaves* ({{L_9}} within 1/10^9), which needs no size of a hit.
-- **{{N_SELF}} of the 94 starts were proved to end themselves:** {{SELF_LIST}}. They are settled,
-  so 94 becomes {{STILL_OPEN}}. Float runs had guessed it, and exact runs of up to 90 minutes
+- **For 42 of the 94 starts, a neighbour within 1/1000 is proved to leave or to hit; for
+  24 of them, a neighbour within 1/10^9.** So for those 24 no J holds the box of
+  half-width 1/10^9 round the start, in places and velocities. For 30 starts the neighbour
+  *leaves* (14 within 1/10^9), which needs no size of a hit.
+- **3 of the 94 starts were proved to end themselves:** 1917 (two hit), 1949 (one leaves), 1991 (one leaves). They are settled,
+  so 94 becomes 91. Float runs had guessed it, and exact runs of up to 90 minutes
   agreed.
-- **For {{N_NONE}} starts no neighbour was proved,** and for {{N_CALM}} of them no float run of
-  2400 s even guessed one. {{CALM_NESTED}} of those {{N_CALM}} are two nested ellipses now, in the
+- **For 52 starts no neighbour was proved,** and for 43 of them no float run of
+  2400 s even guessed one. 33 of those 43 are two nested ellipses now, in the
   table of note 9. These are the starts for which a J with an inside is not ruled out here.
 - **Nothing here says that a start without a symmetry stays.** Leaf B is as open as it was. What
   is new is a bound on J, start by start, and a split of the open starts in two kinds.
@@ -81,8 +81,8 @@ stops there, at the end of its time, or after 1,500,000 steps (`slow`). Two pass
 soonest (two in the first pass, one in the second) were given to
 `any_start.what_happens_to(rows, 1/1000, first=True)`, which follows them with the exact bounds
 of `settled_by`. Each had 2400 s on the clock in the first pass and 4800 s in the second. The
-guess only chose which neighbours to ask. It is not used in any answer: {{WRONG_KIND}} of the
-{{N_PROVED}} answers were of the other kind than the guess (a hit where a body was guessed to
+guess only chose which neighbours to ask. It is not used in any answer: 20 of the
+123 answers were of the other kind than the guess (a hit where a body was guessed to
 leave, or the other way), and they count as what was proved.
 
 All of it ran on 2026-12-11, on a machine with 95 cores at a load of 40 to 110, with up to 44
@@ -92,23 +92,44 @@ processes.
 fractions that each neighbour has the masses of its start and is within its delta
 (`each_neighbour_is_within_its_delta`), and follows the three quickest again itself
 (`the_quickest_are_proved_again_here`). The rest are read from the table, as their runs took
-{{HOURS}} hours of processor time in all.
+48 hours of processor time in all.
 
 ## 3. What was proved
 
-{{N_RUNS}} neighbours were followed with exact bounds: {{N_LEAVES}} leave, {{N_HIT}} hit, and
-{{N_LATE}} ran out of time. This is what the program prints:
+160 neighbours were followed with exact bounds: 67 leave, 56 hit, and
+37 ran out of time. This is what the program prints:
 
 ```text
-{{PRINTS}}
+94 starts not settled; 160 neighbours followed with exact bounds: 67 leave, 56 hit, 37 ran out of time
+delta 1/1000: a neighbour proved for 31 starts; the least delta of 9
+    98 100 292 300 306 1149 1769 1799 1965
+delta 1/1000000: a neighbour proved for 28 starts; the least delta of 9
+    341 379 422 882 1288 1652 1665 1867 1922
+delta 1/1000000000: a neighbour proved for 24 starts; the least delta of 24
+    101 317 350 470 554 663 722 829 893 1072 1129 1181 1296 1390 1452 1484 1625 1749
+    1790 1835 1925 1949 1967 1991
+by a neighbour that leaves alone, which needs no size of a hit: 30 starts; at delta 1/10^9: 14
+the start itself was proved to end: 1917 (hit), 1949 (leaves), 1991 (leaves)
+no neighbour proved: 52
+    71 89 124 179 192 220 237 262 376 380 386 460 530 646 707 726 785 837
+    1059 1098 1101 1102 1126 1147 1185 1265 1306 1320 1329 1492 1502 1505 1522 1532 1544 1557
+    1564 1609 1614 1639 1641 1680 1739 1743 1772 1916 1917 1944 1947 1955 1987 1996
 ```
 
 Three of the witnesses, with what the exact run said:
 
-{{EXAMPLES}}
+```text
+ 554  delta 1/10^9  k 4  leaves: body 0, sure at 348.8 s of motion, 1644 steps, 152 bits
+ 341  delta 1/10^6  k 1  leaves: body 1, sure at 688.6 s, 15148 steps, 144 bits
+ 101  delta 1/10^9  k 3  hit: bodies 0 and 2, at 2053.5 s, 19707 steps, 224 bits
+```
 
-The longest proof was sure at {{T_MAX}} s of motion, and the most bits that one needed were
-{{BITS_MAX}}.
+554 needs "one energy, of any pair". 341 is one of the 7 starts where Hill keeps a pair, so that
+only body 1 can leave, and in its neighbour body 1 does. 101 is one of the "three spins" starts,
+where each pair holds its third by its spin now: a neighbour at nine digits has a hit.
+
+The longest proof was sure at 7546 s of motion, and the most bits that one needed were
+248.
 
 **What a witness at 1/10^9 means.** x0 and y agree to nine digits in every number. The exact run
 of y is a proof that y does not stay with no hit. If x0 stays, then the two motions part at some
@@ -119,7 +140,7 @@ a number in it.
 
 **What it does not mean.**
 
-- It does not say that x0 leaves. {{N_SELF_TRIED}} starts were followed themselves, where a float
+- It does not say that x0 leaves. 9 starts were followed themselves, where a float
   run guessed an end (section 4).
 - y has an energy and a spin of its own. A J that lies in the level of energy and spin of x0, and
   is a region only within that level, is not judged: no neighbour here is on that level. To
@@ -133,10 +154,18 @@ The first pass also followed each start itself in floats. It guessed that 9 of t
 (1925 leaves, 1944 hits). The 9 of the first pass were given to `any_start` with 5400 s each:
 
 ```text
-{{SELF_TABLE}}
+   89  guessed hit     proved late              sure at        - s       - steps     - bits   5400 s on the clock
+  317  guessed hit     proved late              sure at        - s       - steps     - bits   5400 s on the clock
+  893  guessed hit     proved late              sure at        - s       - steps     - bits   5400 s on the clock
+ 1129  guessed leaves  proved late              sure at        - s       - steps     - bits   5400 s on the clock
+ 1484  guessed hit     proved late              sure at        - s       - steps     - bits   5400 s on the clock
+ 1835  guessed hit     proved late              sure at        - s       - steps     - bits   5400 s on the clock
+ 1917  guessed leaves  proved hit     who 1 2   sure at  1434.92 s   34559 steps   216 bits   2970 s on the clock
+ 1949  guessed leaves  proved leaves  who 0     sure at  3016.34 s   21176 steps   216 bits   2536 s on the clock
+ 1991  guessed leaves  proved leaves  who 2     sure at  535.786 s   44552 steps   120 bits   3918 s on the clock
 ```
 
-So {{SELF_LIST}} are refuted, as the 101 before them were, and {{STILL_OPEN}} starts are open at
+So 1917 (two hit), 1949 (one leaves), 1991 (one leaves) are refuted, as the 101 before them were, and 91 starts are open at
 B. [`any_start_longer.csv`](../data/any_start_longer.csv) lists them as `waiting` or `late`; it
 is the table of an earlier run and is not changed here. The float guess of the kind was wrong for
 1917, which hits before it leaves. Where the exact run was late, nothing is known: a float run
@@ -163,26 +192,26 @@ All of this section is **measured**, in floats, and proves nothing.
   motion magnifies a change of 1/10^9 to the size of the whole within the run, so how near the
   neighbour is hardly matters.
 - **The two kinds.** With the classes of note 9 (`data/kam_for_the_195.csv` on the branch
-  `three-body-kam-195`, read from there and not copied): {{CROSS}}. So the starts with a proved
+  `three-body-kam-195`, read from there and not copied): nested: 10 with a proved neighbour, 36 without; split, ellipses cross: 32 with a proved neighbour, 16 without. So the starts with a proved
   neighbour are mostly those whose two ellipses cross, and the starts with none are mostly two
   nested ellipses, with the third far.
 
 ## 6. What this says about Leaf B
 
 1. **For the starts of the first kind, a J with an inside is not there to be found at any width
-   that a run can use.** For {{N_9}} starts no J is as wide as 1/10^9. Nothing was found that
+   that a run can use.** For 24 starts no J is as wide as 1/10^9. Nothing was found that
    stops this at 1/10^9: the share of neighbours that end is about the same at each delta. If the
    same holds at every delta, x0 is a limit of starts that do not stay, and a J for it has no
    inside at all. Then only the second kind of J is left, a surface that x0 is exactly on, and
    note 9 says why no finite calculation puts an exact start on one. **Mine**, and a guess past
    1/10^9. Herman's question, as note 7 quotes it, asks whether this is so for every start: a
    yes would make the starts that stay nowhere dense. It was not read again here.
-2. **For those starts Leaf B may well be false.** {{N_SELF}} of the 9 that a float run pointed at
+2. **For those starts Leaf B may well be false.** 3 of the 9 that a float run pointed at
    were proved to end. The others of the first kind have neighbours at nine digits that end, and
    no reason is known why they should not end too. A longer exact run is the one tool that can
    settle them, and only with a no.
 3. **The starts of the second kind are where a proof that a start stays would have to begin.**
-   {{N_CALM}} starts had no neighbour that a float run of 2400 s saw end, at any delta. They are
+   43 starts had no neighbour that a float run of 2400 s saw end, at any delta. They are
    the candidates of note 9 again (376 and 1505 are among them), found another way. For them
    this note has no bound on J. It has no proof either: that a neighbour did not end in 2400 s
    says nothing about for ever.
@@ -197,8 +226,8 @@ All of this section is **measured**, in floats, and proves nothing.
 - **No neighbour on the level of x0.** The neighbours change the energy and the spin (section 3).
   A search among starts with the same masses and the same E c^2 would judge a J within the level.
   It needs neighbours that solve an equation of degree 4 exactly, and was not tried.
-- **The float rule is a guess and is used as one.** Its guess of the kind was wrong {{WRONG_KIND}}
-  times of {{N_PROVED}}, and {{N_LATE}} of its guesses were not proved in the time given.
+- **The float rule is a guess and is used as one.** Its guess of the kind was wrong 20
+  times of 123, and 37 of its guesses were not proved in the time given.
 - **`leaves` with `first`** stops when one body leaves, and does not ask whether the two that
   remain hit later. Either way the neighbour is not in J. It is not the `final` answer of
   `any_start`.

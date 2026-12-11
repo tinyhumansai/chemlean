@@ -220,6 +220,20 @@ def table():
 
 # Prints:
 #
+#     94 starts not settled; 160 neighbours followed with exact bounds: 67 leave, 56 hit, 37 ran out of time
+#     delta 1/1000: a neighbour proved for 31 starts; the least delta of 9
+#         98 100 292 300 306 1149 1769 1799 1965
+#     delta 1/1000000: a neighbour proved for 28 starts; the least delta of 9
+#         341 379 422 882 1288 1652 1665 1867 1922
+#     delta 1/1000000000: a neighbour proved for 24 starts; the least delta of 24
+#         101 317 350 470 554 663 722 829 893 1072 1129 1181 1296 1390 1452 1484 1625 1749
+#         1790 1835 1925 1949 1967 1991
+#     by a neighbour that leaves alone, which needs no size of a hit: 30 starts; at delta 1/10^9: 14
+#     the start itself was proved to end: 1917 (hit), 1949 (leaves), 1991 (leaves)
+#     no neighbour proved: 52
+#         71 89 124 179 192 220 237 262 376 380 386 460 530 646 707 726 785 837
+#         1059 1098 1101 1102 1126 1147 1185 1265 1306 1320 1329 1492 1502 1505 1522 1532 1544 1557
+#         1564 1609 1614 1639 1641 1680 1739 1743 1772 1916 1917 1944 1947 1955 1987 1996
 @main
 def show_how_wide_j_could_be():
     """For each delta, the starts with a neighbour within it that leaves or hits."""
