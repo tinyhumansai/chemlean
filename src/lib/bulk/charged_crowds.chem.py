@@ -398,8 +398,9 @@ def eight_sheets_keep_their_number_their_momentum_and_their_energy():
 
     Fast sheets that pass each other (10 times those speeds): the sum is still exact, but the
     force jumps when two meet, so the energy moves by 2.4%, 1.7%, and 0.81% at steps of 1/16, 1/32,
-    and 1/64. That falls only roughly as the step. It is the stepping and not the plasma: at each
-    moment the field is exact.
+    and 1/64, and (in a longer run of this check) 0.19% at 1/128 and 0.024% at 1/1024. It falls
+    with the step, though not smoothly, so it is a stepping error that shrinks and not a loss
+    of energy by the equation. This run shows nothing about the size of the error at other speeds.
     """
     slow = [v / 10 for v in _SPEEDS]
     near = [exact(2 * i + 1) / 16 + offset / 2 for i, offset in enumerate(_OFFSETS)]
