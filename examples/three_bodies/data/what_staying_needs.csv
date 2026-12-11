@@ -1,196 +1,196 @@
 number,directions,leaf,least S,most d,symmetry,held by spin now,what is left,claim,settled
-35,3,"any body may leave, three comparable",0.3252,0.3252,none,0 1,none,a size that they never pass. The spin of no pair holds [2] even now,leaves
-61,3,"any body may leave, three comparable",0.853,0.853,none,1 2,none,a size that they never pass. The spin of no pair holds [0] even now,leaves
-68,3,"any body may leave, three comparable",52.87,52.87,none,2,none,"a size that they never pass. The spin of no pair holds [0, 1] even now",leaves
-71,3,"any body may leave, three comparable",1.494,1.357,none,0 1,none,a size that they never pass. The spin of no pair holds [2] even now,
-89,2,"any body may leave, no window",0.4509,0.4509,none,0 2,none,a size that they never pass. The spin of no pair holds [1] even now,
-98,2,"any body may leave, no window",0.04254,0.04254,none,1 2,none,a size that they never pass. The spin of no pair holds [0] even now,
+35,3,"any body may leave, three comparable",0.3252,0.3252,none,0 1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [2] even now",leaves
+61,3,"any body may leave, three comparable",0.853,0.853,none,1 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0] even now",leaves
+68,3,"any body may leave, three comparable",52.87,52.87,none,2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0, 1] even now",leaves
+71,3,"any body may leave, three comparable",1.494,1.357,none,0 1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [2] even now",
+89,2,"any body may leave, no window",0.4509,0.4509,none,0 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [1] even now",
+98,2,"any body may leave, no window",0.04254,0.04254,none,1 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0] even now",
 100,3,"any body may leave, three comparable",1.435,1.435,none,0 1 2,three spins,each of the three pairs keeps its spin above its bound,
 101,3,"any body may leave, three comparable",1.574,1.509,none,0 1 2,three spins,each of the three pairs keeps its spin above its bound,
-124,3,"any body may leave, three comparable",3.203,3.203,none,0 1,none,a size that they never pass. The spin of no pair holds [2] even now,
-179,3,"any body may leave, three comparable",3.627,3.627,none,1 2,none,a size that they never pass. The spin of no pair holds [0] even now,
-192,2,"any body may leave, three comparable",1.528,1.528,none,0 1,none,a size that they never pass. The spin of no pair holds [2] even now,
-199,3,"any body may leave, three comparable",2.16,2.16,none,0,none,"a size that they never pass. The spin of no pair holds [1, 2] even now",leaves
-220,3,"any body may leave, three comparable",0.9429,0.9429,none,1 2,none,a size that they never pass. The spin of no pair holds [0] even now,
-237,3,"any body may leave, three comparable",1.138,1.138,none,0 1,none,a size that they never pass. The spin of no pair holds [2] even now,
-262,2,"any body may leave, three comparable",0.6165,0.6165,none,0 1,none,a size that they never pass. The spin of no pair holds [2] even now,
-263,3,"any body may leave, three comparable",0.9814,0.9814,none,0,none,"a size that they never pass. The spin of no pair holds [1, 2] even now",leaves
+124,3,"any body may leave, three comparable",3.203,3.203,none,0 1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [2] even now",
+179,3,"any body may leave, three comparable",3.627,3.627,none,1 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0] even now",
+192,2,"any body may leave, three comparable",1.528,1.528,none,0 1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [2] even now",
+199,3,"any body may leave, three comparable",2.16,2.16,none,0,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [1, 2] even now",leaves
+220,3,"any body may leave, three comparable",0.9429,0.9429,none,1 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0] even now",
+237,3,"any body may leave, three comparable",1.138,1.138,none,0 1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [2] even now",
+262,2,"any body may leave, three comparable",0.6165,0.6165,none,0 1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [2] even now",
+263,3,"any body may leave, three comparable",0.9814,0.9814,none,0,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [1, 2] even now",leaves
 280,3,"any body may leave, three comparable",3.629,3.629,none,0 1 2,three spins,each of the three pairs keeps its spin above its bound,leaves
-292,3,"any body may leave, three comparable",0.7228,0.7228,none,1 2,none,a size that they never pass. The spin of no pair holds [0] even now,
-299,3,"any body may leave, three comparable",1.068,1.068,none,1 2,none,a size that they never pass. The spin of no pair holds [0] even now,leaves
-300,3,"any body may leave, three comparable",3.977,3.977,none,0 2,none,a size that they never pass. The spin of no pair holds [1] even now,
-306,3,"any body may leave, three comparable",3.894,3.894,none,1 2,none,a size that they never pass. The spin of no pair holds [0] even now,
+292,3,"any body may leave, three comparable",0.7228,0.7228,none,1 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0] even now",
+299,3,"any body may leave, three comparable",1.068,1.068,none,1 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0] even now",leaves
+300,3,"any body may leave, three comparable",3.977,3.977,none,0 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [1] even now",
+306,3,"any body may leave, three comparable",3.894,3.894,none,1 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0] even now",
 314,3,"only the far body can leave, no window",0.8107,0.6975,none,0 2,one energy,at each turn of body 1 the pair's energy is above E by one fixed amount,hit
-317,2,"any body may leave, three comparable",0.4537,0.4537,none,0 2,none,a size that they never pass. The spin of no pair holds [1] even now,
-318,3,"any body may leave, three comparable",1.321,1.321,none,0 2,none,a size that they never pass. The spin of no pair holds [1] even now,leaves
+317,2,"any body may leave, three comparable",0.4537,0.4537,none,0 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [1] even now",
+318,3,"any body may leave, three comparable",1.321,1.321,none,0 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [1] even now",leaves
 341,2,"only the far body can leave, three comparable",0.8327,0.6755,none,0 2,one energy,at each turn of body 1 the pair's energy is above E by one fixed amount,
-350,3,"any body may leave, three comparable",2.431,2.431,none,0 1,none,a size that they never pass. The spin of no pair holds [2] even now,
+350,3,"any body may leave, three comparable",2.431,2.431,none,0 1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [2] even now",
 376,2,"only the far body can leave, far energy within a swing",0.1855,0.144,none,0 1,one energy,at each turn of body 2 the pair's energy is above E by one fixed amount,
-379,3,"any body may leave, three comparable",0.7601,0.7601,none,0 2,none,a size that they never pass. The spin of no pair holds [1] even now,
-380,3,"any body may leave, three comparable",0.9646,0.9646,none,0 2,none,a size that they never pass. The spin of no pair holds [1] even now,
-386,3,"any body may leave, no window",0.6753,0.6753,none,0 2,none,a size that they never pass. The spin of no pair holds [1] even now,
-394,3,"any body may leave, three comparable",0.8235,0.8235,none,1 2,none,a size that they never pass. The spin of no pair holds [0] even now,hit
-403,3,"any body may leave, three comparable",3.564,3.564,none,2,none,"a size that they never pass. The spin of no pair holds [0, 1] even now",leaves
-415,2,"any body may leave, three comparable",0.8306,0.8306,none,0 2,none,a size that they never pass. The spin of no pair holds [1] even now,leaves
-421,3,"any body may leave, three comparable",0.9499,0.9499,none,0 2,none,a size that they never pass. The spin of no pair holds [1] even now,leaves
-422,3,"any body may leave, three comparable",0.795,0.795,none,0,none,"a size that they never pass. The spin of no pair holds [1, 2] even now",
-431,3,"any body may leave, three comparable",1.096,1.096,none,1 2,none,a size that they never pass. The spin of no pair holds [0] even now,leaves
-443,3,"any body may leave, three comparable",0.8487,0.8487,none,0 1,none,a size that they never pass. The spin of no pair holds [2] even now,leaves
+379,3,"any body may leave, three comparable",0.7601,0.7601,none,0 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [1] even now",
+380,3,"any body may leave, three comparable",0.9646,0.9646,none,0 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [1] even now",
+386,3,"any body may leave, no window",0.6753,0.6753,none,0 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [1] even now",
+394,3,"any body may leave, three comparable",0.8235,0.8235,none,1 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0] even now",hit
+403,3,"any body may leave, three comparable",3.564,3.564,none,2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0, 1] even now",leaves
+415,2,"any body may leave, three comparable",0.8306,0.8306,none,0 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [1] even now",leaves
+421,3,"any body may leave, three comparable",0.9499,0.9499,none,0 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [1] even now",leaves
+422,3,"any body may leave, three comparable",0.795,0.795,none,0,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [1, 2] even now",
+431,3,"any body may leave, three comparable",1.096,1.096,none,1 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0] even now",leaves
+443,3,"any body may leave, three comparable",0.8487,0.8487,none,0 1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [2] even now",leaves
 460,3,"any body may leave, three comparable",1.307,1.307,none,0 1 2,three spins,each of the three pairs keeps its spin above its bound,
-470,3,"any body may leave, three comparable",2.06,2.06,none,0 1,none,a size that they never pass. The spin of no pair holds [2] even now,
-473,3,"any body may leave, three comparable",2.942,2.942,none,1 2,none,a size that they never pass. The spin of no pair holds [0] even now,leaves
-479,3,"any body may leave, three comparable",0.4649,0.4649,none,0 2,none,a size that they never pass. The spin of no pair holds [1] even now,leaves
-489,3,"any body may leave, three comparable",1.407,1.407,none,0 1,none,a size that they never pass. The spin of no pair holds [2] even now,hit
-497,3,"any body may leave, three comparable",0.3204,0.3204,none,2,none,"a size that they never pass. The spin of no pair holds [0, 1] even now",hit
+470,3,"any body may leave, three comparable",2.06,2.06,none,0 1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [2] even now",
+473,3,"any body may leave, three comparable",2.942,2.942,none,1 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0] even now",leaves
+479,3,"any body may leave, three comparable",0.4649,0.4649,none,0 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [1] even now",leaves
+489,3,"any body may leave, three comparable",1.407,1.407,none,0 1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [2] even now",hit
+497,3,"any body may leave, three comparable",0.3204,0.3204,none,2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0, 1] even now",hit
 510,3,"any body may leave, three comparable",0.6686,0.6686,none,0 1 2,three spins,each of the three pairs keeps its spin above its bound,hit
-524,3,"any body may leave, three comparable",1.353,1.353,none,1 2,none,a size that they never pass. The spin of no pair holds [0] even now,leaves
-530,3,"any body may leave, three comparable",1.249,1.249,none,0 2,none,a size that they never pass. The spin of no pair holds [1] even now,
-551,3,"any body may leave, three comparable",1.06,0.9996,none,0 2,none,a size that they never pass. The spin of no pair holds [1] even now,leaves
-554,3,"any body may leave, three comparable",1.662,1.662,none,1 2,none,a size that they never pass. The spin of no pair holds [0] even now,
-595,3,"any body may leave, three comparable",1.542,1.542,none,2,none,"a size that they never pass. The spin of no pair holds [0, 1] even now",hit
+524,3,"any body may leave, three comparable",1.353,1.353,none,1 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0] even now",leaves
+530,3,"any body may leave, three comparable",1.249,1.249,none,0 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [1] even now",
+551,3,"any body may leave, three comparable",1.06,0.9996,none,0 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [1] even now",leaves
+554,3,"any body may leave, three comparable",1.662,1.662,none,1 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0] even now",
+595,3,"any body may leave, three comparable",1.542,1.542,none,2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0, 1] even now",hit
 599,3,"any body may leave, three comparable",1.875,1.875,none,0 1 2,three spins,each of the three pairs keeps its spin above its bound,leaves
-626,3,"any body may leave, three comparable",0.9501,0.9501,none,0 1,none,a size that they never pass. The spin of no pair holds [2] even now,leaves
+626,3,"any body may leave, three comparable",0.9501,0.9501,none,0 1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [2] even now",leaves
 646,3,"any body may leave, three comparable",1.567,1.567,none,0 1 2,three spins,each of the three pairs keeps its spin above its bound,
-660,3,"any body may leave, three comparable",0.5823,0.5823,none,0 2,none,a size that they never pass. The spin of no pair holds [1] even now,leaves
+660,3,"any body may leave, three comparable",0.5823,0.5823,none,0 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [1] even now",leaves
 663,3,"any body may leave, three comparable",1.207,1.207,none,0 1 2,three spins,each of the three pairs keeps its spin above its bound,
-680,3,"any body may leave, three comparable",1.329,1.329,none,1,none,"a size that they never pass. The spin of no pair holds [0, 2] even now",leaves
-689,3,"any body may leave, three comparable",0.8926,0.8926,none,0 2,none,a size that they never pass. The spin of no pair holds [1] even now,leaves
-707,3,"any body may leave, three comparable",0.6183,0.6183,none,0 1,none,a size that they never pass. The spin of no pair holds [2] even now,
-722,3,"any body may leave, three comparable",0.6735,0.6735,none,0 2,none,a size that they never pass. The spin of no pair holds [1] even now,
-726,2,"any body may leave, three comparable",0.3163,0.3163,none,0 1,none,a size that they never pass. The spin of no pair holds [2] even now,
-785,3,"any body may leave, three comparable",0.9386,0.9386,none,0 2,none,a size that they never pass. The spin of no pair holds [1] even now,
-798,3,"any body may leave, three comparable",1.187,1.187,none,1,none,"a size that they never pass. The spin of no pair holds [0, 2] even now",leaves
-799,2,"any body may leave, three comparable",0.2567,0.2567,none,1 2,none,a size that they never pass. The spin of no pair holds [0] even now,hit
-805,3,"any body may leave, three comparable",1.185,1.185,none,2,none,"a size that they never pass. The spin of no pair holds [0, 1] even now",hit
-816,2,"any body may leave, three comparable",0.8576,0.8576,none,1 2,none,a size that they never pass. The spin of no pair holds [0] even now,hit
-829,3,"any body may leave, three comparable",0.6931,0.6931,none,0 1,none,a size that they never pass. The spin of no pair holds [2] even now,
+680,3,"any body may leave, three comparable",1.329,1.329,none,1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0, 2] even now",leaves
+689,3,"any body may leave, three comparable",0.8926,0.8926,none,0 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [1] even now",leaves
+707,3,"any body may leave, three comparable",0.6183,0.6183,none,0 1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [2] even now",
+722,3,"any body may leave, three comparable",0.6735,0.6735,none,0 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [1] even now",
+726,2,"any body may leave, three comparable",0.3163,0.3163,none,0 1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [2] even now",
+785,3,"any body may leave, three comparable",0.9386,0.9386,none,0 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [1] even now",
+798,3,"any body may leave, three comparable",1.187,1.187,none,1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0, 2] even now",leaves
+799,2,"any body may leave, three comparable",0.2567,0.2567,none,1 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0] even now",hit
+805,3,"any body may leave, three comparable",1.185,1.185,none,2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0, 1] even now",hit
+816,2,"any body may leave, three comparable",0.8576,0.8576,none,1 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0] even now",hit
+829,3,"any body may leave, three comparable",0.6931,0.6931,none,0 1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [2] even now",
 837,3,"any body may leave, three comparable",2.521,2.521,none,0 1 2,three spins,each of the three pairs keeps its spin above its bound,
-845,3,"any body may leave, three comparable",0.9369,0.9369,none,1,none,"a size that they never pass. The spin of no pair holds [0, 2] even now",hit
-858,3,"any body may leave, three comparable",1.07,1.07,none,0 2,none,a size that they never pass. The spin of no pair holds [1] even now,hit
-862,3,"any body may leave, three comparable",0.794,0.794,none,0 1,none,a size that they never pass. The spin of no pair holds [2] even now,leaves
-878,3,"any body may leave, three comparable",0.6619,0.6619,none,0 1,none,a size that they never pass. The spin of no pair holds [2] even now,hit
-882,3,"any body may leave, three comparable",0.2219,0.2219,none,0 2,none,a size that they never pass. The spin of no pair holds [1] even now,
-893,3,"any body may leave, three comparable",1.224,1.224,none,1,none,"a size that they never pass. The spin of no pair holds [0, 2] even now",
-900,3,"any body may leave, scales not apart",1.131,1.131,none,0 2,none,a size that they never pass. The spin of no pair holds [1] even now,hit
-906,3,"any body may leave, three comparable",0.7367,0.7367,none,1,none,"a size that they never pass. The spin of no pair holds [0, 2] even now",hit
-909,3,"any body may leave, three comparable",0.5939,0.5939,none,0 1,none,a size that they never pass. The spin of no pair holds [2] even now,leaves
-912,3,"any body may leave, three comparable",2.126,2.126,none,1 2,none,a size that they never pass. The spin of no pair holds [0] even now,hit
-939,3,"any body may leave, three comparable",3.106,3.106,none,0 2,none,a size that they never pass. The spin of no pair holds [1] even now,
+845,3,"any body may leave, three comparable",0.9369,0.9369,none,1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0, 2] even now",hit
+858,3,"any body may leave, three comparable",1.07,1.07,none,0 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [1] even now",hit
+862,3,"any body may leave, three comparable",0.794,0.794,none,0 1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [2] even now",leaves
+878,3,"any body may leave, three comparable",0.6619,0.6619,none,0 1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [2] even now",hit
+882,3,"any body may leave, three comparable",0.2219,0.2219,none,0 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [1] even now",
+893,3,"any body may leave, three comparable",1.224,1.224,none,1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0, 2] even now",
+900,3,"any body may leave, scales not apart",1.131,1.131,none,0 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [1] even now",hit
+906,3,"any body may leave, three comparable",0.7367,0.7367,none,1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0, 2] even now",hit
+909,3,"any body may leave, three comparable",0.5939,0.5939,none,0 1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [2] even now",leaves
+912,3,"any body may leave, three comparable",2.126,2.126,none,1 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0] even now",hit
+939,3,"any body may leave, three comparable",3.106,3.106,none,0 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [1] even now",
 963,3,"any body may leave, three comparable",1.29,1.29,none,0 1 2,three spins,each of the three pairs keeps its spin above its bound,leaves
-979,2,"any body may leave, three comparable",0.9865,0.9865,none,0 2,none,a size that they never pass. The spin of no pair holds [1] even now,hit
-992,3,"any body may leave, three comparable",2.979,2.979,none,0,none,"a size that they never pass. The spin of no pair holds [1, 2] even now",leaves
-1004,3,"any body may leave, three comparable",1.454,1.454,none,1,none,"a size that they never pass. The spin of no pair holds [0, 2] even now",leaves
+979,2,"any body may leave, three comparable",0.9865,0.9865,none,0 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [1] even now",hit
+992,3,"any body may leave, three comparable",2.979,2.979,none,0,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [1, 2] even now",leaves
+1004,3,"any body may leave, three comparable",1.454,1.454,none,1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0, 2] even now",leaves
 1029,3,"any body may leave, three comparable",1.133,1.133,none,0 1 2,three spins,each of the three pairs keeps its spin above its bound,leaves
-1059,3,"any body may leave, three comparable",0.9699,0.9537,none,0 1,none,a size that they never pass. The spin of no pair holds [2] even now,
-1072,3,"any body may leave, three comparable",1.818,1.818,none,1,none,"a size that they never pass. The spin of no pair holds [0, 2] even now",
-1086,3,"any body may leave, three comparable",2.445,2.445,none,0 2,none,a size that they never pass. The spin of no pair holds [1] even now,hit
-1098,2,"any body may leave, far energy within a swing",0.8169,0.8169,none,2,none,"a size that they never pass. The spin of no pair holds [0, 1] even now",
-1101,2,"any body may leave, far energy within a swing",0.04574,0.04574,none,0 2,none,a size that they never pass. The spin of no pair holds [1] even now,
+1059,3,"any body may leave, three comparable",0.9699,0.9537,none,0 1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [2] even now",
+1072,3,"any body may leave, three comparable",1.818,1.818,none,1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0, 2] even now",
+1086,3,"any body may leave, three comparable",2.445,2.445,none,0 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [1] even now",hit
+1098,2,"any body may leave, far energy within a swing",0.8169,0.8169,none,2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0, 1] even now",
+1101,2,"any body may leave, far energy within a swing",0.04574,0.04574,none,0 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [1] even now",
 1102,3,"only the far body can leave, three comparable",1.238,0.9824,none,1 2,one energy,at each turn of body 0 the pair's energy is above E by one fixed amount,
 1126,3,"any body may leave, three comparable",1.892,1.892,none,0 1 2,three spins,each of the three pairs keeps its spin above its bound,
-1129,3,"any body may leave, three comparable",0.8999,0.8999,none,0 1,none,a size that they never pass. The spin of no pair holds [2] even now,
-1144,3,"any body may leave, three comparable",1.24,1.24,none,0 1,none,a size that they never pass. The spin of no pair holds [2] even now,
-1146,3,"any body may leave, three comparable",0.8052,0.8052,none,1 2,none,a size that they never pass. The spin of no pair holds [0] even now,
-1147,3,"any body may leave, three comparable",0.8325,0.8325,none,0 1,none,a size that they never pass. The spin of no pair holds [2] even now,
-1149,3,"any body may leave, no window",1.708,1.708,none,0 1,none,a size that they never pass. The spin of no pair holds [2] even now,
-1152,3,"any body may leave, three comparable",1.304,1.304,none,0 1,none,a size that they never pass. The spin of no pair holds [2] even now,
-1154,3,"any body may leave, three comparable",4.691,4.691,none,1,none,"a size that they never pass. The spin of no pair holds [0, 2] even now",
-1171,2,"any body may leave, three comparable",0.9153,0.9153,none,0 1,none,a size that they never pass. The spin of no pair holds [2] even now,leaves
-1181,3,"any body may leave, three comparable",0.939,0.939,none,0 2,none,a size that they never pass. The spin of no pair holds [1] even now,
-1185,2,"any body may leave, three comparable",0.4585,0.4585,none,0 2,none,a size that they never pass. The spin of no pair holds [1] even now,
-1206,3,"any body may leave, three comparable",0.7251,0.7251,none,1 2,none,a size that they never pass. The spin of no pair holds [0] even now,leaves
-1209,3,"any body may leave, three comparable",1.293,1.293,none,1,none,"a size that they never pass. The spin of no pair holds [0, 2] even now",leaves
-1211,3,"any body may leave, three comparable",1.915,1.915,none,0 1,none,a size that they never pass. The spin of no pair holds [2] even now,
+1129,3,"any body may leave, three comparable",0.8999,0.8999,none,0 1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [2] even now",
+1144,3,"any body may leave, three comparable",1.24,1.24,none,0 1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [2] even now",
+1146,3,"any body may leave, three comparable",0.8052,0.8052,none,1 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0] even now",
+1147,3,"any body may leave, three comparable",0.8325,0.8325,none,0 1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [2] even now",
+1149,3,"any body may leave, no window",1.708,1.708,none,0 1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [2] even now",
+1152,3,"any body may leave, three comparable",1.304,1.304,none,0 1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [2] even now",
+1154,3,"any body may leave, three comparable",4.691,4.691,none,1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0, 2] even now",
+1171,2,"any body may leave, three comparable",0.9153,0.9153,none,0 1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [2] even now",leaves
+1181,3,"any body may leave, three comparable",0.939,0.939,none,0 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [1] even now",
+1185,2,"any body may leave, three comparable",0.4585,0.4585,none,0 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [1] even now",
+1206,3,"any body may leave, three comparable",0.7251,0.7251,none,1 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0] even now",leaves
+1209,3,"any body may leave, three comparable",1.293,1.293,none,1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0, 2] even now",leaves
+1211,3,"any body may leave, three comparable",1.915,1.915,none,0 1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [2] even now",
 1238,3,"any body may leave, three comparable",2.22,2.22,none,0 1 2,three spins,each of the three pairs keeps its spin above its bound,leaves
 1242,3,"any body may leave, three comparable",1.836,1.836,none,0 1 2,three spins,each of the three pairs keeps its spin above its bound,leaves
 1252,3,"any body may leave, three comparable",0.736,0.736,none,0 1 2,three spins,each of the three pairs keeps its spin above its bound,leaves
-1265,3,"any body may leave, three comparable",6.01,6.01,none,0,none,"a size that they never pass. The spin of no pair holds [1, 2] even now",
-1278,2,"any body may leave, three comparable",0.377,0.377,none,0 1,none,a size that they never pass. The spin of no pair holds [2] even now,leaves
-1288,3,"any body may leave, three comparable",0.7758,0.7758,none,0 1,none,a size that they never pass. The spin of no pair holds [2] even now,
-1292,3,"any body may leave, three comparable",0.8941,0.8941,none,0,none,"a size that they never pass. The spin of no pair holds [1, 2] even now",leaves
-1296,3,"any body may leave, three comparable",0.9443,0.9443,none,0 2,none,a size that they never pass. The spin of no pair holds [1] even now,
+1265,3,"any body may leave, three comparable",6.01,6.01,none,0,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [1, 2] even now",
+1278,2,"any body may leave, three comparable",0.377,0.377,none,0 1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [2] even now",leaves
+1288,3,"any body may leave, three comparable",0.7758,0.7758,none,0 1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [2] even now",
+1292,3,"any body may leave, three comparable",0.8941,0.8941,none,0,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [1, 2] even now",leaves
+1296,3,"any body may leave, three comparable",0.9443,0.9443,none,0 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [1] even now",
 1306,3,"any body may leave, three comparable",1.794,1.794,none,0 1 2,three spins,each of the three pairs keeps its spin above its bound,
-1307,3,"any body may leave, three comparable",0.6058,0.6058,none,2,none,"a size that they never pass. The spin of no pair holds [0, 1] even now",leaves
-1319,3,"any body may leave, three comparable",0.6294,0.6294,none,0 1,none,a size that they never pass. The spin of no pair holds [2] even now,leaves
-1320,3,"any body may leave, three comparable",0.8801,0.7924,none,0 2,none,a size that they never pass. The spin of no pair holds [1] even now,
-1329,3,"any body may leave, three comparable",14,14,none,1 2,none,a size that they never pass. The spin of no pair holds [0] even now,
-1334,3,"any body may leave, three comparable",1.172,1.172,none,0 1,none,a size that they never pass. The spin of no pair holds [2] even now,leaves
-1360,3,"any body may leave, three comparable",1.159,1.159,none,0 1,none,a size that they never pass. The spin of no pair holds [2] even now,leaves
-1372,3,"any body may leave, three comparable",0.9503,0.9503,none,0 2,none,a size that they never pass. The spin of no pair holds [1] even now,hit
-1377,3,"any body may leave, three comparable",4.726,4.726,none,0 2,none,a size that they never pass. The spin of no pair holds [1] even now,leaves
-1390,3,"any body may leave, three comparable",0.6219,0.6219,none,0 1,none,a size that they never pass. The spin of no pair holds [2] even now,
-1394,2,"any body may leave, three comparable",2.478,2.478,none,1 2,none,a size that they never pass. The spin of no pair holds [0] even now,leaves
-1400,3,"any body may leave, three comparable",2.006,2.006,none,0 1,none,a size that they never pass. The spin of no pair holds [2] even now,leaves
-1425,3,"any body may leave, three comparable",1.793,1.793,none,0 1,none,a size that they never pass. The spin of no pair holds [2] even now,
-1426,3,"any body may leave, three comparable",1.282,1.282,none,1 2,none,a size that they never pass. The spin of no pair holds [0] even now,
+1307,3,"any body may leave, three comparable",0.6058,0.6058,none,2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0, 1] even now",leaves
+1319,3,"any body may leave, three comparable",0.6294,0.6294,none,0 1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [2] even now",leaves
+1320,3,"any body may leave, three comparable",0.8801,0.7924,none,0 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [1] even now",
+1329,3,"any body may leave, three comparable",14,14,none,1 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0] even now",
+1334,3,"any body may leave, three comparable",1.172,1.172,none,0 1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [2] even now",leaves
+1360,3,"any body may leave, three comparable",1.159,1.159,none,0 1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [2] even now",leaves
+1372,3,"any body may leave, three comparable",0.9503,0.9503,none,0 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [1] even now",hit
+1377,3,"any body may leave, three comparable",4.726,4.726,none,0 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [1] even now",leaves
+1390,3,"any body may leave, three comparable",0.6219,0.6219,none,0 1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [2] even now",
+1394,2,"any body may leave, three comparable",2.478,2.478,none,1 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0] even now",leaves
+1400,3,"any body may leave, three comparable",2.006,2.006,none,0 1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [2] even now",leaves
+1425,3,"any body may leave, three comparable",1.793,1.793,none,0 1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [2] even now",
+1426,3,"any body may leave, three comparable",1.282,1.282,none,1 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0] even now",
 1452,3,"any body may leave, three comparable",1.634,1.634,none,0 1 2,three spins,each of the three pairs keeps its spin above its bound,
-1455,3,"any body may leave, three comparable",0.8113,0.8113,none,0,none,"a size that they never pass. The spin of no pair holds [1, 2] even now",leaves
-1460,3,"any body may leave, three comparable",1.116,1.116,none,0 2,none,a size that they never pass. The spin of no pair holds [1] even now,leaves
-1479,3,"any body may leave, three comparable",0.4389,0.4389,none,0 1,none,a size that they never pass. The spin of no pair holds [2] even now,leaves
-1481,3,"any body may leave, three comparable",1.011,1.011,none,0 1,none,a size that they never pass. The spin of no pair holds [2] even now,hit
-1484,2,"any body may leave, three comparable",0.4797,0.4797,none,0 1,none,a size that they never pass. The spin of no pair holds [2] even now,
-1489,3,"any body may leave, three comparable",0.4958,0.4958,none,0 1,none,a size that they never pass. The spin of no pair holds [2] even now,
+1455,3,"any body may leave, three comparable",0.8113,0.8113,none,0,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [1, 2] even now",leaves
+1460,3,"any body may leave, three comparable",1.116,1.116,none,0 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [1] even now",leaves
+1479,3,"any body may leave, three comparable",0.4389,0.4389,none,0 1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [2] even now",leaves
+1481,3,"any body may leave, three comparable",1.011,1.011,none,0 1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [2] even now",hit
+1484,2,"any body may leave, three comparable",0.4797,0.4797,none,0 1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [2] even now",
+1489,3,"any body may leave, three comparable",0.4958,0.4958,none,0 1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [2] even now",
 1492,3,"any body may leave, three comparable",2.698,2.698,none,0 1 2,three spins,each of the three pairs keeps its spin above its bound,
-1500,2,"any body may leave, three comparable",1.337,1.337,none,1 2,none,a size that they never pass. The spin of no pair holds [0] even now,hit
-1502,3,"any body may leave, three comparable",2.589,2.589,none,0,none,"a size that they never pass. The spin of no pair holds [1, 2] even now",
+1500,2,"any body may leave, three comparable",1.337,1.337,none,1 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0] even now",hit
+1502,3,"any body may leave, three comparable",2.589,2.589,none,0,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [1, 2] even now",
 1505,2,"any body may leave, no window",0.6216,0.6216,none,0 1 2,three spins,each of the three pairs keeps its spin above its bound,
-1522,3,"any body may leave, three comparable",0.6473,0.6473,none,0 1,none,a size that they never pass. The spin of no pair holds [2] even now,
-1532,3,"any body may leave, three comparable",1.07,1.07,none,1 2,none,a size that they never pass. The spin of no pair holds [0] even now,
+1522,3,"any body may leave, three comparable",0.6473,0.6473,none,0 1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [2] even now",
+1532,3,"any body may leave, three comparable",1.07,1.07,none,1 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0] even now",
 1544,3,"only the far body can leave, three comparable",1.037,0.8663,none,0 1,one energy,at each turn of body 2 the pair's energy is above E by one fixed amount,
-1557,3,"any body may leave, three comparable",0.5518,0.5518,none,1 2,none,a size that they never pass. The spin of no pair holds [0] even now,
-1558,3,"any body may leave, three comparable",0.9286,0.9286,none,0,none,"a size that they never pass. The spin of no pair holds [1, 2] even now",
-1561,2,"any body may leave, no window",0.5215,0.5086,none,0 1,none,a size that they never pass. The spin of no pair holds [2] even now,
-1564,3,"any body may leave, far energy within a swing",6.306,6.306,none,2,none,"a size that they never pass. The spin of no pair holds [0, 1] even now",
-1569,3,"any body may leave, three comparable",2.169,2.169,none,0 2,none,a size that they never pass. The spin of no pair holds [1] even now,
+1557,3,"any body may leave, three comparable",0.5518,0.5518,none,1 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0] even now",
+1558,3,"any body may leave, three comparable",0.9286,0.9286,none,0,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [1, 2] even now",
+1561,2,"any body may leave, no window",0.5215,0.5086,none,0 1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [2] even now",
+1564,3,"any body may leave, far energy within a swing",6.306,6.306,none,2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0, 1] even now",
+1569,3,"any body may leave, three comparable",2.169,2.169,none,0 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [1] even now",
 1593,3,"any body may leave, three comparable",0.4978,0.4978,none,0 1 2,three spins,each of the three pairs keeps its spin above its bound,
-1609,3,"any body may leave, three comparable",3.227,3.227,none,1,none,"a size that they never pass. The spin of no pair holds [0, 2] even now",
-1614,3,"any body may leave, three comparable",1.167,1.167,none,1 2,none,a size that they never pass. The spin of no pair holds [0] even now,
-1619,3,"any body may leave, three comparable",0.5132,0.5132,none,1 2,none,a size that they never pass. The spin of no pair holds [0] even now,
-1620,3,"any body may leave, three comparable",1.113,1.113,none,0 2,none,a size that they never pass. The spin of no pair holds [1] even now,
-1625,3,"any body may leave, three comparable",0.6165,0.6165,none,1,none,"a size that they never pass. The spin of no pair holds [0, 2] even now",
-1639,3,"any body may leave, three comparable",9.037,9.037,none,0 1,none,a size that they never pass. The spin of no pair holds [2] even now,
-1641,3,"any body may leave, no window",0.1659,0.1659,none,1 2,none,a size that they never pass. The spin of no pair holds [0] even now,
-1649,3,"any body may leave, three comparable",1.196,1.196,none,1 2,none,a size that they never pass. The spin of no pair holds [0] even now,
-1652,3,"any body may leave, three comparable",1.452,1.452,none,0 1,none,a size that they never pass. The spin of no pair holds [2] even now,
-1664,3,"any body may leave, three comparable",1.085,1.085,none,2,none,"a size that they never pass. The spin of no pair holds [0, 1] even now",
-1665,3,"any body may leave, three comparable",0.8225,0.8225,none,0 2,none,a size that they never pass. The spin of no pair holds [1] even now,
+1609,3,"any body may leave, three comparable",3.227,3.227,none,1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0, 2] even now",
+1614,3,"any body may leave, three comparable",1.167,1.167,none,1 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0] even now",
+1619,3,"any body may leave, three comparable",0.5132,0.5132,none,1 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0] even now",
+1620,3,"any body may leave, three comparable",1.113,1.113,none,0 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [1] even now",
+1625,3,"any body may leave, three comparable",0.6165,0.6165,none,1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0, 2] even now",
+1639,3,"any body may leave, three comparable",9.037,9.037,none,0 1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [2] even now",
+1641,3,"any body may leave, no window",0.1659,0.1659,none,1 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0] even now",
+1649,3,"any body may leave, three comparable",1.196,1.196,none,1 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0] even now",
+1652,3,"any body may leave, three comparable",1.452,1.452,none,0 1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [2] even now",
+1664,3,"any body may leave, three comparable",1.085,1.085,none,2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0, 1] even now",
+1665,3,"any body may leave, three comparable",0.8225,0.8225,none,0 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [1] even now",
 1680,3,"any body may leave, three comparable",1.228,1.228,none,0 1 2,three spins,each of the three pairs keeps its spin above its bound,
-1694,3,"any body may leave, three comparable",1.341,1.341,none,0 2,none,a size that they never pass. The spin of no pair holds [1] even now,
-1710,3,"any body may leave, three comparable",2.086,2.086,none,2,none,"a size that they never pass. The spin of no pair holds [0, 1] even now",
-1712,3,"any body may leave, three comparable",1.016,1.016,none,1 2,none,a size that they never pass. The spin of no pair holds [0] even now,
-1720,3,"any body may leave, three comparable",2.468,2.468,none,2,none,"a size that they never pass. The spin of no pair holds [0, 1] even now",
-1721,3,"any body may leave, three comparable",0.4146,0.4146,none,0 1,none,a size that they never pass. The spin of no pair holds [2] even now,
-1725,3,"any body may leave, three comparable",3.351,3.351,none,0 1,none,a size that they never pass. The spin of no pair holds [2] even now,
-1739,3,"any body may leave, three comparable",0.7615,0.7615,none,1 2,none,a size that they never pass. The spin of no pair holds [0] even now,
-1743,2,"any body may leave, three comparable",1.186,1.171,none,0 1,none,a size that they never pass. The spin of no pair holds [2] even now,
-1746,3,"any body may leave, three comparable",0.9949,0.9949,none,none,none,"a size that they never pass. The spin of no pair holds [0, 1, 2] even now",
-1749,3,"any body may leave, three comparable",0.9713,0.9713,none,0 1,none,a size that they never pass. The spin of no pair holds [2] even now,
-1769,3,"any body may leave, three comparable",2.212,2.212,none,0,none,"a size that they never pass. The spin of no pair holds [1, 2] even now",
-1772,2,"any body may leave, three comparable",2.669,2.669,none,0 2,none,a size that they never pass. The spin of no pair holds [1] even now,
-1777,2,"any body may leave, three comparable",2.647,2.647,none,0 1,none,a size that they never pass. The spin of no pair holds [2] even now,
-1783,2,"any body may leave, three comparable",0.5985,0.5985,none,0 1,none,a size that they never pass. The spin of no pair holds [2] even now,
-1790,3,"any body may leave, three comparable",0.6373,0.6373,none,0 1,none,a size that they never pass. The spin of no pair holds [2] even now,
-1798,2,"any body may leave, three comparable",0.8407,0.8407,none,1 2,none,a size that they never pass. The spin of no pair holds [0] even now,
-1799,3,"any body may leave, three comparable",7.741,7.741,none,1 2,none,a size that they never pass. The spin of no pair holds [0] even now,
-1806,3,"any body may leave, three comparable",0.9338,0.9338,none,0 1,none,a size that they never pass. The spin of no pair holds [2] even now,
-1835,3,"any body may leave, three comparable",0.6829,0.6829,none,2,none,"a size that they never pass. The spin of no pair holds [0, 1] even now",
-1852,3,"any body may leave, three comparable",0.7938,0.7938,none,2,none,"a size that they never pass. The spin of no pair holds [0, 1] even now",
-1862,3,"any body may leave, three comparable",1.597,1.597,none,0 2,none,a size that they never pass. The spin of no pair holds [1] even now,
-1867,3,"any body may leave, three comparable",0.6273,0.6273,none,1 2,none,a size that they never pass. The spin of no pair holds [0] even now,
+1694,3,"any body may leave, three comparable",1.341,1.341,none,0 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [1] even now",
+1710,3,"any body may leave, three comparable",2.086,2.086,none,2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0, 1] even now",
+1712,3,"any body may leave, three comparable",1.016,1.016,none,1 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0] even now",
+1720,3,"any body may leave, three comparable",2.468,2.468,none,2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0, 1] even now",
+1721,3,"any body may leave, three comparable",0.4146,0.4146,none,0 1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [2] even now",
+1725,3,"any body may leave, three comparable",3.351,3.351,none,0 1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [2] even now",
+1739,3,"any body may leave, three comparable",0.7615,0.7615,none,1 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0] even now",
+1743,2,"any body may leave, three comparable",1.186,1.171,none,0 1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [2] even now",
+1746,3,"any body may leave, three comparable",0.9949,0.9949,none,none,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0, 1, 2] even now",
+1749,3,"any body may leave, three comparable",0.9713,0.9713,none,0 1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [2] even now",
+1769,3,"any body may leave, three comparable",2.212,2.212,none,0,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [1, 2] even now",
+1772,2,"any body may leave, three comparable",2.669,2.669,none,0 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [1] even now",
+1777,2,"any body may leave, three comparable",2.647,2.647,none,0 1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [2] even now",
+1783,2,"any body may leave, three comparable",0.5985,0.5985,none,0 1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [2] even now",
+1790,3,"any body may leave, three comparable",0.6373,0.6373,none,0 1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [2] even now",
+1798,2,"any body may leave, three comparable",0.8407,0.8407,none,1 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0] even now",
+1799,3,"any body may leave, three comparable",7.741,7.741,none,1 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0] even now",
+1806,3,"any body may leave, three comparable",0.9338,0.9338,none,0 1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [2] even now",
+1835,3,"any body may leave, three comparable",0.6829,0.6829,none,2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0, 1] even now",
+1852,3,"any body may leave, three comparable",0.7938,0.7938,none,2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0, 1] even now",
+1862,3,"any body may leave, three comparable",1.597,1.597,none,0 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [1] even now",
+1867,3,"any body may leave, three comparable",0.6273,0.6273,none,1 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0] even now",
 1880,3,"any body may leave, three comparable",1.265,1.265,none,0 1 2,three spins,each of the three pairs keeps its spin above its bound,
 1893,3,"any body may leave, three comparable",1.942,1.942,none,0 1 2,three spins,each of the three pairs keeps its spin above its bound,
-1903,3,"any body may leave, three comparable",1.207,1.207,none,1 2,none,a size that they never pass. The spin of no pair holds [0] even now,
-1916,2,"any body may leave, no window",0.09685,0.09685,none,1 2,none,a size that they never pass. The spin of no pair holds [0] even now,
-1917,3,"any body may leave, pair loose",0.7374,0.7374,none,1 2,none,a size that they never pass. The spin of no pair holds [0] even now,
-1922,3,"any body may leave, three comparable",1.46,1.46,none,2,none,"a size that they never pass. The spin of no pair holds [0, 1] even now",
-1925,3,"any body may leave, three comparable",2.843,2.843,none,2,none,"a size that they never pass. The spin of no pair holds [0, 1] even now",
-1944,2,"any body may leave, no window",2.087,2.087,none,1 2,none,a size that they never pass. The spin of no pair holds [0] even now,
+1903,3,"any body may leave, three comparable",1.207,1.207,none,1 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0] even now",
+1916,2,"any body may leave, no window",0.09685,0.09685,none,1 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0] even now",
+1917,3,"any body may leave, pair loose",0.7374,0.7374,none,1 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0] even now",
+1922,3,"any body may leave, three comparable",1.46,1.46,none,2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0, 1] even now",
+1925,3,"any body may leave, three comparable",2.843,2.843,none,2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0, 1] even now",
+1944,2,"any body may leave, no window",2.087,2.087,none,1 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0] even now",
 1947,3,"only the far body can leave, no window",0.5561,0.4517,none,0 2,one energy,at each turn of body 1 the pair's energy is above E by one fixed amount,
-1949,3,"any body may leave, three comparable",1.528,1.528,none,1 2,none,a size that they never pass. The spin of no pair holds [0] even now,
-1951,3,"any body may leave, three comparable",0.6438,0.6438,none,2,none,"a size that they never pass. The spin of no pair holds [0, 1] even now",
-1955,3,"any body may leave, three comparable",0.6639,0.6639,none,0 1,none,a size that they never pass. The spin of no pair holds [2] even now,
-1965,3,"any body may leave, no window",1.534,1.534,none,0 1,none,a size that they never pass. The spin of no pair holds [2] even now,
-1967,3,"any body may leave, three comparable",1.157,1.157,none,1 2,none,a size that they never pass. The spin of no pair holds [0] even now,
+1949,3,"any body may leave, three comparable",1.528,1.528,none,1 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0] even now",
+1951,3,"any body may leave, three comparable",0.6438,0.6438,none,2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0, 1] even now",
+1955,3,"any body may leave, three comparable",0.6639,0.6639,none,0 1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [2] even now",
+1965,3,"any body may leave, no window",1.534,1.534,none,0 1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [2] even now",
+1967,3,"any body may leave, three comparable",1.157,1.157,none,1 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0] even now",
 1987,2,"only the far body can leave, no window",0.3416,0.2634,none,0 1,one energy,at each turn of body 2 the pair's energy is above E by one fixed amount,
-1991,3,"any body may leave, three comparable",0.1913,0.1913,none,0 1,none,a size that they never pass. The spin of no pair holds [2] even now,
-1996,3,"any body may leave, three comparable",1.045,1.045,none,1 2,none,a size that they never pass. The spin of no pair holds [0] even now,
+1991,3,"any body may leave, three comparable",0.1913,0.1913,none,0 1,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [2] even now",
+1996,3,"any body may leave, three comparable",1.045,1.045,none,1 2,"one energy, of any pair","at each turn of whichever body is far, the energy of the pair that it left is above E by one fixed amount. No spin holds [0] even now",
