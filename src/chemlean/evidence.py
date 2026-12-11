@@ -49,9 +49,6 @@ class Evidence:
     assumed: list[str] = field(default_factory=list)
     """What a proof for every case takes for true, so that it holds only where that is so."""
 
-    shown: list[object] = field(default_factory=list)
-    """What proofs for every case showed here, each in full, for other claims to build on."""
-
     def __str__(self) -> str:
         relied = ["measurements"] * self.measured + ["agreement"] * self.agreement
         relied += ["reductions"] * self.reduction
@@ -72,6 +69,8 @@ class _Claim:
 
     evidence: Evidence
     body: CodeType | None
+    shown: list[object] = field(default_factory=list)
+    """What proofs for every case showed here, each in full, for other claims to build on."""
 
 
 _T = TypeVar("_T")
@@ -164,7 +163,12 @@ def leave_out(why: object, caller: CodeType, line: int) -> None:
 def keep_shown(what: object) -> None:
     """Keep what a proof showed, if a claim is being checked. It is true whatever the claim does."""
     if _open:
-        _open[-1].evidence.shown.append(what)
+        _open[-1].shown.append(what)
+
+
+def shown_here() -> tuple[object, ...]:
+    """All that proofs showed so far in the claim being checked."""
+    return tuple(_open[-1].shown) if _open else ()
 
 
 def use_theorem(name: str, other: Evidence, caller: CodeType, assumed: bool = True) -> None:

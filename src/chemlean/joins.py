@@ -204,7 +204,7 @@ def _follow(told: _Told, placed: Placed) -> list[Claim]:
         told.ever += always
         return [*goal, *always]
 
-    about = [one for one in placed.of.evidence.shown if isinstance(one, Shown)]
+    about = [one for one in placed.of.shown if isinstance(one, Shown)]
     if not about:
         raise ChemError(
             f"theorem '{placed.of.name}' keeps nothing to build on; "

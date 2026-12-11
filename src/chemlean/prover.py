@@ -1577,6 +1577,7 @@ class Usable:
 
     name: str
     evidence: Evidence
+    shown: tuple[object, ...]
 
     def where(self, pairs: Sequence[object]) -> "Placed":
         """The same for other formulas: `theorem.where([(x, 2 * y)])` has `2 * y` for each `x`.
@@ -1599,7 +1600,7 @@ def _used(what: "Usable | Placed", caller: CodeType) -> list[Claim]:
     """What a theorem about numbers says of the ones here, if all that it was given is so here."""
     placed = what if isinstance(what, Placed) else Placed(what)
     use_theorem(placed.of.name, placed.of.evidence, caller, assumed=False)
-    about = [one for one in placed.of.evidence.shown if isinstance(one, Shown)]
+    about = [one for one in placed.of.shown if isinstance(one, Shown)]
     if not about:
         raise ChemError(
             f"theorem '{placed.of.name}' keeps nothing to build on; "
