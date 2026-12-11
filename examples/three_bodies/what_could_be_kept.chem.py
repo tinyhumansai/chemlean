@@ -94,9 +94,9 @@ def changes_that_fill_space_leave_no_mix_that_never_falls():
     D1, D2, D3 are changes of (u, v, R) from one turn to a later one. If they are a basis, w . D = 0
     for the three gives w = 0. So no a u + b v + c R but 0 never falls (candidate 4).
     """
-    with given(*(x >= 0 for x in _a), _a[3] + sum(l * x for l, x in zip(_l, _a, strict=True)) == 0):
+    with given(*(x >= 0 for x in _a), _a[3] + sum(l * x for l, x in zip(_l, _a[:3], strict=True)) == 0):
         return all(
-            show(x <= 0, using=[l * y >= 0 for l, y in zip(_l, _a, strict=True)]) for x in _a
+            show(x <= 0, using=[l * y >= 0 for l, y in zip(_l, _a[:3], strict=True)]) for x in _a
         )
 
 
