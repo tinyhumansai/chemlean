@@ -76,18 +76,20 @@ def two_cuts_are_one():
 def newtons_method_never_falls_below_the_root():
     """`_root(n)`, with s for the true root, and n from 2 up, so s is above 1.
 
-    It starts at a power of 2 that is at least s. One step gives (x + n / x) / 2 less a cut below 1,
-    by `two_cuts_are_one`. So x + 1 is always above s.
+    It starts at a power of 2 that is at least s. One step gives `mean`, which is (x + n / x) / 2,
+    less a cut below 1, by `two_cuts_are_one`. The mean is at least s. So x + 1 is always above s.
     """
     s, x, start, cut = unknown("s"), unknown("x"), unknown("start"), unknown("cut")
+    mean = unknown("mean")
+    with given(s > 1, x > 0):
+        high = show((x + s**2 / x) / 2 >= s, using=[x - s])
     with given(s > 1, start >= s):
-        return repeats(
-            [(x, (x + s**2 / x) / 2 - cut)],
+        return high and repeats(
+            [(x, mean - cut)],
             start=[(x, start)],
             keeps=[x > 0, x + 1 > s],
-            new=[cut],
-            each=[cut >= 0, cut < 1],
-            using=[(x + s**2 / x) / 2 >= s],
+            new=[mean, cut],
+            each=[mean >= s, cut >= 0, cut < 1],
         )
 
 
@@ -123,9 +125,7 @@ def the_mass_norm_has_two_parts():
     """`reduced` in `_weigh`: one part for u12, and one for the third body from the centre of both."""
     pair, every = _m1 + _m2, _m1 + _m2 + _m3
     centre = _two - _m2 / pair * _one
-    return show(
-        _norm(_one, _two) == _m1 * _m2 / pair * _one**2 + _m3 * pair / every * centre**2
-    )
+    return show(_norm(_one, _two) == _m1 * _m2 / pair * _one**2 + _m3 * pair / every * centre**2)
 
 
 @theorem
@@ -392,9 +392,7 @@ def a_symmetric_matrix_is_as_large_as_its_form():
     with given(more <= most * (vv + 2 * vw + ww), less >= -most * (vv - 2 * vw + ww)):
         half = show((more - less) / 4 <= most * (vv + ww) / 2)
     with given(q / most <= most * (q / most**2 + ww) / 2):
-        return half and show(
-            q <= most**2 * ww, using=[2 * q <= q + most**2 * ww]
-        )
+        return half and show(q <= most**2 * ww, using=[2 * q <= q + most**2 * ww])
 
 
 @theorem
