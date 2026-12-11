@@ -31,6 +31,7 @@ from operator import mul as _mul
 from chemlean import *
 
 _fence = use("for_ever_fence")
+_kam = use("for_ever_fence_kam")
 
 _ONE = quantity("1")
 
@@ -744,78 +745,33 @@ def the_share_is_far_from_fractions():
 
 
 _GAMMA = exact("1/5")
-_SHRINK, _END = 2, 10  # How fast the strips shrink, and how much of the first is left.
-_RUSSMANN = exact("0.0905")
-
-
-@theorem
-def the_constant_of_russmann():
-    """c = sqrt(2^(n - 3) zeta(2, 2^t) Gamma(2 t + 1)) / (2 pi)^t is below 0.0905 for n = t = 1.
-
-    zeta(2, 2) is 1 / 4 + 1 / 9 + ... = pi^2 / 6 - 1.
-    """
-    return (pi**2 / 6 - 1) * 2 / 4 / (2 * pi) ** 2 < _RUSSMANN**2
 
 
 def _asked():
-    """What the theorem below makes of our map and curve.
+    """What the known theorem makes of our map and curve, by `what_the_kam_theorem_asks`.
 
     Gives how far K is from the edge of the region where P is bounded, the number that has to be
     below 1, and how close the true curve is then.
-
-    The names are those of the paper, section 2.4, with n = 1, t = 1, and its constants
-    unchanged. Its section on the implementation has a larger C8, and that one is used.
-    Our coordinates are the angle and J. The area is that of the plane, so its matrix is constant:
-    it counts 1, and its rates 0. The direction N0 is that of J, so N0' Omega N0 = 0 and c_A = 0.
     """
     angle, size = _rest()
     waves, sizes = _spread(_STRIP)
     steep, steeper = _spread(_STRIP, rates=True)
-    # P is bounded halfway out to where `_rest` holds, so Cauchy has the other half to work with.
-    tilt, band = (_FAR + _STRIP) / 2, _BAND / 2
-    far, high = _FAR - tilt, _BAND - band
-    dist = min(tilt - _STRIP - waves, band - sizes)
-    c_df = max(1 + angle / far + angle / high, 1 + size / far + size / high)
-    c_d2f = max(2 * x / far**2 + 2 * x / (far * high) + 2 * x / high**2 for x in (angle, size))
-
-    extra = exact("1/50")
-    norm_dk, norm_dkt = max(1 + steep, steeper), 1 + steep + steeper
-    norm_b, norm_t = 1 / (1 - steep), _up(1 / _second_number())
-    s_dk, s_dkt, s_b, s_t = norm_dk + extra, norm_dkt + extra, norm_b + extra, norm_t * (1 + extra)
-
-    a1, a2 = _SHRINK, _END
-    a3 = 3 * Fraction(a1, a1 - 1) * Fraction(a2, a2 - 1)
-    g, c_r, delta = _GAMMA, _RUSSMANN, _STRIP / a3
-    gd = g * delta
-    c_n = c_nt = s_b  # c_A = 0, c_N0 = 1.
-    c_p, c_t = s_dk + c_n, c_nt * c_df * c_n
-    beta1 = 4 * s_b**2
-    beta5 = 2 * s_t**2 * (c_nt * c_n * c_d2f * delta + c_df * (c_nt * beta1 + c_n * beta1))
-    worst = max(1 / extra, 2 / extra, beta1 / extra, beta5 / (norm_t * extra))
-    c1 = s_dkt + 2 * c_df * s_dk
-    c2 = c_r * c1
-    c3 = c2
-    c4 = c_nt * gd
-    c5 = c2 + s_dkt * gd
-    c6 = 2 * c_df * c_n * gd
-    c7 = max(c4, c5 + c6)
-    c8 = 2 * c_r * s_dkt
-    c9 = c8 + s_t * (c_nt * gd + c_t * c8)
-    c10 = c_r * (c_nt * gd + c_t * c9)
-    hat2 = s_dk * c10 + c_n * c9 * gd
-    c15 = (c3 + c7) * max(c9 * gd, c10) + 2 * gd**3
-    hat5 = 2 * c_p * c15 * g + c_d2f * hat2**2 / 2
-    late = 1 - Fraction(1, a1)
-    first = max(
-        2 * a3**2 * g**3 * _STRIP**2 * c3,
-        (a1 * a3) ** 4 * hat5,
-        worst * a3**3 * g**2 * _STRIP * hat2 / late,
-        a3**2 * g**2 * _STRIP**2 * hat2 / (dist * (1 - Fraction(1, a1**2))),
+    numbers = _kam.KamNumbers(
+        rest_angle=angle,
+        rest_size=size,
+        far=_FAR,
+        band=_BAND,
+        strip=_STRIP,
+        waves=waves,
+        sizes=sizes,
+        steep=steep,
+        steeper=steeper,
+        twist=_second_number(),
+        gamma=_GAMMA,
+        miss=_farthest_miss(),
     )
-    miss = _farthest_miss()
-    asked = first * miss / (g**4 * _STRIP**4)
-    near = a3**2 * hat2 / late * miss / (g**2 * _STRIP**2)
-    return dist, asked, near
+    answer = _kam.what_the_kam_theorem_asks(numbers)
+    return answer.dist, answer.asked, answer.near
 
 
 # --- 5. The start never parts. ---
@@ -844,7 +800,7 @@ def an_almost_closed_curve_has_a_true_one_near():
     """A KAM theorem with explicit numbers. This is the one step that is not shown.
 
     Let P keep area on a ring, without moving the ring in or out. Say that bounds on P and on a
-    curve K are as in `_asked`, for complex numbers near the ring, and that K turns by a share that
+    curve K are as in `KamNumbers` of `for_ever_fence_kam`, for complex numbers near the ring, and that K turns by a share that
     is as far from fractions as `the_share_is_far_from_fractions` says. If the number that has to
     be below 1 is below 1, then P has a closed curve that it turns by that share exactly. It is
     within the last number of K, in a strip of a tenth of the width.
@@ -852,11 +808,7 @@ def an_almost_closed_curve_has_a_true_one_near():
     Ours is such a map: it keeps area by `x_and_y_are_the_height_and_its_speed`. It keeps the
     middle too, so it takes a closed curve round it to one with as much area inside.
     """
-    return the_constant_of_russmann() and sorry(
-        "known: J.-Ll. Figueras, A. Haro and A. Luque, Rigorous computer-assisted application of"
-        " KAM theory: a modern approach, Found. Comput. Math. 17 (2017) 1123-1193, the KAM"
-        " theorem of section 2, with the constants from its proof (arXiv:1601.00084)"
-    )
+    return _kam.the_kam_theorem_of_figueras_haro_luque()
 
 
 @theorem
