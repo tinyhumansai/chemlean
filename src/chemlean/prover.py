@@ -21,7 +21,8 @@ from dataclasses import dataclass, field
 from fractions import Fraction
 from inspect import CO_ASYNC_GENERATOR, CO_COROUTINE, CO_GENERATOR
 from math import isqrt
-from types import CodeType
+from types import CodeType, FrameType
+from typing import Protocol
 
 from chemlean.errors import ChemError
 from chemlean.evidence import Evidence, Limit, assume, keep_shown, settle, use_theorem
@@ -77,6 +78,20 @@ class _Now(threading.local):
         self.given: list[Claim] = []
         self.moving: frozenset[int] = frozenset()
         """Names that change with time, so that a bound on their start says nothing of later."""
+        self.cases: _Cases | None = None
+        """What follows each way through the claim that is being checked, if it may take cases."""
+        self.path: list[Claim] = []
+        """The sides taken so far on this way through it. They are the first of what is given."""
+
+
+class _Cases(Protocol):
+    """What `branches.py` gives a claim that is being checked, so that it may take cases."""
+
+    def split(self, claim: "Claim", asked_in: FrameType) -> bool:
+        """The side to take of a comparison that is true in some cases and false in others."""
+
+    def name(self, text: str, dimension: Dimension, above: Fraction | None) -> "_Name":
+        """An unknown made while the claim runs: the same one each time that it is run again."""
 
 
 _now = _Now()
@@ -1158,6 +1173,8 @@ class Claim:
             if proof is not None:
                 keep_shown(Shown("numbers", tuple(_now.given), (claim,), proofs=(proof,)))
                 return answer
+        if _now.cases is not None:
+            return _now.cases.split(self, sys._getframe(1))
         raise _not_shown(self)
 
     def __eq__(self, other: object) -> bool:
@@ -1288,8 +1305,9 @@ def unknown(name: str, unit: str = "", above: object = None) -> Unknown:
         least = bound.value
     if not isinstance(name, str) or not name.strip():
         raise ChemError('give an unknown a name to print, as in unknown("x", "m")')
-    top: Polynomial = {((_named(name, size.dimension, above=least).number, 1),): Fraction(1)}
-    return Unknown(top, {}, size.dimension)
+    cases = _now.cases
+    made = cases.name(name, size.dimension, least) if cases else _named(name, size.dimension, least)
+    return Unknown({((made.number, 1),): Fraction(1)}, {}, size.dimension)
 
 
 def _listed(values: object, word: str, what: str) -> list[object]:
@@ -1354,6 +1372,26 @@ class given:
                 "of several `with given(...):` blocks, the one opened last has to close first"
             )
         del _now.given[first:]
+        if failure[0] is None:
+            _end_what_has_no_value()
+
+
+def _end_what_has_no_value() -> None:
+    """Take back each side of the path that has a value only by what a block gave, as it closes.
+
+    A side that was taken in an `if` stays true for the rest of the run, and so after the block in
+    which it was taken. But `x / m > 1` that was written where `m > 0` was given says `x > m`, and
+    that is wrong where `m` is below zero. So it ends with the block, as what the block gave does.
+    """
+    at = 0
+    while at < len(_now.path) and at < len(_now.given) and _now.given[at] is _now.path[at]:
+        claim = _now.given.pop(at)
+        if _is_defined(claim.of):
+            _now.given.insert(at, claim)
+            at += 1
+        else:
+            del _now.path[at]
+            at = 0  # One that is still there may have its value from this one.
 
 
 _STOPS = CO_GENERATOR | CO_COROUTINE | CO_ASYNC_GENERATOR
@@ -1376,12 +1414,12 @@ def nothing_given() -> Iterator[None]:
 @contextmanager
 def set_aside() -> Iterator[None]:
     """Run another program, for which nothing that is assumed here is given."""
-    given_here, moving = _now.given[:], _now.moving
-    _now.given[:], _now.moving = [], frozenset()
+    given_here, moving, cases, path = _now.given[:], _now.moving, _now.cases, _now.path
+    _now.given[:], _now.moving, _now.cases, _now.path = [], frozenset(), None, []
     try:
         yield
     finally:
-        _now.given[:], _now.moving = given_here, moving
+        _now.given[:], _now.moving, _now.cases, _now.path = given_here, moving, cases, path
 
 
 def _has_a_case(example: list[Claim]) -> bool:
