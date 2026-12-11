@@ -147,7 +147,9 @@ def the_shape(bodies, strength):
     places, speeds, every = _about_the_centre(bodies)
     squares = [_dot(_minus(places[i], places[j]), _minus(places[i], places[j])) for i, j in _PAIRS]
     if any(square == 0 * square for square in squares):
-        raise ChemError("two of the bodies are at one place, so the pull between them is not defined")
+        raise ChemError(
+            "two of the bodies are at one place, so the pull between them is not defined"
+        )
     masses = [b.mass for b in bodies]
     if squares[0] == squares[1] == squares[2]:
         kind, kappa_squared = "equilateral", strength**2 * every**2 / squares[0] ** 3
@@ -239,7 +241,10 @@ def a_start_that_turns_and_stretches(masses, places, alpha, turn, drift=(0, 0, 0
     `masses` are in kg, `places` in m, `alpha` and the arrow `turn` per s, the drift in m/s.
     """
     every = sum(exact(m) for m in masses)
-    centre = [sum(exact(m) * exact(p[k]) for m, p in zip(masses, places, strict=True)) / every for k in range(3)]
+    centre = [
+        sum(exact(m) * exact(p[k]) for m, p in zip(masses, places, strict=True)) / every
+        for k in range(3)
+    ]
     bodies = []
     for mass_, place in zip(masses, places, strict=True):
         x = [exact(a) - c for a, c in zip(place, centre, strict=True)]
@@ -531,7 +536,10 @@ def the_size_stays_between_the_roots_of_its_energy():
     ):
         room = show(2 * _lost * _big**2 - 2 * _pull * _big + _turn**2 <= 0, using=[_big * _speed])
         around = 2 * _lost * _big - _pull
-        both = show(around**2 <= reach**2, using=[room, _lost * (2 * _lost * _big**2 - 2 * _pull * _big + _turn**2)])
+        both = show(
+            around**2 <= reach**2,
+            using=[room, _lost * (2 * _lost * _big**2 - 2 * _pull * _big + _turn**2)],
+        )
         return show(around <= reach, using=[both]) and show(-reach <= around, using=[both])
 
 
@@ -761,9 +769,7 @@ def turning_and_stretching_make_the_motion_energy_in_proportion_to_the_size():
     w = [unknown(f"w{way}", "s^-1") for way in "xyz"]
     alpha = unknown("alpha", "s^-1")
     moved = [alpha * a + b for a, b in zip(x, _across(w, x), strict=True)]
-    return show(
-        _dot(moved, moved) == (alpha**2 + _dot(w, w)) * _dot(x, x) - _dot(w, x) ** 2
-    )
+    return show(_dot(moved, moved) == (alpha**2 + _dot(w, w)) * _dot(x, x) - _dot(w, x) ** 2)
 
 
 # --- Exact answers for exact starts. ---
@@ -808,7 +814,10 @@ def the_equilateral_start_with_no_spin_meets():
 def the_equilateral_start_with_much_spin_flies_apart():
     """Turning at 2 about (1, 1, 1): h^2 = 12, so (a^2 + h^2) / 2 = 6 is above k = 2.12."""
     answer = what_happens(_triangle(0, (2, 2, 2)), _G)
-    return answer.verdict == "fly apart together, with speed to spare" and not answer.stays_within_a_size
+    return (
+        answer.verdict == "fly apart together, with speed to spare"
+        and not answer.stays_within_a_size
+    )
 
 
 @theorem
