@@ -449,18 +449,19 @@ def _fringing(gap, area, window):
 
 @theorem
 def real_ferrite_cores_hold_more_flux_than_the_gapped_ring_law_says_and_fringing_explains_most():
-    """Pot cores P22/13/I and P18/11 with gaps of 80 to 420 um: a tenth to a quarter more flux.
+    """Pot cores P22/13/I and P18/11 with gaps of 80 to 420 um: 13% to 23% more flux than the law.
 
     Each core set has an inductance factor A_L (henries per turn squared, which is flux per
-    ampere-turn) and a total air gap on its data sheet. The three sets with gaps inside the range
-    of the law (85, 145 and 80 um) have 17%, 15% and 13% more flux than Hopkinson's law gives from
-    the sheet's length, area and permeability, so the law holds them to 20%, and not to half or
-    twice. The seven with wider gaps are outside the range, with up to 23% more. Multiplying by
-    McLyman's factor takes all ten to within 11% of the sheets, and nine to within 6%. The
-    sheets give their gaps only as nominal values, which at 85 um is 11% of the gap.
+    ampere-turn) and a total air gap on its data sheet. All ten have more flux than Hopkinson's
+    law gives from the sheet's length, area and permeability. Three have gaps inside the range of
+    the law (85, 145 and 80 um): 17%, 15% and 13% more, and the law holds them to 20%, and not
+    to half or twice. Multiplying by McLyman's factor takes the eight with gaps over 130 um to
+    within 6% of the sheets, where the bare law is not within 6%, and the two smallest gaps to
+    within 11%. The sheets give their gaps only as nominal values, taken here as known to 3 um,
+    which is 3% to 4% of the smallest, so at 80 and 85 um the ratio is only known to 11%.
     """
-    one = quantity("1 A")
-    inside, resid = [], []
+    one, wide = quantity("1 A"), quantity("130 um")
+    inside, wide_sets = [], []
     for name, area_text, length_text, mu_r, window_text, sets in _CORES:
         area, length = measured(area_text, name), measured(length_text, name)
         window = measured(window_text, name)
@@ -469,21 +470,22 @@ def real_ferrite_cores_hold_more_flux_than_the_gapped_ring_law_says_and_fringing
             flux = henries * one
             ideal = 1 / gapped_ring_reluctance(length, mu_r, gap, area)
             raised = _fringing(gap, area, window) * ideal
-            if not (henries > ideal and abs(henries - raised) < abs(henries - ideal)):
+            if not henries > ideal:
                 return False
-            resid.append(abs(henries / raised - 1))
+            if gap > wide:
+                wide_sets.append(
+                    agrees(henries, raised, within=exact("0.06") * raised)
+                    and not agrees(henries, ideal, within=exact("0.06") * ideal)
+                )
+            elif not agrees(henries, raised, within=exact("0.11") * raised):
+                return False
             if gapped_ring.applies(one, flux, length, mu_r, gap, area):
                 inside.append(
                     gapped_ring(one, flux, length, mu_r, gap, area)
                     and not gapped_ring(one, 2 * flux, length, mu_r, gap, area)
                     and not gapped_ring(one, flux / 2, length, mu_r, gap, area)
                 )
-    return (
-        len(inside) == 3
-        and all(inside)
-        and all(r < exact("0.11") for r in resid)
-        and sum(1 for r in resid if r < exact("0.06")) >= 9
-    )
+    return len(inside) == 3 and all(inside) and len(wide_sets) == 8 and all(wide_sets)
 
 
 @theorem
