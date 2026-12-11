@@ -99,8 +99,9 @@ def _resolved(density, speed, circulation, shape, incidence):
     """The circle clears both foci by a fifth of its radius, and the circulation is not small.
 
     The circulation is at least half the speed times the radius. The first keeps the tail from
-    getting too thin for panels. The second keeps the lift well above what a sum over panels gets
-    wrong even with no circulation.
+    getting too thin for panels: the sum converges more slowly as the tail thins, and at the edge of
+    this range 256 panels were off by 4e-15 of the lift. The second keeps the lift well above what
+    the sum gets wrong even with no circulation, since the gap is a share of the lift.
     """
     a, c = shape.radius, shape.focus
     x, y = shape.centre
@@ -124,7 +125,7 @@ _NO_FRICTION = quantity("0 Pa s")
         (_AIR, _WIND, quantity("-6 m^2/s"), _shapes[1], exact("-1/5")),
         (_AIR, quantity("40 m/s"), quantity("45 m^2/s"), _shapes[2], exact("3/10")),
     ],
-    within=exact("0.001"),
+    within=exact("1e-9"),
     when=_resolved,
 )
 def lift_from_circulation(density, speed, circulation, shape, incidence):
@@ -383,7 +384,7 @@ def the_pressure_of_a_ball_pulls_its_front_half_and_cancels_overall():
 
 @theorem
 def lift_is_the_density_times_speed_times_circulation_for_any_shape():
-    """Pressure summed over three different bodies gives the same lift, to 0.05% of it.
+    """Pressure summed over three different bodies gives the same lift, to a part in 10^9.
 
     Flipping the circulation flips the lift, and doubling it doubles the lift.
     """
@@ -395,11 +396,11 @@ def lift_is_the_density_times_speed_times_circulation_for_any_shape():
     down = pressure_lift(_AIR, _WIND, -circulation, ellipse, tilt)
     double = pressure_lift(_AIR, _WIND, 2 * circulation, ellipse, tilt)
     return (
-        all(abs(lift / wanted - 1) < exact("0.0005") for lift in lifts)
-        and abs(down / lifts[1] + 1) < exact("0.0005")
-        and abs(double / lifts[1] - 2) < exact("0.001")
+        all(abs(lift / wanted - 1) < exact("1e-9") for lift in lifts)
+        and abs(down / lifts[1] + 1) < exact("1e-9")
+        and abs(double / lifts[1] - 2) < exact("2e-9")
         and lift_from_circulation.gap(_AIR, _WIND, circulation, _shapes[0], exact("1/10"))
-        < exact("0.0005")
+        < exact("1e-9")
     )
 
 
