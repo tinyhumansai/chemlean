@@ -444,7 +444,7 @@ def at_zero_energy_the_push_on_the_size_is_T_and_U():
 
 _n = unknown("n", "kg", above=0)
 _nn = [unknown(f"n{k}", "kg", above=0) for k in range(3)]
-_i, _i0 = unknown("I", "kg m^2", above=0), unknown("I0", "kg m^2", above=0)
+_i0 = unknown("I0", "kg m^2", above=0)
 _s0 = unknown("S0", "m", above=0)
 _ds = [unknown(f"r{k}", "m", above=0) for k in range(3)]
 
@@ -454,14 +454,15 @@ def a_size_that_is_at_most_I0_is_bounded():
     """I = (1 / 2) sum of n_ij r_ij^2, n_ij = m_i m_j / M, so I <= I0 gives r_ij^2 <= 2 I0 / n,
     for n the least of the three. Then r_ij <= S0 when S0^2 >= 2 I0 / n, and U >= S / S0.
     """
-    n, i, i0, s0 = _n, _i, _i0, _s0
-    with given(
-        i <= i0,
-        s0**2 * n >= 2 * i0,
-        *[x >= n for x in _nn],
-        i == sum(m * r**2 for m, r in zip(_nn, _ds, strict=True)) / 2,
-    ):
-        return show(_ds[0] ** 2 <= s0**2, using=[_nn[0] * _ds[0] ** 2 <= 2 * i0])
+    n, i0, s0 = _n, _i0, _s0
+    moment = sum(m * r**2 for m, r in zip(_nn, _ds, strict=True)) / 2
+    with given(moment <= i0, s0**2 * n >= 2 * i0, *[x >= n for x in _nn]):
+        return all(
+            [
+                show(r**2 <= s0**2, using=[m * r**2 <= 2 * i0, m * r**2 >= n * r**2])
+                for m, r in zip(_nn, _ds, strict=True)
+            ]
+        )
 
 
 @theorem

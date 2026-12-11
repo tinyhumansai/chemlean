@@ -45,11 +45,7 @@ over. This is what was found. It cannot be shown here, and d does not help.
 - that the code of the three tests computes the formulas that are named for them.
 """
 
-from fractions import Fraction  # noqa: F401  (used by the join below)
-
 from chemlean import *
-
-_parting = use("for_ever_parting")
 
 # --- 1. The size of the three grows like t^2, and so does the widest distance. ---
 
@@ -155,3 +151,74 @@ def a_speed_is_bounded_by_the_energy():
         pull <= most,
     ):
         return show(mass * speed**2 <= 2 * (_e + most))
+
+
+_s = unknown("s", "m/s", above=0)
+
+
+@theorem
+def a_far_body_pulls_at_most_K_over_t_squared():
+    """If r >= s t then G m / r^2 <= K / t^2 with K = G m / s^2, which is a length.
+
+    So a body that is at least s t from the other two feels at most K / t^2 from each, with K the
+    sum of the two, and a pair at least s t apart feels that of each other. This is the `throughout` of
+    the speed theorem above and of the ones for the ratio and the energy below, for a given s.
+    """
+    pull, gap = unknown("G m", "m^3 s^-2", above=0), unknown("r", "m", above=0)
+    with given(_t > 0, gap >= _s * _t):
+        return show(pull / gap**2 <= pull / (_s**2 * _t**2), using=[gap**2 >= _s**2 * _t**2])
+
+
+@theorem
+def the_two_far_ones_are_far():
+    """If r12 is at most l, and the widest, r13, is at least R, then r23 is at least R - l.
+
+    The triangle: r13 <= r12 + r23. So if l is below R / 2, the third body is more than R / 2
+    from each of the pair. At most one distance is below R / 2, as two of them make r >= the third.
+    """
+    a, b, c = (unknown(x, "m") for x in ("r12", "r13", "r23"))
+    short, wide = unknown("l", "m"), unknown("R", "m")
+    with given(b <= a + c, a <= short, b >= wide):
+        return show(c >= wide - short)
+
+
+# --- 3. A ratio that does not fall, hardly falls: what a far phase does to r / t. ---
+
+_rr, _p, _b = unknown("r", "m"), unknown("r'", "m/s"), unknown("r''", "m s^-2")
+_r1, _p1, _t1 = (unknown(f"{x} at t1", u) for x, u in (("r", "m"), ("r'", "m/s"), ("t", "s")))
+
+
+@theorem
+def a_ratio_that_does_not_fall_does_not_fall_much():
+    """From t1 on, r' - K / t does not fall, so r >= r1 + (r1' - K / t1) (t - t1).
+
+    `throughout`: r'' >= - K / t^2. For two bodies with the vector x, r'' = (|x'|^2 - r'^2) / r +
+    x.x'' / r, the first part is at least 0, and x'' is at most K / t^2 in size when all pulls on
+    both are, which the theorem above gives while the three are far. Then if r1' t1 >= r1, so that
+    r / t does not fall at t1, `r_over_t_stays_near` gives r >= (r1 / t1 - K / t1) t.
+    """
+    with given(_t1 > 0, _t > 0):
+        return lasts(
+            [(_t, quantity("1")), (_rr, _p), (_p, _b)],
+            always=[_t > 0],
+            never_falls=[
+                _p - _k / _t >= _p1 - _k / _t1,
+                _rr - (_p1 - _k / _t1) * _t >= _r1 - (_p1 - _k / _t1) * _t1,
+            ],
+            throughout=[_b + _k / _t**2 >= 0],
+        )
+
+
+@theorem
+def r_over_t_stays_near():
+    """r >= r1 + (r1' - K / t1) (t - t1) and r1' t1 >= r1 give r / t >= r1 / t1 - K / t1."""
+    with given(
+        _t1 > 0,
+        _t >= _t1,
+        _p1 * _t1 >= _r1,
+        _rr >= _r1 + (_p1 - _k / _t1) * (_t - _t1),
+    ):
+        return show(
+            _rr * _t1 >= (_r1 - _k) * _t,
+            using=[(_p1 * _t1 - _r1) * (_t - _t1) >= 0],
+        )
