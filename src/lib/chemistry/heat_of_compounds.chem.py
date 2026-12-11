@@ -130,8 +130,8 @@ def neumann_kopp(heat, parts, temperature, debye_temperature):
     after seeing the cases. For atoms counted by Kopp's table it holds for NaCl, KCl, CaF2, NaF
     and LiCl (0.3% to 8.3% off) but not for sulfides: MoS2, which is warm, is 23% off,
     and FeS2 25% (no Debye temperature found for it), because the table counts sulfur at 26 and
-    solid sulfur holds 22.7. With the measured heats of the elements PbS is 0.2% off and MoS2 9.1%. Below half the Debye
-    temperature stiff, light atoms hold much less than 3R, and the sum is too high: 16% for MgO and
+    solid sulfur holds 22.7. With the measured heats of the elements PbS is 0.2% off and MoS2
+    9.1%. Below half the Debye temperature stiff, light atoms hold much less than 3R, and the sum is too high: 16% for MgO and
     31% for Al2O3 at room temperature.
     """
     if not _is(heat, _J) or not middle(heat) > 0 * middle(heat):
@@ -241,7 +241,7 @@ def the_sum_of_measured_solid_elements_holds_for_sulfides_and_silicides():
 
 @theorem
 def kopps_table_counts_sulfur_too_high_for_molybdenum_disulfide():
-    """MoS2 is warm and Kopp's sum is 23% high, so the law is false there: it stops short of sulfides.
+    """MoS2 is warm and Kopp's sum is 23% high: the law is false there, and stops short of sulfides.
 
     Kopp's table gives sulfur 26 J/mol/K and sulfur as a solid holds 22.7. The window is not
     widened for this: sulfides are an exception to the law, and the docstring says so.
@@ -278,13 +278,14 @@ def kopp_is_too_high_by_a_third_for_sapphire():
 
 @theorem
 def kopp_over_nineteen_solids_spreads_from_minus_one_to_plus_thirty_one_percent():
-    """By Kopp's table the sums run from 1% below to 31% above; twelve are within 3.5%."""
+    """By Kopp's table the sums run from 1% below to 31% above; ten are within 3.5%, seven over 10%."""
     off = [_off(n) for n in _SOLIDS]
     return (
         all(x > exact("-0.02") for x in off)
         and all(x < exact("0.32") for x in off)
         and any(x > exact("0.3") for x in off)
-        and sum(1 for x in off if abs(x) < exact("0.035")) >= 12
+        and sum(1 for x in off if abs(x) < exact("0.035")) == 10
+        and sum(1 for x in off if x > exact("0.1")) == 7
     )
 
 
