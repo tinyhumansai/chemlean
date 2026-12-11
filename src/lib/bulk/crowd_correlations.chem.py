@@ -136,13 +136,23 @@ def polynomial(*terms):
     return tuple(out)
 
 
-def _value(q, states):
-    """The polynomial at these `(place, speed)` states, a plain number."""
+def _plain(number):
+    """A dimensionless number without its mark if it is exact (a fraction: fast), else as it is."""
+    return number.value if isinstance(number, Quantity) and not number.error else number
+
+
+def _numbers(states):
+    """`(place, speed)` states as numbers of metres and of metres per second."""
+    return [(_plain(x / _M), _plain(v / _V)) for x, v in states]
+
+
+def _value(q, numbers):
+    """The polynomial at these numbers `(place, speed)`."""
     total = 0
     for number, powers in q:
-        term = exact(number)
-        for (x, v), (px, pv) in zip(states, powers, strict=True):
-            term = term * (x / _M) ** px * (v / _V) ** pv
+        term = number
+        for (x, v), (px, pv) in zip(numbers, powers, strict=True):
+            term = term * x**px * v**pv
         total += term
     return total
 
@@ -163,13 +173,14 @@ def _derivative(q, i, speed):
 
 def _change_of(q, states, pulls):
     """d q / dt for particles with these states and these pulls (accelerations, plain numbers)."""
+    numbers = _numbers(states)
     total = 0
-    for i, ((_, v), pull) in enumerate(zip(states, pulls, strict=True)):
+    for i, ((_, v), pull) in enumerate(zip(numbers, pulls, strict=True)):
         by_place, by_speed = _derivative(q, i, False), _derivative(q, i, True)
         if by_place:
-            total += v / _V * _value(by_place, states)
+            total += v * _value(by_place, numbers)
         if by_speed:
-            total += pull * _value(by_speed, states)
+            total += _plain(pull) * _value(by_speed, numbers)
     return total
 
 
@@ -234,7 +245,9 @@ def followed_rate_in_steps(ensemble, q, who, force, mass_, step):
     _checked(ensemble, q, who, mass_)
 
     def average(crowd_):
-        return sum(chance * _value(q, [states[i] for i in who]) for chance, states in crowd_)
+        return sum(
+            chance * _value(q, _numbers([states[i] for i in who])) for chance, states in crowd_
+        )
 
     after = follow_crowd(ensemble, force, mass_, step)
     before = follow_crowd(ensemble, force, mass_, -step)
@@ -304,7 +317,7 @@ def rate_from_reduced(reduced, q, who, n, force, mass_, next_level="given", alik
                         weight
                         * chance
                         * _pull_on(force, mass_, here, [there])
-                        * _value(by_speed, mine)
+                        * _value(by_speed, _numbers(mine))
                     )
     return total
 
