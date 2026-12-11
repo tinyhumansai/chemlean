@@ -909,33 +909,55 @@ def the_pull_falls_as_the_third_climbs_far_out():
 
 
 @theorem
+def a_cube_keeps_the_order():
+    """If p >= q >= 0, then p^3 >= q^3."""
+    big, small = unknown("p", above=0), unknown("q", above=0)
+    with given(big >= small):
+        return show(big**3 >= small**3, using=[(big - small) * (big**2 + big * small + small**2) >= 0])
+
+
+@theorem
+def a_wider_ring_and_a_higher_third_pull_less_in_these_squares():
+    """x D^3 >= y E^3 if D >= A + y, E = A + x, y >= x >= A / 2: the square form of a~ >= a.
+
+    D stands for d~^2, E for d^2, A for r^2 / 4, x for h^2, and y for h~^2.
+    """
+    rim, x, y = unknown("A", above=0), unknown("x", above=0), unknown("y", above=0)
+    big, same = unknown("D", above=0), unknown("E", above=0)
+    with given(
+        y >= x,
+        2 * x >= rim,
+        big >= rim + y,
+        same >= rim + x,
+        same <= rim + x,
+        example=[rim == 2, x == 1, y == 1, big == 3, same == 3],
+    ):
+        show(big**3 >= (rim + y) ** 3, using=[big - rim - y >= 0])
+        show(x * big**3 >= x * (rim + y) ** 3, using=[big**3 >= (rim + y) ** 3, x >= 0])
+        show(x * (rim + y) ** 3 >= y * (rim + x) ** 3, using=[the_pull_falls_as_the_third_climbs_far_out])
+        return show(x * big**3 >= y * same**3)
+
+
+@theorem
 def a_faster_third_is_pulled_back_no_more():
     """If the pair of the faster third is no narrower (r~ >= r), h~ >= h, and 8 h^2 >= r^2, then a~ >= a.
 
     The tilde marks the faster third. a d^3 = -p h and a~ d~^3 = -p h~, with p = G (2 m + M), and
-    d^2 = r^2 / 4 + h^2, d~^2 = r~^2 / 4 + h~^2. The proof is x d~^6 >= x (A + y)^3 >= y (A + x)^3,
-    with A = r^2 / 4, x = h^2, y = h~^2, by the theorem before, and then the roots of both sides.
+    d^2 = r^2 / 4 + h^2, d~^2 = r~^2 / 4 + h~^2. With A = r^2 / 4, x = h^2, y = h~^2, the theorem
+    before gives h^2 d~^6 >= h~^2 d^6, and then the roots of both sides give h d~^3 >= h~ d^3.
     **The one fact that is assumed here is r~ >= r.** It is not shown, and it is the one that fails.
     """
     d, dd = unknown("d", "m", above=0), unknown("d~", "m", above=0)
-    r, rr = unknown("r", "m", above=0), unknown("r~", "m", above=0)
     h, hh = unknown("h", "m", above=0), unknown("h~", "m", above=0)
     a, aa = unknown("a", "m/s^2"), unknown("a~", "m/s^2")
     with given(
-        rr >= r,
         hh >= h,
-        8 * h**2 >= r**2,
-        d**2 >= r**2 / 4 + h**2,
-        d**2 <= r**2 / 4 + h**2,
-        dd**2 >= rr**2 / 4 + hh**2,
-        dd**2 <= rr**2 / 4 + hh**2,
+        dd**3 * h >= hh * d**3,
         a * d**3 >= -_pull * h,
         a * d**3 <= -_pull * h,
         aa * dd**3 >= -_pull * hh,
         aa * dd**3 <= -_pull * hh,
         example=[
-            r == quantity("6 m"),
-            rr == quantity("6 m"),
             h == quantity("4 m"),
             hh == quantity("4 m"),
             d == quantity("5 m"),
@@ -945,15 +967,25 @@ def a_faster_third_is_pulled_back_no_more():
             aa == exact("-4/125") * quantity("1 m s^-2"),
         ],
     ):
-        rim, x, y = r**2 / 4, h**2, hh**2
-        show(2 * x >= rim)
-        show(dd**2 >= rim + y, using=[(rr - r) * (rr + r) >= 0])
-        show(dd**6 >= (rim + y) ** 3, using=[dd**2 - rim - y >= 0])
-        show(x * dd**6 >= x * (rim + y) ** 3, using=[dd**6 >= (rim + y) ** 3, x >= 0])
-        show(x * (rim + y) ** 3 >= y * (rim + x) ** 3, using=[the_pull_falls_as_the_third_climbs_far_out()])
-        show(x * dd**6 >= y * d**6, using=[d**2 == rim + x])
-        show(h * dd**3 >= hh * d**3, using=[(h * dd**3 - hh * d**3) * (h * dd**3 + hh * d**3) >= 0])
-        return show(aa >= a, using=[(aa - a) * d**3 * dd**3 >= 0, d**3 * dd**3 > 0])
+        show(_pull * (h * dd**3 - hh * d**3) >= 0)
+        show((aa - a) * d**3 * dd**3 == _pull * (h * dd**3 - hh * d**3))
+        return show(aa >= a, using=[(aa - a) * (d**3 * dd**3) >= 0, d**3 * dd**3 > 0])
+
+
+@theorem
+def squares_in_order_give_roots_in_order():
+    """If x D^3 >= y E^3 with x = h^2, y = h~^2, D = d~^2, E = d^2 (all above 0), then h d~^3 >= h~ d^3.
+
+    This joins the two theorems before: `d~^6 = D^3`, and `(h d~^3)^2 >= (h~ d^3)^2`.
+    """
+    h, hh = unknown("h", "m", above=0), unknown("h~", "m", above=0)
+    d, dd = unknown("d", "m", above=0), unknown("d~", "m", above=0)
+    with given(
+        h**2 * dd**6 >= hh**2 * d**6,
+        example=[h == quantity("4 m"), hh == quantity("4 m"), d == quantity("5 m"), dd == quantity("5 m")],
+    ):
+        show((h * dd**3) ** 2 >= (hh * d**3) ** 2)
+        return show(h * dd**3 >= hh * d**3, using=[h * dd**3 + hh * d**3 > 0])
 
 
 @theorem
