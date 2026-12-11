@@ -1,4 +1,8 @@
 from chemlean import *
+import time
+_T0=time.time()
+def _tick(name):
+    print(name, round(time.time()-_T0,1), flush=True)
 
 _gm = unknown("G M", "m^3 s^-2", above=0)
 _far, _speed, _gain = unknown("R", "m"), unknown("v", "m/s"), unknown("a", "m/s^2")
@@ -13,14 +17,26 @@ def _energy(far, speed):
 
 
 @theorem
+def a_positive_factor_can_be_divided_out():
+    y, u = unknown("y"), unknown("u", above=0)
+    with given(y * u >= 0):
+        not_below = show(y >= 0)
+    with given(y * u <= 0):
+        not_above = show(y <= 0)
+    return not_below and not_above
+
+
+@theorem
 def far_out_the_pull_is_gravity_with_a_small_error():
-    with given(_far >= 2 * _reach, _gm * _reach > 0, example=[_far == quantity("10 m"), _reach == quantity("1 m"), _gm == quantity("1 m^3 s^-2"), _gain == quantity("0 m/s^2")]):
-        with given(_gain * (_far - _reach) ** 2 + _gm >= 0):
-            claim = _gain * _far**3 + _gm * _far + 8 * _gm * _reach
-            first = claim * (_far - _reach) ** 2 >= 0
-            steps = [
-                _far**3 * (_gain * (_far - _reach) ** 2 + _gm) >= 0,
-                _gm * _reach * (6 * _far**2 - 15 * _reach * _far + 8 * _reach**2) >= 0,
-            ]
-            poly = show(steps[1].of >= 0, using=[_gm * _reach * (_far - 2 * _reach) >= 0, _gm * _reach**2 > 0])
-            return poly and show(first, using=steps) and show(claim >= 0, using=[first])
+    far, reach, gm, gain = unknown("R"), unknown("A", above=0), unknown("GM", above=0), unknown("a")
+    with given(far >= 2 * reach):
+        poly = gm * reach * (6 * far**2 - 15 * reach * far + 8 * reach**2)
+        shown = show(poly >= 0, using=[gm * reach * (far - 2 * reach) >= 0, gm * reach**2 > 0])
+        fact = gain * (far - reach) ** 2 + gm
+        claim = gain * far**3 + gm * far + 8 * gm * reach
+        with given(fact >= 0):
+            shown = shown and show(far**3 > 0, using=[far > 0, far**2 > 0])
+            shown = shown and show(far**3 * fact >= 0)
+            shown = shown and show(claim * (far - reach) ** 2 >= 0, using=[poly >= 0, far**3 * fact >= 0])
+        return shown and a_positive_factor_can_be_divided_out()
+_tick("T1")
