@@ -873,7 +873,6 @@ def shown(start, got):
     a, b, c, d = (float(Fraction(x, 10**start.places)) for x in start.middle)
     most = float(Fraction(start.ticks + sum(t for t, _ in start.stops), 1 << start.grain))
     most += float(Fraction(1, 1 << start.last))
-    in_line = "yes" if got.sense else "not sure"
     return [
         f"{start.name}: masses {', '.join(str(m) for m in start.masses)}",
         f"  a start within {float(Fraction(1, 1 << start.fine)):.1e} of r = (1, 0),"
@@ -881,9 +880,9 @@ def shown(start, got):
         f"    d = ({a:.15f}, {b:.15f}), d' = ({c:.15f}, {d:.15f})",
         f"  comes back turned within {most:.6f} ({got.steps} steps);"
         f" room used: {float(got.room):.4f} of 1",
-        f"  distances for all t: {_root(got.least2):.4f} to {_root(got.most2):.4f};"
-        f" never in one line: {in_line}; never its own mirror image: "
-        + ("yes" if got.no_mirror else "not sure"),
+        f"  distances for all t: {_root(got.least2):.4f} to {_root(got.most2):.4f}",
+        f"  never in one line: {'yes' if got.sense else 'not sure'};"
+        f" never its own mirror image run backwards: {'yes' if got.no_mirror else 'not sure'}",
     ]
 
 
@@ -906,6 +905,7 @@ def a_motion_near_the_triangle_comes_back_turned():
         and energy_spin_and_push_stay()
         and energy_and_spin_tell_the_third_body()
         and a_turn_takes_a_motion_to_a_motion()
+        and seen_by_pairs()
         and comes_back(closed(TRIANGLE))
     )
 
@@ -951,6 +951,7 @@ def three_alike_come_back_turned():
         and energy_spin_and_push_stay()
         and energy_and_spin_tell_the_third_body()
         and a_turn_takes_a_motion_to_a_motion()
+        and seen_by_pairs()
         and comes_back(closed(ALIKE))
     )
 
@@ -1011,12 +1012,14 @@ def leaf_b_for_an_exact_start_without_symmetry():
 #       a start within 3.6e-15 of r = (1, 0), r' = (-0.176, 10.094),
 #         d = (0.358366191155704, 0.895533263274680), d' = (-9.513398062674632, 4.204910388430309)
 #       comes back turned within 0.704102 (367 steps); room used: 0.0023 of 1
-#       distances for all t: 0.8290 to 1.1629; never in one line: yes
+#       distances for all t: 0.8290 to 1.1629
+#       never in one line: yes; never its own mirror image run backwards: yes
 #     three alike: masses 3, 4, 5
 #       a start within 3.6e-15 of r = (1, 0), r' = (0.238, 2.414),
 #         d = (1.461172565708265, -2.187140883292580), d' = (2.205533489953400, 2.294856761562897)
-#       comes back turned within 2.890808 (439 steps); room used: 0.0398 of 1
-#       distances for all t: 0.6942 to 2.8945; never in one line: not sure
+#       comes back turned within 2.890808 (461 steps); room used: 0.0393 of 1
+#       distances for all t: 0.6942 to 2.8945
+#       never in one line: not sure; never its own mirror image run backwards: not sure
 @main
 def show_the_closed_motions():
     """For each motion: the box of starts, the time of a round, and the distances for all t."""

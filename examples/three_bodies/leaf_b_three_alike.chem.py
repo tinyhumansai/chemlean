@@ -218,6 +218,7 @@ def three_alike_with_no_symmetry_come_back_turned():
         and _first.energy_spin_and_push_stay()
         and _first.energy_and_spin_tell_the_third_body()
         and _first.a_turn_takes_a_motion_to_a_motion()
+        and _first.seen_by_pairs()
         and _first.comes_back(_first.closed(LOPSIDED))
     )
 
@@ -242,7 +243,6 @@ def they_have_no_symmetry():
     got = _first.closed(LOPSIDED)
     return (
         three_alike_with_no_symmetry_come_back_turned()
-        and _first.seen_by_pairs()
         and len(set(LOPSIDED.masses)) == 3
         and got.spin != 0
         and got.no_mirror
@@ -255,7 +255,8 @@ def they_have_no_symmetry():
 #       a start within 2.2e-19 of r = (1, 0), r' = (0.000, -1.153),
 #         d = (-2.379003999444208, 3.114654399195330), d' = (1.138273220394987, 0.268840519205668)
 #       comes back turned within 11.800461 (7632 steps); room used: 0.0587 of 1
-#       distances for all t: 0.0759 to 4.7339; never in one line: not sure; never its own mirror image: yes
+#       distances for all t: 0.0759 to 4.7339
+#       never in one line: not sure; never its own mirror image run backwards: yes
 @main
 def show_the_closed_motion():
     """The box of starts, the time of a round, and the distances for all t."""
