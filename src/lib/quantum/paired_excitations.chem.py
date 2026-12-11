@@ -616,7 +616,7 @@ def the_depletion_coefficient_agrees_with_a_box_of_potassium_39():
 
 @theorem
 def the_mix_and_its_energies_hold_for_every_pair_of_energies():
-    """For any e and g n above zero, and any xi and gap above zero, with u^2 = (A + E) / 2E and
+    """For any e and g n above zero, any xi, and any gap above zero, with u^2 = (A + E) / 2E and
     v^2 = (A - E) / 2E, where A = e + g n: u^2 - v^2 = 1, [H, b-dagger] = E b-dagger, E^2 = A^2 - (g n)^2,
     and the ground energy E - A is below zero. For fermions, u^2 + v^2 = 1, and E is at least |xi| and gap."""
     e, push = unknown("e", "J", above=0), unknown("g n", "J", above=0)
