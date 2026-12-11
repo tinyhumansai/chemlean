@@ -1,0 +1,138 @@
+"""A temperature difference along two different metals makes a voltage (Seebeck, 1821).
+
+The voltage is the sum, along the loop, of the coefficient of each metal times the temperature step.
+A loop of one metal therefore gives nothing, whatever the temperatures. Heat carried with the
+current gives the reverse effect (Peltier), and the two are tied by Kelvin's relations: the
+Peltier coefficient is S T. For free electrons Mott's formula gives the size, S = -(pi^2/3) (k/e)
+(k T / E) times a number that depends on how collisions change with energy, and it was checked
+against a sum over the Fermi function. It gives the right sign and order for sodium and potassium,
+and the wrong sign for copper, silver, and gold.
+"""
+
+from chemlean import *
+
+_constants = use("constants")
+_identical = use("identical_particles")
+_thermodynamics = use("thermodynamics")
+_conduction = use("conduction")
+_k, _e = _constants.boltzmann, _constants.elementary_charge
+
+_NIST = (
+    "G. W. Burns, M. G. Scroger, G. F. Strouse, M. C. Croarkin, W. F. Guthrie, NIST Monograph 175, "
+    "Temperature-Electromotive Force Reference Functions and Tables for the Letter-Designated "
+    "Thermocouple Types Based on the ITS-90 (1993), https://nvlpubs.nist.gov/nistpubs/Legacy/MONO/nistmonograph175.pdf"
+)
+_WIKI = (
+    "Wikipedia, Seebeck coefficient, table of room-temperature values, "
+    "https://en.wikipedia.org/wiki/Seebeck_coefficient"
+)
+_LATTICE = "Wikipedia, infobox of the element: lattice constant at 20 C (Arblaster 2018)"
+
+
+def _above_zero(**parts):
+    """Refuse a part that is not above zero, naming it: the temperature must be above zero."""
+    for name, value in parts.items():
+        if not value > 0 * value:
+            raise ChemError(f"the {name} must be above zero: it is {value}")
+
+
+def pair_voltage(s_cold, s_mid, s_hot, cold, hot):
+    """The voltage of two metals joined at two temperatures: the area under S(T) from cold to hot.
+
+    S is the coefficient of the second metal minus that of the first. It is known at the cold end,
+    halfway, and at the hot end, and the area is taken with Simpson's rule.
+    """
+    _above_zero(cold=cold)
+    if not hot > cold:
+        raise ChemError(f"the hot junction must be hotter than the cold one: {hot} and {cold}")
+    return (hot - cold) / 6 * (s_cold + 4 * s_mid + s_hot)
+
+
+def _heated(voltage, s_cold, s_mid, s_hot, cold, hot):
+    """The cold junction is above 0 K, the hot one is hotter, and they are at most 1000 K apart."""
+    return 0 * cold < cold < hot and hot - cold <= quantity("1000 K")
+
+
+@law(when=_heated)
+def seebeck(voltage, s_cold, s_mid, s_hot, cold, hot):
+    """The voltage of a pair of metals is the area under their coefficient between the junctions.
+
+    Approximate: to 1%. Simpson's rule on three values is exact if S changes like a parabola.
+    The coefficients of types K and T, from 0 C up to 1000 K higher, are not quite parabolas,
+    and the worst of the cases tried is 0.5% (type K, 0 to 1000 C). The span of 1000 K is the span
+    of that table, and nothing beyond it was tried.
+    """
+    return abs(voltage - pair_voltage(s_cold, s_mid, s_hot, cold, hot)) < abs(voltage) / 100
+
+
+# Free electrons. A part of the current carried at each energy is weighted by how many electrons
+# are there and how far each goes before a collision.
+def _conductivity_at(energy_share, scattering):
+    """The share of the conductivity at an energy: the energy to the power `scattering`.
+
+    A power of 3/2 is a collision time that does not depend on energy, and 1 is a path between
+    collisions that does not.
+    """
+    if scattering == 1:
+        return energy_share
+    return energy_share * sqrt(energy_share)
+
+
+def free_electron_thermopower(temperature, filling_level, scattering):
+    """Mott's formula: S = -(pi^2/3) (k/e) (k T / filling level) * scattering."""
+    _above_zero(temperature=temperature, filling_level=filling_level)
+    return -(pi**2) / 3 * (_k / _e) * (_k * temperature / filling_level) * scattering
+
+
+_SPREAD = 30  # the weight of energies further than this many k T from the filling level is below 1e-13
+
+
+def _sum_over_the_fermi_function(temperature, filling_level, scattering):
+    """The heat that each electron carries, averaged as the current is carried, over all energies.
+
+    S = -(k/e) times the mean of (E - mu)/(k T), when each energy counts as often as electrons
+    can change there, f (1 - f), times the conductivity at that energy. The energies run from 30
+    k T below the filling level to 30 k T above it in steps of half a k T. The occupation f is the
+    Fermi function of `identical_particles`. Nothing of the formula is used.
+    """
+    _above_zero(temperature=temperature, filling_level=filling_level)
+    ratio = _k * temperature / filling_level
+    if not ratio * _SPREAD < 1:
+        raise ChemError(f"the band bottom is within {_SPREAD} k T of the filling level")
+    top = bottom = 0
+    for i in range(-2 * _SPREAD, 2 * _SPREAD + 1):
+        x = exact(i) / 2
+        f = _identical.mean_occupation(filling_level * (1 + ratio * x), filling_level, temperature, True)
+        weight = f * (1 - f) * _conductivity_at(1 + ratio * x, scattering)
+        top, bottom = top + weight * x, bottom + weight
+    return -(_k / _e) * top / bottom
+
+
+def _degenerate(temperature, filling_level, scattering):
+    """The filling level is above 50 k T, so electrons are packed, and `scattering` is 1 or 3/2."""
+    return (
+        temperature > 0 * temperature
+        and filling_level > 50 * _k * temperature
+        and scattering in (1, exact("3/2"))
+    )
+
+
+@reduction(
+    of=_sum_over_the_fermi_function,
+    tried=[
+        (quantity("300 K"), quantity("3.24 eV"), exact(1)),
+        (quantity("300 K"), quantity("2.12 eV"), exact("3/2")),
+        (quantity("300 K"), quantity("1.3 eV"), exact("3/2")),
+        (quantity("300 K"), quantity("1.3 eV"), exact(1)),
+        (quantity("20 K"), quantity("7 eV"), exact("3/2")),
+    ],
+    within=exact("0.003"),
+    when=_degenerate,
+)
+def mott_thermopower(temperature, filling_level, scattering):
+    """Electrons packed far below the filling level give S = -(pi^2/3) (k/e) (k T / mu) times 1 or 3/2.
+
+    Approximate: the sum has corrections of the order of (k T / mu)^2, below 0.3% at the edge of
+    the range.
+    """
+    return free_electron_thermopower(temperature, filling_level, scattering)
