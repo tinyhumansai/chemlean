@@ -15,7 +15,7 @@ import itertools
 import random
 import sys
 import threading
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Container, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from fractions import Fraction
@@ -1160,23 +1160,37 @@ def show(claim: object, using: Sequence[object] = ()) -> bool:
         return claim
     if not isinstance(claim, Claim):
         raise ChemError(f"show takes a comparison of unknowns, such as x > 0, not {claim!r}")
-    helpers, before = [], len(_now.given)
+    before = len(_now.given)
     try:
-        for hint in using:
-            if isinstance(hint, Unknown):
-                if not _is_defined(hint):
-                    raise ChemError(f"{hint} may divide by zero, so it cannot help")
-                helpers.append(hint.top)
-                continue
-            for step in _as_claims([hint], "using"):
-                if not step.holds():
-                    raise _not_shown(step)
-                _now.given.append(step)
-        if not claim.holds(helpers):
+        if not claim.holds(_help_from(using)):
             raise _not_shown(claim)
     finally:
         del _now.given[before:]
     return True
+
+
+def _help_from(using: Sequence[object]) -> list[Polynomial]:
+    """Formulas whose squares may help. Claims are shown, and then given until the caller ends."""
+    helpers = []
+    for hint in using:
+        if isinstance(hint, Unknown):
+            if not _is_defined(hint):
+                raise ChemError(f"{hint} may divide by zero, so it cannot help")
+            helpers.append(hint.top)
+            continue
+        for step in _as_claims([hint], "using"):
+            if not step.holds():
+                raise _not_shown(step)
+            _now.given.append(step)
+    return helpers
+
+
+def _alone(one: Unknown) -> _Name | None:
+    """The name, if this is a single unknown and nothing else."""
+    names = _names_in(one.top)
+    if len(names) != 1 or names[0].square or one.below:
+        return None
+    return names[0] if dict(one.top) == {((names[0].number, 1),): Fraction(1)} else None
 
 
 def _rates(rates: object) -> dict[int, Unknown]:
@@ -1187,19 +1201,17 @@ def _rates(rates: object) -> dict[int, Unknown]:
         if not isinstance(pair, tuple) or len(pair) != 2 or not isinstance(pair[0], Unknown):
             raise ChemError("say how each unknown changes as pairs, such as [(place, speed)]")
         one, rate = pair[0], _formula(pair[1])
-        names = _names_in(one.top)
-        if rate is None or len(names) != 1 or names[0].square or one.below:
+        name = _alone(one)
+        if rate is None or name is None:
             raise ChemError(f"only a single unknown has a rate of its own, and not {one}")
-        if dict(one.top) != {((names[0].number, 1),): Fraction(1)}:
-            raise ChemError(f"only a single unknown has a rate of its own, and not {one}")
-        if names[0].number in found:
+        if name.number in found:
             raise ChemError(f"{one} has two rates")
         if rate.top:
             unit = tuple(a - b for a, b in zip(one.dimension, rate.dimension, strict=True))
             if time not in (None, unit):
                 raise ChemError(f"the rate of {one} is for another unit of time than the others")
             time = unit
-        found[names[0].number] = rate
+        found[name.number] = rate
     return found
 
 
@@ -1262,14 +1274,7 @@ def lasts(
     assume(starts, sys._getframe(1).f_code)
     was_moving = _now.moving
     before = _now.given[:]
-    _now.given[:] = [
-        claim
-        for claim in before
-        if not any(
-            name.number in changing
-            for name in _all_names_in(claim.of.top, *(key.base for key in claim.of.below))
-        )
-    ]
+    _now.given[:] = [claim for claim in before if not _mentions(claim.of, changing)]
     fixed = _now.given[:]
     _now.moving = was_moving | changing.keys()
     try:
@@ -1335,3 +1340,180 @@ def _holds_with(claim: Claim, helpers: Sequence[Claim]) -> bool:
         return True
     _use_if_shown(helpers, quickly=False)
     return claim.holds()
+
+
+# --- Steps. ---
+
+
+def repeats(
+    steps: Sequence[object],
+    start: Sequence[object],
+    keeps: Sequence[object],
+    new: Sequence[object] = (),
+    each: Sequence[object] = (),
+    using: Sequence[object] = (),
+    example: Sequence[object] = (),
+) -> bool:
+    """Show that claims hold after any number of steps, such as for a sum of any length.
+
+    `steps` says what each step makes of the unknowns, all at once, and `start` what they are
+    before the first one:
+
+        repeats(
+            [(total, total + size * part), (bound, bound + size)],
+            start=[(total, 0), (bound, 0)],
+            keeps=[total <= bound],
+            new=[size, part],
+            each=[size >= 0, part <= 1],
+        )
+
+    `new` names unknowns that are other numbers at each step, such as the next term. `each` holds
+    what is true of them at every step. It is assumed, and not shown. An unknown in neither
+    `steps` nor `new` is the same number all along.
+
+    This shows that each claim in `keeps` holds at the start. Then it takes all of them as given,
+    for numbers that nobody has chosen, and shows each for what one step makes of those numbers.
+
+    **Why that is enough.** The claims hold before the first step, so also after it, so also after
+    the second, and so on up to any step. This is proof by induction.
+
+    What is given about an unknown that changes, or is new, is not used, as it may be true of one
+    of its numbers only. Nor is what an unknown that changes is `above`. `using` holds what helps,
+    as in `show`, and is asked for after `keeps` and `each` are given. At least one step has to be
+    possible, and `example` names one as it does for `given`.
+    """
+    after = _pairs(steps, "steps")
+    first = _pairs(start, "start")
+    fresh = _fresh(new, after)
+    for number, value in after.items():
+        text = _names[number].text
+        if number not in first:
+            raise ChemError(f"say where {text} starts, as in start=[({text}, 0)]")
+        for result in (first[number], value):
+            if result.top and result.dimension != _names[number].dimension:
+                raise ChemError(f"{text} would change its unit, from one step to the next")
+    for number, value in first.items():
+        if number not in after:
+            raise ChemError(f"{_names[number].text} has a start and no step")
+        if _mentions(value, after):
+            raise ChemError(
+                f"{_names[number].text} cannot start at {value}, as that changes with the steps"
+            )
+    kept, true = _as_claims(keeps, "keeps"), _as_claims(each, "each")
+    if not kept:
+        raise ChemError("say what each step keeps, as in keeps=[x >= 0]")
+    for formula in (*first.values(), *(claim.of for claim in kept)):
+        for name in fresh:
+            if _mentions(formula, {name.number}):
+                raise ChemError(
+                    f"{name.text} is another number at each step, so it cannot be in `start` or "
+                    "`keeps`"
+                )
+    assumed = [f"'{claim}'" for claim in true]
+    assumed += [f"'{name.text} > {name.above}'" for name in fresh if name.above is not None]
+    assume([f"at every step: {claim}" for claim in assumed], sys._getframe(1).f_code)
+    before, was_moving = _now.given[:], _now.moving
+    changing = {*after, *(name.number for name in fresh)}
+    fixed = [claim for claim in before if not _mentions(claim.of, changing)]
+    _now.moving = was_moving | after.keys()
+    try:
+        _now.given[:] = fixed
+        for claim in kept:
+            if not Claim(_replaced(claim.of, first), claim.kind).holds():
+                raise ChemError(f"'{claim}' is not so at the start, or that cannot be shown")
+        for _ in range(len(kept) + len(true)):
+            _use_if_defined([*kept, *true])
+        for claim in [*kept, *true]:
+            if not _is_defined(claim.of):
+                raise ChemError(f"'{claim}' may divide by zero, so say in `keeps` why it does not")
+        if not _has_a_case(_as_claims(example, "example")):
+            raise ChemError(
+                "no step was found that meets all claims of `keeps` and `each`. If there is one, "
+                "name it with example=[x == 2, ...]"
+            )
+        squares = _help_from(using)
+        for claim in kept:
+            later = Claim(_replaced(claim.of, after), claim.kind)
+            if not later.holds(squares):
+                case = _a_case([*_now.given, later.opposite()])
+                raise ChemError(
+                    f"'{claim}' is not kept by every step"
+                    + (f": it fails after {_spoken(case)}" if case else ", or that cannot be shown")
+                )
+            _now.given.append(later)
+    finally:
+        _now.given[:], _now.moving = before, was_moving
+    return True
+
+
+def _pairs(pairs: Sequence[object], word: str) -> dict[int, Unknown]:
+    found: dict[int, Unknown] = {}
+    for pair in pairs:
+        if not isinstance(pair, tuple) or len(pair) != 2 or not isinstance(pair[0], Unknown):
+            raise ChemError(f"`{word}` takes pairs of an unknown and a formula, as in [(x, x + 1)]")
+        name, value = _alone(pair[0]), _formula(pair[1])
+        if name is None or value is None:
+            raise ChemError(f"`{word}` takes only a single unknown for each formula, not {pair[0]}")
+        if name.number in found:
+            raise ChemError(f"{name.text} has two {word}")
+        found[name.number] = value
+    return found
+
+
+def _fresh(new: Sequence[object], after: Mapping[int, Unknown]) -> list[_Name]:
+    found = []
+    for one in new:
+        name = _alone(one) if isinstance(one, Unknown) else None
+        if name is None:
+            raise ChemError(f"`new` takes unknowns, not {one!r}")
+        if name.number in after:
+            raise ChemError(f"{name.text} changes in steps, so it cannot be new")
+        found.append(name)
+    return found
+
+
+def _mentions(formula: Unknown, numbers: Container[int]) -> bool:
+    """Whether any of these names is in a formula, also inside a root or below a line."""
+    return any(
+        name.number in numbers
+        for name in _all_names_in(formula.top, *(key.base for key in formula.below))
+    )
+
+
+def _replaced(formula: Unknown, by: Mapping[int, Unknown]) -> Unknown:
+    """The formula with other formulas for some of its names, all put in at once.
+
+    It is worked out again from its parts, by the same arithmetic that made it. So what is divided
+    by has to be shown not to be zero, and what a root is taken of not to be below it.
+    """
+    if not _mentions(formula, by):
+        return formula
+    # The numbers in a polynomial have no unit of their own, so all of this is without units.
+    result = Unknown({}, {}, _PLAIN, True)
+    for under, top in formula.pieces.items():
+        part = _put_in(top, by)
+        for key, power in under:
+            part = part / _put_in(key.base, by) ** power
+        result = result + part
+    good = result.never_negative
+    return Unknown(result.top, result.below, formula.dimension, good, result.pieces)
+
+
+def _put_in(a: Polynomial, by: Mapping[int, Unknown]) -> Unknown:
+    total = Unknown({}, {}, _PLAIN, True)
+    for monomial, number in a.items():
+        part = Unknown(constant(number), {}, _PLAIN, number >= 0)
+        for x, power in monomial:
+            part = part * _one_put_in(_names[x], by) ** power
+        total = total + part
+    return total
+
+
+def _one_put_in(name: _Name, by: Mapping[int, Unknown]) -> Unknown:
+    if name.number in by:
+        one = by[name.number]
+        return Unknown(one.top, one.below, _PLAIN, one.never_negative, one.pieces)
+    alone = Unknown({((name.number, 1),): Fraction(1)}, {}, _PLAIN, name.square is not None)
+    if name.square is None or not _mentions(alone, by):
+        return alone
+    return _put_in(name.square, by).square_root()

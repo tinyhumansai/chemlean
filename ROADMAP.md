@@ -85,7 +85,7 @@ lists the decisions each step needs. Its recommendations are proposals, not comm
 
 ## Out of scope for now
 
-- proving statements for all reactions or all step counts, which needs induction.
+- proving statements for all reactions at once.
   One exception is worth noting: structural results about reaction networks — conservation
   invariants and deficiency — hold for every initial state and every rate constant and come
   from one finite exact computation, no kernel involved. See

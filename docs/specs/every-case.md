@@ -25,6 +25,7 @@ bodies keep their energy, whatever they weigh and wherever they are.
 | `show(claim, using=[...])` | shows a claim, with formulas whose squares may help, or claims to show first |
 | `change(formula, [(x, v), (v, a)])` | how fast a formula changes, if `x` changes at the rate `v`, and `v` at `a` |
 | `lasts(rates, always=[...], never_falls=[...])` | what is true at the start is true at every later time |
+| `repeats(steps, start=[...], keeps=[...])` | what is true at the start, and is kept by each step, is true after any number of steps |
 
 A comparison of unknowns is a claim, and asking whether it is true asks for a proof:
 
@@ -66,10 +67,42 @@ What is given about something that moves is not used, and neither is what it is 
 at the start. A fact of nature that holds at every moment, such as a bound on a force, goes in
 `throughout=[...]`. **It is assumed, and not shown.**
 
+## Any number of steps
+
+A sum can have any number of terms. `repeats` says what one more step does, and what stays true:
+
+```python
+from chemlean import *
+
+total, bound = unknown("total"), unknown("bound")
+term, size = unknown("term"), unknown("size")
+
+
+@theorem
+def a_sum_is_at_most_the_sum_of_the_sizes():
+    return repeats(
+        [(total, total + term), (bound, bound + size)],
+        start=[(total, 0), (bound, 0)],
+        keeps=[total <= bound, -total <= bound],
+        new=[term, size],
+        each=[term <= size, -term <= size],
+    )
+```
+
+It shows each claim in `keeps` at the start. Then it takes all of them as given, for numbers that nobody has
+chosen, and shows each for what one step makes of those numbers. So they hold after one step, after two, and so
+on. This is *proof by induction*. All the steps in the list happen at once.
+
+- `new` names what is another number at each step, such as the next term. Anything else is the same all along.
+- `each` holds what is true of those at every step. **It is assumed, and not shown.**
+- What is given about a number that changes or is new is not used, and neither is what a changing one is `above`.
+- A true claim is refused if one step alone does not keep it. Then `keeps` has to say more. To show that
+  `(x.y)^2` is at most `|x|^2 |y|^2`, it has to say too that both of those are at least 0.
+
 ## What it assumes
 
 `chemlean --evidence` lists what each claim assumes: what is given, what has to be true at the start, and what is
-said to hold at every moment.
+said to hold at every moment or step.
 
 ```text
   theorem 'it_never_comes_back': rests on assumptions
@@ -81,7 +114,7 @@ said to hold at every moment.
     at the start: '(- 2 G M + R v^2 - R c) / (R) >= 0'
 ```
 
-So that nothing goes missing, `given` and `lasts` have to be in the body of the theorem or `assert` itself, and
+So that nothing goes missing, `given`, `lasts`, and `repeats` have to be in the body of the theorem or `assert` itself, and
 not in a helper or a generator. What a number is `above` is part of what the number is, and is not listed.
 
 ## What you have to trust
@@ -89,7 +122,8 @@ not in a helper or a generator. What a number is `above` is part of what the num
 - **The search is not trusted.** A proof is a list of products of known facts and squares that add up to the
   claim. Another piece of code multiplies it out and compares, so a search that errs loses proofs and makes no
   false ones.
-- **This is trusted:** the arithmetic of formulas, the rules for roots and for change, and the rule of `lasts`.
+- **This is trusted:** the arithmetic of formulas, the rules for roots and for change, and the rules of `lasts` and
+  `repeats`.
   They are in `src/chemlean/prover.py`, with the reason for each beside it. No one has checked them with another
   prover.
 - **We tried to fool it.** Of random claims with random things given, it showed 409. None failed on the cases
@@ -102,7 +136,7 @@ not in a helper or a generator. What a number is `above` is part of what the num
 ## Limits
 
 - It knows sums, products, quotients, whole powers, roots, and sizes. It has no waves, exponentials, or
-  logarithms of an unknown, no sums of unknown length, and no limits.
+  logarithms of an unknown, and no limits.
 - `lasts` takes for granted that the motion goes on, and that what moves does so without a jump. It says nothing
   after a collision.
 - Numbers have to be exact, so `pi` and measured numbers are refused.
