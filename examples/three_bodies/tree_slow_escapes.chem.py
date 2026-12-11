@@ -712,7 +712,7 @@ def the_tide_on_the_leaver_is_small():
     h' <= R |T|. Not shown here.
     """
     return sorry(
-        "show, for any masses and places with 0 < r < R: D'' = -G M D / R^3 + T with "
+        "for any masses and places with 0 < r < R: D'' = -G M D / R^3 + T with "
         "|T| <= G M r / (R - r)^3, and R'' = h^2 / R^3 + D.D'' / R. The second is the identity "
         "R R' = D.D' differentiated twice. The first: D'' = -G (M / (m1 + m2)) sum m_i f(u_i), "
         "u_i the arrow from body i to the third, f(x) = x / |x|^3; the internal pull of the pair "
@@ -720,7 +720,7 @@ def the_tide_on_the_leaver_is_small():
         "body i from the centre, with sum of m_i |offset_i| = 2 m1 m2 r / (m1 + m2) "
         "<= (m1 + m2) r / 2. "
         "The mean value theorem on the segment from D to u_i, which is at least R - r from 0, "
-        "gives the bound"
+        "gives |f(u_i) - f(D)| <= 2 |offset_i| / (R - r)^3, and then the bound on T"
     )
 
 
@@ -733,7 +733,7 @@ def the_spin_stays_bounded_on_a_whole_swing():
     borderline, the time is not bounded by that.
     """
     return sorry(
-        "show that h stays below a number H that depends on the start, along a whole outward leg "
+        "h stays below a number H that depends on the start, along a whole outward leg "
         "with R' > 0, not only for a horizon. Known: for R' >= w > 0 it follows from "
         "h' <= 8 G M A / R^2. "
         "Open for a leg on which R' goes to 0, such as e at the end = 0"
