@@ -302,8 +302,9 @@ def the_short_formula_for_b_is_refused_outside_its_range():
 
 @theorem
 def half_the_light_is_inside_re_when_twice_n_is_whole():
-    """Half the light is inside Re for n = 1, 3/2, 2, 4 and 10, and for n = 4 under a third inside Re / 2.
+    """Half the light is inside Re for n = 1, 3/2, 2, 4 and 10.
 
+    For n = 4 under a third of it is inside Re / 2, and over two thirds inside 2 Re.
     The law is refused for n of 1/2 and 21, and for a 2n that is not whole.
     """
     return (
