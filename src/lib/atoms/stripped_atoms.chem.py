@@ -870,11 +870,7 @@ def displaced_levels(before, after):
     old = {level[:3]: level[3] for level in before[2]}
     new = {level[:3]: level[3] for level in after[2]}
     ground = _ground(before[2])
-    return (
-        set(old) == set(new)
-        and ground == _ground(after[2])
-        and all(new[key] > old[key] for key in old if key != ground)
-    )
+    return set(old) == set(new) and all(new[key] > old[key] for key in old if key != ground)
 
 
 @theorem
