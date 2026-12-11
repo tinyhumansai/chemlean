@@ -70,6 +70,7 @@ number.
 | `factors`, P, facts | that P is not zero, as it is a product of what is not |
 | `square`, fact | that the square of what is not zero is above it |
 | `use`, statement, claim, formulas, facts, bounds | what an earlier statement says, with formulas in for its atoms |
+| `kept`, statement, claim, at, names, given, each | in a proof of `repeats`, what an earlier `repeats` keeps, `at` the start, `now` before the step, or `next` after it |
 
 **Rules.** `rule` says what has to be shown. The checker works out the rates of change itself.
 
@@ -88,6 +89,14 @@ has to give each atom of `g` a value, from what is true where they are only just
 [what never runs out](every-case.md#what-never-runs-out). Without `value`, `x' = -1` would pass with the share
 `-1 / x`, and `x` reaches 0. The proofs of claims with `>` come in the order in which they were shown, and each may
 take those before it for true at that moment, but not those after it, so that no two lean on each other.
+
+**One induction that rests on another.** A `kept` step names, for each atom of the earlier statement, the unknown
+here that it is. The checker asks that each unknown that changes there changes here, from the same start by the same
+step, and that what is fixed there is fixed here. Then it works out the claim at the start, now, or next by itself.
+`given` are the facts that show what the earlier one was given, and `each`, at a step, what it takes at every step.
+All of those have to come before the first `kept` fact of the proof, so that none rests on what is kept. Only an
+earlier statement whose steps and claims are polynomials in unknowns can be kept. See
+[one induction that rests on others](every-case.md#one-induction-that-rests-on-others).
 
 The reason why each is enough is in [proofs for every case](every-case.md).
 

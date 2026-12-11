@@ -19,6 +19,7 @@ program and fails if that comment is out of date.
 | [`combustion.chem.py`](combustion.chem.py) | Burning methane. Check this with `uv run chemlean examples/combustion.chem.py`. |
 | [`benzene.chem.py`](benzene.chem.py) | How much stronger benzene is than its bonds, from its nuclei and electrons. Takes about a minute. |
 | [`bouncing_ball.chem.py`](bouncing_ball.chem.py) | A ball that bounces is never above where it was dropped: a proof through every flight and every bounce. |
+| [`bounces_add_up.chem.py`](bounces_add_up.chem.py) | A ball that bounces for ever travels a finite way: three inductions, one resting on the other two, for every bounce. |
 | [`bond_strengths.chem.py`](bond_strengths.chem.py) | How strongly four small molecules hold together, found in four ways and measured. Takes about a minute. |
 | [`nothing_runs_out.chem.py`](nothing_runs_out.chem.py) | A reaction never uses up all of what it runs on, no part of an epidemic goes below zero, and a cup of coffee never cools past the room, for every rate. |
 | [`common_molecules.chem.py`](common_molecules.chem.py) | Unit tests for common molecules, one claim per line. |
