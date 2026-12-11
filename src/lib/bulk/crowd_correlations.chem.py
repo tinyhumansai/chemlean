@@ -244,7 +244,7 @@ def mean_field_speed_change(first, others, particles, stiffness, mass_, step):
     """The average speed of a particle in a crowd that starts independent changes by the pull of
     the single-particle distributions (Vlasov's closure), times the time.
 
-    Approximate: to 3% in its range, and at most 1.8% in 60 cases at its edges. It is a first-order
+    Approximate: to 3% in its range, and at most 2.4% in 60 cases at its edges. It is a first-order
     step: the pull is taken at the start and the particles are not allowed to move. The step has to
     be short for that. The raw run follows all members in 8 sub-steps, and 4 times as many move
     the gaps at the edges by under 0.01%.
@@ -403,10 +403,9 @@ def _edge(first, others, particles, stiffness, mass_):
 
 @theorem
 def the_mean_field_step_holds_inside_its_range_and_fails_outside():
-    """Six cases at 99% of the longest step, with 2, 3 and 4 particles and two masses, are each
-    off by under 1.5% (1.4% at most). At twice the longest step the range is False, though the
-    formula is still within 2.6% there: the range is cautious. At 0.4 s with 4 particles it is
-    145% off."""
+    """Six cases at 99% of the longest step, with 2, 3 and 4 particles and masses of 0.2 and 1 kg,
+    are each off by under 1.1% (1.06% at most). At twice the longest step the range is False: the
+    formula is then off by up to 5.0%, and by 145% at 0.4 s with 4 particles."""
     gaps = []
     for particles in (2, 3, 4):
         for mass_ in (quantity("0.2 kg"), quantity("1 kg")):
@@ -417,7 +416,7 @@ def the_mean_field_step_holds_inside_its_range_and_fails_outside():
             gaps.append(mean_field_speed_change.gap(*args, edge * exact("0.99")))
     long_step = (_FIRST, _OTHERS, 4, _K, _KG, quantity("0.4 s"))
     return (
-        max(gaps) < exact("0.015")
+        max(gaps) < exact("0.011")
         and not mean_field_speed_change.applies(*long_step)
         and mean_field_speed_change.gap(*long_step) > exact("1.4")
     )
