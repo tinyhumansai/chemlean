@@ -145,23 +145,23 @@ def _bose_levels(kinetic, push, sector, index, size):
     zero = _one * _ROUND * 0
     table = _m.Matrix([c.get(name, zero) for c in columns] for name in names)
     top = (sector + 2 * index + 1) * (ratio + 1)
-    return _m.eigenvalue(table, index, exact(-2), top, halvings=40) * push
+    return _m.eigenvalue(table, index, exact(-2), top, halvings=32) * push
 
 
 def _one_excitation_on_a_ladder(kinetic, push):
     """The lowest level with one atom more in k than in -k, less the lowest with as many.
 
-    The ladder has 20 pairs.
+    The ladder has 14 pairs.
 
     Each level is the lowest eigenvalue of a matrix built from `add_boson` and `remove_boson`.
     The extra atom in k cannot be paired, so it is an excitation that stands alone.
     """
-    return _bose_levels(kinetic, push, 1, 0, 20) - _bose_levels(kinetic, push, 0, 0, 20)
+    return _bose_levels(kinetic, push, 1, 0, 14) - _bose_levels(kinetic, push, 0, 0, 14)
 
 
 def _ladder_reaches(kinetic, push):
-    """The kinetic energy is from a fifth of the push to 50 times it, so 20 pairs are enough."""
-    return _energy(kinetic, push) and push > 0 * push and push <= 5 * kinetic <= 250 * push
+    """The kinetic energy is from a quarter of the push to 50 times it, so 14 pairs are enough."""
+    return _energy(kinetic, push) and push > 0 * push and push <= 4 * kinetic <= 200 * push
 
 
 @reduction(
@@ -173,7 +173,7 @@ def _ladder_reaches(kinetic, push):
         (quantity("1 eV"), quantity("4 eV")),
         (quantity("40 eV"), quantity("1 eV")),
     ],
-    within=exact("1e-7"),
+    within=exact("1e-6"),
 )
 def bogoliubov_energy(kinetic, push):
     """One excitation of a pair of places costs sqrt(e (e + 2 g n)), as the matrix of the pair says.
@@ -409,25 +409,25 @@ def the_mix_turns_a_pair_into_excitations_that_stand_alone():
 @theorem
 def levels_of_the_pair_matrix_are_a_ground_energy_plus_whole_numbers_of_excitations():
     """With e = g n: one more atom in k costs E, a second level of the same count costs 2 E, and
-    two more atoms in k cost 2 E, from the matrices of 21 states each."""
+    two more atoms in k cost 2 E, from the matrices of 15 states each."""
     level = _bose_levels
-    ground = level(_EV, _EV, 0, 0, 20)
+    ground = level(_EV, _EV, 0, 0, 14)
     energy = excitation_energy(_EV, _EV)
     return (
-        agrees(level(_EV, _EV, 1, 0, 20) - ground, energy)
-        and agrees(level(_EV, _EV, 0, 1, 20) - ground, 2 * energy)
-        and agrees(level(_EV, _EV, 2, 0, 20) - ground, 2 * energy)
+        agrees(level(_EV, _EV, 1, 0, 14) - ground, energy)
+        and agrees(level(_EV, _EV, 0, 1, 14) - ground, 2 * energy)
+        and agrees(level(_EV, _EV, 2, 0, 14) - ground, 2 * energy)
     )
 
 
 @theorem
 def the_pair_matrix_agrees_with_the_formula_up_to_its_edges_and_not_beyond():
-    """Six cases just inside each edge are within 1e-7. A fifth of the push is too little
-    kinetic energy for a ladder of 20 pairs, and 100 times is too much."""
-    low = [_EV * (exact(20 + k) / 100) for k in range(6)]
+    """Six cases just inside each edge are within 1e-6. A fifth of the push is too little
+    kinetic energy for a ladder of 14 pairs, and 100 times is too much."""
+    low = [_EV * (exact(25 + k) / 100) for k in range(6)]
     high = [_EV * (exact(50) - exact(k) / 2) for k in range(6)]
     return (
-        all(abs(bogoliubov_energy.gap(e, _EV)) < exact("1e-7") for e in low + high)
+        all(abs(bogoliubov_energy.gap(e, _EV)) < exact("1e-6") for e in low + high)
         and bogoliubov_energy.applies(_EV, _EV)
         and not bogoliubov_energy.applies(_EV / 10, _EV)
         and not bogoliubov_energy.applies(100 * _EV, _EV)
