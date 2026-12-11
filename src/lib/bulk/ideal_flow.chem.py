@@ -57,8 +57,8 @@ def panel_force(shape, density, speed, circulation, incidence, panels):
     positive when the circulation runs clockwise. The flow comes at `incidence` radians, a plain
     number, to the length of the body. Its speed along the surface is worked out from a complex
     velocity potential, then Bernoulli gives the pressure on each of `panels` panels, and the force
-    is the sum of pressure times panel. A pressure that is the same everywhere adds up to nothing on a
-    closed body, so it is left out: the pressures are those above the far-away one.
+    is the sum of pressure times panel. A pressure that is the same everywhere adds up to nothing
+    on a closed body, so it is left out: the pressures are those above the far-away one.
     """
     if not (speed > 0 * speed and density > 0 * density):
         raise ChemError("the flow needs a speed and a density above zero")
@@ -144,7 +144,7 @@ def _not_squeezed(push, density, speed, size, sound_speed):
 
 @law(when=_not_squeezed)
 def kutta_joukowski(lift, density, speed, circulation, sound_speed):
-    """A body in a steady flow with no friction is pushed across it by density x speed x circulation.
+    """A body in a steady frictionless flow is pushed across it by density x speed x circulation.
 
     The push is per length of a long body, and the same for any shape. The circulation is that of
     the speed along any loop around the body, and it is what makes the pressure higher on one side.
