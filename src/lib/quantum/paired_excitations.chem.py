@@ -568,8 +568,8 @@ def a_paired_metal_never_gives_an_excitation_below_the_gap():
     return (
         agrees(quasiparticle_energy(0 * gap, gap), gap)
         and all(e > gap for e in levels)
-        and paired_energy(3 * gap, 4 * gap) == 5 * gap
-        and quasiparticle_energy(-gap, 0 * gap) == gap
+        and agrees(paired_energy(3 * gap, 4 * gap), 5 * gap)
+        and agrees(quasiparticle_energy(-gap, 0 * gap), gap)
         and _superconductivity.one_ratio_for_all(gap, critical)
         and refused
         and not paired_energy.applies(0 * gap, 0 * gap)
