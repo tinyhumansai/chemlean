@@ -258,6 +258,12 @@ def the_code_asks_what_the_last_theorem_is_given():
         return show(spare > _inner / reach)
 
 
+# What the code has of the state at the moment of its yes: ends of bounds on R', R - A, and K.
+_low = unknown("R' at least", "m/s", above=0)
+_near = unknown("R - A at least", "m", above=0)
+_spare = unknown("K at least", "kg m^2 s^-2", above=0)
+
+
 @theorem
 def the_bounds_give_what_the_last_theorem_starts_from():
     """What `leaves_sooner` computes on bounds gives, for the truth, what `the_sooner_tests_last` needs.
@@ -272,9 +278,7 @@ def the_bounds_give_what_the_last_theorem_starts_from():
     **Not covered:** that w, which the code gives as a root, is not below the root of `kept` by
     rounding. Here w^2 is `kept` to the digit; the program has the ends of a root.
     """
-    low = unknown("R' at least", "m/s", above=0)
-    near = unknown("R - A at least", "m", above=0)
-    spare = unknown("K at least", "kg m^2 s^-2", above=0)
+    low, near, spare = _low, _near, _spare
     with given(_room >= near):
         with given(
             _speed >= low,
@@ -296,10 +300,67 @@ def the_bounds_give_what_the_last_theorem_starts_from():
             ],
         ):
             return (
-                show(_speed**2 - 2 * _pull / _room >= _least**2, using=[_pull / _room <= _pull / near])
+                show(
+                    _speed**2 - 2 * _pull / _room >= _least**2,
+                    using=[_pull / _room <= _pull / near],
+                )
                 and show(_speed > 0)
                 and show(_share * _least**2 / 2 - _energy > _inner / _reach)
             )
+
+
+@theorem
+def a_yes_of_leaves_sooner_lasts():
+    """What `leaves_sooner` says yes to at one moment is true of the truth from then on.
+
+    The three theorems are joined, in order, and each is checked to fit:
+
+    1. `the_bounds_give_what_the_last_theorem_starts_from`: from the bounds that the code has, the
+       state meets what `the_sooner_tests_last` needs at the start,
+    2. `the_code_asks_what_the_last_theorem_is_given`: the test G m1 m2 / K < A is K > G m1 m2 / A,
+    3. `the_sooner_tests_last`, which then holds from that moment on.
+
+    **Assumed**, and listed by `--evidence`: at the start, what the code checks of the bounds, and
+    r < A < R. At every moment, the three facts of `for_ever_after` (`_triangle`, `_slowing`,
+    `_binding`) and r > 0. These are the facts that `the_sooner_tests_last` takes. That they hold
+    for three bodies is shown in `for_ever_after`, with the same formulas: that is joined by hand,
+    as the unknowns there are not reachable from here.
+    """
+    return joined(
+        [
+            the_bounds_give_what_the_last_theorem_starts_from,
+            the_code_asks_what_the_last_theorem_is_given,
+            the_sooner_tests_last,
+        ],
+        [
+            *[(_room, _speed), (_speed, _gain), (_gain, _gain_rate)],
+            *[(_within, _within_rate), (_gap, _gap_rate)],
+        ],
+        always=[_room > 0, _speed > 0, _within < _reach, _room >= _room_first],
+        start=[
+            _speed >= _low,
+            _room >= _near,
+            _room > 0,
+            _gap > 0,
+            _within < _reach,
+            _room == _room_first,
+            _least**2 == _low**2 - 2 * _pull / _near,
+            _share * _least**2 / 2 - _energy >= _spare,
+            _inner / _spare < _reach,
+        ],
+        throughout=[
+            _within > 0,
+            _triangle(_out, _within, _gap) >= 0,
+            _slowing(_gain, _gap, _pull) >= 0,
+            _binding(_within, _speed, _gap, _energy, _inner, _outer, _share) >= 0,
+        ],
+        example=[
+            *_case,
+            _low == quantity("3 m/s"),
+            _near == exact("1/4") * quantity("1 m"),
+            _spare == quantity("15 kg m^2 s^-2"),
+        ],
+    )
 
 
 _sun = quantity("1 m^3 kg^-1 s^-2")
