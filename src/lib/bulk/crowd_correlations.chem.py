@@ -157,7 +157,7 @@ def second_equation(change, step, rate):
     `change` is the change over one step, and `rate` comes from the triples: the pull on the first
     particle from a third one times the second one's speed, and the other way round. Approximate: a
     change over a step is a first-order quotient, so it is held to a hundredth of the rate. The step
-    of 1 ms used below is 0.1% off the rate there, and a rate without the third particle is 29% off.
+    of 0.1 ms used below is 0.2% off the rate there, and a rate without the third particle is 24% off.
     """
     return abs(change / step - rate) < abs(rate) / 100
 
@@ -252,12 +252,18 @@ _TRIED = [
 @reduction(
     of=_let_the_crowd_move,
     tried=_TRIED,
-    within=exact("0.05"),
+    within=exact("0.03"),
     when=_short_and_loose,
 )
 def mean_field_speed_change(first, others, particles, stiffness, mass_, step):
     """The average speed of a particle in a crowd that starts independent changes by the pull of
-    the single-particle distributions (Vlasov's closure), times the time."""
+    the single-particle distributions (Vlasov's closure), times the time.
+
+    Approximate: to 3% in its range, and at most 1.8% in 60 cases at its edges. It is a first-order
+    step: the pull is taken at the start and the particles are not allowed to move. The step has to
+    be short for that, and the raw run (all members, 8 sub-steps) has 4 times as many sub-steps
+    change by under 0.01% of that.
+    """
     return step * _mean_field_pull(first, others, particles, stiffness, mass_)
 
 
