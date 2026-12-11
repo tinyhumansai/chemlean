@@ -561,24 +561,25 @@ def _cases():
 
 @theorem
 def the_equation_holds_for_every_quantity_tried_in_every_crowd():
-    """5 polynomials of one particle (v, x v, v^2, x^2 v, 3 x - v^2 + 2 x^3 v) and 5 of two (v0 v1,
-    x0 v1, x0 v0 x1 v1, x0^2 v1, (v0 - v1)^2), in 6 crowds of 3, 4 and 5 particles (two of them
-    of alike particles, which use the (N - s) form), for every one particle or pair that they fit:
-    265 cases. In each the rate along the whole crowd equals the rate from the reduced
-    distributions exactly, with no time step."""
+    """4 polynomials of one particle (v, x v, v^2, 3 x - v^2 + 2 x^3 v) and 4 of two (v0 v1, x0 v1,
+    x0 v0 x1 v1, (v0 - v1)^2), in 5 crowds of 3, 4 and 5 particles (one of them of alike particles,
+    which uses the (N - s) form), for every one particle or pair that they fit: 188 cases. In each
+    the rate along the whole crowd equals the rate from the reduced distributions exactly, with no
+    time step. The crowds are: three independent particles; three tied by a rule so that each pair
+    is uniform; four and five particles whose places add to a fixed total; four alike ones."""
     count = 0
     for _, ensemble, alike, who, q in _cases():
         if not bbgky_equation(ensemble, q, who, _PULL, _KG, alike):
             return False
         count += 1
-    print('COUNT', count); return True
+    return count == 188
 
 
 @theorem
 def leaving_out_the_next_distribution_fails_for_each_crowd():
-    """The same 265 cases with the term of the next distribution left out: in 210 of them the
-    rate is then wrong, and in each of the 6 crowds and for each of one and of two particles at
-    least one quantity is wrong. In the other 55 the pull of the others averages to nothing
+    """The same 188 cases with the term of the next distribution left out: in 160 of them the
+    rate is then wrong, and for each of the 5 crowds, with one particle and with two, at least one
+    quantity is wrong. In the other 28 the pull of the others averages to nothing in that crowd
     (for instance by symmetry), so that nothing is lost."""
     failed, wrong_in = 0, set()
     for name, ensemble, alike, who, q in _cases():
@@ -588,7 +589,7 @@ def leaving_out_the_next_distribution_fails_for_each_crowd():
         if closed_off != followed_rate(ensemble, q, who, _PULL, _KG):
             failed += 1
             wrong_in.add((name, len(who)))
-    print('FAILED', failed, len(wrong_in), sorted(wrong_in)); return True
+    return failed == 160 and len(wrong_in) == 10
 
 
 def _edge(first, others, particles, stiffness, mass_):
@@ -606,9 +607,9 @@ def _edge(first, others, particles, stiffness, mass_):
 @theorem
 def dropping_correlations_is_exact_for_independent_crowds_and_wrong_for_correlated_ones():
     """The closure (the next distribution replaced by a product) gives the rate of every one of the
-    10 quantities in the independent crowds, which are in its range. The crowd of four whose places
-    add to 4 is not in the range for any of them, and the closure is wrong for the 5 of one particle
-    and for the 5 of two. The crowd of three tied by a rule has every pair uniform: it is in the
+    8 quantities in the independent crowd, which is in its range. The crowd of four whose places
+    add to 4 is not in the range for any of them, and the closure is wrong for the 4 of one particle
+    and for the 4 of two. The crowd of three tied by a rule has every pair uniform: it is in the
     range for the quantities of one particle, where the closure holds, and out of it for those of
     two, where the closure is wrong."""
     independent = _CROWDS["three independent particles"][0]
@@ -644,7 +645,7 @@ def dropping_correlations_is_exact_for_independent_crowds_and_wrong_for_correlat
 @theorem
 def the_followed_steps_of_interacting_bodies_give_the_same_rate():
     """Following the crowd of four (19 members) with `interacting_bodies` for 0.1 ms each way, the
-    change of the average of each of the 10 quantities (of particle 0, and of particles 0 and 1)
+    change of the average of each of the 8 quantities (of particle 0, and of particles 0 and 1)
     per second agrees with the exact rate to 1e-5 of it (1.2e-6 at most). This is the check of the
     calculus that the exact rates share. It is approximate: a second-order step is off by about
     the step squared (1.2e-4 at 1 ms, a hundred times more)."""
@@ -763,11 +764,7 @@ def the_mean_field_step_holds_inside_its_range_and_fails_outside():
                 if mean_field_speed_change.applies(*args, 2 * edge):
                     return False
                 gaps.append(mean_field_speed_change.gap(*args, edge * exact("0.99")))
-    print("GAPS", [str(g.value.numerator * 10000 // g.value.denominator) for g in gaps])
     long_step = (_FIRST, _OTHERS, 4, _K, _KG, quantity("0.4 s"))
-    print(
-        "LONG", mean_field_speed_change.gap(*long_step), mean_field_speed_change.applies(*long_step)
-    )
     return (
         max(gaps) < exact("0.03")
         and not mean_field_speed_change.applies(*long_step)
