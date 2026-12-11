@@ -436,7 +436,7 @@ def a_ball_spinning_in_still_water_is_slowed_by_a_torque_of_8_pi_mu_a_cubed():
 
 @theorem
 def a_fast_ball_is_outside_the_laws_and_a_slow_one_inside():
-    """A ball 0.5 mm wide in water creeps below 0.09 mm/s, and turns slowly below 0.37 per second."""
+    """A ball 0.5 mm wide in water creeps below 0.09 mm/s, and turns slowly below 0.37 / s."""
     ball = quantity("0.5 mm")
     nothing = (quantity("0 N"),) * 3
 
