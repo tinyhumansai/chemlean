@@ -231,6 +231,20 @@ _AS_23 = [
 ]  # fmt: skip
 
 
+_SPEEDS_EXAMPLE = [
+    _G == quantity("1 m^3 kg^-1 s^-2"),
+    *(m == quantity("1 kg") for m in (_m1, _m2, _m3)),
+    _E == quantity("0 kg m^2 s^-2"),
+    _kin == exact("3/2") * quantity("1 kg m^2 s^-2"),
+    *(x == quantity("3 m^2 s^-2") for x in _S),
+    *(x == quantity("0 m/s") for x in _p),
+    *(x == exact("1/2") * quantity("1 m^-1") for x in _q),
+    *(x == quantity("2 m") for x in _r),
+    _d == quantity("1 m"),
+    _V == quantity("10 m/s"),
+]
+
+
 @theorem
 def speeds_are_bounded_while_the_bodies_are_apart():
     """If all distances are at least d / 2, no pair has a speed above V, from the energy alone.
@@ -252,6 +266,7 @@ def speeds_are_bounded_while_the_bodies_are_apart():
         _gram(_m1, _m2, _m3, _S[0], _S[1], _S[2]) >= 0,
         _p[0] ** 2 <= _S[0],
         _V**2 >= 2 * pair / (_m1 * _m2) * (_E + 2 * sum(_k) / _d),
+        example=_SPEEDS_EXAMPLE,
     ):
         return show(
             _p[0] ** 2 <= _V**2,
