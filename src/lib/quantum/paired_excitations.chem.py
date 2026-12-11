@@ -208,6 +208,23 @@ def healing_length(density, length):
     return 1 / sqrt(8 * pi * density * length)
 
 
+def trapped_sound_speed(chemical_potential, mass):
+    """The slope of the excitation spectrum of a condensate in a harmonic trap: (32 / 15 pi) sqrt(mu / m).
+
+    This is not the speed of sound of a uniform gas, sqrt(mu / m), with mu = g n at the centre. A
+    Bragg pulse measures the average frequency, which is hbar^2 k^2 / 2 m S(k) from the f-sum rule
+    (Steinhauer et al.). At small k the structure factor of each place is hbar k / 2 m c, with the
+    local speed c = sqrt(g n / m). So the slope is 1 / (the average of 1 / c over the atoms), and for
+    the Thomas-Fermi density n = n0 (1 - r^2 / R^2) that is 32 / (15 pi) of the central speed.
+    The potential is an energy and the mass is in kg.
+    """
+    _must_be_energies(chemical_potential=chemical_potential)
+    _positive(mass, "kg", "mass")
+    if chemical_potential <= 0 * chemical_potential:
+        raise ChemError(f"the chemical potential must be above zero: {chemical_potential!r}")
+    return 32 / (15 * pi) * sqrt(chemical_potential / mass)
+
+
 def _weakly_pushing(energy, momentum, mass, density, length):
     """The gas is dilute, n a^3 below 1/1000, and the wave is long, hbar k a below 1/10."""
     return (
@@ -520,17 +537,56 @@ def depletion_is_half_a_percent_here_and_the_sum_over_modes_agrees_up_to_the_ran
     )
 
 
+def _bragg_slope_factor(shells):
+    """The slope of a trapped condensate over its central sqrt(mu / m), from the shells of a ball.
+
+    In each thin shell at radius r (in units of the radius R), the density is n0 (1 - r^2), so the
+    push is mu (1 - r^2). The structure factor of a shell at a tiny kinetic energy is e / E from the
+    spectrum of a uniform gas, E = sqrt(e (e + 2 push)), and its weight is the atoms: r^2 n dr.
+    The slope is hbar^2 k^2 / 2 m S with S the weighted mean, divided by sqrt(2 mu e) (that is c k).
+    """
+    mu = _EV
+    small = mu / 1_000_000
+    top = bottom = exact(0)
+    for i in range(shells):
+        r2 = (exact(2 * i + 1) / (2 * shells)) ** 2
+        weight = r2 * (1 - r2)
+        top += weight * small / excitation_energy(small, mu * (1 - r2))
+        bottom += weight
+    return small * bottom / top / sqrt(2 * mu * small)
+
+
+@theorem
+def the_slope_of_a_trapped_condensate_is_the_harmonic_mean_of_its_local_speeds():
+    """The f-sum average of the Bragg response of a Thomas-Fermi ball gives 0.679 of sqrt(mu / m).
+
+    The shells of 400 steps give 0.67903, and 100 steps 0.67881: both are within 1e-3 of
+    32 / 15 pi = 0.67906. The plain mean of the local speed over the atoms is 15 pi / 64 = 0.736 and a
+    uniform gas is 1, so each is refused. This does not use the closed form."""
+    slope = _bragg_slope_factor(400)
+    closed = 32 / (15 * pi)
+    return (
+        abs(slope / closed - 1) < exact("1e-3")
+        and abs(_bragg_slope_factor(100) / closed - 1) < exact("1e-3")
+        and abs(slope / (15 * pi / 64) - 1) > exact("0.05")
+        and abs(slope - 1) > exact("0.3")
+    )
+
+
 @theorem
 def a_condensate_of_rubidium_87_sounds_as_the_trapped_formula_says_and_not_as_a_uniform_gas():
-    """Steinhauer et al. measured the spectrum of a 87Rb condensate by Bragg light: mu / h is
-    1.91(9) kHz and the slope at small k is 2.0(1) mm/s. Averaged over a parabolic trap the speed
-    is (32 / 15 pi) sqrt(mu / m), and a uniform gas would give sqrt(mu / m), 2.96 mm/s, which
-    the measurement refuses. The slope was fitted with mu free, so they are not fully independent.
+    """Steinhauer et al. measured the excitation spectrum of a 87Rb condensate by Bragg light: mu / h is
+    1.91(9) kHz, the time average during the pulse, and the slope at small k is 2.0(1) mm/s, a fit
+    of the trapped spectrum with mu free, so the two are not fully independent. A uniform gas would
+    give sqrt(mu / m) = 2.96 mm/s, which the measurement refuses. The trapped speed is 2.01 mm/s.
+
     The bounds are three times the printed errors and add up to over a tenth of the speed, so
-    `agrees` needs the width stated: 0.6 mm/s."""
+    `agrees` needs the width stated: 0.6 mm/s. It is the least that works. Then the measurement
+    lets through any speed from about 1.6 to 2.4 mm/s, so it refuses a factor of 2 and the uniform gas,
+    but not the plain mean of 0.736 (2.18 mm/s). That choice rests on the derivation above."""
     potential = _h * measured("1.91(9) kHz", _STEINHAUER + ": time-averaged mu/h during the pulse")
     slope = measured("2.0(1) mm/s", _STEINHAUER + ": c_eff = 2.0 +- 0.1 mm/sec from the fit")
-    trapped = 32 / (15 * pi) * sqrt(potential / _RUBIDIUM)
+    trapped = trapped_sound_speed(potential, _RUBIDIUM)
     width = quantity("0.6 mm/s")
     return (
         agrees(slope, trapped, within=width)
