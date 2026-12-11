@@ -83,10 +83,11 @@ def marginal(ensemble, who):
 
 
 def distribution(ensemble, who):
-    """The same as a dictionary of chances, with exact numbers as keys so that equal states add."""
+    """The same as a dictionary of chances, with exact numbers (of metres, and of metres per second)
+    as keys so that equal states add."""
     chances = {}
     for chance, states in marginal(ensemble, who):
-        key = tuple((x.to("m"), v.to("m/s")) for x, v in states)
+        key = tuple((_plain(x / _M), _plain(v / _V)) for x, v in states)
         chances[key] = chances.get(key, 0) + chance
     return chances
 
