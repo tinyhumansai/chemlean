@@ -95,6 +95,16 @@ three leaves are closed for a mirror with spin below its floor, and for the shap
 mirror in the window they are closed for one named start. For each of the 195 it says which sub-claim is needed,
 and which were refuted by longer runs: 101, so far, and 94 are open.
 
+**Motions without a symmetry that stay.** Leaf B is open for every start without a symmetry.
+[`leaf_b_without_symmetry.chem.py`](leaf_b_without_symmetry.chem.py) takes J to be one closed motion: a
+motion that comes back to its own start, turned. It shows with exact bounds that a box of starts holds one,
+for masses 100, 2, 1 near the triangle of Lagrange, and for masses 3, 4, 5. On each, the three stay between
+two named distances for all time. The first has no symmetry at all, and that is shown too.
+[`leaf_b_three_alike.chem.py`](leaf_b_three_alike.chem.py) does the same for masses 3, 4, 5 with no symmetry
+at all; it takes about four minutes. **None of them is an exact start.** Each start is known to 15 or 18
+digits, so leaf A holds for a start that is shown to exist, and for none of the 195.
+[Note 12](notes/12-leaf-b-without-symmetry.md) says why this road was taken, and what stays open.
+
 ## A yes or a no for every start
 
 "It leaves" shows up after finitely many steps. "It never leaves" does not, as one can always run a bit longer. So
@@ -173,3 +183,4 @@ The goal is a method that decides the fate of *every* exact start. Each question
 | [6](notes/6-how-many-starts-are-settled.md) | How many starts does it settle in practice? | Of 1,600 starts with equal masses and no spin, 44% within 2,000 steps: 34.5% fly apart by their energy alone, and 9.1% are shown to throw a body out. Measured with the program as it was before its faults were mended. |
 | [7](notes/7-when-a-no-for-ever-is-possible.md) | When can a finite calculation show that nobody ever leaves? | For two of the three bodies, on whole regions of starts. For all three, with some symmetry only. Otherwise not known. |
 | [8](notes/8-what-a-kept-quantity-would-be.md) | Is there a quantity, kept from one turn of the far body to the next, that shows the three stay? | None found. Every candidate that a run can judge failed on a named start; what is left is the question itself, a symmetry, or a KAM torus that no finite calculation can put a start on. |
+| [12](notes/12-leaf-b-without-symmetry.md) | Can leaf B be closed for a motion without a symmetry? | For three closed motions in boxes of starts, two of them with no symmetry at all, one with masses 3, 4, 5: proved, up to two textbook facts. For an exact start in fractions: no, and no step towards it is known. |
