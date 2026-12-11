@@ -578,20 +578,6 @@ NODES = _nodes()
 _ORDER = list(NODES)
 
 
-def _target(row, answer):
-    """Where an answer goes. `None` (not found) goes to the entry after the third, or the first."""
-    text, ask, yes, no, unknown = row
-    if answer is True:
-        return yes
-    if answer is False:
-        return no
-    return unknown if unknown is not None else no
-
-
-def _id_of_next(name, row, answer):
-    return _target(row, answer)
-
-
 def walk(start, nodes=None):
     """Send a start down the tree. The answer has `path`, rows of (id, text, word, note), and `leaf`.
 
@@ -651,3 +637,88 @@ def draw():
                 continue
             lines.append(f"        {word}: {t if isinstance(t, str) else t.title}")
     return "\n".join(lines)
+
+
+# --- What was checked. ---
+
+
+@theorem
+def a_reading_of_one_start_is_a_reading_of_those_near_it():
+    """If the method stopped after asking for x to precision p, the answer x is right for each y.
+
+    A method that reads finitely many digits asks for x to some precision p, and then stops. Give it
+    the exact x each time. For any y with |y - x| <= p, x is within p of y, so the same answers are
+    legal for y, and the method, which is a function of its answers, says the same of y. If the
+    starts that leave come as near as one likes to x, one of them is such a y. So the method cannot
+    say "stays" of x and be right of every start that it could have been asked about.
+
+    The prover shows the one step with numbers: the reading is within p of y. That the method is a
+    function of what it read, and that "stays" is then wrong of the leaver y, is by hand.
+    """
+    x, y, p = unknown("x"), unknown("y"), unknown("p", above=0)
+    with given(y - x <= p, x - y <= p):
+        near = show(y - x <= p) and show(x - y <= p)
+    return near
+
+
+@theorem
+def the_far_energy_moves_at_most_this_fast():
+    """The far energy changes by at most 3 G m3 mu r^2 / (R - r)^4 for each metre that it goes.
+
+    Write the far body's place about the pair's middle as R, and the pair's arrow as r, with
+    mu = m1 m2 / (m1 + m2). The pull on the far body is minus the gradient of
+    -G m3 M12 / R + D, with D = -G m3 (m1 / |R + s1| + m2 / |R - s2| - M12 / |R|) and s1 = m2 r / M12,
+    s2 = m1 r / M12. So the far energy changes at rate -grad_R D . R'. As m1 s1 = m2 s2 (with
+    opposite sign) the terms of first order in s cancel in grad D, and the rest is at most
+    (|s|^2 / 2) times the third derivative of 1 / |x|, which has size 6 / |x|^4. Adding the two
+    terms gives 3 G m3 (m1 s1^2 + m2 s2^2) / (R - r)^4 = 3 G m3 mu r^2 / (R - r)^4, as m1 s1^2
+    + m2 s2^2 = mu r^2. It holds if R > r. It was checked on random states in a scratch run, and the
+    prover cannot do it: it has no vectors of three directions with tensors.
+    """
+    return sorry(
+        "textbook Taylor bound for the potential 1/|x|, as in the docstring: the derivation is by"
+        " hand, and the prover has no third derivatives of a vector field"
+    )
+
+
+@theorem
+def every_leaf_names_a_theorem_that_exists():
+    """The theorem of each settled leaf is defined in the file that it names."""
+    import ast
+
+    def defined(file, name):
+        body = ast.parse((_HERE / file).read_text(encoding="utf-8")).body
+        return any(isinstance(n, ast.FunctionDef) and n.name == name for n in body)
+
+    named = [one for one in leaves() if one.theorem is not None]
+    return len(named) > 0 and all(defined(one.file, one.theorem) for one in named)
+
+
+_calm = [
+    (1, (Fraction(-1, 2), 0), (0, Fraction(-7, 10))),
+    (1, (Fraction(1, 2), 0), (0, Fraction(7, 10))),
+    (Fraction(1, 1000), (10, 0), (0, Fraction(4, 9))),
+]
+_loose = [
+    (1, (Fraction(-1, 2), 0), (0, Fraction(-7, 10))),
+    (1, (Fraction(1, 2), 0), (0, Fraction(7, 10))),
+    (Fraction(1, 10), (3, 1), (-1, 0)),
+]
+
+
+@theorem
+def a_calm_orbit_ends_at_the_far_leaves():
+    """A pair almost on a circle and a light third far out goes to the Hill leaves, not to a hit."""
+    got = walk(start(_calm))
+    return got.leaf.title.startswith("only the far body can leave")
+
+
+@main
+def send_starts_down_the_tree():
+    print(draw())
+    for name, rows in (("calm orbit", _calm), ("close visitor", _loose)):
+        got = walk(start(rows))
+        print()
+        print(f"{name}: {got.leaf.title} (box: {got.leaf.box})")
+        for id_, _, word, note in got.path:
+            print(f"  {id_}. {word}: {note}")
