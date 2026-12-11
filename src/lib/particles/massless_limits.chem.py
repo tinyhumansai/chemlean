@@ -17,9 +17,6 @@ _space = use("spacetime")
 _particles = use("particles")
 _c = use("constants").speed_of_light
 
-_PAPER = "Weinberg and Witten, Phys. Lett. B 96, 59 (1980); the sketch is on https://en.wikipedia.org/wiki/Weinberg%E2%80%93Witten_theorem"
-_PDG = "Particle Data Group 2025, https://pdg.lbl.gov/2025/listings/rpp2025-list-photon.pdf"
-
 _STEPS = 12  # turns are sampled at twelfths of a whole turn
 _half = exact("1/2")
 _zero, _one = exact(0), exact(1)
@@ -81,9 +78,9 @@ _HELD = {1: _count(1), 2: _count(2)}
 
 
 def turns_held(rank):
-    """How many times a symmetric tensor of this rank holds each turn m, found from exact matrices.
+    """How many times a tensor of this rank holds each turn m, found from exact matrices.
 
-    Rank 1 is a vector, which is a current J. Rank 2 is a symmetric tensor, which is a stress tensor T.
+    Rank 1 is a vector, such as a current. Rank 2 is a symmetric tensor, such as a stress tensor.
     """
     check_rank(rank)
     return {m: n for m, n in _HELD[rank].items() if n}
@@ -100,15 +97,20 @@ def survives(rank, helicity):
 
 
 def _raw_top_helicity(rank):
-    """The largest helicity that a tensor of this rank allows, found from the turns its matrices hold."""
+    """The largest helicity that a tensor of this rank allows, from the turns its matrices hold."""
     return max(turns_held(rank)) * _half
+
+
+def is_a_current_or_a_stress_tensor(rank):
+    """The tensor has rank 1, a current, or rank 2, a stress tensor, which the matrices cover."""
+    return rank in (1, 2)
 
 
 @reduction(
     of=_raw_top_helicity,
     tried=[1, 2],
     within=exact("0.001"),
-    when=lambda rank: rank in (1, 2),
+    when=is_a_current_or_a_stress_tensor,
 )
 def top_helicity(rank):
     """Each index of the tensor turns at most once, so the largest helicity is half its rank."""
@@ -130,7 +132,7 @@ def _massless_with(particle, covariant):
 
 
 def has_a_covariant_current(particle):
-    """The particle has no mass, and its charge is that of a conserved current that is Lorentz covariant.
+    """The particle has no mass, and its charge is that of a current that is Lorentz covariant.
 
     A current is covariant if it is a true vector and does not change with a choice of gauge.
     """
@@ -138,7 +140,7 @@ def has_a_covariant_current(particle):
 
 
 def has_a_covariant_stress_tensor(particle):
-    """The particle has no mass, and the theory has a conserved stress tensor that is Lorentz covariant.
+    """The particle has no mass, and the theory has a stress tensor that is Lorentz covariant.
 
     The tensor must be a true tensor, and must not change with a choice of gauge.
     """
@@ -167,7 +169,7 @@ def energy_needs_helicity_up_to_one(particle):
 
 
 def _with(base, **more):
-    return thing(base.name, **base.properties, **more)
+    return thing(base.name, **{**base.properties, **more})
 
 
 _none = quantity("0 kg")
@@ -243,19 +245,24 @@ def a_helicity_in_the_other_sense_is_just_as_forbidden():
 
 
 @theorem
-def a_current_that_cannot_join_two_states_is_zero_but_charge_is_not():
-    """So no charge fits: a momentum of a massless particle is never zero, as it has no rest frame."""
-    energy, speed = quantity("1 GeV") / _c**2, quantity("0.99 c") if False else _c * exact("99/100")
+def a_massless_momentum_has_no_rest_frame_so_it_is_never_zero():
+    """Its interval is 0 in every frame and a boost below light speed leaves its momentum nonzero.
+
+    So the limit of equal momenta gives charge times a momentum that is not zero. A massive
+    particle can be boosted to rest.
+    """
+    energy = quantity("1 GeV") / _c**2
     momentum = (energy, energy * _c)
-    seen = _space.seen_from(momentum, speed)
+    seen = _space.seen_from(momentum, _c * exact("99/100"))
     massive = (quantity("2 GeV") / _c**2, quantity("1 GeV") / _c)
-    still = _space.seen_from(massive, _c**2 * massive[1] / (massive[0] * _c**2))
+    at_rest = _space.seen_from(massive, massive[1] / massive[0])
+    zero = quantity("0 kg m/s")
     return (
-        _space.interval(momentum) == quantity("0 kg^2 m^2 s^-2")
-        and _space.interval(seen) == quantity("0 kg^2 m^2 s^-2")
-        and seen[1] > quantity("0 kg m/s")
-        and still[1] == quantity("0 kg m/s")
-        and not survives(1, 1)
+        _space.interval(momentum) == _space.interval(seen)
+        and _space.interval(momentum) == quantity("0 kg^2 m^2 s^-2")
+        and seen[1] > zero
+        and at_rest[1] == zero
+        and _space.interval(massive) > quantity("0 kg^2 m^2 s^-2")
     )
 
 
