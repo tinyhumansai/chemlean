@@ -283,8 +283,8 @@ def _best_load_efficiency(merit, hot, cold):
     return best
 
 
-# Loads tried in each unit of the load ratio. Twice and four times as many move the answer by less
-# than 1e-9.
+# Loads tried in each unit of the load ratio. Twice and four times as many move the answer by
+# at most 6e-6 of it, at the edges of the range.
 _LOADS = 100
 
 
