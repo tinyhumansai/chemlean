@@ -689,9 +689,11 @@ def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> Non
     rules[statement.rule](statement, data, before)
 
 
-def _run(s: Statement, steps: Json, before: Sequence[Statement]) -> Run:
+def _run(s: Statement, steps: Json, before: Sequence[Statement], phase: str = "") -> Run:
     moves = {atom for rate in s.rates.values() for atom in _atoms_in(rate)}
-    run = Run(s.atoms, before, moves).go(steps)
+    run = Run(s.atoms, before, moves)
+    run.induction, run.phase = (s if phase else None), phase
+    run.go(steps)
     s.bounds |= run.bounds
     return run
 
@@ -965,7 +967,7 @@ def _check_repeats(s: Statement, data: Json, before: Sequence[Statement]) -> Non
     for number, proof in enumerate(proofs):
         begins = number < len(s.always)
         kind, goal = s.always[number % len(s.always)]
-        run = _run(s, proof["steps"], before)
+        run = _run(s, proof["steps"], before, "start" if begins else "step")
         _ask("moving" not in {step[0] for step in proof["steps"]}, "nothing moves here")
         _allow(run, s.given if begins else [*s.given, *s.always, *s.throughout])
         placed, values = Placed(run, s, proof["into"]), first if begins else after
