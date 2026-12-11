@@ -13,6 +13,7 @@ come out, and nothing about a molecule goes in except its nuclei and its number 
 Lengths are in Bohr radii and energies in hartrees.
 """
 
+from collections.abc import Iterable as _Iterable
 from functools import lru_cache as _remembered
 from itertools import compress as _compress
 from operator import itemgetter as _itemgetter
@@ -161,6 +162,11 @@ def _brought_wide(atom, place):
     ]
 
 
+def _whole(number):
+    """Python takes True and False for 1 and 0, but they count nothing."""
+    return isinstance(number, int) and not isinstance(number, bool)
+
+
 class Molecule:
     """The best state found for electrons around nuclei that stand still."""
 
@@ -186,29 +192,59 @@ class Molecule:
         there is a state 0.23 hartrees lower (found with PySCF), and 5 apart one that is 0.24 lower
         (found here from another start). The energy is still above the true one.
         """
-        if not (isinstance(charge, int) and isinstance(unpaired, int)):
-            raise ChemError("a charge and a number of unpaired electrons are whole numbers")
         # `density_functionals` was compared with measurements in the rich set, and not in others.
         self.rich = rich and not wide
         self.atoms = [(atom, tuple(place)) for atom, place in atoms]
         self.protons = [_isotopes.atomic_number(atom) for atom, _ in self.atoms]
-        electrons = sum(self.protons) - charge
-        if (electrons - unpaired) % 2 or not 0 <= unpaired <= electrons:
-            raise ChemError(f"{electrons} electrons cannot leave {unpaired} unpaired")
-        self.filled = ((electrons + unpaired) // 2, (electrons - unpaired) // 2)
+        self._fill(charge, unpaired)
         shells = [brought(atom, place, rich, leaning, wide) for atom, place in self.atoms]
         self.owner = [i for i, some in enumerate(shells) for shell in some for _ in shell.kinds]
         nuclei = [(z, place) for z, (_, place) in zip(self.protons, self.atoms, strict=True)]
         self.integrals = _gaussians.Integrals([x for some in shells for x in some], nuclei)
-        if max(self.filled) > self.integrals.count:
-            raise ChemError("there are more electrons than places for them")
         self._search(rounds)
         self._settle()
 
+    def _fill(self, charge, unpaired):
+        """How many electrons of each spin there are."""
+        if not (_whole(charge) and _whole(unpaired)):
+            raise ChemError("a charge and a number of unpaired electrons are whole numbers")
+        electrons = sum(self.protons) - charge
+        if (electrons - unpaired) % 2 or not 0 <= unpaired <= electrons:
+            raise ChemError(f"{electrons} electrons cannot leave {unpaired} unpaired")
+        self.filled = ((electrons + unpaired) // 2, (electrons - unpaired) // 2)
+
+    def part(self, kept, charge=0, unpaired=0, rounds=200):
+        """Some of the atoms by themselves, with the orbitals of all of them.
+
+        `kept` lists the numbers of the atoms that stay, counted from 0. The others leave empty
+        orbitals behind. To find how strongly two molecules hold each other, take these away from
+        the whole. Molecules with their own orbitals alone come out too high, as each can borrow
+        orbitals of the other only when both are there (Boys and Bernardi, Mol. Phys. 19, 553
+        (1970)).
+
+        It takes a small part of the time of the whole, as orbitals push each other as before.
+        """
+        kept = list(kept) if isinstance(kept, _Iterable) else []
+        if not kept or not all(_whole(i) and 0 <= i < len(self.atoms) for i in kept):
+            raise ChemError(f"name some of the atoms from 0 to {len(self.atoms) - 1} to keep")
+        found = Molecule.__new__(Molecule)
+        found.rich, found.atoms, found.owner = self.rich, self.atoms, self.owner
+        found.protons = [z if i in kept else 0 for i, z in enumerate(self.protons)]
+        found._fill(charge, unpaired)
+        found.integrals = self.integrals.around(
+            [(z, place) for z, (_, place) in zip(found.protons, self.atoms, strict=True)]
+        )
+        found._search(rounds)
+        found._settle()
+        return found
+
     def _search(self, rounds):
         """Let the orbitals settle in the field of all electrons. The result is only a guess."""
-        if not isinstance(rounds, int) or rounds < 1:
+        if not _whole(rounds) or rounds < 1:
             raise ChemError(f"`rounds` is a whole number from 1 up, not {rounds!r}")
+        # Below, only as many orbitals are filled as there are, so spare electrons would vanish.
+        if max(self.filled) > self.integrals.count:
+            raise ChemError("there are more electrons than places for them")
         table = self.integrals
         clouds = self._start()
         self.fields, before, tried = self._fields(clouds), None, []
