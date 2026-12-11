@@ -253,7 +253,7 @@ def _tried(*cases):
 
 
 def _drawn_ring(mmf, depth, cell, side, leg, gap, mu_r):
-    """The ring fits the grid: legs of 3 to 6 cells, sides of 4 to 5 legs, at most 18, a gap of
+    """The ring fits the grid: legs of 3 to 6 cells, sides of 3 to 5 legs, at most 18, a gap of
     at most a third of a leg, and a relative permeability from 300 up, all in whole numbers."""
     return (
         _like(mmf, "1 A")
@@ -263,7 +263,7 @@ def _drawn_ring(mmf, depth, cell, side, leg, gap, mu_r):
         and depth > 0 * depth
         and cell > 0 * cell
         and 3 <= leg <= 6
-        and 4 * leg <= side <= 5 * leg
+        and 3 * leg <= side <= 5 * leg
         and side <= 18
         and gap >= 1
         and 3 * gap <= leg
