@@ -55,17 +55,14 @@ def fermat(wavelength, size, time_of_path, places):
     that it takes one.
     """
     time = time_of_path(*_calculus.variables(*places, order=1))
-    return all(
-        agrees(_calculus.derivative(time, k).value, quantity("0 s/m")) for k in range(len(places))
-    )
+    return all(agrees(_calculus.derivative(time, k).value, 0) for k in range(len(places)))
 
 
 def kind(time_of_path, place):
     """Whether a stationary path is `least`, `greatest`, or `flat`, from the second derivative."""
     (x,) = _calculus.variables(place, order=2)
     curve = _calculus.derivative(time_of_path(x), 0, 0).value
-    zero = quantity("0 s/m^2")
-    return "least" if curve > zero else "greatest" if curve < zero else "flat"
+    return "least" if curve > 0 else "greatest" if curve < 0 else "flat"
 
 
 @law(when=_small)

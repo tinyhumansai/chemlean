@@ -57,7 +57,7 @@ def _hole_by_counting(angle):
     out. The sine and cosine only turn the angle into a slope. The count never uses a cosine as an
     answer. The slope is rounded to 24 digits, far below the 1 in 300 that the rows allow.
     """
-    slope = middle(sin(angle) / cos(angle))
+    slope = middle(sin(angle) / cos(angle)).value
     return _arriving(slope) / _arriving(0)
 
 
@@ -89,10 +89,10 @@ def _rings_by_counting(rings):
     is 2 pi / rings. Each ring is counted at the middle of its band. The answer is all the photons
     that leave, in units of the photons per solid angle going straight out.
     """
-    total = exact(0)
+    total = _F(0)
     for k in range(rings):
-        cosine = (2 * k + 1) / exact(2 * rings)
-        slope = middle(sqrt(1 - cosine**2) / cosine)
+        cosine = _F(2 * k + 1, 2 * rings)
+        slope = middle(sqrt(1 - exact(cosine) ** 2) / exact(cosine)).value
         total += _arriving(slope) / _arriving(0)
     return 2 * pi * total / rings
 
