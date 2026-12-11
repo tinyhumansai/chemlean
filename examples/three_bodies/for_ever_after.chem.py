@@ -744,7 +744,8 @@ def the_mirror_breaks_no_faster_than_this():
         tugs = [whole * pull[0], whole * pull[1], light * pull[2]]
         # Both of these are not below zero: what is left of the bound on the pulls, and 1 / L.
         spare = change_of_pull**2 * _dot(off, off) - _dot(pull, pull)
-        inverse = (_sides[0] * _sides[1]) ** 2 / sum(_sides)
+        product, over = _sides[0] * _sides[1], 1 / sum(_sides)
+        inverse = product**2 * over
         return (
             same
             and _adds_up(spare, *_pulls_differ(_up, turned))
@@ -755,7 +756,7 @@ def the_mirror_breaks_no_faster_than_this():
                 *((own / _beat, [x]) for x in (_beat * off[0], _beat * off[1], slip[0], slip[1])),
                 (own / _beat, [_beat * off[2] + slip[2]]),
                 *_mixed(both, off, slip, tugs),
-                (_beat / whole, whole - light, whole + light, inverse, [pull[2]]),
+                (_beat / whole, whole - light, whole + light, over, [product], [pull[2]]),
             )
         )
 
