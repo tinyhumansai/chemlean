@@ -114,13 +114,16 @@ def _gap_by_formula(radius, plate, liquid, steam):
 
 def _hovering_puddle(radius, plate, liquid, steam):
     """The plate is above the Leidenfrost point, the puddle is between 1 and 3.95 capillary lengths
-    wide, and the gap is under a tenth of its thickness.
+    wide, the gap is under a tenth of its thickness, and the steam is that at the mean of the plate
+    and the boiling point.
 
     The point is the highest that the measurement allows. 3.95 is the largest puddle, where steam
     breaks through (Snoeijer, Brunet, and Eggers, Phys. Rev. E 79, 036307, 2009); Burton et al.
     (arXiv:1202.2157) measured the largest water drops to within 4% of it.
     """
     if not (radius > 0 * radius and plate > liquid.boils and steam.viscosity > 0 * steam.viscosity):
+        return False
+    if not abs(steam.mean - (plate + liquid.boils) / 2) < quantity("0.01 K"):
         return False
     reach = _surfaces.capillary_length(liquid.tension, liquid.density)
     return (
@@ -238,20 +241,25 @@ def leidenfrost_effect(floats, plate, liquid):
     and spreads and boils away at once if not.
 
     Approximate: the point is that measured for water on a smooth plate of aluminium, nickel, or
-    silver, 170 C within a band of 15 C. Between 155 C and 185 C nothing is claimed.
+    silver, 170 C within a band of 15 C. Between 155 C and 185 C nothing is claimed: asked there,
+    it raises an error and does not answer. Other plates differ: Li et al. floated drops from about
+    160 C on theirs.
     """
     return floats == (plate > liquid.point)
 
 
 # Li et al., arXiv:2209.07784, section 3.1 (10.3 uL on flat aluminium): "a droplet lifetime of
-# approximately 80 s (compared to less than 0.5 s at 150 C)", at 165 C. No uncertainty is given: the
-# 10 s reads "approximately", and the claim below needs only 25 s. 0.5 s is an upper bound, so it is
-# a quantity. Pacheco-Vazquez et al., arXiv:2107.00438: "for water tau(T_L) ~ 450 s" for 0.5 mL on
+# approximately 80 s (compared to less than 0.5 s at 150 C)", at 165 C. No uncertainty is given.
+# This program's own reading: "approximately 80" is 80 rounded to the nearest 10 s, so within 5 s;
+# 80(2) s has the bound 6 s, the nearest that `measured` writes. The claim below needs only 25 s.
+# 0.5 s is an upper bound, so it is a quantity. Pacheco-Vazquez et al., arXiv:2107.00438: "for water tau(T_L) ~ 450 s" for 0.5 mL on
 # aluminium at its Leidenfrost temperature, about 210 C, at 2200 m where water boils at 93 C, so not
-# at one atmosphere. The 30 s reads "~".
-_hovering_at_165_c = measured("80(10) s", "Li et al., arXiv:2209.07784, section 3.1")
+# at one atmosphere. No uncertainty is given, and "~" says only the size. This program's own
+# reading: 450 rounded to the nearest 50 s, so within 25 s; 450(8) s has the bound 24 s. The theorem
+# below compares sizes only, to a factor of 1.5.
+_hovering_at_165_c = measured("80(2) s", "Li et al., arXiv:2209.07784, section 3.1")
 _most_at_150_c = quantity("0.5 s")
-_half_a_millilitre = measured("450(30) s", "Pacheco-Vazquez et al., arXiv:2107.00438, tau(T_L)")
+_half_a_millilitre = measured("450(8) s", "Pacheco-Vazquez et al., arXiv:2107.00438, tau(T_L)")
 _water, _steam_table = boiling_water, _STEAM
 
 
