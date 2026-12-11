@@ -349,7 +349,7 @@ def _let_go_on_a_stiff_string(first, second, time):
         m1, m2, total, pull = first / _KG * one, second / _KG * one, time / _S * one, _g / _ACC * one
         ring = (m1 + m2) * pull * 5000
         steps = 20
-        while total > steps * sqrt(m1 * m2 / (m1 + m2) / ring) / 2:
+        while total > steps * sqrt(m1 * m2 / (m1 + m2) / ring) / 8:
             steps += 10
         step = total / steps
         x = y = u = v = 0 * one
