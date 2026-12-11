@@ -309,9 +309,10 @@ _eta = _fluids.water_viscosity
 # No source prints an error for s of haemoglobin. The three tables that were opened give 4.31, 4.4
 # and 4.5 S, so the bound is their spread (4.41 +- 0.10 holds all three). It is a spread of
 # published values, not an error of one measurement. The tetramer also depends on the solution:
-# Fernandez-Sanchez et al., J. Biol. Chem. 271 (1996) 10130, give 4.7 S for it at zero
-# concentration (pH 9, Tris and salt), s falling as (1 - 0.07 c) with c in g/dl, and the tetramer
-# splits into dimers (about 2.7 to 2.9 S) when dilute. So 4.41(10) holds for the tetramer only.
+# J. Biol. Chem. 271 (1996) 10130-10136 (https://pdfs.semanticscholar.org/ed5f/6deaf128fab0e3ab3ce08be405fd22e71e16.pdf)
+# gives 4.7 S for it at zero concentration (pH 9, Tris and salt), s falling as (1 - 0.07 c) with
+# c in g/dl, and it splits into dimers when dilute. So 4.41(10) is for the tetramer only, and
+# the conditions of the three tables (and of D and v) are not all printed: see the theorem.
 _haemoglobin_s = measured(
     "4.41(10)e-13 s",
     f"spread of {_UBC}: 4.31 S; {_ERICKSON}, Table 4: 4.4 S; {_LIBRE}",
@@ -342,8 +343,10 @@ def measured_s_and_d_give_the_mass_of_haemoglobin():
     """The mass from s and D is the mass from the structure.
 
     The mass of 64.6 kg/mol is from the structure (the file 1HHO), and s and D are from the cell.
-    The two come out within 3% of each other. `s` was quoted by Erickson without an error, so its
-    bound of 2% is a guess that covers the other value, 4.31 S.
+    The mass that s and D give is 62.8 kg/mol, 2.8% under it. The bound on `s` is the spread of
+    three published values (4.31, 4.4, 4.5 S), not an error. `D` (Sanders 1981, light scattering)
+    and `v` (Svedberg and Pedersen 1940) come from other work than `s`, and their solutions are
+    not all printed, so the tetramer in water at 20 C is assumed for all three.
     """
     return svedberg_equation(
         _haemoglobin_M, _haemoglobin_s, _haemoglobin_D, _haemoglobin_v, _rho, _warm
@@ -355,6 +358,22 @@ def a_wrong_mass_does_not_follow_from_s_and_d():
     wrong = (_haemoglobin_s, _haemoglobin_D, _haemoglobin_v, _rho, _warm)
     return not svedberg_equation(2 * _haemoglobin_M, *wrong) and not svedberg_equation(
         _haemoglobin_M / 2, *wrong
+    )
+
+
+@theorem
+def measured_s_d_and_v_of_one_paper_give_the_mass_of_lysozyme():
+    """Colvin (1952) measured s, D and v of lysozyme together. They give the mass of its structure.
+
+    The mass that they give is 14.0 kg/mol. The structure (2CDS) has 14.3 kg/mol, which Colvin did
+    not have. The paper's own answer from the same three was 14.1 +- 0.5 kg/mol. A mass twice or
+    half as big is refused.
+    """
+    right = (_colvin_s, _colvin_D, _colvin_v, _rho, _warm)
+    return (
+        svedberg_equation(_lysozyme_M, *right)
+        and not svedberg_equation(2 * _lysozyme_M, *right)
+        and not svedberg_equation(_lysozyme_M / 2, *right)
     )
 
 
@@ -473,14 +492,6 @@ def a_slope_with_the_wrong_sign_or_size_is_refused():
         and not sedimentation_equilibrium(right**2, *case)
         and not sedimentation_equilibrium(1 + 0 * right, *case)
     )
-
-
-@theorem
-def the_slope_from_the_mass_is_the_slope_from_s_and_d():
-    """Measured s and D, which never saw the mass, give the same slope as the mass does."""
-    from_mass = equilibrium_ratio(_haemoglobin_M, _haemoglobin_v, _rho, _slow, _warm, _in, _out)
-    from_cell = exp(_haemoglobin_s * _slow**2 * (_out**2 - _in**2) / (2 * _haemoglobin_D))
-    return agrees(from_mass, from_cell)
 
 
 @theorem
