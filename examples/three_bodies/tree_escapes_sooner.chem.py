@@ -288,8 +288,8 @@ def the_pull_of_each_of_the_pair_on_its_own():
     """Idea: replace e >= R - A by d1 >= R - m2 A / (m1 + m2) and d2 >= R - m1 A / (m1 + m2).
 
     The leaver is pulled by G (M / (m1 + m2)) (m1 / d1^2 + m2 / d2^2) at most, and the pair takes
-    back at most G m3 (m1 / d1 + m2 / d2). With the same cancellation as above, K = n w^2 / 2 - E, and
-    w^2 = R'^2 - 2 G (M / (m1 + m2)) (m1 / (R - r1) + m2 / (R - r2)). For equal masses that is
+    back at most G m3 (m1 / d1 + m2 / d2). With the same cancellation as above, K is n w^2 / 2 - E,
+    and w^2 = R'^2 - 2 G (M / (m1 + m2)) (m1 / (R - r1) + m2 / (R - r2)). For equal masses that is
     R - A / 2 in place of R - A. In the rounded runs it saved about 10 percent more steps.
     """
     return sorry(
